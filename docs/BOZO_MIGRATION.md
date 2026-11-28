@@ -37,6 +37,39 @@ The earlier VP2S face/shading and general brightness comparisons remain open.
   - They were captured with `VP2S_BOZO_CAPTURE_ASSETS` and converted with `tools/vp2_meshes.py`.
   - The offline route for file 2592 is still to be found.
 
+### Victory sweep, second round: defeat cheat and fallen enemies (2026-11-28)
+
+- **Re-sweep with `VP2S_CHEAT_DEFEAT_ENEMIES=1` (the 140 battles that had not reached the field):** 74 returned to the
+  field, 51 still fought at frame 70000, 15 stopped on the port.
+- **Why 51 still fought:** their enemies sit at 0 HP with an empty bar but stand. VP2 runs an enemy's death on a hit,
+  and the sweep's pad script often never lands one. `VP2S_CHEAT_DEFEAT_ENEMIES=2` (test only) also sets the enemy's
+  fallen flag 0x0020 under the flags checksum `+14 = +1c ^ (+04 ^ (+62 + +30))`, the reverse of the undying cheat.
+  Battle 0x30 (Kraken) then wins and returns to the field.
+- **485950 (battles 0xc2 / 0xd6), `nativeBattleMirrorPoint`:** `{b - (a - b), b.w}` with a = the matrix translation
+  at s2+90 (w 1), b = sp+100; two SUB.xyz, ps2f in listing order.
+- **4948a8 (encounters 0x38 / 0xa4), in `nativeBattleGrab`:** the ray's direction `{-n.xyz, 1}` from the plane at
+  sp+70 (MULw.w, SUB.xyz from vf0), stored to sp+80 before 4944e0. A path the first victory sweep never reached.
+- **227e0c (battles 0xba / 0xbb, weak or 0 HP enemies), `publishFullPoint`:** far / exponent-255 / denormal inputs
+  now take PS2 rules (MULAx / MADDAy / MADDAz / MADDw in VU words), each matrix logged once as `[vp2s:ps2-rules]`
+  with its point. Where logged, the matrices were clean rotations and the points (scratchpad) far: x / z near
+  1e36 or words like `f137d3f9 f148b7f9 f150abf9`.
+- **Result (`=2`, 66 battles):** 60 back to the field, including every battle stopped above. 6 stop on new inputs
+  (collision leaf 2204c8: 0x46 / 0x8f; particle draw input 22f160: 0x89 / 0xa3 / 0xb5; 411de4: 0x35). They and the
+  far points above appear only with `=2` (the same battles ran clean at 0 HP alone): a death forced without a hit
+  most likely spawns its effects at a hit position never written. Treated as artefacts of the test cheat, not
+  ported around; a real hit-based sweep is the way to settle them.
+- **Jumps to 0x53e3f0 / 0x543060 (encounters 0x20 / 0x8f):** modules mod221 (slot 0x53d800) and mod278 (slot
+  0x542a80) captured from end RAM (`sw3/modscan.py`) and registered.
+- **Six more victory models** (`0105b8f700`, `0105c74c80`, `0105e32200`, `010638b580`, `0106c12e80`, `0107672280`)
+  were captured by `VP2S_BOZO_CAPTURE_ASSETS` and converted. Their textures need the texture index rebuilt
+  (`tools/vp2_textures.py --assets build_usa/extract/assets --index build_usa/vp2_texture_index.json --out
+  build_usa/vp2_textures`, after moving the old index away) before regenerating; otherwise the model stops on
+  "requires offline conversion/load provenance" (battles 0x2f / 0x73).
+- **Particles (encounter 0xd7):** points with tag 0x20004000 (PRIM 0: neither fog nor ABE) are admitted, written
+  opaque like the other points without ABE.
+- **Shell redraw with routine 40 (encounter 0x1d, routines 8.12.40):** admitted. 40 writes the 12-bit UV row the
+  shell steps read, the redraw starting from those UVs; 20, 26, 36 and second passes stay refused.
+
 ### Hair-chain stops: the game's runaway tips, PS2 float rules (2026-11-28)
 
 - **Cause (Phantom Lurker, battle 0x4f; real and launched encounters alike):**

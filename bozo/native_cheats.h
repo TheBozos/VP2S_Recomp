@@ -17,6 +17,9 @@ struct NativeCheats {
     // Test sweeps only (VP2S_CHEAT_DEFEAT_ENEMIES=1, no menu entry): live enemies drop to 0 HP under their checksum, so
     // the game's own death check and victory flow run without the party having to reach them.
     std::atomic<bool> defeatEnemies{false};
+    // VP2S_CHEAT_DEFEAT_ENEMIES=2 also marks them fallen (flag 0x0020 under the flags checksum, as undying clears it): VP2
+    // runs an enemy's death on a hit, which a sweep's pad script may never land.
+    std::atomic<bool> fellEnemies{false};
     std::atomic<int64_t> setMoney{-1};          // a request: the party's money (OTH) becomes this, then -1
     std::atomic<int64_t> money{-1};             // the money last read (-1: not known yet)
     // EXP: gains multiplied by this (1: off). Each party member's EXP is watched between frames; a rise of d becomes

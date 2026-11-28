@@ -74,13 +74,25 @@ void publishUnitQuaternion(Runtime *rt,uint32_t at){
     for(auto value:values){pairQualified(value);if(std::abs(value)>1.e8f)throw std::runtime_error("unqualified native Euler quaternion input");}
     const auto result=math::normalizeQuaternion(input);std::memcpy(source,&result,16);
 }
+}using VuWords=std::array<uint32_t,4>;VuWords vuWords(Runtime *rt,uint32_t at);uint32_t vuMul(uint32_t a,uint32_t b);uint32_t vuAdd(uint32_t a,uint32_t b);namespace {
 void publishFullPoint(Runtime *rt,uint32_t matrix,uint32_t point,uint32_t destination,bool homogeneous){
     struct ArithmeticScope{unsigned saved=_mm_getcsr();~ArithmeticScope(){_mm_setcsr(saved);}} arithmetic;
     math::Matrix basis;__m128 position;std::memcpy(basis.data(),record(rt,matrix,64),64);std::memcpy(&position,record(rt,point,16),16);
     float values[20];std::memcpy(values,basis.data(),64);std::memcpy(values+16,&position,16);
-    for(float value:values){pairQualified(value);if(std::abs(value)>1.e8f)throw std::runtime_error("unqualified native object-update point input");}
     if(homogeneous && std::bit_cast<uint32_t>(values[19])!=0x3f800000)
         throw std::runtime_error("object-update point lacks original scalar homogeneous component");
+    bool qualified=true;
+    for(float value:values){const auto bits=std::bit_cast<uint32_t>(value);if((bits&0x7f800000)==0x7f800000 || std::abs(value)>1.e8f || ((bits&0x7f800000)==0 && (bits&0x7fffff)))qualified=false;}
+    if(!qualified){
+        // PS2 rules (a far, exponent-255 or denormal word, e.g. a far point at 227e0c in
+        // battles 0xba / 0xbb): MULAx / MADDAy / MADDAz / MADDw in VU words, as the hardware does. Logged once per matrix.
+        static std::set<std::pair<const Runtime *,uint32_t>> told;
+        if(told.insert({rt,matrix}).second){std::string line;for(unsigned i=0;i<20;++i)line+=std::string(i==16?" point":"")+std::format(" {:08x}",std::bit_cast<uint32_t>(values[i]));
+            std::fprintf(stderr,"[vp2s:ps2-rules] object-update point matrix %08x point %08x:%s\n",matrix,point,line.c_str());}
+        VuWords rows[4];for(unsigned i=0;i<4;++i)rows[i]=vuWords(rt,matrix+16*i);const auto q=vuWords(rt,point);VuWords o;
+        for(unsigned i=0;i<4;++i)o[i]=vuAdd(vuAdd(vuAdd(vuMul(rows[0][i],q[0]),vuMul(rows[1][i],q[1])),vuMul(rows[2][i],q[2])),vuMul(rows[3][i],q[3]));
+        std::memcpy(record(rt,destination,16),o.data(),16);return;}
+    for(float value:values)pairQualified(value);
     auto *output=record(rt,destination,16);const auto result=math::matrixVectorProduct(basis,position);std::memcpy(output,&result,16);
 }
 void publishLinearVector(Runtime *rt,uint32_t matrix,uint32_t vector,uint32_t destination){
@@ -3069,19 +3081,48 @@ bool nativeBattleUnitFrame(R5900Context *c,Runtime *rt,uint32_t pc){
     for(unsigned i=0;i<4;++i)out[i]=vuAdd(vuAdd(vuAdd(vuMul(st.b[0][i],a[0]),vuMul(st.b[1][i],a[1])),vuMul(st.b[2][i],a[2])),vuMul(st.b[3][i],a[3]));
     std::memcpy(record(rt,reg(word),16),out.data(),16);if(index==23){st.rows=0;st.turned=false;}return true;
 }
+// Battle mirror point, the unit frame's overlay at 485918 (after its child's update, the victory's turn of battles 0xc2,
+// 0xd6): the CPU writes a = {M.x, M.y, M.z, 1} (the translation column of the matrix at s2+90) to sp+a0; LQC2 vf1 = a
+// (485950), vf2 = b (sp+100, 485954); SUB.xyz vf1 = a - b; SUB.xyz vf2 = b - vf1; SQC2 vf2 to sp+100 (485964) ->
+// {b - (a - b), b.w}, ps2f in listing order. A store without both loads is refused.
+struct BattleMirrorPoint{VuWords a{},b{};unsigned loaded=0;};
+std::map<const Runtime *,BattleMirrorPoint> &battleMirrorPoints(){static std::map<const Runtime *,BattleMirrorPoint> m;return m;}
+bool nativeBattleMirrorPoint(R5900Context *c,Runtime *rt,uint32_t pc){
+    struct Site{uint32_t pc,word;char role;};
+    static constexpr Site sites[]={{0x485950,0xd8a10000,'a'},{0x485954,0xd8420000,'b'},{0x48595c,0x4bc2086c,'-'},{0x485960,0x4bc110ac,'-'},
+        {0x485964,0xf8420000,'s'}};
+    if((pc&3) || !rt || pc<0x485950 || pc>0x485964)return false;
+    const auto site=std::find_if(std::begin(sites),std::end(sites),[&](const Site &x){return x.pc==pc;});
+    if(site==std::end(sites))return false;
+    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    if(word!=site->word)return false;   // another overlay at these addresses
+    if(!c)throw std::runtime_error("native battle mirror point has no CPU record");
+    auto &st=battleMirrorPoints()[rt];
+    const auto reg=[&](uint32_t w){return c->r[(w>>21)&31].uw[0]+(w&0xffff);};
+    switch(site->role){
+    case 'a':st.a=vuWords(rt,reg(word));st.loaded=1;return true;
+    case 'b':if(st.loaded!=1)throw std::runtime_error("native battle mirror point loads out of order");st.b=vuWords(rt,reg(word));st.loaded=3;return true;
+    case 's':{if(st.loaded!=3)throw std::runtime_error("native battle mirror point stored without its loads");
+        VuWords out=st.b;for(unsigned i=0;i<3;++i)out[i]=vuSub(st.b[i],vuSub(st.a[i],st.b[i]));
+        std::memcpy(record(rt,reg(word),16),out.data(),16);st.loaded=0;return true;}
+    default:return true;   // SUB: folded into the store
+    }
+}
 // Battle contact grab, mod028 4947a0 and its helpers (the victory's scatter), ps2f in listing order:
 //   4946b0 (nearest contact): LQC2 vf30 = the point (a1, 4946c0); ADDw.xyz vf25 = 1; per contact with +25 set, LQC2 vf31 =
 //     its position (a2, 4946ec); SQC2 vf24 = {|c - p|, dy2, dz2, c.w} to sp+0 (49470c; the CPU reads x).
 //   4944e0 (ray against plane; the result stays in vf8): P = a1, n = a0 (plane, w = d), D = a2: s = ((P n).x-y + 1 z) +
 //     1 n.w... in the listing's order: ((P.x n.x + P.y n.y) + 1 P.z n.z) + 1 n.w; e = (n.x D.x + n.y D.y) + 1 n.z D.z;
 //     vf8 = {P*1 + (0 - D) (s / e), 1}; 4947a0 stores it at 4948cc.
+//   4948a8..4948b4 (the ray's direction): MULw.w vf2 = 1; LQC2 vf1 = the plane (sp+70); SUB.xyz vf2 = 0 - vf1; SQC2 vf2
+//     to sp+80 -> {-n.xyz, 1} (reached once a victory scatters a grabbed unit: encounters 0x38, 0xa4).
 //   4948d4..49492c: vf25 = {X - P, 1} (X = sp+90, P = s3+1c0); vf26.x = (((x2 + y2) + 1 z2) + 1 w2) read back by QMFC2 t0
 //     (4948f8); when t0 != 0 the CPU lets MULq.xyzw vf25 by RSQRT(1, that) run (49490c); r = s3+1d0 (QMTC2 v0):
 //     SQC2 {P*1 + vf25 r, vf25.w} to sp+a0.
 //   494934..494994: vf10 = {plane (sp+70).xyz, 1}; SQC2 vf1 = {X - vf25, X.w} to sp+90 (494944); vf26 from vf10 the same
 //     way (QMFC2 494958, MULq.xyzw 49496c when t0 != 0); then |vf1| = SQRT((x2 + y2) + 1 z2); SQC2 {vf10.xyz |vf1|, 1}
 //     to sp+80.
-struct BattleGrab{VuWords point{},x{},p{},v25{},v10{},v1{},vf8{};uint32_t sum=0;bool ray=false,first=false,second=false;};
+struct BattleGrab{VuWords point{},x{},p{},v25{},v10{},v1{},vf8{},neg{};uint32_t sum=0;bool ray=false,first=false,second=false,negated=false;};
 std::map<const Runtime *,BattleGrab> &battleGrabs(){static std::map<const Runtime *,BattleGrab> m;return m;}
 bool nativeBattleGrab(R5900Context *c,Runtime *rt,uint32_t pc){
     struct Site{uint32_t pc,word;char role;};
@@ -3093,6 +3134,7 @@ bool nativeBattleGrab(R5900Context *c,Runtime *rt,uint32_t pc){
         {0x4946c0,0xd8be0000,'c'},{0x4946c4,0x4bc00643,'-'},{0x4946ec,0xd8df0000,'k'},{0x4946f0,0x4bdefe2c,'-'},{0x4946f4,0x4bd8c62a,'-'},
         {0x4946f8,0x4b18c03d,'-'},{0x4946fc,0x4b18ce0a,'-'},{0x494700,0x4a1803bd,'-'},{0x494704,0x4a0003bf,'-'},{0x494708,0x4b000620,'-'},
         {0x49470c,0xf8980000,'d'},
+        {0x4948a8,0x4a20009b,'-'},{0x4948ac,0xd8610000,'N'},{0x4948b0,0x4bc100ac,'-'},{0x4948b4,0xf8420000,'M'},
         {0x4948cc,0xf8480000,'8'},
         {0x4948d4,0x4a20065b,'-'},{0x4948d8,0xd8410000,'X'},{0x4948dc,0xda420000,'Q'},{0x4948e0,0x4bc20e6c,'-'},{0x4948e4,0x4bc007c3,'-'},
         {0x4948e8,0x4bf9ceaa,'-'},{0x4948ec,0x4b1ad03d,'-'},{0x4948f0,0x4b1af8be,'-'},{0x4948f4,0x4b1afe8b,'-'},{0x4948f8,0x4828d000,'1'},
@@ -3131,6 +3173,9 @@ bool nativeBattleGrab(R5900Context *c,Runtime *rt,uint32_t pc){
         const auto e=vuAdd(vuAdd(vuMul(n[0],d[0]),vuMul(n[1],d[1])),vuMul(one,vuMul(n[2],d[2])));
         const uint32_t saved=_mm_getcsr();uint32_t f=0;const auto t=bozo::ps2f::div(s,e,f);_mm_setcsr(saved);
         for(unsigned i=0;i<3;++i)st.vf8[i]=vuAdd(vuMul(P[i],one),vuMul(vuSub(0,d[i]),t));st.vf8[3]=one;st.ray=true;return true;}
+    case 'N':st.neg=vuWords(rt,reg(word));st.negated=true;return true;
+    case 'M':{if(!st.negated)throw fail("negated direction stored without its load");VuWords out{};
+        for(unsigned i=0;i<3;++i)out[i]=vuSub(0,st.neg[i]);out[3]=one;store(out);st.negated=false;return true;}
     case '8':if(!st.ray)throw fail("vf8 stored without its ray");store(st.vf8);return true;
     case 'X':st.x=vuWords(rt,reg(word));st.first=false;return true;
     case 'Q':{st.p=vuWords(rt,reg(word));for(unsigned i=0;i<3;++i)st.v25[i]=vuSub(st.x[i],st.p[i]);st.v25[3]=one;st.first=true;return true;}
@@ -10026,6 +10071,7 @@ bool nativeMathInstruction(uint8_t *,R5900Context *c,Runtime *rt,uint32_t pc){
     if(CLAIM(nativeBattleShapeSpill))return true;
     if(CLAIM(nativeBattleBurst))return true;
     if(CLAIM(nativeBattleUnitFrame))return true;
+    if(CLAIM(nativeBattleMirrorPoint))return true;
     if(CLAIM(nativeBattleGrab))return true;
     if(CLAIM(nativeBattleGrabDirection))return true;
     if(CLAIM(nativeBattleImpulse))return true;

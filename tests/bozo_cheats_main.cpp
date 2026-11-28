@@ -86,6 +86,13 @@ int main(){try{
     cheats.defeatEnemies=true;vp2s::applyNativeCheats(&rt);cheats.defeatEnemies=false;
     check((word(rt,liveRecord+0x10)^kHpKey)==0 && hpCheck(rt,liveRecord)==word(rt,liveRecord+0x18),"a live enemy at 0 HP under its checksum");
     check((word(rt,alicia+0x10)^kHpKey)==100,"defeat leaves the party alone");
+    // Defeat with the fallen flag (=2): also flag 0x20 under the flags checksum; the party's flags untouched.
+    {member(rt,liveRecord,600,816,0,0);*rt.memory.hostPointer(liveRecord+0x5a,1)=kKindKey^2;
+     const auto flagsOf=[&](uint32_t r){uint16_t f;std::memcpy(&f,rt.memory.hostPointer(r+0x62,2),2);return uint16_t(f^kFlagsKey);};
+     const auto party=flagsOf(alicia);
+     cheats.defeatEnemies=true;cheats.fellEnemies=true;vp2s::applyNativeCheats(&rt);cheats.defeatEnemies=false;cheats.fellEnemies=false;
+     check((word(rt,liveRecord+0x10)^kHpKey)==0 && (flagsOf(liveRecord)&0x20) && flagsCheck(rt,liveRecord)==word(rt,liveRecord+0x14),"a defeated enemy marked fallen under the flags checksum");
+     check(flagsOf(alicia)==party,"fallen marking leaves the party alone");}
     // Money: 123456 under the general record's hash; above the cap clamps to 99 999 999.
     cheats.setMoney=123456;vp2s::applyNativeCheats(&rt);
     check((word(rt,general+0x6c)^kMoneyKey)==123456 && generalHash(rt,general)==word(rt,general+0x18) && cheats.money==123456,"money under its hash");

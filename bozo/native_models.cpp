@@ -732,7 +732,9 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
         const int shellRoutine=m.has(12)?12:m.has(14)?14:0;std::array<uint32_t,8> shellData{};
         if(shellRoutine){shellData=m.shell[shellRoutine==12?0:1];
             if(m.has(12) && m.has(14))throw std::runtime_error("native shell routines 12 and 14 together");
-            if(int32_t(shellData[1])>0 && (passRoutine || projector || m.has(20) || m.has(26) || m.has(36) || m.has(40) || (material[6]&6)))
+            // Routine 40 (screen UVs, encounter 0x1d: 8.12.40) writes the 12-bit UV row the steps read, as a mesh's own UVs: the
+            // redraw starts from them (start uv). 20 (STQ), 26 / 36 (their own rows) and second passes stay refused.
+            if(int32_t(shellData[1])>0 && (passRoutine || projector || m.has(20) || m.has(26) || m.has(36) || (material[6]&6)))
                 throw std::runtime_error(std::format("unqualified native shell redraw (routine {}) combination: pass {} projector {} routines {}.{}.{}.{} lines {}",shellRoutine,passRoutine,bool(projector),m.algorithms[0],m.algorithms[1],m.algorithms[2],m.algorithms[3],material[6]&6));
             if(int32_t(shellData[1])>64)throw std::runtime_error("native shell count outside bounds");
             if(std::bit_cast<float>(shellData[2])!=0 && !shellData[3])throw std::runtime_error("native shell jitter without its seed (the VU's R register before it)");}

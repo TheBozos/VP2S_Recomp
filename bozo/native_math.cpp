@@ -1135,11 +1135,17 @@ bool nativeBattleCameraProjection(R5900Context *c,Runtime *rt,uint32_t pc){
 // Tutorial battle projection, mod030 (function around 5151bc; the user's play, tutorial battle): LQC2 vf1..vf4 = the
 // camera rows at *(*(*36d880+80)+18) (515224..515230), then mod028 3fe460 (a getter: jr ra, no COP2) gives the point
 // in v0: LQC2 vf5 = 0(v0) (51523c), VCALLMS 0 (515248), CFC2.I t1/vi0 (51524c), SQC2 vf6 to 0(v0 = sp+180) (515254).
+// The same function projects again with the same rows: per marker in the loop 515348..515534 (LQC2 vf5 = sp+150
+// 515460, VCALLMS 0 51546c, CFC2.I 515470, SQC2 vf6 to sp+140 515478) and in the loop 515578..5158d4 (515810,
+// 51581c, 515820, 515828). Nothing between writes vf1..vf4: 214100 uses vf12..vf19, 3fe450 / 3fe460 / 5165a0 /
+// 423530 no COP2, and 215870's programs 0xce / 0xe4 write only vf6..vf17 and vf31. So the rows stay after a store.
 FlareProjection &tutorialProjection(const Runtime *rt){static std::map<const Runtime *,FlareProjection> states;return states[rt];}
 bool nativeTutorialProjection(R5900Context *c,Runtime *rt,uint32_t pc){
     static constexpr std::pair<uint32_t,uint32_t> sites[]={{0x515224,0xd8410000},{0x515228,0xd8420010},{0x51522c,0xd8430020},{0x515230,0xd8440030},
-        {0x51523c,0xd8450000},{0x515248,0x4a000038},{0x51524c,0x48490001},{0x515254,0xf8460000}};
-    if((pc&3) || !rt || pc<0x515224 || pc>0x515254)return false;
+        {0x51523c,0xd8450000},{0x515248,0x4a000038},{0x51524c,0x48490001},{0x515254,0xf8460000},
+        {0x515460,0xd8450000},{0x51546c,0x4a000038},{0x515470,0x48490001},{0x515478,0xf8460000},
+        {0x515810,0xd8450000},{0x51581c,0x4a000038},{0x515820,0x48490001},{0x515828,0xf8460000}};
+    if((pc&3) || !rt || pc<0x515224 || pc>0x515828)return false;
     const auto site=std::find_if(std::begin(sites),std::end(sites),[&](auto &x){return x.first==pc;});
     if(site==std::end(sites))return false;
     uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
@@ -1149,13 +1155,17 @@ bool nativeTutorialProjection(R5900Context *c,Runtime *rt,uint32_t pc){
     if(pc<=0x515230){const unsigned k=(pc-0x515224)/4;if(k==0){state.loaded=0;state.point=false;}
         else if(state.loaded!=(1u<<k)-1)throw std::runtime_error("native tutorial projection rows out of order");
         std::memcpy(state.rows[k],record(rt,c->r[2].uw[0]+16*k,16),16);for(float &x:state.rows[k])x=vu0Input(x);state.loaded|=1u<<k;return true;}
-    if(pc==0x51523c){std::memcpy(state.v,record(rt,c->r[2].uw[0],16),16);for(float &x:state.v)x=vu0Input(x);state.point=true;return true;}
-    if(pc==0x515248)return true;
-    if(pc==0x51524c){c->r[9].ud[0]=0;return true;}
-    if(c->r[2].uw[0]!=stack+0x180)throw std::runtime_error("native tutorial projection destination mismatch");
+    const bool first=pc<=0x515254;
+    if(pc==0x51523c || pc==0x515460 || pc==0x515810){
+        if(!first && c->r[2].uw[0]!=stack+0x150)throw std::runtime_error("native tutorial projection point source mismatch");
+        std::memcpy(state.v,record(rt,c->r[2].uw[0],16),16);for(float &x:state.v)x=vu0Input(x);state.point=true;return true;}
+    if(pc==0x515248 || pc==0x51546c || pc==0x51581c)return true;
+    if(pc==0x51524c || pc==0x515470 || pc==0x515820){c->r[9].ud[0]=0;return true;}
+    const uint32_t destination=stack+(first?0x180:0x140);
+    if(c->r[2].uw[0]!=destination)throw std::runtime_error("native tutorial projection destination mismatch");
     if(state.loaded!=15 || !state.point)throw std::runtime_error("native tutorial projection stored without its rows and point");
-    const auto result=program0Projection(state,"tutorial");std::memcpy(record(rt,stack+0x180,16),result.data(),16);
-    state.loaded=0;state.point=false;return true;
+    const auto result=program0Projection(state,"tutorial");std::memcpy(record(rt,destination,16),result.data(),16);
+    state.point=false;return true;   // the rows stay for the marker loops
 }
 // Battle unit projection, mod028 4d10a0: LQC2 vf1..vf4 = the camera rows at
 // *(*(*36d880+80)+18) once (4d1140..4d114c), then for each of 4 units: LQC2 vf5 = sp+80

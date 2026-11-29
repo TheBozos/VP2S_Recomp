@@ -59,6 +59,10 @@ The earlier VP2S face/shading and general brightness comparisons remain open.
 - **Tutorial battle stop (user's play, frame ~10700): mod030 515224, `nativeTutorialProjection`.** Camera rows at
   *(*(*36d880+80)+18) in vf1..vf4, the point from mod028 3fe460 (a getter, no COP2) in vf5, program 0, vf6 to
   sp+180. Not reproduced here (the user's route from boot); the words and the frame are checked.
+  The user's next stop, 515460, is the same function projecting its markers with the same rows: loops 515348..515534
+  (515460/51546c/515470/515478) and 515578..5158d4 (515810..515828), point sp+150, result sp+140. Nothing between
+  writes vf1..vf4 (214100: vf12..vf19; 215870's programs 0xce / 0xe4: vf6..vf17, vf31; the rest no COP2), so the
+  rows stay after a store. Reproduced from the user's F5 state with L3 presses: 4 passes, SITE_VERIFY clean.
 - **Stale checks fixed:** `vp2s-bozo-update-point` / `query-point` still expected NaN, denormal and far inputs to be
   refused; since dd6ed52 they take PS2 float rules.
 

@@ -3135,6 +3135,44 @@ would have led to. The builder still runs; nothing is drawn.
 - **Open:** draw the effect once PCSX2 ground truth shows which pixels carry alpha below
   0x80.
 
+**Drawn natively (2026-11-29, user: "Port it unverified").** The effect is the afterimage
+trail of a battle spell cast. mod028 sets +96 for about 45 frames per cast (`4e5884` sets
+it, `418084` clears it; battle 0x8f's plants casting Heal). Plain attacks never set it: the
+PCSX2 slot-2 tutorial battle ran none in 66 GS dumps.
+
+The packet, read from RAM at an active frame (writer +12c, its buffer + 0x40), has three
+passes. The note above missed the first one:
+1. The image (2^+9b x 2^+9c = 256 x 128 at blocks +124 >> 6) is drawn onto itself with
+   RGBAQ alpha 0x68 and ALPHA 0x44. The colour is unchanged and the alpha decays by
+   0x68 / 0x80.
+2. The frame is shrunk into the image with ATST LESS 0x80 and ALPHA 0x29, FIX 0x16:
+   colour = frame + old * 0x16 / 0x80, alpha = the frame's. Pixels that fail keep the
+   old value.
+3. The image goes back over the frame (RGBAQ alpha 0x73, ALPHA 0x44, ATST GREATER 0,
+   DATE / DATM 1).
+
+**Evidence on alpha:** PCSX2 dumps show nearly every 3D draw sets FBA (alpha >= 0x80),
+attack slashes included. The trail's own set-up writes FBA_1 = 0.
+
+**Native (`bozo/native_trail.cpp`):**
+- Site `235088` in the enqueue, before the patched call. The patch stays.
+- The handler checks every register of the packet and reads decay / gain / opacity.
+- **Host:**
+  - Image 13 holds the frame's GS alpha: G 1 and alpha 1.0 each frame it is used.
+  - Particle-system draws (22f160, `NativeModelSubmission::effectLayer`) are mirrored into
+    it while the trail ran this or last frame, with G 0 and their own alpha. This assumes
+    they are the cast's FBA0 draws; it is unverified.
+  - Images 14 / 15 alternate as the trail image.
+  - The passes:
+    1. decay copy;
+    2. frame + image 13's alpha into scratch image 1;
+    3. capture with alpha test LESS 0x80 and the GS blend Cd * FIX + Cs;
+    4. composite with ALPHA 0x44, colour only, and image 13's G as the destination alpha
+       test.
+- The capture fades keep images 9..12.
+- **Test:** `vp2s-bozo-scene-effects` parses the battle-0x8f packet and rejects 8 mutations.
+- **Open:** compare against PCSX2 at a spell cast (needs a state in such a battle).
+
 ### Battle UI flush with +e8: the owner's completion (2026-11-22)
 
 At frame 65313 the main loop waited forever at `221070`: the scene's pending layer object

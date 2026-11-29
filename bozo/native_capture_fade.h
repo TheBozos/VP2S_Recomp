@@ -32,12 +32,12 @@ std::array<bozo::render::Vertex,6> nativeCaptureFadeVertices(const NativeCapture
 std::vector<bozo::render::Vertex> nativeCaptureFadeTrail(const NativeCaptureFadeDraw &);
 class NativeCaptureFades {
     struct Snapshot {uint32_t object=0;uint64_t used=0;bool copied=false;};
-    std::array<Snapshot,7> images{};
+    std::array<Snapshot,4> images{};
     uint64_t clock=0;
     std::map<uint32_t,NativeCaptureFadeDraw> built;
     Snapshot *find(uint32_t object);
 public:
-    static constexpr uint8_t kFirstImage=9; // engine images 9..15
+    static constexpr uint8_t kFirstImage=9; // engine images 9..12 (13..15: the spell-cast trail, native_trail.h)
     uint8_t capture(uint32_t object);
     // The image still waiting for its copy (taken at the capture site, 3d2d7c).
     std::optional<uint8_t> pendingCopy(uint32_t object);

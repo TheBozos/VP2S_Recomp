@@ -45,6 +45,7 @@
 #include "native_battle_sprites.h"
 #include "native_capture_fade.h"
 #include "native_entry_capture.h"
+#include "native_trail.h"
 #include "native_spr_writer.h"
 #include "native_ui_text.h"
 #include "native_screen_zoom.h"
@@ -96,7 +97,7 @@ class StrictHost final : public bozo::ee::Host,public vp2s::TimerOwner,public vp
     public vp2s::AssetOwner,public vp2s::DebugFontOwner,public vp2s::StateSetupOwner,public vp2s::ScreenRectOwner,public vp2s::CaptureFadeOwner,public vp2s::EntryCaptureOwner,public vp2s::ScreenZoomOwner,public vp2s::FlareOwner,public vp2s::UiTextOwner,
     public vp2s::UiSpriteOwner,public vp2s::BattleSpriteOwner,public vp2s::MediaBufferOwner,public vp2s::ModelOwner,public vp2s::FrameFilterOwner,public vp2s::MusicOwner,
     public vp2s::UiWindowOwner,public vp2s::LoadProgressOwner,public vp2s::MotionOwner,public vp2s::FrameCopyOwner,public vp2s::DofOwner,public vp2s::FeedbackOwner,public vp2s::SquadOwner,
-    public vp2s::ParticleOwner,public vp2s::ParticleUpdateOwner,public vp2s::ParticleDrawOwner,public vp2s::ProceduralOwner,public vp2s::ProceduralDrawOwner,public vp2s::DepthBlurOwner,public vp2s::DepthProbeOwner,public vp2s::ColumnCaptureOwner,public vp2s::HazeOwner,public vp2s::SceneClipOwner,public vp2s::MapPanelOwner {
+    public vp2s::ParticleOwner,public vp2s::ParticleUpdateOwner,public vp2s::ParticleDrawOwner,public vp2s::ProceduralOwner,public vp2s::ProceduralDrawOwner,public vp2s::DepthBlurOwner,public vp2s::DepthProbeOwner,public vp2s::ColumnCaptureOwner,public vp2s::HazeOwner,public vp2s::SceneClipOwner,public vp2s::MapPanelOwner,public vp2s::TrailOwner {
 public:
     vp2s::NativeProceduralDraws proceduralDraws;
     vp2s::NativeProceduralDraws &nativeProceduralDraws()override{return proceduralDraws;}
@@ -148,6 +149,71 @@ public:
         material.target=0;material.alphaBlend=true;material.blend=bozo::render::Material::Blend::Alpha;
         for(const auto &layer:filter.layers){material.source=uint8_t(layer.level+1);draw(material,layer.colour);}
         if(std::getenv("VP2S_BOZO_TRACE_QUEUES"))std::fprintf(stderr,"[vp2s:filter] native object=%x levels=%u layers=%zu\n",filter.object,filter.levels,filter.layers.size());
+    }
+    // Spell-cast trail 1545f0 (native_trail.h). Image 13 holds the frame's GS alpha: each frame it is used it starts as
+    // G 1, alpha 1.0 (FBA's 0x80 everywhere), and a particle system's draw writes G 0 and its own alpha (GS: the source
+    // alpha replaces the frame's). Images 14 / 15 alternate as the trail image, so last frame's stays readable.
+    static constexpr uint8_t kTrailLayer=13,kTrailImages=14;
+    uint64_t trailFrame=~0ull,trailLayerFrame=~0ull;unsigned trailCurrent=0;bool trailHeld=false;
+    // Particles drawn before this frame's trail are mirrored when it ran last frame (it runs for whole casts).
+    bool trailRunning(){return trailFrame!=~0ull && native.framesEnded()<=trailFrame+1;}
+    void trailQuad(const bozo::render::Material &material,uint32_t colour){
+        const auto target=scene.frameTarget();if(!target)throw std::runtime_error("native trail has no frame");
+        const float identity[16]={1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1};const float xy[6][2]={{0,0},{1,0},{0,1},{1,0},{1,1},{0,1}};
+        bozo::render::Vertex vertices[6];for(unsigned i=0;i<6;++i){auto &v=vertices[i];v.x=2048-target->width/2+xy[i][0]*target->width;
+            v.y=2048-target->height/2+xy[i][1]*target->height;v.u=xy[i][0];v.v=xy[i][1];v.rgba=colour;}
+        bozo::render::Renderer::instance().draw(material,identity,vertices,6);
+    }
+    void prefillTrailLayer(){
+        if(trailLayerFrame==native.framesEnded())return;trailLayerFrame=native.framesEnded();
+        bozo::render::Material m;m.textured=false;m.depthTest=false;m.depthWrite=false;m.alphaBlend=false;m.blend=bozo::render::Material::Blend::Opaque;
+        m.target=kTrailLayer;m.frameDepth=true;trailQuad(m,0x80008000u);
+    }
+    void mirrorTrailLayer(const vp2s::NativeModelSubmission &submission){
+        if(!submission.effectLayer || !trailRunning() || scene.offscreenTarget())return;
+        prefillTrailLayer();
+        if(std::getenv("VP2S_BOZO_TRACE_QUEUES"))std::fprintf(stderr,"[vp2s:trail] effect layer object=%x batches=%zu frame=%llu\n",submission.object,submission.batches.size(),
+            static_cast<unsigned long long>(native.framesEnded()));
+        for(const auto &batch:submission.batches){auto m=batch.material;
+            // Colour 0 (A = B = D = 0), alpha the source's; the frame's depth decides what the particle covers.
+            m.target=kTrailLayer;m.targetWidth=m.targetHeight=0;m.frameDepth=true;m.depthWrite=false;m.alphaBlend=true;
+            m.blend=bozo::render::Material::Blend::Alpha;m.gsBlend=true;m.blendA=2;m.blendB=2;m.blendC=0;m.blendD=2;m.colourMask=0xFu;m.fog=false;
+            bozo::render::Renderer::instance().draw(m,batch.matrix.data(),batch.vertices.data(),batch.vertices.size(),batch.texture);}
+    }
+    void drawNativeTrail(const vp2s::NativeTrail &t)override{flushDeferredModels();
+        using Material=bozo::render::Material;
+        const auto target=scene.frameTarget();
+        if(!target || scene.offscreenTarget() || target->width!=t.frameWidth || target->height!=t.frameHeight)
+            throw std::runtime_error("native trail has no matching frame");
+        auto &renderer=bozo::render::Renderer::instance();prefillTrailLayer();
+        const uint8_t from=uint8_t(kTrailImages+trailCurrent),to=uint8_t(kTrailImages+(trailCurrent^1u));
+        renderer.setTargetSize(from,uint16_t(t.width),uint16_t(t.height));renderer.setTargetSize(to,uint16_t(t.width),uint16_t(t.height));
+        const auto image=[&](uint8_t source,uint8_t into){Material m;m.textured=false;m.fromFrame=1;m.source=source;m.target=into;m.depthTest=false;m.depthWrite=false;
+            m.clampU=m.clampV=true;m.alphaBlend=true;m.blend=Material::Blend::Alpha;m.gsBlend=true;
+            if(into==from || into==to){m.targetWidth=uint16_t(t.width);m.targetHeight=uint16_t(t.height);}return m;};
+        const auto gs=[](Material &m,uint8_t a,uint8_t b,uint8_t c,uint8_t d,uint8_t fix){m.blendA=a;m.blendB=b;m.blendC=c;m.blendD=d;m.blendFix=fix;};
+        // 1. The image onto itself (the new one, last frame's as the source): colour kept, alpha * decay / 0x80.
+        // A cast's first frame clears it: the new image is cleared when this frame first draws into it.
+        if(trailHeld && !t.clear){auto m=image(from,to);m.nearest=true;gs(m,0,2,2,2,0x80);trailQuad(m,0x808080u|uint32_t(t.decay)<<24);}
+        // The frame with its GS alpha (image 1, scratch within this draw): colour copied, then image 13's alpha.
+        {auto m=image(0,1);m.frameDepth=true;m.gsBlend=false;m.alphaBlend=false;m.blend=Material::Blend::Opaque;m.nearest=true;trailQuad(m,0x80808080u);
+         m=image(kTrailLayer,1);m.frameDepth=true;m.gsBlend=false;m.blend=Material::Blend::AlphaOnly;m.nearest=true;trailQuad(m,0x80808080u);}
+        // 2. The frame shrunk into the image where its alpha is below 0x80: Cs + Cd * gain, alpha the frame's.
+        {auto m=image(1,to);m.alphaTest=true;m.alphaFunc=Material::AlphaFunc::Less;m.alphaRef=0x80;gs(m,1,2,2,0,t.gain);trailQuad(m,0x80808080u);}
+        // 3. The image over the frame (colour only; the frame keeps its coverage alpha) where its alpha is above 0 and
+        //    the frame's GS alpha is >= 0x80 (DATE): image 13's G is 1 exactly there.
+        //    The engine takes alpha masks from images 1..7 only: image 13's G is copied into scratch image 2 first.
+        {auto copy=image(kTrailLayer,2);copy.frameDepth=true;copy.gsBlend=false;copy.alphaBlend=false;copy.blend=Material::Blend::Opaque;copy.nearest=true;
+         trailQuad(copy,0x80808080u);
+         auto m=image(to,0);gs(m,0,1,0,1,0);m.alphaTest=true;m.alphaFunc=Material::AlphaFunc::Greater;m.alphaRef=0;m.colourMask=7;
+         auto mask=std::make_shared<Material::ImageProcessing>();mask->alphaSource=2;mask->alphaScale=1;m.imageProcessing=mask;
+         trailQuad(m,0x808080u|uint32_t(t.opacity)<<24);}
+        // Diagnostic only: VP2S_BOZO_DEBUG_TRAIL=13 / 1 / 2 / 14 shows that image over the frame (14: this frame's trail image).
+        if(const char *show=std::getenv("VP2S_BOZO_DEBUG_TRAIL")){const auto which=uint8_t(std::atoi(show));
+            auto m=image(which==14?to:which,0);m.gsBlend=false;m.alphaBlend=false;m.blend=Material::Blend::Opaque;m.nearest=true;trailQuad(m,0x80808080u);}
+        trailCurrent^=1u;trailHeld=true;trailFrame=native.framesEnded();
+        if(std::getenv("VP2S_BOZO_TRACE_QUEUES"))std::fprintf(stderr,"[vp2s:trail] native object=%x decay=%02x gain=%02x opacity=%02x image=%u frame=%llu\n",
+            t.object,t.decay,t.gain,t.opacity,unsigned(to),static_cast<unsigned long long>(native.framesEnded()));
     }
     vp2s::NativeModels models{std::filesystem::path(VP2S_BOZO_IMAGES).parent_path()/"meshes"};
     vp2s::NativeFrameCopies frameCopies;
@@ -244,7 +310,7 @@ public:
             if(deferredOwner && deferredOwner!=submission.deferUntil)flushDeferredModels();
             deferredModels.push_back(submission);deferredOwner=submission.deferUntil;
         }
-        else{flushDeferredModels();drawModelBatches(submission);}
+        else{flushDeferredModels();drawModelBatches(submission);mirrorTrailLayer(submission);}
         if(std::getenv("VP2S_BOZO_TRACE_QUEUES"))std::fprintf(stderr,"[vp2s:models] native object=%x camera=%x batches=%zu shadow=%zu/%zu defer=%x\n",submission.object,submission.camera,
             submission.batches.size(),submission.shadowIncrement.size()/3,submission.shadowDecrement.size()/3,submission.deferUntil);
     }
@@ -1034,6 +1100,7 @@ constexpr NativeStep nativeSteps[]={
     [](uint8_t *ram,R5900Context *ctx,Runtime *rt,uint32_t pc)->std::optional<bool>{(void)ram;return vp2s::nativeOcclusionInstruction(ctx,rt,pc);},
     [](uint8_t *ram,R5900Context *ctx,Runtime *rt,uint32_t pc)->std::optional<bool>{(void)ram;return vp2s::nativeChainPushInstruction(ctx,rt,pc);},
     [](uint8_t *ram,R5900Context *ctx,Runtime *rt,uint32_t pc)->std::optional<bool>{(void)ram;return vp2s::nativeFrameSwitchInstruction(ctx,rt,pc);},
+    [](uint8_t *ram,R5900Context *ctx,Runtime *rt,uint32_t pc)->std::optional<bool>{(void)ram;return vp2s::nativeTrailInstruction(ctx,rt,pc);},
 };
 // The handlers whose decision on a site they list depends on more than the site and its instruction word:
 // state (ScreenRect, ScreenZoom, ColumnCapture, BattleSprite, StateSetup: an active build; ProceduralDraw:

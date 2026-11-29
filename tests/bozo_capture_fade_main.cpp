@@ -12,7 +12,7 @@ int main(){try{
     // eight 64-pixel strips (+aa0 = 8).
     constexpr uint32_t object=0x6a2040,other=0x6a3040;
     {vp2s::NativeCaptureFades fades;
-     const auto image=fades.capture(object);check(image>=9 && image<=15,"capture claims a kept image (9..15)");++checks;
+     const auto image=fades.capture(object);check(image>=9 && image<=12,"capture claims a kept image (9..12)");++checks;
      check(!fades.image(object),"no snapshot before the copy");++checks;
      check(fades.pendingCopy(object)==image,"first builder copies");++checks;
      check(!fades.pendingCopy(object),"copied once");++checks;
@@ -24,13 +24,13 @@ int main(){try{
      check(!fades.submit(object),"one draw per build");++checks;
      check(fades.capture(object)==image && !fades.image(object),"a new capture reuses the image and waits for a new copy");++checks;
      auto wrong=draw;wrong.object=other;check(rejects([&]{fades.build(wrong);}),"no build without a snapshot");++checks;}
-    // Seven kept images; an eighth capture recycles the least recently used
+    // Four kept images; a fifth capture recycles the least recently used
     // (a build counts as a use). The recycled fade has no snapshot any more:
     // its pending draw is dropped and its next build rejects.
-    {vp2s::NativeCaptureFades fades;std::array<uint8_t,7> images{};
-     for(uint32_t i=0;i<7;++i){images[i]=fades.capture(object+i*0x1000);fades.pendingCopy(object+i*0x1000);}
-     for(uint32_t i=0;i<7;++i)fades.build({.object=object+i*0x1000,.image=images[i],.width=512,.height=512});
-     check(fades.capture(other+0x100000)==images[0],"eighth capture recycles the least recently used image");++checks;
+    {vp2s::NativeCaptureFades fades;std::array<uint8_t,4> images{};
+     for(uint32_t i=0;i<4;++i){images[i]=fades.capture(object+i*0x1000);fades.pendingCopy(object+i*0x1000);}
+     for(uint32_t i=0;i<4;++i)fades.build({.object=object+i*0x1000,.image=images[i],.width=512,.height=512});
+     check(fades.capture(other+0x100000)==images[0],"fifth capture recycles the least recently used image");++checks;
      check(!fades.submit(object) && !fades.image(object),"the recycled fade has no draw and no snapshot");++checks;
      check(fades.submit(object+0x1000) && fades.image(object+0x1000)==images[1],"other fades keep theirs");++checks;
      check(rejects([&]{fades.build({.object=object,.image=images[0],.width=512,.height=512});}),"the recycled fade's next build rejects");++checks;}

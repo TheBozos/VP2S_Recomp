@@ -4,6 +4,7 @@
 #include "native_haze.h"
 #include "native_scene_clip.h"
 #include "native_map_panel.h"
+#include "native_trail.h"
 #include "bozo/port.h"
 #include <bit>
 #include <cmath>
@@ -112,7 +113,35 @@ int main(){try{
         case 3:put(rt,object+0xb0,-1.f);break;case 4:put(rt,object+0x94,int32_t(-5));break;
         default:put(rt,depthOwner+0x1683,uint8_t(4));put(rt,object+0xb4,std::bit_cast<float>(0x7fc00000u));break;}},6);
     check(panelRejected==6);
-    std::printf("scene clip: rect and %u rejections; haze: %zu vertices, 64 entries and %u rejections; map panel: 30 vertices, growth, %u rejections\n",
-        clipRejected,haze.vertices.size(),hazeRejected,panelRejected);
+    // Spell-cast trail 1545f0: the packet as the builder 2350a0 wrote it (battle 0x8f, frame 65870), at the writer's
+    // buffer + 0x40 named through the uncached alias.
+    std::memset(rt.memory.flat(),0,bozo::kFlatBytes);
+    constexpr uint32_t trail=0x5d2fe0,writer=0x5d3130,buffer=0x5d3170;
+    put(rt,trail,uint32_t(0x1545f0));put(rt,trail+0x90,uint32_t(0x15466c));put(rt,trail+0x96,uint8_t(1));put(rt,trail+0x9b,uint8_t(8));put(rt,trail+0x9c,uint8_t(7));
+    put(rt,trail+0x124,uint32_t(0xf6800));put(rt,trail+0x12c,writer);put(rt,writer,0x30000000u|buffer);
+    const auto ad=[&](uint32_t offset,uint64_t data,uint64_t reg){put(rt,buffer+offset,data);put(rt,buffer+offset+8,reg);};
+    const auto gif=[&](uint32_t offset,uint64_t tag){put(rt,buffer+offset,tag);put(rt,buffer+offset+8,uint64_t(0xe));};
+    gif(0x50,0x1000000000000008ull);ad(0x90,0,0x4a);ad(0xb0,0x401ed,0x4c);ad(0xc0,0x007f000000ff0000ull,0x40);ad(0xd0,0x44,0x42);
+    gif(0xe0,0x1000000000000005ull);ad(0x100,0x5e0013da0ull,0x06);ad(0x110,0x68808080,0x01);ad(0x120,0x30000,0x47);ad(0x130,0x156,0x00);
+    gif(0x250,0x1000000000000005ull);ad(0x260,0x6a8025760ull,0x06);ad(0x270,0x80808080,0x01);ad(0x280,0x30805,0x47);ad(0x290,0x1600000029ull,0x42);ad(0x2a0,0x156,0x00);
+    gif(0x500,0x1000000000000008ull);ad(0x520,0x900bb,0x4c);ad(0x540,0x019f0000023f0000ull,0x40);ad(0x550,0x5e0013da0ull,0x06);ad(0x560,0x3c00d,0x47);
+    ad(0x570,0x156,0x00);ad(0x580,0x44,0x42);gif(0x590,0x1000000000000001ull);ad(0x5a0,0x73808080,0x01);
+    const auto t=vp2s::nativeTrail(&rt,trail);
+    check(t.width==256 && t.height==128 && t.frameWidth==576 && t.frameHeight==416 && t.decay==0x68 && t.gain==0x16 && t.opacity==0x73);
+    const auto trailRejected=rejections(rt,[&]{vp2s::nativeTrail(&rt,trail);},[&](unsigned w){
+        switch(w){case 0:put(rt,trail,uint32_t(0x1537e0));break;case 1:put(rt,trail+0x9b,uint8_t(9));break;case 2:put(rt,trail+0x124,uint32_t(0xf6840));break;
+        case 3:put(rt,buffer+0x288,uint64_t(0x46));break;case 4:put(rt,buffer+0x280,uint64_t(0x30803));break;case 5:put(rt,buffer+0x560,uint64_t(0x3800d));break;
+        case 6:put(rt,buffer+0x520,uint64_t(0x900bc));break;default:put(rt,buffer+0x5a0,uint64_t(0x73408080));break;}},8);
+    check(trailRejected==8);
+    // A cast's first frame: pass 1 clears the image (four untextured sprites), the later passes 0xe0 earlier.
+    std::memset(rt.memory.hostPointer(buffer,0x600),0,0x600);
+    gif(0x50,0x1000000000000008ull);ad(0x90,0,0x4a);ad(0xb0,0x401ed,0x4c);ad(0xc0,0x007f000000ff0000ull,0x40);ad(0xd0,0x44,0x42);
+    gif(0xe0,0x1000000000000003ull);ad(0xf0,0x30000,0x47);ad(0x100,0x06,0x00);ad(0x110,0,0x01);put(rt,buffer+0x120,0x2400000000000004ull);put(rt,buffer+0x128,uint64_t(0x55));
+    gif(0x170,0x1000000000000005ull);ad(0x180,0x6a8025760ull,0x06);ad(0x190,0x80808080,0x01);ad(0x1a0,0x30805,0x47);ad(0x1b0,0x1600000029ull,0x42);ad(0x1c0,0x156,0x00);
+    gif(0x420,0x1000000000000008ull);ad(0x440,0x900bb,0x4c);ad(0x460,0x019f0000023f0000ull,0x40);ad(0x470,0x5e0013da0ull,0x06);ad(0x480,0x3c00d,0x47);
+    ad(0x490,0x156,0x00);ad(0x4a0,0x44,0x42);gif(0x4b0,0x1000000000000001ull);ad(0x4c0,0x73808080,0x01);
+    const auto first=vp2s::nativeTrail(&rt,trail);check(first.clear && first.gain==0x16 && first.opacity==0x73 && first.frameWidth==576);
+    std::printf("scene clip: rect and %u rejections; haze: %zu vertices, 64 entries and %u rejections; map panel: 30 vertices, growth, %u rejections; "
+        "trail: decay %x gain %x opacity %x, %u rejections\n",clipRejected,haze.vertices.size(),hazeRejected,panelRejected,unsigned(t.decay),unsigned(t.gain),unsigned(t.opacity),trailRejected);
     return 0;
 }catch(const std::exception &e){std::fprintf(stderr,"%s\n",e.what());return 1;}}

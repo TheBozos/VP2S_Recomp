@@ -60,7 +60,7 @@ NativeModelSubmission NativeParticleDraws::capture(Runtime *rt,NativeAssets &ass
     if(second<=first || second-first<0x20 || second-first>0x1000000)throw std::runtime_error("native particle draw buffer halves invalid");
     const auto span=second-first,index=owner[0xaf9]^1u,base=index?second:first,total=value<uint32_t>(owner,0xabc),chunks=value<uint32_t>(owner,0xac0+4*index);
     record(rt,first,span*2);if(total>65536 || chunks>65536 || bool(total)!=bool(chunks))throw std::runtime_error("native particle draw counts invalid");
-    NativeModelSubmission submission{object,camera->object};if(!total)return submission;
+    NativeModelSubmission submission{object,camera->object};submission.effectLayer=true;if(!total)return submission;
     // Mode 2 selects VU1 image 5 (mode + 3): image 7's ribbons without a texture. It reads no kind template (+628 = 0)
     // and no FIS; its GS state is the owner's row block (+624): row 96 the A+D tag, row 97 ALPHA_1, row 102 the strip tag.
     // Mode 0 selects image 3: GS points of the same untextured kind (tag 0x2030400000008000: PRIM 0x60, FGE, ABE), or

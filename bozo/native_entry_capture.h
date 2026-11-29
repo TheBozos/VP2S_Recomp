@@ -47,7 +47,7 @@ NativeEntryCaptureDraw nativeEntryCaptureDraw(Runtime *,uint32_t object,int32_t 
 class EntryCaptureOwner {
 public:
     virtual ~EntryCaptureOwner()=default;
-    // The capture fade's snapshot slots (images 9..15): claimed at build state 1 for
+    // The capture fade's snapshot slots (images 9..12): claimed at build state 1 for
     // the object and its readback group, copied at the group's submit.
     virtual uint8_t claimNativeEntryFrame(uint32_t object,uint32_t group)=0;
     virtual void copyNativeEntryFrame(uint32_t group)=0;

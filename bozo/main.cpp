@@ -1070,6 +1070,42 @@ struct SiteCounts{
         for(auto &[pc,n]:slow)std::fprintf(f,"slow %x %llu\n",pc,(unsigned long long)n);std::fclose(f);}
 };
 SiteCounts siteCounts;
+// Diagnostic only (VP2S_BOZO_SITE_AUDIT=<images dir>,<out file>): without running the game, load each module
+// image's segments over guest memory (main first, then each overlay in turn) and offer every native site of its
+// .externals to the handler chain with a blank CPU record. A handler that takes the site or throws (it recognised
+// the word, then missed its real registers or state) counts as ported; a site every handler declines is written
+// as "module pc word" to the out file: the sites that would stop the game with "unported native VP2S algorithm".
+void siteAudit(Runtime *rt,const std::string &spec){
+    const auto comma=spec.find(',');if(comma==std::string::npos)throw std::runtime_error("VP2S_BOZO_SITE_AUDIT=<images dir>,<out file>");
+    const std::filesystem::path dir=spec.substr(0,comma);FILE *out=std::fopen(spec.substr(comma+1).c_str(),"w");
+    if(!out)throw std::runtime_error("site audit: cannot write the out file");
+    const auto load=[&](const std::filesystem::path &elf){
+        std::ifstream in(elf,std::ios::binary);std::vector<uint8_t> d((std::istreambuf_iterator<char>(in)),{});
+        if(d.size()<0x34)return;
+        const auto u32=[&](size_t at){uint32_t v=0;std::memcpy(&v,d.data()+at,4);return v;};
+        const auto u16=[&](size_t at){uint16_t v=0;std::memcpy(&v,d.data()+at,2);return v;};
+        for(unsigned i=0;i<u16(0x2c);++i){const size_t ph=u32(0x1c)+i*size_t(u16(0x2a));
+            if(u32(ph)!=1)continue;const uint32_t off=u32(ph+4),va=u32(ph+8),fs=u32(ph+16);
+            if(off+uint64_t(fs)>d.size())continue;
+            if(auto *p=rt->memory.hostPointer(va,fs))std::memcpy(p,d.data()+off,fs);}};
+    std::vector<std::filesystem::path> images;
+    for(const auto &e:std::filesystem::directory_iterator(dir))if(e.path().extension()==".externals")images.push_back(e.path());
+    std::sort(images.begin(),images.end(),[](auto &a,auto &b){return std::pair(a.stem()!="main",a)<std::pair(b.stem()!="main",b);});
+    load(dir/"main.elf");
+    size_t total=0,open=0;
+    for(const auto &ext:images){
+        const auto name=ext.stem().string();load(dir/(name+".elf"));
+        std::ifstream in(ext);std::string line,kind,at;size_t moduleOpen=0,moduleTotal=0;
+        while(std::getline(in,line)){std::istringstream fields(line);if(!(fields>>kind>>at) || kind!="native")continue;const uint32_t pc=uint32_t(std::stoul(at,nullptr,16));++moduleTotal;
+            uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+            R5900Context blank{};blank.r[29].uw[0]=0x1fff000;blank.pc=pc;bool taken=false;
+            for(size_t i=0;i<kNativeSteps && !taken;++i){
+                try{if(nativeSteps[i](rt->memory.ram(),&blank,rt,pc))taken=true;}catch(...){taken=true;}}
+            if(!taken){++moduleOpen;std::fprintf(out,"%s %x %08x\n",name.c_str(),pc,word);}}
+        total+=moduleTotal;open+=moduleOpen;
+        if(moduleOpen)std::fprintf(stderr,"[vp2s:site-audit] %s: %zu of %zu sites not ported\n",name.c_str(),moduleOpen,moduleTotal);}
+    std::fclose(out);std::fprintf(stderr,"[vp2s:site-audit] %zu of %zu sites not ported\n",open,total);
+}
 bool dispatchNativeInstruction(uint8_t *ram,R5900Context *ctx,Runtime *rt,uint32_t pc) {
     if(!siteCounts.path)return dispatchNativeInstructionTimed(ram,ctx,rt,pc);
     const auto start=__rdtsc();const bool handled=dispatchNativeInstructionTimed(ram,ctx,rt,pc);
@@ -1269,6 +1305,7 @@ int main(int argc,char **argv) {
         vp2sBozoRegisterImages(dispatcher.runtime(),VP2S_BOZO_IMAGES,[&](uint32_t pc){host.overlayExternals.insert(pc);dispatcher.bindLibrary(pc);});
         vp2s::installNativeMusic(dispatcher.runtime());
         vp2s::installNativeEntryCapture(dispatcher.runtime());
+        if(const char *audit=std::getenv("VP2S_BOZO_SITE_AUDIT")){siteAudit(&dispatcher.runtime(),audit);return 0;}
         // Cheats (F2 > Cheats; VP2S_CHEAT_* for tests): applied between frames on the game's thread.
         {auto previous=host.native.onFrame;Runtime *rt=&dispatcher.runtime();
             host.native.onFrame=[previous,rt](uint64_t frame,const R5900Context *ctx){if(previous)previous(frame,ctx);vp2s::applyNativeCheats(rt);

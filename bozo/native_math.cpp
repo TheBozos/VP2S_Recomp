@@ -3828,6 +3828,29 @@ bool nativeContactCentreLeftover(R5900Context *c,Runtime *rt,uint32_t pc){
     std::memcpy(record(rt,c->r[2].uw[0],16),it->second.value.data(),16);
     return true;
 }
+// Battle colour scale, mod028 49a660 (user's tutorial battle): LQC2 vf1 = the object's colour at *(a0+3e8)+560
+// (49a7bc), LQC2 vf2 = sp+20 (the three table bytes at 5104b0 + 3 index as floats, w copied) (49a7c0), QMTC2 vf3 = t0
+// = 1/128 (49a7cc), MULx.xyz vf1 = vf2 * vf3.x (49a7d4), SQC2 vf1 to sp+10 (49a7d8): (rgb/128, the colour's own w),
+// then the colour object's virtual +94 takes it. Nothing is kept between the sites: a1 and v1 still point at the
+// two sources at the store. ps2f, nearest.
+bool nativeBattleColourScale(R5900Context *c,Runtime *rt,uint32_t pc){
+    static constexpr std::pair<uint32_t,uint32_t> sites[]={{0x49a7bc,0xd8a10000},{0x49a7c0,0xd8620000},{0x49a7cc,0x48a81800},{0x49a7d4,0x4bc31058},{0x49a7d8,0xf8410000}};
+    if((pc&3) || !rt || pc<0x49a7bc || pc>0x49a7d8)return false;
+    const auto site=std::find_if(std::begin(sites),std::end(sites),[&](auto &x){return x.first==pc;});
+    if(site==std::end(sites))return false;
+    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    if(word!=site->second)return false;   // another overlay at these addresses
+    if(pc!=0x49a7d8)return true;
+    if(!c)throw std::runtime_error("native battle colour scale has no CPU record");
+    const auto stack=c->r[29].uw[0];
+    if(c->r[2].uw[0]!=stack+0x10 || c->r[3].uw[0]!=stack+0x20 || c->r[8].uw[0]!=0x3c000000u)
+        throw std::runtime_error("native battle colour scale registers mismatch");
+    float colour[4],table[4],out[4];std::memcpy(colour,record(rt,c->r[5].uw[0],16),16);std::memcpy(table,record(rt,stack+0x20,16),16);
+    {music::NearestRounding rounding;
+        for(unsigned i=0;i<3;++i)out[i]=pairProduct(vu0Input(table[i]),0.0078125f);
+        out[3]=vu0Input(colour[3]);}
+    std::memcpy(record(rt,stack+0x10,16),out,16);return true;
+}
 // Segment clip, mod001 1f7b80(out a3)'s case 5 (battle 0x1b, called from mod028 49deec): LQC2 vf14 = the two
 // parameters at 358d70 (t0, t1), vf12 = P0 (*358d5c), vf13 = P1 (*358d60); SUB.xyz vf15 = P1 - P0. The scalar
 // code tests t0 and t1 against [0, 1); each one kept stores MULAw.xyz ACC = P0 1, MADDx (t0) / MADDy (t1).xyz
@@ -10161,6 +10184,7 @@ bool nativeMathInstruction(uint8_t *,R5900Context *c,Runtime *rt,uint32_t pc){
     if(CLAIM(nativeBattleNearestPoint))return true;
     if(CLAIM(nativeContactPoint))return true;
     if(CLAIM(nativeContactCentreLeftover))return true;
+    if(CLAIM(nativeBattleColourScale))return true;
     if(CLAIM(nativeSegmentClip))return true;
     if(CLAIM(nativeBodyAccelerationDefault))return true;
     if(CLAIM(nativeNearestOfPoints))return true;

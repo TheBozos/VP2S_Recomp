@@ -60,6 +60,17 @@ User: "Can't you find all that are not supported yet and implement them directly
   each copy by prologue + jr ra); 51b2a0 / 51a2e0 are the slim emitter 291140 (nativeRowEmitter maps them, +28a160 /
   +2891a0, its helpers 51bae0 / 51bc70 / 51ab20 / 51acb0 retired like 2994b0 / 299640); 51ab50 / 519b90 are mod001 27a650
   (open there too, now nativeParticleIntegrate27a650). Game-wide open: 5781 -> 4049. ctest 99/99, bench hashes unchanged.
+- **mod001** (f3d6485, 9cae79f): live open 1106 -> 16. The audit filter now also drops stub functions by their real
+  range (1f82c0 box pair) and bodies the native mesh path or kernel patches replace (218220 / 236bc0 skinning, element
+  methods 218600 morph, 2a03b0 env map, 2a1a40 colour scale, 29cfe0 UV scroll). Ported: the program emitter's orbit
+  (+108) and spin (+132 = 2), five more 27a650 integration copies (now a copy table) and mod003 40f790, nine retired hook
+  helper copies, mod003 bounds-fold copies 3f86c0 / 3ff190 / 4026b0, leaf boxes 290dd8 / 2910bc, hit sphere segment
+  1f6a40, grid ripple 21bff0, sines 211ec0 (common-math programs 0x13d / 0x143 / 0x14f: an upper op reads the I value
+  from before its own pair's LOI, so the first term is q c11, as listed) and slerp 215460, force fields 224b38 / 224c44,
+  the context restore 223a30 (retired), bases 20c890 / 2a0cb0 (0x830), transposed rows 210adc / 206b20 (0x3e), quaternion
+  programs 215e40 / 2156f0, idioms qmul, qpair, qpairdiff, qpack (gap per idiom). Left: 2a0a20, the env-map element's
+  +30 (program 0x14e of the 31391c image, a variant of envMesh's 0x870); no caller of +30 has been seen.
+- Testing lesson: build all targets before ctest (a run after building only the headless exe used stale test binaries).
 
 ### Map-change stalls, the sound's crackle and the tutorial battle (2026-11-29)
 

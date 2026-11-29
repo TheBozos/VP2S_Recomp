@@ -4689,6 +4689,39 @@ bool nativeBattleSmallBlocks(R5900Context *c,Runtime *rt,uint32_t pc){
     default:return true;   // arithmetic: folded
     }
 }
+// mod001 27a650 (an emitter's particle integration, the 4ad210 pattern): QMTC2 k into vf3 (27a6d0, 27a8d8), then four times
+// LQC2 vf1 = A, vf2 = B, ADDA.xyz ACC = A + 0, MADDx.xyz vf1 = ACC + B k, two SQC2 of vf1 (w = A.w). Compiled again word for
+// word as mod037 / mod039 51ab50 (+2a0500) and mod042 / mod044 519b90 (+29f540), told apart by their prologue.
+bool nativeParticleIntegrate27a650(R5900Context *c,Runtime *rt,uint32_t pc){
+    struct Site{uint32_t pc,word;char role;};
+    static constexpr Site sites[]={{0x27a6d0,0x48a31800,'k'},{0x27a8d8,0x48b01800,'k'},
+        {0x27a744,0xd9410000,'A'},{0x27a748,0xd8620000,'B'},{0x27a768,0x4bc00abc,'-'},{0x27a76c,0x4bc31048,'-'},{0x27a778,0xf8610000,'s'},{0x27a77c,0xf9410000,'s'},
+        {0x27a824,0xd8610000,'A'},{0x27a828,0xd9220000,'B'},{0x27a84c,0x4bc00abc,'-'},{0x27a850,0x4bc31048,'-'},{0x27a85c,0xf9210000,'s'},{0x27a860,0xf8610000,'s'},
+        {0x27a980,0xdac10000,'A'},{0x27a988,0xda020000,'B'},{0x27aadc,0x4bc00abc,'-'},{0x27aae0,0x4bc31048,'-'},{0x27aaec,0xfa010000,'s'},{0x27aaf4,0xfac10000,'s'},
+        {0x27abc0,0xdaa10000,'A'},{0x27abc4,0xda020000,'B'},{0x27ad2c,0x4bc00abc,'-'},{0x27ad30,0x4bc31048,'-'},{0x27ad3c,0xfa010000,'s'},{0x27ad44,0xfaa10000,'s'}};
+    if((pc&3) || !rt)return false;
+    uint32_t canonical=0;
+    for(const uint32_t delta:{0u,0x2a0500u,0x29f540u})if(pc>=0x27a6d0+delta && pc<=0x27ad44+delta){
+        uint32_t entry=0;if(const auto *e=rt->memory.hostPointer(0x27a650+delta,4))std::memcpy(&entry,e,4);
+        if(entry==0x27bdff80u){canonical=pc-delta;break;}}
+    if(!canonical)return false;
+    const auto site=std::find_if(std::begin(sites),std::end(sites),[&](const Site &x){return x.pc==canonical;});
+    if(site==std::end(sites))return false;
+    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    if(word!=site->word)return false;   // another overlay at these addresses
+    if(!c)throw std::runtime_error("native particle integration 27a650 has no CPU record");
+    struct State{VuWords a{},b{};uint32_t k=0;bool hasK=false;unsigned loaded=0;};
+    static std::map<const Runtime *,State> states;auto &st=states[rt];
+    const auto at=[&]{return c->r[(word>>21)&31].uw[0]+uint32_t(int32_t(int16_t(word&0xffff)));};
+    switch(site->role){
+    case 'k':st.k=c->r[(word>>16)&31].uw[0];st.hasK=true;return true;
+    case 'A':st.a=vuWords(rt,at());st.loaded=1;return true;
+    case 'B':if(st.loaded!=1)throw std::runtime_error("native particle integration 27a650 loads out of order");st.b=vuWords(rt,at());st.loaded=3;return true;
+    case 's':{if(st.loaded!=3 || !st.hasK)throw std::runtime_error(std::format("native particle integration 27a650 at {:x} stored without its loads",pc));VuWords out=st.a;
+        for(unsigned i=0;i<3;++i)out[i]=vuAdd(vuAdd(st.a[i],0),vuMul(st.b[i],st.k));std::memcpy(record(rt,at(),16),out.data(),16);return true;}
+    default:return true;   // arithmetic: folded into the stores
+    }
+}
 struct ShapeSite{uint32_t pc,word;};
 constexpr ShapeSite battleShapeSites[]={
     {0x4f5754,0xd86a0000},{0x4f5758,0xda090040},{0x4f575c,0xda0b0000},{0x4f5760,0xd8810000},{0x4f5764,0xd8820010},{0x4f5768,0x4a295298},{0x4f576c,0xd8830020},{0x4f5770,0xd8840030},{0x4f5774,0x4bea09bc},{0x4f5778,0x4bea10bd},{0x4f577c,0x4bea18be},{0x4f5780,0x4be0230b},{0x4f5784,0x4bcb632c},{0x4f5788,0x4a2b52a8},{0x4f578c,0x4bcc632a},{0x4f5790,0x4a2a52aa},{0x4f5794,0x4b000343},{0x4f5798,0x4b0c603d},{0x4f579c,0x4b0c68be},{0x4f57a0,0x4b0a6b0f},{0x4f57a4,0xfa0c0040},
@@ -7984,9 +8017,16 @@ bool nativeRowEmitter(R5900Context *c,Runtime *rt,uint32_t pc){
     // 298f60 at +289c70 (retired below).
     // mod036 5198f0 (battle 0x2f, class 177c00) and mod045 51a310 (0x30, class 17c2d0) carry 5220f0 word for word, 0x8800 /
     // 0x7de0 lower (only their calls to the helpers differ); their sites map onto mod037's first.
+    // mod037 / mod039 51b2a0 and mod042 / mod044 51a2e0 (battle effect modules) carry the slim emitter 291140 word for word
+    // (only their helper calls differ): their sites are slimSites 28a160 / 2891a0 higher, told apart by their prologue.
     const uint32_t realPc=pc;
-    for(const uint32_t delta:{0x8800u,0x7de0u})if(pc+delta>=0x522194 && pc+delta<=0x522934){pc+=delta;break;}
-    const bool plainCopy=pc>=0x522194 && pc<=0x522934;
+    uint32_t slimDelta=0;
+    for(const auto &[base,delta]:{std::pair<uint32_t,uint32_t>{0x51b2a0,0x28a160},{0x51a2e0,0x2891a0}})
+        if(pc>=base+0xa0 && pc<=base+0x70c){uint32_t entry=0;if(const auto *e=rt?rt->memory.hostPointer(base,4):nullptr)std::memcpy(&entry,e,4);
+            if(entry==0x27bdfeb0u){slimDelta=delta;break;}}
+    if(slimDelta)pc-=slimDelta;
+    else for(const uint32_t delta:{0x8800u,0x7de0u})if(pc+delta>=0x522194 && pc+delta<=0x522934){pc+=delta;break;}
+    const bool plainCopy=!slimDelta && pc>=0x522194 && pc<=0x522934;
     if(plainCopy)pc-=pc<0x5222c8?0x290010u:0x290020u;
     if(!rt || (pc&3) || pc<0x2911e0 || pc>0x293ccc)return false;
     const RowSite *site=nullptr;bool plain=false;const bool slim=pc<0x292184;
@@ -8870,6 +8910,12 @@ bool retiredEmitterHookWords(R5900Context *,Runtime *rt,uint32_t pc){
         // the slim emitter's helpers (291140): 2994b0 / 299640, 298dd0 / 298f60 at +6e0.
         {0x2995bc,0xf8520000},{0x2995c0,0xf85d0010},{0x299600,0x4bd1033c},{0x299604,0x4be00798},{0x299618,0x48a32800},{0x299620,0xd8720000},{0x299624,0xd87d0010},
         {0x29978c,0xf8520000},{0x299790,0xf85d0010},{0x2997cc,0x4bd1033c},{0x2997d0,0x4be00798},{0x2997e4,0x48a32800},{0x2997ec,0xd8720000},{0x2997f0,0xd87d0010},
+        // their copies under mod037 / mod039's slim emitter 51b2a0 (51bae0 / 51bc70, +282630) and mod042 / mod044's 51a2e0
+        // (51ab20 / 51acb0, +281670).
+        {0x51bbec,0xf8520000},{0x51bbf0,0xf85d0010},{0x51bc30,0x4bd1033c},{0x51bc34,0x4be00798},{0x51bc48,0x48a32800},{0x51bc50,0xd8720000},{0x51bc54,0xd87d0010},
+        {0x51bdbc,0xf8520000},{0x51bdc0,0xf85d0010},{0x51bdfc,0x4bd1033c},{0x51be00,0x4be00798},{0x51be14,0x48a32800},{0x51be1c,0xd8720000},{0x51be20,0xd87d0010},
+        {0x51ac2c,0xf8520000},{0x51ac30,0xf85d0010},{0x51ac70,0x4bd1033c},{0x51ac74,0x4be00798},{0x51ac88,0x48a32800},{0x51ac90,0xd8720000},{0x51ac94,0xd87d0010},
+        {0x51adfc,0xf8520000},{0x51ae00,0xf85d0010},{0x51ae3c,0x4bd1033c},{0x51ae40,0x4be00798},{0x51ae54,0x48a32800},{0x51ae5c,0xd8720000},{0x51ae60,0xd87d0010},
         // mod003 40f420, 245540 again under the field copy of the general emitter (40d1b0, classes 162330 / 163fa0).
         {0x40f52c,0xf8520000},{0x40f530,0xf85d0010},{0x40f570,0x4bd1033c},{0x40f574,0x4be00798},{0x40f588,0x48a32800},{0x40f590,0xd8720000},{0x40f594,0xd87d0010},
         // mod003 4102d0 / 410460, 298a60 / 298bf0 again under the field copy of the second emitter class (40c590).
@@ -10623,15 +10669,20 @@ bool nativeConeTargets(R5900Context *c,Runtime *rt,uint32_t pc){
 // mod003 3fbbe0 (an emitter step called from the particle driver at 22ed18, frame 0x240, emitter s5): 48 times
 // LQC2 vf1 = a particle position, then MINI.xyz vf26 / MAX.xyz vf27 fold it into the box the driver loaded at 22ec9c /
 // 22eca0. Natively each loaded point joins that emitter's bounds at its MINI (the MAX adds nothing more).
+// The battle effect modules carry the same step compiled again (frame 0x240, emitter s5, 48 loads / MINI / MAX, no other
+// COP2): mod036 516d10, mod045 517730, mod042 / mod044 515b80, mod037 / mod039 516b90 and 51f510. A copy is the one whose
+// prologue (addiu sp, -0x240) and closing jr ra are both in place.
 struct BoundsFoldState{std::array<float,4> point{};bool loaded=false;};
 BoundsFoldState &boundsFoldState(const Runtime *rt){static std::map<const Runtime *,BoundsFoldState> states;return states[rt];}
 bool nativeBoundsFold(R5900Context *c,Runtime *rt,uint32_t pc){
-    if(!rt || (pc&3) || pc<0x3fbbe0 || pc>=0x3fe7b8)return false;
+    static constexpr std::pair<uint32_t,uint32_t> copies[]={{0x3fbbe0,0x3fe7b8},{0x516d10,0x5198e8},{0x517730,0x51a308},{0x515b80,0x5186c8},{0x516b90,0x5196d8},{0x51f510,0x5220e8}};
+    if(!rt || (pc&3) || pc<0x3fbbe0 || pc>=0x5220e8)return false;
     uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
     const bool load=(word&0xfc1fffffu)==0xd8010000u,mini=word==0x4bc1d6afu,maxi=word==0x4bc1deebu;
     if(!load && !mini && !maxi)return false;
-    uint32_t entry=0;if(const auto *p=rt->memory.hostPointer(0x3fbbe0,4))std::memcpy(&entry,p,4);
-    if(entry!=0x27bdfdc0u)return false;   // another overlay at these addresses
+    const auto at=[&](uint32_t a){uint32_t v=0;if(const auto *p=rt->memory.hostPointer(a,4))std::memcpy(&v,p,4);return v;};
+    if(std::none_of(std::begin(copies),std::end(copies),[&](auto &r){return pc>=r.first && pc<r.second && at(r.first)==0x27bdfdc0u && at(r.second-8)==0x03e00008u;}))
+        return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native bounds fold has no CPU record");
     auto &st=boundsFoldState(rt);
     if(load){std::memcpy(st.point.data(),record(rt,c->r[(word>>21)&31].uw[0],16),16);st.loaded=true;return true;}
@@ -10741,6 +10792,7 @@ bool nativeMathInstruction(uint8_t *,R5900Context *c,Runtime *rt,uint32_t pc){
     if(CLAIM(nativeJitterOffsets))return true;
     if(CLAIM(nativePackedQuaternion44c0f0))return true;
     if(CLAIM(nativeBattleSmallBlocks))return true;
+    if(CLAIM(nativeParticleIntegrate27a650))return true;
     if(CLAIM(nativePointTreeWalk))return true;
     if(CLAIM(nativeBattleAdvance))return true;
     if(CLAIM(nativeBattleRecordShift))return true;

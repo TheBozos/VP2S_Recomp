@@ -55,6 +55,11 @@ User: "Can't you find all that are not supported yet and implement them directly
   w = sqrt(1 - |xyz|^2)), small blocks, ten random draws, idiom distance24b. Left: 47a910 / 47ccf0, whose draws run
   natively (taskColourMesh / taskFlashMesh), so their VU code is not reached.
 - Checks: ctest 99/99; the 8 bench scenes end with the same RAM hashes as before.
+- **Battle effect modules** (mod036 / 037 / 039 / 042 / 044 / 045): all open sites closed, no new arithmetic: they are
+  compiled copies of ported code. Their 144-site function is mod003 3fbbe0's emitter step (nativeBoundsFold now accepts
+  each copy by prologue + jr ra); 51b2a0 / 51a2e0 are the slim emitter 291140 (nativeRowEmitter maps them, +28a160 /
+  +2891a0, its helpers 51bae0 / 51bc70 / 51ab20 / 51acb0 retired like 2994b0 / 299640); 51ab50 / 519b90 are mod001 27a650
+  (open there too, now nativeParticleIntegrate27a650). Game-wide open: 5781 -> 4049. ctest 99/99, bench hashes unchanged.
 
 ### Map-change stalls, the sound's crackle and the tutorial battle (2026-11-29)
 

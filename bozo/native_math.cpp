@@ -3743,6 +3743,9 @@ bool nativeBattleNearestPoint(R5900Context *c,Runtime *rt,uint32_t pc){
 // vf11 -> sp+60, vf12 -> sp+50; the scalar code then takes the overlap midpoints. ps2f, nearest,
 // kept per call frame.
 struct ContactPoint{std::array<VuWords,13> vf{};uint32_t loaded=0;bool done=false;VuWords out[4]{};};
+// vf10 as the general path leaves it (the second centre, out[1]) and the callee's sp, for callers that store it.
+struct ContactCentre{VuWords value{};uint32_t sp=0;};
+std::map<const Runtime *,ContactCentre> &contactCentres(){static std::map<const Runtime *,ContactCentre> m;return m;}
 std::map<std::pair<const Runtime *,uint32_t>,ContactPoint> &contactPoints(){static std::map<std::pair<const Runtime *,uint32_t>,ContactPoint> m;return m;}
 bool nativeContactPoint(R5900Context *c,Runtime *rt,uint32_t pc){
     // Loads: register number; stores: -1 - output index; 0: folded arithmetic.
@@ -3768,9 +3771,26 @@ bool nativeContactPoint(R5900Context *c,Runtime *rt,uint32_t pc){
         const auto extent=[&](unsigned r,const VuWords &a){VuWords o;for(unsigned i=0;i<4;++i)o[i]=vuAdd(vuAdd(vuMul(v[r][i],a[0]),vuMul(v[r+1][i],a[1])),vuMul(v[r+2][i],a[2]));
             for(unsigned i=0;i<3;++i)o[i]&=0x7fffffffu;return o;};
         const auto centre=[&](unsigned r,const VuWords &p){VuWords o;for(unsigned i=0;i<4;++i)o[i]=vuAdd(vuAdd(vuAdd(vuMul(v[r][i],p[0]),vuMul(v[r+1][i],p[1])),vuMul(v[r+2][i],p[2])),vuMul(v[r+3][i],one));return o;};
-        st.out[0]=centre(1,v[9]);st.out[1]=centre(5,v[10]);st.out[2]=extent(1,v[11]);st.out[3]=extent(5,v[12]);st.done=true;}
+        st.out[0]=centre(1,v[9]);st.out[1]=centre(5,v[10]);st.out[2]=extent(1,v[11]);st.out[3]=extent(5,v[12]);st.done=true;
+        contactCentres()[rt]={st.out[1],c->r[29].uw[0]};}
     const unsigned index=unsigned(-1-site->role);std::memcpy(record(rt,at(),16),st.out[index].data(),16);
     if(index==3)st=ContactPoint{};
+    return true;
+}
+// Contact centre leftover, 411de4 (battle 0x8f, real hits): right after 1f7b80(sp+310) returns > 0 its caller
+// stores vf10 with SQC2 to sp+330 and reads x / y as a position. vf10 is what the general path left there:
+// the second centre (nativeContactPoint's out[1]). Mode *358d30 3 / 4 / 5 take other paths (other vf10):
+// refused, as is a contact point from another call frame (the callee's sp is the caller's - 0xb0).
+bool nativeContactCentreLeftover(R5900Context *c,Runtime *rt,uint32_t pc){
+    if(pc!=0x411de4 || !rt)return false;
+    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    if(word!=0xf84a0000u)return false;
+    if(!c)throw std::runtime_error("native contact centre has no CPU record");
+    uint32_t mode=0;if(const auto *p=rt->memory.hostPointer(0x358d30,4))std::memcpy(&mode,p,4);
+    const auto it=contactCentres().find(rt);
+    if(mode-3u<3u || it==contactCentres().end() || it->second.sp!=c->r[29].uw[0]-0xb0u)
+        throw std::runtime_error(std::format("native contact centre at {:x} without its contact point (mode {})",pc,mode));
+    std::memcpy(record(rt,c->r[2].uw[0],16),it->second.value.data(),16);
     return true;
 }
 // Segment clip, mod001 1f7b80(out a3)'s case 5 (battle 0x1b, called from mod028 49deec): LQC2 vf14 = the two
@@ -6289,6 +6309,14 @@ constexpr ParticleSite particleSites409fb0[]={
     {0x40a184,0xd8610000,'p'},{0x40a188,0xd9220000,'v'},{0x40a1ac,0x4bc00abc,'a'},{0x40a1b0,0x4bc31048,'m'},{0x40a1bc,0xf9210000,'s'},{0x40a1c0,0xf8610000,'s'},
     {0x40a2e0,0xdac10000,'p'},{0x40a2e8,0xda020000,'v'},{0x40a43c,0x4bc00abc,'a'},{0x40a440,0x4bc31048,'m'},{0x40a44c,0xfa010000,'s'},{0x40a454,0xfac10000,'s'},
     {0x40a520,0xdaa10000,'p'},{0x40a524,0xda020000,'v'},{0x40a68c,0x4bc00abc,'a'},{0x40a690,0x4bc31048,'m'},{0x40a69c,0xfa010000,'s'},{0x40a6a4,0xfaa10000,'s'}};
+// A fifth class's step, 44d340 (battle 0x8f's emitter, called from the driver at 22ecf8; records of 0x80 bytes):
+// 3652d0's words with each load pair 8 bytes earlier. dt: 44d3c0 from v1 = *(35dee8), 44d59c from s1.
+constexpr ParticleSite particleSites44d340[]={
+    {0x44d3c0,0x48a31800,'q'},{0x44d59c,0x48b11800,'q'},
+    {0x44d42c,0xda010000,'p'},{0x44d430,0xd8620000,'v'},{0x44d448,0x4bc00abc,'a'},{0x44d44c,0x4bc31048,'m'},{0x44d458,0xf8610000,'s'},{0x44d45c,0xfa010000,'s'},
+    {0x44d504,0xd8610000,'p'},{0x44d508,0xd9220000,'v'},{0x44d520,0x4bc00abc,'a'},{0x44d524,0x4bc31048,'m'},{0x44d530,0xf9210000,'s'},{0x44d534,0xf8610000,'s'},
+    {0x44d630,0xda610000,'p'},{0x44d638,0xdaa20000,'v'},{0x44d734,0x4bc00abc,'a'},{0x44d738,0x4bc31048,'m'},{0x44d744,0xfa410000,'s'},{0x44d74c,0xfa610000,'s'},
+    {0x44d81c,0xda610000,'p'},{0x44d820,0xda020000,'v'},{0x44d92c,0x4bc00abc,'a'},{0x44d930,0x4bc31048,'m'},{0x44d93c,0xfa010000,'s'},{0x44d944,0xfa610000,'s'}};
 struct ParticleState{uint32_t dt=0;bool step=false;VuWords position{},velocity{},result{};uint8_t have=0;};
 ParticleState &particleState(const Runtime *rt){static std::map<const Runtime *,ParticleState> states;return states[rt];}
 bool nativeParticleStep(R5900Context *c,Runtime *rt,uint32_t pc){
@@ -6302,7 +6330,8 @@ bool nativeParticleStep(R5900Context *c,Runtime *rt,uint32_t pc){
     static constexpr Table tables[]={{std::begin(particleSites409700),std::end(particleSites409700),0x409780,0x409e34,0},
         {std::begin(particleSites409fb0),std::end(particleSites409fb0),0x40a030,0x40a6a4,0},
         {std::begin(particleSites409700),std::end(particleSites409700),0x409780,0x409e34,0x1856b0},
-        {std::begin(particleSites409fb0),std::end(particleSites409fb0),0x40a030,0x40a6a4,0x17f710}};
+        {std::begin(particleSites409fb0),std::end(particleSites409fb0),0x40a030,0x40a6a4,0x17f710},
+        {std::begin(particleSites44d340),std::end(particleSites44d340),0x44d3c0,0x44d944,0}};
     bool tabled=false;
     for(const auto &t:tables){const uint32_t listed=pc+t.offset;
         if(listed>=t.lo && listed<=t.hi){tabled=true;for(auto *s=t.begin;s!=t.end;++s)if(s->pc==listed)site=s;}}
@@ -6341,7 +6370,7 @@ struct ParticleBoxState{bool loaded=false,included=false;uint32_t frame=0,emitte
 ParticleBoxState &particleBoxState(const Runtime *rt){static std::map<const Runtime *,ParticleBoxState> states;return states[rt];}
 bool nativeParticleBox(R5900Context *c,Runtime *rt,uint32_t pc){
     struct Box{uint32_t load,min,max,frameOffset,loadWord;unsigned source,emitter;};
-    // A third, 44aef0 (the forest emitter class; frame 0x40 as 3649f0). A fourth, mod028
+    // A third, 44aef0 (the forest emitter class; frame 0x40 as 3649f0); 44cb30 likewise and 38ecc0 with a frame of 0x60 (battle 0x8f). A fourth, mod028
     // 48a820 (a battle emitter's +18, frame 0xf0): the point is the record's +10 at v0
     // (48a9cc), the emitter is kept in s6 (a0 is reused), MINI/MAX at 48aa10/48aa14.
     // mod001 2847e0 (an emitter method called from the driver at 22ed20, frame 0x240, the
@@ -6352,7 +6381,7 @@ bool nativeParticleBox(R5900Context *c,Runtime *rt,uint32_t pc){
     // copy whole qwords on the EE, and every VU0 site is one of 48 triplets, the point loaded
     // from the output just written (r3, r4, r6 or r7).
     static constexpr Box boxes[]={{0x364a84,0x364ac4,0x364ac8,0x40,0xd8c10000,6,4},{0x38cfec,0x38d010,0x38d018,0,0xd8c10000,6,4},
-        {0x44af7c,0x44afa4,0x44afa8,0x40,0xd8c10000,6,4},{0x48a9cc,0x48aa10,0x48aa14,0xf0,0xd8410000,2,22},
+        {0x44af7c,0x44afa4,0x44afa8,0x40,0xd8c10000,6,4},{0x44cbb4,0x44cbd8,0x44cbdc,0x40,0xd8c10000,6,4},{0x38ee78,0x38ee98,0x38ee9c,0x60,0xd8c10000,6,4},{0x48a9cc,0x48aa10,0x48aa14,0xf0,0xd8410000,2,22},
         {0x284934,0x28498c,0x284990,0x240,0xd8610000,3,21},{0x2849f0,0x284a4c,0x284a50,0x240,0xd8610000,3,21},{0x284b18,0x284b74,0x284b78,0x240,0xd8810000,4,21},{0x284bd4,0x284c30,0x284c34,0x240,0xd8610000,3,21},{0x284cf0,0x284d1c,0x284d20,0x240,0xd8610000,3,21},
         {0x284d80,0x284db8,0x284dbc,0x240,0xd8610000,3,21},{0x284e78,0x284eb0,0x284eb4,0x240,0xd8610000,3,21},{0x284f14,0x284f58,0x284f5c,0x240,0xd8610000,3,21},{0x285050,0x2850a8,0x2850ac,0x240,0xd8810000,4,21},{0x28510c,0x285150,0x285154,0x240,0xd8610000,3,21},
         {0x285218,0x285274,0x285278,0x240,0xd8810000,4,21},{0x2852d4,0x285318,0x28531c,0x240,0xd8610000,3,21},{0x2853d8,0x285404,0x285408,0x240,0xd8610000,3,21},{0x285468,0x285488,0x28548c,0x240,0xd8610000,3,21},
@@ -10088,6 +10117,7 @@ bool nativeMathInstruction(uint8_t *,R5900Context *c,Runtime *rt,uint32_t pc){
     if(CLAIM(nativeBattleHalfVectors))return true;
     if(CLAIM(nativeBattleNearestPoint))return true;
     if(CLAIM(nativeContactPoint))return true;
+    if(CLAIM(nativeContactCentreLeftover))return true;
     if(CLAIM(nativeSegmentClip))return true;
     if(CLAIM(nativeBodyAccelerationDefault))return true;
     if(CLAIM(nativeNearestOfPoints))return true;

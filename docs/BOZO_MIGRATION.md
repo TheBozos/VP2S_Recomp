@@ -37,6 +37,25 @@ The earlier VP2S face/shading and general brightness comparisons remain open.
   - They were captured with `VP2S_BOZO_CAPTURE_ASSETS` and converted with `tools/vp2_meshes.py`.
   - The offline route for file 2592 is still to be found.
 
+### Real-hit sweep: the six `=2` stops settled (2026-11-29)
+
+- **Method:** the six battles left by the second round ran with `VP2S_CHEAT_DEFEAT_ENEMIES=1` (0 HP, no fallen flag),
+  so every death comes from a hit that lands. Pad scripts that keep the party moving and reach the leader: time in a
+  VP2 battle runs only while the party moves, and the battle ends on the leader's death, not the minions'.
+  - Walk up, then attack (0x35: the Troll Chief at the top of the stairs).
+  - Weave left / right with SQUARE + CROSS after each step (0x89's flying Hresvelgr, 0xb5, 0xa3).
+  - Mostly up with a turn every seventh step (0x46 left, 0x8f right).
+- **Result:** all six win and return to the field. 0x35 / 0x89 / 0xa3 / 0xb5 / 0x46 never reached a boundary, so
+  their `=2` stops (collision leaf 2204c8, particle draw input 22f160, 411de4) were cheat artefacts as assumed. 0x8f's
+  real fight met three new sites, now ported:
+  - **411de4, `nativeContactCentreLeftover`:** after 1f7b80(sp+310) returns > 0 the caller stores vf10 to sp+330 and
+    reads x / y as a position. vf10 is what the contact point's general path leaves, its second centre (out[1]), now
+    kept per runtime with the callee's sp. Modes 3 / 4 / 5 (other paths) and another call frame are refused.
+  - **44d340, in `nativeParticleStep`:** a fifth emitter step class, 3652d0's integrator words with each load pair 8
+    bytes earlier: `p.xyz = (p + 0) + v * dt`, dt from *35dee8.
+  - **44cb30 and 38ecc0, in `nativeParticleBox`:** the point joins the driver's vf26 / vf27 box. Frames 0x40 and 0x60,
+    emitter in a0. validateEmitter accepts both frames.
+
 ### Victory sweep, second round: defeat cheat and fallen enemies (2026-11-28)
 
 - **Re-sweep with `VP2S_CHEAT_DEFEAT_ENEMIES=1` (the 140 battles that had not reached the field):** 74 returned to the
@@ -57,7 +76,8 @@ The earlier VP2S face/shading and general brightness comparisons remain open.
   (collision leaf 2204c8: 0x46 / 0x8f; particle draw input 22f160: 0x89 / 0xa3 / 0xb5; 411de4: 0x35). They and the
   far points above appear only with `=2` (the same battles ran clean at 0 HP alone): a death forced without a hit
   most likely spawns its effects at a hit position never written. Treated as artefacts of the test cheat, not
-  ported around; a real hit-based sweep is the way to settle them.
+  ported around; a real hit-based sweep is the way to settle them (done 2026-11-29: confirmed for five; 0x8f's
+  real fight needed 411de4, see above).
 - **Jumps to 0x53e3f0 / 0x543060 (encounters 0x20 / 0x8f):** modules mod221 (slot 0x53d800) and mod278 (slot
   0x542a80) captured from end RAM (`sw3/modscan.py`) and registered.
 - **Six more victory models** (`0105b8f700`, `0105c74c80`, `0105e32200`, `010638b580`, `0106c12e80`, `0107672280`)

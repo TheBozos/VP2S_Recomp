@@ -719,7 +719,9 @@ constexpr BasisLengthSite basisLengthSites[]={{0x43c120,0x43c130,0x43c13c,16,4,3
     {0x4a6e10,0x4a6e20,0x4a6e2c,19,5,2,0xb0},{0x4a6f40,0x4a6f50,0x4a6f5c,18,5,2,0xa0},{0x1f5d90,0x1f5da0,0x1f5dac,16,5,2,0x50},{0x4a52a8,0x4a52b8,0x4a52c4,17,5,2,0x70},
     {0x1f7608,0x1f7618,0x1f7624,16,5,2,0x60},{0x493cb0,0x493cc0,0x493ccc,17,6,3,0x110},{0x493d28,0x493d38,0x493d44,16,6,3,0x100},{0x1f7b20,0x1f7b30,0x1f7b3c,18,5,2,0x40},
     {0x4a69b8,0x4a69c8,0x4a69d4,20,5,2,0x60},{0x1f6408,0x1f6418,0x1f6424,16,5,2,0x40},   // point-tree walks 4a6840 (object s4) / 1f62b0 (s0)
-    {0x4a65f0,0x4a6600,0x4a660c,16,5,2,0x70},{0x4a61a8,0x4a61b8,0x4a61c4,20,5,2,0x60},{0x4a5880,0x4a5890,0x4a589c,21,5,2,0x90},{0x4a4fa0,0x4a4fb0,0x4a4fbc,17,5,2,0x60},{0x496100,0x496110,0x49611c,16,6,3,0x80},   // 495e10, object s0, output sp+80   // 4a4e30, object s1, output sp+60   // sphere walk 4a56e0, object s5, output sp+90   // ray-tree walk 4a6030, object s4, output sp+60 (its +204)
+    {0x4a65f0,0x4a6600,0x4a660c,16,5,2,0x70},{0x4a61a8,0x4a61b8,0x4a61c4,20,5,2,0x60},{0x4a5880,0x4a5890,0x4a589c,21,5,2,0x90},{0x4a4fa0,0x4a4fb0,0x4a4fbc,17,5,2,0x60},{0x496100,0x496110,0x49611c,16,6,3,0x80},   // 495e10
+    // mod003 36f400 / 36fc40 (object pair walks): objects s2 / s1 and s5 / s4.
+    {0x36f630,0x36f640,0x36f64c,18,5,2,0xe0},{0x36f6a8,0x36f6b8,0x36f6c4,17,5,2,0xd0},{0x36ff00,0x36ff10,0x36ff1c,21,5,2,0xf0},{0x36ff78,0x36ff88,0x36ff94,20,5,2,0xe0},{0x372478,0x372488,0x372494,16,6,3,0x70},   // mod003 372140, object s0   // 495e10, object s0, output sp+80   // 4a4e30, object s1, output sp+60   // sphere walk 4a56e0, object s5, output sp+90   // ray-tree walk 4a6030, object s4, output sp+60 (its +204)
     {0x4a5d28,0x4a5d38,0x4a5d44,16,5,2,0x80}};   // mod028 sphere-tree walk 4a5b90 (battle 0x43), node object s0, output sp+80 (its +204)   // mod028 4a6xxx (battle 0x3f), object s0 (base a1 = s0+90), output sp+70 (its +204 = the largest)
 bool nativeBattleBasisLengths(R5900Context *c,Runtime *rt,uint32_t pc){
     if(!rt || (pc&3))return false;
@@ -4710,7 +4712,7 @@ bool nativeParticleIntegrate27a650(R5900Context *c,Runtime *rt,uint32_t pc){
         0x4bc31048,0xf9210000,0xf8610000,0x48b01800,0xdac10000,0xda020000,0x4bc00abc,0x4bc31048,0xfa010000,0xfac10000,0xdaa10000,0xda020000,0x4bc00abc,
         0x4bc31048,0xfa010000,0xfaa10000};
     static constexpr char roles[]="kAB--ssAB--sskAB--ssAB--ss";
-    if((pc&3) || !rt || pc<0x231c90 || pc>0x51ad90)return false;
+    if((pc&3) || !rt || pc<0x231c90 || pc>0x51b244)return false;
     const auto word32=[&](uint32_t a){uint32_t v=0;if(const auto *p=rt->memory.hostPointer(a,4))std::memcpy(&v,p,4);return v;};
     unsigned index=26;
     for(const auto &copy:copies){if(pc<copy.sites[0] || pc>copy.sites[25])continue;
@@ -5026,6 +5028,314 @@ bool nativeQuaternionPrograms(R5900Context *c,Runtime *rt,uint32_t pc){
     case '0':case '1':case '2':case '3':{if(!q)throw std::runtime_error("native quaternion rows stored without their load");
         const auto rows=math::quaternionMatrix(*q);std::memcpy(record(rt,at(),16),&rows[site->role-'0'],16);return true;}
     default:return true;
+    }
+}
+// mod003 36f400 / 36fc40 (the field's object pair walks): SQC2 vf1..vf9 to a frame record before their shape tests (36f464 /
+// 36f870 / 36fd34 / 370160) and LQC2 them back on their exits (36f7b0, 36fab4, 36fae0, 36fb7c, 36fbdc, 370070, 37068c,
+// 3707b4), as 4a56e0: the object-pair registers are kept per frame and record at the spill and put back at the restore.
+bool nativeObjectPairSpills(R5900Context *c,Runtime *rt,uint32_t pc){
+    if((pc&3) || !rt || pc<0x36f464 || pc>0x3707d4)return false;
+    struct Block{uint32_t pc;bool spill;uint32_t offset;};
+    static constexpr Block blocks[]={{0x36f464,true,0x1d0},{0x36f870,true,0xf0},{0x36fd34,true,0x1e0},{0x370160,true,0x100},
+        {0x36f7b0,false,0x1d0},{0x36fab4,false,0xf0},{0x36fae0,false,0x1d0},{0x36fb7c,false,0x1d0},{0x36fbdc,false,0x1d0},{0x370070,false,0x1e0},
+        {0x37068c,false,0x100},{0x3707b4,false,0x1e0}};
+    const auto block=std::find_if(std::begin(blocks),std::end(blocks),[&](const Block &b){return pc>=b.pc && pc<=b.pc+0x20;});
+    if(block==std::end(blocks))return false;
+    const uint32_t k=(pc-block->pc)/4,expected=(block->spill?0xf8400000u:0xd8400000u)|((k+1)<<16)|(k*16);
+    uint32_t word=0;if(const auto *q=rt->memory.hostPointer(pc,4))std::memcpy(&word,q,4);
+    if(word!=expected)return false;   // another overlay at these addresses
+    if(!c)throw std::runtime_error("native object pair spill has no CPU record");
+    const auto stack=c->r[29].uw[0];
+    if(c->r[2].uw[0]!=stack+block->offset)throw std::runtime_error("native object pair spill escaped its frame");
+    static std::map<std::tuple<const Runtime *,uint32_t,uint32_t>,ObjectPairRegisters> saved;const auto key=std::make_tuple(static_cast<const Runtime *>(rt),stack,block->offset);
+    if(block->spill){if(k==0)saved[key]=objectPairRegisters(rt);return true;}
+    if(k<8)return true;
+    const auto it=saved.find(key);if(it==saved.end())throw std::runtime_error("native object pair restore without its spill");
+    objectPairRegisters(rt)=it->second;saved.erase(it);return true;
+}
+// mod003 field geometry leaves (ps2f, nearest; each store recomputes from the argument registers, unchanged in the leaf):
+//  369620(a1 = {P1, P2, Q1, Q2} pointers, a2 = out): d1 = P2 - P1, d2 = Q2 - Q1, r = Q1 - P1; sums plain ADDs in the
+//    listed lane orders: a = (d1x2 + d1y2) + d1z2, e = (d2y2 + d2x2) + d2z2, b = ((d2 d1).x + .y) + .z, c = ((r d1).y + .x)
+//    + .z; den = b b - a e to sp+0 (369684 / 36968c: x; y, z = (r d1).y / .z of vf11, w RAM's). s = 0 when den = 0, else
+//    0 + (a f - b c) / den with f = ((r d2).x + .y) + .z; t = ((0 + c) + s b) / a; {(P1 + 0) + d1 t, 1} to a2,
+//    {(Q1 + 0) + d2 s, 1} to a2+10.
+//  369710(plane a0, point a1, direction a2, out a3): t = (0 - ((((P n).x + .y) + .z) + n.w)) / (((n D).x + .y) + .z);
+//    out = {D t + P, 1}.
+//  369760(triangle a0: A, B, C at +0 / 10 / 20; out a1): e4 = A - B, e5 = B - C, e6 = C - A;
+//    n = (((0 + e5z Ay) + e6z By) + e4z Cy, ((0 + e5x Az) + e6x Bz) + e4x Cz, ((0 + e5y Ax) + e6y Bx) + e4y Cx);
+//    l = 0 + sqrt((nx2 + ny2) + nz2); out = {0 + n / l (three DIVs), (1 - 1) - ((u A).x + .y) + .z}.
+bool nativeFieldGeometry(R5900Context *c,Runtime *rt,uint32_t pc){
+    if((pc&3) || !rt || pc<0x369638 || pc>0x369834)return false;
+    uint32_t word=0,e1=0,e2=0,e3=0;const auto rd=[&](uint32_t a){uint32_t v=0;if(const auto *q=rt->memory.hostPointer(a,4))std::memcpy(&v,q,4);return v;};
+    word=rd(pc);e1=rd(0x369624);e2=rd(0x369710);e3=rd(0x369768);
+    if(e1!=0x27bdfff0u || e2!=0xd8a10000u || e3!=0xd8810000u)return false;   // another overlay at these addresses
+    const auto op=word>>26;if(op!=0x12 && op!=0x36 && op!=0x3e)return false;
+    if(!c)throw std::runtime_error("native field geometry has no CPU record");
+    if(op!=0x3e)return true;   // loads and arithmetic: computed at the stores
+    const uint32_t one=0x3f800000u;
+    struct Restore{uint32_t s=_mm_getcsr();~Restore(){_mm_setcsr(s);}} restore;uint32_t f=0;
+    const auto at=[&]{return c->r[(word>>21)&31].uw[0]+uint32_t(int32_t(int16_t(word&0xffff)));};
+    const auto put=[&](uint32_t a,const VuWords &v){std::memcpy(record(rt,a,16),v.data(),16);};
+    if(pc<0x369710){
+        const auto list=c->r[5].uw[0];const auto vec=[&](unsigned i){return vuWords(rt,rd(list+4*i));};
+        const auto P1=vec(0),P2=vec(1),Q1=vec(2),Q2=vec(3);uint32_t d1[3],d2[3],r[3];
+        for(unsigned i=0;i<3;++i){d1[i]=vuSub(P2[i],P1[i]);d2[i]=vuSub(Q2[i],Q1[i]);r[i]=vuSub(Q1[i],P1[i]);}
+        const auto m=[&](const uint32_t *x,const uint32_t *y,unsigned i){return vuMul(x[i],y[i]);};
+        const auto a=vuAdd(vuAdd(m(d1,d1,0),m(d1,d1,1)),m(d1,d1,2)),e=vuAdd(vuAdd(m(d2,d2,1),m(d2,d2,0)),m(d2,d2,2));
+        const auto b=vuAdd(vuAdd(m(d2,d1,0),m(d2,d1,1)),m(d2,d1,2)),cc=vuAdd(vuAdd(m(r,d1,1),m(r,d1,0)),m(r,d1,2));
+        const auto den=vuSub(vuMul(b,b),vuMul(a,e));
+        if(pc==0x36968c){auto out=vuWords(rt,at());out[0]=den;out[1]=m(r,d1,1);out[2]=m(r,d1,2);put(at(),out);return true;}
+        uint32_t s=0;
+        if((den&0x7f800000u)!=0){const auto fr=vuAdd(vuAdd(m(r,d2,0),m(r,d2,1)),m(r,d2,2));s=vuAdd(0,bozo::ps2f::div(vuSub(vuMul(a,fr),vuMul(b,cc)),den,f));}
+        const auto t=bozo::ps2f::div(vuAdd(vuAdd(0,cc),vuMul(s,b)),a,f);
+        VuWords o{};
+        if(pc==0x3696fc){for(unsigned i=0;i<3;++i)o[i]=vuAdd(vuAdd(P1[i],0),vuMul(d1[i],t));}
+        else{for(unsigned i=0;i<3;++i)o[i]=vuAdd(vuAdd(Q1[i],0),vuMul(d2[i],s));}
+        o[3]=one;put(at(),o);return true;}
+    if(pc<0x369760){
+        const auto P=vuWords(rt,c->r[5].uw[0]),n=vuWords(rt,c->r[4].uw[0]),D=vuWords(rt,c->r[6].uw[0]);
+        const auto s=vuSub(0,vuAdd(vuAdd(vuAdd(vuMul(P[0],n[0]),vuMul(P[1],n[1])),vuMul(P[2],n[2])),n[3]));
+        const auto den=vuAdd(vuAdd(vuMul(n[0],D[0]),vuMul(n[1],D[1])),vuMul(n[2],D[2]));
+        const auto t=bozo::ps2f::div(s,den,f);VuWords o{};for(unsigned i=0;i<3;++i)o[i]=vuAdd(vuMul(D[i],t),P[i]);o[3]=one;put(at(),o);return true;}
+    const auto base=c->r[4].uw[0];const auto A=vuWords(rt,base),B=vuWords(rt,base+0x10),C=vuWords(rt,base+0x20);
+    uint32_t e4[3],e5[3],e6[3];for(unsigned i=0;i<3;++i){e4[i]=vuSub(A[i],B[i]);e5[i]=vuSub(B[i],C[i]);e6[i]=vuSub(C[i],A[i]);}
+    const uint32_t n[3]={vuAdd(vuAdd(vuAdd(0,vuMul(e5[2],A[1])),vuMul(e6[2],B[1])),vuMul(e4[2],C[1])),
+                         vuAdd(vuAdd(vuAdd(0,vuMul(e5[0],A[2])),vuMul(e6[0],B[2])),vuMul(e4[0],C[2])),
+                         vuAdd(vuAdd(vuAdd(0,vuMul(e5[1],A[0])),vuMul(e6[1],B[0])),vuMul(e4[1],C[0]))};
+    const auto l=vuAdd(0,bozo::ps2f::sqrt(vuAdd(vuAdd(vuMul(n[0],n[0]),vuMul(n[1],n[1])),vuMul(n[2],n[2])),f));
+    VuWords o;for(unsigned i=0;i<3;++i)o[i]=vuAdd(0,bozo::ps2f::div(n[i],l,f));
+    const auto d=vuAdd(vuAdd(vuMul(o[0],A[0]),vuMul(o[1],A[1])),vuMul(o[2],A[2]));
+    o[3]=vuSub(vuSub(one,one),d);put(at(),o);return true;
+}
+// mod003 369530(centre a1, direction a2, origin a3, out t0, radius f12): ray against sphere. d = O - C; sp+10 =
+// {2 (((D2.x + D2.y) + D2.z)), 2 (((Dd).y + .x) + .z), ((d2.z + d2.x) + d2.y), RAM's w} (369574; each 2x as x + x);
+// the CPU solves the quadratic and leaves (t1, t2) at sp+0; t0 = {(O + 0) + D t1, RAM's w}, t0+10 the same with t2
+// (36960c / 369610). ps2f, nearest.
+bool nativeRaySphere369530(R5900Context *c,Runtime *rt,uint32_t pc){
+    if((pc&3) || !rt || pc<0x369538 || pc>0x369610)return false;
+    const auto rd=[&](uint32_t a){uint32_t v=0;if(const auto *q=rt->memory.hostPointer(a,4))std::memcpy(&v,q,4);return v;};
+    const uint32_t word=rd(pc);
+    if(rd(0x369530)!=0x27bdffe0u || rd(0x369538)!=0xd8e10000u || rd(0x3695fc)!=0xd8660000u)return false;   // another overlay at these addresses
+    const auto op=word>>26;if(op!=0x12 && op!=0x36 && op!=0x3e)return false;
+    if(!c)throw std::runtime_error("native ray sphere 369530 has no CPU record");
+    if(op!=0x3e)return true;   // loads and arithmetic: computed at the stores
+    const auto at=c->r[(word>>21)&31].uw[0]+uint32_t(int32_t(int16_t(word&0xffff)));
+    const auto C=vuWords(rt,c->r[5].uw[0]),D=vuWords(rt,c->r[6].uw[0]),O=vuWords(rt,c->r[7].uw[0]);
+    auto out=vuWords(rt,at);
+    if(pc==0x369574){uint32_t d[3],dd[3],dD[3],d2[3];for(unsigned i=0;i<3;++i){d[i]=vuSub(O[i],C[i]);dd[i]=vuMul(D[i],D[i]);dD[i]=vuMul(D[i],d[i]);d2[i]=vuMul(d[i],d[i]);}
+        const auto a=vuAdd(vuAdd(dd[0],dd[1]),dd[2]),b=vuAdd(vuAdd(dD[1],dD[0]),dD[2]);
+        out[0]=vuAdd(a,a);out[1]=vuAdd(b,b);out[2]=vuAdd(vuAdd(d2[2],d2[0]),d2[1]);}
+    else{const auto t=vuWords(rt,c->r[29].uw[0]);const auto k=pc==0x36960c?t[0]:t[1];for(unsigned i=0;i<3;++i)out[i]=vuAdd(vuAdd(O[i],0),vuMul(D[i],k));}
+    std::memcpy(record(rt,at,16),out.data(),16);return true;
+}
+// mod003 369e40(v a1, axis a2, out a3): r = v - axis (((v axis).x + .y) + .z) (xyz) to a3 (369e8c, RAM's w); sp+30.x =
+// ((r2.x + r2.y) + r2.z) (369e90, the other lanes RAM's: register leftovers). ps2f, nearest.
+bool nativeAxisReject369e40(R5900Context *c,Runtime *rt,uint32_t pc){
+    if((pc&3) || !rt || pc<0x369e64 || pc>0x369e90)return false;
+    static constexpr std::pair<uint32_t,uint32_t> sites[]={{0x369e64,0xd8bb0000},{0x369e68,0xd8dc0000},{0x369e6c,0x4bdcdfea},{0x369e70,0x4b1fff81},{0x369e74,0x4b1ff782},
+        {0x369e78,0x4bdee7d8},{0x369e7c,0x4bdfdfac},{0x369e80,0x4bdef7ea},{0x369e84,0x4b1fff41},{0x369e88,0x4b1fef42},{0x369e8c,0xfa1e0000},{0x369e90,0xf87d0000}};
+    const auto site=std::find_if(std::begin(sites),std::end(sites),[&](auto &x){return x.first==pc;});
+    if(site==std::end(sites))return false;
+    uint32_t word=0;if(const auto *q=rt->memory.hostPointer(pc,4))std::memcpy(&word,q,4);
+    if(word!=site->second)return false;   // another overlay at these addresses
+    if(!c)throw std::runtime_error("native axis reject 369e40 has no CPU record");
+    if(pc!=0x369e8c && pc!=0x369e90)return true;
+    const auto v=vuWords(rt,c->r[5].uw[0]),a=vuWords(rt,c->r[6].uw[0]);
+    uint32_t p[3],r[3],q[3];for(unsigned i=0;i<3;++i)p[i]=vuMul(v[i],a[i]);
+    const auto dot=vuAdd(vuAdd(p[0],p[1]),p[2]);
+    for(unsigned i=0;i<3;++i){r[i]=vuSub(v[i],vuMul(a[i],dot));q[i]=vuMul(r[i],r[i]);}
+    const auto at=c->r[(word>>21)&31].uw[0];auto out=vuWords(rt,at);
+    if(pc==0x369e8c){if(at!=c->r[16].uw[0])throw std::runtime_error("native axis reject 369e40 output mismatch");for(unsigned i=0;i<3;++i)out[i]=r[i];}
+    else{if(at!=c->r[29].uw[0]+0x30)throw std::runtime_error("native axis reject 369e40 frame mismatch");out[0]=vuAdd(vuAdd(q[0],q[1]),q[2]);}
+    std::memcpy(record(rt,at,16),out.data(),16);return true;
+}
+// mod003 369f40(body a0, a1 = w0, a2 = spin, out a3; RK4 of a spinning body, ps2f, nearest): k = sp+e0 = 1/mass (all lanes),
+// h = sp+d0 = 0.5; vf23 = [a1], vf24 = [a2], vf25 = k, vf22 = body+3b0, vf21 = body+3d0, vf20 = h stay loaded across its
+// calls (369e40 uses vf27..vf31, 410df0 no COP2 of these). Stages (x = cross product, OPMULA / OPMSUB in listed order):
+//   36a010..36a024: sp+c0 = vf22 vf25 + (body+3e0) x vf24;  then 369e40 rejects its axis.
+//   stage loads L = sp+c0: T = L + vf23 (xyzw) back to sp+c0; U = vf24 (x) vf1 - T (x) vf24 at stage 1 (vf1 is what the
+//     caller's last dot3 block left: {dot, a.y, a.z, a.w}), u = vf24 x T at the others, to sp+b0 (RAM's w); V = vf21 + U h
+//     (or vf21 + U at the last full stage) to sp+90;
+//   stage loads M = [a0], N = [v1]: ((vf22 + N h) vf25) + M x vf24 (N h only in the first two), w = N.w.
+//   36a264.. / 36a2c8..: RK4 sums: s = ((a + d) + (b + b)) + (c + c), times g (vf7 = [v0] at the first, kept), added to
+//     two records (w kept).
+struct RkState{VuWords v23{},v24{},v25{},v22{},v21{},v20{},L{},M{},N{},T{},U{};std::array<VuWords,7> r{};unsigned loaded=0;bool haveU=false;};
+struct LastDot3{VuWords vf1{};uint32_t pc=0;};
+LastDot3 &lastDot3(const Runtime *rt){static std::map<const Runtime *,LastDot3> m;return m[rt];}
+void noteDot3(const Runtime *rt,const VuWords &v,uint32_t pc){auto &d=lastDot3(rt);d.vf1=v;d.pc=pc;}
+bool nativeSpinRk369f40(R5900Context *c,Runtime *rt,uint32_t pc){
+    if((pc&3) || !rt || pc<0x369ff0 || pc>0x36a30c)return false;
+    struct Site{uint32_t pc,word;char role;};
+    static constexpr Site sites[]={{0x369ff0,0xd8b70000,'a'},{0x369ff4,0xd8d80000,'b'},{0x369ff8,0xd8f90000,'c'},{0x369ffc,0xd8960000,'d'},{0x36a000,0xd8750000,'e'},{0x36a004,0xd8540000,'f'},{0x36a010,0xd8730000,'L'},{0x36a014,0x4bd89afe,'-'},{0x36a018,0x4bd3c2ee,'-'},{0x36a01c,0x4bd9b2aa,'-'},{0x36a020,0x4bcb52a8,'-'},{0x36a024,0xf84a0000,'B'},{0x36a04c,0xd8730000,'L'},{0x36a050,0x4bf79ba8,'-'},{0x36a054,0x4bc1c2fe,'-'},{0x36a058,0x4bd873ee,'-'},{0x36a05c,0xf86e0000,'T'},{0x36a060,0xf84f0000,'U'},{0x36a068,0x4bd47aaa,'-'},{0x36a06c,0x4bcaabe8,'-'},{0x36a070,0xf84f0000,'V'},{0x36a090,0xd88f0000,'M'},{0x36a094,0xd86e0000,'N'},{0x36a098,0x4bd87afe,'-'},{0x36a09c,0x4bcfc2ae,'-'},{0x36a0a0,0x4bd473aa,'-'},{0x36a0a4,0x4bceb3a8,'-'},{0x36a0a8,0x4bd973aa,'-'},{0x36a0ac,0x4bca73a8,'-'},{0x36a0b0,0xf84e0000,'P'},{0x36a0d8,0xd8730000,'L'},{0x36a0dc,0x4bf79ba8,'-'},{0x36a0e0,0x4bcec2fe,'-'},{0x36a0e4,0x4bd873ee,'-'},{0x36a0e8,0xf86e0000,'T'},{0x36a0ec,0xf84f0000,'u'},{0x36a0f4,0x4bd47aaa,'-'},{0x36a0f8,0x4bcaabe8,'-'},{0x36a0fc,0xf84f0000,'V'},{0x36a11c,0xd88f0000,'M'},{0x36a120,0xd86e0000,'N'},{0x36a124,0x4bd87afe,'-'},{0x36a128,0x4bcfc2ae,'-'},{0x36a12c,0x4bd473aa,'-'},{0x36a130,0x4bceb3a8,'-'},{0x36a134,0x4bd973aa,'-'},{0x36a138,0x4bca73a8,'-'},{0x36a13c,0xf84e0000,'P'},{0x36a164,0xd8730000,'L'},{0x36a168,0x4bf79ba8,'-'},{0x36a16c,0x4bcec2fe,'-'},{0x36a170,0x4bd873ee,'-'},{0x36a174,0xf86e0000,'T'},{0x36a178,0xf84f0000,'u'},{0x36a180,0x4bcfabe8,'-'},{0x36a184,0xf84f0000,'W'},{0x36a1a4,0xd88f0000,'M'},{0x36a1a8,0xd86e0000,'N'},{0x36a1ac,0x4bd87afe,'-'},{0x36a1b0,0x4bcfc2ae,'-'},{0x36a1b4,0x4bceb3a8,'-'},{0x36a1b8,0x4bd973aa,'-'},{0x36a1bc,0x4bca73a8,'-'},{0x36a1c0,0xf84e0000,'Q'},{0x36a1e8,0xd8730000,'L'},{0x36a1ec,0x4bf79ba8,'-'},{0x36a1f0,0x4bcec2fe,'-'},{0x36a1f4,0x4bd873ee,'-'},{0x36a1f8,0xf86e0000,'T'},{0x36a1fc,0xf84f0000,'u'},{0x36a264,0xd9010000,'0'},{0x36a268,0xd8e20000,'1'},{0x36a26c,0xd8c30000,'2'},{0x36a270,0xd8a40000,'3'},{0x36a274,0xd8850000,'4'},{0x36a278,0xd8660000,'5'},{0x36a27c,0xd8470000,'6'},{0x36a288,0x4bc40868,'-'},{0x36a28c,0x4bc210a8,'-'},{0x36a290,0x4bc318e8,'-'},{0x36a294,0x4bc20868,'-'},{0x36a298,0x4bc30868,'-'},{0x36a29c,0x4bc7086a,'-'},{0x36a2a0,0x4bc12968,'-'},{0x36a2a4,0x4bc131a8,'-'},{0x36a2a8,0xf8650000,'x'},{0x36a2ac,0xf8460000,'y'},{0x36a2c8,0xd8e10000,'0'},{0x36a2cc,0xd8c20000,'1'},{0x36a2d0,0xd8a30000,'2'},{0x36a2d4,0xd8840000,'3'},{0x36a2d8,0xd8650000,'4'},{0x36a2dc,0xd8460000,'5'},{0x36a2e8,0x4bc40868,'-'},{0x36a2ec,0x4bc210a8,'-'},{0x36a2f0,0x4bc318e8,'-'},{0x36a2f4,0x4bc20868,'-'},{0x36a2f8,0x4bc30868,'-'},{0x36a2fc,0x4bc7086a,'-'},{0x36a300,0x4bc12968,'-'},{0x36a304,0x4bc131a8,'-'},{0x36a308,0xf8650000,'x'},{0x36a30c,0xf8460000,'y'}};
+    const auto site=std::find_if(std::begin(sites),std::end(sites),[&](const Site &x){return x.pc==pc;});
+    if(site==std::end(sites))return false;
+    uint32_t word=0,entry=0;if(const auto *q=rt->memory.hostPointer(pc,4))std::memcpy(&word,q,4);if(const auto *q=rt->memory.hostPointer(0x369f40,4))std::memcpy(&entry,q,4);
+    if(word!=site->word || entry!=0x27bdff10u)return false;   // another overlay at these addresses
+    if(!c)throw std::runtime_error("native spin RK 369f40 has no CPU record");
+    static std::map<const Runtime *,RkState> states;auto &st=states[rt];
+    const auto at=[&]{return c->r[(word>>21)&31].uw[0]+uint32_t(int32_t(int16_t(word&0xffff)));};
+    const auto load=[&]{return vuWords(rt,at());};
+    const auto cross=[&](const VuWords &a,const VuWords &b,VuWords out){out[0]=vuSub(vuMul(a[1],b[2]),vuMul(b[1],a[2]));out[1]=vuSub(vuMul(a[2],b[0]),vuMul(b[2],a[0]));
+        out[2]=vuSub(vuMul(a[0],b[1]),vuMul(b[0],a[1]));return out;};
+    const auto keep=[&](VuWords v){v[3]=vuWords(rt,at())[3];return v;};
+    const auto put=[&](const VuWords &v){std::memcpy(record(rt,at(),16),v.data(),16);};
+    const auto fail=[&](const char *why){return std::runtime_error(std::format("native spin RK 369f40 at {:x}: {}",pc,why));};
+    switch(site->role){
+    case 'a':st.v23=load();st.loaded=1;return true;
+    case 'b':st.v24=load();st.loaded|=2;return true;
+    case 'c':st.v25=load();st.loaded|=4;return true;
+    case 'd':st.v22=load();st.loaded|=8;return true;
+    case 'e':st.v21=load();st.loaded|=16;return true;
+    case 'f':st.v20=load();st.loaded|=32;return true;
+    case 'L':st.L=load();return true;
+    case 'M':st.M=load();return true;
+    case 'N':st.N=load();return true;
+    }
+    if(st.loaded!=63)throw fail("stage without the body's registers");
+    switch(site->role){
+    case 'B':{VuWords o=cross(st.L,st.v24,{});for(unsigned i=0;i<3;++i)o[i]=vuAdd(vuMul(st.v22[i],st.v25[i]),o[i]);put(keep(o));return true;}
+    case 'T':for(unsigned i=0;i<4;++i)st.T[i]=vuAdd(st.L[i],st.v23[i]);put(st.T);return true;
+    case 'U':{const auto &d=lastDot3(rt);if(d.pc!=0x369c64 && d.pc!=0x36a8b0 && d.pc!=0x36ab80)throw fail("stage 1 without its caller's vf1");
+        const auto &v1=d.vf1,&a=st.v24;VuWords u{};
+        u[0]=vuSub(vuMul(a[1],v1[2]),vuMul(st.T[1],a[2]));u[1]=vuSub(vuMul(a[2],v1[0]),vuMul(st.T[2],a[0]));u[2]=vuSub(vuMul(a[0],v1[1]),vuMul(st.T[0],a[1]));
+        st.U=keep(u);st.haveU=true;put(st.U);return true;}
+    case 'u':st.U=keep(cross(st.v24,st.T,{}));st.haveU=true;put(st.U);return true;
+    case 'V':case 'W':{if(!st.haveU)throw fail("velocity without its stage");VuWords o=st.U;
+        for(unsigned i=0;i<3;++i)o[i]=vuAdd(st.v21[i],site->role=='V'?vuMul(st.U[i],st.v20[i]):st.U[i]);put(keep(o));return true;}
+    case 'P':case 'Q':{VuWords o=st.N;const auto x=cross(st.M,st.v24,{});
+        for(unsigned i=0;i<3;++i){auto n=site->role=='P'?vuMul(st.N[i],st.v20[i]):st.N[i];n=vuAdd(st.v22[i],n);o[i]=vuAdd(vuMul(n,st.v25[i]),x[i]);}
+        put(o);return true;}
+    default:break;
+    }
+    if(site->role>='0' && site->role<='6'){st.r[site->role-'0']=load();return true;}
+    if(site->role=='x' || site->role=='y'){
+        VuWords s;for(unsigned i=0;i<3;++i){s[i]=vuAdd(vuAdd(vuAdd(st.r[0][i],st.r[3][i]),vuAdd(st.r[1][i],st.r[1][i])),vuAdd(st.r[2][i],st.r[2][i]));s[i]=vuMul(s[i],st.r[6][i]);}
+        VuWords o=site->role=='x'?st.r[4]:st.r[5];for(unsigned i=0;i<3;++i)o[i]=vuAdd(o[i],s[i]);put(o);return true;}
+    return true;   // arithmetic: folded into the stores
+}
+// mod003 36a630 (contact between bodies s5 and s3, point P = [s2]; ps2f, nearest): for each body r = P - c (c = +520),
+// u = w x r + v (w = +3e0, v = +3c0; OPMULA / OPMSUB, then ADD): body s5 stores r / u to sp+170 / 190 (36a6b0 / 36a6b8);
+// body s3 (when present) to sp+160 / 180 (36a70c / 36a710), else u2 = (0, 0, 0, 1) to sp+180 (36a6d4). Then sp+150.x =
+// ((n (u1 - u2)).x + .y) + .z with n = [s1] (36a730). Lanes the listing leaves to older register contents keep RAM's words.
+bool nativeContactVelocity36a630(R5900Context *c,Runtime *rt,uint32_t pc){
+    if((pc&3) || !rt || pc<0x36a688 || pc>0x36a730)return false;
+    struct Site{uint32_t pc,word;char role;};
+    static constexpr Site sites[]={{0x36a688,0xda410000,'P'},{0x36a68c,0xd8820000,'c'},{0x36a690,0xd8630000,'w'},{0x36a694,0xd8440000,'v'},{0x36a6a0,0x4bc2096c,'-'},
+        {0x36a6a4,0x4bc51afe,'-'},{0x36a6a8,0x4bc329ae,'-'},{0x36a6ac,0x4bc431a8,'-'},{0x36a6b0,0xf8650000,'R'},{0x36a6b8,0xf8460000,'A'},{0x36a6cc,0x4be7033c,'Z'},
+        {0x36a6d4,0xf8670000,'z'},{0x36a6e8,0xd8820000,'c'},{0x36a6ec,0xd8630000,'w'},{0x36a6f0,0xd8440000,'v'},{0x36a6fc,0x4bc2096c,'-'},{0x36a700,0x4bc51afe,'-'},
+        {0x36a704,0x4bc329ee,'-'},{0x36a708,0x4bc439e8,'-'},{0x36a70c,0xf8650000,'R'},{0x36a710,0xf8470000,'B'},{0x36a71c,0x4bc7322c,'-'},{0x36a720,0xda290000,'n'},
+        {0x36a724,0x4bc84aaa,'-'},{0x36a728,0x4b0a52c1,'-'},{0x36a72c,0x4b0a5ac2,'-'},{0x36a730,0xf84b0000,'D'}};
+    const auto site=std::find_if(std::begin(sites),std::end(sites),[&](const Site &x){return x.pc==pc;});
+    if(site==std::end(sites))return false;
+    uint32_t word=0,entry=0;if(const auto *q=rt->memory.hostPointer(pc,4))std::memcpy(&word,q,4);if(const auto *q=rt->memory.hostPointer(0x36a630,4))std::memcpy(&entry,q,4);
+    if(word!=site->word || entry!=0x27bdfe60u)return false;   // another overlay at these addresses
+    if(!c)throw std::runtime_error("native contact velocity 36a630 has no CPU record");
+    struct State{VuWords P{},cc{},w{},v{},r{},u1{},u2{},n{};bool haveP=false;};
+    static std::map<const Runtime *,State> states;auto &st=states[rt];
+    const auto at=[&]{return c->r[(word>>21)&31].uw[0]+uint32_t(int32_t(int16_t(word&0xffff)));};
+    const auto store=[&](const uint32_t *xyz,unsigned lanes){auto o=vuWords(rt,at());for(unsigned i=0;i<lanes;++i)o[i]=xyz[i];std::memcpy(record(rt,at(),16),o.data(),16);};
+    const auto body=[&]{for(unsigned i=0;i<3;++i)st.r[i]=vuSub(st.P[i],st.cc[i]);
+        VuWords u{};u[0]=vuSub(vuMul(st.w[1],st.r[2]),vuMul(st.r[1],st.w[2]));u[1]=vuSub(vuMul(st.w[2],st.r[0]),vuMul(st.r[2],st.w[0]));u[2]=vuSub(vuMul(st.w[0],st.r[1]),vuMul(st.r[0],st.w[1]));
+        for(unsigned i=0;i<3;++i)u[i]=vuAdd(u[i],st.v[i]);return u;};
+    switch(site->role){
+    case 'P':st.P=vuWords(rt,at());st.haveP=true;return true;
+    case 'c':st.cc=vuWords(rt,at());return true;
+    case 'w':st.w=vuWords(rt,at());return true;
+    case 'v':st.v=vuWords(rt,at());return true;
+    case 'R':{if(!st.haveP)throw std::runtime_error("native contact velocity 36a630 without its point");const auto u=body();store(st.r.data(),3);
+        if(pc==0x36a6b0)st.u1=u;else st.u2=u;return true;}
+    case 'A':store(st.u1.data(),3);return true;
+    case 'B':store(st.u2.data(),3);return true;
+    case 'Z':st.u2={0,0,0,0x3f800000u};return true;
+    case 'z':store(st.u2.data(),4);return true;
+    case 'n':st.n=vuWords(rt,at());return true;
+    case 'D':{uint32_t m[3];for(unsigned i=0;i<3;++i)m[i]=vuMul(st.n[i],vuSub(st.u1[i],st.u2[i]));const uint32_t x=vuAdd(vuAdd(m[0],m[1]),m[2]);store(&x,1);return true;}
+    default:return true;   // arithmetic: folded into the stores
+    }
+}
+// mod003 371210 / 371440 (a body's quaternion RK4; ps2f, nearest). The products, 0xe4 rows and qmul blocks are idioms;
+// these sites are the rest:
+//   37140c..37142c (leaf 371210): u = (body+3c0) + (body+3e0) x ([a1] - (body+520)) to a2 (RAM's w).
+//   371520..37153c / 37155c..371578: QMTC2 k; [v1] = [v1] * 1 - P k with P = the first load (xyz; w = P.w).
+//   3716cc / 3716d0: vf31 = [v1], vf30 = [v0] (= body+b0) stay for the stages: 37179c / 3719ec: [v0] = vf30 + vf31 [v1];
+//   371c3c: [v0] = vf30 + [v1]; 371ed8..371f08: [v0] = vf30 - (((a + 2b) + 2c) + d) g (all lanes; a = [a3], b = [a2],
+//   c = [a1], d = [a0], g = [v1]).
+//   37210c..37211c: [a0] = [a0] + ([v1] - vf5) (xyz, RAM's w); vf5 is the quaternion body+b0 that 3720a8 loaded for the
+//   last 0xe4 block (only 410df0, no COP2 and no write to it, runs between), read again here.
+bool nativeQuatRk371440(R5900Context *c,Runtime *rt,uint32_t pc){
+    if((pc&3) || !rt || pc<0x37140c || pc>0x37211c)return false;
+    struct Site{uint32_t pc,word;char role;};
+    static constexpr Site sites[]={{0x37140c,0xd8a10000,'-'},{0x371410,0xd9020000,'-'},{0x371414,0xd8e30000,'-'},{0x371418,0xd8640000,'-'},{0x37141c,0x4bc2096c,'-'},
+        {0x371420,0x4bc51afe,'-'},{0x371424,0x4bc329ae,'-'},{0x371428,0x4bc621a8,'-'},{0x37142c,0xf8c60000,'U'},
+        {0x371520,0xd8410000,'P'},{0x371524,0xd8620000,'Q'},{0x371530,0x48a21800,'k'},{0x371534,0x4bc011bf,'-'},{0x371538,0x4bc3084c,'-'},{0x37153c,0xf8610000,'S'},
+        {0x37155c,0xd8810000,'P'},{0x371560,0xd8420000,'Q'},{0x37156c,0x48a21800,'k'},{0x371570,0x4bc011bf,'-'},{0x371574,0x4bc3084c,'-'},{0x371578,0xf8610000,'S'},
+        {0x3716cc,0xd87f0000,'g'},{0x3716d0,0xd85e0000,'h'},
+        {0x37179c,0xd8610000,'a'},{0x3717a0,0x4be1f8aa,'-'},{0x3717a4,0x4be2f0e8,'-'},{0x3717a8,0xf8430000,'A'},
+        {0x3719ec,0xd8610000,'a'},{0x3719f0,0x4be1f8aa,'-'},{0x3719f4,0x4be2f0e8,'-'},{0x3719f8,0xf8430000,'A'},
+        {0x371c3c,0xd8610000,'a'},{0x371c40,0x4be1f0a8,'-'},{0x371c44,0xf8420000,'B'},
+        {0x371ed8,0xd8c20000,'1'},{0x371edc,0x4be210a8,'-'},{0x371ee0,0xd8e10000,'0'},{0x371ee4,0xd8a30000,'2'},{0x371ee8,0x4be318e8,'-'},{0x371eec,0xd8840000,'3'},
+        {0x371ef0,0xd8650000,'4'},{0x371ef4,0x4be20868,'-'},{0x371ef8,0x4be30868,'-'},{0x371efc,0x4be40868,'-'},{0x371f00,0x4be5086a,'-'},{0x371f04,0x4be1f06c,'-'},
+        {0x371f08,0xf8410000,'R'},
+        {0x37210c,0xd8810000,'-'},{0x372110,0xd8620000,'-'},{0x372114,0x4bc510ec,'-'},{0x372118,0x4bc308e8,'-'},{0x37211c,0xf8830000,'F'}};
+    const auto site=std::find_if(std::begin(sites),std::end(sites),[&](const Site &x){return x.pc==pc;});
+    if(site==std::end(sites))return false;
+    uint32_t word=0,e1=0,e2=0;if(const auto *q=rt->memory.hostPointer(pc,4))std::memcpy(&word,q,4);
+    if(const auto *q=rt->memory.hostPointer(0x371210,4))std::memcpy(&e1,q,4);if(const auto *q=rt->memory.hostPointer(0x371440,4))std::memcpy(&e2,q,4);
+    if(word!=site->word || (e1>>16)!=0x27bdu || e2!=0x27bdfc90u)return false;   // another overlay at these addresses
+    if(!c)throw std::runtime_error("native quaternion RK 371440 has no CPU record");
+    struct State{VuWords P{},Q{},g{},h{},a{};std::array<VuWords,5> r{};uint32_t k=0;bool haveGH=false;};
+    static std::map<const Runtime *,State> states;auto &st=states[rt];const uint32_t one=0x3f800000u;
+    const auto at=[&]{return c->r[(word>>21)&31].uw[0]+uint32_t(int32_t(int16_t(word&0xffff)));};
+    const auto put=[&](const VuWords &v){std::memcpy(record(rt,at(),16),v.data(),16);};
+    const auto reg=[&](unsigned r){return c->r[r].uw[0];};
+    switch(site->role){
+    case 'U':{const auto body=reg(4);const auto P=vuWords(rt,reg(5)),C=vuWords(rt,body+0x520),w=vuWords(rt,body+0x3e0),v=vuWords(rt,body+0x3c0);
+        VuWords r{};for(unsigned i=0;i<3;++i)r[i]=vuSub(P[i],C[i]);
+        auto o=vuWords(rt,at());const uint32_t x[3]={vuSub(vuMul(w[1],r[2]),vuMul(r[1],w[2])),vuSub(vuMul(w[2],r[0]),vuMul(r[2],w[0])),vuSub(vuMul(w[0],r[1]),vuMul(r[0],w[1]))};
+        for(unsigned i=0;i<3;++i)o[i]=vuAdd(v[i],x[i]);put(o);return true;}
+    case 'P':st.P=vuWords(rt,at());return true;
+    case 'Q':st.Q=vuWords(rt,at());return true;
+    case 'k':st.k=c->r[(word>>16)&31].uw[0];return true;
+    case 'S':{VuWords o=st.P;for(unsigned i=0;i<3;++i)o[i]=vuSub(vuMul(st.Q[i],one),vuMul(st.P[i],st.k));put(o);return true;}
+    case 'g':st.g=vuWords(rt,at());return true;
+    case 'h':st.h=vuWords(rt,at());st.haveGH=true;return true;
+    case 'a':st.a=vuWords(rt,at());return true;
+    case 'A':case 'B':case 'R':{if(!st.haveGH)throw std::runtime_error("native quaternion RK 371440 stage without vf30 / vf31");VuWords o;
+        if(site->role=='A')for(unsigned i=0;i<4;++i)o[i]=vuAdd(st.h[i],vuMul(st.g[i],st.a[i]));
+        else if(site->role=='B')for(unsigned i=0;i<4;++i)o[i]=vuAdd(st.h[i],st.a[i]);
+        else for(unsigned i=0;i<4;++i){auto s=vuAdd(vuAdd(vuAdd(st.r[0][i],vuAdd(st.r[1][i],st.r[1][i])),vuAdd(st.r[2][i],st.r[2][i])),st.r[3][i]);o[i]=vuSub(st.h[i],vuMul(s,st.r[4][i]));}
+        put(o);return true;}
+    case '0':case '1':case '2':case '3':case '4':st.r[site->role-'0']=vuWords(rt,at());return true;
+    case 'F':{const auto a=vuWords(rt,at()),b=vuWords(rt,reg(3)),q=vuWords(rt,reg(16)+0xb0);auto o=a;
+        for(unsigned i=0;i<3;++i)o[i]=vuAdd(a[i],vuSub(b[i],q[i]));
+        o[3]=vuWords(rt,at())[3];put(o);return true;}
+    default:return true;   // arithmetic: folded into the stores
+    }
+}
+// mod003 44f050: the 27a650 integration again with other registers (same 26-word shape and roles: QMTC2 k twice, four
+// times A, B, ADDA / MADDx, two SQC2 of A + B k with A.w).
+bool nativeParticleIntegrate44f050(R5900Context *c,Runtime *rt,uint32_t pc){
+    if((pc&3) || !rt || pc<0x44f0d0 || pc>0x44f694)return false;
+    static constexpr uint32_t sites[26]={0x44f0d0,0x44f144,0x44f148,0x44f168,0x44f16c,0x44f178,0x44f17c,0x44f22c,0x44f230,0x44f250,0x44f254,0x44f260,0x44f264,0x44f2cc,
+        0x44f368,0x44f370,0x44f474,0x44f478,0x44f484,0x44f48c,0x44f564,0x44f568,0x44f67c,0x44f680,0x44f68c,0x44f694};
+    static constexpr uint32_t words[26]={0x48a31800,0xda010000,0xd8620000,0x4bc00abc,0x4bc31048,0xf8610000,0xfa010000,0xd8610000,0xd9220000,0x4bc00abc,0x4bc31048,
+        0xf9210000,0xf8610000,0x48b11800,0xda610000,0xdaa20000,0x4bc00abc,0x4bc31048,0xfa410000,0xfa610000,0xda610000,0xda020000,0x4bc00abc,0x4bc31048,0xfa010000,0xfa610000};
+    static constexpr char roles[]="kAB--ssAB--sskAB--ssAB--ss";
+    const auto it=std::find(std::begin(sites),std::end(sites),pc);if(it==std::end(sites))return false;
+    const unsigned index=unsigned(it-std::begin(sites));
+    uint32_t word=0,entry=0;if(const auto *q=rt->memory.hostPointer(pc,4))std::memcpy(&word,q,4);if(const auto *q=rt->memory.hostPointer(0x44f050,4))std::memcpy(&entry,q,4);
+    if(word!=words[index] || entry!=0x27bdffa0u)return false;   // another overlay at these addresses
+    if(!c)throw std::runtime_error("native particle integration 44f050 has no CPU record");
+    struct State{VuWords a{},b{};uint32_t k=0;bool hasK=false;unsigned loaded=0;};
+    static std::map<const Runtime *,State> states;auto &st=states[rt];
+    const auto at=[&]{return c->r[(word>>21)&31].uw[0]+uint32_t(int32_t(int16_t(word&0xffff)));};
+    switch(roles[index]){
+    case 'k':st.k=c->r[(word>>16)&31].uw[0];st.hasK=true;return true;
+    case 'A':st.a=vuWords(rt,at());st.loaded=1;return true;
+    case 'B':if(st.loaded!=1)throw std::runtime_error("native particle integration 44f050 loads out of order");st.b=vuWords(rt,at());st.loaded=3;return true;
+    case 's':{if(st.loaded!=3 || !st.hasK)throw std::runtime_error(std::format("native particle integration 44f050 at {:x} stored without its loads",pc));VuWords out=st.a;
+        for(unsigned i=0;i<3;++i)out[i]=vuAdd(vuAdd(st.a[i],0),vuMul(st.b[i],st.k));std::memcpy(record(rt,at(),16),out.data(),16);return true;}
+    default:return true;   // arithmetic: folded into the stores
     }
 }
 struct ShapeSite{uint32_t pc,word;};
@@ -6745,6 +7055,7 @@ void morphMesh(Runtime *rt,uint32_t element,unsigned vertices,uint8_t *positions
 // load's base register as the store's, so each load captures its quadword at
 // its own PC; the store computes the fixed formula. Recognised only from the
 // exact COP2 words of a straight block (no branch in between).
+void noteDot3(const Runtime *rt,const VuWords &v,uint32_t pc);
 struct MacroIdiom{const char *name;std::array<int32_t,32> words;unsigned size;unsigned gap=12;};   // gap: plain EE words allowed between
 // >=0: exact word; -1-n: LQC2 into vf n; -100-n: SQC2 from vf n; -200: QMFC2 from vf24 to any GPR.
 constexpr MacroIdiom macroIdioms[]={
@@ -6884,6 +7195,12 @@ constexpr MacroIdiom macroIdioms[]={
     // a cross product (mod120 5326a0, field encounter 0xac): LQC2 vf1 (a), vf2 (b); OPMULA / OPMSUB vf1 = a x b; SQC2 vf1
     // -> {a x b, a.w}.
     {"crossstore",{-2,-3,0x4bc20afe,0x4bc1106e,-101},5},
+    // cross3 (mod003 369a70, three times): LQC2 vf1 (a), vf2 (b); OPMULA / OPMSUB vf3 = a x b; SQC2 vf3 -> {a x b, RAM's w}
+    // (vf3.w is a register leftover).
+    {"cross3",{-2,-3,0x4bc20afe,0x4bc110ee,-103},5},
+    // summul2 (mod003 36c100 at 36c8f8): LQC2 vf1 = a, vf2 = b, vf3 = c, vf4 = d; ADD.xyz vf1 = a + b; MUL.xyz vf3 = c vf1;
+    // SQC2 vf3 -> {c (a + b), c.w}; SUB.xyz vf3 -= d; SQC2 vf3 -> {c (a + b) - d, c.w}.
+    {"summul2",{-2,-3,-4,-5,0x4bc20868,0x4bc118ea,-103,0x4bc418ec,-103},9},
     {"plane3b",{-2,-3,-4,0x4bc007c3,0x4bc2092c,0x4bc3116c,0x4a2007c7,0x4bc522fe,0x4bc42aae,0x4bca532a,0x4b0c603d,0x4b0cfaca,0x4a6b03be,0x4a0003bf,
         0x4bc0531c,0x4bc1636a,0x4b0d683d,0x4b0dfb8a,0x4a2efb04,-112},20},
     // pair sum (mod028 4947a0 at 49480c): LQC2 vf1 (a), vf2 (b); ADD.xyz vf1 += vf2; SQC2 vf1 -> {a + b, a.w}.
@@ -7119,6 +7436,11 @@ bool nativeMacroIdiom(R5900Context *c,Runtime *rt,uint32_t pc){
                 else{const auto n=need(1);for(unsigned i=0;i<3;++i)out[i]=vuSub(0,n[i]);out[3]=vuMul(one,one);}
                 _mm_setcsr(savedCsr);std::memcpy(record(rt,address(self),16),out.data(),16);if(want==-101)capture.valid=0;return true;}
             else if(kind=="subpair"){const auto x=need(1),y=need(2);out=x;for(unsigned i=0;i<3;++i)out[i]=vuSub(x[i],y[i]);}
+            else if(kind=="summul2"){const auto a=need(1),b=need(2),cc=need(3),d=need(4);out=cc;
+                for(unsigned i=0;i<3;++i){out[i]=vuMul(cc[i],vuAdd(a[i],b[i]));if(k==8)out[i]=vuSub(out[i],d[i]);}
+                _mm_setcsr(savedCsr);std::memcpy(record(rt,address(self),16),out.data(),16);if(k==8)capture.valid=0;return true;}
+            else if(kind=="cross3"){const auto x=need(1),y=need(2);out=vuWords(rt,address(self));out[0]=vuSub(vuMul(x[1],y[2]),vuMul(y[1],x[2]));
+                out[1]=vuSub(vuMul(x[2],y[0]),vuMul(y[2],x[0]));out[2]=vuSub(vuMul(x[0],y[1]),vuMul(y[0],x[1]));}
             else if(kind=="crossstore"){const auto x=need(1),y=need(2);out=x;out[0]=vuSub(vuMul(x[1],y[2]),vuMul(y[1],x[2]));
                 out[1]=vuSub(vuMul(x[2],y[0]),vuMul(y[2],x[0]));out[2]=vuSub(vuMul(x[0],y[1]),vuMul(y[0],x[1]));}
             else if(kind=="dot26"){const auto a=need(26),b=need(27);out=a;out[0]=vuAdd(vuAdd(vuMul(a[0],b[0]),vuMul(a[1],b[1])),vuMul(one,vuMul(a[2],b[2])));}
@@ -7168,7 +7490,8 @@ bool nativeMacroIdiom(R5900Context *c,Runtime *rt,uint32_t pc){
             else if(kind=="squared"){const auto v=need(24);for(unsigned i=0;i<3;++i)out[i]=vuMul(v[i],v[i]);
                 out[0]=vuAdd(vuAdd(out[0],out[1]),vuMul(one,out[2]));out[3]=v[3];}
             else if(kind=="dot3"){const auto a=need(1),b=need(2);uint32_t m[3];for(unsigned i=0;i<3;++i)m[i]=vuMul(a[i],b[i]);
-                out=a;out[0]=vuAdd(vuAdd(m[0],m[1]),m[2]);}
+                out=a;out[0]=vuAdd(vuAdd(m[0],m[1]),m[2]);
+                if(pc==0x369c64 || pc==0x36a8b0 || pc==0x36ab80)noteDot3(rt,out,pc);}   // vf1 stays for 369f40 (nativeSpinRk369f40)
             else if(kind=="qmul"){const auto a=need(1),b=need(2);uint32_t p[4];for(unsigned i=0;i<4;++i)p[i]=vuMul(a[i],b[i]);
                 const uint32_t cr[3]={vuSub(vuMul(a[1],b[2]),vuMul(b[1],a[2])),vuSub(vuMul(a[2],b[0]),vuMul(b[2],a[0])),vuSub(vuMul(a[0],b[1]),vuMul(b[0],a[1]))};
                 for(unsigned i=0;i<3;++i)out[i]=vuAdd(vuAdd(vuMul(b[i],a[3]),vuMul(a[i],b[3])),vuMul(cr[i],one));
@@ -7473,6 +7796,9 @@ bool nativeParticleBox(R5900Context *c,Runtime *rt,uint32_t pc){
         {0x290f0c,0x290f1c,0x290f20,0,0xd8c10000,6,4},{0x290fdc,0x290fec,0x290ff0,0,0xd8c10000,6,4},
         // mod001 290dd8, the third leaf of that family (records 0x30 apart).
         {0x290e3c,0x290e4c,0x290e50,0,0xd8c10000,6,4},{0x2910bc,0x2910cc,0x2910d0,0,0xd8c10000,6,4},
+        // mod003 emitter steps with one output point each: 44e6f0 (frame 0x40, emitter a0, point a2), 360ac0 (0x110, s4, s2),
+        // 35fa00 (0x80, s6, s4).
+        {0x44e75c,0x44e784,0x44e788,0x40,0xd8c10000,6,4},{0x360b44,0x360b74,0x360b78,0x110,0xda410000,18,20},{0x35fa8c,0x35fab8,0x35fabc,0x80,0xda810000,20,22},
         // mod003 35ff80 (step of classes 15c0c0 / 15c710, frame 0x40, emitter a0): the output point at a2 before its fill.
         {0x35fff4,0x360018,0x36001c,0x40,0xd8c10000,6,4}};
     const Box *box=nullptr;unsigned role=0;
@@ -9181,32 +9507,35 @@ bool nativeSpriteMove(R5900Context *c,Runtime *rt,uint32_t pc){
 // for i < 8 takes each point in place through them (the height query's row-point block, same accumulation order:
 // x ((x+y)+z)+w, y ((y+x)+z)+w, z ((z+y)+x)+w, w ((w+y)+z)+x, in VU0 arithmetic; the store is 410dec, jr's delay slot). The rows are
 // captured at their loads and 410da0 is native only when it returns to 35f524 (its other callers load their own).
+// mod003 35f280 is the second caller: LQC2 vf1..vf4 = the rows at a1 (35f2a0..35f2ac), then 410da0(s0+30+16 i -> s0+b0+16 i)
+// for i < 8 (returns to 35f2cc) and (s0+190 -> s0+1a0) (returns to 35f2e4). 410da0 reads a0 and stores to a1.
 namespace {struct RowPointsState{uint32_t matrix=0;unsigned loaded=0;};
 RowPointsState &rowPointsState(const Runtime *rt){static std::map<const Runtime *,RowPointsState> states;return states[rt];}}
 bool nativeRowPoints(R5900Context *c,Runtime *rt,uint32_t pc){
-    const bool rows=pc>=0x35f4f8 && pc<=0x35f504,point=pc>=0x410da0 && pc<=0x410dec;
+    const bool rowsB=pc>=0x35f2a0 && pc<=0x35f2ac,rows=(pc>=0x35f4f8 && pc<=0x35f504) || rowsB,point=pc>=0x410da0 && pc<=0x410dec;
     if(!rt || (pc&3) || !(rows || point))return false;
     static constexpr uint32_t rowWords[]={0xd8c10000,0xd8c20010,0xd8c30020,0xd8c40030};
     static constexpr uint32_t pointWords[]={0xd88f0000,0x4bc00183,0x4bef0aea,0x4bef132a,0x4bef1b6a,0x4bef23aa,0x4b0b583d,0x4b0b30be,0x4b0b314b,0x4a8c603c,0x4a8c30be,0x4a8c314b,
         0x4a4d683d,0x4a4d30bc,0x4a4d314b,0x4a2e703d,0x4a2e00be,0x4a2e0148,0x03e00008,0xf8a50000};
     uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
-    if(word!=(rows?rowWords[(pc-0x35f4f8)/4]:pointWords[(pc-0x410da0)/4]))return false;   // another overlay at these addresses
+    static constexpr uint32_t rowWordsB[]={0xd8a10000,0xd8a20010,0xd8a30020,0xd8a40030};
+    if(word!=(rowsB?rowWordsB[(pc-0x35f2a0)/4]:rows?rowWords[(pc-0x35f4f8)/4]:pointWords[(pc-0x410da0)/4]))return false;   // another overlay at these addresses
     if(point && pc==0x410de8)return false;   // jr ra runs as compiled
     if(!c)throw std::runtime_error("native row points have no CPU record");
     auto &st=rowPointsState(rt);
-    if(rows){const auto base=c->r[6].uw[0];const unsigned k=(pc-0x35f4f8)/4;if(!k)st=RowPointsState{base,0};
+    if(rows){const auto base=c->r[rowsB?5:6].uw[0];const unsigned k=(pc-(rowsB?0x35f2a0:0x35f4f8))/4;if(!k)st=RowPointsState{base,0};
         if(base!=st.matrix)throw std::runtime_error("native row points matrix moved between its loads");st.loaded|=1u<<k;return true;}
-    if(c->r[31].uw[0]!=0x35f524)throw std::runtime_error("native row point outside the 35f4f8 loop");
+    if(c->r[31].uw[0]!=0x35f524 && c->r[31].uw[0]!=0x35f2cc && c->r[31].uw[0]!=0x35f2e4)throw std::runtime_error("native row point outside the 35f4f8 / 35f280 loops");
     if(st.loaded!=15)throw std::runtime_error("native row point without its rows");
     if(pc!=0x410dec)return true;
-    const auto at=c->r[4].uw[0];if(c->r[5].uw[0]!=at)throw std::runtime_error("native row point not in place");
+    const auto at=c->r[4].uw[0],to=c->r[5].uw[0];
     // VU0 macro arithmetic as the emitters' ports (ps2f mul, nearest add), each lane in the listing's order.
     struct ArithmeticScope{unsigned saved=_mm_getcsr();~ArithmeticScope(){_mm_setcsr(saved);}} arithmetic;
     const auto *m=record(rt,st.matrix,64),*v=record(rt,at,16);Ps2Lanes out;
     constexpr unsigned order[4][4]={{0,1,2,3},{1,0,2,3},{2,1,0,3},{3,1,2,0}};
     for(unsigned row=0;row<4;++row){Ps2Word t[4];for(unsigned i=0;i<4;++i)t[i]=Ps2Word::load(m+16*row+4*i)*Ps2Word::load(v+4*i);
         out[row]=((t[order[row][0]]+t[order[row][1]])+kPs2One*t[order[row][2]])+kPs2One*t[order[row][3]];}
-    auto *dst=record(rt,at,16);for(unsigned i=0;i<4;++i)out[i].store(dst+4*i);return true;
+    auto *dst=record(rt,to,16);for(unsigned i=0;i<4;++i)out[i].store(dst+4*i);return true;
 }
 // Particle collision shapes (mod001), the +90 of the collision objects the emitters' 2240c0 walks (called at 22414c):
 // test(a0 shape, a1 A, a2 B, a3 V, t0 out velocity, t1 out point) -> hit. A and B are the particle's positions before
@@ -9356,10 +9685,9 @@ bool retiredEmitterHookWords(R5900Context *,Runtime *rt,uint32_t pc){
         {0x4103dc,0xf8520000},{0x4103e0,0xf85d0010},{0x410420,0x4bd1033c},{0x410424,0x4be00798},{0x410438,0x48a32800},{0x410440,0xd8720000},{0x410444,0xd87d0010},
         {0x4105ac,0xf8520000},{0x4105b0,0xf85d0010},{0x4105ec,0x4bd1033c},{0x4105f0,0x4be00798},{0x410604,0x48a32800},{0x41060c,0xd8720000},{0x410610,0xd87d0010}};
     if((pc&3) || !rt || pc<0x24564c || pc>0x522d80)return false;
-    const auto it=std::find_if(std::begin(words),std::end(words),[&](auto &w){return w.first==pc;});
-    if(it==std::end(words))return false;
     uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
-    return word==it->second;
+    // Copies in different overlays share addresses: the site is retired when any entry at it has its word.
+    return std::any_of(std::begin(words),std::end(words),[&](auto &w){return w.first==pc && w.second==word;});
 }
 // Inline blocks of the cascade, as named sub-handlers (same order, same code) so the dispatcher can claim
 // their sites directly.
@@ -10628,6 +10956,51 @@ uint32_t triDot(const VuWords &a,const VuWords &b,unsigned lane){
     if(lane==2)return vuAdd(vuAdd(m[2],m[0]),vuMul(one,m[1]));
     return vuAdd(vuAdd(m[lane],m[lane^1]),vuMul(one,m[2]));}
 }
+// mod003 triangle overlap (the field's compile of mod028 490630; ps2f, nearest; sums are plain ADDs in the lane orders
+// x (x + y) + z, y (y + x) + z, z (z + x) + y). Triangle A = the list at s1 (p0..p2), B = the list at s0 (q0..q2);
+// e1 = p1 - p0, e2 = p2 - p1, e3 = p0 - p2 (vf1..vf3); f1..f3 the same for B (vf10..vf12); nA = e1 x e2 (vf14), nB = f1 x f2
+// (vf15). They stay in their registers across the 36eee0 calls (which use vf22..vf31 only). Stores (lanes the listing
+// leaves to older register contents keep RAM's words):
+//   36efc8 sp+b0.x = nA . p0; 36efcc nA to sp+d0; 36f050 nB to sp+c0; 36f080 sp+a0 = (|nA x nB|^2, |nA|^2 |nB|^2, |nB|^2);
+//   36f0b4 sp+90 = (nB . q0, the same y / z); 36f19c e_j x f_i (MOVE.xyz picks: vf28 = f at 36f134 / 13c / 140, vf30 = e at
+//   36f17c / 184 / 188) to sp+80; 36f284 nA x e_j (36f264 / 26c / 270) to sp+70; 36f354 nB x f_j (36f334 / 33c / 340) to sp+60.
+// Its leaf 36eee0(axis a1, list a2): d = (axis . p0 (x order), axis . p1 (y order), axis . p2 (z order)); sp+0 =
+// (min(min(d0, d1), d2), max(max(d1, d0), d2)) (36ef38).
+bool nativeFieldTriangles(R5900Context *c,Runtime *rt,uint32_t pc){
+    if((pc&3) || !rt || pc<0x36eef4 || pc>0x36f354)return false;
+    const auto rd=[&](uint32_t a){uint32_t v=0;if(const auto *q=rt->memory.hostPointer(a,4))std::memcpy(&v,q,4);return v;};
+    if(rd(0x36eee4)!=0x27bdfff0u || rd(0x36ef60)!=0x27bdff10u)return false;   // another overlay at these addresses
+    const uint32_t word=rd(pc);const auto op=word>>26;if(op!=0x12 && op!=0x36 && op!=0x3e)return false;
+    if(!c)throw std::runtime_error("native field triangles have no CPU record");
+    static std::map<const Runtime *,std::pair<unsigned,unsigned>> picks;auto &pick=picks[rt];   // (f index, e index)
+    static constexpr uint32_t fPick[3]={0x36f134,0x36f13c,0x36f140},ePick[3]={0x36f17c,0x36f184,0x36f188},eAlone[3]={0x36f264,0x36f26c,0x36f270},fAlone[3]={0x36f334,0x36f33c,0x36f340};
+    for(unsigned i=0;i<3;++i){if(pc==fPick[i] || pc==fAlone[i]){pick.first=i;return true;}if(pc==ePick[i] || pc==eAlone[i]){pick.second=i;return true;}}
+    if(op!=0x3e)return true;   // loads and arithmetic: computed at the stores
+    const auto at=c->r[(word>>21)&31].uw[0]+uint32_t(int32_t(int16_t(word&0xffff)));auto out=vuWords(rt,at);
+    const auto dot=[&](const VuWords &a,const VuWords &b,unsigned lane){const uint32_t m[3]={vuMul(a[0],b[0]),vuMul(a[1],b[1]),vuMul(a[2],b[2])};
+        return lane==0?vuAdd(vuAdd(m[0],m[1]),m[2]):lane==1?vuAdd(vuAdd(m[1],m[0]),m[2]):vuAdd(vuAdd(m[2],m[0]),m[1]);};
+    const auto put=[&](const VuWords &v,unsigned lanes){for(unsigned i=0;i<lanes;++i)out[i]=v[i];std::memcpy(record(rt,at,16),out.data(),16);};
+    if(pc==0x36ef38){const auto axis=vuWords(rt,c->r[5].uw[0]);const auto list=c->r[6].uw[0];
+        const uint32_t d[3]={dot(triVertex(rt,list,0),axis,0),dot(triVertex(rt,list,1),axis,1),dot(triVertex(rt,list,2),axis,2)};
+        using bozo::ps2f::min;using bozo::ps2f::max;put(VuWords{min(min(d[0],d[1]),d[2]),max(max(d[1],d[0]),d[2]),0,0},2);return true;}
+    const auto A=c->r[17].uw[0],B=c->r[16].uw[0];
+    const auto p0=triVertex(rt,A,0),p1=triVertex(rt,A,1),p2=triVertex(rt,A,2);
+    const VuWords e[3]={triSub(p1,p0),triSub(p2,p1),triSub(p0,p2)};const auto nA=triCross(e[0],e[1]);
+    if(pc==0x36efc8){put(VuWords{dot(p0,nA,0),0,0,0},1);return true;}
+    if(pc==0x36efcc){put(nA,3);return true;}
+    const auto q0=triVertex(rt,B,0),q1=triVertex(rt,B,1),q2=triVertex(rt,B,2);
+    const VuWords f[3]={triSub(q1,q0),triSub(q2,q1),triSub(q0,q2)};const auto nB=triCross(f[0],f[1]);
+    const auto sq=[&](const VuWords &v,unsigned lane){return dot(v,v,lane);};
+    switch(pc){
+    case 0x36f050:put(nB,3);return true;
+    case 0x36f080:{const auto x=triCross(nA,nB);const auto nb=sq(nB,2);put(VuWords{sq(x,0),vuMul(sq(nA,1),nb),nb,0},3);return true;}
+    case 0x36f0b4:{const auto nb=sq(nB,2);put(VuWords{dot(nB,q0,0),vuMul(sq(nA,1),nb),nb,0},3);return true;}
+    case 0x36f19c:put(triCross(e[pick.second],f[pick.first]),3);return true;
+    case 0x36f284:put(triCross(nA,e[pick.second]),3);return true;
+    case 0x36f354:put(triCross(nB,f[pick.first]),3);return true;
+    default:throw std::runtime_error(std::format("native field triangles: unlisted store at {:x}",pc));
+    }
+}
 bool nativeTriangleProject(R5900Context *c,Runtime *rt,uint32_t pc){
     if(!rt || (pc&3) || pc<0x4905c4 || pc>0x49060c)return false;
     uint32_t entry=0;if(const auto *e=rt->memory.hostPointer(0x4905b0,4))std::memcpy(&entry,e,4);
@@ -11238,6 +11611,15 @@ bool nativeMathInstruction(uint8_t *,R5900Context *c,Runtime *rt,uint32_t pc){
     if(CLAIM(nativeEnvBasis2a0cb0))return true;
     if(CLAIM(nativeTransposedRows))return true;
     if(CLAIM(nativeQuaternionPrograms))return true;
+    if(CLAIM(nativeObjectPairSpills))return true;
+    if(CLAIM(nativeFieldGeometry))return true;
+    if(CLAIM(nativeRaySphere369530))return true;
+    if(CLAIM(nativeAxisReject369e40))return true;
+    if(CLAIM(nativeSpinRk369f40))return true;
+    if(CLAIM(nativeContactVelocity36a630))return true;
+    if(CLAIM(nativeQuatRk371440))return true;
+    if(CLAIM(nativeParticleIntegrate44f050))return true;
+    if(CLAIM(nativeFieldTriangles))return true;
     if(CLAIM(nativePointTreeWalk))return true;
     if(CLAIM(nativeBattleAdvance))return true;
     if(CLAIM(nativeBattleRecordShift))return true;

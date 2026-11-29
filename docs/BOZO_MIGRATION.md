@@ -37,6 +37,25 @@ The earlier VP2S face/shading and general brightness comparisons remain open.
   - They were captured with `VP2S_BOZO_CAPTURE_ASSETS` and converted with `tools/vp2_meshes.py`.
   - The offline route for file 2592 is still to be found (found 2026-11-29, see "Disc file 2592 offline").
 
+### Static site audit and the battle module sweep (2026-11-29)
+
+User: "Can't you find all that are not supported yet and implement them directly?" — then "Hand-port, battle first".
+- **Audit:** `VP2S_BOZO_SITE_AUDIT=<build_usa/bozo/images>,<out>` on the headless exe loads main.elf, then each overlay's
+  segments in turn, and offers every `native` site of its `.externals` to the handler chain with a blank CPU record. A
+  site no handler takes is written to `<out>`; `<out>.taken` names the step and what it threw. A handler that recognises
+  a word but only accepts its known callers still counts as taken (e.g. the leaf tests 1f6be0 / 1f6e10 refused the
+  battle ray walk's route through 1f6eb0 until it was added), so a taken site is not proof it runs everywhere.
+- **Before:** 6298 of 29401 sites open (4756 outside stubbed functions, in 968 functions; 1473 straight blocks but only
+  267 distinct word sequences).
+- **mod028:** 532 -> 15 open. Ported: the ray-tree walk 4a6030 (+ basis row, leaf route), solver 490f30 (the grab's
+  twin: vf8 of 4944e0, vf30 - vf6 of 490570, guarded unit vectors), sphere walk 4a56e0 (spill snapshot), 4a84d0
+  directions, 4ad210 integration, 490e00 contact, 484130 attached matrix (program 0xe4), 4833b0 unit step (4ab9a0's
+  vf12 is now kept by nativeVectorTurn), 44d3c4 register spill, 4a4e30 object point, 48ab60 sample loop, marker
+  projections 501xxx / 467980 (camera rows kept from their loads), jitter offsets, 44c0f0 packed quaternion (ITOF15,
+  w = sqrt(1 - |xyz|^2)), small blocks, ten random draws, idiom distance24b. Left: 47a910 / 47ccf0, whose draws run
+  natively (taskColourMesh / taskFlashMesh), so their VU code is not reached.
+- Checks: ctest 99/99; the 8 bench scenes end with the same RAM hashes as before.
+
 ### Map-change stalls, the sound's crackle and the tutorial battle (2026-11-29)
 
 - **User report:** fps drops on every map change, and the sound crackles. Measured: a warp 79 -> 13 had load frames of

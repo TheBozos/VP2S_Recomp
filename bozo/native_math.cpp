@@ -4931,6 +4931,103 @@ bool nativeBasis20c890(R5900Context *c,Runtime *rt,uint32_t pc){
     VuWords out;for(unsigned i=0;i<4;++i)out[i]=vuAdd(vuAdd(vuMul(st.kept[0][i],st.p[0]),vuMul(st.kept[1][i],st.p[1])),vuMul(st.kept[2][i],st.p[2]));
     std::memcpy(record(rt,at(),16),out.data(),16);return true;
 }
+// mod001 2a0cb0 (the environment-map element's +3c, class 159340): LQC2 vf1..vf4 = a0 rows (2a0db0..2a0dbc), VCALLMS 0x830
+// (as nativeCameraBasisNormalize: each lane x, y, z of the three rows times RSQRT((r0^2 + r1^2) + r2^2); w lanes and vf4 stay),
+// CFC2.I, SQC2 vf1..vf4 to v0 (2a0dd0..2a0ddc). ps2f, nearest.
+bool nativeEnvBasis2a0cb0(R5900Context *c,Runtime *rt,uint32_t pc){
+    if((pc&3) || !rt || pc<0x2a0db0 || pc>0x2a0ddc)return false;
+    static constexpr std::pair<uint32_t,uint32_t> sites[]={{0x2a0db0,0xd8810000},{0x2a0db4,0xd8820010},{0x2a0db8,0xd8830020},{0x2a0dbc,0xd8840030},{0x2a0dc4,0x4a0041b8},
+        {0x2a0dc8,0x48490001},{0x2a0dd0,0xf8410000},{0x2a0dd4,0xf8420010},{0x2a0dd8,0xf8430020},{0x2a0ddc,0xf8440030}};
+    const auto site=std::find_if(std::begin(sites),std::end(sites),[&](auto &x){return x.first==pc;});
+    if(site==std::end(sites))return false;
+    uint32_t word=0,entry=0;if(const auto *q=rt->memory.hostPointer(pc,4))std::memcpy(&word,q,4);if(const auto *q=rt->memory.hostPointer(0x2a0cb0,4))std::memcpy(&entry,q,4);
+    if(word!=site->second || entry!=0x27bdfe20u)return false;   // another overlay at these addresses
+    if(!c)throw std::runtime_error("native env basis 2a0cb0 has no CPU record");
+    struct State{std::array<VuWords,4> r{};unsigned loaded=0;bool normalized=false;};
+    static std::map<const Runtime *,State> states;auto &st=states[rt];
+    const auto at=[&]{return c->r[(word>>21)&31].uw[0]+uint32_t(int32_t(int16_t(word&0xffff)));};
+    if(pc<=0x2a0dbc){const unsigned k=(pc-0x2a0db0)/4;if(k==0){st.loaded=0;st.normalized=false;}else if(st.loaded!=(1u<<k)-1)throw std::runtime_error("native env basis 2a0cb0 rows out of order");
+        st.r[k]=vuWords(rt,at());st.loaded|=1u<<k;return true;}
+    if(pc==0x2a0dc4){if(st.loaded!=15)throw std::runtime_error("native env basis 2a0cb0 program without its rows");
+        VuWords sum;for(unsigned i=0;i<4;++i)sum[i]=vuAdd(vuAdd(vuMul(st.r[0][i],st.r[0][i]),vuMul(st.r[1][i],st.r[1][i])),vuMul(st.r[2][i],st.r[2][i]));
+        const auto saved=_mm_getcsr();
+        for(unsigned i=0;i<3;++i){uint32_t f=0;const auto inv=bozo::ps2f::rsqrt(0x3f800000u,sum[i],f);for(unsigned k=0;k<3;++k)st.r[k][i]=vuMul(st.r[k][i],inv);}
+        _mm_setcsr(saved);st.normalized=true;return true;}
+    if(pc==0x2a0dc8){c->r[9].ud[0]=0;return true;}   // VI0 is the constant zero
+    if(!st.normalized)throw std::runtime_error("native env basis 2a0cb0 stored without its program");
+    const unsigned k=(pc-0x2a0dd0)/4;std::memcpy(record(rt,at(),16),st.r[k].data(),16);return true;
+}
+// Common-math program 0x3e (0x1f0): vf1..vf4 = the transpose of vf5..vf8; the diagonal lanes are MOVEd, the others are
+// 0 + x (ADD with vf0) and the w lanes of rows 0..2 1 * x (MUL with vf0.w). ps2f.
+std::array<VuWords,4> transpose1f0(const std::array<VuWords,4> &m){
+    std::array<VuWords,4> t;
+    for(unsigned r=0;r<4;++r)for(unsigned i=0;i<4;++i){const auto x=m[i][r];t[r][i]=i==r?x:i==3?vuMul(0x3f800000u,x):vuAdd(0,x);}
+    return t;}
+// mod001 210adc: LQC2 vf5..vf8 = the rows at *(*(a0+280)+94)+2f0 (210ae4..210af0), VCALLMS 0x3e (transpose); vf5 = a0+20
+// (210b04), VCALLMS 0x36 (0x1b0: ((vf1 v.x + vf2 v.y) + vf3 v.z) + vf4 v.w, xyzw), CFC2.I, SQC2 vf6 to sp+0 (210b1c).
+// mod001 206b20: LQC2 vf5..vf8 = sp+70 (206cd0..206cdc, after 216f50), VCALLMS 0x3e; vf5 = sp+60 (206ee8), VCALLMS 0
+// (program0Projection on the transposed rows), CFC2.I, SQC2 vf6 to sp+60 (206f00). ps2f, nearest.
+bool nativeTransposedRows(R5900Context *c,Runtime *rt,uint32_t pc){
+    if((pc&3) || !rt || !((pc>=0x206cd0 && pc<=0x206f00) || (pc>=0x210ae4 && pc<=0x210b1c)))return false;
+    struct Site{uint32_t pc,word;char role;};
+    static constexpr Site sites[]={{0x210ae4,0xd8650000,'r'},{0x210ae8,0xd8660010,'r'},{0x210aec,0xd8670020,'r'},{0x210af0,0xd8680030,'r'},{0x210afc,0x4a000fb8,'t'},
+        {0x210b04,0xd8650000,'v'},{0x210b10,0x4a000db8,'-'},{0x210b14,0x48490001,'i'},{0x210b1c,0xf8660000,'m'},
+        {0x206cd0,0xd8650000,'r'},{0x206cd4,0xd8660010,'r'},{0x206cd8,0xd8670020,'r'},{0x206cdc,0xd8680030,'r'},{0x206ce8,0x4a000fb8,'t'},
+        {0x206ee8,0xd8650000,'v'},{0x206ef4,0x4a000038,'-'},{0x206ef8,0x48490001,'i'},{0x206f00,0xf8660000,'p'}};
+    const auto site=std::find_if(std::begin(sites),std::end(sites),[&](const Site &x){return x.pc==pc;});
+    if(site==std::end(sites))return false;
+    uint32_t word=0;if(const auto *q=rt->memory.hostPointer(pc,4))std::memcpy(&word,q,4);
+    if(word!=site->word)return false;   // another overlay at these addresses
+    if(!c)throw std::runtime_error("native transposed rows have no CPU record");
+    struct State{std::array<VuWords,4> m{},t{};VuWords v{};unsigned loaded=0;bool transposed=false,point=false;};
+    static std::map<const Runtime *,State> states;auto &st=states[rt];
+    const auto at=[&]{return c->r[(word>>21)&31].uw[0]+uint32_t(int32_t(int16_t(word&0xffff)));};
+    const auto fail=[&](const char *why){return std::runtime_error(std::format("native transposed rows at {:x}: {}",pc,why));};
+    switch(site->role){
+    case 'r':{const unsigned k=(word&0xffff)/16;if(k==0){st.loaded=0;st.transposed=false;}else if(st.loaded!=(1u<<k)-1)throw fail("rows out of order");
+        st.m[k]=vuWords(rt,at());st.loaded|=1u<<k;return true;}
+    case 't':if(st.loaded!=15)throw fail("transpose without its rows");st.t=transpose1f0(st.m);st.transposed=true;return true;
+    case 'v':st.v=vuWords(rt,at());st.point=true;return true;
+    case 'i':c->r[9].ud[0]=0;return true;   // VI0 is the constant zero
+    case 'm':{if(!st.transposed || !st.point)throw fail("stored without its rows and point");VuWords out;
+        for(unsigned i=0;i<4;++i)out[i]=vuAdd(vuAdd(vuAdd(vuMul(st.t[0][i],st.v[0]),vuMul(st.t[1][i],st.v[1])),vuMul(st.t[2][i],st.v[2])),vuMul(st.t[3][i],st.v[3]));
+        std::memcpy(record(rt,at(),16),out.data(),16);st.point=false;return true;}
+    case 'p':{if(!st.transposed || !st.point)throw fail("stored without its rows and point");FlareProjection f;
+        for(unsigned r=0;r<4;++r)for(unsigned i=0;i<4;++i)f.rows[r][i]=vu0Input(std::bit_cast<float>(st.t[r][i]));
+        for(unsigned i=0;i<4;++i)f.v[i]=vu0Input(std::bit_cast<float>(st.v[i]));f.loaded=15;f.point=true;
+        const auto result=program0Projection(f,"transposed");std::memcpy(record(rt,at(),16),result.data(),16);st.point=false;return true;}
+    default:return true;
+    }
+}
+// Quaternion programs 0xce (normalize: vf6 = vf5 RSQRT(((x2 + y2) + 1 z2) + 1 w2), math::normalizeQuaternion) and 0xe4
+// (rotation rows vf8..vf11, math::quaternionMatrix), as 2158a4..2158d0: mod001 215e40 normalizes four quaternions in place
+// (215f0c / 215f70 at v0, 215fd4 at v1, 216258 a0 -> v1); mod001 2156f0 normalizes [v0] (215728..21573c) and stores the
+// rows of the input a1's quaternion at v0 (215740..215760).
+bool nativeQuaternionPrograms(R5900Context *c,Runtime *rt,uint32_t pc){
+    if((pc&3) || !rt || pc<0x215728 || pc>0x21626c)return false;
+    struct Site{uint32_t pc,word;char role;};
+    static constexpr Site sites[]={{0x215f0c,0xd8450000,'l'},{0x215f14,0x4a0033b8,'-'},{0x215f18,0x48490001,'i'},{0x215f20,0xf8460000,'n'},
+        {0x215f70,0xd8450000,'l'},{0x215f78,0x4a0033b8,'-'},{0x215f7c,0x48490001,'i'},{0x215f84,0xf8460000,'n'},
+        {0x215fd4,0xd8650000,'l'},{0x215fdc,0x4a0033b8,'-'},{0x215fe0,0x48490001,'i'},{0x215fe8,0xf8660000,'n'},
+        {0x216258,0xd8850000,'l'},{0x216260,0x4a0033b8,'-'},{0x216264,0x48490001,'i'},{0x21626c,0xf8660000,'n'},
+        {0x215728,0xd8450000,'l'},{0x215730,0x4a0033b8,'-'},{0x215734,0x48490001,'i'},{0x21573c,0xf8460000,'n'},
+        {0x215740,0xd8a50000,'l'},{0x215748,0x4a003938,'-'},{0x21574c,0x48490001,'i'},{0x215754,0xf8480000,'0'},{0x215758,0xf8490010,'1'},{0x21575c,0xf84a0020,'2'},{0x215760,0xf84b0030,'3'}};
+    const auto site=std::find_if(std::begin(sites),std::end(sites),[&](const Site &x){return x.pc==pc;});
+    if(site==std::end(sites))return false;
+    uint32_t word=0;if(const auto *q=rt->memory.hostPointer(pc,4))std::memcpy(&word,q,4);
+    if(word!=site->word)return false;   // another overlay at these addresses
+    if(!c)throw std::runtime_error("native quaternion program has no CPU record");
+    static std::map<const Runtime *,std::optional<__m128>> loaded;auto &q=loaded[rt];
+    const auto at=[&]{return c->r[(word>>21)&31].uw[0]+uint32_t(int32_t(int16_t(word&0xffff)));};
+    switch(site->role){
+    case 'l':{__m128 v;std::memcpy(&v,record(rt,at(),16),16);q=v;return true;}
+    case 'i':c->r[9].ud[0]=0;return true;   // VI0 is the constant zero
+    case 'n':{if(!q)throw std::runtime_error("native quaternion normalize stored without its load");const auto r=vp2s::math::normalizeQuaternion(*q);std::memcpy(record(rt,at(),16),&r,16);return true;}
+    case '0':case '1':case '2':case '3':{if(!q)throw std::runtime_error("native quaternion rows stored without their load");
+        const auto rows=math::quaternionMatrix(*q);std::memcpy(record(rt,at(),16),&rows[site->role-'0'],16);return true;}
+    default:return true;
+    }
+}
 struct ShapeSite{uint32_t pc,word;};
 constexpr ShapeSite battleShapeSites[]={
     {0x4f5754,0xd86a0000},{0x4f5758,0xda090040},{0x4f575c,0xda0b0000},{0x4f5760,0xd8810000},{0x4f5764,0xd8820010},{0x4f5768,0x4a295298},{0x4f576c,0xd8830020},{0x4f5770,0xd8840030},{0x4f5774,0x4bea09bc},{0x4f5778,0x4bea10bd},{0x4f577c,0x4bea18be},{0x4f5780,0x4be0230b},{0x4f5784,0x4bcb632c},{0x4f5788,0x4a2b52a8},{0x4f578c,0x4bcc632a},{0x4f5790,0x4a2a52aa},{0x4f5794,0x4b000343},{0x4f5798,0x4b0c603d},{0x4f579c,0x4b0c68be},{0x4f57a0,0x4b0a6b0f},{0x4f57a4,0xfa0c0040},
@@ -6856,6 +6953,9 @@ constexpr MacroIdiom macroIdioms[]={
     {"qmul",{-2,-3,0x4be00153,0x4bc20afe,0x4bc110ee,0x4be2092a,0x4bc111bf,0x4bc208bf,0x4bc0184b,0x4a24207e,0x4a2428fd,0x4a24284c,-101},13},
     // packed key pair (mod001 2a44e0): QMTC2 vf1 = t2, vf2 = t5 (int32 lanes); ITOF15.xyz both; w = 1 * SQRT(((1 - x2*1)
     // - 1 y2) - 1 z2) each (vf5 / vf6); then SQC2 vf1 - vf2 (xyzw, "qpairdiff") or SQC2 vf1 and vf2 ("qpair").
+    // packed key (mod001 1faa40, mod003 3e4f40; mod028 44c0f0 has its own handler): QMTC2 vf1 = t2, ITOF15.xyz, w = 1 *
+    // SQRT(((1 - x2*1) - 1 y2) - 1 z2); SQC2 vf1.
+    {"qpack",{0x48aa0800,0x4bc1093f,0x4bc108ea,0x4bc007c3,0x4b00003f,0x4b1f1afd,0x4b03f8fd,0x4b03f94e,0x4a0503bd,0x4a0003bf,0x4a20005c,-101},12,16},
     {"qpairdiff",{0x48aa0800,0x48ad1000,0x4bc1093f,0x4bc2113f,0x4bc108ea,0x4bc2112a,0x4bc007c3,0x4b00003f,0x4b1f1afd,0x4b03f8fd,0x4b03f94e,0x4b00003f,
         0x4b1f22fd,0x4b04f8fd,0x4a0503bd,0x4b04f98e,0x4a0003bf,0x4a20005c,0x4a0002ff,0x4a0603bd,0x4a0003bf,0x4a20009c,0x4be2086c,-101},24,16},
     {"qpair",{0x48aa0800,0x48ad1000,0x4bc1093f,0x4bc2113f,0x4bc108ea,0x4bc2112a,0x4bc007c3,0x4b00003f,0x4b1f1afd,0x4b03f8fd,0x4b03f94e,0x4b00003f,
@@ -7073,11 +7173,12 @@ bool nativeMacroIdiom(R5900Context *c,Runtime *rt,uint32_t pc){
                 const uint32_t cr[3]={vuSub(vuMul(a[1],b[2]),vuMul(b[1],a[2])),vuSub(vuMul(a[2],b[0]),vuMul(b[2],a[0])),vuSub(vuMul(a[0],b[1]),vuMul(b[0],a[1]))};
                 for(unsigned i=0;i<3;++i)out[i]=vuAdd(vuAdd(vuMul(b[i],a[3]),vuMul(a[i],b[3])),vuMul(cr[i],one));
                 out[3]=vuSub(vuSub(vuSub(p[3],p[2]),vuMul(one,p[1])),vuMul(one,p[0]));}
-            else if(kind=="qpairdiff" || kind=="qpair"){
+            else if(kind=="qpairdiff" || kind=="qpair" || kind=="qpack"){
                 const auto unpack=[&](const VuWords &g){VuWords q{};for(unsigned i=0;i<3;++i){const float f=float(int32_t(g[i]))*(1.f/32768.f);std::memcpy(&q[i],&f,4);}
                     uint32_t sq[3];for(unsigned i=0;i<3;++i)sq[i]=vuMul(q[i],q[i]);
                     const auto acc=vuSub(vuSub(vuSub(vuAdd(0,one),vuMul(sq[0],one)),vuMul(one,sq[1])),vuMul(one,sq[2]));
                     uint32_t f=0;q[3]=vuMul(one,bozo::ps2f::sqrt(acc,f));return q;};
+                if(kind=="qpack"){out=unpack(need(1));_mm_setcsr(savedCsr);std::memcpy(record(rt,address(self),16),out.data(),16);capture.valid=0;return true;}
                 const auto q1=unpack(need(1)),q2=unpack(need(2));_mm_setcsr(savedCsr);
                 if(kind=="qpairdiff"){for(unsigned i=0;i<4;++i)out[i]=vuSub(q1[i],q2[i]);}
                 else{out=want==-101?q1:q2;std::memcpy(record(rt,address(self),16),out.data(),16);if(want==-102)capture.valid=0;return true;}}
@@ -7371,7 +7472,7 @@ bool nativeParticleBox(R5900Context *c,Runtime *rt,uint32_t pc){
         {0x40a75c,0x40a76c,0x40a770,0,0xd8c10000,6,4},{0x40a82c,0x40a83c,0x40a840,0,0xd8c10000,6,4},
         {0x290f0c,0x290f1c,0x290f20,0,0xd8c10000,6,4},{0x290fdc,0x290fec,0x290ff0,0,0xd8c10000,6,4},
         // mod001 290dd8, the third leaf of that family (records 0x30 apart).
-        {0x290e3c,0x290e4c,0x290e50,0,0xd8c10000,6,4},
+        {0x290e3c,0x290e4c,0x290e50,0,0xd8c10000,6,4},{0x2910bc,0x2910cc,0x2910d0,0,0xd8c10000,6,4},
         // mod003 35ff80 (step of classes 15c0c0 / 15c710, frame 0x40, emitter a0): the output point at a2 before its fill.
         {0x35fff4,0x360018,0x36001c,0x40,0xd8c10000,6,4}};
     const Box *box=nullptr;unsigned role=0;
@@ -11134,6 +11235,9 @@ bool nativeMathInstruction(uint8_t *,R5900Context *c,Runtime *rt,uint32_t pc){
     if(CLAIM(nativeForceFields))return true;
     if(CLAIM(retiredContextRestore))return true;
     if(CLAIM(nativeBasis20c890))return true;
+    if(CLAIM(nativeEnvBasis2a0cb0))return true;
+    if(CLAIM(nativeTransposedRows))return true;
+    if(CLAIM(nativeQuaternionPrograms))return true;
     if(CLAIM(nativePointTreeWalk))return true;
     if(CLAIM(nativeBattleAdvance))return true;
     if(CLAIM(nativeBattleRecordShift))return true;

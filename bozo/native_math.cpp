@@ -4689,31 +4689,40 @@ bool nativeBattleSmallBlocks(R5900Context *c,Runtime *rt,uint32_t pc){
     default:return true;   // arithmetic: folded
     }
 }
-// mod001 27a650 (an emitter's particle integration, the 4ad210 pattern): QMTC2 k into vf3 (27a6d0, 27a8d8), then four times
-// LQC2 vf1 = A, vf2 = B, ADDA.xyz ACC = A + 0, MADDx.xyz vf1 = ACC + B k, two SQC2 of vf1 (w = A.w). Compiled again word for
-// word as mod037 / mod039 51ab50 (+2a0500) and mod042 / mod044 519b90 (+29f540), told apart by their prologue.
+// mod001 27a650 (an emitter's particle integration, the 4ad210 pattern): QMTC2 k into vf3 (twice), then four times
+// LQC2 vf1 = A, vf2 = B, ADDA.xyz ACC = A + 0, MADDx.xyz vf1 = ACC + B k, two SQC2 of vf1 (w = A.w). The same 26 VU0
+// words (and roles) in its compiled copies: mod037 / mod039 51ab50, mod042 / mod044 519b90, mod001 28db40, 2874e0,
+// 280dd0, 2458b0, 231c10 and mod003 40f790 (each emitter class's own step; told apart by prologue and words).
 bool nativeParticleIntegrate27a650(R5900Context *c,Runtime *rt,uint32_t pc){
-    struct Site{uint32_t pc,word;char role;};
-    static constexpr Site sites[]={{0x27a6d0,0x48a31800,'k'},{0x27a8d8,0x48b01800,'k'},
-        {0x27a744,0xd9410000,'A'},{0x27a748,0xd8620000,'B'},{0x27a768,0x4bc00abc,'-'},{0x27a76c,0x4bc31048,'-'},{0x27a778,0xf8610000,'s'},{0x27a77c,0xf9410000,'s'},
-        {0x27a824,0xd8610000,'A'},{0x27a828,0xd9220000,'B'},{0x27a84c,0x4bc00abc,'-'},{0x27a850,0x4bc31048,'-'},{0x27a85c,0xf9210000,'s'},{0x27a860,0xf8610000,'s'},
-        {0x27a980,0xdac10000,'A'},{0x27a988,0xda020000,'B'},{0x27aadc,0x4bc00abc,'-'},{0x27aae0,0x4bc31048,'-'},{0x27aaec,0xfa010000,'s'},{0x27aaf4,0xfac10000,'s'},
-        {0x27abc0,0xdaa10000,'A'},{0x27abc4,0xda020000,'B'},{0x27ad2c,0x4bc00abc,'-'},{0x27ad30,0x4bc31048,'-'},{0x27ad3c,0xfa010000,'s'},{0x27ad44,0xfaa10000,'s'}};
-    if((pc&3) || !rt)return false;
-    uint32_t canonical=0;
-    for(const uint32_t delta:{0u,0x2a0500u,0x29f540u})if(pc>=0x27a6d0+delta && pc<=0x27ad44+delta){
-        uint32_t entry=0;if(const auto *e=rt->memory.hostPointer(0x27a650+delta,4))std::memcpy(&entry,e,4);
-        if(entry==0x27bdff80u){canonical=pc-delta;break;}}
-    if(!canonical)return false;
-    const auto site=std::find_if(std::begin(sites),std::end(sites),[&](const Site &x){return x.pc==canonical;});
-    if(site==std::end(sites))return false;
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
-    if(word!=site->word)return false;   // another overlay at these addresses
+    struct Copy{uint32_t start;std::array<uint32_t,26> sites;};
+    static constexpr Copy copies[]={
+        {0x27a650,{0x27a6d0,0x27a744,0x27a748,0x27a768,0x27a76c,0x27a778,0x27a77c,0x27a824,0x27a828,0x27a84c,0x27a850,0x27a85c,0x27a860,0x27a8d8,0x27a980,0x27a988,0x27aadc,0x27aae0,0x27aaec,0x27aaf4,0x27abc0,0x27abc4,0x27ad2c,0x27ad30,0x27ad3c,0x27ad44}},
+        {0x51ab50,{0x51abd0,0x51ac44,0x51ac48,0x51ac68,0x51ac6c,0x51ac78,0x51ac7c,0x51ad24,0x51ad28,0x51ad4c,0x51ad50,0x51ad5c,0x51ad60,0x51add8,0x51ae80,0x51ae88,0x51afdc,0x51afe0,0x51afec,0x51aff4,0x51b0c0,0x51b0c4,0x51b22c,0x51b230,0x51b23c,0x51b244}},
+        {0x519b90,{0x519c10,0x519c84,0x519c88,0x519ca8,0x519cac,0x519cb8,0x519cbc,0x519d64,0x519d68,0x519d8c,0x519d90,0x519d9c,0x519da0,0x519e18,0x519ec0,0x519ec8,0x51a01c,0x51a020,0x51a02c,0x51a034,0x51a100,0x51a104,0x51a26c,0x51a270,0x51a27c,0x51a284}},
+        {0x28db40,{0x28dbc0,0x28dc34,0x28dc38,0x28dc58,0x28dc5c,0x28dc68,0x28dc6c,0x28dd14,0x28dd18,0x28dd3c,0x28dd40,0x28dd4c,0x28dd50,0x28ddc8,0x28de70,0x28de78,0x28dfcc,0x28dfd0,0x28dfdc,0x28dfe4,0x28e0b0,0x28e0b4,0x28e21c,0x28e220,0x28e22c,0x28e234}},
+        {0x2874e0,{0x287560,0x2875d4,0x2875d8,0x2875f8,0x2875fc,0x287608,0x28760c,0x2876b4,0x2876b8,0x2876dc,0x2876e0,0x2876ec,0x2876f0,0x287768,0x287810,0x287818,0x28796c,0x287970,0x28797c,0x287984,0x287a50,0x287a54,0x287bbc,0x287bc0,0x287bcc,0x287bd4}},
+        {0x280dd0,{0x280e50,0x280ebc,0x280ec0,0x280ed8,0x280edc,0x280ee8,0x280eec,0x280f8c,0x280f90,0x280fac,0x280fb0,0x280fbc,0x280fc0,0x281038,0x2810d8,0x2810e0,0x28122c,0x281230,0x28123c,0x281244,0x281308,0x28130c,0x28146c,0x281470,0x28147c,0x281484}},
+        {0x2458b0,{0x245930,0x2459ac,0x2459b0,0x2459d8,0x2459dc,0x2459e8,0x2459ec,0x245a9c,0x245aa0,0x245acc,0x245ad0,0x245adc,0x245ae0,0x245b58,0x245c08,0x245c10,0x245d6c,0x245d70,0x245d7c,0x245d84,0x245e58,0x245e5c,0x245fcc,0x245fd0,0x245fdc,0x245fe4}},
+        {0x231c10,{0x231c90,0x231d04,0x231d08,0x231d28,0x231d2c,0x231d38,0x231d3c,0x231de4,0x231de8,0x231e0c,0x231e10,0x231e1c,0x231e20,0x231e98,0x231f40,0x231f48,0x23209c,0x2320a0,0x2320ac,0x2320b4,0x232180,0x232184,0x2322ec,0x2322f0,0x2322fc,0x232304}},
+        {0x40f790,{0x40f810,0x40f88c,0x40f890,0x40f8b8,0x40f8bc,0x40f8c8,0x40f8cc,0x40f97c,0x40f980,0x40f9ac,0x40f9b0,0x40f9bc,0x40f9c0,0x40fa38,0x40fae8,0x40faf0,0x40fc4c,0x40fc50,0x40fc5c,0x40fc64,0x40fd38,0x40fd3c,0x40feac,0x40feb0,0x40febc,0x40fec4}},
+    };
+    static constexpr uint32_t words[26]={0x48a31800,0xd9410000,0xd8620000,0x4bc00abc,0x4bc31048,0xf8610000,0xf9410000,0xd8610000,0xd9220000,0x4bc00abc,
+        0x4bc31048,0xf9210000,0xf8610000,0x48b01800,0xdac10000,0xda020000,0x4bc00abc,0x4bc31048,0xfa010000,0xfac10000,0xdaa10000,0xda020000,0x4bc00abc,
+        0x4bc31048,0xfa010000,0xfaa10000};
+    static constexpr char roles[]="kAB--ssAB--sskAB--ssAB--ss";
+    if((pc&3) || !rt || pc<0x231c90 || pc>0x51ad90)return false;
+    const auto word32=[&](uint32_t a){uint32_t v=0;if(const auto *p=rt->memory.hostPointer(a,4))std::memcpy(&v,p,4);return v;};
+    unsigned index=26;
+    for(const auto &copy:copies){if(pc<copy.sites[0] || pc>copy.sites[25])continue;
+        const auto it=std::find(copy.sites.begin(),copy.sites.end(),pc);if(it==copy.sites.end())continue;
+        const unsigned k=unsigned(it-copy.sites.begin());if(word32(copy.start)!=0x27bdff80u || word32(pc)!=words[k])continue;
+        index=k;break;}
+    if(index==26)return false;   // not a site, or another overlay at these addresses
     if(!c)throw std::runtime_error("native particle integration 27a650 has no CPU record");
     struct State{VuWords a{},b{};uint32_t k=0;bool hasK=false;unsigned loaded=0;};
-    static std::map<const Runtime *,State> states;auto &st=states[rt];
+    static std::map<const Runtime *,State> states;auto &st=states[rt];const uint32_t word=words[index];
     const auto at=[&]{return c->r[(word>>21)&31].uw[0]+uint32_t(int32_t(int16_t(word&0xffff)));};
-    switch(site->role){
+    switch(roles[index]){
     case 'k':st.k=c->r[(word>>16)&31].uw[0];st.hasK=true;return true;
     case 'A':st.a=vuWords(rt,at());st.loaded=1;return true;
     case 'B':if(st.loaded!=1)throw std::runtime_error("native particle integration 27a650 loads out of order");st.b=vuWords(rt,at());st.loaded=3;return true;
@@ -4721,6 +4730,206 @@ bool nativeParticleIntegrate27a650(R5900Context *c,Runtime *rt,uint32_t pc){
         for(unsigned i=0;i<3;++i)out[i]=vuAdd(vuAdd(st.a[i],0),vuMul(st.b[i],st.k));std::memcpy(record(rt,at(),16),out.data(),16);return true;}
     default:return true;   // arithmetic: folded into the stores
     }
+}
+// mod001 21bff0 (a grid ripple: s1 = heights, s0 = velocities, rows of s2 cells; ps2f, nearest). QMTC2 k (vf10) and k2
+// (vf11) per loop. Loops A (21c1f4..21c264) and B (21c2ec..21c388) slide a window along each row: vf3 / vf4 loaded,
+// then per cell vf2 = vf3*1, vf3 = vf4*1, vf4 = the next cell; vf5 / vf6 = the cells above / below, vf7 = the velocity:
+//   s = (((vf2 k + vf4 k) + vf5 k) + vf6 k) - vf3 k2 (xyz);  A: v = s + vf7*1;  B (QMTC2 d into vf8): v = vf7 d + s d.
+// Loop C (21c410..21c434, QMTC2 dt into vf1): height = height*1 + v dt, w = 1. The w lane of A's / B's stores is a
+// register leftover (vf15.w / vf9.w are never set here); only C reads it, as v.w dt, and then sets w = 1, so RAM's w
+// word is kept there.
+bool nativeGridRipple21bff0(R5900Context *c,Runtime *rt,uint32_t pc){
+    if((pc&3) || !rt || pc<0x21c19c || pc>0x21c434)return false;
+    struct Site{uint32_t pc,word;char role;};
+    static constexpr Site sites[]={{0x21c19c,0x48a25000,'k'},{0x21c1a8,0x48a25800,'K'},{0x21c29c,0x48a25000,'k'},{0x21c2a8,0x48a25800,'K'},
+        {0x21c1f4,0xd9830000,'3'},{0x21c1f8,0xd9840010,'4'},{0x21c208,0x4be0189b,'a'},{0x21c20c,0x4be020db,'b'},{0x21c210,0xd9840010,'4'},{0x21c224,0xd8e50000,'5'},
+        {0x21c228,0xd8860000,'6'},{0x21c22c,0xd9270000,'7'},{0x21c234,0x4bea11bc,'-'},{0x21c238,0x4bca20bc,'-'},{0x21c23c,0x4bca28bc,'-'},{0x21c240,0x4bca30bc,'-'},
+        {0x21c244,0x4bcb18fc,'-'},{0x21c248,0x4bc03bcb,'-'},{0x21c264,0xf92f0000,'A'},
+        {0x21c2ec,0xd9c30000,'3'},{0x21c2f0,0xd9c40010,'4'},{0x21c300,0x4be0189b,'a'},{0x21c304,0x4be020db,'b'},{0x21c308,0xd9c40010,'4'},{0x21c340,0xd8e50000,'5'},
+        {0x21c344,0xd8860000,'6'},{0x21c348,0xd9270000,'7'},{0x21c34c,0x48aa4000,'d'},{0x21c354,0x4bea11bc,'-'},{0x21c358,0x4bca20bc,'-'},{0x21c35c,0x4bca28bc,'-'},
+        {0x21c360,0x4bca30bc,'-'},{0x21c364,0x4bcb1a4c,'-'},{0x21c370,0x4be839bc,'-'},{0x21c374,0x4be84bc8,'-'},{0x21c388,0xf92f0000,'B'},
+        {0x21c3b8,0x48a20800,'t'},{0x21c410,0xd8c20000,'h'},{0x21c414,0xd8830000,'v'},{0x21c420,0x4be011bf,'-'},{0x21c424,0x4be11888,'-'},{0x21c428,0x4a22033c,'-'},
+        {0x21c434,0xf8c20000,'C'}};
+    const auto site=std::find_if(std::begin(sites),std::end(sites),[&](const Site &x){return x.pc==pc;});
+    if(site==std::end(sites))return false;
+    uint32_t word=0,entry=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);if(const auto *p=rt->memory.hostPointer(0x21bff0,4))std::memcpy(&entry,p,4);
+    if(word!=site->word || entry!=0x27bdff80u)return false;   // another overlay at these addresses
+    if(!c)throw std::runtime_error("native grid ripple has no CPU record");
+    struct State{VuWords v2{},v3{},v4{},v5{},v6{},v7{};uint32_t k=0,k2=0,d=0,dt=0;};
+    static std::map<const Runtime *,State> states;auto &st=states[rt];const uint32_t one=0x3f800000u;
+    const auto at=[&]{return c->r[(word>>21)&31].uw[0]+uint32_t(int32_t(int16_t(word&0xffff)));};
+    const auto gpr=[&]{return c->r[(word>>16)&31].uw[0];};
+    const auto sum=[&](unsigned i){return vuSub(vuAdd(vuAdd(vuAdd(vuMul(st.v2[i],st.k),vuMul(st.v4[i],st.k)),vuMul(st.v5[i],st.k)),vuMul(st.v6[i],st.k)),vuMul(st.v3[i],st.k2));};
+    switch(site->role){
+    case 'k':st.k=gpr();return true;
+    case 'K':st.k2=gpr();return true;
+    case 'd':st.d=gpr();return true;
+    case 't':st.dt=gpr();return true;
+    case '3':st.v3=vuWords(rt,at());return true;
+    case '4':st.v4=vuWords(rt,at());return true;
+    case '5':st.v5=vuWords(rt,at());return true;
+    case '6':st.v6=vuWords(rt,at());return true;
+    case '7':st.v7=vuWords(rt,at());return true;
+    case 'a':for(unsigned i=0;i<4;++i)st.v2[i]=vuMul(st.v3[i],one);return true;
+    case 'b':for(unsigned i=0;i<4;++i)st.v3[i]=vuMul(st.v4[i],one);return true;
+    case 'A':case 'B':{auto out=vuWords(rt,at());
+        for(unsigned i=0;i<3;++i)out[i]=site->role=='A'?vuAdd(sum(i),vuMul(st.v7[i],one)):vuAdd(vuMul(st.v7[i],st.d),vuMul(sum(i),st.d));
+        std::memcpy(record(rt,at(),16),out.data(),16);return true;}
+    case 'h':st.v2=vuWords(rt,at());return true;
+    case 'v':st.v3=vuWords(rt,at());return true;
+    case 'C':{VuWords out{};for(unsigned i=0;i<3;++i)out[i]=vuAdd(vuMul(st.v2[i],one),vuMul(st.v3[i],st.dt));out[3]=one;std::memcpy(record(rt,at(),16),out.data(),16);return true;}
+    default:return true;   // arithmetic: folded into the stores
+    }
+}
+// mod001 211ec0(out a0, angles f12..f14): three sines with the common-math programs (VU0 micro listing; an upper op
+// uses the I register as it was before its own pair's LOI). 0x13d: q = x (1/pi), n = ITOF0(FTOI0(q)), ACC = 0 + x;
+// SQC2 the integers n to sp+0 (211ee8, xyz; the CPU makes s = -1 for odd n, else 1, at sp+10.. -> vf19). 0x143:
+// r = ACC - n pi, r2 = r r, then p = q c11 + 1 c9 (the first term multiplies q, not r2, as listed), and
+// p = p r2 + 1 c for c7, c5, c3, c1. 0x14f: sin = ((p r2) + 1*1) (r s). SQC2 vf13 to a0 (211f9c, xyz; w is a
+// register leftover, RAM's word kept). vf13 stays for the caller (215460's slerp).
+struct SineTriple{VuWords x{},n{},sin{};bool loaded=false,done=false;};
+SineTriple &sineTriple(const Runtime *rt){static std::map<const Runtime *,SineTriple> m;return m[rt];}
+bool nativeSines211ec0(R5900Context *c,Runtime *rt,uint32_t pc){
+    if((pc&3) || !rt || pc<0x211ed4 || pc>0x211f9c)return false;
+    static constexpr std::pair<uint32_t,uint32_t> sites[]={{0x211ed4,0xd8740000},{0x211edc,0x4a004f78},{0x211ee4,0x48490001},{0x211ee8,0xf8d10000},{0x211ef0,0x4a0050f8},
+        {0x211f88,0xd8730000},{0x211f8c,0x48490001},{0x211f94,0x4a0053f8},{0x211f98,0x48490001},{0x211f9c,0xf88d0000}};
+    const auto site=std::find_if(std::begin(sites),std::end(sites),[&](auto &x){return x.first==pc;});
+    if(site==std::end(sites))return false;
+    uint32_t word=0,entry=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);if(const auto *p=rt->memory.hostPointer(0x211ec0,4))std::memcpy(&entry,p,4);
+    if(word!=site->second || entry!=0x27bdffe0u)return false;   // another overlay at these addresses
+    if(!c)throw std::runtime_error("native sines 211ec0 have no CPU record");
+    auto &st=sineTriple(rt);const uint32_t one=0x3f800000u;
+    const auto at=[&]{return c->r[(word>>21)&31].uw[0]+uint32_t(int32_t(int16_t(word&0xffff)));};
+    constexpr uint32_t invPi=0x3ea2f983u,pi=0x40490fdbu,c11=0x2f2ec9d3u,c9=0xb2d72f34u,c7=0x3638ef1bu,c5=0xb9500d01u,c3=0x3c088889u,c1=0xbe2aaaabu;
+    switch(pc){
+    case 0x211ed4:st.x=vuWords(rt,at());st.loaded=true;st.done=false;return true;
+    case 0x211ee4:case 0x211f8c:case 0x211f98:c->r[9].ud[0]=0;return true;   // VI0 is the constant zero
+    case 0x211ee8:{if(!st.loaded)throw std::runtime_error("native sines 211ec0 stored without their angles");
+        uint32_t ints[3];for(unsigned i=0;i<3;++i){const auto q=vuMul(st.x[i],invPi);ints[i]=vuFtoi(q,0);const float f=float(int32_t(ints[i]));std::memcpy(&st.n[i],&f,4);}
+        std::memcpy(record(rt,at(),12),ints,12);return true;}
+    case 0x211f88:{if(!st.loaded)throw std::runtime_error("native sines 211ec0 signs without their angles");const auto sign=vuWords(rt,at());
+        for(unsigned i=0;i<3;++i){const auto q=vuMul(st.x[i],invPi),r=vuSub(vuAdd(0,st.x[i]),vuMul(st.n[i],pi)),r2=vuMul(r,r);
+            auto p=vuAdd(vuMul(q,c11),vuMul(one,c9));
+            for(const uint32_t k:{c7,c5,c3,c1})p=vuAdd(vuMul(p,r2),vuMul(one,k));
+            st.sin[i]=vuMul(vuAdd(vuMul(p,r2),vuMul(one,one)),vuMul(r,sign[i]));}
+        st.done=true;return true;}
+    case 0x211f9c:{if(!st.done)throw std::runtime_error("native sines 211ec0 stored before their programs");std::memcpy(record(rt,at(),12),st.sin.data(),12);return true;}
+    default:return true;   // VCALLMS: computed at the stores
+    }
+}
+// mod001 215460(out a0, q1 a1, q2 a2, t f12): quaternion slerp. 214e40 gives the angle; below 0.01 (215528..215558)
+// vf13 = sp+80 = (1 - t, t): v = q2 w.y -/+ q1 w.x (minus when the dot was negative, s0); otherwise 211ec0's sines
+// stay in vf13 (S = sin((1-t)a), sin(t a), sin a): Q = 1/S.z (21558c / 2155d0), v = (q2 S.y -/+ q1 S.x) Q. Then
+// v = v RSQRT(((v.x2 + v.y2) + 1 v.z2) + 1 v.w2) (xyzw) to a0 (215610). ps2f, nearest.
+bool nativeSlerp215460(R5900Context *c,Runtime *rt,uint32_t pc){
+    if((pc&3) || !rt || pc<0x215528 || pc>0x215610)return false;
+    struct Site{uint32_t pc,word;char role;};
+    static constexpr Site sites[]={{0x215528,0xda4e0000,'1'},{0x21552c,0xda2f0000,'2'},{0x215530,0xd86d0000,'w'},{0x215534,0x4bed79bd,'-'},{0x21553c,0x4bed740c,'m'},
+        {0x215544,0xda4e0000,'1'},{0x215548,0xda2f0000,'2'},{0x21554c,0xd86d0000,'w'},{0x215550,0x4bed79bd,'-'},{0x215558,0x4bed7408,'p'},
+        {0x21558c,0x4b6d03bc,'s'},{0x215590,0xda4e0000,'1'},{0x215594,0xda2f0000,'2'},{0x215598,0x4bed79bd,'-'},{0x21559c,0x4bed740c,'m'},{0x2155a0,0x4a0003bf,'-'},{0x2155a8,0x4be0841c,'q'},
+        {0x2155d0,0x4b6d03bc,'s'},{0x2155d4,0xda4e0000,'1'},{0x2155d8,0xda2f0000,'2'},{0x2155dc,0x4bed79bd,'-'},{0x2155e0,0x4bed7408,'p'},{0x2155e4,0x4a0003bf,'-'},{0x2155e8,0x4be0841c,'q'},
+        {0x2155f0,0x4bf0846a,'-'},{0x2155f4,0x4bc007c3,'-'},{0x2155f8,0x4b11883d,'-'},{0x2155fc,0x4b11f8be,'-'},{0x215600,0x4b11fc4b,'-'},{0x215604,0x4a7103be,'-'},
+        {0x215608,0x4a0003bf,'-'},{0x21560c,0x4be0841c,'-'},{0x215610,0xfa700000,'o'}};
+    const auto site=std::find_if(std::begin(sites),std::end(sites),[&](const Site &x){return x.pc==pc;});
+    if(site==std::end(sites))return false;
+    uint32_t word=0,entry=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);if(const auto *p=rt->memory.hostPointer(0x215460,4))std::memcpy(&entry,p,4);
+    if(word!=site->word || entry!=0x27bdff70u)return false;   // another overlay at these addresses
+    if(!c)throw std::runtime_error("native slerp 215460 has no CPU record");
+    struct State{VuWords q1{},q2{},w{},v{};uint32_t q=0;bool sines=false,ready=false;};
+    static std::map<const Runtime *,State> states;auto &st=states[rt];const uint32_t one=0x3f800000u;
+    const auto at=[&]{return c->r[(word>>21)&31].uw[0]+uint32_t(int32_t(int16_t(word&0xffff)));};
+    struct Restore{uint32_t s=_mm_getcsr();~Restore(){_mm_setcsr(s);}} restore;uint32_t flags=0;
+    switch(site->role){
+    case 's':{const auto &sn=sineTriple(rt);if(!sn.done)throw std::runtime_error("native slerp 215460 without 211ec0's sines");
+        st.w=sn.sin;st.q=bozo::ps2f::div(one,st.w[2],flags);st.sines=true;st.ready=false;return true;}
+    case 'w':st.w=vuWords(rt,at());st.sines=false;st.ready=false;return true;
+    case '1':st.q1=vuWords(rt,at());return true;
+    case '2':st.q2=vuWords(rt,at());return true;
+    case 'm':case 'p':for(unsigned i=0;i<4;++i){const auto a=vuMul(st.q2[i],st.w[1]),b=vuMul(st.q1[i],st.w[0]);st.v[i]=site->role=='m'?vuSub(a,b):vuAdd(a,b);}
+        st.ready=true;return true;
+    case 'q':if(!st.ready || !st.sines)throw std::runtime_error("native slerp 215460 scale out of order");for(auto &x:st.v)x=vuMul(x,st.q);return true;
+    case 'o':{if(!st.ready)throw std::runtime_error("native slerp 215460 stored without its blend");uint32_t sq[4];for(unsigned i=0;i<4;++i)sq[i]=vuMul(st.v[i],st.v[i]);
+        const auto r=bozo::ps2f::rsqrt(one,vuAdd(vuAdd(vuAdd(sq[0],sq[1]),vuMul(one,sq[2])),vuMul(one,sq[3])),flags);
+        VuWords out;for(unsigned i=0;i<4;++i)out[i]=vuMul(st.v[i],r);std::memcpy(record(rt,at(),16),out.data(),16);st.ready=false;return true;}
+    default:return true;   // arithmetic: folded
+    }
+}
+// mod001 particle force fields (a0 = the field, out a0+220; ps2f, nearest):
+//  224b38..224b78 (attraction): P = [a1], C = a0+240, k = a0+230; d = C - P; x = ((d.x2 + d.y2) + 1 k.w) + 1 d.z2;
+//    out.xyz = ((d k.x) Q) Q) Q with Q = RSQRT(1, x) (three MULq, as listed); w is a register leftover (RAM's word kept).
+//  224c44..224c64 (drag): v = [a2], k = a0+230; out.xyz = (v k.w) ((0 + k.y) + |v| k.x), out.w = v.w.
+bool nativeForceFields(R5900Context *c,Runtime *rt,uint32_t pc){
+    if((pc&3) || !rt || pc<0x224b38 || pc>0x224c64)return false;
+    static constexpr std::pair<uint32_t,uint32_t> sites[]={{0x224b38,0xd8b30000},{0x224b3c,0xd8740000},{0x224b40,0xd8550000},{0x224b48,0x4bd3a5ac},{0x224b4c,0x4bd6b5ea},
+        {0x224b50,0x4bc00603},{0x224b54,0x4b17b83d},{0x224b58,0x4b15c0bf},{0x224b5c,0x4b17c5ca},{0x224b60,0x4a7703be},{0x224b64,0x4bd5b598},{0x224b68,0x4a0003bf},
+        {0x224b6c,0x4bc0b59c},{0x224b70,0x4bc0b59c},{0x224b74,0x4bc0b59c},{0x224b78,0xf8560000},
+        {0x224c44,0xd8d30000},{0x224c48,0xd8540000},{0x224c50,0x4bd699fd},{0x224c54,0x4bd49cdb},{0x224c58,0x4bd4003d},{0x224c5c,0x4bd4b588},{0x224c60,0x4bd69cea},{0x224c64,0xf8530000}};
+    const auto site=std::find_if(std::begin(sites),std::end(sites),[&](auto &x){return x.first==pc;});
+    if(site==std::end(sites))return false;
+    uint32_t word=0,a=0,b=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    if(const auto *p=rt->memory.hostPointer(0x224b30,4))std::memcpy(&a,p,4);if(const auto *p=rt->memory.hostPointer(0x224c40,4))std::memcpy(&b,p,4);
+    if(word!=site->second || a!=0x24830240u || b!=0x24820230u)return false;   // another overlay at these addresses
+    if(!c)throw std::runtime_error("native force field has no CPU record");
+    if(pc!=0x224b78 && pc!=0x224c64)return true;   // loads and arithmetic: computed at the store
+    const uint32_t one=0x3f800000u,field=c->r[4].uw[0];
+    if(c->r[2].uw[0]!=field+0x220)throw std::runtime_error("native force field output mismatch");
+    const auto k=vuWords(rt,field+0x230);auto out=vuWords(rt,field+0x220);
+    struct Restore{uint32_t s=_mm_getcsr();~Restore(){_mm_setcsr(s);}} restore;uint32_t flags=0;
+    if(pc==0x224b78){const auto P=vuWords(rt,c->r[5].uw[0]),C=vuWords(rt,field+0x240);uint32_t d[3],sq[3];
+        for(unsigned i=0;i<3;++i){d[i]=vuSub(C[i],P[i]);sq[i]=vuMul(d[i],d[i]);}
+        const auto q=bozo::ps2f::rsqrt(one,vuAdd(vuAdd(vuAdd(sq[0],sq[1]),vuMul(one,k[3])),vuMul(one,sq[2])),flags);
+        for(unsigned i=0;i<3;++i)out[i]=vuMul(vuMul(vuMul(vuMul(d[i],k[0]),q),q),q);}
+    else{const auto v=vuWords(rt,c->r[6].uw[0]);out=v;
+        for(unsigned i=0;i<3;++i){const auto mag=v[i]&0x7fffffffu;out[i]=vuMul(vuMul(v[i],k[3]),vuAdd(vuAdd(0,k[1]),vuMul(mag,k[0])));}}
+    std::memcpy(record(rt,field+0x220,16),out.data(),16);return true;
+}
+// mod001 223a30 (a VU0 context's restore, vtable 153aa8 at +1f0): LQC2 vf1..vf31 from the context record (223a50..223ac8).
+// Natively no VU0 register file exists: each native keeps its own state from its own loads, and none reads these
+// registers after the restore, so the loads have nothing to restore (checked word by word).
+bool retiredContextRestore(R5900Context *c,Runtime *rt,uint32_t pc){
+    if((pc&3) || !rt || pc<0x223a50 || pc>0x223ac8)return false;
+    const unsigned k=(pc-0x223a50)/4;
+    uint32_t word=0,entry=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);if(const auto *p=rt->memory.hostPointer(0x223a30,4))std::memcpy(&entry,p,4);
+    if(entry!=0x27bdffe0u || word!=(0xda000000u|((k+1)<<16)|(k*16)))return false;   // another overlay at these addresses
+    if(!c)throw std::runtime_error("native context restore has no CPU record");
+    return true;
+}
+// mod001 20c890 (an emitter's basis): LQC2 vf1..vf4 = a0 rows (20c980..20c98c), VCALLMS 0x830 (each lane x, y, z of the
+// three rows times RSQRT((r0^2 + r1^2) + r2^2); w lanes and vf4 stay, as nativeCameraBasisNormalize), CFC2.I, SQC2 vf1..vf4 to
+// v1 (20c9a0..20c9ac); LQC2 vf10..vf12 = those rows back (20c9b4..20c9bc). They stay across the calls that follow (no
+// COP2 of theirs writes vf10..vf12) and rotate two points in place: vf14 = (r0 p.x + r1 p.y) + r2 p.z (xyzw; 20cf10..20cf20
+// at v0, 20d360..20d370 at v1). ps2f, nearest.
+bool nativeBasis20c890(R5900Context *c,Runtime *rt,uint32_t pc){
+    if((pc&3) || !rt || pc<0x20c980 || pc>0x20d370)return false;
+    static constexpr std::pair<uint32_t,uint32_t> sites[]={{0x20c980,0xd8810000},{0x20c984,0xd8820010},{0x20c988,0xd8830020},{0x20c98c,0xd8840030},{0x20c994,0x4a0041b8},
+        {0x20c998,0x48490001},{0x20c9a0,0xf8610000},{0x20c9a4,0xf8620010},{0x20c9a8,0xf8630020},{0x20c9ac,0xf8640030},{0x20c9b4,0xd86a0000},{0x20c9b8,0xd86b0010},
+        {0x20c9bc,0xd86c0020},{0x20cf10,0xd84e0000},{0x20cf14,0x4bee51bc},{0x20cf18,0x4bee58bd},{0x20cf1c,0x4bee638a},{0x20cf20,0xf84e0000},
+        {0x20d360,0xd86e0000},{0x20d364,0x4bee51bc},{0x20d368,0x4bee58bd},{0x20d36c,0x4bee638a},{0x20d370,0xf86e0000}};
+    const auto site=std::find_if(std::begin(sites),std::end(sites),[&](auto &x){return x.first==pc;});
+    if(site==std::end(sites))return false;
+    uint32_t word=0,entry=0;if(const auto *q=rt->memory.hostPointer(pc,4))std::memcpy(&word,q,4);if(const auto *q=rt->memory.hostPointer(0x20c890,4))std::memcpy(&entry,q,4);
+    if(word!=site->second || (entry>>16)!=0x27bdu)return false;   // another overlay at these addresses
+    if(!c)throw std::runtime_error("native basis 20c890 has no CPU record");
+    struct State{std::array<VuWords,4> r{};std::array<VuWords,3> kept{};VuWords p{};unsigned loaded=0,kept3=0;bool normalized=false;};
+    static std::map<const Runtime *,State> states;auto &st=states[rt];
+    const auto at=[&]{return c->r[(word>>21)&31].uw[0]+uint32_t(int32_t(int16_t(word&0xffff)));};
+    const auto fail=[&](const char *why){return std::runtime_error(std::format("native basis 20c890 at {:x}: {}",pc,why));};
+    if(pc<=0x20c98c){const unsigned k=(pc-0x20c980)/4;if(k==0){st.loaded=0;st.normalized=false;}else if(st.loaded!=(1u<<k)-1)throw fail("rows out of order");
+        st.r[k]=vuWords(rt,at());st.loaded|=1u<<k;return true;}
+    if(pc==0x20c994){if(st.loaded!=15)throw fail("program without its rows");
+        VuWords sum;for(unsigned i=0;i<4;++i)sum[i]=vuAdd(vuAdd(vuMul(st.r[0][i],st.r[0][i]),vuMul(st.r[1][i],st.r[1][i])),vuMul(st.r[2][i],st.r[2][i]));
+        const auto saved=_mm_getcsr();
+        for(unsigned i=0;i<3;++i){uint32_t f=0;const auto inv=bozo::ps2f::rsqrt(0x3f800000u,sum[i],f);for(unsigned k=0;k<3;++k)st.r[k][i]=vuMul(st.r[k][i],inv);}
+        _mm_setcsr(saved);st.normalized=true;return true;}
+    if(pc==0x20c998){c->r[9].ud[0]=0;return true;}   // VI0 is the constant zero
+    if(pc<=0x20c9ac){if(!st.normalized)throw fail("rows stored without the program");const unsigned k=(pc-0x20c9a0)/4;
+        std::memcpy(record(rt,at(),16),st.r[k].data(),16);return true;}
+    if(pc<=0x20c9bc){const unsigned k=(pc-0x20c9b4)/4;if(k==0)st.kept3=0;st.kept[k]=vuWords(rt,at());st.kept3|=1u<<k;return true;}
+    if(pc==0x20cf10 || pc==0x20d360){st.p=vuWords(rt,at());return true;}
+    if(pc!=0x20cf20 && pc!=0x20d370)return true;   // arithmetic: folded into the store
+    if(st.kept3!=7)throw fail("rotation without its rows");
+    VuWords out;for(unsigned i=0;i<4;++i)out[i]=vuAdd(vuAdd(vuMul(st.kept[0][i],st.p[0]),vuMul(st.kept[1][i],st.p[1])),vuMul(st.kept[2][i],st.p[2]));
+    std::memcpy(record(rt,at(),16),out.data(),16);return true;
 }
 struct ShapeSite{uint32_t pc,word;};
 constexpr ShapeSite battleShapeSites[]={
@@ -5058,6 +5267,50 @@ bool nativeLeafBox(R5900Context *c,Runtime *rt,uint32_t pc){
     const bool second=stage==1 || stage==3 || stage==5;   // VF25 at +10
     for(unsigned i=0;i<4;++i){if(!second && d24[i])std::memcpy(frame+4*i,&v24[i],4);if(second && d25[i])std::memcpy(frame+0x10+4*i,&v25[i],4);}
     return true;
+}
+// mod001 1f6a40(sphere a0, segment a1: +0 P, +10 D; out a2): segment against the hit sphere, 1f7b80's case 1 (1f6740's
+// sibling: VF1..VF4 are the hit object's matrix, 358cd8). C = M c (w by 1), e = P - C; a = (D2.x + D2.y) + 1 D2.z,
+// b = (De.x + De.y) + 1 De.z, c = ((e2.x + e2.y) + 1 e2.z) - 1 r^2; disc = b b - a c to sp+40.x (1f6abc). disc > 0:
+// t1 = (-b - sqrt) (0 + 1/a), t2 = (-b + sqrt) (0 + 1/a) to sp+20.x / sp+10.x; points P*1 + D t: t1 >= 0 stores t1's at
+// a2 and t2's at a2+10 (1f6b44 / 1f6b48); else when t2 >= 0 the game stores t1's point (its vf20) at a2 (1f6b70).
+// disc = 0: q = -b / a, sp+0.x = 0 + q (1f6ba0), P*1 + D q at a2 when q >= 0 (1f6bb8). Only the lanes the program
+// writes are stored (x of the frame records, xyz of the points); the rest keep RAM's words. ps2f, nearest.
+bool nativeHitSphereSegment(R5900Context *c,Runtime *rt,uint32_t pc){
+    if((pc&3) || !rt || pc<0x1f6a44 || pc>0x1f6bb8)return false;
+    uint32_t entry=0,word=0;if(const auto *p=rt->memory.hostPointer(0x1f6a40,4))std::memcpy(&entry,p,4);if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    if(entry!=0x27bdffb0u)return false;   // another overlay at these addresses
+    const auto op=word>>26;if(op!=0x12 && op!=0x36 && op!=0x3e)return false;
+    if(!c)throw std::runtime_error("native hit sphere segment has no CPU record");
+    static constexpr uint32_t stores[]={0x1f6abc,0x1f6b18,0x1f6b1c,0x1f6b44,0x1f6b48,0x1f6b70,0x1f6ba0,0x1f6bb8};
+    if(std::find(std::begin(stores),std::end(stores),pc)==std::end(stores))return true;   // loads and arithmetic: folded
+    const uint32_t one=0x3f800000u,stack=c->r[29].uw[0];
+    const auto in=leafInputs(rt,false);
+    const auto lane=[](float f){return std::bit_cast<uint32_t>(f);};
+    VuWords rows[4];for(unsigned r=0;r<4;++r)for(unsigned i=0;i<4;++i)rows[r][i]=lane(in.rows[r][i]);
+    const auto sphere=vuWords(rt,c->r[4].uw[0]),P=vuWords(rt,c->r[5].uw[0]),D=vuWords(rt,c->r[5].uw[0]+0x10);
+    const uint32_t saved=_mm_getcsr();uint32_t flags=0;
+    uint32_t e[3],de[3],dd[3],ee[3];
+    for(unsigned i=0;i<3;++i){const auto C=vuAdd(vuAdd(vuAdd(vuMul(rows[0][i],sphere[0]),vuMul(rows[1][i],sphere[1])),vuMul(rows[2][i],sphere[2])),vuMul(rows[3][i],one));
+        e[i]=vuSub(P[i],C);dd[i]=vuMul(D[i],D[i]);de[i]=vuMul(D[i],e[i]);ee[i]=vuMul(e[i],e[i]);}
+    const auto a=vuAdd(vuAdd(dd[0],dd[1]),vuMul(one,dd[2])),b=vuAdd(vuAdd(de[0],de[1]),vuMul(one,de[2]));
+    const auto cc=vuSub(vuAdd(vuAdd(ee[0],ee[1]),vuMul(one,ee[2])),vuMul(one,vuMul(sphere[3],sphere[3])));
+    const auto nb=vuMul(b,vuSub(0,one)),disc=vuSub(vuMul(b,b),vuMul(a,cc));
+    const auto inv=vuAdd(0,bozo::ps2f::div(one,a,flags)),root=bozo::ps2f::sqrt(disc,flags);
+    const auto t1=vuMul(vuSub(nb,root),inv),t2=vuMul(vuAdd(nb,root),inv),q=bozo::ps2f::div(nb,a,flags);
+    _mm_setcsr(saved);
+    const auto putX=[&](uint32_t at,uint32_t x){std::memcpy(record(rt,at,4),&x,4);};
+    const auto putPoint=[&](uint32_t at,uint32_t t){uint32_t o[3];for(unsigned i=0;i<3;++i)o[i]=vuAdd(vuMul(P[i],one),vuMul(D[i],t));std::memcpy(record(rt,at,12),o,12);};
+    const auto out=c->r[6].uw[0];
+    switch(pc){
+    case 0x1f6abc:if(c->r[2].uw[0]!=stack+0x40)throw std::runtime_error("native hit sphere segment frame mismatch");putX(stack+0x40,disc);return true;
+    case 0x1f6b18:putX(stack+0x20,t1);return true;
+    case 0x1f6b1c:putX(stack+0x10,t2);return true;
+    case 0x1f6b44:putPoint(out,t1);return true;
+    case 0x1f6b48:putPoint(out+0x10,t2);return true;
+    case 0x1f6b70:putPoint(out,t1);return true;
+    case 0x1f6ba0:putX(stack,vuAdd(0,q));return true;
+    default:putPoint(out,q);return true;
+    }
 }
 // mod001 1f6740: segment against the hit box after a collision-tree query.
 // The query (1f6f40) returns on a hit without restoring VF1..VF4, so they hold
@@ -6395,7 +6648,7 @@ void morphMesh(Runtime *rt,uint32_t element,unsigned vertices,uint8_t *positions
 // load's base register as the store's, so each load captures its quadword at
 // its own PC; the store computes the fixed formula. Recognised only from the
 // exact COP2 words of a straight block (no branch in between).
-struct MacroIdiom{const char *name;std::array<int32_t,32> words;unsigned size;};
+struct MacroIdiom{const char *name;std::array<int32_t,32> words;unsigned size;unsigned gap=12;};   // gap: plain EE words allowed between
 // >=0: exact word; -1-n: LQC2 into vf n; -100-n: SQC2 from vf n; -200: QMFC2 from vf24 to any GPR.
 constexpr MacroIdiom macroIdioms[]={
     {"negate",{-2,0x4bc1006c,-101},3},
@@ -6597,7 +6850,16 @@ constexpr MacroIdiom macroIdioms[]={
     // MULAx/MADDAy/MADDAz/MADDw: A_k = ((B0*A_k.x + B1*A_k.y) + B2*A_k.z) + B3*A_k.w;
     // SQC2 vf1..vf4 (each store publishes its row; the capture lives to the last).
     {"compose",{-2,-3,-4,-5,-6,-7,-8,-9,0x4be129bc,0x4be130bd,0x4be138be,0x4be1404b,0x4be229bc,0x4be230bd,0x4be238be,0x4be2408b,
-        0x4be329bc,0x4be330bd,0x4be338be,0x4be340cb,0x4be429bc,0x4be430bd,0x4be438be,0x4be4410b,-101,-102,-103,-104},28}};
+        0x4be329bc,0x4be330bd,0x4be338be,0x4be340cb,0x4be429bc,0x4be430bd,0x4be438be,0x4be4410b,-101,-102,-103,-104},28},
+    // quaternion product (mod001 2a5070, six times): LQC2 vf1 = a, vf2 = b; MAXw vf5 = 1; OPMULA / OPMSUB vf3 = a x b;
+    // MUL vf4 = a b; xyz = ((b a.w) + a b.w) + vf3*1; w = ((p.w - p.z) - 1 p.y) - 1 p.x; SQC2 vf1.
+    {"qmul",{-2,-3,0x4be00153,0x4bc20afe,0x4bc110ee,0x4be2092a,0x4bc111bf,0x4bc208bf,0x4bc0184b,0x4a24207e,0x4a2428fd,0x4a24284c,-101},13},
+    // packed key pair (mod001 2a44e0): QMTC2 vf1 = t2, vf2 = t5 (int32 lanes); ITOF15.xyz both; w = 1 * SQRT(((1 - x2*1)
+    // - 1 y2) - 1 z2) each (vf5 / vf6); then SQC2 vf1 - vf2 (xyzw, "qpairdiff") or SQC2 vf1 and vf2 ("qpair").
+    {"qpairdiff",{0x48aa0800,0x48ad1000,0x4bc1093f,0x4bc2113f,0x4bc108ea,0x4bc2112a,0x4bc007c3,0x4b00003f,0x4b1f1afd,0x4b03f8fd,0x4b03f94e,0x4b00003f,
+        0x4b1f22fd,0x4b04f8fd,0x4a0503bd,0x4b04f98e,0x4a0003bf,0x4a20005c,0x4a0002ff,0x4a0603bd,0x4a0003bf,0x4a20009c,0x4be2086c,-101},24,16},
+    {"qpair",{0x48aa0800,0x48ad1000,0x4bc1093f,0x4bc2113f,0x4bc108ea,0x4bc2112a,0x4bc007c3,0x4b00003f,0x4b1f1afd,0x4b03f8fd,0x4b03f94e,0x4b00003f,
+        0x4b1f22fd,0x4b04f8fd,0x4a0503bd,0x4b04f98e,0x4a0003bf,0x4a20005c,0x4a0002ff,0x4a0002ff,0x4a0603bd,-101,0x4a0003bf,0x4a20009c,-102},25,16}};
 // The mod028 solver keeps VU registers across its calls: vf6 is the point velocity 490570 leaves (also stored to
 // its a2), vf30 a vector loaded before a call; weight / sum carry 491ac0 / 491ad4 to 491afc (vf8 lives in BattleGrab).
 struct SolverRegisters{VuWords vf6{},vf30{};uint32_t weight=0,sum=0;bool has6=false,has30=false;};
@@ -6658,11 +6920,11 @@ bool nativeMacroIdiom(R5900Context *c,Runtime *rt,uint32_t pc){
             // Walk back k COP2 words (at most 11 plain EE words between them), then forward.
             uint32_t at=pc,addresses[32];bool ok=true;addresses[k]=pc;
             for(unsigned b=k;b>0 && ok;--b){unsigned gap=0;uint32_t w;
-                do{at-=4;if(!word(at,w) || (control(w) && !(gap==0 && b==k && returnSlot(idiom,k,at,w))) || ++gap>12){ok=false;break;}}while(!cop2(w));
+                do{at-=4;if(!word(at,w) || (control(w) && !(gap==0 && b==k && returnSlot(idiom,k,at,w))) || ++gap>idiom.gap){ok=false;break;}}while(!cop2(w));
                 if(ok && !matches(idiom.words[b-1],w))ok=false;else addresses[b-1]=at;}
             at=pc;
             for(unsigned f=k+1;f<idiom.size && ok;++f){unsigned gap=0;uint32_t w;
-                do{at+=4;if(!word(at,w) || (control(w) && !returnSlot(idiom,f,at,w)) || ++gap>12){ok=false;break;}}while(!cop2(w));
+                do{at+=4;if(!word(at,w) || (control(w) && !returnSlot(idiom,f,at,w)) || ++gap>idiom.gap){ok=false;break;}}while(!cop2(w));
                 if(ok && !matches(idiom.words[f],w))ok=false;else addresses[f]=at;}
             if(!ok)continue;
             if(!c)throw std::runtime_error("native macro idiom has no CPU record");
@@ -6683,6 +6945,7 @@ bool nativeMacroIdiom(R5900Context *c,Runtime *rt,uint32_t pc){
                 v[0]=vuAdd(0,root);auto &g=c->r[(self>>16)&31];for(unsigned i=0;i<4;++i)g.uw[i]=v[i];capture.valid=0;return true;}
             if(want>=0){                // arithmetic: folded into the store
                 // QMTC2 brings a GPR's quadword into a VF register: captured here.
+                if((self>>21)==0x245 && k==0){capture.valid=0;capture.block=first;}   // an idiom that starts with its QMTC2
                 if((self>>21)==0x245){if(capture.block!=first)throw std::runtime_error(std::format("native {} idiom at {:x} moved without its loads",idiom.name,first));
                     const auto &g=c->r[(self>>16)&31];const VuWords q{g.uw[0],g.uw[1],g.uw[2],g.uw[3]};const unsigned n=(self>>11)&31;capture.vf[n]=q;capture.valid|=1u<<n;}
                 return true;}
@@ -6806,6 +7069,18 @@ bool nativeMacroIdiom(R5900Context *c,Runtime *rt,uint32_t pc){
                 out[0]=vuAdd(vuAdd(out[0],out[1]),vuMul(one,out[2]));out[3]=v[3];}
             else if(kind=="dot3"){const auto a=need(1),b=need(2);uint32_t m[3];for(unsigned i=0;i<3;++i)m[i]=vuMul(a[i],b[i]);
                 out=a;out[0]=vuAdd(vuAdd(m[0],m[1]),m[2]);}
+            else if(kind=="qmul"){const auto a=need(1),b=need(2);uint32_t p[4];for(unsigned i=0;i<4;++i)p[i]=vuMul(a[i],b[i]);
+                const uint32_t cr[3]={vuSub(vuMul(a[1],b[2]),vuMul(b[1],a[2])),vuSub(vuMul(a[2],b[0]),vuMul(b[2],a[0])),vuSub(vuMul(a[0],b[1]),vuMul(b[0],a[1]))};
+                for(unsigned i=0;i<3;++i)out[i]=vuAdd(vuAdd(vuMul(b[i],a[3]),vuMul(a[i],b[3])),vuMul(cr[i],one));
+                out[3]=vuSub(vuSub(vuSub(p[3],p[2]),vuMul(one,p[1])),vuMul(one,p[0]));}
+            else if(kind=="qpairdiff" || kind=="qpair"){
+                const auto unpack=[&](const VuWords &g){VuWords q{};for(unsigned i=0;i<3;++i){const float f=float(int32_t(g[i]))*(1.f/32768.f);std::memcpy(&q[i],&f,4);}
+                    uint32_t sq[3];for(unsigned i=0;i<3;++i)sq[i]=vuMul(q[i],q[i]);
+                    const auto acc=vuSub(vuSub(vuSub(vuAdd(0,one),vuMul(sq[0],one)),vuMul(one,sq[1])),vuMul(one,sq[2]));
+                    uint32_t f=0;q[3]=vuMul(one,bozo::ps2f::sqrt(acc,f));return q;};
+                const auto q1=unpack(need(1)),q2=unpack(need(2));_mm_setcsr(savedCsr);
+                if(kind=="qpairdiff"){for(unsigned i=0;i<4;++i)out[i]=vuSub(q1[i],q2[i]);}
+                else{out=want==-101?q1:q2;std::memcpy(record(rt,address(self),16),out.data(),16);if(want==-102)capture.valid=0;return true;}}
             else if(kind=="compose"){const unsigned row=unsigned(-100-want)-1;const auto a=need(1+row);
                 for(unsigned i=0;i<4;++i)out[i]=vuAdd(vuAdd(vuAdd(vuMul(need(5)[i],a[0]),vuMul(need(6)[i],a[1])),vuMul(need(7)[i],a[2])),vuMul(need(8)[i],a[3]));
                 _mm_setcsr(savedCsr);std::memcpy(record(rt,address(self),16),out.data(),16);if(row==3)capture.valid=0;return true;}
@@ -7095,6 +7370,8 @@ bool nativeParticleBox(R5900Context *c,Runtime *rt,uint32_t pc){
         // mod001 copies 290eb0 / 290f80 (179850 lower; battle 0x1b).
         {0x40a75c,0x40a76c,0x40a770,0,0xd8c10000,6,4},{0x40a82c,0x40a83c,0x40a840,0,0xd8c10000,6,4},
         {0x290f0c,0x290f1c,0x290f20,0,0xd8c10000,6,4},{0x290fdc,0x290fec,0x290ff0,0,0xd8c10000,6,4},
+        // mod001 290dd8, the third leaf of that family (records 0x30 apart).
+        {0x290e3c,0x290e4c,0x290e50,0,0xd8c10000,6,4},
         // mod003 35ff80 (step of classes 15c0c0 / 15c710, frame 0x40, emitter a0): the output point at a2 before its fill.
         {0x35fff4,0x360018,0x36001c,0x40,0xd8c10000,6,4}};
     const Box *box=nullptr;unsigned role=0;
@@ -7391,9 +7668,9 @@ bool nativeTrailEmitter(R5900Context *c,Runtime *rt,uint32_t pc){
 //   program end conditions: |A|^2 of +50 to sp+210 (2447e4..2447fc); the emitter's rows +80..+b0
 //   times p (+10, w = 1) to sp+200 (2448d8..) or sp+1f0 (244958..) - they reuse vf5, so dt and the
 //   drift are reloaded right after (244940/24494c, 2449a8/2449b4);
-//   offset vf15.xyz = 0 (244b50; the orbit at +108 is not ported and stays a boundary);
-//   jitter vf16 = sp+1e0 (244c58, +132 = 1, scalar code with random draws) or 0 (244ce0; the spin,
-//   +132 = 2, is not ported).
+//   offset vf15.xyz = 0 (244b50) or the orbit's (+108 set, 244a30..244b4c, roles 'r');
+//   jitter vf16 = sp+1e0 (244c58, +132 = 1, scalar code with random draws), the spin's (+132 = 2, 244c6c..244cdc,
+//   roles 'u') or 0 (244ce0).
 // Loads (244ce8..244d14): p +10, v +30, acc +40, A +50, C +20, rate +60, change +70; the parent hook
 // (+f8 with its +20 set) gives vf17 = sp+260 (244d44); the curve loop (+68 rows, index a1,
 // fraction v0 = f1) adds row * fraction to p any number of times (244dd0..244de4). Main (244e1c..74):
@@ -7416,6 +7693,15 @@ constexpr ProgramSite programSites[]={
     {0x2448f0,0x4be510bd,'-',0},{0x2448f4,0x4be518be,'-',0},{0x2448f8,0x4be0214b,'-',0},{0x2448fc,0xf8450000,'W',0},{0x244940,0x48a22800,'D',0},{0x24494c,0xd8480000,'G',0},
     {0x244958,0xda050000,'w',0},{0x24495c,0xd8610000,'w',1},{0x244960,0xd8620010,'w',2},{0x244964,0xd8630020,'w',3},{0x244968,0xd8640030,'w',4},{0x24496c,0x4be509bc,'-',0},
     {0x244970,0x4be510bd,'-',0},{0x244974,0x4be518be,'-',0},{0x244978,0x4be0214b,'-',0},{0x24497c,0xf8450000,'W',0},{0x2449a8,0x48a22800,'D',0},{0x2449b4,0xd8480000,'G',0},
+    // the orbit (+108 set): r0..r12, arithmetic r99.
+    {0x244a30,0xdac90000,'r',0},{0x244a38,0xd84a0000,'r',1},{0x244a48,0xd84b0000,'r',2},{0x244a58,0xd84d0000,'r',3},{0x244a64,0x4bc04abc,'r',99},{0x244a68,0x4bc55a48,'r',99},
+    {0x244a6c,0x4bc052bc,'r',99},{0x244a70,0x4bc56a88,'r',99},{0x244a74,0xfac90000,'r',4},{0x244a7c,0xf84a0000,'r',5},{0x244b08,0xd84f0000,'r',6},{0x244b10,0xd84b0000,'r',7},
+    {0x244b18,0xd84c0000,'r',8},{0x244b20,0xd84d0000,'r',9},{0x244b28,0xd84e0000,'r',10},{0x244b2c,0x4bc05abc,'r',99},{0x244b30,0x4bc562c8,'r',99},{0x244b34,0x4bc06abc,'r',99},
+    {0x244b38,0x4bc57348,'r',99},{0x244b40,0xf84b0000,'r',11},{0x244b4c,0xf84d0000,'r',12},
+    // the spin (+132 = 2): u0..u9, arithmetic u99.
+    {0x244c6c,0xdac10000,'u',0},{0x244c74,0xf84f0000,'u',1},{0x244c9c,0xd84f0000,'u',2},{0x244ca0,0x4bd1033c,'u',3},{0x244ca4,0xdaa30000,'u',4},{0x244cac,0xd8420000,'u',5},
+    {0x244cb4,0xd8440000,'u',6},{0x244cbc,0xd8460000,'u',7},{0x244cc0,0x4be009bf,'u',99},{0x244cc4,0x4be51848,'u',99},{0x244cc8,0x4be410ea,'u',99},{0x244ccc,0x4be412be,'u',99},
+    {0x244cd0,0x4be0340f,'u',99},{0x244cd4,0xfac10000,'u',8},{0x244cdc,0xf8430000,'u',9},
     {0x244b50,0x4bcf033c,'f',0},{0x244c58,0xd8500000,'J',0},{0x244ce0,0x4be00418,'Z',0},{0x244ce8,0xda010000,'L',0},{0x244cec,0xdbc20000,'L',1},{0x244cf4,0xd8430000,'L',2},
     {0x244cfc,0xd8440000,'L',3},{0x244d04,0xd8460000,'L',4},{0x244d0c,0xdac70000,'L',5},{0x244d14,0xdab40000,'L',6},{0x244d44,0xd8510000,'H',0},{0x244dd0,0xd8550000,'e',0},
     {0x244ddc,0x48a2b000,'F',0},{0x244de0,0x4bc00abc,'-',0},{0x244de4,0x4bd6a848,'E',0},{0x244e1c,0x4bc00abc,'k',0},{0x244e20,0x4bc078bf,'k',1},{0x244e24,0x4bc040bf,'k',2},
@@ -7437,7 +7723,7 @@ constexpr ProgramSite programSites[]={
 };
 struct ProgramState{
     unsigned prepare=0;uint32_t frame=0,emitter=0,dt=0;bool dtLive=false;
-    VuWords drift{},gravity{},push{},clamp{},offset{},jitter{};
+    VuWords drift{},gravity{},push{},clamp{},offset{},jitter{};std::array<VuWords,11> orbit{};   // orbit / spin loads
     bool offsetSet=false,jitterSet=false;
     char block=0;unsigned blockStep=0;VuWords blockValue{};
     std::optional<VuWords> vf1;
@@ -7531,6 +7817,42 @@ bool nativeProgramEmitter(R5900Context *c,Runtime *rt,uint32_t pc){
     case 'G':
         between();if(address()!=st.emitter+0xc0)fail("drift reload");st.drift=vuWords(rt,address());return true;
     case 'f':between();for(unsigned i=0;i<3;++i)st.offset[i]=0;st.offsetSet=true;return true;
+    // Orbit (+108 set; s1 = the record): vf9 = +b0, vf10 = +80, vf11 = +c0, vf13 = +90; +b0 = vf9 + vf11 dt, +80 = vf10 +
+    // vf13 dt (xyz, w kept; ACC = x + 0 first); the scalar code (213fd0 sincos of +80.x / +80.y) writes the offset to
+    // sp+220, loaded as vf15 (r6); then +c0 = vf11 + +d0 dt and +90 = vf13 + +a0 dt.
+    case 'r':{
+        if(site->param==99){if(st.block!='r')fail("orbit step outside its block");return true;}
+        if(site->param==0){between();st.block='r';st.blockStep=0;}
+        if(st.block!='r' || st.blockStep!=site->param || !st.dtLive)fail("orbit order");
+        ++st.blockStep;
+        constexpr uint32_t at[13]={0xb0,0x80,0xc0,0x90,0,0,0,0xc0,0xd0,0x90,0xa0,0,0};
+        if(site->param<4 || (site->param>=7 && site->param<=10)){if(address()!=reg(17)+at[site->param])fail("orbit source");st.orbit[site->param]=vuWords(rt,address());return true;}
+        if(site->param==6){if(address()!=reg(29)+0x220)fail("orbit offset source");st.offset=vuWords(rt,address());st.offsetSet=true;return true;}
+        const auto step=[&](unsigned a,unsigned b){VuWords out=st.orbit[a];for(unsigned i=0;i<3;++i)out[i]=vuAdd(vuAdd(st.orbit[a][i],0),vuMul(st.orbit[b][i],st.dt));put(address(),out);};
+        if(site->param==4)step(0,2);else if(site->param==5)step(1,3);else if(site->param==11)step(7,8);else{step(9,10);st.block=0;}
+        return true;}
+    // Spin (+132 = 2; s6 = s1+120, s5 = s1+f0): SQC2 the offset to sp+1c0 around 211ec0 / 2144c0 and LQC2 it back;
+    // vf17.xyz = 0; vf1 = +120, vf3 = +f0, vf2 = sp+1d0, vf4 = +100, vf6 = +110: +120 = vf1*1 + vf3 dt and +110 = vf2 vf4
+    // (xyzw); the jitter vf16 = vf2 vf4 - vf6*1 (xyzw).
+    case 'u':{
+        if(site->param==99){if(st.block!='u')fail("spin step outside its block");return true;}
+        if(site->param==0){between();st.block='u';st.blockStep=0;}
+        if(st.block!='u' || st.blockStep!=site->param || !st.dtLive)fail("spin order");
+        ++st.blockStep;
+        switch(site->param){
+        case 0:if(address()!=reg(17)+0x120)fail("spin source");st.orbit[0]=vuWords(rt,address());return true;
+        case 1:if(!st.offsetSet || address()!=reg(29)+0x1c0)fail("spin offset spill");put(address(),st.offset);return true;
+        case 2:if(address()!=reg(29)+0x1c0)fail("spin offset restore");st.offset=vuWords(rt,address());return true;
+        case 3:for(unsigned i=0;i<3;++i)st.push[i]=0;return true;
+        case 4:if(address()!=reg(17)+0xf0)fail("spin source");st.orbit[1]=vuWords(rt,address());return true;
+        case 5:if(address()!=reg(29)+0x1d0)fail("spin source");st.orbit[2]=vuWords(rt,address());return true;
+        case 6:if(address()!=reg(17)+0x100)fail("spin source");st.orbit[3]=vuWords(rt,address());return true;
+        case 7:if(address()!=reg(17)+0x110)fail("spin source");st.orbit[4]=vuWords(rt,address());return true;
+        case 8:{VuWords out;for(unsigned i=0;i<4;++i){out[i]=vuAdd(vuMul(st.orbit[0][i],one),vuMul(st.orbit[1][i],st.dt));
+                st.jitter[i]=vuSub(vuMul(st.orbit[2][i],st.orbit[3][i]),vuMul(st.orbit[4][i],one));}
+            st.jitterSet=true;st.vf1=out;put(address(),out);return true;}
+        default:{VuWords out;for(unsigned i=0;i<4;++i)out[i]=vuMul(st.orbit[2][i],st.orbit[3][i]);put(address(),out);st.block=0;return true;}
+        }}
     case 'J':between();if(address()!=reg(29)+0x1e0)fail("jitter source");st.jitter=vuWords(rt,address());st.jitterSet=true;return true;
     case 'Z':between();st.jitter=VuWords{};st.jitterSet=true;return true;
     case 'L':{
@@ -8907,6 +9229,17 @@ bool retiredEmitterHookWords(R5900Context *,Runtime *rt,uint32_t pc){
         // mod045's copies of those helpers (7db0 lower).
         {0x51ad9c,0xf8520000},{0x51ada0,0xf85d0010},{0x51ade0,0x4bd1033c},{0x51ade4,0x4be00798},{0x51adf8,0x48a32800},{0x51ae00,0xd8720000},{0x51ae04,0xd87d0010},
         {0x51af6c,0xf8520000},{0x51af70,0xf85d0010},{0x51afac,0x4bd1033c},{0x51afb0,0x4be00798},{0x51afc4,0x48a32800},{0x51afcc,0xd8720000},{0x51afd0,0xd87d0010},
+        // more compiled copies of those helpers under the other emitter classes (2456d0 = 245540's twin under 2439f0; 298160,
+        // 298380, 2986f0, 2992d0 in mod001; 40f5b0, 40ff60, 4100f0, 4107d0 in mod003): the same seven words.
+        {0x24581c,0xf8520000},{0x245820,0xf85d0010},{0x24585c,0x4bd1033c},{0x245860,0x4be00798},{0x245874,0x48a32800},{0x24587c,0xd8720000},{0x245880,0xd87d0010},
+        {0x2982ac,0xf8520000},{0x2982b0,0xf85d0010},{0x2982ec,0x4bd1033c},{0x2982f0,0x4be00798},{0x298304,0x48a32800},{0x29830c,0xd8720000},{0x298310,0xd87d0010},
+        {0x29848c,0xf8520000},{0x298490,0xf85d0010},{0x2984d0,0x4bd1033c},{0x2984d4,0x4be00798},{0x2984e8,0x48a32800},{0x2984f0,0xd8720000},{0x2984f4,0xd87d0010},
+        {0x2987fc,0xf8520000},{0x298800,0xf85d0010},{0x298840,0x4bd1033c},{0x298844,0x4be00798},{0x298858,0x48a32800},{0x298860,0xd8720000},{0x298864,0xd87d0010},
+        {0x29941c,0xf8520000},{0x299420,0xf85d0010},{0x29945c,0x4bd1033c},{0x299460,0x4be00798},{0x299474,0x48a32800},{0x29947c,0xd8720000},{0x299480,0xd87d0010},
+        {0x40f6fc,0xf8520000},{0x40f700,0xf85d0010},{0x40f73c,0x4bd1033c},{0x40f740,0x4be00798},{0x40f754,0x48a32800},{0x40f75c,0xd8720000},{0x40f760,0xd87d0010},
+        {0x41006c,0xf8520000},{0x410070,0xf85d0010},{0x4100b0,0x4bd1033c},{0x4100b4,0x4be00798},{0x4100c8,0x48a32800},{0x4100d0,0xd8720000},{0x4100d4,0xd87d0010},
+        {0x41023c,0xf8520000},{0x410240,0xf85d0010},{0x41027c,0x4bd1033c},{0x410280,0x4be00798},{0x410294,0x48a32800},{0x41029c,0xd8720000},{0x4102a0,0xd87d0010},
+        {0x41091c,0xf8520000},{0x410920,0xf85d0010},{0x41095c,0x4bd1033c},{0x410960,0x4be00798},{0x410974,0x48a32800},{0x41097c,0xd8720000},{0x410980,0xd87d0010},
         // the slim emitter's helpers (291140): 2994b0 / 299640, 298dd0 / 298f60 at +6e0.
         {0x2995bc,0xf8520000},{0x2995c0,0xf85d0010},{0x299600,0x4bd1033c},{0x299604,0x4be00798},{0x299618,0x48a32800},{0x299620,0xd8720000},{0x299624,0xd87d0010},
         {0x29978c,0xf8520000},{0x299790,0xf85d0010},{0x2997cc,0x4bd1033c},{0x2997d0,0x4be00798},{0x2997e4,0x48a32800},{0x2997ec,0xd8720000},{0x2997f0,0xd87d0010},
@@ -10670,13 +11003,14 @@ bool nativeConeTargets(R5900Context *c,Runtime *rt,uint32_t pc){
 // LQC2 vf1 = a particle position, then MINI.xyz vf26 / MAX.xyz vf27 fold it into the box the driver loaded at 22ec9c /
 // 22eca0. Natively each loaded point joins that emitter's bounds at its MINI (the MAX adds nothing more).
 // The battle effect modules carry the same step compiled again (frame 0x240, emitter s5, 48 loads / MINI / MAX, no other
-// COP2): mod036 516d10, mod045 517730, mod042 / mod044 515b80, mod037 / mod039 516b90 and 51f510. A copy is the one whose
+// COP2; mod003 has three more classes' copies at 3f86c0, 3ff190, 4026b0): mod036 516d10, mod045 517730, mod042 / mod044 515b80, mod037 / mod039 516b90 and 51f510. A copy is the one whose
 // prologue (addiu sp, -0x240) and closing jr ra are both in place.
 struct BoundsFoldState{std::array<float,4> point{};bool loaded=false;};
 BoundsFoldState &boundsFoldState(const Runtime *rt){static std::map<const Runtime *,BoundsFoldState> states;return states[rt];}
 bool nativeBoundsFold(R5900Context *c,Runtime *rt,uint32_t pc){
-    static constexpr std::pair<uint32_t,uint32_t> copies[]={{0x3fbbe0,0x3fe7b8},{0x516d10,0x5198e8},{0x517730,0x51a308},{0x515b80,0x5186c8},{0x516b90,0x5196d8},{0x51f510,0x5220e8}};
-    if(!rt || (pc&3) || pc<0x3fbbe0 || pc>=0x5220e8)return false;
+    static constexpr std::pair<uint32_t,uint32_t> copies[]={{0x3fbbe0,0x3fe7b8},{0x3f86c0,0x3fb208},{0x3ff190,0x401cd8},{0x4026b0,0x4051f8},
+        {0x516d10,0x5198e8},{0x517730,0x51a308},{0x515b80,0x5186c8},{0x516b90,0x5196d8},{0x51f510,0x5220e8}};
+    if(!rt || (pc&3) || pc<0x3f86c0 || pc>=0x5220e8)return false;
     uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
     const bool load=(word&0xfc1fffffu)==0xd8010000u,mini=word==0x4bc1d6afu,maxi=word==0x4bc1deebu;
     if(!load && !mini && !maxi)return false;
@@ -10793,6 +11127,13 @@ bool nativeMathInstruction(uint8_t *,R5900Context *c,Runtime *rt,uint32_t pc){
     if(CLAIM(nativePackedQuaternion44c0f0))return true;
     if(CLAIM(nativeBattleSmallBlocks))return true;
     if(CLAIM(nativeParticleIntegrate27a650))return true;
+    if(CLAIM(nativeHitSphereSegment))return true;
+    if(CLAIM(nativeGridRipple21bff0))return true;
+    if(CLAIM(nativeSines211ec0))return true;
+    if(CLAIM(nativeSlerp215460))return true;
+    if(CLAIM(nativeForceFields))return true;
+    if(CLAIM(retiredContextRestore))return true;
+    if(CLAIM(nativeBasis20c890))return true;
     if(CLAIM(nativePointTreeWalk))return true;
     if(CLAIM(nativeBattleAdvance))return true;
     if(CLAIM(nativeBattleRecordShift))return true;

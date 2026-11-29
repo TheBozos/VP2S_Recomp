@@ -71,6 +71,14 @@ User: "Can't you find all that are not supported yet and implement them directly
   programs 215e40 / 2156f0, idioms qmul, qpair, qpairdiff, qpack (gap per idiom). Left: 2a0a20, the env-map element's
   +30 (program 0x14e of the 31391c image, a variant of envMesh's 0x870); no caller of +30 has been seen.
 - Testing lesson: build all targets before ctest (a run after building only the headless exe used stale test binaries).
+- **mod003** (eb54c9c): live open 628 -> 0. The field module's physics library: object pair walks 36f400 / 36fc40
+  (spill table, basis rows), geometry leaves 369620 / 369710 / 369760 / 369530 / 369e40, the spin RK4 369f40 (its first
+  stage reads vf1 where the others read vf14: the caller's last dot3 block left it, kept by noteDot3), contact velocity
+  36a630, triangle overlap 36ef60 + leaf 36eee0, quaternion RK4 371440 (37210c re-reads body+b0 for vf5), 44f050
+  integration, 35f280's row points (410da0 now stores to a1), leaf boxes 44e6f0 / 360ac0 / 35fa00, idioms cross3 /
+  summul2. Fixes on the way: 27a650's range bound, retired helper words matched by address and word (copies share
+  addresses). Game-wide live open: 160 (mod164 27, mod068 18, mod001 16, mod028 15, mod010 15, small ones). A timing
+  dip during this work was the PC: an older build measured the same.
 
 ### Map-change stalls, the sound's crackle and the tutorial battle (2026-11-29)
 

@@ -79,6 +79,14 @@ User: "Can't you find all that are not supported yet and implement them directly
   summul2. Fixes on the way: 27a650's range bound, retired helper words matched by address and word (copies share
   addresses). Game-wide live open: 160 (mod164 27, mod068 18, mod001 16, mod028 15, mod010 15, small ones). A timing
   dip during this work was the PC: an older build measured the same.
+- **Small modules** (final round): live open 160 -> 0. 24 random draws (mod068, mod112, mod152, mod169, mod194, mod202,
+  mod214; an a1 target reaches the object's +28 getter, which takes a0 only), camera projections in mod211 / mod166
+  (battle marker handler), mod164's copy of the 4ad210 integration, mod147's blend, idiom addsub3 (mod189 / mod132).
+  Counted as not reachable, with the evidence in the audit filter (scratch audit/live.py DEAD): main 100910..10092c (the
+  bootstrap patch jumps 100908 -> 100930), mod028 47a910 / 47ccf0 (drawn natively), mod010's marker rows (claimed once
+  its first row ran: a blank audit cannot see it), mod001 2a0a20 (the env-map element's +30: the element lists' only
+  walker, mesh owner 2188d0..21a628, calls +10 / +18; every other virtual +30 site acts on another class).
+  Result: no live unported VU0 site in any of the 167 module images. ctest 99/99, bench hashes unchanged.
 
 ### Map-change stalls, the sound's crackle and the tutorial battle (2026-11-29)
 

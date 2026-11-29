@@ -719,7 +719,7 @@ constexpr BasisLengthSite basisLengthSites[]={{0x43c120,0x43c130,0x43c13c,16,4,3
     {0x4a6e10,0x4a6e20,0x4a6e2c,19,5,2,0xb0},{0x4a6f40,0x4a6f50,0x4a6f5c,18,5,2,0xa0},{0x1f5d90,0x1f5da0,0x1f5dac,16,5,2,0x50},{0x4a52a8,0x4a52b8,0x4a52c4,17,5,2,0x70},
     {0x1f7608,0x1f7618,0x1f7624,16,5,2,0x60},{0x493cb0,0x493cc0,0x493ccc,17,6,3,0x110},{0x493d28,0x493d38,0x493d44,16,6,3,0x100},{0x1f7b20,0x1f7b30,0x1f7b3c,18,5,2,0x40},
     {0x4a69b8,0x4a69c8,0x4a69d4,20,5,2,0x60},{0x1f6408,0x1f6418,0x1f6424,16,5,2,0x40},   // point-tree walks 4a6840 (object s4) / 1f62b0 (s0)
-    {0x4a65f0,0x4a6600,0x4a660c,16,5,2,0x70},
+    {0x4a65f0,0x4a6600,0x4a660c,16,5,2,0x70},{0x4a61a8,0x4a61b8,0x4a61c4,20,5,2,0x60},   // ray-tree walk 4a6030, object s4, output sp+60 (its +204)
     {0x4a5d28,0x4a5d38,0x4a5d44,16,5,2,0x80}};   // mod028 sphere-tree walk 4a5b90 (battle 0x43), node object s0, output sp+80 (its +204)   // mod028 4a6xxx (battle 0x3f), object s0 (base a1 = s0+90), output sp+70 (its +204 = the largest)
 bool nativeBattleBasisLengths(R5900Context *c,Runtime *rt,uint32_t pc){
     if(!rt || (pc&3))return false;
@@ -4282,6 +4282,56 @@ bool nativeSphereTreeWalk(R5900Context *c,Runtime *rt,uint32_t pc){
     for(unsigned i=0;i<4;++i){regs.rows[i]=m1[i];regs.rows[4+i]=m2[i];}regs.scale=scale;regs.valid=true;
     return true;
 }
+// Battle ray-tree walk, mod028 4a6030(node a0 -> s2, ray a1 -> s1: +0 origin, +10 direction), recursive over the
+// node's children (+0, 0x20 apart, 4a637c) and, on a hit, the object's shape list (mod001 1f6eb0 -> leaf box 1f6be0 /
+// leaf sphere 1f6e10, 4a6304). Called from 4a6420 (a function-table entry). Object s4 = *(node+4).
+//   4a609c..4a60ac: SQC2 vf1..vf5 to sp+80 on entry; LQC2 them back on the misses (4a62a0.., 4a63b0.., 4a63e0..).
+//     sp+80 has no other EE reader and nothing between the walk's own blocks reads the registers (1f6eb0's leaves
+//     take the object from *358cd8 and memory), so both are no-ops natively.
+//   4a61a8..4a61c4: the 0x7f0 basis lengths of s4 (a basisLengthSites row); the scalar code caches the largest in +204.
+//   4a61fc..4a6288: vf10 = node+10 (centre, radius in w), vf1..vf4 = s4+150, vf6 = origin, vf7 = direction, vf5.x = +204;
+//     sp+70 = (centre.xyz, |e|^2 - (r * k)^2) with c = rows . centre (w by 1), v = c - origin, t = max(v . d, 0) and
+//     e = v - d * t / (d . d) (the closest point of the ray). ps2f, nearest.
+bool nativeBattleRayWalk(R5900Context *c,Runtime *rt,uint32_t pc){
+    if((pc&3) || !rt || pc<0x4a609c || pc>0x4a63f0)return false;
+    static constexpr std::pair<uint32_t,uint32_t> block[]={{0x4a61fc,0xd88a0000},{0x4a6200,0xd8610000},{0x4a6204,0xd8620010},{0x4a6208,0xd8630020},{0x4a620c,0xd8640030},
+        {0x4a6210,0xda260000},{0x4a6214,0xd8470000},{0x4a6218,0x48a82800},{0x4a621c,0x4bea09bc},{0x4a6220,0x4bea10bd},{0x4a6224,0x4bea18be},{0x4a6228,0x4be022cb},
+        {0x4a622c,0x4bc73d2a},{0x4a6230,0x4a255298},{0x4a6234,0x4bc65b2c},{0x4a6238,0x4a2a52aa},{0x4a623c,0x4a3401bc},{0x4a6240,0x4a3400bd},{0x4a6244,0x4a34050a},
+        {0x4a6248,0x4bc7636a},{0x4a624c,0x4a2d01bc},{0x4a6250,0x4a2d00bd},{0x4a6254,0x4bf403bc},{0x4a6258,0x4a2d034a},{0x4a625c,0x4a206b50},{0x4a6264,0x4bc061bf},
+        {0x4a6268,0x4bcd3b9b},{0x4a626c,0x4a0003bf},{0x4a6270,0x4bc073a5},{0x4a6274,0x4bce736a},{0x4a6278,0x4a2d01bc},{0x4a627c,0x4a2d00bd},{0x4a6280,0x4a2d034a},
+        {0x4a6284,0x4a2a6aac},{0x4a6288,0xf84a0000}};
+    static constexpr uint32_t frames[]={0x4a609c,0x4a62a0,0x4a63b0,0x4a63e0};   // spill, then the three restores (vf1..vf5)
+    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    for(const uint32_t f:frames)if(pc>=f && pc<=f+16){
+        const uint32_t k=(pc-f)/4,expected=(f==frames[0]?0xf8400000u:0xd8400000u)|((k+1)<<16)|(k*16);
+        if(word!=expected)return false;   // another overlay at these addresses
+        if(!c)throw std::runtime_error("native battle ray walk has no CPU record");
+        if(c->r[2].uw[0]!=c->r[29].uw[0]+0x80)throw std::runtime_error("native battle ray walk spill escaped its frame");
+        return true;}
+    const auto site=std::find_if(std::begin(block),std::end(block),[&](auto &x){return x.first==pc;});
+    if(site==std::end(block) || word!=site->second)return false;
+    if(!c)throw std::runtime_error("native battle ray walk has no CPU record");
+    const auto stack=c->r[29].uw[0],node=c->r[18].uw[0],ray=c->r[17].uw[0],object=c->r[20].uw[0];
+    if(pc<=0x4a6214 && (c->r[4].uw[0]!=node+0x10 || c->r[3].uw[0]!=object+0x150 || c->r[2].uw[0]!=ray+0x10))
+        throw std::runtime_error("native battle ray walk escaped its records");
+    if(pc!=0x4a6288)return true;
+    if(c->r[2].uw[0]!=stack+0x70)throw std::runtime_error("native battle ray walk destination mismatch");
+    constexpr uint32_t one=0x3f800000u;
+    std::array<VuWords,4> rows;for(unsigned i=0;i<4;++i)rows[i]=vuWords(rt,object+0x150+16*i);
+    const auto centre=vuWords(rt,node+0x10),origin=vuWords(rt,ray),d=vuWords(rt,ray+0x10);
+    uint32_t k;std::memcpy(&k,record(rt,object+0x204,4),4);
+    uint32_t v[3],dd[3],vd[3];
+    for(unsigned i=0;i<3;++i){const auto t=vuAdd(vuAdd(vuAdd(vuMul(rows[0][i],centre[0]),vuMul(rows[1][i],centre[1])),vuMul(rows[2][i],centre[2])),vuMul(rows[3][i],one));
+        v[i]=vuSub(t,origin[i]);dd[i]=vuMul(d[i],d[i]);vd[i]=vuMul(v[i],d[i]);}
+    auto radius=vuMul(centre[3],k);radius=vuMul(radius,radius);
+    const auto dot=[&](const uint32_t *x){return vuAdd(vuAdd(vuMul(one,x[0]),vuMul(one,x[1])),vuMul(one,x[2]));};
+    uint32_t f=0;const auto q=bozo::ps2f::div(one,dot(dd),f);
+    auto t=dot(vd);
+    if((t>>31) && (t&0x7fffffffu))t=0;   // VMAX.w with vf0.x: zeros compare equal (-0 stays), negatives lose
+    uint32_t e[3],e2[3];for(unsigned i=0;i<3;++i){e[i]=vuSub(vuMul(v[i],one),vuMul(vuMul(d[i],t),q));e2[i]=vuMul(e[i],e[i]);}
+    VuWords out=centre;out[3]=vuSub(dot(e2),radius);
+    std::memcpy(record(rt,stack+0x70,16),out.data(),16);return true;
+}
 struct ShapeSite{uint32_t pc,word;};
 constexpr ShapeSite battleShapeSites[]={
     {0x4f5754,0xd86a0000},{0x4f5758,0xda090040},{0x4f575c,0xda0b0000},{0x4f5760,0xd8810000},{0x4f5764,0xd8820010},{0x4f5768,0x4a295298},{0x4f576c,0xd8830020},{0x4f5770,0xd8840030},{0x4f5774,0x4bea09bc},{0x4f5778,0x4bea10bd},{0x4f577c,0x4bea18be},{0x4f5780,0x4be0230b},{0x4f5784,0x4bcb632c},{0x4f5788,0x4a2b52a8},{0x4f578c,0x4bcc632a},{0x4f5790,0x4a2a52aa},{0x4f5794,0x4b000343},{0x4f5798,0x4b0c603d},{0x4f579c,0x4b0c68be},{0x4f57a0,0x4b0a6b0f},{0x4f57a4,0xfa0c0040},
@@ -4553,7 +4603,9 @@ Ps2Lanes ps2Transform(const Ps2Rows &m,const Ps2Lanes &v){Ps2Lanes out;
 // direction); stores {S.xyz, distance} to its frame, returns distance <= 0.
 bool nativeLeafSphere(R5900Context *c,Runtime *rt,uint32_t pc){
     if(pc<0x1f6e18 || pc>0x1f6e74 || (pc&3) || pc==0x1f6e70)return false;
-    if(!c || c->r[31].uw[0]!=0x1f724c || c->r[4].uw[0]!=c->r[16].uw[0]+0x10)throw std::runtime_error("native collision sphere escaped its triangle loop");
+    // From the walk 1f6f40 (node s0) or through 1f6eb0 (node a3; the battle ray walk 4a6030's hit path).
+    if(!c || !((c->r[31].uw[0]==0x1f724c && c->r[4].uw[0]==c->r[16].uw[0]+0x10) || (c->r[31].uw[0]==0x1f6f18 && c->r[4].uw[0]==c->r[7].uw[0]+0x10)))
+        throw std::runtime_error("native collision sphere escaped its triangle loop");
     if(pc!=0x1f6e74)return true;
     if(c->r[2].uw[0]!=c->r[29].uw[0])throw std::runtime_error("native collision sphere frame mismatch");
     const auto in=leafInputs(rt);const auto sphere=leafRecord(rt,c->r[4].uw[0]),point=leafRecord(rt,c->r[5].uw[0]),direction=leafRecord(rt,c->r[5].uw[0]+0x10);
@@ -4578,7 +4630,7 @@ bool nativeLeafBox(R5900Context *c,Runtime *rt,uint32_t pc){
     if(pc<0x1f6be4 || pc>0x1f6de0 || (pc&3))return false;
     static constexpr uint32_t stores[]={0x1f6c54,0x1f6c58,0x1f6cb4,0x1f6cb8,0x1f6d10,0x1f6d14,0x1f6d68,0x1f6da8,0x1f6de0};
     // Only VU instructions reach here; EE words in the range are compiled.
-    if(!c || c->r[31].uw[0]!=0x1f7238 || c->r[4].uw[0]!=c->r[5].uw[0]+0x10 || c->r[6].uw[0]!=c->r[17].uw[0])
+    if(!c || (c->r[31].uw[0]!=0x1f7238 && c->r[31].uw[0]!=0x1f6f04) || c->r[4].uw[0]!=c->r[5].uw[0]+0x10 || c->r[6].uw[0]!=c->r[17].uw[0])   // 1f6f04: through 1f6eb0
         throw std::runtime_error("native collision box escaped its triangle loop");
     unsigned stage=99;for(unsigned i=0;i<9;++i)if(pc==stores[i])stage=i;
     if(stage==99)return true;
@@ -10176,6 +10228,7 @@ bool nativeMathInstruction(uint8_t *,R5900Context *c,Runtime *rt,uint32_t pc){
     if(CLAIM(nativeBattleShapeTree))return true;
     if(CLAIM(nativeBattleObjectOverlap))return true;
     if(CLAIM(nativeSphereTreeWalk))return true;
+    if(CLAIM(nativeBattleRayWalk))return true;
     if(CLAIM(nativePointTreeWalk))return true;
     if(CLAIM(nativeBattleAdvance))return true;
     if(CLAIM(nativeBattleRecordShift))return true;

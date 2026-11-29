@@ -1079,6 +1079,7 @@ void siteAudit(Runtime *rt,const std::string &spec){
     const auto comma=spec.find(',');if(comma==std::string::npos)throw std::runtime_error("VP2S_BOZO_SITE_AUDIT=<images dir>,<out file>");
     const std::filesystem::path dir=spec.substr(0,comma);FILE *out=std::fopen(spec.substr(comma+1).c_str(),"w");
     if(!out)throw std::runtime_error("site audit: cannot write the out file");
+    FILE *takenOut=std::fopen((spec.substr(comma+1)+".taken").c_str(),"w");   // each taken site: step and what it threw
     const auto load=[&](const std::filesystem::path &elf){
         std::ifstream in(elf,std::ios::binary);std::vector<uint8_t> d((std::istreambuf_iterator<char>(in)),{});
         if(d.size()<0x34)return;
@@ -1098,13 +1099,15 @@ void siteAudit(Runtime *rt,const std::string &spec){
         std::ifstream in(ext);std::string line,kind,at;size_t moduleOpen=0,moduleTotal=0;
         while(std::getline(in,line)){std::istringstream fields(line);if(!(fields>>kind>>at) || kind!="native")continue;const uint32_t pc=uint32_t(std::stoul(at,nullptr,16));++moduleTotal;
             uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
-            R5900Context blank{};blank.r[29].uw[0]=0x1fff000;blank.pc=pc;bool taken=false;
-            for(size_t i=0;i<kNativeSteps && !taken;++i){
-                try{if(nativeSteps[i](rt->memory.ram(),&blank,rt,pc))taken=true;}catch(...){taken=true;}}
-            if(!taken){++moduleOpen;std::fprintf(out,"%s %x %08x\n",name.c_str(),pc,word);}}
+            R5900Context blank{};blank.r[29].uw[0]=0x1fff000;blank.pc=pc;bool taken=false;std::string why;size_t step=0;
+            for(size_t i=0;i<kNativeSteps && !taken;++i){step=i;
+                try{if(nativeSteps[i](rt->memory.ram(),&blank,rt,pc))taken=true;}
+                catch(const std::exception &e){taken=true;why=e.what();}catch(...){taken=true;why="(other)";}}
+            if(!taken){++moduleOpen;std::fprintf(out,"%s %x %08x\n",name.c_str(),pc,word);}
+            else if(takenOut)std::fprintf(takenOut,"%s %x %08x %zu %s\n",name.c_str(),pc,word,step,why.substr(0,120).c_str());}
         total+=moduleTotal;open+=moduleOpen;
         if(moduleOpen)std::fprintf(stderr,"[vp2s:site-audit] %s: %zu of %zu sites not ported\n",name.c_str(),moduleOpen,moduleTotal);}
-    std::fclose(out);std::fprintf(stderr,"[vp2s:site-audit] %zu of %zu sites not ported\n",open,total);
+    std::fclose(out);if(takenOut)std::fclose(takenOut);std::fprintf(stderr,"[vp2s:site-audit] %zu of %zu sites not ported\n",open,total);
 }
 bool dispatchNativeInstruction(uint8_t *ram,R5900Context *ctx,Runtime *rt,uint32_t pc) {
     if(!siteCounts.path)return dispatchNativeInstructionTimed(ram,ctx,rt,pc);

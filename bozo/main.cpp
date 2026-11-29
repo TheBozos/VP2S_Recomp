@@ -1170,13 +1170,13 @@ bool watchedNativeInstruction(uint8_t *ram,R5900Context *ctx,Runtime *rt,uint32_
 namespace {
 std::atomic<const R5900Context *> profileContext{nullptr};std::atomic<uint64_t> profileFrame{0};
 struct SamplingProfiler{
-    HANDLE target=nullptr;std::atomic<bool> stop{false};std::thread worker;std::string path;uint64_t from=0;
+    HANDLE target=nullptr;std::atomic<bool> stop{false};std::thread worker;std::string path;uint64_t from=0,to=~0ull;
     std::map<uint64_t,uint64_t> host;std::map<uint32_t,uint64_t> guest,caller,outside;uint64_t samples=0;
     void start(const char *out,uint64_t first){path=out;from=first;
         DuplicateHandle(GetCurrentProcess(),GetCurrentThread(),GetCurrentProcess(),&target,0,FALSE,DUPLICATE_SAME_ACCESS);
         timeBeginPeriod(1);
         worker=std::thread([this]{const auto base=uint64_t(GetModuleHandleW(nullptr));
-            while(!stop){Sleep(1);if(profileFrame<from)continue;
+            while(!stop){Sleep(1);if(profileFrame<from || profileFrame>to)continue;
                 if(SuspendThread(target)==DWORD(-1))continue;CONTEXT ctx{};ctx.ContextFlags=CONTEXT_CONTROL;
                 if(GetThreadContext(target,&ctx)){++host[ctx.Rip-base];if(const auto *c=profileContext.load()){++guest[c->pc];++caller[c->r[31].uw[0]];if(ctx.Rip-base>=0x10000000)++outside[c->pc];}++samples;}
                 ResumeThread(target);}});}
@@ -1331,9 +1331,18 @@ int main(int argc,char **argv) {
             const char *from=std::getenv("VP2S_BOZO_PROFILE_FROM");
             auto previous=host.native.onFrame;
             host.native.onFrame=[previous](uint64_t frame,const R5900Context *ctx){profileFrame=frame;profileContext=ctx;if(previous)previous(frame,ctx);};
+            if(const char *until=std::getenv("VP2S_BOZO_PROFILE_TO"))profiler.to=std::stoull(until);
             profiler.start(out,from?std::stoull(from):0);
         }
 #endif
+        if(const char *slow=std::getenv("VP2S_BOZO_SLOW_FRAMES")){
+            // Diagnostic: every game frame that took longer than <ms> of host time (load stalls).
+            const double limit=std::stod(slow);auto previous=host.native.onFrame;
+            host.native.onFrame=[previous,limit,last=std::chrono::steady_clock::now()](uint64_t frame,const R5900Context *ctx)mutable{
+                const auto now=std::chrono::steady_clock::now();const double ms=std::chrono::duration<double,std::milli>(now-last).count();last=now;
+                if(ms>limit)std::fprintf(stderr,"[vp2s:slow] frame %llu took %.1f ms\n",(unsigned long long)frame,ms);
+                if(previous)previous(frame,ctx);};
+        }
         if(const char *at=std::getenv("VP2S_BOZO_TRACE_MODELS_AT")){
             // Diagnostic only: every model batch (texture, palette, colours, box) of one frame.
             const uint64_t traced=std::stoull(at);auto previous=host.native.onFrame;
@@ -1362,11 +1371,25 @@ int main(int argc,char **argv) {
             // renderer publishes, the PC's gamepads and keyboard as the pads, the mixer's samples played.
             bozo::app::DevicePad pad;
             if(options.padScript.empty() && !hiddenWindow)host.native.libraries().pad.input=&pad;
-            bozo::app::AudioDevice audio;
+            // The speakers' queue: 64 ms (the engine's default 32). A map change still has frames of about 26 ms
+            // (2026-11-29, warp 79 -> 13), and the sound is made on the game's frames, so a 32 ms queue ran dry for 17 ms
+            // (the crackle the user heard); the hidden window's queue model shows 0 ms missing at 64.
+            bozo::app::AudioOptions audioOptions;audioOptions.latencyMs=64;audioOptions.maxQueueMs=128;
+            bozo::app::AudioDevice audio(audioOptions);
             // A test run plays nothing on the PC's speakers: it counts the samples and their loudest.
             uint64_t testSamples=0;int testPeak=0;
+            // A test run also models the speakers' queue for a few targets (the AudioDevice's start and drop rules,
+            // drained at 48 kHz in real time): the milliseconds a player would hear missing (underrun) or dropped.
+            struct QueueModel{double target,max,level=0;bool started=false,dropping=false;double underrunMs=0,droppedMs=0;};
+            std::vector<QueueModel> models{{32,64},{48,96},{64,128}};auto lastPush=std::chrono::steady_clock::now();
             if(hiddenWindow)host.native.onAudio=[&](uint64_t,const int16_t *samples,size_t count){testSamples+=count;
-                for(size_t k=0;k<2*count;++k)testPeak=std::max(testPeak,std::abs(int(samples[k])));};
+                for(size_t k=0;k<2*count;++k)testPeak=std::max(testPeak,std::abs(int(samples[k])));
+                const auto now=std::chrono::steady_clock::now();const double elapsed=std::chrono::duration<double,std::milli>(now-lastPush).count();lastPush=now;
+                for(auto &m:models){
+                    if(m.started){m.level-=elapsed;if(m.level<0){m.underrunMs-=m.level;m.level=0;}}
+                    const double added=count/48.0;
+                    if(m.level>m.max || (m.dropping && m.level>m.target)){m.dropping=true;m.droppedMs+=added;continue;}
+                    m.dropping=false;m.level+=added;if(!m.started && m.level>=m.target)m.started=true;}};
             else if(audio.open())host.native.onAudio=[&audio](uint64_t,const int16_t *samples,size_t count){audio.push(samples,count);};
             else std::fprintf(stderr,"[vp2s:window] no audio device: the game plays without sound\n");
             // Frames held to 60 a second at most; a slower frame is not held.
@@ -1475,6 +1498,8 @@ int main(int argc,char **argv) {
             audio.close();
             if(hiddenWindow)std::fprintf(stderr,"[vp2s:window] sound: %llu stereo frames at 48 kHz (%.1f s), peak %d\n",
                                          (unsigned long long)testSamples,testSamples/48000.0,testPeak);
+            if(hiddenWindow)for(const auto &m:models)std::fprintf(stderr,"[vp2s:window] speakers' queue %.0f ms (max %.0f): %.1f ms missing, %.1f ms dropped\n",
+                                                                 m.target,m.max,m.underrunMs,m.droppedMs);
             const auto &stats=host.native.stats();
             std::fprintf(stderr,"[vp2s:bozo] frames=%llu libraries=%llu end=%s\n",(unsigned long long)frames,(unsigned long long)stats.libraryCalls,
                          failure.empty()?host.native.endReason().c_str():"native boundary");

@@ -1132,6 +1132,31 @@ bool nativeBattleCameraProjection(R5900Context *c,Runtime *rt,uint32_t pc){
     const auto result=program0Projection(state,"battle camera");std::memcpy(record(rt,c->r[(store>>21)&31].uw[0],16),result.data(),16);
     state.loaded=0;state.point=false;return true;
 }
+// Tutorial battle projection, mod030 (function around 5151bc; the user's play, tutorial battle): LQC2 vf1..vf4 = the
+// camera rows at *(*(*36d880+80)+18) (515224..515230), then mod028 3fe460 (a getter: jr ra, no COP2) gives the point
+// in v0: LQC2 vf5 = 0(v0) (51523c), VCALLMS 0 (515248), CFC2.I t1/vi0 (51524c), SQC2 vf6 to 0(v0 = sp+180) (515254).
+FlareProjection &tutorialProjection(const Runtime *rt){static std::map<const Runtime *,FlareProjection> states;return states[rt];}
+bool nativeTutorialProjection(R5900Context *c,Runtime *rt,uint32_t pc){
+    static constexpr std::pair<uint32_t,uint32_t> sites[]={{0x515224,0xd8410000},{0x515228,0xd8420010},{0x51522c,0xd8430020},{0x515230,0xd8440030},
+        {0x51523c,0xd8450000},{0x515248,0x4a000038},{0x51524c,0x48490001},{0x515254,0xf8460000}};
+    if((pc&3) || !rt || pc<0x515224 || pc>0x515254)return false;
+    const auto site=std::find_if(std::begin(sites),std::end(sites),[&](auto &x){return x.first==pc;});
+    if(site==std::end(sites))return false;
+    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    if(word!=site->second)return false;   // another overlay at these addresses
+    if(!c)throw std::runtime_error("native tutorial projection has no CPU record");
+    auto &state=tutorialProjection(rt);const auto stack=c->r[29].uw[0];
+    if(pc<=0x515230){const unsigned k=(pc-0x515224)/4;if(k==0){state.loaded=0;state.point=false;}
+        else if(state.loaded!=(1u<<k)-1)throw std::runtime_error("native tutorial projection rows out of order");
+        std::memcpy(state.rows[k],record(rt,c->r[2].uw[0]+16*k,16),16);for(float &x:state.rows[k])x=vu0Input(x);state.loaded|=1u<<k;return true;}
+    if(pc==0x51523c){std::memcpy(state.v,record(rt,c->r[2].uw[0],16),16);for(float &x:state.v)x=vu0Input(x);state.point=true;return true;}
+    if(pc==0x515248)return true;
+    if(pc==0x51524c){c->r[9].ud[0]=0;return true;}
+    if(c->r[2].uw[0]!=stack+0x180)throw std::runtime_error("native tutorial projection destination mismatch");
+    if(state.loaded!=15 || !state.point)throw std::runtime_error("native tutorial projection stored without its rows and point");
+    const auto result=program0Projection(state,"tutorial");std::memcpy(record(rt,stack+0x180,16),result.data(),16);
+    state.loaded=0;state.point=false;return true;
+}
 // Battle unit projection, mod028 4d10a0: LQC2 vf1..vf4 = the camera rows at
 // *(*(*36d880+80)+18) once (4d1140..4d114c), then for each of 4 units: LQC2 vf5 = sp+80
 // (4d11e0), VCALLMS 0, CFC2.I t1/vi0, SQC2 vf6 to sp+70 (4d11f8): program 0 (see
@@ -8039,11 +8064,17 @@ BoxFrustumStores boxFrustumStores(const std::array<std::array<uint32_t,4>,5> &bo
 // The math sub-handler that claimed the last site (null: an inline block, or none). The native site
 // dispatcher keeps it per (site, instruction word) and calls it directly the next time (bozo/main.cpp).
 NativeMathSite mathClaimer=nullptr;
+// A site the cascade's inline blocks handle (no named sub-handler) is called again through mathInline: the cascade
+// with its named sub-handlers skipped, so only its inline blocks run, in order. The sub-handlers decline by site and
+// word (the stateful ones are kept off the direct path below); VP2S_BOZO_SITE_VERIFY=1 checks the claimant.
+bool mathInlineEntry=false;
+bool nativeMathInstruction(uint8_t *,R5900Context *c,Runtime *rt,uint32_t pc);
+bool mathInline(R5900Context *c,Runtime *rt,uint32_t pc){mathInlineEntry=true;return nativeMathInstruction(nullptr,c,rt,pc);}
 // Sub-handlers whose declines depend on more than the site and its word (recorded calls, loaded state,
 // code words around the site) are not called directly: their sites go through the whole cascade.
 NativeMathSite nativeMathClaimer(){
     if(mathClaimer==&nativeMarkerProjection || mathClaimer==&nativeBattleCameraProjection)return nullptr;
-    return mathClaimer;}
+    return mathClaimer?mathClaimer:&mathInline;}
 bool trigSite(R5900Context *c,Runtime *rt,uint32_t pc){return nativeTrigInstruction(nullptr,c,rt,pc);}
 bool objectMathSite(R5900Context *c,Runtime *rt,uint32_t pc){return nativeObjectMathInstruction(nullptr,c,rt,pc);}
 // Retired words of the cascade (the original instruction's work is done elsewhere or not needed), as named
@@ -9579,7 +9610,7 @@ bool mathBlock72(R5900Context *c,Runtime *rt,uint32_t pc){
     }
     return false;
 }
-#define CLAIM(f) (f(c,rt,pc) && (mathClaimer=&f,true))
+#define CLAIM(f) (!skipClaims && f(c,rt,pc) && (mathClaimer=&f,true))
 namespace{std::map<const Runtime *,std::set<uint32_t>> &builtPalettes(){static std::map<const Runtime *,std::set<uint32_t>> built;return built;}}
 bool nativeBonePaletteBuilt(const Runtime *rt,uint32_t palette){const auto &b=builtPalettes();const auto it=b.find(rt);return it!=b.end() && it->second.contains(palette&0x1ffffff);}
 void nativeBonePaletteWritten(const Runtime *rt,uint32_t palette){builtPalettes()[rt].insert(palette&0x1ffffff);}
@@ -10058,6 +10089,8 @@ std::optional<bool> nativeChainPushInstruction(R5900Context *c,Runtime *rt,uint3
     return false;   // the original lui runs
 }
 bool nativeMathInstruction(uint8_t *,R5900Context *c,Runtime *rt,uint32_t pc){
+    // mathInline's call: the named sub-handlers, which declined this site before, are skipped (this frame only).
+    const bool skipClaims=std::exchange(mathInlineEntry,false);
     mathClaimer=nullptr;
     if(CLAIM(nativeBattleTableScale))return true;
     if(CLAIM(nativeForceField))return true;
@@ -10131,6 +10164,7 @@ bool nativeMathInstruction(uint8_t *,R5900Context *c,Runtime *rt,uint32_t pc){
     if(CLAIM(nativeBattlePointScale))return true;
     if(CLAIM(nativeBattleTaskColours))return true;
     if(CLAIM(nativeBattleUnitProjection))return true;
+    if(CLAIM(nativeTutorialProjection))return true;
     if(CLAIM(nativeBattleCameraProjection))return true;
     if(CLAIM(nativeBattleLeafProjection))return true;
     if(CLAIM(nativeBattleSegmentDirection))return true;

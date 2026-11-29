@@ -37,6 +37,31 @@ The earlier VP2S face/shading and general brightness comparisons remain open.
   - They were captured with `VP2S_BOZO_CAPTURE_ASSETS` and converted with `tools/vp2_meshes.py`.
   - The offline route for file 2592 is still to be found (found 2026-11-29, see "Disc file 2592 offline").
 
+### Map-change stalls, the sound's crackle and the tutorial battle (2026-11-29)
+
+- **User report:** fps drops on every map change, and the sound crackles. Measured: a warp 79 -> 13 had load frames of
+  47, 29, 22, 91 and 31 ms. The sound is made on the game's frames, so a 32 ms speakers' queue ran dry for 93 ms.
+- **Cause (`VP2S_BOZO_SITE_COUNTS`, two runs ending before and after the load):** native sites cost 198 ms in those 9
+  frames. About 40 sites of the object matrix code (2492ac..249378) and other blocks inline in
+  `nativeMathInstruction` (1fc6dc.., 211fb8.., ...) took ~2700 cycles a call: an inline block has no named
+  sub-handler, so the site cache had nothing to call directly and every visit walked the whole cascade.
+- **Fix, `mathInline`:** a site the inline blocks handle is cached with `mathInline`, the cascade with its named
+  sub-handlers skipped (they declined the site before; the stateful ones stay off the direct path). The 9 load frames
+  went from 198 to 72 ms of native sites, the worst frame from 91 to 26 ms. Every scene is faster: on the 1500-frame
+  bench (start-up included) map 79 10.4 -> 6.8 s, map 13 12.1 -> 8.8 s, encounter 0x89 17.1 -> 13.2 s, battle 0x18
+  13.1 -> 11.5 s. End RAM is identical in all 7 bench scenes, and `VP2S_BOZO_SITE_VERIFY=1` finds no claimant
+  mismatch (bench `D:/BozoScratch/VP2S/perf/scenes.sh`).
+- **Speakers' queue 64 ms** (`AudioOptions`, the engine's default 32). The hidden window now models the queue for
+  32 / 48 / 64 ms (start and drop rules, drained in real time) and prints the milliseconds missing. On the warp: 17.3 /
+  0.6 / 0.
+- **Diagnostics:** `VP2S_BOZO_SLOW_FRAMES=<ms>` lists frames slower than that, with cached and cascade site calls;
+  `VP2S_BOZO_PROFILE_TO=<frame>` ends the profile window.
+- **Tutorial battle stop (user's play, frame ~10700): mod030 515224, `nativeTutorialProjection`.** Camera rows at
+  *(*(*36d880+80)+18) in vf1..vf4, the point from mod028 3fe460 (a getter, no COP2) in vf5, program 0, vf6 to
+  sp+180. Not reproduced here (the user's route from boot); the words and the frame are checked.
+- **Stale checks fixed:** `vp2s-bozo-update-point` / `query-point` still expected NaN, denormal and far inputs to be
+  refused; since dd6ed52 they take PS2 float rules.
+
 ### Disc file 2592 offline: the victory models (2026-11-29)
 
 - **What the file is:** 595 voice sequences (tag word + 'SEQW', 'WAV ' and 'LIP ' chunks, decrypted by the battle

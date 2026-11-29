@@ -102,7 +102,10 @@ int main(){try{
         else if(which==6){const float bad=2;std::memcpy(rt.memory.hostPointer(stack+0x39c,4),&bad,4);}else c.r[19].ud[0]+=4;
         const auto before=c;const auto bytes=std::vector<uint8_t>(rt.memory.flat(),rt.memory.flat()+bozo::kFlatBytes);bool rejected=false;
         const auto fp=_mm_getcsr();try{vp2s::nativeMathInstruction(rt.memory.flat(),&c,&rt,0x227e0c);}catch(const std::runtime_error &){rejected=true;}
-        check(rejected && _mm_getcsr()==fp && !std::memcmp(&c,&before,sizeof(c)) && !std::memcmp(bytes.data(),rt.memory.flat(),bytes.size()));
+        // A NaN, denormal or far matrix word (which < 3) takes PS2 float rules since dd6ed52 (user 2026-11-28): accepted,
+        // the point written, CPU and FP state untouched. The other cases (site, registers, w) are still refused.
+        if(which<3)check(!rejected && _mm_getcsr()==fp && !std::memcmp(&c,&before,sizeof(c)) && std::memcmp(bytes.data(),rt.memory.flat(),bytes.size()));
+        else check(rejected && _mm_getcsr()==fp && !std::memcmp(&c,&before,sizeof(c)) && !std::memcmp(bytes.data(),rt.memory.flat(),bytes.size()));
     }
     for(bool origin:{false,true})for(unsigned which=0;which<(origin?9u:8u);++which){std::memset(rt.memory.flat(),0,bozo::kFlatBytes);std::memcpy(rt.memory.hostPointer(matrix+0x90,64),identity,64);std::memcpy(rt.memory.hostPointer(stack,16),point,16);
         if(origin)std::memset(rt.memory.hostPointer(stack,12),0,12);

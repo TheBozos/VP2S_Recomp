@@ -77,7 +77,10 @@ int main(){try{
         else if(which==5)c.r[3].ud[0]+=16;else c.r[18].ud[0]=0x1fffff0;
         const auto before=c;const auto bytes=std::vector<uint8_t>(rt.memory.flat(),rt.memory.flat()+bozo::kFlatBytes);bool rejected=false;
         const auto fp=_mm_getcsr();try{vp2s::nativeMathInstruction(rt.memory.flat(),&c,&rt,0x227f2c);}catch(const std::runtime_error &){rejected=true;}
-        check(rejected && _mm_getcsr()==fp && !std::memcmp(&c,&before,sizeof(c)) && !std::memcmp(bytes.data(),rt.memory.flat(),bytes.size()));
+        // A NaN, denormal or far point word (which 0, 1, 7) takes PS2 float rules since dd6ed52 (user 2026-11-28): accepted,
+        // the result written, CPU and FP state untouched. The other cases (registers, site) are still refused.
+        if(which<2 || which==7)check(!rejected && _mm_getcsr()==fp && !std::memcmp(&c,&before,sizeof(c)) && std::memcmp(bytes.data(),rt.memory.flat(),bytes.size()));
+        else check(rejected && _mm_getcsr()==fp && !std::memcmp(&c,&before,sizeof(c)) && !std::memcmp(bytes.data(),rt.memory.flat(),bytes.size()));
     }
     _mm_setcsr(saved);check(old.sites==now.sites && now.sites.size()==10);
     std::printf("%u bounded query-point callers, %u known homogeneous transforms, 10 sites; full W, scalar query arguments/results, CPU/RAM/FP, integer oracle, aliases and paused resumes passed\n",callers,known);return 0;

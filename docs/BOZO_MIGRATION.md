@@ -35,7 +35,27 @@ The earlier VP2S face/shading and general brightness comparisons remain open.
 - **Missing mesh packs `01060c8c00_000` and `01059a3e00_000` (victory models):** both come from disc file 2592, whose
   encryption neither `extract.py` nor `vp2_archives.py` opens. No pack key decodes its table.
   - They were captured with `VP2S_BOZO_CAPTURE_ASSETS` and converted with `tools/vp2_meshes.py`.
-  - The offline route for file 2592 is still to be found.
+  - The offline route for file 2592 is still to be found (found 2026-11-29, see "Disc file 2592 offline").
+
+### Disc file 2592 offline: the victory models (2026-11-29)
+
+- **What the file is:** 595 voice sequences (tag word + 'SEQW', 'WAV ' and 'LIP ' chunks, decrypted by the battle
+  core's job 3698f0 mode 4 with a key looked up from the tag) and, between them, 54 pack items, each a sequence and a
+  victory model chain. The model packs captured at run time all come from these items.
+- **How the game opens an item (traced on battle 0x2f, frame 66359):** the read is sector 0x20c138, 0x220 sectors
+  (`VP2S_BOZO_TRACE_DISC=<lo>-<hi>` logs reads in a sector range). mod030 4e9ba0 XORs the first 13 words with
+  `s = s * 0x10c7a5 + 0x561f` from 0x176a. mod027 366a30 then unmasks the 8-byte header with one of 39 pairs the game
+  builds at run time (pointer *0x36d8d8), takes key = byte 5 ^ 0xea and decodes the table as for any pack. 365f70 /
+  366170 decrypt the members with the pack stream cipher. Found with `VP2S_BOZO_WATCH_LIB=<address>` (the word checked
+  at each library call) and then a scratch watch around indirect calls.
+- **Offline:** `tools/vp2_archives.py` (LAYERED_FILES, outer_layer, layered_items) scans the file's sectors, undoes
+  the outer layer and finds each key from the table, as for the other packs (the run-time masks are not needed). It
+  writes 54 model chains. The 10 packs captured earlier come out byte-identical, and the other 4691 files the tool
+  writes are unchanged. Only file 2592 has such items (files 2580..2599 scanned). Test: `tools/test_vp2_archives.py`.
+- **Meshes:** 46 new `.msh` files; the 8 already converted from captures match. Battle 0x2f runs past its model load.
+- **Capture fix:** `VP2S_BOZO_CAPTURE_ASSETS` skipped a part only when a `.pack` or `.bin` of its stem existed, so it
+  saved 67 `.bin` copies of parts `extract.py` had written as `.rmac`, `.lctp` and the like. The texture index then
+  listed one twice ("duplicate native texture manifest copy"). It now skips any extension; the copies were moved out.
 
 ### Real-hit sweep: the six `=2` stops settled (2026-11-29)
 

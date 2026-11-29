@@ -807,6 +807,14 @@ public:
         if(std::getenv("VP2S_BOZO_TRACE_CALLS") && traceLibrary++<160)
             std::fprintf(stderr,"[vp2s:call] pc=%x ra=%x a0=%x a1=%x\n",target,c->r[31].uw[0],c->r[4].uw[0],c->r[5].uw[0]);
         const uint32_t a0=c->r[4].uw[0],a1=c->r[5].uw[0],a2=c->r[6].uw[0];
+        // Diagnostic: VP2S_BOZO_WATCH_LIB=<hex address> reports the library call at which the word there was found
+        // changed (the change happened in guest code since the previous library call, whose target is printed too).
+        if(static const uint32_t watch=[]{const char *v=std::getenv("VP2S_BOZO_WATCH_LIB");return v?uint32_t(std::strtoul(v,nullptr,16)):0u;}();watch){
+            static uint32_t last=0,lastTarget=0,lastRa=0;uint32_t now=0;
+            if(const auto *p=d.runtime().memory.hostPointer(watch,4))std::memcpy(&now,p,4);
+            if(now!=last)std::fprintf(stderr,"[vp2s:watch] %x: %08x -> %08x before library %x (ra=%x a0=%x a1=%x a2=%x); previous library %x ra=%x frame=%llu\n",
+                watch,last,now,target,c->r[31].uw[0],a0,a1,a2,lastTarget,lastRa,(unsigned long long)native.framesEnded());
+            last=now;lastTarget=target;lastRa=c->r[31].uw[0];}
         const uint32_t assetWorker=c->r[31].uw[0]==0x1059a8?c->r[17].uw[0]:0;
         if((target==0x132c88u || target==0x132e40u) && a2>0x2000000u)   // diagnostic: a copy/fill larger than RAM names its caller
             std::fprintf(stderr,"[vp2s:bozo] library %x size %x: ra=%x a0=%x a1=%x sp=%x s0..s3=%x %x %x %x\n",target,a2,c->r[31].uw[0],a0,a1,
@@ -822,6 +830,11 @@ public:
             if(c->r[2].uw[0]==1 && native.libraries().cd.error==0 &&
                uint64_t(native.libraries().cd.readBytes)==uint64_t(a1)*2048)
                 assets.discRead(a2,a1,a0);
+            // Diagnostic: VP2S_BOZO_TRACE_DISC=<lo>-<hi> (hex sectors) reports each read starting in that range.
+            static const auto traceDisc=[]{std::pair<uint32_t,uint32_t> r{1,0};if(const char *v=std::getenv("VP2S_BOZO_TRACE_DISC")){char *e=nullptr;
+                r.first=uint32_t(std::strtoul(v,&e,16));if(e && *e=='-')r.second=uint32_t(std::strtoul(e+1,nullptr,16));}return r;}();
+            if(a0>=traceDisc.first && a0<=traceDisc.second)
+                std::fprintf(stderr,"[vp2s:disc] read lbn=%x sectors=%x to=%x ra=%x frame=%llu\n",a0,a1,a2,c->r[31].uw[0],(unsigned long long)native.framesEnded());
         }else if(target==0x132c88u || target==0x132e40u){
             try{if(target==0x132c88u)assets.copy(a0,a1,a2,assetWorker);else assets.overwrite(a0,a2);}
             catch(const std::runtime_error &e){throw std::runtime_error(std::format("{} [asset library={:x} caller={:x} destination={:x} source/fill={:x} bytes={:x}]",e.what(),target,c->r[31].uw[0],a0,a1,a2));}

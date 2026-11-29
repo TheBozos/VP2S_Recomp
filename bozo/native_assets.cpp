@@ -9,6 +9,8 @@
 #include <fstream>
 #include <format>
 #include <limits>
+#include <map>
+#include <set>
 #include <stdexcept>
 namespace vp2s {
 namespace {
@@ -187,7 +189,13 @@ std::optional<bool> nativeAssetInstruction(uint8_t *,R5900Context *c,Runtime *rt
         const auto *bytes=rt->memory.hostPointer(begin,end-begin);if(!bytes || end-begin<4)continue;
         const auto folder=std::filesystem::path(captureAssets)/std::format("{:x}",origin.disc>>28);
         const auto stem=std::format("{:010x}_{:03}",origin.disc,origin.part);
-        if(std::filesystem::exists(folder/(stem+".pack")) || std::filesystem::exists(folder/(stem+".bin")))continue;
+        // Any extension counts: tools/extract.py names its parts by type (.rmac, .lctp, ...), and a second copy
+        // as .bin made the texture index list the part twice.
+        static std::map<std::filesystem::path,std::set<std::string>> stems;
+        auto known=stems.find(folder);
+        if(known==stems.end()){known=stems.emplace(folder,std::set<std::string>{}).first;std::error_code ec;
+            for(const auto &e:std::filesystem::directory_iterator(folder,ec))known->second.insert(e.path().stem().string());}
+        if(!known->second.insert(stem).second)continue;
         std::filesystem::create_directories(folder);
         const auto path=folder/(stem+(std::memcmp(bytes,"p@Ck",4)?".bin":".pack"));
         std::ofstream(path,std::ios::binary).write(reinterpret_cast<const char *>(bytes),end-begin);

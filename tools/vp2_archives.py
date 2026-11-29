@@ -7,6 +7,11 @@ textures had no asset. This finds each pack's k from its own table, decrypts the
 every SLZ part found in them as build/extract/assets/<nibble>/<chain disc offset:010x>_<part:03d>.<ext>, the name the
 port computes at run time from the game's own reads (port/vp2s_loads.cpp). Game data: build tree only, never committed.
 
+File 2592 (the victory models) holds 54 such packs as items at sector starts inside it, each behind an outer layer
+over its first 13 words (LAYERED_FILES, outer_layer): the header is then masked by one of 39 pairs the game builds at
+run time, which is not needed here since the table alone identifies the key. Each item is a voice sequence ('SEQW')
+and a model chain.
+
   tools/vp2_archives.py <game.iso> [--out build/extract/assets]
 
 Formats (docs/vp2_models.md):
@@ -168,6 +173,104 @@ def chains(data):
         pos = q + 16
 
 
+# Files holding packs behind an outer layer, one pack per item at a sector start inside the file (file 2592: 54
+# items, each a voice sequence 'SEQW' and a victory model chain).
+LAYERED_FILES = (2592,)
+
+
+def outer_layer(data):
+    """Undo the layer over an item's first 13 words (mod030 4e9ba0, before 366A30 unmasks the header): each word XOR'd
+    by s = s * 0x10C7A5 + 0x561F from s = 0x176A."""
+    b = bytearray(data[:0x34])
+    s = 0x176A
+    for i in range(len(b) // 4):
+        s = (s * 0x10C7A5 + 0x561F) & M
+        struct.pack_into('<I', b, 4 * i, struct.unpack_from('<I', b, 4 * i)[0] ^ s)
+    return bytes(b) + data[0x34:]
+
+
+def layered_items(d):
+    """(offset, key, entries) of every pack item in d at a sector start: the outer layer undone, its table decoded with
+    a key found as for a file (the header itself is masked by one of 39 run-time pairs; the table identifies the key)."""
+    a0s = [((k ^ 0x5E) * 29) & M for k in range(256)]
+    firsts = [(a * 2053 + 0x3619) & M for a in a0s]
+    for o in range(0, len(d) - 0x40, SECTOR):
+        w0 = struct.unpack_from('<I', outer_layer(d[o:o + 0x34]), 8)[0]
+        for k in range(256):
+            f = (w0 ^ firsts[k]) & 0x7FFFFFFF
+            if not (0x18 <= f < 0x1000 and f % 8 == 0):
+                continue
+            head = outer_layer(d[o:o + f + 8])
+            n = f // 4 - 2
+            a, w = a0s[k], []
+            for i in range(n):
+                a = (a * 2053 + 0x3619) & M
+                w.append(struct.unpack_from('<I', head, 8 + 4 * i)[0] ^ a)
+            entries = [(w[2 * i], w[2 * i + 1]) for i in range(n // 2)]
+            while len(entries) > 2 and entries[-1] == (0, 0):
+                entries.pop()
+            offsets = [e[0] & 0x7FFFFFFF for e in entries]
+            if entries[-1][1] == 0 and offsets[0] == f and all(c > b for b, c in zip(offsets, offsets[1:])) \
+                    and o + offsets[-1] <= len(d):
+                yield o, k, entries
+                break
+
+
+def write_pack(d, key, entries, disc0, out):
+    """Write every SLZ part of the pack d (key, its decoded entry table) found in its members, named by disc offset
+    (disc0: the pack's own disc byte offset); a member without a chain is kept as <offset>_raw.bin, a sequence
+    ('SEQW', voice and lip data) is not. The number of files written."""
+    written = 0
+    stream = Stream(key)
+    for i, (offset, ident) in enumerate(entries[:-1]):
+        start, end = offset & 0x7FFFFFFF, entries[i + 1][0] & 0x7FFFFFFF
+        member = d[start:end]
+        pieces = []  # (offset in the file, bytes) to scan for chains
+        if offset & 0x80000000:
+            member = stream.decrypt(member)
+        sub = nested(member) if (ident & 0xFF00) == 0x5000 else None
+        if sub:
+            # A member of type 0x5000 is a nested pack (mod028 FUN_003B6E30's slots 3..6): its own key, a fresh
+            # stream, its members holding the chains (the battle characters; the battle interface's sheets in
+            # file 1781, whose nested pack is itself an encrypted member with a plain table).
+            inner, sub = sub
+            s2 = Stream(inner)
+            for j, (soffset, _) in enumerate(sub[:-1]):
+                sstart, send = soffset & 0x7FFFFFFF, sub[j + 1][0] & 0x7FFFFFFF
+                piece = member[sstart:send]
+                if soffset & 0x80000000:
+                    piece = s2.decrypt(piece)
+                pieces.append((start + sstart, piece))
+        else:
+            pieces.append((start, member))
+        for base, piece in pieces:
+          found = False
+          for at, parts in chains(piece):
+            found = True
+            disc = disc0 + base + at
+            folder = os.path.join(out, '%x' % (disc >> 28))
+            os.makedirs(folder, exist_ok=True)
+            for n, part in enumerate(parts):
+                ext = 'pack' if part[:4] == b'p@Ck' else 'bin'
+                path = os.path.join(folder, '%010x_%03d.%s' % (disc, n, ext))
+                if not os.path.exists(path):
+                    with open(path, 'wb') as f:
+                        f.write(part)
+                    written += 1
+          if not found and len(piece) >= 0x40 and piece[:4] != b'SEQW':
+              # A member stored without compression (the battle interface's textures among them): kept as it is,
+              # <disc offset of the member:010x>_raw.bin, for the texture and mesh conversions to find.
+              disc = disc0 + base
+              folder = os.path.join(out, '%x' % (disc >> 28))
+              os.makedirs(folder, exist_ok=True)
+              path = os.path.join(folder, '%010x_raw.bin' % disc)
+              if not os.path.exists(path):
+                  with open(path, 'wb') as f:
+                      f.write(piece)
+                  written += 1
+    return written
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -194,53 +297,15 @@ def main():
         if not entries:
             continue
         packs += 1
-        stream = Stream(key)
-        for i, (offset, ident) in enumerate(entries[:-1]):
-            start, end = offset & 0x7FFFFFFF, entries[i + 1][0] & 0x7FFFFFFF
-            member = d[start:end]
-            pieces = []  # (offset in the file, bytes) to scan for chains
-            if offset & 0x80000000:
-                member = stream.decrypt(member)
-            sub = nested(member) if (ident & 0xFF00) == 0x5000 else None
-            if sub:
-                # A member of type 0x5000 is a nested pack (mod028 FUN_003B6E30's slots 3..6): its own key, a fresh
-                # stream, its members holding the chains (the battle characters; the battle interface's sheets in
-                # file 1781, whose nested pack is itself an encrypted member with a plain table).
-                inner, sub = sub
-                s2 = Stream(inner)
-                for j, (soffset, _) in enumerate(sub[:-1]):
-                    sstart, send = soffset & 0x7FFFFFFF, sub[j + 1][0] & 0x7FFFFFFF
-                    piece = member[sstart:send]
-                    if soffset & 0x80000000:
-                        piece = s2.decrypt(piece)
-                    pieces.append((start + sstart, piece))
-            else:
-                pieces.append((start, member))
-            for base, piece in pieces:
-              found = False
-              for at, parts in chains(piece):
-                found = True
-                disc = lba * SECTOR + base + at
-                folder = os.path.join(a.out, '%x' % (disc >> 28))
-                os.makedirs(folder, exist_ok=True)
-                for n, part in enumerate(parts):
-                    ext = 'pack' if part[:4] == b'p@Ck' else 'bin'
-                    path = os.path.join(folder, '%010x_%03d.%s' % (disc, n, ext))
-                    if not os.path.exists(path):
-                        with open(path, 'wb') as f:
-                            f.write(part)
-                        written += 1
-              if not found and len(piece) >= 0x40:
-                  # A member stored without compression (the battle interface's textures among them): kept as it is,
-                  # <disc offset of the member:010x>_raw.bin, for the texture and mesh conversions to find.
-                  disc = lba * SECTOR + base
-                  folder = os.path.join(a.out, '%x' % (disc >> 28))
-                  os.makedirs(folder, exist_ok=True)
-                  path = os.path.join(folder, '%010x_raw.bin' % disc)
-                  if not os.path.exists(path):
-                      with open(path, 'wb') as f:
-                          f.write(piece)
-                      written += 1
+        written += write_pack(d, key, entries, lba * SECTOR, a.out)
+    for fid in LAYERED_FILES:
+        lba, sectors = toc[fid]
+        iso.seek(lba * SECTOR)
+        d = iso.read(sectors * SECTOR)
+        for o, key, entries in layered_items(d):
+            packs += 1
+            item = outer_layer(d[o:o + (entries[-1][0] & 0x7FFFFFFF)])
+            written += write_pack(item, key, entries, lba * SECTOR + o, a.out)
     print(f'packs: {packs}, parts written: {written}')
     return 0
 

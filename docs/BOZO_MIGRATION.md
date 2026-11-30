@@ -2685,6 +2685,21 @@ correlation among frames 25 apart:
     - The title layers use gsBlend 0x44.
     - Glow added in the sky: ours 7.0 / 8.4 / 9.0, PCSX2 7.3 / 8.6 / 9.1. Before: 11.6 / 12.4 / 13.3, which the 2x
       pass doubled to about +9 too bright.
+- **Spell-cast trail check** (user: "Check the spell trail", "Build a PCSX2 cheat"):
+  - **Reaching a cast in PCSX2:** `tools/pcsx2_battle_pnach.py` writes a pnach that starts a battle like `--battle`.
+    It hooks the interpreter step 3ee288 into a code cave at 0x80200 that injects op 0x38. It worked with:
+    - a PCSX2 state saved in the Lost Forest after a route replay (`-statefile`);
+    - the left stick on the virtual pad (`tools/vpad.py` LUP...);
+    - a per-game settings file, removed afterwards.
+  - 0x58c60c turned out to be the last warp target, not the current map.
+  - **The PS2 cast** (battle 0x8f, dump 20261130180615): the trail's three passes run, but FBA_1 is 1 for every scene
+    draw, the green Heal particles included. It is 0 only for the frame clear and the trail's own passes. So no pixel
+    is below alpha 0x80, the trail image stays empty, and the frame does not change.
+  - **Ours** mirrored the particles' raw alpha into the trail's alpha image. That drew the particle quads' outlines and
+    edges as afterimages: about 30,000 pixels per cast frame, up to 300 levels.
+  - **Now:** no mirroring. Our cast frames are identical to ones with the trail skipped (`VP2S_BOZO_TRAIL_SKIP`,
+    new), like the PS2's.
+  - `tools/pcsx2_gsrender.py`: FBA ORs bit 7; it used to add 128.
 
 ### The title's glow at the frame's GS alpha (2026-11-30)
 

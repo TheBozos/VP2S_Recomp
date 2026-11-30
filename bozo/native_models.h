@@ -31,9 +31,6 @@ struct NativeModelSubmission {
     // stencil increments and decrements; the host counts them (depth GREATER,
     // no colour), then darkens where the count is not 0.
     bool shadow=false;
-    // A particle system's draw (22f160): while the spell-cast trail 1545f0 runs, the host also writes its GS alpha
-    // (alpha below 0x80, no FBA) into the trail's effect layer (native_trail.h).
-    bool effectLayer=false;
     std::vector<bozo::render::Vertex> shadowIncrement,shadowDecrement;
     // Non-zero: a model composed by this shadow owner, drawn after the owner's
     // shadow pass. On the GS the caster is drawn first but its frame alpha

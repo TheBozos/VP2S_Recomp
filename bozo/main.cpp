@@ -184,13 +184,13 @@ public:
             m.blend=bozo::render::Material::Blend::Alpha;m.gsBlend=true;m.blendA=2;m.blendB=2;m.blendC=0;m.blendD=2;m.colourMask=0xFu;m.fog=false;
             bozo::render::Renderer::instance().draw(m,batch.matrix.data(),batch.vertices.data(),batch.vertices.size(),batch.texture);}
     }
-    // Spell-cast trail 1545f0 (native_trail.h). Image 13 holds the frame's GS alpha: each frame it is used it starts as
-    // G 1, alpha 1.0 (FBA's 0x80 everywhere), and a particle system's draw writes G 0 and its own alpha (GS: the source
-    // alpha replaces the frame's). Images 14 / 15 alternate as the trail image, so last frame's stays readable.
+    // Spell-cast trail 1545f0 (native_trail.h). Image 13 holds the frame's GS alpha: each frame it is used it is G 1,
+    // alpha 1.0 (FBA's 0x80 everywhere): on the GS every scene draw sets FBA, the cast's particles included (PCSX2 dump
+    // of a battle 0x8f Heal cast: FBA_1 is 0 only for the frame clear and the trail's own passes), so nothing reaches
+    // the trail. Images 14 / 15 alternate as the trail image, so last frame's stays readable.
     static constexpr uint8_t kTrailLayer=13,kTrailImages=14;
     static_assert(kTrailLayer==kFilterAlpha);
     uint64_t trailFrame=~0ull,trailLayerFrame=~0ull;unsigned trailCurrent=0;bool trailHeld=false;
-    // Particles drawn before this frame's trail are mirrored when it ran last frame (it runs for whole casts).
     bool trailRunning(){return trailFrame!=~0ull && native.framesEnded()<=trailFrame+1;}
     void trailQuad(const bozo::render::Material &material,uint32_t colour){
         const auto target=scene.frameTarget();if(!target)throw std::runtime_error("native trail has no frame");
@@ -204,18 +204,9 @@ public:
         bozo::render::Material m;m.textured=false;m.depthTest=false;m.depthWrite=false;m.alphaBlend=false;m.blend=bozo::render::Material::Blend::Opaque;
         m.target=kTrailLayer;m.frameDepth=true;trailQuad(m,0x80008000u);
     }
-    void mirrorTrailLayer(const vp2s::NativeModelSubmission &submission){
-        if(!submission.effectLayer || !trailRunning() || scene.offscreenTarget())return;
-        prefillTrailLayer();
-        if(std::getenv("VP2S_BOZO_TRACE_QUEUES"))std::fprintf(stderr,"[vp2s:trail] effect layer object=%x batches=%zu frame=%llu\n",submission.object,submission.batches.size(),
-            static_cast<unsigned long long>(native.framesEnded()));
-        for(const auto &batch:submission.batches){auto m=batch.material;
-            // Colour 0 (A = B = D = 0), alpha the source's; the frame's depth decides what the particle covers.
-            m.target=kTrailLayer;m.targetWidth=m.targetHeight=0;m.frameDepth=true;m.depthWrite=false;m.alphaBlend=true;
-            m.blend=bozo::render::Material::Blend::Alpha;m.gsBlend=true;m.blendA=2;m.blendB=2;m.blendC=0;m.blendD=2;m.colourMask=0xFu;m.fog=false;
-            bozo::render::Renderer::instance().draw(m,batch.matrix.data(),batch.vertices.data(),batch.vertices.size(),batch.texture);}
-    }
     void drawNativeTrail(const vp2s::NativeTrail &t)override{flushDeferredModels();
+        static const bool skipTrail=std::getenv("VP2S_BOZO_TRAIL_SKIP")!=nullptr;   // diagnostic comparison only
+        if(skipTrail)return;
         using Material=bozo::render::Material;
         const auto target=scene.frameTarget();
         if(!target || scene.offscreenTarget() || target->width!=t.frameWidth || target->height!=t.frameHeight)
@@ -374,7 +365,7 @@ public:
             if(deferredOwner && deferredOwner!=submission.deferUntil)flushDeferredModels();
             deferredModels.push_back(submission);deferredOwner=submission.deferUntil;
         }
-        else{flushDeferredModels();drawModelBatches(submission);mirrorTrailLayer(submission);mirrorFilterAlpha(submission);}
+        else{flushDeferredModels();drawModelBatches(submission);mirrorFilterAlpha(submission);}
         if(std::getenv("VP2S_BOZO_TRACE_QUEUES"))std::fprintf(stderr,"[vp2s:models] native object=%x camera=%x batches=%zu shadow=%zu/%zu defer=%x\n",submission.object,submission.camera,
             submission.batches.size(),submission.shadowIncrement.size()/3,submission.shadowDecrement.size()/3,submission.deferUntil);
     }

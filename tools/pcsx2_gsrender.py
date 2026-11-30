@@ -248,7 +248,7 @@ class Render:
             out = rgb
         out = np.clip(out, 0, 255)
         fba = p['fba'] & 1
-        newa = np.minimum(a + (128 if fba else 0), 255)
+        newa = np.clip(np.floor(a + 0.5), 0, 255).astype(np.int64) | (0x80 if fba else 0)   # FBA sets bit 7
         mask = p['framereg'] >> 32
         res = dst.copy()
         for ch in range(3):

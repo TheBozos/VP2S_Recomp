@@ -9,10 +9,11 @@
 //      alpha and ALPHA 0x29 (FIX `gain`): colour = frame + old * gain / 0x80, alpha = the frame's;
 //   3. draws the image back over the frame with RGBAQ alpha `opacity`, ALPHA 0x44, ATST GREATER 0 and
 //      DATE / DATM 1: only frame pixels whose alpha is >= 0x80 change.
-// On the GS nearly every 3D draw sets FBA (alpha >= 0x80); alpha below 0x80 is left by the cast's particle
-// draws. The native frame keeps coverage alpha, so the host keeps that GS alpha in an image of its own
-// (the particle draws mirrored into it while the trail runs). Not checked against PCSX2 (user 2026-11-29:
-// "Port it unverified"): the PCSX2 save states reach no spell cast.
+// On the GS every scene draw sets FBA (alpha >= 0x80), the cast's particles included: a PCSX2 GS dump of a
+// battle 0x8f Heal cast (2026-11-30, started by a pnach) writes FBA_1 = 0 only for the frame clear and the
+// trail's own passes, and its trail image stays empty: the frame is unchanged. The host keeps the frame's GS
+// alpha in an image of its own (0x80 everywhere) and runs the three passes on it, with the same result.
+// (Mirroring the particles' own alpha into it, as first ported, drew their quads' outlines as afterimages.)
 #include "bozo/runtime.h"
 #include <cstdint>
 #include <optional>

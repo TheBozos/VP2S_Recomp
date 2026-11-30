@@ -92,6 +92,11 @@ class VirtualPad:
             if n in SPECIAL: r.bSpecial |= SPECIAL[n]
             if n == 'L2': r.bTriggerL = 255
             if n == 'R2': r.bTriggerR = 255
+            # Left stick, fully over (battles move with it, not the D-pad): LUP / LDOWN / LLEFT / LRIGHT.
+            if n == 'LUP': r.bThumbLY = 0
+            if n == 'LDOWN': r.bThumbLY = 255
+            if n == 'LLEFT': r.bThumbLX = 0
+            if n == 'LRIGHT': r.bThumbLX = 255
         if self.lib.vigem_target_ds4_update(self.client, self.target, r) != OK:
             raise RuntimeError('virtual pad update failed')
 

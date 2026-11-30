@@ -2595,12 +2595,27 @@ states keep it):
   - Cancel switches back to variant +b8 and mode −3, whose first state re-enters the main list on Cheats.
 
 **Not done:**
-- **With Sealstones unlocked** all nine slots are used. A tenth needs the fields after the array moved, so the entry is
-  not offered then (F2 > Cheats still works).
 - **The money shown** in the camp's bottom bar is read when the menu opens, so Money Max shows on the next opening.
 - **Item giving** stays in F2 > Cheats (a 751-item search does not fit a nine-row list).
 
+**With Sealstones unlocked** (user: "Yes, cover it") all nine slots are used, and a tenth would need the fields after
+the array moved. Instead the main list scrolls by one entry, through the camp's own action map:
+- **4634d0** (both set-up paths joined): with map 48db38 and nine entries, the camp gets the port's copy at 0x82200
+  ([1..9]; 0x82210 holds the scroll).
+- **461540** (`sw s0, 0xbc(s1)`, after the game's wrap):
+  - down from Data (9 → 1) scrolls instead: the map names actions 2..10 and the cursor stays on slot 9, Cheats;
+  - up from Items (1 → 9) scrolls back, or scrolls when already back;
+  - the store, the highlight, the feather and +c8 = map[s0 − 1] (461570, the map's only reader) then follow s0;
+  - the nine labels are refreshed.
+- **2f07d0** (mod001, before 2f1880): a scrolled list's slot k reads label 0xa + k + 1. Slot 9 (id 0x13) becomes
+  "Cheats" at 2f07dc.
+- Data opens its own page from the scrolled list (slot 8, action 9), so the actions follow the map.
+
 **Evidence:**
+- **Sealstones:** the same state with story flag 0x2098 set (`VP2S_BOZO_DEBUG_POKE=687b14:1800000@63360-63360`).
+  - UP shows Equip .. Data, Cheats with Cheats selected, and CROSS opens the Cheats list.
+  - CIRCLE, then DOWN wraps to Items unscrolled.
+  - UP UP CROSS opens Data (Save / Load).
 - **Forest state 63350**, SELECT at 63400, then UP (wraps to Cheats):
   - the ninth entry and its help line;
   - CROSS opens the list; Health toggles On; DOWN DOWN, CROSS CROSS: EXP x3 with its help;
@@ -2609,6 +2624,7 @@ states keep it):
 - **`vp2s-bozo-camp-cheats`:**
   - the switch off writes nothing;
   - the set-up, label, help, list switch, variant row, moves, toggles, cancel and EXP cycle;
+  - the Sealstones scroll (down from Data, inner moves, up from Items, labels k + 1, slot 9 Cheats);
   - refusals: another map, another bank, another action.
 
 ### Cheats: items and EXP; the camp menu's Items page runs native (2026-11-23)

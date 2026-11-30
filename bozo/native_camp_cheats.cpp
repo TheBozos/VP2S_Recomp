@@ -44,7 +44,16 @@ bool layoutRow(Runtime *rt,uint32_t &count){
 }
 // The camp the Cheats entry was installed in (its action map is the port's).
 bool ourCamp(Runtime *rt,uint32_t campObject){
-    uint32_t slot,map;return word(rt,camp::kCampSlot,slot) && slot==campObject && word(rt,campObject+0xc4,map) && map==camp::kMap;
+    uint32_t slot,map;return word(rt,camp::kCampSlot,slot) && slot==campObject && word(rt,campObject+0xc4,map) && (map==camp::kMap || map==camp::kSealMapCopy);
+}
+// The Sealstones list scrolled by one (Equip .. Data, Cheats): its map then names actions 2..10.
+bool scrolled(Runtime *rt,uint32_t campObject){
+    return word(rt,campObject+0xc4)==camp::kSealMapCopy && word(rt,camp::kScrolled)==1;
+}
+void putSealMap(Runtime *rt,bool scroll){
+    uint8_t map[9];for(unsigned k=0;k<9;++k)map[k]=uint8_t(k+1+(scroll?1:0));
+    if(auto *p=rt->memory.hostPointer(camp::kSealMapCopy,sizeof map))std::memcpy(p,map,sizeof map);
+    put(rt,camp::kScrolled,scroll?1:0);
 }
 uint32_t menuOf(Runtime *rt,uint32_t campObject){
     uint32_t menu,vtable;
@@ -132,9 +141,45 @@ void applyCampCheatsTable(Runtime *rt){
     if(count!=(on?9u:8u)){put(rt,row+4,on?0xd7u:0xbeu);put(rt,row+8,on?9u:8u);}
 }
 std::optional<bool> nativeCampCheatsInstruction(R5900Context *c,Runtime *rt,uint32_t pc){
-    if(pc!=camp::kSetupSite && pc!=camp::kTextSite && pc!=camp::kActionSite && pc!=camp::kRowSite && pc!=camp::kSwitchRowSite && pc!=camp::kModeSite)
+    if(pc!=camp::kSetupSite && pc!=camp::kTextSite && pc!=camp::kActionSite && pc!=camp::kRowSite && pc!=camp::kSwitchRowSite && pc!=camp::kModeSite &&
+       pc!=camp::kSealSetupSite && pc!=camp::kScrollSite && pc!=camp::kTextIdSite)
         return std::nullopt;
     if(!c || !rt)throw std::runtime_error("native camp cheats site has no CPU record");
+    if(pc==camp::kSealSetupSite){
+        // 4634d0, both set-up paths joined: with Sealstones (c0 = 9, map 48db38) the port's copy of the map, unscrolled.
+        const auto campObject=c->r[18].uw[0];
+        if(!nativeCheats().campEntry || word(rt,campObject+0xc4)!=camp::kSealMap || word(rt,campObject+0xc0)!=9)return false;
+        putPortData(rt);putSealMap(rt,false);
+        put(rt,campObject+0xc4,camp::kSealMapCopy);put(rt,camp::kCampSlot,campObject);put(rt,camp::kCursor,1);
+        return false;
+    }
+    if(pc==camp::kScrollSite){
+        // 461540 `sw s0, 0xbc(s1)`: the cursor moved from a1 to s0 (the game wraps 9 -> 1 on down, 1 -> 9 on up). The
+        // Sealstones list scrolls instead: down from Data shows Cheats under it, up from Items shows Items again.
+        const auto campObject=c->r[17].uw[0],from=c->r[5].uw[0],to=c->r[16].uw[0];
+        if(!ourCamp(rt,campObject) || word(rt,campObject+0xc4)!=camp::kSealMapCopy)return false;
+        const bool was=scrolled(rt,campObject);bool now=was;uint32_t cursor=to;
+        if(from==9 && to==1){if(!was){now=true;cursor=9;}else now=false;}
+        else if(from==1 && to==9){if(was){now=false;cursor=1;}else now=true;}
+        if(now!=was){
+            putSealMap(rt,now);
+            const uint32_t menu=menuOf(rt,campObject);
+            for(unsigned k=0;k<9;++k)refreshText(rt,menu+camp::kEntries+k*camp::kEntrySize+camp::kEntryText);
+        }
+        c->r[16].ud[0]=cursor;     // the store, the highlight (208c), the feather and +c8 = map[s0 - 1] follow it
+        return false;
+    }
+    if(pc==camp::kTextIdSite){
+        // 2f07d0, before 2f1880(display, bank a1 = s3, id a2 = s1): a scrolled Sealstones list's slot k reads label k + 1.
+        const auto element=c->r[18].uw[0],id=c->r[6].uw[0];uint32_t campObject;
+        if(!word(rt,camp::kCampSlot,campObject) || !ourCamp(rt,campObject) || !scrolled(rt,campObject))return false;
+        const uint32_t menu=word(rt,campObject+0x60);
+        if(word(rt,menu+0x2088)!=0 || element<menu+camp::kEntries+camp::kEntryText)return false;
+        const uint32_t at=element-(menu+camp::kEntries+camp::kEntryText);
+        if(at%camp::kEntrySize || at/camp::kEntrySize>8 || id!=camp::kSealFirstLabel+at/camp::kEntrySize)return false;
+        c->r[6].ud[0]=id+1;        // slot 8 reads 0x13, which the store site names Cheats
+        return false;
+    }
     if(pc==camp::kSetupSite){
         // 4634b0..4634c8 (no Sealstones yet): b8 = 1, c0 = 8, then `sw v0, 0xc4(s2)` with v0 = the map 48db48.
         const auto campObject=c->r[18].uw[0];uint32_t count,row;
@@ -178,6 +223,8 @@ std::optional<bool> nativeCampCheatsInstruction(R5900Context *c,Runtime *rt,uint
     if(!word(rt,camp::kCampSlot,campObject) || !ourCamp(rt,campObject) || bank!=word(rt,campObject+0x88))return false;
     const uint32_t menu=word(rt,campObject+0x60),variant=word(rt,menu+0x2088);
     if(id==camp::kLabelId && variant==1 && element==menu+camp::kEntries+8*camp::kEntrySize+camp::kEntryText && word(rt,menu+0x2080)==9){
+        c->r[2].ud[0]=camp::kLabel;return false;}
+    if(id==camp::kSealFirstLabel+8 && variant==0 && scrolled(rt,campObject) && element==menu+camp::kEntries+8*camp::kEntrySize+camp::kEntryText){
         c->r[2].ud[0]=camp::kLabel;return false;}
     if(variant==camp::kVariant){
         if(element==menu+camp::kTitleText && id==camp::kTitleId){c->r[2].ud[0]=kTitle;return false;}

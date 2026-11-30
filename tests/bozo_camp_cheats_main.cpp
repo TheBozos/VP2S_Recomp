@@ -84,6 +84,24 @@ int main(){try{
     c.r[18].ud[0]=campObject;c.r[2].ud[0]=0x48db38;bool refused=false;
     try{vp2s::nativeCampCheatsInstruction(&c,&rt,kSetupSite);}catch(const std::runtime_error &){refused=true;}
     check(refused,"a foreign map refused");
+    // With Sealstones: the set-up tail (4634d0) takes a copy of the map [1..9]; down from Data scrolls (cursor stays
+    // on slot 9, the map names 2..10, slot k reads label k + 1, slot 9 "Cheats"); up from Items scrolls back.
+    put(rt,menu+0x2088,0);put(rt,campObject+0xc4,kSealMap);put(rt,campObject+0xc0,9);
+    R5900Context s{};s.r[18].ud[0]=campObject;
+    check(vp2s::nativeCampCheatsInstruction(&s,&rt,kSealSetupSite)==false && word(rt,campObject+0xc4)==kSealMapCopy && word(rt,kScrolled)==0,"Sealstones set-up");
+    R5900Context m2{};m2.r[17].ud[0]=campObject;m2.r[5].ud[0]=9;m2.r[16].ud[0]=1;
+    vp2s::nativeCampCheatsInstruction(&m2,&rt,kScrollSite);
+    const uint8_t up[9]={2,3,4,5,6,7,8,9,10};
+    check(m2.r[16].uw[0]==9 && word(rt,kScrolled)==1 && !std::memcmp(rt.memory.hostPointer(kSealMapCopy,9),up,9),"down from Data scrolls");
+    check(*rt.memory.hostPointer(menu+kEntries+3*kEntrySize+kEntryText+0x119,1)==1,"scrolling refreshes the labels");
+    R5900Context t{};t.r[18].ud[0]=menu+kEntries+3*kEntrySize+kEntryText;t.r[6].ud[0]=kSealFirstLabel+3;
+    vp2s::nativeCampCheatsInstruction(&t,&rt,kTextIdSite);check(t.r[6].uw[0]==kSealFirstLabel+4,"slot 4 reads the next label");
+    t.r[6].ud[0]=0x30;vp2s::nativeCampCheatsInstruction(&t,&rt,kTextIdSite);check(t.r[6].uw[0]==0x30,"another id untouched");
+    c.r[18].ud[0]=menu+kEntries+8*kEntrySize+kEntryText;c.r[17].ud[0]=kSealFirstLabel+8;c.r[19].ud[0]=bank;c.r[2].ud[0]=0x1234;
+    vp2s::nativeCampCheatsInstruction(&c,&rt,kTextSite);check(c.r[2].uw[0]==kLabel,"scrolled slot 9 is Cheats");
+    m2.r[5].ud[0]=3;m2.r[16].ud[0]=4;vp2s::nativeCampCheatsInstruction(&m2,&rt,kScrollSite);check(m2.r[16].uw[0]==4 && word(rt,kScrolled)==1,"an inner move keeps the scroll");
+    m2.r[5].ud[0]=1;m2.r[16].ud[0]=9;vp2s::nativeCampCheatsInstruction(&m2,&rt,kScrollSite);
+    check(m2.r[16].uw[0]==1 && word(rt,kScrolled)==0 && *rt.memory.hostPointer(kSealMapCopy,1)==1,"up from Items scrolls back");
     // Off again: row 1 back to the game's 8 / 190.
     cheats.campEntry=false;vp2s::applyCampCheatsTable(&rt);check(word(rt,kLayout+0x18)==8 && word(rt,kLayout+0x14)==0xbe,"row 1 restored");
     std::puts("camp cheats: off unchanged, entry, label, help, list, mode, refusals ok");

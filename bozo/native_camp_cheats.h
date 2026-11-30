@@ -8,6 +8,7 @@
 // "Cheats", action 10. Confirm opens the Cheats list in the menu's own list widget (layout variant 11), run by a camp
 // mode of the port's own (docs/BOZO_MIGRATION.md, "The camp menu's Cheats entry").
 namespace vp2s {
+// With Sealstones unlocked the nine slots are all used: the main list scrolls (Equip .. Data, Cheats).
 // Sites (mod003): the camp set-up's action map store 4634c8, the default action 4618d8, the layout row address in
 // 463b00 / 463ec0 (463ba0, 463f44), the camp mode dispatch 4610d4; (mod001) the text string store 2f07dc.
 std::optional<bool> nativeCampCheatsInstruction(R5900Context *,Runtime *,uint32_t pc);
@@ -25,8 +26,14 @@ constexpr uint32_t kEntries=0x4e0,kEntrySize=0x310,kEntryText=0x198,kTitleText=0
 constexpr uint32_t kVariant=11;                        // the Cheats list's layout variant (the game's are 0..10)
 constexpr uint32_t kMode=0x20;                         // the Cheats list's camp mode (+d0; the game's are 0..13)
 constexpr uint32_t kRows=4,kFirstRowId=0x25,kTitleId=9;// placeholder ids the text site replaces (valid in the bank)
+// With Sealstones (all nine slots used): the main list scrolls by one entry to show Cheats as a tenth. Sites (mod003)
+// the set-up's common tail 4634d0 and the cursor store 461540; (mod001) the string lookup's id 2f07d0.
+constexpr uint32_t kSealSetupSite=0x4634d0,kScrollSite=0x461540,kTextIdSite=0x2f07d0;
+constexpr uint32_t kSealMap=0x48db38;                  // the Sealstones action map [1..9]
+constexpr uint32_t kSealFirstLabel=0xa;                // layout row 0's first label (Items .. Data: 0xa .. 0x12)
 // Port data below the game's image (the PS2 kernel's RAM; 0x80000 holds the warp snippet): saved with save states.
 constexpr uint32_t kMap=0x82000,kCampSlot=0x82010,kCursor=0x82014,kRow=0x82018,kLabel=0x82030,kHelp=0x82050;
+constexpr uint32_t kSealMapCopy=0x82200,kScrolled=0x82210;   // the scrolled list's map ([1..9] or [2..10]) and state
 // The Cheats list's rows: label and help line for the current cheat values; Confirm on a row.
 std::string rowLabel(unsigned row);
 std::string rowHelp(unsigned row);

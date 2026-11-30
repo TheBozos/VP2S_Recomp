@@ -2587,6 +2587,18 @@ correlation among frames 25 apart:
 - Diagnostics: `VP2S_BOZO_DEBUG_COLOUR_STATS=<frame>` (per-batch vertex colour means),
   `VP2S_BOZO_DEBUG_COLOUR_VERTS=<object>`, `VP2S_BOZO_DEBUG_LIGHT_OBJECT=<object>` (lights, baked colour, normal,
   factor per vertex).
+- **Further checks (user: "Keep digging"):**
+  - **Fog is the same:** over every fogged textured vertex, ours averages F = 237.2 and the dump 237.5, with the
+    same percentiles (155 / 232 / 255 / 255 / 255). The first mesh has 199.7 vs 199, and FOGCOL is 0x5f5f56 on
+    both.
+  - **Mode 1 clamps in every model image:** 02a71b3e, 6bdcaefb, bdf62eea and eff679a2, both copies each (MAXx with
+    vf00.x).
+  - **Pairing by screen position** (`VP2S_BOZO_DEBUG_COLOUR_VERTS` now prints colour / fog / screen x / y): the
+    best of our frames overlays the dump's first mesh at 3.1 px on average. At shared corners, PCSX2 shows a
+    vertex below ambient (41 against 47), but the cameras differ slightly, so culling differs too and the
+    pairing is not exact.
+  - Not resolved. Exact parity needs the same frame on both sides, e.g. a rasterizer of the dump's own draws to
+    compare draw by draw.
 - **PCSX2 save states from a replay:** temporary hotkeys on the virtual pad (L3 next slot x7, R3 save: slot 8, never
   slot 1) were added and removed again.
 

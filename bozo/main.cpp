@@ -334,14 +334,17 @@ public:
         // at that frame, to compare scene lighting with a GS dump's vertex RGBAQ.
         if(static const unsigned long long statsFrame=[]{const char *v=std::getenv("VP2S_BOZO_DEBUG_COLOUR_STATS");return v?std::strtoull(v,nullptr,10):~0ull;}();
            native.framesEnded()==statsFrame)
-            for(size_t i=0;i<submission.batches.size();++i){const auto &bt=submission.batches[i];double s[4]={};
-                for(const auto &vx:bt.vertices)for(unsigned k=0;k<4;++k)s[k]+=(vx.rgba>>(8*k))&255;
+            for(size_t i=0;i<submission.batches.size();++i){const auto &bt=submission.batches[i];double s[4]={},fogSum=0;
+                for(const auto &vx:bt.vertices){for(unsigned k=0;k<4;++k)s[k]+=(vx.rgba>>(8*k))&255;fogSum+=vx.fog;}
                 const double n=std::max<size_t>(1,bt.vertices.size());
-                std::fprintf(stderr,"[vp2s:colours] object %x batch %zu verts %zu textured %d fog %d mean %.1f %.1f %.1f %.1f\n",submission.object,i,bt.vertices.size(),
-                    int(bt.material.textured),int(bt.material.fog),s[0]/n,s[1]/n,s[2]/n,s[3]/n);
+                std::fprintf(stderr,"[vp2s:colours] object %x batch %zu verts %zu textured %d fog %d mean %.1f %.1f %.1f %.1f fogmean %.1f\n",submission.object,i,bt.vertices.size(),
+                    int(bt.material.textured),int(bt.material.fog),s[0]/n,s[1]/n,s[2]/n,s[3]/n,255*fogSum/n);
                 // VP2S_BOZO_DEBUG_COLOUR_VERTS=<hex object>: that object's vertex colours, in order.
                 if(const char *v=std::getenv("VP2S_BOZO_DEBUG_COLOUR_VERTS");v && std::strtoul(v,nullptr,16)==submission.object){
-                    std::string t;for(const auto &vx:bt.vertices)t+=std::format(" {:08x}",vx.rgba);
+                    std::string t;const auto &M=bt.matrix;
+                    for(const auto &vx:bt.vertices){const float w=M[3]*vx.x+M[7]*vx.y+M[11]*vx.z+M[15];
+                        const float sx=w?(M[0]*vx.x+M[4]*vx.y+M[8]*vx.z+M[12])/w:0,sy=w?(M[1]*vx.x+M[5]*vx.y+M[9]*vx.z+M[13])/w:0;
+                        t+=std::format(" {:08x}/{:.3f}/{:.2f}/{:.2f}",vx.rgba,vx.fog,sx,sy);}
                     std::fprintf(stderr,"[vp2s:verts] object %x batch %zu%s\n",submission.object,i,t.c_str());}}
         if(scene.offscreenTarget()){
             if(submission.shadow || submission.deferUntil)throw std::runtime_error("unported native shadow / deferred model in an offscreen target");

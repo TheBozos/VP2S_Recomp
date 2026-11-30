@@ -452,7 +452,9 @@ public:
         for(size_t i=0;i<build.sprites.size();++i){const auto &sprite=build.sprites[i];const auto vertices=vp2s::nativeUiSpriteVertices(sprite);
             const auto blend=sprite.additive?bozo::render::Material::Blend::Additive:bozo::render::Material::Blend::Alpha;
             if(build.spriteTextures.at(i)==vp2s::NativeBattleSpriteBuild::kPreviousFrame){lens.blend=blend;bozo::render::Renderer::instance().draw(lens,identity,vertices.data(),vertices.size());continue;}
-            material.textured=bool(sprite.picture);material.blend=blend;
+            // Untextured (flat polygons, bands, gauge bars): the GS writes the vertex colour itself, not x 255 / 128
+            // (PCSX2 GS dump of battle 0x8f: the AP bar's blue is 16, ours was 32).
+            material.textured=bool(sprite.picture);material.directColour=!sprite.picture;material.blend=blend;
             // TEST_2 AFAIL ZB_ONLY (battle 0x11's gauge face): every texel writes its depth, those failing the alpha
             // test only that; so a depth-only pass of the whole quad first, then the sprite as usual.
             if(sprite.depthMask){auto depth=material;depth.alphaTest=false;depth.colourMask=0;

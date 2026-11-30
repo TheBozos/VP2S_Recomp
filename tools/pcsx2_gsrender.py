@@ -2,8 +2,8 @@
 """Software render of one frame of a PCSX2 GS dump, with GS rules, for parity checks (no game data in the repo).
 
 Replays the dump's GIF stream into a GS memory image (the dump's saved memory, then every IMAGE upload: host -> local
-for PSMCT32 / PSMT8 / PSMT4), and rasterizes the triangles and sprites of one vsync-numbered frame (or a range) into
-that memory, every buffer (so post passes read what earlier passes drew), then writes one buffer out: textures (T8 / T4 / CT32 with CT32 palettes, CSM1, CSA), TEX1 bilinear,
+for PSMCT32 / CT24 / PSMT8 / PSMT4), and rasterizes the triangles and sprites of one vsync-numbered frame (or a range) into
+that memory, every buffer (so post passes read what earlier passes drew), then writes one buffer out: textures (T8 / T4 / CT32 / CT24 with CT32 palettes, CSM1, CSA), TEX1 bilinear,
 ST/Q or UV coordinates, Gouraud colour, TFX modulate / decal, fog, alpha test, depth test (GEQUAL / GREATER /
 ALWAYS), DATE, ALPHA blending with FBA. Output: the frame buffer as PNG (RGB), and the primitive count drawn.
 
@@ -73,12 +73,18 @@ class Render:
         dx, dy = (pos >> 32) & 0x7ff, (pos >> 48) & 0x7ff
         w, h = reg & 0xfff, (reg >> 32) & 0xfff
         if self.trx is None or self.trx[0] != (bb, pos, reg):
-            self.trx = [(bb, pos, reg), 0]
+            self.trx = [(bb, pos, reg), 0]; self.carry = b''
         k = self.trx[1]
         mem32 = self.mem.view(np.uint32)
         if dpsm == 0:
             words = np.frombuffer(data, dtype=np.uint32); n = min(len(words), max(w * h - k, 0))
             p = k + np.arange(n); mem32[addr32(dbp, dbw, dx + p % w, dy + p // w)] = words[:n]; self.trx[1] = k + len(words)
+        elif dpsm == 1:   # CT24: 3 bytes a pixel into a CT32 word's low 24 bits (alpha kept)
+            if not hasattr(self, 'carry'): self.carry = b''
+            raw = self.carry + bytes(data); usable = len(raw) // 3 * 3; self.carry = raw[usable:]
+            b = np.frombuffer(raw[:usable], dtype=np.uint8).reshape(-1, 3).astype(np.uint32); px = b[:, 0] | (b[:, 1] << 8) | (b[:, 2] << 16)
+            n = min(len(px), max(w * h - k, 0)); pp = k + np.arange(n); a32 = addr32(dbp, dbw, dx + pp % w, dy + pp // w)
+            mem32[a32] = (mem32[a32] & np.uint32(0xff000000)) | px[:n]; self.trx[1] = k + len(px)
         elif dpsm == 0x13:
             b = np.frombuffer(data, dtype=np.uint8); n = min(len(b), max(w * h - k, 0))
             p = k + np.arange(n); self.mem[addr8(dbp, dbw, dx + p % w, dy + p // w)] = b[:n]; self.trx[1] = k + len(b)
@@ -97,11 +103,14 @@ class Render:
             print(f'unhandled upload psm {dpsm:x}', file=sys.stderr)
 
     # ---- textures -----------------------------------------------------------------------------------------------
-    def texel_rgba(self, tex0, x, y):
+    def texel_rgba(self, tex0, x, y, texa=0x80):
         tbp, tbw, psm = tex0 & 0x3fff, (tex0 >> 14) & 0x3f, (tex0 >> 20) & 0x3f
         cbp, csa = (tex0 >> 37) & 0x3fff, (tex0 >> 56) & 0x1f
         mem32 = self.mem.view(np.uint32)
         if psm == 0: return mem32[addr32(tbp, tbw, x, y)]
+        if psm == 1:   # CT24: alpha from TEXA (TA0; AEM: 0 where RGB is 0)
+            w = mem32[addr32(tbp, tbw, x, y)] & np.uint32(0xffffff); a = np.uint32((texa & 0xff) << 24)
+            return np.where((texa >> 15) & 1 and True, np.where(w == 0, w, w | a), w | a) if (texa >> 15) & 1 else w | a
         if psm == 0x13: return self.palette(cbp, 0, 256)[self.mem[addr8(tbp, tbw, x, y)]]
         if psm == 0x14:
             a4 = addr4(tbp, tbw, x, y); return self.palette(cbp, csa, 16)[(self.mem[a4 >> 1] >> (4 * (a4 & 1))) & 15]
@@ -140,12 +149,18 @@ class Render:
         bil = (tex1 >> 5) & 1
         wms, wmt = clamp & 3, (clamp >> 2) & 3
 
-        def wrap(c, size, mode):
+        # CLAMP: 0 REPEAT, 1 CLAMP, 2 REGION_CLAMP to [MIN, MAX], 3 REGION_REPEAT (c & MIN) | MAX.
+        minu, maxu, minv, maxv = (clamp >> 4) & 0x3ff, (clamp >> 14) & 0x3ff, (clamp >> 24) & 0x3ff, (clamp >> 34) & 0x3ff
+
+        def wrap(c, size, mode, lo, hi):
             c = c.astype(np.int64)
-            return np.clip(c, 0, size - 1) if mode in (1, 2) else c % size
+            if mode == 0: return c % size
+            if mode == 1: return np.clip(c, 0, size - 1)
+            if mode == 2: return np.clip(c, lo, hi)
+            return (c & lo) | hi
 
         def fetch(x, y):
-            t = self.texel_rgba(tex0, wrap(x, tw, wms), wrap(y, th, wmt))
+            t = self.texel_rgba(tex0, wrap(x, tw, wms, minu, maxu), wrap(y, th, wmt, minv, maxv), p.get('texa', 0x80))
             return np.stack([(t >> (8 * k)) & 255 for k in range(4)], -1).astype(np.float64)
         if not bil:
             return fetch(np.floor(u), np.floor(v))

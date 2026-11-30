@@ -2712,6 +2712,23 @@ correlation among frames 25 apart:
     - Our sum is within +0.1 / +0.5 / +0.6 of PCSX2's 1db (`VP2S_BOZO_DEBUG_DOF_SHOW=6`, new).
     - Full frame: town +0.7 / +1.1 / +1.2, world map +0.5 / +0.8 / +1.4 (out of about 70 / 150).
     - What is left is the blur's shape: mixed in sign by brightness, small on average.
+- **Battle vs PCSX2** (user: "Yes, the battle comparison"):
+  - **Setup:** battle 0x8f in PCSX2, started by the pnach from the Lost Forest state, intro dumped every 30 frames.
+    PCSX2 drops dump requests while one is still being written. Ours: `--battle 0x8f` from `map79_63351r.state`,
+    paired by edge correlation (the camera is static after the intro).
+  - **Renderer fixes needed for the battle:**
+    - CT24 textures and uploads (alpha from TEXA, now recorded with each primitive);
+    - REGION_CLAMP and REGION_REPEAT (the post chain's small buffers clamp to MIN / MAX windows; ignoring them made
+      a white haze).
+    - Dump 20261130192136 then renders within about 1 of PCSX2's snapshot; its HUD font is approximate.
+  - **Results:**
+    - Scene before post: +0.06 / −0.08 / +0.01, median 0. Only the idling characters' poses differ.
+    - Post: the battle glow's threshold (0x8c) leaves nothing in this dark scene, as on the PS2. Full frame with the
+      HUD masked: −0.09 / −0.35 / −0.11.
+  - **Fixed:** untextured battle UI draws (flat polygons, bands, gauge bars) were drawn at vertex colour x 255 / 128.
+    The GS writes the vertex colour itself.
+    - The AP bar was 255 / 255 / 32 and constant (saturated). It now pulses 96..223 / 16, as on PCSX2.
+    - Fix: `directColour` for untextured battle sprites.
 
 ### The title's glow at the frame's GS alpha (2026-11-30)
 

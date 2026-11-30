@@ -142,19 +142,46 @@ public:
         };
         // One immutable native copy of the source, followed by the game's
         // successive 256,128,64,32,16 square bilinear reductions. No transport.
+        // The copy carries the frame's GS alpha (image kFilterAlpha, mirrored while the filter runs). A frame with no model
+        // drawn before the filter (its first, the title's movie) keeps 1.0: the camera clear's 0x7f there. The reductions keep it (GS: no blending writes the source alpha). Each layer
+        // then blends at its vertex alpha times that alpha, as on the GS: the title's sky leaves 0x40 there (its second
+        // pass, vertex alpha 0x40 over a palette of alpha 0x80), so a layer adds half what alpha 1.0 would.
         bozo::render::Material material;material.textured=false;material.depthTest=false;material.depthWrite=false;
         material.blend=bozo::render::Material::Blend::Opaque;material.alphaBlend=false;material.fromFrame=1;
         material.target=6;material.nearest=true;renderer.setTargetSize(6,uint16_t(target->width),uint16_t(target->height));draw(material,0x80808080);
+        if(filterAlphaFrame==native.framesEnded()){
+            auto alpha=material;alpha.source=kFilterAlpha;alpha.blend=bozo::render::Material::Blend::AlphaOnly;draw(alpha,0x80808080);}
+        material.alphaBlend=true;material.blend=bozo::render::Material::Blend::Alpha;material.gsBlend=true;
+        material.blendA=0;material.blendB=2;material.blendC=2;material.blendD=2;material.blendFix=0x80;   // Cs, alpha the source's
         for(unsigned i=0;i<filter.levels;++i){const auto side=256u>>i;renderer.setTargetSize(uint8_t(i+1),side,side);
             material.source=i?uint8_t(i):6;material.target=uint8_t(i+1);material.nearest=false;draw(material,0x80808080);}
-        material.target=0;material.alphaBlend=true;material.blend=bozo::render::Material::Blend::Alpha;
+        material.gsBlend=false;material.target=0;material.alphaBlend=true;material.blend=bozo::render::Material::Blend::Alpha;
         for(const auto &layer:filter.layers){material.source=uint8_t(layer.level+1);draw(material,layer.colour);}
-        if(std::getenv("VP2S_BOZO_TRACE_QUEUES"))std::fprintf(stderr,"[vp2s:filter] native object=%x levels=%u layers=%zu\n",filter.object,filter.levels,filter.layers.size());
+        filterFrame=native.framesEnded();
+        if(std::getenv("VP2S_BOZO_TRACE_QUEUES"))std::fprintf(stderr,"[vp2s:filter] native object=%x levels=%u layers=%zu alpha=%s\n",filter.object,filter.levels,
+            filter.layers.size(),filterAlphaFrame==native.framesEnded()?"mirrored":"1.0");
+    }
+    // The frame's GS alpha for the frame filter: the trail's image 13 (kTrailLayer, below), shared. While the filter runs
+    // (it ran last frame) every scene model batch writes its own alpha there (GS: the source alpha replaces the frame's,
+    // blended or not) over the frame's 0x80, colour 0, on the frame's depth. The trail mirrors only particle batches
+    // and reads G as its DATE mask, so the two in one frame are refused.
+    static constexpr uint8_t kFilterAlpha=13;
+    uint64_t filterFrame=~0ull,filterAlphaFrame=~0ull;
+    bool filterRunning(){return filterFrame!=~0ull && native.framesEnded()<=filterFrame+1;}
+    void mirrorFilterAlpha(const vp2s::NativeModelSubmission &submission){
+        if(!filterRunning() || scene.offscreenTarget())return;
+        if(trailRunning())throw std::runtime_error("unported native frame filter alpha during a spell-cast trail (both use image 13)");
+        prefillTrailLayer();filterAlphaFrame=native.framesEnded();
+        for(const auto &batch:submission.batches){auto m=batch.material;
+            m.target=kFilterAlpha;m.targetWidth=m.targetHeight=0;m.frameDepth=true;m.depthWrite=false;m.alphaBlend=true;
+            m.blend=bozo::render::Material::Blend::Alpha;m.gsBlend=true;m.blendA=2;m.blendB=2;m.blendC=0;m.blendD=2;m.colourMask=0xFu;m.fog=false;
+            bozo::render::Renderer::instance().draw(m,batch.matrix.data(),batch.vertices.data(),batch.vertices.size(),batch.texture);}
     }
     // Spell-cast trail 1545f0 (native_trail.h). Image 13 holds the frame's GS alpha: each frame it is used it starts as
     // G 1, alpha 1.0 (FBA's 0x80 everywhere), and a particle system's draw writes G 0 and its own alpha (GS: the source
     // alpha replaces the frame's). Images 14 / 15 alternate as the trail image, so last frame's stays readable.
     static constexpr uint8_t kTrailLayer=13,kTrailImages=14;
+    static_assert(kTrailLayer==kFilterAlpha);
     uint64_t trailFrame=~0ull,trailLayerFrame=~0ull;unsigned trailCurrent=0;bool trailHeld=false;
     // Particles drawn before this frame's trail are mirrored when it ran last frame (it runs for whole casts).
     bool trailRunning(){return trailFrame!=~0ull && native.framesEnded()<=trailFrame+1;}
@@ -288,7 +315,7 @@ public:
     void flushDeferredModels(){
         // Every native draw but a plain model's (drawNativeModel) passes here first: none is ported into an offscreen target.
         if(scene.offscreenTarget())throw std::runtime_error("unported native draw into an offscreen target");
-        for(const auto &s:deferredModels)drawModelBatches(s);
+        for(const auto &s:deferredModels){drawModelBatches(s);mirrorFilterAlpha(s);}
         deferredModels.clear();deferredOwner=0;
     }
     void drawNativeModel(const vp2s::NativeModelSubmission &submission)override{
@@ -311,7 +338,7 @@ public:
             if(deferredOwner && deferredOwner!=submission.deferUntil)flushDeferredModels();
             deferredModels.push_back(submission);deferredOwner=submission.deferUntil;
         }
-        else{flushDeferredModels();drawModelBatches(submission);mirrorTrailLayer(submission);}
+        else{flushDeferredModels();drawModelBatches(submission);mirrorTrailLayer(submission);mirrorFilterAlpha(submission);}
         if(std::getenv("VP2S_BOZO_TRACE_QUEUES"))std::fprintf(stderr,"[vp2s:models] native object=%x camera=%x batches=%zu shadow=%zu/%zu defer=%x\n",submission.object,submission.camera,
             submission.batches.size(),submission.shadowIncrement.size()/3,submission.shadowDecrement.size()/3,submission.deferUntil);
     }

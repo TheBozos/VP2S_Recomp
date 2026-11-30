@@ -2544,6 +2544,36 @@ covers the fall, the fade, the memory card check and the Data / Load menu.
   checks.
 - **ctest:** 96/96 pass.
 
+### The title's glow at the frame's GS alpha (2026-11-30)
+
+The title's five-level glow (frame filter 155d50: a copy of the frame, reductions 256..16, four layers stretched back
+over it at vertex alpha 7..9) was twice as strong as on the GS, and the mid sky clipped to white.
+- **On the GS** a layer blends at vertex alpha × the copied frame's alpha (TFX modulate, TCC 1). The frame's alpha is
+  what the scene last wrote: the GS writes the source alpha whether it blends or not. The title's sky leaves 0x40: its
+  second pass has vertex alpha 0x40, its palette (CLUT at block 0x3c80) alpha 0x80 throughout (read from the PCSX2 GS
+  dump's memory).
+- **Ours** copied the frame with an opaque material, which writes alpha 1.0, and OpenGL blending does not leave the GS's
+  destination alpha anyway.
+- **Now:** while the filter runs (it ran last frame), every scene model batch is mirrored into image 13 with the GS
+  rule (colour 0, destination alpha = source alpha, on the frame's depth, over 0x80). The trail uses the same image
+  with the same rule, and the two in one frame are refused.
+  - The filter's copy takes its alpha from image 13, and the reductions keep it (GS-style Cs with the source's alpha).
+  - A frame with no model drawn before the filter (its first, the title's movie) keeps 1.0, which is the camera clear's
+    0x7f there.
+
+**Evidence:**
+- **PCSX2 GS dump of the title** (2026-11-02 18:16) and 16 PCSX2 title snaps, against six of our title frames
+  (980..1380, `200:SQUARE,600:START`). The right-hand sky column (x 560..630) is compared row by row.
+  - Our glow adds about +18 per channel, the same as PCSX2's excess over our glow-off frames at the top of the sky.
+  - Before, the mid sky clipped (G and B 255). Now every row is inside, or at the edge of, the PCSX2 range.
+- **Boot route 12000:** end RAM a3f2c8f4395d, unchanged. 369 title frames use the mirrored alpha, and 410 movie frames
+  keep 1.0.
+- **ctest:** 100/100.
+
+**Not done:** a grey V-shaped crease along the horizon (rows 270..282: ours about 213 grey, PCSX2 cyan 225/247/242).
+It is darker than both the sky above and the white floor below, so it is not the glow. Suspects: the sky's first
+pass, which does not blend on the GS, or the dome's alpha ramp (vertex alpha 0..0x91).
+
 ### The camp menu's Cheats entry (2026-11-30, user: "Real game entry")
 
 The cheats now have an entry in the game's own camp menu, below Data. It opens a Cheats list in the menu's own list

@@ -5,7 +5,7 @@ Replays the dump's GIF stream into a GS memory image (the dump's saved memory, t
 for PSMCT32 / PSMT8 / PSMT4), and rasterizes the triangles and sprites of one vsync-numbered frame (or a range) into
 that memory, every buffer (so post passes read what earlier passes drew), then writes one buffer out: textures (T8 / T4 / CT32 with CT32 palettes, CSM1, CSA), TEX1 bilinear,
 ST/Q or UV coordinates, Gouraud colour, TFX modulate / decal, fog, alpha test, depth test (GEQUAL / GREATER /
-ALWAYS), ALPHA blending with FBA. Output: the frame buffer as PNG (RGB), and the primitive count drawn.
+ALWAYS), DATE, ALPHA blending with FBA. Output: the frame buffer as PNG (RGB), and the primitive count drawn.
 
   tools/pcsx2_gsrender.py DUMP.gs.zst --frame N --fbp C6 --stop-fbmsk 00ffffff --out frame.png
 
@@ -239,6 +239,8 @@ class Render:
         mem32 = self.mem.view(np.uint32); at = addr32(fbp * 32, fbw, xx, yy); old = mem32[at]
         dst = np.stack([(old >> (8 * k)) & 255 for k in range(4)], -1).astype(np.float64)
         if fpsm == 1: dst[..., 3] = 128   # CT24: no alpha stored; reads as 0x80 (TEXA AEM 0)
+        if (test >> 14) & 1 and fpsm == 0:   # DATE: the pixel passes only where the frame alpha's bit 7 equals DATM
+            date = ((old >> 31) & 1) == ((test >> 15) & 1); write_rgb &= date; write_z &= date
         if abe:
             al = p['alpha']; A, B, Cc, D = al & 3, (al >> 2) & 3, (al >> 4) & 3, (al >> 6) & 3; fix = (al >> 32) & 0xff
             pick = lambda k: rgb if k == 0 else dst[..., :3] if k == 1 else np.zeros_like(rgb)

@@ -288,6 +288,12 @@ void drawDof(const NativeDof &effect){
         }else quad(composite,rgba);
     }
     static const bool skipGlow=std::getenv("VP2S_BOZO_GLOW_SKIP")!=nullptr;   // diagnostic comparison only
+    static const bool skipGlare=std::getenv("VP2S_BOZO_GLARE_SKIP")!=nullptr;   // diagnostic comparison only
+    // The GS sums the glow levels and the glare rotations in one image (FBP 1db, width x height: level 0 at
+    // ALPHA 0x88, the rest and every rotation at 0x48) and adds it to the frame once (0x48, alpha 0x80). Image 6 is
+    // that sum here (free during the DOF: the frame copy's one-to-one snapshot is already reduced into 7).
+    const bool accumulate=(effect.glowA && !skipGlow) || (effect.glareB && !skipGlare);
+    if(accumulate){auto zero=image(7,6,effect.width,effect.height);zero.levels.enabled=true;std::fill_n(zero.levels.gain,3,0.f);quad(zero);}
     if(effect.glowA && !skipGlow){
         // Effect A as the GS dumps show it: the frame copy (image 7, before the
         // 2x brightness pass) halved (a 2x2 box, the game's 512 -> 256 strips),
@@ -317,15 +323,14 @@ void drawDof(const NativeDof &effect){
         for(unsigned level=0;level<(effect.glowSmall?1u:3u);++level){const uint32_t w=width>>level,h=height>>level;
             auto pass=image(levels[level],4,w,h);pass.imageProcessing=chain(effect.glowHorizontal,{1.f/w,0});quad(pass);
             pass=image(4,3,w,h);pass.imageProcessing=chain(effect.glowVertical,{0,1.f/h});quad(pass);
-            auto add=image(3,0,0,0);add.blend=Material::Blend::Additive;add.colourMask=7;add.levels.enabled=true;
+            auto add=image(3,6,effect.width,effect.height);add.blend=Material::Blend::Additive;add.colourMask=7;add.levels.enabled=true;
             std::fill_n(add.levels.gain,3,effect.glowWeight);quad(add);}
     }
-    static const bool skipGlare=std::getenv("VP2S_BOZO_GLARE_SKIP")!=nullptr;   // diagnostic comparison only
     if(effect.glareB && !skipGlare){
         // Effect B as 2d7a30 draws it, per rotation: clear the work image, draw
         // the thresholded 445 rotated into it, smear it twice along its rows
         // (each pass reads the image before the pass), rotate it back into the
-        // 428 accumulator; 428 is added to the frame at the end.
+        // sum (image 6), which is added to the frame at the end.
         const uint32_t width=effect.width,height=effect.height,workW=effect.glareWork+1,workH=effect.glareRows+1;
         // A draw over target pixels (x, y) with source coordinates (u, v), both
         // normalised by the target and source sizes; corners in strip order.
@@ -339,7 +344,6 @@ void drawDof(const NativeDof &effect){
         const auto scaled=[&](uint8_t source,uint8_t target,uint32_t w,uint32_t h,float gain){
             auto m=image(source,target,w,h);m.levels.enabled=true;std::fill_n(m.levels.gain,3,gain);return m;};
         auto threshold=image(7,5,width,height);threshold.levels.enabled=true;std::fill_n(threshold.levels.low,3,effect.glareThreshold);quad(threshold);
-        quad(scaled(5,4,width,height,0));
         const float W=float(effect.glareWork),H=float(effect.glareRows);
         for(const auto &corners:effect.glareCorners){
             quad(scaled(5,1,workW,workH,0));
@@ -353,10 +357,12 @@ void drawDof(const NativeDof &effect){
             smear=scaled(1,1,workW,workH,28.f/128);smear.blend=Material::Blend::Additive;smear.colourMask=7;smear.nearest=true;strip(smear,workW,workH,row1,src);
             const float edge[4][2]={{0,0},{float(width),0},{0,float(height)},{float(width),float(height)}};
             for(unsigned i=0;i<4;++i){uv[i][0]=float(corners[i][0])/float(workW);uv[i][1]=float(corners[i][1])/float(workH);}
-            auto back=scaled(1,4,width,height,effect.glareOut);back.blend=Material::Blend::Additive;back.colourMask=7;strip(back,width,height,edge,uv);
+            auto back=scaled(1,6,width,height,effect.glareOut);back.blend=Material::Blend::Additive;back.colourMask=7;strip(back,width,height,edge,uv);
         }
-        auto add=image(4,0,0,0);add.blend=Material::Blend::Additive;add.colourMask=7;quad(add);
     }
+    if(accumulate){auto add=image(6,0,0,0);add.blend=Material::Blend::Additive;add.colourMask=7;quad(add);}
+    // Diagnostic only: VP2S_BOZO_DEBUG_DOF_SHOW=N shows DOF image N (6: the glow / glare sum) over the frame, nearest.
+    if(const char *show=std::getenv("VP2S_BOZO_DEBUG_DOF_SHOW")){auto m=image(uint8_t(std::atoi(show)),0,0,0);m.nearest=true;quad(m);}
 }
 std::optional<bool> nativeDofInstruction(R5900Context *c,Runtime *rt,uint32_t pc){
     if(pc!=0x2d9360 && pc!=0x2cd020 && pc!=0x2d18a0 && pc!=0x2da980 && pc!=0x2d9350 && pc!=0x2da9b0)return std::nullopt;

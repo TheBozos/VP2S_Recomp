@@ -2700,6 +2700,18 @@ correlation among frames 25 apart:
   - **Now:** no mirroring. Our cast frames are identical to ones with the trail skipped (`VP2S_BOZO_TRAIL_SKIP`,
     new), like the PS2's.
   - `tools/pcsx2_gsrender.py`: FBA ORs bit 7; it used to add 128.
+- **Town end to end** (user: "Yes, the town end to end"):
+  - **Renderer:** `tools/pcsx2_gsrender.py` now implements DATE (destination alpha test). The town's shadow resolve
+    needs it: alpha marks, a 4HH-texture stencil, then a 0x3f darkening limited by DATE.
+  - **Renderer checked:** the town dump (frame 21, rendered from frame 20) matches PCSX2's snapshot within 0.4.
+  - **Scene before post** (our frame 25866): identical, diff 0.01 / 0.01 / 0.02.
+  - **The rest was the post chain.** The PS2 sums the glow levels (0x88 then 0x48, alpha 0x4c) and the 4 glare
+    rotations (0x48, alpha 0x98) into one 128 x 89 image (1db) and adds it to the frame once. Ours added each level
+    to the frame.
+  - **Now:** `native_dof.cpp` sums into image 6 the same way.
+    - Our sum is within +0.1 / +0.5 / +0.6 of PCSX2's 1db (`VP2S_BOZO_DEBUG_DOF_SHOW=6`, new).
+    - Full frame: town +0.7 / +1.1 / +1.2, world map +0.5 / +0.8 / +1.4 (out of about 70 / 150).
+    - What is left is the blur's shape: mixed in sign by brightness, small on average.
 
 ### The title's glow at the frame's GS alpha (2026-11-30)
 

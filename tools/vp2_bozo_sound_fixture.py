@@ -1,5 +1,5 @@
 """Admit the private USA libsd image to the native mixer, with strict offline arithmetic."""
-import argparse,hashlib,json,subprocess,sys
+import argparse,hashlib,json,os,subprocess,sys
 from pathlib import Path
 p=argparse.ArgumentParser(description=__doc__)
 p.add_argument('source',type=Path);p.add_argument('out',type=Path);p.add_argument('--build',required=True,type=Path)
@@ -14,7 +14,9 @@ digest,base,label=identities[a.kind]
 if hashlib.sha256(a.source.read_bytes()).hexdigest()!=digest:
     raise ValueError(f'USA {a.kind} identity mismatch')
 root=Path(__file__).resolve().parents[1];a.out.mkdir(parents=True,exist_ok=True)
-sys.path.insert(0,str(root/'external/BozoEngine/tools/native_irx'))
+# BozoEngine's tree: BOZO_ENGINE_ROOT (the build passes VP2S_BOZO_ENGINE_ROOT), else the pinned release in external/.
+engine=Path(os.environ.get('BOZO_ENGINE_ROOT') or root/'external/BozoEngine')
+sys.path.insert(0,str(engine/'tools/native_irx'))
 from relocate import relocate
 from recompile import Module,find_functions,emit_module,emit_function,name_of
 info=relocate(a.source,base,a.out/a.kind)
@@ -38,7 +40,7 @@ if a.kind=='csm':
     (a.out/'csm__iop.cpp').write_text(emit_module(m,functions,True)+
         '\nvoid vp2CsmTimerNative(bozo::native::irx::Env &e){'+name_of(m,0x44978)+'(e);}\n')
 else:
-    subprocess.run([sys.executable,'-I',str(root/'external/BozoEngine/tools/native_irx/recompile.py'),
+    subprocess.run([sys.executable,'-I',str(engine/'tools/native_irx/recompile.py'),
         str(a.out/(a.kind+'.json')),'--out',str(a.out)],check=True)
 data=(a.out/(a.kind+'.bin')).read_bytes()
 lines=['#pragma once','#include "bozo/native/compiled_libraries.h"',

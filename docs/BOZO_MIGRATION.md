@@ -12,6 +12,20 @@ The earlier VP2S face/shading and general brightness comparisons remain open.
 
 ## Build and evidence
 
+### BozoEngine from its releases, not a submodule (2026-12-01)
+
+- **Pin:** `cmake/bozo_engine.json` names BozoEngine 0.7.0 and the SHA-256 of `BozoEngine-0.7.0.tar.gz` (hashed here
+  from the download). 0.7.0 is the old submodule commit `8c319c7` (PR 182) plus its version line.
+- **Fetch:** `cmake/bozo_engine_fetch.cmake` (TMB_Recomp#121's scheme, paths adapted) downloads the release into
+  `external/BozoEngine` with its hash checked, stamps `.release`, and does nothing while the stamp matches. An old
+  submodule checkout there stops configure with a message to move it away. `bozo/CMakeLists.txt` includes it unless
+  `VP2S_BOZO_ENGINE_ROOT` names another tree (`tools/vp2_bozo.py --engine`); the IRX fixtures follow that root.
+- **Proof:** a clean clone with no engine folder and the old submodule build, same code otherwise: the 8 bench scenes and
+  a 12000-frame boot route (`VP2S_BOZO_SEED=1`) end with byte-identical RAM. Tests 101/101 (the key check needs
+  `build_usa/native_bootstrap/live.bin`, absent from a fresh clone, in both builds).
+- **From now on:** an engine bump moves the pin to a newer release; unreleased engine work builds with
+  `VP2S_BOZO_ENGINE_ROOT` at a local BozoEngine checkout.
+
 ### Victory sweep: what runs after a battle is won (2026-11-28)
 
 - **Sweep:** every scripted battle and encounter, strong party, undying, enemies at 1 HP (`VP2S_CHEAT_WEAK_ENEMIES`).

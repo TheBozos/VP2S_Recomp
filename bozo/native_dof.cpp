@@ -316,7 +316,8 @@ void drawDof(const NativeDof &effect){
             auto add=image(3,0,0,0);add.blend=Material::Blend::Additive;add.colourMask=7;add.levels.enabled=true;
             std::fill_n(add.levels.gain,3,effect.glowWeight);quad(add);}
     }
-    if(effect.glareB){
+    static const bool skipGlare=std::getenv("VP2S_BOZO_GLARE_SKIP")!=nullptr;   // diagnostic comparison only
+    if(effect.glareB && !skipGlare){
         // Effect B as 2d7a30 draws it, per rotation: clear the work image, draw
         // the thresholded 445 rotated into it, smear it twice along its rows
         // (each pass reads the image before the pass), rotate it back into the

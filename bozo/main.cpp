@@ -246,11 +246,13 @@ public:
     vp2s::NativeModels models{std::filesystem::path(VP2S_BOZO_IMAGES).parent_path()/"meshes"};
     vp2s::NativeFrameCopies frameCopies;
     vp2s::NativeFrameCopies &nativeFrameCopies()override{return frameCopies;}
-    void drawNativeFrameCopy(const vp2s::NativeFrameCopy &copy)override{flushDeferredModels();vp2s::drawFrameCopy(copy);}
+    void drawNativeFrameCopy(const vp2s::NativeFrameCopy &copy)override{flushDeferredModels();vp2s::drawFrameCopy(copy);
+        if(std::getenv("VP2S_BOZO_TRACE_ORDER"))std::fprintf(stderr,"[vp2s:order] frame %llu copy %x\n",static_cast<unsigned long long>(native.framesEnded()),copy.object);}
     vp2s::NativeDofs dofs;
     vp2s::NativeDofs &nativeDofs()override{return dofs;}
     void drawNativeDof(const vp2s::NativeDof &effect)override{
         flushDeferredModels();
+        if(std::getenv("VP2S_BOZO_TRACE_ORDER"))std::fprintf(stderr,"[vp2s:order] frame %llu dof %x gain %g blocks %zu\n",static_cast<unsigned long long>(native.framesEnded()),effect.object,effect.gain,effect.blocks.size());
         static const unsigned long long traceFrom=[]{const char *v=std::getenv("VP2S_BOZO_TRACE_DOF");return v?std::strtoull(v,nullptr,10):~0ull;}();
         if(native.framesEnded()>=traceFrom)
             std::fprintf(stderr,"[vp2s:dof] frame=%llu size=%ux%u gain=%g blocks=%zu glowA=%d thr=%g weight=%g taps=%zu work=%ux%u gains=%g/%g/%g glareB=%d thr=%g in=%g out=%g work=%u rows=%u rotations=%zu\n",
@@ -732,6 +734,7 @@ public:
         bozo::render::Renderer::instance().draw(m,identity,v,6);
     }
     void drawNativeBrightness(const vp2s::NativeBrightness &effect)override{flushDeferredModels();
+        if(std::getenv("VP2S_BOZO_TRACE_ORDER"))std::fprintf(stderr,"[vp2s:order] frame %llu brightness %x enabled %d\n",static_cast<unsigned long long>(native.framesEnded()),effect.object,int(effect.enabled));
         const auto target=scene.frameTarget();
         if(!target)throw std::runtime_error("native brightness has no active frame");
         if(!effect.enabled)return;

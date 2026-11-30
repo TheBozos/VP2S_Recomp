@@ -2629,6 +2629,19 @@ correlation among frames 25 apart:
   lighting, fog or textures.
 - Usage: `python tools/pcsx2_gsrender.py DUMP --frame 21 --fbp c6 --stop-fbmsk 00ffffff [--exact] --out x.png`.
 
+**GS colour arithmetic on** (user: "Round down like GS"):
+- **BozoEngine PR 177** adds `Renderer::setGsArithmetic`, off by default. When on, textured scene draws compute in
+  truncated bytes, as the GS does:
+  - the filtered texel and the interpolated vertex colour;
+  - modulate `floor(T x C / 128)`;
+  - fog `(F x C + (255 - F) x FOG) >> 8`.
+- Blending stays on the GPU blender. Image passes are unaffected.
+- VP2S turns it on in `NativeFramePublisher::next`. `VP2S_BOZO_EXACT_ARITHMETIC=1` restores exact math, for
+  comparisons only.
+- **Town frame 25866, scene before post:** +2.2 per channel over the GS render before, +0.4 now (the exact-math residual).
+- **Full frame:** ours went from 75.1 / 81.8 / 72.4 to 69.7 / 76.0 / 67.1. PCSX2's snapshot is 68.0 / 73.5 / 65.3; the
+  rest is the glow's known +2.
+
 ### The title's glow at the frame's GS alpha (2026-11-30)
 
 The title's five-level glow (frame filter 155d50: a copy of the frame, reductions 256..16, four layers stretched back

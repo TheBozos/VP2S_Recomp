@@ -2641,6 +2641,20 @@ correlation among frames 25 apart:
 - **Town frame 25866, scene before post:** +2.2 per channel over the GS render before, +0.4 now (the exact-math residual).
 - **Full frame:** ours went from 75.1 / 81.8 / 72.4 to 69.7 / 76.0 / 67.1. PCSX2's snapshot is 68.0 / 73.5 / 65.3; the
   rest is the glow's known +2.
+- **Route re-check** (user: "Yes, re-check the route"): boot route recaptured every 2000 frames, plus the dense town and
+  world-map sets re-paired by edge correlation. Mean RGB, ours − PCSX2, before → now:
+
+  | Scene | Before | Now |
+  |---|---|---|
+  | Interiors 34000 / 42000 | +2 / +2 | 0 / 0 |
+  | Forest 58000 / 62000 | +2..+3 | −2..+2 |
+  | Town (exact pairs 26050..26350) | +7..+10 | +2..+4 |
+  | World map (exact pairs 52000..52600) | +7..+9 | +3..+6 |
+  | Alicia close-up 14000 | −7 | −12 |
+
+  - The Alicia close-up and frames 2000 / 8000 are not comparable as they stand: PCSX2's snapshot is a different
+    moment there (black chapter card at 2000, another camera at 8000).
+  - The world map is the largest gap left.
 
 ### The title's glow at the frame's GS alpha (2026-11-30)
 

@@ -299,10 +299,14 @@ void drawDof(const NativeDof &effect){
         quad(image(7,4,effect.frame->width/2,effect.frame->height/2));
         auto threshold=image(4,3,effect.width,effect.height);threshold.levels.enabled=true;std::fill_n(threshold.levels.low,3,effect.glowThreshold);quad(threshold);
         const uint32_t width=effect.glowWidth,height=effect.glowHeight;
-        auto first=image(3,5,width,height);first.levels.enabled=true;std::fill_n(first.levels.gain,3,effect.glowLevelGain);quad(first);
+        // Each level gain is the GS's two steps: modulate by the sprite colour / 128 (stored as bytes), then ALPHA 0x08
+        // doubles it. Two passes, so the renderer's GS arithmetic truncates where the GS does (same result exactly).
+        const auto levelPass=[&](uint8_t source,float gain){
+            auto modulate=image(source,4,width,height);modulate.levels.enabled=true;std::fill_n(modulate.levels.gain,3,gain/2);quad(modulate);
+            auto doubled=image(4,5,width,height);doubled.levels.enabled=true;std::fill_n(doubled.levels.gain,3,2.f);quad(doubled);};
+        levelPass(3,effect.glowLevelGain);
         // Strength above 8: each further level pass reads the copy and writes it back (via image 4, free here).
-        for(const float gain:effect.glowLevelPasses){auto pass=image(5,4,width,height);pass.levels.enabled=true;std::fill_n(pass.levels.gain,3,gain);quad(pass);
-            quad(image(4,5,width,height));}
+        for(const float gain:effect.glowLevelPasses)levelPass(5,gain);
         if(!effect.glowSmall){quad(image(5,2,width/2,height/2));quad(image(2,1,width/4,height/4));}
         if(effect.glowTaps.size()>32)throw std::runtime_error("native glow chain longer than 32 taps");
         const auto chain=[&](float colour,std::array<float,2> step){auto p=std::make_shared<Material::ImageProcessing>();

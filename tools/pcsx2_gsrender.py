@@ -2,14 +2,15 @@
 """Software render of one frame of a PCSX2 GS dump, with GS rules, for parity checks (no game data in the repo).
 
 Replays the dump's GIF stream into a GS memory image (the dump's saved memory, then every IMAGE upload: host -> local
-for PSMCT32 / PSMT8 / PSMT4), and rasterizes the triangles and sprites drawn into one frame buffer during one
-vsync-numbered frame, up to a primitive count: textures (T8 / T4 / CT32 with CT32 palettes, CSM1, CSA), TEX1 bilinear,
+for PSMCT32 / PSMT8 / PSMT4), and rasterizes the triangles and sprites of one vsync-numbered frame (or a range) into
+that memory, every buffer (so post passes read what earlier passes drew), then writes one buffer out: textures (T8 / T4 / CT32 with CT32 palettes, CSM1, CSA), TEX1 bilinear,
 ST/Q or UV coordinates, Gouraud colour, TFX modulate / decal, fog, alpha test, depth test (GEQUAL / GREATER /
 ALWAYS), ALPHA blending with FBA. Output: the frame buffer as PNG (RGB), and the primitive count drawn.
 
   tools/pcsx2_gsrender.py DUMP.gs.zst --frame N --fbp C6 --stop-fbmsk 00ffffff --out frame.png
 
---stop-fbmsk ends the render at the first primitive with that FBMSK (e.g. VP2's shadow resolve, before post effects).
+--stop-fbmsk ends the render at the first primitive with that FBMSK (e.g. VP2's shadow resolve, before post effects);
+--stop-fbp at the first primitive drawn into that frame buffer (e.g. the post chain's first copy).
 """
 import argparse, struct, sys, os
 import numpy as np
@@ -59,9 +60,9 @@ class Render:
     def __init__(self, state, fbp, width=512, height=512):
         self.mem = np.frombuffer(state[0x1a9:0x1a9 + MEM], dtype=np.uint8).copy()
         self.fbp = fbp
-        self.frame = np.zeros((height, width, 4), np.float64)
-        self.depth = np.zeros((height, width), np.float64)
-        self.W, self.H = width, height
+        self.depths = {}        # ZBP -> depth image (the dump's own Z buffers are not decoded: each starts cleared)
+        self.fbw = {}           # FBP -> FBW last drawn with
+        self.W, self.H = 1024, 1024
         self.trx = None
         self.trunc = np.floor   # GS truncation of colour arithmetic; --exact swaps in the identity (a float renderer)
 
@@ -205,7 +206,8 @@ class Render:
         # depth test
         test = p['test']; zte, ztst = (test >> 16) & 1, (test >> 17) & 3
         zb = p['zbuf']; zmsk = (zb >> 32) & 1
-        d = self.depth[yy, xx]
+        depth = self.depths.setdefault(zb & 0x1ff, np.zeros((self.H, self.W), np.float64))
+        d = depth[yy, xx]
         if zte:
             ok = np.ones(Z.shape, bool) if ztst == 1 else (Z >= d) if ztst == 2 else (Z > d) if ztst == 3 else np.zeros(Z.shape, bool)
         else:
@@ -231,7 +233,12 @@ class Render:
             elif afail == 1: write_z &= pas   # FB only
             elif afail == 2: write_rgb &= pas  # ZB only
             else: write_rgb &= pas; write_z &= pas
-        dst = self.frame[yy, xx]
+        fr = p['framereg']; fbp, fbw, fpsm = fr & 0x1ff, (fr >> 16) & 0x3f, (fr >> 24) & 0x3f
+        if fpsm not in (0, 1): print(f'unhandled frame psm {fpsm:x}', file=sys.stderr); return
+        self.fbw[fbp] = fbw
+        mem32 = self.mem.view(np.uint32); at = addr32(fbp * 32, fbw, xx, yy); old = mem32[at]
+        dst = np.stack([(old >> (8 * k)) & 255 for k in range(4)], -1).astype(np.float64)
+        if fpsm == 1: dst[..., 3] = 128   # CT24: no alpha stored; reads as 0x80 (TEXA AEM 0)
         if abe:
             al = p['alpha']; A, B, Cc, D = al & 3, (al >> 2) & 3, (al >> 4) & 3, (al >> 6) & 3; fix = (al >> 32) & 0xff
             pick = lambda k: rgb if k == 0 else dst[..., :3] if k == 1 else np.zeros_like(rgb)
@@ -246,27 +253,40 @@ class Render:
         res = dst.copy()
         for ch in range(3):
             if not (mask >> (8 * ch)) & 0xff: res[write_rgb, ch] = out[write_rgb, ch]
-        if not (mask >> 24) & 0xff: res[write_rgb, 3] = newa[write_rgb]
-        self.frame[yy, xx] = res
-        dz = self.depth[yy, xx]; dz[write_z] = Z[write_z]; self.depth[yy, xx] = dz
+        if not (mask >> 24) & 0xff and fpsm == 0: res[write_rgb, 3] = newa[write_rgb]
+        # Stored as bytes, as the GS does (and as a float renderer's 8-bit target rounds); FBMSK per bit.
+        b = np.clip(np.floor(res + 0.5), 0, 255).astype(np.uint32)
+        new = b[..., 0] | (b[..., 1] << 8) | (b[..., 2] << 16) | (b[..., 3] << 24)
+        new = (old & np.uint32(mask & 0xffffffff)) | (new & ~np.uint32(mask & 0xffffffff))
+        if fpsm == 1: new = (old & np.uint32(0xff000000)) | (new & np.uint32(0xffffff))
+        mem32[at] = np.where(write_rgb, new, old)
+        dz = depth[yy, xx]; dz[write_z] = Z[write_z]; depth[yy, xx] = dz
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('dump'); ap.add_argument('--frame', type=int, required=True); ap.add_argument('--fbp', type=lambda s: int(s, 16), required=True)
     ap.add_argument('--stop-fbmsk', type=lambda s: int(s, 16), default=None); ap.add_argument('--out', required=True)
+    ap.add_argument('--stop-fbp', type=lambda s: int(s, 16), default=None, help='end at the first draw into this frame buffer (the post chain)')
+    ap.add_argument('--stop-prim', type=int, default=None, help='end before this primitive (its index among the frame primitives, every buffer)')
+    ap.add_argument('--from-frame', type=int, default=None, help='also draw the frames from this one (buffers kept across frames)')
+    ap.add_argument('--height', type=int, default=512, help='rows of the --fbp buffer written to --out')
     ap.add_argument('--exact', action='store_true', help='unrounded colour arithmetic (what a float renderer computes), for comparison')
     a = ap.parse_args()
     d = g.load(a.dump); state, regs, pk = g.packets(d)
     r = Render(state, a.fbp)
     if a.exact: r.trunc = lambda v: v
-    gs = g.Gs(); drawn = [0]; stop = [False]
+    gs = g.Gs(); drawn = [0]; stop = [False]; counted = [0]
     orig_append = gs.prims.append
 
     def on_prim(p):
         orig_append(p)
-        if stop[0] or gs.frame != a.frame or (p['framereg'] & 0x1ff) != a.fbp: return
-        if a.stop_fbmsk is not None and (p['framereg'] >> 32) == a.stop_fbmsk: stop[0] = True; return
+        if gs.frame == a.frame and a.stop_prim is not None:
+            counted[0] += 1
+            if counted[0] > a.stop_prim: stop[0] = True
+        if gs.frame == a.frame and a.stop_fbp is not None and (p['framereg'] & 0x1ff) == a.stop_fbp: stop[0] = True
+        if gs.frame == a.frame and a.stop_fbmsk is not None and (p['framereg'] >> 32) == a.stop_fbmsk: stop[0] = True
+        if stop[0] or not (a.from_frame if a.from_frame is not None else a.frame) <= gs.frame <= a.frame: return
         r.draw(p); drawn[0] += 1
     gs.prims = type('L', (list,), {'append': lambda self, p: on_prim(p)})()
     gs.on_tex0 = r.load_clut
@@ -285,7 +305,9 @@ def main():
                     size = 16 + (nloop * nreg * 16 if flg == 0 else ((nloop * nreg + 1) // 2) * 16)
                     g.gif(gs, data[at: at + size]); at += size
     from PIL import Image
-    Image.fromarray(np.clip(np.floor(r.frame[..., :3] + 0.5), 0, 255).astype(np.uint8)).save(a.out)
+    fbw = r.fbw.get(a.fbp, 8); y, x = np.mgrid[0:a.height, 0:64 * fbw]
+    w = r.mem.view(np.uint32)[addr32(a.fbp * 32, fbw, x, y)]
+    Image.fromarray(np.stack([(w >> (8 * k)) & 255 for k in range(3)], -1).astype(np.uint8)).save(a.out)
     print('drawn', drawn[0], 'saved', a.out)
 
 

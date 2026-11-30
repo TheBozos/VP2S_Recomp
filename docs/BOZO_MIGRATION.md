@@ -2655,6 +2655,21 @@ correlation among frames 25 apart:
   - The Alicia close-up and frames 2000 / 8000 are not comparable as they stand: PCSX2's snapshot is a different
     moment there (black chapter card at 2000, another camera at 8000).
   - The world map is the largest gap left.
+- **World map** (user: "Yes, the world map"):
+  - **Renderer:** `tools/pcsx2_gsrender.py` now draws every buffer into GS memory, so post passes read what earlier passes
+    drew. New options: `--stop-fbp`, `--stop-prim`, `--from-frame`, `--height`.
+  - **Renderer checked:** dump 20261130131238 frame 1, fully rendered, matches PCSX2's own snapshot of it within 0.5.
+  - **Pair:** our frame 51950 of `map51800.state` has the same camera. With the UI masked, the scene before post is
+    within +0.3..+0.6.
+  - **Cause:** the post chain (2x pass and glow). It adds 111.4 on the GS, 121.6 with exact arithmetic, and 114.4 on ours.
+    - Each GS pass stores truncated bytes; our image passes rounded.
+    - The level pass is two GS steps: modulate by colour / 128, then ALPHA 0x08 doubles. That drops the low bit.
+    - The threshold (0x19) is one subtraction per pixel, in two half-width strips, as ours.
+  - **Now:**
+    - BozoEngine's GS arithmetic also truncates image passes on store.
+    - `native_dof.cpp` draws the level gain as modulate (gain / 2), then x2.
+    - World-map full frame: +3.3 / +3.5 / +4.0 before, +0.9 / +1.2 / +1.8 now.
+    - Town full frame: 69.0 / 74.9 / 66.8, against PCSX2's 68.0 / 73.5 / 65.3.
 
 ### The title's glow at the frame's GS alpha (2026-11-30)
 

@@ -119,8 +119,11 @@ your disc ──► tools/extract.py ──► main ELF + overlay modules (decry
   `tools/vp2_meshes.py`, then `tools/vp2_bozo_meshes.py`). The running game is matched to them by the keys it passes its
   own loaders.
 
-The engine lives in `external/BozoEngine` (git submodule, [TheBozos/BozoEngine](https://github.com/TheBozos/BozoEngine)),
-shared with the team's other ports. The older runner's PS2Recomp fork is still in `external/PS2Recomp`.
+The engine is [BozoEngine](https://github.com/TheBozos/BozoEngine), shared with the team's other ports. The port builds on
+one of its releases, pinned by version and SHA-256 in `cmake/bozo_engine.json`; configuring fetches it into
+`external/BozoEngine` (`cmake/bozo_engine_fetch.cmake`, or on its own `cmake -P cmake/bozo_engine_fetch.cmake`). To work on
+the engine and the port together, point `VP2S_BOZO_ENGINE_ROOT` (or `tools/vp2_bozo.py --engine`) at a BozoEngine
+checkout; an engine bump moves the pin to a newer release. The older runner's PS2Recomp fork is still in `external/PS2Recomp`.
 
 ## Requirements
 
@@ -302,13 +305,14 @@ In the field, Start pauses and Select opens the camp menu.
 | Path | Contents |
 |---|---|
 | `tools/` | Pipelines (`pipeline.py`, `vp2_bozo.py`), disc extractor, SLZ/SLE library, archive / texture / mesh / glyph converters, pad scripts |
+| `cmake/` | `bozo_engine.json` (the BozoEngine release pin) and `bozo_engine_fetch.cmake` (its download and check) |
 | `bozo/` | The BozoEngine runner: entry point, kernel bindings, native VU0 algorithms, native models / interface / particles / effects |
 | `tests/` | The runner's unit checks (`vp2s-bozo-*-check`): each native algorithm against a VU0 reference or recorded game values |
 | `port/` | The older runner's front end (PS2Recomp): entry point, settings, game overrides, native models / interface / textures; `port/app/` the window's icon |
 | `ghidra_scripts/` | Headless Ghidra scripts |
 | `scripts/` | One-off analysis and check scripts |
 | `docs/` | BozoEngine port log, recompilation log, model and post-effect notes, feasibility audit; `docs/branding/` the logo and banner |
-| `external/BozoEngine` | BozoEngine (submodule): recompiler, IOP recompiler, runtime, renderer |
+| `external/BozoEngine` | BozoEngine, the release `cmake/bozo_engine.json` pins (fetched, not committed): recompiler, IOP recompiler, runtime, renderer |
 | `external/PS2Recomp` | PS2Recomp fork (submodule), for the older runner |
 
 Everything derived from the game (`build*/`, `extracted/`, `out/`, `work/`, `ghidra/`, disc images) is git-ignored.

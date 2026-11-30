@@ -24,7 +24,9 @@ SOFTWARE.
 
 This licence covers VP2S_Recomp's own files. It does not cover:
 
-- Git submodules, which have their own licences.
+- external/BozoEngine (the recompiler and runtime, a separate MIT project, fetched from its releases): see
+  external/BozoEngine/LICENSE.
+- The external/PS2Recomp git submodule, which has its own licence.
 - Anything from Valkyrie Profile 2: Silmeria, such as screenshots. No game data or code is in this repository;
   players build the port from their own disc.
 - Third-party components with their own licences.

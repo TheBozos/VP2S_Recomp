@@ -1,5 +1,5 @@
 """Strict offline native Dbc_Manager fixture; all game bytes stay in private build."""
-import argparse
+import os, argparse
 import json
 import hashlib
 import subprocess
@@ -14,13 +14,15 @@ if not a.out.resolve().is_relative_to(a.build.resolve()):raise ValueError('priva
 if hashlib.sha256(a.source.read_bytes()).hexdigest()!='48af0362b0229923bba1568913d1599c5b943247516a69004afba76421525dd8':
     raise ValueError('USA Dbc_Manager 3.16 source identity mismatch')
 root=Path(__file__).resolve().parents[1]
-sys.path.insert(0,str(root/'external/BozoEngine/tools/native_irx'))
+# BozoEngine's tree: BOZO_ENGINE_ROOT (the build passes VP2S_BOZO_ENGINE_ROOT), else the pinned release in external/.
+engine=Path(os.environ.get('BOZO_ENGINE_ROOT') or root/'external/BozoEngine')
+sys.path.insert(0,str(engine/'tools/native_irx'))
 from relocate import relocate
 from recompile import Module
 a.out.mkdir(parents=True,exist_ok=True)
 info=relocate(a.source,0x20000,a.out/'dbc')
 m=Module(str(a.out/'dbc.json'));exports,imports=m.tables()
-subprocess.run([sys.executable,'-I',str(root/'external/BozoEngine/tools/native_irx/recompile.py'),
+subprocess.run([sys.executable,'-I',str(engine/'tools/native_irx/recompile.py'),
                 str(a.out/'dbc.json'),'--out',str(a.out)],check=True)
 data=(a.out/'dbc.bin').read_bytes()
 lines=['#pragma once','#include "bozo/native/compiled_libraries.h"',

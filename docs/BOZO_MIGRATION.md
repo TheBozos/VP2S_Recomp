@@ -2739,8 +2739,10 @@ correlation among frames 25 apart:
     0x42, 0x44, 0x46, 0x48 and 0x58 map correctly.
   - **Now:** BozoEngine blends X x C + X forms in the shader, against a copy of the target. Our ring brightens
     (up to +438 at the burst).
-  - **Still open:** PCSX2's dome looks fuller and pinker than ours. The two frames are at different points of the
-    animation, so this is unproven either way.
+  - **Dome (checked after):** no gap. The pink PCSX2 screenshot was a hit flash, and its own dump is a few frames
+    later, with a blue-purple dome and red rim (scene buffer rendered by `tools/pcsx2_gsrender.py`). Ours draws the
+    same dome and the same pink flash on each hit: peak flash 3667 pink pixels at (245, 168, 202) against PCSX2's
+    4841 at (247, 164, 189), with ours sampled every 4 frames. The earlier pair compared different moments.
 
 ### The title's glow at the frame's GS alpha (2026-11-30)
 

@@ -2729,6 +2729,18 @@ correlation among frames 25 apart:
     The GS writes the vertex colour itself.
     - The AP bar was 255 / 255 / 32 and constant (saturated). It now pulses 96..223 / 16, as on PCSX2.
     - Fix: `directColour` for untextured battle sprites.
+- **Battle effects** (user: "Yes, the battle effects"):
+  - **Captures:** PCSX2 battle 0x8f with attacks, 100 dumps. Ours: `attack4.txt`, no cheats. Both have the enemy spell
+    Dark Savior (hits 1..3, dome, white burst, red blades, golden ground ring).
+  - **Pairing:** action frames do not pair exactly (RNG, AI, party position), so the check is per draw: the GS blend
+    forms of the effect draws in the dump against our batches (`VP2S_BOZO_TRACE_BLEND=1`, new).
+  - **Found:** ALPHA 0x49 (Cd x (1 + As / 128), a brightening) is used by both. The engine's blender mapping had no
+    factors for "X x C + X" and dropped the C term, so these draws did nothing: the golden ring stayed dim.
+    0x42, 0x44, 0x46, 0x48 and 0x58 map correctly.
+  - **Now:** BozoEngine blends X x C + X forms in the shader, against a copy of the target. Our ring brightens
+    (up to +438 at the burst).
+  - **Still open:** PCSX2's dome looks fuller and pinker than ours. The two frames are at different points of the
+    animation, so this is unproven either way.
 
 ### The title's glow at the frame's GS alpha (2026-11-30)
 

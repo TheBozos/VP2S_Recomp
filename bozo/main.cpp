@@ -132,6 +132,8 @@ public:
     vp2s::NativeFrameFilters &nativeFrameFilters()override{return frameFilters;}
     void drawNativeFrameFilter(const vp2s::NativeFrameFilter &filter)override{flushDeferredModels();
         const auto target=scene.frameTarget();if(!target || target->object!=filter.source)throw std::runtime_error("native frame filter has no source frame");
+        static const bool skipFilter=std::getenv("VP2S_BOZO_FILTER_SKIP")!=nullptr;   // diagnostic comparison only
+        if(skipFilter)return;
         auto &renderer=bozo::render::Renderer::instance();
         const float identity[16]={1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1};
         const float xy[6][2]={{0,0},{1,0},{0,1},{1,0},{1,1},{0,1}};
@@ -155,8 +157,13 @@ public:
         material.blendA=0;material.blendB=2;material.blendC=2;material.blendD=2;material.blendFix=0x80;   // Cs, alpha the source's
         for(unsigned i=0;i<filter.levels;++i){const auto side=256u>>i;renderer.setTargetSize(uint8_t(i+1),side,side);
             material.source=i?uint8_t(i):6;material.target=uint8_t(i+1);material.nearest=false;draw(material,0x80808080);}
-        material.gsBlend=false;material.target=0;material.alphaBlend=true;material.blend=bozo::render::Material::Blend::Alpha;
+        // The layers: ALPHA 0x44, (Cs - Cd) x As / 128 + Cd, As = texel alpha x vertex alpha (TFX modulate, TCC 1).
+        material.target=0;material.alphaBlend=true;material.blend=bozo::render::Material::Blend::Alpha;
+        material.gsBlend=true;material.blendA=0;material.blendB=1;material.blendC=0;material.blendD=1;
         for(const auto &layer:filter.layers){material.source=uint8_t(layer.level+1);draw(material,layer.colour);}
+        // Diagnostic only: VP2S_BOZO_DEBUG_FILTER_SHOW=N shows reduction image N (1 = 256 wide, ...) over the frame.
+        if(const char *show=std::getenv("VP2S_BOZO_DEBUG_FILTER_SHOW")){auto m=material;m.gsBlend=false;m.alphaBlend=false;
+            m.blend=bozo::render::Material::Blend::Opaque;m.nearest=true;m.source=uint8_t(std::atoi(show));draw(m,0x80808080);}
         filterFrame=native.framesEnded();
         if(std::getenv("VP2S_BOZO_TRACE_QUEUES"))std::fprintf(stderr,"[vp2s:filter] native object=%x levels=%u layers=%zu alpha=%s\n",filter.object,filter.levels,
             filter.layers.size(),filterAlphaFrame==native.framesEnded()?"mirrored":"1.0");

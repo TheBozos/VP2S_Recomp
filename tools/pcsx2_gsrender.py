@@ -271,6 +271,7 @@ def main():
     ap.add_argument('--stop-prim', type=int, default=None, help='end before this primitive (its index among the frame primitives, every buffer)')
     ap.add_argument('--from-frame', type=int, default=None, help='also draw the frames from this one (buffers kept across frames)')
     ap.add_argument('--height', type=int, default=512, help='rows of the --fbp buffer written to --out')
+    ap.add_argument('--alpha', action='store_true', help='write the buffer alpha (as grey) instead of its colour')
     ap.add_argument('--exact', action='store_true', help='unrounded colour arithmetic (what a float renderer computes), for comparison')
     a = ap.parse_args()
     d = g.load(a.dump); state, regs, pk = g.packets(d)
@@ -307,7 +308,7 @@ def main():
     from PIL import Image
     fbw = r.fbw.get(a.fbp, 8); y, x = np.mgrid[0:a.height, 0:64 * fbw]
     w = r.mem.view(np.uint32)[addr32(a.fbp * 32, fbw, x, y)]
-    Image.fromarray(np.stack([(w >> (8 * k)) & 255 for k in range(3)], -1).astype(np.uint8)).save(a.out)
+    Image.fromarray(np.stack([(w >> (24 if a.alpha else 8 * k)) & 255 for k in range(3)], -1).astype(np.uint8)).save(a.out)
     print('drawn', drawn[0], 'saved', a.out)
 
 

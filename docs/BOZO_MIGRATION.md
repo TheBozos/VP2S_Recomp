@@ -2670,6 +2670,21 @@ correlation among frames 25 apart:
     - `native_dof.cpp` draws the level gain as modulate (gain / 2), then x2.
     - World-map full frame: +3.3 / +3.5 / +4.0 before, +0.9 / +1.2 / +1.8 now.
     - Town full frame: 69.0 / 74.9 / 66.8, against PCSX2's 68.0 / 73.5 / 65.3.
+- **Title glow re-check** (user: "Yes, the title"):
+  - **Pair:** PCSX2's title dump (20261102181604) with our frame 1688 (`200:SQUARE,600:START`), sky pattern matched.
+    The renderer garbles some logo textures (an untested format), but the sky renders cleanly.
+  - **Isolating the glow** (the filter's layers, before the logo, haze and 2x pass): PCSX2 at prims 460 / 575. Ours
+    with `VP2S_BOZO_FILTER_SKIP` (new), `VP2S_BOZO_BRIGHTNESS_SKIP`, and the later models hidden (logo/haze objects
+    9a5c90, 9a7fa0, 9ad080, 9a9480, 9ab280).
+    - The sky itself matches (96 / 106.5 / 114.2 vs 97.2 / 108.4 / 115.5).
+    - Our reductions match PCSX2's (`VP2S_BOZO_DEBUG_FILTER_SHOW=N`, new).
+  - **Cause:** the four layers blend `(Cs - Cd) x As / 128 + Cd` with As = frame alpha 63 x vertex alpha 7..9 / 128
+    = 3..4. On the GS, As and the product are truncated, which removes about a third. The GPU blender cannot truncate.
+  - **Now:**
+    - BozoEngine blends GS-arithmetic image passes with gsBlend in the shader, against a copy of the target.
+    - The title layers use gsBlend 0x44.
+    - Glow added in the sky: ours 7.0 / 8.4 / 9.0, PCSX2 7.3 / 8.6 / 9.1. Before: 11.6 / 12.4 / 13.3, which the 2x
+      pass doubled to about +9 too bright.
 
 ### The title's glow at the frame's GS alpha (2026-11-30)
 

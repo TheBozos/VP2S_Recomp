@@ -9,6 +9,13 @@ ALWAYS), DATE, ALPHA blending with FBA. Output: the frame buffer as PNG (RGB), a
 
   tools/pcsx2_gsrender.py DUMP.gs.zst --frame N --fbp C6 --stop-fbmsk 00ffffff --out frame.png
 
+Also: PSMCT16 frames and textures, Z32 / Z24 depth kept in GS memory with the GS's Z swizzle (so a depth copy can be
+sampled as PSMZ24), and T8 views of CT32 data (the odd-column byte lanes). Lines are not drawn. Known limit: VP2's
+event depth of field (a depth copy read as T8 through a palette, CT16 halfword shuffles) still comes out blurred where
+PCSX2 is sharp: compare event scenes against PCSX2's own screenshot instead.
+
+Event frames end in the 512-wide scene buffer (C6); the copy to the display buffer runs at the start of the next frame.
+
 --stop-fbmsk ends the render at the first primitive with that FBMSK (e.g. VP2's shadow resolve, before post effects);
 --stop-fbp at the first primitive drawn into that frame buffer (e.g. the post chain's first copy).
 """
@@ -42,11 +49,37 @@ def addr32(bp, bw, x, y):   # word addresses (numpy arrays or ints)
     return (bp * 64 + page * 2048 + blk * 64 + ((y >> 1) & 3) * 16 + C32[(y & 1) * 8 + (x & 7)]) & (MEM // 4 - 1)
 
 
+def addr32z(bp, bw, x, y):  # PSMZ32 / PSMZ24 words: the CT32 page with the block order XOR 24 (GS Z swizzle)
+    x = np.asarray(x, np.int64); y = np.asarray(y, np.int64)
+    page = (y >> 5) * bw + (x >> 6); blk = B32[((y >> 3) & 3) * 8 + ((x >> 3) & 7)] ^ 24
+    return (bp * 64 + page * 2048 + blk * 64 + ((y >> 1) & 3) * 16 + C32[(y & 1) * 8 + (x & 7)]) & (MEM // 4 - 1)
+
+
+B16 = np.array([0, 2, 8, 10, 1, 3, 9, 11, 4, 6, 12, 14, 5, 7, 13, 15, 16, 18, 24, 26, 17, 19, 25, 27, 20, 22, 28, 30, 21, 23, 29, 31])
+C16 = np.array([[0, 2, 8, 10, 16, 18, 24, 26, 1, 3, 9, 11, 17, 19, 25, 27],
+                [4, 6, 12, 14, 20, 22, 28, 30, 5, 7, 13, 15, 21, 23, 29, 31]])
+
+
+def addr16(bp, bw, x, y):   # PSMCT16 halfword addresses: pages 64 x 64, blocks 16 x 8, columns 16 x 2
+    x = np.asarray(x, np.int64); y = np.asarray(y, np.int64)
+    page = (y >> 6) * bw + (x >> 6); blk = B16[((y >> 3) & 7) * 4 + ((x >> 4) & 3)]
+    return (bp * 128 + page * 4096 + blk * 128 + ((y >> 1) & 3) * 32 + C16[y & 1, x & 15]) & (MEM // 2 - 1)
+
+
+def ct16_to_32(v, texa):    # RGBA5551 -> CT32: alpha TA1 where bit 15 is set, else TA0 (AEM: 0 where RGB is 0)
+    v = v.astype(np.uint32); rgb = ((v & 31) << 3) | (((v >> 5) & 31) << 11) | (((v >> 10) & 31) << 19)
+    a = np.where(v & 0x8000, (texa >> 32) & 0xff, texa & 0xff).astype(np.uint32)
+    if (texa >> 15) & 1: a = np.where((v & 0x7fff) == 0, 0, a).astype(np.uint32)
+    return rgb | (a << 24)
+
+
 def addr8(bp, bw, x, y):    # byte addresses: T8 pages are 128 x 64 (bw // 2 per row), blocks 16 x 16, columns 16 x 4
     x = np.asarray(x, np.int64); y = np.asarray(y, np.int64)
     page = (y >> 6) * max(bw >> 1, 1) + (x >> 7); blk = B32[((y >> 4) & 3) * 8 + ((x >> 4) & 7)]
+    # Odd columns use the even table two rows on with the byte lane flipped (GS columnTable8 rows 4..7 / 12..15):
+    # only visible when a T8 view aliases CT32 data (e.g. a depth copy read as palette indices).
     col = (y >> 2) & 3; row = (y & 3) ^ ((col & 1) * 2)
-    return (bp * 256 + page * 8192 + blk * 256 + col * 64 + C8[row, x & 15]) & (MEM - 1)
+    return (bp * 256 + page * 8192 + blk * 256 + col * 64 + (C8[row, x & 15] ^ (col & 1))) & (MEM - 1)
 
 
 def addr4(bp, bw, x, y):    # nibble addresses: T4 pages are 128 x 128, blocks 32 x 16 (4 x 8), columns 32 x 4
@@ -62,6 +95,7 @@ class Render:
         self.fbp = fbp
         self.depths = {}        # ZBP -> depth image (the dump's own Z buffers are not decoded: each starts cleared)
         self.fbw = {}           # FBP -> FBW last drawn with
+        self.fpsm = {}          # FBP -> PSM last drawn with (the output reads CT16 buffers as such)
         self.W, self.H = 1024, 1024
         self.trx = None
         self.trunc = np.floor   # GS truncation of colour arithmetic; --exact swaps in the identity (a float renderer)
@@ -117,6 +151,11 @@ class Render:
         if psm == 0x1b: return self.palette(cbp, 0, 256)[mem32[addr32(tbp, tbw, x, y)] >> 24]
         if psm == 0x2c: return self.palette(cbp, csa, 16)[(mem32[addr32(tbp, tbw, x, y)] >> 28) & 15]
         if psm == 0x24: return self.palette(cbp, csa, 16)[(mem32[addr32(tbp, tbw, x, y)] >> 24) & 15]
+        if psm == 2: return ct16_to_32(self.mem.view(np.uint16)[addr16(tbp, tbw, x, y)], texa)
+        if psm == 0x30: return mem32[addr32z(tbp, tbw, x, y)]
+        if psm == 0x31:   # Z24 read as a texture: like CT24 (alpha from TEXA)
+            w = mem32[addr32z(tbp, tbw, x, y)] & np.uint32(0xffffff); a = np.uint32((texa & 0xff) << 24)
+            return np.where(w == 0, w, w | a) if (texa >> 15) & 1 else w | a
         raise ValueError(f'texture psm {psm:x}')
 
     def load_clut(self, tex0):
@@ -220,9 +259,16 @@ class Render:
             U = U / qs[1]; Vv = Vv / qs[1]
         # depth test
         test = p['test']; zte, ztst = (test >> 16) & 1, (test >> 17) & 3
-        zb = p['zbuf']; zmsk = (zb >> 32) & 1
-        depth = self.depths.setdefault(zb & 0x1ff, np.zeros((self.H, self.W), np.float64))
-        d = depth[yy, xx]
+        zb = p['zbuf']; zmsk = (zb >> 32) & 1; zpsm = (zb >> 24) & 15
+        # Z32 / Z24 live in GS memory at ZBP (frame width), so later passes can sample them; Z16 keeps a private image.
+        zmem = zpsm in (0, 1)
+        if zmem:
+            zat = addr32z((zb & 0x1ff) * 32, (p['framereg'] >> 16) & 0x3f, xx, yy); zold = self.mem.view(np.uint32)[zat]
+            d = (zold & np.uint32(0xffffff) if zpsm == 1 else zold).astype(np.float64)
+            Z = np.minimum(np.floor(Z), 0xffffff if zpsm == 1 else 0xffffffff)
+        else:
+            depth = self.depths.setdefault(zb & 0x1ff, np.zeros((self.H, self.W), np.float64))
+            d = depth[yy, xx]
         if zte:
             ok = np.ones(Z.shape, bool) if ztst == 1 else (Z >= d) if ztst == 2 else (Z > d) if ztst == 3 else np.zeros(Z.shape, bool)
         else:
@@ -249,9 +295,13 @@ class Render:
             elif afail == 2: write_rgb &= pas  # ZB only
             else: write_rgb &= pas; write_z &= pas
         fr = p['framereg']; fbp, fbw, fpsm = fr & 0x1ff, (fr >> 16) & 0x3f, (fr >> 24) & 0x3f
-        if fpsm not in (0, 1): print(f'unhandled frame psm {fpsm:x}', file=sys.stderr); return
-        self.fbw[fbp] = fbw
-        mem32 = self.mem.view(np.uint32); at = addr32(fbp * 32, fbw, xx, yy); old = mem32[at]
+        if fpsm not in (0, 1, 2): print(f'unhandled frame psm {fpsm:x}', file=sys.stderr); return
+        self.fbw[fbp] = fbw; self.fpsm[fbp] = fpsm
+        if fpsm == 2:   # CT16: work in CT32 terms (alpha bit 15 reads as 0x80), pack back on store
+            mem16 = self.mem.view(np.uint16); at16 = addr16(fbp * 32, fbw, xx, yy); old16 = mem16[at16].astype(np.uint32)
+            old = ct16_to_32(old16, 0x80 << 32); mem32 = None
+        else:
+            mem32 = self.mem.view(np.uint32); at = addr32(fbp * 32, fbw, xx, yy); old = mem32[at]
         dst = np.stack([(old >> (8 * k)) & 255 for k in range(4)], -1).astype(np.float64)
         if fpsm == 1: dst[..., 3] = 128   # CT24: no alpha stored; reads as 0x80 (TEXA AEM 0)
         if (test >> 14) & 1 and fpsm == 0:   # DATE: the pixel passes only where the frame alpha's bit 7 equals DATM
@@ -270,14 +320,31 @@ class Render:
         res = dst.copy()
         for ch in range(3):
             if not (mask >> (8 * ch)) & 0xff: res[write_rgb, ch] = out[write_rgb, ch]
-        if not (mask >> 24) & 0xff and fpsm == 0: res[write_rgb, 3] = newa[write_rgb]
+        if not (mask >> 24) & 0xff and fpsm in (0, 2): res[write_rgb, 3] = newa[write_rgb]
+        if fpsm == 2:
+            b = np.clip(np.floor(res + 0.5), 0, 255).astype(np.uint32)
+            new16 = (b[..., 0] >> 3) | ((b[..., 1] >> 3) << 5) | ((b[..., 2] >> 3) << 10) | ((b[..., 3] >> 7) << 15)
+            m = mask & 0xffffffff
+            m16 = ((m >> 3) & 31) | (((m >> 11) & 31) << 5) | (((m >> 19) & 31) << 10) | (((m >> 31) & 1) << 15)
+            new16 = (old16 & m16) | (new16 & ~np.uint32(m16) & 0xffff)
+            mem16[at16] = np.where(write_rgb, new16, old16).astype(np.uint16)
+            self.store_z(zmem, zat if zmem else None, zold if zmem else None, zpsm, Z, write_z, None if zmem else depth, yy, xx)
+            return
         # Stored as bytes, as the GS does (and as a float renderer's 8-bit target rounds); FBMSK per bit.
         b = np.clip(np.floor(res + 0.5), 0, 255).astype(np.uint32)
         new = b[..., 0] | (b[..., 1] << 8) | (b[..., 2] << 16) | (b[..., 3] << 24)
         new = (old & np.uint32(mask & 0xffffffff)) | (new & ~np.uint32(mask & 0xffffffff))
         if fpsm == 1: new = (old & np.uint32(0xff000000)) | (new & np.uint32(0xffffff))
         mem32[at] = np.where(write_rgb, new, old)
-        dz = depth[yy, xx]; dz[write_z] = Z[write_z]; depth[yy, xx] = dz
+        self.store_z(zmem, zat if zmem else None, zold if zmem else None, zpsm, Z, write_z, None if zmem else depth, yy, xx)
+
+    def store_z(self, zmem, zat, zold, zpsm, Z, write_z, depth, yy, xx):
+        if zmem:
+            zn = Z.astype(np.uint32)
+            if zpsm == 1: zn = (zold & np.uint32(0xff000000)) | zn
+            self.mem.view(np.uint32)[zat] = np.where(write_z, zn, zold)
+        else:
+            dz = depth[yy, xx]; dz[write_z] = Z[write_z]; depth[yy, xx] = dz
 
 
 def main():
@@ -324,7 +391,8 @@ def main():
                     g.gif(gs, data[at: at + size]); at += size
     from PIL import Image
     fbw = r.fbw.get(a.fbp, 8); y, x = np.mgrid[0:a.height, 0:64 * fbw]
-    w = r.mem.view(np.uint32)[addr32(a.fbp * 32, fbw, x, y)]
+    if r.fpsm.get(a.fbp) == 2: w = ct16_to_32(r.mem.view(np.uint16)[addr16(a.fbp * 32, fbw, x, y)], 0x80 << 32)
+    else: w = r.mem.view(np.uint32)[addr32(a.fbp * 32, fbw, x, y)]
     Image.fromarray(np.stack([(w >> (24 if a.alpha else 8 * k)) & 255 for k in range(3)], -1).astype(np.uint8)).save(a.out)
     print('drawn', drawn[0], 'saved', a.out)
 

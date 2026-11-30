@@ -1033,6 +1033,12 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
                 word(object),byte(object+0x66),byte(model+0x3f),byte(model+0x57),material[0],material[7],material[8],material[9],material[10]);}
         std::vector<std::pair<int,NativeModelBatch>> extra;
         if(secondPass && !batch.vertices.empty()){
+            // A pass 2 weighted by the target's alpha (ALPHA C = Ad: an eye's gold glint, ALPHA 0x58 Cs Ad + Cd) reads what an
+            // opaque pass 1 wrote there: on the GS its As (event close-ups draw with FBA 0: PCSX2 dumps, all 80 such draws),
+            // not the engine's opaque 1.0, which added the glint whole (amber eyes). Pass 1 then draws as the GS blend "Cs",
+            // which keeps its alpha.
+            if(secondPass->blended && ((secondPass->alpha>>4)&3)==1 && !batch.material.alphaBlend && !batch.material.gsBlend){
+                auto &m1=batch.material;m1.gsBlend=true;m1.blendA=2;m1.blendB=2;m1.blendC=0;m1.blendD=0;m1.blendFix=0x80;}
             // The second pass (routine 16, 22 or 50): the same triangles with its UVs and texture, blended with its ALPHA_1, after pass 1.
             auto second=batch;if(emitted.size()!=second.vertices.size())throw std::runtime_error("native second pass lost its vertex order");
             for(size_t e=0;e<emitted.size();++e){second.vertices[e].u=passUv[emitted[e]][0];second.vertices[e].v=passUv[emitted[e]][1];second.vertices[e].rgba=passRgba[emitted[e]];}auto &m2=second.material;

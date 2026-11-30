@@ -2743,6 +2743,19 @@ correlation among frames 25 apart:
     later, with a blue-purple dome and red rim (scene buffer rendered by `tools/pcsx2_gsrender.py`). Ours draws the
     same dome and the same pink flash on each hit: peak flash 3667 pink pixels at (245, 168, 202) against PCSX2's
     4841 at (247, 164, 189), with ours sampled every 4 frames. The earlier pair compared different moments.
+- **Route scenes 2000 / 8000 / 14000** (user: "Yes, route scenes"): the earlier gaps were timing. Our route captured
+  every frame near each PCSX2 dump (PCSX2 runs behind): chapter card = ours 1861..1911 (0..1), Alicia in the cloak =
+  ours 7833 (mean -0.2..-0.35, 64x128 cells within 5), close-up = ours 13768 (mean -0.6..-0.7, cells within 4). The
+  event view is the whole 512x512 buffer on the screen.
+  - **Found: amber eyes.** Alicia's eye is drawn twice: the iris (T8, vertex alpha 0x13), then a gold glint over it with
+    ALPHA 0x58 (Cs x Ad + Cd), weighted by the alpha the iris left. Events draw with FBA 0, so that alpha is about 19
+    and the glint is faint; the engine stores 1.0 for opaque draws, so ours added it whole. Now a mesh whose pass 2
+    reads Ad draws pass 1 as the GS blend "Cs", which keeps its alpha. Left iris (73, 55, 37) -> (36, 29, 26), PCSX2
+    (39, 30, 28). These glint passes are the only Ad readers in the event dumps; battles have none (FBA 1 there).
+  - Two runs of the same build differ by about 29000 pixels at 13768 (hair and cloth motion), so pixel diffs between
+    builds need the same run twice before they count.
+  - `tools/pcsx2_gsrender.py` gained CT16, depth in GS memory (PSMZ24 reads) and the T8 lanes of CT32 data; VP2's
+    event depth of field still renders blurred there, so event scenes compare against PCSX2's screenshot.
 
 ### The title's glow at the frame's GS alpha (2026-11-30)
 

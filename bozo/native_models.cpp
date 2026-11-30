@@ -823,6 +823,15 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
         // The VU saturates an overflow at +-max instead of infinity: the specular term squared power times
         // (x^(2^power), power up to 16) overflows for |n . h| > 1 (map 487), and the lit colour then clamps at 255.
         const auto vuSaturate=[](float v){return std::isinf(v)?std::copysign(std::numeric_limits<float>::max(),v):v;};
+        // Whether the fourth light is plain (the VU1 program set with the global light byte +517, recorded per model by
+        // its setup 23c0d0): unclamped in modes 1 and 2, weighted and without specular in mode 3. Asked only when that
+        // light has a colour; a model whose setup was not recorded refuses.
+        std::optional<bool> plainFourthCache;
+        const auto plainFourthLight=[&]{
+            if(colours[3][0]==0 && colours[3][1]==0 && colours[3][2]==0)return false;
+            if(!plainFourthCache){const auto variant=nativeModelLightVariant(rt,object);
+                if(!variant)throw std::runtime_error(std::format("native fourth light without its model setup (object {:x})",object));plainFourthCache=*variant;}
+            return *plainFourthCache;};
         const auto lightFactor=[&](const std::array<float,3> &p,const std::array<float,3> &n){
             std::array<float,3> e{eye[0]-p[0],eye[1]-p[1],eye[2]-p[2]};const auto length=std::sqrt(dot(e,e));
             std::array<float,4> factor{1,1,1,objectColour[3]};
@@ -833,14 +842,23 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
             // The inn's save-point light column (object colour 3e/3f/61, alpha 2b) is
             // that case; it was drawn black.
             if(material[4]==0)factor=objectColour;
-            else if(material[4]==1){for(unsigned c=0;c<3;++c){factor[c]=ambient[c];for(unsigned l=0;l<4;++l)factor[c]+=colours[l][c]*std::max(0.0f,dot(directions[l],n));}}
+            else if(material[4]==1){
+                // Mode 1 (table D +2): four dots, clamped at 0 (MAXx), times the light colours, plus ambient. The program
+                // sets with the global light byte +517 (15 of the extracted images, e.g. 053e975f 2de8) clamp only
+                // .xyz and copy the fourth dot raw (MOVE.w vf31, vf30): that light also darkens surfaces facing away
+                // (the town's 0x2a..0x2e vertices, PCSX2 multi-frame dump at an exact camera match).
+                const bool plain=plainFourthLight();
+                for(unsigned c=0;c<3;++c){factor[c]=ambient[c];for(unsigned l=0;l<4;++l){const float d=dot(directions[l],n);
+                    factor[c]+=colours[l][c]*(l==3 && plain?d:std::max(0.0f,d));}}}
             else if(material[4]==2){
-                // Mode 2 (table D entry +4: 2f10 in image 02a71b3e, the same words in every model program set): mode 1's
-                // four dots clamped at 0 (MAXx.xyzw: all four), each squared header 9.w times (MUL vf31 loop; its 16-bit
-                // counter is decremented before the test, so 0 runs 65536 squarings: 0, 1 or +max), then
-                // ((C0 d0 + C1 d1) + C2 d2) + C3 d3 + ambient * 1 (mem 19) in that order.
+                // Mode 2 (table D entry +4: 2f10 in image 02a71b3e): mode 1's four dots clamped at 0 (MAXx.xyzw: all
+                // four), each squared header 9.w times (MUL vf31 loop; its 16-bit counter is decremented before the
+                // test, so 0 runs 65536 squarings: 0, 1 or +max), then ((C0 d0 + C1 d1) + C2 d2) + C3 d3 + ambient * 1
+                // (mem 19) in that order. The +517 program sets clamp and square only .xyz; the fourth dot is copied
+                // raw (MOVE.w vf31, vf30 in the loop's delay slot, e.g. 053e975f 2f10).
                 if(!block)throw std::runtime_error("native light mode 2 without a mesh block");                const uint32_t raw=uint32_t(value<int32_t>(rt,block+0x3c))&0xffffu,squarings=raw?raw:65536u;
-                float dots[4];for(unsigned l=0;l<4;++l){float d=std::max(0.0f,dot(directions[l],n));
+                const bool plain=plainFourthLight();
+                float dots[4];for(unsigned l=0;l<4;++l){if(l==3 && plain){dots[l]=dot(directions[l],n);continue;}float d=std::max(0.0f,dot(directions[l],n));
                     for(uint32_t r=0;r<squarings;++r){const float next=vuSaturate(d*d);if(next==d)break;d=next;}dots[l]=d;}
                 for(unsigned c=0;c<3;++c){float acc=colours[0][c]*dots[0];for(unsigned l=1;l<4;++l)acc=vuSaturate(acc+colours[l][c]*dots[l]);
                     factor[c]=vuSaturate(acc+ambient[c]);}}

@@ -332,20 +332,22 @@ public:
                     bt.material.gsBlend,bt.material.blendA,bt.material.blendB,bt.material.blendC,bt.material.blendD,bt.material.alphaTest,bt.material.fog,t.c_str());}}
         // Diagnostic only: VP2S_BOZO_DEBUG_COLOUR_STATS=<frame> prints each model batch's vertex colour means (0x80 neutral)
         // at that frame, to compare scene lighting with a GS dump's vertex RGBAQ.
-        if(static const unsigned long long statsFrame=[]{const char *v=std::getenv("VP2S_BOZO_DEBUG_COLOUR_STATS");return v?std::strtoull(v,nullptr,10):~0ull;}();
-           native.framesEnded()==statsFrame)
+        // A range FROM-TO prints every frame in it.
+        static const std::pair<unsigned long long,unsigned long long> statsFrames=[]{const char *v=std::getenv("VP2S_BOZO_DEBUG_COLOUR_STATS");if(!v)return std::pair{~0ull,0ull};
+            char *e=nullptr;const auto a=std::strtoull(v,&e,10);return std::pair{a,e && *e=='-'?std::strtoull(e+1,nullptr,10):a};}();
+        if(native.framesEnded()>=statsFrames.first && native.framesEnded()<=statsFrames.second)
             for(size_t i=0;i<submission.batches.size();++i){const auto &bt=submission.batches[i];double s[4]={},fogSum=0;
                 for(const auto &vx:bt.vertices){for(unsigned k=0;k<4;++k)s[k]+=(vx.rgba>>(8*k))&255;fogSum+=vx.fog;}
                 const double n=std::max<size_t>(1,bt.vertices.size());
                 std::fprintf(stderr,"[vp2s:colours] object %x batch %zu verts %zu textured %d fog %d mean %.1f %.1f %.1f %.1f fogmean %.1f\n",submission.object,i,bt.vertices.size(),
                     int(bt.material.textured),int(bt.material.fog),s[0]/n,s[1]/n,s[2]/n,s[3]/n,255*fogSum/n);
                 // VP2S_BOZO_DEBUG_COLOUR_VERTS=<hex object>: that object's vertex colours, in order.
-                if(const char *v=std::getenv("VP2S_BOZO_DEBUG_COLOUR_VERTS");v && std::strtoul(v,nullptr,16)==submission.object){
+                if(const char *v=std::getenv("VP2S_BOZO_DEBUG_COLOUR_VERTS");v && (!std::strcmp(v,"all") || std::strtoul(v,nullptr,16)==submission.object)){
                     std::string t;const auto &M=bt.matrix;
                     for(const auto &vx:bt.vertices){const float w=M[3]*vx.x+M[7]*vx.y+M[11]*vx.z+M[15];
                         const float sx=w?(M[0]*vx.x+M[4]*vx.y+M[8]*vx.z+M[12])/w:0,sy=w?(M[1]*vx.x+M[5]*vx.y+M[9]*vx.z+M[13])/w:0;
                         t+=std::format(" {:08x}/{:.3f}/{:.2f}/{:.2f}",vx.rgba,vx.fog,sx,sy);}
-                    std::fprintf(stderr,"[vp2s:verts] object %x batch %zu%s\n",submission.object,i,t.c_str());}}
+                    std::fprintf(stderr,"[vp2s:verts] frame %llu object %x batch %zu%s\n",static_cast<unsigned long long>(native.framesEnded()),submission.object,i,t.c_str());}}
         if(scene.offscreenTarget()){
             if(submission.shadow || submission.deferUntil)throw std::runtime_error("unported native shadow / deferred model in an offscreen target");
             drawModelBatches(submission);
@@ -739,6 +741,7 @@ public:
     void beginNativeFrame(const vp2s::NativeFrameTarget &target)override{
         if(scene.offscreenTarget())throw std::runtime_error("native offscreen target still selected at the next frame");
         flushDeferredModels();
+        if(std::getenv("VP2S_BOZO_TRACE_ORDER"))std::fprintf(stderr,"[vp2s:order] frame %llu begin (publishes the list so far)\n",static_cast<unsigned long long>(native.framesEnded()));
         publisher.next(target);bozo::render::Renderer::instance().clearClip();sceneClip={};
         // The target's own clear, first in the frame (its packet: sprite strips over the frame, TEST ALWAYS, Z 0 = the
         // renderer's cleared depth). Colour only: the presenter reads the frame's alpha 0 as "circuit 2 shows" (menus).
@@ -754,7 +757,8 @@ public:
             effect.gain[0],effect.gain[1],effect.gain[2],effect.high[0]*255,effect.low[0]*255);
         const auto target=scene.frameTarget();
         if(!target)throw std::runtime_error("native brightness has no active frame");
-        if(!effect.enabled)return;
+        static const bool skipBrightness=std::getenv("VP2S_BOZO_BRIGHTNESS_SKIP")!=nullptr;   // diagnostic comparison only
+        if(!effect.enabled || skipBrightness)return;
         bozo::render::Material material;material.textured=false;
         material.fromFrame=1;material.nearest=true;material.depthTest=false;material.depthWrite=false;
         material.blend=bozo::render::Material::Blend::Opaque;material.colourMask=7;material.levels.enabled=true;

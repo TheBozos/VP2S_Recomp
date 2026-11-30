@@ -2602,6 +2602,33 @@ correlation among frames 25 apart:
 - **PCSX2 save states from a replay:** temporary hotkeys on the virtual pad (L3 next slot x7, R3 save: slot 8, never
   slot 1) were added and removed again.
 
+**Draw-by-draw comparison** (user: "Yes, build it"):
+- **Exact frame pair:** a held multi-frame GS dump (20261130142031) has frame 21 at our frame 25866 of
+  `town25800.state`, to 0.031 px at the paired vertices.
+- **The fourth light was wrong in 15 of 47 VU1 program sets:** those with the global light byte (+517, e.g.
+  053e975f 2de8 / 2f10). There, modes 1 and 2 clamp only .xyz, and the fourth light's dot goes on raw (`move.w vf31,
+  vf30`): no MAX at 0, and in mode 2 no squaring.
+  - Ours clamped it like the other three.
+  - The exactly paired vertices now match (colour diff 0.0 / 0.08 / 0.08, max 1).
+  - The frame means barely moved, so the rest of the gap is per pixel.
+- **`tools/pcsx2_gsrender.py`** rasterizes one dump frame's draws into one frame buffer with GS rules:
+  - textures T4 / T8 / CT32 and the 8H / 4HL / 4HH uploads, the CLUT loaded at TEX0 / TEX2 (CLD);
+  - bilinear, ST/Q, Gouraud, modulate / decal, fog, alpha test, depth test, blending, FBA, FBMSK;
+  - `--exact`: the same with unrounded colour arithmetic, like a float renderer.
+- **Two reader bugs fixed in `tools/pcsx2_gsdump.py`:**
+  - A PACKED RGBAQ overwrote the Q a PACKED ST had just set, so every perspective UV collapsed to ~0.
+  - TEX2 writes were not merged into TEX0 (PSM / CBP / CSA / CLD).
+- **Result** (scene before the doubling pass, ours with `VP2S_BOZO_GLOW_SKIP`, `_GLARE_SKIP` and the new
+  `_BRIGHTNESS_SKIP`; Alicia and the area label masked):
+  - Ours is +2.2 per channel over the GS render.
+  - The same render with exact arithmetic is +1.55 over the truncated one: every GS colour step (bilinear, modulate,
+    fog, blend) floors, and ours rounds.
+  - Ours against the exact render: +0.7. The PS2 render also stops at the first FBMSK 0xffffff run, so it leaves out
+    the last ~4600 scene primitives.
+- **So most of the town's offset is GS truncation,** doubled by the 2x pass, plus the glow's known +2. It is not
+  lighting, fog or textures.
+- Usage: `python tools/pcsx2_gsrender.py DUMP --frame 21 --fbp c6 --stop-fbmsk 00ffffff [--exact] --out x.png`.
+
 ### The title's glow at the frame's GS alpha (2026-11-30)
 
 The title's five-level glow (frame filter 155d50: a copy of the frame, reductions 256..16, four layers stretched back

@@ -46,8 +46,17 @@ class Gs:
     """Tracks register state and emits drawing kicks (prim, vertices, state snapshot)."""
     def __init__(self):
         self.r = {}; self.verts = []; self.prims = []; self.q = 1.0; self.frame = 0
+        self.on_tex0 = None   # called with every effective TEX0 (TEX0 itself or TEX0 as TEX2 rewrote it): CLUT loads
     def write(self, reg, val):
         self.r[reg] = val
+        if reg in (0x16, 0x17):
+            # TEX2 rewrites TEX0's PSM, CBP, CPSM, CSM, CSA and CLD (bits 20..25 and 37..63), keeping the rest.
+            keep = (1 << 20) - 1 | ((1 << 37) - 1) & ~(((1 << 26) - 1) & ~((1 << 20) - 1))
+            merged = (self.r.get(reg - 0x10, 0) & keep) | (val & ~keep & (1 << 64) - 1)
+            self.r[reg - 0x10] = merged
+            if self.on_tex0: self.on_tex0(merged)
+        elif reg in (6, 7) and self.on_tex0:
+            self.on_tex0(val)
         if reg == 0:
             self.verts = []
         elif reg == 1:
@@ -94,7 +103,7 @@ def gif(gs, data):
                     a, b = struct.unpack_from('<QQ', data, at); at += 16
                     if reg == 0xe: gs.write(b & 0xff, a)
                     elif reg == 0: gs.write(0, a & 0x7ff)
-                    elif reg == 1: gs.write(1, (a & 0xff) | ((a >> 32 & 0xff) << 8) | ((b & 0xff) << 16) | ((b >> 32 & 0xff) << 24) | (gs.r.get(1, 0) & 0xffffffff00000000))
+                    elif reg == 1: gs.write(1, (a & 0xff) | ((a >> 32 & 0xff) << 8) | ((b & 0xff) << 16) | ((b >> 32 & 0xff) << 24) | (struct.unpack('<I', struct.pack('<f', gs.q))[0] << 32))   # packed RGBA keeps the internal Q (packed ST set it)
                     elif reg == 2: gs.write(2, a); gs.q = struct.unpack('<f', struct.pack('<I', b & 0xffffffff))[0]
                     elif reg == 3: gs.write(3, a)
                     elif reg == 4:

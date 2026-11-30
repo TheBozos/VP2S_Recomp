@@ -228,7 +228,7 @@ NativeModelSubmission NativeParticleDraws::capture(Runtime *rt,NativeAssets &ass
         // (checked below) both vertices have that w. Its guard transforms finish before the fog's ACC.w write.
         if(value<uint32_t>(owner,0x32c)){
             fogged=true;mat.fog=!plain || ((value<uint32_t>(record(rt,value<uint32_t>(owner,0x624),0x100),0x74)>>20)&1);
-            mat.fogColour=camera->clearColour;for(float f:camera->fog)number(f);}
+            mat.fogColour=camera->fogColour;for(float f:camera->fog)number(f);}
         // Image 7 divides a point's second vertex by the first one's Q (0b58, 0d08, 0ea8):
         // that equals a per-vertex projection only while the screen w row ignores x and y.
         if(!plain && (camera->screen[12]!=0 || camera->screen[13]!=0))throw std::runtime_error("unported native particle ribbon projection (screen w depends on x/y)");
@@ -250,7 +250,7 @@ NativeModelSubmission NativeParticleDraws::capture(Runtime *rt,NativeAssets &ass
         uint32_t staleColour=0;
         {const auto *row96=record(rt,value<uint32_t>(owner,0x624)+0x10,16);
          for(unsigned i=0;i<4;++i)staleColour|=(bozo::ps2f::toFixed(value<uint32_t>(row96,4*i),0)&0xffu)<<(8*i);}
-        mat.lines=true;mat.fog=fog;mat.fogColour=camera->clearColour;
+        mat.lines=true;mat.fog=fog;mat.fogColour=camera->fogColour;
         auto cursor=base+0x20;uint32_t seen=0;
         for(unsigned chunk=0;chunk<chunks;++chunk){
             if(cursor>base+span-0x20)throw std::runtime_error("native particle chunk outside completed buffer");auto *header=record(rt,cursor,0x20);
@@ -296,7 +296,7 @@ NativeModelSubmission NativeParticleDraws::capture(Runtime *rt,NativeAssets &ass
         uint32_t staleColour=0;
         {const auto *row96=record(rt,value<uint32_t>(owner,0x624)+0x10,16);
          for(unsigned i=0;i<4;++i){uint32_t flags=0;staleColour|=(bozo::ps2f::toFixed(value<uint32_t>(row96,4*i),0)&0xffu)<<(8*i);}}
-        NativeModelBatch dots;dots.material=mat;dots.material.fog=fog;dots.material.fogColour=camera->clearColour;
+        NativeModelBatch dots;dots.material=mat;dots.material.fog=fog;dots.material.fogColour=camera->fogColour;
         const float width=2*(2048.f-camera->viewport[0]),height=2*(2048.f-camera->viewport[1]);
         dots.matrix={target->width/width,0,0,0,0,target->height/height,0,0,0,0,1,0,(1-target->width/width)*2048.f,(1-target->height/height)*2048.f,0,1};
         auto cursor=base+0x20;uint32_t seen=0;

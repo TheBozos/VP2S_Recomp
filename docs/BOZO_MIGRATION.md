@@ -2570,9 +2570,27 @@ over it at vertex alpha 7..9) was twice as strong as on the GS, and the mid sky 
   keep 1.0.
 - **ctest:** 100/100.
 
-**Not done:** a grey V-shaped crease along the horizon (rows 270..282: ours about 213 grey, PCSX2 cyan 225/247/242).
-It is darker than both the sky above and the white floor below, so it is not the glow. Suspects: the sky's first
-pass, which does not blend on the GS, or the dome's alpha ramp (vertex alpha 0..0x91).
+**The horizon crease: the frame's own clear** (same day, user: "Yes, the crease"). Ours showed a grey V-shaped crease
+along the horizon (rows 270..282: about 213 grey, PCSX2 cyan 225/247/242).
+- **Where it came from:** the floor (model 9a5c90's batches) is constant grey 0x80 with only vertex alpha ramping 0 ..
+  0x91 .. 0xff. Its ramp blends over what lies below the sky's edge.
+  - On the GS that is the frame's clear, teal 0x546432; grey over teal, doubled, is the cyan haze.
+  - Ours had black there: the main frame's clear was never drawn.
+- **The clear:** the frame target (the full-height composition object, 588ee0 on the title) clears the frame first each
+  frame with its own packet (target +280 and two more buffers 0x510 apart). The packet holds PRIM sprite, TEST ALWAYS
+  and RGBAQ = target +3e74, then 20 strips at Z 0. +3e74 is packed R G B A by 116680.
+  - The colours seen: black (0x7f000000) on the route, teal on the title, near white (0x81ebf5ff) in battle.
+  - `NativeFrameTarget::clearColour` reads it. `beginNativeFrame` draws it first, colour only: the presenter reads frame
+    alpha 0 as "circuit 2 shows".
+- **A misreading fixed:** the camera's +5a0 is its job's FOGCOL (2085a0 stores it at packet +90 for register 0x3d), not
+  a clear colour. `NativeCamera::clearColour` is now `fogColour`.
+
+**Evidence (crease):**
+- Rows 240..294 of the right-hand column (means of six of our frames against 16 PCSX2 snaps) are within 6 points. The
+  crease is gone.
+- The movie (frame 560) and the camp menu (forest 63500) are pixel-identical to the earlier captures.
+- Battle 0x18 at 63480 / 63720 is pixel-identical with and without the clear: the scene covers the frame.
+- **ctest:** 100/100.
 
 ### The camp menu's Cheats entry (2026-11-30, user: "Real game entry")
 

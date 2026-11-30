@@ -319,6 +319,15 @@ public:
         deferredModels.clear();deferredOwner=0;
     }
     void drawNativeModel(const vp2s::NativeModelSubmission &submission)override{
+        // Diagnostic only: VP2S_BOZO_DEBUG_HIDE_MODELS=hex[,hex...] skips those model objects' draws (comparisons).
+        static const std::set<uint32_t> hidden=[]{std::set<uint32_t> h;if(const char *v=std::getenv("VP2S_BOZO_DEBUG_HIDE_MODELS"))
+            for(const char *p=v;*p;){char *e;const auto x=uint32_t(std::strtoul(p,&e,16));if(e==p)break;h.insert(x);p=*e==','?e+1:e;}return h;}();
+        if(!hidden.empty() && hidden.contains(submission.object))return;
+        if(const char *v=std::getenv("VP2S_BOZO_DEBUG_DUMP_MODEL");v && std::strtoul(v,nullptr,16)==submission.object){static int once=0;if(once++<1)
+            for(size_t i=0;i<submission.batches.size();++i){const auto &bt=submission.batches[i];std::set<uint32_t> c;for(const auto &vx:bt.vertices)if(c.size()<12)c.insert(vx.rgba);
+                std::string t;for(auto x:c)t+=std::format(" {:08x}",x);
+                std::fprintf(stderr,"[vp2s:dump] batch %zu verts %zu textured %d blend %d gs %d %u%u%u%u alphaTest %d fog %d rgba%s\n",i,bt.vertices.size(),bt.material.textured,int(bt.material.blend),
+                    bt.material.gsBlend,bt.material.blendA,bt.material.blendB,bt.material.blendC,bt.material.blendD,bt.material.alphaTest,bt.material.fog,t.c_str());}}
         if(scene.offscreenTarget()){
             if(submission.shadow || submission.deferUntil)throw std::runtime_error("unported native shadow / deferred model in an offscreen target");
             drawModelBatches(submission);
@@ -713,6 +722,14 @@ public:
         if(scene.offscreenTarget())throw std::runtime_error("native offscreen target still selected at the next frame");
         flushDeferredModels();
         publisher.next(target);bozo::render::Renderer::instance().clearClip();sceneClip={};
+        // The target's own clear, first in the frame (its packet: sprite strips over the frame, TEST ALWAYS, Z 0 = the
+        // renderer's cleared depth). Colour only: the presenter reads the frame's alpha 0 as "circuit 2 shows" (menus).
+        bozo::render::Material m;m.textured=false;m.directColour=true;m.depthTest=false;m.depthWrite=false;m.alphaBlend=false;
+        m.blend=bozo::render::Material::Blend::Opaque;m.colourMask=7;
+        const float identity[16]={1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1};const float xy[6][2]={{0,0},{1,0},{0,1},{1,0},{1,1},{0,1}};
+        bozo::render::Vertex v[6];for(unsigned i=0;i<6;++i){v[i].x=2048-target.width/2+xy[i][0]*target.width;v[i].y=2048-target.height/2+xy[i][1]*target.height;
+            v[i].rgba=target.clearColour;}
+        bozo::render::Renderer::instance().draw(m,identity,v,6);
     }
     void drawNativeBrightness(const vp2s::NativeBrightness &effect)override{flushDeferredModels();
         const auto target=scene.frameTarget();

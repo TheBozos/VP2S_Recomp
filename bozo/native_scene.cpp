@@ -51,14 +51,14 @@ NativeFrameTarget sourceTarget(Runtime *rt,uint32_t object){
     // 0x117b00 changes source scales without resizing the display fields.
     // The native Screen maps these source coordinates to the output viewport;
     // no physical field-copy surface or transfer needs to be reconstructed.
-    return {object,width,height};
+    return {object,width,height,value<uint32_t>(r,0x3e74)};
 }
 }
 NativeFrameTarget NativeScene::beginComposition(Runtime *rt,uint32_t stack,uint32_t object){
     if(!compositions.empty())throw std::runtime_error("native frame composition already active");
     const NativeFrameTarget layout=sourceTarget(rt,object);compositions.emplace(stack,layout);
     target=std::make_shared<NativeFrameTarget>(layout);
-    if(std::getenv("VP2S_BOZO_TRACE_QUEUES"))std::fprintf(stderr,"[vp2s:scene] native full-height target=%x %.0fx%.0f\n",object,layout.width,layout.height);
+    if(std::getenv("VP2S_BOZO_TRACE_QUEUES"))std::fprintf(stderr,"[vp2s:scene] native full-height target=%x %.0fx%.0f clear=%08x\n",object,layout.width,layout.height,layout.clearColour);
     return layout;
 }
 const NativeFrameTarget &NativeScene::composition(uint32_t stack)const{
@@ -177,12 +177,12 @@ void NativeScene::publishCamera(Runtime *rt,uint32_t object){
     auto *source=record(rt,object,0x8e4);const uint32_t job=word(rt,object+0x8e0);
     if(word(rt,job)!=0x153140)throw std::runtime_error(std::format("unowned camera transport type {:x} job={:x} camera={:x}",word(rt,job),job,object));
     auto view=std::make_shared<NativeCamera>();view->object=object;
-    view->clearColour=word(rt,object+0x5a0)&0xffffff;
+    view->fogColour=word(rt,object+0x5a0)&0xffffff;
     std::memcpy(view->view.data(),source+0x2f0,64);std::memcpy(view->screen.data(),source+0x330,64);
     std::memcpy(view->guard.data(),source+0x370,64);std::memcpy(view->viewport.data(),source+0x260,16);
     std::memcpy(view->centre.data(),source+0x244,8);std::memcpy(view->fog.data(),source+0x5a8,8);
     cameras[object]=std::move(view);++cameraPublications;
-    if(std::getenv("VP2S_BOZO_TRACE_QUEUES"))std::fprintf(stderr,"[vp2s:scene] native camera=%x clear=%06x\n",object,cameras[object]->clearColour);
+    if(std::getenv("VP2S_BOZO_TRACE_QUEUES"))std::fprintf(stderr,"[vp2s:scene] native camera=%x fog=%06x\n",object,cameras[object]->fogColour);
 }
 std::shared_ptr<const NativeCamera> NativeScene::camera(uint32_t object)const{
     auto it=cameras.find(object);return it==cameras.end()?nullptr:it->second;
@@ -246,7 +246,7 @@ bool nativeSceneInstruction(uint8_t *,R5900Context *c,Runtime *rt,uint32_t pc){
     auto *owner=dispatcher?vp2s::nativeCast<SceneOwner>(&dispatcher->host()):nullptr;
     if(!owner || !c)throw std::runtime_error("native camera publication requires a scene owner");
     if(pc==0x2085c4){
-        // 2085a0 copies the clear colour (+5a0) into the job's record and queues the
+        // 2085a0 copies the fog colour (+5a0, FOGCOL) into the job's record and queues the
         // same camera job again: the native camera is published again instead.
         const auto camera=c->r[4].uw[0];
         if(c->pc!=0x2085a0 || !camera || c->r[5].uw[0]!=word(rt,camera+0x8e0))throw std::runtime_error("native camera resubmission requires its complete owner");

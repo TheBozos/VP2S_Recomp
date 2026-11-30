@@ -177,10 +177,10 @@ int main(){try{
         // The void camera method's enqueue result is dead. Everything else,
         // including source records, CPU temporaries and vector/flag state matches.
         x.r[2]=y.r[2];check(!std::memcmp(&x,&y,sizeof(x)));
-        if(published){auto view=nativeHost.scene.camera(0x190000);check(view && view->clearColour==0x123400+seed);
+        if(published){auto view=nativeHost.scene.camera(0x190000);check(view && view->fogColour==0x123400+seed);
             check(!std::memcmp(view->view.data(),a.memory.ram()+0x1902f0,64) && !std::memcmp(view->screen.data(),a.memory.ram()+0x190330,64) && !std::memcmp(view->guard.data(),a.memory.ram()+0x190370,64));
             check(view->fog[0]==127 && view->fog[1]==-1024);
-            const auto colour=view->clearColour;word(0x1905a0,0);check(view->clearColour==colour);
+            const auto colour=view->fogColour;word(0x1905a0,0);check(view->fogColour==colour);
         }
     }
     for(unsigned seed=0;seed<64;++seed){
@@ -294,7 +294,7 @@ int main(){try{
         check(oldHost.enqueues==enqueues+1 && nativeHost.scene.publicationCount()==count+1);
         check(!std::memcmp(a.memory.flat(),b.memory.flat(),bozo::kFlatBytes));
         check(x.cycles==y.cycles+8 && x.checkpoints==y.checkpoints+1);x.cycles-=8;--x.checkpoints;x.cycleLimit=y.cycleLimit;x.r[2]=y.r[2];
-        check(!std::memcmp(&x,&y,sizeof(x)));auto camera=nativeHost.scene.drawingCamera();check(camera && camera->object==0x190000 && camera->clearColour==0x123400+seed);
+        check(!std::memcmp(&x,&y,sizeof(x)));auto camera=nativeHost.scene.drawingCamera();check(camera && camera->object==0x190000 && camera->fogColour==0x123400+seed);
         check(!std::memcmp(camera->view.data(),a.memory.flat()+0x1902f0,64));
         std::memset(b.memory.flat()+0x1902f0,0,64);check(camera->view[0]==float(seed)/128);
     }

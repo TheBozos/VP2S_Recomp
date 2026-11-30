@@ -752,7 +752,7 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
         // town/harbour distance haze (PCSX2: almost every scene prim has FGE).
         const bool liveTag=block>=0x100000 && word(block+0x70)==0x8000 && word(block+0x78)==0x412;
         const bool fogEnabled=liveTag?((word(block+0x74)>>15)&0x20)!=0:(material[6]&1)!=0;
-        mat.fog=fogEnabled && camera->fog[1]!=0;mat.fogColour=camera->clearColour;
+        mat.fog=fogEnabled && camera->fog[1]!=0;mat.fogColour=camera->fogColour;
         if(material[1]){if(!block || !manager)throw std::runtime_error("native textured mesh missing material/manager");
             const auto slot=value<int32_t>(rt,block+0x98);if(slot<0 || slot>=256)throw std::runtime_error("native mesh texture slot outside range");
             const auto index=value<int16_t>(rt,manager+0x2670+2*slot);if(index<0)throw std::runtime_error("native mesh texture not registered");

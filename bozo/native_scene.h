@@ -9,9 +9,12 @@ namespace vp2s {
 struct NativeFrameTarget {
     uint32_t object=0;
     float width=0,height=0;
+    // The frame's clear (+3e74, packed R G B A by 116680): the target's packet clears the frame to it first each frame
+    // (sprite strips, TEST ALWAYS, Z 0).
+    uint32_t clearColour=0;
 };
 struct NativeCamera {
-    uint32_t object=0,clearColour=0;
+    uint32_t object=0,fogColour=0;   // +5a0: the camera job's FOGCOL (2085a0 copies it into the packet)
     std::array<float,16> view{},screen{},guard{};
     std::array<float,4> viewport{};
     std::array<float,2> centre{},fog{};

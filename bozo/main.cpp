@@ -1488,6 +1488,7 @@ int main(int argc,char **argv) {
                 step("battle blends");if(!a.loading() || !a.atEnd())host.battleSprites.serializeBlends(a);
                 step("battle uvs");if(!a.loading() || !a.atEnd())host.battleSprites.serializeUvs(a);
                 step("battle tests");if(!a.loading() || !a.atEnd())host.battleSprites.serializeTests(a);
+                step("depth probes");if(!a.loading() || !a.atEnd())host.depthProbes.serialize(a);
                 step("done");},
             [&]{for(auto why:{host.dbc->unsaveable(),host.sprites.unsaveable(),host.windows.unsaveable(),host.uiTexts.unsaveable()})
                     if(!why.empty())return why;

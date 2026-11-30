@@ -2544,6 +2544,26 @@ covers the fall, the fade, the memory card check and the Data / Load menu.
   checks.
 - **ctest:** 96/96 pass.
 
+### Save states carry depth readbacks in flight; the town glow checked against the PS2's own passes (2026-11-30)
+
+**Save states:** in Logun's town a depth readback (122ab8 request, 29a4dc completion) is in flight at every frame end.
+A state taken there failed to resume ("readback node ... has no recorded request"). `NativeDepthProbes::serialize`
+now saves the pending requests, as a new trailing field of the vp2s section, so older states still load.
+- Town state saved at route frame 25800, resumed to 26000: pixel-identical to the full route run.
+- Forest state 63350 (older layout) still loads.
+
+**The town glow is right.** A PCSX2 comparison of the route's town field (26000) showed ours +8..+10 brighter, most
+in the bright sky. A replay of the GS dump's glow passes with GS blend arithmetic (frame copy, halvings, threshold,
+lerp chains, the three levels, glare, the final add), run on our own glow-free frame, adds 14.9 on average; our
+renderer adds 13.0, alike cell by cell.
+- The copy's frame-alpha weighting (ALPHA 0x44, TCC 1) does not matter in a still scene: its target keeps last
+  frame's copy, which nothing else writes, so it converges to the frame.
+- The remaining difference could not be pinned down. The PCSX2 replay drifted a few frames (camera and signs
+  differ), so a region comparison there is not valid.
+- Lessons for dump reading: the game draws full-size sprites per 64-pixel SCISSOR strip (they look doubled when
+  SCISSOR is ignored), and its lerp sprites use ST/Q, not UV.
+- Diagnostics: `VP2S_BOZO_GLARE_SKIP`, `VP2S_BOZO_TRACE_ORDER`.
+
 ### The title's glow at the frame's GS alpha (2026-11-30)
 
 The title's five-level glow (frame filter 155d50: a copy of the frame, reductions 256..16, four layers stretched back

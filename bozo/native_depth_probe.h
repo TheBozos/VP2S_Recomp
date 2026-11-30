@@ -45,6 +45,14 @@ public:
     using ColourReadback=std::function<bool(uint32_t,const NativeDepthProbeRequest &,uint32_t)>;
     uint32_t complete(Runtime *,const R5900Context *,const NativeDepthProbeFrame &,const NativeDepthSampler &,const ColourReadback &colour={});
     size_t pending()const{return requests.size();}
+    // Save states: the requests recorded at 122ab8 and not yet completed at 29a4dc (the town's readback is in flight at
+    // every frame end, so a state taken there needs them to resume).
+    template<class Archive>void serialize(Archive &a){
+        uint32_t count=uint32_t(requests.size());a.raw(&count,sizeof count);
+        if(a.loading()){requests.clear();
+            for(uint32_t i=0;i<count;++i){NativeDepthProbeRequest r;a.raw(&r,sizeof r);requests[r.packet]=r;}}
+        else for(auto &[packet,r]:requests)a.raw(&r,sizeof r);
+    }
     // The colour request (PSMCT32/24/16) recorded for a packet, removed: the
     // battle-entry capture serves it from its native frame snapshot.
     std::optional<NativeDepthProbeRequest> takeColour(uint32_t packet);

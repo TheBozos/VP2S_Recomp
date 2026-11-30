@@ -330,6 +330,19 @@ public:
                 std::string t;for(auto x:c)t+=std::format(" {:08x}",x);
                 std::fprintf(stderr,"[vp2s:dump] batch %zu verts %zu textured %d blend %d gs %d %u%u%u%u alphaTest %d fog %d rgba%s\n",i,bt.vertices.size(),bt.material.textured,int(bt.material.blend),
                     bt.material.gsBlend,bt.material.blendA,bt.material.blendB,bt.material.blendC,bt.material.blendD,bt.material.alphaTest,bt.material.fog,t.c_str());}}
+        // Diagnostic only: VP2S_BOZO_DEBUG_COLOUR_STATS=<frame> prints each model batch's vertex colour means (0x80 neutral)
+        // at that frame, to compare scene lighting with a GS dump's vertex RGBAQ.
+        if(static const unsigned long long statsFrame=[]{const char *v=std::getenv("VP2S_BOZO_DEBUG_COLOUR_STATS");return v?std::strtoull(v,nullptr,10):~0ull;}();
+           native.framesEnded()==statsFrame)
+            for(size_t i=0;i<submission.batches.size();++i){const auto &bt=submission.batches[i];double s[4]={};
+                for(const auto &vx:bt.vertices)for(unsigned k=0;k<4;++k)s[k]+=(vx.rgba>>(8*k))&255;
+                const double n=std::max<size_t>(1,bt.vertices.size());
+                std::fprintf(stderr,"[vp2s:colours] object %x batch %zu verts %zu textured %d fog %d mean %.1f %.1f %.1f %.1f\n",submission.object,i,bt.vertices.size(),
+                    int(bt.material.textured),int(bt.material.fog),s[0]/n,s[1]/n,s[2]/n,s[3]/n);
+                // VP2S_BOZO_DEBUG_COLOUR_VERTS=<hex object>: that object's vertex colours, in order.
+                if(const char *v=std::getenv("VP2S_BOZO_DEBUG_COLOUR_VERTS");v && std::strtoul(v,nullptr,16)==submission.object){
+                    std::string t;for(const auto &vx:bt.vertices)t+=std::format(" {:08x}",vx.rgba);
+                    std::fprintf(stderr,"[vp2s:verts] object %x batch %zu%s\n",submission.object,i,t.c_str());}}
         if(scene.offscreenTarget()){
             if(submission.shadow || submission.deferUntil)throw std::runtime_error("unported native shadow / deferred model in an offscreen target");
             drawModelBatches(submission);

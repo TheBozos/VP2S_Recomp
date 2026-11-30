@@ -947,6 +947,13 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
                 const auto st=screenTexture(n,p,m.screen,{screenRows[0][0],screenRows[0][1]},{screenRows[1][0],screenRows[1][1]},guard);
                 vout.u=float(st[0])/4096;vout.v=float(st[1])/4096;}
             const auto factor=lightFactor(p,n);
+            // Diagnostic only: VP2S_BOZO_DEBUG_LIGHT_OBJECT=<hex object> prints each vertex's baked colour, normal and factor.
+            if(static const uint32_t lightObject=[]{const char *v=std::getenv("VP2S_BOZO_DEBUG_LIGHT_OBJECT");return v?uint32_t(std::strtoul(v,nullptr,16)):0u;}();
+               lightObject && lightObject==object)
+                {if(k==0)for(unsigned l=0;l<4;++l)std::fprintf(stderr,"[vp2s:light] light %u direction %.3f %.3f %.3f colour %.3f %.3f %.3f %.3f\n",l,directions[l][0],directions[l][1],directions[l][2],
+                    colours[l][0],colours[l][1],colours[l][2],colours[l][3]);
+                std::fprintf(stderr,"[vp2s:light] mesh %u vertex %zu colour %d %d %d %d normal %.3f %.3f %.3f factor %.3f %.3f %.3f\n",i,k,int(v.colour[0]),int(v.colour[1]),
+                    int(v.colour[2]),int(v.colour[3]),n[0],n[1],n[2],factor[0],factor[1],factor[2]);}
             for(unsigned c=0;c<4;++c)if(!std::isfinite(factor[c]))throw std::runtime_error(std::format("nonfinite native model light factor {} {} {} {} (mode {}, point lights {}, spots {}, normal {} {} {}, position {} {} {}; vertex {} of mesh {:x}, routines {}.{}.{}.{}, palette {:x}, editable {}, source {:x})",factor[0],factor[1],factor[2],factor[3],material[4],pointLights,spots.size(),n[0],n[1],n[2],p[0],p[1],p[2],k,mesh,m.algorithms[0],m.algorithms[1],m.algorithms[2],m.algorithms[3],palette,editable,source));
             vout.rgba=0;for(unsigned c=0;c<4;++c){finite(factor[c]);const auto lit=uint32_t(std::clamp((c==3?alphaRow:float(v.colour[c]))*factor[c],0.0f,limit[c]>0?std::min(limit[c],255.0f):255.0f));vout.rgba|=lit<<(8*c);}
             {const float lanes[6]={vout.x,vout.y,vout.z,vout.u,vout.v,vout.fog};

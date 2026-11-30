@@ -2573,6 +2573,23 @@ correlation among frames 25 apart:
 - **So the town / world-map offset (about +5..8 %) is scene rendering, spread evenly over all geometry**, most likely
   model lighting. The next step is a per-vertex comparison of one lit mesh's RGBAQ in the dump against ours.
 
+**Per-mesh lighting check** (user: "Yes, compare"):
+- **Vertex colours overall:** over every lit, textured, opaque scene vertex, ours average 42.4 / 43.7 / 43.1 and
+  the matched dump 41.2 / 42.3 / 41.8, about +3 %. The vertex sets differ a little (the cameras cull differently).
+- **The first mesh (object a38de0, 22 triangles):** most vertices match within 1 (0x4b / 0x4a, 0x49 / 0x49). Some
+  of the dump's ambient-level vertices are darker (0x2a..0x2e against ours 0x31 = ambient 0.767 x baked 64).
+- **The inputs are the same.** In a PCSX2 save state taken at that moment, the object's rows (lights, ambient,
+  material) equal ours; its heap is shifted by 0x230, and only the camera rows 9..11 differ. The baked vertex colours
+  are a constant 64 in the original packet. Mode 1 in the microcode (table D +2: 2b20 -> 2e68) is ours: four dots,
+  MAXx at 0, colours x dots + ambient, which cannot fall below ambient.
+- **So the darker dump vertices are most likely a pairing error:** the dump's first 22 triangles mix in a
+  neighbouring object. Not pursued further (diminishing returns).
+- Diagnostics: `VP2S_BOZO_DEBUG_COLOUR_STATS=<frame>` (per-batch vertex colour means),
+  `VP2S_BOZO_DEBUG_COLOUR_VERTS=<object>`, `VP2S_BOZO_DEBUG_LIGHT_OBJECT=<object>` (lights, baked colour, normal,
+  factor per vertex).
+- **PCSX2 save states from a replay:** temporary hotkeys on the virtual pad (L3 next slot x7, R3 save: slot 8, never
+  slot 1) were added and removed again.
+
 ### The title's glow at the frame's GS alpha (2026-11-30)
 
 The title's five-level glow (frame filter 155d50: a copy of the frame, reductions 256..16, four layers stretched back

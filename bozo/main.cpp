@@ -734,7 +734,8 @@ public:
         bozo::render::Renderer::instance().draw(m,identity,v,6);
     }
     void drawNativeBrightness(const vp2s::NativeBrightness &effect)override{flushDeferredModels();
-        if(std::getenv("VP2S_BOZO_TRACE_ORDER"))std::fprintf(stderr,"[vp2s:order] frame %llu brightness %x enabled %d\n",static_cast<unsigned long long>(native.framesEnded()),effect.object,int(effect.enabled));
+        if(std::getenv("VP2S_BOZO_TRACE_ORDER"))std::fprintf(stderr,"[vp2s:order] frame %llu brightness %x enabled %d gain %g/%g/%g high %g low %g\n",static_cast<unsigned long long>(native.framesEnded()),effect.object,int(effect.enabled),
+            effect.gain[0],effect.gain[1],effect.gain[2],effect.high[0]*255,effect.low[0]*255);
         const auto target=scene.frameTarget();
         if(!target)throw std::runtime_error("native brightness has no active frame");
         if(!effect.enabled)return;

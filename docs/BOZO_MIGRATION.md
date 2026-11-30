@@ -2562,7 +2562,16 @@ renderer adds 13.0, alike cell by cell.
   differ), so a region comparison there is not valid.
 - Lessons for dump reading: the game draws full-size sprites per 64-pixel SCISSOR strip (they look doubled when
   SCISSOR is ignored), and its lerp sprites use ST/Q, not UV.
-- Diagnostics: `VP2S_BOZO_GLARE_SKIP`, `VP2S_BOZO_TRACE_ORDER`.
+- Diagnostics: `VP2S_BOZO_GLARE_SKIP`, `VP2S_BOZO_TRACE_ORDER` (it also prints the brightness tone band).
+
+**Re-capture at matching moments** (user: "Yes, re-capture"). Each PCSX2 snap is paired with our frame of best edge
+correlation among frames 25 apart:
+- **The offset holds:** ours is about +8 brighter everywhere in the town (26050..26350) and +7..+9 on the world map
+  (52000..52600).
+- **The output paths are faithful:** the title logo (opaque texture, no lighting) matches PCSX2 within 0..3.
+  PCSX2's PMODE shows circuit 2 alone with no scaling. The brightness tone band is exactly 2/2/2 (high 255, low 0).
+- **So the town / world-map offset (about +5..8 %) is scene rendering, spread evenly over all geometry**, most likely
+  model lighting. The next step is a per-vertex comparison of one lit mesh's RGBAQ in the dump against ours.
 
 ### The title's glow at the frame's GS alpha (2026-11-30)
 

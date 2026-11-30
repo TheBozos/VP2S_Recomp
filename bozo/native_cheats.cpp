@@ -1,4 +1,5 @@
 #include "native_cheats.h"
+#include "native_camp_cheats.h"
 #include <algorithm>
 #include <cstdlib>
 #include <cstring>
@@ -13,6 +14,7 @@ NativeCheats &nativeCheats(){
         if(const char *v=std::getenv("VP2S_CHEAT_UNDYING"))cheats.undying=v[0]=='1';
         if(const char *v=std::getenv("VP2S_CHEAT_DEFEAT_ENEMIES")){cheats.defeatEnemies=v[0]=='1' || v[0]=='2';cheats.fellEnemies=v[0]=='2';}
         if(const char *v=std::getenv("VP2S_CHEAT_MONEY"))cheats.setMoney=std::strtoll(v,nullptr,10);
+        if(const char *v=std::getenv("VP2S_CHEAT_MENU"))cheats.campEntry=v[0]=='1';
         if(const char *v=std::getenv("VP2S_CHEAT_EXP"))cheats.expMultiplier=std::atoi(v);
         if(const char *v=std::getenv("VP2S_CHEAT_GIVE")){char *end=nullptr;cheats.giveItem=int(std::strtol(v,&end,0));
             cheats.giveCount=end && *end==':'?int(std::strtol(end+1,nullptr,0)):99;}
@@ -146,7 +148,7 @@ static void weakenEnemies(Runtime *rt,uint32_t target){
 }
 void applyNativeCheats(Runtime *rt){
     if(!rt)return;
-    applyMoney(rt);applyItems(rt);applyExp(rt);
+    applyMoney(rt);applyItems(rt);applyExp(rt);applyCampCheatsTable(rt);
     if(nativeCheats().defeatEnemies)weakenEnemies(rt,0);
     else if(nativeCheats().weakEnemies)weakenEnemies(rt,1);
     // Diagnostic only (VP2S_BOZO_TRACE_PARTY_FLAGS=1): each party battle record's flags (+62 ^ a9c3) and HP when they change.

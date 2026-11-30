@@ -46,6 +46,7 @@
 #include "native_capture_fade.h"
 #include "native_entry_capture.h"
 #include "native_trail.h"
+#include "native_camp_cheats.h"
 #include "native_spr_writer.h"
 #include "native_ui_text.h"
 #include "native_screen_zoom.h"
@@ -1101,6 +1102,7 @@ constexpr NativeStep nativeSteps[]={
     [](uint8_t *ram,R5900Context *ctx,Runtime *rt,uint32_t pc)->std::optional<bool>{(void)ram;return vp2s::nativeChainPushInstruction(ctx,rt,pc);},
     [](uint8_t *ram,R5900Context *ctx,Runtime *rt,uint32_t pc)->std::optional<bool>{(void)ram;return vp2s::nativeFrameSwitchInstruction(ctx,rt,pc);},
     [](uint8_t *ram,R5900Context *ctx,Runtime *rt,uint32_t pc)->std::optional<bool>{(void)ram;return vp2s::nativeTrailInstruction(ctx,rt,pc);},
+    [](uint8_t *ram,R5900Context *ctx,Runtime *rt,uint32_t pc)->std::optional<bool>{(void)ram;return vp2s::nativeCampCheatsInstruction(ctx,rt,pc);},
 };
 // The handlers whose decision on a site they list depends on more than the site and its instruction word:
 // state (ScreenRect, ScreenZoom, ColumnCapture, BattleSprite, StateSetup: an active build; ProceduralDraw:
@@ -1375,6 +1377,28 @@ int main(int argc,char **argv) {
         vp2sBozoRegisterImages(dispatcher.runtime(),VP2S_BOZO_IMAGES,[&](uint32_t pc){host.overlayExternals.insert(pc);dispatcher.bindLibrary(pc);});
         vp2s::installNativeMusic(dispatcher.runtime());
         vp2s::installNativeEntryCapture(dispatcher.runtime());
+        // Diagnostic, off by default: VP2S_BOZO_TRACE_FN=<file of hex function addresses> logs each call of those game
+        // functions (caller, a0..a3, v0 on return) from frame VP2S_BOZO_TRACE_FN_FROM to _TO (decimal). Only calls made
+        // through bozo_call_indirect (across modules) are seen: calls inside one module are direct C++ calls.
+        if(const char *list=std::getenv("VP2S_BOZO_TRACE_FN")){
+            static uint64_t from=0,to=~0ull;static std::atomic<uint64_t> *frameNow=nullptr;
+            if(const char *v=std::getenv("VP2S_BOZO_TRACE_FN_FROM"))from=std::strtoull(v,nullptr,10);
+            if(const char *v=std::getenv("VP2S_BOZO_TRACE_FN_TO"))to=std::strtoull(v,nullptr,10);
+            static std::atomic<uint64_t> frames{0};frameNow=&frames;
+            std::ifstream in(list);std::string word;unsigned count=0;
+            while(in>>word){const auto at=uint32_t(std::strtoul(word.c_str(),nullptr,16));
+                if(at==0x29a460 || at==0x201f20)continue;   // already overridden natively
+                dispatcher.runtime().functions.setOverride(at,[](uint8_t *ram,R5900Context *c,Runtime *rt){
+                    const auto target=c->pc,ra=c->r[31].uw[0];const auto frame=frameNow->load();const bool on=frame>=from && frame<=to;
+                    if(on)std::fprintf(stderr,"[vp2s:fn] %llu %x ra=%x a0=%x a1=%x a2=%x a3=%x\n",(unsigned long long)frame,target,ra,
+                        c->r[4].uw[0],c->r[5].uw[0],c->r[6].uw[0],c->r[7].uw[0]);
+                    const auto f=rt->functions.generated(target);if(!f)throw std::runtime_error(std::format("traced function {:x} not compiled",target));
+                    f(ram,c,rt);
+                    if(on)std::fprintf(stderr,"[vp2s:fn] %llu <- %x v0=%x\n",(unsigned long long)frame,target,c->r[2].uw[0]);});
+                ++count;}
+            std::fprintf(stderr,"[vp2s:fn] tracing %u functions\n",count);
+            auto previous=host.native.onFrame;host.native.onFrame=[previous](uint64_t frame,const R5900Context *ctx){if(previous)previous(frame,ctx);frameNow->store(frame);};
+        }
         if(const char *audit=std::getenv("VP2S_BOZO_SITE_AUDIT")){siteAudit(&dispatcher.runtime(),audit);return 0;}
         // Cheats (F2 > Cheats; VP2S_CHEAT_* for tests): applied between frames on the game's thread.
         {auto previous=host.native.onFrame;Runtime *rt=&dispatcher.runtime();
@@ -1503,8 +1527,12 @@ int main(int argc,char **argv) {
             bozo::app::FramePacer pacer;
             {auto previous=host.native.onFrame;host.native.onFrame=[previous,&pacer](uint64_t frame,const R5900Context *ctx){if(previous)previous(frame,ctx);pacer.frameEnd();};}
             // F2 > Cheats: applied on the game's thread by the native sites (bozo/native_cheats.cpp).
+            // The camp menu's Cheats entry is on in the window unless VP2S_CHEAT_MENU says otherwise.
+            if(!std::getenv("VP2S_CHEAT_MENU"))vp2s::nativeCheats().campEntry=true;
             bozo::app::ui::registerTab("Cheats",[]{
                 auto &cheats=vp2s::nativeCheats();
+                bool campEntry=cheats.campEntry;
+                if(ImGui::Checkbox("Cheats entry in the camp menu (before Sealstones)",&campEntry))cheats.campEntry=campEntry;
                 bool health=cheats.infiniteHealth;
                 if(ImGui::Checkbox("Infinite health (party, in battle)",&health))cheats.infiniteHealth=health;
                 bool weak=cheats.weakEnemies;

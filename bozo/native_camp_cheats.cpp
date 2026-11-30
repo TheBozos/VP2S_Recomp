@@ -1,0 +1,196 @@
+#include "native_camp_cheats.h"
+#include "native_cheats.h"
+#include <algorithm>
+#include <cstring>
+#include <format>
+#include <stdexcept>
+#include <string_view>
+namespace vp2s {
+namespace {
+bool word(Runtime *rt,uint32_t at,uint32_t &v){
+    if(!rt || at<0x80000 || at>0x1fffffc || (at&3))return false;
+    const auto *p=rt->memory.hostPointer(at,4);if(!p)return false;std::memcpy(&v,p,4);return true;
+}
+uint32_t word(Runtime *rt,uint32_t at){uint32_t v=0;word(rt,at,v);return v;}
+uint16_t half(Runtime *rt,uint32_t at){uint16_t v=0;if(const auto *p=rt->memory.hostPointer(at,2))std::memcpy(&v,p,2);return v;}
+void put(Runtime *rt,uint32_t at,uint32_t v){if(auto *p=rt->memory.hostPointer(at,4))std::memcpy(p,&v,4);}
+void putFloat(Runtime *rt,uint32_t at,float f){uint32_t v;std::memcpy(&v,&f,4);put(rt,at,v);}
+void putByte(Runtime *rt,uint32_t at,uint8_t v){if(auto *p=rt->memory.hostPointer(at,1))*p=v;}
+// The camp message encoding (tools/vp2_item_names.py): letters byte - 0x1f, space 0x0e, '.' 0x19; digits are the font's
+// own codes 0x01..0x0a (the font record's +34 base, 1, as 2e8f50 maps them).
+// At most 47 characters: each string has a 0x40-byte slot.
+void putText(Runtime *rt,uint32_t at,std::string_view text){
+    text=text.substr(0,47);
+    auto *p=static_cast<uint8_t *>(rt->memory.hostPointer(at,uint32_t(text.size())+1));if(!p)return;
+    for(char c:text)*p++=c==' '?0x0e:c=='.'?0x19:c>='0' && c<='9'?uint8_t(c-'0'+1):uint8_t(c-0x1f);
+    *p=0;
+}
+// String slots: kLabel (main entry), kHelp (main help), then the title, the list help and one per row.
+constexpr uint32_t kTitle=0x82070,kListHelp=0x82090,kRowText=0x820b0;   // kRowText + 0x40 * row
+void putPortData(Runtime *rt){
+    static constexpr uint8_t map[9]={1,2,3,4,6,7,8,9,uint8_t(camp::kAction)};
+    if(auto *p=rt->memory.hostPointer(camp::kMap,sizeof map))std::memcpy(p,map,sizeof map);
+    putText(rt,camp::kLabel,"Cheats");
+    putText(rt,camp::kHelp,"Turn cheats on or off.");
+    putText(rt,kTitle,"Cheats");
+    // The Cheats list's layout row: title, list height (25 per entry - 10, as the game's rows), count, first label.
+    put(rt,camp::kRow,camp::kTitleId);put(rt,camp::kRow+4,25*camp::kRows-10);put(rt,camp::kRow+8,camp::kRows);put(rt,camp::kRow+12,camp::kFirstRowId);
+}
+// The early-game layout row (1), recognised whole: as shipped (190, 8) or as set here (215, 9).
+bool layoutRow(Runtime *rt,uint32_t &count){
+    const uint32_t row=camp::kLayout+0x10;uint32_t title,height,first;
+    return word(rt,row,title) && word(rt,row+4,height) && word(rt,row+8,count) && word(rt,row+12,first) && title==3 && first==0x13 &&
+           ((height==0xbe && count==8) || (height==0xd7 && count==9));
+}
+// The camp the Cheats entry was installed in (its action map is the port's).
+bool ourCamp(Runtime *rt,uint32_t campObject){
+    uint32_t slot,map;return word(rt,camp::kCampSlot,slot) && slot==campObject && word(rt,campObject+0xc4,map) && map==camp::kMap;
+}
+uint32_t menuOf(Runtime *rt,uint32_t campObject){
+    uint32_t menu,vtable;
+    if(!word(rt,campObject+0x60,menu) || !word(rt,menu+0x10,vtable) || vtable!=camp::kMenuClass)throw std::runtime_error("native camp cheats: camp without its menu");
+    return menu;
+}
+// The feather cursor (camp +4c) to list entry k (1-based), as 4774e0 / 463aa0 place it.
+void featherTo(Runtime *rt,uint32_t campObject,uint32_t menu,unsigned k){
+    float mx,my;const uint32_t x=word(rt,menu+0x40),y=word(rt,menu+0x44);std::memcpy(&mx,&x,4);std::memcpy(&my,&y,4);
+    const uint32_t feather=word(rt,campObject+0x4c);
+    putFloat(rt,feather+0x218,48.0f+mx);putFloat(rt,feather+0x21c,144.0f+(my+25.0f*float(k-1)));
+    putFloat(rt,feather+0x2a0,60.0f*0.05f);put(rt,feather+0x2b0,0);putByte(rt,feather+0x2b8,0);
+}
+// The help object (camp +54, 477470's +400 bank / +408 id): a different placeholder id each change makes it re-read.
+void showHelp(Runtime *rt,uint32_t campObject){
+    const uint32_t help=word(rt,campObject+0x54);
+    put(rt,help+0x400,word(rt,campObject+0x88));put(rt,help+0x408,word(rt,help+0x408)==camp::kHelpId?camp::kHelpId+1:camp::kHelpId);
+}
+void refreshText(Runtime *rt,uint32_t element){putByte(rt,element+0x119,1);putByte(rt,element+0x3c,1);}
+// The list switch every page action makes (4616ec..4616f8): variant, no disabled entries, transition 4.
+void switchList(Runtime *rt,uint32_t menu,uint32_t variant){put(rt,menu+0x2088,variant);put(rt,menu+0x207c,0);put(rt,menu+0x2090,4);put(rt,menu+0x2094,0);}
+// The camp's Cheats mode, each frame: the pad as the main list reads it (+124 repeat: 0x10 up, 0x40 down; +122 pressed
+// against the configured confirm / cancel buttons, 4615a0 and 4618e8), sound effects through +e0 (0 move, 1 confirm,
+// 2 cancel).
+void runMode(Runtime *rt,uint32_t campObject){
+    const uint32_t menu=menuOf(rt,campObject);
+    if(word(rt,menu+0x2090)!=0)return;                 // the list is still changing
+    const uint32_t config=word(rt,word(rt,0x35e170)+0x814);
+    const uint16_t repeat=half(rt,campObject+0x124),pressed=half(rt,campObject+0x122);
+    const uint16_t confirm=uint16_t(half(rt,config+0x14)^0x75fa),cancel=uint16_t((half(rt,config+0x16)^0x5643)|(half(rt,config+0xe)^0x1806));
+    uint32_t cursor=std::clamp(word(rt,camp::kCursor),1u,camp::kRows);
+    if(pressed&cancel){
+        // Back to the main list: mode 3 from its first state (4613e0 re-enters it at +bc, Cheats).
+        switchList(rt,menu,word(rt,campObject+0xb8));
+        put(rt,campObject+0xd0,uint32_t(-3));put(rt,campObject+0xe0,2);
+        return;
+    }
+    if(pressed&confirm){
+        camp::confirmRow(cursor-1);
+        refreshText(rt,menu+camp::kEntries+(cursor-1)*camp::kEntrySize+camp::kEntryText);
+        showHelp(rt,campObject);put(rt,campObject+0xe0,1);
+        return;
+    }
+    const uint32_t moved=(repeat&0x10)?(cursor>1?cursor-1:camp::kRows):(repeat&0x40)?(cursor<camp::kRows?cursor+1:1):cursor;
+    if(moved==cursor)return;
+    put(rt,camp::kCursor,moved);
+    put(rt,menu+0x208c,moved);put(rt,menu+0x2090,3);put(rt,menu+0x2094,0);   // the list's own highlight (461560)
+    featherTo(rt,campObject,menu,moved);showHelp(rt,campObject);put(rt,campObject+0xe0,0);
+}
+}
+namespace camp {
+std::string rowLabel(unsigned row){
+    auto &c=nativeCheats();
+    switch(row){
+    case 0:return c.infiniteHealth?"Health On":"Health Off";
+    case 1:return c.weakEnemies?"Foes 1 HP":"Foes Off";
+    case 2:return std::format("EXP x{}",std::clamp(c.expMultiplier.load(),1,10));
+    default:return "Money Max";
+    }
+}
+std::string rowHelp(unsigned row){
+    switch(row){
+    case 0:return "Party HP stays full in battle.";
+    case 1:return "Enemies drop to 1 HP in battle.";
+    case 2:return "Multiply EXP gains: x1 x2 x3 x5 x10.";
+    default:return "Set money to 99999999.";
+    }
+}
+void confirmRow(unsigned row){
+    auto &c=nativeCheats();
+    switch(row){
+    case 0:c.infiniteHealth=!c.infiniteHealth;break;
+    case 1:c.weakEnemies=!c.weakEnemies;break;
+    case 2:{const int m=c.expMultiplier;c.expMultiplier=m<2?2:m<3?3:m<5?5:m<10?10:1;break;}
+    default:c.setMoney=party::kMoneyMax;break;
+    }
+}
+}
+void applyCampCheatsTable(Runtime *rt){
+    if(!rt)return;
+    const bool on=nativeCheats().campEntry;
+    uint32_t count;if(!layoutRow(rt,count))return;
+    if(on)putPortData(rt);
+    const uint32_t row=camp::kLayout+0x10;
+    if(count!=(on?9u:8u)){put(rt,row+4,on?0xd7u:0xbeu);put(rt,row+8,on?9u:8u);}
+}
+std::optional<bool> nativeCampCheatsInstruction(R5900Context *c,Runtime *rt,uint32_t pc){
+    if(pc!=camp::kSetupSite && pc!=camp::kTextSite && pc!=camp::kActionSite && pc!=camp::kRowSite && pc!=camp::kSwitchRowSite && pc!=camp::kModeSite)
+        return std::nullopt;
+    if(!c || !rt)throw std::runtime_error("native camp cheats site has no CPU record");
+    if(pc==camp::kSetupSite){
+        // 4634b0..4634c8 (no Sealstones yet): b8 = 1, c0 = 8, then `sw v0, 0xc4(s2)` with v0 = the map 48db48.
+        const auto campObject=c->r[18].uw[0];uint32_t count,row;
+        if(c->r[2].uw[0]!=camp::kGameMap || !word(rt,campObject+0xc0,count) || count!=8)
+            throw std::runtime_error("unported native camp set-up: not the early-game action map");
+        if(!nativeCheats().campEntry || !layoutRow(rt,row) || row!=9)return false;
+        putPortData(rt);
+        put(rt,campObject+0xc0,9);put(rt,camp::kCampSlot,campObject);put(rt,camp::kCursor,1);
+        c->r[2].ud[0]=camp::kMap;   // the store then names the port's nine-action map
+        return false;
+    }
+    if(pc==camp::kActionSite){
+        // 4618d8 `addiu v1, zero, 3` (no page for this action: the buzzer through +e0). Cheats: its list instead.
+        const auto campObject=c->r[17].uw[0];
+        if(!ourCamp(rt,campObject) || word(rt,campObject+0xc8)!=camp::kAction)return false;
+        const uint32_t menu=menuOf(rt,campObject);
+        putPortData(rt);put(rt,camp::kCursor,1);
+        for(unsigned k=0;k<camp::kRows;++k)putText(rt,kRowText+0x40*k,camp::rowLabel(k));
+        switchList(rt,menu,camp::kVariant);put(rt,menu+0x208c,1);
+        put(rt,campObject+0xd0,uint32_t(-int32_t(camp::kMode)));   // 4610bc: mode kMode from its first state
+        featherTo(rt,campObject,menu,1);showHelp(rt,campObject);
+        c->r[3].ud[0]=1;            // +e0 = 1: the confirm sound, as a page action plays
+        return true;
+    }
+    if(pc==camp::kRowSite || pc==camp::kSwitchRowSite){
+        // 463ba0 `addu a0, v1, v0` / 463f44 `addu v1, v1, a1`: the layout row of +2088 (table + 16 * variant).
+        const bool first=pc==camp::kRowSite;const auto menu=c->r[first?19:4].uw[0];
+        if(word(rt,menu+0x2088)!=camp::kVariant)return false;
+        c->r[first?4:3].ud[0]=camp::kRow;
+        return true;
+    }
+    if(pc==camp::kModeSite){
+        // 4610d4 `sltiu at, v1, 0xe`: the camp's mode (+d0) picks its state function; kMode is past the table.
+        const auto campObject=c->r[16].uw[0];
+        if(c->r[3].uw[0]==camp::kMode && ourCamp(rt,campObject))runMode(rt,campObject);
+        return false;
+    }
+    // 2f07dc `sw v0, 0xfc(s2)`: element s2's string (v0) for bank s3, id s1 (2f1880's answer).
+    const auto element=c->r[18].uw[0],id=c->r[17].uw[0],bank=c->r[19].uw[0];
+    uint32_t campObject;
+    if(!word(rt,camp::kCampSlot,campObject) || !ourCamp(rt,campObject) || bank!=word(rt,campObject+0x88))return false;
+    const uint32_t menu=word(rt,campObject+0x60),variant=word(rt,menu+0x2088);
+    if(id==camp::kLabelId && variant==1 && element==menu+camp::kEntries+8*camp::kEntrySize+camp::kEntryText && word(rt,menu+0x2080)==9){
+        c->r[2].ud[0]=camp::kLabel;return false;}
+    if(variant==camp::kVariant){
+        if(element==menu+camp::kTitleText && id==camp::kTitleId){c->r[2].ud[0]=kTitle;return false;}
+        for(unsigned k=0;k<camp::kRows;++k)
+            if(element==menu+camp::kEntries+k*camp::kEntrySize+camp::kEntryText && id==camp::kFirstRowId+k){
+                putText(rt,kRowText+0x40*k,camp::rowLabel(k));c->r[2].ud[0]=kRowText+0x40*k;return false;}
+    }
+    if(id==camp::kHelpId || id==camp::kHelpId+1){
+        const uint32_t mode=word(rt,campObject+0xd0);   // -kMode until 4610bc takes it
+        if(mode==camp::kMode || mode==uint32_t(-int32_t(camp::kMode))){
+            putText(rt,kListHelp,camp::rowHelp(std::clamp(word(rt,camp::kCursor),1u,camp::kRows)-1));c->r[2].ud[0]=kListHelp;}
+        else if(id==camp::kHelpId && word(rt,campObject+0xc8)==camp::kAction)c->r[2].ud[0]=camp::kHelp;
+    }
+    return false;
+}
+}

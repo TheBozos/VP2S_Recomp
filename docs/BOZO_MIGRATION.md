@@ -2544,6 +2544,73 @@ covers the fall, the fade, the memory card check and the Data / Load menu.
   checks.
 - **ctest:** 96/96 pass.
 
+### The camp menu's Cheats entry (2026-11-30, user: "Real game entry")
+
+The cheats now have an entry in the game's own camp menu, below Data. It opens a Cheats list in the menu's own list
+widget. Rows: **Health On/Off**, **Foes 1 HP/Off**, **EXP x1/x2/x3/x5/x10** and **Money Max**, each with its own help
+line. It is on in the window (F2 > Cheats can switch it off) and off in headless runs unless `VP2S_CHEAT_MENU=1`.
+`bozo/native_camp_cheats.cpp`.
+
+**How the camp menu is built** (mod003):
+- **The camp object** (job; states in 461050 by mode +d0: 1 build, 3 main list 461390, 4 page overlay load, 5..13
+  the page overlays' own modes) holds:
+  - the cursor +bc (1-based), the entry count +c0;
+  - a byte map +c4 from cursor to action, and the current action +c8.
+- **Set-up 463484:**
+  - with story flag 0x98 (Sealstones): 9 entries, map 48db38 [1..9];
+  - without it: 8 entries, map 48db48 [1,2,3,4,6,7,8,9].
+- **Actions:** 1 Items .. 9 Data. Confirm jumps through 48db90; 0 or above 9 lands on 4618d8, the buzzer (+e0 = 3;
+  +e0 is the sound: 0 move, 1 confirm, 2 cancel).
+  - The help line is message 0x33 + action.
+  - A page action switches the same list to a sub-list (menu +2088 variant, +207c, +2090 = 4) and sets the camp's next
+    mode.
+- **The menu object** (camp +60, 0x20b0 bytes, vtable 167730) holds a fixed array of **nine** entries (0x310 bytes,
+  ctor 462c30) at +4e0.
+  - The layout table 48dc70 has one 16-byte row per variant: title id, list height (25 × count − 10), count, first
+    label id.
+  - Variants: 0 main with Sealstones (9), 1 main without (8), 2 Items tabs, 3 Sealstones, 4 Party, 5 Status,
+    6 Settings, 7..9 Change/Undo/Default, 10 Data.
+  - 463b00 and 463ec0 (the switch animation) read the row of +2088.
+- **Text elements:** +110 bank, +114 id, +fc string. 2f0730 resolves them through 2f1880 and stores the string at
+  **2f07dc**. Setting +119 and +3c makes an element read its string again.
+- **Message encoding:** byte − 0x1f; space 0x0e; '.' 0x19; digits are the font's own codes 0x01..0x0a (the font
+  record's +34 base). The camp messages are disc file 008af3c010 (mcps).
+
+**The native part** (sites in mod003 unless noted; port data in guest RAM at 0x82000, below the game's image, so save
+states keep it):
+- **4634c8** (the early-game set-up's map store): the port's map [1,2,3,4,6,7,8,9,10] and count 9. A per-frame pass
+  sets layout row 1 to 9 entries, height 215. The switch off restores 8 / 190, and nothing else is written.
+- **2f07dc** (mod001): the ninth entry's label ("Cheats"), the title and the rows of variant 11, and the help lines,
+  each recognised by its element's place in the menu object, the bank and the id.
+  - The game's own ids stay in the elements as placeholders: label 0x1b, title 9, rows 0x25.., help 0x3d / 0x3e.
+  - The help id alternates between the two so that the help object reads it again.
+- **4618d8** (the buzzer) for action 10:
+  - the list switches to variant 11 and the camp to mode 0x20, past the game's table of 14;
+  - the confirm sound plays.
+- **463ba0 / 463f44:** variant 11's layout row is the port's (4 rows from id 0x25, height 90).
+- **4610d4** (the mode dispatch) in mode 0x20 runs the list as the main list reads the pad:
+  - +124 repeat: 0x10 up, 0x40 down;
+  - +122 pressed against the configured confirm / cancel buttons;
+  - the cursor goes into the list's highlight (+208c, +2090 = 3) and the feather (camp +4c, at 463aa0's place).
+  - Cancel switches back to variant +b8 and mode −3, whose first state re-enters the main list on Cheats.
+
+**Not done:**
+- **With Sealstones unlocked** all nine slots are used. A tenth needs the fields after the array moved, so the entry is
+  not offered then (F2 > Cheats still works).
+- **The money shown** in the camp's bottom bar is read when the menu opens, so Money Max shows on the next opening.
+- **Item giving** stays in F2 > Cheats (a 751-item search does not fit a nine-row list).
+
+**Evidence:**
+- **Forest state 63350**, SELECT at 63400, then UP (wraps to Cheats):
+  - the ninth entry and its help line;
+  - CROSS opens the list; Health toggles On; DOWN DOWN, CROSS CROSS: EXP x3 with its help;
+  - Money Max sets 99999999 in RAM, shown on the next opening;
+  - CIRCLE returns to the main list on Cheats.
+- **`vp2s-bozo-camp-cheats`:**
+  - the switch off writes nothing;
+  - the set-up, label, help, list switch, variant row, moves, toggles, cancel and EXP cycle;
+  - refusals: another map, another bank, another action.
+
 ### Cheats: items and EXP; the camp menu's Items page runs native (2026-11-23)
 
 **The inventory.** `[35ec18]` points at one u32 per item id: `(1 << 24) | (count << 16) | id`. It is not encoded and

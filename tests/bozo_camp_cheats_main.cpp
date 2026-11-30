@@ -1,0 +1,91 @@
+// The camp menu's Cheats entry (bozo/native_camp_cheats.cpp) against a synthetic camp and menu laid out as the game's
+// (mod003 463484 set-up, 462628 menu, 48dc70 layout rows): switch off, nothing changes; on, the ninth entry, its list
+// variant, its mode's moves / toggles / cancel, and the refusals.
+#include "native_camp_cheats.h"
+#include "native_cheats.h"
+#include "bozo/ee/dispatcher.h"
+#include <cstdio>
+#include <cstring>
+#include <stdexcept>
+#include <string>
+#include <vector>
+namespace {
+void check(bool ok,const char *what){if(!ok)throw std::runtime_error(std::string("camp cheats assertion failed: ")+what);}
+struct Host:bozo::ee::Host{
+    void libraryCall(bozo::ee::Dispatcher &,R5900Context *,uint32_t)override{throw std::runtime_error("library");}
+    void vu0Microprogram(bozo::ee::Dispatcher &,R5900Context *,uint32_t)override{throw std::runtime_error("VU");}
+    void ioRead(bozo::ee::Dispatcher &,R5900Context *,uint32_t,uint32_t,uint64_t[2])override{throw std::runtime_error("device");}
+    void ioWrite(bozo::ee::Dispatcher &,R5900Context *,uint32_t,uint32_t,const uint64_t[2])override{throw std::runtime_error("device");}
+    void fault(bozo::ee::Dispatcher &,R5900Context *,const std::string &s)override{throw std::runtime_error(s);}
+};
+uint32_t word(Runtime &rt,uint32_t at){uint32_t v;std::memcpy(&v,rt.memory.hostPointer(at,4),4);return v;}
+void put(Runtime &rt,uint32_t at,uint32_t v){std::memcpy(rt.memory.hostPointer(at,4),&v,4);}
+void put16(Runtime &rt,uint32_t at,uint16_t v){std::memcpy(rt.memory.hostPointer(at,2),&v,2);}
+std::string text(Runtime &rt,uint32_t at){
+    std::string s;for(const auto *p=rt.memory.hostPointer(at,1);*p;++p)s+=*p==0x0e?' ':*p==0x19?'.':*p<=0x0a?char('0'+*p-1):char(*p+0x1f);return s;}
+using namespace vp2s::camp;
+}
+int main(){try{
+    Host host;bozo::ee::Dispatcher d(host);auto &rt=d.runtime();auto &cheats=vp2s::nativeCheats();
+    constexpr uint32_t campObject=0xc62a20,menu=0x106c350,feather=0x5a0000,help=0x5a1000,display=0x67f000,config=0x67f800,bank=4;
+    // The layout rows 0..1 as shipped, the menu (vtable, position, variant 1 listing 8), the camp (bank, objects).
+    const uint32_t rows[2][4]={{3,0xd7,9,0xa},{3,0xbe,8,0x13}};
+    for(unsigned r=0;r<2;++r)for(unsigned k=0;k<4;++k)put(rt,kLayout+16*r+4*k,rows[r][k]);
+    put(rt,menu+0x10,kMenuClass);put(rt,menu+0x2088,1);put(rt,menu+0x2080,8);put(rt,menu+0x40,0x41200000);put(rt,menu+0x44,0);
+    put(rt,campObject+0x60,menu);put(rt,campObject+0x4c,feather);put(rt,campObject+0x54,help);put(rt,campObject+0x88,bank);put(rt,campObject+0xb8,1);
+    // The pad configuration 4615a0 / 4618e8 read: confirm 0x2000 (cross), cancel 0x4000 (circle).
+    put(rt,0x35e170,display);put(rt,display+0x814,config);put16(rt,config+0x14,0x2000^0x75fa);put16(rt,config+0x16,0x4000^0x5643);put16(rt,config+0xe,0x1806);
+    const std::vector<uint8_t> before(rt.memory.flat(),rt.memory.flat()+0x2000000);
+    // Switch off: the table pass writes nothing, the set-up keeps the game's map.
+    cheats.campEntry=false;vp2s::applyCampCheatsTable(&rt);
+    check(!std::memcmp(before.data(),rt.memory.flat(),before.size()),"the switch off wrote guest RAM");
+    R5900Context c{};c.r[18].ud[0]=campObject;c.r[2].ud[0]=kGameMap;put(rt,campObject+0xc0,8);
+    check(vp2s::nativeCampCheatsInstruction(&c,&rt,kSetupSite)==false && c.r[2].uw[0]==kGameMap && word(rt,campObject+0xc0)==8,"set-up with the switch off");
+    check(!vp2s::nativeCampCheatsInstruction(&c,&rt,0x4634cc).has_value(),"another site claimed");
+    // Switch on: row 1 lists nine (height 215), the set-up names the port's map and nine entries.
+    cheats.campEntry=true;vp2s::applyCampCheatsTable(&rt);
+    check(word(rt,kLayout+0x18)==9 && word(rt,kLayout+0x14)==0xd7 && word(rt,kLayout+8)==9,"row 1 lists nine, row 0 untouched");
+    check(vp2s::nativeCampCheatsInstruction(&c,&rt,kSetupSite)==false && c.r[2].uw[0]==kMap && word(rt,campObject+0xc0)==9 && word(rt,kCampSlot)==campObject,"set-up");
+    const uint8_t map[9]={1,2,3,4,6,7,8,9,10};check(!std::memcmp(rt.memory.hostPointer(kMap,9),map,9),"the nine-action map");
+    put(rt,campObject+0xc4,kMap);put(rt,menu+0x2080,9);
+    // The ninth label and the help line on Cheats; the eighth entry and other ids stay the game's.
+    c.r[18].ud[0]=menu+kEntries+8*kEntrySize+kEntryText;c.r[17].ud[0]=kLabelId;c.r[19].ud[0]=bank;c.r[2].ud[0]=0x1234;
+    vp2s::nativeCampCheatsInstruction(&c,&rt,kTextSite);check(c.r[2].uw[0]==kLabel && text(rt,kLabel)=="Cheats","ninth label");
+    c.r[18].ud[0]=menu+kEntries+7*kEntrySize+kEntryText;c.r[2].ud[0]=0x1234;
+    vp2s::nativeCampCheatsInstruction(&c,&rt,kTextSite);check(c.r[2].uw[0]==0x1234,"eighth label untouched");
+    put(rt,campObject+0xc8,kAction);c.r[18].ud[0]=help+0x100;c.r[17].ud[0]=kHelpId;c.r[2].ud[0]=0x1234;
+    vp2s::nativeCampCheatsInstruction(&c,&rt,kTextSite);check(c.r[2].uw[0]==kHelp && text(rt,kHelp)=="Turn cheats on or off.","help line");
+    c.r[19].ud[0]=bank+1;c.r[2].ud[0]=0x1234;vp2s::nativeCampCheatsInstruction(&c,&rt,kTextSite);check(c.r[2].uw[0]==0x1234,"another bank untouched");
+    // Confirm on Cheats: the list switches to variant 11, the camp to the Cheats mode, the confirm sound.
+    R5900Context a{};a.r[17].ud[0]=campObject;
+    check(vp2s::nativeCampCheatsInstruction(&a,&rt,kActionSite)==true && a.r[3].uw[0]==1,"the action site plays confirm");
+    check(word(rt,menu+0x2088)==kVariant && word(rt,menu+0x2090)==4 && word(rt,campObject+0xd0)==uint32_t(-int32_t(kMode)),"list and mode switched");
+    put(rt,campObject+0xc8,8);R5900Context b{};b.r[17].ud[0]=campObject;b.r[3].ud[0]=3;
+    check(vp2s::nativeCampCheatsInstruction(&b,&rt,kActionSite)==false && b.r[3].uw[0]==3,"another action keeps the buzzer");
+    put(rt,campObject+0xc8,kAction);
+    // The layout row of variant 11 is the port's (4 rows from 0x25, height 90); variant 1 stays the table's.
+    R5900Context r{};r.r[19].ud[0]=menu;r.r[4].ud[0]=0x1234;
+    check(vp2s::nativeCampCheatsInstruction(&r,&rt,kRowSite)==true && r.r[4].uw[0]==kRow && word(rt,kRow+8)==kRows && word(rt,kRow+4)==90,"variant 11 row");
+    put(rt,menu+0x2088,1);r.r[4].ud[0]=0x1234;check(vp2s::nativeCampCheatsInstruction(&r,&rt,kRowSite)==false && r.r[4].uw[0]==0x1234,"variant 1 row");
+    put(rt,menu+0x2088,kVariant);
+    // The mode: the list idle (2090 = 0); down moves to row 2, confirm toggles weak enemies, cancel returns to the main list.
+    put(rt,campObject+0xd0,kMode);put(rt,menu+0x2090,0);R5900Context m{};m.r[16].ud[0]=campObject;m.r[3].ud[0]=kMode;
+    put16(rt,campObject+0x124,0x40);vp2s::nativeCampCheatsInstruction(&m,&rt,kModeSite);put16(rt,campObject+0x124,0);
+    check(word(rt,kCursor)==2 && word(rt,menu+0x208c)==2 && word(rt,menu+0x2090)==3,"down moves to row 2");
+    put(rt,menu+0x2090,0);cheats.weakEnemies=false;put16(rt,campObject+0x122,0x2000);
+    vp2s::nativeCampCheatsInstruction(&m,&rt,kModeSite);put16(rt,campObject+0x122,0);
+    check(cheats.weakEnemies && rowLabel(1)=="Foes 1 HP" && word(rt,campObject+0xe0)==1,"confirm toggles row 2");
+    put16(rt,campObject+0x122,0x4000);vp2s::nativeCampCheatsInstruction(&m,&rt,kModeSite);
+    check(word(rt,menu+0x2088)==1 && word(rt,campObject+0xd0)==uint32_t(-3) && word(rt,campObject+0xe0)==2,"cancel returns to the main list");
+    cheats.weakEnemies=false;
+    // EXP cycles x1 x2 x3 x5 x10 x1.
+    cheats.expMultiplier=1;for(const int want:{2,3,5,10,1}){confirmRow(2);check(cheats.expMultiplier==want,"EXP cycle");}
+    // Refusals: a set-up whose map is not the early game's.
+    c.r[18].ud[0]=campObject;c.r[2].ud[0]=0x48db38;bool refused=false;
+    try{vp2s::nativeCampCheatsInstruction(&c,&rt,kSetupSite);}catch(const std::runtime_error &){refused=true;}
+    check(refused,"a foreign map refused");
+    // Off again: row 1 back to the game's 8 / 190.
+    cheats.campEntry=false;vp2s::applyCampCheatsTable(&rt);check(word(rt,kLayout+0x18)==8 && word(rt,kLayout+0x14)==0xbe,"row 1 restored");
+    std::puts("camp cheats: off unchanged, entry, label, help, list, mode, refusals ok");
+    return 0;
+}catch(const std::exception &e){std::fprintf(stderr,"%s\n",e.what());return 1;}}

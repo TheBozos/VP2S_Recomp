@@ -720,7 +720,9 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
                 const TextureKey key{word(manager+0x1008+16*found),word(manager+8+16*found)};
                 if(key.tag==0x4674404c && key.index==1)throw std::runtime_error("native projected texture over the feedback picture");
                 const uint64_t tex0=lo|uint64_t(word(manager+0x1014+16*found))<<32;
-                pr.texture=textures.modelImage(key,tex0,std::nullopt)->picture((hi>>24)&0xf);   // CSA
+                // A key whose disc copies differ (event map 491's 'vp11' 81) resolves to the copy in the mesh's own part.
+                const auto meshPart=origin && origin->kind==AssetOrigin::Kind::Part?std::optional(std::pair{origin->disc,origin->part}):std::nullopt;
+                pr.texture=textures.modelImage(key,tex0,meshPart)->picture((hi>>24)&0xf);   // CSA
                 pr.textureAlpha=(hi>>2)&1;pr.textureFunction=(hi>>3)&3;   // TCC, TFX
                 projector=pr;}}
         // 12 and 14 (table B 1488 and 1590, lifted with vu1_lift): shell redraws. Each step, over the vertices in order:

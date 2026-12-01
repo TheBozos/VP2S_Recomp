@@ -416,7 +416,11 @@ int main(){try{
             try{vp2s::nativeMathInstruction(rt.memory.flat(),&c,&rt,0x21536c);}catch(const std::runtime_error &){bad=true;}
             check(bad && !std::memcmp(&savedContext,&c,sizeof(c)) && !std::memcmp(savedRam.data(),rt.memory.flat(),savedRam.size()));};
         c.r[19].ud[0]=2;rejectLinear();c.r[19].ud[0]=0;c.f[0]=0.25f;rejectLinear();c.f[0]=0.5f;
-        uint32_t invalid=0x7fc00000;std::memcpy(rt.memory.hostPointer(0x18000c,4),&invalid,4);rejectLinear();invalid=0x7f7fffff;std::memcpy(rt.memory.hostPointer(0x18000c,4),&invalid,4);rejectLinear();
+        uint32_t invalid=0x7fc00000;std::memcpy(rt.memory.hostPointer(0x18000c,4),&invalid,4);rejectLinear();invalid=0x7f7fffff;std::memcpy(rt.memory.hostPointer(0x18000c,4),&invalid,4);
+        // A finite out-of-range input follows PS2 float rules (saturates) instead of stopping (the world map, 2026-12-01).
+        {bool threw=false;try{vp2s::nativeMathInstruction(rt.memory.flat(),&c,&rt,0x21536c);}catch(const std::runtime_error &){threw=true;}
+         float out[4];std::memcpy(out,rt.memory.hostPointer(0x1a0000,16),16);check(!threw);
+         for(float v:out)check(std::isfinite(v));}   // finite, not unit: the squared length saturates first, as on the VU
     }
     {auto bad=inverseTable;bad.values[13]=0.25f;bool rejected=false;try{vp2s::inverseCosine(0.25f,bad);}catch(const std::runtime_error &){rejected=true;}check(rejected);
         bad=inverseTable;bad.values[8]=std::numeric_limits<float>::infinity();rejected=false;try{vp2s::inverseCosine(0.25f,bad);}catch(const std::runtime_error &){rejected=true;}check(rejected);

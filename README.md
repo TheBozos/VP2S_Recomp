@@ -49,7 +49,7 @@ Captured from the BozoEngine runner (`vp2s-bozo-headless`, USA disc) at the game
 
 ### The story, played past the route
 
-Chapters 1 and 2 played through on the runner (2026-12-01), from the Lost Forest to the Kythena Plains.
+Chapters 1 and 2 played through on the runner (2026-12-01), from the Lost Forest to the world map and Coriander.
 
 | | |
 |:---:|:---:|
@@ -63,6 +63,8 @@ Chapters 1 and 2 played through on the runner (2026-12-01), from the Lost Forest
 | The Three Mages' laboratory | Hrist |
 | ![Dragon Orb](docs/screenshots/dragon_orb.jpg) | ![Kythena Plains](docs/screenshots/kythena.jpg) |
 | The Dragon Orb | The Kythena Plains |
+| ![World map](docs/screenshots/world_map.jpg) | ![Chapter 3](docs/screenshots/chapter3.jpg) |
+| The world map: on to Coriander | Chapter 3: Ulterior Motives |
 
 ## Goal: a PC port, not an emulator
 

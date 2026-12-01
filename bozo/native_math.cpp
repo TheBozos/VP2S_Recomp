@@ -10231,7 +10231,28 @@ bool mathBlock36(R5900Context *c,Runtime *rt,uint32_t pc){
                 throw std::runtime_error("linear quaternion interpolation weight record mismatch");
         }
         std::array<float,4> a,b;std::memcpy(a.data(),record(rt,c->r[17].uw[0],16),16);std::memcpy(b.data(),record(rt,c->r[16].uw[0],16),16);
-        const auto result=linearQuaternionBlend(a,b,weights[0],weights[1],c->r[19].ud[0]!=0,scale);
+        std::array<float,4> result;
+        try{result=linearQuaternionBlend(a,b,weights[0],weights[1],c->r[19].ud[0]!=0,scale);}
+        catch(const std::runtime_error &e){
+            // PS2 float rules for an out-of-range input (the world map after the Kythena Plains: a figure's rotation at
+            // 9ae520 holds ~1e35 words the game itself wrote; the hardware saturates instead of stopping), in
+            // 21529c..21536c's order: vf16 = b*w1 -/+ a*w0 (vmulay, vmsubx / vmaddx), times Q = 1/scale-z on the
+            // nonlinear path, then times RSQRT(1, ((x2 + y2) + 1*z2) + 1*w2).
+            if(std::string_view(e.what())=="quaternion blend/length overflow"){
+                uint32_t A[4],B[4];std::memcpy(A,a.data(),16);std::memcpy(B,b.data(),16);
+                const uint32_t w0=std::bit_cast<uint32_t>(weights[0]),w1=std::bit_cast<uint32_t>(weights[1]);const bool sub=c->r[19].ud[0]!=0;
+                uint32_t v[4];for(unsigned i=0;i<4;++i){const uint32_t p=vuMul(B[i],w1),q=vuMul(A[i],w0);v[i]=sub?vuSub(p,q):vuAdd(p,q);}
+                if(nonlinear){const uint32_t qd=std::bit_cast<uint32_t>(scale);for(auto &x:v)x=vuMul(x,qd);}   // scale is Q = 1/sin (above)
+                uint32_t sq[4];for(unsigned i=0;i<4;++i)sq[i]=vuMul(v[i],v[i]);
+                const uint32_t sum=vuAdd(vuAdd(vuAdd(sq[0],sq[1]),vuMul(0x3f800000u,sq[2])),vuMul(0x3f800000u,sq[3]));
+                uint32_t f=0;const uint32_t q=bozo::ps2f::rsqrt(0x3f800000u,sum,f);
+                for(unsigned i=0;i<4;++i){const uint32_t o=vuMul(v[i],q);std::memcpy(&result[i],&o,4);}
+                std::memcpy(record(rt,c->r[18].uw[0],16),result.data(),16);return true;
+            }
+            std::string list;for(float v:a)list+=std::format(" {:08x}",std::bit_cast<uint32_t>(v));list+=" |";
+            for(float v:b)list+=std::format(" {:08x}",std::bit_cast<uint32_t>(v));
+            throw std::runtime_error(std::format("{} (interpolation{}: a{} b, weights {:08x} {:08x}, scale {:08x}, from {:x} {:x})",e.what(),nonlinear?" nonlinear":"",list,
+                std::bit_cast<uint32_t>(weights[0]),std::bit_cast<uint32_t>(weights[1]),std::bit_cast<uint32_t>(scale),c->r[17].uw[0],c->r[16].uw[0]));}
         std::memcpy(record(rt,c->r[18].uw[0],16),result.data(),16);return true;
     }
     return false;

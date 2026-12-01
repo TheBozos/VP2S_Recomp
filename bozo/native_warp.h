@@ -50,6 +50,9 @@ std::vector<uint32_t> battleInstruction(const BattleRequest &request);
 // +90 kind. The teleport moves the leader (manager +18) to the zone's centre at the map interpreter's next
 // step, so the game's own test fires the zone and its own script runs the event.
 void armNativeZone(int32_t id);
+// --move X,Y,Z: the same step moves the leader to that field position (to stand next to an object a script placed
+// with op 0x10, such as an Einherjar's sword, which the player examines rather than walks into).
+void armNativeMove(float x,float y,float z);
 bool nativeZonePending();
 std::optional<bool> nativeWarpInstruction(R5900Context *,Runtime *,uint32_t pc);
 }

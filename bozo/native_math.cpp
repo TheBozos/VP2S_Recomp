@@ -12003,14 +12003,31 @@ bool nativeMathInstruction(uint8_t *,R5900Context *c,Runtime *rt,uint32_t pc){
         std::memcpy(record(rt,c->r[2].uw[0],16),&scale,4);return true;
     }
     case 0x239dec:{
-        const auto qualified=[](__m128 value){uint32_t bits[4];std::memcpy(bits,&value,16);
+        const auto qualified=[&](__m128 value){uint32_t bits[4];std::memcpy(bits,&value,16);
             for(auto b:bits){const auto e=b&0x7f800000;
-                if(e==0x7f800000 || (!e && (b&0x7fffff)))throw std::runtime_error("unqualified native sphere center");}};
-        math::Matrix basis;for(unsigned i=0;i<4;++i){
+                if(e==0x7f800000 || (!e && (b&0x7fffff))){
+                    // Diagnostic: the four basis rows (t8, t3, t2, t0) and the sphere (v1) as read here.
+                    uint32_t sphereWords[4];std::memcpy(sphereWords,record(rt,c->r[3].uw[0],16),16);
+                    std::string words;for(unsigned r:{24u,11u,10u,8u,3u})for(unsigned i=0;i<4;++i)words+=std::format(" {:08x}",r==3u?sphereWords[i]:c->r[r].uw[i]);
+                    throw std::runtime_error("unqualified native sphere center:"+words);}}};
+        math::Matrix basis;bool inRange=true;
+        const auto rangeOk=[](__m128 v){float x[4];std::memcpy(x,&v,16);
+            for(float f:x){const auto b=std::bit_cast<uint32_t>(f);if((b&0x7f800000)==0x7f800000 || beyondRange(f))return false;}return true;};
+        for(unsigned i=0;i<4;++i){
             std::memcpy(&basis[i],&c->r[std::array<unsigned,4>{24,11,10,8}[i]],16);
-            basis[i]=_mm_blend_ps(basis[i],_mm_setzero_ps(),8);qualified(basis[i]);
+            basis[i]=_mm_blend_ps(basis[i],_mm_setzero_ps(),8);inRange=inRange && rangeOk(basis[i]);
         }
-        __m128 sphere;std::memcpy(&sphere,record(rt,c->r[3].uw[0],16),16);qualified(sphere);
+        __m128 sphere;std::memcpy(&sphere,record(rt,c->r[3].uw[0],16),16);inRange=inRange && rangeOk(sphere);
+        if(!inRange){
+            // PS2 rules for an exponent-255 or far input (Royal Underground Path event map 482: a hair strand's runaway
+            // tips put ~1e38 in the joint's translation, as on the hardware, which saturates): VU words, same order.
+            VuWords rows[4];for(unsigned i=0;i<4;++i)std::memcpy(rows[i].data(),&basis[i],16);
+            VuWords s;std::memcpy(s.data(),&sphere,16);VuWords o;
+            for(unsigned i=0;i<3;++i)o[i]=vuAdd(vuAdd(vuAdd(vuMul(rows[0][i],s[0]),vuMul(rows[1][i],s[1])),vuMul(rows[2][i],s[2])),vuMul(rows[3][i],0x3f800000u));
+            o[3]=s[3];std::memcpy(record(rt,c->r[2].uw[0],16),o.data(),16);return true;
+        }
+        for(unsigned i=0;i<4;++i)qualified(basis[i]);
+        qualified(sphere);
         const auto result=_mm_blend_ps(math::matrixVectorProduct(basis,_mm_blend_ps(sphere,_mm_set1_ps(1),8)),sphere,8);
         qualified(result);
         std::memcpy(record(rt,c->r[2].uw[0],16),&result,16);return true;

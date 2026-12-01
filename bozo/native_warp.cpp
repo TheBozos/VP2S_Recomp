@@ -18,6 +18,7 @@ std::mutex requests;   // the F2 panel arms from the window's thread; the game's
 std::optional<WarpRequest> pending;
 std::optional<BattleRequest> battlePending;
 std::optional<int32_t> zonePending;
+std::optional<std::array<float,3>> movePending;
 // After the battle words the snippet holds kResumeTag and the interpreter's own pc: the handler
 // leaves the pc after the battle words (kSnippet + 4 * snippetWords), whose fetch restores it. Guest RAM, so save states keep it.
 constexpr uint32_t kResumeTag=0x42325056u;   // "VP2B"
@@ -69,6 +70,7 @@ WarpRequest parseWarp(const std::string &text,const std::string &table){
 }
 void armNativeWarp(const WarpRequest &request){std::lock_guard lock(requests);pending=request;}
 void armNativeZone(int32_t id){std::lock_guard lock(requests);zonePending=id;}
+void armNativeMove(float x,float y,float z){std::lock_guard lock(requests);movePending=std::array<float,3>{x,y,z};}
 bool nativeZonePending(){std::lock_guard lock(requests);return zonePending.has_value();}
 namespace {
 // The zone teleport (native_warp.h): at a step of the map interpreter (field manager +28).
@@ -89,12 +91,23 @@ void moveLeaderToZone(R5900Context *c,Runtime *rt,int32_t id){
     }
     std::lock_guard lock(requests);zonePending.reset();
     if(!zone){std::fprintf(stderr,"[vp2s:zone] no zone %d on this map; zones:%s\n",id,seen.c_str());return;}
-    // Inside 3aa5f0: centre x / z; y within [zone y - depth, zone y + the leader's height].
-    const float x=real(zone+0x20),y=real(zone+0x24),z=real(zone+0x28),depth=real(zone+0x30),height=real(leader+0x124);
-    float ly=real(leader+0xa4);ly=std::min(std::max(ly,y-depth+1.f),y+height-1.f);
+    // Inside 3aa5f0: centre x / z; y within [zone y - depth, zone y + the leader's height]: the zone's own y, which
+    // is the floor the zone stands on (a clamp to the range's top dropped her above the floor, out of the map).
+    const float x=real(zone+0x20),y=real(zone+0x24),z=real(zone+0x28);
+    const float ly=y;
     for(auto [at,v]:{std::pair{leader+0xa0,x},{leader+0xa4,ly},{leader+0xa8,z}}){auto *p=m.hostPointer(at,4);std::memcpy(p,&v,4);}
     std::fprintf(stderr,"[vp2s:zone] leader %x moved into zone %d (kind %x, target %u) at (%.0f,%.0f,%.0f)\n",
         leader,id,*m.hostPointer(zone+0x90,1),word(zone+0x34),x,ly,z);
+}
+void moveLeaderTo(R5900Context *c,Runtime *rt,const std::array<float,3> &to){
+    auto &m=rt->memory;
+    const auto word=[&](uint32_t at){const auto *p=m.hostPointer(at,4);if(!p)throw std::runtime_error("native move outside RAM");uint32_t v;std::memcpy(&v,p,4);return v;};
+    const uint32_t manager=word(0x48e048);
+    if(!manager || word(manager+0x28)!=c->r[16].uw[0])return;   // the map interpreter's step only
+    const uint32_t leader=word(manager+0x18);if(!leader)throw std::runtime_error("native move: the field has no leader");
+    {std::lock_guard lock(requests);movePending.reset();}
+    for(unsigned i=0;i<3;++i)std::memcpy(m.hostPointer(leader+0xa0+4*i,4),&to[i],4);
+    std::fprintf(stderr,"[vp2s:move] leader %x moved to (%.0f,%.0f,%.0f)\n",leader,to[0],to[1],to[2]);
 }
 }
 bool nativeWarpPending(){std::lock_guard lock(requests);return pending.has_value();}
@@ -133,8 +146,9 @@ std::optional<bool> nativeWarpInstruction(R5900Context *c,Runtime *rt,uint32_t p
             std::memcpy(fields+0x18,&resumePc,4);std::memcpy(fields+0x604,&args,4);c->r[5].uw[0]=at;std::memcpy(resume,&cleared,4);
         }
     }
-    std::optional<int32_t> zone;{std::lock_guard lock(requests);zone=zonePending;}
+    std::optional<int32_t> zone;std::optional<std::array<float,3>> move;{std::lock_guard lock(requests);zone=zonePending;move=movePending;}
     if(zone)moveLeaderToZone(c,rt,*zone);
+    if(move)moveLeaderTo(c,rt,*move);
     std::unique_lock lock(requests);
     if(battlePending){
         const uint32_t object=c->r[16].uw[0],at=c->r[5].uw[0];

@@ -12,6 +12,37 @@ The earlier VP2S face/shading and general brightness comparisons remain open.
 
 ## Build and evidence
 
+### Chapter 1 story past the route: Mithra, Dylan, the Ballistic Rhino (2026-12-01)
+
+Played from the tutorial battle to the end of chapter 1's Royal Underground
+Path: the Mithra scene, the cave scene, Dylan joining, the guardian-beast gate
+and the Ballistic Rhino boss (won, back to map 67).
+
+**How the story runs.** Story scenes are separate event maps (481 Mithra at the
+forest cave, 482 the cave talk, 483 Dylan, 485 the guardian beast) that a map's
+doorway or exit handler enters with op 0x3a when its story flags allow. The
+script condition stack: op 80 pushes a literal, op 4b a variable; op 81 8 is
+"!=", 81 11 assigns (0xffff is the condition register), op d jumps when false,
+op 07 1 calls a block (offset from the script blob's start). Variables 1000/1001
+are only assigned on arrival (the area); story flags gate the scenes (482: 257e,
+25de, 25df; 483: 257e, 25de, 25df; 485: 2580, 259b, 25de).
+
+**Debug tools.** `--zone ID` puts the leader in a map trigger zone at the zone's
+own floor; `--move X,Y,Z` puts her anywhere (an Einherjar sword placed by
+op 0x10, which she examines rather than walks into). `tools/vp2_exits.py` lists
+a RAM dump's exits and zones.
+
+**Ported on the way.**
+- Map 482's hair strand (the warp-only map of the sweep) also runs away when the
+  game enters it itself: the sphere-centre site `239dec` now applies PS2 float
+  rules to an exponent-255 or far joint translation, as the object transform
+  already did.
+- The guardian-beast scene loads module 100 at 0x52e600 (not on the disc's
+  archive): captured, added to the inputs and to the gap-entry modules (its
+  method at 0x52e890 is reached only through a pointer).
+- Earlier the same day: save states wait for a live battle column capture, and
+  the chest pop-up element 15fff0.
+
 ### Battles start by playing: the Lost Forest tutorial battle (2026-12-01)
 
 - **Run:** `warp/map79_63351r.state` (scratch; the seeded copy, see "VU0 random draws"), headless, no `--battle`.

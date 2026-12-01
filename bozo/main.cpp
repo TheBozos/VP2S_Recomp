@@ -1401,6 +1401,8 @@ int main(int argc,char **argv) {
         else if(arg=="--save-state" && i+1<argc)options.saveState=argv[++i];
         else if(arg=="--save-state-at" && i+1<argc)options.saveStateFrame=std::stoul(argv[++i]);
         else if(arg=="--zone" && i+1<argc){vp2s::armNativeZone(int32_t(std::strtol(argv[++i],nullptr,0)));}
+        else if(arg=="--move" && i+1<argc){float x=0,y=0,z=0;
+            if(std::sscanf(argv[++i],"%f,%f,%f",&x,&y,&z)!=3){std::fprintf(stderr,"--move takes X,Y,Z\n");return 2;}vp2s::armNativeMove(x,y,z);}
         else if(arg=="--warp" && i+1<argc){try{vp2s::armNativeWarp(vp2s::parseWarp(argv[++i],std::string(VP2S_BOZO_IMAGES)+"/../warps.tsv"));}catch(const std::exception &e){std::fprintf(stderr,"%s\n",e.what());return 2;}}
         else if(arg=="--battle" && i+1<argc){try{vp2s::armNativeBattle(vp2s::parseBattle(argv[++i]));}catch(const std::exception &e){std::fprintf(stderr,"%s\n",e.what());return 2;}}
 #ifdef VP2S_BOZO_CAPTURE
@@ -1410,6 +1412,7 @@ int main(int argc,char **argv) {
                                    "       [--load-state FILE [--load-state-at FRAME]] [--save-state FILE --save-state-at FRAME]\n"
                                    "       [--warp MAP or MAP,X,Y,Z[,FACING[,ENTRY]]] (debug: the next event-script step changes map)\n"
                                    "       [--zone ID] (debug: the leader steps into the map's trigger zone ID; tools/vp2_exits.py lists them)\n"
+                                   "       [--move X,Y,Z] (debug: the leader moves to that field position at the map script's next step)\n"
                                    "       [--battle ID[,STAGE[,FLAGS]]] (debug: the next event-script step starts battle ID, op 0x38)\n");
 #ifdef VP2S_BOZO_CAPTURE
             std::fprintf(stderr,"GPU build also accepts --capture OUTPUT.png (hidden window, no host input)\n");

@@ -297,8 +297,10 @@ public:
         auto t=selected;t.image=captureFades.capture(t.object);captureFades.pendingCopy(t.object);
         scene.beginOffscreen(t);const auto r=offscreenRemap(t);const auto main=scene.frameTarget();
         auto &renderer=bozo::render::Renderer::instance();renderer.setTargetSize(t.image,uint16_t(t.width),uint16_t(t.height));
+        // The clear writes its colour's alpha too (GS: the frame takes As; a CT16 target keeps A = As >= 0x80): with
+        // the opaque default (alpha 1) every cleared texel of the target sampled later (Coriander's 'sPlM' leaves) was opaque black.
         bozo::render::Material m;m.textured=false;m.directColour=true;m.alphaBlend=false;m.blend=bozo::render::Material::Blend::Opaque;
-        m.alphaTest=false;m.depthTest=false;m.depthWrite=true;m.target=t.image;m.targetWidth=uint16_t(t.width);m.targetHeight=uint16_t(t.height);
+        m.alphaTest=false;m.frameAlpha=true;m.depthTest=false;m.depthWrite=true;m.target=t.image;m.targetWidth=uint16_t(t.width);m.targetHeight=uint16_t(t.height);
         const float x0=2048.f-float(main->width/2),y0=2048.f-float(main->height/2),x1=x0+main->width,y1=y0+main->height,z=float(t.clearDepth);
         const bozo::render::Vertex v[6]={{.x=x0,.y=y0,.z=z,.rgba=t.clearColour},{.x=x1,.y=y0,.z=z,.rgba=t.clearColour},{.x=x0,.y=y1,.z=z,.rgba=t.clearColour},
             {.x=x1,.y=y0,.z=z,.rgba=t.clearColour},{.x=x1,.y=y1,.z=z,.rgba=t.clearColour},{.x=x0,.y=y1,.z=z,.rgba=t.clearColour}};

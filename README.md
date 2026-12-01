@@ -69,6 +69,8 @@ Chapters 1 and 2 played through on the runner (2026-12-01), from the Lost Forest
 | Coriander's general store | Saving at a save point |
 | ![Serdberg arrival](docs/screenshots/serdberg_arrival.jpg) | ![Serdberg Mountain Ruins](docs/screenshots/serdberg.jpg) |
 | Arriving at the Serdberg ruins | Serdberg Mountain Ruins |
+| ![Spring](docs/screenshots/spring.jpg) | ![Wyvern](docs/screenshots/wyvern.jpg) |
+| A Spring: the Sealstone page | The Wyvern atop Serdberg |
 
 ## Goal: a PC port, not an emulator
 

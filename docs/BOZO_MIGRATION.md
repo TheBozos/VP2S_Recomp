@@ -12,6 +12,29 @@ The earlier VP2S face/shading and general brightness comparisons remain open.
 
 ## Build and evidence
 
+### Chapter 2: Dipan, and the castle hall's reverb handshake (2026-12-01)
+
+From the Ballistic Rhino's map, the door of map 68 runs the chapter 2 opening
+(Alicia asks Dylan for an escort; he calls her Valkyrie), the title "Chapter 2:
+Darkness in Dipan", Dipan's streets (13, 14) and their houses, inns and shops,
+and the Postern Gate (16), with no stop. Its inner door enters event map 486,
+the castle hall, which waited forever on an empty shot.
+
+**Cause.** The scene waits for a sound object (id 0x1a), which waits for the
+sound player at 0x1c8d00 to apply a reverb change. The EE sends RPC 0x1b (Csi
+server 0x1234 to Csd export 18). Csd's sound thread starts the change through
+Csm export 8, which sets a busy flag and clears the reverb work area of core 0,
+then core 1, chained on the transfer-end interrupts, then clears the flag. About
+two frames later the EE asks with RPC 0x1c (Csd export 19) whether the change is
+still running, and sends it again when it is not. VP2S delivers audio completions
+at once, so the clear took no time and the answer was always 0.
+
+**Fix (BozoEngine 0.7.5, PR 191).** `sceSdCleanEffectWorkArea` reports its end
+after the area's SPU2 DMA time (16 IOP cycles per halfword; mode 7 is 0x18040
+bytes, about 21 ms per core) through `LibsdHost::interruptCallAfterWork`, which
+ready-completion hosts honour. The hall scene plays on. Pin 0.7.5 (also brings
+0.7.3 and 0.7.4): tests 101/101, the 8 bench hashes unchanged.
+
 ### Chapter 1 story past the route: Mithra, Dylan, the Ballistic Rhino (2026-12-01)
 
 Played from the tutorial battle to the end of chapter 1's Royal Underground

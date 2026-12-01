@@ -98,7 +98,7 @@ bool nativeButtonElementClass(Runtime *rt,uint32_t type){
 }
 std::optional<bool> nativeUiSpriteInstruction(R5900Context *c,Runtime *rt,uint32_t pc){
     if(!nativeUiSpriteSite(pc))return std::nullopt;   // its sites: native_conditional_sites.h
-    if(pc!=0x2eab28 && pc!=0x2eaa20 && pc!=0x2f2c20 && pc!=0x462a60 && pc!=0x2f1050 && pc!=0x2f12cc && pc!=0x2f11c0 && pc!=0x3835e0 && pc!=0x47a1c0 && pc!=0x2ec308 && pc!=0x2ec320 && pc!=0x2efe40 && pc!=0x2effe8 && pc!=0x2eb3a0 && pc!=0x2eb5c4 && pc!=0x2ebac4 && pc!=0x2ebb0c && pc!=0x2ebb58 && pc!=0x2ebb9c && pc!=0x2ebba8 && pc!=0x2f2df0 && pc!=0x2f2fb8 && pc!=0x2f2d70 && pc!=0x310480 && pc!=0x310584 && pc!=0x3102f0)return std::nullopt;
+    if(pc!=0x2eab28 && pc!=0x2eaa20 && pc!=0x2f2c20 && pc!=0x462a60 && pc!=0x2f1050 && pc!=0x2f12cc && pc!=0x2f11c0 && pc!=0x3835e0 && pc!=0x47a1c0 && pc!=0x2ec308 && pc!=0x2ec320 && pc!=0x2efe40 && pc!=0x2effe8 && pc!=0x2eb3a0 && pc!=0x2eb5c4 && pc!=0x2ebac4 && pc!=0x2ebb0c && pc!=0x2ebb58 && pc!=0x2ebb9c && pc!=0x2ebba8 && pc!=0x2f2df0 && pc!=0x2f2fb8 && pc!=0x2f2d70 && pc!=0x310480 && pc!=0x310584 && pc!=0x3102f0 && pc!=0x3b6550)return std::nullopt;
     auto *d=rt?vp2s::nativeCast<bozo::ee::Dispatcher>(rt->services):nullptr;
     auto *owner=d?vp2s::nativeCast<UiSpriteOwner>(&d->host()):nullptr;
     auto *textures=d?vp2s::nativeCast<TextureOwner>(&d->host()):nullptr;
@@ -149,14 +149,18 @@ std::optional<bool> nativeUiSpriteInstruction(R5900Context *c,Runtime *rt,uint32
         if(!done){if(c->pc!=pc || sprites.buildingText(element))throw std::runtime_error("native sprite element destroyed during capture");
             windows->nativeUiWindows().release(element);sprites.reset(element+0x50);}
         else windows->nativeUiWindows().spriteElement(element,sprites.finishText(sp,element));
-    }else if(pc==0x310480 || pc==0x310584 || pc==0x3102f0){
+    }else if(pc==0x310480 || pc==0x310584 || pc==0x3102f0 || pc==0x3b6550){
         // Two-sprite element 15ac60 (the camp menu Items page's icons): build 310480 draws each of its sprites +50
         // and +b8 whose +66 is set, returning from the writer to 310548, when +11e or +b6 is set and it is not
         // built (+3b); it marks itself built at 310584. Destructor 3102f0 (its sprite array resets through 2ec320).
+        // Its mod003 subclass 15fff0 (a field map's zone script shows one, Royal Underground Path map 60) keeps the
+        // build; its destructor 3b6550 sets its class, then inlines 3102f0's body.
+        if(pc==0x3b6550 && (value<uint32_t>(rt,0x3b6550)!=0x27bdffd0u || value<uint32_t>(rt,0x3b658c)!=0x0c0bbd34u))return std::nullopt;
         auto *windows=vp2s::nativeCast<UiWindowOwner>(&d->host());if(!windows)throw std::runtime_error("native two-sprite element has no window owner");
         const auto element=c->r[pc==0x310584?20:4].uw[0];
-        if(pc==0x3102f0 && !element)return false;
-        if(value<uint32_t>(rt,element)!=0x15ac60)throw std::runtime_error("native two-sprite element has another class");
+        if((pc==0x3102f0 || pc==0x3b6550) && !element)return false;
+        const auto cls=value<uint32_t>(rt,element);
+        if(pc==0x3b6550?cls!=0x15fff0:(cls!=0x15ac60 && cls!=0x15fff0))throw std::runtime_error("native two-sprite element has another class");
         if(pc==0x310480){
             if(c->pc!=pc || sp<0x80 || (sp&15))throw std::runtime_error("native two-sprite element requires complete original builder");
             if((value<uint8_t>(rt,element+0x11e) || value<uint8_t>(rt,element+0xb6)) && !value<uint8_t>(rt,element+0x3b))sprites.beginText(sp-0x80,element);
@@ -171,7 +175,7 @@ std::optional<bool> nativeUiSpriteInstruction(R5900Context *c,Runtime *rt,uint32
             // 15ac60's sprites (above): bound by 2ec200 to their own one-part DTT (+4) and texture record (+5a page,
             // +5c palette page, +5f format, +60/+61 log2 size); the picture is the camp menu image under that handle.
             const auto element=c->r[20].uw[0],sprite=c->r[4].uw[0],layer=value<uint32_t>(rt,element+0x14);
-            if(c->pc!=pc || value<uint32_t>(rt,element)!=0x15ac60 || (sprite!=element+0x50 && sprite!=element+0xb8) ||
+            if(c->pc!=pc || (value<uint32_t>(rt,element)!=0x15ac60 && value<uint32_t>(rt,element)!=0x15fff0) || (sprite!=element+0x50 && sprite!=element+0xb8) ||
                value<uint32_t>(rt,layer)!=0x152060 || !sprites.buildingText(element))
                 throw std::runtime_error("native two-sprite element's sprite escaped its builder");
             if(!sprites.button(sprite)){

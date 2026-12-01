@@ -439,6 +439,9 @@ def overlay_adaptations(name,data):
                                (0x479cc0,0x479cf4,'1c36ae76eaeab0c9747c19212c513b302da939d7b1574d090089bc23deea9142'),
                                (0x47a1c0,0x47a248,'09d3e5d6631155dba7179d39ff6abf0d05fce324ee79cc36cfac2f4f7168317d'),
                                (0x479e70,0x479edc,'61508a22ca1bd723a2faa64c26f7bcba01214071c2031d593517cb247816885c'),
+                               # Two-sprite element subclass 15fff0 (base 15ac60, build 310480): destructor 3b6550
+                               # sets its class, then inlines 3102f0's body.
+                               (0x3b6550,0x3b65d0,'24554941cb49857dd2d9571ede0022e506c506dc884781f4c4ba3c6918580256'),
                                # Event title ornament 165e00: build method 4494f0, builder 449580 (layer +c4 method).
                                (0x4494f0,0x449580,'04b9a1af16c422102a8f8ce4e4ec1a512c975aad962f6041977a4abfe9a43320'),
                                (0x449580,0x449cc0,'8d3f4712fa16f316978e60cef4e04eaadf12a4961e0ef7bc2169db44ad4043ab'),
@@ -1160,7 +1163,7 @@ def overlay_native_sites(name,data):
         # Debug teleport (bozo/native_warp.cpp): event-script step 3ee150's instruction fetch.
         lo,hi=0x3ee264,0x3ee2a8;s=next(s for s in segments if s[0]==1 and s[2]<=lo<hi<=s[2]+s[4]);at=s[1]+lo-s[2]
         if hashlib.sha256(data[at:at+hi-lo]).hexdigest()!='f5cb38bd71c57c60fea1adf529e82defd6edd8fa8ead633b9d3076bb5af22002':raise ValueError('USA event-script fetch mismatch')
-        return 'native 0x3ee288\nnative 0x4634c8\nnative 0x4618d8\nnative 0x463ba0\nnative 0x463f44\nnative 0x4610d4\nnative 0x4634d0\nnative 0x461540\nnative 0x374c04\nnative 0x374c10\nnative 0x40b040\nnative 0x3d93f4\nnative 0x3d38d4\nnative 0x3d363c\nnative 0x3d364c\nnative 0x3d49b0\nnative 0x447af0\nnative 0x447b84\nnative 0x447d60\nnative 0x447a48\nnative 0x447f50\nnative 0x443238\nnative 0x45e870\nnative 0x45ea18\nnative 0x45e594\nnative 0x460050\nnative 0x460f24\nnative 0x462a60\nnative 0x47a1c0\nnative 0x4653e8\nnative 0x465b38\nnative 0x465f08\nnative 0x449790\nnative 0x448d70\nnative 0x4516f0\nnative 0x451b64\nnative 0x468950\nnative 0x468e58\nnative 0x46d080\nnative 0x46d538\nnative 0x46cfdc\nnative 0x46caa4\nnative 0x468614\nnative 0x3d2d7c\nnative 0x3d2630\nnative 0x3d2698\nnative 0x3d2520\nnative 0x4541b8\n'+''.join(f'native 0x{pc:x}\n' for pc in (0x3e5ca4,0x3e5ca8,0x3e5cac,0x3e5cb4,0x3e5cb8,0x3e5cc0,*range(0x3e7edc,0x3e7f38,4),*range(0x3e7fa0,0x3e7ffc,4)))
+        return 'native 0x3ee288\nnative 0x4634c8\nnative 0x4618d8\nnative 0x463ba0\nnative 0x463f44\nnative 0x4610d4\nnative 0x4634d0\nnative 0x461540\nnative 0x374c04\nnative 0x374c10\nnative 0x40b040\nnative 0x3d93f4\nnative 0x3d38d4\nnative 0x3d363c\nnative 0x3d364c\nnative 0x3d49b0\nnative 0x447af0\nnative 0x447b84\nnative 0x447d60\nnative 0x447a48\nnative 0x447f50\nnative 0x443238\nnative 0x45e870\nnative 0x45ea18\nnative 0x45e594\nnative 0x460050\nnative 0x460f24\nnative 0x462a60\nnative 0x47a1c0\nnative 0x3b6550\nnative 0x4653e8\nnative 0x465b38\nnative 0x465f08\nnative 0x449790\nnative 0x448d70\nnative 0x4516f0\nnative 0x451b64\nnative 0x468950\nnative 0x468e58\nnative 0x46d080\nnative 0x46d538\nnative 0x46cfdc\nnative 0x46caa4\nnative 0x468614\nnative 0x3d2d7c\nnative 0x3d2630\nnative 0x3d2698\nnative 0x3d2520\nnative 0x4541b8\n'+''.join(f'native 0x{pc:x}\n' for pc in (0x3e5ca4,0x3e5ca8,0x3e5cac,0x3e5cb4,0x3e5cb8,0x3e5cc0,*range(0x3e7edc,0x3e7f38,4),*range(0x3e7fa0,0x3e7ffc,4)))
     if name=='mod028':
         # Scratchpad writer subclass 174f90's kick (4d75f0, +d0 set): mod001 20148c..2014d0's
         # poll and fromSPR start, 2d6a20 higher (bozo/native_spr_writer.cpp).

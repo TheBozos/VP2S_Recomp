@@ -33,6 +33,27 @@ def exits(ram):
             yield at, key
 
 
+FIELD_MANAGER = 0x48e048  # [this]: +18 the leader, +2c the zone ring (bozo/native_warp.h)
+KINDS = {0x03: 'event', 0x13: 'exit'}
+
+
+def zones(ram):
+    """The field manager's zone ring: (id, kind, class, enabled, target, x, y, z) per zone."""
+    word = lambda at: struct.unpack_from('<I', ram, at)[0]
+    manager = word(FIELD_MANAGER)
+    if not manager or manager >= len(ram):
+        return
+    ring = word(manager + 0x2c)
+    if not ring or ring >= len(ram):
+        return
+    z, n = word(ring + 8), 0
+    while z != ring and 0 < z < len(ram) and n < 4096:
+        x, y, zz = struct.unpack_from('<3f', ram, z + 0x20)
+        yield (struct.unpack_from('<i', ram, z + 0x18)[0], ram[z + 0x90], word(z), bool(word(z + 0x1c) & 2),
+               word(z + 0x34), x, y, zz)
+        z, n = word(z + 8), n + 1
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('ram', help='EE RAM dump (32 MB, VP2S_BOZO_END_RAM)')
@@ -47,6 +68,9 @@ def main():
         print('no map-change instruction in RAM (event or battle running?)')
     for at, (m, e, x, y, z, f) in rows:
         print(f'exit at {at:07x} -> map {m}: --warp {m},{x},{y},{z},{f},{e}')
+    for zid, kind, cls, on, target, x, y, z in zones(ram):
+        name = KINDS.get(kind, f'kind {kind:02x}')
+        print(f'zone {zid}: {name}, class {cls:x}, script +{target:x}{"" if on else ", off"} at ({x:.0f},{y:.0f},{z:.0f}): --zone {zid}')
 
 
 if __name__ == '__main__':

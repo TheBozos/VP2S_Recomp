@@ -42,5 +42,14 @@ bool nativeBattlePending();
 // The words the handler reads: (0x38 << 8) | 2, arg0, arg1; or, for flags whose low byte is 0xff (a field
 // encounter's form), (0x38 << 8) | 6 with a one-entry inline formation.
 std::vector<uint32_t> battleInstruction(const BattleRequest &request);
+// Debug zone teleport (--zone ID). A map script places its walk-in triggers with op 0x3d (handler 3abf70: id,
+// x, y, z, width, height, depth, angle, kind, argument, script target) and its "press here" spots with op 0x3c;
+// each becomes an object on the field manager's zone list ([48e048] + 2c, a ring through +8). Every frame the
+// party member's field update (417380) tests its position (+a0) against them (3ab500 -> 3aa5f0): the zone's
+// +20 x y z, +30 depth below y, +40 width, +44 length, +50 rotation, +1c bit 1 enabled, +18 id, +34 target,
+// +90 kind. The teleport moves the leader (manager +18) to the zone's centre at the map interpreter's next
+// step, so the game's own test fires the zone and its own script runs the event.
+void armNativeZone(int32_t id);
+bool nativeZonePending();
 std::optional<bool> nativeWarpInstruction(R5900Context *,Runtime *,uint32_t pc);
 }

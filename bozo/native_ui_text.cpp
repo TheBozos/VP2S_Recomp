@@ -380,7 +380,7 @@ NativeUiLayer NativeUiTexts::layer(Runtime *rt,uint32_t layer)const{
             auto item=std::make_shared<NativeUiText>();item->element=element;item->additiveTriangles=nativeChapterBar(rt,element);
             result.texts.push_back(std::move(item));continue;
         }
-        if(value<uint32_t>(rt,element)==0x167820 || value<uint32_t>(rt,element)==0x165e00 || value<uint32_t>(rt,element)==0x165c30 || value<uint32_t>(rt,element)==0x168e10 ||
+        if(value<uint32_t>(rt,element)==0x167820 || value<uint32_t>(rt,element)==0x165e00 || value<uint32_t>(rt,element)==0x165c30 || value<uint32_t>(rt,element)==0x1683e0 || value<uint32_t>(rt,element)==0x168e10 ||
            value<uint32_t>(rt,element)==0x166ef0 || value<uint32_t>(rt,element)==0x1670a0 || value<uint32_t>(rt,element)==0x167b50 || value<uint32_t>(rt,element)==0x167b80 ||
            value<uint32_t>(rt,element)==0x167fe0 || value<uint32_t>(rt,element)==0x167b20){
             auto captured=plate(element);if(!captured)throw std::runtime_error("native name plate has no finished snapshot");
@@ -912,6 +912,47 @@ std::optional<bool> nativeNamePlateInstruction(R5900Context *c,Runtime *rt,uint3
         auto bar=std::make_shared<NativeUiText>(nativeBar(in,image->picture(0)));bar->element=element;bar->iconsCaptured=true;
         owner->nativeUiTexts().plates[element]=std::move(bar);
         return false; // The original builder continues; its packet is never sent.
+    }
+    if(pc==0x479c58){
+        // Save menu entry box (element class 1683e0, build 4799c0; Coriander's save point, chapter 3). The builder writes,
+        // once per +3b clear, a REGLIST sprite (PRIM 246: sprite, ABE, context 2) filled 54768a from (X0,Y0) to (X2,Y2)
+        // and two 3-point line strips (PRIM 24a): light afbbc4 (X0,Y2) (X0,Y0) (X2,Y0), dark 363840 (X2',Y0) (X2',Y2')
+        // (X0,Y2'), with X = int(ox + sx x), Y = int(oy + sy y) from the screen table [35e170] +840..+84c, x = layer +40 +
+        // element +18 (+20 for X2, X2' = x2 - 1), y = layer +44 + element +1c (+24), alpha int(layer +e0 element +28 / 128)
+        // and Z = layer +c4 + element +2c. At its last store (479c58) the inputs are read and computed here in PS2 words;
+        // the packet is never read. Lines are drawn as one-pixel quads.
+        auto *d=rt?vp2s::nativeCast<bozo::ee::Dispatcher>(rt->services):nullptr;
+        auto *owner=d?vp2s::nativeCast<UiTextOwner>(&d->host()):nullptr;
+        const auto element=c?c->r[4].uw[0]:0u;
+        if(!c || !owner || element<0x100000)throw std::runtime_error("native save menu box requires its builder");
+        record(rt,element,0x60);const auto layer=value<uint32_t>(rt,element+0x14),table=value<uint32_t>(rt,0x35e170);
+        if(value<uint32_t>(rt,element)!=0x1683e0 || layer<0x100000 || table<0x100000)throw std::runtime_error("native save menu box escaped its element");
+        record(rt,layer,0xe0);record(rt,table+0x840,0x10);
+        namespace F=bozo::ps2f;uint32_t flags=0;
+        const auto A=[&](uint32_t a,uint32_t b){return F::add(a,b,flags);};const auto S=[&](uint32_t a,uint32_t b){return F::sub(a,b,flags);};
+        const auto M=[&](uint32_t a,uint32_t b){return F::mul(a,b,flags);};
+        const auto I=[](uint32_t v){return int32_t(F::toInt(v));};
+        const auto w=[&](uint32_t at){return value<uint32_t>(rt,at);};
+        const uint32_t sx=w(table+0x840),sy=w(table+0x844),ox=w(table+0x848),oy=w(table+0x84c),one=0x3f800000u;
+        const uint32_t x=A(w(layer+0x40),w(element+0x18)),y=A(w(layer+0x44),w(element+0x1c));
+        const uint32_t x2=A(x,w(element+0x20)),y2=A(y,w(element+0x24));
+        const int32_t X0=I(A(ox,M(x,sx))),Y0=I(A(oy,M(y,sy))),X2=I(A(ox,M(sx,x2))),Y2=I(A(oy,M(sy,y2)));
+        const int32_t X2m=I(A(ox,M(sx,S(x2,one)))),Y2m=I(A(oy,M(sy,S(y2,one))));
+        const uint32_t alpha=uint32_t(I(F::div(M(w(layer+0xe0),w(element+0x28)),0x43000000u,flags)))<<24;
+        const uint32_t z=w(layer+0xc4)+w(element+0x2c);
+        const auto rgba=[](uint32_t gs){return gs;};   // GS RGBAQ low word: R, G, B, A bytes
+        const auto vtx=[&](int32_t X,int32_t Y,uint32_t colour){bozo::render::Vertex v{};v.x=X/16.f;v.y=Y/16.f;v.z=float(z);v.rgba=rgba(colour);return v;};
+        const auto quad=[&](float x0,float y0,float x1,float y1,uint32_t colour,std::vector<bozo::render::Vertex> &out){
+            bozo::render::Vertex a{},b{},cc{},dd{};for(auto *v:{&a,&b,&cc,&dd}){v->z=float(z);v->rgba=colour;}
+            a.x=x0;a.y=y0;b.x=x1;b.y=y0;cc.x=x0;cc.y=y1;dd.x=x1;dd.y=y1;out.insert(out.end(),{a,b,cc,b,dd,cc});};
+        auto box=std::make_shared<NativeUiText>();box->element=element;box->iconsCaptured=true;
+        const uint32_t fill=alpha|0x54768au,light=alpha|0xafbbc4u,dark=alpha|0x363840u;
+        {const auto a=vtx(X0,Y0,fill),b=vtx(X2,Y0,fill),cc=vtx(X0,Y2,fill),dd=vtx(X2,Y2,fill);box->alphaTriangles.insert(box->alphaTriangles.end(),{a,b,cc,b,dd,cc});}
+        const float x0f=X0/16.f,y0f=Y0/16.f,x2f=X2/16.f,y2f=Y2/16.f,x2m=X2m/16.f,y2m=Y2m/16.f;
+        quad(x0f,y0f,x0f+1,y2f,light,box->alphaTriangles);quad(x0f,y0f,x2f,y0f+1,light,box->alphaTriangles);   // left, top
+        quad(x2m,y0f,x2m+1,y2m,dark,box->alphaTriangles);quad(x0f,y2m,x2m+1,y2m+1,dark,box->alphaTriangles);   // right, bottom
+        owner->nativeUiTexts().plates[element]=std::move(box);
+        return false;   // the original builder finishes; its packet is never sent
     }
     if(pc==0x449790){
         auto *d=rt?vp2s::nativeCast<bozo::ee::Dispatcher>(rt->services):nullptr;

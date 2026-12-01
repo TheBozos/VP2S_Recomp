@@ -469,6 +469,8 @@ def overlay_adaptations(name,data):
                                (0x46c3a0,0x46cae0,'ad97bc4896b147fb4e067f8175fd5c9a0d3efeb786652338a80479bb7f69a6a8'),
                                (0x3d4fe0,0x3d5440,'47f9e7eef188cdc0272759f3c39581686cbc360f4bf56d1dbe6c6735b8f1b4f5'),
                                (0x4683a0,0x468620,'89f24ebdd576981aaafd04b87a3928bd4de77bff96b83f7cfab6141206764837'),
+                               # Plate line 167bd0 (the Spring page's separators): build 469380, site 4696d0.
+                               (0x469380,0x469700,'4f3950cbb918592a7abef9879e80aae29370ce6abb7695b818870ecc61fdee0b'),
                                # Emitter step 3fbbe0: its 48 point loads folded into the driver's box (native_math.cpp nativeBoundsFold).
                                (0x3fbbe0,0x3fe7b8,'e6cc2353561be991e16e1469d59180257fce4c5093786d2f032e7585d43fa09a'),
                                # Family 168010's name-tab writer 46cb50 (both paths: B at 46d080 / 46d538, A's strip at 46cfdc).
@@ -1159,6 +1161,7 @@ MOD023_SHOP_SITES=(0x4a3644,0x4a38c4,0x4a38d0,0x4a3904,0x4a393c,0x4a3964,0x4a399
                    0x4a25d0,0x4a2788,0x4a278c,0x4a285c,0x4a288c,0x4a28c4,0x4a28e0,0x4a28ec,0x4a28f0,0x4a2958,0x4a2974,0x4a29b0,0x4a29b4,
                    0x4a4618,0x4a4894,0x4a4898,0x4a48dc,0x4a48f8,0x4a4920,0x4a493c,0x4a4b94,
                    0x4a4cc0,0x4a4cc8,0x4a4d1c,0x4a4d50,0x4a4d58,0x4a4d84,0x4a4d8c,0x4a4dc0,0x4a4dc8,0x4a4ddc,0x4a4dfc,0x4a4e0c,0x4a4e34)
+MOD024_SPRING_SITES=(0x4a38e0,0x4a3b90,0x4a3b98,0x4a3be8,0x4a3c38,0x4a3c60,0x4a3c90,0x4a3cc0)
 
 
 def overlay_native_sites(name,data):
@@ -1178,6 +1181,13 @@ def overlay_native_sites(name,data):
         lo,hi=0x4a24c0,0x4a29f0;at=s[1]+lo-s[2]
         if hashlib.sha256(data[at:at+hi-lo]).hexdigest()!='b20319800a045a996dc0a55806f1165a30c61366f303d699c20f2b20782aa626':raise ValueError('USA shop sprites source mismatch')
         return ''.join(f'native 0x{pc:x}\n' for pc in MOD023_SHOP_SITES)
+    if name=='mod024':
+        # The Spring page's sealstone picture (element class 16d780, build 4a3840; Serdberg map 109): its uploader query, its
+        # REGLIST sprite stores and its +3b store are observed (bozo/native_ui_text.cpp nativeUploaderSpriteInstruction).
+        _,segments,_=elf_parts(data);lo,hi=0x4a3840,0x4a3cf8
+        s=next(s for s in segments if s[0]==1 and s[2]<=lo<hi<=s[2]+s[4]);at=s[1]+lo-s[2]
+        if hashlib.sha256(data[at:at+hi-lo]).hexdigest()!='401e87d8249b20859db9fd32768905c3ad812f58527454f2e2a12ff61f045792':raise ValueError('USA spring picture source mismatch')
+        return ''.join(f'native 0x{pc:x}\n' for pc in MOD024_SPRING_SITES)
     if name=='mod008':
         # Countdown timer HUD (element class 168e10, build 48fea0; maps 289-321): its GS stores and its uploader query are
         # observed (bozo/native_ui_text.cpp nativeTimerInstruction); the builder's code is checked whole.
@@ -1195,7 +1205,7 @@ def overlay_native_sites(name,data):
         # Debug teleport (bozo/native_warp.cpp): event-script step 3ee150's instruction fetch.
         lo,hi=0x3ee264,0x3ee2a8;s=next(s for s in segments if s[0]==1 and s[2]<=lo<hi<=s[2]+s[4]);at=s[1]+lo-s[2]
         if hashlib.sha256(data[at:at+hi-lo]).hexdigest()!='f5cb38bd71c57c60fea1adf529e82defd6edd8fa8ead633b9d3076bb5af22002':raise ValueError('USA event-script fetch mismatch')
-        return 'native 0x3ee288\nnative 0x4634c8\nnative 0x4618d8\nnative 0x463ba0\nnative 0x463f44\nnative 0x4610d4\nnative 0x4634d0\nnative 0x461540\nnative 0x374c04\nnative 0x374c10\nnative 0x40b040\nnative 0x3d93f4\nnative 0x3d38d4\nnative 0x3d363c\nnative 0x3d364c\nnative 0x3d49b0\nnative 0x447af0\nnative 0x447b84\nnative 0x447d60\nnative 0x447a48\nnative 0x447f50\nnative 0x443238\nnative 0x45e870\nnative 0x45ea18\nnative 0x45e594\nnative 0x460050\nnative 0x460f24\nnative 0x462a60\nnative 0x47a1c0\nnative 0x3b6550\nnative 0x4653e8\nnative 0x465b38\nnative 0x465f08\nnative 0x449790\nnative 0x448d70\nnative 0x479c58\nnative 0x469e94\nnative 0x4697f4\nnative 0x46a728\nnative 0x46ae90\nnative 0x46a930\nnative 0x46a938\nnative 0x46a968\nnative 0x46a9b4\nnative 0x46aa00\nnative 0x46aa04\nnative 0x46aa70\nnative 0x46aa7c\nnative 0x46aad4\nnative 0x46aaf0\nnative 0x46ab30\nnative 0x46ab34\nnative 0x46ac1c\nnative 0x46ac28\nnative 0x46ac68\nnative 0x46ac94\nnative 0x46acd8\nnative 0x46acdc\nnative 0x46ae00\nnative 0x46ae04\nnative 0x46ae28\nnative 0x46ae2c\nnative 0x46ae54\nnative 0x46ae58\nnative 0x46bacc\nnative 0x46bcc8\nnative 0x46be24\nnative 0x46be28\nnative 0x46be8c\nnative 0x46bed8\nnative 0x46bf00\nnative 0x46bf34\nnative 0x46c020\nnative 0x46c024\nnative 0x46c030\nnative 0x46c034\nnative 0x46c03c\nnative 0x46c040\nnative 0x46c048\nnative 0x4516f0\nnative 0x451b64\nnative 0x468950\nnative 0x468e58\nnative 0x46d080\nnative 0x46d538\nnative 0x46cfdc\nnative 0x46caa4\nnative 0x468614\nnative 0x3d2d7c\nnative 0x3d2630\nnative 0x3d2698\nnative 0x3d2520\nnative 0x4541b8\n'+''.join(f'native 0x{pc:x}\n' for pc in (0x3e5ca4,0x3e5ca8,0x3e5cac,0x3e5cb4,0x3e5cb8,0x3e5cc0,*range(0x3e7edc,0x3e7f38,4),*range(0x3e7fa0,0x3e7ffc,4)))
+        return 'native 0x3ee288\nnative 0x4634c8\nnative 0x4618d8\nnative 0x463ba0\nnative 0x463f44\nnative 0x4610d4\nnative 0x4634d0\nnative 0x461540\nnative 0x374c04\nnative 0x374c10\nnative 0x40b040\nnative 0x3d93f4\nnative 0x3d38d4\nnative 0x3d363c\nnative 0x3d364c\nnative 0x3d49b0\nnative 0x447af0\nnative 0x447b84\nnative 0x447d60\nnative 0x447a48\nnative 0x447f50\nnative 0x443238\nnative 0x45e870\nnative 0x45ea18\nnative 0x45e594\nnative 0x460050\nnative 0x460f24\nnative 0x462a60\nnative 0x47a1c0\nnative 0x3b6550\nnative 0x4653e8\nnative 0x465b38\nnative 0x465f08\nnative 0x449790\nnative 0x448d70\nnative 0x479c58\nnative 0x469e94\nnative 0x4697f4\nnative 0x46a728\nnative 0x46ae90\nnative 0x46a930\nnative 0x46a938\nnative 0x46a968\nnative 0x46a9b4\nnative 0x46aa00\nnative 0x46aa04\nnative 0x46aa70\nnative 0x46aa7c\nnative 0x46aad4\nnative 0x46aaf0\nnative 0x46ab30\nnative 0x46ab34\nnative 0x46ac1c\nnative 0x46ac28\nnative 0x46ac68\nnative 0x46ac94\nnative 0x46acd8\nnative 0x46acdc\nnative 0x46ae00\nnative 0x46ae04\nnative 0x46ae28\nnative 0x46ae2c\nnative 0x46ae54\nnative 0x46ae58\nnative 0x46bacc\nnative 0x46bcc8\nnative 0x46be24\nnative 0x46be28\nnative 0x46be8c\nnative 0x46bed8\nnative 0x46bf00\nnative 0x46bf34\nnative 0x46c020\nnative 0x46c024\nnative 0x46c030\nnative 0x46c034\nnative 0x46c03c\nnative 0x46c040\nnative 0x46c048\nnative 0x4516f0\nnative 0x451b64\nnative 0x468950\nnative 0x468e58\nnative 0x46d080\nnative 0x46d538\nnative 0x46cfdc\nnative 0x46caa4\nnative 0x468614\nnative 0x4696d0\nnative 0x3d2d7c\nnative 0x3d2630\nnative 0x3d2698\nnative 0x3d2520\nnative 0x4541b8\n'+''.join(f'native 0x{pc:x}\n' for pc in (0x3e5ca4,0x3e5ca8,0x3e5cac,0x3e5cb4,0x3e5cb8,0x3e5cc0,*range(0x3e7edc,0x3e7f38,4),*range(0x3e7fa0,0x3e7ffc,4)))
     if name=='mod028':
         # Scratchpad writer subclass 174f90's kick (4d75f0, +d0 set): mod001 20148c..2014d0's
         # poll and fromSPR start, 2d6a20 higher (bozo/native_spr_writer.cpp).

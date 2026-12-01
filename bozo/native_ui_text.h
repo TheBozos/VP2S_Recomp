@@ -185,6 +185,18 @@ struct NativeHighlightInputs {
 struct NativeHighlight {std::array<int32_t,3> x{};std::array<int32_t,2> y{};uint32_t outer=0,inner=0;};   // y: rows y + h, y
 NativeHighlight nativeHighlightEdges(const NativeHighlightInputs &);
 std::vector<bozo::render::Vertex> nativeHighlight(const NativeHighlightInputs &);
+// Plate line 167bd0 (build 469380; the Spring page's separators, mod024): one untextured strip (PRIM 24c, context 2) of
+// colour c0c0c0 with alpha (element +28 x layer +e0) / 128 converted unsigned, depth layer +c4 + element +2c. With the
+// symbol sprite's scales (sx, sy) and origin (ox, oy) = 0x800 - half the frame: X0 = ox + sx (x + layer +40),
+// X1 = X0 + sx w, Y0 = oy + sy (y + layer +44), Y1 = Y0 + sy h (x, y, w, h = element +18..+24), vertices x16 in the
+// order (X0,Y0) (X0,Y1) (X1,Y0) (X1,Y1). PS2 float words except the ints.
+struct NativePlateLineInputs {
+    uint32_t layerX=0,layerY=0,x=0,y=0,width=0,height=0,alpha=0,layerAlpha=0,depth=0;bool wide=false;
+    int16_t frameWidth=640,frameHeight=448;
+};
+struct NativePlateLine {uint32_t x0=0,x1=0;int32_t X0=0,X1=0,Y0=0,Y1=0;uint32_t colour=0;};
+NativePlateLine nativePlateLineEdges(const NativePlateLineInputs &);
+std::vector<bozo::render::Vertex> nativePlateLine(const NativePlateLineInputs &);
 struct NativeShadowFrameInputs {
     uint32_t layerX=0,layerY=0,x=0,y=0,width=0,height=0,alpha=0,layerAlpha=0,depth=0;
     uint32_t scaleX=0,scaleY=0,offsetX=0,offsetY=0;

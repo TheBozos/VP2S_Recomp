@@ -340,7 +340,14 @@ NativeUiLayer NativeUiTexts::layer(Runtime *rt,uint32_t layer)const{
     const bool deferredCompletion=deferredAt(0x2f2390) || deferredAt(0x3830d0) || (completionAt>=0x100000 && completionAt<0x2000000 && deferredAt(completionAt));
     // The bracketed completion 44a540 (two 100c90 calls around the base 2eca00, kept compiled; see the layer 165d30 above)
     // behind thunk 44a710: maps 329, 333, 432, 433's layer 168010/16802c/1680a8, otherwise the pause's entries.
-    const bool bracketedCompletion=value<uint32_t>(rt,jobType+0x14)==0x44a540 && thunkAt(jobType+0x10,0x44a540,0xffe0) && jal(0x44a58c,0x2eca00);
+    // mod024's Spring page (Serdberg map 109, layer 16db40) has a copy at 4a45d0 behind thunk 4a4d30, word for word: the
+    // completion is admitted by its whole code wherever it is.
+    const auto bracketedCode=[&](uint32_t at){return at>=0x100000 && at<0x2000000 && code(at,{0x27bdffa0u,0x3c010049u,0xffbf0050u,0x7fb40040u,0x7fb30030u,
+        0x0080a02du,0x7fb20020u,0x00a0982du,0x7fb10010u,0x00c0902du,0x7fb00000u,0x8c22e048u,0x8c440078u,0x0c040324u,0x00e0882du,0x0040802du,0x0280202du,
+        0x0260282du,0x0240302du,0x0c0bb280u,0x0220382du,0x0c040324u,0x0200202du,0xdfbf0050u,0x7bb40040u,0x7bb30030u,0x7bb20020u,0x7bb10010u,0x7bb00000u,
+        0x03e00008u,0x27bd0060u});};
+    const bool bracketedCompletion=(value<uint32_t>(rt,jobType+0x14)==0x44a540 && thunkAt(jobType+0x10,0x44a540,0xffe0) && jal(0x44a58c,0x2eca00)) ||
+        (thunkAt(jobType+0x10,completionAt,0xffe0) && bracketedCode(completionAt));
     // Object +10, the teardown: the base 2ef0f0, or (map 2's overlay layer 168b70) a thunk to a wrapper that only calls
     // 2ef0f0 on the same object (a0 + 20 undoing the thunk's - 20).
     const uint32_t teardown=value<uint32_t>(rt,objectType+0x10);uint32_t wrapper=0;
@@ -382,7 +389,7 @@ NativeUiLayer NativeUiTexts::layer(Runtime *rt,uint32_t layer)const{
         }
         if(value<uint32_t>(rt,element)==0x167820 || value<uint32_t>(rt,element)==0x165e00 || value<uint32_t>(rt,element)==0x165c30 || value<uint32_t>(rt,element)==0x1683e0 || value<uint32_t>(rt,element)==0x167cf0 || value<uint32_t>(rt,element)==0x167ef0 || value<uint32_t>(rt,element)==0x167c00 || value<uint32_t>(rt,element)==0x167df0 || value<uint32_t>(rt,element)==0x16d010 || value<uint32_t>(rt,element)==0x16d040 || value<uint32_t>(rt,element)==0x168e10 ||
            value<uint32_t>(rt,element)==0x166ef0 || value<uint32_t>(rt,element)==0x1670a0 || value<uint32_t>(rt,element)==0x167b50 || value<uint32_t>(rt,element)==0x167b80 ||
-           value<uint32_t>(rt,element)==0x167fe0 || value<uint32_t>(rt,element)==0x167b20){
+           value<uint32_t>(rt,element)==0x167fe0 || value<uint32_t>(rt,element)==0x167b20 || value<uint32_t>(rt,element)==0x167bd0 || value<uint32_t>(rt,element)==0x16d780){
             auto captured=plate(element);if(!captured)throw std::runtime_error("native name plate has no finished snapshot");
             result.texts.push_back(std::move(captured));continue;
         }
@@ -708,6 +715,33 @@ NativeUiText nativeSymbol(const NativeSymbolInputs &in,std::shared_ptr<const boz
     s.uv={float(t[0])/texW,float(t[1])/texH,float(t[2])/texW,float(t[3])/texH};out.icons.push_back(std::move(s));
     return out;
 }
+NativePlateLine nativePlateLineEdges(const NativePlateLineInputs &in){
+    namespace F=bozo::ps2f;uint32_t flags=0;
+    const auto A=[&](uint32_t a,uint32_t b){return F::add(a,b,flags);};
+    const auto S=[&](uint32_t a,uint32_t b){return F::sub(a,b,flags);};
+    const auto M=[&](uint32_t a,uint32_t b){return F::mul(a,b,flags);};
+    const auto D=[&](uint32_t a,uint32_t b){return F::div(a,b,flags);};
+    const auto I=[](uint32_t x){return int32_t(F::toInt(x));};
+    constexpr uint32_t k16=0x41800000u,k128=0x43000000u,k2p31=0x4f000000u;
+    const auto half=[](int32_t v){return v>=0?v>>1:(v+1)>>1;};
+    const uint32_t ox=F::fromInt(uint32_t(0x800-half(in.frameWidth))),oy=F::fromInt(uint32_t(0x800-half(in.frameHeight)));
+    const uint32_t sx=in.wide?0x3f800000u:0x3f4ccccdu,sy=in.wide?0x3f6eeeefu:0x3f88ca11u;
+    NativePlateLine out;
+    out.x0=A(ox,M(sx,A(in.x,in.layerX)));const auto y0=A(oy,M(sy,A(in.y,in.layerY)));
+    out.x1=A(out.x0,M(in.width,sx));const auto y1=A(y0,M(in.height,sy));
+    out.X0=I(M(k16,out.x0));out.X1=I(M(k16,out.x1));out.Y0=I(M(k16,y0));out.Y1=I(M(k16,y1));
+    const auto a=D(M(in.alpha,in.layerAlpha),k128);
+    const uint32_t alpha=std::bit_cast<float>(k2p31)<=std::bit_cast<float>(a)?uint32_t(I(S(a,k2p31)))|0x80000000u:uint32_t(I(a));
+    out.colour=alpha<<24|0xc0c0c0u;
+    return out;
+}
+std::vector<bozo::render::Vertex> nativePlateLine(const NativePlateLineInputs &in){
+    const auto e=nativePlateLineEdges(in);
+    for(auto v:{e.X0,e.X1,e.Y0,e.Y1})if(v<0 || v>0xffff)throw std::runtime_error("native plate line outside the GS window");
+    bozo::render::Vertex v[4]{};const int32_t xs[4]={e.X0,e.X0,e.X1,e.X1},ys[4]={e.Y0,e.Y1,e.Y0,e.Y1};
+    for(unsigned k=0;k<4;++k){v[k].x=float(xs[k])/16;v[k].y=float(ys[k])/16;v[k].z=float(in.depth);v[k].rgba=e.colour;}
+    return {v[0],v[1],v[2],v[1],v[2],v[3]};
+}
 NativeHighlight nativeHighlightEdges(const NativeHighlightInputs &in){
     namespace F=bozo::ps2f;uint32_t flags=0;
     const auto A=[&](uint32_t a,uint32_t b){return F::add(a,b,flags);};
@@ -1025,6 +1059,10 @@ const std::vector<UploaderSpriteSpec> &uploaderSpriteSpecs(){
         // 16d040 (the shop overlay mod023): build 4a4b20 -> layer method +c8 = 4a4520; one sprite of uploader s2 entry s1.
         {0x16d040,0x4a4b94,0x4a4618,0x0240202d,18,17,20,0xa203003b,16,{{0x4a4894,0xfe630000,0},{0x4a4898,0xae760008,1},{0x4a48dc,0xfe620000,2},
             {0x4a48f8,0xfe620008,3},{0x4a4920,0xfe620000,4},{0x4a493c,0xfe620008,5}}},
+        // 16d780 (the Spring page, mod024; Serdberg map 109): its own build 4a3840; uploader element +5c, entry +60 before the
+        // 4430c0 call (a0 / a1), one sprite; the +3b store (4a3cc0) is on s5.
+        {0x16d780,0x4a3cc0,0x4a38e0,0x8c6300c4,4,5,20,0xa2a4003b,21,{{0x4a3b90,0xfce40000,0},{0x4a3b98,0xace80008,1},{0x4a3be8,0xfce90000,2},
+            {0x4a3c38,0xfce60008,3},{0x4a3c60,0xfce60000,4},{0x4a3c90,0xfce30008,5}}},
     };
     return specs;
 }
@@ -1239,6 +1277,28 @@ std::optional<bool> nativeNamePlateInstruction(R5900Context *c,Runtime *rt,uint3
             owner->nativeUiTexts().plates[element]=std::move(bar);
         }
         return false; // The original builder continues; its packet is never sent.
+    }
+    if(pc==0x4696d0){
+        // The plate line 167bd0's "built" store (s1 element; s0 its colour, t0 depth << 32, a3 / a1 Y0 / Y1 << 16, f5 / f4
+        // X0 / X1, f9 / f8 the scales): the strip is computed from the element, these registers only confirm the build.
+        if(value<uint32_t>(rt,pc)!=0xa226003bu)return std::nullopt;   // another overlay
+        auto *d=rt?vp2s::nativeCast<bozo::ee::Dispatcher>(rt->services):nullptr;auto *owner=d?vp2s::nativeCast<UiTextOwner>(&d->host()):nullptr;
+        if(!c || !owner)throw std::runtime_error("native plate line requires its builder");
+        const auto element=c->r[17].uw[0];record(rt,element,0x30);const auto layer=value<uint32_t>(rt,element+0x14);record(rt,layer,0xe0);
+        if(value<uint32_t>(rt,element)!=0x167bd0u || value<uint32_t>(rt,layer)!=0x152060)throw std::runtime_error("native plate line escaped its class or layer");
+        NativePlateLineInputs in;in.layerX=value<uint32_t>(rt,layer+0x40);in.layerY=value<uint32_t>(rt,layer+0x44);
+        in.x=value<uint32_t>(rt,element+0x18);in.y=value<uint32_t>(rt,element+0x1c);in.width=value<uint32_t>(rt,element+0x20);in.height=value<uint32_t>(rt,element+0x24);
+        in.alpha=value<uint32_t>(rt,element+0x28);in.layerAlpha=value<uint32_t>(rt,layer+0xe0);in.depth=value<uint32_t>(rt,layer+0xc4)+value<uint32_t>(rt,element+0x2c);
+        in.wide=(value<uint8_t>(rt,value<uint32_t>(rt,0x48e048)+0xde)>>5)&1;
+        const auto context=value<uint32_t>(rt,0x35de60);in.frameWidth=value<int16_t>(rt,context+0x3c6c);in.frameHeight=value<int16_t>(rt,context+0x3c6e);
+        const auto e=nativePlateLineEdges(in);
+        if(c->r[16].uw[0]!=e.colour || c->r[8].ud[0]!=uint64_t(in.depth)<<32 || c->r[7].sd[0]!=int64_t(e.Y0)<<16 || c->r[5].sd[0]!=int64_t(e.Y1)<<16 ||
+           c->fu[5]!=e.x0 || c->fu[4]!=e.x1)
+            throw std::runtime_error(std::format("native plate line differs from its build (s0 {:x}/{:x}, a3 {:x}/{:x}, a1 {:x}/{:x}, f5 {:x}/{:x}, f4 {:x}/{:x})",
+                c->r[16].uw[0],e.colour,c->r[7].ud[0],uint64_t(int64_t(e.Y0)<<16),c->r[5].ud[0],uint64_t(int64_t(e.Y1)<<16),c->fu[5],e.x0,c->fu[4],e.x1));
+        auto result=std::make_shared<NativeUiText>();result->alphaTriangles=nativePlateLine(in);
+        result->element=element;result->iconsCaptured=true;owner->nativeUiTexts().plates[element]=std::move(result);
+        return false;   // the original builder continues; its packet is never sent
     }
     if(pc==0x46caa4 || pc==0x468614){
         // The "built" flag store of the symbol sprite 167fe0 (46caa4: s5 element; f8 its x scale, f6 / f5 / f3 / f2 its

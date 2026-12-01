@@ -10778,13 +10778,23 @@ bool mathBlock71(R5900Context *c,Runtime *rt,uint32_t pc){
         float matrix[4][4],vector[4],result[4];
         std::memcpy(matrix,record(rt,c->r[4].uw[0],64),64);std::memcpy(vector,record(rt,c->r[5].uw[0],16),16);
         const auto normal=[](float value){const auto bits=std::bit_cast<uint32_t>(value);return std::bit_cast<float>((bits&0x7f800000)?bits:(bits&0x80000000));};
-        const auto finite=[](float value){const auto bits=std::bit_cast<uint32_t>(value),e=bits&0x7f800000;
-            if(e==0x7f800000)throw std::runtime_error(std::format("unqualified native row dot input {:08x}",bits));};
+        const unsigned order[4][4]={{0,1,2,3},{1,0,2,3},{2,1,0,3},{3,1,2,0}};
+        const auto far=[](float value){return (std::bit_cast<uint32_t>(value)&0x7f800000)==0x7f800000;};
+        if(std::any_of(&matrix[0][0],&matrix[0][0]+16,far) || std::any_of(vector,vector+4,far)){
+            // An exponent-255 word (ffffffff in a vector lane, Serdberg map 102 from mod003 380300): the VU reads
+            // it as a finite +-1.x * 2^128 and clamps what overflows, so PS2 rules, in the same reduction order.
+            uint32_t out[4];
+            for(unsigned row=0;row<4;++row){uint32_t products[4];
+                for(unsigned i=0;i<4;++i)products[i]=vuMul(std::bit_cast<uint32_t>(matrix[row][i]),std::bit_cast<uint32_t>(vector[i]));
+                auto total=vuAdd(products[order[row][0]],products[order[row][1]]);
+                total=vuAdd(total,products[order[row][2]]);out[row]=vuAdd(total,products[order[row][3]]);
+            }
+            std::memcpy(record(rt,c->r[6].uw[0],16),out,16);return true;
+        }
         // The VU reads denormal inputs as signed zero (an uninitialized stack W
         // lane reaches this from mod003 380300), so flush them rather than reject.
-        for(auto &row:matrix)for(float &value:row){finite(value);value=normal(value);}
-        for(float &value:vector){finite(value);value=normal(value);}
-        const unsigned order[4][4]={{0,1,2,3},{1,0,2,3},{2,1,0,3},{3,1,2,0}};
+        for(auto &row:matrix)for(float &value:row)value=normal(value);
+        for(float &value:vector)value=normal(value);
         music::NearestRounding rounding;
         for(unsigned row=0;row<4;++row){float products[4];
             for(unsigned i=0;i<4;++i){volatile float product=matrix[row][i]*vector[i];products[i]=normal(product);}

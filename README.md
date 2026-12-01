@@ -49,7 +49,7 @@ Captured from the BozoEngine runner (`vp2s-bozo-headless`, USA disc) at the game
 
 ### The story, played past the route
 
-Chapters 1 and 2 played through on the runner (2026-12-01), from the Lost Forest to the world map and Coriander.
+Chapters 1 and 2 played through on the runner (2026-12-01), from the Lost Forest to the world map and Coriander; chapter 3 on to the Serdberg Mountain Ruins.
 
 | | |
 |:---:|:---:|
@@ -67,6 +67,8 @@ Chapters 1 and 2 played through on the runner (2026-12-01), from the Lost Forest
 | The world map: on to Coriander | Chapter 3: Ulterior Motives |
 | ![Shop](docs/screenshots/shop.jpg) | ![Save menu](docs/screenshots/save_menu.jpg) |
 | Coriander's general store | Saving at a save point |
+| ![Serdberg arrival](docs/screenshots/serdberg_arrival.jpg) | ![Serdberg Mountain Ruins](docs/screenshots/serdberg.jpg) |
+| Arriving at the Serdberg ruins | Serdberg Mountain Ruins |
 
 ## Goal: a PC port, not an emulator
 

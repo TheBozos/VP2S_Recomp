@@ -65,6 +65,8 @@ Chapters 1 and 2 played through on the runner (2026-12-01), from the Lost Forest
 | The Dragon Orb | The Kythena Plains |
 | ![World map](docs/screenshots/world_map.jpg) | ![Chapter 3](docs/screenshots/chapter3.jpg) |
 | The world map: on to Coriander | Chapter 3: Ulterior Motives |
+| ![Shop](docs/screenshots/shop.jpg) | ![Save menu](docs/screenshots/save_menu.jpg) |
+| Coriander's general store | Saving at a save point |
 
 ## Goal: a PC port, not an emulator
 

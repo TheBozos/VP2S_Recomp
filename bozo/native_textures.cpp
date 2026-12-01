@@ -212,7 +212,8 @@ std::optional<bool> nativeTextureUploaderInstruction(R5900Context *c,Runtime *rt
     auto *d=rt?vp2s::nativeCast<bozo::ee::Dispatcher>(rt->services):nullptr;
     auto *textures=d?vp2s::nativeCast<TextureOwner>(&d->host()):nullptr;auto *assets=d?vp2s::nativeCast<AssetOwner>(&d->host()):nullptr;
     // Block entries: the draw method (first chain) or the loop label after the previous call.
-    if(!textures || !assets || !c || (c->pc!=0x4431c0 && c->pc!=0x44323c))throw std::runtime_error("native texture uploader requires its draw method");
+    // With several chains the loop head 4431f8 (entry_004431f8, the bnez target) starts the next pass's block too.
+    if(!textures || !assets || !c || (c->pc!=0x4431c0 && c->pc!=0x44323c && c->pc!=0x4431f8))throw std::runtime_error("native texture uploader requires its draw method");
     const auto object=c->r[18].uw[0],slot=c->r[16].uw[0];
     record(rt,object,0x12b0);
     if(read<uint32_t>(rt,object)!=0x165630 || read<uint32_t>(rt,object+0x90)!=0x1656ac)throw std::runtime_error("unowned native texture uploader");

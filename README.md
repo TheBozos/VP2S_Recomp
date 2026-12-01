@@ -296,7 +296,7 @@ In the field, Start pauses and Select opens the camp menu.
 
 - **BozoEngine runner:** a scene the route has not visited may stop at a site that is not native yet. Battles start by
   playing: the map's own script starts them (checked 2026-12-01 with the Lost Forest tutorial battle, played through
-  its lessons with real hits). `--battle` remains a debug launcher that starts any battle directly.
+  its lessons with real hits, won, back to the forest, and on into the next battle). `--battle` remains a debug launcher that starts any battle directly.
 - **Older runner:** frozen in early November 2026. Its field pause screen loses the town, and Logun's far distance
   is less blurred and a little brighter than on PCSX2.
 

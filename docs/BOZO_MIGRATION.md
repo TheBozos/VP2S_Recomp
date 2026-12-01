@@ -21,8 +21,13 @@ The earlier VP2S face/shading and general brightness comparisons remain open.
   battle 0x11 at stage 4, scripted flags. The tutorial battle against the Skeleton follows.
 - **Battle:** played by pad script (move, L3 held for AP, Square / Cross / Triangle attacks, R1 dash) through the
   lessons Moving, Action Points, Attack Range, Attack Mode (hits up to 4, a soul crush), Enemy Attacks, Dashing,
-  to Advanced Tactics at 104000 with no boundary. That lesson asks for left analog stick moves per group, which a
-  pad script cannot give (buttons only); played with a controller it goes on.
+  to Advanced Tactics at 104000 with no boundary. That lesson asks for left analog stick moves per group: pad scripts
+  gave only the D-pad (with its stick push), so BozoEngine 0.7.2 (PR 185) added stick-only names LUP LDOWN LLEFT
+  LRIGHT / RUP RDOWN RLEFT RRIGHT. With them (scratch benc/stick.txt from 86000: split, stick moves, switch groups,
+  dash, AP, attacks) the tutorial ends ("This battle is for real now!"), the Skeleton falls, the forest event plays
+  ("So what exactly did we just fight?"), and walking on starts the next battle (Bullet Beetle, "Grouping" lesson)
+  by itself; the blind script loses it: GAME OVER, then the memory card Load screen.
+- **Pin:** 0.7.2 (0.7.0 + 0.7.1's sysclib / destination alpha test + PR 185): tests 101/101, the 8 bench hashes unchanged.
 - **Harness note:** a state chained from `map79_63350.state` (before the random field) stops at the first draw
   (4a429c); start from `map79_63351r`.
 

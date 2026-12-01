@@ -17,7 +17,13 @@ template<class T>T value(Runtime *rt,uint32_t at){
 // Flag byte +0xf5 of class 0x161230: the constructor (3d4b90) writes bits 0..4 only.
 // The builder (3d3660) reads bits 2..4 (skip, pause gate, hidden); bits 0..1 steer the
 // timer update and auto-destroy (3d46c0..3d47e4), and no class method reads bits 5..7.
-constexpr uint8_t kFadeDrawFlags=0x1c;
+// Bit 3 gates the draw on the field state: 3d4fe0(0x48e048, 8) is bit 5 of byte [*48e048] +de; set, the builder draws
+// nothing (skipFade), clear, it draws as without the bit (Serdberg map 106's press-here spot). Bits 2 and 4 are unported.
+constexpr uint8_t kFadeDrawFlags=0x14;
+constexpr uint8_t kFadePauseGate=0x08;
+bool fadeGateClosed(Runtime *rt,uint32_t object){
+    return (value<uint8_t>(rt,object+0xf5)&kFadePauseGate) && (value<uint8_t>(rt,value<uint32_t>(rt,0x48e048)+0xde)&0x20);
+}
 // 3d37cc: ALPHA_2 = the qword at 3140e0 + 8 index, index = 2 for +f4 0 (0x44, normal), 1 for +f4 2 (0x148, additive:
 // Cs As + Cd), 7 for +f4 1 (0x6), else +f4 itself.
 uint64_t fadeAlpha(Runtime *rt,uint32_t object){
@@ -45,7 +51,7 @@ void NativeScreenRects::captureFade(Runtime *rt,const R5900Context *c){
     fades[object]=rect;
 }
 bool NativeScreenRects::skipFade(Runtime *rt,uint32_t stack,uint32_t object){
-    if(value<uint32_t>(rt,object)!=0x161230 || value<uint8_t>(rt,object+0x63))return false;
+    if(value<uint32_t>(rt,object)!=0x161230 || (value<uint8_t>(rt,object+0x63) && !fadeGateClosed(rt,object)))return false;
     if(calls.contains(stack) || skipped.contains(stack))throw std::runtime_error("native fade publication stack reused");
     const auto writer=value<uint32_t>(rt,object+0xc4);
     if(!writer || value<uint32_t>(rt,writer+8)!=value<uint32_t>(rt,writer+12))
@@ -161,7 +167,9 @@ NativeScreenRect NativeScreenRects::beginFade(Runtime *rt,uint32_t stack,uint32_
         if(calls.contains(stack))throw std::runtime_error("native fade publication stack reused");
         if(!value<uint8_t>(rt,object+0x63) || value<uint8_t>(rt,object+0x64)!=1 || value<uint8_t>(rt,object+0xf4) ||
            (value<uint8_t>(rt,object+0xf5)&kFadeDrawFlags) || value<uint64_t>(rt,0x3140f0)!=0x44)
-            throw std::runtime_error("native gradient fade has no completed builder");
+            throw std::runtime_error(std::format("native gradient fade has no completed builder (object {:x} +63 {} +64 {} f2..f5 {:x} {:x} {:x} {:x} alpha {:x})",object,
+                value<uint8_t>(rt,object+0x63),value<uint8_t>(rt,object+0x64),value<uint8_t>(rt,object+0xf2),value<uint8_t>(rt,object+0xf3),
+                value<uint8_t>(rt,object+0xf4),value<uint8_t>(rt,object+0xf5),value<uint64_t>(rt,0x3140f0)));
         const auto scene=value<uint32_t>(rt,0x35ddf8);const auto layer=value<uint8_t>(rt,object+0x65);
         if(layer>1 || value<uint32_t>(rt,scene+0x40a8+layer*4)!=object || value<uint8_t>(rt,scene+0x40dc+layer)!=1)
             throw std::runtime_error("native fade has no pending scene owner");

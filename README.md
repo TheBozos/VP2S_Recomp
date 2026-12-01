@@ -47,6 +47,23 @@ Captured from the BozoEngine runner (`vp2s-bozo-headless`, USA disc) at the game
 | ![Attack](docs/screenshots/battle_attack.jpg) | ![Guard break](docs/screenshots/guard_break.jpg) |
 | An attack turn's hit effects | GUARD BREAK |
 
+### The story, played past the route
+
+Chapters 1 and 2 played through on the runner (2026-12-01), from the Lost Forest to the Kythena Plains.
+
+| | |
+|:---:|:---:|
+| ![Mithra](docs/screenshots/mithra.jpg) | ![Chapter 2](docs/screenshots/chapter2.jpg) |
+| Freeing Mithra (chapter 1) | Chapter 2: Darkness in Dipan |
+| ![Postern Gate](docs/screenshots/postern_gate.jpg) | ![Castle hall](docs/screenshots/castle_hall.jpg) |
+| Dipan's Postern Gate | Dipan castle: the hall |
+| ![Castle stairs](docs/screenshots/castle_stairs.jpg) | ![Creature](docs/screenshots/castle_creature.jpg) |
+| The castle's lower hall | Under the castle |
+| ![Lab](docs/screenshots/castle_lab.jpg) | ![Hrist](docs/screenshots/hrist.jpg) |
+| The Three Mages' laboratory | Hrist |
+| ![Dragon Orb](docs/screenshots/dragon_orb.jpg) | ![Kythena Plains](docs/screenshots/kythena.jpg) |
+| The Dragon Orb | The Kythena Plains |
+
 ## Goal: a PC port, not an emulator
 
 The end state has **zero PS2 hardware emulation**. Only the game's own code runs: the recompiled EE code and its

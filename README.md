@@ -49,7 +49,7 @@ Captured from the BozoEngine runner (`vp2s-bozo-headless`, USA disc) at the game
 
 ### The story, played past the route
 
-Chapters 1 and 2 played through on the runner (2026-12-01), from the Lost Forest to the world map and Coriander; chapter 3 on to the Serdberg Mountain Ruins.
+Chapters 1 and 2 played through on the runner (2026-12-01), from the Lost Forest to the world map and Coriander; chapter 3 through the Serdberg Mountain Ruins to Villnore and the Audoula Temple.
 
 | | |
 |:---:|:---:|
@@ -71,6 +71,8 @@ Chapters 1 and 2 played through on the runner (2026-12-01), from the Lost Forest
 | Arriving at the Serdberg ruins | Serdberg Mountain Ruins |
 | ![Spring](docs/screenshots/spring.jpg) | ![Wyvern](docs/screenshots/wyvern.jpg) |
 | A Spring: the Sealstone page | The Wyvern atop Serdberg |
+| ![Villnore](docs/screenshots/villnore.jpg) | |
+| Arriving in Villnore | |
 
 ## Goal: a PC port, not an emulator
 

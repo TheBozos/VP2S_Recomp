@@ -1525,6 +1525,7 @@ int main(int argc,char **argv) {
                     {"state setup",host.stateSetups.outstanding()},{"debug font",host.fonts.outstanding()}};
                 for(const auto &[name,count]:open)if(count)return std::format("a native {} is in flight",name);
                 if(vp2s::nativeOcclusionOpen(&dispatcher.runtime()))return std::string("a native occlusion pass is in flight");
+                if(host.columnCaptures.live(&dispatcher.runtime()))return std::string("a native battle column capture is in flight");
                 return std::string();}});
         // A state that fails to load ends the run: going on from boot would replay the
         // route silently (a model-section change once made every named state fail).

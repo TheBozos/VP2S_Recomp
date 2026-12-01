@@ -44,6 +44,15 @@ std::optional<std::pair<NativeColumnCapture *,unsigned>> NativeColumnCaptures::c
     }
     return std::nullopt;
 }
+bool NativeColumnCaptures::live(Runtime *rt)const{
+    if(!leases.empty() || !finished.empty())return true;
+    for(const auto &[object,c]:captures){
+        const auto *p=rt?rt->memory.hostPointer(object,0x1ec):nullptr;if(!p)continue;
+        uint32_t vtable;std::memcpy(&vtable,p,4);
+        if(vtable==kVtable && (p[0x1ea]==2 || p[0x1ea]==3))return true;
+    }
+    return false;
+}
 void NativeColumnCaptures::sprite(Runtime *rt,const R5900Context *c){
     // 4de718: s5 object, s1 record k, s4 draw writer, s3 = x1, v1 = y1, v0 = z << 32;
     // x0, y0 at sp+c0 / sp+d0 (screen pixels, from cvt.w).

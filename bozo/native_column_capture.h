@@ -72,6 +72,9 @@ public:
     // flushed, for its completion (4ddb70, the job +90's thunk 5074c0 target; scene completion).
     uint32_t completion(uint32_t stack);
     void cancel(uint32_t stack){leases.erase(stack);}
+    // A capture whose effect still draws columns (object of class 175290 in state 2 or 3): its
+    // copied frame lives in an engine image a save state does not hold, so a save waits for it.
+    bool live(Runtime *)const;
 };
 class ColumnCaptureOwner {
 public:

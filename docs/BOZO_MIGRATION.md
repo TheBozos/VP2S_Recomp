@@ -12,6 +12,20 @@ The earlier VP2S face/shading and general brightness comparisons remain open.
 
 ## Build and evidence
 
+### Battles start by playing: the Lost Forest tutorial battle (2026-12-01)
+
+- **Run:** `warp/map79_63351r.state` (scratch; the seeded copy, see "VU0 random draws"), headless, no `--battle`.
+  Walking the forest (UP / LEFT / RIGHT / DOWN holds from 63400) meets the ghost; the event plays (photon crystal,
+  "We've got company!"); Cross every 60 frames advances it.
+- **Entry:** the map's interpreter 58c660 runs op 0x38 itself (`VP2S_BOZO_TRACE_SCRIPT_OP=38`): `00040011 01000100`,
+  battle 0x11 at stage 4, scripted flags. The tutorial battle against the Skeleton follows.
+- **Battle:** played by pad script (move, L3 held for AP, Square / Cross / Triangle attacks, R1 dash) through the
+  lessons Moving, Action Points, Attack Range, Attack Mode (hits up to 4, a soul crush), Enemy Attacks, Dashing,
+  to Advanced Tactics at 104000 with no boundary. That lesson asks for left analog stick moves per group, which a
+  pad script cannot give (buttons only); played with a controller it goes on.
+- **Harness note:** a state chained from `map79_63350.state` (before the random field) stops at the first draw
+  (4a429c); start from `map79_63351r`.
+
 ### BozoEngine from its releases, not a submodule (2026-12-01)
 
 - **Pin:** `cmake/bozo_engine.json` names BozoEngine 0.7.0 and the SHA-256 of `BozoEngine-0.7.0.tar.gz` (hashed here

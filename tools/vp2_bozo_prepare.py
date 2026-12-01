@@ -451,6 +451,14 @@ CAPTURED_BATTLE_MODULES={'mod027','mod028','mod030','mod060','mod068','mod112','
 # The disc's field overlays in slot 0x48ef00 (mod004-mod013): the same gaps (maps 289-321 call mod008's 0x48f2b0, reached only
 # through a vtable). The core modules (main, mod001-mod003) keep Ghidra's boundaries, which the native sites are written against.
 FIELD_OVERLAY_MODULES={f'mod{i:03d}' for i in range(4,14)}
+# mod003 keeps its boundaries, but code between Ghidra's functions that only a pointer or another module reaches is
+# added (Coriander's shop, mod023, calls 0x46bae0, right after FUN_0046ba60): entries outside every function only.
+CORE_GAP_MODULES={'mod003'}
+
+
+def outside_gap_entries(path,rows,data):
+    spans=[(int(r['Start'],0),int(r['End'],0)) for r in rows]
+    return [r for r in gap_entries(path,rows,data) if not any(lo<=int(r['Start'],0)<hi for lo,hi in spans)]
 
 
 def gap_entries(path,rows,data):
@@ -507,6 +515,7 @@ def main():
         rows+=overlay_entries(name,data)
         rows+=empty_stub_entries(data,rows)
         if name in CAPTURED_BATTLE_MODULES or name in FIELD_OVERLAY_MODULES:rows+=gap_entries(args.build/'entries'/f'{name}.txt',rows,data)
+        elif name in CORE_GAP_MODULES:rows+=outside_gap_entries(args.build/'entries'/f'{name}.txt',rows,data)
         if name=='main':
             from vp2_bozo_kernel import game_entries,bootstrap_tables
             rows+=game_entries(data)

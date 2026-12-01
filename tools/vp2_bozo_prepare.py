@@ -280,6 +280,28 @@ def literal_vtable_targets(callers,table_image):
     return {target for table in tables for target in table_at(table)}
 
 
+def jump_table_targets(data,segments,sections,start,end):
+    """A switch in [start, end): `sltiu rX, rY, N` bounds the index, `lui`/`addiu` build the table base, and a `jr` through a
+    register other than ra dispatches; the N words at the base that point into code are its cases (mod024 0x4988f8, the
+    camp menu page's 43-case switch at 0x4a5000, Serdberg map 109)."""
+    word_at=lambda a:next((int.from_bytes(data[s[1]+a-s[2]:s[1]+a-s[2]+4],'little') for s in segments
+                           if s[0]==1 and s[2]<=a and a+4<=s[2]+s[4]),None)
+    constants={};bound=None;targets=set()
+    for pc in range(start,end,4):
+        word=word_at(pc)
+        if word is None:break
+        op=word>>26;rs=(word>>21)&31;rt=(word>>16)&31;imm=word&0xffff
+        if op==15:constants[rt]=imm<<16
+        elif op==9 and rs in constants:constants[rt]=(constants[rs]+(imm-0x10000 if imm&0x8000 else imm))&0xffffffff
+        elif op==11:bound=imm
+        elif op==0 and word&63==8 and rs!=31 and bound and bound<=256:
+            for base in constants.values():
+                cases=[word_at(base+4*i) for i in range(bound)]
+                if all(c is not None and not c&3 and any(s[2]&6==6 and s[3]<=c<s[3]+s[5] for s in sections) for c in cases):
+                    targets|=set(cases)
+    return targets
+
+
 def linked_call_entries(data,rows,targets,known=()):
     """Admit cross-image static references, bounded by the original code/map.
 
@@ -314,6 +336,7 @@ def linked_call_entries(data,rows,targets,known=()):
         row=dict(Name=f'linked_entry_{start:08x}',Start=hex(start),End=hex(end))
         entries.append(row);declared.add(start);ranges.append((start,end))
         pending |= static_call_targets(data,[row])-declared
+        pending |= jump_table_targets(data,segments,sections,start,end)-declared
         if len(entries)>4096:raise ValueError('static linked entry discovery exceeded its bound')
     return entries
 
@@ -445,7 +468,7 @@ def prepare(data, rows, sdk):
 # modules fill in main's data at run time (mod027 0x35edc0..0x35f1f0). The old
 # pipeline's static entry finder (tools/find_entry_points.py, build/entries)
 # lists them; each spans to the next known function start in its code section.
-CAPTURED_BATTLE_MODULES={'mod027','mod028','mod030','mod060','mod068','mod112','mod129','mod133','mod144','mod169','mod175','mod179','mod191','mod220','mod271','mod119','mod134','mod157','mod176','mod206','mod287','mod117','mod120','mod128','mod174','mod132','mod141','mod197','mod121','mod178','mod115','mod172','mod180','mod135','mod182','mod189','mod217','mod225','mod272','mod125','mod138','mod158','mod201','mod136','mod137','mod192','mod111','mod139','mod282','mod276','mod130','mod171','mod140','mod170','mod236','mod142','mod218','mod289','mod291','mod147','mod146','mod285','mod274','mod150','mod131','mod183','mod113','mod114','mod173','mod124','mod280','mod185','mod181','mod145','mod122','mod123','mod186','mod244','mod116','mod034','mod040','mod043','mod044','mod118','mod127','mod151','mod152','mod184','mod198','mod200','mod202','mod231','mod126','mod219','mod046','mod149','mod049','mod037','mod033','mod036','mod039','mod041','mod042','mod045','mod048','mod153','mod155','mod156','mod159','mod162','mod163','mod164','mod204','mod207','mod210','mod286','mod279','mod281','mod288','mod031','mod143','mod148','mod166','mod177','mod187','mod194','mod195','mod199','mod211','mod214','mod222','mod223','mod224','mod242','mod277','mod284','mod270','mod292','mod275','mod221','mod278','mod100','mod268'}
+CAPTURED_BATTLE_MODULES={'mod027','mod028','mod030','mod060','mod068','mod112','mod129','mod133','mod144','mod169','mod175','mod179','mod191','mod220','mod271','mod119','mod134','mod157','mod176','mod206','mod287','mod117','mod120','mod128','mod174','mod132','mod141','mod197','mod121','mod178','mod115','mod172','mod180','mod135','mod182','mod189','mod217','mod225','mod272','mod125','mod138','mod158','mod201','mod136','mod137','mod192','mod111','mod139','mod282','mod276','mod130','mod171','mod140','mod170','mod236','mod142','mod218','mod289','mod291','mod147','mod146','mod285','mod274','mod150','mod131','mod183','mod113','mod114','mod173','mod124','mod280','mod185','mod181','mod145','mod122','mod123','mod186','mod244','mod116','mod034','mod040','mod043','mod044','mod118','mod127','mod151','mod152','mod184','mod198','mod200','mod202','mod231','mod126','mod219','mod046','mod149','mod049','mod037','mod033','mod036','mod039','mod041','mod042','mod045','mod048','mod153','mod155','mod156','mod159','mod162','mod163','mod164','mod204','mod207','mod210','mod286','mod279','mod281','mod288','mod031','mod143','mod148','mod166','mod177','mod187','mod194','mod195','mod199','mod211','mod214','mod222','mod223','mod224','mod242','mod277','mod284','mod270','mod292','mod275','mod221','mod278','mod100','mod268','mod243'}
 
 
 # The disc's field overlays in slot 0x48ef00 (mod004-mod013): the same gaps (maps 289-321 call mod008's 0x48f2b0, reached only

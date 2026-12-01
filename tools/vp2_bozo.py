@@ -140,6 +140,7 @@ def main():
     # mod014-mod025: the overlays at 0x495500 (the camp menu's pages; mod020 is the Items page).
     # mod100 (0x52e600): Royal Underground Path event map 485, the guardian beast's gate (captured 2026-12-01).
     # mod268 (0x540c80): Serdberg Mountain Ruins map 105 (captured 2026-12-01).
+    # mod243 (0x53d800): Serdberg Mountain Ruins map 107 (captured 2026-12-01).
     ap.add_argument('--inputs', default='main,mod001,mod002,mod003,mod004,mod005,mod006,mod007,mod008,mod009,mod010,mod011,mod012,mod013,'
                                         'mod014,mod015,mod016,mod017,mod018,mod019,mod020,mod021,mod022,mod023,mod024,mod025,'
                                         'mod027,mod028,mod030,mod060,mod068,mod112,mod119,mod129,mod133,mod134,mod144,mod157,mod169,mod175,mod176,'
@@ -152,7 +153,7 @@ def main():
                                         # field encounters from their dungeon maps (2026-11-27): enemy / stage modules
                                         'mod031,mod143,mod148,mod166,mod177,mod187,mod194,mod195,mod199,mod211,mod214,mod222,mod223,mod224,mod242,mod277,mod284,mod270,mod292,mod275,mod221,mod278,'
                                         # story event maps (played past the route 2026-12-01)
-                                        'mod100,mod268')
+                                        'mod100,mod268,mod243')
     ap.add_argument('--stage', choices=['tools', 'generate', 'build', 'run', 'all'], default='build')
     ap.add_argument('--jobs', type=int, default=4)
     ap.add_argument('--engine', type=Path, help='BozoEngine source tree (default: the release cmake/bozo_engine.json pins, '

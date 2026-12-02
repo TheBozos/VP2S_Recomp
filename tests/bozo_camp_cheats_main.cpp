@@ -23,7 +23,7 @@ uint32_t word(Runtime &rt,uint32_t at){uint32_t v;std::memcpy(&v,rt.memory.hostP
 void put(Runtime &rt,uint32_t at,uint32_t v){std::memcpy(rt.memory.hostPointer(at,4),&v,4);}
 void put16(Runtime &rt,uint32_t at,uint16_t v){std::memcpy(rt.memory.hostPointer(at,2),&v,2);}
 std::string text(Runtime &rt,uint32_t at){
-    std::string s;for(const auto *p=rt.memory.hostPointer(at,1);*p;++p)s+=*p==0x0e?' ':*p==0x19?'.':*p<=0x0a?char('0'+*p-1):char(*p+0x1f);return s;}
+    std::string s;for(const auto *p=rt.memory.hostPointer(at,1);*p;++p)s+=*p==0x0e?' ':*p==0x19?'.':*p==0x0b?'-':*p<=0x0a?char('0'+*p-1):char(*p+0x1f);return s;}
 using namespace vp2s::camp;
 }
 int main(){try{
@@ -114,6 +114,9 @@ int main(){try{
     constexpr uint32_t roster=0x660000;put(rt,0x1d3690+4,roster);put(rt,0x1d3690+0x44,2);
     put16(rt,roster+0x140,uint16_t(32^0x3f97^0x3b9a));put(rt,roster+0x140+0x1c,0);
     check(joined(&rt,32) && einherjarHelp(&rt,32)=="Richelle is in the party." && !joined(&rt,33) && einherjarName(53)=="Sha-kon","a joined einherjar reads joined");
+    {R5900Context n{};n.r[18].ud[0]=0x700000+0x9ac;n.r[17].ud[0]=32+0x43;n.r[19].ud[0]=0x77;n.r[2].ud[0]=0x1234;
+     vp2s::nativeCampCheatsInstruction(&n,&rt,kTextSite);check(text(rt,n.r[2].uw[0])=="Richelle - In party","a joined one's card reads In party");
+     n.r[17].ud[0]=33+0x43;n.r[2].ud[0]=0x1234;vp2s::nativeCampCheatsInstruction(&n,&rt,kTextSite);check(n.r[2].uw[0]==0x1234,"another card keeps its name");}
     press(0x122,0x4000);
     check(word(rt,0x700000+0x458)==11 && word(rt,0x700000+0xac0)==0x5b && word(rt,0x706000+0x458)==14 && *rt.memory.hostPointer(0x700000+0xb05,1)==1 &&
           *rt.memory.hostPointer(0x700000+0x9e8,1)==1,"cancel gives the party its cards back");

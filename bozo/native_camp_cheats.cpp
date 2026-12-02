@@ -110,7 +110,7 @@ constexpr CardField kCardFields[]={{0x458,4},{0x460,4},{0x538,4},{0xabc,4},{0xac
     {0x2e8,1},{0x2e9,1},{0xe4c,1},{0xe4d,1},{0xb04,1},{0xb05,1},{0xc1c,1},{0xc1d,1},{0xd34,1},{0xd35,1},{0xf65,1},{0x1035,1},{0x1105,1},{0x11d5,1},
     {0x579,1},{0x695,1},{0x7b1,1},{0x8cd,1}};
 constexpr unsigned kCards=4;
-constexpr uint32_t kCardSave=0x82500,kCardsShown=0x82700;   // kCardSave + 0x80 * card + 4 * field; kCardsShown: 1 while the page owns them
+constexpr uint32_t kCardSave=0x82500,kCardsShown=0x82700,kCardName=0x82740;   // kCardName + 0x40 * card: a joined one's name   // kCardSave + 0x80 * card + 4 * field; kCardsShown: 1 while the page owns them
 uint32_t card(Runtime *rt,uint32_t campObject,unsigned k){return word(rt,campObject+0x64+4*k);}
 uint32_t fieldValue(Runtime *rt,uint32_t at,uint8_t size){if(size==4)return word(rt,at);const auto *p=rt->memory.hostPointer(at,1);return p?*p:0;}
 void setField(Runtime *rt,uint32_t at,uint8_t size,uint32_t v){if(size==4)put(rt,at,v);else putByte(rt,at,uint8_t(v));}
@@ -356,7 +356,15 @@ std::optional<bool> nativeCampCheatsInstruction(R5900Context *c,Runtime *rt,uint
     // 2f07dc `sw v0, 0xfc(s2)`: element s2's string (v0) for bank s3, id s1 (2f1880's answer).
     const auto element=c->r[18].uw[0],id=c->r[17].uw[0],bank=c->r[19].uw[0];
     uint32_t campObject;
-    if(!word(rt,camp::kCampSlot,campObject) || !ourCamp(rt,campObject) || bank!=word(rt,campObject+0x88))return false;
+    if(!word(rt,camp::kCampSlot,campObject) || !ourCamp(rt,campObject))return false;
+    // The Einherjar page's cards: an einherjar already in the party reads "Name - In party" (the card's own bank, +abc).
+    if(word(rt,kCardsShown)==1 && id>=30+0x43 && id<=69+0x43)
+        for(unsigned k=0;k<kCards;++k)if(element==card(rt,campObject,k)+0x9ac){
+            const int einherjar=int(id)-0x43;
+            if(camp::joined(rt,einherjar)){putText(rt,kCardName+0x40*k,camp::einherjarName(einherjar)+" - In party");c->r[2].ud[0]=kCardName+0x40*k;}
+            return false;
+        }
+    if(bank!=word(rt,campObject+0x88))return false;
     const uint32_t menu=word(rt,campObject+0x60),variant=word(rt,menu+0x2088);
     if(id==camp::kLabelId && variant==1 && element==menu+camp::kEntries+8*camp::kEntrySize+camp::kEntryText && word(rt,menu+0x2080)==9){
         c->r[2].ud[0]=camp::kLabel;return false;}

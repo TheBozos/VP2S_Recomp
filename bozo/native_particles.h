@@ -20,8 +20,10 @@ namespace vp2s {
 // the same as mod036's (so set-up, then 3d58e0); base draw 22f140 and +4c..+5c.
 // 17c870 (mod047, chapter 4's snowfield map 468): producer 514ec0 does its own set-up (compiled) and ends calling 3d58e0, like
 // 1781c0's family; base draw 22f140 and +4c..+5c.
+// 175a20 (chapter 6's event map 533): every slot is 175920's (the gated producer 3d58e0, update 3d4e30, base draw 22f140)
+// but its destructor 500b40, which sets its own type and 16f680's, then calls the same base destructor 230350.
 inline bool particleClass(uint32_t vtable){return vtable==0x154180 || vtable==0x16f680 || vtable==0x1725d0 || vtable==0x175920 || vtable==0x1781c0 || vtable==0x178870 || vtable==0x178ce0 || vtable==0x179ee0 || vtable==0x17a590 || vtable==0x17aa00 ||
-    vtable==0x177c00 || vtable==0x17c2d0 || vtable==0x18a6e0 || vtable==0x17ae30 || vtable==0x177400 || vtable==0x17c870;}
+    vtable==0x177c00 || vtable==0x17c2d0 || vtable==0x18a6e0 || vtable==0x17ae30 || vtable==0x177400 || vtable==0x17c870 || vtable==0x175a20;}
 struct ParticleBounds {std::array<float,4> minimum{},maximum{};};
 inline constexpr uint32_t particleSphereSites[]={0x22efd8,0x22efdc,0x22efe0,0x22efe4,0x22efe8,0x22efec,0x22eff0,0x22eff4,0x22eff8,0x22effc,0x22f004,0x22f008,0x22f010,0x22f014,0x22f018};
 // A mode-3 emitter publishes explicit point chunks into the game's two RAM

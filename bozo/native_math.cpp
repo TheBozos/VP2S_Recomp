@@ -2049,7 +2049,7 @@ bool nativePackedQuaternion(R5900Context *c,Runtime *rt,uint32_t pc){
 using Lanes=std::array<float,4>;
 struct LeafInputs{Lanes rows[4];float scale;};
 float leafLane(float v){const auto bits=std::bit_cast<uint32_t>(v);
-    if((bits&0x7f800000)==0x7f800000 || beyondRange(v))throw std::runtime_error("unqualified native collision leaf input");return pairNormal(v);}
+    if((bits&0x7f800000)==0x7f800000 || beyondRange(v))throw std::runtime_error(std::format("unqualified native collision leaf input {:08x}",bits));return pairNormal(v);}
 Lanes leafRecord(Runtime *rt,uint32_t at){Lanes v;std::memcpy(v.data(),record(rt,at,16),16);for(float &x:v)x=leafLane(x);return v;}
 // VU arithmetic on raw words with the engine's PS2 float definitions (ps2f:
 // nearest-even, no Inf/NaN, exponent 255 is a number, saturation to +/-max,
@@ -6532,10 +6532,12 @@ bool nativeCullTransform(R5900Context *c,Runtime *rt,uint32_t pc){
     }
     if(c->r[4].uw[0]!=stack+0xe0 || c->r[3].uw[0]!=stack+0xa0 || c->r[2].uw[0]!=stack+0x90)throw std::runtime_error("native cull point records mismatch");
     if(pc!=0x2204c8)return true;
-    Lanes rows[4],p=leafRecord(rt,stack+0xe0),out;for(unsigned k=0;k<4;++k)rows[k]=leafRecord(rt,stack+0xa0+16*k);
-    {music::NearestRounding rounding;
-        for(unsigned i=0;i<4;++i)out[i]=pairSum(pairSum(pairSum(pairProduct(rows[0][i],p[0]),pairProduct(rows[1][i],p[1])),pairProduct(rows[2][i],p[2])),pairProduct(rows[3][i],p[3]));}
-    qualify(out);std::memcpy(record(rt,stack+0x90,16),out.data(),16);return true;
+    // Chapter 6's event map 533 culls an object parked at about -2.2e18 (0xddf97a45), past the host path's 1e18
+    // qualification: the point block runs on the engine's PS2 float words (ps2f, nearest even, saturating), which equal
+    // the host arithmetic for every in-range input.
+    VuWords rows[4];for(unsigned k=0;k<4;++k)rows[k]=vuWords(rt,stack+0xa0+16*k);const auto p=vuWords(rt,stack+0xe0);VuWords out;
+    for(unsigned i=0;i<4;++i)out[i]=vuAdd(vuAdd(vuAdd(vuMul(rows[0][i],p[0]),vuMul(rows[1][i],p[1])),vuMul(rows[2][i],p[2])),vuMul(rows[3][i],p[3]));
+    std::memcpy(record(rt,stack+0x90,16),out.data(),16);return true;
 }
 // mod001 29f5e0 list box query (called from 23e1a4): per node s0, the query
 // point copied to SP+30 (W set to 1 by EE code) through the rows

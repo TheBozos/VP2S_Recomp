@@ -58,9 +58,25 @@ void NativeAssets::assign(uint32_t at,uint32_t bytes,std::optional<AssetOrigin> 
 void NativeAssets::checkWrite(uint32_t at,uint32_t bytes,uint32_t worker)const{
     at=storageAddress(at);const uint32_t end=endOf(at,bytes);if(!bytes)return;
     for(const auto &[job,d]:jobs)if(at<d.destination+d.size && d.destination<end && job!=worker)
-        throw std::runtime_error("another producer overwrote an unfinished native asset job");
+        throw std::runtime_error(std::format("another producer overwrote an unfinished native asset job (write {:x}+{:x}, job {:x} to {:x}+{:x}, worker {:x})",
+            at,bytes,job,d.destination,d.size,worker));
     if(worker && std::none_of(steps.begin(),steps.end(),[&](const auto &s){return s.second==worker;}))
         throw std::runtime_error("asset worker copy has no active invocation");
+}
+// The game frees a heap block (118230): a decode job whose destination lies inside it can never finish, whether or not
+// its completion step was seen (chapter 4's Dipan map 183 frees such a job's buffer on the way to map 184). The job is
+// dropped (logged) and the block's bytes lose their identity as on any free; a job running a worker step still stops.
+void NativeAssets::release(uint32_t at,uint32_t bytes){
+    at=storageAddress(at);const uint32_t end=endOf(at,bytes);
+    for(auto it=jobs.begin();it!=jobs.end();){
+        const auto &[job,d]=*it;
+        const bool running=std::any_of(steps.begin(),steps.end(),[&](const auto &s){return s.second==job;});
+        if(!running && d.destination>=at && d.destination+d.size<=end){
+            std::fprintf(stderr,"[vp2s:assets] job %x (%x+%x) dropped: its buffer was freed\n",job,d.destination,d.size);
+            it=jobs.erase(it);}
+        else ++it;
+    }
+    overwrite(at,bytes);
 }
 void NativeAssets::overwrite(uint32_t at,uint32_t bytes){checkWrite(at,bytes);assign(at,bytes,std::nullopt);}
 void NativeAssets::discRead(uint32_t at,uint32_t sectors,uint32_t lbn){
@@ -172,7 +188,7 @@ std::optional<bool> nativeAssetInstruction(uint8_t *,R5900Context *c,Runtime *rt
             throw std::runtime_error(std::format("invalid native asset heap block: pointer={:x} total={:x} flags={:x} heap={:x} magic={:x} deleteCaller={:x} buffer={:x} bufferCaller={:x} bufferFlags={:x}",
                 at,bytes,word(rt,at-0x1c),word(rt,at-0x10),word(rt,at-4),caller,buffer,bufferCaller,bufferFlags));
         }
-        assets.overwrite(at,bytes-0x20);
+        assets.release(at,bytes-0x20);
     }
     // Development only (VP2S_BOZO_CAPTURE_ASSETS=<folder>, e.g. build_usa/extract/assets): each decoded part whose
     // disc file the offline extractors cannot open (battle file 1722, frame 75120: not an SLZ chain, not a p@Ck

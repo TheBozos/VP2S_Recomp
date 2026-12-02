@@ -29,6 +29,7 @@ class NativeAssets {
 public:
     static uint32_t address(uint32_t);
     void overwrite(uint32_t at,uint32_t bytes);
+    void release(uint32_t at,uint32_t bytes);   // a heap free: drops decode jobs inside it, then overwrite
     void discRead(uint32_t at,uint32_t sectors,uint32_t lbn);
     void copy(uint32_t destination,uint32_t source,uint32_t bytes,uint32_t worker=0);
     std::optional<AssetOrigin> origin(uint32_t at)const;

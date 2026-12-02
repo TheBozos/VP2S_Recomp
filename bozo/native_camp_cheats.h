@@ -25,7 +25,7 @@ constexpr uint32_t kLabelId=0x13+8;                    // what the ninth slot's 
 constexpr uint32_t kEntries=0x4e0,kEntrySize=0x310,kEntryText=0x198,kTitleText=0x1fc;
 constexpr uint32_t kVariant=11;                        // the Cheats list's layout variant (the game's are 0..10)
 constexpr uint32_t kMode=0x20;                         // the Cheats list's camp mode (+d0; the game's are 0..13)
-constexpr uint32_t kRows=4,kFirstRowId=0x25,kTitleId=9;// placeholder ids the text site replaces (valid in the bank)
+constexpr uint32_t kRows=5,kFirstRowId=0x25,kTitleId=9;// placeholder ids the text site replaces (valid in the bank)
 // With Sealstones (all nine slots used): the main list scrolls by one entry to show Cheats as a tenth. Sites (mod003)
 // the set-up's common tail 4634d0 and the cursor store 461540; (mod001) the string lookup's id 2f07d0.
 constexpr uint32_t kSealSetupSite=0x4634d0,kScrollSite=0x461540,kTextIdSite=0x2f07d0;
@@ -35,8 +35,19 @@ constexpr uint32_t kSealFirstLabel=0xa;                // layout row 0's first l
 constexpr uint32_t kMap=0x82000,kCampSlot=0x82010,kCursor=0x82014,kRow=0x82018,kLabel=0x82030,kHelp=0x82050;
 constexpr uint32_t kSealMapCopy=0x82200,kScrolled=0x82210;   // the scrolled list's map ([1..9] or [2..10]) and state
 // The Cheats list's rows: label and help line for the current cheat values; Confirm on a row.
-std::string rowLabel(unsigned row);
+std::string rowLabel(unsigned row,Runtime *rt=nullptr);
 std::string rowHelp(unsigned row);
 void confirmRow(unsigned row);
+// The last row opens the Einherjar list (layout variant 12, camp mode 0x21): nine of the 40 einherjar (ids 30..69) at a
+// time, scrolling as the Sealstones list does; Confirm joins the highlighted one through the game's own join
+// (native_warp.h), Cancel returns to the Cheats list. Names: the camp bank's 0x61 + id - 30 (message 008af3c010).
+constexpr unsigned kEinherjarRow=4;
+constexpr uint32_t kEinVariant=12,kEinMode=0x21,kEinRows=9,kEinCount=40;
+// Port data (with the others below the game's image): its layout row, cursor (1..9), scroll (0..31), title, row texts.
+constexpr uint32_t kEinRow=0x82280,kEinCursor=0x82290,kEinScroll=0x82294,kEinTitle=0x822a0,kEinText=0x822c0;   // + 0x40 * row
+std::string einherjarName(int id);
+// A row of the list: the name, "joins" once queued, "joined" once in the roster.
+std::string einherjarLabel(Runtime *rt,int id);
+bool joined(Runtime *rt,int id);
 }
 }

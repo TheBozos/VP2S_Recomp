@@ -3,6 +3,7 @@
 // variant, its mode's moves / toggles / cancel, and the refusals.
 #include "native_camp_cheats.h"
 #include "native_cheats.h"
+#include "native_warp.h"
 #include "bozo/ee/dispatcher.h"
 #include <cstdio>
 #include <cstring>
@@ -63,9 +64,9 @@ int main(){try{
     put(rt,campObject+0xc8,8);R5900Context b{};b.r[17].ud[0]=campObject;b.r[3].ud[0]=3;
     check(vp2s::nativeCampCheatsInstruction(&b,&rt,kActionSite)==false && b.r[3].uw[0]==3,"another action keeps the buzzer");
     put(rt,campObject+0xc8,kAction);
-    // The layout row of variant 11 is the port's (4 rows from 0x25, height 90); variant 1 stays the table's.
+    // The layout row of variant 11 is the port's (5 rows from 0x25, height 115); variant 1 stays the table's.
     R5900Context r{};r.r[19].ud[0]=menu;r.r[4].ud[0]=0x1234;
-    check(vp2s::nativeCampCheatsInstruction(&r,&rt,kRowSite)==true && r.r[4].uw[0]==kRow && word(rt,kRow+8)==kRows && word(rt,kRow+4)==90,"variant 11 row");
+    check(vp2s::nativeCampCheatsInstruction(&r,&rt,kRowSite)==true && r.r[4].uw[0]==kRow && word(rt,kRow+8)==kRows && word(rt,kRow+4)==115,"variant 11 row");
     put(rt,menu+0x2088,1);r.r[4].ud[0]=0x1234;check(vp2s::nativeCampCheatsInstruction(&r,&rt,kRowSite)==false && r.r[4].uw[0]==0x1234,"variant 1 row");
     put(rt,menu+0x2088,kVariant);
     // The mode: the list idle (2090 = 0); down moves to row 2, confirm toggles weak enemies, cancel returns to the main list.
@@ -80,6 +81,34 @@ int main(){try{
     cheats.weakEnemies=false;
     // EXP cycles x1 x2 x3 x5 x10 x1.
     cheats.expMultiplier=1;for(const int want:{2,3,5,10,1}){confirmRow(2);check(cheats.expMultiplier==want,"EXP cycle");}
+    // The Einherjar row opens its list (variant 12, mode 0x21): nine names from Lwyn, Down past the ninth scrolls, Confirm
+    // queues the game's own join (the row reads "joins"), a character in the roster reads "joined", Cancel goes back.
+    check(rowLabel(kEinherjarRow,&rt)=="Einherjar","Einherjar row label");
+    put(rt,campObject+0xd0,kMode);put(rt,menu+0x2088,kVariant);put(rt,menu+0x2090,0);put(rt,kCursor,kEinherjarRow+1);put16(rt,campObject+0x122,0);
+    put16(rt,campObject+0x122,0x2000);vp2s::nativeCampCheatsInstruction(&m,&rt,kModeSite);put16(rt,campObject+0x122,0);
+    check(word(rt,menu+0x2088)==kEinVariant && word(rt,campObject+0xd0)==uint32_t(-int32_t(kEinMode)) && word(rt,kEinCursor)==1 && word(rt,kEinScroll)==0,"the list opens");
+    put(rt,menu+0x2088,kEinVariant);r.r[19].ud[0]=menu;r.r[4].ud[0]=0x1234;
+    check(vp2s::nativeCampCheatsInstruction(&r,&rt,kRowSite)==true && r.r[4].uw[0]==kEinRow && word(rt,kEinRow+8)==9 && word(rt,kEinRow+4)==215,"variant 12 row");
+    const auto rowString=[&](unsigned k){R5900Context t2{};t2.r[18].ud[0]=menu+kEntries+k*kEntrySize+kEntryText;t2.r[17].ud[0]=kFirstRowId+k;t2.r[19].ud[0]=bank;
+        vp2s::nativeCampCheatsInstruction(&t2,&rt,kTextSite);return text(rt,t2.r[2].uw[0]);};
+    check(rowString(0)=="Lwyn" && rowString(8)=="Circe","rows 1..9 name ids 30..38");
+    put(rt,campObject+0xd0,kEinMode);put(rt,menu+0x2090,0);R5900Context e{};e.r[16].ud[0]=campObject;e.r[3].ud[0]=kEinMode;
+    const auto press=[&](uint16_t at,uint16_t v){put16(rt,campObject+at,v);vp2s::nativeCampCheatsInstruction(&e,&rt,kModeSite);put16(rt,campObject+at,0);put(rt,menu+0x2090,0);};
+    for(int k=0;k<9;++k)press(0x124,0x40);
+    check(word(rt,kEinCursor)==9 && word(rt,kEinScroll)==1 && rowString(0)=="Jessica" && rowString(8)=="Rasheeka","down past the ninth scrolls");
+    check(!vp2s::nativeJoinPending(),"no join before confirm");
+    press(0x122,0x2000);check(vp2s::nativeJoinQueued(39) && rowString(8)=="Rasheeka joins" && word(rt,campObject+0xe0)==1,"confirm queues the join");
+    press(0x122,0x2000);check(word(rt,campObject+0xe0)==3,"a queued one buzzes");
+    for(int k=0;k<40;++k)press(0x124,0x40);check(word(rt,kEinScroll)<=31 && word(rt,kEinCursor)>=1,"scroll stays in range");
+    put(rt,kEinCursor,1);put(rt,kEinScroll,0);press(0x124,0x10);check(word(rt,kEinCursor)==9 && word(rt,kEinScroll)==31 && rowString(8)=="Woltar","up from the first wraps to the last");
+    {const auto w=vp2s::joinInstructions(32,7,9);
+     check(w.size()==34 && w[16]==0x6c01 && w[17]==17 && w[12]==2 && w[22]==7 && w[30]==9,"join words: var1 = id - 30, 6c 17, vars restored");}
+    constexpr uint32_t roster=0x660000;put(rt,0x1d3690+4,roster);put(rt,0x1d3690+0x44,2);
+    put16(rt,roster+0x140,uint16_t(32^0x3f97^0x3b9a));put(rt,roster+0x140+0x1c,0);
+    check(joined(&rt,32) && einherjarLabel(&rt,32)=="Richelle joined" && !joined(&rt,33) && einherjarName(53)=="Sha-kon","a joined einherjar reads joined");
+    press(0x122,0x4000);
+    check(word(rt,menu+0x2088)==kVariant && word(rt,campObject+0xd0)==uint32_t(-int32_t(kMode)) && word(rt,kCursor)==kEinherjarRow+1 && word(rt,campObject+0xe0)==2,"cancel returns to Cheats");
+    put(rt,menu+0x2088,kVariant);put(rt,campObject+0xd0,kMode);
     // Refusals: a set-up whose map is not the early game's.
     c.r[18].ud[0]=campObject;c.r[2].ud[0]=0x48db38;bool refused=false;
     try{vp2s::nativeCampCheatsInstruction(&c,&rt,kSetupSite);}catch(const std::runtime_error &){refused=true;}
@@ -104,6 +133,6 @@ int main(){try{
     check(m2.r[16].uw[0]==1 && word(rt,kScrolled)==0 && *rt.memory.hostPointer(kSealMapCopy,1)==1,"up from Items scrolls back");
     // Off again: row 1 back to the game's 8 / 190.
     cheats.campEntry=false;vp2s::applyCampCheatsTable(&rt);check(word(rt,kLayout+0x18)==8 && word(rt,kLayout+0x14)==0xbe,"row 1 restored");
-    std::puts("camp cheats: off unchanged, entry, label, help, list, mode, refusals ok");
+    std::puts("camp cheats: off unchanged, entry, label, help, list, mode, einherjar row, refusals ok");
     return 0;
 }catch(const std::exception &e){std::fprintf(stderr,"%s\n",e.what());return 1;}}

@@ -5,6 +5,7 @@
 #include <cstdlib>
 #include <cstdio>
 #include <cstring>
+#include <deque>
 #include <format>
 #include <fstream>
 #include <mutex>
@@ -19,6 +20,7 @@ std::optional<WarpRequest> pending;
 std::optional<BattleRequest> battlePending;
 std::optional<int32_t> zonePending;
 std::optional<std::array<float,3>> movePending;
+std::deque<uint32_t> joinPending;
 // After the battle words the snippet holds kResumeTag and the interpreter's own pc: the handler
 // leaves the pc after the battle words (kSnippet + 4 * snippetWords), whose fetch restores it. Guest RAM, so save states keep it.
 constexpr uint32_t kResumeTag=0x42325056u;   // "VP2B"
@@ -72,6 +74,18 @@ void armNativeWarp(const WarpRequest &request){std::lock_guard lock(requests);pe
 void armNativeZone(int32_t id){std::lock_guard lock(requests);zonePending=id;}
 void armNativeMove(float x,float y,float z){std::lock_guard lock(requests);movePending=std::array<float,3>{x,y,z};}
 bool nativeZonePending(){std::lock_guard lock(requests);return zonePending.has_value();}
+void armNativeJoin(uint32_t id){
+    if(id<30 || id>69)throw std::runtime_error(std::format("einherjar join: id {} outside 30..69",id));
+    std::lock_guard lock(requests);joinPending.push_back(id);
+}
+bool nativeJoinPending(){std::lock_guard lock(requests);return !joinPending.empty();}
+bool nativeJoinQueued(uint32_t id){std::lock_guard lock(requests);return std::find(joinPending.begin(),joinPending.end(),id)!=joinPending.end();}
+std::vector<uint32_t> joinInstructions(uint32_t id,uint32_t var0,uint32_t var1){
+    // var n = value: op 0x80 pushes (n, 0) and (value, 0), op 0x81 0x11 assigns (the spots' own sequence before 6c 17).
+    const auto assign=[](std::vector<uint32_t> &w,uint32_t n,uint32_t value){for(uint32_t v:{0x8002u,n,0u,0x8002u,value,0u,0x8101u,0x11u})w.push_back(v);};
+    std::vector<uint32_t> w;assign(w,0,1);assign(w,1,id-30);w.push_back(0x6c01u);w.push_back(17);assign(w,0,var0);assign(w,1,var1);
+    return w;
+}
 namespace {
 // The zone teleport (native_warp.h): at a step of the map interpreter (field manager +28).
 void moveLeaderToZone(R5900Context *c,Runtime *rt,int32_t id){
@@ -150,6 +164,30 @@ std::optional<bool> nativeWarpInstruction(R5900Context *c,Runtime *rt,uint32_t p
     if(zone)moveLeaderToZone(c,rt,*zone);
     if(move)moveLeaderTo(c,rt,*move);
     std::unique_lock lock(requests);
+    if(!joinPending.empty()){
+        // The map interpreter only (field manager +28), so a join armed in the camp menu runs once the field steps again.
+        const uint32_t object=c->r[16].uw[0],at=c->r[5].uw[0];uint32_t manager=0,mapInterpreter=0;
+        if(const auto *p=rt->memory.hostPointer(0x48e048,4))std::memcpy(&manager,p,4);
+        if(manager)if(const auto *p=rt->memory.hostPointer(manager+0x28,4))std::memcpy(&mapInterpreter,p,4);
+        // Not while it still runs an injected snippet (one join at a time; the next waits for the resumed script).
+        if(manager && mapInterpreter==object && (at<kSnippet || at>=kSnippet+0x100)){
+            auto *snippet=rt->memory.hostPointer(kSnippet,0x100);auto *fields=rt->memory.hostPointer(object,0x608);
+            if(!snippet || !fields)throw std::runtime_error("native join outside owned RAM");
+            uint32_t args,scriptPc,blob,var0,var1;std::memcpy(&args,fields+0x604,4);std::memcpy(&scriptPc,fields+0x18,4);std::memcpy(&blob,fields+0x600,4);
+            std::memcpy(&var0,fields+0x428,4);std::memcpy(&var1,fields+0x42c,4);
+            if(args!=at+4 || at!=blob+0x20+4*scriptPc)throw std::runtime_error("native join: interpreter fetch escaped step 3ee150's layout");
+            const uint32_t id=joinPending.front();joinPending.pop_front();
+            const auto words=joinInstructions(id,var0,var1);snippetWords=uint32_t(words.size());
+            if(4*words.size()+8>0x100)throw std::runtime_error("native join snippet too long");
+            std::memcpy(snippet,words.data(),4*words.size());
+            std::memcpy(snippet+4*words.size(),&kResumeTag,4);std::memcpy(snippet+4*words.size()+4,&scriptPc,4);
+            const uint32_t snippetPc=(kSnippet-blob-0x20)/4,newArgs=kSnippet+4;
+            if(blob+0x20+4*snippetPc!=kSnippet)throw std::runtime_error("native join: blob not word aligned");
+            std::memcpy(fields+0x18,&snippetPc,4);std::memcpy(fields+0x604,&newArgs,4);c->r[5].uw[0]=kSnippet;
+            std::fprintf(stderr,"[vp2s:join] interpreter %x (script pc %x) joins einherjar %u\n",object,scriptPc,id);
+            return false; // The compiled fetch and op handlers run the injected words as the game's own script.
+        }
+    }
     if(battlePending){
         const uint32_t object=c->r[16].uw[0],at=c->r[5].uw[0];
         auto *snippet=rt->memory.hostPointer(kSnippet,40);auto *fields=rt->memory.hostPointer(object,0x608);

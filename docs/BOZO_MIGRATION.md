@@ -2935,7 +2935,8 @@ states keep it):
 - **4618d8** (the buzzer) for action 10:
   - the list switches to variant 11 and the camp to mode 0x20, past the game's table of 14;
   - the confirm sound plays.
-- **463ba0 / 463f44:** variant 11's layout row is the port's (4 rows from id 0x25, height 90).
+- **463ba0 / 463f44:** variant 11's layout row is the port's (5 rows from id 0x25, height 115; the fifth, Einherjar,
+  added 2026-12-02), and variant 12's (the Einherjar list: 9 rows, height 215).
 - **4610d4** (the mode dispatch) in mode 0x20 runs the list as the main list reads the pad:
   - +124 repeat: 0x10 up, 0x40 down;
   - +122 pressed against the configured confirm / cancel buttons;
@@ -2974,6 +2975,60 @@ the array moved. Instead the main list scrolls by one entry, through the camp's 
   - the set-up, label, help, list switch, variant row, moves, toggles, cancel and EXP cycle;
   - the Sealstones scroll (down from Data, inner moves, up from Items, labels k + 1, slot 9 Cheats);
   - refusals: another map, another bank, another action.
+
+### Einherjar: how they join, the spot test, and the Cheats list's Einherjar page (2026-12-02)
+
+User: "can you check that we can unlock them all?", then "this could be used as a cheat", then "Couldn't this be a
+list instead?".
+
+**How the game adds a character.**
+- Story characters (ids 1..11) rejoin with script op 0x67 (id, flag); handler 3b5290 finds the record by id.
+- Einherjar (ids 30..69) join through script op **0x6c sub-op 17**. 3c48d0 dispatches op 0x6c's first word through the
+  29-entry table at 0x48e070; sub-op 17 is 3c1f00. It reads the interpreter's var0 (+428) as the mode and var1 (+42c)
+  as the value:
+  - mode 0: a weighted pick from group var1. Groups are 15-byte rows at [0x482808] (0x487490) with up to seven
+    (id − 30, weight) pairs. The pick joins (3b5d50, at 3c1d20's level) and marks the group's bit.
+  - mode 1: joins id var1 + 30 directly (the story's Mithra, id 60).
+  - mode 2: reads the group's bit into +424.
+- **The roster** is save block id 2 (table 1d3690): 36 records of 0x140 bytes. A record's id is
+  (lh +0 ^ 0x3f97) ^ ((+1c & 0x7fff) ^ 0x3b9a); id 0 is an empty slot.
+- **Names:** the camp bank 008af3c010, message id + 0x43 (0x61 Lwyn .. 0x88 Woltar); '-' is byte 0x0b.
+
+**The 20 spots.** Each group has one crystal (models 30027..30030) placed with op 0x09 in a dungeon script that sets
+var 0x10bf to the group and runs mode 0 after a Yes / No choice. Groups and maps: 0 172, 1 70, 2 103, 3 143, 4 269,
+5 286, 6 123, 7 461, 8 114, 9 167, 10 73, 11 449, 12 146, 13 156, 14 128, 15 108, 16 467, 17 113, 18 276, 19 81.
+- Without Silmeria the crystal answers "Materialization is impossible without Silmeria" (chapter 5 on).
+- Group 19 is Mithra alone; her crystal is hidden by flag 0x20b3 once the story has her join.
+- **Test** (chapter 3 state, each crystal approached from four sides, Yes taken): all 19 available spots join an
+  einherjar of their group natively. Map 286 needed module 32 and particle class 176b10 (d6cb4fa). The picks seen
+  cover 33 of the 40; the other 7 were joined through the cheat below.
+
+**The Cheats list's Einherjar page.** Its fifth row, **Einherjar**, opens a list (layout variant 12, camp mode 0x21)
+of all 40 names, nine at a time:
+- Up / Down move the highlight. Past the ninth row the list scrolls; from the last it wraps to the first, and back.
+- Confirm queues the game's own join: `--join ID[,ID...]` does the same in headless runs.
+  - At the next fetch of the **map** interpreter (field manager +28), the runner injects the words
+    var0 = 1, var1 = id − 30, `6c 17`, then var0 / var1 restored to the script's values, then the battle launcher's
+    resume tag (bozo/native_warp.cpp).
+  - So a join chosen in the camp menu runs when the field steps again, as the game's own handler: the record, level
+    and stats are the game's.
+  - One join at a time: the next waits until the interpreter has resumed its own script.
+- A row reads "Name", "Name joins" once queued, "Name joined" once in the roster. A queued or joined name buzzes on
+  Confirm.
+- Cancel returns to the Cheats list on its fifth row.
+- Port data: layout row 0x82280, cursor 0x82290, scroll 0x82294, title 0x822a0, rows 0x822c0 + 0x40 × row.
+- **The list help** moved to its own 0x40-byte slot (0x82240). At 0x82090 it had 0x20 bytes, and longer lines ran into
+  row 0's text.
+- **Help lines stay short.** A 44-character line crashed the game when the list switched back (a garbage pointer freed
+  at 118230), so the help lines stay at the length of the game's own.
+
+**Evidence:**
+- `--join 31,39,54,59,44,43,68` from the map 70 state: all seven in the roster, the map script resumed at its own pc
+  each time.
+- In the game (map 70 state, `VP2S_CHEAT_MENU=1`): menu, Cheats, Einherjar; twelve downs (scrolled), Confirm on Guilm,
+  down, Confirm on Roland ("Guilm joins", "Roland joins"); out to the field, both in the roster.
+- `vp2s-bozo-camp-cheats`: the row, the list opening, variant 12's row, names, scrolling, wrapping, Confirm, the queued
+  buzzer, "joined", Cancel and the injected words.
 
 ### Cheats: items and EXP; the camp menu's Items page runs native (2026-11-23)
 

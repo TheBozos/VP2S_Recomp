@@ -1409,6 +1409,11 @@ int main(int argc,char **argv) {
         else if(arg=="--move" && i+1<argc){float x=0,y=0,z=0;
             if(std::sscanf(argv[++i],"%f,%f,%f",&x,&y,&z)!=3){std::fprintf(stderr,"--move takes X,Y,Z\n");return 2;}vp2s::armNativeMove(x,y,z);}
         else if(arg=="--warp" && i+1<argc){try{vp2s::armNativeWarp(vp2s::parseWarp(argv[++i],std::string(VP2S_BOZO_IMAGES)+"/../warps.tsv"));}catch(const std::exception &e){std::fprintf(stderr,"%s\n",e.what());return 2;}}
+        else if(arg=="--join" && i+1<argc){
+            // Einherjar joins (ids 30..69, comma separated), one per map-interpreter fetch (native_warp.h).
+            try{std::string list=argv[++i];size_t at=0;
+                while(at<=list.size()){const size_t end=std::min(list.find(',',at),list.size());vp2s::armNativeJoin(uint32_t(std::stoul(list.substr(at,end-at),nullptr,0)));at=end+1;}
+            }catch(const std::exception &e){std::fprintf(stderr,"--join: %s\n",e.what());return 2;}}
         else if(arg=="--battle" && i+1<argc){try{vp2s::armNativeBattle(vp2s::parseBattle(argv[++i]));}catch(const std::exception &e){std::fprintf(stderr,"%s\n",e.what());return 2;}}
 #ifdef VP2S_BOZO_CAPTURE
         else if(arg=="--capture" && i+1<argc)capturePath=argv[++i];

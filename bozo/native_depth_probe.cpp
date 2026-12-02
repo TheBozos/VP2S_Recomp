@@ -23,9 +23,14 @@ std::vector<uint8_t> nativeDepthProbeBytes(const NativeDepthProbeRequest &q,cons
     const unsigned bytes=q.psm==kPsmZ32?4:q.psm==kPsmZ24?3:0;
     if(!bytes)throw std::runtime_error(std::format("unported native readback format {:x} (only PSMZ32/PSMZ24 depth)",q.psm));
     if(q.width<1 || q.width>64 || q.height<1 || q.height>64)throw std::runtime_error(std::format("unported native depth probe size {}x{}",q.width,q.height));
+    const uint32_t nearest=bytes==4?0xffffffffu:0xffffffu;
+    // The camp menu (a 640x448 frame) covers the field while the field's lens flares keep probing their 512-wide depth
+    // buffer (sbw 8). The frame on screen is not that buffer: the PS2 would read the field's stale depth, which the native
+    // renderer does not keep, so the probe reads hidden, as for unavailable depth. The flare is not seen under the menu, and
+    // the field's next frame probes its own depth again. Any other mismatch stays refused.
+    if(frame.width==640 && frame.height==448 && q.sbw==8)return std::vector<uint8_t>(size_t(q.width)*q.height*bytes,0xff);
     if(frame.width<1 || frame.height<1 || q.sbw*64!=frame.width)
         throw std::runtime_error(std::format("native depth probe buffer width {} does not match the frame {}x{}",q.sbw*64,frame.width,frame.height));
-    const uint32_t nearest=bytes==4?0xffffffffu:0xffffffu;
     const float originX=2048.0f-float(frame.width)/2,originY=2048.0f-float(frame.height)/2;
     std::vector<uint8_t> out;out.reserve(size_t(q.width)*q.height*bytes);
     for(int32_t j=0;j<q.height;++j)for(int32_t i=0;i<q.width;++i){

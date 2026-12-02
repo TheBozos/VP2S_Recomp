@@ -72,6 +72,10 @@ int main(){try{
     check(rejects([&]{vp2s::nativeDepthProbeBytes({0,0,8,0x32,0,0,16,16},frame,picture);}),"Z16");++checks;
     check(rejects([&]{vp2s::nativeDepthProbeBytes({0,0,8,0x31,0,0,65,16},frame,picture);}),"size");++checks;
     check(rejects([&]{vp2s::nativeDepthProbeBytes({0,0,10,0x31,0,0,16,16},frame,picture);}),"buffer width");++checks;
+    // The camp menu's 640x448 frame over a field flare's 512-wide probe: hidden (all bytes 0xff), not refused.
+    {const auto b=vp2s::nativeDepthProbeBytes({0,0,8,0x31,100,200,16,16},{640,448},picture);bool ok=b.size()==768;
+     for(auto v:b)ok=ok && v==0xff;check(ok,"menu frame reads hidden");++checks;}
+    check(rejects([&]{vp2s::nativeDepthProbeBytes({0,0,8,0x31,0,0,16,16},{640,416},picture);}),"another frame size still refused");++checks;
     check(rejects([&]{vp2s::nativeDepthProbeBytes({0,0,8,0x31,0,0,16,16},{0,0},picture);}),"no frame");++checks;
     check(rejects([&]{auto c=request(0,0,16,16,0x31,0x21187e00,0x29a588);probes.request(&c);}),"foreign caller");++checks;
     const auto completeWith=[&](const std::function<void()> &arrange,uint32_t pc=0x29a4b0){

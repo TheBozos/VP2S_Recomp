@@ -1534,6 +1534,7 @@ int main(int argc,char **argv) {
                     {"screen rectangle",host.screenRects.outstanding()},{"battle sprite flush",host.battleSprites.outstanding()},{"screen zoom",host.screenZooms.outstanding()},
                     {"state setup",host.stateSetups.outstanding()},{"debug font",host.fonts.outstanding()}};
                 for(const auto &[name,count]:open)if(count)return std::format("a native {} is in flight",name);
+                if(host.mediaBuffers.playing())return std::string("a movie is playing");
                 if(vp2s::nativeOcclusionOpen(&dispatcher.runtime()))return std::string("a native occlusion pass is in flight");
                 if(host.columnCaptures.live(&dispatcher.runtime()))return std::string("a native battle column capture is in flight");
                 return std::string();}});

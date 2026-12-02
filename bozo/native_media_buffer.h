@@ -68,6 +68,9 @@ public:
     bool referenceEmpty(Runtime *,uint32_t mp)const;
     std::shared_ptr<const NativeMediaBuffer> buffer(uint32_t object)const;
     size_t outstanding()const{return pending.size()+creations.size()+resets.size()+demuxes.size();}
+    // A prepared stream (a movie playing) holds its decoder, which a save state cannot carry: after a load the game asked
+    // for a stream the port no longer had (map::at in stream(), chapter 4's event 540). Saves wait until it is released.
+    bool playing()const{return !prepared.empty();}
 };
 class MediaBufferOwner {
 public:

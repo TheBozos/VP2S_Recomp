@@ -231,7 +231,7 @@ generated code. After changing only `bozo/` sources, `cmake --build build_usa/bo
 ### BozoEngine runner: play
 
 ```powershell
-build_usaozo_portp2s-bozo.exe --window --iso "Valkyrie Profile 2 - Silmeria (USA).iso"
+build_usa\bozo_port\vp2s-bozo.exe --window --iso "Valkyrie Profile 2 - Silmeria (USA).iso"
 ```
 
 (or set `VP2S_ISO` and pass `--window` alone). The game opens in a window, with:

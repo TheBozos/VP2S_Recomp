@@ -144,6 +144,7 @@ def main():
     # mod035 (0x514080): Audoula Temple map 111 (captured 2026-12-01).
     # mod226 (0x53d800): Crawsus Forest Ruins maps 142 / 144 (captured 2026-12-02).
     # mod047 (0x514080): chapter 4's snowfield map 468 (captured 2026-12-02).
+    # mod084 (0x52aa00): chapter 5's event map 523 (captured 2026-12-02).
     ap.add_argument('--inputs', default='main,mod001,mod002,mod003,mod004,mod005,mod006,mod007,mod008,mod009,mod010,mod011,mod012,mod013,'
                                         'mod014,mod015,mod016,mod017,mod018,mod019,mod020,mod021,mod022,mod023,mod024,mod025,'
                                         'mod027,mod028,mod030,mod060,mod068,mod112,mod119,mod129,mod133,mod134,mod144,mod157,mod169,mod175,mod176,'
@@ -156,7 +157,7 @@ def main():
                                         # field encounters from their dungeon maps (2026-11-27): enemy / stage modules
                                         'mod031,mod143,mod148,mod166,mod177,mod187,mod194,mod195,mod199,mod211,mod214,mod222,mod223,mod224,mod242,mod277,mod284,mod270,mod292,mod275,mod221,mod278,'
                                         # story event maps (played past the route 2026-12-01)
-                                        'mod100,mod268,mod243,mod035,mod226,mod047')
+                                        'mod100,mod268,mod243,mod035,mod226,mod047,mod084')
     ap.add_argument('--stage', choices=['tools', 'generate', 'build', 'run', 'all'], default='build')
     ap.add_argument('--jobs', type=int, default=4)
     ap.add_argument('--engine', type=Path, help='BozoEngine source tree (default: the release cmake/bozo_engine.json pins, '

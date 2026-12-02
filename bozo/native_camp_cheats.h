@@ -38,16 +38,18 @@ constexpr uint32_t kSealMapCopy=0x82200,kScrolled=0x82210;   // the scrolled lis
 std::string rowLabel(unsigned row,Runtime *rt=nullptr);
 std::string rowHelp(unsigned row);
 void confirmRow(unsigned row);
-// The last row opens the Einherjar list (layout variant 12, camp mode 0x21): nine of the 40 einherjar (ids 30..69) at a
-// time, scrolling as the Sealstones list does; Confirm joins the highlighted one through the game's own join
+// The last row opens the Einherjar page (layout variant 12 with no rows, camp mode 0x21): the four party cards show the
+// einherjar (ids 30..69) with portrait and name, the feather on the highlighted card, scrolling past the fourth; Confirm joins the highlighted one through the game's own join
 // (native_warp.h), Cancel returns to the Cheats list. Names: the camp bank's 0x61 + id - 30 (message 008af3c010).
 constexpr unsigned kEinherjarRow=4;
-constexpr uint32_t kEinVariant=12,kEinMode=0x21,kEinRows=9,kEinCount=40;
-// Port data (with the others below the game's image): its layout row, cursor (1..9), scroll (0..31), title, row texts.
+constexpr uint32_t kEinVariant=12,kEinMode=0x21,kEinRows=4,kEinCount=40;   // kEinRows: the four party cards
+// Port data (with the others below the game's image): its layout row, cursor (card 1..4), scroll (0..36), title, row texts.
 constexpr uint32_t kEinRow=0x82280,kEinCursor=0x82290,kEinScroll=0x82294,kEinTitle=0x822a0,kEinText=0x822c0;   // + 0x40 * row
 std::string einherjarName(int id);
 // A row of the list: the name, "joins" once queued, "joined" once in the roster.
 std::string einherjarLabel(Runtime *rt,int id);
+// The help line on that page: what Confirm does for the highlighted one.
+std::string einherjarHelp(Runtime *rt,int id);
 bool joined(Runtime *rt,int id);
 }
 }

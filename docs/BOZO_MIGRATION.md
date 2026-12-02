@@ -3003,9 +3003,13 @@ var 0x10bf to the group and runs mode 0 after a Yes / No choice. Groups and maps
   einherjar of their group natively. Map 286 needed module 32 and particle class 176b10 (d6cb4fa). The picks seen
   cover 33 of the 40; the other 7 were joined through the cheat below.
 
-**The Cheats list's Einherjar page.** Its fifth row, **Einherjar**, opens a list (layout variant 12, camp mode 0x21)
-of all 40 names, nine at a time:
-- Up / Down move the highlight. Past the ninth row the list scrolls; from the last it wraps to the first, and back.
+**The Cheats list's Einherjar page.** Its fifth row, **Einherjar**, opens a page (layout variant 12 with no list
+rows, camp mode 0x21) where the four party cards show the einherjar, four at a time (user: "Why is there a double
+list? Can't we just have the portrait one?" — the first version also kept a nine-row name list on the left):
+- Up / Down move the feather over the cards (feather at 205, 126 + 82 per card, measured on screen). Past the fourth
+  or the first the cards scroll by one; from the last einherjar Down wraps to the first, and back.
+- The help line names the highlighted one: "Confirm: Name joins.", "Name joins on the field." once queued, "Name is in
+  the party." once joined.
 - Confirm queues the game's own join: `--join ID[,ID...]` does the same in headless runs.
   - At the next fetch of the **map** interpreter (field manager +28), the runner injects the words
     var0 = 1, var1 = id − 30, `6c 17`, then var0 / var1 restored to the script's values, then the battle launcher's
@@ -3013,8 +3017,7 @@ of all 40 names, nine at a time:
   - So a join chosen in the camp menu runs when the field steps again, as the game's own handler: the record, level
     and stats are the game's.
   - One join at a time: the next waits until the interpreter has resumed its own script.
-- A row reads "Name", "Name joins" once queued, "Name joined" once in the roster. A queued or joined name buzzes on
-  Confirm.
+- A queued or joined einherjar buzzes on Confirm.
 - Cancel returns to the Cheats list on its fifth row.
 - **The party cards show the einherjar** (user: "a list instead of the current party … with the name and the character
   profile … scrollable"). The four cards (class 167380, camp +64..+70) normally come from mod003 45edd0(card, record,
@@ -3024,8 +3027,7 @@ of all 40 names, nine at a time:
   - the name (child +9ac: bank +abc, message id + 0x43 at +ac0, redraw +9e8 / +ac5, shown +9e9);
   - hidden: what needs a record (the slot button, level, HP, EXP, statuses and bars).
 
-  The cards' own code loads and draws the portraits (all 40 load). The top card is the highlighted einherjar, the
-  next three below it (the last four at the end of the list). Every field touched is kept first (port RAM 0x82500 +
+  The cards' own code loads and draws the portraits (all 40 load). Every field touched is kept first (port RAM 0x82500 +
   0x80 per card, 0x82700 = 1 while the page holds the cards) and written back on Cancel, with the redraw flags set, so
   the party's names, portraits and stats come back.
 - Port data: layout row 0x82280, cursor 0x82290, scroll 0x82294, title 0x822a0, rows 0x822c0 + 0x40 × row.

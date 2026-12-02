@@ -93,25 +93,27 @@ int main(){try{
     check(word(rt,0x700000+0x458)==30 && word(rt,0x700000+0xac0)==30+0x43 && word(rt,0x706000+0x458)==33 && *rt.memory.hostPointer(0x700000+0xb05,1)==0 &&
           *rt.memory.hostPointer(0x700000+0x3b9,1)==1 && *rt.memory.hostPointer(0x700000+0x9e9,1)==1,"the cards show Lwyn .. Fraudir, stats hidden");
     put(rt,menu+0x2088,kEinVariant);r.r[19].ud[0]=menu;r.r[4].ud[0]=0x1234;
-    check(vp2s::nativeCampCheatsInstruction(&r,&rt,kRowSite)==true && r.r[4].uw[0]==kEinRow && word(rt,kEinRow+8)==9 && word(rt,kEinRow+4)==215,"variant 12 row");
-    const auto rowString=[&](unsigned k){R5900Context t2{};t2.r[18].ud[0]=menu+kEntries+k*kEntrySize+kEntryText;t2.r[17].ud[0]=kFirstRowId+k;t2.r[19].ud[0]=bank;
-        vp2s::nativeCampCheatsInstruction(&t2,&rt,kTextSite);return text(rt,t2.r[2].uw[0]);};
-    check(rowString(0)=="Lwyn" && rowString(8)=="Circe","rows 1..9 name ids 30..38");
+    check(vp2s::nativeCampCheatsInstruction(&r,&rt,kRowSite)==true && r.r[4].uw[0]==kEinRow && word(rt,kEinRow+8)==0 && word(rt,kEinRow+4)==0,"variant 12 row: no list rows");
+    // The help line names the highlighted card's einherjar and what Confirm does.
+    check(einherjarHelp(&rt,30)=="Confirm: Lwyn joins.","help on Lwyn");
     put(rt,campObject+0xd0,kEinMode);put(rt,menu+0x2090,0);R5900Context e{};e.r[16].ud[0]=campObject;e.r[3].ud[0]=kEinMode;
     const auto press=[&](uint16_t at,uint16_t v){put16(rt,campObject+at,v);vp2s::nativeCampCheatsInstruction(&e,&rt,kModeSite);put16(rt,campObject+at,0);put(rt,menu+0x2090,0);};
-    for(int k=0;k<9;++k)press(0x124,0x40);
-    check(word(rt,kEinCursor)==9 && word(rt,kEinScroll)==1 && rowString(0)=="Jessica" && rowString(8)=="Rasheeka","down past the ninth scrolls");
-    check(word(rt,0x700000+0x458)==39 && word(rt,0x706000+0x458)==42,"the top card follows the highlight (Rasheeka, then Falx .. Guilm)");
+    // Down moves the feather over the four cards, then the cards scroll: five downs show Jessica .. Celes, Celes highlighted.
+    for(int k=0;k<3;++k)press(0x124,0x40);
+    check(word(rt,kEinCursor)==4 && word(rt,kEinScroll)==0 && word(rt,0x700000+0x458)==30,"down moves over the cards");
+    for(int k=0;k<2;++k)press(0x124,0x40);
+    check(word(rt,kEinCursor)==4 && word(rt,kEinScroll)==2 && word(rt,0x700000+0x458)==32 && word(rt,0x706000+0x458)==35,"past the fourth the cards scroll");
     check(!vp2s::nativeJoinPending(),"no join before confirm");
-    press(0x122,0x2000);check(vp2s::nativeJoinQueued(39) && rowString(8)=="Rasheeka joins" && word(rt,campObject+0xe0)==1,"confirm queues the join");
+    press(0x122,0x2000);check(vp2s::nativeJoinQueued(35) && einherjarHelp(&rt,35)=="Crescent joins on the field." && word(rt,campObject+0xe0)==1,"confirm queues the join");
     press(0x122,0x2000);check(word(rt,campObject+0xe0)==3,"a queued one buzzes");
-    for(int k=0;k<40;++k)press(0x124,0x40);check(word(rt,kEinScroll)<=31 && word(rt,kEinCursor)>=1,"scroll stays in range");
-    put(rt,kEinCursor,1);put(rt,kEinScroll,0);press(0x124,0x10);check(word(rt,kEinCursor)==9 && word(rt,kEinScroll)==31 && rowString(8)=="Woltar","up from the first wraps to the last");
+    for(int k=0;k<40;++k)press(0x124,0x40);check(word(rt,kEinScroll)<=36 && word(rt,kEinCursor)>=1 && word(rt,kEinCursor)<=4,"scroll stays in range");
+    put(rt,kEinCursor,1);put(rt,kEinScroll,0);press(0x124,0x10);
+    check(word(rt,kEinCursor)==4 && word(rt,kEinScroll)==36 && word(rt,0x706000+0x458)==69,"up from the first wraps to Woltar on the last card");
     {const auto w=vp2s::joinInstructions(32,7,9);
      check(w.size()==34 && w[16]==0x6c01 && w[17]==17 && w[12]==2 && w[22]==7 && w[30]==9,"join words: var1 = id - 30, 6c 17, vars restored");}
     constexpr uint32_t roster=0x660000;put(rt,0x1d3690+4,roster);put(rt,0x1d3690+0x44,2);
     put16(rt,roster+0x140,uint16_t(32^0x3f97^0x3b9a));put(rt,roster+0x140+0x1c,0);
-    check(joined(&rt,32) && einherjarLabel(&rt,32)=="Richelle joined" && !joined(&rt,33) && einherjarName(53)=="Sha-kon","a joined einherjar reads joined");
+    check(joined(&rt,32) && einherjarHelp(&rt,32)=="Richelle is in the party." && !joined(&rt,33) && einherjarName(53)=="Sha-kon","a joined einherjar reads joined");
     press(0x122,0x4000);
     check(word(rt,0x700000+0x458)==11 && word(rt,0x700000+0xac0)==0x5b && word(rt,0x706000+0x458)==14 && *rt.memory.hostPointer(0x700000+0xb05,1)==1 &&
           *rt.memory.hostPointer(0x700000+0x9e8,1)==1,"cancel gives the party its cards back");

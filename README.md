@@ -49,7 +49,7 @@ Captured from the BozoEngine runner (`vp2s-bozo-headless`, USA disc) at the game
 
 ### The story, played past the route
 
-Chapters 1 and 2 played through on the runner (2026-12-01), from the Lost Forest to the world map and Coriander; chapter 3 through the Serdberg Mountain Ruins to Villnore, the Audoula Temple, Kalstad, the Surts Volcano Caverns, Crell Monferaigne, the Crawsus Forest Ruins and the Dragonscrypt.
+Chapters 1 and 2 played through on the runner (2026-12-01), from the Lost Forest to the world map and Coriander; chapter 3 through the Serdberg Mountain Ruins to Villnore, the Audoula Temple, Kalstad, the Surts Volcano Caverns, Crell Monferaigne, the Crawsus Forest Ruins, the Dragonscrypt and the Palace of the Venerated Dragon (chapter 3 complete).
 
 | | |
 |:---:|:---:|
@@ -75,8 +75,10 @@ Chapters 1 and 2 played through on the runner (2026-12-01), from the Lost Forest
 | Arriving in Villnore | The Kraken, Audoula Temple |
 | ![Evolver](docs/screenshots/evolver.jpg) | ![Crell Monferaigne](docs/screenshots/crell.jpg) |
 | The Evolver, Surts Volcano Caverns | Crell Monferaigne |
-| ![Hydra](docs/screenshots/hydra.jpg) | |
-| The Hydra, Crawsus Forest Ruins | |
+| ![Hydra](docs/screenshots/hydra.jpg) | ![Dragon Zombie](docs/screenshots/dragon_zombie.jpg) |
+| The Hydra, Crawsus Forest Ruins | The Dragon Zombie, Palace of the Venerated Dragon |
+| ![Dragon Orb](docs/screenshots/dragon_orb_palace.jpg) | |
+| The Dragon Orb's altar (end of chapter 3) | |
 
 ## Goal: a PC port, not an emulator
 

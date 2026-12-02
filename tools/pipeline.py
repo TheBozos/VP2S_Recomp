@@ -216,14 +216,19 @@ def stage_ghidra(args) -> None:
     project = GHIDRA_DIR / "project"
     project.mkdir(parents=True, exist_ok=True)
     # Force the Emotion Engine language: auto-detection can pick a generic MIPS64 language
-    # for the wrapped modules, which silently ruins the analysis.
-    cmd = [str(GHIDRA / "support" / "analyzeHeadless.bat"), str(project), "pipeline",
-           "-import", *map(str, todo), "-overwrite", "-processor", "r5900:LE:32:default",
-           "-scriptPath", str(scripts), "-postScript", "PipelineExport.java", str(EXPORT_DIR)]
-    print(f"  analyzing {len(todo)} ELF(s) in one Ghidra session (log: build/ghidra/ghidra.log)")
+    # for the wrapped modules, which silently ruins the analysis. Batches of 25: cmd.exe refuses longer lines
+    # (the packs' 172 overlay modules at once, 2026-12-03).
+    print(f"  analyzing {len(todo)} ELF(s) in Ghidra sessions of 25 (log: build/ghidra/ghidra.log)")
     env = ghidra_env()
     with open(GHIDRA_DIR / "ghidra.log", "w", encoding="utf-8", errors="replace") as log:
-        result = subprocess.run(cmd, stdout=log, stderr=subprocess.STDOUT, env=env)
+        for i in range(0, len(todo), 25):
+            cmd = [str(GHIDRA / "support" / "analyzeHeadless.bat"), str(project), "pipeline",
+                   "-import", *map(str, todo[i:i + 25]), "-overwrite", "-processor", "r5900:LE:32:default",
+                   "-scriptPath", str(scripts), "-postScript", "PipelineExport.java", str(EXPORT_DIR)]
+            log.flush()
+            result = subprocess.run(cmd, stdout=log, stderr=subprocess.STDOUT, env=env)
+            if result.returncode != 0:
+                break
     missing = [e.stem for e in todo if not (EXPORT_DIR / f"{e.stem}.toml").exists()]
     if result.returncode != 0 or missing:
         raise SystemExit(f"Ghidra export failed (exit {result.returncode}, missing: {missing}) "

@@ -118,50 +118,9 @@ def generate(args, build, data, engine_build, env):
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument('--build', type=Path, default=ROOT/'build_usa')
-    # mod027 (the battle core at 0x35ec80, in place of mod003; captured at load, not on the disc's archive) and
-    # mod028/030/060/068/112/175/179/220: the battle modules (loaded when op 0x38 starts a battle);
-    # mod133 (captured in battle 0x18), mod129 (battle 0x1a) and mod144 (battle 0x1b) take mod112's slot at 0x532200; mod169 (battle 0x1a)
-    # and mod191 (battles 0x19, 0x1b) the 0x53a380 slot of mod175/179; mod271 (battle 0x1b) loads at 0x542a80;
-    # battles 0x1c-0x1e: mod119, mod134 and mod157 at 0x532200, mod176 and mod206 at 0x53a380, mod287 at 0x542a80;
-    # battles 0x1f-0x21: mod117, mod120 and mod128 at 0x532200, mod174 at 0x53a380;
-    # battles 0x22, 0x23: mod132 and mod141 at 0x532200, mod197 at 0x53a380; battles 0x25-0x27: mod121 (0x532200), mod178 (0x53a380);
-    # battles 0x29, 0x2a: mod115 (0x532200), mod172 and mod180 (0x53a380);
-    # battles 0x2b-0x2d: mod135 (0x532200), mod182 and mod189 (0x53a380), mod217 and mod225 (0x53d800), mod272 (0x542a80);
-    # battles 0x2e-0x30: mod125 and mod138 (0x532200);
-    # battles 0x31-0x36: mod158, mod136, mod137, mod111, mod139 (0x532200), mod201, mod192 (0x53a380), mod282 (0x542a80, frame 65482 in 0x35);
-    # battles 0x37-0x3c: mod130, mod140, mod142 (0x532200), mod171, mod170 (0x53a380), mod236, mod218 (0x53d800), mod276, mod289 and mod291 (0x542a80);
-    # battles 0x3e-0x42: mod147 and mod146 (0x532200), mod285 and mod274 (0x542a80);
-    # battles 0x43-0x48: mod150, mod131, mod113, mod114 (0x532200), mod183 (0x53a380);
-    # battles 0x4d, 0x4e: mod173 (0x53a380), mod124 (0x532200), mod280 (0x542a80).
-    # battles 0x4f, 0x51, 0x54: mod185 and mod181 (0x53a380), mod145 (0x532200).
-    # battles 0x58, 0x59, 0x5a: mod122, mod123, mod116 (0x532200), mod186 (0x53a380), mod244 (0x53d800).
-    # field maps (all-maps sweep 2026-11-24): mod034, mod040, mod043, mod044 (0x514080), mod118, mod127, mod151, mod152 (0x532200),
-    # mod184, mod198, mod200, mod202 (0x53a380), mod231 and mod219 (0x53d800), mod126 (0x532200); mod046 (0x514080, the timer maps); mod149 (0x532200) and mod049 (0x514080), field maps 372 / 452; mod037 (0x514080), field map 142.
-    # mod014-mod025: the overlays at 0x495500 (the camp menu's pages; mod020 is the Items page).
-    # mod100 (0x52e600): Royal Underground Path event map 485, the guardian beast's gate (captured 2026-12-01).
-    # mod268 (0x540c80): Serdberg Mountain Ruins map 105 (captured 2026-12-01).
-    # mod243 (0x53d800): Serdberg Mountain Ruins map 107 (captured 2026-12-01).
-    # mod035 (0x514080): Audoula Temple map 111 (captured 2026-12-01).
-    # mod226 (0x53d800): Crawsus Forest Ruins maps 142 / 144 (captured 2026-12-02).
-    # mod047 (0x514080): chapter 4's snowfield map 468 (captured 2026-12-02).
-    # mod084 (0x52aa00): chapter 5's event map 523 (captured 2026-12-02).
-    # mod245 (0x53d800): chapter 6's event map 533 (captured 2026-12-02).
-    # mod097 (0x52e600): chapter 6's event map 533 too (captured 2026-12-02).
-    # mod059 (0x523200): the final battle, event map 533 (captured 2026-12-02).
-    # mod032 (0x514080): map 286, an einherjar spot's dungeon (captured 2026-12-02).
-    ap.add_argument('--inputs', default='main,mod001,mod002,mod003,mod004,mod005,mod006,mod007,mod008,mod009,mod010,mod011,mod012,mod013,'
-                                        'mod014,mod015,mod016,mod017,mod018,mod019,mod020,mod021,mod022,mod023,mod024,mod025,'
-                                        'mod027,mod028,mod030,mod060,mod068,mod112,mod119,mod129,mod133,mod134,mod144,mod157,mod169,mod175,mod176,'
-                                        'mod179,mod191,mod206,mod220,mod271,mod287,mod117,mod120,mod128,mod174,mod132,mod141,mod197,mod121,mod178,mod115,mod172,mod180,mod135,mod182,mod189,mod217,mod225,mod272,mod125,mod138,mod158,mod201,mod136,mod137,mod192,mod111,mod139,mod282,mod276,mod130,mod171,mod140,mod170,mod236,mod142,mod218,mod289,mod291,mod147,mod146,mod285,mod274,mod150,mod131,mod183,mod113,mod114,mod173,mod124,mod280,mod185,mod181,mod145,mod122,mod123,mod186,mod244,mod116,'
-                                        'mod034,mod040,mod043,mod044,mod118,mod127,mod151,mod152,mod184,mod198,mod200,mod202,mod231,mod126,mod219,mod046,mod149,mod049,mod037,'
-                                        # scripted battles (battle sweep 2026-11-27): 18 enemy / stage modules
-                                        'mod033,mod036,mod039,mod041,mod042,mod045,mod048,mod153,mod155,mod156,mod159,mod162,mod163,mod164,mod204,mod207,mod210,mod286,'
-                                        # field encounters (encounter sweep 2026-11-27): slot 0x542a80 modules
-                                        'mod279,mod281,mod288,'
-                                        # field encounters from their dungeon maps (2026-11-27): enemy / stage modules
-                                        'mod031,mod143,mod148,mod166,mod177,mod187,mod194,mod195,mod199,mod211,mod214,mod222,mod223,mod224,mod242,mod277,mod284,mod270,mod292,mod275,mod221,mod278,'
-                                        # story event maps (played past the route 2026-12-01)
-                                        'mod100,mod268,mod243,mod035,mod226,mod047,mod084,mod245,mod097,mod059,mod032')
+    # mod001-mod025 from the disc's archive, then every module in <build>/captured_modules: those captured from memory
+    # (mod027/mod028 the battle core, ...) and the battle / map overlays tools/battle_modules.py takes from the packs.
+    ap.add_argument('--inputs', help='comma-separated modules (default: main, mod001-mod025 and every captured module)')
     ap.add_argument('--stage', choices=['tools', 'generate', 'build', 'run', 'all'], default='build')
     ap.add_argument('--jobs', type=int, default=4)
     ap.add_argument('--engine', type=Path, help='BozoEngine source tree (default: the release cmake/bozo_engine.json pins, '
@@ -169,6 +128,9 @@ def main():
     ap.add_argument('--ffmpeg', default=os.environ.get('BOZO_FFMPEG_ROOT', 'D:/tmb_kit/kit/ffmpeg'))
     ap.add_argument('--iso', type=Path, default=ROOT/'Valkyrie Profile 2 - Silmeria (USA).iso')
     args = ap.parse_args()
+    if not args.inputs:
+        captured = sorted({int(p.stem.split('_')[1]) for p in (args.build/'captured_modules').glob('*.bin')})
+        args.inputs = ','.join(['main'] + [f'mod{i:03d}' for i in range(1, 26)] + [f'mod{i:03d}' for i in captured if i > 25])
     if args.jobs < 1 or args.jobs > 16:
         raise SystemExit('jobs must be in 1..16')
     build = args.build.resolve(); data = build/'bozo'; engine_build = build/'bozo_port'

@@ -25,10 +25,11 @@ bool fadeGateClosed(Runtime *rt,uint32_t object){
     return (value<uint8_t>(rt,object+0xf5)&kFadePauseGate) && (value<uint8_t>(rt,value<uint32_t>(rt,0x48e048)+0xde)&0x20);
 }
 // 3d37cc: ALPHA_2 = the qword at 3140e0 + 8 index, index = 2 for +f4 0 (0x44, normal), 1 for +f4 2 (0x148, additive:
-// Cs As + Cd), 7 for +f4 1 (0x6), else +f4 itself.
+// Cs As + Cd), 7 for +f4 1 (0x6), else +f4 itself. The table has 11 entries (0x0 0x148 0x44 0x142 0x49 0x46 0x9 0x6 0x54
+// 0x58 0x52; the next qword is other data): chapter 5's event 524 fades with +f4 9 (0x58, Cs Ad + Cd).
 uint64_t fadeAlpha(Runtime *rt,uint32_t object){
     const int8_t blend=int8_t(value<uint8_t>(rt,object+0xf4));const int index=blend==2?1:blend==1?7:blend==0?2:blend;
-    if(index<0 || index>7)throw std::runtime_error("native fade blend index outside its table");
+    if(index<0 || index>10)throw std::runtime_error(std::format("native fade blend index {} outside its table",index));
     return value<uint64_t>(rt,0x3140e0+8*uint32_t(index));
 }
 void NativeScreenRects::captureFade(Runtime *rt,const R5900Context *c){

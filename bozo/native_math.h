@@ -17,7 +17,10 @@ class NativeParticleUpdates {
     friend bool nativeParticlePhysicsInstruction(R5900Context *,Runtime *,uint32_t);
     friend bool nativeParticleCallbackInstruction(R5900Context *,Runtime *,uint32_t);
 public:
-    size_t outstanding()const{return updates.size()+completed.size()+callbacks.size();}
+    // `completed` only checks the same call's later temporaries (40ac4c / 40acec) and publishes nothing; a call that leaves
+    // without its exit site 40b040 (the Royal Underground Path's emitters in chapter 4) left one behind for good, which kept
+    // every save waiting. Calls never span a frame, so only open updates and callbacks block a save.
+    size_t outstanding()const{return updates.size()+callbacks.size();}
 };
 class ParticleUpdateOwner {
 public:

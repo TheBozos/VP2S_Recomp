@@ -62,5 +62,10 @@ void armNativeJoin(uint32_t id);
 bool nativeJoinPending();
 bool nativeJoinQueued(uint32_t id);   // that id waits for the field
 std::vector<uint32_t> joinInstructions(uint32_t id,uint32_t var0,uint32_t var1);
+// The same mode-1 join run at once from a game context (the camp menu, where no script interpreter steps: user 2026-12-03,
+// "I need to completely leave the menus for the einherjars to be added?"): 3c1d20's level, then 3b5d50(_, id, level) on a
+// copy of the context (neither reads the interpreter). nullopt when that field-engine code is not loaded (the caller queues
+// armNativeJoin instead), else whether 3b5d50 took the character (false: the roster is full).
+std::optional<bool> joinEinherjarNow(R5900Context *,Runtime *,uint32_t id);
 std::optional<bool> nativeWarpInstruction(R5900Context *,Runtime *,uint32_t pc);
 }

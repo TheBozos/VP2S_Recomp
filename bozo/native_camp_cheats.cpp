@@ -177,8 +177,8 @@ void runMode(Runtime *rt,uint32_t campObject){
     featherTo(rt,campObject,menu,moved);showHelp(rt,campObject);put(rt,campObject+0xe0,0);
 }
 // The Einherjar list's mode: Up / Down move the highlight, scrolling the nine rows over the 40 at the ends (and wrapping
-// from the last to the first); Confirm queues the join of the highlighted one; Cancel returns to the Cheats list.
-void runEinherjarList(Runtime *rt,uint32_t campObject){
+// from the last to the first); Confirm joins the highlighted one at once; Cancel returns to the Cheats list.
+void runEinherjarList(R5900Context *c,Runtime *rt,uint32_t campObject){
     const uint32_t menu=menuOf(rt,campObject);
     if(word(rt,menu+0x2090)!=0)return;
     const uint32_t config=word(rt,word(rt,0x35e170)+0x814);
@@ -194,9 +194,14 @@ void runEinherjarList(Runtime *rt,uint32_t campObject){
     }
     if(pressed&confirm){
         const uint32_t id=30+scroll+cursor-1;
-        const bool fresh=!camp::joined(rt,int(id)) && !nativeJoinQueued(id);
-        if(fresh)armNativeJoin(id);   // the game's own join, once the field steps again
-        showHelp(rt,campObject);put(rt,campObject+0xe0,fresh?1:3);
+        // The game's own join at once (the camp menu stops every script interpreter); queued for the field only when the
+        // field engine is not loaded. A full roster or an einherjar already in it buzzes.
+        bool took=false;
+        if(!camp::joined(rt,int(id)) && !nativeJoinQueued(id)){
+            if(const auto now=joinEinherjarNow(c,rt,id)){took=*now;if(took)showCards(rt,campObject,scroll);}
+            else{armNativeJoin(id);took=true;}
+        }
+        showHelp(rt,campObject);put(rt,campObject+0xe0,took?1:3);
         return;
     }
     // Up / Down: the feather moves over the four cards; past the first or the fourth the cards scroll by one, and from
@@ -350,7 +355,7 @@ std::optional<bool> nativeCampCheatsInstruction(R5900Context *c,Runtime *rt,uint
         // 4610d4 `sltiu at, v1, 0xe`: the camp's mode (+d0) picks its state function; kMode is past the table.
         const auto campObject=c->r[16].uw[0];
         if(c->r[3].uw[0]==camp::kMode && ourCamp(rt,campObject))runMode(rt,campObject);
-        if(c->r[3].uw[0]==camp::kEinMode && ourCamp(rt,campObject))runEinherjarList(rt,campObject);
+        if(c->r[3].uw[0]==camp::kEinMode && ourCamp(rt,campObject))runEinherjarList(c,rt,campObject);
         return false;
     }
     // 2f07dc `sw v0, 0xfc(s2)`: element s2's string (v0) for bank s3, id s1 (2f1880's answer).

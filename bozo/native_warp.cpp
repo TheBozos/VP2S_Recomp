@@ -1,4 +1,7 @@
 #include "native_warp.h"
+#include "native_cast.h"
+#include "bozo/ee/dispatcher.h"
+#include "bozo/runtime_api.h"
 #include <algorithm>
 #include <array>
 #include <climits>
@@ -85,6 +88,34 @@ std::vector<uint32_t> joinInstructions(uint32_t id,uint32_t var0,uint32_t var1){
     const auto assign=[](std::vector<uint32_t> &w,uint32_t n,uint32_t value){for(uint32_t v:{0x8002u,n,0u,0x8002u,value,0u,0x8101u,0x11u})w.push_back(v);};
     std::vector<uint32_t> w;assign(w,0,1);assign(w,1,id-30);w.push_back(0x6c01u);w.push_back(17);assign(w,0,var0);assign(w,1,var1);
     return w;
+}
+std::optional<bool> joinEinherjarNow(R5900Context *c,Runtime *rt,uint32_t id){
+    if(id<30 || id>69)throw std::runtime_error(std::format("einherjar join: id {} outside 30..69",id));
+    if(!c || !rt)throw std::runtime_error("native einherjar join has no CPU record");
+    const auto word=[&](uint32_t at){const auto *p=rt->memory.hostPointer(at,4);uint32_t v=0;if(p)std::memcpy(&v,p,4);return v;};
+    // mod003 resident (field mode): both functions compiled and their prologues in RAM (addiu sp, sp, -0x50 / -0x70).
+    if(!rt->functions.generated(0x3c1d20) || !rt->functions.generated(0x3b5d50) || word(0x3c1d20)!=0x27bdffb0u || word(0x3b5d50)!=0x27bdff90u)
+        return std::nullopt;
+    // One out-call on a copy of the context (the engine's kernel.md 3b): the guest code runs to its return, no event
+    // taken and no stop made. Without it a stop inside 3b5d50 dropped this frame and the menu called again on resume:
+    // the same einherjar written into every free roster record until "roster full" (2026-12-03).
+    auto *d=nativeCast<bozo::ee::Dispatcher>(rt->services);
+    if(!d)throw std::runtime_error("native einherjar join has no dispatcher");
+    R5900Context call=*c;
+    const auto run=[&](uint32_t target){
+        call.pc=target;call.r[31].ud[0]=0;
+        d->beginOutcall(&call);
+        try{bozo_call_indirect(rt->memory.flat(),&call,rt,target);}catch(...){d->endOutcall(&call);throw;}
+        d->endOutcall(&call);
+        if(call.pc!=0)throw std::runtime_error(std::format("native einherjar join: {:x} did not return",target));
+    };
+    call.r[4].ud[0]=0;run(0x3c1d20);
+    const int32_t level=int32_t(call.r[2].uw[0]);
+    call.r[4].ud[0]=0;call.r[5].sd[0]=int32_t(id);call.r[6].sd[0]=level;run(0x3b5d50);
+    c->cycles=call.cycles;c->checkpoints=call.checkpoints;
+    const bool took=call.r[2].uw[0]!=0;
+    std::fprintf(stderr,"[vp2s:join] einherjar %u %s at level %d (camp menu, at once)\n",id,took?"joins":"refused (roster full)",level);
+    return took;
 }
 namespace {
 // The zone teleport (native_warp.h): at a step of the map interpreter (field manager +28).

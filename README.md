@@ -49,7 +49,7 @@ Captured from the BozoEngine runner (`vp2s-bozo-headless`, USA disc) at the game
 
 ### The story, played past the route
 
-Chapters 1 and 2 played through on the runner (2026-12-01), from the Lost Forest to the world map and Coriander; chapter 3 through the Serdberg Mountain Ruins to Villnore, the Audoula Temple, Kalstad, the Surts Volcano Caverns, Crell Monferaigne, the Crawsus Forest Ruins, the Dragonscrypt and the Palace of the Venerated Dragon (chapter 3 complete).
+Chapters 1 and 2 played through on the runner (2026-12-01), from the Lost Forest to the world map and Coriander; chapter 3 through the Serdberg Mountain Ruins to Villnore, the Audoula Temple, Kalstad, the Surts Volcano Caverns, Crell Monferaigne, the Crawsus Forest Ruins, the Dragonscrypt and the Palace of the Venerated Dragon (chapter 3 complete); chapter 4 through the fall of Dipan to its end.
 
 | | |
 |:---:|:---:|
@@ -79,6 +79,8 @@ Chapters 1 and 2 played through on the runner (2026-12-01), from the Lost Forest
 | The Hydra, Crawsus Forest Ruins | The Dragon Zombie, Palace of the Venerated Dragon |
 | ![Dragon Orb](docs/screenshots/dragon_orb_palace.jpg) | ![Valhalla](docs/screenshots/valhalla.jpg) |
 | The Dragon Orb's altar (end of chapter 3) | Chapter 4 opens in Valhalla |
+| ![Magic circle](docs/screenshots/ch4_circle.jpg) | ![Crystal](docs/screenshots/ch4_crystal.jpg) |
+| Chapter 4's climax | Two valkyries cannot coexist (end of chapter 4) |
 
 ## Goal: a PC port, not an emulator
 

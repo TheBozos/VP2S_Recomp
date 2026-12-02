@@ -49,7 +49,7 @@ Captured from the BozoEngine runner (`vp2s-bozo-headless`, USA disc) at the game
 
 ### The story, played past the route
 
-Chapters 1 and 2 played through on the runner (2026-12-01), from the Lost Forest to the world map and Coriander; chapter 3 through the Serdberg Mountain Ruins to Villnore, the Audoula Temple, Kalstad, the Surts Volcano Caverns, Crell Monferaigne, the Crawsus Forest Ruins, the Dragonscrypt and the Palace of the Venerated Dragon (chapter 3 complete); chapter 4 through the fall of Dipan to its end.
+Chapters 1 and 2 played through on the runner (2026-12-01), from the Lost Forest to the world map and Coriander; chapter 3 through the Serdberg Mountain Ruins to Villnore, the Audoula Temple, Kalstad, the Surts Volcano Caverns, Crell Monferaigne, the Crawsus Forest Ruins, the Dragonscrypt and the Palace of the Venerated Dragon (chapter 3 complete); chapter 4 through the fall of Dipan to its end; chapter 5 through Asgard (Heimdall, Odin, Rufus) and Valhalla to the Water Mirror; chapter 6 through the Twisted World Tree, Lenneth's return, the final battle against Lezard, the ending, the credits and the epilogue in Solde (2026-12-02). **The whole story runs natively, start to end.**
 
 | | |
 |:---:|:---:|
@@ -87,6 +87,12 @@ Chapters 1 and 2 played through on the runner (2026-12-01), from the Lost Forest
 | Odin at the crystal | Lezard's spell (the Odin battle) |
 | ![Water Mirror](docs/screenshots/water_mirror.jpg) | ![Chapter 6](docs/screenshots/chapter6.jpg) |
 | Hrist joins at the Water Mirror | Chapter 6: The Twisted World Tree |
+| ![World Tree](docs/screenshots/world_tree_plain.jpg) | ![Lenneth](docs/screenshots/lenneth.jpg) |
+| Below the Twisted World Tree | Lenneth returns |
+| ![Valkyries](docs/screenshots/three_valkyries.jpg) | ![Valkyrie Alicia](docs/screenshots/valkyrie_alicia.jpg) |
+| The valkyries against Lezard | The final battle |
+| ![Ending](docs/screenshots/ending.jpg) | ![Epilogue](docs/screenshots/epilogue.jpg) |
+| The ending | The epilogue in Solde |
 
 ## Goal: a PC port, not an emulator
 

@@ -83,6 +83,10 @@ Chapters 1 and 2 played through on the runner (2026-12-01), from the Lost Forest
 | Chapter 4's climax | Two valkyries cannot coexist (end of chapter 4) |
 | ![Heimdall](docs/screenshots/heimdall.jpg) | ![Odin](docs/screenshots/odin.jpg) |
 | Heimdall, at the gates of Asgard (chapter 5) | Odin's throne room, Asgard |
+| ![Odin at the crystal](docs/screenshots/odin_crystal.jpg) | ![Lezard and Odin](docs/screenshots/lezard_odin.jpg) |
+| Odin at the crystal | Lezard's spell (the Odin battle) |
+| ![Water Mirror](docs/screenshots/water_mirror.jpg) | ![Chapter 6](docs/screenshots/chapter6.jpg) |
+| Hrist joins at the Water Mirror | Chapter 6: The Twisted World Tree |
 
 ## Goal: a PC port, not an emulator
 

@@ -792,8 +792,10 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
         // The GS draws an untextured vertex colour as it is (0..255), not as 0x80 = 1
         // modulation: the inn's save-point light column (3e/3f/61) was twice as bright.
         mat.directColour=!mat.textured && !feedbackTexture;
-        const bool editable=(live || (working && mesh>=model)) && !m.has(6) && !m.has(8);
-        if(live && !editable)throw std::runtime_error("native working-copy mesh with fixed-point vertices (routines 6 / 8)");
+        // Routines 6 and 8 only change the format: the normal's words are integers / 4096 (ITOF12) for both, routine 8's
+        // positions integers / 16 (ITOF4); the work copy keeps those raw words (Palace of the Venerated Dragon map 149).
+        const bool fixedNormal=m.has(6) || m.has(8),fixedPosition=m.has(8);
+        const bool editable=live || (working && mesh>=model && !fixedNormal);
         const auto source=editable?(live?live:work+mesh-model):0;
         std::array<std::array<float,4>,2> screenRows{};if(m.has(40))screenRows={row(38),row(39)};
         std::array<float,2> scroll{};if(m.has(48)){if(m.scroll<0 || m.scroll>=16)throw std::runtime_error("native UV scroll index outside bounds");const auto q=row(38+m.scroll);scroll={q[2],q[3]};}
@@ -926,8 +928,9 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
             }
             return factor;};
         for(size_t k=0;k<m.vertices.size();++k){const auto &v=m.vertices[k];std::array<float,3> p{v.p[0],v.p[1],v.p[2]},n{v.n[0],v.n[1],v.n[2]};
-            if(editable){if(m.sources[k].position!=UINT32_MAX)for(unsigned c=0;c<3;++c)p[c]=real(source+m.sources[k].position+4*c);
-                if(m.sources[k].normal!=UINT32_MAX)for(unsigned c=0;c<3;++c)n[c]=real(source+m.sources[k].normal+4*c);}
+            if(editable){const auto fixed=[&](uint32_t at,float scale){return float(int32_t(word(at)))/scale;};
+                if(m.sources[k].position!=UINT32_MAX)for(unsigned c=0;c<3;++c){const auto at=source+m.sources[k].position+4*c;p[c]=fixedPosition?fixed(at,16.f):real(at);}
+                if(m.sources[k].normal!=UINT32_MAX)for(unsigned c=0;c<3;++c){const auto at=source+m.sources[k].normal+4*c;n[c]=fixedNormal?fixed(at,4096.f):real(at);}}
             const auto &uvk=liveUv.empty()?std::array<float,2>{v.uv[0],v.uv[1]}:liveUv[k];
             p=skinned(k,p,1);n=skinned(k,n,0);auto &vout=vertices[k];vout.x=p[0];vout.y=p[1];vout.z=p[2];vout.u=uvk[0]+scroll[0];vout.v=uvk[1]+scroll[1];
             const auto clip=apply(screen,{p[0],p[1],p[2],1}),g=apply(guard,{p[0],p[1],p[2],1});projected.push_back(clip);

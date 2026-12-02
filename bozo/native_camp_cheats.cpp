@@ -86,6 +86,48 @@ void showHelp(Runtime *rt,uint32_t campObject){
 void refreshText(Runtime *rt,uint32_t element){putByte(rt,element+0x119,1);putByte(rt,element+0x3c,1);}
 // The list switch every page action makes (4616ec..4616f8): variant, no disabled entries, transition 4.
 void switchList(Runtime *rt,uint32_t menu,uint32_t variant){put(rt,menu+0x2088,variant);put(rt,menu+0x207c,0);put(rt,menu+0x2090,4);put(rt,menu+0x2094,0);}
+// The party cards (class 167380, camp +64 + 4 k): mod003 45edd0(card, record, slot) fills them from a roster record. An
+// einherjar not yet joined has no record, so the Einherjar page writes the fields 45edd0 would for that id: the
+// portrait (child 37c: id +458, flags +460, redraw +3b9), the second id element (child 464: +538, redraw +4a1), the
+// name (child 9ac: bank +abc, message id + 0x43 at +ac0, +ac4 0, +ac5 1, shown +9e8 / +9e9), and hides what needs a
+// record (the slot button 2e8 / 2e9, level e4c / e4d, HP b04 / b05 / c1c / c1d, EXP d34 / d35, statuses f65 / 1035 /
+// 1105 / 11d5, bars 579 / 695 / 7b1 / 8cd). The cards' own code draws them. Each touched field's value is kept first
+// (port RAM, kCardSave + 0x80 * card) and written back when the page closes.
+struct CardField{uint16_t at;uint8_t size;};
+constexpr CardField kCardFields[]={{0x458,4},{0x460,4},{0x538,4},{0xabc,4},{0xac0,4},{0x3b9,1},{0x4a1,1},{0x9e8,1},{0x9e9,1},{0xac4,1},{0xac5,1},
+    {0x2e8,1},{0x2e9,1},{0xe4c,1},{0xe4d,1},{0xb04,1},{0xb05,1},{0xc1c,1},{0xc1d,1},{0xd34,1},{0xd35,1},{0xf65,1},{0x1035,1},{0x1105,1},{0x11d5,1},
+    {0x579,1},{0x695,1},{0x7b1,1},{0x8cd,1}};
+constexpr unsigned kCards=4;
+constexpr uint32_t kCardSave=0x82500,kCardsShown=0x82700;   // kCardSave + 0x80 * card + 4 * field; kCardsShown: 1 while the page owns them
+uint32_t card(Runtime *rt,uint32_t campObject,unsigned k){return word(rt,campObject+0x64+4*k);}
+uint32_t fieldValue(Runtime *rt,uint32_t at,uint8_t size){if(size==4)return word(rt,at);const auto *p=rt->memory.hostPointer(at,1);return p?*p:0;}
+void setField(Runtime *rt,uint32_t at,uint8_t size,uint32_t v){if(size==4)put(rt,at,v);else putByte(rt,at,uint8_t(v));}
+// id 0: the card shown empty (past the 40).
+void showEinherjarCard(Runtime *rt,uint32_t c,int id){
+    for(const auto &f:kCardFields)if(f.size==1)putByte(rt,c+f.at,0);
+    if(id<30 || id>69)return;
+    put(rt,c+0x458,uint32_t(id));put(rt,c+0x460,0);putByte(rt,c+0x3b9,1);
+    put(rt,c+0x538,uint32_t(id));putByte(rt,c+0x4a1,1);
+    put(rt,c+0xabc,word(rt,c+0x1270));put(rt,c+0xac0,uint32_t(id+0x43));putByte(rt,c+0xac4,0);putByte(rt,c+0xac5,1);putByte(rt,c+0x9e8,1);putByte(rt,c+0x9e9,1);
+}
+void takeCards(Runtime *rt,uint32_t campObject){
+    if(word(rt,kCardsShown)==1)return;
+    for(unsigned k=0;k<kCards;++k){const uint32_t c=card(rt,campObject,k);if(c<0x100000)continue;
+        for(size_t i=0;i<std::size(kCardFields);++i)put(rt,kCardSave+0x80*k+4*uint32_t(i),fieldValue(rt,c+kCardFields[i].at,kCardFields[i].size));}
+    put(rt,kCardsShown,1);
+}
+// The highlighted einherjar (list index 0..39) on the top card, the next three below it (the last four at the end).
+void showCards(Runtime *rt,uint32_t campObject,uint32_t selected){
+    const uint32_t first=std::min(selected,40u-kCards);
+    for(unsigned k=0;k<kCards;++k){const uint32_t c=card(rt,campObject,k);if(c>=0x100000)showEinherjarCard(rt,c,int(30+first+k));}
+}
+void giveCardsBack(Runtime *rt,uint32_t campObject){
+    if(word(rt,kCardsShown)!=1)return;
+    for(unsigned k=0;k<kCards;++k){const uint32_t c=card(rt,campObject,k);if(c<0x100000)continue;
+        for(size_t i=0;i<std::size(kCardFields);++i)setField(rt,c+kCardFields[i].at,kCardFields[i].size,word(rt,kCardSave+0x80*k+4*uint32_t(i)));
+        putByte(rt,c+0x3b9,1);putByte(rt,c+0x4a1,1);putByte(rt,c+0x9e8,1);putByte(rt,c+0xac5,1);}   // redraw what the party had (the name: +3c and +119 of its element 9ac)
+    put(rt,kCardsShown,0);
+}
 // The camp's Cheats mode, each frame: the pad as the main list reads it (+124 repeat: 0x10 up, 0x40 down; +122 pressed
 // against the configured confirm / cancel buttons, 4615a0 and 4618e8), sound effects through +e0 (0 move, 1 confirm,
 // 2 cancel).
@@ -104,7 +146,7 @@ void runMode(Runtime *rt,uint32_t campObject){
     }
     if((pressed&confirm) && cursor-1==camp::kEinherjarRow){
         // The Einherjar list: its layout row, then the list switch and its mode from the first state, as Cheats opens.
-        putEinherjarData(rt);
+        putEinherjarData(rt);takeCards(rt,campObject);showCards(rt,campObject,word(rt,camp::kEinScroll)+word(rt,camp::kEinCursor)-1);
         switchList(rt,menu,camp::kEinVariant);put(rt,menu+0x208c,word(rt,camp::kEinCursor));
         put(rt,campObject+0xd0,uint32_t(-int32_t(camp::kEinMode)));
         featherTo(rt,campObject,menu,word(rt,camp::kEinCursor));showHelp(rt,campObject);put(rt,campObject+0xe0,1);
@@ -133,6 +175,7 @@ void runEinherjarList(Runtime *rt,uint32_t campObject){
     const uint32_t cursor=std::clamp(word(rt,camp::kEinCursor),1u,camp::kEinRows),scroll=std::min(word(rt,camp::kEinScroll),camp::kEinCount-camp::kEinRows);
     const auto rowText=[&](uint32_t k){return menu+camp::kEntries+k*camp::kEntrySize+camp::kEntryText;};
     if(pressed&cancel){
+        giveCardsBack(rt,campObject);
         putPortData(rt);switchList(rt,menu,camp::kVariant);put(rt,camp::kCursor,camp::kEinherjarRow+1);put(rt,menu+0x208c,camp::kEinherjarRow+1);
         put(rt,campObject+0xd0,uint32_t(-int32_t(camp::kMode)));
         featherTo(rt,campObject,menu,camp::kEinherjarRow+1);showHelp(rt,campObject);put(rt,campObject+0xe0,2);
@@ -151,6 +194,7 @@ void runEinherjarList(Runtime *rt,uint32_t campObject){
     else return;
     put(rt,camp::kEinCursor,to);put(rt,camp::kEinScroll,top);
     if(top!=scroll)for(uint32_t k=0;k<camp::kEinRows;++k)refreshText(rt,rowText(k));
+    showCards(rt,campObject,top+to-1);
     if(to!=cursor){put(rt,menu+0x208c,to);put(rt,menu+0x2090,3);put(rt,menu+0x2094,0);featherTo(rt,campObject,menu,to);}
     showHelp(rt,campObject);put(rt,campObject+0xe0,0);
 }

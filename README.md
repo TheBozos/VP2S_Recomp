@@ -93,6 +93,8 @@ Chapters 1 and 2 played through on the runner (2026-12-01), from the Lost Forest
 | The valkyries against Lezard | The final battle |
 | ![Ending](docs/screenshots/ending.jpg) | ![Epilogue](docs/screenshots/epilogue.jpg) |
 | The ending | The epilogue in Solde |
+| ![Einherjar crystal](docs/screenshots/einherjar_crystal.jpg) | ![Cheats: Einherjar](docs/screenshots/cheats_einherjar.jpg) |
+| An einherjar crystal: Sylphide joins (all 20 crystals run natively) | Cheats > Einherjar: any of the 40 joins, shown on the party cards |
 
 ## Goal: a PC port, not an emulator
 

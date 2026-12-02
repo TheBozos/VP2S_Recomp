@@ -3016,6 +3016,18 @@ of all 40 names, nine at a time:
 - A row reads "Name", "Name joins" once queued, "Name joined" once in the roster. A queued or joined name buzzes on
   Confirm.
 - Cancel returns to the Cheats list on its fifth row.
+- **The party cards show the einherjar** (user: "a list instead of the current party … with the name and the character
+  profile … scrollable"). The four cards (class 167380, camp +64..+70) normally come from mod003 45edd0(card, record,
+  slot), which needs a roster record. An einherjar not yet joined has none, so the page writes the fields 45edd0 would
+  for its id:
+  - the portrait (child +37c: id +458, flags +460, redraw +3b9) and the id element (child +464: +538, redraw +4a1);
+  - the name (child +9ac: bank +abc, message id + 0x43 at +ac0, redraw +9e8 / +ac5, shown +9e9);
+  - hidden: what needs a record (the slot button, level, HP, EXP, statuses and bars).
+
+  The cards' own code loads and draws the portraits (all 40 load). The top card is the highlighted einherjar, the
+  next three below it (the last four at the end of the list). Every field touched is kept first (port RAM 0x82500 +
+  0x80 per card, 0x82700 = 1 while the page holds the cards) and written back on Cancel, with the redraw flags set, so
+  the party's names, portraits and stats come back.
 - Port data: layout row 0x82280, cursor 0x82290, scroll 0x82294, title 0x822a0, rows 0x822c0 + 0x40 × row.
 - **The list help** moved to its own 0x40-byte slot (0x82240). At 0x82090 it had 0x20 bytes, and longer lines ran into
   row 0's text.

@@ -84,9 +84,14 @@ int main(){try{
     // The Einherjar row opens its list (variant 12, mode 0x21): nine names from Lwyn, Down past the ninth scrolls, Confirm
     // queues the game's own join (the row reads "joins"), a character in the roster reads "joined", Cancel goes back.
     check(rowLabel(kEinherjarRow,&rt)=="Einherjar","Einherjar row label");
+    // Four party cards (class 167380 at camp +64..+70): what the page writes and gives back.
+    for(unsigned k=0;k<4;++k){const uint32_t cd=0x700000+0x2000*k;put(rt,campObject+0x64+4*k,cd);put(rt,cd+0x458,11+k);put(rt,cd+0xac0,0x5b+k);put(rt,cd+0x1270,bank);
+        *rt.memory.hostPointer(cd+0xb05,1)=1;*rt.memory.hostPointer(cd+0x9e8,1)=0;}
     put(rt,campObject+0xd0,kMode);put(rt,menu+0x2088,kVariant);put(rt,menu+0x2090,0);put(rt,kCursor,kEinherjarRow+1);put16(rt,campObject+0x122,0);
     put16(rt,campObject+0x122,0x2000);vp2s::nativeCampCheatsInstruction(&m,&rt,kModeSite);put16(rt,campObject+0x122,0);
     check(word(rt,menu+0x2088)==kEinVariant && word(rt,campObject+0xd0)==uint32_t(-int32_t(kEinMode)) && word(rt,kEinCursor)==1 && word(rt,kEinScroll)==0,"the list opens");
+    check(word(rt,0x700000+0x458)==30 && word(rt,0x700000+0xac0)==30+0x43 && word(rt,0x706000+0x458)==33 && *rt.memory.hostPointer(0x700000+0xb05,1)==0 &&
+          *rt.memory.hostPointer(0x700000+0x3b9,1)==1 && *rt.memory.hostPointer(0x700000+0x9e9,1)==1,"the cards show Lwyn .. Fraudir, stats hidden");
     put(rt,menu+0x2088,kEinVariant);r.r[19].ud[0]=menu;r.r[4].ud[0]=0x1234;
     check(vp2s::nativeCampCheatsInstruction(&r,&rt,kRowSite)==true && r.r[4].uw[0]==kEinRow && word(rt,kEinRow+8)==9 && word(rt,kEinRow+4)==215,"variant 12 row");
     const auto rowString=[&](unsigned k){R5900Context t2{};t2.r[18].ud[0]=menu+kEntries+k*kEntrySize+kEntryText;t2.r[17].ud[0]=kFirstRowId+k;t2.r[19].ud[0]=bank;
@@ -96,6 +101,7 @@ int main(){try{
     const auto press=[&](uint16_t at,uint16_t v){put16(rt,campObject+at,v);vp2s::nativeCampCheatsInstruction(&e,&rt,kModeSite);put16(rt,campObject+at,0);put(rt,menu+0x2090,0);};
     for(int k=0;k<9;++k)press(0x124,0x40);
     check(word(rt,kEinCursor)==9 && word(rt,kEinScroll)==1 && rowString(0)=="Jessica" && rowString(8)=="Rasheeka","down past the ninth scrolls");
+    check(word(rt,0x700000+0x458)==39 && word(rt,0x706000+0x458)==42,"the top card follows the highlight (Rasheeka, then Falx .. Guilm)");
     check(!vp2s::nativeJoinPending(),"no join before confirm");
     press(0x122,0x2000);check(vp2s::nativeJoinQueued(39) && rowString(8)=="Rasheeka joins" && word(rt,campObject+0xe0)==1,"confirm queues the join");
     press(0x122,0x2000);check(word(rt,campObject+0xe0)==3,"a queued one buzzes");
@@ -107,6 +113,8 @@ int main(){try{
     put16(rt,roster+0x140,uint16_t(32^0x3f97^0x3b9a));put(rt,roster+0x140+0x1c,0);
     check(joined(&rt,32) && einherjarLabel(&rt,32)=="Richelle joined" && !joined(&rt,33) && einherjarName(53)=="Sha-kon","a joined einherjar reads joined");
     press(0x122,0x4000);
+    check(word(rt,0x700000+0x458)==11 && word(rt,0x700000+0xac0)==0x5b && word(rt,0x706000+0x458)==14 && *rt.memory.hostPointer(0x700000+0xb05,1)==1 &&
+          *rt.memory.hostPointer(0x700000+0x9e8,1)==1,"cancel gives the party its cards back");
     check(word(rt,menu+0x2088)==kVariant && word(rt,campObject+0xd0)==uint32_t(-int32_t(kMode)) && word(rt,kCursor)==kEinherjarRow+1 && word(rt,campObject+0xe0)==2,"cancel returns to Cheats");
     put(rt,menu+0x2088,kVariant);put(rt,campObject+0xd0,kMode);
     // Refusals: a set-up whose map is not the early game's.

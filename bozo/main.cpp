@@ -1439,6 +1439,9 @@ int main(int argc,char **argv) {
         // Play: the game on the PC's clock, until the window closes (unless --frames).
         if(!capturePath.empty()){std::fprintf(stderr,"--capture is for headless runs (the window has F8)\n");return 2;}
         options.realTime=true;options.printGameOutput=false;options.stallFields=600;
+        // The EE clock keeps the host's time when a frame runs long (BozoEngine FreeOptions::hostTimeClock): the sound,
+        // made on the EE clock, then keeps real time below 60 frames a second instead of draining and crackling.
+        options.hostTimeClock=true;
         if(!framesGiven)options.frames=0;
         bozo::app::setIdentity({.title="Valkyrie Profile 2: Silmeria",.folder="VP2S_BozoEngine",.xdgFolder="vp2s-bozoengine",.bootElf="SLUS_214.52"});
         // The memory cards in the user folder (%APPDATA%\VP2S_BozoEngine\cards), never the
@@ -1596,7 +1599,7 @@ int main(int argc,char **argv) {
             // The speakers' queue: 64 ms (the engine's default 32). A map change still has frames of about 26 ms
             // (2026-11-29, warp 79 -> 13), and the sound is made on the game's frames, so a 32 ms queue ran dry for 17 ms
             // (the crackle the user heard); the hidden window's queue model shows 0 ms missing at 64.
-            bozo::app::AudioOptions audioOptions;audioOptions.latencyMs=64;audioOptions.maxQueueMs=128;
+            bozo::app::AudioOptions audioOptions;audioOptions.latencyMs=64;audioOptions.maxQueueMs=128;audioOptions.stats=true;   // underruns in the log every 2 s
             bozo::app::AudioDevice audio(audioOptions);
             // A test run plays nothing on the PC's speakers: it counts the samples and their loudest.
             uint64_t testSamples=0;int testPeak=0;

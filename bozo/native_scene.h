@@ -12,6 +12,7 @@ struct NativeFrameTarget {
     // The frame's clear (+3e74, packed R G B A by 116680): the target's packet clears the frame to it first each frame
     // (sprite strips, TEST ALWAYS, Z 0).
     uint32_t clearColour=0;
+    uint64_t picture=0;   // counts compositions: draws tagged with it belong to this picture
 };
 struct NativeCamera {
     uint32_t object=0,fogColour=0;   // +5a0: the camera job's FOGCOL (2085a0 copies it into the packet)
@@ -68,6 +69,7 @@ class NativeScene {
     uint64_t cameraPublications=0;
     std::map<uint32_t,NativeFrameTarget> compositions;
     std::shared_ptr<const NativeFrameTarget> target;
+    uint64_t pictures=0;
     std::shared_ptr<const NativeCameraFrustum> activeFrustum;
     std::shared_ptr<const NativeCamera> selectedCamera;
     uint64_t frustumPublications=0;

@@ -56,7 +56,7 @@ NativeFrameTarget sourceTarget(Runtime *rt,uint32_t object){
 }
 NativeFrameTarget NativeScene::beginComposition(Runtime *rt,uint32_t stack,uint32_t object){
     if(!compositions.empty())throw std::runtime_error("native frame composition already active");
-    const NativeFrameTarget layout=sourceTarget(rt,object);compositions.emplace(stack,layout);
+    NativeFrameTarget layout=sourceTarget(rt,object);layout.picture=++pictures;compositions.emplace(stack,layout);
     target=std::make_shared<NativeFrameTarget>(layout);
     if(std::getenv("VP2S_BOZO_TRACE_QUEUES"))std::fprintf(stderr,"[vp2s:scene] native full-height target=%x %.0fx%.0f clear=%08x\n",object,layout.width,layout.height,layout.clearColour);
     return layout;

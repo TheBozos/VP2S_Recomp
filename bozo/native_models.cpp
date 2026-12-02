@@ -440,12 +440,23 @@ std::vector<NativeShadowDraw> nativeShadowPass(const NativeModelSubmission &s,fl
         volume.stencilOp=faces==&s.shadowIncrement?bozo::render::Material::StencilOp::IncrementWrap:bozo::render::Material::StencilOp::DecrementWrap;
         draws.push_back({volume,*faces});volume.stencilClear=false;
     }
-    bozo::render::Material dark;dark.textured=false;dark.depthTest=false;dark.depthWrite=false;dark.alphaTest=false;dark.stencilNotZero=true;
+    bozo::render::Material dark;dark.textured=false;dark.depthTest=false;dark.depthWrite=false;dark.alphaTest=false;dark.stencilPositive=true;
     dark.blend=bozo::render::Material::Blend::Alpha;dark.gsBlend=true;dark.blendA=0;dark.blendB=1;dark.blendC=0;dark.blendD=1;dark.blendFix=0x80;
     const float xy[6][2]={{0,0},{1,0},{0,1},{1,0},{1,1},{0,1}};std::vector<bozo::render::Vertex> quad(6);
     for(unsigned i=0;i<6;++i){quad[i].x=2048-width/2+xy[i][0]*width;quad[i].y=2048-height/2+xy[i][1]*height;quad[i].rgba=0x3f000000u;}
     draws.push_back({dark,quad});
     return draws;
+}
+void nativeShadowExclusions(const NativeModelSubmission &s,std::vector<NativeModelBatch> &out){
+    for(const auto &batch:s.batches){
+        if(!(batch.material.colourMask&8u) || batch.vertices.empty())continue;   // leaves the frame's alpha alone
+        bool below=true;for(const auto &v:batch.vertices)if((v.rgba>>24)>=0x80u){below=false;break;}
+        if(!below)continue;
+        auto m=batch;m.material.colourMask=0;m.material.depthWrite=false;m.material.depthGreater=false;m.material.alphaBlend=false;
+        m.material.stencilOp=bozo::render::Material::StencilOp::Zero;m.material.stencilClear=false;
+        m.material.stencilNotZero=false;m.material.stencilPositive=false;
+        out.push_back(std::move(m));
+    }
 }
 NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,NativeTextures &textures,const NativeScene &scene,uint32_t object,const NativeFeedbackCopies *feedback){
     const auto word=[&](uint32_t at,std::source_location source=std::source_location::current()){return value<uint32_t>(rt,at,source);};

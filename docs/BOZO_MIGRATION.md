@@ -6195,15 +6195,23 @@ through camera screen x view x F, both adjusted to the native target like the
 model matrix; faces in GS screen space split by winding into increments and
 decrements. `nativeShadowPass` draws them: stencil cleared by the first, depth
 GREATER, no colour or depth writes; then the black alpha-0x3f quad where the
-stencil is not 0. A point light (mem[14].w != 0) rejects (unverified).
+count is above 0 (`stencilPositive`, BozoEngine 0.7.13: a receiver's alpha
+counts from 0x70, so only +1 and up reach 0x80; a negative count stays out). A
+point light (mem[14].w != 0) rejects (unverified).
 
 **Receivers.** The engine writes frame alpha 1.0 for opaque draws, so bit 7
-cannot single out receivers. The caster is protected instead by order: models
-composed by a shadow owner (`deferUntil`) are drawn after the owner's shadow
-pass (on the PS2 they are drawn before it, but alpha 0x7f keeps them out). Any
-other host draw or a frame boundary draws deferred models first. Not
-reproduced: other non-receivers inside the volume (e.g. an NPC behind Alicia
-along the light) are darkened natively.
+cannot single out receivers. Two native stand-ins:
+- order: models composed by a shadow owner (`deferUntil`) are drawn after the
+  owner's shadow pass (on the PS2 they are drawn before it, but alpha 0x7f keeps
+  them out). Any other host draw or a frame boundary draws deferred models first;
+- footprints (2026-12-02): every batch drawn earlier in the same picture whose
+  vertex alphas are all below 0x80 and that writes alpha (characters draw 0x7f,
+  the ground 0x80) is drawn again before the darkening with no colour or depth
+  write, emptying the count where it is still the visible surface
+  (`nativeShadowExclusions`, StencilOp::Zero). In the Lost Forest Alicia's face
+  and head are their own model (99f5d0), drawn before her body's shadow
+  (9993b0), which darkened her cheek and jaw by ~12% (user report); with the
+  footprints the face matches the no-shadow picture (106,49,39 vs 107,49,39).
 
 **Result.** Logun Waiting Area, frame 26000: a shadow from Alicia's feet to the
 right, as in PCSX2; median darkening x0.544 there (GS formula x0.508).

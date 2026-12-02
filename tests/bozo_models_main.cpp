@@ -425,7 +425,7 @@ int main(int argc,char **argv){try{
         {auto behind=top;behind[15]=-1;std::vector<V> inc,dec;vp2s::nativeShadowPrisms(quad,strip,{0,0,1},behind,flat,inc,dec);check(inc.empty() && dec.empty());
             bool bad=false;try{vp2s::nativeShadowPrisms(quad,std::vector<uint16_t>{3},{0,0,1},top,flat,inc,dec);}catch(const std::runtime_error &){bad=true;}check(bad);shadowCases+=2;}
         // The pass: stencil cleared by the first counting draw, depth GREATER, no colour or depth writes;
-        // then the darkening quad (black, alpha 0x3f, (Cs - Cd) As + Cd) where the count is not 0.
+        // then the darkening quad (black, alpha 0x3f, (Cs - Cd) As + Cd) where the count is above 0 (the GS: alpha from 0x70 reaching 0x80).
         {vp2s::NativeModelSubmission s;s.shadow=true;check(vp2s::nativeShadowPass(s,640,448).empty());
             vp2s::nativeShadowPrisms(quad,strip,{0,0,1},top,flat,s.shadowIncrement,s.shadowDecrement);
             const auto d=vp2s::nativeShadowPass(s,640,448);check(d.size()==3);
@@ -433,10 +433,22 @@ int main(int argc,char **argv){try{
             check(d[0].material.stencilClear && d[0].material.stencilOp==Op::IncrementWrap && d[0].vertices.size()==s.shadowIncrement.size());
             check(!d[1].material.stencilClear && d[1].material.stencilOp==Op::DecrementWrap && d[1].vertices.size()==s.shadowDecrement.size());
             for(unsigned i=0;i<2;++i)check(d[i].material.colourMask==0 && d[i].material.depthTest && d[i].material.depthGreater && !d[i].material.depthWrite && !d[i].material.textured);
-            const auto &m=d[2].material;check(m.stencilNotZero && m.stencilOp==Op::None && !m.depthTest && !m.depthWrite && m.gsBlend && m.blendA==0 && m.blendB==1 && m.blendC==0 && m.blendD==1);
+            const auto &m=d[2].material;check(m.stencilPositive && !m.stencilNotZero && m.stencilOp==Op::None && !m.depthTest && !m.depthWrite && m.gsBlend && m.blendA==0 && m.blendB==1 && m.blendC==0 && m.blendD==1);
             check(d[2].vertices.size()==6);for(const auto &v:d[2].vertices)check(v.rgba==0x3f000000u && (v.x==2048-320 || v.x==2048+320) && (v.y==2048-224 || v.y==2048+224));
             s.shadowIncrement.clear();const auto only=vp2s::nativeShadowPass(s,640,448);check(only.size()==2 && only[0].material.stencilClear && only[0].material.stencilOp==Op::DecrementWrap);
             s.shadow=false;check(vp2s::nativeShadowPass(s,640,448).empty());shadowCases+=4;}
+        // Receivers: only batches whose vertex alphas are all below 0x80 (a character's 0x7f) and that write alpha leave the shadow,
+        // as footprints: no colour or depth write, depth equal passes, the count emptied.
+        {vp2s::NativeModelSubmission s;vp2s::NativeModelBatch b;b.vertices.resize(3);
+            for(auto &v:b.vertices)v.rgba=0x7f808080u;s.batches.push_back(b);   // a character
+            for(auto &v:b.vertices)v.rgba=0x80808080u;s.batches.push_back(b);   // the ground
+            b.vertices[1].rgba=0x7f808080u;s.batches.push_back(b);              // mixed: receives
+            for(auto &v:b.vertices)v.rgba=0x00808080u;b.material.colourMask=7u;s.batches.push_back(b);   // alpha masked: receives
+            std::vector<vp2s::NativeModelBatch> out;vp2s::nativeShadowExclusions(s,out);
+            using Op=bozo::render::Material::StencilOp;
+            check(out.size()==1 && out[0].vertices[0].rgba==0x7f808080u);
+            const auto &m=out[0].material;check(m.colourMask==0 && !m.depthWrite && !m.depthGreater && m.stencilOp==Op::Zero && !m.stencilClear && !m.stencilNotZero && !m.stencilPositive);
+            shadowCases+=2;}
     }
     std::printf("%u shadow volume cases (program 0x6f0 faces, the counting/darkening pass)\n",shadowCases);
     std::printf("%u VU1 routine-20 sphere-map vertices match the listing; %u native model captures +%u qualified empty FPS models: independent positions/skinning/UV/colour/strip ordering, unused-input isolation, whole RAM/FP preservation and snapshot/asset lifetime\n",sphereCases,cases,emptyCases);

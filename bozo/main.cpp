@@ -275,6 +275,12 @@ public:
     // NativeModelSubmission::deferUntil); any other draw or a frame boundary
     // draws them first, so nothing else changes order.
     std::vector<vp2s::NativeModelSubmission> deferredModels;uint32_t deferredOwner=0;
+    // This picture's surfaces outside every shadow (nativeShadowExclusions), drawn so far.
+    std::vector<vp2s::NativeModelBatch> shadowExclusions;uint64_t shadowExclusionsPicture=0;
+    void excludeFromShadows(const vp2s::NativeModelSubmission &s){
+        const auto target=scene.frameTarget();if(!target)return;
+        if(shadowExclusionsPicture!=target->picture){shadowExclusions.clear();shadowExclusionsPicture=target->picture;}
+        vp2s::nativeShadowExclusions(s,shadowExclusions);}
     // The engine maps every target through the main screen rectangle; an offscreen target's GS window (its own size,
     // centred on 2048) is remapped onto that rectangle: x' = main origin + (x - target origin) * main / target size.
     std::array<float,4> offscreenRemap(const vp2s::NativeDrawTarget &t)const{
@@ -317,7 +323,7 @@ public:
     void flushDeferredModels(){
         // Every native draw but a plain model's (drawNativeModel) passes here first: none is ported into an offscreen target.
         if(scene.offscreenTarget())throw std::runtime_error("unported native draw into an offscreen target");
-        for(const auto &s:deferredModels){drawModelBatches(s);mirrorFilterAlpha(s);}
+        for(const auto &s:deferredModels){drawModelBatches(s);mirrorFilterAlpha(s);excludeFromShadows(s);}
         deferredModels.clear();deferredOwner=0;
     }
     void drawNativeModel(const vp2s::NativeModelSubmission &submission)override{
@@ -367,15 +373,20 @@ public:
             if(deferredOwner && deferredOwner!=submission.object)flushDeferredModels();
             const auto target=scene.frameTarget();if(!target)throw std::runtime_error("native shadow has no active frame");
             const float identity[16]={1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1};
-            for(const auto &d:vp2s::nativeShadowPass(submission,target->width,target->height))
-                bozo::render::Renderer::instance().draw(d.material,identity,d.vertices.data(),d.vertices.size());
+            const auto pass=vp2s::nativeShadowPass(submission,target->width,target->height);
+            for(size_t i=0;i<pass.size();++i){
+                if(i+1==pass.size() && shadowExclusionsPicture==target->picture)   // before the darkening
+                    for(const auto &m:shadowExclusions)
+                        bozo::render::Renderer::instance().draw(m.material,m.matrix.data(),m.vertices.data(),m.vertices.size(),m.texture);
+                bozo::render::Renderer::instance().draw(pass[i].material,identity,pass[i].vertices.data(),pass[i].vertices.size());
+            }
             flushDeferredModels();
         }
         else if(submission.deferUntil){
             if(deferredOwner && deferredOwner!=submission.deferUntil)flushDeferredModels();
             deferredModels.push_back(submission);deferredOwner=submission.deferUntil;
         }
-        else{flushDeferredModels();drawModelBatches(submission);mirrorFilterAlpha(submission);}
+        else{flushDeferredModels();drawModelBatches(submission);mirrorFilterAlpha(submission);excludeFromShadows(submission);}
         if(std::getenv("VP2S_BOZO_TRACE_QUEUES"))std::fprintf(stderr,"[vp2s:models] native object=%x camera=%x batches=%zu shadow=%zu/%zu defer=%x\n",submission.object,submission.camera,
             submission.batches.size(),submission.shadowIncrement.size()/3,submission.shadowDecrement.size()/3,submission.deferUntil);
     }

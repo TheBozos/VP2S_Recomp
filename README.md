@@ -49,7 +49,7 @@ Captured from the BozoEngine runner (`vp2s-bozo-headless`, USA disc) at the game
 
 ### The story, played past the route
 
-Chapters 1 and 2 played through on the runner (2026-12-01), from the Lost Forest to the world map and Coriander; chapter 3 through the Serdberg Mountain Ruins to Villnore, the Audoula Temple and Kalstad.
+Chapters 1 and 2 played through on the runner (2026-12-01), from the Lost Forest to the world map and Coriander; chapter 3 through the Serdberg Mountain Ruins to Villnore, the Audoula Temple, Kalstad, the Surts Volcano Caverns, Crell Monferaigne, the Crawsus Forest Ruins and the Dragonscrypt.
 
 | | |
 |:---:|:---:|
@@ -73,6 +73,10 @@ Chapters 1 and 2 played through on the runner (2026-12-01), from the Lost Forest
 | A Spring: the Sealstone page | The Wyvern atop Serdberg |
 | ![Villnore](docs/screenshots/villnore.jpg) | ![Kraken](docs/screenshots/kraken.jpg) |
 | Arriving in Villnore | The Kraken, Audoula Temple |
+| ![Evolver](docs/screenshots/evolver.jpg) | ![Crell Monferaigne](docs/screenshots/crell.jpg) |
+| The Evolver, Surts Volcano Caverns | Crell Monferaigne |
+| ![Hydra](docs/screenshots/hydra.jpg) | |
+| The Hydra, Crawsus Forest Ruins | |
 
 ## Goal: a PC port, not an emulator
 

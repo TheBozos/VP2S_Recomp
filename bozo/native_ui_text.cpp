@@ -45,7 +45,13 @@ void type(Runtime *rt,uint32_t element){const auto actual=value<uint32_t>(rt,ele
 // update 2efce0 first, then only sets the rebuild / reveal flags (+12d, +3c) and calls the base 2ef860 (compiled).
 // 176510 (mod030, stage 4: battle 0x11) is the battle label 16ed70 with its module copies: +1c 519fd0 = 3837c0 (the same flag gate,
 // then the base 2ed050).
-bool nativeUiTextClass(uint32_t type){return type==0x1748d0 || type==0x15a450 || type==0x15a2f0 || type==0x165ae0 || type==0x15a350 || type==0x15a600 || type==0x16ed70 || type==0x176510 || type==0x168b30 || type==0x167ac0;}
+// 16acd0 (the chapter 5 forced party configuration, after event 525: its help text) is 168b30's pattern: a 15a450 subclass
+// with the base emitter, build 2efba0, item callbacks 2e7e90 / 2e76a0 / 2e75c0 and draw 2f32d0; its +c / +14 / +18 are
+// word-identical copies of 1e8200 / 1e8210 / 1ea760, its +8 (49c490) sets the type back and calls the base destructor
+// 2f0de0, and its +1c (4a1500) only steps its own timer state (+110..+12c, a 75.0 countdown by the frame time 35e170) and
+// the reveal flags +3c / +3f, then calls the base update 2efce0 (compiled).
+bool nativeUiTextClass(uint32_t type){return type==0x1748d0 || type==0x15a450 || type==0x15a2f0 || type==0x165ae0 || type==0x15a350 || type==0x15a600 || type==0x16ed70 || type==0x176510 || type==0x168b30 || type==0x167ac0 ||
+                                             type==0x16acd0;}
 void NativeUiTexts::enter(Runtime *rt,uint32_t stack,uint32_t element,uint32_t items,int32_t count){
     type(rt,element);
     if(count>8192 || builds.contains(stack))throw std::runtime_error("native UI text count/stack outside admitted lifetime");

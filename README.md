@@ -77,8 +77,8 @@ Chapters 1 and 2 played through on the runner (2026-12-01), from the Lost Forest
 | The Evolver, Surts Volcano Caverns | Crell Monferaigne |
 | ![Hydra](docs/screenshots/hydra.jpg) | ![Dragon Zombie](docs/screenshots/dragon_zombie.jpg) |
 | The Hydra, Crawsus Forest Ruins | The Dragon Zombie, Palace of the Venerated Dragon |
-| ![Dragon Orb](docs/screenshots/dragon_orb_palace.jpg) | |
-| The Dragon Orb's altar (end of chapter 3) | |
+| ![Dragon Orb](docs/screenshots/dragon_orb_palace.jpg) | ![Valhalla](docs/screenshots/valhalla.jpg) |
+| The Dragon Orb's altar (end of chapter 3) | Chapter 4 opens in Valhalla |
 
 ## Goal: a PC port, not an emulator
 

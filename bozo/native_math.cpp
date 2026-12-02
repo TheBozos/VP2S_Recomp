@@ -4714,6 +4714,8 @@ bool nativeParticleIntegrate27a650(R5900Context *c,Runtime *rt,uint32_t pc){
         {0x2874e0,{0x287560,0x2875d4,0x2875d8,0x2875f8,0x2875fc,0x287608,0x28760c,0x2876b4,0x2876b8,0x2876dc,0x2876e0,0x2876ec,0x2876f0,0x287768,0x287810,0x287818,0x28796c,0x287970,0x28797c,0x287984,0x287a50,0x287a54,0x287bbc,0x287bc0,0x287bcc,0x287bd4}},
         {0x280dd0,{0x280e50,0x280ebc,0x280ec0,0x280ed8,0x280edc,0x280ee8,0x280eec,0x280f8c,0x280f90,0x280fac,0x280fb0,0x280fbc,0x280fc0,0x281038,0x2810d8,0x2810e0,0x28122c,0x281230,0x28123c,0x281244,0x281308,0x28130c,0x28146c,0x281470,0x28147c,0x281484}},
         {0x2458b0,{0x245930,0x2459ac,0x2459b0,0x2459d8,0x2459dc,0x2459e8,0x2459ec,0x245a9c,0x245aa0,0x245acc,0x245ad0,0x245adc,0x245ae0,0x245b58,0x245c08,0x245c10,0x245d6c,0x245d70,0x245d7c,0x245d84,0x245e58,0x245e5c,0x245fcc,0x245fd0,0x245fdc,0x245fe4}},
+        // mod047 51b750 (chapter 4's snowfield map 468): 2458b0 again, every site 2d5ea0 higher.
+        {0x51b750,{0x51b7d0,0x51b84c,0x51b850,0x51b878,0x51b87c,0x51b888,0x51b88c,0x51b93c,0x51b940,0x51b96c,0x51b970,0x51b97c,0x51b980,0x51b9f8,0x51baa8,0x51bab0,0x51bc0c,0x51bc10,0x51bc1c,0x51bc24,0x51bcf8,0x51bcfc,0x51be6c,0x51be70,0x51be7c,0x51be84}},
         {0x231c10,{0x231c90,0x231d04,0x231d08,0x231d28,0x231d2c,0x231d38,0x231d3c,0x231de4,0x231de8,0x231e0c,0x231e10,0x231e1c,0x231e20,0x231e98,0x231f40,0x231f48,0x23209c,0x2320a0,0x2320ac,0x2320b4,0x232180,0x232184,0x2322ec,0x2322f0,0x2322fc,0x232304}},
         {0x40f790,{0x40f810,0x40f88c,0x40f890,0x40f8b8,0x40f8bc,0x40f8c8,0x40f8cc,0x40f97c,0x40f980,0x40f9ac,0x40f9b0,0x40f9bc,0x40f9c0,0x40fa38,0x40fae8,0x40faf0,0x40fc4c,0x40fc50,0x40fc5c,0x40fc64,0x40fd38,0x40fd3c,0x40feac,0x40feb0,0x40febc,0x40fec4}},
     };
@@ -4721,7 +4723,7 @@ bool nativeParticleIntegrate27a650(R5900Context *c,Runtime *rt,uint32_t pc){
         0x4bc31048,0xf9210000,0xf8610000,0x48b01800,0xdac10000,0xda020000,0x4bc00abc,0x4bc31048,0xfa010000,0xfac10000,0xdaa10000,0xda020000,0x4bc00abc,
         0x4bc31048,0xfa010000,0xfaa10000};
     static constexpr char roles[]="kAB--ssAB--sskAB--ssAB--ss";
-    if((pc&3) || !rt || pc<0x231c90 || pc>0x51b244)return false;
+    if((pc&3) || !rt || pc<0x231c90 || pc>0x51be84)return false;
     const auto word32=[&](uint32_t a){uint32_t v=0;if(const auto *p=rt->memory.hostPointer(a,4))std::memcpy(&v,p,4);return v;};
     unsigned index=26;
     for(const auto &copy:copies){if(pc<copy.sites[0] || pc>copy.sites[25])continue;
@@ -7839,7 +7841,10 @@ bool nativeParticleBox(R5900Context *c,Runtime *rt,uint32_t pc){
         // mod003 35ff80 (step of classes 15c0c0 / 15c710, frame 0x40, emitter a0): the output point at a2 before its fill.
         {0x35fff4,0x360018,0x36001c,0x40,0xd8c10000,6,4}};
     const Box *box=nullptr;unsigned role=0;
-    for(const auto &b:boxes){if(pc==b.load){box=&b;role=0;}else if(pc==b.min){box=&b;role=1;}else if(pc==b.max){box=&b;role=2;}}
+    // mod047 516ff0 (chapter 4's snowfield map 468): 23fa40 again, word for word but for its calls and table addresses, every
+    // site 2d75b0 higher; it is looked up as 23fa40 (the words are still read at the real address).
+    const uint32_t listed=pc>=0x516ff0 && pc<0x519bc8?pc-0x2d75b0:pc;
+    for(const auto &b:boxes){if(listed==b.load){box=&b;role=0;}else if(listed==b.min){box=&b;role=1;}else if(listed==b.max){box=&b;role=2;}}
     if(!rt || !box)return false;
     uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
     if(word!=(role==0?box->loadWord:role==1?0x4bc1d6afu:0x4bc1deebu))return false;   // another overlay at these addresses
@@ -8204,12 +8209,116 @@ ProgramState &programState(const Runtime *rt){static std::map<const Runtime *,Pr
 // every site 1c97c0 higher. Their only other differences are two scalar table addresses (3563a0 / 356370 there
 // 48d730 / 48d700, read by the EE code, not by these sites) and the parent-hook helpers 40f420 / 40f5b0 (245540 /
 // 2456d0, word for word, 1c9ee0 higher).
-constexpr uint32_t kProgramStepCopy=0x527a8,kProgramPrepareCopy=0x527a0,kProgramFieldCopy=0x1c97c0;
+// mod047 (slot 0x514080, chapter 4's snowfield map 468) holds it a fourth time: step sites 2d84f0 higher, prepare sites
+// 2d5cd0 higher, word for word but for the two table addresses (52db30 / 52db00) and its own helper calls.
+constexpr uint32_t kProgramStepCopy=0x527a8,kProgramPrepareCopy=0x527a0,kProgramFieldCopy=0x1c97c0,kProgramSnowStep=0x2d84f0,kProgramSnowPrepare=0x2d5cd0;
 uint32_t programCanonical(uint32_t pc){
     if(pc>=0x2447e4+kProgramStepCopy && pc<=0x2450fc+kProgramStepCopy)return pc-kProgramStepCopy;
     if(pc>=0x245240+kProgramPrepareCopy && pc<=0x2452b0+kProgramPrepareCopy)return pc-kProgramPrepareCopy;
     if(pc>=0x2447e4+kProgramFieldCopy && pc<=0x2452b0+kProgramFieldCopy)return pc-kProgramFieldCopy;
+    if(pc>=0x2447e4+kProgramSnowStep && pc<=0x2450fc+kProgramSnowStep)return pc-kProgramSnowStep;
+    if(pc>=0x245240+kProgramSnowPrepare && pc<=0x2452b0+kProgramSnowPrepare)return pc-kProgramSnowPrepare;
     return pc;
+}
+// Snow emitter (class 17c970, mod047 slot 0x514080, chapter 4's snowfield map 468): prepare 516da0 (the class's +0c) zeroes
+// vf18 / vf17 / vf15 / vf16 / vf30, loads vf5.x = dt (*35dee8), vf8 (a0 +c0) and vf29 (255s); its step 516810 (+18) reads
+// only vf5.x and vf30 of those. Per live particle (records of 0x170 at [a0 +14]; r15 = R - 0x10 ... the loads name R +10..+60):
+//   P.xyz = (P + 0) + V dt,  C = max((C + 0) + rate dt, 0),  V.xyz = (V + 0) + acc dt,  V.w -= dt,  A.w += dt
+// stored: P, C to the output (a2, a2 +10), A to +50, P to +10, V to +30, C to +20. The prepare's other registers are kept
+// in no native state (nothing reads them), so those sites are retired after their source checks.
+struct SnowEmitterState{bool prepared=false;uint32_t emitter=0,dt=0,record=0,output=0;unsigned stage=0;VuWords p{},v{},acc{},a{},c{},rate{};};
+SnowEmitterState &snowEmitterState(const Runtime *rt){static std::map<const Runtime *,SnowEmitterState> m;return m[rt];}
+bool nativeSnowEmitter(R5900Context *c,Runtime *rt,uint32_t pc){
+    struct Site{uint32_t pc,word;char role;};
+    static constexpr Site sites[]={
+        {0x516dc8,0x4bd2033c,'0'},{0x516dcc,0x4bd1033c,'0'},{0x516de0,0x48a32800,'d'},{0x516de8,0xd8680000,'g'},{0x516e24,0x4be00798,'0'},
+        {0x516e2c,0xd87d0000,'k'},{0x516e30,0x4bcf033c,'0'},{0x516e34,0x4be00418,'0'},
+        {0x516a40,0xd9c10000,'P'},{0x516a44,0xd9a20000,'V'},{0x516a48,0xd9830000,'G'},{0x516a4c,0xd9640000,'A'},{0x516a50,0xd9460000,'C'},{0x516a58,0xd8e70000,'R'},
+        {0x516a60,0x4bc00abc,'-'},{0x516a64,0x4bc51048,'-'},{0x516a68,0x4bfe32bc,'-'},{0x516a6c,0x4be53988,'-'},{0x516a70,0x4bc012bc,'-'},{0x516a74,0x4bc51888,'-'},
+        {0x516a78,0x4a251084,'-'},{0x516a7c,0x4be03190,'-'},{0x516a80,0x4a252100,'x'},
+        {0x516a88,0xf8c10000,'1'},{0x516a8c,0xf8c60010,'2'},{0x516a90,0xf9640000,'3'},{0x516a94,0xf9c10000,'4'},{0x516a98,0xf9a20000,'5'},{0x516a9c,0xf9460000,'6'}};
+    if(pc<0x516a40 || pc>0x516e34 || !rt)return false;
+    const Site *site=nullptr;for(const auto &s:sites)if(s.pc==pc){site=&s;break;}
+    if(!site)return false;
+    uint32_t word=0;if(const auto *q=rt->memory.hostPointer(pc,4))std::memcpy(&word,q,4);
+    if(word!=site->word)return false;   // another overlay at these addresses
+    auto &st=snowEmitterState(rt);
+    const auto fail=[&](const char *what){st=SnowEmitterState{};throw std::runtime_error(std::format("native snow emitter at {:x}: {}",pc,what));};
+    const auto reg=[&](unsigned r){return c->r[r].uw[0];};
+    const auto field=[&](uint32_t at){const auto *q=rt->memory.hostPointer(at,4);if(!q)fail("scalar field outside RAM");uint32_t v;std::memcpy(&v,q,4);return v;};
+    const auto address=[&]{return reg((word>>21)&31)+uint32_t(int32_t(int16_t(word&0xffff)));};
+    const auto put=[&](uint32_t at,const VuWords &v){std::memcpy(record(rt,at,16),v.data(),16);};
+    struct ArithmeticScope{unsigned saved=_mm_getcsr();~ArithmeticScope(){_mm_setcsr(saved);}} arithmetic;
+    if(pc>=0x516dc8){
+        if(field(reg(4))!=0x17c970)fail("prepare outside class 17c970");
+        if(pc==0x516dc8){st=SnowEmitterState{};st.emitter=reg(4);}
+        else if(st.emitter!=reg(4))fail("prepare order");
+        if(site->role=='d'){if(reg(3)!=field(0x35dee8))fail("timestep source");st.dt=reg(3);}
+        if(site->role=='g' && reg(3)!=reg(4)+0xc0)fail("drift source");
+        if(site->role=='k' && reg(3)!=reg(29))fail("255s source");
+        if(pc==0x516e34){if(!st.dt && field(0x35dee8))fail("prepare without its timestep");st.prepared=true;}
+        return true;
+    }
+    if(!st.prepared || reg(4)!=st.emitter)fail("step outside its prepared emitter");
+    const uint32_t R=reg(15);
+    switch(site->role){
+    case 'P':
+        if(st.stage!=0 && st.stage!=20)fail("particle loads inside a step");
+        if(R+0x10!=reg(14) || reg(13)!=R+0x30 || reg(12)!=R+0x40 || reg(11)!=R+0x50 || reg(10)!=R+0x20)fail("particle field registers");
+        st.record=R;st.output=reg(6);st.p=vuWords(rt,address());st.stage=1;return true;
+    case 'V':if(st.stage!=1 || address()!=st.record+0x30)fail("load order");st.v=vuWords(rt,address());st.stage=2;return true;
+    case 'G':if(st.stage!=2 || address()!=st.record+0x40)fail("load order");st.acc=vuWords(rt,address());st.stage=3;return true;
+    case 'A':if(st.stage!=3 || address()!=st.record+0x50)fail("load order");st.a=vuWords(rt,address());st.stage=4;return true;
+    case 'C':if(st.stage!=4 || address()!=st.record+0x20)fail("load order");st.c=vuWords(rt,address());st.stage=5;return true;
+    case 'R':if(st.stage!=5 || address()!=st.record+0x60)fail("load order");st.rate=vuWords(rt,address());st.stage=6;return true;
+    case '-':if(st.stage<6 || st.stage>13)fail("arithmetic order");++st.stage;return true;
+    case 'x':{
+        if(st.stage!=14)fail("arithmetic order");
+        const uint32_t dt=st.dt;
+        for(unsigned i=0;i<3;++i)st.p[i]=vuAdd(vuAdd(st.p[i],0),vuMul(st.v[i],dt));
+        for(unsigned i=0;i<4;++i)st.c[i]=bozo::ps2f::max(vuAdd(vuAdd(st.c[i],0),vuMul(st.rate[i],dt)),0);
+        for(unsigned i=0;i<3;++i)st.v[i]=vuAdd(vuAdd(st.v[i],0),vuMul(st.acc[i],dt));
+        st.v[3]=vuSub(st.v[3],dt);st.a[3]=vuAdd(st.a[3],dt);st.stage=15;return true;}
+    default:{
+        const unsigned k=unsigned(site->role-'1');
+        if(st.stage!=15+k)fail("store order");
+        static constexpr uint32_t offsets[6]={0,0x10,0x50,0x10,0x30,0x20};
+        const uint32_t expected=k<2?st.output+offsets[k]:st.record+offsets[k];
+        if(address()!=expected)fail("store address");
+        put(address(),k==0||k==3?st.p:k==1||k==5?st.c:k==2?st.a:st.v);
+        st.stage=k==5?20:st.stage+1;return true;}
+    }
+}
+// Snow shift (mod047 516b00, called from class 17c870's producer 514ec0 at 5152a4): vf1 = the delta at a1, then for each
+// live particle of emitter a0 (records of 0x170 at [a0 +14]) its position R +10 gets xyz += delta, stored back; the EE
+// code around wraps the result into the box. Four loops (by the delta's signs) use the same load / ADD.xyz / store triplet.
+struct SnowShiftState{bool ready=false;uint32_t emitter=0,at=0;VuWords delta{},point{};unsigned stage=0;};
+SnowShiftState &snowShiftState(const Runtime *rt){static std::map<const Runtime *,SnowShiftState> m;return m[rt];}
+bool nativeSnowShift(R5900Context *c,Runtime *rt,uint32_t pc){
+    struct Site{uint32_t pc,word;char role;};
+    static constexpr Site sites[]={{0x516b00,0xd8a10000,'D'},{0x516b5c,0xd8a20000,'L'},{0x516b60,0x4bc110a8,'+'},{0x516b64,0xf8a20000,'S'},{0x516bdc,0xd9220000,'L'},
+        {0x516be0,0x4bc110a8,'+'},{0x516be4,0xf9220000,'S'},{0x516c9c,0xd8a20000,'L'},{0x516ca0,0x4bc110a8,'+'},{0x516ca4,0xf8a20000,'S'},{0x516d1c,0xd9220000,'L'},
+        {0x516d20,0x4bc110a8,'+'},{0x516d24,0xf9220000,'S'}};
+    if(pc<0x516b00 || pc>0x516d24 || !rt)return false;
+    const Site *site=nullptr;for(const auto &s:sites)if(s.pc==pc){site=&s;break;}
+    if(!site)return false;
+    uint32_t word=0;if(const auto *q=rt->memory.hostPointer(pc,4))std::memcpy(&word,q,4);
+    if(word!=site->word)return false;   // another overlay at these addresses
+    auto &st=snowShiftState(rt);
+    const auto fail=[&](const char *what){st=SnowShiftState{};throw std::runtime_error(std::format("native snow shift at {:x}: {}",pc,what));};
+    const auto reg=[&](unsigned r){return c->r[r].uw[0];};
+    const auto address=[&]{return reg((word>>21)&31)+uint32_t(int32_t(int16_t(word&0xffff)));};
+    struct ArithmeticScope{unsigned saved=_mm_getcsr();~ArithmeticScope(){_mm_setcsr(saved);}} arithmetic;
+    switch(site->role){
+    case 'D':{uint32_t cls=0;std::memcpy(&cls,record(rt,reg(4),16),4);if(cls!=0x17c970)fail("shift outside class 17c970");
+        st=SnowShiftState{};st.ready=true;st.emitter=reg(4);st.delta=vuWords(rt,address());return true;}
+    case 'L':{if(!st.ready || st.stage!=0)fail("point load order");   // a0 is reused as the live mask
+        const uint32_t base=[&]{uint32_t v=0;std::memcpy(&v,record(rt,st.emitter+0x10,16)+4,4);return v;}();
+        if(address()<base+0x10 || (address()-base-0x10)%0x170)fail("point outside the records");
+        st.at=address();st.point=vuWords(rt,st.at);st.stage=1;return true;}
+    case '+':if(st.stage!=1)fail("shift order");for(unsigned i=0;i<3;++i)st.point[i]=vuAdd(st.point[i],st.delta[i]);st.stage=2;return true;
+    default:if(st.stage!=2 || address()!=st.at)fail("store order");std::memcpy(record(rt,st.at,16),st.point.data(),16);st.stage=0;return true;
+    }
 }
 bool nativeProgramEmitter(R5900Context *c,Runtime *rt,uint32_t pc){
     const auto canonical=programCanonical(pc);
@@ -9707,6 +9816,9 @@ bool retiredEmitterHookWords(R5900Context *,Runtime *rt,uint32_t pc){
         {0x41006c,0xf8520000},{0x410070,0xf85d0010},{0x4100b0,0x4bd1033c},{0x4100b4,0x4be00798},{0x4100c8,0x48a32800},{0x4100d0,0xd8720000},{0x4100d4,0xd87d0010},
         {0x41023c,0xf8520000},{0x410240,0xf85d0010},{0x41027c,0x4bd1033c},{0x410280,0x4be00798},{0x410294,0x48a32800},{0x41029c,0xd8720000},{0x4102a0,0xd87d0010},
         {0x41091c,0xf8520000},{0x410920,0xf85d0010},{0x41095c,0x4bd1033c},{0x410960,0x4be00798},{0x410974,0x48a32800},{0x41097c,0xd8720000},{0x410980,0xd87d0010},
+        // mod047's copies (chapter 4's snowfield map 468): 51d6f0 / 51d880, 245540 / 2456d0 at +2d81b0.
+        {0x51d7fc,0xf8520000},{0x51d800,0xf85d0010},{0x51d840,0x4bd1033c},{0x51d844,0x4be00798},{0x51d858,0x48a32800},{0x51d860,0xd8720000},{0x51d864,0xd87d0010},
+        {0x51d9cc,0xf8520000},{0x51d9d0,0xf85d0010},{0x51da0c,0x4bd1033c},{0x51da10,0x4be00798},{0x51da24,0x48a32800},{0x51da2c,0xd8720000},{0x51da30,0xd87d0010},
         // the slim emitter's helpers (291140): 2994b0 / 299640, 298dd0 / 298f60 at +6e0.
         {0x2995bc,0xf8520000},{0x2995c0,0xf85d0010},{0x299600,0x4bd1033c},{0x299604,0x4be00798},{0x299618,0x48a32800},{0x299620,0xd8720000},{0x299624,0xd87d0010},
         {0x29978c,0xf8520000},{0x299790,0xf85d0010},{0x2997cc,0x4bd1033c},{0x2997d0,0x4be00798},{0x2997e4,0x48a32800},{0x2997ec,0xd8720000},{0x2997f0,0xd87d0010},
@@ -12256,7 +12368,7 @@ bool nativeMathInstruction(uint8_t *,R5900Context *c,Runtime *rt,uint32_t pc){
     default:
         // Inlined-block recognisers last: they read code around the PC, so
         // only sites no specific handler claimed pay for that scan.
-        return CLAIM(nativeBoundsFold) || CLAIM(nativeConeTargets) || CLAIM(nativeBattleBox) || CLAIM(nativeSlotBlend) || CLAIM(nativeSlotCarry) || CLAIM(nativeSlotTurnPoint) || CLAIM(nativeVectorSlerp) || CLAIM(nativeSolverRegisters) || CLAIM(nativeSolver490f30) || CLAIM(nativeSegmentPair) || CLAIM(nativeTriangleProject) || CLAIM(nativeTriangleOverlap) || CLAIM(nativeParticleStep) || CLAIM(nativeParticleBox) || CLAIM(nativeTrailEmitter) || CLAIM(nativeProgramEmitter) || CLAIM(nativeSimpleEmitter) || CLAIM(nativeLinearEmitter) || CLAIM(nativeCameraOffset) || CLAIM(nativeCollisionShape) || CLAIM(nativeHeightNormals) || CLAIM(nativeSpriteMove) || CLAIM(nativeRowPoints) || CLAIM(nativeRowEmitter) || CLAIM(nativeEmitterClock) || CLAIM(nativeConstantStore) || CLAIM(nativeLengthIdiom) || CLAIM(nativeMacroIdiom) || CLAIM(nativeInverseIdiom) || nativeQuaternionIdiom(c,rt,pc);
+        return CLAIM(nativeBoundsFold) || CLAIM(nativeConeTargets) || CLAIM(nativeBattleBox) || CLAIM(nativeSlotBlend) || CLAIM(nativeSlotCarry) || CLAIM(nativeSlotTurnPoint) || CLAIM(nativeVectorSlerp) || CLAIM(nativeSolverRegisters) || CLAIM(nativeSolver490f30) || CLAIM(nativeSegmentPair) || CLAIM(nativeTriangleProject) || CLAIM(nativeTriangleOverlap) || CLAIM(nativeParticleStep) || CLAIM(nativeParticleBox) || CLAIM(nativeTrailEmitter) || CLAIM(nativeProgramEmitter) || CLAIM(nativeSnowEmitter) || CLAIM(nativeSnowShift) || CLAIM(nativeSimpleEmitter) || CLAIM(nativeLinearEmitter) || CLAIM(nativeCameraOffset) || CLAIM(nativeCollisionShape) || CLAIM(nativeHeightNormals) || CLAIM(nativeSpriteMove) || CLAIM(nativeRowPoints) || CLAIM(nativeRowEmitter) || CLAIM(nativeEmitterClock) || CLAIM(nativeConstantStore) || CLAIM(nativeLengthIdiom) || CLAIM(nativeMacroIdiom) || CLAIM(nativeInverseIdiom) || nativeQuaternionIdiom(c,rt,pc);
     }
 }
 #undef CLAIM

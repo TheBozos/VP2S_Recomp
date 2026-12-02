@@ -553,6 +553,13 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
     const bool ramAlias=segment==0 || segment==0x20000000u || segment==0x30000000u || segment==0x80000000u || segment==0xa0000000u;
     const auto work=ramAlias && !(offset&15) && offset>=0x100000 && offset<=0x2000000-0x68?NativeAssets::address(candidate):0;
     const bool working=work && work!=model && word(work+0x34)==count && word(work+0x60)==word(model+0x60) && word(work+0x64)==word(model+0x64);
+    // The bone palette's matrices, each read from guest RAM once per capture (the palette does not change while the model
+    // is captured; every vertex used to read its bones' 64 bytes again, twice per bone: position and normal).
+    thread_local std::vector<Mat> boneMatrices;thread_local std::vector<uint8_t> boneRead;
+    boneRead.assign(boneCount,0);if(boneMatrices.size()<boneCount)boneMatrices.resize(boneCount);
+    const auto bone=[&](uint32_t index)->const Mat &{
+        if(!boneRead[index]){boneMatrices[index]=value<Mat>(rt,palette+64*index);boneRead[index]=1;}
+        return boneMatrices[index];};
     const auto manager=word(0x35de38);uint32_t cursor=model+0x60,block=0;
     std::array<uint32_t,11> material{0,1,1,0,0,0,0,0,1,0,1};
     for(unsigned i=0;i<count;++i){uint32_t mesh;
@@ -806,7 +813,7 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
             throw std::runtime_error("native generated mesh without normals drawn with a path that reads them");
         const auto skinned=[&](size_t k,std::array<float,3> p,float w){
             const auto transform=[&](int32_t address){if(address<0x290 || ((address-0x290)&3) || uint32_t((address-0x290)/4)>=boneCount)throw std::runtime_error("native vertex bone outside palette");
-                const auto mtx=value<Mat>(rt,palette+64*((address-0x290)/4));std::array<float,3> result{};
+                const auto &mtx=bone(uint32_t((address-0x290)/4));std::array<float,3> result{};
                 // Bone palette is three row vectors followed by translation.
                 for(unsigned c=0;c<3;++c)result[c]=mtx[c]*p[0]+mtx[4+c]*p[1]+mtx[8+c]*p[2]+mtx[12+c]*w;return result;};
             if(palette && m.has(2))return transform(int32_t(m.vertices[k].p[3]));

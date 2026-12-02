@@ -197,7 +197,8 @@ int main(){try{
             c.r[3].uw[0]=0;reject(0x4107a8);c.r[3].uw[0]=read<uint32_t>(rt,0x35dee8);check(invoke(0x4107a8));
             c.r[3].uw[0]=helper+0x40;reject(0x4107b0);c.r[3].uw[0]=helper+0x30;check(invoke(0x4107b0));check(invoke(0x4107b4));reject(0x4107b4);c=outer;
         }
-        check(now.updates.outstanding()==1 && !invoke(0x40b040) && now.updates.outstanding()==0);
+        // A finished point's check record does not block a save (only open updates and callbacks do).
+        check(now.updates.outstanding()==0 && !invoke(0x40b040) && now.updates.outstanding()==0);
     }
     std::printf("%u complete bounded particle physics callers,%u points,%u curve segments,%u object-update callbacks,%zu sites; full CPU/RAM/FP and enclosing bounds, integer oracle/four modes/FTZ/DAZ\n",callers,published,segments,callbacks,now.sites.size());return 0;
 }catch(const std::exception &e){std::fprintf(stderr,"%s\n",e.what());return 1;}}

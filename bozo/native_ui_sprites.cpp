@@ -81,7 +81,10 @@ void NativeUiSprites::colour(uint32_t stack,uint32_t colour){
 }
 void NativeUiSprites::corner(uint32_t stack,unsigned index,int32_t x,int32_t y,const std::array<float,4> &uv){
     auto &build=spriteBuilds.at(stack);
-    if(index>3 || build.mask!=(1u<<index)-1 || x<0 || x>65535 || y<0 || y>65535)throw std::runtime_error("native button corner escaped its scalar routine");
+    if(index>3 || build.mask!=(1u<<index)-1)throw std::runtime_error(std::format("native button corner escaped its scalar routine (corner {} of mask {:x}: {}, {})",index,build.mask,x,y));
+    // XYZ2 keeps the low 16 bits of each coordinate, as the GS does: world-map labels off the screen (y = -1409, -129751;
+    // chapter 5) land far outside the drawing area and are not seen.
+    x&=0xffff;y&=0xffff;
     if(!index){for(float f:uv)if((std::bit_cast<uint32_t>(f)&0x7f800000)==0x7f800000)throw std::runtime_error("nonfinite native button UV");build.sprite.uv=uv;}
     build.sprite.fixedCorners[index]={x,y};build.mask|=1u<<index;
 }

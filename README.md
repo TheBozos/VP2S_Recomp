@@ -81,6 +81,8 @@ Chapters 1 and 2 played through on the runner (2026-12-01), from the Lost Forest
 | The Dragon Orb's altar (end of chapter 3) | Chapter 4 opens in Valhalla |
 | ![Magic circle](docs/screenshots/ch4_circle.jpg) | ![Crystal](docs/screenshots/ch4_crystal.jpg) |
 | Chapter 4's climax | Two valkyries cannot coexist (end of chapter 4) |
+| ![Heimdall](docs/screenshots/heimdall.jpg) | ![Odin](docs/screenshots/odin.jpg) |
+| Heimdall, at the gates of Asgard (chapter 5) | Odin's throne room, Asgard |
 
 ## Goal: a PC port, not an emulator
 

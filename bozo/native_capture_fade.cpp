@@ -137,8 +137,15 @@ std::optional<bool> nativeCaptureFadeInstruction(R5900Context *c,Runtime *rt,uin
             draw.trailAlpha=uint8_t(int32_t(alpha));
         }
         // The image claimed at capture and copied at the fade's first builder.
-        const auto image=fades.image(object);
-        if(!image)throw std::runtime_error("native capture fade drawn before its copy");
+        auto image=fades.image(object);
+        if(!image){
+            // Snapshots are not part of save states: a state saved while a capture fade (or the frozen pause frame) was up
+            // reloads with the fade past its capture (chapter 5, after event 519). The snapshot is taken now from the frame on
+            // screen, as the capture would have.
+            fades.capture(object);image=fades.pendingCopy(object);if(!image)throw std::runtime_error("native capture fade has no snapshot slot");
+            owner->copyNativeFrameToImage(*image);
+            std::fprintf(stderr,"[vp2s:fade] fade %x drawn without its capture (a loaded state): snapshot taken from the current frame\n",object);
+        }
         draw.image=*image;fades.build(draw);
         return false;
     }

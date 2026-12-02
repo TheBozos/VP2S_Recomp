@@ -24,7 +24,12 @@ uint32_t word(Runtime *rt,uint32_t at){
     return value<uint32_t>(rt->memory.hostPointer(at,4),0);
 }
 float number(float v){const auto b=std::bit_cast<uint32_t>(v),m=b&0x7fffffff;
-    if(m>=0x7f800000 || (m && m<0x00800000) || std::abs(v)>1.e8f)throw std::runtime_error(std::format("unqualified native particle draw input {:08x}",b));return v;
+    if(m>=0x7f800000 || (m && m<0x00800000) || std::abs(v)>1.e8f)throw std::runtime_error(std::format("unqualified native particle draw input {:08x}",b));return v;}
+// A point's position: any finite value. A runaway point far away (Surts Volcano map 135: x -1.7e19 from velocities ~1e21, the
+// game's own) projects far outside the screen, where the guard band drops its triangles as the VU program's clip test does;
+// NaN, infinity and denormals still stop.
+float position(float v){const auto b=std::bit_cast<uint32_t>(v),m=b&0x7fffffff;
+    if(m>=0x7f800000 || (m && m<0x00800000))throw std::runtime_error(std::format("unqualified native particle position {:08x}",b));return v;
 }
 using Mat=std::array<float,16>;
 Mat product(const Mat &a,const Mat &b){Mat out{};for(unsigned row=0;row<4;++row)for(unsigned column=0;column<4;++column)for(unsigned k=0;k<4;++k)out[row*4+column]+=a[row*4+k]*b[k*4+column];return out;}
@@ -261,7 +266,7 @@ NativeModelSubmission NativeParticleDraws::capture(Runtime *rt,NativeAssets &ass
             auto *records=record(rt,cursor+0x20,count*48);
             std::array<bozo::render::Vertex,48> strip;std::array<bool,48> outside;
             for(unsigned p=0;p<count;++p){const auto *point=records+48*p;
-                std::array<float,4> position=value<std::array<float,4>>(point,0);for(unsigned j=0;j<3;++j)number(position[j]);position[3]=1;
+                std::array<float,4> position=value<std::array<float,4>>(point,0);for(unsigned j=0;j<3;++j)vp2s::position(position[j]);position[3]=1;
                 const auto eye=transform(toView,position);auto &v=strip[p];v.x=eye[0];v.y=eye[1];v.z=eye[2];
                 v.rgba=variant && !p?(chunk?0u:staleColour):pointColour(point,nullptr);v.fog=1;
                 if(fog){const auto clip=transform(camera->screen,eye);if(!(clip[3]!=0))throw std::runtime_error("native particle strip vertex at w = 0");
@@ -308,7 +313,7 @@ NativeModelSubmission NativeParticleDraws::capture(Runtime *rt,NativeAssets &ass
                 throw std::runtime_error(std::format("unported/incomplete native particle point group (count {} extent {})",count,extent));
             auto *records=record(rt,cursor+0x20,count*48);
             for(unsigned p=0;p<count;++p){const auto *point=records+48*p;
-                std::array<float,4> position=value<std::array<float,4>>(point,0);for(unsigned j=0;j<3;++j)number(position[j]);position[3]=1;
+                std::array<float,4> position=value<std::array<float,4>>(point,0);for(unsigned j=0;j<3;++j)vp2s::position(position[j]);position[3]=1;
                 const auto eye=transform(toView,position);
                 bozo::render::Vertex centre;centre.x=eye[0];centre.y=eye[1];centre.z=eye[2];if(outsideGuard(centre))continue;   // ADC
                 const auto clip=transform(camera->screen,eye);if(!(clip[3]!=0))throw std::runtime_error("native particle point at w = 0");
@@ -348,7 +353,7 @@ NativeModelSubmission NativeParticleDraws::capture(Runtime *rt,NativeAssets &ass
                 // T runs from v0 by (v1 - v0) / (group - 1) per point (DIV 0980, ADDw.y 0b70 / 0d50).
                 const float step=plain?0.f:(v1-v0)*(1.f/float(group-1));
                 std::array<std::array<float,4>,48> eye;
-                for(unsigned i=0;i<group;++i){std::array<float,4> position=value<std::array<float,4>>(start+48*i,0);for(unsigned j=0;j<3;++j)number(position[j]);position[3]=1;eye[i]=transform(toView,position);}
+                for(unsigned i=0;i<group;++i){std::array<float,4> position=value<std::array<float,4>>(start+48*i,0);for(unsigned j=0;j<3;++j)vp2s::position(position[j]);position[3]=1;eye[i]=transform(toView,position);}
                 std::array<bozo::render::Vertex,96> strip;std::array<bool,96> outside;float t=v0;
                 for(unsigned i=0;i<group;++i){const auto *point=start+48*i;const auto &e=eye[i];
                     // Direction in eye xy (z = 0): first - next at the start (0a20), last - ... at the end
@@ -400,7 +405,7 @@ NativeModelSubmission NativeParticleDraws::capture(Runtime *rt,NativeAssets &ass
         if(!count || count>48 || extent!=count*3+2 || (tilted?group!=1:(!group || group>48)) || count>total-seen || uint64_t(cursor)+32+48*count>uint64_t(base)+span)throw std::runtime_error(std::format("unported/incomplete native particle quad group (count {} extent {} group {} seen {} of {}, mode {})",count,extent,group,seen,total,int(owner[0xaff])));
         auto *points=record(rt,cursor+0x20,count*48);
         for(unsigned p=0;p<count;++p){const auto *point=points+48*p;const auto kind=uint64_t(value<uint32_t>(point,44))+uint64_t(pass)*m.stride;if(kind>=m.kinds)throw std::runtime_error("native particle sprite kind outside template");auto *shape=kindData+0xc0+80*kind;
-            std::array<float,4> position=value<std::array<float,4>>(point,0);for(unsigned i=0;i<3;++i)number(position[i]);position[3]=1;const auto eye=transform(toView,position);
+            std::array<float,4> position=value<std::array<float,4>>(point,0);for(unsigned i=0;i<3;++i)vp2s::position(position[i]);position[3]=1;const auto eye=transform(toView,position);
             const auto angle=number(value<float>(point,32))+angleOffset[0],sx=number(value<float>(point,36))+angleOffset[1],sy=number(value<float>(point,40)),c=std::cos(angle),s=std::sin(angle);
             const float x[2]={number(value<float>(shape,0)),number(value<float>(shape,16))},y[2]={number(value<float>(shape,4)),number(value<float>(shape,20))};
             if(value<uint32_t>(shape,40)!=0x3f800000 || value<uint32_t>(shape,56)!=0x3f800000)throw std::runtime_error("unported native particle projective texture coordinates");

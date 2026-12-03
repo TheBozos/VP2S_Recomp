@@ -1,6 +1,7 @@
 #include "native_camp_cheats.h"
 #include "native_cheats.h"
 #include "native_warp.h"
+#include "native_settings_tabs.h"
 #include <array>
 #include <algorithm>
 #include <cstdlib>
@@ -280,6 +281,7 @@ void applyCampCheatsTable(Runtime *rt){
     if(count!=(on?9u:8u)){put(rt,row+4,on?0xd7u:0xbeu);put(rt,row+8,on?9u:8u);}
 }
 std::optional<bool> nativeCampCheatsInstruction(R5900Context *c,Runtime *rt,uint32_t pc){
+    if(settingsTabsSite(pc))return nativeSettingsTabsInstruction(c,rt,pc);   // the Settings page's Video / Quit tabs (mod017)
     if(pc!=camp::kSetupSite && pc!=camp::kTextSite && pc!=camp::kActionSite && pc!=camp::kRowSite && pc!=camp::kSwitchRowSite && pc!=camp::kModeSite &&
        pc!=camp::kSealSetupSite && pc!=camp::kScrollSite && pc!=camp::kTextIdSite)
         return std::nullopt;
@@ -347,6 +349,8 @@ std::optional<bool> nativeCampCheatsInstruction(R5900Context *c,Runtime *rt,uint
         // 463ba0 `addu a0, v1, v0` / 463f44 `addu v1, v1, a1`: the layout row of +2088 (table + 16 * variant).
         const bool first=pc==camp::kRowSite;const auto menu=c->r[first?19:4].uw[0];
         const uint32_t variant=word(rt,menu+0x2088);
+        if(variant==6)   // the Settings tabs: five with Video and Quit (native_settings_tabs.h)
+            if(const auto row=settingsTabsRow(rt,menu)){c->r[first?4:3].ud[0]=*row;return true;}
         if(variant!=camp::kVariant && variant!=camp::kEinVariant)return false;
         c->r[first?4:3].ud[0]=variant==camp::kVariant?camp::kRow:camp::kEinRow;
         return true;
@@ -359,6 +363,7 @@ std::optional<bool> nativeCampCheatsInstruction(R5900Context *c,Runtime *rt,uint
         return false;
     }
     // 2f07dc `sw v0, 0xfc(s2)`: element s2's string (v0) for bank s3, id s1 (2f1880's answer).
+    if(settingsTabsText(c,rt))return false;
     const auto element=c->r[18].uw[0],id=c->r[17].uw[0],bank=c->r[19].uw[0];
     uint32_t campObject;
     if(!word(rt,camp::kCampSlot,campObject) || !ourCamp(rt,campObject))return false;

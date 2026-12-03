@@ -1162,6 +1162,10 @@ MOD023_SHOP_SITES=(0x4a3644,0x4a38c4,0x4a38d0,0x4a3904,0x4a393c,0x4a3964,0x4a399
                    0x4a4618,0x4a4894,0x4a4898,0x4a48dc,0x4a48f8,0x4a4920,0x4a493c,0x4a4b94,
                    0x4a4cc0,0x4a4cc8,0x4a4d1c,0x4a4d50,0x4a4d58,0x4a4d84,0x4a4d8c,0x4a4dc0,0x4a4dc8,0x4a4ddc,0x4a4dfc,0x4a4e0c,0x4a4e34)
 MOD024_SPRING_SITES=(0x4a38e0,0x4a3b90,0x4a3b98,0x4a3be8,0x4a3c38,0x4a3c60,0x4a3c90,0x4a3cc0)
+# The Settings page (mod017) sites and their instruction words (bozo/native_settings_tabs.cpp).
+MOD017_SETTINGS_SITES=((0x495bec,0x24020003),(0x495c84,0x8e250020),(0x495ca0,0xac832088),(0x495ca8,0xac822090),(0x495cb0,0x8e220068),
+                       (0x496028,0x8e23001c),(0x4961d8,0x24020003),(0x496268,0x8e23001c),(0x497154,0x8e022970),(0x497160,0xae052970),
+                       (0x4976c0,0x8c832930),(0x4988d4,0x8c842970),(0x498fa4,0x8c852970),(0x499898,0xae402970))
 
 
 def overlay_native_sites(name,data):
@@ -1278,6 +1282,15 @@ def overlay_native_sites(name,data):
             s=next(s for s in segments if s[0]==1 and s[2]<=pc<pc+4<=s[2]+s[4])
             if int.from_bytes(data[s[1]+pc-s[2]:s[1]+pc-s[2]+4],'little')!=expected:raise ValueError('USA mod164 work-stack site mismatch')
         return 'native 0x5342fc\nnative 0x534300\n'
+    if name=='mod017':
+        # The Settings page's Video and Quit tabs (bozo/native_settings_tabs.cpp): its state machine 495760 (tab list,
+        # sub-list, questions), the panel's tab switch 497140, the Game page's build 497670, the values' write 4988b0 and
+        # read 498fa0, the panel's set-up 4995b0.
+        _,segments,_=elf_parts(data)
+        for pc,expected in MOD017_SETTINGS_SITES:
+            s=next(s for s in segments if s[0]==1 and s[2]<=pc<pc+4<=s[2]+s[4])
+            if int.from_bytes(data[s[1]+pc-s[2]:s[1]+pc-s[2]+4],'little')!=expected:raise ValueError('USA settings page site mismatch')
+        return ''.join(f'native 0x{pc:x}\n' for pc,_ in MOD017_SETTINGS_SITES)
     if name!='mod001':return ''
     overlay_adaptations(name,data)
     # Depth blur publication: draw method 1ffe70 at its enqueue call 1ffe84 (delay slot 1ffe88)

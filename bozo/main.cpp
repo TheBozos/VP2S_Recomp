@@ -50,6 +50,7 @@
 #include "native_entry_capture.h"
 #include "native_trail.h"
 #include "native_camp_cheats.h"
+#include "native_settings_tabs.h"
 #include "native_spr_writer.h"
 #include "native_ui_text.h"
 #include "native_screen_zoom.h"
@@ -1717,6 +1718,25 @@ int main(int argc,char **argv) {
                     const float want=on?4.f/3.f*std::ceil(640.f*vp2s::kWideFactor/2)*2/640.f:0.f;
                     if(want!=aspect){bozo::app::setPictureAspect(want);aspect=want;}
                 };}
+            // The game's Settings page: Video (the window's settings, applied and saved as the Video tab's Apply) and Quit
+            // (bozo/native_settings_tabs.h). The hidden test window keeps its video.ini: no Video changes there.
+            if(!hiddenWindow)vp2s::setSettingsVideoBridge(
+                []()->std::optional<vp2s::SettingsVideo>{
+                    const auto shared=bozo::app::video::shared();if(!shared.open)return std::nullopt;
+                    const auto &a=shared.applied;
+                    return vp2s::SettingsVideo{.widescreen=a.widescreen,.fullscreen=a.mode!=bozo::app::video::WindowMode::Windowed,.smooth=a.frameRate!=0,
+                        .antiAliasing=a.antiAliasing>0,.textureFilter=a.textureSmoothing>0,.pauseInBackground=a.pauseInBackground};},
+                [](const vp2s::SettingsVideo &v){
+                    const auto shared=bozo::app::video::shared();if(!shared.open)return;
+                    auto s=shared.applied;using bozo::app::video::WindowMode;
+                    s.widescreen=v.widescreen;
+                    if(v.fullscreen!=(s.mode!=WindowMode::Windowed))s.mode=v.fullscreen?WindowMode::Borderless:WindowMode::Windowed;
+                    if(v.smooth!=(s.frameRate!=0))s.frameRate=v.smooth?-1:0;
+                    if(v.antiAliasing!=(s.antiAliasing>0))s.antiAliasing=v.antiAliasing?4:0;
+                    if(v.textureFilter!=(s.textureSmoothing>0))s.textureSmoothing=v.textureFilter?16:0;
+                    s.pauseInBackground=v.pauseInBackground;
+                    bozo::app::video::post(s,true);});
+            vp2s::setSettingsQuit([&host]{host.native.requestStop();});
             // F2 > Cheats: applied on the game's thread by the native sites (bozo/native_cheats.cpp).
             // The camp menu's Cheats entry is on in the window unless VP2S_CHEAT_MENU says otherwise.
             if(!std::getenv("VP2S_CHEAT_MENU"))vp2s::nativeCheats().campEntry=true;

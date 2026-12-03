@@ -2892,6 +2892,32 @@ along the horizon (rows 270..282: about 213 grey, PCSX2 cyan 225/247/242).
 - Battle 0x18 at 63480 / 63720 is pixel-identical with and without the clear: the scene covers the frame.
 - **ctest:** 100/100.
 
+### The Settings page's Video and Quit tabs (2026-12-03, user: "In the settings")
+
+The title's SETTINGS and the camp's Settings run the same page: overlay **mod017** (0x495500..0x49c280), camp mode
+0xc (495580 makes the page object, class 16af50; 495760 is its state machine). The left list is the camp menu's list
+widget at layout variant 6 (Game / Environment / Controls, labels 0x2c..0x2e); the right panel (class 16af60,
+0x2990 bytes) builds a tab's rows from a table: 497670 (Game, table 49c020: y, label id, choices, count; choices are
+column, line, id), 4973e0 (Environment), 4971e0 (Controls). Values live at panel +2938 + 4 row; 498fa0 reads them from the
+game's settings, 4988b0 writes them back at each change. States: 1/2 the tab list, 3/4 the sub-list (Change / Undo /
+Default, variant tab + 6), 5/6 the panel edits, 7/8 Undo's question (bank +14, message 0x38), 9/10 Default's (0x39).
+
+With `bozo/native_settings_tabs.cpp` (on unless `VP2S_SETTINGS_TABS=0`) the list has five tabs:
+- **Video** is drawn by the Game page's builder with the port's table (panel +2970 is told 1; the real tab is kept in
+  port RAM 0x83000). Six two-way rows: Screen Size (Standard / Widescreen), Display (Window / Full Screen = borderless),
+  Frame Rate (Normal / Smooth = the monitor's refresh), Anti-aliasing (4x), Texture Filtering (16x), Pause When
+  Inactive?. Changes go to the window at once (`bozo::app::video::post`, saved to video.ini); Undo restores the values
+  from when Video was entered, Default the engine's defaults. Widescreen stays one setting with the game's own answer
+  (the window's frame hook).
+- **Quit** shows one line and, on Confirm, the game's own Yes / No question ("Quit the game?"); Yes ends the game
+  (`requestStop`, as closing the window), No returns to the tab list.
+- Sites (mod017, words checked in `tools/vp2_bozo_kernel.py`): 495bec (five-tab wrap), 495c84 / 495ca0 / 495ca8 /
+  495cb0 (Confirm), 496028 / 496268 (Undo / Default answered), 4961d8 (Quit's No), 497154 / 497160 (tab switch),
+  4976c0 (table), 4988d4 / 498fa4 (values), 499898 (panel set-up); the camp's row sites 463ba0 / 463f44 (variant 6:
+  five entries) and text site 2f07dc (labels, help lines, question, rows).
+- The panel's font has the camp encoding (letter - 0x1f, '?' 0x20, '-' 0x0b); the strings avoid colons and apostrophes.
+- The hidden test window and headless runs have no bridge: Video shows the defaults and changes nothing.
+
 ### The camp menu's Cheats entry (2026-11-30, user: "Real game entry")
 
 The cheats now have an entry in the game's own camp menu, below Data. It opens a Cheats list in the menu's own list

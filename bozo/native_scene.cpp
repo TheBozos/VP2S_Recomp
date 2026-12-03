@@ -52,7 +52,7 @@ NativeFrameTarget sourceTarget(Runtime *rt,uint32_t object){
     // 0x117b00 changes source scales without resizing the display fields.
     // The native Screen maps these source coordinates to the output viewport;
     // no physical field-copy surface or transfer needs to be reconstructed.
-    return {object,width,height,value<uint32_t>(r,0x3e74)};
+    return {.object=object,.width=width,.height=height,.clearColour=value<uint32_t>(r,0x3e74)};
 }
 }
 NativeFrameTarget NativeScene::beginComposition(Runtime *rt,uint32_t stack,uint32_t object){

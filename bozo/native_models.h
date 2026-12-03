@@ -22,8 +22,10 @@ struct NativeModelBatch {
     std::array<float,16> matrix;
     std::vector<bozo::render::Vertex> vertices;
     std::shared_ptr<const bozo::render::Texture> texture;
-    // Widescreen: drawn stretched to the shown width about the frame's centre (the title screen's sky and ground,
-    // whose meshes end just past the 4:3 frame), not seen further to the sides.
+    // Widescreen: also drawn first, stretched far to the sides without depth writes, under the frame's own draws: a
+    // backdrop where meshes ending just past the 4:3 frame leave the sides empty (the title screen's sky).
+    bool backdrop=false;
+    // Widescreen: drawn stretched to the shown width about the frame's centre (the title's sky and ground).
     bool stretch=false;
 };
 struct NativeModelSubmission {

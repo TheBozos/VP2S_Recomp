@@ -1135,10 +1135,11 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
             std::stable_sort(extra.begin(),extra.end(),[](const auto &x,const auto &y){return x.first<y.first;});   // table B runs in routine order
             for(auto &[slot,b]:extra)out.batches.push_back(std::move(b));}
     }
-    // The title screen (pack 21551000, part 1): its sky (models at +50 and +42450) and its ground (the untextured
-    // meshes of +44250, whose textured ones are the logo) end just past the 4:3 frame; widescreen stretches them.
+    // The title screen (pack 21551000, part 1): its sky (+50, +42450) and ground (the untextured meshes of +44250, whose
+    // textured ones are the logo) end just past the 4:3 frame: widescreen stretches them, over a backdrop of the first
+    // sky (+42450, drawn first) stretched further, so the ground's translucent edge never blends over the empty frame.
     if(const auto o=assets.origin(model-0x10,0x70);o && o->kind==AssetOrigin::Kind::Part && o->disc==0x21551000 && o->part==1)
-        for(auto &b:out.batches)b.stretch=o->offset==0x50 || o->offset==0x42450 || (o->offset==0x44250 && !b.texture);
+        for(auto &b:out.batches){b.stretch=o->offset==0x50 || o->offset==0x42450 || (o->offset==0x44250 && !b.texture);b.backdrop=o->offset==0x42450;}
     if(traceModels && shadowClass){
         std::fprintf(stderr,"[vp2s:shadow] object=%x light=%.4f,%.4f,%.4f faces=%zu/%zu\n",object,shadowLight[0],shadowLight[1],shadowLight[2],out.shadowIncrement.size()/3,out.shadowDecrement.size()/3);
         for(unsigned c=0;c<4;++c)std::fprintf(stderr,"[vp2s:shadow]  top col%u %.3f %.3f %.3f %.3f flat col%u %.3f %.3f %.3f %.3f\n",c,matrix[4*c],matrix[4*c+1],matrix[4*c+2],matrix[4*c+3],

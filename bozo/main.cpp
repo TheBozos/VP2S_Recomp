@@ -307,10 +307,15 @@ public:
         return vp2s::uiAnchors().shifts({box},frame->width,frame->displayWidth())[0].dx;}
     void drawModelBatches(const vp2s::NativeModelSubmission &submission){
         const auto &offscreen=scene.offscreenTarget();const float uiDx=offscreen?0.f:placedViewShift(submission.camera);
-        vp2s::UiPlace stretch;if(const auto t=scene.frameTarget();t && t->displayWidth()>t->width)stretch.scale=t->displayWidth()/t->width;
+        if(const auto t=scene.frameTarget();!offscreen && t && t->displayWidth()>t->width)for(const auto &batch:submission.batches)if(batch.backdrop){
+            constexpr float kBackdrop=4;   // the sky's lower edge at the picture's sides from near its middle
+            auto m=batch.matrix;for(unsigned j=0;j<4;++j)m[4*j]=kBackdrop*m[4*j]+2048.f*(1-kBackdrop)*m[4*j+3];
+            auto material=batch.material;material.depthWrite=false;
+            bozo::render::Renderer::instance().draw(material,m.data(),batch.vertices.data(),batch.vertices.size(),batch.texture);}
+        const float wide=[&]{const auto t=scene.frameTarget();return !offscreen && t && t->displayWidth()>t->width?t->displayWidth()/t->width:1.f;}();
         for(const auto &batch:submission.batches){
             if(!offscreen){
-                if(batch.stretch && stretch.scale!=1){auto m=batch.matrix;for(unsigned j=0;j<4;++j)m[4*j]=stretch.scale*m[4*j]+2048.f*(1-stretch.scale)*m[4*j+3];
+                if(batch.stretch && wide!=1){auto m=batch.matrix;for(unsigned j=0;j<4;++j)m[4*j]=wide*m[4*j]+2048.f*(1-wide)*m[4*j+3];
                     bozo::render::Renderer::instance().draw(batch.material,m.data(),batch.vertices.data(),batch.vertices.size(),batch.texture);continue;}
                 if(uiDx){auto m=batch.matrix;for(unsigned j=0;j<4;++j)m[4*j]+=uiDx*m[4*j+3];   // widescreen: a placed 2D view's anchor
                     bozo::render::Renderer::instance().draw(batch.material,m.data(),batch.vertices.data(),batch.vertices.size(),batch.texture);continue;}

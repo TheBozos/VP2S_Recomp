@@ -4,6 +4,7 @@
 #include "native_scene.h"
 #include "native_textures.h"
 #include "native_feedback.h"
+#include "native_asset_pack.h"
 #include "bozo/render/renderer.h"
 #include <array>
 #include <filesystem>
@@ -100,6 +101,7 @@ public:
     using Pack=std::map<uint32_t,std::shared_ptr<const Mesh>>;
 private:
     std::filesystem::path root;
+    std::shared_ptr<const AssetPack> store; // root's files, from meshes.pack when there is one
     std::map<std::pair<uint64_t,uint32_t>,std::shared_ptr<const Pack>> packs;
     std::shared_ptr<const Pack> load(const AssetOrigin &);
     // Meshes generated at run time (no disc origin): the semantic record and the
@@ -107,7 +109,7 @@ private:
     struct Generated {std::shared_ptr<const Mesh> mesh;std::vector<uint8_t> bytes;};
     std::map<uint32_t,Generated> generated;
 public:
-    explicit NativeModels(std::filesystem::path directory):root(std::move(directory)){}
+    explicit NativeModels(std::filesystem::path directory):root(directory),store(std::make_shared<const AssetPack>(std::move(directory))){}
     // feedback: the screen-feedback images, for meshes that sample texture L@tF:1.
     NativeModelSubmission capture(Runtime *,NativeAssets &,NativeTextures &,const NativeScene &,uint32_t object,const NativeFeedbackCopies *feedback=nullptr);
     // The scratchpad sprite batcher (mod001 152ac0) publishes one mesh per chunk:

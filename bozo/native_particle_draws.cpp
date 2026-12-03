@@ -41,8 +41,10 @@ const NativeParticleDraws::Material &NativeParticleDraws::material(const AssetOr
     if(origin.kind!=AssetOrigin::Kind::Part)throw std::runtime_error("native particle material lacks decoded part ownership");
     const auto key=std::pair{origin.disc,origin.part};auto found=materials.find(key);
     if(found==materials.end()){
-        const auto file=root/std::format("{:010x}_{:03}.pmat",origin.disc,origin.part);std::ifstream in(file,std::ios::binary);
-        const auto take=[&](){uint32_t v;if(!in.read(reinterpret_cast<char *>(&v),4))throw std::runtime_error("missing/truncated native particle material conversion: "+file.string());return v;};
+        const auto name=std::format("{:010x}_{:03}.pmat",origin.disc,origin.part);
+        const auto bytes=store->read(name);size_t at=0;
+        const auto take=[&](){uint32_t v;if(!bytes || bytes->size()-at<4)throw std::runtime_error("missing/truncated native particle material conversion: "+(root/name).string());
+            std::memcpy(&v,bytes->data()+at,4);at+=4;return v;};
         if(take()!=0x33505056)throw std::runtime_error("native particle material version mismatch");const auto count=take();if(count>65536)throw std::runtime_error("native particle material count outside bounds");
         std::map<uint32_t,Material> pack;
         for(unsigned i=0;i<count;++i){const auto offset=take();Material m;m.kinds=take();m.extent=take();m.textureAlpha=take();m.function=take();m.passes=take();m.second=take();m.stride=take();
@@ -51,7 +53,7 @@ const NativeParticleDraws::Material &NativeParticleDraws::material(const AssetOr
             for(const auto &b:m.blends){for(unsigned j=0;j<4;++j)if(b[j]>2)throw std::runtime_error("invalid native particle blend factor");if(b[4]>255)throw std::runtime_error("invalid native particle blend constant");}
             if(!pack.emplace(offset,m).second)throw std::runtime_error("duplicate native particle material offset");
         }
-        if(in.peek()!=std::char_traits<char>::eof())throw std::runtime_error("trailing native particle material bytes");found=materials.emplace(key,std::move(pack)).first;
+        if(at!=bytes->size())throw std::runtime_error("trailing native particle material bytes");found=materials.emplace(key,std::move(pack)).first;
     }
     // kinds / stride up to 51: the template's kind UNPACK count is 5 * kinds in an 8-bit field.
     const auto record=found->second.find(origin.offset);if(record==found->second.end())throw std::runtime_error(std::format("native particle material not converted: {:x}/{}+{:x}",origin.disc,origin.part,origin.offset));return record->second;

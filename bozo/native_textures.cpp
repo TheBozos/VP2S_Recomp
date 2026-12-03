@@ -6,6 +6,7 @@
 #include "native_assets.h"
 #include "bozo/ee/dispatcher.h"
 #include <algorithm>
+#include <chrono>
 #include <atomic>
 #include <cstdlib>
 #include <cstdio>
@@ -40,7 +41,7 @@ std::shared_ptr<const bozo::render::Texture> NativeTextureAsset::picture(unsigne
     }
     pictures[csa]=result;notePicture(result,PictureSource{.kind=PictureSource::Kind::Asset,.asset=key,.part=csa});return result;
 }
-NativeTextures::NativeTextures(std::filesystem::path directory,std::filesystem::path manifest):root(std::move(directory)){
+NativeTextures::NativeTextures(std::filesystem::path directory,std::filesystem::path manifest):root(directory),store(std::make_shared<const AssetPack>(std::move(directory))){
     if(manifest.empty())return; // Synthetic tests may deliberately have no source.
     std::ifstream in(manifest);std::string magic,name;in>>magic;
     if(magic!="VPNT1")throw std::runtime_error("native texture manifest missing or invalid");
@@ -85,17 +86,26 @@ std::shared_ptr<const NativeTextureAsset> NativeTextures::load(TextureKey key){
     if(auto it=loaded.find(key);it!=loaded.end())return it->second;
     const auto found=files.find(key);
     if(found==files.end())throw std::runtime_error(std::format("native texture {:08x}:{:x} requires offline conversion/load provenance",key.tag,key.index));
-    std::ifstream in(root/found->second,std::ios::binary);uint32_t header[3];
-    if(!in.read(reinterpret_cast<char *>(header),sizeof(header)))throw std::runtime_error("truncated native texture header");
+    const auto started=std::chrono::steady_clock::now();
+    const auto bytes=store->read(found->second);
+    if(!bytes)throw std::runtime_error("missing native texture conversion: "+found->second);
+    uint32_t header[3];
+    if(bytes->size()<sizeof(header))throw std::runtime_error("truncated native texture header");
+    std::memcpy(header,bytes->data(),sizeof(header));
     if(!header[0] || !header[1] || header[0]>1024 || header[1]>1024 || (header[2]!=0 && header[2]!=0x13 && header[2]!=0x14))
         throw std::runtime_error("unsupported native texture conversion");
     auto asset=std::make_shared<NativeTextureAsset>();asset->key=key;asset->identity=assetSerial.fetch_add(1);asset->width=header[0];asset->height=header[1];asset->format=header[2];
     asset->texels.resize(size_t(header[0])*header[1]*(header[2]==0?4:1));
-    if(!in.read(reinterpret_cast<char *>(asset->texels.data()),asset->texels.size()) ||
-       !in.read(reinterpret_cast<char *>(asset->palette.data()),sizeof(asset->palette)) || in.peek()!=std::char_traits<char>::eof())
+    if(bytes->size()!=sizeof(header)+asset->texels.size()+sizeof(asset->palette))
         throw std::runtime_error("native texture conversion size mismatch");
+    std::memcpy(asset->texels.data(),bytes->data()+sizeof(header),asset->texels.size());
+    std::memcpy(asset->palette.data(),bytes->data()+sizeof(header)+asset->texels.size(),sizeof(asset->palette));
     if(asset->format==0x14 && std::any_of(asset->texels.begin(),asset->texels.end(),[](auto i){return i>15;}))
         throw std::runtime_error("invalid offline four-bit texture index");
+    // Diagnostic (VP2S_BOZO_LOAD_TIMES=ms): every texture whose read took that long or longer.
+    static const double traceLoads=[]{const char *v=std::getenv("VP2S_BOZO_LOAD_TIMES");return v?std::atof(v):-1.0;}();
+    if(traceLoads>=0){const double ms=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-started).count();
+        if(ms>=traceLoads)std::fprintf(stderr,"[vp2s:load] texture %s %zu bytes %.2f ms%s\n",found->second.c_str(),bytes->size(),ms,store->packed()?" (pack)":"");}
     loaded.emplace(key,asset);return asset;
 }
 void NativeTextures::begin(uint32_t stack,TextureKey key){

@@ -1,6 +1,7 @@
 #pragma once
 #include "native_state.h"
 #include "native_assets.h"
+#include "native_asset_pack.h"
 #include <mutex>
 #include "bozo/runtime.h"
 #include "bozo/render/texture.h"
@@ -37,6 +38,7 @@ class NativeTextures {
         bool palette=false,pixels=false;
     };
     std::filesystem::path root;
+    std::shared_ptr<const AssetPack> store; // root's files, from vp2_textures.pack when there is one
     std::map<TextureKey,std::string> files;
     // Keys whose disc copies differ, by the decoded part and texture-header offset of each copy:
     // the copy's synthetic key {tag, 0x80000000 | variant << 16 | index} (variants numbered by

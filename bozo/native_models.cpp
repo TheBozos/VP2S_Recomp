@@ -6,6 +6,7 @@
 #include "bozo/ee/dispatcher.h"
 #include "bozo/ops_fpu.h"
 #include <algorithm>
+#include <chrono>
 #include <bit>
 #include <cmath>
 #include <cstdio>
@@ -113,9 +114,14 @@ std::array<int32_t,2> screenTexture(const std::array<float,3> &n,const std::arra
 std::shared_ptr<const NativeModels::Pack> NativeModels::load(const AssetOrigin &origin){
     if(origin.kind!=AssetOrigin::Kind::Part)throw std::runtime_error("native mesh has no decoded asset-part provenance");
     const auto key=std::pair{origin.disc,origin.part};if(auto it=packs.find(key);it!=packs.end())return it->second;
-    const auto file=root/std::format("{:010x}_{:03}.mesh",origin.disc,origin.part);
-    std::ifstream in(file,std::ios::binary);if(!in)throw std::runtime_error("missing semantic native mesh pack: "+file.string());
-    Reader r{{std::istreambuf_iterator<char>(in),{}}};
+    const auto name=std::format("{:010x}_{:03}.mesh",origin.disc,origin.part);
+    const auto started=std::chrono::steady_clock::now();
+    auto bytes=store->read(name);if(!bytes)throw std::runtime_error("missing semantic native mesh pack: "+(root/name).string());
+    Reader r{std::move(*bytes)};
+    // Diagnostic (VP2S_BOZO_LOAD_TIMES=ms): every mesh pack whose read took that long or longer.
+    static const double traceLoads=[]{const char *v=std::getenv("VP2S_BOZO_LOAD_TIMES");return v?std::atof(v):-1.0;}();
+    if(traceLoads>=0){const double ms=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-started).count();
+        if(ms>=traceLoads)std::fprintf(stderr,"[vp2s:load] mesh %s %zu bytes %.2f ms%s\n",name.c_str(),r.data.size(),ms,store->packed()?" (pack)":"");}
     if(r.take<uint32_t>()!=0x334e5056)throw std::runtime_error("semantic native mesh version mismatch (VPN3: rebuild the mesh packs)");
     const auto count=r.take<uint32_t>();if(count>65536)throw std::runtime_error("native mesh pack too large");
     auto pack=std::make_shared<Pack>();

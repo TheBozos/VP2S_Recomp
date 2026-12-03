@@ -55,5 +55,8 @@ def main():
         updated[identity]=stamp+[count];files+=1;records+=count
     index.write_text(json.dumps(updated,separators=(',',':')))
     print(f'{records} native particle material templates across {files} decoded files')
+    # One file for the port to open (tools/vp2_asset_pack.py: a first open of each file stalled map changes).
+    import sys;sys.path.insert(0,str(Path(__file__).parent));import vp2_asset_pack
+    print('%s: %d files'%vp2_asset_pack.pack(a.out)[:2])
 
 if __name__=='__main__':main()

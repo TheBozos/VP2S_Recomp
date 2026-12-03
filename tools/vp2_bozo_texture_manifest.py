@@ -55,7 +55,8 @@ def main():
     keys,provenance=manifest(json.loads(a.index.read_text()),variants)
     if a.module:
         packed=static_palette(a.module.read_bytes());name='c_'+hashlib.sha1(packed).hexdigest()[:16]+'.tex'
-        (a.textures/name).write_bytes(packed)
+        # Written only when it differs: a rewrite would make vp2_textures.pack out of date.
+        if not (a.textures/name).is_file() or (a.textures/name).read_bytes()!=packed:(a.textures/name).write_bytes(packed)
         if STATIC_PALETTE in keys:raise ValueError('reserved native scene palette key overlaps an asset')
         keys[STATIC_PALETTE]=name
     for name in list(keys.values())+[p[4] for p in provenance]:
@@ -64,6 +65,9 @@ def main():
     a.out.write_text('VPNT1\n'+''.join(f'{tag:08x} {index:x} {name}\n' for (tag,index),name in sorted(keys.items()))+
                      ''.join(f'{tag:08x} {index:x} {name} {stem} {at:x}\n' for tag,index,stem,at,name in provenance))
     print(f'{len(keys)} unambiguous offline texture keys, {len(provenance)} copies by load provenance; keys with an unconverted copy stay absent')
+    # One file for the port to open (tools/vp2_asset_pack.py: a first open of each file stalled map changes).
+    import sys;sys.path.insert(0,str(Path(__file__).parent));import vp2_asset_pack
+    print('%s: %d files'%vp2_asset_pack.pack(a.textures)[:2])
 
 
 if __name__=='__main__':main()

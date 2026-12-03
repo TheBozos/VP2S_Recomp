@@ -2892,6 +2892,56 @@ along the horizon (rows 270..282: about 213 grey, PCSX2 cyan 225/247/242).
 - Battle 0x18 at 63480 / 63720 is pixel-identical with and without the clear: the scene covers the frame.
 - **ctest:** 100/100.
 
+### Map changes: one asset pack per directory, not one file per asset (2026-12-03, user: "the drop when we change maps")
+
+**Symptom.** The first visit to a map stalled. In a headless warp from the user's forest save, maps 78, 80, 296, 406,
+137, 323, 96 and 368 gave 17 to 54 frames over 22 ms, totalling 0.8 to 2.3 s, with single frames up to 1.7 s. A
+repeat of the same change in a new process ran smoothly (one frame of 33 to 70 ms).
+
+**Ruled out.**
+- The ISO: after reading the whole image into the file cache, new maps still stalled.
+- The disc: it is an NVMe SSD. The game reads only about 260 sectors per map change.
+- The profiler: the extra time was in no game function.
+
+**Cause.** Every converted asset was its own file, read on the game thread the first time a map used it:
+- `NativeModels::load`: 5,372 `.mesh` packs, 2.1 GB.
+- `NativeTextures::load`: 10,231 `.tex` files, 464 MB.
+- `NativeParticleDraws::material`: 2,499 `.pmat` files.
+
+Windows real-time protection (on here) scans a file on its first open. The new `VP2S_BOZO_LOAD_TIMES=ms` diagnostic,
+which also read each file a second time at once, showed:
+- 122 files of map 368: 656 ms on first read, 31 ms on the second.
+- A 17 KB texture: 15 ms, then 0.13 ms.
+- PowerShell: opening 150 never-opened `.tex` files, with no read, took 992 ms.
+- One 432 MB pack of all the textures: first open 5.4 ms; 150 random 17 KB reads, 12.7 ms in all.
+
+After a map change, the game streams its textures in one or two a frame for about a second. Each first open made
+that frame 30 to 45 ms.
+
+**Fix.** `tools/vp2_asset_pack.py` writes `<directory>.pack`:
+- Layout: "VPAK", version 1, count; per entry name, offset and size; then the bytes.
+- Packs: `meshes.pack`, `vp2_textures.pack`, `particle_materials.pack`.
+- The tools that write these directories pack them when they finish: `vp2_bozo_meshes.py`,
+  `vp2_bozo_particle_materials.py`, `vp2_textures.py`, `vp2_bozo_texture_manifest.py`.
+- A pack whose names, sizes and times still match its directory is left alone (0.2 s).
+- The texture manifest tool no longer rewrites its unchanged static-palette texture, which kept the pack out of date.
+
+`AssetPack` (`bozo/native_asset_pack.h`) opens the pack once, at start, and reads a file by name under a mutex.
+Without a pack, or for a name it lacks, the loose file is read as before. The three loaders read through it, and their
+parsing is unchanged.
+
+**Evidence.**
+- New maps 405 and 412 with the packs: all their asset reads took 13 and 6 ms in total. Slow frames after the state
+  load: 8 frames of 23 to 66 ms (405) and one of 42 ms (412).
+- Hidden window, new map 415: 60 game frames/s and 60 presents/s from t = 4 s. No asset read took 3 ms or more.
+- One frame of about 60 ms remains at the moment of the change, during the black fade.
+- A clean "without pack" comparison is no longer possible here: making the packs read, and so scanned, every
+  loose file.
+- An image prefetch of the 132 MB executable was tried and dropped: no evidence it helped.
+- **Tests:** `vp2s-bozo-asset-pack` (pack read, loose fallback, damaged indexes refused) and `vp2s-asset-pack-tool`
+  (layout, up-to-date skip, refresh). ctest 103/103.
+- **Bench:** the 8 scene hashes are unchanged.
+
 ### The Settings page's Video and Quit tabs (2026-12-03, user: "In the settings")
 
 The title's SETTINGS and the camp's Settings run the same page: overlay **mod017** (0x495500..0x49c280), camp mode

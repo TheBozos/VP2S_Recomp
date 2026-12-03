@@ -201,6 +201,10 @@ def main():
     results['distinct copies'] = len(written)
     for k, v in results.most_common():
         print(f'{k}: {v}')
+    # One file for the port to open (tools/vp2_asset_pack.py: a first open of each file stalled map changes).
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import vp2_asset_pack
+    print('%s: %d files' % vp2_asset_pack.pack(a.out)[:2])
 
 
 if __name__ == '__main__':

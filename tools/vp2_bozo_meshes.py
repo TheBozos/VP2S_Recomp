@@ -63,6 +63,9 @@ def main():
         count+=1
     if not count:raise SystemExit('no offline mesh packs')
     print(f'{count} semantic native mesh packs')
+    # One file for the port to open (tools/vp2_asset_pack.py: a first open of each file stalled map changes).
+    import sys;sys.path.insert(0,str(Path(__file__).parent));import vp2_asset_pack
+    print('%s: %d files'%vp2_asset_pack.pack(args.out)[:2])
 
 
 if __name__=='__main__':main()

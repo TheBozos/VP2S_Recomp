@@ -55,6 +55,46 @@ NativeFrameTarget sourceTarget(Runtime *rt,uint32_t object){
     return {.object=object,.width=width,.height=height,.clearColour=value<uint32_t>(r,0x3e74)};
 }
 }
+void NativeScene::serialize(bozo::state::Archive &a,Runtime *rt){
+    // Saved: each open composition's stack and object, the frame's object, the camera's object (0: none).
+    std::map<uint32_t,uint32_t> open;uint32_t frame=0,cameraObject=0;
+    // The open texture-manager frames: stack, scene, manager, entered, left.
+    std::map<uint32_t,std::array<uint32_t,4>> managers;
+    if(!a.loading()){
+        for(const auto &[stack,m]:textureManagerFrames)managers[stack]={m.scene,m.manager,m.entered,m.left};
+        for(const auto &[stack,layout]:compositions)open[stack]=layout.object;
+        frame=target?target->object:0;cameraObject=selectedCamera?selectedCamera->object:0;
+    }
+    const bool saved=!a.loading() || !a.atEnd();
+    if(saved)bozo::state::fields(a,open,frame,cameraObject,managers);
+    if(!a.loading())return;
+    textureManagerFrames.clear();adoptTextureManagerFrame.reset();visibilityInputs.clear();
+    for(const auto &[stack,m]:managers)textureManagerFrames.emplace(stack,NativeTextureManagerFrame{m[0],m[1],m[2]!=0,m[3]!=0});
+    // Loaded: what the running game had is another moment's (or nothing, at start-up).
+    const auto built=[&](uint32_t object){
+        NativeFrameTarget layout=sourceTarget(rt,object);layout.picture=++pictures;
+        layout.wideWidth=widescreenRequested()?2*std::ceil(layout.width*kWideFactor/2):layout.width;return layout;};
+    compositions.clear();target.reset();selectedCamera.reset();offscreen.reset();
+    for(const auto &[stack,object]:open)compositions.emplace(stack,built(object));
+    if(!saved){
+        // Older state: the game's current source, and its field camera (0x1ca090: the camera the field's frames select,
+        // c773c0 in the forest), if that is a camera with its transport.
+        frame=word(rt,0x35d980);
+        const uint32_t field=word(rt,0x1ca090);
+        if(field>=0x100000 && field<0x2000000-0x8e4 && word(rt,field+0x220)==0x153120){
+            const uint32_t job=word(rt,field+0x8e0);
+            if(job>=0x100000 && job<0x2000000-4 && word(rt,job)==0x153140)cameraObject=field;}
+        // A draw thread saved inside its texture-manager frame (221260: entered, its manager in place at scene +40e8):
+        // its record is taken by the first lookup (the frame's stack is not known here).
+        const uint32_t current=word(rt,0x35ddf8),manager=word(rt,0x35de38);
+        if(current>=0x100000 && current<0x2000000-0x40ec && manager && word(rt,current+0x40e8)==manager)
+            adoptTextureManagerFrame=NativeTextureManagerFrame{current,manager,true,false};
+    }
+    if(frame)target=std::make_shared<NativeFrameTarget>(built(frame));
+    if(cameraObject)selectCamera(rt,cameraObject);
+    if(std::getenv("VP2S_STATE_TRACE"))std::fprintf(stderr,"[state] vp2s scene: %zu compositions, frame %x, camera %x%s\n",
+        compositions.size(),frame,cameraObject,saved?"":" (older state: frame from the game's source)");
+}
 NativeFrameTarget NativeScene::beginComposition(Runtime *rt,uint32_t stack,uint32_t object){
     if(!compositions.empty())throw std::runtime_error("native frame composition already active");
     NativeFrameTarget layout=sourceTarget(rt,object);layout.picture=++pictures;layout.wideWidth=widescreenRequested()?2*std::ceil(layout.width*kWideFactor/2):layout.width;compositions.emplace(stack,layout);
@@ -467,7 +507,10 @@ void NativeScene::beginTextureManagerFrame(Runtime *rt,uint32_t stack,uint32_t s
     textureManagerFrames.emplace(stack,NativeTextureManagerFrame{scene,manager});
 }
 const NativeTextureManagerFrame &NativeScene::textureManagerFrame(uint32_t stack)const{
-    auto it=textureManagerFrames.find(stack);if(it==textureManagerFrames.end())throw std::runtime_error("native texture-manager frame has no invocation");return it->second;
+    auto it=textureManagerFrames.find(stack);
+    if(it==textureManagerFrames.end() && adoptTextureManagerFrame){
+        it=textureManagerFrames.emplace(stack,*adoptTextureManagerFrame).first;adoptTextureManagerFrame.reset();}
+    if(it==textureManagerFrames.end())throw std::runtime_error("native texture-manager frame has no invocation");return it->second;
 }
 void NativeScene::textureManagerBoundary(Runtime *rt,uint32_t stack,uint32_t scene,uint32_t source,uint32_t destination,bool leaving){
     auto state=textureManagerFrame(stack);

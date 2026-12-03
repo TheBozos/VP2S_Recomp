@@ -40,12 +40,38 @@ void NativeDebugFonts::finish(Runtime *rt,uint32_t stack){
     output->glyphWidth=value<uint16_t>(rt,input.object+8);output->glyphHeight=value<uint16_t>(rt,input.object+10);
     fonts[input.object]=std::move(output);
 }
+std::shared_ptr<const NativeDebugFont> NativeDebugFonts::built(Runtime *rt,NativeTextures &textures,uint32_t object,uint32_t background)const{
+    const uint32_t source=value<uint32_t>(rt,object+0x30);
+    if(value<uint32_t>(rt,source)!=0x534946)throw std::runtime_error("native debug font is not a FIS asset");
+    const TextureKey key{value<uint32_t>(rt,source+0x14),value<uint32_t>(rt,source+0x18)};
+    if(key!=TextureKey{0x464b4e41,0})throw std::runtime_error("unported native debug-font atlas");
+    const uint32_t buffer=writer(rt,object);if(!buffer)return nullptr;
+    auto output=std::make_shared<NativeDebugFont>();output->object=object;output->writer=buffer;
+    output->background=background;output->atlas=textures.load(key);
+    output->begin=value<uint32_t>(rt,buffer+12);output->end=value<uint32_t>(rt,buffer+8);
+    output->glyphWidth=value<uint16_t>(rt,object+8);output->glyphHeight=value<uint16_t>(rt,object+10);
+    return output;
+}
+void NativeDebugFonts::serialize(bozo::state::Archive &a,NativeTextures &textures){
+    // Each font: object, writer, begin, end, background, glyph width and height (its atlas is the one debug atlas).
+    std::vector<std::array<uint32_t,7>> saved;
+    if(!a.loading())for(const auto &[object,f]:fonts)saved.push_back({f->object,f->writer,f->begin,f->end,f->background,f->glyphWidth,f->glyphHeight});
+    const bool present=!a.loading() || !a.atEnd();
+    if(present)bozo::state::fields(a,saved);
+    if(!a.loading())return;
+    initializers.clear();publications.clear();fonts.clear();adoptFrom=present?nullptr:&textures;
+    for(const auto &s:saved){
+        auto f=std::make_shared<NativeDebugFont>();f->object=s[0];f->writer=s[1];f->begin=s[2];f->end=s[3];f->background=s[4];
+        f->glyphWidth=uint16_t(s[5]);f->glyphHeight=uint16_t(s[6]);f->atlas=textures.load(TextureKey{0x464b4e41,0});fonts[s[0]]=std::move(f);}
+}
 std::shared_ptr<const NativeDebugFont> NativeDebugFonts::font(uint32_t object)const{
     auto it=fonts.find(object);return it==fonts.end()?nullptr:it->second;
 }
 void NativeDebugFonts::publish(Runtime *rt,uint32_t stack,uint32_t object){
     if(publications.contains(stack))throw std::runtime_error("active native debug-font publication stack reused");
-    auto current=font(object);if(!current || writer(rt,object)!=current->writer)throw std::runtime_error("native debug font has no accepted initializer");
+    auto current=font(object);
+    if(!current && adoptFrom)if((current=built(rt,*adoptFrom,object,0)))fonts[object]=current;
+    if(!current || writer(rt,object)!=current->writer)throw std::runtime_error("native debug font has no accepted initializer");
     const uint32_t begin=value<uint32_t>(rt,current->writer+12),end=value<uint32_t>(rt,current->writer+8);
     if(begin!=current->begin || end!=current->end || current->background || end<begin || (end-begin!=0 && end-begin!=80))
         throw std::runtime_error("native debug-font glyph/background producer required");

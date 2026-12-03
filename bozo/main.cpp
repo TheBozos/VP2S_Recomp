@@ -1613,8 +1613,10 @@ int main(int argc,char **argv) {
                 step("battle uvs");if(!a.loading() || !a.atEnd())host.battleSprites.serializeUvs(a);
                 step("battle tests");if(!a.loading() || !a.atEnd())host.battleSprites.serializeTests(a);
                 step("depth probes");if(!a.loading() || !a.atEnd())host.depthProbes.serialize(a);
+                step("scene");host.scene.serialize(a,&dispatcher.runtime());
+                step("debug fonts");host.fonts.serialize(a,host.textures);
                 step("done");},
-            [&]{for(auto why:{host.dbc->unsaveable(),host.sprites.unsaveable(),host.windows.unsaveable(),host.uiTexts.unsaveable()})
+            [&]{for(auto why:{host.dbc->unsaveable(),host.sprites.unsaveable(),host.windows.unsaveable(),host.uiTexts.unsaveable(),host.scene.unsaveable()})
                     if(!why.empty())return why;
                 // Owners whose open records later publish into guest memory: a save waits for them.
                 const std::pair<const char *,size_t> open[]={{"particle build",host.particles.outstanding()},{"particle update",host.particleUpdates.outstanding()},
@@ -1640,6 +1642,16 @@ int main(int argc,char **argv) {
             profiler.start(out,from?std::stoull(from):0);
         }
 #endif
+        if(const char *at=std::getenv("VP2S_LOAD_STATE_AT")){
+            // Diagnostic: an in-game state load (the window's F7: requestLoad, at a frame's end) at game frame <frame>, of
+            // <path> ("<frame>:<path>"), for tests of what a load leaves behind (user 2026-12-03: terrain flickers after one).
+            const std::string spec=at;const auto colon=spec.find(':');
+            if(colon!=std::string::npos){const uint64_t when=std::stoull(spec.substr(0,colon));const std::string path=spec.substr(colon+1);
+                auto previous=host.native.onFrame;
+                host.native.onFrame=[previous,when,path,&host,done=false](uint64_t frame,const R5900Context *ctx)mutable{
+                    if(!done && frame>=when){done=true;host.native.requestLoad(path);}
+                    if(previous)previous(frame,ctx);};}
+        }
         if(const char *slow=std::getenv("VP2S_BOZO_SLOW_FRAMES")){
             // Diagnostic: every game frame that took longer than <ms> of host time (load stalls).
             const double limit=std::stod(slow);auto previous=host.native.onFrame;

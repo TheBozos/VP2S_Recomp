@@ -1,5 +1,6 @@
 #pragma once
 #include "bozo/runtime.h"
+#include "bozo/state.h"
 #include <array>
 #include <map>
 #include <memory>
@@ -78,7 +79,9 @@ class NativeScene {
     std::shared_ptr<const NativeCamera> selectedCamera;
     uint64_t frustumPublications=0;
     std::map<uint32_t,NativeVisibilityInputs> visibilityInputs;
-    std::map<uint32_t,NativeTextureManagerFrame> textureManagerFrames;
+    mutable std::map<uint32_t,NativeTextureManagerFrame> textureManagerFrames;
+    // An older state's open texture-manager frame (saved without its record): taken by the first lookup that misses.
+    mutable std::optional<NativeTextureManagerFrame> adoptTextureManagerFrame;
     std::optional<NativeDrawTarget> offscreen;
     std::map<uint32_t,NativeDrawTarget> targetTextures;   // by TEX0 block (FBP x 32), the last draw into each
 public:
@@ -89,6 +92,12 @@ public:
     void endOffscreen(){offscreen.reset();}
     const std::optional<NativeDrawTarget> &offscreenTarget()const{return offscreen;}
     const NativeDrawTarget *targetTexture(uint32_t block)const{auto it=targetTextures.find(block);return it==targetTextures.end()?nullptr:&it->second;}
+    // Save states: the open compositions, the current frame and the drawing camera, by their guest objects (rebuilt
+    // from guest memory on a load). A state without them (older) takes the game's current source (0x35d980) as frame
+    // and its field camera (0x1ca090) as camera.
+    void serialize(bozo::state::Archive &,Runtime *);
+    // Why a save must wait (a visibility pass is open: its inputs are not saved), else empty.
+    std::string unsaveable()const{return visibilityInputs.empty()?std::string():std::string("a native visibility pass is open");}
     NativeFrameTarget beginComposition(Runtime *,uint32_t stack,uint32_t object);
     void finishComposition(uint32_t stack);
     const NativeFrameTarget &composition(uint32_t stack)const;

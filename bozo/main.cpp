@@ -96,6 +96,14 @@
 #include <set>
 
 namespace {
+// A textured draw. The renderer keeps one GPU copy per material TEX0 (a port gives each texture its own); VP2S's draws
+// gave none, so every texture shared one GPU copy, sent again at each change of texture (~350 times a frame) and, with
+// Texture Filtering on, its levels rebuilt each time (user 2026-12-03: 7-14 pictures a second, "jumpy/laggy"). The
+// texture's own key (asset identity and palette part, glyph, window...) names it, else its address.
+void drawTextured(bozo::render::Material material,const float matrix[16],const bozo::render::Vertex *vertices,size_t count,
+                  std::shared_ptr<const bozo::render::Texture> texture){
+    if(texture && !material.tex0)material.tex0=texture->key?texture->key:uint64_t(reinterpret_cast<uintptr_t>(texture.get()));
+    bozo::render::Renderer::instance().draw(material,matrix,vertices,uint32_t(count),std::move(texture));}
 uint32_t lastImageEnqueue[4]={}; // diagnostic: ra, source, count, owner of the last type-1 enqueue
 class StrictHost final : public bozo::ee::Host,public vp2s::TimerOwner,public vp2s::SettingsOwner,public vp2s::SeedOwner,
     public vp2s::ModuleOwner,public vp2s::BootstrapOwner,public vp2s::RandomOwner,public vp2s::TextureOwner,public vp2s::SceneOwner,
@@ -186,7 +194,7 @@ public:
         for(const auto &batch:submission.batches){auto m=batch.material;
             m.target=kFilterAlpha;m.targetWidth=m.targetHeight=0;m.frameDepth=true;m.depthWrite=false;m.alphaBlend=true;
             m.blend=bozo::render::Material::Blend::Alpha;m.gsBlend=true;m.blendA=2;m.blendB=2;m.blendC=0;m.blendD=2;m.colourMask=0xFu;m.fog=false;
-            bozo::render::Renderer::instance().draw(m,batch.matrix.data(),batch.vertices.data(),batch.vertices.size(),batch.texture);}
+            drawTextured(m,batch.matrix.data(),batch.vertices.data(),batch.vertices.size(),batch.texture);}
     }
     // Spell-cast trail 1545f0 (native_trail.h). Image 13 holds the frame's GS alpha: each frame it is used it is G 1,
     // alpha 1.0 (FBA's 0x80 everywhere): on the GS every scene draw sets FBA, the cast's particles included (PCSX2 dump
@@ -312,21 +320,21 @@ public:
             constexpr float kBackdrop=4;   // the sky's lower edge at the picture's sides from near its middle
             auto m=batch.matrix;for(unsigned j=0;j<4;++j)m[4*j]=kBackdrop*m[4*j]+2048.f*(1-kBackdrop)*m[4*j+3];
             auto material=batch.material;material.depthWrite=false;
-            bozo::render::Renderer::instance().draw(material,m.data(),batch.vertices.data(),batch.vertices.size(),batch.texture);}
+            drawTextured(material,m.data(),batch.vertices.data(),batch.vertices.size(),batch.texture);}
         const float wide=[&]{const auto t=scene.frameTarget();return !offscreen && t && t->displayWidth()>t->width?t->displayWidth()/t->width:1.f;}();
         for(const auto &batch:submission.batches){
             if(!offscreen){
                 if(batch.stretch && wide!=1){auto m=batch.matrix;for(unsigned j=0;j<4;++j)m[4*j]=wide*m[4*j]+2048.f*(1-wide)*m[4*j+3];
-                    bozo::render::Renderer::instance().draw(batch.material,m.data(),batch.vertices.data(),batch.vertices.size(),batch.texture);continue;}
+                    drawTextured(batch.material,m.data(),batch.vertices.data(),batch.vertices.size(),batch.texture);continue;}
                 if(uiDx){auto m=batch.matrix;for(unsigned j=0;j<4;++j)m[4*j]+=uiDx*m[4*j+3];   // widescreen: a placed 2D view's anchor
-                    bozo::render::Renderer::instance().draw(batch.material,m.data(),batch.vertices.data(),batch.vertices.size(),batch.texture);continue;}
-                bozo::render::Renderer::instance().draw(batch.material,batch.matrix.data(),batch.vertices.data(),batch.vertices.size(),batch.texture);continue;}
+                    drawTextured(batch.material,m.data(),batch.vertices.data(),batch.vertices.size(),batch.texture);continue;}
+                drawTextured(batch.material,batch.matrix.data(),batch.vertices.data(),batch.vertices.size(),batch.texture);continue;}
             vp2s::noteOffscreenCamera(submission.camera);
             auto material=batch.material;material.target=offscreen->image;material.targetWidth=uint16_t(offscreen->width);material.targetHeight=uint16_t(offscreen->height);
             if(material.fromFrame && material.source==offscreen->image)throw std::runtime_error("native offscreen target samples itself");
             const auto r=offscreenRemap(*offscreen);auto m=batch.matrix;
             for(unsigned j=0;j<4;++j){m[4*j]=r[0]*m[4*j]+r[2]*m[4*j+3];m[4*j+1]=r[1]*m[4*j+1]+r[3]*m[4*j+3];}
-            bozo::render::Renderer::instance().draw(material,m.data(),batch.vertices.data(),batch.vertices.size(),batch.texture);
+            drawTextured(material,m.data(),batch.vertices.data(),batch.vertices.size(),batch.texture);
         }
     }
     // 153880's chain: its clear (one colour and Z over the whole target, no test), then later draws clipped to its inset.
@@ -408,7 +416,7 @@ public:
             for(size_t i=0;i<pass.size();++i){
                 if(i+1==pass.size() && shadowExclusionsPicture==target->picture)   // before the darkening
                     for(const auto &m:shadowExclusions)
-                        bozo::render::Renderer::instance().draw(m.material,m.matrix.data(),m.vertices.data(),m.vertices.size(),m.texture);
+                        drawTextured(m.material,m.matrix.data(),m.vertices.data(),m.vertices.size(),m.texture);
                 bozo::render::Renderer::instance().draw(pass[i].material,identity,pass[i].vertices.data(),pass[i].vertices.size());
             }
             flushDeferredModels();
@@ -478,13 +486,13 @@ public:
             for(bool shadow:{true,false}){
                 if(shadow && !glyph.shadow)continue;
                 const auto vertices=vp2s::nativeUiGlyphVertices(glyph,shadow);
-                bozo::render::Renderer::instance().draw(material,identity,vertices.data(),vertices.size(),shadow?glyph.shadow:glyph.picture);
+                drawTextured(material,identity,vertices.data(),vertices.size(),shadow?glyph.shadow:glyph.picture);
             }
         }
         if(text->window){
             const auto flat=vp2s::nativeUiFlatMaterial(bozo::render::Material::Blend::Alpha);
             for(const auto &strip:text->window->background){const auto vertices=vp2s::nativeUiStripVertices(strip);bozo::render::Renderer::instance().draw(flat,identity,vertices.data(),vertices.size());}
-            for(const auto &sprite:text->window->border){const auto vertices=vp2s::nativeUiSpriteVertices(sprite);bozo::render::Renderer::instance().draw(material,identity,vertices.data(),vertices.size(),sprite.picture);}
+            for(const auto &sprite:text->window->border){const auto vertices=vp2s::nativeUiSpriteVertices(sprite);drawTextured(material,identity,vertices.data(),vertices.size(),sprite.picture);}
         }
         if(!text->additiveTriangles.empty()){
             const auto additive=vp2s::nativeUiFlatMaterial(bozo::render::Material::Blend::Additive);
@@ -493,7 +501,7 @@ public:
         for(const auto &icon:text->icons){
             material.blend=icon.additive?bozo::render::Material::Blend::Additive:bozo::render::Material::Blend::Alpha;
             const auto vertices=vp2s::nativeUiSpriteVertices(icon);
-            bozo::render::Renderer::instance().draw(material,identity,vertices.data(),vertices.size(),icon.picture);
+            drawTextured(material,identity,vertices.data(),vertices.size(),icon.picture);
         }
         if(!text->alphaTriangles.empty()){
             const auto flat=vp2s::nativeUiFlatMaterial(bozo::render::Material::Blend::Alpha);
@@ -502,7 +510,7 @@ public:
         for(const auto &icon:text->lateIcons){
             material.blend=bozo::render::Material::Blend::Alpha;
             const auto vertices=vp2s::nativeUiSpriteVertices(icon);
-            bozo::render::Renderer::instance().draw(material,identity,vertices.data(),vertices.size(),icon.picture);
+            drawTextured(material,identity,vertices.data(),vertices.size(),icon.picture);
         }}
         renderer.clearClip();sceneClip={};sceneClipBox={};
         if(std::getenv("VP2S_BOZO_TRACE_QUEUES"))std::fprintf(stderr,"[vp2s:UI] native layer=%x texts=%zu frame=%llu\n",layer.layer,layer.texts.size(),static_cast<unsigned long long>(native.framesEnded()));
@@ -534,8 +542,8 @@ public:
             // TEST_2 AFAIL ZB_ONLY (battle 0x11's gauge face): every texel writes its depth, those failing the alpha
             // test only that; so a depth-only pass of the whole quad first, then the sprite as usual.
             if(sprite.depthMask){auto depth=material;depth.alphaTest=false;depth.colourMask=0;
-                bozo::render::Renderer::instance().draw(depth,identity,vertices.data(),vertices.size(),sprite.picture);}
-            bozo::render::Renderer::instance().draw(material,identity,vertices.data(),vertices.size(),sprite.picture);}
+                drawTextured(depth,identity,vertices.data(),vertices.size(),sprite.picture);}
+            drawTextured(material,identity,vertices.data(),vertices.size(),sprite.picture);}
     }
     // Screen shockwave 1746d0: the frame presented last, redrawn displaced. TEX1_2 61 (bilinear) or 1; TEXA 80 with a
     // PSMCT24 texture, so the vertex alpha is the blend's As (ALPHA_2 44); the fan depth-tests always, the ring GREATER;

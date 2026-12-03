@@ -9,6 +9,9 @@ namespace vp2s {
 struct NativeFrameTarget {
     uint32_t object=0;
     float width=0,height=0;
+    // The width shown: width, or width x kWideFactor in widescreen (the game's 640 pixels stay centred on 2048).
+    float wideWidth=0;   // 0: not set (a target built by hand), shown at width
+    float displayWidth()const{return wideWidth>0?wideWidth:width;}
     // The frame's clear (+3e74, packed R G B A by 116680): the target's packet clears the frame to it first each frame
     // (sprite strips, TEST ALWAYS, Z 0).
     uint32_t clearColour=0;

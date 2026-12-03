@@ -1,5 +1,6 @@
 #include "native_cast.h"
 #include "native_scene.h"
+#include "native_widescreen.h"
 #include "native_frustum.h"
 #include "bozo/ee/dispatcher.h"
 #include <algorithm>
@@ -56,7 +57,7 @@ NativeFrameTarget sourceTarget(Runtime *rt,uint32_t object){
 }
 NativeFrameTarget NativeScene::beginComposition(Runtime *rt,uint32_t stack,uint32_t object){
     if(!compositions.empty())throw std::runtime_error("native frame composition already active");
-    NativeFrameTarget layout=sourceTarget(rt,object);layout.picture=++pictures;compositions.emplace(stack,layout);
+    NativeFrameTarget layout=sourceTarget(rt,object);layout.picture=++pictures;layout.wideWidth=widescreenRequested()?2*std::ceil(layout.width*kWideFactor/2):layout.width;compositions.emplace(stack,layout);
     target=std::make_shared<NativeFrameTarget>(layout);
     if(std::getenv("VP2S_BOZO_TRACE_QUEUES"))std::fprintf(stderr,"[vp2s:scene] native full-height target=%x %.0fx%.0f clear=%08x\n",object,layout.width,layout.height,layout.clearColour);
     return layout;

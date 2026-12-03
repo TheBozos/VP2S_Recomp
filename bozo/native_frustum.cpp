@@ -1,5 +1,6 @@
 #include "native_frustum.h"
 #include "native_scene.h"
+#include "native_widescreen.h"
 #include <algorithm>
 #include <limits>
 namespace vp2s {
@@ -177,6 +178,12 @@ bool nativeFrustumInstruction(R5900Context *c,Runtime *rt,uint32_t pc){
         math::Matrix world;FrustumRecords points;
         std::memcpy(world.data(),record(rt,c->r[4].uw[0]+0x90,64),64);
         std::memcpy(points.data(),record(rt,c->r[29].uw[0],160),160);
+        // Widescreen: the view's four corners at the focal plane (sp+00..30, x = -/+ half the viewport's width) and the
+        // near corner (sp+40) reach kWideFactor further to the sides; the guard band (sp+60..90, +-2045) already does.
+        // A camera placed off the frame's centre (+244: the field map's 1894, 1907) draws a 2D view: kept.
+        float centre[2];std::memcpy(centre,record(rt,c->r[4].uw[0]+0x240,16)+4,8);
+        if(centre[0]==2048.f && centre[1]==2048.f && wideCamera(c->r[4].uw[0]))
+            for(unsigned i=0;i<5;++i)points[i]=_mm_mul_ps(points[i],_mm_setr_ps(kWideFactor,1,1,1));
         const auto result=cameraFrustum(world,points);
         std::memcpy(record(rt,c->r[4].uw[0]+(pc==0x207fcc?0x460:0x500),160),
                     pc==0x207fcc?result.points.data():result.normals.data(),160);

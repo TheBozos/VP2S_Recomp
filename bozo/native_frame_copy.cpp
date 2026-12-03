@@ -80,12 +80,12 @@ void drawFrameCopy(const NativeFrameCopy &copy){
     material.alphaBlend=false;material.blend=bozo::render::Material::Blend::Opaque;material.fromFrame=1;material.target=6;
     material.clampU=material.clampV=true;material.nearest=true;
     const float xy[6][2]={{0,0},{1,0},{0,1},{1,0},{1,1},{0,1}},identity[16]={1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1};
-    bozo::render::Vertex vertices[6];for(unsigned i=0;i<6;++i){auto &v=vertices[i];v.x=2048-copy.frame->width/2+xy[i][0]*copy.frame->width;
+    bozo::render::Vertex vertices[6];for(unsigned i=0;i<6;++i){auto &v=vertices[i];v.x=2048-copy.frame->displayWidth()/2+xy[i][0]*copy.frame->displayWidth();
         v.y=2048-copy.frame->height/2+xy[i][1]*copy.frame->height;v.u=xy[i][0];v.v=xy[i][1];v.rgba=0x80808080;}
     // The engine's linear main-frame sampler deliberately adds a mip LOD bias.
     // Preserve a one-to-one native snapshot first, then the game's bilinear
     // reduction from that independent image, where there is no extra mip blur.
-    renderer.setTargetSize(6,uint16_t(copy.frame->width),uint16_t(copy.frame->height));
+    renderer.setTargetSize(6,uint16_t(copy.frame->displayWidth()),uint16_t(copy.frame->height));
     renderer.draw(material,identity,vertices,6);
     material.source=6;material.target=7;material.nearest=false;renderer.draw(material,identity,vertices,6);
 }

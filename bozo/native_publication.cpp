@@ -14,8 +14,8 @@ void NativeFramePublisher::next(const NativeFrameTarget &target){
     // 0x114550 sets up a target, returns, then scene/UI code draws into it.
     // The next completed wait admits publication before that list is reset.
     if(building)renderer.endFrame();
-    bozo::render::Screen screen;screen.width=target.width;screen.height=target.height;
-    screen.originX=2048-target.width/2;screen.originY=2048-target.height/2;
+    bozo::render::Screen screen;screen.width=target.displayWidth();screen.height=target.height;
+    screen.originX=2048-target.displayWidth()/2;screen.originY=2048-target.height/2;
     renderer.beginFrame(screen);building=true;
 }
 }

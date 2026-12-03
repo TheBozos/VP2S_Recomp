@@ -9,6 +9,8 @@
 #include "vp2_bozo_images.h"
 #include "native_kernel.h"
 #include "native_warp.h"
+#include "native_widescreen.h"
+#include "native_ui_anchor.h"
 #include "native_timer.h"
 #include "native_settings.h"
 #include "native_seed.h"
@@ -30,6 +32,7 @@
 #include "bozo/app/device_pad.h"
 #include "bozo/app/frame_pacer.h"
 #include "bozo/app/window.h"
+#include "bozo/app/video_settings.h"
 #include "bozo/app/settings_tabs.h"
 #include <imgui.h>
 #include <sstream>
@@ -138,7 +141,7 @@ public:
         const float identity[16]={1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1};
         const float xy[6][2]={{0,0},{1,0},{0,1},{1,0},{1,1},{0,1}};
         const auto draw=[&](bozo::render::Material material,uint32_t colour){
-            bozo::render::Vertex vertices[6];for(unsigned i=0;i<6;++i){auto &v=vertices[i];v.x=2048-target->width/2+xy[i][0]*target->width;
+            bozo::render::Vertex vertices[6];for(unsigned i=0;i<6;++i){auto &v=vertices[i];v.x=2048-target->displayWidth()/2+xy[i][0]*target->displayWidth();
                 v.y=2048-target->height/2+xy[i][1]*target->height;v.u=xy[i][0];v.v=xy[i][1];v.rgba=colour;}
             renderer.draw(material,identity,vertices,6);
         };
@@ -195,7 +198,7 @@ public:
     void trailQuad(const bozo::render::Material &material,uint32_t colour){
         const auto target=scene.frameTarget();if(!target)throw std::runtime_error("native trail has no frame");
         const float identity[16]={1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1};const float xy[6][2]={{0,0},{1,0},{0,1},{1,0},{1,1},{0,1}};
-        bozo::render::Vertex vertices[6];for(unsigned i=0;i<6;++i){auto &v=vertices[i];v.x=2048-target->width/2+xy[i][0]*target->width;
+        bozo::render::Vertex vertices[6];for(unsigned i=0;i<6;++i){auto &v=vertices[i];v.x=2048-target->displayWidth()/2+xy[i][0]*target->displayWidth();
             v.y=2048-target->height/2+xy[i][1]*target->height;v.u=xy[i][0];v.v=xy[i][1];v.rgba=colour;}
         bozo::render::Renderer::instance().draw(material,identity,vertices,6);
     }
@@ -259,14 +262,20 @@ public:
         vp2s::drawDof(effect);}
     void drawNativeHaze(const vp2s::NativeHaze &haze)override{flushDeferredModels();vp2s::drawHaze(haze);
         if(std::getenv("VP2S_BOZO_TRACE_QUEUES"))std::fprintf(stderr,"[vp2s:haze] native object=%x vertices=%zu frame=%llu\n",haze.object,haze.vertices.size(),static_cast<unsigned long long>(native.framesEnded()));}
-    void drawNativeMapPanel(const vp2s::NativeMapPanel &panel)override{flushDeferredModels();vp2s::drawMapPanel(panel);}
+    void drawNativeMapPanel(const vp2s::NativeMapPanel &panel)override{flushDeferredModels();const auto frame=scene.frameTarget();
+        const float dx=frame?vp2s::uiAnchors().shifts({vp2s::uiBox(panel.vertices.data(),panel.vertices.size())},frame->width,frame->displayWidth())[0].dx:0.f;
+        vp2s::drawMapPanel(panel,dx);}
     // A scene SCISSOR (class 1597e0) clips every later draw of the frame, as on the GS; earlier deferred models
     // are drawn first, and the next native frame starts unclipped.
     void setNativeSceneClip(const vp2s::NativeSceneClip &clip)override{flushDeferredModels();const auto target=scene.frameTarget();
         const float originX=2048.f-float(target->width/2),originY=2048.f-float(target->height/2);const auto &r=clip.rect;
-        sceneClip={originX+float(r[0]),originY+float(r[1]),originX+float(r[2]+1),originY+float(r[3]+1)};
+        sceneClip={originX+float(r[0]),originY+float(r[1]),originX+float(r[2]+1),originY+float(r[3]+1)};sceneClipBox={};
+        if(r[0]<=0 && float(r[2]+1)>=target->width){sceneClip[0]=std::min(sceneClip[0],2048.f-target->displayWidth()/2);sceneClip[2]=std::max(sceneClip[2],2048.f+target->displayWidth()/2);}
+        else if(target->displayWidth()!=target->width){auto &box=sceneClipBox;box.add(sceneClip[0],sceneClip[1]);box.add(sceneClip[2],sceneClip[3]);   // a panel's (the field map's)
+            const float dx=vp2s::uiAnchors().shifts({box},target->width,target->displayWidth())[0].dx;sceneClip[0]+=dx;sceneClip[2]+=dx;}
         bozo::render::Renderer::instance().setClip(sceneClip[0],sceneClip[1],sceneClip[2],sceneClip[3]);}
     std::array<float,4> sceneClip{};   // the scene SCISSOR in force (x1 <= x0: none)
+    vp2s::UiBox sceneClipBox;          // widescreen: a partial one's rectangle as the game set it (a panel's)
     vp2s::NativeFeedbackCopies feedbackCopies;
     vp2s::NativeFeedbackCopies &nativeFeedbackCopies()override{return feedbackCopies;}
     void drawNativeFeedbackCopy(const vp2s::NativeFeedbackCopy &copy)override{flushDeferredModels();vp2s::drawFeedbackCopy(copy);}
@@ -285,12 +294,28 @@ public:
     // centred on 2048) is remapped onto that rectangle: x' = main origin + (x - target origin) * main / target size.
     std::array<float,4> offscreenRemap(const vp2s::NativeDrawTarget &t)const{
         const auto main=scene.frameTarget();if(!main)throw std::runtime_error("native offscreen target has no main frame");
-        const float kx=main->width/float(t.width),ky=main->height/float(t.height);
-        return {kx,ky,(2048.f-float(main->width/2))-(2048.f-float(t.width/2))*kx,(2048.f-float(main->height/2))-(2048.f-float(t.height/2))*ky};}
+        const float kx=main->displayWidth()/float(t.width),ky=main->height/float(t.height);
+        return {kx,ky,(2048.f-float(main->displayWidth()/2))-(2048.f-float(t.width/2))*kx,(2048.f-float(main->height/2))-(2048.f-float(t.height/2))*ky};}
+    // Widescreen: a camera placed off the frame's centre (+244, the field map's) draws a 2D view, anchored as UI by its centre.
+    // Widescreen: an effect laid out on the game's frame (a copy of the whole picture, a fade across it) stretched to the shown width.
+    std::array<float,16> frameStretch(){const auto t=scene.frameTarget();vp2s::UiPlace p;if(t && t->displayWidth()>t->width)p.scale=t->displayWidth()/t->width;return vp2s::uiShift(p);}
+    float placedViewShift(uint32_t object){
+        const auto frame=scene.frameTarget();if(!frame || frame->displayWidth()==frame->width)return 0;
+        const auto camera=scene.camera(object);if(!camera || (camera->centre[0]==2048.f && camera->centre[1]==2048.f))return 0;
+        // Its panel's scissor when one is set (the view moves with its panel), else its centre.
+        vp2s::UiBox box=sceneClipBox;if(box.empty())box.add(camera->centre[0],camera->centre[1]);
+        return vp2s::uiAnchors().shifts({box},frame->width,frame->displayWidth())[0].dx;}
     void drawModelBatches(const vp2s::NativeModelSubmission &submission){
-        const auto &offscreen=scene.offscreenTarget();
+        const auto &offscreen=scene.offscreenTarget();const float uiDx=offscreen?0.f:placedViewShift(submission.camera);
+        vp2s::UiPlace stretch;if(const auto t=scene.frameTarget();t && t->displayWidth()>t->width)stretch.scale=t->displayWidth()/t->width;
         for(const auto &batch:submission.batches){
-            if(!offscreen){bozo::render::Renderer::instance().draw(batch.material,batch.matrix.data(),batch.vertices.data(),batch.vertices.size(),batch.texture);continue;}
+            if(!offscreen){
+                if(batch.stretch && stretch.scale!=1){auto m=batch.matrix;for(unsigned j=0;j<4;++j)m[4*j]=stretch.scale*m[4*j]+2048.f*(1-stretch.scale)*m[4*j+3];
+                    bozo::render::Renderer::instance().draw(batch.material,m.data(),batch.vertices.data(),batch.vertices.size(),batch.texture);continue;}
+                if(uiDx){auto m=batch.matrix;for(unsigned j=0;j<4;++j)m[4*j]+=uiDx*m[4*j+3];   // widescreen: a placed 2D view's anchor
+                    bozo::render::Renderer::instance().draw(batch.material,m.data(),batch.vertices.data(),batch.vertices.size(),batch.texture);continue;}
+                bozo::render::Renderer::instance().draw(batch.material,batch.matrix.data(),batch.vertices.data(),batch.vertices.size(),batch.texture);continue;}
+            vp2s::noteOffscreenCamera(submission.camera);
             auto material=batch.material;material.target=offscreen->image;material.targetWidth=uint16_t(offscreen->width);material.targetHeight=uint16_t(offscreen->height);
             if(material.fromFrame && material.source==offscreen->image)throw std::runtime_error("native offscreen target samples itself");
             const auto r=offscreenRemap(*offscreen);auto m=batch.matrix;
@@ -307,7 +332,7 @@ public:
         // the opaque default (alpha 1) every cleared texel of the target sampled later (Coriander's 'sPlM' leaves) was opaque black.
         bozo::render::Material m;m.textured=false;m.directColour=true;m.alphaBlend=false;m.blend=bozo::render::Material::Blend::Opaque;
         m.alphaTest=false;m.frameAlpha=true;m.depthTest=false;m.depthWrite=true;m.target=t.image;m.targetWidth=uint16_t(t.width);m.targetHeight=uint16_t(t.height);
-        const float x0=2048.f-float(main->width/2),y0=2048.f-float(main->height/2),x1=x0+main->width,y1=y0+main->height,z=float(t.clearDepth);
+        const float x0=2048.f-float(main->displayWidth()/2),y0=2048.f-float(main->height/2),x1=x0+main->displayWidth(),y1=y0+main->height,z=float(t.clearDepth);
         const bozo::render::Vertex v[6]={{.x=x0,.y=y0,.z=z,.rgba=t.clearColour},{.x=x1,.y=y0,.z=z,.rgba=t.clearColour},{.x=x0,.y=y1,.z=z,.rgba=t.clearColour},
             {.x=x1,.y=y0,.z=z,.rgba=t.clearColour},{.x=x1,.y=y1,.z=z,.rgba=t.clearColour},{.x=x0,.y=y1,.z=z,.rgba=t.clearColour}};
         const float identity[16]={1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1};
@@ -373,7 +398,7 @@ public:
             if(deferredOwner && deferredOwner!=submission.object)flushDeferredModels();
             const auto target=scene.frameTarget();if(!target)throw std::runtime_error("native shadow has no active frame");
             const float identity[16]={1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1};
-            const auto pass=vp2s::nativeShadowPass(submission,target->width,target->height);
+            const auto pass=vp2s::nativeShadowPass(submission,target->displayWidth(),target->height);
             for(size_t i=0;i<pass.size();++i){
                 if(i+1==pass.size() && shadowExclusionsPicture==target->picture)   // before the darkening
                     for(const auto &m:shadowExclusions)
@@ -395,15 +420,16 @@ public:
     vp2s::NativeMediaBuffers &nativeMediaBuffers()override{return mediaBuffers;}
     void presentNativeMovie(uint32_t object,const bozo::libs::YuvPicture &picture,uint64_t version)override{flushDeferredModels();
         const auto target=scene.frameTarget();if(!target)throw std::runtime_error("native movie has no active presentation target");
-        bozo::render::Screen screen;screen.width=target->width;screen.height=target->height;
-        screen.originX=2048-target->width/2;screen.originY=2048-target->height/2;
+        // Widescreen: the 4:3 movie stays 4:3, centred, black at the sides.
+        bozo::render::Screen screen;screen.width=target->displayWidth();screen.height=target->height;
+        screen.originX=2048-target->displayWidth()/2;screen.originY=2048-target->height/2;
         const auto texture=vp2s::nativeMoviePicture(picture,0x5650325300000000ull|object,version);
         if(std::getenv("VP2S_BOZO_TRACE_QUEUES") && (version<=2 || version%30==0)){
             uint64_t sum=0;uint32_t lit=0;
             for(const auto rgba:texture->rgba){const auto rgb=(rgba&255)+((rgba>>8)&255)+((rgba>>16)&255);sum+=rgb;if(rgb>30)++lit;}
             std::fprintf(stderr,"[vp2s:media] native movie pixels version=%llu meanRGB=%.3f lit=%u\n",(unsigned long long)version,double(sum)/(texture->rgba.size()*3),lit);
         }
-        bozo::render::Renderer::instance().setBackdrop(texture,screen,screen.originX,screen.originY,screen.width,screen.height,true);
+        bozo::render::Renderer::instance().setBackdrop(texture,screen,2048-target->width/2,screen.originY,target->width,screen.height,true);
     }
     void closeNativeMovie(uint32_t)override{bozo::render::Renderer::instance().clearBackdrop();}
     vp2s::NativeUiSprites sprites;
@@ -414,17 +440,34 @@ public:
     vp2s::NativeGlyphs &nativeGlyphs()override{return glyphs;}
     void drawNativeUiLayer(const vp2s::NativeUiLayer &layer)override{flushDeferredModels();
         if(!scene.frameTarget())throw std::runtime_error("native UI layer has no active frame");
-        const float identity[16]={1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1};
         bozo::render::Material material;material.blend=bozo::render::Material::Blend::Alpha;
         material.alphaTest=true;material.alphaRef=0;
         // A scissor element (15a420) clips everything after it in this layer;
         // the layer starts and ends unclipped. Frame pixels map onto primitive
         // coordinates from the frame's origin, as the presenter expects.
-        auto &renderer=bozo::render::Renderer::instance();renderer.clearClip();sceneClip={};
-        const float originX=2048.f-float(scene.frameTarget()->width/2),originY=2048.f-float(scene.frameTarget()->height/2);
-        for(const auto &text:layer.texts){
+        auto &renderer=bozo::render::Renderer::instance();renderer.clearClip();sceneClip={};sceneClipBox={};
+        const auto frame=scene.frameTarget();
+        const float originX=2048.f-float(frame->width/2),originY=2048.f-float(frame->height/2);
+        // Widescreen: each element's place (a scissor's rectangle, or all it draws) anchors it (native_ui_anchor.h).
+        std::vector<vp2s::UiBox> boxes;boxes.reserve(layer.texts.size());
+        for(const auto &text:layer.texts){vp2s::UiBox box;
+            if(text->window && text->window->scissor){const auto &s=*text->window->scissor;
+                box.add(originX+float(s[0]),originY+float(s[1]));box.add(originX+float(s[2]+1),originY+float(s[3]+1));boxes.push_back(box);continue;}
+            for(const auto &glyph:text->glyphs)for(bool shadow:{true,false}){if(shadow && !glyph.shadow)continue;
+                const auto v=vp2s::nativeUiGlyphVertices(glyph,shadow);box=vp2s::uiBox(v.data(),v.size(),box);}
+            if(text->window){
+                for(const auto &strip:text->window->background){const auto v=vp2s::nativeUiStripVertices(strip);box=vp2s::uiBox(v.data(),v.size(),box);}
+                for(const auto &sprite:text->window->border){const auto v=vp2s::nativeUiSpriteVertices(sprite);box=vp2s::uiBox(v.data(),v.size(),box);}}
+            box=vp2s::uiBox(text->additiveTriangles.data(),text->additiveTriangles.size(),box);
+            box=vp2s::uiBox(text->alphaTriangles.data(),text->alphaTriangles.size(),box);
+            for(const auto &icon:text->icons){const auto v=vp2s::nativeUiSpriteVertices(icon);box=vp2s::uiBox(v.data(),v.size(),box);}
+            for(const auto &icon:text->lateIcons){const auto v=vp2s::nativeUiSpriteVertices(icon);box=vp2s::uiBox(v.data(),v.size(),box);}
+            boxes.push_back(box);}
+        const auto shifts=vp2s::uiAnchors().shifts(boxes,frame->width,frame->displayWidth());
+        for(size_t t=0;t<layer.texts.size();++t){const auto &text=layer.texts[t];
+        const auto shift=vp2s::uiShift(shifts[t]);const float *identity=shift.data();
         if(text->window && text->window->scissor){const auto &s=*text->window->scissor;
-            renderer.setClip(originX+float(s[0]),originY+float(s[1]),originX+float(s[2]+1),originY+float(s[3]+1));continue;}
+            renderer.setClip(shifts[t].x(originX+float(s[0])),originY+float(s[1]),shifts[t].x(originX+float(s[2]+1)),originY+float(s[3]+1));continue;}
         material.blend=bozo::render::Material::Blend::Alpha;for(const auto &glyph:text->glyphs){
             for(bool shadow:{true,false}){
                 if(shadow && !glyph.shadow)continue;
@@ -455,7 +498,7 @@ public:
             const auto vertices=vp2s::nativeUiSpriteVertices(icon);
             bozo::render::Renderer::instance().draw(material,identity,vertices.data(),vertices.size(),icon.picture);
         }}
-        renderer.clearClip();sceneClip={};
+        renderer.clearClip();sceneClip={};sceneClipBox={};
         if(std::getenv("VP2S_BOZO_TRACE_QUEUES"))std::fprintf(stderr,"[vp2s:UI] native layer=%x texts=%zu frame=%llu\n",layer.layer,layer.texts.size(),static_cast<unsigned long long>(native.framesEnded()));
     }
     vp2s::NativeBattleSprites battleSprites;
@@ -470,9 +513,15 @@ public:
         // writes (TEST_2 70000, ZBUF_2 without ZMSK); their vertex alpha already carries TEXA's 0x60.
         bozo::render::Material lens;lens.textured=false;lens.fromFrame=1;lens.source=bozo::render::Material::kPreviousFrame;lens.nearest=true;
         lens.textureAlpha=false;lens.depthTest=true;lens.depthGreater=true;lens.depthWrite=true;
+        // Widescreen: the HUD's clusters anchored (native_ui_anchor.h); a lens stays where it samples the frame.
+        const auto frame=scene.frameTarget();std::vector<vp2s::UiBox> boxes(build.sprites.size());
+        for(size_t i=0;i<build.sprites.size();++i)if(build.spriteTextures.at(i)!=vp2s::NativeBattleSpriteBuild::kPreviousFrame){
+            const auto v=vp2s::nativeUiSpriteVertices(build.sprites[i]);boxes[i]=vp2s::uiBox(v.data(),v.size());}
+        const auto shifts=vp2s::uiAnchors().shifts(boxes,frame->width,frame->displayWidth());
         for(size_t i=0;i<build.sprites.size();++i){const auto &sprite=build.sprites[i];const auto vertices=vp2s::nativeUiSpriteVertices(sprite);
             const auto blend=sprite.additive?bozo::render::Material::Blend::Additive:bozo::render::Material::Blend::Alpha;
             if(build.spriteTextures.at(i)==vp2s::NativeBattleSpriteBuild::kPreviousFrame){lens.blend=blend;bozo::render::Renderer::instance().draw(lens,identity,vertices.data(),vertices.size());continue;}
+            const auto shift=vp2s::uiShift(shifts[i]);const float *identity=shift.data();
             // Untextured (flat polygons, bands, gauge bars): the GS writes the vertex colour itself, not x 255 / 128
             // (PCSX2 GS dump of battle 0x8f: the AP bar's blue is 16, ours was 32).
             material.textured=bool(sprite.picture);material.directColour=!sprite.picture;material.blend=blend;
@@ -505,7 +554,9 @@ public:
         if(rect.alpha!=0x44){   // the fade's own ALPHA_2 (+f4: e.g. 0x148, Cs As + Cd)
             material.gsBlend=true;material.blendA=rect.alpha&3;material.blendB=(rect.alpha>>2)&3;material.blendC=(rect.alpha>>4)&3;material.blendD=(rect.alpha>>6)&3;
             material.blendFix=(rect.alpha>>32)&0xff;}
-        const float identity[16]={1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1};
+        // Widescreen: a fade's fan or wipe, or a rectangle across the whole frame, stretched to the shown width.
+        const bool across=rect.fan || rect.wipe || (rect.sourceWidth>0 && rect.x<=2 && rect.right+2>=rect.sourceWidth);
+        const auto stretch=across?frameStretch():vp2s::uiShift({});const float *identity=stretch.data();
         if(rect.fan){
             // Mode 2's fan (PRIM 24d): triangles (centre, k, k + 1).
             std::vector<bozo::render::Vertex> triangles;for(unsigned k=1;k+1<rect.fanVertices.size();++k){
@@ -534,7 +585,7 @@ public:
         bozo::render::Material material;material.textured=false;material.fromFrame=1;material.source=bozo::render::Material::kPreviousFrame;
         material.target=image;material.nearest=true;material.alphaBlend=false;material.blend=bozo::render::Material::Blend::Opaque;
         material.depthTest=false;material.depthWrite=false;
-        vp2s::NativeCaptureFadeDraw whole{.colour=0x80808080,.width=int32_t(scene.frameTarget()->width),.height=int32_t(scene.frameTarget()->height)};
+        vp2s::NativeCaptureFadeDraw whole{.colour=0x80808080,.width=int32_t(scene.frameTarget()->displayWidth()),.height=int32_t(scene.frameTarget()->height)};
         const auto vertices=vp2s::nativeCaptureFadeVertices(whole);
         const float identity[16]={1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1};
         // The image keeps the copied frame's size when the frame changes (the battle
@@ -551,11 +602,13 @@ public:
         // TEX0.TCC 0 and modulate: the vertex alpha; ALPHA 0x44; ZTST always, ZMSK.
         bozo::render::Material material;material.textured=false;material.fromFrame=1;material.source=draw.image;material.target=0;material.nearest=true;
         material.textureAlpha=false;material.blend=bozo::render::Material::Blend::Alpha;material.depthTest=false;material.depthWrite=false;
-        const auto vertices=vp2s::nativeCaptureFadeVertices(draw);
+        // Widescreen: the copied frame (copyNativeFrameToImage) and its fade cover the shown width.
+        auto shown=draw;if(target->displayWidth()!=target->width){shown.width=int32_t(target->displayWidth());shown.strips=(shown.width+63)/64;}
+        const auto vertices=vp2s::nativeCaptureFadeVertices(shown);
         const float identity[16]={1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1};
         bozo::render::Renderer::instance().draw(material,identity,vertices.data(),vertices.size());
         // The field pause's copies (452040): the same sprite state, after the strips.
-        if(const auto trail=vp2s::nativeCaptureFadeTrail(draw);!trail.empty())
+        if(const auto trail=vp2s::nativeCaptureFadeTrail(shown);!trail.empty())
             bozo::render::Renderer::instance().draw(material,identity,trail.data(),trail.size());
         static const unsigned long long rectsFrom=[]{const char *v=std::getenv("VP2S_BOZO_TRACE_RECTS_FROM");return v?std::strtoull(v,nullptr,10):~0ull;}();
         if(native.framesEnded()>=rectsFrom)
@@ -580,7 +633,8 @@ public:
         material.textureAlpha=false;   // the field's alpha is 0 (the display ignores it): copy the colour as shown
         material.target=*image;material.nearest=true;material.alphaBlend=false;material.blend=bozo::render::Material::Blend::Opaque;
         material.depthTest=false;material.depthWrite=false;
-        vp2s::NativeCaptureFadeDraw whole{.colour=0x80808080,.width=int32_t(target->width),.height=int32_t(target->height)};
+        // Widescreen: the shown width (the draws stretch the game's frame over it); the size kept stays the game's.
+        vp2s::NativeCaptureFadeDraw whole{.colour=0x80808080,.width=int32_t(target->displayWidth()),.height=int32_t(target->height)};
         const auto vertices=vp2s::nativeCaptureFadeVertices(whole);
         const float identity[16]={1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1};
         bozo::render::Renderer::instance().setTargetSize(*image,uint16_t(whole.width),uint16_t(whole.height));
@@ -588,7 +642,7 @@ public:
         auto &renderer=bozo::render::Renderer::instance();renderer.clearClip();
         renderer.draw(material,identity,vertices.data(),vertices.size());
         if(sceneClip[2]>sceneClip[0])renderer.setClip(sceneClip[0],sceneClip[1],sceneClip[2],sceneClip[3]);
-        entrySizes[object]={whole.width,whole.height};
+        entrySizes[object]={int32_t(target->width),whole.height};
         if(std::getenv("VP2S_BOZO_TRACE_QUEUES"))
             std::fprintf(stderr,"[vp2s:screen] native entry capture copy object=%x image=%u frame=%llu\n",object,*image,(unsigned long long)native.framesEnded());
     }
@@ -607,7 +661,7 @@ public:
             const auto quad=vp2s::nativeCaptureFadeVertices(whole);const float id[16]={1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1};
             bozo::render::Renderer::instance().draw(material,id,quad.data(),quad.size());return;}
         if(draw.blend)material.blend=bozo::render::Material::Blend::Alpha;else{material.alphaBlend=false;material.blend=bozo::render::Material::Blend::Opaque;}
-        const float identity[16]={1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1};
+        const auto stretch=frameStretch();const float *identity=stretch.data();
         if(!draw.vertices.empty())bozo::render::Renderer::instance().draw(material,identity,draw.vertices.data(),draw.vertices.size());
         if(std::getenv("VP2S_BOZO_TRACE_QUEUES"))std::fprintf(stderr,"[vp2s:screen] native entry capture object=%x image=%u strips=%zu colour=%08x blend=%d grid=%zu frame=%llu\n",
             draw.object,draw.image,draw.vertices.size()/6,draw.colour,int(draw.blend),draw.grid.size(),(unsigned long long)native.framesEnded());
@@ -642,7 +696,7 @@ public:
         material.textureAlpha=false;material.blend=bozo::render::Material::Blend::Alpha;material.depthTest=false;material.depthWrite=true;
         std::vector<bozo::render::Vertex> vertices;vertices.reserve(zoom.strips.size()*6);
         for(const auto &strip:zoom.strips){const auto quad=vp2s::nativeScreenZoomVertices(zoom,strip);vertices.insert(vertices.end(),quad.begin(),quad.end());}
-        const float identity[16]={1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1};
+        const auto stretch=frameStretch();const float *identity=stretch.data();
         bozo::render::Renderer::instance().draw(material,identity,vertices.data(),vertices.size());
         if(++screenZoomDraws<=4 && std::getenv("VP2S_BOZO_TRACE_QUEUES"))
             std::fprintf(stderr,"[vp2s:screen] native zoom object=%x alpha=%u strips=%zu first=%g,%g,%g,%g\n",zoom.object,zoom.alpha,zoom.strips.size(),
@@ -672,13 +726,13 @@ public:
         bozo::render::Material material;material.textured=false;material.fromFrame=1;material.source=0;
         material.textureAlpha=false;material.target=*image;material.nearest=true;material.alphaBlend=false;material.blend=bozo::render::Material::Blend::Opaque;
         material.depthTest=false;material.depthWrite=false;
-        vp2s::NativeCaptureFadeDraw whole{.colour=0x80808080,.width=int32_t(target->width),.height=int32_t(target->height)};
+        vp2s::NativeCaptureFadeDraw whole{.colour=0x80808080,.width=int32_t(target->displayWidth()),.height=int32_t(target->height)};   // widescreen: as the entry copy
         const auto vertices=vp2s::nativeCaptureFadeVertices(whole);
         const float identity[16]={1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1};
         auto &renderer=bozo::render::Renderer::instance();renderer.setTargetSize(*image,uint16_t(whole.width),uint16_t(whole.height));
         renderer.clearClip();renderer.draw(material,identity,vertices.data(),vertices.size());
         if(sceneClip[2]>sceneClip[0])renderer.setClip(sceneClip[0],sceneClip[1],sceneClip[2],sceneClip[3]);
-        capture.frameWidth=whole.width;capture.frameHeight=whole.height;
+        capture.frameWidth=int32_t(target->width);capture.frameHeight=whole.height;
         if(std::getenv("VP2S_BOZO_TRACE_QUEUES"))
             std::fprintf(stderr,"[vp2s:screen] native column capture copy object=%x image=%u size=%dx%d frame=%llu\n",capture.object,*image,whole.width,whole.height,(unsigned long long)native.framesEnded());
     }
@@ -700,7 +754,7 @@ public:
         std::array<bozo::render::Vertex,6> vertices;
         for(unsigned i=0;i<6;++i){auto &v=vertices[i];v.x=float(right[i]?s.x1:s.x0);v.y=float(bottom[i]?s.y1:s.y0);v.z=float(s.z);v.rgba=s.colour;
             v.u=(64.f*float(k)+(right[i]?s.u1:s.u0))/W;v.v=(bottom[i]?s.v1:s.v0)/H;}
-        const float identity[16]={1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1};
+        const auto stretch=frameStretch();const float *identity=stretch.data();
         bozo::render::Renderer::instance().draw(material,identity,vertices.data(),vertices.size());
         static unsigned traced=0;
         if(std::getenv("VP2S_BOZO_TRACE_QUEUES") && traced++<12)
@@ -727,6 +781,7 @@ public:
             throw std::runtime_error("native depth blur has no matching frame");
         static const bool skip=std::getenv("VP2S_BOZO_DEPTH_BLUR_SKIP")!=nullptr;   // diagnostic comparison only
         if(skip)return;
+        auto shown=blur;shown.width=int32_t(target->displayWidth());   // widescreen: the passes cover the shown width
         using bozo::render::Material;auto &renderer=bozo::render::Renderer::instance();
         const float identity[16]={1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1};
         constexpr uint8_t image=6;
@@ -738,12 +793,12 @@ public:
         copy.alphaTest=true;copy.alphaFunc=Material::AlphaFunc::GreaterEqual;copy.depthTest=true;copy.depthWrite=false;
         copy.gsBlend=true;copy.blendA=0;copy.blendB=1;copy.blendC=0;copy.blendD=1;copy.colourMask=7;
         bozo::render::Vertex whole[6];const float xy[6][2]={{0,0},{1,0},{0,1},{1,0},{1,1},{0,1}};
-        for(unsigned i=0;i<6;++i){auto &v=whole[i];v.x=2048-blur.width/2+xy[i][0]*blur.width;v.y=2048-blur.height/2+xy[i][1]*blur.height;
+        for(unsigned i=0;i<6;++i){auto &v=whole[i];v.x=2048-shown.width/2+xy[i][0]*shown.width;v.y=2048-blur.height/2+xy[i][1]*blur.height;
             v.u=xy[i][0];v.v=xy[i][1];v.rgba=0x80808080;}
         for(const auto &pass:blur.passes){
-            if(!pass.copy){const auto v=vp2s::nativeDepthBlurPlaneVertices(blur,pass);renderer.draw(plane,identity,v.data(),uint32_t(v.size()));continue;}
+            if(!pass.copy){const auto v=vp2s::nativeDepthBlurPlaneVertices(shown,pass);renderer.draw(plane,identity,v.data(),uint32_t(v.size()));continue;}
             renderer.draw(snapshot,identity,whole,6);
-            const auto v=vp2s::nativeDepthBlurCopyVertices(blur,pass);
+            const auto v=vp2s::nativeDepthBlurCopyVertices(shown,pass);
             auto rgb=copy;rgb.alphaRef=pass.reference;renderer.draw(rgb,identity,v.data(),uint32_t(v.size()));
             auto alpha=rgb;alpha.target=image;alpha.frameDepth=true;alpha.colourMask=8;renderer.draw(alpha,identity,v.data(),uint32_t(v.size()));
         }
@@ -763,13 +818,13 @@ public:
         if(scene.offscreenTarget())throw std::runtime_error("native offscreen target still selected at the next frame");
         flushDeferredModels();
         if(std::getenv("VP2S_BOZO_TRACE_ORDER"))std::fprintf(stderr,"[vp2s:order] frame %llu begin (publishes the list so far)\n",static_cast<unsigned long long>(native.framesEnded()));
-        publisher.next(target);bozo::render::Renderer::instance().clearClip();sceneClip={};
+        publisher.next(target);bozo::render::Renderer::instance().clearClip();sceneClip={};sceneClipBox={};vp2s::uiAnchors().nextFrame();
         // The target's own clear, first in the frame (its packet: sprite strips over the frame, TEST ALWAYS, Z 0 = the
         // renderer's cleared depth). Colour only: the presenter reads the frame's alpha 0 as "circuit 2 shows" (menus).
         bozo::render::Material m;m.textured=false;m.directColour=true;m.depthTest=false;m.depthWrite=false;m.alphaBlend=false;
         m.blend=bozo::render::Material::Blend::Opaque;m.colourMask=7;
         const float identity[16]={1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1};const float xy[6][2]={{0,0},{1,0},{0,1},{1,0},{1,1},{0,1}};
-        bozo::render::Vertex v[6];for(unsigned i=0;i<6;++i){v[i].x=2048-target.width/2+xy[i][0]*target.width;v[i].y=2048-target.height/2+xy[i][1]*target.height;
+        bozo::render::Vertex v[6];for(unsigned i=0;i<6;++i){v[i].x=2048-target.displayWidth()/2+xy[i][0]*target.displayWidth();v[i].y=2048-target.height/2+xy[i][1]*target.height;
             v[i].rgba=target.clearColour;}
         bozo::render::Renderer::instance().draw(m,identity,v,6);
     }
@@ -790,7 +845,7 @@ public:
         const float xy[6][2]={{0,0},{1,0},{0,1},{1,0},{1,1},{0,1}};
         bozo::render::Vertex vertices[6];
         for(unsigned i=0;i<6;++i){
-            vertices[i].x=2048-target->width/2+xy[i][0]*target->width;
+            vertices[i].x=2048-target->displayWidth()/2+xy[i][0]*target->displayWidth();
             vertices[i].y=2048-target->height/2+xy[i][1]*target->height;
             vertices[i].u=xy[i][0];vertices[i].v=xy[i][1];vertices[i].rgba=0x80808080;
         }
@@ -1631,6 +1686,32 @@ int main(int argc,char **argv) {
             // Frames held to 60 a second at most; a slower frame is not held.
             bozo::app::FramePacer pacer;
             {auto previous=host.native.onFrame;host.native.onFrame=[previous,&pacer](uint64_t frame,const R5900Context *ctx){if(previous)previous(frame,ctx);pacer.frameEnd();};}
+            // Widescreen (bozo/native_widescreen.h): the Video tab's switch and the game's own "Select screen size" answer
+            // stay one setting. The game's answer (at boot, or a loaded save's) sets the Video tab's; a change made in the
+            // Video tab is written into the game's answer. The window shows 16:9 while it is on.
+            bozo::app::video::offerWidescreen(true);
+            {auto previous=host.native.onFrame;Runtime *rt=&dispatcher.runtime();
+                host.native.onFrame=[previous,rt,keep=!hiddenWindow,game=std::optional<bool>(),engine=std::optional<bool>(),posted=std::optional<bool>(),aspect=-1.f](uint64_t frame,const R5900Context *ctx)mutable{
+                    if(previous)previous(frame,ctx);
+                    const auto shared=bozo::app::video::shared();
+                    const auto flag=vp2s::gameWidescreenFlag(rt);
+                    if(!shared.open){   // the hidden test window has no Video tab: the game's answer alone
+                        static const char *forced=std::getenv("PS2X_WIDESCREEN");   // tests: on / off over the game's answer
+                        const bool on=forced?(std::string(forced)=="on" || std::string(forced)=="1"):flag.value_or(false);vp2s::requestWidescreen(on);
+                        const float want=on?4.f/3.f*std::ceil(640.f*vp2s::kWideFactor/2)*2/640.f:0.f;
+                        if(want!=aspect){bozo::app::setPictureAspect(want);aspect=want;}
+                        return;}
+                    bool on=shared.applied.widescreen;
+                    if(posted){if(on==*posted)posted.reset();else on=*posted;}   // the post is applied at a later window frame
+                    if(flag && flag!=game){
+                        if(*flag!=on){auto settings=shared.applied;settings.widescreen=*flag;bozo::app::video::post(settings,keep);on=*flag;posted=on;
+                            std::fprintf(stderr,"[vp2s:widescreen] the game's screen size answer: %s\n",on?"16:9":"4:3");}
+                        game=flag;engine=on;}
+                    else if(engine && *engine!=on && flag){vp2s::setGameWidescreenFlag(rt,on);game=on;}
+                    engine=on;vp2s::requestWidescreen(on);
+                    const float want=on?4.f/3.f*std::ceil(640.f*vp2s::kWideFactor/2)*2/640.f:0.f;
+                    if(want!=aspect){bozo::app::setPictureAspect(want);aspect=want;}
+                };}
             // F2 > Cheats: applied on the game's thread by the native sites (bozo/native_cheats.cpp).
             // The camp menu's Cheats entry is on in the window unless VP2S_CHEAT_MENU says otherwise.
             if(!std::getenv("VP2S_CHEAT_MENU"))vp2s::nativeCheats().campEntry=true;

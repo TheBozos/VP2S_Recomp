@@ -57,7 +57,7 @@ void drawFeedbackCopy(const NativeFeedbackCopy &copy){
     material.fromFrame=1;material.target=5;material.targetWidth=uint16_t(copy.width);material.targetHeight=uint16_t(copy.height);
     material.nearest=true;material.clampU=material.clampV=true;
     const float id[16]={1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1},xy[6][2]={{0,0},{1,0},{0,1},{1,0},{1,1},{0,1}};
-    bozo::render::Vertex vertices[6];for(unsigned i=0;i<6;++i){auto &v=vertices[i];v.x=2048-copy.frame->width/2+xy[i][0]*copy.frame->width;
+    bozo::render::Vertex vertices[6];for(unsigned i=0;i<6;++i){auto &v=vertices[i];v.x=2048-copy.frame->displayWidth()/2+xy[i][0]*copy.frame->displayWidth();
         v.y=2048-copy.frame->height/2+xy[i][1]*copy.frame->height;v.u=xy[i][0];v.v=xy[i][1];v.rgba=0x80808080;}
     // Filter the independent snapshot, avoiding the main sampler's extra mip
     // bias. Mode zero copies with nearest sampling at the source dimensions.
@@ -71,7 +71,7 @@ void drawFeedbackCopy(const NativeFeedbackCopy &copy){
         material.fromFrame=0;material.source=0;material.nearest=true;
         const auto black=[&](float x0,float y0,float x1,float y1){
             bozo::render::Vertex border[6];for(unsigned i=0;i<6;++i){auto &v=border[i];
-                v.x=2048-copy.frame->width/2+(x0+(x1-x0)*xy[i][0])*copy.frame->width;
+                v.x=2048-copy.frame->displayWidth()/2+(x0+(x1-x0)*xy[i][0])*copy.frame->displayWidth();
                 v.y=2048-copy.frame->height/2+(y0+(y1-y0)*xy[i][1])*copy.frame->height;v.rgba=0x80000000;}
             renderer.draw(material,id,border,6);
         };

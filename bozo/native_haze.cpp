@@ -121,7 +121,20 @@ NativeHaze nativeHaze(Runtime *rt,const NativeScene &scene,uint32_t object){
     if(!rows || rows>8)throw std::runtime_error("unqualified native haze tile rows");
     const float originX=2048.f-haze.frame->width/2,originY=2048.f-haze.frame->height/2;
     float x0=0,y0=0;int32_t covered=0;
+    const auto tile=[&](int column,int32_t offset,uint32_t cellsX,uint32_t cellsY,const std::array<float,4> &step,
+                        const std::array<float,4> &base,const std::array<float,4> &across,const std::array<float,4> &down){
+        uint32_t colour[17][17];
+        for(unsigned i=0;i<=cellsX;++i)for(unsigned j=0;j<=cellsY;++j){std::array<float,4> point;
+            for(unsigned l=0;l<3;++l)point[l]=base[l]+float(i)*across[l]+float(j)*down[l];point[3]=1;
+            colour[i][j]=hazeVertexColour(constants,point);}
+        const auto vertex=[&](unsigned i,unsigned j){bozo::render::Vertex v;v.x=originX+float(64*column)+step[0]*float(i);
+            v.y=originY+float(offset)+step[1]*float(j);v.rgba=colour[i][j];return v;};
+        for(unsigned i=0;i<cellsX;++i)for(unsigned j=0;j<cellsY;++j)
+            for(const auto &[a,b]:{std::pair{i,j},std::pair{i+1,j},std::pair{i,j+1},std::pair{i+1,j},std::pair{i+1,j+1},std::pair{i,j+1}})
+                haze.vertices.push_back(vertex(a,b));
+    };
     for(unsigned row=0;row<rows;++row){
+        std::array<float,4> firstBases[2]{},lastBases[2]{};
         const auto tileHeight=value<int16_t>(rt,object+0x18930+2*row),offset=value<int16_t>(rt,object+0x18938+2*row);
         // 128-row tiles, or 96-row ones in a 416-high frame (128, 96, 96, 96: the
         // battle-entry frame), each with its own grid of that height.
@@ -138,15 +151,21 @@ NativeHaze nativeHaze(Runtime *rt,const NativeScene &scene,uint32_t object){
             if(screen[0]!=x0+64.f*float(column) || screen[1]!=y0+float(offset) || step[0]*float(cellsX)!=64.f || step[1]*float(cellsY)!=float(tileHeight))
                 throw std::runtime_error("native haze tile outside its grid");
             const auto base=quad(rt,record+80),across=quad(rt,record+96),down=quad(rt,record+112);
-            uint32_t colour[17][17];
-            for(unsigned i=0;i<=cellsX;++i)for(unsigned j=0;j<=cellsY;++j){std::array<float,4> point;
-                for(unsigned l=0;l<3;++l)point[l]=finite(base[l])+float(i)*finite(across[l])+float(j)*finite(down[l]);point[3]=1;
-                colour[i][j]=hazeVertexColour(constants,point);}
-            const auto vertex=[&](unsigned i,unsigned j){bozo::render::Vertex v;v.x=originX+float(64*column)+step[0]*float(i);
-                v.y=originY+float(offset)+step[1]*float(j);v.rgba=colour[i][j];return v;};
-            for(unsigned i=0;i<cellsX;++i)for(unsigned j=0;j<cellsY;++j)
-                for(const auto &[a,b]:{std::pair{i,j},std::pair{i+1,j},std::pair{i,j+1},std::pair{i+1,j},std::pair{i+1,j+1},std::pair{i,j+1}})
-                    haze.vertices.push_back(vertex(a,b));
+            for(unsigned l=0;l<3;++l){finite(base[l]);finite(across[l]);finite(down[l]);}
+            tile(column,offset,cellsX,cellsY,step,base,across,down);
+            if(column<2)firstBases[column]=base;
+            if(column+2>=columns)lastBases[column+2-columns]=base;
+        }
+        // Widescreen: tiles past both sides of the game's frame, their rays continued from the two outer tiles.
+        if(columns>=2){
+            const uint32_t record=object+0x13940+row*0x1400;const auto cellsX=value<uint32_t>(rt,record),cellsY=value<uint32_t>(rt,record+4)-1;
+            const auto step=quad(rt,record+32),across=quad(rt,record+96),down=quad(rt,record+112);
+            for(int extra=1;64.f*float(extra)<(haze.frame->displayWidth()-float(width))/2+64.f;++extra){
+                std::array<float,4> left=firstBases[0],right=lastBases[1];
+                for(unsigned l=0;l<3;++l){left[l]=firstBases[0][l]-float(extra)*(firstBases[1][l]-firstBases[0][l]);
+                    right[l]=lastBases[1][l]+float(extra)*(lastBases[1][l]-lastBases[0][l]);}
+                tile(-extra,offset,cellsX,cellsY,step,left,across,down);tile(int(columns)-1+extra,offset,cellsX,cellsY,step,right,across,down);
+            }
         }
     }
     if(covered!=height)throw std::runtime_error("native haze tiles do not cover the frame");

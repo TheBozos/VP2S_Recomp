@@ -1,3 +1,5 @@
+#include "native_widescreen.h"
+#include <cmath>
 #include "native_flare.h"
 #include "native_cast.h"
 #include "bozo/ee/dispatcher.h"
@@ -163,6 +165,7 @@ std::optional<bool> nativeFlareInstruction(R5900Context *c,Runtime *rt,uint32_t 
     const auto flare=c->r[19].uw[0];
     if(pc==0x256408){   // the flash block's first writer call, in its delay slot
         const auto globals=c->r[16].uw[0];int16_t width,height;std::memcpy(&width,read(globals+0x3c6c,2),2);std::memcpy(&height,read(globals+0x3c6e,2),2);
+        if(widescreenRequested())width=int16_t(2*std::ceil(width*kWideFactor/2));   // widescreen: the flash covers the shown width
         flares.add(flare,nativeFlareFlash(field(flare+0x230),std::bit_cast<uint32_t>(c->f[21]),width,height));return false;}
     // An element's +c, from the build's loop (jalr 2566ec).
     if(c->r[31].uw[0]!=0x2566f4 || field(flare)!=0x155b50)throw std::runtime_error("native flare element outside its build");

@@ -17,6 +17,6 @@ public:
     virtual ~MapPanelOwner()=default;
     virtual void drawNativeMapPanel(const NativeMapPanel &)=0;
 };
-void drawMapPanel(const NativeMapPanel &);
+void drawMapPanel(const NativeMapPanel &,float dx=0);
 std::optional<bool> nativeMapPanelInstruction(R5900Context *,Runtime *,uint32_t pc);
 }

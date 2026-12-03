@@ -1,0 +1,23 @@
+#pragma once
+#include "bozo/runtime.h"
+#include <cstdint>
+#include <optional>
+namespace vp2s {
+// Widescreen (the Video tab's Widescreen and the game's own boot question "Select screen size", kept in step by the
+// window): the main picture is shown kWideFactor wider (the 4:3 frame's 640 game pixels become 853.3, the window
+// shows 16:9) with the same vertical view: the cameras keep their 4:3 focal length and the game's frustum is widened
+// by the same factor, so the game itself keeps what comes into view at the sides. Off headless (tests, bench).
+inline constexpr float kWideFactor=4.f/3.f;
+void requestWidescreen(bool on);   // any thread
+bool widescreenRequested();
+// The game's answer to "Select screen size" (the general record [1d3690] +03, bit 0x10 = 16:9), or nothing before the
+// record exists. Its hash (+18) covers +24..+d5 only.
+std::optional<bool> gameWidescreenFlag(Runtime *);
+void setGameWidescreenFlag(Runtime *,bool);
+// Cameras seen drawing into an offscreen target (the event camera's picture): their frustum stays as the game makes it.
+void noteOffscreenCamera(uint32_t camera);
+bool wideCamera(uint32_t camera);
+// The game's own 16:9 answer zooms the field camera out (mod003 379838: +228 = 0.8148 x zoom); with the real
+// widescreen the view keeps its 4:3 height instead.
+bool nativeWidescreenInstruction(R5900Context *,Runtime *,uint32_t pc);
+}

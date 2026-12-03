@@ -66,7 +66,7 @@ std::array<bozo::render::Vertex,6> nativeCaptureFadeVertices(const NativeCapture
 }
 std::vector<bozo::render::Vertex> nativeCaptureFadeTrail(const NativeCaptureFadeDraw &draw){
     std::vector<bozo::render::Vertex> vertices;
-    if(!draw.trailAlpha || draw.strips<1 || draw.width!=64*draw.strips)return vertices;
+    if(!draw.trailAlpha || draw.strips<1 || (draw.width+63)/64!=draw.strips)return vertices;   // widescreen: a part strip last
     // 452040: x0 = X0 + 64 s - k, x1 = X0 + 64 (s + 1) - k (the last strip's x1
     // stays), y = Y0 - 2k .. Y0 + h - 2k, the strip's texels as its own sprite.
     const int32_t x=0x800-draw.width/2,y=0x800-draw.height/2,last=64*(draw.strips-1);

@@ -251,7 +251,7 @@ void drawDof(const NativeDof &effect){
     const float id[16]={1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1};
     const auto quad=[&](Material material,uint32_t rgba=0x80808080){
         bozo::render::Vertex vertices[6];const float xy[6][2]={{0,0},{1,0},{0,1},{1,0},{1,1},{0,1}};
-        for(unsigned i=0;i<6;++i){auto &v=vertices[i];v.x=2048-effect.frame->width/2+xy[i][0]*effect.frame->width;
+        for(unsigned i=0;i<6;++i){auto &v=vertices[i];v.x=2048-effect.frame->displayWidth()/2+xy[i][0]*effect.frame->displayWidth();
             v.y=2048-effect.frame->height/2+xy[i][1]*effect.frame->height;v.u=xy[i][0];v.v=xy[i][1];v.rgba=rgba;}
         renderer.draw(material,id,vertices,6);
     };
@@ -282,7 +282,7 @@ void drawDof(const NativeDof &effect){
         const uint32_t rgba=0x00808080u|(uint32_t(std::lround(block.alpha*128))<<24);
         if(block.depthLimit){composite.depthTest=true; // Screen depth is larger-nearer; sprite at block Z.
             bozo::render::Vertex vertices[6];const float xy[6][2]={{0,0},{1,0},{0,1},{1,0},{1,1},{0,1}};
-            for(unsigned i=0;i<6;++i){auto &v=vertices[i];v.x=2048-effect.frame->width/2+xy[i][0]*effect.frame->width;
+            for(unsigned i=0;i<6;++i){auto &v=vertices[i];v.x=2048-effect.frame->displayWidth()/2+xy[i][0]*effect.frame->displayWidth();
                 v.y=2048-effect.frame->height/2+xy[i][1]*effect.frame->height;v.z=float(block.z);v.u=xy[i][0];v.v=xy[i][1];v.rgba=rgba;}
             renderer.draw(composite,id,vertices,6);
         }else quad(composite,rgba);
@@ -337,7 +337,7 @@ void drawDof(const NativeDof &effect){
         const auto strip=[&](Material m,uint32_t tw,uint32_t th,const float (&x)[4][2],const float (&uv)[4][2]){
             bozo::render::Vertex v[6];const unsigned order[6]={0,1,2,1,3,2};
             for(unsigned i=0;i<6;++i){const auto c=order[i];auto &o=v[i];
-                o.x=2048-effect.frame->width/2+x[c][0]/float(tw)*effect.frame->width;
+                o.x=2048-effect.frame->displayWidth()/2+x[c][0]/float(tw)*effect.frame->displayWidth();
                 o.y=2048-effect.frame->height/2+x[c][1]/float(th)*effect.frame->height;o.u=uv[c][0];o.v=uv[c][1];o.rgba=0x80808080;}
             renderer.draw(m,id,v,6);
         };

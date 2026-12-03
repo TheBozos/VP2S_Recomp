@@ -5,6 +5,12 @@
 #include "native_math.h"
 #include "bozo/ee/dispatcher.h"
 #include "bozo/ops_fpu.h"
+#include <atomic>
+#include <condition_variable>
+#include <exception>
+#include <functional>
+#include <mutex>
+#include <thread>
 #include <algorithm>
 #include <chrono>
 #include <bit>
@@ -464,6 +470,45 @@ void nativeShadowExclusions(const NativeModelSubmission &s,std::vector<NativeMod
         out.push_back(std::move(m));
     }
 }
+#ifdef _WIN32
+extern "C" __declspec(dllimport) int __stdcall SetThreadPriority(void *,int);
+extern "C" __declspec(dllimport) void *__stdcall GetCurrentThread();
+#endif
+namespace {
+// The mesh workers: persistent threads that take a model's meshes by index with the game thread (user 2026-12-03: the
+// cutscene leaving Solde). The game thread waits in capture for all of them, so guest memory does not change meanwhile.
+// VP2S_MESH_THREADS sets their number (0: none); by default 3 on 8 cores or more, 1 on 4 to 7, none below.
+constexpr size_t kParallelMeshes=16;
+bool meshTraces(){static const bool on=std::getenv("VP2S_BOZO_TRACE_TABLE_B") || std::getenv("VP2S_BOZO_DEBUG_LIGHT_OBJECT") ||
+    std::getenv("VP2S_BOZO_TRACE_QUEUES");return on;}
+class MeshWorkers {
+public:
+    static MeshWorkers &instance(){static MeshWorkers &w=*new MeshWorkers;return w;}   // never destroyed: threads live to the end
+    bool available()const{return !threads.empty();}
+    // fn(k) for every k below n, on the workers and this thread; fn must not throw.
+    void run(size_t n,const std::function<void(size_t)> &fn){
+        {std::lock_guard l(lock);job=&fn;total=n;next.store(0);active=unsigned(threads.size());++generation;}
+        wake.notify_all();work(fn,n);
+        std::unique_lock l(lock);done.wait(l,[&]{return active==0;});job=nullptr;}
+private:
+    MeshWorkers(){
+        const unsigned cores=std::thread::hardware_concurrency();unsigned n=cores>=8?3:cores>=4?1:0;
+        if(const char *v=std::getenv("VP2S_MESH_THREADS"))n=unsigned(std::min(16l,std::max(0l,std::strtol(v,nullptr,10))));
+        for(unsigned k=0;k<n;++k)threads.emplace_back([this]{
+#ifdef _WIN32
+            SetThreadPriority(GetCurrentThread(),2);   // THREAD_PRIORITY_HIGHEST: the game thread waits for them
+#endif
+            loop();});}
+    void work(const std::function<void(size_t)> &fn,size_t n){for(size_t k;(k=next.fetch_add(1))<n;)fn(k);}
+    void loop(){uint64_t seen=0;
+        for(;;){const std::function<void(size_t)> *fn;size_t n;
+            {std::unique_lock l(lock);wake.wait(l,[&]{return generation!=seen;});seen=generation;fn=job;n=total;}
+            work(*fn,n);
+            std::lock_guard l(lock);if(--active==0)done.notify_one();}}
+    std::vector<std::thread> threads;std::mutex lock;std::condition_variable wake,done;
+    const std::function<void(size_t)> *job=nullptr;size_t total=0;std::atomic<size_t> next{0};unsigned active=0;uint64_t generation=0;
+};
+}
 NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,NativeTextures &textures,const NativeScene &scene,uint32_t object,const NativeFeedbackCopies *feedback){
     const auto word=[&](uint32_t at,std::source_location source=std::source_location::current()){return value<uint32_t>(rt,at,source);};
     const auto byte=[&](uint32_t at){return value<uint8_t>(rt,at);};
@@ -572,13 +617,22 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
     const bool working=work && work!=model && word(work+0x34)==count && word(work+0x60)==word(model+0x60) && word(work+0x64)==word(model+0x64);
     // The bone palette's matrices, each read from guest RAM once per capture (the palette does not change while the model
     // is captured; every vertex used to read its bones' 64 bytes again, twice per bone: position and normal).
-    thread_local std::vector<Mat> boneMatrices;thread_local std::vector<uint8_t> boneRead;
+    thread_local std::vector<Mat> boneMatricesHere;thread_local std::vector<uint8_t> boneReadHere;auto &boneMatrices=boneMatricesHere;auto &boneRead=boneReadHere;
     boneRead.assign(boneCount,0);if(boneMatrices.size()<boneCount)boneMatrices.resize(boneCount);
     const auto bone=[&](uint32_t index)->const Mat &{
         if(!boneRead[index]){boneMatrices[index]=value<Mat>(rt,palette+64*index);boneRead[index]=1;}
         return boneMatrices[index];};
     const auto manager=word(0x35de38);uint32_t cursor=model+0x60,block=0;
     std::array<uint32_t,11> material{0,1,1,0,0,0,0,0,1,0,1};
+    // The meshes. A serial pass (the original loop head) finds each one, its material block and source, and the material it
+    // inherits from the meshes before it; the work on each (meshBody) then runs on the mesh workers for a model with many
+    // meshes (user 2026-12-03: the cutscene leaving Solde dropped to 25-45 game frames a second; ~30% of its heavy frames
+    // went here, over thousands of meshes of under 64 vertices). Each mesh keeps its own batches and shadow faces, joined
+    // in mesh order afterwards: the submission is the same as one thread makes.
+    struct MeshJob{unsigned i=0;uint32_t mesh=0,block=0,live=0,lookup=0;std::vector<std::array<float,2>> liveUv;
+        std::optional<AssetOrigin> origin;std::shared_ptr<const Pack> pack;std::shared_ptr<const Mesh> held;std::array<uint32_t,11> material{};};
+    struct MeshOut{std::vector<NativeModelBatch> batches;std::vector<bozo::render::Vertex> shadowIncrement,shadowDecrement;std::exception_ptr failure;};
+    std::vector<MeshJob> jobs;jobs.reserve(count);
     for(unsigned i=0;i<count;++i){uint32_t mesh;
         if(list && byte(object+0x7c2)){const auto entry=word(list+12*count+4*i);mesh=word(entry);block=word(entry+4);}
         else{mesh=cursor;const auto size=value<int16_t>(rt,mesh+4);if(size<=0)throw std::runtime_error("invalid native mesh source stride");cursor+=size;
@@ -631,9 +685,22 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
             if(shown)throw std::runtime_error(std::format("native generated mesh {:x} changed after publication:{}",mesh,detail));
             held=g->second.mesh;}
         const auto &m=*held;
+        if(palette && (m.has(2) || m.has(4)) && !nativeBonePaletteBuilt(rt,palette))continue;
+        jobs.push_back(MeshJob{i,mesh,block,live,lookup,std::move(liveUv),origin,pack,held,material});
+        if(m.hasMaterial)material=m.material;
+        else if(origin && block>=0x40 && block-0x40!=mesh){const auto owner=assets.origin(block-0x40);if(owner && owner->disc==origin->disc && owner->part==origin->part){
+            const auto other=pack->find(owner->offset);if(other!=pack->end() && other->second->hasMaterial)material=other->second->material;}}
+    }
+    static std::mutex textureLock;
+    const auto modelImage=[&](const auto &...a){std::lock_guard l(textureLock);return textures.modelImage(a...);};
+    const auto hasModelImage=[&](const auto &...a){std::lock_guard l(textureLock);return textures.hasModelImage(a...);};
+    const auto meshBody=[&](MeshJob &job,MeshOut &o){
+        const unsigned i=job.i;const uint32_t mesh=job.mesh,block=job.block,live=job.live,lookup=job.lookup;auto &liveUv=job.liveUv;
+        const auto &origin=job.origin;const auto &pack=job.pack;auto material=job.material;(void)i;(void)live;(void)lookup;
+        const auto &m=*job.held;
         // A skinned mesh (2 / 4) whose bone palette the game never built (map 487: the buffer still holds a file read's
         // bytes): not drawn (user decision 2026-11-25).
-        if(palette && (m.has(2) || m.has(4)) && !nativeBonePaletteBuilt(rt,palette))continue;
+        if(palette && (m.has(2) || m.has(4)) && !nativeBonePaletteBuilt(rt,palette))return;
         // 22: the library's set-up table entry is a bare JR vi10 (both layouts, 0x499 / 0x483, every copy in EE RAM
         // at the battle's frame 72200), so the routine does nothing, as 46 (and as publishGeneratedMesh admits it).
         // 50, 52, 54 likewise: bare JR vi10 in all eight table copies in EE RAM (battle 0x1c and 0x18, the forest), found as
@@ -746,7 +813,7 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
                 const uint64_t tex0=lo|uint64_t(word(manager+0x1014+16*found))<<32;
                 // A key whose disc copies differ (event map 491's 'vp11' 81) resolves to the copy in the mesh's own part.
                 const auto meshPart=origin && origin->kind==AssetOrigin::Kind::Part?std::optional(std::pair{origin->disc,origin->part}):std::nullopt;
-                pr.texture=textures.modelImage(key,tex0,meshPart)->picture((hi>>24)&0xf);   // CSA
+                pr.texture=modelImage(key,tex0,meshPart)->picture((hi>>24)&0xf);   // CSA
                 pr.textureAlpha=(hi>>2)&1;pr.textureFunction=(hi>>3)&3;   // TCC, TFX
                 projector=pr;}}
         // 12 and 14 (table B 1488 and 1590, lifted with vu1_lift): shell redraws. Each step, over the vertices in order:
@@ -793,7 +860,7 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
                     throw std::runtime_error("native mesh samples the screen feedback picture without its current 512 x 512 image");
                 mat.fromFrame=1;mat.source=5;feedbackTexture=true;}
             else if(const auto *rendered=scene.targetTexture(word(manager+0x1010+16*index)&0x3fff);rendered &&
-                    !textures.hasModelImage(key,word(manager+0x1010+16*index)|uint64_t(word(manager+0x1014+16*index))<<32,
+                    !hasModelImage(key,word(manager+0x1010+16*index)|uint64_t(word(manager+0x1014+16*index))<<32,
                         origin && origin->kind==AssetOrigin::Kind::Part?std::optional(std::pair{origin->disc,origin->part}):std::nullopt)){
                 // A manager entry with no loaded copy at an offscreen target's block (153880, e.g. 'sPlM' 1 at 3ae0; a
                 // loaded texture may share that block): the target's engine image, TEX0's buffer width, format and
@@ -811,7 +878,7 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
                 // own pack, else the one the battle loader published at the entry's TEX0 blocks.
                 const uint64_t tex0=word(manager+0x1010+16*index)|uint64_t(word(manager+0x1014+16*index))<<32;
                 const auto meshPart=origin && origin->kind==AssetOrigin::Kind::Part?std::optional(std::pair{origin->disc,origin->part}):std::nullopt;
-                batch.texture=textures.modelImage(key,tex0,meshPart)->picture(word(block+0x9c));}}
+                batch.texture=modelImage(key,tex0,meshPart)->picture(word(block+0x9c));}}
         mat.textured=bool(batch.texture);
         // The GS draws an untextured vertex colour as it is (0..255), not as 0x80 = 1
         // modulation: the inn's save-point light column (3e/3f/61) was twice as bright.
@@ -1025,7 +1092,7 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
         }
         if(shadowClass){
             std::vector<std::array<float,3>> positions(vertices.size());for(size_t k=0;k<vertices.size();++k)positions[k]={vertices[k].x,vertices[k].y,vertices[k].z};
-            nativeShadowPrisms(positions,m.strips,shadowLight,matrix,shadowFlat,out.shadowIncrement,out.shadowDecrement,shadowPoint);continue;}
+            nativeShadowPrisms(positions,m.strips,shadowLight,matrix,shadowFlat,o.shadowIncrement,o.shadowDecrement,shadowPoint);return;}
         const bool cull=(block?word(block+0x90)==0:bool(material[5])) && !byte(object+0x210);size_t first=0;unsigned guarded=0,culled=0;
         batch.vertices.reserve(m.vertices.size()*3);
         if(material[6]&6){
@@ -1086,7 +1153,7 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
                 m2.fromFrame=0;m2.source=0;
                 const uint64_t tex0=lo|uint64_t(word(manager+0x1014+16*index))<<32;
                 const auto meshPart=origin && origin->kind==AssetOrigin::Kind::Part?std::optional(std::pair{origin->disc,origin->part}):std::nullopt;
-                second.texture=textures.modelImage(key,tex0,meshPart)->picture(secondPass->part);m2.textured=true;
+                second.texture=modelImage(key,tex0,meshPart)->picture(secondPass->part);m2.textured=true;
                 // Over an untextured pass 1 the vertex colour becomes the texture's modulation (0x80 = 1), as the GS reads it.
                 if(secondPass->textures)m2.directColour=false;}
             secondTextured:
@@ -1137,10 +1204,24 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
                     shell.vertices.push_back(verts[a]);shell.vertices.push_back(verts[(k&1)?c:b]);shell.vertices.push_back(verts[(k&1)?b:c]);}at+=length;}
                 if(!shell.vertices.empty())extra.push_back({4,std::move(shell)});};
             for(const auto &state:nativeShells(shellRoutine,shellData,std::move(start)))redraw(state);}
-        if(!batch.vertices.empty()){out.batches.push_back(std::move(batch));
+        if(!batch.vertices.empty()){o.batches.push_back(std::move(batch));
             std::stable_sort(extra.begin(),extra.end(),[](const auto &x,const auto &y){return x.first<y.first;});   // table B runs in routine order
-            for(auto &[slot,b]:extra)out.batches.push_back(std::move(b));}
-    }
+            for(auto &[slot,b]:extra)o.batches.push_back(std::move(b));}
+    };
+    // A model with many meshes: its meshes on the workers (the bone palette read first: the workers only read it).
+    std::vector<MeshOut> outs(jobs.size());
+    auto &workers=MeshWorkers::instance();
+    bool parallel=jobs.size()>=kParallelMeshes && workers.available() && !traceModels && !meshTraces();
+    if(parallel && palette)for(uint32_t b=0;b<boneCount && parallel;++b){
+        const auto *p=rt->memory.hostPointer(palette+64*b,64);
+        if(!p || palette<0x100000 || uint64_t(palette)+64*(uint64_t(b)+1)>0x2000000){parallel=false;break;}
+        std::memcpy(boneMatrices[b].data(),p,64);boneRead[b]=1;}
+    if(parallel)workers.run(jobs.size(),[&](size_t k){try{meshBody(jobs[k],outs[k]);}catch(...){outs[k].failure=std::current_exception();}});
+    else for(size_t k=0;k<jobs.size();++k)meshBody(jobs[k],outs[k]);
+    for(auto &o:outs){if(o.failure)std::rethrow_exception(o.failure);
+        for(auto &b:o.batches)out.batches.push_back(std::move(b));
+        out.shadowIncrement.insert(out.shadowIncrement.end(),o.shadowIncrement.begin(),o.shadowIncrement.end());
+        out.shadowDecrement.insert(out.shadowDecrement.end(),o.shadowDecrement.begin(),o.shadowDecrement.end());}
     // The title screen (pack 21551000, part 1): its sky (+50, +42450) and ground (the untextured meshes of +44250, whose
     // textured ones are the logo) end just past the 4:3 frame: widescreen stretches them, over a backdrop of the first
     // sky (+42450, drawn first) stretched further, so the ground's translucent edge never blends over the empty frame.

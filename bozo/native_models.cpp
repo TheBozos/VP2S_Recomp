@@ -804,9 +804,15 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
                 if(!ok)throw std::runtime_error(std::format("unported native projected texture (routine 46): ALPHA {:x} tag {:08x} mask {:x}",pr.alpha,rw(16,1),pr.mask));
                 const float level=row(36)[3];pr.level=float(int32_t(std::clamp(std::trunc(double(level)),-2147483648.0,2147483647.0)));   // FTOI0
                 pr.origin=row(42);for(unsigned c=0;c<4;++c)pr.cols[c]=row(43+c);
-                // The texture: the manager entry whose TEX0 is the one r41 writes (r40 is the CLUT load before it).
+                // The texture: the manager entry whose TEX0 is the one r41 writes (r40 is the CLUT load before it). Entries of
+                // textures no longer in use keep their TEX0 (Lost Forest: the canopy shadow 'v21'/6d moves each frame, and at
+                // 21413d00 four old 'v21'/b8 entries come first): the entry a slot (+2670) refers to is the texture loaded
+                // there now, else the first.
                 const auto lo=rw(41,0),hi=rw(41,1);int found=-1;
-                if(manager)for(int e=0;e<256;++e)if((word(manager+0x1008+16*e) || word(manager+8+16*e)) && word(manager+0x1010+16*e)==lo){found=e;break;}
+                if(manager){bool registered=false;
+                    for(int e=0;e<256 && !registered;++e)if((word(manager+0x1008+16*e) || word(manager+8+16*e)) && word(manager+0x1010+16*e)==lo){
+                        for(uint32_t s=0;s<256 && !registered;++s)registered=value<int16_t>(rt,manager+0x2670+2*s)==e;
+                        if(found<0 || registered)found=e;}}
                 if(found<0)throw std::runtime_error(std::format("native projected texture: no texture-manager entry holds TEX0 {:08x}",lo));
                 const TextureKey key{word(manager+0x1008+16*found),word(manager+8+16*found)};
                 if(key.tag==0x4674404c && key.index==1)throw std::runtime_error("native projected texture over the feedback picture");

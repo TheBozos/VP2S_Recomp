@@ -1718,20 +1718,23 @@ int main(int argc,char **argv) {
                     const float want=on?4.f/3.f*std::ceil(640.f*vp2s::kWideFactor/2)*2/640.f:0.f;
                     if(want!=aspect){bozo::app::setPictureAspect(want);aspect=want;}
                 };}
-            // The game's Settings page: Video (the window's settings, applied and saved as the Video tab's Apply) and Quit
-            // (bozo/native_settings_tabs.h). The hidden test window keeps its video.ini: no Video changes there.
+            // The game's Settings page: Video and Graphics (the window's settings, applied and saved as F2 > Video's Apply)
+            // and Quit (bozo/native_settings_tabs.h). The hidden test window keeps its video.ini: no changes there.
             // A test names its own video.ini (PS2X_VIDEO_CONFIG) to exercise the bridge in the hidden window.
             if(!hiddenWindow || std::getenv("PS2X_VIDEO_CONFIG"))vp2s::setSettingsVideoBridge(
                 []()->std::optional<vp2s::SettingsVideo>{
                     const auto shared=bozo::app::video::shared();if(!shared.open)return std::nullopt;
-                    const auto &a=shared.applied;
-                    return vp2s::SettingsVideo{.widescreen=a.widescreen,.fullscreen=a.mode!=bozo::app::video::WindowMode::Windowed,.smooth=a.frameRate!=0,
-                        .antiAliasing=a.antiAliasing>0,.textureFilter=a.textureSmoothing>0,.pauseInBackground=a.pauseInBackground};},
+                    const auto &a=shared.applied;using bozo::app::video::WindowMode;using Display=vp2s::SettingsVideo::Display;
+                    return vp2s::SettingsVideo{.widescreen=a.widescreen,
+                        .display=a.mode==WindowMode::Windowed?Display::Window:a.mode==WindowMode::Borderless?Display::Borderless:Display::FullScreen,
+                        .width=a.width,.height=a.height,.smooth=a.frameRate!=0,.antiAliasing=a.antiAliasing>0,.textureFilter=a.textureSmoothing>0,
+                        .pauseInBackground=a.pauseInBackground,.sizes=shared.resolutions};},
                 [](const vp2s::SettingsVideo &v){
                     const auto shared=bozo::app::video::shared();if(!shared.open)return;
-                    auto s=shared.applied;using bozo::app::video::WindowMode;
+                    auto s=shared.applied;using bozo::app::video::WindowMode;using Display=vp2s::SettingsVideo::Display;
                     s.widescreen=v.widescreen;
-                    if(v.fullscreen!=(s.mode!=WindowMode::Windowed))s.mode=v.fullscreen?WindowMode::Borderless:WindowMode::Windowed;
+                    s.mode=v.display==Display::Window?WindowMode::Windowed:v.display==Display::Borderless?WindowMode::Borderless:WindowMode::Fullscreen;
+                    if(v.width>0 && v.height>0){s.width=v.width;s.height=v.height;}
                     if(v.smooth!=(s.frameRate!=0))s.frameRate=v.smooth?-1:0;
                     if(v.antiAliasing!=(s.antiAliasing>0))s.antiAliasing=v.antiAliasing?4:0;
                     if(v.textureFilter!=(s.textureSmoothing>0))s.textureSmoothing=v.textureFilter?16:0;

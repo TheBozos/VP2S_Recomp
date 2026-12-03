@@ -2952,20 +2952,28 @@ column, line, id), 4973e0 (Environment), 4971e0 (Controls). Values live at panel
 game's settings, 4988b0 writes them back at each change. States: 1/2 the tab list, 3/4 the sub-list (Change / Undo /
 Default, variant tab + 6), 5/6 the panel edits, 7/8 Undo's question (bank +14, message 0x38), 9/10 Default's (0x39).
 
-With `bozo/native_settings_tabs.cpp` (on unless `VP2S_SETTINGS_TABS=0`) the list has five tabs:
-- **Video** is drawn by the Game page's builder with the port's table (panel +2970 is told 1; the real tab is kept in
-  port RAM 0x83000). Six two-way rows: Screen Size (Standard / Widescreen), Display (Window / Full Screen = borderless),
-  Frame Rate (Normal / Smooth = the monitor's refresh), Anti-aliasing (4x), Texture Filtering (16x), Pause When
-  Inactive?. Changes go to the window at once (`bozo::app::video::post`, saved to video.ini); Undo restores the values
-  from when Video was entered, Default the engine's defaults. Widescreen stays one setting with the game's own answer
-  (the window's frame hook).
+With `bozo/native_settings_tabs.cpp` (on unless `VP2S_SETTINGS_TABS=0`) the list has six tabs:
+- **Video** and **Graphics** are drawn by the Game page's builder with the port's tables (panel +2970 is told 1; the
+  real tab is kept in port RAM 0x83000). The panel holds 12 rows and 13 choices in all (4995b0's loops), so the window's
+  settings take two pages (user 2026-12-03: "allow borderless and multiple resolutions too"):
+  - Video: Screen Size (Standard / Widescreen), Display (Window / Borderless / Full Screen), Resolution (up to six of the
+    window's offered sizes of the picture's shape, 4:3 or 16:9, the largest that fit the monitor, the size set now always
+    among them; in Borderless the monitor's size is used), Pause When Inactive?.
+  - Graphics: Frame Rate (Normal / Smooth = the monitor's refresh), Anti-aliasing (4x), Texture Filtering (16x).
+  - A row's table entry: y, label id, choices, count, columns (2), lines, 0; a choice: column, line, id (the
+    Environment page's own rows have 3 and 4 choices on two lines). Rows are 66 high plus 28 per further line.
+  - Changes go to the window at once (`bozo::app::video::post`, saved to video.ini); Undo restores the values from when
+    the tab was entered, Default the engine's defaults for that tab's settings. Widescreen stays one setting with the
+    game's own answer (the window's frame hook).
+  - 497140 fills a switched tab's values (498fa0) before it builds its page: the page is made at that fill.
 - **Quit** shows one line and, on Confirm, the game's own Yes / No question ("Quit the game?"); Yes ends the game
   (`requestStop`, as closing the window), No returns to the tab list.
-- Sites (mod017, words checked in `tools/vp2_bozo_kernel.py`): 495bec (five-tab wrap), 495c84 / 495ca0 / 495ca8 /
+- Sites (mod017, words checked in `tools/vp2_bozo_kernel.py`): 495bec (six-tab wrap), 495c84 / 495ca0 / 495ca8 /
   495cb0 (Confirm), 496028 / 496268 (Undo / Default answered), 4961d8 (Quit's No), 497154 / 497160 (tab switch),
   4976c0 (table), 4988d4 / 498fa4 (values), 499898 (panel set-up); the camp's row sites 463ba0 / 463f44 (variant 6:
-  five entries) and text site 2f07dc (labels, help lines, question, rows).
-- The panel's font has the camp encoding (letter - 0x1f, '?' 0x20, '-' 0x0b); the strings avoid colons and apostrophes.
+  six entries) and text site 2f07dc (labels, help lines, question, rows).
+- The panel's font: letters ASCII - 0x1f, '?' 0x20, and codes 1..31 the digits then `-+% !"#$&'()*,./:;<=>` (every
+  code drawn in a row and read off the picture).
 - The hidden test window and headless runs have no bridge: Video shows the defaults and changes nothing. A hidden
   window given its own file (`PS2X_VIDEO_CONFIG`) has the bridge and the video settings, to test them.
 - Fixed 2026-12-03 (user: "The video options don't change when applied ?"): the window never had the engine's video

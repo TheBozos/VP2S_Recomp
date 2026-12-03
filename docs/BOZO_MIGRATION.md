@@ -2966,7 +2966,12 @@ With `bozo/native_settings_tabs.cpp` (on unless `VP2S_SETTINGS_TABS=0`) the list
   4976c0 (table), 4988d4 / 498fa4 (values), 499898 (panel set-up); the camp's row sites 463ba0 / 463f44 (variant 6:
   five entries) and text site 2f07dc (labels, help lines, question, rows).
 - The panel's font has the camp encoding (letter - 0x1f, '?' 0x20, '-' 0x0b); the strings avoid colons and apostrophes.
-- The hidden test window and headless runs have no bridge: Video shows the defaults and changes nothing.
+- The hidden test window and headless runs have no bridge: Video shows the defaults and changes nothing. A hidden
+  window given its own file (`PS2X_VIDEO_CONFIG`) has the bridge and the video settings, to test them.
+- Fixed 2026-12-03 (user: "The video options don't change when applied ?"): the window never had the engine's video
+  settings on (`WindowOptions::videoSettings`, `video::loadAtStartup`), so posted changes were never applied, F2 >
+  Video changed nothing and no video.ini was written. Each change is logged as `[vp2s:settings] Video: ...`, then
+  `[video] applied ...`.
 
 ### The camp menu's Cheats entry (2026-11-30, user: "Real game entry")
 

@@ -77,6 +77,8 @@ SettingsVideo current(){
 void write(const SettingsVideo &v){
     std::lock_guard l(lock);
     if(!writeVideo)return;   // no window (headless): nothing to change
+    std::fprintf(stderr,"[vp2s:settings] Video: widescreen %d, full screen %d, smooth %d, anti-aliasing %d, texture filter %d, pause %d\n",
+                 v.widescreen,v.fullscreen,v.smooth,v.antiAliasing,v.textureFilter,v.pauseInBackground);
     pending=v;pendingSince=std::chrono::steady_clock::now();writeVideo(v);
 }
 bool *field(SettingsVideo &v,unsigned row){

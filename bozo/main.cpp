@@ -1720,7 +1720,8 @@ int main(int argc,char **argv) {
                 };}
             // The game's Settings page: Video (the window's settings, applied and saved as the Video tab's Apply) and Quit
             // (bozo/native_settings_tabs.h). The hidden test window keeps its video.ini: no Video changes there.
-            if(!hiddenWindow)vp2s::setSettingsVideoBridge(
+            // A test names its own video.ini (PS2X_VIDEO_CONFIG) to exercise the bridge in the hidden window.
+            if(!hiddenWindow || std::getenv("PS2X_VIDEO_CONFIG"))vp2s::setSettingsVideoBridge(
                 []()->std::optional<vp2s::SettingsVideo>{
                     const auto shared=bozo::app::video::shared();if(!shared.open)return std::nullopt;
                     const auto &a=shared.applied;
@@ -1830,6 +1831,11 @@ int main(int argc,char **argv) {
             if(!std::getenv("PS2X_FRAME_STATS"))_putenv("PS2X_FRAME_STATS=1");   // the game's per-frame work in the log too (cheap)
             window.title="Valkyrie Profile 2: Silmeria";window.aspect=4.0f/3.0f;window.stats=true;   // every 2 s in the log: frame and present rates (a player's slowdowns are then on record; VP2S_WINDOW_STATS no longer needed)
             window.hidden=hiddenWindow;window.captureScene=hiddenWindow;
+            // The player's video.ini (size, mode, frame rate, filtering...), applied as the window opens and changed live by
+            // F2 > Video and the game's Settings > Video. The hidden test window keeps the defaults, unless a test names
+            // its own file (PS2X_VIDEO_CONFIG) to exercise them.
+            if(!hiddenWindow || std::getenv("PS2X_VIDEO_CONFIG")){
+                bozo::app::video::loadAtStartup(window.width,window.height);window.videoSettings=true;}
             if(const char *dir=std::getenv("VP2S_WINDOW_CAPTURE_DIR"))window.captureDir=dir;
             if(const char *list=std::getenv("VP2S_WINDOW_CAPTURE_FRAMES")){std::stringstream in(list);for(std::string item;std::getline(in,item,',');)if(!item.empty())window.captureFrames.push_back(std::stoull(item));}
             std::string failure;

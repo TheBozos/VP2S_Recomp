@@ -336,8 +336,8 @@ class KernelGuardTests(unittest.TestCase):
         # The Settings page's Video / Quit tabs (bozo/native_settings_tabs.cpp): each site's word is checked.
         data=(IMAGE.parent/'mod017.elf').read_bytes();_,segments,_=elf_parts(data)
         self.assertEqual(overlay_native_sites('mod017',data),''.join(f'native 0x{pc:x}\n' for pc in (
-            0x495bec,0x495c84,0x495ca0,0x495ca8,0x495cb0,0x496028,0x4961d8,0x496268,0x497154,0x497160,0x4976c0,0x4988d4,0x498fa4,0x499898)))
-        for pc in (0x495bec,0x497160,0x499898):
+            0x495bec,0x495c84,0x495ca0,0x495ca8,0x495cb0,0x496028,0x4961d8,0x496268,0x497154,0x497160,0x4976c0,0x4988d4,0x498fa4,0x499898,0x49beb8)))
+        for pc in (0x495bec,0x497160,0x499898,0x49beb8):
             s=next(s for s in segments if s[0]==1 and s[2]<=pc<pc+4<=s[2]+s[4])
             changed=bytearray(data);changed[s[1]+pc-s[2]]^=1
             with self.subTest(pc=hex(pc)),self.assertRaises(ValueError):overlay_native_sites('mod017',changed)

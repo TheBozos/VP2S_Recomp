@@ -56,8 +56,11 @@ void type(Runtime *rt,uint32_t element){const auto actual=value<uint32_t>(rt,ele
 // animation (+11c..+164, through 30c130..30c480), then calls the base update 2efce0 (compiled). Its sibling 16a110 likewise:
 // the same +c / +14 / +18, +8 49c7d0 (second interface 16a148), +1c 49c3d0 (its animation through 49c4d0 / 49c640, which
 // also call 2144c0), then 2efce0.
+// 16b4e0 (mod019, Status > Background) and 165bd0 (mod003) are 167ac0's pattern: base update 2ed050 and build 2ecfa0, +c / +14
+// / +18 word-identical copies of 1e8200 / 1e8210 / 1ea760 (496c40.. / 35edd0..), and a destructor (496000 / 3b19b0) that
+// sets its class and calls the 15a2f0 base destructor 2eeb00.
 bool nativeUiTextClass(uint32_t type){return type==0x1748d0 || type==0x15a450 || type==0x15a2f0 || type==0x165ae0 || type==0x15a350 || type==0x15a600 || type==0x16ed70 || type==0x176510 || type==0x168b30 || type==0x167ac0 ||
-                                             type==0x16acd0 || type==0x16a0b0 || type==0x16a110;}
+                                             type==0x16acd0 || type==0x16a0b0 || type==0x16a110 || type==0x16b4e0 || type==0x165bd0;}
 void NativeUiTexts::enter(Runtime *rt,uint32_t stack,uint32_t element,uint32_t items,int32_t count){
     type(rt,element);
     if(count>8192 || builds.contains(stack))throw std::runtime_error("native UI text count/stack outside admitted lifetime");
@@ -364,8 +367,11 @@ NativeUiLayer NativeUiTexts::layer(Runtime *rt,uint32_t layer)const{
     // 2ef0f0 on the same object (a0 + 20 undoing the thunk's - 20).
     const uint32_t teardown=value<uint32_t>(rt,objectType+0x10);uint32_t wrapper=0;
     if(teardown>=0x100000 && teardown<0x2000000 && (value<uint32_t>(rt,teardown)>>26)==2)wrapper=(teardown&0xf0000000u)|((value<uint32_t>(rt,teardown)&0x3ffffffu)<<2);
+    // The Sealstones guide's layer 16c5a0 (mod021, Sealstones > Guide > a topic): a wrapper 49ebb0 that calls 2ef0f0 on the
+    // same object first (s1 = a0, a0 = s1 + 20), then releases its own resources (+7cc, +7dc, +7c8; teardown only).
     const bool baseTeardown=teardown==0x2ef0f0 || (wrapper>=0x100000 && wrapper<0x2000000 && thunk(teardown,wrapper,0xffe0) &&
-        code(wrapper,{0x27bdfff0u,0xffbf0000u,0x0c000000u|(0x2ef0f0u>>2),0x24840020u,0xdfbf0000u,0x03e00008u}));
+        (code(wrapper,{0x27bdfff0u,0xffbf0000u,0x0c000000u|(0x2ef0f0u>>2),0x24840020u,0xdfbf0000u,0x03e00008u}) ||
+         code(wrapper,{0x27bdffb0u,0xffbf0040u,0x7fb30030u,0x7fb20020u,0x7fb10010u,0x0080882du,0x7fb00000u,0x0c000000u|(0x2ef0f0u>>2),0x26240020u})));
     const bool pause=slots(layerType,{{0xc,0x2c00a0},{0x10,0x2c0070},{0x14,0x2c0040},{0x18,0x2bffe0}}) &&
         returns3(value<uint32_t>(rt,objectType+0xc)) && empty(value<uint32_t>(rt,objectType+0x14)) && colourSetter(value<uint32_t>(rt,objectType+0x1c)) &&
         empty(value<uint32_t>(rt,jobType+0x8)) && value<uint32_t>(rt,jobType+0x1c)==0x2ec9a0 &&
@@ -403,7 +409,7 @@ NativeUiLayer NativeUiTexts::layer(Runtime *rt,uint32_t layer)const{
         }
         if(value<uint32_t>(rt,element)==0x167820 || value<uint32_t>(rt,element)==0x1688e0 || value<uint32_t>(rt,element)==0x165e00 || value<uint32_t>(rt,element)==0x165c30 || value<uint32_t>(rt,element)==0x1683e0 || value<uint32_t>(rt,element)==0x167cf0 || value<uint32_t>(rt,element)==0x167ef0 || value<uint32_t>(rt,element)==0x167c00 || value<uint32_t>(rt,element)==0x167df0 || value<uint32_t>(rt,element)==0x16d010 || value<uint32_t>(rt,element)==0x16d040 || value<uint32_t>(rt,element)==0x168e10 ||
            value<uint32_t>(rt,element)==0x166ef0 || value<uint32_t>(rt,element)==0x1670a0 || value<uint32_t>(rt,element)==0x167b50 || value<uint32_t>(rt,element)==0x167b80 ||
-           value<uint32_t>(rt,element)==0x167fe0 || value<uint32_t>(rt,element)==0x167b20 || value<uint32_t>(rt,element)==0x167bd0 || value<uint32_t>(rt,element)==0x16d780 || value<uint32_t>(rt,element)==0x16d5b0 || value<uint32_t>(rt,element)==0x16be30){
+           value<uint32_t>(rt,element)==0x167fe0 || value<uint32_t>(rt,element)==0x167b20 || value<uint32_t>(rt,element)==0x167bd0 || value<uint32_t>(rt,element)==0x16d780 || value<uint32_t>(rt,element)==0x16d5b0 || value<uint32_t>(rt,element)==0x16be30 || value<uint32_t>(rt,element)==0x16c4a0 || value<uint32_t>(rt,element)==0x16b100){
             auto captured=plate(element);if(!captured)throw std::runtime_error("native name plate has no finished snapshot");
             result.texts.push_back(std::move(captured));continue;
         }
@@ -1082,6 +1088,11 @@ const std::vector<UploaderSpriteSpec> &uploaderSpriteSpecs(){
         // +3b store (495abc) is on s5.
         {0x16be30,0x495abc,0x4956e0,0x8c6300c4,4,5,20,0xa2a4003b,21,{{0x49598c,0xfce40000,0},{0x495994,0xace80008,1},{0x4959e0,0xfce90000,2},
             {0x495a34,0xfce60008,3},{0x495a5c,0xfce60000,4},{0x495a8c,0xfce30008,5}}},
+        // 16c4a0 (the Sealstones guide's picture, mod021; Sealstones > Guide > a topic): its own build 49daf0, the whole
+        // picture (UV 0,0 to 512,256) of uploader [[4a1200] +348] entry +54 (a2 / a1 at 49dc54), alpha element +28 alone;
+        // the +3b store (49dedc) is on s1.
+        {0x16c4a0,0x49dedc,0x49dc54,0x00051840,6,5,16,0xa224003b,17,{{0x49de08,0xfd0d0000,0},{0x49de0c,0xad090008,1},{0x49de14,0xfd000000,2},
+            {0x49de70,0xfd030008,3},{0x49de7c,0xfd0b0000,4},{0x49deac,0xfd030008,5}}},
     };
     return specs;
 }
@@ -1233,6 +1244,38 @@ std::optional<bool> nativeNamePlateInstruction(R5900Context *c,Runtime *rt,uint3
         quad(x0f,y0f,x0f+1,y2f,light,box->alphaTriangles);quad(x0f,y0f,x2f,y0f+1,light,box->alphaTriangles);   // left, top
         quad(x2m,y0f,x2m+1,y2m,dark,box->alphaTriangles);quad(x0f,y2m,x2m+1,y2m+1,dark,box->alphaTriangles);   // right, bottom
         owner->nativeUiTexts().plates[element]=std::move(box);
+        return false;   // the original builder finishes; its packet is never sent
+    }
+    if(pc==0x49beb8){
+        // Speaker diagram (mod017 element class 16b100, build 49ba80; Settings > Environment > Speaker Position). Once per +3b
+        // clear: four Gouraud lines (PRIM 2c9) from the centre C = (192, 160) + layer +40/+44 to (192, 32), (192, 288),
+        // (32, 160), (352, 160), 80808080 at C fading to alpha 0, then a 32-segment line ellipse (PRIM 2c1, 80808080) of
+        // radii 112 x 89.6 by 11.25 degrees, closed; Z = layer +c4 + element +2c. At its +3b store (49beb8) the game's own
+        // scalar results are read: the centre and ends in t5 / t3 / t2 (X | Y << 16) and s7 / s6 (with Z above), the ellipse
+        // points as 32 (X, Y) words at sp +d0. The packet is never read; lines are drawn as one-pixel quads.
+        if(value<uint32_t>(rt,pc)!=0xa2a4003bu)return std::nullopt;   // another overlay
+        auto *d=rt?vp2s::nativeCast<bozo::ee::Dispatcher>(rt->services):nullptr;
+        auto *owner=d?vp2s::nativeCast<UiTextOwner>(&d->host()):nullptr;
+        const auto element=c?c->r[21].uw[0]:0u;
+        if(!c || !owner || element<0x100000)throw std::runtime_error("native speaker diagram requires its builder");
+        if(value<uint32_t>(rt,element)!=0x16b100)return false;   // the same code for another class
+        const auto sp=c->r[29].uw[0];record(rt,sp+0xd0,0x100);
+        const float z=float(c->r[20].ud[0]>>32);
+        const auto point=[](uint64_t w){return std::array<float,2>{float(w&0xffff)/16,float((w>>16)&0xffff)/16};};   // 12.4, GS offset included
+        const auto quad=[&](std::array<float,2> a,std::array<float,2> b,uint32_t ca,uint32_t cb,std::vector<bozo::render::Vertex> &out){
+            const float dx=b[0]-a[0],dy=b[1]-a[1],len=std::sqrt(dx*dx+dy*dy);if(len<=0)return;
+            const float nx=-dy/len*0.5f,ny=dx/len*0.5f;bozo::render::Vertex v[4]{};
+            v[0].x=a[0]+nx;v[0].y=a[1]+ny;v[0].rgba=ca;v[1].x=b[0]+nx;v[1].y=b[1]+ny;v[1].rgba=cb;
+            v[2].x=a[0]-nx;v[2].y=a[1]-ny;v[2].rgba=ca;v[3].x=b[0]-nx;v[3].y=b[1]-ny;v[3].rgba=cb;
+            for(auto &x:v)x.z=z;out.insert(out.end(),{v[0],v[1],v[2],v[1],v[3],v[2]});};
+        auto out=std::make_shared<NativeUiText>();out->element=element;out->iconsCaptured=true;
+        constexpr uint32_t solid=0x80808080u,clear=0x00808080u;
+        const auto centre=point(c->r[13].ud[0]);
+        for(const uint64_t end:{c->r[11].ud[0],c->r[10].ud[0],c->r[23].ud[0],c->r[22].ud[0]})quad(centre,point(end),solid,clear,out->alphaTriangles);
+        std::array<std::array<float,2>,32> ring;
+        for(unsigned i=0;i<32;++i)ring[i]={float(value<uint32_t>(rt,sp+0xd0+8*i)&0xffff)/16,float(value<uint32_t>(rt,sp+0xd4+8*i)&0xffff)/16};
+        for(unsigned i=0;i<32;++i)quad(ring[i],ring[(i+1)%32],solid,solid,out->alphaTriangles);
+        owner->nativeUiTexts().plates[element]=std::move(out);
         return false;   // the original builder finishes; its packet is never sent
     }
     if(pc==0x498364){

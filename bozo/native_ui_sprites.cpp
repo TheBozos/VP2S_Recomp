@@ -67,8 +67,11 @@ void NativeUiSprites::beginSprite(Runtime *rt,uint32_t stack,uint32_t sprite,uin
     if(stack<0xd0 || spriteBuilds.contains(stack-0xd0) || !textBuilds.contains(stack))throw std::runtime_error("native button draw has no original text invocation");
     const auto sheet=button(sprite);
     if(!sheet || value<uint32_t>(rt,sprite+4)!=sheet->dtt || value<uint32_t>(rt,sprite+8)!=sheet->parts ||
-       value<int16_t>(rt,sprite+0x54)<0 || value<uint16_t>(rt,sprite+0x54)>=sheet->count || depth>0xffffff || (value<uint32_t>(rt,sprite+0x3c)&0x7fffffff))
-        throw std::runtime_error("unported native button parts/depth/rotation");
+       value<int16_t>(rt,sprite+0x54)<0 || value<uint16_t>(rt,sprite+0x54)>=sheet->count || depth>0xffffff)
+        throw std::runtime_error("unported native button parts/depth");
+    // A rotation (+3c, degrees; Settings > Environment > Speaker Position's speakers at 225) is applied by 2eb3a0 to the
+    // four local corners (2eb728..2eb84c) before the screen transform: the observed corner stores below already carry it,
+    // and the quad keeps each corner's UV.
     const auto part=sheet->parts+value<uint16_t>(rt,sprite+0x54)*16;
     const auto selected=value<int8_t>(rt,sprite+0x64);const auto csa=selected<0?value<uint8_t>(rt,part+12):uint32_t(selected);
     auto picture=sheet->asset->picture(csa);

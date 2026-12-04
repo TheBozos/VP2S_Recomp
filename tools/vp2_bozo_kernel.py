@@ -1164,8 +1164,10 @@ MOD023_SHOP_SITES=(0x4a3644,0x4a38c4,0x4a38d0,0x4a3904,0x4a393c,0x4a3964,0x4a399
                    0x4a4618,0x4a4894,0x4a4898,0x4a48dc,0x4a48f8,0x4a4920,0x4a493c,0x4a4b94,
                    0x4a4cc0,0x4a4cc8,0x4a4d1c,0x4a4d50,0x4a4d58,0x4a4d84,0x4a4d8c,0x4a4dc0,0x4a4dc8,0x4a4ddc,0x4a4dfc,0x4a4e0c,0x4a4e34)
 MOD024_SPRING_SITES=(0x4a38e0,0x4a3b90,0x4a3b98,0x4a3be8,0x4a3c38,0x4a3c60,0x4a3c90,0x4a3cc0)
-MOD021_SEALSTONE_SITES=(0x4956e0,0x49598c,0x495994,0x4959e0,0x495a34,0x495a5c,0x495a8c,0x495abc)
+MOD021_SEALSTONE_SITES=(0x4956e0,0x49598c,0x495994,0x4959e0,0x495a34,0x495a5c,0x495a8c,0x495abc,
+                        0x49dc54,0x49de08,0x49de0c,0x49de14,0x49de70,0x49de7c,0x49deac,0x49dedc)
 # The Settings page (mod017) sites and their instruction words (bozo/native_settings_tabs.cpp).
+MOD017_SPEAKER_SHA='fb476df7f3767a62eea519987608cad4c4ec22d315e2852e1826a84983a35801'
 MOD017_SETTINGS_SITES=((0x495bec,0x24020003),(0x495c84,0x8e250020),(0x495ca0,0xac832088),(0x495ca8,0xac822090),(0x495cb0,0x8e220068),
                        (0x496028,0x8e23001c),(0x4961d8,0x24020003),(0x496268,0x8e23001c),(0x497154,0x8e022970),(0x497160,0xae052970),
                        (0x4976c0,0x8c832930),(0x4988d4,0x8c842970),(0x498fa4,0x8c852970),(0x499898,0xae402970))
@@ -1223,6 +1225,9 @@ def overlay_native_sites(name,data):
         _,segments,_=elf_parts(data);lo,hi=0x495640,0x495af0
         s=next(s for s in segments if s[0]==1 and s[2]<=lo<hi<=s[2]+s[4]);at=s[1]+lo-s[2]
         if hashlib.sha256(data[at:at+hi-lo]).hexdigest()!='5e5fdadaacb4cf29d0a6b1a7aa5522acb78d6900f23d7be034f7973b58a51f60':raise ValueError('USA sealstone list picture source mismatch')
+        # The guide's picture (element class 16c4a0, build 49daf0; Sealstones > Guide > a topic), observed the same way.
+        lo,hi=0x49daf0,0x49df00;s=next(s for s in segments if s[0]==1 and s[2]<=lo<hi<=s[2]+s[4]);at=s[1]+lo-s[2]
+        if hashlib.sha256(data[at:at+hi-lo]).hexdigest()!='b6c243090c113b8d9652ef37695e4561373f4350814f32dfd1ff11349f36f977':raise ValueError('USA sealstone guide picture source mismatch')
         return ''.join(f'native 0x{pc:x}\n' for pc in MOD021_SEALSTONE_SITES)
     if name=='mod008':
         # Countdown timer HUD (element class 168e10, build 48fea0; maps 289-321): its GS stores and its uploader query are
@@ -1322,7 +1327,11 @@ def overlay_native_sites(name,data):
         for pc,expected in MOD017_SETTINGS_SITES:
             s=next(s for s in segments if s[0]==1 and s[2]<=pc<pc+4<=s[2]+s[4])
             if int.from_bytes(data[s[1]+pc-s[2]:s[1]+pc-s[2]+4],'little')!=expected:raise ValueError('USA settings page site mismatch')
-        return ''.join(f'native 0x{pc:x}\n' for pc,_ in MOD017_SETTINGS_SITES)
+        # The speaker diagram (element class 16b100, build 49ba80; Environment > Speaker Position): its +3b store is observed
+        # (bozo/native_ui_text.cpp, pc 49beb8); the builder is checked whole.
+        lo,hi=0x49ba80,0x49bf00;s=next(s for s in segments if s[0]==1 and s[2]<=lo<hi<=s[2]+s[4]);at=s[1]+lo-s[2]
+        if hashlib.sha256(data[at:at+hi-lo]).hexdigest()!=MOD017_SPEAKER_SHA:raise ValueError('USA speaker diagram source mismatch')
+        return ''.join(f'native 0x{pc:x}\n' for pc,_ in MOD017_SETTINGS_SITES)+'native 0x49beb8\n'
     if name!='mod001':return ''
     overlay_adaptations(name,data)
     # Depth blur publication: draw method 1ffe70 at its enqueue call 1ffe84 (delay slot 1ffe88)

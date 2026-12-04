@@ -1211,7 +1211,11 @@ def overlay_native_sites(name,data):
         _,segments,_=elf_parts(data);lo,hi=0x4a3840,0x4a3cf8
         s=next(s for s in segments if s[0]==1 and s[2]<=lo<hi<=s[2]+s[4]);at=s[1]+lo-s[2]
         if hashlib.sha256(data[at:at+hi-lo]).hexdigest()!='401e87d8249b20859db9fd32768905c3ad812f58527454f2e2a12ff61f045792':raise ValueError('USA spring picture source mismatch')
-        return ''.join(f'native 0x{pc:x}\n' for pc in MOD024_SPRING_SITES)
+        # The dungeon picture pair (element class 16d5b0, build 497cd0; R1 in a dungeon, map 96): its +3b store is observed
+        # (bozo/native_ui_text.cpp, pc 498364).
+        lo,hi=0x497cd0,0x4983a8;s=next(s for s in segments if s[0]==1 and s[2]<=lo<hi<=s[2]+s[4]);at=s[1]+lo-s[2]
+        if hashlib.sha256(data[at:at+hi-lo]).hexdigest()!='70be3e57f966305d4abea150cdfe0662d1109aa166b3230153fade9ee36905c7':raise ValueError('USA dungeon picture source mismatch')
+        return ''.join(f'native 0x{pc:x}\n' for pc in (*MOD024_SPRING_SITES,0x498364))
     if name=='mod008':
         # Countdown timer HUD (element class 168e10, build 48fea0; maps 289-321): its GS stores and its uploader query are
         # observed (bozo/native_ui_text.cpp nativeTimerInstruction); the builder's code is checked whole.

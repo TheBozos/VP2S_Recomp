@@ -403,7 +403,7 @@ NativeUiLayer NativeUiTexts::layer(Runtime *rt,uint32_t layer)const{
         }
         if(value<uint32_t>(rt,element)==0x167820 || value<uint32_t>(rt,element)==0x1688e0 || value<uint32_t>(rt,element)==0x165e00 || value<uint32_t>(rt,element)==0x165c30 || value<uint32_t>(rt,element)==0x1683e0 || value<uint32_t>(rt,element)==0x167cf0 || value<uint32_t>(rt,element)==0x167ef0 || value<uint32_t>(rt,element)==0x167c00 || value<uint32_t>(rt,element)==0x167df0 || value<uint32_t>(rt,element)==0x16d010 || value<uint32_t>(rt,element)==0x16d040 || value<uint32_t>(rt,element)==0x168e10 ||
            value<uint32_t>(rt,element)==0x166ef0 || value<uint32_t>(rt,element)==0x1670a0 || value<uint32_t>(rt,element)==0x167b50 || value<uint32_t>(rt,element)==0x167b80 ||
-           value<uint32_t>(rt,element)==0x167fe0 || value<uint32_t>(rt,element)==0x167b20 || value<uint32_t>(rt,element)==0x167bd0 || value<uint32_t>(rt,element)==0x16d780){
+           value<uint32_t>(rt,element)==0x167fe0 || value<uint32_t>(rt,element)==0x167b20 || value<uint32_t>(rt,element)==0x167bd0 || value<uint32_t>(rt,element)==0x16d780 || value<uint32_t>(rt,element)==0x16d5b0){
             auto captured=plate(element);if(!captured)throw std::runtime_error("native name plate has no finished snapshot");
             result.texts.push_back(std::move(captured));continue;
         }
@@ -1228,6 +1228,55 @@ std::optional<bool> nativeNamePlateInstruction(R5900Context *c,Runtime *rt,uint3
         quad(x0f,y0f,x0f+1,y2f,light,box->alphaTriangles);quad(x0f,y0f,x2f,y0f+1,light,box->alphaTriangles);   // left, top
         quad(x2m,y0f,x2m+1,y2m,dark,box->alphaTriangles);quad(x0f,y2m,x2m+1,y2m+1,dark,box->alphaTriangles);   // right, bottom
         owner->nativeUiTexts().plates[element]=std::move(box);
+        return false;   // the original builder finishes; its packet is never sent
+    }
+    if(pc==0x498364){
+        // Dungeon picture pair (mod024 element class 16d5b0, build 497cd0; R1 in a dungeon, map 96): once per +3b clear, one
+        // or two sprites (PRIM 356) of resource [[48e048] +5c] (class 165b40, TEX0 at TBP 800, log2 sizes +238 / +239). Origin
+        // x = 512 layer +40 / 640 + (800 - frame width / 2), y = 512.96 layer +44 / 480 + (800 - frame height / 2); colour
+        // 808080 with alpha uint(layer +e0 element +28 / 128); Z = layer +c4. With [element +40] +5b0 set: rect table +1b0 over
+        // [16x, 16(x + w)] x [16y, 16(y + h)], then rect +190 over the same box moved right by 1638.4; else rect +190 alone.
+        // At its +3b store (498364, s5 element) the inputs are read and computed here in PS2 words; the packet is never read.
+        if(value<uint32_t>(rt,pc)!=0xa2a5003bu)return std::nullopt;   // another overlay
+        auto *d=rt?vp2s::nativeCast<bozo::ee::Dispatcher>(rt->services):nullptr;
+        auto *owner=d?vp2s::nativeCast<UiTextOwner>(&d->host()):nullptr;auto *textures=d?vp2s::nativeCast<TextureOwner>(&d->host()):nullptr;
+        if(!c || !owner || !textures)throw std::runtime_error("native dungeon picture requires its builder");
+        const auto element=c->r[21].uw[0];if(element<0x100000 || value<uint32_t>(rt,element)!=0x16d5b0)return false;   // the same code for another class
+        record(rt,element,0x60);const auto layer=value<uint32_t>(rt,element+0x14),writer=value<uint32_t>(rt,element+0x40);
+        const auto resource=value<uint32_t>(rt,value<uint32_t>(rt,0x48e048)+0x5c);
+        if(layer<0x100000 || writer<0x100000 || value<uint32_t>(rt,resource)!=0x165b40)throw std::runtime_error("native dungeon picture escaped its element/resource");
+        record(rt,layer,0xe0);record(rt,writer+0x5b0,4);record(rt,resource,0x240);
+        const auto table=value<uint32_t>(rt,resource+0x224);record(rt,table+0x190,0x30);
+        const unsigned tw=value<uint8_t>(rt,resource+0x238),th=value<uint8_t>(rt,resource+0x239);
+        const auto image=textures->nativeTextures().imageAsset(resource);
+        if(!image || tw>10 || th>10 || image->width!=(1u<<tw) || image->height!=(1u<<th))throw std::runtime_error("native dungeon picture has no published resource image");
+        namespace F=bozo::ps2f;uint32_t flags=0;
+        const auto A=[&](uint32_t a,uint32_t b){return F::add(a,b,flags);};const auto S=[&](uint32_t a,uint32_t b){return F::sub(a,b,flags);};
+        const auto M=[&](uint32_t a,uint32_t b){return F::mul(a,b,flags);};const auto D=[&](uint32_t a,uint32_t b){return F::div(a,b,flags);};
+        const auto I=[](uint32_t v){return int32_t(F::toInt(v));};const auto U=[](uint32_t v){return F::fromInt(v);};
+        const auto w=[&](uint32_t at){return value<uint32_t>(rt,at);};
+        const auto display=w(0x35de60);record(rt,display+0x3c6c,4);
+        const auto half=[](int32_t v){return v>=0?v>>1:(v+1)>>1;};
+        const auto ox=U(uint32_t(0x800-half(value<int16_t>(rt,display+0x3c6c)))),oy=U(uint32_t(0x800-half(value<int16_t>(rt,display+0x3c6e))));
+        constexpr uint32_t k16=0x41800000u,k128=0x43000000u,k2p31=0x4f000000u,k512=0x44000000u,k640=0x44200000u,kY=0x44003d70u,k480=0x43f00000u,kStep=0x44cccccdu;
+        uint32_t x=A(D(M(k512,w(layer+0x40)),k640),ox),y=A(D(M(kY,w(layer+0x44)),k480),oy);
+        const auto a=D(M(w(element+0x28),w(layer+0xe0)),k128);
+        const uint32_t alpha=std::bit_cast<float>(k2p31)<=std::bit_cast<float>(a)?uint32_t(I(S(a,k2p31)))|0x80000000u:uint32_t(I(a));
+        const uint32_t colour=alpha<<24|0x808080u,z=w(layer+0xc4);
+        auto out=std::make_shared<NativeUiText>();out->element=element;out->iconsCaptured=true;
+        const float texW=float(1u<<tw)*16,texH=float(1u<<th)*16;
+        const auto rect=[&](uint32_t at){std::array<uint16_t,6> r{};for(unsigned i=0;i<6;++i)r[i]=value<uint16_t>(rt,table+at+2*i);return r;};
+        const auto sprite=[&](int32_t x0,int32_t y0,int32_t x1,int32_t y1,const std::array<uint16_t,6> &r){
+            const auto t=nativePictureUv(r,tw,th);NativeUiSprite s;s.colour=colour;s.depth=z;s.picture=image->picture(0);
+            s.fixedCorners={std::array<int32_t,2>{x0,y0},{x1,y0},{x0,y1},{x1,y1}};
+            s.uv={float(t[0])/texW,float(t[1])/texH,float(t[2])/texW,float(t[3])/texH};out->icons.push_back(std::move(s));};
+        uint32_t x0=M(k16,x),y0=M(k16,y);
+        if(w(writer+0x5b0)){
+            const auto r=rect(0x1b0);x=M(k16,A(x,U(r[4])));y=M(k16,A(y,U(r[5])));
+            sprite(I(x0),I(y0),I(x),I(y),r);x0=A(x0,kStep);x=A(x,kStep);
+        }else{const auto r=rect(0x190);x=M(k16,A(x,U(r[4])));y=M(k16,A(y,U(r[5])));}
+        sprite(I(x0),I(y0),I(x),I(y),rect(0x190));
+        owner->nativeUiTexts().plates[element]=std::move(out);
         return false;   // the original builder finishes; its packet is never sent
     }
     if(pc==0x4819a8){

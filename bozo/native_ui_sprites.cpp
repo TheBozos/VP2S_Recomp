@@ -99,9 +99,17 @@ bool nativeButtonElementClass(Runtime *rt,uint32_t type){
     // mod030's stage-4 copy 176570 (battle 0x11) likewise: +20 2f1230, +1c 51a0e0 gates 2f1310.
     return type==0x15a4e0 || ((type==0x16edd0 || type==0x176570) && value<uint32_t>(rt,type+0x20)==0x2f1230);
 }
+// mod014 (Equip page) sprite element subclasses: destructor, class, FIS (the 168440 layout, built by the base 2f0fa0) or
+// not (15a200's, built by 2eaa90). tools/vp2_bozo_kernel.py MOD014_SPRITE_DESTRUCTORS checks their code. Each sets its
+// class (lui/addiu at +1c/+20), then inlines the base destructor's body (47a1c0's and 2eaa20's are the same).
+struct Mod014Element {uint32_t destructor,cls;bool fis;};
+constexpr Mod014Element kMod014Elements[]={{0x49a6b0,0x169fc0,true},{0x49a730,0x169f90,true},{0x49a7b0,0x169f60,false},{0x49b620,0x169f00,true},
+                                           {0x49b6b0,0x169f30,true},{0x4a7790,0x16a5e0,true}};
+uint32_t mod014Class(uint32_t destructor){for(const auto &e:kMod014Elements)if(e.destructor==destructor)return e.cls;return 0;}
+bool mod014ElementClass(uint32_t cls,bool fis){for(const auto &e:kMod014Elements)if(e.cls==cls && e.fis==fis)return true;return false;}
 std::optional<bool> nativeUiSpriteInstruction(R5900Context *c,Runtime *rt,uint32_t pc){
     if(!nativeUiSpriteSite(pc))return std::nullopt;   // its sites: native_conditional_sites.h
-    if(pc!=0x2eab28 && pc!=0x2eaa20 && pc!=0x2f2c20 && pc!=0x312090 && pc!=0x462a60 && pc!=0x2f1050 && pc!=0x2f12cc && pc!=0x2f11c0 && pc!=0x3835e0 && pc!=0x47a1c0 && pc!=0x2ec308 && pc!=0x2ec320 && pc!=0x2efe40 && pc!=0x2effe8 && pc!=0x2eb3a0 && pc!=0x2eb5c4 && pc!=0x2ebac4 && pc!=0x2ebb0c && pc!=0x2ebb58 && pc!=0x2ebb9c && pc!=0x2ebba8 && pc!=0x2f2df0 && pc!=0x2f2fb8 && pc!=0x2f2d70 && pc!=0x310480 && pc!=0x310584 && pc!=0x3102f0 && pc!=0x3b6550)return std::nullopt;
+    if(pc!=0x2eab28 && pc!=0x2eaa20 && pc!=0x2f2c20 && pc!=0x312090 && pc!=0x462a60 && pc!=0x2f1050 && pc!=0x2f12cc && pc!=0x2f11c0 && pc!=0x3835e0 && pc!=0x47a1c0 && !mod014Class(pc) && pc!=0x2ec308 && pc!=0x2ec320 && pc!=0x2efe40 && pc!=0x2effe8 && pc!=0x2eb3a0 && pc!=0x2eb5c4 && pc!=0x2ebac4 && pc!=0x2ebb0c && pc!=0x2ebb58 && pc!=0x2ebb9c && pc!=0x2ebba8 && pc!=0x2f2df0 && pc!=0x2f2fb8 && pc!=0x2f2d70 && pc!=0x310480 && pc!=0x310584 && pc!=0x3102f0 && pc!=0x3b6550)return std::nullopt;
     auto *d=rt?vp2s::nativeCast<bozo::ee::Dispatcher>(rt->services):nullptr;
     auto *owner=d?vp2s::nativeCast<UiSpriteOwner>(&d->host()):nullptr;
     auto *textures=d?vp2s::nativeCast<TextureOwner>(&d->host()):nullptr;
@@ -127,10 +135,14 @@ std::optional<bool> nativeUiSpriteInstruction(R5900Context *c,Runtime *rt,uint32
         if(textClass==0x15a350 || !nativeUiTextClass(textClass) || !texts->nativeUiTexts().text(element))throw std::runtime_error("unported native button text class/lifetime");
         if(pc==0x2efe40){if(c->pc!=pc || sp<0xa0 || (sp&15))throw std::runtime_error("native text icons require original entry");sprites.beginText(sp-0xa0,element);}
         else texts->nativeUiTexts().icons(element,sprites.finishText(sp,element));
-    }else if(pc==0x2eab28 || pc==0x2eaa20 || pc==0x2f2c20 || pc==0x312090 || pc==0x462a60 || pc==0x2f1050 || pc==0x47a1c0 || pc==0x2f12cc || pc==0x2f11c0 || pc==0x3835e0){
+    }else if(pc==0x2eab28 || pc==0x2eaa20 || pc==0x2f2c20 || pc==0x312090 || pc==0x462a60 || pc==0x2f1050 || pc==0x47a1c0 || mod014Class(pc) || pc==0x2f12cc || pc==0x2f11c0 || pc==0x3835e0){
         // mod028's battle button element 16edd0: destructor 3835e0 sets its class, then inlines
         // 2f11c0's body (another overlay's words there are not it).
         if(pc==0x3835e0 && (value<uint32_t>(rt,0x3835e0)!=0x27bdffd0u || value<uint32_t>(rt,0x38361c)!=0x0c0bbd34u))return std::nullopt;
+        // mod014's sprite elements (Equip page, kMod014Elements): each destructor sets its class (lui/addiu at +1c,
+        // the addiu's immediate signed), then the base's (another overlay's words there are not it).
+        if(const auto cls=mod014Class(pc);cls && (value<uint32_t>(rt,pc)!=0x27bdffd0u || value<uint32_t>(rt,pc+0x1c)!=(0x3c020000u|(cls+0x8000)>>16) ||
+                                                    value<uint32_t>(rt,pc+0x20)!=(0x24420000u|(cls&0xffff))))return std::nullopt;
         // 15ad60 (a 15a200 subclass: the shop's list rows; build 312110 calls 2eaa90 when +d0 is set, update 312150 calls
         // 2eab70): destructor 312090 sets its class, then inlines 2eaa20's body.
         if(pc==0x312090 && (value<uint32_t>(rt,0x312090)!=0x27bdffd0u || value<uint32_t>(rt,0x3120cc)!=0x0c0bbd34u))return std::nullopt;
@@ -149,7 +161,7 @@ std::optional<bool> nativeUiSpriteInstruction(R5900Context *c,Runtime *rt,uint32
         const bool fisElement=pc==0x2f1050 || pc==0x47a1c0;
         const bool button=pc==0x2f12cc || pc==0x2f11c0 || pc==0x3835e0;
         // 15a660 (a 15a200 subclass: an animated frame chosen by +d0, built by 2eaa90, destructor 2f2c20).
-        const bool known=button?nativeButtonElementClass(rt,cls):fisElement?cls==0x168440:pc==0x462a60?cls==0x168410:pc==0x2f2c20?cls==0x15a660:pc==0x312090?cls==0x15ad60:(cls==0x15a200 || cls==0x168410 || cls==0x15a660 || cls==0x15ad60);
+        const bool known=mod014Class(pc)?cls==mod014Class(pc):button?nativeButtonElementClass(rt,cls):fisElement?(pc==0x47a1c0?cls==0x168440:(cls==0x168440 || mod014ElementClass(cls,true))):pc==0x462a60?cls==0x168410:pc==0x2f2c20?cls==0x15a660:pc==0x312090?cls==0x15ad60:(cls==0x15a200 || cls==0x168410 || cls==0x15a660 || cls==0x15ad60 || mod014ElementClass(cls,false));
         if(!known)
             throw std::runtime_error("native sprite element has another class");
         if(!done){if(c->pc!=pc || sprites.buildingText(element))throw std::runtime_error("native sprite element destroyed during capture");
@@ -204,9 +216,11 @@ std::optional<bool> nativeUiSpriteInstruction(R5900Context *c,Runtime *rt,uint32
             // is that file under its key; the DTT (+bc) gives the parts.
             const auto element=c->r[16].uw[0],sprite=c->r[4].uw[0],fis=value<uint32_t>(rt,element+0xb8),dtt=value<uint32_t>(rt,element+0xbc);
             const auto parts=value<uint32_t>(rt,sprite+8),entries=uint32_t(value<uint16_t>(rt,sprite+0x56));
-            if(c->pc!=pc || value<uint32_t>(rt,element)!=0x168440 || sprite!=element+0x50 || value<uint32_t>(rt,sprite)!=fis || value<uint32_t>(rt,fis)!=0x534946 ||
+            if(c->pc!=pc || (value<uint32_t>(rt,element)!=0x168440 && !mod014ElementClass(value<uint32_t>(rt,element),true)) || sprite!=element+0x50 || value<uint32_t>(rt,sprite)!=fis || value<uint32_t>(rt,fis)!=0x534946 ||
                value<uint32_t>(rt,sprite+4)!=dtt || value<uint32_t>(rt,dtt)!=0x545444 || parts!=dtt+0x14 || !entries || entries!=value<uint16_t>(rt,dtt+0x10))
-                throw std::runtime_error("native FIS sprite element lost its file/DTT binding");
+                throw std::runtime_error(std::format("native FIS sprite element lost its file/DTT binding: element {:x} class {:x} sprite {:x} (+0 {:x} +4 {:x}) fis {:x} ({:x}) dtt {:x} ({:x}) parts {:x} entries {}/{}",
+                    element,value<uint32_t>(rt,element),sprite,value<uint32_t>(rt,sprite),value<uint32_t>(rt,sprite+4),fis,fis>=0x100000?value<uint32_t>(rt,fis):0,dtt,dtt>=0x100000?value<uint32_t>(rt,dtt):0,
+                    parts,entries,dtt>=0x100000?value<uint16_t>(rt,dtt+0x10):0));
             auto *assets=vp2s::nativeCast<AssetOwner>(&d->host());
             if(!assets || !assets->nativeAssets().origin(fis))throw std::runtime_error("native FIS sprite element has no decoded file owner");
             auto asset=textures->nativeTextures().load({value<uint32_t>(rt,fis+0x14),value<uint32_t>(rt,fis+0x18)});
@@ -223,7 +237,7 @@ std::optional<bool> nativeUiSpriteInstruction(R5900Context *c,Runtime *rt,uint32
             // button sheet bound at 2ec308.
             const auto element=c->r[16].uw[0],sprite=c->r[4].uw[0],layer=value<uint32_t>(rt,element+0x14);
             const auto family=value<uint32_t>(rt,layer+0x10);
-            if(c->pc!=pc || (value<uint32_t>(rt,element)!=0x15a200 && value<uint32_t>(rt,element)!=0x168410 && value<uint32_t>(rt,element)!=0x15a660 && value<uint32_t>(rt,element)!=0x15ad60) || sprite!=element+0x50 || value<uint32_t>(rt,layer)!=0x152060)
+            if(c->pc!=pc || (value<uint32_t>(rt,element)!=0x15a200 && value<uint32_t>(rt,element)!=0x168410 && value<uint32_t>(rt,element)!=0x15a660 && value<uint32_t>(rt,element)!=0x15ad60 && !mod014ElementClass(value<uint32_t>(rt,element),false)) || sprite!=element+0x50 || value<uint32_t>(rt,layer)!=0x152060)
                 throw std::runtime_error(std::format("unported native sprite element: element={:x} class={:x} layer type={:x}",element,value<uint32_t>(rt,element),family));
             if(const auto dtt=value<uint32_t>(rt,element+0xb8)){
                 const auto parts=value<uint32_t>(rt,sprite+8),entries=uint32_t(value<uint16_t>(rt,sprite+0x56));

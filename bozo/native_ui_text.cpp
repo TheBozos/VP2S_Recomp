@@ -50,8 +50,14 @@ void type(Runtime *rt,uint32_t element){const auto actual=value<uint32_t>(rt,ele
 // word-identical copies of 1e8200 / 1e8210 / 1ea760, its +8 (49c490) sets the type back and calls the base destructor
 // 2f0de0, and its +1c (4a1500) only steps its own timer state (+110..+12c, a 75.0 countdown by the frame time 35e170) and
 // the reveal flags +3c / +3f, then calls the base update 2efce0 (compiled).
+// 16a0b0 (mod014, the Equip page) is the same pattern: base emitter, build 2efba0, item callbacks and draw 2f32d0; its
+// +c / +14 / +18 (495a10 / 495a20 / 49b6a0) are word-identical copies of 1e8200 / 1e8210 / 1ea760, its +8 (49b900) sets
+// the type back (and +154, a second interface 16a0e8) and calls 2f0de0, and its +1c (49c040) only steps its own
+// animation (+11c..+164, through 30c130..30c480), then calls the base update 2efce0 (compiled). Its sibling 16a110 likewise:
+// the same +c / +14 / +18, +8 49c7d0 (second interface 16a148), +1c 49c3d0 (its animation through 49c4d0 / 49c640, which
+// also call 2144c0), then 2efce0.
 bool nativeUiTextClass(uint32_t type){return type==0x1748d0 || type==0x15a450 || type==0x15a2f0 || type==0x165ae0 || type==0x15a350 || type==0x15a600 || type==0x16ed70 || type==0x176510 || type==0x168b30 || type==0x167ac0 ||
-                                             type==0x16acd0;}
+                                             type==0x16acd0 || type==0x16a0b0 || type==0x16a110;}
 void NativeUiTexts::enter(Runtime *rt,uint32_t stack,uint32_t element,uint32_t items,int32_t count){
     type(rt,element);
     if(count>8192 || builds.contains(stack))throw std::runtime_error("native UI text count/stack outside admitted lifetime");
@@ -381,7 +387,8 @@ NativeUiLayer NativeUiTexts::layer(Runtime *rt,uint32_t layer)const{
         if(!value<uint8_t>(rt,element+0x39) || !value<uint8_t>(rt,element+0x3d) || !value<uint8_t>(rt,element+0x3b))continue;
         if(value<uint32_t>(rt,element)==0x15a1b0 || value<uint32_t>(rt,element)==0x15ac30 ||
            value<uint32_t>(rt,element)==0x15aa20 || value<uint32_t>(rt,element)==0x167560 || value<uint32_t>(rt,element)==0x15a200 || value<uint32_t>(rt,element)==0x15a660 || value<uint32_t>(rt,element)==0x15ad60 ||
-           value<uint32_t>(rt,element)==0x168410 || value<uint32_t>(rt,element)==0x168440 || value<uint32_t>(rt,element)==0x15a420 ||
+           value<uint32_t>(rt,element)==0x168410 || value<uint32_t>(rt,element)==0x168440 || value<uint32_t>(rt,element)==0x169fc0 || value<uint32_t>(rt,element)==0x169f90 || value<uint32_t>(rt,element)==0x169f60 ||
+           value<uint32_t>(rt,element)==0x169f00 || value<uint32_t>(rt,element)==0x169f30 || value<uint32_t>(rt,element)==0x16a5e0 || value<uint32_t>(rt,element)==0x15a420 ||
            value<uint32_t>(rt,element)==0x15a4e0 || value<uint32_t>(rt,element)==0x15ac60 || value<uint32_t>(rt,element)==0x15fff0 || ((value<uint32_t>(rt,element)==0x16edd0 || value<uint32_t>(rt,element)==0x176570) && value<uint32_t>(rt,value<uint32_t>(rt,element)+0x20)==0x2f1230) ||
            ((value<uint32_t>(rt,element)==0x16ee00 || value<uint32_t>(rt,element)==0x1765a0) && value<uint32_t>(rt,value<uint32_t>(rt,element)+0x20)==0x2e9640)){   // the battle window, stage 4's 1765a0 (base builder 2e9640)
             auto *d=vp2s::nativeCast<bozo::ee::Dispatcher>(rt->services);auto *o=d?vp2s::nativeCast<UiWindowOwner>(&d->host()):nullptr;

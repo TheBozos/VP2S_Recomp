@@ -1168,7 +1168,25 @@ MOD017_SETTINGS_SITES=((0x495bec,0x24020003),(0x495c84,0x8e250020),(0x495ca0,0xa
                        (0x4976c0,0x8c832930),(0x4988d4,0x8c842970),(0x498fa4,0x8c852970),(0x499898,0xae402970))
 
 
+# mod014 FIS sprite element subclasses: (destructor, class, sha256 of its 0x80 bytes); bozo/native_ui_sprites.cpp has the same.
+MOD014_SPRITE_DESTRUCTORS=((0x49a6b0,0x169fc0,'7228764d37dee4e8fb87dcb546b8a08f3dd38dbb3a30a5289fd2d274362b7782'),
+                        (0x49a730,0x169f90,'2d404ce31a0f42a7cc4334171d218d4625ad471bcf840e67c430af558e70b18b'),
+                        (0x49a7b0,0x169f60,'7e3896fa2b840c0360c940b9a3ce2069137664ae4682f3003b8fb142a4eeeb18'),
+                        (0x49b620,0x169f00,'619d3db78386018776b8dfe89f6c4f61d3debe978426414ec06f1cc6f2a7e5b3'),
+                        (0x49b6b0,0x169f30,'4b049518365817ef7a6c38e01025e85d152188dd7a844248c47bd775926396c6'),
+                        (0x4a7790,0x16a5e0,'c2c043057e4c77203c15784e82400b74982f37e4b24b1bf1740a0534b052bba1'))
+
+
 def overlay_native_sites(name,data):
+    if name=='mod014':
+        # Equip page: FIS sprite elements of the 168440 layout built by the base 2f0fa0 (classes 169fc0 169f90 169f00 169f30
+        # 16a5e0) and the 15a200 sprite element 169f60 (build 2eaa90): their destructors release the native records as
+        # 47a1c0 and 2eaa20 do (bozo/native_ui_sprites.cpp).
+        _,segments,_=elf_parts(data)
+        for lo,_cls,want in MOD014_SPRITE_DESTRUCTORS:
+            s=next(s for s in segments if s[0]==1 and s[2]<=lo<lo+0x80<=s[2]+s[4]);at=s[1]+lo-s[2]
+            if hashlib.sha256(data[at:at+0x80]).hexdigest()!=want:raise ValueError(f'USA equip sprite element source mismatch at {lo:x}')
+        return ''.join(f'native 0x{lo:x}\n' for lo,_,_ in MOD014_SPRITE_DESTRUCTORS)
     if name=='mod023':
         # Shop item picture (element class 167cf0, build 469e20 -> layer method 4a3500; Coriander, chapter 3): its uploader
         # query and its REGLIST sprite stores are observed (bozo/native_ui_text.cpp nativeShopPictureInstruction).

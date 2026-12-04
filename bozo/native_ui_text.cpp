@@ -393,7 +393,7 @@ NativeUiLayer NativeUiTexts::layer(Runtime *rt,uint32_t layer)const{
         // 2eca00 builds a child only with +39, +3d and +3f set; +3b stays from an earlier build when +3f hides it.
         if(!value<uint8_t>(rt,element+0x39) || !value<uint8_t>(rt,element+0x3d) || !value<uint8_t>(rt,element+0x3f) || !value<uint8_t>(rt,element+0x3b))continue;
         if(value<uint32_t>(rt,element)==0x15a1b0 || value<uint32_t>(rt,element)==0x15ac30 ||
-           value<uint32_t>(rt,element)==0x15aa20 || value<uint32_t>(rt,element)==0x167560 || value<uint32_t>(rt,element)==0x15a200 || value<uint32_t>(rt,element)==0x15a660 || value<uint32_t>(rt,element)==0x15ad60 ||
+           value<uint32_t>(rt,element)==0x15aa20 || value<uint32_t>(rt,element)==0x167560 || value<uint32_t>(rt,element)==0x171ab0 || value<uint32_t>(rt,element)==0x1713b0 || value<uint32_t>(rt,element)==0x15a200 || value<uint32_t>(rt,element)==0x15a660 || value<uint32_t>(rt,element)==0x15ad60 ||
            value<uint32_t>(rt,element)==0x168410 || value<uint32_t>(rt,element)==0x168440 || value<uint32_t>(rt,element)==0x169fc0 || value<uint32_t>(rt,element)==0x169f90 || value<uint32_t>(rt,element)==0x169f60 ||
            value<uint32_t>(rt,element)==0x169f00 || value<uint32_t>(rt,element)==0x169f30 || value<uint32_t>(rt,element)==0x16a5e0 || value<uint32_t>(rt,element)==0x15a420 ||
            value<uint32_t>(rt,element)==0x15a4e0 || value<uint32_t>(rt,element)==0x15ac60 || value<uint32_t>(rt,element)==0x15fff0 || ((value<uint32_t>(rt,element)==0x16edd0 || value<uint32_t>(rt,element)==0x176570) && value<uint32_t>(rt,value<uint32_t>(rt,element)+0x20)==0x2f1230) ||

@@ -107,7 +107,8 @@ bool nativeButtonElementClass(Runtime *rt,uint32_t type){
 // class (lui/addiu at +1c/+20), then inlines the base destructor's body (47a1c0's and 2eaa20's are the same).
 struct Mod014Element {uint32_t destructor,cls;bool fis;};
 constexpr Mod014Element kMod014Elements[]={{0x49a6b0,0x169fc0,true},{0x49a730,0x169f90,true},{0x49a7b0,0x169f60,false},{0x49b620,0x169f00,true},
-                                           {0x49b6b0,0x169f30,true},{0x4a7790,0x16a5e0,true}};
+                                           {0x49b6b0,0x169f30,true},{0x4a7790,0x16a5e0,true},
+                                           {0x45edb0,0x1713b0,false}};   // mod028's battle sprite element (Rearm), build 2eaa90
 uint32_t mod014Class(uint32_t destructor){for(const auto &e:kMod014Elements)if(e.destructor==destructor)return e.cls;return 0;}
 bool mod014ElementClass(uint32_t cls,bool fis){for(const auto &e:kMod014Elements)if(e.cls==cls && e.fis==fis)return true;return false;}
 std::optional<bool> nativeUiSpriteInstruction(R5900Context *c,Runtime *rt,uint32_t pc){

@@ -200,7 +200,7 @@ void NativeUiWindows::finishSelection(uint32_t stack,uint32_t element){
 // Colours are the element's +50..+5c, each or-ed with that alpha, in the
 // vertex order (xa,ya) (xb,ya) (xa,yb) (xb,yb).
 void NativeUiWindows::panel(Runtime *rt,uint32_t element,uint64_t lowerRight,uint64_t upperLeft,uint32_t alpha){
-    if(value<uint32_t>(rt,element)!=0x167560)throw std::runtime_error("native panel has another class");
+    if(value<uint32_t>(rt,element)!=0x167560 && value<uint32_t>(rt,element)!=0x171ab0)throw std::runtime_error("native panel has another class");
     const auto depth=uint32_t(lowerRight>>32);
     if(depth>0xffffff || (alpha&0xffffff) || (upperLeft>>32)!=depth)throw std::runtime_error("native panel scalars outside the build's ranges");
     const int32_t xa=int32_t(upperLeft&0xffff),ya=int32_t((upperLeft>>16)&0xffff),xb=int32_t(lowerRight&0xffff),yb=int32_t((lowerRight>>16)&0xffff);
@@ -294,7 +294,7 @@ std::optional<bool> nativeUiWindowInstruction(R5900Context *c,Runtime *rt,uint32
     if(!nativeUiWindowSite(pc))return std::nullopt;   // its sites: native_conditional_sites.h
     switch(pc){case 0x2e9640:case 0x2e970c:case 0x2e9b90:case 0x2e9920:case 0x2e95d0:case 0x2e9e90:case 0x2ea154:case 0x2ea338:case 0x2ead10:
         case 0x383660:case 0x2eae90:case 0x2eb07c:case 0x2eb284:case 0x2eb2ec:case 0x2eb300:case 0x2eb320:case 0x2eb340:case 0x2eb378:
-        case 0x30ee00:case 0x30ef20:case 0x30ef2c:case 0x30ef44:case 0x30ef78:case 0x30efb8:case 0x30eff4:case 0x30f028:case 0x30f070:case 0x30ed90:case 0x30c530:case 0x460f24:case 0x460050:case 0x2ef780:case 0x2ef540:case 0x45e594:break;default:return std::nullopt;}
+        case 0x30ee00:case 0x30ef20:case 0x30ef2c:case 0x30ef44:case 0x30ef78:case 0x30efb8:case 0x30eff4:case 0x30f028:case 0x30f070:case 0x30ed90:case 0x30c530:case 0x460f24:case 0x460050:case 0x4663a4:case 0x460400:case 0x2ef780:case 0x2ef540:case 0x45e594:break;default:return std::nullopt;}
     auto *d=rt?vp2s::nativeCast<bozo::ee::Dispatcher>(rt->services):nullptr;auto *o=d?vp2s::nativeCast<UiWindowOwner>(&d->host()):nullptr;
     auto *s=d?vp2s::nativeCast<UiSpriteOwner>(&d->host()):nullptr;if(!c || !o || !s)throw std::runtime_error("native window requires per-run owners");
     auto &w=o->nativeUiWindows();const auto sp=c->r[29].uw[0];
@@ -335,6 +335,13 @@ std::optional<bool> nativeUiWindowInstruction(R5900Context *c,Runtime *rt,uint32
     }
     else if(pc==0x2ef780){if(c->r[3].uw[0]!=1)throw std::runtime_error("native scissor site outside its build");w.scissor(rt,c->r[4].uw[0],c->r[10].ud[0]);}
     else if(pc==0x2ef540){if(c->r[4].uw[0]){if(value<uint32_t>(rt,c->r[4].uw[0])!=0x15a420)throw std::runtime_error("native scissor destructor class");w.release(c->r[4].uw[0]);}}
+    else if(pc==0x4663a4 || pc==0x460400){
+        // mod028's battle panel 171ab0 (Rearm and other battle menus): draw 4661a0 is 460d20's code byte for byte (its +3b
+        // store at 4663a4), destructor 460400 is 460050's with the class 171ab0.
+        if(value<uint32_t>(rt,pc)!=(pc==0x4663a4?0xa087003bu:0x27bdffd0u))return std::nullopt;   // another overlay
+        if(pc==0x4663a4){if(c->r[7].uw[0]!=1)throw std::runtime_error("native battle panel site outside its build");w.panel(rt,c->r[4].uw[0],c->r[9].ud[0],c->r[12].ud[0],c->r[6].uw[0]);}
+        else if(c->r[4].uw[0]){if(value<uint32_t>(rt,c->r[4].uw[0])!=0x171ab0)throw std::runtime_error("native battle panel destructor class");w.release(c->r[4].uw[0]);}
+    }
     else if(pc==0x460f24){if(c->r[7].uw[0]!=1)throw std::runtime_error("native panel site outside its build");w.panel(rt,c->r[4].uw[0],c->r[9].ud[0],c->r[12].ud[0],c->r[6].uw[0]);}
     else if(pc==0x460050){if(c->r[4].uw[0]){if(value<uint32_t>(rt,c->r[4].uw[0])!=0x167560)throw std::runtime_error("native panel destructor class");w.release(c->r[4].uw[0]);}}
     else if(pc==0x30c530){if(c->r[4].uw[0]){if(value<uint32_t>(rt,c->r[4].uw[0])!=0x15aa20)throw std::runtime_error("native image list destructor class");w.release(c->r[4].uw[0]);}}

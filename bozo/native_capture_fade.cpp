@@ -27,7 +27,8 @@ NativeCaptureFades::Snapshot *NativeCaptureFades::find(uint32_t object){
 }
 uint8_t NativeCaptureFades::capture(uint32_t object){
     auto *slot=find(object);
-    if(!slot){slot=&images[0];for(auto &image:images)if(image.used<slot->used)slot=&image;}
+    if(!slot){slot=&images[0];for(auto &image:images)if(image.used<slot->used)slot=&image;
+        if(std::getenv("VP2S_BOZO_TRACE_FADES"))std::fprintf(stderr,"[vp2s:fade] image %d claimed by %x (was %x)\n",int(kFirstImage+(slot-images.data())),object,slot->object);}
     built.erase(slot->object);
     *slot=Snapshot{object,++clock,false};
     return uint8_t(kFirstImage+(slot-images.data()));

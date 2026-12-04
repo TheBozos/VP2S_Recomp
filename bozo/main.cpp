@@ -604,8 +604,13 @@ public:
         const float identity[16]={1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1};
         // The image keeps the copied frame's size when the frame changes (the battle
         // entry goes from 512x512 to 576x416): otherwise a later frame recreates it empty.
-        bozo::render::Renderer::instance().setTargetSize(image,uint16_t(whole.width),uint16_t(whole.height));
-        bozo::render::Renderer::instance().draw(material,identity,vertices.data(),vertices.size());
+        auto &renderer=bozo::render::Renderer::instance();
+        renderer.setTargetSize(image,uint16_t(whole.width),uint16_t(whole.height));
+        // A GS readback ignores the scissor: the field pause captures while the map panel's
+        // clip is still set (the copy held only the minimap, the rest black).
+        renderer.clearClip();
+        renderer.draw(material,identity,vertices.data(),vertices.size());
+        if(sceneClip[2]>sceneClip[0])renderer.setClip(sceneClip[0],sceneClip[1],sceneClip[2],sceneClip[3]);
         if(std::getenv("VP2S_BOZO_TRACE_QUEUES"))
             std::fprintf(stderr,"[vp2s:screen] native capture copy image=%u frame=%llu\n",image,(unsigned long long)native.framesEnded());
     }
@@ -620,10 +625,14 @@ public:
         auto shown=draw;if(target->displayWidth()!=target->width){shown.width=int32_t(target->displayWidth());shown.strips=(shown.width+63)/64;}
         const auto vertices=vp2s::nativeCaptureFadeVertices(shown);
         const float identity[16]={1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1};
-        bozo::render::Renderer::instance().draw(material,identity,vertices.data(),vertices.size());
+        // Its own SCISSOR (3d3500 defaults: the whole frame), not the map panel's clip left in
+        // force (the field pause showed its frozen frame only inside the minimap's box).
+        auto &renderer=bozo::render::Renderer::instance();renderer.clearClip();
+        renderer.draw(material,identity,vertices.data(),vertices.size());
         // The field pause's copies (452040): the same sprite state, after the strips.
         if(const auto trail=vp2s::nativeCaptureFadeTrail(shown);!trail.empty())
-            bozo::render::Renderer::instance().draw(material,identity,trail.data(),trail.size());
+            renderer.draw(material,identity,trail.data(),trail.size());
+        if(sceneClip[2]>sceneClip[0])renderer.setClip(sceneClip[0],sceneClip[1],sceneClip[2],sceneClip[3]);
         static const unsigned long long rectsFrom=[]{const char *v=std::getenv("VP2S_BOZO_TRACE_RECTS_FROM");return v?std::strtoull(v,nullptr,10):~0ull;}();
         if(native.framesEnded()>=rectsFrom)
             std::fprintf(stderr,"[vp2s:screen] native capture fade object=%x image=%u colour=%08x copies alpha=%u frame=%llu\n",draw.object,draw.image,draw.colour,draw.trailAlpha,(unsigned long long)native.framesEnded());

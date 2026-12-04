@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
 """PCSX2 cheat (pnach): the native weak-enemies cheat (bozo/native_cheats.cpp weakenEnemies), for parity captures.
 Battle records sit at different heap addresses in every run, so the cheat is code: the game's frame wait 0x112150
-(main ELF, called once per frame) jumps to a cave at 0xc0400 that finds the running battle (class 16f7a0, in the
+(main ELF, called once per frame) jumps to a cave at 0xc0800 that finds the running battle (class 16f7a0, in the
 scene [1d366c] +c000..+d800), and drops each live enemy unit's record (battle +44.., unit +818: kind 2, HP checksum
 valid, not fallen) to 1 HP, rewriting the checksum +18 = +1c ^ ((+10 + 0x1d9) ^ (+08 + +0c)) as the game's HP
-setter does. Then it runs the two hooked instructions and returns. Diagnostics: 0xc07f0 frames, 0xc07f4 battles
-seen, 0xc07f8 records weakened.
+setter does. Then it runs the two hooked instructions and returns. Diagnostics: 0xc0bf0 frames, 0xc0bf4 battles
+seen, 0xc0bf8 records weakened.
   python tools/pcsx2_weak_pnach.py > extra.pnach   (patch= lines; append them to the game's cheat file)
 Verified 2026-12-04: battle 0x18 from the Coriander save (pcsx2_warp_pnach.py B:0x18 L3) won to the results screen.
 Battles move with the left stick: bind it for the run (Pad1 `LUp = SDL-1/-LeftY`, ini restored afterwards).
 """
 import struct, sys
-CAVE, DIAG, HOOK = 0xc0400, 0xc07f0, 0x112150
+CAVE, DIAG, HOOK = 0xc0800, 0xc0bf0, 0x112150
 ORIGINAL = [0x27bdffd0, 0x3c01001e]   # addiu sp,sp,-0x30 ; lui at,0x1e
 HP_KEY, KIND_KEY, FLAGS_KEY = 0x1c6f7603, 0x65, 0xa9c3
 names = ['zero','at','v0','v1','a0','a1','a2','a3','t0','t1','t2','t3','t4','t5','t6','t7','s0','s1','s2','s3','s4','s5','s6','s7','t8','t9','k0','k1','gp','sp','fp','ra']

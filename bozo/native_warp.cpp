@@ -260,6 +260,22 @@ std::optional<bool> nativeWarpInstruction(R5900Context *c,Runtime *rt,uint32_t p
             const uint32_t bit=flag-0x2000;auto *b=rt->memory.hostPointer(block+4+bit/8,1);if(!b)throw std::runtime_error("native warp flags outside RAM");
             *b|=uint8_t(1u<<(bit&7));std::fprintf(stderr,"[vp2s:warp] story flag %x set\n",flag);s=*end==','?end+1:end;}
     }
+    // Debug: VP2S_BOZO_WARP_STORY=off:val[,off:val...] (hex) writes those words of the same story block (offsets from the
+    // block, below 0x600: flags and story variables) with the warp, to replay a later story point from an earlier save
+    // (PCSX2 parity: tools/pcsx2_warp_pnach.py takes the same list in STORY).
+    if(const char *list=std::getenv("VP2S_BOZO_WARP_STORY")){
+        uint32_t block=0;
+        for(unsigned i=0;i<16;++i){uint32_t id,p;std::memcpy(&id,rt->memory.hostPointer(0x1d3690+0x40+4*i,4),4);std::memcpy(&p,rt->memory.hostPointer(0x1d3690+4*i,4),4);if(id==3)block=p;}
+        if(!block)throw std::runtime_error("native warp story: no story block (id 3) at 1d3690");
+        unsigned count=0;
+        for(const char *s=list;*s;){char *end;const auto offset=uint32_t(std::strtoul(s,&end,16));
+            if(end==s || *end!=':')throw std::runtime_error("native warp story: expected off:val");
+            const char *v=end+1;const auto value=uint32_t(std::strtoul(v,&end,16));if(end==v)throw std::runtime_error("native warp story: expected off:val");
+            if(offset>=0x600 || offset%4)throw std::runtime_error("native warp story: offset outside the block's flags and variables");
+            auto *p=rt->memory.hostPointer(block+offset,4);if(!p)throw std::runtime_error("native warp story outside RAM");
+            std::memcpy(p,&value,4);++count;s=*end==','?end+1:end;}
+        std::fprintf(stderr,"[vp2s:warp] %u story block words written\n",count);
+    }
     pending.reset();
     return false; // The compiled fetch, dispatch and op 0x3a handler run as the game's own code.
 }

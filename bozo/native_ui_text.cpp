@@ -409,7 +409,7 @@ NativeUiLayer NativeUiTexts::layer(Runtime *rt,uint32_t layer)const{
         }
         if(value<uint32_t>(rt,element)==0x167820 || value<uint32_t>(rt,element)==0x1688e0 || value<uint32_t>(rt,element)==0x165e00 || value<uint32_t>(rt,element)==0x165c30 || value<uint32_t>(rt,element)==0x1683e0 || value<uint32_t>(rt,element)==0x167cf0 || value<uint32_t>(rt,element)==0x167ef0 || value<uint32_t>(rt,element)==0x167c00 || value<uint32_t>(rt,element)==0x167df0 || value<uint32_t>(rt,element)==0x16d010 || value<uint32_t>(rt,element)==0x16d040 || value<uint32_t>(rt,element)==0x168e10 ||
            value<uint32_t>(rt,element)==0x166ef0 || value<uint32_t>(rt,element)==0x1670a0 || value<uint32_t>(rt,element)==0x167b50 || value<uint32_t>(rt,element)==0x167b80 ||
-           value<uint32_t>(rt,element)==0x167fe0 || value<uint32_t>(rt,element)==0x167b20 || value<uint32_t>(rt,element)==0x167bd0 || value<uint32_t>(rt,element)==0x16d780 || value<uint32_t>(rt,element)==0x16d5b0 || value<uint32_t>(rt,element)==0x16be30 || value<uint32_t>(rt,element)==0x16c4a0 || value<uint32_t>(rt,element)==0x16b100){
+           value<uint32_t>(rt,element)==0x167fe0 || value<uint32_t>(rt,element)==0x167b20 || value<uint32_t>(rt,element)==0x167bd0 || value<uint32_t>(rt,element)==0x16d780 || value<uint32_t>(rt,element)==0x16d5b0 || value<uint32_t>(rt,element)==0x16be30 || value<uint32_t>(rt,element)==0x16c4a0 || value<uint32_t>(rt,element)==0x16c2e0 || value<uint32_t>(rt,element)==0x16c190 || value<uint32_t>(rt,element)==0x16d7e0 || value<uint32_t>(rt,element)==0x16d7b0 || value<uint32_t>(rt,element)==0x16c2b0 || value<uint32_t>(rt,element)==0x16b100){
             auto captured=plate(element);if(!captured)throw std::runtime_error("native name plate has no finished snapshot");
             result.texts.push_back(std::move(captured));continue;
         }
@@ -941,23 +941,37 @@ std::optional<bool> nativeTimerInstruction(R5900Context *c,Runtime *rt,uint32_t 
     }
     return false;   // every original instruction stays compiled; its packet is never sent
 }
-// Shop item picture (element class 167cf0; Coriander's shop, chapter 3). Its build 469e20 (mod003) calls the shop
-// layer's method +bc, 4a3500 (mod023, the shop overlay at 0x495500), which writes ALPHA_2 (0x44) / TEX0_2 for the
-// uploader entry layer +1670 (none when negative), then one REGLIST sprite (PRIM 356, RGBAQ, UV, XYZ2, UV, XYZ2): the
-// selected item's picture. Its uploader query (before 4430c0) and each sprite store are observed, never the packet;
-// 469e20's +3b store (469e94) ends the build: the plate is that sprite, or nothing when no picture was written.
+// Shop item picture (element class 167cf0; Coriander's shop, chapter 3, and the Spring's stone plate, map 109). Its
+// build 469e20 (mod003) calls the owner layer's method +bc with a1 = element +40: 4a3500 in the shop (mod023, the shop
+// overlay at 0x495500), 4a17a0 at the Spring (mod024). Each writes ALPHA_2 (0x44) / TEX0_2 for an uploader entry,
+// then one REGLIST sprite (PRIM 356, RGBAQ, UV, XYZ2, UV, XYZ2): the selected item's picture or the stone plate. Its
+// uploader query (before 4430c0) and each sprite store are observed, never the packet; 469e20's +3b store (469e94)
+// ends the build: the plate is that sprite, or nothing when no picture was written.
 namespace {
 struct ShopCapture {uint32_t element=0;std::shared_ptr<const bozo::render::Texture> picture;uint32_t width=0,height=0;
-    uint64_t words[5]{};unsigned stage=0;std::optional<NativeUiSprite> sprite;};
+    uint64_t words[5]{};unsigned stage=0;bool plate=false;std::vector<NativeUiSprite> sprites;};
 std::map<const Runtime *,ShopCapture> &shopCaptures(){static std::map<const Runtime *,ShopCapture> m;return m;}
-constexpr std::pair<uint32_t,uint32_t> kShopSites[]={{0x4a3644,0x0240202d},{0x4a38c4,0xfe630000},{0x4a38d0,0xae750008},{0x4a3904,0xfe640000},
-    {0x4a393c,0xfe640008},{0x4a3964,0xfe640000},{0x4a3990,0xfe630008}};
+// {pc, word, stage}: stage 6 = the uploader query, 0 = PRIM, 1..5 = RGBAQ, UV, XYZ2, UV, XYZ2.
+using ShopSite=std::array<uint32_t,3>;
+constexpr ShopSite kShopPlateSites[]={{0x469fc0,0x27a600b8,6},
+    {0x46a1a4,0xfe620000,0},{0x46a1ac,0xae740008,1},{0x46a1d4,0xfe620000,2},{0x46a210,0xfe620008,3},{0x46a250,0xfe620000,4},{0x46a26c,0xfe620008,5},
+    {0x46a2a8,0xfe630000,0},{0x46a2b0,0xae740008,1},{0x46a2d4,0xfe630000,2},{0x46a2d8,0xfe620008,3},{0x46a314,0xfe620000,4},{0x46a318,0xfe630008,5},
+    {0x46a380,0xfe640000,0},{0x46a388,0xae740008,1},{0x46a3b8,0xfe640000,2},{0x46a3bc,0xfe630008,3},{0x46a3f4,0xfe640000,4},{0x46a3fc,0xfe630008,5}};
+constexpr ShopSite kShopPictureSites[]={{0x4a3644,0x0240202d,6},{0x4a38c4,0xfe630000,0},{0x4a38d0,0xae750008,1},{0x4a3904,0xfe640000,2},
+    {0x4a393c,0xfe640008,3},{0x4a3964,0xfe640000,4},{0x4a3990,0xfe630008,5}};
+constexpr ShopSite kSpringPlateSites[]={{0x4a1840,0x27a600a8,6},{0x4a1a08,0xfe640000,0},{0x4a1a10,0xae740008,1},{0x4a1a48,0xfe640000,2},
+    {0x4a1a80,0xfe640008,3},{0x4a1ab0,0xfe640000,4},{0x4a1ad0,0xfe630008,5}};
+struct ShopVariant {unsigned uploaderReg,indexReg,writerReg;const ShopSite *sites;size_t count;};
+// 469eb0 (mod003): the plate both methods call first, three sprites (left, body, right) of the same entry in 686868.
+constexpr ShopVariant kShopVariants[]={{19,18,21,kShopPlateSites,std::size(kShopPlateSites)},
+    {18,16,20,kShopPictureSites,std::size(kShopPictureSites)},{4,5,21,kSpringPlateSites,std::size(kSpringPlateSites)}};
 }
 std::optional<bool> nativeShopPictureInstruction(R5900Context *c,Runtime *rt,uint32_t pc){
     const bool finish=pc==0x469e94;
-    const auto site=std::find_if(std::begin(kShopSites),std::end(kShopSites),[&](const auto &x){return x.first==pc;});
-    if(!finish && site==std::end(kShopSites))return std::nullopt;
-    if(!rt || !rt->memory.hostPointer(pc,4) || value<uint32_t>(rt,pc)!=(finish?0xa203003bu:site->second))return std::nullopt;   // another overlay
+    const ShopVariant *variant=nullptr;const ShopSite *site=nullptr;
+    for(const auto &v:kShopVariants)for(size_t i=0;i<v.count;++i)if(v.sites[i][0]==pc){variant=&v;site=&v.sites[i];}
+    if(!finish && !site)return std::nullopt;
+    if(!rt || !rt->memory.hostPointer(pc,4) || value<uint32_t>(rt,pc)!=(finish?0xa203003bu:(*site)[1]))return std::nullopt;   // another overlay
     auto *d=vp2s::nativeCast<bozo::ee::Dispatcher>(rt->services);
     auto *owner=d?vp2s::nativeCast<UiTextOwner>(&d->host()):nullptr;auto *textures=d?vp2s::nativeCast<TextureOwner>(&d->host()):nullptr;
     if(!c || !owner || !textures)throw std::runtime_error("native shop picture requires its builder");
@@ -966,29 +980,33 @@ std::optional<bool> nativeShopPictureInstruction(R5900Context *c,Runtime *rt,uin
         const auto element=c->r[16].uw[0];
         if(element<0x100000 || value<uint32_t>(rt,element)!=0x167cf0)return false;   // another class with this build: not ours
         auto plate=std::make_shared<NativeUiText>();plate->element=element;plate->iconsCaptured=true;
-        if(cap.element==element && cap.sprite){if(cap.stage)throw std::runtime_error("native shop picture build ended inside its sprite");
-            plate->icons.push_back(std::move(*cap.sprite));}
+        if(cap.element==element){if(cap.stage)throw std::runtime_error("native shop picture build ended inside its sprite");
+            plate->icons=std::move(cap.sprites);}
         owner->nativeUiTexts().plates[element]=std::move(plate);cap=ShopCapture{};return false;
     }
-    const auto element=c->r[20].uw[0]-0x40;   // s4: the element's writer (+40)
+    const auto element=c->r[variant->writerReg].uw[0]-0x40;   // the element's writer (+40)
     if(element<0x100000 || value<uint32_t>(rt,element)!=0x167cf0)throw std::runtime_error("native shop picture escaped its element");
-    const auto reg=[&](){return c->r[(site->second>>16)&31].ud[0];};
-    if(pc==0x4a3644){   // before 4430c0(uploader = s2, index = s0): TEX0_2 / ALPHA_2 were written for this entry
-        const auto uploader=c->r[18].uw[0],index=c->r[16].uw[0];record(rt,uploader,0x12b0);
+    const auto reg=[&](){return c->r[((*site)[1]>>16)&31].ud[0];};
+    const unsigned stage=(*site)[2];
+    if(stage==6){   // before 4430c0: TEX0_2 / ALPHA_2 were written for this entry
+        const auto uploader=c->r[variant->uploaderReg].uw[0],index=c->r[variant->indexReg].uw[0];record(rt,uploader,0x12b0);
         if(value<uint32_t>(rt,uploader)!=0x165630 || index>=16 || value<uint64_t>(rt,0x3140f0)!=0x44)throw std::runtime_error("native shop picture has no ready uploader entry");
         const auto entry=uploader+0x10a8+0x18*index;const auto tex0=value<uint64_t>(rt,entry);const auto icon=textures->nativeTextures().imageAsset(entry);
         const unsigned tw=unsigned(tex0>>26)&15,th=unsigned(tex0>>30)&15;
         if(!icon || icon->width!=(1u<<tw) || icon->height!=(1u<<th) || ((tex0>>56)&0x1f))throw std::runtime_error("native shop picture image is not published");
-        cap=ShopCapture{};cap.element=element;cap.picture=icon->picture(0);cap.width=1u<<tw;cap.height=1u<<th;return false;
+        // A build starts at the plate (469eb0); the method's own picture follows it in the same build.
+        const bool plateQuery=variant==&kShopVariants[0];
+        if(cap.stage)throw std::runtime_error("native shop picture query inside a sprite");
+        if(plateQuery || cap.element!=element || !cap.plate)cap=ShopCapture{};
+        cap.plate=plateQuery;cap.element=element;cap.picture=icon->picture(0);cap.width=1u<<tw;cap.height=1u<<th;return false;
     }
     if(cap.element!=element || !cap.picture)throw std::runtime_error("native shop picture store before its uploader query");
-    if(pc==0x4a38c4){if(reg()!=0x356 || cap.stage)throw std::runtime_error("native shop picture PRIM differs");cap.stage=1;return false;}
-    const unsigned stage=pc==0x4a38d0?1:pc==0x4a3904?2:pc==0x4a393c?3:pc==0x4a3964?4:5;   // RGBAQ, UV, XYZ2, UV, XYZ2
+    if(stage==0){if(reg()!=0x356 || cap.stage)throw std::runtime_error("native shop picture PRIM differs");cap.stage=1;return false;}
     if(cap.stage!=stage)throw std::runtime_error("native shop picture stores out of order");
     cap.words[stage-1]=stage==1?uint64_t(uint32_t(reg())):reg();
     if(stage<5){++cap.stage;return false;}
     auto sprite=nativeTimerSprite(uint32_t(cap.words[0]),cap.words[1],cap.words[2],cap.words[3],cap.words[4],cap.width,cap.height);
-    sprite.picture=cap.picture;cap.sprite=std::move(sprite);cap.stage=0;
+    sprite.picture=cap.picture;cap.sprites.push_back(std::move(sprite));cap.stage=0;
     return false;   // every original instruction stays compiled; its packet is never sent
 }
 // Dialogue picture (element class 167ef0, build 46ba60 -> 46bb60, mod003; Coriander's merchant talk). The same
@@ -1061,7 +1079,8 @@ std::optional<bool> nativeDialogPictureInstruction(R5900Context *c,Runtime *rt,u
 // the packet.
 namespace {
 struct UploaderSpriteSpec {uint32_t cls,finishPc,queryPc,queryWord;unsigned uploaderReg,indexReg,writerReg;uint32_t finishWord;unsigned finishReg;
-    std::vector<std::array<uint32_t,3>> stores;};   // pc, store word, stage (0 PRIM, 1 RGBAQ, 2 UV, 3 XYZ2, 4 UV, 5 XYZ2)
+    std::vector<std::array<uint32_t,3>> stores;   // pc, store word, stage (0 PRIM, 1 RGBAQ, 2 UV, 3 XYZ2, 4 UV, 5 XYZ2)
+    uint32_t indexOffset=0,gateOffset=0;};   // entry read from element + indexOffset; a zero element + gateOffset = not this path
 const std::vector<UploaderSpriteSpec> &uploaderSpriteSpecs(){
     static const std::vector<UploaderSpriteSpec> specs={
         // 167c00 (Coriander's shop): build 469780 -> layer method 4a24c0 (mod023); uploader / entry at shop manager
@@ -1093,6 +1112,33 @@ const std::vector<UploaderSpriteSpec> &uploaderSpriteSpecs(){
         // the +3b store (49dedc) is on s1.
         {0x16c4a0,0x49dedc,0x49dc54,0x00051840,6,5,16,0xa224003b,17,{{0x49de08,0xfd0d0000,0},{0x49de0c,0xad090008,1},{0x49de14,0xfd000000,2},
             {0x49de70,0xfd030008,3},{0x49de7c,0xfd0b0000,4},{0x49deac,0xfd030008,5}}},
+        // 167fe0 (the symbol sprite, mod003 build 46c3a0) when element +58 names an uploader (camp menu > Sealstones >
+        // Holding): entry element +5c, uploader a0 at 46c458 (before the 4430c0 call), one sprite; its +3b store 46caa4 is
+        // the symbol handler's, which publishes this capture (finishPc 0 here).
+        {0x167fe0,0,0x46c458,0x8ea5005c,4,0,20,0,21,{{0x46c9ac,0xfcc40000,0},{0x46c9b4,0xacc50008,1},{0x46c9f8,0xfcc40000,2},
+            {0x46ca18,0xfcc40008,3},{0x46ca54,0xfcc40000,4},{0x46ca74,0xfcc30008,5}},0x5c,0x58},
+        // 16c2e0 (a held stone's info picture, mod021; Sealstones > Holding > Info): build 497e30 calls the page method 498270
+        // (a0 page = element +54, a1 writer s4); uploader page +be8, entry +bec (a0 / a1 at 4983d8), the stone's sprite and,
+        // with page +c04 >= 0, a pulsing grey one of the same picture; the +3b store (497e9c) is on s0.
+        {0x16c2e0,0x497e9c,0x4983d8,0x27a600b8,4,5,20,0xa203003b,16,{{0x49859c,0xfe420000,0},{0x4985a0,0xae530008,1},{0x4985dc,0xfe430000,2},
+            {0x4985e0,0xfe420008,3},{0x498600,0xfe420000,4},{0x498604,0xfe470008,5},{0x498854,0xfe420000,0},{0x49885c,0xae430008,1},
+            {0x49888c,0xfe420000,2},{0x4988ac,0xfe420008,3},{0x4988e4,0xfe420000,4},{0x498904,0xfe420008,5}}},
+        // 16c2b0 (its sibling on the Info screen): build 497d40 calls the page method 497f20 (a1 writer s1); uploader page +be8,
+        // entry +bf0 (a0 / a1 at 498068), one sprite of the whole 128 x 128 picture; the +3b store (497dac) is on s0.
+        {0x16c2b0,0x497dac,0x498068,0x27a60078,4,5,17,0xa203003b,16,{{0x498188,0xfd2c0000,0},{0x49818c,0xad300008,1},{0x498198,0xfd200000,2},
+            {0x49820c,0xfd230008,3},{0x498218,0xfd2a0000,4},{0x498230,0xfd230008,5}}},
+        // 16c190 (the Sealstones list's picture, mod021; Sealstones > List with a stone held): its own build 496a50, one
+        // sprite of uploader [[4a1200] +348] entry [4a1200] +39c (a0 / a1 at 496bc4); the +3b store (496e24) is on s1.
+        {0x16c190,0x496e24,0x496bc4,0x27a600a8,4,5,16,0xa224003b,17,{{0x496d14,0xfcea0000,0},{0x496d1c,0xacf40008,1},{0x496d3c,0xfce30000,2},
+            {0x496d9c,0xfce30008,3},{0x496dc8,0xfce30000,4},{0x496df4,0xfce30008,5}}},
+        // 16d7e0 / 16d7b0 (the Spring page's held stone pictures, mod024; Serdberg map 109 with a stone held): builds 4a3640 /
+        // 4a3750 call the page methods 4a2b50 / 4a3240, word for word mod021's 498270 / 497f20 (16c2e0 / 16c2b0): uploader
+        // page +be8, entry +bec / +bf0; 4a2b50 adds a pulsing sprite with page +c08 >= 0. The +3b stores are on s0.
+        {0x16d7e0,0x4a36ac,0x4a2cb8,0x27a600b8,4,5,20,0xa203003b,16,{{0x4a2e80,0xfe420000,0},{0x4a2e84,0xae530008,1},{0x4a2ec0,0xfe430000,2},
+            {0x4a2ec4,0xfe420008,3},{0x4a2ee4,0xfe420000,4},{0x4a2ee8,0xfe470008,5},{0x4a3140,0xfe420000,0},{0x4a3148,0xae430008,1},
+            {0x4a3178,0xfe420000,2},{0x4a3198,0xfe420008,3},{0x4a31d0,0xfe420000,4},{0x4a31f0,0xfe420008,5}}},
+        {0x16d7b0,0x4a37bc,0x4a3388,0x27a60078,4,5,17,0xa203003b,16,{{0x4a34bc,0xfd930000,0},{0x4a34c0,0xad900008,1},{0x4a34c8,0xfd800000,2},
+            {0x4a354c,0xfd830008,3},{0x4a3558,0xfd8d0000,4},{0x4a3570,0xfd830008,5}}},
     };
     return specs;
 }
@@ -1103,7 +1149,7 @@ std::map<std::pair<const Runtime *,uint32_t>,UploaderSpriteCapture> &uploaderSpr
 std::optional<bool> nativeUploaderSpriteInstruction(R5900Context *c,Runtime *rt,uint32_t pc){
     const UploaderSpriteSpec *spec=nullptr;uint32_t word=0;int stage=-2;
     for(const auto &s:uploaderSpriteSpecs()){
-        if(pc==s.finishPc){spec=&s;word=s.finishWord;stage=-3;break;}
+        if(s.finishPc && pc==s.finishPc){spec=&s;word=s.finishWord;stage=-3;break;}
         if(pc==s.queryPc){spec=&s;word=s.queryWord;stage=-1;break;}
         for(const auto &st:s.stores)if(st[0]==pc){spec=&s;word=st[1];stage=int(st[2]);break;}
         if(spec)break;
@@ -1123,8 +1169,10 @@ std::optional<bool> nativeUploaderSpriteInstruction(R5900Context *c,Runtime *rt,
     }
     const auto element=c->r[spec->writerReg].uw[0]-0x40;
     if(element<0x100000 || value<uint32_t>(rt,element)!=spec->cls)throw std::runtime_error(std::format("native uploader sprite {:x} escaped its element",spec->cls));
+    if(spec->gateOffset && !value<uint32_t>(rt,element+spec->gateOffset))return false;   // the build's other source
     if(stage==-1){
-        const auto uploader=c->r[spec->uploaderReg].uw[0],index=c->r[spec->indexReg].uw[0];record(rt,uploader,0x12b0);
+        const auto uploader=c->r[spec->uploaderReg].uw[0];
+        const auto index=spec->indexOffset?value<uint32_t>(rt,element+spec->indexOffset):c->r[spec->indexReg].uw[0];record(rt,uploader,0x12b0);
         if(value<uint32_t>(rt,uploader)!=0x165630 || index>=16 || value<uint64_t>(rt,0x3140f0)!=0x44)
             throw std::runtime_error(std::format("native uploader sprite {:x} has no ready uploader entry (uploader {:x} class {:x} entry {})",spec->cls,uploader,value<uint32_t>(rt,uploader),index));
         const auto entry=uploader+0x10a8+0x18*index;const auto tex0=value<uint64_t>(rt,entry);const auto icon=textures->nativeTextures().imageAsset(entry);
@@ -1141,6 +1189,48 @@ std::optional<bool> nativeUploaderSpriteInstruction(R5900Context *c,Runtime *rt,
     auto sprite=nativeTimerSprite(uint32_t(cap.words[0]),cap.words[1],cap.words[2],cap.words[3],cap.words[4],cap.width,cap.height);
     sprite.picture=cap.picture;cap.text.icons.push_back(std::move(sprite));cap.stage=-1;
     return false;
+}
+// Bottom bar 167c00 with the default layer method +bc, 469810 (mod003; the Spring page's bottom layer, family 16e030):
+// three REGLIST Gouraud strips (PRIM 24c; RGBAQ, XYZ2, XYZ2 twice: four vertices, two colours each): the black bar and
+// its two coloured lines. Each store is observed in order (a1 = element + 40 throughout); after the last one (469c70)
+// the strips join the element's capture, which 469780's +3b store (4697f4, the 167c00 uploader spec) publishes.
+namespace {
+struct BarCapture {uint32_t element=0;unsigned stage=0;uint32_t colour=0;std::vector<bozo::render::Vertex> points;};
+std::map<const Runtime *,BarCapture> &barCaptures(){static std::map<const Runtime *,BarCapture> m;return m;}
+// {pc, word}: per strip PRIM, RGBAQ, XYZ2, XYZ2, RGBAQ, XYZ2, XYZ2; then the cursor advance after the last store.
+constexpr std::pair<uint32_t,uint32_t> kBarSites[]={
+    {0x469a00,0xfd2d0000},{0x469a04,0xad220008},{0x469a50,0xfd2b0000},{0x469a78,0xfd2b0008},{0x469a84,0xad220000},{0x469aa4,0xfd2c0008},{0x469ab0,0xfd2b0000},
+    {0x469ab8,0xfd2d0000},{0x469b18,0xad2b0008},{0x469b60,0xfd260000},{0x469b64,0xfd2a0008},{0x469bbc,0xad2c0000},{0x469bdc,0xfd2b0008},{0x469be8,0xfd260000},
+    {0x469bf0,0xfd2a0000},{0x469bf4,0xad2c0008},{0x469bfc,0xfd2b0000},{0x469c00,0xfd260008},{0x469c60,0xad260000},{0x469c64,0xfd240008},{0x469c6c,0xfd230000},
+    {0x469c70,0x25290010}};
+}
+std::optional<bool> nativeBottomBarInstruction(R5900Context *c,Runtime *rt,uint32_t pc){
+    if(pc<0x469a00 || pc>0x469c70)return std::nullopt;
+    const auto site=std::find_if(std::begin(kBarSites),std::end(kBarSites),[&](const auto &x){return x.first==pc;});
+    if(site==std::end(kBarSites))return std::nullopt;
+    if(!rt || !rt->memory.hostPointer(pc,4) || value<uint32_t>(rt,pc)!=site->second)return std::nullopt;   // another overlay
+    if(!c)throw std::runtime_error("native bottom bar requires its builder");
+    const unsigned stage=unsigned(site-std::begin(kBarSites));
+    const auto element=c->r[5].uw[0]-0x40;
+    if(element<0x100000 || value<uint32_t>(rt,element)!=0x167c00)throw std::runtime_error("native bottom bar escaped its element");
+    auto &cap=barCaptures()[rt];
+    const auto reg=c->r[(site->second>>16)&31].ud[0];
+    if(stage==21){
+        if(cap.element!=element || cap.stage!=21 || cap.points.size()!=12)throw std::runtime_error("native bottom bar strips incomplete");
+        auto &ui=uploaderSpriteCaptures()[{rt,0x167c00u}];
+        if(ui.element!=element){if(ui.stage>=0)throw std::runtime_error("native bottom bar inside another sprite");ui=UploaderSpriteCapture{};ui.element=element;}
+        for(size_t s=0;s<12;s+=4)for(size_t i=0;i<2;++i)
+            ui.text.alphaTriangles.insert(ui.text.alphaTriangles.end(),{cap.points[s+i],cap.points[s+i+1],cap.points[s+i+2]});
+        cap=BarCapture{};return false;
+    }
+    const unsigned kind=stage%7;   // 0 PRIM, 1 / 4 RGBAQ, else XYZ2
+    if(stage==0)cap=BarCapture{.element=element};
+    if(cap.element!=element || cap.stage!=stage)throw std::runtime_error("native bottom bar stores out of order");
+    if(kind==0){if(reg!=0x24c)throw std::runtime_error("native bottom bar PRIM differs");}
+    else if(kind==1 || kind==4)cap.colour=uint32_t(reg);
+    else{bozo::render::Vertex v{};v.x=float(reg&0xffff)/16;v.y=float((reg>>16)&0xffff)/16;v.z=float(uint32_t(reg>>32));v.rgba=cap.colour;cap.points.push_back(v);}
+    ++cap.stage;
+    return false;   // every original instruction stays compiled; its packet is never sent
 }
 // Shop highlight bar (element class 16d010, mod023 build 4a4bb0): one REGLIST Gouraud strip (PRIM 24c) of 8 vertices,
 // c0c080 transparent at both ends and with the layer's alpha in the middle; its positions go through 125090, so the
@@ -1175,11 +1265,52 @@ std::optional<bool> nativeShopStripInstruction(R5900Context *c,Runtime *rt,uint3
     }
     return false;
 }
+// The Spring page's name tab writer 49fac0 (mod024, layer family 16db40 +c4; Serdberg map 109): the base ornament
+// 449580 (its plate is captured at 449790), then one Gouraud strip (PRIM 24c, REGLIST: RGBAQ, XYZ2, XYZ2 three times)
+// of six vertices in 2b41ad, alpha 0 at the first pair and the layer's at the rest: the red underline. Each store is
+// observed in order; 49fe64 (the writer's cursor store, s1 = element + 40) appends the strip to the ornament's plate.
+namespace {
+struct SpringTabCapture {uint32_t element=0;unsigned stage=0;uint32_t colour=0;std::vector<bozo::render::Vertex> points;};
+std::map<const Runtime *,SpringTabCapture> &springTabCaptures(){static std::map<const Runtime *,SpringTabCapture> m;return m;}
+// {pc, word}: PRIM, RGBAQ, XYZ2, XYZ2, RGBAQ, XYZ2, XYZ2, RGBAQ, XYZ2, XYZ2, then the cursor store.
+constexpr std::pair<uint32_t,uint32_t> kSpringTabSites[]={{0x49fd0c,0xfd220000},{0x49fd1c,0xad220008},{0x49fd94,0xfd2a0000},{0x49fdc8,0xfd2b0008},
+    {0x49fdd4,0xad250000},{0x49fdf0,0xfd270008},{0x49fe04,0xfd270000},{0x49fe08,0xad250008},{0x49fe4c,0xfd240000},{0x49fe5c,0xfd230008},{0x49fe64,0xae29000c}};
+}
+std::optional<bool> nativeSpringTabInstruction(R5900Context *c,Runtime *rt,uint32_t pc){
+    if(pc<0x49fd0c || pc>0x49fe64)return std::nullopt;
+    const auto site=std::find_if(std::begin(kSpringTabSites),std::end(kSpringTabSites),[&](const auto &x){return x.first==pc;});
+    if(site==std::end(kSpringTabSites))return std::nullopt;
+    if(!rt || !rt->memory.hostPointer(pc,4) || value<uint32_t>(rt,pc)!=site->second)return std::nullopt;   // another overlay
+    auto *d=vp2s::nativeCast<bozo::ee::Dispatcher>(rt->services);auto *owner=d?vp2s::nativeCast<UiTextOwner>(&d->host()):nullptr;
+    if(!c || !owner)throw std::runtime_error("native Spring name tab requires its builder");
+    const unsigned stage=unsigned(site-std::begin(kSpringTabSites));
+    const auto element=c->r[17].uw[0]-0x40,layer=c->r[18].uw[0];   // s1 = element + 40, s2 = layer
+    if(element<0x100000 || value<uint32_t>(rt,element)!=0x165e00 || value<uint32_t>(rt,element+0x54)!=layer || value<uint32_t>(rt,layer+0x10)!=0x16db40)
+        throw std::runtime_error("native Spring name tab escaped its element/layer");
+    auto &cap=springTabCaptures()[rt];
+    const auto reg=c->r[(site->second>>16)&31].ud[0];
+    if(stage==0){if(reg!=0x24c)throw std::runtime_error("native Spring name tab PRIM differs");cap=SpringTabCapture{};cap.element=element;cap.stage=1;return false;}
+    if(cap.element!=element || cap.stage!=stage)throw std::runtime_error("native Spring name tab stores out of order");
+    if(stage==10){
+        if(cap.points.size()!=6)throw std::runtime_error("native Spring name tab strip is not 6 points");
+        const auto ornament=owner->nativeUiTexts().plate(element);
+        if(!ornament || ornament->icons.empty())throw std::runtime_error("native Spring name tab has no ornament plate");
+        auto merged=std::make_shared<NativeUiText>(*ornament);
+        for(size_t i=0;i+2<cap.points.size();++i)merged->alphaTriangles.insert(merged->alphaTriangles.end(),{cap.points[i],cap.points[i+1],cap.points[i+2]});
+        owner->nativeUiTexts().plates[element]=std::move(merged);cap=SpringTabCapture{};return false;
+    }
+    if(stage==1 || stage==4 || stage==7)cap.colour=uint32_t(reg);
+    else{bozo::render::Vertex v{};v.x=float(reg&0xffff)/16;v.y=float((reg>>16)&0xffff)/16;v.z=float(uint32_t(reg>>32));v.rgba=cap.colour;cap.points.push_back(v);}
+    ++cap.stage;
+    return false;   // every original instruction stays compiled; its packet is never sent
+}
 // Path A of family 168010's writer: the ornament element whose 449580 call came from 46cc3c, until its strip (46cfdc).
 static std::map<const Runtime *,uint32_t> &nameTabPending(){static std::map<const Runtime *,uint32_t> pending;return pending;}
 std::optional<bool> nativeNamePlateInstruction(R5900Context *c,Runtime *rt,uint32_t pc){
     if(auto timer=nativeTimerInstruction(c,rt,pc))return timer;
     if(auto shop=nativeShopPictureInstruction(c,rt,pc))return shop;
+    if(auto tab=nativeSpringTabInstruction(c,rt,pc))return tab;
+    if(auto bar=nativeBottomBarInstruction(c,rt,pc))return bar;
     if(auto dialog=nativeDialogPictureInstruction(c,rt,pc))return dialog;
     if(auto sprites=nativeUploaderSpriteInstruction(c,rt,pc))return sprites;
     if(auto bar=nativeShopStripInstruction(c,rt,pc))return bar;
@@ -1476,7 +1607,14 @@ std::optional<bool> nativeNamePlateInstruction(R5900Context *c,Runtime *rt,uint3
             result=std::make_shared<NativeUiText>();result->alphaTriangles=nativeHighlight(in);
         }else{
             const auto type=value<int8_t>(rt,element+0x64);
-            if(value<uint32_t>(rt,element+0x58))throw std::runtime_error("unported native symbol sprite from an uploader entry (element +58)");
+            if(value<uint32_t>(rt,element+0x58)){
+                // The uploader source (element +58 / +5c): its sprite was captured at its stores (UploaderSpriteSpec 167fe0).
+                auto &cap=uploaderSpriteCaptures()[{rt,0x167fe0u}];
+                if(cap.element!=element || cap.stage!=-1 || cap.text.icons.size()!=1)throw std::runtime_error("native symbol sprite's uploader picture was not captured");
+                result=std::make_shared<NativeUiText>(std::move(cap.text));cap=UploaderSpriteCapture{};
+                result->element=element;result->iconsCaptured=true;owner->nativeUiTexts().plates[element]=std::move(result);
+                return false;
+            }
             const auto resource=value<uint32_t>(rt,value<uint32_t>(rt,0x48e048)+0x5c);record(rt,resource,0x240);
             if(value<uint32_t>(rt,resource)!=0x165b40)throw std::runtime_error("native symbol sprite escaped its resource");
             const auto image=textures->nativeTextures().imageAsset(resource);

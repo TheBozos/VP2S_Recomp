@@ -15,6 +15,9 @@ struct NativeScreenRect {
     std::array<bozo::render::Vertex,12> strip{};
     // Fade mode 2 (+f3 = 2, a circle): PRIM 24d, a Gouraud fan of the centre and 17 ring vertices.
     bool fan=false;std::array<bozo::render::Vertex,18> fanVertices{};
+    // The fades (class 161230) draw in GS context 2 (PRIM 244 / 24c / 24d, ALPHA_2): SCISSOR_1 (a scene clip, the
+    // minimap's) does not clip them. The screen rectangle 15bc00 keeps the scene clip.
+    bool context2=false;
 };
 // Fade 161230 mode 2, builder 3d4178..3d44a4: vertex 0 is the centre (+c8, +cc, floats) in colour `inner`; ring
 // vertex k (1..17) at angle a = (k-1) x 0.3927 (accumulated with add.s) has

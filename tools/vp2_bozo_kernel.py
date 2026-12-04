@@ -453,6 +453,10 @@ def overlay_adaptations(name,data):
                                (0x469780,0x469810,'cf8cca917851b1d483d47f133b0956d10d42cfaa0fbe1179ec0438f65aac8415'),
                                # Shop item picture 167cf0: build 469e20 (its +3b store 469e94 ends the plate).
                                (0x469e20,0x469eb0,'cf8cca917851b1d483d47f133b0956d10d42cfaa0fbe1179ec0438f65aac8415'),
+                               # Its plate 469eb0 (three sprites, sites 469fc0..46a3fc), called by the owner's +bc method.
+                               (0x469eb0,0x46a448,'643590303275742f3d7292dbd85b7b9574a657b5fc534548e101c38fa475a1a6'),
+                               # 167c00's default layer method 469810: the bottom bar's three strips (sites 469a00..469c70).
+                               (0x469810,0x469c80,'5714505e8a80e901743bb824226b998b414e1e2adbf487f4f7cd1472d49c5613'),
                                # Save menu entry box 1683e0 (Coriander's save point): build 4799c0, site 479c58.
                                (0x4799c0,0x479c70,'ae8bc85175bb4746eb3b954fd5aeb092e20ae6733c8a62d79739a472ebd98963'),
                                # Equip page list highlight 1688e0: build 481650, site 4819a8 (its +3b store).
@@ -1163,9 +1167,16 @@ MOD023_SHOP_SITES=(0x4a3644,0x4a38c4,0x4a38d0,0x4a3904,0x4a393c,0x4a3964,0x4a399
                    0x4a25d0,0x4a2788,0x4a278c,0x4a285c,0x4a288c,0x4a28c4,0x4a28e0,0x4a28ec,0x4a28f0,0x4a2958,0x4a2974,0x4a29b0,0x4a29b4,
                    0x4a4618,0x4a4894,0x4a4898,0x4a48dc,0x4a48f8,0x4a4920,0x4a493c,0x4a4b94,
                    0x4a4cc0,0x4a4cc8,0x4a4d1c,0x4a4d50,0x4a4d58,0x4a4d84,0x4a4d8c,0x4a4dc0,0x4a4dc8,0x4a4ddc,0x4a4dfc,0x4a4e0c,0x4a4e34)
-MOD024_SPRING_SITES=(0x4a38e0,0x4a3b90,0x4a3b98,0x4a3be8,0x4a3c38,0x4a3c60,0x4a3c90,0x4a3cc0)
+MOD024_SPRING_SITES=(0x4a38e0,0x4a3b90,0x4a3b98,0x4a3be8,0x4a3c38,0x4a3c60,0x4a3c90,0x4a3cc0,
+                     0x4a2cb8,0x4a2e80,0x4a2e84,0x4a2ec0,0x4a2ec4,0x4a2ee4,0x4a2ee8,0x4a3140,0x4a3148,0x4a3178,0x4a3198,0x4a31d0,0x4a31f0,0x4a36ac,
+                     0x4a3388,0x4a34bc,0x4a34c0,0x4a34c8,0x4a354c,0x4a3558,0x4a3570,0x4a37bc,
+                     0x4a1840,0x4a1a08,0x4a1a10,0x4a1a48,0x4a1a80,0x4a1ab0,0x4a1ad0,
+                     0x49fd0c,0x49fd1c,0x49fd94,0x49fdc8,0x49fdd4,0x49fdf0,0x49fe04,0x49fe08,0x49fe4c,0x49fe5c,0x49fe64)
 MOD021_SEALSTONE_SITES=(0x4956e0,0x49598c,0x495994,0x4959e0,0x495a34,0x495a5c,0x495a8c,0x495abc,
-                        0x49dc54,0x49de08,0x49de0c,0x49de14,0x49de70,0x49de7c,0x49deac,0x49dedc)
+                        0x49dc54,0x49de08,0x49de0c,0x49de14,0x49de70,0x49de7c,0x49deac,0x49dedc,
+                        0x4983d8,0x49859c,0x4985a0,0x4985dc,0x4985e0,0x498600,0x498604,0x498854,0x49885c,0x49888c,0x4988ac,0x4988e4,0x498904,0x497e9c,
+                        0x498068,0x498188,0x49818c,0x498198,0x49820c,0x498218,0x498230,0x497dac,
+                        0x496bc4,0x496d14,0x496d1c,0x496d3c,0x496d9c,0x496dc8,0x496df4,0x496e24)
 # The Settings page (mod017) sites and their instruction words (bozo/native_settings_tabs.cpp).
 MOD017_SPEAKER_SHA='fb476df7f3767a62eea519987608cad4c4ec22d315e2852e1826a84983a35801'
 MOD017_SETTINGS_SITES=((0x495bec,0x24020003),(0x495c84,0x8e250020),(0x495ca0,0xac832088),(0x495ca8,0xac822090),(0x495cb0,0x8e220068),
@@ -1214,6 +1225,15 @@ def overlay_native_sites(name,data):
         _,segments,_=elf_parts(data);lo,hi=0x4a3840,0x4a3cf8
         s=next(s for s in segments if s[0]==1 and s[2]<=lo<hi<=s[2]+s[4]);at=s[1]+lo-s[2]
         if hashlib.sha256(data[at:at+hi-lo]).hexdigest()!='401e87d8249b20859db9fd32768905c3ad812f58527454f2e2a12ff61f045792':raise ValueError('USA spring picture source mismatch')
+        # The held stone's pictures 16d7e0 / 16d7b0 (builds 4a3640 / 4a3750, page methods 4a2b50 / 4a3240), observed the same way.
+        lo,hi=0x4a2b50,0x4a37d0;s=next(s for s in segments if s[0]==1 and s[2]<=lo<hi<=s[2]+s[4]);at=s[1]+lo-s[2]
+        if hashlib.sha256(data[at:at+hi-lo]).hexdigest()!='845e970ad079dc0f5437babcd4f85145c502dd56ebad7f95d6541cf5aa9ebcf9':raise ValueError('USA spring held stone picture source mismatch')
+        # The stone plate: shop picture class 167cf0's owner method +bc at the Spring, 4a17a0 (nativeShopPictureInstruction).
+        lo,hi=0x4a17a0,0x4a1b18;s=next(s for s in segments if s[0]==1 and s[2]<=lo<hi<=s[2]+s[4]);at=s[1]+lo-s[2]
+        if hashlib.sha256(data[at:at+hi-lo]).hexdigest()!='2d82972bbf53b3ae4330ed7426a00cd411d749a91788abacf331130e4e724377':raise ValueError('USA spring stone plate source mismatch')
+        # The page's name tab writer 49fac0 (layer 16db40 +c4): its underline strip stores (nativeSpringTabInstruction).
+        lo,hi=0x49fac0,0x49fe80;s=next(s for s in segments if s[0]==1 and s[2]<=lo<hi<=s[2]+s[4]);at=s[1]+lo-s[2]
+        if hashlib.sha256(data[at:at+hi-lo]).hexdigest()!='47f6de00721357c8493d06ed215a7975057acbbc69fabbd9da10ceae717c476a':raise ValueError('USA spring name tab source mismatch')
         # The dungeon picture pair (element class 16d5b0, build 497cd0; R1 in a dungeon, map 96): its +3b store is observed
         # (bozo/native_ui_text.cpp, pc 498364).
         lo,hi=0x497cd0,0x4983a8;s=next(s for s in segments if s[0]==1 and s[2]<=lo<hi<=s[2]+s[4]);at=s[1]+lo-s[2]
@@ -1228,6 +1248,16 @@ def overlay_native_sites(name,data):
         # The guide's picture (element class 16c4a0, build 49daf0; Sealstones > Guide > a topic), observed the same way.
         lo,hi=0x49daf0,0x49df00;s=next(s for s in segments if s[0]==1 and s[2]<=lo<hi<=s[2]+s[4]);at=s[1]+lo-s[2]
         if hashlib.sha256(data[at:at+hi-lo]).hexdigest()!='b6c243090c113b8d9652ef37695e4561373f4350814f32dfd1ff11349f36f977':raise ValueError('USA sealstone guide picture source mismatch')
+        # The held stone's info pictures (element classes 16c2e0 / 16c2b0, builds 497e30 / 497d40 -> page methods 498270 /
+        # 497f20; Sealstones > Holding > Info): uploader sprites of the page's entries, observed the same way.
+        for lo,hi,sha in ((0x497e30,0x497eb0,'cfce9b415e0af4c6de0421a47395f8fc70d8e1307f537d0337ad1b8790c1a381'),
+                          (0x498270,0x498958,'f684cb27b6869ae7e0927273abc1743a25a63f53483673bca733e30e39826d4d'),
+                          (0x497d40,0x497dc0,'7657a8f0966b2cab5a101e6180350707064728b17418261fb50e015e86e82ea9'),
+                          (0x497f20,0x498260,'3eae7a33fb668090b384d64edb42bdb78c72233cb0b0e818c7cf8dfde72eab22'),
+                          # The list's picture 16c190 (build 496a50), observed the same way.
+                          (0x496a50,0x496e58,'b601660a0abd05cf0a7a70a1418322d83f93792009cdc55abbfda28e5637869c')):
+            s=next(s for s in segments if s[0]==1 and s[2]<=lo<hi<=s[2]+s[4]);at=s[1]+lo-s[2]
+            if hashlib.sha256(data[at:at+hi-lo]).hexdigest()!=sha:raise ValueError('USA sealstone info picture source mismatch')
         return ''.join(f'native 0x{pc:x}\n' for pc in MOD021_SEALSTONE_SITES)
     if name=='mod008':
         # Countdown timer HUD (element class 168e10, build 48fea0; maps 289-321): its GS stores and its uploader query are
@@ -1246,7 +1276,7 @@ def overlay_native_sites(name,data):
         # Debug teleport (bozo/native_warp.cpp): event-script step 3ee150's instruction fetch.
         lo,hi=0x3ee264,0x3ee2a8;s=next(s for s in segments if s[0]==1 and s[2]<=lo<hi<=s[2]+s[4]);at=s[1]+lo-s[2]
         if hashlib.sha256(data[at:at+hi-lo]).hexdigest()!='f5cb38bd71c57c60fea1adf529e82defd6edd8fa8ead633b9d3076bb5af22002':raise ValueError('USA event-script fetch mismatch')
-        return 'native 0x379834\nnative 0x3ee288\nnative 0x4634c8\nnative 0x4618d8\nnative 0x463ba0\nnative 0x463f44\nnative 0x4610d4\nnative 0x4634d0\nnative 0x461540\nnative 0x374c04\nnative 0x374c10\nnative 0x40b040\nnative 0x3d93f4\nnative 0x3d38d4\nnative 0x3d363c\nnative 0x3d364c\nnative 0x3d49b0\nnative 0x447af0\nnative 0x447b84\nnative 0x447d60\nnative 0x447a48\nnative 0x447f50\nnative 0x443238\nnative 0x45e870\nnative 0x45ea18\nnative 0x45e594\nnative 0x460050\nnative 0x460f24\nnative 0x462a60\nnative 0x47a1c0\nnative 0x3b6550\nnative 0x4653e8\nnative 0x465b38\nnative 0x465f08\nnative 0x449790\nnative 0x448d70\nnative 0x479c58\nnative 0x4819a8\nnative 0x469e94\nnative 0x4697f4\nnative 0x46a728\nnative 0x46ae90\nnative 0x46a930\nnative 0x46a938\nnative 0x46a968\nnative 0x46a9b4\nnative 0x46aa00\nnative 0x46aa04\nnative 0x46aa70\nnative 0x46aa7c\nnative 0x46aad4\nnative 0x46aaf0\nnative 0x46ab30\nnative 0x46ab34\nnative 0x46ac1c\nnative 0x46ac28\nnative 0x46ac68\nnative 0x46ac94\nnative 0x46acd8\nnative 0x46acdc\nnative 0x46ae00\nnative 0x46ae04\nnative 0x46ae28\nnative 0x46ae2c\nnative 0x46ae54\nnative 0x46ae58\nnative 0x46bacc\nnative 0x46bcc8\nnative 0x46be24\nnative 0x46be28\nnative 0x46be8c\nnative 0x46bed8\nnative 0x46bf00\nnative 0x46bf34\nnative 0x46c020\nnative 0x46c024\nnative 0x46c030\nnative 0x46c034\nnative 0x46c03c\nnative 0x46c040\nnative 0x46c048\nnative 0x4516f0\nnative 0x451b64\nnative 0x468950\nnative 0x468e58\nnative 0x46d080\nnative 0x46d538\nnative 0x46cfdc\nnative 0x46caa4\nnative 0x468614\nnative 0x4696d0\nnative 0x3d2d7c\nnative 0x3d2630\nnative 0x3d2698\nnative 0x3d2520\nnative 0x4541b8\n'+''.join(f'native 0x{pc:x}\n' for pc in (0x3e5ca4,0x3e5ca8,0x3e5cac,0x3e5cb4,0x3e5cb8,0x3e5cc0,*range(0x3e7edc,0x3e7f38,4),*range(0x3e7fa0,0x3e7ffc,4)))
+        return 'native 0x379834\nnative 0x3ee288\nnative 0x4634c8\nnative 0x4618d8\nnative 0x463ba0\nnative 0x463f44\nnative 0x4610d4\nnative 0x4634d0\nnative 0x461540\nnative 0x374c04\nnative 0x374c10\nnative 0x40b040\nnative 0x3d93f4\nnative 0x3d38d4\nnative 0x3d363c\nnative 0x3d364c\nnative 0x3d49b0\nnative 0x447af0\nnative 0x447b84\nnative 0x447d60\nnative 0x447a48\nnative 0x447f50\nnative 0x443238\nnative 0x45e870\nnative 0x45ea18\nnative 0x45e594\nnative 0x460050\nnative 0x460f24\nnative 0x462a60\nnative 0x47a1c0\nnative 0x3b6550\nnative 0x4653e8\nnative 0x465b38\nnative 0x465f08\nnative 0x449790\nnative 0x448d70\nnative 0x479c58\nnative 0x4819a8\nnative 0x469e94\nnative 0x4697f4\nnative 0x46a728\nnative 0x46ae90\nnative 0x46a930\nnative 0x46a938\nnative 0x46a968\nnative 0x46a9b4\nnative 0x46aa00\nnative 0x46aa04\nnative 0x46aa70\nnative 0x46aa7c\nnative 0x46aad4\nnative 0x46aaf0\nnative 0x46ab30\nnative 0x46ab34\nnative 0x46ac1c\nnative 0x46ac28\nnative 0x46ac68\nnative 0x46ac94\nnative 0x46acd8\nnative 0x46acdc\nnative 0x46ae00\nnative 0x46ae04\nnative 0x46ae28\nnative 0x46ae2c\nnative 0x46ae54\nnative 0x46ae58\nnative 0x46bacc\nnative 0x46bcc8\nnative 0x46be24\nnative 0x46be28\nnative 0x46be8c\nnative 0x46bed8\nnative 0x46bf00\nnative 0x46bf34\nnative 0x46c020\nnative 0x46c024\nnative 0x46c030\nnative 0x46c034\nnative 0x46c03c\nnative 0x46c040\nnative 0x46c048\nnative 0x4516f0\nnative 0x451b64\nnative 0x468950\nnative 0x468e58\nnative 0x46d080\nnative 0x46d538\nnative 0x46cfdc\nnative 0x46caa4\nnative 0x46c458\nnative 0x46c9ac\nnative 0x46c9b4\nnative 0x46c9f8\nnative 0x46ca18\nnative 0x46ca54\nnative 0x46ca74\nnative 0x468614\nnative 0x4696d0\nnative 0x3d2d7c\nnative 0x3d2630\nnative 0x3d2698\nnative 0x3d2520\nnative 0x4541b8\n'+''.join(f'native 0x{pc:x}\n' for pc in (0x3e5ca4,0x3e5ca8,0x3e5cac,0x3e5cb4,0x3e5cb8,0x3e5cc0,*range(0x3e7edc,0x3e7f38,4),*range(0x3e7fa0,0x3e7ffc,4),0x469fc0,0x46a1a4,0x46a1ac,0x46a1d4,0x46a210,0x46a250,0x46a26c,0x46a2a8,0x46a2b0,0x46a2d4,0x46a2d8,0x46a314,0x46a318,0x46a380,0x46a388,0x46a3b8,0x46a3bc,0x46a3f4,0x46a3fc,0x469a00,0x469a04,0x469a50,0x469a78,0x469a84,0x469aa4,0x469ab0,0x469ab8,0x469b18,0x469b60,0x469b64,0x469bbc,0x469bdc,0x469be8,0x469bf0,0x469bf4,0x469bfc,0x469c00,0x469c60,0x469c64,0x469c6c,0x469c70))
     if name=='mod028':
         # Scratchpad writer subclass 174f90's kick (4d75f0, +d0 set): mod001 20148c..2014d0's
         # poll and fromSPR start, 2d6a20 higher (bozo/native_spr_writer.cpp).

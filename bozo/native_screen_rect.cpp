@@ -42,7 +42,7 @@ void NativeScreenRects::captureFade(Runtime *rt,const R5900Context *c){
     const auto source=value<uint32_t>(rt,0x35de60);
     NativeScreenRect rect{.object=object,.colour=c->r[10].uw[0],.depth=c->r[16].uw[0],
         .x=c->r[5].sw[0],.y=c->r[6].sw[0],.right=c->r[7].sw[0],.bottom=c->r[8].sw[0],
-        .sourceWidth=value<int16_t>(rt,source+0x3c6c),.sourceHeight=value<int16_t>(rt,source+0x3c6e),.alpha=fadeAlpha(rt,object)};
+        .sourceWidth=value<int16_t>(rt,source+0x3c6c),.sourceHeight=value<int16_t>(rt,source+0x3c6e),.alpha=fadeAlpha(rt,object),.context2=true};
     for(unsigned i=0;i<4;++i)if(((rect.alpha>>(2*i))&3)==3)throw std::runtime_error("native fade ALPHA factor 3");
     if(c->r[4].uw[0]!=value<uint32_t>(rt,object+0xc4) || rect.colour!=value<uint32_t>(rt,object+0xa0) ||
        rect.depth!=value<uint32_t>(rt,object+0xc0)+value<uint8_t>(rt,object+0xf1) || rect.depth>0xffffff ||
@@ -132,7 +132,7 @@ NativeScreenRect NativeScreenRects::beginFade(Runtime *rt,uint32_t stack,uint32_
             throw std::runtime_error(std::format("native circle fade writer has additional/unowned content (base {:x} begin {:x} end {:x} qwords {:x})",
                 base,begin,end,value<uint32_t>(rt,buffer+16)));
         auto trig=nativeTrigCoefficients(rt);std::memcpy(&trig.halfPi,rt->memory.hostPointer(0x35da9c,4),4);   // 214210's own pi/2
-        NativeScreenRect rect{.object=object,.colour=in.inner,.depth=in.depth,.fan=true,.fanVertices=nativeFadeCircle(in,trig)};
+        NativeScreenRect rect{.object=object,.colour=in.inner,.depth=in.depth,.fan=true,.fanVertices=nativeFadeCircle(in,trig),.context2=true};
         calls.emplace(stack,Lease{rect,buffer,begin,end});return rect;
     }
     if(value<uint32_t>(rt,object)==0x161230 && value<uint8_t>(rt,object+0xf3)==4){
@@ -156,7 +156,7 @@ NativeScreenRect NativeScreenRects::beginFade(Runtime *rt,uint32_t stack,uint32_
         const auto buffer=value<uint32_t>(rt,object+0xc4),base=value<uint32_t>(rt,buffer),begin=value<uint32_t>(rt,buffer+12),end=value<uint32_t>(rt,buffer+8);
         if(uint64_t(base)+0x40!=begin || uint64_t(begin)+256!=end || uint64_t(end)+16>uint64_t(base)+uint64_t(value<uint32_t>(rt,buffer+16))*8)
             throw std::runtime_error("native wipe fade writer has additional/unowned content");
-        NativeScreenRect rect{.object=object,.colour=in.to,.depth=in.depth,.sourceWidth=in.width,.sourceHeight=in.height,.wipe=true,.strip=nativeFadeWipe(in)};
+        NativeScreenRect rect{.object=object,.colour=in.to,.depth=in.depth,.sourceWidth=in.width,.sourceHeight=in.height,.wipe=true,.strip=nativeFadeWipe(in),.context2=true};
         calls.emplace(stack,Lease{rect,buffer,begin,end});return rect;
     }
     if(value<uint32_t>(rt,object)==0x161230 && value<uint8_t>(rt,object+0xf3)==1){
@@ -181,7 +181,7 @@ NativeScreenRect NativeScreenRects::beginFade(Runtime *rt,uint32_t stack,uint32_
         const auto buffer=value<uint32_t>(rt,object+0xc4),base=value<uint32_t>(rt,buffer),begin=value<uint32_t>(rt,buffer+12),end=value<uint32_t>(rt,buffer+8);
         if(uint64_t(base)+0x40!=begin || uint64_t(begin)+128!=end || uint64_t(end)+16>uint64_t(base)+uint64_t(value<uint32_t>(rt,buffer+16))*8)
             throw std::runtime_error("native gradient fade writer has additional/unowned content");
-        NativeScreenRect rect{.object=object,.colour=a,.depth=depth,.wipe=true,.stripVertices=4};
+        NativeScreenRect rect{.object=object,.colour=a,.depth=depth,.wipe=true,.stripVertices=4,.context2=true};
         const uint32_t corners[4]={0xd0,0xd8,0xe8,0xe0};
         for(unsigned i=0;i<4;++i){const int32_t x=value<int32_t>(rt,object+corners[i]),y=value<int32_t>(rt,object+corners[i]+4);
             // XYZ2 keeps 12.4 bits: the game's (v + 0x800) << 4 must fit 16 bits.

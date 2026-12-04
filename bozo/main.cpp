@@ -581,6 +581,10 @@ public:
         if(rect.alpha!=0x44){   // the fade's own ALPHA_2 (+f4: e.g. 0x148, Cs As + Cd)
             material.gsBlend=true;material.blendA=rect.alpha&3;material.blendB=(rect.alpha>>2)&3;material.blendC=(rect.alpha>>4)&3;material.blendD=(rect.alpha>>6)&3;
             material.blendFix=(rect.alpha>>32)&0xff;}
+        // A context-2 fade ignores the scene clip (SCISSOR_1, e.g. the minimap's); it is restored after the draw.
+        auto &renderer=bozo::render::Renderer::instance();const bool unclip=rect.context2 && sceneClip[2]>sceneClip[0];
+        if(unclip)renderer.clearClip();
+        struct Reclip{bool on;const std::array<float,4> &c;~Reclip(){if(on)bozo::render::Renderer::instance().setClip(c[0],c[1],c[2],c[3]);}} reclip{unclip,sceneClip};
         // Widescreen: a fade's fan or wipe, or a rectangle across the whole frame, stretched to the shown width.
         const bool across=rect.fan || rect.wipe || (rect.sourceWidth>0 && rect.x<=2 && rect.right+2>=rect.sourceWidth);
         const auto stretch=across?frameStretch():vp2s::uiShift({});const float *identity=stretch.data();

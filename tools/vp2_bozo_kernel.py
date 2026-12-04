@@ -1164,6 +1164,7 @@ MOD023_SHOP_SITES=(0x4a3644,0x4a38c4,0x4a38d0,0x4a3904,0x4a393c,0x4a3964,0x4a399
                    0x4a4618,0x4a4894,0x4a4898,0x4a48dc,0x4a48f8,0x4a4920,0x4a493c,0x4a4b94,
                    0x4a4cc0,0x4a4cc8,0x4a4d1c,0x4a4d50,0x4a4d58,0x4a4d84,0x4a4d8c,0x4a4dc0,0x4a4dc8,0x4a4ddc,0x4a4dfc,0x4a4e0c,0x4a4e34)
 MOD024_SPRING_SITES=(0x4a38e0,0x4a3b90,0x4a3b98,0x4a3be8,0x4a3c38,0x4a3c60,0x4a3c90,0x4a3cc0)
+MOD021_SEALSTONE_SITES=(0x4956e0,0x49598c,0x495994,0x4959e0,0x495a34,0x495a5c,0x495a8c,0x495abc)
 # The Settings page (mod017) sites and their instruction words (bozo/native_settings_tabs.cpp).
 MOD017_SETTINGS_SITES=((0x495bec,0x24020003),(0x495c84,0x8e250020),(0x495ca0,0xac832088),(0x495ca8,0xac822090),(0x495cb0,0x8e220068),
                        (0x496028,0x8e23001c),(0x4961d8,0x24020003),(0x496268,0x8e23001c),(0x497154,0x8e022970),(0x497160,0xae052970),
@@ -1216,6 +1217,13 @@ def overlay_native_sites(name,data):
         lo,hi=0x497cd0,0x4983a8;s=next(s for s in segments if s[0]==1 and s[2]<=lo<hi<=s[2]+s[4]);at=s[1]+lo-s[2]
         if hashlib.sha256(data[at:at+hi-lo]).hexdigest()!='70be3e57f966305d4abea150cdfe0662d1109aa166b3230153fade9ee36905c7':raise ValueError('USA dungeon picture source mismatch')
         return ''.join(f'native 0x{pc:x}\n' for pc in (*MOD024_SPRING_SITES,0x498364))
+    if name=='mod021':
+        # The Sealstones page's list picture (element class 16be30, build 495640; camp menu > Sealstones > List): its uploader
+        # query, its REGLIST sprite stores and its +3b store are observed (bozo/native_ui_text.cpp nativeUploaderSpriteInstruction).
+        _,segments,_=elf_parts(data);lo,hi=0x495640,0x495af0
+        s=next(s for s in segments if s[0]==1 and s[2]<=lo<hi<=s[2]+s[4]);at=s[1]+lo-s[2]
+        if hashlib.sha256(data[at:at+hi-lo]).hexdigest()!='5e5fdadaacb4cf29d0a6b1a7aa5522acb78d6900f23d7be034f7973b58a51f60':raise ValueError('USA sealstone list picture source mismatch')
+        return ''.join(f'native 0x{pc:x}\n' for pc in MOD021_SEALSTONE_SITES)
     if name=='mod008':
         # Countdown timer HUD (element class 168e10, build 48fea0; maps 289-321): its GS stores and its uploader query are
         # observed (bozo/native_ui_text.cpp nativeTimerInstruction); the builder's code is checked whole.

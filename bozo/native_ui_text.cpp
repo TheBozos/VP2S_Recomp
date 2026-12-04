@@ -403,7 +403,7 @@ NativeUiLayer NativeUiTexts::layer(Runtime *rt,uint32_t layer)const{
         }
         if(value<uint32_t>(rt,element)==0x167820 || value<uint32_t>(rt,element)==0x1688e0 || value<uint32_t>(rt,element)==0x165e00 || value<uint32_t>(rt,element)==0x165c30 || value<uint32_t>(rt,element)==0x1683e0 || value<uint32_t>(rt,element)==0x167cf0 || value<uint32_t>(rt,element)==0x167ef0 || value<uint32_t>(rt,element)==0x167c00 || value<uint32_t>(rt,element)==0x167df0 || value<uint32_t>(rt,element)==0x16d010 || value<uint32_t>(rt,element)==0x16d040 || value<uint32_t>(rt,element)==0x168e10 ||
            value<uint32_t>(rt,element)==0x166ef0 || value<uint32_t>(rt,element)==0x1670a0 || value<uint32_t>(rt,element)==0x167b50 || value<uint32_t>(rt,element)==0x167b80 ||
-           value<uint32_t>(rt,element)==0x167fe0 || value<uint32_t>(rt,element)==0x167b20 || value<uint32_t>(rt,element)==0x167bd0 || value<uint32_t>(rt,element)==0x16d780 || value<uint32_t>(rt,element)==0x16d5b0){
+           value<uint32_t>(rt,element)==0x167fe0 || value<uint32_t>(rt,element)==0x167b20 || value<uint32_t>(rt,element)==0x167bd0 || value<uint32_t>(rt,element)==0x16d780 || value<uint32_t>(rt,element)==0x16d5b0 || value<uint32_t>(rt,element)==0x16be30){
             auto captured=plate(element);if(!captured)throw std::runtime_error("native name plate has no finished snapshot");
             result.texts.push_back(std::move(captured));continue;
         }
@@ -1077,6 +1077,11 @@ const std::vector<UploaderSpriteSpec> &uploaderSpriteSpecs(){
         // 4430c0 call (a0 / a1), one sprite; the +3b store (4a3cc0) is on s5.
         {0x16d780,0x4a3cc0,0x4a38e0,0x8c6300c4,4,5,20,0xa2a4003b,21,{{0x4a3b90,0xfce40000,0},{0x4a3b98,0xace80008,1},{0x4a3be8,0xfce90000,2},
             {0x4a3c38,0xfce60008,3},{0x4a3c60,0xfce60000,4},{0x4a3c90,0xfce30008,5}}},
+        // 16be30 (the Sealstones page's list, mod021; camp menu > Sealstones > List with stones held): its own build 495640,
+        // word for word the Spring page's pattern; uploader element +5c, entry +60 (a0 / a1 before 4430c0), one sprite; the
+        // +3b store (495abc) is on s5.
+        {0x16be30,0x495abc,0x4956e0,0x8c6300c4,4,5,20,0xa2a4003b,21,{{0x49598c,0xfce40000,0},{0x495994,0xace80008,1},{0x4959e0,0xfce90000,2},
+            {0x495a34,0xfce60008,3},{0x495a5c,0xfce60000,4},{0x495a8c,0xfce30008,5}}},
     };
     return specs;
 }

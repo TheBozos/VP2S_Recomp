@@ -54,6 +54,7 @@ def main():
     ap.add_argument('--capture-every', type=int, default=30)
     ap.add_argument('--dump-at', type=int, action='append', default=[],
                     help='press Guide (bound to GSDumpSingleFrame) at this script frame')
+    ap.add_argument('--state', help='start from this PCSX2 save state (.p2s) instead of booting')
     a = ap.parse_args()
     os.makedirs(a.outdir, exist_ok=True)
     presses = [p for p in parse(open(a.script, encoding='utf-8').read()) if p[0] < a.until]
@@ -67,7 +68,8 @@ def main():
     events.sort(key=lambda e: (e[0], e[1] is None))
     with VirtualPad() as pad:
         time.sleep(1)
-        proc = subprocess.Popen([PCSX2, '-fastboot', '--', ISO]); t0 = time.perf_counter()
+        boot = ['-statefile', a.state] if a.state else ['-fastboot']
+        proc = subprocess.Popen([PCSX2, *boot, '--', ISO]); t0 = time.perf_counter()
         held, h = set(), None
         try:
             for frame, name, down in events:

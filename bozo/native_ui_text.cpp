@@ -400,7 +400,7 @@ NativeUiLayer NativeUiTexts::layer(Runtime *rt,uint32_t layer)const{
             auto item=std::make_shared<NativeUiText>();item->element=element;item->additiveTriangles=nativeChapterBar(rt,element);
             result.texts.push_back(std::move(item));continue;
         }
-        if(value<uint32_t>(rt,element)==0x167820 || value<uint32_t>(rt,element)==0x165e00 || value<uint32_t>(rt,element)==0x165c30 || value<uint32_t>(rt,element)==0x1683e0 || value<uint32_t>(rt,element)==0x167cf0 || value<uint32_t>(rt,element)==0x167ef0 || value<uint32_t>(rt,element)==0x167c00 || value<uint32_t>(rt,element)==0x167df0 || value<uint32_t>(rt,element)==0x16d010 || value<uint32_t>(rt,element)==0x16d040 || value<uint32_t>(rt,element)==0x168e10 ||
+        if(value<uint32_t>(rt,element)==0x167820 || value<uint32_t>(rt,element)==0x1688e0 || value<uint32_t>(rt,element)==0x165e00 || value<uint32_t>(rt,element)==0x165c30 || value<uint32_t>(rt,element)==0x1683e0 || value<uint32_t>(rt,element)==0x167cf0 || value<uint32_t>(rt,element)==0x167ef0 || value<uint32_t>(rt,element)==0x167c00 || value<uint32_t>(rt,element)==0x167df0 || value<uint32_t>(rt,element)==0x16d010 || value<uint32_t>(rt,element)==0x16d040 || value<uint32_t>(rt,element)==0x168e10 ||
            value<uint32_t>(rt,element)==0x166ef0 || value<uint32_t>(rt,element)==0x1670a0 || value<uint32_t>(rt,element)==0x167b50 || value<uint32_t>(rt,element)==0x167b80 ||
            value<uint32_t>(rt,element)==0x167fe0 || value<uint32_t>(rt,element)==0x167b20 || value<uint32_t>(rt,element)==0x167bd0 || value<uint32_t>(rt,element)==0x16d780){
             auto captured=plate(element);if(!captured)throw std::runtime_error("native name plate has no finished snapshot");
@@ -1227,6 +1227,44 @@ std::optional<bool> nativeNamePlateInstruction(R5900Context *c,Runtime *rt,uint3
         quad(x0f,y0f,x0f+1,y2f,light,box->alphaTriangles);quad(x0f,y0f,x2f,y0f+1,light,box->alphaTriangles);   // left, top
         quad(x2m,y0f,x2m+1,y2m,dark,box->alphaTriangles);quad(x0f,y2m,x2m+1,y2m+1,dark,box->alphaTriangles);   // right, bottom
         owner->nativeUiTexts().plates[element]=std::move(box);
+        return false;   // the original builder finishes; its packet is never sent
+    }
+    if(pc==0x4819a8){
+        // Equip page's list highlight (mod003 element class 1688e0, build 481650; Equip > a slot's list > Triangle). The
+        // builder writes, once per +3b clear, one REGLIST packet (PRIM 24c: gouraud triangle strip, ABE, context 2) of three
+        // 4-vertex strips over rows Y0..Y2: Xa..Xb fading in (alpha 0 at Xa), Xb..Xc solid, Xc..Xd fading out, where
+        // x = layer +40 + element +18, x2 = x + element +20, Xa = x - 12, Xb = x + 8, Xc = x2 - 8, Xd = x2 + 12 and
+        // y = layer +44 + element +1c, y2 = y + element +24, each X = int(ox + sx v), Y = int(oy + sy v) through the screen
+        // table [35e170] +840..+84c. The colour by element +50 (1 182080, 2 802818, 3 105818, else none) with alpha
+        // int(layer +e0 element +28 / 128); Z = layer +c4 + element +2c. At its +3b store (4819a8) the inputs are read and
+        // computed here in PS2 words; the packet is never read.
+        auto *d=rt?vp2s::nativeCast<bozo::ee::Dispatcher>(rt->services):nullptr;
+        auto *owner=d?vp2s::nativeCast<UiTextOwner>(&d->host()):nullptr;
+        const auto element=c?c->r[4].uw[0]:0u;
+        if(!c || !owner || element<0x100000)throw std::runtime_error("native equip highlight requires its builder");
+        record(rt,element,0x60);const auto layer=value<uint32_t>(rt,element+0x14),table=value<uint32_t>(rt,0x35e170);
+        if(value<uint32_t>(rt,element)!=0x1688e0 || layer<0x100000 || table<0x100000)throw std::runtime_error("native equip highlight escaped its element");
+        record(rt,layer,0xe4);record(rt,table+0x840,0x10);
+        namespace F=bozo::ps2f;uint32_t flags=0;
+        const auto A=[&](uint32_t a,uint32_t b){return F::add(a,b,flags);};const auto S=[&](uint32_t a,uint32_t b){return F::sub(a,b,flags);};
+        const auto M=[&](uint32_t a,uint32_t b){return F::mul(a,b,flags);};
+        const auto I=[](uint32_t v){return int32_t(F::toInt(v));};
+        const auto w=[&](uint32_t at){return value<uint32_t>(rt,at);};
+        const uint32_t sx=w(table+0x840),sy=w(table+0x844),ox=w(table+0x848),oy=w(table+0x84c),k8=0x41000000u,k12=0x41400000u;
+        const uint32_t x=A(w(layer+0x40),w(element+0x18)),y=A(w(layer+0x44),w(element+0x1c)),x2=A(x,w(element+0x20)),y2=A(y,w(element+0x24));
+        const int32_t Xa=I(A(ox,M(S(x,k12),sx))),Xb=I(A(ox,M(A(k8,x),sx))),Xc=I(A(ox,M(sx,S(x2,k8)))),Xd=I(A(ox,M(sx,A(k12,x2))));
+        const int32_t Y0=I(A(oy,M(y,sy))),Y2=I(A(oy,M(sy,y2)));
+        const uint32_t alpha=uint32_t(I(F::div(M(w(layer+0xe0),w(element+0x28)),0x43000000u,flags)))<<24;
+        const auto mode=w(element+0x50);
+        const uint32_t rgb=mode==1?0x182080u:mode==2?0x802818u:mode==3?0x105818u:0u;
+        const uint32_t solid=rgb?alpha|rgb:0u,edge=rgb;   // the outer edges: the same colour, alpha 0
+        const uint32_t z=w(layer+0xc4)+w(element+0x2c);
+        auto bar=std::make_shared<NativeUiText>();bar->element=element;bar->iconsCaptured=true;
+        const auto vtx=[&](int32_t X,int32_t Y,uint32_t colour){bozo::render::Vertex v{};v.x=X/16.f;v.y=Y/16.f;v.z=float(z);v.rgba=colour;return v;};
+        const auto strip=[&](int32_t X0,uint32_t c0,int32_t X1,uint32_t c1){   // strip order (X0,Y0) (X1,Y0) (X0,Y2) (X1,Y2)
+            const auto a=vtx(X0,Y0,c0),b=vtx(X1,Y0,c1),cc=vtx(X0,Y2,c0),dd=vtx(X1,Y2,c1);bar->alphaTriangles.insert(bar->alphaTriangles.end(),{a,b,cc,b,dd,cc});};
+        strip(Xa,edge,Xb,solid);strip(Xb,solid,Xc,solid);strip(Xc,solid,Xd,edge);
+        owner->nativeUiTexts().plates[element]=std::move(bar);
         return false;   // the original builder finishes; its packet is never sent
     }
     if(pc==0x449790){

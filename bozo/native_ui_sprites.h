@@ -16,6 +16,7 @@ struct NativeUiSprite {
     bool freeUv=false;                        // per-corner ST (battle polygons whose ST is not a rectangle)
     std::array<std::array<float,2>,4> cornerUv{};
     bool depthMask=false;                     // TEST_2 AFAIL ZB_ONLY: texels failing the alpha test still write depth
+    bool line=false;                          // a one-pixel segment corner 0 -> corner 1 (battle lines, PRIM 241 / 249)
 };
 class NativeUiSprites {
     std::map<uint32_t,std::shared_ptr<const NativeButtonSheet>> sheets;

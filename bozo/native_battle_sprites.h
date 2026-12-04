@@ -26,6 +26,9 @@ struct NativeBattleSpriteBuild {
     uint32_t testWrites=0;                  // TEST_2 writes (430340, 32 bytes each)
     bool zbOnly=false;                      // the current TEST_2 fails alpha to depth only (0x5200d), else keep (0x5000d)
     bool additive=false;                    // the current ALPHA_2: 0x44 blending, 0x148 additive (Cs As + Cd)
+    // SCISSOR_2 writes (1206b0, 32 bytes each, counted in polygonBytes): from that sprite index on, the frame pixels
+    // x0, y0, x1, y1 (inclusive) clip. Not saved in states: a build saved between its build and flush draws unclipped once.
+    std::vector<std::pair<uint32_t,std::array<int32_t,4>>> clips;
     // The bytes the recorded content wrote after the writer's header.
     uint64_t accountedBytes()const{uint64_t n=32+uint64_t(polygonBytes)+32ull*blendWrites+32ull*testWrites;for(const auto &t:textures)n+=t.bytes;return n+64ull*(sprites.size()-polygons);}
     static constexpr uint32_t kUntextured=~0u;
@@ -55,6 +58,7 @@ public:
     // (0x44 or 0x148) for the sprites after it (false: not an open build's writer).
     bool blend(Runtime *,uint32_t writer,uint64_t alpha);
     void test(Runtime *,uint32_t writer,uint64_t value);   // 430340's TEST_2 write
+    bool scissor(Runtime *,uint32_t writer,uint64_t value);   // 1206b0's SCISSOR_2 write (false: not an open build's)
     void inlineSprite(Runtime *,uint32_t object,uint32_t writer,uint32_t packet);
     void rotatedRectangle(Runtime *,const R5900Context *);   // 42ed50's rotated paths, read back at 42fe70   // 4cbf50's own sprite packet
     void serializeTests(bozo::state::Archive &);   // appended after the UVs
@@ -89,7 +93,7 @@ public:
     // Its enqueue 42d340 (patched to complete the job at once) draws the +bc writer's build.
     void directHeader(Runtime *,uint32_t object,uint32_t writer);
     NativeBattleSpriteBuild submitDirect(Runtime *,uint32_t object,const ImageLookup &image);
-    struct Strip {uint32_t object=0,desc=0,mode=0,data=0,z=0,colours=0,st=0,image=0;std::array<std::array<int32_t,2>,4> corners{};bool triangle=false;};
+    struct Strip {uint32_t object=0,desc=0,mode=0,data=0,z=0,colours=0,st=0,image=0;std::array<std::array<int32_t,2>,4> corners{};bool triangle=false,line=false;};
     void strip(Runtime *,const Strip &);
     // `image(pixels, palette)`: the image a TEX0 names by its blocks (NativeTextures::blockImage).
     NativeBattleSpriteBuild flush(Runtime *,uint32_t stack,uint32_t object,uint32_t writer,const ImageLookup &image);

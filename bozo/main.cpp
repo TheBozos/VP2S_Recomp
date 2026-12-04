@@ -532,7 +532,12 @@ public:
         for(size_t i=0;i<build.sprites.size();++i)if(build.spriteTextures.at(i)!=vp2s::NativeBattleSpriteBuild::kPreviousFrame){
             const auto v=vp2s::nativeUiSpriteVertices(build.sprites[i]);boxes[i]=vp2s::uiBox(v.data(),v.size());}
         const auto shifts=vp2s::uiAnchors().shifts(boxes,frame->width,frame->displayWidth());
+        // SCISSOR_2 writes (the radar's R2 view): from their sprite index on, frame pixels clip, moved with each sprite's anchor.
+        auto &renderer=bozo::render::Renderer::instance();const std::array<int32_t,4> *clip=nullptr;size_t nextClip=0;
+        const float originX=2048.f-float(frame->width/2),originY=2048.f-float(frame->height/2);
         for(size_t i=0;i<build.sprites.size();++i){const auto &sprite=build.sprites[i];const auto vertices=vp2s::nativeUiSpriteVertices(sprite);
+            while(nextClip<build.clips.size() && build.clips[nextClip].first<=i)clip=&build.clips[nextClip++].second;
+            if(clip){const auto &r=*clip;renderer.setClip(shifts[i].x(originX+float(r[0])),originY+float(r[1]),shifts[i].x(originX+float(r[2]+1)),originY+float(r[3]+1));}
             const auto blend=sprite.additive?bozo::render::Material::Blend::Additive:bozo::render::Material::Blend::Alpha;
             if(build.spriteTextures.at(i)==vp2s::NativeBattleSpriteBuild::kPreviousFrame){lens.blend=blend;bozo::render::Renderer::instance().draw(lens,identity,vertices.data(),vertices.size());continue;}
             const auto shift=vp2s::uiShift(shifts[i]);const float *identity=shift.data();
@@ -541,9 +546,12 @@ public:
             material.textured=bool(sprite.picture);material.directColour=!sprite.picture;material.blend=blend;
             // TEST_2 AFAIL ZB_ONLY (battle 0x11's gauge face): every texel writes its depth, those failing the alpha
             // test only that; so a depth-only pass of the whole quad first, then the sprite as usual.
+            if(sprite.line){auto line=material;line.lines=true;bozo::render::Renderer::instance().draw(line,identity,vertices.data(),2);continue;}   // corners 0, 1
             if(sprite.depthMask){auto depth=material;depth.alphaTest=false;depth.colourMask=0;
                 drawTextured(depth,identity,vertices.data(),vertices.size(),sprite.picture);}
             drawTextured(material,identity,vertices.data(),vertices.size(),sprite.picture);}
+        if(clip){   // the scene SCISSOR in force again (the game's own restore is in the packet, already drawn)
+            if(sceneClip[2]>sceneClip[0])renderer.setClip(sceneClip[0],sceneClip[1],sceneClip[2],sceneClip[3]);else renderer.clearClip();}
     }
     // Screen shockwave 1746d0: the frame presented last, redrawn displaced. TEX1_2 61 (bilinear) or 1; TEXA 80 with a
     // PSMCT24 texture, so the vertex alpha is the blend's As (ALPHA_2 44); the fan depth-tests always, the ring GREATER;

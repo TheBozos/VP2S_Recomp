@@ -26,7 +26,9 @@ bool code(Runtime *rt,uint32_t lo,uint32_t hi,uint64_t expected){return bozo::ha
 // own build method.
 bool family(Runtime *rt,uint32_t object){const auto vt=value<uint32_t>(rt,object);if(vt<0x100000)return false;
     const auto flush=value<uint32_t>(rt,vt+0x18);
-    return flush==0x42d4c0 || (flush==0x3cd0c0 && value<uint32_t>(rt,vt+0xa0)==0x3cd330);}
+    // The battle menu (class 171cf0, SELECT) flushes through 46dc40: with +1fc set, three children's +24 (46dcb0, empty),
+    // then 3cd0c0 on itself.
+    return flush==0x42d4c0 || ((flush==0x3cd0c0 || (flush==0x46dc40 && code(rt,0x46dc40,0x46dcb8,0x2e24d0f8aeeb9102ull))) && value<uint32_t>(rt,vt+0xa0)==0x3cd330);}
 // The build writer: +90 + 4 * +bb (42db50 at 42db74, 430340, 4d4790).
 uint32_t buildWriter(Runtime *rt,uint32_t object){return value<uint32_t>(rt,object+0x90+4u*value<uint8_t>(rt,object+0xbb));}
 }
@@ -73,6 +75,18 @@ void NativeBattleSprites::test(Runtime *rt,uint32_t writer,uint64_t bits){
     for(const auto &[stack,lease]:leases)if(lease.writer==writer)throw std::runtime_error("native battle TEST_2 changed during its flush");
     if(bits!=0x5200d && bits!=0x5000d)throw std::runtime_error(std::format("native battle sprite build {:x} has an unported TEST_2 {:x}",writer,bits));
     build.zbOnly=bits==0x5200d;++build.testWrites;
+}
+// main 1206b0(writer, register, value): one A+D write, called game-wide. The battle radar (class 172f60, mod028 4a03e0 /
+// 4a05d0) clips its R2 view with SCISSOR_2 = its +21f8, then restores the display's (112960). On an open build (cursor at
+// its recorded content) the rectangle clips the sprites recorded after it.
+bool NativeBattleSprites::scissor(Runtime *rt,uint32_t writer,uint64_t bits){
+    const auto it=builds.find(writer);if(it==builds.end())return false;
+    auto &build=it->second;
+    if(value<uint32_t>(rt,writer+12)!=build.begin || uint64_t(value<uint32_t>(rt,writer+8))!=build.begin+build.accountedBytes())return false;
+    for(const auto &[stack,lease]:leases)if(lease.writer==writer)throw std::runtime_error("native battle SCISSOR_2 changed during its flush");
+    const std::array<int32_t,4> r{int32_t(bits&0x7ff),int32_t((bits>>32)&0x7ff),int32_t((bits>>16)&0x7ff),int32_t((bits>>48)&0x7ff)};
+    if(r[0]>r[2] || r[1]>r[3])throw std::runtime_error(std::format("native battle sprite build {:x} has an empty SCISSOR_2 {:x}",writer,bits));
+    build.clips.push_back({uint32_t(build.sprites.size()),r});build.polygonBytes+=32;return true;
 }
 // mod028 4cbf50..4cc148 (battle 0x11's gauge draw 4cb7xx, object s1, writer s0) writes its textured face itself, in the
 // shared writer's layout (42db50): tag 6400000000000001 / 525210, PRIM 256 (sprite, TME, ABE, ST), RGBAQ (colour,
@@ -153,11 +167,16 @@ void NativeBattleSprites::strip(Runtime *rt,const Strip &p){
     auto &build=bind(rt,p.object,writer);
     const bool gouraud=p.mode&4,textured=p.mode&8;
     if(p.triangle && textured)throw std::runtime_error(std::format("unported native battle textured triangle (object {:x})",p.object));
+    if(p.line && textured)throw std::runtime_error(std::format("unported native battle textured line (object {:x})",p.object));
     static constexpr uint64_t tags[4][3]={{0x6400000000000001ull,0x555510ull,0x244},{0xa400000000000001ull,0xf515151510ull,0x24c},
                                           {0xa400000000000001ull,0x5252525210ull,0x254},{0xe400000000000001ull,0xf5215215215210ull,0x25c}};
     static constexpr uint64_t triangleTags[2][3]={{0x6400000000000001ull,0xf55510ull,0x243},{0x8400000000000001ull,0xf5151510ull,0x24b}};
-    static constexpr uint32_t sizes[4]={64,96,96,128},triangleSizes[2]={64,80};
-    const auto &tag=p.triangle?triangleTags[gouraud]:tags[gouraud+2*textured];
+    // Lines come from 4301a8 (2 corners, its own header 50d400 / 50d410, untextured only):
+    //   flat     tag 50d400: PRIM 241, RGBAQ, XYZ2 x2                      48
+    //   Gouraud  tag 50d410: PRIM 249, (RGBAQ, XYZ2) x2, NOP               64
+    static constexpr uint64_t lineTags[2][3]={{0x4400000000000001ull,0x5510ull,0x241},{0x6400000000000001ull,0xf51510ull,0x249}};
+    static constexpr uint32_t sizes[4]={64,96,96,128},triangleSizes[2]={64,80},lineSizes[2]={48,64};
+    const auto &tag=p.line?lineTags[gouraud]:p.triangle?triangleTags[gouraud]:tags[gouraud+2*textured];
     if(p.data-0x18!=value<uint32_t>(rt,writer+8) || value<uint64_t>(rt,p.data-0x18)!=tag[0] || value<uint64_t>(rt,p.data-0x10)!=tag[1] || value<uint64_t>(rt,p.data-8)!=tag[2])
         throw std::runtime_error("native battle polygon header differs from its strip mode");
     if(textured && build.textures.empty())throw std::runtime_error(std::format("native battle polygon textured before a texture selection (writer {:x})",writer));
@@ -165,7 +184,8 @@ void NativeBattleSprites::strip(Runtime *rt,const Strip &p){
     if(p.z>0xffffff)throw std::runtime_error("native battle polygon depth outside 24 bits");
     NativeUiSprite s{.sprite=p.desc,.colour=value<uint32_t>(rt,p.colours),.depth=p.z,.gouraud=gouraud};
     // A triangle repeats its third corner as the fourth: the strip's second triangle is empty.
-    if(gouraud)for(unsigned i=0;i<4;++i)s.cornerColours[i]=value<uint32_t>(rt,p.colours+4*(p.triangle && i==3?2:i));
+    if(gouraud)for(unsigned i=0;i<4;++i)s.cornerColours[i]=value<uint32_t>(rt,p.colours+4*(p.line?std::min(i,1u):p.triangle && i==3?2:i));
+    s.line=p.line;
     if(textured){
         // ST: from the image record (corners (u0,v0), (u1,v0), (u0,v1), (u1,v1) of its four
         // halfwords, 0x397fffd5 * texel) unless bit 2 is set or there is none: then the
@@ -185,7 +205,7 @@ void NativeBattleSprites::strip(Runtime *rt,const Strip &p){
     s.fixedCorners=p.corners;   // strip order: triangles (0,1,2) and (1,2,3)
     s.additive=build.additive;s.depthMask=build.zbOnly;build.sprites.push_back(std::move(s));
     build.spriteTextures.push_back(textured?uint32_t(build.textures.size()-1):NativeBattleSpriteBuild::kUntextured);
-    build.polygonBytes+=p.triangle?triangleSizes[gouraud]:sizes[gouraud+2*textured];++build.polygons;
+    build.polygonBytes+=p.line?lineSizes[gouraud]:p.triangle?triangleSizes[gouraud]:sizes[gouraud+2*textured];++build.polygons;
 }
 void NativeBattleSprites::polygon(Runtime *rt,const R5900Context *c){
     // 42e144, after 42df80's unrotated corner loop: s6 object, s5 descriptor, s4 corner count,
@@ -197,13 +217,15 @@ void NativeBattleSprites::polygon(Runtime *rt,const R5900Context *c){
     if(value<uint8_t>(rt,desc+0x78)!=mode)throw std::runtime_error(std::format("native battle polygon mode differs from its descriptor (object {:x})",p.object));
     // 3 corners: the triangle writer 42fec0 (its header 50d420 / 50d430, see strip); the zero
     // word after the corners (42e1c8 / 42e23c) is its header's NOP.
-    if(count!=4 && count!=3)throw std::runtime_error(std::format("unported native battle polygon with {} corners (object {:x})",count,p.object));
-    p.triangle=count==3;
+    // 2 corners: the line writer 4301a8 (its header 50d400 / 50d410, see strip).
+    if(count!=4 && count!=3 && count!=2)throw std::runtime_error(std::format("unported native battle polygon with {} corners (object {:x})",count,p.object));
+    p.triangle=count==3;p.line=count==2;
     const auto sp=c->r[29].uw[0];
     for(unsigned i=0;i<count;++i){const auto x=value<int32_t>(rt,sp+0xe0+8*i),y=value<int32_t>(rt,sp+0xe4+8*i);
         if(x<0 || x>0xfff || y<0 || y>0xfff)throw std::runtime_error("native battle polygon corner outside the GS range");
         p.corners[i]={x*16,y*16};}
     if(p.triangle)p.corners[3]=p.corners[2];
+    if(p.line)p.corners[2]=p.corners[3]=p.corners[1];
     strip(rt,p);
 }
 void NativeBattleSprites::rotatedPolygon(Runtime *rt,const R5900Context *c){
@@ -591,8 +613,8 @@ NativeBattleSpriteBuild NativeBattleSprites::flush(Runtime *rt,uint32_t stack,ui
     // per recorded sprite (64) and the polygons' packets: anything else has an unported producer.
     const uint64_t expected=build.accountedBytes();
     if(begin!=build.begin || end<begin || end-begin!=expected || uint64_t(end)+16>uint64_t(base)+uint64_t(value<uint32_t>(rt,writer+16))*8)
-        throw std::runtime_error(std::format("native battle sprite writer has unowned content (writer {:x}: {} bytes, {} textures and {} sprites recorded)",
-            writer,int64_t(end)-int64_t(begin),build.textures.size(),build.sprites.size()));
+        throw std::runtime_error(std::format("native battle sprite writer has unowned content (writer {:x}: {} bytes, {} accounted; {} textures and {} sprites recorded)",
+            writer,int64_t(end)-int64_t(begin),expected,build.textures.size(),build.sprites.size()));
     auto resolved=resolve(build,image);
     leases.emplace(stack,Lease{object,writer,begin,end});return resolved;
 }
@@ -681,10 +703,10 @@ std::optional<bool> nativeBattleSpriteInstruction(R5900Context *c,Runtime *rt,ui
             [&]{uint32_t w=0;std::memcpy(&w,rt->memory.hostPointer(traced+8,4),4);return w;}());}
     static constexpr uint32_t pairSites[]={0x4bcd40,0x4bde08,0x4d0c34,0x4d1734,0x4d99ac,0x4ecf0c,0x4ef498,0x4f0f20,0x4f268c,0x4f2874,0x4fa19c,0x4fdcc0,0x503d50};
     const bool pairSite=std::find(std::begin(pairSites),std::end(pairSites),pc)!=std::end(pairSites);
-    if(pc!=0x120860 && pc!=0x120c30 && pc!=0x120a58 && !pairSite && pc!=0x3cd468 && pc!=0x3cd3c8 && pc!=0x3cd4a0 && pc!=0x42ddd8 && pc!=0x42e144 && pc!=0x42ebd8 && pc!=0x42efe0 && pc!=0x42fe70 && pc!=0x4303b4 && pc!=0x4cc144 && pc!=0x3843a0 && pc!=0x42d4f0 && pc!=0x42d4f4 && pc!=0x120f4c && pc!=0x120f58 && pc!=0x4f7a40 && pc!=0x4f72d0 && pc!=0x4f7a00 && pc!=0x42d3e0 && pc!=0x42d340 && pc!=0x376f68 && pc!=0x376490 && pc!=0x375d88 && pc!=0x4c0e80)return std::nullopt;
+    if(pc!=0x1206b0 && pc!=0x120860 && pc!=0x120c30 && pc!=0x120a58 && !pairSite && pc!=0x3cd468 && pc!=0x3cd3c8 && pc!=0x3cd4a0 && pc!=0x42ddd8 && pc!=0x42e144 && pc!=0x42ebd8 && pc!=0x42efe0 && pc!=0x42fe70 && pc!=0x4303b4 && pc!=0x4cc144 && pc!=0x3843a0 && pc!=0x42d4f0 && pc!=0x42d4f4 && pc!=0x120f4c && pc!=0x120f58 && pc!=0x4f7a40 && pc!=0x4f72d0 && pc!=0x4f7a00 && pc!=0x42d3e0 && pc!=0x42d340 && pc!=0x376f68 && pc!=0x376490 && pc!=0x375d88 && pc!=0x4c0e80)return std::nullopt;
     auto *d=rt?vp2s::nativeCast<bozo::ee::Dispatcher>(rt->services):nullptr;
     auto *owner=d?vp2s::nativeCast<BattleSpriteOwner>(&d->host()):nullptr;
-    if(!owner || !c){if(pc==0x120860 || pc==0x120c30 || pc==0x120a58 || pc==0x120f4c || pc==0x120f58)return std::nullopt;throw std::runtime_error("native battle sprites require an owner");}
+    if(!owner || !c){if(pc==0x1206b0 || pc==0x120860 || pc==0x120c30 || pc==0x120a58 || pc==0x120f4c || pc==0x120f58)return std::nullopt;throw std::runtime_error("native battle sprites require an owner");}
     auto &sprites=owner->nativeBattleSprites();const auto sp=c->r[29].uw[0];
     if(pc==0x120f4c || pc==0x120f58){
         if(!sprites.active(sp+0x30))return std::nullopt;
@@ -702,6 +724,12 @@ std::optional<bool> nativeBattleSpriteInstruction(R5900Context *c,Runtime *rt,ui
         // main 120a80's cursor commit (sw t4, 8(a0)): record its strip when the writer is a battle build.
         if(value<uint32_t>(rt,0x120c30)!=0xac8c0008u || value<uint32_t>(rt,0x120a80)!=0x27bdfff0u)return std::nullopt;
         sprites.flatQuad(rt,c->r[4].uw[0],c->r[12].uw[0]);
+        return false;
+    }
+    if(pc==0x1206b0){
+        // A+D writer 1206b0 (writer a0, register a1, value a2): SCISSOR_2 on a battle build (scissor above).
+        if(value<uint32_t>(rt,0x1206b0)!=0x8c870010u || value<uint32_t>(rt,0x120710)!=0xfd260000u)return std::nullopt;
+        if(c->r[5].ud[0]==0x41)sprites.scissor(rt,c->r[4].uw[0],c->r[6].ud[0]);
         return false;
     }
     if(pc==0x120860){
@@ -757,6 +785,11 @@ std::optional<bool> nativeBattleSpriteInstruction(R5900Context *c,Runtime *rt,ui
            value<uint64_t>(rt,0x50d420)!=0x6400000000000001ull || value<uint64_t>(rt,0x50d428)!=0xf55510ull ||
            value<uint64_t>(rt,0x50d430)!=0x8400000000000001ull || value<uint64_t>(rt,0x50d438)!=0xf5151510ull))
             throw std::runtime_error("native battle triangle writer differs from the USA one");
+        // Lines: 4301a8 (the radar's) writes their header (50d400 / 50d410) and calls 42df80 with 2 corners.
+        if(pc==0x42e144 && c->r[20].uw[0]==2 && (!code(rt,0x4301a8,0x4302b0,0x78544e2db839f7cfull) ||
+           value<uint64_t>(rt,0x50d400)!=0x4400000000000001ull || value<uint64_t>(rt,0x50d408)!=0x5510ull ||
+           value<uint64_t>(rt,0x50d410)!=0x6400000000000001ull || value<uint64_t>(rt,0x50d418)!=0xf51510ull))
+            throw std::runtime_error("native battle line writer differs from the USA one");
         // Shared polygon writer 42df80 (callers pass the corner count) and rectangle writer
         // 42ed50, both after the header 42ec70 (tags 50d440..50d480).
         if(!code(rt,0x42df80,0x42ec20,0xf33b4cdd2a689d4eull) || !code(rt,0x42ec20,0x42ed50,0x6716509c287ca7c7ull) ||

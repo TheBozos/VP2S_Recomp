@@ -52,7 +52,11 @@ NativeFrameTarget sourceTarget(Runtime *rt,uint32_t object){
     // 0x117b00 changes source scales without resizing the display fields.
     // The native Screen maps these source coordinates to the output viewport;
     // no physical field-copy surface or transfer needs to be reconstructed.
-    return {.object=object,.width=width,.height=height,.clearColour=value<uint32_t>(r,0x3e74)};
+    // The frame drawn is the physical one (+3c6c x +3c6e, what the frame switch centres and scissors): the logical size
+    // can miss it by a fraction (the field's 224 x 2.29 = 512.96 for 512), and that sliver had no full-frame pass over
+    // it (an untinted last row in the Lost Forest).
+    const auto snap=[](float logical,int16_t physical){return physical>0 && std::fabs(logical-physical)<1.f?float(physical):logical;};
+    return {.object=object,.width=snap(width,value<int16_t>(r,0x3c6c)),.height=snap(height,value<int16_t>(r,0x3c6e)),.clearColour=value<uint32_t>(r,0x3e74)};
 }
 }
 void NativeScene::serialize(bozo::state::Archive &a,Runtime *rt){

@@ -32,7 +32,11 @@ std::vector<UiPlace> UiAnchors::shifts(const std::vector<UiBox> &input,float gam
         // A cluster already placed this frame that it overlaps most decides; else its own place:
         // in frame pixels, starting in the left 12 % (centre left of 40 %) or ending in the right 12 % (centre right of 60 %).
         float shift=0,best=0;bool placed=false;
-        for(const auto &[box,s]:current)if(overlap(c,box)){const float a=area(c,box);if(!placed || a>best){best=a;shift=s;placed=true;}}
+        // Over it means its centre inside that cluster: a box that only touches one at an edge (the Data page's file list
+        // beside the left panel) is not drawn on it and keeps its own place.
+        const float cx=(c.x0+c.x1)/2,cy=(c.y0+c.y1)/2;
+        for(const auto &[box,s]:current)if(overlap(c,box) && cx>=box.x0-kTouch && cx<=box.x1+kTouch && cy>=box.y0-kTouch && cy<=box.y1+kTouch){
+            const float a=area(c,box);if(!placed || a>best){best=a;shift=s;placed=true;}}
         if(!placed){const float x0=c.x0-origin,x1=c.x1-origin,mid=(x0+x1)/2;
             if(x1-x0>gameWidth*0.6f){}   // a cluster across most of the frame (a dialog, a menu's body) stays
             else if(x0<gameWidth*0.12f && mid<gameWidth*0.4f)shift=-gain;else if(x1>gameWidth*0.88f && mid>gameWidth*0.6f)shift=gain;}

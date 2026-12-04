@@ -55,6 +55,8 @@ def main():
     ap.add_argument('--dump-at', type=int, action='append', default=[],
                     help='press Guide (bound to GSDumpSingleFrame) at this script frame')
     ap.add_argument('--state', help='start from this PCSX2 save state (.p2s) instead of booting')
+    ap.add_argument('--close', action='store_true',
+                    help='close PCSX2 normally at the end (resume state when SaveStateOnShutdown is set)')
     a = ap.parse_args()
     os.makedirs(a.outdir, exist_ok=True)
     presses = [p for p in parse(open(a.script, encoding='utf-8').read()) if p[0] < a.until]
@@ -81,6 +83,12 @@ def main():
                     continue
                 (held.add if down else held.discard)(name); pad.set(held)
         finally:
+            if a.close and (h := h or window_of(proc.pid)):
+                # A normal close (WM_CLOSE, no key): with SaveStateOnShutdown the resume state holds the RAM at the end.
+                user32.PostMessageW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
+                user32.PostMessageW(h, 0x0010, 0, 0)
+                try: proc.wait(60)
+                except subprocess.TimeoutExpired: pass
             proc.kill()
     print('done', a.outdir)
 

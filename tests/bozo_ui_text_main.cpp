@@ -211,7 +211,7 @@ int main(int argc,char **argv){try{
         put(b,layer,0x152060u);put(b,layer+0x10,story?0x15bca0u:0x15ba00u);put(b,layer+0x20,story?0x15bcbcu:0x15ba1cu);put(b,layer+0xb0,story?0x15bd38u:0x15ba98u);
         put(b,layer+0x83,uint8_t(1));put(b,layer+0x85,uint8_t(1));put(b,layer+0xca,uint8_t(2));put(b,layer+8,object);
         put(b,object+8,inactive);put(b,inactive+8,layer);put(b,inactive+0x14,layer);put(b,inactive,0x15a690u);
-        put(b,object+0x39,uint8_t(!(seed&4)));put(b,object+0x3b,uint8_t(!(seed&8)));put(b,object+0x3d,uint8_t(!(seed&16)));
+        put(b,object+0x39,uint8_t(!(seed&4)));put(b,object+0x3b,uint8_t(!(seed&8)));put(b,object+0x3d,uint8_t(!(seed&16)));put(b,object+0x3f,uint8_t(1));
         put(b,0x35ddf8,current);put(b,current+0x40ac,layer+0x20);put(b,current+0x40dd,uint8_t(1));put(b,current+0x4088,seed&1?secondary:0u);
         auto &lr=originalLayer.runtime(),&ln=nativeLayer.runtime();
         std::memcpy(lr.memory.flat(),b.memory.flat(),bozo::kFlatBytes);std::memcpy(ln.memory.flat(),b.memory.flat(),bozo::kFlatBytes);
@@ -229,7 +229,7 @@ int main(int argc,char **argv){try{
     }
     auto &layerRam=nativeLayer.runtime();constexpr uint32_t layer=0x1b1000,current=0x200000,inactive=0x1b2000;
     layerAfter.texts=layerBefore.texts;put(layerRam,current+0x40dd,uint8_t(1));
-    for(auto at:{0x39u,0x3bu,0x3du})put(layerRam,object+at,uint8_t(1));
+    for(auto at:{0x39u,0x3bu,0x3du,0x3fu})put(layerRam,object+at,uint8_t(1));
     R5900Context rejected{};rejected.pc=0x2ec9c0;rejected.r[4].ud[0]=layer;rejected.r[5].ud[0]=layer+0xb0;
     const auto unchanged=rejected;std::vector<uint8_t> ramBefore(layerRam.memory.flat(),layerRam.memory.flat()+bozo::kFlatBytes);
     layerAfter.failDraw=true;
@@ -353,7 +353,7 @@ int main(int argc,char **argv){try{
         put(layerRam,0x44a58cu,0u);rejects([&]{layerAfter.texts.layer(&layerRam,layer);});put(layerRam,0x44a58cu,0x0c000000u|(0x2eca00u>>2));       // completion skips the base
         put(layerRam,0x165d4cu+0x10,0x466ef0u);rejects([&]{layerAfter.texts.layer(&layerRam,layer);});put(layerRam,0x165d4cu+0x10,0x2ef0f0u); // another teardown
         types(0x15bca0u,0x15bcbcu,0x15bd38u);}
-    for(auto at:{0x39u,0x3bu,0x3du})put(layerRam,inactive+at,uint8_t(1));
+    for(auto at:{0x39u,0x3bu,0x3du,0x3fu})put(layerRam,inactive+at,uint8_t(1));
     rejects([&]{layerAfter.texts.layer(&layerRam,layer);});
     put(layerRam,inactive+0x3b,uint8_t(0));put(layerRam,inactive+8,object);
     rejects([&]{layerAfter.texts.layer(&layerRam,layer);});put(layerRam,inactive+8,layer);

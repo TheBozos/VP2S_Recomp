@@ -18,6 +18,7 @@ from PIL import Image
 PCSX2 = r'C:\Program Files\PCSX2\pcsx2-qt.exe'
 ISO = r'D:\VP2S_Recomp\Valkyrie Profile 2 - Silmeria (USA).iso'
 FRAME = 1 / 59.94
+STICK = ('LUP', 'LDOWN', 'LLEFT', 'LRIGHT')   # left stick, fully over (battles move with it, not the D-pad)
 user32, gdi32 = ctypes.windll.user32, ctypes.windll.gdi32
 
 def window_of(pid):
@@ -59,7 +60,7 @@ def main():
                     help='close PCSX2 normally at the end (resume state when SaveStateOnShutdown is set)')
     a = ap.parse_args()
     os.makedirs(a.outdir, exist_ok=True)
-    presses = [p for p in parse(open(a.script, encoding='utf-8').read()) if p[0] < a.until]
+    presses = [p for p in parse(open(a.script, encoding='utf-8').read(), STICK) if p[0] < a.until]
     events = []
     for start, duration, name in presses:
         events += [(start, name, True), (start + duration, name, False)]

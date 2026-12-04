@@ -10,13 +10,18 @@ the next map step. A hook present from the start (DELAY mode, fires after DELAY 
 arrival script run through the cave and, in about half the runs, left it parked at its op 0x48 for good: no script
 stepped again and the pad did nothing. With L3 held at a settled field: 3 runs out of 3 warped on the same frame.
   python tools/pcsx2_warp_pnach.py MAP,X,Y,Z[,FACING[,ENTRY]] L3 > SLUS-21452_CC96CE93.pnach
+  python tools/pcsx2_warp_pnach.py B:ID[,STAGE[,FLAGS]] L3 > ...   (battle, as --battle: op 0x38 at the next map step)
+A battle points the script pc at the injected `3802 (stage << 16 | id) flags` (the handler yields on it); there is
+no resume afterwards (the script then fetches the zero words after it): for captures up to the return only.
 Only the patch= lines go in Documents/PCSX2/cheats (plus gamesettings [EmuCore] EnableCheats = true); delete both
 after. A run's RAM at the end: tools/pcsx2_vpad_replay.py --close with SaveStateOnShutdown, then
 tools/pcsx2_state_ram.py on the resume state.
 """
 import struct, sys
-v = [int(x, 0) for x in sys.argv[1].split(',')]
-MAP, X, Y, Z = v[:4]; FACING = v[4] if len(v) > 4 else 0; ENTRY = v[5] if len(v) > 5 else 0
+BATTLE = sys.argv[1].upper().startswith('B:')
+v = [int(x, 0) for x in sys.argv[1][2 if BATTLE else 0:].split(',')]
+if BATTLE: MAP = v[0]; STAGE = v[1] if len(v) > 1 else 0; FLAGS = v[2] if len(v) > 2 else 0x01000100
+else: MAP, X, Y, Z = v[:4]; FACING = v[4] if len(v) > 4 else 0; ENTRY = v[5] if len(v) > 5 else 0
 HOLD = len(sys.argv) > 2 and sys.argv[2].upper() == 'L3'   # 'L3': install the hook only while L3 is held, fire at once
 DELAY = 0 if HOLD else int(sys.argv[2]) if len(sys.argv) > 2 else 0
 BASE = 0xc0000
@@ -54,7 +59,11 @@ else:   # DELAY -1: fire while L3 is held (the game's held-button halfword 0x1ca
 emit(addiu('t0', 'zero', 1)); emit(sw('t0', 0x3f0, 't2'))
 emit(sw('s0', 0x3e8, 't2'))                                                                # diag: the interpreter it fired on
 emit(ori('t0', 't2', 4)); emit(sw('t0', 0x604, 's0'))
-emit(lw('t0', 0x18, 's0')); emit(addiu('t0', 't0', -8)); emit(sw('t0', 0x18, 's0'))
+if BATTLE:   # script pc such that blob + 0x20 + 4 * pc = the snippet (32-bit wrap, as the fetch's addu)
+    emit(lw('t0', 0x600, 's0')); emit(addiu('t1', 't2', -0x20)); emit((R['t1'] << 21) | (R['t0'] << 16) | (R['t1'] << 11) | 0x23)
+    emit(srl('t1', 't1', 2)); emit(sw('t1', 0x18, 's0'))
+else:
+    emit(lw('t0', 0x18, 's0')); emit(addiu('t0', 't0', -8)); emit(sw('t0', 0x18, 's0'))
 import os
 for item in filter(None, os.environ.get('POKES', '').split(',')):
     a, val = (int(x, 16) for x in item.split(':'))
@@ -66,8 +75,10 @@ emit(lui('a1', BASE >> 16))
 rest = emit(lq('t0', 0, 'sp')); emit(lq('t1', 16, 'sp')); emit(lq('t2', 32, 'sp')); emit(addiu('sp', 'sp', 48))
 emit(lw('s1', 0, 'a1')); emit(j(0x3ee290)); emit(srl('a2', 's1', 8))
 code[b0] = bne('t0', 'zero', rest - b0 - 1); code[bm] = I(0x04, 't0', 'zero', rest - bm - 1); code[bi] = bne('t0', 's0', rest - bi - 1); code[bl] = I(0x04, 't1', 'zero', rest - bl - 1); code[bh] = bne('t1', 'zero', rest - bh - 1); code[bu] = bne('t1', 'zero', rest - bu - 1); code[b1] = bne('t1', 'zero', rest - b1 - 1) if DELAY >= 0 else I(0x04, 't1', 'zero', rest - b1 - 1)
-snippet = [0x3a07, MAP, ENTRY, X & 0xffffffff, Y & 0xffffffff, Z & 0xffffffff, 0xffffffff, FACING & 0xffffffff]
-lines = [f'[Bozo warp {MAP}]', 'author=VP2S Recomp (parity reference)', f'description=warp to map {MAP} once']
+if BATTLE: snippet = [0x3802, (STAGE << 16) | MAP, FLAGS, 0, 0, 0, 0, 0]
+else: snippet = [0x3a07, MAP, ENTRY, X & 0xffffffff, Y & 0xffffffff, Z & 0xffffffff, 0xffffffff, FACING & 0xffffffff]
+what = f'battle {MAP:#x}' if BATTLE else f'warp to map {MAP}'
+lines = [f'[Bozo {what}]', 'author=VP2S Recomp (parity reference)', f'description={what} once']
 w = lambda a, val: lines.append(f'patch=1,EE,{0x20000000 | a:08X},extended,{val:08X}')
 body = len(snippet) + len(code) + 4
 lines.append(f'patch=1,EE,E0{body + HOLD:02X}0000,extended,{0x00000000 | BASE + 0x3f0:08X}')   # all of it only while the done flag is 0

@@ -17,6 +17,7 @@ public:
     virtual ~MapPanelOwner()=default;
     virtual void drawNativeMapPanel(const NativeMapPanel &)=0;
 };
-void drawMapPanel(const NativeMapPanel &,float dx=0);
+// `place`: the widescreen placement (native_ui_anchor.h) as a matrix; null: as the game drew it.
+void drawMapPanel(const NativeMapPanel &,const float *place=nullptr);
 std::optional<bool> nativeMapPanelInstruction(R5900Context *,Runtime *,uint32_t pc);
 }

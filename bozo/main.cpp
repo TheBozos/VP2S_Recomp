@@ -272,8 +272,13 @@ public:
     void drawNativeHaze(const vp2s::NativeHaze &haze)override{flushDeferredModels();vp2s::drawHaze(haze);
         if(std::getenv("VP2S_BOZO_TRACE_QUEUES"))std::fprintf(stderr,"[vp2s:haze] native object=%x vertices=%zu frame=%llu\n",haze.object,haze.vertices.size(),static_cast<unsigned long long>(native.framesEnded()));}
     void drawNativeMapPanel(const vp2s::NativeMapPanel &panel)override{flushDeferredModels();const auto frame=scene.frameTarget();
-        const float dx=frame?vp2s::uiAnchors().shifts({vp2s::uiBox(panel.vertices.data(),panel.vertices.size())},frame->width,frame->displayWidth())[0].dx:0.f;
-        vp2s::drawMapPanel(panel,dx);}
+        if(!frame){vp2s::drawMapPanel(panel);return;}
+        // Widescreen: the minimap's panel moves with its corner; grown to the whole frame (R2's overall map) it is
+        // stretched to the shown width, as the scene SCISSOR across the frame is.
+        const auto box=vp2s::uiBox(panel.vertices.data(),panel.vertices.size());const float left=2048.f-float(frame->width/2);
+        const bool across=!box.empty() && box.x0<=left && box.x1>=left+float(frame->width);
+        const auto place=across?frameStretch():vp2s::uiShift(vp2s::uiAnchors().shifts({box},frame->width,frame->displayWidth())[0]);
+        vp2s::drawMapPanel(panel,place.data());}
     // A scene SCISSOR (class 1597e0) clips every later draw of the frame, as on the GS; earlier deferred models
     // are drawn first, and the next native frame starts unclipped.
     void setNativeSceneClip(const vp2s::NativeSceneClip &clip)override{flushDeferredModels();const auto target=scene.frameTarget();

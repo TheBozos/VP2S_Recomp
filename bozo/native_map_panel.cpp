@@ -57,12 +57,12 @@ NativeMapPanel nativeMapPanel(Runtime *rt,uint32_t object){
     strip({vertex(x1+2,y0-2,dark,border),vertex(x1,y0,dark,border),vertex(x1+2,y1+2,dark,border),vertex(x1,y1,dark,border)});
     return panel;
 }
-void drawMapPanel(const NativeMapPanel &panel,float dx){
+void drawMapPanel(const NativeMapPanel &panel,const float *place){
     if(panel.vertices.empty())return;
     using Material=bozo::render::Material;
     Material m;m.textured=false;m.directColour=true;m.depthTest=false;m.depthWrite=false;m.blend=Material::Blend::Alpha;
-    const float id[16]={1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,};float shifted[16];std::copy(id,id+16,shifted);shifted[12]=dx;   // dx: widescreen anchor
-    bozo::render::Renderer::instance().draw(m,shifted,panel.vertices.data(),uint32_t(panel.vertices.size()));
+    const float id[16]={1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,};
+    bozo::render::Renderer::instance().draw(m,place?place:id,panel.vertices.data(),uint32_t(panel.vertices.size()));
 }
 std::optional<bool> nativeMapPanelInstruction(R5900Context *c,Runtime *rt,uint32_t pc){
     if(pc!=0x4541b8)return std::nullopt;

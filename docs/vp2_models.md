@@ -446,11 +446,18 @@ software render of the dump (tools/pcsx2_gsrender.py): a faint disc with an
 amber rim. PCSX2's hardware screenshot is dimmer still: its blending is not the
 reference.
 
-Still open: the flare switches on and off at frames that vary from run to run.
-`Renderer::depthAt` reads tiles asynchronously, by wall-clock time. A probe at a
-new position reads nothing until its tiles arrive, and an unread sample counts
-as hidden, so a headless run can show no flare where another run of the same
-frames shows it. The PS2 reads the frame's own Z and uses it one frame later.
+Flare timing is now repeatable in headless runs. `Renderer::depthAt` read tiles
+asynchronously, at the GPU's pace and with wall-clock expiry, so the same
+frames gave a flare on one run and none on the next: one run's probes read 256
+samples, another's 0. Headless runs with captures now switch the engine to
+blocking depth reads (`Renderer::setDepthBlocking`, engine 0.7.28). A probe
+that misses, or that would read an older frame (`depthFrame()`), presents the
+newest published frame once in the capture context and reads its tiles at once.
+Two runs of event 519 now give byte-identical probe logs and captures, and every
+flyover probe reads all 256 samples. The native probe reads the frame before the
+one being built (the PS2 reads the frame it just drew, one frame later). The
+window keeps asynchronous reads: no stall in play. Headless runs without captures
+have no depth, so every sample is hidden, as before.
 Diagnostics:
 - `VP2S_BOZO_TRACE_DEPTH_PROBE` prints each probe's position and how many
   samples it read.

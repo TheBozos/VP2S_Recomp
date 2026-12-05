@@ -841,10 +841,26 @@ public:
         if(std::getenv("VP2S_BOZO_TRACE_QUEUES") && traced++<12)
             std::fprintf(stderr,"[vp2s:screen] native column object=%x column=%u box=%d,%d,%d,%d colour=%08x frame=%llu\n",capture.object,k,s.x0,s.y0,s.x1,s.y1,s.colour,(unsigned long long)native.framesEnded());
     }
+    // Headless runs with captures: probes read the newest published frame's depth at once (blocking reads), so the
+    // same frames give the same lens flares on every run. Set at start-up (main).
+    bool depthByPresent=false;
     bool nativeDepthSample(float gsX,float gsY,uint32_t &gsZ)override{
-        // The frame presented last, read back by tiles (false headless or before
-        // the tile has been read; the probe then counts the sample as hidden).
-        return bozo::render::Renderer::instance().depthAt(gsX,gsY,gsZ);
+        // The window: the frame presented last, read back by tiles one present late (false before the
+        // tile has been read; the probe then counts the sample as hidden). Headless without captures: no
+        // renderer depth, every sample hidden.
+        auto &renderer=bozo::render::Renderer::instance();
+        if(!depthByPresent)return renderer.depthAt(gsX,gsY,gsZ);
+#ifdef VP2S_BOZO_CAPTURE
+        // Headless with captures: the frame published last (the PS2 reads the frame it just drew; the
+        // native probe runs before this frame is drawn). A miss or an older frame's tile: the depthAt
+        // call asked for this point's tiles; one present of that frame reads them, then answer.
+        const auto published=renderer.published();if(!published)return false;
+        if(renderer.depthAt(gsX,gsY,gsZ) && renderer.depthFrame()==published->serial)return true;
+        if(!vp2s::presentNativeFrameForDepth())return false;
+        return renderer.depthAt(gsX,gsY,gsZ) && renderer.depthFrame()==published->serial;
+#else
+        return false;
+#endif
     }
     vp2s::NativeDepthBlurs depthBlurs;
     unsigned depthBlurDraws=0;
@@ -1719,6 +1735,9 @@ int main(int argc,char **argv) {
                     if(!done && frame>=when){done=true;host.native.requestLoad(path);}
                     if(previous)previous(frame,ctx);};}
         }
+#ifdef VP2S_BOZO_CAPTURE
+        if(!windowed && !capturePath.empty()){host.depthByPresent=true;bozo::render::Renderer::instance().setDepthBlocking(true);}
+#endif
         if(const char *slow=std::getenv("VP2S_BOZO_SLOW_FRAMES")){
             // Diagnostic: every game frame that took longer than <ms> of host time (load stalls).
             const double limit=std::stod(slow);auto previous=host.native.onFrame;

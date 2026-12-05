@@ -42,6 +42,15 @@ struct CaptureContext {
 };
 CaptureContext &captureContext(){static CaptureContext context;return context;}
 }
+bool presentNativeFrameForDepth(){
+    auto &renderer=bozo::render::Renderer::instance();const auto frame=renderer.published();
+    if(!frame || frame->batches.empty())return false;
+    const auto width=uint32_t(frame->screen.width),height=uint32_t(frame->screen.height);
+    if(!width || !height || width>2048 || height>2048)return false;
+    captureContext().open(width,height);
+    bozo::render::gl::api().Viewport(0,0,width,height);
+    return renderer.present(0,0,width,height);
+}
 void captureNativeFrame(const std::string &path){
     auto &renderer=bozo::render::Renderer::instance();const auto published=renderer.published(),backdrop=renderer.backdrop();
     const auto frame=published && !published->batches.empty()?published:backdrop;

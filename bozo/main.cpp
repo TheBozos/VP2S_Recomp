@@ -268,6 +268,7 @@ public:
             std::fprintf(stderr,"[vp2s:dof] frame=%llu size=%ux%u gain=%g blocks=%zu glowA=%d thr=%g weight=%g taps=%zu work=%ux%u gains=%g/%g/%g glareB=%d thr=%g in=%g out=%g work=%u rows=%u rotations=%zu\n",
                 static_cast<unsigned long long>(native.framesEnded()),effect.width,effect.height,effect.gain,effect.blocks.size(),effect.glowA,effect.glowThreshold*255.f,effect.glowWeight*128.f,
                 effect.glowTaps.size(),effect.glowWidth,effect.glowHeight,effect.glowLevelGain,effect.glowHorizontal,effect.glowVertical,effect.glareB,effect.glareThreshold*255.f,effect.glareIn,effect.glareOut*128.f,effect.glareWork,effect.glareRows,effect.glareCorners.size());
+        if(std::getenv("VP2S_BOZO_DOF_SKIP"))return;   // diagnostic: the scene before the DOF chain (GS dump comparisons)
         vp2s::drawDof(effect);}
     void drawNativeHaze(const vp2s::NativeHaze &haze)override{flushDeferredModels();vp2s::drawHaze(haze);
         if(std::getenv("VP2S_BOZO_TRACE_QUEUES"))std::fprintf(stderr,"[vp2s:haze] native object=%x vertices=%zu frame=%llu\n",haze.object,haze.vertices.size(),static_cast<unsigned long long>(native.framesEnded()));}
@@ -371,10 +372,46 @@ public:
         deferredModels.clear();deferredOwner=0;
     }
     void drawNativeModel(const vp2s::NativeModelSubmission &submission)override{
+        // Diagnostic only: VP2S_BOZO_DEBUG_BLEND_AD=<ALPHA byte, hex> draws that blend form's model batches as their
+        // destination alpha (white times Ad, the frame's alpha kept): the Ad those passes blend by, against a GS dump's.
+        // VP2S_BOZO_DEBUG_BLEND_SKIP=<ALPHA byte, hex> drops them.
+        static const int blendAd=[]{const char *v=std::getenv("VP2S_BOZO_DEBUG_BLEND_AD");return v?int(std::strtoul(v,nullptr,16)):-1;}();
+        static const int blendSkip=[]{const char *v=std::getenv("VP2S_BOZO_DEBUG_BLEND_SKIP");return v?int(std::strtoul(v,nullptr,16)):-1;}();
+        // VP2S_BOZO_DEBUG_BATCHES=<hex object>:<first>-<last>: that object draws only those batches.
+        static const std::array<uint32_t,3> only=[]{const char *v=std::getenv("VP2S_BOZO_DEBUG_BATCHES");std::array<uint32_t,3> r{0,0,0};
+            if(v){char *e;r[0]=uint32_t(std::strtoul(v,&e,16));if(*e==':'){r[1]=uint32_t(std::strtoul(e+1,&e,10));r[2]=*e=='-'?uint32_t(std::strtoul(e+1,nullptr,10)):r[1];}}return r;}();
+        static const bool vertexAlpha=std::getenv("VP2S_BOZO_DEBUG_VERTEX_ALPHA")!=nullptr;
+        if((only[0] && only[0]==submission.object) || blendAd>=0 || blendSkip>=0 || vertexAlpha){auto copy=submission;
+            if(only[0] && only[0]==submission.object){copy.batches.clear();
+                for(size_t i=only[1];i<=only[2] && i<submission.batches.size();++i)copy.batches.push_back(submission.batches[i]);}
+            std::erase_if(copy.batches,[&](auto &bt){auto &m=bt.material;
+                const int form=m.gsBlend?int(m.blendA|m.blendB<<2|m.blendC<<4|m.blendD<<6):-2;if(form==blendSkip)return true;
+                if(form==blendAd){m.textured=false;m.directColour=true;m.fog=false;m.blendA=0;m.blendB=2;m.blendC=1;m.blendD=2;m.colourMask=7;
+                    for(auto &vx:bt.vertices)vx.rgba=0xffffffffu;}
+                // VP2S_BOZO_DEBUG_VERTEX_ALPHA=<0..255>: the other batches' vertex alpha replaced (arithmetic checks).
+                else if(static const int va=[]{const char *v=std::getenv("VP2S_BOZO_DEBUG_VERTEX_ALPHA");return v?std::atoi(v):-1;}();va>=0)
+                    {for(auto &vx:bt.vertices)vx.rgba=(vx.rgba&0xffffffu)|uint32_t(va)<<24;
+                        if(std::getenv("VP2S_BOZO_DEBUG_TEXTURE_ALPHA_OFF"))m.textureAlpha=false;
+                        if(std::getenv("VP2S_BOZO_DEBUG_FOG_OFF"))m.fog=false;}
+                return false;});
+            drawNativeModelChecked(copy);return;}
+        drawNativeModelChecked(submission);
+    }
+    void drawNativeModelChecked(const vp2s::NativeModelSubmission &submission){
         // Diagnostic only: VP2S_BOZO_DEBUG_HIDE_MODELS=hex[,hex...] skips those model objects' draws (comparisons).
         static const std::set<uint32_t> hidden=[]{std::set<uint32_t> h;if(const char *v=std::getenv("VP2S_BOZO_DEBUG_HIDE_MODELS"))
             for(const char *p=v;*p;){char *e;const auto x=uint32_t(std::strtoul(p,&e,16));if(e==p)break;h.insert(x);p=*e==','?e+1:e;}return h;}();
         if(!hidden.empty() && hidden.contains(submission.object))return;
+        // VP2S_BOZO_TRACE_OBJECTS_AT=<frame>: each submission at that frame, in draw order (object, batches, blend forms).
+        if(static const unsigned long long objectsAt=[]{const char *v=std::getenv("VP2S_BOZO_TRACE_OBJECTS_AT");return v?std::strtoull(v,nullptr,10):~0ull;}();
+           native.framesEnded()==objectsAt){std::string forms;size_t verts=0;
+            for(const auto &bt:submission.batches){verts+=bt.vertices.size();const auto &m=bt.material;
+                forms+=std::format(" {:02x}{}",m.gsBlend?unsigned(m.blendA|m.blendB<<2|m.blendC<<4|m.blendD<<6):0xffu,m.textured?"t":"");}
+            std::fprintf(stderr,"[vp2s:object] frame %llu object %x batches %zu tris %zu forms%s\n",objectsAt,submission.object,submission.batches.size(),verts/3,forms.c_str());}
+        // VP2S_BOZO_DEBUG_ONLY_MODELS=hex[,hex...]: only those objects draw (every native model, particle and procedural draw).
+        static const std::set<uint32_t> onlyObjects=[]{std::set<uint32_t> h;if(const char *v=std::getenv("VP2S_BOZO_DEBUG_ONLY_MODELS"))
+            for(const char *p=v;*p;){char *e;const auto x=uint32_t(std::strtoul(p,&e,16));if(e==p)break;h.insert(x);p=*e==','?e+1:e;}return h;}();
+        if(!onlyObjects.empty() && !onlyObjects.contains(submission.object))return;
         // Diagnostic only: VP2S_BOZO_TRACE_BLEND=1 prints the first uses of each GS blend form (A B C D) by model batches.
         if(static const bool traceBlend=std::getenv("VP2S_BOZO_TRACE_BLEND")!=nullptr;traceBlend){static std::map<unsigned,unsigned> seen;
             for(const auto &bt:submission.batches)if(bt.material.gsBlend){const unsigned form=bt.material.blendA|bt.material.blendB<<2|bt.material.blendC<<4|bt.material.blendD<<6;
@@ -404,7 +441,7 @@ public:
                     std::string t;const auto &M=bt.matrix;
                     for(const auto &vx:bt.vertices){const float w=M[3]*vx.x+M[7]*vx.y+M[11]*vx.z+M[15];
                         const float sx=w?(M[0]*vx.x+M[4]*vx.y+M[8]*vx.z+M[12])/w:0,sy=w?(M[1]*vx.x+M[5]*vx.y+M[9]*vx.z+M[13])/w:0;
-                        t+=std::format(" {:08x}/{:.3f}/{:.2f}/{:.2f}",vx.rgba,vx.fog,sx,sy);}
+                        t+=std::format(" {:08x}/{:.3f}/{:.2f}/{:.2f}/{:.4f}/{:.4f}",vx.rgba,vx.fog,sx,sy,vx.u,vx.v);}
                     std::fprintf(stderr,"[vp2s:verts] frame %llu object %x batch %zu%s\n",static_cast<unsigned long long>(native.framesEnded()),submission.object,i,t.c_str());}}
         if(scene.offscreenTarget()){
             if(submission.shadow || submission.deferUntil)throw std::runtime_error("unported native shadow / deferred model in an offscreen target");

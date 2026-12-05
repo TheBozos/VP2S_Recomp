@@ -46,9 +46,11 @@ class Gs:
     """Tracks register state and emits drawing kicks (prim, vertices, state snapshot)."""
     def __init__(self):
         self.r = {}; self.verts = []; self.prims = []; self.q = 1.0; self.frame = 0
+        self.transfers = 0   # TRXDIR writes: each starts a new host-to-local transfer, even with the same registers
         self.on_tex0 = None   # called with every effective TEX0 (TEX0 itself or TEX0 as TEX2 rewrote it): CLUT loads
     def write(self, reg, val):
         self.r[reg] = val
+        if reg == 0x53: self.transfers += 1
         if reg in (0x16, 0x17):
             # TEX2 rewrites TEX0's PSM, CBP, CPSM, CSM, CSA and CLD (bits 20..25 and 37..63), keeping the rest.
             keep = (1 << 20) - 1 | ((1 << 37) - 1) & ~(((1 << 26) - 1) & ~((1 << 20) - 1))

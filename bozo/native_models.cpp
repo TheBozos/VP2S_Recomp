@@ -1119,8 +1119,8 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
             std::fprintf(stderr,"[vp2s:model-empty] object=%x mesh=%u/%x vertices=%zu guarded=%u culled=%u textured=%u blend=%u/%u%u%u%u class=%x\n",
                 object,i,mesh,m.vertices.size(),guarded,culled,material[1],material[0],material[7],material[8],material[9],material[10],word(object));
         if(traceModels && !batch.vertices.empty()){
-            double tex[3]{},col[4]{};float x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
-            if(batch.texture){for(auto v:batch.texture->rgba)for(unsigned c=0;c<3;++c)tex[c]+=(v>>(8*c))&255;for(auto &t:tex)t/=double(batch.texture->rgba.size());}
+            double tex[4]{},col[4]{};float x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+            if(batch.texture){for(auto v:batch.texture->rgba)for(unsigned c=0;c<4;++c)tex[c]+=(v>>(8*c))&255;for(auto &t:tex)t/=double(batch.texture->rgba.size());}
             for(const auto &v:batch.vertices){for(unsigned c=0;c<4;++c)col[c]+=(v.rgba>>(8*c))&255;
                 const auto &M=batch.matrix;const float w=M[3]*v.x+M[7]*v.y+M[11]*v.z+M[15];if(w<=0)continue;
                 const float sx=(M[0]*v.x+M[4]*v.y+M[8]*v.z+M[12])/w,sy=(M[1]*v.x+M[5]*v.y+M[9]*v.z+M[13])/w;
@@ -1128,8 +1128,8 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
             for(auto &c:col)c/=double(batch.vertices.size());
             uint32_t tag=0,index=0,slot=0,part=0;
             if(material[1] && block){slot=uint32_t(value<int32_t>(rt,block+0x98));const auto ix=value<int16_t>(rt,manager+0x2670+2*slot);tag=word(manager+0x1008+16*ix);index=word(manager+8+16*ix);part=word(block+0x9c);}
-            std::fprintf(stderr,"[vp2s:model] object=%x mesh=%u/%x block=%x mode=%u tfx=%u tex=%08x:%x part=%u texmean=%.0f,%.0f,%.0f rgba=%.0f,%.0f,%.0f,%.0f box=%.0f,%.0f,%.0f,%.0f tris=%zu algs=",
-                object,i,mesh,block,material[4],material[3],tag,index,part,tex[0],tex[1],tex[2],col[0],col[1],col[2],col[3],x0,y0,x1,y1,batch.vertices.size()/3);
+            std::fprintf(stderr,"[vp2s:model] object=%x mesh=%u/%x block=%x mode=%u tfx=%u tex=%08x:%x part=%u texmean=%.0f,%.0f,%.0f,%.0f tcc=%d rgba=%.0f,%.0f,%.0f,%.0f box=%.0f,%.0f,%.0f,%.0f tris=%zu algs=",
+                object,i,mesh,block,material[4],material[3],tag,index,part,tex[0],tex[1],tex[2],tex[3],int(batch.material.textureAlpha),col[0],col[1],col[2],col[3],x0,y0,x1,y1,batch.vertices.size()/3);
             for(auto a:m.algorithms)std::fprintf(stderr,"%d.",a);
             std::fprintf(stderr," obj=%.2f,%.2f,%.2f amb=%.2f,%.2f,%.2f class=%x o66=%u m3f=%u m57=%u blend=%u/%u%u%u%u\n",objectColour[0],objectColour[1],objectColour[2],ambient[0],ambient[1],ambient[2],
                 word(object),byte(object+0x66),byte(model+0x3f),byte(model+0x57),material[0],material[7],material[8],material[9],material[10]);}

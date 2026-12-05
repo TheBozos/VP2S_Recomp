@@ -24,6 +24,9 @@ adds that subfolder itself): DIR/PCSX2/inis/PCSX2.ini (a copy of yours with Setu
 Bios folder, a memory card of the instance's own, and NO pad bindings, [InputSources] SDL = false), the lines here in
 DIR/PCSX2/cheats/SERIAL_CRC.pnach and DIR/PCSX2/gamesettings/SERIAL_CRC.ini with [EmuCore] EnableCheats = true. No
 device is shared, so the instances neither see the user's pad nor each other's inputs.
+The output starts with a [name] header: PCSX2 then applies the lines only when the gamesettings ini also has
+[Cheats] Enable = <that name> (JC2). Lines without a header (grep '^patch=') always apply. PCSX2 does not apply the
+lines again after a -statefile load (TTA): boot runs are fine; after a state load, write the words through PINE.
 """
 import argparse, os, struct, sys
 sys.path.insert(0, os.path.dirname(__file__))

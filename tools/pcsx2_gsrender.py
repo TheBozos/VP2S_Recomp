@@ -106,8 +106,10 @@ class Render:
         dbp, dbw, dpsm = (bb >> 32) & 0x3fff, (bb >> 48) & 0x3f, (bb >> 56) & 0x3f
         dx, dy = (pos >> 32) & 0x7ff, (pos >> 48) & 0x7ff
         w, h = reg & 0xfff, (reg >> 32) & 0xfff
-        if self.trx is None or self.trx[0] != (bb, pos, reg):
-            self.trx = [(bb, pos, reg), 0]; self.carry = b''
+        # A transfer continues over IMAGE packets until the next TRXDIR: two uploads with the same registers (VP2 streams
+        # same-size model textures through one block, e.g. 35327076:8a5 then 39317076:1217 at 3180) are two transfers.
+        if self.trx is None or self.trx[0] != (bb, pos, reg, gs.transfers):
+            self.trx = [(bb, pos, reg, gs.transfers), 0]; self.carry = b''
         k = self.trx[1]
         mem32 = self.mem.view(np.uint32)
         if dpsm == 0:
@@ -209,8 +211,12 @@ class Render:
 
     # ---- rasterization ------------------------------------------------------------------------------------------
     def draw(self, p):
+        self.nprim = getattr(self, 'nprim', -1) + 1   # primitives drawn so far (every buffer): --stop-prim's index when one frame is drawn
         t = p['type']
         if t not in (3, 4, 5, 6): return
+        # SKIPRANGE=a-b[,c-d]: leave out those primitives (frame indices), e.g. one object's later layers, to compare with a
+        # native capture that draws everything else.
+        if os.environ.get('SKIPRANGE') and any(int(a) <= self.nprim < int(b) for a, b in (r.split('-') for r in os.environ['SKIPRANGE'].split(','))): return
         ofx, ofy = (p['xyoff'] & 0xffff) / 16, ((p['xyoff'] >> 32) & 0xffff) / 16
         V = p['verts']
         xs = np.array([q['x'] - ofx for q in V]); ys = np.array([q['y'] - ofy for q in V])

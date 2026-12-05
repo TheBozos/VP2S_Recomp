@@ -61,6 +61,7 @@ def main():
     ap.add_argument('--close', action='store_true',
                     help='close PCSX2 normally at the end (resume state when SaveStateOnShutdown is set)')
     ap.add_argument('--datapath', help='PCSX2 -datapath: an instance folder of its own (ini, cheats, cards)')
+    ap.add_argument('--iso', default=ISO, help='the disc image (default: VP2 USA)')
     ap.add_argument('--no-pad', action='store_true',
                     help='no virtual pad: the inputs come from tools/pcsx2_pad_pnach.py inside the game (SCRIPT may be -)')
     a = ap.parse_args()
@@ -78,7 +79,7 @@ def main():
         if pad: time.sleep(1)
         boot = ['-statefile', a.state] if a.state else ['-fastboot']
         data = ['-datapath', a.datapath, '-batch', '-nofullscreen'] if a.datapath else []
-        proc = subprocess.Popen([PCSX2, *data, *boot, '--', ISO]); t0 = time.perf_counter()
+        proc = subprocess.Popen([PCSX2, *data, *boot, '--', a.iso]); t0 = time.perf_counter()
         held, h = set(), None
         try:
             for frame, name, down in events:

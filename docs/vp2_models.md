@@ -346,3 +346,36 @@ append `135:LEFT/12000` after the normal opening-skip presses. The probe uses it
 card tree and no host input. `PS2X_WINDOW_OFFSCREEN=1` creates its window hidden,
 disables focus-on-show, moves it off-screen, then reveals it without activation.
 This avoids the startup focus incident caught by the probe's foreground guard.
+
+### Clipping program sets: crossing triangles are cut, not rejected (2026-12-05)
+
+The rejection above holds for some objects only. Builder `23a950` picks the object's VU1
+program set from global `+0x517`, model `+0x57`, object `+0x66` and model `+0x3F`. With
+`+0x517` and `+0x57` clear:
+
+| object +0x66 | model +0x3F | set | guard handling |
+|---|---|---|---|
+| 0 | any | 0 | no `clipw` at all |
+| 1 | 1 | 1 | polygon clipper (0x1cd8: `fcset 0`, `clipw` of the three vertices, `fcget`, one pass per guard plane) |
+| 1 | 0 | 2 | rejection: an outside vertex gets ADC (w 0x8ff0), the GS skips the triangle |
+
+The other settings pick builds with the same pattern: sets 0xC / 0xF clip like 1, and sets
+0xD / 0x10 reject like 2.
+
+Native drawing now keeps a crossing triangle of a clipping object, and drops it only when
+all three vertices are outside the same guard plane (per-plane CLIPW bits). The GPU then cuts
+it, which gives the same picture inside the screen.
+
+Found in story event 550 (chapter 5, Rufus and Alicia under the stained-glass windows).
+
+- **What PCSX2 showed:** light shafts across the whole room.
+- **What native showed:** the shafts only on the upper-left wall.
+- **The objects:** class `1546d0` (`111a250` and its siblings, additive ALPHA 0x48, PSMT4 textures, vertex alpha
+  0x59 / 0x20).
+- **The PCSX2 GS dump:** the shaft triangles reach the GS with vertices exactly on the guard planes (x 3 and 4093),
+  so the PS2 cut them.
+
+| shafts' brightness (frame mean) | before | after |
+|---|---|---|
+| native | 5.7 | 18.7 |
+| GS replay of the PCSX2 dump | 17.8 | 17.8 |

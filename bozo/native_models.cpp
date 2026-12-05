@@ -1031,7 +1031,8 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
             const auto &uvk=liveUv.empty()?std::array<float,2>{v.uv[0],v.uv[1]}:liveUv[k];
             p=skinned(k,p,1);n=skinned(k,n,0);auto &vout=vertices[k];vout.x=p[0];vout.y=p[1];vout.z=p[2];vout.u=uvk[0]+scroll[0];vout.v=uvk[1]+scroll[1];
             const auto clip=apply(screen,{p[0],p[1],p[2],1}),g=apply(guard,{p[0],p[1],p[2],1});projected.push_back(clip);
-            outside.push_back(std::fabs(g[0])>std::fabs(g[3]) || std::fabs(g[1])>std::fabs(g[3]) || std::fabs(g[2])>std::fabs(g[3]));
+            {const float aw=std::fabs(g[3]);uint8_t code=0;for(unsigned c=0;c<3;++c)code|=uint8_t((g[c]>aw?1u:0u)<<(2*c) | (g[c]<-aw?2u:0u)<<(2*c));
+             outside.push_back(code);}   // one bit per guard plane (+x -x +y -y +z -z): CLIPW's flags
             if(mat.fog && clip[3]>0)vout.fog=std::clamp(camera->fog[0]+camera->fog[1]/clip[3],0.0f,255.0f)/255;
             std::array<float,3> e{eye[0]-p[0],eye[1]-p[1],eye[2]-p[2]};const auto length=std::sqrt(dot(e,e));
             if(m.has(36)){const float d=dot(n,e),inv=length?1/length:0;std::array<float,3> reflection{2*d*n[0]-e[0],2*d*n[1]-e[1],2*d*n[2]-e[2]},view{};
@@ -1100,16 +1101,24 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
             std::vector<std::array<float,3>> positions(vertices.size());for(size_t k=0;k<vertices.size();++k)positions[k]={vertices[k].x,vertices[k].y,vertices[k].z};
             nativeShadowPrisms(positions,m.strips,shadowLight,matrix,shadowFlat,o.shadowIncrement,o.shadowDecrement,shadowPoint);return;}
         const bool cull=(block?word(block+0x90)==0:bool(material[5])) && !byte(object+0x210);size_t first=0;unsigned guarded=0,culled=0;
+        // The guard volume (rows 85..88). Builder 23a950 picks the VU1 program set from object +66 and model +3f (with
+        // +517 / model +57 choosing among equivalent builds): +66 with +3f (sets 1, c, f) runs the polygon clipper
+        // (0x1cd8: fcset / clipw / fcget, then one pass per guard plane), so a triangle crossing the guard reaches the
+        // GS cut at the planes (event 550's light shafts: vertices at x 3 / 4093) and only a triangle wholly outside one
+        // plane is lost; the other sets give a crossing triangle's vertex ADC (0x8ff0) and the GS skips it (Soul Street).
+        // A kept crossing triangle is cut by the GPU, the same picture inside the screen.
+        const bool clipper=byte(object+0x66) && byte(model+0x3f);
+        const auto rejected=[&](std::initializer_list<size_t> ix){uint8_t any=0,all=0x3f;for(auto k:ix){any|=outside[k];all&=outside[k];}return clipper?all!=0:any!=0;};
         batch.vertices.reserve(m.vertices.size()*3);
         if(material[6]&6){
             // The GS's LINE STRIP (each vertex continues the line) or LINE (pairs), one pixel wide.
             mat.lines=true;const bool strip=material[6]&2;
             for(auto length:m.strips){for(unsigned k=1;k<length;k+=strip?1:2){const auto a=first+k-1,b=first+k;
-                if(outside[a] || outside[b]){++guarded;continue;}batch.vertices.push_back(vertices[a]);batch.vertices.push_back(vertices[b]);
+                if(rejected({a,b})){++guarded;continue;}batch.vertices.push_back(vertices[a]);batch.vertices.push_back(vertices[b]);
                 if(secondPass || projector || embossRoutine){emitted.push_back(uint32_t(a));emitted.push_back(uint32_t(b));}}first+=length;}
         }else
         for(auto length:m.strips){for(unsigned k=2;k<length;++k){const auto a=first+k-2,b=first+k-1,c=first+k;
-            if(outside[a] || outside[b] || outside[c]){++guarded;continue;}
+            if(rejected({a,b,c})){++guarded;continue;}
             if(cull && projected[a][3]>0 && projected[b][3]>0 && projected[c][3]>0){const auto &p=projected[a],&q=projected[b],&r=projected[c];
                 const float area=(p[0]/p[3]-q[0]/q[3])*(q[1]/q[3]-r[1]/r[3])-(p[1]/p[3]-q[1]/q[3])*(q[0]/q[3]-r[0]/r[3]);
                 if(!std::signbit(area*((k&1)?-1.0f:1.0f))){++culled;continue;}}

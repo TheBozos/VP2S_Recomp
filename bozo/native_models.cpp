@@ -843,6 +843,9 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
         NativeModelBatch batch;batch.matrix=matrix;auto &mat=batch.material;bool feedbackTexture=false;
         mat.alphaBlend=material[0];mat.blend=mat.alphaBlend?bozo::render::Material::Blend::Alpha:bozo::render::Material::Blend::Opaque;
         if(mat.alphaBlend){mat.gsBlend=true;mat.blendA=material[7];mat.blendB=material[8];mat.blendC=material[9];mat.blendD=material[10];mat.blendFix=0x80;}
+        // Without ABE the GS still writes As (texel x vertex alpha) into the frame: a later Cs x Ad pass reads it (event
+        // 534's Gungnir glow, ALPHA 0x58, over the spear's own alpha ~0x16 on the PS2, 0x80 when this wrote 1.0).
+        else mat.frameAlpha=true;
         mat.alphaTest=true;mat.depthWrite=!mat.alphaBlend || palette;mat.textureAlpha=material[2];
         mat.textureFunction=static_cast<bozo::render::Material::TextureFunction>(material[3]);
         // PRIM.FGE is set by the game in the vertices' GIF tag in the block in EE
@@ -919,6 +922,7 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
         thread_local std::vector<std::array<float,3>> shellP,shellN;thread_local std::vector<std::array<float,4>> shellFactor;
         if(shellRoutine){shellP.assign(m.vertices.size(),{});shellN.assign(m.vertices.size(),{});shellFactor.assign(m.vertices.size(),{});}
         if(projector){projectedUv.assign(m.vertices.size(),{});projectedRgba.assign(m.vertices.size(),0);}projected.clear();projected.reserve(m.vertices.size());outside.clear();outside.reserve(m.vertices.size());
+        thread_local std::vector<float> nearSide;nearSide.clear();nearSide.reserve(m.vertices.size());   // guard z + w
         // The vertex loop's lighting factor at position p, normal n (its own e = eye - p): the shell redraws (12 / 14) light
         // their moved vertices the same way, as the VU's redraw (08b8) runs the lighting again.
         // The VU saturates an overflow at +-max instead of infinity: the specular term squared power times
@@ -1032,7 +1036,7 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
             p=skinned(k,p,1);n=skinned(k,n,0);auto &vout=vertices[k];vout.x=p[0];vout.y=p[1];vout.z=p[2];vout.u=uvk[0]+scroll[0];vout.v=uvk[1]+scroll[1];
             const auto clip=apply(screen,{p[0],p[1],p[2],1}),g=apply(guard,{p[0],p[1],p[2],1});projected.push_back(clip);
             {const float aw=std::fabs(g[3]);uint8_t code=0;for(unsigned c=0;c<3;++c)code|=uint8_t((g[c]>aw?1u:0u)<<(2*c) | (g[c]<-aw?2u:0u)<<(2*c));
-             outside.push_back(code);}   // one bit per guard plane (+x -x +y -y +z -z): CLIPW's flags
+             outside.push_back(code);nearSide.push_back(g[2]+g[3]);}   // one bit per guard plane (+x -x +y -y +z -z): CLIPW's flags
             if(mat.fog && clip[3]>0)vout.fog=std::clamp(camera->fog[0]+camera->fog[1]/clip[3],0.0f,255.0f)/255;
             std::array<float,3> e{eye[0]-p[0],eye[1]-p[1],eye[2]-p[2]};const auto length=std::sqrt(dot(e,e));
             if(m.has(36)){const float d=dot(n,e),inv=length?1/length:0;std::array<float,3> reflection{2*d*n[0]-e[0],2*d*n[1]-e[1],2*d*n[2]-e[2]},view{};
@@ -1106,24 +1110,62 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
         // (0x1cd8: fcset / clipw / fcget, then one pass per guard plane), so a triangle crossing the guard reaches the
         // GS cut at the planes (event 550's light shafts: vertices at x 3 / 4093) and only a triangle wholly outside one
         // plane is lost; the other sets give a crossing triangle's vertex ADC (0x8ff0) and the GS skips it (Soul Street).
-        // A kept crossing triangle is cut by the GPU, the same picture inside the screen.
+        // A kept crossing triangle is cut by the GPU at x / y (the same picture inside the screen), but the GPU clips depth
+        // only at w = 0. The clipper's passes are -z (its first: masks 0x20 / 0x800, Q = (z + w) / difference), -x, +x, -y, +y;
+        // no +z. The -z cut is done here (event 548's floor: z = w - 20, the near cut at w 10), or the floor between the
+        // camera and the near plane covered the screen as a band.
         const bool clipper=byte(object+0x66) && byte(model+0x3f);
         const auto rejected=[&](std::initializer_list<size_t> ix){uint8_t any=0,all=0x3f;for(auto k:ix){any|=outside[k];all&=outside[k];}return clipper?all!=0:any!=0;};
+        static const bool noDepthCut=std::getenv("VP2S_BOZO_DEBUG_NO_DEPTH_CUT");   // diagnostic only: the GPU's w = 0 clip alone
+        unsigned depthCut=0;
+        const auto crossesDepth=[&](std::initializer_list<size_t> ix){if(clipper && !noDepthCut)for(auto k:ix)if(outside[k]&0x20){++depthCut;return true;}return false;};
+        const auto nearCut=[&](size_t a,size_t b){const float da=nearSide[a],db=nearSide[b];return std::clamp(std::fabs(da)/std::fabs(da-db),0.0f,1.0f);};
+        // The point at t (0 = a, 1 = b) on edge a-b, interpolated as the clipper does in clip space, appended to every per-vertex list.
+        const auto between=[&](size_t a,size_t b,float t)->size_t{
+            const auto mix=[t](float x,float y){return x+(y-x)*t;};
+            const auto mixRgba=[&](uint32_t x,uint32_t y){uint32_t r=0;for(unsigned c=0;c<4;++c)r|=uint32_t(std::lround(mix(float((x>>8*c)&0xff),float((y>>8*c)&0xff))))<<8*c;return r;};
+            const auto va=vertices[a],vb=vertices[b];bozo::render::Vertex v=va;
+            v.x=mix(va.x,vb.x);v.y=mix(va.y,vb.y);v.z=mix(va.z,vb.z);v.u=mix(va.u,vb.u);v.v=mix(va.v,vb.v);v.fog=mix(va.fog,vb.fog);v.q=mix(va.q,vb.q);v.rgba=mixRgba(va.rgba,vb.rgba);
+            std::array<float,4> pc{};for(unsigned c=0;c<4;++c)pc[c]=mix(projected[a][c],projected[b][c]);
+            if(mat.fog && pc[3]>0)v.fog=std::clamp(camera->fog[0]+camera->fog[1]/pc[3],0.0f,255.0f)/255;
+            const float d=mix(nearSide[a],nearSide[b]);
+            vertices.push_back(v);projected.push_back(pc);outside.push_back(0);nearSide.push_back(d);
+            if(secondPass){const std::array<float,2> uv{mix(passUv[a][0],passUv[b][0]),mix(passUv[a][1],passUv[b][1])};const auto rgba=mixRgba(passRgba[a],passRgba[b]);passUv.push_back(uv);passRgba.push_back(rgba);}
+            if(projector){const std::array<float,2> uv{mix(projectedUv[a][0],projectedUv[b][0]),mix(projectedUv[a][1],projectedUv[b][1])};const auto rgba=mixRgba(projectedRgba[a],projectedRgba[b]);projectedUv.push_back(uv);projectedRgba.push_back(rgba);}
+            if(!embossUv.empty()){const std::array<float,2> uv{mix(embossUv[a][0],embossUv[b][0]),mix(embossUv[a][1],embossUv[b][1])};embossUv.push_back(uv);}
+            return vertices.size()-1;};
+        const auto emit=[&](size_t k){batch.vertices.push_back(vertices[k]);if(secondPass || projector || embossRoutine)emitted.push_back(uint32_t(k));};
         batch.vertices.reserve(m.vertices.size()*3);
         if(material[6]&6){
             // The GS's LINE STRIP (each vertex continues the line) or LINE (pairs), one pixel wide.
             mat.lines=true;const bool strip=material[6]&2;
-            for(auto length:m.strips){for(unsigned k=1;k<length;k+=strip?1:2){const auto a=first+k-1,b=first+k;
-                if(rejected({a,b})){++guarded;continue;}batch.vertices.push_back(vertices[a]);batch.vertices.push_back(vertices[b]);
-                if(secondPass || projector || embossRoutine){emitted.push_back(uint32_t(a));emitted.push_back(uint32_t(b));}}first+=length;}
+            for(auto length:m.strips){for(unsigned k=1;k<length;k+=strip?1:2){size_t a=first+k-1,b=first+k;
+                if(rejected({a,b})){++guarded;continue;}
+                if(crossesDepth({a,b})){const bool outA=outside[a]&0x20,outB=outside[b]&0x20;
+                    if(outA && outB){++guarded;continue;}
+                    if(outA)a=between(a,b,nearCut(a,b));else b=between(a,b,nearCut(a,b));}
+                emit(a);emit(b);}first+=length;}
         }else
         for(auto length:m.strips){for(unsigned k=2;k<length;++k){const auto a=first+k-2,b=first+k-1,c=first+k;
             if(rejected({a,b,c})){++guarded;continue;}
-            if(cull && projected[a][3]>0 && projected[b][3]>0 && projected[c][3]>0){const auto &p=projected[a],&q=projected[b],&r=projected[c];
-                const float area=(p[0]/p[3]-q[0]/q[3])*(q[1]/q[3]-r[1]/r[3])-(p[1]/p[3]-q[1]/q[3])*(q[0]/q[3]-r[0]/r[3]);
-                if(!std::signbit(area*((k&1)?-1.0f:1.0f))){++culled;continue;}}
-            batch.vertices.push_back(vertices[a]);batch.vertices.push_back(vertices[(k&1)?c:b]);batch.vertices.push_back(vertices[(k&1)?b:c]);
-            if(secondPass || projector || embossRoutine){emitted.push_back(uint32_t(a));emitted.push_back(uint32_t((k&1)?c:b));emitted.push_back(uint32_t((k&1)?b:c));}}first+=length;}
+            // Drawn order: a strip's odd triangles swap b and c so every triangle keeps one winding.
+            const size_t o1=(k&1)?c:b,o2=(k&1)?b:c;
+            const auto facesAway=[&](size_t x,size_t y,size_t z){const auto &p=projected[x],&q=projected[y],&r=projected[z];
+                if(!(p[3]>0 && q[3]>0 && r[3]>0))return false;
+                const float area=(p[0]/p[3]-q[0]/q[3])*(q[1]/q[3]-r[1]/r[3])-(p[1]/p[3]-q[1]/q[3])*(q[0]/q[3]-r[0]/r[3]);return !std::signbit(area);};
+            if(crossesDepth({a,b,c})){
+                thread_local std::vector<size_t> polygon,cut;polygon.assign({a,o1,o2});
+                cut.clear();
+                for(size_t j=0;j<polygon.size();++j){const auto p=polygon[j],q=polygon[(j+1)%polygon.size()];const bool inP=!(outside[p]&0x20),inQ=!(outside[q]&0x20);
+                    if(inP)cut.push_back(p);
+                    if(inP!=inQ)cut.push_back(between(p,q,nearCut(p,q)));}
+                polygon.swap(cut);
+                if(polygon.size()<3){++guarded;continue;}
+                if(cull && facesAway(polygon[0],polygon[1],polygon[2])){++culled;continue;}
+                for(size_t j=1;j+1<polygon.size();++j){emit(polygon[0]);emit(polygon[j]);emit(polygon[j+1]);}
+                continue;}
+            if(cull && facesAway(a,o1,o2)){++culled;continue;}
+            emit(a);emit(o1);emit(o2);}first+=length;}
         if(traceModels && batch.vertices.empty())
             std::fprintf(stderr,"[vp2s:model-empty] object=%x mesh=%u/%x vertices=%zu guarded=%u culled=%u textured=%u blend=%u/%u%u%u%u class=%x\n",
                 object,i,mesh,m.vertices.size(),guarded,culled,material[1],material[0],material[7],material[8],material[9],material[10],word(object));
@@ -1140,8 +1182,8 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
             std::fprintf(stderr,"[vp2s:model] object=%x mesh=%u/%x block=%x mode=%u tfx=%u tex=%08x:%x part=%u texmean=%.0f,%.0f,%.0f,%.0f tcc=%d rgba=%.0f,%.0f,%.0f,%.0f box=%.0f,%.0f,%.0f,%.0f tris=%zu algs=",
                 object,i,mesh,block,material[4],material[3],tag,index,part,tex[0],tex[1],tex[2],tex[3],int(batch.material.textureAlpha),col[0],col[1],col[2],col[3],x0,y0,x1,y1,batch.vertices.size()/3);
             for(auto a:m.algorithms)std::fprintf(stderr,"%d.",a);
-            std::fprintf(stderr," obj=%.2f,%.2f,%.2f amb=%.2f,%.2f,%.2f class=%x o66=%u m3f=%u m57=%u blend=%u/%u%u%u%u\n",objectColour[0],objectColour[1],objectColour[2],ambient[0],ambient[1],ambient[2],
-                word(object),byte(object+0x66),byte(model+0x3f),byte(model+0x57),material[0],material[7],material[8],material[9],material[10]);}
+            std::fprintf(stderr," obj=%.2f,%.2f,%.2f amb=%.2f,%.2f,%.2f class=%x o66=%u m3f=%u m57=%u blend=%u/%u%u%u%u depthcut=%u\n",objectColour[0],objectColour[1],objectColour[2],ambient[0],ambient[1],ambient[2],
+                word(object),byte(object+0x66),byte(model+0x3f),byte(model+0x57),material[0],material[7],material[8],material[9],material[10],depthCut);}
         std::vector<std::pair<int,NativeModelBatch>> extra;
         if(secondPass && !batch.vertices.empty()){
             // A pass 2 weighted by the target's alpha (ALPHA C = Ad: an eye's gold glint, ALPHA 0x58 Cs Ad + Cd) reads what an

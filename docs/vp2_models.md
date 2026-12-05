@@ -379,3 +379,27 @@ Found in story event 550 (chapter 5, Rufus and Alicia under the stained-glass wi
 |---|---|---|
 | native | 5.7 | 18.7 |
 | GS replay of the PCSX2 dump | 17.8 | 17.8 |
+
+#### The near plane: cut on the CPU
+
+The GPU cuts x and y like the guard planes do, but it clips depth only at w = 0, because the
+shader's z is the GS depth, not the guard row. The PS2 clipper also cuts at the guard's z
+planes (z + w >= 0, w - z >= 0). Native drawing now cuts a kept crossing triangle (or line)
+at those two planes itself, interpolating the new vertices in object space along with every
+per-vertex pass list: UVs, colours, the second pass, the projected texture and the UV shift.
+
+Found in story event 548 (Lezard under the light). The floor object `c8c540` belongs to the
+clipping set, and its guard row is z = w - 20, so the near cut sits at w = 10. One vertex was
+behind the camera (w -20.7). The floor between the camera and the near plane appeared as a
+beige band across the wide shot. PCSX2 shows no band, and neither does native after the cut.
+
+### Unblended passes keep their alpha in the frame (2026-12-05)
+
+With ABE off the GS still writes As (texel alpha x vertex alpha) into the frame's alpha. A
+later pass that blends with Cs x Ad reads that value. Native drawing used to mark an
+unblended model pass opaque, so the engine wrote alpha 1.0. Such passes now set
+`Material::frameAlpha`, which keeps the source alpha.
+
+Found in story event 534: the Gungnir glow (ALPHA 0x58) is drawn over the spear. The spear
+writes alpha of about 0x16 on the PS2 (PCSX2 GS dump, glow prims 15647-15790). With 0x80 in
+the frame, native added the glow at full strength.

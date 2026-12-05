@@ -68,14 +68,18 @@ void drawFeedbackCopy(const NativeFeedbackCopy &copy){
     }
     renderer.draw(material,id,vertices,6);
     if(copy.mode){
-        material.fromFrame=0;material.source=0;material.nearest=true;
+        material.fromFrame=0;material.source=0;material.nearest=true;material.frameAlpha=true;
         const auto black=[&](float x0,float y0,float x1,float y1){
             bozo::render::Vertex border[6];for(unsigned i=0;i<6;++i){auto &v=border[i];
                 v.x=2048-copy.frame->displayWidth()/2+(x0+(x1-x0)*xy[i][0])*copy.frame->displayWidth();
-                v.y=2048-copy.frame->height/2+(y0+(y1-y0)*xy[i][1])*copy.frame->height;v.rgba=0x80000000;}
+                v.y=2048-copy.frame->height/2+(y0+(y1-y0)*xy[i][1])*copy.frame->height;v.rgba=0;}
             renderer.draw(material,id,border,6);
         };
-        // Original mode 1 closes a black line around (-1,-1)..(w-1,h-1).
+        // Mode 1 closes a line of RGBA 0 around the image's outer texels (0,0)..(w-1,h-1) (PCSX2 dump, event 519
+        // frame 5640: a CT16 line strip after the copy). Its samplers clamp, and TEXA AEM = 1 with alpha test
+        // GREATER 0 makes that black texel transparent: screen UVs past the image are discarded, not smeared.
+        // Drawn opaque black it striped the forest flyover (left edge colours) and stepped it black (right edge).
+        black(0,0,1.f/copy.width,1);black(0,0,1,1.f/copy.height);
         black(1-1.f/copy.width,0,1,1);black(0,1-1.f/copy.height,1,1);
     }
 }

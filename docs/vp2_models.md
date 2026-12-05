@@ -426,11 +426,16 @@ boundaries:
   (event 519, frame 5640) writes CLAMP_1 = 0xfffffff5 before each feedback
   draw's TEX0. Model textures use REPEAT.
 
-Still open: in event 519's forest flyover, the feedback objects of class 1546d0
-draw brown stripes at the left and black steps at the right. The clamp alone
-does not change that frame. Candidates are TEXA AEM = 1 (a black texel is
-transparent on the GS) and the feedback image's content (the PS2 makes it with a
-CT32/CT16 reinterpreting copy at FBP 0x18c). Lens flares in events 504 and 519
+Event 519's forest flyover stripes are fixed. The feedback objects of class
+1546d0 drew brown stripes at the left and black steps at the right. Mode 1
+copies the scene 1:1 into a CT16 512x512 image at FBP 0x18c. It then draws a
+line strip of RGBA 0 around the image's outer texels (0,0)..(511,511). The
+draws sample it with CLAMP, bilinear, TEXA AEM = 1 and alpha test GREATER 0, so
+a screen UV past the image lands on a transparent texel and is discarded.
+Native drew only the right and bottom border lines, and drew them opaque black:
+clamped UVs showed the left-edge colours as stripes and the right edge as black
+steps. `drawFeedbackCopy` now draws all four border lines with alpha 0
+(frameAlpha). Every flyover frame is 1-3 closer to PCSX2. Lens flares in events 504 and 519
 are brighter than in PCSX2 and switch on and off at different frames. The
 likely cause is the 16x16 depth probe, which native fills from the depth of the
 last presented frame.

@@ -198,6 +198,10 @@ int main(){try{
         c.r[3].ud[0]+=16;reject();c.r[3].ud[0]-=16;c.r[2].ud[0]+=4;reject();c.r[2].ud[0]-=4;
         for(auto at:{0x180000u,0x1fff070u})for(auto bits:{0x7fc00000u,1u,0x7f000000u}){
             if(at==0x1fff070u && bits==1u)continue; // a denormal point lane reads as zero (ps2f); the terrain cases cover it
+            if(at==0x1fff070u){ // a far or exponent-255 point runs with PS2 rules (event 519); only the matrix is checked
+                put(r,at,bits);const auto before=c;bool bad=false;
+                try{vp2s::nativeMathInstruction(r.memory.flat(),&c,&r,0x3e7f34);}catch(const std::runtime_error &){bad=true;}
+                check(!bad);c=before;put(r,at,0u);continue;}
             put(r,at,bits);reject();put(r,at,0u);}
     }
     a.setFunctions(terrain_reference_function_table,terrain_reference_function_count,terrain_reference_resume_table,terrain_reference_resume_count);

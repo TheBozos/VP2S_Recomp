@@ -2,6 +2,7 @@
 #include "bozo/runtime.h"
 #include "native_state.h"
 #include <map>
+#include <string>
 #include <optional>
 #include <tuple>
 #include <vector>
@@ -24,12 +25,18 @@ class NativeAssets {
     std::map<uint32_t,Decode> jobs;
     std::map<uint32_t,uint32_t> steps;
     std::vector<Range> decoded; // Parts published since the last takeDecoded (not saved: drained at once).
+    struct Retired {uint32_t begin,end;AssetOrigin origin;std::vector<uint8_t> bytes;};
+    std::vector<Retired> retired; // Freed parts with their bytes at the free (newest last; not saved).
+    size_t retiredBytes=0;
     void checkWrite(uint32_t at,uint32_t bytes,uint32_t worker=0)const;
     void assign(uint32_t at,uint32_t bytes,std::optional<AssetOrigin>);
 public:
     static uint32_t address(uint32_t);
     void overwrite(uint32_t at,uint32_t bytes);
-    void release(uint32_t at,uint32_t bytes);   // a heap free: drops decode jobs inside it, then overwrite
+    void release(uint32_t at,uint32_t bytes,const uint8_t *host=nullptr);   // a heap free: drops decode jobs inside it, then overwrite
+    // A freed part the game still reads (event 507 draws a model whose buffer it freed the same frame): its identity,
+    // only while every byte of [at, at+bytes) still equals the bytes it held when freed.
+    std::optional<AssetOrigin> retiredOrigin(uint32_t at,uint32_t bytes,const uint8_t *now)const;
     void discRead(uint32_t at,uint32_t sectors,uint32_t lbn);
     void copy(uint32_t destination,uint32_t source,uint32_t bytes,uint32_t worker=0);
     std::optional<AssetOrigin> origin(uint32_t at)const;
@@ -44,6 +51,8 @@ public:
     // Every part the port tracks in RAM now (development capture only).
     std::vector<std::tuple<uint32_t,uint32_t,AssetOrigin>> held()const{std::vector<std::tuple<uint32_t,uint32_t,AssetOrigin>> out;for(const auto &r:ranges)out.emplace_back(r.begin,r.end,r.origin);return out;}
     size_t jobCount()const{return jobs.size();}
+    // Diagnostics: the tracked ranges and decode jobs at or next to an address.
+    std::string describe(uint32_t at)const;
     // Save states: every range, call, job and step (native_state.h).
     void serialize(bozo::state::Archive &);
 };

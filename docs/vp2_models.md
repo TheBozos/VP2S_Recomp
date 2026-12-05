@@ -403,3 +403,34 @@ unblended model pass opaque, so the engine wrote alpha 1.0. Such passes now set
 Found in story event 534: the Gungnir glow (ALPHA 0x58) is drawn over the spear. The spear
 writes alpha of about 0x16 on the PS2 (PCSX2 GS dump, glow prims 15647-15790). With 0x80 in
 the frame, native added the glow at full strength.
+
+### Freed parts still drawn, far height queries, feedback clamp (2026-12-05)
+
+Story events 493-519 were compared with PCSX2. Two of them stopped at native
+boundaries:
+
+- **Event 507: a model drawn after its buffer was freed.** Mesh 14d24c0 lies in
+  part c18edaf4, decoded at 14cd580+7a570. The game frees the block at 14cd530
+  (heap free 118230, called from 1204c8) and draws the model again in the same
+  frame. `NativeAssets::release` now keeps a snapshot of each freed part (newest
+  first, at most 32 MB). `retiredOrigin` returns the part's identity only while
+  every byte of the mesh still equals the snapshot. Bytes that changed are still
+  an error. `VP2S_BOZO_WATCH_ASSET=<hex>` prints assignments and frees around an
+  address. The provenance error now lists the ranges and jobs near the mesh.
+- **Event 519: a height query for a runaway chain tip.** Chain record 9ff7c0's
+  tip reaches x = -2.7e19, and the field queries its height (row point 252f20).
+  The query lands outside the map, and the game doesn't use the result. A point
+  beyond 1e8 or with exponent 255 now goes through PS2 VU word rules, with the
+  same accumulation order. The matrix checks are unchanged.
+- **Screen-feedback picture 'L@tF' 1 samples with CLAMP.** The PCSX2 dump
+  (event 519, frame 5640) writes CLAMP_1 = 0xfffffff5 before each feedback
+  draw's TEX0. Model textures use REPEAT.
+
+Still open: in event 519's forest flyover, the feedback objects of class 1546d0
+draw brown stripes at the left and black steps at the right. The clamp alone
+does not change that frame. Candidates are TEXA AEM = 1 (a black texel is
+transparent on the GS) and the feedback image's content (the PS2 makes it with a
+CT32/CT16 reinterpreting copy at FBP 0x18c). Lens flares in events 504 and 519
+are brighter than in PCSX2 and switch on and off at different frames. The
+likely cause is the 16x16 depth probe, which native fills from the depth of the
+last presented frame.

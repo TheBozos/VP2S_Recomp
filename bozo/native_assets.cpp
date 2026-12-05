@@ -44,6 +44,10 @@ uint32_t NativeAssets::address(uint32_t at){
 }
 void NativeAssets::assign(uint32_t at,uint32_t bytes,std::optional<AssetOrigin> value){
     at=storageAddress(at);const uint32_t end=endOf(at,bytes);if(!bytes)return;
+    // Diagnostic (VP2S_BOZO_WATCH_ASSET=<hex>): every identity change over that address.
+    static const uint32_t watch=[]{const char *s=std::getenv("VP2S_BOZO_WATCH_ASSET");return s?uint32_t(std::strtoul(s,nullptr,16)):0u;}();
+    if(watch && watch>=at && watch<end)std::fprintf(stderr,"[vp2s:assets] %x: %x+%x becomes %s\n",watch,at,bytes,
+        value?std::format("{:x}/{}+{:x}",value->disc,value->part,value->offset).c_str():"unknown");
     std::vector<Range> next;next.reserve(ranges.size()+2);
     for(const auto &r:ranges){
         if(r.end<=at || r.begin>=end){next.push_back(r);continue;}
@@ -66,8 +70,14 @@ void NativeAssets::checkWrite(uint32_t at,uint32_t bytes,uint32_t worker)const{
 // The game frees a heap block (118230): a decode job whose destination lies inside it can never finish, whether or not
 // its completion step was seen (chapter 4's Dipan map 183 frees such a job's buffer on the way to map 184). The job is
 // dropped (logged) and the block's bytes lose their identity as on any free; a job running a worker step still stops.
-void NativeAssets::release(uint32_t at,uint32_t bytes){
+void NativeAssets::release(uint32_t at,uint32_t bytes,const uint8_t *host){
     at=storageAddress(at);const uint32_t end=endOf(at,bytes);
+    if(host)for(const auto &r:ranges){
+        const uint32_t lo=std::max(at,r.begin),hi=std::min(end,r.end);if(lo>=hi)continue;
+        retired.push_back({lo,hi,advance(r.origin,lo-r.begin),std::vector<uint8_t>(host+(lo-at),host+(hi-at))});retiredBytes+=hi-lo;
+    }
+    constexpr size_t retiredLimit=32u<<20;
+    while(retiredBytes>retiredLimit){retiredBytes-=retired.front().bytes.size();retired.erase(retired.begin());}
     for(auto it=jobs.begin();it!=jobs.end();){
         const auto &[job,d]=*it;
         const bool running=std::any_of(steps.begin(),steps.end(),[&](const auto &s){return s.second==job;});
@@ -103,6 +113,26 @@ std::optional<AssetOrigin> NativeAssets::origin(uint32_t at)const{
     for(const auto &[job,d]:jobs)if(at>=d.destination && at<d.destination+d.size)return std::nullopt;
     for(const auto &r:ranges)if(at>=r.begin && at<r.end)return advance(r.origin,at-r.begin);
     return std::nullopt;
+}
+std::optional<AssetOrigin> NativeAssets::retiredOrigin(uint32_t at,uint32_t bytes,const uint8_t *now)const{
+    at=storageAddress(at);const uint32_t end=endOf(at,bytes);if(!bytes || !now)return std::nullopt;
+    for(auto r=retired.rbegin();r!=retired.rend();++r)
+        if(at>=r->begin && end<=r->end){
+            if(std::memcmp(now,r->bytes.data()+(at-r->begin),bytes)!=0)return std::nullopt;
+            return advance(r->origin,at-r->begin);}
+    return std::nullopt;
+}
+std::string NativeAssets::describe(uint32_t at)const{
+    at=storageAddress(at);std::string out;const Range *before=nullptr,*after=nullptr;
+    for(const auto &r:ranges){
+        if(at>=r.begin && at<r.end)out+=std::format("in {:x}-{:x} kind={} disc={:x}/{}+{:x}; ",r.begin,r.end,int(r.origin.kind),r.origin.disc,r.origin.part,r.origin.offset);
+        if(r.end<=at && (!before || r.end>before->end))before=&r;
+        if(r.begin>at && (!after || r.begin<after->begin))after=&r;
+    }
+    if(before)out+=std::format("before {:x}-{:x} disc={:x}/{}+{:x}; ",before->begin,before->end,before->origin.disc,before->origin.part,before->origin.offset);
+    if(after)out+=std::format("after {:x}-{:x} disc={:x}/{}+{:x}; ",after->begin,after->end,after->origin.disc,after->origin.part,after->origin.offset);
+    for(const auto &[job,d]:jobs)if(at>=d.destination && at<d.destination+d.size)out+=std::format("job {:x} decoding {:x}+{:x}; ",job,d.destination,d.size);
+    return out;
 }
 std::optional<AssetOrigin> NativeAssets::origin(uint32_t at,uint32_t bytes)const{
     at=storageAddress(at);const auto end=endOf(at,bytes);if(!bytes)return std::nullopt;
@@ -188,7 +218,10 @@ std::optional<bool> nativeAssetInstruction(uint8_t *,R5900Context *c,Runtime *rt
             throw std::runtime_error(std::format("invalid native asset heap block: pointer={:x} total={:x} flags={:x} heap={:x} magic={:x} deleteCaller={:x} buffer={:x} bufferCaller={:x} bufferFlags={:x}",
                 at,bytes,word(rt,at-0x1c),word(rt,at-0x10),word(rt,at-4),caller,buffer,bufferCaller,bufferFlags));
         }
-        assets.release(at,bytes-0x20);
+        static const uint32_t watch=[]{const char *s=std::getenv("VP2S_BOZO_WATCH_ASSET");return s?uint32_t(std::strtoul(s,nullptr,16)):0u;}();
+        if(watch && watch>=at && watch<at+bytes-0x20){uint32_t caller=0;if(auto *saved=rt->memory.hostPointer(sp+0x20,4))std::memcpy(&caller,saved,4);
+            std::fprintf(stderr,"[vp2s:assets] free %x+%x ra=%x caller=%x s0=%x s1=%x s2=%x\n",at,bytes-0x20,c->r[31].uw[0],caller,c->r[16].uw[0],c->r[17].uw[0],c->r[18].uw[0]);}
+        assets.release(at,bytes-0x20,rt->memory.hostPointer(at,bytes-0x20));
     }
     // Development only (VP2S_BOZO_CAPTURE_ASSETS=<folder>, e.g. build_usa/extract/assets): each decoded part whose
     // disc file the offline extractors cannot open (battle file 1722, frame 75120: not an SLZ chain, not a p@Ck

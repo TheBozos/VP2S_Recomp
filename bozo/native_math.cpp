@@ -117,9 +117,23 @@ std::array<float,4> rowPoint(Runtime *rt,uint32_t matrixAt,uint32_t pointAt){
     // 4233c4) queries the height at a stack record it never wrote; its saved-register
     // words (0x43c4fc, 0x90) are denormals, so the point is (0, 0, 1, 0) as on PS2. That
     // call's result is unused, and the next query clears its outside-the-map flag first.
+    bool far=false;
     for(float &value:point){const auto b=std::bit_cast<uint32_t>(value),e=b&0x7f800000;
-        if(e==0x7f800000 || (b&0x7fffffff)>std::bit_cast<uint32_t>(1.e8f))bad("input",point,4,pointAt); // integer test: no host denormal flag
+        if(e==0x7f800000 || (b&0x7fffffff)>std::bit_cast<uint32_t>(1.e8f))far=true; // integer test: no host denormal flag
         if(!e)value=std::bit_cast<float>(b&0x80000000);}
+    if(far){
+        // PS2 rules for a far or exponent-255 point (event 519: a chain tip of record 9ff7c0 ran to x=-2.7e19 and the
+        // field queries its height; the query lands outside the map and its result is unused): the same accumulation
+        // in VU words, as the hardware does. Logged once per matrix.
+        static std::set<std::pair<const Runtime *,uint32_t>> told;
+        if(told.insert({rt,matrixAt}).second){std::string line;for(unsigned i=0;i<4;++i)line+=std::format(" {:08x}",std::bit_cast<uint32_t>(point[i]));
+            std::fprintf(stderr,"[vp2s:ps2-rules] height-query point matrix %08x point %08x:%s\n",matrixAt,pointAt,line.c_str());}
+        uint32_t m[4][4],p[4];std::memcpy(m,matrix,64);std::memcpy(p,point,16);
+        constexpr unsigned order[4][4]={{0,1,2,3},{1,0,2,3},{2,1,0,3},{3,1,2,0}};
+        for(unsigned row=0;row<4;++row){uint32_t t[4];for(unsigned i=0;i<4;++i)t[i]=vuMul(m[row][i],p[i]);
+            result[row]=std::bit_cast<float>(vuAdd(vuAdd(vuAdd(t[order[row][0]],t[order[row][1]]),t[order[row][2]]),t[order[row][3]]));}
+        return result;
+    }
     music::CodecRounding rounding;
     constexpr unsigned order[4][4]={{0,1,2,3},{1,0,2,3},{2,1,0,3},{3,1,2,0}};
     for(unsigned row=0;row<4;++row){float terms[4];for(unsigned i=0;i<4;++i)terms[i]=pairProduct(matrix[row][i],point[i]);

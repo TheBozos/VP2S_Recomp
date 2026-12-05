@@ -652,7 +652,10 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
             for(uint32_t at=model+0x60,k=0;k<count;++k){if(mesh-copy==at-model){live=mesh;lookup=at;break;}
                 const auto size=value<int16_t>(rt,at+4);if(size<=0)break;at+=uint32_t(size);}
             if(live)break;}
-        const auto origin=assets.origin(lookup);std::shared_ptr<const Pack> pack;std::shared_ptr<const Mesh> held;
+        auto origin=assets.origin(lookup);std::shared_ptr<const Pack> pack;std::shared_ptr<const Mesh> held;
+        // A mesh in a part the game freed but still draws (event 507: the event model one frame after its buffer's free).
+        if(!origin && !live){const auto size=value<int16_t>(rt,lookup+4);
+            if(size>0)origin=assets.retiredOrigin(lookup,uint32_t(size),rt->memory.hostPointer(lookup,uint32_t(size)));}
         if(origin){pack=load(*origin);const auto found=pack->find(origin->offset);
             if(found==pack->end())throw std::runtime_error(std::format("native mesh not converted: {:x}/{}+{:x}",origin->disc,origin->part,origin->offset));
             held=found->second;
@@ -669,7 +672,7 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
         else{
             // A run-time mesh: only one the sprite batcher published, with every
             // byte as it was published.
-            const auto g=generated.find(mesh);if(g==generated.end())throw std::runtime_error(std::format("native mesh missing allocation provenance (mesh {:x} model {:x} words {:08x} {:08x} {:08x} {:08x})",mesh,model,word(mesh),word(mesh+4),word(mesh+0x14),word(mesh+0x18)));
+            const auto g=generated.find(mesh);if(g==generated.end())throw std::runtime_error(std::format("native mesh missing allocation provenance (mesh {:x} model {:x} words {:08x} {:08x} {:08x} {:08x}; {})",mesh,model,word(mesh),word(mesh+4),word(mesh+0x14),word(mesh+0x18),assets.describe(mesh)));
             const auto *now=rt->memory.hostPointer(mesh,uint32_t(g->second.bytes.size()));
             if(!now)throw std::runtime_error("native generated mesh unmapped");
             // Except the material block's +5c (mesh +9c), the palette entry the game
@@ -867,7 +870,11 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
                 const auto lo=word(manager+0x1010+16*index),hi=word(manager+0x1014+16*index);
                 if(!image || image->mode!=1 || image->width!=512 || image->height!=512 || ((lo>>26)&15)!=9 || ((lo>>30)|(hi&3)<<2)!=9 || word(block+0x9c))
                     throw std::runtime_error("native mesh samples the screen feedback picture without its current 512 x 512 image");
-                mat.fromFrame=1;mat.source=5;feedbackTexture=true;}
+                mat.fromFrame=1;mat.source=5;feedbackTexture=true;
+                // The game sets CLAMP_1 to clamp (WMS = WMT = 1) before each such draw (PCSX2 dump, event 519 frame
+                // 5640: 13032 of 13032 feedback prims; model textures keep REPEAT). Its screen UVs run past 0..1 near the
+                // camera (T/Q to 4.5): repeating them striped the forest's distortion layer.
+                mat.clampU=mat.clampV=true;}
             else if(const auto *rendered=scene.targetTexture(word(manager+0x1010+16*index)&0x3fff);rendered &&
                     !hasModelImage(key,word(manager+0x1010+16*index)|uint64_t(word(manager+0x1014+16*index))<<32,
                         origin && origin->kind==AssetOrigin::Kind::Part?std::optional(std::pair{origin->disc,origin->part}):std::nullopt)){
@@ -1170,20 +1177,27 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
             std::fprintf(stderr,"[vp2s:model-empty] object=%x mesh=%u/%x vertices=%zu guarded=%u culled=%u textured=%u blend=%u/%u%u%u%u class=%x\n",
                 object,i,mesh,m.vertices.size(),guarded,culled,material[1],material[0],material[7],material[8],material[9],material[10],word(object));
         if(traceModels && !batch.vertices.empty()){
-            double tex[4]{},col[4]{};float x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+            double tex[4]{},col[4]{};float x0=1e9,y0=1e9,x1=-1e9,y1=-1e9,u0=1e9,u1=-1e9,v0=1e9,v1=-1e9;
+            for(const auto &v:batch.vertices){u0=std::min(u0,v.u);u1=std::max(u1,v.u);v0=std::min(v0,v.v);v1=std::max(v1,v.v);}
             if(batch.texture){for(auto v:batch.texture->rgba)for(unsigned c=0;c<4;++c)tex[c]+=(v>>(8*c))&255;for(auto &t:tex)t/=double(batch.texture->rgba.size());}
             for(const auto &v:batch.vertices){for(unsigned c=0;c<4;++c)col[c]+=(v.rgba>>(8*c))&255;
                 const auto &M=batch.matrix;const float w=M[3]*v.x+M[7]*v.y+M[11]*v.z+M[15];if(w<=0)continue;
                 const float sx=(M[0]*v.x+M[4]*v.y+M[8]*v.z+M[12])/w,sy=(M[1]*v.x+M[5]*v.y+M[9]*v.z+M[13])/w;
                 x0=std::min(x0,sx);y0=std::min(y0,sy);x1=std::max(x1,sx);y1=std::max(y1,sy);}
             for(auto &c:col)c/=double(batch.vertices.size());
+            // Diagnostic: VP2S_BOZO_TRACE_UV_MESH=<hex object>:<mesh> prints that mesh's vertices (screen x, y, w, u, v, q).
+            if(static const std::pair<uint32_t,unsigned> uvMesh=[]{const char *v=std::getenv("VP2S_BOZO_TRACE_UV_MESH");if(!v)return std::pair{0u,0u};
+                   char *e=nullptr;const auto o=uint32_t(std::strtoul(v,&e,16));return std::pair{o,e && *e==':'?unsigned(std::strtoul(e+1,nullptr,10)):0u};}();
+               uvMesh.first==object && uvMesh.second==i)
+                for(const auto &v:batch.vertices){const auto &M=batch.matrix;const float w=M[3]*v.x+M[7]*v.y+M[11]*v.z+M[15];
+                    std::fprintf(stderr,"[vp2s:uv] x %.1f y %.1f w %.3f u %.4f v %.4f q %.4f\n",(M[0]*v.x+M[4]*v.y+M[8]*v.z+M[12])/w,(M[1]*v.x+M[5]*v.y+M[9]*v.z+M[13])/w,w,v.u,v.v,v.q);}
             uint32_t tag=0,index=0,slot=0,part=0;
             if(material[1] && block){slot=uint32_t(value<int32_t>(rt,block+0x98));const auto ix=value<int16_t>(rt,manager+0x2670+2*slot);tag=word(manager+0x1008+16*ix);index=word(manager+8+16*ix);part=word(block+0x9c);}
             std::fprintf(stderr,"[vp2s:model] object=%x mesh=%u/%x block=%x mode=%u tfx=%u tex=%08x:%x part=%u texmean=%.0f,%.0f,%.0f,%.0f tcc=%d rgba=%.0f,%.0f,%.0f,%.0f box=%.0f,%.0f,%.0f,%.0f tris=%zu algs=",
                 object,i,mesh,block,material[4],material[3],tag,index,part,tex[0],tex[1],tex[2],tex[3],int(batch.material.textureAlpha),col[0],col[1],col[2],col[3],x0,y0,x1,y1,batch.vertices.size()/3);
             for(auto a:m.algorithms)std::fprintf(stderr,"%d.",a);
-            std::fprintf(stderr," obj=%.2f,%.2f,%.2f,%.3f lim=%.0f amb=%.2f,%.2f,%.2f class=%x o66=%u m3f=%u m57=%u blend=%u/%u%u%u%u depthcut=%u\n",objectColour[0],objectColour[1],objectColour[2],objectColour[3],limit[3],ambient[0],ambient[1],ambient[2],
-                word(object),byte(object+0x66),byte(model+0x3f),byte(model+0x57),material[0],material[7],material[8],material[9],material[10],depthCut);}
+            std::fprintf(stderr," obj=%.2f,%.2f,%.2f,%.3f lim=%.0f amb=%.2f,%.2f,%.2f class=%x o66=%u m3f=%u m57=%u blend=%u/%u%u%u%u depthcut=%u uv=%.3f..%.3f,%.3f..%.3f\n",objectColour[0],objectColour[1],objectColour[2],objectColour[3],limit[3],ambient[0],ambient[1],ambient[2],
+                word(object),byte(object+0x66),byte(model+0x3f),byte(model+0x57),material[0],material[7],material[8],material[9],material[10],depthCut,u0,u1,v0,v1);}
         std::vector<std::pair<int,NativeModelBatch>> extra;
         if(secondPass && !batch.vertices.empty()){
             // A pass 2 weighted by the target's alpha (ALPHA C = Ad: an eye's gold glint, ALPHA 0x58 Cs Ad + Cd) reads what an

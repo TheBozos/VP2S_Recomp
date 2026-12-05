@@ -2,6 +2,8 @@
 #include "native_depth_probe.h"
 #include "bozo/ee/dispatcher.h"
 #include <algorithm>
+#include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <format>
 #include <stdexcept>
@@ -33,14 +35,19 @@ std::vector<uint8_t> nativeDepthProbeBytes(const NativeDepthProbeRequest &q,cons
         throw std::runtime_error(std::format("native depth probe buffer width {} does not match the frame {}x{}",q.sbw*64,frame.width,frame.height));
     const float originX=2048.0f-float(frame.width)/2,originY=2048.0f-float(frame.height)/2;
     std::vector<uint8_t> out;out.reserve(size_t(q.width)*q.height*bytes);
+    unsigned read=0;uint32_t lo=~0u,hi=0;
     for(int32_t j=0;j<q.height;++j)for(int32_t i=0;i<q.width;++i){
         const int32_t px=q.x+i,py=q.y+j;uint32_t z=nearest;
-        if(px>=0 && py>=0 && px<frame.width && py<frame.height){
+        static const bool open=std::getenv("VP2S_BOZO_DEBUG_PROBE_OPEN")!=nullptr;   // diagnostics: every on-screen sample far (seen)
+        if(open && px>=0 && py>=0 && px<frame.width && py<frame.height)z=0;
+        else if(px>=0 && py>=0 && px<frame.width && py<frame.height){
             uint32_t sampled=0;
-            if(sample && sample(originX+float(px)+0.5f,originY+float(py)+0.5f,sampled))z=std::min(sampled,nearest);
+            if(sample && sample(originX+float(px)+0.5f,originY+float(py)+0.5f,sampled)){z=std::min(sampled,nearest);++read;lo=std::min(lo,z);hi=std::max(hi,z);}
         }
         for(unsigned b=0;b<bytes;++b)out.push_back(uint8_t(z>>(8*b)));
     }
+    static const bool trace=std::getenv("VP2S_BOZO_TRACE_DEPTH_PROBE")!=nullptr;   // diagnostics: what each probe read
+    if(trace)std::fprintf(stderr,"[vp2s:depth-probe] at %d,%d %dx%d frame %dx%d read %u z %x..%x\n",q.x,q.y,q.width,q.height,frame.width,frame.height,read,read?lo:0,hi);
     return out;
 }
 std::optional<NativeDepthProbeRequest> NativeDepthProbes::takeColour(uint32_t packet){

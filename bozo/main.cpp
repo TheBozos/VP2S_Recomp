@@ -758,6 +758,10 @@ public:
         if(vertices.empty())return;
         bozo::render::Material material;material.textured=false;material.alphaBlend=true;material.blend=bozo::render::Material::Blend::Alpha;material.gsBlend=true;
         material.blendA=0;material.blendB=2;material.blendC=0;material.blendD=1;material.depthTest=false;material.depthWrite=false;material.alphaTest=false;
+        // Untextured (PRIM TME 0): the GS writes the vertex RGB as it is. Without directColour the shader scaled it as a
+        // modulated texel (x 255/128), so every element above 0x80 saturated (event 519: the disc came out yellow-green
+        // where the GS's software render of the PCSX2 dump shows a faint fill with an amber rim). Alpha stays As / 0x80.
+        material.directColour=true;
         const float identity[16]={1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1};
         bozo::render::Renderer::instance().draw(material,identity,vertices.data(),vertices.size());
     }

@@ -435,7 +435,26 @@ a screen UV past the image lands on a transparent texel and is discarded.
 Native drew only the right and bottom border lines, and drew them opaque black:
 clamped UVs showed the left-edge colours as stripes and the right edge as black
 steps. `drawFeedbackCopy` now draws all four border lines with alpha 0
-(frameAlpha). Every flyover frame is 1-3 closer to PCSX2. Lens flares in events 504 and 519
-are brighter than in PCSX2 and switch on and off at different frames. The
-likely cause is the 16x16 depth probe, which native fills from the depth of the
-last presented frame.
+(frameAlpha). Every flyover frame is 1-3 closer to PCSX2. Lens flares in events 504 and 519 were brighter than in PCSX2. The cause was
+the draw, not the depth probe. At event 519 frame 5640, the PS2's flare elements
+carry alpha 0x7b, and native's intensity at the same light position is 0.964,
+which is the same. The flare is untextured (TME 0), so the GS writes the vertex
+RGB as it is. The native material lacked `directColour`, so the shader scaled
+the RGB like a modulated texel (x 255/128): every colour above 0x80 saturated,
+and the disc came out yellow-green. With `directColour`, native matches the GS
+software render of the dump (tools/pcsx2_gsrender.py): a faint disc with an
+amber rim. PCSX2's hardware screenshot is dimmer still: its blending is not the
+reference.
+
+Still open: the flare switches on and off at frames that vary from run to run.
+`Renderer::depthAt` reads tiles asynchronously, by wall-clock time. A probe at a
+new position reads nothing until its tiles arrive, and an unread sample counts
+as hidden, so a headless run can show no flare where another run of the same
+frames shows it. The PS2 reads the frame's own Z and uses it one frame later.
+Diagnostics:
+- `VP2S_BOZO_TRACE_DEPTH_PROBE` prints each probe's position and how many
+  samples it read.
+- `VP2S_BOZO_TRACE_FLARE` prints the light's window position and intensity.
+- `VP2S_BOZO_DEBUG_PROBE_OPEN` counts every on-screen sample as seen, for
+  comparisons only.
+- `PS2X_WIDESCREEN=off` gives 4:3 captures that line up with the dump.

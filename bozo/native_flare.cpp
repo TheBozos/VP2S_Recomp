@@ -5,6 +5,8 @@
 #include "bozo/ee/dispatcher.h"
 #include "bozo/ops_fpu.h"
 #include <bit>
+#include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <format>
 #include <stdexcept>
@@ -170,6 +172,9 @@ std::optional<bool> nativeFlareInstruction(R5900Context *c,Runtime *rt,uint32_t 
     // An element's +c, from the build's loop (jalr 2566ec).
     if(c->r[31].uw[0]!=0x2566f4 || field(flare)!=0x155b50)throw std::runtime_error("native flare element outside its build");
     NativeFlareCall call;call.colour=c->r[6].uw[0];for(unsigned i=0;i<7;++i)call.f[i]=std::bit_cast<uint32_t>(c->f[12+i]);
+    static const bool trace=std::getenv("VP2S_BOZO_TRACE_FLARE")!=nullptr;   // diagnostics: window position, intensity, probe fraction
+    if(trace)std::fprintf(stderr,"[vp2s:flare] %x element %x at %.1f,%.1f intensity %.4f visible %.4f lightZ %x\n",flare,c->r[4].uw[0],
+        c->f[12]-1792.f,c->f[13]-1792.f,c->f[16],std::bit_cast<float>(field(flare+0x42c)),field(flare+0x428));
     const auto element=c->r[4].uw[0];const auto *e=read(element,0x48);const auto trig=nativeTrigCoefficients(rt);
     if(pc==0x2550d0)flares.add(flare,nativeFlareDisc(e,call,trig));
     else if(pc==0x2549a0)flares.add(flare,nativeFlareRings(e,call,trig));

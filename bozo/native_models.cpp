@@ -1182,7 +1182,7 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
             std::fprintf(stderr,"[vp2s:model] object=%x mesh=%u/%x block=%x mode=%u tfx=%u tex=%08x:%x part=%u texmean=%.0f,%.0f,%.0f,%.0f tcc=%d rgba=%.0f,%.0f,%.0f,%.0f box=%.0f,%.0f,%.0f,%.0f tris=%zu algs=",
                 object,i,mesh,block,material[4],material[3],tag,index,part,tex[0],tex[1],tex[2],tex[3],int(batch.material.textureAlpha),col[0],col[1],col[2],col[3],x0,y0,x1,y1,batch.vertices.size()/3);
             for(auto a:m.algorithms)std::fprintf(stderr,"%d.",a);
-            std::fprintf(stderr," obj=%.2f,%.2f,%.2f amb=%.2f,%.2f,%.2f class=%x o66=%u m3f=%u m57=%u blend=%u/%u%u%u%u depthcut=%u\n",objectColour[0],objectColour[1],objectColour[2],ambient[0],ambient[1],ambient[2],
+            std::fprintf(stderr," obj=%.2f,%.2f,%.2f,%.3f lim=%.0f amb=%.2f,%.2f,%.2f class=%x o66=%u m3f=%u m57=%u blend=%u/%u%u%u%u depthcut=%u\n",objectColour[0],objectColour[1],objectColour[2],objectColour[3],limit[3],ambient[0],ambient[1],ambient[2],
                 word(object),byte(object+0x66),byte(model+0x3f),byte(model+0x57),material[0],material[7],material[8],material[9],material[10],depthCut);}
         std::vector<std::pair<int,NativeModelBatch>> extra;
         if(secondPass && !batch.vertices.empty()){

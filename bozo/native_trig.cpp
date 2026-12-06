@@ -1,5 +1,6 @@
 #include "native_trig.h"
 #include "native_math.h"
+#include "bozo/ops_mem.h"
 #include <algorithm>
 #include <bit>
 #include <cmath>
@@ -14,11 +15,19 @@ float sum(float a,float b){return normal(_mm_cvtss_f32(_mm_add_ss(_mm_set_ss(a),
 float difference(float a,float b){return normal(_mm_cvtss_f32(_mm_sub_ss(_mm_set_ss(a),_mm_set_ss(b))));}
 void qualified(float v){const auto bits=std::bit_cast<uint32_t>(v),e=bits&0x7f800000;
     if(e==0x7f800000 || (!e && (bits&0x7fffff)))throw std::runtime_error("unqualified native trigonometric input/coefficient");}
-uint8_t *record(Runtime *rt,uint32_t at,uint32_t bytes){
-    if(!rt || (at&15))throw std::runtime_error("unaligned native trigonometric record");
+[[noreturn]] __attribute__((noinline,cold)) void badRecord(int why){
+    throw std::runtime_error(why==0?"unaligned native trigonometric record":why==1?"invalid native trigonometric record":"native trigonometric record outside owned memory");}
+__attribute__((noinline)) uint8_t *otherRecord(Runtime *rt,uint32_t at,uint32_t bytes){
+    auto *p=rt->memory.hostPointer(at,bytes);if(!p)badRecord(2);return p;}
+// Inline on the trig sites: the scratchpad and RAM resolved here as GuestMemory::hostPointer does (scratchpad first, then
+// RAM through physicalAddress), anything else asked of it; the failures out of line.
+__attribute__((always_inline)) inline uint8_t *record(Runtime *rt,uint32_t at,uint32_t bytes){
+    if(!rt || (at&15))[[unlikely]] badRecord(0);
     const bool scratch=at>=bozo::kScratchpadBase && at<bozo::kScratchpadBase+bozo::kScratchpadBytes;
-    if(!scratch && ((at&0x1ffffff)<0x100000 || (at>>28)==7))throw std::runtime_error("invalid native trigonometric record");
-    auto *p=rt->memory.hostPointer(at,bytes);if(!p)throw std::runtime_error("native trigonometric record outside owned memory");return p;
+    if(!scratch && ((at&0x1ffffff)<0x100000 || (at>>28)==7))[[unlikely]] badRecord(1);
+    if(scratch){if(at-bozo::kScratchpadBase+uint64_t(bytes)<=bozo::kScratchpadBytes)return rt->memory.scratchpad()+(at-bozo::kScratchpadBase);}
+    else if(const uint32_t phys=bozo::physicalAddress(at);uint64_t(phys)+bytes<=bozo::kRamSize)return rt->memory.ram()+phys;
+    return otherRecord(rt,at,bytes);
 }
 TrigCoefficients coefficients(Runtime *rt){
     float table[16];std::memcpy(table,record(rt,0x35da70,64),64);TrigCoefficients c;

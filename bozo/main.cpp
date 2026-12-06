@@ -1588,22 +1588,31 @@ bool watchedNativeInstruction(uint8_t *ram,R5900Context *ctx,Runtime *rt,uint32_
 namespace {
 std::atomic<const R5900Context *> profileContext{nullptr};std::atomic<uint64_t> profileFrame{0};
 struct SamplingProfiler{
-    HANDLE target=nullptr;std::atomic<bool> stop{false};std::thread worker;std::string path;uint64_t from=0,to=~0ull;
+    HANDLE target=nullptr;ULONG_PTR stackLow=0,stackHigh=0;std::atomic<bool> stop{false};std::thread worker;std::string path;uint64_t from=0,to=~0ull;
     std::map<uint64_t,uint64_t> host;std::map<std::array<uint64_t,3>,uint64_t> chains;std::map<uint32_t,uint64_t> guest,caller,outside;uint64_t samples=0;
     void start(const char *out,uint64_t first){path=out;from=first;
         DuplicateHandle(GetCurrentProcess(),GetCurrentThread(),GetCurrentProcess(),&target,0,FALSE,DUPLICATE_SAME_ACCESS);
+        GetCurrentThreadStackLimits(&stackLow,&stackHigh);
         timeBeginPeriod(1);
         worker=std::thread([this]{const auto base=uint64_t(GetModuleHandleW(nullptr));
             while(!stop){Sleep(1);if(profileFrame<from || profileFrame>to)continue;
+                // Nothing is allocated while the thread is suspended (it may hold the heap's lock): the sample is
+                // copied, the thread resumed, then counted.
                 if(SuspendThread(target)==DWORD(-1))continue;CONTEXT ctx{};ctx.ContextFlags=CONTEXT_FULL;
-                if(GetThreadContext(target,&ctx)){++host[ctx.Rip-base];if(const auto *c=profileContext.load()){++guest[c->pc];++caller[c->r[31].uw[0]];if(ctx.Rip-base>=0x10000000)++outside[c->pc];}++samples;
-                    // A sample in a system library: unwound to the first frame in the executable (who called it).
-                    if(ctx.Rip-base>=0x10000000){CONTEXT u=ctx;uint64_t chain[3]{};int found=0;for(int depth=0;depth<16;++depth){DWORD64 image=0;
+                const bool got=GetThreadContext(target,&ctx);uint32_t pc=0,ra=0;bool guestKnown=false;uint64_t chain[3]{};int found=0;
+                if(got){if(const auto *c=profileContext.load()){pc=c->pc;ra=c->r[31].uw[0];guestKnown=true;}
+                    // A sample in a system library: unwound to its first three frames in the executable (who called it),
+                    // within the thread's stack.
+                    if(ctx.Rip-base>=0x10000000){CONTEXT u=ctx;for(int depth=0;depth<16;++depth){
+                        if(u.Rsp<stackLow || u.Rsp+8>stackHigh)break;DWORD64 image=0;
                         const auto *entry=RtlLookupFunctionEntry(u.Rip,&image,nullptr);
                         if(!entry){if(depth)break;u.Rip=*reinterpret_cast<DWORD64 *>(u.Rsp);u.Rsp+=8;}   // a leaf only where sampled
                         else{void *data=nullptr;DWORD64 frame=0;RtlVirtualUnwind(UNW_FLAG_NHANDLER,image,u.Rip,const_cast<PRUNTIME_FUNCTION>(entry),&u,&data,&frame,nullptr);}
-                        if(!u.Rip)break;if(u.Rip-base<0x10000000){chain[found++]=u.Rip-base;if(found==3)break;}}if(found)++chains[{chain[0],chain[1],chain[2]}];}}
-                ResumeThread(target);}});}
+                        if(!u.Rip)break;if(u.Rip-base<0x10000000){chain[found++]=u.Rip-base;if(found==3)break;}}}}
+                ResumeThread(target);
+                if(!got)continue;
+                ++host[ctx.Rip-base];if(guestKnown){++guest[pc];++caller[ra];if(ctx.Rip-base>=0x10000000)++outside[pc];}++samples;
+                if(found)++chains[{chain[0],chain[1],chain[2]}];}});}
     ~SamplingProfiler(){if(!worker.joinable())return;stop=true;worker.join();timeEndPeriod(1);
         FILE *f=std::fopen(path.c_str(),"w");if(!f)return;
         const auto dump=[&](const char *name,auto &map){std::vector<std::pair<uint64_t,uint64_t>> v(map.begin(),map.end());

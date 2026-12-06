@@ -8,6 +8,7 @@
 #include "native_widescreen.h"
 #include "bozo/ee/dispatcher.h"
 #include "bozo/ops_fpu.h"
+#include "bozo/ops_mem.h"
 #include "bozo/hash.h"
 #include "bozo/state.h"
 #include "../port/vp2s_math.h"
@@ -25,14 +26,19 @@
 namespace vp2s {
 namespace {
 std::map<std::pair<const Runtime *,uint32_t>,bool> &modelLightVariants(){static std::map<std::pair<const Runtime *,uint32_t>,bool> variants;return variants;}
-uint8_t *record(Runtime *rt,uint32_t address,uint32_t bytes){
+[[noreturn]] __attribute__((noinline,cold)) void badRecord(bool owned){
+    throw std::runtime_error(owned?"native math record extends outside owned memory":"invalid native math record");}
+__attribute__((noinline)) uint8_t *otherRecord(Runtime *rt,uint32_t address,uint32_t bytes){
+    auto *result=rt->memory.hostPointer(address,bytes);if(!result)badRecord(true);return result;}
+// Called by the hot math sites: inline, the scratchpad and RAM resolved here as GuestMemory::hostPointer does (scratchpad
+// first, then RAM through physicalAddress), anything else asked of it; the failures out of line.
+__attribute__((always_inline)) inline uint8_t *record(Runtime *rt,uint32_t address,uint32_t bytes){
     const bool scratch=address>=bozo::kScratchpadBase && address<bozo::kScratchpadBase+bozo::kScratchpadBytes;
     const auto offset=address&0x1ffffffu;
-    if(!rt || (address&15) || (!scratch && (offset<0x100000 || (address>>28)==7)))
-        throw std::runtime_error("invalid native math record");
-    auto *result=rt->memory.hostPointer(address,bytes);
-    if(!result)throw std::runtime_error("native math record extends outside owned memory");
-    return result;
+    if(!rt || (address&15) || (!scratch && (offset<0x100000 || (address>>28)==7)))[[unlikely]] badRecord(false);
+    if(scratch){if(address-bozo::kScratchpadBase+uint64_t(bytes)<=bozo::kScratchpadBytes)return rt->memory.scratchpad()+(address-bozo::kScratchpadBase);}
+    else if(const uint32_t phys=bozo::physicalAddress(address);uint64_t(phys)+bytes<=bozo::kRamSize)return rt->memory.ram()+phys;
+    return otherRecord(rt,address,bytes);
 }
 float pairNormal(float v){const auto b=std::bit_cast<uint32_t>(v);return std::bit_cast<float>((b&0x7f800000)?b:(b&0x80000000));}
 float pairProduct(float a,float b){volatile float value=a*b;return pairNormal(value);}

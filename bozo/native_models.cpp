@@ -69,8 +69,13 @@ struct Reader {
     void read(void *to,size_t n){if(n>data.size()-at)throw std::runtime_error("truncated semantic native mesh pack");std::memcpy(to,data.data()+at,n);at+=n;}
     template<class T>void array(std::vector<T> &v,size_t n){if(n>0x100000 || n> (data.size()-at)/sizeof(T))throw std::runtime_error("native mesh count outside asset");v.resize(n);read(v.data(),n*sizeof(T));}
 };
-template<class T>T value(Runtime *rt,uint32_t at,std::source_location source=std::source_location::current()){
-    if(!rt || at<0x100000 || uint64_t(at)+sizeof(T)>0x2000000)throw std::runtime_error(std::format("native model record outside EE RAM: address={:08x}, bytes={}, source_line={}",at,sizeof(T),source.line()));
+// The failures out of line (cold), so the checks inline where they are made: value and finite run per vertex.
+[[noreturn]] __attribute__((noinline,cold)) void outsideRam(uint32_t at,size_t bytes,unsigned line){
+    throw std::runtime_error(std::format("native model record outside EE RAM: address={:08x}, bytes={}, source_line={}",at,bytes,line));}
+[[noreturn]] __attribute__((noinline,cold)) void notFinite(unsigned line){
+    throw std::runtime_error(std::format("nonfinite native model input/result (native_models.cpp:{})",line));}
+template<class T>__attribute__((always_inline)) inline T value(Runtime *rt,uint32_t at,std::source_location source=std::source_location::current()){
+    if(!rt || at<0x100000 || uint64_t(at)+sizeof(T)>0x2000000)[[unlikely]] outsideRam(at,sizeof(T),source.line());
     // 0x100000..0x2000000 is plain RAM in every view (hostPointer's answer, without the out-of-line call).
     T v;std::memcpy(&v,rt->memory.ram()+at,sizeof(T));return v;
 }
@@ -86,8 +91,8 @@ MatColumns columns(const Mat &m){MatColumns out;for(unsigned c=0;c<4;++c)out.c[c
 std::array<float,4> apply(const MatColumns &m,const std::array<float,4> &p){__m128 out=_mm_setzero_ps();
     for(unsigned c=0;c<4;++c)out=_mm_add_ps(out,_mm_mul_ps(m.c[c],_mm_set1_ps(p[c])));std::array<float,4> r;_mm_storeu_ps(r.data(),out);return r;}
 float dot(const std::array<float,3> &a,const std::array<float,3> &b){return a[0]*b[0]+a[1]*b[1]+a[2]*b[2];}
-void finite(float f,std::source_location at=std::source_location::current()){
-    if(!std::isfinite(f))throw std::runtime_error(std::format("nonfinite native model input/result (native_models.cpp:{})",at.line()));}
+inline void finite(float f,std::source_location at=std::source_location::current()){
+    if(!std::isfinite(f))[[unlikely]] notFinite(at.line());}
 }
 // r = 2(n.e)n - e; v = Rn r; q = sqrt(8 - 8 v.y); (S, T, Q) = (v.x + q/2,
 // v.z + q/2, q) as 12-bit fixed point (FTOI12 truncates). The GS divides S
@@ -893,9 +898,10 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
                 // 21413d00 four old 'v21'/b8 entries come first): the entry a slot (+2670) refers to is the texture loaded
                 // there now, else the first.
                 const auto lo=rw(41,0),hi=rw(41,1);int found=-1;
-                if(manager){bool registered=false;
+                if(manager){bool registered=false;std::array<bool,256> loaded{};   // the entries some slot refers to, read once
+                    for(uint32_t s=0;s<256;++s)if(const auto e=value<int16_t>(rt,manager+0x2670+2*s);e>=0 && e<256)loaded[e]=true;
                     for(int e=0;e<256 && !registered;++e)if((word(manager+0x1008+16*e) || word(manager+8+16*e)) && word(manager+0x1010+16*e)==lo){
-                        for(uint32_t s=0;s<256 && !registered;++s)registered=value<int16_t>(rt,manager+0x2670+2*s)==e;
+                        registered=loaded[e];
                         if(found<0 || registered)found=e;}}
                 if(found<0)throw std::runtime_error(std::format("native projected texture: no texture-manager entry holds TEX0 {:08x}",lo));
                 const TextureKey key{word(manager+0x1008+16*found),word(manager+8+16*found)};
@@ -1195,7 +1201,8 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
                 std::fprintf(stderr,"[vp2s:light] mesh %u vertex %zu colour %d %d %d %d normal %.3f %.3f %.3f factor %.3f %.3f %.3f\n",i,k,int(v.colour[0]),int(v.colour[1]),
                     int(v.colour[2]),int(v.colour[3]),n[0],n[1],n[2],factor[0],factor[1],factor[2]);}
             for(unsigned c=0;c<4;++c)if(!std::isfinite(factor[c]))throw std::runtime_error(std::format("nonfinite native model light factor {} {} {} {} (mode {}, point lights {}, spots {}, normal {} {} {}, position {} {} {}; vertex {} of mesh {:x}, routines {}.{}.{}.{}, palette {:x}, editable {}, source {:x})",factor[0],factor[1],factor[2],factor[3],material[4],pointLights,spots.size(),n[0],n[1],n[2],p[0],p[1],p[2],k,mesh,m.algorithms[0],m.algorithms[1],m.algorithms[2],m.algorithms[3],palette,editable,source));
-            vout.rgba=0;for(unsigned c=0;c<4;++c){finite(factor[c]);const auto lit=uint32_t(std::clamp((c==3?alphaRow:float(v.colour[c]))*factor[c],0.0f,limit[c]>0?std::min(limit[c],255.0f):255.0f));vout.rgba|=lit<<(8*c);}
+            vout.rgba=0;for(unsigned c=0;c<4;++c){   // factor checked finite just above
+               const auto lit=uint32_t(std::clamp((c==3?alphaRow:float(v.colour[c]))*factor[c],0.0f,limit[c]>0?std::min(limit[c],255.0f):255.0f));vout.rgba|=lit<<(8*c);}
             {const float lanes[6]={vout.x,vout.y,vout.z,vout.u,vout.v,vout.fog};
              for(unsigned i=0;i<6;++i)if(!std::isfinite(lanes[i])){std::string order;for(const auto r:m.algorithms)order+=std::format(" {}",int(r));
                  throw std::runtime_error(std::format("nonfinite native model vertex {} (vertex {}, position {} {} {}; routines{})","x\0y\0z\0u\0v\0fog"+2*i,k,p[0],p[1],p[2],order));}}

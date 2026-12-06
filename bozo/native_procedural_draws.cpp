@@ -108,6 +108,15 @@ NativeModelSubmission NativeProceduralDraws::submission(Runtime *rt,const Native
     // presentation, with the same coordinates as a whole-frame copy.
     NativeModelSubmission out{object,found->second.camera->object,found->second.batches};
     if(!image)for(auto &batch:out.batches)batch.material.source=bozo::render::Material::kPreviousFrame;
+    // Widescreen: the game's U is the GS frame's x over its 512 pixels (u = (x - 1792) / 512), but the screen copy
+    // (and the previous presentation) spans the shown width, centred. U goes over to that width, so each point samples
+    // the picture under it again. Taken as it was, the town's puddle sheets (class 152d50, Solde map 3) showed the
+    // picture stretched 4/3 about the centre and cut at u = 1, a hard edge where the 4:3 frame ends.
+    const auto &target=found->second.frame;
+    if(target && target->displayWidth()>target->width){
+        const float game=float(target->width),shown=target->displayWidth(),margin=(shown-game)/2;
+        for(auto &batch:out.batches)for(auto &v:batch.vertices)v.u=(v.u*game+margin)/shown;
+    }
     return out;
 }
 void NativeProceduralDraws::consumed(uint32_t object){if(!ready.erase(object))throw std::runtime_error("procedural draw consumed twice");}

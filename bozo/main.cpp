@@ -25,6 +25,7 @@
 #include "native_controller.h"
 #include "native_frame.h"
 #include "native_conditional_sites.h"
+#include "native_retired_sites.h"
 #include "native_cheats.h"
 #include "native_bootstrap.h"
 #ifdef VP2S_BOZO_WINDOW
@@ -1413,6 +1414,25 @@ uint64_t conditionalStepsFor(uint32_t pc){
 constexpr size_t kNativeSteps=std::size(nativeSteps);
 static_assert(kNativeSteps<=64);
 bool dispatchNativeInstructionTimed(uint8_t *ram,R5900Context *ctx,Runtime *rt,uint32_t pc);
+// The fast path's sites: a page of 1024 entries per 4 KB of code, made on first use; each entry holds the word it
+// was claimed with (another overlay's word at the address finds the entry empty for it).
+struct FastSite{uint32_t word=0;uint8_t step=0xff;vp2s::NativeMathSite math=nullptr;uint64_t before=0;};   // before: conditional steps to offer first
+using FastPage=std::array<FastSite,1024>;
+constexpr uint32_t kFastPagesEnd=0x2000000;
+std::array<std::unique_ptr<FastPage>,kFastPagesEnd/0x1000> fastPages;
+bool dispatchNativeInstruction(uint8_t *ram,R5900Context *ctx,Runtime *rt,uint32_t pc);
+// The generated code's call when no site diagnostic is set: a claimed site with no conditional handler before its
+// owner goes straight to that owner (the word read from guest RAM directly); everything else takes the whole path.
+bool dispatchNativeFast(uint8_t *ram,R5900Context *ctx,Runtime *rt,uint32_t pc){
+    if(pc<kFastPagesEnd && ram)if(const auto *page=fastPages[pc>>12].get()){
+        const auto &site=(*page)[(pc>>2)&1023];uint32_t word;std::memcpy(&word,ram+pc,4);
+        if(site.word==word && site.step!=0xff && !site.before){
+            if(site.math){if(site.math(ctx,rt,pc))return true;}
+            else if(const auto handled=nativeSteps[site.step](ram,ctx,rt,pc))return *handled;
+        }
+    }
+    return dispatchNativeInstruction(ram,ctx,rt,pc);   // a decline here ends the run there
+}
 // Verify mode: each site whose claimant changed, once (stderr), for the shared-site list.
 void verifyMismatch(uint32_t pc,unsigned before,unsigned now){
     static std::set<uint32_t> seen;if(seen.insert(pc).second)std::fprintf(stderr,"[vp2s:site-verify] site %x claimed by step %u, then step %u\n",pc,before,now);}
@@ -1420,10 +1440,12 @@ void verifyMismatch(uint32_t pc,unsigned before,unsigned now){
 // to see which sites and handlers the frame time goes to.
 struct SiteCounts{
     const char *path=VP2S_ENV("VP2S_BOZO_SITE_COUNTS");std::unordered_map<uint32_t,std::pair<uint64_t,uint64_t>> sites;std::unordered_map<uint32_t,uint64_t> slow;   // math sites with no direct sub-handler
+    std::unordered_map<uint32_t,uintptr_t> claimer;   // the handler the fast path calls (math sub-handler, else 0x100 + step)
     ~SiteCounts(){if(!path)return;FILE *f=std::fopen(path,"w");if(!f)return;
         std::vector<std::pair<uint32_t,std::pair<uint64_t,uint64_t>>> v(sites.begin(),sites.end());
         std::sort(v.begin(),v.end(),[](auto &a,auto &b){return a.second.second>b.second.second;});
-        for(auto &[pc,s]:v)std::fprintf(f,"%x %llu %llu\n",pc,(unsigned long long)s.first,(unsigned long long)s.second);
+        std::fprintf(f,"anchor %llx\n",(unsigned long long)reinterpret_cast<uintptr_t>(&dispatchNativeInstructionTimed));
+        for(auto &[pc,s]:v)std::fprintf(f,"%x %llu %llu %llx\n",pc,(unsigned long long)s.first,(unsigned long long)s.second,(unsigned long long)claimer[pc]);
         for(auto &[pc,n]:slow)std::fprintf(f,"slow %x %llu\n",pc,(unsigned long long)n);std::fclose(f);}
 };
 SiteCounts siteCounts;
@@ -1481,17 +1503,16 @@ bool dispatchNativeInstructionTimed(uint8_t *ram,R5900Context *ctx,Runtime *rt,u
     static const bool cached=!VP2S_ENV("VP2S_BOZO_NO_SITE_CACHE"),verify=VP2S_ENV("VP2S_BOZO_SITE_VERIFY")!=nullptr;
     // Per site: a page of 1024 entries per 4 KB of code, made on first use; each entry holds the word it
     // was claimed with (another overlay's word at the address finds the entry empty for it).
-    struct FastSite{uint32_t word=0;uint8_t step=0xff;vp2s::NativeMathSite math=nullptr;uint64_t before=0;};   // before: conditional steps to offer first
-    static std::unordered_map<uint32_t,std::unique_ptr<std::array<FastSite,1024>>> pages;
-    static uint32_t lastPage=~0u;static std::array<FastSite,1024> *lastEntries=nullptr;
+    // Code below 32 MB (all of it in practice) keeps its pages in fastPages, which dispatchNativeFast reads.
+    static std::unordered_map<uint32_t,std::unique_ptr<FastPage>> pages;
     uint32_t word=0;if(const auto *p=rt?rt->memory.hostPointer(pc,4):nullptr)std::memcpy(&word,p,4);
-    const auto entries=[&]()->std::array<FastSite,1024> &{
-        if(pc>>12!=lastPage){auto &page=pages[pc>>12];if(!page)page=std::make_unique<std::array<FastSite,1024>>();lastPage=pc>>12;lastEntries=page.get();}
-        return *lastEntries;};
+    const auto entries=[&]()->FastPage &{
+        auto &page=pc<kFastPagesEnd?fastPages[pc>>12]:pages[pc>>12];if(!page)page=std::make_unique<FastPage>();return *page;};
     auto &entry=entries()[(pc>>2)&1023];
     if(cached && !verify && entry.step!=0xff && entry.word==word){
         const auto site=entry;
-        if(siteCounts.path && site.step==kMathStep && !site.math)++siteCounts.slow[pc];
+        if(siteCounts.path){if(site.step==kMathStep && !site.math)++siteCounts.slow[pc];
+            siteCounts.claimer[pc]=site.math?reinterpret_cast<uintptr_t>(site.math):0x100+site.step+(site.before?0x1000:0);}
         // The conditional handlers before the owner still see the site (one may observe it and pass it on).
         for(uint64_t m=site.before;m;m&=m-1)
             if(auto handled=nativeSteps[std::countr_zero(m)](ram,ctx,rt,pc))return *handled;
@@ -1669,7 +1690,11 @@ int main(int argc,char **argv) {
         bozo::port::Registry registry;
         vp2s::installNativeKernelBindings(registry);
         vp2s::registerNativeMusic(registry);
-        registry.nativeGraphics(&watchedNativeInstruction); // guard retired graphics; no compatibility fallback
+        // guard retired graphics; no compatibility fallback. The site diagnostics take the whole path every call.
+        for(const uint32_t pc:vp2s::kRetiredSites)if(conditionalStepsFor(pc))   // a NOP now: no handler may act on it
+            throw std::runtime_error(std::format("retired site {:x} is listed by a conditional handler",pc));
+        registry.nativeGraphics(VP2S_ENV("VP2S_BOZO_WATCH") || VP2S_ENV("VP2S_BOZO_SITE_COUNTS") || VP2S_ENV("VP2S_BOZO_SITE_VERIFY") ||
+                                VP2S_ENV("VP2S_BOZO_NO_SITE_CACHE")?&watchedNativeInstruction:&dispatchNativeFast);
         std::string error;
         if(!bozo::port::undeclared(registry,vp2_main_external_table,vp2_main_external_count).empty())
             throw std::runtime_error("native kernel bindings missing from generated externals");

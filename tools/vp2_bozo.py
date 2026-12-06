@@ -17,6 +17,26 @@ from vp2_bozo_kernel import bindings as kernel_bindings, game_adaptations, frame
 ROOT = Path(__file__).resolve().parent.parent
 
 
+def retire_sites(name, raw, ext):
+    """The module's retired sites (bozo/native_retired_sites.h, mod001 only): each becomes a NOP (its native handler
+    only skipped it) and leaves the native site list. Returns the instruction patches."""
+    if name != 'mod001':
+        return ''
+    text = (ROOT/'bozo/native_retired_sites.h').read_text(encoding='utf-8')
+    sites = sorted({int(v, 16) for v in re.findall(r'0x([0-9a-f]+)', text[text.index('kRetiredSites[]={'):])})
+    lines = ext.read_text().splitlines(keepends=True)
+    native = {int(l.split()[1], 16) for l in lines if l.startswith('native ')}
+    if missing := [f'{pc:x}' for pc in sites if pc not in native]:
+        raise SystemExit(f'retired sites that are not native sites of {name}: {missing}')
+    ext.write_text(''.join(l for l in lines if not (l.startswith('native ') and int(l.split()[1], 16) in sites)))
+    _, segments, _ = elf_parts(raw)
+    patches = []
+    for pc in sites:
+        s = next(s for s in segments if s[0] == 1 and s[2] <= pc and pc+4 <= s[2]+s[4])
+        patches.append(f'{pc:08x} {int.from_bytes(raw[s[1]+pc-s[2]:s[1]+pc-s[2]+4], "little"):08x} 00000000\n')
+    return ''.join(patches)
+
+
 def run(command, log, env):
     log.parent.mkdir(parents=True, exist_ok=True)
     with log.open('w', encoding='utf-8') as out:
@@ -83,6 +103,10 @@ def generate(args, build, data, engine_build, env):
         with ext.open('a') as stream:
             stream.write(''.join(f'native 0x{pc:x}\n' for pc in vu_sites))
         info['guarded_vu_sites'] = len(vu_sites)
+        if retired := retire_sites(name, raw, ext):
+            patches = data/'images'/f'{name}.native.patches'
+            patches.write_text((patches.read_text() if adaptations else '')+retired)
+            adaptations = ['--patches', patches]
         run([tool, image, '--census'], data/'logs'/f'{name}_census.log', env)
         count = 16 if name in ('main', 'mod001', 'mod003', 'mod028') else 4
         text = run([tool, image, target, '--prefix', prefix, '--symbol-prefix', prefix+'_',

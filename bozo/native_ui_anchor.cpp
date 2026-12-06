@@ -1,4 +1,5 @@
 #include "native_ui_anchor.h"
+#include "native_env.h"
 #include <algorithm>
 #include <numeric>
 #include <cstdio>
@@ -41,7 +42,7 @@ std::vector<UiPlace> UiAnchors::shifts(const std::vector<UiBox> &input,float gam
             if(x1-x0>gameWidth*0.6f){}   // a cluster across most of the frame (a dialog, a menu's body) stays
             else if(x0<gameWidth*0.12f && mid<gameWidth*0.4f)shift=-gain;else if(x1>gameWidth*0.88f && mid>gameWidth*0.6f)shift=gain;}
         current.push_back({c,shift});
-        static const bool trace=std::getenv("VP2S_WS_TRACE")!=nullptr;
+        static const bool trace=VP2S_ENV("VP2S_WS_TRACE")!=nullptr;
         if(trace)std::fprintf(stderr,"[ws:ui] cluster %.0f,%.0f..%.0f,%.0f placed=%d shift=%.0f\n",c.x0-origin,c.y0-(2048.f-224),c.x1-origin,c.y1-(2048.f-224),int(placed),shift);
         for(size_t i=0;i<boxes.size();++i)if(!boxes[i].empty() && root(i)==r)out[i].dx=shift;
     }

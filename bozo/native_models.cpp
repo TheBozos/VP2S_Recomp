@@ -1,11 +1,13 @@
 // Native mesh assets, game object records and scalar rendering mathematics.
 // No runtime packet decoding, transport replay or vector-machine state.
 #include "native_cast.h"
+#include "native_env.h"
 #include "native_models.h"
 #include "native_math.h"
 #include "bozo/ee/dispatcher.h"
 #include "bozo/ops_fpu.h"
 #include <atomic>
+#include <x86intrin.h>
 #include <condition_variable>
 #include <exception>
 #include <functional>
@@ -125,7 +127,7 @@ std::shared_ptr<const NativeModels::Pack> NativeModels::load(const AssetOrigin &
     auto bytes=store->read(name);if(!bytes)throw std::runtime_error("missing semantic native mesh pack: "+(root/name).string());
     Reader r{std::move(*bytes)};
     // Diagnostic (VP2S_BOZO_LOAD_TIMES=ms): every mesh pack whose read took that long or longer.
-    static const double traceLoads=[]{const char *v=std::getenv("VP2S_BOZO_LOAD_TIMES");return v?std::atof(v):-1.0;}();
+    static const double traceLoads=[]{const char *v=VP2S_ENV("VP2S_BOZO_LOAD_TIMES");return v?std::atof(v):-1.0;}();
     if(traceLoads>=0){const double ms=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-started).count();
         if(ms>=traceLoads)std::fprintf(stderr,"[vp2s:load] mesh %s %zu bytes %.2f ms%s\n",name.c_str(),r.data.size(),ms,store->packed()?" (pack)":"");}
     if(r.take<uint32_t>()!=0x334e5056)throw std::runtime_error("semantic native mesh version mismatch (VPN3: rebuild the mesh packs)");
@@ -487,35 +489,45 @@ namespace {
 // The mesh workers: persistent threads that take a model's meshes by index with the game thread (user 2026-12-03: the
 // cutscene leaving Solde). The game thread waits in capture for all of them, so guest memory does not change meanwhile.
 // VP2S_MESH_THREADS sets their number (0: none); by default 3 on 8 cores or more, 1 on 4 to 7, none below.
-constexpr size_t kParallelMeshes=16;
-bool meshTraces(){static const bool on=std::getenv("VP2S_BOZO_TRACE_TABLE_B") || std::getenv("VP2S_BOZO_DEBUG_LIGHT_OBJECT") ||
-    std::getenv("VP2S_BOZO_TRACE_QUEUES");return on;}
+// A model of 4 meshes or more spreads them over the workers (16 before they spun between models: waking them cost more
+// than small models gain; Bergen cutscene, mesh bodies 194k -> 174k host cycles a model).
+constexpr size_t kParallelMeshes=4;
+bool meshTraces(){static const bool on=VP2S_ENV("VP2S_BOZO_TRACE_TABLE_B") || VP2S_ENV("VP2S_BOZO_DEBUG_LIGHT_OBJECT") ||
+    VP2S_ENV("VP2S_BOZO_TRACE_QUEUES");return on;}
 class MeshWorkers {
 public:
     static MeshWorkers &instance(){static MeshWorkers &w=*new MeshWorkers;return w;}   // never destroyed: threads live to the end
     bool available()const{return !threads.empty();}
     // fn(k) for every k below n, on the workers and this thread; fn must not throw.
+    // A frame hands them a model at a time (126 in the Bergen cutscene's drawn frames). A sleeping thread takes tens of
+    // microseconds to wake on Windows, so after a model the workers spin a little for the next one (kSpinCycles, then
+    // sleep: an idle game leaves the cores free), and this thread spins for them to finish.
     void run(size_t n,const std::function<void(size_t)> &fn){
-        {std::lock_guard l(lock);job=&fn;total=n;next.store(0);active=unsigned(threads.size());++generation;}
-        wake.notify_all();work(fn,n);
-        std::unique_lock l(lock);done.wait(l,[&]{return active==0;});job=nullptr;}
+        job=&fn;total=n;next.store(0);active.store(unsigned(threads.size()));
+        generation.fetch_add(1);   // sequentially consistent: publishes the job, and orders against `sleeping` (loop)
+        if(sleeping.load()){std::lock_guard l(lock);wake.notify_all();}
+        work(fn,n);
+        for(unsigned spin=0;active.load()!=0;++spin){if(spin<4096)_mm_pause();else std::this_thread::yield();}
+        job=nullptr;}
 private:
     MeshWorkers(){
         const unsigned cores=std::thread::hardware_concurrency();unsigned n=cores>=8?3:cores>=4?1:0;
-        if(const char *v=std::getenv("VP2S_MESH_THREADS"))n=unsigned(std::min(16l,std::max(0l,std::strtol(v,nullptr,10))));
+        if(const char *v=VP2S_ENV("VP2S_MESH_THREADS"))n=unsigned(std::min(16l,std::max(0l,std::strtol(v,nullptr,10))));
         for(unsigned k=0;k<n;++k)threads.emplace_back([this]{
 #ifdef _WIN32
             SetThreadPriority(GetCurrentThread(),2);   // THREAD_PRIORITY_HIGHEST: the game thread waits for them
 #endif
             loop();});}
     void work(const std::function<void(size_t)> &fn,size_t n){for(size_t k;(k=next.fetch_add(1))<n;)fn(k);}
+    static constexpr uint64_t kSpinCycles=400000;   // ~0.1 ms of time-stamp counter
     void loop(){uint64_t seen=0;
-        for(;;){const std::function<void(size_t)> *fn;size_t n;
-            {std::unique_lock l(lock);wake.wait(l,[&]{return generation!=seen;});seen=generation;fn=job;n=total;}
-            work(*fn,n);
-            std::lock_guard l(lock);if(--active==0)done.notify_one();}}
-    std::vector<std::thread> threads;std::mutex lock;std::condition_variable wake,done;
-    const std::function<void(size_t)> *job=nullptr;size_t total=0;std::atomic<size_t> next{0};unsigned active=0;uint64_t generation=0;
+        for(;;){
+            for(const auto start=__rdtsc();generation.load()==seen && __rdtsc()-start<kSpinCycles;)_mm_pause();
+            if(generation.load()==seen){std::unique_lock l(lock);++sleeping;wake.wait(l,[&]{return generation.load()!=seen;});--sleeping;}
+            seen=generation.load();work(*job,total);active.fetch_sub(1);}}
+    std::vector<std::thread> threads;std::mutex lock;std::condition_variable wake;
+    const std::function<void(size_t)> *job=nullptr;size_t total=0;std::atomic<size_t> next{0};
+    std::atomic<unsigned> active{0},sleeping{0};std::atomic<uint64_t> generation{0};
 };
 }
 NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,NativeTextures &textures,const NativeScene &scene,uint32_t object,const NativeFeedbackCopies *feedback){
@@ -744,14 +756,14 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
         std::optional<NativeSecondPass> secondPass;
         // Diagnostic (VP2S_BOZO_TRACE_TABLE_B): each mesh whose algorithms have a table-B routine (run after the kick,
         // each gated: 16/18/22/28/50 by row 21.y, 32/52/54 by row 17.w, 12/14 by their data's .y, 46 by mem[36].z), once.
-        if(static const bool traceB=std::getenv("VP2S_BOZO_TRACE_TABLE_B")!=nullptr;traceB){
+        if(static const bool traceB=VP2S_ENV("VP2S_BOZO_TRACE_TABLE_B")!=nullptr;traceB){
             static std::set<std::pair<uint32_t,uint32_t>> seen;bool any=false;for(auto a:m.algorithms)any|=a==12||a==14||a==18||a==22||a==28||a==32||a==46||a==50||a==52||a==54;
             if(any && seen.insert({mesh,block}).second){
                 const bool live=block>=0x100000 && word(block+0x70)==0x8000 && word(block+0x78)==0x412;
                 std::fprintf(stderr,"[vp2s:table-b] object=%x class=%x mesh=%x block=%x algs=%d.%d.%d.%d live=%d row21y=%u row17w=%u row36z=%u\n",object,word(object),mesh,block,
                     m.algorithms[0],m.algorithms[1],m.algorithms[2],m.algorithms[3],int(live),live?word(block+0xf4):0u,live?word(block+0xbc):0u,word(object+0x230+16*36+8));}}
         // ... and for 46 (VP2S_BOZO_TRACE_TABLE_B=46): row 21.x, and the projector rows 16, 36, 40..46 of the object.
-        if(static const bool trace46=[]{const char *v=std::getenv("VP2S_BOZO_TRACE_TABLE_B");return v && std::string(v)=="46";}();trace46 && m.has(46)){
+        if(static const bool trace46=[]{const char *v=VP2S_ENV("VP2S_BOZO_TRACE_TABLE_B");return v && std::string(v)=="46";}();trace46 && m.has(46)){
             static std::set<uint32_t> shown;const bool live=block>=0x100000 && word(block+0x70)==0x8000 && word(block+0x78)==0x412;
             if(shown.insert(object).second){std::string rows;for(unsigned r:{16u,36u,40u,41u,42u,43u,44u,45u,46u})rows+=std::format(" r{}={:08x},{:08x},{:08x},{:08x}",r,word(object+0x230+16*r),word(object+0x234+16*r),word(object+0x238+16*r),word(object+0x23c+16*r));
                 if(live)for(unsigned r:{13u,14u,19u,20u})rows+=std::format(" m{}={:08x},{:08x},{:08x},{:08x}",r,word(block+0x10+16*(r-7)),word(block+0x14+16*(r-7)),word(block+0x18+16*(r-7)),word(block+0x1c+16*(r-7)));
@@ -910,7 +922,7 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
                    ((lo>>30)|(hi&3)<<2)!=log2(rendered->height) || word(block+0x9c) || scene.offscreenTarget())
                     throw std::runtime_error(std::format("native mesh samples offscreen target {:x} with another layout (TEX0 {:08x}{:08x})",rendered->block(),hi,lo));
                 mat.fromFrame=1;mat.source=rendered->image;feedbackTexture=true;
-                if(std::getenv("VP2S_BOZO_TRACE_QUEUES"))std::fprintf(stderr,"[vp2s:models] object=%x samples target %x image %u tcc=%u tfx=%u blend=%u test=%u\n",object,rendered->block(),
+                if(VP2S_ENV("VP2S_BOZO_TRACE_QUEUES"))std::fprintf(stderr,"[vp2s:models] object=%x samples target %x image %u tcc=%u tfx=%u blend=%u test=%u\n",object,rendered->block(),
                     unsigned(rendered->image),unsigned(material[2]),unsigned(material[3]),unsigned(material[0]),unsigned(mat.alphaTest));}
             else{
                 // A texture whose disc copies differ ('vp18' 1a5, battle frame 74880): the copy in the mesh's
@@ -1121,7 +1133,7 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
                 vout.u=float(st[0])/4096;vout.v=float(st[1])/4096;}
             const auto factor=lightFactor(p,n);
             // Diagnostic only: VP2S_BOZO_DEBUG_LIGHT_OBJECT=<hex object> prints each vertex's baked colour, normal and factor.
-            if(static const uint32_t lightObject=[]{const char *v=std::getenv("VP2S_BOZO_DEBUG_LIGHT_OBJECT");return v?uint32_t(std::strtoul(v,nullptr,16)):0u;}();
+            if(static const uint32_t lightObject=[]{const char *v=VP2S_ENV("VP2S_BOZO_DEBUG_LIGHT_OBJECT");return v?uint32_t(std::strtoul(v,nullptr,16)):0u;}();
                lightObject && lightObject==object)
                 {if(k==0)for(unsigned l=0;l<4;++l)std::fprintf(stderr,"[vp2s:light] light %u direction %.3f %.3f %.3f colour %.3f %.3f %.3f %.3f\n",l,directions[l][0],directions[l][1],directions[l][2],
                     colours[l][0],colours[l][1],colours[l][2],colours[l][3]);
@@ -1164,7 +1176,7 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
         // camera and the near plane covered the screen as a band.
         const bool clipper=byte(object+0x66) && byte(model+0x3f);
         const auto rejected=[&](std::initializer_list<size_t> ix){uint8_t any=0,all=0x3f;for(auto k:ix){any|=outside[k];all&=outside[k];}return clipper?all!=0:any!=0;};
-        static const bool noDepthCut=std::getenv("VP2S_BOZO_DEBUG_NO_DEPTH_CUT");   // diagnostic only: the GPU's w = 0 clip alone
+        static const bool noDepthCut=VP2S_ENV("VP2S_BOZO_DEBUG_NO_DEPTH_CUT");   // diagnostic only: the GPU's w = 0 clip alone
         unsigned depthCut=0;
         const auto crossesDepth=[&](std::initializer_list<size_t> ix){if(clipper && !noDepthCut)for(auto k:ix)if(outside[k]&0x20){++depthCut;return true;}return false;};
         const auto nearCut=[&](size_t a,size_t b){const float da=nearSide[a],db=nearSide[b];return std::clamp(std::fabs(da)/std::fabs(da-db),0.0f,1.0f);};
@@ -1227,7 +1239,7 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
                 x0=std::min(x0,sx);y0=std::min(y0,sy);x1=std::max(x1,sx);y1=std::max(y1,sy);}
             for(auto &c:col)c/=double(batch.vertices.size());
             // Diagnostic: VP2S_BOZO_TRACE_UV_MESH=<hex object>:<mesh> prints that mesh's vertices (screen x, y, w, u, v, q).
-            if(static const std::pair<uint32_t,unsigned> uvMesh=[]{const char *v=std::getenv("VP2S_BOZO_TRACE_UV_MESH");if(!v)return std::pair{0u,0u};
+            if(static const std::pair<uint32_t,unsigned> uvMesh=[]{const char *v=VP2S_ENV("VP2S_BOZO_TRACE_UV_MESH");if(!v)return std::pair{0u,0u};
                    char *e=nullptr;const auto o=uint32_t(std::strtoul(v,&e,16));return std::pair{o,e && *e==':'?unsigned(std::strtoul(e+1,nullptr,10)):0u};}();
                uvMesh.first==object && uvMesh.second==i)
                 for(const auto &v:batch.vertices){const auto &M=batch.matrix;const float w=M[3]*v.x+M[7]*v.y+M[11]*v.z+M[15];

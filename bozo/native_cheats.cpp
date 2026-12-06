@@ -1,4 +1,5 @@
 #include "native_cheats.h"
+#include "native_env.h"
 #include "native_camp_cheats.h"
 #include <algorithm>
 #include <cstdlib>
@@ -8,15 +9,15 @@ NativeCheats &nativeCheats(){
     static NativeCheats cheats;
     static const bool fromEnvironment=[]{
         // Headless tests: VP2S_CHEAT_INFINITE_HEALTH=1.
-        if(const char *v=std::getenv("VP2S_CHEAT_INFINITE_HEALTH"))cheats.infiniteHealth=v[0]=='1';
-        if(const char *v=std::getenv("VP2S_CHEAT_WEAK_ENEMIES"))cheats.weakEnemies=v[0]=='1';
-        if(const char *v=std::getenv("VP2S_CHEAT_STRONG_PARTY"))cheats.strongParty=uint32_t(std::clamp(std::atol(v),0L,99999L));
-        if(const char *v=std::getenv("VP2S_CHEAT_UNDYING"))cheats.undying=v[0]=='1';
-        if(const char *v=std::getenv("VP2S_CHEAT_DEFEAT_ENEMIES")){cheats.defeatEnemies=v[0]=='1' || v[0]=='2';cheats.fellEnemies=v[0]=='2';}
-        if(const char *v=std::getenv("VP2S_CHEAT_MONEY"))cheats.setMoney=std::strtoll(v,nullptr,10);
-        if(const char *v=std::getenv("VP2S_CHEAT_MENU"))cheats.campEntry=v[0]=='1';
-        if(const char *v=std::getenv("VP2S_CHEAT_EXP"))cheats.expMultiplier=std::atoi(v);
-        if(const char *v=std::getenv("VP2S_CHEAT_GIVE")){char *end=nullptr;cheats.giveItem=int(std::strtol(v,&end,0));
+        if(const char *v=VP2S_ENV("VP2S_CHEAT_INFINITE_HEALTH"))cheats.infiniteHealth=v[0]=='1';
+        if(const char *v=VP2S_ENV("VP2S_CHEAT_WEAK_ENEMIES"))cheats.weakEnemies=v[0]=='1';
+        if(const char *v=VP2S_ENV("VP2S_CHEAT_STRONG_PARTY"))cheats.strongParty=uint32_t(std::clamp(std::atol(v),0L,99999L));
+        if(const char *v=VP2S_ENV("VP2S_CHEAT_UNDYING"))cheats.undying=v[0]=='1';
+        if(const char *v=VP2S_ENV("VP2S_CHEAT_DEFEAT_ENEMIES")){cheats.defeatEnemies=v[0]=='1' || v[0]=='2';cheats.fellEnemies=v[0]=='2';}
+        if(const char *v=VP2S_ENV("VP2S_CHEAT_MONEY"))cheats.setMoney=std::strtoll(v,nullptr,10);
+        if(const char *v=VP2S_ENV("VP2S_CHEAT_MENU"))cheats.campEntry=v[0]=='1';
+        if(const char *v=VP2S_ENV("VP2S_CHEAT_EXP"))cheats.expMultiplier=std::atoi(v);
+        if(const char *v=VP2S_ENV("VP2S_CHEAT_GIVE")){char *end=nullptr;cheats.giveItem=int(std::strtol(v,&end,0));
             cheats.giveCount=end && *end==':'?int(std::strtol(end+1,nullptr,0)):99;}
         return true;}();
     (void)fromEnvironment;return cheats;
@@ -152,7 +153,7 @@ void applyNativeCheats(Runtime *rt){
     if(nativeCheats().defeatEnemies)weakenEnemies(rt,0);
     else if(nativeCheats().weakEnemies)weakenEnemies(rt,1);
     // Diagnostic only (VP2S_BOZO_TRACE_PARTY_FLAGS=1): each party battle record's flags (+62 ^ a9c3) and HP when they change.
-    static const bool traceFlags=std::getenv("VP2S_BOZO_TRACE_PARTY_FLAGS")!=nullptr;
+    static const bool traceFlags=VP2S_ENV("VP2S_BOZO_TRACE_PARTY_FLAGS")!=nullptr;
     if(traceFlags)if(const auto slot=battleSlot(rt)){static uint64_t frame=0;++frame;static std::array<uint32_t,4> last{};
         for(unsigned i=0;i<4;++i){uint32_t record,hp=0;if(!readWord(rt,slot+party::kPartySlots+4*i,record) || record<0x100000 || record>=0x2000000)continue;
             const auto *flags=rt->memory.hostPointer(record+0x62,2);if(!flags)continue;uint16_t f;std::memcpy(&f,flags,2);f^=party::kFlagsKey;readWord(rt,record+0x10,hp);

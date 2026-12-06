@@ -1,4 +1,5 @@
 #include "native_cast.h"
+#include "native_env.h"
 #include "native_scene.h"
 #include "native_widescreen.h"
 #include "native_frustum.h"
@@ -97,14 +98,14 @@ void NativeScene::serialize(bozo::state::Archive &a,Runtime *rt){
     }
     if(frame)target=std::make_shared<NativeFrameTarget>(built(frame));
     if(cameraObject)selectCamera(rt,cameraObject);
-    if(std::getenv("VP2S_STATE_TRACE"))std::fprintf(stderr,"[state] vp2s scene: %zu compositions, frame %x, camera %x%s\n",
+    if(VP2S_ENV("VP2S_STATE_TRACE"))std::fprintf(stderr,"[state] vp2s scene: %zu compositions, frame %x, camera %x%s\n",
         compositions.size(),frame,cameraObject,saved?"":" (older state: frame from the game's source)");
 }
 NativeFrameTarget NativeScene::beginComposition(Runtime *rt,uint32_t stack,uint32_t object){
     if(!compositions.empty())throw std::runtime_error("native frame composition already active");
     NativeFrameTarget layout=sourceTarget(rt,object);layout.picture=++pictures;layout.wideWidth=widescreenRequested()?2*std::ceil(layout.width*kWideFactor/2):layout.width;compositions.emplace(stack,layout);
     target=std::make_shared<NativeFrameTarget>(layout);
-    if(std::getenv("VP2S_BOZO_TRACE_QUEUES"))std::fprintf(stderr,"[vp2s:scene] native full-height target=%x %.0fx%.0f clear=%08x\n",object,layout.width,layout.height,layout.clearColour);
+    if(VP2S_ENV("VP2S_BOZO_TRACE_QUEUES"))std::fprintf(stderr,"[vp2s:scene] native full-height target=%x %.0fx%.0f clear=%08x\n",object,layout.width,layout.height,layout.clearColour);
     return layout;
 }
 const NativeFrameTarget &NativeScene::composition(uint32_t stack)const{
@@ -182,11 +183,11 @@ std::optional<bool> nativeFrameSwitchInstruction(R5900Context *c,Runtime *rt,uin
     const auto object=c->r[4].uw[0];
     if(pc==0x21db30){
         const auto target=nativeOffscreenTarget(rt,object);
-        if(std::getenv("VP2S_BOZO_TRACE_QUEUES"))std::fprintf(stderr,"[vp2s:scene] native offscreen target object=%x frame=%x %dx%d\n",object,target.frame,target.width,target.height);
+        if(VP2S_ENV("VP2S_BOZO_TRACE_QUEUES"))std::fprintf(stderr,"[vp2s:scene] native offscreen target object=%x frame=%x %dx%d\n",object,target.frame,target.width,target.height);
         owner->beginNativeDrawTarget(target);return false;}
     if(!nativeFrameSwitchSelectsMain(rt,object,word(rt,0x35de60)))
         throw std::runtime_error(std::format("unported native frame switch to another target (object {:x} class {:x})",object,word(rt,object)));
-    if(std::getenv("VP2S_BOZO_TRACE_QUEUES"))std::fprintf(stderr,"[vp2s:scene] native main target object=%x\n",object);
+    if(VP2S_ENV("VP2S_BOZO_TRACE_QUEUES"))std::fprintf(stderr,"[vp2s:scene] native main target object=%x\n",object);
     if(owner->nativeScene().offscreenTarget())owner->endNativeDrawTarget();
     return false;
 }
@@ -239,7 +240,7 @@ void NativeScene::publishCamera(Runtime *rt,uint32_t object){
     std::memcpy(view->guard.data(),source+0x370,64);std::memcpy(view->viewport.data(),source+0x260,16);
     std::memcpy(view->centre.data(),source+0x244,8);std::memcpy(view->fog.data(),source+0x5a8,8);
     cameras[object]=std::move(view);++cameraPublications;
-    if(std::getenv("VP2S_BOZO_TRACE_QUEUES"))std::fprintf(stderr,"[vp2s:scene] native camera=%x fog=%06x\n",object,cameras[object]->fogColour);
+    if(VP2S_ENV("VP2S_BOZO_TRACE_QUEUES"))std::fprintf(stderr,"[vp2s:scene] native camera=%x fog=%06x\n",object,cameras[object]->fogColour);
 }
 std::shared_ptr<const NativeCamera> NativeScene::camera(uint32_t object)const{
     auto it=cameras.find(object);return it==cameras.end()?nullptr:it->second;

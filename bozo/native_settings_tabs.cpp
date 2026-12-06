@@ -1,4 +1,5 @@
 #include "native_settings_tabs.h"
+#include "native_env.h"
 #include "native_camp_cheats.h"
 #include <algorithm>
 #include <array>
@@ -205,7 +206,7 @@ void setSettingsVideoBridge(std::function<std::optional<SettingsVideo>()> read,s
 }
 void setSettingsQuit(std::function<void()> f){std::lock_guard l(lock);quitGame=std::move(f);}
 bool settingsTabsOn(){
-    static const bool on=[]{const char *v=std::getenv("VP2S_SETTINGS_TABS");return !v || std::string_view(v)!="0";}();
+    static const bool on=[]{const char *v=VP2S_ENV("VP2S_SETTINGS_TABS");return !v || std::string_view(v)!="0";}();
     return on;
 }
 bool settingsTabsSite(uint32_t pc){return std::find(std::begin(kSites),std::end(kSites),pc)!=std::end(kSites);}

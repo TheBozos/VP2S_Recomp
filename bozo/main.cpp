@@ -1,5 +1,6 @@
 // Initial BozoEngine bring-up. Unsupported boundaries fail explicitly.
 #include "native_cast.h"
+#include "native_env.h"
 #include "bozo/ee/dispatcher.h"
 #include <bit>
 #include <unordered_map>
@@ -144,7 +145,7 @@ public:
     vp2s::NativeFrameFilters &nativeFrameFilters()override{return frameFilters;}
     void drawNativeFrameFilter(const vp2s::NativeFrameFilter &filter)override{flushDeferredModels();
         const auto target=scene.frameTarget();if(!target || target->object!=filter.source)throw std::runtime_error("native frame filter has no source frame");
-        static const bool skipFilter=std::getenv("VP2S_BOZO_FILTER_SKIP")!=nullptr;   // diagnostic comparison only
+        static const bool skipFilter=VP2S_ENV("VP2S_BOZO_FILTER_SKIP")!=nullptr;   // diagnostic comparison only
         if(skipFilter)return;
         auto &renderer=bozo::render::Renderer::instance();
         const float identity[16]={1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1};
@@ -174,10 +175,10 @@ public:
         material.gsBlend=true;material.blendA=0;material.blendB=1;material.blendC=0;material.blendD=1;
         for(const auto &layer:filter.layers){material.source=uint8_t(layer.level+1);draw(material,layer.colour);}
         // Diagnostic only: VP2S_BOZO_DEBUG_FILTER_SHOW=N shows reduction image N (1 = 256 wide, ...) over the frame.
-        if(const char *show=std::getenv("VP2S_BOZO_DEBUG_FILTER_SHOW")){auto m=material;m.gsBlend=false;m.alphaBlend=false;
+        if(const char *show=VP2S_ENV("VP2S_BOZO_DEBUG_FILTER_SHOW")){auto m=material;m.gsBlend=false;m.alphaBlend=false;
             m.blend=bozo::render::Material::Blend::Opaque;m.nearest=true;m.source=uint8_t(std::atoi(show));draw(m,0x80808080);}
         filterFrame=native.framesEnded();
-        if(std::getenv("VP2S_BOZO_TRACE_QUEUES"))std::fprintf(stderr,"[vp2s:filter] native object=%x levels=%u layers=%zu alpha=%s\n",filter.object,filter.levels,
+        if(VP2S_ENV("VP2S_BOZO_TRACE_QUEUES"))std::fprintf(stderr,"[vp2s:filter] native object=%x levels=%u layers=%zu alpha=%s\n",filter.object,filter.levels,
             filter.layers.size(),filterAlphaFrame==native.framesEnded()?"mirrored":"1.0");
     }
     // The frame's GS alpha for the frame filter: the trail's image 13 (kTrailLayer, below), shared. While the filter runs
@@ -217,7 +218,7 @@ public:
         m.target=kTrailLayer;m.frameDepth=true;trailQuad(m,0x80008000u);
     }
     void drawNativeTrail(const vp2s::NativeTrail &t)override{flushDeferredModels();
-        static const bool skipTrail=std::getenv("VP2S_BOZO_TRAIL_SKIP")!=nullptr;   // diagnostic comparison only
+        static const bool skipTrail=VP2S_ENV("VP2S_BOZO_TRAIL_SKIP")!=nullptr;   // diagnostic comparison only
         if(skipTrail)return;
         using Material=bozo::render::Material;
         const auto target=scene.frameTarget();
@@ -247,31 +248,31 @@ public:
          auto mask=std::make_shared<Material::ImageProcessing>();mask->alphaSource=2;mask->alphaScale=1;m.imageProcessing=mask;
          trailQuad(m,0x808080u|uint32_t(t.opacity)<<24);}
         // Diagnostic only: VP2S_BOZO_DEBUG_TRAIL=13 / 1 / 2 / 14 shows that image over the frame (14: this frame's trail image).
-        if(const char *show=std::getenv("VP2S_BOZO_DEBUG_TRAIL")){const auto which=uint8_t(std::atoi(show));
+        if(const char *show=VP2S_ENV("VP2S_BOZO_DEBUG_TRAIL")){const auto which=uint8_t(std::atoi(show));
             auto m=image(which==14?to:which,0);m.gsBlend=false;m.alphaBlend=false;m.blend=Material::Blend::Opaque;m.nearest=true;trailQuad(m,0x80808080u);}
         trailCurrent^=1u;trailHeld=true;trailFrame=native.framesEnded();
-        if(std::getenv("VP2S_BOZO_TRACE_QUEUES"))std::fprintf(stderr,"[vp2s:trail] native object=%x decay=%02x gain=%02x opacity=%02x image=%u frame=%llu\n",
+        if(VP2S_ENV("VP2S_BOZO_TRACE_QUEUES"))std::fprintf(stderr,"[vp2s:trail] native object=%x decay=%02x gain=%02x opacity=%02x image=%u frame=%llu\n",
             t.object,t.decay,t.gain,t.opacity,unsigned(to),static_cast<unsigned long long>(native.framesEnded()));
     }
     vp2s::NativeModels models{std::filesystem::path(VP2S_BOZO_IMAGES).parent_path()/"meshes"};
     vp2s::NativeFrameCopies frameCopies;
     vp2s::NativeFrameCopies &nativeFrameCopies()override{return frameCopies;}
     void drawNativeFrameCopy(const vp2s::NativeFrameCopy &copy)override{flushDeferredModels();vp2s::drawFrameCopy(copy);
-        if(std::getenv("VP2S_BOZO_TRACE_ORDER"))std::fprintf(stderr,"[vp2s:order] frame %llu copy %x\n",static_cast<unsigned long long>(native.framesEnded()),copy.object);}
+        if(VP2S_ENV("VP2S_BOZO_TRACE_ORDER"))std::fprintf(stderr,"[vp2s:order] frame %llu copy %x\n",static_cast<unsigned long long>(native.framesEnded()),copy.object);}
     vp2s::NativeDofs dofs;
     vp2s::NativeDofs &nativeDofs()override{return dofs;}
     void drawNativeDof(const vp2s::NativeDof &effect)override{
         flushDeferredModels();
-        if(std::getenv("VP2S_BOZO_TRACE_ORDER"))std::fprintf(stderr,"[vp2s:order] frame %llu dof %x gain %g blocks %zu\n",static_cast<unsigned long long>(native.framesEnded()),effect.object,effect.gain,effect.blocks.size());
-        static const unsigned long long traceFrom=[]{const char *v=std::getenv("VP2S_BOZO_TRACE_DOF");return v?std::strtoull(v,nullptr,10):~0ull;}();
+        if(VP2S_ENV("VP2S_BOZO_TRACE_ORDER"))std::fprintf(stderr,"[vp2s:order] frame %llu dof %x gain %g blocks %zu\n",static_cast<unsigned long long>(native.framesEnded()),effect.object,effect.gain,effect.blocks.size());
+        static const unsigned long long traceFrom=[]{const char *v=VP2S_ENV("VP2S_BOZO_TRACE_DOF");return v?std::strtoull(v,nullptr,10):~0ull;}();
         if(native.framesEnded()>=traceFrom)
             std::fprintf(stderr,"[vp2s:dof] frame=%llu size=%ux%u gain=%g blocks=%zu glowA=%d thr=%g weight=%g taps=%zu work=%ux%u gains=%g/%g/%g glareB=%d thr=%g in=%g out=%g work=%u rows=%u rotations=%zu\n",
                 static_cast<unsigned long long>(native.framesEnded()),effect.width,effect.height,effect.gain,effect.blocks.size(),effect.glowA,effect.glowThreshold*255.f,effect.glowWeight*128.f,
                 effect.glowTaps.size(),effect.glowWidth,effect.glowHeight,effect.glowLevelGain,effect.glowHorizontal,effect.glowVertical,effect.glareB,effect.glareThreshold*255.f,effect.glareIn,effect.glareOut*128.f,effect.glareWork,effect.glareRows,effect.glareCorners.size());
-        if(std::getenv("VP2S_BOZO_DOF_SKIP"))return;   // diagnostic: the scene before the DOF chain (GS dump comparisons)
+        if(VP2S_ENV("VP2S_BOZO_DOF_SKIP"))return;   // diagnostic: the scene before the DOF chain (GS dump comparisons)
         vp2s::drawDof(effect);}
     void drawNativeHaze(const vp2s::NativeHaze &haze)override{flushDeferredModels();vp2s::drawHaze(haze);
-        if(std::getenv("VP2S_BOZO_TRACE_QUEUES"))std::fprintf(stderr,"[vp2s:haze] native object=%x vertices=%zu frame=%llu\n",haze.object,haze.vertices.size(),static_cast<unsigned long long>(native.framesEnded()));}
+        if(VP2S_ENV("VP2S_BOZO_TRACE_QUEUES"))std::fprintf(stderr,"[vp2s:haze] native object=%x vertices=%zu frame=%llu\n",haze.object,haze.vertices.size(),static_cast<unsigned long long>(native.framesEnded()));}
     void drawNativeMapPanel(const vp2s::NativeMapPanel &panel)override{flushDeferredModels();const auto frame=scene.frameTarget();
         if(!frame){vp2s::drawMapPanel(panel);return;}
         // Widescreen: the minimap's panel moves with its corner; grown to the whole frame (R2's overall map) it is
@@ -375,12 +376,12 @@ public:
         // Diagnostic only: VP2S_BOZO_DEBUG_BLEND_AD=<ALPHA byte, hex> draws that blend form's model batches as their
         // destination alpha (white times Ad, the frame's alpha kept): the Ad those passes blend by, against a GS dump's.
         // VP2S_BOZO_DEBUG_BLEND_SKIP=<ALPHA byte, hex> drops them.
-        static const int blendAd=[]{const char *v=std::getenv("VP2S_BOZO_DEBUG_BLEND_AD");return v?int(std::strtoul(v,nullptr,16)):-1;}();
-        static const int blendSkip=[]{const char *v=std::getenv("VP2S_BOZO_DEBUG_BLEND_SKIP");return v?int(std::strtoul(v,nullptr,16)):-1;}();
+        static const int blendAd=[]{const char *v=VP2S_ENV("VP2S_BOZO_DEBUG_BLEND_AD");return v?int(std::strtoul(v,nullptr,16)):-1;}();
+        static const int blendSkip=[]{const char *v=VP2S_ENV("VP2S_BOZO_DEBUG_BLEND_SKIP");return v?int(std::strtoul(v,nullptr,16)):-1;}();
         // VP2S_BOZO_DEBUG_BATCHES=<hex object>:<first>-<last>: that object draws only those batches.
-        static const std::array<uint32_t,3> only=[]{const char *v=std::getenv("VP2S_BOZO_DEBUG_BATCHES");std::array<uint32_t,3> r{0,0,0};
+        static const std::array<uint32_t,3> only=[]{const char *v=VP2S_ENV("VP2S_BOZO_DEBUG_BATCHES");std::array<uint32_t,3> r{0,0,0};
             if(v){char *e;r[0]=uint32_t(std::strtoul(v,&e,16));if(*e==':'){r[1]=uint32_t(std::strtoul(e+1,&e,10));r[2]=*e=='-'?uint32_t(std::strtoul(e+1,nullptr,10)):r[1];}}return r;}();
-        static const bool vertexAlpha=std::getenv("VP2S_BOZO_DEBUG_VERTEX_ALPHA")!=nullptr;
+        static const bool vertexAlpha=VP2S_ENV("VP2S_BOZO_DEBUG_VERTEX_ALPHA")!=nullptr;
         if((only[0] && only[0]==submission.object) || blendAd>=0 || blendSkip>=0 || vertexAlpha){auto copy=submission;
             if(only[0] && only[0]==submission.object){copy.batches.clear();
                 for(size_t i=only[1];i<=only[2] && i<submission.batches.size();++i)copy.batches.push_back(submission.batches[i]);}
@@ -389,10 +390,10 @@ public:
                 if(form==blendAd){m.textured=false;m.directColour=true;m.fog=false;m.blendA=0;m.blendB=2;m.blendC=1;m.blendD=2;m.colourMask=7;
                     for(auto &vx:bt.vertices)vx.rgba=0xffffffffu;}
                 // VP2S_BOZO_DEBUG_VERTEX_ALPHA=<0..255>: the other batches' vertex alpha replaced (arithmetic checks).
-                else if(static const int va=[]{const char *v=std::getenv("VP2S_BOZO_DEBUG_VERTEX_ALPHA");return v?std::atoi(v):-1;}();va>=0)
+                else if(static const int va=[]{const char *v=VP2S_ENV("VP2S_BOZO_DEBUG_VERTEX_ALPHA");return v?std::atoi(v):-1;}();va>=0)
                     {for(auto &vx:bt.vertices)vx.rgba=(vx.rgba&0xffffffu)|uint32_t(va)<<24;
-                        if(std::getenv("VP2S_BOZO_DEBUG_TEXTURE_ALPHA_OFF"))m.textureAlpha=false;
-                        if(std::getenv("VP2S_BOZO_DEBUG_FOG_OFF"))m.fog=false;}
+                        if(VP2S_ENV("VP2S_BOZO_DEBUG_TEXTURE_ALPHA_OFF"))m.textureAlpha=false;
+                        if(VP2S_ENV("VP2S_BOZO_DEBUG_FOG_OFF"))m.fog=false;}
                 return false;});
             drawNativeModelChecked(copy);return;}
         // Widescreen: batches that sample the screen copy (image 5) or the frame presented last take U over the shown width
@@ -408,27 +409,27 @@ public:
         return bt.material.fromFrame && (bt.material.source==5 || bt.material.source==bozo::render::Material::kPreviousFrame);}
     void drawNativeModelChecked(const vp2s::NativeModelSubmission &submission){
         // Diagnostic only: VP2S_BOZO_DEBUG_HIDE_MODELS=hex[,hex...] skips those model objects' draws (comparisons).
-        static const std::set<uint32_t> hidden=[]{std::set<uint32_t> h;if(const char *v=std::getenv("VP2S_BOZO_DEBUG_HIDE_MODELS"))
+        static const std::set<uint32_t> hidden=[]{std::set<uint32_t> h;if(const char *v=VP2S_ENV("VP2S_BOZO_DEBUG_HIDE_MODELS"))
             for(const char *p=v;*p;){char *e;const auto x=uint32_t(std::strtoul(p,&e,16));if(e==p)break;h.insert(x);p=*e==','?e+1:e;}return h;}();
         if(!hidden.empty() && hidden.contains(submission.object))return;
         // VP2S_BOZO_TRACE_OBJECTS_AT=<frame>: each submission at that frame, in draw order (object, batches, blend forms).
-        if(static const unsigned long long objectsAt=[]{const char *v=std::getenv("VP2S_BOZO_TRACE_OBJECTS_AT");return v?std::strtoull(v,nullptr,10):~0ull;}();
+        if(static const unsigned long long objectsAt=[]{const char *v=VP2S_ENV("VP2S_BOZO_TRACE_OBJECTS_AT");return v?std::strtoull(v,nullptr,10):~0ull;}();
            native.framesEnded()==objectsAt){std::string forms;size_t verts=0;
             for(const auto &bt:submission.batches){verts+=bt.vertices.size();const auto &m=bt.material;
                 forms+=std::format(" {:02x}{}",m.gsBlend?unsigned(m.blendA|m.blendB<<2|m.blendC<<4|m.blendD<<6):0xffu,m.textured?"t":"");}
             std::fprintf(stderr,"[vp2s:object] frame %llu object %x batches %zu tris %zu forms%s\n",objectsAt,submission.object,submission.batches.size(),verts/3,forms.c_str());}
         // VP2S_BOZO_DEBUG_ONLY_MODELS=hex[,hex...]: only those objects draw (every native model, particle and procedural draw).
-        static const std::set<uint32_t> onlyObjects=[]{std::set<uint32_t> h;if(const char *v=std::getenv("VP2S_BOZO_DEBUG_ONLY_MODELS"))
+        static const std::set<uint32_t> onlyObjects=[]{std::set<uint32_t> h;if(const char *v=VP2S_ENV("VP2S_BOZO_DEBUG_ONLY_MODELS"))
             for(const char *p=v;*p;){char *e;const auto x=uint32_t(std::strtoul(p,&e,16));if(e==p)break;h.insert(x);p=*e==','?e+1:e;}return h;}();
         if(!onlyObjects.empty() && !onlyObjects.contains(submission.object))return;
         // Diagnostic only: VP2S_BOZO_TRACE_BLEND=1 prints the first uses of each GS blend form (A B C D) by model batches.
-        if(static const bool traceBlend=std::getenv("VP2S_BOZO_TRACE_BLEND")!=nullptr;traceBlend){static std::map<unsigned,unsigned> seen;
+        if(static const bool traceBlend=VP2S_ENV("VP2S_BOZO_TRACE_BLEND")!=nullptr;traceBlend){static std::map<unsigned,unsigned> seen;
             for(const auto &bt:submission.batches)if(bt.material.gsBlend){const unsigned form=bt.material.blendA|bt.material.blendB<<2|bt.material.blendC<<4|bt.material.blendD<<6;
                 if(seen[form]++<3)std::fprintf(stderr,"[vp2s:blend] frame %llu object %x ALPHA %02x textured %d verts %zu\n",static_cast<unsigned long long>(native.framesEnded()),
                     submission.object,form,int(bt.material.textured),bt.vertices.size());}}
         // VP2S_BOZO_DEBUG_DUMP_FRAME=<frame>: dump at that frame instead of the object's first submission.
-        static const unsigned long long dumpFrame=[]{const char *v=std::getenv("VP2S_BOZO_DEBUG_DUMP_FRAME");return v?std::strtoull(v,nullptr,10):0ull;}();
-        if(const char *v=std::getenv("VP2S_BOZO_DEBUG_DUMP_MODEL");v && std::strtoul(v,nullptr,16)==submission.object &&
+        static const unsigned long long dumpFrame=[]{const char *v=VP2S_ENV("VP2S_BOZO_DEBUG_DUMP_FRAME");return v?std::strtoull(v,nullptr,10):0ull;}();
+        if(const char *v=VP2S_ENV("VP2S_BOZO_DEBUG_DUMP_MODEL");v && std::strtoul(v,nullptr,16)==submission.object &&
            (!dumpFrame || native.framesEnded()==dumpFrame)){static int once=0;if(once++<1)
             for(size_t i=0;i<submission.batches.size();++i){const auto &bt=submission.batches[i];std::set<uint32_t> c;for(const auto &vx:bt.vertices)if(c.size()<12)c.insert(vx.rgba);
                 std::string t;for(auto x:c)t+=std::format(" {:08x}",x);
@@ -437,7 +438,7 @@ public:
         // Diagnostic only: VP2S_BOZO_DEBUG_COLOUR_STATS=<frame> prints each model batch's vertex colour means (0x80 neutral)
         // at that frame, to compare scene lighting with a GS dump's vertex RGBAQ.
         // A range FROM-TO prints every frame in it.
-        static const std::pair<unsigned long long,unsigned long long> statsFrames=[]{const char *v=std::getenv("VP2S_BOZO_DEBUG_COLOUR_STATS");if(!v)return std::pair{~0ull,0ull};
+        static const std::pair<unsigned long long,unsigned long long> statsFrames=[]{const char *v=VP2S_ENV("VP2S_BOZO_DEBUG_COLOUR_STATS");if(!v)return std::pair{~0ull,0ull};
             char *e=nullptr;const auto a=std::strtoull(v,&e,10);return std::pair{a,e && *e=='-'?std::strtoull(e+1,nullptr,10):a};}();
         if(native.framesEnded()>=statsFrames.first && native.framesEnded()<=statsFrames.second)
             for(size_t i=0;i<submission.batches.size();++i){const auto &bt=submission.batches[i];double s[4]={},fogSum=0;
@@ -446,7 +447,7 @@ public:
                 std::fprintf(stderr,"[vp2s:colours] object %x batch %zu verts %zu textured %d fog %d mean %.1f %.1f %.1f %.1f fogmean %.1f\n",submission.object,i,bt.vertices.size(),
                     int(bt.material.textured),int(bt.material.fog),s[0]/n,s[1]/n,s[2]/n,s[3]/n,255*fogSum/n);
                 // VP2S_BOZO_DEBUG_COLOUR_VERTS=<hex object>: that object's vertex colours, in order.
-                if(const char *v=std::getenv("VP2S_BOZO_DEBUG_COLOUR_VERTS");v && (!std::strcmp(v,"all") || std::strtoul(v,nullptr,16)==submission.object)){
+                if(const char *v=VP2S_ENV("VP2S_BOZO_DEBUG_COLOUR_VERTS");v && (!std::strcmp(v,"all") || std::strtoul(v,nullptr,16)==submission.object)){
                     std::string t;const auto &M=bt.matrix;
                     for(const auto &vx:bt.vertices){const float w=M[3]*vx.x+M[7]*vx.y+M[11]*vx.z+M[15];
                         const float sx=w?(M[0]*vx.x+M[4]*vx.y+M[8]*vx.z+M[12])/w:0,sy=w?(M[1]*vx.x+M[5]*vx.y+M[9]*vx.z+M[13])/w:0;
@@ -455,7 +456,7 @@ public:
         if(scene.offscreenTarget()){
             if(submission.shadow || submission.deferUntil)throw std::runtime_error("unported native shadow / deferred model in an offscreen target");
             drawModelBatches(submission);
-            if(std::getenv("VP2S_BOZO_TRACE_QUEUES"))std::fprintf(stderr,"[vp2s:models] native object=%x camera=%x batches=%zu offscreen image=%u\n",submission.object,submission.camera,
+            if(VP2S_ENV("VP2S_BOZO_TRACE_QUEUES"))std::fprintf(stderr,"[vp2s:models] native object=%x camera=%x batches=%zu offscreen image=%u\n",submission.object,submission.camera,
                 submission.batches.size(),unsigned(scene.offscreenTarget()->image));
             return;
         }
@@ -477,7 +478,7 @@ public:
             deferredModels.push_back(submission);deferredOwner=submission.deferUntil;
         }
         else{flushDeferredModels();drawModelBatches(submission);mirrorFilterAlpha(submission);excludeFromShadows(submission);}
-        if(std::getenv("VP2S_BOZO_TRACE_QUEUES"))std::fprintf(stderr,"[vp2s:models] native object=%x camera=%x batches=%zu shadow=%zu/%zu defer=%x\n",submission.object,submission.camera,
+        if(VP2S_ENV("VP2S_BOZO_TRACE_QUEUES"))std::fprintf(stderr,"[vp2s:models] native object=%x camera=%x batches=%zu shadow=%zu/%zu defer=%x\n",submission.object,submission.camera,
             submission.batches.size(),submission.shadowIncrement.size()/3,submission.shadowDecrement.size()/3,submission.deferUntil);
     }
     std::set<uint32_t> overlayExternals;
@@ -489,7 +490,7 @@ public:
         bozo::render::Screen screen;screen.width=target->displayWidth();screen.height=target->height;
         screen.originX=2048-target->displayWidth()/2;screen.originY=2048-target->height/2;
         const auto texture=vp2s::nativeMoviePicture(picture,0x5650325300000000ull|object,version);
-        if(std::getenv("VP2S_BOZO_TRACE_QUEUES") && (version<=2 || version%30==0)){
+        if(VP2S_ENV("VP2S_BOZO_TRACE_QUEUES") && (version<=2 || version%30==0)){
             uint64_t sum=0;uint32_t lit=0;
             for(const auto rgba:texture->rgba){const auto rgb=(rgba&255)+((rgba>>8)&255)+((rgba>>16)&255);sum+=rgb;if(rgb>30)++lit;}
             std::fprintf(stderr,"[vp2s:media] native movie pixels version=%llu meanRGB=%.3f lit=%u\n",(unsigned long long)version,double(sum)/(texture->rgba.size()*3),lit);
@@ -564,7 +565,7 @@ public:
             drawTextured(material,identity,vertices.data(),vertices.size(),icon.picture);
         }}
         renderer.clearClip();sceneClip={};sceneClipBox={};
-        if(std::getenv("VP2S_BOZO_TRACE_QUEUES"))std::fprintf(stderr,"[vp2s:UI] native layer=%x texts=%zu frame=%llu\n",layer.layer,layer.texts.size(),static_cast<unsigned long long>(native.framesEnded()));
+        if(VP2S_ENV("VP2S_BOZO_TRACE_QUEUES"))std::fprintf(stderr,"[vp2s:UI] native layer=%x texts=%zu frame=%llu\n",layer.layer,layer.texts.size(),static_cast<unsigned long long>(native.framesEnded()));
     }
     vp2s::NativeBattleSprites battleSprites;
     vp2s::NativeBattleSprites &nativeBattleSprites()override{return battleSprites;}
@@ -657,8 +658,8 @@ public:
             bozo::render::Renderer::instance().draw(material,identity,vertices.data(),vertices.size());
         }
         // VP2S_BOZO_TRACE_RECTS_FROM=<frame>: every rectangle from that frame on (fades, curtains).
-        static const unsigned long long rectsFrom=[]{const char *v=std::getenv("VP2S_BOZO_TRACE_RECTS_FROM");return v?std::strtoull(v,nullptr,10):~0ull;}();
-        if((++screenRectDraws<=4 && std::getenv("VP2S_BOZO_TRACE_QUEUES")) || native.framesEnded()>=rectsFrom)
+        static const unsigned long long rectsFrom=[]{const char *v=VP2S_ENV("VP2S_BOZO_TRACE_RECTS_FROM");return v?std::strtoull(v,nullptr,10):~0ull;}();
+        if((++screenRectDraws<=4 && VP2S_ENV("VP2S_BOZO_TRACE_QUEUES")) || native.framesEnded()>=rectsFrom)
             std::fprintf(stderr,"[vp2s:screen] native rect object=%x colour=%08x box=%d,%d,%d,%d frame=%llu\n",rect.object,rect.colour,rect.x,rect.y,rect.right,rect.bottom,
                 (unsigned long long)native.framesEnded());
     }
@@ -683,7 +684,7 @@ public:
         renderer.clearClip();
         renderer.draw(material,identity,vertices.data(),vertices.size());
         if(sceneClip[2]>sceneClip[0])renderer.setClip(sceneClip[0],sceneClip[1],sceneClip[2],sceneClip[3]);
-        if(std::getenv("VP2S_BOZO_TRACE_QUEUES"))
+        if(VP2S_ENV("VP2S_BOZO_TRACE_QUEUES"))
             std::fprintf(stderr,"[vp2s:screen] native capture copy image=%u frame=%llu\n",image,(unsigned long long)native.framesEnded());
     }
     void drawNativeCaptureFade(const vp2s::NativeCaptureFadeDraw &draw)override{flushDeferredModels();
@@ -705,7 +706,7 @@ public:
         if(const auto trail=vp2s::nativeCaptureFadeTrail(shown);!trail.empty())
             renderer.draw(material,identity,trail.data(),trail.size());
         if(sceneClip[2]>sceneClip[0])renderer.setClip(sceneClip[0],sceneClip[1],sceneClip[2],sceneClip[3]);
-        static const unsigned long long rectsFrom=[]{const char *v=std::getenv("VP2S_BOZO_TRACE_RECTS_FROM");return v?std::strtoull(v,nullptr,10):~0ull;}();
+        static const unsigned long long rectsFrom=[]{const char *v=VP2S_ENV("VP2S_BOZO_TRACE_RECTS_FROM");return v?std::strtoull(v,nullptr,10):~0ull;}();
         if(native.framesEnded()>=rectsFrom)
             std::fprintf(stderr,"[vp2s:screen] native capture fade object=%x image=%u colour=%08x copies alpha=%u frame=%llu\n",draw.object,draw.image,draw.colour,draw.trailAlpha,(unsigned long long)native.framesEnded());
     }
@@ -737,7 +738,7 @@ public:
         auto &renderer=bozo::render::Renderer::instance();renderer.clearClip();
         renderer.draw(material,identity,vertices.data(),vertices.size());
         if(sceneClip[2]>sceneClip[0])renderer.setClip(sceneClip[0],sceneClip[1],sceneClip[2],sceneClip[3]);
-        if(std::getenv("VP2S_BOZO_TRACE_QUEUES"))
+        if(VP2S_ENV("VP2S_BOZO_TRACE_QUEUES"))
             std::fprintf(stderr,"[vp2s:screen] native entry capture copy object=%x image=%u frame=%llu\n",object,*image,(unsigned long long)native.framesEnded());
     }
     std::optional<uint8_t> nativeEntryFrame(uint32_t object)override{return captureFades.image(object);}
@@ -748,7 +749,7 @@ public:
         // TEX0.TCC 0, modulate; TEX1 MMAG linear; ALPHA 0x44 with PRIM ABE; ZTE off.
         bozo::render::Material material;material.textured=false;material.fromFrame=1;material.source=draw.image;material.target=0;material.nearest=false;
         material.textureAlpha=false;material.depthTest=false;material.depthWrite=false;
-        if(std::getenv("VP2S_BOZO_DEBUG_ENTRY_SHOW")){   // diagnostic: the snapshot itself, 1:1 over the frame
+        if(VP2S_ENV("VP2S_BOZO_DEBUG_ENTRY_SHOW")){   // diagnostic: the snapshot itself, 1:1 over the frame
             vp2s::NativeCaptureFadeDraw whole{.colour=0x80808080,.width=draw.frameWidth,.height=draw.frameHeight};
             const auto quad=vp2s::nativeCaptureFadeVertices(whole);const float id[16]={1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1};
             bozo::render::Renderer::instance().draw(material,id,quad.data(),quad.size());return;}
@@ -762,7 +763,7 @@ public:
         const float kx=float(target->width)/float(draw.stripWidth),ky=float(target->height)/float(draw.stripHeight);
         for(auto &v:vertices){v.x=2048.f+(v.x-2048.f)*kx;v.y=2048.f+(v.y-2048.f)*ky;}
         if(!vertices.empty())bozo::render::Renderer::instance().draw(material,identity,vertices.data(),vertices.size());
-        if(std::getenv("VP2S_BOZO_TRACE_QUEUES"))std::fprintf(stderr,"[vp2s:screen] native entry capture object=%x image=%u strips=%zu colour=%08x blend=%d grid=%zu frame=%llu\n",
+        if(VP2S_ENV("VP2S_BOZO_TRACE_QUEUES"))std::fprintf(stderr,"[vp2s:screen] native entry capture object=%x image=%u strips=%zu colour=%08x blend=%d grid=%zu frame=%llu\n",
             draw.object,draw.image,draw.vertices.size()/6,draw.colour,int(draw.blend),draw.grid.size(),(unsigned long long)native.framesEnded());
         if(!draw.grid.empty()){
             // The trail: the previous presentation, 1:1, alpha-blended (TEX1 nearest).
@@ -801,7 +802,7 @@ public:
         for(const auto &strip:zoom.strips){const auto quad=vp2s::nativeScreenZoomVertices(zoom,strip);vertices.insert(vertices.end(),quad.begin(),quad.end());}
         const auto stretch=frameStretch();const float *identity=stretch.data();
         bozo::render::Renderer::instance().draw(material,identity,vertices.data(),vertices.size());
-        if(++screenZoomDraws<=4 && std::getenv("VP2S_BOZO_TRACE_QUEUES"))
+        if(++screenZoomDraws<=4 && VP2S_ENV("VP2S_BOZO_TRACE_QUEUES"))
             std::fprintf(stderr,"[vp2s:screen] native zoom object=%x alpha=%u strips=%zu first=%g,%g,%g,%g\n",zoom.object,zoom.alpha,zoom.strips.size(),
                 zoom.strips[0].x0,zoom.strips[0].y0,zoom.strips[0].x1,zoom.strips[0].y1);
     }
@@ -836,7 +837,7 @@ public:
         renderer.clearClip();renderer.draw(material,identity,vertices.data(),vertices.size());
         if(sceneClip[2]>sceneClip[0])renderer.setClip(sceneClip[0],sceneClip[1],sceneClip[2],sceneClip[3]);
         capture.frameWidth=int32_t(target->width);capture.frameHeight=whole.height;
-        if(std::getenv("VP2S_BOZO_TRACE_QUEUES"))
+        if(VP2S_ENV("VP2S_BOZO_TRACE_QUEUES"))
             std::fprintf(stderr,"[vp2s:screen] native column capture copy object=%x image=%u size=%dx%d frame=%llu\n",capture.object,*image,whole.width,whole.height,(unsigned long long)native.framesEnded());
     }
     // One column of the battle column capture: a sprite from column k of the copied frame.
@@ -860,7 +861,7 @@ public:
         const auto stretch=frameStretch();const float *identity=stretch.data();
         bozo::render::Renderer::instance().draw(material,identity,vertices.data(),vertices.size());
         static unsigned traced=0;
-        if(std::getenv("VP2S_BOZO_TRACE_QUEUES") && traced++<12)
+        if(VP2S_ENV("VP2S_BOZO_TRACE_QUEUES") && traced++<12)
             std::fprintf(stderr,"[vp2s:screen] native column object=%x column=%u box=%d,%d,%d,%d colour=%08x frame=%llu\n",capture.object,k,s.x0,s.y0,s.x1,s.y1,s.colour,(unsigned long long)native.framesEnded());
     }
     // Headless runs with captures: probes read the newest published frame's depth at once (blocking reads), so the
@@ -898,7 +899,7 @@ public:
         const auto target=scene.frameTarget();
         if(!target || int32_t(target->width)!=blur.width || int32_t(target->height)!=blur.height)
             throw std::runtime_error("native depth blur has no matching frame");
-        static const bool skip=std::getenv("VP2S_BOZO_DEPTH_BLUR_SKIP")!=nullptr;   // diagnostic comparison only
+        static const bool skip=VP2S_ENV("VP2S_BOZO_DEPTH_BLUR_SKIP")!=nullptr;   // diagnostic comparison only
         if(skip)return;
         auto shown=blur;shown.width=int32_t(target->displayWidth());   // widescreen: the passes cover the shown width
         using bozo::render::Material;auto &renderer=bozo::render::Renderer::instance();
@@ -929,7 +930,7 @@ public:
             auto rgb=copy;rgb.alphaRef=pass.reference;renderer.draw(rgb,identity,v.data(),uint32_t(v.size()));
             auto alpha=rgb;alpha.target=image;alpha.frameDepth=true;alpha.colourMask=8;renderer.draw(alpha,identity,v.data(),uint32_t(v.size()));
         }
-        if(++depthBlurDraws<=4 && std::getenv("VP2S_BOZO_TRACE_QUEUES"))
+        if(++depthBlurDraws<=4 && VP2S_ENV("VP2S_BOZO_TRACE_QUEUES"))
             std::fprintf(stderr,"[vp2s:depth-blur] native context=%x passes=%zu %dx%d\n",blur.context,blur.passes.size(),blur.width,blur.height);
     }
     vp2s::NativeStateSetups stateSetups;
@@ -960,7 +961,7 @@ public:
             bozo::render::Renderer::instance().draw(m,identity,v,6);
         }
         displayPersistence=0x80;
-        if(std::getenv("VP2S_BOZO_TRACE_ORDER"))std::fprintf(stderr,"[vp2s:order] frame %llu begin (publishes the list so far)\n",static_cast<unsigned long long>(native.framesEnded()));
+        if(VP2S_ENV("VP2S_BOZO_TRACE_ORDER"))std::fprintf(stderr,"[vp2s:order] frame %llu begin (publishes the list so far)\n",static_cast<unsigned long long>(native.framesEnded()));
         publisher.next(target);buildingWidth=float(target.displayWidth());buildingHeight=float(target.height);bozo::render::Renderer::instance().clearClip();sceneClip={};sceneClipBox={};vp2s::uiAnchors().nextFrame();
         // The target's own clear, first in the frame (its packet: sprite strips over the frame, TEST ALWAYS, Z 0 = the
         // renderer's cleared depth). Colour only: the presenter reads the frame's alpha 0 as "circuit 2 shows" (menus).
@@ -972,11 +973,11 @@ public:
         bozo::render::Renderer::instance().draw(m,identity,v,6);
     }
     void drawNativeBrightness(const vp2s::NativeBrightness &effect)override{flushDeferredModels();
-        if(std::getenv("VP2S_BOZO_TRACE_ORDER"))std::fprintf(stderr,"[vp2s:order] frame %llu brightness %x enabled %d gain %g/%g/%g high %g low %g\n",static_cast<unsigned long long>(native.framesEnded()),effect.object,int(effect.enabled),
+        if(VP2S_ENV("VP2S_BOZO_TRACE_ORDER"))std::fprintf(stderr,"[vp2s:order] frame %llu brightness %x enabled %d gain %g/%g/%g high %g low %g\n",static_cast<unsigned long long>(native.framesEnded()),effect.object,int(effect.enabled),
             effect.gain[0],effect.gain[1],effect.gain[2],effect.high[0]*255,effect.low[0]*255);
         const auto target=scene.frameTarget();
         if(!target)throw std::runtime_error("native brightness has no active frame");
-        static const bool skipBrightness=std::getenv("VP2S_BOZO_BRIGHTNESS_SKIP")!=nullptr;   // diagnostic comparison only
+        static const bool skipBrightness=VP2S_ENV("VP2S_BOZO_BRIGHTNESS_SKIP")!=nullptr;   // diagnostic comparison only
         if(!effect.enabled || skipBrightness)return;
         bozo::render::Material material;material.textured=false;
         material.fromFrame=1;material.nearest=true;material.depthTest=false;material.depthWrite=false;
@@ -1073,7 +1074,7 @@ public:
         };
         native.libraries().audioProvider=[this](uint64_t cycle){return dbc->advanceTo(cycle);};
         sif.moduleLoader=[this](const std::string &path){return loadNativeModule(path,{}).id;};
-        if(const char *specified=std::getenv("VP2S_BOZO_SEED")) {
+        if(const char *specified=VP2S_ENV("VP2S_BOZO_SEED")) {
             const char *end=specified+std::char_traits<char>::length(specified);
             auto parsed=std::from_chars(specified,end,seed);
             if(parsed.ec!=std::errc{} || parsed.ptr!=end || specified==end)
@@ -1081,7 +1082,7 @@ public:
         } else seed=std::random_device{}();
     }
     void boundaryHash(bozo::ee::Dispatcher &d) {
-        if(!std::getenv("VP2S_BOZO_BOUNDARY_HASH")) return;
+        if(!VP2S_ENV("VP2S_BOZO_BOUNDARY_HASH")) return;
         uint64_t hash=14695981039346656037ull;
         const auto *ram=d.runtime().memory.flat();
         for(uint32_t i=0;i<bozo::kFlatBytes;++i) { hash^=ram[i];hash*=1099511628211ull; }
@@ -1092,7 +1093,7 @@ public:
     // watched 16 bytes, and changes made by compiled code between two calls.
     uint32_t watchSeen[4]={};bool watchPrimed=false;
     void watchLibrary(bozo::ee::Dispatcher &d,R5900Context *c,uint32_t target,const char *when) {
-        static const uint32_t watch=[]{const char *v=std::getenv("VP2S_BOZO_WATCH");return v?uint32_t(std::strtoul(v,nullptr,16))&~15u:0u;}();
+        static const uint32_t watch=[]{const char *v=VP2S_ENV("VP2S_BOZO_WATCH");return v?uint32_t(std::strtoul(v,nullptr,16))&~15u:0u;}();
         if(!watch)return;
         uint32_t now[4]={};if(const auto *p=d.runtime().memory.hostPointer(watch,16))std::memcpy(now,p,16);
         if(watchPrimed && std::memcmp(now,watchSeen,16))
@@ -1154,16 +1155,16 @@ public:
             // request is recorded here and served from native depth at its enqueue.
             depthProbes.request(c);
             bozo::render::Renderer::instance().wantDepth();
-            if(std::getenv("VP2S_BOZO_TRACE_READBACK"))
+            if(VP2S_ENV("VP2S_BOZO_TRACE_READBACK"))
                 std::fprintf(stderr,"[vp2s:readback] request packet=%x sbp=%x sbw=%x psm=%x x=%d y=%d w=%d h=%d frames=%llu\n",c->r[4].uw[0],c->r[5].uw[0],c->r[6].uw[0],c->r[7].uw[0],
                     c->r[8].sw[0],c->r[9].sw[0],c->r[10].sw[0],c->r[11].sw[0],(unsigned long long)native.framesEnded());
         }
-        if(std::getenv("VP2S_BOZO_TRACE_CALLS") && traceLibrary++<160)
+        if(VP2S_ENV("VP2S_BOZO_TRACE_CALLS") && traceLibrary++<160)
             std::fprintf(stderr,"[vp2s:call] pc=%x ra=%x a0=%x a1=%x\n",target,c->r[31].uw[0],c->r[4].uw[0],c->r[5].uw[0]);
         const uint32_t a0=c->r[4].uw[0],a1=c->r[5].uw[0],a2=c->r[6].uw[0];
         // Diagnostic: VP2S_BOZO_WATCH_LIB=<hex address> reports the library call at which the word there was found
         // changed (the change happened in guest code since the previous library call, whose target is printed too).
-        if(static const uint32_t watch=[]{const char *v=std::getenv("VP2S_BOZO_WATCH_LIB");return v?uint32_t(std::strtoul(v,nullptr,16)):0u;}();watch){
+        if(static const uint32_t watch=[]{const char *v=VP2S_ENV("VP2S_BOZO_WATCH_LIB");return v?uint32_t(std::strtoul(v,nullptr,16)):0u;}();watch){
             static uint32_t last=0,lastTarget=0,lastRa=0;uint32_t now=0;
             if(const auto *p=d.runtime().memory.hostPointer(watch,4))std::memcpy(&now,p,4);
             if(now!=last)std::fprintf(stderr,"[vp2s:watch] %x: %08x -> %08x before library %x (ra=%x a0=%x a1=%x a2=%x); previous library %x ra=%x frame=%llu\n",
@@ -1185,7 +1186,7 @@ public:
                uint64_t(native.libraries().cd.readBytes)==uint64_t(a1)*2048)
                 assets.discRead(a2,a1,a0);
             // Diagnostic: VP2S_BOZO_TRACE_DISC=<lo>-<hi> (hex sectors) reports each read starting in that range.
-            static const auto traceDisc=[]{std::pair<uint32_t,uint32_t> r{1,0};if(const char *v=std::getenv("VP2S_BOZO_TRACE_DISC")){char *e=nullptr;
+            static const auto traceDisc=[]{std::pair<uint32_t,uint32_t> r{1,0};if(const char *v=VP2S_ENV("VP2S_BOZO_TRACE_DISC")){char *e=nullptr;
                 r.first=uint32_t(std::strtoul(v,&e,16));if(e && *e=='-')r.second=uint32_t(std::strtoul(e+1,nullptr,16));}return r;}();
             if(a0>=traceDisc.first && a0<=traceDisc.second)
                 std::fprintf(stderr,"[vp2s:disc] read lbn=%x sectors=%x to=%x ra=%x frame=%llu\n",a0,a1,a2,c->r[31].uw[0],(unsigned long long)native.framesEnded());
@@ -1206,12 +1207,12 @@ public:
         throw std::runtime_error(std::format("unported device read {:x} at pc={:x} (ra {:x}, a0 {:x}, t9 {:x}, sp {:x}) stack:{}",address,c->pc,c->r[31].uw[0],c->r[4].uw[0],c->r[25].uw[0],c->r[29].uw[0],stack));
     }
     void ioWrite(bozo::ee::Dispatcher &d,R5900Context *c,uint32_t address,uint32_t,const uint64_t[2]) override {
-        if(address==0x1000b420 && std::getenv("VP2S_BOZO_TRACE_CALLS")){
+        if(address==0x1000b420 && VP2S_ENV("VP2S_BOZO_TRACE_CALLS")){
             const auto &mpeg=native.libraries().mpeg;
             std::fprintf(stderr,"[vp2s:movie-probe] reset-object=%x native-active=%u mp=%x decoder=%u delivered=%u\n",c->r[4].uw[0],mpeg.active,mpeg.mp,bool(mpeg.decoder),mpeg.delivered);
         }
         boundaryHash(d);
-        if(std::getenv("VP2S_BOZO_TRACE_CALLS"))
+        if(VP2S_ENV("VP2S_BOZO_TRACE_CALLS"))
             std::fprintf(stderr,"[vp2s:device] pc=%x a0=%x a1=%x ra=%x frames=%llu\n",
                          c->pc,c->r[4].uw[0],c->r[5].uw[0],c->r[31].uw[0],
                          (unsigned long long)native.framesEnded());
@@ -1238,7 +1239,7 @@ public:
     void resuming(bozo::ee::Dispatcher &d,bozo::ee::Thread &t,bozo::ee::Frame &f,uint32_t depth) override { native.resuming(d,t,f,depth); }
     unsigned traceKernel=0;
     void kernelCallEnd(bozo::ee::Dispatcher &d,R5900Context *c,uint32_t target,bool stop) override {
-        if(std::getenv("VP2S_BOZO_TRACE_CALLS") && traceKernel++<160)
+        if(VP2S_ENV("VP2S_BOZO_TRACE_CALLS") && traceKernel++<160)
             std::fprintf(stderr,"[vp2s:kernel] pc=%x a0=%x result=%lld stop=%d\n",target,c->r[4].uw[0],(long long)c->r[2].sd[0],stop);
         native.kernelCallEnd(d,c,target,stop);
     }
@@ -1274,7 +1275,7 @@ std::optional<bool> nativeObservedSites(uint8_t *ram,R5900Context *ctx,Runtime *
     if(pc==0x1131c0){
         // The last type-1 (image) enqueue, named by the image-owner boundary (122bf8).
         if(ctx->r[5].uw[0]==1){lastImageEnqueue[0]=ctx->r[31].uw[0];lastImageEnqueue[1]=ctx->r[7].uw[0];lastImageEnqueue[2]=ctx->r[8].uw[0];lastImageEnqueue[3]=ctx->r[9].uw[0];}
-        if(std::getenv("VP2S_BOZO_TRACE_QUEUES")){
+        if(VP2S_ENV("VP2S_BOZO_TRACE_QUEUES")){
             std::fprintf(stderr,"[vp2s:enqueue] ra=%x queue=%x type=%u source=%x count=%u owner=%x\n",
                          ctx->r[31].uw[0],ctx->r[4].uw[0],ctx->r[5].uw[0],ctx->r[7].uw[0],ctx->r[8].uw[0],ctx->r[9].uw[0]);
             if(ctx->r[31].uw[0]==0x447d64 && ctx->r[9].uw[0]>=0x100090){
@@ -1418,7 +1419,7 @@ void verifyMismatch(uint32_t pc,unsigned before,unsigned now){
 // Diagnostic only (VP2S_BOZO_SITE_COUNTS=<file>): calls and host cycles per native site, written at exit,
 // to see which sites and handlers the frame time goes to.
 struct SiteCounts{
-    const char *path=std::getenv("VP2S_BOZO_SITE_COUNTS");std::unordered_map<uint32_t,std::pair<uint64_t,uint64_t>> sites;std::unordered_map<uint32_t,uint64_t> slow;   // math sites with no direct sub-handler
+    const char *path=VP2S_ENV("VP2S_BOZO_SITE_COUNTS");std::unordered_map<uint32_t,std::pair<uint64_t,uint64_t>> sites;std::unordered_map<uint32_t,uint64_t> slow;   // math sites with no direct sub-handler
     ~SiteCounts(){if(!path)return;FILE *f=std::fopen(path,"w");if(!f)return;
         std::vector<std::pair<uint32_t,std::pair<uint64_t,uint64_t>>> v(sites.begin(),sites.end());
         std::sort(v.begin(),v.end(),[](auto &a,auto &b){return a.second.second>b.second.second;});
@@ -1477,7 +1478,7 @@ bool dispatchNativeInstructionTimed(uint8_t *ram,R5900Context *ctx,Runtime *rt,u
     // sub-handler that did (vp2s::nativeMathClaimer). A handler that declines a site it claimed
     // before ends the run. VP2S_BOZO_SITE_VERIFY=1 runs every site through the whole chains and
     // checks the claimant against the fast path's; VP2S_BOZO_NO_SITE_CACHE=1: whole chains, no check.
-    static const bool cached=!std::getenv("VP2S_BOZO_NO_SITE_CACHE"),verify=std::getenv("VP2S_BOZO_SITE_VERIFY")!=nullptr;
+    static const bool cached=!VP2S_ENV("VP2S_BOZO_NO_SITE_CACHE"),verify=VP2S_ENV("VP2S_BOZO_SITE_VERIFY")!=nullptr;
     // Per site: a page of 1024 entries per 4 KB of code, made on first use; each entry holds the word it
     // was claimed with (another overlay's word at the address finds the entry empty for it).
     struct FastSite{uint32_t word=0;uint8_t step=0xff;vp2s::NativeMathSite math=nullptr;uint64_t before=0;};   // before: conditional steps to offer first
@@ -1532,7 +1533,7 @@ bool dispatchNativeInstructionTimed(uint8_t *ram,R5900Context *ctx,Runtime *rt,u
 // handler changed the 16 bytes at that address (native handlers are where
 // host arithmetic results enter guest memory).
 bool watchedNativeInstruction(uint8_t *ram,R5900Context *ctx,Runtime *rt,uint32_t pc) {
-    static const uint32_t watch=[]{const char *v=std::getenv("VP2S_BOZO_WATCH");return v?uint32_t(std::strtoul(v,nullptr,16))&~15u:0u;}();
+    static const uint32_t watch=[]{const char *v=VP2S_ENV("VP2S_BOZO_WATCH");return v?uint32_t(std::strtoul(v,nullptr,16))&~15u:0u;}();
     if(!watch || !rt)return dispatchNativeInstruction(ram,ctx,rt,pc);
     uint32_t before[4]={};if(const auto *p=rt->memory.hostPointer(watch,16))std::memcpy(before,p,16);
     static uint32_t last[4]={},lastPc=0;static bool primed=false;
@@ -1641,7 +1642,7 @@ int main(int argc,char **argv) {
 #endif
             return 2; }
     }
-    if(options.iso.empty())if(const char *iso=std::getenv("VP2S_ISO"))options.iso=iso;
+    if(options.iso.empty())if(const char *iso=VP2S_ENV("VP2S_ISO"))options.iso=iso;
     if(options.iso.empty()) {std::fprintf(stderr,"user-owned USA ISO required\n");return 2;}
 #ifdef VP2S_BOZO_WINDOW
     if(windowed) {
@@ -1680,10 +1681,10 @@ int main(int argc,char **argv) {
         // Diagnostic, off by default: VP2S_BOZO_TRACE_FN=<file of hex function addresses> logs each call of those game
         // functions (caller, a0..a3, v0 on return) from frame VP2S_BOZO_TRACE_FN_FROM to _TO (decimal). Only calls made
         // through bozo_call_indirect (across modules) are seen: calls inside one module are direct C++ calls.
-        if(const char *list=std::getenv("VP2S_BOZO_TRACE_FN")){
+        if(const char *list=VP2S_ENV("VP2S_BOZO_TRACE_FN")){
             static uint64_t from=0,to=~0ull;static std::atomic<uint64_t> *frameNow=nullptr;
-            if(const char *v=std::getenv("VP2S_BOZO_TRACE_FN_FROM"))from=std::strtoull(v,nullptr,10);
-            if(const char *v=std::getenv("VP2S_BOZO_TRACE_FN_TO"))to=std::strtoull(v,nullptr,10);
+            if(const char *v=VP2S_ENV("VP2S_BOZO_TRACE_FN_FROM"))from=std::strtoull(v,nullptr,10);
+            if(const char *v=VP2S_ENV("VP2S_BOZO_TRACE_FN_TO"))to=std::strtoull(v,nullptr,10);
             static std::atomic<uint64_t> frames{0};frameNow=&frames;
             std::ifstream in(list);std::string word;unsigned count=0;
             while(in>>word){const auto at=uint32_t(std::strtoul(word.c_str(),nullptr,16));
@@ -1699,7 +1700,7 @@ int main(int argc,char **argv) {
             std::fprintf(stderr,"[vp2s:fn] tracing %u functions\n",count);
             auto previous=host.native.onFrame;host.native.onFrame=[previous](uint64_t frame,const R5900Context *ctx){if(previous)previous(frame,ctx);frameNow->store(frame);};
         }
-        if(const char *audit=std::getenv("VP2S_BOZO_SITE_AUDIT")){siteAudit(&dispatcher.runtime(),audit);return 0;}
+        if(const char *audit=VP2S_ENV("VP2S_BOZO_SITE_AUDIT")){siteAudit(&dispatcher.runtime(),audit);return 0;}
         // Cheats (F2 > Cheats; VP2S_CHEAT_* for tests): applied between frames on the game's thread.
         {auto previous=host.native.onFrame;Runtime *rt=&dispatcher.runtime();
             host.native.onFrame=[previous,rt](uint64_t frame,const R5900Context *ctx){if(previous)previous(frame,ctx);vp2s::applyNativeCheats(rt);
@@ -1708,7 +1709,7 @@ int main(int argc,char **argv) {
                 // An item may end in @from-to (decimal frames, inclusive): written only in that window.
                 struct Poke{uint32_t at,word;uint64_t from=0,to=~0ull;};
                 static const std::vector<Poke> pokes=[]{std::vector<Poke> v;
-                    if(const char *list=std::getenv("VP2S_BOZO_DEBUG_POKE")){std::stringstream in(list);std::string item;
+                    if(const char *list=VP2S_ENV("VP2S_BOZO_DEBUG_POKE")){std::stringstream in(list);std::string item;
                         while(std::getline(in,item,','))if(const auto colon=item.find(':');colon!=std::string::npos){
                             Poke p{uint32_t(std::stoul(item.substr(0,colon),nullptr,16)),uint32_t(std::stoul(item.substr(colon+1),nullptr,16))};
                             if(const auto at=item.find('@');at!=std::string::npos){const auto dash=item.find('-',at);
@@ -1724,7 +1725,7 @@ int main(int argc,char **argv) {
         // or loaded (a failed load then names its owner).
         host.native.stateSections()->add({"vp2s",[&](bozo::state::Archive &a){host.dbc->serialize(a);
                 auto &c=host.sdkClock;bozo::state::fields(a,c.initialized,c.running,c.epoch,c.base,c.deadlineSerial);
-                static const bool trace=std::getenv("VP2S_STATE_TRACE")!=nullptr;
+                static const bool trace=VP2S_ENV("VP2S_STATE_TRACE")!=nullptr;
                 const auto step=[&](const char *name){if(trace)std::fprintf(stderr,"[state] vp2s %s\n",name);};
                 step("assets");host.assets.serialize(a);step("models");host.models.serialize(a);
                 step("textures");host.textures.serialize(a);step("sprites");host.sprites.serialize(a,host.textures);
@@ -1734,7 +1735,7 @@ int main(int argc,char **argv) {
                 step("battle images");if(!a.loading() || !a.atEnd())host.textures.serializeBlocks(a);
                 step("battle sprites");if(!a.loading() || !a.atEnd())host.battleSprites.serialize(a);
                 step("random");if(!a.loading() || !a.atEnd())host.procedural.serialize(a);
-                else if(const char *seed=std::getenv("VP2S_STATE_RANDOM_SEED")){
+                else if(const char *seed=VP2S_ENV("VP2S_STATE_RANDOM_SEED")){
                     // Explicit upgrade of a state older than the random field: the stream's bits as
                     // measured from the same seeded boot (no draw had advanced it before 4a45d8).
                     host.procedural.seed(uint32_t(std::stoul(seed,nullptr,16)));std::fprintf(stderr,"[state] vp2s random stream set to %06x\n",host.procedural.bits());}
@@ -1763,15 +1764,15 @@ int main(int argc,char **argv) {
             if(!ok && message.ends_with("the state was put back as it was"))throw std::runtime_error("save state failed to load: "+message);};
 #ifdef _WIN32
         SamplingProfiler profiler;
-        if(const char *out=std::getenv("VP2S_BOZO_PROFILE")){
-            const char *from=std::getenv("VP2S_BOZO_PROFILE_FROM");
+        if(const char *out=VP2S_ENV("VP2S_BOZO_PROFILE")){
+            const char *from=VP2S_ENV("VP2S_BOZO_PROFILE_FROM");
             auto previous=host.native.onFrame;
             host.native.onFrame=[previous](uint64_t frame,const R5900Context *ctx){profileFrame=frame;profileContext=ctx;if(previous)previous(frame,ctx);};
-            if(const char *until=std::getenv("VP2S_BOZO_PROFILE_TO"))profiler.to=std::stoull(until);
+            if(const char *until=VP2S_ENV("VP2S_BOZO_PROFILE_TO"))profiler.to=std::stoull(until);
             profiler.start(out,from?std::stoull(from):0);
         }
 #endif
-        if(const char *at=std::getenv("VP2S_LOAD_STATE_AT")){
+        if(const char *at=VP2S_ENV("VP2S_LOAD_STATE_AT")){
             // Diagnostic: an in-game state load (the window's F7: requestLoad, at a frame's end) at game frame <frame>, of
             // <path> ("<frame>:<path>"), for tests of what a load leaves behind (user 2026-12-03: terrain flickers after one).
             const std::string spec=at;const auto colon=spec.find(':');
@@ -1784,7 +1785,7 @@ int main(int argc,char **argv) {
 #ifdef VP2S_BOZO_CAPTURE
         if(!windowed && !capturePath.empty()){host.depthByPresent=true;bozo::render::Renderer::instance().setDepthBlocking(true);}
 #endif
-        if(const char *slow=std::getenv("VP2S_BOZO_SLOW_FRAMES")){
+        if(const char *slow=VP2S_ENV("VP2S_BOZO_SLOW_FRAMES")){
             // Diagnostic: every game frame that took longer than <ms> of host time (load stalls).
             const double limit=std::stod(slow);auto previous=host.native.onFrame;
             host.native.onFrame=[previous,limit,last=std::chrono::steady_clock::now()](uint64_t frame,const R5900Context *ctx)mutable{
@@ -1792,17 +1793,17 @@ int main(int argc,char **argv) {
                 if(ms>limit)std::fprintf(stderr,"[vp2s:slow] frame %llu took %.1f ms\n",(unsigned long long)frame,ms);
                 if(previous)previous(frame,ctx);};
         }
-        if(const char *at=std::getenv("VP2S_BOZO_TRACE_MODELS_AT")){
+        if(const char *at=VP2S_ENV("VP2S_BOZO_TRACE_MODELS_AT")){
             // Diagnostic only: every model batch (texture, palette, colours, box) of one frame.
             const uint64_t traced=std::stoull(at);auto previous=host.native.onFrame;
             host.native.onFrame=[previous,traced](uint64_t frame,const R5900Context *ctx){if(previous)previous(frame,ctx);vp2s::setNativeModelTrace(frame+1==traced);};
         }
 #ifdef VP2S_BOZO_CAPTURE
-        if(const char *every=std::getenv("VP2S_BOZO_CAPTURE_EVERY"); every && !capturePath.empty()){
+        if(const char *every=VP2S_ENV("VP2S_BOZO_CAPTURE_EVERY"); every && !capturePath.empty()){
             // Diagnostic only: a numbered capture every N frames from VP2S_BOZO_CAPTURE_FROM,
             // so one long route run shows what each scripted input did.
             const uint64_t step=std::max<uint64_t>(1,std::stoull(every));
-            const char *fromText=std::getenv("VP2S_BOZO_CAPTURE_FROM");const uint64_t from=fromText?std::stoull(fromText):0;
+            const char *fromText=VP2S_ENV("VP2S_BOZO_CAPTURE_FROM");const uint64_t from=fromText?std::stoull(fromText):0;
             const auto stem=capturePath.size()>4 && capturePath.ends_with(".png")?capturePath.substr(0,capturePath.size()-4):capturePath;
             auto previous=host.native.onFrame;
             host.native.onFrame=[previous,step,from,stem](uint64_t frame,const R5900Context *ctx){
@@ -1854,7 +1855,7 @@ int main(int argc,char **argv) {
                     const auto shared=bozo::app::video::shared();
                     const auto flag=vp2s::gameWidescreenFlag(rt);
                     if(!shared.open){   // the hidden test window has no Video tab: the game's answer alone
-                        static const char *forced=std::getenv("PS2X_WIDESCREEN");   // tests: on / off over the game's answer
+                        static const char *forced=VP2S_ENV("PS2X_WIDESCREEN");   // tests: on / off over the game's answer
                         const bool on=forced?(std::string(forced)=="on" || std::string(forced)=="1"):flag.value_or(false);vp2s::requestWidescreen(on);
                         const float want=on?4.f/3.f*std::ceil(640.f*vp2s::kWideFactor/2)*2/640.f:0.f;
                         if(want!=aspect){bozo::app::setPictureAspect(want);aspect=want;}
@@ -1873,7 +1874,7 @@ int main(int argc,char **argv) {
             // The game's Settings page: Video and Graphics (the window's settings, applied and saved as F2 > Video's Apply)
             // and Quit (bozo/native_settings_tabs.h). The hidden test window keeps its video.ini: no changes there.
             // A test names its own video.ini (PS2X_VIDEO_CONFIG) to exercise the bridge in the hidden window.
-            if(!hiddenWindow || std::getenv("PS2X_VIDEO_CONFIG"))vp2s::setSettingsVideoBridge(
+            if(!hiddenWindow || VP2S_ENV("PS2X_VIDEO_CONFIG"))vp2s::setSettingsVideoBridge(
                 []()->std::optional<vp2s::SettingsVideo>{
                     const auto shared=bozo::app::video::shared();if(!shared.open)return std::nullopt;
                     const auto &a=shared.applied;using bozo::app::video::WindowMode;using Display=vp2s::SettingsVideo::Display;
@@ -1895,7 +1896,7 @@ int main(int argc,char **argv) {
             vp2s::setSettingsQuit([&host]{host.native.requestStop();});
             // F2 > Cheats: applied on the game's thread by the native sites (bozo/native_cheats.cpp).
             // The camp menu's Cheats entry is on in the window unless VP2S_CHEAT_MENU says otherwise.
-            if(!std::getenv("VP2S_CHEAT_MENU"))vp2s::nativeCheats().campEntry=true;
+            if(!VP2S_ENV("VP2S_CHEAT_MENU"))vp2s::nativeCheats().campEntry=true;
             bozo::app::ui::registerTab("Cheats",[]{
                 auto &cheats=vp2s::nativeCheats();
                 bool campEntry=cheats.campEntry;
@@ -1983,16 +1984,16 @@ int main(int argc,char **argv) {
                 if(!last.empty())ImGui::TextUnformatted(last.c_str());
             });
             bozo::app::WindowOptions window;
-            if(!std::getenv("PS2X_FRAME_STATS"))_putenv("PS2X_FRAME_STATS=1");   // the game's per-frame work in the log too (cheap)
+            if(!VP2S_ENV("PS2X_FRAME_STATS"))_putenv("PS2X_FRAME_STATS=1");   // the game's per-frame work in the log too (cheap)
             window.title="Valkyrie Profile 2: Silmeria";window.aspect=4.0f/3.0f;window.stats=true;   // every 2 s in the log: frame and present rates (a player's slowdowns are then on record; VP2S_WINDOW_STATS no longer needed)
             window.hidden=hiddenWindow;window.captureScene=hiddenWindow;
             // The player's video.ini (size, mode, frame rate, filtering...), applied as the window opens and changed live by
             // F2 > Video and the game's Settings > Video. The hidden test window keeps the defaults, unless a test names
             // its own file (PS2X_VIDEO_CONFIG) to exercise them.
-            if(!hiddenWindow || std::getenv("PS2X_VIDEO_CONFIG")){
+            if(!hiddenWindow || VP2S_ENV("PS2X_VIDEO_CONFIG")){
                 bozo::app::video::loadAtStartup(window.width,window.height);window.videoSettings=true;}
-            if(const char *dir=std::getenv("VP2S_WINDOW_CAPTURE_DIR"))window.captureDir=dir;
-            if(const char *list=std::getenv("VP2S_WINDOW_CAPTURE_FRAMES")){std::stringstream in(list);for(std::string item;std::getline(in,item,',');)if(!item.empty())window.captureFrames.push_back(std::stoull(item));}
+            if(const char *dir=VP2S_ENV("VP2S_WINDOW_CAPTURE_DIR"))window.captureDir=dir;
+            if(const char *list=VP2S_ENV("VP2S_WINDOW_CAPTURE_FRAMES")){std::stringstream in(list);for(std::string item;std::getline(in,item,',');)if(!item.empty())window.captureFrames.push_back(std::stoull(item));}
             std::string failure;
             bozo::app::Game game;
             game.run=[&]{try{frames=host.native.run();return 0;}catch(const std::exception &e){failure=e.what();return 1;}};
@@ -2021,12 +2022,12 @@ int main(int argc,char **argv) {
 #endif
         try{frames=host.native.run();}catch(...){
             // Diagnostic only: EE RAM at the rejecting boundary, for comparison with a PCSX2 state's eeMemory.bin.
-            if(const char *ramPath=std::getenv("VP2S_BOZO_BOUNDARY_RAM")){
+            if(const char *ramPath=VP2S_ENV("VP2S_BOZO_BOUNDARY_RAM")){
                 if(FILE *out=std::fopen(ramPath,"wb")){std::fwrite(dispatcher.runtime().memory.flat(),1,0x2000000,out);std::fclose(out);
                     std::fprintf(stderr,"[vp2s:diagnostic] EE RAM at the boundary written to %s\n",ramPath);}
             }
 #ifdef VP2S_BOZO_CAPTURE
-            if(!capturePath.empty() && std::getenv("VP2S_BOZO_CAPTURE_BOUNDARY")){
+            if(!capturePath.empty() && VP2S_ENV("VP2S_BOZO_CAPTURE_BOUNDARY")){
                 // Explicit diagnostic only: this is an incomplete frame, never
                 // successful boot evidence. The original boundary still fails.
                 try{
@@ -2038,14 +2039,14 @@ int main(int argc,char **argv) {
             throw;
         }
         // Diagnostic only: EE RAM at the frame limit too, for state comparisons at a chosen frame.
-        if(const char *ramPath=std::getenv("VP2S_BOZO_END_RAM")){
+        if(const char *ramPath=VP2S_ENV("VP2S_BOZO_END_RAM")){
             if(FILE *out=std::fopen(ramPath,"wb")){std::fwrite(dispatcher.runtime().memory.flat(),1,0x2000000,out);std::fclose(out);
                 std::fprintf(stderr,"[vp2s:diagnostic] EE RAM at the frame limit written to %s\n",ramPath);}
         }
 #ifdef VP2S_BOZO_CAPTURE
         if(!capturePath.empty())vp2s::captureNativeFrame(capturePath);
 #endif
-        if(std::getenv("VP2S_BOZO_TRACE_QUEUES")) {
+        if(VP2S_ENV("VP2S_BOZO_TRACE_QUEUES")) {
             // Only the audited graphics-work queue header and descriptor metadata.
             // Do not dump payloads, arbitrary CPU pointers, or bootstrap material.
             auto &memory=dispatcher.runtime().memory;

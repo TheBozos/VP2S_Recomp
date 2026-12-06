@@ -1,4 +1,5 @@
 #include "native_cast.h"
+#include "native_env.h"
 #include "native_math.h"
 #include "native_object_math.h"
 #include "native_trig.h"
@@ -5955,7 +5956,7 @@ bool nativeBoneAim(R5900Context *c,Runtime *rt,uint32_t pc){
     const Ps2Word cross[3]={ub[1]*ua[2]-ua[1]*ub[2],ub[2]*ua[0]-ua[2]*ub[0],ub[0]*ua[1]-ua[0]*ub[1]};
     const Ps2Word two{0x40000000u};const auto q=kPs2One*((kPs2Zero+two)+dot*two).root(),reciprocal=kPs2One/q;
     Ps2Lanes quaternion;for(unsigned i=0;i<3;++i)quaternion[i]=cross[i]*reciprocal;quaternion[3]=q*Ps2Word{0x3f000000u};
-    {static const uint32_t traced=[]{const char *v=std::getenv("VP2S_BOZO_TRACE_AIM");return v?uint32_t(std::strtoul(v,nullptr,16)):0u;}();
+    {static const uint32_t traced=[]{const char *v=VP2S_ENV("VP2S_BOZO_TRACE_AIM");return v?uint32_t(std::strtoul(v,nullptr,16)):0u;}();
      if(traced && c->r[17].uw[0]==traced){const auto f=[](const Ps2Word &w){return std::bit_cast<float>(w.bits);};
         std::fprintf(stderr,"[vp2s:aim] node %x partner %x a=(%g %g %g %g) b=(%g %g %g %g) ua=(%g %g %g) ub=(%g %g %g) dot=%g q=(%g %g %g %g)\n",traced,partner,
             f(a[0]),f(a[1]),f(a[2]),f(a[3]),f(b[0]),f(b[1]),f(b[2]),f(b[3]),f(ua[0]),f(ua[1]),f(ua[2]),f(ub[0]),f(ub[1]),f(ub[2]),f(dot),
@@ -7588,7 +7589,7 @@ bool nativeMacroIdiom(R5900Context *c,Runtime *rt,uint32_t pc){
                 for(unsigned row=0;row<4;++row){const auto m=need(11+row);uint32_t t[4];for(unsigned i=0;i<4;++i)t[i]=vuMul(m[i],v[i]);
                     out[row]=vuAdd(vuAdd(vuAdd(t[order[row][0]],t[order[row][1]]),vuMul(one,t[order[row][2]])),vuMul(one,t[order[row][3]]));}
                 // Diagnostic only (VP2S_BOZO_TRACE_ROWPOINT=<pc hex>): the inputs and result of that store.
-                static const uint32_t tracedRow=[]{const char *v=std::getenv("VP2S_BOZO_TRACE_ROWPOINT");return v?uint32_t(std::strtoul(v,nullptr,16)):0u;}();
+                static const uint32_t tracedRow=[]{const char *v=VP2S_ENV("VP2S_BOZO_TRACE_ROWPOINT");return v?uint32_t(std::strtoul(v,nullptr,16)):0u;}();
                 if(tracedRow==pc){const auto f=[](uint32_t b){return std::bit_cast<float>(b);};std::fprintf(stderr,"[vp2s:rowpoint] %x p=(%g %g %g %g)",pc,f(v[0]),f(v[1]),f(v[2]),f(v[3]));
                     for(unsigned row=0;row<4;++row){const auto m=need(11+row);std::fprintf(stderr," r%u=(%g %g %g %g)",row,f(m[0]),f(m[1]),f(m[2]),f(m[3]));}
                     std::fprintf(stderr," -> (%g %g %g %g) s0=%x\n",f(out[0]),f(out[1]),f(out[2]),f(out[3]),c->r[16].uw[0]);}}
@@ -10301,9 +10302,24 @@ bool mathBlock30(R5900Context *c,Runtime *rt,uint32_t pc){
        (pc>=0x212170 && pc<=0x212184 && !(pc&3)))return true;
     return false;
 }
+// The ten sites of one 2120a0 call each take one of the same terms. They were computed afresh at every site (ten times a
+// call: 535 host cycles a site, ~6% of the game thread in the Bergen cutscene, slot 0 2026-12-06). The terms are a pure
+// function of the two 32-byte records and the registers segmentTerms qualifies, so a site whose registers and record
+// bytes equal the last computation's takes its terms; any change (the game's code writing a record between two sites,
+// another call) computes them again, with every check.
+const SegmentTerms &segmentTermsOnce(Runtime *rt,R5900Context *c){
+    struct Key{uint32_t registers[7];uint8_t records[64];bool operator==(const Key &)const=default;};
+    thread_local Key last{};thread_local SegmentTerms terms{};thread_local bool have=false;thread_local const Runtime *owner=nullptr;
+    Key key{{c->pc,c->r[31].uw[0],c->r[29].uw[0],c->r[4].uw[0],c->r[5].uw[0],c->r[6].uw[0],c->r[7].uw[0]},{}};
+    const auto *first=rt?rt->memory.hostPointer(key.registers[3],32):nullptr,*second=rt?rt->memory.hostPointer(key.registers[4],32):nullptr;
+    if(!first || !second){have=false;terms=segmentTerms(rt,c);return terms;}   // segmentTerms names the fault
+    std::memcpy(key.records,first,32);std::memcpy(key.records+32,second,32);
+    if(have && owner==rt && key==last)return terms;
+    have=false;terms=segmentTerms(rt,c);last=key;owner=rt;have=true;return terms;
+}
 bool mathBlock31(R5900Context *c,Runtime *rt,uint32_t pc){
     if(pc==0x21211c || pc==0x212120 || pc==0x212128 || pc==0x212130 || pc==0x21213c || pc==0x212144 || pc==0x21214c || pc==0x212188 || pc==0x212190 || pc==0x212198){
-        const auto terms=segmentTerms(rt,c);
+        const auto &terms=segmentTermsOnce(rt,c);
         if(pc==0x21211c){if(c->r[2].uw[0]!=c->r[29].uw[0])throw std::runtime_error("segment-distance temporary mismatch");
             // XYZ is read by the original parallel-segment scalar branch.
             // W is dead; frame/input/output aliases that could expose it reject.
@@ -10509,7 +10525,7 @@ bool mathBlock47(R5900Context *c,Runtime *rt,uint32_t pc){
             (Ps2Word::load(second+4*i)*kPs2One-direction[i]*secondWeight).store(outB.data()+4*i);}
         // Both original stores precede the next dispatch checkpoint, including
         // the symmetric branch's delay slot. Capture both before either write.
-        static const uint32_t tracedPair=[]{const char *v=std::getenv("VP2S_BOZO_TRACE_MOTION");return v?uint32_t(std::strtoul(v,nullptr,16)):0u;}();
+        static const uint32_t tracedPair=[]{const char *v=VP2S_ENV("VP2S_BOZO_TRACE_MOTION");return v?uint32_t(std::strtoul(v,nullptr,16)):0u;}();
         if(tracedPair && (c->r[5].uw[0]==tracedPair+0x30 || c->r[4].uw[0]==tracedPair+0x30)){float a[3],b[3],na[3],nb[3];
             std::memcpy(a,first,12);std::memcpy(b,second,12);std::memcpy(na,outA.data(),12);std::memcpy(nb,outB.data(),12);
             std::fprintf(stderr,"[vp2s:pair] pc=%x a=%x (%g %g %g)->(%g %g %g) b=%x (%g %g %g)->(%g %g %g) d=%g w=%g/%g\n",pc,c->r[5].uw[0],a[0],a[1],a[2],na[0],na[1],na[2],
@@ -10551,7 +10567,7 @@ bool mathBlock49(R5900Context *c,Runtime *rt,uint32_t pc){
             if(flags&2)value=value-velocity*drag;
             out[i]=(value+velocity*dt).bits;}
         // Diagnostic only (VP2S_BOZO_TRACE_MOTION=<record hex>): that record's step inputs and output.
-        static const uint32_t tracedMotion=[]{const char *v=std::getenv("VP2S_BOZO_TRACE_MOTION");return v?uint32_t(std::strtoul(v,nullptr,16)):0u;}();
+        static const uint32_t tracedMotion=[]{const char *v=VP2S_ENV("VP2S_BOZO_TRACE_MOTION");return v?uint32_t(std::strtoul(v,nullptr,16)):0u;}();
         if(tracedMotion==object){float p[4],v[4],o[4];std::memcpy(p,source+0x30,16);std::memcpy(v,source+0x50,16);std::memcpy(o,out.data(),16);
             std::fprintf(stderr,"[vp2s:motion] %x flags=%x dt=%g damping=%g p=(%g %g %g) v=(%g %g %g) -> (%g %g %g)\n",object,flags,c->f[12],flags&2?c->f[0]:0.f,p[0],p[1],p[2],v[0],v[1],v[2],o[0],o[1],o[2]);}
         owner->nativeMotion().prepare(frame,object,out);return true;
@@ -10609,7 +10625,7 @@ bool mathBlock53(R5900Context *c,Runtime *rt,uint32_t pc){
             // set. The box then does not constrain the point: the local point is its centre, so 1fbe9c..1fbf6c clamp nothing
             // (radius f12 within each half extent +220) and 1fbf70 returns 0 (1fbf78's transform back to world is skipped).
             const auto object=c->r[4].uw[0];float half[3];std::memcpy(half,record(rt,object+0x220,16),12);const float radius=c->f[12];
-            if(std::getenv("VP2S_BOZO_TRACE_BOXES")){uint32_t m[8];std::memcpy(m,record(rt,object+0x190,32),32);   // diagnostic: each unset-box query
+            if(VP2S_ENV("VP2S_BOZO_TRACE_BOXES")){uint32_t m[8];std::memcpy(m,record(rt,object+0x190,32),32);   // diagnostic: each unset-box query
                 std::fprintf(stderr,"[vp2s:box] unset box %x radius %g +190 %08x %08x %08x %08x %08x %08x %08x %08x\n",object,radius,m[0],m[1],m[2],m[3],m[4],m[5],m[6],m[7]);}
             if(c->r[31].uw[0]!=0x1fe210 || c->r[3].uw[0]!=object+0x190 || !std::isfinite(radius))throw std::runtime_error("unqualified native box test on an unset matrix");
             for(float h:half)if(!(radius<=h) || -radius<-h)throw std::runtime_error("native unset box: the radius exceeds a half extent");
@@ -11727,7 +11743,7 @@ std::optional<bool> nativeChainPushInstruction(R5900Context *c,Runtime *rt,uint3
     std::memset(record(rt,c->r[29].uw[0]+0x4a0,16),0,16);
     // Diagnostic only (VP2S_BOZO_TRACE_CHAIN=<joint hex>): for a chain whose nodes include that joint, the owner, its
     // reset byte +1c, its +24, and the +34 object's flags +6a (any of 0x59 sets +1c and skips the update).
-    static const uint32_t tracedJoint=[]{const char *v=std::getenv("VP2S_BOZO_TRACE_CHAIN");return v?uint32_t(std::strtoul(v,nullptr,16)):0u;}();
+    static const uint32_t tracedJoint=[]{const char *v=VP2S_ENV("VP2S_BOZO_TRACE_CHAIN");return v?uint32_t(std::strtoul(v,nullptr,16)):0u;}();
     if(tracedJoint){
         const auto word32=[&](uint32_t at){uint32_t v=0;if(const auto *p=rt->memory.hostPointer(at,4))std::memcpy(&v,p,4);return v;};
         const auto owner=c->r[4].uw[0];const auto nodes=word32(owner+0x28);uint16_t count=0;if(const auto *p=rt->memory.hostPointer(owner+0x14,2))std::memcpy(&count,p,2);

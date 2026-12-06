@@ -1,4 +1,5 @@
 #include "native_cast.h"
+#include "native_env.h"
 #include "native_assets.h"
 #include "bozo/ee/dispatcher.h"
 #include <algorithm>
@@ -45,7 +46,7 @@ uint32_t NativeAssets::address(uint32_t at){
 void NativeAssets::assign(uint32_t at,uint32_t bytes,std::optional<AssetOrigin> value){
     at=storageAddress(at);const uint32_t end=endOf(at,bytes);if(!bytes)return;
     // Diagnostic (VP2S_BOZO_WATCH_ASSET=<hex>): every identity change over that address.
-    static const uint32_t watch=[]{const char *s=std::getenv("VP2S_BOZO_WATCH_ASSET");return s?uint32_t(std::strtoul(s,nullptr,16)):0u;}();
+    static const uint32_t watch=[]{const char *s=VP2S_ENV("VP2S_BOZO_WATCH_ASSET");return s?uint32_t(std::strtoul(s,nullptr,16)):0u;}();
     if(watch && watch>=at && watch<end)std::fprintf(stderr,"[vp2s:assets] %x: %x+%x becomes %s\n",watch,at,bytes,
         value?std::format("{:x}/{}+{:x}",value->disc,value->part,value->offset).c_str():"unknown");
     std::vector<Range> next;next.reserve(ranges.size()+2);
@@ -111,7 +112,9 @@ std::optional<AssetOrigin> NativeAssets::origin(uint32_t at)const{
     // A sliced decode is unavailable until the original compiled worker reports
     // completion; interim raw memcpy calls cannot publish partially ready data.
     for(const auto &[job,d]:jobs)if(at>=d.destination && at<d.destination+d.size)return std::nullopt;
-    for(const auto &r:ranges)if(at>=r.begin && at<r.end)return advance(r.origin,at-r.begin);
+    // ranges stay sorted and disjoint (assign), so the one that can hold `at` is the last to begin at or before it.
+    const auto it=std::upper_bound(ranges.begin(),ranges.end(),at,[](uint32_t a,const Range &r){return a<r.begin;});
+    if(it!=ranges.begin() && at<std::prev(it)->end)return advance(std::prev(it)->origin,at-std::prev(it)->begin);
     return std::nullopt;
 }
 std::optional<AssetOrigin> NativeAssets::retiredOrigin(uint32_t at,uint32_t bytes,const uint8_t *now)const{
@@ -138,7 +141,8 @@ std::optional<AssetOrigin> NativeAssets::origin(uint32_t at,uint32_t bytes)const
     at=storageAddress(at);const auto end=endOf(at,bytes);if(!bytes)return std::nullopt;
     for(const auto &[job,d]:jobs)if(at<d.destination+d.size && d.destination<end)return std::nullopt;
     std::optional<AssetOrigin> first;auto cursor=at;
-    for(const auto &r:ranges){
+    // From the first range that ends past `at` (sorted and disjoint: their ends rise too).
+    for(auto it=std::partition_point(ranges.begin(),ranges.end(),[&](const Range &r){return r.end<=at;});it!=ranges.end();++it){const auto &r=*it;
         if(r.end<=cursor)continue;if(r.begin>cursor)return std::nullopt;
         const auto value=advance(r.origin,cursor-r.begin);
         if(!first)first=value;else if(value!=advance(*first,cursor-at))return std::nullopt;
@@ -192,7 +196,7 @@ std::optional<bool> nativeAssetInstruction(uint8_t *,R5900Context *c,Runtime *rt
     if(!owner || !c)throw std::runtime_error("native asset publication requires an owner");
     auto &assets=owner->nativeAssets();const uint32_t sp=c->r[29].uw[0];
     // Diagnostic only (VP2S_BOZO_TRACE_ASSETS): who asks for each part load, from which chain.
-    static const bool traceAssets=std::getenv("VP2S_BOZO_TRACE_ASSETS")!=nullptr;
+    static const bool traceAssets=VP2S_ENV("VP2S_BOZO_TRACE_ASSETS")!=nullptr;
     if(traceAssets && (pc==0x102650 || pc==0x105a30)){const auto chain=c->r[pc==0x102650?5:6].uw[0];const auto from=assets.origin(chain);
         std::fprintf(stderr,"[vp2s:asset] load pc=%x ra=%x a0=%x a1=%x a2=%x a3=%x t0=%x s0=%x s1=%x s2=%x s3=%x chain=%x origin=%llx/%u+%x\n",pc,c->r[31].uw[0],c->r[4].uw[0],c->r[5].uw[0],c->r[6].uw[0],c->r[7].uw[0],c->r[8].uw[0],
             c->r[16].uw[0],c->r[17].uw[0],c->r[18].uw[0],c->r[19].uw[0],chain,from?(unsigned long long)from->disc:0ull,from?from->part:0u,from?from->offset:0u);}
@@ -218,7 +222,7 @@ std::optional<bool> nativeAssetInstruction(uint8_t *,R5900Context *c,Runtime *rt
             throw std::runtime_error(std::format("invalid native asset heap block: pointer={:x} total={:x} flags={:x} heap={:x} magic={:x} deleteCaller={:x} buffer={:x} bufferCaller={:x} bufferFlags={:x}",
                 at,bytes,word(rt,at-0x1c),word(rt,at-0x10),word(rt,at-4),caller,buffer,bufferCaller,bufferFlags));
         }
-        static const uint32_t watch=[]{const char *s=std::getenv("VP2S_BOZO_WATCH_ASSET");return s?uint32_t(std::strtoul(s,nullptr,16)):0u;}();
+        static const uint32_t watch=[]{const char *s=VP2S_ENV("VP2S_BOZO_WATCH_ASSET");return s?uint32_t(std::strtoul(s,nullptr,16)):0u;}();
         if(watch && watch>=at && watch<at+bytes-0x20){uint32_t caller=0;if(auto *saved=rt->memory.hostPointer(sp+0x20,4))std::memcpy(&caller,saved,4);
             std::fprintf(stderr,"[vp2s:assets] free %x+%x ra=%x caller=%x s0=%x s1=%x s2=%x\n",at,bytes-0x20,c->r[31].uw[0],caller,c->r[16].uw[0],c->r[17].uw[0],c->r[18].uw[0]);}
         assets.release(at,bytes-0x20,rt->memory.hostPointer(at,bytes-0x20));
@@ -227,12 +231,12 @@ std::optional<bool> nativeAssetInstruction(uint8_t *,R5900Context *c,Runtime *rt
     // disc file the offline extractors cannot open (battle file 1722, frame 75120: not an SLZ chain, not a p@Ck
     // pack) is written the first time the game decodes it, under their naming (<nibble>/<disc:010x>_<part:03>,
     // .pack or .bin), for the next mesh and texture conversions. Existing files are never replaced.
-    static const char *captureAssets=std::getenv("VP2S_BOZO_CAPTURE_ASSETS");
+    static const char *captureAssets=VP2S_ENV("VP2S_BOZO_CAPTURE_ASSETS");
     // Parts held since before a loaded state (their decode was never seen) are written too, once each: with
     // VP2S_BOZO_CAPTURE_HELD=1, every tracked part not yet on disk (e.g. a battle file whose decrypt key the offline
     // extractor lacks, held since the battle started).
     auto parts=assets.takeDecoded();
-    if(captureAssets && std::getenv("VP2S_BOZO_CAPTURE_HELD")){static bool once=false;if(!once){once=true;for(auto &h:assets.held())parts.push_back(h);}}
+    if(captureAssets && VP2S_ENV("VP2S_BOZO_CAPTURE_HELD")){static bool once=false;if(!once){once=true;for(auto &h:assets.held())parts.push_back(h);}}
     for(const auto &[begin,end,origin]:parts){
         if(!captureAssets || (origin.disc>>63))continue;
         const auto *bytes=rt->memory.hostPointer(begin,end-begin);if(!bytes || end-begin<4)continue;

@@ -1,4 +1,5 @@
 #include "native_cast.h"
+#include "native_env.h"
 #include "native_depth_probe.h"
 #include "bozo/ee/dispatcher.h"
 #include <algorithm>
@@ -38,7 +39,7 @@ std::vector<uint8_t> nativeDepthProbeBytes(const NativeDepthProbeRequest &q,cons
     unsigned read=0;uint32_t lo=~0u,hi=0;
     for(int32_t j=0;j<q.height;++j)for(int32_t i=0;i<q.width;++i){
         const int32_t px=q.x+i,py=q.y+j;uint32_t z=nearest;
-        static const bool open=std::getenv("VP2S_BOZO_DEBUG_PROBE_OPEN")!=nullptr;   // diagnostics: every on-screen sample far (seen)
+        static const bool open=VP2S_ENV("VP2S_BOZO_DEBUG_PROBE_OPEN")!=nullptr;   // diagnostics: every on-screen sample far (seen)
         if(open && px>=0 && py>=0 && px<frame.width && py<frame.height)z=0;
         else if(px>=0 && py>=0 && px<frame.width && py<frame.height){
             uint32_t sampled=0;
@@ -46,7 +47,7 @@ std::vector<uint8_t> nativeDepthProbeBytes(const NativeDepthProbeRequest &q,cons
         }
         for(unsigned b=0;b<bytes;++b)out.push_back(uint8_t(z>>(8*b)));
     }
-    static const bool trace=std::getenv("VP2S_BOZO_TRACE_DEPTH_PROBE")!=nullptr;   // diagnostics: what each probe read
+    static const bool trace=VP2S_ENV("VP2S_BOZO_TRACE_DEPTH_PROBE")!=nullptr;   // diagnostics: what each probe read
     if(trace)std::fprintf(stderr,"[vp2s:depth-probe] at %d,%d %dx%d frame %dx%d read %u z %x..%x\n",q.x,q.y,q.width,q.height,frame.width,frame.height,read,read?lo:0,hi);
     return out;
 }

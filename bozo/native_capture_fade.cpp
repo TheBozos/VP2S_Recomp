@@ -1,4 +1,5 @@
 #include "native_cast.h"
+#include "native_env.h"
 #include "native_capture_fade.h"
 #include "bozo/ee/dispatcher.h"
 #include <bit>
@@ -28,7 +29,7 @@ NativeCaptureFades::Snapshot *NativeCaptureFades::find(uint32_t object){
 uint8_t NativeCaptureFades::capture(uint32_t object){
     auto *slot=find(object);
     if(!slot){slot=&images[0];for(auto &image:images)if(image.used<slot->used)slot=&image;
-        if(std::getenv("VP2S_BOZO_TRACE_FADES"))std::fprintf(stderr,"[vp2s:fade] image %d claimed by %x (was %x)\n",int(kFirstImage+(slot-images.data())),object,slot->object);}
+        if(VP2S_ENV("VP2S_BOZO_TRACE_FADES"))std::fprintf(stderr,"[vp2s:fade] image %d claimed by %x (was %x)\n",int(kFirstImage+(slot-images.data())),object,slot->object);}
     built.erase(slot->object);
     *slot=Snapshot{object,++clock,false};
     return uint8_t(kFirstImage+(slot-images.data()));
@@ -108,13 +109,13 @@ std::optional<bool> nativeCaptureFadeInstruction(R5900Context *c,Runtime *rt,uin
         // field pause has already culled the town (+6a), so a later copy is black.
         const auto claimed=fades.capture(object);
         if(const auto image=fades.pendingCopy(object))owner->copyNativeFrameToImage(*image);
-        if(std::getenv("VP2S_BOZO_TRACE_FADES"))std::fprintf(stderr,"[vp2s:fade] capture object=%x image=%u\n",object,claimed);
+        if(VP2S_ENV("VP2S_BOZO_TRACE_FADES"))std::fprintf(stderr,"[vp2s:fade] capture object=%x image=%u\n",object,claimed);
         return false; // The patched branch runs.
     }
     if(pc==0x3d2630){
         const auto object=c->r[4].uw[0];
         if(!fadeClass(value<uint32_t>(rt,object)))throw std::runtime_error("native capture fade builder outside its class");
-        if(std::getenv("VP2S_BOZO_TRACE_FADES"))
+        if(VP2S_ENV("VP2S_BOZO_TRACE_FADES"))
             std::fprintf(stderr,"[vp2s:fade] builder object=%x class=%x state=%d buffer=%x writer=%x time=%08x strips=%d colour=%08x +ab0=%08x\n",object,value<uint32_t>(rt,object),
                 value<int8_t>(rt,object+0x9d4),value<uint32_t>(rt,object+0x9c4),value<uint32_t>(rt,object+0xc4),value<uint32_t>(rt,object+0xa4),value<int32_t>(rt,object+0xaa0),
                 value<uint32_t>(rt,object+0xa0),value<uint32_t>(rt,object+0xab0));

@@ -1,4 +1,5 @@
 #include "native_cast.h"
+#include "native_env.h"
 #include "native_conditional_sites.h"
 #include "native_textures.h"
 #include "native_picture_source.h"
@@ -103,7 +104,7 @@ std::shared_ptr<const NativeTextureAsset> NativeTextures::load(TextureKey key){
     if(asset->format==0x14 && std::any_of(asset->texels.begin(),asset->texels.end(),[](auto i){return i>15;}))
         throw std::runtime_error("invalid offline four-bit texture index");
     // Diagnostic (VP2S_BOZO_LOAD_TIMES=ms): every texture whose read took that long or longer.
-    static const double traceLoads=[]{const char *v=std::getenv("VP2S_BOZO_LOAD_TIMES");return v?std::atof(v):-1.0;}();
+    static const double traceLoads=[]{const char *v=VP2S_ENV("VP2S_BOZO_LOAD_TIMES");return v?std::atof(v):-1.0;}();
     if(traceLoads>=0){const double ms=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-started).count();
         if(ms>=traceLoads)std::fprintf(stderr,"[vp2s:load] texture %s %zu bytes %.2f ms%s\n",found->second.c_str(),bytes->size(),ms,store->packed()?" (pack)":"");}
     loaded.emplace(key,asset);return asset;
@@ -290,7 +291,7 @@ std::optional<bool> nativeMenuImageInstruction(R5900Context *c,Runtime *rt,uint3
         throw std::runtime_error(std::format("native menu image {:x} has an unported handle (page {:x}, format {:x}, palette {:x})",object,page,format,palette));
     const TextureKey key{read<uint32_t>(rt,fis+0x14),read<uint32_t>(rt,fis+0x18)};
     textures->nativeTextures().publishMenuPage(uint16_t(page),uint8_t(format),uint16_t(palette),key);
-    if(std::getenv("VP2S_BOZO_TRACE_QUEUES"))std::fprintf(stderr,"[vp2s:texture] native menu image %x page=%x format=%x palette=%x key=%08x:%x\n",object,page,format,palette,key.tag,key.index);
+    if(VP2S_ENV("VP2S_BOZO_TRACE_QUEUES"))std::fprintf(stderr,"[vp2s:texture] native menu image %x page=%x format=%x palette=%x key=%08x:%x\n",object,page,format,palette,key.tag,key.index);
     return false;
 }
 void guestDeferredFree(Runtime *rt,uint32_t list,uint32_t pointer){
@@ -351,7 +352,7 @@ std::optional<bool> nativeBattleImageInstruction(R5900Context *c,Runtime *rt,uin
             }else textures->nativeTextures().publishBlock(pixels,false,key);
         }
         if(palette)textures->nativeTextures().publishBlock(palette,true,key);
-        if(std::getenv("VP2S_BOZO_TRACE_QUEUES"))
+        if(VP2S_ENV("VP2S_BOZO_TRACE_QUEUES"))
             std::fprintf(stderr,"[vp2s:texture] battle image %x key=%08x:%x pixels=%x%s palette=%x\n",fis,key.tag,key.index,pixels,derived?" (composed in RAM)":"",palette);
         return false;
     }
@@ -435,7 +436,7 @@ std::optional<bool> nativeBattleTextureSetInstruction(R5900Context *c,Runtime *r
         if(!assets->nativeAssets().origin(*fis,0x30))throw std::runtime_error(std::format("native battle texture set image {:x} is not a decoded file",*fis));
         const auto key=fileKey(rt,assets->nativeAssets(),textures->nativeTextures(),*fis);
         textures->nativeTextures().publishBlock(block,palette,key);
-        if(std::getenv("VP2S_BOZO_TRACE_QUEUES"))
+        if(VP2S_ENV("VP2S_BOZO_TRACE_QUEUES"))
             std::fprintf(stderr,"[vp2s:texture] battle texture set %x image %x key=%08x:%x %s=%x\n",object,*fis,key.tag,key.index,palette?"palette":"pixels",block);
         packet=0;
     }
@@ -525,7 +526,7 @@ bool nativeTextureInstruction(uint8_t *,R5900Context *c,Runtime *rt,uint32_t pc)
         // Patched scalar argument for the retained compiled heap free. Nothing
         // submits a graphics job, and the descriptor itself is never read here.
         c->r[4].ud[0]=c->r[palette?17:19].ud[0];
-        if(std::getenv("VP2S_BOZO_TRACE_QUEUES"))std::fprintf(stderr,"[vp2s:texture] native %s slot=%u, descriptor released by compiled free\n",palette?"palette":"pixels",c->r[palette?21:20].uw[0]);
+        if(VP2S_ENV("VP2S_BOZO_TRACE_QUEUES"))std::fprintf(stderr,"[vp2s:texture] native %s slot=%u, descriptor released by compiled free\n",palette?"palette":"pixels",c->r[palette?21:20].uw[0]);
     }
     return true;
 }

@@ -1,4 +1,5 @@
 #include "native_cast.h"
+#include "native_env.h"
 #include "native_ui_text.h"
 #include "native_ui_windows.h"
 #include "bozo/ee/dispatcher.h"
@@ -199,7 +200,7 @@ void NativeUiTexts::finish(uint32_t stack,uint32_t element){
     auto it=builds.find(stack);if(it==builds.end() || !it->second.active || it->second.text.element!=element)
         throw std::runtime_error("native UI text finished outside its original callback return");
     auto result=std::make_shared<NativeUiText>(std::move(it->second.text));
-    if(std::getenv("VP2S_BOZO_TRACE_QUEUES"))std::fprintf(stderr,"[vp2s:UI] captured text=%x glyphs=%zu inline=%u\n",element,result->glyphs.size(),result->inlineImages);
+    if(VP2S_ENV("VP2S_BOZO_TRACE_QUEUES"))std::fprintf(stderr,"[vp2s:UI] captured text=%x glyphs=%zu inline=%u\n",element,result->glyphs.size(),result->inlineImages);
     texts[element]=std::move(result);builds.erase(it);
 }
 void NativeUiTexts::release(uint32_t element){
@@ -424,7 +425,7 @@ NativeUiLayer NativeUiTexts::layer(Runtime *rt,uint32_t layer)const{
             result.texts.push_back(std::move(captured));continue;
         }
         type(rt,element);auto captured=text(element);
-        if(std::getenv("VP2S_BOZO_TRACE_QUEUES")){
+        if(VP2S_ENV("VP2S_BOZO_TRACE_QUEUES")){
             static unsigned traced=0;
             if(traced++<4){
                 const auto control=value<uint32_t>(rt,element)==0x15a350?0u:value<uint32_t>(rt,element+0x100);

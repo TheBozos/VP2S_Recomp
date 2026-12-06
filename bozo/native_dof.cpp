@@ -1,4 +1,5 @@
 #include "native_cast.h"
+#include "native_env.h"
 #include "native_dof.h"
 #include "bozo/ee/dispatcher.h"
 #include "bozo/render/renderer.h"
@@ -287,8 +288,8 @@ void drawDof(const NativeDof &effect){
             renderer.draw(composite,id,vertices,6);
         }else quad(composite,rgba);
     }
-    static const bool skipGlow=std::getenv("VP2S_BOZO_GLOW_SKIP")!=nullptr;   // diagnostic comparison only
-    static const bool skipGlare=std::getenv("VP2S_BOZO_GLARE_SKIP")!=nullptr;   // diagnostic comparison only
+    static const bool skipGlow=VP2S_ENV("VP2S_BOZO_GLOW_SKIP")!=nullptr;   // diagnostic comparison only
+    static const bool skipGlare=VP2S_ENV("VP2S_BOZO_GLARE_SKIP")!=nullptr;   // diagnostic comparison only
     // The GS sums the glow levels and the glare rotations in one image (FBP 1db, width x height: level 0 at
     // ALPHA 0x88, the rest and every rotation at 0x48) and adds it to the frame once (0x48, alpha 0x80). Image 6 is
     // that sum here (free during the DOF: the frame copy's one-to-one snapshot is already reduced into 7).
@@ -362,7 +363,7 @@ void drawDof(const NativeDof &effect){
     }
     if(accumulate){auto add=image(6,0,0,0);add.blend=Material::Blend::Additive;add.colourMask=7;quad(add);}
     // Diagnostic only: VP2S_BOZO_DEBUG_DOF_SHOW=N shows DOF image N (6: the glow / glare sum) over the frame, nearest.
-    if(const char *show=std::getenv("VP2S_BOZO_DEBUG_DOF_SHOW")){auto m=image(uint8_t(std::atoi(show)),0,0,0);m.nearest=true;quad(m);}
+    if(const char *show=VP2S_ENV("VP2S_BOZO_DEBUG_DOF_SHOW")){auto m=image(uint8_t(std::atoi(show)),0,0,0);m.nearest=true;quad(m);}
 }
 std::optional<bool> nativeDofInstruction(R5900Context *c,Runtime *rt,uint32_t pc){
     if(pc!=0x2d9360 && pc!=0x2cd020 && pc!=0x2d18a0 && pc!=0x2da980 && pc!=0x2d9350 && pc!=0x2da9b0)return std::nullopt;

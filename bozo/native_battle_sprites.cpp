@@ -1,4 +1,5 @@
 #include "native_cast.h"
+#include "native_env.h"
 #include "native_conditional_sites.h"
 #include "native_battle_sprites.h"
 #include "bozo/ee/dispatcher.h"
@@ -423,7 +424,7 @@ bool NativeBattleSprites::cornerShade(Runtime *rt,uint32_t object,uint32_t write
     t.fixedCorners={triangle[0],triangle[1],triangle[2],triangle[2]};t.cornerColours.fill(colour|0x80000000u);strips.push_back(std::move(t));
     for(const auto &s:strips)for(const auto &c:s.fixedCorners)if(!inRange(c))throw std::runtime_error(std::format("native corner shade outside the 12.4 range (object {:x})",object));
     if(build.sprites.size()+strips.size()>4096)throw std::runtime_error("native battle sprite count outside admitted range");
-    if(std::getenv("VP2S_BOZO_VERIFY_SHADE"))shadeChecks[writer]={start,strips};
+    if(VP2S_ENV("VP2S_BOZO_VERIFY_SHADE"))shadeChecks[writer]={start,strips};
     for(auto &s:strips){s.additive=build.additive;s.depthMask=build.zbOnly;build.sprites.push_back(std::move(s));build.spriteTextures.push_back(NativeBattleSpriteBuild::kUntextured);++build.polygons;}
     build.polygonBytes+=0x230+0x50;
     return true;
@@ -696,7 +697,7 @@ void NativeBattleSprites::serializeBlends(bozo::state::Archive &a){
 std::optional<bool> nativeBattleSpriteInstruction(R5900Context *c,Runtime *rt,uint32_t pc){
     if(!nativeBattleSpriteSite(pc))return std::nullopt;   // its sites: native_conditional_sites.h
     // Diagnostic only (VP2S_BOZO_TRACE_BATTLE_SPRITES=<writer hex>): each hook that runs while that writer is involved.
-    static const uint32_t traced=[]{const char *v=std::getenv("VP2S_BOZO_TRACE_BATTLE_SPRITES");return v?uint32_t(std::strtoul(v,nullptr,16)):0u;}();
+    static const uint32_t traced=[]{const char *v=VP2S_ENV("VP2S_BOZO_TRACE_BATTLE_SPRITES");return v?uint32_t(std::strtoul(v,nullptr,16)):0u;}();
     if(traced && c){bool hit=false;for(unsigned r:{4u,5u,16u,17u,18u,19u,20u,21u,22u})hit=hit || c->r[r].uw[0]==traced || ((c->r[r].uw[0]&0x1ffffff)>=traced && (c->r[r].uw[0]&0x1ffffff)<traced+0x1000) || (c->r[r].uw[0]>0x100000 && c->r[r].uw[0]<0x2000000 &&
         rt->memory.hostPointer(c->r[r].uw[0]+0x90,32) && [&]{for(unsigned k=0;k<2;++k){uint32_t w;std::memcpy(&w,rt->memory.hostPointer(c->r[r].uw[0]+0x90+4*k,4),4);if(w==traced)return true;}return false;}());
         if(hit)std::fprintf(stderr,"[vp2s:bsprite] pc=%x ra=%x a0=%x a1=%llx s0=%x s1=%x s2=%x s3=%x end=%x\n",pc,c->r[31].uw[0],c->r[4].uw[0],(unsigned long long)c->r[5].ud[0],c->r[16].uw[0],c->r[17].uw[0],c->r[18].uw[0],c->r[19].uw[0],
@@ -855,7 +856,7 @@ std::optional<bool> nativeBattleSpriteInstruction(R5900Context *c,Runtime *rt,ui
             throw std::runtime_error("native screen shockwave draw escaped its method");
         const auto wave=nativeShockwave(rt,object);owner->drawNativeShockwave(wave);
         static unsigned traced=0;
-        if(std::getenv("VP2S_BOZO_TRACE_QUEUES") && ++traced<=32)
+        if(VP2S_ENV("VP2S_BOZO_TRACE_QUEUES") && ++traced<=32)
             std::fprintf(stderr,"[vp2s:battle] native shockwave object=%x fan=%zu strips=%zu\n",object,wave.fan.size(),wave.strips.size());
     }else if(pc==0x42d4f0){
         // Delay slot of the base flush's 120eb0 call (42d4c0 at 42d4ec, object a0): the writer +90 +
@@ -870,7 +871,7 @@ std::optional<bool> nativeBattleSpriteInstruction(R5900Context *c,Runtime *rt,ui
             [&](uint32_t pixels,uint32_t palette){return textures->nativeTextures().blockImage(pixels,palette);});
         try{owner->drawNativeBattleSprites(build);}catch(...){sprites.cancel(sp);throw;}
         static unsigned traced=0;
-        if(std::getenv("VP2S_BOZO_TRACE_QUEUES") && ++traced<=64)
+        if(VP2S_ENV("VP2S_BOZO_TRACE_QUEUES") && ++traced<=64)
             std::fprintf(stderr,"[vp2s:battle] native sprites object=%x sprites=%zu textures=%u\n",object,build.sprites.size(),unsigned(build.textures.size()));
     }else{   // 42d4f4, the flush's return
         const auto object=sprites.complete(sp);

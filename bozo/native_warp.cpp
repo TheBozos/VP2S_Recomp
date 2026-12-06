@@ -1,4 +1,5 @@
 #include "native_warp.h"
+#include "native_env.h"
 #include "native_cast.h"
 #include "bozo/ee/dispatcher.h"
 #include "bozo/runtime_api.h"
@@ -171,7 +172,7 @@ std::array<uint32_t,8> warpInstruction(const WarpRequest &r){
 std::optional<bool> nativeWarpInstruction(R5900Context *c,Runtime *rt,uint32_t pc){
     if(pc!=0x3ee288)return std::nullopt;
     // Diagnostic: VP2S_BOZO_TRACE_SCRIPT_OP=HEX prints every instruction of that op any interpreter fetches (100: all ops).
-    static const int traced=[]{const char *v=std::getenv("VP2S_BOZO_TRACE_SCRIPT_OP");return v?int(std::strtol(v,nullptr,16)):-1;}();
+    static const int traced=[]{const char *v=VP2S_ENV("VP2S_BOZO_TRACE_SCRIPT_OP");return v?int(std::strtol(v,nullptr,16)):-1;}();
     if(traced>=0 && rt)if(const auto *word=rt->memory.hostPointer(c->r[5].uw[0],4)){
         uint32_t w;std::memcpy(&w,word,4);
         if(int((w>>8)&0xff)==traced || traced==0x100){   // 100: every op
@@ -251,7 +252,7 @@ std::optional<bool> nativeWarpInstruction(R5900Context *c,Runtime *rt,uint32_t p
     // Debug: VP2S_BOZO_WARP_FLAGS=hex[,hex...] sets those story flags (script variables 2000..4fff, bit n - 2000) with the
     // warp, so an arrival gated on the story (common script area 61 reads 259a) runs. The bits live in the save block
     // whose id is 3 in the table at 1d3690 (16 pointers, ids at +40), at +4 + n / 8 (3ed6a0's 2000-4fff case).
-    if(const char *list=std::getenv("VP2S_BOZO_WARP_FLAGS")){
+    if(const char *list=VP2S_ENV("VP2S_BOZO_WARP_FLAGS")){
         uint32_t block=0;
         for(unsigned i=0;i<16;++i){uint32_t id,p;std::memcpy(&id,rt->memory.hostPointer(0x1d3690+0x40+4*i,4),4);std::memcpy(&p,rt->memory.hostPointer(0x1d3690+4*i,4),4);if(id==3)block=p;}
         if(!block)throw std::runtime_error("native warp flags: no story flag block (id 3) at 1d3690");
@@ -263,7 +264,7 @@ std::optional<bool> nativeWarpInstruction(R5900Context *c,Runtime *rt,uint32_t p
     // Debug: VP2S_BOZO_WARP_STORY=off:val[,off:val...] (hex) writes those words of the same story block (offsets from the
     // block, below 0x600: flags and story variables) with the warp, to replay a later story point from an earlier save
     // (PCSX2 parity: tools/pcsx2_warp_pnach.py takes the same list in STORY).
-    if(const char *list=std::getenv("VP2S_BOZO_WARP_STORY")){
+    if(const char *list=VP2S_ENV("VP2S_BOZO_WARP_STORY")){
         uint32_t block=0;
         for(unsigned i=0;i<16;++i){uint32_t id,p;std::memcpy(&id,rt->memory.hostPointer(0x1d3690+0x40+4*i,4),4);std::memcpy(&p,rt->memory.hostPointer(0x1d3690+4*i,4),4);if(id==3)block=p;}
         if(!block)throw std::runtime_error("native warp story: no story block (id 3) at 1d3690");

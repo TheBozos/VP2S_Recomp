@@ -1,4 +1,5 @@
 #include "native_camp_cheats.h"
+#include "native_env.h"
 #include "native_cheats.h"
 #include "native_warp.h"
 #include "native_settings_tabs.h"
@@ -84,9 +85,9 @@ void featherTo(Runtime *rt,uint32_t campObject,uint32_t menu,unsigned k){
 // The feather beside party card k (1-based): the cards stand 82 pixels apart (45edd0's 2ef0c0 placement); 126 / 205 put its
 // tip at the first card's left edge (measured on screen).
 void featherToCard(Runtime *rt,uint32_t campObject,unsigned k){
-    static const float fx=[]{const char *v=std::getenv("VP2S_EIN_FX");return v?float(std::atof(v)):205.0f;}(),
-                       fy=[]{const char *v=std::getenv("VP2S_EIN_FY");return v?float(std::atof(v)):126.0f;}(),
-                       fs=[]{const char *v=std::getenv("VP2S_EIN_FS");return v?float(std::atof(v)):82.0f;}();
+    static const float fx=[]{const char *v=VP2S_ENV("VP2S_EIN_FX");return v?float(std::atof(v)):205.0f;}(),
+                       fy=[]{const char *v=VP2S_ENV("VP2S_EIN_FY");return v?float(std::atof(v)):126.0f;}(),
+                       fs=[]{const char *v=VP2S_ENV("VP2S_EIN_FS");return v?float(std::atof(v)):82.0f;}();
     const uint32_t feather=word(rt,campObject+0x4c);
     putFloat(rt,feather+0x218,fx);putFloat(rt,feather+0x21c,fy+fs*float(k-1));
     putFloat(rt,feather+0x2a0,60.0f*0.05f);put(rt,feather+0x2b0,0);putByte(rt,feather+0x2b8,0);

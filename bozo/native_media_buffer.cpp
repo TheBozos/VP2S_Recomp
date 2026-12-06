@@ -1,4 +1,5 @@
 #include "native_cast.h"
+#include "native_env.h"
 #include "native_media_buffer.h"
 #include "bozo/ee/dispatcher.h"
 #include "bozo/port.h"
@@ -183,7 +184,7 @@ void NativeMediaBuffers::finishPss(Runtime *rt,uint32_t stack,uint32_t consumed)
         }
         if(code==0x1b9){
             d.owner->video.finishInput(*d.owner->decoder);
-            if(std::getenv("VP2S_BOZO_TRACE_QUEUES"))std::fprintf(stderr,"[vp2s:media] native movie reached PSS program end\n");
+            if(VP2S_ENV("VP2S_BOZO_TRACE_QUEUES"))std::fprintf(stderr,"[vp2s:media] native movie reached PSS program end\n");
         }
     }
     finishDemux(stack,consumed);
@@ -204,7 +205,7 @@ bool NativeMediaBuffers::videoPayload(Runtime *rt,R5900Context *c){
     if(first<bytes)std::memcpy(packet.data()+first,rt->memory.hostPointer(d.ring,bytes-first),bytes-first);
     const auto timestamp=[&](uint32_t at){return int64_t(uint64_t(word(rt,at))|(uint64_t(word(rt,at+4))<<32));};
     const auto accepted=d.owner->video.accept(*d.owner->decoder,packet.data(),packet.size(),timestamp(desc+16),timestamp(desc+24));
-    if(std::getenv("VP2S_BOZO_TRACE_QUEUES"))std::fprintf(stderr,"[vp2s:media] native coded payload bytes=%u accepted=%u pictures=%zu submitted=%llu\n",bytes,accepted,d.owner->video.pictures.size(),(unsigned long long)d.owner->video.submittedPictures);
+    if(VP2S_ENV("VP2S_BOZO_TRACE_QUEUES"))std::fprintf(stderr,"[vp2s:media] native coded payload bytes=%u accepted=%u pictures=%zu submitted=%llu\n",bytes,accepted,d.owner->video.pictures.size(),(unsigned long long)d.owner->video.submittedPictures);
     return accepted;
 }
 void NativeMediaBuffers::validateAudioPayload(Runtime *rt,R5900Context *c,uint32_t function)const{
@@ -219,7 +220,7 @@ void NativeMediaBuffers::validateAudioPayload(Runtime *rt,R5900Context *c,uint32
        word(rt,d.owner->object+0x15e608)!=d.capacity || buffer<0x100000 || uint64_t(buffer)+capacity>0x2000000 ||
        !capacity || word(rt,data+16)>=capacity || word(rt,data+20)>capacity)
         throw std::runtime_error("native movie audio CPU copy exceeds its allocated rings");
-    if(std::getenv("VP2S_BOZO_TRACE_QUEUES"))std::fprintf(stderr,"[vp2s:media] original audio payload bytes=%u function=%x\n",bytes,function);
+    if(VP2S_ENV("VP2S_BOZO_TRACE_QUEUES"))std::fprintf(stderr,"[vp2s:media] original audio payload bytes=%u function=%x\n",bytes,function);
 }
 int NativeMediaBuffers::advanceMovie(Runtime *rt,uint32_t object,uint64_t now,MediaBufferOwner &presenter){
     auto entry=stream(rt,object+0xce500);const auto parent=object-0xc0;
@@ -253,7 +254,7 @@ int NativeMediaBuffers::advanceMovie(Runtime *rt,uint32_t object,uint64_t now,Me
     // a real decoded picture reaches the native presenter. No ViBuf/IPU state.
     store(entry->mp,uint32_t(picture.width));store(entry->mp+4,uint32_t(picture.height));store(entry->mp+8,uint32_t(entry->displayedPictures));
     store(object+0x15e654,1);store(object+0x15e658,uint32_t(entry->displayedPictures));
-    if(std::getenv("VP2S_BOZO_TRACE_QUEUES"))std::fprintf(stderr,"[vp2s:media] native movie presented=%llu size=%dx%d rate=%u/%u\n",(unsigned long long)entry->displayedPictures,picture.width,picture.height,video.frameRateNumerator,video.frameRateDenominator);
+    if(VP2S_ENV("VP2S_BOZO_TRACE_QUEUES"))std::fprintf(stderr,"[vp2s:media] native movie presented=%llu size=%dx%d rate=%u/%u\n",(unsigned long long)entry->displayedPictures,picture.width,picture.height,video.frameRateNumerator,video.frameRateDenominator);
     return 0;
 }
 bool NativeMediaBuffers::presentationReady(Runtime *rt,uint32_t audio,uint32_t originalOutput)const{
@@ -300,7 +301,7 @@ std::optional<bool> nativeMediaBufferInstruction(R5900Context *c,Runtime *rt,uin
         owner->nativeMediaBuffers().demuxEntry(sp-0x150,c->r[4].uw[0],c->r[5].uw[0],c->r[6].uw[0],c->r[7].uw[0],c->r[8].uw[0]);
     }else if(pc==0x1f4940){
         owner->nativeMediaBuffers().finishPss(rt,sp,c->r[2].uw[0]);
-        if(std::getenv("VP2S_BOZO_TRACE_QUEUES"))std::fprintf(stderr,"[vp2s:media] original PSS parser consumed=%u\n",c->r[2].uw[0]);
+        if(VP2S_ENV("VP2S_BOZO_TRACE_QUEUES"))std::fprintf(stderr,"[vp2s:media] original PSS parser consumed=%u\n",c->r[2].uw[0]);
     }else if(pc==0x1f0438){
         if(c->pc!=pc || sp<0x20 || (sp&15))throw std::runtime_error("native MPEG reset requires complete original entry");
         owner->nativeMediaBuffers().resetEntry(sp-0x20,c->r[4].uw[0]);
@@ -310,13 +311,13 @@ std::optional<bool> nativeMediaBufferInstruction(R5900Context *c,Runtime *rt,uin
     }else if(pc==0x1f04a0){
         if(c->r[2].uw[0]!=1)throw std::runtime_error("native MPEG reset returned an unknown result");
         owner->nativeMediaBuffers().finishReset(rt,sp);
-        if(std::getenv("VP2S_BOZO_TRACE_QUEUES"))std::fprintf(stderr,"[vp2s:media] native decoder reset completed\n");
+        if(VP2S_ENV("VP2S_BOZO_TRACE_QUEUES"))std::fprintf(stderr,"[vp2s:media] native decoder reset completed\n");
     }else if(pc==0x1ef6f8){
         if(c->pc!=pc || sp<0x50 || (sp&15))throw std::runtime_error("native MPEG creation requires complete original entry");
         owner->nativeMediaBuffers().creationEntry(sp-0x50,c->r[4].uw[0],c->r[5].uw[0],c->r[6].uw[0]);
     }else if(pc==0x1ef914){
         owner->nativeMediaBuffers().finishCreation(rt,sp,c->r[2].uw[0]);
-        if(c->r[2].uw[0] && std::getenv("VP2S_BOZO_TRACE_QUEUES"))std::fprintf(stderr,"[vp2s:media] native decoder owns original MPEG software records\n");
+        if(c->r[2].uw[0] && VP2S_ENV("VP2S_BOZO_TRACE_QUEUES"))std::fprintf(stderr,"[vp2s:media] native decoder owns original MPEG software records\n");
     }
     else if(pc==0x2ba670){
         if(c->pc!=0x2ba614 || c->r[2].uw[0]!=0x83)throw std::runtime_error("native movie pacing requires original initializer continuation");
@@ -328,7 +329,7 @@ std::optional<bool> nativeMediaBufferInstruction(R5900Context *c,Runtime *rt,uin
         else throw std::runtime_error("unported native media-buffer reset caller");
     }else if(pc==0x2bc1d0){
         owner->nativeMediaBuffers().finish(rt,sp);
-        if(std::getenv("VP2S_BOZO_TRACE_QUEUES"))std::fprintf(stderr,"[vp2s:media] native decoder owns prepared movie input\n");
+        if(VP2S_ENV("VP2S_BOZO_TRACE_QUEUES"))std::fprintf(stderr,"[vp2s:media] native decoder owns prepared movie input\n");
     }
     else{
         if(c->pc!=pc)throw std::runtime_error("native media buffer release requires original destructor entry");
@@ -381,7 +382,7 @@ bool nativeMediaLibrary(R5900Context *c,Runtime *rt,uint32_t target){
         original(rt->memory.flat(),c,rt);
         if(c->pc!=returns[type])throw std::runtime_error("native MPEG scalar callback registration did not return");
         owner->nativeMediaBuffers().captureCallback(rt,mp,type);
-        if(std::getenv("VP2S_BOZO_TRACE_QUEUES"))std::fprintf(stderr,"[vp2s:media] native callback type=%u function=%x\n",type,functions[type]);
+        if(VP2S_ENV("VP2S_BOZO_TRACE_QUEUES"))std::fprintf(stderr,"[vp2s:media] native callback type=%u function=%x\n",type,functions[type]);
         return true;
     }
     if(target==0x1f4990){
@@ -399,12 +400,12 @@ bool nativeMediaLibrary(R5900Context *c,Runtime *rt,uint32_t target){
         owner->nativeMediaBuffers().validateStreamRegistration(rt,mp);original(rt->memory.flat(),c,rt);
         if(c->pc!=0x2ba3c8)throw std::runtime_error("native MPEG scalar stream registration did not return");
         owner->nativeMediaBuffers().captureStreams(rt,mp);
-        if(std::getenv("VP2S_BOZO_TRACE_QUEUES"))std::fprintf(stderr,"[vp2s:media] native stream type=%u channel=%u\n",type,channel);
+        if(VP2S_ENV("VP2S_BOZO_TRACE_QUEUES"))std::fprintf(stderr,"[vp2s:media] native stream type=%u channel=%u\n",type,channel);
         return true;
     }
     if(c->r[31].uw[0]!=0x2be6dc)throw std::runtime_error("unported native MPEG initialization caller");
     owner->nativeMediaBuffers().initialize(rt,c->r[19].uw[0]);
-    if(std::getenv("VP2S_BOZO_TRACE_QUEUES"))std::fprintf(stderr,"[vp2s:media] native MPEG initializer ready\n");
+    if(VP2S_ENV("VP2S_BOZO_TRACE_QUEUES"))std::fprintf(stderr,"[vp2s:media] native MPEG initializer ready\n");
     // This USA SDK initializer returns 1. The native decoder was actually
     // constructed by the input-buffer owner; no SDK/private/device state runs.
     c->r[2].sd[0]=1;c->pc=c->r[31].uw[0];return true;

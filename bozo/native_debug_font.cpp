@@ -1,4 +1,5 @@
 #include "native_cast.h"
+#include "native_env.h"
 #include "native_debug_font.h"
 #include "native_assets.h"
 #include "bozo/ee/dispatcher.h"
@@ -85,7 +86,7 @@ void NativeDebugFonts::publish(Runtime *rt,uint32_t stack,uint32_t object){
 }
 void NativeDebugFonts::retire(Runtime *rt,R5900Context *c){
     auto it=publications.find(c->r[29].uw[0]);
-    if(it==publications.end() && std::getenv("VP2S_BOZO_TRACE_QUEUES") &&
+    if(it==publications.end() && VP2S_ENV("VP2S_BOZO_TRACE_QUEUES") &&
        value<uint32_t>(rt,c->r[29].uw[0]+0x20)==0x3721a8 && c->r[9].uw[0]>=0x100090){
         const auto object=c->r[9].uw[0]-0x90,buffer=c->r[17].uw[0];record(rt,object,0xf8);
         std::fprintf(stderr,"[vp2s:producer] menu screen object=%x type=%x job=%x modes=%u/%u/%u colour=%08x rect=%d,%d,%d,%d z=%x alpha=%u writer-bytes=%u\n",

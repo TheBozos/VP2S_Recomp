@@ -1,4 +1,5 @@
 #include "native_cast.h"
+#include "native_env.h"
 #include "native_conditional_sites.h"
 #include "native_ui_windows.h"
 #include "native_picture_source.h"
@@ -163,7 +164,7 @@ void NativeUiWindows::finish(Runtime *rt,uint32_t stack,uint32_t element){
     if(it==builds.end() || it->second.window.element!=element || bool(value<uint8_t>(rt,element+0xf1))!=it->second.background ||
        bool(value<uint8_t>(rt,element+0xf2))!=it->second.border)throw std::runtime_error("native window builder has unfinished components");
     ready[element]=std::make_shared<NativeUiWindow>(std::move(it->second.window));builds.erase(it);
-    if(++captures<=4 && std::getenv("VP2S_BOZO_TRACE_QUEUES"))std::fprintf(stderr,"[vp2s:UI] native window=%x background=%zu border=%zu\n",element,ready[element]->background.size(),ready[element]->border.size());
+    if(++captures<=4 && VP2S_ENV("VP2S_BOZO_TRACE_QUEUES"))std::fprintf(stderr,"[vp2s:UI] native window=%x background=%zu border=%zu\n",element,ready[element]->background.size(),ready[element]->border.size());
 }
 std::shared_ptr<const NativeUiWindow> NativeUiWindows::window(uint32_t element)const{
     auto it=ready.find(element);return it==ready.end()?nullptr:it->second;

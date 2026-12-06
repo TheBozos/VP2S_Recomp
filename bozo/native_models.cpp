@@ -917,7 +917,25 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
                 // own pack, else the one the battle loader published at the entry's TEX0 blocks.
                 const uint64_t tex0=word(manager+0x1010+16*index)|uint64_t(word(manager+0x1014+16*index))<<32;
                 const auto meshPart=origin && origin->kind==AssetOrigin::Kind::Part?std::optional(std::pair{origin->disc,origin->part}):std::nullopt;
-                batch.texture=modelImage(key,tex0,meshPart)->picture(word(block+0x9c));}}
+                const auto image=modelImage(key,tex0,meshPart);batch.texture=image->picture(word(block+0x9c));
+                // The block's own TEX0 (+40, the TEX0 the GS draws with; the manager entry's CBP is 0) names the palette
+                // block. One a battle crossfade writes for this object (the hit flash: 500df0 fades a copy of the palette
+                // toward a tint, uploaded at the record's block each frame) is taken from RAM. The copy is the 16 x 16
+                // CT32 image the GS loads (CSM1): index i is word i with bits 3 and 4 swapped (battle 0x1e: all 256
+                // alphas match the disc palette that way, 38 differ unswapped). A 4-bit image reads part +9c of it.
+                if((image->format==0x13 || image->format==0x14) && word(block+0x40)==uint32_t(tex0))
+                    if(const auto tint=nativeTintPalette(rt,object,(word(block+0x44)>>5)&0x3fff)){
+                        const unsigned count=tint->count;
+                        if(!count || count>256 || (count&15))throw std::runtime_error(std::format("native tint palette of {} colours",count));
+                        const auto *raw=reinterpret_cast<const uint32_t *>(rt->memory.hostPointer(tint->address,4*count));
+                        if(!raw)throw std::runtime_error("native tint palette unmapped");
+                        const auto part=word(block+0x9c);if(part>15)throw std::runtime_error("native tint palette part outside range");
+                        std::array<uint32_t,256> colours{};
+                        for(unsigned i=0;i<(image->format==0x14?16u:256u);++i){
+                            const unsigned j=image->format==0x14?part*16+i:i,at=(j&0xe7)|((j&8)<<1)|((j&16)>>1);
+                            if(at>=count)throw std::runtime_error(std::format("native tint palette of {} colours read at {} (format {:x}, part {})",count,at,image->format,part));
+                            colours[i]=raw[at];}
+                        std::lock_guard l(textureLock);batch.texture=textures.tintedPicture(*image,colours);}}}
         mat.textured=bool(batch.texture);
         // The GS draws an untextured vertex colour as it is (0..255), not as 0x80 = 1
         // modulation: the inn's save-point light column (3e/3f/61) was twice as bright.

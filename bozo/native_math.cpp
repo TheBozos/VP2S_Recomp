@@ -19,6 +19,7 @@
 #include <cmath>
 #include <span>
 #include <format>
+#include <mutex>
 #include <stdexcept>
 namespace vp2s {
 namespace {
@@ -6153,6 +6154,22 @@ bool nativeEffectScatter(R5900Context *c,Runtime *rt,uint32_t pc){
 // both; ACC = A * t; vf4 = min(B * w, 255) (MINIz); vf3 = min(ACC + vf4 * (1 - t), 255); FTOI0;
 // QMFC2 t0 (500f10), all four lanes; the EE code packs the bytes and keeps B's alpha byte.
 struct PaletteFade{VuWords fade{},weights{};bool loaded=false;uint32_t a[4]{},b[4]{};unsigned moved=0;};
+static std::mutex &tintLock(){static std::mutex m;return m;}
+static std::map<std::pair<const Runtime *,uint32_t>,uint32_t> &tintRecords(){static std::map<std::pair<const Runtime *,uint32_t>,uint32_t> m;return m;}
+// The record's colour count is the u16 at +2 of its palette entry (+14), as 500df0 loops.
+// Palette blocks are handed out again within a frame (another object's palette at the same block: class 16e500's
+// 4-bit image in battle 0x1e), so the record must also be the drawn object's: a battle model (class 175800) lists
+// its palette entries (the records' +14) in its six 0x60-byte entries at +890, words +c..+3c.
+std::optional<NativeTintPalette> nativeTintPalette(Runtime *rt,uint32_t object,uint32_t cbp){
+    uint32_t rec=0;{std::lock_guard l(tintLock());const auto it=tintRecords().find({rt,cbp});if(it==tintRecords().end())return std::nullopt;rec=it->second;}
+    if(!uvWord(rt,rec) || ((uvWord(rt,rec+0x10)>>6)&0x3fff)!=cbp || uvWord(rt,object)!=0x175800u)return std::nullopt;
+    const auto entry=uvWord(rt,rec+0x14),palette=uvWord(rt,rec+0x18);
+    if(entry<0x100000 || palette<0x100000 || palette>=0x2000000-0x400)throw std::runtime_error("native tint record without its palette");
+    bool listed=false;for(uint32_t k=0;k<6 && !listed;++k)for(uint32_t at=0xc;at<0x40 && !listed;at+=4)listed=uvWord(rt,object+0x890+0x60*k+at)==entry;
+    if(!listed)return std::nullopt;
+    const auto count=uint16_t(uvWord(rt,entry)>>16);
+    return NativeTintPalette{palette,count};
+}
 std::map<std::pair<const Runtime *,uint32_t>,PaletteFade> &paletteFades(){static std::map<std::pair<const Runtime *,uint32_t>,PaletteFade> m;return m;}
 bool nativePaletteFade(R5900Context *c,Runtime *rt,uint32_t pc){
     struct Site{uint32_t pc,word;char role;};
@@ -6167,7 +6184,10 @@ bool nativePaletteFade(R5900Context *c,Runtime *rt,uint32_t pc){
     auto &st=paletteFades()[{rt,c->r[29].uw[0]}];
     switch(site->role){
     case 'f':st=PaletteFade{};st.fade=vuWords(rt,c->r[3].uw[0]);return true;
-    case 'w':st.weights=vuWords(rt,c->r[4].uw[0]);st.loaded=true;return true;
+    case 'w':{st.weights=vuWords(rt,c->r[4].uw[0]);st.loaded=true;
+        // t0 is the record (task +20 + 0x30 * index): note it under its palette block for the model draw.
+        const auto rec=c->r[8].uw[0];if(c->r[4].uw[0]!=rec+0x20)throw std::runtime_error("native palette fade weights outside their record");
+        std::lock_guard l(tintLock());tintRecords()[{rt,(uvWord(rt,rec+0x10)>>6)&0x3fff}]=rec;return true;}
     case 'a':if(!st.loaded)throw std::runtime_error("native palette fade colour without its factors");for(unsigned i=0;i<4;++i)st.a[i]=c->r[8].uw[i];st.moved=1;return true;
     case 'b':if(st.moved!=1)throw std::runtime_error("native palette fade colours out of order");for(unsigned i=0;i<4;++i)st.b[i]=c->r[9].uw[i];st.moved=2;return true;
     case 'm':{if(st.moved!=2)throw std::runtime_error("native palette fade result without its colours");

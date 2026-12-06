@@ -54,6 +54,7 @@ class NativeTextures {
     // its layout table (*(36d880)+0x68) assigns, pixels and palettes apart.
     std::map<uint32_t,std::shared_ptr<const NativeTextureAsset>> blockPixels,blockPalettes;
     std::map<std::pair<uint64_t,uint64_t>,std::shared_ptr<const NativeTextureAsset>> repalettes;   // derived, not saved
+    std::map<uint64_t,std::shared_ptr<const bozo::render::Texture>> tinted;   // by content hash, a few frames' worth
 public:
     struct MenuLoad {uint32_t page=0,format=0,palette=0;};
 private:
@@ -94,6 +95,9 @@ public:
     // True when modelImage finds a loaded copy of `key` (its file, its mesh part's copy or the one published at TEX0's block);
     // a manager entry without one at an offscreen target's block is that target's picture.
     bool hasModelImage(TextureKey key,uint64_t tex0,std::optional<std::pair<uint64_t,uint32_t>> meshPart={})const;
+    // An indexed asset's indices with a palette the game rewrites in RAM (`colours`, offline index order): the
+    // battle's palette crossfades. Built per distinct palette (content hash), not saved.
+    std::shared_ptr<const bozo::render::Texture> tintedPicture(const NativeTextureAsset &,const std::array<uint32_t,256> &colours);
     // Saved apart, at the end of VP2S's section: states older than these records end before them.
     void serializeBlocks(bozo::state::Archive &);
     void finish(uint32_t stack);

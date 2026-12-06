@@ -172,6 +172,17 @@ std::shared_ptr<const NativeTextureAsset> NativeTextures::blockImage(uint32_t pi
         slot=std::move(derived);}
     return slot;
 }
+std::shared_ptr<const bozo::render::Texture> NativeTextures::tintedPicture(const NativeTextureAsset &image,const std::array<uint32_t,256> &colours){
+    if(image.format!=0x13 && image.format!=0x14)throw std::runtime_error("native tinted image is not indexed");
+    uint64_t hash=image.identity^0xcbf29ce484222325ull;
+    for(const auto c:colours){hash^=c;hash*=0x100000001b3ull;}
+    if(const auto it=tinted.find(hash);it!=tinted.end())return it->second;
+    if(tinted.size()>=256)tinted.clear();   // a fade lasts a few dozen frames: old palettes are not drawn again
+    auto result=std::make_shared<bozo::render::Texture>();result->width=image.width;result->height=image.height;
+    result->key=hash;result->version=hash;result->rgba.resize(size_t(image.width)*image.height);
+    for(size_t i=0;i<result->rgba.size();++i)result->rgba[i]=colours[image.texels[i]];
+    tinted.emplace(hash,result);return result;
+}
 bool NativeTextures::hasModelImage(TextureKey key,uint64_t tex0,std::optional<std::pair<uint64_t,uint32_t>> meshPart)const{
     if(files.contains(key))return true;
     if(meshPart)for(auto it=provenance.lower_bound({meshPart->first,meshPart->second,0u});it!=provenance.end() && std::get<0>(it->first)==meshPart->first && std::get<1>(it->first)==meshPart->second;++it)

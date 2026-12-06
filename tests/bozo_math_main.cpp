@@ -1456,14 +1456,30 @@ int main(int argc,char **argv){try{
             // A 200 / B 40 -> 80; lane 2: 0.25 * 100 + min(4 * 100, 255) * 0.75 = 216.25 -> 216.
             constexpr uint32_t sites[]={0x500ec0,0x500ec4,0x500ee8,0x500eec,0x500f10};constexpr uint32_t words[]={0xd8610000,0xd8820000,0x48a81800,0x48a92000,0x48281800};
             for(unsigned i=0;i<5;++i)std::memcpy(rt.memory.hostPointer(sites[i],4),&words[i],4);
-            constexpr uint32_t stack=0x1ff6000,weights=0x1ba000;const float fade[4]={0.25f,0.75f,255,0},w[4]={1,1,4,1};
+            // The record (t0) holds the weights at +20 and its palette block at +10 (0xf5900 >> 6 = 3d64).
+            constexpr uint32_t stack=0x1ff6000,record=0x1b9fe0,weights=record+0x20;const float fade[4]={0.25f,0.75f,255,0},w[4]={1,1,4,1};
             std::memcpy(rt.memory.hostPointer(stack,16),fade,16);std::memcpy(rt.memory.hostPointer(weights,16),w,16);
-            R5900Context c{};c.r[29].uw[0]=stack;c.r[3].uw[0]=stack;c.r[4].uw[0]=weights;
+            const uint32_t gs=0xf5900;std::memcpy(rt.memory.hostPointer(record+0x10,4),&gs,4);
+            R5900Context c{};c.r[29].uw[0]=stack;c.r[3].uw[0]=stack;c.r[4].uw[0]=weights;c.r[8].uw[0]=record;
             {bool failed=false;try{vp2s::nativeMathInstruction(rt.memory.flat(),&c,&rt,0x500f10);}catch(const std::runtime_error &){failed=true;}check(failed);}
             check(vp2s::nativeMathInstruction(rt.memory.flat(),&c,&rt,0x500ec0) && vp2s::nativeMathInstruction(rt.memory.flat(),&c,&rt,0x500ec4));
             const uint32_t a[4]={200,0,100,255},b[4]={40,0,100,0};for(unsigned i=0;i<4;++i){c.r[8].uw[i]=a[i];c.r[9].uw[i]=b[i];}
             for(uint32_t pc:{0x500ee8u,0x500eecu,0x500f10u})check(vp2s::nativeMathInstruction(rt.memory.flat(),&c,&rt,pc));
             check(c.r[8].uw[0]==80 && c.r[8].uw[1]==0 && c.r[8].uw[2]==216 && c.r[8].uw[3]==63);   // alpha: 255 * 0.25 = 63.75 -> 63 (the EE code then keeps B's alpha)
+            // The model draw finds the record by its block: live (+0), its palette entry (+14, colour count in the
+            // u16 at +2) listed by the drawn battle model (class 175800, entries at +890), its palette at +18.
+            constexpr uint32_t entry=0x1bb000,palette=0x1bb100,object=0x1bc000,other=0x1bd000;
+            const uint32_t live=1,header=0x0100b001,model=0x175800,stranger=0x16e500;
+            std::memcpy(rt.memory.hostPointer(record,4),&live,4);std::memcpy(rt.memory.hostPointer(record+0x14,4),&entry,4);
+            std::memcpy(rt.memory.hostPointer(record+0x18,4),&palette,4);std::memcpy(rt.memory.hostPointer(entry,4),&header,4);
+            std::memcpy(rt.memory.hostPointer(object,4),&model,4);std::memcpy(rt.memory.hostPointer(object+0x890+0x60*3+0xc,4),&entry,4);
+            std::memcpy(rt.memory.hostPointer(other,4),&model,4);
+            const auto found=vp2s::nativeTintPalette(&rt,object,0x3d64);check(found && found->address==palette && found->count==256);
+            check(!vp2s::nativeTintPalette(&rt,object,0x3d65));   // another block
+            check(!vp2s::nativeTintPalette(&rt,other,0x3d64));    // a model that does not list the entry
+            std::memcpy(rt.memory.hostPointer(object,4),&stranger,4);check(!vp2s::nativeTintPalette(&rt,object,0x3d64));   // another class
+            std::memcpy(rt.memory.hostPointer(object,4),&model,4);const uint32_t ended=0;std::memcpy(rt.memory.hostPointer(record,4),&ended,4);
+            check(!vp2s::nativeTintPalette(&rt,object,0x3d64));   // the fade ended (500ca0 clears +0)
         }
         {   // mod028 3f9630 palette scale: factors (0.5, 1, 1.5, 0.25) at sp+a0; (200, 7, 100, 255) -> (100, 7, 150, 63).
             constexpr uint32_t sites[]={0x3f9694,0x3f970c,0x3f9710,0x3f9714,0x3f9718,0x3f971c};constexpr uint32_t words[]={0xd8610000,0x48a81000,0x4be2113c,0x4be110aa,0x4be2117c,0x48281000};

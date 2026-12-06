@@ -90,6 +90,13 @@ bool nativeSlotTurnPoint(R5900Context *,Runtime *,uint32_t pc);
 // drawn. A save state does not carry the set: a palette counts once its builder runs again.
 bool nativeBonePaletteBuilt(const Runtime *,uint32_t palette);
 void nativeBonePaletteWritten(const Runtime *,uint32_t palette);
+// The battle's palette crossfades (mod028 tint task, class 175b20; its 500ca0 runs 500df0 per live record):
+// the record a crossfade last wrote for the graphics-memory palette block `cbp` (record +10 >> 6), while that
+// record is still live (+0 set) and still names that block. The model draw takes the record's palette (+18,
+// written in RAM each frame of the fade) instead of the disc palette: the hit flash's tint (battle 0x1e). Not in
+// save states: a record counts once its crossfade runs again (the next frame of the fade).
+struct NativeTintPalette{uint32_t address=0;unsigned count=0;};
+std::optional<NativeTintPalette> nativeTintPalette(Runtime *,uint32_t object,uint32_t cbp);
 // The sub-handler that claimed the site of the last nativeMathInstruction call that returned true (null when
 // an inline block of nativeMathInstruction did): the dispatcher's per-site fast path calls it directly.
 using NativeMathSite=bool(*)(R5900Context *,Runtime *,uint32_t);

@@ -560,6 +560,14 @@ public:
     vp2s::NativeBattleSprites battleSprites;
     vp2s::NativeBattleSprites &nativeBattleSprites()override{return battleSprites;}
     // The battle UI's sprite list (class 174e30): textured, ALPHA_2 = 0x44, the UI material.
+    // Widescreen: a draw that samples the frame presented last at its own place (U = the 4:3 frame's x over its width,
+    // as the PS2 gives it) gets U over the shown width, where that presentation spans it. Taken as it was, a battle
+    // hit's shockwave (1746d0) and the screen lenses (16e9e0) showed the picture from nearer the centre than they sit.
+    void previousFrameUv(bozo::render::Vertex *vertices,size_t count){const auto frame=scene.frameTarget();
+        if(!frame || !(frame->displayWidth()>frame->width))return;
+        const float game=float(frame->width),shown=frame->displayWidth(),margin=(shown-game)/2;
+        for(size_t i=0;i<count;++i)vertices[i].u=(vertices[i].u*game+margin)/shown;
+    }
     void drawNativeBattleSprites(const vp2s::NativeBattleSpriteBuild &build)override{flushDeferredModels();
         if(!scene.frameTarget())throw std::runtime_error("native battle sprites have no active frame");
         const float identity[16]={1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1};
@@ -581,7 +589,8 @@ public:
             while(nextClip<build.clips.size() && build.clips[nextClip].first<=i)clip=&build.clips[nextClip++].second;
             if(clip){const auto &r=*clip;renderer.setClip(shifts[i].x(originX+float(r[0])),originY+float(r[1]),shifts[i].x(originX+float(r[2]+1)),originY+float(r[3]+1));}
             const auto blend=sprite.additive?bozo::render::Material::Blend::Additive:bozo::render::Material::Blend::Alpha;
-            if(build.spriteTextures.at(i)==vp2s::NativeBattleSpriteBuild::kPreviousFrame){lens.blend=blend;bozo::render::Renderer::instance().draw(lens,identity,vertices.data(),vertices.size());continue;}
+            if(build.spriteTextures.at(i)==vp2s::NativeBattleSpriteBuild::kPreviousFrame){lens.blend=blend;auto picture=vertices;previousFrameUv(picture.data(),picture.size());
+                bozo::render::Renderer::instance().draw(lens,identity,picture.data(),picture.size());continue;}
             const auto shift=vp2s::uiShift(shifts[i]);const float *identity=shift.data();
             // Untextured (flat polygons, bands, gauge bars): the GS writes the vertex colour itself, not x 255 / 128
             // (PCSX2 GS dump of battle 0x8f: the AP bar's blue is 16, ours was 32).
@@ -605,7 +614,7 @@ public:
         m.textureAlpha=false;m.blend=bozo::render::Material::Blend::Alpha;
         const auto draw=[&](const std::vector<vp2s::NativeUiSprite> &sprites,bool greater,bool write){
             m.depthTest=greater;m.depthGreater=greater;m.depthWrite=write;
-            for(const auto &s:sprites){const auto v=vp2s::nativeUiSpriteVertices(s);bozo::render::Renderer::instance().draw(m,identity,v.data(),v.size());}};
+            for(const auto &s:sprites){auto v=vp2s::nativeUiSpriteVertices(s);previousFrameUv(v.data(),v.size());bozo::render::Renderer::instance().draw(m,identity,v.data(),v.size());}};
         draw(wave.fan,false,wave.fanDepthWrite);draw(wave.strips,true,wave.stripDepthWrite);
     }
     vp2s::NativeScreenRects screenRects;

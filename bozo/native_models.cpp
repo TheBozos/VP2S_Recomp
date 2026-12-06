@@ -747,7 +747,18 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
             const auto other=meshIn(pack,owner->offset);if(other!=pack->end() && other->second->hasMaterial)material=other->second->material;}}
     }
     static std::mutex textureLock;
-    const auto modelImage=[&](const auto &...a){std::lock_guard l(textureLock);return textures.modelImage(a...);};
+    // A model image is the same for the same arguments all through a capture: what it depends on (files, mesh-part
+    // provenance, published blocks) changes only as guest code runs, and the game thread is here. Each thread keeps the
+    // capture's answers, and takes the lock once per texture instead of once per batch (the workers queued on it: ~4% of
+    // the game thread blocked or waking them, slot0).
+    static std::atomic<uint64_t> captureSerial{0};const uint64_t serial=captureSerial.fetch_add(1)+1;
+    struct ImageMemo{uint64_t serial=0;std::vector<std::tuple<TextureKey,uint64_t,std::optional<std::pair<uint64_t,uint32_t>>,std::shared_ptr<const NativeTextureAsset>>> found;};
+    thread_local ImageMemo imageMemoHere;
+    const auto modelImage=[&](TextureKey key,uint64_t tex0,const std::optional<std::pair<uint64_t,uint32_t>> &part){
+        auto &memo=imageMemoHere;if(memo.serial!=serial){memo.serial=serial;memo.found.clear();}
+        for(const auto &[k,t,p,image]:memo.found)if(k==key && t==tex0 && p==part)return image;
+        std::shared_ptr<const NativeTextureAsset> image;{std::lock_guard l(textureLock);image=textures.modelImage(key,tex0,part);}
+        memo.found.emplace_back(key,tex0,part,image);return image;};
     const auto hasModelImage=[&](const auto &...a){std::lock_guard l(textureLock);return textures.hasModelImage(a...);};
     const auto meshBody=[&](MeshJob &job,MeshOut &o){
         const unsigned i=job.i;const uint32_t mesh=job.mesh,block=job.block,live=job.live,lookup=job.lookup;auto &liveUv=job.liveUv;

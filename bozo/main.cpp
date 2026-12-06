@@ -737,12 +737,9 @@ public:
         auto &renderer=bozo::render::Renderer::instance();renderer.clearClip();
         renderer.draw(material,identity,vertices.data(),vertices.size());
         if(sceneClip[2]>sceneClip[0])renderer.setClip(sceneClip[0],sceneClip[1],sceneClip[2],sceneClip[3]);
-        entrySizes[object]={int32_t(target->width),whole.height};
         if(std::getenv("VP2S_BOZO_TRACE_QUEUES"))
             std::fprintf(stderr,"[vp2s:screen] native entry capture copy object=%x image=%u frame=%llu\n",object,*image,(unsigned long long)native.framesEnded());
     }
-    std::map<uint32_t,std::array<int32_t,2>> entrySizes;
-    std::array<int32_t,2> nativeEntryFrameSize(uint32_t object)override{const auto it=entrySizes.find(object);return it==entrySizes.end()?std::array<int32_t,2>{0,0}:it->second;}
     std::optional<uint8_t> nativeEntryFrame(uint32_t object)override{return captureFades.image(object);}
     void drawNativeEntryCapture(const vp2s::NativeEntryCaptureDraw &draw)override{flushDeferredModels();
         const auto target=scene.frameTarget();
@@ -757,7 +754,14 @@ public:
             bozo::render::Renderer::instance().draw(material,id,quad.data(),quad.size());return;}
         if(draw.blend)material.blend=bozo::render::Material::Blend::Alpha;else{material.alphaBlend=false;material.blend=bozo::render::Material::Blend::Opaque;}
         const auto stretch=frameStretch();const float *identity=stretch.data();
-        if(!draw.vertices.empty())bozo::render::Renderer::instance().draw(material,identity,draw.vertices.data(),draw.vertices.size());
+        // The strips are laid out for the battle's 576 x 416 frame, but their first two frames still draw into the
+        // field's 512 x 512 one (the frame changes size a frame later): there the picture covered the middle 416 rows
+        // over the old field, a rectangle for two frames. The PS2 repaints the capture into the new frame at once (the
+        // patched-out immediate repaint) and shows it whole: the strips' frame maps onto the frame drawn.
+        auto vertices=draw.vertices;
+        const float kx=float(target->width)/float(draw.stripWidth),ky=float(target->height)/float(draw.stripHeight);
+        for(auto &v:vertices){v.x=2048.f+(v.x-2048.f)*kx;v.y=2048.f+(v.y-2048.f)*ky;}
+        if(!vertices.empty())bozo::render::Renderer::instance().draw(material,identity,vertices.data(),vertices.size());
         if(std::getenv("VP2S_BOZO_TRACE_QUEUES"))std::fprintf(stderr,"[vp2s:screen] native entry capture object=%x image=%u strips=%zu colour=%08x blend=%d grid=%zu frame=%llu\n",
             draw.object,draw.image,draw.vertices.size()/6,draw.colour,int(draw.blend),draw.grid.size(),(unsigned long long)native.framesEnded());
         if(!draw.grid.empty()){
@@ -905,10 +909,11 @@ public:
         Material snapshot;snapshot.textured=false;snapshot.fromFrame=1;snapshot.source=0;snapshot.target=image;snapshot.frameDepth=true;
         snapshot.nearest=true;snapshot.depthTest=false;snapshot.depthWrite=false;snapshot.blend=Material::Blend::Opaque;snapshot.colourMask=7;
         // The snapshot goes through a GS-size picture (image 1, the frame filter's scratch, written there before each
-        // read): point samples, as the GS draws the frame, then bilinear back to the frame's size. The copies are offset
-        // in GS pixels; from a picture sharper than the GS's (a window's render scale) each offset copy showed as a
-        // doubled edge where the PS2 shows blur. At GS size the two draws are an exact copy (checked: same pixels).
-        Material reduce=snapshot;reduce.target=1;reduce.frameDepth=false;reduce.colourMask=0xf;
+        // read): the frame's pixels averaged under each of its own (frameAverage; point samples sparkle as the camera
+        // moves), then bilinear back to the frame's size. The copies are offset in GS pixels; from a picture sharper
+        // than the GS's (a window's render scale) each offset copy showed as a doubled edge where the PS2 shows blur.
+        // At GS size the two draws are an exact copy (checked: same pixels).
+        Material reduce=snapshot;reduce.target=1;reduce.frameDepth=false;reduce.colourMask=0xf;reduce.nearest=false;reduce.frameAverage=true;
         reduce.targetWidth=uint16_t(std::lround(shown.width));reduce.targetHeight=uint16_t(blur.height);
         Material expand=snapshot;expand.source=1;expand.nearest=false;
         Material copy;copy.textured=false;copy.fromFrame=1;copy.source=image;copy.nearest=!blur.bilinear;copy.clampU=copy.clampV=true;

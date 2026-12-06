@@ -75,17 +75,22 @@ void drawFrameCopy(const NativeFrameCopy &copy){
     if(!copy.frame || !copy.width || !copy.height || copy.width>128 || copy.height>128 ||
        !std::isfinite(copy.frame->width) || !std::isfinite(copy.frame->height) || copy.frame->width<1 || copy.frame->height<1 || copy.frame->width>2048 || copy.frame->height>2048)
         throw std::runtime_error("invalid native frame-copy draw");
-    auto &renderer=bozo::render::Renderer::instance();renderer.setTargetSize(7,uint16_t(copy.width),uint16_t(copy.height));
+    // Widescreen: the copy covers the shown width, so it is as much wider as that (the game's 512 -> 128 is 4:1 on both
+    // axes; 683 -> 128 reduced the walls behind a depth of field 5.3:1 across, more aliasing, the blur flashing as the
+    // camera moved). Its readers sample it in 0..1 units.
+    auto &renderer=bozo::render::Renderer::instance();
+    renderer.setTargetSize(7,uint16_t(std::lround(copy.width*copy.frame->displayWidth()/copy.frame->width)),uint16_t(copy.height));
     bozo::render::Material material;material.textured=false;material.depthTest=false;material.depthWrite=false;
     material.alphaBlend=false;material.blend=bozo::render::Material::Blend::Opaque;material.fromFrame=1;material.target=6;
     material.clampU=material.clampV=true;material.nearest=true;
     const float xy[6][2]={{0,0},{1,0},{0,1},{1,0},{1,1},{0,1}},identity[16]={1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1};
     bozo::render::Vertex vertices[6];for(unsigned i=0;i<6;++i){auto &v=vertices[i];v.x=2048-copy.frame->displayWidth()/2+xy[i][0]*copy.frame->displayWidth();
         v.y=2048-copy.frame->height/2+xy[i][1]*copy.frame->height;v.u=xy[i][0];v.v=xy[i][1];v.rgba=0x80808080;}
-    // The engine's linear main-frame sampler deliberately adds a mip LOD bias.
-    // Preserve a one-to-one native snapshot first, then the game's bilinear
-    // reduction from that independent image, where there is no extra mip blur.
+    // A GS-size snapshot first, then the game's bilinear reduction from that independent image. The snapshot averages
+    // the frame's pixels under each of its own (frameAverage: one-to-one at GS size, exact): point samples of a frame
+    // drawn larger (a window's render scale) left the depth of field's blurred walls sparkling as the camera moved.
     renderer.setTargetSize(6,uint16_t(copy.frame->displayWidth()),uint16_t(copy.frame->height));
+    material.nearest=false;material.frameAverage=true;
     renderer.draw(material,identity,vertices,6);
     material.source=6;material.target=7;material.nearest=false;renderer.draw(material,identity,vertices,6);
 }

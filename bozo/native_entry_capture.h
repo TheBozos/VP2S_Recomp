@@ -25,6 +25,8 @@ struct NativeEntryCaptureDraw {
     uint8_t image=0;
     bool blend=false;          // PRIM ABE: +c8 non-zero
     int32_t frameWidth=0,frameHeight=0;
+    // The frame the strips are laid out for: slices x 64 by 416 (576 x 416), centred on the GS window centre.
+    int32_t stripWidth=0,stripHeight=0;
     std::vector<bozo::render::Vertex> vertices;   // triangles
     // The grid pass after the strips: the displayed frame (TBP = display FBP), 10 x 7
     // CT24 tiles of 64 x 32 over the whole screen, i.e. the previous presentation
@@ -40,10 +42,9 @@ struct NativeEntryCaptureDraw {
 // Colour 0x7f7f7f with alpha 0x80, or 128 * (1 - min(+c8, +d0) / +d0) while
 // +c8 > 0. Grid: vertex alpha cvt(160 * +c0) (+f9 selects a zoomed 0x848484
 // variant, unported).
-// UVs are in the snapshot's size (the frame at the capture: 512 x 512 in the field,
-// while the battle-entry frame it is drawn into is 576 x 416); texels past the
-// snapshot clamp to its edge.
-NativeEntryCaptureDraw nativeEntryCaptureDraw(Runtime *,uint32_t object,int32_t snapshotWidth,int32_t snapshotHeight);
+// UVs are fractions of the strips' span (stripWidth x stripHeight): the snapshot is the
+// field as shown, which the strips at rest give back whole (as the PS2 shows it).
+NativeEntryCaptureDraw nativeEntryCaptureDraw(Runtime *,uint32_t object);
 class EntryCaptureOwner {
 public:
     virtual ~EntryCaptureOwner()=default;
@@ -52,7 +53,6 @@ public:
     virtual uint8_t claimNativeEntryFrame(uint32_t object,uint32_t group)=0;
     virtual void copyNativeEntryFrame(uint32_t group)=0;
     virtual std::optional<uint8_t> nativeEntryFrame(uint32_t object)=0;
-    virtual std::array<int32_t,2> nativeEntryFrameSize(uint32_t object)=0;
     virtual void drawNativeEntryCapture(const NativeEntryCaptureDraw &)=0;
 };
 // Build state 1, after the readback group is queued (3096bc): the claim. The

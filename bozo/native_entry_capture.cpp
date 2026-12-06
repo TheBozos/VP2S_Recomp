@@ -26,12 +26,12 @@ EntryCaptureOwner &owner(Runtime *rt){
     return *o;
 }
 }
-NativeEntryCaptureDraw nativeEntryCaptureDraw(Runtime *rt,uint32_t object,int32_t snapshotWidth,int32_t snapshotHeight){
-    if(snapshotWidth<1 || snapshotHeight<1)throw std::runtime_error("native entry capture snapshot has no size");
+NativeEntryCaptureDraw nativeEntryCaptureDraw(Runtime *rt,uint32_t object){
     if(value<uint32_t>(rt,object)!=kClass)throw std::runtime_error(std::format("native entry capture {:x} has class {:x}",object,value<uint32_t>(rt,object)));
     NativeEntryCaptureDraw draw;draw.object=object;
     const int32_t slices=value<int32_t>(rt,object+0x100);
     if(slices<1 || slices>16)throw std::runtime_error(std::format("unported native entry capture slice count {}",slices));
+    draw.stripWidth=slices*64;draw.stripHeight=416;
     const auto screen=value<uint32_t>(rt,0x35de60);
     draw.frameWidth=value<int16_t>(rt,screen+0x3c6c);draw.frameHeight=value<int16_t>(rt,screen+0x3c6e);
     if(draw.frameWidth<64 || draw.frameWidth>2048 || draw.frameHeight<64 || draw.frameHeight>2048)throw std::runtime_error("native entry capture frame size out of range");
@@ -66,11 +66,14 @@ NativeEntryCaptureDraw nativeEntryCaptureDraw(Runtime *rt,uint32_t object,int32_
         constexpr uint32_t limit=0x47800000u;   // 65536
         if(!F::le(maxX,limit) || !F::le(maxY,limit))continue;
         if((F::le(p[0],0) && F::le(p[2],0)) || (F::le(p[4],0) && F::le(p[6],0)) || (F::le(p[1],0) && F::le(p[3],0)) || (F::le(p[5],0) && F::le(p[7],0)))continue;
-        // UV (texels of the slice, 12.4 in the packet) to the frame image.
+        // UV (texels of the slice, 12.4 in the packet) as a fraction of the slices' whole span (576 x 416): the image
+        // holds the field as shown, and on the PS2 the strips at rest give back that picture 1:1 (PCSX2, Coriander's
+        // house: 1.01 x 1.02 of the field frame). Over the field's own 512 x 512 the picture came out squeezed and the
+        // ninth slice sampled past the image, a smeared band at the right.
         const float u0=float(k*64)+float(h*32*16+12)/16,u1=float(k*64)+float((h+1)*32*16-12)/16,v0=float(c4),v1=float(416-c4);
         const auto vertex=[&](uint32_t x,uint32_t y,float u,float v){
             bozo::render::Vertex out;out.x=float(toUnsigned(x)&0xffff)/16;out.y=float(toUnsigned(y)&0xffff)/16;out.z=float(z);
-            out.u=u/float(snapshotWidth);out.v=v/float(snapshotHeight);out.rgba=draw.colour;return out;};
+            out.u=u/float(draw.stripWidth);out.v=v/float(draw.stripHeight);out.rgba=draw.colour;return out;};
         const bozo::render::Vertex strip[4]={vertex(p[0],p[1],u0,v0),vertex(p[2],p[3],u0,v1),vertex(p[4],p[5],u1,v0),vertex(p[6],p[7],u1,v1)};
         for(unsigned i:{0u,1u,2u,1u,3u,2u})draw.vertices.push_back(strip[i]);
     }
@@ -115,8 +118,8 @@ std::optional<bool> nativeEntryCaptureInstruction(R5900Context *c,Runtime *rt,ui
         const auto object=job-0x90;
         auto &o=owner(rt);const auto image=o.nativeEntryFrame(object);
         // Before the group's first submit the slices hold no readback yet: nothing is drawn.
-        if(!image){nativeEntryCaptureDraw(rt,object,1,1);return false;}
-        const auto size=o.nativeEntryFrameSize(object);auto draw=nativeEntryCaptureDraw(rt,object,size[0],size[1]);draw.image=*image;
+        if(!image){nativeEntryCaptureDraw(rt,object);return false;}
+        auto draw=nativeEntryCaptureDraw(rt,object);draw.image=*image;
         o.drawNativeEntryCapture(draw);
         return false;   // the patched call runs the job's completion 308c10(object)
     }

@@ -5176,10 +5176,16 @@ creates the mod001 class `15a850`. It captures the screen and swirls it:
   each frame, rotating.
 - The snapshot is the field as last shown, and the strips swirl it.
   `VP2S_BOZO_DEBUG_ENTRY_SHOW` draws the snapshot 1:1 instead of the strips.
-- The slices span 576 columns (sbw 9) but the field frame is 512 wide. The
-  last 64 columns sample past the snapshot and clamp to its edge, showing as
-  streaks at the right. On the PS2 they hold whatever the 576-wide buffer
-  has there; not compared with PCSX2 yet.
+- The slices span 576 columns (sbw 9) but the field frame is 512 wide. Until
+  2026-12-06 the UVs were divided by the 512 snapshot: the last 64 columns
+  clamped (streaks at the right, a band in 16:9) and the picture was squeezed.
+  PCSX2 (Coriander's house) shows the strips at rest giving back the field
+  picture 1:1 (1.01 x 1.02), so the UVs are now fractions of the strips' own
+  span (576 x 416) over the shown snapshot.
+- The first two strip frames still draw into the field's 512 x 512 frame (it
+  becomes 576 x 416 a frame later): the picture covered the middle 416 rows
+  over the old field, the user's "square flash". The strips' frame is now
+  mapped onto the frame drawn, as the PS2's immediate repaint shows it.
 - At frame 63369 the game jumps into module code at `0x36d800` that the
   build does not have: the battle modules (captured earlier: 028 at
   `36d900`, 030, 060, 068, 112, 175/179, 220) are next.

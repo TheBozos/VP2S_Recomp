@@ -57,7 +57,7 @@ int main(){try{
     const auto snapshot=copies.submit(&rt,scene,object);auto &renderer=bozo::render::Renderer::instance();renderer.setEnabled(true);
     renderer.beginFrame({1792,1792,512,512});vp2s::drawFrameCopy(snapshot);renderer.endFrame();
     const auto frame=renderer.published();check(frame && frame->batches.size()==2 && frame->vertices.size()==12);
-    const auto &snapshotMaterial=frame->batches[0].material;check(snapshotMaterial.target==6 && snapshotMaterial.source==0 && snapshotMaterial.nearest);
+    const auto &snapshotMaterial=frame->batches[0].material;check(snapshotMaterial.target==6 && snapshotMaterial.source==0 && !snapshotMaterial.nearest && snapshotMaterial.frameAverage);
     const auto &material=frame->batches[1].material;check(material.target==7 && material.source==6 && material.fromFrame==1 && !material.nearest && !material.depthTest && !material.depthWrite && !material.alphaBlend);
     check(frame->vertices[0].x==1792 && frame->vertices[0].u==0 && frame->vertices[5].y==2304 && frame->vertices[5].v==1);
     std::printf("%u frame-copy ownership/frame/alias/lifetime cases, mutation-free metadata and native draw publication passed\n",cases);return 0;

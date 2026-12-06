@@ -56,12 +56,18 @@ void drawFeedbackCopy(const NativeFeedbackCopy &copy){
     material.textured=false;material.depthTest=false;material.depthWrite=false;material.blend=bozo::render::Material::Blend::Opaque;
     material.fromFrame=1;material.target=5;material.targetWidth=uint16_t(copy.width);material.targetHeight=uint16_t(copy.height);
     material.nearest=true;material.clampU=material.clampV=true;
+    // A copy as large as its source (mode 0, or mode 1's 512 x 512 from a 512 x 512 frame: its bilinear samples sit on
+    // the texel centres) is the frame itself: the image takes the frame's own drawn size (no targetWidth), so a window
+    // drawn larger than the GS frame keeps its detail. At 512 x 512 there, the cave's brazier heat disc (map 59;
+    // procedural class 152ca0, identity UVs on PCSX2 as here) showed the wall behind it blurred and shifted.
+    const bool whole=copy.width==copy.sourceWidth && copy.height==copy.sourceHeight;
+    if(whole){material.targetWidth=0;material.targetHeight=0;}
     const float id[16]={1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1},xy[6][2]={{0,0},{1,0},{0,1},{1,0},{1,1},{0,1}};
     bozo::render::Vertex vertices[6];for(unsigned i=0;i<6;++i){auto &v=vertices[i];v.x=2048-copy.frame->displayWidth()/2+xy[i][0]*copy.frame->displayWidth();
         v.y=2048-copy.frame->height/2+xy[i][1]*copy.frame->height;v.u=xy[i][0];v.v=xy[i][1];v.rgba=0x80808080;}
     // Filter the independent snapshot, avoiding the main sampler's extra mip
     // bias. Mode zero copies with nearest sampling at the source dimensions.
-    if(copy.mode){
+    if(copy.mode && !whole){
         material.target=6;material.targetWidth=copy.sourceWidth;material.targetHeight=copy.sourceHeight;
         renderer.draw(material,id,vertices,6);
         material.target=5;material.targetWidth=copy.width;material.targetHeight=copy.height;material.source=6;material.nearest=false;

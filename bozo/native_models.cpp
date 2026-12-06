@@ -660,6 +660,16 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
         std::optional<AssetOrigin> origin;std::shared_ptr<const Pack> pack;std::shared_ptr<const Mesh> held;std::array<uint32_t,11> material{};};
     struct MeshOut{std::vector<NativeModelBatch> batches;std::vector<bozo::render::Vertex> shadowIncrement,shadowDecrement;std::exception_ptr failure;};
     std::vector<MeshJob> jobs;jobs.reserve(count);
+    // A model's meshes are mostly consecutive meshes of one pack: the last pack, and the entry after the last mesh found,
+    // are tried before the maps.
+    std::shared_ptr<const Pack> lastPack;uint64_t lastDisc=0;uint32_t lastPart=0;Pack::const_iterator lastFound;
+    const auto packOf=[&](const AssetOrigin &o)->std::shared_ptr<const Pack>{
+        if(lastPack && o.kind==AssetOrigin::Kind::Part && o.disc==lastDisc && o.part==lastPart)return lastPack;
+        auto p=load(o);lastPack=p;lastDisc=o.disc;lastPart=o.part;lastFound=p->end();return p;};
+    const auto meshIn=[&](const std::shared_ptr<const Pack> &p,uint32_t offset){
+        if(p!=lastPack)return p->find(offset);
+        if(lastFound!=p->end()){if(lastFound->first==offset)return lastFound;const auto next=std::next(lastFound);if(next!=p->end() && next->first==offset)return lastFound=next;}
+        const auto found=p->find(offset);if(found!=p->end())lastFound=found;return found;};
     for(unsigned i=0;i<count;++i){uint32_t mesh;
         if(list && byte(object+0x7c2)){const auto entry=word(list+12*count+4*i);mesh=word(entry);block=word(entry+4);}
         else{mesh=cursor;const auto size=value<int16_t>(rt,mesh+4);if(size<=0)throw std::runtime_error("invalid native mesh source stride");cursor+=size;
@@ -671,7 +681,8 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
         // source is the disc mesh at that offset; its positions, normals and UVs are read live from the copy (below, as for
         // an editable mesh); every other word of it must still be the disc mesh's.
         uint32_t live=0,lookup=mesh;std::vector<std::array<float,2>> liveUv;
-        if(!assets.origin(mesh))for(const uint32_t slot:{0x630u,0x634u}){
+        const auto meshOrigin=assets.origin(mesh);
+        if(!meshOrigin)for(const uint32_t slot:{0x630u,0x634u}){
             const auto c=word(object+slot),cs=c&0xf0000000u,co=c&0x0fffffffu;
             if(!(cs==0 || cs==0x20000000u || cs==0x30000000u || cs==0x80000000u || cs==0xa0000000u) || (co&15) || co<0x100000 || co>0x2000000-0x68)continue;
             const auto copy=NativeAssets::address(c);
@@ -679,11 +690,11 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
             for(uint32_t at=model+0x60,k=0;k<count;++k){if(mesh-copy==at-model){live=mesh;lookup=at;break;}
                 const auto size=value<int16_t>(rt,at+4);if(size<=0)break;at+=uint32_t(size);}
             if(live)break;}
-        auto origin=assets.origin(lookup);std::shared_ptr<const Pack> pack;std::shared_ptr<const Mesh> held;
+        auto origin=live?assets.origin(lookup):meshOrigin;std::shared_ptr<const Pack> pack;std::shared_ptr<const Mesh> held;
         // A mesh in a part the game freed but still draws (event 507: the event model one frame after its buffer's free).
         if(!origin && !live){const auto size=value<int16_t>(rt,lookup+4);
             if(size>0)origin=assets.retiredOrigin(lookup,uint32_t(size),rt->memory.hostPointer(lookup,uint32_t(size)));}
-        if(origin){pack=load(*origin);const auto found=pack->find(origin->offset);
+        if(origin){pack=packOf(*origin);const auto found=meshIn(pack,origin->offset);
             if(found==pack->end())throw std::runtime_error(std::format("native mesh not converted: {:x}/{}+{:x}",origin->disc,origin->part,origin->offset));
             held=found->second;
             if(live){
@@ -730,10 +741,10 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
                         held=decodeGeneratedMesh(rt,sections);}}}}
         const auto &m=*held;
         if(palette && (m.has(2) || m.has(4)) && !nativeBonePaletteBuilt(rt,palette))continue;
-        jobs.push_back(MeshJob{i,mesh,block,live,lookup,std::move(liveUv),origin,pack,held,material});
+        jobs.push_back(MeshJob{i,mesh,block,live,lookup,std::move(liveUv),origin,pack,std::move(held),material});   // m stays: the job holds the mesh
         if(m.hasMaterial)material=m.material;
         else if(origin && block>=0x40 && block-0x40!=mesh){const auto owner=assets.origin(block-0x40);if(owner && owner->disc==origin->disc && owner->part==origin->part){
-            const auto other=pack->find(owner->offset);if(other!=pack->end() && other->second->hasMaterial)material=other->second->material;}}
+            const auto other=meshIn(pack,owner->offset);if(other!=pack->end() && other->second->hasMaterial)material=other->second->material;}}
     }
     static std::mutex textureLock;
     const auto modelImage=[&](const auto &...a){std::lock_guard l(textureLock);return textures.modelImage(a...);};

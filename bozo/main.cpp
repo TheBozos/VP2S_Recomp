@@ -904,6 +904,13 @@ public:
         plane.gsBlend=true;plane.blendA=2;plane.blendB=2;plane.blendC=0;plane.blendD=0;plane.colourMask=8;   // alpha replaced
         Material snapshot;snapshot.textured=false;snapshot.fromFrame=1;snapshot.source=0;snapshot.target=image;snapshot.frameDepth=true;
         snapshot.nearest=true;snapshot.depthTest=false;snapshot.depthWrite=false;snapshot.blend=Material::Blend::Opaque;snapshot.colourMask=7;
+        // The snapshot goes through a GS-size picture (image 1, the frame filter's scratch, written there before each
+        // read): point samples, as the GS draws the frame, then bilinear back to the frame's size. The copies are offset
+        // in GS pixels; from a picture sharper than the GS's (a window's render scale) each offset copy showed as a
+        // doubled edge where the PS2 shows blur. At GS size the two draws are an exact copy (checked: same pixels).
+        Material reduce=snapshot;reduce.target=1;reduce.frameDepth=false;reduce.colourMask=0xf;
+        reduce.targetWidth=uint16_t(std::lround(shown.width));reduce.targetHeight=uint16_t(blur.height);
+        Material expand=snapshot;expand.source=1;expand.nearest=false;
         Material copy;copy.textured=false;copy.fromFrame=1;copy.source=image;copy.nearest=!blur.bilinear;copy.clampU=copy.clampV=true;
         copy.alphaTest=true;copy.alphaFunc=Material::AlphaFunc::GreaterEqual;copy.depthTest=true;copy.depthWrite=false;
         copy.gsBlend=true;copy.blendA=0;copy.blendB=1;copy.blendC=0;copy.blendD=1;copy.colourMask=7;
@@ -912,7 +919,7 @@ public:
             v.u=xy[i][0];v.v=xy[i][1];v.rgba=0x80808080;}
         for(const auto &pass:blur.passes){
             if(!pass.copy){const auto v=vp2s::nativeDepthBlurPlaneVertices(shown,pass);renderer.draw(plane,identity,v.data(),uint32_t(v.size()));continue;}
-            renderer.draw(snapshot,identity,whole,6);
+            renderer.draw(reduce,identity,whole,6);renderer.draw(expand,identity,whole,6);
             const auto v=vp2s::nativeDepthBlurCopyVertices(shown,pass);
             auto rgb=copy;rgb.alphaRef=pass.reference;renderer.draw(rgb,identity,v.data(),uint32_t(v.size()));
             auto alpha=rgb;alpha.target=image;alpha.frameDepth=true;alpha.colourMask=8;renderer.draw(alpha,identity,v.data(),uint32_t(v.size()));

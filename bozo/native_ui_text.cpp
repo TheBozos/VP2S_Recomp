@@ -211,7 +211,13 @@ std::shared_ptr<const NativeUiText> NativeUiTexts::text(uint32_t element)const{
 }
 void NativeUiTexts::icons(uint32_t element,std::vector<NativeUiSprite> icons){
     const auto old=text(element);if(!old)throw std::runtime_error("native text icons have no finished glyph snapshot");
-    auto result=std::make_shared<NativeUiText>(*old);result->icons=std::move(icons);result->iconsCaptured=true;
+    // A battle-font text's glyphs are sprites too (battleGlyph: tagged with the text element itself); the inline icon
+    // pass that follows (2efe40..2effe8) only adds its button sprites, so they stay (battle 0xd5's "Target" label over
+    // the target arrow was wiped by that pass's empty capture). Button sprites carry their own element.
+    auto result=std::make_shared<NativeUiText>(*old);
+    std::vector<NativeUiSprite> kept;for(auto &s:result->icons)if(s.sprite==element)kept.push_back(std::move(s));
+    for(auto &s:icons)kept.push_back(std::move(s));
+    result->icons=std::move(kept);result->iconsCaptured=true;
     texts[element]=std::move(result);
 }
 void NativeUiTexts::spriteElement(uint32_t element,std::vector<NativeUiSprite> icons){

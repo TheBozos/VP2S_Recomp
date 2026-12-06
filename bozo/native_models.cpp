@@ -70,8 +70,8 @@ struct Reader {
 };
 template<class T>T value(Runtime *rt,uint32_t at,std::source_location source=std::source_location::current()){
     if(!rt || at<0x100000 || uint64_t(at)+sizeof(T)>0x2000000)throw std::runtime_error(std::format("native model record outside EE RAM: address={:08x}, bytes={}, source_line={}",at,sizeof(T),source.line()));
-    const auto *p=rt->memory.hostPointer(at,sizeof(T));if(!p)throw std::runtime_error("unmapped native model record");
-    T v;std::memcpy(&v,p,sizeof(T));return v;
+    // 0x100000..0x2000000 is plain RAM in every view (hostPointer's answer, without the out-of-line call).
+    T v;std::memcpy(&v,rt->memory.ram()+at,sizeof(T));return v;
 }
 using Mat=std::array<float,16>; // Row-major game matrices.
 Mat product(const Mat &a,const Mat &b){Mat out{};for(unsigned r=0;r<4;++r)for(unsigned c=0;c<4;++c)

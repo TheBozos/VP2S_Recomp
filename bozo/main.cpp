@@ -395,8 +395,17 @@ public:
                         if(std::getenv("VP2S_BOZO_DEBUG_FOG_OFF"))m.fog=false;}
                 return false;});
             drawNativeModelChecked(copy);return;}
+        // Widescreen: batches that sample the screen copy (image 5) or the frame presented last take U over the shown width
+        // (previousFrameUv). Their U is the game frame's x over its width (fitted in 11 scenes: puddles, the forest
+        // distortion layer, crystals; e.g. u = (x - 1792) / 512). Taken as it was, the Solde puddles (procedural class
+        // 152d50) showed the picture stretched 4/3 about the centre and cut at u = 1, where the 4:3 frame ends.
+        if(const auto frame=scene.frameTarget();frame && frame->displayWidth()>frame->width && std::any_of(submission.batches.begin(),submission.batches.end(),samplesShownFrame)){
+            auto copy=submission;for(auto &bt:copy.batches)if(samplesShownFrame(bt))previousFrameUv(bt.vertices.data(),bt.vertices.size());
+            drawNativeModelChecked(copy);return;}
         drawNativeModelChecked(submission);
     }
+    static bool samplesShownFrame(const vp2s::NativeModelBatch &bt){
+        return bt.material.fromFrame && (bt.material.source==5 || bt.material.source==bozo::render::Material::kPreviousFrame);}
     void drawNativeModelChecked(const vp2s::NativeModelSubmission &submission){
         // Diagnostic only: VP2S_BOZO_DEBUG_HIDE_MODELS=hex[,hex...] skips those model objects' draws (comparisons).
         static const std::set<uint32_t> hidden=[]{std::set<uint32_t> h;if(const char *v=std::getenv("VP2S_BOZO_DEBUG_HIDE_MODELS"))

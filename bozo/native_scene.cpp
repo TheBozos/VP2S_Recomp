@@ -10,6 +10,7 @@
 #include <stdexcept>
 #include <format>
 #include <cmath>
+#include <bit>
 namespace vp2s {
 namespace {
 uint8_t *record(Runtime *rt,uint32_t at,uint32_t bytes){
@@ -204,7 +205,18 @@ std::optional<bool> nativeCompositionInstruction(uint8_t *,R5900Context *c,Runti
     if(c->r[22].uw[0]!=expectedObject)throw std::runtime_error("native frame source object changed during composition");
     // The previous frame's original wait must finish before resetting the
     // native renderer's building list. This point is reached once on resume.
-    if(pc==0x1145bc){owner->beginNativeFrame(scene.composition(sp));return false;}
+    if(pc==0x1145bc){
+        // The display copy (113c60 -> 115030 -> 115830, rebuilt whenever the context changes): with the context's +3e6c
+        // set it blends the finished frame into both display buffers with ALPHA 0x44 and vertex alpha a = cvt.w.s(128 *
+        // +3e70) (truncated), so the picture shown is previous + (new - previous) a / 128: an afterimage (the battle
+        // intro's camera sweep, mod027 35f9a0 while its +58 * +5c < 1; PCSX2 GS dump: alpha 0x6e, PRIM ABE). Read as the
+        // frame is finished, before the next one starts.
+        uint8_t persistence=0x80;
+        if(record(rt,object+0x3e6c,1)[0]){
+            uint32_t bits=word(rt,object+0x3e70);const float f=std::bit_cast<float>(bits)*128.0f;
+            if(!std::isfinite(f) || f<0 || f>=float(0x80))persistence=0x80;else persistence=uint8_t(int32_t(f));}
+        owner->setNativeDisplayPersistence(persistence);
+        owner->beginNativeFrame(scene.composition(sp));return false;}
     if(pc==0x114da0){scene.finishComposition(sp);return false;}
     if(pc==0x1145f8 || pc==0x114a78){
         if(c->r[5].uw[0]!=4 || c->r[7].uw[0]!=object+(pc==0x1145f8?0x660:0x150))

@@ -134,6 +134,9 @@ public:
     virtual ~SceneOwner()=default;
     virtual NativeScene &nativeScene()=0;
     virtual void beginNativeFrame(const NativeFrameTarget &){throw std::runtime_error("native frame target has no renderer owner");}
+    // The display copy's persistence for the frame being finished: 0x80 none, else the alpha the finished frame is blended
+    // into the display buffers with (main 113c60 / 115030 / 115830; see nativeCompositionInstruction).
+    virtual void setNativeDisplayPersistence(uint8_t){}
     virtual void drawNativeBrightness(const NativeBrightness &){throw std::runtime_error("native brightness has no renderer owner");}
     virtual void beginNativeDrawTarget(const NativeDrawTarget &){throw std::runtime_error("native offscreen target has no renderer owner");}
     virtual void endNativeDrawTarget(){throw std::runtime_error("native offscreen target has no renderer owner");}

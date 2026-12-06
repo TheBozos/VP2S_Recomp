@@ -911,11 +911,27 @@ public:
     vp2s::NativeScene scene;
     vp2s::NativeScene &nativeScene()override{return scene;}
     vp2s::NativeFramePublisher publisher;
+    uint8_t displayPersistence=0x80;float buildingWidth=0,buildingHeight=0;
+    void setNativeDisplayPersistence(uint8_t alpha)override{displayPersistence=alpha;}
     void beginNativeFrame(const vp2s::NativeFrameTarget &target)override{
         if(scene.offscreenTarget())throw std::runtime_error("native offscreen target still selected at the next frame");
         flushDeferredModels();
+        // The display copy's afterimage (see setNativeDisplayPersistence): shown = previous + (new - previous) a / 128.
+        // Natively the previous presentation goes over the finished frame with weight (128 - a) / 128, colour only (the
+        // frame's alpha is the presenter's circuit flag); the next presentation then holds the blend, as the display
+        // buffers do. GS arithmetic truncates on the other side of the sum: at most one step apart.
+        if(displayPersistence<0x80 && buildingWidth>0 && buildingHeight>0){
+            bozo::render::Material m;m.textured=false;m.fromFrame=1;m.source=bozo::render::Material::kPreviousFrame;m.target=0;m.nearest=true;
+            m.textureAlpha=false;m.blend=bozo::render::Material::Blend::Alpha;m.depthTest=false;m.depthWrite=false;m.colourMask=7;
+            const float identity[16]={1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1};const float xy[6][2]={{0,0},{1,0},{0,1},{1,0},{1,1},{0,1}};
+            const uint32_t weight=uint32_t(0x80-displayPersistence);
+            bozo::render::Vertex v[6];for(unsigned i=0;i<6;++i){v[i].x=2048-buildingWidth/2+xy[i][0]*buildingWidth;v[i].y=2048-buildingHeight/2+xy[i][1]*buildingHeight;
+                v[i].u=xy[i][0];v[i].v=xy[i][1];v[i].rgba=0x808080u|weight<<24;}
+            bozo::render::Renderer::instance().draw(m,identity,v,6);
+        }
+        displayPersistence=0x80;
         if(std::getenv("VP2S_BOZO_TRACE_ORDER"))std::fprintf(stderr,"[vp2s:order] frame %llu begin (publishes the list so far)\n",static_cast<unsigned long long>(native.framesEnded()));
-        publisher.next(target);bozo::render::Renderer::instance().clearClip();sceneClip={};sceneClipBox={};vp2s::uiAnchors().nextFrame();
+        publisher.next(target);buildingWidth=float(target.displayWidth());buildingHeight=float(target.height);bozo::render::Renderer::instance().clearClip();sceneClip={};sceneClipBox={};vp2s::uiAnchors().nextFrame();
         // The target's own clear, first in the frame (its packet: sprite strips over the frame, TEST ALWAYS, Z 0 = the
         // renderer's cleared depth). Colour only: the presenter reads the frame's alpha 0 as "circuit 2 shows" (menus).
         bozo::render::Material m;m.textured=false;m.directColour=true;m.depthTest=false;m.depthWrite=false;m.alphaBlend=false;

@@ -78,6 +78,12 @@ Mat product(const Mat &a,const Mat &b){Mat out{};for(unsigned r=0;r<4;++r)for(un
     for(unsigned k=0;k<4;++k)out[4*r+c]+=a[4*r+k]*b[4*k+c];return out;}
 std::array<float,4> apply(const Mat &m,const std::array<float,4> &p){std::array<float,4> out{};
     for(unsigned r=0;r<4;++r)for(unsigned c=0;c<4;++c)out[r]+=m[4*r+c]*p[c];return out;}
+// apply() four lanes at a time: lane r is ((((0 + m[4r] p0) + m[4r+1] p1) + m[4r+2] p2) + m[4r+3] p3), the same
+// operations in the same order, so the same bits.
+struct MatColumns{__m128 c[4];};
+MatColumns columns(const Mat &m){MatColumns out;for(unsigned c=0;c<4;++c)out.c[c]=_mm_setr_ps(m[c],m[4+c],m[8+c],m[12+c]);return out;}
+std::array<float,4> apply(const MatColumns &m,const std::array<float,4> &p){__m128 out=_mm_setzero_ps();
+    for(unsigned c=0;c<4;++c)out=_mm_add_ps(out,_mm_mul_ps(m.c[c],_mm_set1_ps(p[c])));std::array<float,4> r;_mm_storeu_ps(r.data(),out);return r;}
 float dot(const std::array<float,3> &a,const std::array<float,3> &b){return a[0]*b[0]+a[1]*b[1]+a[2]*b[2];}
 void finite(float f,std::source_location at=std::source_location::current()){
     if(!std::isfinite(f))throw std::runtime_error(std::format("nonfinite native model input/result (native_models.cpp:{})",at.line()));}
@@ -964,25 +970,34 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
         if(!m.vertices.empty() && std::isnan(m.vertices[0].n[0]) && (material[4]!=0 || pointLights || !spots.empty() ||
            m.has(2) || m.has(4) || m.has(20) || m.has(26) || m.has(36) || m.has(40)))
             throw std::runtime_error("native generated mesh without normals drawn with a path that reads them");
-        const auto skinned=[&](size_t k,std::array<float,3> p,float w){
-            const auto transform=[&](int32_t address){if(address<0x290 || ((address-0x290)&3) || uint32_t((address-0x290)/4)>=boneCount)throw std::runtime_error("native vertex bone outside palette");
-                const auto &mtx=bone(uint32_t((address-0x290)/4));std::array<float,3> result{};
-                // Bone palette is three row vectors followed by translation.
-                for(unsigned c=0;c<3;++c)result[c]=mtx[c]*p[0]+mtx[4+c]*p[1]+mtx[8+c]*p[2]+mtx[12+c]*w;return result;};
-            if(palette && m.has(2))return transform(int32_t(m.vertices[k].p[3]));
-            if(palette && m.has(4)){const auto b=m.bones[k];std::array<float,3> result{};bool any=false;
-                for(auto [address,weight]:{std::pair{b.a,b.wa},std::pair{b.b,b.wb}}){finite(weight);if(weight!=0){const auto q=transform(address);for(unsigned c=0;c<3;++c)result[c]+=q[c]*weight;any=true;}}
-                if(any)return result;}
-            return p;};
-        // Per-mesh scratch kept between calls (the draw runs on the game's thread only): no allocation per mesh.
-        thread_local std::vector<bozo::render::Vertex> vertices;thread_local std::vector<std::array<float,4>> projected;thread_local std::vector<uint8_t> outside;
-        vertices.assign(m.vertices.size(),bozo::render::Vertex{});
-        thread_local std::vector<std::array<float,2>> passUv,projectedUv;thread_local std::vector<uint32_t> emitted,projectedRgba,passRgba;emitted.clear();
+        // The routines the vertex loop tests, once per mesh.
+        const auto screenColumns=columns(screen),guardColumns=columns(guard);
+        const bool skin2=palette && m.has(2),skin4=!skin2 && palette && m.has(4),has20=m.has(20),has26=m.has(26),has36=m.has(36),has40=m.has(40),has48=m.has(48);
+        // Position p (w 1) and normal n (w 0) through the vertex's bones, each bone read once for both.
+        const auto skinned=[&](size_t k,std::array<float,3> &p,std::array<float,3> &n){
+            const auto boneAt=[&](int32_t address)->const Mat &{if(address<0x290 || ((address-0x290)&3) || uint32_t((address-0x290)/4)>=boneCount)throw std::runtime_error("native vertex bone outside palette");
+                return bone(uint32_t((address-0x290)/4));};
+            // Bone palette is three row vectors followed by translation.
+            const auto transform=[](const Mat &mtx,const std::array<float,3> &x,float w){std::array<float,3> result{};
+                for(unsigned c=0;c<3;++c)result[c]=mtx[c]*x[0]+mtx[4+c]*x[1]+mtx[8+c]*x[2]+mtx[12+c]*w;return result;};
+            if(skin2){const auto &mtx=boneAt(int32_t(m.vertices[k].p[3]));p=transform(mtx,p,1);n=transform(mtx,n,0);return;}
+            if(skin4){const auto b=m.bones[k];std::array<float,3> rp{},rn{};bool any=false;
+                for(auto [address,weight]:{std::pair{b.a,b.wa},std::pair{b.b,b.wb}}){finite(weight);if(weight!=0){const auto &mtx=boneAt(address);
+                    const auto qp=transform(mtx,p,1),qn=transform(mtx,n,0);for(unsigned c=0;c<3;++c){rp[c]+=qp[c]*weight;rn[c]+=qn[c]*weight;}any=true;}}
+                if(any){p=rp;n=rn;}}};
+        // Per-mesh scratch kept between calls on each thread: no allocation per mesh. Bound once: MinGW's thread_local
+        // is emulated, each use of the name a call.
+        thread_local std::vector<bozo::render::Vertex> verticesHere;thread_local std::vector<std::array<float,4>> projectedHere;thread_local std::vector<uint8_t> outsideHere;
+        thread_local std::vector<std::array<float,2>> passUvHere,projectedUvHere;thread_local std::vector<uint32_t> emittedHere,projectedRgbaHere,passRgbaHere;
+        thread_local std::vector<std::array<float,3>> shellPHere,shellNHere;thread_local std::vector<std::array<float,4>> shellFactorHere;thread_local std::vector<float> nearSideHere;
+        auto &vertices=verticesHere;auto &projected=projectedHere;auto &outside=outsideHere;auto &passUv=passUvHere;auto &projectedUv=projectedUvHere;
+        auto &emitted=emittedHere;auto &projectedRgba=projectedRgbaHere;auto &passRgba=passRgbaHere;auto &shellP=shellPHere;auto &shellN=shellNHere;
+        auto &shellFactor=shellFactorHere;auto &nearSide=nearSideHere;
+        vertices.assign(m.vertices.size(),bozo::render::Vertex{});emitted.clear();
         if(secondPass){passUv.assign(m.vertices.size(),{});passRgba.assign(m.vertices.size(),0);}
-        thread_local std::vector<std::array<float,3>> shellP,shellN;thread_local std::vector<std::array<float,4>> shellFactor;
         if(shellRoutine){shellP.assign(m.vertices.size(),{});shellN.assign(m.vertices.size(),{});shellFactor.assign(m.vertices.size(),{});}
         if(projector){projectedUv.assign(m.vertices.size(),{});projectedRgba.assign(m.vertices.size(),0);}projected.clear();projected.reserve(m.vertices.size());outside.clear();outside.reserve(m.vertices.size());
-        thread_local std::vector<float> nearSide;nearSide.clear();nearSide.reserve(m.vertices.size());   // guard z + w
+        nearSide.clear();nearSide.reserve(m.vertices.size());   // guard z + w
         // The vertex loop's lighting factor at position p, normal n (its own e = eye - p): the shell redraws (12 / 14) light
         // their moved vertices the same way, as the VU's redraw (08b8) runs the lighting again.
         // The VU saturates an overflow at +-max instead of infinity: the specular term squared power times
@@ -997,8 +1012,9 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
             if(!plainFourthCache){const auto variant=nativeModelLightVariant(rt,object);
                 if(!variant)throw std::runtime_error(std::format("native fourth light without its model setup (object {:x})",object));plainFourthCache=*variant;}
             return *plainFourthCache;};
+        const bool eyeTerms=material[4]==3 || pointLights || !spots.empty();   // the paths that read e or its length
         const auto lightFactor=[&](const std::array<float,3> &p,const std::array<float,3> &n){
-            std::array<float,3> e{eye[0]-p[0],eye[1]-p[1],eye[2]-p[2]};const auto length=std::sqrt(dot(e,e));
+            std::array<float,3> e{};float length=0;if(eyeTerms){e={eye[0]-p[0],eye[1]-p[1],eye[2]-p[2]};length=std::sqrt(dot(e,e));}
             std::array<float,4> factor{1,1,1,objectColour[3]};
             // Mode 0 keeps the object colour (row 13) with or without table A. Without A
             // and with plain (mem[14].x) clear, the model program's table-D entry
@@ -1012,9 +1028,9 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
                 // sets with the global light byte +517 (15 of the extracted images, e.g. 053e975f 2de8) clamp only
                 // .xyz and copy the fourth dot raw (MOVE.w vf31, vf30): that light also darkens surfaces facing away
                 // (the town's 0x2a..0x2e vertices, PCSX2 multi-frame dump at an exact camera match).
-                const bool plain=plainFourthLight();
-                for(unsigned c=0;c<3;++c){factor[c]=ambient[c];for(unsigned l=0;l<4;++l){const float d=dot(directions[l],n);
-                    factor[c]+=colours[l][c]*(l==3 && plain?d:std::max(0.0f,d));}}}
+                const bool plain=plainFourthLight();float weight[4];
+                for(unsigned l=0;l<4;++l){const float d=dot(directions[l],n);weight[l]=l==3 && plain?d:std::max(0.0f,d);}
+                for(unsigned c=0;c<3;++c){factor[c]=ambient[c];for(unsigned l=0;l<4;++l)factor[c]+=colours[l][c]*weight[l];}}
             else if(material[4]==2){
                 // Mode 2 (table D entry +4: 2f10 in image 02a71b3e): mode 1's four dots clamped at 0 (MAXx.xyzw: all
                 // four), each squared header 9.w times (MUL vf31 loop; its 16-bit counter is decremented before the
@@ -1093,16 +1109,15 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
                 if(m.sources[k].position!=UINT32_MAX)for(unsigned c=0;c<3;++c){const auto at=source+m.sources[k].position+4*c;p[c]=fixedPosition?fixed(at,16.f):real(at);}
                 if(m.sources[k].normal!=UINT32_MAX)for(unsigned c=0;c<3;++c){const auto at=source+m.sources[k].normal+4*c;n[c]=fixedNormal?fixed(at,4096.f):real(at);}}
             const auto &uvk=liveUv.empty()?std::array<float,2>{v.uv[0],v.uv[1]}:liveUv[k];
-            p=skinned(k,p,1);n=skinned(k,n,0);auto &vout=vertices[k];vout.x=p[0];vout.y=p[1];vout.z=p[2];vout.u=uvk[0]+scroll[0];vout.v=uvk[1]+scroll[1];
-            const auto clip=apply(screen,{p[0],p[1],p[2],1}),g=apply(guard,{p[0],p[1],p[2],1});projected.push_back(clip);
+            if(skin2 || skin4)skinned(k,p,n);auto &vout=vertices[k];vout.x=p[0];vout.y=p[1];vout.z=p[2];vout.u=uvk[0]+scroll[0];vout.v=uvk[1]+scroll[1];
+            const auto clip=apply(screenColumns,{p[0],p[1],p[2],1}),g=apply(guardColumns,{p[0],p[1],p[2],1});projected.push_back(clip);
             {const float aw=std::fabs(g[3]);uint8_t code=0;for(unsigned c=0;c<3;++c)code|=uint8_t((g[c]>aw?1u:0u)<<(2*c) | (g[c]<-aw?2u:0u)<<(2*c));
              outside.push_back(code);nearSide.push_back(g[2]+g[3]);}   // one bit per guard plane (+x -x +y -y +z -z): CLIPW's flags
             if(mat.fog && clip[3]>0)vout.fog=std::clamp(camera->fog[0]+camera->fog[1]/clip[3],0.0f,255.0f)/255;
-            std::array<float,3> e{eye[0]-p[0],eye[1]-p[1],eye[2]-p[2]};const auto length=std::sqrt(dot(e,e));
-            if(m.has(36)){const float d=dot(n,e),inv=length?1/length:0;std::array<float,3> reflection{2*d*n[0]-e[0],2*d*n[1]-e[1],2*d*n[2]-e[2]},view{};
+            if(has36){const std::array<float,3> e{eye[0]-p[0],eye[1]-p[1],eye[2]-p[2]};const auto length=std::sqrt(dot(e,e));const float d=dot(n,e),inv=length?1/length:0;std::array<float,3> reflection{2*d*n[0]-e[0],2*d*n[1]-e[1],2*d*n[2]-e[2]},view{};
                 for(unsigned r=0;r<3;++r)view[r]=(viewObject[4*r]*reflection[0]+viewObject[4*r+1]*reflection[1]+viewObject[4*r+2]*reflection[2])*inv;
                 const float q=std::sqrt(std::max(1-view[2],0.1f));vout.u=(-view[0]+1.41421f*q)/(2.82843f*q);vout.v=(view[1]+1.41421f*q)/(2.82843f*q);}
-            if(m.has(20)){
+            if(has20){
                 // Skinning (2, 4) before 20 gives it the skinned normal, as computed above (battle 0x1a: routines 8 2 20; the
                 // palette's output is object space, drawn through the same screen matrix as unskinned meshes).
                 const auto at20=std::find(m.algorithms.begin(),m.algorithms.end(),20);
@@ -1112,20 +1127,20 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
                 // Routine 20 writes S, T, Q; a later routine 48 adds its offset to S
                 // and T (12-bit); the GS then divides by Q.
                 auto stq=sphereMapTexture(n,eyeDirection,rotation);
-                if(m.has(48)){const auto scrollAfter=std::find(m.algorithms.begin(),m.algorithms.end(),48)>std::find(m.algorithms.begin(),m.algorithms.end(),20);
+                if(has48){const auto scrollAfter=std::find(m.algorithms.begin(),m.algorithms.end(),48)>std::find(m.algorithms.begin(),m.algorithms.end(),20);
                     if(scrollAfter)for(unsigned c=0;c<2;++c)stq[c]=int32_t(std::trunc((double(stq[c])/4096+scroll[c])*4096));}
                 vout.u=stq[2]?float(stq[0])/float(stq[2]):.5f;vout.v=stq[2]?float(stq[1])/float(stq[2]):.5f;}
             float alphaRow=v.colour[3];
-            if(m.has(26)){
+            if(has26){
                 // Routine 26 runs after the skinning it follows (it reads the skinned
                 // normal and position); with 20, 36 or 48 it would share the UV row.
                 const auto at=std::find(m.algorithms.begin(),m.algorithms.end(),26);
-                if(m.has(20) || m.has(36) || m.has(48) || std::find(at,m.algorithms.end(),2)!=m.algorithms.end() || std::find(at,m.algorithms.end(),4)!=m.algorithms.end())
+                if(has20 || has36 || has48 || std::find(at,m.algorithms.end(),2)!=m.algorithms.end() || std::find(at,m.algorithms.end(),4)!=m.algorithms.end())
                     throw std::runtime_error("unqualified native routine 26 combination");
                 const auto t=reflectionTexture(n,p,eye,rotation,m.reflection.base,m.reflection.on,m.reflection.scale);
                 vout.u=t.stq[2]?float(t.stq[0])/float(t.stq[2]):.5f;vout.v=t.stq[2]?float(t.stq[1])/float(t.stq[2]):.5f;
                 if(t.alpha)alphaRow=float(*t.alpha);}
-            if(m.has(40)){
+            if(has40){
                 // Routine 40 reads the converted normal and position; every disc mesh
                 // runs it after 6 or 8 (or alone), never with skinning or another UV routine.
                 if(m.has(2) || m.has(4) || m.has(20) || m.has(26) || m.has(36) || m.has(48))throw std::runtime_error("unqualified native routine 40 combination");

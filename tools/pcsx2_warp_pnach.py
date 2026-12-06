@@ -17,14 +17,16 @@ Only the patch= lines go in Documents/PCSX2/cheats (plus gamesettings [EmuCore] 
 after. A run's RAM at the end: tools/pcsx2_vpad_replay.py --close with SaveStateOnShutdown, then
 tools/pcsx2_state_ram.py on the resume state.
 """
-import struct, sys
+import os, struct, sys
 BATTLE = sys.argv[1].upper().startswith('B:')
 v = [int(x, 0) for x in sys.argv[1][2 if BATTLE else 0:].split(',')]
 if BATTLE: MAP = v[0]; STAGE = v[1] if len(v) > 1 else 0; FLAGS = v[2] if len(v) > 2 else 0x01000100
 else: MAP, X, Y, Z = v[:4]; FACING = v[4] if len(v) > 4 else 0; ENTRY = v[5] if len(v) > 5 else 0
 HOLD = len(sys.argv) > 2 and sys.argv[2].upper() == 'L3'   # 'L3': install the hook only while L3 is held, fire at once
 DELAY = 0 if HOLD else int(sys.argv[2]) if len(sys.argv) > 2 else 0
-BASE = 0xc0000
+# PNACH_BASE: another cave (e.g. 0xc2000) for a second injection from a save state whose RAM holds the first one's
+# done flag (a warp state, then a battle). The pad cheat uses 0xc1000.
+BASE = int(os.environ.get('PNACH_BASE', '0xc0000'), 0)
 CAVE, SNIP = BASE + 0x200, BASE
 names = ['zero','at','v0','v1','a0','a1','a2','a3','t0','t1','t2','t3','t4','t5','t6','t7','s0','s1','s2','s3','s4','s5','s6','s7','t8','t9','k0','k1','gp','sp','fp','ra']
 R = {n: i for i, n in enumerate(names)}

@@ -106,7 +106,8 @@ private:
     std::shared_ptr<const Pack> load(const AssetOrigin &);
     // Meshes generated at run time (no disc origin): the semantic record and the
     // exact bytes it was read from, keyed by the mesh's RAM address.
-    struct Generated {std::shared_ptr<const Mesh> mesh;std::vector<uint8_t> bytes;};
+    // sections: the writer's sections (offset from the mesh, qwords), to decode a working copy the same way.
+    struct Generated {std::shared_ptr<const Mesh> mesh;std::vector<uint8_t> bytes;std::vector<std::pair<uint32_t,uint32_t>> sections;};
     std::map<uint32_t,Generated> generated;
 public:
     explicit NativeModels(std::filesystem::path directory):root(directory),store(std::make_shared<const AssetPack>(std::move(directory))){}

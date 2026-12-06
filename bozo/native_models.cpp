@@ -164,9 +164,10 @@ std::shared_ptr<const NativeModels::Pack> NativeModels::load(const AssetOrigin &
 // and the closing STCYCL 1/1. Values become vertices exactly as tools/vp2_meshes.py
 // converts disc meshes (routines 6/8 fixed point, UV /4096); materials as
 // tools/vp2_bozo_meshes.py names them.
-void NativeModels::publishGeneratedMesh(Runtime *rt,const std::vector<std::pair<uint32_t,uint32_t>> &input){
-    if(input.size()!=5 && input.size()!=6 && input.size()!=7)throw std::runtime_error("native generated mesh has an unknown section count");
-    std::vector<std::pair<uint32_t,uint32_t>> s;for(const auto &[at,q]:input)s.push_back({NativeAssets::address(at),q});
+// The decode alone, from sections at RAM addresses: also reads the working copy the game
+// sends in place of a published mesh (see the draw).
+static std::shared_ptr<NativeModels::Mesh> decodeGeneratedMesh(Runtime *rt,const std::vector<std::pair<uint32_t,uint32_t>> &s){
+    using Mesh=NativeModels::Mesh;
     uint64_t total=0;for(size_t i=0;i<s.size();++i){if(i && s[i].first!=s[i-1].first+16*s[i-1].second)throw std::runtime_error("native generated mesh sections are not contiguous");total+=16ull*s[i].second;}
     const auto mesh=s[0].first;
     if(s[0].second!=4 || value<uint32_t>(rt,mesh)!=0x6d078000u)throw std::runtime_error("native generated mesh header escaped the writer's layout");
@@ -239,10 +240,18 @@ void NativeModels::publishGeneratedMesh(Runtime *rt,const std::vector<std::pair<
         for(float f:{v.p[0],v.p[1],v.p[2]})finite(f);
         if(hasNormals)for(float f:{v.n[0],v.n[1],v.n[2]})finite(f);
         m->vertices.push_back(v);m->sources.push_back({UINT32_MAX,UINT32_MAX});}
+    return m;
+}
+void NativeModels::publishGeneratedMesh(Runtime *rt,const std::vector<std::pair<uint32_t,uint32_t>> &input){
+    if(input.size()!=5 && input.size()!=6 && input.size()!=7)throw std::runtime_error("native generated mesh has an unknown section count");
+    std::vector<std::pair<uint32_t,uint32_t>> s;for(const auto &[at,q]:input)s.push_back({NativeAssets::address(at),q});
+    auto m=decodeGeneratedMesh(rt,s);
+    const auto mesh=s[0].first;const auto size=m->sourceSize;
     for(auto it=generated.begin();it!=generated.end();)
         if(it->first<mesh+size && mesh<it->first+it->second.bytes.size())it=generated.erase(it);else ++it;
     const auto *bytes=rt->memory.hostPointer(mesh,size);if(!bytes)throw std::runtime_error("native generated mesh unmapped");
-    generated[mesh]=Generated{std::move(m),std::vector<uint8_t>(bytes,bytes+size)};
+    std::vector<std::pair<uint32_t,uint32_t>> sections;for(const auto &[at,q]:s)sections.push_back({at-mesh,q});
+    generated[mesh]=Generated{std::move(m),std::vector<uint8_t>(bytes,bytes+size),std::move(sections)};
 }
 // Where each vertex's UV pair sits in a mesh packet: its VIF codes run as tools/vp2_meshes.py runs them (STCYCL
 // addressing, STMASK / STROW, every unpack format), tracking the byte that fills each 16-bit lane. Vertex k's UV is VU
@@ -686,7 +695,21 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
                 if((at==0xb4 || at==0xc4) && g->second.mesh->hasMaterial && (was^is)==0x00100000u)continue;
                 if(was!=is && shown++<6)detail+=std::format(" +{:x}: {:08x}->{:08x}",at,was,is);}
             if(shown)throw std::runtime_error(std::format("native generated mesh {:x} changed after publication:{}",mesh,detail));
-            held=g->second.mesh;}
+            held=g->second.mesh;
+            // An object whose model 219210 animates (battle colour element 171f20 / 47a910: the ring around the party;
+            // battle ribbon 172b10 / 498940: positions and colours) writes the result into the working copy its iterator
+            // (+644) names at +14 (one of +630 / +634), at the model's own mesh offsets, and the game sends that copy
+            // (PCSX2 RAM: the copy holds the ring's colours, the model's lane stays 0). The copy is decoded as the
+            // published mesh was, from the same sections.
+            if(const auto iterator=word(object+0x644);iterator>=0x100000 && iterator<0x2000000-0x18 && !(iterator&3)){
+                const auto packets=word(iterator+0x14);
+                if(packets && (packets==word(object+0x630) || packets==word(object+0x634)) && !(packets&15) && packets>=0x100000 && packets<0x2000000-0x68
+                   && word(packets+0x34)==count && word(packets+0x60)==word(model+0x60) && word(packets+0x64)==word(model+0x64)){
+                    const auto copy=packets+(mesh-model);const auto bytes=uint32_t(g->second.bytes.size());
+                    const auto *live=rt->memory.hostPointer(copy,bytes);if(!live)throw std::runtime_error("native working-copy generated mesh unmapped");
+                    if(std::memcmp(live,now,bytes)){
+                        std::vector<std::pair<uint32_t,uint32_t>> sections;for(const auto &[at,q]:g->second.sections)sections.push_back({copy+at,q});
+                        held=decodeGeneratedMesh(rt,sections);}}}}
         const auto &m=*held;
         if(palette && (m.has(2) || m.has(4)) && !nativeBonePaletteBuilt(rt,palette))continue;
         jobs.push_back(MeshJob{i,mesh,block,live,lookup,std::move(liveUv),origin,pack,held,material});

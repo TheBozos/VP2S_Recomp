@@ -12,6 +12,7 @@
 #include <exception>
 #include <functional>
 #include <mutex>
+#include <span>
 #include <thread>
 #include <algorithm>
 #include <chrono>
@@ -535,6 +536,20 @@ private:
     const std::function<void(size_t)> *job=nullptr;size_t total=0;std::atomic<size_t> next{0};
     std::atomic<unsigned> active{0},sleeping{0};std::atomic<uint64_t> generation{0};
 };
+// Batch vertex storage, recycled: a model's batches were allocated on the mesh workers and freed after the draw, every
+// frame (malloc and free ~4% of the game thread, slot0). A drawn model gives its batches' storage back, and the next
+// capture hands it to its meshes: one lock each way a model.
+class VertexStorage {
+public:
+    static VertexStorage &instance(){static VertexStorage &s=*new VertexStorage;return s;}   // never destroyed, as the workers
+    void take(std::span<std::vector<bozo::render::Vertex>> out){std::lock_guard l(lock);
+        for(auto &v:out){if(spare.empty())break;v=std::move(spare.back());spare.pop_back();}}
+    void give(std::vector<NativeModelBatch> &batches){std::lock_guard l(lock);
+        for(auto &b:batches)if(spare.size()<kKept && b.vertices.capacity() && b.vertices.capacity()<=kLargest){b.vertices.clear();spare.push_back(std::move(b.vertices));}}
+private:
+    static constexpr size_t kKept=4096,kLargest=size_t(1)<<15;   // bounds what is kept between frames
+    std::mutex lock;std::vector<std::vector<bozo::render::Vertex>> spare;
+};
 }
 NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,NativeTextures &textures,const NativeScene &scene,uint32_t object,const NativeFeedbackCopies *feedback){
     const auto word=[&](uint32_t at,std::source_location source=std::source_location::current()){return value<uint32_t>(rt,at,source);};
@@ -657,7 +672,8 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
     // went here, over thousands of meshes of under 64 vertices). Each mesh keeps its own batches and shadow faces, joined
     // in mesh order afterwards: the submission is the same as one thread makes.
     struct MeshJob{unsigned i=0;uint32_t mesh=0,block=0,live=0,lookup=0;std::vector<std::array<float,2>> liveUv;
-        std::optional<AssetOrigin> origin;std::shared_ptr<const Pack> pack;std::shared_ptr<const Mesh> held;std::array<uint32_t,11> material{};};
+        std::optional<AssetOrigin> origin;std::shared_ptr<const Pack> pack;std::shared_ptr<const Mesh> held;std::array<uint32_t,11> material{};
+        std::vector<bozo::render::Vertex> storage;};   // recycled storage for the mesh's batch
     struct MeshOut{std::vector<NativeModelBatch> batches;std::vector<bozo::render::Vertex> shadowIncrement,shadowDecrement;std::exception_ptr failure;};
     std::vector<MeshJob> jobs;jobs.reserve(count);
     // A model's meshes are mostly consecutive meshes of one pack: the last pack, and the entry after the last mesh found,
@@ -746,6 +762,8 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
         else if(origin && block>=0x40 && block-0x40!=mesh){const auto owner=assets.origin(block-0x40);if(owner && owner->disc==origin->disc && owner->part==origin->part){
             const auto other=meshIn(pack,owner->offset);if(other!=pack->end() && other->second->hasMaterial)material=other->second->material;}}
     }
+    {thread_local std::vector<std::vector<bozo::render::Vertex>> storageHere;auto &storage=storageHere;storage.resize(jobs.size());
+        VertexStorage::instance().take(storage);for(size_t k=0;k<jobs.size();++k)jobs[k].storage=std::move(storage[k]);}
     static std::mutex textureLock;
     // A model image is the same for the same arguments all through a capture: what it depends on (files, mesh-part
     // provenance, published blocks) changes only as guest code runs, and the game thread is here. Each thread keeps the
@@ -906,7 +924,7 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
         if(m.hasMaterial)material=m.material;
         else if(origin && block>=0x40 && block-0x40!=mesh){const auto owner=assets.origin(block-0x40);if(owner && owner->disc==origin->disc && owner->part==origin->part){
             const auto other=pack->find(owner->offset);if(other!=pack->end() && other->second->hasMaterial)material=other->second->material;}}
-        NativeModelBatch batch;batch.matrix=matrix;auto &mat=batch.material;bool feedbackTexture=false;
+        NativeModelBatch batch;batch.vertices=std::move(job.storage);batch.vertices.clear();batch.matrix=matrix;auto &mat=batch.material;bool feedbackTexture=false;
         mat.alphaBlend=material[0];mat.blend=mat.alphaBlend?bozo::render::Material::Blend::Alpha:bozo::render::Material::Blend::Opaque;
         if(mat.alphaBlend){mat.gsBlend=true;mat.blendA=material[7];mat.blendB=material[8];mat.blendC=material[9];mat.blendD=material[10];mat.blendFix=0x80;}
         // Without ABE the GS still writes As (texel x vertex alpha) into the frame: a later Cs x Ad pass reads it (event
@@ -1370,7 +1388,9 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
             for(auto &[slot,b]:extra)o.batches.push_back(std::move(b));}
     };
     // A model with many meshes: its meshes on the workers (the bone palette read first: the workers only read it).
-    std::vector<MeshOut> outs(jobs.size());
+    // Kept between captures (cleared, with their storage): one allocation less a mesh.
+    thread_local std::vector<MeshOut> outsHere;auto &outs=outsHere;if(outs.size()<jobs.size())outs.resize(jobs.size());
+    for(size_t k=0;k<jobs.size();++k){auto &o=outs[k];o.batches.clear();o.shadowIncrement.clear();o.shadowDecrement.clear();o.failure=nullptr;}
     auto &workers=MeshWorkers::instance();
     bool parallel=jobs.size()>=kParallelMeshes && workers.available() && !traceModels && !meshTraces();
     if(parallel && palette)for(uint32_t b=0;b<boneCount && parallel;++b){
@@ -1379,7 +1399,9 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
         std::memcpy(boneMatrices[b].data(),p,64);boneRead[b]=1;}
     if(parallel)workers.run(jobs.size(),[&](size_t k){try{meshBody(jobs[k],outs[k]);}catch(...){outs[k].failure=std::current_exception();}});
     else for(size_t k=0;k<jobs.size();++k)meshBody(jobs[k],outs[k]);
-    for(auto &o:outs){if(o.failure)std::rethrow_exception(o.failure);
+    {size_t batches=out.batches.size();for(size_t k=0;k<jobs.size();++k){if(outs[k].failure)std::rethrow_exception(outs[k].failure);batches+=outs[k].batches.size();}
+        out.batches.reserve(batches);}
+    for(size_t k=0;k<jobs.size();++k){auto &o=outs[k];
         for(auto &b:o.batches)out.batches.push_back(std::move(b));
         out.shadowIncrement.insert(out.shadowIncrement.end(),o.shadowIncrement.begin(),o.shadowIncrement.end());
         out.shadowDecrement.insert(out.shadowDecrement.end(),o.shadowDecrement.begin(),o.shadowDecrement.end());}
@@ -1410,6 +1432,7 @@ std::optional<bool> nativeModelInstruction(R5900Context *c,Runtime *rt,uint32_t 
     try{submission=owner->nativeModels().capture(rt,assets->nativeAssets(),textures->nativeTextures(),scene->nativeScene(),object,feedback?&feedback->nativeFeedbackCopies():nullptr);}
     catch(const std::runtime_error &e){throw std::runtime_error(std::format("native model object={:08x}: {}",object,e.what()));}
     owner->drawNativeModel(submission);c->r[4].sd[0]=int32_t(object);
+    VertexStorage::instance().give(submission.batches);
     return true; // Original compiled scene completion follows accepted native draws.
 }
 }

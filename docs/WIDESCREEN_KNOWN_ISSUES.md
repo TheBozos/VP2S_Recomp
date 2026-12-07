@@ -24,6 +24,7 @@ If you see one of these and want the picture exactly as the PlayStation 2 showed
 
 These looked wrong in 16:9 and are fixed. They are listed for anyone testing an older build.
 
+- Battle item box (GET ITEM) sliding in and resting at the 4:3 edge instead of the screen edge (2026-12-07).
 - White 4:3 square during a battle combo flash (Direct Assault, Over Attack), and the side HUD jumping to the centre while it shows (2026-12-07).
 - Square flash and right-side smear when a battle starts from the field (2026-12-06).
 - Puddles, crystals and screen distortions showing the picture stretched or cut (2026-12-06).

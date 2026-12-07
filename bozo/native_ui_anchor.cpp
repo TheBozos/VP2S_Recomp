@@ -47,8 +47,11 @@ std::vector<UiPlace> UiAnchors::shifts(const std::vector<UiBox> &input,float gam
         float shift=0,best=0;bool placed=false;
         // Over it means its centre inside that cluster: a box that only touches one at an edge (the Data page's file list
         // beside the left panel) is not drawn on it and keeps its own place.
+        // It must also lie across inside it: the battle's item box (GET ITEM, sliding in from the left edge to x 0)
+        // is drawn over a panel from 13 to 562 that stays; taking the panel's place, it slid and rested at the 4:3 edge.
         const float cx=(c.x0+c.x1)/2,cy=(c.y0+c.y1)/2;
-        for(const auto &[box,s]:current)if(overlap(c,box) && cx>=box.x0-kTouch && cx<=box.x1+kTouch && cy>=box.y0-kTouch && cy<=box.y1+kTouch){
+        for(const auto &[box,s]:current)if(overlap(c,box) && cx>=box.x0-kTouch && cx<=box.x1+kTouch && cy>=box.y0-kTouch && cy<=box.y1+kTouch &&
+                                            c.x0>=box.x0-kTouch && c.x1<=box.x1+kTouch){
             const float a=area(c,box);if(!placed || a>best){best=a;shift=s;placed=true;}}
         if(!placed){const float x0=c.x0-origin,x1=c.x1-origin,mid=(x0+x1)/2;
             if(x1-x0>gameWidth*0.6f){}   // a cluster across most of the frame (a dialog, a menu's body) stays

@@ -28,6 +28,12 @@ int main(){
             check(s[0].scale==1 && s[1].scale==1,"pieces of different heights are not a backdrop");}
         // One piece from edge to edge: stretched, as before.
         {vp2s::UiAnchors a;const auto s=a.shifts({box(0,0,576,416)},game,shown);check(near(s[0].scale,scale),"a frame-wide piece is stretched");}
+        // The battle's item box (GET ITEM) over the panel from 13 to 562 that stays: it reaches past the panel's left
+        // side, so it keeps its own side (sliding in and at rest); a piece inside a wide body still follows the body.
+        {vp2s::UiAnchors a;const auto panel=a.shifts({box(13,276,562,395)},game,shown);check(panel[0].dx==0,"the wide panel stays");
+            for(float x:{-221.f,-95.f,0.f}){const auto item=a.shifts({box(x,274,x+238,306)},game,shown);
+                check(near(item[0].dx,-(shown-game)/2),"the item box at "+std::to_string(int(x))+" keeps the left side");}
+            const auto inside=a.shifts({box(30,300,120,320)},game,shown);check(inside[0].dx==0,"a piece inside the panel follows it");}
         // 4:3: nothing moves.
         {vp2s::UiAnchors a;std::vector<vp2s::UiBox> b;for(int k=0;k<18;++k)b.push_back(box(32.f*k,0,32.f*(k+1),416));
             for(const auto &p:a.shifts(b,game,game))check(p.scale==1 && p.dx==0,"4:3 leaves the columns");}

@@ -1,6 +1,7 @@
 // Native mesh assets, game object records and scalar rendering mathematics.
 // No runtime packet decoding, transport replay or vector-machine state.
 #include "native_cast.h"
+#include "bozo/app/frame_waits.h"
 #include "native_env.h"
 #include "native_models.h"
 #include "native_math.h"
@@ -541,6 +542,8 @@ public:
         generation.store(gen);   // sequentially consistent: orders against `sleeping` (loop)
         if(sleeping.load()){std::lock_guard l(lock);wake.notify_all();}
         work(gen);
+        if(done.load()==n)return;
+        const bozo::app::FrameWait wait(bozo::app::FrameWait::Helpers);   // the frame stats: meshes still on the workers
         for(unsigned spin=0;done.load()!=n;++spin){if(spin<4096)_mm_pause();else std::this_thread::yield();}}
 private:
     MeshWorkers(){

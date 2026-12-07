@@ -1,4 +1,5 @@
 #include "native_asset_pack.h"
+#include "bozo/app/frame_waits.h"
 #include <cstring>
 #include <fstream>
 #include <iterator>
@@ -47,6 +48,7 @@ AssetPack::AssetPack(std::filesystem::path directory):root(std::move(directory))
 AssetPack::~AssetPack(){if(file)std::fclose(file);}
 
 std::optional<std::vector<uint8_t>> AssetPack::read(const std::string &name)const{
+    const bozo::app::FrameWait wait(bozo::app::FrameWait::Files);   // the frame stats: a slow frame's file reads
     if(file)if(const auto found=index.find(name);found!=index.end()){
         std::vector<uint8_t> bytes(found->second.size);
         std::lock_guard lock(reading);

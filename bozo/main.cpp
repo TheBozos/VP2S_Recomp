@@ -302,11 +302,11 @@ public:
     // draws them first, so nothing else changes order.
     std::vector<vp2s::NativeModelSubmission> deferredModels;uint32_t deferredOwner=0;
     // This picture's surfaces outside every shadow (nativeShadowExclusions), drawn so far.
-    std::vector<vp2s::NativeModelBatch> shadowExclusions;uint64_t shadowExclusionsPicture=0;
+    std::vector<vp2s::NativeModelBatch> shadowExclusions;size_t shadowExclusionsUsed=0;uint64_t shadowExclusionsPicture=0;
     void excludeFromShadows(const vp2s::NativeModelSubmission &s){
         const auto target=scene.frameTarget();if(!target)return;
-        if(shadowExclusionsPicture!=target->picture){shadowExclusions.clear();shadowExclusionsPicture=target->picture;}
-        vp2s::nativeShadowExclusions(s,shadowExclusions);}
+        if(shadowExclusionsPicture!=target->picture){shadowExclusionsUsed=0;shadowExclusionsPicture=target->picture;}
+        vp2s::nativeShadowExclusions(s,shadowExclusions,shadowExclusionsUsed);}
     // The engine maps every target through the main screen rectangle; an offscreen target's GS window (its own size,
     // centred on 2048) is remapped onto that rectangle: x' = main origin + (x - target origin) * main / target size.
     std::array<float,4> offscreenRemap(const vp2s::NativeDrawTarget &t)const{
@@ -468,8 +468,8 @@ public:
             const auto pass=vp2s::nativeShadowPass(submission,target->displayWidth(),target->height);
             for(size_t i=0;i<pass.size();++i){
                 if(i+1==pass.size() && shadowExclusionsPicture==target->picture)   // before the darkening
-                    for(const auto &m:shadowExclusions)
-                        drawTextured(m.material,m.matrix.data(),m.vertices.data(),m.vertices.size(),m.texture);
+                    for(size_t e=0;e<shadowExclusionsUsed;++e){const auto &m=shadowExclusions[e];
+                        drawTextured(m.material,m.matrix.data(),m.vertices.data(),m.vertices.size(),m.texture);}
                 bozo::render::Renderer::instance().draw(pass[i].material,identity,pass[i].vertices.data(),pass[i].vertices.size());
             }
             flushDeferredModels();
@@ -1589,7 +1589,7 @@ namespace {
 std::atomic<const R5900Context *> profileContext{nullptr};std::atomic<uint64_t> profileFrame{0};
 struct SamplingProfiler{
     HANDLE target=nullptr;ULONG_PTR stackLow=0,stackHigh=0;std::atomic<bool> stop{false};std::thread worker;std::string path;uint64_t from=0,to=~0ull;
-    std::map<uint64_t,uint64_t> host;std::map<std::array<uint64_t,3>,uint64_t> chains;std::map<uint32_t,uint64_t> guest,caller,outside;uint64_t samples=0;
+    std::map<uint64_t,uint64_t> host;std::map<std::array<uint64_t,3>,uint64_t> chains;std::map<std::array<uint64_t,4>,uint64_t> callers;std::map<uint32_t,uint64_t> guest,caller,outside;uint64_t samples=0;
     void start(const char *out,uint64_t first){path=out;from=first;
         DuplicateHandle(GetCurrentProcess(),GetCurrentThread(),GetCurrentProcess(),&target,0,FALSE,DUPLICATE_SAME_ACCESS);
         GetCurrentThreadStackLimits(&stackLow,&stackHigh);
@@ -1601,9 +1601,9 @@ struct SamplingProfiler{
                 if(SuspendThread(target)==DWORD(-1))continue;CONTEXT ctx{};ctx.ContextFlags=CONTEXT_FULL;
                 const bool got=GetThreadContext(target,&ctx);uint32_t pc=0,ra=0;bool guestKnown=false;uint64_t chain[3]{};int found=0;
                 if(got){if(const auto *c=profileContext.load()){pc=c->pc;ra=c->r[31].uw[0];guestKnown=true;}
-                    // A sample in a system library: unwound to its first three frames in the executable (who called it),
-                    // within the thread's stack.
-                    if(ctx.Rip-base>=0x10000000){CONTEXT u=ctx;for(int depth=0;depth<16;++depth){
+                    // Unwound to its first three callers in the executable, within the thread's stack: for a sample in a
+                    // system library who called it ("system chains"), for one in the executable the leaf's callers ("callers").
+                    {CONTEXT u=ctx;for(int depth=0;depth<16;++depth){
                         if(u.Rsp<stackLow || u.Rsp+8>stackHigh)break;DWORD64 image=0;
                         const auto *entry=RtlLookupFunctionEntry(u.Rip,&image,nullptr);
                         if(!entry){if(depth)break;u.Rip=*reinterpret_cast<DWORD64 *>(u.Rsp);u.Rsp+=8;}   // a leaf only where sampled
@@ -1612,14 +1612,16 @@ struct SamplingProfiler{
                 ResumeThread(target);
                 if(!got)continue;
                 ++host[ctx.Rip-base];if(guestKnown){++guest[pc];++caller[ra];if(ctx.Rip-base>=0x10000000)++outside[pc];}++samples;
-                if(found)++chains[{chain[0],chain[1],chain[2]}];}});}
+                if(found){if(ctx.Rip-base>=0x10000000)++chains[{chain[0],chain[1],chain[2]}];else ++callers[{ctx.Rip-base,chain[0],chain[1],chain[2]}];}}});}
     ~SamplingProfiler(){if(!worker.joinable())return;stop=true;worker.join();timeEndPeriod(1);
         FILE *f=std::fopen(path.c_str(),"w");if(!f)return;
         const auto dump=[&](const char *name,auto &map){std::vector<std::pair<uint64_t,uint64_t>> v(map.begin(),map.end());
             std::sort(v.begin(),v.end(),[](auto a,auto b){return a.second>b.second;});
             std::fprintf(f,"## %s (%llu samples)\n",name,(unsigned long long)samples);
             for(size_t i=0;i<v.size() && i<100000;++i)std::fprintf(f,"%llx %llu\n",(unsigned long long)v[i].first,(unsigned long long)v[i].second);};
-        dump("host rva",host);{std::fprintf(f,"## system chains\n");for(const auto &[k,n]:chains)std::fprintf(f,"%llx %llx %llx %llu\n",(unsigned long long)k[0],(unsigned long long)k[1],(unsigned long long)k[2],(unsigned long long)n);}dump("guest pc",guest);dump("guest ra",caller);dump("outside guest pc",outside);
+        dump("host rva",host);{std::fprintf(f,"## system chains\n");for(const auto &[k,n]:chains)std::fprintf(f,"%llx %llx %llx %llu\n",(unsigned long long)k[0],(unsigned long long)k[1],(unsigned long long)k[2],(unsigned long long)n);}
+        {std::fprintf(f,"## callers\n");for(const auto &[k,n]:callers)std::fprintf(f,"%llx %llx %llx %llx %llu\n",(unsigned long long)k[0],(unsigned long long)k[1],(unsigned long long)k[2],(unsigned long long)k[3],(unsigned long long)n);}
+        dump("guest pc",guest);dump("guest ra",caller);dump("outside guest pc",outside);
         // Samples outside the executable, by module (the module bases move every run).
         std::map<std::string,uint64_t> modules;const auto base=uint64_t(GetModuleHandleW(nullptr));
         for(const auto &[rva,n]:host){if(rva<0x10000000)continue;HMODULE m=nullptr;char name[MAX_PATH]="?";
@@ -1807,10 +1809,12 @@ int main(int argc,char **argv) {
         SamplingProfiler profiler;
         if(const char *out=VP2S_ENV("VP2S_BOZO_PROFILE")){
             const char *from=VP2S_ENV("VP2S_BOZO_PROFILE_FROM");
-            auto previous=host.native.onFrame;
-            host.native.onFrame=[previous](uint64_t frame,const R5900Context *ctx){profileFrame=frame;profileContext=ctx;if(previous)previous(frame,ctx);};
+            // Started from the first frame, on the thread that runs the game: the window runs it beside its own (render) thread.
+            auto previous=host.native.onFrame;const std::string path=out;const uint64_t first=from?std::stoull(from):0;
+            host.native.onFrame=[previous,&profiler,path,first](uint64_t frame,const R5900Context *ctx){
+                if(!profiler.target)profiler.start(path.c_str(),first);
+                profileFrame=frame;profileContext=ctx;if(previous)previous(frame,ctx);};
             if(const char *until=VP2S_ENV("VP2S_BOZO_PROFILE_TO"))profiler.to=std::stoull(until);
-            profiler.start(out,from?std::stoull(from):0);
         }
 #endif
         if(const char *at=VP2S_ENV("VP2S_LOAD_STATE_AT")){

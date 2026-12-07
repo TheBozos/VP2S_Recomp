@@ -444,9 +444,11 @@ int main(int argc,char **argv){try{
             for(auto &v:b.vertices)v.rgba=0x80808080u;s.batches.push_back(b);   // the ground
             b.vertices[1].rgba=0x7f808080u;s.batches.push_back(b);              // mixed: receives
             for(auto &v:b.vertices)v.rgba=0x00808080u;b.material.colourMask=7u;s.batches.push_back(b);   // alpha masked: receives
-            std::vector<vp2s::NativeModelBatch> out;vp2s::nativeShadowExclusions(s,out);
+            std::vector<vp2s::NativeModelBatch> out;size_t used=0;vp2s::nativeShadowExclusions(s,out,used);
             using Op=bozo::render::Material::StencilOp;
-            check(out.size()==1 && out[0].vertices[0].rgba==0x7f808080u);
+            check(used==1 && out.size()==1 && out[0].vertices[0].rgba==0x7f808080u);
+            // A later picture reuses the entry: written over, not appended.
+            used=0;vp2s::nativeShadowExclusions(s,out,used);check(used==1 && out.size()==1 && out[0].vertices.size()==3);
             const auto &m=out[0].material;check(m.colourMask==0 && !m.depthWrite && !m.depthGreater && m.stencilOp==Op::Zero && !m.stencilClear && !m.stencilNotZero && !m.stencilPositive);
             shadowCases+=2;}
     }

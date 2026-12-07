@@ -482,15 +482,15 @@ std::vector<NativeShadowDraw> nativeShadowPass(const NativeModelSubmission &s,fl
     draws.push_back({dark,quad});
     return draws;
 }
-void nativeShadowExclusions(const NativeModelSubmission &s,std::vector<NativeModelBatch> &out){
+void nativeShadowExclusions(const NativeModelSubmission &s,std::vector<NativeModelBatch> &out,size_t &used){
     for(const auto &batch:s.batches){
         if(!(batch.material.colourMask&8u) || batch.vertices.empty())continue;   // leaves the frame's alpha alone
         bool below=true;for(const auto &v:batch.vertices)if((v.rgba>>24)>=0x80u){below=false;break;}
         if(!below)continue;
-        auto m=batch;m.material.colourMask=0;m.material.depthWrite=false;m.material.depthGreater=false;m.material.alphaBlend=false;
+        if(used==out.size())out.push_back(batch);else out[used]=batch;   // copy-assigned: the vertex storage is kept
+        auto &m=out[used++];m.material.colourMask=0;m.material.depthWrite=false;m.material.depthGreater=false;m.material.alphaBlend=false;
         m.material.stencilOp=bozo::render::Material::StencilOp::Zero;m.material.stencilClear=false;
         m.material.stencilNotZero=false;m.material.stencilPositive=false;
-        out.push_back(std::move(m));
     }
 }
 #ifdef _WIN32
@@ -677,7 +677,7 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
     // went here, over thousands of meshes of under 64 vertices). Each mesh keeps its own batches and shadow faces, joined
     // in mesh order afterwards: the submission is the same as one thread makes.
     struct MeshJob{unsigned i=0;uint32_t mesh=0,block=0,live=0,lookup=0;std::vector<std::array<float,2>> liveUv;
-        std::optional<AssetOrigin> origin;std::shared_ptr<const Pack> pack;std::shared_ptr<const Mesh> held;std::array<uint32_t,11> material{};
+        std::optional<AssetOrigin> origin;std::shared_ptr<const Pack> pack;std::shared_ptr<const Mesh> held;const Mesh *data=nullptr;std::array<uint32_t,11> material{};
         std::vector<bozo::render::Vertex> storage;};   // recycled storage for the mesh's batch
     struct MeshOut{std::vector<NativeModelBatch> batches;std::vector<bozo::render::Vertex> shadowIncrement,shadowDecrement;std::exception_ptr failure;};
     std::vector<MeshJob> jobs;jobs.reserve(count);
@@ -711,19 +711,21 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
             for(uint32_t at=model+0x60,k=0;k<count;++k){if(mesh-copy==at-model){live=mesh;lookup=at;break;}
                 const auto size=value<int16_t>(rt,at+4);if(size<=0)break;at+=uint32_t(size);}
             if(live)break;}
-        auto origin=live?assets.origin(lookup):meshOrigin;std::shared_ptr<const Pack> pack;std::shared_ptr<const Mesh> held;
+        // A pack's mesh is held by the job's pack (no count of its own: the counts of thousands of meshes a frame missed
+        // the cache); a generated one by `held`.
+        auto origin=live?assets.origin(lookup):meshOrigin;std::shared_ptr<const Pack> pack;std::shared_ptr<const Mesh> held;const Mesh *data=nullptr;
         // A mesh in a part the game freed but still draws (event 507: the event model one frame after its buffer's free).
         if(!origin && !live){const auto size=value<int16_t>(rt,lookup+4);
             if(size>0)origin=assets.retiredOrigin(lookup,uint32_t(size),rt->memory.hostPointer(lookup,uint32_t(size)));}
         if(origin){pack=packOf(*origin);const auto found=meshIn(pack,origin->offset);
             if(found==pack->end())throw std::runtime_error(std::format("native mesh not converted: {:x}/{}+{:x}",origin->disc,origin->part,origin->offset));
-            held=found->second;
+            data=found->second.get();
             if(live){
                 // The game animates the copy's UVs (maps 264..535: only V2-16 words differ): read them live.
                 const auto size=uint32_t(value<int16_t>(rt,lookup+4));std::vector<bool> moving(size/4+1,false);
-                for(const auto &s:held->sources)for(auto at:{s.normal,s.position})if(at!=UINT32_MAX)for(unsigned c=0;c<3;++c)if(at/4+c<moving.size())moving[at/4+c]=true;
+                for(const auto &s:data->sources)for(auto at:{s.normal,s.position})if(at!=UINT32_MAX)for(unsigned c=0;c<3;++c)if(at/4+c<moving.size())moving[at/4+c]=true;
                 const auto *disc=rt->memory.hostPointer(lookup,size);if(!disc)throw std::runtime_error("native working-copy disc mesh unmapped");
-                const auto uvs=nativeMeshUvSources(disc,size,held->vertices.size());liveUv.resize(uvs.size());
+                const auto uvs=nativeMeshUvSources(disc,size,data->vertices.size());liveUv.resize(uvs.size());
                 for(size_t k=0;k<uvs.size();++k){for(uint32_t b:{uvs[k].offset,uvs[k].offset+3})if(b/4<moving.size())moving[b/4]=true;
                     for(unsigned c=0;c<2;++c){const auto raw=value<uint16_t>(rt,live+uvs[k].offset+2*c);liveUv[k][c]=float(uvs[k].unsignedLane?int32_t(raw):int32_t(int16_t(raw)))/4096.f;}}
                 for(uint32_t at=0;at+4<=size;at+=4)if(!moving[at/4] && word(live+at)!=word(lookup+at))
@@ -745,7 +747,7 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
                 if((at==0xb4 || at==0xc4) && g->second.mesh->hasMaterial && (was^is)==0x00100000u)continue;
                 if(was!=is && shown++<6)detail+=std::format(" +{:x}: {:08x}->{:08x}",at,was,is);}
             if(shown)throw std::runtime_error(std::format("native generated mesh {:x} changed after publication:{}",mesh,detail));
-            held=g->second.mesh;
+            held=g->second.mesh;data=held.get();
             // An object whose model 219210 animates (battle colour element 171f20 / 47a910: the ring around the party;
             // battle ribbon 172b10 / 498940: positions and colours) writes the result into the working copy its iterator
             // (+644) names at +14 (one of +630 / +634), at the model's own mesh offsets, and the game sends that copy
@@ -759,10 +761,10 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
                     const auto *live=rt->memory.hostPointer(copy,bytes);if(!live)throw std::runtime_error("native working-copy generated mesh unmapped");
                     if(std::memcmp(live,now,bytes)){
                         std::vector<std::pair<uint32_t,uint32_t>> sections;for(const auto &[at,q]:g->second.sections)sections.push_back({copy+at,q});
-                        held=decodeGeneratedMesh(rt,sections);}}}}
-        const auto &m=*held;
+                        held=decodeGeneratedMesh(rt,sections);data=held.get();}}}}
+        const auto &m=*data;
         if(palette && (m.has(2) || m.has(4)) && !nativeBonePaletteBuilt(rt,palette))continue;
-        jobs.push_back(MeshJob{i,mesh,block,live,lookup,std::move(liveUv),origin,pack,std::move(held),material});   // m stays: the job holds the mesh
+        jobs.push_back(MeshJob{i,mesh,block,live,lookup,std::move(liveUv),origin,pack,std::move(held),data,material});   // m stays: the job holds the mesh
         if(m.hasMaterial)material=m.material;
         else if(origin && block>=0x40 && block-0x40!=mesh){const auto owner=assets.origin(block-0x40);if(owner && owner->disc==origin->disc && owner->part==origin->part){
             const auto other=meshIn(pack,owner->offset);if(other!=pack->end() && other->second->hasMaterial)material=other->second->material;}}
@@ -786,7 +788,7 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
     const auto meshBody=[&](MeshJob &job,MeshOut &o){
         const unsigned i=job.i;const uint32_t mesh=job.mesh,block=job.block,live=job.live,lookup=job.lookup;auto &liveUv=job.liveUv;
         const auto &origin=job.origin;const auto &pack=job.pack;auto material=job.material;(void)i;(void)live;(void)lookup;
-        const auto &m=*job.held;
+        const auto &m=*job.data;
         // A skinned mesh (2 / 4) whose bone palette the game never built (map 487: the buffer still holds a file read's
         // bytes): not drawn (user decision 2026-11-25).
         if(palette && (m.has(2) || m.has(4)) && !nativeBonePaletteBuilt(rt,palette))return;

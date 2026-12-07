@@ -11,7 +11,6 @@ If you see one of these and want the picture exactly as the PlayStation 2 showed
 | Where | What you see | Why | Status |
 |---|---|---|---|
 | Sunset cutscene skies (e.g. the scene with "Huh, looks like there's something left.") | Lighter slanted areas at the left and right of the sky, with straight edges | The game's haze leaves anything farther than a fixed depth untouched (treated as background). This sky lies right at that depth, so part of it gets the haze and part does not. In 4:3 the line only cuts the bottom-left corner; 16:9 shows more of the sky's far side. Measured 2026-12-06: the sky's depth runs from 28k to 89k against the cut at 32k (0x8000). | The game's own haze rule, shown more by the wider view (not yet compared with PCSX2 in this scene); no fix planned |
-| Battle: Direct Assault effect | A square may flash for a frame | Not yet found | Under investigation (needs a save state just before the attack) |
 
 ## By design
 
@@ -25,6 +24,7 @@ If you see one of these and want the picture exactly as the PlayStation 2 showed
 
 These looked wrong in 16:9 and are fixed. They are listed for anyone testing an older build.
 
+- White 4:3 square during a battle combo flash (Direct Assault, Over Attack), and the side HUD jumping to the centre while it shows (2026-12-07).
 - Square flash and right-side smear when a battle starts from the field (2026-12-06).
 - Puddles, crystals and screen distortions showing the picture stretched or cut (2026-12-06).
 - Battle shockwave and lens effects sampling the wrong part of the screen (2026-12-06).

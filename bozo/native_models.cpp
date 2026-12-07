@@ -63,6 +63,21 @@ void NativeModels::serialize(bozo::state::Archive &a){
         for(uint64_t i=0;i<n;++i){uint32_t at=0;st::io(a,at);auto m=std::make_shared<Mesh>();mesh(*m);auto &g=generated[at];g.mesh=std::move(m);st::io(a,g.bytes);}}
     else for(auto &[at,g]:generated){uint32_t key=at;st::io(a,key);Mesh copy=*g.mesh;mesh(copy);st::io(a,g.bytes);}
 }
+void NativeModels::serializeSections(bozo::state::Archive &a){
+    namespace st=bozo::state;
+    const auto n=st::count(a,generated.size());
+    if(a.loading() && n!=generated.size())throw std::runtime_error("native generated mesh sections: count differs from the saved meshes");
+    auto it=generated.begin();
+    for(uint64_t i=0;i<n;++i,++it){
+        uint32_t key=it->first;st::io(a,key);
+        if(key!=it->first)throw std::runtime_error("native generated mesh sections: mesh order differs from the saved meshes");
+        auto &g=it->second;Mesh m=*g.mesh;
+        const auto sections=st::count(a,g.sections.size());if(a.loading())g.sections.resize(sections);
+        for(auto &[at,q]:g.sections)st::fields(a,at,q);
+        st::fields(a,m.secondScroll,m.shell);st::pod(a,m.secondReflection);
+        const auto uvs=st::count(a,m.listedUv.size());if(a.loading())m.listedUv.resize(uvs);for(auto &e:m.listedUv)st::pod(a,e);
+        if(a.loading())g.mesh=std::make_shared<const Mesh>(std::move(m));}
+}
 namespace {
 struct Reader {
     std::vector<uint8_t> data;size_t at=0;
@@ -771,7 +786,9 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
             // (+644) names at +14 (one of +630 / +634), at the model's own mesh offsets, and the game sends that copy
             // (PCSX2 RAM: the copy holds the ring's colours, the model's lane stays 0). The copy is decoded as the
             // published mesh was, from the same sections.
-            if(const auto iterator=word(object+0x644);iterator>=0x100000 && iterator<0x2000000-0x18 && !(iterator&3)){
+            // (A state saved before the sections were saved has none: it draws the published mesh until the batcher
+            // publishes again.)
+            if(const auto iterator=word(object+0x644);!g->second.sections.empty() && iterator>=0x100000 && iterator<0x2000000-0x18 && !(iterator&3)){
                 const auto packets=word(iterator+0x14);
                 if(packets && (packets==word(object+0x630) || packets==word(object+0x634)) && !(packets&15) && packets>=0x100000 && packets<0x2000000-0x68
                    && word(packets+0x34)==count && word(packets+0x60)==word(model+0x60) && word(packets+0x64)==word(model+0x64)){

@@ -23,6 +23,18 @@ std::vector<UiPlace> UiAnchors::shifts(const std::vector<UiBox> &input,float gam
     // Backdrops: from edge to edge (2 % slack), stretched; out of the clusters.
     for(size_t i=0;i<boxes.size();++i)if(!boxes[i].empty() && boxes[i].x0-origin<=gameWidth*0.02f && boxes[i].x1-origin>=gameWidth*0.98f){
         out[i].scale=displayWidth/gameWidth;boxes[i]={};}
+    // A backdrop drawn as columns (a battle flash: 18 additive strips 32 pixels wide, 0..576): boxes of one height
+    // that tile from edge to edge without a gap are stretched each. Left in the clusters, the flash stayed a 4:3 box
+    // and every HUD piece over it lost its side.
+    {std::vector<size_t> order;for(size_t i=0;i<boxes.size();++i)if(!boxes[i].empty() && boxes[i].x1-boxes[i].x0<gameWidth*0.98f)order.push_back(i);
+     std::sort(order.begin(),order.end(),[&](size_t a,size_t b){const auto &p=boxes[a],&q=boxes[b];
+         return p.y0!=q.y0?p.y0<q.y0:p.y1!=q.y1?p.y1<q.y1:p.x0<q.x0;});
+     for(size_t s=0;s<order.size();){size_t e=s+1;float reach=boxes[order[s]].x1;
+         while(e<order.size() && boxes[order[e]].y0==boxes[order[s]].y0 && boxes[order[e]].y1==boxes[order[s]].y1 && boxes[order[e]].x0<=reach+1){
+             reach=std::max(reach,boxes[order[e]].x1);++e;}
+         if(e-s>1 && boxes[order[s]].x0-origin<=gameWidth*0.02f && reach-origin>=gameWidth*0.98f)
+             for(size_t k=s;k<e;++k){out[order[k]].scale=displayWidth/gameWidth;boxes[order[k]]={};}
+         s=e;}}
     // Clusters: pieces whose boxes overlap (or nearly touch) belong together.
     std::vector<size_t> parent(boxes.size());std::iota(parent.begin(),parent.end(),0);
     const auto root=[&](size_t i){while(parent[i]!=i)i=parent[i]=parent[parent[i]];return i;};

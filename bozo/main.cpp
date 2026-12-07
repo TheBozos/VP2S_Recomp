@@ -637,6 +637,8 @@ public:
     vp2s::NativeScreenRects &nativeScreenRects()override{return screenRects;}
     void drawNativeScreenRect(const vp2s::NativeScreenRect &rect)override{flushDeferredModels();
         if(!scene.frameTarget())throw std::runtime_error("native screen rectangle has no source frame");
+        if(VP2S_ENV("VP2S_BOZO_TRACE_ORDER"))std::fprintf(stderr,"[vp2s:order] frame %llu screen rect x %g..%g source width %g fan %d wipe %d alpha %llx\n",
+            static_cast<unsigned long long>(native.framesEnded()),double(rect.x),double(rect.right),double(rect.sourceWidth),int(rect.fan),int(rect.wipe),static_cast<unsigned long long>(rect.alpha));
         bozo::render::Material material;material.textured=false;material.alphaTest=true;
         material.blend=bozo::render::Material::Blend::Alpha;
         if(rect.alpha!=0x44){   // the fade's own ALPHA_2 (+f4: e.g. 0x148, Cs As + Cd)
@@ -784,6 +786,9 @@ public:
     // no depth write (its ZBUF_1 has ZMSK).
     void drawNativeFlare(const std::vector<bozo::render::Vertex> &vertices)override{flushDeferredModels();
         if(vertices.empty())return;
+        if(VP2S_ENV("VP2S_BOZO_TRACE_ORDER")){const auto box=vp2s::uiBox(vertices.data(),vertices.size());
+            std::fprintf(stderr,"[vp2s:order] frame %llu flare %zu vertices x %g..%g y %g..%g rgba %08x\n",static_cast<unsigned long long>(native.framesEnded()),vertices.size(),
+                double(box.x0),double(box.x1),double(box.y0),double(box.y1),vertices[0].rgba);}
         bozo::render::Material material;material.textured=false;material.alphaBlend=true;material.blend=bozo::render::Material::Blend::Alpha;material.gsBlend=true;
         material.blendA=0;material.blendB=2;material.blendC=0;material.blendD=1;material.depthTest=false;material.depthWrite=false;material.alphaTest=false;
         // Untextured (PRIM TME 0): the GS writes the vertex RGB as it is. Without directColour the shader scaled it as a
@@ -1634,9 +1639,30 @@ struct SamplingProfiler{
         std::fprintf(f,"## modules\n");for(const auto &[name,n]:modules)std::fprintf(f,"%s %llu\n",name.c_str(),(unsigned long long)n);
         std::fclose(f);}
 };
+// A crash prints where it happened (offsets from the executable's base, for nm) and the guest PC/RA last
+// published, then lets Windows end the process as before.
+LONG WINAPI reportCrash(EXCEPTION_POINTERS *info){
+    const auto base=uint64_t(GetModuleHandleW(nullptr));const auto *record=info->ExceptionRecord;
+    const auto rva=[&](uint64_t address){return address-base;};
+    std::fprintf(stderr,"[vp2s:crash] exception %08lx at exe+%llx",record->ExceptionCode,(unsigned long long)rva(uint64_t(record->ExceptionAddress)));
+    if(record->ExceptionCode==EXCEPTION_ACCESS_VIOLATION && record->NumberParameters>=2)
+        std::fprintf(stderr," (%s %llx)",record->ExceptionInformation[0]==1?"write":"read",(unsigned long long)record->ExceptionInformation[1]);
+    if(const auto *c=profileContext.load())std::fprintf(stderr," guest pc %x ra %x",c->pc,c->r[31].uw[0]);
+    std::fprintf(stderr,"\n[vp2s:crash] callers:");
+    CONTEXT u=*info->ContextRecord;
+    for(int depth=0;depth<12;++depth){DWORD64 image=0;const auto *entry=RtlLookupFunctionEntry(u.Rip,&image,nullptr);
+        if(!entry){u.Rip=*reinterpret_cast<DWORD64 *>(u.Rsp);u.Rsp+=8;}
+        else{void *data=nullptr;DWORD64 frame=0;RtlVirtualUnwind(UNW_FLAG_NHANDLER,image,u.Rip,const_cast<PRUNTIME_FUNCTION>(entry),&u,&data,&frame,nullptr);}
+        if(!u.Rip)break;std::fprintf(stderr," exe+%llx",(unsigned long long)rva(u.Rip));}
+    std::fprintf(stderr,"\n");std::fflush(stderr);
+    return EXCEPTION_CONTINUE_SEARCH;
+}
 }
 #endif
 int main(int argc,char **argv) {
+#ifdef _WIN32
+    SetUnhandledExceptionFilter(reportCrash);
+#endif
     bozo::host::FreeOptions options;
     options.elf=std::string(VP2S_BOZO_IMAGES)+"/main.elf";
     options.frames=1; options.stallFields=120; options.printGameOutput=true;
@@ -1792,6 +1818,7 @@ int main(int argc,char **argv) {
                 step("depth probes");if(!a.loading() || !a.atEnd())host.depthProbes.serialize(a);
                 step("scene");host.scene.serialize(a,&dispatcher.runtime());
                 step("debug fonts");host.fonts.serialize(a,host.textures);
+                step("model sections");if(!a.loading() || !a.atEnd())host.models.serializeSections(a);
                 step("done");},
             [&]{for(auto why:{host.dbc->unsaveable(),host.sprites.unsaveable(),host.windows.unsaveable(),host.uiTexts.unsaveable(),host.scene.unsaveable()})
                     if(!why.empty())return why;

@@ -129,6 +129,9 @@ public:
     // Save states: the generated meshes (told once, at publication) are saved; the
     // disc packs are an immutable cache of converted disc files and stay.
     void serialize(bozo::state::Archive &);
+    // Added after the first states (at the end of VP2S's section): each generated mesh's sections (the working-copy
+    // decode needs them) and the mesh fields added since serialize's layout. An older state keeps them empty.
+    void serializeSections(bozo::state::Archive &);
 };
 class ModelOwner {
 public:

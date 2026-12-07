@@ -14,6 +14,7 @@
 #include <mutex>
 #include <span>
 #include <thread>
+#include <tuple>
 #include <algorithm>
 #include <chrono>
 #include <bit>
@@ -481,23 +482,6 @@ std::vector<NativeShadowDraw> nativeShadowPass(const NativeModelSubmission &s,fl
     for(unsigned i=0;i<6;++i){quad[i].x=2048-width/2+xy[i][0]*width;quad[i].y=2048-height/2+xy[i][1]*height;quad[i].rgba=0x3f000000u;}
     draws.push_back({dark,quad});
     return draws;
-}
-NativeDestinationAlphaPass nativeDestinationAlphaPass(const NativeModelSubmission &s,float width,float height){
-    if(!s.destinationAlpha || s.batches.empty())throw std::runtime_error("native destination alpha pass without its model");
-    if(!(width>=1 && height>=1 && width<=2048 && height<=2048))throw std::runtime_error("native destination alpha pass target outside bounds");
-    NativeDestinationAlphaPass pass;pass.coverage=s.batches;bool first=true;
-    for(auto &b:pass.coverage){auto &m=b.material;m.colourMask=0;m.depthWrite=false;m.blend=bozo::render::Material::Blend::Opaque;m.alphaBlend=false;
-        m.gsBlend=false;m.frameAlpha=false;m.fog=false;m.alphaTest=false;m.stencilOp=bozo::render::Material::StencilOp::IncrementWrap;
-        m.stencilClear=first;m.stencilNotZero=false;m.stencilPositive=false;first=false;}
-    // The colour's alpha passes the object's alpha test (GREATER 0); ALPHA 0x44 with FIX unused; DATE with DATM 1.
-    if(!(s.destinationAlphaColour>>24))throw std::runtime_error("native destination alpha colour fails its alpha test");
-    bozo::render::Material dark;dark.textured=false;dark.depthTest=false;dark.depthWrite=false;dark.alphaTest=false;dark.stencilPositive=true;
-    dark.blend=bozo::render::Material::Blend::Alpha;dark.gsBlend=true;dark.blendA=0;dark.blendB=1;dark.blendC=0;dark.blendD=1;dark.blendFix=0x80;
-    dark.destinationAlpha=bozo::render::Material::DestinationAlpha::Set;dark.frameAlpha=true;
-    const float xy[6][2]={{0,0},{1,0},{0,1},{1,0},{1,1},{0,1}};std::vector<bozo::render::Vertex> quad(6);
-    for(unsigned i=0;i<6;++i){quad[i].x=2048-width/2+xy[i][0]*width;quad[i].y=2048-height/2+xy[i][1]*height;quad[i].rgba=s.destinationAlphaColour;}
-    pass.darkening={dark,std::move(quad)};
-    return pass;
 }
 void nativeShadowExclusions(const NativeModelSubmission &s,std::vector<NativeModelBatch> &out,size_t &used){
     for(const auto &batch:s.batches){
@@ -1539,23 +1523,42 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
         out.shadowDecrement.insert(out.shadowDecrement.end(),o.shadowDecrement.begin(),o.shadowDecrement.end());}
     // The object's GS header (A+D pairs sent before its meshes: FBA_1 at +340, TEST_1 at +350). TEST 0x5c00d (the
     // flattened character shadows, class 154dc0) sets DATE with DATM 1: a pixel takes the draw only while its frame alpha
-    // has bit 7 set, and the draw writes As (0x3f) there, so each receiving pixel darkens once however many triangles cover
-    // it (PCSX2 GS dump of event 481: TEXFLUSH, CLAMP, FBA 0, TEST, ALPHA 0x44, ZBUF ZMSK, TEX0, then the black strips).
+    // has bit 7 set, and the draw writes As (below 0x80) there, so each receiving pixel takes the first fragment over it,
+    // however many triangles cover it (PCSX2 GS dump of event 481: TEXFLUSH, CLAMP, FBA 0, TEST, ALPHA 0x44, ZBUF ZMSK,
+    // TEX0, then black strips of alpha 0x3f; events 470/471/474: textured strips of rgba 0x40000000, the texture's alpha
+    // cutting cloaks and hair out). The stencil's FirstOnly gives that order within the object; a later object's batches
+    // read the frame's alpha it left.
     if(!out.batches.empty() && word(object+0x348)==0x4a && word(object+0x358)==0x47 && (word(object+0x350)&0x4000)){
-        const auto test=word(object+0x350);bool constant=true;uint32_t colour=0;
+        using Material=bozo::render::Material;
+        const auto test=word(object+0x350);bool below=true;
         for(const auto &b:out.batches){const auto &m=b.material;
-            if(m.textured || !m.alphaBlend || !m.gsBlend || m.blendA!=0 || m.blendB!=1 || m.blendC!=0 || m.blendD!=1 || b.vertices.empty()){constant=false;break;}
-            if(&b==&out.batches.front())colour=b.vertices.front().rgba;
-            for(const auto &v:b.vertices)if(v.rgba!=colour){constant=false;break;}}
-        if(test!=0x5c00d || word(object+0x340)!=0 || !constant || shadowClass || deferUntil)
-            throw std::runtime_error(std::format("unported native destination alpha test (object {:x} class {:x} TEST {:x} FBA {:x})",object,cls,test,word(object+0x340)));
-        out.destinationAlpha=true;out.destinationAlphaColour=colour;
+            // Every alpha the object writes stays below 0x80: the vertex alpha, or the texel's scaled by it (At * Av >> 7,
+            // At up to 0xff) under Modulate.
+            const bool vertexOnly=!m.textured || !m.textureAlpha,modulate=m.textured && m.textureAlpha && m.textureFunction==Material::TextureFunction::Modulate;
+            if(!m.alphaBlend || !m.gsBlend || m.blendA!=0 || m.blendB!=1 || m.blendC!=0 || m.blendD!=1 || !(vertexOnly || modulate)){below=false;break;}
+            for(const auto &v:b.vertices)if((v.rgba>>24)>(vertexOnly?0x7fu:0x40u)){below=false;break;}}
+        if(test!=0x5c00d || word(object+0x340)!=0 || !below || shadowClass || deferUntil)
+            throw std::runtime_error(std::format("unported native destination alpha test (object {:x} class {:x} TEST {:x} FBA {:x} below {} shadow {} defer {})",object,cls,test,word(object+0x340),below,shadowClass,bool(deferUntil)));
+        bool first=true;
+        for(auto &b:out.batches){auto &m=b.material;
+            // TEST 0x5c00d: ATE GREATER 0, DATE DATM 1, ZTE GEQUAL; ZBUF ZMSK keeps the depth.
+            m.alphaTest=true;m.alphaFunc=Material::AlphaFunc::Greater;m.alphaRef=0;m.depthTest=true;m.depthGreater=false;m.depthWrite=false;
+            m.destinationAlpha=Material::DestinationAlpha::Set;m.frameAlpha=true;
+            m.stencilOp=Material::StencilOp::FirstOnly;m.stencilClear=first;m.stencilNotZero=false;m.stencilPositive=false;m.stencilDepthFail=false;first=false;}
+        out.destinationAlpha=true;
     }
     // The title screen (pack 21551000, part 1): its sky (+50, +42450) and ground (the untextured meshes of +44250, whose
     // textured ones are the logo) end just past the 4:3 frame: widescreen stretches them, over a backdrop of the first
     // sky (+42450, drawn first) stretched further, so the ground's translucent edge never blends over the empty frame.
     if(const auto o=assets.origin(model-0x10,0x70);o && o->kind==AssetOrigin::Kind::Part && o->disc==0x21551000 && o->part==1)
         for(auto &b:out.batches){b.stretch=o->offset==0x50 || o->offset==0x42450 || (o->offset==0x44250 && !b.texture);b.backdrop=o->offset==0x42450;}
+    if(VP2S_ENV("VP2S_BOZO_EFFECT_LOG") && !out.batches.empty() && word(object+0x348)==0x4a && word(object+0x358)==0x47){
+        // One line per object and header: destination alpha test (DATE), FBA 1 receivers, and TEST values other than the
+        // usual 0x5000d (0x50000 = no alpha test, which the native batches do not take yet).
+        const auto test=word(object+0x350),fba=word(object+0x340);
+        if(test!=0x5000d || fba){static std::mutex lock;static std::set<std::tuple<uint32_t,uint32_t,uint32_t>> seen;std::lock_guard g(lock);
+            if(seen.insert({object,test,fba}).second)std::fprintf(stderr,"[vp2s:effects] object=%x class=%x TEST=%x FBA=%x batches=%zu%s\n",object,cls,test,fba,out.batches.size(),out.destinationAlpha?" date":"");}
+    }
     if(traceModels && shadowClass){
         std::fprintf(stderr,"[vp2s:shadow] object=%x light=%.4f,%.4f,%.4f faces=%zu/%zu\n",object,shadowLight[0],shadowLight[1],shadowLight[2],out.shadowIncrement.size()/3,out.shadowDecrement.size()/3);
         for(unsigned c=0;c<4;++c)std::fprintf(stderr,"[vp2s:shadow]  top col%u %.3f %.3f %.3f %.3f flat col%u %.3f %.3f %.3f %.3f\n",c,matrix[4*c],matrix[4*c+1],matrix[4*c+2],matrix[4*c+3],

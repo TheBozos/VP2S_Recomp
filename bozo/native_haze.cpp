@@ -2,7 +2,11 @@
 #include "native_cast.h"
 #include "native_haze.h"
 #include "bozo/ee/dispatcher.h"
+#include "native_env.h"
 #include <bit>
+#include <cstdio>
+#include <mutex>
+#include <set>
 #include <cmath>
 #include <cstring>
 #include <format>
@@ -177,6 +181,8 @@ NativeHaze nativeHaze(Runtime *rt,const NativeScene &scene,uint32_t object){
         }
     }
     if(covered!=height)throw std::runtime_error("native haze tiles do not cover the frame");
+    if(VP2S_ENV("VP2S_BOZO_EFFECT_LOG")){static std::mutex lock;static std::set<uint64_t> seen;std::lock_guard g(lock);
+        if(seen.insert(uint64_t(object)<<8|unsigned(shift)).second)std::fprintf(stderr,"[vp2s:effects] haze object=%x shift=%d\n",object,int(shift));}
     return haze;
 }
 void drawHaze(const NativeHaze &haze){

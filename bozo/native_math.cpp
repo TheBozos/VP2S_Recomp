@@ -1086,9 +1086,14 @@ std::array<float,4> program0Projection(const FlareProjection &state,const char *
         float p[4];
         for(unsigned i=0;i<4;++i)
             p[i]=pairSum(pairSum(pairSum(pairProduct(state.rows[0][i],state.v[0]),pairProduct(state.rows[1][i],state.v[1])),pairProduct(state.rows[2][i],state.v[2])),pairProduct(state.rows[3][i],state.v[3]));
-        if((std::bit_cast<uint32_t>(p[3])&0x7fffffff)==0)throw std::runtime_error(std::format("native {} projection has zero depth",what));
-        volatile float q=1.f/p[3];const auto reciprocal=pairNormal(q);
-        for(unsigned i=0;i<3;++i)result[i]=pairProduct(p[i],reciprocal);result[3]=pairProduct(1.f,reciprocal);
+        // A point on the eye plane (w = 0: the pair after the Lost Forest card load) divides by zero. The
+        // VU's DIV then gives Q = +-max float (sign of 1 xor w), and its MUL clamps an overflowing product to
+        // +-max float (the VU has no infinity): those are the values the game reads back.
+        const bool onEyePlane=(std::bit_cast<uint32_t>(p[3])&0x7fffffff)==0;
+        volatile float q=onEyePlane?std::copysign(std::numeric_limits<float>::max(),p[3]):1.f/p[3];const auto reciprocal=pairNormal(q);
+        const auto vuProduct=[](float a,float b){const float x=pairProduct(a,b);
+            return std::isinf(x)?std::copysign(std::numeric_limits<float>::max(),x):x;};
+        for(unsigned i=0;i<3;++i)result[i]=vuProduct(p[i],reciprocal);result[3]=pairProduct(1.f,reciprocal);
         for(float x:result)if(!std::isfinite(x))throw std::runtime_error(std::format("native {} projection overflow",what));
     }
     return result;

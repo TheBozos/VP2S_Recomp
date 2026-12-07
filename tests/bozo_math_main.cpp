@@ -1937,10 +1937,13 @@ int main(int argc,char **argv){try{
                     c.r[3].uw[0]=which==3?stack+0x2c0:stack+0x2d0;vp2s::nativeMathInstruction(rt.memory.flat(),&c,&rt,0x256188);
                 }
             }catch(const std::runtime_error &){rejected=true;}
-            check(rejected);
+            // Zero depth (3) is the VU's division by zero, not a rejection: Q = +max float, products clamped.
+            if(which==3){check(!rejected);float out[4];std::memcpy(out,rt.memory.hostPointer(stack+0x2c0,16),16);
+                for(float x:out)check(x==std::numeric_limits<float>::max());}
+            else check(rejected);
         }
     }
-    std::printf("%u flare projection cases and 5 rejections passed\n",flareCases);
+    std::printf("%u flare projection cases, 4 rejections and a zero depth passed\n",flareCases);
     // Two-point projection (mod001 2dfeb8, block 2e0184): rows SP+120 loaded once
     // as program 0's column registers, then two projections of SP+160 to SP+170
     // with the point rewritten in between (FPU code); ps2f oracle.
@@ -2001,10 +2004,13 @@ int main(int argc,char **argv){try{
                 else{rowsLoad();c.r[3].uw[0]=stack+0x160;vp2s::nativeMathInstruction(rt.memory.flat(),&c,&rt,0x2e0248);
                     c.r[3].uw[0]=stack+0x170;vp2s::nativeMathInstruction(rt.memory.flat(),&c,&rt,0x2e0260);}
             }catch(const std::runtime_error &){rejected=true;}
-            check(rejected);
+            // Zero depth (5, the eye-plane point after the Lost Forest card load): the VU's division by zero.
+            if(which==5){check(!rejected);float out[4];std::memcpy(out,rt.memory.hostPointer(stack+0x170,16),16);
+                for(float x:out)check(x==std::numeric_limits<float>::max());}
+            else check(rejected);
         }
     }
-    std::printf("%u pair projection cases and 6 rejections passed\n",pairCases);
+    std::printf("%u pair projection cases, 5 rejections and a zero depth passed\n",pairCases);
     // Exponential ramp (mod001 2df060, block 2df0e8): 256 entries of
     // FTOI0(min(vf24*(1-1/e(x)).xyz | vf24.w/e(x.w), 255)) with the 13-term series
     // of 3578b0; independent ps2f oracle, all inputs read from RAM at 2df384.

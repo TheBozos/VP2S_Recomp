@@ -160,7 +160,12 @@ int main(int argc,char **argv){try{
         rejectUploader([](R5900Context &u){u.r[5].ud[0]=2;});                                  // another job type
         rejectUploader([&](R5900Context &){put(r,uploader,0x165b40u);});put(r,uploader,0x165630u);   // another class
         rejectUploader([&](R5900Context &){put(r,buffer,0x12345u);});put(r,buffer,0x534946u);        // not a FIS file
-        now.assets.overwrite(buffer,now.decoded.size());rejectUploader([](R5900Context &){});           // no decoded provenance
+        now.assets.overwrite(buffer,now.decoded.size());
+        // A freed file (no provenance) whose header still names the entry's published file: the PS2 uploads the
+        // same bytes, so the publication is kept (the field sword hit in the Royal Underground Path).
+        {auto u=submit(0);check(vp2s::nativeTextureUploaderInstruction(&u,&r,0x443238)==true);
+            const auto image=now.textures.imageAsset(uploader+0x10a8);check(image && image->key.index==1);++cases;}
+        now.textures.releaseImage(uploader+0x10a8);rejectUploader([](R5900Context &){});                // no provenance, never published
         check(vp2s::nativeTextureUploaderInstruction(nullptr,&r,0x443200)==std::nullopt);
         std::printf("%u texture-uploader publications and rejections\n",cases);}
     // Camp menu image loader 167368 (45e870 after its two patched enqueues,

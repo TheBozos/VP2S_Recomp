@@ -248,9 +248,16 @@ std::optional<bool> nativeTextureUploaderInstruction(R5900Context *c,Runtime *rt
         if(!image){textures->nativeTextures().releaseImage(entry);continue;}
         const auto header=(image+0x7f)&~0x7fu;record(rt,header,0x20);
         const auto origin=assets->nativeAssets().origin(header);
+        const TextureKey key{read<uint32_t>(rt,header+0x14),read<uint32_t>(rt,header+0x18)};
+        // The owner can free the file in the frame before this last upload (the field sword hit in the Royal
+        // Underground Path: freed by 1204c8, uploaded once more). A free leaves the bytes in place, so the PS2
+        // uploads the same picture: keep the entry's publication when the freed header still names its file.
+        if(!origin && read<uint32_t>(rt,header)==0x534946)
+            if(const auto kept=textures->nativeTextures().imageAsset(entry);kept && kept->key==key)continue;
         if(!origin || origin->kind!=AssetOrigin::Kind::Part || read<uint32_t>(rt,header)!=0x534946)
-            throw std::runtime_error(std::format("native texture uploader entry {} has no decoded FIS file (image {:x})",k,image));
-        textures->nativeTextures().publishImage(entry,{read<uint32_t>(rt,header+0x14),read<uint32_t>(rt,header+0x18)});
+            throw std::runtime_error(std::format("native texture uploader entry {} has no decoded FIS file (image {:x}: {}, magic {:08x})",k,image,
+                !origin?"no asset origin":std::format("disc file {:x} offset {:x}",origin->disc,origin->offset),read<uint32_t>(rt,header)));
+        textures->nativeTextures().publishImage(entry,key);
     }
     c->r[8].ud[0]=0;c->r[4].sd[0]=int32_t(object);
     return true; // The patched call enters the real completion 443190 with the uploader.

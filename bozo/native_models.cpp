@@ -513,14 +513,19 @@ public:
     // fn(k) for every k below n, on the workers and this thread; fn must not throw.
     // A frame hands them a model at a time (126 in the Bergen cutscene's drawn frames). A sleeping thread takes tens of
     // microseconds to wake on Windows, so after a model the workers spin a little for the next one (kSpinCycles, then
-    // sleep: an idle game leaves the cores free), and this thread spins for them to finish.
+    // sleep: an idle game leaves the cores free), and this thread spins until every mesh is done.
+    // It waits for the meshes, not for the workers: a worker the system has not run yet (asleep, or its core given to
+    // another program) takes none and costs nothing. Waiting for each worker to come by made every model wait for the
+    // slowest wake-up, 126 times a drawn frame on a busy PC.
     void run(size_t n,const std::function<void(size_t)> &fn){
-        job=&fn;total=n;next.store(0);active.store(unsigned(threads.size()));
-        generation.fetch_add(1);   // sequentially consistent: publishes the job, and orders against `sleeping` (loop)
+        if(n>kField){for(size_t k=0;k<n;++k)fn(k);return;}
+        const uint64_t gen=generation.load()+1;
+        job=&fn;done.store(0);
+        ticket.store((gen&kGenerationMask)<<40|uint64_t(n)<<20);   // this run's meshes from 0 (published before the generation)
+        generation.store(gen);   // sequentially consistent: orders against `sleeping` (loop)
         if(sleeping.load()){std::lock_guard l(lock);wake.notify_all();}
-        work(fn,n);
-        for(unsigned spin=0;active.load()!=0;++spin){if(spin<4096)_mm_pause();else std::this_thread::yield();}
-        job=nullptr;}
+        work(gen);
+        for(unsigned spin=0;done.load()!=n;++spin){if(spin<4096)_mm_pause();else std::this_thread::yield();}}
 private:
     MeshWorkers(){
         const unsigned cores=std::thread::hardware_concurrency();unsigned n=cores>=8?3:cores>=4?1:0;
@@ -530,16 +535,24 @@ private:
             SetThreadPriority(GetCurrentThread(),2);   // THREAD_PRIORITY_HIGHEST: the game thread waits for them
 #endif
             loop();});}
-    void work(const std::function<void(size_t)> &fn,size_t n){for(size_t k;(k=next.fetch_add(1))<n;)fn(k);}
+    // Takes the run's meshes one at a time while `gen` is still the run. The ticket holds the run's generation, its
+    // mesh count and the next mesh: a worker late for its run (the next one already set up) takes nothing, and the job
+    // is read only once a mesh of its run is held (that run cannot end before the mesh is done).
+    static constexpr uint64_t kField=(1u<<20)-1,kGenerationMask=(1u<<24)-1;
+    void work(uint64_t gen){
+        for(uint64_t t=ticket.load();;){
+            if((t>>40)!=(gen&kGenerationMask) || (t&kField)>=((t>>20)&kField))return;
+            if(!ticket.compare_exchange_weak(t,t+1))continue;
+            (*job)(size_t(t&kField));done.fetch_add(1);t=ticket.load();}}
     static constexpr uint64_t kSpinCycles=400000;   // ~0.1 ms of time-stamp counter
     void loop(){uint64_t seen=0;
         for(;;){
             for(const auto start=__rdtsc();generation.load()==seen && __rdtsc()-start<kSpinCycles;)_mm_pause();
             if(generation.load()==seen){std::unique_lock l(lock);++sleeping;wake.wait(l,[&]{return generation.load()!=seen;});--sleeping;}
-            seen=generation.load();work(*job,total);active.fetch_sub(1);}}
+            seen=generation.load();work(seen);}}
     std::vector<std::thread> threads;std::mutex lock;std::condition_variable wake;
-    const std::function<void(size_t)> *job=nullptr;size_t total=0;std::atomic<size_t> next{0};
-    std::atomic<unsigned> active{0},sleeping{0};std::atomic<uint64_t> generation{0};
+    const std::function<void(size_t)> *job=nullptr;std::atomic<uint64_t> ticket{0};std::atomic<size_t> done{0};
+    std::atomic<unsigned> sleeping{0};std::atomic<uint64_t> generation{0};
 };
 // Batch vertex storage, recycled: a model's batches were allocated on the mesh workers and freed after the draw, every
 // frame (malloc and free ~4% of the game thread, slot0). A drawn model gives its batches' storage back, and the next

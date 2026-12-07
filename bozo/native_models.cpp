@@ -1150,18 +1150,20 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
                     for(unsigned c=0;c<3;++c)factor[c]+=l.colour[c]*diffuse+l.colour[c]*specular;}
             }
             return factor;};
-        // The most common mesh (63% of slot0's vertices): light mode 0 (the factor is the object colour), no skinning,
-        // editable or live source, point or spot light, UV routine (20 26 36 40; 48's scroll is added as below), second pass,
-        // projector or shell. Four vertices at a time, each lane doing the scalar loop's operations in its order (the
-        // transforms as apply: 0 + m0 x + m1 y + m2 z + m3 1; the clamps as std::clamp, compares and selects), so the same
-        // bits. Anything it does not expect (a non-finite value, the light diagnostic) leaves it to the scalar loop, from
+        // The common meshes (about 95% of slot0's vertices): light mode 0 (the factor is the object colour) or 1 (four
+        // directional lights), unskinned or skinned (2 or 4), and no editable or live source, point or spot light, UV
+        // routine (20 26 36 40; 48's scroll is added as below), second pass, projector or shell. Four vertices at a time,
+        // each lane doing the scalar loop's operations in its order (the transforms as apply: 0 + m0 x + m1 y + m2 z + m3 1;
+        // the bones as skinned, one vertex's components as lanes; the clamps as std::clamp, compares and selects), so the
+        // same bits. Anything it does not expect (a non-finite value, the light diagnostic) leaves it to the scalar loop, from
         // the start: the same results and the same errors.
         static const bool lightDiagnostic=VP2S_ENV("VP2S_BOZO_DEBUG_LIGHT_OBJECT")!=nullptr;
         const auto plainVertices=[&]()->bool{
-            if(material[4]!=0 || skin2 || skin4 || editable || pointLights || !spots.empty() || has20 || has26 || has36 || has40 ||
+            if(material[4]>1 || editable || pointLights || !spots.empty() || has20 || has26 || has36 || has40 ||
                !liveUv.empty() || secondPass || projector || shellRoutine || lightDiagnostic)return false;
             for(const float f:objectColour)if(!std::isfinite(f))return false;
             const size_t count=m.vertices.size();if(!count)return true;
+            const bool lit1=material[4]==1,plain4=lit1 && plainFourthLight();
             projected.resize(count);outside.resize(count);nearSide.resize(count);
             const __m128 zero=_mm_setzero_ps(),one=_mm_set1_ps(1.0f),sign=_mm_set1_ps(-0.0f),exponent=_mm_castsi128_ps(_mm_set1_epi32(0x7f800000));
             __m128 sm[4][4],gm[4][4];
@@ -1177,11 +1179,38 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
             const bool fog=mat.fog;const __m128 fog0=_mm_set1_ps(camera->fog[0]),fog1=_mm_set1_ps(camera->fog[1]),f255=_mm_set1_ps(255.0f);
             float lim[4];for(unsigned c=0;c<4;++c)lim[c]=limit[c]>0?std::min(limit[c],255.0f):255.0f;
             const __m128 colourFactor=_mm_loadu_ps(objectColour.data()),colourLimit=_mm_loadu_ps(lim);
+            // Mode 1's light terms, one register per light and channel; the fourth dot is raw with the plain fourth light.
+            __m128 ld[4][3],lc[4][3],la[3];
+            for(unsigned l=0;l<4;++l)for(unsigned c=0;c<3;++c){ld[l][c]=_mm_set1_ps(directions[l][c]);lc[l][c]=_mm_set1_ps(colours[l][c]);}
+            for(unsigned c=0;c<3;++c)la[c]=_mm_set1_ps(ambient[c]);
+            const auto boneOf=[&](int32_t address)->const float *{
+                if(address<0x290 || ((address-0x290)&3) || uint32_t((address-0x290)/4)>=boneCount)return nullptr;return bone(uint32_t((address-0x290)/4)).data();};
+            // The skinned lambda's transform, the components as lanes: m[c] x0 + m[4+c] x1 + m[8+c] x2 + m[12+c] w.
+            const auto bone4=[](const float *mtx,__m128 q,float w){
+                __m128 r=_mm_mul_ps(_mm_loadu_ps(mtx),_mm_shuffle_ps(q,q,0x00));r=_mm_add_ps(r,_mm_mul_ps(_mm_loadu_ps(mtx+4),_mm_shuffle_ps(q,q,0x55)));
+                r=_mm_add_ps(r,_mm_mul_ps(_mm_loadu_ps(mtx+8),_mm_shuffle_ps(q,q,0xaa)));return _mm_add_ps(r,_mm_mul_ps(_mm_loadu_ps(mtx+12),_mm_set1_ps(w)));};
+            alignas(16) float ps[4][4],ns[4][4];
             for(size_t k0=0;k0<count;k0+=4){
                 const unsigned lanes=unsigned(std::min<size_t>(4,count-k0));
-                const auto &v0=m.vertices[k0],&v1=m.vertices[k0+std::min(1u,lanes-1)],&v2=m.vertices[k0+std::min(2u,lanes-1)],&v3=m.vertices[k0+lanes-1];
-                const __m128 x=_mm_setr_ps(v0.p[0],v1.p[0],v2.p[0],v3.p[0]),y=_mm_setr_ps(v0.p[1],v1.p[1],v2.p[1],v3.p[1]),z=_mm_setr_ps(v0.p[2],v1.p[2],v2.p[2],v3.p[2]);
+                for(unsigned i=0;i<4;++i){const size_t k=k0+std::min(i,lanes-1);const auto &v=m.vertices[k];
+                    __m128 q=_mm_setr_ps(v.p[0],v.p[1],v.p[2],0),nq=_mm_setr_ps(v.n[0],v.n[1],v.n[2],0);
+                    if(skin2){const float *mtx=boneOf(int32_t(v.p[3]));if(!mtx)return false;const __m128 tq=bone4(mtx,q,1),tn=bone4(mtx,nq,0);q=tq;nq=tn;}
+                    else if(skin4){const auto b=m.bones[k];__m128 rp=zero,rn=zero;bool any=false;
+                        for(auto [address,weight]:{std::pair{b.a,b.wa},std::pair{b.b,b.wb}}){if(!std::isfinite(weight))return false;if(weight!=0){
+                            const float *mtx=boneOf(address);if(!mtx)return false;const __m128 w=_mm_set1_ps(weight);
+                            rp=_mm_add_ps(rp,_mm_mul_ps(bone4(mtx,q,1),w));rn=_mm_add_ps(rn,_mm_mul_ps(bone4(mtx,nq,0),w));any=true;}}
+                        if(any){q=rp;nq=rn;}}
+                    _mm_store_ps(ps[i],q);_mm_store_ps(ns[i],nq);}
+                const __m128 x=_mm_setr_ps(ps[0][0],ps[1][0],ps[2][0],ps[3][0]),y=_mm_setr_ps(ps[0][1],ps[1][1],ps[2][1],ps[3][1]),z=_mm_setr_ps(ps[0][2],ps[1][2],ps[2][2],ps[3][2]);
                 if(nonFinite(x) || nonFinite(y) || nonFinite(z))return false;
+                __m128 factors[4]={colourFactor,colourFactor,colourFactor,colourFactor};
+                if(lit1){const __m128 nx=_mm_setr_ps(ns[0][0],ns[1][0],ns[2][0],ns[3][0]),ny=_mm_setr_ps(ns[0][1],ns[1][1],ns[2][1],ns[3][1]),nz=_mm_setr_ps(ns[0][2],ns[1][2],ns[2][2],ns[3][2]);
+                    __m128 weight[4];
+                    for(unsigned l=0;l<4;++l){const __m128 d=_mm_add_ps(_mm_add_ps(_mm_mul_ps(ld[l][0],nx),_mm_mul_ps(ld[l][1],ny)),_mm_mul_ps(ld[l][2],nz));
+                        weight[l]=l==3 && plain4?d:_mm_max_ps(d,zero);}   // std::max(0, d): 0 for NaN and -0 alike
+                    __m128 fc[4];
+                    for(unsigned c=0;c<3;++c){__m128 f=la[c];for(unsigned l=0;l<4;++l)f=_mm_add_ps(f,_mm_mul_ps(lc[l][c],weight[l]));if(nonFinite(f))return false;fc[c]=f;}
+                    fc[3]=_mm_set1_ps(objectColour[3]);_MM_TRANSPOSE4_PS(fc[0],fc[1],fc[2],fc[3]);for(unsigned i=0;i<4;++i)factors[i]=fc[i];}
                 __m128 c0=transform4(sm[0],x,y,z),c1=transform4(sm[1],x,y,z),c2=transform4(sm[2],x,y,z),c3=transform4(sm[3],x,y,z);
                 const __m128 g0=transform4(gm[0],x,y,z),g1=transform4(gm[1],x,y,z),g2=transform4(gm[2],x,y,z),g3=transform4(gm[3],x,y,z);
                 // CLIPW's flags: +c if g > |w|, -c if g < -|w|.
@@ -1196,13 +1225,13 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
                 _mm_store_ps(fogs,f);
                 _MM_TRANSPOSE4_PS(c0,c1,c2,c3);const __m128 clips[4]={c0,c1,c2,c3};
                 for(unsigned i=0;i<lanes;++i){const size_t k=k0+i;const auto &v=m.vertices[k];auto &vout=vertices[k];
-                    vout.x=v.p[0];vout.y=v.p[1];vout.z=v.p[2];vout.u=v.uv[0]+scroll[0];vout.v=v.uv[1]+scroll[1];vout.fog=fogs[i];
+                    vout.x=ps[i][0];vout.y=ps[i][1];vout.z=ps[i][2];vout.u=v.uv[0]+scroll[0];vout.v=v.uv[1]+scroll[1];vout.fog=fogs[i];
                     if(!std::isfinite(vout.u) || !std::isfinite(vout.v))return false;
                     _mm_storeu_ps(projected[k].data(),clips[i]);nearSide[k]=near[i];
                     uint8_t code=0;for(unsigned c=0;c<6;++c)code|=uint8_t(((bits[c]>>i)&1)<<c);outside[k]=code;
                     const __m128i bytes=_mm_cvtsi32_si128(int(uint32_t(v.colour[0])|uint32_t(v.colour[1])<<8|uint32_t(v.colour[2])<<16|uint32_t(v.colour[3])<<24));
                     const __m128 colour=_mm_cvtepi32_ps(_mm_unpacklo_epi16(_mm_unpacklo_epi8(bytes,_mm_setzero_si128()),_mm_setzero_si128()));
-                    const __m128i lit=_mm_cvttps_epi32(clamp4(_mm_mul_ps(colour,colourFactor),zero,colourLimit));
+                    const __m128i lit=_mm_cvttps_epi32(clamp4(_mm_mul_ps(colour,factors[i]),zero,colourLimit));
                     vout.rgba=uint32_t(_mm_cvtsi128_si32(_mm_packus_epi16(_mm_packs_epi32(lit,lit),_mm_setzero_si128())));}
             }
             return true;};

@@ -1150,6 +1150,65 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
                     for(unsigned c=0;c<3;++c)factor[c]+=l.colour[c]*diffuse+l.colour[c]*specular;}
             }
             return factor;};
+        // The most common mesh (63% of slot0's vertices): light mode 0 (the factor is the object colour), no skinning,
+        // editable or live source, point or spot light, UV routine (20 26 36 40; 48's scroll is added as below), second pass,
+        // projector or shell. Four vertices at a time, each lane doing the scalar loop's operations in its order (the
+        // transforms as apply: 0 + m0 x + m1 y + m2 z + m3 1; the clamps as std::clamp, compares and selects), so the same
+        // bits. Anything it does not expect (a non-finite value, the light diagnostic) leaves it to the scalar loop, from
+        // the start: the same results and the same errors.
+        static const bool lightDiagnostic=VP2S_ENV("VP2S_BOZO_DEBUG_LIGHT_OBJECT")!=nullptr;
+        const auto plainVertices=[&]()->bool{
+            if(material[4]!=0 || skin2 || skin4 || editable || pointLights || !spots.empty() || has20 || has26 || has36 || has40 ||
+               !liveUv.empty() || secondPass || projector || shellRoutine || lightDiagnostic)return false;
+            for(const float f:objectColour)if(!std::isfinite(f))return false;
+            const size_t count=m.vertices.size();if(!count)return true;
+            projected.resize(count);outside.resize(count);nearSide.resize(count);
+            const __m128 zero=_mm_setzero_ps(),one=_mm_set1_ps(1.0f),sign=_mm_set1_ps(-0.0f),exponent=_mm_castsi128_ps(_mm_set1_epi32(0x7f800000));
+            __m128 sm[4][4],gm[4][4];
+            for(unsigned r=0;r<4;++r)for(unsigned c=0;c<4;++c){sm[r][c]=_mm_set1_ps(screen[4*r+c]);gm[r][c]=_mm_set1_ps(guard[4*r+c]);}
+            const auto transform4=[&](const __m128 (&mr)[4],__m128 x,__m128 y,__m128 z){
+                __m128 a=_mm_add_ps(zero,_mm_mul_ps(mr[0],x));a=_mm_add_ps(a,_mm_mul_ps(mr[1],y));a=_mm_add_ps(a,_mm_mul_ps(mr[2],z));
+                return _mm_add_ps(a,_mm_mul_ps(mr[3],one));};
+            // std::clamp(x, lo, hi): lo if x < lo, else hi if hi < x, else x.
+            const auto clamp4=[](__m128 x,__m128 lo,__m128 hi){
+                const __m128 low=_mm_cmplt_ps(x,lo),high=_mm_andnot_ps(low,_mm_cmplt_ps(hi,x));
+                x=_mm_or_ps(_mm_and_ps(low,lo),_mm_andnot_ps(low,x));return _mm_or_ps(_mm_and_ps(high,hi),_mm_andnot_ps(high,x));};
+            const auto nonFinite=[&](__m128 x){return _mm_movemask_ps(_mm_cmpeq_ps(_mm_and_ps(x,exponent),exponent))!=0;};
+            const bool fog=mat.fog;const __m128 fog0=_mm_set1_ps(camera->fog[0]),fog1=_mm_set1_ps(camera->fog[1]),f255=_mm_set1_ps(255.0f);
+            float lim[4];for(unsigned c=0;c<4;++c)lim[c]=limit[c]>0?std::min(limit[c],255.0f):255.0f;
+            const __m128 colourFactor=_mm_loadu_ps(objectColour.data()),colourLimit=_mm_loadu_ps(lim);
+            for(size_t k0=0;k0<count;k0+=4){
+                const unsigned lanes=unsigned(std::min<size_t>(4,count-k0));
+                const auto &v0=m.vertices[k0],&v1=m.vertices[k0+std::min(1u,lanes-1)],&v2=m.vertices[k0+std::min(2u,lanes-1)],&v3=m.vertices[k0+lanes-1];
+                const __m128 x=_mm_setr_ps(v0.p[0],v1.p[0],v2.p[0],v3.p[0]),y=_mm_setr_ps(v0.p[1],v1.p[1],v2.p[1],v3.p[1]),z=_mm_setr_ps(v0.p[2],v1.p[2],v2.p[2],v3.p[2]);
+                if(nonFinite(x) || nonFinite(y) || nonFinite(z))return false;
+                __m128 c0=transform4(sm[0],x,y,z),c1=transform4(sm[1],x,y,z),c2=transform4(sm[2],x,y,z),c3=transform4(sm[3],x,y,z);
+                const __m128 g0=transform4(gm[0],x,y,z),g1=transform4(gm[1],x,y,z),g2=transform4(gm[2],x,y,z),g3=transform4(gm[3],x,y,z);
+                // CLIPW's flags: +c if g > |w|, -c if g < -|w|.
+                const __m128 aw=_mm_andnot_ps(sign,g3),naw=_mm_xor_ps(aw,sign);
+                const int bits[6]={_mm_movemask_ps(_mm_cmpgt_ps(g0,aw)),_mm_movemask_ps(_mm_cmplt_ps(g0,naw)),_mm_movemask_ps(_mm_cmpgt_ps(g1,aw)),
+                                   _mm_movemask_ps(_mm_cmplt_ps(g1,naw)),_mm_movemask_ps(_mm_cmpgt_ps(g2,aw)),_mm_movemask_ps(_mm_cmplt_ps(g2,naw))};
+                alignas(16) float near[4],fogs[4];_mm_store_ps(near,_mm_add_ps(g2,g3));
+                __m128 f=one;
+                if(fog){const __m128 lit=_mm_div_ps(clamp4(_mm_add_ps(fog0,_mm_div_ps(fog1,c3)),zero,f255),f255);
+                    const __m128 front=_mm_cmpgt_ps(c3,zero);f=_mm_or_ps(_mm_and_ps(front,lit),_mm_andnot_ps(front,one));}
+                if(nonFinite(f))return false;
+                _mm_store_ps(fogs,f);
+                _MM_TRANSPOSE4_PS(c0,c1,c2,c3);const __m128 clips[4]={c0,c1,c2,c3};
+                for(unsigned i=0;i<lanes;++i){const size_t k=k0+i;const auto &v=m.vertices[k];auto &vout=vertices[k];
+                    vout.x=v.p[0];vout.y=v.p[1];vout.z=v.p[2];vout.u=v.uv[0]+scroll[0];vout.v=v.uv[1]+scroll[1];vout.fog=fogs[i];
+                    if(!std::isfinite(vout.u) || !std::isfinite(vout.v))return false;
+                    _mm_storeu_ps(projected[k].data(),clips[i]);nearSide[k]=near[i];
+                    uint8_t code=0;for(unsigned c=0;c<6;++c)code|=uint8_t(((bits[c]>>i)&1)<<c);outside[k]=code;
+                    const __m128i bytes=_mm_cvtsi32_si128(int(uint32_t(v.colour[0])|uint32_t(v.colour[1])<<8|uint32_t(v.colour[2])<<16|uint32_t(v.colour[3])<<24));
+                    const __m128 colour=_mm_cvtepi32_ps(_mm_unpacklo_epi16(_mm_unpacklo_epi8(bytes,_mm_setzero_si128()),_mm_setzero_si128()));
+                    const __m128i lit=_mm_cvttps_epi32(clamp4(_mm_mul_ps(colour,colourFactor),zero,colourLimit));
+                    vout.rgba=uint32_t(_mm_cvtsi128_si32(_mm_packus_epi16(_mm_packs_epi32(lit,lit),_mm_setzero_si128())));}
+            }
+            return true;};
+        const bool plainDone=plainVertices();
+        if(!plainDone){projected.clear();outside.clear();nearSide.clear();vertices.assign(m.vertices.size(),bozo::render::Vertex{});}
+        if(!plainDone)
         for(size_t k=0;k<m.vertices.size();++k){const auto &v=m.vertices[k];std::array<float,3> p{v.p[0],v.p[1],v.p[2]},n{v.n[0],v.n[1],v.n[2]};
             if(editable){const auto fixed=[&](uint32_t at,float scale){return float(int32_t(word(at)))/scale;};
                 if(m.sources[k].position!=UINT32_MAX)for(unsigned c=0;c<3;++c){const auto at=source+m.sources[k].position+4*c;p[c]=fixedPosition?fixed(at,16.f):real(at);}

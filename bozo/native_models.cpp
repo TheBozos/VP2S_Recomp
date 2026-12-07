@@ -482,6 +482,23 @@ std::vector<NativeShadowDraw> nativeShadowPass(const NativeModelSubmission &s,fl
     draws.push_back({dark,quad});
     return draws;
 }
+NativeDestinationAlphaPass nativeDestinationAlphaPass(const NativeModelSubmission &s,float width,float height){
+    if(!s.destinationAlpha || s.batches.empty())throw std::runtime_error("native destination alpha pass without its model");
+    if(!(width>=1 && height>=1 && width<=2048 && height<=2048))throw std::runtime_error("native destination alpha pass target outside bounds");
+    NativeDestinationAlphaPass pass;pass.coverage=s.batches;bool first=true;
+    for(auto &b:pass.coverage){auto &m=b.material;m.colourMask=0;m.depthWrite=false;m.blend=bozo::render::Material::Blend::Opaque;m.alphaBlend=false;
+        m.gsBlend=false;m.frameAlpha=false;m.fog=false;m.alphaTest=false;m.stencilOp=bozo::render::Material::StencilOp::IncrementWrap;
+        m.stencilClear=first;m.stencilNotZero=false;m.stencilPositive=false;first=false;}
+    // The colour's alpha passes the object's alpha test (GREATER 0); ALPHA 0x44 with FIX unused; DATE with DATM 1.
+    if(!(s.destinationAlphaColour>>24))throw std::runtime_error("native destination alpha colour fails its alpha test");
+    bozo::render::Material dark;dark.textured=false;dark.depthTest=false;dark.depthWrite=false;dark.alphaTest=false;dark.stencilPositive=true;
+    dark.blend=bozo::render::Material::Blend::Alpha;dark.gsBlend=true;dark.blendA=0;dark.blendB=1;dark.blendC=0;dark.blendD=1;dark.blendFix=0x80;
+    dark.destinationAlpha=bozo::render::Material::DestinationAlpha::Set;dark.frameAlpha=true;
+    const float xy[6][2]={{0,0},{1,0},{0,1},{1,0},{1,1},{0,1}};std::vector<bozo::render::Vertex> quad(6);
+    for(unsigned i=0;i<6;++i){quad[i].x=2048-width/2+xy[i][0]*width;quad[i].y=2048-height/2+xy[i][1]*height;quad[i].rgba=s.destinationAlphaColour;}
+    pass.darkening={dark,std::move(quad)};
+    return pass;
+}
 void nativeShadowExclusions(const NativeModelSubmission &s,std::vector<NativeModelBatch> &out,size_t &used){
     for(const auto &batch:s.batches){
         if(!(batch.material.colourMask&8u) || batch.vertices.empty())continue;   // leaves the frame's alpha alone
@@ -603,6 +620,10 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
     const auto world=value<Mat>(rt,object+0x90);for(auto f:world)finite(f);
     const auto viewObject=product(camera->view,world),screen=product(camera->screen,viewObject),guard=product(camera->guard,viewObject);
     NativeModelSubmission out{object,camera->object};out.shadow=shadowClass;out.deferUntil=deferUntil;
+    // FBA_1 in the object's GS header (+340, beside TEST_1 at +350): 1 sets bit 7 of every alpha the object writes (the
+    // forest ground: the character shadows' destination alpha test then takes all of it, not only texels at 0x80).
+    const bool alphaBit=word(object+0x348)==0x4a && word(object+0x358)==0x47 && word(object+0x340)==1;
+    if(word(object+0x348)==0x4a && word(object+0x358)==0x47 && word(object+0x340)>1)throw std::runtime_error(std::format("native model FBA {:x} outside 0..1",word(object+0x340)));
     // The camera draws into the frame whose GS origin is its viewport (+260): the frame is
     // 2*(2048 - origin) wide, scaled to the native target about the frame centre 2048.
     // An off-centre camera (the forest minimap: centre 1894,1907) keeps its own centre
@@ -950,7 +971,8 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
         if(mat.alphaBlend){mat.gsBlend=true;mat.blendA=material[7];mat.blendB=material[8];mat.blendC=material[9];mat.blendD=material[10];mat.blendFix=0x80;}
         // Without ABE the GS still writes As (texel x vertex alpha) into the frame: a later Cs x Ad pass reads it (event
         // 534's Gungnir glow, ALPHA 0x58, over the spear's own alpha ~0x16 on the PS2, 0x80 when this wrote 1.0).
-        else mat.frameAlpha=true;
+        // With FBA 1 it writes As | 0x80: the default 1.0 (0x80) stands for it (a later Ad blend reads 0x80, not As | 0x80).
+        else mat.frameAlpha=!alphaBit;
         mat.alphaTest=true;mat.depthWrite=!mat.alphaBlend || palette;mat.textureAlpha=material[2];
         mat.textureFunction=static_cast<bozo::render::Material::TextureFunction>(material[3]);
         // PRIM.FGE is set by the game in the vertices' GIF tag in the block in EE
@@ -1515,6 +1537,20 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
         for(auto &b:o.batches)out.batches.push_back(std::move(b));
         out.shadowIncrement.insert(out.shadowIncrement.end(),o.shadowIncrement.begin(),o.shadowIncrement.end());
         out.shadowDecrement.insert(out.shadowDecrement.end(),o.shadowDecrement.begin(),o.shadowDecrement.end());}
+    // The object's GS header (A+D pairs sent before its meshes: FBA_1 at +340, TEST_1 at +350). TEST 0x5c00d (the
+    // flattened character shadows, class 154dc0) sets DATE with DATM 1: a pixel takes the draw only while its frame alpha
+    // has bit 7 set, and the draw writes As (0x3f) there, so each receiving pixel darkens once however many triangles cover
+    // it (PCSX2 GS dump of event 481: TEXFLUSH, CLAMP, FBA 0, TEST, ALPHA 0x44, ZBUF ZMSK, TEX0, then the black strips).
+    if(!out.batches.empty() && word(object+0x348)==0x4a && word(object+0x358)==0x47 && (word(object+0x350)&0x4000)){
+        const auto test=word(object+0x350);bool constant=true;uint32_t colour=0;
+        for(const auto &b:out.batches){const auto &m=b.material;
+            if(m.textured || !m.alphaBlend || !m.gsBlend || m.blendA!=0 || m.blendB!=1 || m.blendC!=0 || m.blendD!=1 || b.vertices.empty()){constant=false;break;}
+            if(&b==&out.batches.front())colour=b.vertices.front().rgba;
+            for(const auto &v:b.vertices)if(v.rgba!=colour){constant=false;break;}}
+        if(test!=0x5c00d || word(object+0x340)!=0 || !constant || shadowClass || deferUntil)
+            throw std::runtime_error(std::format("unported native destination alpha test (object {:x} class {:x} TEST {:x} FBA {:x})",object,cls,test,word(object+0x340)));
+        out.destinationAlpha=true;out.destinationAlphaColour=colour;
+    }
     // The title screen (pack 21551000, part 1): its sky (+50, +42450) and ground (the untextured meshes of +44250, whose
     // textured ones are the logo) end just past the 4:3 frame: widescreen stretches them, over a backdrop of the first
     // sky (+42450, drawn first) stretched further, so the ground's translucent edge never blends over the empty frame.

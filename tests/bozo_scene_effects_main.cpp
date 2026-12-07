@@ -64,9 +64,11 @@ int main(){try{
             put(rt,record+80,std::array<float,4>{100.f+40*column,-30.f+80*row,200,1});put(rt,record+96,std::array<float,4>{20,0,-5,0});put(rt,record+112,std::array<float,4>{0,-20,3,0});}}
     const auto haze=vp2s::nativeHaze(&rt,scene,object);
     check(haze.object==object && haze.vertices.size()==2*2*8*6);
-    // The table: entry k is the ramp at hazeRampIndex(k << 14), R/255 and alpha/128.
-    for(unsigned k=0;k<64;++k){const unsigned index=vp2s::hazeRampIndex(k<<14);
-        check(haze.colours[4*k]==float(index)/255.f && haze.colours[4*k+1]==float(255-index)/255.f && haze.colours[4*k+3]==float(index/2)/128.f);}
+    // The table over Z >> 13 (shift 5): entry k is the mean of ramp 4k..4k+3 (ramp 255 alone at 63), R/255 and alpha/128.
+    check(haze.depthShift==13);
+    for(unsigned k=0;k<63;++k){const float index=4.f*float(k)+1.5f,half=2.f*float(k)+0.5f;
+        check(haze.colours[4*k]==index/255.f && haze.colours[4*k+1]==(255.f-index)/255.f && haze.colours[4*k+3]==half/128.f);}
+    check(haze.colours[252]==1.f && haze.colours[253]==0.f && haze.colours[255]==127.f/128.f);
     // The first vertex: frame origin (2048 - 64, 2048 - 128), colour of the tile's base point.
     check(haze.vertices[0].x==1984 && haze.vertices[0].y==1920 && haze.vertices[0].rgba==vp2s::hazeVertexColour(constants,{100,-30,200,1}));
     // The last tile's far corner point: base + 2 across + 4 down.

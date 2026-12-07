@@ -474,6 +474,16 @@ public:
             }
             flushDeferredModels();
         }
+        else if(submission.destinationAlpha){
+            flushDeferredModels();
+            const auto target=scene.frameTarget();if(!target)throw std::runtime_error("native destination alpha model has no active frame");
+            auto pass=vp2s::nativeDestinationAlphaPass(submission,target->displayWidth(),target->height);
+            vp2s::NativeModelSubmission coverage{submission.object,submission.camera};coverage.batches=std::move(pass.coverage);
+            drawModelBatches(coverage);
+            const float identity[16]={1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1};
+            bozo::render::Renderer::instance().draw(pass.darkening.material,identity,pass.darkening.vertices.data(),uint32_t(pass.darkening.vertices.size()));
+            excludeFromShadows(submission);
+        }
         else if(submission.deferUntil){
             if(deferredOwner && deferredOwner!=submission.deferUntil)flushDeferredModels();
             deferredModels.push_back(submission);deferredOwner=submission.deferUntil;

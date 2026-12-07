@@ -20,13 +20,15 @@ unsigned hazeRampIndex(uint32_t z,unsigned shift){
     if(shift<1 || shift>8)throw std::runtime_error("native haze shift outside 1..8");
     // Pass 1 copies the depth tile as colour (blue = Z bits 16..23, alpha 0).
     // Pass 2 views it as 16-bit pixels: sprites shifted by 8 columns copy each
-    // pixel's low half onto its high half, bits 14..15 only, where bit 15 is set
-    // (TEXA alpha 0x80): alpha becomes 0x80 | 0x40 * bit 14. Five ALPHA 0x49
-    // sprites double blue with clamping; one ALPHA 0x58 sprite adds 0x10 * Ad /
-    // 128 to blue's low five bits. Pass 3 reads blue through the ramp.
+    // pixel's low half onto its high half, unblended (PRIM 0x116: no ABE) under
+    // FBMSK 0x3fff, which on a 16-bit frame keeps halfword bits 8..15 writable
+    // (G's top two, B, A): alpha becomes Z bits 8..15 (PCSX2 GS dump of event
+    // 481). The ALPHA 0x49 sprites double blue with clamping; one ALPHA 0x58
+    // sprite adds 2^(shift-1) * Ad / 128 to blue's low shift bits. Pass 3 reads
+    // blue through the ramp: min(255, Z >> (16 - shift)).
     z&=0xffffff;const unsigned b=(z>>16)&0xff;
     unsigned blue=std::min(255u,b<<shift);
-    const unsigned alpha=(z&0x8000)?(0x80u|((z&0x4000)?0x40u:0u)):0u;
+    const unsigned alpha=(z>>8)&0xff;
     const unsigned mask=(1u<<shift)-1,sum=std::min(255u,blue+(((1u<<(shift-1))*alpha)>>7));
     return (blue&~mask&0xffu)|(sum&mask);
 }
@@ -104,8 +106,14 @@ NativeHaze nativeHaze(Runtime *rt,const NativeScene &scene,uint32_t object){
     // The ramp (2df060's table), RGBA bytes; alpha above 0x80 has no native form.
     std::array<uint32_t,256> ramp;for(unsigned i=0;i<256;++i){ramp[i]=value<uint32_t>(rt,object+0x134c4+4*i);
         if((ramp[i]>>24)>0x80)throw std::runtime_error("native haze ramp alpha above 0x80");}
-    for(unsigned k=0;k<64;++k){const auto entry=ramp[hazeRampIndex(k<<14,shift)];
-        for(unsigned i=0;i<3;++i)haze.colours[4*k+i]=float((entry>>(8*i))&0xff)/255.f;haze.colours[4*k+3]=float(entry>>24)/128.f;}
+    // The index is min(255, Z >> (16 - shift)): 64 entries over Z >> (18 - shift), each the mean of its four ramp
+    // entries; the last one is entry 255 alone (every farther depth saturates there).
+    haze.depthShift=18-unsigned(shift);
+    for(unsigned k=0;k<64;++k){const unsigned first=k<63?4*k:255,count=k<63?4:1;
+        for(unsigned c=0;c<4;++c){unsigned sum=0;
+            for(unsigned j=0;j<count;++j){const unsigned z=(first+j)<<(16-shift);if(hazeRampIndex(z,shift)!=first+j)throw std::runtime_error("native haze index escaped its depth form");
+                sum+=(ramp[first+j]>>(8*c))&0xff;}
+            haze.colours[4*k+c]=float(sum)/float(count)/(c<3?255.f:128.f);}}
     // The VU1 constants (25 qwords) and its branch flags.
     std::array<std::array<float,4>,25> constants;for(unsigned i=0;i<25;++i)constants[i]=quad(rt,object+0x18b30+16*i);
     const auto flag=[&](unsigned q,unsigned lane){return value<uint32_t>(rt,object+0x18b30+16*q+4*lane);};
@@ -175,7 +183,7 @@ void drawHaze(const NativeHaze &haze){
     using Material=bozo::render::Material;
     Material m;m.textured=false;m.depthTest=false;m.depthWrite=false;m.blend=Material::Blend::DestinationBySource;m.colourMask=7;
     auto lookup=std::make_shared<Material::ImageProcessing>();lookup->depthLookup=true;lookup->depthColours=true;
-    lookup->depthScale=16777215.f/16384.f;std::copy(haze.colours.begin(),haze.colours.end(),lookup->depthWeights.begin());
+    lookup->depthScale=16777215.f/float(1u<<haze.depthShift);std::copy(haze.colours.begin(),haze.colours.end(),lookup->depthWeights.begin());
     m.imageProcessing=lookup;const float id[16]={1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1};
     bozo::render::Renderer::instance().draw(m,id,haze.vertices.data(),uint32_t(haze.vertices.size()));
 }

@@ -3,6 +3,7 @@
 // layout; the expected colours come from running the VU1 program's 15f0 path on
 // them (an analysis interpreter outside the runtime).
 #include "native_haze.h"
+#include <algorithm>
 #include <bit>
 #include <cmath>
 #include <cstdio>
@@ -15,8 +16,9 @@ void check(bool v,std::source_location at=std::source_location::current()){if(!v
 unsigned gsIndex(uint32_t z,unsigned shift=5){
     uint8_t blue=uint8_t(z>>16),alpha=0;                     // pass 1: Z24 copied as colour, TEXA alpha 0
     const uint16_t low=uint16_t(z),high=uint16_t(blue|alpha<<8);
-    uint16_t written=high;
-    if(low&0x8000)written=uint16_t((high&0x3fff)|(low&0xc000)); // pass 2: As 0x80 copies bits 14..15 (FBMSK 0x3fff)
+    // pass 2: an unblended halfword copy (PRIM 0x116) under FBMSK 0x3fff, which on a 16-bit frame masks R and G's
+    // low three bits (32-bit bits 0..13): halfword bits 8..15 are written.
+    const uint16_t written=uint16_t((high&0x00ff)|(low&0xff00));
     blue=uint8_t(written);alpha=uint8_t(written>>8);
     for(unsigned i=0;i<shift;++i)blue=uint8_t(std::min(255,2*blue));   // ALPHA 0x49 (Cd*As + Cd, As 0x80), clamped
     const unsigned added=std::min(255u,unsigned(blue)+(((1u<<(shift-1)))*alpha>>7)); // ALPHA 0x58 (Cs*Ad + Cd), Cs = 2^(shift-1)
@@ -24,17 +26,16 @@ unsigned gsIndex(uint32_t z,unsigned shift=5){
 }
 }
 int main(){try{
-    // Every 24-bit depth: the step-by-step GS result, which only depends on Z >> 14.
-    unsigned saturated=0;
-    for(uint32_t k=0;k<1024;++k){const unsigned expected=gsIndex(k<<14);if(expected==255)++saturated;
-        for(uint32_t z=k<<14;z<(k+1)<<14;++z)check(vp2s::hazeRampIndex(z)==expected && gsIndex(z)==expected);}
-    check(vp2s::hazeRampIndex(0)==0 && vp2s::hazeRampIndex(0x8000)==0x10 && vp2s::hazeRampIndex(0xc000)==0x18 && vp2s::hazeRampIndex(0x70000)==0xe0);
-    check(saturated==1024-32);
+    // Every 24-bit depth: the step-by-step GS result is min(255, Z >> 11) at shift 5.
+    for(uint32_t z=0;z<0x1000000;z+=7)check(vp2s::hazeRampIndex(z)==gsIndex(z) && gsIndex(z)==std::min(255u,z>>11));
+    // Z 0x4000..0x7fff (bit 14 without bit 15) is ramp 8..15, not 0: the PS2 sky in event 481 (Lost Forest).
+    check(vp2s::hazeRampIndex(0)==0 && vp2s::hazeRampIndex(0x4000)==8 && vp2s::hazeRampIndex(0x7fff)==15 && vp2s::hazeRampIndex(0x8000)==0x10);
+    check(vp2s::hazeRampIndex(0xc000)==0x18 && vp2s::hazeRampIndex(0x70000)==0xe0 && vp2s::hazeRampIndex(0x7ffff)==0xff && vp2s::hazeRampIndex(0x80000)==255);
     // Shift 8 (deeper in the forest: 8 doublings, add 0x80 * Ad / 128, all of blue writable).
-    for(uint32_t k=0;k<1024;++k){const unsigned expected=gsIndex(k<<14,8);for(uint32_t z=k<<14;z<(k+1)<<14;z+=97)check(vp2s::hazeRampIndex(z,8)==expected);}
-    check(vp2s::hazeRampIndex(0,8)==0 && vp2s::hazeRampIndex(0x8000,8)==0x80 && vp2s::hazeRampIndex(0xc000,8)==0xc0 && vp2s::hazeRampIndex(0x10000,8)==255);
+    for(uint32_t z=0;z<0x1000000;z+=97)check(vp2s::hazeRampIndex(z,8)==gsIndex(z,8) && gsIndex(z,8)==std::min(255u,z>>8));
+    check(vp2s::hazeRampIndex(0,8)==0 && vp2s::hazeRampIndex(0x5a3c,8)==0x5a && vp2s::hazeRampIndex(0x8000,8)==0x80 && vp2s::hazeRampIndex(0xc000,8)==0xc0 && vp2s::hazeRampIndex(0x10000,8)==255);
     // Shift 3 (maps 392, 407, 414, 426: three doublings, add 4 * Ad / 128 into blue's low three bits).
-    for(uint32_t k=0;k<1024;++k){const unsigned expected=gsIndex(k<<14,3);for(uint32_t z=k<<14;z<(k+1)<<14;z+=97)check(vp2s::hazeRampIndex(z,3)==expected);}
+    for(uint32_t z=0;z<0x1000000;z+=97)check(vp2s::hazeRampIndex(z,3)==gsIndex(z,3) && gsIndex(z,3)==std::min(255u,z>>13));
     check(vp2s::hazeRampIndex(0x8000,3)==4 && vp2s::hazeRampIndex(0xc000,3)==6 && vp2s::hazeRampIndex(0x10000,3)==8);
     // Vertex colours: synthetic constants, expected bytes from the VU1 program.
     std::array<std::array<float,4>,25> c{};
@@ -77,6 +78,6 @@ int main(){try{
     // Both (11.y and 11.z): the mask scales the scatter before the gamma.
     {auto b=g;b[11][2]=std::bit_cast<float>(1u);const auto both=vp2s::hazeVertexColour(b,{120,-40,300,1}),plain=vp2s::hazeVertexColour(g,{120,-40,300,1});check(both!=plain);}
     reject([&]{auto b=g;b[12][0]=std::bit_cast<float>(8u);vp2s::hazeVertexColour(b,{120,-40,300,1});});   // ln series past its constants
-    std::printf("haze: 2^24 depth indices (%u saturated groups), %zu vertex colours (%u exact), %u rejections\n",saturated,std::size(cases),exact,rejected);
+    std::printf("haze: depth indices at shifts 5, 8, 3, %zu vertex colours (%u exact), %u rejections\n",std::size(cases),exact,rejected);
     return 0;
 }catch(const std::exception &e){std::fprintf(stderr,"%s\n",e.what());return 1;}}

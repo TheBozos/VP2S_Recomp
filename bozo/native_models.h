@@ -43,6 +43,12 @@ struct NativeModelSubmission {
     // (0x7f) keeps it out of its own shadow; drawing it after the darkening
     // gives the same picture.
     uint32_t deferUntil=0;
+    // TEST.DATE (DATM 1) on an untextured model of one colour blended Cd + (Cs - Cd) As: on the GS each pixel whose
+    // frame alpha has bit 7 set takes the first triangle over it and then holds As (< 0x80), so the model darkens it
+    // once. The host counts the batches' coverage in the stencil, then draws that colour once where the count is
+    // above 0, with the destination alpha test (nativeDestinationAlphaPass).
+    bool destinationAlpha=false;
+    uint32_t destinationAlphaColour=0;
 };
 // The VU1 shadow program 0x6f0 per strip triangle of the set-up vertices
 // (object space): odd triangles swap their first two vertices; a triangle
@@ -60,6 +66,12 @@ struct NativeModelSubmission {
 // alpha 0x3f, (Cs - Cd) * As + Cd. Empty when the volume has no face.
 struct NativeShadowDraw {bozo::render::Material material;std::vector<bozo::render::Vertex> vertices;};
 std::vector<NativeShadowDraw> nativeShadowPass(const NativeModelSubmission &,float width,float height);
+// A destinationAlpha submission as draws: its batches counting their coverage
+// in the stencil (cleared by the first; depth tested as drawn, no colour or
+// depth writes), then its colour over the width x height target centred on 2048
+// where the count is above 0 and the frame alpha has bit 7 set, writing As.
+struct NativeDestinationAlphaPass {std::vector<NativeModelBatch> coverage;NativeShadowDraw darkening;};
+NativeDestinationAlphaPass nativeDestinationAlphaPass(const NativeModelSubmission &,float width,float height);
 // The shadow's receiver test: on the GS the darkening lands only where the
 // frame's alpha has bit 7 set. Characters draw alpha 0x7f (Alicia's body, and
 // her face and head, a separate model drawn before her body's shadow), the

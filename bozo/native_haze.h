@@ -12,14 +12,15 @@ namespace vp2s {
 struct NativeHaze {
     uint32_t object=0;
     std::shared_ptr<const NativeFrameTarget> frame;
-    // 64 RGBA entries indexed by depth >> 14 (R, G, B /255, alpha /128).
+    // 64 RGBA entries indexed by depth >> depthShift (R, G, B /255, alpha /128).
     std::array<float,256> colours{};
+    unsigned depthShift=14;
     // Screen triangles (GS coordinates of the native frame), Gouraud scattering colour.
     std::vector<bozo::render::Vertex> vertices;
 };
 // The ramp index the GS packet builds from a 24-bit depth (blue = Z >> 16 doubled
-// five times with saturation, plus 0x10 * dest alpha / 128 where alpha holds Z
-// bits 15 and 14 when bit 15 is set): a pure function of Z >> 14.
+// shift times with saturation, plus 2^(shift-1) * dest alpha / 128 where alpha
+// holds Z bits 8..15): min(255, Z >> (16 - shift)).
 // The shift (+18951) sets the packet 2c5580 builds: that many doubling sprites, the add 2^(shift-1) * Ad / 128
 // and its write mask (the low shift bits of blue). Observed: 5 (forest entry) and 8 (deeper in).
 unsigned hazeRampIndex(uint32_t z,unsigned shift=5);

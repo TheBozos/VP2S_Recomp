@@ -102,20 +102,21 @@ int main(){try{
     check(word(rt,inventory+4*0xe7)==((1u<<24)|(50u<<16)|0xe7u) && cheats.counts[0xe7]==50,"give 50");
     cheats.giveCount=0;cheats.giveItem=0xe7;vp2s::applyNativeCheats(&rt);check(word(rt,inventory+4*0xe7)==0xe7 && cheats.counts[0xe7]==0,"remove");
     cheats.giveCount=99;cheats.giveItem=0x10;vp2s::applyNativeCheats(&rt);check(((word(rt,inventory+0x40)>>16)&0xff)==1,"the item's stack limit");
-    // EXP x3 at the battle results' grant (3d0590 / 3d0754 `addu v0, v0, v1`, v0 the gain): 30 becomes 90 before the
-    // add, so the game's level-up check sees it; the records are never rewritten after the grant (that left "next" < 0).
+    // EXP x3 on the battle's total as the game stores it: the results screen shows it and the grants split it before the
+    // game's level-up check; the records are never rewritten after the grant (that left "next" < 0).
     cheats.expMultiplier=3;
     const uint32_t r=persistent;put(rt,r+4,150^kExpKey);put(rt,r+0x14,flagsCheck(rt,r));   // EXP risen outside a grant
     vp2s::applyNativeCheats(&rt);vp2s::applyNativeCheats(&rt);
     check((word(rt,r+4)^kExpKey)==150 && (word(rt,r+0x144)^kExpKey)==80,"no record rewritten between frames");
-    put(rt,0x3d0590,0x00431021);put(rt,0x3d0754,0x00431021);put(rt,0x3d0598,0x00431021);
-    R5900Context grant{};grant.r[2].ud[0]=30;grant.r[3].ud[0]=150;
-    check(vp2s::nativeExpGrantInstruction(&grant,&rt,0x3d0590)==false && grant.r[2].ud[0]==90,"EXP gain x3 before the add");
-    grant.r[2].ud[0]=400000000;check(vp2s::nativeExpGrantInstruction(&grant,&rt,0x3d0754)==false && grant.r[2].ud[0]==999999999,"gain capped at the game's EXP cap");
-    grant.r[2].ud[0]=0;vp2s::nativeExpGrantInstruction(&grant,&rt,0x3d0590);check(grant.r[2].ud[0]==0,"no gain, nothing");
-    check(!vp2s::nativeExpGrantInstruction(&grant,&rt,0x3d0598).has_value(),"other addresses not claimed");
-    put(rt,0x3d0754,0x00000000);grant.r[2].ud[0]=30;vp2s::nativeExpGrantInstruction(&grant,&rt,0x3d0754);check(grant.r[2].ud[0]==30,"another overlay's code untouched");
-    cheats.expMultiplier=1;grant.r[2].ud[0]=30;vp2s::nativeExpGrantInstruction(&grant,&rt,0x3d0590);check(grant.r[2].ud[0]==30,"x1 leaves the gain");
+    // The battle's total (a0 at 3d4134 `xor v0, a0, a2`, before it is encoded into +42c): 5843 becomes 17529.
+    put(rt,0x3d4134,0x00861026);put(rt,0x3d4138,0x00861026);
+    R5900Context total{};total.r[4].ud[0]=5843;
+    check(vp2s::nativeExpTotalInstruction(&total,&rt,0x3d4134)==false && total.r[4].ud[0]==17529,"battle's EXP total x3 before it is stored");
+    total.r[4].ud[0]=5000000;vp2s::nativeExpTotalInstruction(&total,&rt,0x3d4134);check(total.r[4].ud[0]==0x75584b-0x2e76b,"total capped at the game's own clamp");
+    total.r[4].ud[0]=0;vp2s::nativeExpTotalInstruction(&total,&rt,0x3d4134);check(total.r[4].ud[0]==0,"no EXP, nothing");
+    check(!vp2s::nativeExpTotalInstruction(&total,&rt,0x3d4138).has_value() && !vp2s::nativeExpTotalInstruction(&total,&rt,0x3d0590).has_value(),"other addresses not claimed");
+    put(rt,0x3d4134,0x00000000);total.r[4].ud[0]=30;vp2s::nativeExpTotalInstruction(&total,&rt,0x3d4134);check(total.r[4].ud[0]==30,"another overlay's code untouched");
+    put(rt,0x3d4134,0x00861026);cheats.expMultiplier=1;total.r[4].ud[0]=30;vp2s::nativeExpTotalInstruction(&total,&rt,0x3d4134);check(total.r[4].ud[0]==30,"x1 leaves the total");
     std::printf("cheats: health, weak enemies, money, items and EXP keep the game's checksums; nothing written with cheats off\n");
     return 0;
 }catch(const std::exception &e){std::fprintf(stderr,"%s\n",e.what());return 1;}}

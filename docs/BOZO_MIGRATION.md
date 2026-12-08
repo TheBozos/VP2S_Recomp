@@ -3158,8 +3158,14 @@ is never committed.
     − EXP (card 45edd0) went below 0. Seen headless: bt6 victory, x1 5562 EXP level 3, x10 55620 EXP still level 3.
   - The grant is mod028 3d0030: gain + decoded EXP at 3d0590 (party) and 3d0754 (gain from SP+e0), capped at
     999 999 999, then the level-up check 2f6180, then a 0x140 copy of the working record (87c140) into the persistent
-    one (from 4310a0). Native sites at both `addu v0, v0, v1` multiply v0 first (`nativeExpGrantInstruction`); nothing
-    is rewritten between frames any more.
+    one (from 4310a0). Nothing is rewritten between frames any more.
+  - **Moved to the battle's total 2026-12-08** (user: "the exp cheat doesn't work"). Multiplied at the two grants, the
+    levels followed (x10: 1460 → 14600 each, "LV 2 up") but the results screen still showed the battle's own "Total
+    Experience" (5843). 3d0030 reads that total from the results object (+42c `^` +28) and divides it by the party
+    count; mod028 writes it at 3d4138 after clamping it (3d4118..3d4130, at most 0x75584b − 0x2e76b) and before the
+    checksum over +428/+42c. The native site `nativeExpTotalInstruction` at 3d4134 (`xor v0, a0, a2`) multiplies a0:
+    the screen shows 58430, each character gets 14607. Log line `[vp2s:cheats] EXP xN on the battle's total`;
+    `VP2S_CHEAT_EXP_TRACE=1` also logs totals left alone.
 - **Test switches:** `VP2S_CHEAT_GIVE=id:count` and `VP2S_CHEAT_EXP=n`.
 
 **The camp menu's Items page**, needed to see the items in game (SELECT, then CROSS on Items). Four gaps, each found by running it:

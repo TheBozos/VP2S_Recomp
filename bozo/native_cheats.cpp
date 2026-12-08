@@ -2,6 +2,7 @@
 #include "native_env.h"
 #include "native_camp_cheats.h"
 #include <algorithm>
+#include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <stdexcept>
@@ -100,14 +101,20 @@ static void applyItems(Runtime *rt){
 }
 // EXP (user 2026-12-08: x10 left the party's "next" EXP negative). Multiplying a rise of the persistent records after
 // the battle raised the EXP past the level the game had already settled (level-ups are decided in the grant, 2f6180),
-// so the menu's next = threshold(level + 1) - EXP went below 0. The gain is multiplied at the grant instead.
-std::optional<bool> nativeExpGrantInstruction(R5900Context *c,Runtime *rt,uint32_t pc){
-    if(pc!=0x3d0590 && pc!=0x3d0754)return std::nullopt;
-    if(!c || !rt)throw std::runtime_error("native EXP grant site has no CPU record");
-    uint32_t instruction=0;if(!readWord(rt,pc,instruction) || instruction!=0x00431021)return false;   // another overlay's code
+// so the menu's next = threshold(level + 1) - EXP went below 0. Multiplied at each character's grant next (da2844c), the
+// levels followed but the results screen still showed the battle's own total (user: "the exp cheat doesn't work"). The
+// battle's total is multiplied now, as the game stores it (+42c, before its checksum): the screen shows it and the
+// grants split it.
+std::optional<bool> nativeExpTotalInstruction(R5900Context *c,Runtime *rt,uint32_t pc){
+    if(pc!=0x3d4134)return std::nullopt;
+    if(!c || !rt)throw std::runtime_error("native EXP total site has no CPU record");
+    uint32_t instruction=0;if(!readWord(rt,pc,instruction) || instruction!=0x00861026)return false;   // another overlay's code
     const int multiplier=std::clamp(nativeCheats().expMultiplier.load(),1,10);
-    const auto gain=int32_t(c->r[2].uw[0]);
-    if(multiplier>1 && gain>0)c->r[2].ud[0]=uint64_t(std::min<int64_t>(int64_t(gain)*multiplier,999999999));
+    const auto total=int32_t(c->r[4].uw[0]);
+    constexpr int64_t kMost=0x75584b-0x2e76b;   // the game's own clamp just before (3d4118..3d4130)
+    if(multiplier>1 && total>0){const auto scaled=std::min<int64_t>(int64_t(total)*multiplier,kMost);c->r[4].ud[0]=uint64_t(scaled);
+        std::fprintf(stderr,"[vp2s:cheats] EXP x%d on the battle's total: %d -> %lld\n",multiplier,int(total),(long long)scaled);}
+    else{static const bool trace=VP2S_ENV("VP2S_CHEAT_EXP_TRACE")!=nullptr;if(trace)std::fprintf(stderr,"[vp2s:cheats] battle's EXP total %d, multiplier x%d\n",int(total),multiplier);}
     return false;
 }
 // The scene's pointer to the running battle (class 16f7a0): its address in the scene, or 0 outside battle.

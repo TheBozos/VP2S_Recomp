@@ -1042,6 +1042,7 @@ public:
     bozo::host::FreeHost native;
     vp2s::ControllerBridge controller;
     std::unique_ptr<bozo::native::irx::CompiledLibraries> dbc;
+    uint64_t texturePrefetch=0;   // frames seen by the texture pack prefetch (onFrame)
     vp2s::NativeCommandReplies replies;
     vp2s::TimerClock sdkClock;
     vp2s::TimerClock &timerClock() override { return sdkClock; }
@@ -1058,7 +1059,13 @@ public:
         dbc->useReadyAudioCompletions();
         dbc->useNativeFrameCallbacks();
         dbc->useNativeDiscFiles();
-        native.onFrame=[this](uint64_t,const R5900Context *){dbc->notifyFrameCompleted();};
+        native.onFrame=[this](uint64_t,const R5900Context *){dbc->notifyFrameCompleted();
+            // The textures (455 MB) stay in memory: asked for at the first frame and every 30 s of game time again
+            // (Windows drops a file's pages when other programs need memory; asking for pages it holds costs no read).
+            if(texturePrefetch++%1800==0 && !VP2S_ENV("VP2S_ASSET_NO_PREFETCH")){
+                const auto bytes=textures.assetPack().prefetchAll();
+                if(texturePrefetch==1 && bytes)std::fprintf(stderr,"[vp2s:assets] textures kept in memory: %llu MB\n",(unsigned long long)(bytes>>20));
+            }};
         addVp2DbcImage(*dbc);
         addVp2ControllerImage(*dbc);controller.bind(*dbc);
         addVp2SoundImage(*dbc);
@@ -1201,6 +1208,12 @@ public:
             if(c->r[2].uw[0]==1 && native.libraries().cd.error==0 &&
                uint64_t(native.libraries().cd.readBytes)==uint64_t(a1)*2048)
                 assets.discRead(a2,a1,a0);
+            // The meshes and particle materials converted from these sectors are decoded frames later (19 on the warp
+            // to map 13): Windows reads them from their packs meanwhile, off the game thread (native_asset_pack.h).
+            if(c->r[2].uw[0]==1 && !VP2S_ENV("VP2S_ASSET_NO_PREFETCH")){
+                const uint64_t from=uint64_t(a0)*2048,to=from+uint64_t(a1)*2048;
+                models.assetPack().prefetchDisc(from,to);particleDraws.assetPack().prefetchDisc(from,to);
+            }
             // Diagnostic: VP2S_BOZO_TRACE_DISC=<lo>-<hi> (hex sectors) reports each read starting in that range.
             static const auto traceDisc=[]{std::pair<uint32_t,uint32_t> r{1,0};if(const char *v=VP2S_ENV("VP2S_BOZO_TRACE_DISC")){char *e=nullptr;
                 r.first=uint32_t(std::strtoul(v,&e,16));if(e && *e=='-')r.second=uint32_t(std::strtoul(e+1,nullptr,16));}return r;}();

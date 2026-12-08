@@ -13,6 +13,7 @@ class NativeParticleDraws {
     const Material &material(const AssetOrigin &);
 public:
     explicit NativeParticleDraws(std::filesystem::path directory):root(directory),store(std::make_shared<const AssetPack>(std::move(directory))){}
+    const AssetPack &assetPack()const{return *store;}
     NativeModelSubmission capture(Runtime *,NativeAssets &,NativeTextures &,const NativeScene &,const NativeParticles &,uint32_t object);
 };
 class ParticleDrawOwner {

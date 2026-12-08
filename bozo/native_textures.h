@@ -62,6 +62,7 @@ private:
     uint64_t publications=0;
 public:
     explicit NativeTextures(std::filesystem::path directory={},std::filesystem::path manifest={});
+    const AssetPack &assetPack()const{return *store;}
     std::shared_ptr<const NativeTextureAsset> load(TextureKey);
     // The key to load for a file the game loaded: `key` itself when its copies all convert
     // alike, else the copy at `header` (the origin of the file's texture header).

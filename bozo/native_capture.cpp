@@ -56,8 +56,10 @@ void captureNativeFrame(const std::string &path){
     auto &renderer=bozo::render::Renderer::instance();const auto published=renderer.published(),backdrop=renderer.backdrop();
     const auto frame=published && !published->batches.empty()?published:backdrop;
     if(!frame || frame->batches.empty())throw std::runtime_error("native capture has no completed nonempty frame or movie");
-    const auto width=uint32_t(frame->screen.width),height=uint32_t(frame->screen.height);
-    if(!width || !height || width>2048 || height>2048)throw std::runtime_error("native capture dimensions outside bounds");
+    // VP2S_BOZO_CAPTURE_SCALE=n (1..4): the frame drawn at n times its size each way, as a window that large draws it.
+    const char *scaleText=std::getenv("VP2S_BOZO_CAPTURE_SCALE");const uint32_t scale=std::clamp(scaleText?std::atoi(scaleText):1,1,4);
+    const auto width=uint32_t(frame->screen.width)*scale,height=uint32_t(frame->screen.height)*scale;
+    if(!width || !height || width>8192 || height>8192)throw std::runtime_error("native capture dimensions outside bounds");
     captureContext().open(width,height);
     bozo::render::gl::api().Viewport(0,0,width,height);
     renderer.present(0,0,width,height);

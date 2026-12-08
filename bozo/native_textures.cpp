@@ -40,6 +40,10 @@ std::shared_ptr<const bozo::render::Texture> NativeTextureAsset::picture(unsigne
         // it here so partial coverage is scaled once, at presentation.
         result->rgba[i]=value;
     }
+    // The game's own art (decoded offline from its data): a player's texture pack can replace it (texture_pack, made with
+    // tools/vp2_hd_textures.py or from the texture dump, PS2X_TEXTURE_DUMP) and texture upscaling may scale it.
+    result->asset=true;
+    if(texturePictureMade)texturePictureMade(*result,std::format("{:08x}:{:x} part {} format {:x}",key.tag,key.index,csa,format));
     pictures[csa]=result;notePicture(result,PictureSource{.kind=PictureSource::Kind::Asset,.asset=key,.part=csa});return result;
 }
 NativeTextures::NativeTextures(std::filesystem::path directory,std::filesystem::path manifest):root(directory),store(std::make_shared<const AssetPack>(std::move(directory))){

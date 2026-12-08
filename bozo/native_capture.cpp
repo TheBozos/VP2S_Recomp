@@ -2,6 +2,7 @@
 #include "native_capture.h"
 #include "bozo/render/renderer.h"
 #include "bozo/render/gl.h"
+#include "bozo/render/texture_replace.h"
 #include "bozo/app/png.h"
 #include <SDL3/SDL.h>
 #include <algorithm>
@@ -60,6 +61,12 @@ void captureNativeFrame(const std::string &path){
     captureContext().open(width,height);
     bozo::render::gl::api().Viewport(0,0,width,height);
     renderer.present(0,0,width,height);
+    // A texture pack (PS2X_TEXTURE_PACK): its images are read by workers after the first present asks for them; the
+    // capture waits for them, then presents until every one is on the GPU (an upload budget spreads them over presents).
+    if(auto &pack=bozo::render::TextureReplacements::instance();pack.active())
+        {for(int k=0;k<256;++k){pack.waitIdle();renderer.present(0,0,width,height);}
+         const auto st=pack.stats();std::fprintf(stderr,"[vp2s:capture] texture pack: %llu loaded, %llu found, %llu refused\n",
+             (unsigned long long)st.loaded,(unsigned long long)st.found,(unsigned long long)st.refused);}
     std::vector<uint8_t> bottomUp(width*height*4),topDown(bottomUp.size());
     bozo::render::gl::api().ReadPixels(0,0,width,height,bozo::render::gl::kRgba,bozo::render::gl::kUnsignedByte,bottomUp.data());
     for(uint32_t y=0;y<height;++y)std::copy_n(bottomUp.data()+(height-1-y)*width*4,width*4,topDown.data()+y*width*4);

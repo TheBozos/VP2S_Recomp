@@ -1,4 +1,6 @@
 // Initial BozoEngine bring-up. Unsupported boundaries fail explicitly.
+#include "bozo/render/texture_dump.h"
+#include "bozo/render/texture_replace.h"
 #include "native_cast.h"
 #include "native_env.h"
 #include "bozo/ee/dispatcher.h"
@@ -1091,6 +1093,9 @@ public:
             return replies.submit(native.libraries(),command,data,to,extra);
         };
         native.libraries().audioProvider=[this](uint64_t cycle){return dbc->advanceTo(cycle);};
+        // The engine's texture dump (PS2X_TEXTURE_DUMP): the game's art as <identity>.png, the start of a texture pack.
+        vp2s::texturePictureMade=[](const bozo::render::Texture &t,const std::string &source){
+            if(bozo::render::TextureDump::instance().active())bozo::render::TextureDump::instance().note(t,source);};
         // A disc read runs while the game's other threads go on, as on a PS2: the field's loader thread streams the
         // map ahead (1.6 MB on the Dipan slope), and charging its drive time to the caller stopped the main thread
         // for up to 19 fields, which the game then took as one movement step (the leader sped up on slopes).
@@ -1880,7 +1885,10 @@ int main(int argc,char **argv) {
                     if(previous)previous(frame,ctx);};}
         }
 #ifdef VP2S_BOZO_CAPTURE
-        if(!windowed && !capturePath.empty()){host.depthByPresent=true;bozo::render::Renderer::instance().setDepthBlocking(true);}
+        if(!windowed && !capturePath.empty()){host.depthByPresent=true;bozo::render::Renderer::instance().setDepthBlocking(true);
+            // Captures with a texture pack (the window's texture_pack): PS2X_TEXTURE_PACK=<folder>.
+            if(const char *pack=std::getenv("PS2X_TEXTURE_PACK");pack && *pack && std::string(pack)!="off")
+                bozo::render::TextureReplacements::instance().setFolder(pack);}
 #endif
         if(const char *slow=VP2S_ENV("VP2S_BOZO_SLOW_FRAMES")){
             // Diagnostic: every game frame that took longer than <ms> of host time (load stalls).

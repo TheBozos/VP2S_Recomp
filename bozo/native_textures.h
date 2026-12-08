@@ -1,4 +1,6 @@
 #pragma once
+#include <functional>
+#include <string>
 #include "native_state.h"
 #include "native_assets.h"
 #include "native_asset_pack.h"
@@ -19,6 +21,9 @@ struct TextureKey {
 };
 inline constexpr TextureKey kStaticScenePalette{0x50325056,0x314200};
 inline void io(bozo::state::Archive &a,TextureKey &k){bozo::state::fields(a,k.tag,k.index);}
+// Called with each asset picture when it is made (the executable sets it: the engine's texture dump, PS2X_TEXTURE_DUMP);
+// the second argument names the texture for the dump's index.
+inline std::function<void(const bozo::render::Texture &,const std::string &)> texturePictureMade;
 struct NativeTextureAsset {
     TextureKey key;
     uint64_t identity=0;

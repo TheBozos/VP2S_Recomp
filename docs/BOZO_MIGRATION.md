@@ -3168,6 +3168,23 @@ is never committed.
     `VP2S_CHEAT_EXP_TRACE=1` also logs totals left alone.
 - **Test switches:** `VP2S_CHEAT_GIVE=id:count` and `VP2S_CHEAT_EXP=n`.
 
+### Code checks after a victory (2026-12-08, user: "fps drops")
+
+- **Seen:** from the user's state (cave, frame 54640, `--battle 0x18`), the two frames after the victory took 74 and
+  112 ms headless (87 and 110 ms in the window; one picture held 217 ms). The profile (VP2S_BOZO_PROFILE 59809..59814):
+  guest 431b78 (62 of 133 samples) and 3ad580 (34): bit-at-a-time CRC-32 loops.
+- **The loops:** mod028 has three, all MSB-first CRC-32, `state ^= byte << 24` then 8 shifts with the polynomial,
+  starting at -1, the result inverted; a SignalSema + WaitSema yield every 0x12001 bytes. 3ad560: the main code
+  (1 228 720 bytes from 1e7e40), one of three polynomials from a table at random, expected word s7 + s1 + 10, a mismatch
+  sets bit 1 of a flag byte. 4319a0 (60 224 bytes from 35ed00, header +18) and 431b58 (mod028 itself, 1 726 784 bytes
+  from 36d980, header +14), polynomial at SP+b0 / SP+a0.
+- **Native:** `bozo/native_code_check.cpp` at each loop's head takes the bytes up to the next yield but one with a
+  table and leaves the registers as the loop would; the loop does that byte, its yield and its end test as compiled.
+  `VP2S_CODE_CHECK_TRACE=1` logs each check's CRC against the expected word: all three match. The two frames are gone
+  (no frame over 30 ms after the battle). The end-of-run RAM is not the old build's: the check now ends in far fewer
+  guest cycles, so the other threads run at other points (the new build is identical to itself run to run; party EXP
+  and levels identical). Test: tests/bozo_code_check_main.cpp against the bit-at-a-time loop, with the same yields.
+
 **The camp menu's Items page**, needed to see the items in game (SELECT, then CROSS on Items). Four gaps, each found by running it:
 - **Empty methods after another function's return.** mod001 30c230 is a `jr ra` right after the previous function's
   delay slot, not after zero padding. `empty_stub_entries` now takes both.

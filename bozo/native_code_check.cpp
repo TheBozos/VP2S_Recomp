@@ -1,0 +1,67 @@
+#include "native_code_check.h"
+#include <algorithm>
+#include <array>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <stdexcept>
+namespace vp2s {
+namespace {
+struct Loop{
+    uint32_t pc,word;
+    int state,index,pointer,counter,end;   // registers
+    int polyRegister;int32_t polyStack;     // the polynomial: a register, else a word at SP + polyStack
+    uint32_t bias;                          // the byte's address: pointer - bias
+};
+// 4319a0 / 431b58: `lui at, 0xffaa` (lbu at s3 + 0xffaa0000 + 0x4d00); 3ad560: `lui at, 0xfe9f` (s5 + 0xfe9f0000 + 0x5c0).
+constexpr Loop kLoops[]={
+    {0x4319a0,0x3c01ffaa,20,18,19,6,30,-1,0xb0,0x55b300},
+    {0x431b58,0x3c01ffaa,20,18,19,6,30,-1,0xa0,0x55b300},
+    {0x3ad560,0x3c01fe9f,22,18,21,2,20,19,0,0x160fa40},
+};
+constexpr int32_t kYield=0x12001;   // the count at which the loop yields, then starts it again from 0
+struct Table{uint32_t poly=0;bool made=false;std::array<uint32_t,256> t{};};
+const std::array<uint32_t,256> &table(uint32_t poly){
+    static std::array<Table,8> tables;static unsigned next=0;
+    for(auto &t:tables)if(t.made && t.poly==poly)return t.t;
+    auto &t=tables[next++%tables.size()];t.poly=poly;t.made=true;
+    for(uint32_t i=0;i<256;++i){uint32_t s=i<<24;for(int b=0;b<8;++b)s=s&0x80000000u?(s<<1)^poly:s<<1;t.t[i]=s;}
+    return t.t;
+}
+int32_t lo(const R5900Context *c,int r){return int32_t(c->r[r].uw[0]);}
+void set(R5900Context *c,int r,int32_t v){c->r[r].sd[0]=int64_t(v);}
+}
+uint32_t codeCheckCrcBits(uint32_t state,uint32_t poly,const uint8_t *bytes,size_t count){
+    for(size_t i=0;i<count;++i){state^=uint32_t(bytes[i])<<24;for(int b=0;b<8;++b)state=state&0x80000000u?(state<<1)^poly:state<<1;}
+    return state;
+}
+std::optional<bool> nativeCodeCheckInstruction(R5900Context *c,Runtime *rt,uint32_t pc){
+    const Loop *loop=nullptr;for(const auto &l:kLoops)if(l.pc==pc)loop=&l;
+    if(!loop)return std::nullopt;
+    if(!c || !rt)throw std::runtime_error("native code check site has no CPU record");
+    const auto *at=rt->memory.hostPointer(pc,4);uint32_t word=0;if(!at)return false;std::memcpy(&word,at,4);
+    if(word!=loop->word)return false;   // another overlay's code
+    const int32_t index=lo(c,loop->index),end=lo(c,loop->end),counter=lo(c,loop->counter);
+    // All the bytes but the last before the end, and none that reach the yield: the loop does that byte as compiled.
+    const int64_t take=std::min<int64_t>(int64_t(end)-index-1,int64_t(kYield-1)-counter);
+    if(take<=0)return false;
+    uint32_t poly=0;
+    if(loop->polyRegister>=0)poly=c->r[loop->polyRegister].uw[0];
+    else{const auto *p=rt->memory.hostPointer(c->r[29].uw[0]+uint32_t(loop->polyStack),4);if(!p)return false;std::memcpy(&poly,p,4);}
+    const uint32_t from=c->r[loop->pointer].uw[0]-loop->bias;
+    const auto *bytes=rt->memory.hostPointer(from,uint32_t(take));if(!bytes)return false;
+    const auto &t=table(poly);uint32_t state=c->r[loop->state].uw[0];
+    for(int64_t i=0;i<take;++i)state=(state<<8)^t[(state>>24)^bytes[i]];
+    // VP2S_CODE_CHECK_TRACE=1: at the last chunk, the check's result (with the byte the loop still does) and the header's
+    // words, to see the game's verdict (4319a0: +18; 431b58: +14; 3ad560: the word for the polynomial picked, s7 + s1 + 10).
+    static const bool trace=std::getenv("VP2S_CODE_CHECK_TRACE")!=nullptr;
+    if(trace && index+take==end-1){
+        const auto *last=rt->memory.hostPointer(from+uint32_t(take),1);const uint32_t done=last?~((state<<8)^t[(state>>24)^*last]):0;
+        uint32_t expected=0;const uint32_t at=pc==0x3ad560?c->r[23].uw[0]+c->r[17].uw[0]+0x10:c->r[21].uw[0]+(pc==0x4319a0?0x18:0x14);
+        if(const auto *e=rt->memory.hostPointer(at,4))std::memcpy(&expected,e,4);
+        std::fprintf(stderr,"[vp2s:code-check] %06x: %d bytes from %06x, poly %08x, CRC %08x, expected %08x%s\n",unsigned(pc),int(end),unsigned(from-uint32_t(index)),unsigned(poly),unsigned(done),unsigned(expected),done==expected?"":" MISMATCH");}
+    set(c,loop->state,int32_t(state));set(c,loop->index,int32_t(index+take));
+    set(c,loop->pointer,int32_t(c->r[loop->pointer].uw[0]+uint32_t(take)));set(c,loop->counter,int32_t(counter+take));
+    return false;
+}
+}

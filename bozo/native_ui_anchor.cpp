@@ -1,6 +1,7 @@
 #include "native_ui_anchor.h"
 #include "native_env.h"
 #include <algorithm>
+#include <cmath>
 #include <numeric>
 #include <cstdio>
 #include <cstdlib>
@@ -53,6 +54,9 @@ std::vector<UiPlace> UiAnchors::shifts(const std::vector<UiBox> &input,float gam
         for(const auto &[box,s]:current)if(overlap(c,box) && cx>=box.x0-kTouch && cx<=box.x1+kTouch && cy>=box.y0-kTouch && cy<=box.y1+kTouch &&
                                             c.x0>=box.x0-kTouch && c.x1<=box.x1+kTouch){
             const float a=area(c,box);if(!placed || a>best){best=a;shift=s;placed=true;}}
+        // Else the cluster it continues from the frame before (a typed line: one side and its height kept) keeps its place.
+        if(!placed)for(const auto &[box,s]:previous)if(overlap(c,box) && std::fabs(c.y0-box.y0)<=1 && std::fabs(c.y1-box.y1)<=1 &&
+                                                       (std::fabs(c.x0-box.x0)<=1 || std::fabs(c.x1-box.x1)<=1)){shift=s;placed=true;break;}
         if(!placed){const float x0=c.x0-origin,x1=c.x1-origin,mid=(x0+x1)/2;
             if(x1-x0>gameWidth*0.6f){}   // a cluster across most of the frame (a dialog, a menu's body) stays
             else if(x0<gameWidth*0.12f && mid<gameWidth*0.4f)shift=-gain;else if(x1>gameWidth*0.88f && mid>gameWidth*0.6f)shift=gain;}

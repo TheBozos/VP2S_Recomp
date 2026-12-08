@@ -14,10 +14,13 @@ struct UiBox {float x0=1,y0=1,x1=0,y1=0;bool empty()const{return x0>x1;}void add
 struct UiPlace {float dx=0,scale=1;float x(float x)const{return 2048.f+(x-2048.f)*scale+dx;}};
 // The clusters already placed this frame (unshifted boxes): a piece overlapping one moves with it, whichever of the
 // game's draw paths drew it (the battle's "Hit" text with its sprite).
+// A cluster that continues one of the frame before (same top and bottom, same left or right side: a line of text being
+// typed in) keeps that one's shift: the event caption typed from x 37 moved to the edge, then jumped back once it was
+// wide enough to count as a dialog.
 class UiAnchors {
-    std::vector<std::pair<UiBox,float>> current;
+    std::vector<std::pair<UiBox,float>> current,previous;
 public:
-    void nextFrame(){current.clear();}
+    void nextFrame(){previous.swap(current);current.clear();}
     // Each piece's x shift (an empty box: never moved). GS coordinates.
     std::vector<UiPlace> shifts(const std::vector<UiBox> &boxes,float gameWidth,float displayWidth);
 };

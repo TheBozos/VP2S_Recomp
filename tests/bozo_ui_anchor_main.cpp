@@ -34,6 +34,13 @@ int main(){
             for(float x:{-221.f,-95.f,0.f}){const auto item=a.shifts({box(x,274,x+238,306)},game,shown);
                 check(near(item[0].dx,-(shown-game)/2),"the item box at "+std::to_string(int(x))+" keeps the left side");}
             const auto inside=a.shifts({box(30,300,120,320)},game,shown);check(inside[0].dx==0,"a piece inside the panel follows it");}
+        // A caption typed in from x 37 (event text at the bottom): it keeps the left side once it is wide enough to count as
+        // a dialog; a new cluster elsewhere, or one frame without it, takes its own place again.
+        {vp2s::UiAnchors a;const float left=-(shown-game)/2;
+            for(float x1=50;x1<=420;x1+=10){a.nextFrame();const auto s=a.shifts({box(37,371,x1,407)},game,shown);
+                check(near(s[0].dx,left),"the typed caption at "+std::to_string(int(x1))+" keeps the left side");}
+            a.nextFrame();check(a.shifts({box(37,200,420,236)},game,shown)[0].dx==0,"a wide line at another height takes its own place");
+            a.nextFrame();a.nextFrame();check(a.shifts({box(37,371,420,407)},game,shown)[0].dx==0,"after a frame without it the wide line takes its own place");}
         // 4:3: nothing moves.
         {vp2s::UiAnchors a;std::vector<vp2s::UiBox> b;for(int k=0;k<18;++k)b.push_back(box(32.f*k,0,32.f*(k+1),416));
             for(const auto &p:a.shifts(b,game,game))check(p.scale==1 && p.dx==0,"4:3 leaves the columns");}

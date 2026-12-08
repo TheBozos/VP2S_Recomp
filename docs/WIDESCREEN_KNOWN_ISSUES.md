@@ -24,6 +24,7 @@ If you see one of these and want the picture exactly as the PlayStation 2 showed
 
 These looked wrong in 16:9 and are fixed. They are listed for anyone testing an older build.
 
+- Event caption at the bottom (for example "A light warrior's soul emanates from the sword.") typing in at the screen edge, then jumping to its 4:3 place once the line grew long (2026-12-08).
 - Battle item box (GET ITEM) sliding in and resting at the 4:3 edge instead of the screen edge (2026-12-07).
 - White 4:3 square during a battle combo flash (Direct Assault, Over Attack), and the side HUD jumping to the centre while it shows (2026-12-07).
 - Square flash and right-side smear when a battle starts from the field (2026-12-06).

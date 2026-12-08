@@ -2984,7 +2984,7 @@ With `bozo/native_settings_tabs.cpp` (on unless `VP2S_SETTINGS_TABS=0`) the list
 ### The camp menu's Cheats entry (2026-11-30, user: "Real game entry")
 
 The cheats now have an entry in the game's own camp menu, below Data. It opens a Cheats list in the menu's own list
-widget. Rows: **Health On/Off**, **Foes 1 HP/Off**, **EXP x1/x2/x3/x5/x10** and **Money Max**, each with its own help
+widget. Rows: **Health On/Off**, **Foes 1 HP/Off**, **EXP x1/x2/x3/x5/x10/x100/x1000** and **Money Max**, each with its own help
 line. It is on in the window (F2 > Cheats can switch it off) and off in headless runs unless `VP2S_CHEAT_MENU=1`.
 `bozo/native_camp_cheats.cpp`.
 

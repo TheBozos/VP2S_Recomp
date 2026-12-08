@@ -116,7 +116,9 @@ int main(){try{
     total.r[4].ud[0]=0;vp2s::nativeExpTotalInstruction(&total,&rt,0x3d4134);check(total.r[4].ud[0]==0,"no EXP, nothing");
     check(!vp2s::nativeExpTotalInstruction(&total,&rt,0x3d4138).has_value() && !vp2s::nativeExpTotalInstruction(&total,&rt,0x3d0590).has_value(),"other addresses not claimed");
     put(rt,0x3d4134,0x00000000);total.r[4].ud[0]=30;vp2s::nativeExpTotalInstruction(&total,&rt,0x3d4134);check(total.r[4].ud[0]==30,"another overlay's code untouched");
-    put(rt,0x3d4134,0x00861026);cheats.expMultiplier=1;total.r[4].ud[0]=30;vp2s::nativeExpTotalInstruction(&total,&rt,0x3d4134);check(total.r[4].ud[0]==30,"x1 leaves the total");
+    put(rt,0x3d4134,0x00861026);cheats.expMultiplier=100;total.r[4].ud[0]=1075;vp2s::nativeExpTotalInstruction(&total,&rt,0x3d4134);check(total.r[4].ud[0]==107500,"x100");
+    cheats.expMultiplier=1000;total.r[4].ud[0]=10000;vp2s::nativeExpTotalInstruction(&total,&rt,0x3d4134);check(total.r[4].ud[0]==0x75584b-0x2e76b,"x1000 stops at the game's own clamp");
+    cheats.expMultiplier=1;total.r[4].ud[0]=30;vp2s::nativeExpTotalInstruction(&total,&rt,0x3d4134);check(total.r[4].ud[0]==30,"x1 leaves the total");
     std::printf("cheats: health, weak enemies, money, items and EXP keep the game's checksums; nothing written with cheats off\n");
     return 0;
 }catch(const std::exception &e){std::fprintf(stderr,"%s\n",e.what());return 1;}}

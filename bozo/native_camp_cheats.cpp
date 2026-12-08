@@ -248,7 +248,7 @@ std::string rowLabel(unsigned row,Runtime *rt){
     switch(row){
     case 0:return c.infiniteHealth?"Health On":"Health Off";
     case 1:return c.weakEnemies?"Foes 1 HP":"Foes Off";
-    case 2:return std::format("EXP x{}",std::clamp(c.expMultiplier.load(),1,10));
+    case 2:return std::format("EXP x{}",std::clamp(c.expMultiplier.load(),1,1000));
     case 3:return "Money Max";
     default:return "Einherjar";
     }
@@ -257,7 +257,7 @@ std::string rowHelp(unsigned row){
     switch(row){
     case 0:return "Party HP stays full in battle.";
     case 1:return "Enemies drop to 1 HP in battle.";
-    case 2:return "Multiply EXP gains: x1 x2 x3 x5 x10.";
+    case 2:return "EXP gains x1 x2 x3 x5 x10 x100 x1000";
     case 3:return "Set money to 99999999.";
     default:return "Add einherjar to the party.";   // help lines stay short: the help element's glyphs are bounded
     }
@@ -267,7 +267,7 @@ void confirmRow(unsigned row){
     switch(row){
     case 0:c.infiniteHealth=!c.infiniteHealth;break;
     case 1:c.weakEnemies=!c.weakEnemies;break;
-    case 2:{const int m=c.expMultiplier;c.expMultiplier=m<2?2:m<3?3:m<5?5:m<10?10:1;break;}
+    case 2:{const int m=c.expMultiplier;c.expMultiplier=m<2?2:m<3?3:m<5?5:m<10?10:m<100?100:m<1000?1000:1;break;}
     case 3:c.setMoney=party::kMoneyMax;break;
     default:break;   // the Einherjar row opens its list (runMode)
     }

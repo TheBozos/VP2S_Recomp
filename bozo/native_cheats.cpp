@@ -109,7 +109,7 @@ std::optional<bool> nativeExpTotalInstruction(R5900Context *c,Runtime *rt,uint32
     if(pc!=0x3d4134)return std::nullopt;
     if(!c || !rt)throw std::runtime_error("native EXP total site has no CPU record");
     uint32_t instruction=0;if(!readWord(rt,pc,instruction) || instruction!=0x00861026)return false;   // another overlay's code
-    const int multiplier=std::clamp(nativeCheats().expMultiplier.load(),1,10);
+    const int multiplier=std::clamp(nativeCheats().expMultiplier.load(),1,1000);
     const auto total=int32_t(c->r[4].uw[0]);
     constexpr int64_t kMost=0x75584b-0x2e76b;   // the game's own clamp just before (3d4118..3d4130)
     if(multiplier>1 && total>0){const auto scaled=std::min<int64_t>(int64_t(total)*multiplier,kMost);c->r[4].ud[0]=uint64_t(scaled);

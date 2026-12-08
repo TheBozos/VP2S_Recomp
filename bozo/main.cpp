@@ -1990,8 +1990,9 @@ int main(int argc,char **argv) {
                 bool weak=cheats.weakEnemies;
                 if(ImGui::Checkbox("Weak enemies (1 HP, in battle)",&weak))cheats.weakEnemies=weak;
                 ImGui::TextDisabled("Live party members return to full HP every frame; the records' anti-cheat checksums are rewritten as the game does.");
-                int multiplier=cheats.expMultiplier;ImGui::SetNextItemWidth(160);
-                if(ImGui::SliderInt("EXP multiplier",&multiplier,1,10,"x%d"))cheats.expMultiplier=multiplier;
+                {static constexpr int kSteps[]={1,2,3,5,10,100,1000};static constexpr const char *kNames[]={"x1","x2","x3","x5","x10","x100","x1000"};
+                 int step=0;for(int k=0;k<7;++k)if(cheats.expMultiplier>=kSteps[k])step=k;ImGui::SetNextItemWidth(160);
+                 if(ImGui::Combo("EXP multiplier",&step,kNames,7))cheats.expMultiplier=kSteps[step];}
                 ImGui::Separator();
                 static int wanted=99999999;const auto money=cheats.money.load();
                 if(money>=0)ImGui::Text("Money (OTH): %lld",(long long)money);else ImGui::TextDisabled("Money (OTH): not loaded yet");

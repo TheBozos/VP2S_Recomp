@@ -80,7 +80,7 @@ int main(){try{
     check(word(rt,menu+0x2088)==1 && word(rt,campObject+0xd0)==uint32_t(-3) && word(rt,campObject+0xe0)==2,"cancel returns to the main list");
     cheats.weakEnemies=false;
     // EXP cycles x1 x2 x3 x5 x10 x1.
-    cheats.expMultiplier=1;for(const int want:{2,3,5,10,1}){confirmRow(2);check(cheats.expMultiplier==want,"EXP cycle");}
+    cheats.expMultiplier=1;for(const int want:{2,3,5,10,100,1000,1}){confirmRow(2);check(cheats.expMultiplier==want,"EXP cycle");}
     // The Einherjar row opens its list (variant 12, mode 0x21): nine names from Lwyn, Down past the ninth scrolls, Confirm
     // queues the game's own join (the row reads "joins"), a character in the roster reads "joined", Cancel goes back.
     check(rowLabel(kEinherjarRow,&rt)=="Einherjar","Einherjar row label");

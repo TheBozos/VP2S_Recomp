@@ -1084,6 +1084,11 @@ public:
             return replies.submit(native.libraries(),command,data,to,extra);
         };
         native.libraries().audioProvider=[this](uint64_t cycle){return dbc->advanceTo(cycle);};
+        // A disc read runs while the game's other threads go on, as on a PS2: the field's loader thread streams the
+        // map ahead (1.6 MB on the Dipan slope), and charging its drive time to the caller stopped the main thread
+        // for up to 19 fields, which the game then took as one movement step (the leader sped up on slopes).
+        // VP2S_CD_CALLER_TIME=1: the old timing, for comparison.
+        native.libraries().cd.timedCompletion=!VP2S_ENV("VP2S_CD_CALLER_TIME");
         sif.moduleLoader=[this](const std::string &path){return loadNativeModule(path,{}).id;};
         if(const char *specified=VP2S_ENV("VP2S_BOZO_SEED")) {
             const char *end=specified+std::char_traits<char>::length(specified);

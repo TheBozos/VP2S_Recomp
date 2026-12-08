@@ -5,6 +5,7 @@ uses a temporary native input script and all runs use fresh in-memory cards.
 Unsupported operations remain hard stops; the longer run
 qualifies its current graphics/math boundary, not a playable route or visual parity.
 """
+import re
 import subprocess
 import tempfile
 from pathlib import Path
@@ -55,8 +56,9 @@ print(deeper.stdout+deeper.stderr,end='')
 longer=deeper.stdout+deeper.stderr
 if deeper.returncode!=0 or 'frames=600 ' not in longer or 'end=frame limit 600 reached' not in longer:
     raise SystemExit('longer native boot did not complete 600 logical frames')
-for required in ('[vp2s:screen] native rect','captured text=997620 glyphs=171 inline=0','native layer=997530 texts=1'):
-    if required not in longer:raise SystemExit(f'longer native boot bypassed native source publication: {required}')
+# The text's heap address follows the boot's timing (disc reads run beside the game's threads), so only its contents count.
+for required in (r'\[vp2s:screen\] native rect',r'captured text=[0-9a-f]+ glyphs=171 inline=0',r'native layer=[0-9a-f]+ texts=1'):
+    if not re.search(required,longer):raise SystemExit(f'longer native boot bypassed native source publication: {required}')
 if 'native boundary:' in longer:raise SystemExit('longer native boot reached an unexpected rejecting boundary')
 print('600 native logical frames passed with texture publication, scalar glyph capture and native UI submission. Presentation and the Logun route remain unqualified.')
 with tempfile.TemporaryDirectory(prefix='vp2s-native-input-') as temporary:
@@ -84,7 +86,7 @@ with tempfile.TemporaryDirectory(prefix='vp2s-native-input-') as temporary:
         raise SystemExit('native movie skip did not pass native Csd disc reads and direct music decoding')
     if '[vp2s:models] native object=' not in output or '[vp2s:filter] native object=' not in output:
         raise SystemExit('native movie skip did not submit real models and frame filter')
-    if 'native layer=997530 texts=1' not in output:raise SystemExit('title image element did not reach real native layer submission')
+    if not re.search(r'native layer=[0-9a-f]+ texts=1',output):raise SystemExit('title image element did not reach real native layer submission')
     if 'unsupported native IRX import cdvdman:' in output:raise SystemExit('native movie skip did not use the native disc provider')
     if '[vp2s:music] native stereo frames=1' not in output or 'native boundary:' in output or 'unported device' in output:
         raise SystemExit('native title did not retain direct software music completion')

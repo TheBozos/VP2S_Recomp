@@ -1038,8 +1038,10 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
                         std::array<uint32_t,256> colours{};
                         for(unsigned i=0;i<(image->format==0x14?16u:256u);++i){
                             const unsigned j=image->format==0x14?part*16+i:i,at=(j&0xe7)|((j&8)<<1)|((j&16)>>1);
-                            if(at>=count)throw std::runtime_error(std::format("native tint palette of {} colours read at {} (format {:x}, part {})",count,at,image->format,part));
-                            colours[i]=raw[at];}
+                            // The crossfade rewrites only the record's first `count` colours of the palette block (an
+                            // 8-bit image with a 32-colour record, object 175800 in the user's battle, frame 76237); the GS
+                            // loads the rest of the block as it is, the image's own palette there.
+                            colours[i]=at<count?raw[at]:image->palette[j];}
                         std::lock_guard l(textureLock);batch.texture=textures.tintedPicture(*image,colours);}}}
         mat.textured=bool(batch.texture);
         // The GS draws an untextured vertex colour as it is (0..255), not as 0x80 = 1

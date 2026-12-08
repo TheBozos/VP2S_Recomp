@@ -102,13 +102,20 @@ int main(){try{
     check(word(rt,inventory+4*0xe7)==((1u<<24)|(50u<<16)|0xe7u) && cheats.counts[0xe7]==50,"give 50");
     cheats.giveCount=0;cheats.giveItem=0xe7;vp2s::applyNativeCheats(&rt);check(word(rt,inventory+4*0xe7)==0xe7 && cheats.counts[0xe7]==0,"remove");
     cheats.giveCount=99;cheats.giveItem=0x10;vp2s::applyNativeCheats(&rt);check(((word(rt,inventory+0x40)>>16)&0xff)==1,"the item's stack limit");
-    // EXP x3: a gain of 30 becomes 90 under the flags checksum; no gain, no write.
-    cheats.expMultiplier=3;vp2s::applyNativeCheats(&rt);   // primes the watcher
-    const uint32_t r=persistent;put(rt,r+4,150^kExpKey);put(rt,r+0x14,flagsCheck(rt,r));   // the game grants 30
-    vp2s::applyNativeCheats(&rt);
-    check((word(rt,r+4)^kExpKey)==210 && flagsCheck(rt,r)==word(rt,r+0x14),"EXP gain multiplied under the flags checksum");
-    check((word(rt,r+0x144)^kExpKey)==80,"the other member's EXP untouched");
-    vp2s::applyNativeCheats(&rt);check((word(rt,r+4)^kExpKey)==210,"no second multiplication");
+    // EXP x3 at the battle results' grant (3d0590 / 3d0754 `addu v0, v0, v1`, v0 the gain): 30 becomes 90 before the
+    // add, so the game's level-up check sees it; the records are never rewritten after the grant (that left "next" < 0).
+    cheats.expMultiplier=3;
+    const uint32_t r=persistent;put(rt,r+4,150^kExpKey);put(rt,r+0x14,flagsCheck(rt,r));   // EXP risen outside a grant
+    vp2s::applyNativeCheats(&rt);vp2s::applyNativeCheats(&rt);
+    check((word(rt,r+4)^kExpKey)==150 && (word(rt,r+0x144)^kExpKey)==80,"no record rewritten between frames");
+    put(rt,0x3d0590,0x00431021);put(rt,0x3d0754,0x00431021);put(rt,0x3d0598,0x00431021);
+    R5900Context grant{};grant.r[2].ud[0]=30;grant.r[3].ud[0]=150;
+    check(vp2s::nativeExpGrantInstruction(&grant,&rt,0x3d0590)==false && grant.r[2].ud[0]==90,"EXP gain x3 before the add");
+    grant.r[2].ud[0]=400000000;check(vp2s::nativeExpGrantInstruction(&grant,&rt,0x3d0754)==false && grant.r[2].ud[0]==999999999,"gain capped at the game's EXP cap");
+    grant.r[2].ud[0]=0;vp2s::nativeExpGrantInstruction(&grant,&rt,0x3d0590);check(grant.r[2].ud[0]==0,"no gain, nothing");
+    check(!vp2s::nativeExpGrantInstruction(&grant,&rt,0x3d0598).has_value(),"other addresses not claimed");
+    put(rt,0x3d0754,0x00000000);grant.r[2].ud[0]=30;vp2s::nativeExpGrantInstruction(&grant,&rt,0x3d0754);check(grant.r[2].ud[0]==30,"another overlay's code untouched");
+    cheats.expMultiplier=1;grant.r[2].ud[0]=30;vp2s::nativeExpGrantInstruction(&grant,&rt,0x3d0590);check(grant.r[2].ud[0]==30,"x1 leaves the gain");
     std::printf("cheats: health, weak enemies, money, items and EXP keep the game's checksums; nothing written with cheats off\n");
     return 0;
 }catch(const std::exception &e){std::fprintf(stderr,"%s\n",e.what());return 1;}}

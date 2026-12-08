@@ -3153,6 +3153,13 @@ is never committed.
   - the count is clamped to the item's own stack limit.
 - **EXP multiplier ×1..×10:** a rise of a persistent record's EXP (+04 `^ 6cdf397e`) is multiplied, with +04 and the
   flags checksum +14 rewritten.
+  - **Replaced 2026-12-08** (user: x10 put the party's EXP "in the negative"). The rise was multiplied after the battle
+    results had already settled the level (level byte +12e `^ b9`, check +34), so the menu's next = threshold(level + 1)
+    − EXP (card 45edd0) went below 0. Seen headless: bt6 victory, x1 5562 EXP level 3, x10 55620 EXP still level 3.
+  - The grant is mod028 3d0030: gain + decoded EXP at 3d0590 (party) and 3d0754 (gain from SP+e0), capped at
+    999 999 999, then the level-up check 2f6180, then a 0x140 copy of the working record (87c140) into the persistent
+    one (from 4310a0). Native sites at both `addu v0, v0, v1` multiply v0 first (`nativeExpGrantInstruction`); nothing
+    is rewritten between frames any more.
 - **Test switches:** `VP2S_CHEAT_GIVE=id:count` and `VP2S_CHEAT_EXP=n`.
 
 **The camp menu's Items page**, needed to see the items in game (SELECT, then CROSS on Items). Four gaps, each found by running it:

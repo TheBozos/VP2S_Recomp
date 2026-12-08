@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cstdlib>
 #include <cstring>
+#include <stdexcept>
 namespace vp2s {
 NativeCheats &nativeCheats(){
     static NativeCheats cheats;
@@ -97,27 +98,17 @@ static void applyItems(Runtime *rt){
     for(unsigned i=0;i<NativeCheats::kItems;++i){uint32_t slot=0;readWord(rt,inventory+4*i,slot);cheats.counts[i]=(slot&0xffff)==i?uint8_t(slot>>16):0;}
     cheats.inventoryKnown=true;
 }
-// EXP: the persistent party records ([1d3694] + i*0x140, party kind, valid flags checksum +14 = +1c ^ (+04 ^ (+62 +
-// +30))). A rise since the last frame is multiplied; +04 and +14 are rewritten as the game rewrites them.
-static void applyExp(Runtime *rt){
-    static std::array<int64_t,32> last{};static bool primed=false;
-    auto &cheats=nativeCheats();uint32_t first;if(!readWord(rt,0x1d3694,first)){primed=false;return;}
-    const int multiplier=std::clamp(cheats.expMultiplier.load(),1,100);
-    for(unsigned i=0;i<last.size();++i){
-        const uint32_t record=first+i*0x140;uint32_t exp,check,salt,extra;
-        const auto *kind=rt->memory.hostPointer(record+0x5a,1);const auto *flags=rt->memory.hostPointer(record+0x62,2);
-        if(!kind || !flags || ((*kind^party::kKindKey)&3)!=1 || !readWord(rt,record+4,exp) || !readWord(rt,record+0x14,check) ||
-           !readWord(rt,record+0x1c,salt) || !readWord(rt,record+0x30,extra)){last[i]=-1;continue;}
-        uint16_t f;std::memcpy(&f,flags,2);
-        const auto flagsCheck=[&](uint32_t e){return salt^(e^(uint32_t(f)+extra));};
-        if(flagsCheck(exp)!=check){last[i]=-1;continue;}
-        int64_t value=exp^party::kExpKey;
-        if(primed && last[i]>=0 && value>last[i] && multiplier>1){
-            value=std::min<int64_t>(last[i]+(value-last[i])*multiplier,99999999);
-            const uint32_t encoded=uint32_t(value)^party::kExpKey;writeWord(rt,record+4,encoded);writeWord(rt,record+0x14,flagsCheck(encoded));}
-        last[i]=value;
-    }
-    primed=true;
+// EXP (user 2026-12-08: x10 left the party's "next" EXP negative). Multiplying a rise of the persistent records after
+// the battle raised the EXP past the level the game had already settled (level-ups are decided in the grant, 2f6180),
+// so the menu's next = threshold(level + 1) - EXP went below 0. The gain is multiplied at the grant instead.
+std::optional<bool> nativeExpGrantInstruction(R5900Context *c,Runtime *rt,uint32_t pc){
+    if(pc!=0x3d0590 && pc!=0x3d0754)return std::nullopt;
+    if(!c || !rt)throw std::runtime_error("native EXP grant site has no CPU record");
+    uint32_t instruction=0;if(!readWord(rt,pc,instruction) || instruction!=0x00431021)return false;   // another overlay's code
+    const int multiplier=std::clamp(nativeCheats().expMultiplier.load(),1,10);
+    const auto gain=int32_t(c->r[2].uw[0]);
+    if(multiplier>1 && gain>0)c->r[2].ud[0]=uint64_t(std::min<int64_t>(int64_t(gain)*multiplier,999999999));
+    return false;
 }
 // The scene's pointer to the running battle (class 16f7a0): its address in the scene, or 0 outside battle.
 static uint32_t battleSlot(Runtime *rt){
@@ -149,7 +140,7 @@ static void weakenEnemies(Runtime *rt,uint32_t target){
 }
 void applyNativeCheats(Runtime *rt){
     if(!rt)return;
-    applyMoney(rt);applyItems(rt);applyExp(rt);applyCampCheatsTable(rt);
+    applyMoney(rt);applyItems(rt);applyCampCheatsTable(rt);
     if(nativeCheats().defeatEnemies)weakenEnemies(rt,0);
     else if(nativeCheats().weakEnemies)weakenEnemies(rt,1);
     // Diagnostic only (VP2S_BOZO_TRACE_PARTY_FLAGS=1): each party battle record's flags (+62 ^ a9c3) and HP when they change.

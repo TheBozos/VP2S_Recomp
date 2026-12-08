@@ -2,6 +2,8 @@
 #include "bozo/runtime.h"
 #include <array>
 #include <atomic>
+#include <cstdint>
+#include <optional>
 // Cheats (the F2 panel's Cheats tab, bozo/main.cpp). They change values only the way the game itself does: through
 // its own setters, so its anti-cheat checksums (party records +14/+18/+34, docs/BOZO_MIGRATION.md) stay valid.
 namespace vp2s {
@@ -24,8 +26,8 @@ struct NativeCheats {
     std::atomic<bool> campEntry{false};
     std::atomic<int64_t> setMoney{-1};          // a request: the party's money (OTH) becomes this, then -1
     std::atomic<int64_t> money{-1};             // the money last read (-1: not known yet)
-    // EXP: gains multiplied by this (1: off). Each party member's EXP is watched between frames; a rise of d becomes
-    // d * multiplier. The game decides level-ups when it grants EXP, so the extra counts from its next check.
+    // EXP: battle gains multiplied by this (1: off), at the game's own grant (nativeExpGrantInstruction), before its
+    // level-up check, so the levels follow the multiplied EXP.
     std::atomic<int> expMultiplier{1};
     // Items: a request (id, count; -1 none) and, read each frame, the count held of every item id.
     static constexpr unsigned kItems=0x2ef;
@@ -52,4 +54,8 @@ constexpr uint32_t kBattleClass=0x16f7a0,kBattleSearchFrom=0xc000,kBattleSearchT
 // At each frame's end (the game's thread, between frames): live party members in battle back to full HP, and a
 // money request applied.
 void applyNativeCheats(Runtime *);
+// The EXP multiplier at the battle results' grants (mod028 3d0030, sites 3d0590 / 3d0754 `addu v0, v0, v1`: the gain
+// v0 added to the decoded EXP v1, capped by the game at 999999999). The gain is multiplied before the add; the game's
+// level-up check 2f6180 runs after it, so levels and "next" follow. Observes: the add itself runs as compiled.
+std::optional<bool> nativeExpGrantInstruction(R5900Context *,Runtime *,uint32_t pc);
 }

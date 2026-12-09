@@ -74,7 +74,10 @@ int main(int argc,char **argv){try{
          for(unsigned k=0;k<11;++k)put(rt,model+0x60+0x100+4*k,codes[k]);
          const uint8_t *disc=rt.memory.hostPointer(model+0x60,0x200);const auto uvs=vp2s::nativeMeshUvSources(disc,0x200,4);
          for(unsigned k=0;k<4;++k)check(uvs[k].offset==0x11c+4*k && !uvs[k].unsignedLane);
-         rejects([&]{vp2s::nativeMeshUvSources(disc,0x200,5);});}   // a fifth vertex has no UV unpack
+         rejects([&]{vp2s::nativeMeshUvSources(disc,0x200,5);});   // a fifth vertex has no UV unpack
+         // An untextured mesh (event 537): row 0 and a V3-32 row per vertex past the UVs' rows, no UV row written: no UVs.
+         {std::vector<uint32_t> bare={0x6c010000u,0,8,0,0,0x01000104u,0x68040008u};for(unsigned k=0;k<12;++k)bare.push_back(0x3f800000u);
+          check(vp2s::nativeMeshUvSources(reinterpret_cast<const uint8_t *>(bare.data()),uint32_t(4*bare.size()),4).empty());}}
         std::shared_ptr<const bozo::render::Texture> unused;
         for(unsigned seed=0;seed<128;++seed){
             const float alpha=float(seed)/128;put(rt,object+0x30c,alpha);put(rt,object+0x230+16*38,std::array<float,4>{0,0,.125f,.25f});

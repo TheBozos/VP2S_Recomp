@@ -288,7 +288,7 @@ void NativeModels::publishGeneratedMesh(Runtime *rt,const std::vector<std::pair<
 // addressing, STMASK / STROW, every unpack format), tracking the byte that fills each 16-bit lane. Vertex k's UV is VU
 // row (vertices + 4k + 1), lanes x and y, vertices = row 0.y. Each pair must come from one V2-16 unpack (u then v).
 std::vector<NativeMeshUv> nativeMeshUvSources(const uint8_t *bytes,uint32_t size,size_t count){
-    struct Lane{int64_t value=0;uint32_t source=UINT32_MAX;bool unsignedLane=false;};
+    struct Lane{int64_t value=0;uint32_t source=UINT32_MAX;bool unsignedLane=false,written=false;};
     std::vector<std::array<Lane,4>> mem(1024);
     unsigned cl=1,wl=1;uint32_t mask=0;std::array<uint32_t,4> row{};
     const auto u32=[&](uint32_t at){if(at+4>size)throw std::runtime_error("native mesh VIF code outside its packet");uint32_t v;std::memcpy(&v,bytes+at,4);return v;};
@@ -313,7 +313,7 @@ std::vector<NativeMeshUv> nativeMeshUvSources(const uint8_t *bytes,uint32_t size
                     if(masked){const unsigned m=(mask>>(2*c+8*std::min(k%wl,3u)))&3;
                         if(m==1){mem[qw][c]=Lane{int64_t(row[c]),UINT32_MAX,false};continue;}
                         if(m==2 || m==3)continue;}
-                    mem[qw][c]=values[c];}
+                    mem[qw][c]=values[c];mem[qw][c].written=true;}
             }
             p+=(nbytes+3)/4*4;continue;
         }
@@ -325,6 +325,9 @@ std::vector<NativeMeshUv> nativeMeshUvSources(const uint8_t *bytes,uint32_t size
             throw std::runtime_error(std::format("native mesh VIF code {:02x} unknown",cmd));
     }
     const auto vertices=int32_t(mem[0][1].value);std::vector<NativeMeshUv> out(count);
+    // An untextured mesh unpacks no UV rows at all (event 537's d88d8840+1a4f50: normals, colours, positions): none to read.
+    bool any=false;for(size_t k=0;k<count;++k){const auto &lanes=mem[(uint32_t(vertices)+4*k+1)%1024];any=any || lanes[0].written || lanes[1].written;}
+    if(!any)return {};
     for(size_t k=0;k<count;++k){const auto &lanes=mem[(uint32_t(vertices)+4*k+1)%1024];
         if(lanes[0].source==UINT32_MAX || lanes[1].source!=lanes[0].source+2 || lanes[0].unsignedLane!=lanes[1].unsignedLane)
             throw std::runtime_error(std::format("native mesh vertex {} UV not from one V2-16 unpack",k));
@@ -761,10 +764,20 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
                 const auto size=uint32_t(value<int16_t>(rt,lookup+4));std::vector<bool> moving(size/4+1,false);
                 for(const auto &s:data->sources)for(auto at:{s.normal,s.position})if(at!=UINT32_MAX)for(unsigned c=0;c<3;++c)if(at/4+c<moving.size())moving[at/4+c]=true;
                 const auto *disc=rt->memory.hostPointer(lookup,size);if(!disc)throw std::runtime_error("native working-copy disc mesh unmapped");
-                const auto uvs=nativeMeshUvSources(disc,size,data->vertices.size());liveUv.resize(uvs.size());
+                const auto uvs=[&]{try{return nativeMeshUvSources(disc,size,data->vertices.size());}
+                    catch(const std::exception &e){std::string codes;
+                        for(uint32_t p=0x40,n=0;p+4<=size && n<24;p+=4,++n)codes+=std::format(" {:08x}",word(lookup+p));
+                        // Diagnostic: VP2S_BOZO_DUMP_BAD_UV=<file> writes the mesh's bytes there.
+                        if(const char *f=VP2S_ENV("VP2S_BOZO_DUMP_BAD_UV"))if(FILE *out=std::fopen(f,"wb")){std::fwrite(disc,1,size,out);std::fclose(out);}
+                        throw std::runtime_error(std::format("{} (working copy {:x} of mesh {:x} = {:x}/{}+{:x}, size {:x}, vertices {}; words from +40:{})",
+                            e.what(),live,lookup,origin->disc,origin->part,origin->offset,size,data->vertices.size(),codes));}}();
+                liveUv.resize(uvs.size());
                 for(size_t k=0;k<uvs.size();++k){for(uint32_t b:{uvs[k].offset,uvs[k].offset+3})if(b/4<moving.size())moving[b/4]=true;
                     for(unsigned c=0;c<2;++c){const auto raw=value<uint16_t>(rt,live+uvs[k].offset+2*c);liveUv[k][c]=float(uvs[k].unsignedLane?int32_t(raw):int32_t(int16_t(raw)))/4096.f;}}
-                for(uint32_t at=0;at+4<=size;at+=4)if(!moving[at/4] && word(live+at)!=word(lookup+at))
+                // Except PRIM.FGE in the material's GIF tags (+b4 / +c4): the game switches fog on in the copy (event 537,
+                // d88d8840+1a4f50); the draw reads that tag live (fogEnabled below).
+                for(uint32_t at=0;at+4<=size;at+=4)if(!moving[at/4] && word(live+at)!=word(lookup+at) &&
+                       !((at==0xb4 || at==0xc4) && (word(live+at)^word(lookup+at))==0x00100000u))
                     throw std::runtime_error(std::format("native working-copy mesh {:x} differs from its disc mesh {:x} outside its vertices (+{:x}: {:08x} / {:08x})",live,lookup,at,word(live+at),word(lookup+at)));}}
         else{
             // A run-time mesh: only one the sprite batcher published, with every

@@ -1959,6 +1959,18 @@ bool nativeUvAnimation(R5900Context *c,Runtime *rt,uint32_t pc){
     // The replaced instruction: lh v0,0x84(s7).
     c->r[2].sd[0]=chunks;return true;
 }
+// A length block's input outside the host fast path (a component past 1e18 or with exponent 255, which the PS2 reads as
+// a normal number: battle 0x6e with the user's party, 3e8abc): the same operations under the PS2's float rules
+// (ps2f: no infinities, results clamped to the largest magnitude), rounded to nearest like the fast path.
+static bool ps2LengthNeeded(const float *value){
+    for(unsigned i=0;i<3;++i)if((std::bit_cast<uint32_t>(value[i])&0x7f800000)==0x7f800000 || beyondRange(value[i]))return true;
+    return false;}
+static void ps2Length(const float *value,float *result){
+    static std::atomic<unsigned> logged{0};
+    if(logged.fetch_add(1)<4)std::fprintf(stderr,"[vp2s:math] vector length under PS2 float rules: %08x %08x %08x\n",
+        std::bit_cast<uint32_t>(value[0]),std::bit_cast<uint32_t>(value[1]),std::bit_cast<uint32_t>(value[2]));
+    Ps2Word square[3];for(unsigned i=0;i<3;++i){const auto v=Ps2Word::of(value[i]);square[i]=v*v;result[i]=std::bit_cast<float>(square[i].bits);}
+    const auto length=(kPs2Zero+((square[0]+square[1])+square[2]).root());result[0]=std::bit_cast<float>(length.bits);}
 // Vector length sites: one VU0 macro sequence (VMUL.xyz, VADDA.x, VMADD.x,
 // VSQRT, VADD.x 0+Q) publishing {|xyz|, y*y, z*z, w} from a scalar-built
 // record. Each block's source/destination registers are checked against the
@@ -1988,8 +2000,8 @@ bool nativeLengthSite(R5900Context *c,Runtime *rt,uint32_t pc){
         throw std::runtime_error("native vector length escaped its scalar records");
     if(pc!=site->first+0x20)return true;
     float value[4],result[4];std::memcpy(value,record(rt,sourceAt,16),16);std::memcpy(result,value,16);
-    for(unsigned i=0;i<3;++i){if((std::bit_cast<uint32_t>(value[i])&0x7f800000)==0x7f800000 || beyondRange(value[i]))
-        throw std::runtime_error("unqualified native vector length");value[i]=pairNormal(value[i]);}
+    if(ps2LengthNeeded(value)){ps2Length(value,result);std::memcpy(record(rt,stack+site->destinationOffset,16),result,16);return true;}
+    for(unsigned i=0;i<3;++i)value[i]=pairNormal(value[i]);
     {music::NearestRounding rounding;
         for(unsigned i=0;i<3;++i){volatile float square=value[i]*value[i];result[i]=pairNormal(square);}
         volatile float partial=result[0]+result[1];volatile float squared=pairNormal(partial)+result[2];
@@ -2015,8 +2027,8 @@ bool nativeLengthIdiom(R5900Context *c,Runtime *rt,uint32_t pc){
     const auto address=[&](uint32_t w){return c->r[(w>>21)&31].uw[0]+uint32_t(int32_t(int16_t(w&0xffff)));};
     const auto sourceAt=address(words[0]),destinationAt=address(words[8]);
     float value[4],result[4];std::memcpy(value,record(rt,sourceAt,16),16);std::memcpy(result,value,16);
-    for(unsigned i=0;i<3;++i){if((std::bit_cast<uint32_t>(value[i])&0x7f800000)==0x7f800000 || beyondRange(value[i]))
-        throw std::runtime_error(std::format("unqualified native vector length at {:x}",start));value[i]=pairNormal(value[i]);}
+    if(ps2LengthNeeded(value)){ps2Length(value,result);std::memcpy(record(rt,destinationAt,16),result,16);return true;}
+    for(unsigned i=0;i<3;++i)value[i]=pairNormal(value[i]);
     {music::NearestRounding rounding;
         for(unsigned i=0;i<3;++i){volatile float square=value[i]*value[i];result[i]=pairNormal(square);}
         volatile float partial=result[0]+result[1];volatile float squared=pairNormal(partial)+result[2];

@@ -816,9 +816,16 @@ int main(){try{
         if(which==0)c.r[31].uw[0]=0x380118;else if(which==1)c.r[4].uw[0]+=16;else if(which==2)c.r[3].uw[0]=stack+0xb0;else if(which==3){pc=0x380664;c.r[4].uw[0]=0;}
         else {const uint32_t bad=which==4?0x7f800000:0x7fa01234;std::memcpy(rt.memory.hostPointer(stack+0x274,4),&bad,4);}
         const auto before=c;const auto fp=_mm_getcsr();const auto ram=std::vector<uint8_t>(rt.memory.flat(),rt.memory.flat()+bozo::kFlatBytes);bool rejected=false;
-        try{vp2s::nativeMathInstruction(rt.memory.flat(),&c,&rt,pc);}catch(const std::runtime_error &){rejected=true;}check(rejected && (_mm_getcsr()|0x3f)==(fp|0x3f) && !std::memcmp(&before,&c,sizeof(c)) && !std::memcmp(ram.data(),rt.memory.flat(),ram.size()));
+        try{vp2s::nativeMathInstruction(rt.memory.flat(),&c,&rt,pc);}catch(const std::runtime_error &){rejected=true;}
+        if(which>=4){
+            // An exponent-255 component is a normal number to the PS2: the length under its float rules (battle 0x6e).
+            uint32_t f=0,in[4],sq[3];std::memcpy(in,rt.memory.hostPointer(stack+0x270,16),16);for(unsigned i=0;i<3;++i)sq[i]=bozo::ps2f::mul(in[i],in[i],f);
+            const uint32_t expect=bozo::ps2f::addNearest(0,bozo::ps2f::sqrt(bozo::ps2f::addNearest(bozo::ps2f::addNearest(sq[0],sq[1],f),sq[2],f),f),f);
+            uint32_t out[4];std::memcpy(out,rt.memory.hostPointer(stack+0xa0,16),16);
+            check(!rejected && out[0]==expect && out[1]==sq[1] && out[2]==sq[2] && out[3]==in[3] && (_mm_getcsr()|0x3f)==(fp|0x3f));continue;}
+        check(rejected && (_mm_getcsr()|0x3f)==(fp|0x3f) && !std::memcmp(&before,&c,sizeof(c)) && !std::memcmp(ram.data(),rt.memory.flat(),ram.size()));
     }}
-    std::printf("%u movement step lengths (%u threshold skips), engine VU0 oracle and6 readonly rejections passed\n",steps,skippedSteps);
+    std::printf("%u movement step lengths (%u threshold skips), engine VU0 oracle, 4 readonly rejections and 2 PS2-rule lengths passed\n",steps,skippedSteps);
     unsigned dots=0;uint32_t random=71;
     for(unsigned mode:{_MM_ROUND_NEAREST})for(unsigned seed=0;seed<128;++seed){
         auto &a=original.runtime();auto &b=adapted.runtime();std::memset(a.memory.flat(),seed+1,bozo::kFlatBytes);

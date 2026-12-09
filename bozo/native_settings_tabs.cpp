@@ -1,6 +1,7 @@
 #include "native_settings_tabs.h"
 #include "native_env.h"
 #include "native_camp_cheats.h"
+#include "native_language.h"
 #include <algorithm>
 #include <array>
 #include <chrono>
@@ -27,9 +28,14 @@ constexpr unsigned kMaxRows=12,kMaxChoices=13;
 // row tables and the strings.
 constexpr uint32_t kPanel=0x83000,kTab=0x83004,kMenu=0x83008,kTabsRow=0x83010,kRowTable=0x83040,kQuitTable=0x830a0,
                    kChoiceTable=0x830b0,kText=0x83100;   // kText + 0x40 * slot (up to 0x84000)
-constexpr uint32_t kVideoTab=4,kGraphicsTab=5,kQuitTab=6,kTabs=6;
-bool windowTab(uint32_t tab){return tab==kVideoTab || tab==kGraphicsTab;}
-bool portTab(uint32_t tab){return tab>=kVideoTab && tab<=kQuitTab;}
+// Language (the voices of the player's other discs) is a tab of its own only when such a disc was found: Quit follows.
+constexpr uint32_t kVideoTab=4,kGraphicsTab=5,kLanguageTab=6;
+bool languageTabOn(){return japaneseVoicesOffered();}
+uint32_t tabCount(){return languageTabOn()?7:6;}
+uint32_t quitTab(){return tabCount();}
+// The tabs whose rows the port builds in the Game page's panel.
+bool windowTab(uint32_t tab){return tab==kVideoTab || tab==kGraphicsTab || (tab==kLanguageTab && languageTabOn());}
+bool portTab(uint32_t tab){return tab>=kVideoTab && tab<=quitTab();}
 // Message ids the port's rows carry (valid in the panel's bank: the Game page's first label and choices); the text site
 // replaces what they show by the element.
 constexpr uint16_t kLabelId=1,kChoiceIds[2]={2,3};
@@ -69,6 +75,7 @@ uint32_t text(Runtime *rt,unsigned slot,std::string_view s){
 SettingsVideo current(){
     std::lock_guard l(lock);
     std::optional<SettingsVideo> now=readVideo?readVideo():std::nullopt;
+    if(now)now->japaneseVoices=voiceLanguage()=="ja";
     if(pending){
         if((now && *now==*pending) || std::chrono::steady_clock::now()-pendingSince>std::chrono::seconds(1))pending.reset();
         else{SettingsVideo shown=*pending;if(now)shown.sizes=now->sizes;return shown;}
@@ -82,10 +89,11 @@ void write(const SettingsVideo &v){
     std::fprintf(stderr,"[vp2s:settings] Video: widescreen %d, %s %dx%d, smooth %d, anti-aliasing %d, texture filter %d, pause %d\n",
                  v.widescreen,kDisplay[int(v.display)],v.width,v.height,v.smooth,v.antiAliasing,v.textureFilter,v.pauseInBackground);
     pending=v;pendingSince=std::chrono::steady_clock::now();writeVideo(v);
+    if(v.japaneseVoices!=(voiceLanguage()=="ja"))setVoiceLanguage(v.japaneseVoices?"ja":"en");
 }
 
 // A tab's rows: what each one edits, its label, help line and choices (two columns, as many lines as they take).
-enum class Field{ScreenSize,Display,Resolution,Pause,FrameRate,AntiAliasing,TextureFilter};
+enum class Field{ScreenSize,Display,Resolution,Pause,FrameRate,AntiAliasing,TextureFilter,Voices};
 struct Row{Field field;std::string label,help;std::vector<std::string> choices;};
 // The page the panel shows now, built when it is (its choice count fixed until it is built again), and the sizes its
 // Resolution row lists.
@@ -114,10 +122,12 @@ void buildPage(uint32_t tab){
                    {Field::Display,"Display","Borderless covers the monitor as a window.",{"Window","Borderless","Full Screen"}},
                    {Field::Resolution,"Resolution","The window size, or the full screen mode.",sizes},
                    {Field::Pause,"Pause When Inactive?","Hold the game while another window is active.",{"Yes","No"}}};
-    }else if(tab==kGraphicsTab)
+    }else if(tab==kGraphicsTab){
         page.rows={{Field::FrameRate,"Frame Rate","Smooth draws frames between the game frames.",{"Normal","Smooth"}},
                    {Field::AntiAliasing,"Anti-aliasing","Smooth the edges of the 3D.",{"Off","On"}},
                    {Field::TextureFilter,"Texture Filtering","Sharper textures at a distance.",{"Off","On"}}};
+    }else if(tab==kLanguageTab)
+        page.rows={{Field::Voices,"Voices","The spoken language (Japanese: from your disc).",{"English","Japanese"}}};
 }
 // The choice shown for a row (0 the first). Pause When Inactive? lists Yes first.
 uint32_t choiceOf(const SettingsVideo &v,const Row &row){
@@ -129,7 +139,8 @@ uint32_t choiceOf(const SettingsVideo &v,const Row &row){
     case Field::Pause:return v.pauseInBackground?0:1;
     case Field::FrameRate:return v.smooth;
     case Field::AntiAliasing:return v.antiAliasing;
-    case Field::TextureFilter:return v.textureFilter;}
+    case Field::TextureFilter:return v.textureFilter;
+    case Field::Voices:return v.japaneseVoices;}
     return 0;
 }
 void choose(SettingsVideo &v,const Row &row,uint32_t choice){
@@ -141,19 +152,21 @@ void choose(SettingsVideo &v,const Row &row,uint32_t choice){
     case Field::Pause:v.pauseInBackground=choice==0;break;
     case Field::FrameRate:v.smooth=choice==1;break;
     case Field::AntiAliasing:v.antiAliasing=choice==1;break;
-    case Field::TextureFilter:v.textureFilter=choice==1;break;}
+    case Field::TextureFilter:v.textureFilter=choice==1;break;
+    case Field::Voices:v.japaneseVoices=choice==1;break;}
 }
 // A tab's Default: the engine's defaults for that tab's settings, the other tab's kept.
 SettingsVideo defaults(SettingsVideo v,uint32_t tab){
     const SettingsVideo d;
     if(tab==kVideoTab){v.widescreen=d.widescreen;v.display=d.display;v.width=d.width;v.height=d.height;v.pauseInBackground=d.pauseInBackground;}
+    else if(tab==kLanguageTab)v.japaneseVoices=d.japaneseVoices;
     else{v.smooth=d.smooth;v.antiAliasing=d.antiAliasing;v.textureFilter=d.textureFilter;}
     return v;
 }
 
 // The text slots: tab labels, tab help lines, the question, the Quit row, then the page's row labels, help lines and
 // choices.
-enum Slot:unsigned{kVideoLabel,kGraphicsLabel,kQuitLabel,kVideoHelp,kGraphicsHelp,kQuitHelp,kQuestion,kQuitRow,kRowLabel,
+enum Slot:unsigned{kTabLabel,kTabHelp=kTabLabel+4,kQuestion=kTabHelp+4,kQuitRow,kRowLabel,
                    kRowHelp=kRowLabel+kMaxRows,kRowChoice=kRowHelp+kMaxRows};
 static_assert(kText+0x40*(kRowChoice+kMaxChoices)<=0x84000);
 
@@ -212,9 +225,10 @@ bool settingsTabsOn(){
 bool settingsTabsSite(uint32_t pc){return std::find(std::begin(kSites),std::end(kSites),pc)!=std::end(kSites);}
 std::optional<uint32_t> settingsTabsRow(Runtime *rt,uint32_t menu){
     if(!rt || !settingsTabsOn())return std::nullopt;
-    // Title 8 (Settings), six entries 25 apart (list height 25 n - 10, as the game's rows), labels from 0x2c: Game,
-    // Environment, Controls, then 0x2f / 0x30 / 0x31, which the text site names Video, Graphics and Quit.
-    put(rt,kTabsRow,8);put(rt,kTabsRow+4,25*kTabs-10);put(rt,kTabsRow+8,kTabs);put(rt,kTabsRow+12,0x2c);
+    // Title 8 (Settings), six or seven entries 25 apart (list height 25 n - 10, as the game's rows), labels from 0x2c:
+    // Game, Environment, Controls, then 0x2f.., which the text site names Video, Graphics, (Language,) Quit.
+    const uint32_t tabs=tabCount();
+    put(rt,kTabsRow,8);put(rt,kTabsRow+4,25*tabs-10);put(rt,kTabsRow+8,tabs);put(rt,kTabsRow+12,0x2c);
     put(rt,kMenu,menu);
     return kTabsRow;
 }
@@ -227,34 +241,34 @@ std::optional<bool> nativeSettingsTabsInstruction(R5900Context *c,Runtime *rt,ui
     switch(pc){
     case 0x495bec:{
         // State 2 (the tab list), the highlight moved from a0 to s2 (the game wraps over three: 1 up -> 3, 3 down -> 1):
-        // over six instead, before the highlight, help line, feather and panel follow s2. v1: the pad's repeat bits.
+        // over six or seven instead, before the highlight, help line, feather and panel follow s2. v1: the pad's repeat bits.
         const uint32_t s=reg(17),from=reg(4);
-        const uint32_t to=(reg(3)&0x10)?(from>1?from-1:kTabs):(from<kTabs?from+1:1);
+        const uint32_t tabs=tabCount(),to=(reg(3)&0x10)?(from>1?from-1:tabs):(from<tabs?from+1:1);
         set(18,to);put(rt,s+0x1c,to);
         return false;
     }
     case 0x495c84:   // Confirm on a tab: the feather stays on Quit (Quit asks at once, the list stays).
-        if(word(rt,reg(17)+0x1c)==kQuitTab){set(5,kQuitTab);return true;}
+        if(word(rt,reg(17)+0x1c)==quitTab()){set(5,quitTab());return true;}
         return false;
-    case 0x495ca0:{  // `sw v1, 0x2088(a0)`: the tab's sub-list is variant tab + 6; Video and Graphics take the Game tab's (7).
+    case 0x495ca0:{  // `sw v1, 0x2088(a0)`: the tab's sub-list is variant tab + 6; the port's panel tabs take the Game tab's (7).
         const uint32_t tab=word(rt,reg(17)+0x1c);
         if(windowTab(tab)){undoTo=current();set(3,7);return false;}
-        return tab==kQuitTab;  // Quit: no sub-list
+        return tab==quitTab();  // Quit: no sub-list
     }
-    case 0x495ca8:return word(rt,reg(17)+0x1c)==kQuitTab;   // no list change for Quit
+    case 0x495ca8:return word(rt,reg(17)+0x1c)==quitTab();   // no list change for Quit
     case 0x495cb0:   // the next state: Quit goes to the question (state 7, Undo's: bank +14, message 0x38)
-        if(word(rt,reg(17)+0x1c)==kQuitTab){set(2,6);return true;}
+        if(word(rt,reg(17)+0x1c)==quitTab()){set(2,6);return true;}
         return false;
     case 0x496028:case 0x496268:{
         // State 8 (Undo answered Yes) / 10 (Default answered Yes): the tab's own restore. v1 0 takes none of the game's;
         // the panel is then rebuilt (497140 with 0) and state 3 shows the sub-list again.
         const uint32_t tab=word(rt,reg(17)+0x1c);
         if(windowTab(tab)){write(pc==0x496028?undoTo:defaults(current(),tab));set(3,0);return true;}
-        if(tab==kQuitTab && pc==0x496028){quit();set(3,0);return true;}
+        if(tab==quitTab() && pc==0x496028){quit();set(3,0);return true;}
         return false;
     }
     case 0x4961d8:   // after the question: Quit's No returns to the tab list (state 1), not to a sub-list (3)
-        if(word(rt,reg(17)+0x1c)==kQuitTab){set(2,1);return true;}
+        if(word(rt,reg(17)+0x1c)==quitTab()){set(2,1);return true;}
         return false;
     case 0x497154:   // 497140(panel, tab): the tab shown now, against the one asked for
         set(2,realTab(rt,reg(16)));return true;
@@ -268,7 +282,7 @@ std::optional<bool> nativeSettingsTabsInstruction(R5900Context *c,Runtime *rt,ui
     case 0x4976c0:{  // the Game page's build (497670) after it set its table: the port's table for its tabs
         const uint32_t panel=reg(4),tab=realTab(rt,panel);
         if(windowTab(tab)){putTables(rt,tab);put(rt,panel+0x292c,kRowTable);put(rt,panel+0x2930,uint32_t(page.rows.size()));}
-        else if(tab==kQuitTab){putTables(rt,tab);put(rt,panel+0x292c,kQuitTable);put(rt,panel+0x2930,1);}
+        else if(tab==quitTab()){putTables(rt,tab);put(rt,panel+0x292c,kQuitTable);put(rt,panel+0x2930,1);}
         return false;
     }
     case 0x4988d4:case 0x498fa4:{
@@ -293,24 +307,25 @@ bool settingsTabsText(R5900Context *c,Runtime *rt){
     if(!menu || word(rt,menu+0x10)!=camp::kMenuClass)return false;
     const auto answer=[&](uint32_t at){c->r[2].ud[0]=at;return true;};
     // The list's fourth to sixth labels (0x2f..0x31: the sub-list's Change, Undo and Default in the game).
-    static constexpr const char *kTabNames[]={"Video","Graphics","Quit"};
-    if(word(rt,menu+0x2088)==6 && word(rt,menu+0x2080)==kTabs && bank==word(rt,menu+0x2098))
-        for(unsigned k=3;k<kTabs;++k)
+    const uint32_t tabs=tabCount();
+    const auto tabName=[&](uint32_t tab)->const char *{return tab==kVideoTab?"Video":tab==kGraphicsTab?"Graphics":tab==quitTab()?"Quit":"Language";};
+    if(word(rt,menu+0x2088)==6 && word(rt,menu+0x2080)==tabs && bank==word(rt,menu+0x2098))
+        for(unsigned k=3;k<tabs;++k)
             if(element==menu+camp::kEntries+k*camp::kEntrySize+camp::kEntryText && id==0x2c+k)
-                return answer(text(rt,kVideoLabel+(k-3),kTabNames[k-3]));
+                return answer(text(rt,kTabLabel+(k-3),tabName(k+1)));
     const uint32_t s=settingsOf(rt,menu);if(!s)return false;
     const uint32_t state=word(rt,s+0x68),tab=word(rt,s+0x1c);
     if(bank==word(rt,s+0x14)){
         // The tab list's help line (0x39 + tab; the sub-list's are 0x3c + row, from state 3).
-        if((state==1 || state==2) && tab==kVideoTab && id==0x3d)return answer(text(rt,kVideoHelp,"Adjust the window and screen."));
-        if((state==1 || state==2) && tab==kGraphicsTab && id==0x3e)return answer(text(rt,kGraphicsHelp,"Adjust the picture quality."));
-        if((state==1 || state==2) && tab==kQuitTab && id==0x3f)return answer(text(rt,kQuitHelp,"Quit the game."));
-        if(tab==kQuitTab && id==0x38)return answer(text(rt,kQuestion,"Quit the game?"));
+        if((state==1 || state==2) && portTab(tab) && id==0x39+tab)
+            return answer(text(rt,kTabHelp+(tab-kVideoTab),tab==kVideoTab?"Adjust the window and screen.":tab==kGraphicsTab?"Adjust the picture quality.":
+                                                       tab==quitTab()?"Quit the game.":"Choose the language of the voices."));
+        if(tab==quitTab() && id==0x38)return answer(text(rt,kQuestion,"Quit the game?"));
     }
     const uint32_t panel=word(rt,s+0x18);if(!panel)return false;
     const uint32_t shown=realTab(rt,panel);
     if(!portTab(shown) || bank!=word(rt,panel+0xfc))return false;
-    if(shown==kQuitTab){
+    if(shown==quitTab()){
         if(element==panel+kLabels)return answer(text(rt,kQuitRow,"Close the game and return to the desktop."));
         return false;}
     if(page.tab!=shown)return false;

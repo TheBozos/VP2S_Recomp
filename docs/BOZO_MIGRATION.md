@@ -2981,6 +2981,27 @@ With `bozo/native_settings_tabs.cpp` (on unless `VP2S_SETTINGS_TABS=0`) the list
   Video changed nothing and no video.ini was written. Each change is logged as `[vp2s:settings] Video: ...`, then
   `[video] applied ...`.
 
+### Languages from the player's other discs: Japanese voices (2026-12-09, user: "optional disk we can add later")
+
+The other regions' discs are optional add-ons over the USA game (`bozo/native_language.cpp`). They are found next to
+the USA image (or in the user folder's `discs\`) by SYSTEM.CNF's boot file: SLES_546.45..48 French, German, Italian,
+Spanish; SLPM_664.19 Japanese (the "Japan, Korea" disc: Japanese dub only, no Korean one).
+
+- Every disc has the same 2860-file archive; the game finds a file through the table it decrypts at boot (0x11ec40:
+  0x9000 bytes at sector 0x400, XOR stream seeded 0x49287491) into RAM at **0x1ca63c** (starts; sizes at +0x3000; low 24
+  bits the sector / count). The European discs speak English (their voice banks equal the USA's); the Japanese disc
+  differs in 141 voice banks (78 MB, `voiceBankFiles()`), each a table and SEQW items whose 'WAV ' (PS-ADPCM, 24 kHz)
+  and 'LIP ' (lip sync) chunks travel together.
+- Japanese voices: the banks are appended after the image (`DiscImage::addData`) and their RAM table entries point
+  there, checked between frames (save states carry the table; entries past the image are taken as laid before and
+  re-laid). Verified on event 470: the first line matches the Japanese bank's (0.62 normalised) in the recording, the
+  USA line in the USA run (0.26 against 0.10).
+- Menus, only with an add-on disc found: Settings gets a **Language** tab before Quit (Voices: English / Japanese); F2 >
+  Languages. The choice is kept in `language.ini`. Tests: `VP2S_LANGUAGE_FOLDER=<dir>` (find discs, no ini),
+  `VP2S_VOICE_DISC=<image>`, `VP2S_WINDOW_SOUND_FILE=<wav>` (the hidden window's sound), `VP2S_BOZO_TRACE_DISC_ANY`.
+- Not yet: text from the other discs. Event text and its glyphs are mcps parts inside packages shared with models
+  (e.g. 1197): the chains move, so whole files cannot be repointed without breaking the native assets' disc offsets.
+
 ### The camp menu's Cheats entry (2026-11-30, user: "Real game entry")
 
 The cheats now have an entry in the game's own camp menu, below Data. It opens a Cheats list in the menu's own list

@@ -32,6 +32,7 @@
 #include "native_conditional_sites.h"
 #include "native_retired_sites.h"
 #include "native_cheats.h"
+#include "native_language.h"
 #include "native_code_check.h"
 #include "native_bootstrap.h"
 #ifdef VP2S_BOZO_WINDOW
@@ -1207,6 +1208,12 @@ public:
         if(VP2S_ENV("VP2S_BOZO_TRACE_CALLS") && traceLibrary++<160)
             std::fprintf(stderr,"[vp2s:call] pc=%x ra=%x a0=%x a1=%x\n",target,c->r[31].uw[0],c->r[4].uw[0],c->r[5].uw[0]);
         const uint32_t a0=c->r[4].uw[0],a1=c->r[5].uw[0],a2=c->r[6].uw[0];
+        // Diagnostic: VP2S_BOZO_TRACE_DISC_ANY=<lo>-<hi> (hex) reports any library call with a0 in that range (sceCdRead,
+        // sceCdReadIOPm, sceCdStStart... take the sector first).
+        if(static const auto any=[]{std::pair<uint32_t,uint32_t> r{1,0};if(const char *v=VP2S_ENV("VP2S_BOZO_TRACE_DISC_ANY")){char *e=nullptr;
+                r.first=uint32_t(std::strtoul(v,&e,16));if(e && *e=='-')r.second=uint32_t(std::strtoul(e+1,nullptr,16));}return r;}();
+           a0>=any.first && a0<=any.second)
+            std::fprintf(stderr,"[vp2s:discany] lib=%x lbn=%x a1=%x a2=%x ra=%x frame=%llu\n",target,a0,a1,a2,c->r[31].uw[0],(unsigned long long)native.framesEnded());
         // Diagnostic: VP2S_BOZO_WATCH_LIB=<hex address> reports the library call at which the word there was found
         // changed (the change happened in guest code since the previous library call, whose target is printed too).
         if(static const uint32_t watch=[]{const char *v=VP2S_ENV("VP2S_BOZO_WATCH_LIB");return v?uint32_t(std::strtoul(v,nullptr,16)):0u;}();watch){
@@ -1783,6 +1790,12 @@ int main(int argc,char **argv) {
         if(options.cardDir.empty() && !hiddenWindow && !bozo::app::userDirectory().empty()){
             const auto cards=bozo::app::userDirectory()/"cards";std::filesystem::create_directories(cards);options.cardDir=cards.string();}
         if(!hiddenWindow){bozo::app::startLogging();bozo::app::installCrashHandler();}
+        // The other regions' discs next to the USA one (or in the user folder's discs\) offer their languages; the
+        // player's choice is kept in language.ini. Test runs use none (VP2S_VOICE_DISC names one).
+        if(!hiddenWindow && !bozo::app::userDirectory().empty()){
+            vp2s::findLanguageDiscs({std::filesystem::absolute(options.iso).parent_path(),bozo::app::userDirectory()/"discs"});
+            vp2s::loadLanguageSettings(bozo::app::userDirectory()/"language.ini");}
+        else if(const char *folder=VP2S_ENV("VP2S_LANGUAGE_FOLDER"))vp2s::findLanguageDiscs({folder});   // tests: no language.ini
     }
 #endif
     options.gameTag="SLUS-21452";
@@ -1829,6 +1842,11 @@ int main(int argc,char **argv) {
             auto previous=host.native.onFrame;host.native.onFrame=[previous](uint64_t frame,const R5900Context *ctx){if(previous)previous(frame,ctx);frameNow->store(frame);};
         }
         if(const char *audit=VP2S_ENV("VP2S_BOZO_SITE_AUDIT")){siteAudit(&dispatcher.runtime(),audit);return 0;}
+        // Languages from the player's other discs (VP2S_VOICE_DISC=<image> for tests): laid between frames.
+        if(const char *voices=VP2S_ENV("VP2S_VOICE_DISC"))vp2s::setVoiceDisc(voices);
+        {auto previous=host.native.onFrame;Runtime *rt=&dispatcher.runtime();auto *libraries=&host.native.libraries();const std::string usa=options.iso;
+            host.native.onFrame=[previous,rt,libraries,usa](uint64_t frame,const R5900Context *ctx){if(previous)previous(frame,ctx);
+                vp2s::applyLanguages(rt,libraries->cd.disc,usa);};}
         // Cheats (F2 > Cheats; VP2S_CHEAT_* for tests): applied between frames on the game's thread.
         {auto previous=host.native.onFrame;Runtime *rt=&dispatcher.runtime();
             host.native.onFrame=[previous,rt](uint64_t frame,const R5900Context *ctx){if(previous)previous(frame,ctx);vp2s::applyNativeCheats(rt);
@@ -1973,7 +1991,13 @@ int main(int argc,char **argv) {
             // drained at 48 kHz in real time): the milliseconds a player would hear missing (underrun) or dropped.
             struct QueueModel{double target,max,level=0;bool started=false,dropping=false;double underrunMs=0,droppedMs=0;};
             std::vector<QueueModel> models{{32,64},{48,96},{64,128}};auto lastPush=std::chrono::steady_clock::now();
+            // VP2S_WINDOW_SOUND_FILE=<file.wav>: a test run also writes its sound there (48 kHz stereo 16-bit).
+            std::FILE *soundFile=nullptr;
+            if(hiddenWindow)if(const char *f=VP2S_ENV("VP2S_WINDOW_SOUND_FILE"))if((soundFile=std::fopen(f,"wb"))){
+                const uint8_t header[44]={'R','I','F','F',0,0,0,0,'W','A','V','E','f','m','t',' ',16,0,0,0,1,0,2,0,0x80,0xbb,0,0,0,0xee,2,0,4,0,16,0,'d','a','t','a',0,0,0,0};
+                std::fwrite(header,1,44,soundFile);}
             if(hiddenWindow)host.native.onAudio=[&](uint64_t,const int16_t *samples,size_t count){testSamples+=count;
+                if(soundFile)std::fwrite(samples,4,count,soundFile);
                 for(size_t k=0;k<2*count;++k)testPeak=std::max(testPeak,std::abs(int(samples[k])));
                 const auto now=std::chrono::steady_clock::now();const double elapsed=std::chrono::duration<double,std::milli>(now-lastPush).count();lastPush=now;
                 for(auto &m:models){
@@ -2043,6 +2067,17 @@ int main(int argc,char **argv) {
                     s.pauseInBackground=v.pauseInBackground;
                     bozo::app::video::post(s,true);});
             vp2s::setSettingsQuit([&host]{host.native.requestStop();});
+            // F2 > Languages: the voices of the other discs found (shown only when there is one).
+            if(!vp2s::languageDiscs().empty())bozo::app::ui::registerTab("Languages",[]{
+                ImGui::TextUnformatted("Discs found:");
+                for(const auto &d:vp2s::languageDiscs())ImGui::BulletText("%s: %s",d.name.c_str(),std::filesystem::path(d.path).filename().string().c_str());
+                ImGui::Separator();
+                int voices=vp2s::voiceLanguage()=="ja";
+                ImGui::TextUnformatted("Voices");
+                if(ImGui::RadioButton("English",voices==0))vp2s::setVoiceLanguage("en");
+                if(vp2s::japaneseVoicesOffered()){ImGui::SameLine();if(ImGui::RadioButton("Japanese (lip sync included)",voices==1))vp2s::setVoiceLanguage("ja");}
+                else ImGui::TextDisabled("Japanese voices: add the Japanese disc next to the USA one.");
+                ImGui::TextDisabled("A line already playing finishes in its language.");});
             // F2 > Cheats: applied on the game's thread by the native sites (bozo/native_cheats.cpp).
             // The camp menu's Cheats entry is on in the window unless VP2S_CHEAT_MENU says otherwise.
             if(!VP2S_ENV("VP2S_CHEAT_MENU"))vp2s::nativeCheats().campEntry=true;
@@ -2155,6 +2190,8 @@ int main(int argc,char **argv) {
             host.native.onStateMessage=[](bool,const std::string &message){std::fprintf(stderr,"[state] %s\n",message.c_str());bozo::app::notify(message);};
             const int code=bozo::app::runWindow(window,game,hiddenWindow?nullptr:&pad);
             audio.close();
+            if(soundFile){const uint32_t data=uint32_t(testSamples*4),riff=data+36;   // the sizes, now known
+                std::fseek(soundFile,4,SEEK_SET);std::fwrite(&riff,4,1,soundFile);std::fseek(soundFile,40,SEEK_SET);std::fwrite(&data,4,1,soundFile);std::fclose(soundFile);}
             if(hiddenWindow)std::fprintf(stderr,"[vp2s:window] sound: %llu stereo frames at 48 kHz (%.1f s), peak %d\n",
                                          (unsigned long long)testSamples,testSamples/48000.0,testPeak);
             if(hiddenWindow)for(const auto &m:models)std::fprintf(stderr,"[vp2s:window] speakers' queue %.0f ms (max %.0f): %.1f ms missing, %.1f ms dropped\n",

@@ -28,6 +28,9 @@ struct NativeModelBatch {
     bool backdrop=false;
     // Widescreen: drawn stretched to the shown width about the frame's centre (the title's sky and ground).
     bool stretch=false;
+    // Widescreen: stretched to the shown width like `stretch`, its U scaled back about the middle and clamped: the
+    // picture keeps its shape and its edge columns fill the sides (an event's full-screen picture panel).
+    bool extend=false;
 };
 struct NativeModelSubmission {
     uint32_t object=0,camera=0;

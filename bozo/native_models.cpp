@@ -1574,6 +1574,15 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
     // sky (+42450, drawn first) stretched further, so the ground's translucent edge never blends over the empty frame.
     if(const auto o=assets.origin(model-0x10,0x70);o && o->kind==AssetOrigin::Kind::Part && o->disc==0x21551000 && o->part==1)
         for(auto &b:out.batches){b.stretch=o->offset==0x50 || o->offset==0x42450 || (o->offset==0x44250 && !b.texture);b.backdrop=o->offset==0x42450;}
+    // An event's picture panel (disc file aaa950d4 part 0, class 1546d0; two meshes, one texture, U 0..1 across a plane
+    // just wider than the 4:3 frame): the three valkyries in white light (user's state, frame 114708). In 16:9 the
+    // room showed at both sides: its white edges are carried out to the shown width instead (no stretched figures).
+    if(const auto o=assets.origin(model-0x10,0x70);o && o->kind==AssetOrigin::Kind::Part && o->disc==0xaaa950d4 && o->part==0 && o->offset==0)
+        for(auto &b:out.batches)b.extend=b.texture!=nullptr;
+    // Diagnostic only: VP2S_BOZO_TRACE_ORIGIN=<hex object> prints that object's model asset (disc file, part, offset) once.
+    if(const char *v=VP2S_ENV("VP2S_BOZO_TRACE_ORIGIN");v && std::strtoul(v,nullptr,16)==object)
+        if(const auto o=assets.origin(model-0x10,0x70)){static bool once=false;if(!once){once=true;
+            std::fprintf(stderr,"[vp2s:origin] object=%x model=%x kind=%d disc=%llx part=%u offset=%x\n",object,model,int(o->kind),(unsigned long long)o->disc,o->part,o->offset);}}
     if(VP2S_ENV("VP2S_BOZO_EFFECT_LOG") && !out.batches.empty() && word(object+0x348)==0x4a && word(object+0x358)==0x47){
         // One line per object and header: destination alpha test (DATE), FBA 1 receivers, and TEST values other than the
         // usual 0x5000d (0x50000 = no alpha test, which the native batches do not take yet).

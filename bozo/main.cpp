@@ -340,6 +340,14 @@ public:
             if(!offscreen){
                 if(batch.stretch && wide!=1){auto m=batch.matrix;for(unsigned j=0;j<4;++j)m[4*j]=wide*m[4*j]+2048.f*(1-wide)*m[4*j+3];
                     drawTextured(batch.material,m.data(),batch.vertices.data(),batch.vertices.size(),batch.texture);continue;}
+                if(batch.extend && wide!=1 && !batch.vertices.empty()){
+                    // Stretched about the frame's centre and U scaled back about its middle: the same picture where it
+                    // was, the clamped edge columns past it.
+                    auto m=batch.matrix;for(unsigned j=0;j<4;++j)m[4*j]=wide*m[4*j]+2048.f*(1-wide)*m[4*j+3];
+                    float u0=batch.vertices[0].u,u1=u0;for(const auto &v:batch.vertices){u0=std::min(u0,v.u);u1=std::max(u1,v.u);}
+                    const float middle=(u0+u1)/2;auto vertices=batch.vertices;for(auto &v:vertices)v.u=middle+(v.u-middle)*wide;
+                    auto material=batch.material;material.clampU=true;
+                    drawTextured(material,m.data(),vertices.data(),vertices.size(),batch.texture);continue;}
                 if(uiDx){auto m=batch.matrix;for(unsigned j=0;j<4;++j)m[4*j]+=uiDx*m[4*j+3];   // widescreen: a placed 2D view's anchor
                     drawTextured(batch.material,m.data(),batch.vertices.data(),batch.vertices.size(),batch.texture);continue;}
                 drawTextured(batch.material,batch.matrix.data(),batch.vertices.data(),batch.vertices.size(),batch.texture);continue;}

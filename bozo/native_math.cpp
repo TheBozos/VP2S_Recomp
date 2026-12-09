@@ -5427,8 +5427,12 @@ constexpr ShapeSite battleShapeSites[]={
 bool nativeBattleShapes(R5900Context *c,Runtime *rt,uint32_t pc){
     if((pc&3) || !rt || !((pc>=0x4f5754 && pc<=0x4f580c) || (pc>=0x1f740c && pc<=0x1f7428) || (pc>=0x1f8994 && pc<=0x1f8a38) || (pc>=0x248570 && pc<=0x2485b4) ||
        (pc>=0x216d34 && pc<=0x216d5c) || (pc>=0x1f8844 && pc<=0x1f889c) || (pc>=0x1f8104 && pc<=0x1f81c0)))return false;
-    const auto site=std::find_if(std::begin(battleShapeSites),std::end(battleShapeSites),[&](auto &x){return x.pc==pc;});
-    if(site==std::end(battleShapeSites))return false;
+    // Called for every one of these words in every collision test (47 million calls in one battle, 2026-12-09): the
+    // sites sorted once and searched by halves, not walked.
+    static const auto sorted=[]{std::array<ShapeSite,std::size(battleShapeSites)> s;std::copy(std::begin(battleShapeSites),std::end(battleShapeSites),s.begin());
+        std::sort(s.begin(),s.end(),[](const ShapeSite &a,const ShapeSite &b){return a.pc<b.pc;});return s;}();
+    const auto site=std::lower_bound(sorted.begin(),sorted.end(),pc,[](const ShapeSite &x,uint32_t p){return x.pc<p;});
+    if(site==sorted.end() || site->pc!=pc)return false;
     uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
     if(word!=site->word)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native battle shape test has no CPU record");
@@ -7429,12 +7433,24 @@ bool nativeMacroIdiom(R5900Context *c,Runtime *rt,uint32_t pc){
     // words when the idiom's final store is its delay slot (the store always runs).
     const auto returnSlot=[&](const MacroIdiom &idiom,unsigned f,uint32_t at,uint32_t w){
         uint32_t next;return (w==0x03e00008u || (w>>16)==0x1000u) && f+1==idiom.size && word(at+4,next) && matches(idiom.words[f],next);};
+    // The match found for this site before (4.4 million calls in one battle cost 1300 cycles each matching every idiom
+    // again, 2026-12-09): kept with the guest words from the idiom's first word to its last, all of which the match
+    // read; it stands while those words do (another overlay's code at the address matches again).
+    struct Match{const Runtime *rt=nullptr;uint32_t self=0,first=0;uint16_t idiom=0;uint8_t k=0;std::vector<uint32_t> span;};
+    static std::unordered_map<uint32_t,Match> matched;
+    const Match *hit=nullptr;
+    if(const auto it=matched.find(pc);it!=matched.end() && it->second.rt==rt && it->second.self==self){
+        const auto &m=it->second;const auto *p=rt->memory.hostPointer(m.first,uint32_t(m.span.size()*4));
+        if(p && !std::memcmp(p,m.span.data(),m.span.size()*4))hit=&m;}
     for(const auto &idiom:macroIdioms){
+        if(hit && &idiom!=&macroIdioms[hit->idiom])continue;
         // Try every position this PC could hold in the idiom.
         for(unsigned k=0;k<idiom.size;++k){
+            if(hit && k!=hit->k)continue;
             if(!matches(idiom.words[k],self))continue;
             // Walk back k COP2 words (at most 11 plain EE words between them), then forward.
             uint32_t at=pc,addresses[32];bool ok=true;addresses[k]=pc;
+            if(hit)addresses[0]=hit->first;else{
             for(unsigned b=k;b>0 && ok;--b){unsigned gap=0;uint32_t w;
                 do{at-=4;if(!word(at,w) || (control(w) && !(gap==0 && b==k && returnSlot(idiom,k,at,w))) || ++gap>idiom.gap){ok=false;break;}}while(!cop2(w));
                 if(ok && !matches(idiom.words[b-1],w))ok=false;else addresses[b-1]=at;}
@@ -7443,6 +7459,11 @@ bool nativeMacroIdiom(R5900Context *c,Runtime *rt,uint32_t pc){
                 do{at+=4;if(!word(at,w) || (control(w) && !returnSlot(idiom,f,at,w)) || ++gap>idiom.gap){ok=false;break;}}while(!cop2(w));
                 if(ok && !matches(idiom.words[f],w))ok=false;else addresses[f]=at;}
             if(!ok)continue;
+            if(const auto *p=rt->memory.hostPointer(addresses[0],addresses[idiom.size-1]+4-addresses[0])){
+                Match m{rt,self,addresses[0],uint16_t(&idiom-macroIdioms),uint8_t(k),{}};
+                m.span.resize((addresses[idiom.size-1]+4-addresses[0])/4);std::memcpy(m.span.data(),p,m.span.size()*4);
+                matched[pc]=std::move(m);}
+            }
             if(!c)throw std::runtime_error("native macro idiom has no CPU record");
             auto &capture=macroCapture(rt);const auto first=addresses[0];
             const int32_t want=idiom.words[k];
@@ -8048,9 +8069,12 @@ struct TrailState{
 TrailState &trailState(const Runtime *rt){static std::map<const Runtime *,TrailState> states;return states[rt];}
 bool nativeTrailEmitter(R5900Context *c,Runtime *rt,uint32_t pc){
     if(!rt)return false;
-    const TrailLayout *layout=nullptr;const TrailSite *site=nullptr;
-    for(const auto &l:trailLayouts){const uint32_t listed=pc+l.offset;
-        if(listed>=l.lo && listed<=l.hi)for(auto *s=l.begin;s!=l.end;++s)if(s->pc==listed){layout=&l;site=s;}}
+    // The layouts' site lists walked once per address (10 million calls in one battle, 2026-12-09), the last match kept.
+    static std::unordered_map<uint32_t,std::pair<const TrailLayout *,const TrailSite *>> found;
+    auto [entry,fresh]=found.try_emplace(pc);
+    if(fresh)for(const auto &l:trailLayouts){const uint32_t listed=pc+l.offset;
+        if(listed>=l.lo && listed<=l.hi)for(auto *s=l.begin;s!=l.end;++s)if(s->pc==listed)entry->second={&l,s};}
+    const auto [layout,site]=entry->second;
     if(!site)return false;
     uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
     if(word!=site->word)return false;   // another overlay at these addresses

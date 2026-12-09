@@ -130,4 +130,24 @@ uint64_t AssetPack::prefetchDisc(uint64_t from,uint64_t to)const{
     return 0;
 }
 
+AssetPrefetcher::AssetPrefetcher():worker([this]{
+    std::unique_lock held(lock);
+    for(;;){
+        wake.wait(held,[this]{return stopping || !jobs.empty();});
+        if(stopping)return;
+        auto job=std::move(jobs.front());jobs.pop_front();
+        held.unlock();job();held.lock();
+    }
+}){}
+
+AssetPrefetcher::~AssetPrefetcher(){
+    {std::lock_guard held(lock);stopping=true;jobs.clear();}
+    wake.notify_one();worker.join();
+}
+
+void AssetPrefetcher::post(std::function<void()> job){
+    {std::lock_guard held(lock);jobs.push_back(std::move(job));}
+    wake.notify_one();
+}
+
 }

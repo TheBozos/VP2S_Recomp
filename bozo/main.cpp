@@ -1048,10 +1048,9 @@ public:
     vp2s::ControllerBridge controller;
     std::unique_ptr<bozo::native::irx::CompiledLibraries> dbc;
     uint64_t texturePrefetch=0;   // frames seen by the texture pack prefetch (onFrame)
-    // The prefetch's own thread: PrefetchVirtualMemory walks all 455 MB even when every page is in memory
-    // (20-40 ms), which on the game thread was a dropped frame every 30 s. Declared after the textures:
-    // it is joined before they go.
-    std::jthread texturePrefetcher;
+    // The packs' prefetches run on their own thread (native_asset_pack.h). Declared after the packs: it stops
+    // before they go.
+    vp2s::AssetPrefetcher prefetcher;
     vp2s::NativeCommandReplies replies;
     vp2s::TimerClock sdkClock;
     vp2s::TimerClock &timerClock() override { return sdkClock; }
@@ -1073,8 +1072,7 @@ public:
             // (Windows drops a file's pages when other programs need memory; asking for pages it holds costs no read).
             if(texturePrefetch++%1800==0 && !VP2S_ENV("VP2S_ASSET_NO_PREFETCH")){
                 const bool first=texturePrefetch==1;
-                if(texturePrefetcher.joinable())texturePrefetcher.join();   // 30 s earlier: long done
-                texturePrefetcher=std::jthread([this,first]{const auto bytes=textures.assetPack().prefetchAll();
+                prefetcher.post([this,first]{const auto bytes=textures.assetPack().prefetchAll()+glyphs.assetPack().prefetchAll();
                     if(first && bytes)std::fprintf(stderr,"[vp2s:assets] textures kept in memory: %llu MB\n",(unsigned long long)(bytes>>20));});
             }};
         addVp2DbcImage(*dbc);
@@ -1223,10 +1221,10 @@ public:
                uint64_t(native.libraries().cd.readBytes)==uint64_t(a1)*2048)
                 assets.discRead(a2,a1,a0);
             // The meshes and particle materials converted from these sectors are decoded frames later (19 on the warp
-            // to map 13): Windows reads them from their packs meanwhile, off the game thread (native_asset_pack.h).
+            // to map 13): Windows reads them from their packs meanwhile; the request itself runs on the prefetcher.
             if(c->r[2].uw[0]==1 && !VP2S_ENV("VP2S_ASSET_NO_PREFETCH")){
                 const uint64_t from=uint64_t(a0)*2048,to=from+uint64_t(a1)*2048;
-                models.assetPack().prefetchDisc(from,to);particleDraws.assetPack().prefetchDisc(from,to);
+                prefetcher.post([this,from,to]{models.assetPack().prefetchDisc(from,to);particleDraws.assetPack().prefetchDisc(from,to);});
             }
             // Diagnostic: VP2S_BOZO_TRACE_DISC=<lo>-<hi> (hex sectors) reports each read starting in that range.
             static const auto traceDisc=[]{std::pair<uint32_t,uint32_t> r{1,0};if(const char *v=VP2S_ENV("VP2S_BOZO_TRACE_DISC")){char *e=nullptr;

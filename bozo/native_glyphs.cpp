@@ -35,7 +35,7 @@ std::shared_ptr<const bozo::render::Texture> NativeGlyphFont::picture(uint32_t g
     pictures[key]=texture;
     notePicture(texture,PictureSource{.kind=PictureSource::Kind::Glyph,.font=this->key,.index=glyph,.part=stored});return texture;
 }
-NativeGlyphs::NativeGlyphs(std::filesystem::path directory):root(std::move(directory)){
+NativeGlyphs::NativeGlyphs(std::filesystem::path directory):root(std::move(directory)),pack(root){
     if(root.empty())return;
     std::ifstream input(root/"manifest.txt");std::string line;
     if(!std::getline(input,line) || line!="VPGFM1")throw std::runtime_error("native glyph manifest unavailable/version mismatch");
@@ -50,9 +50,10 @@ NativeGlyphs::NativeGlyphs(std::filesystem::path directory):root(std::move(direc
 std::shared_ptr<const NativeGlyphFont> NativeGlyphs::load(GlyphFontKey key){
     const auto found=files.find(key);if(found==files.end())throw std::runtime_error(std::format("font provenance requires offline glyph conversion ({:x}/{:x}+{:x})",key.disc,key.part,key.offset));
     if(auto it=loaded.find(found->second);it!=loaded.end())return it->second;
-    std::ifstream input(root/found->second,std::ios::binary);char magic[8];uint32_t h[9];
-    if(!input.read(magic,8) || std::memcmp(magic,"VPGF0001",8) || !input.read(reinterpret_cast<char *>(h),sizeof(h)))
-        throw std::runtime_error("invalid/truncated native glyph pack");
+    const auto bytes=pack.read(found->second);char magic[8];uint32_t h[9];
+    if(!bytes || bytes->size()<8+sizeof(h))throw std::runtime_error("invalid/truncated native glyph pack");
+    std::memcpy(magic,bytes->data(),8);std::memcpy(h,bytes->data()+8,sizeof(h));
+    if(std::memcmp(magic,"VPGF0001",8))throw std::runtime_error("invalid/truncated native glyph pack");
     if(!h[0] || h[0]>256 || !h[1] || h[1]>256 || !h[2] || h[2]>16384 || h[3]<(h[0]*h[1]+1)/2 ||
        h[4]!=cellSize(h[0]) || h[5]!=cellSize(h[1]) || h[6]>16 || !h[7] || h[7]>h[1] || h[8]!=2)
         throw std::runtime_error("invalid native glyph pack dimensions/metrics");
@@ -60,9 +61,9 @@ std::shared_ptr<const NativeGlyphFont> NativeGlyphs::load(GlyphFontKey key){
     if(words>128*1024*1024/4)throw std::runtime_error("native glyph pack exceeds converted size bound");
     auto font=std::make_shared<NativeGlyphFont>();font->width=h[0];font->height=h[1];font->count=h[2];font->stride=h[3];
     font->cellWidth=h[4];font->cellHeight=h[5];font->border=h[6];font->lineHeight=h[7];font->identity=serial.fetch_add(1);font->key=key;
+    if(bytes->size()!=8+sizeof(h)+words*4)throw std::runtime_error("native glyph pack payload size mismatch");
     font->rgba.resize(words);
-    if(!input.read(reinterpret_cast<char *>(font->rgba.data()),words*4) || input.peek()!=std::char_traits<char>::eof())
-        throw std::runtime_error("native glyph pack payload size mismatch");
+    std::memcpy(font->rgba.data(),bytes->data()+8+sizeof(h),words*4);
     loaded.emplace(found->second,font);return font;
 }
 std::shared_ptr<const NativeGlyphFont> NativeGlyphs::font(Runtime *rt,const NativeAssets &assets,uint32_t object){

@@ -1,5 +1,6 @@
 #pragma once
 #include "native_assets.h"
+#include "native_asset_pack.h"
 #include "bozo/render/texture.h"
 #include <filesystem>
 #include <memory>
@@ -20,11 +21,13 @@ struct NativeGlyphFont {
 };
 class NativeGlyphs {
     std::filesystem::path root;
+    AssetPack pack;   // <root>.pack: a font's first open as a loose file stalled its frame up to 15 ms (2026-12-09)
     std::map<GlyphFontKey,std::string> files;
     std::map<std::string,std::shared_ptr<const NativeGlyphFont>> loaded;
 public:
     explicit NativeGlyphs(std::filesystem::path directory={});
     std::shared_ptr<const NativeGlyphFont> load(GlyphFontKey);
     std::shared_ptr<const NativeGlyphFont> font(Runtime *,const NativeAssets &,uint32_t fontObject);
+    AssetPack &assetPack(){return pack;}
 };
 }

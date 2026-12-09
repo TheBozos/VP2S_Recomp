@@ -110,5 +110,8 @@ def main():
     manifest='VPGFM1\n'+''.join(f'{disc:x} {part:x} {offset:x} {name}\n' for (disc,part,offset),name in sorted(entries.items()))
     (a.out/'manifest.txt').write_text(manifest)
     print(f'{len(entries)} mcps font origins; {len(packs)} unique native RGBA packs; {skipped} fontless bundles; {sum(map(len,packs.values()))} converted bytes')
+    # One file for the port to open (tools/vp2_asset_pack.py: a font's first open stalled its frame by up to 15 ms).
+    import sys;sys.path.insert(0,str(Path(__file__).parent));import vp2_asset_pack
+    print('%s: %d files' % vp2_asset_pack.pack(a.out)[:2])
 
 if __name__=='__main__':main()

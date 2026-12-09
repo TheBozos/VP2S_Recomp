@@ -1,10 +1,14 @@
 #pragma once
 #include <cstdint>
+#include <condition_variable>
 #include <cstdio>
+#include <deque>
 #include <filesystem>
+#include <functional>
 #include <mutex>
 #include <optional>
 #include <string>
+#include <thread>
 #include <unordered_map>
 #include <vector>
 
@@ -21,7 +25,7 @@ namespace vp2s {
 // 57 reads, 317 ms cold and under 1 ms warm; the PC's file cache drops the packs within the hour), so the owners ask
 // for parts ahead of use: prefetchAll (the textures, at start and again now and then) and prefetchDisc (the files
 // converted from a disc read, named by their disc byte position, frames before the game decodes them). Windows reads
-// them on its own (PrefetchVirtualMemory): nothing waits and no thread of ours spins.
+// them on its own (PrefetchVirtualMemory), asked from AssetPrefetcher's thread: the game thread never waits on them.
 class AssetPack {
 public:
     explicit AssetPack(std::filesystem::path directory);
@@ -52,6 +56,25 @@ private:
     struct Placed{uint64_t disc=0;Entry entry;};
     std::vector<Placed> byDisc;     // the files named by disc position, in disc order
     mutable std::mutex reading;
+};
+
+// One thread that runs the packs' prefetches in order: PrefetchVirtualMemory walks every page of its ranges even when
+// they are all in memory (the whole texture pack: 20-40 ms; the files of one disc read: up to 10 ms), which on the game
+// thread were dropped frames (2026-12-09, the user's profiled session). Declare it after the packs its jobs use: it
+// finishes the job it is running and drops the rest before they go.
+class AssetPrefetcher {
+public:
+    AssetPrefetcher();
+    ~AssetPrefetcher();
+    AssetPrefetcher(const AssetPrefetcher &)=delete;
+    AssetPrefetcher &operator=(const AssetPrefetcher &)=delete;
+    void post(std::function<void()> job);
+private:
+    std::mutex lock;
+    std::condition_variable wake;
+    std::deque<std::function<void()>> jobs;
+    bool stopping=false;
+    std::thread worker;
 };
 
 }

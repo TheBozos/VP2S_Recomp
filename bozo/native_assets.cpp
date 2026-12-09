@@ -1,6 +1,7 @@
 #include "native_cast.h"
 #include "native_env.h"
 #include "native_assets.h"
+#include "native_language.h"
 #include "bozo/ee/dispatcher.h"
 #include <algorithm>
 #include <cstdio>
@@ -170,7 +171,9 @@ void NativeAssets::finish(uint32_t stack,bool success,uint32_t size){
     if(!success)return;
     endOf(call.destination,size);
     std::optional<AssetOrigin> result;
-    if(call.chain)result=AssetOrigin{AssetOrigin::Kind::Part,call.chain->disc+call.chain->offset,call.part,0};
+    if(call.chain){uint64_t chain=call.chain->disc+call.chain->offset;
+        if(const auto usa=languagePartChain(chain,call.part))chain=*usa;   // a language disc's rebuilt chain: a USA part
+        result=AssetOrigin{AssetOrigin::Kind::Part,chain,call.part,0};}
     if(call.job){
         if(jobs.contains(call.job))throw std::runtime_error("unfinished native asset job reused");
         overwrite(call.destination,size);jobs.emplace(call.job,Decode{call.destination,size,result});

@@ -1244,7 +1244,9 @@ public:
                uint64_t(native.libraries().cd.readBytes)==uint64_t(a1)*2048){
                 assets.discRead(a2,a1,a0);
                 // A language disc's file (native_language.h): its bytes in place of the zeros past the image, and its
-                // chains identical on the USA disc named as those.
+                // chains identical on the USA disc named as those. After a save state the disc opens at its first read:
+                // the languages are laid then (the frame hook found it closed), before the read is answered.
+                if(vp2s::textTablePending())vp2s::applyLanguages(&d.runtime(),native.libraries().cd.disc,native.libraries().cd.imagePath);
                 if(auto served=vp2s::languageRead(a0,a1)){
                     auto *to=static_cast<uint8_t *>(d.runtime().memory.hostPointer(vp2s::NativeAssets::address(a2),uint32_t(served->bytes.size())));
                     if(!to)throw std::runtime_error("language disc read outside EE RAM");

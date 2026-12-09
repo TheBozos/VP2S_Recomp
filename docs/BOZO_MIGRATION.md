@@ -3006,6 +3006,17 @@ Spanish; SLPM_664.19 Japanese (the "Japan, Korea" disc: Japanese dub only, no Ko
   the files whose differing chains all decompress to mcps2lib text blocks (or that are raw mcps blocks): 249 French,
   244 German, 248 Italian, 247 Spanish. Only the file numbers are committed (`bozo/native_language_files.h`). Pictures
   (FIS/FAS/FPS, e.g. the "CHAPTER 1" title), MWo3 models and tables that differ are not served: they stay English.
+- **Text next to other changes (user: "The main menu is not translated either"):** the boot screen (file 10: text, RMAC
+  model, FIS, FAS in one chain) and the options menu text sat in files whose other chains (scripts, models) differ too.
+  Those files are served as well (668 French instead of 249): each differing chain that is not text takes the USA
+  chain with the same parts (part kinds, then sizes: French file 1481 orders a picture and its text differently, and
+  pairing by rank laid the text where the game reads the picture: "native FIS resource has no completed decoded file
+  owner"), laid in the other disc's slot (it must fit, so every offset stays the other disc's). A chain mixing text and
+  other parts is rebuilt from the other disc's mcps chunks and the USA chunks of the rest (chunk next field = 16 +
+  compressed bytes rounded up to 4); the other disc's RMAC cannot stay (the port's meshes are the USA ones: "missing
+  semantic native mesh pack"). The list gives per file `file, n, (chain rank, USA chain rank, part mask)*n`. A rebuilt
+  chain's USA parts get the USA chain's identity at publication (`languagePartChain` in `NativeAssets::finish`). Files
+  where a USA chain does not fit stay English.
 - **Serving them:** the files are laid in the game's table at virtual sectors from 0x800000 (`languageRead` answers the
   game's reads at the read hook, 0x12a360). Every chain identical to a USA chain is relabelled with its USA disc offset
   (`NativeAssets::relabel`), so the offline textures and models still match; 7322 of 7471 French chains keep their
@@ -3027,7 +3038,12 @@ Spanish; SLPM_664.19 Japanese (the "Japan, Korea" disc: Japanese dub only, no Ko
   record and part of a served file through the chain anchors (ends after the previous chain, starts before the next)
   whenever the overlay is resident (recognised by its whole USA bytes: 450 values for French).
 - **Verified:** the route from boot with the French disc: chapter title name, every subtitle of the prologue with accents,
-  the camp menu (Objets, Équipement, ...), field prompts (Vers la sortie, Auberge), to frame 45000.
+  the camp menu (Objets, Équipement, ...), field prompts (Vers la sortie, Auberge), to frame 45000. With the mixed
+  files: the screen-size screen (Choisir format écran), the camp menu help line, the whole Options page (Ajuster les
+  réglages du jeu, Ciblage, ...) from a French state. The port's own pages (Video, Graphics, Language, Quit) stay
+  English.
+- **After a save state** the disc image opens at its first read, so the frame hook cannot lay the files: the read hook
+  lays them before answering (else the menu read zeros and the camp menu text read outside RAM at 2f1880).
 - **Menus:** Settings > Language gets a **Text** row (English + the European discs found), F2 > Languages too; saved as
   `text=` in `language.ini`, shown from the next start. Tests: `VP2S_TEXT_DISC=<image>`, `VP2S_TEXT_FILES=<n,...>`.
 - **Save states:** fonts converted in RAM are found again on load (`NativeGlyphs::restore`: the restored asset

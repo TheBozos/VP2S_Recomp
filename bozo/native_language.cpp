@@ -139,8 +139,14 @@ constexpr uint32_t kVirtualBase=0x800000;   // the first sector of the served fi
 struct Piece{uint32_t from,length;uint64_t usaByte;};   // a chain identical on the USA disc: its USA identity
 // anchors: (USA byte, other disc byte) pairs in the file, ascending: the chain starts and ends (paired in order when both
 // files hold as many chains, else the identical ones), so a USA offset into the file maps onto the other disc's.
-struct TextFile{uint16_t file;uint32_t lbn,sectors,addonLbn;std::vector<Piece> pieces;std::vector<std::pair<uint32_t,uint32_t>> anchors;};
-struct TextLayer{std::string path;std::vector<TextFile> files;bool failed=false;};
+// patches: bytes laid over the other disc's file (a chain of the USA disc in the slot of the other disc's, or one rebuilt
+// from both: tools/language_text_files.py). rebuilt: (virtual byte of a rebuilt chain, mask of its parts from the USA
+// chain, the USA chain's byte), so those parts keep their USA identity.
+struct Patch{uint32_t from;std::vector<uint8_t> bytes;};
+struct Rebuilt{uint64_t chain;uint32_t mask;uint64_t usaChain;};
+struct TextFile{uint16_t file;uint32_t lbn,sectors,addonLbn;std::vector<Piece> pieces;std::vector<std::pair<uint32_t,uint32_t>> anchors;
+                std::vector<Patch> patches;};
+struct TextLayer{std::string path;std::vector<TextFile> files;std::vector<Rebuilt> rebuilt;bool failed=false;};
 std::string chosenText;   // under chosenLock
 std::map<std::string,TextLayer> textLayers;
 TextLayer *activeText=nullptr;   // the game's thread only
@@ -175,15 +181,58 @@ std::vector<std::pair<uint32_t,uint32_t>> chains(const std::vector<uint8_t> &b){
 }
 uint64_t fnv(const uint8_t *p,size_t n){uint64_t h=0xcbf29ce484222325ull;for(size_t i=0;i<n;++i){h^=p[i];h*=0x100000001b3ull;}return h^n;}
 
-bool buildText(TextLayer &layer,const std::vector<std::pair<uint32_t,uint32_t>> &usa,const std::string &usaImage,const std::vector<uint16_t> &files){
+// One chain's chunks: (start, 16 + compressed bytes) each; a chunk's next field is that rounded up to 4 (0 on the last).
+std::vector<std::pair<uint32_t,uint32_t>> chunks(const std::vector<uint8_t> &b,uint32_t at){
+    std::vector<std::pair<uint32_t,uint32_t>> out;
+    for(uint32_t q=at;;){if(q+16>b.size())return {};
+        const uint32_t comp=u32(b,q+4),next=u32(b,q+12);out.push_back({q,16+comp});
+        if(q+16+comp>b.size())return {};
+        if(!next)return out;
+        q+=next;}
+}
+// A chain rebuilt from the other disc's chunks and, for the parts in mask, the USA chain's (empty: they do not pair).
+std::vector<uint8_t> rebuildChain(const std::vector<uint8_t> &o,uint32_t oAt,const std::vector<uint8_t> &u,uint32_t uAt,uint32_t mask){
+    const auto mine=chunks(o,oAt),theirs=chunks(u,uAt);
+    if(mine.empty() || mine.size()!=theirs.size())return {};
+    std::vector<uint8_t> out;
+    for(size_t j=0;j<mine.size();++j){
+        const auto &[src,len]=(mask>>j&1)?theirs[j]:mine[j];const auto &b=(mask>>j&1)?u:o;
+        const size_t at=out.size();out.insert(out.end(),b.begin()+src,b.begin()+src+len);
+        const uint32_t next=j+1<mine.size()?(len+3)&~3u:0;std::memcpy(out.data()+at+12,&next,4);
+        out.resize(at+(next?next:len),0);
+    }
+    return out;
+}
+struct Swap{uint16_t chain,usaChain,mask;};   // the other disc's chain rank, the USA chain's that takes its place, its parts
+struct TextEntry{uint16_t file;std::vector<Swap> swaps;};
+
+bool buildText(TextLayer &layer,const std::vector<std::pair<uint32_t,uint32_t>> &usa,const std::string &usaImage,const std::vector<TextEntry> &files){
     const auto table=readDiscFileTable(layer.path);if(table.empty())return false;
     std::ifstream us(usaImage,std::ios::binary),other(layer.path,std::ios::binary);
-    uint32_t next=kVirtualBase;size_t mapped=0,chainsSeen=0;
-    for(const uint16_t f:files){
-        if(f>=table.size() || !table[f].second)continue;
-        const auto u=readFile(us,usa[f]),o=readFile(other,table[f]);
+    uint32_t next=kVirtualBase;size_t mapped=0,chainsSeen=0,swapped=0;
+    for(const auto &entry:files){const uint16_t f=entry.file;
+        if(f>=table.size() || !table[f].second || f>=usa.size())continue;
+        const auto u=readFile(us,usa[f]);auto o=readFile(other,table[f]);
         if(o.empty() || u==o)continue;
-        TextFile t{f,next,table[f].second,table[f].first,{}};next+=table[f].second;
+        TextFile t{f,next,table[f].second,table[f].first,{}};
+        if(!entry.swaps.empty()){
+            // The other disc's chains that are not text take the USA chain with the same parts (whole, or the parts in
+            // the mask), laid in their slot so every offset in the file stays the other disc's.
+            const auto uc=chains(u),oc=chains(o);bool ok=true;
+            for(const auto &[k,r,mask]:entry.swaps){if(!ok)break;
+                if(k>=oc.size() || r>=uc.size()){ok=false;break;}
+                const uint32_t slot=(k+1<oc.size()?oc[k+1].first:uint32_t(o.size()))-oc[k].first;
+                std::vector<uint8_t> bytes=mask?rebuildChain(o,oc[k].first,u,uc[r].first,mask)
+                                              :std::vector<uint8_t>(u.begin()+uc[r].first,u.begin()+uc[r].second);
+                if(bytes.empty() || bytes.size()>slot){ok=false;break;}
+                if(mask)layer.rebuilt.push_back({uint64_t(next)*2048+oc[k].first,mask,uint64_t(usa[f].first)*2048+uc[r].first});
+                t.patches.push_back({oc[k].first,std::move(bytes)});}
+            if(!ok){std::fprintf(stderr,"[vp2s:language] file %u: its chains do not pair with the USA disc's, kept English\n",unsigned(f));
+                std::erase_if(layer.rebuilt,[&](const Rebuilt &r){return r.chain>>11>=next;});continue;}
+            for(const auto &p:t.patches)std::memcpy(o.data()+p.from,p.bytes.data(),p.bytes.size());
+            ++swapped;
+        }
+        next+=table[f].second;
         const auto uc=chains(u),oc=chains(o);
         std::multimap<uint64_t,uint32_t> known;for(const auto &[a,e]:uc)known.emplace(fnv(u.data()+a,e-a),a);
         for(const auto &[a,e]:oc){++chainsSeen;
@@ -191,14 +240,19 @@ bool buildText(TextLayer &layer,const std::vector<std::pair<uint32_t,uint32_t>> 
             for(auto it=lo;it!=hi;++it)if(it->second+(e-a)<=u.size() && !std::memcmp(u.data()+it->second,o.data()+a,e-a)){
                 t.pieces.push_back({a,e-a,uint64_t(usa[f].first)*2048+it->second});++mapped;break;}}
         t.anchors.push_back({0,0});
-        if(uc.size()==oc.size())for(size_t i=0;i<uc.size();++i){t.anchors.push_back({uc[i].first,oc[i].first});t.anchors.push_back({uc[i].second,oc[i].second});}
+        // Chains paired by rank only where both discs order them alike (every identical chain at its own rank).
+        bool ordered=uc.size()==oc.size();
+        for(const auto &p:t.pieces){if(!ordered)break;
+            const auto at=std::find_if(oc.begin(),oc.end(),[&](const auto &c){return c.first==p.from;});
+            ordered=at!=oc.end() && uc[size_t(at-oc.begin())].first==uint32_t(p.usaByte-uint64_t(usa[f].first)*2048);}
+        if(ordered)for(size_t i=0;i<uc.size();++i){t.anchors.push_back({uc[i].first,oc[i].first});t.anchors.push_back({uc[i].second,oc[i].second});}
         else for(const auto &p:t.pieces){const uint32_t at=uint32_t(p.usaByte-uint64_t(usa[f].first)*2048);
             t.anchors.push_back({at,p.from});t.anchors.push_back({at+p.length,p.from+p.length});}
         std::sort(t.anchors.begin(),t.anchors.end());
         layer.files.push_back(std::move(t));
     }
-    std::fprintf(stderr,"[vp2s:language] text from %s: %zu files, %zu of %zu chains keep their USA identity\n",layer.path.c_str(),
-                 layer.files.size(),mapped,chainsSeen);
+    std::fprintf(stderr,"[vp2s:language] text from %s: %zu files (%zu with USA chains laid in), %zu of %zu chains keep their USA identity\n",
+                 layer.path.c_str(),layer.files.size(),swapped,mapped,chainsSeen);
     return !layer.files.empty();
 }
 }
@@ -216,17 +270,31 @@ const std::vector<uint16_t> &testTextFiles(){
     return files;
 }
 }
-// The files the disc changes by its text alone (its executable names its list).
-std::vector<uint16_t> textFiles(const std::string &image){
-    if(!testTextFiles().empty())return testTextFiles();
+namespace {
+// native_language_files.h: per file, file, n, then n (chain rank, USA chain rank, part mask) triples.
+std::vector<TextEntry> entries(const LanguageTextFiles &l){
+    std::vector<TextEntry> out;
+    for(uint32_t i=0;i+2<=l.count;){TextEntry e{l.files[i],{}};const uint32_t n=l.files[i+1];i+=2;
+        for(uint32_t k=0;k<n && i+3<=l.count;++k,i+=3)e.swaps.push_back({l.files[i],l.files[i+1],l.files[i+2]});
+        out.push_back(std::move(e));}
+    return out;
+}
+std::vector<TextEntry> textEntries(const std::string &image){
+    std::vector<TextEntry> out;
+    if(!testTextFiles().empty()){for(const auto f:testTextFiles())out.push_back({f,{}});return out;}
     const auto disc=identifyLanguageDisc(image);
-    for(const auto &l:kLanguageTextFiles)if(disc.executable==l.executable)return {l.files,l.files+l.count};
-    return {};
+    for(const auto &l:kLanguageTextFiles)if(disc.executable==l.executable)return entries(l);
+    return out;
+}
+}
+// The files whose text the disc changes (its executable names its list).
+std::vector<uint16_t> textFiles(const std::string &image){
+    std::vector<uint16_t> v;for(const auto &e:textEntries(image))v.push_back(e.file);return v;
 }
 // Every file a text disc may lay: put back to the USA disc's when no text disc is chosen.
 const std::vector<uint16_t> &anyTextFiles(){
     static const std::vector<uint16_t> files=[]{std::vector<uint16_t> v=testTextFiles();
-        for(const auto &l:kLanguageTextFiles)v.insert(v.end(),l.files,l.files+l.count);
+        for(const auto &l:kLanguageTextFiles)for(const auto &e:entries(l))v.push_back(e.file);
         std::sort(v.begin(),v.end());v.erase(std::unique(v.begin(),v.end()),v.end());return v;}();
     return files;
 }
@@ -288,6 +356,12 @@ void patchTextSizes(Runtime *rt){
     for(const auto &p:sizePatches){std::memcpy(&w,list+p.at,4);if(w==p.usa)std::memcpy(list+p.at,&p.other,4);}
 }
 
+std::optional<uint64_t> languagePartChain(uint64_t chain,uint32_t part){
+    if(!activeText || chain<uint64_t(kVirtualBase)*2048)return std::nullopt;
+    for(const auto &r:activeText->rebuilt)if(r.chain==chain)return part<32 && (r.mask>>part&1)?std::optional<uint64_t>(r.usaChain):std::nullopt;
+    return std::nullopt;
+}
+
 bool textTablePending(){const auto want=textDisc();return !want.empty() && want!=tableLaidFor;}
 
 std::optional<LanguageRead> languageRead(uint32_t lbn,uint32_t sectors){
@@ -301,6 +375,8 @@ std::optional<LanguageRead> languageRead(uint32_t lbn,uint32_t sectors){
         if(!textImage.seekg(std::streamoff(t.addonLbn+from)*2048) || !textImage.read(reinterpret_cast<char*>(r.bytes.data()),std::streamsize(n)*2048))
             throw std::runtime_error("language disc read failed: "+activeText->path);
         const uint64_t lo=uint64_t(from)*2048,hi=lo+uint64_t(n)*2048;
+        for(const auto &p:t.patches){const uint64_t a=std::max<uint64_t>(lo,p.from),b=std::min<uint64_t>(hi,uint64_t(p.from)+p.bytes.size());
+            if(a<b)std::memcpy(r.bytes.data()+(a-lo),p.bytes.data()+(a-p.from),size_t(b-a));}
         for(const auto &p:t.pieces){const uint64_t a=std::max<uint64_t>(lo,p.from),b=std::min<uint64_t>(hi,uint64_t(p.from)+p.length);
             if(a<b)r.pieces.push_back({uint32_t(a-lo),uint32_t(b-a),p.usaByte+(a-p.from)});}
         return r;
@@ -333,7 +409,7 @@ bool applyLanguages(Runtime *rt,bozo::libs::DiscImage &disc,const std::string &u
     activeText=nullptr;
     if(!wantText.empty()){
         auto [it,fresh]=textLayers.try_emplace(wantText);
-        if(fresh){it->second.path=wantText;it->second.failed=!buildText(it->second,usa,usaImage,textFiles(wantText));}
+        if(fresh){it->second.path=wantText;it->second.failed=!buildText(it->second,usa,usaImage,textEntries(wantText));}
         if(!it->second.failed)activeText=&it->second;
     }
     // The files laid here: the voice banks and every text file. Each entry where it should be now.

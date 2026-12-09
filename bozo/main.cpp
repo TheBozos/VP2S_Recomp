@@ -5,6 +5,9 @@
 #include "native_env.h"
 #include "bozo/ee/dispatcher.h"
 #include <bit>
+#include <chrono>
+#include <mutex>
+#include <thread>
 #include <unordered_map>
 #include <x86intrin.h>
 #include "bozo/host/free_host.h"
@@ -1045,6 +1048,10 @@ public:
     vp2s::ControllerBridge controller;
     std::unique_ptr<bozo::native::irx::CompiledLibraries> dbc;
     uint64_t texturePrefetch=0;   // frames seen by the texture pack prefetch (onFrame)
+    // The prefetch's own thread: PrefetchVirtualMemory walks all 455 MB even when every page is in memory
+    // (20-40 ms), which on the game thread was a dropped frame every 30 s. Declared after the textures:
+    // it is joined before they go.
+    std::jthread texturePrefetcher;
     vp2s::NativeCommandReplies replies;
     vp2s::TimerClock sdkClock;
     vp2s::TimerClock &timerClock() override { return sdkClock; }
@@ -1065,8 +1072,10 @@ public:
             // The textures (455 MB) stay in memory: asked for at the first frame and every 30 s of game time again
             // (Windows drops a file's pages when other programs need memory; asking for pages it holds costs no read).
             if(texturePrefetch++%1800==0 && !VP2S_ENV("VP2S_ASSET_NO_PREFETCH")){
-                const auto bytes=textures.assetPack().prefetchAll();
-                if(texturePrefetch==1 && bytes)std::fprintf(stderr,"[vp2s:assets] textures kept in memory: %llu MB\n",(unsigned long long)(bytes>>20));
+                const bool first=texturePrefetch==1;
+                if(texturePrefetcher.joinable())texturePrefetcher.join();   // 30 s earlier: long done
+                texturePrefetcher=std::jthread([this,first]{const auto bytes=textures.assetPack().prefetchAll();
+                    if(first && bytes)std::fprintf(stderr,"[vp2s:assets] textures kept in memory: %llu MB\n",(unsigned long long)(bytes>>20));});
             }};
         addVp2DbcImage(*dbc);
         addVp2ControllerImage(*dbc);controller.bind(*dbc);
@@ -1622,6 +1631,8 @@ bool watchedNativeInstruction(uint8_t *ram,R5900Context *ctx,Runtime *rt,uint32_
 #include <algorithm>
 namespace {
 std::atomic<const R5900Context *> profileContext{nullptr};std::atomic<uint64_t> profileFrame{0};
+// The window's pacing (a wait, not work): its samples are dropped and its time is not the frame's work.
+std::atomic<bool> profilePacing{false};std::atomic<int64_t> profilePacedNs{0};
 struct SamplingProfiler{
     HANDLE target=nullptr;ULONG_PTR stackLow=0,stackHigh=0;std::atomic<bool> stop{false};std::thread worker;std::string path;uint64_t from=0,to=~0ull;
     std::map<uint64_t,uint64_t> host;std::map<std::array<uint64_t,3>,uint64_t> chains;std::map<std::array<uint64_t,4>,uint64_t> callers;std::map<uint32_t,uint64_t> guest,caller,outside;uint64_t samples=0;
@@ -1630,7 +1641,7 @@ struct SamplingProfiler{
         GetCurrentThreadStackLimits(&stackLow,&stackHigh);
         timeBeginPeriod(1);
         worker=std::thread([this]{const auto base=uint64_t(GetModuleHandleW(nullptr));
-            while(!stop){Sleep(1);if(profileFrame<from || profileFrame>to)continue;
+            while(!stop){Sleep(1);if(profileFrame<from || profileFrame>to || profilePacing)continue;
                 // Nothing is allocated while the thread is suspended (it may hold the heap's lock): the sample is
                 // copied, the thread resumed, then counted.
                 if(SuspendThread(target)==DWORD(-1))continue;CONTEXT ctx{};ctx.ContextFlags=CONTEXT_FULL;
@@ -1646,13 +1657,23 @@ struct SamplingProfiler{
                         if(!u.Rip)break;if(u.Rip-base<0x10000000){chain[found++]=u.Rip-base;if(found==3)break;}}}}
                 ResumeThread(target);
                 if(!got)continue;
-                ++host[ctx.Rip-base];if(guestKnown){++guest[pc];++caller[ra];if(ctx.Rip-base>=0x10000000)++outside[pc];}++samples;
-                if(found){if(ctx.Rip-base>=0x10000000)++chains[{chain[0],chain[1],chain[2]}];else ++callers[{ctx.Rip-base,chain[0],chain[1],chain[2]}];}}});}
+                const Sample sample{ctx.Rip-base,{chain[0],chain[1],chain[2]},pc,ra,found,guestKnown};
+                std::lock_guard lock(counting);if(slowMs>0)pending.push_back(sample);else count(sample);}});}
+    struct Sample{uint64_t rip;std::array<uint64_t,3> chain;uint32_t pc,ra;int found;bool guestKnown;};
+    // VP2S_BOZO_PROFILE_SLOW=<ms>: only the samples of frames whose work (onFrame to onFrame, less what the
+    // handlers inside it took: the window's pacing) went over <ms> are counted.
+    double slowMs=0;std::mutex counting;std::vector<Sample> pending;uint64_t slowFrames=0;
+    void count(const Sample &s){++host[s.rip];if(s.guestKnown){++guest[s.pc];++caller[s.ra];if(s.rip>=0x10000000)++outside[s.pc];}++samples;
+        if(s.found){if(s.rip>=0x10000000)++chains[s.chain];else ++callers[{s.rip,s.chain[0],s.chain[1],s.chain[2]}];}}
+    void frameDone(double workMs,uint64_t frame){std::lock_guard lock(counting);
+        if(workMs>slowMs){++slowFrames;std::fprintf(stderr,"[vp2s:profile] frame %llu: %.1f ms of work, %zu samples\n",(unsigned long long)frame,workMs,pending.size());
+            for(const auto &s:pending)count(s);}
+        pending.clear();}
     ~SamplingProfiler(){if(!worker.joinable())return;stop=true;worker.join();timeEndPeriod(1);
         FILE *f=std::fopen(path.c_str(),"w");if(!f)return;
         const auto dump=[&](const char *name,auto &map){std::vector<std::pair<uint64_t,uint64_t>> v(map.begin(),map.end());
             std::sort(v.begin(),v.end(),[](auto a,auto b){return a.second>b.second;});
-            std::fprintf(f,"## %s (%llu samples)\n",name,(unsigned long long)samples);
+            std::fprintf(f,"## %s (%llu samples, %llu slow frames)\n",name,(unsigned long long)samples,(unsigned long long)slowFrames);
             for(size_t i=0;i<v.size() && i<100000;++i)std::fprintf(f,"%llx %llu\n",(unsigned long long)v[i].first,(unsigned long long)v[i].second);};
         dump("host rva",host);{std::fprintf(f,"## system chains\n");for(const auto &[k,n]:chains)std::fprintf(f,"%llx %llx %llx %llu\n",(unsigned long long)k[0],(unsigned long long)k[1],(unsigned long long)k[2],(unsigned long long)n);}
         {std::fprintf(f,"## callers\n");for(const auto &[k,n]:callers)std::fprintf(f,"%llx %llx %llx %llx %llu\n",(unsigned long long)k[0],(unsigned long long)k[1],(unsigned long long)k[2],(unsigned long long)k[3],(unsigned long long)n);}
@@ -1868,10 +1889,14 @@ int main(int argc,char **argv) {
             const char *from=VP2S_ENV("VP2S_BOZO_PROFILE_FROM");
             // Started from the first frame, on the thread that runs the game: the window runs it beside its own (render) thread.
             auto previous=host.native.onFrame;const std::string path=out;const uint64_t first=from?std::stoull(from):0;
-            host.native.onFrame=[previous,&profiler,path,first](uint64_t frame,const R5900Context *ctx){
+            host.native.onFrame=[previous,&profiler,path,first,workFrom=std::chrono::steady_clock::now()](uint64_t frame,const R5900Context *ctx)mutable{
                 if(!profiler.target)profiler.start(path.c_str(),first);
-                profileFrame=frame;profileContext=ctx;if(previous)previous(frame,ctx);};
+                if(profiler.slowMs>0)profiler.frameDone(std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-workFrom).count()-profilePacedNs.exchange(0)/1e6,frame);
+                profileFrame=frame;profileContext=ctx;if(previous)previous(frame,ctx);
+                if(profiler.slowMs>0){std::lock_guard lock(profiler.counting);profiler.pending.clear();}   // the pacing's samples
+                workFrom=std::chrono::steady_clock::now();};
             if(const char *until=VP2S_ENV("VP2S_BOZO_PROFILE_TO"))profiler.to=std::stoull(until);
+            if(const char *slow=VP2S_ENV("VP2S_BOZO_PROFILE_SLOW"))profiler.slowMs=std::stod(slow);
         }
 #endif
         if(const char *at=VP2S_ENV("VP2S_LOAD_STATE_AT")){
@@ -1884,6 +1909,9 @@ int main(int argc,char **argv) {
                     if(!done && frame>=when){done=true;host.native.requestLoad(path);}
                     if(previous)previous(frame,ctx);};}
         }
+        // Test windows (--hidden-window) skip the player's video settings: a texture pack from PS2X_TEXTURE_PACK.
+        if(hiddenWindow)if(const char *pack=std::getenv("PS2X_TEXTURE_PACK");pack && *pack && std::string(pack)!="off")
+            bozo::render::TextureReplacements::instance().setFolder(pack);
 #ifdef VP2S_BOZO_CAPTURE
         if(!windowed && !capturePath.empty()){host.depthByPresent=true;bozo::render::Renderer::instance().setDepthBlocking(true);
             // Captures with a texture pack (the window's texture_pack): PS2X_TEXTURE_PACK=<folder>.
@@ -1949,7 +1977,15 @@ int main(int argc,char **argv) {
             else std::fprintf(stderr,"[vp2s:window] no audio device: the game plays without sound\n");
             // Frames held to 60 a second at most; a slower frame is not held.
             bozo::app::FramePacer pacer;
-            {auto previous=host.native.onFrame;host.native.onFrame=[previous,&pacer](uint64_t frame,const R5900Context *ctx){if(previous)previous(frame,ctx);pacer.frameEnd();};}
+            {auto previous=host.native.onFrame;host.native.onFrame=[previous,&pacer](uint64_t frame,const R5900Context *ctx){if(previous)previous(frame,ctx);
+#ifdef _WIN32
+                const auto paceFrom=std::chrono::steady_clock::now();profilePacing=true;
+#endif
+                pacer.frameEnd();
+#ifdef _WIN32
+                profilePacing=false;profilePacedNs+=std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now()-paceFrom).count();
+#endif
+                };}
             // Widescreen (bozo/native_widescreen.h): the Video tab's switch and the game's own "Select screen size" answer
             // stay one setting. The game's answer (at boot, or a loaded save's) sets the Video tab's; a change made in the
             // Video tab is written into the game's answer. The window shows 16:9 while it is on.

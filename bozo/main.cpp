@@ -292,6 +292,7 @@ public:
     // are drawn first, and the next native frame starts unclipped.
     void setNativeSceneClip(const vp2s::NativeSceneClip &clip)override{flushDeferredModels();const auto target=scene.frameTarget();
         const float originX=2048.f-float(target->width/2),originY=2048.f-float(target->height/2);const auto &r=clip.rect;
+        if(VP2S_ENV("VP2S_BOZO_TRACE_QUEUES"))std::fprintf(stderr,"[vp2s:scissor] %d,%d..%d,%d on %.0fx%.0f\n",int(r[0]),int(r[1]),int(r[2]),int(r[3]),target->width,target->height);
         sceneClip={originX+float(r[0]),originY+float(r[1]),originX+float(r[2]+1),originY+float(r[3]+1)};sceneClipBox={};
         if(r[0]<=0 && float(r[2]+1)>=target->width){sceneClip[0]=std::min(sceneClip[0],2048.f-target->displayWidth()/2);sceneClip[2]=std::max(sceneClip[2],2048.f+target->displayWidth()/2);}
         else if(target->displayWidth()!=target->width){auto &box=sceneClipBox;box.add(sceneClip[0],sceneClip[1]);box.add(sceneClip[2],sceneClip[3]);   // a panel's (the field map's)
@@ -340,7 +341,8 @@ public:
             if(!offscreen){
                 if(batch.stretch && wide!=1){auto m=batch.matrix;for(unsigned j=0;j<4;++j)m[4*j]=wide*m[4*j]+2048.f*(1-wide)*m[4*j+3];
                     drawTextured(batch.material,m.data(),batch.vertices.data(),batch.vertices.size(),batch.texture);continue;}
-                if(batch.extend && wide!=1 && !batch.vertices.empty()){
+                static const bool noExtend=VP2S_ENV("VP2S_BOZO_DEBUG_NO_EXTEND")!=nullptr;   // diagnostic: panels drawn as on 4:3
+                if(batch.extend && wide!=1 && !batch.vertices.empty() && !noExtend){
                     // Stretched about the frame's centre and U scaled back about its middle: the same picture where it
                     // was, the clamped edge columns past it.
                     auto m=batch.matrix;for(unsigned j=0;j<4;++j)m[4*j]=wide*m[4*j]+2048.f*(1-wide)*m[4*j+3];

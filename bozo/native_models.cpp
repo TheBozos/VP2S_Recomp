@@ -1574,15 +1574,36 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
     // sky (+42450, drawn first) stretched further, so the ground's translucent edge never blends over the empty frame.
     if(const auto o=assets.origin(model-0x10,0x70);o && o->kind==AssetOrigin::Kind::Part && o->disc==0x21551000 && o->part==1)
         for(auto &b:out.batches){b.stretch=o->offset==0x50 || o->offset==0x42450 || (o->offset==0x44250 && !b.texture);b.backdrop=o->offset==0x42450;}
-    // An event's picture panel (disc file aaa950d4 part 0, class 1546d0; two meshes, one texture, U 0..1 across a plane
-    // just wider than the 4:3 frame): the three valkyries in white light (user's state, frame 114708). In 16:9 the
-    // room showed at both sides: its white edges are carried out to the shown width instead (no stretched figures).
-    if(const auto o=assets.origin(model-0x10,0x70);o && o->kind==AssetOrigin::Kind::Part && o->disc==0xaaa950d4 && o->part==0 && o->offset==0)
-        for(auto &b:out.batches)b.extend=b.texture!=nullptr;
+    // An event's picture panel: a disc file of its own (part 0 at offset 0) whose model is two meshes of 36 triangles
+    // sharing one texture, U 0..1 across and V split in halves, on a plane just wider than the 4:3 frame (x 1722..2374
+    // about 2048). The three valkyries in white light (aaa950d4, user's state frame 114708) and 13 more files in
+    // events 470-550 (16:9 event sweep 2026-12-09). In 16:9 the scene behind showed at both sides: their edge columns
+    // are carried out to the shown width instead (no stretched figures).
+    if(const auto o=assets.origin(model-0x10,0x70);o && o->kind==AssetOrigin::Kind::Part && o->part==0 && o->offset==0 && out.batches.size()==2){
+        const auto &a=out.batches[0],&b=out.batches[1];
+        const auto range=[](const NativeModelBatch &x){std::array<float,4> r{1e9f,-1e9f,1e9f,-1e9f};
+            for(const auto &v:x.vertices){r[0]=std::min(r[0],v.u);r[1]=std::max(r[1],v.u);r[2]=std::min(r[2],v.v);r[3]=std::max(r[3],v.v);}return r;};
+        if(a.texture && a.texture==b.texture && a.vertices.size()==108 && b.vertices.size()==108){
+            const auto ra=range(a),rb=range(b);
+            const auto near=[](float x,float y){return std::abs(x-y)<0.01f;};
+            if(near(ra[0],0) && near(ra[1],1) && near(rb[0],0) && near(rb[1],1) && near(ra[2],0) && near(ra[3],0.5f) && near(rb[2],0.5f) && near(rb[3],1))
+                for(auto &x:out.batches)x.extend=true;}}
     // Diagnostic only: VP2S_BOZO_TRACE_ORIGIN=<hex object> prints that object's model asset (disc file, part, offset) once.
     if(const char *v=VP2S_ENV("VP2S_BOZO_TRACE_ORIGIN");v && std::strtoul(v,nullptr,16)==object)
         if(const auto o=assets.origin(model-0x10,0x70)){static bool once=false;if(!once){once=true;
             std::fprintf(stderr,"[vp2s:origin] object=%x model=%x kind=%d disc=%llx part=%u offset=%x\n",object,model,int(o->kind),(unsigned long long)o->disc,o->part,o->offset);}}
+    // Diagnostic only: VP2S_BOZO_TRACE_PANELS=1 prints, once per asset, a model whose textured batches cover the frame's
+    // width (x 1792..2304 or more about 2048) with few triangles: full-screen picture panels, for widescreen checks.
+    if(static const bool panels=VP2S_ENV("VP2S_BOZO_TRACE_PANELS")!=nullptr;panels && !out.batches.empty()){
+        float x0=1e9f,x1=-1e9f;size_t tris=0;bool textured=true;
+        for(const auto &b:out.batches){textured=textured && b.texture;tris+=b.vertices.size()/3;const auto &M=b.matrix;
+            for(const auto &v:b.vertices){const float w=M[3]*v.x+M[7]*v.y+M[11]*v.z+M[15];if(w<=0)continue;
+                const float sx=(M[0]*v.x+M[4]*v.y+M[8]*v.z+M[12])/w;x0=std::min(x0,sx);x1=std::max(x1,sx);}}
+        if(textured && tris<=200 && x0<=1800 && x1>=2296)if(const auto o=assets.origin(model-0x10,0x70)){
+            static std::mutex lock;static std::set<std::tuple<uint64_t,uint32_t,uint32_t>> seen;std::lock_guard g(lock);
+            if(seen.insert({o->disc,o->part,o->offset}).second)
+                std::fprintf(stderr,"[vp2s:panel] object=%x class=%x disc=%llx part=%u offset=%x batches=%zu tris=%zu x=%.0f..%.0f\n",
+                    object,cls,(unsigned long long)o->disc,o->part,o->offset,out.batches.size(),tris,x0,x1);}}
     if(VP2S_ENV("VP2S_BOZO_EFFECT_LOG") && !out.batches.empty() && word(object+0x348)==0x4a && word(object+0x358)==0x47){
         // One line per object and header: destination alpha test (DATE), FBA 1 receivers, and TEST values other than the
         // usual 0x5000d (0x50000 = no alpha test, which the native batches do not take yet).

@@ -1,5 +1,7 @@
 #include "native_widescreen.h"
 #include <atomic>
+#include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <mutex>
 #include <set>
@@ -22,7 +24,8 @@ std::optional<bool> gameWidescreenFlag(Runtime *rt){
 void setGameWidescreenFlag(Runtime *rt,bool on){
     if(auto *b=flagByte(rt))*b=uint8_t(on?(*b|0x10):(*b&~0x10));
 }
-void noteOffscreenCamera(uint32_t camera){std::lock_guard l(offscreenLock);offscreenCameras.insert(camera);}
+void noteOffscreenCamera(uint32_t camera){std::lock_guard l(offscreenLock);
+    if(offscreenCameras.insert(camera).second && std::getenv("VP2S_BOZO_TRACE_QUEUES"))std::fprintf(stderr,"[vp2s:widescreen] camera %x draws offscreen: kept 4:3\n",camera);}
 bool wideCamera(uint32_t camera){
     if(!widescreenRequested())return false;
     std::lock_guard l(offscreenLock);return !offscreenCameras.contains(camera);

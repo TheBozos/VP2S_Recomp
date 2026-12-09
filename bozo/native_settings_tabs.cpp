@@ -65,11 +65,107 @@ uint8_t glyph(char c){
     if((c>='A' && c<='Z') || (c>='a' && c<='z'))return uint8_t(c-0x1f);
     return 0x0e;   // a space
 }
+// A Latin-1 letter without its accent (the USA system font has none).
+char plain(uint32_t cp){
+    static constexpr std::string_view kFold="AAAAAAACEEEEIIIIDNOOOOOxOUUUUYTsaaaaaaaceeeeiiiidnooooo/ouuuuyty";   // 0xC0..0xFF
+    if(cp>=0xC0 && cp<=0xFF)return kFold[cp-0xC0];
+    return cp==0xBF?'?':cp==0xA1?'!':' ';
+}
+// UTF-8 text in the game's encoding. Past ASCII: with a European text disc laid at this start, its system font's own
+// glyph (Windows-1252 byte - 0x20, written as the game's text does: two bytes, (code - 1) & 0x7f | 0x80 then
+// (code - 1) >> 7: French "Réglages" holds c8 01 for é), else the plain letter.
 uint32_t text(Runtime *rt,unsigned slot,std::string_view s){
-    s=s.substr(0,47);const uint32_t at=kText+0x40*slot;
-    auto *p=static_cast<uint8_t *>(rt->memory.hostPointer(at,uint32_t(s.size())+1));if(!p)return at;
-    for(char c:s)*p++=glyph(c);
-    *p=0;return at;
+    const bool european=runningTextLanguage()!="en";
+    std::string out;
+    for(size_t i=0;i<s.size();){
+        uint32_t cp=uint8_t(s[i]);
+        if(cp>=0xC0 && cp<0xE0 && i+1<s.size()){cp=((cp&0x1f)<<6)|(uint8_t(s[i+1])&0x3f);i+=2;}
+        else ++i;
+        if(cp<0x80 || !european){if(out.size()+1>62)break;out.push_back(char(glyph(cp<0x80?char(cp):plain(cp))));continue;}
+        if(out.size()+2>62)break;
+        const uint32_t v=cp-0x20-1;out.push_back(char((v&0x7f)|0x80));out.push_back(char(v>>7));
+    }
+    const uint32_t at=kText+0x40*slot;
+    auto *p=static_cast<uint8_t *>(rt->memory.hostPointer(at,uint32_t(out.size())+1));if(!p)return at;
+    std::memcpy(p,out.data(),out.size());p[out.size()]=0;return at;
+}
+// The pages' words in the language of this run's text (French, German, Italian, Spanish), else as written.
+const char *tr(const char *english){
+    struct Words{const char *word[5];};   // en, fr, de, it, es
+    static constexpr Words kWords[]={
+        {"Video","Vidéo","Video","Video","Vídeo"},
+        {"Graphics","Graphismes","Grafik","Grafica","Gráficos"},
+        {"Quit","Quitter","Beenden","Esci","Salir"},
+        {"Language","Langue","Sprache","Lingua","Idioma"},
+        {"Adjust the window and screen.","Régler la fenêtre et l'écran.","Fenster und Bildschirm einstellen.",
+         "Regola la finestra e lo schermo.","Ajusta la ventana y la pantalla."},
+        {"Adjust the picture quality.","Régler la qualité de l'image.","Bildqualität einstellen.",
+         "Regola la qualità dell'immagine.","Ajusta la calidad de imagen."},
+        {"Quit the game.","Quitter le jeu.","Das Spiel beenden.","Esci dal gioco.","Sale del juego."},
+        {"Choose the language of the voices and text.","Choisir la langue des voix et du texte.",
+         "Sprache der Stimmen und Texte wählen.","Scegli la lingua delle voci e del testo.",
+         "Elige el idioma de las voces y el texto."},
+        {"Quit the game?","Quitter le jeu ?","Spiel beenden?","Uscire dal gioco?","¿Salir del juego?"},
+        {"Close the game and return to the desktop.","Fermer le jeu et revenir au bureau.",
+         "Spiel schließen und zum Desktop zurückkehren.","Chiudi il gioco e torna al desktop.",
+         "Cierra el juego y vuelve al escritorio."},
+        {"Screen Size","Format d'écran","Bildformat","Formato schermo","Tamaño de pantalla"},
+        {"Widescreen shows more at the sides.","Le format large montre plus sur les côtés.",
+         "Breitbild zeigt mehr an den Seiten.","Il panoramico mostra di più ai lati.",
+         "Panorámica muestra más por los lados."},
+        {"Standard","Standard","Standard","Standard","Estándar"},
+        {"Widescreen","Large","Breitbild","Panoramico","Panorámica"},
+        {"Display","Affichage","Anzeige","Visualizzazione","Pantalla"},
+        {"Borderless covers the monitor as a window.","Sans bordure couvre l'écran en fenêtre.",
+         "Randlos füllt den Monitor als Fenster.","Senza bordi copre il monitor come finestra.",
+         "Sin bordes cubre el monitor como ventana."},
+        {"Window","Fenêtre","Fenster","Finestra","Ventana"},
+        {"Borderless","Sans bordure","Randlos","Senza bordi","Sin bordes"},
+        {"Full Screen","Plein écran","Vollbild","Schermo intero","Pantalla completa"},
+        {"Resolution","Résolution","Auflösung","Risoluzione","Resolución"},
+        {"The window size, or the full screen mode.","Taille de la fenêtre ou mode plein écran.",
+         "Fenstergröße oder Vollbildmodus.","Dimensione della finestra o schermo intero.",
+         "Tamaño de la ventana o pantalla completa."},
+        {"Pause When Inactive?","Pause si inactif ?","Pause wenn inaktiv?","Pausa se inattivo?","¿Pausa si está inactivo?"},
+        {"Hold the game while another window is active.","Suspendre le jeu si une autre fenêtre est active.",
+         "Spiel anhalten, wenn ein anderes Fenster aktiv ist.","Ferma il gioco se un'altra finestra è attiva.",
+         "Detiene el juego si otra ventana está activa."},
+        {"Yes","Oui","Ja","Sì","Sí"},
+        {"No","Non","Nein","No","No"},
+        {"Frame Rate","Fréquence d'images","Bildrate","Frequenza fotogrammi","Velocidad de fotogramas"},
+        {"Smooth draws frames between the game frames.","Fluide ajoute des images entre celles du jeu.",
+         "Flüssig zeigt Bilder zwischen den Spielbildern.","Fluido aggiunge fotogrammi tra quelli del gioco.",
+         "Fluido añade imágenes entre las del juego."},
+        {"Normal","Normale","Normal","Normale","Normal"},
+        {"Smooth","Fluide","Flüssig","Fluido","Fluido"},
+        {"Anti-aliasing","Anticrénelage","Kantenglättung","Antialiasing","Antialiasing"},
+        {"Smooth the edges of the 3D.","Adoucit les bords de la 3D.","Glättet die Kanten der 3D-Grafik.",
+         "Smussa i bordi del 3D.","Suaviza los bordes del 3D."},
+        {"Off","Non","Aus","No","No"},
+        {"On","Oui","An","Sì","Sí"},
+        {"Texture Filtering","Filtrage des textures","Texturfilterung","Filtro texture","Filtrado de texturas"},
+        {"Sharper textures at a distance.","Textures plus nettes au loin.","Schärfere Texturen in der Ferne.",
+         "Texture più nitide in lontananza.","Texturas más nítidas a distancia."},
+        {"Voices","Voix","Stimmen","Voci","Voces"},
+        {"The spoken language (Japanese: from your disc).","La langue parlée (japonais : de votre disque).",
+         "Gesprochene Sprache (Japanisch: von deiner Disc).","La lingua parlata (giapponese: dal tuo disco).",
+         "El idioma hablado (japonés: desde tu disco)."},
+        {"English","Anglais","Englisch","Inglese","Inglés"},
+        {"Japanese","Japonais","Japanisch","Giapponese","Japonés"},
+        {"Text","Texte","Text","Testo","Texto"},
+        {"Subtitles and text. Shown from the next start.","Sous-titres et texte, au prochain lancement.",
+         "Untertitel und Text, ab dem nächsten Start.","Sottotitoli e testo, dal prossimo avvio.",
+         "Subtítulos y texto, desde el próximo inicio."}};
+    const std::string code=runningTextLanguage();
+    const int at=code=="fr"?1:code=="de"?2:code=="it"?3:code=="es"?4:0;
+    if(!at)return english;
+    for(const auto &w:kWords)if(!std::strcmp(w.word[0],english))return w.word[at];
+    return english;
+}
+// A language's name as the menus list it: its own name with a European disc's font, else in English.
+std::string languageName(const LanguageDisc &d){
+    if(runningTextLanguage()=="en")return d.name;
+    return d.code=="fr"?"Français":d.code=="de"?"Deutsch":d.code=="it"?"Italiano":d.code=="es"?"Español":d.name;
 }
 
 SettingsVideo current(){
@@ -119,19 +215,19 @@ void buildPage(uint32_t tab){
     if(tab==kVideoTab){
         const SettingsVideo v=current();page.sizes=resolutionChoices(v);
         std::vector<std::string> sizes;for(const auto &s:page.sizes)sizes.push_back(sizeName(s));
-        page.rows={{Field::ScreenSize,"Screen Size","Widescreen shows more at the sides.",{"Standard","Widescreen"}},
-                   {Field::Display,"Display","Borderless covers the monitor as a window.",{"Window","Borderless","Full Screen"}},
-                   {Field::Resolution,"Resolution","The window size, or the full screen mode.",sizes},
-                   {Field::Pause,"Pause When Inactive?","Hold the game while another window is active.",{"Yes","No"}}};
+        page.rows={{Field::ScreenSize,tr("Screen Size"),tr("Widescreen shows more at the sides."),{tr("Standard"),tr("Widescreen")}},
+                   {Field::Display,tr("Display"),tr("Borderless covers the monitor as a window."),{tr("Window"),tr("Borderless"),tr("Full Screen")}},
+                   {Field::Resolution,tr("Resolution"),tr("The window size, or the full screen mode."),sizes},
+                   {Field::Pause,tr("Pause When Inactive?"),tr("Hold the game while another window is active."),{tr("Yes"),tr("No")}}};
     }else if(tab==kGraphicsTab){
-        page.rows={{Field::FrameRate,"Frame Rate","Smooth draws frames between the game frames.",{"Normal","Smooth"}},
-                   {Field::AntiAliasing,"Anti-aliasing","Smooth the edges of the 3D.",{"Off","On"}},
-                   {Field::TextureFilter,"Texture Filtering","Sharper textures at a distance.",{"Off","On"}}};
+        page.rows={{Field::FrameRate,tr("Frame Rate"),tr("Smooth draws frames between the game frames."),{tr("Normal"),tr("Smooth")}},
+                   {Field::AntiAliasing,tr("Anti-aliasing"),tr("Smooth the edges of the 3D."),{tr("Off"),tr("On")}},
+                   {Field::TextureFilter,tr("Texture Filtering"),tr("Sharper textures at a distance."),{tr("Off"),tr("On")}}};
     }else if(tab==kLanguageTab){
-        if(japaneseVoicesOffered())page.rows.push_back({Field::Voices,"Voices","The spoken language (Japanese: from your disc).",{"English","Japanese"}});
+        if(japaneseVoicesOffered())page.rows.push_back({Field::Voices,tr("Voices"),tr("The spoken language (Japanese: from your disc)."),{tr("English"),tr("Japanese")}});
         if(const auto offered=textLanguagesOffered();!offered.empty()){
-            Row row{Field::Text,"Text","Subtitles and text. Shown from the next start.",{"English"}};page.texts={"en"};
-            for(const auto *d:offered){row.choices.push_back(d->name);page.texts.push_back(d->code);}
+            Row row{Field::Text,tr("Text"),tr("Subtitles and text. Shown from the next start."),{"English"}};page.texts={"en"};
+            for(const auto *d:offered){row.choices.push_back(languageName(*d));page.texts.push_back(d->code);}
             page.rows.push_back(std::move(row));}
     }
 }
@@ -317,7 +413,7 @@ bool settingsTabsText(R5900Context *c,Runtime *rt){
     const auto answer=[&](uint32_t at){c->r[2].ud[0]=at;return true;};
     // The list's fourth to sixth labels (0x2f..0x31: the sub-list's Change, Undo and Default in the game).
     const uint32_t tabs=tabCount();
-    const auto tabName=[&](uint32_t tab)->const char *{return tab==kVideoTab?"Video":tab==kGraphicsTab?"Graphics":tab==quitTab()?"Quit":"Language";};
+    const auto tabName=[&](uint32_t tab)->const char *{return tr(tab==kVideoTab?"Video":tab==kGraphicsTab?"Graphics":tab==quitTab()?"Quit":"Language");};
     if(word(rt,menu+0x2088)==6 && word(rt,menu+0x2080)==tabs && bank==word(rt,menu+0x2098))
         for(unsigned k=3;k<tabs;++k)
             if(element==menu+camp::kEntries+k*camp::kEntrySize+camp::kEntryText && id==0x2c+k)
@@ -327,15 +423,15 @@ bool settingsTabsText(R5900Context *c,Runtime *rt){
     if(bank==word(rt,s+0x14)){
         // The tab list's help line (0x39 + tab; the sub-list's are 0x3c + row, from state 3).
         if((state==1 || state==2) && portTab(tab) && id==0x39+tab)
-            return answer(text(rt,kTabHelp+(tab-kVideoTab),tab==kVideoTab?"Adjust the window and screen.":tab==kGraphicsTab?"Adjust the picture quality.":
-                                                       tab==quitTab()?"Quit the game.":"Choose the language of the voices and text."));
-        if(tab==quitTab() && id==0x38)return answer(text(rt,kQuestion,"Quit the game?"));
+            return answer(text(rt,kTabHelp+(tab-kVideoTab),tr(tab==kVideoTab?"Adjust the window and screen.":tab==kGraphicsTab?"Adjust the picture quality.":
+                                                       tab==quitTab()?"Quit the game.":"Choose the language of the voices and text.")));
+        if(tab==quitTab() && id==0x38)return answer(text(rt,kQuestion,tr("Quit the game?")));
     }
     const uint32_t panel=word(rt,s+0x18);if(!panel)return false;
     const uint32_t shown=realTab(rt,panel);
     if(!portTab(shown) || bank!=word(rt,panel+0xfc))return false;
     if(shown==quitTab()){
-        if(element==panel+kLabels)return answer(text(rt,kQuitRow,"Close the game and return to the desktop."));
+        if(element==panel+kLabels)return answer(text(rt,kQuitRow,tr("Close the game and return to the desktop.")));
         return false;}
     if(page.tab!=shown)return false;
     unsigned flat=0;

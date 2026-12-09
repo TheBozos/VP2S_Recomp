@@ -1911,6 +1911,14 @@ int main(int argc,char **argv) {
                 step("scene");host.scene.serialize(a,&dispatcher.runtime());
                 step("debug fonts");host.fonts.serialize(a,host.textures);
                 step("model sections");if(!a.loading() || !a.atEnd())host.models.serializeSections(a);
+                // The text language the state was made in: its text, font and file sizes are in its RAM, so a European
+                // one stays for this session (another European disc's files would not fit them); an English state (or
+                // an older one) takes the language chosen now.
+                step("text language");if(!a.loading() || !a.atEnd()){std::string code=vp2s::runningTextLanguage();bozo::state::io(a,code);
+                    if(a.loading() && code!="en" && code!=vp2s::runningTextLanguage()){
+                        if(const auto *disc=vp2s::languageDisc(code)){vp2s::setTextDisc(disc->path);
+                            std::fprintf(stderr,"[state] made with the %s text: kept for this session\n",disc->name.c_str());}
+                        else std::fprintf(stderr,"[state] made with the %s text, whose disc is not found\n",code.c_str());}}
                 step("done");},
             [&]{for(auto why:{host.dbc->unsaveable(),host.sprites.unsaveable(),host.windows.unsaveable(),host.uiTexts.unsaveable(),host.scene.unsaveable()})
                     if(!why.empty())return why;

@@ -3042,6 +3042,14 @@ Spanish; SLPM_664.19 Japanese (the "Japan, Korea" disc: Japanese dub only, no Ko
   files: the screen-size screen (Choisir format écran), the camp menu help line, the whole Options page (Ajuster les
   réglages du jeu, Ciblage, ...) from a French state. The port's own pages (Video, Graphics, Language, Quit) stay
   English.
+- **States across languages:** a state stores the text language it was made in (vp2s section, after model sections).
+  A European one stays for the session (its text, font and file sizes are in its RAM: a French state with the German
+  disc chosen stopped in the camp menu, pc 2f2800); an English or older state takes the language chosen now. Its RAM
+  font is then the USA one (95 glyphs): a European glyph asked of it is drawn as the plain letter (è -> e) instead of
+  stopping the game (user hit "glyph 199 of 95" loading an English state with French text).
+- **The port's pages** (Video, Graphics, Language, Quit) speak the text language of the run (`tr` in
+  native_settings_tabs.cpp): accented letters as the European system font's glyph (Windows-1252 byte - 0x20), written
+  as two bytes `(code-1)&0x7f|0x80, (code-1)>>7` (French "Réglages" holds c8 01 for é); with the USA font, plain letters.
 - **After a save state** the disc image opens at its first read, so the frame hook cannot lay the files: the read hook
   lays them before answering (else the menu read zeros and the camp menu text read outside RAM at 2f1880).
 - **Menus:** Settings > Language gets a **Text** row (English + the European discs found), F2 > Languages too; saved as

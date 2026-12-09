@@ -7,6 +7,7 @@
 #include <atomic>
 #include <cstring>
 #include <format>
+#include <string_view>
 #include <fstream>
 #include <sstream>
 #include <stdexcept>
@@ -22,8 +23,25 @@ uint32_t cellSize(uint32_t n){uint32_t result=1;while(result<n)result*=2;return 
 }
 // `part` is the palette part (1 or 2), plus a minimum picture width << 8: a glyph drawn with a UV span past its image
 // gets a picture padded with transparent texels to the power of two holding that span (nothing follows a glyph natively).
+namespace {
+// A European glyph (the system font's 224: index = Windows-1252 byte - 0x21 past '~') asked of a font without it (the
+// USA system font, 95 glyphs, kept in RAM by a save state made in English while the text is a European disc's):
+// the plain letter's glyph (è -> e), else the space.
+uint32_t plainGlyph(uint32_t glyph){
+    static constexpr std::string_view kFold=   // Windows-1252 0xC0..0xFF
+        "AAAAAAACEEEEIIIIDNOOOOOxOUUUUYTsaaaaaaaceeeeiiiidnooooo/ouuuuyty";
+    const uint32_t cp=glyph+0x21;
+    char c=' ';
+    if(cp>=0xC0 && cp<=0xFF)c=kFold[cp-0xC0];
+    else if(cp==0x8C)c='O';else if(cp==0x9C)c='o';else if(cp==0x9F)c='Y';else if(cp==0x8A)c='S';else if(cp==0x9A)c='s';
+    else if(cp==0x91 || cp==0x92)c='\'';else if(cp==0x93 || cp==0x94 || cp==0xAB || cp==0xBB)c='"';
+    else if(cp==0x85)c='.';else if(cp==0x96 || cp==0x97)c='-';
+    return uint32_t(c)-0x20;
+}
+}
 std::shared_ptr<const bozo::render::Texture> NativeGlyphFont::picture(uint32_t glyph,uint32_t part)const{
     const uint32_t palettePart=part&0xff,minimum=part>>8;
+    if(glyph>=count && count>=95 && glyph<224)glyph=plainGlyph(glyph);
     if(glyph>=count || palettePart<1 || palettePart>2 || minimum>1024)throw std::runtime_error(std::format("native glyph index/palette part outside converted font (glyph {} of {}, part {}, font {:x}/{:x}+{:x})",glyph,count,palettePart,key.disc,key.part,key.offset));
     uint32_t width=cellWidth;while(width<minimum)width*=2;
     const uint32_t stored=palettePart|(width>cellWidth?width<<8:0u);

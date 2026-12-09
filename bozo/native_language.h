@@ -44,6 +44,8 @@ void setVoiceLanguage(const std::string &code);
 // files are known). Saved when set; shown from the next start (the game reads its system font at boot).
 std::vector<const LanguageDisc *> textLanguagesOffered();
 std::string textLanguage();
+// The text language this run shows (the disc laid at its start: "en" without one); textLanguage() is the next start's.
+std::string runningTextLanguage();
 void setTextLanguage(const std::string &code);
 // The player's language choices (language.ini in the user folder): read and applied, saved on each change after.
 void loadLanguageSettings(const std::filesystem::path &file);

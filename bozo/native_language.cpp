@@ -362,6 +362,13 @@ std::optional<uint64_t> languagePartChain(uint64_t chain,uint32_t part){
     return std::nullopt;
 }
 
+std::string runningTextLanguage(){
+    static std::string path,code="en";
+    const std::string now=textDisc();   // this run's text disc (laid at its first read)
+    if(now!=path){path=now;code=now.empty()?"en":identifyLanguageDisc(now).code;if(code.empty())code="en";}
+    return code;
+}
+
 bool textTablePending(){const auto want=textDisc();return !want.empty() && want!=tableLaidFor;}
 
 std::optional<LanguageRead> languageRead(uint32_t lbn,uint32_t sectors){

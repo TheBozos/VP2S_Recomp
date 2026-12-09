@@ -60,8 +60,13 @@ void drawFeedbackCopy(const NativeFeedbackCopy &copy){
     // the texel centres) is the frame itself: the image takes the frame's own drawn size (no targetWidth), so a window
     // drawn larger than the GS frame keeps its detail. At 512 x 512 there, the cave's brazier heat disc (map 59;
     // procedural class 152ca0, identity UVs on PCSX2 as here) showed the wall behind it blurred and shifted.
+    // The renderer keeps a size per image (setTargetSize) for draws that give none: the glow filter's reductions
+    // (images 1..5, 256 down to 16 square) leave image 5 at 16 x 16 after any 5-level glow, so later the whole copy
+    // was drawn at that size: the map 77 puddles (class 152d50, sampling it) showed a smear over the ground and the
+    // pillar after a battle (user's play 2026-12-09; image 5 forced to 16 x 16 reproduces it). The whole copy is the
+    // frame's own size: no size kept.
     const bool whole=copy.width==copy.sourceWidth && copy.height==copy.sourceHeight;
-    if(whole){material.targetWidth=0;material.targetHeight=0;}
+    if(whole){material.targetWidth=0;material.targetHeight=0;renderer.setTargetSize(5,0,0);}
     const float id[16]={1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1},xy[6][2]={{0,0},{1,0},{0,1},{1,0},{1,1},{0,1}};
     bozo::render::Vertex vertices[6];for(unsigned i=0;i<6;++i){auto &v=vertices[i];v.x=2048-copy.frame->displayWidth()/2+xy[i][0]*copy.frame->displayWidth();
         v.y=2048-copy.frame->height/2+xy[i][1]*copy.frame->height;v.u=xy[i][0];v.v=xy[i][1];v.rgba=0x80808080;}

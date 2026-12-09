@@ -8,10 +8,12 @@
 
 #include <cstdint>
 #include <filesystem>
+#include <optional>
 #include <string>
 #include <vector>
 
 struct Runtime;
+struct R5900Context;
 namespace bozo::libs { class DiscImage; }
 
 namespace vp2s {
@@ -23,7 +25,7 @@ std::vector<std::pair<uint32_t,uint32_t>> readDiscFileTable(const std::string &i
 const std::vector<uint16_t> &voiceBankFiles();
 
 // A VP2 disc of another region, known by its boot file: language code ("fr", "de", "it", "es", "ja") and name.
-struct LanguageDisc{std::string path,code,name;};
+struct LanguageDisc{std::string path,code,name,executable;};
 // The language of an image (by SYSTEM.CNF's boot file), or nullopt-like empty code if it is not another VP2 disc.
 LanguageDisc identifyLanguageDisc(const std::filesystem::path &image);
 // Looks for the other discs (*.iso) in `folders`; the ones found are kept for the menus.
@@ -38,11 +40,35 @@ std::string voiceDisc();
 bool japaneseVoicesOffered();
 std::string voiceLanguage();
 void setVoiceLanguage(const std::string &code);
+// Text by language: "en" (the USA disc's) or a European disc's code ("fr", "de", "it", "es": a disc found whose text
+// files are known). Saved when set; shown from the next start (the game reads its system font at boot).
+std::vector<const LanguageDisc *> textLanguagesOffered();
+std::string textLanguage();
+void setTextLanguage(const std::string &code);
 // The player's language choices (language.ini in the user folder): read and applied, saved on each change after.
 void loadLanguageSettings(const std::filesystem::path &file);
+
+// The disc whose text shows ("" = the USA disc's own): its files that differ, served from sectors past the USA image
+// (languageRead); each chain identical on the USA disc keeps its USA identity, so models and pictures stay native.
+void setTextDisc(const std::string &image);
+std::string textDisc();
+// The files `image` (a language disc) changes by its text alone (tools/language_text_files.py, bozo/native_language_files.h).
+std::vector<uint16_t> textFiles(const std::string &image);
+// A read the game asked of those sectors: the bytes, and the identical chains in it (offset in the read, length, USA
+// disc byte). nullopt for any other sector.
+struct LanguageRead{std::vector<uint8_t> bytes;struct Piece{uint32_t at,length;uint64_t usaByte;};std::vector<Piece> pieces;};
+std::optional<LanguageRead> languageRead(uint32_t lbn,uint32_t sectors);
 
 // Between frames: appends the chosen disc's voice banks to `disc` (once per disc, after it opened) and points the
 // game's table at them, or back at the USA disc's own. Returns false if the chosen disc cannot be used (reported once).
 bool applyLanguages(Runtime *rt,bozo::libs::DiscImage &disc,const std::string &usaImage);
+// True once a text language is chosen and the game's table does not hold its files yet (laid at the next library call:
+// the system font, file 8, is read at boot right after the table is decrypted).
+bool textTablePending();
+// The field overlay's file list byte counts for the served files (no-op without a text language).
+void patchTextSizes(Runtime *rt);
+
+// The event text's glyph split (mod001 2e90c0 / 2e90d8) read from the event font's own header (mcps 2.01: 0x12d).
+std::optional<bool> nativeLanguageInstruction(R5900Context *,Runtime *,uint32_t pc);
 
 }

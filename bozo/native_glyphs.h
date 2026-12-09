@@ -2,10 +2,14 @@
 #include "native_assets.h"
 #include "native_asset_pack.h"
 #include "bozo/render/texture.h"
+#include <array>
 #include <filesystem>
+#include <functional>
+#include <optional>
 #include <memory>
 #include <string>
 #include <map>
+#include <set>
 namespace vp2s {
 struct GlyphFontKey {
     uint64_t disc=0;
@@ -24,9 +28,21 @@ class NativeGlyphs {
     AssetPack pack;   // <root>.pack: a font's first open as a loose file stalled its frame up to 15 ms (2026-12-09)
     std::map<GlyphFontKey,std::string> files;
     std::map<std::string,std::shared_ptr<const NativeGlyphFont>> loaded;
+    // Fonts no offline pack holds (a language disc's event fonts): converted from the game's own copy in RAM with the
+    // glyph palette, kept by key for the process (save states made with one load it again while it lives).
+    std::map<GlyphFontKey,std::shared_ptr<const NativeGlyphFont>> converted;
+    std::function<std::optional<std::array<uint32_t,256>>()> palette;
+    std::set<GlyphFontKey> checked;
+    std::shared_ptr<const NativeGlyphFont> convert(Runtime *,uint32_t base,GlyphFontKey);
 public:
+    // The offline glyph palette (texture 00494853:41), for fonts converted in RAM. Unset: those fonts are an error.
+    void setPaletteSource(std::function<std::optional<std::array<uint32_t,256>>()> source){palette=std::move(source);}
+    bool offline(GlyphFontKey key)const{return files.contains(key);}
     explicit NativeGlyphs(std::filesystem::path directory={});
     std::shared_ptr<const NativeGlyphFont> load(GlyphFontKey);
+    // A save state's font: offline, or (a language disc's) converted again from the restored RAM, found through the
+    // restored asset provenance (the mcps header whose pixels are the key's part offset).
+    std::shared_ptr<const NativeGlyphFont> restore(Runtime *,const NativeAssets *,GlyphFontKey);
     std::shared_ptr<const NativeGlyphFont> font(Runtime *,const NativeAssets &,uint32_t fontObject);
     AssetPack &assetPack(){return pack;}
 };

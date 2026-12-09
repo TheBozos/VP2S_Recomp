@@ -28,9 +28,9 @@ constexpr unsigned kMaxRows=12,kMaxChoices=13;
 // row tables and the strings.
 constexpr uint32_t kPanel=0x83000,kTab=0x83004,kMenu=0x83008,kTabsRow=0x83010,kRowTable=0x83040,kQuitTable=0x830a0,
                    kChoiceTable=0x830b0,kText=0x83100;   // kText + 0x40 * slot (up to 0x84000)
-// Language (the voices of the player's other discs) is a tab of its own only when such a disc was found: Quit follows.
+// Language (the voices and text of the player's other discs) is a tab of its own only when such a disc was found: Quit follows.
 constexpr uint32_t kVideoTab=4,kGraphicsTab=5,kLanguageTab=6;
-bool languageTabOn(){return japaneseVoicesOffered();}
+bool languageTabOn(){return japaneseVoicesOffered() || !textLanguagesOffered().empty();}
 uint32_t tabCount(){return languageTabOn()?7:6;}
 uint32_t quitTab(){return tabCount();}
 // The tabs whose rows the port builds in the Game page's panel.
@@ -75,7 +75,7 @@ uint32_t text(Runtime *rt,unsigned slot,std::string_view s){
 SettingsVideo current(){
     std::lock_guard l(lock);
     std::optional<SettingsVideo> now=readVideo?readVideo():std::nullopt;
-    if(now)now->japaneseVoices=voiceLanguage()=="ja";
+    if(now){now->japaneseVoices=voiceLanguage()=="ja";now->text=textLanguage();}
     if(pending){
         if((now && *now==*pending) || std::chrono::steady_clock::now()-pendingSince>std::chrono::seconds(1))pending.reset();
         else{SettingsVideo shown=*pending;if(now)shown.sizes=now->sizes;return shown;}
@@ -90,14 +90,15 @@ void write(const SettingsVideo &v){
                  v.widescreen,kDisplay[int(v.display)],v.width,v.height,v.smooth,v.antiAliasing,v.textureFilter,v.pauseInBackground);
     pending=v;pendingSince=std::chrono::steady_clock::now();writeVideo(v);
     if(v.japaneseVoices!=(voiceLanguage()=="ja"))setVoiceLanguage(v.japaneseVoices?"ja":"en");
+    if(v.text!=textLanguage())setTextLanguage(v.text);
 }
 
 // A tab's rows: what each one edits, its label, help line and choices (two columns, as many lines as they take).
-enum class Field{ScreenSize,Display,Resolution,Pause,FrameRate,AntiAliasing,TextureFilter,Voices};
+enum class Field{ScreenSize,Display,Resolution,Pause,FrameRate,AntiAliasing,TextureFilter,Voices,Text};
 struct Row{Field field;std::string label,help;std::vector<std::string> choices;};
 // The page the panel shows now, built when it is (its choice count fixed until it is built again), and the sizes its
 // Resolution row lists.
-struct Page{uint32_t tab=0;std::vector<Row> rows;std::vector<std::pair<int,int>> sizes;};
+struct Page{uint32_t tab=0;std::vector<Row> rows;std::vector<std::pair<int,int>> sizes;std::vector<std::string> texts;};
 Page page;
 
 // The Resolution row's sizes: the window's offered sizes of the picture's shape (4:3, or 16:9 with Widescreen), the six
@@ -126,8 +127,13 @@ void buildPage(uint32_t tab){
         page.rows={{Field::FrameRate,"Frame Rate","Smooth draws frames between the game frames.",{"Normal","Smooth"}},
                    {Field::AntiAliasing,"Anti-aliasing","Smooth the edges of the 3D.",{"Off","On"}},
                    {Field::TextureFilter,"Texture Filtering","Sharper textures at a distance.",{"Off","On"}}};
-    }else if(tab==kLanguageTab)
-        page.rows={{Field::Voices,"Voices","The spoken language (Japanese: from your disc).",{"English","Japanese"}}};
+    }else if(tab==kLanguageTab){
+        if(japaneseVoicesOffered())page.rows.push_back({Field::Voices,"Voices","The spoken language (Japanese: from your disc).",{"English","Japanese"}});
+        if(const auto offered=textLanguagesOffered();!offered.empty()){
+            Row row{Field::Text,"Text","Subtitles and text. Shown from the next start.",{"English"}};page.texts={"en"};
+            for(const auto *d:offered){row.choices.push_back(d->name);page.texts.push_back(d->code);}
+            page.rows.push_back(std::move(row));}
+    }
 }
 // The choice shown for a row (0 the first). Pause When Inactive? lists Yes first.
 uint32_t choiceOf(const SettingsVideo &v,const Row &row){
@@ -140,7 +146,9 @@ uint32_t choiceOf(const SettingsVideo &v,const Row &row){
     case Field::FrameRate:return v.smooth;
     case Field::AntiAliasing:return v.antiAliasing;
     case Field::TextureFilter:return v.textureFilter;
-    case Field::Voices:return v.japaneseVoices;}
+    case Field::Voices:return v.japaneseVoices;
+    case Field::Text:{const auto at=std::find(page.texts.begin(),page.texts.end(),v.text);
+        return at==page.texts.end()?0:uint32_t(at-page.texts.begin());}}
     return 0;
 }
 void choose(SettingsVideo &v,const Row &row,uint32_t choice){
@@ -153,13 +161,14 @@ void choose(SettingsVideo &v,const Row &row,uint32_t choice){
     case Field::FrameRate:v.smooth=choice==1;break;
     case Field::AntiAliasing:v.antiAliasing=choice==1;break;
     case Field::TextureFilter:v.textureFilter=choice==1;break;
-    case Field::Voices:v.japaneseVoices=choice==1;break;}
+    case Field::Voices:v.japaneseVoices=choice==1;break;
+    case Field::Text:if(choice<page.texts.size())v.text=page.texts[choice];break;}
 }
 // A tab's Default: the engine's defaults for that tab's settings, the other tab's kept.
 SettingsVideo defaults(SettingsVideo v,uint32_t tab){
     const SettingsVideo d;
     if(tab==kVideoTab){v.widescreen=d.widescreen;v.display=d.display;v.width=d.width;v.height=d.height;v.pauseInBackground=d.pauseInBackground;}
-    else if(tab==kLanguageTab)v.japaneseVoices=d.japaneseVoices;
+    else if(tab==kLanguageTab){v.japaneseVoices=d.japaneseVoices;v.text=d.text;}
     else{v.smooth=d.smooth;v.antiAliasing=d.antiAliasing;v.textureFilter=d.textureFilter;}
     return v;
 }
@@ -319,7 +328,7 @@ bool settingsTabsText(R5900Context *c,Runtime *rt){
         // The tab list's help line (0x39 + tab; the sub-list's are 0x3c + row, from state 3).
         if((state==1 || state==2) && portTab(tab) && id==0x39+tab)
             return answer(text(rt,kTabHelp+(tab-kVideoTab),tab==kVideoTab?"Adjust the window and screen.":tab==kGraphicsTab?"Adjust the picture quality.":
-                                                       tab==quitTab()?"Quit the game.":"Choose the language of the voices."));
+                                                       tab==quitTab()?"Quit the game.":"Choose the language of the voices and text."));
         if(tab==quitTab() && id==0x38)return answer(text(rt,kQuestion,"Quit the game?"));
     }
     const uint32_t panel=word(rt,s+0x18);if(!panel)return false;

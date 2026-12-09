@@ -1,5 +1,8 @@
 #include "native_glyphs.h"
 #include "native_picture_source.h"
+#include "native_env.h"
+#include <cstdio>
+#include <set>
 #include <algorithm>
 #include <atomic>
 #include <cstring>
@@ -21,7 +24,7 @@ uint32_t cellSize(uint32_t n){uint32_t result=1;while(result<n)result*=2;return 
 // gets a picture padded with transparent texels to the power of two holding that span (nothing follows a glyph natively).
 std::shared_ptr<const bozo::render::Texture> NativeGlyphFont::picture(uint32_t glyph,uint32_t part)const{
     const uint32_t palettePart=part&0xff,minimum=part>>8;
-    if(glyph>=count || palettePart<1 || palettePart>2 || minimum>1024)throw std::runtime_error("native glyph index/palette part outside converted font");
+    if(glyph>=count || palettePart<1 || palettePart>2 || minimum>1024)throw std::runtime_error(std::format("native glyph index/palette part outside converted font (glyph {} of {}, part {}, font {:x}/{:x}+{:x})",glyph,count,palettePart,key.disc,key.part,key.offset));
     uint32_t width=cellWidth;while(width<minimum)width*=2;
     const uint32_t stored=palettePart|(width>cellWidth?width<<8:0u);
     const uint64_t key=uint64_t(stored)<<16|glyph;
@@ -48,6 +51,7 @@ NativeGlyphs::NativeGlyphs(std::filesystem::path directory):root(std::move(direc
     if(!input.eof())throw std::runtime_error("native glyph manifest read failed");
 }
 std::shared_ptr<const NativeGlyphFont> NativeGlyphs::load(GlyphFontKey key){
+    if(auto it=converted.find(key);it!=converted.end())return it->second;
     const auto found=files.find(key);if(found==files.end())throw std::runtime_error(std::format("font provenance requires offline glyph conversion ({:x}/{:x}+{:x})",key.disc,key.part,key.offset));
     if(auto it=loaded.find(found->second);it!=loaded.end())return it->second;
     const auto bytes=pack.read(found->second);char magic[8];uint32_t h[9];
@@ -66,6 +70,46 @@ std::shared_ptr<const NativeGlyphFont> NativeGlyphs::load(GlyphFontKey key){
     std::memcpy(font->rgba.data(),bytes->data()+8+sizeof(h),words*4);
     loaded.emplace(found->second,font);return font;
 }
+std::shared_ptr<const NativeGlyphFont> NativeGlyphs::convert(Runtime *rt,uint32_t base,GlyphFontKey key){
+    if(auto it=converted.find(key);it!=converted.end())return it->second;
+    const auto colours=palette?palette():std::nullopt;
+    if(!colours)throw std::runtime_error("native glyph palette unavailable for a font converted in RAM");
+    // The mcps header as tools/vp2_glyphs.py reads it: +20 size, +30 pixels, count, -, stride, line height, width,
+    // height, border; 4-bit glyphs, palette parts 1 and 2 (entries 16.. and 32..).
+    const auto *head=rt->memory.hostPointer(NativeAssets::address(base),0x80);
+    if(!head || std::memcmp(head,"mcps2lib",8))throw std::runtime_error("native glyph font in RAM is not an mcps bundle");
+    uint32_t size,h[8];std::memcpy(&size,head+0x20,4);std::memcpy(h,head+0x30,sizeof(h));
+    const uint32_t offset=h[0],count=h[1],stride=h[3],lineHeight=h[4],width=h[5],height=h[6],border=h[7];
+    if(!(width && width<=256 && height && height<=256 && count && count<=16384 && lineHeight && lineHeight<=height && border<=16 &&
+         stride>=(width*height+1)/2 && offset>=0x80 && uint64_t(offset)+uint64_t(count)*stride<=size && size<=0x400000))
+        throw std::runtime_error("native glyph font in RAM has invalid metrics");
+    const auto *data=rt->memory.hostPointer(NativeAssets::address(base),size);
+    if(!data)throw std::runtime_error("native glyph font in RAM outside EE RAM");
+    auto font=std::make_shared<NativeGlyphFont>();font->width=width;font->height=height;font->count=count;font->stride=stride;
+    font->cellWidth=cellSize(width);font->cellHeight=cellSize(height);font->border=border;font->lineHeight=lineHeight;
+    font->identity=serial.fetch_add(1);font->key=key;
+    const size_t cell=size_t(font->cellWidth)*font->cellHeight;font->rgba.assign(2*count*cell,0);
+    for(uint32_t csa=1;csa<=2;++csa)for(uint32_t g=0;g<count;++g){
+        const uint8_t *glyph=data+offset+size_t(g)*stride;uint32_t *out=font->rgba.data()+((csa-1)*count+g)*cell;
+        for(uint32_t y=0;y<height;++y)for(uint32_t x=0;x<width;++x){
+            const uint32_t k=y*width+x,packed=glyph[k/2],index=(k&1)?packed>>4:packed&15;
+            out[y*font->cellWidth+x]=(*colours)[csa*16+index];}}
+    std::fprintf(stderr,"[vp2s:glyphs] font %llx/%x+%x converted in RAM: %u glyphs %ux%u\n",(unsigned long long)key.disc,key.part,key.offset,count,width,height);
+    converted.emplace(key,font);return font;
+}
+std::shared_ptr<const NativeGlyphFont> NativeGlyphs::restore(Runtime *rt,const NativeAssets *assets,GlyphFontKey key){
+    if(files.contains(key) || converted.contains(key) || !rt || !assets || !palette)return load(key);
+    for(const auto &[begin,end,origin]:assets->held()){
+        if(origin.kind!=AssetOrigin::Kind::Part || origin.disc!=key.disc || origin.part!=key.part)continue;
+        for(uint32_t base=(begin+15)&~15u;base+0x80<=end;base+=16){
+            const auto *head=rt->memory.hostPointer(base,0x34);
+            if(!head || std::memcmp(head,"mcps2lib",8))continue;
+            uint32_t pixels=0;std::memcpy(&pixels,head+0x30,4);
+            if(origin.offset+(base-begin)+pixels==key.offset)return convert(rt,base,key);
+        }
+    }
+    return load(key);   // not in RAM: the offline error names the font
+}
 std::shared_ptr<const NativeGlyphFont> NativeGlyphs::font(Runtime *rt,const NativeAssets &assets,uint32_t object){
     const auto pixels=word(rt,object+0x10),base=word(rt,object);
     const auto origin=assets.origin(pixels),source=assets.origin(base);
@@ -82,7 +126,14 @@ std::shared_ptr<const NativeGlyphFont> NativeGlyphs::font(Runtime *rt,const Nati
             object,base,describe(source),pixels,describe(origin)));
     }
     std::shared_ptr<const NativeGlyphFont> result;
-    try{result=load({origin->disc,origin->part,origin->offset});}
+    const GlyphFontKey key{origin->disc,origin->part,origin->offset};
+    try{result=!files.contains(key) && palette?convert(rt,base,key):load(key);
+        // Diagnostic (VP2S_BOZO_GLYPH_CHECK=1): an offline font converted in RAM too, the pixels compared.
+        static const bool check=VP2S_ENV("VP2S_BOZO_GLYPH_CHECK")!=nullptr;
+        if(check && files.contains(key) && palette && !checked.contains(key)){checked.insert(key);
+            const auto ram=convert(rt,base,key);converted.erase(key);
+            std::fprintf(stderr,"[vp2s:glyphs] font %llx/%x+%x: RAM conversion %s the offline one (%u glyphs)\n",(unsigned long long)key.disc,key.part,key.offset,
+                         ram->rgba==result->rgba?"matches":"DIFFERS from",result->count);}}
     catch(const std::runtime_error &e){throw std::runtime_error(std::format("{}: font at {:x} (part offset {:x}), pixels at {:x}",e.what(),base,source->offset,pixels));}
     if(word(rt,object+0x14)!=result->lineHeight || word(rt,object+0x18)!=result->count || word(rt,object+0x20)!=result->stride ||
        word(rt,object+0x24)!=result->width || word(rt,object+0x28)!=result->height || word(rt,object+0x2c)!=result->border)

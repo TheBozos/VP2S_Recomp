@@ -38,6 +38,8 @@ public:
     // only while every byte of [at, at+bytes) still equals the bytes it held when freed.
     std::optional<AssetOrigin> retiredOrigin(uint32_t at,uint32_t bytes,const uint8_t *now)const;
     void discRead(uint32_t at,uint32_t sectors,uint32_t lbn);
+    // Bytes a disc read placed that are a known chain of the USA disc (a language disc's identical chain): its identity.
+    void relabel(uint32_t at,uint32_t bytes,AssetOrigin origin){assign(at,bytes,origin);}
     void copy(uint32_t destination,uint32_t source,uint32_t bytes,uint32_t worker=0);
     std::optional<AssetOrigin> origin(uint32_t at)const;
     std::optional<AssetOrigin> origin(uint32_t at,uint32_t bytes)const;

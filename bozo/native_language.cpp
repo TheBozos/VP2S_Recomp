@@ -1,12 +1,17 @@
 // Languages from the player's other VP2 discs: see native_language.h.
 #include "native_language.h"
+#include "native_language_files.h"
 
 #include "bozo/libs/cd.h"
 #include "bozo/runtime.h"
 
+#include <algorithm>
 #include <cstdio>
 #include <cctype>
+#include <cstdlib>
 #include <cstring>
+#include <optional>
+#include <stdexcept>
 #include <fstream>
 #include <map>
 #include <mutex>
@@ -57,10 +62,11 @@ std::string voiceDisc(){std::lock_guard lock(chosenLock);return chosen;}
 namespace {
 std::vector<LanguageDisc> found;
 std::filesystem::path settingsFile;
-std::string voiceCode="en";
+std::string voiceCode="en",textCode="en";   // under chosenLock
 void saveLanguageSettings(){
     if(settingsFile.empty())return;
-    std::ofstream out(settingsFile);out<<"# VP2 languages from your other discs (put them next to the USA disc).\nvoices="<<voiceLanguage()<<"\n";
+    std::ofstream out(settingsFile);
+    out<<"# VP2 languages from your other discs (put them next to the USA disc).\nvoices="<<voiceLanguage()<<"\ntext="<<textLanguage()<<"\n";
 }
 }
 
@@ -72,7 +78,7 @@ LanguageDisc identifyLanguageDisc(const std::filesystem::path &image){
     if(!in.read(head.data(),std::streamsize(head.size())))return {};
     const auto boot=head.find("BOOT2");if(boot==std::string::npos)return {};
     const std::string line=head.substr(boot,48);
-    for(const auto &[exe,disc]:kDiscs)if(line.find(exe)!=std::string::npos){LanguageDisc d=disc;d.path=image.string();return d;}
+    for(const auto &[exe,disc]:kDiscs)if(line.find(exe)!=std::string::npos){LanguageDisc d=disc;d.path=image.string();d.executable=exe;return d;}
     return {};
 }
 
@@ -102,54 +108,282 @@ void setVoiceLanguage(const std::string &code){
     std::fprintf(stderr,"[vp2s:language] voices: %s\n",disc?"ja":"en");
     saveLanguageSettings();
 }
+bool textDiscKnown(const LanguageDisc &d){
+    return std::any_of(std::begin(kLanguageTextFiles),std::end(kLanguageTextFiles),[&](const LanguageTextFiles &l){return d.executable==l.executable;});
+}
+std::vector<const LanguageDisc *> textLanguagesOffered(){
+    std::vector<const LanguageDisc *> out;for(const auto &d:found)if(textDiscKnown(d))out.push_back(&d);
+    return out;
+}
+std::string textLanguage(){std::lock_guard lock(chosenLock);return textCode;}
+void setTextLanguage(const std::string &code){
+    const auto *disc=code=="en"?nullptr:languageDisc(code);
+    if(disc && !textDiscKnown(*disc))disc=nullptr;
+    {std::lock_guard lock(chosenLock);textCode=disc?disc->code:"en";}
+    std::fprintf(stderr,"[vp2s:language] text: %s (from the next start)\n",disc?disc->code.c_str():"en");
+    saveLanguageSettings();
+}
 void loadLanguageSettings(const std::filesystem::path &file){
-    std::ifstream in(file);std::string line,voices="en";
-    while(std::getline(in,line))if(line.rfind("voices=",0)==0)voices=line.substr(7);
-    while(!voices.empty() && (voices.back()=='\r' || voices.back()==' '))voices.pop_back();
-    settingsFile.clear();setVoiceLanguage(voices);settingsFile=file;   // applied, not written back
+    std::ifstream in(file);std::string line,voices="en",text="en";
+    const auto trim=[](std::string v){while(!v.empty() && (v.back()=='\r' || v.back()==' '))v.pop_back();return v;};
+    while(std::getline(in,line)){if(line.rfind("voices=",0)==0)voices=trim(line.substr(7));
+        else if(line.rfind("text=",0)==0)text=trim(line.substr(5));}
+    settingsFile.clear();setVoiceLanguage(voices);setTextLanguage(text);settingsFile=file;   // applied, not written back
+    // The text is laid from the start only (the system font is read at boot): the choice read now is this run's.
+    if(const auto *disc=languageDisc(textLanguage()))setTextDisc(disc->path);
+}
+
+namespace {
+// ---- Text: the other disc's own files, served from sectors past the USA image ----
+constexpr uint32_t kVirtualBase=0x800000;   // the first sector of the served files (the table keeps 24 bits)
+struct Piece{uint32_t from,length;uint64_t usaByte;};   // a chain identical on the USA disc: its USA identity
+// anchors: (USA byte, other disc byte) pairs in the file, ascending: the chain starts and ends (paired in order when both
+// files hold as many chains, else the identical ones), so a USA offset into the file maps onto the other disc's.
+struct TextFile{uint16_t file;uint32_t lbn,sectors,addonLbn;std::vector<Piece> pieces;std::vector<std::pair<uint32_t,uint32_t>> anchors;};
+struct TextLayer{std::string path;std::vector<TextFile> files;bool failed=false;};
+std::string chosenText;   // under chosenLock
+std::map<std::string,TextLayer> textLayers;
+TextLayer *activeText=nullptr;   // the game's thread only
+std::string tableLaidFor;        // the text disc whose files the game's table holds now
+std::ifstream textImage;std::string textImagePath;
+
+std::vector<uint8_t> readFile(std::ifstream &in,std::pair<uint32_t,uint32_t> place){
+    std::vector<uint8_t> bytes(size_t(place.second)*2048);
+    if(!in.seekg(std::streamoff(place.first)*2048) || !in.read(reinterpret_cast<char*>(bytes.data()),std::streamsize(bytes.size())))return {};
+    return bytes;
+}
+uint32_t u32(const std::vector<uint8_t> &b,size_t at){uint32_t v;std::memcpy(&v,b.data()+at,4);return v;}
+// SLZ / SLE chains as tools/extract.py finds them: (start, end) of each whole chain.
+std::vector<std::pair<uint32_t,uint32_t>> chains(const std::vector<uint8_t> &b){
+    std::vector<std::pair<uint32_t,uint32_t>> out;
+    const auto plausible=[&](size_t at){
+        if(at+16>b.size() || b[at]!='S' || b[at+1]!='L' || (b[at+2]!='Z' && b[at+2]!='E') || b[at+3]>3)return false;
+        const uint32_t comp=u32(b,at+4),decomp=u32(b,at+8),next=u32(b,at+12);
+        if(!(comp>0 && comp<=(16u<<20) && decomp>0 && decomp<=(64u<<20)) || comp>decomp+64)return false;
+        return !next || (16+comp<=next && next<=16+comp+4096);};
+    for(size_t p=0;p+16<=b.size();){
+        if(!plausible(p)){++p;continue;}
+        size_t q=p;bool ok=true;
+        while(true){const uint32_t comp=u32(b,q+4),next=u32(b,q+12);
+            if(q+16+comp>b.size()){ok=false;break;}
+            if(!next)break;
+            q+=next;if(!plausible(q)){ok=false;break;}}
+        if(!ok){++p;continue;}
+        const size_t end=q+16+u32(b,q+4);out.push_back({uint32_t(p),uint32_t(end)});p=end;
+    }
+    return out;
+}
+uint64_t fnv(const uint8_t *p,size_t n){uint64_t h=0xcbf29ce484222325ull;for(size_t i=0;i<n;++i){h^=p[i];h*=0x100000001b3ull;}return h^n;}
+
+bool buildText(TextLayer &layer,const std::vector<std::pair<uint32_t,uint32_t>> &usa,const std::string &usaImage,const std::vector<uint16_t> &files){
+    const auto table=readDiscFileTable(layer.path);if(table.empty())return false;
+    std::ifstream us(usaImage,std::ios::binary),other(layer.path,std::ios::binary);
+    uint32_t next=kVirtualBase;size_t mapped=0,chainsSeen=0;
+    for(const uint16_t f:files){
+        if(f>=table.size() || !table[f].second)continue;
+        const auto u=readFile(us,usa[f]),o=readFile(other,table[f]);
+        if(o.empty() || u==o)continue;
+        TextFile t{f,next,table[f].second,table[f].first,{}};next+=table[f].second;
+        const auto uc=chains(u),oc=chains(o);
+        std::multimap<uint64_t,uint32_t> known;for(const auto &[a,e]:uc)known.emplace(fnv(u.data()+a,e-a),a);
+        for(const auto &[a,e]:oc){++chainsSeen;
+            const auto [lo,hi]=known.equal_range(fnv(o.data()+a,e-a));
+            for(auto it=lo;it!=hi;++it)if(it->second+(e-a)<=u.size() && !std::memcmp(u.data()+it->second,o.data()+a,e-a)){
+                t.pieces.push_back({a,e-a,uint64_t(usa[f].first)*2048+it->second});++mapped;break;}}
+        t.anchors.push_back({0,0});
+        if(uc.size()==oc.size())for(size_t i=0;i<uc.size();++i){t.anchors.push_back({uc[i].first,oc[i].first});t.anchors.push_back({uc[i].second,oc[i].second});}
+        else for(const auto &p:t.pieces){const uint32_t at=uint32_t(p.usaByte-uint64_t(usa[f].first)*2048);
+            t.anchors.push_back({at,p.from});t.anchors.push_back({at+p.length,p.from+p.length});}
+        std::sort(t.anchors.begin(),t.anchors.end());
+        layer.files.push_back(std::move(t));
+    }
+    std::fprintf(stderr,"[vp2s:language] text from %s: %zu files, %zu of %zu chains keep their USA identity\n",layer.path.c_str(),
+                 layer.files.size(),mapped,chainsSeen);
+    return !layer.files.empty();
+}
+}
+
+void setTextDisc(const std::string &image){std::lock_guard lock(chosenLock);chosenText=image;}
+std::string textDisc(){std::lock_guard lock(chosenLock);return chosenText;}
+
+namespace {
+// VP2S_TEXT_FILES=<n,n,...> (tests) replaces the lists of tools/language_text_files.py.
+const std::vector<uint16_t> &testTextFiles(){
+    static const std::vector<uint16_t> files=[]{std::vector<uint16_t> v;
+        if(const char *list=std::getenv("VP2S_TEXT_FILES")){for(const char *p=list;*p;){char *e=nullptr;const long n=std::strtol(p,&e,10);
+            if(e==p)break;if(n>0 && n<0xC00)v.push_back(uint16_t(n));p=*e?e+1:e;}}
+        return v;}();
+    return files;
+}
+}
+// The files the disc changes by its text alone (its executable names its list).
+std::vector<uint16_t> textFiles(const std::string &image){
+    if(!testTextFiles().empty())return testTextFiles();
+    const auto disc=identifyLanguageDisc(image);
+    for(const auto &l:kLanguageTextFiles)if(disc.executable==l.executable)return {l.files,l.files+l.count};
+    return {};
+}
+// Every file a text disc may lay: put back to the USA disc's when no text disc is chosen.
+const std::vector<uint16_t> &anyTextFiles(){
+    static const std::vector<uint16_t> files=[]{std::vector<uint16_t> v=testTextFiles();
+        for(const auto &l:kLanguageTextFiles)v.insert(v.end(),l.files,l.files+l.count);
+        std::sort(v.begin(),v.end());v.erase(std::unique(v.begin(),v.end()),v.end());return v;}();
+    return files;
+}
+
+namespace {
+// A USA byte offset into a served file, on the other disc (past the last anchor at or before it, the bytes run alike).
+uint32_t otherOffset(const TextFile &t,uint32_t usaOffset){
+    auto it=std::upper_bound(t.anchors.begin(),t.anchors.end(),std::pair<uint32_t,uint32_t>{usaOffset,~0u});
+    if(it==t.anchors.begin())return usaOffset;
+    --it;return std::min<uint32_t>(it->second+(usaOffset-it->first),t.sectors*2048);
+}
+// Where a part starting at a USA offset starts on the other disc: parts start in the padding before their first chain,
+// so they follow the next anchor (USA 0x1e8800 before the chain at 0x1e8970 is 0x1e9000 before 0x1e9170 in French
+// file 1195), as the ends follow the last one.
+uint32_t otherStart(const TextFile &t,uint32_t usaOffset){
+    auto it=std::lower_bound(t.anchors.begin(),t.anchors.end(),std::pair<uint32_t,uint32_t>{usaOffset,0});
+    if(it==t.anchors.end() || it->second<it->first-usaOffset)return otherOffset(t,usaOffset);
+    return it->second-(it->first-usaOffset);
+}
+// The field overlay's (mod003) file list at 0x482800: 16-byte records {bytes to read, file - 1 (low 16 bits), kind,
+// flags} after a 0x20-byte head; a record's flags low byte counts its parts in the table at 0x484e70 ({byte offset,
+// bytes} into the same file, 8 bytes each, taken in record order). Both are USA file layouts (a file's leading part, or
+// all of it, then its parts), and the game sizes its buffers and reads by them, so a served file whose text grew needs
+// the other disc's: file 1195's MAP block ends at 0x1e8674 on the USA disc, 0x1e8828 on the French one, and its part at
+// 0x5f2800 is at 0x5f3000 there. The overlay is recognised by its whole USA list and parts once; then every word of a
+// served file still holding the USA value is given the other disc's, whenever the overlay is (re)loaded.
+constexpr uint32_t kFieldList=0x482800,kFieldListBytes=0x2660,kFieldParts=0x2670,kFieldBytes=0x4288;
+constexpr uint64_t kFieldHash=0x7fce2da57b26d3b3ull;
+struct SizePatch{uint32_t at,usa,other;};
+std::vector<SizePatch> sizePatches;const TextLayer *sizePatchesFor=nullptr;
+}
+
+void patchTextSizes(Runtime *rt){
+    if(!activeText || !rt)return;
+    auto *list=rt->memory.hostPointer(kFieldList,kFieldBytes);if(!list)return;
+    uint32_t w=0,first=0;std::memcpy(&w,list,4);std::memcpy(&first,list+0x24,4);
+    if(w!=0x486b50u || first!=0x1au)return;   // the field overlay's head and first record: it is not loaded
+    if(sizePatchesFor!=activeText){
+        if(fnv(list,kFieldBytes)!=kFieldHash)return;
+        sizePatches.clear();
+        uint32_t part=kFieldParts;
+        for(uint32_t at=0x20;at+16<=kFieldListBytes;at+=16){
+            uint32_t bytes=0,id=0,flags=0;std::memcpy(&bytes,list+at,4);std::memcpy(&id,list+at+4,4);std::memcpy(&flags,list+at+12,4);
+            const uint32_t file=(id&0xffffu)+1,parts=flags&0xffu;
+            for(const auto &t:activeText->files)if(t.file==file){
+                if(const uint32_t other=otherOffset(t,bytes);other!=bytes)sizePatches.push_back({at,bytes,other});
+                for(uint32_t k=0;k<parts && part+8*k+8<=kFieldBytes;++k){
+                    uint32_t off=0,n=0;std::memcpy(&off,list+part+8*k,4);std::memcpy(&n,list+part+8*k+4,4);
+                    const uint32_t from=otherStart(t,off)&~2047u,to=otherOffset(t,off+n);
+                    if(from!=off)sizePatches.push_back({part+8*k,off,from});
+                    if(to-from!=n)sizePatches.push_back({part+8*k+4,n,to-from});
+                }
+                break;}
+            part+=8*parts;
+        }
+        sizePatchesFor=activeText;
+        std::fprintf(stderr,"[vp2s:language] field file list: %zu offsets and byte counts follow the text disc\n",sizePatches.size());
+    }
+    for(const auto &p:sizePatches){std::memcpy(&w,list+p.at,4);if(w==p.usa)std::memcpy(list+p.at,&p.other,4);}
+}
+
+bool textTablePending(){const auto want=textDisc();return !want.empty() && want!=tableLaidFor;}
+
+std::optional<LanguageRead> languageRead(uint32_t lbn,uint32_t sectors){
+    if(!activeText || lbn<kVirtualBase)return std::nullopt;
+    for(const auto &t:activeText->files){
+        if(lbn<t.lbn || lbn>=t.lbn+t.sectors)continue;
+        if(textImagePath!=activeText->path){textImage=std::ifstream(activeText->path,std::ios::binary);textImagePath=activeText->path;}
+        LanguageRead r;r.bytes.assign(size_t(sectors)*2048,0);
+        const uint32_t from=lbn-t.lbn,n=std::min(sectors,t.sectors-from);
+        textImage.clear();
+        if(!textImage.seekg(std::streamoff(t.addonLbn+from)*2048) || !textImage.read(reinterpret_cast<char*>(r.bytes.data()),std::streamsize(n)*2048))
+            throw std::runtime_error("language disc read failed: "+activeText->path);
+        const uint64_t lo=uint64_t(from)*2048,hi=lo+uint64_t(n)*2048;
+        for(const auto &p:t.pieces){const uint64_t a=std::max<uint64_t>(lo,p.from),b=std::min<uint64_t>(hi,uint64_t(p.from)+p.length);
+            if(a<b)r.pieces.push_back({uint32_t(a-lo),uint32_t(b-a),p.usaByte+(a-p.from)});}
+        return r;
+    }
+    return std::nullopt;
 }
 
 bool applyLanguages(Runtime *rt,bozo::libs::DiscImage &disc,const std::string &usaImage){
     static std::vector<std::pair<uint32_t,uint32_t>> usa;static bool usaRead=false;
     static std::map<std::string,Added> added;
-    std::string want;{std::lock_guard lock(chosenLock);want=chosen;}
+    std::string want,wantText;{std::lock_guard lock(chosenLock);want=chosen;wantText=chosenText;}
     if(!rt || !disc.isOpen())return true;
     if(!usaRead){usaRead=true;usa=readDiscFileTable(usaImage);}
-    if(usa.empty())return want.empty();
-    // The table is in RAM once the boot code decrypted it: the USA entries of the first voice bank tell.
-    const auto &files=voiceBankFiles();
+    if(usa.empty())return want.empty() && wantText.empty();
+    const auto &voices=voiceBankFiles();
     Added *from=nullptr;
     if(!want.empty()){
         auto [it,fresh]=added.try_emplace(want);from=&it->second;
         if(fresh){
             const auto table=readDiscFileTable(want);std::ifstream in(want,std::ios::binary);
-            for(const uint16_t f:files){
+            for(const uint16_t f:voices){
                 if(table.size()<=f || !table[f].second){from->failed=true;break;}
-                std::vector<uint8_t> bytes(size_t(table[f].second)*2048);
-                if(!in.seekg(std::streamoff(table[f].first)*2048) || !in.read(reinterpret_cast<char*>(bytes.data()),std::streamsize(bytes.size()))){from->failed=true;break;}
+                const auto bytes=readFile(in,table[f]);if(bytes.empty()){from->failed=true;break;}
                 from->entries.push_back({disc.addData(bytes),table[f].second});}
             if(from->failed)std::fprintf(stderr,"[vp2s:language] %s: not a VP2 disc with voice banks, the USA voices stay\n",want.c_str());
             else std::fprintf(stderr,"[vp2s:language] voices from %s: %zu banks added\n",want.c_str(),from->entries.size());
         }
         if(from->failed)from=nullptr;
     }
-    // Only a table that is the game's: each entry the USA disc's own or one laid here (two passes: all or nothing).
-    std::vector<std::pair<uint32_t,uint32_t>> now(files.size());
-    for(size_t k=0;k<files.size();++k){
-        const uint16_t f=files[k];auto &[start,size]=now[k];
+    activeText=nullptr;
+    if(!wantText.empty()){
+        auto [it,fresh]=textLayers.try_emplace(wantText);
+        if(fresh){it->second.path=wantText;it->second.failed=!buildText(it->second,usa,usaImage,textFiles(wantText));}
+        if(!it->second.failed)activeText=&it->second;
+    }
+    // The files laid here: the voice banks and every text file. Each entry where it should be now.
+    std::map<uint16_t,std::pair<uint32_t,uint32_t>> place;
+    for(size_t k=0;k<voices.size();++k)place[voices[k]]=from?from->entries[k]:usa[voices[k]];
+    for(const uint16_t f:anyTextFiles())if(!place.contains(f))place[f]=usa[f];
+    if(activeText)for(const auto &t:activeText->files)place[t.file]={t.lbn,t.sectors};
+    // Only a table that is the game's: each entry the USA disc's own or past the image (laid here, or by a session before:
+    // a save state made with other languages). Two passes: all or nothing.
+    std::vector<std::pair<uint32_t,uint32_t>> now;now.reserve(place.size());
+    for(const auto &[f,where]:place){
+        uint32_t start,size;
         if(!readWord(rt,kTableInRam+4*f,start) || !readWord(rt,kTableInRam+kSizesInRam+4*f,size))return true;
-        bool known=(start&kSectorMask)==usa[f].first && (size&kSectorMask)==usa[f].second;
-        for(const auto &[path,a]:added)if(!a.failed && k<a.entries.size() && (start&kSectorMask)==a.entries[k].first)known=true;
-        // Past the image: laid by a session before (a save state made with other voices), re-laid here.
-        if((start&kSectorMask)>=disc.sectors())known=true;
+        const bool known=((start&kSectorMask)==usa[f].first && (size&kSectorMask)==usa[f].second) || (start&kSectorMask)>=disc.sectors();
         if(!known)return true;
+        now.push_back({start,size});
     }
-    for(size_t k=0;k<files.size();++k){
-        const uint16_t f=files[k];const auto [start,size]=now[k];const auto place=from?from->entries[k]:usa[f];
-        if((start&kSectorMask)!=place.first)writeWord(rt,kTableInRam+4*f,(start&~kSectorMask)|place.first);
-        if((size&kSectorMask)!=place.second)writeWord(rt,kTableInRam+kSizesInRam+4*f,(size&~kSectorMask)|place.second);
+    size_t k=0;
+    for(const auto &[f,where]:place){
+        const auto [start,size]=now[k++];
+        if((start&kSectorMask)!=where.first)writeWord(rt,kTableInRam+4*f,(start&~kSectorMask)|where.first);
+        if((size&kSectorMask)!=where.second)writeWord(rt,kTableInRam+kSizesInRam+4*f,(size&~kSectorMask)|where.second);
     }
-    return from || want.empty();
+    tableLaidFor=activeText?activeText->path:std::string();
+    return (from || want.empty()) && (activeText || wantText.empty());
 }
 
+}
+
+namespace vp2s {
+// The event text's glyph lookup (mod001 2e90b0): codes below 0x65 draw from the system font (file 8, code - 1), codes
+// from 0x65 from the event's own font (code - 0x65). The European discs' mcps 2.01 moved that split to the event font's
+// header (+0x50: 0x12d, their system font holding 224 glyphs): the split is read there. The USA fonts all hold 0x65.
+namespace {
+uint32_t eventGlyphBase(Runtime *rt,uint32_t font){
+    uint32_t base=0,first=0;
+    if(!readWord(rt,font&0x1ffffff,base) || !base)return 0x65;
+    const auto *head=rt->memory.hostPointer(base&0x1ffffff,0x54);
+    if(!head || std::memcmp(head,"mcps2lib",8))return 0x65;
+    std::memcpy(&first,head+0x50,4);
+    return first>=0x65 && first<0x4000?first:0x65;
+}
+}
+std::optional<bool> nativeLanguageInstruction(R5900Context *c,Runtime *rt,uint32_t pc){
+    if(pc!=0x2e90c0 && pc!=0x2e90d8)return std::nullopt;
+    if(!c || !rt)throw std::runtime_error("native language site has no CPU record");
+    const uint32_t base=eventGlyphBase(rt,c->r[3].uw[0]);
+    const int32_t code=c->r[5].sw[0];
+    if(pc==0x2e90c0)c->r[1].ud[0]=code<int32_t(base)?1:0;                 // slti at, a1, 0x65
+    else c->r[7].ud[0]=uint64_t(int64_t(code-int32_t(base)));             // addiu a3, a3, -0x64 (a3 = a1 - 1)
+    return true;
+}
 }

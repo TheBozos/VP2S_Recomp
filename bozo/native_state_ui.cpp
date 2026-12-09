@@ -26,7 +26,7 @@ void statePicture(st::Archive &a,const PictureContext &c,std::shared_ptr<const b
     switch(s.kind){
     case PictureSource::Kind::None:picture=nullptr;break;
     case PictureSource::Kind::Asset:picture=c.textures.load(s.asset)->picture(s.part);break;
-    case PictureSource::Kind::Glyph:picture=c.glyphs.load(s.font)->picture(s.index,s.part);break;
+    case PictureSource::Kind::Glyph:picture=c.glyphs.restore(c.runtime,c.assets,s.font)->picture(s.index,s.part);break;
     case PictureSource::Kind::Backdrop:picture=nativeMenuBackdropPicture(*c.textures.load(s.asset),*c.textures.load(s.second));break;
     default:throw std::runtime_error("save state: unknown picture source");
     }
@@ -34,7 +34,7 @@ void statePicture(st::Archive &a,const PictureContext &c,std::shared_ptr<const b
 void stateFont(st::Archive &a,const PictureContext &c,std::shared_ptr<const NativeGlyphFont> &font){
     bool has=font!=nullptr;GlyphFontKey key=has?font->key:GlyphFontKey{};   // before `has` is read back
     st::io(a,has);io(a,key);
-    if(a.loading())font=has?c.glyphs.load(key):nullptr;
+    if(a.loading())font=has?c.glyphs.restore(c.runtime,c.assets,key):nullptr;
 }
 void stateSprite(st::Archive &a,const PictureContext &c,NativeUiSprite &s){
     st::fields(a,s.sprite,s.colour,s.depth,s.fixedCorners,s.uv,s.additive);statePicture(a,c,s.picture);

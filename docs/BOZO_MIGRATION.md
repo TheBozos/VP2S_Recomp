@@ -2999,8 +2999,44 @@ Spanish; SLPM_664.19 Japanese (the "Japan, Korea" disc: Japanese dub only, no Ko
 - Menus, only with an add-on disc found: Settings gets a **Language** tab before Quit (Voices: English / Japanese); F2 >
   Languages. The choice is kept in `language.ini`. Tests: `VP2S_LANGUAGE_FOLDER=<dir>` (find discs, no ini),
   `VP2S_VOICE_DISC=<image>`, `VP2S_WINDOW_SOUND_FILE=<wav>` (the hidden window's sound), `VP2S_BOZO_TRACE_DISC_ANY`.
-- Not yet: text from the other discs. Event text and its glyphs are mcps parts inside packages shared with models
-  (e.g. 1197): the chains move, so whole files cannot be repointed without breaking the native assets' disc offsets.
+
+### Languages: text from the European discs (2026-12-09, user: "the swap (of the sub AND the dub)")
+
+- **Which files:** `tools/language_text_files.py` compares each European disc with the USA one chain by chain and keeps
+  the files whose differing chains all decompress to mcps2lib text blocks (or that are raw mcps blocks): 249 French,
+  244 German, 248 Italian, 247 Spanish. Only the file numbers are committed (`bozo/native_language_files.h`). Pictures
+  (FIS/FAS/FPS, e.g. the "CHAPTER 1" title), MWo3 models and tables that differ are not served: they stay English.
+- **Serving them:** the files are laid in the game's table at virtual sectors from 0x800000 (`languageRead` answers the
+  game's reads at the read hook, 0x12a360). Every chain identical to a USA chain is relabelled with its USA disc offset
+  (`NativeAssets::relabel`), so the offline textures and models still match; 7322 of 7471 French chains keep their
+  USA identity. Glyph fonts that exist only on the other disc are converted from RAM (`NativeGlyphs::convert`, checked
+  identical to the offline conversion with `VP2S_BOZO_GLYPH_CHECK=1`).
+- **mcps 2.01:** the European text is u16 codes (`ad 02 ...`) where USA 1.50 has bytes; the game's decoder (mod001
+  0x2ed7e0) reads 15-bit codes either way (bit 0x80 joins the next byte, 0x4000 marks the 37 controls). The split between
+  the system font and the event's own font moved: the glyph lookup (mod001 0x2e90b0) compares the code with 0x65; the
+  2.01 fonts give it at header +0x50 (0x12d). Sites 0x2e90c0 / 0x2e90d8 (`nativeLanguageInstruction`) read it there
+  (0x65 for every USA font, so the default path is unchanged).
+- **System font:** file 8 is the system font: USA 95 glyphs, European 224 (the USA's 95 first, then the accented
+  letters). It is read once at boot into a buffer of its size, so the text language takes effect from the next start
+  (the table is laid at the first library call after the boot decrypts it).
+- **Field file list:** the field overlay (mod003) holds 612 records at 0x482800 ({bytes to read, file - 1, kind, flags})
+  and part pairs at 0x484e70 ({offset, bytes}, flags low byte = the record's part count, taken in order). They are USA
+  layouts; the game sizes buffers and reads by them. Text that grows shifts the rest of the file: file 1195's MAP block
+  ends at 0x1e8674 (USA) and 0x1e8828 (French), so the game read 0x3d1 sectors instead of 0x3d2 and stopped (main loop
+  at 0x112150); then a part start (USA 0x1e8800 -> French 0x1e9000) left the scene black. `patchTextSizes` maps every
+  record and part of a served file through the chain anchors (ends after the previous chain, starts before the next)
+  whenever the overlay is resident (recognised by its whole USA bytes: 450 values for French).
+- **Verified:** the route from boot with the French disc: chapter title name, every subtitle of the prologue with accents,
+  the camp menu (Objets, Équipement, ...), field prompts (Vers la sortie, Auberge), to frame 45000.
+- **Menus:** Settings > Language gets a **Text** row (English + the European discs found), F2 > Languages too; saved as
+  `text=` in `language.ini`, shown from the next start. Tests: `VP2S_TEXT_DISC=<image>`, `VP2S_TEXT_FILES=<n,...>`.
+- **Save states:** fonts converted in RAM are found again on load (`NativeGlyphs::restore`: the restored asset
+  provenance names the part, the mcps header whose pixels match the key is converted again). A state made in English
+  keeps the USA system font: make language test states from a boot with the text disc.
+- **Battles:** battle 0x18 runs from a French state; the enemy name stays English (it is not in an mcps file: tables
+  are not served yet).
+- **Not done:** the Japanese text (mcps 1.49a, another font layout), the text pictures, other places holding USA file
+  layouts if any appear.
 
 ### The camp menu's Cheats entry (2026-11-30, user: "Real game entry")
 

@@ -1068,6 +1068,8 @@ public:
     vp2s::Settings preferences;
     vp2s::Settings &settings() override { return preferences; }
     explicit StrictHost(const bozo::host::FreeOptions &options) : native(options),controller(native.libraries()) {
+        // Fonts no offline pack holds (a language disc's) are converted in RAM with the offline glyph palette.
+        glyphs.setPaletteSource([this]()->std::optional<std::array<uint32_t,256>>{try{return textures.load({0x00494853,0x41})->palette;}catch(const std::exception &){return std::nullopt;}});
         std::ifstream startup(std::filesystem::path(VP2S_BOZO_IMAGES)/"bootstrap.bin",std::ios::binary);
         char magic[4];uint32_t tableBytes=0;
         if(!startup.read(magic,4) || std::memcmp(magic,"VPBK",4) ||
@@ -1226,6 +1228,10 @@ public:
         if((target==0x132c88u || target==0x132e40u) && a2>0x2000000u)   // diagnostic: a copy/fill larger than RAM names its caller
             std::fprintf(stderr,"[vp2s:bozo] library %x size %x: ra=%x a0=%x a1=%x sp=%x s0..s3=%x %x %x %x\n",target,a2,c->r[31].uw[0],a0,a1,
                 c->r[29].uw[0],c->r[16].uw[0],c->r[17].uw[0],c->r[18].uw[0],c->r[19].uw[0]);
+        // A text language: its files in the game's table as soon as the boot code decrypted it (file 8, the system font, is
+        // read right after), not only between frames.
+        if(vp2s::textTablePending())vp2s::applyLanguages(&d.runtime(),native.libraries().cd.disc,native.libraries().cd.imagePath);
+        vp2s::patchTextSizes(&d.runtime());
         try{native.libraryCall(d,c,target);}catch(const std::exception &e){
             // Diagnostic: the failing library call's arguments and caller.
             std::fprintf(stderr,"[vp2s:bozo] library %x failed: ra=%x a0=%x a1=%x a2=%x sp=%x s0..s3=%x %x %x %x\n",target,c->r[31].uw[0],a0,a1,a2,
@@ -1235,8 +1241,17 @@ public:
             // The native CD library copies bytes synchronously before charging
             // the actual read duration; failed reads publish no provenance.
             if(c->r[2].uw[0]==1 && native.libraries().cd.error==0 &&
-               uint64_t(native.libraries().cd.readBytes)==uint64_t(a1)*2048)
+               uint64_t(native.libraries().cd.readBytes)==uint64_t(a1)*2048){
                 assets.discRead(a2,a1,a0);
+                // A language disc's file (native_language.h): its bytes in place of the zeros past the image, and its
+                // chains identical on the USA disc named as those.
+                if(auto served=vp2s::languageRead(a0,a1)){
+                    auto *to=static_cast<uint8_t *>(d.runtime().memory.hostPointer(vp2s::NativeAssets::address(a2),uint32_t(served->bytes.size())));
+                    if(!to)throw std::runtime_error("language disc read outside EE RAM");
+                    std::memcpy(to,served->bytes.data(),served->bytes.size());
+                    for(const auto &p:served->pieces)assets.relabel(a2+p.at,p.length,vp2s::AssetOrigin{vp2s::AssetOrigin::Kind::Disc,p.usaByte,0,0});
+                }
+            }
             // The meshes and particle materials converted from these sectors are decoded frames later (19 on the warp
             // to map 13): Windows reads them from their packs meanwhile; the request itself runs on the prefetcher.
             if(c->r[2].uw[0]==1 && !VP2S_ENV("VP2S_ASSET_NO_PREFETCH")){
@@ -1450,6 +1465,7 @@ constexpr NativeStep nativeSteps[]={
     [](uint8_t *ram,R5900Context *ctx,Runtime *rt,uint32_t pc)->std::optional<bool>{(void)ram;return vp2s::nativeTrailInstruction(ctx,rt,pc);},
     [](uint8_t *ram,R5900Context *ctx,Runtime *rt,uint32_t pc)->std::optional<bool>{(void)ram;return vp2s::nativeCampCheatsInstruction(ctx,rt,pc);},
     [](uint8_t *ram,R5900Context *ctx,Runtime *rt,uint32_t pc)->std::optional<bool>{(void)ram;return vp2s::nativeExpTotalInstruction(ctx,rt,pc);},
+    [](uint8_t *ram,R5900Context *ctx,Runtime *rt,uint32_t pc)->std::optional<bool>{(void)ram;return vp2s::nativeLanguageInstruction(ctx,rt,pc);},
     [](uint8_t *ram,R5900Context *ctx,Runtime *rt,uint32_t pc)->std::optional<bool>{(void)ram;return vp2s::nativeCodeCheckInstruction(ctx,rt,pc);},
 };
 // The handlers whose decision on a site they list depends on more than the site and its instruction word:
@@ -1844,6 +1860,7 @@ int main(int argc,char **argv) {
         if(const char *audit=VP2S_ENV("VP2S_BOZO_SITE_AUDIT")){siteAudit(&dispatcher.runtime(),audit);return 0;}
         // Languages from the player's other discs (VP2S_VOICE_DISC=<image> for tests): laid between frames.
         if(const char *voices=VP2S_ENV("VP2S_VOICE_DISC"))vp2s::setVoiceDisc(voices);
+        if(const char *text=VP2S_ENV("VP2S_TEXT_DISC"))vp2s::setTextDisc(text);
         {auto previous=host.native.onFrame;Runtime *rt=&dispatcher.runtime();auto *libraries=&host.native.libraries();const std::string usa=options.iso;
             host.native.onFrame=[previous,rt,libraries,usa](uint64_t frame,const R5900Context *ctx){if(previous)previous(frame,ctx);
                 vp2s::applyLanguages(rt,libraries->cd.disc,usa);};}
@@ -1875,7 +1892,7 @@ int main(int argc,char **argv) {
                 const auto step=[&](const char *name){if(trace)std::fprintf(stderr,"[state] vp2s %s\n",name);};
                 step("assets");host.assets.serialize(a);step("models");host.models.serialize(a);
                 step("textures");host.textures.serialize(a);step("sprites");host.sprites.serialize(a,host.textures);
-                const vp2s::PictureContext pictures{host.textures,host.glyphs};
+                const vp2s::PictureContext pictures{host.textures,host.glyphs,&dispatcher.runtime(),&host.assets};
                 step("windows");host.windows.serialize(a,pictures);step("texts");host.uiTexts.serialize(a,pictures);step("math");vp2s::serializeMathState(a,&dispatcher.runtime());
                 // Added after the first states: an older state's section ends here.
                 step("battle images");if(!a.loading() || !a.atEnd())host.textures.serializeBlocks(a);
@@ -2077,7 +2094,15 @@ int main(int argc,char **argv) {
                 if(ImGui::RadioButton("English",voices==0))vp2s::setVoiceLanguage("en");
                 if(vp2s::japaneseVoicesOffered()){ImGui::SameLine();if(ImGui::RadioButton("Japanese (lip sync included)",voices==1))vp2s::setVoiceLanguage("ja");}
                 else ImGui::TextDisabled("Japanese voices: add the Japanese disc next to the USA one.");
-                ImGui::TextDisabled("A line already playing finishes in its language.");});
+                ImGui::TextDisabled("A line already playing finishes in its language.");
+                ImGui::Separator();
+                ImGui::TextUnformatted("Text");
+                const std::string text=vp2s::textLanguage();
+                if(ImGui::RadioButton("English##text",text=="en"))vp2s::setTextLanguage("en");
+                for(const auto *d:vp2s::textLanguagesOffered()){ImGui::SameLine();
+                    if(ImGui::RadioButton((d->name+"##text").c_str(),text==d->code))vp2s::setTextLanguage(d->code);}
+                if(vp2s::textLanguagesOffered().empty())ImGui::TextDisabled("Other text: add a European disc next to the USA one.");
+                ImGui::TextDisabled("The text changes from the next start of the game.");});
             // F2 > Cheats: applied on the game's thread by the native sites (bozo/native_cheats.cpp).
             // The camp menu's Cheats entry is on in the window unless VP2S_CHEAT_MENU says otherwise.
             if(!VP2S_ENV("VP2S_CHEAT_MENU"))vp2s::nativeCheats().campEntry=true;

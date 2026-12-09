@@ -11,7 +11,8 @@
 #include "bozo/render/texture.h"
 namespace vp2s {
 inline void io(bozo::state::Archive &a,GlyphFontKey &k){bozo::state::fields(a,k.disc,k.part,k.offset);}
-struct PictureContext {NativeTextures &textures;NativeGlyphs &glyphs;};
+// runtime / assets: for fonts converted in RAM (a language disc's), found again in the restored RAM.
+struct PictureContext {NativeTextures &textures;NativeGlyphs &glyphs;Runtime *runtime=nullptr;const NativeAssets *assets=nullptr;};
 void statePicture(bozo::state::Archive &,const PictureContext &,std::shared_ptr<const bozo::render::Texture> &);
 void stateFont(bozo::state::Archive &,const PictureContext &,std::shared_ptr<const NativeGlyphFont> &);
 void stateSprite(bozo::state::Archive &,const PictureContext &,NativeUiSprite &);

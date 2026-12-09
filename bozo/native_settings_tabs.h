@@ -21,12 +21,14 @@ struct SettingsVideo {
     bool smooth=false,antiAliasing=false,textureFilter=false,pauseInBackground=false;
     // The Japanese dub from the player's Japanese disc (native_language.h); the Graphics tab offers it when that disc is found.
     bool japaneseVoices=false;
+    // The text language (native_language.h: "en" or a European disc's code), from the next start.
+    std::string text="en";
     // What the window offers (read only, not compared): window / full-screen sizes that fit the monitor.
     std::vector<std::pair<int,int>> sizes;
     bool operator==(const SettingsVideo &o)const{
         return widescreen==o.widescreen && display==o.display && width==o.width && height==o.height && smooth==o.smooth &&
                antiAliasing==o.antiAliasing && textureFilter==o.textureFilter && pauseInBackground==o.pauseInBackground &&
-               japaneseVoices==o.japaneseVoices;}
+               japaneseVoices==o.japaneseVoices && text==o.text;}
 };
 // The window (bozo/main.cpp) connects the tab to its settings: read (nullopt: no window, the tab shows the defaults and
 // changes nothing), write (applied and saved to video.ini) and quit (asks the game to end).

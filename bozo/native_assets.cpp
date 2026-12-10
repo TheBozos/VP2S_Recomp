@@ -251,14 +251,18 @@ std::optional<bool> nativeAssetInstruction(uint8_t *,R5900Context *c,Runtime *rt
         // Its models too (the title menu's words are pictures inside file 10's RMAC): the meshes as a native pack,
         // and each picture the model holds.
         // Its text blocks with strings the USA block lacks: ids put back in USA order (the game's modules are the USA ones).
+        // A mixed pack's chain (the battle interface's, file 1781: its USA identity kept) is searched for its pictures.
         if(languageOwnChain(origin.disc) && end-begin>=0x80)renumberLanguageText(origin.disc,origin.part,rt->memory.hostPointer(begin,end-begin),end-begin);
-        if(languageOwnChain(origin.disc) && end-begin>=0x40)
-            if(const auto *bytes=rt->memory.hostPointer(begin,end-begin);bytes && (!std::memcmp(bytes,"FIS",4) || !std::memcmp(bytes,"RMAC",4))){
+        const bool ownChain=languageOwnChain(origin.disc);
+        if((ownChain || languageMixedChain(origin.disc)) && end-begin>=0x40)
+            if(const auto *bytes=rt->memory.hostPointer(begin,end-begin);bytes && (!std::memcmp(bytes,"FIS",4) || !std::memcmp(bytes,"RMAC",4) || !std::memcmp(bytes,"p@Ck",4))){
                 const size_t size=end-begin;
                 if(auto *textures=vp2s::nativeCast<TextureOwner>(&dispatcher->host()))
                     for(size_t at=0;at+0x40<=size;at+=0x10){
                         if(std::memcmp(bytes+at,"FIS",4))continue;
-                        if(auto picture=convertFisTexture(bytes+at,size-at)){uint32_t key[2];std::memcpy(key,bytes+at+0x14,8);
+                        uint32_t key[2];std::memcpy(key,bytes+at+0x14,8);
+                        if(!ownChain && !languageMixedPicture(key[0],key[1]))continue;
+                        if(auto picture=convertFisTexture(bytes+at,size-at)){
                             textures->nativeTextures().addLanguagePicture({key[0],key[1]},std::move(*picture));}
                         if(!at && bytes[0]=='F')break;}
                 if(bytes[0]=='R')

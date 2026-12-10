@@ -3084,18 +3084,64 @@ Spanish; SLPM_664.19 Japanese (the "Japan, Korea" disc: Japanese dub only, no Ko
   (offsets from header +0x28), and the game's modules (the USA ones: file 652's MWo3 is `CampStatus.ovl`, code) ask by
   id. French file 652 (save / load screen) adds 5 memory card messages after id 21, so "No.", "Chapter", "Lv", "Empty"
   and the place names showed the strings 5 before them (header "Données d'un autre jeu", messages piled on the right).
-  French / Italian / Spanish file 89 (Villnore's name labels) lacks "Lady" (USA id 122): "Gentleman" NPCs showed
-  "Citadin", "Townsperson" ones "Chien". `tools/language_text_files.py` (`id_blocks`) pairs strings with equal bytes
+  Only tables whose ids run 1, 2, 3... are laid out again (`ids_in_order`). Sparse tables are looked up by id, and the
+  discs give them alike. One case: file 89 (Villnore) has ids 1, 2, 3, 5..., the French block lacks only USA id 2893
+  (a string of control codes). An earlier reading of it by rank wrongly found a missing "Lady"; the run refused that
+  layout (the table was not in order), and a live Villnore run confirmed it. `tools/language_text_files.py` (`id_blocks`) pairs strings with equal bytes
   first (untranslated names, empty strings; difflib), then places one block in each stretch whose sides differ in
   count, where the strings pair best (control codes but line breaks, then length); in a stretch of one shape (labels)
   the block goes last, before the string that pairs again. The European discs share one layout, so the disc with the
-  shortest stretch places it for the others with the same counts (French "Gentleman" is untranslated). The header lists
+  shortest stretch places it for the others with the same counts. The header lists
   per text block the other disc's count and its blocks; `renumberLanguageText` lays the decoded id table out again in
   place at publication (USA ids in order, a missing one takes the next string, extra ones last), when the table area
   has room; a table not in disc order (restored from a state) is left alone. A block with no room stays English:
   file 31 (staff roll, 224 USA names more).
-- **Not done:** the Japanese text (mcps 1.49a, another font layout), other places holding USA file layouts if any
-  appear.
+- **Battle text (enemy, skill and item names):** battles read file 1780 (the battle core) and 1781 (the battle
+  interface) in one read from 1780's first sector. 1781 is an encrypted `p@Ck` (tools/vp2_archives.py) whose key
+  differs per disc. Member 0 is the game's code and data built for each executable, and member 5 is a clear pack
+  whose first chain holds a clear pack of 116 members; its member 54 is the text block.
+  - **Spanning reads:** `languageRead` served only the file holding a read's first sector, so the 1781 part of that
+    read came back as zeros. It now serves the rest from the next files. The served files lie in file order, and
+    1780 is laid as the USA file (triple 0xffff) so the span stays whole.
+  - **Why mixed:** the whole French 1781 jumped to garbage (frame 3878, its member 0 is the European build's code).
+    A copy with the French member 5 stopped on native assets of the inner pack keyed by offset (meshes, particle
+    materials), which the larger French text block moves.
+  - **What is served:** `mixPack` builds the USA pack, re-encrypted under the USA key and header. Member 5 is the
+    USA's, but its inner pack is rebuilt: the USA inner pack, with the French text block appended at its end, the
+    table entry pointing there, and the French pictures of equal size laid in place. The USA block's place is zeroed.
+  - **Size limit:** the battle's heap takes about 0x188000 bytes for the two files (USA 1781 rounded up). A chain of
+    literals (1219 sectors) read past RAM, and a greedy compressor (793..804 sectors) overran the heap (allocator
+    0x118320). `literalChain` is now an optimal-parse compressor in the game's SLZ type 2 format (copies, short and
+    long runs, chosen by bit cost): 780 sectors with the French text, under the USA 783. Every built chain is decoded
+    back before use; a mismatch keeps English.
+  - **Pictures:** only the pictures taken from the other disc are converted from RAM (`languageMixedPicture`, keyed by
+    FIS tag and index). Converting every picture in the chain garbled the battle's target marker.
+  - **Identity:** the rebuilt chains keep their USA identity (`rebuilt`, all parts). The USA meshes and particle
+    materials hold (`languageMixedChain`). French battle 0x18 shows "Rhino balistique" with the USA marker.
+  - **Ids:** this block's ids are sparse (19..14052) and looked up by id. Every id the USA code asks exists on every
+    European disc. The ids only one disc has (USA 10013..10064, French 9861..9975) are the block's own glyph strings,
+    which its strings call, so the block is not laid out again (`ids_in_order`).
+  - **Other packs:** none of the other packs whose members differ between discs holds text (scanned: voice
+    sequences).
+- **Japanese text (SLPM_664.19, mcps 1.49a):** same block header (split 0x65), each block with its own glyphs;
+  strings use a varint (glyphs from 0x80 take two bytes, `81 01`; controls three, `99 80 29`), which the USA code
+  reads. 478 files; the menus read データ / セーブ / ロード / ページ. Three rules came with it:
+  - **System font:** the Japanese file 8 block is a font alone (13 glyphs, no strings), while the USA code draws
+    numbers and names with the USA one's 95 ASCII glyphs (it stopped: "glyph 51 of 13"). `is_text`: a block
+    without strings counts only with at least 95 glyphs (the European one, 224 with accents, stays theirs).
+  - **Ids by id:** blocks whose ids do not run 1, 2, 3... are looked up by id. A USA id with text missing from the
+    other disc keeps the file English (`id_texts`, `has_text`): the staff roll (file 31, 152..228 names fewer on
+    every disc), Japanese 89 (10 labels). About 200 Japanese files stay English this way (the save screen's
+    lines among them).
+  - **The executable's checksums:** a map file ends, after its last chain, with a header (u16 count at +6) and
+    (CRC-32, length) records of the code from 0x100000 (lengths 0x12bfb0, 0x123b40). A map script checks them
+    (field module 0x422b50, CRC polynomial 0x04C11DB7); a mismatch arms a countdown (0x423940: random + 300
+    frames) and the code then spins at 0x384010 or 0x3d9388. Japanese Villnore froze at frame 8372 this way:
+    files 24 and 25 were served on the Japanese layout with the Japanese executable's records. `buildText`
+    lays the USA records over the other disc's (files 24, 25, 868, 869, 1480, 1481; the European lists serve
+    them on the USA layout, so their records were already the USA's). Bisected with `VP2S_TEXT_SKIP=<n,...>`
+    (tests: those files stay the USA ones).
+- **Not done:** the Japanese blocks that stay English; other places holding USA file layouts if any appear.
 
 ### The camp menu's Cheats entry (2026-11-30, user: "Real game entry")
 

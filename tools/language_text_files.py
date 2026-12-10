@@ -107,6 +107,15 @@ def model(data):
     return meshes > 0 and all(picture(data[p:]) for p in pictures)
 
 
+def is_text(p):
+    """An mcps2lib block with strings, or a font alone holding at least the USA system font's 95 glyphs (the European
+    one: 224, with accents). The Japanese system font in file 8 has 13 glyphs where the USA code draws numbers and
+    names with the 95 of ASCII: the USA one is kept."""
+    if p[:8] != b'mcps2lib' or len(p) < 0x58:
+        return False
+    return struct.unpack_from('<I', p, 0x54)[0] > 0 or struct.unpack_from('<I', p, 0x34)[0] >= 95
+
+
 def other_based(i):
     """(file, [(chain, usa chain, mask), ...]) when the other disc changes file i's text (else None). Each triple names
     one of the other disc's chains that is not text and the USA chain that takes its place: the USA chain with the same
@@ -146,7 +155,7 @@ def other_based(i):
             parts = slz.decompress_chain(o, a, slz.SLE_KEY)
         except Exception:
             return None
-        if parts and all(p[:8] == b'mcps2lib' for p in parts):
+        if parts and all(is_text(p) for p in parts):
             text = True
             continue
         # The USA chain with the same parts: mcps where this one has mcps, the same kind (first 4 bytes) elsewhere;
@@ -175,14 +184,14 @@ def other_based(i):
         # The title menu's words are pictures inside its model (file 10's RMAC, and the FAS that animates it): a
         # differing RMAC is kept when the port converts all of it, with its FAS.
         pairs = list(zip(parts, parts_of(r)))
-        keep = [x[:8] == b'mcps2lib' or (x != y and r == k and (x[:4] == b"FIS\0" and picture(x) or x[:4] == b'RMAC' and model(x)))
+        keep = [is_text(x) or (x != y and r == k and (x[:4] == b"FIS\0" and picture(x) or x[:4] == b'RMAC' and model(x)))
                 for x, y in pairs]
         if any(k_ and x[:4] == b'RMAC' for k_, (x, _) in zip(keep, pairs)):
             keep = [k_ or (x[:4] == b'FAS\0' and x != y) for k_, (x, y) in zip(keep, pairs)]
         # The mask has 16 bits: bit 15 stands for every part from 15 on (the title menu file 641 has 56), so those
         # are all from the USA; text there could not be kept.
         if not all(keep):
-            if any(x[:8] == b'mcps2lib' for x in parts[15:]):
+            if any(is_text(x) for x in parts[15:]):
                 return None
             keep = keep[:15] + [False] * len(keep[15:])
         if all(keep):
@@ -223,7 +232,7 @@ def usa_based(i, u, o):
                 parts = slz.decompress_chain(b, a, slz.SLE_KEY)
             except Exception:
                 return None
-            if parts and all(p[:8] == b'mcps2lib' for p in parts):
+            if parts and all(is_text(p) for p in parts):
                 out.append((k, e - a, len(parts)))
         return out
     tu, to = texts(u, cu), texts(o, co)
@@ -362,6 +371,16 @@ def renumbered(i):
         return None
     out = []
     for (_, _, x), (k, j, y) in zip(tu, to):
+        if not (ids_in_order(x) and ids_in_order(y)):
+            # Sparse ids (file 89, Villnore's labels: 1, 2, 3, 5...): looked up by id, which both discs give alike. A
+            # USA id with text that the other disc lacks keeps the file English (file 31, the staff roll: 152..228
+            # names fewer); one of control codes alone does not (file 89's 2893 on three discs).
+            ux, oy = id_texts(x), id_texts(y)
+            lacking = [i for i, s in ux.items() if i not in oy and has_text(s)]
+            if lacking:
+                print(f'file {i} chain {k} part {j}: {len(lacking)} USA ids with text missing: kept English', flush=True)
+                return None
+            continue
         blocks = id_blocks(x, y)
         if not blocks:
             continue
@@ -375,10 +394,127 @@ def renumbered(i):
     return out
 
 
+PACK_MEMBERS = 0xfffe  # a triple (PACK_MEMBERS, members, 0xffff): the USA pack with those members from the other disc
+WHOLE_USA = 0xffff     # a triple (WHOLE_USA, WHOLE_USA, 0xffff): the USA file as it is
+# Files the game reads in one span with a served pack, before it: served as the USA's so the span stays whole (the
+# battle reads file 1780, the battle core, and 1781, the battle interface, in one read from 1780's first sector).
+SPAN_BEFORE = {1781: 1780}
+
+
+def pack_members(d):
+    """An encrypted pack's members in the clear (tools/vp2_archives.py), or None."""
+    from vp2_archives import entry_table, Stream
+    k = next((k for k in range(256) if entry_table(d[:0x10000], k, len(d))), None)
+    entries = entry_table(d, k) if k is not None else None
+    if not entries:
+        return None
+    s, out = Stream(k), []
+    for j, (o, _) in enumerate(entries[:-1]):
+        m = d[o & 0x7FFFFFFF:entries[j + 1][0] & 0x7FFFFFFF]
+        out.append(s.decrypt(m) if o & 0x80000000 else m)
+    return [e[1] for e in entries[:-1]], out
+
+
+def member_texts(m):
+    """The text blocks in a pack member: in its chains' parts, or among a clear pack's members there; a nested pack's
+    members are opened first (the battle interface: member 5, a clear pack whose first chain is a clear pack)."""
+    from vp2_archives import nested, Stream, chains as pack_chains
+    pieces = [m]
+    sub = nested(m)
+    if sub:
+        k, entries = sub
+        s, pieces = Stream(k), []
+        for j, (o, _) in enumerate(entries[:-1]):
+            p = m[o & 0x7FFFFFFF:entries[j + 1][0] & 0x7FFFFFFF]
+            pieces.append(s.decrypt(p) if o & 0x80000000 else p)
+    texts = []
+    for p in pieces:
+        for _, parts in pack_chains(p):
+            for q in parts:
+                if q[:8] == b'mcps2lib':
+                    texts.append(q)
+                elif q[:4] == b'p@Ck' and q[5] == 0:
+                    count, = struct.unpack_from('<H', q, 6)
+                    offs = [struct.unpack_from('<I', q, 8 + 8 * n)[0] & 0x7FFFFFFF for n in range(count + 1)]
+                    texts += [q[a:b] for a, b in zip(offs, offs[1:]) if q[a:a + 8] == b'mcps2lib']
+    return texts
+
+
+def id_texts(p):
+    """{id: string bytes up to the closing 0} of an mcps block."""
+    base = struct.unpack_from('<I', p, 0x28)[0]
+    ids = []
+    for at in range(0x80, base, 8):
+        k, off = struct.unpack_from('<II', p, at)
+        if k == 0 and off == 0 and ids:
+            break
+        ids.append(k)
+    return {k: s for k, (_, s) in zip(ids, mcps_strings(p)) if k}
+
+
+def has_text(s):
+    """True when a string holds a character (a byte from 0x10 outside the two-byte control codes)."""
+    j = 0
+    while j < len(s):
+        if s[j] & 0x80:
+            j += 2
+            continue
+        if s[j] >= 0x10:
+            return True
+        j += 1
+    return False
+
+
+def ids_in_order(p):
+    """True when the block's id table holds ids 1..n in order (the layout renumbered() lays out again)."""
+    base = struct.unpack_from('<I', p, 0x28)[0]
+    for n, at in enumerate(range(0x80, base, 8)):
+        k, off = struct.unpack_from('<II', p, at)
+        if k == 0 and off == 0 and n:
+            return True
+        if k != n + 1:
+            return False
+    return True
+
+
+def packed_text(i):
+    """((i, [(PACK_MEMBERS, members, 0xffff)]), ids) for an encrypted pack whose differing members hold text, or None.
+    Only the members with text come from the other disc (the battle interface's: the game's own code, member 0, stays
+    the USA's); ids: the first such member's text blocks, laid out again as renumbered() does."""
+    u, o = read(USA, TU, i), read(OTHER, TO, i)
+    if u == o or not TU[i][1] or TU[i][1] > 0x8000:
+        return None
+    pu = pack_members(u)
+    po = pack_members(o) if pu else None
+    if not po or pu[0] != po[0]:
+        return None
+    take = [j for j, (x, y) in enumerate(zip(pu[1], po[1])) if x != y and member_texts(y)]
+    if not take:
+        return None
+    ids = []
+    tu, to = member_texts(pu[1][take[0]]), member_texts(po[1][take[0]])
+    if len(tu) != len(to):
+        return None
+    for j, (x, y) in enumerate(zip(tu, to)):
+        if not ids_in_order(y):
+            # Sparse ids (the battle interface's: 19..14052), looked up by id: the other disc's block answers every id
+            # the USA code asks; the ids only one disc has are the block's own glyph strings, which its strings call.
+            continue
+        blocks = id_blocks(x, y)
+        if not blocks:
+            continue
+        n_usa, n_other = len(mcps_strings(x)), len(mcps_strings(y))
+        if n_usa + sum(c for _, _, c, _ in blocks if not c & REMOVED) > table_room(y):
+            print(f'file {i}: no room for the USA ids: kept English', flush=True)
+            return None
+        ids.append((PACK_MEMBERS, j, n_usa, n_other, blocks))
+    return (i, [(PACK_MEMBERS, sum(1 << min(j, 15) for j in take), 0xFFFF)]), ids
+
+
 def text_and_ids(i):
     found = text_file(i)
     if not found:
-        return None
+        return packed_text(i)
     ids = renumbered(found[0])
     return (found, ids) if ids is not None else None
 
@@ -418,11 +554,14 @@ def main():
         with Pool(args.jobs, initializer=init, initargs=(args.usa, other)) as pool:
             found = sorted((f for f in pool.imap(text_and_ids, range(1, len(TO)), chunksize=8) if f), key=lambda x: x[0][0])
         files = [f for f, _ in found]
+        served = {f for f, _ in files}
+        files = sorted(files + [(SPAN_BEFORE[f], [(WHOLE_USA, WHOLE_USA, 0xFFFF)]) for f in served
+                                if f in SPAN_BEFORE and SPAN_BEFORE[f] not in served])
         ids = [(f[0], r) for f, rs in found for r in rs]
         rows.append((exe, files, ids))
     # One layout for the European discs: a text block whose string counts are alike on several discs takes the blocks
-    # of the one whose stretches are the shortest (French file 89 keeps 'Gentleman' untranslated next to the missing
-    # 'Lady'; the Italian and Spanish stretches run on to 'Dog').
+    # of the one whose stretches are the shortest (a stretch where a block's place is unclear is shorter on the disc
+    # that leaves more strings untranslated).
     best = {}
     for _, _, ids in rows:
         for f, (k, j, n_usa, n_other, blocks) in ids:
@@ -442,8 +581,8 @@ def main():
                 print(f'  file {f} chain {k} part {j}: {what}')
     lines = ['// Generated by tools/language_text_files.py: the disc files whose text each language disc changes, and which of',
              '// their chains take the USA chain instead (file numbers and chain ranks only). Do not edit.',
-             '// Each file: file, n, then n triples (chain rank, USA chain rank, part mask: 0 the whole chain, else the parts from the USA; bit 15: parts 15 on; 0xffff: the USA file with the other disc text chain laid over the USA chain).',
-             '// Renumbered (text blocks whose ids are laid out again in USA order): file, chain rank, part, the other disc\'s string',
+             '// Each file: file, n, then n triples (chain rank, USA chain rank, part mask: 0 the whole chain, else the parts from the USA; bit 15: parts 15 on; 0xffff: the USA file with the other disc text chain laid over the USA chain; (0xfffe, members, 0xffff): the USA pack with those members from the other disc; (0xffff, 0xffff, 0xffff): the USA file as it is).',
+             '// Renumbered (text blocks whose ids are laid out again in USA order): file, chain rank (0xfffe: in the first member taken into a pack), part, the other disc\'s string',
              '// count, n, then n blocks (USA id, other id, count; count | 0x8000: USA strings the other disc lacks, else other',
              '// disc strings the USA lacks).',
              '#pragma once', '#include <cstdint>', '', 'namespace vp2s {',

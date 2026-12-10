@@ -46,6 +46,11 @@ std::vector<const LanguageDisc *> textLanguagesOffered();
 std::string textLanguage();
 // Whether a decoded part's chain is the language disc's own bytes (not one relabelled or rebuilt to a USA chain).
 bool languageOwnChain(uint64_t chain);
+// True for a USA chain whose bytes a language disc lays in a mixed pack (its pictures are the other disc's).
+bool languageMixedChain(uint64_t chain);
+// True for a picture (FIS tag, index) a mixed pack takes from the other disc: the only ones converted from its chain
+// (the battle's target marker came out garbled when every picture in the chain was).
+bool languageMixedPicture(uint32_t tag,uint32_t index);
 // A decoded text block (mcps2lib) of a served chain whose disc adds strings the USA one lacks (French file 652, the
 // save screen: 5 memory card messages after id 21): its id table is reordered in place so every USA id names the
 // string it names on the USA disc, the added ones after them (the game's modules are the USA ones and ask by id).

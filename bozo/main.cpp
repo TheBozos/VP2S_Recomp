@@ -1919,6 +1919,8 @@ int main(int argc,char **argv) {
                         if(const auto *disc=vp2s::languageDisc(code)){vp2s::setTextDisc(disc->path);
                             std::fprintf(stderr,"[state] made with the %s text: kept for this session\n",disc->name.c_str());}
                         else std::fprintf(stderr,"[state] made with the %s text, whose disc is not found\n",code.c_str());}}
+                step("language pictures");if(!a.loading() || !a.atEnd())host.textures.serializeLanguagePictures(a);
+                step("language models");if(!a.loading() || !a.atEnd())host.models.serializeLanguagePacks(a);
                 step("done");},
             [&]{for(auto why:{host.dbc->unsaveable(),host.sprites.unsaveable(),host.windows.unsaveable(),host.uiTexts.unsaveable(),host.scene.unsaveable()})
                     if(!why.empty())return why;

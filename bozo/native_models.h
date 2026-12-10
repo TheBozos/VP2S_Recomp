@@ -112,6 +112,9 @@ private:
     std::filesystem::path root;
     std::shared_ptr<const AssetPack> store; // root's files, from meshes.pack when there is one
     std::map<std::pair<uint64_t,uint32_t>,std::shared_ptr<const Pack>> packs;
+    // The language disc's own models (bozo/native_language.h: the title menu's), converted from RAM when decoded:
+    // their packs by (chain, part), in place of the offline ones.
+    std::map<std::pair<uint64_t,uint32_t>,std::vector<uint8_t>> languagePacks;
     std::shared_ptr<const Pack> load(const AssetOrigin &);
     // Meshes generated at run time (no disc origin): the semantic record and the
     // exact bytes it was read from, keyed by the mesh's RAM address.
@@ -136,6 +139,10 @@ public:
     // Added after the first states (at the end of VP2S's section): each generated mesh's sections (the working-copy
     // decode needs them) and the mesh fields added since serialize's layout. An older state keeps them empty.
     void serializeSections(bozo::state::Archive &);
+    // A model part only a language disc holds, as its VPN3 pack (bozo/native_mesh_convert.h).
+    void addLanguagePack(uint64_t chain,uint32_t part,std::vector<uint8_t> pack);
+    // Added after serializeSections: the language disc's packs (their parts are decoded once, before any state).
+    void serializeLanguagePacks(bozo::state::Archive &);
 };
 class ModelOwner {
 public:

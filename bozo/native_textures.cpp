@@ -76,7 +76,7 @@ NativeTextures::NativeTextures(std::filesystem::path directory,std::filesystem::
     if(!in.eof())throw std::runtime_error("truncated native texture manifest");
 }
 TextureKey NativeTextures::resolve(TextureKey key,const AssetOrigin &header)const{
-    if(files.contains(key))return key;
+    if(files.contains(key) || languagePictures.contains(key))return key;
     const auto found=provenance.find({header.disc,header.part,header.offset});
     if(header.kind!=AssetOrigin::Kind::Part || found==provenance.end())
         throw std::runtime_error(std::format("native texture {:08x}:{:x} requires offline conversion/load provenance (header {:010x}_{:03} +{:x})",key.tag,key.index,header.disc,header.part,header.offset));
@@ -89,11 +89,14 @@ TextureKey NativeTextures::resolve(TextureKey key,const AssetOrigin &header)cons
 }
 std::shared_ptr<const NativeTextureAsset> NativeTextures::load(TextureKey key){
     if(auto it=loaded.find(key);it!=loaded.end())return it->second;
+    const auto picture=languagePictures.find(key);const bool language=picture!=languagePictures.end();
     const auto found=files.find(key);
-    if(found==files.end())throw std::runtime_error(std::format("native texture {:08x}:{:x} requires offline conversion/load provenance",key.tag,key.index));
+    if(found==files.end() && !language)
+        throw std::runtime_error(std::format("native texture {:08x}:{:x} requires offline conversion/load provenance",key.tag,key.index));
+    const std::string name=language?"(language disc)":found->second;
     const auto started=std::chrono::steady_clock::now();
-    const auto bytes=store->read(found->second);
-    if(!bytes)throw std::runtime_error("missing native texture conversion: "+found->second);
+    const auto bytes=language?std::optional<std::vector<uint8_t>>(picture->second):store->read(name);
+    if(!bytes)throw std::runtime_error("missing native texture conversion: "+name);
     uint32_t header[3];
     if(bytes->size()<sizeof(header))throw std::runtime_error("truncated native texture header");
     std::memcpy(header,bytes->data(),sizeof(header));
@@ -189,14 +192,14 @@ std::shared_ptr<const bozo::render::Texture> NativeTextures::tintedPicture(const
     tinted.emplace(hash,result);return result;
 }
 bool NativeTextures::hasModelImage(TextureKey key,uint64_t tex0,std::optional<std::pair<uint64_t,uint32_t>> meshPart)const{
-    if(files.contains(key))return true;
+    if(files.contains(key) || languagePictures.contains(key))return true;
     if(meshPart)for(auto it=provenance.lower_bound({meshPart->first,meshPart->second,0u});it!=provenance.end() && std::get<0>(it->first)==meshPart->first && std::get<1>(it->first)==meshPart->second;++it)
         if(it->second.tag==key.tag && (it->second.index&0xffff)==key.index)return true;
     const auto pixels=blockAsset(uint32_t(tex0)&0x3fff,false);
     return pixels && pixels->key.tag==key.tag && (pixels->key.index&0xffff)==key.index;
 }
 std::shared_ptr<const NativeTextureAsset> NativeTextures::modelImage(TextureKey key,uint64_t tex0,std::optional<std::pair<uint64_t,uint32_t>> meshPart){
-    if(files.contains(key))return load(key);
+    if(files.contains(key) || languagePictures.contains(key))return load(key);   // a language disc's picture: its own
     if(meshPart){
         std::optional<TextureKey> found;
         for(auto it=provenance.lower_bound({meshPart->first,meshPart->second,0u});it!=provenance.end() && std::get<0>(it->first)==meshPart->first && std::get<1>(it->first)==meshPart->second;++it){
@@ -562,6 +565,22 @@ void NativeTextures::serialize(bozo::state::Archive &a){
     state::map(a,menuPages,[&](MenuPage &v){stateAsset(a,*this,v.asset);st::io(a,v.palette);});
     state::map(a,menuLoads,[&](MenuLoad &v){st::fields(a,v.page,v.format,v.palette);});
     st::io(a,publications);
+}
+void NativeTextures::addLanguagePicture(TextureKey key,std::vector<uint8_t> conversion){
+    if(auto it=languagePictures.find(key);it!=languagePictures.end() && it->second==conversion)return;
+    if(VP2S_ENV("VP2S_BOZO_TRACE_LANGUAGE"))std::fprintf(stderr,"[vp2s:language] picture %08x:%x from the language disc\n",key.tag,key.index);
+    languagePictures[key]=std::move(conversion);loaded.erase(key);
+}
+void NativeTextures::serializeLanguagePictures(bozo::state::Archive &a){
+    state::map(a,languagePictures,[&](std::vector<uint8_t> &v){bozo::state::io(a,v);});
+    if(!a.loading() || languagePictures.empty())return;
+    // The asset maps were read before these pictures: give their keys the language disc's picture.
+    auto swap=[&](std::shared_ptr<const NativeTextureAsset> &v){if(v && languagePictures.contains(v->key))v=load(v->key);};
+    for(auto &[k,v]:pending)swap(v.asset);
+    for(auto *m:{&palettes,&pixels})for(auto &[k,v]:*m)swap(v);
+    for(auto *m:{&images,&blockPixels,&blockPalettes})for(auto &[k,v]:*m)swap(v);
+    for(auto &[k,v]:menuPages)swap(v.asset);
+    repalettes.clear();
 }
 void NativeTextures::serializeBlocks(bozo::state::Archive &a){
     state::map(a,blockPixels,[&](auto &v){stateAsset(a,*this,v);});

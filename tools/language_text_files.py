@@ -69,13 +69,49 @@ def chunk_sizes(buf, a):
         q += nx
 
 
-def text_file(i):
+def picture(data):
+    """Whether the port converts this FIS file's texture from RAM: the formats bozo/native_fis_convert.cpp reads."""
+    import vp2_textures
+    at = 0x10 + struct.unpack_from('<I', data, 0x1c)[0]
+    try:
+        result, _ = vp2_textures.convert(data, at)
+    except Exception:
+        return False
+    return result is not None and result[2] in (0, 0x13, 0x14)
+
+
+def model(data):
+    """Whether the port converts this RMAC model from RAM (bozo/native_mesh_convert.cpp: the meshes as
+    tools/vp2_meshes.py reads them, every one; bozo/native_fis_convert.cpp: each picture it holds)."""
+    import vp2_meshes
+    found, meshes = data.find(b'FPS\0'), 0
+    while found >= 0:
+        model = found + 0x10
+        if model + 0x60 > len(data):
+            return False
+        n, = struct.unpack_from('<I', data, model + 0x34)
+        at = model + 0x60
+        for _ in range(min(n, 4096)):
+            w0, = struct.unpack_from('<I', data, at)
+            size, = struct.unpack_from('<h', data, at + 4)
+            if (w0 >> 24) & 0x6F != 0x6D or size <= 0:
+                break
+            if vp2_meshes.convert(data, at, size)[0] is None:
+                return False
+            meshes += 1
+            at += size
+        found = data.find(b'FPS\0', found + 4)
+    pictures = [p for p in range(len(data)) if data.startswith(b'FIS\0', p)] if b'FIS\0' in data else []
+    return meshes > 0 and all(picture(data[p:]) for p in pictures)
+
+
+def other_based(i):
     """(file, [(chain, usa chain, mask), ...]) when the other disc changes file i's text (else None). Each triple names
     one of the other disc's chains that is not text and the USA chain that takes its place: the USA chain with the same
     parts (kinds, and sizes where they can be matched; discs order some chains differently: French file 1481 has its
     text before a picture the USA disc has after it). mask 0: the whole chain; else the chain is rebuilt from the other
-    disc's mcps chunks and the USA chunks of the parts in mask (bit = part). The USA bytes must fit in the other disc's
-    chain slot (up to the next chain), so the file keeps its layout; a file where one does not stays English."""
+    disc's mcps chunks and the USA chunks of the parts in mask (bit = part; bit 15: every part from 15 on). The USA bytes must fit in the other disc's
+    chain slot (up to the next chain), so the file keeps its layout; a file where one does not takes usa_based()."""
     if i >= len(TU) or i >= len(TO) or not TO[i][1]:
         return None
     u, o = read(USA, TU, i), read(OTHER, TO, i)
@@ -111,8 +147,6 @@ def text_file(i):
         if parts and all(p[:8] == b'mcps2lib' for p in parts):
             text = True
             continue
-        if len(parts) > 16:
-            return None
         # The USA chain with the same parts: mcps where this one has mcps, the same kind (first 4 bytes) elsewhere;
         # the most part sizes alike first, then the nearest rank.
         best = None
@@ -133,7 +167,26 @@ def text_file(i):
         free.remove(r)
         slot = (co[k + 1][0] if k + 1 < len(co) else len(o)) - a
         ua, ub = cu[r]
-        if not any(p[:8] == b'mcps2lib' for p in parts):
+        # Parts kept from the other disc: its text, and its pictures that differ from the USA ones (title menu, chapter
+        # titles, place cards; the port converts them from RAM, bozo/native_fis_convert.cpp), only where the chain keeps
+        # its USA place (file 1481 orders its chains differently: kept French, the chapter 2 opening scene hung).
+        # The title menu's words are pictures inside its model (file 10's RMAC, and the FAS that animates it): a
+        # differing RMAC is kept when the port converts all of it, with its FAS.
+        pairs = list(zip(parts, parts_of(r)))
+        keep = [x[:8] == b'mcps2lib' or (x != y and r == k and (x[:4] == b"FIS\0" and picture(x) or x[:4] == b'RMAC' and model(x)))
+                for x, y in pairs]
+        if any(k_ and x[:4] == b'RMAC' for k_, (x, _) in zip(keep, pairs)):
+            keep = [k_ or (x[:4] == b'FAS\0' and x != y) for k_, (x, y) in zip(keep, pairs)]
+        # The mask has 16 bits: bit 15 stands for every part from 15 on (the title menu file 641 has 56), so those
+        # are all from the USA; text there could not be kept.
+        if not all(keep):
+            if any(x[:8] == b'mcps2lib' for x in parts[15:]):
+                return None
+            keep = keep[:15] + [False] * len(keep[15:])
+        if all(keep):
+            text = True
+            continue
+        if not any(keep):
             if ub - ua > slot:
                 return None
             swaps.append((k, r, 0))
@@ -141,13 +194,55 @@ def text_file(i):
         text = True
         mask, size = 0, 0
         for j, (mine, theirs) in enumerate(zip(chunk_sizes(o, a), chunk_sizes(u, ua))):
-            if parts[j][:8] != b'mcps2lib':
-                mask |= 1 << j
-            size = (size + (mine if not mask >> j & 1 else theirs)[1] + 3) & ~3
+            if not keep[j]:
+                mask |= 1 << min(j, 15)
+            size = (size + (mine if keep[j] else theirs)[1] + 3) & ~3
         if size > slot:
             return None
         swaps.append((k, r, mask))
     return (i, swaps) if text else None
+
+
+USA_BASED = 0xffff   # mask of a triple whose file is the USA one with the other disc's text chain laid in
+
+
+def usa_based(i, u, o):
+    """The USA file with the other disc's text: (file, [(chain, usa chain, USA_BASED), ...]), each of the other disc's
+    text chains (all parts mcps) laid over the USA one of the same rank among them, when every one fits in it (the USA
+    file's layout, pictures and offsets stay). For files whose chains the discs order differently (French file 1481
+    keeps its 'CHAPITRE' title text before a picture the USA disc has after it: served whole, the chapter 2 opening
+    scene hung)."""
+    cu, co = chains(u), chains(o)
+
+    def texts(b, c):
+        out = []
+        for k, (a, e) in enumerate(c):
+            try:
+                parts = slz.decompress_chain(b, a, slz.SLE_KEY)
+            except Exception:
+                return None
+            if parts and all(p[:8] == b'mcps2lib' for p in parts):
+                out.append((k, e - a, len(parts)))
+        return out
+    tu, to = texts(u, cu), texts(o, co)
+    if not tu or tu is None or to is None or len(tu) != len(to):
+        return None
+    triples = []
+    for (r, ulen, un), (k, olen, on) in zip(tu, to):
+        if un != on or olen > ulen:
+            return None
+        if u[cu[r][0]:cu[r][1]] != o[co[k][0]:co[k][1]]:
+            triples.append((k, r, USA_BASED))
+    return (i, triples) if triples else None
+
+
+def text_file(i):
+    """other_based(i), else usa_based(i) (see both)."""
+    found = other_based(i)
+    if found is not None or i >= len(TU) or i >= len(TO) or not TO[i][1]:
+        return found
+    u, o = read(USA, TU, i), read(OTHER, TO, i)
+    return usa_based(i, u, o) if u != o else None
 
 
 def executable(path):
@@ -188,7 +283,7 @@ def main():
         rows.append((exe, files))
     lines = ['// Generated by tools/language_text_files.py: the disc files whose text each language disc changes, and which of',
              '// their chains take the USA chain instead (file numbers and chain ranks only). Do not edit.',
-             '// Each file: file, n, then n triples (chain rank, USA chain rank, part mask: 0 the whole chain, else the parts from the USA).',
+             '// Each file: file, n, then n triples (chain rank, USA chain rank, part mask: 0 the whole chain, else the parts from the USA; bit 15: parts 15 on; 0xffff: the USA file with the other disc text chain laid over the USA chain).',
              '#pragma once', '#include <cstdint>', '', 'namespace vp2s {',
              'struct LanguageTextFiles{const char *executable;const uint16_t *files;uint32_t count;};']
     for exe, files in rows:

@@ -1358,8 +1358,13 @@ def overlay_native_sites(name,data):
         _,segments,_=elf_parts(data);lo,hi=0x3622e8,0x362338
         s=next(s for s in segments if s[0]==1 and s[2]<=lo<hi<=s[2]+s[4]);at=s[1]+lo-s[2]
         if hashlib.sha256(data[at:at+hi-lo]).hexdigest()!='6d87622143495b5e67a67c1a1655a2eef28d48c7c1d78309ea18a3ad3e6f45ed':raise ValueError('USA debug-font publication caller mismatch')
+        # The title menu feather's x stores (bozo/native_language.cpp featherInstruction: the text disc's place).
+        feather=((0x3702a0,0xe4550564),(0x370780,0xe4750564),(0x370b8c,0xe595056c))
+        for pc,word in feather:
+            s=next(s for s in segments if s[0]==1 and s[2]<=pc<pc+4<=s[2]+s[4])
+            if int.from_bytes(data[s[1]+pc-s[2]:s[1]+pc-s[2]+4],'little')!=word:raise ValueError('USA title feather store mismatch')
         overlay_adaptations(name,data)
-        return 'native 0x362328\nnative 0x3721a4\nnative 0x3721b0\n'
+        return 'native 0x362328\nnative 0x3721a4\nnative 0x3721b0\n'+''.join(f'native 0x{pc:x}\n' for pc,_ in feather)
     if name=='mod164':
         # Battles 0xba / 0xbb (slot 0x532200): 5342e0 calls 533970 on the scratchpad work stack (bozo/native_kernel.cpp
         # nativeWorkStack): `move sp, t0` in the call's delay slot 5342fc, `move sp, s0` back at 534300.

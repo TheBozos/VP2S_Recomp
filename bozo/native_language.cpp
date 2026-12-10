@@ -1,6 +1,7 @@
 // Languages from the player's other VP2 discs: see native_language.h.
 #include "native_language.h"
 #include "native_language_files.h"
+#include "native_env.h"
 
 #include "bozo/libs/cd.h"
 #include "bozo/runtime.h"
@@ -145,13 +146,14 @@ struct Piece{uint32_t from,length;uint64_t usaByte;};   // a chain identical on 
 struct Patch{uint32_t from;std::vector<uint8_t> bytes;};
 struct Rebuilt{uint64_t chain;uint32_t mask;uint64_t usaChain;};
 struct TextFile{uint16_t file;uint32_t lbn,sectors,addonLbn;std::vector<Piece> pieces;std::vector<std::pair<uint32_t,uint32_t>> anchors;
-                std::vector<Patch> patches;};
-struct TextLayer{std::string path;std::vector<TextFile> files;std::vector<Rebuilt> rebuilt;bool failed=false;};
+                std::vector<Patch> patches;bool usaBase=false;};   // usaBase: read from the USA disc (addonLbn is its LBN)
+struct TextLayer{std::string path,usaPath;std::vector<TextFile> files;std::vector<Rebuilt> rebuilt;bool failed=false;};
 std::string chosenText;   // under chosenLock
 std::map<std::string,TextLayer> textLayers;
 TextLayer *activeText=nullptr;   // the game's thread only
 std::string tableLaidFor;        // the text disc whose files the game's table holds now
 std::ifstream textImage;std::string textImagePath;
+std::ifstream usaTextImage;std::string usaTextImagePath;   // for the files served from the USA disc
 
 std::vector<uint8_t> readFile(std::ifstream &in,std::pair<uint32_t,uint32_t> place){
     std::vector<uint8_t> bytes(size_t(place.second)*2048);
@@ -196,7 +198,8 @@ std::vector<uint8_t> rebuildChain(const std::vector<uint8_t> &o,uint32_t oAt,con
     if(mine.empty() || mine.size()!=theirs.size())return {};
     std::vector<uint8_t> out;
     for(size_t j=0;j<mine.size();++j){
-        const auto &[src,len]=(mask>>j&1)?theirs[j]:mine[j];const auto &b=(mask>>j&1)?u:o;
+        const bool usa=mask>>std::min<size_t>(j,15)&1;   // bit 15: every part from 15 on
+        const auto &[src,len]=usa?theirs[j]:mine[j];const auto &b=usa?u:o;
         const size_t at=out.size();out.insert(out.end(),b.begin()+src,b.begin()+src+len);
         const uint32_t next=j+1<mine.size()?(len+3)&~3u:0;std::memcpy(out.data()+at+12,&next,4);
         out.resize(at+(next?next:len),0);
@@ -214,6 +217,25 @@ bool buildText(TextLayer &layer,const std::vector<std::pair<uint32_t,uint32_t>> 
         if(f>=table.size() || !table[f].second || f>=usa.size())continue;
         const auto u=readFile(us,usa[f]);auto o=readFile(other,table[f]);
         if(o.empty() || u==o)continue;
+        // The USA file with the other disc's text chains laid over its own (tools/language_text_files.py usa_based:
+        // files whose chains the discs order differently, as French 1481 with the chapter titles): every other byte and
+        // offset stays the USA disc's, so it keeps its identity but where the text lies.
+        if(!entry.swaps.empty() && std::all_of(entry.swaps.begin(),entry.swaps.end(),[](const Swap &s){return s.mask==0xffff;})){
+            const auto uc=chains(u),oc=chains(o);bool ok=true;
+            TextFile t{f,next,usa[f].second,usa[f].first,{}};t.usaBase=true;
+            for(const auto &[k,r,mask]:entry.swaps){
+                if(k>=oc.size() || r>=uc.size() || oc[k].second-oc[k].first>uc[r].second-uc[r].first){ok=false;break;}
+                std::vector<uint8_t> bytes(uc[r].second-uc[r].first,0);
+                std::memcpy(bytes.data(),o.data()+oc[k].first,oc[k].second-oc[k].first);
+                t.patches.push_back({uc[r].first,std::move(bytes)});}
+            if(!ok){std::fprintf(stderr,"[vp2s:language] file %u: its text does not fit the USA file, kept English\n",unsigned(f));continue;}
+            std::sort(t.patches.begin(),t.patches.end(),[](const Patch &a,const Patch &b){return a.from<b.from;});
+            const uint64_t base=uint64_t(usa[f].first)*2048,end=uint64_t(usa[f].second)*2048;uint64_t at=0;
+            for(const auto &p:t.patches){if(p.from>at)t.pieces.push_back({uint32_t(at),uint32_t(p.from-at),base+at});at=p.from+p.bytes.size();}
+            if(end>at)t.pieces.push_back({uint32_t(at),uint32_t(end-at),base+at});
+            chainsSeen+=oc.size();mapped+=uc.size()-t.patches.size();
+            t.anchors.push_back({0,0});
+            next+=usa[f].second;++swapped;layer.files.push_back(std::move(t));continue;}
         TextFile t{f,next,table[f].second,table[f].first,{}};
         if(!entry.swaps.empty()){
             // The other disc's chains that are not text take the USA chain with the same parts (whole, or the parts in
@@ -358,9 +380,11 @@ void patchTextSizes(Runtime *rt){
 
 std::optional<uint64_t> languagePartChain(uint64_t chain,uint32_t part){
     if(!activeText || chain<uint64_t(kVirtualBase)*2048)return std::nullopt;
-    for(const auto &r:activeText->rebuilt)if(r.chain==chain)return part<32 && (r.mask>>part&1)?std::optional<uint64_t>(r.usaChain):std::nullopt;
+    for(const auto &r:activeText->rebuilt)if(r.chain==chain)return (r.mask>>std::min<uint32_t>(part,15)&1)?std::optional<uint64_t>(r.usaChain):std::nullopt;
     return std::nullopt;
 }
+
+bool languageOwnChain(uint64_t chain){return activeText && chain>=uint64_t(kVirtualBase)*2048;}
 
 std::string runningTextLanguage(){
     static std::string path,code="en";
@@ -376,11 +400,14 @@ std::optional<LanguageRead> languageRead(uint32_t lbn,uint32_t sectors){
     for(const auto &t:activeText->files){
         if(lbn<t.lbn || lbn>=t.lbn+t.sectors)continue;
         if(textImagePath!=activeText->path){textImage=std::ifstream(activeText->path,std::ios::binary);textImagePath=activeText->path;}
+        if(t.usaBase && usaTextImagePath!=activeText->usaPath){usaTextImage=std::ifstream(activeText->usaPath,std::ios::binary);usaTextImagePath=activeText->usaPath;}
+        auto &image=t.usaBase?usaTextImage:textImage;
+        if(static const bool trace=VP2S_ENV("VP2S_BOZO_TRACE_LANGUAGE")!=nullptr;trace)std::fprintf(stderr,"[vp2s:language] read file %u +%u sectors %u\n",t.file,lbn-t.lbn,sectors);
         LanguageRead r;r.bytes.assign(size_t(sectors)*2048,0);
         const uint32_t from=lbn-t.lbn,n=std::min(sectors,t.sectors-from);
-        textImage.clear();
-        if(!textImage.seekg(std::streamoff(t.addonLbn+from)*2048) || !textImage.read(reinterpret_cast<char*>(r.bytes.data()),std::streamsize(n)*2048))
-            throw std::runtime_error("language disc read failed: "+activeText->path);
+        image.clear();
+        if(!image.seekg(std::streamoff(t.addonLbn+from)*2048) || !image.read(reinterpret_cast<char*>(r.bytes.data()),std::streamsize(n)*2048))
+            throw std::runtime_error("language disc read failed: "+(t.usaBase?activeText->usaPath:activeText->path));
         const uint64_t lo=uint64_t(from)*2048,hi=lo+uint64_t(n)*2048;
         for(const auto &p:t.patches){const uint64_t a=std::max<uint64_t>(lo,p.from),b=std::min<uint64_t>(hi,uint64_t(p.from)+p.bytes.size());
             if(a<b)std::memcpy(r.bytes.data()+(a-lo),p.bytes.data()+(a-p.from),size_t(b-a));}
@@ -416,7 +443,7 @@ bool applyLanguages(Runtime *rt,bozo::libs::DiscImage &disc,const std::string &u
     activeText=nullptr;
     if(!wantText.empty()){
         auto [it,fresh]=textLayers.try_emplace(wantText);
-        if(fresh){it->second.path=wantText;it->second.failed=!buildText(it->second,usa,usaImage,textEntries(wantText));}
+        if(fresh){it->second.path=wantText;it->second.usaPath=usaImage;it->second.failed=!buildText(it->second,usa,usaImage,textEntries(wantText));}
         if(!it->second.failed)activeText=&it->second;
     }
     // The files laid here: the voice banks and every text file. Each entry where it should be now.
@@ -460,7 +487,32 @@ uint32_t eventGlyphBase(Runtime *rt,uint32_t font){
     return first>=0x65 && first<0x4000?first:0x65;
 }
 }
+// The title menu's feather (module 2, file 3: the cursor beside NEW GAME / LOAD GAME / SETTINGS). The code places it
+// at x 438 (411.45 when the settings byte's bit 4 is set: 438 - 26.55) for the USA words; the European modules put
+// it left of their wider words: x 376 / 394 / 400 / 382, minus 12.6 / 16.65 / 18 / 13.95 (fr / de / it / es: read
+// from each disc's module). With a text disc, the x the three stores write (+0x564 when shown, +0x56c as the slide's
+// target) is that disc's (user 2026-12-10: "The feather is on the word though").
+namespace {
+struct FeatherSite{uint32_t pc,word;};
+constexpr FeatherSite kFeatherSites[]={{0x3702a0,0xe4550564},{0x370780,0xe4750564},{0x370b8c,0xe595056c}};
+std::optional<bool> featherInstruction(R5900Context *c,Runtime *rt,uint32_t pc){
+    const auto *site=std::find_if(std::begin(kFeatherSites),std::end(kFeatherSites),[&](const FeatherSite &s){return s.pc==pc;});
+    if(site==std::end(kFeatherSites))return std::nullopt;
+    uint32_t word=0;if(!c || !rt || !readWord(rt,pc,word) || word!=site->word)return std::nullopt;   // another overlay in the slot
+    struct Place{const char *code;float x,shift;};
+    static constexpr Place kPlaces[]={{"fr",376.f,12.6f},{"de",394.f,16.65f},{"it",400.f,18.f},{"es",382.f,13.95f}};
+    if(!activeText)return false;
+    const std::string code=runningTextLanguage();
+    for(const auto &p:kPlaces)if(code==p.code){
+        if(c->f[21]==438.f)c->f[21]=p.x;
+        else if(c->f[21]==438.f-26.55f)c->f[21]=p.x-p.shift;
+        break;}
+    return false;
+}
+}
+
 std::optional<bool> nativeLanguageInstruction(R5900Context *c,Runtime *rt,uint32_t pc){
+    if(auto feather=featherInstruction(c,rt,pc))return feather;
     if(pc!=0x2e90c0 && pc!=0x2e90d8)return std::nullopt;
     if(!c || !rt)throw std::runtime_error("native language site has no CPU record");
     const uint32_t base=eventGlyphBase(rt,c->r[3].uw[0]);

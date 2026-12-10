@@ -3059,8 +3059,29 @@ Spanish; SLPM_664.19 Japanese (the "Japan, Korea" disc: Japanese dub only, no Ko
   keeps the USA system font: make language test states from a boot with the text disc.
 - **Battles:** battle 0x18 runs from a French state; the enemy name stays English (it is not in an mcps file: tables
   are not served yet).
-- **Not done:** the Japanese text (mcps 1.49a, another font layout), the text pictures, other places holding USA file
-  layouts if any appear.
+- **Text pictures (2026-12-10, user: "The main menu still isn't in french !!"):** pictures that differ on the text
+  disc (title menu, place cards, tutorial screens) are kept from it and converted from RAM when decoded
+  (`bozo/native_fis_convert.cpp`, byte-exact with `tools/vp2_textures.py` on 122 FR + 122 DE pictures); they replace
+  the USA picture of their key (`NativeTextures::addLanguagePicture`, saved in states). The title menu's words are
+  pictures inside file 10's **RMAC** model: a differing RMAC is kept (with its FAS) when every mesh converts; its meshes
+  become a VPN3 pack at run time (`bozo/native_mesh_convert.cpp`, byte-exact with `tools/vp2_meshes.py` +
+  `tools/vp2_bozo_meshes.py` on both title models; `NativeModels::addLanguagePack`, saved in states) and its embedded
+  pictures are registered (French keys 32317076:91d / 92a are new keys). The part mask's bit 15 now stands for every
+  part from 15 on (file 641 has 56 parts).
+- **Title feather (user: "The feather is on the word though"):** the cursor's x is a constant in the title module
+  (module 2, disc file 3): USA 438 (minus 26.55 when the settings byte's bit 4 is set), European modules 376 / 394 /
+  400 / 382 (minus 12.6 / 16.65 / 18 / 13.95) for fr / de / it / es, left of their wider words. Its three stores
+  (0x3702a0, 0x370780, 0x370b8c; listed in `tools/vp2_bozo_kernel.py` mod002, so `tools/vp2_bozo.py --stage build`
+  regenerates the module) get the text disc's x (`featherInstruction`). The European y formula (PAL height scale) is
+  not taken: the rows are placed by the USA code.
+- **Reordered chains:** pictures are kept only where the chain keeps its USA rank (file 1481 served whole hung the
+  chapter 2 opening, frame 224314, main loop at 0x112150). A file whose chains the discs order differently and whose
+  text fits the USA chain is served as the USA file with the text chain laid over (`usa_based`, mask 0xffff:
+  1481 family, 29): its layout and pictures stay the USA disc's.
+- **"CHAPTER 2" stays English:** the chapter card's word is picture 4e484f4a:2729 (file 61), byte-identical on the
+  French disc; the French game shows it too. The subtitle under it is French text.
+- **Not done:** the Japanese text (mcps 1.49a, another font layout), other places holding USA file layouts if any
+  appear.
 
 ### The camp menu's Cheats entry (2026-11-30, user: "Real game entry")
 

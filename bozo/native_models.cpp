@@ -64,6 +64,21 @@ void NativeModels::serialize(bozo::state::Archive &a){
         for(uint64_t i=0;i<n;++i){uint32_t at=0;st::io(a,at);auto m=std::make_shared<Mesh>();mesh(*m);auto &g=generated[at];g.mesh=std::move(m);st::io(a,g.bytes);}}
     else for(auto &[at,g]:generated){uint32_t key=at;st::io(a,key);Mesh copy=*g.mesh;mesh(copy);st::io(a,g.bytes);}
 }
+void NativeModels::addLanguagePack(uint64_t chain,uint32_t part,std::vector<uint8_t> pack){
+    const auto key=std::pair{chain,part};
+    if(auto it=languagePacks.find(key);it!=languagePacks.end() && it->second==pack)return;
+    std::fprintf(stderr,"[vp2s:language] model %010llx part %u from the language disc (%zu bytes)\n",(unsigned long long)chain,part,pack.size());
+    languagePacks[key]=std::move(pack);packs.erase(key);
+}
+void NativeModels::serializeLanguagePacks(bozo::state::Archive &a){
+    namespace st=bozo::state;
+    const auto n=st::count(a,languagePacks.size());
+    if(a.loading()){languagePacks.clear();
+        for(uint64_t i=0;i<n;++i){uint64_t chain=0;uint32_t part=0;std::vector<uint8_t> bytes;st::io(a,chain);st::io(a,part);st::io(a,bytes);
+            packs.erase({chain,part});languagePacks[{chain,part}]=std::move(bytes);}
+        return;}
+    for(auto &[k,v]:languagePacks){uint64_t chain=k.first;uint32_t part=k.second;st::io(a,chain);st::io(a,part);st::io(a,v);}
+}
 void NativeModels::serializeSections(bozo::state::Archive &a){
     namespace st=bozo::state;
     const auto n=st::count(a,generated.size());
@@ -153,7 +168,9 @@ std::shared_ptr<const NativeModels::Pack> NativeModels::load(const AssetOrigin &
     const auto key=std::pair{origin.disc,origin.part};if(auto it=packs.find(key);it!=packs.end())return it->second;
     const auto name=std::format("{:010x}_{:03}.mesh",origin.disc,origin.part);
     const auto started=std::chrono::steady_clock::now();
-    auto bytes=store->read(name);if(!bytes)throw std::runtime_error("missing semantic native mesh pack: "+(root/name).string());
+    auto bytes=store->read(name);
+    if(auto own=languagePacks.find(key);own!=languagePacks.end())bytes=own->second;
+    if(!bytes)throw std::runtime_error("missing semantic native mesh pack: "+(root/name).string());
     Reader r{std::move(*bytes)};
     // Diagnostic (VP2S_BOZO_LOAD_TIMES=ms): every mesh pack whose read took that long or longer.
     static const double traceLoads=[]{const char *v=VP2S_ENV("VP2S_BOZO_LOAD_TIMES");return v?std::atof(v):-1.0;}();

@@ -50,6 +50,7 @@ class NativeTextures {
     // distinct conversion in manifest order: stable for save states), listed in `files` too.
     std::map<std::tuple<uint64_t,uint32_t,uint32_t>,TextureKey> provenance;
     std::map<TextureKey,std::shared_ptr<const NativeTextureAsset>> loaded;
+    std::map<TextureKey,std::vector<uint8_t>> languagePictures;   // key -> conversion file bytes
     std::map<uint32_t,Invocation> pending; // Per-host active stack frame, erased on every return.
     std::map<uint16_t,std::shared_ptr<const NativeTextureAsset>> palettes,pixels;
     std::map<uint32_t,std::shared_ptr<const NativeTextureAsset>> images; // Game image objects, never hardware addresses.
@@ -112,6 +113,11 @@ public:
     // Save states: every published asset as its key (assets are offline files, loaded again by
     // key); the decoded-file cache is dropped on load.
     void serialize(bozo::state::Archive &);
+    // A language disc's own picture (bozo/native_assets.cpp converts it when the game decodes it): from now on the
+    // picture of `key`, in place of the offline USA one. `conversion` is in the offline conversion file's form.
+    void addLanguagePicture(TextureKey key,std::vector<uint8_t> conversion);
+    // Saved with a state (after every asset map: on load, assets of those keys are replaced in them).
+    void serializeLanguagePictures(bozo::state::Archive &);
     size_t outstanding()const{return pending.size();}
     uint64_t publicationCount()const{return publications;}
 };

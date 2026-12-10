@@ -2,6 +2,10 @@
 #include "native_env.h"
 #include "native_assets.h"
 #include "native_language.h"
+#include "native_fis_convert.h"
+#include "native_mesh_convert.h"
+#include "native_models.h"
+#include "native_textures.h"
 #include "bozo/ee/dispatcher.h"
 #include <algorithm>
 #include <cstdio>
@@ -241,6 +245,24 @@ std::optional<bool> nativeAssetInstruction(uint8_t *,R5900Context *c,Runtime *rt
     auto parts=assets.takeDecoded();
     if(captureAssets && VP2S_ENV("VP2S_BOZO_CAPTURE_HELD")){static bool once=false;if(!once){once=true;for(auto &h:assets.held())parts.push_back(h);}}
     for(const auto &[begin,end,origin]:parts){
+        // A language disc's own picture (title menu, chapter titles, place cards: bozo/native_language.h keeps the
+        // ones that differ from the USA disc's): converted from the decoded bytes, it replaces the USA picture of
+        // its key. One the converter does not read keeps the USA picture.
+        // Its models too (the title menu's words are pictures inside file 10's RMAC): the meshes as a native pack,
+        // and each picture the model holds.
+        if(languageOwnChain(origin.disc) && end-begin>=0x40)
+            if(const auto *bytes=rt->memory.hostPointer(begin,end-begin);bytes && (!std::memcmp(bytes,"FIS",4) || !std::memcmp(bytes,"RMAC",4))){
+                const size_t size=end-begin;
+                if(auto *textures=vp2s::nativeCast<TextureOwner>(&dispatcher->host()))
+                    for(size_t at=0;at+0x40<=size;at+=0x10){
+                        if(std::memcmp(bytes+at,"FIS",4))continue;
+                        if(auto picture=convertFisTexture(bytes+at,size-at)){uint32_t key[2];std::memcpy(key,bytes+at+0x14,8);
+                            textures->nativeTextures().addLanguagePicture({key[0],key[1]},std::move(*picture));}
+                        if(!at && bytes[0]=='F')break;}
+                if(bytes[0]=='R')
+                    if(auto *models=vp2s::nativeCast<ModelOwner>(&dispatcher->host()))
+                        if(auto pack=convertMeshPack(bytes,size))models->nativeModels().addLanguagePack(origin.disc,origin.part,std::move(*pack));
+            }
         if(!captureAssets || (origin.disc>>63))continue;
         const auto *bytes=rt->memory.hostPointer(begin,end-begin);if(!bytes || end-begin<4)continue;
         const auto folder=std::filesystem::path(captureAssets)/std::format("{:x}",origin.disc>>28);

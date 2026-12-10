@@ -3080,6 +3080,20 @@ Spanish; SLPM_664.19 Japanese (the "Japan, Korea" disc: Japanese dub only, no Ko
   1481 family, 29): its layout and pictures stay the USA disc's.
 - **"CHAPTER 2" stays English:** the chapter card's word is picture 4e484f4a:2729 (file 61), byte-identical on the
   French disc; the French game shows it too. The subtitle under it is French text.
+- **String ids (user: save screen with piled-up lines):** an mcps block's strings are an (id, offset) table at 0x80
+  (offsets from header +0x28), and the game's modules (the USA ones: file 652's MWo3 is `CampStatus.ovl`, code) ask by
+  id. French file 652 (save / load screen) adds 5 memory card messages after id 21, so "No.", "Chapter", "Lv", "Empty"
+  and the place names showed the strings 5 before them (header "Données d'un autre jeu", messages piled on the right).
+  French / Italian / Spanish file 89 (Villnore's name labels) lacks "Lady" (USA id 122): "Gentleman" NPCs showed
+  "Citadin", "Townsperson" ones "Chien". `tools/language_text_files.py` (`id_blocks`) pairs strings with equal bytes
+  first (untranslated names, empty strings; difflib), then places one block in each stretch whose sides differ in
+  count, where the strings pair best (control codes but line breaks, then length); in a stretch of one shape (labels)
+  the block goes last, before the string that pairs again. The European discs share one layout, so the disc with the
+  shortest stretch places it for the others with the same counts (French "Gentleman" is untranslated). The header lists
+  per text block the other disc's count and its blocks; `renumberLanguageText` lays the decoded id table out again in
+  place at publication (USA ids in order, a missing one takes the next string, extra ones last), when the table area
+  has room; a table not in disc order (restored from a state) is left alone. A block with no room stays English:
+  file 31 (staff roll, 224 USA names more).
 - **Not done:** the Japanese text (mcps 1.49a, another font layout), other places holding USA file layouts if any
   appear.
 

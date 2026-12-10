@@ -147,7 +147,13 @@ struct Patch{uint32_t from;std::vector<uint8_t> bytes;};
 struct Rebuilt{uint64_t chain;uint32_t mask;uint64_t usaChain;};
 struct TextFile{uint16_t file;uint32_t lbn,sectors,addonLbn;std::vector<Piece> pieces;std::vector<std::pair<uint32_t,uint32_t>> anchors;
                 std::vector<Patch> patches;bool usaBase=false;};   // usaBase: read from the USA disc (addonLbn is its LBN)
-struct TextLayer{std::string path,usaPath;std::vector<TextFile> files;std::vector<Rebuilt> rebuilt;bool failed=false;};
+// A text block whose ids are laid out again in USA order (tools/language_text_files.py renumbered): the other disc's
+// string count, and its blocks (USA id, other id, count; kRemoved: USA strings it lacks, else strings the USA lacks).
+constexpr uint32_t kRemoved=0x8000;
+struct IdBlock{uint32_t usaId,otherId,count;};
+struct IdLayout{uint16_t chain,part,strings;std::vector<IdBlock> blocks;};
+struct Renumber{uint64_t chain;uint32_t part;IdLayout layout;};
+struct TextLayer{std::string path,usaPath;std::vector<TextFile> files;std::vector<Rebuilt> rebuilt;std::vector<Renumber> renumbered;bool failed=false;};
 std::string chosenText;   // under chosenLock
 std::map<std::string,TextLayer> textLayers;
 TextLayer *activeText=nullptr;   // the game's thread only
@@ -207,7 +213,7 @@ std::vector<uint8_t> rebuildChain(const std::vector<uint8_t> &o,uint32_t oAt,con
     return out;
 }
 struct Swap{uint16_t chain,usaChain,mask;};   // the other disc's chain rank, the USA chain's that takes its place, its parts
-struct TextEntry{uint16_t file;std::vector<Swap> swaps;};
+struct TextEntry{uint16_t file;std::vector<Swap> swaps;std::vector<IdLayout> ids;};
 
 bool buildText(TextLayer &layer,const std::vector<std::pair<uint32_t,uint32_t>> &usa,const std::string &usaImage,const std::vector<TextEntry> &files){
     const auto table=readDiscFileTable(layer.path);if(table.empty())return false;
@@ -227,8 +233,10 @@ bool buildText(TextLayer &layer,const std::vector<std::pair<uint32_t,uint32_t>> 
                 if(k>=oc.size() || r>=uc.size() || oc[k].second-oc[k].first>uc[r].second-uc[r].first){ok=false;break;}
                 std::vector<uint8_t> bytes(uc[r].second-uc[r].first,0);
                 std::memcpy(bytes.data(),o.data()+oc[k].first,oc[k].second-oc[k].first);
-                t.patches.push_back({uc[r].first,std::move(bytes)});}
-            if(!ok){std::fprintf(stderr,"[vp2s:language] file %u: its text does not fit the USA file, kept English\n",unsigned(f));continue;}
+                t.patches.push_back({uc[r].first,std::move(bytes)});
+                for(const auto &a:entry.ids)if(a.chain==k)layer.renumbered.push_back({uint64_t(next)*2048+uc[r].first,a.part,a});}
+            if(!ok){std::fprintf(stderr,"[vp2s:language] file %u: its text does not fit the USA file, kept English\n",unsigned(f));
+                std::erase_if(layer.renumbered,[&](const Renumber &r){return r.chain>>11>=next;});continue;}
             std::sort(t.patches.begin(),t.patches.end(),[](const Patch &a,const Patch &b){return a.from<b.from;});
             const uint64_t base=uint64_t(usa[f].first)*2048,end=uint64_t(usa[f].second)*2048;uint64_t at=0;
             for(const auto &p:t.patches){if(p.from>at)t.pieces.push_back({uint32_t(at),uint32_t(p.from-at),base+at});at=p.from+p.bytes.size();}
@@ -254,8 +262,11 @@ bool buildText(TextLayer &layer,const std::vector<std::pair<uint32_t,uint32_t>> 
             for(const auto &p:t.patches)std::memcpy(o.data()+p.from,p.bytes.data(),p.bytes.size());
             ++swapped;
         }
-        next+=table[f].second;
         const auto uc=chains(u),oc=chains(o);
+        for(const auto &a:entry.ids){
+            if(o.size()>=8 && !std::memcmp(o.data(),"mcps2lib",8))layer.renumbered.push_back({uint64_t(next)*2048,a.part,a});
+            else if(a.chain<oc.size())layer.renumbered.push_back({uint64_t(next)*2048+oc[a.chain].first,a.part,a});}
+        next+=table[f].second;
         std::multimap<uint64_t,uint32_t> known;for(const auto &[a,e]:uc)known.emplace(fnv(u.data()+a,e-a),a);
         for(const auto &[a,e]:oc){++chainsSeen;
             const auto [lo,hi]=known.equal_range(fnv(o.data()+a,e-a));
@@ -296,8 +307,14 @@ namespace {
 // native_language_files.h: per file, file, n, then n (chain rank, USA chain rank, part mask) triples.
 std::vector<TextEntry> entries(const LanguageTextFiles &l){
     std::vector<TextEntry> out;
-    for(uint32_t i=0;i+2<=l.count;){TextEntry e{l.files[i],{}};const uint32_t n=l.files[i+1];i+=2;
+    for(uint32_t i=0;i+2<=l.count;){TextEntry e{l.files[i],{},{}};const uint32_t n=l.files[i+1];i+=2;
         for(uint32_t k=0;k<n && i+3<=l.count;++k,i+=3)e.swaps.push_back({l.files[i],l.files[i+1],l.files[i+2]});
+        for(uint32_t k=0;k+5<=l.renumberedCount;){const uint32_t n=l.renumbered[k+4];
+            if(l.renumbered[k]==e.file){IdLayout ids{l.renumbered[k+1],l.renumbered[k+2],l.renumbered[k+3],{}};
+                for(uint32_t b=0;b<n && k+5+3*b+3<=l.renumberedCount;++b)
+                    ids.blocks.push_back({l.renumbered[k+5+3*b],l.renumbered[k+6+3*b],l.renumbered[k+7+3*b]});
+                e.ids.push_back(std::move(ids));}
+            k+=5+3*n;}
         out.push_back(std::move(e));}
     return out;
 }
@@ -385,6 +402,39 @@ std::optional<uint64_t> languagePartChain(uint64_t chain,uint32_t part){
 }
 
 bool languageOwnChain(uint64_t chain){return activeText && chain>=uint64_t(kVirtualBase)*2048;}
+
+void renumberLanguageText(uint64_t chain,uint32_t part,uint8_t *bytes,size_t size){
+    if(!activeText || !bytes || size<0x80 || std::memcmp(bytes,"mcps2lib",8))return;
+    for(const auto &r:activeText->renumbered){
+        if(r.chain!=chain || r.part!=part)continue;
+        const IdLayout &l=r.layout;
+        uint32_t base=0;std::memcpy(&base,bytes+0x28,4);if(base>size || base<0x80)return;
+        // The (id, offset) table at 0x80: ids 1..n in order, the offsets ascending as the disc lays them. One that is
+        // not (already laid out again, as a block restored from a state) is left alone.
+        std::vector<uint32_t> offsets;
+        for(uint32_t at=0x80;at+8<=base;at+=8){uint32_t id,off;std::memcpy(&id,bytes+at,4);std::memcpy(&off,bytes+at+4,4);
+            if(!id && !off && !offsets.empty())break;
+            if(id!=offsets.size()+1 || (!offsets.empty() && off<offsets.back()))return;
+            offsets.push_back(off);}
+        if(offsets.size()!=l.strings)return;
+        // USA ids in order; a USA string the other disc lacks takes the next one there; its own extra strings go last.
+        std::vector<uint32_t> order,extra;uint32_t o=1;
+        for(const auto &b:l.blocks){
+            while(order.size()+1<b.usaId && o<=offsets.size())order.push_back(offsets[o++-1]);
+            if(order.size()+1!=b.usaId || o!=b.otherId)return;
+            const uint32_t n=b.count&~kRemoved;
+            if(b.count&kRemoved){for(uint32_t k=0;k<n;++k)order.push_back(offsets[std::min<size_t>(o,offsets.size())-1]);}
+            else{if(o+n-1>offsets.size())return;for(uint32_t k=0;k<n;++k)extra.push_back(offsets[o++-1]);}}
+        while(o<=offsets.size())order.push_back(offsets[o++-1]);
+        order.insert(order.end(),extra.begin(),extra.end());
+        if(0x80+8*order.size()>base)return;
+        for(uint32_t k=0;k<order.size();++k){const uint32_t id=k+1;std::memcpy(bytes+0x80+8*k,&id,4);std::memcpy(bytes+0x80+8*k+4,&order[k],4);}
+        if(0x80+8*order.size()+8<=base)std::memset(bytes+0x80+8*order.size(),0,8);
+        if(static const bool trace=VP2S_ENV("VP2S_BOZO_TRACE_LANGUAGE")!=nullptr;trace)
+            std::fprintf(stderr,"[vp2s:language] text %010llx part %u: %zu ids laid out in USA order (%zu blocks)\n",(unsigned long long)chain,part,order.size(),l.blocks.size());
+        return;
+    }
+}
 
 std::string runningTextLanguage(){
     static std::string path,code="en";

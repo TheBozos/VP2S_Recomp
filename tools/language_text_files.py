@@ -9,7 +9,9 @@ Only file numbers are written: no game data.
     python tools/language_text_files.py USA.iso OTHER.iso [OTHER.iso ...]
 """
 import argparse
+import difflib
 import hashlib
+import math
 import struct
 import sys
 from multiprocessing import Pool
@@ -245,6 +247,142 @@ def text_file(i):
     return usa_based(i, u, o) if u != o else None
 
 
+def mcps_strings(p):
+    """An mcps2lib block's strings in id order: (control codes from 0x4000, bytes up to the closing 0). The id table at
+    0x80 holds (id, offset) pairs, offsets from the string area at header +0x28; it ends at a zero pair or there."""
+    base = struct.unpack_from('<I', p, 0x28)[0]
+    table, at = [], 0x80
+    while at + 8 <= base:
+        k, off = struct.unpack_from('<II', p, at)
+        if k == 0 and off == 0 and table:
+            break
+        table.append(off)
+        at += 8
+    out = []
+    for off in table:
+        s, j, codes = p[base + off:base + off + 4096], 0, []
+        while j < len(s):
+            b = s[j]
+            if b & 0x80:
+                if j + 1 >= len(s):
+                    break
+                c = (b & 0x7f) | (s[j + 1] << 7)
+                j += 2
+                if c >= 0x4000:
+                    codes.append(c)
+            else:
+                j += 1
+                if b == 0:
+                    break
+        out.append((tuple(codes), s[:j]))
+    return out
+
+
+def string_score(a, b):
+    """How alike a USA string and the other disc's are: equal bytes (names left untranslated), equal control codes
+    (line breaks aside: each language wraps its own), equal first code, then length (European text runs ~15% longer)."""
+    if a[1] == b[1]:
+        return 5
+    ca, cb = tuple(c for c in a[0] if c != 0x4000), tuple(c for c in b[0] if c != 0x4000)
+    base = 2 if ca == cb else 0 if (a[0][:1] == b[0][:1]) else -2
+    return base - min(2, abs(math.log((len(b[1]) + 4) / (len(a[1]) + 4) / 1.15)))
+
+
+REMOVED = 0x8000   # a block's count flag: USA strings the other disc lacks (else: other disc strings the USA lacks)
+
+
+def id_blocks(u, o):
+    """Where the other disc's strings stop pairing with the USA ids, or None when they pair already: [(USA id, other
+    id, count | REMOVED?, stretch), ...]. The game's code (USA modules) asks for strings by id: French file 652 (the save
+    screen) adds 5 memory card messages after id 21, so every later id named the string 5 before it ('Chapter' showed
+    a message); French file 89 (Villnore) has no 'Lady' (USA id 122), so the names after it named the next one.
+    Strings with equal bytes (names left untranslated, empty ones) pair first; each stretch between them whose two
+    sides differ in count holds one block, placed where the strings on both sides of it pair best; in a stretch of
+    strings that all have one shape (Villnore's name labels: the lengths of Girl / Boy / Lady against Fille / Garcon say
+    nothing) the block goes last, before the string that pairs again. stretch: how many strings the stretch held (the
+    European discs share one layout: the language whose stretch is the shortest places it for all, see main)."""
+    U, O = mcps_strings(u), mcps_strings(o)
+    if len(U) == len(O):
+        return None
+    blocks = []
+    ops = difflib.SequenceMatcher(None, [s for _, s in U], [s for _, s in O], autojunk=False).get_opcodes()
+    for tag, a0, a1, b0, b1 in ops:
+        n, m = a1 - a0, b1 - b0
+        if tag == 'equal' or n == m:
+            continue
+        shapes = {tuple(c for c in x[0] if c != 0x4000) for x in U[a0:a1] + O[b0:b1]}
+        last = len(shapes) == 1
+        if n < m:   # added: other strings b0+p .. b0+p+d-1
+            d = m - n
+            pre, suf = [0.0] * (n + 1), [0.0] * (n + 2)
+            for k in range(n):
+                pre[k + 1] = pre[k] + string_score(U[a0 + k], O[b0 + k])
+            for k in range(n - 1, -1, -1):
+                suf[k] = suf[k + 1] + string_score(U[a0 + k], O[b0 + k + d])
+            p = n if last else max(range(n + 1), key=lambda q: (round(pre[q] + suf[q], 6), q))
+            blocks.append((a0 + p + 1, b0 + p + 1, d, n + m))
+        else:       # removed: USA strings a0+p .. a0+p+d-1
+            d = n - m
+            pre, suf = [0.0] * (m + 1), [0.0] * (m + 2)
+            for k in range(m):
+                pre[k + 1] = pre[k] + string_score(U[a0 + k], O[b0 + k])
+            for k in range(m - 1, -1, -1):
+                suf[k] = suf[k + 1] + string_score(U[a0 + k + d], O[b0 + k])
+            p = m if last else max(range(m + 1), key=lambda q: (round(pre[q] + suf[q], 6), q))
+            blocks.append((a0 + p + 1, b0 + p + 1, d | REMOVED, n + m))
+    return blocks
+
+
+def table_room(p):
+    """How many (id, offset) entries the block's table area holds (0x80 up to the string area)."""
+    return (struct.unpack_from('<I', p, 0x28)[0] - 0x80) // 8
+
+
+def renumbered(i):
+    """[(chain rank, part, other disc's string count, blocks), ...]: the text blocks of served file i whose ids are
+    laid out again in USA order (bozo/native_language.cpp renumberLanguageText); None when one cannot be (its table has
+    no room for the USA ids: file 31, the staff roll, lacks 224 of the USA's names). The other disc's mcps parts pair
+    with the USA's in file order."""
+    u, o = read(USA, TU, i), read(OTHER, TO, i)
+
+    def texts(b):
+        if b[:8] == b'mcps2lib':
+            return [(0, 0, b)]
+        out = []
+        for k, (a, _) in enumerate(chains(b)):
+            try:
+                parts = slz.decompress_chain(b, a, slz.SLE_KEY)
+            except Exception:
+                continue
+            out += [(k, j, p) for j, p in enumerate(parts) if p[:8] == b'mcps2lib']
+        return out
+    tu, to = texts(u), texts(o)
+    if len(tu) != len(to):
+        print(f'file {i}: {len(tu)} USA text blocks, {len(to)} on the other disc: kept English', flush=True)
+        return None
+    out = []
+    for (_, _, x), (k, j, y) in zip(tu, to):
+        blocks = id_blocks(x, y)
+        if not blocks:
+            continue
+        n_usa, n_other = len(mcps_strings(x)), len(mcps_strings(y))
+        added = sum(c for _, _, c, _ in blocks if not c & REMOVED)
+        if n_usa + added > table_room(y):
+            print(f'file {i} chain {k} part {j}: {n_usa} USA strings, {n_other} here, no room for the USA ids: kept English',
+                  flush=True)
+            return None
+        out.append((k, j, n_usa, n_other, blocks))
+    return out
+
+
+def text_and_ids(i):
+    found = text_file(i)
+    if not found:
+        return None
+    ids = renumbered(found[0])
+    return (found, ids) if ids is not None else None
+
+
 def executable(path):
     with open(path, 'rb') as f:
         for name, lba, size in iso_root_files(f):
@@ -278,15 +416,40 @@ def main():
         exe = executable(other)
         init(args.usa, other)
         with Pool(args.jobs, initializer=init, initargs=(args.usa, other)) as pool:
-            files = sorted(f for f in pool.imap(text_file, range(1, len(TO)), chunksize=8) if f)
-        print(f'{exe}: {len(files)} text files, {sum(1 for _, s in files if s)} with USA chains slotted in')
-        rows.append((exe, files))
+            found = sorted((f for f in pool.imap(text_and_ids, range(1, len(TO)), chunksize=8) if f), key=lambda x: x[0][0])
+        files = [f for f, _ in found]
+        ids = [(f[0], r) for f, rs in found for r in rs]
+        rows.append((exe, files, ids))
+    # One layout for the European discs: a text block whose string counts are alike on several discs takes the blocks
+    # of the one whose stretches are the shortest (French file 89 keeps 'Gentleman' untranslated next to the missing
+    # 'Lady'; the Italian and Spanish stretches run on to 'Dog').
+    best = {}
+    for _, _, ids in rows:
+        for f, (k, j, n_usa, n_other, blocks) in ids:
+            key = (f, k, j, n_usa, n_other, len(blocks))
+            span = sum(b[3] for b in blocks)
+            if key not in best or span < best[key][0]:
+                best[key] = (span, blocks)
+    for n, (exe, files, ids) in enumerate(rows):
+        ids = [(f, (k, j, n_usa, n_other, [b[:3] for b in best[(f, k, j, n_usa, n_other, len(blocks))][1]]))
+               for f, (k, j, n_usa, n_other, blocks) in ids]
+        rows[n] = (exe, files, ids)
+        print(f'{exe}: {len(files)} text files, {sum(1 for _, s in files if s)} with USA chains slotted in, '
+              f'{len(ids)} text blocks renumbered')
+        for f, (k, j, _, _, blocks) in ids:
+            for at, other, c in blocks:
+                what = f'USA ids {at}..{at + (c & ~REMOVED) - 1} missing' if c & REMOVED else f'ids {other}..{other + c - 1} added'
+                print(f'  file {f} chain {k} part {j}: {what}')
     lines = ['// Generated by tools/language_text_files.py: the disc files whose text each language disc changes, and which of',
              '// their chains take the USA chain instead (file numbers and chain ranks only). Do not edit.',
              '// Each file: file, n, then n triples (chain rank, USA chain rank, part mask: 0 the whole chain, else the parts from the USA; bit 15: parts 15 on; 0xffff: the USA file with the other disc text chain laid over the USA chain).',
+             '// Renumbered (text blocks whose ids are laid out again in USA order): file, chain rank, part, the other disc\'s string',
+             '// count, n, then n blocks (USA id, other id, count; count | 0x8000: USA strings the other disc lacks, else other',
+             '// disc strings the USA lacks).',
              '#pragma once', '#include <cstdint>', '', 'namespace vp2s {',
-             'struct LanguageTextFiles{const char *executable;const uint16_t *files;uint32_t count;};']
-    for exe, files in rows:
+             'struct LanguageTextFiles{const char *executable;const uint16_t *files;uint32_t count;const uint16_t *renumbered;uint32_t renumberedCount;};']
+    counts = []
+    for exe, files, ids in rows:
         name = 'k' + exe.replace('_', '').replace('.', '')
         words = []
         for f, swaps in files:
@@ -295,8 +458,14 @@ def main():
                 words += [k, r, mask]
         body = ','.join(map(str, words))
         lines.append(f'inline constexpr uint16_t {name}[]={{{body}}};')
-    entries = ','.join('{"%s",k%s,%d}' % (exe, exe.replace('_', '').replace('.', ''), sum(2 + 3 * len(s) for _, s in files))
-                       for exe, files in rows)
+        words = []
+        for f, (k, j, _, n_other, blocks) in ids:
+            words += [f, k, j, n_other, len(blocks)] + [w for b in blocks for w in b]
+        lines.append(f'inline constexpr uint16_t {name}Ids[]={{{",".join(map(str, words)) or "0"}}};')
+        counts.append(len(words))
+    entries = ','.join('{"%s",k%s,%d,k%sIds,%d}' % (exe, exe.replace('_', '').replace('.', ''), sum(2 + 3 * len(s) for _, s in files),
+                                                exe.replace('_', '').replace('.', ''), n)
+                       for (exe, files, ids), n in zip(rows, counts))
     lines += [f'inline constexpr LanguageTextFiles kLanguageTextFiles[]={{{entries}}};', '}', '']
     OUT.write_text('\n'.join(lines), encoding='utf-8', newline='\n')
     print('wrote', OUT)

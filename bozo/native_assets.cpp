@@ -250,6 +250,8 @@ std::optional<bool> nativeAssetInstruction(uint8_t *,R5900Context *c,Runtime *rt
         // its key. One the converter does not read keeps the USA picture.
         // Its models too (the title menu's words are pictures inside file 10's RMAC): the meshes as a native pack,
         // and each picture the model holds.
+        // Its text blocks with strings the USA block lacks: ids put back in USA order (the game's modules are the USA ones).
+        if(languageOwnChain(origin.disc) && end-begin>=0x80)renumberLanguageText(origin.disc,origin.part,rt->memory.hostPointer(begin,end-begin),end-begin);
         if(languageOwnChain(origin.disc) && end-begin>=0x40)
             if(const auto *bytes=rt->memory.hostPointer(begin,end-begin);bytes && (!std::memcmp(bytes,"FIS",4) || !std::memcmp(bytes,"RMAC",4))){
                 const size_t size=end-begin;

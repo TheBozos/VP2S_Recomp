@@ -3141,6 +3141,14 @@ Spanish; SLPM_664.19 Japanese (the "Japan, Korea" disc: Japanese dub only, no Ko
     lays the USA records over the other disc's (files 24, 25, 868, 869, 1480, 1481; the European lists serve
     them on the USA layout, so their records were already the USA's). Bisected with `VP2S_TEXT_SKIP=<n,...>`
     (tests: those files stay the USA ones).
+- **Voice bank headers after a state load (user 2026-12-10: a state made in English, loaded mid-cutscene with
+  Japanese voices, had no voice):** a bank starts with its line count and (u16 sector offset, u16 sectors) per
+  line. The game keeps that header in RAM while an event plays and reads each line at the table's start plus that
+  offset. With the table repointed to the Japanese bank under the USA header, the reads landed in the wrong sectors
+  (traced: the same 0x18/0x1f counts at the Japanese start). When `applyLanguages` moves a bank's entry, every RAM
+  copy of another language's header of that bank (the USA one, or a found disc's; whole header matched, same count)
+  takes the header of the voices laid now (`replaceVoiceHeaders`). A line already requested when the state was
+  saved still plays in the state's language.
 - **Not done:** the Japanese blocks that stay English; other places holding USA file layouts if any appear.
 
 ### The camp menu's Cheats entry (2026-11-30, user: "Real game entry")

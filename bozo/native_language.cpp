@@ -716,6 +716,45 @@ std::optional<LanguageRead> languageRead(uint32_t lbn,uint32_t sectors){
     return r;
 }
 
+// A voice bank's header: u32 line count, then per line (u16 sector offset, u16 sectors) in the bank. The game keeps
+// a copy in RAM while an event plays and reads each line from the table's start plus that offset, so a table
+// repointed to another language under a loaded header reads the wrong sectors (user 2026-12-10: a state made in
+// English, loaded mid-cutscene with Japanese voices: no voice). Per disc, the header of each bank (empty: unreadable).
+const std::vector<std::vector<uint8_t>> &voiceHeaders(const std::string &image){
+    static std::map<std::string,std::vector<std::vector<uint8_t>>> headers;
+    auto [it,fresh]=headers.try_emplace(image);
+    if(fresh){const auto table=readDiscFileTable(image);std::ifstream in(image,std::ios::binary);
+        for(const uint16_t f:voiceBankFiles()){std::vector<uint8_t> h;
+            if(table.size()>f && table[f].second){auto sector=readFile(in,{table[f].first,1});
+                if(sector.size()>=4){const uint32_t n=u32(sector,0);if(n>=1 && n<=500)h.assign(sector.begin(),sector.begin()+4+4*n);}}
+            it->second.push_back(std::move(h));}}
+    return it->second;
+}
+// Every RAM copy of another language's header of a bank whose table entry moved is replaced by the header of the
+// language laid now (same line count only; the whole header must match).
+void replaceVoiceHeaders(Runtime *rt,const std::vector<size_t> &moved,const std::string &laid,const std::string &usaImage){
+    if(moved.empty())return;
+    const auto &headersNow=voiceHeaders(laid);
+    std::vector<std::string> images{usaImage};for(const auto &d:languageDiscs())images.push_back(d.path);
+    std::multimap<uint64_t,std::pair<const std::vector<uint8_t>*,const std::vector<uint8_t>*>> wanted;   // (first 8 bytes) -> (old, new)
+    for(const size_t k:moved){
+        if(k>=headersNow.size() || headersNow[k].size()<8)continue;const auto *now=&headersNow[k];
+        for(const auto &image:images){const auto &all=voiceHeaders(image);if(k>=all.size())continue;const auto &old=all[k];
+            if(old.size()!=now->size() || old==*now)continue;
+            uint64_t key;std::memcpy(&key,old.data(),8);wanted.emplace(key,std::pair{&old,now});}}
+    if(wanted.empty())return;
+    const uint32_t lo=0x100000,hi=0x2000000;auto *ram=rt->memory.hostPointer(lo,hi-lo);if(!ram)return;
+    size_t replaced=0;
+    for(uint32_t at=0;at+8<=hi-lo;at+=4){
+        uint32_t n;std::memcpy(&n,ram+at,4);if(n<1 || n>500)continue;
+        uint64_t key;std::memcpy(&key,ram+at,8);
+        const auto [b,e]=wanted.equal_range(key);
+        for(auto it=b;it!=e;++it){const auto &[old,now]=it->second;
+            if(at+old->size()<=hi-lo && !std::memcmp(ram+at,old->data(),old->size())){std::memcpy(ram+at,now->data(),now->size());++replaced;break;}}
+    }
+    if(replaced)std::fprintf(stderr,"[vp2s:language] %zu voice bank headers in memory follow the voices laid now\n",replaced);
+}
+
 bool applyLanguages(Runtime *rt,bozo::libs::DiscImage &disc,const std::string &usaImage){
     static std::vector<std::pair<uint32_t,uint32_t>> usa;static bool usaRead=false;
     static std::map<std::string,Added> added;
@@ -760,11 +799,15 @@ bool applyLanguages(Runtime *rt,bozo::libs::DiscImage &disc,const std::string &u
         now.push_back({start,size});
     }
     size_t k=0;
+    std::vector<size_t> moved;   // voice banks whose entry moves
     for(const auto &[f,where]:place){
         const auto [start,size]=now[k++];
-        if((start&kSectorMask)!=where.first)writeWord(rt,kTableInRam+4*f,(start&~kSectorMask)|where.first);
+        if((start&kSectorMask)!=where.first){
+            if(const auto v=std::find(voices.begin(),voices.end(),f);v!=voices.end())moved.push_back(size_t(v-voices.begin()));
+            writeWord(rt,kTableInRam+4*f,(start&~kSectorMask)|where.first);}
         if((size&kSectorMask)!=where.second)writeWord(rt,kTableInRam+kSizesInRam+4*f,(size&~kSectorMask)|where.second);
     }
+    replaceVoiceHeaders(rt,moved,from?want:usaImage,usaImage);
     tableLaidFor=activeText?activeText->path:std::string();
     return (from || want.empty()) && (activeText || wantText.empty());
 }

@@ -3148,7 +3148,16 @@ Spanish; SLPM_664.19 Japanese (the "Japan, Korea" disc: Japanese dub only, no Ko
   (traced: the same 0x18/0x1f counts at the Japanese start). When `applyLanguages` moves a bank's entry, every RAM
   copy of another language's header of that bank (the USA one, or a found disc's; whole header matched, same count)
   takes the header of the voices laid now (`replaceVoiceHeaders`). A line already requested when the state was
-  saved still plays in the state's language.
+  saved still plays in the state's language. The headers are read when the voices are laid (boot), from the USA disc
+  and the voice disc only: reading every found disc's at the first move stalled the line 234..466 ms (user: the
+  sound "jumpy" after a state load; 82 underruns in two seconds).
+- **Accents under the USA system font (user 2026-12-10, camp menu "Donnes", "quipement" from a state made in
+  English):** the system font in RAM is the one read at boot, and a state made in English keeps the USA one (95
+  glyphs). The game takes a glyph's width from that font's table (mod001 0x2e9120), so the European glyphs past
+  95 drew with no width. `fitTextToSystemFont`: a European block (split 0x12d) laid while the USA system font is in
+  RAM (found by its header: split 1, no strings, 95 glyphs) has each two-byte system glyph code (code | 0x80, 1)
+  rewritten as the plain letter's code on two bytes ((code | 0x80, 0), the same varint value), so no string moves:
+  "Donnees", "Equipement". A fresh start in French has the accents.
 - **Not done:** the Japanese blocks that stay English; other places holding USA file layouts if any appear.
 
 ### The camp menu's Cheats entry (2026-11-30, user: "Real game entry")

@@ -39,6 +39,7 @@ uint32_t plainGlyph(uint32_t glyph){
     return uint32_t(c)-0x20;
 }
 }
+uint32_t plainLatinGlyph(uint32_t glyph){return plainGlyph(glyph);}
 std::shared_ptr<const bozo::render::Texture> NativeGlyphFont::picture(uint32_t glyph,uint32_t part)const{
     const uint32_t palettePart=part&0xff,minimum=part>>8;
     if(glyph>=count && count>=95 && glyph<224)glyph=plainGlyph(glyph);

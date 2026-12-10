@@ -252,7 +252,8 @@ std::optional<bool> nativeAssetInstruction(uint8_t *,R5900Context *c,Runtime *rt
         // and each picture the model holds.
         // Its text blocks with strings the USA block lacks: ids put back in USA order (the game's modules are the USA ones).
         // A mixed pack's chain (the battle interface's, file 1781: its USA identity kept) is searched for its pictures.
-        if(languageOwnChain(origin.disc) && end-begin>=0x80)renumberLanguageText(origin.disc,origin.part,rt->memory.hostPointer(begin,end-begin),end-begin);
+        if(languageOwnChain(origin.disc) && end-begin>=0x80){renumberLanguageText(origin.disc,origin.part,rt->memory.hostPointer(begin,end-begin),end-begin);
+            fitTextToSystemFont(rt,rt->memory.hostPointer(begin,end-begin),end-begin);}
         const bool ownChain=languageOwnChain(origin.disc);
         if((ownChain || languageMixedChain(origin.disc)) && end-begin>=0x40)
             if(const auto *bytes=rt->memory.hostPointer(begin,end-begin);bytes && (!std::memcmp(bytes,"FIS",4) || !std::memcmp(bytes,"RMAC",4) || !std::memcmp(bytes,"p@Ck",4))){

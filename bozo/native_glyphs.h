@@ -11,6 +11,9 @@
 #include <map>
 #include <set>
 namespace vp2s {
+// The USA system font's glyph (index = ASCII - 0x20) for a European one (index = Windows-1252 byte - 0x21 from 95):
+// the plain letter (è -> e), else the space.
+uint32_t plainLatinGlyph(uint32_t glyph);
 struct GlyphFontKey {
     uint64_t disc=0;
     uint32_t part=0,offset=0;

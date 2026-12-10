@@ -2,6 +2,7 @@
 #include "native_language.h"
 #include "native_language_files.h"
 #include "native_env.h"
+#include "native_glyphs.h"
 
 #include "bozo/libs/cd.h"
 #include "bozo/runtime.h"
@@ -678,6 +679,40 @@ void renumberLanguageText(uint64_t chain,uint32_t part,uint8_t *bytes,size_t siz
         std::fprintf(stderr,"[vp2s:language] text %010llx part %u: kept as the disc has it\n",(unsigned long long)chain,part);
 }
 
+namespace {
+// The system font in RAM (file 8's block, glyph split 1, no strings): the USA one holds 95 glyphs, the European 224.
+// The last place found is checked first; a state load moves nothing the scan does not find again.
+bool usaSystemFontInRam(Runtime *rt){
+    static uint32_t last=0;
+    const auto usaFont=[&](uint32_t at)->int{   // 1 USA, 0 another system font, -1 none here
+        const auto *h=rt->memory.hostPointer(at,0x58);if(!h || std::memcmp(h,"mcps2lib",8))return -1;
+        uint32_t glyphs,split,strings;std::memcpy(&glyphs,h+0x34,4);std::memcpy(&split,h+0x50,4);std::memcpy(&strings,h+0x54,4);
+        if(split!=1 || strings!=0)return -1;
+        return glyphs==95?1:0;};
+    if(last)if(const int r=usaFont(last);r>=0)return r==1;
+    const auto *ram=rt->memory.hostPointer(0x100000,0x1f00000);if(!ram)return false;
+    for(uint32_t at=0;at+0x58<=0x1f00000;at+=16)
+        if(ram[at]=='m' && !std::memcmp(ram+at,"mcps2lib",8))if(const int r=usaFont(0x100000+at);r>=0){last=0x100000+at;return r==1;}
+    return false;
+}
+}
+void fitTextToSystemFont(Runtime *rt,uint8_t *bytes,size_t size){
+    if(!rt || !bytes || size<0x80 || std::memcmp(bytes,"mcps2lib",8))return;
+    uint32_t base,split,total;std::memcpy(&total,bytes+0x20,4);std::memcpy(&base,bytes+0x28,4);std::memcpy(&split,bytes+0x50,4);
+    if(split<=0x65 || base>=size)return;   // the European glyph split (0x12d): system font codes up to it
+    if(!usaSystemFontInRam(rt))return;
+    // A system font glyph past the USA's 95 is coded on two bytes (glyph + 1 >= 0x80: (code | 0x80, 1)). It becomes
+    // the plain letter's code on two bytes too ((code | 0x80, 0): the same value), so no string moves.
+    const size_t end=std::min<size_t>(size,total?total:size);size_t laid=0;
+    for(size_t i=base;i+1<end;++i){
+        if(bytes[i]<0x80 || bytes[i+1]!=1 || (i>base && bytes[i-1]>=0x80))continue;
+        const uint32_t code=(bytes[i]&0x7fu)|0x80u;
+        const uint32_t plain=plainLatinGlyph(code-1)+1;
+        bytes[i]=uint8_t(plain|0x80);bytes[i+1]=0;++laid;++i;
+    }
+    if(laid && VP2S_ENV("VP2S_BOZO_TRACE_LANGUAGE"))std::fprintf(stderr,"[vp2s:language] %zu accented letters drawn plain: the USA system font is in memory\n",laid);
+}
+
 std::string runningTextLanguage(){
     static std::string path,code="en";
     const std::string now=textDisc();   // this run's text disc (laid at its first read)
@@ -735,7 +770,9 @@ const std::vector<std::vector<uint8_t>> &voiceHeaders(const std::string &image){
 void replaceVoiceHeaders(Runtime *rt,const std::vector<size_t> &moved,const std::string &laid,const std::string &usaImage){
     if(moved.empty())return;
     const auto &headersNow=voiceHeaders(laid);
-    std::vector<std::string> images{usaImage};for(const auto &d:languageDiscs())images.push_back(d.path);
+    // The USA disc's and the voices laid now (both read when the voices are laid, at boot: reading every found
+    // disc's here stalled the first line after a state load 234..466 ms, and the sound with it).
+    const std::vector<std::string> images{usaImage,laid};
     std::multimap<uint64_t,std::pair<const std::vector<uint8_t>*,const std::vector<uint8_t>*>> wanted;   // (first 8 bytes) -> (old, new)
     for(const size_t k:moved){
         if(k>=headersNow.size() || headersNow[k].size()<8)continue;const auto *now=&headersNow[k];
@@ -772,6 +809,7 @@ bool applyLanguages(Runtime *rt,bozo::libs::DiscImage &disc,const std::string &u
                 if(table.size()<=f || !table[f].second){from->failed=true;break;}
                 const auto bytes=readFile(in,table[f]);if(bytes.empty()){from->failed=true;break;}
                 from->entries.push_back({disc.addData(bytes),table[f].second});}
+            if(!from->failed){voiceHeaders(usaImage);voiceHeaders(want);}   // read now, not while a line plays
             if(from->failed)std::fprintf(stderr,"[vp2s:language] %s: not a VP2 disc with voice banks, the USA voices stay\n",want.c_str());
             else std::fprintf(stderr,"[vp2s:language] voices from %s: %zu banks added\n",want.c_str(),from->entries.size());
         }

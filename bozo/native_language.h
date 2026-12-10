@@ -55,6 +55,9 @@ bool languageMixedPicture(uint32_t tag,uint32_t index);
 // save screen: 5 memory card messages after id 21): its id table is reordered in place so every USA id names the
 // string it names on the USA disc, the added ones after them (the game's modules are the USA ones and ask by id).
 void renumberLanguageText(uint64_t chain,uint32_t part,uint8_t *bytes,size_t size);
+// A European text block laid while the USA system font is in RAM (a save state made in English): its accented
+// letters, which that font lacks (they drew with no width: "Donnes", "quipement"), become the plain ones.
+void fitTextToSystemFont(Runtime *rt,uint8_t *bytes,size_t size);
 // The text language this run shows (the disc laid at its start: "en" without one); textLanguage() is the next start's.
 std::string runningTextLanguage();
 void setTextLanguage(const std::string &code);

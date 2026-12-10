@@ -1498,6 +1498,7 @@ using FastPage=std::array<FastSite,1024>;
 constexpr uint32_t kFastPagesEnd=0x2000000;
 std::array<std::unique_ptr<FastPage>,kFastPagesEnd/0x1000> fastPages;
 bool dispatchNativeInstruction(uint8_t *ram,R5900Context *ctx,Runtime *rt,uint32_t pc);
+std::optional<uint32_t> residentCopyOriginal(Runtime *rt,uint32_t pc);   // below: copies of resident ported code
 // The generated code's call when no site diagnostic is set: a claimed site with no conditional handler before its
 // owner goes straight to that owner (the word read from guest RAM directly); everything else takes the whole path.
 bool dispatchNativeFast(uint8_t *ram,R5900Context *ctx,Runtime *rt,uint32_t pc){
@@ -1559,6 +1560,10 @@ void siteAudit(Runtime *rt,const std::string &spec){
             for(size_t i=0;i<kNativeSteps && !taken;++i){step=i;
                 try{if(nativeSteps[i](rt->memory.ram(),&blank,rt,pc))taken=true;}
                 catch(const std::exception &e){taken=true;why=e.what();}catch(...){taken=true;why="(other)";}}
+            if(const auto original=taken?std::nullopt:residentCopyOriginal(rt,pc))   // a copy of resident ported code
+                for(size_t i=0;i<kNativeSteps && !taken;++i){step=i;blank.pc=*original;
+                    try{if(nativeSteps[i](rt->memory.ram(),&blank,rt,*original))taken=true;}
+                    catch(const std::exception &e){taken=true;why=e.what();}catch(...){taken=true;why="(other)";}}
             if(!taken){++moduleOpen;std::fprintf(out,"%s %x %08x\n",name.c_str(),pc,word);}
             else if(takenOut)std::fprintf(takenOut,"%s %x %08x %zu %s\n",name.c_str(),pc,word,step,why.substr(0,120).c_str());}
         total+=moduleTotal;open+=moduleOpen;
@@ -1570,7 +1575,59 @@ bool dispatchNativeInstruction(uint8_t *ram,R5900Context *ctx,Runtime *rt,uint32
     const auto start=__rdtsc();const bool handled=dispatchNativeInstructionTimed(ram,ctx,rt,pc);
     auto &s=siteCounts.sites[pc];++s.first;s.second+=__rdtsc()-start;return handled;
 }
+// Pack overlay mod038 (module 0x26, loaded at 514080 by battle effects) is compiled copies of mod001 functions, which
+// stay resident beside it (a battle state holds mod001 word for word): the emitter steps 2779e0 / 2847e0, the particle
+// integrate 27a650, the slim and plain emitters 291140 / 2929e0, their helpers 245540 / 2456d0 (twice) and 284050.
+// Matched offline by function body (jumps, branch offsets and gp / lui words masked). A site in a copy runs the port of
+// its original: the copy's word and its function's first word must equal the resident original's, so another overlay
+// at these addresses (or mod001 gone) stays unported. The entry and return address are shown translated too.
+struct ResidentCopy{uint32_t begin,end,original;};
+constexpr ResidentCopy kResidentCopies[]={{0x516f20,0x519a68,0x2779e0},{0x51aef0,0x51b638,0x27a650},{0x51b640,0x51be0c,0x291140},
+    {0x51be80,0x51c004,0x245540},{0x51c010,0x51c1e4,0x2456d0},{0x51f120,0x51f8a8,0x284050},{0x51f8b0,0x522488,0x2847e0},
+    {0x522490,0x522d94,0x2929e0},{0x522de0,0x522f64,0x245540},{0x522f70,0x523144,0x2456d0}};
+const ResidentCopy *residentCopyAt(uint32_t pc){
+    if(pc<kResidentCopies[0].begin || pc>=std::end(kResidentCopies)[-1].end)return nullptr;
+    for(const auto &r:kResidentCopies)if(pc>=r.begin && pc<r.end)return &r;
+    return nullptr;
+}
+// The whole copy is compared with the resident original (jumps and calls, lui, and at / gp relative immediates masked, as
+// the offline match), once per load: eight probe words spread over the copy tell a reload or another overlay.
+uint32_t copyMasked(uint32_t w){
+    const uint32_t op=w>>26,base=(w>>21)&31;
+    if(op==2 || op==3)return op<<26;
+    if(op==0x0f)return w&0xffff0000u;
+    if((op==0x09 || op==0x0d || (op>=0x1e && op<=0x3f)) && (base==1 || base==28))return w&0xffff0000u;
+    return w;
+}
+std::optional<uint32_t> residentCopyOriginal(Runtime *rt,uint32_t pc){
+    const auto *r=residentCopyAt(pc);if(!r || !rt)return std::nullopt;
+    const auto word=[&](uint32_t at){uint32_t v=0;if(const auto *p=rt->memory.hostPointer(at,4))std::memcpy(&v,p,4);return v;};
+    struct Checked{std::array<uint32_t,8> probe{};bool known=false,same=false;};
+    static std::map<std::pair<const Runtime *,const ResidentCopy *>,Checked> checked;
+    auto &k=checked[{rt,r}];const uint32_t words=(r->end-r->begin)/4;
+    std::array<uint32_t,8> probe{};for(uint32_t i=0;i<8;++i)probe[i]=word(r->begin+4*(i*words/8))^word(r->original+4*(i*words/8));
+    if(!k.known || probe!=k.probe){
+        k.known=true;k.probe=probe;k.same=true;
+        for(uint32_t i=0;i<words && k.same;++i)k.same=copyMasked(word(r->begin+4*i))==copyMasked(word(r->original+4*i));}
+    const uint32_t original=pc-r->begin+r->original;
+    if(!k.same || word(pc)!=word(original))return std::nullopt;
+    return original;
+}
 bool dispatchNativeInstructionTimed(uint8_t *ram,R5900Context *ctx,Runtime *rt,uint32_t pc) {
+    if(const auto original=residentCopyOriginal(rt,pc)){
+        // The original's port sees the original's addresses; what it leaves in pc / ra goes back into the copy.
+        const auto there=[](uint32_t at){const auto *r=residentCopyAt(at);return r?at-r->begin+r->original:at;};
+        const auto back=[&](uint32_t at,uint32_t before,uint32_t shown){
+            if(at==shown)return before;
+            for(const auto &r:kResidentCopies)if(at>=r.original && at<r.original+(r.end-r.begin) && (before>=r.begin && before<r.end))return at-r.original+r.begin;
+            return at;};
+        const uint32_t entry=ctx?ctx->pc:0,ra=ctx?ctx->r[31].uw[0]:0;
+        if(ctx){ctx->pc=there(entry);ctx->r[31].uw[0]=there(ra);}
+        struct Restore{R5900Context *c;uint32_t entry,ra,shownEntry,shownRa;decltype(back) &b;
+            ~Restore(){if(c){c->pc=b(c->pc,entry,shownEntry);c->r[31].uw[0]=b(c->r[31].uw[0],ra,shownRa);}}}
+            restore{ctx,entry,ra,ctx?ctx->pc:0,ctx?ctx->r[31].uw[0]:0,back};
+        return dispatchNativeInstructionTimed(ram,ctx,rt,*original);
+    }
     try {
     // The fast path: a site (keyed with its instruction word, so another overlay's code at the address
     // is another site) goes straight to the handler that claimed it, and a math site to the math

@@ -1203,14 +1203,16 @@ bool nativeTutorialProjection(R5900Context *c,Runtime *rt,uint32_t pc){
 // (501a24 a0 -> v1 in 501820; 501c58 / 501d28 / 501da4 s3 -> s2 in 501b80). Their scalar code and calls (3fe460 getter,
 // 502e60, 502c10's 215870 / 214100, 502670) write no vf1..vf4. ps2f program 0 (program0Projection).
 // mod211 53a4d0 (53a5d8..53a604) and mod166 532350 (532458..532484): the camera rows at *(a0+80)+18, then sp+40 to sp+30.
+// Pack overlay mod256 carries mod166's function at 53d950 (sites 53da58..53da84, 0xb600 higher).
 // mod028 467980 loads the same rows (4679e0..) and projects sp+b0 to sp+a0 per unit in its loop (467ab4..467acc); its loop's
 // calls (3fe460, 4f25f0, 4680d0, 42ed50) load no vf1..vf4.
 bool nativeBattleMarkerProjection(R5900Context *c,Runtime *rt,uint32_t pc){
-    if((pc&3) || !rt || pc<0x4679e0 || pc>0x53a604)return false;
+    if((pc&3) || !rt || pc<0x4679e0 || pc>0x53da84)return false;
     struct Site{uint32_t pc,word;char role;};
     static constexpr Site sites[]={
         {0x53a5d8,0xd8610000,'r'},{0x53a5dc,0xd8620010,'r'},{0x53a5e0,0xd8630020,'r'},{0x53a5e4,0xd8640030,'r'},{0x53a5ec,0xd8650000,'p'},{0x53a5f8,0x4a000038,'-'},{0x53a5fc,0x48490001,'i'},{0x53a604,0xf8660000,'s'},
         {0x532458,0xd8610000,'r'},{0x53245c,0xd8620010,'r'},{0x532460,0xd8630020,'r'},{0x532464,0xd8640030,'r'},{0x53246c,0xd8650000,'p'},{0x532478,0x4a000038,'-'},{0x53247c,0x48490001,'i'},{0x532484,0xf8660000,'s'},
+        {0x53da58,0xd8610000,'r'},{0x53da5c,0xd8620010,'r'},{0x53da60,0xd8630020,'r'},{0x53da64,0xd8640030,'r'},{0x53da6c,0xd8650000,'p'},{0x53da78,0x4a000038,'-'},{0x53da7c,0x48490001,'i'},{0x53da84,0xf8660000,'s'},
         {0x4679e0,0xd8410000,'r'},{0x4679e4,0xd8420010,'r'},{0x4679e8,0xd8430020,'r'},{0x4679ec,0xd8440030,'r'},
         {0x467ab4,0xd8650000,'p'},{0x467ac0,0x4a000038,'-'},{0x467ac4,0x48490001,'i'},{0x467acc,0xf8460000,'s'},
         {0x501bf0,0xd8410000,'r'},{0x501bf4,0xd8420010,'r'},{0x501bf8,0xd8430020,'r'},{0x501bfc,0xd8440030,'r'},
@@ -8667,12 +8669,12 @@ constexpr SimpleSite simpleSites[]={
 // vf5.x = dt (QMTC2 516870 of *35dee8); per live particle (record = [emitter+14] + t2 * 60): p = record+10 (5168e0),
 // v = record+30 (5168e8), P.xyz = (p + 0) + v dt (ADDA / MADDx), P.w = p.w; P to the output (a2, 516900; the EE copies
 // record+20 to output+10) and back to record+10 (51690c). No box. mod042 (class 17ae30, scripted battle 0x5f) carries the
-// same step word for word 0x1010 lower (515860 .. 5158fc).
+// same step word for word 0x1010 lower (515860 .. 5158fc), mod038 (pack overlay 0x26) 0x390 higher (516c00 .. 516c9c).
 struct LinearState{bool ready=false;uint32_t frame=0,emitter=0,dt=0,record=0;unsigned step=0;VuWords p{},v{},P{};};
 LinearState &linearState(const Runtime *rt){static std::map<const Runtime *,LinearState> states;return states[rt];}
 bool nativeLinearEmitter(R5900Context *c,Runtime *rt,uint32_t actual){
     if(!rt || (actual&3))return false;
-    const uint32_t pc=actual>=0x516870-0x1010 && actual<=0x51690c-0x1010?actual+0x1010:actual;
+    const uint32_t pc=actual>=0x516870-0x1010 && actual<=0x51690c-0x1010?actual+0x1010:actual>=0x516870+0x390 && actual<=0x51690c+0x390?actual-0x390:actual;
     if(pc<0x516870 || pc>0x51690c)return false;
     static constexpr std::pair<uint32_t,uint32_t> words[]={{0x516870,0x48ac2800},{0x5168e0,0xd9810000},{0x5168e8,0xd9620000},{0x5168ec,0x4bc00abc},
         {0x5168f0,0x4bc51048},{0x516900,0xf8c10000},{0x51690c,0xf9810000}};
@@ -11644,7 +11646,11 @@ bool nativeSlotTurnPoint(R5900Context *c,Runtime *rt,uint32_t pc){
 // slot).
 // mod137 (same slot, battles 0x34 / 0x4c and encounter 0xe1 after the victory) 533050 blend: t = +17c4 / +17c0 (FPU);
 // vf1 = [a0] (+17a0), vf2 = [v1] (+17b0); QMTC2 v0 brings 1 - t then t (x lane); vf5 = vf1*(1-t) + vf2*t (xyzw,
-// MULAx / MADDx); SQC2 vf5 to a1 (sp+30) at 5330d0.
+// MULAx / MADDx); SQC2 vf5 to a1 (sp+30) at 5330d0. Pack overlays mod193 (53b200) and mod238 (53e680) carry the same
+// function word for word (jumps aside), its sites 0x8180 / 0xb600 higher.
+// Pack overlays mod052 (523b34), mod067 (+3c00), mod082 (+7800), mod097 (+b400): vf1 = A = [a0] (+1260), vf2 = B = [v1]
+// (+1250); QMTC2 t0 / t1 bring k and 1 - k (mfc1 of f1 / f0, x lane); vf1.xyz = A*k + B*(1 - k) (MULAx.xyz / MADDx.xyz), w
+// stays A's; SQC2 vf1 to sp+60 and sp+50.
 // mod159 (same slot, battle 0xc2) 533b4c orthonormal frame: o = [v1], a = [v0] - o, b = [v0+10] - o (xyzw);
 // n = unit(a x b) (lane sums (x + y) + 1*z, RSQRT, MULq.xyz); two calls (3fe450, 214a10) write sp+110; then
 // s = unit(n x [v1]), u = unit(s x n), w = 0 for all three (MULx.w vf0 * vf0.x); SQC2 s to v1, n to v1+10, u to v0.
@@ -11662,8 +11668,10 @@ bool nativeSlotBlend(R5900Context *c,Runtime *rt,uint32_t pc){
         {0x533bb8,0x4a7a03be,'-'},{0x533bbc,0x4a0003bf,'-'},{0x533bc0,0x4bc0319c,'-'},{0x533bc4,0x4bc432fe,'-'},{0x533bc8,0x4bc6216e,'-'},
         {0x533bcc,0x4bc52eaa,'-'},{0x533bd0,0x4b1ad03d,'-'},{0x533bd4,0x4b1afe8a,'-'},{0x533bd8,0x4a7a03be,'-'},{0x533bdc,0x4a0003bf,'-'},
         {0x533be0,0x4bc0295c,'-'},{0x533be4,0x4a200198,'-'},{0x533be8,0x4a200118,'-'},{0x533bec,0x4a200158,'-'},{0x533bf0,0xf8660000,'s'},
-        {0x533bf4,0xf8640010,'t'},{0x533bf8,0xf8450000,'u'}};
-    if((pc&3) || !rt || pc<0x5330a8 || pc>0x533bf8)return false;
+        {0x533bf4,0xf8640010,'t'},{0x533bf8,0xf8450000,'u'},
+        {0x523b34,0xd8810000,'A'},{0x523b38,0xd8620000,'B'},{0x523b44,0x48a81800,'k'},{0x523b48,0x48a92000,'l'},{0x523b54,0x4bc309bc,'-'},{0x523b58,0x4bc41048,'M'},{0x523b5c,0xf8610000,'T'},{0x523b60,0xf8410000,'T'},{0x527734,0xd8810000,'A'},{0x527738,0xd8620000,'B'},{0x527744,0x48a81800,'k'},{0x527748,0x48a92000,'l'},{0x527754,0x4bc309bc,'-'},{0x527758,0x4bc41048,'M'},{0x52775c,0xf8610000,'T'},{0x527760,0xf8410000,'T'},{0x52b334,0xd8810000,'A'},{0x52b338,0xd8620000,'B'},{0x52b344,0x48a81800,'k'},{0x52b348,0x48a92000,'l'},{0x52b354,0x4bc309bc,'-'},{0x52b358,0x4bc41048,'M'},{0x52b35c,0xf8610000,'T'},{0x52b360,0xf8410000,'T'},{0x52ef34,0xd8810000,'A'},{0x52ef38,0xd8620000,'B'},{0x52ef44,0x48a81800,'k'},{0x52ef48,0x48a92000,'l'},{0x52ef54,0x4bc309bc,'-'},{0x52ef58,0x4bc41048,'M'},{0x52ef5c,0xf8610000,'T'},{0x52ef60,0xf8410000,'T'},
+        {0x53b228,0xd8810000,'A'},{0x53b234,0x48a21800,'x'},{0x53b238,0xd8620000,'B'},{0x53b244,0x48a22000,'y'},{0x53b248,0x4be309bc,'-'},{0x53b24c,0x4be41148,'-'},{0x53b250,0xf8a50000,'W'},{0x53e6a8,0xd8810000,'A'},{0x53e6b4,0x48a21800,'x'},{0x53e6b8,0xd8620000,'B'},{0x53e6c4,0x48a22000,'y'},{0x53e6c8,0x4be309bc,'-'},{0x53e6cc,0x4be41148,'-'},{0x53e6d0,0xf8a50000,'W'}};
+    if((pc&3) || !rt || pc<0x523b34 || pc>0x53e6d0)return false;
     const auto site=std::find_if(std::begin(sites),std::end(sites),[&](const Site &x){return x.pc==pc;});
     if(site==std::end(sites))return false;
     uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
@@ -11689,6 +11697,8 @@ bool nativeSlotBlend(R5900Context *c,Runtime *rt,uint32_t pc){
     case 'W':{VuWords out{};for(unsigned i=0;i<4;++i)out[i]=vuAdd(vuMul(st[0][i],kk[0]),vuMul(st[1][i],kk[1]));
         std::memcpy(record(rt,reg(word),16),out.data(),16);return true;}
     case 'm':for(unsigned i=0;i<4;++i)st[3][i]=vuAdd(vuMul(st[0][i],kk[0]),vuMul(st[1][i],kk[1]));return true;
+    case 'M':st[3]=st[0];for(unsigned i=0;i<3;++i)st[3][i]=vuAdd(vuMul(st[0][i],kk[0]),vuMul(st[1][i],kk[1]));return true;
+    case 'T':std::memcpy(record(rt,reg(word),16),st[3].data(),16);return true;
     case 'S':{VuWords out{};for(unsigned i=0;i<4;++i)out[i]=vuAdd(vuMul(st[2][i],kk[0]),vuMul(st[3][i],kk[1]));
         std::memcpy(record(rt,reg(word),16),out.data(),16);return true;}
     case 'o':st[7]=vuWords(rt,reg(word));return true;

@@ -175,6 +175,26 @@ User: "Can't you find all that are not supported yet and implement them directly
   walker, mesh owner 2188d0..21a628, calls +10 / +18; every other virtual +30 site acts on another class).
   Result: no live unported VU0 site in any of the 167 module images. ctest 99/99, bench hashes unchanged.
 
+### Pack overlays in the static audit (2026-12-11)
+
+User: "how many are left?", then "port them". The pack overlays built in since ea5961b (2026-12-03) had added 810 open
+sites (197 functions, 43 distinct site sequences); none had been reached by the map, battle or user-party sweeps.
+- **mod038 (module 0x26, slot 514080), 596 sites:** compiled copies of resident mod001 functions (a battle state holds
+  mod001 word for word): emitter steps 2779e0 / 2847e0, particle integrate 27a650, slim / plain emitters 291140 / 2929e0,
+  helpers 245540 / 2456d0 (twice) and 284050; plus mod037's linear step (nativeLinearEmitter, 0x390 higher). Found
+  offline by function body (jumps, branch offsets, lui and gp / at immediates masked; scratch audit/twin/twin.py).
+  `kResidentCopies` (main.cpp): a site in a copy runs its original's port, with the entry and return address shown
+  translated and mapped back. The whole copy is compared with the resident original once per load (eight probe words
+  tell a reload), so another overlay at these addresses, or mod001 gone, stays unported.
+- **Random draws, 21 small modules (mod051 .. mod267), 80 pairs:** nativeRandomNext. Each target register is read only
+  by mtc1s before it is written again, a return, or a call that does not take it (every path, scratch
+  audit/twin/rcheck.py); mod258 541360 passes a1 to the +28 getter, which takes a0 only (as mod112).
+- **Twins in other overlays:** mod193 / mod238 = mod137's blend 533050 (sites 0x8180 / 0xb600 higher), mod256 = mod166's
+  marker projection (0xb600 higher). mod052 / 067 / 082 / 097 (+0 / +3c00 / +7800 / +b400): a new blend in
+  nativeSlotBlend, vf1.xyz = A k + B (1 - k) with A's w, stored to sp+60 and sp+50.
+- **Result:** live open sites 0 again (2010 listed = the known stubbed / dead / state-gated code). ctest 105/105, the 8
+  bench scenes end with the same RAM hashes. Not run in the game: no route reaches these modules yet.
+
 ### Map-change stalls, the sound's crackle and the tutorial battle (2026-11-29)
 
 - **User report:** fps drops on every map change, and the sound crackles. Measured: a warp 79 -> 13 had load frames of

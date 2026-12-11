@@ -1019,8 +1019,9 @@ What this is
   Nothing of the game is in this download: no game files, no code taken from the game, no keys.
   Requires Windows 10 or 11 (64-bit), an AVX2 capable CPU and OpenGL 3.3.
   You need a disc image of the USA release (SLUS-21452): a .iso, or a .bin with its .cue.
-  The European and Japanese discs cannot be the game disc. Their voices and text can be added: put their images
-  (.iso) in game\\ or in the discs\\ folder of your saves folder, then choose them in F2 > Languages.
+  The European and Japanese discs cannot be the game disc. Their voices and text can be added: in the launcher's
+  Languages tab, pick a language and give that disc's image (.iso). Or put their images in game\\ or in the discs\\
+  folder of your saves folder; F2 > Languages in the game switches them too.
 
 Before you start: check the download
   The release page gives the SHA-256 of {name}.zip. In PowerShell:

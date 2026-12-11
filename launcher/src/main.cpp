@@ -28,6 +28,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <cwctype>
 #include <filesystem>
 #include <fstream>
 #include <functional>
@@ -332,8 +333,28 @@ enum class Tab
 {
     Play,
     Settings,
+    Languages,
     Maintenance
 };
+
+// Valkyrie Profile 2's other releases, which add their text and voices to the USA game (bozo/native_language.cpp
+// knows them by the same boot files).
+struct LanguageInfo
+{
+    const char *code, *executable, *serial, *en, *fr;
+};
+static const LanguageInfo kLanguages[] = {
+    {"fr", "SLES_546.45", "SLES-54645", "French", "français"},   {"de", "SLES_546.46", "SLES-54646", "German", "allemand"},
+    {"it", "SLES_546.47", "SLES-54647", "Italian", "italien"},   {"es", "SLES_546.48", "SLES-54648", "Spanish", "espagnol"},
+    {"ja", "SLPM_664.19", "SLPM-66419", "Japanese", "japonais"},
+};
+static const LanguageInfo *languageInfo(const std::string &code)
+{
+    for (const LanguageInfo &l : kLanguages)
+        if (code == l.code)
+            return &l;
+    return nullptr;
+}
 
 enum class Phase
 {
@@ -475,6 +496,182 @@ struct App
         phase = !missingPart.empty() ? Phase::Incomplete : cfg.disc.empty() ? Phase::Welcome : Phase::Ready;
         readStamps();
         cleanUpdateLeftovers();
+    }
+
+    // -- languages (the game's language.ini: voices=, text=, disc= lines; bozo/native_language.cpp)
+
+    struct LanguageDiscFile
+    {
+        std::string code, path;
+        bool named = false; // a disc= line (chosen here), not one found in a folder
+    };
+    std::vector<LanguageDiscFile> languageDiscs;
+    std::string voices = "en", text = "en", languageError, languageErrorDetail;
+    bool languagesRead = false, languagesSaved = false;
+
+    std::string languageIni() const { return plat::str(plat::path(p.user) / L"language.ini"); }
+
+    // The release an image is, by the boot file SYSTEM.CNF names (in the disc's first sectors), as the game does.
+    static std::string identifyLanguage(const std::string &file)
+    {
+        std::ifstream in(plat::path(file), std::ios::binary);
+        std::string head(0x300000, '\0');
+        in.read(head.data(), static_cast<std::streamsize>(head.size()));
+        head.resize(static_cast<size_t>(in.gcount()));
+        const size_t boot = head.find("BOOT2");
+        if (boot == std::string::npos)
+            return {};
+        const std::string line = head.substr(boot, 48);
+        for (const LanguageInfo &l : kLanguages)
+            if (line.find(l.executable) != std::string::npos)
+                return l.code;
+        return line.find("SLUS_214.52") != std::string::npos ? "usa" : "";
+    }
+
+    const LanguageDiscFile *languageDisc(const std::string &code) const
+    {
+        for (const LanguageDiscFile &d : languageDiscs)
+            if (d.code == code)
+                return &d;
+        return nullptr;
+    }
+
+    // language.ini, then the folders the game looks in (the game folder, discs\ in the user folder).
+    void readLanguages()
+    {
+        languagesRead = true;
+        languageDiscs.clear();
+        voices = text = "en";
+        std::ifstream in(plat::path(languageIni()));
+        std::string line;
+        while (std::getline(in, line))
+        {
+            if (!line.empty() && line.back() == '\r')
+                line.pop_back();
+            if (line.rfind("voices=", 0) == 0)
+                voices = line.substr(7);
+            else if (line.rfind("text=", 0) == 0)
+                text = line.substr(5);
+            else if (line.rfind("disc=", 0) == 0 && line.size() > 5)
+            {
+                const std::string code = identifyLanguage(line.substr(5));
+                if (languageInfo(code) && !languageDisc(code))
+                    languageDiscs.push_back({code, line.substr(5), true});
+            }
+        }
+        for (const fs::path &folder : {plat::path(p.game), plat::path(p.user) / L"discs"})
+        {
+            std::error_code ec;
+            for (const auto &entry : fs::directory_iterator(folder, ec))
+            {
+                std::wstring ext = entry.path().extension().wstring();
+                for (wchar_t &c : ext)
+                    c = static_cast<wchar_t>(std::towlower(c));
+                if (ext != L".iso" || !entry.is_regular_file(ec))
+                    continue;
+                const std::string file = plat::str(entry.path());
+                const std::string code = identifyLanguage(file);
+                if (languageInfo(code) && !languageDisc(code))
+                    languageDiscs.push_back({code, file, false});
+            }
+        }
+        if (voices != "ja" || !languageDisc("ja"))
+            voices = "en";
+        if (!languageDisc(text))
+            text = "en";
+    }
+
+    void saveLanguages()
+    {
+        std::string out = "# VP2 languages from your other discs: next to the USA disc, in discs\\ here, or named by disc= lines (the launcher's\n"
+                          "# Languages tab writes them).\nvoices=" + voices + "\ntext=" + text + "\n";
+        for (const LanguageDiscFile &d : languageDiscs)
+            if (d.named)
+                out += "disc=" + d.path + "\n";
+        std::error_code ec;
+        fs::create_directories(plat::path(p.user), ec);
+        std::ofstream f(plat::path(languageIni()), std::ios::binary | std::ios::trunc);
+        f << out;
+        languagesSaved = static_cast<bool>(f);
+    }
+
+    // A disc image the player chose (or a test names): kept when it is one of the other releases. False with a message
+    // otherwise; `wanted` (a language code, or empty) is the release asked for.
+    bool addLanguageDisc(const std::string &file, const std::string &wanted)
+    {
+        languageError.clear();
+        languageErrorDetail = file;
+        std::wstring ext = plat::path(file).extension().wstring();
+        for (wchar_t &c : ext)
+            c = static_cast<wchar_t>(std::towlower(c));
+        if (ext != L".iso")
+        {
+            languageError = L("The game reads these discs as .iso images only (not .bin/.cue).",
+                              "Le jeu ne lit ces disques qu'en image .iso (pas .bin/.cue).");
+            return false;
+        }
+        const std::string code = identifyLanguage(file);
+        const LanguageInfo *info = languageInfo(code);
+        if (code == "usa")
+            languageError = L("This is the USA disc: the game's own languages are already there.",
+                              "C'est le disque américain : ses langues sont déjà celles du jeu.");
+        else if (!info)
+            languageError = L("This image is not one of Valkyrie Profile 2: Silmeria's European or Japanese discs.",
+                              "Cette image n'est pas un des disques européens ou japonais de Valkyrie Profile 2: Silmeria.");
+        if (!info)
+            return false;
+        languageDiscs.erase(std::remove_if(languageDiscs.begin(), languageDiscs.end(),
+                                           [&](const LanguageDiscFile &d) { return d.code == code && d.named; }),
+                            languageDiscs.end());
+        if (!languageDisc(code))
+            languageDiscs.push_back({code, file, true});
+        if (!wanted.empty() && wanted != code)
+        {
+            const LanguageInfo *w = languageInfo(wanted);
+            char buf[256];
+            std::snprintf(buf, sizeof(buf), L("This is the %s disc (kept), not the %s one.", "C'est le disque %s (gardé), pas le %s."),
+                          g_fr ? info->fr : info->en, w ? (g_fr ? w->fr : w->en) : "?");
+            languageError = buf;
+            saveLanguages();
+            return false;
+        }
+        languageErrorDetail.clear();
+        return true;
+    }
+
+    // Text or voices in a language; without its disc yet, the player is asked for it first.
+    void chooseLanguage(bool forVoices, const std::string &code)
+    {
+        languageError.clear();
+        languageErrorDetail.clear();
+        if (code != "en" && !languageDisc(code))
+        {
+            const LanguageInfo *info = languageInfo(code);
+            char title[200];
+            std::snprintf(title, sizeof(title), L("Select your %s disc image (%s)", "Choisir l'image du disque %s (%s)"),
+                          g_fr ? info->fr : info->en, info->serial);
+            const std::string file = plat::pickDiscImage(win::nativeHandle(), title, L("Disc images", "Images disque"),
+                                                         L("All files", "Tous les fichiers"));
+            if (file.empty() || !addLanguageDisc(file, code))
+                return;
+        }
+        (forVoices ? voices : text) = code;
+        saveLanguages();
+    }
+
+    void removeLanguageDisc(const std::string &code)
+    {
+        languageDiscs.erase(std::remove_if(languageDiscs.begin(), languageDiscs.end(),
+                                           [&](const LanguageDiscFile &d) { return d.code == code && d.named; }),
+                            languageDiscs.end());
+        if (!languageDisc(code))
+        {
+            if (voices == code)
+                voices = "en";
+            if (text == code)
+                text = "en";
+        }
+        saveLanguages();
     }
 
     // -- updates
@@ -960,12 +1157,12 @@ static void drawHeader(App &app, float W)
         }
         return;
     }
-    const char *names[3] = {L("Play", "Jouer"), L("Settings", "Réglages"), L("Maintenance", "Maintenance")};
+    const char *names[4] = {L("Play", "Jouer"), L("Settings", "Réglages"), L("Languages", "Langues"), L("Maintenance", "Maintenance")};
     float total = 0;
     for (const char *n : names)
         total += ui::measure(n, 17).x + S(30) + S(8);
     ImGui::SetCursorScreenPos(ImVec2(W - gutter - total, S(30)));
-    for (int i = 0; i < 3; ++i)
+    for (int i = 0; i < 4; ++i)
     {
         if (i)
             ImGui::SameLine(0, S(8));
@@ -1443,6 +1640,124 @@ static void drawSettings(App &app, float inner)
     (void)inner;
 }
 
+static void drawLanguages(App &app, float inner)
+{
+    if (!app.languagesRead)
+        app.readLanguages();
+    heading(L("Languages", "Langues"));
+    gap(2);
+    ui::textWrapped(L("Your European and Japanese discs of the game add their text and voices: pick a language, and give "
+                      "that disc's image (.iso) once. Used from the game's next start (F2 > Languages in the game too).",
+                      "Vos disques européens et japonais du jeu ajoutent leurs textes et voix : choisissez une langue, et donnez "
+                      "une fois l'image (.iso) de ce disque. Utilisé dès le prochain démarrage du jeu (F2 > Langues en jeu aussi)."),
+                    17, ui::color::inkDim);
+    gap(6);
+    ui::text(L("Text and menus", "Textes et menus"), 17, ui::color::inkFaint);
+    static const char *textNames[6][2] = {{"en", "English"}, {"fr", "Français"}, {"de", "Deutsch"},
+                                          {"it", "Italiano"}, {"es", "Español"}, {"ja", "Japanese"}};
+    for (int i = 0; i < 6; ++i)
+    {
+        if (i)
+            ImGui::SameLine(0, S(8));
+        char id[64];
+        const char *name = i == 5 ? L("Japanese", "Japonais") : textNames[i][1];
+        std::snprintf(id, sizeof(id), "%s%s##text-%s", name, i && !app.languageDisc(textNames[i][0]) ? " \xE2\x80\xA6" : "",
+                      textNames[i][0]);
+        if (ui::pill(id, app.text == textNames[i][0], 18) && app.text != textNames[i][0])
+            app.chooseLanguage(false, textNames[i][0]);
+    }
+    gap(4);
+    ui::text(L("Voices", "Voix"), 17, ui::color::inkFaint);
+    if (ui::pill(L("English##voices-en", "Anglais##voices-en"), app.voices == "en", 18) && app.voices != "en")
+        app.chooseLanguage(true, "en");
+    ImGui::SameLine(0, S(8));
+    char jaId[96];
+    std::snprintf(jaId, sizeof(jaId), "%s%s##voices-ja", L("Japanese, lip sync included", "Japonais, synchro labiale incluse"),
+                  app.languageDisc("ja") ? "" : " \xE2\x80\xA6");
+    if (ui::pill(jaId, app.voices == "ja", 18) && app.voices != "ja")
+        app.chooseLanguage(true, "ja");
+    gap(2);
+    // "Your discs", with the button to add one on the same line; then one short line per disc (five at most).
+    const float titleY = ImGui::GetCursorPosY();
+    ui::text(L("Your discs", "Vos disques"), 17, ui::color::inkFaint);
+    const char *addLabel = L("Add a disc image\xE2\x80\xA6##adddisc", "Ajouter une image disque\xE2\x80\xA6##adddisc");
+    ImGui::SameLine(0, S(16));
+    ImGui::SetCursorPosY(titleY - S(6));
+    if (ui::pill(addLabel, false, 15))
+    {
+        const std::string file = plat::pickDiscImage(win::nativeHandle(), L("Select a European or Japanese disc image",
+                                                                            "Choisir une image disque européenne ou japonaise"),
+                                                     L("Disc images", "Images disque"), L("All files", "Tous les fichiers"));
+        if (!file.empty() && app.addLanguageDisc(file, ""))
+            app.saveLanguages();
+    }
+    ImGui::SetCursorPosY(titleY + S(30));
+    if (app.languageDiscs.empty())
+        ui::text(L("None yet: the USA disc's English only.", "Aucun pour l'instant : l'anglais du disque américain seulement."), 16,
+                 ui::color::inkDim);
+    // Two columns, one line a disc: its language and file (shortened to fit), then Remove (the ones chosen here).
+    std::string remove;
+    const ImVec2 origin = ImGui::GetCursorScreenPos();
+    const float colW = inner / 2, rowH = S(26);
+    ImDrawList *dl = ImGui::GetWindowDrawList();
+    for (size_t i = 0; i < app.languageDiscs.size(); ++i)
+    {
+        const App::LanguageDiscFile &d = app.languageDiscs[i];
+        const LanguageInfo *info = languageInfo(d.code);
+        const ImVec2 at(origin.x + (i % 2) * colW, origin.y + (i / 2) * rowH);
+        const char *removeLabel = L("Remove", "Retirer");
+        const float removeW = d.named ? ui::measure(removeLabel, 14).x + S(14) : 0;
+        std::string label = std::string(g_fr ? info->fr : info->en) + "  \xC2\xB7  ";
+        const float room = colW - S(16) - removeW - ui::measure(label.c_str(), 16).x;
+        std::string file = fileName(d.path) + (d.named ? "" : L(" (folder)", " (dossier)"));
+        if (ui::measure(file.c_str(), 16).x > room)
+        {
+            while (!file.empty() && ui::measure((file + "\xE2\x80\xA6").c_str(), 16).x > room)
+            {
+                file.pop_back();
+                while (!file.empty() && (static_cast<unsigned char>(file.back()) & 0xC0) == 0x80)
+                    file.pop_back();
+                if (!file.empty() && static_cast<unsigned char>(file.back()) >= 0xC0)
+                    file.pop_back();
+            }
+            file += "\xE2\x80\xA6";
+        }
+        label += file;
+        dl->AddText(ui::fonts.text, S(16), at, ui::rgba(d.named ? ui::color::ink : ui::color::inkDim), label.c_str());
+        if (d.named)
+        {
+            const float lx = at.x + ui::measure(label.c_str(), 16).x + S(14);
+            ImGui::SetCursorScreenPos(ImVec2(lx, at.y + S(1)));
+            ImGui::PushID(static_cast<int>(i));
+            const ImVec2 sz = ui::measure(removeLabel, 14);
+            if (ImGui::InvisibleButton("remove", ImVec2(sz.x, S(20))))
+                remove = d.code;
+            const bool hover = ImGui::IsItemHovered();
+            ImGui::PopID();
+            dl->AddText(ui::fonts.text, S(14), ImVec2(lx, at.y + S(2)), ui::rgba(hover ? ui::color::early : ui::color::link), removeLabel);
+            if (hover)
+                ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+        }
+    }
+    ImGui::SetCursorScreenPos(ImVec2(origin.x, origin.y + ((app.languageDiscs.size() + 1) / 2) * rowH));
+    ImGui::Dummy(ImVec2(inner, 0));
+    if (!remove.empty())
+        app.removeLanguageDisc(remove);
+    // One line (the card has no room for a box under five discs): the message, then the file it is about.
+    if (!app.languageError.empty())
+    {
+        gap(4);
+        const std::string message = app.languageError + (app.languageErrorDetail.empty() ? "" : "  " + fileName(app.languageErrorDetail));
+        ui::textWrapped(message.c_str(), 16, ui::color::early);
+    }
+    else if (app.languagesSaved)
+    {
+        gap(4);
+        ui::text(L("Saved. The game uses it the next time it starts.", "Enregistré. Le jeu l'utilisera au prochain démarrage."), 16,
+                 ui::color::good);
+    }
+}
+
 static void drawMaintenance(App &app, float inner)
 {
     heading(L("Maintenance", "Maintenance"));
@@ -1541,6 +1856,8 @@ static void drawFrame(App &app)
     default:
         if (app.tab == Tab::Settings)
             drawSettings(app, inner);
+        else if (app.tab == Tab::Languages)
+            drawLanguages(app, inner);
         else if (app.tab == Tab::Maintenance)
             drawMaintenance(app, inner);
         else if (app.phase == Phase::Building)
@@ -1674,6 +1991,7 @@ static void drawFrame(App &app)
 struct Selftest
 {
     std::string iso, shots, wrong;
+    std::vector<std::string> languageDiscFiles; // --language-disc
     bool errorDemo = false, cancel = false, screensOnly = false, rebuildTest = false;
     bool failed = false;
     double playSeconds = 40, crashSeconds = 0;
@@ -1728,6 +2046,8 @@ struct Selftest
         steps.push_back(shot("s1-play", 0.5));
         steps.push_back({"settings", [](App &app, double) { app.tab = Tab::Settings; return true; }});
         steps.push_back(shot("s2-settings"));
+        addLanguageShots("s2b-languages", "s2c-languages-discs", "s2d-languages-fr");
+        steps.push_back({"settings again", [](App &app, double) { app.tab = Tab::Settings; return true; }});
         steps.push_back({"maintenance", [](App &app, double) { app.tab = Tab::Maintenance; return true; }});
         steps.push_back(shot("s3-maintenance"));
         steps.push_back({"french", [](App &app, double) { g_fr = true; app.tab = Tab::Play; return true; }});
@@ -1752,6 +2072,32 @@ struct Selftest
                              app.quit = true;
                              return true;
                          }});
+    }
+
+    // The Languages tab: empty, then with the discs --language-disc names (French text and Japanese voices chosen).
+    void addLanguageShots(const char *empty, const char *filled, const char *french)
+    {
+        steps.push_back({"languages", [](App &app, double) { app.tab = Tab::Languages; app.readLanguages(); return true; }});
+        steps.push_back(shot(empty));
+        if (languageDiscFiles.empty())
+            return;
+        steps.push_back({"add the language discs", [this](App &app, double)
+                         {
+                             for (const std::string &file : languageDiscFiles)
+                                 say("language disc %s: %s", file, app.addLanguageDisc(file, "") ? "ok" : app.languageError);
+                             if (app.languageDisc("fr"))
+                                 app.text = "fr";
+                             if (app.languageDisc("ja"))
+                                 app.voices = "ja";
+                             app.saveLanguages();
+                             app.readLanguages(); // back from the file, as the game reads it
+                             say("language.ini: %s", "text " + app.text + ", voices " + app.voices + ", " + std::to_string(app.languageDiscs.size()) + " discs");
+                             return true;
+                         }});
+        steps.push_back(shot(filled));
+        steps.push_back({"french languages", [](App &, double) { g_fr = true; return true; }});
+        steps.push_back(shot(french));
+        steps.push_back({"english", [](App &app, double) { g_fr = false; app.tab = Tab::Play; return true; }});
     }
 
     // --rebuild-test: the game folder was built from an older release (an update unzipped over it). Play must build
@@ -1956,6 +2302,7 @@ struct Selftest
                              return true;
                          }});
         steps.push_back(shot("11-settings-saved"));
+        addLanguageShots("11b-languages", "11c-languages-discs", "11d-languages-fr");
         steps.push_back({"maintenance", [](App &app, double) { app.tab = Tab::Maintenance; return true; }});
         steps.push_back(shot("12-maintenance"));
         steps.push_back({"french", [](App &app, double) { g_fr = true; app.tab = Tab::Play; return true; }});
@@ -2149,6 +2496,7 @@ static int selfCheck(const std::string &release, const std::string &file, const 
 int main(int argc, char **argv)
 {
     std::string release, selftestIso, shots, wrong;
+    std::vector<std::string> languageDiscFiles;
     bool errorDemo = false, cancel = false, screensOnly = false, rebuildTest = false;
     double playSeconds = 40, crashSeconds = 0;
     float uiScale = 0;
@@ -2182,6 +2530,8 @@ int main(int argc, char **argv)
             g_offscreen = true;
             win::setOffscreen(true);
         }
+        else if (a == "--language-disc") // a test: an other release's disc image added on the Languages tab
+            languageDiscFiles.push_back(next());
         else if (a == "--screens")
             screensOnly = true;
         else if (a == "--rebuild-test") // a built game whose built_from.ini is an older release's: Play rebuilds, then plays
@@ -2241,6 +2591,7 @@ int main(int argc, char **argv)
         test.playSeconds = playSeconds;
         test.crashSeconds = crashSeconds;
         test.screensOnly = screensOnly;
+        test.languageDiscFiles = languageDiscFiles;
         test.rebuildTest = rebuildTest;
 #ifdef _WIN32
         test.log = _wfopen((plat::path(test.shots) / L"selftest.log").c_str(), L"w");

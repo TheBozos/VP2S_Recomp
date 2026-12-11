@@ -1878,8 +1878,11 @@ int main(int argc,char **argv) {
         // The other regions' discs next to the USA one (or in the user folder's discs\) offer their languages; the
         // player's choice is kept in language.ini. Test runs use none (VP2S_VOICE_DISC names one).
         if(!hiddenWindow && !bozo::app::userDirectory().empty()){
-            vp2s::findLanguageDiscs({std::filesystem::absolute(options.iso).parent_path(),bozo::app::userDirectory()/"discs"});
+            vp2s::findLanguageDiscs({std::filesystem::absolute(options.iso).parent_path(),bozo::app::userDirectory()/"discs"},
+                vp2s::languageDiscFiles(bozo::app::userDirectory()/"language.ini"));
             vp2s::loadLanguageSettings(bozo::app::userDirectory()/"language.ini");}
+        else if(const char *ini=VP2S_ENV("VP2S_LANGUAGE_INI")){   // tests: a language.ini of their own (its disc= lines)
+            vp2s::findLanguageDiscs({},vp2s::languageDiscFiles(ini));vp2s::loadLanguageSettings(ini);}
         else if(const char *folder=VP2S_ENV("VP2S_LANGUAGE_FOLDER"))vp2s::findLanguageDiscs({folder});   // tests: no language.ini
     }
 #endif
@@ -2172,7 +2175,7 @@ int main(int argc,char **argv) {
                 ImGui::TextUnformatted("Voices");
                 if(ImGui::RadioButton("English",voices==0))vp2s::setVoiceLanguage("en");
                 if(vp2s::japaneseVoicesOffered()){ImGui::SameLine();if(ImGui::RadioButton("Japanese (lip sync included)",voices==1))vp2s::setVoiceLanguage("ja");}
-                else ImGui::TextDisabled("Japanese voices: add the Japanese disc next to the USA one.");
+                else ImGui::TextDisabled("Japanese voices: add the Japanese disc (the launcher's Languages tab).");
                 ImGui::TextDisabled("A line already playing finishes in its language.");
                 ImGui::Separator();
                 ImGui::TextUnformatted("Text");
@@ -2180,7 +2183,7 @@ int main(int argc,char **argv) {
                 if(ImGui::RadioButton("English##text",text=="en"))vp2s::setTextLanguage("en");
                 for(const auto *d:vp2s::textLanguagesOffered()){ImGui::SameLine();
                     if(ImGui::RadioButton((d->name+"##text").c_str(),text==d->code))vp2s::setTextLanguage(d->code);}
-                if(vp2s::textLanguagesOffered().empty())ImGui::TextDisabled("Other text: add a European disc next to the USA one.");
+                if(vp2s::textLanguagesOffered().empty())ImGui::TextDisabled("Other text: add a European disc (the launcher's Languages tab).");
                 ImGui::TextDisabled("The text changes from the next start of the game.");});
             // F2 > Cheats: applied on the game's thread by the native sites (bozo/native_cheats.cpp).
             // The camp menu's Cheats entry is on in the window unless VP2S_CHEAT_MENU says otherwise.

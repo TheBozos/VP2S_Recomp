@@ -18,13 +18,14 @@ decryption key included.
 - Holds 60 frames a second, with optional frame interpolation above 60 (frame rate: monitor's refresh, 120, 144).
 - Widescreen 16:9 with the interface anchored to the sides, render scale up to 4x, MSAA, texture smoothing.
 - Controllers and keyboard, memory cards (two slots), save states, fast forward.
-- Japanese voices and European text from your other discs: their images (.iso) in the game folder or in `discs\` in
-  the saves folder.
+- Japanese voices and European text from your other discs: the launcher's Languages tab asks for each disc's image
+  (.iso) when you pick its language (or put the images in the game folder, or in `discs\` in the saves folder).
 - F2 opens the settings: controls, video, languages and cheats (HP, money, items, EXP, Einherjar, Soul Crush gauge).
 
 ### Building it
 - **VP2S Launcher.exe**, The Bozos' launcher (the one our other ports ship): checks your disc image, builds the game
-  with progress and time left, plays it, sets the window, and finds and installs updates. English and French.
+  with progress and time left, plays it, sets the window, adds your other discs' text and voices (Languages tab),
+  and finds and installs updates. English and French.
 - `tools/vp2s_build.py` builds the game from the disc image with the bundled kit (GCC, CMake, Ninja, FFmpeg, Python),
   offline, resumable; the launcher runs it, RecompLauncher runs it through `recomplauncher.json`, and `Build VP2S.cmd`
   runs it without a launcher.

@@ -28,8 +28,11 @@ const std::vector<uint16_t> &voiceBankFiles();
 struct LanguageDisc{std::string path,code,name,executable;};
 // The language of an image (by SYSTEM.CNF's boot file), or nullopt-like empty code if it is not another VP2 disc.
 LanguageDisc identifyLanguageDisc(const std::filesystem::path &image);
-// Looks for the other discs (*.iso) in `folders`; the ones found are kept for the menus.
-void findLanguageDiscs(const std::vector<std::filesystem::path> &folders);
+// Looks for the other discs (*.iso) in `folders`, and takes `files` (images named one by one: language.ini's disc=
+// lines, which the launcher writes); the ones found are kept for the menus.
+void findLanguageDiscs(const std::vector<std::filesystem::path> &folders,const std::vector<std::filesystem::path> &files={});
+// language.ini's disc= lines (the images the player chose, anywhere): kept when the file is written again.
+std::vector<std::filesystem::path> languageDiscFiles(const std::filesystem::path &settings);
 const std::vector<LanguageDisc> &languageDiscs();
 const LanguageDisc *languageDisc(const std::string &code);
 

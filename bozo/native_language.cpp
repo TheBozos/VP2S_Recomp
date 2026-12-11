@@ -65,11 +65,15 @@ namespace {
 std::vector<LanguageDisc> found;
 std::filesystem::path settingsFile;
 std::string voiceCode="en",textCode="en";   // under chosenLock
+std::vector<std::filesystem::path> namedDiscs;   // language.ini's disc= lines, written back as they were
 void saveLanguageSettings(){
     if(settingsFile.empty())return;
     std::ofstream out(settingsFile);
-    out<<"# VP2 languages from your other discs (put them next to the USA disc).\nvoices="<<voiceLanguage()<<"\ntext="<<textLanguage()<<"\n";
+    out<<"# VP2 languages from your other discs: next to the USA disc, in discs\\ here, or named by disc= lines (the launcher's\n"
+         "# Languages tab writes them).\nvoices="<<voiceLanguage()<<"\ntext="<<textLanguage()<<"\n";
+    for(const auto &d:namedDiscs)out<<"disc="<<d.string()<<"\n";
 }
+std::string trimmed(std::string v){while(!v.empty() && (v.back()=='\r' || v.back()==' '))v.pop_back();return v;}
 }
 
 LanguageDisc identifyLanguageDisc(const std::filesystem::path &image){
@@ -84,8 +88,24 @@ LanguageDisc identifyLanguageDisc(const std::filesystem::path &image){
     return {};
 }
 
-void findLanguageDiscs(const std::vector<std::filesystem::path> &folders){
-    found.clear();std::error_code error;
+std::vector<std::filesystem::path> languageDiscFiles(const std::filesystem::path &settings){
+    std::ifstream in(settings);std::string line;std::vector<std::filesystem::path> files;
+    while(std::getline(in,line))if(line.rfind("disc=",0)==0){
+        const auto value=trimmed(line.substr(5));
+        if(!value.empty())files.push_back(std::filesystem::path(value));}
+    return files;
+}
+
+void findLanguageDiscs(const std::vector<std::filesystem::path> &folders,const std::vector<std::filesystem::path> &files){
+    found.clear();namedDiscs=files;std::error_code error;
+    // The images named one by one first: the player's own choice wins over one lying in a folder.
+    for(const auto &file:files){
+        if(!std::filesystem::is_regular_file(file,error)){std::fprintf(stderr,"[vp2s:language] no disc at %s\n",file.string().c_str());continue;}
+        auto disc=identifyLanguageDisc(file);
+        if(disc.code.empty() || languageDisc(disc.code))continue;
+        std::fprintf(stderr,"[vp2s:language] %s disc: %s\n",disc.name.c_str(),disc.path.c_str());
+        found.push_back(std::move(disc));
+    }
     for(const auto &folder:folders)for(const auto &entry:std::filesystem::directory_iterator(folder,error)){
         if(!entry.is_regular_file(error))continue;
         auto ext=entry.path().extension().string();for(auto &c:ext)c=char(std::tolower(static_cast<unsigned char>(c)));
@@ -127,9 +147,8 @@ void setTextLanguage(const std::string &code){
 }
 void loadLanguageSettings(const std::filesystem::path &file){
     std::ifstream in(file);std::string line,voices="en",text="en";
-    const auto trim=[](std::string v){while(!v.empty() && (v.back()=='\r' || v.back()==' '))v.pop_back();return v;};
-    while(std::getline(in,line)){if(line.rfind("voices=",0)==0)voices=trim(line.substr(7));
-        else if(line.rfind("text=",0)==0)text=trim(line.substr(5));}
+    while(std::getline(in,line)){if(line.rfind("voices=",0)==0)voices=trimmed(line.substr(7));
+        else if(line.rfind("text=",0)==0)text=trimmed(line.substr(5));}
     settingsFile.clear();setVoiceLanguage(voices);setTextLanguage(text);settingsFile=file;   // applied, not written back
     // The text is laid from the start only (the system font is read at boot): the choice read now is this run's.
     if(const auto *disc=languageDisc(textLanguage()))setTextDisc(disc->path);

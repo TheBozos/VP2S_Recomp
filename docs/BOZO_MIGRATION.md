@@ -3068,7 +3068,9 @@ Spanish; SLPM_664.19 Japanese (the "Japan, Korea" disc: Japanese dub only, no Ko
   re-laid). Verified on event 470: the first line matches the Japanese bank's (0.62 normalised) in the recording, the
   USA line in the USA run (0.26 against 0.10).
 - Menus, only with an add-on disc found: Settings gets a **Language** tab before Quit (Voices: English / Japanese); F2 >
-  Languages. The choice is kept in `language.ini`. Tests: `VP2S_LANGUAGE_FOLDER=<dir>` (find discs, no ini),
+  Languages. The choice is kept in `language.ini`, whose `disc=<image>` lines name discs anywhere (VP2S Launcher's
+  Languages tab writes them, 2026-12-11). Tests: `VP2S_LANGUAGE_FOLDER=<dir>` (find discs, no ini),
+  `VP2S_LANGUAGE_INI=<file>` (a language.ini of the test's own, its disc= lines included),
   `VP2S_VOICE_DISC=<image>`, `VP2S_WINDOW_SOUND_FILE=<wav>` (the hidden window's sound), `VP2S_BOZO_TRACE_DISC_ANY`.
 
 ### Languages: text from the European discs (2026-12-09, user: "the swap (of the sub AND the dub)")

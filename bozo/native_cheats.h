@@ -16,6 +16,9 @@ struct NativeCheats {
     // Test sweeps only (VP2S_CHEAT_UNDYING=1, no menu entry): party battle records lose the incapacitating flags
     // 0x0002 / 0x0800 (statuses, battles 0x63 / 0xcb) and 0x0020 (fallen) each frame and get their HP back, so a battle runs on.
     std::atomic<bool> undying{false};
+    // Tests only (VP2S_CHEAT_SOUL_CRUSH=<value>, env, no menu entry): the battle's Soul Crush gauge kept at least at that
+    // value each frame (99: every hit opens a Soul Crush) and every weapon marked "Special Attack", so pad scripts reach Soul Crushes (sweeps of their effects).
+    std::atomic<int> soulCrush{-1};
     // Test sweeps only (VP2S_CHEAT_DEFEAT_ENEMIES=1, no menu entry): live enemies drop to 0 HP under their checksum, so
     // the game's own death check and victory flow run without the party having to reach them.
     std::atomic<bool> defeatEnemies{false};
@@ -49,6 +52,11 @@ constexpr uint32_t kInventory=0x35ec18,kItemTable=0x35ec08;
 // but a variable-length block earlier in the scene moves it (+cb28 from a dungeon map: field encounters), so it is
 // found by its class in +c000..+d800 (seen at +cb28, +cb88 and +cd68). Party units +34..+40, enemy units +44..+60 of the battle, each unit's record at
 // +818; the party's battle records also sit in four slots 0x44 after the battle pointer.
+// The Soul Crush gauge: a halfword 0x12 after the battle pointer in the scene, XOR e51f, 325 per point shown (32500 =
+// 100). Its owner [36d880] (the battle module's) points at it from +68 (+fa there) and guards it at +20: (gauge + its
+// +56) ^ 9ed7, 16 bits; the game reads 0 when that fails (37a18c). Found by RAM diffs of battle 0x18 frames showing 25,
+// 14, 25, 14, 0.
+constexpr uint32_t kSoulCrushGauge=0x12,kSoulCrushKey=0xe51f,kSoulCrushPerPoint=325,kSoulCrushOwner=0x36d880;
 constexpr uint32_t kBattleClass=0x16f7a0,kBattleSearchFrom=0xc000,kBattleSearchTo=0xd800,kPartySlots=0x44,kUnitRecord=0x818;
 }
 // At each frame's end (the game's thread, between frames): live party members in battle back to full HP, and a

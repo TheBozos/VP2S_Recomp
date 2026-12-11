@@ -15,6 +15,7 @@ NativeCheats &nativeCheats(){
         if(const char *v=VP2S_ENV("VP2S_CHEAT_WEAK_ENEMIES"))cheats.weakEnemies=v[0]=='1';
         if(const char *v=VP2S_ENV("VP2S_CHEAT_STRONG_PARTY"))cheats.strongParty=uint32_t(std::clamp(std::atol(v),0L,99999L));
         if(const char *v=VP2S_ENV("VP2S_CHEAT_UNDYING"))cheats.undying=v[0]=='1';
+        if(const char *v=VP2S_ENV("VP2S_CHEAT_SOUL_CRUSH"))cheats.soulCrush=std::clamp(std::atoi(v),0,100);
         if(const char *v=VP2S_ENV("VP2S_CHEAT_DEFEAT_ENEMIES")){cheats.defeatEnemies=v[0]=='1' || v[0]=='2';cheats.fellEnemies=v[0]=='2';}
         if(const char *v=VP2S_ENV("VP2S_CHEAT_MONEY"))cheats.setMoney=std::strtoll(v,nullptr,10);
         if(const char *v=VP2S_ENV("VP2S_CHEAT_MENU"))cheats.campEntry=v[0]=='1';
@@ -145,6 +146,31 @@ static void weakenEnemies(Runtime *rt,uint32_t target){
         auto *writable=rt->memory.hostPointer(record+0x62,2);std::memcpy(writable,&fallen,2);writeWord(rt,record+0x14,salt^(exp^(uint32_t(fallen)+extra)));
     }
 }
+// Soul Crush gauge floor (tests): Soul Crush opens ("Damnation") when a hit takes the gauge to 100 and each Soul Crush
+// lowers it again, so the floor is raised only when the gauge is below it: at 99 every hit opens the next one. A
+// gauge that fails its check reads 0 to the game and is raised too.
+static void raiseSoulCrush(Runtime *rt,uint32_t points){
+    // Soul Crush also needs a weapon marked "Special Attack" (item +2f bit 7), read when a battle builds the party (306500,
+    // its Soul Crush data loaded with it): every item is marked (only weapons are read), before battles start.
+    uint32_t table;
+    if(readWord(rt,party::kItemTable,table) && table>=0x100000 && table<0x2000000-0x2ef*0x38)
+        for(uint32_t id=0;id<0x2ef;++id)if(auto *e=rt->memory.hostPointer(table+id*0x38,0x38))e[0x2f]|=0x80;
+    const auto slot=battleSlot(rt);uint32_t owner,base;
+    if(!slot)return;
+    if(!readWord(rt,party::kSoulCrushOwner,owner) || !readWord(rt,owner+0x68,base) || base+0xfa!=slot+party::kSoulCrushGauge)return;
+    auto *gauge=rt->memory.hostPointer(base+0xfa,2);auto *check=rt->memory.hostPointer(owner+0x20,2);const auto *salt=rt->memory.hostPointer(owner+0x56,2);
+    if(!gauge || !check || !salt)return;
+    uint16_t raw,stored,s;std::memcpy(&raw,gauge,2);std::memcpy(&stored,check,2);std::memcpy(&s,salt,2);
+    const uint32_t floor=points*party::kSoulCrushPerPoint,now=uint16_t(raw^party::kSoulCrushKey);
+    const bool valid=uint16_t(uint16_t(raw+s)^0x9ed7)==stored;
+    // A Soul Crush lowers a full gauge to 80 or less: logged (VP2S_CHEAT_SOUL_CRUSH_TRACE=1) so sweeps can count them.
+    static const bool trace=VP2S_ENV("VP2S_CHEAT_SOUL_CRUSH_TRACE")!=nullptr;static uint32_t last=0;
+    if(trace && valid && last>=32500 && now<=26000 && now>0)std::fprintf(stderr,"[vp2s:cheats] soul crush: gauge %u -> %u\n",last/325,now/325);
+    last=valid?now:0;
+    if(valid && now>=floor)return;
+    const auto value=uint16_t(floor^party::kSoulCrushKey),guard=uint16_t(uint16_t(value+s)^0x9ed7);
+    std::memcpy(gauge,&value,2);std::memcpy(check,&guard,2);
+}
 void applyNativeCheats(Runtime *rt){
     if(!rt)return;
     applyMoney(rt);applyItems(rt);applyCampCheatsTable(rt);
@@ -157,6 +183,7 @@ void applyNativeCheats(Runtime *rt){
             const auto *flags=rt->memory.hostPointer(record+0x62,2);if(!flags)continue;uint16_t f;std::memcpy(&f,flags,2);f^=party::kFlagsKey;readWord(rt,record+0x10,hp);
             const uint32_t key=(uint32_t(f)<<16)^(hp^party::kHpKey);
             if(key!=last[i]){last[i]=key;std::fprintf(stderr,"[vp2s:party] update %llu member %u record %x flags %04x hp %u\n",(unsigned long long)frame,i,record,f,hp^party::kHpKey);}}}
+    if(const int gauge=nativeCheats().soulCrush;gauge>=0)raiseSoulCrush(rt,uint32_t(gauge));
     const uint32_t strong=nativeCheats().strongParty;
     const bool undying=nativeCheats().undying;
     if(!nativeCheats().infiniteHealth && !strong && !undying)return;

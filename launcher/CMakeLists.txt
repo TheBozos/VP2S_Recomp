@@ -5,8 +5,8 @@ project(VP2S_Launcher LANGUAGES C CXX)
 set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 
 # VP2S Launcher.exe: what a player double-clicks. It checks their disc image, runs tools/vp2s_build.py with the build
-# kit's Python, shows its progress, and starts the game. Adapted from DC_Recomp's launcher (The Bozos, MIT); Windows
-# only. Its own small project (the game's CMake needs the disc): SDL3 and Dear ImGui at the releases BozoEngine pins
+# kit's Python (the system's python3 on Linux: vp2s-launcher), shows its progress, and starts the game. Adapted from
+# DC_Recomp's launcher (The Bozos, MIT). Its own small project (the game's CMake needs the disc): SDL3 and Dear ImGui at the releases BozoEngine pins
 # (its runtime/CMakeLists.txt: the same archives and SHA-256), ImGui's own SDL3 and OpenGL 3 backends, BozoEngine's PNG
 # writer (the selftest's screenshots). A static GUI-subsystem exe that needs no DLL.
 #
@@ -116,21 +116,31 @@ set(LAUNCHER_OFL "${_font_dir}/OFL.txt")
 set(LAUNCHER_SOURCES src/main.cpp src/ui.cpp src/window.cpp src/build_model.cpp src/config.cpp
     "${LAUNCHER_BOZO_DIR}/runtime/render/png_write.cpp")
 
-if(NOT WIN32)
-    message(FATAL_ERROR "VP2S Launcher is Windows only")
-endif()
-set(LAUNCHER_ICON "${_icon}")
-set(LAUNCHER_MANIFEST "${CMAKE_CURRENT_SOURCE_DIR}/launcher.manifest")
-configure_file(launcher.rc.in "${CMAKE_BINARY_DIR}/launcher.rc" @ONLY)
-set_source_files_properties("${CMAKE_BINARY_DIR}/launcher.rc" PROPERTIES OBJECT_DEPENDS "${_icon};${LAUNCHER_EXO2};${LAUNCHER_MANIFEST}")
-enable_language(RC)
+if(WIN32)
+    set(LAUNCHER_ICON "${_icon}")
+    set(LAUNCHER_MANIFEST "${CMAKE_CURRENT_SOURCE_DIR}/launcher.manifest")
+    configure_file(launcher.rc.in "${CMAKE_BINARY_DIR}/launcher.rc" @ONLY)
+    set_source_files_properties("${CMAKE_BINARY_DIR}/launcher.rc" PROPERTIES OBJECT_DEPENDS "${_icon};${LAUNCHER_EXO2};${LAUNCHER_MANIFEST}")
+    enable_language(RC)
 
-add_executable(vp2s_launcher WIN32 ${LAUNCHER_SOURCES} src/platform_win.cpp "${CMAKE_BINARY_DIR}/launcher.rc")
-set_target_properties(vp2s_launcher PROPERTIES OUTPUT_NAME "VP2S Launcher")
-target_link_libraries(vp2s_launcher PRIVATE launcher_imgui comdlg32 shell32 ole32 winhttp)
-if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
-    # No DLL besides Windows' own: libstdc++, libgcc and winpthread linked in; no debug information.
-    target_link_options(vp2s_launcher PRIVATE -static -s)
+    add_executable(vp2s_launcher WIN32 ${LAUNCHER_SOURCES} src/platform_win.cpp "${CMAKE_BINARY_DIR}/launcher.rc")
+    set_target_properties(vp2s_launcher PROPERTIES OUTPUT_NAME "VP2S Launcher")
+    target_link_libraries(vp2s_launcher PRIVATE launcher_imgui comdlg32 shell32 ole32 winhttp)
+    if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+        # No DLL besides Windows' own: libstdc++, libgcc and winpthread linked in; no debug information.
+        target_link_options(vp2s_launcher PRIVATE -static -s)
+    endif()
+else()
+    # Linux: vp2s-launcher, the font and its licence assembled into the executable (.incbin), read back by
+    # plat::resource; libstdc++ and libgcc linked in.
+    add_executable(vp2s_launcher ${LAUNCHER_SOURCES} src/platform_linux.cpp)
+    set_target_properties(vp2s_launcher PROPERTIES OUTPUT_NAME "vp2s-launcher")
+    set_source_files_properties(src/platform_linux.cpp PROPERTIES
+        COMPILE_DEFINITIONS "DC_EXO2_FILE=\"${LAUNCHER_EXO2}\";DC_OFL_FILE=\"${LAUNCHER_OFL}\""
+        OBJECT_DEPENDS "${LAUNCHER_EXO2};${LAUNCHER_OFL}")
+    find_package(Threads REQUIRED)
+    target_link_libraries(vp2s_launcher PRIVATE launcher_imgui Threads::Threads ${CMAKE_DL_LIBS})
+    target_link_options(vp2s_launcher PRIVATE -static-libstdc++ -static-libgcc -s)
 endif()
 target_include_directories(vp2s_launcher PRIVATE "${LAUNCHER_BOZO_DIR}/runtime/include")
 target_compile_definitions(vp2s_launcher PRIVATE VP2S_VERSION="${LAUNCHER_VERSION}" VP2S_COMMIT="${LAUNCHER_COMMIT}")

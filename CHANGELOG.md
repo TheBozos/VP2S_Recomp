@@ -5,6 +5,14 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- **Linux**: `VP2S_Recomp-<version>-linux.tar.gz` with the same launcher built for Linux (`vp2s-launcher`), the code
+  and the SDL3 / Dear ImGui sources. The game is built with your system's GCC, CMake, Ninja, Python and FFmpeg;
+  "Prepare the game" names the packages to install when one is missing (Debian/Ubuntu, Fedora, Arch, openSUSE).
+  Saves and settings are in `~/.local/share/vp2s-bozoengine`. RecompLauncher installs the Linux download too.
+  Checked under WSL2 (Ubuntu 26.04, GCC 15): the same game memory as Windows over the bench scenes, 60 frames a
+  second. Not yet on Linux: a crash report when the game crashes (the launcher shows the exit code and the log).
+
 ## [0.1.0] - 2026-12-11
 
 The first release: Valkyrie Profile 2: Silmeria (USA, SLUS-21452) as a native PC game, built on your PC from your own

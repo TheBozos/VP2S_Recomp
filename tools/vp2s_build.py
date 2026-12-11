@@ -14,9 +14,10 @@ Nothing of the game comes with the code: every step reads the player's disc.
   convert   textures, meshes and the warp table (tools/vp2_texture_keys.py, vp2_textures.py, vp2_meshes.py,
             vp2_warps.py);
   build     BozoEngine recompiles every module to C++, the converted data is written, and the game is compiled
-            (tools/vp2_bozo.py --player: the kit's GCC, CMake, Ninja, FFmpeg and SDL3 / ImGui sources, offline);
+            (tools/vp2_bozo.py --player: the kit's GCC, CMake, Ninja, FFmpeg and SDL3 / ImGui sources, offline; on
+            Linux the system's compiler and FFmpeg, checked first, with the kit's SDL3 / ImGui sources);
   stage     <game>: vp2s-bozo.exe, data\\ (the converted data, hard links into the work folder), disc.iso,
-            "Play VP2S.cmd", built_from.ini and built_<version>.ini.
+            "Play VP2S.cmd" (Linux: vp2s-bozo, play_vp2s.sh), built_from.ini and built_<version>.ini.
 Each step is skipped when an earlier run finished it with the same inputs; --redo <step> runs it and the later ones
 again. The work folder <out> keeps the extracted files and the build (about 15 GB); the game folder about 4 GB more
 when it is on another drive (else links).
@@ -244,7 +245,8 @@ class Build:
                 tail = f.readlines()[-25:]
             sys.stderr.write(''.join(tail))
             raise BuildError('%s failed (exit %d); the full output is in %s'
-                             % (os.path.basename(cmd[min(1, len(cmd) - 1)]), code, self.log_path()))
+                             % (os.path.basename(next((c for c in cmd if str(c).endswith('.py')), cmd[0])), code,
+                                self.log_path()))
 
     def py(self, tool, *args, env=None, percent=None):
         self.run([sys.executable, '-X', 'utf8', os.path.join(TOOLS, tool)] + [str(a) for a in args],
@@ -463,6 +465,12 @@ class Build:
                      'start "" "%%~dp0%s" --window --iso "%%~dp0disc.iso" %%*' % (GAME_EXE + EXE), '']
             with open(os.path.join(self.game, 'Play VP2S.cmd'), 'w', newline='\r\n') as f:
                 f.write('\n'.join(lines))
+        else:
+            sh = os.path.join(self.game, 'play_vp2s.sh')
+            with open(sh, 'w', newline='\n') as f:
+                f.write('#!/bin/sh\n# Made by tools/vp2s_build.py: Valkyrie Profile 2: Silmeria, native PC port (BozoEngine).\n'
+                        'cd "$(dirname "$0")"\nexec ./%s --window --iso "$PWD/disc.iso" "$@"\n' % GAME_EXE)
+            os.chmod(sh, 0o755)
         with open(os.path.join(self.game, 'vp2s_build.json'), 'w') as f:
             json.dump({'built': time.strftime('%Y-%m-%d %H:%M:%S'), 'engine': 'BozoEngine', 'elf_sha1': ELF_SHA1,
                        'toolchain': self.find_toolchain(), 'kit': self.kit, 'exe': GAME_EXE + EXE}, f, indent=1)
@@ -496,6 +504,11 @@ class Build:
             f.write(body)
 
     def main(self):
+        if os.name != 'nt':
+            missing = linux_missing(self.args.toolchain)
+            if missing:
+                emit('ERROR', 'verify', linux_missing_message(missing))
+                return 1
         redo_from = STEPS.index(self.args.redo) if self.args.redo else len(STEPS)
         n = len(STEPS)
         dirty = ran = False
@@ -537,12 +550,82 @@ class Build:
                 emit('ERROR', step, '%s: %s (details in %s)' % (type(e).__name__, e, self.log_path()))
                 return 1
         self.write_built_from()
-        launcher = os.path.join(self.game, 'Play VP2S.cmd')
+        launcher = os.path.join(self.game, 'Play VP2S.cmd' if os.name == 'nt' else 'play_vp2s.sh')
         emit('INFO', 'total', '%.1f s' % (time.time() - total_start))
         emit('RESULT', self.game, launcher)
         if PROGRESS_LINES:
             print('progress 1 %s' % ('Ready to play' if ran else 'Already built'), flush=True)
         return 0
+
+
+# Linux: the build uses the system's compiler and libraries (no kit toolchain); before anything, what is missing is
+# named with the distribution's install command (the launcher shows it). The same list as DC_Recomp's dc_build.py.
+LINUX_TOOLS = ('gcc', 'g++', 'cmake', 'ninja', 'pkg-config')
+LINUX_MODULES = (('FFmpeg', ('libavcodec', 'libavutil')),
+                 ('X11 or Wayland', ('x11|wayland-client',)),
+                 ('OpenGL', ('gl|egl',)),
+                 ('PipeWire, PulseAudio or ALSA', ('libpipewire-0.3|libpulse|alsa',)))
+LINUX_X11_EXTENSIONS = ('xext', 'xcursor', 'xi', 'xfixes', 'xrandr', 'xscrnsaver', 'xtst')
+LINUX_PACKAGES = {
+    'debian': 'sudo apt install build-essential cmake ninja-build pkg-config python3 libavcodec-dev libavutil-dev '
+              'libx11-dev libxext-dev libxrandr-dev libxcursor-dev '
+              'libxi-dev libxss-dev libxtst-dev libxfixes-dev libxkbcommon-dev libwayland-dev libdecor-0-dev libegl-dev libgl-dev '
+              'libpipewire-0.3-dev libpulse-dev libasound2-dev libudev-dev',
+    'fedora': 'sudo dnf install gcc-c++ cmake ninja-build pkgconf python3 ffmpeg-free-devel libX11-devel libXext-devel '
+              'libXrandr-devel libXcursor-devel libXi-devel libXScrnSaver-devel libXtst-devel libXfixes-devel libxkbcommon-devel wayland-devel '
+              'libdecor-devel mesa-libEGL-devel mesa-libGL-devel pipewire-devel pulseaudio-libs-devel alsa-lib-devel '
+              'systemd-devel',
+    'arch': 'sudo pacman -S --needed base-devel cmake ninja pkgconf python ffmpeg libx11 libxext libxrandr libxcursor '
+            'libxi libxss libxtst libxfixes libxkbcommon wayland libdecor mesa libpipewire libpulse alsa-lib',
+    'suse': 'sudo zypper install gcc-c++ cmake ninja pkg-config python3 ffmpeg-7-libavcodec-devel '
+            'ffmpeg-7-libavutil-devel '
+            'libX11-devel libXext-devel libXrandr-devel libXcursor-devel libXi-devel libXss-devel libXtst-devel libXfixes-devel libxkbcommon-devel '
+            'wayland-devel libdecor-devel Mesa-libEGL-devel Mesa-libGL-devel pipewire-devel libpulse-devel '
+            'alsa-devel systemd-devel',
+}
+
+
+def linux_family():
+    try:
+        with open('/etc/os-release', encoding='utf-8') as f:
+            fields = dict(l.rstrip('\n').split('=', 1) for l in f if '=' in l)
+    except OSError:
+        return None
+    ids = ' '.join(fields.get(k, '').strip('"') for k in ('ID', 'ID_LIKE')).split()
+    for family, names in (('debian', ('debian', 'ubuntu')), ('fedora', ('fedora', 'rhel', 'centos')),
+                          ('arch', ('arch', 'archlinux')), ('suse', ('suse', 'opensuse'))):
+        if any(i in names or i.startswith('opensuse') and family == 'suse' for i in ids):
+            return family
+    return None
+
+
+def linux_missing(toolchain=None):
+    """What the Linux build needs and this system lacks: tools on the PATH and pkg-config modules."""
+    missing = []
+    if not toolchain:
+        missing += [t for t in LINUX_TOOLS if not shutil.which(t)]
+    elif not shutil.which('pkg-config'):
+        missing.append('pkg-config')
+    if shutil.which('pkg-config'):
+        for what, modules in LINUX_MODULES:
+            lacking = [m for m in modules if not any(
+                subprocess.run(['pkg-config', '--exists', alt]).returncode == 0 for alt in m.split('|'))]
+            if lacking:
+                missing.append('%s (%s)' % (what, ', '.join(m.replace('|', ' or ') for m in lacking)))
+        if subprocess.run(['pkg-config', '--exists', 'x11']).returncode == 0:
+            lacking = [m for m in LINUX_X11_EXTENSIONS if subprocess.run(['pkg-config', '--exists', m]).returncode != 0]
+            if lacking:
+                missing.append('X11 extensions (%s)' % ', '.join(lacking))
+    return missing
+
+
+def linux_missing_message(missing):
+    family = linux_family()
+    install = LINUX_PACKAGES.get(family)
+    return ('the build needs %s. %s' % (', '.join(missing),
+            'Install them with: %s' % install if install else
+            'Install your distribution\'s packages for them (GCC, CMake, Ninja, pkg-config, the FFmpeg, X11, Wayland, '
+            'OpenGL and audio development files); on Debian or Ubuntu: %s' % LINUX_PACKAGES['debian']))
 
 
 def wrong_disc(boot, src):

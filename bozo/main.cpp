@@ -2276,7 +2276,13 @@ int main(int argc,char **argv) {
                 if(!last.empty())ImGui::TextUnformatted(last.c_str());
             });
             bozo::app::WindowOptions window;
-            if(!VP2S_ENV("PS2X_FRAME_STATS"))_putenv("PS2X_FRAME_STATS=1");   // the game's per-frame work in the log too (cheap)
+            if(!VP2S_ENV("PS2X_FRAME_STATS")){
+#ifdef _WIN32
+                _putenv("PS2X_FRAME_STATS=1");
+#else
+                setenv("PS2X_FRAME_STATS","1",1);
+#endif
+            }   // the game's per-frame work in the log too (cheap)
             window.title="Valkyrie Profile 2: Silmeria";window.aspect=4.0f/3.0f;window.stats=true;   // every 2 s in the log: frame and present rates (a player's slowdowns are then on record; VP2S_WINDOW_STATS no longer needed)
             window.hidden=hiddenWindow;window.captureScene=hiddenWindow;
             // The player's video.ini (size, mode, frame rate, filtering...), applied as the window opens and changed live by

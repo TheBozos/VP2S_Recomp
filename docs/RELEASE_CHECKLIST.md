@@ -21,6 +21,16 @@ published by the owner only: the script makes a **draft**.
    The kit is the team's BozoEngine kit (TMB_Recomp's `tools/make_build_kit.py`); its SDL3 and Dear ImGui sources
    must be the archives the pinned engine fetches (checked).
 
+5. The Linux download, on Linux (WSL2 Ubuntu here, its files on D:), into the same `--out` before `--publish`:
+
+   ```bash
+   python3 tools/make_release.py --linux --version <version> --kit /mnt/d/tmb_kit_bozo/kit --out /mnt/d/BozoScratch/VP2S/release
+   python3 tools/make_release.py --verify-tar /mnt/d/BozoScratch/VP2S/release/VP2S_Recomp-<version>-linux.tar.gz
+   ```
+
+   Only the kit's `deps/` is shipped (SDL3, Dear ImGui sources); the launcher is built with the system's GCC and must
+   need only libc. A Windows run with `--publish` attaches the archive and adds the Linux section to the notes.
+
 ## Check it before the draft
 
 - A fresh unzip into a path with spaces and accents, offline, with only the bundled kit: `Build VP2S.cmd` (and
@@ -38,6 +48,12 @@ published by the owner only: the script makes a **draft**.
 
   `selftest.log` in the shots folder must end with "selftest done" and no FAIL line.
 - The game folder runs on its own: `game\vp2s-bozo.exe --window` finds `data\` and `disc.iso` next to it.
+- Linux: the archive extracted into a path with spaces, `source/tools/vp2s_build.py` builds with the system's tools
+  (TMPDIR in RAM under WSL: /mnt/d refuses sockets), the bench scenes' end-RAM hashes match Windows', and the
+  launcher's self-test runs with `SDL_VIDEODRIVER=offscreen SDL_AUDIO_DRIVER=dummy` (no window on the desktop, no
+  sound) and Mesa's software GL (`GALLIUM_DRIVER=llvmpipe`): under WSL's D3D12 GL the launcher hung once starting the
+  build (fork with the driver's threads). llvmpipe draws a few left-edge artifacts the GPU drivers do not; compare
+  pictures with `GALLIUM_DRIVER=d3d12` (they match Windows'). Scripts: D:\BozoScratch\VP2S\linux\*.sh.
 - An update over the previous version (from the second release on): unzipped over it, rebuilt, played, saves kept.
 
 ## Publish

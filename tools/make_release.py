@@ -31,6 +31,7 @@ What it does, from <commit> (default HEAD; only committed files count, the worki
 Standard library only (Python 3.8+). Needs git and cmake (the engine fetch); gh only for --publish.
 """
 import argparse
+import gzip
 import hashlib
 import io
 import json
@@ -69,6 +70,9 @@ SOURCE_ALLOWED = ()
 
 
 LAUNCHER_EXE = 'VP2S Launcher.exe'
+# The Linux release (--linux): <NAME>-<version>-linux.tar.gz, the same top folder, the launcher built for Linux.
+LINUX_LAUNCHER = 'vp2s-launcher'
+LINUX_SUFFIX = '-linux.tar.gz'
 # The launcher's font (launcher/CMakeLists.txt pins the same commit and hash).
 EXO2_COMMIT = '1796e34455b893092713d206e7f23e3e07699f00'
 EXO2_SHA256 = '205a448676a2586f9c57c25f3d5c58ca8db7e6cf5edf7506783a010c6fe2bfb5'
@@ -880,8 +884,24 @@ class Release:
             '',
             'Valkyrie Profile 2: Silmeria © Square Enix, developed by tri-Ace. An unofficial fan project by The Bozos '
             '(boubou666 & Arzaroth), not affiliated with or endorsed by them.', '']
+        linux = self.linux_archive()
+        if linux:
+            at = lines.index('## Build information')
+            lines[at:at] = linux_download_lines(os.path.basename(linux), sha256_of_file_record(linux))
+            at = lines.index('', lines.index('## Build information') + 2)
+            lines[at:at] = ['- `%s`: %.1f MB, SHA-256 `%s` (built with the system\'s GCC, CMake and FFmpeg)'
+                            % (os.path.basename(linux), os.path.getsize(linux) / 1e6, sha256_of_file_record(linux))]
         write_text(os.path.join(self.out, 'RELEASE_NOTES.md'), '\n'.join(lines))
         log('  RELEASE_NOTES.md')
+
+    def linux_archive(self):
+        """The Linux release a run with --linux left in --out (with its .sha256), else None."""
+        path = os.path.join(self.out, linux_archive_name(self.version))
+        if os.path.isfile(path) and os.path.isfile(path + '.sha256'):
+            if not sha256_matches(path):
+                raise ReleaseError('%s does not match its .sha256' % path)
+            return path
+        return None
 
     def publish(self):
         assets = [self.zip, self.zip + '.sha256']
@@ -890,6 +910,14 @@ class Release:
         else:
             raise ReleaseError('no %s: the GPL source would not be attached (--with-sources)'
                                % os.path.basename(self.sources_zip))
+        linux = self.linux_archive()
+        if linux:
+            problems = verify_tar(linux)
+            if problems:
+                raise ReleaseError('%s:\n  %s' % (linux, '\n  '.join(problems[:40])))
+            assets += [linux, linux + '.sha256']
+        else:
+            log('  WARNING: no %s: the release would have no Linux download' % linux_archive_name(self.version))
         cmd = ['gh', 'release', 'create', 'v' + self.version, '--repo', REPO, '--draft', '--target', self.commit,
                '--title', '%s %s' % (NAME, self.version), '--notes-file', os.path.join(self.out, 'RELEASE_NOTES.md')]
         if '-' in self.version or self.version.startswith('0.'):
@@ -996,6 +1024,346 @@ echo Done. Start the game with game\Play VP2S.cmd
 pause
 """
 
+class LinuxRelease(Release):
+    """--linux (run on Linux): <name>-linux.tar.gz, the Linux player's download. The same source/ as the zip's, a kit/
+    with only the libraries' sources (deps/: SDL3, Dear ImGui; the compiler, Python and FFmpeg are the system's), the
+    launcher built for Linux (vp2s-launcher), the licences and a README. No GPL program is redistributed (vu1_lift.py
+    is source): no sources zip."""
+
+    def __init__(self, args):
+        super().__init__(args)
+        self.archive = os.path.join(self.out, linux_archive_name(self.version))
+        self.stage = os.path.join(self.out, self.name + '-linux')
+        self.source = os.path.join(self.stage, 'source')
+        self.kit = os.path.join(self.stage, 'kit')
+
+    def step_kit(self):
+        rmtree(self.kit)
+        src = os.path.join(os.path.abspath(self.args.kit), 'deps')
+        if not os.path.isdir(src):
+            raise ReleaseError('%s has no deps/ (--kit)' % self.args.kit)
+        os.makedirs(os.path.join(self.kit, 'deps'))
+        for name in ('sdl3-src', 'imgui-src'):
+            shutil.copytree(os.path.join(src, name), os.path.join(self.kit, 'deps', name),
+                            ignore=shutil.ignore_patterns('.git'))
+        with open(os.path.join(os.path.abspath(self.args.kit), 'kit_manifest.json')) as f:
+            deps = json.load(f).get('deps') or {}
+        self.manifest = {'deps': deps}
+        self.check_kit_deps()
+        # recomplauncher.json's prepare runs kit/python/python.exe on Windows and this on Linux: the system's python3.
+        write_text(os.path.join(self.kit, 'python3'), LINUX_PYTHON3)
+        os.chmod(os.path.join(self.kit, 'python3'), 0o755)
+        self.manifest = {'kit': NAME + ' build kit', 'engine': 'BozoEngine', 'platform': 'linux',
+                         'made_from': self.commit,
+                         'layout': {'deps': '<name>-src FetchContent sources: sdl3, imgui (the compiler, Python and '
+                                            'FFmpeg are the system\'s)'},
+                         'deps': deps}
+        with open(os.path.join(self.kit, 'kit_manifest.json'), 'w') as f:
+            json.dump(self.manifest, f, indent=1)
+        log('  kit (Linux, libraries\' sources only): %.1f MB' % (dir_size(self.kit) / 1e6))
+
+    def step_launcher(self):
+        build = os.path.join(self.work, 'launcher-build')
+        rmtree(build)
+        deps = os.path.join(self.kit, 'deps')
+        logf = os.path.join(self.work, 'launcher.log')
+        cmake = shutil.which('cmake')
+        if not cmake or not shutil.which('ninja'):
+            raise ReleaseError('the Linux launcher needs cmake and ninja on the PATH')
+        run([cmake, '-S', os.path.join(self.source, 'launcher'), '-B', build, '-G', 'Ninja',
+             '-DCMAKE_BUILD_TYPE=Release', '-DFETCHCONTENT_FULLY_DISCONNECTED=ON',
+             '-DFETCHCONTENT_SOURCE_DIR_SDL3=' + os.path.join(deps, 'sdl3-src'),
+             '-DFETCHCONTENT_SOURCE_DIR_IMGUI=' + os.path.join(deps, 'imgui-src'),
+             '-DLAUNCHER_FONT_DIR=' + self.font_dir(),
+             '-DLAUNCHER_VERSION=' + self.version, '-DLAUNCHER_COMMIT=' + self.commit], logfile=logf)
+        run([cmake, '--build', build, '-j', '3'], logfile=logf)
+        exe = os.path.join(build, LINUX_LAUNCHER)
+        if not os.path.isfile(exe):
+            raise ReleaseError('the launcher build made no %s' % exe)
+        dest = os.path.join(self.stage, LINUX_LAUNCHER)
+        shutil.copy2(exe, dest)
+        os.chmod(dest, 0o755)
+        libs = linked_libraries(dest)
+        bad = [n for n in libs if re.match(r'lib(stdc\+\+|gcc_s|SDL|av)', n)]
+        if bad:
+            raise ReleaseError('the launcher needs %s (it must link them in)' % ', '.join(bad))
+        log('  %s: %.1f MB, needs %s' % (LINUX_LAUNCHER, os.path.getsize(dest) / 1e6, ', '.join(libs) or '?'))
+
+    def step_licenses(self):
+        lic = os.path.join(self.stage, 'LICENSES')
+        rmtree(lic)
+        for name, src in (('VP2S_Recomp', os.path.join(self.source, 'LICENSE')),
+                          ('BozoEngine', os.path.join(self.source, *ENGINE_DIR.split('/'), 'LICENSE')),
+                          ('PS2Recomp', os.path.join(self.source, 'external', 'PS2Recomp', 'LICENSE')),
+                          ('VP2S_Launcher', os.path.join(self.source, 'launcher', 'LICENSE'))):
+            if not os.path.isfile(src):
+                raise ReleaseError('%s has no LICENSE at this commit (%s)' % (name, src))
+            os.makedirs(os.path.join(lic, name))
+            shutil.copy2(src, os.path.join(lic, name, 'LICENSE'))
+        for name in sorted(os.listdir(os.path.join(self.kit, 'deps'))):
+            src = os.path.join(self.kit, 'deps', name)
+            files = [n for n in os.listdir(src) if re.match(r'(LICEN[CS]E|COPYING|NOTICE)', n, re.I)
+                     and os.path.isfile(os.path.join(src, n))]
+            if files:
+                d = os.path.join(lic, 'libraries', name[:-4] if name.endswith('-src') else name)
+                os.makedirs(d, exist_ok=True)
+                for n in files:
+                    shutil.copy2(os.path.join(src, n), d)
+        os.makedirs(os.path.join(lic, 'launcher-font-exo2'))
+        shutil.copy2(os.path.join(self.font_dir(), 'OFL.txt'), os.path.join(lic, 'launcher-font-exo2', 'OFL.txt'))
+        write_text(os.path.join(lic, 'README.txt'), LINUX_LICENSES_README.format(name=self.name))
+        log('  LICENSES: %d files' % sum(len(f) for _d, _s, f in os.walk(lic)))
+
+    def step_player(self):
+        write_text(os.path.join(self.stage, 'README.txt'),
+                   LINUX_README.format(version=self.version, name=self.name, repo=REPO,
+                                       archive=os.path.basename(self.archive)))
+        text = self.changelog_text()
+        if text is not None:
+            text = text.replace('\r\n', '\n')
+            if changelog_section(text, self.version) is None and self.args.allow_missing_changelog:
+                at = text.find('\n## ')
+                at = at + 1 if at >= 0 else len(text)
+                text = text[:at] + '## [%s] - test build\n\n%s\n\n' % (self.version, self.changelog_section) + text[at:]
+            write_text(os.path.join(self.stage, 'CHANGELOG.md'), text)
+        manifest = git('show', '%s:%s' % (self.commit, RECOMPLAUNCHER_JSON), binary=True)
+        with open(os.path.join(self.stage, RECOMPLAUNCHER_JSON), 'wb') as f:
+            f.write(release_manifest(manifest, self.version))
+
+    def step_tar(self):
+        remove_bytecode_caches(self.stage)
+        problems = audit_tree(self.stage, allow_pe=True)
+        problems = [p for p in problems if not p.startswith(tuple(n + ':' for n in LINUX_PROGRAMS))]
+        problems += self.key_audit(self.stage)
+        if problems:
+            raise ReleaseError('the release folder holds what looks like game data:\n  ' + '\n  '.join(problems[:20]))
+        t = time.time()
+        tar_dir(self.stage, self.archive, TOP, self.commit_date)
+        problems = verify_tar(self.archive)
+        if problems:
+            raise ReleaseError('%s:\n  %s' % (self.archive, '\n  '.join(problems[:40])))
+        digest = write_sha256(self.archive)
+        with tarfile.open(self.archive) as tf:
+            n = len(tf.getmembers())
+        log('  %s: %d entries, %.1f MB (unpacked %.1f MB), %.0f s, SHA-256 %s'
+            % (os.path.basename(self.archive), n, os.path.getsize(self.archive) / 1e6, dir_size(self.stage) / 1e6,
+               time.time() - t, digest))
+
+    def main(self):
+        if os.name == 'nt':
+            raise ReleaseError('--linux runs on Linux (WSL): the launcher is built with the system\'s compiler')
+        os.makedirs(self.work, exist_ok=True)
+        log('%s from %s' % (os.path.basename(self.archive), self.commit))
+        self.changelog_section = self.changelog()
+        t0 = time.time()
+        for name, fn in (('export', self.step_export), ('kit', self.step_kit), ('launcher', self.step_launcher),
+                         ('licenses', self.step_licenses), ('player', self.step_player), ('tar', self.step_tar)):
+            log('[%s]' % name)
+            t = time.time()
+            fn()
+            log('  %.1f s' % (time.time() - t))
+        if not self.args.keep_work:
+            rmtree(self.work)
+        log('done in %.0f s: %s' % (time.time() - t0, self.archive))
+
+
+def linked_libraries(path):
+    """The shared libraries an ELF program needs (its DT_NEEDED entries, from readelf), or [] without readelf."""
+    readelf = shutil.which('readelf')
+    if not readelf:
+        return []
+    out = subprocess.run([readelf, '-d', path], stdout=subprocess.PIPE, universal_newlines=True).stdout
+    return re.findall(r'\(NEEDED\)\s+Shared library: \[([^\]]+)\]', out)
+
+
+def tar_dir(folder, path, top, mtime):
+    """A reproducible .tar.gz of folder under top/: entries sorted, every time mtime, owner root, modes 755 / 644
+    (755 for what is executable in folder), no link, gzip without a name or time."""
+    entries = []
+    for dirpath, dirnames, filenames in os.walk(folder):
+        dirnames.sort()
+        rel_dir = os.path.relpath(dirpath, folder).replace('\\', '/')
+        rel_dir = '' if rel_dir == '.' else rel_dir
+        entries.append((rel_dir, dirpath, True))
+        for n in sorted(filenames):
+            entries.append(((rel_dir + '/' if rel_dir else '') + n, os.path.join(dirpath, n), False))
+    entries.sort(key=lambda e: e[0])
+    with open(path, 'wb') as raw, gzip.GzipFile(filename='', mode='wb', fileobj=raw, mtime=0) as gz, \
+            tarfile.open(fileobj=gz, mode='w', format=tarfile.PAX_FORMAT) as tf:
+        for rel, full, is_dir in entries:
+            if os.path.islink(full):
+                raise ReleaseError('%s is a link: a release holds none' % full)
+            info = tarfile.TarInfo(top + ('/' + rel if rel else ''))
+            info.mtime, info.uid, info.gid, info.uname, info.gname = mtime, 0, 0, '', ''
+            if is_dir:
+                info.type, info.mode = tarfile.DIRTYPE, 0o755
+                tf.addfile(info)
+            else:
+                info.size = os.path.getsize(full)
+                info.mode = 0o755 if os.stat(full).st_mode & 0o111 else 0o644
+                with open(full, 'rb') as f:
+                    tf.addfile(info, f)
+
+
+def linux_archive_name(version):
+    return '%s-%s%s' % (NAME, version, LINUX_SUFFIX)
+
+
+def sha256_of_file_record(path):
+    with open(path + '.sha256') as f:
+        return f.read().split()[0]
+
+
+LINUX_APT = ('sudo apt install build-essential cmake ninja-build pkg-config python3 libavcodec-dev libavutil-dev '
+             'libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxss-dev libxtst-dev libxfixes-dev '
+             'libxkbcommon-dev libwayland-dev libdecor-0-dev libegl-dev libgl-dev libpipewire-0.3-dev libpulse-dev '
+             'libasound2-dev libudev-dev')
+
+
+def linux_download_lines(archive, digest):
+    return [
+        '## Linux', '',
+        '1. `%s` below. Check it: `sha256sum %s` must print' % (archive, archive), '',
+        '   ```', '   %s' % digest, '   ```', '',
+        '2. Install what the build needs (GCC, CMake, Ninja, pkg-config, Python 3, the FFmpeg, X11/Wayland, OpenGL and '
+        'audio development files). On Debian or Ubuntu:', '',
+        '   ```', '   %s' % LINUX_APT, '   ```', '',
+        '   The launcher names the packages for Fedora, Arch and openSUSE when one is missing.',
+        '3. `tar xzf %s`, then run `%s/%s`, select your disc image, **Prepare the game**, **Play**.'
+        % (archive, TOP, LINUX_LAUNCHER), '',
+        'Saves and settings are in `~/.local/share/vp2s-bozoengine`.', '']
+
+
+# kit/python3 (Linux): what recomplauncher.json's prepare runs after kit/python/python.exe, the system's python3.
+LINUX_PYTHON3 = """#!/bin/sh
+# The system's Python 3, for recomplauncher.json's prepare (Windows: kit/python/python.exe).
+exec python3 "$@"
+"""
+
+# The ELF programs a Linux release carries: its launcher.
+LINUX_PROGRAMS = (LINUX_LAUNCHER,)
+
+LINUX_REQUIRED = (LINUX_LAUNCHER, 'README.txt', 'CHANGELOG.md', RECOMPLAUNCHER_JSON, 'kit/python3', 'kit/kit_manifest.json',
+                  'LICENSES/VP2S_Recomp/LICENSE', 'LICENSES/BozoEngine/LICENSE', 'LICENSES/PS2Recomp/LICENSE',
+                  'LICENSES/VP2S_Launcher/LICENSE', 'LICENSES/launcher-font-exo2/OFL.txt', 'source/release.ini',
+                  'source/tools/vp2s_build.py', 'source/tools/apply_update.py', 'source/launcher/CMakeLists.txt',
+                  'source/external/BozoEngine/CMakeLists.txt', 'source/external/PS2Recomp/tools/vu1_lift.py',
+                  'kit/deps/sdl3-src/CMakeLists.txt', 'kit/deps/imgui-src/imgui.cpp')
+
+
+def verify_tar(path, top=TOP):
+    """The Linux release audited as verify_zip audits the zip: one top folder, only files and folders, no game file,
+    no ELF but the launcher, the files a Linux release must have."""
+    problems = []
+    with tarfile.open(path) as tf:
+        members = tf.getmembers()
+        names = set()
+        tops = set(m.name.split('/', 1)[0] for m in members)
+        if tops != {top}:
+            problems.append('the archive\'s top folders are %s, expected %s only' % (sorted(tops), top))
+        for m in members:
+            n = m.name
+            rel = n.split('/', 1)[1] if '/' in n else ''
+            names.add(rel)
+            if not (m.isfile() or m.isdir()):
+                problems.append('%s: not a file or a folder' % n)
+                continue
+            if n.startswith('/') or '..' in n.split('/'):
+                problems.append('%s: an absolute or parent path' % n)
+            if m.isdir():
+                if rel and game_name(rel + '/'):
+                    problems.append('%s: a generated / game folder' % n)
+                continue
+            if game_name(rel) or (rel.lower().endswith(GAME_EXTENSIONS) and not allowed_extension(rel)):
+                problems.append('%s: named like a file of the game' % n)
+            if rel.startswith('source/') and ('/__pycache__/' in rel or rel.endswith('.pyc')):
+                problems.append('%s: a Python bytecode cache (it holds the build machine paths)' % n)
+            head = tf.extractfile(m).read(0x8006)
+            if head[:4] == b'\x7fELF' and rel not in LINUX_PROGRAMS:
+                problems.append('%s: an ELF file' % n)
+            if len(head) >= 0x8006 and head[0x8001:0x8006] == b'CD001':
+                problems.append('%s: an ISO9660 volume' % n)
+        for need in LINUX_REQUIRED:
+            if need not in names:
+                problems.append('%s/%s is missing' % (top, need))
+    return problems
+
+
+LINUX_LICENSES_README = """{name} (Linux): licences
+
+VP2S_Recomp/LICENSE    VP2S_Recomp's own code in source/ (MIT)
+BozoEngine/LICENSE     BozoEngine, the recompiler and runtime in source/external/BozoEngine (MIT)
+PS2Recomp/LICENSE      source/external/PS2Recomp/tools/vu1_lift.py, from The Bozos' PS2Recomp fork (GPL-3.0); the
+                       build runs it to write the music decoder
+VP2S_Launcher/LICENSE  the launcher, vp2s-launcher (MIT, The Bozos)
+libraries/             the libraries compiled into the game and the launcher (SDL3, Dear ImGui), their sources in
+                       kit/deps
+launcher-font-exo2/    the launcher's font, Exo 2 (SIL Open Font License 1.1)
+
+No GPL program is redistributed: the compiler, Python and FFmpeg are your system's.
+Valkyrie Profile 2: Silmeria is (c) Square Enix. Nothing of the game is in this download.
+"""
+
+LINUX_README = """Valkyrie Profile 2: Silmeria - PC port ({name}, Linux)
+by The Bozos (boubou666 & Arzaroth)
+
+What this is
+  A native PC version of Valkyrie Profile 2: Silmeria (PS2), built on your own PC from YOUR OWN disc.
+  Nothing of the game is in this download: no game files, no code taken from the game.
+  Requires a 64-bit Linux with X11 or Wayland, OpenGL 3.3, an AVX2 capable CPU, and about 25 GB free for the build.
+  You need a disc image of the USA release (SLUS-21452): a .iso, or a .bin with its .cue.
+
+Before you start: check the download
+      sha256sum {archive}
+  The hash printed must be the same as on the release page (and in {archive}.sha256).
+
+What the build needs
+  GCC (C++20), CMake 3.21 or newer, Ninja, pkg-config, Python 3, and the development files of FFmpeg (libavcodec,
+  libavutil), X11 or Wayland, OpenGL (EGL or GLX) and PipeWire, PulseAudio or ALSA. On Debian or Ubuntu:
+      sudo apt install build-essential cmake ninja-build pkg-config python3 libavcodec-dev libavutil-dev \\
+          libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxss-dev libxtst-dev libxfixes-dev \\
+          libxkbcommon-dev libwayland-dev libdecor-0-dev libegl-dev libgl-dev libpipewire-0.3-dev libpulse-dev \\
+          libasound2-dev libudev-dev
+  On Fedora, Arch or openSUSE, "Prepare the game" names the packages to install when one is missing.
+  The disc picker uses your desktop's file dialog (xdg-desktop-portal) or zenity.
+
+Install
+  1. tar xzf {archive} wherever you like: that makes VP2S_Recomp/.
+     Keep the folders together: vp2s-launcher, source/ and kit/.
+  2. Run VP2S_Recomp/vp2s-launcher.
+  3. Click "Select your disc image..." and pick your USA disc image.
+  4. Click "Prepare the game". It takes a while, once (reading the disc, converting the textures, then compiling).
+     You can stop it; it continues later.
+  5. Click "Play". In the game, F2 opens the settings (controls, video, languages, cheats).
+  Without the launcher: python3 source/tools/vp2s_build.py --disc <your image> --out build --game game, then
+  game/play_vp2s.sh.
+
+Other languages
+  The launcher's Languages tab takes the European (French, German, Italian, Spanish) and Japanese discs for their
+  text and voices. The USA disc is always the one the game runs from.
+
+Your saves and settings
+  ~/.local/share/vp2s-bozoengine (the launcher's Maintenance tab opens it). They stay when you update.
+
+Updates
+  The launcher tells you when a new version is out, and its Update button installs it. Or extract the new archive
+  where you extracted this one and click "Rebuild now": only what changed is built again. Your saves stay.
+
+Uninstall
+  Delete this folder, and ~/.local/share/vp2s-bozoengine to remove your saves and settings too.
+
+Help
+  https://github.com/{repo}/issues
+  When preparing fails, the launcher's "Copy details" button copies what we need to know.
+
+Licences and source code: LICENSES/. Our code is MIT, and so is BozoEngine, the recompiler and runtime it is built on.
+Valkyrie Profile 2: Silmeria (c) Square Enix, developed by tri-Ace.
+An unofficial fan project, not affiliated with or endorsed by them.
+
+Version {version}
+"""
+
+
 LICENSES_README = """{name}: licences
 
 VP2S_Recomp\\LICENSE   VP2S_Recomp's own code in source\\ (MIT)
@@ -1091,6 +1459,10 @@ def main():
                     'CHANGELOG.md has no section for the version (never for a real release)')
     ap.add_argument('--check-changelog', action='store_true', help='only print CHANGELOG.md\'s section for the version')
     ap.add_argument('--verify-zip', metavar='ZIP', help='only audit a release zip')
+    ap.add_argument('--verify-tar', metavar='TAR', help='only audit a Linux release archive')
+    ap.add_argument('--linux', action='store_true', help='the Linux release (<name>-linux.tar.gz) instead of the zip '
+                    '(run on Linux; --kit only gives the SDL3 / ImGui sources); a later Windows run with --publish '
+                    'attaches it from --out')
     args = ap.parse_args()
     try:
         if args.verify_zip:
@@ -1098,6 +1470,12 @@ def main():
             if problems:
                 raise ReleaseError('%s:\n  %s' % (args.verify_zip, '\n  '.join(problems[:40])))
             log('%s: no game file, the expected files present' % args.verify_zip)
+            return
+        if args.verify_tar:
+            problems = verify_tar(args.verify_tar)
+            if problems:
+                raise ReleaseError('%s:\n  %s' % (args.verify_tar, '\n  '.join(problems[:40])))
+            log('%s: no game file, the expected files present' % args.verify_tar)
             return
         if args.check_changelog:
             commit = git('rev-parse', '--verify', (args.commit or 'HEAD') + '^{commit}')
@@ -1115,7 +1493,7 @@ def main():
             return
         if not args.out or not args.kit:
             ap.error('--out and --kit are needed')
-        Release(args).main()
+        (LinuxRelease if args.linux else Release)(args).main()
     except ReleaseError as e:
         sys.exit('make_release: %s' % e)
 

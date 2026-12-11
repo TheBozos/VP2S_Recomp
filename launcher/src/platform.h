@@ -22,7 +22,7 @@ namespace plat
     std::string exeDirectory();
     // The command line's arguments (without the program), UTF-8.
     std::vector<std::string> arguments();
-    // The runner's user folder: PS2X_USER_DIR, else %APPDATA%\VP2S_BozoEngine on Windows and
+    // The runner's user folder: PS2X_USER_DIR, else %APPDATA%\VP2S_BozoEngine on Windows (~/.local/share/vp2s-bozoengine on Linux) and
     // $XDG_DATA_HOME/dc_recomp (~/.local/share/...) on Linux, as the game resolves it (created).
     std::string userDirectory();
     std::string getEnv(const char *name);

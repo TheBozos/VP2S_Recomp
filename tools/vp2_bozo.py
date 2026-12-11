@@ -170,7 +170,8 @@ def main():
     ap.add_argument('--jobs', type=int, default=4)
     ap.add_argument('--engine', type=Path, help='BozoEngine source tree (default: the release cmake/bozo_engine.json pins, '
                     'fetched into external/BozoEngine when configuring)')
-    ap.add_argument('--ffmpeg', default=os.environ.get('BOZO_FFMPEG_ROOT', 'D:/tmb_kit/kit/ffmpeg'))
+    # Linux: the system's FFmpeg through pkg-config (an empty BOZO_FFMPEG_ROOT).
+    ap.add_argument('--ffmpeg', default=os.environ.get('BOZO_FFMPEG_ROOT', 'D:/tmb_kit/kit/ffmpeg' if os.name == 'nt' else ''))
     ap.add_argument('--iso', type=Path, default=ROOT/'Valkyrie Profile 2 - Silmeria (USA).iso')
     # A player's build (tools/vp2s_build.py): the build kit's compiler and library sources, offline; the game only.
     ap.add_argument('--toolchain', type=Path, help='the compiler\'s bin folder (g++, gcc, cmake, ninja; default '

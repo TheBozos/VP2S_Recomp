@@ -11,7 +11,7 @@
 //   game\     the game folder the build stages (made here): vp2s-bozo.exe, disc.iso, data\ (the converted data)
 // The player's settings: launcher.ini in the game's user folder (%APPDATA%\VP2S_BozoEngine, or PS2X_USER_DIR), next to
 // the game's video.ini, whose keys the Settings tab changes in place (the game's other settings in it stay).
-// Adapted from DC_Recomp's launcher (The Bozos, MIT; launcher/LICENSE). Windows only.
+// Adapted from DC_Recomp's launcher (The Bozos, MIT; launcher/LICENSE). On Linux: vp2s-launcher, ~/.local/share/vp2s-bozoengine.
 //
 // --selftest <iso> --shots <dir>: the whole flow without a hand on it, a screenshot of each screen (see selftest()).
 
@@ -67,7 +67,7 @@ static std::string releaseZipName(const std::string &version) { return "VP2S_Rec
 static const wchar_t *kGameExeName = L"vp2s-bozo.exe";
 #else
 static std::string releaseZipName(const std::string &version) { return "VP2S_Recomp-" + version + "-linux.tar.gz"; }
-static const wchar_t *kGameExeName = L"dc";
+static const wchar_t *kGameExeName = L"vp2s-bozo";
 #endif
 
 // ---- language ----

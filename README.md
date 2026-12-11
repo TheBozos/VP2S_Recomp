@@ -4,10 +4,10 @@
 
 # VP2S_Recomp
 
-**A native Windows port of *Valkyrie Profile 2: Silmeria*, made by statically recompiling the game's PlayStation 2 code to C++.**<br>
+**A native Windows and Linux port of *Valkyrie Profile 2: Silmeria*, made by statically recompiling the game's PlayStation 2 code to C++.**<br>
 The game's own MIPS R5900 and IOP code, rebuilt as a Windows program, drawing natively: no GS, no VU0 or VU1 microcode, and no SPU2 emulation.
 
-![Platform](https://img.shields.io/badge/platform-Windows-1b8cff)
+![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux-1b8cff)
 ![Engine](https://img.shields.io/badge/engine-BozoEngine-17a35b)
 ![Based on](https://img.shields.io/badge/based%20on-PS2Recomp-17a35b)
 ![Disc](https://img.shields.io/badge/disc-SLUS--21452%20(USA)-8a2be2)
@@ -41,6 +41,20 @@ build tools only. Your PC builds the game from **your own USA disc image** (SLUS
 
 It needs Windows 10 or 11 (64-bit), an AVX2 CPU, OpenGL 3.3 and about 25 GB free for the build. The zip's
 `README.txt` has the details; `tools/vp2s_build.py` is the build it runs.
+
+**Linux.** Download `VP2S_Recomp-<version>-linux.tar.gz` and check it (`sha256sum`). It holds the same launcher
+(`vp2s-launcher`), our code and the SDL3 and Dear ImGui sources, but no compiler: the game is built with your
+system's. Install GCC, CMake, Ninja, pkg-config, Python 3, FFmpeg (`libavcodec`, `libavutil`), and the X11 or Wayland,
+OpenGL and audio development files; on Debian or Ubuntu:
+
+```bash
+sudo apt install build-essential cmake ninja-build pkg-config python3 libavcodec-dev libavutil-dev libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxss-dev libxtst-dev libxfixes-dev libxkbcommon-dev libwayland-dev libdecor-0-dev libegl-dev libgl-dev libpipewire-0.3-dev libpulse-dev libasound2-dev libudev-dev
+```
+
+On Fedora, Arch or openSUSE, **Prepare the game** names the packages when one is missing. Then `tar xzf` it anywhere,
+run `VP2S_Recomp/vp2s-launcher`, select your disc image, **Prepare the game** and **Play**. Without the launcher:
+`python3 source/tools/vp2s_build.py --disc <image> --out build --game game`, then `game/play_vp2s.sh`. Saves and
+settings are in `~/.local/share/vp2s-bozoengine`.
 
 ## Screenshots
 

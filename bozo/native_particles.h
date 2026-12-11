@@ -24,8 +24,13 @@ namespace vp2s {
 // but its destructor 500b40, which sets its own type and 16f680's, then calls the same base destructor 230350.
 // 176b10 (mod032, map 286: an einherjar spot's dungeon): producer 515130 does its own set-up (3d52c0, 5151e0) and ends calling
 // 3d58e0, like 17c2d0; base draw 22f140 and +4c..+5c.
+// 179050 (mod038 = pack module 0x26, battle stage 19 = file 1800): 178ce0's slots (the same shared mod001 methods, its own
+// shifted); producer 5157b0 does its own set-up (3d52c0, 515c10) and ends calling 3d58e0; base draw 22f140. Its emitter
+// class 179370 runs copies of mod001's steps (kResidentCopies) and mod037's linear step. 179b70 (the same module): 178870's
+// slots, producer 51d5a0 = 178870's 51bed0 (3d52c0, its helper twice, 3d58e0); emitter class 179830 runs the copies of
+// 284050 / 2847e0 / 2929e0. 179700 (the same module): 178ce0's slots, producer 51c270 = 178ce0's 51d200.
 inline bool particleClass(uint32_t vtable){return vtable==0x154180 || vtable==0x16f680 || vtable==0x1725d0 || vtable==0x175920 || vtable==0x1781c0 || vtable==0x178870 || vtable==0x178ce0 || vtable==0x179ee0 || vtable==0x17a590 || vtable==0x17aa00 ||
-    vtable==0x177c00 || vtable==0x17c2d0 || vtable==0x18a6e0 || vtable==0x17ae30 || vtable==0x177400 || vtable==0x17c870 || vtable==0x175a20 || vtable==0x176b10;}
+    vtable==0x177c00 || vtable==0x17c2d0 || vtable==0x18a6e0 || vtable==0x17ae30 || vtable==0x177400 || vtable==0x17c870 || vtable==0x175a20 || vtable==0x176b10 || vtable==0x179050 || vtable==0x179700 || vtable==0x179b70;}
 struct ParticleBounds {std::array<float,4> minimum{},maximum{};};
 inline constexpr uint32_t particleSphereSites[]={0x22efd8,0x22efdc,0x22efe0,0x22efe4,0x22efe8,0x22efec,0x22eff0,0x22eff4,0x22eff8,0x22effc,0x22f004,0x22f008,0x22f010,0x22f014,0x22f018};
 // A mode-3 emitter publishes explicit point chunks into the game's two RAM

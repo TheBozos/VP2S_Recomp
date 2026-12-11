@@ -193,7 +193,14 @@ sites (197 functions, 43 distinct site sequences); none had been reached by the 
   marker projection (0xb600 higher). mod052 / 067 / 082 / 097 (+0 / +3c00 / +7800 / +b400): a new blend in
   nativeSlotBlend, vf1.xyz = A k + B (1 - k) with A's w, stored to sp+60 and sp+50.
 - **Result:** live open sites 0 again (2010 listed = the known stubbed / dead / state-gated code). ctest 105/105, the 8
-  bench scenes end with the same RAM hashes. Not run in the game: no route reaches these modules yet.
+  bench scenes end with the same RAM hashes.
+- **Run in the game (2026-12-11):** the slot-514080 pack modules are battle STAGE packs: `--battle ID,STAGE` reads disc
+  file 1781 + STAGE (stage 0 = the map's own, 1785 on map 79), so module 0x26 = file 1800 = stage 19 (a rainy swamp).
+  Every sweep so far used one stage per map, which is why none reached it. The static audit cannot see the particle
+  driver's class check (native_particles.h particleClass): stage 19 stopped there three times, for its producer classes
+  179050 / 179b70 / 179700 (178ce0's and 178870's layouts, the same producers). With them: battle 0x18 on stage 19 runs
+  to 67000 with attacks, 5.7 M native calls in module 0x26 (linear step copy, copies of 284050 / 2929e0 among them), and
+  matches PCSX2 (Coriander card + pcsx2_warp_pnach.py B:0x18,19 L3; mean luma 44.5 vs 45.0).
 
 ### Map-change stalls, the sound's crackle and the tutorial battle (2026-11-29)
 

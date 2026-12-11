@@ -5,6 +5,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-12
+
 ### Added
 - **Linux**: `VP2S_Recomp-<version>-linux.tar.gz` with the same launcher built for Linux (`vp2s-launcher`), the code
   and the SDL3 / Dear ImGui sources. The game is built with your system's GCC, CMake, Ninja, Python and FFmpeg;
@@ -12,6 +14,9 @@ and versions follow [Semantic Versioning](https://semver.org/).
   Saves and settings are in `~/.local/share/vp2s-bozoengine`. RecompLauncher installs the Linux download too.
   Checked under WSL2 (Ubuntu 26.04, GCC 15): the same game memory as Windows over the bench scenes, 60 frames a
   second. Not yet on Linux: a crash report when the game crashes (the launcher shows the exit code and the log).
+
+### Fixed
+- When a build step fails, its error names the tool that failed (it said "-X failed").
 
 ## [0.1.0] - 2026-12-11
 
@@ -40,5 +45,6 @@ decryption key included.
 - The function maps the recompiler needs are in the repository (`recomp/maps`), so no Ghidra or other analysis tool is
   needed on the player's PC; the battle core modules (27 and 28) are now read from the disc too.
 
-[Unreleased]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/TheBozos/VP2S_Recomp/releases/tag/v0.1.0

@@ -1284,6 +1284,7 @@ if(VP2S_BOZO_CODE)
       # The icon and version information (vp2s_bozo.rc, the icon shared with port/app).
       enable_language(RC)
       target_sources(vp2s-bozo PRIVATE vp2s_bozo.rc)
+      set_source_files_properties(vp2s_bozo.rc PROPERTIES OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/vp2s_bozo.manifest")
     endif()
     if(MINGW)
       target_link_options(vp2s-bozo PRIVATE -static -mwindows)

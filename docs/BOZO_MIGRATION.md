@@ -36,6 +36,25 @@ kit: no Ghidra, no captures, no key file. What the development tree took from el
   the old pipeline's (`check` proves it on the development tree).
 - **The game folder.** `vp2s-bozo.exe` finds its data in `data\` next to it (`bozo/native_paths.h`, else the
   configured build tree) and `disc.iso` there when `--iso` is not given.
+- **What a clean install found** (the release zip unzipped under `D:\...\Jeux Été`, built offline with the kit only):
+  - `tools/vp2_music.py` loads PS2Recomp's `tools/vu1_lift.py`, outside `git archive`: `make_release.py` now ships it
+    with the fork's GPL licence;
+  - `Path.resolve()` follows the build's ASCII junctions back to the accented names the native tools cannot open:
+    `vp2_bozo.py` uses `abspath`; a CMake cache made with another compiler path is started afresh (CMake otherwise
+    drops it with every `-D`, the offline SDL3 / ImGui sources included, and goes online);
+  - the glyph `manifest.txt` is read loose beside `glyphs.pack`: staged;
+  - the engine opens files through narrow UTF-8 paths: `vp2s-bozo.exe` declares UTF-8 as its code page in its manifest
+    (`bozo/vp2s_bozo.manifest`, MSYS2's default plus `activeCodePage`);
+  - 18121 textures (4- and 8-bit texels stored as CT32) went through `build/port/vp2s_texconv`, a PS2Recomp-runtime
+    helper: `vp2_textures.py` now lays them out with the GS tables in Python; all 10230 converted files are identical;
+  - `tools/vp2_encrypted_assets.py` was not in the build (and needed numpy): it now runs, without numpy (one keystream
+    per key);
+  - three packs existed only as RAM captures: they are mode-4 word streams of the decrypt job (mod027 3698f0: word ^=
+    s, s = a s + c), with the parameters of mod028 3ce700 (0x12487 / 0x175d9b: the results screen's texture pack
+    00eaf9d800, the mesh pack 00eafa2800) and mod030 514294 (0x2f4b1 / 0xc4b93: a stage's font and textures
+    01054e3000). The state comes from the SLZ header (shift 0, so one known word gives it) and the whole chain must
+    decode; `vp2_encrypted_assets.py` tries every TOC file the other extractors leave and finds exactly these three,
+    identical to the captures.
 
 ### Chapter 2: Dipan, and the castle hall's reverb handshake (2026-12-01)
 

@@ -14,7 +14,13 @@ from pathlib import Path
 from vp2_bozo_prepare import elf_parts
 from vp2_bozo_kernel import bindings as kernel_bindings, game_adaptations, frame_adaptations, native_game_sites,bootstrap_adaptations,overlay_adaptations,overlay_native_sites,display_adaptations,startup_clear_adaptations,composition_adaptations,debug_font_adaptations,reject_performance_counter_reads
 
-ROOT = Path(__file__).resolve().parent.parent
+# abspath, not resolve(): resolve() follows the junctions tools/vp2s_build.py builds non-ASCII folders through, back to
+# names the native tools cannot open.
+ROOT = Path(os.path.abspath(__file__)).parent.parent
+
+
+def absolute(path):
+    return Path(os.path.abspath(path))
 
 
 def retire_sites(name, raw, ext):
@@ -162,9 +168,9 @@ def main():
         args.inputs = ','.join(['main'] + [f'mod{i:03d}' for i in range(1, 26)] + [f'mod{i:03d}' for i in captured if i > 25])
     if args.jobs < 1 or args.jobs > 16:
         raise SystemExit('jobs must be in 1..16')
-    build = args.build.resolve(); data = build/'bozo'; engine_build = build/'bozo_port'
+    build = absolute(args.build); data = build/'bozo'; engine_build = build/'bozo_port'
     env = dict(os.environ)
-    native_bin = args.toolchain.resolve() if args.toolchain else Path('C:/msys64/ucrt64/bin')
+    native_bin = absolute(args.toolchain) if args.toolchain else Path('C:/msys64/ucrt64/bin')
     if os.name == 'nt':
         env['PATH'] = str(native_bin) + os.pathsep + env['PATH']
     cmake = shutil.which('cmake', path=env['PATH'])
@@ -172,10 +178,10 @@ def main():
         raise SystemExit('native CMake is required')
     configure = [cmake, '-S', ROOT/'bozo', '-B', engine_build, '-G', 'Ninja',
                  '-DCMAKE_BUILD_TYPE=Release', f'-DVP2S_BOZO_DATA={data.as_posix()}',
-                 f'-DVP2S_BOZO_TEST_ISO={args.iso.resolve().as_posix() if args.iso.is_file() else ""}',
+                 f'-DVP2S_BOZO_TEST_ISO={absolute(args.iso).as_posix() if args.iso.is_file() else ""}',
                  f'-DBOZO_FFMPEG_ROOT={args.ffmpeg}', f'-DPython3_EXECUTABLE={Path(sys.executable).as_posix()}']
     if args.engine:
-        configure += [f'-DVP2S_BOZO_ENGINE_ROOT={args.engine.resolve().as_posix()}']
+        configure += [f'-DVP2S_BOZO_ENGINE_ROOT={absolute(args.engine).as_posix()}']
     if os.name == 'nt':
         configure += [f'-DCMAKE_CXX_COMPILER={(native_bin/"g++.exe").as_posix()}']
         if args.toolchain:
@@ -183,8 +189,20 @@ def main():
                           f'-DCMAKE_MAKE_PROGRAM={(native_bin/"ninja.exe").as_posix()}']
     if args.fetch_cache:
         configure += ['-DFETCHCONTENT_FULLY_DISCONNECTED=ON'] + [
-            f'-DFETCHCONTENT_SOURCE_DIR_{n.upper()}={(args.fetch_cache.resolve()/(n+"-src")).as_posix()}'
+            f'-DFETCHCONTENT_SOURCE_DIR_{n.upper()}={(absolute(args.fetch_cache)/(n+"-src")).as_posix()}'
             for n in ('sdl3', 'imgui')]
+    # A cache made with another compiler path (the install moved, or it was built through other folder names) makes
+    # CMake drop its cache and these -D options with it, FetchContent's offline sources included: start it afresh.
+    cache = engine_build/'CMakeCache.txt'
+    if cache.is_file():
+        wanted = next(a for a in configure if str(a).startswith('-DCMAKE_CXX_COMPILER=')).split('=', 1)[1] \
+            if os.name == 'nt' else None
+        cached = re.search(r'^CMAKE_CXX_COMPILER:\w+=(.*)$', cache.read_text(encoding='utf-8', errors='replace'), re.M)
+        if wanted and cached and cached.group(1).strip() != wanted:
+            print(f'compiler moved ({cached.group(1).strip()} -> {wanted}): configuring afresh', flush=True)
+            cache.unlink()
+            shutil.rmtree(engine_build/'CMakeFiles', ignore_errors=True)
+            shutil.rmtree(engine_build/'_deps', ignore_errors=True)
     run(configure+['-DVP2S_BOZO_CODE=OFF'], data/'configure-tools.log', env)
     run([cmake, '--build', engine_build, '--target', 'bozo-recomp', 'bozo-externals', '-j', args.jobs],
         data/'build-tools.log', env)

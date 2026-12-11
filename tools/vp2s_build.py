@@ -8,7 +8,7 @@ Nothing of the game comes with the code: every step reads the player's disc.
   disc      <game>/disc.iso: the game reads the disc itself (a hard link to the player's .iso on the same drive, else a
             copy); every later step reads this image;
   extract   the SLE key recovered from the disc (tools/vp2_sle_key.py, never printed), the ELF, the overlay and IOP
-            modules and the asset files (tools/extract.py, vp2_archives.py, battle_modules.py), the modules wrapped as
+            modules and the asset files (tools/extract.py, vp2_archives.py, battle_modules.py, vp2_encrypted_assets.py), the modules wrapped as
             ELF images (tools/pipeline.py wrap), and the committed function maps installed for them
             (tools/vp2_function_maps.py: the module images must be the ones the maps were made for);
   convert   textures, meshes and the warp table (tools/vp2_texture_keys.py, vp2_textures.py, vp2_meshes.py,
@@ -73,7 +73,8 @@ KIT_MANIFEST = 'kit_manifest.json'
 # under <game>/data with the same layout. A directory whose files are in its .pack is staged as the pack and an empty
 # directory (bozo/native_asset_pack.h reads <directory>.pack).
 DATA_DIRS = ['bozo/images', 'extract/iop']
-DATA_FILES = ['bozo/textures.manifest', 'bozo/item_names.txt', 'bozo/warps.tsv', 'native_music/tables.bin']
+DATA_FILES = ['bozo/textures.manifest', 'bozo/item_names.txt', 'bozo/warps.tsv', 'native_music/tables.bin',
+              'bozo/glyphs/manifest.txt']  # read loose, beside glyphs.pack (bozo/native_glyphs.cpp)
 DATA_PACKS = ['bozo/meshes', 'bozo/glyphs', 'bozo/particle_materials', 'vp2_textures']
 PROGRESS_LINES = False
 
@@ -301,7 +302,7 @@ class Build:
         if step == 'disc':
             return fingerprint(prev('verify'), self.game)
         if step == 'extract':
-            return fingerprint(prev('disc'), tools('vp2_sle_key.py', 'extract.py', 'vp2_archives.py', 'slz.py',
+            return fingerprint(prev('disc'), tools('vp2_sle_key.py', 'extract.py', 'vp2_archives.py', 'vp2_encrypted_assets.py', 'slz.py',
                                                     'battle_modules.py', 'pipeline.py', 'vp2_function_maps.py'),
                                tree_stamp(os.path.join(ROOT, 'recomp', 'maps')))
         if step == 'convert':
@@ -389,6 +390,9 @@ class Build:
         self.py('vp2_archives.py', iso, '--out', os.path.join(extract, 'assets'), env=env)
         self.py('battle_modules.py', '--build', self.tree, '--iso', iso, env=env)
         self.py('pipeline.py', '--only', 'wrap', env=env)
+        # The battle's encrypted files, after the wrap: their keys come from mod028's image.
+        self.py('vp2_encrypted_assets.py', iso, os.path.join(self.tree, 'elf', 'mod028.elf'),
+                os.path.join(extract, 'assets'), env=env)
         self.py('vp2_function_maps.py', 'install', '--build', self.tree, env=env)
 
     def step_convert(self):
@@ -441,18 +445,18 @@ class Build:
                 os.makedirs(out, exist_ok=True)
                 for n in names:
                     link_or_copy(os.path.join(dirpath, n), os.path.join(out, n))
-        for rel in DATA_FILES:
-            src = os.path.join(self.tree, *rel.split('/'))
-            if not os.path.isfile(src):
-                raise BuildError('the build made no %s' % src)
-            os.makedirs(os.path.dirname(os.path.join(data, rel)), exist_ok=True)
-            link_or_copy(src, os.path.join(data, rel))
         for rel in DATA_PACKS:
             src = os.path.join(self.tree, *rel.split('/')) + '.pack'
             if not os.path.isfile(src):
                 raise BuildError('the build made no %s' % src)
             os.makedirs(os.path.join(data, rel), exist_ok=True)
             link_or_copy(src, os.path.join(data, rel) + '.pack')
+        for rel in DATA_FILES:
+            src = os.path.join(self.tree, *rel.split('/'))
+            if not os.path.isfile(src):
+                raise BuildError('the build made no %s' % src)
+            os.makedirs(os.path.dirname(os.path.join(data, rel)), exist_ok=True)
+            link_or_copy(src, os.path.join(data, rel))
         if os.name == 'nt':
             lines = ['@echo off', 'rem Made by tools/vp2s_build.py: Valkyrie Profile 2: Silmeria, native PC port '
                      '(BozoEngine).', 'cd /d "%~dp0"',

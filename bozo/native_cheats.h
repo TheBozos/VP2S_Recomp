@@ -19,6 +19,9 @@ struct NativeCheats {
     // Tests only (VP2S_CHEAT_SOUL_CRUSH=<value>, env, no menu entry): the battle's Soul Crush gauge kept at least at that
     // value each frame (99: every hit opens a Soul Crush) and every weapon marked "Special Attack", so pad scripts reach Soul Crushes (sweeps of their effects).
     std::atomic<int> soulCrush{-1};
+    // Tests only (VP2S_CHEAT_ALL_ITEMS=<count>, env, no menu entry): every item the table allows held at that count, each
+    // use logged ("item used"), so pad scripts can walk the battle Items list (sweeps of item effects).
+    std::atomic<int> allItems{0};
     // Test sweeps only (VP2S_CHEAT_DEFEAT_ENEMIES=1, no menu entry): live enemies drop to 0 HP under their checksum, so
     // the game's own death check and victory flow run without the party having to reach them.
     std::atomic<bool> defeatEnemies{false};

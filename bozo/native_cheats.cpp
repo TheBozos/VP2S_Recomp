@@ -15,6 +15,7 @@ NativeCheats &nativeCheats(){
         if(const char *v=VP2S_ENV("VP2S_CHEAT_WEAK_ENEMIES"))cheats.weakEnemies=v[0]=='1';
         if(const char *v=VP2S_ENV("VP2S_CHEAT_STRONG_PARTY"))cheats.strongParty=uint32_t(std::clamp(std::atol(v),0L,99999L));
         if(const char *v=VP2S_ENV("VP2S_CHEAT_UNDYING"))cheats.undying=v[0]=='1';
+        if(const char *v=VP2S_ENV("VP2S_CHEAT_ALL_ITEMS"))cheats.allItems=std::clamp(std::atoi(v),0,99);
         if(const char *v=VP2S_ENV("VP2S_CHEAT_SOUL_CRUSH"))cheats.soulCrush=std::clamp(std::atoi(v),0,100);
         if(const char *v=VP2S_ENV("VP2S_CHEAT_DEFEAT_ENEMIES")){cheats.defeatEnemies=v[0]=='1' || v[0]=='2';cheats.fellEnemies=v[0]=='2';}
         if(const char *v=VP2S_ENV("VP2S_CHEAT_MONEY"))cheats.setMoney=std::strtoll(v,nullptr,10);
@@ -97,6 +98,15 @@ static void applyItems(Runtime *rt){
         const auto *limit=rt->memory.hostPointer(table+uint32_t(id)*0x38+0x30,1);
         const int count=std::clamp(cheats.giveCount.load(),0,limit && *limit?int(*limit):99);
         writeWord(rt,inventory+4u*uint32_t(id),count?(1u<<24)|(uint32_t(count)<<16)|uint32_t(id):uint32_t(id));}
+    if(const int all=cheats.allItems;all>0){
+        static std::array<uint8_t,NativeCheats::kItems> held{};
+        for(unsigned i=0;i<NativeCheats::kItems;++i){
+            const auto *limit=rt->memory.hostPointer(table+i*0x38+0x30,1);if(!limit || !*limit)continue;
+            const int count=std::min(all,int(*limit));uint32_t slot=0;readWord(rt,inventory+4*i,slot);
+            const int now=(slot&0xffff)==i?int((slot>>16)&0xff):0;
+            if(held[i]==count && now<count)std::fprintf(stderr,"[vp2s:cheats] item used: %03x (%d left)\n",i,now);
+            held[i]=uint8_t(count);
+            if(now!=count)writeWord(rt,inventory+4*i,(1u<<24)|(uint32_t(count)<<16)|i);}}
     for(unsigned i=0;i<NativeCheats::kItems;++i){uint32_t slot=0;readWord(rt,inventory+4*i,slot);cheats.counts[i]=(slot&0xffff)==i?uint8_t(slot>>16):0;}
     cheats.inventoryKnown=true;
 }

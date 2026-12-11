@@ -28,6 +28,15 @@ published by the owner only: the script makes a **draft**.
   --game game --progress-lines`) builds the game; stopped once and resumed; run again it says "Already built".
 - The built game: boot, title, load a save, a field map, a battle, a movie, sound; exit normally. Use a scratch
   `PS2X_USER_DIR` (never the owner's saves).
+- The launcher's self-test on the fresh unzip, its windows off the screen and the game hidden (it builds the game,
+  stops and resumes it, plays, closes it, crashes it on purpose; a screenshot of every screen):
+
+  ```bat
+  set PS2X_USER_DIR=<scratch>& set PS2X_PAD_NO_HOST=1& set VP2S_BUILD_JOBS=3
+  "VP2S Launcher.exe" --offscreen --selftest <USA iso> --wrong <European iso> --error-demo --cancel --play-seconds 25 --crash-seconds 15 --shots <dir>
+  ```
+
+  `selftest.log` in the shots folder must end with "selftest done" and no FAIL line.
 - The game folder runs on its own: `game\vp2s-bozo.exe --window` finds `data\` and `disc.iso` next to it.
 - An update over the previous version (from the second release on): unzipped over it, rebuilt, played, saves kept.
 

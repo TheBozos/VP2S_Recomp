@@ -1873,7 +1873,8 @@ int main(int argc,char **argv) {
         // older runner's: test runs (--hidden-window) keep fresh cards in memory.
         if(options.cardDir.empty() && !hiddenWindow && !bozo::app::userDirectory().empty()){
             const auto cards=bozo::app::userDirectory()/"cards";std::filesystem::create_directories(cards);options.cardDir=cards.string();}
-        if(!hiddenWindow){bozo::app::startLogging();bozo::app::installCrashHandler();}
+        // A test of the crash report (the launcher's self-test sets PS2X_TEST_CRASH) logs and catches it hidden too.
+        if(!hiddenWindow || VP2S_ENV("PS2X_TEST_CRASH")){bozo::app::startLogging();bozo::app::installCrashHandler();}
         // The other regions' discs next to the USA one (or in the user folder's discs\) offer their languages; the
         // player's choice is kept in language.ini. Test runs use none (VP2S_VOICE_DISC names one).
         if(!hiddenWindow && !bozo::app::userDirectory().empty()){

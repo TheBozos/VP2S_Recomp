@@ -68,6 +68,12 @@ SUBMODULE_FILES = {'external/PS2Recomp': ['tools/vu1_lift.py', 'LICENSE']}
 SOURCE_ALLOWED = ()
 
 
+LAUNCHER_EXE = 'VP2S Launcher.exe'
+# The launcher's font (launcher/CMakeLists.txt pins the same commit and hash).
+EXO2_COMMIT = '1796e34455b893092713d206e7f23e3e07699f00'
+EXO2_SHA256 = '205a448676a2586f9c57c25f3d5c58ca8db7e6cf5edf7506783a010c6fe2bfb5'
+
+
 def release_manifest(manifest, version):
     """The shipped recomplauncher.json: prepare's done names game/built_<version>.ini (the build writes it beside
     built_from.ini), so after an update RecompLauncher finds it missing and builds the game again."""
@@ -589,6 +595,9 @@ class Release:
                 os.makedirs(d, exist_ok=True)
                 for n in files:
                     shutil.copy2(os.path.join(src, n), d)
+        d = os.path.join(lic, 'launcher-font-exo2')
+        os.makedirs(d, exist_ok=True)
+        shutil.copy2(os.path.join(self.font_dir(), 'OFL.txt'), os.path.join(d, 'OFL.txt'))
         self.missing_licenses = missing
         self.write_sources_txt(lic)
         write_text(os.path.join(lic, 'README.txt'), LICENSES_README.format(name=self.name), crlf=True)
@@ -605,6 +614,8 @@ class Release:
             '  https://github.com/%s/releases/tag/v%s' % (ENGINE_REPO, self.engine_version),
             'PS2Recomp (The Bozos\' fork, GPL-3.0): source\\external\\PS2Recomp\\tools\\vu1_lift.py, its source itself',
             '  https://github.com/TheBozos/PS2Recomp',
+            'Exo 2, the launcher\'s font, embedded in VP2S Launcher.exe (SIL Open Font License 1.1, LICENSES\\launcher-font-exo2)',
+            '  https://github.com/google/fonts/tree/%s/ofl/exo2' % EXO2_COMMIT,
             '',
             'The build kit (kit\\) redistributes these programs and libraries unmodified. Their corresponding source:',
             '',
@@ -721,6 +732,47 @@ class Release:
         if still:
             log('  no licence file found for %s (their NOTE.txt points to the source package)' % ', '.join(still))
 
+    # -- the launcher
+
+    def font_dir(self):
+        """Exo 2 and its licence from google/fonts at the pinned commit (downloaded once, SHA-256 checked)."""
+        if self.args.font_dir:
+            return os.path.abspath(self.args.font_dir)
+        d = os.path.join(self.downloads, 'exo2-' + EXO2_COMMIT[:8])
+        raw = 'https://raw.githubusercontent.com/google/fonts/%s/ofl/exo2/' % EXO2_COMMIT
+        for name, url, digest in (('Exo2[wght].ttf', raw + 'Exo2%5Bwght%5D.ttf', EXO2_SHA256), ('OFL.txt', raw + 'OFL.txt', None)):
+            if not os.path.isfile(os.path.join(d, name)):
+                download(url, os.path.join(d, name), digest)
+        return d
+
+    def step_launcher(self):
+        """VP2S Launcher.exe built with the kit's own toolchain, offline (the kit's SDL3 and ImGui), stamped with the
+        version and commit; it must load no DLL but Windows' own."""
+        build = os.path.join(self.work, 'launcher-build')
+        rmtree(build)
+        kbin = os.path.join(self.kit, 'ucrt64', 'bin')
+        b = lambda n: os.path.join(kbin, n + '.exe').replace('\\', '/')  # noqa: E731
+        deps = os.path.join(self.kit, 'deps')
+        logf = os.path.join(self.work, 'launcher.log')
+        env = clean_env([kbin])
+        run([b('cmake'), '-S', os.path.join(self.source, 'launcher'), '-B', build, '-G', 'Ninja',
+             '-DCMAKE_BUILD_TYPE=Release', '-DCMAKE_C_COMPILER=' + b('gcc'), '-DCMAKE_CXX_COMPILER=' + b('g++'),
+             '-DCMAKE_RC_COMPILER=' + b('windres'), '-DCMAKE_MAKE_PROGRAM=' + b('ninja'),
+             '-DFETCHCONTENT_FULLY_DISCONNECTED=ON',
+             '-DFETCHCONTENT_SOURCE_DIR_SDL3=' + os.path.join(deps, 'sdl3-src').replace('\\', '/'),
+             '-DFETCHCONTENT_SOURCE_DIR_IMGUI=' + os.path.join(deps, 'imgui-src').replace('\\', '/'),
+             '-DLAUNCHER_FONT_DIR=' + self.font_dir().replace('\\', '/'),
+             '-DLAUNCHER_VERSION=' + self.version, '-DLAUNCHER_COMMIT=' + self.commit], env=env, logfile=logf)
+        run([b('cmake'), '--build', build, '-j', '3'], env=env, logfile=logf)
+        exe = os.path.join(build, LAUNCHER_EXE)
+        dump = subprocess.run([b('objdump'), '-p', exe], stdout=subprocess.PIPE, env=env, check=True).stdout.decode('utf-8', 'replace')
+        imports = sorted(set(re.findall(r'DLL Name: (\S+)', dump)))
+        local = [n for n in imports if os.path.isfile(os.path.join(kbin, n))]
+        if not imports or local:
+            raise ReleaseError('the launcher loads %s (it must be static)' % ', '.join(local or ['nothing?']))
+        shutil.copy2(exe, os.path.join(self.stage, LAUNCHER_EXE))
+        log('  %s: %.1f MB, imports %s' % (LAUNCHER_EXE, os.path.getsize(exe) / 1e6, ', '.join(imports)))
+
     # -- player files, zip, notes
 
     def step_player(self):
@@ -793,11 +845,13 @@ class Release:
             '   ```', '   %s' % self.zip_sha256.upper(), '   ```', '',
             'Requires Windows 10 or 11 (64-bit), an AVX2 capable CPU, OpenGL 3.3, and about 25 GB free for the build.',
             '',
-            '2. With [RecompLauncher](https://recomplauncher.com): add the zip (or this repository), select your USA disc '
-            'image (SLUS-21452), let it prepare the game (once, 30 to 90 minutes depending on the PC), then play.',
-            '3. Without it: unzip anywhere except Program Files (a short path such as `D:\\Games` is best) and '
-            'double-click **Build VP2S.cmd**; it asks for your disc image, builds the game into `game\\`, and '
-            '`game\\Play VP2S.cmd` starts it.', '',
+            '2. Unzip anywhere except Program Files (a short path such as `D:\\Games` is best) and double-click '
+            '**VP2S Launcher.exe**. It is not signed: on *Windows protected your PC*, click **More info**, then '
+            '**Run anyway**. Select your USA disc image (SLUS-21452), Prepare (once, 30 to 90 minutes depending on the '
+            'PC), then Play.',
+            '3. Or with [RecompLauncher](https://recomplauncher.com): add the zip (or this repository), select your disc '
+            'image, let it prepare the game, then play. Or without any launcher: **Build VP2S.cmd** builds the game into '
+            '`game\\`, and `game\\Play VP2S.cmd` starts it.', '',
             'Saves and settings are in `%APPDATA%\\VP2S_BozoEngine` (with RecompLauncher, in its data folder for the '
             'game). Press F2 in the game for the settings.', '',
             '## Build information', '',
@@ -859,8 +913,8 @@ class Release:
         os.makedirs(self.work, exist_ok=True)
         log('%s from %s' % (self.name, self.commit))
         self.changelog_section = self.changelog()
-        steps = [('export', self.step_export), ('kit', self.step_kit), ('licenses', self.step_licenses),
-                 ('player', self.step_player)]
+        steps = [('export', self.step_export), ('kit', self.step_kit), ('launcher', self.step_launcher),
+                 ('licenses', self.step_licenses), ('player', self.step_player)]
         if self.args.with_sources:
             steps.append(('sources', self.step_sources))
         steps += [('zip', self.step_zip), ('notes', self.step_notes)]
@@ -877,7 +931,8 @@ class Release:
         log('done in %.0f s: %s' % (time.time() - t0, self.zip))
 
 
-REQUIRED = ('README.txt', 'CHANGELOG.md', RECOMPLAUNCHER_JSON, 'Build VP2S.cmd', 'LICENSES/VP2S_Recomp/LICENSE',
+REQUIRED = (LAUNCHER_EXE, 'README.txt', 'CHANGELOG.md', RECOMPLAUNCHER_JSON, 'Build VP2S.cmd', 'LICENSES/VP2S_Recomp/LICENSE',
+            'LICENSES/launcher-font-exo2/OFL.txt', 'source/launcher/CMakeLists.txt', 'source/tools/apply_update.py',
             'LICENSES/BozoEngine/LICENSE', 'LICENSES/PS2Recomp/LICENSE', 'LICENSES/SOURCES.txt',
             'source/external/PS2Recomp/tools/vu1_lift.py', 'source/release.ini', 'source/release_files.txt',
             'source/tools/vp2s_build.py', 'source/external/BozoEngine/CMakeLists.txt', 'source/recomp/maps/main.map',
@@ -949,7 +1004,8 @@ PS2Recomp\\LICENSE     source\\external\\PS2Recomp\\tools\\vu1_lift.py, from The
                       the build runs it to write the music decoder
 kit\\                 the build kit's components: toolchain\\<MSYS2 package> (GCC, binutils, mingw-w64,
                       winpthreads, CMake, Ninja and the DLLs they load), ffmpeg\\, python\\
-libraries\\            the libraries compiled into the game (SDL3, Dear ImGui)
+libraries\\            the libraries compiled into the game and the launcher (SDL3, Dear ImGui)
+launcher-font-exo2\\   the launcher's font, Exo 2 (SIL Open Font License 1.1)
 SOURCES.txt           where the source of every component is, with the exact MSYS2 source packages
 
 Valkyrie Profile 2: Silmeria is (c) Square Enix. Nothing of the game is in this download.
@@ -971,16 +1027,20 @@ Before you start: check the download
       Get-FileHash .\\{name}.zip
   The hash printed must be the same as on the release page (and in {name}.zip.sha256).
 
-Install with RecompLauncher (https://recomplauncher.com)
-  Add this game, select your USA disc image and let it prepare the game: once, 30 to 90 minutes depending on the
-  PC, with about 25 GB free. Then Play.
-
-Install without a launcher
+Install
   1. Unzip the whole zip anywhere you like except "Program Files", with about 25 GB free, for example into
-     D:\\Games: that makes D:\\Games\\VP2S_Recomp. Keep its folders together (source\\ and kit\\).
-  2. Double-click "Build VP2S.cmd" and give it your disc image. It builds the game into game\\ (once; if you stop
-     it, run it again and it continues). Windows may warn about unsigned files: "More info", then "Run anyway".
-  3. Start the game with game\\Play VP2S.cmd.
+     D:\\Games: that makes D:\\Games\\VP2S_Recomp. Keep its folders together: VP2S Launcher.exe, source\\ and kit\\.
+  2. Double-click "VP2S Launcher.exe". It is not signed, so Windows may show "Windows protected your PC":
+     click "More info", then "Run anyway".
+  3. Select your disc image, then Prepare: the launcher builds the game once (30 to 90 minutes depending on the
+     PC; if you stop it, it continues where it stopped). Then Play. Its Settings tab sets the window; the rest is
+     in the game (F2).
+
+Other ways
+  RecompLauncher (https://recomplauncher.com): add this game, select your USA disc image and let it prepare the
+  game, then Play.
+  Without any launcher: double-click "Build VP2S.cmd" and give it your disc image; it builds the game into game\\,
+  and game\\Play VP2S.cmd starts it.
 
 In the game
   F2 opens the settings (controls, video, widescreen, languages, cheats). Keyboard and game pads both work.
@@ -990,8 +1050,9 @@ Your saves and settings
   for the game. They stay when you update.
 
 Updates
-  Unzip the new version where you unzipped this one (replace the files), then build again (RecompLauncher does it
-  for you): only what changed is rebuilt. Your saves stay.
+  The launcher tells you when a new version is out, and its Update button installs it and rebuilds what changed.
+  By hand: unzip the new version where you unzipped this one (replace the files), then build again: only what
+  changed is rebuilt. Your saves stay.
 
 Uninstall
   Delete this folder. Your saves and settings are in %APPDATA%\\VP2S_BozoEngine: delete it too to remove everything.
@@ -1024,6 +1085,7 @@ def main():
                     'nothing pushed)')
     ap.add_argument('--dry-run', action='store_true', help='with --publish: print the gh command only')
     ap.add_argument('--keep-work', action='store_true', help='keep <out>/work')
+    ap.add_argument('--font-dir', help='a folder with Exo2[wght].ttf and OFL.txt (default: downloaded, SHA-256 checked)')
     ap.add_argument('--allow-missing-changelog', action='store_true', help='a test build: a placeholder when '
                     'CHANGELOG.md has no section for the version (never for a real release)')
     ap.add_argument('--check-changelog', action='store_true', help='only print CHANGELOG.md\'s section for the version')

@@ -43,14 +43,29 @@ def retire_sites(name, raw, ext):
     return ''.join(patches)
 
 
-def run(command, log, env):
+NINJA_RE = re.compile(r'^\[(\d+)/(\d+)\]')
+
+
+def run(command, log, env, progress=None):
+    """The command's output into log. progress: a name; ninja's [i/n] lines are then also printed as
+    'NINJA <name> <i> <n>' (vp2s_build.py's progress bar), one per whole percent."""
     log.parent.mkdir(parents=True, exist_ok=True)
     with log.open('w', encoding='utf-8') as out:
-        result = subprocess.run([str(v) for v in command], cwd=ROOT, env=env,
-                                stdout=out, stderr=subprocess.STDOUT)
-    if result.returncode:
+        p = subprocess.Popen([str(v) for v in command], cwd=ROOT, env=env, stdout=subprocess.PIPE,
+                             stderr=subprocess.STDOUT, encoding='utf-8', errors='replace')
+        last = -1
+        for line in p.stdout:
+            out.write(line)
+            m = NINJA_RE.match(line) if progress else None
+            if m and int(m.group(2)):
+                pct = int(m.group(1)) * 100 // int(m.group(2))
+                if pct != last:
+                    last = pct
+                    print(f'NINJA {progress} {m.group(1)} {m.group(2)}', flush=True)
+        returncode = p.wait()
+    if returncode:
         print(log.read_text(errors='replace')[-5000:])
-        raise SystemExit(f'failed ({result.returncode}): {log}')
+        raise SystemExit(f'failed ({returncode}): {log}')
     return log.read_text(errors='replace')
 
 
@@ -205,7 +220,7 @@ def main():
             shutil.rmtree(engine_build/'_deps', ignore_errors=True)
     run(configure+['-DVP2S_BOZO_CODE=OFF'], data/'configure-tools.log', env)
     run([cmake, '--build', engine_build, '--target', 'bozo-recomp', 'bozo-externals', '-j', args.jobs],
-        data/'build-tools.log', env)
+        data/'build-tools.log', env, progress='tools')
     if args.stage == 'tools':
         return
     generate(args, build, data, engine_build, env)
@@ -218,7 +233,8 @@ def main():
         return
     run(configure+['-DVP2S_BOZO_CODE=ON'], data/'configure-port.log', env)
     if args.player:
-        run([cmake, '--build', engine_build, '--target', 'vp2s-bozo', '-j', args.jobs], data/'build-port.log', env)
+        run([cmake, '--build', engine_build, '--target', 'vp2s-bozo', '-j', args.jobs], data/'build-port.log', env,
+            progress='port')
         print(f'Built {engine_build}/vp2s-bozo')
         return
     run([cmake, '--build', engine_build, '-j', args.jobs],

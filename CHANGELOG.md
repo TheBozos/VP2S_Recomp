@@ -23,8 +23,11 @@ decryption key included.
 - F2 opens the settings: controls, video, languages and cheats (HP, money, items, EXP, Einherjar, Soul Crush gauge).
 
 ### Building it
+- **VP2S Launcher.exe**, The Bozos' launcher (the one our other ports ship): checks your disc image, builds the game
+  with progress and time left, plays it, sets the window, and finds and installs updates. English and French.
 - `tools/vp2s_build.py` builds the game from the disc image with the bundled kit (GCC, CMake, Ninja, FFmpeg, Python),
-  offline, resumable; RecompLauncher runs it through `recomplauncher.json`, or `Build VP2S.cmd` without a launcher.
+  offline, resumable; the launcher runs it, RecompLauncher runs it through `recomplauncher.json`, and `Build VP2S.cmd`
+  runs it without a launcher.
 - The function maps the recompiler needs are in the repository (`recomp/maps`), so no Ghidra or other analysis tool is
   needed on the player's PC; the battle core modules (27 and 28) are now read from the disc too.
 

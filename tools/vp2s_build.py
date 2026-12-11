@@ -571,19 +571,25 @@ def find_kit(args):
     return None
 
 
-NINJA_RE = re.compile(r'^\[(\d+)/(\d+)\]')
+NINJA_RE = re.compile(r'^NINJA (tools|port) (\d+) (\d+)')
 GENERATED_RE = re.compile(r'^(main|mod\d+): generated ')
+MODULES = 60  # the "generated" lines a build prints: main and 59 modules
 
 
 class BuildPercent:
-    """The build step's share: generation (one line per module, about 350) up to 30 %, then ninja's [i/n]."""
+    """The build step's share, from vp2_bozo.py's output: the recompiler's own build to 5 %, generating the code
+    (one line per module) to 30 %, then compiling the game (ninja's i of n, NINJA lines) to 100 %."""
     def __init__(self):
         self.modules = 0
 
     def __call__(self, line):
         if GENERATED_RE.match(line):
             self.modules += 1
-            return min(30, self.modules * 30 // 350)
+            return 5 + min(25, self.modules * 25 // MODULES)
+        m = NINJA_RE.match(line)
+        if m and int(m.group(3)):
+            share = int(m.group(2)) / int(m.group(3))
+            return int(share * 5) if m.group(1) == 'tools' else 30 + min(70, int(share * 70))
         return None
 
 
@@ -846,7 +852,8 @@ def main():
                     'C:/msys64/ucrt64')
     ap.add_argument('--ffmpeg', help='FFmpeg development tree (default: the kit\'s)')
     ap.add_argument('--fetch-cache', help='folder with sdl3-src and imgui-src (default: the kit\'s deps)')
-    ap.add_argument('--jobs', type=int, default=max(1, (os.cpu_count() or 4) - 1))
+    # VP2S_BUILD_JOBS: the default job count (tests on a shared PC); else every core but one.
+    ap.add_argument('--jobs', type=int, default=int(os.environ.get('VP2S_BUILD_JOBS') or 0) or max(1, (os.cpu_count() or 4) - 1))
     ap.add_argument('--redo', choices=STEPS, help='run this step and the ones after it again')
     ap.add_argument('--stop-after', choices=STEPS, help='stop once this step is done')
     ap.add_argument('--progress-lines', action='store_true', help='also print "progress <0 to 1> <text>" lines, for '

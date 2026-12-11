@@ -29,9 +29,15 @@ The game's own MIPS R5900 and IOP code, rebuilt as a Windows program, drawing na
 
 Download `VP2S_Recomp-<version>.zip` from the [releases](https://github.com/TheBozos/VP2S_Recomp/releases): code and
 build tools only. Your PC builds the game from **your own USA disc image** (SLUS-21452), offline, with the bundled kit:
-- with [RecompLauncher](https://recomplauncher.com): add the game, pick your disc image, let it prepare (once), play;
-- without it: unzip anywhere except Program Files, double-click `Build VP2S.cmd`, give it your disc image, then start
-  `game\Play VP2S.cmd`.
+- unzip anywhere except Program Files and double-click **VP2S Launcher.exe**: pick your disc image, Prepare (once),
+  Play. The launcher (`launcher/`, The Bozos' launcher from our other ports) also finds and installs updates;
+- or with [RecompLauncher](https://recomplauncher.com): add the game, pick your disc image, let it prepare, play;
+- or without any launcher: double-click `Build VP2S.cmd`, give it your disc image, then start `game\Play VP2S.cmd`.
+
+| | |
+|:---:|:---:|
+| ![VP2S Launcher building the game](docs/screenshots/launcher_build.jpg) | ![VP2S Launcher, ready to play](docs/screenshots/launcher_play.jpg) |
+| VP2S Launcher: preparing the game from your disc | Ready to play |
 
 It needs Windows 10 or 11 (64-bit), an AVX2 CPU, OpenGL 3.3 and about 25 GB free for the build. The zip's
 `README.txt` has the details; `tools/vp2s_build.py` is the build it runs.

@@ -62,6 +62,8 @@ GAME_EXTENSIONS = ('.elf', '.irx', '.iso', '.bin', '.cue', '.img', '.mdf', '.nrg
 DISC_NAME_RE = re.compile(r'(^|/)(SCUS|SLUS|SCES|SLES|SLPM)[_-][0-9]{3}\.?[0-9]{2}(\.[0-9]+)?$', re.I)
 GAME_DIR_RE = re.compile(r'(^|/)(generated|generated_[a-z]+|game|disc|build|build_[a-z]+|captured_modules|'
                          r'hd_textures)/', re.I)
+# Submodule files the build runs (tools/vp2_music.py loads vu1_lift.py), shipped with the submodule's licence.
+SUBMODULE_FILES = {'external/PS2Recomp': ['tools/vu1_lift.py', 'LICENSE']}
 # Files of the source that are no game data though they look like it (none yet: list them here, with the reason).
 SOURCE_ALLOWED = ()
 
@@ -449,6 +451,7 @@ class Release:
         os.makedirs(self.downloads, exist_ok=True)
         run([cmake, '-DBOZO_ENGINE_DOWNLOADS=' + self.downloads, '-P',
              os.path.join(self.source, 'cmake', 'bozo_engine_fetch.cmake')])
+        self.export_submodule_files()
         files = sorted(os.path.relpath(os.path.join(d, n), self.source).replace('\\', '/')
                        for d, _s, names in os.walk(self.source) for n in names)
         files += ['release.ini', 'release_files.txt']
@@ -465,6 +468,22 @@ class Release:
         n = sum(len(f) for _d, _s, f in os.walk(self.source))
         log('  source: %s + BozoEngine %s, %d files, %.1f MB, audited' % (self.commit[:12], self.engine_version, n,
                                                                          dir_size(self.source) / 1e6))
+
+    def export_submodule_files(self):
+        """The few files of the PS2Recomp submodule the build runs (SUBMODULE_FILES), at the commit the release's
+        commit pins, with the submodule's licence: git archive leaves submodules out."""
+        for module, paths in SUBMODULE_FILES.items():
+            entry = git('ls-tree', self.commit, module).split()
+            if len(entry) < 3 or entry[1] != 'commit':
+                raise ReleaseError('%s is not a submodule at %s' % (module, self.commit[:12]))
+            sub = os.path.join(ROOT, *module.split('/'))
+            for rel in paths:
+                data = git('show', '%s:%s' % (entry[2], rel), cwd=sub, binary=True)
+                dest = os.path.join(self.source, *module.split('/'), *rel.split('/'))
+                os.makedirs(os.path.dirname(dest), exist_ok=True)
+                with open(dest, 'wb') as f:
+                    f.write(data)
+            log('  %s at %s: %s' % (module, entry[2][:12], ', '.join(paths)))
 
     @staticmethod
     def key_audit(folder):
@@ -541,7 +560,8 @@ class Release:
         lic = os.path.join(self.stage, 'LICENSES')
         rmtree(lic)
         for name, src in (('VP2S_Recomp', os.path.join(self.source, 'LICENSE')),
-                          ('BozoEngine', os.path.join(self.source, *ENGINE_DIR.split('/'), 'LICENSE'))):
+                          ('BozoEngine', os.path.join(self.source, *ENGINE_DIR.split('/'), 'LICENSE')),
+                          ('PS2Recomp', os.path.join(self.source, 'external', 'PS2Recomp', 'LICENSE'))):
             if not os.path.isfile(src):
                 raise ReleaseError('%s has no LICENSE at this commit (%s)' % (name, src))
             os.makedirs(os.path.join(lic, name))
@@ -583,6 +603,8 @@ class Release:
             '  https://github.com/%s/tree/%s' % (REPO, self.commit),
             'BozoEngine, the recompiler and runtime the game is built on (source\\external\\BozoEngine; MIT)',
             '  https://github.com/%s/releases/tag/v%s' % (ENGINE_REPO, self.engine_version),
+            'PS2Recomp (The Bozos\' fork, GPL-3.0): source\\external\\PS2Recomp\\tools\\vu1_lift.py, its source itself',
+            '  https://github.com/TheBozos/PS2Recomp',
             '',
             'The build kit (kit\\) redistributes these programs and libraries unmodified. Their corresponding source:',
             '',
@@ -854,7 +876,8 @@ class Release:
 
 
 REQUIRED = ('README.txt', 'CHANGELOG.md', RECOMPLAUNCHER_JSON, 'Build VP2S.cmd', 'LICENSES/VP2S_Recomp/LICENSE',
-            'LICENSES/BozoEngine/LICENSE', 'LICENSES/SOURCES.txt', 'source/release.ini', 'source/release_files.txt',
+            'LICENSES/BozoEngine/LICENSE', 'LICENSES/PS2Recomp/LICENSE', 'LICENSES/SOURCES.txt',
+            'source/external/PS2Recomp/tools/vu1_lift.py', 'source/release.ini', 'source/release_files.txt',
             'source/tools/vp2s_build.py', 'source/external/BozoEngine/CMakeLists.txt', 'source/recomp/maps/main.map',
             'kit/kit_manifest.json', 'kit/python/python.exe', 'kit/ucrt64/bin/g++.exe',
             'kit/deps/sdl3-src/CMakeLists.txt', 'kit/deps/imgui-src/imgui.cpp')
@@ -920,6 +943,8 @@ LICENSES_README = """{name}: licences
 
 VP2S_Recomp\\LICENSE   VP2S_Recomp's own code in source\\ (MIT)
 BozoEngine\\LICENSE    BozoEngine, the recompiler and runtime in source\\external\\BozoEngine (MIT)
+PS2Recomp\\LICENSE     source\\external\\PS2Recomp\\tools\\vu1_lift.py, from The Bozos' PS2Recomp fork (GPL-3.0);
+                      the build runs it to write the music decoder
 kit\\                 the build kit's components: toolchain\\<MSYS2 package> (GCC, binutils, mingw-w64,
                       winpthreads, CMake, Ninja and the DLLs they load), ffmpeg\\, python\\
 libraries\\            the libraries compiled into the game (SDL3, Dear ImGui)

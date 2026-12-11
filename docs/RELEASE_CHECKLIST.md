@@ -47,4 +47,4 @@ reviews the draft and publishes it.
 
 ## Releases
 
-- 0.1.0: the first release (in preparation).
+- 0.1.0 (2026-12-11, pre-release): the first release, with VP2S Launcher; tag v0.1.0 at 17bd645.

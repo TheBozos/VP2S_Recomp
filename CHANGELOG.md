@@ -18,7 +18,8 @@ decryption key included.
 - Holds 60 frames a second, with optional frame interpolation above 60 (frame rate: monitor's refresh, 120, 144).
 - Widescreen 16:9 with the interface anchored to the sides, render scale up to 4x, MSAA, texture smoothing.
 - Controllers and keyboard, memory cards (two slots), save states, fast forward.
-- Japanese voices and European text from your other discs, when they sit next to the USA disc.
+- Japanese voices and European text from your other discs: their images (.iso) in the game folder or in `discs\` in
+  the saves folder.
 - F2 opens the settings: controls, video, languages and cheats (HP, money, items, EXP, Einherjar, Soul Crush gauge).
 
 ### Building it

@@ -798,7 +798,8 @@ class Release:
             '3. Without it: unzip anywhere except Program Files (a short path such as `D:\\Games` is best) and '
             'double-click **Build VP2S.cmd**; it asks for your disc image, builds the game into `game\\`, and '
             '`game\\Play VP2S.cmd` starts it.', '',
-            'Saves and settings are in `%APPDATA%\\VP2S_BozoEngine`. Press F2 in the game for the settings.', '',
+            'Saves and settings are in `%APPDATA%\\VP2S_BozoEngine` (with RecompLauncher, in its data folder for the '
+            'game). Press F2 in the game for the settings.', '',
             '## Build information', '',
             '- Code: %s (`%s`), BozoEngine %s' % (REPO, self.commit, self.engine_version),
             '- Build kit: GCC %s, CMake %s, Ninja %s (MSYS2 UCRT64), FFmpeg %s (LGPL, static), Python %s'
@@ -814,7 +815,8 @@ class Release:
         lines += [
             '', '## Source code and licences', '',
             'The code is in the zip (`source\\`) and at the commit above: our own code and BozoEngine (the recompiler '
-            'and runtime it is built on) under the MIT licence. The build kit redistributes unmodified GPL / LGPL '
+            'and runtime it is built on) under the MIT licence, and `source\\external\\PS2Recomp\\tools\\vu1_lift.py` '
+            '(the music decoder\'s lifter) from The Bozos\' PS2Recomp fork under the GPL-3.0. The build kit redistributes unmodified GPL / LGPL '
             'programs (GCC, binutils, mingw-w64, CMake, Ninja) and FFmpeg (LGPL-2.1+): `LICENSES\\` in the zip has '
             'their licences, and `LICENSES\\SOURCES.txt` lists each package with its exact source on repo.msys2.org.' +
             (' Their corresponding source is attached to this release as `%s-sources.zip`.' % self.name
@@ -961,7 +963,8 @@ What this is
   Nothing of the game is in this download: no game files, no code taken from the game, no keys.
   Requires Windows 10 or 11 (64-bit), an AVX2 capable CPU and OpenGL 3.3.
   You need a disc image of the USA release (SLUS-21452): a .iso, or a .bin with its .cue.
-  The European and Japanese discs are not supported.
+  The European and Japanese discs cannot be the game disc. Their voices and text can be added: put their images
+  (.iso) in game\\ or in the discs\\ folder of your saves folder, then choose them in F2 > Languages.
 
 Before you start: check the download
   The release page gives the SHA-256 of {name}.zip. In PowerShell:
@@ -983,7 +986,8 @@ In the game
   F2 opens the settings (controls, video, widescreen, languages, cheats). Keyboard and game pads both work.
 
 Your saves and settings
-  %APPDATA%\\VP2S_BozoEngine (memory cards in cards\\mc0 and cards\\mc1). They stay when you update.
+  %APPDATA%\\VP2S_BozoEngine (memory cards in cards\\mc0 and cards\\mc1); with RecompLauncher, its data folder
+  for the game. They stay when you update.
 
 Updates
   Unzip the new version where you unzipped this one (replace the files), then build again (RecompLauncher does it
@@ -996,7 +1000,8 @@ Help
   https://github.com/{repo}/issues  (attach build\\logs when the build fails)
 
 Licences and source code: LICENSES\\ (SOURCES.txt says where every source is). Our code is MIT, and so is
-BozoEngine, the recompiler and runtime it is built on.
+BozoEngine, the recompiler and runtime it is built on; source\\external\\PS2Recomp\\tools\\vu1_lift.py is GPL-3.0
+(The Bozos' PS2Recomp fork).
 Valkyrie Profile 2: Silmeria (c) Square Enix, developed by tri-Ace.
 An unofficial fan project, not affiliated with or endorsed by them.
 

@@ -12,6 +12,31 @@ The earlier VP2S face/shading and general brightness comparisons remain open.
 
 ## Build and evidence
 
+### First release: the game built from the disc alone (2026-12-11)
+
+A player's build (`tools/vp2s_build.py`, run by RecompLauncher or `Build VP2S.cmd`) has only the disc and the bundled
+kit: no Ghidra, no captures, no key file. What the development tree took from elsewhere now comes from the disc:
+
+- **SLE key.** `tools/vp2_sle_key.py`: frequency analysis of every SLE chain on the disc (plaintext mostly zeros), then
+  accepted only if every chain decompresses to its size. It equals `build/sle_key.txt` byte for byte.
+- **mod027** (battle core, 0x35ec80) is TOC file 1780 (with 1781, the battle interface pack, one read into 0xfb1040).
+  mod003 unmasks its first 0x2c0 halfwords before calling the loader 100d20 (3d95e8): `s = s * 0x2844f + 0x7fff +
+  0xaa2` from 0x19347, `h ^= (s >> 12) & 0xffff`; the rest is an ordinary SLE chain. Found by dumping the buffer after
+  the load (frame 63379: the frame-63378 dump is taken before the load runs in that frame) and re-encrypting it for a
+  known-plaintext comparison with the disc bytes; the halfword mask then came from the code at 3d9608.
+- **mod028** (0x36d900) is an ordinary archive part (`assets/e/00ecf86040_000.bin`): `tools/battle_modules.py` now
+  takes its slot too.
+- **Module tails.** `battle_modules.py` cuts every module at the header's end (0x40 + text + data), not at its ctor
+  end: the 47 old memory captures still 0x40 bytes short are replaced (mod147: ctor end 7492, image 7552). The
+  disc-only extraction reproduces all 325 captured modules (277 identical, 48 with the full tail); generation, the
+  105 tests and the scene bench are unchanged.
+- **Function maps.** Ghidra's function lists, the SDK names and the entry finder's entries are committed per module
+  (`recomp/maps/<module>.map`, 3.4 MB: addresses and names, no game bytes), with the SHA-256 of the module image each
+  was made for. `tools/vp2_function_maps.py install` writes the files `vp2_bozo_prepare.py` reads, byte for byte as
+  the old pipeline's (`check` proves it on the development tree).
+- **The game folder.** `vp2s-bozo.exe` finds its data in `data\` next to it (`bozo/native_paths.h`, else the
+  configured build tree) and `disc.iso` there when `--iso` is not given.
+
 ### Chapter 2: Dipan, and the castle hall's reverb handshake (2026-12-01)
 
 From the Ballistic Rhino's map, the door of map 68 runs the chapter 2 opening

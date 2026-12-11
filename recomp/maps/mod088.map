@@ -1,0 +1,63 @@
+# VP2S function map mod088: elf sha256 99665893658b173e6f78baa60840d3772c602171766faaa4be3aaff6e57f75fc
+f 52aa80 52aaf0 112 entry
+f 52aac0 52aad8 24 @
+f 52aad8 52aaf0 24 @
+f 52aaf0 52ab0c 28
+f 52ab10 52ab2c 28
+f 52ab30 52ab4c 28
+f 52ab50 52ab6c 28
+f 52ab70 52ab8c 28
+f 52aca0 52accc 44
+f 52acc0 52accc 12 @
+f 52ace0 52ae78 408
+f 52ae30 52ae40 16 @
+f 52ae40 52ae50 16 @
+f 52ae50 52ae58 8 @
+f 52ae58 52ae60 8 @
+f 52ae60 52ae78 24 @
+f 52ae80 52b0d0 584
+f 52aeb8 52af10 88 @
+f 52af10 52af20 16 @
+f 52af20 52b014 244 @
+f 52b014 52b01c 8 @
+f 52b01c 52b038 28 @
+f 52b038 52b048 16 @
+f 52b048 52b090 72 @
+f 52b090 52b0b0 32 @
+f 52b0b0 52b0b8 8 @
+f 52b0b8 52b0d0 24 @
+f 52b0d0 52b1fc 300
+f 52b1b8 52b1c8 16 @
+f 52b1c8 52b1d8 16 @
+f 52b1d8 52b1e0 8 @
+f 52b1e0 52b1e8 8 @
+f 52b1e8 52b1fc 20 @
+f 52b200 52b244 68
+f 52b220 52b230 16 @
+f 52b230 52b244 20 @
+f 52b250 52b290 64
+f 52b290 52b2f0 96
+f 52b2d8 52b2f0 24 @
+entries
+e 52ab90
+e 52aba0
+e 52abb0
+e 52abc0
+e 52abd0
+e 52abe0
+e 52abf0
+e 52ac00
+e 52ac10
+e 52ac20
+e 52ac30
+e 52ac40
+e 52ac50
+e 52ac60
+e 52ac70
+e 52ac80
+e 52ac90
+e 52acd0
+e 52aed0
+e 52af40
+e 52af50
+e 52b0a0

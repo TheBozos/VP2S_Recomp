@@ -35,6 +35,9 @@
 #include "native_language.h"
 #include "native_code_check.h"
 #include "native_bootstrap.h"
+#include "native_paths.h"
+// The converted data: next to the exe in a player's game folder, else the configured build tree (native_paths.h).
+#define VP2S_IMAGES (vp2s::imagesRoot(VP2S_BOZO_IMAGES))
 #ifdef VP2S_BOZO_WINDOW
 #include "bozo/app/app.h"
 #include "bozo/app/audio_device.h"
@@ -127,7 +130,7 @@ public:
     vp2s::NativeProceduralTransforms &nativeProceduralTransforms()override{return proceduralTransforms;}
     vp2s::NativeParticles particles;
     vp2s::NativeParticles &nativeParticles()override{return particles;}
-    vp2s::NativeParticleDraws particleDraws{std::filesystem::path(VP2S_BOZO_IMAGES).parent_path()/"particle_materials"};
+    vp2s::NativeParticleDraws particleDraws{std::filesystem::path(VP2S_IMAGES).parent_path()/"particle_materials"};
     vp2s::NativeParticleDraws &nativeParticleDraws()override{return particleDraws;}
     vp2s::NativeParticleUpdates particleUpdates;
     vp2s::NativeParticleUpdates &nativeParticleUpdates()override{return particleUpdates;}
@@ -147,7 +150,7 @@ public:
     vp2s::NativeLoadProgress &nativeLoadProgress()override{return loadingProgress;}
     vp2s::NativeUiWindows windows;
     vp2s::NativeUiWindows &nativeUiWindows()override{return windows;}
-    vp2s::NativeMusic music{std::filesystem::path(VP2S_BOZO_IMAGES).parent_path().parent_path()/"native_music/tables.bin"};
+    vp2s::NativeMusic music{std::filesystem::path(VP2S_IMAGES).parent_path().parent_path()/"native_music/tables.bin"};
     vp2s::NativeMusic &nativeMusic()override{return music;}
     vp2s::NativeFrameFilters frameFilters;
     vp2s::NativeFrameFilters &nativeFrameFilters()override{return frameFilters;}
@@ -262,7 +265,7 @@ public:
         if(VP2S_ENV("VP2S_BOZO_TRACE_QUEUES"))std::fprintf(stderr,"[vp2s:trail] native object=%x decay=%02x gain=%02x opacity=%02x image=%u frame=%llu\n",
             t.object,t.decay,t.gain,t.opacity,unsigned(to),static_cast<unsigned long long>(native.framesEnded()));
     }
-    vp2s::NativeModels models{std::filesystem::path(VP2S_BOZO_IMAGES).parent_path()/"meshes"};
+    vp2s::NativeModels models{std::filesystem::path(VP2S_IMAGES).parent_path()/"meshes"};
     vp2s::NativeFrameCopies frameCopies;
     vp2s::NativeFrameCopies &nativeFrameCopies()override{return frameCopies;}
     void drawNativeFrameCopy(const vp2s::NativeFrameCopy &copy)override{flushDeferredModels();vp2s::drawFrameCopy(copy);
@@ -522,7 +525,7 @@ public:
     void closeNativeMovie(uint32_t)override{bozo::render::Renderer::instance().clearBackdrop();}
     vp2s::NativeUiSprites sprites;
     vp2s::NativeUiSprites &nativeUiSprites()override{return sprites;}
-    vp2s::NativeGlyphs glyphs{std::filesystem::path(VP2S_BOZO_IMAGES).parent_path()/"glyphs"};
+    vp2s::NativeGlyphs glyphs{std::filesystem::path(VP2S_IMAGES).parent_path()/"glyphs"};
     vp2s::NativeUiTexts uiTexts;
     vp2s::NativeUiTexts &nativeUiTexts()override{return uiTexts;}
     vp2s::NativeGlyphs &nativeGlyphs()override{return glyphs;}
@@ -1022,7 +1025,7 @@ public:
         }
         bozo::render::Renderer::instance().draw(material,identity,vertices,6);
     }
-    vp2s::NativeTextures textures{std::filesystem::path(VP2S_BOZO_IMAGES).parent_path().parent_path()/"vp2_textures",std::filesystem::path(VP2S_BOZO_IMAGES).parent_path()/"textures.manifest"};
+    vp2s::NativeTextures textures{std::filesystem::path(VP2S_IMAGES).parent_path().parent_path()/"vp2_textures",std::filesystem::path(VP2S_IMAGES).parent_path()/"textures.manifest"};
     vp2s::NativeTextures &nativeTextures()override{return textures;}
     vp2s::ProceduralRandom procedural;
     vp2s::ProceduralRandom &proceduralRandom()override{return procedural;}
@@ -1070,7 +1073,7 @@ public:
     explicit StrictHost(const bozo::host::FreeOptions &options) : native(options),controller(native.libraries()) {
         // Fonts no offline pack holds (a language disc's) are converted in RAM with the offline glyph palette.
         glyphs.setPaletteSource([this]()->std::optional<std::array<uint32_t,256>>{try{return textures.load({0x00494853,0x41})->palette;}catch(const std::exception &){return std::nullopt;}});
-        std::ifstream startup(std::filesystem::path(VP2S_BOZO_IMAGES)/"bootstrap.bin",std::ios::binary);
+        std::ifstream startup(std::filesystem::path(VP2S_IMAGES)/"bootstrap.bin",std::ios::binary);
         char magic[4];uint32_t tableBytes=0;
         if(!startup.read(magic,4) || std::memcmp(magic,"VPBK",4) ||
            !startup.read(reinterpret_cast<char *>(&tableBytes),4) || tableBytes!=sizeof(startupTables) ||
@@ -1094,7 +1097,7 @@ public:
         addVp2CsmImage(*dbc);
         addVp2CsdImage(*dbc);
         addVp2CsiImage(*dbc);
-        const auto root=std::filesystem::path(VP2S_BOZO_IMAGES).parent_path().parent_path()/"extract/iop";
+        const auto root=std::filesystem::path(VP2S_IMAGES).parent_path().parent_path()/"extract/iop";
         serviceModules=std::make_unique<vp2s::NativeServiceModules>(root,[this]{
             return native.libraries().find("scePadInit") && native.libraries().find("sceMcInit");},
             [this](std::string_view name,std::span<const uint8_t> args){
@@ -1801,7 +1804,7 @@ int main(int argc,char **argv) {
     SetUnhandledExceptionFilter(reportCrash);
 #endif
     bozo::host::FreeOptions options;
-    options.elf=std::string(VP2S_BOZO_IMAGES)+"/main.elf";
+    options.elf=std::string(VP2S_IMAGES)+"/main.elf";
     options.frames=1; options.stallFields=120; options.printGameOutput=true;
     std::string capturePath;
     bool windowed=false,hiddenWindow=false,framesGiven=false;
@@ -1824,7 +1827,7 @@ int main(int argc,char **argv) {
         else if(arg=="--zone" && i+1<argc){vp2s::armNativeZone(int32_t(std::strtol(argv[++i],nullptr,0)));}
         else if(arg=="--move" && i+1<argc){float x=0,y=0,z=0;
             if(std::sscanf(argv[++i],"%f,%f,%f",&x,&y,&z)!=3){std::fprintf(stderr,"--move takes X,Y,Z\n");return 2;}vp2s::armNativeMove(x,y,z);}
-        else if(arg=="--warp" && i+1<argc){try{vp2s::armNativeWarp(vp2s::parseWarp(argv[++i],std::string(VP2S_BOZO_IMAGES)+"/../warps.tsv"));}catch(const std::exception &e){std::fprintf(stderr,"%s\n",e.what());return 2;}}
+        else if(arg=="--warp" && i+1<argc){try{vp2s::armNativeWarp(vp2s::parseWarp(argv[++i],std::string(VP2S_IMAGES)+"/../warps.tsv"));}catch(const std::exception &e){std::fprintf(stderr,"%s\n",e.what());return 2;}}
         else if(arg=="--join" && i+1<argc){
             // Einherjar joins (ids 30..69, comma separated), one per map-interpreter fetch (native_warp.h).
             try{std::string list=argv[++i];size_t at=0;
@@ -1849,6 +1852,12 @@ int main(int argc,char **argv) {
             return 2; }
     }
     if(options.iso.empty())if(const char *iso=VP2S_ENV("VP2S_ISO"))options.iso=iso;
+    if(options.iso.empty()){
+        // A player's game folder keeps the disc image next to the exe (tools/vp2s_build.py: a link to theirs, or a copy).
+        const auto kept=std::filesystem::path(VP2S_IMAGES).parent_path().parent_path().parent_path()/"disc.iso";
+        std::error_code error;
+        if(std::filesystem::is_regular_file(kept,error))options.iso=kept.string();
+    }
     if(options.iso.empty()) {std::fprintf(stderr,"user-owned USA ISO required\n");return 2;}
 #ifdef VP2S_BOZO_WINDOW
     if(windowed) {
@@ -1891,7 +1900,7 @@ int main(int argc,char **argv) {
             throw std::runtime_error("native kernel bindings missing from generated externals");
         if(!host.native.setUp(dispatcher,vp2_main_external_table,vp2_main_external_count,&registry,error))
             throw std::runtime_error(error);
-        vp2sBozoRegisterImages(dispatcher.runtime(),VP2S_BOZO_IMAGES,[&](uint32_t pc){host.overlayExternals.insert(pc);dispatcher.bindLibrary(pc);});
+        vp2sBozoRegisterImages(dispatcher.runtime(),VP2S_IMAGES,[&](uint32_t pc){host.overlayExternals.insert(pc);dispatcher.bindLibrary(pc);});
         vp2s::installNativeMusic(dispatcher.runtime());
         vp2s::installNativeEntryCapture(dispatcher.runtime());
         // Diagnostic, off by default: VP2S_BOZO_TRACE_FN=<file of hex function addresses> logs each call of those game
@@ -2195,7 +2204,7 @@ int main(int argc,char **argv) {
                 ImGui::Separator();
                 // Items: names from tools/vp2_item_names.py (build_usa/bozo/item_names.txt, from your disc).
                 static const std::vector<std::string> names=[]{std::vector<std::string> v;
-                    std::ifstream in(std::filesystem::path(VP2S_BOZO_IMAGES).parent_path()/"item_names.txt");
+                    std::ifstream in(std::filesystem::path(VP2S_IMAGES).parent_path()/"item_names.txt");
                     for(std::string line;std::getline(in,line);)v.push_back(line);return v;}();
                 if(names.empty()){ImGui::TextDisabled("Items: no item_names.txt (run tools/vp2_item_names.py)");return;}
                 if(!cheats.inventoryKnown){ImGui::TextDisabled("Items: the inventory is not loaded yet");return;}
@@ -2222,7 +2231,7 @@ int main(int argc,char **argv) {
             // F2 > Teleport: the debug teleport (--warp) and battle launcher (--battle) from the panel. A request fires at
             // the next event-script step of any running interpreter (the field runs one; the title screen does not).
             bozo::app::ui::registerTab("Teleport",[]{
-                static const std::vector<vp2s::WarpRow> rows=vp2s::loadWarpTable(std::string(VP2S_BOZO_IMAGES)+"/../warps.tsv");
+                static const std::vector<vp2s::WarpRow> rows=vp2s::loadWarpTable(std::string(VP2S_IMAGES)+"/../warps.tsv");
                 static std::string last;
                 if(rows.empty()){ImGui::TextDisabled("No warps.tsv (run tools/vp2_warps.py)");}
                 else{

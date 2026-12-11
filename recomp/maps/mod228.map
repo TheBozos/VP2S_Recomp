@@ -1,0 +1,88 @@
+# VP2S function map mod228: elf sha256 e28fbb683e0037b34b7fbdaf2f4eb29d8267b94de52d7daf69352e73a1a820d8
+f 53d880 53d8f0 112 entry
+f 53d8d8 53d8f0 24 @
+f 53d940 53d96c 44
+f 53d960 53d96c 12 @
+f 53d980 53da48 200
+f 53d9d8 53da08 48 @
+f 53da08 53da48 64 @
+f 53da50 53dabc 108
+f 53daa8 53dabc 20 @
+f 53dac0 53de24 864
+f 53db08 53db98 144 @
+f 53db98 53dc18 128 @
+f 53dc18 53dc68 80 @
+f 53dc68 53dc78 16 @
+f 53dc78 53dc88 16 @
+f 53dc88 53ddc0 312 @
+f 53ddc0 53ddc8 8 @
+f 53ddc8 53dde0 24 @
+f 53dde0 53ddf0 16 @
+f 53ddf0 53ddf8 8 @
+f 53ddf8 53de24 44 @
+f 53de30 53dfec 444
+f 53de58 53df10 184 @
+f 53df10 53df60 80 @
+f 53df60 53df68 8 @
+f 53df68 53df90 40 @
+f 53df90 53dfa0 16 @
+f 53dfa0 53dfc8 40 @
+f 53dfc8 53dfd0 8 @
+f 53dfd0 53dfec 28 @
+f 53dff0 53e324 820
+f 53e028 53e0a8 128 @
+f 53e0a8 53e170 200 @
+f 53e170 53e1c0 80 @
+f 53e1c0 53e1c8 8 @
+f 53e1c8 53e1f0 40 @
+f 53e1f0 53e250 96 @
+f 53e250 53e2b0 96 @
+f 53e2b0 53e2c8 24 @
+f 53e2c8 53e2e0 24 @
+f 53e2e0 53e2f0 16 @
+f 53e2f0 53e2f8 8 @
+f 53e2f8 53e324 44 @
+f 53e330 53e370 64
+f 53e370 53e3d0 96
+f 53e3b8 53e3d0 24 @
+entries
+e 53d8f0
+e 53d900
+e 53d910
+e 53d920
+e 53d930
+e 53d970
+e 53dba0
+e 53dbe0
+e 53dd40
+e 53dd50
+e 53de80
+e 53df50
+e 53e020
+e 53e090
+e 53e220
+e 53e230
+e 53e2d0
+e 53e3d0
+e 53e3e0
+e 53e3f0
+e 53e400
+e 53e410
+e 53e420
+e 53e430
+e 53e440
+e 53e450
+e 53e460
+e 53e470
+e 53e480
+e 53e490
+e 53e4a0
+e 53e4b0
+e 53e4c0
+e 53e4d0
+e 53e4e0
+e 53e4f0
+e 53e500
+e 53e510
+e 53e520
+e 53e530

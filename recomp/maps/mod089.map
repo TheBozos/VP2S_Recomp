@@ -1,0 +1,107 @@
+# VP2S function map mod089: elf sha256 905e49c8582b12c341924dd9615814ec1388c20f829abca02dc19993c2d743fb
+f 52aa80 52aaf0 112 entry
+f 52aac0 52aad8 24 @
+f 52aad8 52aaf0 24 @
+f 52aaf0 52ab0c 28
+f 52ab10 52ab2c 28
+f 52ac40 52ac6c 44
+f 52ac60 52ac6c 12 @
+f 52ac80 52ae58 472
+f 52ae10 52ae20 16 @
+f 52ae20 52ae30 16 @
+f 52ae30 52ae38 8 @
+f 52ae38 52ae40 8 @
+f 52ae40 52ae58 24 @
+f 52ae60 52aff4 404
+f 52af40 52af50 16 @
+f 52af50 52af60 16 @
+f 52af60 52afd0 112 @
+f 52afd0 52afd8 8 @
+f 52afd8 52afe0 8 @
+f 52afe0 52aff4 20 @
+f 52b000 52b1c4 452
+f 52b0f0 52b100 16 @
+f 52b100 52b110 16 @
+f 52b110 52b168 88 @
+f 52b168 52b198 48 @
+f 52b198 52b1a0 8 @
+f 52b1a0 52b1a8 8 @
+f 52b1a8 52b1b0 8 @
+f 52b1b0 52b1c4 20 @
+f 52b1d0 52b39c 460
+f 52b2c8 52b2d8 16 @
+f 52b2d8 52b2e8 16 @
+f 52b2e8 52b340 88 @
+f 52b340 52b370 48 @
+f 52b370 52b378 8 @
+f 52b378 52b380 8 @
+f 52b380 52b388 8 @
+f 52b388 52b39c 20 @
+f 52b3a0 52b8ac 1264
+f 52b490 52b4a0 16 @
+f 52b4a0 52b4b0 16 @
+f 52b4b0 52b508 88 @
+f 52b508 52b540 56 @
+f 52b540 52b568 40 @
+f 52b568 52b600 152 caseD_0
+f 52b600 52b630 48 caseD_1
+f 52b630 52b678 72 @
+f 52b678 52b6b8 64 caseD_2
+f 52b6b8 52b6e0 40 caseD_3
+f 52b6e0 52b700 32 @
+f 52b700 52b748 72 @
+f 52b748 52b770 40 caseD_4
+f 52b770 52b798 40 @
+f 52b798 52b7d8 64 @
+f 52b7d8 52b800 40 caseD_5
+f 52b800 52b818 24 @
+f 52b818 52b888 112 @
+f 52b888 52b890 8 default
+f 52b890 52b898 8 @
+f 52b898 52b8ac 20 @
+f 52b8b0 52bad8 552
+f 52b9f0 52ba00 16 @
+f 52ba00 52ba10 16 @
+f 52ba10 52ba20 16 @
+f 52ba20 52ba78 88 @
+f 52ba78 52baa8 48 @
+f 52baa8 52bab0 8 @
+f 52bab0 52bab8 8 @
+f 52bab8 52bac0 8 @
+f 52bac0 52bad8 24 @
+f 52bae0 52bb3c 88
+f 52bb00 52bb18 24 @
+f 52bb18 52bb28 16 @
+f 52bb28 52bb3c 20 @
+f 52bb40 52bd30 492
+f 52bb90 52bb98 8 @
+f 52bb98 52bcb0 280 @
+f 52bcb0 52bce8 56 @
+f 52bce8 52bd20 56 @
+f 52bd20 52bd30 16 @
+f 52bd30 52bd7c 76
+f 52bd80 52bde0 96
+f 52bdc8 52bde0 24 @
+entries
+e 52ab30
+e 52ab40
+e 52ab50
+e 52ab60
+e 52ab70
+e 52ab80
+e 52ab90
+e 52aba0
+e 52abb0
+e 52abc0
+e 52abd0
+e 52abe0
+e 52abf0
+e 52ac00
+e 52ac10
+e 52ac20
+e 52ac30
+e 52ac70
+e 52aed0
+e 52b0a0
+e 52b250
+e 52b5e0

@@ -1,0 +1,46 @@
+# VP2S function map mod099: elf sha256 8af695dd3b4175d01a31b3e41c7c272894dda78eb980f54cbf50dbb6a1ef0aca
+f 52e680 52e6f0 112 entry
+f 52e6c0 52e6d8 24 @
+f 52e6d8 52e6f0 24 @
+f 52e6f0 52e70c 28
+f 52e710 52e72c 28
+f 52e730 52e74c 28
+f 52e750 52e76c 28
+f 52e770 52e78c 28
+f 52e790 52e7ac 28
+f 52e7b0 52e7cc 28
+f 52e8e0 52e90c 44
+f 52e900 52e90c 12 @
+f 52e920 52ea74 340
+f 52ea00 52ea10 16 @
+f 52ea10 52ea50 64 @
+f 52ea50 52ea58 8 @
+f 52ea58 52ea60 8 @
+f 52ea60 52ea74 20 @
+f 52ea80 52eac4 68
+f 52eaa0 52eab0 16 @
+f 52eab0 52eac4 20 @
+f 52ead0 52eb10 64
+f 52eb10 52eb70 96
+f 52eb58 52eb70 24 @
+entries
+e 52e7d0
+e 52e7e0
+e 52e7f0
+e 52e800
+e 52e810
+e 52e820
+e 52e830
+e 52e840
+e 52e850
+e 52e860
+e 52e870
+e 52e880
+e 52e890
+e 52e8a0
+e 52e8b0
+e 52e8c0
+e 52e8d0
+e 52e910
+e 52eb40
+e 52eb50

@@ -151,6 +151,11 @@ def main():
                     'fetched into external/BozoEngine when configuring)')
     ap.add_argument('--ffmpeg', default=os.environ.get('BOZO_FFMPEG_ROOT', 'D:/tmb_kit/kit/ffmpeg'))
     ap.add_argument('--iso', type=Path, default=ROOT/'Valkyrie Profile 2 - Silmeria (USA).iso')
+    # A player's build (tools/vp2s_build.py): the build kit's compiler and library sources, offline; the game only.
+    ap.add_argument('--toolchain', type=Path, help='the compiler\'s bin folder (g++, gcc, cmake, ninja; default '
+                    'C:/msys64/ucrt64/bin)')
+    ap.add_argument('--fetch-cache', type=Path, help='folder with sdl3-src and imgui-src (no download)')
+    ap.add_argument('--player', action='store_true', help='build vp2s-bozo only, without debug information, no tests')
     args = ap.parse_args()
     if not args.inputs:
         captured = sorted({int(p.stem.split('_')[1]) for p in (args.build/'captured_modules').glob('*.bin')})
@@ -159,7 +164,7 @@ def main():
         raise SystemExit('jobs must be in 1..16')
     build = args.build.resolve(); data = build/'bozo'; engine_build = build/'bozo_port'
     env = dict(os.environ)
-    native_bin = Path('C:/msys64/ucrt64/bin')
+    native_bin = args.toolchain.resolve() if args.toolchain else Path('C:/msys64/ucrt64/bin')
     if os.name == 'nt':
         env['PATH'] = str(native_bin) + os.pathsep + env['PATH']
     cmake = shutil.which('cmake', path=env['PATH'])
@@ -168,11 +173,18 @@ def main():
     configure = [cmake, '-S', ROOT/'bozo', '-B', engine_build, '-G', 'Ninja',
                  '-DCMAKE_BUILD_TYPE=Release', f'-DVP2S_BOZO_DATA={data.as_posix()}',
                  f'-DVP2S_BOZO_TEST_ISO={args.iso.resolve().as_posix() if args.iso.is_file() else ""}',
-                 f'-DBOZO_FFMPEG_ROOT={args.ffmpeg}']
+                 f'-DBOZO_FFMPEG_ROOT={args.ffmpeg}', f'-DPython3_EXECUTABLE={Path(sys.executable).as_posix()}']
     if args.engine:
         configure += [f'-DVP2S_BOZO_ENGINE_ROOT={args.engine.resolve().as_posix()}']
     if os.name == 'nt':
         configure += [f'-DCMAKE_CXX_COMPILER={(native_bin/"g++.exe").as_posix()}']
+        if args.toolchain:
+            configure += [f'-DCMAKE_C_COMPILER={(native_bin/"gcc.exe").as_posix()}',
+                          f'-DCMAKE_MAKE_PROGRAM={(native_bin/"ninja.exe").as_posix()}']
+    if args.fetch_cache:
+        configure += ['-DFETCHCONTENT_FULLY_DISCONNECTED=ON'] + [
+            f'-DFETCHCONTENT_SOURCE_DIR_{n.upper()}={(args.fetch_cache.resolve()/(n+"-src")).as_posix()}'
+            for n in ('sdl3', 'imgui')]
     run(configure+['-DVP2S_BOZO_CODE=OFF'], data/'configure-tools.log', env)
     run([cmake, '--build', engine_build, '--target', 'bozo-recomp', 'bozo-externals', '-j', args.jobs],
         data/'build-tools.log', env)
@@ -187,6 +199,10 @@ def main():
     if args.stage == 'generate':
         return
     run(configure+['-DVP2S_BOZO_CODE=ON'], data/'configure-port.log', env)
+    if args.player:
+        run([cmake, '--build', engine_build, '--target', 'vp2s-bozo', '-j', args.jobs], data/'build-port.log', env)
+        print(f'Built {engine_build}/vp2s-bozo')
+        return
     run([cmake, '--build', engine_build, '-j', args.jobs],
         data/'build-port.log', env)
     run([Path(cmake).with_name('ctest.exe' if os.name == 'nt' else 'ctest'),

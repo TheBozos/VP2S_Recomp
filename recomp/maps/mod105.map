@@ -1,0 +1,81 @@
+# VP2S function map mod105: elf sha256 d0bf078bc62624b5d6cd19512979cad59b8290420deab21bbf8d384cc403c9c1
+f 52e680 52e6f0 112 entry
+f 52e6c0 52e6d8 24 @
+f 52e6d8 52e6f0 24 @
+f 52e6f0 52e70c 28
+f 52e710 52e72c 28
+f 52e730 52e74c 28
+f 52e750 52e76c 28
+f 52e880 52e8ac 44
+f 52e8a0 52e8ac 12 @
+f 52e8c0 52ea98 472
+f 52ea50 52ea60 16 @
+f 52ea60 52ea70 16 @
+f 52ea70 52ea78 8 @
+f 52ea78 52ea80 8 @
+f 52ea80 52ea98 24 @
+f 52eaa0 52ec80 476
+f 52ead8 52ebcc 244 @
+f 52ebcc 52ebd4 8 @
+f 52ebd4 52ec20 76 @
+f 52ec20 52ec30 16 @
+f 52ec30 52ec40 16 @
+f 52ec40 52ec60 32 @
+f 52ec60 52ec68 8 @
+f 52ec68 52ec80 24 @
+f 52ec80 52edcc 332
+f 52ecb0 52ed88 216 @
+f 52ed88 52ed98 16 @
+f 52ed98 52eda8 16 @
+f 52eda8 52edb0 8 @
+f 52edb0 52edb8 8 @
+f 52edb8 52edcc 20 @
+f 52edd0 52f180 912
+f 52ee00 52ee40 64 @
+f 52ee40 52eed8 152 caseD_0
+f 52eed8 52ef08 48 caseD_1
+f 52ef08 52ef50 72 @
+f 52ef50 52ef90 64 caseD_2
+f 52ef90 52efb8 40 caseD_3
+f 52efb8 52efd8 32 @
+f 52efd8 52f020 72 @
+f 52f020 52f048 40 caseD_4
+f 52f048 52f070 40 @
+f 52f070 52f0b0 64 @
+f 52f0b0 52f0d8 40 caseD_5
+f 52f0d8 52f0f0 24 @
+f 52f0f0 52f160 112 @
+f 52f160 52f168 8 default
+f 52f168 52f170 8 @
+f 52f170 52f180 16 @
+f 52f180 52f1dc 88
+f 52f1a0 52f1b8 24 @
+f 52f1b8 52f1c8 16 @
+f 52f1c8 52f1dc 20 @
+f 52f1e0 52f220 64
+f 52f220 52f280 96
+f 52f268 52f280 24 @
+entries
+e 52e770
+e 52e780
+e 52e790
+e 52e7a0
+e 52e7b0
+e 52e7c0
+e 52e7d0
+e 52e7e0
+e 52e7f0
+e 52e800
+e 52e810
+e 52e820
+e 52e830
+e 52e840
+e 52e850
+e 52e860
+e 52e870
+e 52e8b0
+e 52ead0
+e 52eb40
+e 52eb50
+e 52eca0
+e 52ee50

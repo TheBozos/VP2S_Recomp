@@ -1,0 +1,31 @@
+# Changelog
+
+All notable changes to VP2S_Recomp's player builds. The format follows [Keep a Changelog](https://keepachangelog.com/),
+and versions follow [Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+## [0.1.0] - 2026-12-11
+
+The first release: Valkyrie Profile 2: Silmeria (USA, SLUS-21452) as a native PC game, built on your PC from your own
+disc image. Nothing of the game is in the download; the build reads everything it needs from your disc, the module
+decryption key included.
+
+### The game
+- The whole story plays natively, from the opening to the epilogue: every field map, every battle, every event.
+- No PS2 hardware emulation: the game's own code is recompiled to C++ (BozoEngine), and everything it draws, plays
+  and loads goes through native PC paths (renderer, audio mixer, movie decoder, disc reads).
+- Holds 60 frames a second, with optional frame interpolation above 60 (frame rate: monitor's refresh, 120, 144).
+- Widescreen 16:9 with the interface anchored to the sides, render scale up to 4x, MSAA, texture smoothing.
+- Controllers and keyboard, memory cards (two slots), save states, fast forward.
+- Japanese voices and European text from your other discs, when they sit next to the USA disc.
+- F2 opens the settings: controls, video, languages and cheats (HP, money, items, EXP, Einherjar, Soul Crush gauge).
+
+### Building it
+- `tools/vp2s_build.py` builds the game from the disc image with the bundled kit (GCC, CMake, Ninja, FFmpeg, Python),
+  offline, resumable; RecompLauncher runs it through `recomplauncher.json`, or `Build VP2S.cmd` without a launcher.
+- The function maps the recompiler needs are in the repository (`recomp/maps`), so no Ghidra or other analysis tool is
+  needed on the player's PC; the battle core modules (27 and 28) are now read from the disc too.
+
+[Unreleased]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/TheBozos/VP2S_Recomp/releases/tag/v0.1.0

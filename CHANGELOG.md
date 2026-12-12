@@ -5,6 +5,12 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [Unreleased]
+
+### Fixed
+- The game stopped on Equip > an item's list > Triangle ("Check unlearned skills") once a skill had learning
+  progress ("unported native UI text class 168910"): the skill's progress gauge is drawn natively now.
+
 ## [0.1.1] - 2026-12-12
 
 ### Added

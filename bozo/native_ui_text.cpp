@@ -414,7 +414,7 @@ NativeUiLayer NativeUiTexts::layer(Runtime *rt,uint32_t layer)const{
             auto item=std::make_shared<NativeUiText>();item->element=element;item->additiveTriangles=nativeChapterBar(rt,element);
             result.texts.push_back(std::move(item));continue;
         }
-        if(value<uint32_t>(rt,element)==0x167820 || value<uint32_t>(rt,element)==0x1688e0 || value<uint32_t>(rt,element)==0x165e00 || value<uint32_t>(rt,element)==0x165c30 || value<uint32_t>(rt,element)==0x1683e0 || value<uint32_t>(rt,element)==0x167cf0 || value<uint32_t>(rt,element)==0x167ef0 || value<uint32_t>(rt,element)==0x167c00 || value<uint32_t>(rt,element)==0x167df0 || value<uint32_t>(rt,element)==0x16d010 || value<uint32_t>(rt,element)==0x16d040 || value<uint32_t>(rt,element)==0x168e10 ||
+        if(value<uint32_t>(rt,element)==0x167820 || value<uint32_t>(rt,element)==0x1688e0 || value<uint32_t>(rt,element)==0x168910 || value<uint32_t>(rt,element)==0x165e00 || value<uint32_t>(rt,element)==0x165c30 || value<uint32_t>(rt,element)==0x1683e0 || value<uint32_t>(rt,element)==0x167cf0 || value<uint32_t>(rt,element)==0x167ef0 || value<uint32_t>(rt,element)==0x167c00 || value<uint32_t>(rt,element)==0x167df0 || value<uint32_t>(rt,element)==0x16d010 || value<uint32_t>(rt,element)==0x16d040 || value<uint32_t>(rt,element)==0x168e10 ||
            value<uint32_t>(rt,element)==0x166ef0 || value<uint32_t>(rt,element)==0x1670a0 || value<uint32_t>(rt,element)==0x167b50 || value<uint32_t>(rt,element)==0x167b80 ||
            value<uint32_t>(rt,element)==0x167fe0 || value<uint32_t>(rt,element)==0x167b20 || value<uint32_t>(rt,element)==0x167bd0 || value<uint32_t>(rt,element)==0x16d780 || value<uint32_t>(rt,element)==0x16d5b0 || value<uint32_t>(rt,element)==0x16be30 || value<uint32_t>(rt,element)==0x16c4a0 || value<uint32_t>(rt,element)==0x16c2e0 || value<uint32_t>(rt,element)==0x16c190 || value<uint32_t>(rt,element)==0x16d7e0 || value<uint32_t>(rt,element)==0x16d7b0 || value<uint32_t>(rt,element)==0x16c2b0 || value<uint32_t>(rt,element)==0x16b100){
             auto captured=plate(element);if(!captured)throw std::runtime_error("native name plate has no finished snapshot");
@@ -1501,6 +1501,48 @@ std::optional<bool> nativeNamePlateInstruction(R5900Context *c,Runtime *rt,uint3
             const auto a=vtx(X0,Y0,c0),b=vtx(X1,Y0,c1),cc=vtx(X0,Y2,c0),dd=vtx(X1,Y2,c1);bar->alphaTriangles.insert(bar->alphaTriangles.end(),{a,b,cc,b,dd,cc});};
         strip(Xa,edge,Xb,solid);strip(Xb,solid,Xc,solid);strip(Xc,solid,Xd,edge);
         owner->nativeUiTexts().plates[element]=std::move(bar);
+        return false;   // the original builder finishes; its packet is never sent
+    }
+    if(pc==0x481d20){
+        // Equip page gauge (mod003 element class 168910, build 4819c0; Equip > an item with skill progress). The builder
+        // writes, once per +3b clear, one REGLIST packet: a flat quad (PRIM 244: triangle strip, ABE, context 2) of colour
+        // 101010 from (x + 2, y + 2) to (x + w, y + h), then two strips (PRIM 24c): the fill 2068e0 from (x, y) to
+        // (x + f, y + h - 2) and the rest 404040 from (x + f, y) to (x + w - 2, y + h - 2), where x = layer +40 + element
+        // +18, y = layer +44 + element +1c, w = element +20, h = element +24, f = (w - 2) element +50 / 100, each X =
+        // int(ox + sx v), Y = int(oy + sy v) through the screen table [35e170] +840..+84c; alpha int(layer +e0 element +28 /
+        // 128); Z = layer +c4 + element +2c. At its +3b store (481d20) the inputs are read and computed here in PS2 words
+        // in the builder's order; the packet is never read.
+        if(value<uint32_t>(rt,pc)!=0xa099003bu)return std::nullopt;   // another overlay
+        auto *d=rt?vp2s::nativeCast<bozo::ee::Dispatcher>(rt->services):nullptr;
+        auto *owner=d?vp2s::nativeCast<UiTextOwner>(&d->host()):nullptr;
+        const auto element=c?c->r[4].uw[0]:0u;
+        if(!c || !owner || element<0x100000)throw std::runtime_error("native equip gauge requires its builder");
+        if(value<uint32_t>(rt,element)!=0x168910)return false;   // the same code for another class
+        record(rt,element,0x60);const auto layer=value<uint32_t>(rt,element+0x14),table=value<uint32_t>(rt,0x35e170);
+        if(layer<0x100000 || table<0x100000)throw std::runtime_error("native equip gauge escaped its element");
+        record(rt,layer,0xe4);record(rt,table+0x840,0x10);
+        namespace F=bozo::ps2f;uint32_t flags=0;
+        const auto A=[&](uint32_t a,uint32_t b){return F::add(a,b,flags);};const auto S=[&](uint32_t a,uint32_t b){return F::sub(a,b,flags);};
+        const auto M=[&](uint32_t a,uint32_t b){return F::mul(a,b,flags);};
+        const auto I=[](uint32_t v){return int32_t(F::toInt(v));};
+        const auto w=[&](uint32_t at){return value<uint32_t>(rt,at);};
+        const uint32_t sx=w(table+0x840),sy=w(table+0x844),ox=w(table+0x848),oy=w(table+0x84c),k2=0x40000000u,k100=0x42c80000u;
+        const uint32_t alpha=uint32_t(I(F::div(M(w(layer+0xe0),w(element+0x28)),0x43000000u,flags)))<<24;
+        const uint32_t x=A(w(layer+0x40),w(element+0x18)),y=A(w(layer+0x44),w(element+0x1c)),width=w(element+0x20);
+        const uint32_t fill=F::div(M(S(width,k2),w(element+0x50)),k100,flags);
+        const int32_t Ya=I(A(oy,M(A(k2,y),sy))),Yb=I(A(oy,M(y,sy)));
+        const int32_t X1=I(A(ox,M(A(k2,x),sx))),X0=I(A(ox,M(x,sx))),X2=I(A(ox,M(sx,A(x,fill))));
+        const uint32_t xw=A(x,width),yh=A(y,w(element+0x24));
+        const int32_t X3=I(A(ox,M(sx,xw))),X4=I(A(ox,M(sx,S(xw,k2))));
+        const int32_t Yc=I(A(oy,M(sy,S(yh,k2)))),Yd=I(A(oy,M(sy,yh)));
+        const uint32_t z=w(layer+0xc4)+w(element+0x2c);
+        auto gauge=std::make_shared<NativeUiText>();gauge->element=element;gauge->iconsCaptured=true;
+        const auto vtx=[&](int32_t X,int32_t Y,uint32_t colour){bozo::render::Vertex v{};v.x=X/16.f;v.y=Y/16.f;v.z=float(z);v.rgba=colour;return v;};
+        const auto quad=[&](int32_t X0_,int32_t Y0_,int32_t X1_,int32_t Y1_,uint32_t colour){   // strip order (X0,Y0) (X1,Y0) (X0,Y1) (X1,Y1)
+            const auto a=vtx(X0_,Y0_,colour),b=vtx(X1_,Y0_,colour),cc=vtx(X0_,Y1_,colour),dd=vtx(X1_,Y1_,colour);
+            gauge->alphaTriangles.insert(gauge->alphaTriangles.end(),{a,b,cc,b,dd,cc});};
+        quad(X1,Ya,X3,Yd,alpha|0x101010u);quad(X0,Yb,X2,Yc,alpha|0x2068e0u);quad(X2,Yb,X4,Yc,alpha|0x404040u);
+        owner->nativeUiTexts().plates[element]=std::move(gauge);
         return false;   // the original builder finishes; its packet is never sent
     }
     if(pc==0x449790){

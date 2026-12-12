@@ -16,6 +16,10 @@ and versions follow [Semantic Versioning](https://semver.org/).
   second. Not yet on Linux: a crash report when the game crashes (the launcher shows the exit code and the log).
 
 ### Fixed
+- The build failed at about 65 % ("preparing" stops at the same spot) when the install folder's path had a space,
+  such as `F:\decomps and recomps\vp2s-recomp` ([#7](https://github.com/TheBozos/VP2S_Recomp/issues/7)): the kit's
+  resource compiler cannot run from such a path. The build now goes through plain-named links, as it already did for
+  folders with accented letters. A build that failed this way starts over once.
 - When a build step fails, its error names the tool that failed (it said "-X failed").
 
 ## [0.1.0] - 2026-12-11

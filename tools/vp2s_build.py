@@ -805,9 +805,11 @@ def settle_source_times(out, kit, now_ns=None):
              % (changed + future, changed, future))
 
 
-# ---- folders whose path is not ASCII (Windows) ----
+# ---- folders whose path is not plain: not ASCII, or with a space (Windows) ----
 # MSYS2's binutils open files in the ANSI code page: ld cannot open an object whose path has a character that page
-# lacks. So when the code, the work folder, the game folder or the kit has a non-ASCII path, the build runs itself
+# lacks. And windres runs its preprocessor through cmd.exe with its own path unquoted: under "F:\decomps and recomps"
+# it fails ("'F:\decomps' is not recognized", issue #7). So when the code, the work folder, the game folder or the kit
+# has a path that is not ASCII or holds a space, the build runs itself
 # again through directory junctions with plain names (%ProgramData%\VP2S_Recomp\paths\<hash>-<name>, the same each
 # time so CMake's cache stays valid) and removes them afterwards (os.rmdir on a junction never touches its target).
 
@@ -822,18 +824,23 @@ def is_ascii(path):
         return False
 
 
+def is_plain(path):
+    """ASCII and no space: a path every tool of the kit takes as it is."""
+    return is_ascii(path) and ' ' not in path
+
+
 def needs_ascii_aliases(args):
     if os.name != 'nt' or os.environ.get(ALIAS_ENV):
         return False
     kit = find_kit(args)
     paths = [ROOT, ENGINE, os.path.abspath(args.out), os.path.abspath(args.game) if args.game else '', kit or '',
              os.path.abspath(args.toolchain) if args.toolchain else '']
-    return not all(is_ascii(p) for p in paths)
+    return not all(is_plain(p) for p in paths)
 
 
 def alias_folder():
     base = os.path.join(os.environ.get('ProgramData') or r'C:\ProgramData', 'VP2S_Recomp', 'paths')
-    if is_ascii(base):
+    if is_plain(base):
         return base
     return os.path.join(os.path.splitdrive(os.path.abspath(ROOT))[0] + os.sep, 'VP2S_Recomp_paths')
 
@@ -893,7 +900,7 @@ def run_through_aliases(args):
         for key in ('--game', '--kit'):
             if key in replace and key not in [n.split('=', 1)[0] for n in new]:
                 new += [key, replace[key]]
-        emit('INFO', 'paths', 'non-ASCII folders: building through %s' % alias_folder())
+        emit('INFO', 'paths', 'folders with spaces or non-ASCII letters: building through %s' % alias_folder())
         env = dict(os.environ)
         env[ALIAS_ENV] = '1'
         sys.stdout.flush()
@@ -910,7 +917,7 @@ def run_through_aliases(args):
         return proc.wait()
     except OSError as e:
         emit('ERROR', 'verify', 'could not make plain-named links to the folders (%s): move the game\'s folder to a '
-             'path with plain letters, such as C:\\Games\\VP2S_Recomp' % e)
+             'path with plain letters and no space, such as C:\\Games\\VP2S_Recomp' % e)
         return 1
     finally:
         for link in links:

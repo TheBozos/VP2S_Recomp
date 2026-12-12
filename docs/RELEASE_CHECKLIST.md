@@ -63,7 +63,9 @@ reviews the draft and publishes it.
 
 ## Releases
 
-- 0.1.0 (2026-12-11, pre-release): the first release, with VP2S Launcher; tag v0.1.0 at 17bd645.
-- 0.1.1 (2026-12-12, pre-release): the Linux download; builds from paths with spaces (#7); tag v0.1.1 at 94df1c4.
-- 0.1.2 (2026-12-12, pre-release): the Equip skill gauge (Check unlearned skills no longer stops); tag v0.1.2 at 0065d3e.
-- 0.1.3 (2026-12-12, pre-release): cheats 100% drop rate and 90 of every item (#9); tag v0.1.3 at 858389b.
+- All are releases (marked so 2026-12-12; they were pre-releases at first, which left the repository with no latest
+  release for the launchers' update check).
+- 0.1.0 (2026-12-11): the first release, with VP2S Launcher; tag v0.1.0 at 17bd645.
+- 0.1.1 (2026-12-12): the Linux download; builds from paths with spaces (#7); tag v0.1.1 at 94df1c4.
+- 0.1.2 (2026-12-12): the Equip skill gauge (Check unlearned skills no longer stops); tag v0.1.2 at 0065d3e.
+- 0.1.3 (2026-12-12): cheats 100% drop rate and 90 of every item (#9); tag v0.1.3 at 858389b.

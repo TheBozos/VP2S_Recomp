@@ -920,7 +920,9 @@ class Release:
             log('  WARNING: no %s: the release would have no Linux download' % linux_archive_name(self.version))
         cmd = ['gh', 'release', 'create', 'v' + self.version, '--repo', REPO, '--draft', '--target', self.commit,
                '--title', '%s %s' % (NAME, self.version), '--notes-file', os.path.join(self.out, 'RELEASE_NOTES.md')]
-        if '-' in self.version or self.version.startswith('0.'):
+        # Only a version with a suffix (0.2.0-rc1) is a pre-release: the owner publishes 0.x versions as releases, and
+        # GitHub's latest release (the launchers' update check) skips pre-releases.
+        if '-' in self.version:
             cmd.append('--prerelease')
         cmd += assets
         if self.args.dry_run:

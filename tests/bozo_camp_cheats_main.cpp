@@ -64,9 +64,9 @@ int main(){try{
     put(rt,campObject+0xc8,8);R5900Context b{};b.r[17].ud[0]=campObject;b.r[3].ud[0]=3;
     check(vp2s::nativeCampCheatsInstruction(&b,&rt,kActionSite)==false && b.r[3].uw[0]==3,"another action keeps the buzzer");
     put(rt,campObject+0xc8,kAction);
-    // The layout row of variant 11 is the port's (7 rows from 0x25, height 165); variant 1 stays the table's.
+    // The layout row of variant 11 is the port's (9 rows shown from 0x25, height 215); variant 1 stays the table's.
     R5900Context r{};r.r[19].ud[0]=menu;r.r[4].ud[0]=0x1234;
-    check(vp2s::nativeCampCheatsInstruction(&r,&rt,kRowSite)==true && r.r[4].uw[0]==kRow && word(rt,kRow+8)==kRows && kRows==7 && word(rt,kRow+4)==165,"variant 11 row");
+    check(vp2s::nativeCampCheatsInstruction(&r,&rt,kRowSite)==true && r.r[4].uw[0]==kRow && word(rt,kRow+8)==kRows && kRows==9 && word(rt,kRow+4)==215,"variant 11 row");
     put(rt,menu+0x2088,1);r.r[4].ud[0]=0x1234;check(vp2s::nativeCampCheatsInstruction(&r,&rt,kRowSite)==false && r.r[4].uw[0]==0x1234,"variant 1 row");
     put(rt,menu+0x2088,kVariant);
     // The mode: the list idle (2090 = 0); down moves to row 2, confirm toggles weak enemies, cancel returns to the main list.
@@ -87,11 +87,24 @@ int main(){try{
     confirmRow(4);confirmRow(5);check(!cheats.alwaysDrop && !cheats.itemsAt90 && rowLabel(4)=="Drops Off" && rowHelp(5)=="Items you own stay at 90.","and off");
     // The Einherjar row opens its list (variant 12, mode 0x21): nine names from Lwyn, Down past the ninth scrolls, Confirm
     // queues the game's own join (the row reads "joins"), a character in the roster reads "joined", Cancel goes back.
-    check(rowLabel(kEinherjarRow,&rt)=="Einherjar","Einherjar row label");
+    check(rowLabel(einherjarEntry(),&rt)=="Einherjar" && einherjarEntry()==entries()-1 && entries()==7+vp2s::nativeCheatSwitches().size(),"Einherjar row label");
+    // Issue #6: the switches follow the first six entries; a "no..." switch reads Off while on.
+    cheats.infiniteAp=false;check(rowLabel(6)=="Inf AP Off" && rowHelp(6)=="AP never runs out in battle.","switch row off");
+    confirmRow(6);check(cheats.infiniteAp && rowLabel(6)=="Inf AP On","confirm turns it on");confirmRow(6);check(!cheats.infiniteAp,"and off");
+    {unsigned sun=0;for(unsigned k=0;k<vp2s::nativeCheatSwitches().size();++k)if(std::string(vp2s::nativeCheatSwitches()[k].name)=="noSun")sun=6+k;
+     check(rowLabel(sun)=="Sun On","the sun shown");confirmRow(sun);check(cheats.noSun && rowLabel(sun)=="Sun Off","hidden");confirmRow(sun);}
+    // Down past the ninth row scrolls the list; from the last entry Down wraps to the first; Up from the first to the last.
+    {put(rt,campObject+0xd0,kMode);put(rt,menu+0x2088,kVariant);put(rt,kCursor,1);put(rt,kListScroll,0);put16(rt,campObject+0x122,0);
+     auto move=[&](uint16_t v){put(rt,menu+0x2090,0);put16(rt,campObject+0x124,v);vp2s::nativeCampCheatsInstruction(&m,&rt,kModeSite);put16(rt,campObject+0x124,0);};
+     for(unsigned k=0;k<8;++k)move(0x40);check(word(rt,kCursor)==9 && word(rt,kListScroll)==0,"down to the ninth row");
+     move(0x40);check(word(rt,kCursor)==9 && word(rt,kListScroll)==1 && text(rt,0x82840)=="Foes Off","past it the list scrolls");
+     for(unsigned k=0;k<entries();++k)move(0x40);check(word(rt,kListScroll)<=entries()-kRows,"scroll stays in range");
+     put(rt,kCursor,1);put(rt,kListScroll,0);move(0x10);check(word(rt,kCursor)==9 && word(rt,kListScroll)==entries()-kRows,"up from the first wraps to the last");
+     put(rt,kListScroll,0);put(rt,kCursor,1);}
     // Four party cards (class 167380 at camp +64..+70): what the page writes and gives back.
     for(unsigned k=0;k<4;++k){const uint32_t cd=0x700000+0x2000*k;put(rt,campObject+0x64+4*k,cd);put(rt,cd+0x458,11+k);put(rt,cd+0xac0,0x5b+k);put(rt,cd+0x1270,bank);
         *rt.memory.hostPointer(cd+0xb05,1)=1;*rt.memory.hostPointer(cd+0x9e8,1)=0;}
-    put(rt,campObject+0xd0,kMode);put(rt,menu+0x2088,kVariant);put(rt,menu+0x2090,0);put(rt,kCursor,kEinherjarRow+1);put16(rt,campObject+0x122,0);
+    put(rt,campObject+0xd0,kMode);put(rt,menu+0x2088,kVariant);put(rt,menu+0x2090,0);put(rt,kListScroll,entries()-kRows);put(rt,kCursor,kRows);put16(rt,campObject+0x122,0);
     put16(rt,campObject+0x122,0x2000);vp2s::nativeCampCheatsInstruction(&m,&rt,kModeSite);put16(rt,campObject+0x122,0);
     check(word(rt,menu+0x2088)==kEinVariant && word(rt,campObject+0xd0)==uint32_t(-int32_t(kEinMode)) && word(rt,kEinCursor)==1 && word(rt,kEinScroll)==0,"the list opens");
     check(word(rt,0x700000+0x458)==30 && word(rt,0x700000+0xac0)==30+0x43 && word(rt,0x706000+0x458)==33 && *rt.memory.hostPointer(0x700000+0xb05,1)==0 &&
@@ -124,7 +137,7 @@ int main(){try{
     press(0x122,0x4000);
     check(word(rt,0x700000+0x458)==11 && word(rt,0x700000+0xac0)==0x5b && word(rt,0x706000+0x458)==14 && *rt.memory.hostPointer(0x700000+0xb05,1)==1 &&
           *rt.memory.hostPointer(0x700000+0x9e8,1)==1,"cancel gives the party its cards back");
-    check(word(rt,menu+0x2088)==kVariant && word(rt,campObject+0xd0)==uint32_t(-int32_t(kMode)) && word(rt,kCursor)==kEinherjarRow+1 && word(rt,campObject+0xe0)==2,"cancel returns to Cheats");
+    check(word(rt,menu+0x2088)==kVariant && word(rt,campObject+0xd0)==uint32_t(-int32_t(kMode)) && word(rt,kCursor)==kRows && word(rt,kListScroll)==entries()-kRows && word(rt,campObject+0xe0)==2,"cancel returns to Cheats");
     put(rt,menu+0x2088,kVariant);put(rt,campObject+0xd0,kMode);
     // Refusals: a set-up whose map is not the early game's.
     c.r[18].ud[0]=campObject;c.r[2].ud[0]=0x48db38;bool refused=false;

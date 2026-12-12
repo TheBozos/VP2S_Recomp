@@ -135,6 +135,20 @@ int main(){try{
      check(drop.r[16].ud[0]==0x12af98 && drop.r[4].ud[0]==0x459,"drops on: both rolls pass");
      put(rt,0x410cc0,0);drop.r[16].ud[0]=5;vp2s::nativeDropInstruction(&drop,&rt,0x410cc0);check(drop.r[16].ud[0]==5,"another overlay's code untouched");
      check(!vp2s::nativeDropInstruction(&drop,&rt,0x410cc4).has_value(),"other addresses not claimed");cheats.alwaysDrop=false;}
+    // Issue #6 sites: off leaves the instruction to run; on replaces it (or sets the branch's register); another
+    // overlay's code at the address is left alone.
+    {R5900Context x{};put(rt,0x405e18,0xa4e30022);put(rt,0x413c08,0x2a020003);put(rt,0x41a528,0x2442ff67);put(rt,0x256158,0x4600a034);put(rt,0x371cb0,0x3063ffff);
+     check(vp2s::nativeCheatSiteInstruction(&x,&rt,0x405e18)==false,"infinite AP off: the AP store runs");
+     cheats.infiniteAp=true;check(vp2s::nativeCheatSiteInstruction(&x,&rt,0x405e18)==true,"infinite AP on: the AP store skipped");cheats.infiniteAp=false;
+     x.r[2].ud[0]=0;cheats.infinitePhotons=true;check(vp2s::nativeCheatSiteInstruction(&x,&rt,0x413c08)==true && x.r[2].ud[0]==1,"photons: the limit test passes");cheats.infinitePhotons=false;
+     x.r[2].ud[0]=0x99+42;cheats.cheapHeavenly=true;check(vp2s::nativeCheatSiteInstruction(&x,&rt,0x41a528)==true && x.r[2].ud[0]==15,"Heavenly Punishment 42 -> 15");
+     x.r[2].ud[0]=0x99+20;vp2s::nativeCheatSiteInstruction(&x,&rt,0x41a528);check(x.r[2].ud[0]==20,"other costs kept");cheats.cheapHeavenly=false;
+     x.r[2].ud[0]=0x99+20;cheats.cheapSkills=true;vp2s::nativeCheatSiteInstruction(&x,&rt,0x41a528);check(x.r[2].ud[0]==0,"1-AP cheat: battle skills free");cheats.cheapSkills=false;
+     x.fcr31=0;cheats.noSun=true;check(vp2s::nativeCheatSiteInstruction(&x,&rt,0x256158)==true && (x.fcr31&0x800000),"no sun: its branch taken");cheats.noSun=false;
+     x.r[3].ud[0]=0x11234;x.r[6].ud[0]=0x1234;cheats.menuAlways=true;vp2s::nativeCheatSiteInstruction(&x,&rt,0x371cb0);
+     check(x.r[3].ud[0]==0x1235,"menu: the cooldown check never matches");cheats.menuAlways=false;
+     put(rt,0x405e18,0);cheats.infiniteAp=true;check(vp2s::nativeCheatSiteInstruction(&x,&rt,0x405e18)==false,"another overlay's code untouched");cheats.infiniteAp=false;
+     check(!vp2s::nativeCheatSiteInstruction(&x,&rt,0x405e1c).has_value(),"other addresses not claimed");}
     std::printf("cheats: health, weak enemies, money, items and EXP keep the game's checksums; nothing written with cheats off\n");
     return 0;
 }catch(const std::exception &e){std::fprintf(stderr,"%s\n",e.what());return 1;}}

@@ -5,6 +5,7 @@
 #include "native_env.h"
 #include "bozo/ee/dispatcher.h"
 #include <bit>
+#include <string_view>
 #include <chrono>
 #include <mutex>
 #include <thread>
@@ -1471,6 +1472,7 @@ constexpr NativeStep nativeSteps[]={
     [](uint8_t *ram,R5900Context *ctx,Runtime *rt,uint32_t pc)->std::optional<bool>{(void)ram;return vp2s::nativeCampCheatsInstruction(ctx,rt,pc);},
     [](uint8_t *ram,R5900Context *ctx,Runtime *rt,uint32_t pc)->std::optional<bool>{(void)ram;return vp2s::nativeExpTotalInstruction(ctx,rt,pc);},
     [](uint8_t *ram,R5900Context *ctx,Runtime *rt,uint32_t pc)->std::optional<bool>{(void)ram;return vp2s::nativeDropInstruction(ctx,rt,pc);},
+    [](uint8_t *ram,R5900Context *ctx,Runtime *rt,uint32_t pc)->std::optional<bool>{(void)ram;return vp2s::nativeCheatSiteInstruction(ctx,rt,pc);},
     [](uint8_t *ram,R5900Context *ctx,Runtime *rt,uint32_t pc)->std::optional<bool>{(void)ram;return vp2s::nativeLanguageInstruction(ctx,rt,pc);},
     [](uint8_t *ram,R5900Context *ctx,Runtime *rt,uint32_t pc)->std::optional<bool>{(void)ram;return vp2s::nativeCodeCheckInstruction(ctx,rt,pc);},
 };
@@ -2169,47 +2171,55 @@ int main(int argc,char **argv) {
             vp2s::setSettingsQuit([&host]{host.native.requestStop();});
             // F2 > Languages: the voices of the other discs found (shown only when there is one).
             if(!vp2s::languageDiscs().empty())bozo::app::ui::registerTab("Languages",[]{
-                ImGui::TextUnformatted("Discs found:");
-                for(const auto &d:vp2s::languageDiscs())ImGui::BulletText("%s: %s",d.name.c_str(),std::filesystem::path(d.path).filename().string().c_str());
-                ImGui::Separator();
-                int voices=vp2s::voiceLanguage()=="ja";
-                ImGui::TextUnformatted("Voices");
-                if(ImGui::RadioButton("English",voices==0))vp2s::setVoiceLanguage("en");
-                if(vp2s::japaneseVoicesOffered()){ImGui::SameLine();if(ImGui::RadioButton("Japanese (lip sync included)",voices==1))vp2s::setVoiceLanguage("ja");}
-                else ImGui::TextDisabled("Japanese voices: add the Japanese disc (the launcher's Languages tab).");
-                ImGui::TextDisabled("A line already playing finishes in its language.");
-                ImGui::Separator();
-                ImGui::TextUnformatted("Text");
-                const std::string text=vp2s::textLanguage();
-                if(ImGui::RadioButton("English##text",text=="en"))vp2s::setTextLanguage("en");
-                for(const auto *d:vp2s::textLanguagesOffered()){ImGui::SameLine();
-                    if(ImGui::RadioButton((d->name+"##text").c_str(),text==d->code))vp2s::setTextLanguage(d->code);}
-                if(vp2s::textLanguagesOffered().empty())ImGui::TextDisabled("Other text: add a European disc (the launcher's Languages tab).");
-                ImGui::TextDisabled("The text changes from the next start of the game.");});
-            // F2 > Cheats: applied on the game's thread by the native sites (bozo/native_cheats.cpp).
-            // The camp menu's Cheats entry is on in the window unless VP2S_CHEAT_MENU says otherwise.
+                namespace ui=bozo::app::ui;
+                ui::heading("Voices");
+                {static const char *const kVoices[]={"English","Japanese"};
+                 int voices=vp2s::voiceLanguage()=="ja";
+                 if(vp2s::japaneseVoicesOffered()){
+                     if(ui::choiceRow("Voices","Japanese includes the lip sync. A line already playing finishes in its language.",&voices,kVoices,2))
+                         vp2s::setVoiceLanguage(voices?"ja":"en");}
+                 else ui::beginRow("Voices","Japanese voices: add the Japanese disc (the launcher's Languages tab)."),ImGui::TextUnformatted("English"),ui::endRow();}
+                ui::heading("Text");
+                {std::vector<std::string> codes={"en"},names={"English"};
+                 for(const auto *d:vp2s::textLanguagesOffered()){codes.push_back(d->code);names.push_back(d->name);}
+                 std::vector<const char *> labels;for(const auto &n:names)labels.push_back(n.c_str());
+                 int text=0;for(size_t k=0;k<codes.size();++k)if(codes[k]==vp2s::textLanguage())text=int(k);
+                 if(ui::choiceRow("Text",codes.size()>1?"Changes from the next start of the game.":"Other text: add a European disc (the launcher's Languages tab).",
+                                  &text,labels.data(),int(labels.size())))vp2s::setTextLanguage(codes[size_t(text)]);}
+                ui::heading("Discs found");
+                for(const auto &d:vp2s::languageDiscs()){ui::beginRow(d.name.c_str(),nullptr);
+                    ImGui::TextUnformatted(std::filesystem::path(d.path).filename().string().c_str());ui::endRow();}});
+            // F2 > Cheats: applied on the game's thread by the native sites (bozo/native_cheats.cpp), drawn with the settings
+            // window's rows (bozo/app/settings_tabs.h). The camp menu's Cheats entry is on in the window unless
+            // VP2S_CHEAT_MENU says otherwise; it lists the same cheats.
             if(!VP2S_ENV("VP2S_CHEAT_MENU"))vp2s::nativeCheats().campEntry=true;
             bozo::app::ui::registerTab("Cheats",[]{
+                namespace ui=bozo::app::ui;
                 auto &cheats=vp2s::nativeCheats();
-                bool campEntry=cheats.campEntry;
-                if(ImGui::Checkbox("Cheats entry in the camp menu (before Sealstones)",&campEntry))cheats.campEntry=campEntry;
-                bool health=cheats.infiniteHealth;
-                if(ImGui::Checkbox("Infinite health (party, in battle)",&health))cheats.infiniteHealth=health;
-                bool weak=cheats.weakEnemies;
-                if(ImGui::Checkbox("Weak enemies (1 HP, in battle)",&weak))cheats.weakEnemies=weak;
-                bool drop=cheats.alwaysDrop;
-                if(ImGui::Checkbox("100% drop rate (battle items)",&drop))cheats.alwaysDrop=drop;
-                bool items90=cheats.itemsAt90;
-                if(ImGui::Checkbox("90 of every item you own (not key items)",&items90))cheats.itemsAt90=items90;
-                ImGui::TextDisabled("Live party members return to full HP every frame; the records' anti-cheat checksums are rewritten as the game does.");
+                auto toggle=[](const char *label,const char *what,std::atomic<bool> &flag){bool on=flag;if(ui::toggleRow(label,what,&on))flag=on;};
+                ui::heading("Camp menu");
+                toggle("Cheats entry","In the camp menu, before Sealstones: the same cheats from the game.",cheats.campEntry);
+                ui::heading("Battle");
+                toggle("Infinite health","Party HP stays full; the records' anti-cheat checksums are rewritten as the game does.",cheats.infiniteHealth);
+                toggle("Weak enemies","Enemies drop to 1 HP.",cheats.weakEnemies);
+                toggle("100% drop rate","Every enemy drop and the battle's bonus item.",cheats.alwaysDrop);
                 {static constexpr int kSteps[]={1,2,3,5,10,100,1000};static constexpr const char *kNames[]={"x1","x2","x3","x5","x10","x100","x1000"};
-                 int step=0;for(int k=0;k<7;++k)if(cheats.expMultiplier>=kSteps[k])step=k;ImGui::SetNextItemWidth(160);
-                 if(ImGui::Combo("EXP multiplier",&step,kNames,7))cheats.expMultiplier=kSteps[step];}
-                ImGui::Separator();
-                static int wanted=99999999;const auto money=cheats.money.load();
-                if(money>=0)ImGui::Text("Money (OTH): %lld",(long long)money);else ImGui::TextDisabled("Money (OTH): not loaded yet");
-                ImGui::SetNextItemWidth(160);ImGui::InputInt("##money",&wanted,1000,100000);wanted=std::clamp(wanted,0,99999999);
-                ImGui::SameLine();if(ImGui::Button("Set money"))cheats.setMoney=wanted;
+                 int step=0;for(int k=0;k<7;++k)if(cheats.expMultiplier>=kSteps[k])step=k;
+                 if(ui::choiceRow("EXP multiplier","On the battle's total, shown on the results.",&step,kNames,7))cheats.expMultiplier=kSteps[step];}
+                // Issue #6 (Trulio's pnach codes as native sites): battle, field and menus, then graphics.
+                auto group=[&](bool graphics){for(const auto &sw:vp2s::nativeCheatSwitches()){
+                    const bool hides=std::string_view(sw.name).starts_with("no") && std::string_view(sw.name)!="noEncounters";
+                    if(hides==graphics)toggle(sw.label,sw.campHelp,cheats.*(sw.flag));}};
+                group(false);
+                ui::heading("Graphics");
+                group(true);
+                ui::heading("Items and money");
+                toggle("90 of every item you own","Key items left alone; items that stack to 1 stay at 1.",cheats.itemsAt90);
+                {static int wanted=99999999;const auto money=cheats.money.load();
+                 const std::string now=money>=0?std::format("Now {} OTH.",(long long)money):std::string("Not loaded yet.");
+                 ui::beginRow("Money",now.c_str());ImGui::SetNextItemWidth(ui::rowWidth()*0.5f);
+                 ImGui::InputInt("##money",&wanted,1000,100000);wanted=std::clamp(wanted,0,99999999);
+                 const bool focused=ImGui::IsItemFocused();ImGui::SameLine();if(ImGui::Button("Set"))cheats.setMoney=wanted;ui::endRow(focused);}
                 ImGui::Separator();
                 // Items: names from tools/vp2_item_names.py (build_usa/bozo/item_names.txt, from your disc).
                 static const std::vector<std::string> names=[]{std::vector<std::string> v;

@@ -71,6 +71,7 @@ void putSealMap(Runtime *rt,bool scroll){
     if(auto *p=rt->memory.hostPointer(camp::kSealMapCopy,sizeof map))std::memcpy(p,map,sizeof map);
     put(rt,camp::kScrolled,scroll?1:0);
 }
+uint32_t listScroll(Runtime *rt){return std::min(word(rt,camp::kListScroll),camp::entries()-camp::kRows);}
 uint32_t menuOf(Runtime *rt,uint32_t campObject){
     uint32_t menu,vtable;
     if(!word(rt,campObject+0x60,menu) || !word(rt,menu+0x10,vtable) || vtable!=camp::kMenuClass)throw std::runtime_error("native camp cheats: camp without its menu");
@@ -153,13 +154,14 @@ void runMode(Runtime *rt,uint32_t campObject){
     const uint16_t repeat=half(rt,campObject+0x124),pressed=half(rt,campObject+0x122);
     const uint16_t confirm=uint16_t(half(rt,config+0x14)^0x75fa),cancel=uint16_t((half(rt,config+0x16)^0x5643)|(half(rt,config+0xe)^0x1806));
     uint32_t cursor=std::clamp(word(rt,camp::kCursor),1u,camp::kRows);
+    const uint32_t count=camp::entries(),scroll=std::min(word(rt,camp::kListScroll),count-camp::kRows),entry=scroll+cursor-1;
     if(pressed&cancel){
         // Back to the main list: mode 3 from its first state (4613e0 re-enters it at +bc, Cheats).
         switchList(rt,menu,word(rt,campObject+0xb8));
         put(rt,campObject+0xd0,uint32_t(-3));put(rt,campObject+0xe0,2);
         return;
     }
-    if((pressed&confirm) && cursor-1==camp::kEinherjarRow){
+    if((pressed&confirm) && entry==camp::einherjarEntry()){
         // The Einherjar list: its layout row, then the list switch and its mode from the first state, as Cheats opens.
         putEinherjarData(rt);takeCards(rt,campObject);showCards(rt,campObject,word(rt,camp::kEinScroll));
         switchList(rt,menu,camp::kEinVariant);
@@ -168,13 +170,21 @@ void runMode(Runtime *rt,uint32_t campObject){
         return;
     }
     if(pressed&confirm){
-        camp::confirmRow(cursor-1);
+        camp::confirmRow(entry);
         refreshText(rt,menu+camp::kEntries+(cursor-1)*camp::kEntrySize+camp::kEntryText);
         showHelp(rt,campObject);put(rt,campObject+0xe0,1);
         return;
     }
-    const uint32_t moved=(repeat&0x10)?(cursor>1?cursor-1:camp::kRows):(repeat&0x40)?(cursor<camp::kRows?cursor+1:1):cursor;
-    if(moved==cursor)return;
+    // Up / Down: the highlight moves over the nine rows; past the first or the ninth the entries scroll by one, and from
+    // the last entry Down wraps to the first (Up from the first to the last).
+    uint32_t moved=cursor,top=scroll;
+    if(repeat&0x40){if(cursor<camp::kRows)moved=cursor+1;else if(scroll+camp::kRows<count)top=scroll+1;else{moved=1;top=0;}}
+    else if(repeat&0x10){if(cursor>1)moved=cursor-1;else if(scroll>0)top=scroll-1;else{moved=camp::kRows;top=count-camp::kRows;}}
+    if(moved==cursor && top==scroll)return;
+    if(top!=scroll){
+        put(rt,camp::kListScroll,top);
+        for(unsigned k=0;k<camp::kRows;++k){putText(rt,kRowText+0x40*k,camp::rowLabel(top+k,rt));refreshText(rt,menu+camp::kEntries+k*camp::kEntrySize+camp::kEntryText);}
+    }
     put(rt,camp::kCursor,moved);
     put(rt,menu+0x208c,moved);put(rt,menu+0x2090,3);put(rt,menu+0x2094,0);   // the list's own highlight (461560)
     featherTo(rt,campObject,menu,moved);showHelp(rt,campObject);put(rt,campObject+0xe0,0);
@@ -190,9 +200,12 @@ void runEinherjarList(R5900Context *c,Runtime *rt,uint32_t campObject){
     const uint32_t cursor=std::clamp(word(rt,camp::kEinCursor),1u,camp::kEinRows),scroll=std::min(word(rt,camp::kEinScroll),camp::kEinCount-camp::kEinRows);
     if(pressed&cancel){
         giveCardsBack(rt,campObject);
-        putPortData(rt);switchList(rt,menu,camp::kVariant);put(rt,camp::kCursor,camp::kEinherjarRow+1);put(rt,menu+0x208c,camp::kEinherjarRow+1);
+        // The Einherjar entry is the last: the list scrolled to its end, the entry on the ninth row.
+        putPortData(rt);put(rt,camp::kListScroll,camp::entries()-camp::kRows);
+        for(unsigned k=0;k<camp::kRows;++k)putText(rt,kRowText+0x40*k,camp::rowLabel(camp::entries()-camp::kRows+k,rt));
+        switchList(rt,menu,camp::kVariant);put(rt,camp::kCursor,camp::kRows);put(rt,menu+0x208c,camp::kRows);
         put(rt,campObject+0xd0,uint32_t(-int32_t(camp::kMode)));
-        featherTo(rt,campObject,menu,camp::kEinherjarRow+1);showHelp(rt,campObject);put(rt,campObject+0xe0,2);
+        featherTo(rt,campObject,menu,camp::kRows);showHelp(rt,campObject);put(rt,campObject+0xe0,2);
         return;
     }
     if(pressed&confirm){
@@ -244,8 +257,14 @@ bool joined(Runtime *rt,int id){
     }
     return false;
 }
+constexpr unsigned kFirstSwitch=6;
+unsigned entries(){return kFirstSwitch+unsigned(nativeCheatSwitches().size())+1;}
+unsigned einherjarEntry(){return entries()-1;}
 std::string rowLabel(unsigned row,Runtime *rt){
-    auto &c=nativeCheats();
+    (void)rt;auto &c=nativeCheats();
+    if(row>=kFirstSwitch && row<einherjarEntry()){const auto &sw=nativeCheatSwitches()[row-kFirstSwitch];
+        const bool on=c.*(sw.flag),hides=std::string_view(sw.name).starts_with("no");
+        return std::string(sw.campLabel)+((on!=hides)?" On":" Off");}
     switch(row){
     case 0:return c.infiniteHealth?"Health On":"Health Off";
     case 1:return c.weakEnemies?"Foes 1 HP":"Foes Off";
@@ -257,6 +276,7 @@ std::string rowLabel(unsigned row,Runtime *rt){
     }
 }
 std::string rowHelp(unsigned row){
+    if(row>=kFirstSwitch && row<einherjarEntry())return nativeCheatSwitches()[row-kFirstSwitch].campHelp;
     switch(row){
     case 0:return "Party HP stays full in battle.";
     case 1:return "Enemies drop to 1 HP in battle.";
@@ -269,6 +289,7 @@ std::string rowHelp(unsigned row){
 }
 void confirmRow(unsigned row){
     auto &c=nativeCheats();
+    if(row>=kFirstSwitch && row<einherjarEntry()){auto &flag=c.*(nativeCheatSwitches()[row-kFirstSwitch].flag);flag=!flag;return;}
     switch(row){
     case 0:c.infiniteHealth=!c.infiniteHealth;break;
     case 1:c.weakEnemies=!c.weakEnemies;break;
@@ -276,7 +297,7 @@ void confirmRow(unsigned row){
     case 3:c.setMoney=party::kMoneyMax;break;
     case 4:c.alwaysDrop=!c.alwaysDrop;break;
     case 5:c.itemsAt90=!c.itemsAt90;break;
-    default:break;   // the Einherjar row opens its list (runMode)
+    default:break;   // the Einherjar entry opens its list (runMode)
     }
 }
 }
@@ -345,7 +366,7 @@ std::optional<bool> nativeCampCheatsInstruction(R5900Context *c,Runtime *rt,uint
         const auto campObject=c->r[17].uw[0];
         if(!ourCamp(rt,campObject) || word(rt,campObject+0xc8)!=camp::kAction)return false;
         const uint32_t menu=menuOf(rt,campObject);
-        putPortData(rt);put(rt,camp::kCursor,1);
+        putPortData(rt);put(rt,camp::kCursor,1);put(rt,camp::kListScroll,0);
         for(unsigned k=0;k<camp::kRows;++k)putText(rt,kRowText+0x40*k,camp::rowLabel(k,rt));
         switchList(rt,menu,camp::kVariant);put(rt,menu+0x208c,1);
         put(rt,campObject+0xd0,uint32_t(-int32_t(camp::kMode)));   // 4610bc: mode kMode from its first state
@@ -392,7 +413,7 @@ std::optional<bool> nativeCampCheatsInstruction(R5900Context *c,Runtime *rt,uint
         if(element==menu+camp::kTitleText && id==camp::kTitleId){c->r[2].ud[0]=kTitle;return false;}
         for(unsigned k=0;k<camp::kRows;++k)
             if(element==menu+camp::kEntries+k*camp::kEntrySize+camp::kEntryText && id==camp::kFirstRowId+k){
-                putText(rt,kRowText+0x40*k,camp::rowLabel(k,rt));c->r[2].ud[0]=kRowText+0x40*k;return false;}
+                putText(rt,kRowText+0x40*k,camp::rowLabel(listScroll(rt)+k,rt));c->r[2].ud[0]=kRowText+0x40*k;return false;}
     }
     if(variant==camp::kEinVariant){
         if(element==menu+camp::kTitleText && id==camp::kTitleId){c->r[2].ud[0]=camp::kEinTitle;return false;}
@@ -407,7 +428,7 @@ std::optional<bool> nativeCampCheatsInstruction(R5900Context *c,Runtime *rt,uint
             const int id=int(30+std::min(word(rt,camp::kEinScroll),camp::kEinCount-camp::kEinRows)+std::clamp(word(rt,camp::kEinCursor),1u,camp::kEinRows)-1);
             putText(rt,kListHelp,camp::einherjarHelp(rt,id));c->r[2].ud[0]=kListHelp;}
         else if(mode==camp::kMode || mode==uint32_t(-int32_t(camp::kMode))){
-            putText(rt,kListHelp,camp::rowHelp(std::clamp(word(rt,camp::kCursor),1u,camp::kRows)-1));c->r[2].ud[0]=kListHelp;}
+            putText(rt,kListHelp,camp::rowHelp(listScroll(rt)+std::clamp(word(rt,camp::kCursor),1u,camp::kRows)-1));c->r[2].ud[0]=kListHelp;}
         else if(id==camp::kHelpId && word(rt,campObject+0xc8)==camp::kAction)c->r[2].ud[0]=camp::kHelp;
     }
     return false;

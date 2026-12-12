@@ -4,6 +4,7 @@
 #include <atomic>
 #include <cstdint>
 #include <optional>
+#include <vector>
 // Cheats (the F2 panel's Cheats tab, bozo/main.cpp). They change values only the way the game itself does: through
 // its own setters, so its anti-cheat checksums (party records +14/+18/+34, docs/BOZO_MIGRATION.md) stay valid.
 namespace vp2s {
@@ -41,6 +42,30 @@ struct NativeCheats {
     // Items x90 (issue #9): every item held (not the key items 2a2..2a7, 2b1 nor ids from 2ee) is raised to 90 each
     // frame, at most its stack limit, as the pnach's code cave at mod020 49ebb4 does when the item list is read.
     std::atomic<bool> itemsAt90{false};
+    // Issue #6 (Trulio's SLUS-21452 pnach): each is a native site of nativeCheatSiteInstruction that does what the
+    // pnach's instruction patch does, while it is on. Nothing is written into the game's code, so its code checksums
+    // never see a change and the pnach's "Disable Anti-Cheat Systems" code is not needed.
+    std::atomic<bool> infiniteAp{false};       // AP is never spent and every action stays allowed (no attack limit)
+    std::atomic<bool> freeDash{false};         // dashing in battle costs no AP
+    std::atomic<bool> cheapSkills{false};      // attacks and spells cost 1 AP, battle skills 0
+    std::atomic<bool> cheapHeavenly{false};    // Freya's Heavenly Punishment costs 15 AP instead of 42
+    std::atomic<bool> menuAlways{false};       // the battle menu has no cooldown
+    std::atomic<bool> autoAttack{false};       // party members attack as if their button were held
+    std::atomic<bool> lateCharacters{false};   // late-game characters in battle early no longer stop the game
+    std::atomic<bool> crystals40k{false};      // a battle's crystal reward becomes 40000
+    std::atomic<bool> noEncounters{false};     // the Elusive Air Law sealstone's effect: no encounter
+    std::atomic<bool> infinitePhotons{false};  // no limit of 3 photons
+    std::atomic<bool> party36{false};          // up to 36 characters, not 33
+    std::atomic<bool> equipAll{false};         // every character can equip every weapon and armour
+    std::atomic<bool> dupeAttacks{false};      // the same attack can be set more than once
+    std::atomic<bool> skillPoints36{false};    // characters get 36 skill points
+    std::atomic<bool> sealstoneSwaps{false};   // no limit on sealstone withdrawals
+    std::atomic<bool> unlockSealstones{false}; // restoring a sealstone restores them all (but five puzzle ones)
+    std::atomic<bool> keepCharacters{false};   // the story no longer takes characters 1, 2, 4..10 out of the party
+    std::atomic<bool> floatCircle{false};      // on the field, holding Circle alone lifts the leader (jump, then hold)
+    std::atomic<bool> weaponMods{false};       // Trulio's changes to Ether Laser, the Ether set, Angel Slayer, Gungnir, Bloody Murder
+    // Graphics switches (issue #6, also pnach codes): off removes that effect.
+    std::atomic<bool> noAliciaShadow{false},noShadows{false},noSkyBloom{false},noSun{false},noOverlay{false},noForestFilter{false},noFoliageShadows{false};
     // Items: a request (id, count; -1 none) and, read each frame, the count held of every item id.
     static constexpr unsigned kItems=0x2ef;
     std::atomic<int> giveItem{-1},giveCount{0};
@@ -79,4 +104,13 @@ std::optional<bool> nativeExpTotalInstruction(R5900Context *,Runtime *,uint32_t 
 // roll; 3e2ec4 `addiu v1, zero, 0x459` (the bonus item given when a0, a battle grade + 0x454, is 0x459) gets a0 = 0x459.
 // Both sites run as compiled after it; s0 and a0 are rewritten by the game right after.
 std::optional<bool> nativeDropInstruction(R5900Context *,Runtime *,uint32_t pc);
+// Issue #6: one site per pnach instruction patch (or the instruction that sets the patched branch's condition), each
+// checked against its original word, so another module's code at the same address is left alone.
+// The issue #6 switches by name (VP2S_CHEAT_SITES, the F2 panel), in the panel's order.
+// campLabel / campHelp: the camp menu's Cheats list (its font has letters, digits, space, '.', '-' and '%'); a "no..."
+// switch reads "<campLabel> Off" while on.
+struct NativeCheatSwitch { const char *name; std::atomic<bool> NativeCheats::*flag; const char *label,*campLabel,*campHelp; };
+const std::vector<NativeCheatSwitch> &nativeCheatSwitches();
+// The sites (module, pc, word) are listed in tools/vp2_bozo_kernel.py CHEAT_SITES.
+std::optional<bool> nativeCheatSiteInstruction(R5900Context *,Runtime *,uint32_t pc);
 }

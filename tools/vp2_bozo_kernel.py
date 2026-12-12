@@ -1195,7 +1195,29 @@ MOD014_SPRITE_DESTRUCTORS=((0x49a6b0,0x169fc0,'7228764d37dee4e8fb87dcb546b8a08f3
                         (0x4a7790,0x16a5e0,'c2c043057e4c77203c15784e82400b74982f37e4b24b1bf1740a0534b052bba1'))
 
 
+# Issue #6 cheat sites (bozo/native_cheats.cpp kCheatSites): each pnach instruction patch's site and its original word.
+CHEAT_SITES={
+    'mod028':((0x3a8ca0,0xa4a80022),(0x405e18,0xa4e30022),(0x41a00c,0xa5030022),(0x41a368,0xdfbf0040),(0x41a528,0x2442ff67),
+              (0x371cb0,0x3063ffff),(0x46e59c,0x3063ffff),(0x3a0018,0x00821024),(0x398e10,0x00031ffe),(0x3d39ec,0x2610d98a)),
+    'mod001':((0x306754,0x2442ffd9),(0x3067b4,0x2442ff93),(0x2b7c68,0x0283082a),(0x246c24,0x46010036),(0x2dbe1c,0x9023dfa4),
+              (0x256158,0x4600a034),(0x220634,0x928305a4),(0x2e0bec,0x90238980),(0x23e1a4,0x0040802d)),
+    'mod003':((0x41cb1c,0x02a0202d),(0x413c08,0x2a020003),(0x3b5e58,0x2a620021),(0x3bb5c8,0x0100282d)),
+    'mod014':((0x49d758,0x30a500ff),(0x49d764,0x00000000)),
+    'mod018':((0x499af0,0x28a30004),),
+    'mod022':((0x496314,0x2861000d),(0x496320,0x2403000c)),
+    'mod024':((0x49e094,0x92030002),(0x4a0158,0x92230002),(0x4a0bc8,0x8063135f),(0x4a1420,0x92440002),(0x49a6ac,0x0002143f),(0x49a934,0x826205e8)),
+}
+def cheat_native_sites(name,data):
+    sites=CHEAT_SITES.get(name,())
+    if not sites:return ''
+    _,segments,_=elf_parts(data)
+    for pc,want in sites:
+        s=next((s for s in segments if s[0]==1 and s[2]<=pc<pc+4<=s[2]+s[4]),None)
+        if s is None or struct.unpack_from('<I',data,s[1]+pc-s[2])[0]!=want:raise ValueError(f'USA {name} cheat site mismatch at {pc:x}')
+    return ''.join(f'native 0x{pc:x}\n' for pc,_ in sites)
 def overlay_native_sites(name,data):
+    return _overlay_native_sites(name,data)+cheat_native_sites(name,data)
+def _overlay_native_sites(name,data):
     if name=='mod014':
         # Equip page: FIS sprite elements of the 168440 layout built by the base 2f0fa0 (classes 169fc0 169f90 169f00 169f30
         # 16a5e0) and the 15a200 sprite element 169f60 (build 2eaa90): their destructors release the native records as

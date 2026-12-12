@@ -6,7 +6,7 @@ from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'tools'))
 from vp2_bozo_prepare import elf_parts,overlay_entries
 from vp2_bozo_kernel import SPR_WRITER_SITES,LEAFLESS_QUERY_SITES,FULL_SINE_SITES,FULL_COSINE_SITES,EULER_QUATERNION_SITES,POSITIVE_EULER_SITES,DOF_MATRIX_SITES,INVERSE_PIVOT_SITES,OBJECT_UPDATE_POINT_SITES,OBJECT_QUERY_POINT_SITES,OBJECT_LINEAR_SITES,OBJECT_CHANGE_SITES,HERMITE_VECTOR_SITES,SQUAD_SITES,PARTICLE_PUBLICATION_SITES
-from vp2_bozo_kernel import bindings, game_adaptations, frame_adaptations, game_entries, native_game_sites, GUARDS, RETIRED_RANGES,bootstrap_adaptations,bootstrap_tables,overlay_adaptations,overlay_native_sites,display_adaptations,DISPLAY_STORES,startup_clear_adaptations,composition_adaptations,composition_sites,reject_performance_counter_reads
+from vp2_bozo_kernel import bindings, game_adaptations, frame_adaptations, game_entries, native_game_sites, GUARDS, RETIRED_RANGES,bootstrap_adaptations,bootstrap_tables,overlay_adaptations,overlay_native_sites,_overlay_native_sites,cheat_native_sites,CHEAT_SITES,display_adaptations,DISPLAY_STORES,startup_clear_adaptations,composition_adaptations,composition_sites,reject_performance_counter_reads
 
 IMAGE=Path(sys.argv.pop(1))
 
@@ -324,9 +324,21 @@ class KernelGuardTests(unittest.TestCase):
             changed=bytearray(data);changed[s[1]+pc-s[2]]^=1
             with self.subTest(pc=hex(pc)),self.assertRaises(ValueError):overlay_adaptations('mod003',changed)
 
+    def test_cheat_sites(self):
+        # Issue #6: every cheat site is listed after the module's own sites and refuses a changed word.
+        for name,sites in CHEAT_SITES.items():
+            path=IMAGE.parent/f'{name}.elf'
+            if not path.exists():continue
+            data=path.read_bytes();_,segments,_=elf_parts(data)
+            self.assertEqual(overlay_native_sites(name,data),_overlay_native_sites(name,data)+''.join(f'native 0x{pc:x}\n' for pc,_ in sites))
+            for pc,_ in sites:
+                s=next(s for s in segments if s[0]==1 and s[2]<=pc<s[2]+s[4])
+                changed=bytearray(data);changed[s[1]+pc-s[2]]^=1
+                with self.subTest(module=name,pc=hex(pc)),self.assertRaises(ValueError):cheat_native_sites(name,bytes(changed))
+
     def test_field_debug_font_owner(self):
         data=(IMAGE.parent/'mod003.elf').read_bytes();_,segments,_=elf_parts(data)
-        self.assertEqual(overlay_native_sites('mod003',data),'native 0x379834\nnative 0x3ee288\nnative 0x4634c8\nnative 0x4618d8\nnative 0x463ba0\nnative 0x463f44\nnative 0x4610d4\nnative 0x4634d0\nnative 0x461540\nnative 0x374c04\nnative 0x374c10\nnative 0x40b040\nnative 0x3d93f4\nnative 0x3d38d4\nnative 0x3d363c\nnative 0x3d364c\nnative 0x3d49b0\nnative 0x447af0\nnative 0x447b84\nnative 0x447d60\nnative 0x447a48\nnative 0x447f50\nnative 0x443238\nnative 0x45e870\nnative 0x45ea18\nnative 0x45e594\nnative 0x460050\nnative 0x460f24\nnative 0x462a60\nnative 0x47a1c0\nnative 0x3b6550\nnative 0x4653e8\nnative 0x465b38\nnative 0x465f08\nnative 0x449790\nnative 0x448d70\nnative 0x479c58\nnative 0x4819a8\nnative 0x481d20\nnative 0x469e94\nnative 0x4697f4\nnative 0x46a728\nnative 0x46ae90\nnative 0x46a930\nnative 0x46a938\nnative 0x46a968\nnative 0x46a9b4\nnative 0x46aa00\nnative 0x46aa04\nnative 0x46aa70\nnative 0x46aa7c\nnative 0x46aad4\nnative 0x46aaf0\nnative 0x46ab30\nnative 0x46ab34\nnative 0x46ac1c\nnative 0x46ac28\nnative 0x46ac68\nnative 0x46ac94\nnative 0x46acd8\nnative 0x46acdc\nnative 0x46ae00\nnative 0x46ae04\nnative 0x46ae28\nnative 0x46ae2c\nnative 0x46ae54\nnative 0x46ae58\nnative 0x46bacc\nnative 0x46bcc8\nnative 0x46be24\nnative 0x46be28\nnative 0x46be8c\nnative 0x46bed8\nnative 0x46bf00\nnative 0x46bf34\nnative 0x46c020\nnative 0x46c024\nnative 0x46c030\nnative 0x46c034\nnative 0x46c03c\nnative 0x46c040\nnative 0x46c048\nnative 0x4516f0\nnative 0x451b64\nnative 0x468950\nnative 0x468e58\nnative 0x46d080\nnative 0x46d538\nnative 0x46cfdc\nnative 0x46caa4\nnative 0x46c458\nnative 0x46c9ac\nnative 0x46c9b4\nnative 0x46c9f8\nnative 0x46ca18\nnative 0x46ca54\nnative 0x46ca74\nnative 0x468614\nnative 0x4696d0\nnative 0x3d2d7c\nnative 0x3d2630\nnative 0x3d2698\nnative 0x3d2520\nnative 0x4541b8\n'+''.join(f'native 0x{pc:x}\n' for pc in (0x3e5ca4,0x3e5ca8,0x3e5cac,0x3e5cb4,0x3e5cb8,0x3e5cc0,*range(0x3e7edc,0x3e7f38,4),*range(0x3e7fa0,0x3e7ffc,4),0x469fc0,0x46a1a4,0x46a1ac,0x46a1d4,0x46a210,0x46a250,0x46a26c,0x46a2a8,0x46a2b0,0x46a2d4,0x46a2d8,0x46a314,0x46a318,0x46a380,0x46a388,0x46a3b8,0x46a3bc,0x46a3f4,0x46a3fc,0x469a00,0x469a04,0x469a50,0x469a78,0x469a84,0x469aa4,0x469ab0,0x469ab8,0x469b18,0x469b60,0x469b64,0x469bbc,0x469bdc,0x469be8,0x469bf0,0x469bf4,0x469bfc,0x469c00,0x469c60,0x469c64,0x469c6c,0x469c70)))
+        self.assertEqual(_overlay_native_sites('mod003',data),'native 0x379834\nnative 0x3ee288\nnative 0x4634c8\nnative 0x4618d8\nnative 0x463ba0\nnative 0x463f44\nnative 0x4610d4\nnative 0x4634d0\nnative 0x461540\nnative 0x374c04\nnative 0x374c10\nnative 0x40b040\nnative 0x3d93f4\nnative 0x3d38d4\nnative 0x3d363c\nnative 0x3d364c\nnative 0x3d49b0\nnative 0x447af0\nnative 0x447b84\nnative 0x447d60\nnative 0x447a48\nnative 0x447f50\nnative 0x443238\nnative 0x45e870\nnative 0x45ea18\nnative 0x45e594\nnative 0x460050\nnative 0x460f24\nnative 0x462a60\nnative 0x47a1c0\nnative 0x3b6550\nnative 0x4653e8\nnative 0x465b38\nnative 0x465f08\nnative 0x449790\nnative 0x448d70\nnative 0x479c58\nnative 0x4819a8\nnative 0x481d20\nnative 0x469e94\nnative 0x4697f4\nnative 0x46a728\nnative 0x46ae90\nnative 0x46a930\nnative 0x46a938\nnative 0x46a968\nnative 0x46a9b4\nnative 0x46aa00\nnative 0x46aa04\nnative 0x46aa70\nnative 0x46aa7c\nnative 0x46aad4\nnative 0x46aaf0\nnative 0x46ab30\nnative 0x46ab34\nnative 0x46ac1c\nnative 0x46ac28\nnative 0x46ac68\nnative 0x46ac94\nnative 0x46acd8\nnative 0x46acdc\nnative 0x46ae00\nnative 0x46ae04\nnative 0x46ae28\nnative 0x46ae2c\nnative 0x46ae54\nnative 0x46ae58\nnative 0x46bacc\nnative 0x46bcc8\nnative 0x46be24\nnative 0x46be28\nnative 0x46be8c\nnative 0x46bed8\nnative 0x46bf00\nnative 0x46bf34\nnative 0x46c020\nnative 0x46c024\nnative 0x46c030\nnative 0x46c034\nnative 0x46c03c\nnative 0x46c040\nnative 0x46c048\nnative 0x4516f0\nnative 0x451b64\nnative 0x468950\nnative 0x468e58\nnative 0x46d080\nnative 0x46d538\nnative 0x46cfdc\nnative 0x46caa4\nnative 0x46c458\nnative 0x46c9ac\nnative 0x46c9b4\nnative 0x46c9f8\nnative 0x46ca18\nnative 0x46ca54\nnative 0x46ca74\nnative 0x468614\nnative 0x4696d0\nnative 0x3d2d7c\nnative 0x3d2630\nnative 0x3d2698\nnative 0x3d2520\nnative 0x4541b8\n'+''.join(f'native 0x{pc:x}\n' for pc in (0x3e5ca4,0x3e5ca8,0x3e5cac,0x3e5cb4,0x3e5cb8,0x3e5cc0,*range(0x3e7edc,0x3e7f38,4),*range(0x3e7fa0,0x3e7ffc,4),0x469fc0,0x46a1a4,0x46a1ac,0x46a1d4,0x46a210,0x46a250,0x46a26c,0x46a2a8,0x46a2b0,0x46a2d4,0x46a2d8,0x46a314,0x46a318,0x46a380,0x46a388,0x46a3b8,0x46a3bc,0x46a3f4,0x46a3fc,0x469a00,0x469a04,0x469a50,0x469a78,0x469a84,0x469aa4,0x469ab0,0x469ab8,0x469b18,0x469b60,0x469b64,0x469bbc,0x469bdc,0x469be8,0x469bf0,0x469bf4,0x469bfc,0x469c00,0x469c60,0x469c64,0x469c6c,0x469c70)))
         lo,hi=0x3d93dc,0x3d9400;s=next(s for s in segments if s[0]==1 and s[2]<=lo<hi<=s[2]+s[4])
         for pc in range(lo,hi,4):
             changed=bytearray(data);changed[s[1]+pc-s[2]]^=1
@@ -604,7 +616,7 @@ class KernelGuardTests(unittest.TestCase):
             '0029cf14 00a0302d 0260202d','0029cf18 0c044c70 0c0402cc',
             '0029cc00 00a0302d 0220202d','0029cc04 0c044c70 0c0402cc',
             '002c3cb4 8c220000 00000000','002c3cb8 10000015 080b0f48'])
-        self.assertEqual(overlay_native_sites('mod001',data),''.join(f'native 0x{pc:x}\n' for pc in (
+        self.assertEqual(_overlay_native_sites('mod001',data),''.join(f'native 0x{pc:x}\n' for pc in (
         *LEAFLESS_QUERY_SITES,
         *FULL_SINE_SITES,
         *FULL_COSINE_SITES,

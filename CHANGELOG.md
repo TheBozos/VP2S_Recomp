@@ -5,6 +5,20 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- More cheats, from Trulio's PCSX2 codes ([#6](https://github.com/TheBozos/VP2S_Recomp/issues/6)), in F2 > Cheats and in the
+  camp menu's Cheats list (which now scrolls): infinite AP and attacks, attacks and spells cost 1 AP, Heavenly
+  Punishment costs 15 AP, dashing costs no AP, battle menu always available, auto attack, 40000 crystals per battle,
+  late-game characters allowed early, no encounters, no photon limit, 36 characters, everyone equips everything, the
+  same attack set more than once, 36 skill points, no limit on sealstone withdrawals, restoring a sealstone restores
+  them all, the story keeps characters in the party, hold Circle to float, Trulio's legendary weapon changes; and
+  graphics switches: Alicia's shadow, other shadows, the bright sky and blur, the sun, the screen overlay, the Lost
+  Forest's purple filter and foliage shadows. The game's code is never changed in memory, so its anti-cheat checks
+  need no code to turn them off.
+
+### Changed
+- BozoEngine 0.7.57: the settings window (F2) is made for a controller; the port's Cheats and Languages tabs use its rows.
+
 ## [0.1.3] - 2026-12-12
 
 ### Added

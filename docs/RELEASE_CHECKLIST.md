@@ -64,3 +64,4 @@ reviews the draft and publishes it.
 ## Releases
 
 - 0.1.0 (2026-12-11, pre-release): the first release, with VP2S Launcher; tag v0.1.0 at 17bd645.
+- 0.1.1 (2026-12-12, pre-release): the Linux download; builds from paths with spaces (#7); tag v0.1.1 at 94df1c4.

@@ -5,6 +5,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.1.3] - 2026-12-12
+
 ### Added
 - Cheats (#9): **100% drop rate** (every enemy drop roll and the battle's bonus item succeed) and **90 of every item
   you own** (key items left alone; items that stack to 1 stay at 1). In F2 > Cheats and in the camp menu's Cheats list.
@@ -59,7 +61,8 @@ decryption key included.
 - The function maps the recompiler needs are in the repository (`recomp/maps`), so no Ghidra or other analysis tool is
   needed on the player's PC; the battle core modules (27 and 28) are now read from the disc too.
 
-[Unreleased]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.2...HEAD
+[Unreleased]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.3...HEAD
+[0.1.3]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/TheBozos/VP2S_Recomp/releases/tag/v0.1.0

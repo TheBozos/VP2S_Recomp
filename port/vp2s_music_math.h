@@ -33,9 +33,17 @@ inline Vector codecSum(Vector a, Vector b) {
     __m128i ea=_mm_srli_epi32(_mm_slli_epi32(ia,1),24), eb=_mm_srli_epi32(_mm_slli_epi32(ib,1),24);
     __m128i da=_mm_sub_epi32(eb,ea), db=_mm_sub_epi32(ea,eb);
     __m128i keep=_mm_or_si128(_mm_cmpeq_epi32(_mm_min_epi32(ea,eb),zero),_mm_set1_epi32(int(0x80000000u)));
+    // ~0 << d per lane without AVX2's vpsllvd (CPUs without AVX2 run this too): -(2^d), 2^d made as a float's
+    // exponent and converted exactly. d is held to 0..24: lanes over 23 are masked out anyway.
+    auto shiftedOnes=[&](__m128i distance) {
+        __m128i d=_mm_min_epi32(_mm_max_epi32(distance,zero),_mm_set1_epi32(24));
+        __m128i power=_mm_cvttps_epi32(_mm_castsi128_ps(_mm_slli_epi32(_mm_add_epi32(d,_mm_set1_epi32(127)),23)));
+        return _mm_sub_epi32(zero,power);
+    };
+    (void)ones;
     auto aligned=[&](__m128i value,__m128i distance) {
         __m128i mask=_mm_or_si128(_mm_andnot_si128(_mm_cmpgt_epi32(distance,_mm_set1_epi32(23)),
-                                   _mm_sllv_epi32(ones,_mm_max_epi32(distance,zero))),keep);
+                                   shiftedOnes(distance)),keep);
         return _mm_castsi128_ps(_mm_and_si128(value,mask));
     };
     return _mm_add_ps(aligned(ia,da),aligned(ib,db));

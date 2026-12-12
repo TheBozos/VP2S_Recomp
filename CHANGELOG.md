@@ -16,6 +16,10 @@ and versions follow [Semantic Versioning](https://semver.org/).
   Forest's purple filter and foliage shadows. The game's code is never changed in memory, so its anti-cheat checks
   need no code to turn them off.
 
+### Fixed
+- The game crashed at start on processors without AVX2 (Intel Ivy Bridge and older, such as Xeon E5 v2): its math and
+  music code is now built for SSE4.1, with the same results.
+
 ### Changed
 - BozoEngine 0.7.57: the settings window (F2) is made for a controller; the port's Cheats and Languages tabs use its rows.
 

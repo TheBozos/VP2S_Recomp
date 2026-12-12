@@ -56,6 +56,14 @@ int main(){try{
     R5900Context c{};check(!vp2s::nativeCodeCheckInstruction(&c,&rt,0x431b5c).has_value(),"other addresses not claimed");
     put(rt,0x431b58,0);c.r[30].sd[0]=100;c.r[19].sd[0]=int32_t(data+0x55b300);
     check(vp2s::nativeCodeCheckInstruction(&c,&rt,0x431b58)==false && c.r[18].uw[0]==0,"another overlay's code untouched");
+    // The cheat flag (bit 1 of record +8): the checks' stores keep it clear, the readers clear it before they load.
+    constexpr uint32_t record=0x300000;auto *flag=rt.memory.hostPointer(record+8,1);
+    for(uint32_t pc:{0x3ad640u,0x431cb8u}){put(rt,pc,0xa0a20008);R5900Context s{};s.r[5].sd[0]=record;s.r[2].sd[0]=0x3e;*flag=0;
+        check(vp2s::nativeCodeCheckInstruction(&s,&rt,pc)==true && *flag==0x3c,"the code check stores without the cheat flag");
+        put(rt,pc,0);*flag=0;check(vp2s::nativeCodeCheckInstruction(&s,&rt,pc)==false && *flag==0,"another overlay's store untouched");}
+    put(rt,0x3c019c,0x90630008);put(rt,0x3d2644,0x90a20008);
+    {R5900Context s{};s.r[3].sd[0]=record;*flag=0x3f;check(vp2s::nativeCodeCheckInstruction(&s,&rt,0x3c019c)==false && *flag==0x3d,"reader 3c019c sees the flag cleared");}
+    {R5900Context s{};s.r[5].sd[0]=record;*flag=0x02;check(vp2s::nativeCodeCheckInstruction(&s,&rt,0x3d2644)==false && *flag==0,"reader 3d2644 sees the flag cleared");}
 }catch(const std::exception &e){std::fprintf(stderr,"%s\n",e.what());return 1;}
     std::puts("code check: native CRC loops match the bit-at-a-time loops, same yields");return 0;
 }

@@ -35,7 +35,28 @@ uint32_t codeCheckCrcBits(uint32_t state,uint32_t poly,const uint8_t *bytes,size
     for(size_t i=0;i<count;++i){state^=uint32_t(bytes[i])<<24;for(int b=0;b<8;++b)state=state&0x80000000u?(state<<1)^poly:state<<1;}
     return state;
 }
+// The cheat flag (issue #10): bit 1 of byte +8 of the record at *(*(36d880) + 8c), inside the saved game data. Only
+// mod028's code checks set it (3ad640 after the main code's CRC, 431cb8 after the others; both `sb v0, 8(a1)`), and
+// only mod028 reads it (3c019c `lbu v1, 8(v1)`, 3d2644 `lbu v0, 8(a1)`: set, they take the penalty paths). The flag is
+// never set here, and is cleared where it is read, so a save flagged elsewhere (PS2, PCSX2) is clean once saved again.
+std::optional<bool> nativeCheatFlagInstruction(R5900Context *c,Runtime *rt,uint32_t pc){
+    struct Site{uint32_t pc,word;int base;bool store;};
+    static constexpr Site kSites[]={{0x3ad640,0xa0a20008,5,true},{0x431cb8,0xa0a20008,5,true},{0x3c019c,0x90630008,3,false},{0x3d2644,0x90a20008,5,false}};
+    const Site *site=nullptr;for(const auto &s:kSites)if(s.pc==pc)site=&s;
+    if(!site)return std::nullopt;
+    if(!c || !rt)throw std::runtime_error("native cheat flag site has no CPU record");
+    const auto *at=rt->memory.hostPointer(pc,4);uint32_t word=0;if(!at)return false;std::memcpy(&word,at,4);
+    if(word!=site->word)return false;   // another overlay's code
+    auto *flags=static_cast<uint8_t *>(rt->memory.hostPointer(c->r[site->base].uw[0]+8,1));if(!flags)return false;
+    static const bool trace=std::getenv("VP2S_CODE_CHECK_TRACE")!=nullptr;
+    if(site->store){
+        if(trace && (c->r[2].uw[0]&2))std::fprintf(stderr,"[vp2s:code-check] %06x: cheat flag not set\n",unsigned(pc));
+        *flags=uint8_t(c->r[2].uw[0]&~2u);return true;}
+    if(trace && (*flags&2))std::fprintf(stderr,"[vp2s:code-check] %06x: cheat flag cleared\n",unsigned(pc));
+    *flags&=uint8_t(~2u);return false;   // the load runs as compiled, on the cleared byte
+}
 std::optional<bool> nativeCodeCheckInstruction(R5900Context *c,Runtime *rt,uint32_t pc){
+    if(auto flag=nativeCheatFlagInstruction(c,rt,pc))return flag;
     const Loop *loop=nullptr;for(const auto &l:kLoops)if(l.pc==pc)loop=&l;
     if(!loop)return std::nullopt;
     if(!c || !rt)throw std::runtime_error("native code check site has no CPU record");

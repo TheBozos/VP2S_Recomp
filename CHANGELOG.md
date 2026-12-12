@@ -17,6 +17,9 @@ and versions follow [Semantic Versioning](https://semver.org/).
   need no code to turn them off.
 
 ### Fixed
+- The game's anti-cheat no longer marks saves ([#10](https://github.com/TheBozos/VP2S_Recomp/issues/10)): its code
+  checks never set the cheat flag (a bit in the saved game data, which players report leads to a crash in chapter 5), and the flag is
+  cleared where the game reads it, so a save marked on a PS2 or in PCSX2 is clean once it is saved again here.
 - The game crashed at start on processors without AVX2 (Intel Ivy Bridge and older, such as Xeon E5 v2): its math and
   music code is now built for SSE4.1, with the same results.
 

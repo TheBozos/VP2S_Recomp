@@ -32,8 +32,9 @@ void putText(Runtime *rt,uint32_t at,std::string_view text){
 }
 // String slots: kLabel (main entry), kHelp (main help), then the title, the list help and one per row.
 // The list help has a 0x40-byte slot of its own past the scrolled map (0x82200..0x82213): at 0x82090 it had 0x20 bytes,
-// and longer lines ran into row 0's text.
-constexpr uint32_t kTitle=0x82070,kListHelp=0x82240,kRowText=0x820b0;   // kRowText + 0x40 * row
+// and longer lines ran into row 0's text. The rows' texts sit past the card names (0x82840, up to 16 rows): from 0x820b0
+// a sixth row ran into the scrolled map.
+constexpr uint32_t kTitle=0x82070,kListHelp=0x82240,kRowText=0x82840;   // kRowText + 0x40 * row
 void putPortData(Runtime *rt){
     static constexpr uint8_t map[9]={1,2,3,4,6,7,8,9,uint8_t(camp::kAction)};
     if(auto *p=rt->memory.hostPointer(camp::kMap,sizeof map))std::memcpy(p,map,sizeof map);
@@ -250,6 +251,8 @@ std::string rowLabel(unsigned row,Runtime *rt){
     case 1:return c.weakEnemies?"Foes 1 HP":"Foes Off";
     case 2:return std::format("EXP x{}",std::clamp(c.expMultiplier.load(),1,1000));
     case 3:return "Money Max";
+    case 4:return c.alwaysDrop?"Drops 100%":"Drops Off";
+    case 5:return c.itemsAt90?"Items x90 On":"Items x90 Off";
     default:return "Einherjar";
     }
 }
@@ -259,6 +262,8 @@ std::string rowHelp(unsigned row){
     case 1:return "Enemies drop to 1 HP in battle.";
     case 2:return "EXP gains x1 x2 x3 x5 x10 x100 x1000";
     case 3:return "Set money to 99999999.";
+    case 4:return "Battle items always drop.";
+    case 5:return "Items you own stay at 90.";
     default:return "Add einherjar to the party.";   // help lines stay short: the help element's glyphs are bounded
     }
 }
@@ -269,6 +274,8 @@ void confirmRow(unsigned row){
     case 1:c.weakEnemies=!c.weakEnemies;break;
     case 2:{const int m=c.expMultiplier;c.expMultiplier=m<2?2:m<3?3:m<5?5:m<10?10:m<100?100:m<1000?1000:1;break;}
     case 3:c.setMoney=party::kMoneyMax;break;
+    case 4:c.alwaysDrop=!c.alwaysDrop;break;
+    case 5:c.itemsAt90=!c.itemsAt90;break;
     default:break;   // the Einherjar row opens its list (runMode)
     }
 }

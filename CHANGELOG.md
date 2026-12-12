@@ -5,6 +5,10 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- Cheats (#9): **100% drop rate** (every enemy drop roll and the battle's bonus item succeed) and **90 of every item
+  you own** (key items left alone; items that stack to 1 stay at 1). In F2 > Cheats and in the camp menu's Cheats list.
+
 ## [0.1.2] - 2026-12-12
 
 ### Fixed

@@ -23,7 +23,7 @@ constexpr uint32_t kSettingsClass=0x16af50;
 // chosen value, +2970 tab, +297c non-zero while its rows are edited.
 constexpr uint32_t kLabels=0x250,kChoices=0xfa0,kElement=0x11c;
 constexpr unsigned kMaxRows=12,kMaxChoices=13;
-// Port data below the game's image (native_camp_cheats.h uses 0x82000 .. 0x82840): the panel and its real tab (the panel
+// Port data below the game's image (native_camp_cheats.h uses 0x82000 .. 0x82c40): the panel and its real tab (the panel
 // itself is told 1, the Game page, while a port tab is shown), the menu showing the tabs, the six-tab layout row, the
 // row tables and the strings.
 constexpr uint32_t kPanel=0x83000,kTab=0x83004,kMenu=0x83008,kTabsRow=0x83010,kRowTable=0x83040,kQuitTable=0x830a0,

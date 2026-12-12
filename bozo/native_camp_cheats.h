@@ -25,7 +25,7 @@ constexpr uint32_t kLabelId=0x13+8;                    // what the ninth slot's 
 constexpr uint32_t kEntries=0x4e0,kEntrySize=0x310,kEntryText=0x198,kTitleText=0x1fc;
 constexpr uint32_t kVariant=11;                        // the Cheats list's layout variant (the game's are 0..10)
 constexpr uint32_t kMode=0x20;                         // the Cheats list's camp mode (+d0; the game's are 0..13)
-constexpr uint32_t kRows=5,kFirstRowId=0x25,kTitleId=9;// placeholder ids the text site replaces (valid in the bank)
+constexpr uint32_t kRows=7,kFirstRowId=0x25,kTitleId=9;// placeholder ids the text site replaces (valid in the bank)
 // With Sealstones (all nine slots used): the main list scrolls by one entry to show Cheats as a tenth. Sites (mod003)
 // the set-up's common tail 4634d0 and the cursor store 461540; (mod001) the string lookup's id 2f07d0.
 constexpr uint32_t kSealSetupSite=0x4634d0,kScrollSite=0x461540,kTextIdSite=0x2f07d0;
@@ -41,7 +41,7 @@ void confirmRow(unsigned row);
 // The last row opens the Einherjar page (layout variant 12 with no rows, camp mode 0x21): the four party cards show the
 // einherjar (ids 30..69) with portrait and name, the feather on the highlighted card, scrolling past the fourth; Confirm joins the highlighted one through the game's own join
 // (native_warp.h), Cancel returns to the Cheats list. Names: the camp bank's 0x61 + id - 30 (message 008af3c010).
-constexpr unsigned kEinherjarRow=4;
+constexpr unsigned kEinherjarRow=6;
 constexpr uint32_t kEinVariant=12,kEinMode=0x21,kEinRows=4,kEinCount=40;   // kEinRows: the four party cards
 // Port data (with the others below the game's image): its layout row, cursor (card 1..4), scroll (0..36), title, row texts.
 constexpr uint32_t kEinRow=0x82280,kEinCursor=0x82290,kEinScroll=0x82294,kEinTitle=0x822a0,kEinText=0x822c0;   // + 0x40 * row

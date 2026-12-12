@@ -35,6 +35,12 @@ struct NativeCheats {
     // EXP: battle gains multiplied by this (1: off), on the battle's total (nativeExpTotalInstruction): shown on the
     // results screen and split before the level-up check, so the levels follow the multiplied EXP.
     std::atomic<int> expMultiplier{1};
+    // Drops (issue #9): every item roll in battle succeeds (nativeDropInstruction): an enemy's own drop (mod028 410cc0)
+    // and the battle's bonus item (3e2ec4), as the pnach codes D03E2EC8/D0410CC4 do on a PS2.
+    std::atomic<bool> alwaysDrop{false};
+    // Items x90 (issue #9): every item held (not the key items 2a2..2a7, 2b1 nor ids from 2ee) is raised to 90 each
+    // frame, at most its stack limit, as the pnach's code cave at mod020 49ebb4 does when the item list is read.
+    std::atomic<bool> itemsAt90{false};
     // Items: a request (id, count; -1 none) and, read each frame, the count held of every item id.
     static constexpr unsigned kItems=0x2ef;
     std::atomic<int> giveItem{-1},giveCount{0};
@@ -69,4 +75,8 @@ void applyNativeCheats(Runtime *);
 // into the results' +42c at 3d4138 before its checksum). The results screen shows the multiplied total and 3d0030
 // splits it between the party before the level-up check 2f6180. Observes: the xor itself runs as compiled.
 std::optional<bool> nativeExpTotalInstruction(R5900Context *,Runtime *,uint32_t pc);
+// Drops: mod028 410cc0 `sltu at, v0, s0` (a random value mod 1224600 below the enemy's drop chance s0) gets s0 above any
+// roll; 3e2ec4 `addiu v1, zero, 0x459` (the bonus item given when a0, a battle grade + 0x454, is 0x459) gets a0 = 0x459.
+// Both sites run as compiled after it; s0 and a0 are rewritten by the game right after.
+std::optional<bool> nativeDropInstruction(R5900Context *,Runtime *,uint32_t pc);
 }

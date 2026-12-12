@@ -64,9 +64,9 @@ int main(){try{
     put(rt,campObject+0xc8,8);R5900Context b{};b.r[17].ud[0]=campObject;b.r[3].ud[0]=3;
     check(vp2s::nativeCampCheatsInstruction(&b,&rt,kActionSite)==false && b.r[3].uw[0]==3,"another action keeps the buzzer");
     put(rt,campObject+0xc8,kAction);
-    // The layout row of variant 11 is the port's (5 rows from 0x25, height 115); variant 1 stays the table's.
+    // The layout row of variant 11 is the port's (7 rows from 0x25, height 165); variant 1 stays the table's.
     R5900Context r{};r.r[19].ud[0]=menu;r.r[4].ud[0]=0x1234;
-    check(vp2s::nativeCampCheatsInstruction(&r,&rt,kRowSite)==true && r.r[4].uw[0]==kRow && word(rt,kRow+8)==kRows && word(rt,kRow+4)==115,"variant 11 row");
+    check(vp2s::nativeCampCheatsInstruction(&r,&rt,kRowSite)==true && r.r[4].uw[0]==kRow && word(rt,kRow+8)==kRows && kRows==7 && word(rt,kRow+4)==165,"variant 11 row");
     put(rt,menu+0x2088,1);r.r[4].ud[0]=0x1234;check(vp2s::nativeCampCheatsInstruction(&r,&rt,kRowSite)==false && r.r[4].uw[0]==0x1234,"variant 1 row");
     put(rt,menu+0x2088,kVariant);
     // The mode: the list idle (2090 = 0); down moves to row 2, confirm toggles weak enemies, cancel returns to the main list.
@@ -81,6 +81,10 @@ int main(){try{
     cheats.weakEnemies=false;
     // EXP cycles x1 x2 x3 x5 x10 x1.
     cheats.expMultiplier=1;for(const int want:{2,3,5,10,100,1000,1}){confirmRow(2);check(cheats.expMultiplier==want,"EXP cycle");}
+    // Issue #9: drops and items x90 toggle from rows 5 and 6.
+    cheats.alwaysDrop=false;cheats.itemsAt90=false;confirmRow(4);confirmRow(5);
+    check(cheats.alwaysDrop && cheats.itemsAt90 && rowLabel(4)=="Drops 100%" && rowLabel(5)=="Items x90 On","drops and items x90 on");
+    confirmRow(4);confirmRow(5);check(!cheats.alwaysDrop && !cheats.itemsAt90 && rowLabel(4)=="Drops Off" && rowHelp(5)=="Items you own stay at 90.","and off");
     // The Einherjar row opens its list (variant 12, mode 0x21): nine names from Lwyn, Down past the ninth scrolls, Confirm
     // queues the game's own join (the row reads "joins"), a character in the roster reads "joined", Cancel goes back.
     check(rowLabel(kEinherjarRow,&rt)=="Einherjar","Einherjar row label");

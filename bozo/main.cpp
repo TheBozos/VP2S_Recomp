@@ -1470,6 +1470,7 @@ constexpr NativeStep nativeSteps[]={
     [](uint8_t *ram,R5900Context *ctx,Runtime *rt,uint32_t pc)->std::optional<bool>{(void)ram;return vp2s::nativeTrailInstruction(ctx,rt,pc);},
     [](uint8_t *ram,R5900Context *ctx,Runtime *rt,uint32_t pc)->std::optional<bool>{(void)ram;return vp2s::nativeCampCheatsInstruction(ctx,rt,pc);},
     [](uint8_t *ram,R5900Context *ctx,Runtime *rt,uint32_t pc)->std::optional<bool>{(void)ram;return vp2s::nativeExpTotalInstruction(ctx,rt,pc);},
+    [](uint8_t *ram,R5900Context *ctx,Runtime *rt,uint32_t pc)->std::optional<bool>{(void)ram;return vp2s::nativeDropInstruction(ctx,rt,pc);},
     [](uint8_t *ram,R5900Context *ctx,Runtime *rt,uint32_t pc)->std::optional<bool>{(void)ram;return vp2s::nativeLanguageInstruction(ctx,rt,pc);},
     [](uint8_t *ram,R5900Context *ctx,Runtime *rt,uint32_t pc)->std::optional<bool>{(void)ram;return vp2s::nativeCodeCheckInstruction(ctx,rt,pc);},
 };
@@ -2196,6 +2197,10 @@ int main(int argc,char **argv) {
                 if(ImGui::Checkbox("Infinite health (party, in battle)",&health))cheats.infiniteHealth=health;
                 bool weak=cheats.weakEnemies;
                 if(ImGui::Checkbox("Weak enemies (1 HP, in battle)",&weak))cheats.weakEnemies=weak;
+                bool drop=cheats.alwaysDrop;
+                if(ImGui::Checkbox("100% drop rate (battle items)",&drop))cheats.alwaysDrop=drop;
+                bool items90=cheats.itemsAt90;
+                if(ImGui::Checkbox("90 of every item you own (not key items)",&items90))cheats.itemsAt90=items90;
                 ImGui::TextDisabled("Live party members return to full HP every frame; the records' anti-cheat checksums are rewritten as the game does.");
                 {static constexpr int kSteps[]={1,2,3,5,10,100,1000};static constexpr const char *kNames[]={"x1","x2","x3","x5","x10","x100","x1000"};
                  int step=0;for(int k=0;k<7;++k)if(cheats.expMultiplier>=kSteps[k])step=k;ImGui::SetNextItemWidth(160);

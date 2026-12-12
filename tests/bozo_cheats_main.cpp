@@ -102,6 +102,13 @@ int main(){try{
     check(word(rt,inventory+4*0xe7)==((1u<<24)|(50u<<16)|0xe7u) && cheats.counts[0xe7]==50,"give 50");
     cheats.giveCount=0;cheats.giveItem=0xe7;vp2s::applyNativeCheats(&rt);check(word(rt,inventory+4*0xe7)==0xe7 && cheats.counts[0xe7]==0,"remove");
     cheats.giveCount=99;cheats.giveItem=0x10;vp2s::applyNativeCheats(&rt);check(((word(rt,inventory+0x40)>>16)&0xff)==1,"the item's stack limit");
+    // Items x90 (issue #9): held items rise to 90 (at most their limit); key items, ids from 2ee and items not held stay.
+    put(rt,inventory+4*0xe7,(1u<<24)|(5u<<16)|0xe7u);put(rt,inventory+4*0x2a2,(1u<<24)|(1u<<16)|0x2a2u);put(rt,inventory+4*0x2ee,(1u<<24)|(2u<<16)|0x2eeu);
+    put(rt,inventory+4*0xe8,0xe8);cheats.itemsAt90=true;vp2s::applyNativeCheats(&rt);cheats.itemsAt90=false;
+    check(word(rt,inventory+4*0xe7)==((1u<<24)|(90u<<16)|0xe7u) && cheats.counts[0xe7]==90,"a held item rises to 90");
+    check(((word(rt,inventory+0x40)>>16)&0xff)==1 && word(rt,inventory+4*0xe8)==0xe8,"limit 1 kept, an item not held stays absent");
+    check(((word(rt,inventory+4*0x2a2)>>16)&0xff)==1 && ((word(rt,inventory+4*0x2ee)>>16)&0xff)==2,"key items untouched");
+    put(rt,inventory+4*0xe7,(1u<<24)|(4u<<16)|0xe7u);vp2s::applyNativeCheats(&rt);check(((word(rt,inventory+4*0xe7)>>16)&0xff)==4,"off: counts untouched");
     // EXP x3 on the battle's total as the game stores it: the results screen shows it and the grants split it before the
     // game's level-up check; the records are never rewritten after the grant (that left "next" < 0).
     cheats.expMultiplier=3;
@@ -119,6 +126,15 @@ int main(){try{
     put(rt,0x3d4134,0x00861026);cheats.expMultiplier=100;total.r[4].ud[0]=1075;vp2s::nativeExpTotalInstruction(&total,&rt,0x3d4134);check(total.r[4].ud[0]==107500,"x100");
     cheats.expMultiplier=1000;total.r[4].ud[0]=10000;vp2s::nativeExpTotalInstruction(&total,&rt,0x3d4134);check(total.r[4].ud[0]==0x75584b-0x2e76b,"x1000 stops at the game's own clamp");
     cheats.expMultiplier=1;total.r[4].ud[0]=30;vp2s::nativeExpTotalInstruction(&total,&rt,0x3d4134);check(total.r[4].ud[0]==30,"x1 leaves the total");
+    // Drops (issue #9): the enemy's roll s0 above every value mod 0x12af98, the bonus item's grade a0 = 0x459; only with
+    // the cheat on and the site's own instruction in memory.
+    {R5900Context drop{};put(rt,0x410cc0,0x0050082b);put(rt,0x3e2ec4,0x24030459);
+     drop.r[16].ud[0]=5;drop.r[4].ud[0]=0x456;cheats.alwaysDrop=false;
+     check(vp2s::nativeDropInstruction(&drop,&rt,0x410cc0)==false && vp2s::nativeDropInstruction(&drop,&rt,0x3e2ec4)==false && drop.r[16].ud[0]==5 && drop.r[4].ud[0]==0x456,"drops off: rolls untouched");
+     cheats.alwaysDrop=true;vp2s::nativeDropInstruction(&drop,&rt,0x410cc0);vp2s::nativeDropInstruction(&drop,&rt,0x3e2ec4);
+     check(drop.r[16].ud[0]==0x12af98 && drop.r[4].ud[0]==0x459,"drops on: both rolls pass");
+     put(rt,0x410cc0,0);drop.r[16].ud[0]=5;vp2s::nativeDropInstruction(&drop,&rt,0x410cc0);check(drop.r[16].ud[0]==5,"another overlay's code untouched");
+     check(!vp2s::nativeDropInstruction(&drop,&rt,0x410cc4).has_value(),"other addresses not claimed");cheats.alwaysDrop=false;}
     std::printf("cheats: health, weak enemies, money, items and EXP keep the game's checksums; nothing written with cheats off\n");
     return 0;
 }catch(const std::exception &e){std::fprintf(stderr,"%s\n",e.what());return 1;}}

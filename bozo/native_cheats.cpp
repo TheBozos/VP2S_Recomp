@@ -21,6 +21,8 @@ NativeCheats &nativeCheats(){
         if(const char *v=VP2S_ENV("VP2S_CHEAT_MONEY"))cheats.setMoney=std::strtoll(v,nullptr,10);
         if(const char *v=VP2S_ENV("VP2S_CHEAT_MENU"))cheats.campEntry=v[0]=='1';
         if(const char *v=VP2S_ENV("VP2S_CHEAT_EXP"))cheats.expMultiplier=std::atoi(v);
+        if(const char *v=VP2S_ENV("VP2S_CHEAT_ALWAYS_DROP"))cheats.alwaysDrop=v[0]=='1';
+        if(const char *v=VP2S_ENV("VP2S_CHEAT_ITEMS_90"))cheats.itemsAt90=v[0]=='1';
         if(const char *v=VP2S_ENV("VP2S_CHEAT_GIVE")){char *end=nullptr;cheats.giveItem=int(std::strtol(v,&end,0));
             cheats.giveCount=end && *end==':'?int(std::strtol(end+1,nullptr,0)):99;}
         return true;}();
@@ -98,6 +100,14 @@ static void applyItems(Runtime *rt){
         const auto *limit=rt->memory.hostPointer(table+uint32_t(id)*0x38+0x30,1);
         const int count=std::clamp(cheats.giveCount.load(),0,limit && *limit?int(*limit):99);
         writeWord(rt,inventory+4u*uint32_t(id),count?(1u<<24)|(uint32_t(count)<<16)|uint32_t(id):uint32_t(id));}
+    if(cheats.itemsAt90)
+        for(unsigned i=0;i<0x2ee;++i){
+            if((i>=0x2a2 && i<=0x2a7) || i==0x2b1)continue;   // key items, as the pnach's list
+            uint32_t slot=0;if(!readWord(rt,inventory+4*i,slot) || (slot&0xffff)!=i)continue;
+            const int now=int((slot>>16)&0xff);if(!now)continue;   // only items held
+            const auto *limit=rt->memory.hostPointer(table+i*0x38+0x30,1);
+            const int count=std::min(90,limit && *limit?int(*limit):99);
+            if(now<count)writeWord(rt,inventory+4*i,(1u<<24)|(uint32_t(count)<<16)|i);}
     if(const int all=cheats.allItems;all>0){
         static std::array<uint8_t,NativeCheats::kItems> held{};
         for(unsigned i=0;i<NativeCheats::kItems;++i){
@@ -126,6 +136,21 @@ std::optional<bool> nativeExpTotalInstruction(R5900Context *c,Runtime *rt,uint32
     if(multiplier>1 && total>0){const auto scaled=std::min<int64_t>(int64_t(total)*multiplier,kMost);c->r[4].ud[0]=uint64_t(scaled);
         std::fprintf(stderr,"[vp2s:cheats] EXP x%d on the battle's total: %d -> %lld\n",multiplier,int(total),(long long)scaled);}
     else{static const bool trace=VP2S_ENV("VP2S_CHEAT_EXP_TRACE")!=nullptr;if(trace)std::fprintf(stderr,"[vp2s:cheats] battle's EXP total %d, multiplier x%d\n",int(total),multiplier);}
+    return false;
+}
+// Drops (issue #9, the pnach codes D0410CC4 / D03E2EC8 as native sites).
+std::optional<bool> nativeDropInstruction(R5900Context *c,Runtime *rt,uint32_t pc){
+    if(pc!=0x410cc0 && pc!=0x3e2ec4)return std::nullopt;
+    if(!c || !rt)throw std::runtime_error("native drop site has no CPU record");
+    uint32_t instruction=0;
+    if(!readWord(rt,pc,instruction) || instruction!=(pc==0x410cc0?0x0050082bu:0x24030459u))return false;   // another overlay's code
+    static const bool trace=VP2S_ENV("VP2S_CHEAT_DROP_TRACE")!=nullptr;
+    if(trace)std::fprintf(stderr,"[vp2s:cheats] %s: %s\n",pc==0x410cc0?"enemy drop roll":"bonus item grade",
+                          pc==0x410cc0?(c->r[2].uw[0]<c->r[16].uw[0]?"drops":"no drop"):(c->r[4].uw[0]==0x459?"given":"not given"));
+    if(!nativeCheats().alwaysDrop)return false;
+    if(trace)std::fprintf(stderr,"[vp2s:cheats] forced by the drop cheat\n");
+    if(pc==0x410cc0)c->r[16].ud[0]=0x12af98;   // above every roll (mod 0x12af98): `sltu at, v0, s0` is 1, the item drops
+    else c->r[4].ud[0]=0x459;                  // the grade test 3e2ec8 passes: the bonus item is given
     return false;
 }
 // The scene's pointer to the running battle (class 16f7a0): its address in the scene, or 0 outside battle.

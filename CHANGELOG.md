@@ -15,8 +15,15 @@ and versions follow [Semantic Versioning](https://semver.org/).
   graphics switches: Alicia's shadow, other shadows, the bright sky and blur, the sun, the screen overlay, the Lost
   Forest's purple filter and foliage shadows. The game's code is never changed in memory, so its anti-cheat checks
   need no code to turn them off.
+- Stretched 16:9 ([#12](https://github.com/TheBozos/VP2S_Recomp/issues/12),
+  [#13](https://github.com/TheBozos/VP2S_Recomp/issues/13)): a third Screen Size choice in the game's Settings > Video
+  shows 16:9 as the PS2 does on a TV or in PCSX2: the game's own zoomed-out 4:3 picture stretched to the width, so
+  everything is a third wider. Widescreen stays the default: it shows more at the sides and keeps the true proportions
+  (a 16:9 picture that looked squeezed next to PCSX2's is that difference). Kept in display.ini in the user folder.
 
 ### Fixed
+- Green wedges at the sides of the title screen in 16:9 with a European disc's text
+  ([#13](https://github.com/TheBozos/VP2S_Recomp/issues/13)): that disc's title screen was not stretched to the width.
 - Starting with Widescreen off (4:3) no longer stops the game at the "CHAPTER ONE" scene
   ([#13](https://github.com/TheBozos/VP2S_Recomp/issues/13)): the black bars the game draws over its own 4:3 picture
   are drawn natively.

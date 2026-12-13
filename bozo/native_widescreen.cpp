@@ -3,7 +3,9 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <fstream>
 #include <mutex>
+#include <string>
 #include <set>
 namespace vp2s {
 namespace {
@@ -16,7 +18,28 @@ uint8_t *flagByte(Runtime *rt){
     return rt->memory.hostPointer(record+3,1);
 }
 }
+std::atomic<bool> stretched{[]{const char *v=std::getenv("VP2S_WIDESCREEN_STYLE");return v && std::string(v)=="stretched";}()};
+std::mutex displayLock;std::filesystem::path displayFile;
 void requestWidescreen(bool on){requested.store(on,std::memory_order_relaxed);}
+bool widescreenStretched(){return stretched.load(std::memory_order_relaxed);}
+void loadDisplaySettings(const std::filesystem::path &file){
+    std::lock_guard l(displayLock);displayFile=file;
+    if(std::getenv("VP2S_WIDESCREEN_STYLE"))return;   // a test's own choice
+    std::ifstream in(file);std::string line;
+    while(std::getline(in,line)){
+        const auto eq=line.find('=');if(line.empty() || line[0]=='#' || eq==std::string::npos)continue;
+        auto trim=[](std::string t){const auto a=t.find_first_not_of(" \t\r"),b=t.find_last_not_of(" \t\r");return a==std::string::npos?std::string():t.substr(a,b-a+1);};
+        if(trim(line.substr(0,eq))=="widescreen_style")stretched.store(trim(line.substr(eq+1))=="stretched",std::memory_order_relaxed);
+    }
+}
+void setWidescreenStretched(bool on){
+    stretched.store(on,std::memory_order_relaxed);
+    std::lock_guard l(displayLock);if(displayFile.empty())return;
+    std::ofstream out(displayFile,std::ios::trunc);
+    out<<"# widescreen_style: full (16:9 shows more at the sides, true proportions) or stretched (as the PS2's own 16:9 on a\n"
+         "# TV or PCSX2: the game's zoom-out, its 4:3 picture stretched to 16:9). Used while Widescreen is on.\n"
+         "widescreen_style = "<<(on?"stretched":"full")<<"\n";
+}
 bool widescreenRequested(){return requested.load(std::memory_order_relaxed);}
 std::optional<bool> gameWidescreenFlag(Runtime *rt){
     const auto *b=flagByte(rt);if(!b)return std::nullopt;return (*b&0x10)!=0;

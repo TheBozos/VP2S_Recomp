@@ -1888,7 +1888,8 @@ int main(int argc,char **argv) {
         if(!hiddenWindow && !bozo::app::userDirectory().empty()){
             vp2s::findLanguageDiscs({std::filesystem::absolute(options.iso).parent_path(),bozo::app::userDirectory()/"discs"},
                 vp2s::languageDiscFiles(bozo::app::userDirectory()/"language.ini"));
-            vp2s::loadLanguageSettings(bozo::app::userDirectory()/"language.ini");}
+            vp2s::loadLanguageSettings(bozo::app::userDirectory()/"language.ini");
+            vp2s::loadDisplaySettings(bozo::app::userDirectory()/"display.ini");}   // the 16:9 style (native_widescreen.h)
         else if(const char *ini=VP2S_ENV("VP2S_LANGUAGE_INI")){   // tests: a language.ini of their own (its disc= lines)
             vp2s::findLanguageDiscs({},vp2s::languageDiscFiles(ini));vp2s::loadLanguageSettings(ini);}
         else if(const char *folder=VP2S_ENV("VP2S_LANGUAGE_FOLDER"))vp2s::findLanguageDiscs({folder});   // tests: no language.ini
@@ -2135,11 +2136,15 @@ int main(int argc,char **argv) {
                     const auto shared=bozo::app::video::shared();
                     const auto flag=vp2s::gameWidescreenFlag(rt);
                     if(!shared.open){   // the hidden test window has no Video tab: the game's answer alone
-                        // Tests: VP2S_GAME_SCREEN_4_3=1 sets the game's own screen size answer to 4:3 (its 4:3 code paths, issue #13).
-                        if(static const char *g43=VP2S_ENV("VP2S_GAME_SCREEN_4_3");g43 && flag && *flag)vp2s::setGameWidescreenFlag(rt,false);
+                        // Tests: VP2S_GAME_SCREEN=4:3 or 16:9 sets the game's own screen size answer (its own code paths, issue #13).
+                        if(static const char *answer=VP2S_ENV("VP2S_GAME_SCREEN");answer && flag && *flag!=(std::string(answer)=="16:9"))
+                            vp2s::setGameWidescreenFlag(rt,std::string(answer)=="16:9");
+                        if(static const bool trace=VP2S_ENV("VP2S_GAME_SCREEN")!=nullptr;trace && flag)
+                            if(static std::optional<bool> shown;shown!=flag){shown=flag;std::fprintf(stderr,"[vp2s:widescreen] game answer %s\n",*flag?"16:9":"4:3");}
                         static const char *forced=VP2S_ENV("PS2X_WIDESCREEN");   // tests: on / off over the game's answer
-                        const bool on=forced?(std::string(forced)=="on" || std::string(forced)=="1"):flag.value_or(false);vp2s::requestWidescreen(on);
-                        const float want=on?4.f/3.f*std::ceil(640.f*vp2s::kWideFactor/2)*2/640.f:0.f;
+                        const bool on=forced?(std::string(forced)=="on" || std::string(forced)=="1"):flag.value_or(false);
+                        const bool stretch=on && vp2s::widescreenStretched();vp2s::requestWidescreen(on && !stretch);
+                        const float want=!on?0.f:stretch?16.f/9.f:4.f/3.f*std::ceil(640.f*vp2s::kWideFactor/2)*2/640.f;
                         if(want!=aspect){bozo::app::setPictureAspect(want);aspect=want;}
                         return;}
                     bool on=shared.applied.widescreen;
@@ -2149,8 +2154,11 @@ int main(int argc,char **argv) {
                             std::fprintf(stderr,"[vp2s:widescreen] the game's screen size answer: %s\n",on?"16:9":"4:3");}
                         game=flag;engine=on;}
                     else if(engine && *engine!=on && flag){vp2s::setGameWidescreenFlag(rt,on);game=on;}
-                    engine=on;vp2s::requestWidescreen(on);
-                    const float want=on?4.f/3.f*std::ceil(640.f*vp2s::kWideFactor/2)*2/640.f:0.f;
+                    // Stretched 16:9 (issue #12): the game keeps its own 16:9 answer (its zoom-out), its 4:3 picture is drawn as
+                    // in 4:3 (no widened views or anchors) and shown stretched to 16:9, as a TV or PCSX2 shows it.
+                    const bool stretch=on && vp2s::widescreenStretched();
+                    engine=on;vp2s::requestWidescreen(on && !stretch);
+                    const float want=!on?0.f:stretch?16.f/9.f:4.f/3.f*std::ceil(640.f*vp2s::kWideFactor/2)*2/640.f;
                     if(want!=aspect){bozo::app::setPictureAspect(want);aspect=want;}
                 };}
             // The game's Settings page: Video and Graphics (the window's settings, applied and saved as F2 > Video's Apply)

@@ -174,7 +174,8 @@ struct IdBlock{uint32_t usaId,otherId,count;};
 struct IdLayout{uint16_t chain,part,strings;std::vector<IdBlock> blocks;};
 struct Renumber{uint64_t chain;uint32_t part;IdLayout layout;};
 struct TextLayer{std::string path,usaPath;std::vector<TextFile> files;std::vector<Rebuilt> rebuilt;std::vector<Renumber> renumbered;
-                 std::vector<uint64_t> mixed;std::vector<std::pair<uint32_t,uint32_t>> mixedPictures;bool failed=false;};
+                 std::vector<uint64_t> mixed;std::vector<std::pair<uint32_t,uint32_t>> mixedPictures;bool failed=false;
+                 std::vector<std::pair<uint32_t,uint32_t>> usaTable;};   // usaTable: the USA disc's files (LBN, bytes)
 // mixed: USA chains a mixed pack lays with the other disc's pictures (mixedPictures: their keys, the only ones converted)
 std::string chosenText;   // under chosenLock
 std::map<std::string,TextLayer> textLayers;
@@ -420,7 +421,7 @@ struct TextEntry{uint16_t file;std::vector<Swap> swaps;std::vector<IdLayout> ids
 bool buildText(TextLayer &layer,const std::vector<std::pair<uint32_t,uint32_t>> &usa,const std::string &usaImage,const std::vector<TextEntry> &files){
     const auto table=readDiscFileTable(layer.path);if(table.empty())return false;
     std::ifstream us(usaImage,std::ios::binary),other(layer.path,std::ios::binary);
-    uint32_t next=kVirtualBase;size_t mapped=0,chainsSeen=0,swapped=0;
+    uint32_t next=kVirtualBase;size_t mapped=0,chainsSeen=0,swapped=0;layer.usaTable=usa;
     for(const auto &entry:files){const uint16_t f=entry.file;
         if(f>=table.size() || !table[f].second || f>=usa.size())continue;
         const auto u=readFile(us,usa[f]);auto o=readFile(other,table[f]);
@@ -650,6 +651,13 @@ std::optional<uint64_t> languagePartChain(uint64_t chain,uint32_t part){
     return std::nullopt;
 }
 
+std::optional<uint64_t> languageUsaFileByte(uint64_t byte){
+    if(!activeText || byte<uint64_t(kVirtualBase)*2048)return std::nullopt;
+    for(const auto &t:activeText->files){const uint64_t begin=uint64_t(t.lbn)*2048;
+        if(byte>=begin && byte<begin+uint64_t(t.sectors)*2048 && t.file<activeText->usaTable.size())
+            return uint64_t(activeText->usaTable[t.file].first)*2048+(byte-begin);}
+    return std::nullopt;
+}
 bool languageOwnChain(uint64_t chain){return activeText && chain>=uint64_t(kVirtualBase)*2048;}
 bool languageMixedChain(uint64_t chain){return activeText && std::find(activeText->mixed.begin(),activeText->mixed.end(),chain)!=activeText->mixed.end();}
 bool languageMixedPicture(uint32_t tag,uint32_t index){

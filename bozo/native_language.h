@@ -73,6 +73,9 @@ void setTextDisc(const std::string &image);
 std::string textDisc();
 // The files `image` (a language disc) changes by its text alone (tools/language_text_files.py, bozo/native_language_files.h).
 std::vector<uint16_t> textFiles(const std::string &image);
+// A byte of a served file (sectors past the USA image): the same byte of the USA file it stands in for (the title screen's
+// pack, whose logo and copyright differ, keeps the USA one's layout). nullopt for any other byte.
+std::optional<uint64_t> languageUsaFileByte(uint64_t byte);
 // A part of a served chain rebuilt from both discs that is the USA chain's: that chain's byte (its USA identity).
 std::optional<uint64_t> languagePartChain(uint64_t chainByte,uint32_t part);
 // A read the game asked of those sectors: the bytes, and the identical chains in it (offset in the read, length, USA

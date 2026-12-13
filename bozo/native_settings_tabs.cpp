@@ -2,6 +2,7 @@
 #include "native_env.h"
 #include "native_camp_cheats.h"
 #include "native_language.h"
+#include "native_widescreen.h"
 #include <algorithm>
 #include <array>
 #include <chrono>
@@ -110,11 +111,12 @@ const char *tr(const char *english){
          "Spiel schließen und zum Desktop zurückkehren.","Chiudi il gioco e torna al desktop.",
          "Cierra el juego y vuelve al escritorio."},
         {"Screen Size","Format d'écran","Bildformat","Formato schermo","Tamaño de pantalla"},
-        {"Widescreen shows more at the sides.","Le format large montre plus sur les côtés.",
-         "Breitbild zeigt mehr an den Seiten.","Il panoramico mostra di più ai lati.",
-         "Panorámica muestra más por los lados."},
+        {"16:9: more at the sides, or stretched as the PS2.","16:9 : plus sur les côtés, ou étiré comme la PS2.",
+         "16:9: mehr an den Seiten, oder gestreckt wie die PS2.","16:9: più ai lati, o allungato come la PS2.",
+         "16:9: más por los lados, o estirada como la PS2."},
         {"Standard","Standard","Standard","Standard","Estándar"},
         {"Widescreen","Large","Breitbild","Panoramico","Panorámica"},
+        {"Stretched 16:9","16:9 étiré","16:9 gestreckt","16:9 allungato","16:9 estirada"},
         {"Display","Affichage","Anzeige","Visualizzazione","Pantalla"},
         {"Borderless covers the monitor as a window.","Sans bordure couvre l'écran en fenêtre.",
          "Randlos füllt den Monitor als Fenster.","Senza bordi copre il monitor come finestra.",
@@ -171,7 +173,7 @@ std::string languageName(const LanguageDisc &d){
 SettingsVideo current(){
     std::lock_guard l(lock);
     std::optional<SettingsVideo> now=readVideo?readVideo():std::nullopt;
-    if(now){now->japaneseVoices=voiceLanguage()=="ja";now->text=textLanguage();}
+    if(now){now->japaneseVoices=voiceLanguage()=="ja";now->text=textLanguage();now->stretched=widescreenStretched();}
     if(pending){
         if((now && *now==*pending) || std::chrono::steady_clock::now()-pendingSince>std::chrono::seconds(1))pending.reset();
         else{SettingsVideo shown=*pending;if(now)shown.sizes=now->sizes;return shown;}
@@ -185,6 +187,7 @@ void write(const SettingsVideo &v){
     std::fprintf(stderr,"[vp2s:settings] Video: widescreen %d, %s %dx%d, smooth %d, anti-aliasing %d, texture filter %d, pause %d\n",
                  v.widescreen,kDisplay[int(v.display)],v.width,v.height,v.smooth,v.antiAliasing,v.textureFilter,v.pauseInBackground);
     pending=v;pendingSince=std::chrono::steady_clock::now();writeVideo(v);
+    if(v.stretched!=widescreenStretched())setWidescreenStretched(v.stretched);
     if(v.japaneseVoices!=(voiceLanguage()=="ja"))setVoiceLanguage(v.japaneseVoices?"ja":"en");
     if(v.text!=textLanguage())setTextLanguage(v.text);
 }
@@ -215,7 +218,7 @@ void buildPage(uint32_t tab){
     if(tab==kVideoTab){
         const SettingsVideo v=current();page.sizes=resolutionChoices(v);
         std::vector<std::string> sizes;for(const auto &s:page.sizes)sizes.push_back(sizeName(s));
-        page.rows={{Field::ScreenSize,tr("Screen Size"),tr("Widescreen shows more at the sides."),{tr("Standard"),tr("Widescreen")}},
+        page.rows={{Field::ScreenSize,tr("Screen Size"),tr("16:9: more at the sides, or stretched as the PS2."),{tr("Standard"),tr("Widescreen"),tr("Stretched 16:9")}},
                    {Field::Display,tr("Display"),tr("Borderless covers the monitor as a window."),{tr("Window"),tr("Borderless"),tr("Full Screen")}},
                    {Field::Resolution,tr("Resolution"),tr("The window size, or the full screen mode."),sizes},
                    {Field::Pause,tr("Pause When Inactive?"),tr("Hold the game while another window is active."),{tr("Yes"),tr("No")}}};
@@ -234,7 +237,7 @@ void buildPage(uint32_t tab){
 // The choice shown for a row (0 the first). Pause When Inactive? lists Yes first.
 uint32_t choiceOf(const SettingsVideo &v,const Row &row){
     switch(row.field){
-    case Field::ScreenSize:return v.widescreen;
+    case Field::ScreenSize:return v.widescreen?(v.stretched?2:1):0;
     case Field::Display:return uint32_t(v.display);
     case Field::Resolution:{const auto at=std::find(page.sizes.begin(),page.sizes.end(),std::pair{v.width,v.height});
         return at==page.sizes.end()?0:uint32_t(at-page.sizes.begin());}
@@ -250,7 +253,7 @@ uint32_t choiceOf(const SettingsVideo &v,const Row &row){
 void choose(SettingsVideo &v,const Row &row,uint32_t choice){
     choice=std::min<uint32_t>(choice,uint32_t(row.choices.size())-1);
     switch(row.field){
-    case Field::ScreenSize:v.widescreen=choice==1;break;
+    case Field::ScreenSize:v.widescreen=choice>=1;v.stretched=choice==2;break;
     case Field::Display:v.display=SettingsVideo::Display(choice);break;
     case Field::Resolution:if(choice<page.sizes.size()){v.width=page.sizes[choice].first;v.height=page.sizes[choice].second;}break;
     case Field::Pause:v.pauseInBackground=choice==0;break;
@@ -263,7 +266,7 @@ void choose(SettingsVideo &v,const Row &row,uint32_t choice){
 // A tab's Default: the engine's defaults for that tab's settings, the other tab's kept.
 SettingsVideo defaults(SettingsVideo v,uint32_t tab){
     const SettingsVideo d;
-    if(tab==kVideoTab){v.widescreen=d.widescreen;v.display=d.display;v.width=d.width;v.height=d.height;v.pauseInBackground=d.pauseInBackground;}
+    if(tab==kVideoTab){v.widescreen=d.widescreen;v.stretched=d.stretched;v.display=d.display;v.width=d.width;v.height=d.height;v.pauseInBackground=d.pauseInBackground;}
     else if(tab==kLanguageTab){v.japaneseVoices=d.japaneseVoices;v.text=d.text;}
     else{v.smooth=d.smooth;v.antiAliasing=d.antiAliasing;v.textureFilter=d.textureFilter;}
     return v;

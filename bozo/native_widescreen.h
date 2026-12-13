@@ -1,6 +1,7 @@
 #pragma once
 #include "bozo/runtime.h"
 #include <cstdint>
+#include <filesystem>
 #include <optional>
 namespace vp2s {
 // Widescreen (the Video tab's Widescreen and the game's own boot question "Select screen size", kept in step by the
@@ -10,6 +11,13 @@ namespace vp2s {
 inline constexpr float kWideFactor=4.f/3.f;
 void requestWidescreen(bool on);   // any thread
 bool widescreenRequested();
+// The 16:9 style (issue #12): "full" (the default: the views widened, true proportions, the 4:3 height) or "stretched"
+// (as the PS2's own 16:9 answer on a TV or PCSX2: the game's zoom-out, its 4:3 picture stretched to 16:9, everything a
+// third wider). Kept in the user folder's display.ini (widescreen_style = full / stretched); VP2S_WIDESCREEN_STYLE
+// over it (tests). Any thread.
+bool widescreenStretched();
+void setWidescreenStretched(bool on);              // saved to the file loadDisplaySettings named
+void loadDisplaySettings(const std::filesystem::path &file);
 // The game's answer to "Select screen size" (the general record [1d3690] +03, bit 0x10 = 16:9), or nothing before the
 // record exists. Its hash (+18) covers +24..+d5 only.
 std::optional<bool> gameWidescreenFlag(Runtime *);

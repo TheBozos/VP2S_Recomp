@@ -3,6 +3,7 @@
 #include "native_cast.h"
 #include "bozo/app/frame_waits.h"
 #include "native_env.h"
+#include "native_language.h"
 #include "native_models.h"
 #include "native_math.h"
 #include "bozo/ee/dispatcher.h"
@@ -1602,7 +1603,10 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
     // The title screen (pack 21551000, part 1): its sky (+50, +42450) and ground (the untextured meshes of +44250, whose
     // textured ones are the logo) end just past the 4:3 frame: widescreen stretches them, over a backdrop of the first
     // sky (+42450, drawn first) stretched further, so the ground's translucent edge never blends over the empty frame.
-    if(const auto o=assets.origin(model-0x10,0x70);o && o->kind==AssetOrigin::Kind::Part && o->disc==0x21551000 && o->part==1)
+    // With a European disc's text the pack is that disc's (its logo and copyright), laid out alike (issue #13: green
+    // wedges where the unstretched ground ended).
+    if(const auto o=assets.origin(model-0x10,0x70);o && o->kind==AssetOrigin::Kind::Part && o->part==1 &&
+       languageUsaFileByte(o->disc).value_or(o->disc)==0x21551000)
         for(auto &b:out.batches){b.stretch=o->offset==0x50 || o->offset==0x42450 || (o->offset==0x44250 && !b.texture);b.backdrop=o->offset==0x42450;}
     // An event's picture panel: a disc file of its own (part 0 at offset 0) whose model is two meshes of 36 triangles
     // sharing one texture, U 0..1 across and V split in halves, on a plane just wider than the 4:3 frame (x 1722..2374

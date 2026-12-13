@@ -39,9 +39,9 @@
 #include "native_paths.h"
 // The converted data: next to the exe in a player's game folder, else the configured build tree (native_paths.h).
 #define VP2S_IMAGES (vp2s::imagesRoot(VP2S_BOZO_IMAGES))
+#include "bozo/audio/mixer.h"
 #ifdef VP2S_BOZO_WINDOW
 #include "bozo/app/app.h"
-#include "bozo/audio/mixer.h"
 #include "bozo/app/audio_device.h"
 #include "bozo/app/device_pad.h"
 #include "bozo/app/frame_pacer.h"

@@ -2135,6 +2135,8 @@ int main(int argc,char **argv) {
                     const auto shared=bozo::app::video::shared();
                     const auto flag=vp2s::gameWidescreenFlag(rt);
                     if(!shared.open){   // the hidden test window has no Video tab: the game's answer alone
+                        // Tests: VP2S_GAME_SCREEN_4_3=1 sets the game's own screen size answer to 4:3 (its 4:3 code paths, issue #13).
+                        if(static const char *g43=VP2S_ENV("VP2S_GAME_SCREEN_4_3");g43 && flag && *flag)vp2s::setGameWidescreenFlag(rt,false);
                         static const char *forced=VP2S_ENV("PS2X_WIDESCREEN");   // tests: on / off over the game's answer
                         const bool on=forced?(std::string(forced)=="on" || std::string(forced)=="1"):flag.value_or(false);vp2s::requestWidescreen(on);
                         const float want=on?4.f/3.f*std::ceil(640.f*vp2s::kWideFactor/2)*2/640.f:0.f;
@@ -2333,6 +2335,8 @@ int main(int argc,char **argv) {
             std::fprintf(stderr,"[vp2s:bozo] frames=%llu libraries=%llu end=%s\n",(unsigned long long)frames,(unsigned long long)stats.libraryCalls,
                          failure.empty()?host.native.endReason().c_str():"native boundary");
             if(!failure.empty()){
+                if(const char *tmpRam=VP2S_ENV("VP2S_BOZO_BOUNDARY_RAM"))   // diagnostic: EE RAM at the rejecting boundary (window runs too)
+                    if(FILE *out=std::fopen(tmpRam,"wb")){std::fwrite(dispatcher.runtime().memory.flat(),1,0x2000000,out);std::fclose(out);}
                 std::fprintf(stderr,"[vp2s:bozo] native boundary: %s\n",failure.c_str());
                 if(!hiddenWindow)bozo::app::showMessage("The game reached code that is not native yet, so it stopped:\n\n"+failure,true);
                 return 1;

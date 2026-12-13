@@ -204,6 +204,54 @@ NativeScreenRect NativeScreenRects::beginFade(Runtime *rt,uint32_t stack,uint32_
         throw std::runtime_error("native fade writer has additional/unowned content");
     calls.emplace(stack,Lease{it->second,buffer,begin,end});return it->second;
 }
+// mod003 class 1655a0 (interface 16561c at +90): the letterbox the game draws over its own 4:3 picture (16:9 bars, e.g.
+// the "CHAPTER ONE" card). Its builder 4427e0 runs only while the game's screen size answer ([48e04c] +3 bit 0x10) is
+// 4:3 and +a0 bit 0 is set: it restarts the writer at +94 (base + 0x40), writes the state defaults (442660) and ALPHA_2
+// from 3140f0 (120860), then two flat rectangles through 120a80 (x, y, right, bottom, depth +9c, colour
+// trunc(2 x +98) << 24) in the source picture's box (w = 2 (width / 2), h = 2 (height / 2)):
+//   band = trunc(0.5 (h - 9 (h / 12))), top (0, 0, w + 64, band), bottom (0, trunc(h - band), w + 64, trunc(h)).
+// 288 bytes in all. Its draw 4427a0 sets +64 and submits the writer through 120eb0 (a1 = object + 90); this owner
+// begins at that call's delay slot 4427c4 and completes at the return 4427c8. Each rectangle is checked against the
+// XYZ2 words the builder wrote (context 2, PRIM 244, ALPHA_2 0x44): they draw natively, the words stay unread.
+std::array<NativeScreenRect,2> NativeScreenRects::beginLetterbox(Runtime *rt,uint32_t stack,uint32_t object){
+    namespace F=bozo::ps2f;uint32_t flags=0;
+    if(calls.contains(stack))throw std::runtime_error("native letterbox publication stack reused");
+    if(value<uint32_t>(rt,object)!=0x1655a0 || value<uint32_t>(rt,object+0x90)!=0x16561c || value<uint8_t>(rt,object+0x63)!=1 ||
+       !(value<uint8_t>(rt,object+0xa0)&1) || (value<uint8_t>(rt,value<uint32_t>(rt,0x48e04c)+3)&0x10) || value<uint64_t>(rt,0x3140f0)!=0x44)
+        throw std::runtime_error("native letterbox has no completed 4:3 builder");
+    const auto source=value<uint32_t>(rt,0x35de60);
+    const int32_t sourceWidth=value<int16_t>(rt,source+0x3c6c),sourceHeight=value<int16_t>(rt,source+0x3c6e);
+    if(sourceWidth<2 || sourceWidth>2048 || sourceHeight<2 || sourceHeight>2048)throw std::runtime_error("native letterbox source outside its range");
+    const uint32_t level=F::mul(0x40000000u,value<uint32_t>(rt,object+0x98),flags);   // 2 x +98
+    if(!F::lt(level,0x43800000u) || F::lt(level,0))throw std::runtime_error("native letterbox alpha outside a byte");
+    const uint32_t colour=F::toInt(level)<<24,depth=value<uint32_t>(rt,object+0x9c);
+    if(depth>0xffffff)throw std::runtime_error("native letterbox depth outside 24 bits");
+    const int32_t w=2*(sourceWidth>>1),h=2*(sourceHeight>>1);const uint32_t height=F::fromInt(uint32_t(h));
+    const int32_t band=int32_t(F::toInt(F::mul(0x3f000000u,F::sub(height,F::mul(0x41100000u,F::div(height,0x41400000u,flags),flags),flags),flags)));
+    const int32_t boxes[2][4]={{0,0,w+64,band},{0,int32_t(F::toInt(F::sub(height,F::fromInt(uint32_t(band)),flags))),w+64,int32_t(F::toInt(height))}};
+    const auto writer=value<uint32_t>(rt,object+0x94),base=value<uint32_t>(rt,writer),begin=value<uint32_t>(rt,writer+12),end=value<uint32_t>(rt,writer+8);
+    if(uint64_t(base)+0x40!=begin || uint64_t(begin)+288!=end || uint64_t(end)+16>uint64_t(base)+uint64_t(value<uint32_t>(rt,writer+16))*8)
+        throw std::runtime_error("native letterbox writer has additional/unowned content");
+    std::array<NativeScreenRect,2> rects;
+    for(unsigned i=0;i<2;++i){
+        auto &r=rects[i];r={.object=object,.colour=colour,.depth=depth,.x=boxes[i][0],.y=boxes[i][1],.right=boxes[i][2],.bottom=boxes[i][3],
+                            .sourceWidth=sourceWidth,.sourceHeight=sourceHeight,.context2=true};
+        // Rectangle i at begin + a0 + 40 i: GIF tag, PRIM, RGBAQ, then XYZ2 (x0,y0) (x1,y0) (x0,y1) (x1,y1).
+        const uint32_t at=(begin&0x1ffffff)+0xa0+0x40*i;
+        const auto gs=[&](int32_t v,int32_t size){return uint64_t(uint32_t((0x800-size/2+v)<<4)&0xffffu);};
+        bool same=value<uint64_t>(rt,at+0x10)==0x244 && value<uint32_t>(rt,at+0x18)==colour;
+        for(unsigned k=0;k<4;++k){const uint64_t want=gs(k&1?r.right:r.x,sourceWidth)|gs(k&2?r.bottom:r.y,sourceHeight)<<16|uint64_t(depth)<<32;
+            same=same && value<uint64_t>(rt,at+0x20+8*k)==want;}
+        if(!same)throw std::runtime_error(std::format("native letterbox rectangle {} differs from its builder's ({},{},{},{} colour {:08x})",i,r.x,r.y,r.right,r.bottom,colour));
+    }
+    calls.emplace(stack,Lease{rects[0],writer,begin,end});return rects;
+}
+bool NativeScreenRects::completeLetterbox(uint32_t stack){
+    const auto it=calls.find(stack);
+    if(it==calls.end())return false;   // nothing built (an empty writer: 120eb0 leaves it alone)
+    if(!it->second.flushed)throw std::runtime_error("native letterbox completed before its flush");
+    calls.erase(it);return true;
+}
 void NativeScreenRects::releaseFade(uint32_t object){
     for(const auto &[stack,call]:calls)if(call.rect.object==object)throw std::runtime_error("native fade destroyed during publication");
     fades.erase(object);
@@ -266,7 +314,7 @@ uint32_t NativeScreenRects::complete(uint32_t stack){
 }
 std::optional<bool> nativeScreenRectInstruction(R5900Context *c,Runtime *rt,uint32_t pc){
     if(!nativeScreenRectSite(pc))return std::nullopt;   // its sites: native_conditional_sites.h
-    if(pc!=0x3721a4 && pc!=0x3721b0 && pc!=0x3d38d4 && pc!=0x3d363c && pc!=0x3d364c && pc!=0x3d49b0 && pc!=0x120f4c && pc!=0x120f58)return std::nullopt;
+    if(pc!=0x3721a4 && pc!=0x3721b0 && pc!=0x3d38d4 && pc!=0x3d363c && pc!=0x3d364c && pc!=0x3d49b0 && pc!=0x4427c4 && pc!=0x4427c8 && pc!=0x120f4c && pc!=0x120f58)return std::nullopt;
     auto *d=rt?vp2s::nativeCast<bozo::ee::Dispatcher>(rt->services):nullptr;
     auto *owner=d?vp2s::nativeCast<ScreenRectOwner>(&d->host()):nullptr;
     if(!owner || !c){if(pc==0x120f4c || pc==0x120f58)return std::nullopt;throw std::runtime_error("native screen rectangle requires an owner");}
@@ -282,6 +330,16 @@ std::optional<bool> nativeScreenRectInstruction(R5900Context *c,Runtime *rt,uint
         if(c->pc!=0x372180 || c->r[5].uw[0]!=c->r[4].uw[0]+0x90)throw std::runtime_error("native screen rectangle requires its complete producer");
         const auto rect=rects.begin(rt,sp,c->r[4].uw[0]);
         try{owner->drawNativeScreenRect(rect);}catch(...){rects.cancel(sp);throw;}
+    }else if(pc==0x4427c4){
+        // The letterbox's draw 4427a0: its submission call's delay slot (a1 = object + 90 already set).
+        const auto object=c->r[4].uw[0];
+        if((c->pc!=0x4427a0 && c->pc!=0x4427c0) || !object || c->r[5].uw[0]!=object+0x90)throw std::runtime_error("native letterbox requires its draw method");
+        const auto writer=value<uint32_t>(rt,object+0x94);
+        if(!writer || value<uint32_t>(rt,writer+8)==value<uint32_t>(rt,writer+12))return false;   // not built this frame: an empty submission
+        const auto bars=rects.beginLetterbox(rt,sp,object);
+        try{for(const auto &bar:bars)owner->drawNativeScreenRect(bar);}catch(...){rects.cancel(sp);throw;}
+    }else if(pc==0x4427c8){
+        rects.completeLetterbox(sp);
     }else if(pc==0x3721b0){
         if(c->pc!=0x3721a8)throw std::runtime_error("native screen rectangle completion escaped its return");
         c->r[4].sd[0]=static_cast<int32_t>(rects.complete(sp));

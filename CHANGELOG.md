@@ -17,6 +17,9 @@ and versions follow [Semantic Versioning](https://semver.org/).
   need no code to turn them off.
 
 ### Fixed
+- Starting with Widescreen off (4:3) no longer stops the game at the "CHAPTER ONE" scene
+  ([#13](https://github.com/TheBozos/VP2S_Recomp/issues/13)): the black bars the game draws over its own 4:3 picture
+  are drawn natively.
 - Music and sound effects sound as on the console: voices are resampled with the SPU2's own Gaussian filter, as on
   PCSX2. The smoother curve used until now let high-pitched instruments alias, heard as distorted, off-pitch notes
   ([#11](https://github.com/TheBozos/VP2S_Recomp/issues/11)).

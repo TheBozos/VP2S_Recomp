@@ -17,6 +17,12 @@ and versions follow [Semantic Versioning](https://semver.org/).
   need no code to turn them off.
 
 ### Fixed
+- A line through the combo gauge in battle, plain at higher render scales
+  ([#11](https://github.com/TheBozos/VP2S_Recomp/issues/11)): two of its slices put their shared edge one pixel apart;
+  a chain of slices that shares an edge is now drawn with one position for it.
+- Preparing the game: finding the battle modules read all 3.5 GB of extracted files, with no output, which can look
+  stuck on a slow disk; it now reads each file's header first and reports its progress (43 s to 1.5 s here, the same
+  modules).
 - The game's anti-cheat no longer marks saves ([#10](https://github.com/TheBozos/VP2S_Recomp/issues/10)): its code
   checks never set the cheat flag (a bit in the saved game data, which players report leads to a crash in chapter 5), and the flag is
   cleared where the game reads it, so a save marked on a PS2 or in PCSX2 is clean once it is saved again here.

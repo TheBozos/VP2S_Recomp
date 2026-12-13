@@ -35,15 +35,23 @@ MOD027_FILE = 1780
 def module_parts(assets: Path):
     """(id, load, image) for each module-shaped part, one per id."""
     found = {}
+    # Only a file whose first 32 bytes are a module header is read whole: reading all 30 000 parts (3.5 GB) took
+    # minutes on a player's PC with no output (report 201578: "stuck at 3%").
+    seen = 0
     for dirpath, _, files in os.walk(assets):
         for name in sorted(files):
-            with open(os.path.join(dirpath, name), 'rb') as f:
-                data = f.read()
-            if len(data) < 32:
-                continue
-            zero, ident, load, text, _, _, ctor_lo, ctor_hi = struct.unpack_from('<8I', data)
-            if zero or not (SLOTS[0] <= load < SLOTS[1] or load == BATTLE_CORE) or load & 0x7F or not 0 < ident < 1000:
-                continue
+            path = os.path.join(dirpath, name)
+            seen += 1
+            if seen % 5000 == 0:
+                print(f'  {seen} parts looked at', flush=True)
+            with open(path, 'rb') as f:
+                head = f.read(32)
+                if len(head) < 32:
+                    continue
+                zero, ident, load, text, _, _, ctor_lo, ctor_hi = struct.unpack_from('<8I', head)
+                if zero or not (SLOTS[0] <= load < SLOTS[1] or load == BATTLE_CORE) or load & 0x7F or not 0 < ident < 1000:
+                    continue
+                data = head + f.read()
             if text < 0x80 or not load < ctor_hi <= load + len(data) or ctor_lo > ctor_hi:
                 continue
             end = 0x40 + text + struct.unpack_from('<I', data, 16)[0]

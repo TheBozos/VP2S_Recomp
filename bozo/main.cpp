@@ -41,6 +41,7 @@
 #define VP2S_IMAGES (vp2s::imagesRoot(VP2S_BOZO_IMAGES))
 #ifdef VP2S_BOZO_WINDOW
 #include "bozo/app/app.h"
+#include "bozo/audio/mixer.h"
 #include "bozo/app/audio_device.h"
 #include "bozo/app/device_pad.h"
 #include "bozo/app/frame_pacer.h"
@@ -1806,6 +1807,10 @@ int main(int argc,char **argv) {
 #ifdef _WIN32
     SetUnhandledExceptionFilter(reportCrash);
 #endif
+    // Voices resampled with the SPU2's own 4-point Gaussian table, as the console and PCSX2 do (issue #11: "pitch
+    // distortions to certain instruments ... comparing it to PCSX2"). The engine's default, Catmull-Rom, keeps the highs
+    // of voices played above their rate: in the opening's music +3..+10 dB over 6 kHz, heard as detuned, harsh notes.
+    bozo::audio::Mixer::setGaussianInterpolation(true);
     bozo::host::FreeOptions options;
     options.elf=std::string(VP2S_IMAGES)+"/main.elf";
     options.frames=1; options.stallFields=120; options.printGameOutput=true;

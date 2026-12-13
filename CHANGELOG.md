@@ -17,6 +17,9 @@ and versions follow [Semantic Versioning](https://semver.org/).
   need no code to turn them off.
 
 ### Fixed
+- Music and sound effects sound as on the console: voices are resampled with the SPU2's own Gaussian filter, as on
+  PCSX2. The smoother curve used until now let high-pitched instruments alias, heard as distorted, off-pitch notes
+  ([#11](https://github.com/TheBozos/VP2S_Recomp/issues/11)).
 - A line through the combo gauge in battle, plain at higher render scales
   ([#11](https://github.com/TheBozos/VP2S_Recomp/issues/11)): two of its slices put their shared edge one pixel apart;
   a chain of slices that shares an edge is now drawn with one position for it.

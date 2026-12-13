@@ -190,6 +190,27 @@ int main(){try{
       put(rt,writer3+8,B3+0x40+80);put(rt,base3+0x40+80,0x6400000000000001ull);put(rt,base3+0x48+80,0xf55510ull);put(rt,base3+0x50+80,0x243ull);
       put(rt,desc3+0x78,uint8_t(0));{auto f=t;f.r[16].uw[0]=0;f.r[19].uw[0]=B3+0x40+80+0x18;tri.polygon(&rt,&f);}
       check(tb->sprites.size()==2 && !tb->sprites[1].gouraud && tb->sprites[1].colour==0x50608080u && tb->polygonBytes==80+64 && tb->sprites[1].fixedCorners[3]==tb->sprites[1].fixedCorners[2]); }
+    // A chain (issue #11, the combo gauge): a quad whose corners 0, 1 are, bit for bit, the previous quad's source
+    // corners 2, 3 is drawn from that quad's screen corners even where 42df80 truncated them one pixel apart; a quad
+    // that does not share the edge keeps its own.
+    { constexpr uint32_t object9=0x194000,writer9=0x1a4000,base9=0x2c0000,B9=base9|0x30000000u,desc9=0x1b4000,sp9=0x1ffb000;const uint32_t w9=writer9|0x30000000u;
+      put(rt,object9,vt);put(rt,object9+0x94,w9);put(rt,object9+0xbb,uint8_t(1));put(rt,object9+0xbc,uint8_t(0));
+      put(rt,writer9,B9);put(rt,writer9+8,B9+0x40);put(rt,writer9+12,B9+0x40);put(rt,writer9+16,0x210u);
+      vp2s::NativeBattleSprites chain;check(chain.begin(&rt,w9));chain.texture(w9,{0x36a0,0x3d74,0});
+      put(rt,desc9+0x40,0x80034243u);put(rt,desc9+0x74,0xfffa8cu);put(rt,desc9+0x78,uint8_t(8));put(rt,desc9+0x70,0u);
+      for(unsigned i=0;i<4;++i){put(rt,desc9+0x50+8*i,0.25f);put(rt,desc9+0x54+8*i,0.25f);}
+      R5900Context t{};t.r[22].uw[0]=object9;t.r[21].uw[0]=desc9;t.r[20].uw[0]=4;t.r[16].uw[0]=8;t.r[29].uw[0]=sp9;
+      const auto next=[&](unsigned k,const float (&src)[8],const int32_t (&scr)[4][2]){const uint32_t at=B9+0x40+96*k;
+          put(rt,writer9+8,at);put(rt,base9+0x40+96*k,0xa400000000000001ull);put(rt,base9+0x48+96*k,0x5252525210ull);put(rt,base9+0x50+96*k,0x254ull);
+          for(unsigned i=0;i<8;++i)put(rt,desc9+4*i,src[i]);
+          for(unsigned i=0;i<4;++i){put(rt,sp9+0xe0+8*i,scr[i][0]);put(rt,sp9+0xe4+8*i,scr[i][1]);}
+          auto u=t;u.r[19].uw[0]=at+0x18;chain.polygon(&rt,&u);return chain.build(w9)->sprites.back().fixedCorners;};
+      const float a[8]={100.8f,388.8f,117.8f,413.6f,100.f,389.f,116.4f,414.2f},b[8]={100.f,389.f,116.4f,414.2f,99.2f,389.2f,114.9f,414.8f};
+      const int32_t sa[4][2]={{1850,2201},{1866,2224},{1850,2201},{1864,2224}},sb[4][2]={{1849,2201},{1864,2224},{1849,2201},{1863,2225}};
+      next(0,a,sa);const auto welded=next(1,b,sb);
+      check(welded[0]==std::array<int32_t,2>{1850*16,2201*16} && welded[1]==std::array<int32_t,2>{1864*16,2224*16} && welded[2]==std::array<int32_t,2>{1849*16,2201*16});
+      float c[8];std::copy(std::begin(b),std::end(b),c);c[0]=99.f;const auto own=next(2,c,sb);
+      check(own[0]==std::array<int32_t,2>{1849*16,2201*16}); }
     // A textured polygon whose descriptor ST is not a rectangle (object f384f0, class 174ee0,
     // frame 71300): mode 8, no image record, corners (1914,1999) (1941,1999) (1914,2006) x2, ST
     // (.02734,.02734) (.21641,.02734) (.02734,.07617) x2. Each strip corner keeps its own ST;

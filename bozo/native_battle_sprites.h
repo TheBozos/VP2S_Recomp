@@ -46,6 +46,9 @@ private:
     std::map<uint32_t,NativeBattleSpriteBuild> builds;   // by writer
     std::map<uint32_t,Lease> leases;                     // by the flushing caller's stack
     std::map<uint32_t,std::pair<uint32_t,std::vector<NativeUiSprite>>> shadeChecks;   // VP2S_BOZO_VERIFY_SHADE: packet start, strips
+    // The last 4-corner polygon's far edge (corners 2, 3): its writer, descriptor, mode, source floats and screen corners.
+    struct PolygonEdge{uint32_t writer=0,desc=0,mode=0;std::array<uint32_t,4> floats{};std::array<std::array<int32_t,2>,2> corners{};bool valid=false;};
+    PolygonEdge lastEdge;
     std::set<uint32_t> directHeaders;   // writers whose VIF DIRECT quadword was just reserved (within one build call)
     NativeBattleSpriteBuild resolve(const NativeBattleSpriteBuild &,const ImageLookup &)const;
 public:

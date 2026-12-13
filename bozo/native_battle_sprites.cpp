@@ -227,7 +227,22 @@ void NativeBattleSprites::polygon(Runtime *rt,const R5900Context *c){
         p.corners[i]={x*16,y*16};}
     if(p.triangle)p.corners[3]=p.corners[2];
     if(p.line)p.corners[2]=p.corners[3]=p.corners[1];
-    strip(rt,p);
+    // A chain of quads sharing an edge (the combo gauge's slices, 379778: each slice's corners 0, 1 are the previous
+    // slice's 2, 3, copied as floats) can still give that edge two screen positions: 42df80 converts each corner as
+    // trunc(base(min x) + 0.9 (x - min x)), and the slices' minimums differ, so with the FPU's rounding one point can
+    // truncate to 90 in one slice and 89 in the next, leaving a sliver of background (issue #11: a line through the
+    // gauge, plain once upscaled). Where this quad starts from the previous quad's far edge, bit for bit, it is drawn
+    // from the previous quad's screen corners. Only the drawing changes; the game's packet is left as it wrote it.
+    const auto sourceWord=[&](unsigned i){return value<uint32_t>(rt,desc+4*i);};
+    const uint32_t writer=buildWriter(rt,c->r[22].uw[0]);
+    if(count==4 && lastEdge.valid && lastEdge.desc==desc && lastEdge.mode==mode && lastEdge.writer==writer &&
+       sourceWord(0)==lastEdge.floats[0] && sourceWord(1)==lastEdge.floats[1] && sourceWord(2)==lastEdge.floats[2] && sourceWord(3)==lastEdge.floats[3]){
+        p.corners[0]={lastEdge.corners[0][0],lastEdge.corners[0][1]};p.corners[1]={lastEdge.corners[1][0],lastEdge.corners[1][1]};}
+    lastEdge.valid=false;
+    strip(rt,p);   // the far edge is kept only once the quad is recorded
+    if(count==4){lastEdge.writer=writer;lastEdge.desc=desc;lastEdge.mode=mode;lastEdge.valid=true;
+        for(unsigned i=0;i<4;++i)lastEdge.floats[i]=sourceWord(4+i);
+        lastEdge.corners[0]={p.corners[2][0],p.corners[2][1]};lastEdge.corners[1]={p.corners[3][0],p.corners[3][1]};}
 }
 void NativeBattleSprites::rotatedPolygon(Runtime *rt,const R5900Context *c){
     // 42ebd8, 42df80's common exit (s6 object, s5 descriptor, s4 corner count, s0 mode, s3 the

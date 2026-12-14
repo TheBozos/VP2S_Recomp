@@ -5,6 +5,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.1.4] - 2026-12-14
+
 ### Added
 - More cheats, from Trulio's PCSX2 codes ([#6](https://github.com/TheBozos/VP2S_Recomp/issues/6)), in F2 > Cheats and in the
   camp menu's Cheats list (which now scrolls): infinite AP and attacks, attacks and spells cost 1 AP, Heavenly
@@ -59,7 +61,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
   music code is now built for SSE4.1, with the same results.
 
 ### Changed
-- BozoEngine 0.7.57: the settings window (F2) is made for a controller; the port's Cheats and Languages tabs use its rows.
+- BozoEngine 0.7.63 (from 0.7.44): the settings window (F2) is made for a controller (the port's Cheats and Languages
+  tabs use its rows), and the presenter, full-screen and stutter fixes above.
 
 ## [0.1.3] - 2026-12-12
 
@@ -117,7 +120,8 @@ decryption key included.
 - The function maps the recompiler needs are in the repository (`recomp/maps`), so no Ghidra or other analysis tool is
   needed on the player's PC; the battle core modules (27 and 28) are now read from the disc too.
 
-[Unreleased]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.3...HEAD
+[Unreleased]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.4...HEAD
+[0.1.4]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.3...v0.1.4
 [0.1.3]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.0...v0.1.1

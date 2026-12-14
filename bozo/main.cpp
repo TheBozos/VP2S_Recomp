@@ -1736,6 +1736,7 @@ bool watchedNativeInstruction(uint8_t *ram,R5900Context *ctx,Runtime *rt,uint32_
 #define NOMINMAX
 #endif
 #include <windows.h>
+#include <tlhelp32.h>
 #include <array>
 #include <thread>
 #include <atomic>
@@ -1746,6 +1747,29 @@ namespace {
 std::atomic<const R5900Context *> profileContext{nullptr};std::atomic<uint64_t> profileFrame{0};
 // The window's pacing (a wait, not work): its samples are dropped and its time is not the frame's work.
 std::atomic<bool> profilePacing{false};std::atomic<int64_t> profilePacedNs{0};
+// VP2S_HANG_DUMP=<s>: <s> seconds after start, every thread's stack (executable offsets from the image base, 24 frames
+// at most; above 0x10000000: a system library) printed to the log, to find where a hung start waits. Diagnostic only.
+void startHangDump(){
+    const char *v=VP2S_ENV("VP2S_HANG_DUMP");if(!v)return;const double after=std::atof(v);
+    std::thread([after]{
+        std::this_thread::sleep_for(std::chrono::duration<double>(after));
+        const auto base=uint64_t(GetModuleHandleW(nullptr));const DWORD self=GetCurrentThreadId(),pid=GetCurrentProcessId();
+        HANDLE snap=CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD,0);THREADENTRY32 te{};te.dwSize=sizeof(te);
+        for(BOOL ok=Thread32First(snap,&te);ok;ok=Thread32Next(snap,&te)){
+            if(te.th32OwnerProcessID!=pid || te.th32ThreadID==self)continue;
+            HANDLE t=OpenThread(THREAD_SUSPEND_RESUME|THREAD_GET_CONTEXT|THREAD_QUERY_INFORMATION,FALSE,te.th32ThreadID);if(!t)continue;
+            if(SuspendThread(t)==DWORD(-1)){CloseHandle(t);continue;}
+            CONTEXT u{};u.ContextFlags=CONTEXT_FULL;uint64_t frames[24];int n=0;
+            if(GetThreadContext(t,&u))for(;n<24 && u.Rip;){frames[n++]=u.Rip-base;DWORD64 image=0;
+                const auto *entry=RtlLookupFunctionEntry(u.Rip,&image,nullptr);
+                if(!entry){u.Rip=*reinterpret_cast<DWORD64 *>(u.Rsp);u.Rsp+=8;}
+                else{void *data=nullptr;DWORD64 frame=0;RtlVirtualUnwind(UNW_FLAG_NHANDLER,image,u.Rip,const_cast<PRUNTIME_FUNCTION>(entry),&u,&data,&frame,nullptr);}}
+            ResumeThread(t);CloseHandle(t);
+            std::string line="[vp2s:hang] thread "+std::to_string(te.th32ThreadID)+":";
+            for(int i=0;i<n;++i){char b[24];std::snprintf(b,sizeof b," %llx",(unsigned long long)frames[i]);line+=b;}
+            std::fprintf(stderr,"%s\n",line.c_str());}
+        CloseHandle(snap);std::fflush(stderr);}).detach();
+}
 struct SamplingProfiler{
     HANDLE target=nullptr;ULONG_PTR stackLow=0,stackHigh=0;std::atomic<bool> stop{false};std::thread worker;std::string path;uint64_t from=0,to=~0ull;bool render=false;
     std::map<uint64_t,uint64_t> host;std::map<std::array<uint64_t,3>,uint64_t> chains;std::map<std::array<uint64_t,4>,uint64_t> callers;std::map<uint32_t,uint64_t> guest,caller,outside;uint64_t samples=0;
@@ -2035,7 +2059,7 @@ int main(int argc,char **argv) {
         host.native.onStateMessage=[](bool ok,const std::string &message){std::fprintf(stderr,"[state] %s\n",message.c_str());
             if(!ok && message.ends_with("the state was put back as it was"))throw std::runtime_error("save state failed to load: "+message);};
 #ifdef _WIN32
-        SamplingProfiler profiler;
+        SamplingProfiler profiler;startHangDump();
         if(const char *out=VP2S_ENV("VP2S_BOZO_PROFILE")){
             const char *from=VP2S_ENV("VP2S_BOZO_PROFILE_FROM");
             // Started from the first frame, on the thread that runs the game: the window runs it beside its own (render) thread.
@@ -2211,7 +2235,9 @@ int main(int argc,char **argv) {
                     auto shown=vp2s::ButtonIcons::PlayStation;
                     if(const int choice=vp2s::buttonIconsChoice();choice==2)shown=vp2s::ButtonIcons::Xbox;
                     else if(choice==0){namespace input=bozo::app::input;int gamepad=-1;
-                        {std::lock_guard l(input::configMutex());gamepad=input::config().players[0].gamepad;}
+                        // config() takes the input lock itself: taking configMutex() around it locked it twice on this
+                        // thread and stopped every visible window at its first frame (0.1.4, the window thread waiting too).
+                        gamepad=input::config().players[0].gamepad;
                         if(input::padStyle(0,gamepad)==bozo::app::PadStyle::Xbox)shown=vp2s::ButtonIcons::Xbox;}
                     if(shown!=vp2s::buttonIcons()){vp2s::setButtonIcons(shown);
                         std::fprintf(stderr,"[vp2s:icons] %s buttons\n",shown==vp2s::ButtonIcons::Xbox?"Xbox":"PlayStation");}};}

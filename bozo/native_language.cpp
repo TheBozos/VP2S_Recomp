@@ -14,6 +14,10 @@
 #include <cstring>
 #include <optional>
 #include <stdexcept>
+#include <array>
+#include <string_view>
+#include <set>
+#include "native_fis_convert.h"
 #include <fstream>
 #include <future>
 #include <map>
@@ -176,6 +180,7 @@ struct IdLayout{uint16_t chain,part,strings;std::vector<IdBlock> blocks;};
 struct Renumber{uint64_t chain;uint32_t part;IdLayout layout;};
 struct TextLayer{std::string path,usaPath;std::vector<TextFile> files;std::vector<Rebuilt> rebuilt;std::vector<Renumber> renumbered;
                  std::vector<uint64_t> mixed;std::vector<std::pair<uint32_t,uint32_t>> mixedPictures;bool failed=false;
+                 std::map<std::pair<uint32_t,uint32_t>,std::vector<uint8_t>> ownPictures;   // MixedPack::ownPictures
                  std::vector<std::pair<uint32_t,uint32_t>> usaTable;};   // usaTable: the USA disc's files (LBN, bytes)
 // mixed: USA chains a mixed pack lays with the other disc's pictures (mixedPictures: their keys, the only ones converted)
 std::string chosenText;   // under chosenLock
@@ -348,6 +353,80 @@ size_t renumberBlock(const IdLayout &l,uint8_t *bytes,size_t size);
 // (its ids laid out in USA order, appended at the end, the table pointing at it) and its pictures of the same size in
 // place, so every other member keeps its USA offset (native meshes and particle materials go by offset); laid as a
 // chain of literals. `chains`: (offset in the new member, offset in the USA member) of its chains.
+// The pictures in the taken member's chains after its first (which mixTextMember lays from both discs): those chains stay
+// the USA disc's, so the game registers the USA pictures (battle interface: 6972756b:15a, PLAYER / TARGET / Direct
+// Assault!), while the first chain's sprite tables now place the other disc's words (JOUEUR / CIBLE / Assaut éclair !
+// on its 6972756b:164). Paired by place (chain, then order in it) with the same size, the other disc's picture is
+// converted for the USA key: the native renderer draws it in place of the USA one.
+void laterChainPictures(const std::vector<uint8_t> &um,const std::vector<uint8_t> &om,std::map<std::pair<uint32_t,uint32_t>,std::vector<uint8_t>> &out){
+    const auto ue=clearPack(um),oe=clearPack(om);
+    if(ue.size()!=oe.size())return;
+    const auto pictures=[](const std::vector<uint8_t> &v){std::vector<std::pair<std::pair<uint32_t,uint32_t>,size_t>> list;
+        for(size_t at=0;at+0x20<=v.size();at+=0x10)if(!std::memcmp(v.data()+at,"FIS",4)){
+            uint32_t t,i;std::memcpy(&t,v.data()+at+0x14,4);std::memcpy(&i,v.data()+at+0x18,4);list.push_back({{t,i},at});}
+        return list;};
+    for(size_t k=1;k+1<ue.size();++k){
+        const uint32_t a=ue[k].offset&0x7fffffff,b=oe[k].offset&0x7fffffff;
+        if(a+4>um.size() || b+4>om.size() || std::memcmp(um.data()+a,"SLZ",3) || std::memcmp(om.data()+b,"SLZ",3))continue;
+        const auto u=chainPart(um,a),o=chainPart(om,b);
+        if(u==o)continue;
+        const auto up=pictures(u),op=pictures(o);
+        if(up.size()!=op.size())continue;
+        for(size_t n=0;n<up.size();++n){
+            auto mine=convertFisTexture(o.data()+op[n].second,o.size()-op[n].second);
+            const auto usa=convertFisTexture(u.data()+up[n].second,u.size()-up[n].second);
+            if(!mine || !usa || mine->size()!=usa->size() || std::memcmp(mine->data(),usa->data(),12) || *mine==*usa)continue;   // same width, height, format
+            out.emplace(up[n].first,std::move(*mine));}
+    }
+}
+// The battle text's label letters: "scale 1.1, glyph n" (8a 80, two floats, the glyph, 8b 80), one per letter of the
+// italic alphabet the target cursor's label is spelled with. The USA block has 52 (A-Z, a-z) at ids 0x271d..0x2750,
+// the French one 115 (the same 52 first, then accented letters) at 0x2685..0x26f7, so the USA code asked for ids the
+// French block lacks and drew the lookup's fallback (2f1880 answers 0x357bb8, glyphs 1..11: "0123456789-" over the
+// target). A run of USA ids the other block lacks takes, letter for letter, the other block's run of the same kind of
+// string that the USA block lacks: that run's last table slots are given the USA ids, so the table (searched by id)
+// stays in order and the same size.
+void labelLetters(const uint8_t *usa,size_t usaSize,std::vector<uint8_t> &block){
+    struct Table{uint32_t at=0,count=0,strings=0;};
+    const auto table=[](const uint8_t *b,size_t size)->std::optional<Table>{
+        if(size<0x80 || std::memcmp(b,"mcps2lib",8))return std::nullopt;
+        Table t;std::memcpy(&t.at,b+0x24,4);std::memcpy(&t.strings,b+0x28,4);std::memcpy(&t.count,b+0x54,4);
+        if(t.at<0x80 || t.strings>size || t.at+8ull*t.count>t.strings)return std::nullopt;
+        return t;};
+    const auto ut=table(usa,usaSize),ot=table(block.data(),block.size());
+    if(!ut || !ot)return;
+    const auto entry=[](const uint8_t *b,const Table &t,uint32_t k){std::array<uint32_t,2> e;std::memcpy(e.data(),b+t.at+8*k,8);return e;};
+    const auto text=[](const uint8_t *b,size_t size,const Table &t,uint32_t off)->std::string_view{
+        if(size_t(t.strings)+off>=size)return {};
+        const char *s=reinterpret_cast<const char *>(b+t.strings+off);return {s,strnlen(s,size-t.strings-off)};};
+    const auto frame=[](std::string_view s){return s.size()>=13 && s.substr(0,2)=="\x8a\x80" && s.substr(s.size()-2)=="\x8b\x80";};
+    std::set<uint32_t> usaIds,otherIds;
+    for(uint32_t k=0;k<ut->count;++k)usaIds.insert(entry(usa,*ut,k)[0]);
+    for(uint32_t k=0;k<ot->count;++k)otherIds.insert(entry(block.data(),*ot,k)[0]);
+    // The USA run: consecutive frame ids the other block lacks.
+    std::vector<uint32_t> run;
+    for(uint32_t k=0;k<ut->count;++k){const auto e=entry(usa,*ut,k);
+        if(otherIds.contains(e[0]) || !frame(text(usa,usaSize,*ut,e[1])))continue;
+        if(!run.empty() && e[0]!=run.back()+1)break;
+        run.push_back(e[0]);}
+    // The other run: consecutive table slots of frames the USA block lacks.
+    uint32_t first=0,count=0;
+    for(uint32_t k=0;k<ot->count;++k){const auto e=entry(block.data(),*ot,k);
+        const bool mine=!usaIds.contains(e[0]) && frame(text(block.data(),block.size(),*ot,e[1]));
+        if(mine){if(!count)first=k;++count;}else if(count)break;}
+    const uint32_t m=uint32_t(run.size());
+    if(m<2 || count<m)return;
+    const uint32_t before=first+count-m;   // the slot before the ids given: under the run's first id; the one after: over its last
+    if((before>0 && entry(block.data(),*ot,before-1)[0]>=run.front()) ||
+       (first+count<ot->count && entry(block.data(),*ot,first+count)[0]<=run.back()))return;
+    std::vector<uint32_t> offsets(count);
+    for(uint32_t k=0;k<count;++k)offsets[k]=entry(block.data(),*ot,first+k)[1];
+    for(uint32_t k=0;k<m;++k){
+        const uint32_t e[2]={run[k],offsets[k]};
+        std::memcpy(block.data()+ot->at+8*(before+k),e,8);}
+    if(VP2S_ENV("VP2S_BOZO_TRACE_LANGUAGE"))
+        std::fprintf(stderr,"[vp2s:language] battle text: label letters %x..%x taken from the other disc's %u\n",run.front(),run.back(),count);
+}
 std::optional<std::vector<uint8_t>> mixTextMember(const std::vector<uint8_t> &um,const std::vector<uint8_t> &om,const IdLayout *ids,
                                                   std::vector<std::pair<uint32_t,uint32_t>> &chains,
                                                   std::vector<std::pair<uint32_t,uint32_t>> &pictures){
@@ -364,11 +443,22 @@ std::optional<std::vector<uint8_t>> mixTextMember(const std::vector<uint8_t> &um
         if(d-c>=0x80 && !std::memcmp(other.data()+c,"mcps2lib",8)){
             std::vector<uint8_t> block(other.begin()+c,other.begin()+d);
             if(ids && !renumberBlock(*ids,block.data(),block.size()))return std::nullopt;
+            labelLetters(inner.data()+a,b-a,block);
             std::memset(inner.data()+a,0,b-a);   // the USA block's slot: no longer pointed at, zeros compress to little
             const uint32_t at=uint32_t((inner.size()+0x3f)&~size_t(0x3f));inner.resize(at,0);inner.insert(inner.end(),block.begin(),block.end());
             const uint32_t entry=at|(ie[j].offset&0x80000000);std::memcpy(inner.data()+8+8*j,&entry,4);text=true;}
         else if(b-a==d-c && d-c>=0x1c && !std::memcmp(other.data()+c,"FIS",4)){std::memcpy(inner.data()+a,other.data()+c,b-a);
             pictures.push_back({u32(other,c+0x14),u32(other,c+0x18)});}
+        else if(d-c>=0x10 && !std::memcmp(other.data()+c,"DTT",4) && !std::memcmp(inner.data()+a,"DTT",4)){
+            // A sprite table: where each word lies in the pictures taken above (French "GARDE BRISÉE / ACHARNEMENT"
+            // lies elsewhere than "GUARD BREAK"; the USA table cut the French words). Laid after the pack as the
+            // text block is.
+            std::memset(inner.data()+a,0,b-a);
+            const uint32_t at=uint32_t((inner.size()+0x3f)&~size_t(0x3f));inner.resize(at,0);inner.insert(inner.end(),other.begin()+c,other.begin()+d);
+            const uint32_t entry=at|(ie[j].offset&0x80000000);std::memcpy(inner.data()+8+8*j,&entry,4);}
+        else if(VP2S_ENV("VP2S_BOZO_TRACE_LANGUAGE"))
+            std::fprintf(stderr,"[vp2s:language] battle member %zu differs, kept USA: %u bytes (other %u), %02x%02x%02x%02x / %02x%02x%02x%02x\n",j,b-a,d-c,
+                         inner[a],inner[a+1],inner[a+2],inner[a+3],other[c],other[c+1],other[c+2],other[c+3]);
     }
     if(!text)return std::nullopt;
     const auto chain=literalChain(inner);
@@ -385,7 +475,8 @@ std::optional<std::vector<uint8_t>> mixTextMember(const std::vector<uint8_t> &um
 // again under the USA key and the USA header (the game's code and the members it keeps stay the USA disc's): the file,
 // where the table ends and the first taken member starts (the bytes between are the USA file's own), and the chains of
 // the taken members that keep a USA identity: (offset in the file, offset in the USA file).
-struct MixedPack{std::vector<uint8_t> bytes;uint32_t start=0,first=0;std::vector<std::pair<uint32_t,uint32_t>> chains,pictures;};
+struct MixedPack{std::vector<uint8_t> bytes;uint32_t start=0,first=0;std::vector<std::pair<uint32_t,uint32_t>> chains,pictures;
+                 std::map<std::pair<uint32_t,uint32_t>,std::vector<uint8_t>> ownPictures;};   // laterChainPictures
 std::optional<MixedPack> mixPack(const std::vector<uint8_t> &u,const std::vector<uint8_t> &o,uint16_t take,const IdLayout *ids){
     const auto up=openPack(u),op=openPack(o);
     if(!up || !op || up->entries.size()!=op->entries.size())return std::nullopt;
@@ -396,6 +487,7 @@ std::optional<MixedPack> mixPack(const std::vector<uint8_t> &u,const std::vector
         if(take>>std::min<size_t>(j,15)&1){if(!r.first)r.first=at;
             std::vector<std::pair<uint32_t,uint32_t>> chains;
             if(auto m=mixTextMember(up->members[j],op->members[j],ids,chains,r.pictures)){members[j]=std::move(*m);
+                laterChainPictures(up->members[j],op->members[j],r.ownPictures);
                 for(const auto &[mine,usa]:chains)r.chains.push_back({at+mine,(up->entries[j].offset&0x7fffffff)+usa});}
             else members[j]=op->members[j];}
         words.push_back(at|(up->entries[j].offset&0x80000000));words.push_back(up->entries[j].id);
@@ -443,6 +535,9 @@ bool buildText(TextLayer &layer,const std::vector<std::pair<uint32_t,uint32_t>> 
                 {layer.rebuilt.push_back({uint64_t(next)*2048+mine,0xffff,uint64_t(usa[f].first)*2048+theirs});layer.mixed.push_back(uint64_t(usa[f].first)*2048+theirs);}
             if(VP2S_ENV("VP2S_BOZO_TRACE_LANGUAGE"))std::fprintf(stderr,"[vp2s:language] file %u: the USA pack with the text and pictures of this disc (%zu chains, %u sectors, USA %u)\n",unsigned(f),mixed->chains.size(),t.sectors,usa[f].second);
             layer.mixedPictures.insert(layer.mixedPictures.end(),mixed->pictures.begin(),mixed->pictures.end());
+            layer.ownPictures.merge(mixed->ownPictures);
+            if(VP2S_ENV("VP2S_BOZO_TRACE_LANGUAGE"))for(const auto &[k,v]:layer.ownPictures)
+                std::fprintf(stderr,"[vp2s:language] file %u: picture %08x:%x drawn from this disc\n",unsigned(f),k.first,k.second);
             t.patches.push_back({0,std::move(mixed->bytes)});t.anchors.push_back({0,0});
             next+=t.sectors;++swapped;layer.files.push_back(std::move(t));continue;}
         // The USA file with the other disc's text chains laid over its own (tools/language_text_files.py usa_based:
@@ -661,6 +756,9 @@ std::optional<uint64_t> languageUsaFileByte(uint64_t byte){
 }
 bool languageOwnChain(uint64_t chain){return activeText && chain>=uint64_t(kVirtualBase)*2048;}
 bool languageMixedChain(uint64_t chain){return activeText && std::find(activeText->mixed.begin(),activeText->mixed.end(),chain)!=activeText->mixed.end();}
+const std::vector<uint8_t> *languageOwnPicture(uint32_t tag,uint32_t index){
+    if(!activeText)return nullptr;
+    const auto it=activeText->ownPictures.find({tag,index});return it==activeText->ownPictures.end()?nullptr:&it->second;}
 bool languageMixedPicture(uint32_t tag,uint32_t index){
     return activeText && std::find(activeText->mixedPictures.begin(),activeText->mixedPictures.end(),std::pair{tag,index})!=activeText->mixedPictures.end();}
 

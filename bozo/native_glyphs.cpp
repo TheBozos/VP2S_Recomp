@@ -1,6 +1,7 @@
 #include "native_glyphs.h"
 #include "native_picture_source.h"
 #include "native_env.h"
+#include "native_language.h"
 #include <cstdio>
 #include <set>
 #include <algorithm>
@@ -146,7 +147,10 @@ std::shared_ptr<const NativeGlyphFont> NativeGlyphs::font(Runtime *rt,const Nati
     }
     std::shared_ptr<const NativeGlyphFont> result;
     const GlyphFontKey key{origin->disc,origin->part,origin->offset};
-    try{result=!files.contains(key) && palette?convert(rt,base,key):load(key);
+    // A font in a language add-on's mixed chain (the battle text block, file 1781, carries its font): the other disc's
+    // font (more glyphs, accented letters), not the offline USA conversion under the same key.
+    const bool mixed=languageMixedChain(key.disc);
+    try{result=(!files.contains(key) || mixed) && palette?convert(rt,base,key):load(key);
         // Diagnostic (VP2S_BOZO_GLYPH_CHECK=1): an offline font converted in RAM too, the pixels compared.
         static const bool check=VP2S_ENV("VP2S_BOZO_GLYPH_CHECK")!=nullptr;
         if(check && files.contains(key) && palette && !checked.contains(key)){checked.insert(key);

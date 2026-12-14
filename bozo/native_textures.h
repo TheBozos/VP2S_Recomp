@@ -52,6 +52,9 @@ class NativeTextures {
     std::map<std::tuple<uint64_t,uint32_t,uint32_t>,TextureKey> provenance;
     std::map<TextureKey,std::shared_ptr<const NativeTextureAsset>> loaded;
     std::map<TextureKey,std::vector<uint8_t>> languagePictures;   // key -> conversion file bytes
+    // A state load: assets of keys only a language disc has, read before the state's language pictures. Filled in
+    // by serializeLanguagePictures, or refused by finishStateLoad.
+    std::vector<std::shared_ptr<NativeTextureAsset>> awaiting;
     std::map<uint32_t,Invocation> pending; // Per-host active stack frame, erased on every return.
     std::map<uint16_t,std::shared_ptr<const NativeTextureAsset>> palettes,pixels;
     std::map<uint32_t,std::shared_ptr<const NativeTextureAsset>> images; // Game image objects, never hardware addresses.
@@ -119,6 +122,11 @@ public:
     void addLanguagePicture(TextureKey key,std::vector<uint8_t> conversion);
     // Saved with a state (after every asset map: on load, assets of those keys are replaced in them).
     void serializeLanguagePictures(bozo::state::Archive &);
+    // A state load: the asset of `key`, or (a key only a language disc has, its picture saved later in the state)
+    // a record filled in once the state's language pictures are read.
+    std::shared_ptr<const NativeTextureAsset> stateLoad(TextureKey key);
+    // The end of a state load: throws if a key had no picture in the state.
+    void finishStateLoad();
     size_t outstanding()const{return pending.size();}
     uint64_t publicationCount()const{return publications;}
 };

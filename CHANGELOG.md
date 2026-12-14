@@ -22,6 +22,17 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - With text or voices from another disc (Settings > Language), the game stopped for 2 to 4 seconds at the first map
   after loading a saved state: the other disc's text and voice banks were laid in then, on the game's thread. They
   are now prepared in the background from the start.
+- Battles with French text (Settings > Language):
+  - A row of digits ("0123456789-0123456789-...") hung over the target cursor. The cursor's label is spelled with
+    an italic alphabet the French text keeps under other numbers, so the game found nothing and drew its fallback.
+    The label now reads "Target" in its own letters (the word is spelled by the game's USA code).
+  - The red "ACHARNEMENT" (Guard Break) text was cut off and doubled, "Assaut éclair !" showed as "Direct Assault!",
+    and "TARGET", "Enemy Advantage", "Leader Defeated!" stayed in English. The French sprite tables now come with the
+    French pictures, and the French page of labels replaces the English one. French text in battles uses the French
+    font.
+- Loading a saved state (F7) made with French text failed with "native texture ... requires offline conversion/load
+  provenance" and left the game as it was. A picture only the French disc has was asked for before the state's
+  French pictures were read; it is now filled in once they are.
 
 ### Changed
 - Building the game from the launcher is faster: the texture and mesh conversions took 13 to 24 minutes here and

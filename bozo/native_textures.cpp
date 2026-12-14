@@ -2,6 +2,7 @@
 #include "native_env.h"
 #include "native_conditional_sites.h"
 #include "native_textures.h"
+#include "native_language.h"
 #include "native_pad_icons.h"
 #include "native_picture_source.h"
 #include "native_scene.h"
@@ -95,6 +96,9 @@ TextureKey NativeTextures::resolve(TextureKey key,const AssetOrigin &header)cons
     return found->second;
 }
 std::shared_ptr<const NativeTextureAsset> NativeTextures::load(TextureKey key){
+    // The text disc's picture of a USA key its mixed pack keeps (native_language.h): drawn in place of the USA one.
+    if(!languagePictures.contains(key))
+        if(const auto *own=languageOwnPicture(key.tag,key.index))addLanguagePicture(key,*own);
     if(auto it=loaded.find(key);it!=loaded.end())return it->second;
     const auto picture=languagePictures.find(key);const bool language=picture!=languagePictures.end();
     const auto found=files.find(key);
@@ -562,11 +566,27 @@ void stateAsset(bozo::state::Archive &a,NativeTextures &textures,std::shared_ptr
         bozo::state::fields(a,width,height,format);bozo::state::io(a,texels);
         if(a.loading())asset=derivedAsset(width,height,format,std::move(texels));
         return;}
-    if(a.loading())asset=has?textures.load(key):nullptr;
+    if(a.loading())asset=has?textures.stateLoad(key):nullptr;
+}
+std::shared_ptr<const NativeTextureAsset> NativeTextures::stateLoad(TextureKey key){
+    if(files.contains(key) || languagePictures.contains(key))return load(key);
+    // Not a USA picture: a French (other disc) one, whose conversion is saved after every asset map. Two holders of
+    // one key share the record, as load() shares its asset.
+    for(const auto &p:awaiting)if(p->key==key)return p;
+    auto p=std::make_shared<NativeTextureAsset>();p->key=key;awaiting.push_back(p);return p;
+}
+void NativeTextures::finishStateLoad(){
+    if(VP2S_ENV("VP2S_BOZO_TRACE_LANGUAGE"))for(const auto &[k,v]:languagePictures){
+        uint32_t h[3]{};if(v.size()>=12)std::memcpy(h,v.data(),12);
+        std::fprintf(stderr,"[vp2s:language] state picture %08x:%x %ux%u format %x\n",k.tag,k.index,h[0],h[1],h[2]);}
+    for(const auto &p:awaiting)
+        if(!languagePictures.contains(p->key))
+            throw std::runtime_error(std::format("native texture {:08x}:{:x} requires offline conversion/load provenance",p->key.tag,p->key.index));
+    awaiting.clear();
 }
 void NativeTextures::serialize(bozo::state::Archive &a){
     namespace st=bozo::state;
-    if(a.loading())loaded.clear();
+    if(a.loading()){loaded.clear();awaiting.clear();}
     state::map(a,pending,[&](Invocation &v){stateAsset(a,*this,v.asset);st::fields(a,v.palette,v.pixels);});
     state::map(a,palettes,[&](auto &v){stateAsset(a,*this,v);});
     state::map(a,pixels,[&](auto &v){stateAsset(a,*this,v);});
@@ -583,6 +603,11 @@ void NativeTextures::addLanguagePicture(TextureKey key,std::vector<uint8_t> conv
 void NativeTextures::serializeLanguagePictures(bozo::state::Archive &a){
     state::map(a,languagePictures,[&](std::vector<uint8_t> &v){bozo::state::io(a,v);});
     if(!a.loading() || languagePictures.empty())return;
+    // The records handed out before these pictures were read: filled in place (nothing has drawn them yet).
+    for(const auto &p:awaiting)if(languagePictures.contains(p->key)){
+        const auto real=load(p->key);
+        p->identity=real->identity;p->width=real->width;p->height=real->height;p->format=real->format;
+        p->texels=real->texels;p->palette=real->palette;}
     // The asset maps were read before these pictures: give their keys the language disc's picture.
     auto swap=[&](std::shared_ptr<const NativeTextureAsset> &v){if(v && languagePictures.contains(v->key))v=load(v->key);};
     for(auto &[k,v]:pending)swap(v.asset);

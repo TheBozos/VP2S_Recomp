@@ -5,6 +5,13 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.1.5] - 2026-12-14
+
+### Fixed
+- The game stopped on a black screen at start in 0.1.4: the Xbox button icons' check of player 1's controller took
+  the controls' lock twice on the same thread, so the game's first frame never ended and the window waited on it.
+  Only a visible window runs that check, which is why the tests (a hidden window) did not see it.
+
 ## [0.1.4] - 2026-12-14
 
 ### Added
@@ -120,7 +127,8 @@ decryption key included.
 - The function maps the recompiler needs are in the repository (`recomp/maps`), so no Ghidra or other analysis tool is
   needed on the player's PC; the battle core modules (27 and 28) are now read from the disc too.
 
-[Unreleased]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.4...HEAD
+[Unreleased]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.5...HEAD
+[0.1.5]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.4...v0.1.5
 [0.1.4]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.3...v0.1.4
 [0.1.3]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.1...v0.1.2

@@ -2195,7 +2195,9 @@ int main(int argc,char **argv) {
                     auto shown=vp2s::ButtonIcons::PlayStation;
                     if(const int choice=vp2s::buttonIconsChoice();choice==2)shown=vp2s::ButtonIcons::Xbox;
                     else if(choice==0){namespace input=bozo::app::input;int gamepad=-1;
-                        {std::lock_guard l(input::configMutex());gamepad=input::config().players[0].gamepad;}
+                        // config() takes the input lock itself: taking configMutex() around it locked it twice on this
+                        // thread and stopped every visible window at its first frame (0.1.4, the window thread waiting too).
+                        gamepad=input::config().players[0].gamepad;
                         if(input::padStyle(0,gamepad)==bozo::app::PadStyle::Xbox)shown=vp2s::ButtonIcons::Xbox;}
                     if(shown!=vp2s::buttonIcons()){vp2s::setButtonIcons(shown);
                         std::fprintf(stderr,"[vp2s:icons] %s buttons\n",shown==vp2s::ButtonIcons::Xbox?"Xbox":"PlayStation");}};}

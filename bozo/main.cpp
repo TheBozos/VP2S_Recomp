@@ -337,15 +337,29 @@ public:
         // Its panel's scissor when one is set (the view moves with its panel), else its centre.
         vp2s::UiBox box=sceneClipBox;if(box.empty())box.add(camera->centre[0],camera->centre[1]);
         return vp2s::uiAnchors().shifts({box},frame->width,frame->displayWidth())[0].dx;}
+    // Frames drawn between the game's (frame rate above the game's): each model batch keyed by the game object, which
+    // time this picture it is drawn and the batch, so the renderer finds it in the next game frame and draws it between
+    // the two frames' matrices. Keys only serve that: the picture itself does not change.
+    std::unordered_map<uint32_t,uint32_t> keyOccurrences;uint64_t keyPicture=~0ull;
+    struct ModelKeys{~ModelKeys(){bozo::render::Renderer::instance().setKey(0);}};
+    void keyModelBatch(uint32_t object,uint32_t occurrence,uint32_t batch){
+        uint64_t k=(uint64_t(object)<<32)^(uint64_t(occurrence)<<20)^batch;k^=k>>29;k*=0x9e3779b97f4a7c15ull;k^=k>>32;
+        bozo::render::Renderer::instance().setKey(k|1);}   // its own base: each batch has its own matrix (a limb, a part)
     void drawModelBatches(const vp2s::NativeModelSubmission &submission){
+        const ModelKeys unkey;uint32_t occurrence=0,batchIndex=0;
+        if(const auto t=scene.frameTarget();t && bozo::render::Renderer::instance().frameRate()!=0){
+            if(keyPicture!=t->picture){keyOccurrences.clear();keyPicture=t->picture;}occurrence=keyOccurrences[submission.object]++;}
+        const bool keyed=submission.object && bozo::render::Renderer::instance().frameRate()!=0 && !scene.offscreenTarget();
+        const auto key=[&]{if(keyed)keyModelBatch(submission.object,occurrence,batchIndex++);};
         const auto &offscreen=scene.offscreenTarget();const float uiDx=offscreen?0.f:placedViewShift(submission.camera);
         if(const auto t=scene.frameTarget();!offscreen && t && t->displayWidth()>t->width)for(const auto &batch:submission.batches)if(batch.backdrop){
-            constexpr float kBackdrop=4;   // the sky's lower edge at the picture's sides from near its middle
+            key();constexpr float kBackdrop=4;   // the sky's lower edge at the picture's sides from near its middle
             auto m=batch.matrix;for(unsigned j=0;j<4;++j)m[4*j]=kBackdrop*m[4*j]+2048.f*(1-kBackdrop)*m[4*j+3];
             auto material=batch.material;material.depthWrite=false;
             drawTextured(material,m.data(),batch.vertices.data(),batch.vertices.size(),batch.texture);}
         const float wide=[&]{const auto t=scene.frameTarget();return !offscreen && t && t->displayWidth()>t->width?t->displayWidth()/t->width:1.f;}();
         for(const auto &batch:submission.batches){
+            key();
             if(!offscreen){
                 if(batch.stretch && wide!=1){auto m=batch.matrix;for(unsigned j=0;j<4;++j)m[4*j]=wide*m[4*j]+2048.f*(1-wide)*m[4*j+3];
                     drawTextured(batch.material,m.data(),batch.vertices.data(),batch.vertices.size(),batch.texture);continue;}
@@ -1733,14 +1747,14 @@ std::atomic<const R5900Context *> profileContext{nullptr};std::atomic<uint64_t> 
 // The window's pacing (a wait, not work): its samples are dropped and its time is not the frame's work.
 std::atomic<bool> profilePacing{false};std::atomic<int64_t> profilePacedNs{0};
 struct SamplingProfiler{
-    HANDLE target=nullptr;ULONG_PTR stackLow=0,stackHigh=0;std::atomic<bool> stop{false};std::thread worker;std::string path;uint64_t from=0,to=~0ull;
+    HANDLE target=nullptr;ULONG_PTR stackLow=0,stackHigh=0;std::atomic<bool> stop{false};std::thread worker;std::string path;uint64_t from=0,to=~0ull;bool render=false;
     std::map<uint64_t,uint64_t> host;std::map<std::array<uint64_t,3>,uint64_t> chains;std::map<std::array<uint64_t,4>,uint64_t> callers;std::map<uint32_t,uint64_t> guest,caller,outside;uint64_t samples=0;
     void start(const char *out,uint64_t first){path=out;from=first;
         DuplicateHandle(GetCurrentProcess(),GetCurrentThread(),GetCurrentProcess(),&target,0,FALSE,DUPLICATE_SAME_ACCESS);
         GetCurrentThreadStackLimits(&stackLow,&stackHigh);
         timeBeginPeriod(1);
         worker=std::thread([this]{const auto base=uint64_t(GetModuleHandleW(nullptr));
-            while(!stop){Sleep(1);if(profileFrame<from || profileFrame>to || profilePacing)continue;
+            while(!stop){Sleep(1);if(profileFrame<from || profileFrame>to || (!render && profilePacing))continue;
                 // Nothing is allocated while the thread is suspended (it may hold the heap's lock): the sample is
                 // copied, the thread resumed, then counted.
                 if(SuspendThread(target)==DWORD(-1))continue;CONTEXT ctx{};ctx.ContextFlags=CONTEXT_FULL;
@@ -2027,13 +2041,15 @@ int main(int argc,char **argv) {
             // Started from the first frame, on the thread that runs the game: the window runs it beside its own (render) thread.
             auto previous=host.native.onFrame;const std::string path=out;const uint64_t first=from?std::stoull(from):0;
             host.native.onFrame=[previous,&profiler,path,first,workFrom=std::chrono::steady_clock::now()](uint64_t frame,const R5900Context *ctx)mutable{
-                if(!profiler.target)profiler.start(path.c_str(),first);
+                if(!profiler.target && !profiler.render)profiler.start(path.c_str(),first);
                 if(profiler.slowMs>0)profiler.frameDone(std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-workFrom).count()-profilePacedNs.exchange(0)/1e6,frame);
                 profileFrame=frame;profileContext=ctx;if(previous)previous(frame,ctx);
                 if(profiler.slowMs>0){std::lock_guard lock(profiler.counting);profiler.pending.clear();}   // the pacing's samples
                 workFrom=std::chrono::steady_clock::now();};
             if(const char *until=VP2S_ENV("VP2S_BOZO_PROFILE_TO"))profiler.to=std::stoull(until);
             if(const char *slow=VP2S_ENV("VP2S_BOZO_PROFILE_SLOW"))profiler.slowMs=std::stod(slow);
+            // VP2S_BOZO_PROFILE_RENDER=1: the window's own thread (its presents) instead of the game's.
+            profiler.render=VP2S_ENV("VP2S_BOZO_PROFILE_RENDER")!=nullptr;
         }
 #endif
         if(const char *at=VP2S_ENV("VP2S_LOAD_STATE_AT")){
@@ -2173,7 +2189,7 @@ int main(int argc,char **argv) {
                     const auto &a=shared.applied;using bozo::app::video::WindowMode;using Display=vp2s::SettingsVideo::Display;
                     return vp2s::SettingsVideo{.widescreen=a.widescreen,
                         .display=a.mode==WindowMode::Windowed?Display::Window:a.mode==WindowMode::Borderless?Display::Borderless:Display::FullScreen,
-                        .width=a.width,.height=a.height,.smooth=a.frameRate!=0,.antiAliasing=a.antiAliasing>0,.textureFilter=a.textureSmoothing>0,
+                        .width=a.width,.height=a.height,.frameRate=a.frameRate,.antiAliasing=a.antiAliasing>0,.textureFilter=a.textureSmoothing>0,
                         .pauseInBackground=a.pauseInBackground,.sizes=shared.resolutions};},
                 [](const vp2s::SettingsVideo &v){
                     const auto shared=bozo::app::video::shared();if(!shared.open)return;
@@ -2181,7 +2197,7 @@ int main(int argc,char **argv) {
                     s.widescreen=v.widescreen;
                     s.mode=v.display==Display::Window?WindowMode::Windowed:v.display==Display::Borderless?WindowMode::Borderless:WindowMode::Fullscreen;
                     if(v.width>0 && v.height>0){s.width=v.width;s.height=v.height;}
-                    if(v.smooth!=(s.frameRate!=0))s.frameRate=v.smooth?-1:0;
+                    static_assert(bozo::render::Renderer::kFrameRateUnlimited==1000000);s.frameRate=v.frameRate;   // native_settings_tabs.cpp: kUnlimitedFrameRate
                     if(v.antiAliasing!=(s.antiAliasing>0))s.antiAliasing=v.antiAliasing?4:0;
                     if(v.textureFilter!=(s.textureSmoothing>0))s.textureSmoothing=v.textureFilter?16:0;
                     s.pauseInBackground=v.pauseInBackground;
@@ -2346,6 +2362,9 @@ int main(int argc,char **argv) {
             game.loadState=[&](int slot){host.native.requestLoad(bozo::app::stateSlotPath(slot));};
             // A failed load is reported, not fatal, while playing.
             host.native.onStateMessage=[](bool,const std::string &message){std::fprintf(stderr,"[state] %s\n",message.c_str());bozo::app::notify(message);};
+#ifdef _WIN32
+            if(profiler.render)if(const char *out=VP2S_ENV("VP2S_BOZO_PROFILE"))profiler.start(out,profiler.from);
+#endif
             const int code=bozo::app::runWindow(window,game,hiddenWindow?nullptr:&pad);
             audio.close();
             if(soundFile){const uint32_t data=uint32_t(testSamples*4),riff=data+36;   // the sizes, now known

@@ -5,6 +5,14 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- Frame rates above 60: Settings > Graphics > Frame Rate offers 60, Monitor, 120, 144, 240 and Unlimited (F2 > Video
+  too). 120, 144, 240 and Unlimited run without vsync, so they are not tied to the monitor's refresh. The game still
+  runs its own 60 steps a second (its speed, timers and sound unchanged); the pictures between them are drawn with
+  every 3D model between its place in the two game frames, so the camera and characters move smoothly. Unlimited
+  reached 180 to 270 pictures a second here (RTX 5070 Ti, 1920x1080, 4x anti-aliasing) in the town, the field and a
+  battle. Before, the extra pictures repeated the last game frame: the models carried nothing to match them by.
+
 ### Changed
 - Building the game from the launcher is faster: the texture and mesh conversions took 13 to 24 minutes here and
   now take 2 to 7 (meshes run on every core and reuse the models repeated across files; textures read their texels

@@ -32,6 +32,7 @@ constexpr uint32_t kPanel=0x83000,kTab=0x83004,kMenu=0x83008,kTabsRow=0x83010,kR
                    kChoiceTable=0x830b0,kText=0x83100;   // kText + 0x40 * slot (up to 0x84000)
 // Language (the voices and text of the player's other discs) is a tab of its own only when such a disc was found: Quit follows.
 constexpr uint32_t kVideoTab=4,kGraphicsTab=5,kLanguageTab=6;
+constexpr int kUnlimitedFrameRate=1000000;   // bozo::render::Renderer::kFrameRateUnlimited (checked in main.cpp)
 bool languageTabOn(){return japaneseVoicesOffered() || !textLanguagesOffered().empty();}
 uint32_t tabCount(){return languageTabOn()?7:6;}
 uint32_t quitTab(){return tabCount();}
@@ -136,11 +137,11 @@ const char *tr(const char *english){
         {"Yes","Oui","Ja","Sì","Sí"},
         {"No","Non","Nein","No","No"},
         {"Frame Rate","Fréquence d'images","Bildrate","Frequenza fotogrammi","Velocidad de fotogramas"},
-        {"Smooth draws frames between the game frames.","Fluide ajoute des images entre celles du jeu.",
-         "Flüssig zeigt Bilder zwischen den Spielbildern.","Fluido aggiunge fotogrammi tra quelli del gioco.",
-         "Fluido añade imágenes entre las del juego."},
-        {"Normal","Normale","Normal","Normale","Normal"},
-        {"Smooth","Fluide","Flüssig","Fluido","Fluido"},
+        {"Above 60: pictures drawn between the game's own.","Au-delà de 60 : images ajoutées entre celles du jeu.",
+         "Über 60: Bilder zwischen den Spielbildern.","Oltre 60: fotogrammi tra quelli del gioco.",
+         "Más de 60: imágenes entre las del juego."},
+        {"Monitor","Écran","Monitor","Monitor","Monitor"},
+        {"Unlimited","Illimitée","Unbegrenzt","Illimitata","Ilimitada"},
         {"Anti-aliasing","Anticrénelage","Kantenglättung","Antialiasing","Antialiasing"},
         {"Smooth the edges of the 3D.","Adoucit les bords de la 3D.","Glättet die Kanten der 3D-Grafik.",
          "Smussa i bordi del 3D.","Suaviza los bordes del 3D."},
@@ -189,8 +190,8 @@ void write(const SettingsVideo &v){
     std::lock_guard l(lock);
     if(!writeVideo)return;   // no window (headless): nothing to change
     static constexpr const char *kDisplay[]={"window","borderless","full screen"};
-    std::fprintf(stderr,"[vp2s:settings] Video: widescreen %d, %s %dx%d, smooth %d, anti-aliasing %d, texture filter %d, pause %d\n",
-                 v.widescreen,kDisplay[int(v.display)],v.width,v.height,v.smooth,v.antiAliasing,v.textureFilter,v.pauseInBackground);
+    std::fprintf(stderr,"[vp2s:settings] Video: widescreen %d, %s %dx%d, frame rate %d, anti-aliasing %d, texture filter %d, pause %d\n",
+                 v.widescreen,kDisplay[int(v.display)],v.width,v.height,v.frameRate,v.antiAliasing,v.textureFilter,v.pauseInBackground);
     pending=v;pendingSince=std::chrono::steady_clock::now();writeVideo(v);
     if(v.stretched!=widescreenStretched())setWidescreenStretched(v.stretched);
     if(v.japaneseVoices!=(voiceLanguage()=="ja"))setVoiceLanguage(v.japaneseVoices?"ja":"en");
@@ -203,7 +204,7 @@ enum class Field{ScreenSize,Display,Resolution,Pause,FrameRate,AntiAliasing,Text
 struct Row{Field field;std::string label,help;std::vector<std::string> choices;};
 // The page the panel shows now, built when it is (its choice count fixed until it is built again), and the sizes its
 // Resolution row lists.
-struct Page{uint32_t tab=0;std::vector<Row> rows;std::vector<std::pair<int,int>> sizes;std::vector<std::string> texts;};
+struct Page{uint32_t tab=0;std::vector<Row> rows;std::vector<std::pair<int,int>> sizes;std::vector<std::string> texts;std::vector<int> rates;};
 Page page;
 
 // The Resolution row's sizes: the window's offered sizes of the picture's shape (4:3, or 16:9 with Widescreen), the six
@@ -229,7 +230,13 @@ void buildPage(uint32_t tab){
                    {Field::Resolution,tr("Resolution"),tr("The window size, or the full screen mode."),sizes},
                    {Field::Pause,tr("Pause When Inactive?"),tr("Hold the game while another window is active."),{tr("Yes"),tr("No")}}};
     }else if(tab==kGraphicsTab){
-        page.rows={{Field::FrameRate,tr("Frame Rate"),tr("Smooth draws frames between the game frames."),{tr("Normal"),tr("Smooth")}},
+        // The game's 60, the monitor's, set rates and unlimited (no vsync: not tied to the monitor); a rate set in video.ini
+        // that is none of these listed too.
+        const SettingsVideo v=current();page.rates={0,-1,120,144,240,kUnlimitedFrameRate};
+        if(std::find(page.rates.begin(),page.rates.end(),v.frameRate)==page.rates.end())page.rates.insert(page.rates.end()-1,v.frameRate);
+        std::vector<std::string> rates;
+        for(const int r:page.rates)rates.push_back(r==0?"60":r<0?tr("Monitor"):r>=kUnlimitedFrameRate?tr("Unlimited"):std::to_string(r));
+        page.rows={{Field::FrameRate,tr("Frame Rate"),tr("Above 60: pictures drawn between the game's own."),rates},
                    {Field::AntiAliasing,tr("Anti-aliasing"),tr("Smooth the edges of the 3D."),{tr("Off"),tr("On")}},
                    {Field::TextureFilter,tr("Texture Filtering"),tr("Sharper textures at a distance."),{tr("Off"),tr("On")}},
                    {Field::ButtonIcons,tr("Button Icons"),tr("Auto follows the controller in use."),{tr("Auto"),"PlayStation","Xbox"}}};
@@ -249,7 +256,8 @@ uint32_t choiceOf(const SettingsVideo &v,const Row &row){
     case Field::Resolution:{const auto at=std::find(page.sizes.begin(),page.sizes.end(),std::pair{v.width,v.height});
         return at==page.sizes.end()?0:uint32_t(at-page.sizes.begin());}
     case Field::Pause:return v.pauseInBackground?0:1;
-    case Field::FrameRate:return v.smooth;
+    case Field::FrameRate:{const auto at=std::find(page.rates.begin(),page.rates.end(),v.frameRate);
+        return at==page.rates.end()?0:uint32_t(at-page.rates.begin());}
     case Field::AntiAliasing:return v.antiAliasing;
     case Field::TextureFilter:return v.textureFilter;
     case Field::Voices:return v.japaneseVoices;
@@ -265,7 +273,7 @@ void choose(SettingsVideo &v,const Row &row,uint32_t choice){
     case Field::Display:v.display=SettingsVideo::Display(choice);break;
     case Field::Resolution:if(choice<page.sizes.size()){v.width=page.sizes[choice].first;v.height=page.sizes[choice].second;}break;
     case Field::Pause:v.pauseInBackground=choice==0;break;
-    case Field::FrameRate:v.smooth=choice==1;break;
+    case Field::FrameRate:if(choice<page.rates.size())v.frameRate=page.rates[choice];break;
     case Field::AntiAliasing:v.antiAliasing=choice==1;break;
     case Field::TextureFilter:v.textureFilter=choice==1;break;
     case Field::Voices:v.japaneseVoices=choice==1;break;
@@ -277,7 +285,7 @@ SettingsVideo defaults(SettingsVideo v,uint32_t tab){
     const SettingsVideo d;
     if(tab==kVideoTab){v.widescreen=d.widescreen;v.stretched=d.stretched;v.display=d.display;v.width=d.width;v.height=d.height;v.pauseInBackground=d.pauseInBackground;}
     else if(tab==kLanguageTab){v.japaneseVoices=d.japaneseVoices;v.text=d.text;}
-    else{v.smooth=d.smooth;v.antiAliasing=d.antiAliasing;v.textureFilter=d.textureFilter;v.buttonIcons=d.buttonIcons;}
+    else{v.frameRate=d.frameRate;v.antiAliasing=d.antiAliasing;v.textureFilter=d.textureFilter;v.buttonIcons=d.buttonIcons;}
     return v;
 }
 

@@ -19,7 +19,11 @@ struct SettingsVideo {
     enum class Display{Window,Borderless,FullScreen};
     bool widescreen=false;Display display=Display::Window;int width=1280,height=960;
     bool stretched=false;   // with widescreen: the PS2's own 16:9, stretched (native_widescreen.h)
-    bool smooth=false,antiAliasing=false,textureFilter=false,pauseInBackground=false;
+    // The frame rate as the window takes it (bozo::app::video::Settings::frameRate): 0 the game's 60, -1 the monitor's, n a
+    // second (no vsync), Renderer::kFrameRateUnlimited as fast as the PC draws. Above 60 the pictures between the game's
+    // own are drawn between them (each model between its two frames' matrices).
+    int frameRate=0;
+    bool antiAliasing=false,textureFilter=false,pauseInBackground=false;
     // The Japanese dub from the player's Japanese disc (native_language.h); the Graphics tab offers it when that disc is found.
     bool japaneseVoices=false;
     // The text language (native_language.h: "en" or a European disc's code), from the next start.
@@ -29,7 +33,7 @@ struct SettingsVideo {
     // What the window offers (read only, not compared): window / full-screen sizes that fit the monitor.
     std::vector<std::pair<int,int>> sizes;
     bool operator==(const SettingsVideo &o)const{
-        return widescreen==o.widescreen && stretched==o.stretched && display==o.display && width==o.width && height==o.height && smooth==o.smooth &&
+        return widescreen==o.widescreen && stretched==o.stretched && display==o.display && width==o.width && height==o.height && frameRate==o.frameRate &&
                antiAliasing==o.antiAliasing && textureFilter==o.textureFilter && pauseInBackground==o.pauseInBackground &&
                japaneseVoices==o.japaneseVoices && text==o.text && buttonIcons==o.buttonIcons;}
 };

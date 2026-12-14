@@ -34,6 +34,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import slz  # noqa: E402
 from extract import EXT, classify  # noqa: E402
 from vp2_archives import read_toc  # noqa: E402
+import vp2_asset_store  # noqa: E402
 
 SECTOR = 2048
 TABLE, ENTRIES = 0x50fca0, 6
@@ -159,22 +160,20 @@ def chain(read, state: int):
         size *= 4
 
 
-def write_parts(assets: str, at: int, parts) -> int:
-    """Each decoded part under the extractor's naming; returns how many were new."""
+def write_parts(assets, at: int, parts) -> int:
+    """Each decoded part under the extractor's naming (assets: a vp2_asset_store.Assets); returns how many were
+    new."""
     written = 0
     for n, data in enumerate(parts):
         kind, _ = classify(data, set())
         # 'p@Ck' packs are named as tools/vp2_archives.py names them.
         ext = 'pack' if data[:4] == b'p@Ck' else EXT.get(kind, kind[4:].strip().lower() or 'bin')
-        sub = os.path.join(assets, f'{at >> 28:x}')
-        os.makedirs(sub, exist_ok=True)
-        path = os.path.join(sub, f'{at:010x}_{n:03d}.{ext}')
-        if os.path.exists(path):
-            if open(path, 'rb').read() != data:
-                raise SystemExit(f'{path} exists with other content')
+        name = f'{at >> 28:x}/{at:010x}_{n:03d}.{ext}'
+        if name in assets:
+            if assets.read(name) != data:
+                raise SystemExit(f'{assets.display(name)} exists with other content')
             continue
-        with open(path, 'wb') as o:
-            o.write(data)
+        assets.write(name, data)
         written += 1
     return written
 
@@ -186,6 +185,7 @@ def main():
     ap.add_argument('assets')
     a = ap.parse_args()
     keys, digest = key_table(open(a.module, 'rb').read())
+    a.assets = vp2_asset_store.Assets(a.assets, write=True)
     print(f'key table {digest[:16]}: {len(keys)} tags')
     size = os.path.getsize(a.iso)
     found = written = 0
@@ -222,6 +222,7 @@ def main():
                 streamed += write_parts(a.assets, at, parts)
                 print(f'{at:010x}: word stream, {len(parts)} parts')
     print(f'{streams} word-stream files, {streamed} parts written')
+    a.assets.close()
 
 
 if __name__ == '__main__':

@@ -28,6 +28,7 @@ from multiprocessing import Pool
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import slz  # noqa: E402
+import vp2_asset_store  # noqa: E402
 
 VERSION = 1
 SECTOR = 2048
@@ -191,7 +192,7 @@ EXT = {"module": "mod", "irx": "irx", "elf": "elf", "container": "ctr", "data": 
 
 def process_chain(args):
     """Decompress one chain; return per-part metadata plus module/IRX payloads."""
-    iso, members, slots, assets_dir = args
+    iso, members, slots, assets_dir, packed = args
     with open(iso, "rb") as f:
         f.seek(members[0])
         head_last = members[-1] - members[0]
@@ -199,7 +200,7 @@ def process_chain(args):
         last = slz.parse_header(f.read(16))
         f.seek(members[0])
         buf = f.read(head_last + 16 + last[2])
-    parts, blobs = [], []
+    parts, blobs, stored = [], [], []
     for n, m in enumerate(members):
         rel = m - members[0]
         try:
@@ -213,11 +214,15 @@ def process_chain(args):
             blobs.append((n, kind, data))
         if assets_dir:
             ext = EXT.get(kind, kind[4:].strip().lower() or "bin")
+            name = f"{members[0] >> 28:x}/{members[0]:010x}_{n:03d}.{ext}"
+            if packed:  # the main process appends it to the store (tools/vp2_asset_store.py)
+                stored.append((name, data))
+                continue
             sub = os.path.join(assets_dir, f"{members[0] >> 28:x}")
             os.makedirs(sub, exist_ok=True)
             with open(os.path.join(sub, f"{members[0]:010x}_{n:03d}.{ext}"), "wb") as o:
                 o.write(data)
-    return members, parts, blobs
+    return members, parts, blobs, stored
 
 
 # ---------------------------------------------------------------- main
@@ -264,7 +269,11 @@ def main():
 
     # 3. Decompress every chain, classify parts, collect modules and IRX
     assets_dir = os.path.join(out, "assets") if args.assets else None
-    jobs = [(args.iso, c, slots, assets_dir) for c in chains]
+    packed = bool(assets_dir) and vp2_asset_store.packed_mode()
+    if packed and os.path.exists(vp2_asset_store.store_path(assets_dir)):
+        os.remove(vp2_asset_store.store_path(assets_dir))  # extract is the first writer: start the store afresh
+    asset_store = vp2_asset_store.Assets(assets_dir, write=True) if packed else None
+    jobs = [(args.iso, c, slots, assets_dir, packed) for c in chains]
     jobs.sort(key=lambda j: j[1][0])
     modules = {}
     irx = {}
@@ -274,7 +283,9 @@ def main():
     with open(os.path.join(out, "chunks.tsv"), "w") as idx:
         idx.write("offset\tlba\tparts\tkinds\n")
         with Pool(args.jobs) as pool:
-            for members, parts, blobs in pool.imap(process_chain, jobs, chunksize=8):
+            for members, parts, blobs, stored in pool.imap(process_chain, jobs, chunksize=8):
+                for name, data in stored:
+                    asset_store.write(name, data)
                 for n, kind, size, err in parts:
                     kinds[kind.split(":")[0]] += 1
                     decompressed += size
@@ -289,6 +300,8 @@ def main():
                     if h not in store:
                         store[h] = {"data": data, "occurrences": []}
                     store[h]["occurrences"].append(where)
+    if asset_store:
+        asset_store.close()
     print(f"[3/4] decompressed {decompressed / 2**30:.2f} GiB, parts by kind {dict(kinds)}, "
           f"errors {len(errors)}  ({time.time() - t0:.0f}s)")
 

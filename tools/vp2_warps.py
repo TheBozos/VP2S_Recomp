@@ -16,6 +16,10 @@ import argparse
 import collections
 import os
 import struct
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import vp2_asset_store  # noqa: E402
 
 OP = struct.pack('<I', 0x3a07)
 
@@ -33,15 +37,14 @@ def instructions(data):
 
 def scan(root):
     found = collections.OrderedDict()
-    for folder, _, names in sorted(os.walk(root)):
-        for name in sorted(names):
-            data = open(os.path.join(folder, name), 'rb').read()
-            for at, *key in instructions(data):
-                key = tuple(key)
-                if key in found:
-                    found[key][0] += 1
-                else:
-                    found[key] = [1, f'{name}+{at:x}']
+    for asset, data in vp2_asset_store.Assets(root).items():
+        name = asset.rsplit('/', 1)[-1]
+        for at, *key in instructions(data):
+            key = tuple(key)
+            if key in found:
+                found[key][0] += 1
+            else:
+                found[key] = [1, f'{name}+{at:x}']
     return found
 
 

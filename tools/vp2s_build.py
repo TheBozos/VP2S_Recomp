@@ -296,6 +296,9 @@ class Build:
             env['VP2S_SLE_KEY'] = f.read().strip()
         env['VP2S_BUILD'] = self.tree
         env['VP2S_ISO'] = self.image()
+        # The extracted files go into one store file (tools/vp2_asset_store.py): ~30,600 loose files cost minutes of
+        # real-time-protection scans to write and read back.
+        env['VP2S_PACKED_ASSETS'] = '1'
         return env
 
     def key(self, step):
@@ -307,11 +310,12 @@ class Build:
             return fingerprint(prev('verify'), self.game)
         if step == 'extract':
             return fingerprint(prev('disc'), tools('vp2_sle_key.py', 'extract.py', 'vp2_archives.py', 'vp2_encrypted_assets.py', 'slz.py',
+                                                    'vp2_asset_store.py',
                                                     'battle_modules.py', 'pipeline.py', 'vp2_function_maps.py'),
                                tree_stamp(os.path.join(ROOT, 'recomp', 'maps')))
         if step == 'convert':
             return fingerprint(prev('extract'), tools('vp2_texture_keys.py', 'vp2_textures.py', 'vp2_meshes.py',
-                                                      'vp2_warps.py', 'vp2_asset_pack.py'))
+                                                      'vp2_warps.py', 'vp2_asset_pack.py', 'vp2_asset_store.py'))
         if step == 'build':
             return fingerprint(prev('convert'), self.find_toolchain(), self.ffmpeg_root, self.args.fetch_cache,
                                tree_stamp(TOOLS, ('.py',)), tree_stamp(os.path.join(ROOT, 'bozo')),
@@ -390,6 +394,8 @@ class Build:
         env = self.key_env()
         jobs = str(max(1, min(self.args.jobs, 8)))
         extract = os.path.join(self.tree, 'extract')
+        # An older build's loose files (before the store): written again into the store now, so dropped.
+        shutil.rmtree(os.path.join(extract, 'assets'), ignore_errors=True)
         self.py('extract.py', iso, extract, '--assets', '--jobs', jobs, env=env)
         self.py('vp2_archives.py', iso, '--out', os.path.join(extract, 'assets'), '--jobs', jobs, env=env)
         self.py('battle_modules.py', '--build', self.tree, '--iso', iso, env=env)

@@ -81,9 +81,12 @@ def main():
     # inside other decompressed files (e.g. a model container). The key is the
     # glyph pixels' offset within the decompressed part.
     def embedded():
-        for source in sorted(a.assets.rglob('*_*.*')):
-            if not source.is_file():continue
-            whole=source.read_bytes()
+        import sys;sys.path.insert(0,str(Path(__file__).parent));import vp2_asset_store
+        store=vp2_asset_store.Assets(a.assets)
+        for name in store.names():
+            source=Path(name)
+            if '_' not in source.name or '.' not in source.name:continue
+            whole=store.read(name)
             if source.suffix=='.mcps':yield source,whole,0;continue
             at=whole.find(b'mcps2lib')
             while at>=0:

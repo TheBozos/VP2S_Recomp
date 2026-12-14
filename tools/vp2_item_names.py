@@ -12,6 +12,9 @@ import argparse
 import os
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import vp2_asset_store  # noqa: E402
+
 SPECIAL = {0x0b: '-', 0x0e: ' ', 0x0f: "'", 0x10: '"', 0x14: "'"}
 ITEMS = 0x2ef   # the item table's ids (mod003 bounds every item id below this)
 
@@ -41,20 +44,20 @@ def main():
     ap.add_argument('--assets', required=True)
     ap.add_argument('--out', required=True)
     a = ap.parse_args()
-    for root, _, files in os.walk(a.assets):
-        for name in sorted(files):
-            if not name.endswith('.mcps'):
-                continue
-            path = os.path.join(root, name)
-            if os.path.getsize(path) > 1 << 20:
-                continue
-            names = names_in(open(path, 'rb').read())
-            if names:
-                os.makedirs(os.path.dirname(a.out) or '.', exist_ok=True)
-                with open(a.out, 'w', encoding='utf-8', newline='\n') as f:
-                    f.write('\n'.join(names) + '\n')
-                print(f'{len(names)} item names from {path}')
-                return 0
+    store = vp2_asset_store.Assets(a.assets)
+    for asset in store.names():
+        if not asset.endswith('.mcps'):
+            continue
+        path = store.display(asset)
+        if store.size(asset) > 1 << 20:
+            continue
+        names = names_in(store.read(asset))
+        if names:
+            os.makedirs(os.path.dirname(a.out) or '.', exist_ok=True)
+            with open(a.out, 'w', encoding='utf-8', newline='\n') as f:
+                f.write('\n'.join(names) + '\n')
+            print(f'{len(names)} item names from {path}')
+            return 0
     print('no item name list found in the assets')
     return 1
 

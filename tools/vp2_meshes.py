@@ -44,6 +44,9 @@ import sys
 from collections import Counter, defaultdict
 from multiprocessing import Pool
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import vp2_asset_store  # noqa: E402
+
 
 class Vu:
     """The 1024 quadwords one mesh's unpack codes write (lanes as raw 32-bit words), TOPS = 0."""
@@ -256,10 +259,18 @@ def convert_cached(data, at, size):
     return (struct.pack('<I', at) + rest if rest is not None else None), why
 
 
-def convert_file(path):
-    """One asset file's meshes: (the .msh contents or None, the counts)."""
+_store = None
+
+
+def open_store(assets):
+    global _store
+    _store = vp2_asset_store.Assets(assets)
+
+
+def convert_file(name):
+    """One asset's meshes: (the .msh contents or None, the counts)."""
     results = Counter()
-    data = open(path, 'rb').read()
+    data = _store.read(name)
     found = data.find(b'FPS\x00')
     meshes = []
     while found >= 0:
@@ -299,16 +310,12 @@ def main():
     os.makedirs(a.out, exist_ok=True)
     # The files in the order the single-process tool wrote them (a later file of the same name replaces an earlier
     # one), cheaply skipping those with no model.
+    open_store(a.assets)
     paths = []
-    for folder, _, names in os.walk(a.assets):
-        for name in sorted(names):
-            path = os.path.join(folder, name)
-            with open(path, 'rb') as f:
-                if f.read().find(b'FPS\x00') < 0:
-                    continue
-            paths.append(path)
-            if a.limit and len(paths) >= a.limit:
-                break
+    for name in _store.names():
+        if _store.read(name).find(b'FPS\x00') < 0:
+            continue
+        paths.append(name)
         if a.limit and len(paths) >= a.limit:
             break
     results = Counter()
@@ -316,11 +323,11 @@ def main():
     def write(path, body, counts):
         results.update(counts)
         if body is not None:
-            with open(os.path.join(a.out, os.path.splitext(os.path.basename(path))[0] + '.msh'), 'wb') as f:
+            with open(os.path.join(a.out, os.path.splitext(path.rsplit('/', 1)[-1])[0] + '.msh'), 'wb') as f:
                 f.write(body)
 
     if a.jobs > 1 and len(paths) > 1:
-        with Pool(a.jobs) as pool:
+        with Pool(a.jobs, initializer=open_store, initargs=(a.assets,)) as pool:
             for path, (body, counts) in zip(paths, pool.imap(convert_file, paths, chunksize=8)):
                 write(path, body, counts)
     else:

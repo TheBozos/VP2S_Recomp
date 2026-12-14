@@ -24,6 +24,9 @@ import operator
 import os
 import struct
 import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import vp2_asset_store  # noqa: E402
 from collections import Counter
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -298,14 +301,15 @@ def main():
     index = json.load(open(a.index))
     results = Counter()
     cache = {}
+    store = vp2_asset_store.Assets(a.assets)
     # Every copy of a texture also by where it is: variants.txt lines "<chain>_<part> <offset> <file>" (the asset
     # file's name without extension, the header's offset in it, hexadecimal), each distinct copy written once as
     # c_<hash>.tex. The game's loading tells the renderer which copy it took (port/vp2s_textures.cpp).
     variants = open(os.path.join(a.out, 'variants.txt'), 'w')
     written = set()
     for entry in index:
-        path = os.path.join(a.assets, entry['file'])
-        data = cache.get(path) or open(path, 'rb').read()
+        path = entry['file'].replace(os.sep, '/')
+        data = cache.get(path) or store.read(path)
         cache = {path: data}
         try:
             image, why = convert(data, entry['at'])

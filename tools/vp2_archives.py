@@ -31,6 +31,7 @@ from multiprocessing import Pool
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import slz  # noqa: E402
+import vp2_asset_store  # noqa: E402
 
 M = 0xFFFFFFFF
 SECTOR = 2048
@@ -262,14 +263,13 @@ def pack_parts(d, key, entries, disc0, out):
     return files
 
 
-def write_files(files):
+def write_files(store, out, files):
     """Writes the files not there yet (the first copy of a name wins); the number written."""
     written = 0
     for path, data in files:
-        if not os.path.exists(path):
-            os.makedirs(os.path.dirname(path), exist_ok=True)
-            with open(path, 'wb') as f:
-                f.write(data)
+        name = os.path.relpath(path, out).replace(os.sep, '/')
+        if name not in store:
+            store.write(name, data)
             written += 1
     return written
 
@@ -303,6 +303,7 @@ def main():
     if slz.SLE_KEY is None:
         print('no SLE key (VP2S_SLE_KEY or build/sle_key.txt)')
         return 1
+    store = vp2_asset_store.Assets(a.out, write=True)
     iso = open(a.iso, 'rb')
     toc = read_toc(iso)
     packs = written = 0
@@ -312,7 +313,7 @@ def main():
     with Pool(max(1, a.jobs)) as pool:
         for found, files in pool.imap(toc_pack, jobs, chunksize=4):
             packs += found
-            written += write_files(files)
+            written += write_files(store, a.out, files)
     for fid in LAYERED_FILES:
         lba, sectors = toc[fid]
         iso.seek(lba * SECTOR)
@@ -320,7 +321,8 @@ def main():
         for o, key, entries in layered_items(d):
             packs += 1
             item = outer_layer(d[o:o + (entries[-1][0] & 0x7FFFFFFF)])
-            written += write_files(pack_parts(item, key, entries, lba * SECTOR + o, a.out))
+            written += write_files(store, a.out, pack_parts(item, key, entries, lba * SECTOR + o, a.out))
+    store.close()
     print(f'packs: {packs}, parts written: {written}')
     return 0
 

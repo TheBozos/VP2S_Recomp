@@ -32,6 +32,9 @@ import json
 import os
 import struct
 import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import vp2_asset_store  # noqa: E402
 from collections import Counter
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -65,16 +68,13 @@ def texture(data, chunk):
 def scan(assets):
     """Every texture in the extracted assets, keyed by its chunk's info block."""
     index = []
-    for folder, _, names in os.walk(assets):
-        for name in sorted(names):
-            path = os.path.join(folder, name)
-            data = open(path, 'rb').read()
-            chunk = data.find(b'FIS\0')
-            while chunk >= 0:
-                entry = texture(data, chunk)
-                if entry:
-                    index.append(dict(file=os.path.relpath(path, assets), **entry))
-                chunk = data.find(b'FIS\0', chunk + 1)
+    for asset, data in vp2_asset_store.Assets(assets).items():
+        chunk = data.find(b'FIS\0')
+        while chunk >= 0:
+            entry = texture(data, chunk)
+            if entry:
+                index.append(dict(file=asset.replace('/', os.sep), **entry))
+            chunk = data.find(b'FIS\0', chunk + 1)
     return index
 
 

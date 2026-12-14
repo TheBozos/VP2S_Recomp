@@ -26,6 +26,9 @@ import struct
 import sys
 from pathlib import Path
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import vp2_asset_store  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
 SLOTS = (0x514000, 0x550000)
 BATTLE_CORE = 0x36d900                 # mod028's slot
@@ -38,30 +41,28 @@ def module_parts(assets: Path):
     # Only a file whose first 32 bytes are a module header is read whole: reading all 30 000 parts (3.5 GB) took
     # minutes on a player's PC with no output (report 201578: "stuck at 3%").
     seen = 0
-    for dirpath, _, files in os.walk(assets):
-        for name in sorted(files):
-            path = os.path.join(dirpath, name)
-            seen += 1
-            if seen % 5000 == 0:
-                print(f'  {seen} parts looked at', flush=True)
-            with open(path, 'rb') as f:
-                head = f.read(32)
-                if len(head) < 32:
-                    continue
-                zero, ident, load, text, _, _, ctor_lo, ctor_hi = struct.unpack_from('<8I', head)
-                if zero or not (SLOTS[0] <= load < SLOTS[1] or load == BATTLE_CORE) or load & 0x7F or not 0 < ident < 1000:
-                    continue
-                data = head + f.read()
-            if text < 0x80 or not load < ctor_hi <= load + len(data) or ctor_lo > ctor_hi:
-                continue
-            end = 0x40 + text + struct.unpack_from('<I', data, 16)[0]
-            if end > len(data):
-                continue
-            image = data[:end]
-            old = found.get(ident)
-            if old and old[2] != image:
-                raise SystemExit(f'module {ident}: two different images ({old[1]:x}, {load:x})')
-            found[ident] = (ident, load, image)
+    store = vp2_asset_store.Assets(assets)
+    for asset in store.names():
+        seen += 1
+        if seen % 5000 == 0:
+            print(f'  {seen} parts looked at', flush=True)
+        head = store.read_head(asset, 32)
+        if len(head) < 32:
+            continue
+        zero, ident, load, text, _, _, ctor_lo, ctor_hi = struct.unpack_from('<8I', head)
+        if zero or not (SLOTS[0] <= load < SLOTS[1] or load == BATTLE_CORE) or load & 0x7F or not 0 < ident < 1000:
+            continue
+        data = store.read(asset)
+        if text < 0x80 or not load < ctor_hi <= load + len(data) or ctor_lo > ctor_hi:
+            continue
+        end = 0x40 + text + struct.unpack_from('<I', data, 16)[0]
+        if end > len(data):
+            continue
+        image = data[:end]
+        old = found.get(ident)
+        if old and old[2] != image:
+            raise SystemExit(f'module {ident}: two different images ({old[1]:x}, {load:x})')
+        found[ident] = (ident, load, image)
     return [found[i] for i in sorted(found)]
 
 

@@ -11,6 +11,10 @@ and versions follow [Semantic Versioning](https://semver.org/).
   through one table instead of texel by texel), the battle archives are unpacked on every core (274 s to 56 s), and
   the game's code is compiled from 812 files instead of 1803 (a third less compiler time: small modules were split in
   four). The built game is the same. The build log gives each command's time.
+- The disc's extracted files (30,577 of them, 3.5 GB) are kept in one file, build/extract/assets.vas, instead of
+  loose files: Windows' real-time protection scanned each new file when it was written and again on its first read
+  (139 s and 91 s here, against 3 s and 1.4 s for one file), so reading the disc and converting its files take about
+  half the time. A build from an older release drops its loose files and writes the store once.
 
 ## [0.1.4] - 2026-12-14
 

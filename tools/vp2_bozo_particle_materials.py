@@ -43,14 +43,15 @@ def main():
     a.out.mkdir(parents=True,exist_ok=True);index=a.out/'conversion-index.json'
     previous=json.loads(index.read_text()) if index.is_file() else {};updated={};files=records=0
     tool_stamp=Path(__file__).stat().st_mtime_ns
-    for source in sorted(a.assets.rglob('*')):
-        if not source.is_file():continue
-        stat=source.stat();identity=source.relative_to(a.assets).as_posix();stamp=[stat.st_size,stat.st_mtime_ns,tool_stamp]
+    import sys;sys.path.insert(0,str(Path(__file__).parent));import vp2_asset_store
+    store=vp2_asset_store.Assets(a.assets)
+    for identity in store.names():
+        stem=identity.rsplit('/',1)[-1].rsplit('.',1)[0];stamp=[*store.stamp(identity),tool_stamp]
         old=previous.get(identity)
-        if old and old[:3]==stamp and (not old[3] or (a.out/(source.stem+'.pmat')).is_file()):count=old[3]
+        if old and old[:3]==stamp and (not old[3] or (a.out/(stem+'.pmat')).is_file()):count=old[3]
         else:
-            output=convert(source.read_bytes());count=struct.unpack_from('<I',output,4)[0]
-            target=a.out/(source.stem+'.pmat')
+            output=convert(store.read(identity));count=struct.unpack_from('<I',output,4)[0]
+            target=a.out/(stem+'.pmat')
             if count or target.is_file():target.write_bytes(output)
         updated[identity]=stamp+[count];files+=1;records+=count
     index.write_text(json.dumps(updated,separators=(',',':')))

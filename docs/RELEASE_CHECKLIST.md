@@ -48,6 +48,10 @@ published by the owner only: the script makes a **draft**.
 
   `selftest.log` in the shots folder must end with "selftest done" and no FAIL line.
 - The game folder runs on its own: `game\vp2s-bozo.exe --window` finds `data\` and `disc.iso` next to it.
+- A VISIBLE window boots past the title from the built game (`game\vp2s-bozo.exe --window` with a controller
+  plugged in, PS2X_PAD_NO_HOST=1 PS2X_WINDOW_NO_FOCUS=1 so it takes no input): code behind `!hiddenWindow` (the
+  button icons' check) never runs in the self-test or the tests, and 0.1.4 shipped with every such window stuck on a
+  black screen. The log's `[window] t=` lines must show game frames counting up.
 - Linux: the archive extracted into a path with spaces, `source/tools/vp2s_build.py` builds with the system's tools
   (TMPDIR in RAM under WSL: /mnt/d refuses sockets), the bench scenes' end-RAM hashes match Windows', and the
   launcher's self-test runs with `SDL_VIDEODRIVER=offscreen SDL_AUDIO_DRIVER=dummy` (no window on the desktop, no
@@ -71,3 +75,6 @@ reviews the draft and publishes it.
 - 0.1.3 (2026-12-12): cheats 100% drop rate and 90 of every item (#9); tag v0.1.3 at 858389b.
 - 0.1.4 (2026-12-14, tag v0.1.4 at 3478935): Trulio's cheats (#6), stretched 16:9, Xbox button icons, two controllers, HDR full screen,
   high render scale stutter, SPU2 Gaussian resampling, saves no longer marked by the anti-cheat (#10), no-AVX2 CPUs.
+- 0.1.5 (2026-12-14, tag v0.1.5 at 0da1513, branch release/0.1.5 from v0.1.4): hotfix only, the black screen at start
+  (input lock taken twice by the button icons' check, visible windows only). Checked by an update over the 0.1.4
+  install and a VISIBLE window boot of its build (the offscreen self-test cannot see a visible-window-only path).

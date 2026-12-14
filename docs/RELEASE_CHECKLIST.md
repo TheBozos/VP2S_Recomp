@@ -69,5 +69,5 @@ reviews the draft and publishes it.
 - 0.1.1 (2026-12-12): the Linux download; builds from paths with spaces (#7); tag v0.1.1 at 94df1c4.
 - 0.1.2 (2026-12-12): the Equip skill gauge (Check unlearned skills no longer stops); tag v0.1.2 at 0065d3e.
 - 0.1.3 (2026-12-12): cheats 100% drop rate and 90 of every item (#9); tag v0.1.3 at 858389b.
-- 0.1.4 (2026-12-14): Trulio's cheats (#6), stretched 16:9, Xbox button icons, two controllers, HDR full screen,
+- 0.1.4 (2026-12-14, tag v0.1.4 at 3478935): Trulio's cheats (#6), stretched 16:9, Xbox button icons, two controllers, HDR full screen,
   high render scale stutter, SPU2 Gaussian resampling, saves no longer marked by the anti-cheat (#10), no-AVX2 CPUs.

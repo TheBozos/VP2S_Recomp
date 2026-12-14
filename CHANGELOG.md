@@ -22,6 +22,9 @@ and versions follow [Semantic Versioning](https://semver.org/).
   (a 16:9 picture that looked squeezed next to PCSX2's is that difference). Kept in display.ini in the user folder.
 
 ### Fixed
+- Stutter at high render scales, worst with anti-aliasing: the town took 47 ms of GPU time a frame at render scale 3
+  with 8x anti-aliasing (12 to 25 pictures a second on a Radeon RX 6600 XT), now 7 ms. A copy of the picture was
+  remade at full size twice a frame, and every shadow copied the whole picture to test it (engine 0.7.61).
 - Green wedges at the sides of the title screen in 16:9 with a European disc's text
   ([#13](https://github.com/TheBozos/VP2S_Recomp/issues/13)): that disc's title screen was not stretched to the width.
 - Starting with Widescreen off (4:3) no longer stops the game at the "CHAPTER ONE" scene

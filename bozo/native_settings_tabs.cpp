@@ -2,6 +2,7 @@
 #include "native_env.h"
 #include "native_camp_cheats.h"
 #include "native_language.h"
+#include "native_pad_icons.h"
 #include "native_widescreen.h"
 #include <algorithm>
 #include <array>
@@ -155,6 +156,10 @@ const char *tr(const char *english){
         {"English","Anglais","Englisch","Inglese","Inglés"},
         {"Japanese","Japonais","Japanisch","Giapponese","Japonés"},
         {"Text","Texte","Text","Testo","Texto"},
+        {"Button Icons","Icônes des boutons","Tastensymbole","Icone dei tasti","Iconos de botones"},
+        {"Auto follows the controller in use.","Auto suit la manette utilisée.","Auto folgt dem benutzten Controller.",
+         "Auto segue il controller in uso.","Auto sigue el mando en uso."},
+        {"Auto","Auto","Auto","Auto","Auto"},
         {"Subtitles and text. Shown from the next start.","Sous-titres et texte, au prochain lancement.",
          "Untertitel und Text, ab dem nächsten Start.","Sottotitoli e testo, dal prossimo avvio.",
          "Subtítulos y texto, desde el próximo inicio."}};
@@ -173,7 +178,7 @@ std::string languageName(const LanguageDisc &d){
 SettingsVideo current(){
     std::lock_guard l(lock);
     std::optional<SettingsVideo> now=readVideo?readVideo():std::nullopt;
-    if(now){now->japaneseVoices=voiceLanguage()=="ja";now->text=textLanguage();now->stretched=widescreenStretched();}
+    if(now){now->japaneseVoices=voiceLanguage()=="ja";now->text=textLanguage();now->stretched=widescreenStretched();now->buttonIcons=buttonIconsChoice();}
     if(pending){
         if((now && *now==*pending) || std::chrono::steady_clock::now()-pendingSince>std::chrono::seconds(1))pending.reset();
         else{SettingsVideo shown=*pending;if(now)shown.sizes=now->sizes;return shown;}
@@ -190,10 +195,11 @@ void write(const SettingsVideo &v){
     if(v.stretched!=widescreenStretched())setWidescreenStretched(v.stretched);
     if(v.japaneseVoices!=(voiceLanguage()=="ja"))setVoiceLanguage(v.japaneseVoices?"ja":"en");
     if(v.text!=textLanguage())setTextLanguage(v.text);
+    if(v.buttonIcons!=buttonIconsChoice())setButtonIconsChoice(v.buttonIcons);
 }
 
 // A tab's rows: what each one edits, its label, help line and choices (two columns, as many lines as they take).
-enum class Field{ScreenSize,Display,Resolution,Pause,FrameRate,AntiAliasing,TextureFilter,Voices,Text};
+enum class Field{ScreenSize,Display,Resolution,Pause,FrameRate,AntiAliasing,TextureFilter,Voices,Text,ButtonIcons};
 struct Row{Field field;std::string label,help;std::vector<std::string> choices;};
 // The page the panel shows now, built when it is (its choice count fixed until it is built again), and the sizes its
 // Resolution row lists.
@@ -225,7 +231,8 @@ void buildPage(uint32_t tab){
     }else if(tab==kGraphicsTab){
         page.rows={{Field::FrameRate,tr("Frame Rate"),tr("Smooth draws frames between the game frames."),{tr("Normal"),tr("Smooth")}},
                    {Field::AntiAliasing,tr("Anti-aliasing"),tr("Smooth the edges of the 3D."),{tr("Off"),tr("On")}},
-                   {Field::TextureFilter,tr("Texture Filtering"),tr("Sharper textures at a distance."),{tr("Off"),tr("On")}}};
+                   {Field::TextureFilter,tr("Texture Filtering"),tr("Sharper textures at a distance."),{tr("Off"),tr("On")}},
+                   {Field::ButtonIcons,tr("Button Icons"),tr("Auto follows the controller in use."),{tr("Auto"),"PlayStation","Xbox"}}};
     }else if(tab==kLanguageTab){
         if(japaneseVoicesOffered())page.rows.push_back({Field::Voices,tr("Voices"),tr("The spoken language (Japanese: from your disc)."),{tr("English"),tr("Japanese")}});
         if(const auto offered=textLanguagesOffered();!offered.empty()){
@@ -246,6 +253,7 @@ uint32_t choiceOf(const SettingsVideo &v,const Row &row){
     case Field::AntiAliasing:return v.antiAliasing;
     case Field::TextureFilter:return v.textureFilter;
     case Field::Voices:return v.japaneseVoices;
+    case Field::ButtonIcons:return uint32_t(v.buttonIcons);
     case Field::Text:{const auto at=std::find(page.texts.begin(),page.texts.end(),v.text);
         return at==page.texts.end()?0:uint32_t(at-page.texts.begin());}}
     return 0;
@@ -261,6 +269,7 @@ void choose(SettingsVideo &v,const Row &row,uint32_t choice){
     case Field::AntiAliasing:v.antiAliasing=choice==1;break;
     case Field::TextureFilter:v.textureFilter=choice==1;break;
     case Field::Voices:v.japaneseVoices=choice==1;break;
+    case Field::ButtonIcons:v.buttonIcons=int(choice);break;
     case Field::Text:if(choice<page.texts.size())v.text=page.texts[choice];break;}
 }
 // A tab's Default: the engine's defaults for that tab's settings, the other tab's kept.
@@ -268,7 +277,7 @@ SettingsVideo defaults(SettingsVideo v,uint32_t tab){
     const SettingsVideo d;
     if(tab==kVideoTab){v.widescreen=d.widescreen;v.stretched=d.stretched;v.display=d.display;v.width=d.width;v.height=d.height;v.pauseInBackground=d.pauseInBackground;}
     else if(tab==kLanguageTab){v.japaneseVoices=d.japaneseVoices;v.text=d.text;}
-    else{v.smooth=d.smooth;v.antiAliasing=d.antiAliasing;v.textureFilter=d.textureFilter;}
+    else{v.smooth=d.smooth;v.antiAliasing=d.antiAliasing;v.textureFilter=d.textureFilter;v.buttonIcons=d.buttonIcons;}
     return v;
 }
 

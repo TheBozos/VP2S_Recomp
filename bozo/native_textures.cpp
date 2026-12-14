@@ -2,6 +2,7 @@
 #include "native_env.h"
 #include "native_conditional_sites.h"
 #include "native_textures.h"
+#include "native_pad_icons.h"
 #include "native_picture_source.h"
 #include "native_scene.h"
 #include "native_assets.h"
@@ -28,9 +29,14 @@ template<class T>T read(Runtime *rt,uint32_t at){T value;std::memcpy(&value,reco
 }
 std::shared_ptr<const bozo::render::Texture> NativeTextureAsset::picture(unsigned csa)const{
     if(csa>15)throw std::runtime_error("native texture palette part outside range");
-    std::lock_guard lock(picturesLock);if(pictures[csa])return pictures[csa];
+    // A page with the controller's buttons (native_pad_icons.h) is made again when the icons shown change; its version
+    // tells the renderer which icons it holds.
+    const bool icons=hasPadIcons(key);const auto shown=icons?buttonIcons():ButtonIcons::PlayStation;
+    std::lock_guard lock(picturesLock);
+    if(icons && picturesIcons!=uint8_t(shown)){pictures={};picturesIcons=uint8_t(shown);}
+    if(pictures[csa])return pictures[csa];
     auto result=std::make_shared<bozo::render::Texture>();result->width=width;result->height=height;
-    result->key=(identity<<4)|csa;result->version=identity;
+    result->key=(identity<<4)|csa;result->version=identity^(uint64_t(shown)<<62);
     result->rgba.resize(size_t(width)*height);
     for(size_t i=0;i<result->rgba.size();++i){
         uint32_t value;
@@ -40,6 +46,7 @@ std::shared_ptr<const bozo::render::Texture> NativeTextureAsset::picture(unsigne
         // it here so partial coverage is scaled once, at presentation.
         result->rgba[i]=value;
     }
+    if(icons)applyPadIcons(*this,csa,result->rgba);
     // The game's own art (decoded offline from its data): a player's texture pack can replace it (texture_pack, made with
     // tools/vp2_hd_textures.py or from the texture dump, PS2X_TEXTURE_DUMP) and texture upscaling may scale it.
     result->asset=true;
@@ -182,13 +189,15 @@ std::shared_ptr<const NativeTextureAsset> NativeTextures::blockImage(uint32_t pi
 }
 std::shared_ptr<const bozo::render::Texture> NativeTextures::tintedPicture(const NativeTextureAsset &image,const std::array<uint32_t,256> &colours){
     if(image.format!=0x13 && image.format!=0x14)throw std::runtime_error("native tinted image is not indexed");
-    uint64_t hash=image.identity^0xcbf29ce484222325ull;
+    const bool icons=hasPadIcons(image.key);
+    uint64_t hash=image.identity^0xcbf29ce484222325ull^(icons?uint64_t(buttonIcons())<<62:0);
     for(const auto c:colours){hash^=c;hash*=0x100000001b3ull;}
     if(const auto it=tinted.find(hash);it!=tinted.end())return it->second;
     if(tinted.size()>=256)tinted.clear();   // a fade lasts a few dozen frames: old palettes are not drawn again
     auto result=std::make_shared<bozo::render::Texture>();result->width=image.width;result->height=image.height;
     result->key=hash;result->version=hash;result->rgba.resize(size_t(image.width)*image.height);
     for(size_t i=0;i<result->rgba.size();++i)result->rgba[i]=colours[image.texels[i]];
+    if(icons)applyPadIcons(image,0,result->rgba);
     tinted.emplace(hash,result);return result;
 }
 bool NativeTextures::hasModelImage(TextureKey key,uint64_t tex0,std::optional<std::pair<uint64_t,uint32_t>> meshPart)const{

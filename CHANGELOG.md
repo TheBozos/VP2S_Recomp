@@ -20,6 +20,10 @@ and versions follow [Semantic Versioning](https://semver.org/).
   shows 16:9 as the PS2 does on a TV or in PCSX2: the game's own zoomed-out 4:3 picture stretched to the width, so
   everything is a third wider. Widescreen stays the default: it shows more at the sides and keeps the true proportions
   (a 16:9 picture that looked squeezed next to PCSX2's is that difference). Kept in display.ini in the user folder.
+- Xbox button icons: with an Xbox controller the game shows A / B / X / Y in place of cross / circle / square /
+  triangle, in the Xbox colours, and LB / RB / LT / RT and BACK in place of L1 / R1 / L2 / R2 and SELECT: the help
+  lines and the Controls page, the camp menu's party cards, the battle HUD and Soul Crush. Settings > Graphics >
+  Button Icons: Auto (as the controller in use), PlayStation or Xbox; kept in display.ini. L3 / R3 stay as they are.
 
 ### Fixed
 - HDR desktops: full screen and borderless showed the picture wrong (only a window looked right). On Windows the

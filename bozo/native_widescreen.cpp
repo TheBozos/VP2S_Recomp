@@ -1,4 +1,5 @@
 #include "native_widescreen.h"
+#include "native_pad_icons.h"
 #include <atomic>
 #include <cstdio>
 #include <cstdlib>
@@ -29,17 +30,22 @@ void loadDisplaySettings(const std::filesystem::path &file){
     while(std::getline(in,line)){
         const auto eq=line.find('=');if(line.empty() || line[0]=='#' || eq==std::string::npos)continue;
         auto trim=[](std::string t){const auto a=t.find_first_not_of(" \t\r"),b=t.find_last_not_of(" \t\r");return a==std::string::npos?std::string():t.substr(a,b-a+1);};
-        if(trim(line.substr(0,eq))=="widescreen_style")stretched.store(trim(line.substr(eq+1))=="stretched",std::memory_order_relaxed);
+        const auto key=trim(line.substr(0,eq)),value=trim(line.substr(eq+1));
+        if(key=="widescreen_style")stretched.store(value=="stretched",std::memory_order_relaxed);
+        else if(key=="button_icons")loadButtonIconsChoice(value=="playstation"?1:value=="xbox"?2:0);
     }
 }
-void setWidescreenStretched(bool on){
-    stretched.store(on,std::memory_order_relaxed);
+void saveDisplaySettings(){
     std::lock_guard l(displayLock);if(displayFile.empty())return;
     std::ofstream out(displayFile,std::ios::trunc);
+    const int icons=buttonIconsChoice();
     out<<"# widescreen_style: full (16:9 shows more at the sides, true proportions) or stretched (as the PS2's own 16:9 on a\n"
          "# TV or PCSX2: the game's zoom-out, its 4:3 picture stretched to 16:9). Used while Widescreen is on.\n"
-         "widescreen_style = "<<(on?"stretched":"full")<<"\n";
+         "widescreen_style = "<<(widescreenStretched()?"stretched":"full")<<"\n"
+         "# button_icons: auto (as the controller in use: an Xbox pad shows Xbox buttons), playstation or xbox.\n"
+         "button_icons = "<<(icons==1?"playstation":icons==2?"xbox":"auto")<<"\n";
 }
+void setWidescreenStretched(bool on){stretched.store(on,std::memory_order_relaxed);saveDisplaySettings();}
 bool widescreenRequested(){return requested.load(std::memory_order_relaxed);}
 std::optional<bool> gameWidescreenFlag(Runtime *rt){
     const auto *b=flagByte(rt);if(!b)return std::nullopt;return (*b&0x10)!=0;

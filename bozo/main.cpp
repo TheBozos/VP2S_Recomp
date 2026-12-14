@@ -17,6 +17,7 @@
 #include "native_kernel.h"
 #include "native_warp.h"
 #include "native_widescreen.h"
+#include "native_pad_icons.h"
 #include "native_ui_anchor.h"
 #include "native_timer.h"
 #include "native_settings.h"
@@ -46,6 +47,7 @@
 #include "bozo/app/device_pad.h"
 #include "bozo/app/frame_pacer.h"
 #include "bozo/app/window.h"
+#include "bozo/app/input_bindings.h"
 #include "bozo/app/video_settings.h"
 #include "bozo/app/settings_tabs.h"
 #include <imgui.h>
@@ -2184,6 +2186,18 @@ int main(int argc,char **argv) {
                     s.pauseInBackground=v.pauseInBackground;
                     bozo::app::video::post(s,true);});
             vp2s::setSettingsQuit([&host]{host.native.requestStop();});
+            // The button icons (bozo/native_pad_icons.h): the player's choice, Auto as player 1's controller (an Xbox pad
+            // shows Xbox buttons), looked at about once a second. Test windows keep VP2S_BUTTON_ICONS.
+            if(!hiddenWindow){auto previous=host.native.onFrame;
+                host.native.onFrame=[previous](uint64_t frame,const R5900Context *ctx){if(previous)previous(frame,ctx);
+                    if(frame%60)return;
+                    auto shown=vp2s::ButtonIcons::PlayStation;
+                    if(const int choice=vp2s::buttonIconsChoice();choice==2)shown=vp2s::ButtonIcons::Xbox;
+                    else if(choice==0){namespace input=bozo::app::input;int gamepad=-1;
+                        {std::lock_guard l(input::configMutex());gamepad=input::config().players[0].gamepad;}
+                        if(input::padStyle(0,gamepad)==bozo::app::PadStyle::Xbox)shown=vp2s::ButtonIcons::Xbox;}
+                    if(shown!=vp2s::buttonIcons()){vp2s::setButtonIcons(shown);
+                        std::fprintf(stderr,"[vp2s:icons] %s buttons\n",shown==vp2s::ButtonIcons::Xbox?"Xbox":"PlayStation");}};}
             // F2 > Languages: the voices of the other discs found (shown only when there is one).
             if(!vp2s::languageDiscs().empty())bozo::app::ui::registerTab("Languages",[]{
                 namespace ui=bozo::app::ui;

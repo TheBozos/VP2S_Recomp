@@ -17,7 +17,8 @@ bool widescreenRequested();
 // over it (tests). Any thread.
 bool widescreenStretched();
 void setWidescreenStretched(bool on);              // saved to the file loadDisplaySettings named
-void loadDisplaySettings(const std::filesystem::path &file);
+void loadDisplaySettings(const std::filesystem::path &file);   // also the button icons' choice (native_pad_icons.h)
+void saveDisplaySettings();
 // The game's answer to "Select screen size" (the general record [1d3690] +03, bit 0x10 = 16:9), or nothing before the
 // record exists. Its hash (+18) covers +24..+d5 only.
 std::optional<bool> gameWidescreenFlag(Runtime *);

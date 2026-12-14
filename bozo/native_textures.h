@@ -35,6 +35,7 @@ struct NativeTextureAsset {
     // Expanded pictures per palette part: the asset is immutable once loaded,
     // so each is built once (it used to be rebuilt per mesh per frame).
     mutable std::array<std::shared_ptr<const bozo::render::Texture>,16> pictures{};
+    mutable uint8_t picturesIcons=0;   // the button icons the pictures show (native_pad_icons.h)
     mutable std::mutex picturesLock;
 };
 class NativeTextures {

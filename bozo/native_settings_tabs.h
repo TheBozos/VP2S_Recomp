@@ -24,12 +24,14 @@ struct SettingsVideo {
     bool japaneseVoices=false;
     // The text language (native_language.h: "en" or a European disc's code), from the next start.
     std::string text="en";
+    // The button icons (native_pad_icons.h): 0 auto, 1 PlayStation, 2 Xbox.
+    int buttonIcons=0;
     // What the window offers (read only, not compared): window / full-screen sizes that fit the monitor.
     std::vector<std::pair<int,int>> sizes;
     bool operator==(const SettingsVideo &o)const{
         return widescreen==o.widescreen && stretched==o.stretched && display==o.display && width==o.width && height==o.height && smooth==o.smooth &&
                antiAliasing==o.antiAliasing && textureFilter==o.textureFilter && pauseInBackground==o.pauseInBackground &&
-               japaneseVoices==o.japaneseVoices && text==o.text;}
+               japaneseVoices==o.japaneseVoices && text==o.text && buttonIcons==o.buttonIcons;}
 };
 // The window (bozo/main.cpp) connects the tab to its settings: read (nullopt: no window, the tab shows the defaults and
 // changes nothing), write (applied and saved to video.ini) and quit (asks the game to end).

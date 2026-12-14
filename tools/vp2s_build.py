@@ -232,6 +232,7 @@ class Build:
             except OSError as e:
                 raise BuildError('cannot start %s: %s' % (cmd[0], e.strerror))
             last = -1
+            started = time.time()
             for line in p.stdout:
                 log.write(line)
                 if percent:
@@ -240,6 +241,7 @@ class Build:
                         last = v
                         emit('PERCENT', self.step, v)
             code = p.wait()
+            log.write('# %.1f s, exit %d\n' % (time.time() - started, code))
         if code != 0:
             with open(self.log_path(), encoding='utf-8', errors='replace') as f:
                 tail = f.readlines()[-25:]
@@ -389,7 +391,7 @@ class Build:
         jobs = str(max(1, min(self.args.jobs, 8)))
         extract = os.path.join(self.tree, 'extract')
         self.py('extract.py', iso, extract, '--assets', '--jobs', jobs, env=env)
-        self.py('vp2_archives.py', iso, '--out', os.path.join(extract, 'assets'), env=env)
+        self.py('vp2_archives.py', iso, '--out', os.path.join(extract, 'assets'), '--jobs', jobs, env=env)
         self.py('battle_modules.py', '--build', self.tree, '--iso', iso, env=env)
         self.py('pipeline.py', '--only', 'wrap', env=env)
         # The battle's encrypted files, after the wrap: their keys come from mod028's image.
@@ -404,7 +406,8 @@ class Build:
         self.py('vp2_texture_keys.py', '--assets', assets, '--index', index, env=env)
         self.py('vp2_textures.py', '--assets', assets, '--index', index, '--out', os.path.join(self.tree, 'vp2_textures'),
                 env=env)
-        self.py('vp2_meshes.py', '--assets', assets, '--out', os.path.join(self.tree, 'vp2_meshes'), env=env)
+        self.py('vp2_meshes.py', '--assets', assets, '--out', os.path.join(self.tree, 'vp2_meshes'),
+                '--jobs', str(max(1, self.args.jobs)), env=env)
         os.makedirs(os.path.join(self.tree, 'bozo'), exist_ok=True)
         self.py('vp2_warps.py', '--assets', assets, '--out', os.path.join(self.tree, 'bozo', 'warps.tsv'), env=env)
 

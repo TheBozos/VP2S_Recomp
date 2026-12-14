@@ -20,6 +20,7 @@ import hashlib
 import array
 import functools
 import json
+import operator
 import os
 import struct
 import sys
@@ -131,20 +132,40 @@ def gs_read_order(bits, w, h, tbw):
     return [gs_address(4, tbw, x, y) * 4 & (GS_MEMORY * 8 - 1) for y in range(h) for x in range(w)]
 
 
-def gs_texels(psm, w, h, sw, sh, sbw, stored):
-    """The texture's palette indices (one byte each) from its stored CT32 words, as vp2s_texconv read them."""
-    words = struct.unpack_from('<%dI' % (sw * sh), stored)
+@functools.lru_cache(maxsize=64)
+def gs_texel_sources(psm, w, h, sw, sh, sbw):
+    """For each texel the texture reads, where its value comes from in the stored CT32 words: a byte offset (8-bit) or
+    a nibble offset (4-bit: 2 * byte + 1 for the high nibble), the stored words laid into GS memory in write order (a
+    later write replaces an earlier one) and read back in the texture's order. Memory nothing wrote reads as zero: the
+    offset just past the stored data, where gs_texels puts a zero word."""
     order = gs_write_order(sw, sh, sbw or 1)
     tbw = max(2, (w + 63) // 64)  # as wide as the texture, in 64-pixel units (a 4- or 8-bit page is 128)
     reads = gs_read_order(8 if psm == 0x13 else 4, w, h, tbw)
-    top = max(max(order) + 1, (max(reads) >> (0 if psm == 0x13 else 3)) // 4 + 2)
-    memory = array.array('I', bytes(4 * top))
-    for k, word in zip(order, words):
-        memory[k] = word
-    raw = memory.tobytes()
+    source = {}
+    for k, word in enumerate(order):
+        source[word] = k
+    blank = sw * sh
     if psm == 0x13:
-        return bytes(raw[a] for a in reads)
-    return bytes((raw[a >> 3] >> (a & 4)) & 15 for a in reads)
+        return tuple(4 * source.get(a >> 2, blank) + (a & 3) for a in reads)
+    return tuple(2 * (4 * source.get(a >> 5, blank) + ((a >> 3) & 3)) + ((a & 4) >> 2) for a in reads)
+
+
+_LOW = bytes(i & 15 for i in range(256))
+_HIGH = bytes(i >> 4 for i in range(256))
+
+
+def gs_texels(psm, w, h, sw, sh, sbw, stored):
+    """The texture's palette indices (one byte each) from its stored CT32 words, as vp2s_texconv read them."""
+    sources = gs_texel_sources(psm, w, h, sw, sh, sbw)
+    data = bytes(stored[:4 * sw * sh]) + bytes(4)
+    if psm != 0x13:
+        nibbles = bytearray(2 * len(data))
+        nibbles[0::2] = data.translate(_LOW)
+        nibbles[1::2] = data.translate(_HIGH)
+        data = nibbles
+    if len(sources) == 1:
+        return bytes((data[sources[0]],))
+    return bytes(operator.itemgetter(*sources)(data))
 
 
 def block(data, at):

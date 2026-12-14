@@ -12,7 +12,7 @@ over its first 13 words (LAYERED_FILES, outer_layer): the header is then masked 
 run time, which is not needed here since the table alone identifies the key. Each item is a voice sequence ('SEQW')
 and a model chain.
 
-  tools/vp2_archives.py <game.iso> [--out build/extract/assets]
+  tools/vp2_archives.py <game.iso> [--out build/extract/assets] [--jobs N]
 
 Formats (docs/vp2_models.md):
   TOC: 0x9000 bytes at disc 0x200000 (sector 0x400), three tables of 0xC00 u32 (start sector, sectors, other), XOR'd
@@ -27,6 +27,7 @@ import os
 import re
 import struct
 import sys
+from multiprocessing import Pool
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import slz  # noqa: E402
@@ -216,11 +217,11 @@ def layered_items(d):
                 break
 
 
-def write_pack(d, key, entries, disc0, out):
+def pack_parts(d, key, entries, disc0, out):
     """Write every SLZ part of the pack d (key, its decoded entry table) found in its members, named by disc offset
     (disc0: the pack's own disc byte offset); a member without a chain is kept as <offset>_raw.bin, a sequence
-    ('SEQW', voice and lip data) is not. The number of files written."""
-    written = 0
+    ('SEQW', voice and lip data) is not. The (path, bytes) to write, in order."""
+    files = []
     stream = Stream(key)
     for i, (offset, ident) in enumerate(entries[:-1]):
         start, end = offset & 0x7FFFFFFF, entries[i + 1][0] & 0x7FFFFFFF
@@ -249,26 +250,47 @@ def write_pack(d, key, entries, disc0, out):
             found = True
             disc = disc0 + base + at
             folder = os.path.join(out, '%x' % (disc >> 28))
-            os.makedirs(folder, exist_ok=True)
             for n, part in enumerate(parts):
                 ext = 'pack' if part[:4] == b'p@Ck' else 'bin'
-                path = os.path.join(folder, '%010x_%03d.%s' % (disc, n, ext))
-                if not os.path.exists(path):
-                    with open(path, 'wb') as f:
-                        f.write(part)
-                    written += 1
+                files.append((os.path.join(folder, '%010x_%03d.%s' % (disc, n, ext)), part))
           if not found and len(piece) >= 0x40 and piece[:4] != b'SEQW':
               # A member stored without compression (the battle interface's textures among them): kept as it is,
               # <disc offset of the member:010x>_raw.bin, for the texture and mesh conversions to find.
               disc = disc0 + base
               folder = os.path.join(out, '%x' % (disc >> 28))
-              os.makedirs(folder, exist_ok=True)
-              path = os.path.join(folder, '%010x_raw.bin' % disc)
-              if not os.path.exists(path):
-                  with open(path, 'wb') as f:
-                      f.write(piece)
-                  written += 1
+              files.append((os.path.join(folder, '%010x_raw.bin' % disc), piece))
+    return files
+
+
+def write_files(files):
+    """Writes the files not there yet (the first copy of a name wins); the number written."""
+    written = 0
+    for path, data in files:
+        if not os.path.exists(path):
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, 'wb') as f:
+                f.write(data)
+            written += 1
     return written
+
+
+def toc_pack(job):
+    """One TOC file's parts if it is a pack (run in a worker process): (packs found, files to write)."""
+    iso_path, lba, sectors, out = job
+    with open(iso_path, 'rb') as iso:
+        iso.seek(lba * SECTOR)
+        head = iso.read(min(sectors * SECTOR, 0x10000))
+        key = next((k for k in range(256) if entry_table(head, k, sectors * SECTOR)), None)
+        if key is None:
+            return 0, []
+        iso.seek(lba * SECTOR)
+        d = iso.read(sectors * SECTOR)
+    entries = entry_table(d, key)
+    if not entries:
+        return 0, []
+    return 1, pack_parts(d, key, entries, lba * SECTOR, out)
+
+
 
 
 def main():
@@ -276,6 +298,7 @@ def main():
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     ap.add_argument('iso')
     ap.add_argument('--out', default=os.path.join(root, 'build', 'extract', 'assets'))
+    ap.add_argument('--jobs', type=int, default=os.cpu_count() or 1, help='processes (default: one per CPU)')
     a = ap.parse_args()
     if slz.SLE_KEY is None:
         print('no SLE key (VP2S_SLE_KEY or build/sle_key.txt)')
@@ -283,21 +306,13 @@ def main():
     iso = open(a.iso, 'rb')
     toc = read_toc(iso)
     packs = written = 0
-    for fid, (lba, sectors) in enumerate(toc):
-        if fid == 0 or sectors == 0 or sectors > 0x8000:
-            continue
-        iso.seek(lba * SECTOR)
-        head = iso.read(min(sectors * SECTOR, 0x10000))
-        key = next((k for k in range(256) if entry_table(head, k, sectors * SECTOR)), None)
-        if key is None:
-            continue
-        iso.seek(lba * SECTOR)
-        d = iso.read(sectors * SECTOR)
-        entries = entry_table(d, key)
-        if not entries:
-            continue
-        packs += 1
-        written += write_pack(d, key, entries, lba * SECTOR, a.out)
+    # Each file's key search and decryption in parallel; the files written in TOC order, as one process did.
+    jobs = [(a.iso, lba, sectors, a.out) for fid, (lba, sectors) in enumerate(toc)
+            if fid != 0 and 0 < sectors <= 0x8000]
+    with Pool(max(1, a.jobs)) as pool:
+        for found, files in pool.imap(toc_pack, jobs, chunksize=4):
+            packs += found
+            written += write_files(files)
     for fid in LAYERED_FILES:
         lba, sectors = toc[fid]
         iso.seek(lba * SECTOR)
@@ -305,7 +320,7 @@ def main():
         for o, key, entries in layered_items(d):
             packs += 1
             item = outer_layer(d[o:o + (entries[-1][0] & 0x7FFFFFFF)])
-            written += write_pack(item, key, entries, lba * SECTOR + o, a.out)
+            written += write_files(pack_parts(item, key, entries, lba * SECTOR + o, a.out))
     print(f'packs: {packs}, parts written: {written}')
     return 0
 

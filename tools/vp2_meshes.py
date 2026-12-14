@@ -41,15 +41,17 @@ import argparse
 import os
 import struct
 import sys
-from collections import Counter
+from collections import Counter, defaultdict
+from multiprocessing import Pool
 
 
 class Vu:
     """The 1024 quadwords one mesh's unpack codes write (lanes as raw 32-bit words), TOPS = 0."""
 
     def __init__(self):
-        self.mem = [[0, 0, 0, 0] for _ in range(1024)]
-        self.sources = [[0xFFFFFFFF] * 4 for _ in range(1024)]
+        # Rows a packet never writes read as zero (sources: none); only the written rows are made.
+        self.mem = defaultdict(lambda: [0, 0, 0, 0])
+        self.sources = defaultdict(lambda: [0xFFFFFFFF] * 4)
         self.cl, self.wl = 1, 1
         self.mask = 0
         self.row = [0, 0, 0, 0]
@@ -237,54 +239,93 @@ def convert(data, at, size):
     return bytes(out), None
 
 
+_cache = {}
+
+
+def convert_cached(data, at, size):
+    """convert() by the packet's bytes: the same mesh is in many files; only the record's first word (its offset in
+    the file) differs."""
+    key = data[at:at + size]
+    hit = _cache.get(key)
+    if hit is None:
+        if len(_cache) >= 40000:  # bounded memory per process
+            _cache.clear()
+        record, why = convert(data, at, size)
+        hit = _cache[key] = (record[4:] if record is not None else None, why)
+    rest, why = hit
+    return (struct.pack('<I', at) + rest if rest is not None else None), why
+
+
+def convert_file(path):
+    """One asset file's meshes: (the .msh contents or None, the counts)."""
+    results = Counter()
+    data = open(path, 'rb').read()
+    found = data.find(b'FPS\x00')
+    meshes = []
+    while found >= 0:
+        model = found + 0x10
+        if model + 0x60 > len(data):
+            break
+        n, = struct.unpack_from('<I', data, model + 0x34)
+        at = model + 0x60
+        for _ in range(min(n, 4096)):
+            if at + 8 > len(data):
+                break
+            w0, = struct.unpack_from('<I', data, at)
+            size, = struct.unpack_from('<h', data, at + 4)
+            if (w0 >> 24) & 0x6F != 0x6D or size <= 0:
+                results['not a mesh'] += 1
+                break
+            record, why = convert_cached(data, at, size)
+            if record is None:
+                results[why] += 1
+            else:
+                meshes.append(record)
+                results['converted'] += 1
+            at += size
+        found = data.find(b'FPS\x00', found + 4)
+    body = struct.pack('<4sI', b'VPM5', len(meshes)) + b''.join(meshes) if meshes else None
+    return body, results
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     ap.add_argument('--assets', default=os.path.join(root, 'build', 'extract', 'assets'))
     ap.add_argument('--out', default=os.path.join(root, 'build', 'vp2_meshes'))
     ap.add_argument('--limit', type=int, default=0, help='stop after this many asset files (a quick check)')
+    ap.add_argument('--jobs', type=int, default=os.cpu_count() or 1, help='processes (default: one per CPU)')
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
-    results = Counter()
-    files = 0
+    # The files in the order the single-process tool wrote them (a later file of the same name replaces an earlier
+    # one), cheaply skipping those with no model.
+    paths = []
     for folder, _, names in os.walk(a.assets):
         for name in sorted(names):
             path = os.path.join(folder, name)
-            data = open(path, 'rb').read()
-            found = data.find(b'FPS\x00')
-            if found < 0:
-                continue
-            meshes = []
-            while found >= 0:
-                model = found + 0x10
-                if model + 0x60 > len(data):
-                    break
-                n, = struct.unpack_from('<I', data, model + 0x34)
-                at = model + 0x60
-                for _ in range(min(n, 4096)):
-                    if at + 8 > len(data):
-                        break
-                    w0, = struct.unpack_from('<I', data, at)
-                    size, = struct.unpack_from('<h', data, at + 4)
-                    if (w0 >> 24) & 0x6F != 0x6D or size <= 0:
-                        results['not a mesh'] += 1
-                        break
-                    record, why = convert(data, at, size)
-                    if record is None:
-                        results[why] += 1
-                    else:
-                        meshes.append(record)
-                        results['converted'] += 1
-                    at += size
-                found = data.find(b'FPS\x00', found + 4)
-            if meshes:
-                with open(os.path.join(a.out, os.path.splitext(name)[0] + '.msh'), 'wb') as f:
-                    f.write(struct.pack('<4sI', b'VPM5', len(meshes)) + b''.join(meshes))
-            files += 1
-            if a.limit and files >= a.limit:
+            with open(path, 'rb') as f:
+                if f.read().find(b'FPS\x00') < 0:
+                    continue
+            paths.append(path)
+            if a.limit and len(paths) >= a.limit:
                 break
-        if a.limit and files >= a.limit:
+        if a.limit and len(paths) >= a.limit:
             break
+    results = Counter()
+
+    def write(path, body, counts):
+        results.update(counts)
+        if body is not None:
+            with open(os.path.join(a.out, os.path.splitext(os.path.basename(path))[0] + '.msh'), 'wb') as f:
+                f.write(body)
+
+    if a.jobs > 1 and len(paths) > 1:
+        with Pool(a.jobs) as pool:
+            for path, (body, counts) in zip(paths, pool.imap(convert_file, paths, chunksize=8)):
+                write(path, body, counts)
+    else:
+        for path in paths:
+            write(path, *convert_file(path))
     for k, v in results.most_common():
         print(f'{k}: {v}')
 

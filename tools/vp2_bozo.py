@@ -129,7 +129,11 @@ def generate(args, build, data, engine_build, env):
             patches.write_text((patches.read_text() if adaptations else '')+retired)
             adaptations = ['--patches', patches]
         run([tool, image, '--census'], data/'logs'/f'{name}_census.log', env)
-        count = 16 if name in ('main', 'mod001', 'mod003', 'mod028') else 4
+        # Source files per module: the four big images in 16; the others one per 16 KB of code (about 370 KB of C++),
+        # at most 4. Most overlays are a few KB of code: four files each made the compiler's start-up most of their
+        # build time.
+        code = sum(section[5] for section in sections if section[2] & 4)
+        count = 16 if name in ('main', 'mod001', 'mod003', 'mod028') else max(1, min(4, -(-code // 16384)))
         text = run([tool, image, target, '--prefix', prefix, '--symbol-prefix', prefix+'_',
                     '--files', count, '--externals', ext, '--entries', data/'images'/f'{name}.entries', '--no-comments']+adaptations,
                    data/'logs'/f'{name}_generate.log', env)

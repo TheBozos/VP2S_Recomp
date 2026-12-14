@@ -22,6 +22,9 @@ and versions follow [Semantic Versioning](https://semver.org/).
   (a 16:9 picture that looked squeezed next to PCSX2's is that difference). Kept in display.ini in the user folder.
 
 ### Fixed
+- HDR desktops: full screen and borderless showed the picture wrong (only a window looked right). On Windows the
+  game now presents through a DXGI swap chain, as Direct3D games do, so Windows shows the picture correctly in every
+  mode (and Auto HDR / RTX HDR can apply); OpenGL's own swap stays as the fallback, and with ReShade (engine 0.7.63).
 - Full screen at a size the monitor does not list (one saved from a resized window, 3840x1984 on a 4K screen) took a
   wider mode, 4096x2160, cropping the picture; now the monitor's own mode holding that size, at the desktop's refresh
   (engine 0.7.62).

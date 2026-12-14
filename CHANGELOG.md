@@ -12,11 +12,11 @@ and versions follow [Semantic Versioning](https://semver.org/).
   every 3D model between its place in the two game frames, so the camera and characters move smoothly. Unlimited
   reached 180 to 270 pictures a second here (RTX 5070 Ti, 1920x1080, 4x anti-aliasing) in the town, the field and a
   battle. Before, the extra pictures repeated the last game frame: the models carried nothing to match them by.
-- Game Rate 120: Settings > Graphics > Game Rate runs the game itself at 120 steps a second while you play (walking on
-  the field and in towns, the camp menu, battles), each step moving the world half as far, so walking, battle speed,
-  text and fades keep the speed they have at 60. Cutscenes, scripted scenes and map changes stay at 60: the game
-  counts their actions and waits in steps, so they would run twice as fast. Sound and music keep real time. Set Frame
-  Rate to 120 or more to see every step.
+- Game Rate 120 (F2 > Game): the game itself runs 120 steps a second while you walk on the field and in towns, each
+  step moving the world half as far, so walking, text and fades keep the speed they have at 60. Battles, menus,
+  cutscenes, scripted scenes and map changes stay at 60: the game counts their actions, waits, cursor and screen
+  effects in steps, so they would run twice as fast. Sound and music keep real time. Set Frame Rate to 120 or more to
+  see every step.
 
 ### Fixed
 - With text or voices from another disc (Settings > Language), the game stopped for 2 to 4 seconds at the first map

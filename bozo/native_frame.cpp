@@ -47,7 +47,8 @@ static void unlockFieldRate(Runtime *rt){
 // their actors' actions, waits and animations count updates, not time (event 533: ops 0x27 / 0xd3 wait on actions that
 // take the same number of updates at either rate). The player in control = the field camera follows the leader
 // (bit 0x40 of [[0x48e048]+14]+A0: set while walking, in towns and with the camp menu open, clear in every cutscene,
-// tutorial window and map change seen) or battle stepped this frame.
+// tutorial window and map change seen), and not in battle or the camp menu: they count steps too (the Direct Assault
+// afterimage piled up twice the copies, a digit template showed over the target, the menu cursor moved twice as fast).
 // At 120 the kernel's field is 1/120 s (the vblanks the game waits for come twice as often, while the sound, the disc
 // and every other clock keep the EE's real time), the window paces 120 frames a second, and each update moves the world
 // half as far:
@@ -61,7 +62,7 @@ static void unlockFieldRate(Runtime *rt){
 namespace {
 std::atomic<int> chosenRate{0};
 std::atomic<int> runningRate{60};
-std::atomic<uint32_t> siteHits{0};   // bit 0: a field site this frame, bit 1: the battle one
+std::atomic<uint32_t> siteHits{0};   // this frame: bit 0 a field site, bit 1 the battle one, bit 2 the camp menu
 struct Scaled{uint32_t at=0;float own=1.f,written=0.f;bool held=false;};
 // A factor the game sets itself (a value other than the one written here) is taken as its new own value.
 void scaleFactor(Runtime *rt,Scaled &s,uint32_t at,float factor){
@@ -84,6 +85,16 @@ std::optional<bool> nativeGameRateInstruction(R5900Context *ctx,Runtime *rt,uint
     const auto *p=rt->memory.hostPointer(ctx->r[base].uw[0]+0xa0,4);if(!p)return false;
     float f;std::memcpy(&f,p,4);f*=factor;std::memcpy(&ctx->fu[0],&f,4);return true;   // lwc1 $f0, 0xa0(base), halved
 }
+// The camp menu (mod003 camp class, its step 461050 called through the vtable): its cursor repeat and animations count
+// steps, so a frame it steps in is not "in control" (bit 2 of siteHits).
+static void campStep(uint8_t *ram,R5900Context *c,Runtime *rt){
+    const auto original=rt->functions.generated(0x461050);
+    if(!original)throw std::runtime_error("native game rate: the camp step override has no generated function");
+    uint32_t first=0;if(const auto *p=rt->memory.hostPointer(0x461050,4))std::memcpy(&first,p,4);
+    if(first==0x27bdffe0u)siteHits.fetch_or(4u,std::memory_order_relaxed);
+    original(ram,c,rt);
+}
+void installGameRate(Runtime &rt){rt.functions.setOverride(0x461050,campStep);}
 int gameRate(){   // VP2S_GAME_RATE (tests) over the player's choice (display.ini game_rate, Graphics > Game Rate)
     static const int env=[]{const char *v=VP2S_ENV("VP2S_GAME_RATE");return v?(std::atoi(v)==120?120:60):0;}();if(env)return env;
     const int chosen=chosenRate.load(std::memory_order_relaxed);return chosen?chosen:60;
@@ -97,7 +108,7 @@ static void applyGameRate(Runtime *rt){
     const bool fieldLoaded=word(0x3d4f80)==0xa0e300dfu;
     const uint32_t manager=fieldLoaded?word(0x48e048):0,camera=manager?word(manager+0x14):0;
     const bool following=camera && (word(camera+0xa0)&0x40u);
-    const bool control=(hits&2u) || ((hits&1u) && following);
+    const bool control=!(hits&6u) && (hits&1u) && following;   // battles and the camp menu stay at 60 (they count steps)
     const int rate=gameRate()==120 && control?120:60;
     static int traced=0;
     // VP2S_TRACE_GAME_RATE=1: each change of the rate, of the sites that ran or of the camera's flags.

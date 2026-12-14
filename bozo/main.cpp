@@ -1958,6 +1958,7 @@ int main(int argc,char **argv) {
         vp2sBozoRegisterImages(dispatcher.runtime(),VP2S_IMAGES,[&](uint32_t pc){host.overlayExternals.insert(pc);dispatcher.bindLibrary(pc);});
         vp2s::installNativeMusic(dispatcher.runtime());
         vp2s::installNativeEntryCapture(dispatcher.runtime());
+        vp2s::installGameRate(dispatcher.runtime());
         // Diagnostic, off by default: VP2S_BOZO_TRACE_FN=<file of hex function addresses> logs each call of those game
         // functions (caller, a0..a3, v0 on return) from frame VP2S_BOZO_TRACE_FN_FROM to _TO (decimal). Only calls made
         // through bozo_call_indirect (across modules) are seen: calls inside one module are direct C++ calls.
@@ -2244,6 +2245,15 @@ int main(int argc,char **argv) {
                         if(input::padStyle(0,gamepad)==bozo::app::PadStyle::Xbox)shown=vp2s::ButtonIcons::Xbox;}
                     if(shown!=vp2s::buttonIcons()){vp2s::setButtonIcons(shown);
                         std::fprintf(stderr,"[vp2s:icons] %s buttons\n",shown==vp2s::ButtonIcons::Xbox?"Xbox":"PlayStation");}};}
+            // F2 > Game: the game's own steps a second (native_frame.h; saved in display.ini). Not in the camp menu's
+            // Graphics page: its panel holds 13 choices, all used.
+            bozo::app::ui::registerTab("Game",[]{
+                namespace ui=bozo::app::ui;
+                static const char *const kRates[]={"60","120"};
+                int rate=vp2s::gameRate()==120;
+                if(ui::choiceRow("Game Rate","120: the game steps 120 times a second while you walk. Battles, menus and cutscenes stay at 60. "
+                                 "Set Frame Rate to 120 or more to see every step.",&rate,kRates,2)){
+                    vp2s::setGameRate(rate?120:60);vp2s::saveDisplaySettings();}});
             // F2 > Languages: the voices of the other discs found (shown only when there is one).
             if(!vp2s::languageDiscs().empty())bozo::app::ui::registerTab("Languages",[]{
                 namespace ui=bozo::app::ui;

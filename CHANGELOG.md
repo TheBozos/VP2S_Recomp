@@ -13,6 +13,11 @@ and versions follow [Semantic Versioning](https://semver.org/).
   reached 180 to 270 pictures a second here (RTX 5070 Ti, 1920x1080, 4x anti-aliasing) in the town, the field and a
   battle. Before, the extra pictures repeated the last game frame: the models carried nothing to match them by.
 
+### Fixed
+- With text or voices from another disc (Settings > Language), the game stopped for 2 to 4 seconds at the first map
+  after loading a saved state: the other disc's text and voice banks were laid in then, on the game's thread. They
+  are now prepared in the background from the start.
+
 ### Changed
 - Building the game from the launcher is faster: the texture and mesh conversions took 13 to 24 minutes here and
   now take 2 to 7 (meshes run on every core and reuse the models repeated across files; textures read their texels

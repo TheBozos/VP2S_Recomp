@@ -1983,6 +1983,7 @@ int main(int argc,char **argv) {
         // Languages from the player's other discs (VP2S_VOICE_DISC=<image> for tests): laid between frames.
         if(const char *voices=VP2S_ENV("VP2S_VOICE_DISC"))vp2s::setVoiceDisc(voices);
         if(const char *text=VP2S_ENV("VP2S_TEXT_DISC"))vp2s::setTextDisc(text);
+        vp2s::prepareLanguages(options.iso);
         {auto previous=host.native.onFrame;Runtime *rt=&dispatcher.runtime();auto *libraries=&host.native.libraries();const std::string usa=options.iso;
             host.native.onFrame=[previous,rt,libraries,usa](uint64_t frame,const R5900Context *ctx){if(previous)previous(frame,ctx);
                 vp2s::applyLanguages(rt,libraries->cd.disc,usa);};}

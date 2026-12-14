@@ -15,6 +15,7 @@
 #include <optional>
 #include <stdexcept>
 #include <fstream>
+#include <future>
 #include <map>
 #include <mutex>
 
@@ -819,18 +820,51 @@ void replaceVoiceHeaders(Runtime *rt,const std::vector<size_t> &moved,const std:
     if(replaced)std::fprintf(stderr,"[vp2s:language] %zu voice bank headers in memory follow the voices laid now\n",replaced);
 }
 
+// The first applyLanguages' slow part, made at start on a thread of its own (prepareLanguages): the USA file table, the
+// voice banks' bytes and the text layer (with the French text, 2 to 4 s). Done on the game's thread at the first map
+// after a state was loaded, it stopped the game that long; from a start it hid in the boot's own loads.
+namespace {
+struct Prepared{std::string usaImage,voice,text;std::vector<std::pair<uint32_t,uint32_t>> usa;
+                std::vector<std::vector<uint8_t>> voiceBytes;bool voiceFailed=false;std::optional<TextLayer> layer;};
+std::future<Prepared> preparing;
+}
+void prepareLanguages(const std::string &usaImage){
+    std::string voice,text;{std::lock_guard lock(chosenLock);voice=chosen;text=chosenText;}
+    if(voice.empty() && text.empty())return;
+    preparing=std::async(std::launch::async,[usaImage,voice,text]{
+        Prepared p;p.usaImage=usaImage;p.voice=voice;p.text=text;p.usa=readDiscFileTable(usaImage);
+        if(p.usa.empty())return p;
+        if(!voice.empty()){
+            const auto table=readDiscFileTable(voice);std::ifstream in(voice,std::ios::binary);
+            for(const uint16_t f:voiceBankFiles()){
+                if(table.size()<=f || !table[f].second){p.voiceFailed=true;break;}
+                auto bytes=readFile(in,table[f]);if(bytes.empty()){p.voiceFailed=true;break;}
+                p.voiceBytes.push_back(std::move(bytes));}}
+        if(!text.empty()){TextLayer layer;layer.path=text;layer.usaPath=usaImage;
+            layer.failed=!buildText(layer,p.usa,usaImage,textEntries(text));p.layer=std::move(layer);}
+        return p;});
+}
 bool applyLanguages(Runtime *rt,bozo::libs::DiscImage &disc,const std::string &usaImage){
     static std::vector<std::pair<uint32_t,uint32_t>> usa;static bool usaRead=false;
     static std::map<std::string,Added> added;
     std::string want,wantText;{std::lock_guard lock(chosenLock);want=chosen;wantText=chosenText;}
     if(!rt || !disc.isOpen())return true;
-    if(!usaRead){usaRead=true;usa=readDiscFileTable(usaImage);}
+    // What prepareLanguages made (waited for here only if it is not done yet), for the same discs only.
+    static std::optional<Prepared> ready;
+    if(preparing.valid())ready=preparing.get();
+    const bool readyHere=ready && !ready->usa.empty();   // one USA disc a session (its path may be spelt two ways)
+    if(!usaRead){usaRead=true;usa=readyHere?ready->usa:readDiscFileTable(usaImage);}
     if(usa.empty())return want.empty() && wantText.empty();
     const auto &voices=voiceBankFiles();
     Added *from=nullptr;
     if(!want.empty()){
         auto [it,fresh]=added.try_emplace(want);from=&it->second;
-        if(fresh){
+        if(fresh && readyHere && ready->voice==want){
+            from->failed=ready->voiceFailed;
+            for(size_t k=0;k<ready->voiceBytes.size() && !from->failed;++k){const uint16_t f=voices[k];
+                from->entries.push_back({disc.addData(ready->voiceBytes[k]),readDiscFileTable(want)[f].second});}
+            ready->voiceBytes.clear();}
+        else if(fresh){
             const auto table=readDiscFileTable(want);std::ifstream in(want,std::ios::binary);
             for(const uint16_t f:voices){
                 if(table.size()<=f || !table[f].second){from->failed=true;break;}
@@ -845,7 +879,8 @@ bool applyLanguages(Runtime *rt,bozo::libs::DiscImage &disc,const std::string &u
     activeText=nullptr;
     if(!wantText.empty()){
         auto [it,fresh]=textLayers.try_emplace(wantText);
-        if(fresh){it->second.path=wantText;it->second.usaPath=usaImage;it->second.failed=!buildText(it->second,usa,usaImage,textEntries(wantText));}
+        if(fresh && readyHere && ready->text==wantText && ready->layer){it->second=std::move(*ready->layer);ready->layer.reset();}
+        else if(fresh){it->second.path=wantText;it->second.usaPath=usaImage;it->second.failed=!buildText(it->second,usa,usaImage,textEntries(wantText));}
         if(!it->second.failed)activeText=&it->second;
     }
     // The files laid here: the voice banks and every text file. Each entry where it should be now.

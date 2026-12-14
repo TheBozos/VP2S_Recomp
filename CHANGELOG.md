@@ -22,6 +22,9 @@ and versions follow [Semantic Versioning](https://semver.org/).
   (a 16:9 picture that looked squeezed next to PCSX2's is that difference). Kept in display.ini in the user folder.
 
 ### Fixed
+- Full screen at a size the monitor does not list (one saved from a resized window, 3840x1984 on a 4K screen) took a
+  wider mode, 4096x2160, cropping the picture; now the monitor's own mode holding that size, at the desktop's refresh
+  (engine 0.7.62).
 - Stutter at high render scales, worst with anti-aliasing: the town took 47 ms of GPU time a frame at render scale 3
   with 8x anti-aliasing (12 to 25 pictures a second on a Radeon RX 6600 XT), now 7 ms. A copy of the picture was
   remade at full size twice a frame, and every shadow copied the whole picture to test it (engine 0.7.61).

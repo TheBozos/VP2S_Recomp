@@ -19,7 +19,7 @@ int main(int argc,char **argv){
     if(argc<3){std::fprintf(stderr,"usage: %s <textures dir> <textures.manifest> [ppm folder]\n",argv[0]);return 2;}
     if(!std::filesystem::exists(argv[2])){std::printf("pad icons: no converted textures here (skipped)\n");return 0;}
     vp2s::NativeTextures textures{argv[1],argv[2]};
-    const Area areas[]={{{0x00494853,0x41},104,184,152,72},{{0x00494853,0x3e},440,0,48,48},
+    const Area areas[]={{{0x00494853,0x41},104,126,152,130},{{0x00494853,0x3e},440,0,48,48},
                         {{0x6972756b,0x11c},0,0,106,28},{{0x6972756b,0x146},178,0,78,78}};
     int failures=0;
     for(const auto &a:areas){

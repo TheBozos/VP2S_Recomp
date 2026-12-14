@@ -1830,6 +1830,7 @@ int main(int argc,char **argv) {
         else if(arg=="--card-dir" && i+1<argc)options.cardDir=argv[++i];
         else if(arg=="--frames" && i+1<argc)options.frames=std::stoul(argv[++i]);
         else if(arg=="--pad-script" && i+1<argc)options.padScript=argv[++i];
+        else if(arg=="--pad-script2" && i+1<argc)options.playerScripts[0]=argv[++i];   // player 2 (a second pad plugged in)
         else if(arg=="--load-state" && i+1<argc)options.loadState=argv[++i];
         else if(arg=="--load-state-at" && i+1<argc)options.loadStateFrame=std::stoul(argv[++i]);
         else if(arg=="--save-state" && i+1<argc)options.saveState=argv[++i];

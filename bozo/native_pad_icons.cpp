@@ -6,6 +6,8 @@
 #include <atomic>
 #include <cmath>
 #include <cstring>
+#include <mutex>
+#include <string>
 #include <string_view>
 namespace vp2s {
 namespace {
@@ -49,15 +51,12 @@ std::vector<Stroke> letter(char c){
     case 'A':return {{{0.f,1.f},{0.5f,0.f},{1.f,1.f}},{{0.2f,0.64f},{0.8f,0.64f}}};
     case 'X':return {{{0.f,0.f},{1.f,1.f}},{{1.f,0.f},{0.f,1.f}}};
     case 'Y':return {{{0.f,0.f},{0.5f,0.5f},{1.f,0.f}},{{0.5f,0.5f},{0.5f,1.f}}};
-    case 'T':return {{{0.f,0.f},{1.f,0.f}},{{0.5f,0.f},{0.5f,1.f}}};
-    case 'K':return {{{0.f,0.f},{0.f,1.f}},{{1.f,0.f},{0.f,0.62f}},{{0.33f,0.42f},{1.f,1.f}}};
-    case 'C':return arc(0.5f,0.5f,0.5f,0.5f,-50,-310);
     case 'B':{auto top=arc(0.62f,0.24f,0.38f,0.24f,-90,90,{{0.f,0.f}});auto low=arc(0.6f,0.74f,0.4f,0.26f,-90,90,{{0.f,0.48f}});
         top[0].push_back({0.f,0.48f});low[0].push_back({0.f,1.f});return {{{0.f,0.f},{0.f,1.f}},top[0],low[0]};}
     }
     return {};
 }
-float width(char c){return c=='B' || c=='C' || c=='K'?0.72f:0.86f;}
+float width(char c){return c=='B'?0.72f:0.86f;}
 float segmentDistance(Point p,Point a,Point b){
     const float dx=b.x-a.x,dy=b.y-a.y,l=dx*dx+dy*dy;
     const float t=l>0?std::clamp(((p.x-a.x)*dx+(p.y-a.y)*dy)/l,0.f,1.f):0.f;
@@ -78,11 +77,11 @@ float textDistance(const Text &t,Point p){
     return best;
 }
 float textWidth(const Text &t){float w=0;for(const char c:t.text)w+=width(c)*t.height;return w+t.gap*float(t.text.size()-1);}
-// The share of pixel (x, y) within `grow` pixels of the text's strokes (4 x 4 samples).
-float coverage(const Text &t,int x,int y,float grow=0){
+// The share of pixel (x, y) the text's strokes cover (4 x 4 samples).
+float coverage(const Text &t,int x,int y){
     int in=0;
     for(int j=0;j<4;++j)for(int i=0;i<4;++i)
-        if(textDistance(t,{x+(i+0.5f)/4,y+(j+0.5f)/4})<=t.stroke/2+grow)++in;
+        if(textDistance(t,{x+(i+0.5f)/4,y+(j+0.5f)/4})<=t.stroke/2)++in;
     return in/16.f;
 }
 
@@ -91,27 +90,23 @@ enum class Button:uint8_t{Blank,Cross,Circle,Square,Triangle};
 struct Icon{Rect box;Button button;};
 // A page: its key, size, format, the texel hash of `checked` (the USA disc's pixels), then its parts.
 struct Disc{Rect box;Button button;};
-struct Plate{Rect letter,digit;char replacement;};   // L1 -> LB: the digit's place takes the new letter
-struct Label{Rect box;std::string_view text;float height;};
 struct Page{
     TextureKey key;uint32_t width,height,format;Rect checked;uint64_t hash;
     std::vector<Disc> discs;   // one set: each button's background is the others' (median) at its pixels
     // Recolour a button to the Xbox colour when the art colours it as its own PlayStation colour: in every picture of
     // an 8-bit page, in the button's own palette part of a 4-bit page (ownParts: cross, circle, square, triangle).
     bool recolour=false;std::array<int,4> ownParts{-1,-1,-1,-1};
-    std::vector<Plate> plates;std::vector<Label> labels;
+    bool systemPage=false;   // rebuilt in its palette indices first (rebuiltSystemPage)
 };
 const std::vector<Page> &pages(){
     static const std::vector<Page> table={
         // The system page: the help line's buttons (blank, circle, cross, triangle, square at y 184, 24 square), each
-        // coloured by its own palette part (5 red, 6 blue, 7 green, 8 pink); L1 / R1 / L2 / R2 plates and SELECT.
-        {.key={0x00494853,0x41},.width=256,.height=256,.format=0x14,.checked={104,184,152,72},.hash=0x76859eaa4864df3full,
+        // coloured by its own palette part (5 red, 6 blue, 7 green, 8 pink); L1 / R1 / L2 / R2 plates, SELECT, and the
+        // L3 / R3 sticks (y 126..160).
+        {.key={0x00494853,0x41},.width=256,.height=256,.format=0x14,.checked={104,126,152,130},.hash=0xdea05265c91966f3ull,
          .discs={{{136,184,24,24},Button::Blank},{{160,184,24,24},Button::Circle},{{184,184,24,24},Button::Cross},
                  {{208,184,24,24},Button::Triangle},{{232,184,24,24},Button::Square}},
-         .recolour=true,.ownParts={6,5,8,7},
-         .plates={{{170,213,11,13},{186,213,13,14},'B'},{{217,214,12,12},{234,213,13,14},'B'},
-                  {{170,237,11,13},{186,237,13,14},'T'},{{217,238,12,12},{234,237,13,14},'T'}},
-         .labels={{{104,220,56,12},"BACK",9.f}}},
+         .recolour=true,.ownParts={6,5,8,7},.systemPage=true},
         // The camp menu's party cards: engraved discs (21 square), themed by their part.
         {.key={0x00494853,0x3e},.width=512,.height=256,.format=0x14,.checked={440,0,48,48},.hash=0x831b9795d916bf5eull,
          .discs={{{441,1,21,21},Button::Square},{{465,1,21,21},Button::Cross},{{441,25,21,21},Button::Triangle},{{465,25,21,21},Button::Circle}}},
@@ -147,20 +142,22 @@ bool ownColour(Button b,const Colour &c){
     return off<40;
 }
 
-void replaceDiscs(const Page &p,unsigned part,std::vector<uint32_t> &rgba){
+// `original`: the picture as the game's art has it; `rgba`: the picture to change (the system page's already rebuilt,
+// its discs blank).
+void replaceDiscs(const Page &p,unsigned part,const std::vector<uint32_t> &original,std::vector<uint32_t> &rgba){
     const auto at=[&](int x,int y)->uint32_t &{return rgba[size_t(y)*p.width+x];};
+    const auto was=[&](int x,int y){return unpack(original[size_t(y)*p.width+x]);};
     for(size_t i=0;i<p.discs.size();++i){
         const auto &d=p.discs[i];if(d.button==Button::Blank)continue;
-        const Disc *blank=nullptr;for(const auto &o:p.discs)if(o.button==Button::Blank && o.box.w==d.box.w && o.box.h==d.box.h)blank=&o;
         const int w=d.box.w,h=d.box.h;
         std::vector<Colour> source(size_t(w)*h),background(source.size());std::vector<float> differs(source.size());
         for(int y=0;y<h;++y)for(int x=0;x<w;++x){
-            const size_t k=size_t(y)*w+x;source[k]=unpack(at(d.box.x+x,d.box.y+y));
+            const size_t k=size_t(y)*w+x;source[k]=was(d.box.x+x,d.box.y+y);
             // The other buttons' pixels here, as the median per channel: a pixel only this button's symbol covers is the
             // disc behind it (the symbols overlap each other in few pixels).
             std::vector<Colour> others;
             for(size_t j=0;j<p.discs.size();++j)if(j!=i){
-                const auto &o=p.discs[j].box;if(x<o.w && y<o.h)others.push_back(unpack(at(o.x+x,o.y+y)));}
+                const auto &o=p.discs[j].box;if(x<o.w && y<o.h)others.push_back(was(o.x+x,o.y+y));}
             const auto median=[&](float Colour::*f){std::vector<float> v;for(const auto &c:others)v.push_back(c.*f);std::sort(v.begin(),v.end());
                 const size_t n=v.size();return n%2?v[n/2]:(v[n/2-1]+v[n/2])/2;};
             background[k]={median(&Colour::r),median(&Colour::g),median(&Colour::b),median(&Colour::a)};
@@ -168,8 +165,8 @@ void replaceDiscs(const Page &p,unsigned part,std::vector<uint32_t> &rgba){
             const auto chroma=[](const Colour &c){return std::max({c.r,c.g,c.b})-std::min({c.r,c.g,c.b});};
             // The battle page's coloured symbols on grey discs: the least coloured of all four is the disc.
             if(chroma(background[k])>12 || p.format==0x13){others.push_back(source[k]);for(const auto &c:others)if(chroma(c)<chroma(background[k]))background[k]=c;}
-            // A set with a blank button (the system page's): that is the disc.
-            if(blank)background[k]=unpack(at(blank->box.x+x,blank->box.y+y));
+            // The system page: its rebuilt disc.
+            if(p.systemPage)background[k]=unpack(at(d.box.x+x,d.box.y+y));
             differs[k]=distance(source[k],background[k]);
         }
         // The battle page: a pixel every button colours (symbols crossing in all four) takes its grey neighbours' mean.
@@ -202,62 +199,174 @@ void replaceDiscs(const Page &p,unsigned part,std::vector<uint32_t> &rgba){
         t.left=d.box.x+w/2.f-textWidth(t)/2;t.top=d.box.y+h/2.f-height/2;
         Text shade=t;shade.left+=0.8f;shade.top+=0.8f;
         for(int y=0;y<h;++y)for(int x=0;x<w;++x){
-            const size_t k=size_t(y)*w+x;Colour out=symbol[k] || differs[k]>12 || p.format==0x13?background[k]:source[k];
+            const size_t k=size_t(y)*w+x;Colour out=symbol[k] || differs[k]>12 || p.format==0x13 || p.systemPage?background[k]:source[k];
             const float s=coverage(shade,d.box.x+x,d.box.y+y),cov=coverage(t,d.box.x+x,d.box.y+y);
             if(s>0)out=mix(out,Colour{out.r*0.35f,out.g*0.35f,out.b*0.35f,out.a},s*0.7f);
             if(cov>0){const float a=out.a;out=mix(out,ink,cov);out.a=std::max(a,ink.a*cov);}
-            if(ownPart && cov<1)out=mix(withHue(out,xboxHue(d.button),false,true),out,cov);   // the rim's colour too
             at(d.box.x+x,d.box.y+y)=pack(out);
         }
     }
 }
-// Inverse-distance fill of a rectangle from the pixels around it (the plate's face behind a digit).
-void fill(const Page &p,std::vector<uint32_t> &rgba,const Rect &r){
-    std::vector<std::pair<Point,Colour>> edge;
-    for(int x=r.x-1;x<=r.x+r.w;++x)for(const int y:{r.y-1,r.y+r.h})if(x>=0 && y>=0 && x<int(p.width) && y<int(p.height))edge.push_back({{float(x),float(y)},unpack(rgba[size_t(y)*p.width+x])});
-    for(int y=r.y;y<r.y+r.h;++y)for(const int x:{r.x-1,r.x+r.w})if(x>=0 && x<int(p.width))edge.push_back({{float(x),float(y)},unpack(rgba[size_t(y)*p.width+x])});
-    for(int y=r.y;y<r.y+r.h;++y)for(int x=r.x;x<r.x+r.w;++x){
-        Colour sum;float total=0;
-        for(const auto &[q,c]:edge){const float dx=q.x-x,dy=q.y-y,wgt=1/((dx*dx+dy*dy)*(dx*dx+dy*dy));sum.r+=c.r*wgt;sum.g+=c.g*wgt;sum.b+=c.b*wgt;sum.a+=c.a*wgt;total+=wgt;}
-        rgba[size_t(y)*p.width+x]=pack({sum.r/total,sum.g/total,sum.b/total,sum.a/total});
+
+// The system page (00494853:41) rebuilt in its palette indices, so that every palette part (each theme, each button's
+// own colour) shows it as the game's art would:
+// - each button's disc: the blank disc's layout in that button's own indices (each blank index takes the index the
+//   button has most often there). The buttons' discs use different indices for the same shading (a disc is drawn in
+//   its own part, where only its own indices give the dark disc), so a disc taken from the other buttons' pixels came
+//   out pale in a button's own part;
+// - the L1 / R1 / L2 / R2 plates: the digit taken out (the plates share one face: a pixel one plate's glyph covers is
+//   another's face) and B or T drawn in the plates' font (R's and L's strokes: face f, left edge c, shade 7, under e);
+// - SELECT: BACK in the label font (START's A, SELECT's C, B and K drawn in their strokes), outlined as the font is.
+namespace systempage {
+constexpr std::string_view kPlateB[]={
+    "77a7a77a7...",
+    "cffffffff8a.",
+    "cfca77a7aff.",
+    "cf7.....afc.",
+    "cfccccacefe.",
+    "cfffffff8c..",
+    "cfca77a7aff.",
+    "cf7......afc",
+    "cf7......7fa",
+    "cf7......cfc",
+    "cfccccccacef",
+    "cffffffffe8.",
+    "ceeeeeeeee.."};
+constexpr std::string_view kPlateT[]={
+    "77a7a77a7a7",
+    "cffffffffff",
+    "a7a7cf7a7a7",
+    "....cf7....",
+    "....cf7....",
+    "....cf7....",
+    "....cf7....",
+    "....cf7....",
+    "....cf7....",
+    "....cf7....",
+    "....cf7....",
+    "....cf7....",
+    "....cee...."};
+constexpr std::string_view kLabelB[]={
+    "8ffff87.",
+    "ef7778fb",
+    "8f...7fa",
+    "8f...afe",
+    "effffff5",
+    "8f7778fb",
+    "8f...7fa",
+    "ef...afe",
+    "8ffffff8",
+    "b77797d."};
+constexpr std::string_view kLabelK[]={
+    "ce...7e8",
+    "8f..7fa.",
+    "8f.7fa..",
+    "ef7fa...",
+    "8fffa...",
+    "8fafe...",
+    "ef.7fa..",
+    "8f..7fa.",
+    "8f...7f8",
+    "b7....7d"};
+int hex(char c){return c>='a'?c-'a'+10:c-'0';}
+std::vector<uint8_t> rebuild(const std::vector<uint8_t> &from,const std::array<uint32_t,256> &palette){
+    constexpr int W=256;
+    std::vector<int> I(from.begin(),from.end());
+    const auto o=[&](int x,int y){return int(from[size_t(y)*W+x]);};
+    const auto px=[&](int x,int y)->int &{return I[size_t(y)*W+x];};
+    // Discs (x, own part: circle 5, cross 6, triangle 7, square 8). The mapping is counted on the disc only: the
+    // symbol's pixels (coloured in its own part) and their neighbours are left out, else a blank index the symbol
+    // mostly covers took the symbol's index.
+    for(const auto [x0,own]:{std::array<int,2>{160,5},{184,6},{208,7},{232,8}}){
+        const auto coloured=[&](int x,int y){const uint32_t c=palette[size_t(own)*16+o(x0+x,184+y)];
+            const int r=c&0xff,g=(c>>8)&0xff,b=(c>>16)&0xff;return std::max({r,g,b})-std::min({r,g,b})>40;};
+        std::array<std::array<int,16>,16> count{},all{};std::array<std::array<int,16>,16> first{};
+        for(auto &f:first)f.fill(1<<30);
+        for(int y=0;y<24;++y)for(int x=0;x<24;++x){
+            bool near=false;
+            for(int v=std::max(0,y-1);v<=std::min(23,y+1);++v)for(int u=std::max(0,x-1);u<=std::min(23,x+1);++u)near|=coloured(u,v);
+            const int b=o(136+x,184+y),v=o(x0+x,184+y);++all[b][v];if(!near)++count[b][v];first[b][v]=std::min(first[b][v],y*24+x);}
+        std::array<int,16> map;
+        for(int b=0;b<16;++b){
+            const auto &n=std::any_of(count[b].begin(),count[b].end(),[](int c){return c>0;})?count[b]:all[b];
+            map[b]=b;int best=0;
+            for(int v=0;v<16;++v)if(n[v]>best || (n[v]==best && best && first[b][v]<first[b][map[b]])){best=n[v];map[b]=v;}}
+        for(int y=0;y<24;++y)for(int x=0;x<24;++x)px(x0+x,184+y)=map[o(136+x,184+y)];
     }
-}
-// The letters' colour in a rectangle: the quarter of its pixels least like the rest's median.
-Colour inkOf(const Page &p,const std::vector<uint32_t> &rgba,const Rect &r,bool bright){
-    std::vector<Colour> px;for(int y=r.y;y<r.y+r.h;++y)for(int x=r.x;x<r.x+r.w;++x){const auto c=unpack(rgba[size_t(y)*p.width+x]);if(c.a>32)px.push_back(c);}
-    if(px.empty())return {};
-    std::sort(px.begin(),px.end(),[&](const Colour &a,const Colour &b){return bright?luminance(a)>luminance(b):luminance(a)<luminance(b);});
-    Colour sum;const size_t n=std::max<size_t>(1,px.size()/4);
-    for(size_t k=0;k<n;++k){sum.r+=px[k].r;sum.g+=px[k].g;sum.b+=px[k].b;sum.a+=px[k].a;}
-    return {sum.r/n,sum.g/n,sum.b/n,sum.a/n};
-}
-void replacePlates(const Page &p,std::vector<uint32_t> &rgba){
-    for(const auto &plate:p.plates){
-        // The letter's ink: the plate's L or R, its upright stroke (the two columns inside its outline).
-        Colour ink;int n=0;
-        for(int y=plate.letter.y+2;y<plate.letter.y+plate.letter.h-2;++y)for(int x=plate.letter.x+1;x<plate.letter.x+3;++x){
-            const auto c=unpack(rgba[size_t(y)*p.width+x]);ink.r+=c.r;ink.g+=c.g;ink.b+=c.b;ink.a+=c.a;++n;}
-        ink={ink.r/n,ink.g/n,ink.b/n,ink.a/n};
-        fill(p,rgba,plate.digit);
-        const char c=plate.replacement;
-        Text t{std::string_view(&c,1),0,0,12.f,2.f,0};
-        t.left=plate.digit.x+plate.digit.w/2.f-textWidth(t)/2;t.top=plate.digit.y+1.f;
-        for(int y=plate.digit.y;y<plate.digit.y+plate.digit.h;++y)for(int x=plate.digit.x;x<plate.digit.x+plate.digit.w;++x){
-            const float cov=coverage(t,x,y);if(cov<=0)continue;
-            auto &v=rgba[size_t(y)*p.width+x];Colour out=unpack(v);const float a=out.a;out=mix(out,ink,cov);out.a=std::max(a,ink.a*cov);v=pack(out);}
+    // Plates.
+    const auto glyph=[](int v){return v==0xc || v==0xf || v==7 || v==0xa || v==8 || v==0xe;};
+    for(const int dy:{0,24})for(const auto [x0,x1,at]:{std::array<int,3>{183,202,184},std::array<int,3>{230,251,233}}){
+        for(int y=213+dy;y<227+dy;++y)for(int x=x0;x<x1;++x){
+            if(!glyph(o(x,y)))continue;
+            const int ox=x>=230?x-48:x+48,oy=dy?y-24:y+24;int v=-1;
+            for(const auto [cx,cy]:{std::array<int,2>{x,oy},{ox,y},{ox,oy}})if(!glyph(o(cx,cy))){v=o(cx,cy);break;}
+            px(x,y)=v;
+        }
+        for(int y=213+dy;y<227+dy;++y)for(int x=x0;x<x1;++x){
+            if(px(x,y)>=0)continue;
+            for(int d=1;d<10 && px(x,y)<0;++d)for(const int cx:{x-d,x+d})if(px(cx,y)>=0 && !glyph(o(cx,y))){px(x,y)=px(cx,y);break;}
+        }
+        const auto &art=dy?kPlateT:kPlateB;
+        for(int r=0;r<13;++r)for(int c=0;c<int(art[r].size());++c)if(art[r][c]!='.')px(at+c,213+dy+r)=hex(art[r][c]);
     }
-}
-void replaceLabels(const Page &p,std::vector<uint32_t> &rgba){
-    for(const auto &l:p.labels){
-        // Letters in the label's light colour with its dark outline, on nothing.
-        const Colour light=inkOf(p,rgba,l.box,true),dark=inkOf(p,rgba,l.box,false);
-        for(int y=l.box.y;y<l.box.y+l.box.h;++y)for(int x=l.box.x;x<l.box.x+l.box.w;++x)rgba[size_t(y)*p.width+x]=0;
-        Text t{l.text,float(l.box.x)+2,float(l.box.y)+1,l.height,2.f,1.6f};
-        for(int y=l.box.y;y<l.box.y+l.box.h;++y)for(int x=l.box.x;x<l.box.x+l.box.w;++x){
-            const float edge=coverage(t,x,y,1.f),cov=coverage(t,x,y);if(edge<=0)continue;
-            Colour out=dark;out.a*=edge;out=mix(out,light,cov);out.a=std::max(out.a,light.a*cov);
-            rgba[size_t(y)*p.width+x]=pack(out);}
+    // L3 / R3 -> LS / RS: the 3's lower half is the S's; its rows 136..140 (the middle stroke and the upper right
+    // side) become the S's upper left side and its diagonal, in the font's levels (as part 14 shows them: b white,
+    // e and 9 light edges, c and f grey). The 3's other pixels there take the cap's from beside them.
+    {
+        const auto bright=[](int v){return v==0xb || v==0xe || v==9 || v==0xc || v==0xf;};
+        // Each 3's left and right strokes (L3: x 211 and 215, R3: 242 and 247; 3 wide).
+        for(const auto [l,r]:{std::array<int,2>{211,215},{242,247}}){
+            std::array<std::vector<std::pair<int,int>>,5> S;   // (x, index) per row 136..140
+            S[0]={{l,9},{l+1,0xb},{l+2,9}};
+            S[1]={{l,0xc},{l+1,0xb},{l+2,0xb},{l+3,0xf}};
+            for(int x=l+1;x<=r;++x)S[2].push_back({x,x==l+1?9:x==r?0xf:0xb});
+            for(int x=l+2;x<=r+2;++x)S[3].push_back({x,x==l+2?0xf:0xb});
+            S[4]={{r,9},{r+1,0xb},{r+2,0xb}};
+            for(int k=0;k<5;++k){
+                const int y=136+k;
+                for(int x=l-1;x<=r+3;++x){
+                    if(!bright(o(x,y)))continue;
+                    int v=-1;for(int d=1;d<8 && v<0;++d)for(const int u:{x-d,x+d})if(!bright(o(u,y))){v=o(u,y);break;}
+                    px(x,y)=v<0?0xa:v;
+                }
+                for(const auto [x,v]:S[k])px(x,y)=v;
+            }
+        }
     }
+    // The label.
+    struct Glyph{std::vector<std::string> rows;};
+    const auto copy=[&](int x0,int x1,std::initializer_list<int> ys){Glyph g;
+        for(const int y:ys){std::string r;for(int x=x0;x<x1;++x){const int v=o(x,y);r+=v<=4?'.':"0123456789abcdef"[v];}g.rows.push_back(r);}
+        return g;};
+    const auto art=[](const auto &rows){Glyph g;for(const auto r:rows)g.rows.emplace_back(r);return g;};
+    const std::array<Glyph,4> word={art(kLabelB),copy(128,137,{245,246,247,248,249,249,250,251,252,253}),
+        copy(140,149,{221,222,223,224,225,226,227,228,229,230}),art(kLabelK)};
+    constexpr int bx0=104,by0=219,bx1=160,by1=232,gap=1;
+    int total=gap*3;for(const auto &g:word)total+=int(g.rows[0].size());
+    std::vector<uint8_t> face(size_t(W)*256);
+    for(int y=by0;y<by1;++y)for(int x=bx0;x<bx1;++x)px(x,y)=0;
+    int x=bx0+(bx1-bx0-total)/2;
+    for(const auto &g:word){
+        for(int r=0;r<int(g.rows.size());++r)for(int c=0;c<int(g.rows[r].size());++c)
+            if(g.rows[r][c]!='.'){px(x+c,221+r)=hex(g.rows[r][c]);face[size_t(221+r)*W+x+c]=1;}
+        x+=int(g.rows[0].size())+gap;
+    }
+    // The font's outline: 4 within two pixels of a letter, fading to 3 and 2.
+    for(int y=by0;y<by1;++y)for(int x=bx0;x<bx1;++x){
+        if(face[size_t(y)*W+x])continue;
+        float d=1e9f;
+        for(int v=y-3;v<=y+3;++v)for(int u=x-3;u<=x+3;++u)if(v>=0 && v<256 && u>=0 && u<W && face[size_t(v)*W+u])d=std::min(d,std::hypot(float(u-x),float(v-y)));
+        px(x,y)=d<=2.f?4:d<=2.3f?3:d<=2.9f?2:0;
+    }
+    return std::vector<uint8_t>(I.begin(),I.end());
+}
+}
+const std::vector<uint8_t> &rebuiltSystemPage(const NativeTextureAsset &asset){
+    static std::mutex lock;static std::vector<std::pair<uint64_t,std::vector<uint8_t>>> cache;
+    std::lock_guard guard(lock);
+    for(const auto &[id,t]:cache)if(id==asset.identity)return t;
+    cache.emplace_back(asset.identity,systempage::rebuild(asset.texels,asset.palette));
+    return cache.back().second;
 }
 }
 ButtonIcons buttonIcons(){return ButtonIcons(style.load(std::memory_order_relaxed));}
@@ -270,6 +379,14 @@ void applyPadIcons(const NativeTextureAsset &asset,unsigned part,std::vector<uin
     if(buttonIcons()!=ButtonIcons::Xbox)return;
     const Page *p=pageOf(asset.key);
     if(!p || rgba.size()!=size_t(p->width)*p->height || !disc(*p,asset))return;
-    replaceDiscs(*p,part,rgba);replacePlates(*p,rgba);replaceLabels(*p,rgba);
+    const std::vector<uint32_t> original=rgba;
+    if(p->systemPage){
+        // Each index's colour in this picture, from a pixel that has it.
+        const auto &rebuilt=rebuiltSystemPage(asset);
+        std::array<uint32_t,16> colour{};std::array<bool,16> known{};
+        for(size_t k=0;k<rgba.size();++k){const auto v=asset.texels[k]&15;if(!known[v]){known[v]=true;colour[v]=original[k];}}
+        for(size_t k=0;k<rgba.size();++k)if(rebuilt[k]!=asset.texels[k] && known[rebuilt[k]&15])rgba[k]=colour[rebuilt[k]&15];
+    }
+    replaceDiscs(*p,part,original,rgba);
 }
 }

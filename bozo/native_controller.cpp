@@ -30,6 +30,16 @@ void ControllerBridge::bind(bozo::native::irx::CompiledLibraries &host){
     host.bindNative(0x26000,[this](Env &e){initialize(e);});
     host.bindNative(0x261dc,[this](Env &e){sample(e);});
     host.bindNative(0x26208,[this](Env &e){sample(e);});
+    // DBC's send completion (Dbc_Manager 0x202f4) signals its send semaphore, as the game's does, and marks the send
+    // done. A send's copy is finished at once but its completion runs as a queued event, after the task that sent:
+    // with two pads plugged in, the second port's task came in that gap and DBC's send waited on the semaphore
+    // (report 205271: "native controller delivery yielded" at start with an Xbox pad as player 2).
+    host.bindNative(0x202f4,[this](Env &e){
+        const auto caller=e.cpu.gpr[31];
+        e.cpu.gpr[4]=e.r32(0x22770);e.cpu.gpr[31]=0x202f4;
+        if(!e.call(0x22288,0x202f4))throw std::runtime_error("native controller send completion yielded");
+        sending=false;e.cpu.pc=caller;
+    });
 }
 void ControllerBridge::initialize(Env &e){
     const auto caller=e.cpu.gpr[31],stack=e.cpu.gpr[29];
@@ -57,6 +67,12 @@ void ControllerBridge::sample(Env &e){
     bozo::libs::PadInputState input;
     if(libraries.pad.input)libraries.pad.input->read(libraries.framesEnded,int(port),input);
     else input.connected=port==0;
+    if(input.connected && sending){
+        // The other port's send is still open: come back once its completion has run (well inside the frame).
+        c.gpr[4]=200;c.gpr[31]=0x26208;
+        (void)e.call(0x22254,0x26208);
+        return;
+    }
     if(input.buttons && VP2S_ENV("VP2S_BOZO_TRACE_INPUT"))std::fprintf(stderr,"[vp2s:input] frame=%u port=%u buttons=%04x connected=%u\n",libraries.framesEnded,port,input.buttons,input.connected);
     ++samples;
     const uint32_t state=0x282d0+port*0x1bc,output=state+0x130;
@@ -75,9 +91,14 @@ void ControllerBridge::sample(Env &e){
             if(!e.call(0x27cd4,0x26208))throw std::runtime_error("native controller open yielded");
             if(c.gpr[2]!=1)throw std::runtime_error("native controller DBC open failed");
         }
+        // DBC sends (and queues a completion) only for a handle its table (0x22d40: 16 x {int16 value, int16 key})
+        // holds with a value of 0 or more; otherwise its send returns at once.
+        const auto key=int32_t(e.r32(0x286c0+port*4));bool queued=false;
+        for(unsigned i=0;i<16;++i)if(int32_t(int16_t(e.r16(0x22d42+i*4)))==key){queued=int16_t(e.r16(0x22d40+i*4))>=0;break;}
         c.gpr[4]=port;c.gpr[5]=uint32_t(int32_t(sequence)%2);c.gpr[6]=output;c.gpr[31]=0x26208;
         if(!e.call(0x27d50,0x26208))throw std::runtime_error("native controller delivery yielded");
         if(c.gpr[2]!=1)throw std::runtime_error("native controller DBC delivery failed");
+        sending=queued;
     }
     c.gpr[4]=16667;c.gpr[31]=0x26208;
     (void)e.call(0x22254,0x26208);

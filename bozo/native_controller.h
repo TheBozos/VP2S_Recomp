@@ -11,12 +11,13 @@ void produceControllerRecord(ControllerRecord &record,const bozo::libs::PadInput
 class ControllerBridge {
     bozo::libs::Libraries &libraries;
     uint64_t samples=0;
+    bool sending=false;   // a DBC send queued its copy and its completion (the semaphore signal) has not run yet
     void initialize(bozo::native::irx::Env &);
     void sample(bozo::native::irx::Env &);
 public:
     explicit ControllerBridge(bozo::libs::Libraries &source):libraries(source){}
     void bind(bozo::native::irx::CompiledLibraries &);
-    void reset(){samples=0;}
+    void reset(){samples=0;sending=false;}
     uint64_t sampleCount()const{return samples;}
 };
 }

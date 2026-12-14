@@ -23,9 +23,12 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - Xbox button icons: with an Xbox controller the game shows A / B / X / Y in place of cross / circle / square /
   triangle, in the Xbox colours, and LB / RB / LT / RT and BACK in place of L1 / R1 / L2 / R2 and SELECT: the help
   lines and the Controls page, the camp menu's party cards, the battle HUD and Soul Crush. Settings > Graphics >
-  Button Icons: Auto (as the controller in use), PlayStation or Xbox; kept in display.ini. L3 / R3 stay as they are.
+  Button Icons: Auto (as the controller in use), PlayStation or Xbox; kept in display.ini. L3 / R3 show as LS / RS.
 
 ### Fixed
+- Two controllers: with a second controller plugged in (an Xbox pad as player 2 in report 205271) the game stopped at
+  start with "native controller delivery yielded". The second port's input was sent while the first port's send was
+  still finishing; it now waits for it.
 - HDR desktops: full screen and borderless showed the picture wrong (only a window looked right). On Windows the
   game now presents through a DXGI swap chain, as Direct3D games do, so Windows shows the picture correctly in every
   mode (and Auto HDR / RTX HDR can apply); OpenGL's own swap stays as the fallback, and with ReShade (engine 0.7.63).

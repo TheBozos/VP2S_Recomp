@@ -77,6 +77,13 @@ with tempfile.TemporaryDirectory(prefix='vp2s-native-input-') as temporary:
     for required in ('original audio payload bytes=', 'native movie presented=1 size=640x448 rate=30000/1001', 'native movie presented=40 ', 'accepted=0 pictures=8', 'original PSS parser consumed=0'):
         if required not in output:raise SystemExit(f'scripted startup bypassed actual native decoding/backpressure: {required}')
     if 'native boundary:' in output:raise SystemExit('native movie input reached an unexpected rejecting boundary')
+    # A second controller plugged in (report 205271: an Xbox pad as player 2 stopped the game at start, its port's
+    # send waiting on DBC's semaphore while the first port's completion was still queued).
+    two=subprocess.run([sys.argv[1],'--iso',sys.argv[2],'--frames','300','--pad-script',str(script),'--pad-script2',str(script)],
+                       capture_output=True,text=True,timeout=30,env={**os.environ,'VP2S_BOZO_SEED':'1'})
+    output=two.stdout+two.stderr
+    if two.returncode!=0 or 'end=frame limit 300 reached' not in output or 'native boundary:' in output:
+        print(output,end='');raise SystemExit('a second controller stopped the native boot')
     script.write_text('200:SQUARE/6,600:START/6',encoding='ascii')
     skipped=subprocess.run([sys.argv[1],'--iso',sys.argv[2],'--frames','1000','--pad-script',str(script)],
                            capture_output=True,text=True,timeout=30,

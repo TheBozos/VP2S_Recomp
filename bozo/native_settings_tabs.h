@@ -30,12 +30,14 @@ struct SettingsVideo {
     std::string text="en";
     // The button icons (native_pad_icons.h): 0 auto, 1 PlayStation, 2 Xbox.
     int buttonIcons=0;
+    // The game's own updates a second (native_frame.h): 60 or 120.
+    int gameRate=60;
     // What the window offers (read only, not compared): window / full-screen sizes that fit the monitor.
     std::vector<std::pair<int,int>> sizes;
     bool operator==(const SettingsVideo &o)const{
         return widescreen==o.widescreen && stretched==o.stretched && display==o.display && width==o.width && height==o.height && frameRate==o.frameRate &&
                antiAliasing==o.antiAliasing && textureFilter==o.textureFilter && pauseInBackground==o.pauseInBackground &&
-               japaneseVoices==o.japaneseVoices && text==o.text && buttonIcons==o.buttonIcons;}
+               japaneseVoices==o.japaneseVoices && text==o.text && buttonIcons==o.buttonIcons && gameRate==o.gameRate;}
 };
 // The window (bozo/main.cpp) connects the tab to its settings: read (nullopt: no window, the tab shows the defaults and
 // changes nothing), write (applied and saved to video.ini) and quit (asks the game to end).

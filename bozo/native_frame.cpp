@@ -3,6 +3,8 @@
 #include "native_frame.h"
 #include "bozo/ee/dispatcher.h"
 #include "bozo/port.h"
+#include <atomic>
+#include <optional>
 #include <stdexcept>
 #include <cstdio>
 #include <cstdlib>
@@ -40,12 +42,82 @@ static void unlockFieldRate(Runtime *rt){
     static const bool trace=VP2S_ENV("VP2S_BOZO_TRACE_FIELD_RATE")!=nullptr;
     if(trace)std::fprintf(stderr,"[vp2s:field-rate] map %u: the game's 30 fps lock cleared (field %x)\n",word(0x58c60c),field);
 }
+// Game rate (Graphics > Game Rate; VP2S_GAME_RATE=120 for tests): 60 game updates a second as on the PS2, or 120 while
+// the player is in control (walking on the field, in battle). Cutscenes, scripted scenes and map changes stay at 60:
+// their actors' actions, waits and animations count updates, not time (event 533: ops 0x27 / 0xd3 wait on actions that
+// take the same number of updates at either rate). The player in control = the field camera follows the leader
+// (bit 0x40 of [[0x48e048]+14]+A0: set while walking, in towns and with the camp menu open, clear in every cutscene,
+// tutorial window and map change seen) or battle stepped this frame.
+// At 120 the kernel's field is 1/120 s (the vblanks the game waits for come twice as often, while the sound, the disc
+// and every other clock keep the EE's real time), the window paces 120 frames a second, and each update moves the world
+// half as far:
+// - the field (mod003 3d6df0): step 35ded8 = +DC * +A0 * +A8 of the field manager [0x48e048], 35dee8 = that / 60: +A8
+//   halved;
+// - [35e170]+8E8, the "fields this update" count text delays, fades and other timers count down by: halved where it is
+//   set (nativeGameRateInstruction);
+// - battle (mod027 36c9e8..36ca88): step 35ded8 = vblanks since the last frame (1..4) * +60 of [[0x36d880]+68], / 60:
+//   that count halved after its clamp, which halves the step and the per-update count it stores.
+// The rate changes at a frame's end only, so a whole update runs with one field length and one set of factors.
+namespace {
+std::atomic<int> chosenRate{0};
+std::atomic<int> runningRate{60};
+std::atomic<uint32_t> siteHits{0};   // bit 0: a field site this frame, bit 1: the battle one
+struct Scaled{uint32_t at=0;float own=1.f,written=0.f;bool held=false;};
+// A factor the game sets itself (a value other than the one written here) is taken as its new own value.
+void scaleFactor(Runtime *rt,Scaled &s,uint32_t at,float factor){
+    auto *p=at?rt->memory.hostPointer(at,4):nullptr;if(!p){s.held=false;return;}
+    float now;std::memcpy(&now,p,4);
+    if(!s.held || s.at!=at || now!=s.written)s.own=now;   // the game's own value (first sight, another object, or set anew)
+    s.at=at;s.held=true;s.written=s.own*factor;std::memcpy(p,&s.written,4);
+}
+}
+// The loads of the field manager's +A0 that [35e170]+8E8 is set from (mod003, tools/vp2_bozo_kernel.py), and battle's
+// vblank count after its 1..4 clamp (mod027 36ca38, before it is stored and multiplied into the step).
+std::optional<bool> nativeGameRateInstruction(R5900Context *ctx,Runtime *rt,uint32_t pc){
+    int base=-1;
+    switch(pc){case 0x3d625c:base=4;break;case 0x3d6f0c:case 0x3d7104:case 0x3d71a4:base=17;break;case 0x3d94f0:base=20;break;
+        case 0x36ca38:break;default:return std::nullopt;}
+    siteHits.fetch_or(base<0?2u:1u,std::memory_order_relaxed);
+    const float factor=60.f/float(runningRate.load(std::memory_order_relaxed));
+    if(base<0){if(factor!=1.f){float f;std::memcpy(&f,&ctx->fu[2],4);f*=factor;std::memcpy(&ctx->fu[2],&f,4);}return false;}
+    if(factor==1.f)return false;
+    const auto *p=rt->memory.hostPointer(ctx->r[base].uw[0]+0xa0,4);if(!p)return false;
+    float f;std::memcpy(&f,p,4);f*=factor;std::memcpy(&ctx->fu[0],&f,4);return true;   // lwc1 $f0, 0xa0(base), halved
+}
+int gameRate(){   // VP2S_GAME_RATE (tests) over the player's choice (display.ini game_rate, Graphics > Game Rate)
+    static const int env=[]{const char *v=VP2S_ENV("VP2S_GAME_RATE");return v?(std::atoi(v)==120?120:60):0;}();if(env)return env;
+    const int chosen=chosenRate.load(std::memory_order_relaxed);return chosen?chosen:60;
+}
+void setGameRate(int rate){chosenRate.store(rate==120?120:60,std::memory_order_relaxed);}
+int runningGameRate(){return runningRate.load(std::memory_order_relaxed);}
+static void applyGameRate(Runtime *rt){
+    auto *d=vp2s::nativeCast<bozo::ee::Dispatcher>(rt->services);if(!d)return;
+    const auto word=[&](uint32_t at){const auto *p=rt->memory.hostPointer(at,4);uint32_t w=0;if(p)std::memcpy(&w,p,4);return w;};
+    const uint32_t hits=siteHits.exchange(0,std::memory_order_relaxed);
+    const bool fieldLoaded=word(0x3d4f80)==0xa0e300dfu;
+    const uint32_t manager=fieldLoaded?word(0x48e048):0,camera=manager?word(manager+0x14):0;
+    const bool following=camera && (word(camera+0xa0)&0x40u);
+    const bool control=(hits&2u) || ((hits&1u) && following);
+    const int rate=gameRate()==120 && control?120:60;
+    static int traced=0;
+    // VP2S_TRACE_GAME_RATE=1: each change of the rate, of the sites that ran or of the camera's flags.
+    if(static const bool t=VP2S_ENV("VP2S_TRACE_GAME_RATE")!=nullptr;t){
+        static uint64_t last=~0ull;const uint32_t flags=camera?word(camera+0xa0):0u;const uint64_t now=uint64_t(rate)<<40|uint64_t(hits)<<32|flags;
+        if(now!=last){last=now;std::fprintf(stderr,"[vp2s:game-rate] vblank %llu: %d (sites %x camera %x)\n",(unsigned long long)d->kernel().vblankCount(),rate,hits,flags);}}
+    runningRate.store(rate,std::memory_order_relaxed);
+    const uint64_t want=uint64_t(294912000ull)*1001/(uint64_t(rate)*1000);   // the kernel's fieldCycles(rate*1000, 1001)
+    if(d->kernel().field()!=want){d->kernel().fieldRate(uint32_t(rate)*1000,1001);
+        if(rate==120 && !traced){traced=rate;std::fprintf(stderr,"[vp2s:game-rate] 120 updates a second while in control\n");}}
+    static Scaled field;
+    if(fieldLoaded){scaleFactor(rt,field,manager?manager+0xa8:0,60.f/float(rate));}else field.held=false;
+}
 bool nativeFrameInput(uint8_t *,R5900Context *ctx,Runtime *rt,uint32_t pc){
     if(pc==0x11f62c){
         if(!ctx || !rt || !rt->port)throw std::runtime_error("native game frame boundary requires its port host");
         // The original wait has completed and produced its return value.
         // Its query-only branch bypasses this site. Preserve all game state.
         unlockFieldRate(rt);
+        applyGameRate(rt);
         bozo::port::frameEnd(rt,ctx);return true;
     }
     if(pc!=0x11fb50)return false;

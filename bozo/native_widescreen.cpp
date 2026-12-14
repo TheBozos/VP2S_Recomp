@@ -1,5 +1,6 @@
 #include "native_widescreen.h"
 #include "native_pad_icons.h"
+#include "native_frame.h"
 #include <atomic>
 #include <cstdio>
 #include <cstdlib>
@@ -33,6 +34,7 @@ void loadDisplaySettings(const std::filesystem::path &file){
         const auto key=trim(line.substr(0,eq)),value=trim(line.substr(eq+1));
         if(key=="widescreen_style")stretched.store(value=="stretched",std::memory_order_relaxed);
         else if(key=="button_icons")loadButtonIconsChoice(value=="playstation"?1:value=="xbox"?2:0);
+        else if(key=="game_rate")setGameRate(value=="120"?120:60);
     }
 }
 void saveDisplaySettings(){
@@ -43,7 +45,9 @@ void saveDisplaySettings(){
          "# TV or PCSX2: the game's zoom-out, its 4:3 picture stretched to 16:9). Used while Widescreen is on.\n"
          "widescreen_style = "<<(widescreenStretched()?"stretched":"full")<<"\n"
          "# button_icons: auto (as the controller in use: an Xbox pad shows Xbox buttons), playstation or xbox.\n"
-         "button_icons = "<<(icons==1?"playstation":icons==2?"xbox":"auto")<<"\n";
+         "button_icons = "<<(icons==1?"playstation":icons==2?"xbox":"auto")<<"\n"
+         "# game_rate: the game's own updates a second, 60 (the PS2's) or 120.\n"
+         "game_rate = "<<gameRate()<<"\n";
 }
 void setWidescreenStretched(bool on){stretched.store(on,std::memory_order_relaxed);saveDisplaySettings();}
 bool widescreenRequested(){return requested.load(std::memory_order_relaxed);}

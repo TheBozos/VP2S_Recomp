@@ -1481,6 +1481,7 @@ constexpr NativeStep nativeSteps[]={
     [](uint8_t *,R5900Context *ctx,Runtime *rt,uint32_t pc)->std::optional<bool>{if(vp2s::nativeWorkStackSite(pc)){vp2s::nativeWorkStack(ctx,rt,pc);return false;}return std::nullopt;},
     [](uint8_t *ram,R5900Context *ctx,Runtime *rt,uint32_t pc)->std::optional<bool>{return vp2s::nativeFrameInput(ram,ctx,rt,pc)?std::optional(true):std::nullopt;},
     [](uint8_t *,R5900Context *ctx,Runtime *rt,uint32_t pc)->std::optional<bool>{if(pc!=0x36ca00)return std::nullopt;vp2s::nativeBattleVsyncs(ctx,rt);return false;},
+    [](uint8_t *,R5900Context *ctx,Runtime *rt,uint32_t pc)->std::optional<bool>{return vp2s::nativeGameRateInstruction(ctx,rt,pc);},
     [](uint8_t *ram,R5900Context *ctx,Runtime *rt,uint32_t pc)->std::optional<bool>{(void)ram;return vp2s::nativeFlareInstruction(ctx,rt,pc);},
     [](uint8_t *ram,R5900Context *ctx,Runtime *rt,uint32_t pc)->std::optional<bool>{(void)ram;return vp2s::nativeOcclusionInstruction(ctx,rt,pc);},
     [](uint8_t *ram,R5900Context *ctx,Runtime *rt,uint32_t pc)->std::optional<bool>{(void)ram;return vp2s::nativeChainPushInstruction(ctx,rt,pc);},
@@ -2159,12 +2160,13 @@ int main(int argc,char **argv) {
                     m.dropping=false;m.level+=added;if(!m.started && m.level>=m.target)m.started=true;}};
             else if(audio.open())host.native.onAudio=[&audio](uint64_t,const int16_t *samples,size_t count){audio.push(samples,count);};
             else std::fprintf(stderr,"[vp2s:window] no audio device: the game plays without sound\n");
-            // Frames held to 60 a second at most; a slower frame is not held.
+            // Frames held to the game rate (60, or 120: native_frame.h) at most; a slower frame is not held.
             bozo::app::FramePacer pacer;
             {auto previous=host.native.onFrame;host.native.onFrame=[previous,&pacer](uint64_t frame,const R5900Context *ctx){if(previous)previous(frame,ctx);
 #ifdef _WIN32
                 const auto paceFrom=std::chrono::steady_clock::now();profilePacing=true;
 #endif
+                pacer.setCap(uint32_t(vp2s::runningGameRate()));   // 60, or 120 in control (Graphics > Game Rate)
                 pacer.frameEnd();
 #ifdef _WIN32
                 profilePacing=false;profilePacedNs+=std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now()-paceFrom).count();

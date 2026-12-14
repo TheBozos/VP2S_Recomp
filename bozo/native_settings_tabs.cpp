@@ -1,4 +1,5 @@
 #include "native_settings_tabs.h"
+#include "native_frame.h"
 #include "native_env.h"
 #include "native_camp_cheats.h"
 #include "native_language.h"
@@ -137,6 +138,10 @@ const char *tr(const char *english){
         {"Yes","Oui","Ja","Sì","Sí"},
         {"No","Non","Nein","No","No"},
         {"Frame Rate","Fréquence d'images","Bildrate","Frequenza fotogrammi","Velocidad de fotogramas"},
+        {"Game Rate","Cadence du jeu","Spieltakt","Frequenza di gioco","Ritmo del juego"},
+        {"120: 120 game updates a second while you play.","120 : le jeu calcule 120 fois/s quand vous jouez.",
+         "120: 120 Spielschritte pro Sekunde beim Spielen.","120: 120 passi di gioco al secondo mentre giochi.",
+         "120: 120 pasos de juego por segundo al jugar."},
         {"Above 60: pictures drawn between the game's own.","Au-delà de 60 : images ajoutées entre celles du jeu.",
          "Über 60: Bilder zwischen den Spielbildern.","Oltre 60: fotogrammi tra quelli del gioco.",
          "Más de 60: imágenes entre las del juego."},
@@ -179,7 +184,7 @@ std::string languageName(const LanguageDisc &d){
 SettingsVideo current(){
     std::lock_guard l(lock);
     std::optional<SettingsVideo> now=readVideo?readVideo():std::nullopt;
-    if(now){now->japaneseVoices=voiceLanguage()=="ja";now->text=textLanguage();now->stretched=widescreenStretched();now->buttonIcons=buttonIconsChoice();}
+    if(now){now->japaneseVoices=voiceLanguage()=="ja";now->text=textLanguage();now->stretched=widescreenStretched();now->buttonIcons=buttonIconsChoice();now->gameRate=gameRate();}
     if(pending){
         if((now && *now==*pending) || std::chrono::steady_clock::now()-pendingSince>std::chrono::seconds(1))pending.reset();
         else{SettingsVideo shown=*pending;if(now)shown.sizes=now->sizes;return shown;}
@@ -197,10 +202,11 @@ void write(const SettingsVideo &v){
     if(v.japaneseVoices!=(voiceLanguage()=="ja"))setVoiceLanguage(v.japaneseVoices?"ja":"en");
     if(v.text!=textLanguage())setTextLanguage(v.text);
     if(v.buttonIcons!=buttonIconsChoice())setButtonIconsChoice(v.buttonIcons);
+    if(v.gameRate!=gameRate()){setGameRate(v.gameRate);saveDisplaySettings();}
 }
 
 // A tab's rows: what each one edits, its label, help line and choices (two columns, as many lines as they take).
-enum class Field{ScreenSize,Display,Resolution,Pause,FrameRate,AntiAliasing,TextureFilter,Voices,Text,ButtonIcons};
+enum class Field{ScreenSize,Display,Resolution,Pause,FrameRate,GameRate,AntiAliasing,TextureFilter,Voices,Text,ButtonIcons};
 struct Row{Field field;std::string label,help;std::vector<std::string> choices;};
 // The page the panel shows now, built when it is (its choice count fixed until it is built again), and the sizes its
 // Resolution row lists.
@@ -237,6 +243,7 @@ void buildPage(uint32_t tab){
         std::vector<std::string> rates;
         for(const int r:page.rates)rates.push_back(r==0?"60":r<0?tr("Monitor"):r>=kUnlimitedFrameRate?tr("Unlimited"):std::to_string(r));
         page.rows={{Field::FrameRate,tr("Frame Rate"),tr("Above 60: pictures drawn between the game's own."),rates},
+                   {Field::GameRate,tr("Game Rate"),tr("120: 120 game updates a second while you play."),{"60","120"}},
                    {Field::AntiAliasing,tr("Anti-aliasing"),tr("Smooth the edges of the 3D."),{tr("Off"),tr("On")}},
                    {Field::TextureFilter,tr("Texture Filtering"),tr("Sharper textures at a distance."),{tr("Off"),tr("On")}},
                    {Field::ButtonIcons,tr("Button Icons"),tr("Auto follows the controller in use."),{tr("Auto"),"PlayStation","Xbox"}}};
@@ -258,6 +265,7 @@ uint32_t choiceOf(const SettingsVideo &v,const Row &row){
     case Field::Pause:return v.pauseInBackground?0:1;
     case Field::FrameRate:{const auto at=std::find(page.rates.begin(),page.rates.end(),v.frameRate);
         return at==page.rates.end()?0:uint32_t(at-page.rates.begin());}
+    case Field::GameRate:return v.gameRate==120?1:0;
     case Field::AntiAliasing:return v.antiAliasing;
     case Field::TextureFilter:return v.textureFilter;
     case Field::Voices:return v.japaneseVoices;
@@ -274,6 +282,7 @@ void choose(SettingsVideo &v,const Row &row,uint32_t choice){
     case Field::Resolution:if(choice<page.sizes.size()){v.width=page.sizes[choice].first;v.height=page.sizes[choice].second;}break;
     case Field::Pause:v.pauseInBackground=choice==0;break;
     case Field::FrameRate:if(choice<page.rates.size())v.frameRate=page.rates[choice];break;
+    case Field::GameRate:v.gameRate=choice==1?120:60;break;
     case Field::AntiAliasing:v.antiAliasing=choice==1;break;
     case Field::TextureFilter:v.textureFilter=choice==1;break;
     case Field::Voices:v.japaneseVoices=choice==1;break;
@@ -285,7 +294,7 @@ SettingsVideo defaults(SettingsVideo v,uint32_t tab){
     const SettingsVideo d;
     if(tab==kVideoTab){v.widescreen=d.widescreen;v.stretched=d.stretched;v.display=d.display;v.width=d.width;v.height=d.height;v.pauseInBackground=d.pauseInBackground;}
     else if(tab==kLanguageTab){v.japaneseVoices=d.japaneseVoices;v.text=d.text;}
-    else{v.frameRate=d.frameRate;v.antiAliasing=d.antiAliasing;v.textureFilter=d.textureFilter;v.buttonIcons=d.buttonIcons;}
+    else{v.frameRate=d.frameRate;v.gameRate=d.gameRate;v.antiAliasing=d.antiAliasing;v.textureFilter=d.textureFilter;v.buttonIcons=d.buttonIcons;}
     return v;
 }
 

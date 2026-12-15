@@ -169,6 +169,13 @@ void runMode(Runtime *rt,uint32_t campObject){
         featherToCard(rt,campObject,word(rt,camp::kEinCursor));showHelp(rt,campObject);put(rt,campObject+0xe0,1);
         return;
     }
+    if((pressed&confirm) && (entry==camp::kCopyRow || entry==camp::kRemoveCopiesRow)){
+        // Party copies: the first party member (the square) copied into the first free record (a reserve member the
+        // game's Party > Configure page places), or every copy taken out. The buzzer when nothing could be done.
+        const bool done=entry==camp::kCopyRow?party::copyRosterMember(rt,0,-1)>=0:party::removeRosterCopies(rt)>0;
+        showHelp(rt,campObject);put(rt,campObject+0xe0,done?1:3);
+        return;
+    }
     if(pressed&confirm){
         camp::confirmRow(entry);
         refreshText(rt,menu+camp::kEntries+(cursor-1)*camp::kEntrySize+camp::kEntryText);
@@ -257,7 +264,7 @@ bool joined(Runtime *rt,int id){
     }
     return false;
 }
-constexpr unsigned kFirstSwitch=6;
+constexpr unsigned kFirstSwitch=8;
 unsigned entries(){return kFirstSwitch+unsigned(nativeCheatSwitches().size())+1;}
 unsigned einherjarEntry(){return entries()-1;}
 std::string rowLabel(unsigned row,Runtime *rt){
@@ -272,6 +279,8 @@ std::string rowLabel(unsigned row,Runtime *rt){
     case 3:return "Money Max";
     case 4:return c.alwaysDrop?"Drops 100%":"Drops Off";
     case 5:return c.itemsAt90?"Items x90 On":"Items x90 Off";
+    case kCopyRow:return "Copy Leader";
+    case kRemoveCopiesRow:return "Remove Copies";
     default:return "Einherjar";
     }
 }
@@ -284,6 +293,8 @@ std::string rowHelp(unsigned row){
     case 3:return "Set money to 99999999.";
     case 4:return "Battle items always drop.";
     case 5:return "Items you own stay at 90.";
+    case kCopyRow:return "Copy the first party member.";
+    case kRemoveCopiesRow:return "Remove every party copy.";
     default:return "Add einherjar to the party.";   // help lines stay short: the help element's glyphs are bounded
     }
 }

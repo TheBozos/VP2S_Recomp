@@ -2352,6 +2352,31 @@ int main(int argc,char **argv) {
                 group(false);
                 ui::heading("Graphics");
                 group(true);
+                // Party copies: the same character more than once in the battle party (native_cheats.h, copyMember).
+                ui::heading("Party copies");
+                if(!cheats.rosterKnown)ImGui::TextDisabled("The party is not loaded yet.");
+                else{
+                    static int from=0,slot=0;static constexpr const char *kSlots[]={"Reserve","Square","Cross","Triangle","Circle"};
+                    std::vector<std::string> members;std::vector<int> records;
+                    for(unsigned k=0;k<vp2s::NativeCheats::kRoster;++k)if(const int id=cheats.rosterIds[k]){
+                        const char *name=vp2s::party::characterName(id);
+                        members.push_back(std::format("{}{}",*name?name:std::format("Character {}",id).c_str(),k<vp2s::party::kBattlePartySize?" (party)":""));
+                        records.push_back(int(k));}
+                    std::vector<const char *> labels;for(const auto &m:members)labels.push_back(m.c_str());
+                    from=std::clamp(from,0,std::max(0,int(labels.size())-1));
+                    if(!labels.empty())ui::choiceRow("Character","The member to copy: the copy has its own HP, EXP, equipment.",&from,labels.data(),int(labels.size()));
+                    ui::choiceRow("Place the copy","A party slot (the one there goes to the reserve), or the reserve: Party > Configure.",&slot,kSlots,5);
+                    unsigned copies=0;
+                    for(unsigned k=1;k<vp2s::NativeCheats::kRoster;++k)if(const int id=cheats.rosterIds[k])
+                        for(unsigned j=0;j<k;++j)if(cheats.rosterIds[j]==id){++copies;break;}
+                    ui::beginRow("Copies",std::format("{} in the roster. Not in battle.",copies).c_str());
+                    ImGui::BeginDisabled(records.empty());
+                    if(ImGui::Button("Copy")){cheats.copySlot=slot-1;cheats.copyMember=records[size_t(from)];}
+                    ImGui::EndDisabled();
+                    ImGui::SameLine();ImGui::BeginDisabled(!copies);if(ImGui::Button("Remove copies"))cheats.removeCopies=true;ImGui::EndDisabled();
+                    const int result=cheats.copyResult;if(result<0){ImGui::SameLine();ImGui::TextDisabled("refused (battle, or roster full)");}
+                    ui::endRow(false);
+                }
                 ui::heading("Items and money");
                 toggle("90 of every item you own","Key items left alone; items that stack to 1 stay at 1.",cheats.itemsAt90);
                 {static int wanted=99999999;const auto money=cheats.money.load();

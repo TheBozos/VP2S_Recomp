@@ -66,6 +66,20 @@ struct NativeCheats {
     std::atomic<bool> weaponMods{false};       // Trulio's changes to Ether Laser, the Ether set, Angel Slayer, Gungnir, Bloody Murder
     // Graphics switches (issue #6, also pnach codes): off removes that effect.
     std::atomic<bool> noAliciaShadow{false},noShadows{false},noSkyBloom{false},noSun{false},noOverlay{false},noForestFilter{false},noFoliageShadows{false};
+    // Party copies (user 2026-12-15: four Alicias in one battle party). The battle party is the roster's records 0..3
+    // (save block 2, 36 records of 0x140; the game's Party > Configure page swaps records), so a copy is a second record
+    // of the same character: its own HP, EXP, levels, equipment and statuses. Requests, applied between frames:
+    // copyMember (a roster index) is copied into the first free record, then swapped into party slot copySlot (0..3, the
+    // square / cross / triangle / circle positions) unless it is -1; removeCopies takes out every record whose character
+    // an earlier record already has. Refused in battle. The battle's own duplicate check (a hang) is passed by
+    // nativeCheatSiteInstruction (mod028 3af1e8).
+    std::atomic<int> copyMember{-1},copySlot{-1};
+    std::atomic<bool> removeCopies{false};
+    std::atomic<int> copyResult{0};            // the last request's outcome for the panel: 1 done, -1 refused, 0 none
+    // Read each frame for the panel: the roster's character ids (0: an empty record).
+    static constexpr unsigned kRoster=36;
+    std::array<std::atomic<uint16_t>,kRoster> rosterIds{};
+    std::atomic<bool> rosterKnown{false};
     // Items: a request (id, count; -1 none) and, read each frame, the count held of every item id.
     static constexpr unsigned kItems=0x2ef;
     std::atomic<int> giveItem{-1},giveCount{0};
@@ -92,6 +106,28 @@ constexpr uint32_t kInventory=0x35ec18,kItemTable=0x35ec08;
 // 14, 25, 14, 0.
 constexpr uint32_t kSoulCrushGauge=0x12,kSoulCrushKey=0xe51f,kSoulCrushPerPoint=325,kSoulCrushOwner=0x36d880;
 constexpr uint32_t kBattleClass=0x16f7a0,kBattleSearchFrom=0xc000,kBattleSearchTo=0xd800,kPartySlots=0x44,kUnitRecord=0x818;
+// The roster: save block 2 (the block table at 1d3690: 16 pointers, their ids at +40), 36 records of 0x140; the
+// character id of a record is (lh +0 ^ 3f97) ^ ((+1c & 7fff) ^ 3b9a), 0 for an empty record. The battle party is
+// records 0..3, in the order of the attack buttons (square, cross, triangle, circle).
+constexpr uint32_t kBlockTable=0x1d3690,kRosterBlock=2,kRecordSize=0x140,kBattlePartySize=4;
+constexpr uint16_t kIdKey=0x3f97,kIdSaltKey=0x3b9a;
+// The battle's duplicate check (mod028 3af188..3af224, at battle start): party members t5 and a2 with the same id
+// (a3 == v1 after `xor v1, a1, v1` at 3af1e8) end in an endless loop at 3af1f8.
+constexpr uint32_t kDuplicateCheckSite=0x3af1e8,kDuplicateCheckWord=0x00a31826;
+// The battle's banter pick (mod028 3b9d30..3b9e9c, the 51 two-character rows at 50ecf0): a row qualifies when s4, the
+// party members (ids at s1, s5 of them) matching either of its characters, is 2 or more (`slti t3, s4, 2` at 3b9dd0).
+// Copies of one character made every row of that character qualify; the builder then found no speaker, left the task's
+// count (+1c) unset and the task read past its 8 units (a stop at 36dca8). With copies in the party it counts the row's
+// characters present instead, as the game does for a party of different characters.
+constexpr uint32_t kBanterSite=0x3b9dd0,kBanterWord=0x2a8b0002;
+uint32_t rosterBase(Runtime *);   // 0 when the roster is not loaded
+int rosterId(Runtime *,uint32_t record);
+// The copy's record index, or -1 (no roster, in battle, an empty source, no free record).
+int copyRosterMember(Runtime *,unsigned from,int slot);
+// How many copies were taken out (the roster closed up behind each, an empty record last).
+unsigned removeRosterCopies(Runtime *);
+// The character's name (story characters 1..15, einherjar 30..69), "" when unknown.
+const char *characterName(int id);
 }
 // At each frame's end (the game's thread, between frames): live party members in battle back to full HP, and a
 // money request applied.

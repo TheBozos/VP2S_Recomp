@@ -149,6 +149,39 @@ int main(){try{
      check(x.r[3].ud[0]==0x1235,"menu: the cooldown check never matches");cheats.menuAlways=false;
      put(rt,0x405e18,0);cheats.infiniteAp=true;check(vp2s::nativeCheatSiteInstruction(&x,&rt,0x405e18)==false,"another overlay's code untouched");cheats.infiniteAp=false;
      check(!vp2s::nativeCheatSiteInstruction(&x,&rt,0x405e1c).has_value(),"other addresses not claimed");}
+    // Party copies: a roster (save block 2 at 1d3690 + 4, id 2 at +44) of Alicia (0x0b), Rufus (3) and empty records.
+    // A copy is the whole record in the first free one, or swapped into a party slot; removing closes the roster up.
+    {constexpr uint32_t roster=0x6a0000;put(rt,0x1d3690+0x44,2);put(rt,0x5a0000,0);put(rt,0x1d3694,roster);   // no battle running
+     auto setId=[&](uint32_t r,uint16_t id,uint32_t salt){put(rt,r+0x1c,salt);const uint16_t raw=uint16_t(id^((salt&0x7fff)^kIdSaltKey)^kIdKey);std::memcpy(rt.memory.hostPointer(r,2),&raw,2);};
+     for(uint32_t k=0;k<36;++k){std::memset(rt.memory.hostPointer(roster+k*0x140,0x140),int(k+1),0x140);setId(roster+k*0x140,0,0x1000+k);}
+     member(rt,roster,208,208,3851,0);setId(roster,0x0b,0x3ef25439);put(rt,roster+0x18,hpCheck(rt,roster));put(rt,roster+0x14,flagsCheck(rt,roster));
+     setId(roster+0x140,3,0x2222);
+     auto id=[&](unsigned k){return vp2s::party::rosterId(&rt,roster+k*0x140);};
+     check(vp2s::party::rosterBase(&rt)==roster && id(0)==0x0b && id(1)==3 && id(2)==0,"roster read");
+     check(vp2s::party::copyRosterMember(&rt,0,-1)==2 && id(2)==0x0b && !std::memcmp(rt.memory.hostPointer(roster,0x140),rt.memory.hostPointer(roster+0x280,0x140),0x140),"copy to the reserve");
+     check(hpCheck(rt,roster+0x280)==word(rt,roster+0x298) && flagsCheck(rt,roster+0x280)==word(rt,roster+0x294),"the copy's checksums hold");
+     check(vp2s::party::copyRosterMember(&rt,0,1)==1 && id(1)==0x0b && id(3)==3,"copy into the cross slot: Rufus to the reserve");
+     check(vp2s::party::copyRosterMember(&rt,5,-1)==-1 && vp2s::party::copyRosterMember(&rt,0,4)==-1,"an empty record or a bad slot refused");
+     const std::vector<uint8_t> last(rt.memory.flat()+roster+35*0x140,rt.memory.flat()+roster+36*0x140);
+     check(vp2s::party::removeRosterCopies(&rt)==2 && id(0)==0x0b && id(1)==3 && id(2)==0 && id(3)==0,"copies removed, the roster closed up");
+     check(!std::memcmp(rt.memory.flat()+roster+33*0x140,last.data(),0x140) && id(34)==0 && id(35)==0,"empty records follow");
+     // In battle (the battle class found in the scene) nothing is copied or removed.
+     put(rt,0x5a0000,kBattleClass);check(vp2s::party::copyRosterMember(&rt,0,-1)==-1 && id(2)==0,"no copy in battle");}
+    // The battle's duplicate check: different ids pass as compiled; equal ids read as different; another overlay's code alone.
+    {R5900Context x{};put(rt,kDuplicateCheckSite,kDuplicateCheckWord);
+     x.r[5].ud[0]=0x1234;x.r[3].ud[0]=0x1234^0x0b;x.r[7].ud[0]=3;
+     check(vp2s::nativeCheatSiteInstruction(&x,&rt,kDuplicateCheckSite)==true && x.r[3].ud[0]==0x0b,"different ids: the xor as compiled");
+     x.r[3].ud[0]=0x1234^0x0b;x.r[7].ud[0]=0x0b;vp2s::nativeCheatSiteInstruction(&x,&rt,kDuplicateCheckSite);check(x.r[3].ud[0]!=x.r[7].ud[0],"same id: no endless loop");
+     put(rt,kDuplicateCheckSite,0);check(vp2s::nativeCheatSiteInstruction(&x,&rt,kDuplicateCheckSite)==false,"another overlay's code untouched");}
+    // The banter pick: a party of different characters runs the game's own test; with copies a row qualifies only when
+    // both of its characters are in the party.
+    {R5900Context x{};put(rt,kBanterSite,kBanterWord);constexpr uint32_t row=0x6c0000,ids=0x6c0100;
+     put(rt,row,0x0003000b);x.r[6].ud[0]=row;x.r[17].ud[0]=ids;x.r[21].ud[0]=4;
+     for(uint32_t k=0;k<4;++k)put(rt,ids+4*k,k?0x20+k:0x0b);
+     check(vp2s::nativeCheatSiteInstruction(&x,&rt,kBanterSite)==false,"different characters: the game's test");
+     for(uint32_t k=0;k<4;++k)put(rt,ids+4*k,0x0b);x.r[11].ud[0]=7;
+     check(vp2s::nativeCheatSiteInstruction(&x,&rt,kBanterSite)==true && x.r[11].ud[0]==1,"four Alicias: the Alicia-Rufus row does not qualify");
+     put(rt,ids+4,3);check(vp2s::nativeCheatSiteInstruction(&x,&rt,kBanterSite)==true && x.r[11].ud[0]==0,"with Rufus it does");}
     std::printf("cheats: health, weak enemies, money, items and EXP keep the game's checksums; nothing written with cheats off\n");
     return 0;
 }catch(const std::exception &e){std::fprintf(stderr,"%s\n",e.what());return 1;}}

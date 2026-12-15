@@ -59,6 +59,8 @@ NativeCheats &nativeCheats(){
         // Issue #6 switches, VP2S_CHEAT_SITES=infiniteAp,noSun,...
         if(const char *v=VP2S_ENV("VP2S_CHEAT_SITES")){const std::string list=std::string(",")+v+",";
             for(const auto &sw:nativeCheatSwitches())if(list.find(std::string(",")+sw.name+",")!=std::string::npos)cheats.*(sw.flag)=true;}
+        // Party copies for tests: VP2S_CHEAT_COPY=<from>:<slot>[,...] (roster index, party slot 0..3 or -1 for the
+        // reserve), applied one per frame once the roster is loaded (copyRequests()).
         if(const char *v=VP2S_ENV("VP2S_CHEAT_GIVE")){char *end=nullptr;cheats.giveItem=int(std::strtol(v,&end,0));
             cheats.giveCount=end && *end==':'?int(std::strtol(end+1,nullptr,0)):99;}
         return true;}();
@@ -239,6 +241,36 @@ void setReg(R5900Context *c,unsigned r,int64_t v){c->r[r].ud[0]=uint64_t(v);}
 int64_t reg(const R5900Context *c,unsigned r){return int64_t(c->r[r].ud[0]);}
 }
 std::optional<bool> nativeCheatSiteInstruction(R5900Context *c,Runtime *rt,uint32_t pc){
+    if(pc==party::kDuplicateCheckSite){
+        // The battle's duplicate check: `xor v1, a1, v1` gives member a2's id, which the `bne a3, v1` after it compares
+        // with member t5's; equal, the game loops forever (3af1f8). Party copies are the same character on purpose, so the
+        // ids read as different. Only copies make two party records with one id: the normal game never reaches it, and a
+        // save with copies still starts its battles when the panel's cheats are off (they are not saved).
+        if(!c || !rt)throw std::runtime_error("native duplicate check site has no CPU record");
+        uint32_t instruction=0;
+        if(!readWord(rt,pc,instruction) || instruction!=party::kDuplicateCheckWord)return false;   // another overlay's code
+        const uint64_t id=c->r[5].ud[0]^c->r[3].ud[0];
+        if(id!=c->r[7].ud[0]){c->r[3].ud[0]=id;return true;}
+        static std::atomic<bool> told{false};
+        if(!told.exchange(true))std::fprintf(stderr,"[vp2s:cheats] party copies: the battle's duplicate check passed (id %x)\n",unsigned(id&0xffff));
+        c->r[3].ud[0]=id^0x10000;   // above the 16-bit ids: never equal
+        return true;
+    }
+    if(pc==party::kBanterSite){
+        if(!c || !rt)throw std::runtime_error("native banter site has no CPU record");
+        uint32_t instruction=0;
+        if(!readWord(rt,pc,instruction) || instruction!=party::kBanterWord)return false;
+        const uint32_t row=c->r[6].uw[0],ids=c->r[17].uw[0];const int64_t members=c->r[21].sd[0];
+        if(members<=0 || members>8)return false;
+        uint32_t party[8];for(int64_t k=0;k<members;++k)if(!readWord(rt,ids+4*uint32_t(k),party[k]))return false;
+        bool copies=false;for(int64_t k=1;k<members && !copies;++k)for(int64_t j=0;j<k;++j)if(party[j]==party[k]){copies=true;break;}
+        if(!copies)return false;   // a party of different characters: the game's own count
+        const auto *p=rt->memory.hostPointer(row,4);if(!p)return false;
+        uint16_t who[2];std::memcpy(who,p,4);int present=0;
+        for(int i=0;i<2;++i){if(i==1 && who[1]==who[0])break;for(int64_t k=0;k<members;++k)if(party[k]==who[i]){++present;break;}}
+        c->r[11].ud[0]=present<2?1:0;
+        return true;
+    }
     const CheatSite *site=nullptr;
     for(const auto &s:kCheatSites)if(s.pc==pc){site=&s;break;}
     if(!site)return std::nullopt;
@@ -303,6 +335,100 @@ static uint32_t battleSlot(Runtime *rt){
     for(uint32_t at=scene+party::kBattleSearchFrom;at<scene+party::kBattleSearchTo;at+=4)
         if(readWord(rt,at,object) && object>=0x100000 && object<0x2000000 && readWord(rt,object,vtable) && vtable==party::kBattleClass)return at;
     return 0;
+}
+// Party copies (user 2026-12-15: "4 Alicias in the same battle party"). The battle party is roster records 0..3 and the
+// game's Party > Configure page swaps whole records, so a copy is a whole record copied into a free one: it carries its
+// own anti-cheat salts (+1c, +30) and checksums, so it is valid as it stands, and from then on it keeps its own HP, EXP,
+// levels, equipment and statuses. The game's own checks found by RAM experiments (user save, 4 copies of Alicia):
+// only the battle's duplicate check at mod028 3af1e8 stops on them (an endless loop at 3af1f8); everything the copies
+// share is what the game keys by character id (model, portrait, voice, Soul Crush data).
+namespace party {
+uint32_t rosterBase(Runtime *rt){
+    for(uint32_t i=0;i<16;++i){uint32_t id,first;
+        if(!readWord(rt,kBlockTable+0x40+4*i,id) || id!=kRosterBlock)continue;
+        if(!readWord(rt,kBlockTable+4*i,first) || first<0x100000 || first+kRecordSize*NativeCheats::kRoster>0x2000000)return 0;
+        return first;}
+    return 0;
+}
+int rosterId(Runtime *rt,uint32_t record){
+    uint32_t salt;const auto *p=rt->memory.hostPointer(record,2);if(!p || !readWord(rt,record+0x1c,salt))return 0;
+    int16_t raw;std::memcpy(&raw,p,2);
+    return int(uint16_t((uint16_t(raw)^kIdKey)^((salt&0x7fff)^kIdSaltKey)));
+}
+static void swapRecords(Runtime *rt,uint32_t a,uint32_t b){
+    auto *x=rt->memory.hostPointer(a,kRecordSize);auto *y=rt->memory.hostPointer(b,kRecordSize);
+    if(!x || !y || a==b)return;
+    std::array<uint8_t,kRecordSize> t;std::memcpy(t.data(),x,kRecordSize);std::memcpy(x,y,kRecordSize);std::memcpy(y,t.data(),kRecordSize);
+}
+int copyRosterMember(Runtime *rt,unsigned from,int slot){
+    const uint32_t base=rosterBase(rt);
+    if(!base || battleSlot(rt) || from>=NativeCheats::kRoster || slot>=int(kBattlePartySize))return -1;
+    const uint32_t source=base+from*kRecordSize;const int id=rosterId(rt,source);
+    if(id<=0)return -1;
+    int free=-1;for(unsigned k=0;k<NativeCheats::kRoster;++k)if(!rosterId(rt,base+k*kRecordSize)){free=int(k);break;}
+    if(free<0)return -1;
+    const uint32_t copy=base+uint32_t(free)*kRecordSize;
+    std::memcpy(rt->memory.hostPointer(copy,kRecordSize),rt->memory.hostPointer(source,kRecordSize),kRecordSize);
+    // Into a party slot: the record there goes where the copy was, as the Configure page swaps them.
+    int at=free;
+    if(slot>=0 && slot<free){swapRecords(rt,base+uint32_t(slot)*kRecordSize,copy);at=slot;}
+    std::fprintf(stderr,"[vp2s:cheats] party copy: %s (record %u) copied to record %d\n",characterName(id),from,at);
+    return at;
+}
+unsigned removeRosterCopies(Runtime *rt){
+    const uint32_t base=rosterBase(rt);
+    if(!base || battleSlot(rt))return 0;
+    // An empty record's image for the end of the roster: the first empty one there is (or the removed record with its
+    // id rewritten to 0 when the roster is full).
+    unsigned removed=0;
+    for(unsigned k=1;k<NativeCheats::kRoster;){
+        const int id=rosterId(rt,base+k*kRecordSize);bool copy=false;
+        if(id)for(unsigned j=0;j<k && !copy;++j)copy=rosterId(rt,base+j*kRecordSize)==id;
+        if(!copy){++k;continue;}
+        std::array<uint8_t,kRecordSize> empty;bool found=false;
+        for(unsigned e=0;e<NativeCheats::kRoster && !found;++e)
+            if(!rosterId(rt,base+e*kRecordSize)){std::memcpy(empty.data(),rt->memory.hostPointer(base+e*kRecordSize,kRecordSize),kRecordSize);found=true;}
+        if(!found){std::memcpy(empty.data(),rt->memory.hostPointer(base+k*kRecordSize,kRecordSize),kRecordSize);
+            uint32_t salt;std::memcpy(&salt,empty.data()+0x1c,4);const uint16_t raw=uint16_t((salt&0x7fff)^kIdSaltKey^kIdKey);std::memcpy(empty.data(),&raw,2);}
+        auto *at=rt->memory.hostPointer(base+k*kRecordSize,kRecordSize*(NativeCheats::kRoster-k));
+        std::memmove(at,at+kRecordSize,size_t(kRecordSize)*(NativeCheats::kRoster-k-1));
+        std::memcpy(rt->memory.hostPointer(base+(NativeCheats::kRoster-1)*kRecordSize,kRecordSize),empty.data(),kRecordSize);
+        std::fprintf(stderr,"[vp2s:cheats] party copy removed: %s (record %u)\n",characterName(id),k);
+        ++removed;
+    }
+    return removed;
+}
+// Names: the camp message bank (008af3c010): story characters at message id + 0x0d (1 Silmeria .. 15 Heimdall),
+// einherjar at id + 0x43 (30 Lwyn .. 69 Woltar).
+const char *characterName(int id){
+    static constexpr const char *story[]={"","Silmeria","Brahms","Rufus","Lezard","Arngrim","Dylan","Leone","Hrist","Lenneth","Valkyrie",
+        "Alicia","Alicia","Freya","Ull","Heimdall"};
+    static constexpr const char *einherjar[]={"Lwyn","Jessica","Richelle","Fraudir","Celes","Crescent","Sylphide","Tyrith","Circe",
+        "Rasheeka","Falx","Gerald","Guilm","Roland","Ehlen","Adonis","Aaron","Dyn","Kraad","Zunde","Atrasia","Phyress","Chrystie","Sha-kon",
+        "Lylia","Lydia","Sophalla","Millidia","Arcana","Ehrde","Mithra","Aegis","Psoron","Khanon","Farant","Xehnon","Alm","Seluvia","Masato","Woltar"};
+    if(id>0 && id<int(std::size(story)))return story[id];
+    if(id>=30 && id<=69)return einherjar[id-30];
+    return "";
+}
+}
+// The panel's roster and the copy requests (the panel's buttons, VP2S_CHEAT_COPY for tests), between frames.
+static void applyCopies(Runtime *rt){
+    auto &cheats=nativeCheats();
+    const uint32_t base=party::rosterBase(rt);
+    cheats.rosterKnown=base!=0;
+    for(unsigned k=0;k<NativeCheats::kRoster;++k)cheats.rosterIds[k]=base?uint16_t(party::rosterId(rt,base+k*party::kRecordSize)):0;
+    if(!base)return;
+    static std::vector<std::pair<int,int>> tests=[]{std::vector<std::pair<int,int>> v;
+        if(const char *list=VP2S_ENV("VP2S_CHEAT_COPY")){std::string s(list);size_t at=0;
+            while(at<s.size()){const size_t end=std::min(s.find(',',at),s.size());const std::string item=s.substr(at,end-at);
+                const size_t colon=item.find(':');
+                v.push_back({std::atoi(item.c_str()),colon==std::string::npos?-1:std::atoi(item.c_str()+colon+1)});at=end+1;}}
+        return v;}();
+    if(!tests.empty() && !battleSlot(rt)){const auto [from,slot]=tests.front();tests.erase(tests.begin());
+        if(party::copyRosterMember(rt,unsigned(from),slot)<0)std::fprintf(stderr,"[vp2s:cheats] party copy of record %d refused\n",from);}
+    if(const int from=cheats.copyMember.exchange(-1);from>=0)
+        cheats.copyResult=party::copyRosterMember(rt,unsigned(from),cheats.copySlot.exchange(-1))>=0?1:-1;
+    if(cheats.removeCopies.exchange(false))cheats.copyResult=party::removeRosterCopies(rt)?1:-1;
 }
 // Weak enemies: each enemy unit in the combatant table (the battle's +44..+60) whose record (+818) is a live
 // enemy (kind 2, valid HP checksum, not fallen) drops to 1 HP, its checksum rewritten as the HP setter does.
@@ -384,7 +510,7 @@ static void applyFloat(Runtime *rt){
 void applyNativeCheats(Runtime *rt){
     if(!rt)return;
     applyWeaponMods(rt);applyFloat(rt);
-    applyMoney(rt);applyItems(rt);applyCampCheatsTable(rt);
+    applyMoney(rt);applyItems(rt);applyCampCheatsTable(rt);applyCopies(rt);
     if(nativeCheats().defeatEnemies)weakenEnemies(rt,0);
     else if(nativeCheats().weakEnemies)weakenEnemies(rt,1);
     // Diagnostic only (VP2S_BOZO_TRACE_PARTY_FLAGS=1): each party battle record's flags (+62 ^ a9c3) and HP when they change.

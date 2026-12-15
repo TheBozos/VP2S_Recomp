@@ -5,6 +5,17 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- Party copies (F2 > Cheats > Party copies, and Copy Leader / Remove Copies in the camp menu's Cheats entry): the same
+  character more than once in the battle party, four Alicias for example. A copy is a whole copy of the member's roster
+  record, so it keeps its own HP, EXP, level, equipment and status from then on; what the game looks up by character
+  (model, portrait, voice) is the same for all copies. F2 places the copy in a party slot or among the reserves; the
+  camp row puts a copy of the leader among the reserves, for Party > Configure. The game stops a battle that holds one
+  character twice (an endless loop at its start) and its party banter looked for two speakers it could not find: both
+  are native now and only act when the party holds a copy. A save made with copies loads with them. A copy starts with
+  the equipment of the member copied, so unequipping copies can give extra items. Remove Copies takes every copy out of
+  the roster (refused in battle).
+
 ## [0.1.6] - 2026-12-15
 
 ### Added

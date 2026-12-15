@@ -36,8 +36,11 @@ constexpr uint32_t kSealFirstLabel=0xa;                // layout row 0's first l
 constexpr uint32_t kMap=0x82000,kCampSlot=0x82010,kCursor=0x82014,kRow=0x82018,kLabel=0x82030,kHelp=0x82050;
 constexpr uint32_t kSealMapCopy=0x82200,kScrolled=0x82210;   // the scrolled list's map ([1..9] or [2..10]) and state
 constexpr uint32_t kListScroll=0x82220;                     // the Cheats list's first entry shown (0..entries() - kRows)
-// The Cheats list's entries: the first six, the issue #6 switches (nativeCheatSwitches()), then Einherjar. Label and
-// help line for the current cheat values; Confirm on an entry.
+// The Cheats list's entries: the first six, the party copy actions (kCopyRow: the first party member copied into a
+// free roster record, placed with the game's Party > Configure; kRemoveCopiesRow: every copy out, NativeCheats), the
+// issue #6 switches (nativeCheatSwitches()), then Einherjar. Label and help line for the current cheat values; Confirm
+// on an entry.
+constexpr unsigned kCopyRow=6,kRemoveCopiesRow=7;
 unsigned entries();
 std::string rowLabel(unsigned entry,Runtime *rt=nullptr);
 std::string rowHelp(unsigned entry);

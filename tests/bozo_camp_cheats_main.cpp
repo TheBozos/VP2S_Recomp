@@ -87,11 +87,13 @@ int main(){try{
     confirmRow(4);confirmRow(5);check(!cheats.alwaysDrop && !cheats.itemsAt90 && rowLabel(4)=="Drops Off" && rowHelp(5)=="Items you own stay at 90.","and off");
     // The Einherjar row opens its list (variant 12, mode 0x21): nine names from Lwyn, Down past the ninth scrolls, Confirm
     // queues the game's own join (the row reads "joins"), a character in the roster reads "joined", Cancel goes back.
-    check(rowLabel(einherjarEntry(),&rt)=="Einherjar" && einherjarEntry()==entries()-1 && entries()==7+vp2s::nativeCheatSwitches().size(),"Einherjar row label");
-    // Issue #6: the switches follow the first six entries; a "no..." switch reads Off while on.
-    cheats.infiniteAp=false;check(rowLabel(6)=="Inf AP Off" && rowHelp(6)=="AP never runs out in battle.","switch row off");
-    confirmRow(6);check(cheats.infiniteAp && rowLabel(6)=="Inf AP On","confirm turns it on");confirmRow(6);check(!cheats.infiniteAp,"and off");
-    {unsigned sun=0;for(unsigned k=0;k<vp2s::nativeCheatSwitches().size();++k)if(std::string(vp2s::nativeCheatSwitches()[k].name)=="noSun")sun=6+k;
+    check(rowLabel(einherjarEntry(),&rt)=="Einherjar" && einherjarEntry()==entries()-1 && entries()==9+vp2s::nativeCheatSwitches().size(),"Einherjar row label");
+    // Party copies: two action rows after the first six (Confirm acts in runMode, confirmRow leaves every cheat alone).
+    check(rowLabel(kCopyRow)=="Copy Leader" && rowLabel(kRemoveCopiesRow)=="Remove Copies" && rowHelp(kCopyRow)=="Copy the first party member.","copy rows");
+    // Issue #6: the switches follow the first eight entries; a "no..." switch reads Off while on.
+    cheats.infiniteAp=false;check(rowLabel(8)=="Inf AP Off" && rowHelp(8)=="AP never runs out in battle.","switch row off");
+    confirmRow(8);check(cheats.infiniteAp && rowLabel(8)=="Inf AP On","confirm turns it on");confirmRow(8);check(!cheats.infiniteAp,"and off");
+    {unsigned sun=0;for(unsigned k=0;k<vp2s::nativeCheatSwitches().size();++k)if(std::string(vp2s::nativeCheatSwitches()[k].name)=="noSun")sun=8+k;
      check(rowLabel(sun)=="Sun On","the sun shown");confirmRow(sun);check(cheats.noSun && rowLabel(sun)=="Sun Off","hidden");confirmRow(sun);}
     // Down past the ninth row scrolls the list; from the last entry Down wraps to the first; Up from the first to the last.
     {put(rt,campObject+0xd0,kMode);put(rt,menu+0x2088,kVariant);put(rt,kCursor,1);put(rt,kListScroll,0);put16(rt,campObject+0x122,0);

@@ -5,6 +5,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.1.6] - 2026-12-15
+
 ### Added
 - Frame rates above 60: Settings > Graphics > Frame Rate offers 60, Monitor, 120, 144, 240 and Unlimited (F2 > Video
   too). 120, 144, 240 and Unlimited run without vsync, so they are not tied to the monitor's refresh. The game still
@@ -19,9 +21,6 @@ and versions follow [Semantic Versioning](https://semver.org/).
   see every step.
 
 ### Fixed
-- At frame rates above 60, a shadow flickered over Alicia's face (and any model drawn before a character's shadow)
-  while she moved: the face was drawn between the two game frames, but the part the shadow must leave alone stayed
-  where the older frame had it.
 - With text or voices from another disc (Settings > Language), the game stopped for 2 to 4 seconds at the first map
   after loading a saved state: the other disc's text and voice banks were laid in then, on the game's thread. They
   are now prepared in the background from the start.
@@ -170,7 +169,8 @@ decryption key included.
 - The function maps the recompiler needs are in the repository (`recomp/maps`), so no Ghidra or other analysis tool is
   needed on the player's PC; the battle core modules (27 and 28) are now read from the disc too.
 
-[Unreleased]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.5...HEAD
+[Unreleased]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.6...HEAD
+[0.1.6]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.5...v0.1.6
 [0.1.5]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.4...v0.1.5
 [0.1.4]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.3...v0.1.4
 [0.1.3]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.2...v0.1.3

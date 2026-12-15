@@ -78,3 +78,7 @@ reviews the draft and publishes it.
 - 0.1.5 (2026-12-14, tag v0.1.5 at 0da1513, branch release/0.1.5 from v0.1.4): hotfix only, the black screen at start
   (input lock taken twice by the button icons' check, visible windows only). Checked by an update over the 0.1.4
   install and a VISIBLE window boot of its build (the offscreen self-test cannot see a visible-window-only path).
+- 0.1.6 (2026-12-15, draft from ce6ebac): frame rates above 60, Game Rate 120, French battle interface and French state
+  loads, no pause after a state load with another disc's text. Checked by an update over the 0.1.5 install, a VISIBLE
+  boot of that build at 120, and the launcher self-test on a fresh unzip under an accented path. WSL refused to start
+  while the PC had 11.7 GB free (it asks for half the RAM): the Linux archive was added after.

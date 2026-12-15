@@ -9,6 +9,7 @@
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
+#include <cstdlib>
 #include <cstring>
 #include <mutex>
 #include <stdexcept>
@@ -207,16 +208,22 @@ struct Row{Field field;std::string label,help;std::vector<std::string> choices;}
 struct Page{uint32_t tab=0;std::vector<Row> rows;std::vector<std::pair<int,int>> sizes;std::vector<std::string> texts;std::vector<int> rates;};
 Page page;
 
-// The Resolution row's sizes: the window's offered sizes of the picture's shape (4:3, or 16:9 with Widescreen), the six
-// largest, with the size set now always among them.
+// The Resolution row's sizes: the window's offered sizes of the picture's shape (4:3, or 16:9 with Widescreen), the
+// largest that fit the panel (its 13 choices less the Video page's other rows' 8: five), with the size set now always
+// among them. Six crashed every monitor with six such sizes or more (issues #16, #17: 3840x2160, the Video tab).
+constexpr size_t kResolutions=kMaxChoices-(3+3+2);
 std::vector<std::pair<int,int>> resolutionChoices(const SettingsVideo &v){
-    std::vector<std::pair<int,int>> fit;
-    for(const auto &s:v.sizes)if(s.second>0 && (v.widescreen?s.first*9==s.second*16:s.first*3==s.second*4))fit.push_back(s);
+    std::vector<std::pair<int,int>> fit,sizes=v.sizes;
+    // Diagnostic (VP2S_BOZO_DEBUG_WINDOW_SIZES=640x480,800x600,...): the sizes a monitor offers, for hidden windows (none).
+    if(const char *list=VP2S_ENV("VP2S_BOZO_DEBUG_WINDOW_SIZES")){sizes.clear();
+        for(const char *c=list;*c;){char *e=nullptr;const long w=std::strtol(c,&e,10);if(*e!='x')break;const long h=std::strtol(e+1,&e,10);
+            sizes.push_back({int(w),int(h)});c=*e==','?e+1:e;}}
+    for(const auto &s:sizes)if(s.second>0 && (v.widescreen?s.first*9==s.second*16:s.first*3==s.second*4))fit.push_back(s);
     if(fit.empty())for(const auto &s:std::initializer_list<std::pair<int,int>>{{640,480},{960,720},{1280,960}})fit.push_back(s);
-    std::sort(fit.begin(),fit.end());
+    std::sort(fit.begin(),fit.end());fit.erase(std::unique(fit.begin(),fit.end()),fit.end());
     const std::pair<int,int> now{v.width,v.height};
-    while(fit.size()>6)fit.erase(fit.begin()+(fit.front()==now?1:0));
-    if(std::find(fit.begin(),fit.end(),now)==fit.end()){if(fit.size()==6)fit.erase(fit.begin());fit.push_back(now);std::sort(fit.begin(),fit.end());}
+    while(fit.size()>kResolutions)fit.erase(fit.begin()+(fit.front()==now?1:0));
+    if(std::find(fit.begin(),fit.end(),now)==fit.end()){if(fit.size()==kResolutions)fit.erase(fit.begin());fit.push_back(now);std::sort(fit.begin(),fit.end());}
     return fit;
 }
 std::string sizeName(std::pair<int,int> s){return std::to_string(s.first)+" x "+std::to_string(s.second);}
@@ -230,10 +237,14 @@ void buildPage(uint32_t tab){
                    {Field::Resolution,tr("Resolution"),tr("The window size, or the full screen mode."),sizes},
                    {Field::Pause,tr("Pause When Inactive?"),tr("Hold the game while another window is active."),{tr("Yes"),tr("No")}}};
     }else if(tab==kGraphicsTab){
-        // The game's 60, the monitor's, set rates and unlimited (no vsync: not tied to the monitor); a rate set in video.ini
-        // that is none of these listed too.
+        // The game's 60, the monitor's, set rates and unlimited (no vsync: not tied to the monitor).
         const SettingsVideo v=current();page.rates={0,-1,120,144,240,kUnlimitedFrameRate};
-        if(std::find(page.rates.begin(),page.rates.end(),v.frameRate)==page.rates.end())page.rates.insert(page.rates.end()-1,v.frameRate);
+        // A rate set in video.ini that is none of these takes the place of the set rate nearest it: the page holds 6 + 2 +
+        // 2 + 3 = 13 choices, the panel's most.
+        if(std::find(page.rates.begin(),page.rates.end(),v.frameRate)==page.rates.end() && v.frameRate>0 && v.frameRate<kUnlimitedFrameRate){
+            auto nearest=page.rates.begin()+2;
+            for(auto it=page.rates.begin()+2;it!=page.rates.end()-1;++it)if(std::abs(*it-v.frameRate)<std::abs(*nearest-v.frameRate))nearest=it;
+            *nearest=v.frameRate;std::sort(page.rates.begin()+2,page.rates.end()-1);}
         std::vector<std::string> rates;
         for(const int r:page.rates)rates.push_back(r==0?"60":r<0?tr("Monitor"):r>=kUnlimitedFrameRate?tr("Unlimited"):std::to_string(r));
         page.rows={{Field::FrameRate,tr("Frame Rate"),tr("Above 60: pictures drawn between the game's own."),rates},

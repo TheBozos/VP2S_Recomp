@@ -21,6 +21,10 @@ and versions follow [Semantic Versioning](https://semver.org/).
   see every step.
 
 ### Fixed
+- The game stopped with "native settings page over the panel's 13 choices" as soon as the cursor reached Video in the
+  game's Settings menu, on monitors offering six or more sizes of the picture's shape (#16, #17). The Resolution row
+  now lists five: the size in use and the largest others. A frame rate set in video.ini that the Graphics page does
+  not list takes the place of the nearest listed one instead of adding a 14th choice.
 - With text or voices from another disc (Settings > Language), the game stopped for 2 to 4 seconds at the first map
   after loading a saved state: the other disc's text and voice banks were laid in then, on the game's thread. They
   are now prepared in the background from the start.

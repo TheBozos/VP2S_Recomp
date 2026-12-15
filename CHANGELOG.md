@@ -5,15 +5,13 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.1.6] - 2026-12-15
+
 ### Added
 - Stick Dead Zone (F2 > Game, saved in display.ini as stick_dead_zone): how far a stick moves before it counts, for
   both sticks (#18). The game ignores the first quarter of each stick's travel, as on the PS2 (its own code, made for
   a PS2 pad's drift), and the window a further 10%; that is the lag felt turning the battle camera. 15%, 10%, 5% and
   Off now set both: a small push moves the camera at once, and a stick pushed all the way gives what it gave.
-
-## [0.1.6] - 2026-12-15
-
-### Added
 - Frame rates above 60: Settings > Graphics > Frame Rate offers 60, Monitor, 120, 144, 240 and Unlimited (F2 > Video
   too). 120, 144, 240 and Unlimited run without vsync, so they are not tied to the monitor's refresh. The game still
   runs its own 60 steps a second (its speed, timers and sound unchanged); the pictures between them are drawn with

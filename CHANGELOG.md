@@ -5,6 +5,12 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- Stick Dead Zone (F2 > Game, saved in display.ini as stick_dead_zone): how far a stick moves before it counts, for
+  both sticks (#18). The game ignores the first quarter of each stick's travel, as on the PS2 (its own code, made for
+  a PS2 pad's drift), and the window a further 10%; that is the lag felt turning the battle camera. 15%, 10%, 5% and
+  Off now set both: a small push moves the camera at once, and a stick pushed all the way gives what it gave.
+
 ## [0.1.6] - 2026-12-15
 
 ### Added

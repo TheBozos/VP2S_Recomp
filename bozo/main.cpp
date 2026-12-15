@@ -31,6 +31,7 @@
 #include "vp2_csi_image.h"
 #include "native_controller.h"
 #include "native_frame.h"
+#include "native_sticks.h"
 #include "native_conditional_sites.h"
 #include "native_retired_sites.h"
 #include "native_cheats.h"
@@ -1971,6 +1972,7 @@ int main(int argc,char **argv) {
         vp2s::installNativeMusic(dispatcher.runtime());
         vp2s::installNativeEntryCapture(dispatcher.runtime());
         vp2s::installGameRate(dispatcher.runtime());
+        vp2s::installStickDeadZone(dispatcher.runtime());
         // Diagnostic, off by default: VP2S_BOZO_TRACE_FN=<file of hex function addresses> logs each call of those game
         // functions (caller, a0..a3, v0 on return) from frame VP2S_BOZO_TRACE_FN_FROM to _TO (decimal). Only calls made
         // through bozo_call_indirect (across modules) are seen: calls inside one module are direct C++ calls.
@@ -2258,6 +2260,7 @@ int main(int argc,char **argv) {
                         if(input::padStyle(0,gamepad)==bozo::app::PadStyle::Xbox)shown=vp2s::ButtonIcons::Xbox;}
                     if(shown!=vp2s::buttonIcons()){vp2s::setButtonIcons(shown);
                         std::fprintf(stderr,"[vp2s:icons] %s buttons\n",shown==vp2s::ButtonIcons::Xbox?"Xbox":"PlayStation");}};}
+            vp2s::setEngineStickDeadZone([](float fraction){bozo::app::input::setStickDeadZone(fraction);});
             // F2 > Game: the game's own steps a second (native_frame.h; saved in display.ini). Not in the camp menu's
             // Graphics page: its panel holds 13 choices, all used.
             bozo::app::ui::registerTab("Game",[]{
@@ -2266,7 +2269,13 @@ int main(int argc,char **argv) {
                 int rate=vp2s::gameRate()==120;
                 if(ui::choiceRow("Game Rate","120: the game steps 120 times a second while you walk. Battles, menus and cutscenes stay at 60. "
                                  "Set Frame Rate to 120 or more to see every step.",&rate,kRates,2)){
-                    vp2s::setGameRate(rate?120:60);vp2s::saveDisplaySettings();}});
+                    vp2s::setGameRate(rate?120:60);vp2s::saveDisplaySettings();}
+                // The sticks' dead zone (native_sticks.h): both sticks, every player.
+                static const char *const kZones[]={"Game (25%)","15%","10%","5%","Off"};static constexpr int kPercent[]={-1,15,10,5,0};
+                int zone=0;for(int k=0;k<5;++k)if(kPercent[k]==vp2s::stickDeadZone())zone=k;
+                if(ui::choiceRow("Stick Dead Zone","How far a stick moves before it counts. Game ignores the first quarter, as on "
+                                 "the PS2; less answers sooner (Off: a drifting stick moves the camera).",&zone,kZones,5)){
+                    vp2s::setStickDeadZone(kPercent[zone]);vp2s::saveDisplaySettings();}});
             // F2 > Languages: the voices of the other discs found (shown only when there is one).
             if(!vp2s::languageDiscs().empty())bozo::app::ui::registerTab("Languages",[]{
                 namespace ui=bozo::app::ui;

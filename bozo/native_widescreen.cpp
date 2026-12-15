@@ -1,4 +1,5 @@
 #include "native_widescreen.h"
+#include "native_sticks.h"
 #include "native_pad_icons.h"
 #include "native_frame.h"
 #include <atomic>
@@ -35,6 +36,7 @@ void loadDisplaySettings(const std::filesystem::path &file){
         if(key=="widescreen_style")stretched.store(value=="stretched",std::memory_order_relaxed);
         else if(key=="button_icons")loadButtonIconsChoice(value=="playstation"?1:value=="xbox"?2:0);
         else if(key=="game_rate")setGameRate(value=="120"?120:60);
+        else if(key=="stick_dead_zone")setStickDeadZone(value=="game"?kStickDeadZoneGame:std::atoi(value.c_str()));
     }
 }
 void saveDisplaySettings(){
@@ -47,7 +49,9 @@ void saveDisplaySettings(){
          "# button_icons: auto (as the controller in use: an Xbox pad shows Xbox buttons), playstation or xbox.\n"
          "button_icons = "<<(icons==1?"playstation":icons==2?"xbox":"auto")<<"\n"
          "# game_rate: the game's own updates a second, 60 (the PS2's) or 120.\n"
-         "game_rate = "<<gameRate()<<"\n";
+         "game_rate = "<<gameRate()<<"\n"
+         "# stick_dead_zone: how far a stick moves before it counts, game (the PS2's 25%) or a percent, 0 to 20.\n"
+         "stick_dead_zone = "<<(stickDeadZone()==kStickDeadZoneGame?std::string("game"):std::to_string(stickDeadZone()))<<"\n";
 }
 void setWidescreenStretched(bool on){stretched.store(on,std::memory_order_relaxed);saveDisplaySettings();}
 bool widescreenRequested(){return requested.load(std::memory_order_relaxed);}

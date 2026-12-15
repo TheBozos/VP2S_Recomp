@@ -1,7 +1,10 @@
 #include "native_frustum.h"
 #include "native_scene.h"
 #include "native_widescreen.h"
+#include "native_coop.h"
 #include <algorithm>
+#include <cmath>
+#include <cstring>
 #include <limits>
 namespace vp2s {
 namespace {
@@ -166,6 +169,24 @@ NativeSphereVisibility sphereVisibility(math::Matrix clip,const FrustumResult &p
     out.farPoint[2]=music::laneValue(sum(_mm_set1_ps(z),_mm_set1_ps(radius)),0);
     return out;
 }
+void widenFrustum(FrustumResult &frustum,const std::vector<std::array<float,3>> &offsets){
+    // Plane i is (points[i], normals[i]) everywhere it is tested (sphereVisibility, sphereAngleVisibility). The camera
+    // moved by T has the same normals and the points moved by T; the plane through the outermost of P and P + T (seen
+    // from inside: the focal plane's centre) holds both cameras' views.
+    float centre[3]={0,0,0};
+    for(unsigned i=0;i<4;++i){float p[4];std::memcpy(p,&frustum.points[i],16);for(int k=0;k<3;++k)centre[k]+=p[k]/4;}
+    for(unsigned i=0;i<10;++i){
+        float p[4],n[4];std::memcpy(p,&frustum.points[i],16);std::memcpy(n,&frustum.normals[i],16);
+        const float inside=(centre[0]-p[0])*n[0]+(centre[1]-p[1])*n[1]+(centre[2]-p[2])*n[2];
+        if(inside==0 || !std::isfinite(inside))continue;
+        const float side=inside>0?1.f:-1.f;
+        float best=0;const std::array<float,3> *move=nullptr;
+        for(const auto &t:offsets){const float d=side*(t[0]*n[0]+t[1]*n[1]+t[2]*n[2]);if(d<best){best=d;move=&t;}}
+        if(!move)continue;
+        for(int k=0;k<3;++k)p[k]+=(*move)[k];
+        std::memcpy(&frustum.points[i],p,16);
+    }
+}
 bool nativeFrustumInstruction(R5900Context *c,Runtime *rt,uint32_t pc){
     if(pc&3)return false;
     // Every word in these two spans is an audited vector calculation/transfer;
@@ -184,7 +205,11 @@ bool nativeFrustumInstruction(R5900Context *c,Runtime *rt,uint32_t pc){
         float centre[2];std::memcpy(centre,record(rt,c->r[4].uw[0]+0x240,16)+4,8);
         if(centre[0]==2048.f && centre[1]==2048.f && wideCamera(c->r[4].uw[0]))
             for(unsigned i=0;i<5;++i)points[i]=_mm_mul_ps(points[i],_mm_setr_ps(kWideFactor,1,1,1));
-        const auto result=cameraFrustum(world,points);
+        auto result=cameraFrustum(world,points);
+        // Co-op: the field camera's planes pushed out to hold every ghost's camera (the same camera moved by ghost -
+        // leader, bozo/native_coop.h), on every machine alike: a guest's view finds its scenery drawn.
+        uint32_t field=0;if(const auto *at=rt->memory.hostPointer(coop::kFieldCamera,4))std::memcpy(&field,at,4);
+        if(field==c->r[4].uw[0])if(const auto offsets=coop::ghostOffsets(rt);!offsets.empty())widenFrustum(result,offsets);
         std::memcpy(record(rt,c->r[4].uw[0]+(pc==0x207fcc?0x460:0x500),160),
                     pc==0x207fcc?result.points.data():result.normals.data(),160);
     }

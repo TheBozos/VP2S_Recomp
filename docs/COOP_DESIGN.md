@@ -92,9 +92,18 @@ included) is not felt much. Over the internet, 4-6 frames is likely; the host pi
   portraits are cut-out heads). Its height is the projected ghost size clamped to 5-10% of the frame (near ghosts do not
   fill the screen, far ones stay visible), its width round as shown (the frame's GS pixels are not square). Not
   depth-tested (always visible); portrait 75%, disc 19% (63% when no portrait is known). No edge marker yet.
-- **Portraits** (FIS 0x30327076, 64x64): known only for Alicia 483, Rufus 494, Richelle 479, Mithra 470, matched texel
-  for texel against what battles draw. No table in the game was found (each sits in its character's own pack). Others
-  show the coloured disc alone.
+- **Portraits** (FIS 0x30327076, 64x64): all 51 party characters (ids 1-11, 30-69), measured: a battle with the
+  party made of copies of one character reads exactly that character's disc file (2085..2137), which holds its portrait.
+  Valkyrie (10) has the one file left over (2094): no state of hers starts a battle. Table `kPortraits` in
+  bozo/native_coop.cpp.
+- **Each guest's camera follows their own ghost** (user 2026-12-16). Drawing only: on the guest's machine the field
+  camera's published view (NativeScene::publishCamera) is moved by (ghost - leader), the host's orientation kept, so
+  the guest's token sits where the leader sits in the host's picture. Guest RAM keeps the host's camera. What the game
+  computes from the camera must stay the same on every machine, so the culling frustum (camera +460 / +500, written by
+  the native 207fcc / 208080) is widened on every machine: each plane (points[i], normals[i]) moves out to the
+  outermost of P and P + (ghost - leader) for every ghost (native_frustum.cpp widenFrustum). Checked: a run drawn as
+  the host and the same run drawn as the guest end on identical RAM; two instances: no desync. A ghost has no
+  collision: flying into a building shows the inside of the walls and the void past the map.
 - **Test**: `vp2s-bozo-coop-field` (tests/coop/guest_field.txt): two instances from the map 13 bench state, the guest
   flies its ghost, no desync, identical end RAM, ghost at least 400 from the leader. Local check without a network:
   `VP2S_COOP_PLAYERS=2..4` with `--pad-script2` (player 2's pad); `VP2S_COOP_TRACE=1` logs each ghost's position.
@@ -144,6 +153,12 @@ Milestone 1 leaves menus to the host only.
 2. Ghosts on the field. **Done** (see Field: ghosts).
 3. Menus per player.
 4. 3 and 4 players (engine relay), UI polish (names, player tags), internet test with the user.
+
+## The user's answers (2026-12-16)
+
+1. Map every portrait: done (51 characters). 2. A small party: each guest takes one character from its end, the host
+keeps the first (2 players, 2 members: host 1, guest 2). Done (`partyOwners(players, members)`). 3. Party copies: both
+owners may edit the shared record (menus milestone). 4. A guest's camera follows their own ghost: done.
 
 ## The user's answers (2026-12-15)
 

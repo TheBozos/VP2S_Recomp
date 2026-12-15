@@ -1356,7 +1356,10 @@ public:
             static const auto traceDisc=[]{std::pair<uint32_t,uint32_t> r{1,0};if(const char *v=VP2S_ENV("VP2S_BOZO_TRACE_DISC")){char *e=nullptr;
                 r.first=uint32_t(std::strtoul(v,&e,16));if(e && *e=='-')r.second=uint32_t(std::strtoul(e+1,nullptr,16));}return r;}();
             if(a0>=traceDisc.first && a0<=traceDisc.second)
-                std::fprintf(stderr,"[vp2s:disc] read lbn=%x sectors=%x to=%x ra=%x frame=%llu\n",a0,a1,a2,c->r[31].uw[0],(unsigned long long)native.framesEnded());
+            {std::string stack;   // the code addresses on the first 0x400 stack bytes: the path to the read
+                for(uint32_t k=0;k<0x400;k+=4)if(const auto *p=d.runtime().memory.hostPointer(c->r[29].uw[0]+k,4)){uint32_t v;std::memcpy(&v,p,4);
+                    if(v>=0x100000 && v<0x600000 && !(v&3))stack+=std::format(" {:x}",v);}
+                std::fprintf(stderr,"[vp2s:disc] read lbn=%x sectors=%x to=%x ra=%x frame=%llu stack:%s\n",a0,a1,a2,c->r[31].uw[0],(unsigned long long)native.framesEnded(),stack.c_str());}
         }else if(target==0x132c88u || target==0x132e40u){
             try{if(target==0x132c88u)assets.copy(a0,a1,a2,assetWorker);else assets.overwrite(a0,a2);}
             catch(const std::runtime_error &e){throw std::runtime_error(std::format("{} [asset library={:x} caller={:x} destination={:x} source/fill={:x} bytes={:x}]",e.what(),target,c->r[31].uw[0],a0,a1,a2));}

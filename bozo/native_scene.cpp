@@ -3,6 +3,7 @@
 #include "native_scene.h"
 #include "native_widescreen.h"
 #include "native_frustum.h"
+#include "native_coop.h"
 #include "bozo/ee/dispatcher.h"
 #include <algorithm>
 #include <cstdio>
@@ -239,6 +240,10 @@ void NativeScene::publishCamera(Runtime *rt,uint32_t object){
     std::memcpy(view->view.data(),source+0x2f0,64);std::memcpy(view->screen.data(),source+0x330,64);
     std::memcpy(view->guard.data(),source+0x370,64);std::memcpy(view->viewport.data(),source+0x260,16);
     std::memcpy(view->centre.data(),source+0x244,8);std::memcpy(view->fog.data(),source+0x5a8,8);
+    // Co-op: a guest's field camera follows their own ghost (drawing only: guest RAM keeps the host's camera). The view
+    // is row-major (p' = M p): moving the camera by T subtracts row . T from each row's translation.
+    if(float offset[3];word(rt,coop::kFieldCamera)==object && coop::viewOffset(rt,offset))
+        for(int r=0;r<3;++r)view->view[4*r+3]-=view->view[4*r]*offset[0]+view->view[4*r+1]*offset[1]+view->view[4*r+2]*offset[2];
     cameras[object]=std::move(view);++cameraPublications;
     if(VP2S_ENV("VP2S_BOZO_TRACE_QUEUES"))std::fprintf(stderr,"[vp2s:scene] native camera=%x fog=%06x\n",object,cameras[object]->fogColour);
 }

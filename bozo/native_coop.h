@@ -19,9 +19,10 @@ namespace vp2s {
 namespace coop {
 constexpr uint32_t kUnitButtons=0xe0,kUnitButtonsKey=0x3e7f;
 constexpr uint32_t kBattlePartyUnits=0x34;   // the battle's four party units, formation order (+0x44.. are enemies)
-// The player (0 host, 1-3 guests) who owns each party slot, by player count (user 2026-12-15: formation order; 2 players:
-// host 1-2, guest 3-4; 3: host 1-2, guests 3 and 4; 4: one each).
-std::array<uint8_t,4> partyOwners(int players);
+// The player (0 host, 1-3 guests) who owns each party slot, by player count and party size (user 2026-12-15: formation
+// order; 2 players: host 1-2, guest 3-4; 3: host 1-2, guests 3 and 4; 4: one each. 2026-12-16: a smaller party gives
+// each guest one character from its end, the host keeping the first: 2 members with 2 players = host 1, guest 2).
+std::array<uint8_t,4> partyOwners(int players,int members);
 // Players in the session: 1 outside one. Tests without a network: VP2S_COOP_PLAYERS=2..4 with --pad-script2 (player 2).
 int players();
 // The game's EE memory (the game's thread reads it when the bridge samples pad 0).
@@ -64,8 +65,18 @@ template<class Read> void stepGhosts(Runtime *rt,Read &&read);
 void stepGhostsWith(Runtime *rt,const bozo::libs::PadInputState (&pads)[4]);
 // The ghosts to draw now (none in battle, without a leader or alone).
 std::vector<Ghost> ghosts(Runtime *rt);
-// The portrait (FIS 0x30327076 index) of the player's first character, 0 when unknown.
+// The portrait (FIS 0x30327076 index) of the player's first character, 0 when unknown (every party character has one).
 uint16_t portraitOf(Runtime *rt,int player);
+// Each guest's camera follows their own ghost (user 2026-12-16: "a ghost can fly around, and his camera follows it"):
+// the host's field camera moved by (ghost - leader), the host's orientation kept. Only the drawing changes on that
+// machine; what the game computes from its camera must stay the same everywhere, so the culling frustum (camera +460 /
+// +500, native_frustum.cpp) is widened on every machine to hold every ghost's camera too (ghostOffsets).
+// This machine's player: the guest of a session is 1, else 0 (VP2S_COOP_LOCAL=n for tests without a network).
+int localPlayer();
+// The world offsets (ghost - leader) of every ghost now: the same on every machine. Empty when there are none.
+std::vector<std::array<float,3>> ghostOffsets(Runtime *rt);
+// This machine's camera offset (its own ghost - leader); false on the host or without a ghost.
+bool viewOffset(Runtime *rt,float (&offset)[3]);
 template<class Read> void stepGhosts(Runtime *rt,Read &&read){
     bozo::libs::PadInputState pads[4];
     for(int p=1;p<4;++p)read(p,pads[p]);

@@ -1320,4 +1320,12 @@ if(VP2S_BOZO_CODE)
       --guest-script "${VP2S_ROOT}/tests/coop/guest_battle.txt" --enemy-below 816 --timeout 1700)
     set_tests_properties(vp2s-bozo-coop-battle PROPERTIES TIMEOUT 1800 RUN_SERIAL TRUE)
   endif()
+  # Field ghosts (milestone 2): the guest's stick and R1 fly their ghost away from the leader in the bench's map 13 state.
+  set(VP2S_BOZO_TEST_COOP_FIELD_STATE "" CACHE FILEPATH "Optional field save state (map 13, frame 60340) for the co-op ghost test")
+  if(VP2S_BOZO_TEST_ISO AND VP2S_BOZO_TEST_COOP_FIELD_STATE)
+    add_test(NAME vp2s-bozo-coop-field COMMAND ${Python3_EXECUTABLE} "${VP2S_ROOT}/tests/test_bozo_coop.py"
+      $<TARGET_FILE:vp2s-bozo-headless> "${VP2S_BOZO_TEST_ISO}" --frames 61000 --state "${VP2S_BOZO_TEST_COOP_FIELD_STATE}"
+      --guest-script "${VP2S_ROOT}/tests/coop/guest_field.txt" --ghost-away 400 --port 7843 --timeout 600)
+    set_tests_properties(vp2s-bozo-coop-field PROPERTIES TIMEOUT 700 RUN_SERIAL TRUE)
+  endif()
 endif()

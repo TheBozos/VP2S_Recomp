@@ -2,6 +2,7 @@
 #include "bozo/runtime.h"
 #include "bozo/libs/pad.h"
 #include <array>
+#include <vector>
 #include <cstdint>
 // Online co-op (docs/COOP_DESIGN.md). Every player runs the game (BozoEngine's lockstep netplay, only the pads on the
 // wire); this file decides, the same way on every machine, which player's buttons drive which battle character.
@@ -41,6 +42,34 @@ template<class Read> void composeHostPad(bozo::libs::PadInputState &host,Read &&
         host.buttons|=uint16_t(guest.buttons&owned[p]);
         for(unsigned k=0;k<12;++k)if(owned[p]&bozo::libs::kPadPressureOrder[k])host.pressure[k]=guest.pressure[k];
     }
+}
+}
+}
+namespace vp2s {
+namespace coop {
+// Field ghosts (milestone 2). On the field the host plays; each guest is a ghost that flies freely through the host's map
+// (left stick: across and along the camera's view; R1 / L1: up and down), drawn as their first character's portrait,
+// half transparent. The ghosts live in guest RAM (kGhostBase: free low memory, after the settings tabs at 0x83000), so
+// they are in save states, in the session's RAM hashes and in the state a joining guest receives.
+constexpr uint32_t kGhostBase=0x84000,kGhostMagic=0x54534847;   // "GHST"
+constexpr uint32_t kGhostLeader=0x48e048;   // [[kGhostLeader] + 0x18]: the field leader, position +a0 / +a4 / +a8
+constexpr uint32_t kFieldCamera=0x1ca090;   // the field camera object; its view matrix at +2f0 (row-major)
+constexpr float kGhostHalfSize=40.f;   // view-space half size of a ghost's portrait
+// The runtime bind() was given (null before).
+Runtime *boundRuntime();
+struct Ghost { int player=0; float x=0,y=0,z=0; uint16_t portrait=0; };
+// One frame of the ghosts, at the frame's end (every machine at the same frame): `read(player, state)` gives that
+// frame's pad of each guest. Outside a session (or alone) the area is cleared and nothing else happens.
+template<class Read> void stepGhosts(Runtime *rt,Read &&read);
+void stepGhostsWith(Runtime *rt,const bozo::libs::PadInputState (&pads)[4]);
+// The ghosts to draw now (none in battle, without a leader or alone).
+std::vector<Ghost> ghosts(Runtime *rt);
+// The portrait (FIS 0x30327076 index) of the player's first character, 0 when unknown.
+uint16_t portraitOf(Runtime *rt,int player);
+template<class Read> void stepGhosts(Runtime *rt,Read &&read){
+    bozo::libs::PadInputState pads[4];
+    for(int p=1;p<4;++p)read(p,pads[p]);
+    stepGhostsWith(rt,pads);
 }
 }
 }

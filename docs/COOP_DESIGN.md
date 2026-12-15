@@ -74,12 +74,30 @@ included) is not felt much. Over the internet, 4-6 frames is likely; the host pi
 
 ## Field: ghosts
 
-A ghost is port-side only: a position (x, y, z) per guest, moved by that guest's left stick (up/down on the right stick
-or L1/R1), clamped to the host's map bounds, starting beside the host's character on each map load. It is updated at
-frame end from the pads every machine has, so it is the same on every PC and needs no guest RAM (it never changes the
-game, so it cannot desync it). It is drawn natively after the scene: a camera-facing quad with the player's first
-character's portrait (the battle/menu portrait texture already in the game), alpha ~50%, depth-tested against the scene.
-Off-screen ghosts get a small portrait at the screen edge. Ghosts are not drawn in events, battles or menus.
+**Done (milestone 2, `bozo/native_coop.*`, hooks in `bozo/main.cpp`).** What it does, and where it differs from the plan:
+
+- **State in guest RAM** at 0x84000 (free low memory after the settings tabs at 0x83000): magic `GHST`, the leader object
+  the ghosts were placed for, frames stepped, the leader's last position, then x/y/z/active for guests 1-3. In RAM rather
+  than port-side, so a save state, the session's RAM hashes and the state a joining guest receives all carry it. Alone
+  (one player) the area is never written (cleared if a session left it set), so single-player RAM is unchanged.
+- **Step** at each frame's end (the host's onFrame), from each guest's pad of the frame that just ran (lockstep has it on
+  every machine). Left stick: across / along the camera's view (stick up = into the screen); R1 / L1: up / down. Axes
+  are the rows of the field camera's view matrix (`[0x1ca090]` + 0x2f0, row-major like every game matrix; view y points
+  down the screen). 6 units a frame, 4 up/down, at most 1500 from the leader. Leader = `[[0x48e048] + 0x18]`, position
+  +a0/+a4/+a8. Nothing moves in battle or without a leader.
+- **Placement**: beside the leader, in the camera's right/up units, on a new leader object (new map) and when the leader
+  jumps more than 400 units in a frame (a warp; a map also sets its spawn point a few frames after loading).
+- **Draw** at the next frame's start, after the deferred models: a round token (user 2026-12-16: "a circle mask"), the
+  player's colour as a disc (green / orange / blue for players 2-4) and the portrait over it cut to the same circle (the
+  portraits are cut-out heads). Its height is the projected ghost size clamped to 5-10% of the frame (near ghosts do not
+  fill the screen, far ones stay visible), its width round as shown (the frame's GS pixels are not square). Not
+  depth-tested (always visible); portrait 75%, disc 19% (63% when no portrait is known). No edge marker yet.
+- **Portraits** (FIS 0x30327076, 64x64): known only for Alicia 483, Rufus 494, Richelle 479, Mithra 470, matched texel
+  for texel against what battles draw. No table in the game was found (each sits in its character's own pack). Others
+  show the coloured disc alone.
+- **Test**: `vp2s-bozo-coop-field` (tests/coop/guest_field.txt): two instances from the map 13 bench state, the guest
+  flies its ghost, no desync, identical end RAM, ghost at least 400 from the leader. Local check without a network:
+  `VP2S_COOP_PLAYERS=2..4` with `--pad-script2` (player 2's pad); `VP2S_COOP_TRACE=1` logs each ghost's position.
 
 ## Menus: "each player edits their own party members"
 
@@ -123,7 +141,7 @@ Milestone 1 leaves menus to the host only.
 1. **Two local instances, a guest drives characters 3 and 4 in a real battle** (host + guest over 127.0.0.1, hidden
    windows, scripted pads, battle `--battle 0x18` from the forest state): the guest's presses make units 3/4 attack,
    the host's presses of those buttons do nothing, both games end with identical hashes. Test in ctest.
-2. Ghosts on the field.
+2. Ghosts on the field. **Done** (see Field: ghosts).
 3. Menus per player.
 4. 3 and 4 players (engine relay), UI polish (names, player tags), internet test with the user.
 

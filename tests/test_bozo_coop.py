@@ -4,11 +4,12 @@ Both games run the same frames from the host's state (BozoEngine lockstep netpla
 checks that the session goes live, that no desync is reported, and that both games end on the same EE RAM. With a
 battle (--state/--battle) it can also check that the guest's pad drove the guest's characters: the first enemy's HP
 must have dropped (--enemy-below), which only the guest's presses can do when the host never presses those buttons.
+On the field, --ghost-away D checks the guest's ghost (bozo/native_coop.h, RAM 0x84000) flew at least D from the leader.
 
 No window, no host devices (PS2X_PAD_NO_HOST), fresh scratch user folders and cards for each instance.
 
 usage: test_bozo_coop.py EXE ISO [--frames N] [--state FILE --battle KEY] [--host-script F] [--guest-script F]
-                         [--port N] [--enemy-below HP] [--keep DIR]
+                         [--port N] [--enemy-below HP] [--ghost-away D] [--keep DIR]
 """
 import argparse
 import hashlib
@@ -30,6 +31,7 @@ p.add_argument('--host-script')
 p.add_argument('--guest-script')
 p.add_argument('--port', type=int, default=7841)
 p.add_argument('--enemy-below', type=int)
+p.add_argument('--ghost-away', type=float)
 p.add_argument('--keep')
 p.add_argument('--timeout', type=int, default=1500)
 a = p.parse_args()
@@ -105,6 +107,14 @@ if not failures:
             print('first enemy HP', hp)
             if hp >= a.enemy_below:
                 failures.append(f'first enemy HP {hp}, expected below {a.enemy_below}: the guest did not attack')
+    if a.ghost_away is not None:
+        magic, _, frames = struct.unpack_from('<4sII', h, 0x84000)
+        leader = struct.unpack_from('<3f', h, 0x84010)
+        ghost = struct.unpack_from('<3f', h, 0x84020)
+        away = sum((x - y) ** 2 for x, y in zip(ghost, leader)) ** 0.5
+        print(f'ghost {magic} after {frames} frames at {away:.0f} from the leader')
+        if magic != b'GHST' or away < a.ghost_away:
+            failures.append(f'ghost {magic} at {away:.0f} from the leader, expected at least {a.ghost_away:.0f}: it did not fly')
 if failures:
     raise SystemExit('FAIL: ' + '; '.join(failures) + f' (logs in {work})')
 print('co-op session: live, no desync, identical end RAM')

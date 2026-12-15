@@ -1012,10 +1012,60 @@ public:
     vp2s::NativeScene &nativeScene()override{return scene;}
     vp2s::NativeFramePublisher publisher;
     uint8_t displayPersistence=0x80;float buildingWidth=0,buildingHeight=0;
+    // Co-op field ghosts (bozo/native_coop.h): each guest's see-through round token where their ghost flies, over the
+    // finished frame (the frame's camera and target).
+    void drawCoopGhosts(){
+        if(vp2s::coop::players()<2)return;
+        auto *rt=vp2s::coop::boundRuntime();const auto camera=scene.drawingCamera();const auto target=scene.frameTarget();
+        if(!rt || !camera || !target)return;
+        const auto list=vp2s::coop::ghosts(rt);if(list.empty())return;
+        if(VP2S_ENV("VP2S_COOP_TRACE"))std::fprintf(stderr,"[vp2s:coop] draw camera %x target %ux%u\n",camera->object,unsigned(target->width),unsigned(target->height));
+        const float width=2*(2048.f-camera->viewport[0]),height=2*(2048.f-camera->viewport[1]);
+        if(width<=16 || height<=16 || width>=4096 || height>=4096)return;
+        float m[16];const auto &sc=camera->screen;
+        for(unsigned c=0;c<4;++c){m[4*c]=sc[c]*target->width/width+(1-target->width/width)*2048.f*sc[12+c];
+            m[4*c+1]=sc[4+c]*target->height/height+(1-target->height/height)*2048.f*sc[12+c];m[4*c+2]=sc[8+c];m[4*c+3]=sc[12+c];}
+        const auto &vw=camera->view;
+        for(const auto &g:list){
+            float v[3];for(int r=0;r<3;++r)v[r]=vw[4*r]*g.x+vw[4*r+1]*g.y+vw[4*r+2]*g.z+vw[4*r+3];   // row-major (native_models.cpp)
+            // A disc (user 2026-12-16: "a circle mask"): a fan of kSegments around the centre, the portrait's UVs on the
+            // same circle. Rim points first, then the centre (index kSegments). Its height is the projected kGhostHalfSize;
+            // clamped to 5..10 % of the frame height (a near ghost must not cover the screen, a far one stays visible);
+            // its width makes it round as shown (the frame's GS pixels are not square: target width x height is shown 4:3).
+            constexpr float half=vp2s::coop::kGhostHalfSize;constexpr int kSegments=24;
+            const auto project=[&](float px,float py,float pz,float &x,float &y){
+                const float cx=m[0]*px+m[4]*py+m[8]*pz+m[12],cy=m[1]*px+m[5]*py+m[9]*pz+m[13],w=m[3]*px+m[7]*py+m[11]*pz+m[15];
+                if(!(w>1e-3f))return false;x=cx/w;y=cy/w;return true;};
+            float sx[kSegments+1],sy[kSegments+1],cu[kSegments+1],cv[kSegments+1],topX,topY;
+            const bool behind=!project(v[0],v[1],v[2],sx[kSegments],sy[kSegments]) || !project(v[0],v[1]-half,v[2],topX,topY);
+            if(!behind){
+                const float ry=std::clamp(std::abs(sy[kSegments]-topY),0.05f*target->height,0.10f*target->height),rx=ry*target->width/(4.f/3.f*target->height);
+                cu[kSegments]=cv[kSegments]=0.5f;
+                for(int k=0;k<kSegments;++k){const float a=6.2831853f*k/kSegments,c=std::cos(a),sn=std::sin(a);
+                    sx[k]=sx[kSegments]+c*rx;sy[k]=sy[kSegments]+sn*ry;cu[k]=0.5f+0.5f*c;cv[k]=0.5f+0.5f*sn;}}
+            if(VP2S_ENV("VP2S_COOP_TRACE"))std::fprintf(stderr,"[vp2s:coop] ghost %d world %.0f %.0f %.0f view %.0f %.0f %.0f screen %.0f %.0f portrait %u%s\n",
+                g.player,g.x,g.y,g.z,v[0],v[1],v[2],behind?0.f:sx[kSegments],behind?0.f:sy[kSegments],unsigned(g.portrait),behind?" behind":"");
+            if(behind)continue;
+            bozo::render::Material mat;mat.depthTest=false;mat.depthWrite=false;mat.alphaBlend=true;mat.blend=bozo::render::Material::Blend::Alpha;mat.colourMask=7;
+            std::shared_ptr<const bozo::render::Texture> picture;
+            if(g.portrait)try{picture=textures.load({0x30327076,g.portrait})->picture(0);}catch(const std::exception &){}
+            // The player's colour (R low byte) as a disc, and the portrait (a cut-out head) over it, cut to the same circle:
+            // a round token. Without a known portrait the disc alone, stronger.
+            const uint32_t tint[4]={0,0x30ff60,0xff6030,0x3060ff};
+            const auto fan=[&](uint32_t rgba,bozo::render::Vertex *q){
+                for(int t=0;t<kSegments;++t)for(int i=0;i<3;++i){const int k=i==0?kSegments:(t+i-1)%kSegments;auto &o=q[3*t+i];
+                    o.x=sx[k];o.y=sy[k];o.u=cu[k];o.v=cv[k];o.rgba=rgba;}};
+            const float identity[16]={1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1};
+            bozo::render::Vertex q[3*kSegments];
+            mat.textured=false;fan((picture?0x30000000u:0x50000000u)|tint[g.player&3],q);bozo::render::Renderer::instance().draw(mat,identity,q,3*kSegments);
+            if(picture){mat.textured=true;mat.textureAlpha=true;mat.clampU=true;mat.clampV=true;fan(0x60808080u,q);drawTextured(mat,identity,q,3*kSegments,std::move(picture));}
+        }
+    }
     void setNativeDisplayPersistence(uint8_t alpha)override{displayPersistence=alpha;}
     void beginNativeFrame(const vp2s::NativeFrameTarget &target)override{
         if(scene.offscreenTarget())throw std::runtime_error("native offscreen target still selected at the next frame");
         flushDeferredModels();
+        drawCoopGhosts();
         // The display copy's afterimage (see setNativeDisplayPersistence): shown = previous + (new - previous) a / 128.
         // Natively the previous presentation goes over the finished frame with weight (128 - a) / 128, colour only (the
         // frame's alpha is the presenter's circuit flag); the next presentation then holds the blend, as the display
@@ -2019,6 +2069,13 @@ int main(int argc,char **argv) {
                 vp2s::applyLanguages(rt,libraries->cd.disc,usa);};}
         // Cheats (F2 > Cheats; VP2S_CHEAT_* for tests): applied between frames on the game's thread.
         vp2s::coop::bind(&dispatcher.runtime());   // co-op: the battle's characters by player (bozo/native_coop.h)
+        // Co-op field ghosts: one step at each frame's end, from the guests' pads of the frame that just ran (every machine
+        // has them: the lockstep did not let the frame run without them).
+        {auto previous=host.native.onFrame;Runtime *rt=&dispatcher.runtime();auto *pads=&host.native.libraries().pad;auto *nativeHost=&host.native;
+            host.native.onFrame=[previous,rt,pads,nativeHost](uint64_t frame,const R5900Context *ctx){if(previous)previous(frame,ctx);
+                if(vp2s::coop::players()<2 || !pads->input)return;
+                const auto ran=uint32_t(nativeHost->framesEnded()-1);
+                vp2s::coop::stepGhosts(rt,[&](int player,bozo::libs::PadInputState &out){pads->input->read(ran,player,out);});};}
         {auto previous=host.native.onFrame;Runtime *rt=&dispatcher.runtime();
             host.native.onFrame=[previous,rt](uint64_t frame,const R5900Context *ctx){if(previous)previous(frame,ctx);vp2s::applyNativeCheats(rt);
                 // Debug only, off by default: VP2S_BOZO_DEBUG_POKE=addr:word[,addr:word...] (hex) writes those words

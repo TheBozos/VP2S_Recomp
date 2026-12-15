@@ -18,6 +18,14 @@
 #include "native_warp.h"
 #include "native_widescreen.h"
 #include "native_pad_icons.h"
+#include "native_coop.h"
+#if __has_include("bozo/net/lockstep.h")   // BozoEngine 0.7.67+
+#define VP2S_NETPLAY 1
+#include "bozo/net/lockstep.h"
+#ifdef VP2S_BOZO_WINDOW
+#include "bozo/net/netplay_tab.h"
+#endif
+#endif
 #include "native_ui_anchor.h"
 #include "native_timer.h"
 #include "native_settings.h"
@@ -1870,6 +1878,9 @@ int main(int argc,char **argv) {
     options.frames=1; options.stallFields=120; options.printGameOutput=true;
     std::string capturePath;
     bool windowed=false,hiddenWindow=false,framesGiven=false;
+#ifdef VP2S_NETPLAY
+    bozo::net::CommandLine net;   // online co-op: --net-host / --net-join ... (docs/COOP_DESIGN.md)
+#endif
     for(int i=1;i<argc;++i) {
         const std::string arg=argv[i];
         if(arg=="--frames")framesGiven=true;
@@ -1896,6 +1907,9 @@ int main(int argc,char **argv) {
             try{std::string list=argv[++i];size_t at=0;
                 while(at<=list.size()){const size_t end=std::min(list.find(',',at),list.size());vp2s::armNativeJoin(uint32_t(std::stoul(list.substr(at,end-at),nullptr,0)));at=end+1;}
             }catch(const std::exception &e){std::fprintf(stderr,"--join: %s\n",e.what());return 2;}}
+#ifdef VP2S_NETPLAY
+        else if(net.consume(arg,[&]{return i+1<argc?std::string(argv[++i]):std::string();})){}
+#endif
         else if(arg=="--battle" && i+1<argc){try{vp2s::armNativeBattle(vp2s::parseBattle(argv[++i]));}catch(const std::exception &e){std::fprintf(stderr,"%s\n",e.what());return 2;}}
 #ifdef VP2S_BOZO_CAPTURE
         else if(arg=="--capture" && i+1<argc)capturePath=argv[++i];
@@ -2004,6 +2018,7 @@ int main(int argc,char **argv) {
             host.native.onFrame=[previous,rt,libraries,usa](uint64_t frame,const R5900Context *ctx){if(previous)previous(frame,ctx);
                 vp2s::applyLanguages(rt,libraries->cd.disc,usa);};}
         // Cheats (F2 > Cheats; VP2S_CHEAT_* for tests): applied between frames on the game's thread.
+        vp2s::coop::bind(&dispatcher.runtime());   // co-op: the battle's characters by player (bozo/native_coop.h)
         {auto previous=host.native.onFrame;Runtime *rt=&dispatcher.runtime();
             host.native.onFrame=[previous,rt](uint64_t frame,const R5900Context *ctx){if(previous)previous(frame,ctx);vp2s::applyNativeCheats(rt);
                 // Debug only, off by default: VP2S_BOZO_DEBUG_POKE=addr:word[,addr:word...] (hex) writes those words
@@ -2142,9 +2157,26 @@ int main(int argc,char **argv) {
             };
         }
 #endif
+#ifdef VP2S_NETPLAY
+        // Online co-op (BozoEngine netplay, docs/COOP_DESIGN.md): every player runs this game; only the pads travel. Off
+        // until a player hosts or joins (F2 > Online co-op, or --net-host / --net-join in a headless run).
+        bozo::net::NetplayOptions netOptions;
+        netOptions.gameTag=options.gameTag;netOptions.portVersion="vp2s-coop-1";netOptions.cardFolder=options.cardDir;
+        netOptions.hold=net.hold;
+        netOptions.notify=[](const std::string &line){std::fprintf(stderr,"[net] %s\n",line.c_str());
+#ifdef VP2S_BOZO_WINDOW
+            bozo::app::notify(line);
+#endif
+        };
+        bozo::net::Lockstep lockstep(host.native,netOptions);
+        {std::string netError;if(!net.start(lockstep,netError)){std::fprintf(stderr,"netplay: %s\n",netError.c_str());return 2;}}
+#endif
         uint64_t frames=0;
 #ifdef VP2S_BOZO_WINDOW
         if(windowed) {
+#ifdef VP2S_NETPLAY
+            bozo::net::registerNetplayTab(lockstep);
+#endif
             // The engine's real-time layer: the game on a thread of its own, the window showing what the
             // renderer publishes, the PC's gamepads and keyboard as the pads, the mixer's samples played.
             bozo::app::DevicePad pad;
@@ -2447,7 +2479,11 @@ int main(int argc,char **argv) {
             return code==3?3:0;
         }
 #endif
-        try{frames=host.native.run();}catch(...){
+        try{frames=host.native.run();
+#ifdef VP2S_NETPLAY
+            lockstep.finish();
+#endif
+        }catch(...){
             // Diagnostic only: EE RAM at the rejecting boundary, for comparison with a PCSX2 state's eeMemory.bin.
             if(const char *ramPath=VP2S_ENV("VP2S_BOZO_BOUNDARY_RAM")){
                 if(FILE *out=std::fopen(ramPath,"wb")){std::fwrite(dispatcher.runtime().memory.flat(),1,0x2000000,out);std::fclose(out);

@@ -1,0 +1,147 @@
+# Online co-op for up to 4 players — design
+
+Status: approved by the user 2026-12-15 (answers at the end). Milestone 1 (battle split, 2 players) is built.
+
+## What the user asked for
+
+- Up to 4 players. In battle each player controls part of the party: 2 players = 2 characters each; 4 players = 1 each;
+  3 players = each guest 1, the host 2.
+- On the field there is one main player, the host. The others are **ghosts** that fly freely in the host's map, drawn as
+  their player's character portrait (the first of their characters), semi-transparent.
+- Each player can open the menus to edit their own party members.
+
+## What the engine gives us
+
+BozoEngine's netplay (`docs/netplay.md`, PR TheBozos/BozoEngine#335, on master after 0.7.66, not yet in a release) is
+**delay-based lockstep over UDP**:
+
+- every player runs the **whole game** on their own PC; only the controllers travel (a few bytes per frame);
+- the host sends its save state to a joining player (a new "epoch"), then both run the same frames with the same pads;
+- default input delay 3 frames (50 ms); a slow link stalls both games, they never drift;
+- state hashes every 60 frames find desyncs, and the host's state repairs them;
+- `net::remotePlayer()` + `PadState::peek(player, frame)` give a port the other player's pad on every machine;
+- while live: no pause, fast forward, cheats or host clocks in the game (det mode), memory cards virtual.
+- v1 limits: **two peers**, IPv4, no NAT punching, same build.
+
+## Model: lockstep, not a host stream (recommended)
+
+The brief imagined a host-authoritative game whose picture is streamed to the guests. Lockstep is better here:
+
+| | Lockstep (engine's model) | Stream the host's video / renderer commands |
+| --- | --- | --- |
+| Bandwidth | pads only (<1 KB/s) | 5-20 Mbit/s video, or a large command stream |
+| Picture | native on each PC, each at its own resolution/16:9/HD pack | the host's picture, compressed |
+| Latency | own pad: 50 ms delay for everyone, the same on every screen | guest: input up + video down + encode/decode (100+ ms) |
+| Work | port: route pads to characters; engine: >2 players | video encoder/decoder or a renderer command protocol to build |
+| Risk | the port must be deterministic (desync detector + repair exist) | none for determinism |
+
+So: **every player runs the game**; the host is the authority only in that it starts the session, owns the save
+(memory cards) and repairs desyncs. A consequence: everyone sees the same game picture (the host's camera), because
+everyone's game is the same game.
+
+## Battle: who drives which character
+
+Each party unit attacks on its own face button: `unit+0xe0` (halfword XOR 0x3e7f: □ 0x8000, × 0x4000, △ 0x1000,
+○ 0x2000), the battle's units +0x34..+0x40 in formation order, read from the game's **pad 0**.
+
+**Built (bozo/native_coop.cpp, bozo/native_controller.cpp):** the game's pad 0 is composed when the controller bridge
+samples it: the host's pad without the guests' characters' buttons, plus each guest's presses of exactly those buttons.
+Outside battle pad 0 is the host's alone. Everything is read live from guest RAM at the sample, so it is the same on
+every machine and keeps nothing between frames (a state load needs no fix-up). Verified on battle 0x18: a guest
+pressing △/○ gives the same battle as the host pressing them (enemy HP 816 to 702 both ways); the host pressing △/○
+with a guest owning them does nothing (816).
+
+Tried first and dropped: the attack checks (mod028 39f840 / 39fcc8 / 39fff8) read the pad at `+0xb4 + 4 * (unit+0x351
+& 3)`, so the game seems to support a pad per unit, and the pad manager `[0x36d880]` holds pads 0 and 1 (+0xac/+0xb0
+held, +0xb4/+0xb8 pressed). But a unit set to pad 1 never attacks (other code needs the press on pad 0, and the byte
+means more than a pad number), so pad 0 composition it is.
+
+| players | host | guest 1 | guest 2 | guest 3 |
+| --- | --- | --- | --- | --- |
+| 1 | 1 2 3 4 | | | |
+| 2 | 1 2 | 3 4 | | |
+| 3 | 1 2 | 3 | 4 | |
+| 4 | 1 | 2 | 3 | 4 |
+
+Known limit: in battle the guests' buttons are theirs everywhere, so a battle menu or tutorial box that wants △/○ (2
+players) takes them from the guest, not the host.
+
+Everything else in battle (moving the party, the SELECT battle menu, START pause, Soul Crush timing extras) stays on
+the host's pad in milestone 1 — see question 3.
+
+Latency: VP2 battles are action-gauge based; a 50 ms delay on every press (the same for all players, the host
+included) is not felt much. Over the internet, 4-6 frames is likely; the host picks it.
+
+## Field: ghosts
+
+A ghost is port-side only: a position (x, y, z) per guest, moved by that guest's left stick (up/down on the right stick
+or L1/R1), clamped to the host's map bounds, starting beside the host's character on each map load. It is updated at
+frame end from the pads every machine has, so it is the same on every PC and needs no guest RAM (it never changes the
+game, so it cannot desync it). It is drawn natively after the scene: a camera-facing quad with the player's first
+character's portrait (the battle/menu portrait texture already in the game), alpha ~50%, depth-tested against the scene.
+Off-screen ghosts get a small portrait at the screen edge. Ghosts are not drawn in events, battles or menus.
+
+## Menus: "each player edits their own party members"
+
+With lockstep there is one game, so one menu at a time, shown on every screen:
+
+- any player may open the camp menu with their own pad (the button the game uses);
+- while it is open, **only the opener's pad drives the menu**, and character pickers (Equip, Skills, Status, ...) only
+  offer that player's characters (the host sees all when no guest owns them);
+- the host's field is paused anyway while a menu is open (that is the game's own behaviour).
+
+Milestone 1 leaves menus to the host only.
+
+## Joining and leaving
+
+- Join: the host opens a session (F2 > Online co-op), a guest joins with `address:port`; the engine sends the host's
+  state and the guest's game continues from it. Joining mid-game works anywhere the game reaches its frame end (always).
+  The guest's characters change owner at the next battle start (never in the middle of a battle).
+- Leave / disconnect: the guest's characters go back to the host at once (pad index 0); the session continues with the
+  others. The engine's v1 ends the session when its one peer leaves; the 4-player relay will drop just that peer.
+- Saves: memory cards are virtual during a session; at the end the session's saves are exported to the host's card
+  folder `netplay/<date>`; nothing overwrites a real card without the player.
+
+## Engine work needed
+
+1. Release the netplay and pin it: done, 0.7.67 (TheBozos/BozoEngine#341).
+2. **3-4 players**: the host relays every player's input to every other (star; the wire and the 4-player input queue
+   already have the room). Guest-to-guest traffic goes through the host; the host's delay covers the extra hop.
+3. Maybe a per-session "player list" message (names, slots) for the UI.
+
+## Port work
+
+- netplay hookup in `vp2s-bozo` (window: the Online co-op tab; headless: `--net-*` for tests), port version + hashes;
+- determinism audit: every port path that reads a host clock or thread timing into the game (disc read timing, prefetch,
+  sound, `VP2S_BOZO_SEED`, cheats) must use `det::enabled()`; the desync detector checks it in tests;
+- battle: unit pad indices at battle start, pad manager pads 2-4, an on-screen tag per character (P1..P4) beside its
+  button icon;
+- ghosts (field), then menus, then 3-4 players.
+
+## Milestones
+
+1. **Two local instances, a guest drives characters 3 and 4 in a real battle** (host + guest over 127.0.0.1, hidden
+   windows, scripted pads, battle `--battle 0x18` from the forest state): the guest's presses make units 3/4 attack,
+   the host's presses of those buttons do nothing, both games end with identical hashes. Test in ctest.
+2. Ghosts on the field.
+3. Menus per player.
+4. 3 and 4 players (engine relay), UI polish (names, player tags), internet test with the user.
+
+## The user's answers (2026-12-15)
+
+1. Lockstep: yes. 2. A guest presses their character's own button. 3. Battle movement/menu/pause host only for now:
+OK. 4. Formation order. 5. Ghosts through the host's camera, sticks to fly, no world interaction: OK. 6. Menus one at
+a time, driven by the opener, limited to their characters: OK.
+
+## Open questions (as asked)
+
+1. **Lockstep** (every player runs the game, pads only on the wire, everyone sees the host's camera) instead of
+   streaming the host's video — OK?
+2. **Guest buttons in battle**: a guest presses their character's own button as shown in battle (e.g. ○ and ×) —
+   or any face button works for their (first) character, and with 2 characters the left/right pairs?
+3. **The rest of the battle** (moving the party, battle menu for items, pause): host only — OK for now?
+4. **Who gets which characters**: by formation order (table above) — or each player picks in a lobby?
+5. **Ghosts**: visible only through the host's camera (everyone sees the same picture), fly with the left stick plus
+   up/down; no interaction with the world — OK?
+6. **Menus**: one menu at a time on everyone's screen, driven by the player who opened it, limited to their characters —
+   OK?

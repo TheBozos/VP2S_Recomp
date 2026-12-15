@@ -1,4 +1,5 @@
 #include "native_controller.h"
+#include "native_coop.h"
 #include "native_env.h"
 #include <cstdio>
 #include <cstdlib>
@@ -67,6 +68,9 @@ void ControllerBridge::sample(Env &e){
     bozo::libs::PadInputState input;
     if(libraries.pad.input)libraries.pad.input->read(libraries.framesEnded,int(port),input);
     else input.connected=port==0;
+    // Co-op battle (bozo/native_coop.h): the guests' characters answer the guests' pads, through pad 0.
+    if(port==0 && libraries.pad.input)coop::composeHostPad(input,[this](int player,bozo::libs::PadInputState &out){
+        libraries.pad.input->read(libraries.framesEnded,player,out);});
     if(input.connected && sending){
         // The other port's send is still open: come back once its completion has run (well inside the frame).
         c.gpr[4]=200;c.gpr[31]=0x26208;

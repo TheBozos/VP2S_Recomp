@@ -19,6 +19,9 @@ and versions follow [Semantic Versioning](https://semver.org/).
   see every step.
 
 ### Fixed
+- At frame rates above 60, a shadow flickered over Alicia's face (and any model drawn before a character's shadow)
+  while she moved: the face was drawn between the two game frames, but the part the shadow must leave alone stayed
+  where the older frame had it.
 - With text or voices from another disc (Settings > Language), the game stopped for 2 to 4 seconds at the first map
   after loading a saved state: the other disc's text and voice banks were laid in then, on the game's thread. They
   are now prepared in the background from the start.

@@ -75,7 +75,8 @@ std::vector<NativeShadowDraw> nativeShadowPass(const NativeModelSubmission &,flo
 // 0x80, with no colour or depth write, emptying the stencil count where they
 // are the visible surface (depth equal); drawn before a shadow's darkening.
 // Appends at out[used..], reusing the entries (and their vertex storage) a previous picture left; used grows.
-void nativeShadowExclusions(const NativeModelSubmission &s,std::vector<NativeModelBatch> &out,size_t &used);
+// sources: each one's batch index in s (its key for the pictures between game frames).
+void nativeShadowExclusions(const NativeModelSubmission &s,std::vector<NativeModelBatch> &out,size_t &used,std::vector<uint32_t> *sources=nullptr);
 // Mesh algorithm 16's second pass (table B, set 0x00's 0x1720), from the mesh's material rows 7..22 (rows[0] is row 7):
 // when pass 2 is pass 1 with PRIM.ABE set (rows 19/20 = 13/14 but ABE; row 16 an ALPHA_1 write, .w 0 or 1), its ALPHA_1,
 // its texture slot and palette part (row 21 .z / .w, as row 15's for pass 1 at block +98 / +9c) and the TEX0 low word

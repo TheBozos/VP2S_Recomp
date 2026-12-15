@@ -318,10 +318,20 @@ public:
     std::vector<vp2s::NativeModelSubmission> deferredModels;uint32_t deferredOwner=0;
     // This picture's surfaces outside every shadow (nativeShadowExclusions), drawn so far.
     std::vector<vp2s::NativeModelBatch> shadowExclusions;size_t shadowExclusionsUsed=0;uint64_t shadowExclusionsPicture=0;
+    // Frame rates above the game's: each one's model, that model's occurrence in the picture and its batch, so it is
+    // drawn between two game frames where its model is (user 2026-12-15: a shadow over Alicia's face while she moved,
+    // her face drawn between the frames and its footprint where the older frame had it).
+    struct ExclusionKey{uint32_t object=0,occurrence=0;};
+    std::vector<ExclusionKey> shadowExclusionKeys;std::vector<uint32_t> shadowExclusionSources;
     void excludeFromShadows(const vp2s::NativeModelSubmission &s){
         const auto target=scene.frameTarget();if(!target)return;
         if(shadowExclusionsPicture!=target->picture){shadowExclusionsUsed=0;shadowExclusionsPicture=target->picture;}
-        vp2s::nativeShadowExclusions(s,shadowExclusions,shadowExclusionsUsed);}
+        const size_t before=shadowExclusionsUsed;
+        vp2s::nativeShadowExclusions(s,shadowExclusions,shadowExclusionsUsed,&shadowExclusionSources);
+        const auto seen=keyPicture==target->picture?keyOccurrences.find(s.object):keyOccurrences.end();
+        const ExclusionKey key{s.object,seen!=keyOccurrences.end() && seen->second?seen->second-1:0};   // drawModelBatches counted it
+        shadowExclusionKeys.resize(std::max(shadowExclusionKeys.size(),shadowExclusionsUsed));
+        for(size_t e=before;e<shadowExclusionsUsed;++e)shadowExclusionKeys[e]=key;}
     // The engine maps every target through the main screen rectangle; an offscreen target's GS window (its own size,
     // centred on 2048) is remapped onto that rectangle: x' = main origin + (x - target origin) * main / target size.
     std::array<float,4> offscreenRemap(const vp2s::NativeDrawTarget &t)const{
@@ -506,8 +516,10 @@ public:
             const auto pass=vp2s::nativeShadowPass(submission,target->displayWidth(),target->height);
             for(size_t i=0;i<pass.size();++i){
                 if(i+1==pass.size() && shadowExclusionsPicture==target->picture)   // before the darkening
-                    for(size_t e=0;e<shadowExclusionsUsed;++e){const auto &m=shadowExclusions[e];
-                        drawTextured(m.material,m.matrix.data(),m.vertices.data(),m.vertices.size(),m.texture);}
+                    for(size_t e=0;e<shadowExclusionsUsed;++e){const auto &m=shadowExclusions[e];const auto &k=shadowExclusionKeys[e];
+                        if(k.object && bozo::render::Renderer::instance().frameRate()!=0)keyModelBatch(k.object,k.occurrence,0x40000000u|shadowExclusionSources[e]);
+                        drawTextured(m.material,m.matrix.data(),m.vertices.data(),m.vertices.size(),m.texture);
+                        bozo::render::Renderer::instance().setKey(0);}
                 bozo::render::Renderer::instance().draw(pass[i].material,identity,pass[i].vertices.data(),pass[i].vertices.size());
             }
             flushDeferredModels();

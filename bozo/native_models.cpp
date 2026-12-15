@@ -520,12 +520,13 @@ std::vector<NativeShadowDraw> nativeShadowPass(const NativeModelSubmission &s,fl
     draws.push_back({dark,quad});
     return draws;
 }
-void nativeShadowExclusions(const NativeModelSubmission &s,std::vector<NativeModelBatch> &out,size_t &used){
-    for(const auto &batch:s.batches){
+void nativeShadowExclusions(const NativeModelSubmission &s,std::vector<NativeModelBatch> &out,size_t &used,std::vector<uint32_t> *sources){
+    for(uint32_t index=0;index<s.batches.size();++index){const auto &batch=s.batches[index];
         if(!(batch.material.colourMask&8u) || batch.vertices.empty())continue;   // leaves the frame's alpha alone
         bool below=true;for(const auto &v:batch.vertices)if((v.rgba>>24)>=0x80u){below=false;break;}
         if(!below)continue;
         if(used==out.size())out.push_back(batch);else out[used]=batch;   // copy-assigned: the vertex storage is kept
+        if(sources){if(sources->size()<=used)sources->resize(used+1);(*sources)[used]=index;}
         auto &m=out[used++];m.material.colourMask=0;m.material.depthWrite=false;m.material.depthGreater=false;m.material.alphaBlend=false;
         m.material.stencilOp=bozo::render::Material::StencilOp::Zero;m.material.stencilClear=false;
         m.material.stencilNotZero=false;m.material.stencilPositive=false;

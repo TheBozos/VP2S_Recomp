@@ -78,9 +78,9 @@ reviews the draft and publishes it.
 - 0.1.5 (2026-12-14, tag v0.1.5 at 0da1513, branch release/0.1.5 from v0.1.4): hotfix only, the black screen at start
   (input lock taken twice by the button icons' check, visible windows only). Checked by an update over the 0.1.4
   install and a VISIBLE window boot of its build (the offscreen self-test cannot see a visible-window-only path).
-- 0.1.6 (2026-12-15, draft from e2ee6d5): frame rates above 60, Game Rate 120, French battle interface and French state
-  loads, no pause after a state load with another disc's text, the Settings Video page crash (#16, #17). Checked by an
-  update over the 0.1.5 install, a VISIBLE boot at 120, and the launcher self-test on a fresh unzip under an accented
-  path (on ce6ebac; the Settings fix after it was checked on the Video and Graphics pages with 10 window sizes and a
-  165 rate, and by a visible boot). WSL refused to start with 11.7 GB free (it asks for half the RAM): close big
-  programs before the Linux archive.
+- 0.1.6 (2026-12-15, draft from 40efb6b): frame rates above 60, Game Rate 120, Stick Dead Zone (#18, engine 0.7.66),
+  French battle interface and French state loads, no pause after a state load with another disc's text, the Settings
+  Video page crash (#16, #17). Checked by updates over the 0.1.5 install (then over the first 0.1.6 build), VISIBLE
+  boots at 120 (the last with the dead zone Off, sound queue steady), and the launcher self-test on a fresh unzip under
+  an accented path (on ce6ebac). WSL refused to start with 11.7 GB free (it asks for half the RAM): close big programs
+  before the Linux archive.

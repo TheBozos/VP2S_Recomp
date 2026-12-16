@@ -2347,6 +2347,10 @@ int main(int argc,char **argv) {
             bozo::app::notify(line);
 #endif
         };
+#if defined(VP2S_BOZO_WINDOW) && defined(BOZO_NET_WAITING)
+        // While a sync or a late player holds the game: the picture dimmed with a line (user 2026-12-16).
+        netOptions.waiting=[](const char *text){bozo::app::showWaiting(text);};
+#endif
         bozo::net::Lockstep lockstep(host.native,netOptions);
         {std::string netError;if(!net.start(lockstep,netError)){std::fprintf(stderr,"netplay: %s\n",netError.c_str());return 2;}}
         // The host's settings are the session's (native_cheats.h): a change on the host sends its state again, so every

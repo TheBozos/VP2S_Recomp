@@ -104,6 +104,14 @@ in the next section.
      order. A function whose callees can block, or take an event mid-way, is ported only once the engine lets an
      override stop in place. Until then its callees are ported first and it stays recompiled. The bench shows any
      drift at once.
+   - **Dead temporaries reach RAM.** A ported function leaves every register as the original does, including values
+     the original only leaves behind (Dark Cloud: a2 after a vector copy, which a later routine spilled to a stack
+     word, changed the RAM hash). The differential check therefore compares all GPRs (128 bits), FPRs, HI/LO and
+     FCR31, not only results and callee-saved registers. The C++ sets these leftovers in a block apart from its real
+     code.
+   - **Non-leaf charge** (Dark Cloud, 74 routines with identical RAM): per call site the C++ charges the original's
+     EE time (cycles += 8, ++checkpoints). It calls guest callees on a copy of the context with the cycle limit lifted,
+     then copies registers and cycles back, keeping the thread's scheduling fields.
 3. **Move the storage.** Once no recompiled function touches the record, it moves into a **world part**
    (`bozo/native_world.h`): a native struct the port owns, in the save-state section `vp2s-world`. Never two live
    copies: the guest bytes stop being written in the same commit. A guest pointer to the moved record (other objects

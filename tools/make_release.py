@@ -91,6 +91,10 @@ def game_name(rel):
     return bool(DISC_NAME_RE.search(rel) or (not rel.startswith('kit/') and GAME_DIR_RE.search(rel)))
 
 
+# wyrmyon's UDP bridge (invite codes) in its archive, per platform of the engine's runtime/CMakeLists.txt.
+INVITE_BRIDGE_LIB = {'windows-x64': 'wyrmyon_link_udp.dll', 'linux-x64': 'libwyrmyon_link_udp.so'}
+
+
 class ReleaseError(Exception):
     pass
 
@@ -531,6 +535,7 @@ class Release:
         if self.manifest.get('engine') != 'BozoEngine':
             raise ReleaseError('%s is not a BozoEngine kit' % src)
         self.check_kit_deps()
+        self.add_invite_bridge('windows-x64')
         # The embeddable Python ignores PYTHONPATH and the script's folder: its ._pth lists where modules are.
         path = os.path.join(self.kit, *pth[0].split('/'))
         with open(path, encoding='utf-8') as f:
@@ -555,6 +560,42 @@ class Release:
         if wrong:
             raise ReleaseError('the kit\'s libraries are not the pinned engine\'s (%s): make a kit for BozoEngine %s'
                                % (', '.join(wrong), self.engine_version))
+
+    def add_invite_bridge(self, platform):
+        """Invite codes (engine 0.7.78+): wyrmyon's UDP bridge, the prebuilt archive the pinned engine's
+        runtime/CMakeLists.txt names (URL and SHA-256), unpacked as kit/deps/wyrmyon-src. The player's build is offline
+        (FETCHCONTENT_FULLY_DISCONNECTED): tools/vp2_bozo.py names this folder, and bozo_add_invites copies the
+        library beside vp2s-bozo. An engine without invite codes: nothing to add."""
+        with open(os.path.join(self.source, *ENGINE_DIR.split('/'), 'runtime', 'CMakeLists.txt'), encoding='utf-8') as f:
+            text = f.read()
+        m = re.search(r'set\(bozo_wyrmyon_url (\S+-%s\.tar\.gz)\)\s*set\(bozo_wyrmyon_sha256 ([0-9a-fA-F]{64})\)'
+                      % re.escape(platform), text)
+        if not m:
+            if 'bozo_wyrmyon' in text:
+                raise ReleaseError('the pinned engine names no %s invite bridge archive' % platform)
+            log('  invite bridge: none (the pinned engine has no invite codes)')
+            return
+        url, digest = m.group(1), m.group(2).lower()
+        archive = download(url, os.path.join(self.downloads, url.rsplit('/', 1)[1]), digest,
+                           allowed_prefix='https://github.com/' + ENGINE_REPO + '/releases/download/')
+        dest = os.path.join(self.kit, 'deps', 'wyrmyon-src')
+        rmtree(dest)
+        os.makedirs(dest)
+        with tarfile.open(archive) as tf:
+            files = [m for m in tf.getmembers() if m.isfile()]
+            # One top folder, as CMake's own extraction strips it.
+            tops = {m.name.lstrip('./').split('/', 1)[0] for m in files}
+            strip = tops.pop() + '/' if len(tops) == 1 and all('/' in m.name.lstrip('./') for m in files) else ''
+            for member in files:
+                name = member.name.lstrip('./')[len(strip):]
+                if not name or '/' in name or '\\' in name or name.startswith('.'):
+                    raise ReleaseError('%s: unexpected entry %s' % (url, member.name))
+                with tf.extractfile(member) as src, open(os.path.join(dest, name), 'wb') as out:
+                    shutil.copyfileobj(src, out)
+        lib = INVITE_BRIDGE_LIB[platform]
+        if not os.path.isfile(os.path.join(dest, lib)) or not os.path.isfile(os.path.join(dest, 'LICENSE')):
+            raise ReleaseError('%s has no %s or LICENSE' % (url, lib))
+        log('  invite bridge: %s (%s)' % (url.rsplit('/', 1)[1], ', '.join(sorted(os.listdir(dest)))))
 
     # -- licences and sources
 
@@ -1062,6 +1103,7 @@ class LinuxRelease(Release):
                          'deps': deps}
         with open(os.path.join(self.kit, 'kit_manifest.json'), 'w') as f:
             json.dump(self.manifest, f, indent=1)
+        self.add_invite_bridge('linux-x64')
         log('  kit (Linux, libraries\' sources only): %.1f MB' % (dir_size(self.kit) / 1e6))
 
     def step_launcher(self):
@@ -1242,8 +1284,8 @@ LINUX_PYTHON3 = """#!/bin/sh
 exec python3 "$@"
 """
 
-# The ELF programs a Linux release carries: its launcher.
-LINUX_PROGRAMS = (LINUX_LAUNCHER,)
+# The ELF programs a Linux release carries: its launcher, and the invite codes' bridge the build copies beside the game.
+LINUX_PROGRAMS = (LINUX_LAUNCHER, 'kit/deps/wyrmyon-src/libwyrmyon_link_udp.so')
 
 LINUX_REQUIRED = (LINUX_LAUNCHER, 'README.txt', 'CHANGELOG.md', RECOMPLAUNCHER_JSON, 'kit/python3', 'kit/kit_manifest.json',
                   'LICENSES/VP2S_Recomp/LICENSE', 'LICENSES/BozoEngine/LICENSE', 'LICENSES/PS2Recomp/LICENSE',

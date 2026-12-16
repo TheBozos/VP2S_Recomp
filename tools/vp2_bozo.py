@@ -211,6 +211,9 @@ def main():
         configure += ['-DFETCHCONTENT_FULLY_DISCONNECTED=ON'] + [
             f'-DFETCHCONTENT_SOURCE_DIR_{n.upper()}={(absolute(args.fetch_cache)/(n+"-src")).as_posix()}'
             for n in ('sdl3', 'imgui')]
+        # Invite codes (engine 0.7.78+): wyrmyon's prebuilt bridge, in a release's kit (tools/make_release.py).
+        if (absolute(args.fetch_cache)/'wyrmyon-src').is_dir():
+            configure += [f'-DFETCHCONTENT_SOURCE_DIR_WYRMYON={(absolute(args.fetch_cache)/"wyrmyon-src").as_posix()}']
     # A cache made with another compiler path (the install moved, or it was built through other folder names) makes
     # CMake drop its cache and these -D options with it, FetchContent's offline sources included: start it afresh.
     cache = engine_build/'CMakeCache.txt'

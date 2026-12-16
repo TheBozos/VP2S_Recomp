@@ -8,6 +8,7 @@
 #include "bozo/ee/dispatcher.h"
 #include "bozo/runtime_api.h"
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -60,7 +61,12 @@ std::optional<bool> nativeMoveInstruction(R5900Context *c,Runtime *rt,uint32_t p
     for(int i=0;i<members;++i){
         if(!owners[size_t(i)] || units[i]==leader)continue;
         bozo::libs::PadInputState guest;padReader(slotOf(owners[size_t(i)]),guest);
-        const int32_t own[2]={axis(guest.lx,2),axis(guest.ly,3)};std::memcpy(stick,own,8);
+        int32_t own[2]={axis(guest.lx,2),axis(guest.ly,3)};
+        // Seen through the guest's own turned camera (battleView), the stick turns as much (RAM only: every machine).
+        if(own[0] || own[1])if(const auto turned=battleStick(rt,owners[size_t(i)],float(own[0]),float(own[1]))){
+            const int32_t limit=std::max(std::abs(own[0]),std::abs(own[1]));
+            for(int k=0;k<2;++k)own[k]=std::clamp(int32_t(std::lround((*turned)[size_t(k)])),-limit,limit);}
+        std::memcpy(stick,own,8);
         const auto outcall=[&](uint32_t target,uint64_t a0,uint64_t a1){
             R5900Context call=*c;call.r[4].ud[0]=a0;call.r[5].ud[0]=a1;call.pc=target;call.r[31].ud[0]=0;
             inside=true;d->beginOutcall(&call);

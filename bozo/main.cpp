@@ -23,6 +23,7 @@
 #if __has_include("bozo/net/lockstep.h")   // BozoEngine 0.7.67+
 #define VP2S_NETPLAY 1
 #include "bozo/net/lockstep.h"
+namespace vp2s { const char *buildId(); }   // the build's identity, generated (cmake/vp2s_build_id.cmake)
 #ifdef VP2S_BOZO_WINDOW
 #include "bozo/net/netplay_tab.h"
 #endif
@@ -2368,6 +2369,10 @@ int main(int argc,char **argv) {
         // until a player hosts or joins (F2 > Online co-op, or --net-host / --net-join in a headless run).
         bozo::net::NetplayOptions netOptions;
         netOptions.gameTag=options.gameTag;netOptions.portVersion="vp2s-coop-2";
+        // The build's identity (cmake/vp2s_build_id.cmake): two players' builds of one release match wherever each was
+        // installed; the engine's default, the executable's hash, differs (the executable holds the install's paths).
+        {const std::string_view id=vp2s::buildId();uint64_t h=14695981039346656037ull;for(const char ch:id){h^=uint8_t(ch);h*=1099511628211ull;}
+         netOptions.buildHash=h?h:1;}
 #ifdef BOZO_NET_PLAYER_MASK
         netOptions.maxPlayers=4;netOptions.holdPlayers=net.holdPlayers;
 #endif
@@ -2377,6 +2382,18 @@ int main(int argc,char **argv) {
         if(!hiddenWindow && !bozo::app::userDirectory().empty()){const auto u8=(bozo::app::userDirectory()/"netplay_name.txt").u8string();netOptions.nameFile.assign(u8.begin(),u8.end());}
 #endif
         netOptions.hold=net.hold;
+        // The port's own state the game depends on that lives outside EE RAM (the native jitter's seed and draws, the
+        // procedural random stream, an armed debug battle, the session's settings): compared at every hash with EE RAM
+        // (engine portDigest), so a difference shows at once, not when it first reaches the game (the seed's took 60
+        // frames). Nothing is written into the game's memory for it.
+        netOptions.portDigest=[&host]{
+            uint64_t h=14695981039346656037ull;
+            const auto mix=[&](uint64_t v){for(int i=0;i<8;++i){h^=uint8_t(v>>(8*i));h*=1099511628211ull;}};
+            mix(host.seed);mix(host.initializationDraws());mix(host.procedural.bits());mix(vp2s::nativeBattlePending());
+            mix(vp2s::sessionSettingsDigest());
+            // Test: VP2S_COOP_TEST_DIGEST_SKEW=1 on one machine makes its digest differ (the desync must be reported).
+            if(static const bool skew=VP2S_ENV("VP2S_COOP_TEST_DIGEST_SKEW")!=nullptr;skew)mix(1);
+            return h;};
         netOptions.notify=[](const std::string &line){std::fprintf(stderr,"[net] %s\n",line.c_str());
 #ifdef VP2S_BOZO_WINDOW
             bozo::app::notify(line);
@@ -2398,6 +2415,7 @@ int main(int argc,char **argv) {
              const auto change=vp2s::sessionChange();if(change.empty() || !vp2s::coop::calmMoment(&dispatcher.runtime()))return;
              const auto now=std::chrono::steady_clock::now();if(now-asked<std::chrono::seconds(3))return;
              asked=now;std::fprintf(stderr,"[vp2s:coop] the host's settings changed (%s): sending the state again\n",change.c_str());lockstep.resync();};}
+
 #endif
         uint64_t frames=0;
 #ifdef VP2S_BOZO_WINDOW

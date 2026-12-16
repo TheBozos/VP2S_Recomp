@@ -47,7 +47,7 @@ add_test(NAME vp2s-bozo-texture-manifest COMMAND ${Python3_EXECUTABLE} "${VP2S_R
 add_test(NAME vp2s-bozo-glyph-conversion COMMAND ${Python3_EXECUTABLE} "${VP2S_ROOT}/tests/test_bozo_glyphs.py")
 add_library(vp2s_bozo_kernel STATIC native_kernel.cpp native_timer.cpp native_settings.cpp native_seed.cpp native_modules.cpp native_controller.cpp native_frame.cpp native_bootstrap.cpp native_random.cpp native_math.cpp native_object_math.cpp native_trig.cpp native_frustum.cpp native_textures.cpp native_scene.cpp native_assets.cpp native_debug_font.cpp native_state_setup.cpp native_screen_rect.cpp native_battle_sprites.cpp native_capture_fade.cpp native_spr_writer.cpp native_screen_zoom.cpp native_flare.cpp native_occlusion.cpp native_depth_blur.cpp native_depth_probe.cpp native_glyphs.cpp native_ui_text.cpp native_warp.cpp native_entry_capture.cpp native_trail.cpp native_column_capture.cpp native_conditional_sites.cpp native_cheats.cpp native_coop.cpp native_code_check.cpp native_camp_cheats.cpp native_settings_tabs.cpp native_asset_pack.cpp native_fis_convert.cpp native_mesh_convert.cpp native_paths.cpp)
 target_sources(vp2s_bozo_kernel PRIVATE native_publication.cpp native_widescreen.cpp native_ui_anchor.cpp native_pad_icons.cpp native_sticks.cpp)
-target_sources(vp2s_bozo_kernel PRIVATE native_ui_sprites.cpp native_state_ui.cpp)
+target_sources(vp2s_bozo_kernel PRIVATE native_ui_sprites.cpp native_state_ui.cpp native_coop_move.cpp)
 target_sources(vp2s_bozo_kernel PRIVATE native_media_buffer.cpp native_movie_video.cpp)
 target_sources(vp2s_bozo_kernel PRIVATE native_models.cpp)
 target_sources(vp2s_bozo_kernel PRIVATE native_frame_filter.cpp)
@@ -1353,6 +1353,11 @@ if(VP2S_BOZO_CODE)
       $<TARGET_FILE:vp2s-bozo-headless> "${VP2S_BOZO_TEST_ISO}" --frames 69000 --state "${VP2S_BOZO_TEST_COOP_STATE}"
       --battle 0x18,6,0x01000300 --host-env VP2S_TEST_WEAK_AT=68400 --enemy-below 2 --port 7850 --timeout 1700)
     set_tests_properties(vp2s-bozo-coop-cheat-change PROPERTIES TIMEOUT 1800 RUN_SERIAL TRUE)
+    # Battle movement: the guest's left stick walks their own characters (3, 4); the host's stay with the leader.
+    add_test(NAME vp2s-bozo-coop-move COMMAND ${Python3_EXECUTABLE} "${VP2S_ROOT}/tests/test_bozo_coop.py"
+      $<TARGET_FILE:vp2s-bozo-headless> "${VP2S_BOZO_TEST_ISO}" --frames 69000 --state "${VP2S_BOZO_TEST_COOP_STATE}"
+      --battle 0x18,6,0x01000300 --guest-script "${VP2S_ROOT}/tests/coop/guest_move.txt" --units-away 250 --port 7851 --timeout 1700)
+    set_tests_properties(vp2s-bozo-coop-move PROPERTIES TIMEOUT 1800 RUN_SERIAL TRUE)
   endif()
   # Field ghosts (milestone 2): the guest's stick and R1 fly their ghost away from the leader in the bench's map 13 state.
   set(VP2S_BOZO_TEST_COOP_FIELD_STATE "" CACHE FILEPATH "Optional field save state (map 13, frame 60340) for the co-op ghost test")

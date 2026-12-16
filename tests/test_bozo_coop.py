@@ -42,6 +42,8 @@ p.add_argument('--guests', type=int, default=1)
 p.add_argument('--port', type=int, default=7841)
 p.add_argument('--enemy-below', type=int)
 p.add_argument('--ghost-away', type=float)
+p.add_argument('--units-away', type=float, help='battle: the guest\'s characters (3 and 4) at least this far from the leader, '
+               'the host\'s second character nearer (the guest walked theirs with their own stick)')
 p.add_argument('--guest-frames', type=int)
 p.add_argument('--menu-cursor', type=int)
 p.add_argument('--keep')
@@ -131,6 +133,20 @@ if not failures:
             print('first enemy HP', hp)
             if hp >= a.enemy_below:
                 failures.append(f'first enemy HP {hp}, expected below {a.enemy_below}: the guest did not attack')
+    if a.units_away is not None:
+        w = lambda at: struct.unpack_from('<I', h, at & 0x1ffffff)[0]
+        scene = w(0x1d366c)
+        battle = next((w(at) for at in range(scene + 0xc000, scene + 0xd800, 4)
+                       if 0x100000 <= w(at) < 0x2000000 and w(w(at)) == 0x16f7a0), 0)
+        if not battle:
+            failures.append('no battle at the end')
+        else:
+            at = [struct.unpack_from('<3f', h, (w(battle + 0x34 + 4 * i) & 0x1ffffff) + 0x150) for i in range(4)]
+            away = [sum((x - y) ** 2 for x, y in zip(p, at[0])) ** 0.5 for p in at]
+            print('party distances from the leader', ' '.join(f'{d:.0f}' for d in away))
+            if min(away[2:]) < a.units_away or away[1] >= a.units_away:
+                failures.append(f'party at {away[1]:.0f}/{away[2]:.0f}/{away[3]:.0f} from the leader: expected the guest\'s '
+                                f'characters (3, 4) at least {a.units_away:.0f} away and the host\'s second nearer')
     if a.menu_cursor is not None:
         magic, opener, _, camp = struct.unpack_from('<4sIII', h, 0x84080)
         cursor = struct.unpack_from('<I', h, (camp & 0x1ffffff) + 0xbc)[0] if camp else None

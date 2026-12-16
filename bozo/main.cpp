@@ -1628,6 +1628,7 @@ constexpr NativeStep nativeSteps[]={
     [](uint8_t *ram,R5900Context *ctx,Runtime *rt,uint32_t pc)->std::optional<bool>{(void)ram;return vp2s::nativeCampCheatsInstruction(ctx,rt,pc);},
     [](uint8_t *ram,R5900Context *ctx,Runtime *rt,uint32_t pc)->std::optional<bool>{(void)ram;return vp2s::nativeExpTotalInstruction(ctx,rt,pc);},
     [](uint8_t *ram,R5900Context *ctx,Runtime *rt,uint32_t pc)->std::optional<bool>{(void)ram;return vp2s::nativeDropInstruction(ctx,rt,pc);},
+    [](uint8_t *ram,R5900Context *ctx,Runtime *rt,uint32_t pc)->std::optional<bool>{(void)ram;return vp2s::coop::nativeMoveInstruction(ctx,rt,pc);},
     [](uint8_t *ram,R5900Context *ctx,Runtime *rt,uint32_t pc)->std::optional<bool>{(void)ram;return vp2s::nativeCheatSiteInstruction(ctx,rt,pc);},
     [](uint8_t *ram,R5900Context *ctx,Runtime *rt,uint32_t pc)->std::optional<bool>{(void)ram;return vp2s::nativeLanguageInstruction(ctx,rt,pc);},
     [](uint8_t *ram,R5900Context *ctx,Runtime *rt,uint32_t pc)->std::optional<bool>{(void)ram;return vp2s::nativeCodeCheckInstruction(ctx,rt,pc);},
@@ -2138,6 +2139,8 @@ int main(int argc,char **argv) {
                 vp2s::applyLanguages(rt,libraries->cd.disc,usa);};}
         // Cheats (F2 > Cheats; VP2S_CHEAT_* for tests): applied between frames on the game's thread.
         vp2s::coop::bind(&dispatcher.runtime());   // co-op: the battle's characters by player (bozo/native_coop.h)
+        {auto *libs=&host.native.libraries();
+            vp2s::coop::setPadReader([libs](int slot,bozo::libs::PadInputState &out){if(libs->pad.input)libs->pad.input->read(libs->framesEnded,slot,out);});}   // co-op: the battle's characters by player (bozo/native_coop.h)
         // Co-op field ghosts: one step at each frame's end, from the guests' pads of the frame that just ran (every machine
         // has them: the lockstep did not let the frame run without them).
         // The map's collision, one vertical column: the game's own query 3e6d30 as its ground query 422330 calls it, on the

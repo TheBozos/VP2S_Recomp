@@ -2,6 +2,7 @@
 #include "bozo/runtime.h"
 #include "bozo/libs/pad.h"
 #include <array>
+#include <optional>
 #include <functional>
 #include <vector>
 #include <cstdint>
@@ -39,6 +40,13 @@ std::array<uint16_t,4> ownedButtons();
 // [1] circle (0x2000), [2] cross (0x4000), [3] square (0x8000); -1 for a button no unit has, or every -1 outside a
 // battle or alone. For the on-screen player tags beside the battle HUD's button discs (drawn only, no game state).
 std::array<int8_t,4> buttonPlayers();
+// Battle movement (user 2026-12-16: "own stick moves own"): each guest's left stick walks their own characters, as the
+// leader's stick walks the leader (the game's stick step 39b400(control, unit), called for the leader only at 3a7448;
+// at its entry it runs first for each guest unit with that guest's stick). The host's stick walks the leader; the others follow it as before when their stick is idle.
+constexpr uint32_t kMoveSite=0x39b400;
+std::optional<bool> nativeMoveInstruction(R5900Context *c,Runtime *rt,uint32_t pc);
+// Each player's pad of the running frame, by slot (main.cpp: the lockstep's input at the Libraries' framesEnded).
+void setPadReader(std::function<void(int slot,bozo::libs::PadInputState &)> read);
 // Menus (user 2026-12-15: "each player edits their own party members"; one menu at a time, shown on every screen).
 // Any player opens the camp menu with their own SELECT on the field; while the camp runs, only the opener's pad drives
 // it (the game's pad 0 is the opener's). Kept in guest RAM (kMenuBase), so every machine agrees:

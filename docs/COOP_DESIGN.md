@@ -66,8 +66,18 @@ means more than a pad number), so pad 0 composition it is.
 Known limit: in battle the guests' buttons are theirs everywhere, so a battle menu or tutorial box that wants △/○ (2
 players) takes them from the guest, not the host.
 
-Everything else in battle (moving the party, the SELECT battle menu, START pause, Soul Crush timing extras) stays on
-the host's pad in milestone 1 — see question 3.
+**Moving** (user 2026-12-16: "own stick moves own", done): each guest's left stick walks their own characters, the
+host's walks the leader. The game's stick step `39b400(control, unit)` (mod028; stick through the battle camera, past
+half travel the unit walks in state 3 along +170, below it stops) is called only for the leader (3a7448, the unit whose
++2f8 is the battle's leader id). A native site at its entry (`coop::nativeMoveInstruction`, bozo/native_coop_move.cpp)
+first runs it for each guest unit with that guest's stick in the pad record ([[36d880]+7c] +48/+4c, converted like
+11fa00 with the session's dead zone). A guest unit the follow AI took back (state 2, past a leash of about 250) is stood
+(41e330 state 1) while its stick is held, so the AI does not fight the stick; released, the AI brings it back within
+the leash as the game does for followers. Moving lets battle time run, as the leader's walk does. **Test**:
+`vp2s-bozo-coop-move` (guest holds right: their characters end 250+ from the leader, the host's second stays near,
+identical end RAM).
+
+The SELECT battle menu, START pause and Soul Crush timing extras stay on the host's pad — see question 3.
 
 Latency: VP2 battles are action-gauge based; a 50 ms delay on every press (the same for all players, the host
 included) is not felt much. Over the internet, 4-6 frames is likely; the host picks it.

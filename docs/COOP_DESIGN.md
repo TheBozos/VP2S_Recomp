@@ -137,8 +137,8 @@ With lockstep there is one game, so one menu at a time, shown on every screen:
   A character in the party more than once (copies, user 2026-12-16: "both can edit") is editable by every owner of
   one of its copies.
 - Kept in guest RAM at 0x84080 ("MENU": opener, the camp seen running): the camp's mode dispatch 4610d4 marks it every
-  frame; pad 0's composition reads it once a frame. Not covered: a picker inside the Items page (using an item on a
-  character) is not limited yet.
+  frame; pad 0's composition reads it once a frame. Items stay open to everyone: a guest may use an item on any
+  character (user 2026-12-16: "Leave items open").
 - **Test**: `vp2s-bozo-coop-menu` (forest state, frame 63350): the guest opens the camp, Alicia's confirm and R2 are
   refused, Rufus's Equip opens, Party is refused; the host's DOWN and CIRCLE do nothing (cursor 5, opener 1).
 

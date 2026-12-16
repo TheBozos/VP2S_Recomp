@@ -94,6 +94,16 @@ in the next section.
    per-routine fixtures in that spirit, e.g. tests/bozo_world_main.cpp runs a fixture's original and adapted generated
    functions against an independent reference.) Which functions are ported is listed in one table, so the
    last reader of a record is known.
+   - **Whole functions, callees through the runtime.** A ported non-leaf function is a whole override. It calls its
+     callees by guest address through the runtime's function table, so nothing resumes inside the original's labels.
+     In the differential test, nondeterministic or huge callees are stubbed on both sides with the original's
+     recorded arguments and results.
+   - **Timing.** Inside an override, a stop that a callee asks for (an event due at its checkpoint, a blocking call)
+     is deferred to the override's return. The Dark Cloud track measured this: 1,100 overrides that only called their
+     originals changed its RAM hash. A port therefore charges what the original's call sites charge, in the same
+     order. A function whose callees can block, or take an event mid-way, is ported only once the engine lets an
+     override stop in place. Until then its callees are ported first and it stays recompiled. The bench shows any
+     drift at once.
 3. **Move the storage.** Once no recompiled function touches the record, it moves into a **world part**
    (`bozo/native_world.h`): a native struct the port owns, in the save-state section `vp2s-world`. Never two live
    copies: the guest bytes stop being written in the same commit. A guest pointer to the moved record (other objects
@@ -172,9 +182,9 @@ the move needed no game function ported.
 **What the slice built:**
 - `bozo/native_world.h/.cpp`: world parts (name, serialize, absent), the `vp2s-world` section, `bytes()` and `hash()`.
   Each part is a nested section read only when present, so later parts do not break states from earlier ones.
-- BozoEngine: optional state sections (`Section::absent`, `state::serializeSection`, macro
-  `BOZO_STATE_OPTIONAL_SECTIONS`). Without them, any new section would fail every existing state ("the file has
-  sections this runtime does not know" / a section name mismatch). Engine test: `state` (runtime tests).
+- BozoEngine 0.7.81 (TheBozos/BozoEngine#368, release #369, pinned here): optional state sections
+  (`Section::absent`, `state::serializeSection`, macro `BOZO_STATE_OPTIONAL_SECTIONS`). Without them, any new section would fail every existing state ("the file has
+  sections this runtime does not know" / a section name mismatch). Engine test: `bozo-state-tests`.
 - main.cpp: the section is registered after `vp2s`, named in `NetplayOptions::hashSections`, and dumped with the end
   RAM.
 - Older co-op states: the absent path copies GHST / MENU from guest RAM into the part, then zeroes them in RAM.
@@ -182,4 +192,17 @@ the move needed no game function ported.
   the ghost and menu from the end world dump instead of RAM, and requires identical end worlds on every machine.
 
 **Hashes.** A single-player run never wrote those areas, so the bench's RAM hashes are unchanged and its world hash is
-constant (an empty co-op part).
+constant (an empty co-op part). Checked 2026-12-16 on 0.7.78 and again on 0.7.81: all 8 scenes end on the reference
+hashes (b18 157bb11f, b2f 41096f6b, e89 1a05ca01, map79 69a5a1df, map13 911d74ff, m277 3a491a60, m416 4b90deaf,
+warp13 a524e3e4), world a82a9f0ef70eae08 everywhere. Full ctest: all pass, co-op tests included (they now also compare
+the end worlds). `vp2s-bozo-bootstrap-key` needs `build_usa/native_bootstrap/live.bin` under the source root: a
+worktree has none, and the check passes when given the main tree's file.
+
+**A co-op state saved before the move** (GHST / MENU in RAM; checked by hand, 2026-12-16). The `main` build, with two
+local players (`VP2S_COOP_PLAYERS=2`, `--pad-script2 tests/coop/guest_field.txt` from the map 13 bench state), saved at
+frame 60600. Both builds then ran it on to 60700. Results:
+- this branch's world part held exactly the bytes `main` kept at 0x84000 / 0x84080 (the ghost had flown on alike);
+- its RAM there was zero;
+- not one other RAM word differed.
+This is the faithful-move proof the method asks for (old RAM vs new world, decoded side by side). It is not in ctest:
+it needs a state from the old build.

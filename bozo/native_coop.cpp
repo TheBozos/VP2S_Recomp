@@ -1,5 +1,6 @@
 #include "native_coop.h"
 #include "native_env.h"
+#include "native_world.h"
 #if __has_include("bozo/net/rules.h")
 #include "bozo/net/rules.h"
 #define VP2S_HAS_NETPLAY 1
@@ -139,7 +140,29 @@ struct GhostRecord { float x,y,z; uint32_t active; };
 struct GhostArea { uint32_t magic,leader,frames,flags; float last[4]; GhostRecord ghost[3]; float scroll[4]; };
 constexpr uint32_t kSideView=1;
 static_assert(sizeof(GhostArea)==0x60);
-GhostArea *area(Runtime *rt){return reinterpret_cast<GhostArea *>(rt->memory.hostPointer(kGhostBase,sizeof(GhostArea)));}
+// +0 magic, +4 the opener (0-3), +8 the camp object seen running this frame (the camp's mode dispatch 4610d4 marks it),
+// +c the camp seen the frame before (pad 0 is sampled before the camp runs), +10 the frame that rolled +8 into +c.
+struct MenuArea { uint32_t magic,opener,seen,open,frame; };
+// The co-op session's own state, a world part (native_world.h; decomp slice 1, docs/DECOMP_PLAN.md). It lived in guest
+// RAM (kGhostBase, kMenuBase) only so that save states, the session's hashes and a joining guest's state carried it;
+// the world section carries it now, and guest RAM holds only the game's own data there (zeros).
+struct CoopWorld { GhostArea ghosts; MenuArea menu; };
+CoopWorld coopWorld{};
+
+GhostArea *area(Runtime *rt){return rt?&coopWorld.ghosts:nullptr;}
+}
+void addWorldPart(){
+    static bool added=false;if(added)return;added=true;
+    world::add({"coop",
+    [](bozo::state::Archive &a){bozo::state::pod(a,coopWorld);},
+    // A state from before the world section: the areas from guest RAM (where a co-op state kept them), then cleared there.
+    [](Runtime *rt){coopWorld={};if(!rt)return;
+        if(auto *g=rt->memory.hostPointer(kGhostBase,sizeof(GhostArea))){std::memcpy(&coopWorld.ghosts,g,sizeof(GhostArea));
+            if(coopWorld.ghosts.magic==kGhostMagic)std::memset(g,0,sizeof(GhostArea));else coopWorld.ghosts={};}
+        if(auto *m=rt->memory.hostPointer(kMenuBase,sizeof(MenuArea))){std::memcpy(&coopWorld.menu,m,sizeof(MenuArea));
+            if(coopWorld.menu.magic==kMenuMagic)std::memset(m,0,sizeof(MenuArea));else coopWorld.menu={};}}});
+}
+namespace {
 uint32_t leader(Runtime *rt){
     uint32_t field,object;
     if(!word(rt,kGhostLeader,field) || field<0x100000 || field>=0x2000000 || !word(rt,field+0x18,object) || object<0x100000 || object>=0x2000000-0xac)return 0;
@@ -311,9 +334,8 @@ std::vector<Ghost> ghosts(Runtime *rt){
     return out;
 }
 namespace {
-struct MenuArea { uint32_t magic,opener,seen,open,frame; };
 MenuArea *menuArea(Runtime *rt){
-    auto *m=reinterpret_cast<MenuArea *>(rt->memory.hostPointer(kMenuBase,sizeof(MenuArea)));
+    auto *m=rt?&coopWorld.menu:nullptr;
     if(m && m->magic!=kMenuMagic){std::memset(m,0,sizeof(*m));m->magic=kMenuMagic;}
     return m;
 }

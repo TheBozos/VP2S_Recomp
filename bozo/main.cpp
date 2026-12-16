@@ -48,6 +48,7 @@
 #include "native_code_check.h"
 #include "native_bootstrap.h"
 #include "native_paths.h"
+#include "native_world.h"
 // The converted data: next to the exe in a player's game folder, else the configured build tree (native_paths.h).
 #define VP2S_IMAGES (vp2s::imagesRoot(VP2S_BOZO_IMAGES))
 #include "bozo/audio/mixer.h"
@@ -2293,6 +2294,10 @@ int main(int argc,char **argv) {
                 if(vp2s::nativeOcclusionOpen(&dispatcher.runtime()))return std::string("a native occlusion pass is in flight");
                 if(host.columnCaptures.live(&dispatcher.runtime()))return std::string("a native battle column capture is in flight");
                 return std::string();}});
+        // The world: game state moved out of guest RAM (native_world.h, docs/DECOMP_PLAN.md). Its own section, after
+        // "vp2s": saved and loaded with RAM, compared by the co-op lockstep with RAM; optional, so older states load.
+        vp2s::coop::addWorldPart();
+        host.native.stateSections()->add(vp2s::world::section(&dispatcher.runtime()));
         // A state that fails to load ends the run: going on from boot would replay the
         // route silently (a model-section change once made every named state fail).
         host.native.onStateMessage=[](bool ok,const std::string &message){std::fprintf(stderr,"[state] %s\n",message.c_str());
@@ -2372,6 +2377,7 @@ int main(int argc,char **argv) {
         netOptions.maxPlayers=4;netOptions.holdPlayers=net.holdPlayers;
 #endif
         netOptions.cardFolder=options.cardDir;
+        netOptions.hashSections={vp2s::world::kSection};   // the world is game state, compared like RAM
 #if defined(VP2S_BOZO_WINDOW) && defined(BOZO_NET_PLAYER_NAMES)
         // The player's name (F2 > Online co-op, user 2026-12-16), shown to the others over their characters.
         if(!hiddenWindow && !bozo::app::userDirectory().empty()){const auto u8=(bozo::app::userDirectory()/"netplay_name.txt").u8string();netOptions.nameFile.assign(u8.begin(),u8.end());}
@@ -2772,6 +2778,11 @@ int main(int argc,char **argv) {
         if(const char *ramPath=VP2S_ENV("VP2S_BOZO_END_RAM")){
             if(FILE *out=std::fopen(ramPath,"wb")){std::fwrite(dispatcher.runtime().memory.flat(),1,0x2000000,out);std::fclose(out);
                 std::fprintf(stderr,"[vp2s:diagnostic] EE RAM at the frame limit written to %s\n",ramPath);}
+            // The bench's second hash: the world (game state no longer in RAM) at the same frame, its bytes beside the
+            // RAM's (<file>.world: the section as a save state holds it; tests read their parts from it).
+            const auto world=vp2s::world::bytes();
+            if(FILE *out=std::fopen((std::string(ramPath)+".world").c_str(),"wb")){std::fwrite(world.data(),1,world.size(),out);std::fclose(out);}
+            std::fprintf(stderr,"[vp2s:world] hash=%016llx\n",static_cast<unsigned long long>(vp2s::world::hash()));
         }
 #ifdef VP2S_BOZO_CAPTURE
         if(!capturePath.empty())vp2s::captureNativeFrame(capturePath);

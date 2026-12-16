@@ -55,9 +55,8 @@ std::optional<bool> nativeKeepInstruction(R5900Context *c,Runtime *rt,uint32_t p
 void setPadReader(std::function<void(int slot,bozo::libs::PadInputState &)> read);
 // Menus (user 2026-12-15: "each player edits their own party members"; one menu at a time, shown on every screen).
 // Any player opens the camp menu with their own SELECT on the field; while the camp runs, only the opener's pad drives
-// it (the game's pad 0 is the opener's). Kept in guest RAM (kMenuBase), so every machine agrees:
-// +0 magic, +4 the opener (0-3), +8 the camp object seen running this frame (the camp's mode dispatch 4610d4 marks it),
-// +c the camp seen the frame before (pad 0 is sampled before the camp runs), +10 the frame that rolled +8 into +c.
+// it (the game's pad 0 is the opener's). Kept in the world (native_world.h, part "coop"), so every machine agrees; a
+// state from before the world section had it in guest RAM at kMenuBase (taken from there when such a state loads).
 constexpr uint32_t kMenuBase=0x84080,kMenuMagic=0x554e454d;   // "MENU"
 // The camp's mode dispatch (every frame while the camp menu is open, on every machine).
 void campRunning(Runtime *rt,uint32_t campObject);
@@ -90,14 +89,18 @@ namespace vp2s {
 namespace coop {
 // Field ghosts (milestone 2). On the field the host plays; each guest is a ghost that flies freely through the host's map
 // (left stick: across and along the camera's view; R1 / L1: up and down), drawn as their first character's portrait,
-// half transparent. The ghosts live in guest RAM (kGhostBase: free low memory, after the settings tabs at 0x83000), so
-// they are in save states, in the session's RAM hashes and in the state a joining guest receives.
+// half transparent. The ghosts live in the world (native_world.h, part "coop"), so they are in save states, in the
+// session's hashes and in the state a joining guest receives; states from before the world section had them in guest
+// RAM at kGhostBase.
 constexpr uint32_t kGhostBase=0x84000,kGhostMagic=0x54534847;   // "GHST"
 constexpr uint32_t kGhostLeader=0x48e048;   // [[kGhostLeader] + 0x18]: the field leader, position +a0 / +a4 / +a8
 constexpr uint32_t kFieldCamera=0x1ca090;   // the field camera object; its view matrix at +2f0 (row-major)
 constexpr float kGhostHalfSize=40.f;   // view-space half size of a ghost's portrait
 // The runtime bind() was given (null before).
 Runtime *boundRuntime();
+// Registers the co-op world part ("coop": the ghosts and the camp opener; native_world.h). Called once before the
+// world section is used (main.cpp; explicit, so a program that links this file only for other reasons has it too).
+void addWorldPart();
 struct Ghost { int player=0; float x=0,y=0,z=0; uint16_t portrait=0; };
 // One frame of the ghosts, at the frame's end (every machine at the same frame): `read(player, state)` gives that
 // frame's pad of each guest. Outside a session (or alone) the area is cleared and nothing else happens.

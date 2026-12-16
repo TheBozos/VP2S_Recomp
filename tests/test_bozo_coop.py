@@ -7,9 +7,10 @@ must have dropped (--enemy-below), which only the guest's presses can do when th
 With --guest-frames N the guest leaves at frame N (its run ends) and the host plays on alone: the session must end
 without a desync and the host must finish (the end RAMs then differ, as they should). With --enemy-below and a host
 script that presses the guest's buttons only after the leave, this checks the guest's characters went back to the host.
-With --menu-cursor N the guest must own the open camp menu at the end (RAM 0x84080: opener 1) with its main-list
+With --menu-cursor N the guest must own the open camp menu at the end (world part "coop": opener 1) with its main-list
 cursor on N: the guest's pad drove it and the host's presses did not.
-On the field, --ghost-away D checks the guest's ghost (bozo/native_coop.h, RAM 0x84000) flew at least D from the leader.
+On the field, --ghost-away D checks the guest's ghost (world part "coop", bozo/native_coop.cpp) flew at least D from the
+leader. The world (game state moved out of guest RAM, bozo/native_world.h) must end identical on every machine too.
 With --guests N (2 or 3) more guests join (players 3 and 4, each asks for its own slot; the host holds its first frame
 until all are in): --guest-script is given once per guest, in order, and every machine must end on the same EE RAM.
 With --guest-frames, guest 1 leaves and the others play on with the host from a new state: they must still match.
@@ -95,6 +96,26 @@ for role in roles:
 for _, log in procs.values():
     log.close()
 
+def world_part(data, name):
+    """A part's bytes in a world dump (bozo/native_world.h: the "vp2s-world" save-state section, a nested section per
+    part; a section is its name's length (u64) and bytes, its size (u64), then its fields). None when absent."""
+    def section(at, end):
+        n = struct.unpack_from('<Q', data, at)[0]
+        label = data[at + 8:at + 8 + n].decode()
+        size = struct.unpack_from('<Q', data, at + 8 + n)[0]
+        start = at + 16 + n
+        return label, start, start + size
+    if len(data) < 16:
+        return None
+    label, at, end = section(0, len(data))
+    while at < end:
+        label, start, stop = section(at, end)
+        if label == name:
+            return data[start:stop]
+        at = stop
+    return None
+
+
 failures = []
 for role in roles:
     text = (work / f'{role}.log').read_text(errors='replace')
@@ -107,8 +128,11 @@ for role in roles:
         failures.append(f'{role} reported a desync')
     if not (work / f'{role}.ram').exists():
         failures.append(f'{role} wrote no end RAM')
+    elif not (work / f'{role}.ram.world').exists():
+        failures.append(f'{role} wrote no end world')
 if not failures:
     h = (work / 'host.ram').read_bytes()
+    hw = (work / 'host.ram.world').read_bytes()
     for role in roles:
         print(f'{role:7} RAM', hashlib.sha256((work / f'{role}.ram').read_bytes()).hexdigest()[:16])
     if a.guest_frames:
@@ -120,6 +144,8 @@ if not failures:
         if h != g:
             diff = [i for i in range(0, len(h), 4) if h[i:i + 4] != g[i:i + 4]]
             failures.append(f'{role}: end RAM differs in {len(diff)} words, first at {diff[0]:#x}')
+        if (work / f'{role}.ram.world').read_bytes() != hw:
+            failures.append(f'{role}: end world differs from the host\'s')
     if a.enemy_below is not None:
         w = lambda at: struct.unpack_from('<I', h, at & 0x1ffffff)[0]
         scene = w(0x1d366c)
@@ -147,16 +173,20 @@ if not failures:
             if min(away[2:]) < a.units_away or away[1] >= a.units_away:
                 failures.append(f'party at {away[1]:.0f}/{away[2]:.0f}/{away[3]:.0f} from the leader: expected the guest\'s '
                                 f'characters (3, 4) at least {a.units_away:.0f} away and the host\'s second nearer')
+    coop = world_part(hw, 'coop')
+    if (a.menu_cursor is not None or a.ghost_away is not None) and coop is None:
+        failures.append('no co-op part in the host\'s world')
+        coop = bytes(0x74)
     if a.menu_cursor is not None:
-        magic, opener, _, camp = struct.unpack_from('<4sIII', h, 0x84080)
+        magic, opener, _, camp = struct.unpack_from('<4sIII', coop, 0x60)
         cursor = struct.unpack_from('<I', h, (camp & 0x1ffffff) + 0xbc)[0] if camp else None
         print(f'menu {magic} opener {opener} camp {camp:#x} cursor {cursor}')
         if magic != b'MENU' or opener != 1 or not camp or cursor != a.menu_cursor:
             failures.append(f'camp menu opener {opener}, cursor {cursor}: expected the guest\'s menu on {a.menu_cursor}')
     if a.ghost_away is not None:
-        magic, _, frames = struct.unpack_from('<4sII', h, 0x84000)
-        leader = struct.unpack_from('<3f', h, 0x84010)
-        ghost = struct.unpack_from('<3f', h, 0x84020)
+        magic, _, frames = struct.unpack_from('<4sII', coop, 0)
+        leader = struct.unpack_from('<3f', coop, 0x10)
+        ghost = struct.unpack_from('<3f', coop, 0x20)
         away = sum((x - y) ** 2 for x, y in zip(ghost, leader)) ** 0.5
         print(f'ghost {magic} after {frames} frames at {away:.0f} from the leader')
         if magic != b'GHST' or away < a.ghost_away:

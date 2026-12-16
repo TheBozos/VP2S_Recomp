@@ -10,11 +10,15 @@ script that presses the guest's buttons only after the leave, this checks the gu
 With --menu-cursor N the guest must own the open camp menu at the end (RAM 0x84080: opener 1) with its main-list
 cursor on N: the guest's pad drove it and the host's presses did not.
 On the field, --ghost-away D checks the guest's ghost (bozo/native_coop.h, RAM 0x84000) flew at least D from the leader.
+With --guests N (2 or 3) more guests join (players 3 and 4, each asks for its own slot; the host holds its first frame
+until all are in): --guest-script is given once per guest, in order, and every machine must end on the same EE RAM.
+With --guest-frames, guest 1 leaves and the others play on with the host from a new state: they must still match.
 
 No window, no host devices (PS2X_PAD_NO_HOST), fresh scratch user folders and cards for each instance.
 
-usage: test_bozo_coop.py EXE ISO [--frames N] [--state FILE --battle KEY] [--host-script F] [--guest-script F]
-                         [--port N] [--enemy-below HP] [--ghost-away D] [--guest-frames N] [--menu-cursor N] [--keep DIR]
+usage: test_bozo_coop.py EXE ISO [--frames N] [--state FILE --battle KEY] [--host-script F] [--guest-script F ...]
+                         [--guests N] [--port N] [--enemy-below HP] [--ghost-away D] [--guest-frames N]
+                         [--menu-cursor N] [--keep DIR]
 """
 import argparse
 import hashlib
@@ -33,7 +37,8 @@ p.add_argument('--frames', type=int, default=400)
 p.add_argument('--state')
 p.add_argument('--battle')
 p.add_argument('--host-script')
-p.add_argument('--guest-script')
+p.add_argument('--guest-script', action='append', default=[])
+p.add_argument('--guests', type=int, default=1)
 p.add_argument('--port', type=int, default=7841)
 p.add_argument('--enemy-below', type=int)
 p.add_argument('--ghost-away', type=float)
@@ -47,43 +52,47 @@ work = Path(a.keep) if a.keep else Path(tempfile.mkdtemp(prefix='vp2s-coop-'))
 work.mkdir(parents=True, exist_ok=True)
 
 
-def launch(role):
+def launch(role, index=0):
     user = work / f'{role}-user'
     shutil.rmtree(user, ignore_errors=True)
     (user / 'cards').mkdir(parents=True)
     env = {**os.environ, 'PS2X_USER_DIR': str(user), 'PS2X_PAD_NO_HOST': '1', 'PS2X_WINDOW_NO_FOCUS': '1',
            'VP2S_BOZO_SEED': '1', 'VP2S_BOZO_END_RAM': str(work / f'{role}.ram')}
-    frames = a.guest_frames if role == 'guest' and a.guest_frames else a.frames
+    frames = a.guest_frames if index == 1 and a.guest_frames else a.frames
     cmd = [a.exe, '--iso', a.iso, '--frames', str(frames), '--card-dir', str(user / 'cards'), '--net-hold']
     if role == 'host':
         cmd += ['--net-host', str(a.port)]
+        if a.guests > 1:
+            cmd += ['--net-players', str(a.guests + 1)]
         if a.state:
             cmd += ['--load-state', a.state]
         if a.host_script:
             cmd += ['--pad-script', a.host_script]
     else:
-        cmd += ['--net-join', f'127.0.0.1:{a.port}']
-        if a.guest_script:
-            cmd += ['--pad-script', a.guest_script]
+        cmd += ['--net-join', f'127.0.0.1:{a.port}', '--net-slot', str(index)]
+        if len(a.guest_script) >= index:
+            cmd += ['--pad-script', a.guest_script[index - 1]]
     if a.battle:
         cmd += ['--battle', a.battle]   # both arm it: the injection is port-side, on every machine
     log = open(work / f'{role}.log', 'w')
     return subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT, env=env), log
 
 
-host, hlog = launch('host')
-guest, glog = launch('guest')
+roles = ['host'] + ['guest' if i == 1 else f'guest{i}' for i in range(1, a.guests + 1)]
+procs = {role: launch(role, i) for i, role in enumerate(roles)}
 codes = {}
-for role, proc in (('host', host), ('guest', guest)):
+for role in roles:
     try:
-        codes[role] = proc.wait(timeout=a.timeout)
+        codes[role] = procs[role][0].wait(timeout=a.timeout)
     except subprocess.TimeoutExpired:
-        host.kill(), guest.kill()
+        for proc, _ in procs.values():
+            proc.kill()
         raise SystemExit(f'{role} did not finish in {a.timeout} s (logs in {work})')
-hlog.close(), glog.close()
+for _, log in procs.values():
+    log.close()
 
 failures = []
-for role in ('host', 'guest'):
+for role in roles:
     text = (work / f'{role}.log').read_text(errors='replace')
     net = [line for line in text.splitlines() if line.startswith('[net]') or 'netplay' in line]
     print(f'--- {role} (exit {codes[role]})')
@@ -96,15 +105,17 @@ for role in ('host', 'guest'):
         failures.append(f'{role} wrote no end RAM')
 if not failures:
     h = (work / 'host.ram').read_bytes()
-    g = (work / 'guest.ram').read_bytes()
-    print('host  RAM', hashlib.sha256(h).hexdigest()[:16])
-    print('guest RAM', hashlib.sha256(g).hexdigest()[:16])
+    for role in roles:
+        print(f'{role:7} RAM', hashlib.sha256((work / f'{role}.ram').read_bytes()).hexdigest()[:16])
     if a.guest_frames:
         if not any('end' in line.lower() or 'left' in line.lower() for line in (work / 'host.log').read_text(errors='replace').splitlines() if line.startswith('[net]')):
             failures.append('the host saw no end of the session')
-    elif h != g:
-        diff = [i for i in range(0, len(h), 4) if h[i:i + 4] != g[i:i + 4]]
-        failures.append(f'end RAM differs in {len(diff)} words, first at {diff[0]:#x}')
+    # Every machine still playing at the end holds the host's RAM (guest 1 left with --guest-frames).
+    for role in roles[2 if a.guest_frames else 1:]:
+        g = (work / f'{role}.ram').read_bytes()
+        if h != g:
+            diff = [i for i in range(0, len(h), 4) if h[i:i + 4] != g[i:i + 4]]
+            failures.append(f'{role}: end RAM differs in {len(diff)} words, first at {diff[0]:#x}')
     if a.enemy_below is not None:
         w = lambda at: struct.unpack_from('<I', h, at & 0x1ffffff)[0]
         scene = w(0x1d366c)
@@ -134,6 +145,8 @@ if not failures:
             failures.append(f'ghost {magic} at {away:.0f} from the leader, expected at least {a.ghost_away:.0f}: it did not fly')
 if failures:
     raise SystemExit('FAIL: ' + '; '.join(failures) + f' (logs in {work})')
-print('co-op session: live, no desync, ' + ('the guest left, the host played on' if a.guest_frames else 'identical end RAM'))
+print(f'co-op session ({a.guests + 1} players): live, no desync, ' +
+      ('guest 1 left, the others played on' + (' with identical end RAM' if a.guests > 1 else '') if a.guest_frames
+       else 'identical end RAM'))
 if not a.keep:
     shutil.rmtree(work, ignore_errors=True)

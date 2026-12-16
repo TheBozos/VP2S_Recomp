@@ -1,5 +1,6 @@
 #pragma once
 #include "bozo/runtime.h"
+#include "bozo/state.h"
 #include <array>
 #include <cstdint>
 #include <optional>
@@ -38,6 +39,10 @@ struct BattleRequest {uint32_t battle=0,stage=0,flags=0x01000100;};
 BattleRequest parseBattle(const std::string &text);
 void armNativeBattle(const BattleRequest &request);
 bool nativeBattlePending();
+// The armed battle (not started yet) goes with a save state, and a loaded state replaces this machine's: the state says
+// whether its battle already started. So an online guest that loads the host's state starts the battle exactly when the
+// host does (both are armed by --battle), never a second time.
+void serializeNativeBattle(bozo::state::Archive &archive);
 // Arming may come from another thread (the window's F2 panel): the requests are guarded by a lock.
 // The words the handler reads: (0x38 << 8) | 2, arg0, arg1; or, for flags whose low byte is 0xff (a field
 // encounter's form), (0x38 << 8) | 6 with a one-entry inline formation.

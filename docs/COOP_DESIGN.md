@@ -149,17 +149,22 @@ With lockstep there is one game, so one menu at a time, shown on every screen:
   The guest's characters change owner at the next battle start (never in the middle of a battle).
 - Leave / disconnect (user 2026-12-16: "characters go back to the host"): at once, also in the middle of a battle or a
   menu: every owner rule reads the player count each frame, so with the session over the host's pad is the game's
-  pad 0 as it is, and the ghosts go. The engine's v1 ends the session when its one peer leaves; the 4-player relay will
-  drop just that peer (owners then follow the new count). **Test**: `vp2s-bozo-coop-leave`: the guest leaves before the
-  attacks, the host's own presses of the guest's buttons then hit (816 -> 702).
+  pad 0 as it is, and the ghosts go. With 3-4 players a guest leaving ends only its part: the host gives the others a new
+  state without it (a new epoch, the same frame everywhere), and the owners follow the new count; the later players
+  shift down (players are the session's slots in order, `coop::slotOf`). **Tests**: `vp2s-bozo-coop-leave`: the guest
+  leaves before the attacks, the host's own presses of the guest's buttons then hit (816 -> 702);
+  `vp2s-bozo-coop-leave3`: of three players, player 2 leaves; player 3 becomes the second player, takes characters 3-4
+  and its presses hit, and the host and player 3 end on the same RAM.
 - Saves: memory cards are virtual during a session; at the end the session's saves are exported to the host's card
   folder `netplay/<date>`; nothing overwrites a real card without the player.
 
 ## Engine work needed
 
 1. Release the netplay and pin it: done, 0.7.67 (TheBozos/BozoEngine#341).
-2. **3-4 players**: the host relays every player's input to every other (star; the wire and the 4-player input queue
-   already have the room). Guest-to-guest traffic goes through the host; the host's delay covers the extra hop.
+2. **3-4 players**: done (2026-12-16, BozoEngine protocol 2): the host relays every player's input to every other (a
+   star); guest-to-guest inputs go through the host, the delay covers the extra hop. Joins and leaves are new epochs
+   (the state to every guest). `net::playerMask()` / `playerCount()` / `localPlayer()` for the port;
+   `NetplayOptions::maxPlayers = 4`; `--net-players n` holds a test's host until n players are in.
 3. Maybe a per-session "player list" message (names, slots) for the UI.
 
 ## Port work
@@ -178,7 +183,9 @@ With lockstep there is one game, so one menu at a time, shown on every screen:
    the host's presses of those buttons do nothing, both games end with identical hashes. Test in ctest.
 2. Ghosts on the field. **Done** (see Field: ghosts).
 3. Menus per player.
-4. 3 and 4 players (engine relay), UI polish (names, player tags), internet test with the user.
+4. 3 and 4 players (engine relay): **done**. **Test**: `vp2s-bozo-coop-four`: four instances, each guest presses only
+   its own character's button (players 2, 3, 4 = characters 2, 3, 4), the enemy's HP drops and all four end on the
+   same RAM. Left: UI polish (names, player tags), internet test with the user.
 
 ## The user's answers (2026-12-16)
 

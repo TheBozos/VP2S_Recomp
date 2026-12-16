@@ -45,6 +45,12 @@ BattleRequest parseBattle(const std::string &text){
 }
 void armNativeBattle(const BattleRequest &request){std::lock_guard lock(requests);battlePending=request;}
 bool nativeBattlePending(){std::lock_guard lock(requests);return battlePending.has_value();}
+void serializeNativeBattle(bozo::state::Archive &a){
+    std::lock_guard lock(requests);
+    bool armed=battlePending.has_value();BattleRequest r=armed?*battlePending:BattleRequest{};
+    bozo::state::fields(a,armed,r.battle,r.stage,r.flags);
+    if(a.loading()){if(armed)battlePending=r;else battlePending.reset();}
+}
 std::vector<uint32_t> battleInstruction(const BattleRequest &r){
     if((r.flags&0xff)!=0xff)return {0x3802u,(r.stage<<16)|r.battle,r.flags};
     // A field encounter's record (tools/vp2_encounters.py): one group of four entries, here the battle alone with

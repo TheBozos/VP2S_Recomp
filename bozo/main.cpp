@@ -2194,6 +2194,7 @@ int main(int argc,char **argv) {
                         else std::fprintf(stderr,"[state] made with the %s text, whose disc is not found\n",code.c_str());}}
                 step("language pictures");if(!a.loading() || !a.atEnd())host.textures.serializeLanguagePictures(a);
                 step("language models");if(!a.loading() || !a.atEnd())host.models.serializeLanguagePacks(a);
+                step("armed battle");if(!a.loading() || !a.atEnd())vp2s::serializeNativeBattle(a);
                 if(a.loading())host.textures.finishStateLoad();
                 step("done");},
             [&]{for(auto why:{host.dbc->unsaveable(),host.sprites.unsaveable(),host.windows.unsaveable(),host.uiTexts.unsaveable(),host.scene.unsaveable()})
@@ -2282,7 +2283,11 @@ int main(int argc,char **argv) {
         // Online co-op (BozoEngine netplay, docs/COOP_DESIGN.md): every player runs this game; only the pads travel. Off
         // until a player hosts or joins (F2 > Online co-op, or --net-host / --net-join in a headless run).
         bozo::net::NetplayOptions netOptions;
-        netOptions.gameTag=options.gameTag;netOptions.portVersion="vp2s-coop-1";netOptions.cardFolder=options.cardDir;
+        netOptions.gameTag=options.gameTag;netOptions.portVersion="vp2s-coop-2";
+#ifdef BOZO_NET_PLAYER_MASK
+        netOptions.maxPlayers=4;netOptions.holdPlayers=net.holdPlayers;
+#endif
+        netOptions.cardFolder=options.cardDir;
         netOptions.hold=net.hold;
         netOptions.notify=[](const std::string &line){std::fprintf(stderr,"[net] %s\n",line.c_str());
 #ifdef VP2S_BOZO_WINDOW

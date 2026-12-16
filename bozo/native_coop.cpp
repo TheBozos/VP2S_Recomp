@@ -45,10 +45,21 @@ int players(){
     static const int forced=[]{const char *v=VP2S_ENV("VP2S_COOP_PLAYERS");return v?std::atoi(v):0;}();
     if(forced>=1 && forced<=4)return forced;
 #ifdef VP2S_HAS_NETPLAY
+#ifdef BOZO_NET_PLAYER_MASK
+    return bozo::net::live()?std::clamp(bozo::net::playerCount(),2,4):1;
+#else
     return bozo::net::live()?2:1;
+#endif
 #else
     return 1;
 #endif
+}
+int slotOf(int index){
+#if defined(VP2S_HAS_NETPLAY) && defined(BOZO_NET_PLAYER_MASK)
+    if(const unsigned mask=bozo::net::playerMask())
+        for(int slot=0,k=0;slot<4;++slot)if(mask&(1u<<slot)){if(k==index)return slot;++k;}
+#endif
+    return index;
 }
 void bind(Runtime *rt){memory.store(rt);}
 Runtime *boundRuntime(){return memory.load();}
@@ -345,7 +356,12 @@ bool composeMenuPad(bozo::libs::PadInputState &host,const std::function<void(int
 int localPlayer(){
     static const int forced=[]{const char *v=VP2S_ENV("VP2S_COOP_LOCAL");return v?std::atoi(v):-1;}();
     if(forced>=0 && forced<=3)return forced;
-#ifdef VP2S_HAS_NETPLAY
+#if defined(VP2S_HAS_NETPLAY) && defined(BOZO_NET_PLAYER_MASK)
+    if(const unsigned mask=bozo::net::playerMask()){const int me=bozo::net::localPlayer();int k=0;
+        for(int slot=0;slot<me && slot<4;++slot)if(mask&(1u<<slot))++k;
+        return k;}
+    return 0;
+#elif defined(VP2S_HAS_NETPLAY)
     return bozo::net::guest()?1:0;
 #else
     return 0;

@@ -26,6 +26,10 @@ constexpr uint32_t kBattlePartyUnits=0x34;   // the battle's four party units, f
 std::array<uint8_t,4> partyOwners(int players,int members);
 // Players in the session: 1 outside one. Tests without a network: VP2S_COOP_PLAYERS=2..4 with --pad-script2 (player 2).
 int players();
+// The pad slot (0-3) of player `index` (0 the first, players()-1 the last): the session's slots in order, so a guest who
+// left from the middle (slots 0, 2, 3 left) shifts the later ones down at the new epoch, the same on every machine.
+// Outside a session the index itself.
+int slotOf(int index);
 // The game's EE memory (the game's thread reads it when the bridge samples pad 0).
 void bind(Runtime *rt);
 // The face buttons each player owns in the running battle (PadButton bits; all zero outside battle or alone). Read live
@@ -46,7 +50,9 @@ int menuOwner(Runtime *rt);
 // Pad 0's composition outside battle: the camp's opener, SELECT from any player on the field. True when it decided pad 0.
 bool composeMenuPad(bozo::libs::PadInputState &host,const std::function<void(int,bozo::libs::PadInputState &)> &read,uint32_t frame);
 // The game's pad 0 from every player's pad (`read(player, state)`): see the comment above.
-template<class Read> void composeHostPad(bozo::libs::PadInputState &host,Read &&read,uint32_t frame){
+template<class Read> void composeHostPad(bozo::libs::PadInputState &host,Read &&readSlot,uint32_t frame){
+    const auto read=[&](int player,bozo::libs::PadInputState &out){readSlot(slotOf(player),out);};
+    if(players()>1 && slotOf(0)!=0)read(0,host);   // the first player sits on another slot: pad 0 is theirs
     if(composeMenuPad(host,read,frame))return;
     const auto owned=ownedButtons();
     uint16_t guests=0;for(int p=1;p<4;++p)guests|=owned[p];
@@ -91,7 +97,8 @@ uint16_t portraitOf(Runtime *rt,int player);
 // the host's field camera moved by (ghost - leader), the host's orientation kept. Only the drawing changes on that
 // machine; what the game computes from its camera must stay the same everywhere, so the culling frustum (camera +460 /
 // +500, native_frustum.cpp) is widened on every machine to hold every ghost's camera too (ghostOffsets).
-// This machine's player: the guest of a session is 1, else 0 (VP2S_COOP_LOCAL=n for tests without a network).
+// This machine's player index (0 the first player, the host usually; see slotOf), 0 outside a session
+// (VP2S_COOP_LOCAL=n for tests without a network).
 int localPlayer();
 // The world offsets (ghost - leader) of every ghost now: the same on every machine. Empty when there are none.
 std::vector<std::array<float,3>> ghostOffsets(Runtime *rt);
@@ -99,7 +106,7 @@ std::vector<std::array<float,3>> ghostOffsets(Runtime *rt);
 bool viewOffset(Runtime *rt,float (&offset)[3]);
 template<class Read> void stepGhosts(Runtime *rt,Read &&read,const Column &column){
     bozo::libs::PadInputState pads[4];
-    for(int p=1;p<4;++p)read(p,pads[p]);
+    for(int p=1;p<players() && p<4;++p)read(slotOf(p),pads[p]);
     stepGhostsWith(rt,pads,column);
 }
 }

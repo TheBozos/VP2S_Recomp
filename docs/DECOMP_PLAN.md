@@ -1,0 +1,185 @@
+# Decompilation plan: game state out of the 32 MB
+
+Branch `decomp/native-state` (started 2026-12-16), kept apart from `main`, which keeps shipping fixes to the released
+game. `main` is merged in from time to time; nothing on this branch goes to `main` until a step is finished and its
+checks pass.
+
+## Why
+
+The user (2026-12-16): "That 32MB is starting to bother me, and it's starting to look a lot like emulation... Can't we go
+further into decomp for this?" The game's logic is still recompiled MIPS. It runs over one flat 32 MB array laid out like
+the PS2's EE RAM: PS2 addresses serve as pointers, the kernel area sits below 0x100000, and the scratchpad is at
+0x70000000. Rendering, UI text, meshes, textures, audio and movies are already native. What is left of the console is
+the memory model under the game's own code and data.
+
+**Goal.** Move the game, one subsystem at a time, to native C++ that the port owns: readable functions and native data
+structures. A subsystem is done when its state no longer lives in that array and no recompiled code reads or writes it.
+The array shrinks as subsystems leave it. At the end only code that has not been decompiled yet still uses it.
+
+**Order (user, 2026-12-16):** "decomp the game first, then add back the coop". The order below follows the game's own
+dependencies. Online co-op (`docs/COOP_DESIGN.md`) is not a driver: its tests stay in the full ctest as a regression
+check, and co-op features (a world/player split, per-player language) come back on top of the decompiled game at the end.
+
+## What lives in the 32 MB today
+
+An inventory taken from the docs, the port's sources and the project notes on 2026-12-16. "Port" is `bozo/`. Addresses
+are USA (SLUS-21452). Unknowns are marked as such.
+
+### Layout
+
+| Range | What |
+| --- | --- |
+| 0x0-0x100000 | PS2 kernel area. The game does not use it. **The port keeps its own data here** (see "Port data in guest RAM"). |
+| 0x100000.. | Main ELF image (mod001 resident core, libc, SDK). Its bytes are also *read as data*: map scripts CRC-check the exe from 0x100000 (an anti-tamper trap: 0x423940 arms it, 0x384010 / 0x3d9388 spin on a mismatch). |
+| 0x35ec80 | Overlay slot: mod003 (field engine) or mod027 (battle core). |
+| 0x36d900 | mod028 (battle core 2). |
+| 0x495500 | Camp / title page overlays (mod017 Settings at 0x495500-0x49c280). |
+| 0x514080..~0x550000 | Pack overlays (battle and map effects; shared slots 0x514080, 0x523200, 0x532200, 0x53a380, 0x53d800, 0x542a80). |
+| heap start..0x2000000 | The game's malloc heap (engine `gameHeap()`). Most live objects are here: scene, battle, units, field objects, camp menu, interpreter. |
+| 0x70000000 (16 KB) | Scratchpad: the texture cache allocator object, the game's work stack (top 0x70003ff0). |
+
+Code images in RAM are data the game reads (CRC checks, code-word guards the port uses to recognise sites). They stay
+until the code that reads them is decompiled.
+
+### By subsystem
+
+| Subsystem | Where | Known game code | Port today |
+| --- | --- | --- | --- |
+| Frame / main loop | step 0x35ded8, dt 0x35dee8 (= step / 60), written by mod003 3d6df0 and mod027 36c9e8..36ca88. Scene 0x35ddf8, graphics context 0x35de60, display record 0x35e170 (+814 config, +840.. screen scale and offset, +8e8 fields per update). | main loop and scene dispatch (mod001) | native_frame.cpp (rate, 30 fps unlock: field manager +9c), native_scene.cpp |
+| Heaps and modules | game heap, module headers (+4 id, +8 load, +c text, +10 data, +1c ctor), slot table 0x1c8a30 (maybe the FR disc's) | loader 100d20, module ctor/dtor | native_modules.cpp, tools/battle_modules.py |
+| Disc and files | decrypted file table 0x1ca63c (0xc00 starts, sizes at +0x3000; read by 11ebc0), field file list 0x482800 (612 records) and parts 0x484e70, voice bank headers cached per event, SIF handler table [0x1df82c] | 11ebc0, field loader (mod003) | native_language.cpp rewrites the table, the field list and voice headers (other discs) |
+| Save data ("game data" blocks) | block table 0x1d3690 (16 pointers, ids at +0x40), manager 0x1d3688. General record: money +6c ^0x37ce67a3, hash +18, Sealstones +26 / +8e. Roster (block 2): 36 records of 0x140, id from +0 / +1c, EXP +04, HP +08/+0c/+10, flags +62, level +12e, all XOR-keyed with checksums +14/+18/+34. Inventory [0x35ec18] (u32 per item id), item table [0x35ec08] (0x38 per item). Story flags and variables: block 3. Sealstone definitions [0x35ec10], live records 0x6615fc. | menus, battle (54 inlined HP checks in mod028), scripts, card save/load | native_cheats.cpp, native_warp.cpp (story flags), native_coop.cpp (party owners) |
+| Event scripts | op table 0x48e2c0 (12 B per op, built at run time; op 0x6c sub-table 0x48e070). Interpreter object (0x608 B): +18 pc, +184 bits (vars 5000-5fff), +194 vars (1000-1fff), +424 condition, +428/+42c vars 0-fff, +604 args. Map interpreter at field manager +28, common interpreter 58c660. | step 3ee288, variables 3ed6a0, op 0x38 battle 3a0b90, Einherjar join 3c1d20 / 3b5d50 | native_warp.cpp (injects snippets at 0x80000, writes +18 / +604) |
+| Field and map | field manager [0x48e048] (object 0x48e1d0): +8 map (+c4 collision), +14 camera (+a0 bit 0x40: it follows the leader), +18 leader (+a0..+a8 position), +28 interpreter, +98/+9c vblank wait and skip, +a0/+a8 time scale, +df bit 7 the 30 fps lock. | collision 3e6d30 and ground 422330, camp machine 461050 | native_frame.cpp, native_warp.cpp, native_coop.cpp |
+| Camera | field camera [0x1ca090]: +2f0 view (row-major), +330, +460/+500 culling frustum, +5a0 FOGCOL, +5a8 fog. Battle camera rows `[[[0x36d880]+0x80]+0x18]`. Event camera: 512x512 target, fade class 0x161230. | frustum 207fcc / 208080 | native_frustum.cpp, native_scene.cpp, native_haze.cpp |
+| Battle | battle object (class 0x16f7a0, found in the scene's +c000..+d800): party units +34..+40 in formation order, enemies +44.., Soul Crush gauge +12 (^0xe51f), results +42c (EXP). Unit: +818 record, +e0 face button (^0x3e7f), +150 position, +170 walk direction, +b9 state (1 stand, 2 follow, 3 stick walk), +2f8 id, +351 (unknown). Control object [0x36d880]: +20 gauge guard, +68 gauge owner, +70 leader id, +7c pad record (+48 stick), +80 display and camera, +ac..+b8 pads 0-1. Battle seed from the timers (36cbb4). **Unknown:** AP storage, battle menu layout, which module owns 0x36d880. | mod027, mod028 (stick step 39b400, attack checks 39f840 / 39fcc8 / 39fff8, AI 41e330, results 3d4134) | native_cheats.cpp, native_coop*.cpp, native_battle_sprites.cpp, native_math.cpp |
+| Menus | camp object (built 463484): +b0 row, +bc cursor, +c0 count, +c4 action map, +c8 action, +d0/+d4 mode, +d8 page; menu object camp+0x60 (0x20b0 B, 9 entries of 0x310 at +4e0); action maps 0x48db38 / 0x48db48, layouts 0x48dc70. Settings page (mod017, class 0x16af50). Text lookup 2f0730 / 2f1880. **Unknown:** battle menu. | camp state machine 461050, mode dispatch 4610d4 | native_camp_cheats.cpp, native_settings_tabs.cpp, native_ui_* |
+| Text | strings in loaded text files (per language: sizes differ, so heap layout differs), fonts (2.01 format, split at header +0x50), glyph lookup 2e90b0, widths 2e9120. Glyph caches are already host-side. | mod001 2e9xxx | native_ui_text.cpp, native_glyphs.cpp, native_language.cpp |
+| Sound and music | music player object (heap, e.g. 0x5605e0); the music decoder is a VU1 program fed from EE buffers. Mixer and IOP state are host-side. **Unknown:** sound globals. | | native_music.cpp |
+| Pad | held word 0x1ca1dc, config 0x35dda0 (+2a6 dead zone), battle pads in [0x36d880]. Controller/DBC state is IOP memory, not EE. | 11fa00 (stick) | native_controller.cpp |
+| Random | game generator 0x35da00 (algorithm not decoded); procedural LFSR already host-side (native_random.cpp), seeded from the game at 0x29e20c. | | native_random.cpp, native_seed.cpp |
+
+The port reads roughly 85-90 distinct game data globals or structures (509 `hostPointer` call sites, 211 of them in
+native_math.cpp). The most read are 0x35ddf8, 0x48e048, 0x35de60, 0x35e170, 0x35de38, 0x1d3690, 0x35dee8 and 0x36d880.
+
+### Port data in guest RAM
+
+The port parks its own state in the kernel area, below 0x100000, so that save states and RAM hashes carry it. That is
+the most emulation-like part, and the first to go.
+
+| Range | Size | What | Read by game code? | Leaves with |
+| --- | --- | --- | --- | --- |
+| 0x80000-0x80100 | ≤ 0x100 | injected script snippets (battle op 0x38, encounter, Einherjar join, warp) + resume tag "VP2B" | yes, the event interpreter runs them | step 5 (interpreter) |
+| 0x82000-0x82c40 | 0xc40 | camp Cheats menu: action map, cursor, labels, card copies, row texts | yes, the camp menu draws and walks them | step 7 (menus) |
+| 0x83000-0x84000 | 0x1000 | Settings tabs: panel, tab, row / choice tables, strings | yes, the settings page draws them | step 7 (menus) |
+| 0x84000-0x84060 | 0x60 | co-op ghosts ("GHST") | no, port only | **step 1, done** |
+| 0x84080-0x84094 | 0x14 | co-op camp opener ("MENU") | no, port only | **step 1, done** |
+
+Transient port writes (not state): the co-op collision query's scratch below the game thread's stack, SIF reply
+buffers in the game heap, and native replacements writing their original's own stack frames.
+
+## Method
+
+Each subsystem goes through the same four stages. Each stage is one or more commits, and every commit passes the checks
+in the next section.
+
+1. **Typed view.** A C++ struct for each record, with named fields (`bozo/decomp/<subsystem>.h`), read and written in
+   place over the guest bytes (keys and checksums as accessors). Port code switches from magic offsets to the view.
+   Nothing moves; RAM hashes do not change.
+2. **Port the code.** Every game function that reads or writes the subsystem's records is rewritten as readable C++
+   against the view, and replaces the recompiled one (an override by address, or a native site where an override
+   cannot reach: direct calls inside a module). Each function is checked by a **per-call differential test** before it
+   is switched on: the generated function and the C++ one run from the same CPU context and RAM snapshot, then their
+   registers and every RAM write are compared, over calls recorded from the bench routes. (No generic harness yet; the Dark Cloud decompilation is building one, and VP2S reuses it. VP2S already has
+   per-routine fixtures in that spirit, e.g. tests/bozo_world_main.cpp runs a fixture's original and adapted generated
+   functions against an independent reference.) Which functions are ported is listed in one table, so the
+   last reader of a record is known.
+3. **Move the storage.** Once no recompiled function touches the record, it moves into a **world part**
+   (`bozo/native_world.h`): a native struct the port owns, in the save-state section `vp2s-world`. Never two live
+   copies: the guest bytes stop being written in the same commit. A guest pointer to the moved record (other objects
+   hold 32-bit addresses) becomes a handle, so records that point at each other move together, as one graph.
+4. **Delete the guest side.** Its allocation, keys and checksums (XOR keys and hashes are the game's anti-cheat over RAM;
+   a native struct holds plain values), and the old load path of states from before the move.
+
+The memory card format is the game's, and stays byte-exact. A moved subsystem writes and reads it through a native
+serializer, checked against the game's own cards.
+
+### Order
+
+By dependency: a subsystem moves after the ones it reads, and records that point at each other move together.
+
+0. **The world section** (done): the state section, optional sections in the engine, the bench's world hash, tests.
+1. **Port data in guest RAM** (started): the co-op ghost and menu areas (done); the rest leaves with its game reader
+   (steps 5 and 7).
+2. **Typed views of every known record** (the inventory above): port code without magic offsets. No behaviour change.
+3. **Frame and main loop:** step and dt, scene dispatch, the field rate and vblank-wait fields (+98 / +9c). Small, and
+   everything else hangs from it.
+4. **Files and save data:** the file table and field file list (already rewritten by the language code: a native table
+   makes that a lookup), then the game-data blocks (roster, items, money, flags, Sealstones) as one plain native
+   `GameData`, with the memory card serializer. Everything later reads this.
+5. **Event script interpreter:** the op table, variables and flags (through `GameData`), op by op. This removes the
+   0x80000 snippets: warps and debug battles call the native interpreter directly.
+6. **Field:** field manager, map, objects, leader, collision query, field camera and frustum.
+7. **Menus:** camp, Settings, shops, the camp Cheats entry (removes 0x82000 and 0x83000: they become native menu rows).
+8. **Battle:** mod027 / mod028, the largest (units, AI, gauges, battle camera, results). Within it: units and the control
+   object first (a unit's position, state, button and record are what the AI, the camera, the HUD and the results read),
+   then AI states, gauges and AP, the camera, and results.
+9. **Text and sound control:** text files and fonts, the music player, voice banks.
+10. **The rest of the heap:** what remains in RAM is listed and moved the same way. The code images go last (their CRC
+    check is a map-script feature, decompiled in step 5).
+11. **Co-op on the decompiled game:** the world/player split, where presentation stays per machine (language, camera,
+    16:9) and only the world is compared. This includes **per-player language**: each machine loads its own strings and
+    voices, and the world holds only string and voice ids. Once text and files are native (steps 4 and 9), a language
+    is a presentation table rather than RAM contents of different sizes.
+
+## Keeping the game running and checked while state moves
+
+Every step leaves the game fully playable; only the place a record lives changes.
+
+- **RAM-hash bench** (`perf/scenes.sh` in D:/BozoScratch/VP2S, 8 scenes of 1500 frames from named states, end RAM
+  hashed). A headless run with `VP2S_BOZO_END_RAM=<file>` now also writes `<file>.world` and prints
+  `[vp2s:world] hash=`.
+  - Stages 1, 2 and 4 must leave both hashes as they were.
+  - A storage move (stage 3) changes the RAM hash in exactly one way: the moved bytes are no longer there. Each such
+    commit first proves the move is faithful. The old build's end RAM and the new build's end world must hold the same
+    record at the end of every scene; a script decodes both into fields and compares them. After that proof, the new
+    hashes become the reference.
+- **Save states.** Old states keep loading. The world section is optional, and each part's `absent` takes its record
+  from where an older state kept it: guest RAM, which the engine loads before the sections. The bench states and the
+  named test states are therefore never rebuilt for a move. New states round-trip: save, load and save again give the
+  same bytes, and the `vp2s-bozo-world-state` test does this for the section.
+- **Determinism.** A world part holds no host pointer, host clock or per-machine setting. It is changed only by game
+  code (native or recompiled) at game frames, from game inputs. Its fields are written in a fixed order and have no
+  padding (`pod` of a struct with explicit fields, or field by field). Unordered containers are written in key order
+  (the engine's walkers do this).
+- **Lockstep.** The engine hashes EE RAM and the port's named sections at every hash interval
+  (`FreeHost::hashSections`). `vp2s-world` is named in `NetplayOptions::hashSections`, so a moved record is compared
+  between machines as RAM is. A joining guest receives it with the host's state, and a desync repair sends it again.
+  The host-only `vp2s` section (texture caches and the like) stays unhashed. The co-op tests also compare every
+  machine's end world.
+- **PCSX2 comparison routes** (`docs/BOZO_MIGRATION.md`, pnach-driven routes, GS dumps). They are unaffected by where a
+  record lives. Picture or behaviour parity is re-checked on a subsystem's own routes when its code is ported (stage 2),
+  not when its storage moves.
+- **Full ctest** at every commit, the co-op tests included (they also check the world now). Before a merge from `main`,
+  the 8 bench scenes run once.
+
+## Step 1, first slice: done
+
+**What moved.** The co-op ghost area (0x84000, "GHST", 0x60 bytes) and camp opener area (0x84080, "MENU", 0x14 bytes)
+left guest RAM. They are now the world part `coop` (bozo/native_coop.cpp `CoopWorld`). Only the port ever read them, so
+the move needed no game function ported.
+
+**What the slice built:**
+- `bozo/native_world.h/.cpp`: world parts (name, serialize, absent), the `vp2s-world` section, `bytes()` and `hash()`.
+  Each part is a nested section read only when present, so later parts do not break states from earlier ones.
+- BozoEngine: optional state sections (`Section::absent`, `state::serializeSection`, macro
+  `BOZO_STATE_OPTIONAL_SECTIONS`). Without them, any new section would fail every existing state ("the file has
+  sections this runtime does not know" / a section name mismatch). Engine test: `state` (runtime tests).
+- main.cpp: the section is registered after `vp2s`, named in `NetplayOptions::hashSections`, and dumped with the end
+  RAM.
+- Older co-op states: the absent path copies GHST / MENU from guest RAM into the part, then zeroes them in RAM.
+- Tests: `vp2s-bozo-world-state` (round trip, hash, an older state and an older world). `tests/test_bozo_coop.py` reads
+  the ghost and menu from the end world dump instead of RAM, and requires identical end worlds on every machine.
+
+**Hashes.** A single-player run never wrote those areas, so the bench's RAM hashes are unchanged and its world hash is
+constant (an empty co-op part).

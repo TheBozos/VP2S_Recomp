@@ -82,7 +82,7 @@ struct PadRecord : View {
     using View::View;
     static constexpr uint32_t kLeftStick=0x48;
 };
-// The pad configuration ([0x35dda0]): +2a6 the stick dead zone; per stick axis a (2..3 for the left stick) its limit
+// The pad configuration ([0x35dda0], the frame object: decomp/frame.h FrameObject): +2a6 the stick dead zone; per stick axis a (2..3 for the left stick) its limit
 // byte +29e + a and its signed centre byte +2ec + a, as 11fa00 reads them (bozo/native_sticks.h stickAxis).
 struct PadConfig : View {
     using View::View;

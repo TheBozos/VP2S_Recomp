@@ -50,6 +50,7 @@ namespace vp2s { const char *buildId(); }   // the build's identity, generated (
 #include "native_bootstrap.h"
 #include "native_paths.h"
 #include "native_world.h"
+#include "decomp/routine.h"
 // The converted data: next to the exe in a player's game folder, else the configured build tree (native_paths.h).
 #define VP2S_IMAGES (vp2s::imagesRoot(VP2S_BOZO_IMAGES))
 #include "bozo/audio/mixer.h"
@@ -2136,6 +2137,7 @@ int main(int argc,char **argv) {
         vp2s::installNativeEntryCapture(dispatcher.runtime());
         vp2s::installGameRate(dispatcher.runtime());
         vp2s::installStickDeadZone(dispatcher.runtime());
+        vp2s::decomp::install(dispatcher.runtime());   // decompiled routines (bozo/decomp/routine.h; VP2S_DECOMP=off|check)
         // Diagnostic, off by default: VP2S_BOZO_TRACE_FN=<file of hex function addresses> logs each call of those game
         // functions (caller, a0..a3, v0 on return) from frame VP2S_BOZO_TRACE_FN_FROM to _TO (decimal). Only calls made
         // through bozo_call_indirect (across modules) are seen: calls inside one module are direct C++ calls.

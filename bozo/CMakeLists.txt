@@ -65,6 +65,7 @@ target_sources(vp2s_bozo_kernel PRIVATE native_scene_clip.cpp)
 target_sources(vp2s_bozo_kernel PRIVATE native_map_panel.cpp)
 target_sources(vp2s_bozo_kernel PRIVATE native_feedback.cpp)
 target_sources(vp2s_bozo_kernel PRIVATE native_world.cpp)
+target_sources(vp2s_bozo_kernel PRIVATE decomp/install.cpp decomp/frame.cpp decomp/game_data.cpp)
 add_executable(vp2s-bozo-feedback-check "${VP2S_ROOT}/tests/bozo_feedback_main.cpp")
 target_link_libraries(vp2s-bozo-feedback-check PRIVATE vp2s_bozo_kernel bozo_render)
 if(MINGW)
@@ -1394,6 +1395,14 @@ if(VP2S_BOZO_CODE)
       $<TARGET_FILE:vp2s-bozo-headless> "${VP2S_BOZO_TEST_ISO}" --frames 61000 --state "${VP2S_BOZO_TEST_COOP_FIELD_STATE}"
       --guest-script "${VP2S_ROOT}/tests/coop/guest_field.txt" --ghost-away 400 --port 7843 --timeout 600)
     set_tests_properties(vp2s-bozo-coop-field PROPERTIES TIMEOUT 700 RUN_SERIAL TRUE)
+  endif()
+  # Decompiled routines (bozo/decomp/): the differential check over 600 frames of the map 13 field state, every routine
+  # called checked with no mismatch.
+  if(VP2S_BOZO_TEST_ISO AND VP2S_BOZO_TEST_COOP_FIELD_STATE)
+    add_test(NAME vp2s-bozo-decomp-check COMMAND ${Python3_EXECUTABLE} "${VP2S_ROOT}/tests/test_decomp_check.py"
+      $<TARGET_FILE:vp2s-bozo-headless> "${VP2S_BOZO_TEST_ISO}" --frames 60940 --state "${VP2S_BOZO_TEST_COOP_FIELD_STATE}"
+      --called Frame::takeVblanks GameData::instance)
+    set_tests_properties(vp2s-bozo-decomp-check PROPERTIES TIMEOUT 700)
   endif()
   # Menus (user 2026-12-15): the guest opens the camp menu with SELECT and drives it alone (Equip on its own Rufus,
   # Alicia's confirm and R2 refused, Party refused); the host's DOWN and CIRCLE do nothing. Forest state, frame 63350.

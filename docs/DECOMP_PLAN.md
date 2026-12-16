@@ -252,3 +252,78 @@ Two lookups changed in a way that cannot matter in practice:
 - Full ctest: 116 of 118 pass. `vp2s-bozo-bootstrap-key` is the worktree's missing file (above).
   `vp2s-bozo-render-targets-gpu` failed once under the parallel load ("no present drew a frame behind the newest",
   renderer timing) and passed when rerun. The co-op lockstep tests all pass.
+
+## Step 3, frame and main loop: started
+
+### The routine harness (bozo/decomp/routine.h, install.cpp)
+
+Dark Cloud's harness (DC_Recomp `decomp/`, branch `claude/decomp-a3a358`), brought over with three changes for VP2S:
+- **Overlays share addresses.** A routine in an overlay names a guard word: the instruction at its address in its own
+  module. When another module is resident there, that module's recompiled code runs. The original is looked up at each
+  call, never at start-up.
+- **Binding is an override** (`FunctionTable::setOverride`). Calls across modules and through pointers reach it. A
+  direct call inside the same module (a plain C++ call in the generated code) still runs the recompiled routine, so the
+  table below lists the direct-call count of each routine.
+- **Loop checkpoints stop in place.** A routine's own checkpoint (a loop's back edge) is a real one
+  (`Call::checkpoint`), with every live register set as the original has it there. A stop then resumes in the
+  recompiled original at that label, which runs on exactly as if it had never been left.
+  - Found the hard way: `BlockTable::find` that only charged the cycles passed every check, yet moved map 416's and
+    map 79's RAM. The stop the original makes inside its loop had moved to the caller's next checkpoint.
+  - In check mode the cycle limit is lifted around bound routines, so both sides of a comparison run to their return.
+
+Modes:
+- `VP2S_DECOMP=off`: bind, but run the originals.
+- `VP2S_DECOMP=check`: differential at sampled calls.
+- `VP2S_DECOMP_ONLY` / `VP2S_DECOMP_SKIP` / `VP2S_DECOMP_TRACE`: by symbol part or 0x address.
+- `VP2S_DECOMP_EVERY`, `VP2S_DECOMP_REPORTS`, `VP2S_DECOMP_PROBES`.
+
+Test `vp2s-bozo-decomp-check`: check mode over 600 frames of the map 13 field state.
+
+### Routines
+
+| Address | Routine | Kind | Direct calls (bypass) | Through the table |
+|---|---|---|---|---|
+| 0x11f590 | `Frame::takeVblanks` (frame object [0x35dda0] +10, decomp/frame.h) | leaf | 0 | 4 |
+| 0x10d0f0 | `GameData::instance` (0x1c8d00) | leaf | 44 | 258 |
+| 0x1010a0 | `GameData::blocks` (+a990 = 0x1d3690) | leaf | 0 | 188 |
+| 0x1012b0 | `BlockTable::find` (loop checkpoint at 1012b8) | leaf | 0 | 202 |
+
+**Checks (2026-12-17).**
+- Routines on: all 8 bench scenes end on the reference RAM hashes, world a82a9f0ef70eae08.
+- `VP2S_DECOMP=off` gives the reference too.
+- Check mode: 3,916 checks over the 8 scenes, 0 failed, all 4 routines called.
+- A check run's own end hashes differ on map79 and m416: with the cycle limit lifted, stops move. As in DC, a check
+  run is a check, not the reference.
+
+- Full ctest: 118 of 119 pass. The one failure is `vp2s-bozo-bootstrap-key`, whose file a worktree lacks.
+
+Dark Cloud's later lessons, to apply here:
+- VU0 registers can carry state between routines: reproduce partial writes and stale fields.
+- Mask the whole game-thread stack region when comparing RAM across a port that calls guest code.
+- The easiest first native state is gp-relative globals: every access shows in the generated code, so "no recompiled
+  access left" can be proven.
+
+### The frame functions themselves (next)
+
+The frame functions are not leaves:
+- the field step, mod003 3d6df0;
+- the battle frame loop, mod027 36c720, which loops back to 36c738 every frame until the battle ends.
+
+They call code that stops (the vblank wait 11f5a0 spins on a flag the vblank handler clears; object steps through
+vtables). DC's `GuestCall` cannot stop, so these need **resumable routines**. The engine needs no change for them:
+- An override reached from generated code runs on the thread's own context.
+- A stop inside a callee jumps back to the dispatcher (setjmp / longjmp), as for generated code.
+- When the thread resumes, the callee returns to the call site. `Dispatcher::enter` finds an override registered at
+  that exact pc before it resumes generated code.
+
+A resumable routine is therefore registered at its entry and at each of its call sites' return addresses. Its rules:
+- It is written with labelled resume points.
+- It calls guest code exactly as the generated code does (`ra = site`, `checkpoint(8, target)`,
+  `bozo_call_indirect`, then return unless `pc == site`).
+- It keeps its live state where the original does (s-registers, its stack frame), never in C++ locals across a call.
+
+Timing then matches by construction.
+
+The differential check for these compares **segments**: from an entry or resume point to the next call site or back
+edge, with the callee calls replayed from the original's recorded ones (arguments checked, effects applied). A frame
+loop never returns within one check, so whole calls cannot be compared.

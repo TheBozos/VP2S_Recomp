@@ -24,6 +24,12 @@ set(BOZO_APP ${VP2S_BOZO_WINDOW} CACHE BOOL "" FORCE)
 set(BOZO_BUILD_TOOLS OFF CACHE BOOL "" FORCE)
 set(BOZO_REQUIRE_FFMPEG ON CACHE BOOL "" FORCE)
 add_subdirectory("${VP2S_BOZO_ENGINE_ROOT}" engine)
+# Online co-op's build identity (cmake/vp2s_build_id.cmake): the release, or the commit and its changes, not the
+# executable's bytes, which hold the install folder's paths. Checked on every build, rewritten only when it changes.
+set(VP2S_BUILD_ID_CPP "${CMAKE_CURRENT_BINARY_DIR}/vp2s_build_id.cpp")
+add_custom_target(vp2s_build_id ALL
+  COMMAND ${CMAKE_COMMAND} -DROOT=${VP2S_ROOT_ABS} -DOUT=${VP2S_BUILD_ID_CPP} -P ${VP2S_ROOT_ABS}/cmake/vp2s_build_id.cmake
+  BYPRODUCTS ${VP2S_BUILD_ID_CPP} VERBATIM)
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 enable_testing()
 set(FIXTURE "${CMAKE_CURRENT_BINARY_DIR}/metadata-fixture")
@@ -1274,7 +1280,7 @@ if(VP2S_BOZO_CODE)
   target_link_libraries(vp2s_bozo_game PUBLIC bozo_runtime_headers)
   target_include_directories(vp2s_bozo_game PUBLIC "${VP2S_BOZO_DATA}/generated")
   target_compile_options(vp2s_bozo_game PRIVATE -O1 -w -ffp-contract=off)
-  add_executable(vp2s-bozo-headless main.cpp "${DBC_REF}/dbc_manager_iop.cpp" "${CONTROLLER_REF}/ds2o_d_iop.cpp" "${SOUND_REF}/sound_device_library_iop.cpp" "${CSM_REF}/csm__iop.cpp" "${CSD_REF}/csd__iop.cpp" "${CSI_REF}/csi__iop.cpp")
+  add_executable(vp2s-bozo-headless main.cpp "${VP2S_BUILD_ID_CPP}" "${DBC_REF}/dbc_manager_iop.cpp" "${CONTROLLER_REF}/ds2o_d_iop.cpp" "${SOUND_REF}/sound_device_library_iop.cpp" "${CSM_REF}/csm__iop.cpp" "${CSD_REF}/csd__iop.cpp" "${CSI_REF}/csi__iop.cpp")
   target_include_directories(vp2s-bozo-headless PRIVATE "${DBC_REF}" "${CONTROLLER_REF}" "${SOUND_REF}" "${CSM_REF}" "${CSD_REF}" "${CSI_REF}")
   target_link_libraries(vp2s-bozo-headless PRIVATE vp2s_bozo_game vp2s_bozo_kernel bozo_host)
   if(TARGET bozo_netplay)   # online co-op (BozoEngine 0.7.67+)
@@ -1298,7 +1304,7 @@ if(VP2S_BOZO_CODE)
   if(VP2S_BOZO_WINDOW)
     # The same runner with a window (--window): what a player starts. A GUI program (no console window);
     # its log goes to the user folder, or to the console it was started from.
-    add_executable(vp2s-bozo main.cpp "${DBC_REF}/dbc_manager_iop.cpp" "${CONTROLLER_REF}/ds2o_d_iop.cpp" "${SOUND_REF}/sound_device_library_iop.cpp" "${CSM_REF}/csm__iop.cpp" "${CSD_REF}/csd__iop.cpp" "${CSI_REF}/csi__iop.cpp")
+    add_executable(vp2s-bozo main.cpp "${VP2S_BUILD_ID_CPP}" "${DBC_REF}/dbc_manager_iop.cpp" "${CONTROLLER_REF}/ds2o_d_iop.cpp" "${SOUND_REF}/sound_device_library_iop.cpp" "${CSM_REF}/csm__iop.cpp" "${CSD_REF}/csd__iop.cpp" "${CSI_REF}/csi__iop.cpp")
     target_include_directories(vp2s-bozo PRIVATE "${DBC_REF}" "${CONTROLLER_REF}" "${SOUND_REF}" "${CSM_REF}" "${CSD_REF}" "${CSI_REF}")
     target_link_libraries(vp2s-bozo PRIVATE vp2s_bozo_game vp2s_bozo_kernel bozo_host bozo_app)
     if(TARGET bozo_netplay_ui)

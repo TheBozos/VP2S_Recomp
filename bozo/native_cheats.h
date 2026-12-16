@@ -110,6 +110,8 @@ void serializeSessionSettings(bozo::state::Archive &a);   // writing: the sessio
 bool sessionResyncWanted();
 // What differs from the session's settings on the host ("" when nothing does), for the log.
 std::string sessionChange();
+// The session's shared settings and cheat switches as one number (the same on every machine of a session).
+uint64_t sessionSettingsDigest();
 void noteSessionRequest();   // a one-shot request applied on the host while live
 // The camp menu's Cheats page runs on every machine alike (the opener's pad): online it shows and changes the session's
 // copy (campCheats), and campCheatsChanged() keeps the host's own in step (no resync to undo it).

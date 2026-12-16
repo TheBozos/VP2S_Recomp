@@ -129,6 +129,12 @@ std::string sessionChange(){
     for(size_t k=0;k<a.size() && k<b.size();++k)if(a[k]!=b[k])return std::format("cheat switch {} {} -> {}",k,a[k],b[k]);
     return a.size()!=b.size()?std::string("cheat list"):std::string();
 }
+uint64_t sessionSettingsDigest(){
+    const auto &s=sessionValues();uint64_t h=14695981039346656037ull;
+    const auto mix=[&](int64_t v){for(int i=0;i<8;++i){h^=uint8_t(uint64_t(v)>>(8*i));h*=1099511628211ull;}};
+    mix(s.gameRate);mix(s.deadZone);mix(s.stretched);for(const auto v:switchValues(sessionCheats()))mix(v);
+    return h;
+}
 bool sessionResyncWanted(){return !sessionChange().empty();}
 NativeCheats &nativeCheats(){
     static NativeCheats cheats;

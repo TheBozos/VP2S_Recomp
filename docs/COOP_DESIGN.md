@@ -183,6 +183,12 @@ With lockstep there is one game, so one menu at a time, shown on every screen:
 - Names (user 2026-12-16): "Your name" in the tab (kept in `<user>/netplay_name.txt`, `--net-name`); every machine gets
   every name with the state (engine 0.7.77). Drawn over the picture (`bozo::app::setPictureLabels`), drawing only: above
   each player's characters in battle in place of the P1/P2 glyphs, and above each ghost in the field.
+- Builds: the session admits builds of the same code wherever each was installed (`cmake/vp2s_build_id.cmake`: the
+  release's `release.ini`, or the commit and its changes), not the engine's default executable hash, which held the
+  install folder's paths.
+- Sync check: besides EE RAM, the engine compares a digest of the port's own state outside it (`portDigest`, engine
+  0.7.80: the jitter's seed and draws, the procedural random stream, an armed debug battle, the session's settings).
+  Test switch `VP2S_COOP_TEST_DIGEST_SKEW=1` on one machine: reported as "the port's state differ".
 - The state a guest takes carries the port's own state too, with the native jitter's seed and draw count
   (`native_seed.h`): without them a guest joining while the host loaded placed records elsewhere (desync at the first
   hash, the cheats test under load). Joining mid-game works anywhere the game reaches its frame end (always).

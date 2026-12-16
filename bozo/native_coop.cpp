@@ -461,13 +461,24 @@ bool battleView(Runtime *rt,float (&view)[16]){
     if(static const bool trace=VP2S_ENV("VP2S_COOP_CAM_TRACE");trace)
         std::fprintf(stderr,"[vp2s:coop] battle view: along %.0f side %.0f offset %.0f %.0f %.0f share %.2f\n",along,std::sqrt(side),o[0],o[1],o[2],share);
     const float keep=std::exp(-dt*6.f);share=(following?1.f:0.f)+(share-(following?1.f:0.f))*keep;
-    if(share<0.001f)return false;
-    // The game's camera carried along with the guest's characters (user 2026-12-16: turning from the host's eye still
-    // "follows the host"): the same shot of the centre of their characters as the game frames of the leader. The view is
-    // row-major (p' = M p): moving the camera by T subtracts row . T from each row's translation.
+    // The guest's own follow camera (user 2026-12-16: carried by "centre - leader" it still followed the host: the game's
+    // camera lags the leader's walk, so each host step slid the guest's view until the camera caught up). Its eye is
+    // the centre of the guest's characters plus the game camera's place behind the leader, averaged over about a second
+    // (that lag averages out), the centre itself eased as a follow camera; the game's orientation is kept.
+    static float behind[3],centre[3];static bool primed=false;
+    float target[3];for(int k=0;k<3;++k)target[k]=l[k]+o[k];
+    if(share<0.001f){primed=false;return false;}
+    if(!primed){for(int k=0;k<3;++k){behind[k]=eye[k]-l[k];centre[k]=target[k];}primed=true;}
+    const float slow=1.f-std::exp(-dt*1.5f),quick=1.f-std::exp(-dt*8.f);
+    for(int k=0;k<3;++k){behind[k]+=(eye[k]-l[k]-behind[k])*slow;centre[k]+=(target[k]-centre[k])*quick;}
+    float move[3];for(int k=0;k<3;++k)move[k]=share*(centre[k]+behind[k]-eye[k]);
+    // The view is row-major (p' = M p): moving the camera by T subtracts row . T from each row's translation.
     float out[16];std::memcpy(out,m,64);
-    for(int r=0;r<3;++r)out[4*r+3]-=share*(m[4*r]*o[0]+m[4*r+1]*o[1]+m[4*r+2]*o[2]);
+    for(int r=0;r<3;++r)out[4*r+3]-=m[4*r]*move[0]+m[4*r+1]*move[1]+m[4*r+2]*move[2];
     for(float f:out)if(!std::isfinite(f))return false;
+    if(static const bool trace=VP2S_ENV("VP2S_COOP_CAM_TRACE");trace){
+        const auto row=[&](int r){return out[4*r]*target[0]+out[4*r+1]*target[1]+out[4*r+2]*target[2]+out[4*r+3];};
+        std::fprintf(stderr,"[vp2s:coop] battle view: guests on screen at %.3f %.3f (share %.2f)\n",row(0)/row(2),row(1)/row(2),share);}
     std::memcpy(view,out,64);return true;
 }
 bool calmMoment(Runtime *rt){return rt && (inControl(rt) || battle(rt));}

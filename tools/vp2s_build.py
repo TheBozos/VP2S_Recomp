@@ -628,13 +628,44 @@ def linux_missing(toolchain=None):
     return missing
 
 
+def linux_sandbox():
+    """The container this build runs in, if any: there the system's own programs are not seen."""
+    if os.path.exists('/.flatpak-info'):
+        return 'a Flatpak sandbox'
+    if os.environ.get('PRESSURE_VESSEL_RUNTIME') or os.environ.get('STEAM_RUNTIME_CONTAINER') or \
+            os.path.exists('/run/pressure-vessel'):
+        return "Steam's Linux runtime container"
+    return None
+
+
+def linux_steamos():
+    try:
+        with open('/etc/os-release', encoding='utf-8') as f:
+            return any(l.strip() in ('ID=steamos', 'ID="steamos"') for l in f)
+    except OSError:
+        return False
+
+
 def linux_missing_message(missing):
     family = linux_family()
     install = LINUX_PACKAGES.get(family)
-    return ('the build needs %s. %s' % (', '.join(missing),
+    text = ('the build needs %s. %s' % (', '.join(missing),
             'Install them with: %s' % install if install else
             'Install your distribution\'s packages for them (GCC, CMake, Ninja, pkg-config, the FFmpeg, X11, Wayland, '
             'OpenGL and audio development files); on Debian or Ubuntu: %s' % LINUX_PACKAGES['debian']))
+    # Every tool missing at once (report 206202, SteamOS: "already installed"): most often the build does not see the
+    # system's programs at all. Say where it looked, and why it may not see them.
+    if all(t in missing for t in LINUX_TOOLS):
+        text += '\nNone of them was found on this program\'s PATH: %s' % os.environ.get('PATH', '(empty)')
+        sandbox = linux_sandbox()
+        if sandbox:
+            text += ('\nThe build runs inside %s, which hides the system\'s programs: start the launcher outside it '
+                     '(as a normal program, not through Steam or a Flatpak).' % sandbox)
+        if linux_steamos():
+            text += ('\nSteamOS: its system is read-only and a SteamOS update removes packages installed with pacman. '
+                     'The simplest way is a distrobox (for example an Arch box), with the packages above installed '
+                     'in it and the launcher started from inside it.')
+    return text
 
 
 def wrong_disc(boot, src):

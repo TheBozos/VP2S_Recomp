@@ -104,9 +104,12 @@ constexpr uint16_t kPortraits[70]={
 };
 uint16_t portraitById(int id){return id>=0 && id<70?kPortraits[id]:0;}
 struct GhostRecord { float x,y,z; uint32_t active; };
-// +0 magic, +4 the leader object they were placed for, +8 frames stepped, +10 the leader's position last frame.
-struct GhostArea { uint32_t magic,leader,frames,pad; float last[4]; GhostRecord ghost[3]; };
-static_assert(sizeof(GhostArea)==0x50);
+// +0 magic, +4 the leader object they were placed for, +8 frames stepped, +c flags (bit 0: a side view, the guests'
+// cameras only scroll), +10 the leader's position last frame, +20 the ghosts, +50 each guest camera's scroll in a side
+// view (along the screen's x).
+struct GhostArea { uint32_t magic,leader,frames,flags; float last[4]; GhostRecord ghost[3]; float scroll[4]; };
+constexpr uint32_t kSideView=1;
+static_assert(sizeof(GhostArea)==0x60);
 GhostArea *area(Runtime *rt){return reinterpret_cast<GhostArea *>(rt->memory.hostPointer(kGhostBase,sizeof(GhostArea)));}
 uint32_t leader(Runtime *rt){
     uint32_t field,object;
@@ -118,16 +121,53 @@ bool position(Runtime *rt,uint32_t object,float (&p)[3]){
     return std::isfinite(p[0]) && std::isfinite(p[1]) && std::isfinite(p[2]);
 }
 // The camera's axes in world space: the rows of its view matrix (row-major, as every game matrix: p' = M p).
-bool cameraAxes(Runtime *rt,float (&right)[3],float (&up)[3],float (&forward)[3]){
+bool cameraAxes(Runtime *rt,float (&right)[3],float (&up)[3],float (&forward)[3],float (&eye)[3]){
     uint32_t camera;if(!word(rt,kFieldCamera,camera) || camera<0x100000 || camera>=0x2000000-0x330)return false;
     float m[16];const auto *at=rt->memory.hostPointer(camera+0x2f0,64);if(!at)return false;std::memcpy(m,at,64);
-    for(int i=0;i<3;++i){right[i]=m[i];up[i]=-m[4+i];forward[i]=m[8+i];}   // rows; view y points down the screen
     for(float v:m)if(!std::isfinite(v))return false;
+    for(int i=0;i<3;++i){right[i]=m[i];up[i]=-m[4+i];forward[i]=m[8+i];}   // rows; view y points down the screen
+    for(int j=0;j<3;++j)eye[j]=-(m[j]*m[3]+m[4+j]*m[7]+m[8+j]*m[11]);   // the camera's position: -R^T t
+    return true;
+}
+// Where the screen's left and right edges cross the leader's depth and height, in the world: the field camera's view
+// (+2f0, row-major), its screen matrix (+330, row-major: x, y, z, w rows) and viewport (+260: the left edge in GS x).
+bool screenEdges(Runtime *rt,const float (&at)[3],float (&edges)[2][3]){
+    uint32_t camera;if(!word(rt,kFieldCamera,camera) || camera<0x100000 || camera>=0x2000000-0x400)return false;
+    float m[16],sc[16],vp[4];
+    const auto *a=rt->memory.hostPointer(camera+0x2f0,64),*b=rt->memory.hostPointer(camera+0x330,64),*c=rt->memory.hostPointer(camera+0x260,16);
+    if(!a || !b || !c)return false;
+    std::memcpy(m,a,64);std::memcpy(sc,b,64);std::memcpy(vp,c,16);
+    float v[3];for(int r=0;r<3;++r)v[r]=m[4*r]*at[0]+m[4*r+1]*at[1]+m[4*r+2]*at[2]+m[4*r+3];
+    for(int k=0;k<2;++k){
+        const float x=k?4096.f-vp[0]:vp[0];
+        const float den=sc[0]-x*sc[12];if(!(std::fabs(den)>1e-6f))return false;
+        const float vx=(x*(sc[13]*v[1]+sc[14]*v[2]+sc[15])-(sc[1]*v[1]+sc[2]*v[2]+sc[3]))/den;
+        const float e[3]={vx,v[1],v[2]};
+        for(int j=0;j<3;++j)edges[k][j]=m[j]*(e[0]-m[3])+m[4+j]*(e[1]-m[7])+m[8+j]*(e[2]-m[11]);
+        for(float f:edges[k])if(!std::isfinite(f))return false;
+    }
     return true;
 }
 constexpr float kSpeed=6.f,kLift=4.f,kReach=1500.f,kWarp=400.f;   // kWarp: a leader jump that is a warp, not a step
 // Where each guest's ghost starts: beside the leader, in the camera's (right, up) units.
 constexpr float kStart[3][2]={{-160,90},{160,90},{0,200}};
+constexpr float kLow=40.f,kHigh=450.f,kClimb=60.f;
+constexpr float kCentred=48.f,kOnScreen=60.f;   // side view: a leader this far off the screen's centre has stopped the scroll   // height kept over the floor; a floor up to kClimb above still carries
+// The ghost on the map's floor: over a floor (column count > 0) and between kLow and kHigh above it, along the world's up
+// (s: the sign of the camera's up in y). The floor is the highest surface at most kClimb above the ghost (stairs lift
+// it; an upper storey far above does not). False when the column has no floor.
+bool settle(const Column &column,float s,float (&q)[3]){
+    if(!column)return true;
+    float h[128];const int n=column(q,h,128);
+    if(n<0)return true;
+    if(n==0)return false;
+    float floor=0;bool found=false;
+    for(int k=0;k<n;++k)if((q[1]-h[k])*s>=-kClimb && (!found || h[k]*s>floor*s)){floor=h[k];found=true;}
+    if(!found){floor=h[0];for(int k=1;k<n;++k)if(h[k]*s<floor*s)floor=h[k];}
+    const float above=std::clamp((q[1]-floor)*s,kLow,kHigh);
+    q[1]=floor+above*s;
+    return true;
+}
 float stick(uint8_t v){const int d=int(v)-0x80;return std::abs(d)<0x20?0.f:float(d)/127.f;}
 // The party's members on the field: roster records 0..3 until the first empty one (id 0).
 int fieldMembers(Runtime *rt){
@@ -144,13 +184,51 @@ uint16_t portraitOf(Runtime *rt,int player){
         return portraitById(characterId(rt,record));}
     return 0;
 }
-void stepGhostsWith(Runtime *rt,const bozo::libs::PadInputState (&pads)[4]){
+void stepGhostsWith(Runtime *rt,const bozo::libs::PadInputState (&pads)[4],const Column &column){
     GhostArea *g=area(rt);if(!g)return;
     const int n=players();
     if(n<2){if(g->magic==kGhostMagic)std::memset(g,0,sizeof(*g));return;}
     const uint32_t who=leader(rt);float at[3];
     if(!who || battle(rt) || !position(rt,who,at))return;   // the ghosts wait (kept) until the field is back
-    float right[3],up[3],forward[3];const bool axes=cameraAxes(rt,right,up,forward);
+    float right[3],up[3],forward[3],eye[3];const bool axes=cameraAxes(rt,right,up,forward,eye);
+    const float s=(axes && up[1]<0)?-1.f:1.f;
+    // Where the host's camera stands over floor (towns), each guest's camera (eye + ghost - leader) must too, or it
+    // looks out of the map from inside a wall. Side views keep their camera outside the walkable strip: there only
+    // the ghost is held to the floor.
+    const bool eyeOnFloor=axes && column && column(eye,nullptr,0)>0;
+    // A side view (the host's camera stands off the floor, outside the walkable strip, as in the dungeons): a guest's
+    // camera only scrolls along the screen's x, as the game's does; moving it in depth showed past the scenery.
+    const bool side=axes && column && !eyeOnFloor;
+    g->flags=side?kSideView:0;
+    const auto along=[&](const float *v){return v[0]*right[0]+v[1]*right[1]+v[2]*right[2];};
+    // The same for the screen's edges at the leader's depth: a side view's camera stops scrolling where the map's
+    // floor ends at the screen's edge, so a guest's camera stops there too (else it shows past the modelled scenery).
+    float edges[2][3];bool edgeOnFloor[2]={false,false};
+    if(axes && column && screenEdges(rt,at,edges))for(int k=0;k<2;++k)edgeOnFloor[k]=column(edges[k],nullptr,0)>0;
+    if(VP2S_ENV("VP2S_COOP_TRACE") && g->frames%60==0)
+        std::fprintf(stderr,"[vp2s:coop] eye %.0f %.0f %.0f floor %d, screen edges %.0f %.0f %d / %.0f %.0f %d\n",eye[0],eye[1],eye[2],eyeOnFloor,
+            edges[0][0],edges[0][2],edgeOnFloor[0],edges[1][0],edges[1][2],edgeOnFloor[1]);
+    // A side view's scroll: the guest's camera follows the ghost along the screen's x, but not past a side where the
+    // host's camera already stopped (the leader stands off the screen's centre: the game's own scroll limit), nor past
+    // the floor's end at the screen's edge; the ghost stays on the guest's screen.
+    float lead=0,edgeLeft=-300,edgeRight=300;
+    if(side){const float rel[3]={at[0]-eye[0],at[1]-eye[1],at[2]-eye[2]};lead=along(rel);
+        if(screenEdges(rt,at,edges)){const float a[3]={edges[0][0]-at[0],edges[0][1]-at[1],edges[0][2]-at[2]},
+            b[3]={edges[1][0]-at[0],edges[1][1]-at[1],edges[1][2]-at[2]};edgeLeft=along(a);edgeRight=along(b);}}
+    const float lowest=lead<-kCentred?0.f:-1e9f,highest=lead>kCentred?0.f:1e9f;
+    const auto over=[&](const float (&p)[3],const float (&o)[3]){const float e[3]={p[0]+o[0],p[1]+o[1],p[2]+o[2]};return column(e,nullptr,0)!=0;};
+    const auto edgesOver=[&](const float (&o)[3]){for(int k=0;k<2;++k)if(edgeOnFloor[k] && !over(edges[k],o))return false;return true;};
+    const auto allowed=[&](float (&q)[3],float &scroll){
+        if(!settle(column,s,q))return false;
+        const float rel[3]={q[0]-at[0],q[1]-at[1],q[2]-at[2]};
+        if(!side){
+            if(eyeOnFloor && !over(eye,rel))return false;
+            return edgesOver(rel);}
+        const float want=along(rel);
+        float d=std::clamp(want,lowest,highest);
+        if(const float o[3]={right[0]*d,right[1]*d,right[2]*d};!edgesOver(o))d=scroll;   // the camera stops there
+        if(want-d<edgeLeft+kOnScreen || want-d>edgeRight-kOnScreen)return false;
+        scroll=d;return true;};
     const float jump=std::sqrt((at[0]-g->last[0])*(at[0]-g->last[0])+(at[1]-g->last[1])*(at[1]-g->last[1])+(at[2]-g->last[2])*(at[2]-g->last[2]));
     if(g->magic!=kGhostMagic || g->leader!=who || !(jump<kWarp)){
         // A new map (a new leader object) or a warp (the spawn point a map sets a few frames in): every ghost starts
@@ -158,6 +236,8 @@ void stepGhostsWith(Runtime *rt,const bozo::libs::PadInputState (&pads)[4]){
         std::memset(g,0,sizeof(*g));g->magic=kGhostMagic;g->leader=who;
         for(int p=1;p<n && p<4;++p){auto &r=g->ghost[p-1];float q[3];
             for(int i=0;i<3;++i)q[i]=at[i]+(axes?right[i]*kStart[p-1][0]+up[i]*kStart[p-1][1]:(i==0?kStart[p-1][0]:0.f));
+            // Over floor: else above the leader, who always stands on it.
+            if(!allowed(q,g->scroll[p-1])){for(int i=0;i<3;++i)q[i]=at[i]+(axes?up[i]*kStart[p-1][1]:0.f);settle(column,s,q);}
             r.x=q[0];r.y=q[1];r.z=q[2];r.active=1;}
     }
     ++g->frames;g->last[0]=at[0];g->last[1]=at[1];g->last[2]=at[2];
@@ -173,6 +253,14 @@ void stepGhostsWith(Runtime *rt,const bozo::libs::PadInputState (&pads)[4]){
         // Not farther than kReach from the leader: a ghost that the camera cannot show is no help.
         float o[3]={q[0]-at[0],q[1]-at[1],q[2]-at[2]};const float len=std::sqrt(o[0]*o[0]+o[1]*o[1]+o[2]*o[2]);
         if(len>kReach)for(int i=0;i<3;++i)q[i]=at[i]+o[i]*(kReach/len);
+        // Kept in the map: a step onto no floor (a building, past the map's edge) slides along it, one axis at a time,
+        // or stays.
+        float x[3]={q[0],q[1],r.z},z[3]={r.x,q[1],q[2]},stay[3]={r.x,q[1],r.z};
+        float &scroll=g->scroll[p-1];
+        if(allowed(q,scroll)){}
+        else if(std::fabs(d[0])>0.01f && allowed(x,scroll))std::memcpy(q,x,sizeof q);
+        else if(std::fabs(d[2])>0.01f && allowed(z,scroll))std::memcpy(q,z,sizeof q);
+        else{settle(column,s,stay);std::memcpy(q,stay,sizeof q);}
         r.x=q[0];r.y=q[1];r.z=q[2];
     }
 }
@@ -192,12 +280,19 @@ int localPlayer(){
     return 0;
 #endif
 }
+// A guest's camera offset: ghost - leader; in a side view only its part along the screen's x.
+void offsetFrom(Runtime *rt,const GhostArea &g,int index,const float (&at)[3],float *o){
+    const auto &r=g.ghost[index];
+    o[0]=r.x-at[0];o[1]=r.y-at[1];o[2]=r.z-at[2];
+    float right[3],up[3],forward[3],eye[3];
+    if((g.flags&kSideView) && cameraAxes(rt,right,up,forward,eye))for(int i=0;i<3;++i)o[i]=right[i]*g.scroll[index];
+}
 std::vector<std::array<float,3>> ghostOffsets(Runtime *rt){
     std::vector<std::array<float,3>> out;
     const GhostArea *g=rt?area(rt):nullptr;const int n=players();
     if(!g || n<2 || g->magic!=kGhostMagic || g->leader!=leader(rt) || battle(rt))return out;
     float at[3];if(!position(rt,g->leader,at))return out;
-    for(int p=1;p<n && p<4;++p){const auto &r=g->ghost[p-1];if(r.active)out.push_back({r.x-at[0],r.y-at[1],r.z-at[2]});}
+    for(int p=1;p<n && p<4;++p){const auto &r=g->ghost[p-1];if(r.active){std::array<float,3> o;offsetFrom(rt,*g,p-1,at,o.data());out.push_back(o);}}
     return out;
 }
 bool viewOffset(Runtime *rt,float (&offset)[3]){
@@ -205,7 +300,8 @@ bool viewOffset(Runtime *rt,float (&offset)[3]){
     const GhostArea *g=rt?area(rt):nullptr;
     if(!g || players()<=me || g->magic!=kGhostMagic || g->leader!=leader(rt) || battle(rt))return false;
     float at[3];const auto &r=g->ghost[me-1];if(!r.active || !position(rt,g->leader,at))return false;
-    offset[0]=r.x-at[0];offset[1]=r.y-at[1];offset[2]=r.z-at[2];return true;
+    offsetFrom(rt,*g,me-1,at,offset);
+    return true;
 }
 }
 }

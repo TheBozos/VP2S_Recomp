@@ -102,8 +102,22 @@ included) is not felt much. Over the internet, 4-6 frames is likely; the host pi
   computes from the camera must stay the same on every machine, so the culling frustum (camera +460 / +500, written by
   the native 207fcc / 208080) is widened on every machine: each plane (points[i], normals[i]) moves out to the
   outermost of P and P + (ghost - leader) for every ghost (native_frustum.cpp widenFrustum). Checked: a run drawn as
-  the host and the same run drawn as the guest end on identical RAM; two instances: no desync. A ghost has no
-  collision: flying into a building shows the inside of the walls and the void past the map.
+  the host and the same run drawn as the guest end on identical RAM; two instances: no desync.
+- **Ghosts stay in the map** (user 2026-12-16: "keep it in the map"). The map's collision is asked one vertical column
+  at a time: the game's own query 3e6d30, as its ground query 422330 calls it on [[48e048] + 8] + c4, run as an engine
+  out-call between frames on every machine (scratch below the game thread's stack). It returns every surface height in
+  the column; none means a building or past the map's edge.
+  - A ghost moves only over floor, kept 40..450 above the highest surface at most 60 above it (stairs lift it). A step
+    onto no floor slides along one axis, or stays.
+  - Towns (the host's camera stands over floor): the guest's camera point must stand over floor too, and so must the
+    screen's edges at the leader's depth where the host's are.
+  - Side views (the host's camera stands outside the walkable strip, as in the dungeons): the guest's camera only
+    scrolls along the screen's x, as the game's does. It does not scroll past a side where the host's camera has
+    stopped (the leader stands more than 48 off the screen's centre), nor past the floor's end at the screen's edge;
+    the ghost stays on the guest's screen. The scroll is kept in the ghost area (+50), so drawing and the widened
+    frustum use the same offset.
+  - What is left: some floor of map 13 (its far corner) is dark for the leader too (checked by moving the leader
+    there): a guest sees there what the host would.
 - **Test**: `vp2s-bozo-coop-field` (tests/coop/guest_field.txt): two instances from the map 13 bench state, the guest
   flies its ghost, no desync, identical end RAM, ghost at least 400 from the leader. Local check without a network:
   `VP2S_COOP_PLAYERS=2..4` with `--pad-script2` (player 2's pad); `VP2S_COOP_TRACE=1` logs each ghost's position.

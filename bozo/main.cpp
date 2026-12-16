@@ -4,6 +4,7 @@
 #include "native_cast.h"
 #include "native_env.h"
 #include "bozo/ee/dispatcher.h"
+#include "bozo/runtime_api.h"
 #include <bit>
 #include <string_view>
 #include <chrono>
@@ -2074,11 +2075,52 @@ int main(int argc,char **argv) {
         vp2s::coop::bind(&dispatcher.runtime());   // co-op: the battle's characters by player (bozo/native_coop.h)
         // Co-op field ghosts: one step at each frame's end, from the guests' pads of the frame that just ran (every machine
         // has them: the lockstep did not let the frame run without them).
+        // The map's collision, one vertical column: the game's own query 3e6d30 as its ground query 422330 calls it, on the
+        // map object [[48e048] + 8] + c4, run as one engine out-call between frames. It returns the heights of every
+        // surface the column crosses (0 outside the map's collision grid). Every machine calls it the same way.
+        const auto coopColumn=[d=&dispatcher](Runtime *rt,const R5900Context *ctx,const float (&at)[3],float *heights,int max)->int{
+            const auto word=[&](uint32_t a){uint32_t v=0;if(const auto *p=rt->memory.hostPointer(a,4))std::memcpy(&v,p,4);return v;};
+            if(!ctx || !rt->functions.generated(0x3e6d30) || word(0x3e6d30)!=0x27bdfdf0u)return -1;   // mod003 (field) not resident
+            const uint32_t field=word(vp2s::coop::kGhostLeader),map=field?word(field+8):0,collision=map?word(map+0xc4):0;
+            if(!collision)return -1;
+            // Scratch below the running thread's stack pointer (the game's math sites take records from 100000 up
+            // only): the point, the heights after it, then the callee's stack under them.
+            const uint32_t sp=uint32_t(ctx->r[29].uw[0]);
+            if(sp<0x110000 || sp>=0x2000000)return -1;
+            const uint32_t kPoint=(sp-0x400)&~15u,kHeights=kPoint+0x10,kStack=kPoint-0x10;constexpr int kMax=128;
+            auto *point=rt->memory.hostPointer(kPoint,16);const float q[4]={at[0],at[1],at[2],1.f};std::memcpy(point,q,16);
+            R5900Context call=*ctx;
+            call.r[4].ud[0]=collision;call.r[5].ud[0]=kPoint;call.r[6].ud[0]=kHeights;call.r[7].ud[0]=0;
+            call.r[8].ud[0]=1;call.r[9].ud[0]=0;call.r[10].ud[0]=1;call.r[11].ud[0]=0;call.r[29].ud[0]=kStack;
+            call.pc=0x3e6d30;call.r[31].ud[0]=0;
+            d->beginOutcall(&call);
+            try{bozo_call_indirect(rt->memory.flat(),&call,rt,0x3e6d30);}catch(...){d->endOutcall(&call);throw;}
+            d->endOutcall(&call);
+            if(call.pc!=0)throw std::runtime_error("co-op column query 3e6d30 did not return");
+            const int n=std::clamp(int(call.r[2].sw[0]),0,kMax);
+            if(heights)std::memcpy(heights,rt->memory.hostPointer(kHeights,4*std::min(n,max)),4*std::min(n,max));
+            return n;};
+        if(const char *dump=VP2S_ENV("VP2S_COOP_COLUMN_DUMP")){auto previous=host.native.onFrame;Runtime *rt=&dispatcher.runtime();const uint64_t when=std::strtoull(dump,nullptr,10);
+            host.native.onFrame=[previous,rt,when,coopColumn](uint64_t frame,const R5900Context *ctx){if(previous)previous(frame,ctx);
+                if(frame!=when)return;
+                const auto word=[&](uint32_t a){uint32_t v=0;if(const auto *p=rt->memory.hostPointer(a,4))std::memcpy(&v,p,4);return v;};
+                const uint32_t who=word(word(vp2s::coop::kGhostLeader)+0x18);float l[3];std::memcpy(l,rt->memory.hostPointer(who+0xa0,12),12);
+                std::fprintf(stderr,"[coop:column] leader %x at %.1f %.1f %.1f\n",who,l[0],l[1],l[2]);
+                if(const uint32_t cam=word(vp2s::coop::kFieldCamera)){float m[16];std::memcpy(m,rt->memory.hostPointer(cam+0x2f0,64),64);
+                    float c[3];for(int j=0;j<3;++j)c[j]=-(m[j]*m[3]+m[4+j]*m[7]+m[8+j]*m[11]);
+                    float h[128];const int n=coopColumn(rt,ctx,c,h,128);
+                    std::fprintf(stderr,"[coop:column] camera %.1f %.1f %.1f column %d first %.1f\n",c[0],c[1],c[2],n,n>0?h[0]:0.f);}
+                static const float step=[]{const char *v=VP2S_ENV("VP2S_COOP_COLUMN_STEP");return v?float(std::atof(v)):50.f;}();
+                for(int j=-20;j<=20;++j){std::string line;for(int i=-30;i<=30;++i){float h[128];const float at[3]={l[0]+i*step,l[1],l[2]+j*step};
+                    const int n=coopColumn(rt,ctx,at,h,128);float best=1e30f;for(int k=0;k<n;++k)if(std::fabs(h[k]-l[1])<std::fabs(best-l[1]))best=h[k];
+                    line+=std::format(" {}:{:.0f}",n,n>0?best:0.f);}
+                    std::fprintf(stderr,"[coop:column] z%+d%s\n",int(j*step),line.c_str());}};}
         {auto previous=host.native.onFrame;Runtime *rt=&dispatcher.runtime();auto *pads=&host.native.libraries().pad;auto *nativeHost=&host.native;
-            host.native.onFrame=[previous,rt,pads,nativeHost](uint64_t frame,const R5900Context *ctx){if(previous)previous(frame,ctx);
+            host.native.onFrame=[previous,rt,pads,nativeHost,coopColumn](uint64_t frame,const R5900Context *ctx){if(previous)previous(frame,ctx);
                 if(vp2s::coop::players()<2 || !pads->input)return;
                 const auto ran=uint32_t(nativeHost->framesEnded()-1);
-                vp2s::coop::stepGhosts(rt,[&](int player,bozo::libs::PadInputState &out){pads->input->read(ran,player,out);});};}
+                vp2s::coop::stepGhosts(rt,[&](int player,bozo::libs::PadInputState &out){pads->input->read(ran,player,out);},
+                    [&](const float (&at)[3],float *heights,int max){return coopColumn(rt,ctx,at,heights,max);});};}
         {auto previous=host.native.onFrame;Runtime *rt=&dispatcher.runtime();
             host.native.onFrame=[previous,rt](uint64_t frame,const R5900Context *ctx){if(previous)previous(frame,ctx);vp2s::applyNativeCheats(rt);
                 // Debug only, off by default: VP2S_BOZO_DEBUG_POKE=addr:word[,addr:word...] (hex) writes those words

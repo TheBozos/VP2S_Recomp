@@ -2,6 +2,7 @@
 #include "bozo/runtime.h"
 #include "bozo/libs/pad.h"
 #include <array>
+#include <functional>
 #include <vector>
 #include <cstdint>
 // Online co-op (docs/COOP_DESIGN.md). Every player runs the game (BozoEngine's lockstep netplay, only the pads on the
@@ -61,8 +62,12 @@ Runtime *boundRuntime();
 struct Ghost { int player=0; float x=0,y=0,z=0; uint16_t portrait=0; };
 // One frame of the ghosts, at the frame's end (every machine at the same frame): `read(player, state)` gives that
 // frame's pad of each guest. Outside a session (or alone) the area is cleared and nothing else happens.
-template<class Read> void stepGhosts(Runtime *rt,Read &&read);
-void stepGhostsWith(Runtime *rt,const bozo::libs::PadInputState (&pads)[4]);
+// The map's collision as one vertical column at a point: the heights of every surface it crosses, their count as the
+// result (0: no floor there, outside the map or a building; -1: no collision loaded, nothing to keep to). A ghost stays
+// over floor, between kGhostLow and kGhostHigh above it (user 2026-12-16: "keep it in the map").
+using Column=std::function<int(const float (&at)[3],float *heights,int max)>;
+template<class Read> void stepGhosts(Runtime *rt,Read &&read,const Column &column={});
+void stepGhostsWith(Runtime *rt,const bozo::libs::PadInputState (&pads)[4],const Column &column={});
 // The ghosts to draw now (none in battle, without a leader or alone).
 std::vector<Ghost> ghosts(Runtime *rt);
 // The portrait (FIS 0x30327076 index) of the player's first character, 0 when unknown (every party character has one).
@@ -77,10 +82,10 @@ int localPlayer();
 std::vector<std::array<float,3>> ghostOffsets(Runtime *rt);
 // This machine's camera offset (its own ghost - leader); false on the host or without a ghost.
 bool viewOffset(Runtime *rt,float (&offset)[3]);
-template<class Read> void stepGhosts(Runtime *rt,Read &&read){
+template<class Read> void stepGhosts(Runtime *rt,Read &&read,const Column &column){
     bozo::libs::PadInputState pads[4];
     for(int p=1;p<4;++p)read(p,pads[p]);
-    stepGhostsWith(rt,pads);
+    stepGhostsWith(rt,pads,column);
 }
 }
 }

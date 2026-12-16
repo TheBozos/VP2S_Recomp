@@ -1404,6 +1404,25 @@ public:
     void fault(bozo::ee::Dispatcher &d,R5900Context *c,const std::string &what) override {
         std::fprintf(stderr,"[vp2s:bozo] fault args a0=%x a1=%x a2=%x a3=%x ra=%x\n",
                      c->r[4].uw[0],c->r[5].uw[0],c->r[6].uw[0],c->r[7].uw[0],c->r[31].uw[0]);
+        // A jump to code no module holds (report 210372: mod028's startup list, its header not recognised): each module
+        // whose span covers the target, and how its header in memory differs from the one its code was made from.
+        if(const auto at=what.find("jump to 0x");at!=std::string::npos && what.find("no generated code")!=std::string::npos)try{
+            const uint32_t target=uint32_t(std::stoul(what.substr(at+8),nullptr,16));
+            for(const auto &entry:std::filesystem::directory_iterator(VP2S_IMAGES)){
+                if(entry.path().extension()!=".identity")continue;
+                std::ifstream in(entry.path(),std::ios::binary);std::vector<uint8_t> id{std::istreambuf_iterator<char>(in),{}};
+                if(id.size()!=64)continue;
+                uint32_t h[8];std::memcpy(h,id.data(),32);   // 0, id, load, text, data, bss, ctor range
+                const uint32_t load=h[2],end=load+0x40+h[3]+h[4]+h[5];
+                if(target<load || target>=end)continue;
+                const auto *ram=d.runtime().memory.hostPointer(load,64);if(!ram)continue;
+                int first=-1;for(int k=0;k<64;++k)if(ram[k]!=id[size_t(k)]){first=k;break;}
+                std::string mem,want;for(int k=0;k<64;k+=4){uint32_t a,b;std::memcpy(&a,ram+k,4);std::memcpy(&b,id.data()+k,4);
+                    mem+=std::format(" {:08x}",a);want+=std::format(" {:08x}",b);}
+                std::fprintf(stderr,"[vp2s:bozo] module %s at %x..%x: header %s\n  in memory:%s\n  expected: %s\n",
+                             entry.path().stem().string().c_str(),load,end,first<0?"matches":std::format("differs from byte {:#x}",first).c_str(),mem.c_str(),want.c_str());
+            }
+        }catch(const std::exception &e){std::fprintf(stderr,"[vp2s:bozo] module check failed: %s\n",e.what());}
         native.fault(d,c,what);
     }
     void idle(bozo::ee::Dispatcher &d,uint64_t from,uint64_t to) override { native.idle(d,from,to); }

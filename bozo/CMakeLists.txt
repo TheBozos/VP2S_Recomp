@@ -1342,6 +1342,17 @@ if(VP2S_BOZO_CODE)
       --guest-script "${VP2S_ROOT}/tests/coop/guest1_four.txt" --guest-script "${VP2S_ROOT}/tests/coop/guest_battle.txt"
       --enemy-below 816 --port 7848 --timeout 1700)
     set_tests_properties(vp2s-bozo-coop-leave3 PROPERTIES TIMEOUT 1800 RUN_SERIAL TRUE)
+    # Host settings (user 2026-12-16: "sync the host to everyone"): the host alone has Foes 1 HP on; the guest uses the
+    # session's (the host's), so both games bring the enemy to 1 HP and end on the same RAM. Then the same switch turned
+    # on by the host during the battle: the host resyncs and both still match.
+    add_test(NAME vp2s-bozo-coop-cheats COMMAND ${Python3_EXECUTABLE} "${VP2S_ROOT}/tests/test_bozo_coop.py"
+      $<TARGET_FILE:vp2s-bozo-headless> "${VP2S_BOZO_TEST_ISO}" --frames 69000 --state "${VP2S_BOZO_TEST_COOP_STATE}"
+      --battle 0x18,6,0x01000300 --host-env VP2S_CHEAT_WEAK_ENEMIES=1 --enemy-below 2 --port 7849 --timeout 1700)
+    set_tests_properties(vp2s-bozo-coop-cheats PROPERTIES TIMEOUT 1800 RUN_SERIAL TRUE)
+    add_test(NAME vp2s-bozo-coop-cheat-change COMMAND ${Python3_EXECUTABLE} "${VP2S_ROOT}/tests/test_bozo_coop.py"
+      $<TARGET_FILE:vp2s-bozo-headless> "${VP2S_BOZO_TEST_ISO}" --frames 69000 --state "${VP2S_BOZO_TEST_COOP_STATE}"
+      --battle 0x18,6,0x01000300 --host-env VP2S_TEST_WEAK_AT=68400 --enemy-below 2 --port 7850 --timeout 1700)
+    set_tests_properties(vp2s-bozo-coop-cheat-change PROPERTIES TIMEOUT 1800 RUN_SERIAL TRUE)
   endif()
   # Field ghosts (milestone 2): the guest's stick and R1 fly their ghost away from the leader in the bench's map 13 state.
   set(VP2S_BOZO_TEST_COOP_FIELD_STATE "" CACHE FILEPATH "Optional field save state (map 13, frame 60340) for the co-op ghost test")

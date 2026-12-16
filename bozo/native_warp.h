@@ -63,7 +63,7 @@ bool nativeZonePending();
 // var0 = 1 (mode 1: this character) and var1 = id - 30, as the story joins Mithra (handler 3c1f00: 3c1d20's level, then
 // 3b5d50 creates or rejoins the record). Injected like the battle into the map interpreter's next fetch, followed by
 // var0 / var1 restored to the script's own values and the resume tag. Ids 30..69 (the einherjar; tools: past/einherjar).
-void armNativeJoin(uint32_t id);
+void armNativeJoin(uint32_t id,bool fromGame=false);   // fromGame: the camp page (every machine alike), allowed online
 bool nativeJoinPending();
 bool nativeJoinQueued(uint32_t id);   // that id waits for the field
 std::vector<uint32_t> joinInstructions(uint32_t id,uint32_t var0,uint32_t var1);

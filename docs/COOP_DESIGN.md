@@ -187,12 +187,16 @@ With lockstep there is one game, so one menu at a time, shown on every screen:
    its own character's button (players 2, 3, 4 = characters 2, 3, 4), the enemy's HP drops and all four end on the
    same RAM. Left: UI polish (names), internet test with the user.
 5. Session rules (2026-12-16, **done**):
-   - **Cheats off while live**: the game-side cheat code reads `activeCheats()` (all off during a session); F2 >
-     Cheats requests wait. Teleports, zone/move steps, battles and Einherjar joins from the debug paths are refused
-     (`[vp2s:warp] ... refused`); the Teleport tab says so. The camp's Cheats entry follows RAM alone.
-   - **Same numbers on every machine**: Game Rate 120 and the stick dead zone fall back to the game's (60, 25 %) while
-     live. The 16:9 setting changes the game's zoom and the frustum it stores, so every machine follows the game's own
-     screen-size answer (came with the host's state); the stretched style waits until the session ends.
+   - **The host's settings are the session's** (user: "sync the host to everyone"): cheat switches, Game Rate, stick
+     dead zone and 16:9 style travel in the host's state (`serializeSessionSettings`, state section after the armed
+     battle); every machine reads `activeCheats()` / `sessionSettings()` while live. A change on the host (a switch, a
+     setting, a request such as money or items, applied on the host only) makes the host resync (`lockstep.resync()`,
+     at most every 3 s until a capture takes it). A guest's own choices wait. The camp menu's Cheats page runs on every
+     machine alike, so it changes the session's copy everywhere (`campCheats()`) and the host's own follows. 16:9 itself
+     is the game's RAM answer; the host's Video tab writes it and resyncs. **Tests**: `vp2s-bozo-coop-cheats` (host-only
+     Foes 1 HP), `vp2s-bozo-coop-cheat-change` (turned on mid-battle: one resync, both end alike, enemy at 1 HP).
+   - Teleports, zone/move steps, debug battles and the F2 Einherjar list are refused while live (`[vp2s:warp] ...
+     refused`); the camp's Einherjar list works (every machine alike).
    - **Ghosts wait through events**: only while the field camera follows the leader (manager [48e048] + 14, +a0 bit
      0x40); in an event they are hidden, frozen, and each guest sees the host's view.
    - **Player tags**: "P1".."P4" in the player's colour over each battle unit's button disc (the HUD's party slots,

@@ -2185,7 +2185,10 @@ int main(int argc,char **argv) {
                 vp2s::coop::stepGhosts(rt,[&](int player,bozo::libs::PadInputState &out){pads->input->read(ran,player,out);},
                     [&](const float (&at)[3],float *heights,int max){return coopColumn(rt,ctx,at,heights,max);});};}
         {auto previous=host.native.onFrame;Runtime *rt=&dispatcher.runtime();
-            host.native.onFrame=[previous,rt](uint64_t frame,const R5900Context *ctx){if(previous)previous(frame,ctx);vp2s::applyNativeCheats(rt);
+            host.native.onFrame=[previous,rt](uint64_t frame,const R5900Context *ctx){if(previous)previous(frame,ctx);
+                // Tests (co-op): this machine's Foes 1 HP switch turns on at that frame, as the player's F2 click would.
+                if(static const char *at=VP2S_ENV("VP2S_TEST_WEAK_AT");at && frame==std::strtoull(at,nullptr,10))vp2s::nativeCheats().weakEnemies=true;
+                vp2s::applyNativeCheats(rt);
                 // Debug only, off by default: VP2S_BOZO_DEBUG_POKE=addr:word[,addr:word...] (hex) writes those words
                 // between frames, every frame (an experiment's fixed guest data, e.g. an enemy's encounter table).
                 // An item may end in @from-to (decimal frames, inclusive): written only in that window.
@@ -2239,6 +2242,7 @@ int main(int argc,char **argv) {
                 step("language pictures");if(!a.loading() || !a.atEnd())host.textures.serializeLanguagePictures(a);
                 step("language models");if(!a.loading() || !a.atEnd())host.models.serializeLanguagePacks(a);
                 step("armed battle");if(!a.loading() || !a.atEnd())vp2s::serializeNativeBattle(a);
+                step("session settings");if(!a.loading() || !a.atEnd())vp2s::serializeSessionSettings(a);
                 if(a.loading())host.textures.finishStateLoad();
                 step("done");},
             [&]{for(auto why:{host.dbc->unsaveable(),host.sprites.unsaveable(),host.windows.unsaveable(),host.uiTexts.unsaveable(),host.scene.unsaveable()})
@@ -2340,6 +2344,14 @@ int main(int argc,char **argv) {
         };
         bozo::net::Lockstep lockstep(host.native,netOptions);
         {std::string netError;if(!net.start(lockstep,netError)){std::fprintf(stderr,"netplay: %s\n",netError.c_str());return 2;}}
+        // The host's settings are the session's (native_cheats.h): a change on the host sends its state again, so every
+        // machine takes it at the same frame; asked again only if no capture took it within 3 s.
+        {auto previous=host.native.onFrame;
+         host.native.onFrame=[previous,&lockstep,asked=std::chrono::steady_clock::time_point{}](uint64_t frame,const R5900Context *ctx)mutable{
+             if(previous)previous(frame,ctx);
+             if(!bozo::net::live() || bozo::net::guest() || !vp2s::sessionResyncWanted())return;
+             const auto now=std::chrono::steady_clock::now();if(now-asked<std::chrono::seconds(3))return;
+             asked=now;std::fprintf(stderr,"[vp2s:coop] the host's settings changed: sending the state again\n");lockstep.resync();};}
 #endif
         uint64_t frames=0;
 #ifdef VP2S_BOZO_WINDOW
@@ -2412,11 +2424,13 @@ int main(int argc,char **argv) {
                         if(want!=aspect){bozo::app::setPictureAspect(want);aspect=want;}
                         return;}
                     // Online co-op: the screen size changes the game's own numbers (its zoom, the frustum it stores), so every
-                    // machine follows the game's answer, which came with the host's state; nothing here writes it, and the
-                    // stretched style is off until the session ends (it draws the 4:3 numbers).
+                    // machine follows the game's answer, which came with the host's state, and the session's style (the
+                    // host's, native_cheats.h). The host's Video tab writes its choice into the game (then resyncs).
                     if(vp2s::onlineSession()){
-                        const bool on=flag.value_or(false);vp2s::requestWidescreen(on);game.reset();posted.reset();engine.reset();
-                        const float want=!on?0.f:4.f/3.f*std::ceil(640.f*vp2s::kWideFactor/2)*2/640.f;
+                        if(!vp2s::onlineGuest() && flag && *flag!=shared.applied.widescreen){vp2s::setGameWidescreenFlag(rt,shared.applied.widescreen);vp2s::noteSessionRequest();}
+                        const bool on=flag.value_or(false),stretch=on && vp2s::sessionSettings().stretched;
+                        vp2s::requestWidescreen(on && !stretch);game.reset();posted.reset();engine.reset();
+                        const float want=!on?0.f:stretch?16.f/9.f:4.f/3.f*std::ceil(640.f*vp2s::kWideFactor/2)*2/640.f;
                         if(want!=aspect){bozo::app::setPictureAspect(want);aspect=want;}
                         return;}
                     bool on=shared.applied.widescreen;
@@ -2486,7 +2500,7 @@ int main(int argc,char **argv) {
                 if(ui::choiceRow("Stick Dead Zone","How far a stick moves before it counts. Game ignores the first quarter, as on "
                                  "the PS2; less answers sooner (Off: a drifting stick moves the camera).",&zone,kZones,5)){
                     vp2s::setStickDeadZone(kPercent[zone]);vp2s::saveDisplaySettings();}
-                if(vp2s::onlineSession())ImGui::TextDisabled("Online co-op: every player runs at 60 with the game's dead zone until the session ends.");});
+                if(vp2s::onlineGuest())ImGui::TextDisabled("Online co-op: the host's Game Rate and dead zone are used until the session ends.");});
             // F2 > Languages: the voices of the other discs found (shown only when there is one).
             if(!vp2s::languageDiscs().empty())bozo::app::ui::registerTab("Languages",[]{
                 namespace ui=bozo::app::ui;
@@ -2514,6 +2528,8 @@ int main(int argc,char **argv) {
             bozo::app::ui::registerTab("Cheats",[]{
                 namespace ui=bozo::app::ui;
                 auto &cheats=vp2s::nativeCheats();
+                if(vp2s::onlineGuest())ImGui::TextDisabled("Online co-op: the host's cheats are used; yours come back when the session ends.");
+                else if(vp2s::onlineSession())ImGui::TextDisabled("Online co-op: your cheats are everyone's (a change sends your game to the others).");
                 auto toggle=[](const char *label,const char *what,std::atomic<bool> &flag){bool on=flag;if(ui::toggleRow(label,what,&on))flag=on;};
                 ui::heading("Camp menu");
                 toggle("Cheats entry","In the camp menu, before Sealstones: the same cheats from the game.",cheats.campEntry);

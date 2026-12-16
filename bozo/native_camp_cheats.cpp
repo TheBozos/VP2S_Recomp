@@ -223,7 +223,7 @@ void runEinherjarList(R5900Context *c,Runtime *rt,uint32_t campObject){
         bool took=false;
         if(!camp::joined(rt,int(id)) && !nativeJoinQueued(id)){
             if(const auto now=joinEinherjarNow(c,rt,id)){took=*now;if(took)showCards(rt,campObject,scroll);}
-            else{armNativeJoin(id);took=true;}
+            else{armNativeJoin(id,true);took=true;}
         }
         showHelp(rt,campObject);put(rt,campObject+0xe0,took?1:3);
         return;
@@ -269,7 +269,7 @@ constexpr unsigned kFirstSwitch=8;
 unsigned entries(){return kFirstSwitch+unsigned(nativeCheatSwitches().size())+1;}
 unsigned einherjarEntry(){return entries()-1;}
 std::string rowLabel(unsigned row,Runtime *rt){
-    (void)rt;auto &c=nativeCheats();
+    (void)rt;auto &c=campCheats();
     if(row>=kFirstSwitch && row<einherjarEntry()){const auto &sw=nativeCheatSwitches()[row-kFirstSwitch];
         const bool on=c.*(sw.flag),hides=std::string_view(sw.name).starts_with("no");
         return std::string(sw.campLabel)+((on!=hides)?" On":" Off");}
@@ -300,7 +300,8 @@ std::string rowHelp(unsigned row){
     }
 }
 void confirmRow(unsigned row){
-    auto &c=nativeCheats();
+    auto &c=campCheats();
+    struct Done{~Done(){campCheatsChanged();}}done;
     if(row>=kFirstSwitch && row<einherjarEntry()){auto &flag=c.*(nativeCheatSwitches()[row-kFirstSwitch].flag);flag=!flag;return;}
     switch(row){
     case 0:c.infiniteHealth=!c.infiniteHealth;break;

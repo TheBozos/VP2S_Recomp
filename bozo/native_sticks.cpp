@@ -21,7 +21,7 @@ int fromEnv(){   // VP2S_STICK_DEAD_ZONE (tests): game or a percent
 uint8_t byteAt(Runtime *rt,uint32_t at){const auto *p=rt->memory.hostPointer(at,1);return p?*p:0;}
 void store(Runtime *rt,uint32_t at,int32_t value){if(auto *p=rt->memory.hostPointer(at,4))std::memcpy(p,&value,4);}
 void sticks(uint8_t *ram,R5900Context *c,Runtime *rt){
-    const int zone=onlineSession()?kStickDeadZoneGame:stickDeadZone();   // online: the game's own on every machine
+    const int zone=onlineSession()?sessionSettings().deadZone:stickDeadZone();   // online: the session's (the host's)
     if(zone==kStickDeadZoneGame){
         static const auto original=rt->functions.generated(0x11fa00);
         if(!original)throw std::runtime_error("native sticks: 11fa00 has no generated function");

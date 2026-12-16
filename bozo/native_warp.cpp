@@ -91,9 +91,9 @@ void armNativeWarp(const WarpRequest &request){if(refusedOnline("warp"))return;s
 void armNativeZone(int32_t id){if(refusedOnline("zone"))return;std::lock_guard lock(requests);zonePending=id;}
 void armNativeMove(float x,float y,float z){if(refusedOnline("move"))return;std::lock_guard lock(requests);movePending=std::array<float,3>{x,y,z};}
 bool nativeZonePending(){std::lock_guard lock(requests);return zonePending.has_value();}
-void armNativeJoin(uint32_t id){
+void armNativeJoin(uint32_t id,bool fromGame){
     if(id<30 || id>69)throw std::runtime_error(std::format("einherjar join: id {} outside 30..69",id));
-    if(refusedOnline("einherjar join"))return;
+    if(!fromGame && refusedOnline("einherjar join"))return;   // the camp page's runs on every machine alike
     std::lock_guard lock(requests);joinPending.push_back(id);
 }
 bool nativeJoinPending(){std::lock_guard lock(requests);return !joinPending.empty();}

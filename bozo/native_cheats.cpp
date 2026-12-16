@@ -1,6 +1,10 @@
 #include "native_cheats.h"
 #include "native_env.h"
 #include "native_camp_cheats.h"
+#include "native_frame.h"
+#include "native_sticks.h"
+#include "native_widescreen.h"
+#include <type_traits>
 #if __has_include("bozo/net/rules.h")
 #include "bozo/net/rules.h"
 #endif
@@ -50,9 +54,74 @@ bool onlineSession(){
     return false;
 #endif
 }
-const NativeCheats &activeCheats(){
-    static const NativeCheats off;   // every switch at its default: off
-    return onlineSession()?off:nativeCheats();
+namespace {
+NativeCheats &sessionCheats(){static NativeCheats c;return c;}
+SessionSettings &sessionValues(){static SessionSettings s;return s;}
+std::atomic<bool> sessionRequest{false};
+// Every switch (not the requests nor the values read back for the panel), in a fixed order: the state's layout.
+template<class C,class F> void eachSwitch(C &c,F &&f){
+    f(c.infiniteHealth);f(c.weakEnemies);f(c.strongParty);f(c.undying);f(c.soulCrush);f(c.allItems);f(c.defeatEnemies);f(c.fellEnemies);
+    f(c.campEntry);f(c.expMultiplier);f(c.alwaysDrop);f(c.itemsAt90);f(c.infiniteAp);f(c.freeDash);f(c.cheapSkills);f(c.cheapHeavenly);
+    f(c.menuAlways);f(c.autoAttack);f(c.lateCharacters);f(c.crystals40k);f(c.noEncounters);f(c.infinitePhotons);f(c.party36);f(c.equipAll);
+    f(c.dupeAttacks);f(c.skillPoints36);f(c.sealstoneSwaps);f(c.unlockSealstones);f(c.keepCharacters);f(c.floatCircle);f(c.weaponMods);
+    f(c.noAliciaShadow);f(c.noShadows);f(c.noSkyBloom);f(c.noSun);f(c.noOverlay);f(c.noForestFilter);f(c.noFoliageShadows);
+}
+std::vector<int64_t> switchValues(NativeCheats &c){std::vector<int64_t> v;eachSwitch(c,[&](auto &s){v.push_back(int64_t(s.load()));});return v;}
+SessionSettings ownSettings(){return {gameRate(),stickDeadZone(),widescreenStretched()};}
+}
+const NativeCheats &activeCheats(){return onlineSession()?sessionCheats():nativeCheats();}
+bool onlineGuest(){
+#if __has_include("bozo/net/rules.h")
+    return bozo::net::guest();
+#else
+    return false;
+#endif
+}
+namespace {
+// One-shot requests (money, items, party copies): this machine's own outside a session; in one only the host takes
+// them (then resyncs, noteSessionRequest), a guest's wait.
+bool requestsHere(){
+#if __has_include("bozo/net/rules.h")
+    return !bozo::net::guest();
+#else
+    return true;
+#endif
+}
+template<class T,class V> V takeRequest(std::atomic<T> &request,V none){
+    if(!requestsHere())return none;
+    const V v=V(request.exchange(none));
+    if(v!=none && onlineSession())noteSessionRequest();
+    return v;
+}
+}
+const SessionSettings &sessionSettings(){return sessionValues();}
+NativeCheats &campCheats(){return onlineSession()?sessionCheats():nativeCheats();}
+void campCheatsChanged(){
+#if __has_include("bozo/net/rules.h")
+    if(!onlineSession() || bozo::net::guest())return;
+#else
+    return;
+#endif
+    const auto now=switchValues(sessionCheats());size_t k=0;
+    eachSwitch(nativeCheats(),[&](auto &s){s.store(static_cast<std::remove_cvref_t<decltype(s.load())>>(now[k++]));});
+}
+void noteSessionRequest(){sessionRequest.store(true);}
+void serializeSessionSettings(bozo::state::Archive &a){
+    auto &session=sessionCheats();auto &values=sessionValues();
+    if(!a.loading()){   // the host's capture (or a player's own save): the session takes this machine's settings now
+        const auto own=switchValues(nativeCheats());size_t k=0;eachSwitch(session,[&](auto &s){s.store(static_cast<std::remove_cvref_t<decltype(s.load())>>(own[k++]));});
+        values=ownSettings();sessionRequest.store(false);}
+    auto list=switchValues(session);int32_t rate=values.gameRate,zone=values.deadZone;bool stretched=values.stretched;
+    bozo::state::fields(a,list,rate,zone,stretched);
+    if(a.loading()){size_t k=0;eachSwitch(session,[&](auto &s){if(k<list.size())s.store(static_cast<std::remove_cvref_t<decltype(s.load())>>(list[k]));++k;});
+        values={rate,zone,stretched};sessionRequest.store(false);}
+}
+bool sessionResyncWanted(){
+    if(!onlineSession())return false;
+    if(sessionRequest.load())return true;
+    const auto own=ownSettings(),&s=sessionValues();
+    if(own.gameRate!=s.gameRate || own.deadZone!=s.deadZone || own.stretched!=s.stretched)return true;
+    return switchValues(nativeCheats())!=switchValues(sessionCheats());
 }
 NativeCheats &nativeCheats(){
     static NativeCheats cheats;
@@ -137,7 +206,8 @@ static uint32_t generalHash(Runtime *rt,uint32_t record){
 static void applyMoney(Runtime *rt){
     auto &cheats=nativeCheats();uint32_t record,value,hash;
     if(!readWord(rt,0x1d3690,record) || !readWord(rt,record+0x6c,value) || !readWord(rt,record+0x18,hash) || generalHash(rt,record)!=hash){cheats.money=-1;return;}
-    const auto wanted=cheats.setMoney.exchange(-1);
+    auto wanted=takeRequest(cheats.setMoney,int64_t(-1));
+    if(onlineSession())if(const auto camp=sessionCheats().setMoney.exchange(-1);camp>=0)wanted=camp;   // the camp page's, on every machine
     if(wanted>=0){value=uint32_t(std::min<int64_t>(wanted,party::kMoneyMax))^party::kMoneyKey;writeWord(rt,record+0x6c,value);writeWord(rt,record+0x18,generalHash(rt,record));}
     cheats.money=value^party::kMoneyKey;
 }
@@ -147,12 +217,12 @@ static void applyItems(Runtime *rt){
     auto &cheats=nativeCheats();uint32_t inventory,table,first,second;
     if(!readWord(rt,party::kInventory,inventory) || !readWord(rt,party::kItemTable,table) || !readWord(rt,inventory,first) ||
        !readWord(rt,inventory+4,second) || (first&0xffff)!=0 || (second&0xffff)!=1){cheats.inventoryKnown=false;return;}
-    const int id=cheats.giveItem.exchange(-1);
+    const int id=takeRequest(cheats.giveItem,-1);
     if(id>=0 && unsigned(id)<NativeCheats::kItems){
         const auto *limit=rt->memory.hostPointer(table+uint32_t(id)*0x38+0x30,1);
         const int count=std::clamp(cheats.giveCount.load(),0,limit && *limit?int(*limit):99);
         writeWord(rt,inventory+4u*uint32_t(id),count?(1u<<24)|(uint32_t(count)<<16)|uint32_t(id):uint32_t(id));}
-    if(cheats.itemsAt90)
+    if(activeCheats().itemsAt90)
         for(unsigned i=0;i<0x2ee;++i){
             if((i>=0x2a2 && i<=0x2a7) || i==0x2b1)continue;   // key items, as the pnach's list
             uint32_t slot=0;if(!readWord(rt,inventory+4*i,slot) || (slot&0xffff)!=i)continue;
@@ -160,7 +230,7 @@ static void applyItems(Runtime *rt){
             const auto *limit=rt->memory.hostPointer(table+i*0x38+0x30,1);
             const int count=std::min(90,limit && *limit?int(*limit):99);
             if(now<count)writeWord(rt,inventory+4*i,(1u<<24)|(uint32_t(count)<<16)|i);}
-    if(const int all=cheats.allItems;all>0){
+    if(const int all=activeCheats().allItems;all>0){
         static std::array<uint8_t,NativeCheats::kItems> held{};
         for(unsigned i=0;i<NativeCheats::kItems;++i){
             const auto *limit=rt->memory.hostPointer(table+i*0x38+0x30,1);if(!limit || !*limit)continue;
@@ -438,11 +508,11 @@ static void applyCopies(Runtime *rt){
                 const size_t colon=item.find(':');
                 v.push_back({std::atoi(item.c_str()),colon==std::string::npos?-1:std::atoi(item.c_str()+colon+1)});at=end+1;}}
         return v;}();
-    if(!tests.empty() && !battleSlot(rt)){const auto [from,slot]=tests.front();tests.erase(tests.begin());
+    if(!tests.empty() && !battleSlot(rt) && !onlineSession()){const auto [from,slot]=tests.front();tests.erase(tests.begin());
         if(party::copyRosterMember(rt,unsigned(from),slot)<0)std::fprintf(stderr,"[vp2s:cheats] party copy of record %d refused\n",from);}
-    if(const int from=cheats.copyMember.exchange(-1);from>=0)
+    if(const int from=takeRequest(cheats.copyMember,-1);from>=0)
         cheats.copyResult=party::copyRosterMember(rt,unsigned(from),cheats.copySlot.exchange(-1))>=0?1:-1;
-    if(cheats.removeCopies.exchange(false))cheats.copyResult=party::removeRosterCopies(rt)?1:-1;
+    if(takeRequest(cheats.removeCopies,false))cheats.copyResult=party::removeRosterCopies(rt)?1:-1;
 }
 // Weak enemies: each enemy unit in the combatant table (the battle's +44..+60) whose record (+818) is a live
 // enemy (kind 2, valid HP checksum, not fallen) drops to 1 HP, its checksum rewritten as the HP setter does.
@@ -458,7 +528,7 @@ static void weakenEnemies(Runtime *rt,uint32_t target){
         if(hpChecksum(base,maxHp,hp,salt)!=check)continue;
         uint16_t f;std::memcpy(&f,flags,2);if((f^party::kFlagsKey)&0x20)continue;
         if((hp^party::kHpKey)>target){const uint32_t low=target^party::kHpKey;writeWord(rt,record+0x10,low);writeWord(rt,record+0x18,hpChecksum(base,maxHp,low,salt));}
-        if(target || !nativeCheats().fellEnemies)continue;
+        if(target || !activeCheats().fellEnemies)continue;
         uint32_t exp,flagsCheck,extra;uint16_t raw;std::memcpy(&raw,flags,2);
         if(!readWord(rt,record+4,exp) || !readWord(rt,record+0x14,flagsCheck) || !readWord(rt,record+0x30,extra) || (salt^(exp^(uint32_t(raw)+extra)))!=flagsCheck)continue;
         const uint16_t fallen=uint16_t(((raw^party::kFlagsKey)|0x20)^party::kFlagsKey);
@@ -503,7 +573,7 @@ static void applyWeaponMods(Runtime *rt){
     static std::array<uint32_t,std::size(kPokes)> kept{};static bool applied=false;
     uint32_t table;
     if(!readWord(rt,party::kItemTable,table) || table!=0x314c00)return;   // the item table not loaded (or another layout)
-    const bool on=nativeCheats().weaponMods;
+    const bool on=activeCheats().weaponMods;
     if(on==applied && !on)return;
     for(size_t i=0;i<std::size(kPokes);++i){auto *p=static_cast<uint8_t *>(rt->memory.hostPointer(kPokes[i].at,kPokes[i].size));if(!p)continue;
         uint32_t now=0;std::memcpy(&now,p,kPokes[i].size);
@@ -514,7 +584,7 @@ static void applyWeaponMods(Runtime *rt){
 // Hold Circle to float: on the field (mod003 loaded: its encounter code at 41cb1c), Circle alone held (pad word 1ca1dc =
 // dfff, active low) sets the leader's vertical speed ([48e1e8] + 2c4) to -8.38, as the pnach's code 6 does.
 static void applyFloat(Runtime *rt){
-    if(!nativeCheats().floatCircle)return;
+    if(!activeCheats().floatCircle)return;
     uint32_t code,leader;const auto *pad=rt->memory.hostPointer(0x1ca1dc,2);
     if(!pad || !readWord(rt,0x41cb1c,code) || code!=0x02a0202d)return;
     uint16_t held;std::memcpy(&held,pad,2);
@@ -523,11 +593,10 @@ static void applyFloat(Runtime *rt){
 }
 void applyNativeCheats(Runtime *rt){
     if(!rt)return;
-    if(onlineSession()){applyCampCheatsTable(rt);return;}   // only the camp's Cheats entry goes (from RAM alone: the same everywhere)
     applyWeaponMods(rt);applyFloat(rt);
     applyMoney(rt);applyItems(rt);applyCampCheatsTable(rt);applyCopies(rt);
-    if(nativeCheats().defeatEnemies)weakenEnemies(rt,0);
-    else if(nativeCheats().weakEnemies)weakenEnemies(rt,1);
+    if(activeCheats().defeatEnemies)weakenEnemies(rt,0);
+    else if(activeCheats().weakEnemies)weakenEnemies(rt,1);
     // Diagnostic only (VP2S_BOZO_TRACE_PARTY_FLAGS=1): each party battle record's flags (+62 ^ a9c3) and HP when they change.
     static const bool traceFlags=VP2S_ENV("VP2S_BOZO_TRACE_PARTY_FLAGS")!=nullptr;
     if(traceFlags)if(const auto slot=battleSlot(rt)){static uint64_t frame=0;++frame;static std::array<uint32_t,4> last{};
@@ -535,13 +604,13 @@ void applyNativeCheats(Runtime *rt){
             const auto *flags=rt->memory.hostPointer(record+0x62,2);if(!flags)continue;uint16_t f;std::memcpy(&f,flags,2);f^=party::kFlagsKey;readWord(rt,record+0x10,hp);
             const uint32_t key=(uint32_t(f)<<16)^(hp^party::kHpKey);
             if(key!=last[i]){last[i]=key;std::fprintf(stderr,"[vp2s:party] update %llu member %u record %x flags %04x hp %u\n",(unsigned long long)frame,i,record,f,hp^party::kHpKey);}}}
-    if(const int gauge=nativeCheats().soulCrush;gauge>=0)raiseSoulCrush(rt,uint32_t(gauge));
-    const uint32_t strong=nativeCheats().strongParty;
-    const bool undying=nativeCheats().undying;
-    if(!nativeCheats().infiniteHealth && !strong && !undying)return;
+    if(const int gauge=activeCheats().soulCrush;gauge>=0)raiseSoulCrush(rt,uint32_t(gauge));
+    const uint32_t strong=activeCheats().strongParty;
+    const bool undying=activeCheats().undying;
+    if(!activeCheats().infiniteHealth && !strong && !undying)return;
     // Battle: the party's battle records, 4 slots after the battle pointer (-1 or empty when unused).
     if(const auto slot=battleSlot(rt))for(unsigned i=0;i<4;++i){uint32_t record;if(!readWord(rt,slot+party::kPartySlots+4*i,record) || record<0x100000 || record>=0x2000000)continue;
         if(undying)undie(rt,record);
-        if(strong)strengthen(rt,record,strong);else if(nativeCheats().infiniteHealth)restoreHealth(rt,record);}
+        if(strong)strengthen(rt,record,strong);else if(activeCheats().infiniteHealth)restoreHealth(rt,record);}
 }
 }

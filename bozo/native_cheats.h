@@ -1,5 +1,6 @@
 #pragma once
 #include "bozo/runtime.h"
+#include "bozo/state.h"
 #include <array>
 #include <atomic>
 #include <cstdint>
@@ -92,7 +93,25 @@ NativeCheats &nativeCheats();
 // switches, or all off during a session (the requests wait until it ends). A switch's own RAM already in the game (a
 // cheat applied before the session) is in the host's state, so every machine has it; nothing is undone during one.
 bool onlineSession();
+bool onlineGuest();   // this machine is a guest of a live session
 const NativeCheats &activeCheats();
+// User 2026-12-16: "sync the host to everyone, so players can still play with cheats". During a session every machine
+// uses the session's settings: the host's cheat switches, Game Rate, stick dead zone and 16:9 style as they were when
+// the host captured the session's state (they travel in it: serializeSessionSettings). A change on the host (a
+// switch, a setting, a one-shot request such as money or items, applied on the host) makes the host send its state
+// again (the engine's resync), so every machine takes it at the same frame. A guest's own choices wait until the
+// session ends. Outside a session: this machine's own (activeCheats() == nativeCheats()).
+struct SessionSettings {int gameRate=60,deadZone=-1;bool stretched=false;};
+const SessionSettings &sessionSettings();
+void serializeSessionSettings(bozo::state::Archive &a);   // writing: the session takes this machine's own first
+// The host's own differ from the session's, or a request was applied online: the host should resync (game thread).
+// The host asks at most every few seconds until a capture takes the change.
+bool sessionResyncWanted();
+void noteSessionRequest();   // a one-shot request applied on the host while live
+// The camp menu's Cheats page runs on every machine alike (the opener's pad): online it shows and changes the session's
+// copy (campCheats), and campCheatsChanged() keeps the host's own in step (no resync to undo it).
+NativeCheats &campCheats();
+void campCheatsChanged();
 // Party record layout (persistent records [1d3694] + i*0x140; battle copies 0x160 apart), its XOR keys.
 namespace party {
 constexpr uint32_t kHpKey=0x1c6f7603,kMaxHpKey=0x7db9fc97,kBaseMaxHpKey=0x358ff46b,kFlagsKey=0xa9c3;

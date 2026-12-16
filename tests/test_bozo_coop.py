@@ -45,6 +45,7 @@ p.add_argument('--ghost-away', type=float)
 p.add_argument('--guest-frames', type=int)
 p.add_argument('--menu-cursor', type=int)
 p.add_argument('--keep')
+p.add_argument('--host-env', action='append', default=[], help='VAR=value for the host alone (its settings are the session\'s)')
 p.add_argument('--timeout', type=int, default=1500)
 a = p.parse_args()
 
@@ -61,6 +62,7 @@ def launch(role, index=0):
     frames = a.guest_frames if index == 1 and a.guest_frames else a.frames
     cmd = [a.exe, '--iso', a.iso, '--frames', str(frames), '--card-dir', str(user / 'cards'), '--net-hold']
     if role == 'host':
+        env.update(item.split('=', 1) for item in a.host_env)
         cmd += ['--net-host', str(a.port)]
         if a.guests > 1:
             cmd += ['--net-players', str(a.guests + 1)]

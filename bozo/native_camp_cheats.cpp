@@ -3,6 +3,7 @@
 #include "native_cheats.h"
 #include "native_warp.h"
 #include "native_settings_tabs.h"
+#include "native_coop.h"
 #include <array>
 #include <algorithm>
 #include <cstdlib>
@@ -398,6 +399,7 @@ std::optional<bool> nativeCampCheatsInstruction(R5900Context *c,Runtime *rt,uint
     if(pc==camp::kModeSite){
         // 4610d4 `sltiu at, v1, 0xe`: the camp's mode (+d0) picks its state function; kMode is past the table.
         const auto campObject=c->r[16].uw[0];
+        coop::campRunning(rt,campObject);   // co-op: the camp is open (its opener's pad drives it, native_coop.h)
         if(c->r[3].uw[0]==camp::kMode && ourCamp(rt,campObject))runMode(rt,campObject);
         if(c->r[3].uw[0]==camp::kEinMode && ourCamp(rt,campObject))runEinherjarList(c,rt,campObject);
         return false;

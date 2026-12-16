@@ -31,8 +31,23 @@ void bind(Runtime *rt);
 // The face buttons each player owns in the running battle (PadButton bits; all zero outside battle or alone). Read live
 // from guest RAM, so it is the same on every machine at the same point of the same frame (nothing kept between frames).
 std::array<uint16_t,4> ownedButtons();
+// Menus (user 2026-12-15: "each player edits their own party members"; one menu at a time, shown on every screen).
+// Any player opens the camp menu with their own SELECT on the field; while the camp runs, only the opener's pad drives
+// it (the game's pad 0 is the opener's). Kept in guest RAM (kMenuBase), so every machine agrees:
+// +0 magic, +4 the opener (0-3), +8 the camp object seen running this frame (the camp's mode dispatch 4610d4 marks it),
+// +c the camp seen the frame before (pad 0 is sampled before the camp runs), +10 the frame that rolled +8 into +c.
+constexpr uint32_t kMenuBase=0x84080,kMenuMagic=0x554e454d;   // "MENU"
+// The camp's mode dispatch (every frame while the camp menu is open, on every machine).
+void campRunning(Runtime *rt,uint32_t campObject);
+// The camp object open now (0: none), as of the last frame.
+uint32_t openCamp(Runtime *rt);
+// The player whose pad drives the open camp menu (0: the host, or no menu).
+int menuOwner(Runtime *rt);
+// Pad 0's composition outside battle: the camp's opener, SELECT from any player on the field. True when it decided pad 0.
+bool composeMenuPad(bozo::libs::PadInputState &host,const std::function<void(int,bozo::libs::PadInputState &)> &read,uint32_t frame);
 // The game's pad 0 from every player's pad (`read(player, state)`): see the comment above.
-template<class Read> void composeHostPad(bozo::libs::PadInputState &host,Read &&read){
+template<class Read> void composeHostPad(bozo::libs::PadInputState &host,Read &&read,uint32_t frame){
+    if(composeMenuPad(host,read,frame))return;
     const auto owned=ownedButtons();
     uint16_t guests=0;for(int p=1;p<4;++p)guests|=owned[p];
     if(!guests)return;

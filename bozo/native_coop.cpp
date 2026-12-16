@@ -190,6 +190,7 @@ void stepGhostsWith(Runtime *rt,const bozo::libs::PadInputState (&pads)[4],const
     if(n<2){if(g->magic==kGhostMagic)std::memset(g,0,sizeof(*g));return;}
     const uint32_t who=leader(rt);float at[3];
     if(!who || battle(rt) || !position(rt,who,at))return;   // the ghosts wait (kept) until the field is back
+    if(openCamp(rt))return;   // and while a camp menu is open (a guest's stick drives the menu then)
     float right[3],up[3],forward[3],eye[3];const bool axes=cameraAxes(rt,right,up,forward,eye);
     const float s=(axes && up[1]<0)?-1.f:1.f;
     // Where the host's camera stands over floor (towns), each guest's camera (eye + ghost - leader) must too, or it
@@ -267,9 +268,79 @@ void stepGhostsWith(Runtime *rt,const bozo::libs::PadInputState (&pads)[4],const
 std::vector<Ghost> ghosts(Runtime *rt){
     std::vector<Ghost> out;
     const GhostArea *g=rt?area(rt):nullptr;const int n=players();
-    if(!g || n<2 || g->magic!=kGhostMagic || g->leader!=leader(rt) || battle(rt))return out;
+    if(!g || n<2 || g->magic!=kGhostMagic || g->leader!=leader(rt) || battle(rt) || openCamp(rt))return out;   // not over a menu
     for(int p=1;p<n && p<4;++p){const auto &r=g->ghost[p-1];if(r.active)out.push_back({p,r.x,r.y,r.z,portraitOf(rt,p)});}
     return out;
+}
+namespace {
+struct MenuArea { uint32_t magic,opener,seen,open,frame; };
+MenuArea *menuArea(Runtime *rt){
+    auto *m=reinterpret_cast<MenuArea *>(rt->memory.hostPointer(kMenuBase,sizeof(MenuArea)));
+    if(m && m->magic!=kMenuMagic){std::memset(m,0,sizeof(*m));m->magic=kMenuMagic;}
+    return m;
+}
+}
+void campRunning(Runtime *rt,uint32_t campObject){
+    if(players()<2 || !rt)return;
+    if(auto *m=menuArea(rt))m->seen=campObject;
+}
+uint32_t openCamp(Runtime *rt){
+    if(players()<2 || !rt)return 0;
+    const auto *m=menuArea(rt);return m?m->open:0;
+}
+int menuOwner(Runtime *rt){
+    if(!openCamp(rt))return 0;
+    const int owner=int(menuArea(rt)->opener);return owner<players()?owner:0;   // a guest who left: back to the host
+}
+// A guest's menu: their own party members only (user 2026-12-15; 2026-12-16: a character in the party more than once is
+// editable by every owner of one of its copies). Camp modes (+d0.+d4): 3.2 the main list (+c8 the action under the
+// cursor), 3.4 the character picker (+b0 the 1-based party row), 4 and up the pages (Equip, Skills, ...), where L2 / R2
+// change the character. The buttons that would reach someone else's character are taken out of the guest's pad.
+void limitGuestMenu(Runtime *rt,uint32_t campObject,int owner,int players,bozo::libs::PadInputState &pad){
+    uint32_t mode=0,sub=0,row=0,action=0,display=0,config=0;
+    word(rt,campObject+0xd0,mode);word(rt,campObject+0xd4,sub);word(rt,campObject+0xb0,row);word(rt,campObject+0xc8,action);
+    if(!word(rt,0x35e170,display) || !word(rt,display+0x814,config) || config<0x100000 || config>=0x2000000)return;
+    uint16_t confirm=0;if(const auto *at=rt->memory.hostPointer(config+0x14,2)){std::memcpy(&confirm,at,2);confirm^=0x75fa;}
+    const int members=fieldMembers(rt);const auto owners=partyOwners(players,members);
+    const auto idOf=[&](int slot){const uint32_t record=rosterRecord(rt,uint32_t(slot));return record?characterId(rt,record):0;};
+    const auto mine=[&](int slot){
+        if(slot<0 || slot>=members)return false;
+        const int id=idOf(slot);
+        for(int k=0;k<members;++k)if(owners[k]==owner && idOf(k)==id)return true;   // its own slot or a copy it owns
+        return false;};
+    bool all=true;for(int k=0;k<members;++k)if(!mine(k))all=false;
+    auto &b=pad.buttons;
+    if(mode==3 && sub==2){
+        // The host's actions: 5 Sealstones stays open to all; 6 Party (it changes who owns whom), 8 Settings, 9 Data, 10 Cheats.
+        if(action==6 || action==8 || action==9 || action>=10)b&=uint16_t(~confirm);
+    }
+    else if(mode==3 && sub==4){
+        if(!mine(int(row)-1))b&=uint16_t(~confirm);
+        b&=uint16_t(~(bozo::libs::kPadL1|bozo::libs::kPadR1));   // no paging to the reserve
+    }
+    else if(mode>=4 && mode<0x100 && !all)b&=uint16_t(~(bozo::libs::kPadL2|bozo::libs::kPadR2));
+    for(unsigned k=0;k<12;++k)if(!(b&bozo::libs::kPadPressureOrder[k]))pad.pressure[k]=0;
+}
+bool composeMenuPad(bozo::libs::PadInputState &host,const std::function<void(int,bozo::libs::PadInputState &)> &read,uint32_t frame){
+    const int n=players();Runtime *rt=memory.load();
+    if(n<2 || !rt)return false;
+    auto *m=menuArea(rt);if(!m)return false;
+    // Pad 0 is sampled once a frame, before the camp runs: what the camp marked last frame says whether it is open.
+    // (Once a frame: the bridge may sample pad 0 again in the same frame.)
+    if(m->frame!=frame){m->open=m->seen;m->seen=0;m->frame=frame;}
+    if(battle(rt))return false;
+    if(m->open){
+        const int owner=int(m->opener);
+        if(VP2S_ENV("VP2S_COOP_TRACE")){uint32_t mode=0,row=0,main=0,sub=0;word(rt,m->open+0xd4,sub);word(rt,m->open+0xd0,mode);word(rt,m->open+0xb0,row);word(rt,m->open+0xbc,main);
+            std::fprintf(stderr,"[vp2s:coop] camp %x frame %u mode %x.%x row %u cursor %u opener %d\n",m->open,frame,mode,sub,row,main,owner);}
+        if(owner>0 && owner<n){read(owner,host);limitGuestMenu(rt,m->open,owner,n,host);}   // the opener's whole pad
+        return true;
+    }
+    // The field: SELECT opens the camp; whoever pressed it (the host first) owns the menu it opens.
+    if(host.buttons&bozo::libs::kPadSelect){m->opener=0;return true;}
+    for(int p=1;p<n && p<4;++p){bozo::libs::PadInputState guest;read(p,guest);
+        if(guest.buttons&bozo::libs::kPadSelect){m->opener=uint32_t(p);host.buttons|=bozo::libs::kPadSelect;return true;}}
+    return true;
 }
 int localPlayer(){
     static const int forced=[]{const char *v=VP2S_ENV("VP2S_COOP_LOCAL");return v?std::atoi(v):-1;}();

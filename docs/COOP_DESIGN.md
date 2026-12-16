@@ -122,24 +122,36 @@ included) is not felt much. Over the internet, 4-6 frames is likely; the host pi
   flies its ghost, no desync, identical end RAM, ghost at least 400 from the leader. Local check without a network:
   `VP2S_COOP_PLAYERS=2..4` with `--pad-script2` (player 2's pad); `VP2S_COOP_TRACE=1` logs each ghost's position.
 
-## Menus: "each player edits their own party members"
+## Menus: "each player edits their own party members" (done 2026-12-16)
 
 With lockstep there is one game, so one menu at a time, shown on every screen:
 
-- any player may open the camp menu with their own pad (the button the game uses);
-- while it is open, **only the opener's pad drives the menu**, and character pickers (Equip, Skills, Status, ...) only
-  offer that player's characters (the host sees all when no guest owns them);
-- the host's field is paused anyway while a menu is open (that is the game's own behaviour).
-
-Milestone 1 leaves menus to the host only.
+- any player opens the camp menu with their own SELECT on the field (the host's first when both press);
+- while it is open, **only the opener's pad drives it** (the game's pad 0 is the opener's); the ghosts stop and are
+  not drawn over it;
+- a guest opener edits only their own party members. Camp modes (+d0.+d4): 3.2 the main list, 3.4 the character picker
+  (+b0: the 1-based party row), 4 and up the pages (Equip 6, Skills 7, ...). Taken out of the guest's pad:
+  - Confirm in the picker on someone else's character; L1 / R1 there (paging to the reserve);
+  - L2 / R2 in a page (they change the character) while the party holds someone else's;
+  - Confirm on Party (it changes who owns whom), Settings, Data and Cheats in the main list.
+  A character in the party more than once (copies, user 2026-12-16: "both can edit") is editable by every owner of
+  one of its copies.
+- Kept in guest RAM at 0x84080 ("MENU": opener, the camp seen running): the camp's mode dispatch 4610d4 marks it every
+  frame; pad 0's composition reads it once a frame. Not covered: a picker inside the Items page (using an item on a
+  character) is not limited yet.
+- **Test**: `vp2s-bozo-coop-menu` (forest state, frame 63350): the guest opens the camp, Alicia's confirm and R2 are
+  refused, Rufus's Equip opens, Party is refused; the host's DOWN and CIRCLE do nothing (cursor 5, opener 1).
 
 ## Joining and leaving
 
 - Join: the host opens a session (F2 > Online co-op), a guest joins with `address:port`; the engine sends the host's
   state and the guest's game continues from it. Joining mid-game works anywhere the game reaches its frame end (always).
   The guest's characters change owner at the next battle start (never in the middle of a battle).
-- Leave / disconnect: the guest's characters go back to the host at once (pad index 0); the session continues with the
-  others. The engine's v1 ends the session when its one peer leaves; the 4-player relay will drop just that peer.
+- Leave / disconnect (user 2026-12-16: "characters go back to the host"): at once, also in the middle of a battle or a
+  menu: every owner rule reads the player count each frame, so with the session over the host's pad is the game's
+  pad 0 as it is, and the ghosts go. The engine's v1 ends the session when its one peer leaves; the 4-player relay will
+  drop just that peer (owners then follow the new count). **Test**: `vp2s-bozo-coop-leave`: the guest leaves before the
+  attacks, the host's own presses of the guest's buttons then hit (816 -> 702).
 - Saves: memory cards are virtual during a session; at the end the session's saves are exported to the host's card
   folder `netplay/<date>`; nothing overwrites a real card without the player.
 

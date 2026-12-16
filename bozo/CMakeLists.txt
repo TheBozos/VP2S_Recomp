@@ -1319,6 +1319,13 @@ if(VP2S_BOZO_CODE)
       --battle 0x18,6,0x01000300 --host-script "${VP2S_ROOT}/tests/coop/host_battle.txt"
       --guest-script "${VP2S_ROOT}/tests/coop/guest_battle.txt" --enemy-below 816 --timeout 1700)
     set_tests_properties(vp2s-bozo-coop-battle PROPERTIES TIMEOUT 1800 RUN_SERIAL TRUE)
+    # Leave (user 2026-12-16: "characters go back to the host"): the guest leaves before the attacks; the host's own
+    # presses of the guest's buttons must then hit (816 -> 702, as the guest's presses do while it is there).
+    add_test(NAME vp2s-bozo-coop-leave COMMAND ${Python3_EXECUTABLE} "${VP2S_ROOT}/tests/test_bozo_coop.py"
+      $<TARGET_FILE:vp2s-bozo-headless> "${VP2S_BOZO_TEST_ISO}" --frames 70500 --state "${VP2S_BOZO_TEST_COOP_STATE}"
+      --battle 0x18,6,0x01000300 --host-script "${VP2S_ROOT}/tests/coop/host_leave.txt" --guest-frames 68300
+      --enemy-below 816 --port 7844 --timeout 1700)
+    set_tests_properties(vp2s-bozo-coop-leave PROPERTIES TIMEOUT 1800 RUN_SERIAL TRUE)
   endif()
   # Field ghosts (milestone 2): the guest's stick and R1 fly their ghost away from the leader in the bench's map 13 state.
   set(VP2S_BOZO_TEST_COOP_FIELD_STATE "" CACHE FILEPATH "Optional field save state (map 13, frame 60340) for the co-op ghost test")
@@ -1327,5 +1334,15 @@ if(VP2S_BOZO_CODE)
       $<TARGET_FILE:vp2s-bozo-headless> "${VP2S_BOZO_TEST_ISO}" --frames 61000 --state "${VP2S_BOZO_TEST_COOP_FIELD_STATE}"
       --guest-script "${VP2S_ROOT}/tests/coop/guest_field.txt" --ghost-away 400 --port 7843 --timeout 600)
     set_tests_properties(vp2s-bozo-coop-field PROPERTIES TIMEOUT 700 RUN_SERIAL TRUE)
+  endif()
+  # Menus (user 2026-12-15): the guest opens the camp menu with SELECT and drives it alone (Equip on its own Rufus,
+  # Alicia's confirm and R2 refused, Party refused); the host's DOWN and CIRCLE do nothing. Forest state, frame 63350.
+  set(VP2S_BOZO_TEST_COOP_MENU_STATE "" CACHE FILEPATH "Optional forest save state (map 79, frame 63350) for the co-op menu test")
+  if(VP2S_BOZO_TEST_ISO AND VP2S_BOZO_TEST_COOP_MENU_STATE)
+    add_test(NAME vp2s-bozo-coop-menu COMMAND ${Python3_EXECUTABLE} "${VP2S_ROOT}/tests/test_bozo_coop.py"
+      $<TARGET_FILE:vp2s-bozo-headless> "${VP2S_BOZO_TEST_ISO}" --frames 64300 --state "${VP2S_BOZO_TEST_COOP_MENU_STATE}"
+      --host-script "${VP2S_ROOT}/tests/coop/host_menu.txt" --guest-script "${VP2S_ROOT}/tests/coop/guest_menu.txt"
+      --menu-cursor 5 --port 7846 --timeout 900)
+    set_tests_properties(vp2s-bozo-coop-menu PROPERTIES TIMEOUT 1000 RUN_SERIAL TRUE)
   endif()
 endif()

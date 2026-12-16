@@ -380,6 +380,16 @@ bool composeMenuPad(bozo::libs::PadInputState &host,const std::function<void(int
         if(guest.buttons&bozo::libs::kPadSelect){m->opener=uint32_t(p);host.buttons|=bozo::libs::kPadSelect;return true;}}
     return true;
 }
+std::string playerName(int index){
+#if defined(VP2S_HAS_NETPLAY) && defined(BOZO_NET_PLAYER_NAMES)
+    if(bozo::net::playerMask())return bozo::net::playerName(slotOf(index));
+#endif
+    // Tests without a network: VP2S_COOP_NAMES=name1,name2,...
+    if(const char *v=VP2S_ENV("VP2S_COOP_NAMES")){std::string s=v;int k=0;size_t at=0;
+        for(;;){const size_t comma=s.find(',',at);if(k==index)return s.substr(at,comma==std::string::npos?std::string::npos:comma-at);
+            if(comma==std::string::npos)break;at=comma+1;++k;}}
+    return {};
+}
 int localPlayer(){
     static const int forced=[]{const char *v=VP2S_ENV("VP2S_COOP_LOCAL");return v?std::atoi(v):-1;}();
     if(forced>=0 && forced<=3)return forced;

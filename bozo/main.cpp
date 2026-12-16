@@ -646,6 +646,27 @@ public:
     // Co-op player tags (user 2026-12-16: "player tags"): "P1".."P4" in the player's colour (as their field ghost) over
     // each battle unit's button disc, the battle HUD's party slots (page 6972756b:11c, discs 24 square at u 2 / 28 / 54
     // / 80: square, cross, triangle, circle; native_pad_icons.cpp). Drawn only: no game state, each machine alike.
+    // Players' names (user 2026-12-16: "a way for players to pick a name"): drawn by the window over the picture
+    // (bozo::app::setPictureLabels, its font), each at a frame position (2048-centred, as the frame draws). Collected
+    // through a frame, handed over when it is published (beginNativeFrame). Drawing only.
+#if defined(VP2S_BOZO_WINDOW) && defined(BOZO_NET_PLAYER_NAMES)
+    std::vector<bozo::app::PictureLabel> coopLabels;bool coopLabelsShown=false;
+#endif
+    void coopLabel(float x,float y,const std::string &text,uint32_t rgb){
+#if defined(VP2S_BOZO_WINDOW) && defined(BOZO_NET_PLAYER_NAMES)
+        const auto frame=scene.frameTarget();if(!frame || text.empty())return;
+        const float w=float(frame->displayWidth()),h=float(frame->height);if(!(w>0 && h>0))return;
+        coopLabels.push_back({.x=(x-(2048-w/2))/w,.y=(y-(2048-h/2))/h,.text=text,.rgba=0xff000000u|(rgb&0xffffffu),.height=16.f/448});
+#else
+        (void)x;(void)y;(void)text;(void)rgb;
+#endif
+    }
+    void publishCoopLabels(){
+#if defined(VP2S_BOZO_WINDOW) && defined(BOZO_NET_PLAYER_NAMES)
+        if(coopLabels.empty() && !coopLabelsShown)return;
+        coopLabelsShown=!coopLabels.empty();bozo::app::setPictureLabels(std::move(coopLabels));coopLabels.clear();
+#endif
+    }
     void drawCoopTags(const vp2s::NativeBattleSpriteBuild &build,const std::vector<vp2s::UiPlace> &shifts){
         const auto owners=vp2s::coop::buttonPlayers();
         if(owners==std::array<int8_t,4>{-1,-1,-1,-1})return;
@@ -674,8 +695,11 @@ public:
             int disc=-1;for(int d=0;d<4;++d)if(std::fabs(s.uv[0]*256-(kDisc[d]-0.5f))<1)disc=d;
             if(disc<0)continue;
             const int player=owners[size_t(kBit[disc])];if(player<0 || player>3)continue;
-            // Above the disc, centred: two glyphs 6 x 9 with a gap of 2.
+            // Above the disc, centred: the player's name when they chose one, else two glyphs 6 x 9 with a gap of 2.
             const float x0=float(c[0][0])/16,y0=float(c[0][1])/16,gw=6,gh=9,gap=2,left=x0+w/2-(2*gw+gap)/2,top=y0-gh-3;
+            if(const auto name=vp2s::coop::playerName(player);!name.empty()){
+                const auto shift=vp2s::uiShift(shifts[i]);
+                coopLabel(shift[0]*(x0+w/2)+shift[12],y0-2,name,kTint[player]);continue;}
             tris.clear();
             for(const auto [t,rgba]:{std::pair{1.6f,0x80000000u},std::pair{0.75f,kTint[player]}})
                 for(int g=0;g<2;++g){const float ox=left+g*(gw+gap);
@@ -1091,6 +1115,9 @@ public:
             if(VP2S_ENV("VP2S_COOP_TRACE"))std::fprintf(stderr,"[vp2s:coop] ghost %d world %.0f %.0f %.0f view %.0f %.0f %.0f screen %.0f %.0f portrait %u%s\n",
                 g.player,g.x,g.y,g.z,v[0],v[1],v[2],behind?0.f:sx[kSegments],behind?0.f:sy[kSegments],unsigned(g.portrait),behind?" behind":"");
             if(behind)continue;
+            {const uint32_t tint[4]={0xffffff,0x30ff60,0xff6030,0x3060ff};   // the token's colour (R low byte)
+             const float ry=std::abs(sy[0+kSegments/4]-sy[kSegments]);
+             coopLabel(sx[kSegments],sy[kSegments]-ry-2,vp2s::coop::playerName(g.player),tint[g.player&3]);}
             bozo::render::Material mat;mat.depthTest=false;mat.depthWrite=false;mat.alphaBlend=true;mat.blend=bozo::render::Material::Blend::Alpha;mat.colourMask=7;
             std::shared_ptr<const bozo::render::Texture> picture;
             if(g.portrait)try{picture=textures.load({0x30327076,g.portrait})->picture(0);}catch(const std::exception &){}
@@ -1110,7 +1137,7 @@ public:
     void beginNativeFrame(const vp2s::NativeFrameTarget &target)override{
         if(scene.offscreenTarget())throw std::runtime_error("native offscreen target still selected at the next frame");
         flushDeferredModels();
-        drawCoopGhosts();
+        drawCoopGhosts();publishCoopLabels();
         // The display copy's afterimage (see setNativeDisplayPersistence): shown = previous + (new - previous) a / 128.
         // Natively the previous presentation goes over the finished frame with weight (128 - a) / 128, colour only (the
         // frame's alpha is the presenter's circuit flag); the next presentation then holds the blend, as the display
@@ -2248,6 +2275,10 @@ int main(int argc,char **argv) {
                 step("language models");if(!a.loading() || !a.atEnd())host.models.serializeLanguagePacks(a);
                 step("armed battle");if(!a.loading() || !a.atEnd())vp2s::serializeNativeBattle(a);
                 step("session settings");if(!a.loading() || !a.atEnd())vp2s::serializeSessionSettings(a);
+                // The native jitter's seed and draw count (native_seed.h): a reloaded state, or a co-op guest given the
+                // host's state, draws the same next values as the run that saved it (desync seen at 68100 when a
+                // guest joined just after a battle started loading).
+                step("initialization draws");if(!a.loading() || !a.atEnd())bozo::state::fields(a,host.seed,host.initializationDraws());
                 if(a.loading())host.textures.finishStateLoad();
                 step("done");},
             [&]{for(auto why:{host.dbc->unsaveable(),host.sprites.unsaveable(),host.windows.unsaveable(),host.uiTexts.unsaveable(),host.scene.unsaveable()})
@@ -2341,6 +2372,10 @@ int main(int argc,char **argv) {
         netOptions.maxPlayers=4;netOptions.holdPlayers=net.holdPlayers;
 #endif
         netOptions.cardFolder=options.cardDir;
+#if defined(VP2S_BOZO_WINDOW) && defined(BOZO_NET_PLAYER_NAMES)
+        // The player's name (F2 > Online co-op, user 2026-12-16), shown to the others over their characters.
+        if(!hiddenWindow && !bozo::app::userDirectory().empty()){const auto u8=(bozo::app::userDirectory()/"netplay_name.txt").u8string();netOptions.nameFile.assign(u8.begin(),u8.end());}
+#endif
         netOptions.hold=net.hold;
         netOptions.notify=[](const std::string &line){std::fprintf(stderr,"[net] %s\n",line.c_str());
 #ifdef VP2S_BOZO_WINDOW

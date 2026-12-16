@@ -6,6 +6,9 @@ class SeedOwner {
 public:
     virtual ~SeedOwner()=default;
     virtual uint32_t bootSeed() const=0;
+    // The draws made so far: kept in save states (and so sent to a co-op guest with the seed), or a reloaded game,
+    // or a guest that booted on its own, places the next records elsewhere than the machine that saved it.
+    uint64_t &initializationDraws(){return initializationDraw_;}
     // Native initialization jitter, deterministic when the run has a fixed
     // seed. This is an entropy sample, not a counter, clock or device value.
     uint32_t initializationJitter(){

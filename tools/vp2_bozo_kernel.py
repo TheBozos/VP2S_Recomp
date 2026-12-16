@@ -1228,7 +1228,7 @@ def overlay_native_sites(name,data):
 # fanInstruction runs its word where its list names one): the target label's x (lui t0) and length (addiu a2); the label
 # renderer 4c8fb0's glyph texture (one texture per glyph: TBP from the glyph's cell, UV 8,8: 4c93f8..4c9428, its three
 # TEX0 words 4c9ab8/4c9c00/4c9d94); the letter class mask (andi v0); two label places (lui 4db070.., 4dc37c..).
-COOP_MOVE_SITES=((0x39b400,0x27bdff80),(0x41e344,0x00a0802d),(0x48934c,0xc4a1000c))
+COOP_MOVE_SITES=((0x39b400,0x27bdff80),(0x41e344,0x00a0802d),(0x48934c,0xc4a1000c),(0x489390,0x0080882d))
 # Co-op cull keep (bozo/native_coop_move.cpp nativeKeepInstruction): the cull pass's "box outside the view" path (mod001 220508..
 # 220568) keeps the object listed in a co-op session, since the guests' views look elsewhere than the host's camera.
 COOP_KEEP_SITES=((0x220508,0x32c3ffff),(0x220520,0x8ea34368),(0x220564,0x2673ffff),(0x220568,0x34630010))

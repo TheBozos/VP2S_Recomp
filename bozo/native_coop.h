@@ -4,6 +4,7 @@
 #include <array>
 #include <optional>
 #include <functional>
+#include <string>
 #include <vector>
 #include <cstdint>
 // Online co-op (docs/COOP_DESIGN.md). Every player runs the game (BozoEngine's lockstep netplay, only the pads on the
@@ -45,6 +46,7 @@ std::array<int8_t,4> buttonPlayers();
 // at its entry it runs first for each guest unit with that guest's stick). The host's stick walks the leader; the others follow it as before when their stick is idle.
 constexpr uint32_t kMoveSite=0x39b400;
 constexpr uint32_t kFollowSite=0x41e344;   // 41e330's `move s0, a1` (a battle unit's new state)
+constexpr uint32_t kHideSite=0x489390;     // 489380's `move s1, a0` (a battle unit's setVisible(unit, on), vt+38)
 constexpr uint32_t kFadeSite=0x48934c;     // 489340's `lwc1 f1, c(a1)` (a battle unit's colour alpha)
 std::optional<bool> nativeMoveInstruction(R5900Context *c,Runtime *rt,uint32_t pc);
 // The cull pass keeps a partly visible object drawn in a co-op session (guests look elsewhere; native_coop_move.cpp).
@@ -116,6 +118,8 @@ uint16_t portraitOf(Runtime *rt,int player);
 // This machine's player index (0 the first player, the host usually; see slotOf), 0 outside a session
 // (VP2S_COOP_LOCAL=n for tests without a network).
 int localPlayer();
+// The name player `index` chose (F2 > Online co-op), "" for none: for labels only (drawing), never for the game.
+std::string playerName(int index);
 // The world offsets (ghost - leader) of every ghost now: the same on every machine. Empty when there are none.
 std::vector<std::array<float,3>> ghostOffsets(Runtime *rt);
 // This machine's camera offset (its own ghost - leader); false on the host or without a ghost.

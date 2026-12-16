@@ -51,6 +51,22 @@ std::optional<bool> nativeMoveInstruction(R5900Context *c,Runtime *rt,uint32_t p
                 state=now && *now!=2?*now:1;}}
         c->r[16].ud[0]=state;return true;
     }
+    if(pc==kHideSite){
+        uint32_t w=0;if(!c || !rt || !word(rt,pc,w) || w!=0x0080882du)return false;
+        // 489380(unit, on), a battle unit's setVisible: `move s1, a0`. When a character attacks, the game hides the party
+        // members who take no part (called from 3e3860, shown again from 3e35b0): in a co-op battle they are other
+        // players' characters, seen through their own cameras (user 2026-12-16: "the joined player's character disappear
+        // when an other one attacks a monster"), so that hide leaves party members shown. Battle-wide hides (3cab00,
+        // enemies too) stay. Every machine does the same (the session's player count, RAM).
+        c->r[17].ud[0]=c->r[4].ud[0];
+        const uint32_t unit=c->r[4].uw[0],ra=c->r[31].uw[0];
+        if(static const bool trace=VP2S_ENV("VP2S_COOP_HIDE_TRACE");trace)
+            std::fprintf(stderr,"[vp2s:coop] setVisible %x %u ra=%x\n",unit,c->r[5].uw[0]&0xff,ra);
+        if(players()>=2 && ra==0x3e3860 && (c->r[5].uw[0]&0xff)==0)if(const uint32_t b=battle(rt))
+            for(uint32_t i=0;i<4;++i){uint32_t u=0;if(!word(rt,b+kBattlePartyUnits+4*i,u) || u<0x100000 || u>=0x2000000)break;
+                if(u==unit){c->r[5].ud[0]=1;break;}}
+        return true;
+    }
     if(pc==kFadeSite){
         // 489340(unit, colour), a battle unit's colour method: `lwc1 f1, c(a1)` its alpha (visible while > 0). While the
         // leader walks the game fades the other party members out (0.1 a frame) so they do not hide the leader from its

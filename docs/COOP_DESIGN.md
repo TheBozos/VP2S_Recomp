@@ -176,8 +176,16 @@ With lockstep there is one game, so one menu at a time, shown on every screen:
 
 ## Joining and leaving
 
-- Join: the host opens a session (F2 > Online co-op), a guest joins with `address:port`; the engine sends the host's
-  state and the guest's game continues from it. Joining mid-game works anywhere the game reaches its frame end (always).
+- Join: the host opens a session (F2 > Online co-op), a guest joins with the host's **invite code** (engine 0.7.78,
+  wyrmyon's UDP bridge `wyrmyon_link_udp.dll` beside the program, `bozo_add_invites`; no address, no forwarded port;
+  user 2026-12-16: "I want the same thing for you") or with `address:port`; the engine sends the host's
+  state and the guest's game continues from it. Headless: `--net-invite FILE` / `--net-join CODE`.
+- Names (user 2026-12-16): "Your name" in the tab (kept in `<user>/netplay_name.txt`, `--net-name`); every machine gets
+  every name with the state (engine 0.7.77). Drawn over the picture (`bozo::app::setPictureLabels`), drawing only: above
+  each player's characters in battle in place of the P1/P2 glyphs, and above each ghost in the field.
+- The state a guest takes carries the port's own state too, with the native jitter's seed and draw count
+  (`native_seed.h`): without them a guest joining while the host loaded placed records elsewhere (desync at the first
+  hash, the cheats test under load). Joining mid-game works anywhere the game reaches its frame end (always).
   The guest's characters change owner at the next battle start (never in the middle of a battle).
 - Leave / disconnect (user 2026-12-16: "characters go back to the host"): at once, also in the middle of a battle or a
   menu: every owner rule reads the player count each frame, so with the session over the host's pad is the game's

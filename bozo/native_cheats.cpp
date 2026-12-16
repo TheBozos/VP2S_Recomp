@@ -10,6 +10,8 @@
 #endif
 #include <algorithm>
 #include <cstdio>
+#include <format>
+#include <string>
 #include <cstdlib>
 #include <cstring>
 #include <stdexcept>
@@ -116,13 +118,18 @@ void serializeSessionSettings(bozo::state::Archive &a){
     if(a.loading()){size_t k=0;eachSwitch(session,[&](auto &s){if(k<list.size())s.store(static_cast<std::remove_cvref_t<decltype(s.load())>>(list[k]));++k;});
         values={rate,zone,stretched};sessionRequest.store(false);}
 }
-bool sessionResyncWanted(){
-    if(!onlineSession())return false;
-    if(sessionRequest.load())return true;
+std::string sessionChange(){
+    if(!onlineSession())return {};
+    if(sessionRequest.load())return "a cheat action";
     const auto own=ownSettings(),&s=sessionValues();
-    if(own.gameRate!=s.gameRate || own.deadZone!=s.deadZone || own.stretched!=s.stretched)return true;
-    return switchValues(nativeCheats())!=switchValues(sessionCheats());
+    if(own.gameRate!=s.gameRate)return std::format("game rate {} -> {}",s.gameRate,own.gameRate);
+    if(own.deadZone!=s.deadZone)return std::format("dead zone {} -> {}",s.deadZone,own.deadZone);
+    if(own.stretched!=s.stretched)return std::format("16:9 style {} -> {}",s.stretched?"stretched":"pillarbox",own.stretched?"stretched":"pillarbox");
+    const auto a=switchValues(sessionCheats()),b=switchValues(nativeCheats());
+    for(size_t k=0;k<a.size() && k<b.size();++k)if(a[k]!=b[k])return std::format("cheat switch {} {} -> {}",k,a[k],b[k]);
+    return a.size()!=b.size()?std::string("cheat list"):std::string();
 }
+bool sessionResyncWanted(){return !sessionChange().empty();}
 NativeCheats &nativeCheats(){
     static NativeCheats cheats;
     static const bool fromEnvironment=[]{

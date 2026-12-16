@@ -5,6 +5,7 @@
 #include <atomic>
 #include <cstdint>
 #include <optional>
+#include <string>
 #include <vector>
 // Cheats (the F2 panel's Cheats tab, bozo/main.cpp). They change values only the way the game itself does: through
 // its own setters, so its anti-cheat checksums (party records +14/+18/+34, docs/BOZO_MIGRATION.md) stay valid.
@@ -107,6 +108,8 @@ void serializeSessionSettings(bozo::state::Archive &a);   // writing: the sessio
 // The host's own differ from the session's, or a request was applied online: the host should resync (game thread).
 // The host asks at most every few seconds until a capture takes the change.
 bool sessionResyncWanted();
+// What differs from the session's settings on the host ("" when nothing does), for the log.
+std::string sessionChange();
 void noteSessionRequest();   // a one-shot request applied on the host while live
 // The camp menu's Cheats page runs on every machine alike (the opener's pad): online it shows and changes the session's
 // copy (campCheats), and campCheatsChanged() keeps the host's own in step (no resync to undo it).

@@ -470,6 +470,7 @@ bool battleView(Runtime *rt,float (&view)[16]){
     for(float f:out)if(!std::isfinite(f))return false;
     std::memcpy(view,out,64);return true;
 }
+bool calmMoment(Runtime *rt){return rt && (inControl(rt) || battle(rt));}
 bool viewOffset(Runtime *rt,float (&offset)[3]){
     const int me=localPlayer();if(me<1 || me>3)return false;
     if(rt && battle(rt))return false;   // battle: battleView carries the camera instead

@@ -122,6 +122,9 @@ bool viewOffset(Runtime *rt,float (&offset)[3]);
 // moved by the centre of their characters - the leader), while the camera follows the leader (eased; the game's other
 // shots stay). False: unchanged.
 bool battleView(Runtime *rt,float (&view)[16]);
+// A moment the host may send its state again for a settings change: walking the field, or in a battle. A guest cannot
+// load a state during a movie (it plays on alone meanwhile, the host held); movies start from events, not from these.
+bool calmMoment(Runtime *rt);
 template<class Read> void stepGhosts(Runtime *rt,Read &&read,const Column &column){
     bozo::libs::PadInputState pads[4];
     for(int p=1;p<players() && p<4;++p)read(slotOf(p),pads[p]);

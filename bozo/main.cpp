@@ -2350,13 +2350,15 @@ int main(int argc,char **argv) {
         bozo::net::Lockstep lockstep(host.native,netOptions);
         {std::string netError;if(!net.start(lockstep,netError)){std::fprintf(stderr,"netplay: %s\n",netError.c_str());return 2;}}
         // The host's settings are the session's (native_cheats.h): a change on the host sends its state again, so every
-        // machine takes it at the same frame; asked again only if no capture took it within 3 s.
+        // machine takes it at the same frame; asked again only if no capture took it within 3 s. Only at a calm moment
+        // (user 2026-12-16: a change as the opening movie began held the host while the guest played the movie alone).
         {auto previous=host.native.onFrame;
-         host.native.onFrame=[previous,&lockstep,asked=std::chrono::steady_clock::time_point{}](uint64_t frame,const R5900Context *ctx)mutable{
+         host.native.onFrame=[previous,&lockstep,&dispatcher,asked=std::chrono::steady_clock::time_point{}](uint64_t frame,const R5900Context *ctx)mutable{
              if(previous)previous(frame,ctx);
-             if(!bozo::net::live() || bozo::net::guest() || !vp2s::sessionResyncWanted())return;
+             if(!bozo::net::live() || bozo::net::guest())return;
+             const auto change=vp2s::sessionChange();if(change.empty() || !vp2s::coop::calmMoment(&dispatcher.runtime()))return;
              const auto now=std::chrono::steady_clock::now();if(now-asked<std::chrono::seconds(3))return;
-             asked=now;std::fprintf(stderr,"[vp2s:coop] the host's settings changed: sending the state again\n");lockstep.resync();};}
+             asked=now;std::fprintf(stderr,"[vp2s:coop] the host's settings changed (%s): sending the state again\n",change.c_str());lockstep.resync();};}
 #endif
         uint64_t frames=0;
 #ifdef VP2S_BOZO_WINDOW

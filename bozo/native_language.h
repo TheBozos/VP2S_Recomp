@@ -28,6 +28,9 @@ const std::vector<uint16_t> &voiceBankFiles();
 struct LanguageDisc{std::string path,code,name,executable;};
 // The language of an image (by SYSTEM.CNF's boot file), or nullopt-like empty code if it is not another VP2 disc.
 LanguageDisc identifyLanguageDisc(const std::filesystem::path &image);
+// Fan translations built over the USA disc (tools/language_text_files.py --list files in `folder`, the launcher's): their
+// images then count as text discs of their own code. Call before findLanguageDiscs.
+void loadFanTranslations(const std::filesystem::path &folder);
 // Looks for the other discs (*.iso) in `folders`, and takes `files` (images named one by one: language.ini's disc=
 // lines, which the launcher writes); the ones found are kept for the menus.
 void findLanguageDiscs(const std::vector<std::filesystem::path> &folders,const std::vector<std::filesystem::path> &files={});

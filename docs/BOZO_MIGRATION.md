@@ -3233,6 +3233,36 @@ Spanish; SLPM_664.19 Japanese (the "Japan, Korea" disc: Japanese dub only, no Ko
   "Donnees", "Equipement". A fresh start in French has the accents.
 - **Not done:** the Japanese blocks that stay English; other places holding USA file layouts if any appear.
 
+### Languages: fan translations built on the USA disc (2026-12-16, issue #6, user: "Yes, build it")
+
+- **What:** a translated image made by a fan tool from the player's own USA disc (the one tested: trulio2's
+  Valkyrie-Profile-2-Tools, GPL-3, pt-BR; never vendored, run only in scratch). Its SYSTEM.CNF still boots
+  SLUS_214.52, so it is found by a list file instead: `<user>/languages/<code>.txt` (code=, name=, image=, size=,
+  files=, ids=, battle=, battle_code=), written by `tools/language_text_files.py USA IMAGE --list FILE` (file numbers,
+  addresses and instruction words only, nothing of the disc's content). `vp2s_build.py --translation IMAGE --list-out
+  FILE` runs it with the build's SLE key; VP2S Launcher's Languages tab does that when "Add a disc image" is given an
+  image that boots the USA executable and is not the game disc (a few minutes), then lists the language as a text
+  choice. The game (`loadFanTranslations`, `bozo/native_language.cpp`) reads the lists at start; a list whose image
+  is gone or changed size is skipped with a log line.
+- **Files:** the same text layer as the European discs (659 files for pt-BR). In list mode a changed non-text part is
+  also kept from the translation when its size is unchanged (the chapter files' area names), except map records
+  (MWo3: they carry a check of the executable the fan build changed) and module packs (code). Files 3 and 22 (module
+  packs: the fan build's anti-cheat removal and its title/menu glyph code) stay USA.
+- **Decompression:** the fan compressor's type 1 and type 3 streams lack the end mark; `tools/slz.py` stops both at
+  the header's size (the game's own streams decode the same).
+- **Battle core module (1781 member 0):** its code stays the USA disc's (our compiled code). `battle=` lists the data
+  runs it changes (the target label "Alvo", status labels and their pointers), laid into RAM where the USA bytes still
+  stand after each load (`patchBattleModule`). `battle_code=` lists every changed instruction word; the ones the labels
+  need run natively at 26 sites (`tools/vp2_bozo_kernel.py FAN_LABEL_SITES`, `fanInstruction`): the label's x and
+  length (386a34, 3878c0), the label renderer 4c8fb0's glyph texture (the fan font draws each glyph as its own texture:
+  TBP from the glyph's cell, UV 8,8; 4c93f8..4c9428 and the TEX0 words 4c9ab8/4c9c00/4c9d94), the letter class mask
+  (4ca5dc) and two label places (4db070.., 4dc37c..). Only lui/ori/andi/addiu/sll/srl/addu/or/lw/sw/nop are run; the
+  remaining changed words are the fan build's anti-cheat branches, which the USA code does not need.
+- **Tests:** `VP2S_LANGUAGE_LISTS=<dir>` (lists from a test folder) with `VP2S_LANGUAGE_INI`. A state made in English
+  keeps the USA file table (decrypted at boot), so check battles from a state booted in the translation: route to
+  63351 in pt-BR, then on to the tutorial question at 68000 (st2/f68000.state in scratch), DOWN + CROSS: the first
+  battle shows "Esqueleto", ALVO, VAZIO, "Desmaio" (its letters animate in).
+
 ### The camp menu's Cheats entry (2026-11-30, user: "Real game entry")
 
 The cheats now have an entry in the game's own camp menu, below Data. It opens a Cheats list in the menu's own list

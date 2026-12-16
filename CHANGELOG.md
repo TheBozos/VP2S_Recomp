@@ -15,6 +15,12 @@ and versions follow [Semantic Versioning](https://semver.org/).
   are native now and only act when the party holds a copy. A save made with copies loads with them. A copy starts with
   the equipment of the member copied, so unequipping copies can give extra items. Remove Copies takes every copy out of
   the roster (refused in battle).
+- Fan translations made from your USA disc (#6): give the translated image (.iso) to Languages > Add a disc image in
+  VP2S Launcher. It is read once (a few minutes) and its language joins the text choices (Brazilian Portuguese tested,
+  made with the community's translation tools from the USA disc). Story, menus, place names, chapter files and battles
+  (enemy names, labels, the target label with its own letters) use the translation; the game's
+  code stays the port's own. Start a new game or load a save after choosing it: a save state made in another
+  language keeps that language's battle text.
 
 ## [0.1.6] - 2026-12-15
 

@@ -158,11 +158,13 @@ def decompress_chunk(buf: bytes, off: int = 0, key: bytes | None = None, peek: i
     if typ == 0:
         data = payload[:decomp]
     elif typ == 1:
-        data = _type1(payload, peek)
+        data = _type1(payload, peek or decomp)   # the header's size: see type 3
     elif typ == 2:
         data = _type2(payload, min(decomp, peek) if peek else decomp)
     else:
-        data = _type3(payload, peek)
+        # Types 1 and 3 stop at the header's size: the game's own streams end with a zero-distance mark there, streams
+        # from other compressors (fan translations' tools) may not have one.
+        data = _type3(payload, peek or decomp)
     if peek:
         return data[:peek]
     if len(data) != decomp:

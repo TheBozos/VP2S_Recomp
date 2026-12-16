@@ -2072,11 +2072,13 @@ int main(int argc,char **argv) {
         // The other regions' discs next to the USA one (or in the user folder's discs\) offer their languages; the
         // player's choice is kept in language.ini. Test runs use none (VP2S_VOICE_DISC names one).
         if(!hiddenWindow && !bozo::app::userDirectory().empty()){
+            vp2s::loadFanTranslations(bozo::app::userDirectory()/"languages");
             vp2s::findLanguageDiscs({std::filesystem::absolute(options.iso).parent_path(),bozo::app::userDirectory()/"discs"},
                 vp2s::languageDiscFiles(bozo::app::userDirectory()/"language.ini"));
             vp2s::loadLanguageSettings(bozo::app::userDirectory()/"language.ini");
             vp2s::loadDisplaySettings(bozo::app::userDirectory()/"display.ini");}   // the 16:9 style (native_widescreen.h)
         else if(const char *ini=VP2S_ENV("VP2S_LANGUAGE_INI")){   // tests: a language.ini of their own (its disc= lines)
+            if(const char *lists=VP2S_ENV("VP2S_LANGUAGE_LISTS"))vp2s::loadFanTranslations(lists);   // and translation lists
             vp2s::findLanguageDiscs({},vp2s::languageDiscFiles(ini));vp2s::loadLanguageSettings(ini);}
         else if(const char *folder=VP2S_ENV("VP2S_LANGUAGE_FOLDER"))vp2s::findLanguageDiscs({folder});   // tests: no language.ini
     }

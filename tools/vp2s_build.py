@@ -734,6 +734,36 @@ def check_disc(path):
     return 0
 
 
+def make_translation_list(usa, image, out, listing, jobs):
+    """A fan translation built on the USA disc (the launcher's Languages tab): tools/language_text_files.py --list
+    writes the files it changes to <user>/languages/<code>.txt, which the game reads at start (file numbers only, nothing
+    of the disc). The SLE key comes from the build (<out>/sle_key.txt)."""
+    key = os.path.join(out, 'sle_key.txt')
+    if not os.path.isfile(key):
+        emit('ERROR', 'translation', 'build the game first: the translation is read with what the build found on your disc')
+        return 1
+    if os.path.normcase(os.path.abspath(image)) == os.path.normcase(os.path.abspath(usa)):
+        emit('ERROR', 'translation', 'this is your USA disc itself, not a translation of it')
+        return 1
+    env = dict(os.environ)
+    with open(key, encoding='utf-8') as f:
+        env['VP2S_SLE_KEY'] = f.read().strip()
+    emit('INFO', 'reading the translation (a few minutes)')
+    r = subprocess.run([sys.executable, '-X', 'utf8', os.path.join(TOOLS, 'language_text_files.py'), usa, image, '--list',
+                        listing, '--jobs', str(jobs)], env=env, capture_output=True, text=True, encoding='utf-8',
+                       errors='replace')
+    if r.returncode != 0 or not os.path.isfile(listing):
+        emit('ERROR', 'translation', (r.stderr.strip().splitlines() or ['the translation could not be read'])[-1])
+        return 1
+    first = next((l for l in r.stdout.splitlines() if 'text files' in l), '')
+    if ': 0 text files' in first:
+        os.remove(listing)
+        emit('ERROR', 'translation', 'this image changes no text of the USA disc')
+        return 1
+    emit('OK', 'translation', first.split(': ', 1)[-1])
+    return 0
+
+
 def remove_stale_sources():
     """A release's source folder lists its files (release_files.txt, tools/make_release.py). A newer release unzipped
     over an older one leaves the files it no longer has; CMake globs some folders, so they are removed: regular files
@@ -975,6 +1005,9 @@ def main():
     ap.add_argument('--out', default='vp2s_build', help='the work folder; the game ends up in <out>/VP2S')
     ap.add_argument('--game', help='the game folder to stage (default: <out>/VP2S)')
     ap.add_argument('--check', action='store_true', help='only check the disc: OK <message> or ERROR verify <message>')
+    ap.add_argument('--translation', metavar='ISO', help='a fan translation built on the USA disc: write the list the '
+                    'game reads (--list-out) and stop (needs a finished build: its SLE key)')
+    ap.add_argument('--list-out', help='with --translation: the list file (<user>/languages/<code>.txt)')
     ap.add_argument('--engine', help='BozoEngine\'s source tree (default: the pinned release in external/BozoEngine)')
     ap.add_argument('--kit', help='the build kit folder (default: <VP2S_Recomp>/kit or <its parent>/kit if present)')
     ap.add_argument('--no-kit', action='store_true', help='do not use a build kit even if one is found')
@@ -1002,6 +1035,11 @@ def main():
     load_engine(args.engine)
     if args.check:
         sys.exit(check_disc(args.disc))
+    if args.translation:
+        if not args.list_out:
+            emit('ERROR', 'translation', '--list-out is needed')
+            sys.exit(1)
+        sys.exit(make_translation_list(args.disc, args.translation, os.path.abspath(args.out), args.list_out, args.jobs))
     os.makedirs(os.path.abspath(args.out), exist_ok=True)
     if not os.environ.get(ALIAS_ENV):
         remove_stale_sources()

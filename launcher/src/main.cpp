@@ -29,6 +29,7 @@
 #include <cstdio>
 #include <cstring>
 #include <cwctype>
+#include <deque>
 #include <filesystem>
 #include <fstream>
 #include <functional>
@@ -348,9 +349,63 @@ static const LanguageInfo kLanguages[] = {
     {"it", "SLES_546.47", "SLES-54647", "Italian", "italien"},   {"es", "SLES_546.48", "SLES-54648", "Spanish", "espagnol"},
     {"ja", "SLPM_664.19", "SLPM-66419", "Japanese", "japonais"},
 };
+// Fan translations built on the USA disc (<user>/languages/<code>.txt, written by vp2s_build.py --translation from the
+// image the player picks; bozo/native_language.cpp loadFanTranslations reads the same files).
+struct FanTranslation
+{
+    std::string code, name, image, list;
+};
+static std::vector<FanTranslation> g_fans;
+static std::deque<LanguageInfo> g_fanInfos;
+static std::deque<std::string> g_fanStrings;
+static void readFanTranslations(const fs::path &folder)
+{
+    g_fans.clear();
+    g_fanInfos.clear();
+    g_fanStrings.clear();
+    std::error_code ec;
+    for (const auto &entry : fs::directory_iterator(folder, ec))
+    {
+        if (!entry.is_regular_file(ec) || entry.path().extension() != L".txt")
+            continue;
+        std::ifstream in(entry.path());
+        FanTranslation f;
+        f.list = plat::str(entry.path());
+        std::string line;
+        while (std::getline(in, line))
+        {
+            if (!line.empty() && line.back() == '\r')
+                line.pop_back();
+            if (line.rfind("code=", 0) == 0)
+                f.code = line.substr(5);
+            else if (line.rfind("name=", 0) == 0)
+                f.name = line.substr(5);
+            else if (line.rfind("image=", 0) == 0)
+                f.image = line.substr(6);
+        }
+        if (f.code.empty() || f.image.empty() || std::any_of(g_fans.begin(), g_fans.end(), [&](const FanTranslation &o) { return o.code == f.code; }))
+            continue;
+        if (f.name.empty())
+            f.name = f.code;
+        g_fanStrings.push_back(f.code);
+        const char *code = g_fanStrings.back().c_str();
+        g_fanStrings.push_back(f.name);
+        const char *name = g_fanStrings.back().c_str();
+        g_fanInfos.push_back({code, "", "", name, name});
+        g_fans.push_back(f);
+    }
+}
+static bool samePath(const std::string &a, const std::string &b)
+{
+    std::error_code ec;
+    return fs::equivalent(plat::path(a), plat::path(b), ec) && !ec;
+}
 static const LanguageInfo *languageInfo(const std::string &code)
 {
     for (const LanguageInfo &l : kLanguages)
+        if (code == l.code)
+            return &l;
+    for (const LanguageInfo &l : g_fanInfos)
         if (code == l.code)
             return &l;
     return nullptr;
@@ -518,6 +573,9 @@ struct App
         std::string head(0x300000, '\0');
         in.read(head.data(), static_cast<std::streamsize>(head.size()));
         head.resize(static_cast<size_t>(in.gcount()));
+        for (const FanTranslation &f : g_fans)
+            if (samePath(f.image, file))
+                return f.code;
         const size_t boot = head.find("BOOT2");
         if (boot == std::string::npos)
             return {};
@@ -540,6 +598,7 @@ struct App
     void readLanguages()
     {
         languagesRead = true;
+        readFanTranslations(plat::path(p.user) / L"languages");
         languageDiscs.clear();
         voices = text = "en";
         std::ifstream in(plat::path(languageIni()));
@@ -575,6 +634,9 @@ struct App
                     languageDiscs.push_back({code, file, false});
             }
         }
+        for (const FanTranslation &f : g_fans) // its image, as a disc= line (the game finds it there)
+            if (!languageDisc(f.code))
+                languageDiscs.push_back({f.code, f.image, true});
         if (voices != "ja" || !languageDisc("ja"))
             voices = "en";
         if (!languageDisc(text))
@@ -612,6 +674,8 @@ struct App
         }
         const std::string code = identifyLanguage(file);
         const LanguageInfo *info = languageInfo(code);
+        if (code == "usa" && !samePath(file, cfg.disc) && wanted.empty())
+            return startTranslation(file), false; // a fan translation built on the USA disc
         if (code == "usa")
             languageError = L("This is the USA disc: the game's own languages are already there.",
                               "C'est le disque américain : ses langues sont déjà celles du jeu.");
@@ -659,8 +723,75 @@ struct App
         saveLanguages();
     }
 
+    // A fan translation's image: vp2s_build.py --translation writes <user>/languages/<code>.txt (a few minutes).
+    plat::Process translator;
+    bool translating = false;
+    std::string translatingPath;
+
+    void startTranslation(const std::string &file)
+    {
+        languageError.clear();
+        languageErrorDetail.clear();
+        if (translating)
+            return;
+        if (!built())
+        {
+            languageError = L("Build the game first (Play tab): a translation is read with what the build found on your disc.",
+                              "Construisez d'abord le jeu (onglet Jouer) : une traduction se lit avec ce que la construction a trouvé sur votre disque.");
+            return;
+        }
+        std::vector<std::string> args = pythonArgs();
+        const std::string list = plat::str(plat::path(p.user) / L"languages" / L"pt.txt");
+        args.insert(args.end(), {"--disc", cfg.disc, "--out", p.buildOut, "--game", p.game, "--translation", file, "--list-out", list});
+        std::string error;
+        if (!translator.start(p.python, args, p.source, true, error))
+        {
+            languageError = L("The translation could not be read.", "La traduction n'a pas pu être lue.");
+            languageErrorDetail = error;
+            return;
+        }
+        translating = true;
+        translatingPath = file;
+    }
+
+    void pollTranslation()
+    {
+        if (!translating || translator.running())
+            return;
+        translator.drain(1000);
+        std::string ok, err;
+        for (const std::string &line : translator.takeLines())
+        {
+            if (line.rfind("OK", 0) == 0)
+                ok = line;
+            else if (line.rfind("ERROR translation ", 0) == 0)
+                err = line.substr(18);
+            else if (err.empty() && line.rfind("ERROR", 0) == 0)
+                err = line;
+        }
+        translating = false;
+        if (!ok.empty() && translator.exitCode() == 0)
+        {
+            readLanguages();
+            for (const FanTranslation &f : g_fans)
+                if (samePath(f.image, translatingPath))
+                    text = f.code;
+            saveLanguages();
+            return;
+        }
+        languageError = L("This image is not a translation of the USA disc the game reads.",
+                          "Cette image n'est pas une traduction du disque américain que lit le jeu.");
+        languageErrorDetail = err.empty() ? translatingPath : err;
+    }
+
     void removeLanguageDisc(const std::string &code)
     {
+        for (const FanTranslation &f : g_fans)
+            if (f.code == code)
+            {
+                std::error_code ec;
+                fs::remove(plat::path(f.list), ec);
+            }
         languageDiscs.erase(std::remove_if(languageDiscs.begin(), languageDiscs.end(),
                                            [&](const LanguageDiscFile &d) { return d.code == code && d.named; }),
                             languageDiscs.end());
@@ -672,6 +803,7 @@ struct App
                 text = "en";
         }
         saveLanguages();
+        readLanguages();
     }
 
     // -- updates
@@ -1647,9 +1779,11 @@ static void drawLanguages(App &app, float inner)
     heading(L("Languages", "Langues"));
     gap(2);
     ui::textWrapped(L("Your European and Japanese discs of the game add their text and voices: pick a language, and give "
-                      "that disc's image (.iso) once. Used from the game's next start (F2 > Languages in the game too).",
+                      "that disc's image (.iso) once. A fan translation made from your USA disc (.iso) is added the same way. "
+                      "Used from the game's next start (F2 > Languages in the game too).",
                       "Vos disques européens et japonais du jeu ajoutent leurs textes et voix : choisissez une langue, et donnez "
-                      "une fois l'image (.iso) de ce disque. Utilisé dès le prochain démarrage du jeu (F2 > Langues en jeu aussi)."),
+                      "une fois l'image (.iso) de ce disque. Une traduction de fan faite à partir de votre disque américain (.iso) "
+                      "s'ajoute de la même façon. Utilisé dès le prochain démarrage du jeu (F2 > Langues en jeu aussi)."),
                     17, ui::color::inkDim);
     gap(6);
     ui::text(L("Text and menus", "Textes et menus"), 17, ui::color::inkFaint);
@@ -1665,6 +1799,13 @@ static void drawLanguages(App &app, float inner)
                       textNames[i][0]);
         if (ui::pill(id, app.text == textNames[i][0], 18) && app.text != textNames[i][0])
             app.chooseLanguage(false, textNames[i][0]);
+    }
+    for (const FanTranslation &f : g_fans) // fan translations (their image added below)
+    {
+        ImGui::SameLine(0, S(8));
+        const std::string id = f.name + "##text-" + f.code;
+        if (ui::pill(id.c_str(), app.text == f.code, 18) && app.text != f.code)
+            app.chooseLanguage(false, f.code);
     }
     gap(4);
     ui::text(L("Voices", "Voix"), 17, ui::color::inkFaint);
@@ -1744,7 +1885,13 @@ static void drawLanguages(App &app, float inner)
     if (!remove.empty())
         app.removeLanguageDisc(remove);
     // One line (the card has no room for a box under five discs): the message, then the file it is about.
-    if (!app.languageError.empty())
+    if (app.translating)
+    {
+        gap(4);
+        ui::text(L("Reading the translation (a few minutes)\xE2\x80\xA6", "Lecture de la traduction (quelques minutes)\xE2\x80\xA6"), 16,
+                 ui::color::inkDim);
+    }
+    else if (!app.languageError.empty())
     {
         gap(4);
         const std::string message = app.languageError + (app.languageErrorDetail.empty() ? "" : "  " + fileName(app.languageErrorDetail));
@@ -2090,6 +2237,17 @@ struct Selftest
                              if (app.languageDisc("ja"))
                                  app.voices = "ja";
                              app.saveLanguages();
+                             return true;
+                         }});
+        // A fan translation's image (built on the USA disc) is read in the background: its list, then text in it.
+        steps.push_back({"read the translations", [this](App &app, double t)
+                         {
+                             if (app.translating && t < 1200)
+                                 return false;
+                             if (app.translating)
+                                 say("FAIL the translation was not read in 1200 s");
+                             else if (!app.languageError.empty())
+                                 say("translation: %s / %s", app.languageError, app.languageErrorDetail);
                              app.readLanguages(); // back from the file, as the game reads it
                              say("language.ini: %s", "text " + app.text + ", voices " + app.voices + ", " + std::to_string(app.languageDiscs.size()) + " discs");
                              return true;
@@ -2615,6 +2773,7 @@ int main(int argc, char **argv)
         }
         app.time = plat::now() - t0;
         app.pollCheck();
+        app.pollTranslation();
         app.pollBuild();
         app.pollUpdate();
         if (updateNow && app.updateStep == App::UpdateStep::Idle)

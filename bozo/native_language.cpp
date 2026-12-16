@@ -19,6 +19,7 @@
 #include <set>
 #include "native_fis_convert.h"
 #include <fstream>
+#include <sstream>
 #include <future>
 #include <map>
 #include <mutex>
@@ -81,7 +82,72 @@ void saveLanguageSettings(){
 std::string trimmed(std::string v){while(!v.empty() && (v.back()=='\r' || v.back()==' '))v.pop_back();return v;}
 }
 
+namespace {
+// Fan translations built over the USA disc (its boot file is the USA one): known by a list the launcher makes on the
+// player's PC (tools/language_text_files.py --list: code=, name=, image=, size=, files=, ids= lines), kept in
+// <user>/languages/*.txt. The image is the one named there, of the size named there.
+struct BattleRun{uint32_t at;std::vector<uint8_t> usa,own;};
+struct CodeWord{uint32_t pc,usa,own;};
+struct FanList{LanguageDisc disc;uint64_t size=0;std::vector<uint16_t> files,ids;std::vector<BattleRun> battle;std::vector<CodeWord> code;};
+// battle_code=: pc:usa:own words, ';' between them.
+std::vector<CodeWord> codeWords(const std::string &text){
+    std::vector<CodeWord> v;std::stringstream in(text);std::string item;
+    while(std::getline(in,item,';')){const auto a=item.find(':'),b=item.find(':',a+1);if(a==std::string::npos || b==std::string::npos)continue;
+        v.push_back({uint32_t(std::stoul(item.substr(0,a),nullptr,16)),uint32_t(std::stoul(item.substr(a+1,b-a-1),nullptr,16)),
+                     uint32_t(std::stoul(item.substr(b+1),nullptr,16))});}
+    return v;
+}
+std::vector<uint8_t> hexBytes(const std::string &h){
+    std::vector<uint8_t> v;for(size_t i=0;i+1<h.size();i+=2)v.push_back(uint8_t(std::stoul(h.substr(i,2),nullptr,16)));return v;
+}
+// battle=: at:usa:own runs, ';' between them (tools/language_text_files.py battle_module_edits).
+std::vector<BattleRun> battleRuns(const std::string &text){
+    std::vector<BattleRun> v;std::stringstream in(text);std::string item;
+    while(std::getline(in,item,';')){const auto a=item.find(':'),b=item.find(':',a+1);if(a==std::string::npos || b==std::string::npos)continue;
+        BattleRun r{uint32_t(std::stoul(item.substr(0,a),nullptr,16)),hexBytes(item.substr(a+1,b-a-1)),hexBytes(item.substr(b+1))};
+        if(!r.usa.empty() && r.usa.size()==r.own.size())v.push_back(std::move(r));}
+    return v;
+}
+std::vector<FanList> fanLists;
+std::vector<uint16_t> numbers(const std::string &text){
+    std::vector<uint16_t> v;
+    for(const char *p=text.c_str();*p;){char *e=nullptr;const unsigned long n=std::strtoul(p,&e,10);if(e==p)break;
+        v.push_back(uint16_t(n));p=*e?e+1:e;}
+    return v;
+}
+bool sameFile(const std::filesystem::path &a,const std::filesystem::path &b){
+    std::error_code error;
+    if(std::filesystem::equivalent(a,b,error))return true;
+    return std::filesystem::absolute(a,error).lexically_normal()==std::filesystem::absolute(b,error).lexically_normal();
+}
+}
+
+void loadFanTranslations(const std::filesystem::path &folder){
+    fanLists.clear();std::error_code error;
+    for(const auto &entry:std::filesystem::directory_iterator(folder,error)){
+        if(!entry.is_regular_file(error) || entry.path().extension()!=".txt")continue;
+        std::ifstream in(entry.path());std::string line;FanList l;
+        while(std::getline(in,line)){
+            while(!line.empty() && (line.back()=='\r' || line.back()==' '))line.pop_back();
+            const auto eq=line.find('=');if(line.empty() || line[0]=='#' || eq==std::string::npos)continue;
+            const std::string key=line.substr(0,eq),value=line.substr(eq+1);
+            if(key=="code")l.disc.code=value;else if(key=="name")l.disc.name=value;else if(key=="image")l.disc.path=value;
+            else if(key=="size")l.size=std::strtoull(value.c_str(),nullptr,10);
+            else if(key=="files")l.files=numbers(value);else if(key=="ids")l.ids=numbers(value);
+            else if(key=="battle")l.battle=battleRuns(value);else if(key=="battle_code")l.code=codeWords(value);}
+        if(l.disc.code.empty() || l.disc.path.empty() || l.files.empty()){
+            std::fprintf(stderr,"[vp2s:language] %s: not a translation list\n",entry.path().string().c_str());continue;}
+        if(std::filesystem::file_size(l.disc.path,error)!=l.size || error){
+            std::fprintf(stderr,"[vp2s:language] %s: the image it was made from is gone or changed (%s): run the launcher's "
+                         "Languages tab again\n",entry.path().string().c_str(),l.disc.path.c_str());continue;}
+        l.disc.executable="fan:"+l.disc.code;
+        std::fprintf(stderr,"[vp2s:language] %s translation: %s (%zu files)\n",l.disc.name.c_str(),l.disc.path.c_str(),l.files.size());
+        fanLists.push_back(std::move(l));
+    }
+}
+
 LanguageDisc identifyLanguageDisc(const std::filesystem::path &image){
+    for(const auto &l:fanLists)if(sameFile(image,l.disc.path))return l.disc;
     // SYSTEM.CNF lies in the first sectors of these discs: its BOOT2 line names the region's executable.
     static const std::pair<const char *,LanguageDisc> kDiscs[]={{"SLES_546.45",{"","fr","French"}},{"SLES_546.46",{"","de","German"}},
         {"SLES_546.47",{"","it","Italian"}},{"SLES_546.48",{"","es","Spanish"}},{"SLPM_664.19",{"","ja","Japanese"}}};
@@ -136,6 +202,7 @@ void setVoiceLanguage(const std::string &code){
     saveLanguageSettings();
 }
 bool textDiscKnown(const LanguageDisc &d){
+    if(std::any_of(fanLists.begin(),fanLists.end(),[&](const FanList &l){return d.executable==l.disc.executable;}))return true;
     return std::any_of(std::begin(kLanguageTextFiles),std::end(kLanguageTextFiles),[&](const LanguageTextFiles &l){return d.executable==l.executable;});
 }
 std::vector<const LanguageDisc *> textLanguagesOffered(){
@@ -665,6 +732,8 @@ std::vector<TextEntry> textEntries(const std::string &image){
     if(!out.empty())return out;
     const auto disc=identifyLanguageDisc(image);
     for(const auto &l:kLanguageTextFiles)if(disc.executable==l.executable){out=entries(l);break;}
+    for(const auto &f:fanLists)if(disc.executable==f.disc.executable)
+        out=entries({f.disc.executable.c_str(),f.files.data(),uint32_t(f.files.size()),f.ids.data(),uint32_t(f.ids.size())});
     // VP2S_TEXT_SKIP=<n,n,...> (tests): those files of the list stay the USA ones (bisects a fault to a file).
     if(const char *skip=std::getenv("VP2S_TEXT_SKIP"))
         for(const char *p=skip;*p;){char *e=nullptr;const long n=std::strtol(p,&e,10);if(e==p)break;
@@ -680,6 +749,9 @@ std::vector<uint16_t> textFiles(const std::string &image){
 const std::vector<uint16_t> &anyTextFiles(){
     static const std::vector<uint16_t> files=[]{std::vector<uint16_t> v;for(const auto f:testTextFiles())v.push_back(f&0x7fff);
         for(const auto &l:kLanguageTextFiles)for(const auto &e:entries(l))v.push_back(e.file);
+        for(const auto &f:fanLists)
+            for(const auto &e:entries({f.disc.executable.c_str(),f.files.data(),uint32_t(f.files.size()),f.ids.data(),uint32_t(f.ids.size())}))
+                v.push_back(e.file);
         std::sort(v.begin(),v.end());v.erase(std::unique(v.begin(),v.end()),v.end());return v;}();
     return files;
 }
@@ -712,8 +784,25 @@ struct SizePatch{uint32_t at,usa,other;};
 std::vector<SizePatch> sizePatches;const TextLayer *sizePatchesFor=nullptr;
 }
 
+namespace {
+// A fan translation's battle core module (mod028, 0x36d900) differs in its data: names, the target label, status labels
+// and their table. The port runs the USA module's compiled code, so those bytes are laid in memory while the module is
+// resident (its header and text size seen there), each where the USA bytes still stand.
+void patchBattleModule(Runtime *rt){
+    const FanList *fan=nullptr;
+    for(const auto &f:fanLists)if(f.disc.path==activeText->path)fan=&f;
+    if(!fan || fan->battle.empty())return;
+    const auto *head=rt->memory.hostPointer(0x36d900,0x40);if(!head)return;
+    uint32_t load=0,text=0;std::memcpy(&load,head+8,4);std::memcpy(&text,head+12,4);
+    if(load!=0x36d900u || text!=0x19e140u)return;
+    for(const auto &r:fan->battle)if(auto *p=rt->memory.hostPointer(r.at,uint32_t(r.usa.size())))
+        if(std::memcmp(p,r.usa.data(),r.usa.size())==0)std::memcpy(p,r.own.data(),r.own.size());
+}
+}
+
 void patchTextSizes(Runtime *rt){
     if(!activeText || !rt)return;
+    patchBattleModule(rt);
     auto *list=rt->memory.hostPointer(kFieldList,kFieldBytes);if(!list)return;
     uint32_t w=0,first=0;std::memcpy(&w,list,4);std::memcpy(&first,list+0x24,4);
     if(w!=0x486b50u || first!=0x1au)return;   // the field overlay's head and first record: it is not loaded
@@ -1050,8 +1139,49 @@ std::optional<bool> featherInstruction(R5900Context *c,Runtime *rt,uint32_t pc){
 }
 }
 
+namespace {
+// A fan translation's battle label instructions (tools/vp2_bozo_kernel.py FAN_LABEL_SITES): where its battle core module
+// changes the USA word there, its word runs instead: the target label's x and length, the label renderer's glyph
+// texture (its font draws each glyph as its own texture), the letter class, two label places. Only the kinds those
+// words use run here (sll srl addu or lui ori andi addiu lw sw, nop); without a translation, with another module in the
+// slot, or for another kind, the USA instruction runs.
+constexpr uint32_t kFanLabelSites[]={0x386a34,0x3878c0,0x4c93f8,0x4c93fc,0x4c9400,0x4c9404,0x4c9408,0x4c940c,0x4c9410,
+    0x4c9414,0x4c9418,0x4c941c,0x4c9420,0x4c9428,0x4c9ab8,0x4c9abc,0x4c9c00,0x4c9c04,0x4c9d94,0x4c9d9c,0x4ca5dc,0x4db070,
+    0x4db09c,0x4db0dc,0x4dc37c,0x4dc3b4};
+std::optional<bool> fanInstruction(R5900Context *c,Runtime *rt,uint32_t pc){
+    if(std::find(std::begin(kFanLabelSites),std::end(kFanLabelSites),pc)==std::end(kFanLabelSites))return std::nullopt;
+    if(!c || !rt || !activeText)return false;
+    const FanList *fan=nullptr;for(const auto &f:fanLists)if(f.disc.path==activeText->path)fan=&f;
+    if(!fan)return false;
+    uint32_t now=0;if(!readWord(rt,pc,now))return false;
+    const auto w=std::find_if(fan->code.begin(),fan->code.end(),[&](const CodeWord &x){return x.pc==pc && x.usa==now;});
+    if(w==fan->code.end())return false;
+    const uint32_t i=w->own,op=i>>26,rs=(i>>21)&31,rt_=(i>>16)&31,rd=(i>>11)&31,sa=(i>>6)&31,imm=i&0xffff;
+    const auto set=[&](uint32_t r,int64_t v){if(r)c->r[r].sd[0]=v;};
+    const auto s32=[](uint32_t v){return int64_t(int32_t(v));};
+    const uint32_t a=c->r[rs].uw[0],b=c->r[rt_].uw[0];
+    if(op==0){
+        switch(i&63){
+        case 0x00:set(rd,s32(b<<sa));return true;                      // sll (nop)
+        case 0x02:set(rd,s32(b>>sa));return true;                      // srl
+        case 0x21:set(rd,s32(a+b));return true;                        // addu
+        case 0x25:if(rd)c->r[rd].ud[0]=c->r[rs].ud[0]|c->r[rt_].ud[0];return true;   // or
+        default:return false;}}
+    const uint32_t at=a+uint32_t(int32_t(int16_t(imm)));
+    switch(op){
+    case 0x0f:set(rt_,s32(imm<<16));return true;                                             // lui
+    case 0x0d:if(rt_)c->r[rt_].ud[0]=c->r[rs].ud[0]|imm;return true;                          // ori
+    case 0x0c:if(rt_)c->r[rt_].ud[0]=c->r[rs].ud[0]&imm;return true;                          // andi
+    case 0x09:set(rt_,s32(at));return true;                                                  // addiu
+    case 0x23:{uint32_t v=0;if(!readWord(rt,at,v))return false;set(rt_,s32(v));return true;}  // lw
+    case 0x2b:return writeWord(rt,at,b);                                                     // sw
+    default:return false;}
+}
+}
+
 std::optional<bool> nativeLanguageInstruction(R5900Context *c,Runtime *rt,uint32_t pc){
     if(auto feather=featherInstruction(c,rt,pc))return feather;
+    if(auto fan=fanInstruction(c,rt,pc))return fan;
     if(pc!=0x2e90c0 && pc!=0x2e90d8)return std::nullopt;
     if(!c || !rt)throw std::runtime_error("native language site has no CPU record");
     const uint32_t base=eventGlyphBase(rt,c->r[3].uw[0]);

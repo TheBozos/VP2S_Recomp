@@ -184,7 +184,11 @@ def other_based(i):
         # The title menu's words are pictures inside its model (file 10's RMAC, and the FAS that animates it): a
         # differing RMAC is kept when the port converts all of it, with its FAS.
         pairs = list(zip(parts, parts_of(r)))
-        keep = [is_text(x) or (x != y and r == k and (x[:4] == b"FIS\0" and picture(x) or x[:4] == b'RMAC' and model(x)))
+        # A fan translation built on the USA disc (--list) keeps its other changed parts too where they keep their size
+        # (chapter files 545..569: the place name in their area record), except map records (they carry a check of the
+        # executable the fan build changed) and module packs (code: the USA code runs).
+        keep = [is_text(x) or (x != y and r == k and (x[:4] == b"FIS\0" and picture(x) or x[:4] == b'RMAC' and model(x)
+                                                      or FAN and len(x) == len(y) and x[:4] not in (b'MWo3', b'\0\0\0\0')))
                 for x, y in pairs]
         if any(k_ and x[:4] == b'RMAC' for k_, (x, _) in zip(keep, pairs)):
             keep = [k_ or (x[:4] == b'FAS\0' and x != y) for k_, (x, y) in zip(keep, pairs)]
@@ -511,6 +515,38 @@ def packed_text(i):
     return (i, [(PACK_MEMBERS, sum(1 << min(j, 15) for j in take), 0xFFFF)]), ids
 
 
+BATTLE_MODULE = (b'', b'')
+BATTLE_FILE, BATTLE_LOAD = 1781, 0x36D900   # the battle interface pack; member 0 is the battle core module (mod028)
+
+
+def battle_module_edits():
+    """(data runs, code runs) where a fan translation's battle core module differs from the USA one: (address, USA
+    bytes, its bytes). The port keeps the USA module (its compiled code), so the data runs are laid in memory while the
+    module is resident; the code runs (its own drawing and the anti-cheat it turns off) are only counted."""
+    pu, po = pack_members(read(USA, TU, BATTLE_FILE)), pack_members(read(OTHER, TO, BATTLE_FILE))
+    if not pu or not po or not pu[1] or not po[1] or pu[1][0] == po[1][0]:
+        return [], []
+    # (by the header's size: a fan build's compressor may end its stream without the end mark the disc's have)
+    a, b = (slz.decompress_chunk(m, 0, slz.SLE_KEY, peek=slz.parse_header(m)[3]) for m in (pu[1][0], po[1][0]))
+    if len(a) != len(b) or a[:0x40] != b[:0x40] or struct.unpack_from('<I', a, 8)[0] != BATTLE_LOAD:
+        print('battle core module: another layout, kept English', flush=True)
+        return [], []
+    global BATTLE_MODULE
+    BATTLE_MODULE = (a, b)
+    text_end = 0x40 + struct.unpack_from('<I', a, 12)[0]
+    data, code, i = [], [], 0
+    while i < len(a):
+        if a[i] == b[i]:
+            i += 1
+            continue
+        j = i
+        while j < len(a) and (a[j] != b[j] or (j + 4 < len(a) and a[j + 1:j + 4] != b[j + 1:j + 4])):
+            j += 1
+        (code if i < text_end else data).append((BATTLE_LOAD + i, a[i:j], b[i:j]))
+        i = j
+    return data, code
+
+
 def text_and_ids(i):
     found = text_file(i)
     if not found:
@@ -530,9 +566,12 @@ def executable(path):
     raise ValueError(f'{path}: no SYSTEM.CNF')
 
 
-def init(usa, other):
-    global USA, OTHER, TU, TO
-    USA, OTHER = usa, other
+FAN = False
+
+
+def init(usa, other, fan=False):
+    global USA, OTHER, TU, TO, FAN
+    USA, OTHER, FAN = usa, other, fan
     with open(usa, 'rb') as f:
         TU = read_toc(f)
     with open(other, 'rb') as f:
@@ -544,14 +583,21 @@ def main():
     ap.add_argument('usa')
     ap.add_argument('others', nargs='+')
     ap.add_argument('--jobs', type=int, default=3)
+    ap.add_argument('--list', metavar='FILE',
+                    help='write the one disc given (a fan translation built on the USA disc) to FILE, which the game '
+                         'reads at start (<user>/languages/*.txt), instead of bozo/native_language_files.h')
+    ap.add_argument('--code', default='pt', help='with --list: the language code (pt, sv, ...)')
+    ap.add_argument('--name', default='Português', help='with --list: the name the menus show')
     args = ap.parse_args()
+    if args.list and len(args.others) != 1:
+        sys.exit('--list takes one disc')
     if slz.SLE_KEY is None:
         sys.exit('the SLE key is needed (VP2S_SLE_KEY or build/sle_key.txt)')
     rows = []
     for other in args.others:
         exe = executable(other)
-        init(args.usa, other)
-        with Pool(args.jobs, initializer=init, initargs=(args.usa, other)) as pool:
+        init(args.usa, other, bool(args.list))
+        with Pool(args.jobs, initializer=init, initargs=(args.usa, other, bool(args.list))) as pool:
             found = sorted((f for f in pool.imap(text_and_ids, range(1, len(TO)), chunksize=8) if f), key=lambda x: x[0][0])
         files = [f for f, _ in found]
         served = {f for f, _ in files}
@@ -579,6 +625,29 @@ def main():
             for at, other, c in blocks:
                 what = f'USA ids {at}..{at + (c & ~REMOVED) - 1} missing' if c & REMOVED else f'ids {other}..{other + c - 1} added'
                 print(f'  file {f} chain {k} part {j}: {what}')
+    if args.list:
+        _, files, ids = rows[0]
+        words_files = [w for f, swaps in files for w in [f, len(swaps)] + [x for sw in swaps for x in sw]]
+        idw = [w for f, (k, j, _, n_other, blocks) in ids for w in [f, k, j, n_other, len(blocks)] + [x for b in blocks for x in b]]
+        out = Path(args.list)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        tmp = out.with_suffix(out.suffix + '.tmp')
+        data, code = battle_module_edits()
+        print(f'battle core module: {len(data)} data runs laid in memory, {len(code)} code runs not taken')
+        battle = ';'.join(f'{at:x}:{u.hex()}:{o.hex()}' for at, u, o in data)
+        # The code words it changes (address:USA word:its word): the port runs a few of them at native sites (the target
+        # label's length and place, the label font's accented letters: bozo/native_language.cpp fanInstruction).
+        words = sorted({at & ~3 for at, u, _ in code for at in range(at, at + len(u))})
+        a, b = BATTLE_MODULE
+        coded = ';'.join(f'{w:x}:{struct.unpack_from("<I", a, w - BATTLE_LOAD)[0]:08x}:{struct.unpack_from("<I", b, w - BATTLE_LOAD)[0]:08x}'
+                         for w in words)
+        tmp.write_text('# A fan translation laid over the USA game (tools/language_text_files.py --list): file numbers only.\n'
+                       f'code={args.code}\nname={args.name}\nimage={Path(args.others[0]).resolve()}\n'
+                       f'size={Path(args.others[0]).stat().st_size}\n'
+                       f'files={",".join(map(str, words_files))}\nids={",".join(map(str, idw))}\nbattle={battle}\nbattle_code={coded}\n', encoding='utf-8', newline='\n')
+        tmp.replace(out)
+        print('wrote', out)
+        return
     lines = ['// Generated by tools/language_text_files.py: the disc files whose text each language disc changes, and which of',
              '// their chains take the USA chain instead (file numbers and chain ranks only). Do not edit.',
              '// Each file: file, n, then n triples (chain rank, USA chain rank, part mask: 0 the whole chain, else the parts from the USA; bit 15: parts 15 on; 0xffff: the USA file with the other disc text chain laid over the USA chain; (0xfffe, members, 0xffff): the USA pack with those members from the other disc; (0xffff, 0xffff, 0xffff): the USA file as it is).',

@@ -173,7 +173,7 @@ const char *tr(const char *english){
 }
 // A language's name as the menus list it: its own name with a European disc's font, else in English.
 std::string languageName(const LanguageDisc &d){
-    if(runningTextLanguage()=="en")return d.name;
+    if(runningTextLanguage()=="en")return d.code=="pt"?"Portuguese":d.name;   // the USA font has no accents
     return d.code=="fr"?"Français":d.code=="de"?"Deutsch":d.code=="it"?"Italiano":d.code=="es"?"Español":d.name;
 }
 

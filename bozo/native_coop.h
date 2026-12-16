@@ -44,6 +44,8 @@ std::array<int8_t,4> buttonPlayers();
 // leader's stick walks the leader (the game's stick step 39b400(control, unit), called for the leader only at 3a7448;
 // at its entry it runs first for each guest unit with that guest's stick). The host's stick walks the leader; the others follow it as before when their stick is idle.
 constexpr uint32_t kMoveSite=0x39b400;
+constexpr uint32_t kFollowSite=0x41e344;   // 41e330's `move s0, a1` (a battle unit's new state)
+constexpr uint32_t kFadeSite=0x48934c;     // 489340's `lwc1 f1, c(a1)` (a battle unit's colour alpha)
 std::optional<bool> nativeMoveInstruction(R5900Context *c,Runtime *rt,uint32_t pc);
 // The cull pass keeps a partly visible object drawn in a co-op session (guests look elsewhere; native_coop_move.cpp).
 std::optional<bool> nativeKeepInstruction(R5900Context *c,Runtime *rt,uint32_t pc);

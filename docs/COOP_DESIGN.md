@@ -77,17 +77,18 @@ the leash as the game does for followers. Moving lets battle time run, as the le
 `vp2s-bozo-coop-move` (guest holds right: their characters end 250+ from the leader, the host's second stays near,
 identical end RAM).
 
-**Camera** (user 2026-12-16: "the join player still follows the host's camera in battle"; "players attack two
-different sets of enemies"): while the game's camera follows the leader, a guest has their own follow shot: the game's
-shot of the leader, turned to face the enemy nearest the guest's characters and centred on them (eased in and out; the
-game's other shots, attacks and enemy turns, stay as framed). Its place behind the characters is the game camera's place
-behind the leader averaged over about a second (the game's camera lags the leader's walk: carried by the leader itself,
-the guest's view slid with every host step); a camera cut restarts the average. The guest's left stick turns with that
-camera, so up walks away from it; the turn comes from RAM alone, so every machine computes the same walk. Drawing only:
-guest RAM keeps the host's camera. The game culls with the host's camera, so on every machine alike in a session: the
-frustum reaches the guests' characters (once and twice their offset) and each guest's enemy, the cull pass keeps partly
-visible objects listed (mod001 220508..220568, its view-box test), occluders hide nothing, and a moved view clips meshes
-past the guard band instead of dropping them.
+**Camera** (user 2026-12-16: "when the host moves and the joined player doesn't, the screen should NOT change one
+bit"; "players attack two different sets of enemies"): a guest's battle camera owes nothing to the game's live camera
+(which follows the host's leader). The game's follow shot is taken once per battle (height, distance, pitch, lens); the
+guest's view is that shot moved to the centre of their own characters and turned to face the enemy nearest them, its
+facing taken again only when their characters move. The game's other shots (attacks, an enemy's turn) are shown as
+framed, faded in and out over 0.3 s. The guest's left stick turns with that camera (up walks toward their enemy).
+Checked: the host walking with the guest still gives 400+ identical guest views.
+Guests' characters stand where their players leave them: the follow AI (41e330 asked for state 2 by the leash at
+41e238) never takes them (mod028 native 41e344), and the "other members fade out while the leader walks" alpha
+(489340's colour, native 48934c) stays 1 for them. Nothing in a co-op battle is culled by the host's view (the frustum
+planes pushed 20000 out), and the cull pass keeps partly visible objects listed (mod001 220508..220568). All of it is
+decided from the session's player count and the formation, so every machine runs the same.
 
 **Syncs**: the host sends its state again for a settings change only at a calm moment (in control on the field, or in
 battle), never as a movie begins (a guest cannot take a state during one). While a sync or a late player holds the

@@ -33,6 +33,40 @@ std::function<void(int,bozo::libs::PadInputState &)> padReader;
 }
 void setPadReader(std::function<void(int slot,bozo::libs::PadInputState &)> read){padReader=std::move(read);}
 std::optional<bool> nativeMoveInstruction(R5900Context *c,Runtime *rt,uint32_t pc){
+    if(pc==kFollowSite){
+        // 41e330(unit, state) sets a battle unit's state; its `move s0, a1` takes the new one. The follow AI (state 2:
+        // back toward the leader past a leash of about 250) never takes a guest's unit in a session: it stands (1) where
+        // its player left it (user 2026-12-16: "when the host moves and the joined player doesn't, the screen should NOT
+        // change one bit"; their characters walked after the host's leader). The session's player count and the
+        // formation decide, so every machine does the same.
+        uint32_t w=0;if(!c || !rt || !word(rt,pc,w) || w!=0x00a0802du)return false;
+        uint64_t state=c->r[5].ud[0];
+        if(state==2 && players()>=2)if(const uint32_t b=battle(rt)){
+            uint32_t units[4]={};int members=0;
+            for(uint32_t i=0;i<4;++i){if(!word(rt,b+kBattlePartyUnits+4*i,units[i]) || units[i]<0x100000 || units[i]>=0x2000000)break;++members;}
+            const auto owners=partyOwners(players(),members);
+            for(int i=0;i<members;++i)if(units[i]==c->r[4].uw[0] && owners[size_t(i)]){
+                // Kept as it is (a stick walk, 3, goes on); one already following stands.
+                const auto *now=rt->memory.hostPointer(c->r[4].uw[0]+0xb9,1);
+                state=now && *now!=2?*now:1;}}
+        c->r[16].ud[0]=state;return true;
+    }
+    if(pc==kFadeSite){
+        // 489340(unit, colour), a battle unit's colour method: `lwc1 f1, c(a1)` its alpha (visible while > 0). While the
+        // leader walks the game fades the other party members out (0.1 a frame) so they do not hide the leader from its
+        // camera; a guest's characters are seen through their own camera and stay (user 2026-12-16: theirs vanished
+        // as the host walked). Every machine does the same (the session's player count, the formation).
+        uint32_t w=0;if(!c || !rt || !word(rt,pc,w) || w!=0xc4a1000cu)return false;
+        const uint32_t at=c->r[5].uw[0]+0xc;float alpha=0;
+        if(const auto *p=rt->memory.hostPointer(at,4))std::memcpy(&alpha,p,4);else return false;
+        if(players()>=2 && alpha<1.f)if(const uint32_t b=battle(rt)){
+            uint32_t units[4]={};int members=0;
+            for(uint32_t i=0;i<4;++i){if(!word(rt,b+kBattlePartyUnits+4*i,units[i]) || units[i]<0x100000 || units[i]>=0x2000000)break;++members;}
+            const auto owners=partyOwners(players(),members);
+            for(int i=0;i<members;++i)if(units[i]==c->r[4].uw[0] && owners[size_t(i)]){
+                alpha=1.f;if(auto *p=rt->memory.hostPointer(at,4))std::memcpy(p,&alpha,4);}}
+        c->f[1]=alpha;return true;
+    }
     if(pc!=kMoveSite)return std::nullopt;
     if(!c || !rt)throw std::runtime_error("co-op move site has no CPU record");
     uint32_t w=0;if(!word(rt,pc,w) || w!=0x27bdff80u)return false;   // another overlay's code
@@ -74,10 +108,9 @@ std::optional<bool> nativeMoveInstruction(R5900Context *c,Runtime *rt,uint32_t p
             d->endOutcall(&call);inside=false;
             if(call.pc!=0){std::memcpy(stick,saved,8);throw std::runtime_error(std::format("co-op move: {:x} did not return",target));}
             c->cycles=call.cycles;c->checkpoints=call.checkpoints;};
-        // The follow AI (state 2: back toward the leader past a leash of about 250) does not hand the unit back while its
-        // player steers: a stick past the step's half travel (39b400: |axis| / 80 > 0.5) stands it first (41e330 state 1).
+        // A unit already following when the session began stands (41e330 state 1; kFollowSite keeps it from following).
         const auto *state=rt->memory.hostPointer(units[i]+0xb9,1);
-        if(state && *state==2 && std::max(std::abs(own[0]),std::abs(own[1]))>40)outcall(0x41e330,units[i],1);
+        if(state && *state==2)outcall(0x41e330,units[i],1);
         // 39b400(control, unit): for a unit standing (state 1) or walking by stick (3), the stick's direction through the
         // battle camera; past half travel it walks (state 3), below it stops. One out-call on a copy of the context.
         outcall(0x39b400,c->r[4].ud[0],units[i]);

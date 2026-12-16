@@ -243,7 +243,8 @@ void NativeScene::publishCamera(Runtime *rt,uint32_t object){
     // Co-op: a guest's field camera follows their own ghost (drawing only: guest RAM keeps the host's camera). The view
     // is row-major (p' = M p): moving the camera by T subtracts row . T from each row's translation.
     if(float offset[3];word(rt,coop::kFieldCamera)==object && coop::viewOffset(rt,offset))
-        for(int r=0;r<3;++r)view->view[4*r+3]-=view->view[4*r]*offset[0]+view->view[4*r+1]*offset[1]+view->view[4*r+2]*offset[2];
+        {for(int r=0;r<3;++r)view->view[4*r+3]-=view->view[4*r]*offset[0]+view->view[4*r+1]*offset[1]+view->view[4*r+2]*offset[2];view->moved=true;}
+    else if(word(rt,coop::kFieldCamera)==object){float m[16];std::memcpy(m,view->view.data(),64);if(coop::battleView(rt,m)){std::memcpy(view->view.data(),m,64);view->moved=true;}}
     cameras[object]=std::move(view);++cameraPublications;
     if(VP2S_ENV("VP2S_BOZO_TRACE_QUEUES"))std::fprintf(stderr,"[vp2s:scene] native camera=%x fog=%06x\n",object,cameras[object]->fogColour);
 }

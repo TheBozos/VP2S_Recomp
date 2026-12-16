@@ -1,5 +1,6 @@
 #include "native_occlusion.h"
 #include "native_cast.h"
+#include "native_coop.h"
 #include "bozo/ee/dispatcher.h"
 #include "bozo/ops_fpu.h"
 #include <cstring>
@@ -88,7 +89,9 @@ std::optional<bool> nativeOcclusionInstruction(R5900Context *c,Runtime *rt,uint3
         case 0x220204:if(word!=0x4a010a72u)throw std::runtime_error("native occlusion index word differs");st.vi1=(st.vi1+9)&0xffff;break;
         case 0x220208:{if(word!=0x4a006af8u)throw std::runtime_error("native occlusion program differs");
             std::array<W,9> record;for(unsigned k=0;k<9;++k)record[k]=st.memory[(st.vi1+k)&0xff];
-            st.vi2=nativeOccluded(st.sphere,record)?0u:0x80u;st.vi1=(st.vi1+9)&0xffff;break;}
+            // Co-op (2+ players, the same on every machine): nothing is hidden behind an occluder, since the occluders
+            // are seen from the host's camera and a guest's view (their ghost, their battle characters) looks elsewhere.
+            st.vi2=coop::players()<2 && nativeOccluded(st.sphere,record)?0u:0x80u;st.vi1=(st.vi1+9)&0xffff;break;}
         case 0x220218:c->r[2].ud[0]=st.vi2;break;
         }
         return true;

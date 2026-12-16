@@ -45,6 +45,8 @@ std::array<int8_t,4> buttonPlayers();
 // at its entry it runs first for each guest unit with that guest's stick). The host's stick walks the leader; the others follow it as before when their stick is idle.
 constexpr uint32_t kMoveSite=0x39b400;
 std::optional<bool> nativeMoveInstruction(R5900Context *c,Runtime *rt,uint32_t pc);
+// The cull pass keeps a partly visible object drawn in a co-op session (guests look elsewhere; native_coop_move.cpp).
+std::optional<bool> nativeKeepInstruction(R5900Context *c,Runtime *rt,uint32_t pc);
 // Each player's pad of the running frame, by slot (main.cpp: the lockstep's input at the Libraries' framesEnded).
 void setPadReader(std::function<void(int slot,bozo::libs::PadInputState &)> read);
 // Menus (user 2026-12-15: "each player edits their own party members"; one menu at a time, shown on every screen).
@@ -116,6 +118,9 @@ int localPlayer();
 std::vector<std::array<float,3>> ghostOffsets(Runtime *rt);
 // This machine's camera offset (its own ghost - leader); false on the host or without a ghost.
 bool viewOffset(Runtime *rt,float (&offset)[3]);
+// In battle, a guest's view (row-major, p' = M p) turned and slid along its line of sight to frame their own characters
+// where the leader was framed, while the camera follows the leader (eased; the game's other shots stay). False: unchanged.
+bool battleView(Runtime *rt,float (&view)[16]);
 template<class Read> void stepGhosts(Runtime *rt,Read &&read,const Column &column){
     bozo::libs::PadInputState pads[4];
     for(int p=1;p<players() && p<4;++p)read(slotOf(p),pads[p]);

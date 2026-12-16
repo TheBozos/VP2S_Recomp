@@ -77,6 +77,13 @@ the leash as the game does for followers. Moving lets battle time run, as the le
 `vp2s-bozo-coop-move` (guest holds right: their characters end 250+ from the leader, the host's second stays near,
 identical end RAM).
 
+**Camera** (user 2026-12-16: "the join player still follows the host's camera in battle"): while the game's camera
+follows the leader, a guest's view turns, from the game's own eye, toward the centre of their characters (eased in and
+out; the game's other shots, attacks and enemy turns, stay as framed). Drawing only: guest RAM keeps the host's camera.
+The game culls with the host's camera, so on every machine alike in a session: the frustum reaches the guests'
+characters (once and twice their offset), the cull pass keeps partly visible objects listed (mod001 220508..220568,
+its view-box test), occluders hide nothing, and a moved view clips meshes past the guard band instead of dropping them.
+
 The SELECT battle menu, START pause and Soul Crush timing extras stay on the host's pad — see question 3.
 
 Latency: VP2 battles are action-gauge based; a 50 ms delay on every press (the same for all players, the host

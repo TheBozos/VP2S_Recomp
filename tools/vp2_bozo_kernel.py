@@ -1229,6 +1229,9 @@ def overlay_native_sites(name,data):
 # renderer 4c8fb0's glyph texture (one texture per glyph: TBP from the glyph's cell, UV 8,8: 4c93f8..4c9428, its three
 # TEX0 words 4c9ab8/4c9c00/4c9d94); the letter class mask (andi v0); two label places (lui 4db070.., 4dc37c..).
 COOP_MOVE_SITES=((0x39b400,0x27bdff80),)
+# Co-op cull keep (bozo/native_coop_move.cpp nativeKeepInstruction): the cull pass's "box outside the view" path (mod001 220508..
+# 220568) keeps the object listed in a co-op session, since the guests' views look elsewhere than the host's camera.
+COOP_KEEP_SITES=((0x220508,0x32c3ffff),(0x220520,0x8ea34368),(0x220564,0x2673ffff),(0x220568,0x34630010))
 FAN_LABEL_SITES=((0x386a34,0x3c084210),(0x3878c0,0x24060006),
     (0x4c93f8,0x000c5100),(0x4c93fc,0x254a0008),(0x4c9400,0x000b6900),(0x4c9404,0x25ad0008),(0x4c9408,0x000a503c),
     (0x4c940c,0x000a503f),(0x4c9410,0x000d683c),(0x4c9414,0x000d683f),(0x4c9418,0x000a5438),(0x4c941c,0x01aa5025),
@@ -1455,7 +1458,11 @@ def _overlay_native_sites(name,data):
     _,segments,_=elf_parts(data);lo,hi=0x1ffe00,0x1ffea4
     s=next(s for s in segments if s[0]==1 and s[2]<=lo<hi<=s[2]+s[4]);at=s[1]+lo-s[2]
     if hashlib.sha256(data[at:at+hi-lo]).hexdigest()!='0508be2f7c3e4e6351710d0b0eb209d8fb59819d8c36c8abf7422ece5bae17b5':raise ValueError('USA depth blur publication signature mismatch')
+    for pc,expected in COOP_KEEP_SITES:
+        s=next(s for s in segments if s[0]==1 and s[2]<=pc<pc+4<=s[2]+s[4])
+        if int.from_bytes(data[s[1]+pc-s[2]:s[1]+pc-s[2]+4],'little')!=expected:raise ValueError('USA co-op cull keep site mismatch')
     return ''.join(f'native 0x{pc:x}\n' for pc in (
+        *(pc for pc,_ in COOP_KEEP_SITES),
         *LEAFLESS_QUERY_SITES,
         *FULL_SINE_SITES,
         *FULL_COSINE_SITES,

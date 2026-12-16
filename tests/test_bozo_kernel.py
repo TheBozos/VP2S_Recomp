@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'tools'))
 from vp2_bozo_prepare import elf_parts,overlay_entries
-from vp2_bozo_kernel import SPR_WRITER_SITES,LEAFLESS_QUERY_SITES,FULL_SINE_SITES,FULL_COSINE_SITES,EULER_QUATERNION_SITES,POSITIVE_EULER_SITES,DOF_MATRIX_SITES,INVERSE_PIVOT_SITES,OBJECT_UPDATE_POINT_SITES,OBJECT_QUERY_POINT_SITES,OBJECT_LINEAR_SITES,OBJECT_CHANGE_SITES,HERMITE_VECTOR_SITES,SQUAD_SITES,PARTICLE_PUBLICATION_SITES
+from vp2_bozo_kernel import SPR_WRITER_SITES,LEAFLESS_QUERY_SITES,FULL_SINE_SITES,FULL_COSINE_SITES,EULER_QUATERNION_SITES,POSITIVE_EULER_SITES,DOF_MATRIX_SITES,INVERSE_PIVOT_SITES,OBJECT_UPDATE_POINT_SITES,OBJECT_QUERY_POINT_SITES,OBJECT_LINEAR_SITES,OBJECT_CHANGE_SITES,HERMITE_VECTOR_SITES,SQUAD_SITES,PARTICLE_PUBLICATION_SITES,COOP_KEEP_SITES
 from vp2_bozo_kernel import bindings, game_adaptations, frame_adaptations, game_entries, native_game_sites, GUARDS, RETIRED_RANGES,bootstrap_adaptations,bootstrap_tables,overlay_adaptations,overlay_native_sites,_overlay_native_sites,cheat_native_sites,CHEAT_SITES,display_adaptations,DISPLAY_STORES,startup_clear_adaptations,composition_adaptations,composition_sites,reject_performance_counter_reads
 
 IMAGE=Path(sys.argv.pop(1))
@@ -617,6 +617,7 @@ class KernelGuardTests(unittest.TestCase):
             '0029cc00 00a0302d 0220202d','0029cc04 0c044c70 0c0402cc',
             '002c3cb4 8c220000 00000000','002c3cb8 10000015 080b0f48'])
         self.assertEqual(_overlay_native_sites('mod001',data),''.join(f'native 0x{pc:x}\n' for pc in (
+        *(pc for pc,_ in COOP_KEEP_SITES),
         *LEAFLESS_QUERY_SITES,
         *FULL_SINE_SITES,
         *FULL_COSINE_SITES,

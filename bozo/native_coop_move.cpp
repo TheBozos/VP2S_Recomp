@@ -81,5 +81,30 @@ std::optional<bool> nativeMoveInstruction(R5900Context *c,Runtime *rt,uint32_t p
     std::memcpy(stick,saved,8);
     return false;   // then the leader's own step, with the host's stick
 }
+// The cull pass (mod001 2202d0) tests each object its sphere test found partly in view against the host camera's view
+// box (212950); a box outside drops it from the drawn list (s3 - 1), marks it hidden (+6a | 10), takes it out of the
+// occluder list (4368/436c) and notifies it (23e000, +6a bit 2000). In a co-op session the guests look elsewhere
+// (their own ghost, their battle characters): the object stays listed, as if its box were in view. Every machine runs
+// the same (the session's player count), so lockstep RAM stays equal.
+std::optional<bool> nativeKeepInstruction(R5900Context *c,Runtime *rt,uint32_t pc){
+    if(pc!=0x220508 && pc!=0x220520 && pc!=0x220564 && pc!=0x220568)return std::nullopt;
+    if(!c || !rt)throw std::runtime_error("co-op cull keep site has no CPU record");
+    thread_local bool keep=false;
+    uint32_t w=0;if(!word(rt,pc,w))return false;
+    switch(pc){
+    case 0x220508:   // andi v1, s6, ffff (then andi 2000: the notify): the notify skipped
+        keep=w==0x32c3ffffu && players()>=2;
+        if(!keep)return false;
+        c->r[3].ud[0]=c->r[22].ud[0]&0xffffu&~0x2000u;return true;
+    case 0x220520:   // lw v1, 4368(s5): no occluder list to shorten
+        if(!keep || w!=0x8ea34368u)return false;
+        c->r[3].ud[0]=0;return true;
+    case 0x220564:   // addiu s3, s3, -1: stays in the drawn list
+        return keep && w==0x2673ffffu;
+    default:         // ori v1, v1, 10: not hidden
+        if(!keep || w!=0x34630010u)return false;
+        keep=false;return true;
+    }
+}
 }
 }

@@ -24,6 +24,9 @@ struct NativeCamera {
     std::array<float,16> view{},screen{},guard{};
     std::array<float,4> viewport{};
     std::array<float,2> centre{},fog{};
+    // Co-op: a guest's view moved off the game's camera. The game's meshes drop a triangle past the guard band (no
+    // clipper) because its own camera never sees one there; a moved view clips them instead (drawing only).
+    bool moved=false;
 };
 struct NativeCameraFrustum {
     uint32_t object=0;

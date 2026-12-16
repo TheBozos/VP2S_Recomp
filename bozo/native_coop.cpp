@@ -10,6 +10,8 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <chrono>
+#include <optional>
 namespace vp2s {
 namespace coop {
 namespace {
@@ -399,16 +401,87 @@ void offsetFrom(Runtime *rt,const GhostArea &g,int index,const float (&at)[3],fl
     float right[3],up[3],forward[3],eye[3];
     if((g.flags&kSideView) && cameraAxes(rt,right,up,forward,eye))for(int i=0;i<3;++i)o[i]=right[i]*g.scroll[index];
 }
+// Battle (user 2026-12-16: a guest's camera follows their own characters there too): each guest's offset is the centre
+// of their characters minus the leader (the unit whose +2f8 is the battle's leader id, [[36d880]+70]); [p] for player p,
+// none for a player without characters. Read from guest RAM: the same on every machine.
+std::array<std::optional<std::array<float,3>>,4> battleOffsets(Runtime *rt){
+    std::array<std::optional<std::array<float,3>>,4> out;
+    const int n=players();const uint32_t b=battle(rt);if(n<2 || !b)return out;
+    uint32_t units[4]={};int members=0;
+    for(uint32_t i=0;i<4;++i){if(!word(rt,b+kBattlePartyUnits+4*i,units[i]) || units[i]<0x100000 || units[i]>=0x2000000)break;++members;}
+    if(!members)return out;
+    uint32_t control=0,leaderId=0,lead=units[0];
+    if(word(rt,0x36d880,control) && word(rt,control+0x70,leaderId))
+        for(int i=0;i<members;++i){uint32_t id;if(word(rt,units[i]+0x2f8,id) && id==leaderId){lead=units[i];break;}}
+    const auto at=[&](uint32_t unit,float (&p)[3]){const auto *q=rt->memory.hostPointer(unit+0x150,12);if(!q)return false;std::memcpy(p,q,12);
+        return std::isfinite(p[0]) && std::isfinite(p[1]) && std::isfinite(p[2]);};
+    float l[3];if(!at(lead,l))return out;
+    const auto owners=partyOwners(n,members);
+    for(int p=1;p<n && p<4;++p){
+        float sum[3]={0,0,0};int count=0;
+        for(int i=0;i<members;++i){float q[3];if(owners[size_t(i)]==p && at(units[i],q)){for(int k=0;k<3;++k)sum[k]+=q[k];++count;}}
+        if(count)out[size_t(p)]=std::array<float,3>{sum[0]/count-l[0],sum[1]/count-l[1],sum[2]/count-l[2]};
+    }
+    return out;
+}
 std::vector<std::array<float,3>> ghostOffsets(Runtime *rt){
     std::vector<std::array<float,3>> out;
+    // A battle guest's camera turns toward their characters from the game's eye (battleView): the planes reach twice their
+    // offset, which holds what lies past them.
+    if(rt && battle(rt)){for(const auto &o:battleOffsets(rt))if(o){out.push_back(*o);out.push_back({2*(*o)[0],2*(*o)[1],2*(*o)[2]});}return out;}
     const GhostArea *g=rt?area(rt):nullptr;const int n=players();
     if(!g || n<2 || g->magic!=kGhostMagic || g->leader!=leader(rt) || battle(rt) || !inControl(rt))return out;
     float at[3];if(!position(rt,g->leader,at))return out;
     for(int p=1;p<n && p<4;++p){const auto &r=g->ghost[p-1];if(r.active){std::array<float,3> o;offsetFrom(rt,*g,p-1,at,o.data());out.push_back(o);}}
     return out;
 }
+bool battleView(Runtime *rt,float (&view)[16]){
+    const int me=localPlayer();
+    // Eased toward 1 while the camera follows the leader (the leader near the view's centre line) and back to 0 for the
+    // game's other shots (attacks, an enemy's turn), so those stay as the game frames them. Drawing only.
+    static float share=0;static auto last=std::chrono::steady_clock::now();
+    const auto now=std::chrono::steady_clock::now();const float dt=std::min(0.1f,std::chrono::duration<float>(now-last).count());last=now;
+    if(me<1 || me>3 || !rt || !battle(rt)){share=0;return false;}
+    const auto all=battleOffsets(rt);if(!all[size_t(me)]){share=0;return false;}
+    const auto &o=*all[size_t(me)];
+    float m[16];std::memcpy(m,view,64);
+    float eye[3],fwd[3];for(int j=0;j<3;++j){eye[j]=-(m[j]*m[3]+m[4+j]*m[7]+m[8+j]*m[11]);fwd[j]=m[8+j];}
+    // The leader: the battle's leader unit (the offsets are measured from it).
+    const uint32_t b=battle(rt);uint32_t control=0,leaderId=0,lead=0;
+    for(uint32_t i=0;i<4;++i){uint32_t u,id;if(!word(rt,b+kBattlePartyUnits+4*i,u) || u<0x100000 || u>=0x2000000)break;
+        if(!lead)lead=u;if(word(rt,0x36d880,control) && word(rt,control+0x70,leaderId) && word(rt,u+0x2f8,id) && id==leaderId)lead=u;}
+    float l[3];if(const auto *q=rt->memory.hostPointer(lead+0x150,12))std::memcpy(l,q,12);else return false;
+    float d[3];for(int k=0;k<3;++k)d[k]=l[k]-eye[k];
+    const float along=d[0]*fwd[0]+d[1]*fwd[1]+d[2]*fwd[2];
+    float side=0;for(int k=0;k<3;++k){const float v=d[k]-along*fwd[k];side+=v*v;}
+    const bool following=along>0 && std::sqrt(side)<200.f;
+    const float keep=std::exp(-dt*6.f);share=(following?1.f:0.f)+(share-(following?1.f:0.f))*keep;
+    if(share<0.001f)return false;
+    // The point to frame: the leader moved toward the guest's characters by `share`. The camera keeps its distance to
+    // it, sliding only along the line from its own eye to that point (so it stays on the arena's side of it), and turns
+    // so the point sits where the leader sat on screen.
+    float t[3];for(int k=0;k<3;++k)t[k]=l[k]+share*o[k];
+    const float dist0=std::sqrt(d[0]*d[0]+d[1]*d[1]+d[2]*d[2]);
+    float e2t[3];for(int k=0;k<3;++k)e2t[k]=t[k]-eye[k];
+    const float dist1=std::sqrt(e2t[0]*e2t[0]+e2t[1]*e2t[1]+e2t[2]*e2t[2]);
+    if(dist0<1.f || dist1<1.f)return false;
+    float v[3],u[3];for(int k=0;k<3;++k){v[k]=e2t[k]/dist1;u[k]=d[k]/dist0;}
+    float eye2[3];for(int k=0;k<3;++k)eye2[k]=dist1>dist0?t[k]-v[k]*dist0:eye[k];
+    // Q: the smallest rotation taking u (eye -> leader) to v (eye' -> point); the view's rows R' = R Q^T, t' = -R' eye'.
+    float axis[3]={u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]};
+    const float c=std::clamp(u[0]*v[0]+u[1]*v[1]+u[2]*v[2],-1.f,1.f),sn=std::sqrt(axis[0]*axis[0]+axis[1]*axis[1]+axis[2]*axis[2]);
+    float q[9]={1,0,0,0,1,0,0,0,1};
+    if(sn>1e-6f){for(float &a:axis)a/=sn;const float x=axis[0],y=axis[1],z=axis[2],C=1-c;
+        const float r[9]={c+x*x*C,x*y*C-z*sn,x*z*C+y*sn, y*x*C+z*sn,c+y*y*C,y*z*C-x*sn, z*x*C-y*sn,z*y*C+x*sn,c+z*z*C};std::memcpy(q,r,36);}
+    float out[16];std::memcpy(out,m,64);
+    for(int r=0;r<3;++r)for(int j=0;j<3;++j)out[4*r+j]=m[4*r]*q[3*j]+m[4*r+1]*q[3*j+1]+m[4*r+2]*q[3*j+2];   // (R Q^T)[r][j]
+    for(int r=0;r<3;++r)out[4*r+3]=-(out[4*r]*eye2[0]+out[4*r+1]*eye2[1]+out[4*r+2]*eye2[2]);
+    for(float f:out)if(!std::isfinite(f))return false;
+    std::memcpy(view,out,64);return true;
+}
 bool viewOffset(Runtime *rt,float (&offset)[3]){
     const int me=localPlayer();if(me<1 || me>3)return false;
+    if(rt && battle(rt))return false;   // battle: battleView turns the camera instead (no slide past the arena's walls)
     const GhostArea *g=rt?area(rt):nullptr;
     if(!g || players()<=me || g->magic!=kGhostMagic || g->leader!=leader(rt) || battle(rt) || !inControl(rt))return false;
     float at[3];const auto &r=g->ghost[me-1];if(!r.active || !position(rt,g->leader,at))return false;

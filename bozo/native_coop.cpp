@@ -426,8 +426,8 @@ std::array<std::optional<std::array<float,3>>,4> battleOffsets(Runtime *rt){
 }
 std::vector<std::array<float,3>> ghostOffsets(Runtime *rt){
     std::vector<std::array<float,3>> out;
-    // A battle guest's camera turns toward their characters from the game's eye (battleView): the planes reach twice their
-    // offset, which holds what lies past them.
+    // A battle guest's camera is the game's carried by their offset (battleView); the planes also reach twice it, which
+    // holds what lies past their characters.
     if(rt && battle(rt)){for(const auto &o:battleOffsets(rt))if(o){out.push_back(*o);out.push_back({2*(*o)[0],2*(*o)[1],2*(*o)[2]});}return out;}
     const GhostArea *g=rt?area(rt):nullptr;const int n=players();
     if(!g || n<2 || g->magic!=kGhostMagic || g->leader!=leader(rt) || battle(rt) || !inControl(rt))return out;
@@ -454,34 +454,25 @@ bool battleView(Runtime *rt,float (&view)[16]){
     float d[3];for(int k=0;k<3;++k)d[k]=l[k]-eye[k];
     const float along=d[0]*fwd[0]+d[1]*fwd[1]+d[2]*fwd[2];
     float side=0;for(int k=0;k<3;++k){const float v=d[k]-along*fwd[k];side+=v*v;}
-    const bool following=along>0 && std::sqrt(side)<200.f;
+    // Following: the leader in front of the camera, within about 30 degrees of its line of sight (the game's camera lags
+    // its walk) and near (the follow shot keeps about 410; battle 0x18's rhino turn sees the leader at 2100, along its
+    // line): the attack and enemy-turn shots stay as the game frames them.
+    const bool following=along>0 && along<800.f && std::sqrt(side)<0.6f*along;
+    if(static const bool trace=VP2S_ENV("VP2S_COOP_CAM_TRACE");trace)
+        std::fprintf(stderr,"[vp2s:coop] battle view: along %.0f side %.0f offset %.0f %.0f %.0f share %.2f\n",along,std::sqrt(side),o[0],o[1],o[2],share);
     const float keep=std::exp(-dt*6.f);share=(following?1.f:0.f)+(share-(following?1.f:0.f))*keep;
     if(share<0.001f)return false;
-    // The point to frame: the leader moved toward the guest's characters by `share`. The camera keeps its distance to
-    // it, sliding only along the line from its own eye to that point (so it stays on the arena's side of it), and turns
-    // so the point sits where the leader sat on screen.
-    float t[3];for(int k=0;k<3;++k)t[k]=l[k]+share*o[k];
-    const float dist0=std::sqrt(d[0]*d[0]+d[1]*d[1]+d[2]*d[2]);
-    float e2t[3];for(int k=0;k<3;++k)e2t[k]=t[k]-eye[k];
-    const float dist1=std::sqrt(e2t[0]*e2t[0]+e2t[1]*e2t[1]+e2t[2]*e2t[2]);
-    if(dist0<1.f || dist1<1.f)return false;
-    float v[3],u[3];for(int k=0;k<3;++k){v[k]=e2t[k]/dist1;u[k]=d[k]/dist0;}
-    float eye2[3];for(int k=0;k<3;++k)eye2[k]=dist1>dist0?t[k]-v[k]*dist0:eye[k];
-    // Q: the smallest rotation taking u (eye -> leader) to v (eye' -> point); the view's rows R' = R Q^T, t' = -R' eye'.
-    float axis[3]={u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]};
-    const float c=std::clamp(u[0]*v[0]+u[1]*v[1]+u[2]*v[2],-1.f,1.f),sn=std::sqrt(axis[0]*axis[0]+axis[1]*axis[1]+axis[2]*axis[2]);
-    float q[9]={1,0,0,0,1,0,0,0,1};
-    if(sn>1e-6f){for(float &a:axis)a/=sn;const float x=axis[0],y=axis[1],z=axis[2],C=1-c;
-        const float r[9]={c+x*x*C,x*y*C-z*sn,x*z*C+y*sn, y*x*C+z*sn,c+y*y*C,y*z*C-x*sn, z*x*C-y*sn,z*y*C+x*sn,c+z*z*C};std::memcpy(q,r,36);}
+    // The game's camera carried along with the guest's characters (user 2026-12-16: turning from the host's eye still
+    // "follows the host"): the same shot of the centre of their characters as the game frames of the leader. The view is
+    // row-major (p' = M p): moving the camera by T subtracts row . T from each row's translation.
     float out[16];std::memcpy(out,m,64);
-    for(int r=0;r<3;++r)for(int j=0;j<3;++j)out[4*r+j]=m[4*r]*q[3*j]+m[4*r+1]*q[3*j+1]+m[4*r+2]*q[3*j+2];   // (R Q^T)[r][j]
-    for(int r=0;r<3;++r)out[4*r+3]=-(out[4*r]*eye2[0]+out[4*r+1]*eye2[1]+out[4*r+2]*eye2[2]);
+    for(int r=0;r<3;++r)out[4*r+3]-=share*(m[4*r]*o[0]+m[4*r+1]*o[1]+m[4*r+2]*o[2]);
     for(float f:out)if(!std::isfinite(f))return false;
     std::memcpy(view,out,64);return true;
 }
 bool viewOffset(Runtime *rt,float (&offset)[3]){
     const int me=localPlayer();if(me<1 || me>3)return false;
-    if(rt && battle(rt))return false;   // battle: battleView turns the camera instead (no slide past the arena's walls)
+    if(rt && battle(rt))return false;   // battle: battleView carries the camera instead
     const GhostArea *g=rt?area(rt):nullptr;
     if(!g || players()<=me || g->magic!=kGhostMagic || g->leader!=leader(rt) || battle(rt) || !inControl(rt))return false;
     float at[3];const auto &r=g->ghost[me-1];if(!r.active || !position(rt,g->leader,at))return false;

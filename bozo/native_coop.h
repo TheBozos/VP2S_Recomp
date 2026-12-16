@@ -118,8 +118,9 @@ int localPlayer();
 std::vector<std::array<float,3>> ghostOffsets(Runtime *rt);
 // This machine's camera offset (its own ghost - leader); false on the host or without a ghost.
 bool viewOffset(Runtime *rt,float (&offset)[3]);
-// In battle, a guest's view (row-major, p' = M p) turned and slid along its line of sight to frame their own characters
-// where the leader was framed, while the camera follows the leader (eased; the game's other shots stay). False: unchanged.
+// In battle, a guest's view (row-major, p' = M p) carried along with their own characters (the game's shot of the leader,
+// moved by the centre of their characters - the leader), while the camera follows the leader (eased; the game's other
+// shots stay). False: unchanged.
 bool battleView(Runtime *rt,float (&view)[16]);
 template<class Read> void stepGhosts(Runtime *rt,Read &&read,const Column &column){
     bozo::libs::PadInputState pads[4];

@@ -214,3 +214,41 @@ frame 60600. Both builds then ran it on to 60700. Results:
 - not one other RAM word differed.
 This is the faithful-move proof the method asks for (old RAM vs new world, decoded side by side). It is not in ctest:
 it needs a state from the old build.
+
+## Step 2, typed views: done
+
+**The views** (`bozo/decomp/`, namespace `vp2s::decomp`). A view is a Runtime and a guest address. It is false outside
+the game's memory (0x100000..0x2000000), and its fields read 0 there and writes do nothing. Each record's layout,
+XOR keys and checksums are written once, in its header:
+- `guest.h`: `View` (`get` / `set` / `word` / `follow` / `vec3` / `matrix`), `load` / `store` / `loadWord`,
+  `globalPointer`.
+- `game_data.h`: the block table (`blockWithId`), `GeneralRecord` (money, the record hash 3d7a40), `PartyRecord` (id,
+  HP, max / base HP, EXP, flags, kind, level, both checksums, the roster), `Inventory`, `ItemTable`.
+- `battle.h`: `Battle` (found by class 0x16f7a0 in the scene, party and enemy units), `BattleUnit` (state, attack
+  button, position, id, record), `BattleControl` ([0x36d880]: leader id, pad record, Soul Crush guard), `PadRecord`,
+  `PadConfig` (dead zone, axis bytes).
+- `field.h`: `FieldManager` ([0x48e048]: map / collision, camera, leader, interpreter, zone ring, the rate fields),
+  `FieldObject`, `MapZone`, `FieldCamera` ([0x1ca090]: follow flag, view, projection, frustum, fog).
+- `script.h`: `Interpreter` (the fetch layout of 3ee150, pc, variables, blob, arguments), `StoryBlock` (flags
+  2000-4fff).
+
+**Port code switched to them:**
+- co-op (native_coop.cpp, native_coop_move.cpp): one battle search and one party-unit walk instead of four copies; the
+  leader lookup, attack buttons, unit state, pad record and config, field leader, camera follow flag and matrices.
+- cheats (native_cheats.cpp): the battle slot, the roster, the HP / flags checksums (restore, undie, strengthen share
+  one consistency check), money and the general hash.
+- warp (native_warp.cpp): the story block lookup, the field manager's interpreter, leader and zone ring.
+
+Two lookups changed in a way that cannot matter in practice:
+- the story-block lookup takes the first block with id 3 (it took the last; the table holds one);
+- the views refuse a pointer outside the game's memory where a few readers only checked that the bytes existed.
+
+**Checks.**
+- New test `vp2s-bozo-decomp-views`: hand-built records, checksums written out by formula, the battle found at a moved
+  offset, and absent addresses.
+- `vp2s-bozo-cheats` keeps checking the cheats' writes against its own copies of the formulas: an independent oracle
+  for the switch.
+- Bench (2026-12-16): all 8 scenes end on the reference RAM hashes, world a82a9f0ef70eae08 everywhere.
+- Full ctest: 116 of 118 pass. `vp2s-bozo-bootstrap-key` is the worktree's missing file (above).
+  `vp2s-bozo-render-targets-gpu` failed once under the parallel load ("no present drew a frame behind the newest",
+  renderer timing) and passed when rerun. The co-op lockstep tests all pass.

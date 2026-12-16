@@ -1,6 +1,8 @@
 #include "native_coop.h"
 #include "native_env.h"
 #include "native_world.h"
+#include "decomp/battle.h"
+#include "decomp/field.h"
 #if __has_include("bozo/net/rules.h")
 #include "bozo/net/rules.h"
 #define VP2S_HAS_NETPLAY 1
@@ -19,12 +21,25 @@ namespace {
 std::atomic<Runtime *> memory{nullptr};
 bool word(Runtime *rt,uint32_t at,uint32_t &v){
     const auto *p=rt->memory.hostPointer(at,4);if(!p || at<0x100000 || at>0x1fffffc)return false;std::memcpy(&v,p,4);return true;}
-// The scene's running battle (class 16f7a0, found in the scene's +c000..+d800 like the cheats do), 0 outside battle.
-uint32_t battle(Runtime *rt){
-    uint32_t scene,object,vtable;if(!word(rt,0x1d366c,scene) || scene<0x100000 || scene>=0x2000000)return 0;
-    for(uint32_t at=scene+0xc000;at<scene+0xd800;at+=4)
-        if(word(rt,at,object) && object>=0x100000 && object<0x2000000 && word(rt,object,vtable) && vtable==0x16f7a0)return object;
-    return 0;
+// The scene's running battle (decomp/battle.h), 0 outside battle.
+uint32_t battle(Runtime *rt){return decomp::Battle::running(rt).at;}
+// The battle's party units in formation order (up to the first empty slot): their count.
+int partyUnits(Runtime *rt,uint32_t b,uint32_t (&units)[4]){
+    const decomp::Battle battle(rt,b);const int members=battle.members();
+    for(int i=0;i<4;++i)units[i]=i<members?battle.partyUnit(uint32_t(i)).at:0;
+    return members;
+}
+// The battle's leader among `units` (the unit whose id is the control object's leader id; else the first).
+uint32_t leaderUnit(Runtime *rt,const uint32_t (&units)[4],int members){
+    const auto control=decomp::BattleControl::of(rt);
+    if(control)for(int i=0;i<members;++i)if(decomp::BattleUnit(rt,units[i]).id()==control.leaderId())return units[i];
+    return units[0];
+}
+// A unit's position, when finite.
+bool unitPosition(Runtime *rt,uint32_t unit,float (&p)[3]){
+    const decomp::BattleUnit u(rt,unit);if(!u)return false;
+    const auto q=u.position();p[0]=q.x;p[1]=q.y;p[2]=q.z;
+    return std::isfinite(p[0]) && std::isfinite(p[1]) && std::isfinite(p[2]);
 }
 }
 std::array<uint8_t,4> partyOwners(int players,int members){
@@ -71,15 +86,9 @@ std::array<uint16_t,4> ownedButtons(){
     const int n=players();Runtime *rt=memory.load();
     if(n<2 || !rt)return owned;   // one player: the game as it is
     const uint32_t b=battle(rt);if(!b)return owned;
-    int members=0;   // the battle's party units (formation order, the first empty slot ends it)
-    for(uint32_t i=0;i<4;++i){uint32_t unit;if(!word(rt,b+kBattlePartyUnits+4*i,unit) || unit<0x100000 || unit>=0x2000000)break;++members;}
+    uint32_t units[4];const int members=partyUnits(rt,b,units);   // formation order, the first empty slot ends it
     const auto owners=partyOwners(n,members);
-    for(uint32_t i=0;i<uint32_t(members);++i){
-        uint32_t unit;if(!word(rt,b+kBattlePartyUnits+4*i,unit) || unit<0x100000 || unit>=0x2000000)continue;
-        const auto *at=rt->memory.hostPointer(unit+kUnitButtons,2);if(!at)continue;
-        uint16_t buttons;std::memcpy(&buttons,at,2);
-        owned[owners[i]]|=uint16_t((buttons^kUnitButtonsKey)&0xf000);   // one face button per unit
-    }
+    for(int i=0;i<members;++i)owned[owners[size_t(i)]]|=decomp::BattleUnit(rt,units[i]).attackButton();   // one face button per unit
     owned[0]=0;   // the host's own buttons stay as they are
     return owned;
 }
@@ -88,32 +97,19 @@ std::array<int8_t,4> buttonPlayers(){
     const int n=players();Runtime *rt=memory.load();
     if(n<2 || !rt)return out;
     const uint32_t b=battle(rt);if(!b)return out;
-    int members=0;
-    for(uint32_t i=0;i<4;++i){uint32_t unit;if(!word(rt,b+kBattlePartyUnits+4*i,unit) || unit<0x100000 || unit>=0x2000000)break;++members;}
+    uint32_t units[4];const int members=partyUnits(rt,b,units);
     const auto owners=partyOwners(n,members);
-    for(uint32_t i=0;i<uint32_t(members);++i){
-        uint32_t unit;if(!word(rt,b+kBattlePartyUnits+4*i,unit))continue;
-        const auto *at=rt->memory.hostPointer(unit+kUnitButtons,2);if(!at)continue;
-        uint16_t buttons;std::memcpy(&buttons,at,2);buttons=uint16_t((buttons^kUnitButtonsKey)&0xf000);
-        for(int k=0;k<4;++k)if(buttons&(0x1000u<<k))out[size_t(k)]=int8_t(owners[i]);
+    for(int i=0;i<members;++i){
+        const uint16_t buttons=decomp::BattleUnit(rt,units[i]).attackButton();
+        for(int k=0;k<4;++k)if(buttons&(0x1000u<<k))out[size_t(k)]=int8_t(owners[size_t(i)]);
     }
     return out;
 }
 
 namespace {
 // The roster (block id 2 of the block table 0x1d3690; 36 records of 0x140): the battle party is records 0..3.
-uint32_t rosterRecord(Runtime *rt,uint32_t slot){
-    for(uint32_t i=0;i<16;++i){uint32_t id,first;
-        if(!word(rt,0x1d3690+0x40+4*i,id) || id!=2)continue;
-        if(!word(rt,0x1d3690+4*i,first) || first<0x100000 || first+0x140*36>0x2000000)return 0;
-        return first+0x140*slot;}
-    return 0;
-}
-int characterId(Runtime *rt,uint32_t record){
-    uint32_t salt;const auto *p=rt->memory.hostPointer(record,2);if(!p || !word(rt,record+0x1c,salt))return -1;
-    uint16_t raw;std::memcpy(&raw,p,2);
-    return int(uint16_t((raw^0x3f97)^((salt&0x7fff)^0x3b9a)));
-}
+uint32_t rosterRecord(Runtime *rt,uint32_t slot){return decomp::PartyRecord::roster(rt,slot).at;}
+int characterId(Runtime *rt,uint32_t record){return decomp::PartyRecord(rt,record).id();}
 // The field portraits (FIS 0x30327076, 64x64) by character id. Each sits in its character's own disc file (2085..2137);
 // the table is measured (2026-12-16): a battle with the party made of copies of one character (VP2S_CHEAT_COPY) reads
 // exactly that character's file (VP2S_BOZO_TRACE_DISC), and the file holds the portrait. Every einherjar (--join) and
@@ -163,27 +159,24 @@ void addWorldPart(){
             if(coopWorld.menu.magic==kMenuMagic)std::memset(m,0,sizeof(MenuArea));else coopWorld.menu={};}}});
 }
 namespace {
-uint32_t leader(Runtime *rt){
-    uint32_t field,object;
-    if(!word(rt,kGhostLeader,field) || field<0x100000 || field>=0x2000000 || !word(rt,field+0x18,object) || object<0x100000 || object>=0x2000000-0xac)return 0;
-    return object;
-}
+uint32_t leader(Runtime *rt){return decomp::FieldManager::of(rt).leader().at;}
 // The player is in control on the field: the field's camera follows the leader (manager [48e048] + 14, its +a0 bit
 // 0x40, as the game rate reads it, native_frame.cpp). An event's camera does not: the ghosts wait out of sight then,
 // and each guest watches the host's view. From RAM alone: every machine decides alike.
 bool inControl(Runtime *rt){
-    uint32_t code,manager,camera,flags;
-    return word(rt,0x3d4f80,code) && code==0xa0e300dfu && word(rt,0x48e048,manager) && manager>=0x100000 && manager<0x2000000 &&
-           word(rt,manager+0x14,camera) && camera>=0x100000 && camera<0x2000000 && word(rt,camera+0xa0,flags) && (flags&0x40u);
+    uint32_t code;if(!word(rt,0x3d4f80,code) || code!=0xa0e300dfu)return false;   // mod003 (the field engine) resident
+    const auto camera=decomp::FieldManager::of(rt).camera();
+    return camera && camera.followsLeader();
 }
 bool position(Runtime *rt,uint32_t object,float (&p)[3]){
-    const auto *at=rt->memory.hostPointer(object+0xa0,12);if(!at)return false;std::memcpy(p,at,12);
+    const decomp::FieldObject o(rt,object);if(!o)return false;
+    const auto q=o.position();p[0]=q.x;p[1]=q.y;p[2]=q.z;
     return std::isfinite(p[0]) && std::isfinite(p[1]) && std::isfinite(p[2]);
 }
 // The camera's axes in world space: the rows of its view matrix (row-major, as every game matrix: p' = M p).
 bool cameraAxes(Runtime *rt,float (&right)[3],float (&up)[3],float (&forward)[3],float (&eye)[3]){
-    uint32_t camera;if(!word(rt,kFieldCamera,camera) || camera<0x100000 || camera>=0x2000000-0x330)return false;
-    float m[16];const auto *at=rt->memory.hostPointer(camera+0x2f0,64);if(!at)return false;std::memcpy(m,at,64);
+    const auto camera=decomp::FieldCamera::of(rt);if(!camera)return false;
+    float m[16];{const auto v=camera.view();std::memcpy(m,v.data(),64);}
     for(float v:m)if(!std::isfinite(v))return false;
     for(int i=0;i<3;++i){right[i]=m[i];up[i]=-m[4+i];forward[i]=m[8+i];}   // rows; view y points down the screen
     for(int j=0;j<3;++j)eye[j]=-(m[j]*m[3]+m[4+j]*m[7]+m[8+j]*m[11]);   // the camera's position: -R^T t
@@ -192,11 +185,10 @@ bool cameraAxes(Runtime *rt,float (&right)[3],float (&up)[3],float (&forward)[3]
 // Where the screen's left and right edges cross the leader's depth and height, in the world: the field camera's view
 // (+2f0, row-major), its screen matrix (+330, row-major: x, y, z, w rows) and viewport (+260: the left edge in GS x).
 bool screenEdges(Runtime *rt,const float (&at)[3],float (&edges)[2][3]){
-    uint32_t camera;if(!word(rt,kFieldCamera,camera) || camera<0x100000 || camera>=0x2000000-0x400)return false;
+    const auto camera=decomp::FieldCamera::of(rt);if(!camera)return false;
     float m[16],sc[16],vp[4];
-    const auto *a=rt->memory.hostPointer(camera+0x2f0,64),*b=rt->memory.hostPointer(camera+0x330,64),*c=rt->memory.hostPointer(camera+0x260,16);
-    if(!a || !b || !c)return false;
-    std::memcpy(m,a,64);std::memcpy(sc,b,64);std::memcpy(vp,c,16);
+    {const auto a=camera.view(),b=camera.matrix(decomp::FieldCamera::kProjection);const auto c=camera.get<std::array<float,4>>(decomp::FieldCamera::kEye);
+     std::memcpy(m,a.data(),64);std::memcpy(sc,b.data(),64);std::memcpy(vp,c.data(),16);}
     float v[3];for(int r=0;r<3;++r)v[r]=m[4*r]*at[0]+m[4*r+1]*at[1]+m[4*r+2]*at[2]+m[4*r+3];
     for(int k=0;k<2;++k){
         const float x=k?4096.f-vp[0]:vp[0];
@@ -439,14 +431,10 @@ void offsetFrom(Runtime *rt,const GhostArea &g,int index,const float (&at)[3],fl
 std::array<std::optional<std::array<float,3>>,4> battleOffsets(Runtime *rt){
     std::array<std::optional<std::array<float,3>>,4> out;
     const int n=players();const uint32_t b=battle(rt);if(n<2 || !b)return out;
-    uint32_t units[4]={};int members=0;
-    for(uint32_t i=0;i<4;++i){if(!word(rt,b+kBattlePartyUnits+4*i,units[i]) || units[i]<0x100000 || units[i]>=0x2000000)break;++members;}
+    uint32_t units[4]={};const int members=partyUnits(rt,b,units);
     if(!members)return out;
-    uint32_t control=0,leaderId=0,lead=units[0];
-    if(word(rt,0x36d880,control) && word(rt,control+0x70,leaderId))
-        for(int i=0;i<members;++i){uint32_t id;if(word(rt,units[i]+0x2f8,id) && id==leaderId){lead=units[i];break;}}
-    const auto at=[&](uint32_t unit,float (&p)[3]){const auto *q=rt->memory.hostPointer(unit+0x150,12);if(!q)return false;std::memcpy(p,q,12);
-        return std::isfinite(p[0]) && std::isfinite(p[1]) && std::isfinite(p[2]);};
+    const uint32_t lead=leaderUnit(rt,units,members);
+    const auto at=[&](uint32_t unit,float (&p)[3]){return unitPosition(rt,unit,p);};
     float l[3];if(!at(lead,l))return out;
     const auto owners=partyOwners(n,members);
     for(int p=1;p<n && p<4;++p){
@@ -467,14 +455,10 @@ struct BattleSide{float leader[3],centre[3],enemy[3],view[16];bool following=fal
 std::optional<BattleSide> battleSide(Runtime *rt,int player){
     if(!rt || player<1 || player>3 || players()<=player)return std::nullopt;
     const uint32_t b=battle(rt);if(!b)return std::nullopt;
-    const auto at=[&](uint32_t unit,float (&p)[3]){const auto *q=rt->memory.hostPointer(unit+0x150,12);if(!q)return false;std::memcpy(p,q,12);
-        return std::isfinite(p[0]) && std::isfinite(p[1]) && std::isfinite(p[2]);};
-    uint32_t units[4]={};int members=0;
-    for(uint32_t i=0;i<4;++i){if(!word(rt,b+kBattlePartyUnits+4*i,units[i]) || units[i]<0x100000 || units[i]>=0x2000000)break;++members;}
+    const auto at=[&](uint32_t unit,float (&p)[3]){return unitPosition(rt,unit,p);};
+    uint32_t units[4]={};const int members=partyUnits(rt,b,units);
     if(!members)return std::nullopt;
-    uint32_t control=0,leaderId=0,lead=units[0];
-    if(word(rt,0x36d880,control) && word(rt,control+0x70,leaderId))
-        for(int i=0;i<members;++i){uint32_t id;if(word(rt,units[i]+0x2f8,id) && id==leaderId){lead=units[i];break;}}
+    const uint32_t lead=leaderUnit(rt,units,members);
     BattleSide s{};if(!at(lead,s.leader))return std::nullopt;
     const auto owners=partyOwners(players(),members);int count=0;float sum[3]={0,0,0};
     for(int i=0;i<members;++i){float q[3];if(owners[size_t(i)]==player && at(units[i],q)){for(int k=0;k<3;++k)sum[k]+=q[k];++count;}}
@@ -483,11 +467,11 @@ std::optional<BattleSide> battleSide(Runtime *rt,int player){
     // Enemies: the battle's units from +44 (12 slots); the one nearest the player's characters.
     float best=0;
     for(uint32_t i=0;i<12;++i){uint32_t u;float q[3];
-        if(!word(rt,b+0x44+4*i,u) || u<0x100000 || u>=0x2000000 || !at(u,q))continue;
+        u=decomp::Battle(rt,b).enemyUnit(i).at;if(!u || !at(u,q))continue;
         const float dx=q[0]-s.centre[0],dz=q[2]-s.centre[2],d=dx*dx+dz*dz;
         if(!s.hasEnemy || d<best){best=d;std::memcpy(s.enemy,q,12);s.hasEnemy=true;}}
-    uint32_t camera;if(!word(rt,kFieldCamera,camera) || camera<0x100000 || camera>=0x2000000-0x330)return std::nullopt;
-    const auto *v=rt->memory.hostPointer(camera+0x2f0,64);if(!v)return std::nullopt;std::memcpy(s.view,v,64);
+    const auto camera=decomp::FieldCamera::of(rt);if(!camera)return std::nullopt;
+    {const auto v=camera.view();std::memcpy(s.view,v.data(),64);}
     for(float f:s.view)if(!std::isfinite(f))return std::nullopt;
     float eye[3],fwd[3];for(int j=0;j<3;++j){eye[j]=-(s.view[j]*s.view[3]+s.view[4+j]*s.view[7]+s.view[8+j]*s.view[11]);fwd[j]=s.view[8+j];}
     float d[3];for(int k=0;k<3;++k)d[k]=s.leader[k]-eye[k];

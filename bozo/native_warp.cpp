@@ -1,4 +1,6 @@
 #include "native_warp.h"
+#include "decomp/field.h"
+#include "decomp/script.h"
 #include "native_env.h"
 #include "native_cast.h"
 #include "native_cheats.h"
@@ -138,9 +140,9 @@ void moveLeaderToZone(R5900Context *c,Runtime *rt,int32_t id){
     auto &m=rt->memory;
     const auto word=[&](uint32_t at){const auto *p=m.hostPointer(at,4);if(!p)throw std::runtime_error("native zone teleport outside RAM");uint32_t v;std::memcpy(&v,p,4);return v;};
     const auto real=[&](uint32_t at){const uint32_t v=word(at);float f;std::memcpy(&f,&v,4);return f;};
-    const uint32_t manager=word(0x48e048);
-    if(!manager || word(manager+0x28)!=c->r[16].uw[0])return;   // another interpreter: wait for the map's own
-    const uint32_t leader=word(manager+0x18),ring=word(manager+0x2c);
+    const uint32_t manager=word(decomp::FieldManager::kPointer);
+    if(!manager || word(manager+decomp::FieldManager::kInterpreter)!=c->r[16].uw[0])return;   // another interpreter: wait for the map's own
+    const uint32_t leader=word(manager+decomp::FieldManager::kLeader),ring=word(manager+decomp::FieldManager::kZones);
     if(!leader || !ring)throw std::runtime_error("native zone teleport: the field has no leader or zone list");
     std::string seen;uint32_t zone=0;
     for(uint32_t z=word(ring+8),n=0;z!=ring;z=word(z+8)){
@@ -162,9 +164,9 @@ void moveLeaderToZone(R5900Context *c,Runtime *rt,int32_t id){
 void moveLeaderTo(R5900Context *c,Runtime *rt,const std::array<float,3> &to){
     auto &m=rt->memory;
     const auto word=[&](uint32_t at){const auto *p=m.hostPointer(at,4);if(!p)throw std::runtime_error("native move outside RAM");uint32_t v;std::memcpy(&v,p,4);return v;};
-    const uint32_t manager=word(0x48e048);
-    if(!manager || word(manager+0x28)!=c->r[16].uw[0])return;   // the map interpreter's step only
-    const uint32_t leader=word(manager+0x18);if(!leader)throw std::runtime_error("native move: the field has no leader");
+    const uint32_t manager=word(decomp::FieldManager::kPointer);
+    if(!manager || word(manager+decomp::FieldManager::kInterpreter)!=c->r[16].uw[0])return;   // the map interpreter's step only
+    const uint32_t leader=word(manager+decomp::FieldManager::kLeader);if(!leader)throw std::runtime_error("native move: the field has no leader");
     {std::lock_guard lock(requests);movePending.reset();}
     for(unsigned i=0;i<3;++i)std::memcpy(m.hostPointer(leader+0xa0+4*i,4),&to[i],4);
     std::fprintf(stderr,"[vp2s:move] leader %x moved to (%.0f,%.0f,%.0f)\n",leader,to[0],to[1],to[2]);
@@ -269,8 +271,7 @@ std::optional<bool> nativeWarpInstruction(R5900Context *c,Runtime *rt,uint32_t p
     // warp, so an arrival gated on the story (common script area 61 reads 259a) runs. The bits live in the save block
     // whose id is 3 in the table at 1d3690 (16 pointers, ids at +40), at +4 + n / 8 (3ed6a0's 2000-4fff case).
     if(const char *list=VP2S_ENV("VP2S_BOZO_WARP_FLAGS")){
-        uint32_t block=0;
-        for(unsigned i=0;i<16;++i){uint32_t id,p;std::memcpy(&id,rt->memory.hostPointer(0x1d3690+0x40+4*i,4),4);std::memcpy(&p,rt->memory.hostPointer(0x1d3690+4*i,4),4);if(id==3)block=p;}
+        const uint32_t block=decomp::blockWithId(rt,decomp::kStoryBlock);
         if(!block)throw std::runtime_error("native warp flags: no story flag block (id 3) at 1d3690");
         for(const char *s=list;*s;){char *end;const auto flag=uint32_t(std::strtoul(s,&end,16));if(end==s)break;
             if(flag<0x2000 || flag>0x4fff)throw std::runtime_error("native warp flags: outside 2000..4fff");
@@ -281,8 +282,7 @@ std::optional<bool> nativeWarpInstruction(R5900Context *c,Runtime *rt,uint32_t p
     // block, below 0x600: flags and story variables) with the warp, to replay a later story point from an earlier save
     // (PCSX2 parity: tools/pcsx2_warp_pnach.py takes the same list in STORY).
     if(const char *list=VP2S_ENV("VP2S_BOZO_WARP_STORY")){
-        uint32_t block=0;
-        for(unsigned i=0;i<16;++i){uint32_t id,p;std::memcpy(&id,rt->memory.hostPointer(0x1d3690+0x40+4*i,4),4);std::memcpy(&p,rt->memory.hostPointer(0x1d3690+4*i,4),4);if(id==3)block=p;}
+        const uint32_t block=decomp::blockWithId(rt,decomp::kStoryBlock);
         if(!block)throw std::runtime_error("native warp story: no story block (id 3) at 1d3690");
         unsigned count=0;
         for(const char *s=list;*s;){char *end;const auto offset=uint32_t(std::strtoul(s,&end,16));

@@ -1,4 +1,6 @@
 #include "native_cheats.h"
+#include "decomp/battle.h"
+#include "decomp/game_data.h"
 #include "native_env.h"
 #include "native_camp_cheats.h"
 #include "native_frame.h"
@@ -165,63 +167,62 @@ NativeCheats &nativeCheats(){
 namespace {
 bool readWord(Runtime *rt,uint32_t at,uint32_t &v){const auto *p=rt->memory.hostPointer(at,4);if(!p || at<0x100000 || at>0x1fffffc)return false;std::memcpy(&v,p,4);return true;}
 void writeWord(Runtime *rt,uint32_t at,uint32_t v){if(auto *p=rt->memory.hostPointer(at,4))std::memcpy(p,&v,4);}
-// HP checksum +18 = +1c ^ ((+10 + 0x1d9) ^ (+08 + +0c)): what the game's HP setter writes after +10.
-uint32_t hpChecksum(uint32_t base,uint32_t maxHp,uint32_t hp,uint32_t salt){return salt^((hp+0x1d9)^(base+maxHp));}
+using decomp::PartyRecord;
+// HP checksum +18 (decomp/game_data.h): what the game's HP setter writes after +10.
+uint32_t hpChecksum(uint32_t base,uint32_t maxHp,uint32_t hp,uint32_t salt){return PartyRecord::hpChecksum(base,maxHp,hp,salt);}
+// A party member's record (party kind) whose HP checksum holds: its raw base, max and HP words and its salt.
+struct HpWords{uint32_t base,maxHp,hp,salt;};
+std::optional<HpWords> consistentMember(Runtime *rt,uint32_t record,bool requireAlive){
+    const PartyRecord r(rt,record);
+    if(!r || !r.partyMember())return std::nullopt;
+    const HpWords w{r.word(PartyRecord::kBaseMaxHp),r.word(PartyRecord::kMaxHp),r.word(PartyRecord::kHp),r.salt()};
+    if(!r.hpConsistent())return std::nullopt;   // not a consistent record: leave it to the game
+    if(requireAlive && (r.flags()&PartyRecord::kFallen))return std::nullopt;   // fallen: no revival under the battle's feet
+    return w;
+}
+void setHp(Runtime *rt,uint32_t record,uint32_t base,uint32_t maxHp,uint32_t hp,uint32_t salt){
+    const PartyRecord r(rt,record);
+    r.set(PartyRecord::kHp,hp);r.set(PartyRecord::kHpCheck,hpChecksum(base,maxHp,hp,salt));
+}
 // A live party member's record: party kind, valid HP checksum, not fallen (flag 0x20). Its HP becomes its
 // maximum, and the checksum is rewritten as the game rewrites it, so the anti-cheat checks still pass.
 void restoreHealth(Runtime *rt,uint32_t record){
-    uint32_t base,maxHp,hp,check,salt;const auto *kind=rt->memory.hostPointer(record+0x5a,1);const auto *flags=rt->memory.hostPointer(record+0x62,2);
-    if(!kind || !flags || ((*kind^party::kKindKey)&3)!=1)return;
-    if(!readWord(rt,record+0x8,base) || !readWord(rt,record+0xc,maxHp) || !readWord(rt,record+0x10,hp) || !readWord(rt,record+0x18,check) || !readWord(rt,record+0x1c,salt))return;
-    if(hpChecksum(base,maxHp,hp,salt)!=check)return;   // not a consistent record: leave it to the game
-    uint16_t f;std::memcpy(&f,flags,2);if((f^party::kFlagsKey)&0x20)return;   // fallen: no revival under the battle's feet
-    const uint32_t full=(maxHp^party::kMaxHpKey)^party::kHpKey;
-    if(full==hp)return;
-    writeWord(rt,record+0x10,full);writeWord(rt,record+0x18,hpChecksum(base,maxHp,full,salt));
+    const auto w=consistentMember(rt,record,true);if(!w)return;
+    const uint32_t full=(w->maxHp^PartyRecord::kMaxHpKey)^PartyRecord::kHpKey;
+    if(full==w->hp)return;
+    setHp(rt,record,w->base,w->maxHp,full,w->salt);
 }
 // Undying (test sweeps): a party battle record with flag 0x0002, 0x0800 (incapacitating statuses: battles 0x63, 0xcb)
 // or 0x0020 (fallen) loses them, under the flags checksum
 // +14 = +1c ^ (+04 ^ (+62 + +30)) (the raw +62 halfword), and its HP is back at its maximum under +18.
 void undie(Runtime *rt,uint32_t record){
-    const auto *kind=rt->memory.hostPointer(record+0x5a,1);auto *flags=rt->memory.hostPointer(record+0x62,2);
-    if(!kind || !flags || ((*kind^party::kKindKey)&3)!=1)return;
-    uint32_t exp,check,salt,extra,base,maxHp,hp,hpCheck;
-    if(!readWord(rt,record+4,exp) || !readWord(rt,record+0x14,check) || !readWord(rt,record+0x1c,salt) || !readWord(rt,record+0x30,extra) ||
-       !readWord(rt,record+0x8,base) || !readWord(rt,record+0xc,maxHp) || !readWord(rt,record+0x10,hp) || !readWord(rt,record+0x18,hpCheck))return;
-    uint16_t raw;std::memcpy(&raw,flags,2);
-    if((salt^(exp^(uint32_t(raw)+extra)))!=check || hpChecksum(base,maxHp,hp,salt)!=hpCheck)return;   // not consistent: leave it
-    const uint16_t f=raw^party::kFlagsKey;if(!(f&0x822))return;
-    const uint16_t cleared=uint16_t((f&~0x822)^party::kFlagsKey);std::memcpy(flags,&cleared,2);
-    writeWord(rt,record+0x14,salt^(exp^(uint32_t(cleared)+extra)));
-    const uint32_t full=(maxHp^party::kMaxHpKey)^party::kHpKey;writeWord(rt,record+0x10,full);writeWord(rt,record+0x18,hpChecksum(base,maxHp,full,salt));
+    const PartyRecord r(rt,record);
+    const auto w=consistentMember(rt,record,false);if(!w || !r.flagsConsistent())return;   // not consistent: leave it
+    const uint16_t f=r.flags();if(!(f&PartyRecord::kIncapacitated))return;
+    const uint16_t cleared=uint16_t((f&~PartyRecord::kIncapacitated)^PartyRecord::kFlagsKey);r.set(PartyRecord::kFlags,cleared);
+    r.set(PartyRecord::kFlagsCheck,PartyRecord::flagsChecksum(r.word(PartyRecord::kExp),cleared,r.word(PartyRecord::kFlagsExtra),w->salt));
+    setHp(rt,record,w->base,w->maxHp,(w->maxHp^PartyRecord::kMaxHpKey)^PartyRecord::kHpKey,w->salt);
 }
 // Strong party (test sweeps): a live party member's battle record gets base and max HP `value` and full HP, the +18
 // checksum rewritten over all three (it sums +08 and +0c).
 void strengthen(Runtime *rt,uint32_t record,uint32_t value){
-    uint32_t base,maxHp,hp,check,salt;const auto *kind=rt->memory.hostPointer(record+0x5a,1);const auto *flags=rt->memory.hostPointer(record+0x62,2);
-    if(!kind || !flags || ((*kind^party::kKindKey)&3)!=1)return;
-    if(!readWord(rt,record+0x8,base) || !readWord(rt,record+0xc,maxHp) || !readWord(rt,record+0x10,hp) || !readWord(rt,record+0x18,check) || !readWord(rt,record+0x1c,salt))return;
-    if(hpChecksum(base,maxHp,hp,salt)!=check)return;
-    uint16_t f;std::memcpy(&f,flags,2);if((f^party::kFlagsKey)&0x20)return;
-    const uint32_t b=value^party::kBaseMaxHpKey,m=value^party::kMaxHpKey,h=value^party::kHpKey;
-    if(b==base && m==maxHp && h==hp)return;
-    writeWord(rt,record+0x8,b);writeWord(rt,record+0xc,m);writeWord(rt,record+0x10,h);writeWord(rt,record+0x18,hpChecksum(b,m,h,salt));
+    const auto w=consistentMember(rt,record,true);if(!w)return;
+    const uint32_t b=value^PartyRecord::kBaseMaxHpKey,m=value^PartyRecord::kMaxHpKey,h=value^PartyRecord::kHpKey;
+    if(b==w->base && m==w->maxHp && h==w->hp)return;
+    const PartyRecord r(rt,record);r.set(PartyRecord::kBaseMaxHp,b);r.set(PartyRecord::kMaxHp,m);
+    setHp(rt,record,b,m,h,w->salt);
 }
 }
-// The party's general record (the game-data manager's [1d3690], 0x130 bytes): money at +6c (XOR kMoneyKey, at
-// most 99 999 999) under the record's hash at +18, seeded by +04 over bytes +24..+d5 (mod003 3d7a40, also its
-// check at 3d7a94): h = (byte << 8) + ((h * 0x343fd + 0x269ec3) >> 1).
-static uint32_t generalHash(Runtime *rt,uint32_t record){
-    uint32_t h;if(!readWord(rt,record+4,h))return 0;const auto *bytes=rt->memory.hostPointer(record+0x24,0xd6-0x24);if(!bytes)return 0;
-    for(unsigned i=0;i<0xd6-0x24;++i)h=(uint32_t(bytes[i])<<8)+((h*0x343fdu+0x269ec3u)>>1);
-    return h;
-}
+// The party's general record (decomp/game_data.h GeneralRecord): money under the record's hash.
 static void applyMoney(Runtime *rt){
-    auto &cheats=nativeCheats();uint32_t record,value,hash;
-    if(!readWord(rt,0x1d3690,record) || !readWord(rt,record+0x6c,value) || !readWord(rt,record+0x18,hash) || generalHash(rt,record)!=hash){cheats.money=-1;return;}
+    auto &cheats=nativeCheats();
+    const auto general=decomp::GeneralRecord::of(rt);
+    if(!general || general.computeHash()!=general.hash()){cheats.money=-1;return;}
+    uint32_t value=general.moneyRaw();
     auto wanted=takeRequest(cheats.setMoney,int64_t(-1));
     if(onlineSession())if(const auto camp=sessionCheats().setMoney.exchange(-1);camp>=0)wanted=camp;   // the camp page's, on every machine
-    if(wanted>=0){value=uint32_t(std::min<int64_t>(wanted,party::kMoneyMax))^party::kMoneyKey;writeWord(rt,record+0x6c,value);writeWord(rt,record+0x18,generalHash(rt,record));}
+    if(wanted>=0){value=uint32_t(std::min<int64_t>(wanted,party::kMoneyMax))^party::kMoneyKey;
+        general.set(decomp::GeneralRecord::kMoney,value);general.set(decomp::GeneralRecord::kHash,general.computeHash());}
     cheats.money=value^party::kMoneyKey;
 }
 // Items: a requested count written into the item's inventory slot (0 empties it), at most the item's own stack
@@ -426,13 +427,8 @@ std::optional<bool> nativeCheatSiteInstruction(R5900Context *c,Runtime *rt,uint3
     }
     return false;
 }
-// The scene's pointer to the running battle (class 16f7a0): its address in the scene, or 0 outside battle.
-static uint32_t battleSlot(Runtime *rt){
-    uint32_t scene,object,vtable;if(!readWord(rt,0x1d366c,scene) || scene<0x100000 || scene>=0x2000000)return 0;
-    for(uint32_t at=scene+party::kBattleSearchFrom;at<scene+party::kBattleSearchTo;at+=4)
-        if(readWord(rt,at,object) && object>=0x100000 && object<0x2000000 && readWord(rt,object,vtable) && vtable==party::kBattleClass)return at;
-    return 0;
-}
+// The scene's pointer to the running battle (decomp/battle.h): its address in the scene, or 0 outside battle.
+static uint32_t battleSlot(Runtime *rt){return decomp::Battle::sceneSlot(rt);}
 // Party copies (user 2026-12-15: "4 Alicias in the same battle party"). The battle party is roster records 0..3 and the
 // game's Party > Configure page swaps whole records, so a copy is a whole record copied into a free one: it carries its
 // own anti-cheat salts (+1c, +30) and checksums, so it is valid as it stands, and from then on it keeps its own HP, EXP,
@@ -440,18 +436,8 @@ static uint32_t battleSlot(Runtime *rt){
 // only the battle's duplicate check at mod028 3af1e8 stops on them (an endless loop at 3af1f8); everything the copies
 // share is what the game keys by character id (model, portrait, voice, Soul Crush data).
 namespace party {
-uint32_t rosterBase(Runtime *rt){
-    for(uint32_t i=0;i<16;++i){uint32_t id,first;
-        if(!readWord(rt,kBlockTable+0x40+4*i,id) || id!=kRosterBlock)continue;
-        if(!readWord(rt,kBlockTable+4*i,first) || first<0x100000 || first+kRecordSize*NativeCheats::kRoster>0x2000000)return 0;
-        return first;}
-    return 0;
-}
-int rosterId(Runtime *rt,uint32_t record){
-    uint32_t salt;const auto *p=rt->memory.hostPointer(record,2);if(!p || !readWord(rt,record+0x1c,salt))return 0;
-    int16_t raw;std::memcpy(&raw,p,2);
-    return int(uint16_t((uint16_t(raw)^kIdKey)^((salt&0x7fff)^kIdSaltKey)));
-}
+uint32_t rosterBase(Runtime *rt){return decomp::PartyRecord::rosterBase(rt);}
+int rosterId(Runtime *rt,uint32_t record){return std::max(decomp::PartyRecord(rt,record).id(),0);}
 static void swapRecords(Runtime *rt,uint32_t a,uint32_t b){
     auto *x=rt->memory.hostPointer(a,kRecordSize);auto *y=rt->memory.hostPointer(b,kRecordSize);
     if(!x || !y || a==b)return;

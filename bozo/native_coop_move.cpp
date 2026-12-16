@@ -5,6 +5,7 @@
 #include "native_cast.h"
 #include "native_cheats.h"
 #include "native_sticks.h"
+#include "decomp/battle.h"
 #include "bozo/ee/dispatcher.h"
 #include "bozo/runtime_api.h"
 #include <algorithm>
@@ -20,12 +21,13 @@ namespace coop {
 namespace {
 bool word(Runtime *rt,uint32_t at,uint32_t &v){
     const auto *p=rt->memory.hostPointer(at,4);if(!p || at<0x100000 || at>0x1fffffc)return false;std::memcpy(&v,p,4);return true;}
-// The scene's running battle (class 16f7a0), as native_coop.cpp finds it.
-uint32_t battle(Runtime *rt){
-    uint32_t scene,object,vtable;if(!word(rt,0x1d366c,scene) || scene<0x100000 || scene>=0x2000000)return 0;
-    for(uint32_t at=scene+0xc000;at<scene+0xd800;at+=4)
-        if(word(rt,at,object) && object>=0x100000 && object<0x2000000 && word(rt,object,vtable) && vtable==0x16f7a0)return object;
-    return 0;
+// The scene's running battle (decomp/battle.h), 0 outside battle.
+uint32_t battle(Runtime *rt){return decomp::Battle::running(rt).at;}
+// The battle's party units in formation order (up to the first empty slot): their count.
+int partyUnits(Runtime *rt,uint32_t b,uint32_t (&units)[4]){
+    const decomp::Battle battle(rt,b);const int members=battle.members();
+    for(int i=0;i<4;++i)units[i]=i<members?battle.partyUnit(uint32_t(i)).at:0;
+    return members;
 }
 }
 namespace {
@@ -42,13 +44,12 @@ std::optional<bool> nativeMoveInstruction(R5900Context *c,Runtime *rt,uint32_t p
         uint32_t w=0;if(!c || !rt || !word(rt,pc,w) || w!=0x00a0802du)return false;
         uint64_t state=c->r[5].ud[0];
         if(state==2 && players()>=2)if(const uint32_t b=battle(rt)){
-            uint32_t units[4]={};int members=0;
-            for(uint32_t i=0;i<4;++i){if(!word(rt,b+kBattlePartyUnits+4*i,units[i]) || units[i]<0x100000 || units[i]>=0x2000000)break;++members;}
+            uint32_t units[4]={};const int members=partyUnits(rt,b,units);
             const auto owners=partyOwners(players(),members);
             for(int i=0;i<members;++i)if(units[i]==c->r[4].uw[0] && owners[size_t(i)]){
                 // Kept as it is (a stick walk, 3, goes on); one already following stands.
-                const auto *now=rt->memory.hostPointer(c->r[4].uw[0]+0xb9,1);
-                state=now && *now!=2?*now:1;}}
+                const decomp::BattleUnit unit(rt,c->r[4].uw[0]);
+                state=unit && unit.state()!=decomp::BattleUnit::Follow?unit.state():decomp::BattleUnit::Stand;}}
         c->r[16].ud[0]=state;return true;
     }
     if(pc==kHideSite){
@@ -63,8 +64,7 @@ std::optional<bool> nativeMoveInstruction(R5900Context *c,Runtime *rt,uint32_t p
         if(static const bool trace=VP2S_ENV("VP2S_COOP_HIDE_TRACE");trace)
             std::fprintf(stderr,"[vp2s:coop] setVisible %x %u ra=%x\n",unit,c->r[5].uw[0]&0xff,ra);
         if(players()>=2 && ra==0x3e3860 && (c->r[5].uw[0]&0xff)==0)if(const uint32_t b=battle(rt))
-            for(uint32_t i=0;i<4;++i){uint32_t u=0;if(!word(rt,b+kBattlePartyUnits+4*i,u) || u<0x100000 || u>=0x2000000)break;
-                if(u==unit){c->r[5].ud[0]=1;break;}}
+            if(decomp::Battle(rt,b).formationIndex(unit)>=0)c->r[5].ud[0]=1;
         return true;
     }
     if(pc==kFadeSite){
@@ -76,8 +76,7 @@ std::optional<bool> nativeMoveInstruction(R5900Context *c,Runtime *rt,uint32_t p
         const uint32_t at=c->r[5].uw[0]+0xc;float alpha=0;
         if(const auto *p=rt->memory.hostPointer(at,4))std::memcpy(&alpha,p,4);else return false;
         if(players()>=2 && alpha<1.f)if(const uint32_t b=battle(rt)){
-            uint32_t units[4]={};int members=0;
-            for(uint32_t i=0;i<4;++i){if(!word(rt,b+kBattlePartyUnits+4*i,units[i]) || units[i]<0x100000 || units[i]>=0x2000000)break;++members;}
+            uint32_t units[4]={};const int members=partyUnits(rt,b,units);
             const auto owners=partyOwners(players(),members);
             for(int i=0;i<members;++i)if(units[i]==c->r[4].uw[0] && owners[size_t(i)]){
                 alpha=1.f;if(auto *p=rt->memory.hostPointer(at,4))std::memcpy(p,&alpha,4);}}
@@ -88,17 +87,16 @@ std::optional<bool> nativeMoveInstruction(R5900Context *c,Runtime *rt,uint32_t p
     uint32_t w=0;if(!word(rt,pc,w) || w!=0x27bdff80u)return false;   // another overlay's code
     const int n=players();if(n<2 || !padReader)return false;
     const uint32_t b=battle(rt);if(!b)return false;
-    uint32_t units[4]={};int members=0;
-    for(uint32_t i=0;i<4;++i){if(!word(rt,b+kBattlePartyUnits+4*i,units[i]) || units[i]<0x100000 || units[i]>=0x2000000)break;++members;}
+    uint32_t units[4]={};const int members=partyUnits(rt,b,units);
     const auto owners=partyOwners(n,members);
     // The battle's pad record (port 0) the stick step reads through 35eed0: +48 / +4c the left stick, as 11fa00 left it.
-    uint32_t control=0,record=0;if(!word(rt,0x36d880,control) || !word(rt,control+0x7c,record))return false;
-    auto *stick=rt->memory.hostPointer(record+0x48,8);uint32_t pad=0;if(!stick || !word(rt,0x35dda0,pad))return false;
-    const auto byteAt=[&](uint32_t at){const auto *p=rt->memory.hostPointer(at,1);return p?*p:uint8_t(0);};
-    const unsigned gameZone=byteAt(pad+0x2a6);
+    const auto control=decomp::BattleControl::of(rt);const auto config=decomp::PadConfig::of(rt);
+    uint32_t record=0;if(!control || !word(rt,control.at+decomp::BattleControl::kPadRecord,record))return false;
+    auto *stick=rt->memory.hostPointer(record+decomp::PadRecord::kLeftStick,8);if(!stick || !config)return false;
+    const unsigned gameZone=config.deadZone();
     const int chosenZone=onlineSession()?sessionSettings().deadZone:stickDeadZone();
     const unsigned zone=chosenZone==kStickDeadZoneGame?gameZone:unsigned(chosenZone*128+50)/100;
-    const auto axis=[&](uint8_t raw,unsigned a){return stickAxis(raw,int8_t(byteAt(pad+a+0x2ec)),gameZone,byteAt(pad+a+0x29e),zone);};
+    const auto axis=[&](uint8_t raw,unsigned a){return stickAxis(raw,config.axisCentre(a),gameZone,config.axisLimit(a),zone);};
     auto *d=nativeCast<bozo::ee::Dispatcher>(rt->services);
     if(!d)throw std::runtime_error("co-op move site has no dispatcher");
     int32_t saved[2];std::memcpy(saved,stick,8);
@@ -125,8 +123,7 @@ std::optional<bool> nativeMoveInstruction(R5900Context *c,Runtime *rt,uint32_t p
             if(call.pc!=0){std::memcpy(stick,saved,8);throw std::runtime_error(std::format("co-op move: {:x} did not return",target));}
             c->cycles=call.cycles;c->checkpoints=call.checkpoints;};
         // A unit already following when the session began stands (41e330 state 1; kFollowSite keeps it from following).
-        const auto *state=rt->memory.hostPointer(units[i]+0xb9,1);
-        if(state && *state==2)outcall(0x41e330,units[i],1);
+        if(decomp::BattleUnit(rt,units[i]).state()==decomp::BattleUnit::Follow)outcall(0x41e330,units[i],decomp::BattleUnit::Stand);
         // 39b400(control, unit): for a unit standing (state 1) or walking by stick (3), the stick's direction through the
         // battle camera; past half travel it walks (state 3), below it stops. One out-call on a copy of the context.
         outcall(0x39b400,c->r[4].ud[0],units[i]);

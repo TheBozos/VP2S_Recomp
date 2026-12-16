@@ -81,9 +81,14 @@ identical end RAM).
 bit"; "players attack two different sets of enemies"): a guest's battle camera owes nothing to the game's live camera
 (which follows the host's leader). The game's follow shot is taken once per battle (height, distance, pitch, lens); the
 guest's view is that shot moved to the centre of their own characters and turned to face the enemy nearest them, its
-facing taken again only when their characters move. The game's other shots (attacks, an enemy's turn) are shown as
-framed, faded in and out over 0.3 s. The guest's left stick turns with that camera (up walks toward their enemy).
-Checked: the host walking with the guest still gives 400+ identical guest views.
+facing taken again only when their characters move. The game's other shots (attacks, an enemy's turn) are shown, faded
+in and out over 0.3 s, only when aimed at one of the guest's characters (the party member nearest the shot's line of
+sight); the host's attacks and the hits it takes leave the guest's view as it was. The height follows only a walk (a
+character thrown up by a hit lifts nothing). The guest's left stick turns with that camera (up walks toward their enemy).
+Checked: the host walking with the guest still gives 400+ identical guest views; the host attacking with the guest idle,
+one view through every shot (until a hit pushes the guest's own character).
+The party panel (class 16efb0) fades while the leader walks (38b640, per member +4c0): on a guest's screen it is drawn
+with its alphas from before the fade (native_battle_sprites.cpp keepPartyPanel), the RAM untouched.
 Guests' characters stand where their players leave them: the follow AI (41e330 asked for state 2 by the leash at
 41e238) never takes them (mod028 native 41e344), and the "other members fade out while the leader walks" alpha
 (489340's colour, native 48934c) stays 1 for them. Nothing in a co-op battle is culled by the host's view (the frustum

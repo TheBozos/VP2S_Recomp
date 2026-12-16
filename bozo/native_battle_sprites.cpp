@@ -2,6 +2,7 @@
 #include "native_env.h"
 #include "native_conditional_sites.h"
 #include "native_battle_sprites.h"
+#include "native_coop.h"
 #include "bozo/ee/dispatcher.h"
 #include "bozo/hash.h"
 #include "bozo/ops_fpu.h"
@@ -31,6 +32,28 @@ bool family(Runtime *rt,uint32_t object){const auto vt=value<uint32_t>(rt,object
     // then 3cd0c0 on itself.
     return flush==0x42d4c0 || ((flush==0x3cd0c0 || (flush==0x46dc40 && code(rt,0x46dc40,0x46dcb8,0x2e24d0f8aeeb9102ull))) && value<uint32_t>(rt,vt+0xa0)==0x3cd330);}
 // The build writer: +90 + 4 * +bb (42db50 at 42db74, 430340, 4d4790).
+// The party panel (class 16efb0: portraits, HP, AP) fades out while the leader walks: 38b640 steps each member's fade
+// (+4c0 + 0x20 * i, state +4c8: 1 out, 2 in) by 0.1 a frame, and its build writes the faded colours. In a co-op
+// battle the leader is the host's: a guest's panel would vanish with the host's walk (user 2026-12-16: "the battle UI
+// of the joined player look linked to the host"). On a guest's screen the panel is drawn with the alphas it had
+// before the fade. Drawing only: the game's RAM (the fade, its colours) stays the same on every machine.
+void keepPartyPanel(Runtime *rt,uint32_t object,std::vector<NativeUiSprite> &sprites){
+    if(coop::players()<2 || coop::localPlayer()==0 || value<uint32_t>(rt,object)!=0x16efb0)return;
+    float faded=1.f;for(uint32_t i=0;i<4;++i)faded=std::min(faded,value<float>(rt,object+0x4c0+0x20*i));
+    static uint32_t panel=0;static std::vector<std::pair<uint32_t,uint32_t>> lit;   // sprite, colour unfaded
+    if(panel!=object){panel=object;lit.clear();}
+    const auto key=[](const NativeUiSprite &s){return s.sprite;};
+    if(faded>=1.f){lit.clear();for(const auto &s:sprites)lit.emplace_back(key(s),s.colour);return;}
+    // The n-th sprite of a record and colour takes the n-th one's alpha (one record can hold many pictures).
+    for(size_t i=0;i<sprites.size();++i){auto &s=sprites[i];
+        const auto same=[&](uint32_t k,uint32_t c){return k==key(s) && (c&0xffffffu)==(s.colour&0xffffffu);};
+        size_t n=0;for(size_t j=0;j<i;++j)if(same(key(sprites[j]),sprites[j].colour))++n;
+        auto it=lit.begin();
+        for(;it!=lit.end();++it)if(same(it->first,it->second) && n--==0)break;
+        if(it==lit.end())continue;
+        const uint32_t a=it->second>>24;s.colour=(s.colour&0xffffffu)|a<<24;
+        if(s.gouraud)for(auto &cc:s.cornerColours)cc=(cc&0xffffffu)|a<<24;}
+}
 uint32_t buildWriter(Runtime *rt,uint32_t object){return value<uint32_t>(rt,object+0x90+4u*value<uint8_t>(rt,object+0xbb));}
 }
 std::array<float,4> nativeBattleSpriteTexels(const std::array<uint16_t,4> &texels){
@@ -882,9 +905,12 @@ std::optional<bool> nativeBattleSpriteInstruction(R5900Context *c,Runtime *rt,ui
            (pc==0x42d4f0 && !code(rt,0x42d4c0,0x42d500,0xd1f5f3664cbc85a7ull)))
             throw std::runtime_error("native battle sprite flush differs from the USA submit");
         auto *textures=vp2s::nativeCast<TextureOwner>(&d->host());if(!textures)throw std::runtime_error("native battle sprites require a texture owner");
-        const auto build=sprites.flush(rt,sp,object,value<uint32_t>(rt,c->r[2].uw[0]+0x90),
+        auto build=sprites.flush(rt,sp,object,value<uint32_t>(rt,c->r[2].uw[0]+0x90),
             [&](uint32_t pixels,uint32_t palette){return textures->nativeTextures().blockImage(pixels,palette);});
+        keepPartyPanel(rt,object,build.sprites);
         try{owner->drawNativeBattleSprites(build);}catch(...){sprites.cancel(sp);throw;}
+        if(static const bool hud=VP2S_ENV("VP2S_COOP_HUD_TRACE");hud){std::string alphas;for(size_t i=0;i<build.sprites.size() && i<6;++i)alphas+=std::format(" {:08x}",build.sprites[i].colour);
+            std::fprintf(stderr,"[vp2s:hud] object=%x class=%x sprites=%zu colour%s\n",object,value<uint32_t>(rt,object),build.sprites.size(),alphas.c_str());}
         static unsigned traced=0;
         if(VP2S_ENV("VP2S_BOZO_TRACE_QUEUES") && ++traced<=64)
             std::fprintf(stderr,"[vp2s:battle] native sprites object=%x sprites=%zu textures=%u\n",object,build.sprites.size(),unsigned(build.textures.size()));

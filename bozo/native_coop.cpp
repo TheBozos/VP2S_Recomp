@@ -429,7 +429,9 @@ float yawOf(float x,float z){return std::atan2(x,z);}
 float wrapAngle(float a){while(a>3.14159265f)a-=6.2831853f;while(a<-3.14159265f)a+=6.2831853f;return a;}
 // One player's side of a battle shot, from guest RAM alone (every machine alike): the leader, the centre of the player's
 // characters, the enemy nearest that centre, the game camera's view (+2f0) and whether it is the follow shot.
-struct BattleSide{float leader[3],centre[3],enemy[3],view[16];bool following=false,hasEnemy=false;};
+struct BattleSide{float leader[3],centre[3],enemy[3],view[16];bool following=false,hasEnemy=false,shotIsMine=false;
+    // The player's own camera stands (battleView, battleStick) unless the game's shot frames one of their characters.
+    bool own()const{return following || !shotIsMine;}};
 std::optional<BattleSide> battleSide(Runtime *rt,int player){
     if(!rt || player<1 || player>3 || players()<=player)return std::nullopt;
     const uint32_t b=battle(rt);if(!b)return std::nullopt;
@@ -463,6 +465,16 @@ std::optional<BattleSide> battleSide(Runtime *rt,int player){
     // its walk) and near (the follow shot keeps about 410; battle 0x18's rhino turn sees the leader at 2100, along its
     // line): the attack and enemy-turn shots stay as the game frames them.
     s.following=along>0 && along<800.f && std::sqrt(side)<0.6f*along;
+    // Any other shot (an attack, an enemy's turn) is aimed at someone: the party member nearest its line of sight, in
+    // front of it. A guest sees the shot only when that member is theirs (user 2026-12-16: the guest's camera looked at
+    // the host's character when it attacked or was attacked).
+    float nearest=0;bool any=false;
+    for(int i=0;i<members;++i){float q[3];if(!at(units[i],q))continue;
+        float e[3];for(int k=0;k<3;++k)e[k]=q[k]-eye[k];
+        const float l=e[0]*fwd[0]+e[1]*fwd[1]+e[2]*fwd[2];if(l<=0)continue;
+        float w2=0;for(int k=0;k<3;++k){const float w=e[k]-l*fwd[k];w2+=w*w;}
+        const float off=std::sqrt(w2)/l;
+        if(!any || off<nearest){nearest=off;any=true;s.shotIsMine=owners[size_t(i)]==player;}}
     return s;
 }
 }
@@ -482,7 +494,7 @@ std::optional<std::array<float,2>> battleStick(Runtime *rt,int player,float x,fl
     // The game turns a stick into a walk through its camera (39b400); the guest's own camera faces their enemy from
     // behind their characters (battleView): the stick turns from the game's facing to that one, so up walks toward the
     // enemy. From RAM alone (the follow shot only): every machine alike.
-    const auto s=battleSide(rt,player);if(!s || !s->following || !s->hasEnemy)return std::nullopt;
+    const auto s=battleSide(rt,player);if(!s || !s->own() || !s->hasEnemy)return std::nullopt;
     const float t=wrapAngle(yawOf(s->enemy[0]-s->centre[0],s->enemy[2]-s->centre[2])-yawOf(s->view[8],s->view[10]));
     // Right is +-90 degrees from forward in yaw (the view's rows 0 and 2): its sign decides the stick's turn.
     const float sigma=wrapAngle(yawOf(s->view[0],s->view[2])-yawOf(s->view[8],s->view[10]))>0?1.f:-1.f;
@@ -495,26 +507,27 @@ bool battleView(Runtime *rt,float (&view)[16]){
     // change one bit"): nothing of the game's live camera, which follows the host's leader. The game's follow shot is
     // taken once per battle (its height, distance, pitch and lens: M0 seeing the leader at P0); the guest's view is
     // that shot moved to the centre of their characters and turned to face the enemy nearest them. Its facing changes
-    // only when their characters move. The game's other shots (attacks, an enemy's turn) are shown as framed, eased in
-    // and out. Drawing only.
-    static float share=0,turn=0,centre[3],aim=0,moved[3],m0[16],p0[3];static uint32_t primed=0;
+    // only when their characters move. The game's other shots (attacks, an enemy's turn) are shown, eased in and out,
+    // only when they frame one of the guest's characters. Drawing only.
+    static float share=0,turn=0,centre[3],aim=0,moved[3],ground=0,m0[16],p0[3];static uint32_t primed=0;
     static auto last=std::chrono::steady_clock::now();
     const auto now=std::chrono::steady_clock::now();const float dt=std::min(0.1f,std::chrono::duration<float>(now-last).count());last=now;
     const auto s=battleSide(rt,me);const uint32_t b=s?battle(rt):0;
     if(!s || !s->hasEnemy){share=0;primed=0;return false;}
     // Linear over 0.3 s: it reaches 1 exactly (an eased share never did: 1% of the host's camera stayed in).
-    share=std::clamp(share+(s->following?dt:-dt)/0.3f,0.f,1.f);
+    share=std::clamp(share+(s->own()?dt:-dt)/0.3f,0.f,1.f);
     if(primed!=b){
         if(!s->following){share=0;return false;}
         std::memcpy(m0,view,64);std::memcpy(p0,s->leader,12);std::memcpy(centre,s->centre,12);std::memcpy(moved,s->centre,12);
-        aim=yawOf(s->enemy[0]-s->centre[0],s->enemy[2]-s->centre[2]);turn=aim;primed=b;}
+        aim=yawOf(s->enemy[0]-s->centre[0],s->enemy[2]-s->centre[2]);turn=aim;ground=s->centre[1];primed=b;}
     if(share<=0.f)return false;
-    // The facing: toward the enemy nearest the guest's characters, taken again once they have moved (an enemy's or the
-    // host's walk alone turns nothing).
-    {float d=0;for(int k=0;k<3;++k){const float v=s->centre[k]-moved[k];d+=v*v;}
-     if(d>20.f*20.f){aim=yawOf(s->enemy[0]-s->centre[0],s->enemy[2]-s->centre[2]);std::memcpy(moved,s->centre,12);}}
+    // The facing: toward the enemy nearest the guest's characters, taken again once they have walked (an enemy's or the
+    // host's walk alone turns nothing). Their height too: a character thrown up by a hit lifts nothing.
+    {const float dx=s->centre[0]-moved[0],dz=s->centre[2]-moved[2];
+     if(dx*dx+dz*dz>20.f*20.f){aim=yawOf(s->enemy[0]-s->centre[0],s->enemy[2]-s->centre[2]);ground=s->centre[1];std::memcpy(moved,s->centre,12);}}
     const float quick=1.f-std::exp(-dt*8.f),turning=1.f-std::exp(-dt*3.f);
-    for(int k=0;k<3;++k){centre[k]+=(s->centre[k]-centre[k])*quick;if(std::abs(s->centre[k]-centre[k])<0.01f)centre[k]=s->centre[k];}
+    const float target[3]={s->centre[0],ground,s->centre[2]};
+    for(int k=0;k<3;++k){centre[k]+=(target[k]-centre[k])*quick;if(std::abs(target[k]-centre[k])<0.01f)centre[k]=target[k];}
     turn+=wrapAngle(aim-turn)*turning;if(std::abs(wrapAngle(aim-turn))<1e-4f)turn=aim;
     // M = M0 T(P0) Rot(-a) T(-C): the guest's characters (C) where the shot saw the leader (P0), its facing turned by a
     // from the shot's own (f0) to the guest's.
@@ -525,13 +538,15 @@ bool battleView(Runtime *rt,float (&view)[16]){
     for(int r=0;r<4;++r){
         for(int j=0;j<3;++j)mine[4*r+j]=m0[4*r]*rot[j]+m0[4*r+1]*rot[3+j]+m0[4*r+2]*rot[6+j];
         mine[4*r+3]=m0[4*r]*(p0[0]-rc[0])+m0[4*r+1]*(p0[1]-rc[1])+m0[4*r+2]*(p0[2]-rc[2])+m0[4*r+3];}
-    float out[16];for(int i=0;i<16;++i)out[i]=view[i]+share*(mine[i]-view[i]);
+    // At full share exactly the guest's own view: view + 1 * (mine - view) rounds, and the host's camera stayed in the
+    // last bits.
+    float out[16];for(int i=0;i<16;++i)out[i]=share>=1.f?mine[i]:view[i]+share*(mine[i]-view[i]);
     for(float f:out)if(!std::isfinite(f))return false;
     if(static const bool trace=VP2S_ENV("VP2S_COOP_CAM_TRACE");trace){
         uint64_t h=1469598103934665603ull;for(float f:out){uint32_t u;std::memcpy(&u,&f,4);h=(h^u)*1099511628211ull;}
         const auto row=[&](int r){return out[4*r]*s->centre[0]+out[4*r+1]*s->centre[1]+out[4*r+2]*s->centre[2]+out[4*r+3];};
-        std::fprintf(stderr,"[vp2s:coop] battle view %016llx: guests on screen at %.3f %.3f, facing %.0f deg, share %.2f, following %d\n",
-                     (unsigned long long)h,row(0)/row(2),row(1)/row(2),turn*57.3f,share,int(s->following));
+        std::fprintf(stderr,"[vp2s:coop] battle view %016llx: guests on screen at %.3f %.3f, facing %.0f deg, share %.2f, following %d, shot mine %d\n",
+                     (unsigned long long)h,row(0)/row(2),row(1)/row(2),turn*57.3f,share,int(s->following),int(s->shotIsMine));
         if(VP2S_ENV("VP2S_COOP_CAM_UNITS"))for(uint32_t i=0;i<5;++i){uint32_t u;float q[3];
             if(!word(rt,b+kBattlePartyUnits+4*i,u) || u<0x100000 || u>=0x2000000)continue;
             if(const auto *hp=rt->memory.hostPointer(u+0x150,12))std::memcpy(q,hp,12);else continue;

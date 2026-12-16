@@ -80,6 +80,22 @@ std::array<uint16_t,4> ownedButtons(){
     owned[0]=0;   // the host's own buttons stay as they are
     return owned;
 }
+std::array<int8_t,4> buttonPlayers(){
+    std::array<int8_t,4> out{-1,-1,-1,-1};
+    const int n=players();Runtime *rt=memory.load();
+    if(n<2 || !rt)return out;
+    const uint32_t b=battle(rt);if(!b)return out;
+    int members=0;
+    for(uint32_t i=0;i<4;++i){uint32_t unit;if(!word(rt,b+kBattlePartyUnits+4*i,unit) || unit<0x100000 || unit>=0x2000000)break;++members;}
+    const auto owners=partyOwners(n,members);
+    for(uint32_t i=0;i<uint32_t(members);++i){
+        uint32_t unit;if(!word(rt,b+kBattlePartyUnits+4*i,unit))continue;
+        const auto *at=rt->memory.hostPointer(unit+kUnitButtons,2);if(!at)continue;
+        uint16_t buttons;std::memcpy(&buttons,at,2);buttons=uint16_t((buttons^kUnitButtonsKey)&0xf000);
+        for(int k=0;k<4;++k)if(buttons&(0x1000u<<k))out[size_t(k)]=int8_t(owners[i]);
+    }
+    return out;
+}
 
 namespace {
 // The roster (block id 2 of the block table 0x1d3690; 36 records of 0x140): the battle party is records 0..3.
@@ -126,6 +142,14 @@ uint32_t leader(Runtime *rt){
     uint32_t field,object;
     if(!word(rt,kGhostLeader,field) || field<0x100000 || field>=0x2000000 || !word(rt,field+0x18,object) || object<0x100000 || object>=0x2000000-0xac)return 0;
     return object;
+}
+// The player is in control on the field: the field's camera follows the leader (manager [48e048] + 14, its +a0 bit
+// 0x40, as the game rate reads it, native_frame.cpp). An event's camera does not: the ghosts wait out of sight then,
+// and each guest watches the host's view. From RAM alone: every machine decides alike.
+bool inControl(Runtime *rt){
+    uint32_t code,manager,camera,flags;
+    return word(rt,0x3d4f80,code) && code==0xa0e300dfu && word(rt,0x48e048,manager) && manager>=0x100000 && manager<0x2000000 &&
+           word(rt,manager+0x14,camera) && camera>=0x100000 && camera<0x2000000 && word(rt,camera+0xa0,flags) && (flags&0x40u);
 }
 bool position(Runtime *rt,uint32_t object,float (&p)[3]){
     const auto *at=rt->memory.hostPointer(object+0xa0,12);if(!at)return false;std::memcpy(p,at,12);
@@ -202,6 +226,7 @@ void stepGhostsWith(Runtime *rt,const bozo::libs::PadInputState (&pads)[4],const
     const uint32_t who=leader(rt);float at[3];
     if(!who || battle(rt) || !position(rt,who,at))return;   // the ghosts wait (kept) until the field is back
     if(openCamp(rt))return;   // and while a camp menu is open (a guest's stick drives the menu then)
+    if(!inControl(rt))return;   // and through an event
     float right[3],up[3],forward[3],eye[3];const bool axes=cameraAxes(rt,right,up,forward,eye);
     const float s=(axes && up[1]<0)?-1.f:1.f;
     // Where the host's camera stands over floor (towns), each guest's camera (eye + ghost - leader) must too, or it
@@ -279,7 +304,7 @@ void stepGhostsWith(Runtime *rt,const bozo::libs::PadInputState (&pads)[4],const
 std::vector<Ghost> ghosts(Runtime *rt){
     std::vector<Ghost> out;
     const GhostArea *g=rt?area(rt):nullptr;const int n=players();
-    if(!g || n<2 || g->magic!=kGhostMagic || g->leader!=leader(rt) || battle(rt) || openCamp(rt))return out;   // not over a menu
+    if(!g || n<2 || g->magic!=kGhostMagic || g->leader!=leader(rt) || battle(rt) || openCamp(rt) || !inControl(rt))return out;   // not over a menu or an event
     for(int p=1;p<n && p<4;++p){const auto &r=g->ghost[p-1];if(r.active)out.push_back({p,r.x,r.y,r.z,portraitOf(rt,p)});}
     return out;
 }
@@ -377,7 +402,7 @@ void offsetFrom(Runtime *rt,const GhostArea &g,int index,const float (&at)[3],fl
 std::vector<std::array<float,3>> ghostOffsets(Runtime *rt){
     std::vector<std::array<float,3>> out;
     const GhostArea *g=rt?area(rt):nullptr;const int n=players();
-    if(!g || n<2 || g->magic!=kGhostMagic || g->leader!=leader(rt) || battle(rt))return out;
+    if(!g || n<2 || g->magic!=kGhostMagic || g->leader!=leader(rt) || battle(rt) || !inControl(rt))return out;
     float at[3];if(!position(rt,g->leader,at))return out;
     for(int p=1;p<n && p<4;++p){const auto &r=g->ghost[p-1];if(r.active){std::array<float,3> o;offsetFrom(rt,*g,p-1,at,o.data());out.push_back(o);}}
     return out;
@@ -385,7 +410,7 @@ std::vector<std::array<float,3>> ghostOffsets(Runtime *rt){
 bool viewOffset(Runtime *rt,float (&offset)[3]){
     const int me=localPlayer();if(me<1 || me>3)return false;
     const GhostArea *g=rt?area(rt):nullptr;
-    if(!g || players()<=me || g->magic!=kGhostMagic || g->leader!=leader(rt) || battle(rt))return false;
+    if(!g || players()<=me || g->magic!=kGhostMagic || g->leader!=leader(rt) || battle(rt) || !inControl(rt))return false;
     float at[3];const auto &r=g->ghost[me-1];if(!r.active || !position(rt,g->leader,at))return false;
     offsetFrom(rt,*g,me-1,at,offset);
     return true;

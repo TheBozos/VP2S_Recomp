@@ -1,6 +1,7 @@
 #include "native_warp.h"
 #include "native_env.h"
 #include "native_cast.h"
+#include "native_cheats.h"
 #include "bozo/ee/dispatcher.h"
 #include "bozo/runtime_api.h"
 #include <algorithm>
@@ -43,7 +44,13 @@ BattleRequest parseBattle(const std::string &text){
     if(v.size()>2){if((v[2]&0xff)==0xff && ((v[2]>>24)<1 || (v[2]>>24)>7))throw std::runtime_error("--battle flags 0xff take an enemy count 1..7 in the top byte");r.flags=v[2];}
     return r;
 }
-void armNativeBattle(const BattleRequest &request){std::lock_guard lock(requests);battlePending=request;}
+// Online co-op: one machine's teleport or injection would make its game differ from the others' (native_cheats.h).
+static bool refusedOnline(const char *what){
+    if(!onlineSession())return false;
+    std::fprintf(stderr,"[vp2s:warp] %s refused: an online co-op session is live\n",what);
+    return true;
+}
+void armNativeBattle(const BattleRequest &request){if(refusedOnline("battle"))return;std::lock_guard lock(requests);battlePending=request;}
 bool nativeBattlePending(){std::lock_guard lock(requests);return battlePending.has_value();}
 void serializeNativeBattle(bozo::state::Archive &a){
     std::lock_guard lock(requests);
@@ -80,12 +87,13 @@ WarpRequest parseWarp(const std::string &text,const std::string &table){
     r.x=v[1];r.y=v[2];r.z=v[3];if(v.size()>4)r.facing=v[4];if(v.size()>5)r.entry=v[5];
     return r;
 }
-void armNativeWarp(const WarpRequest &request){std::lock_guard lock(requests);pending=request;}
-void armNativeZone(int32_t id){std::lock_guard lock(requests);zonePending=id;}
-void armNativeMove(float x,float y,float z){std::lock_guard lock(requests);movePending=std::array<float,3>{x,y,z};}
+void armNativeWarp(const WarpRequest &request){if(refusedOnline("warp"))return;std::lock_guard lock(requests);pending=request;}
+void armNativeZone(int32_t id){if(refusedOnline("zone"))return;std::lock_guard lock(requests);zonePending=id;}
+void armNativeMove(float x,float y,float z){if(refusedOnline("move"))return;std::lock_guard lock(requests);movePending=std::array<float,3>{x,y,z};}
 bool nativeZonePending(){std::lock_guard lock(requests);return zonePending.has_value();}
 void armNativeJoin(uint32_t id){
     if(id<30 || id>69)throw std::runtime_error(std::format("einherjar join: id {} outside 30..69",id));
+    if(refusedOnline("einherjar join"))return;
     std::lock_guard lock(requests);joinPending.push_back(id);
 }
 bool nativeJoinPending(){std::lock_guard lock(requests);return !joinPending.empty();}

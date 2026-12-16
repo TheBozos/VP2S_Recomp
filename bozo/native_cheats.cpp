@@ -1,6 +1,9 @@
 #include "native_cheats.h"
 #include "native_env.h"
 #include "native_camp_cheats.h"
+#if __has_include("bozo/net/rules.h")
+#include "bozo/net/rules.h"
+#endif
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
@@ -39,6 +42,17 @@ const std::vector<NativeCheatSwitch> &nativeCheatSwitches(){
         {"noFoliageShadows",&C::noFoliageShadows,"No Lost Forest foliage shadows","Leaf Shadow","Lost Forest foliage shadows."},
     };
     return list;
+}
+bool onlineSession(){
+#if __has_include("bozo/net/rules.h")
+    return bozo::net::live();
+#else
+    return false;
+#endif
+}
+const NativeCheats &activeCheats(){
+    static const NativeCheats off;   // every switch at its default: off
+    return onlineSession()?off:nativeCheats();
 }
 NativeCheats &nativeCheats(){
     static NativeCheats cheats;
@@ -168,7 +182,7 @@ std::optional<bool> nativeExpTotalInstruction(R5900Context *c,Runtime *rt,uint32
     if(pc!=0x3d4134)return std::nullopt;
     if(!c || !rt)throw std::runtime_error("native EXP total site has no CPU record");
     uint32_t instruction=0;if(!readWord(rt,pc,instruction) || instruction!=0x00861026)return false;   // another overlay's code
-    const int multiplier=std::clamp(nativeCheats().expMultiplier.load(),1,1000);
+    const int multiplier=std::clamp(activeCheats().expMultiplier.load(),1,1000);
     const auto total=int32_t(c->r[4].uw[0]);
     constexpr int64_t kMost=0x75584b-0x2e76b;   // the game's own clamp just before (3d4118..3d4130)
     if(multiplier>1 && total>0){const auto scaled=std::min<int64_t>(int64_t(total)*multiplier,kMost);c->r[4].ud[0]=uint64_t(scaled);
@@ -185,7 +199,7 @@ std::optional<bool> nativeDropInstruction(R5900Context *c,Runtime *rt,uint32_t p
     static const bool trace=VP2S_ENV("VP2S_CHEAT_DROP_TRACE")!=nullptr;
     if(trace)std::fprintf(stderr,"[vp2s:cheats] %s: %s\n",pc==0x410cc0?"enemy drop roll":"bonus item grade",
                           pc==0x410cc0?(c->r[2].uw[0]<c->r[16].uw[0]?"drops":"no drop"):(c->r[4].uw[0]==0x459?"given":"not given"));
-    if(!nativeCheats().alwaysDrop)return false;
+    if(!activeCheats().alwaysDrop)return false;
     if(trace)std::fprintf(stderr,"[vp2s:cheats] forced by the drop cheat\n");
     if(pc==0x410cc0)c->r[16].ud[0]=0x12af98;   // above every roll (mod 0x12af98): `sltu at, v0, s0` is 1, the item drops
     else c->r[4].ud[0]=0x459;                  // the grade test 3e2ec8 passes: the bonus item is given
@@ -278,7 +292,7 @@ std::optional<bool> nativeCheatSiteInstruction(R5900Context *c,Runtime *rt,uint3
     uint32_t instruction=0;
     if(!readWord(rt,pc,instruction) || instruction!=site->word)return false;   // another overlay's code
     // Freya's Heavenly Punishment (cost 42) at 15 AP: on the costs themselves, beside the 1-AP cheat.
-    const auto &cheats=nativeCheats();
+    const auto &cheats=activeCheats();
     const bool heavenly=(pc==0x41a528 || pc==0x3067b4) && cheats.cheapHeavenly;
     // The dash's AP store is also skipped by the infinite-AP and 1-AP cheats (as their pnach codes do).
     const bool dash=pc==0x3a8ca0 && (cheats.infiniteAp || cheats.cheapSkills);
@@ -509,6 +523,7 @@ static void applyFloat(Runtime *rt){
 }
 void applyNativeCheats(Runtime *rt){
     if(!rt)return;
+    if(onlineSession()){applyCampCheatsTable(rt);return;}   // only the camp's Cheats entry goes (from RAM alone: the same everywhere)
     applyWeaponMods(rt);applyFloat(rt);
     applyMoney(rt);applyItems(rt);applyCampCheatsTable(rt);applyCopies(rt);
     if(nativeCheats().defeatEnemies)weakenEnemies(rt,0);

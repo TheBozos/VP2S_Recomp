@@ -315,7 +315,7 @@ void confirmRow(unsigned row){
 }
 void applyCampCheatsTable(Runtime *rt){
     if(!rt)return;
-    const bool on=nativeCheats().campEntry;
+    const bool on=activeCheats().campEntry;
     uint32_t count;if(!layoutRow(rt,count))return;
     if(on)putPortData(rt);
     const uint32_t row=camp::kLayout+0x10;
@@ -330,7 +330,7 @@ std::optional<bool> nativeCampCheatsInstruction(R5900Context *c,Runtime *rt,uint
     if(pc==camp::kSealSetupSite){
         // 4634d0, both set-up paths joined: with Sealstones (c0 = 9, map 48db38) the port's copy of the map, unscrolled.
         const auto campObject=c->r[18].uw[0];
-        if(!nativeCheats().campEntry || word(rt,campObject+0xc4)!=camp::kSealMap || word(rt,campObject+0xc0)!=9)return false;
+        if(!activeCheats().campEntry || word(rt,campObject+0xc4)!=camp::kSealMap || word(rt,campObject+0xc0)!=9)return false;
         putPortData(rt);putSealMap(rt,false);
         put(rt,campObject+0xc4,camp::kSealMapCopy);put(rt,camp::kCampSlot,campObject);put(rt,camp::kCursor,1);
         return false;
@@ -367,7 +367,7 @@ std::optional<bool> nativeCampCheatsInstruction(R5900Context *c,Runtime *rt,uint
         const auto campObject=c->r[18].uw[0];uint32_t count,row;
         if(c->r[2].uw[0]!=camp::kGameMap || !word(rt,campObject+0xc0,count) || count!=8)
             throw std::runtime_error("unported native camp set-up: not the early-game action map");
-        if(!nativeCheats().campEntry || !layoutRow(rt,row) || row!=9)return false;
+        if(!activeCheats().campEntry || !layoutRow(rt,row) || row!=9)return false;
         putPortData(rt);
         put(rt,campObject+0xc0,9);put(rt,camp::kCampSlot,campObject);put(rt,camp::kCursor,1);
         c->r[2].ud[0]=camp::kMap;   // the store then names the port's nine-action map

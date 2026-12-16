@@ -643,6 +643,49 @@ public:
         const float game=float(frame->width),shown=frame->displayWidth(),margin=(shown-game)/2;
         for(size_t i=0;i<count;++i)vertices[i].u=(vertices[i].u*game+margin)/shown;
     }
+    // Co-op player tags (user 2026-12-16: "player tags"): "P1".."P4" in the player's colour (as their field ghost) over
+    // each battle unit's button disc, the battle HUD's party slots (page 6972756b:11c, discs 24 square at u 2 / 28 / 54
+    // / 80: square, cross, triangle, circle; native_pad_icons.cpp). Drawn only: no game state, each machine alike.
+    void drawCoopTags(const vp2s::NativeBattleSpriteBuild &build,const std::vector<vp2s::UiPlace> &shifts){
+        const auto owners=vp2s::coop::buttonPlayers();
+        if(owners==std::array<int8_t,4>{-1,-1,-1,-1})return;
+        // Strokes on a unit box (x right, y down).
+        using Line=std::vector<std::array<float,2>>;
+        static const std::array<std::vector<Line>,5> glyphs={{
+            {{{0,1},{0,0},{0.7f,0},{0.95f,0.13f},{0.95f,0.37f},{0.7f,0.5f},{0,0.5f}}},                                // P
+            {{{0.2f,0.22f},{0.55f,0},{0.55f,1}},{{0.15f,1},{0.95f,1}}},                                                 // 1
+            {{{0.05f,0.2f},{0.3f,0},{0.7f,0},{0.95f,0.2f},{0.95f,0.4f},{0.05f,1},{0.95f,1}}},                            // 2
+            {{{0.05f,0},{0.9f,0},{0.4f,0.42f},{0.75f,0.47f},{0.95f,0.7f},{0.75f,1},{0.05f,1}}},                          // 3
+            {{{0.72f,1},{0.72f,0},{0.02f,0.68f},{0.98f,0.68f}}}}};                                                      // 4
+        static constexpr float kDisc[4]={2,28,54,80};static constexpr int kBit[4]={3,2,0,1};   // disc -> buttonPlayers index
+        static constexpr uint32_t kTint[4]={0x80ffffffu,0x8060ff30u,0x80ff6030u,0x803060ffu};   // white, green, blue, orange (R low byte)
+        bozo::render::Material m;m.textured=false;m.directColour=true;m.blend=bozo::render::Material::Blend::Alpha;
+        m.depthTest=false;m.depthWrite=false;m.colourMask=7;
+        std::vector<bozo::render::Vertex> tris;
+        const auto segment=[&](float ax,float ay,float bx,float by,float t,uint32_t rgba){
+            float dx=bx-ax,dy=by-ay;const float len=std::sqrt(dx*dx+dy*dy);if(len<1e-4f)return;dx/=len;dy/=len;
+            ax-=dx*t;ay-=dy*t;bx+=dx*t;by+=dy*t;const float nx=-dy*t,ny=dx*t;
+            const float q[4][2]={{ax+nx,ay+ny},{bx+nx,by+ny},{ax-nx,ay-ny},{bx-nx,by-ny}};
+            for(const int k:{0,1,2,1,3,2}){bozo::render::Vertex v{};v.x=q[k][0];v.y=q[k][1];v.rgba=rgba;tris.push_back(v);}};
+        for(size_t i=0;i<build.sprites.size();++i){
+            const auto &s=build.sprites[i];if(build.spriteTextures.at(i)>=build.textures.size() || s.freeUv || s.line)continue;
+            const auto &c=s.fixedCorners;const float w=float(c[1][0]-c[0][0])/16,h=float(c[2][1]-c[0][1])/16;
+            if(w<18 || w>30 || h<18 || h>30 || std::fabs(s.uv[1]*256-1.5f)>1)continue;
+            int disc=-1;for(int d=0;d<4;++d)if(std::fabs(s.uv[0]*256-(kDisc[d]-0.5f))<1)disc=d;
+            if(disc<0)continue;
+            const int player=owners[size_t(kBit[disc])];if(player<0 || player>3)continue;
+            // Above the disc, centred: two glyphs 6 x 9 with a gap of 2.
+            const float x0=float(c[0][0])/16,y0=float(c[0][1])/16,gw=6,gh=9,gap=2,left=x0+w/2-(2*gw+gap)/2,top=y0-gh-3;
+            tris.clear();
+            for(const auto [t,rgba]:{std::pair{1.6f,0x80000000u},std::pair{0.75f,kTint[player]}})
+                for(int g=0;g<2;++g){const float ox=left+g*(gw+gap);
+                    for(const auto &line:glyphs[g==0?0:size_t(player+1)])for(size_t k=1;k<line.size();++k)
+                        segment(ox+line[k-1][0]*gw,top+line[k-1][1]*gh,ox+line[k][0]*gw,top+line[k][1]*gh,t,rgba);}
+            const auto shift=vp2s::uiShift(shifts[i]);
+            bozo::render::Renderer::instance().draw(m,shift.data(),tris.data(),tris.size());
+            if(VP2S_ENV("VP2S_COOP_TRACE"))std::fprintf(stderr,"[vp2s:coop] tag P%d over disc %d at %.0f,%.0f\n",player+1,disc,x0-1728,y0-1824);
+        }
+    }
     void drawNativeBattleSprites(const vp2s::NativeBattleSpriteBuild &build)override{flushDeferredModels();
         if(!scene.frameTarget())throw std::runtime_error("native battle sprites have no active frame");
         const float identity[16]={1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1};
@@ -676,6 +719,7 @@ public:
             if(sprite.depthMask){auto depth=material;depth.alphaTest=false;depth.colourMask=0;
                 drawTextured(depth,identity,vertices.data(),vertices.size(),sprite.picture);}
             drawTextured(material,identity,vertices.data(),vertices.size(),sprite.picture);}
+        drawCoopTags(build,shifts);
         if(clip){   // the scene SCISSOR in force again (the game's own restore is in the packet, already drawn)
             if(sceneClip[2]>sceneClip[0])renderer.setClip(sceneClip[0],sceneClip[1],sceneClip[2],sceneClip[3]);else renderer.clearClip();}
     }
@@ -2367,6 +2411,14 @@ int main(int argc,char **argv) {
                         const float want=!on?0.f:stretch?16.f/9.f:4.f/3.f*std::ceil(640.f*vp2s::kWideFactor/2)*2/640.f;
                         if(want!=aspect){bozo::app::setPictureAspect(want);aspect=want;}
                         return;}
+                    // Online co-op: the screen size changes the game's own numbers (its zoom, the frustum it stores), so every
+                    // machine follows the game's answer, which came with the host's state; nothing here writes it, and the
+                    // stretched style is off until the session ends (it draws the 4:3 numbers).
+                    if(vp2s::onlineSession()){
+                        const bool on=flag.value_or(false);vp2s::requestWidescreen(on);game.reset();posted.reset();engine.reset();
+                        const float want=!on?0.f:4.f/3.f*std::ceil(640.f*vp2s::kWideFactor/2)*2/640.f;
+                        if(want!=aspect){bozo::app::setPictureAspect(want);aspect=want;}
+                        return;}
                     bool on=shared.applied.widescreen;
                     if(posted){if(on==*posted)posted.reset();else on=*posted;}   // the post is applied at a later window frame
                     if(flag && flag!=game){
@@ -2433,7 +2485,8 @@ int main(int argc,char **argv) {
                 int zone=0;for(int k=0;k<5;++k)if(kPercent[k]==vp2s::stickDeadZone())zone=k;
                 if(ui::choiceRow("Stick Dead Zone","How far a stick moves before it counts. Game ignores the first quarter, as on "
                                  "the PS2; less answers sooner (Off: a drifting stick moves the camera).",&zone,kZones,5)){
-                    vp2s::setStickDeadZone(kPercent[zone]);vp2s::saveDisplaySettings();}});
+                    vp2s::setStickDeadZone(kPercent[zone]);vp2s::saveDisplaySettings();}
+                if(vp2s::onlineSession())ImGui::TextDisabled("Online co-op: every player runs at 60 with the game's dead zone until the session ends.");});
             // F2 > Languages: the voices of the other discs found (shown only when there is one).
             if(!vp2s::languageDiscs().empty())bozo::app::ui::registerTab("Languages",[]{
                 namespace ui=bozo::app::ui;
@@ -2540,6 +2593,7 @@ int main(int argc,char **argv) {
             // F2 > Teleport: the debug teleport (--warp) and battle launcher (--battle) from the panel. A request fires at
             // the next event-script step of any running interpreter (the field runs one; the title screen does not).
             bozo::app::ui::registerTab("Teleport",[]{
+                if(vp2s::onlineSession()){ImGui::TextDisabled("Teleports are off during an online co-op session.");return;}
                 static const std::vector<vp2s::WarpRow> rows=vp2s::loadWarpTable(std::string(VP2S_IMAGES)+"/../warps.tsv");
                 static std::string last;
                 if(rows.empty()){ImGui::TextDisabled("No warps.tsv (run tools/vp2_warps.py)");}

@@ -1,4 +1,5 @@
 #include "native_cast.h"
+#include "native_cheats.h"
 #include "native_env.h"
 #include "native_frame.h"
 #include "bozo/ee/dispatcher.h"
@@ -109,7 +110,7 @@ static void applyGameRate(Runtime *rt){
     const uint32_t manager=fieldLoaded?word(0x48e048):0,camera=manager?word(manager+0x14):0;
     const bool following=camera && (word(camera+0xa0)&0x40u);
     const bool control=!(hits&6u) && (hits&1u) && following;   // battles and the camp menu stay at 60 (they count steps)
-    const int rate=gameRate()==120 && control?120:60;
+    const int rate=gameRate()==120 && control && !onlineSession()?120:60;   // online: every machine at the game's own 60
     static int traced=0;
     // VP2S_TRACE_GAME_RATE=1: each change of the rate, of the sites that ran or of the camera's flags.
     if(static const bool t=VP2S_ENV("VP2S_TRACE_GAME_RATE")!=nullptr;t){

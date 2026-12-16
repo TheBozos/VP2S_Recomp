@@ -185,7 +185,18 @@ With lockstep there is one game, so one menu at a time, shown on every screen:
 3. Menus per player.
 4. 3 and 4 players (engine relay): **done**. **Test**: `vp2s-bozo-coop-four`: four instances, each guest presses only
    its own character's button (players 2, 3, 4 = characters 2, 3, 4), the enemy's HP drops and all four end on the
-   same RAM. Left: UI polish (names, player tags), internet test with the user.
+   same RAM. Left: UI polish (names), internet test with the user.
+5. Session rules (2026-12-16, **done**):
+   - **Cheats off while live**: the game-side cheat code reads `activeCheats()` (all off during a session); F2 >
+     Cheats requests wait. Teleports, zone/move steps, battles and Einherjar joins from the debug paths are refused
+     (`[vp2s:warp] ... refused`); the Teleport tab says so. The camp's Cheats entry follows RAM alone.
+   - **Same numbers on every machine**: Game Rate 120 and the stick dead zone fall back to the game's (60, 25 %) while
+     live. The 16:9 setting changes the game's zoom and the frustum it stores, so every machine follows the game's own
+     screen-size answer (came with the host's state); the stretched style waits until the session ends.
+   - **Ghosts wait through events**: only while the field camera follows the leader (manager [48e048] + 14, +a0 bit
+     0x40); in an event they are hidden, frozen, and each guest sees the host's view.
+   - **Player tags**: "P1".."P4" in the player's colour over each battle unit's button disc (the HUD's party slots,
+     page 6972756b:11c); drawn only.
 
 ## The user's answers (2026-12-16)
 

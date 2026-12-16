@@ -87,6 +87,12 @@ struct NativeCheats {
     std::array<std::atomic<uint8_t>,kItems> counts{};
 };
 NativeCheats &nativeCheats();
+// An online co-op session is live: every machine must compute the same game, so what one machine's settings change in
+// it (cheats, teleports, debug injections) is off. The game-side cheat code reads activeCheats(): this machine's
+// switches, or all off during a session (the requests wait until it ends). A switch's own RAM already in the game (a
+// cheat applied before the session) is in the host's state, so every machine has it; nothing is undone during one.
+bool onlineSession();
+const NativeCheats &activeCheats();
 // Party record layout (persistent records [1d3694] + i*0x140; battle copies 0x160 apart), its XOR keys.
 namespace party {
 constexpr uint32_t kHpKey=0x1c6f7603,kMaxHpKey=0x7db9fc97,kBaseMaxHpKey=0x358ff46b,kFlagsKey=0xa9c3;

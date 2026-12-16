@@ -35,6 +35,10 @@ void bind(Runtime *rt);
 // The face buttons each player owns in the running battle (PadButton bits; all zero outside battle or alone). Read live
 // from guest RAM, so it is the same on every machine at the same point of the same frame (nothing kept between frames).
 std::array<uint16_t,4> ownedButtons();
+// The player (0-3) who drives the battle unit on each face button, as the PS2 pad's bits: [0] triangle (0x1000),
+// [1] circle (0x2000), [2] cross (0x4000), [3] square (0x8000); -1 for a button no unit has, or every -1 outside a
+// battle or alone. For the on-screen player tags beside the battle HUD's button discs (drawn only, no game state).
+std::array<int8_t,4> buttonPlayers();
 // Menus (user 2026-12-15: "each player edits their own party members"; one menu at a time, shown on every screen).
 // Any player opens the camp menu with their own SELECT on the field; while the camp runs, only the opener's pad drives
 // it (the game's pad 0 is the opener's). Kept in guest RAM (kMenuBase), so every machine agrees:

@@ -74,7 +74,12 @@ def main():
             # The place: the first guest or decompiled function in the chain (a native helper's caller).
             owner = next((d for d in described if d[0] != 'native'), None)
             via = described[0][1] if described[0][0] == 'native' else ''
-            if owner is None and guest:
+            port = next((d for d in described if d[0] == 'native' and d[1].startswith('vp2s::')), None)
+            if owner is None and port:
+                # Port code (cheats, co-op, ...) reading the record itself, between the guest's frames: it goes
+                # through vp2s::guestBytes (decomp/guest_bytes.h), not a guest accessor.
+                owner = ('port', port[1])
+            elif owner is None and guest:
                 # Native all the way down: a library call (memcpy, memset ...) made by guest code. Its caller is the
                 # guest ra; the function around it is listed by address (tools/vp2_decomp_static_refs.py names none).
                 owner = ('guest', ('ra', guest[1]))
@@ -96,6 +101,8 @@ def main():
         elif kind == 'guest':
             label, mark = f'{name[0]} {name[1]:06x}', 'GUEST'
             left += 1
+        elif kind == 'port':
+            label, mark = name, 'port'
         elif kind == 'decomp':
             label, mark = (f'{name:06x}' if isinstance(name, int) else name), 'decompiled'
         else:

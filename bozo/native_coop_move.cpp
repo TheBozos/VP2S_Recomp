@@ -1,6 +1,7 @@
 // Co-op battle movement (native_coop.h nativeMoveInstruction): kept apart from native_coop.cpp, which the controller
 // checks build alone (this file needs the sticks and the session settings).
 #include "native_coop.h"
+#include "decomp/moved.h"
 #include "native_env.h"
 #include "native_cast.h"
 #include "native_cheats.h"
@@ -117,6 +118,7 @@ std::optional<bool> nativeMoveInstruction(R5900Context *c,Runtime *rt,uint32_t p
         std::memcpy(stick,own,8);
         const auto outcall=[&](uint32_t target,uint64_t a0,uint64_t a1){
             R5900Context call=*c;call.r[4].ud[0]=a0;call.r[5].ud[0]=a1;call.pc=target;call.r[31].ud[0]=0;
+            vp2s::decomp::moved::GuestCallScope moved(rt);   // records moved out of RAM back for the guest code
             inside=true;d->beginOutcall(&call);
             try{bozo_call_indirect(rt->memory.flat(),&call,rt,target);}catch(...){d->endOutcall(&call);inside=false;std::memcpy(stick,saved,8);throw;}
             d->endOutcall(&call);inside=false;

@@ -29,10 +29,10 @@ struct Record {
     uint32_t home=0,size=0;   // guest address (physical) and size; home 0: not moved now
     uint8_t *bytes=nullptr;   // size bytes, native
 };
-// The records that can move: the story block (3), block 4, the battle record (5). Fixed storage: at() is on every
-// decompiled access.
-constexpr unsigned kMax=3;
-inline Record g_records[kMax]={{"story"},{"block 4"},{"battle record"}};
+// The records that can move: the story block (3), block 4, the battle record (5), the general record (1), the roster
+// (2). Fixed storage: at() is on every decompiled access. New records go at the end (a state lists them in order).
+constexpr unsigned kMax=5;
+inline Record g_records[kMax]={{"story"},{"block 4"},{"battle record"},{"general record"},{"roster"}};
 inline bool g_any=false;
 
 // The native bytes behind guest [address, address + n), or nullptr when that range is in guest RAM. A range across a
@@ -52,13 +52,15 @@ inline uint8_t *at(uint32_t address,uint32_t n){
     }
     return nullptr;
 }
-// Whether one of the argument registers (a0-a3, t0-t3) points into a moved record.
+// Whether one of the argument registers a0-a3 points into a moved record.
 bool argumentsPoint(const R5900Context *ctx);
 
 // Around a call into guest code (Call::guest / direct): the records back in guest RAM, then taken back.
 struct GuestCallScope {
     Runtime *rt;bool active;
     GuestCallScope(Runtime *rt,const R5900Context *ctx,uint32_t target);
+    // Port code's own call into guest code (an outcall: warp, co-op): the records back whatever the arguments.
+    explicit GuestCallScope(Runtime *rt);
     ~GuestCallScope();
 };
 // Every moved record copied to its home (a dump, a hash) / taken back from there and the guest bytes poisoned.

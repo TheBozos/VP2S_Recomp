@@ -121,6 +121,7 @@ std::optional<bool> joinEinherjarNow(R5900Context *c,Runtime *rt,uint32_t id){
     R5900Context call=*c;
     const auto run=[&](uint32_t target){
         call.pc=target;call.r[31].ud[0]=0;
+        decomp::moved::GuestCallScope moved(rt);   // records moved out of RAM back for the guest code
         d->beginOutcall(&call);
         try{bozo_call_indirect(rt->memory.flat(),&call,rt,target);}catch(...){d->endOutcall(&call);throw;}
         d->endOutcall(&call);

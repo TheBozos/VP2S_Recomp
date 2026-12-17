@@ -835,7 +835,7 @@ constexpr vp2s::decomp::Site kSites_3094d0[]={
     {0x309ad0,0x10d0f0},
     {0x309ad8,0x1010a0},
     {0x309ae4,0x1012b0},
-    {0x309af4,0x30a4c0,true},
+    {0x309af4,0x30a4c0},
     {0x309b18,0x1166e0},
     {0x309b34,0x117120},
     {0x309b4c,0x116530},
@@ -1366,7 +1366,7 @@ VP2S_RESUMABLE(0x3094d0,"mod001::fn_3094d0",0x27bdff40u,kSites_3094d0)
         a0 = v0;
         a1 = sx32(u32(sp) + 0xbc);
         a2 = sx32(u32(sp) + 0xb8);
-        if(call.direct(0x30a4c0,0x309af4))return;
+        if(call.guest(0x30a4c0,0x309af4))return;
     L_309af4:;
         t2 = lh(u32(sp) + 0xbc);
         a0 = s0;
@@ -7793,7 +7793,7 @@ constexpr vp2s::decomp::Site kSites_37e460[]={
     {0x37e774,0x3edda0,true},
     {0x37e784,0x3efe20,true},
     {0x37e798,0x3c50f0,true},
-    {0x37e7ac,0x37aaf0,true},
+    {0x37e7ac,0x37aaf0},
     {0x37e7bc,0x37a850,true},
     {0x37e884,0},
     {0x37e8a4,0},
@@ -8065,7 +8065,7 @@ L_37e798:;
     v0 = lw(0x48e048);   // the field manager
     a0 = lw(u32(v0) + 0x14);
     a1 = 0;
-    if(call.direct(0x37aaf0,0x37e7ac))return;
+    if(call.guest(0x37aaf0,0x37e7ac))return;
 L_37e7ac:;
     at = 0x490000;
     v0 = lw(0x48e048);   // the field manager
@@ -12485,7 +12485,7 @@ constexpr vp2s::decomp::Site kSites_3b34e0[]={
     {0x3b3518,0x10d0f0},
     {0x3b3520,0x1010a0},
     {0x3b352c,0x1012b0},
-    {0x3b356c,0x46e760,true},
+    {0x3b356c,0x46e760},
     {0x3b35b0,0},
     {0x3b384c,0x3b4b60,true},
     {0x3b3860,0x3b4b50,true},
@@ -12588,7 +12588,7 @@ L_lookup_3b3518:;
         v0 = lw(0x48e048);   // the field manager
         a0 = lw(u32(v0) + 0x70);
         a1 = 0x2a;
-        if(call.direct(0x46e760,0x3b356c))return;
+        if(call.guest(0x46e760,0x3b356c))return;
     L_3b356c:;
         if(v0 != 0) goto L_3b4aa8;
         s1 = 4;
@@ -22294,7 +22294,7 @@ constexpr vp2s::decomp::Site kSites_3c2150[]={
     {0x3c3948,0},
     {0x3c3990,0x132e40},
     {0x3c39a0,0x132e40},
-    {0x3c39bc,0x46e760,true},
+    {0x3c39bc,0x46e760},
     {0x3c39d8,0},
     {0x3c3a20,0x137460},
     {0x3c3a30,0x132c88},
@@ -24078,7 +24078,7 @@ L_lookup_3c2178:;
         v0 = lw(0x48e048);   // the field manager
         a0 = lw(u32(v0) + 0x70);
         a1 = lw(u32(s3) + 0x42c);
-        if(call.direct(0x46e760,0x3c39bc))return;
+        if(call.guest(0x46e760,0x3c39bc))return;
     L_3c39bc:;
         v0 = v0 & 0xff;
         sw(u32(s3) + 0x424, u32(v0));
@@ -24809,7 +24809,7 @@ constexpr vp2s::decomp::Site kSites_3c6d50[]={
     {0x3c6e4c,0},
     {0x3c6ecc,0x410df0,true},
     {0x3c7018,0x412550,true},
-    {0x3c70b4,0x46e760,true},
+    {0x3c70b4,0x46e760},
     {0x3c70f0,0x3b34e0},
     {0x3c70f8,0x10d0f0},
     {0x3c7100,0x1010a0},
@@ -25090,7 +25090,7 @@ L_3c6d78:;
             v0 = lw(0x48e048);   // the field manager
             a0 = lw(u32(v0) + 0x70);
             s0 = 1;
-            if(call.direct(0x46e760,0x3c70b4))return;
+            if(call.guest(0x46e760,0x3c70b4))return;
         L_3c70b4:;
             if(v0 != 0){
                 s0 = 0;
@@ -25459,8 +25459,8 @@ namespace {
 constexpr vp2s::decomp::Site kSites_3c8ba0[]={
     {0x3c8bc0,0x439180,true},
     {0x3c8bdc,0x3cfb40,true},
-    {0x3c8c74,0x46e760,true},
-    {0x3c8c94,0x46e760,true},
+    {0x3c8c74,0x46e760},
+    {0x3c8c94,0x46e760},
     {0x3c8cc0,0x100ab0},
     {0x3c8cd0,0x3c98e0,true},
     {0x3c8d40,0x3d4fd0,true},
@@ -25504,11 +25504,11 @@ constexpr vp2s::decomp::Site kSites_3c8ba0[]={
     {0x3c95ec,0x1010a0},
     {0x3c95f8,0x1012b0},
     {0x3c9694,0},
-    {0x3c96e0,0x46e760,true},
-    {0x3c96fc,0x46e760,true},
+    {0x3c96e0,0x46e760},
+    {0x3c96fc,0x46e760},
     {0x3c9740,0x3ed190,true},
-    {0x3c9868,0x46e760,true},
-    {0x3c9884,0x46e760,true},
+    {0x3c9868,0x46e760},
+    {0x3c9884,0x46e760},
 };
 constexpr uint32_t kLookUp_3c93f0[3]={0x3c93f0,0x3c93f8,0x3c9404};
 constexpr uint32_t kLookUp_3c95e4[3]={0x3c95e4,0x3c95ec,0x3c95f8};
@@ -25626,14 +25626,14 @@ L_3c8bc0:;
         v0 = lw(0x48e048);   // the field manager
         s1 = lw(u32(v0) + 0x70);
         a0 = s1;
-        if(call.direct(0x46e760,0x3c8c74))return;
+        if(call.guest(0x46e760,0x3c8c74))return;
     L_3c8c74:;
         if(v0 != 0){
             v0 = 0;
         }else{
             a0 = s1;
             a1 = 0x53;
-            if(call.direct(0x46e760,0x3c8c94))return;
+            if(call.guest(0x46e760,0x3c8c94))return;
         L_3c8c94:;
             if(v0 != 0){
                 v0 = 0;
@@ -26314,13 +26314,13 @@ L_3c8bc0:;
             v0 = lw(0x48e048);   // the field manager
             s1 = lw(u32(v0) + 0x70);
             a0 = s1;
-            if(call.direct(0x46e760,0x3c96e0))return;
+            if(call.guest(0x46e760,0x3c96e0))return;
         L_3c96e0:;
             v1 = 0;
             if(v0 == 0){
                 a0 = s1;
                 a1 = 0x53;
-                if(call.direct(0x46e760,0x3c96fc))return;
+                if(call.guest(0x46e760,0x3c96fc))return;
             L_3c96fc:;
                 v1 = 0;
                 if(v0 != 0){
@@ -26415,13 +26415,13 @@ L_3c8bc0:;
         v0 = lw(0x48e048);   // the field manager
         s1 = lw(u32(v0) + 0x70);
         a0 = s1;
-        if(call.direct(0x46e760,0x3c9868))return;
+        if(call.guest(0x46e760,0x3c9868))return;
     L_3c9868:;
         v1 = 0;
         if(v0 == 0){
             a0 = s1;
             a1 = 0x53;
-            if(call.direct(0x46e760,0x3c9884))return;
+            if(call.guest(0x46e760,0x3c9884))return;
         L_3c9884:;
             v1 = 0;
             if(v0 != 0){
@@ -27489,7 +27489,7 @@ constexpr vp2s::decomp::Site kSites_3d71d0[]={
     {0x3d7e54,0x10d0f0},
     {0x3d7e5c,0x1010a0},
     {0x3d7e68,0x1012b0},
-    {0x3d7e78,0x3d9860,true},
+    {0x3d7e78,0x3d9860},
     {0x3d7e88,0x101320},
     {0x3d7e90,0x2bff10},
     {0x3d7ea0,0x30d110},
@@ -27519,7 +27519,7 @@ constexpr vp2s::decomp::Site kSites_3d71d0[]={
     {0x3d80a4,0x3dc780,true},
     {0x3d80b4,0x3dcca0,true},
     {0x3d80bc,0x100c90},
-    {0x3d80cc,0x3d58c0,true},
+    {0x3d80cc,0x3d58c0},
     {0x3d8140,0x1f9480},
     {0x3d814c,0x100ab0},
     {0x3d81a4,0x43aa30,true},
@@ -28833,7 +28833,7 @@ L_3d7d10:;
             a0 = v0;
             if(v0 == 0) goto L_3d7e78;
             a1 = 0;
-            if(call.direct(0x3d9860,0x3d7e78))return;
+            if(call.guest(0x3d9860,0x3d7e78))return;
         }
     L_3d7e78:;
         a1 = s5;
@@ -29012,7 +29012,7 @@ L_3d80bc:;
     a0 = s4;
     a1 = 0;
     a2 = 0x7f000000;
-    if(call.direct(0x3d58c0,0x3d80cc))return;
+    if(call.guest(0x3d58c0,0x3d80cc))return;
 L_3d80cc:;
     at = 0x360000;
     sb(0x358e48, 0);
@@ -31553,10 +31553,10 @@ constexpr vp2s::decomp::Site kSites_413b10[]={
     {0x413b50,0x1010a0},
     {0x413b5c,0x1012b0},
     {0x413bd8,0},
-    {0x413c2c,0x46e760,true},
+    {0x413c2c,0x46e760},
     {0x413c70,0x4138f0,true},
     {0x413ca8,0x414ec0,true},
-    {0x413cc4,0x46e760,true},
+    {0x413cc4,0x46e760},
     {0x413ce4,0x417830,true},
     {0x413d00,0},
     {0x413d08,0x2bff10},
@@ -31662,7 +31662,7 @@ L_lookup_413b48:;
         }
         a0 = lw(u32(a0) + 0x70);
         a1 = 12;
-        if(call.direct(0x46e760,0x413c2c))return;
+        if(call.guest(0x46e760,0x413c2c))return;
     L_413c2c:;
         if(v0 != 0){
             v0 = 0;
@@ -31703,7 +31703,7 @@ L_lookup_413b48:;
         a1 = 12;
         a0 = lw(u32(v0) + 0x70);
         s6 = 1;
-        if(call.direct(0x46e760,0x413cc4))return;
+        if(call.guest(0x46e760,0x413cc4))return;
     L_413cc4:;
         if(v0 != 0){
             s4 = 0;
@@ -31891,7 +31891,7 @@ L_413f50:;
 
 namespace {
 constexpr vp2s::decomp::Site kSites_4145a0[]={
-    {0x41460c,0x46e760,true},
+    {0x41460c,0x46e760},
     {0x4147b4,0x37f290,true},
     {0x4147c4,0x37f3a0,true},
     {0x4147d4,0x37f290,true},
@@ -31995,7 +31995,7 @@ VP2S_RESUMABLE(0x4145a0,"mod003::fn_4145a0",0x27bdff80u,kSites_4145a0)
     v0 = lw(0x48e048);   // the field manager
     a0 = lw(u32(v0) + 0x70);
     a1 = 0x30;
-    if(call.direct(0x46e760,0x41460c))return;
+    if(call.guest(0x46e760,0x41460c))return;
 L_41460c:;
     if(v0 == 0){
         sw(u32(s2) + 0x760, 0);
@@ -33474,13 +33474,13 @@ constexpr vp2s::decomp::Site kSites_41b9f0[]={
     {0x41c824,0},
     {0x41c84c,0x4389a0,true},
     {0x41c868,0x415a10,true},
-    {0x41c878,0x415cd0,true},
+    {0x41c878,0x415cd0},
     {0x41c88c,0x415820},
     {0x41c8fc,0x3ce960,true},
     {0x41c91c,0x433d90,true},
     {0x41ca5c,0x37fc90,true},
     {0x41caf0,0x378cb0,true},
-    {0x41cb04,0x46e760,true},
+    {0x41cb04,0x46e760},
     {0x41cb20,0x42fe50,true},
     {0x41cb78,0x41b640,true},
     {0x41cc34,0x100ab0},
@@ -34473,7 +34473,7 @@ L_41ba20:;
             L_41c868:;
                 if(v0 != 0) goto L_41c8e0;
                 a0 = s5;
-                if(call.direct(0x415cd0,0x41c878))return;
+                if(call.guest(0x415cd0,0x41c878))return;
             L_41c878:;
                 v0 = v0 & 0xff;
                 if(v0 == 0){
@@ -34629,7 +34629,7 @@ L_41ba20:;
         v0 = lw(0x48e048);   // the field manager
         a0 = lw(u32(v0) + 0x70);
         a1 = 0x30;
-        if(call.direct(0x46e760,0x41cb04))return;
+        if(call.guest(0x46e760,0x41cb04))return;
     L_41cb04:;
         if(v0 != 0){
             v0 = 0x41200000;
@@ -35595,7 +35595,7 @@ constexpr vp2s::decomp::Site kSites_4256d0[]={
     {0x426d14,0x3f1a60},
     {0x426d48,0x3f1a30,true},
     {0x426da8,0x3f0be0,true},
-    {0x426dcc,0x3d4f60,true},
+    {0x426dcc,0x3d4f60},
     {0x426dd8,0x3e6b90,true},
     {0x426e14,0x3e83f0,true},
     {0x426e54,0x2bff10},
@@ -37391,7 +37391,7 @@ VP2S_RESUMABLE(0x4256d0,"mod003::fn_4256d0",0x27bdfd40u,kSites_4256d0)
             v0 = v0 << 62;
             v0 = v0 >> 63;
             a1 = v0 & 0xff;
-            if(call.direct(0x3d4f60,0x426dcc))return;
+            if(call.guest(0x3d4f60,0x426dcc))return;
         L_426dcc:;
             a1 = sx32(u32(s3) + 0x8a0);
             a0 = s1;
@@ -42018,7 +42018,7 @@ constexpr vp2s::decomp::Site kSites_457ad0[]={
     {0x45b284,0x3a6390,true},
     {0x45b2d4,0x3a6390,true},
     {0x45b2ec,0x3a6390,true},
-    {0x45b358,0x46e760,true},
+    {0x45b358,0x46e760},
     {0x45b420,0},
     {0x45b470,0},
     {0x45b4f0,0x457470,true},
@@ -42099,7 +42099,7 @@ constexpr vp2s::decomp::Site kSites_457ad0[]={
     {0x45c604,0x3a6390,true},
     {0x45c61c,0x3a6390,true},
     {0x45c680,0},
-    {0x45c6b8,0x46e760,true},
+    {0x45c6b8,0x46e760},
     {0x45c71c,0x457470,true},
     {0x45c748,0x457470,true},
     {0x45c788,0x200aa0},
@@ -46015,7 +46015,7 @@ L_457b3c:;
                     v0 = lw(0x48e048);   // the field manager
                     a0 = lw(u32(v0) + 0x70);
                     a1 = 0x36;
-                    if(call.direct(0x46e760,0x45b358))return;
+                    if(call.guest(0x46e760,0x45b358))return;
                 L_45b358:;
                     if(v0 != 0) goto L_45b6e8;
                     v0 = sx32(u32(sp) + 0x803);
@@ -47317,7 +47317,7 @@ L_457b3c:;
                             v0 = lw(0x48e048);   // the field manager
                             a0 = lw(u32(v0) + 0x70);
                             a1 = 0x36;
-                            if(call.direct(0x46e760,0x45c6b8))return;
+                            if(call.guest(0x46e760,0x45c6b8))return;
                         L_45c6b8:;
                             if(v0 != 0){if(call.checkpoint(32,0x45c680)){call.left=true;return;} goto L_45c680;}
                             v1 = lw(u32(s3) + 0x2bc);

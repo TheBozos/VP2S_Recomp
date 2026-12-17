@@ -44,14 +44,15 @@ def generated_body(paths, address):
 
 
 def expected_sites(body, span, direct, read_word=None):
-    sites = {}
+    sites, table_targets = {}, set()
     lines = body.splitlines()
     for index, line in enumerate(lines):
         # A jump through a table (vp2_decomp_lift.jump_table): the thread may run on from any of its targets.
         if read_word and span and JUMP_REGISTER.match(line):
             table = jump_table(lines, index, read_word, span[0], span[1])
             if table:
-                sites.update((t, 0) for t in table[1])
+                for t in table[1]:
+                    table_targets.add(t)
         ra = re.search(r'BZ_D\(31\) = 0x([0-9a-f]+)ull;', line)
         if ra and 'checkpoint' in line:
             call = re.search(r'checkpoint\(rdram, ctx, rt, 8, (0x[0-9a-f]+u|target)\)', line)
@@ -62,7 +63,9 @@ def expected_sites(body, span, direct, read_word=None):
         for loop in re.finditer(r'checkpoint\(rdram, ctx, rt, 32, 0x([0-9a-f]+)u\)\) return; goto L_', line):
             pc = int(loop[1], 16)
             if span and span[0] <= pc < span[1]:
-                sites[pc] = 0
+                sites.setdefault(pc, 0)   # a loop head may also be a call's return address: that call's callee stands
+    for t in table_targets:
+        sites.setdefault(t, 0)   # a case label may also be a call's return address: that call's callee stands
     return sites
 
 

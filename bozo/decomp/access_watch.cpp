@@ -95,10 +95,8 @@ void watchFrame(Runtime *rt,const R5900Context *ctx){
     const uint32_t block=blockWithId(rt,id);
     if(g_stopped)return;
     if(!block || block==g_guest)return;
-    // The allocator's header (0x20 bytes before the block): the chunk's size, header included. The chunk's last 0x20
-    // bytes are the next chunk's header (the allocator walks them; not the block's).
-    uint32_t size=0;if(!loadWord(rt,block-0x20,size) || size<=0x20 || size>0x100000)return;
-    size-=0x20;
+    // To its heap chunk's end (game_data.h blockSize).
+    const uint32_t size=blockSize(rt,block);if(!size)return;
     uint8_t *host=rt->memory.hostPointer(block,size);if(!host)return;
     if(!g_base){g_base=uintptr_t(GetModuleHandleW(nullptr));AddVectoredExceptionHandler(1,handler);std::atexit(report);}
     protect(PAGE_READWRITE);

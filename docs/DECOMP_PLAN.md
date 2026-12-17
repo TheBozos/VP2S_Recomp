@@ -487,7 +487,7 @@ address stays as its **handle** (code still computes addresses from it, and othe
 - Port code that reads or writes game data by address (cheats, camp cheats, co-op, widescreen, the general record's
   view) uses `vp2s::guestBytes(rt, address, n)` (decomp/guest_bytes.h): the native bytes inside a moved record,
   guest RAM elsewhere. `Runtime::memory.hostPointer` there would see the poisoned copy.
-- A call from decompiled code into guest code with an argument register (a0-a3, t0-t3) pointing into a moved record
+- A call from decompiled code into guest code with an argument register (a0-a3; t0-t3 too often hold leftovers) pointing into a moved record
   puts the record back in guest RAM for the call and takes it back after (`GuestCallScope`): the memory libraries
   (memcpy 132c88, memset 132e40: the card load copies the save into the blocks with them) run as they did, with
   their own timing. Any other callee still recompiled is counted and printed at exit ("guest call to 0x... with a
@@ -530,6 +530,38 @@ lifted), 3c1120, 3c9560, 3d28f0, 432fb0, mod033 515020, mod034 514b30, mod042 51
 three getters / setters the generated code has as linked entries (`// linked_entry_...`, which the tools now read like
 `// FUN_` headers): mod001 30c890, 30c8c0, 30c9a0. Their list: `bozo/decomp/moved_accessors.txt` (an override
 work list, one section per moved record), lifted into `lifted_moved.cpp` (nothing by hand).
+
+#### Blocks 1 and 2 (2026-12-17)
+
+The block's size is measured to its heap chunk's end (`blockSize`, game_data.h): the roster starts 0x10 bytes into its
+chunk, so "the header 0x20 bytes before" does not hold for every block.
+
+**Block 2, the roster** (0x2d00 bytes, 36 records of 0x140). Readers by id: 32, all lifted. The watch: besides
+decompiled code only the port (applyNativeCheats, through `guestBytes`) and memcpy called by lifted 3ae880 in the
+bench scenes. The routes add the roster builder (New Game, card load: 56 mod001 functions 2f4490..3010f0) and mod003
+478580 (save route, reads the roster from guest code: one byte of a menu object differed). All lifted.
+
+**Block 1, the general record** (0x110 bytes; money, the record hash, Sealstones). Read everywhere: 324 558 accesses
+from 206 places over the 8 scenes. Kept pointers, found by searching an end RAM for words pointing into the block:
+**[0x48e04c]** (the field's), **the battle system's +8c** ([0x36d880]), and a field object (0x67fc44 in the bench
+state, no global route found: its readers come from the watch). `--via 48e04c` and `--via 36d880:8c` plus the watch's
+recompiled places: 70 functions, added to `moved_accessors.txt` and lifted (nothing by hand). Two hand-port sites
+went from direct to table calls (363810: 3617f0).
+
+Two scope lessons from the first bench with block 1 moved. (1) The field's long-running process 435a90 is entered
+with t3 = the general record, a leftover: with t0-t3 counted, its scope stayed open 81% of the frames and nothing was
+really moved. Only a0-a3 count now; a callee taking a record in t0-t3 would read poison, which the proof catches.
+(2) The in-place dump is written whenever the move is on, also from inside a scope (the records are home then). The
+exit line `moved records at exit` gives the scope depth, the takes and each record's home, and `N of M frames ended
+inside a guest call to X` names a scope that stays open.
+
+(3) The bench scenes are not the whole census. With block 1 moved, New Game, card load and card save all diverged
+(the record's hash words and its scrambled tail kept other values): the title overlay (mod002), the card serializer's
+callers and mod003 460460/479e70 reach the record and none of them runs in the 8 scenes. The census for a block is
+the bench watch PLUS `route_watch.sh BLOCK` (the three routes, move off); a route that diverges is bisected per
+record with the debug switch `VP2S_DECOMP_MOVE_MASK` (bit i = g_records[i]). Port code read the record's flag byte in
+two more places through [0x48e04c] (letterbox, UI text narrow caps): now `guestBytes`. The sites check now lets a call's callee stand where its return
+address is also a loop head or a case label.
 
 ### Ported (2026-12-17)
 

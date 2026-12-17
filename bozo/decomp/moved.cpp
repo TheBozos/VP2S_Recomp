@@ -19,9 +19,17 @@ namespace vp2s::decomp::moved {
 namespace {
 
 // Each record's block id in the game-data table (blockWithId) and its native storage.
-constexpr uint32_t kIds[kMax]={kStoryBlock,4,5};
+constexpr uint32_t kIds[kMax]={kStoryBlock,4,5,1,kRosterBlock};
 std::vector<uint8_t> g_storage[kMax];
 bool g_on=false;
+// Guest-call scopes open (the records back in RAM while > 0), each record's home while suspended, takes so far.
+int g_depth=0;
+uint32_t g_suspended[kMax];
+unsigned g_takes=0;
+// The outermost open scope's callee and argument registers; frames that ended inside a scope, by that callee.
+uint32_t g_outer=0,g_outerRegs[8];
+std::map<uint32_t,uint64_t> g_framesIn;
+uint64_t g_frames=0;
 // Guest calls made with an argument pointing into a moved record, by callee (other than the memory libraries): the
 // readers still to decompile. Printed at exit.
 std::map<uint32_t,uint64_t> g_calls;
@@ -31,12 +39,6 @@ bool memoryLibrary(uint32_t target){return target==0x132c88 /* memcpy */ || targ
 uint8_t *host(Runtime *rt,uint32_t at,uint32_t n){return rt?rt->memory.hostPointer(at,n):nullptr;}
 void refresh(){g_any=false;for(const Record &r:g_records)g_any|=r.home!=0;}
 
-// The chunk's size from the allocator's header (0x20 bytes before the block; it counts the header, and the next
-// chunk's header is the last 0x20 bytes).
-uint32_t blockSize(Runtime *rt,uint32_t block){
-    uint32_t size=0;if(!loadWord(rt,block-0x20,size) || size<=0x20 || size>0x100000)return 0;
-    return size-0x20;
-}
 // The record taken from guest RAM: copied, then the guest bytes poisoned.
 void take(Runtime *rt,unsigned i,uint32_t block){
     Record &r=g_records[i];r.home=0;refresh();
@@ -44,6 +46,7 @@ void take(Runtime *rt,unsigned i,uint32_t block){
     if(!size || !guest){std::fprintf(stderr,"[vp2s:decomp] %s: block at 0x%06x has no size\n",r.name,block);std::abort();}
     g_storage[i].assign(guest,guest+size);
     r.bytes=g_storage[i].data();r.size=size;r.home=block&0x1fffffff;
+    ++g_takes;
     std::memset(guest,kPoison,size);
     refresh();
 }
@@ -57,6 +60,15 @@ void takeBack(Runtime *rt,unsigned i){
 }
 
 void summary(){
+    if(g_on){
+        std::fprintf(stderr,"[vp2s:decomp] moved records at exit: scope depth %d, %u takes;",g_depth,g_takes);
+        for(unsigned i=0;i<kMax;++i)std::fprintf(stderr," %s %06x(%06x)",g_records[i].name,g_records[i].home,g_suspended[i]);
+        std::fprintf(stderr,"\n");
+    }
+    for(const auto &[target,n]:g_framesIn)
+        std::fprintf(stderr,"[vp2s:decomp] %llu of %llu frames ended inside a guest call to 0x%06x\n",(unsigned long long)n,(unsigned long long)g_frames,target);
+    if(g_depth)std::fprintf(stderr,"[vp2s:decomp] open at exit: 0x%06x a0-t3 %08x %08x %08x %08x %08x %08x %08x %08x\n",g_outer,
+        g_outerRegs[0],g_outerRegs[1],g_outerRegs[2],g_outerRegs[3],g_outerRegs[4],g_outerRegs[5],g_outerRegs[6],g_outerRegs[7]);
     if(g_calls.empty())return;
     for(const auto &[target,n]:g_calls)
         std::fprintf(stderr,"[vp2s:decomp] guest call to 0x%06x with a moved record's address: %llu times\n",target,(unsigned long long)n);
@@ -65,7 +77,11 @@ void summary(){
 }  // namespace
 
 bool argumentsPoint(const R5900Context *ctx){
-    for(int r:{4,5,6,7,8,9,10,11}){
+    // a0-a3 only: t0-t3 often hold a caller's leftovers (435a90, the field's long-running process, was entered with
+    // t3 = the general record and kept the records suspended for 81% of the frames). A callee that does take a record
+    // pointer in t0-t3 reads the poison, which the in-place proof shows.
+    static const bool withT=VP2S_ENV("VP2S_DECOMP_SCOPE_T")!=nullptr;   // a debug switch: t0-t3 count too
+    for(int r=4;r<(withT?12:8);++r){
         const uint32_t a=ctx->r[r].uw[0]&0x1fffffff;
         for(const Record &rec:g_records)if(rec.home && a-rec.home<rec.size)return true;
     }
@@ -76,9 +92,12 @@ bool argumentsPoint(const R5900Context *ctx){
 // reaches the one copy there (a decompiled callee writing the native bytes while guest code had the guest copy lost
 // its writes). Scopes nest (a decompiled callee calls on with the pointer): the outermost one puts the records back
 // and takes them again.
-namespace {
-int g_depth=0;
-uint32_t g_suspended[kMax];
+GuestCallScope::GuestCallScope(Runtime *r):rt(r),active(g_any){
+    if(active && !g_depth++){
+        materialize(rt);
+        for(unsigned i=0;i<kMax;++i){g_suspended[i]=g_records[i].home;g_records[i].home=0;}
+        refresh();
+    }
 }
 GuestCallScope::GuestCallScope(Runtime *r,const R5900Context *ctx,uint32_t target):rt(r),active(g_any && argumentsPoint(ctx)){
     if(!active)return;
@@ -87,6 +106,7 @@ GuestCallScope::GuestCallScope(Runtime *r,const R5900Context *ctx,uint32_t targe
     if(trace)std::fprintf(stderr,"[vp2s:moved] call %06x ra %06x a0 %08x a1 %08x a2 %08x a3 %08x\n",target,
         ctx->r[31].uw[0],ctx->r[4].uw[0],ctx->r[5].uw[0],ctx->r[6].uw[0],ctx->r[7].uw[0]);
     if(g_depth++)return;
+    g_outer=target;for(int k=0;k<8;++k)g_outerRegs[k]=ctx->r[4+k].uw[0];
     materialize(rt);
     for(unsigned i=0;i<kMax;++i){g_suspended[i]=g_records[i].home;g_records[i].home=0;}
     refresh();
@@ -102,8 +122,11 @@ void materialize(Runtime *rt){for(unsigned i=0;i<kMax;++i)putBack(rt,i);}
 void reclaim(Runtime *rt){for(unsigned i=0;i<kMax;++i)takeBack(rt,i);}
 
 void frame(Runtime *rt){
+    if(g_on){++g_frames;if(g_depth)++g_framesIn[g_outer];}
     if(!g_on || g_depth)return;   // a frame ended inside a guest call (a wait): the records are back in RAM until it returns
     for(unsigned i=0;i<kMax;++i){
+        static const unsigned mask=VP2S_ENV("VP2S_DECOMP_MOVE_MASK")?std::strtoul(VP2S_ENV("VP2S_DECOMP_MOVE_MASK"),nullptr,0):~0u;
+        if(!(mask>>i&1))continue;   // a debug switch: only these records move (bit i = g_records[i])
         const uint32_t block=blockWithId(rt,kIds[i])&0x1fffffff;
         Record &r=g_records[i];
         if(!block){if(r.home){r.home=0;refresh();}continue;}   // the game let it go
@@ -112,7 +135,9 @@ void frame(Runtime *rt){
 }
 
 bool writeInPlace(Runtime *rt,const char *path){
-    if(!g_any)return false;
+    // Always with the move on: a dump taken inside a guest-call scope finds the records at home already (none moved
+    // just then), and the file must still be there for the proof.
+    if(!g_on)return false;
     materialize(rt);
     bool ok=false;
     if(std::FILE *f=std::fopen(path,"wb")){

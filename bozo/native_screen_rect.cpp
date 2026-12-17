@@ -1,6 +1,7 @@
 #include "native_cast.h"
 #include "native_conditional_sites.h"
 #include "native_screen_rect.h"
+#include "decomp/guest_bytes.h"
 #include "bozo/ee/dispatcher.h"
 #include "bozo/ops_fpu.h"
 #include <bit>
@@ -217,7 +218,7 @@ std::array<NativeScreenRect,2> NativeScreenRects::beginLetterbox(Runtime *rt,uin
     namespace F=bozo::ps2f;uint32_t flags=0;
     if(calls.contains(stack))throw std::runtime_error("native letterbox publication stack reused");
     if(value<uint32_t>(rt,object)!=0x1655a0 || value<uint32_t>(rt,object+0x90)!=0x16561c || value<uint8_t>(rt,object+0x63)!=1 ||
-       !(value<uint8_t>(rt,object+0xa0)&1) || (value<uint8_t>(rt,value<uint32_t>(rt,0x48e04c)+3)&0x10) || value<uint64_t>(rt,0x3140f0)!=0x44)
+       !(value<uint8_t>(rt,object+0xa0)&1) || (*vp2s::guestBytes(rt,value<uint32_t>(rt,0x48e04c)+3,1)&0x10) || value<uint64_t>(rt,0x3140f0)!=0x44)
         throw std::runtime_error("native letterbox has no completed 4:3 builder");
     const auto source=value<uint32_t>(rt,0x35de60);
     const int32_t sourceWidth=value<int16_t>(rt,source+0x3c6c),sourceHeight=value<int16_t>(rt,source+0x3c6e);

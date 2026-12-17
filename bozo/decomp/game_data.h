@@ -27,6 +27,18 @@ inline uint32_t blockWithId(Runtime *rt,uint32_t id){
         return block;}
     return 0;
 }
+// A block's size: from the block to its heap chunk's end. The chunk's header (the allocator's: size with the header,
+// a tag 0x4058xxxx, the next chunk = this chunk's end) is 0x20 bytes before the block, or more when the block starts
+// past a prefix of its chunk (the roster: 0x10). 0 when no header is found.
+inline uint32_t blockSize(Runtime *rt,uint32_t block){
+    block&=0x1fffffff;
+    for(uint32_t back=0x20;back<=0x60;back+=0x10){
+        const uint32_t header=block-back;uint32_t size=0,tag=0,next=0;
+        if(!loadWord(rt,header,size) || !loadWord(rt,header+4,tag) || !loadWord(rt,header+8,next))return 0;
+        if((tag>>16)==0x4058 && size>back && size<=0x100000 && (next&0x1fffffff)==header+size)return size-back;
+    }
+    return 0;
+}
 
 // The general record ([0x1d3690], 0x130 bytes). Money at +6c, XOR kMoneyKey, at most 99 999 999. The record's hash at
 // +18, seeded by +04, runs over bytes +24..+d5 (mod003 3d7a40, checked at 3d7a94):

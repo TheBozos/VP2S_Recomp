@@ -36,7 +36,7 @@ constexpr vp2s::decomp::Site kSites_3a62e0[]={
     {0x3a6c58,0},
     {0x3a6db8,0x39caa0,true},
     {0x3a6dc0,0x39bd40,true},
-    {0x3a6de4,0x397a50,true},
+    {0x3a6de4,0x397a50},
     {0x3a6e20,0x39caa0,true},
     {0x3a6e28,0x39bd40,true},
     {0x3a6e30,0x4fbbc0,true},
@@ -45,16 +45,16 @@ constexpr vp2s::decomp::Site kSites_3a62e0[]={
     {0x3a6f14,0x35eff0},
     {0x3a6f48,0x39caa0,true},
     {0x3a6f50,0x39bd40,true},
-    {0x3a6f78,0x3a8170,true},
-    {0x3a6f80,0x39c310,true},
+    {0x3a6f78,0x3a8170},
+    {0x3a6f80,0x39c310},
     {0x3a6f90,0},
     {0x3a7098,0x3a4aa0,true},
     {0x3a70c8,0x35eff0},
     {0x3a70ec,0x3a3880,true},
     {0x3a7118,0x3a5f70,true},
     {0x3a7130,0},
-    {0x3a72f4,0x39b940,true},
-    {0x3a730c,0x3a8630,true},
+    {0x3a72f4,0x39b940},
+    {0x3a730c,0x3a8630},
     {0x3a7324,0x39bd40,true},
     {0x3a7340,0},
     {0x3a7370,0x3d47e0,true},
@@ -865,7 +865,7 @@ L_3a6494:;
         v0 = lw(u32(s4) + 0x354);
         a0 = s4;
         if(v0 == 0){
-            if(call.direct(0x397a50,0x3a6de4))return;
+            if(call.guest(0x397a50,0x3a6de4))return;
         L_3a6de4:;
             if(v0 == 0) goto L_3a6ec8;
             v1 = lbu(u32(s2) + 0xb9);
@@ -970,10 +970,10 @@ L_3a6494:;
         a0 = s4;
         a1 = s1;
         a2 = 0;
-        if(call.direct(0x3a8170,0x3a6f78))return;
+        if(call.guest(0x3a8170,0x3a6f78))return;
     L_3a6f78:;
         a0 = s4;
-        if(call.direct(0x39c310,0x3a6f80))return;
+        if(call.guest(0x39c310,0x3a6f80))return;
     L_3a6f80:;
         v0 = lw(u32(s4) + 0x218);
         v0 = lw(u32(v0) + 0x83c);
@@ -1187,14 +1187,14 @@ L_3a6494:;
             }else{
                 a0 = s4;
                 a1 = s2;
-                if(call.direct(0x39b940,0x3a72f4))return;
+                if(call.guest(0x39b940,0x3a72f4))return;
             L_3a72f4:;
                 s0 = v0 & 0xff;
                 v0 = lw(u32(s4) + 0x354);
                 a0 = s4;
                 if(v0 == 0){
                     a1 = 0;
-                    if(call.direct(0x3a8630,0x3a730c))return;
+                    if(call.guest(0x3a8630,0x3a730c))return;
                 L_3a730c:;
                     if(v0 == 0) goto L_3a7440;
                     a0 = s4;

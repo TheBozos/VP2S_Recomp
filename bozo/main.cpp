@@ -2198,6 +2198,7 @@ int main(int argc,char **argv) {
             call.r[4].ud[0]=collision;call.r[5].ud[0]=kPoint;call.r[6].ud[0]=kHeights;call.r[7].ud[0]=0;
             call.r[8].ud[0]=1;call.r[9].ud[0]=0;call.r[10].ud[0]=1;call.r[11].ud[0]=0;call.r[29].ud[0]=kStack;
             call.pc=0x3e6d30;call.r[31].ud[0]=0;
+            vp2s::decomp::moved::GuestCallScope moved(rt);   // records moved out of RAM back for the guest code
             d->beginOutcall(&call);
             try{bozo_call_indirect(rt->memory.flat(),&call,rt,0x3e6d30);}catch(...){d->endOutcall(&call);throw;}
             d->endOutcall(&call);

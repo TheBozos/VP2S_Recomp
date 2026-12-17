@@ -423,6 +423,16 @@ address: `install.cpp` binds both and runs the one whose module is resident (its
 `vp2s-bozo-decomp-guards` (`tools/vp2_decomp_guards.py`) checks that each guard word is found at its address in exactly
 one module image.
 
+### Before a record moves: no reader left in guest code
+
+A record leaves RAM only when no recompiled function reads or writes it any more. The census finds the readers that
+look a block up by id; a function can also keep the block's pointer, or an address inside it, and reach it later
+(Dark Cloud's move of an allocator field showed it: one undecompiled accessor still read the old home, and every
+later allocation came out 0x4BAC0 short). So before a block moves, a scan of every image must come back empty: each
+access to the block's range (through a kept pointer: callers of the readers that store the result; through a
+constant address: lui pairs, gp-relative) that is not in a decompiled routine. That scan is part of the move step,
+not an afterthought.
+
 ### Ported (2026-12-17)
 
 | Routine | Address | What it is |

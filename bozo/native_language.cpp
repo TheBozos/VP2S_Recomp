@@ -1,4 +1,5 @@
 // Languages from the player's other VP2 discs: see native_language.h.
+#include "decomp/guest_bytes.h"
 #include "native_language.h"
 #include "native_language_files.h"
 #include "native_env.h"
@@ -36,10 +37,11 @@ std::string chosen;
 
 struct Added{std::vector<std::pair<uint32_t,uint32_t>> entries;bool failed=false;};   // per voice bank: (sector, sectors)
 
+// Through guestBytes: the file table is a moved record (decomp/moved.h).
 bool readWord(Runtime *rt,uint32_t at,uint32_t &out){
-    const auto *p=rt->memory.hostPointer(at,4);if(!p)return false;std::memcpy(&out,p,4);return true;}
+    const auto *p=vp2s::guestBytes(rt,at,4);if(!p)return false;std::memcpy(&out,p,4);return true;}
 bool writeWord(Runtime *rt,uint32_t at,uint32_t word){
-    auto *p=rt->memory.hostPointer(at,4);if(!p)return false;std::memcpy(p,&word,4);return true;}
+    auto *p=vp2s::guestBytes(rt,at,4);if(!p)return false;std::memcpy(p,&word,4);return true;}
 
 }
 

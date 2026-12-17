@@ -2148,7 +2148,7 @@ int main(int argc,char **argv) {
         // Records moved out of guest RAM (decomp/moved.h) are taken when the game makes them.
         {auto previous=host.native.onFrame;Runtime *rt=&dispatcher.runtime();
             host.native.onFrame=[previous,rt](uint64_t frame,const R5900Context *ctx){if(previous)previous(frame,ctx);vp2s::decomp::moved::frame(rt);};}
-        if(VP2S_ENV("VP2S_DECOMP_WATCH_BLOCK")){auto previous=host.native.onFrame;Runtime *rt=&dispatcher.runtime();
+        if(VP2S_ENV("VP2S_DECOMP_WATCH_BLOCK") || VP2S_ENV("VP2S_DECOMP_WATCH_RANGE")){auto previous=host.native.onFrame;Runtime *rt=&dispatcher.runtime();
             host.native.onFrame=[previous,rt](uint64_t frame,const R5900Context *ctx){if(previous)previous(frame,ctx);vp2s::decomp::watchFrame(rt,ctx);};}
         // Diagnostic, off by default: VP2S_BOZO_TRACE_FN=<file of hex function addresses> logs each call of those game
         // functions (caller, a0..a3, v0 on return) from frame VP2S_BOZO_TRACE_FN_FROM to _TO (decimal). Only calls made

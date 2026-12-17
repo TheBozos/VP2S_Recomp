@@ -21,7 +21,12 @@ namespace vp2s::decomp::moved {
 namespace {
 
 // Each record's block id in the game-data table (blockWithId) and its native storage.
-constexpr uint32_t kIds[kMax]={kStoryBlock,4,5,1,kRosterBlock};
+constexpr uint32_t kIds[kMax]={kStoryBlock,4,5,1,kRosterBlock,0};
+// A record at a fixed address (no block id): its home and size. The file table is filled at boot by 11ec40 (decompiled:
+// it writes the native copy once taken) and patched by the language code (guestBytes).
+struct Fixed{uint32_t home,size;};
+constexpr Fixed kFixed[kMax]={{},{},{},{},{},{0x1ca63c,0x9000}};
+uint32_t g_fixedSize=0;   // VP2S_DECOMP_FIXED_RANGE's size (a debug switch)
 std::vector<uint8_t> g_storage[kMax];
 bool g_on=false;
 // Guest-call scopes open (the records back in RAM while > 0), each record's home while suspended, takes so far.
@@ -45,7 +50,7 @@ void refresh(){g_any=false;for(const Record &r:g_records)g_any|=r.home!=0;}
 // The record taken from guest RAM: copied, then the guest bytes poisoned.
 void take(Runtime *rt,unsigned i,uint32_t block){
     Record &r=g_records[i];r.home=0;refresh();
-    const uint32_t size=blockSize(rt,block);uint8_t *guest=host(rt,block,size);
+    const uint32_t size=kFixed[i].size?(g_fixedSize?g_fixedSize:kFixed[i].size):blockSize(rt,block);uint8_t *guest=host(rt,block,size);
     if(!size || !guest){std::fprintf(stderr,"[vp2s:decomp] %s: block at 0x%06x has no size\n",r.name,block);std::abort();}
     g_storage[i].assign(guest,guest+size);
     r.bytes=g_storage[i].data();r.size=size;r.home=block&0x1fffffff;
@@ -155,7 +160,12 @@ void frame(Runtime *rt){
     for(unsigned i=0;i<kMax;++i){
         static const unsigned mask=VP2S_ENV("VP2S_DECOMP_MOVE_MASK")?std::strtoul(VP2S_ENV("VP2S_DECOMP_MOVE_MASK"),nullptr,0):~0u;
         if(!(mask>>i&1))continue;   // a debug switch: only these records move (bit i = g_records[i])
-        const uint32_t block=blockWithId(rt,kIds[i])&0x1fffffff;
+        uint32_t block=(kFixed[i].home?kFixed[i].home:blockWithId(rt,kIds[i]))&0x1fffffff;
+        // A debug switch: VP2S_DECOMP_FIXED_RANGE=<lo>-<hi> (hex) moves that part of the fixed record instead.
+        static const std::pair<uint32_t,uint32_t> part=[]{std::pair<uint32_t,uint32_t> r{0,0};
+            if(const char *v=VP2S_ENV("VP2S_DECOMP_FIXED_RANGE")){char *e=nullptr;r.first=uint32_t(std::strtoul(v,&e,16));
+                if(e && *e=='-')r.second=uint32_t(std::strtoul(e+1,nullptr,16));}return r;}();
+        if(kFixed[i].home && part.second>part.first){block=part.first;g_fixedSize=part.second-part.first;}
         Record &r=g_records[i];
         if(!block){if(r.home){r.home=0;refresh();}continue;}   // the game let it go
         if(block!=r.home)take(rt,i,block);                    // a new record (boot, or the game made another)

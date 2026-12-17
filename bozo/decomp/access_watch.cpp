@@ -16,6 +16,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <utility>
 
 #ifdef _WIN32
 #ifndef NOMINMAX
@@ -91,12 +92,17 @@ void report(){
 void watchFrame(Runtime *rt,const R5900Context *ctx){
     if(ctx)g_ctx=ctx;
     static const uint32_t id=[]{const char *v=VP2S_ENV("VP2S_DECOMP_WATCH_BLOCK");return v?uint32_t(std::strtoul(v,nullptr,0)):0u;}();
-    if(!id)return;
-    const uint32_t block=blockWithId(rt,id);
+    // VP2S_DECOMP_WATCH_RANGE=<lo>-<hi> (hex): a fixed range instead (a table at a constant address: the file table,
+    // the field file list), watched from the first frame.
+    static const std::pair<uint32_t,uint32_t> range=[]{std::pair<uint32_t,uint32_t> r{0,0};
+        if(const char *v=VP2S_ENV("VP2S_DECOMP_WATCH_RANGE")){char *e=nullptr;r.first=uint32_t(std::strtoul(v,&e,16));
+            if(e && *e=='-')r.second=uint32_t(std::strtoul(e+1,nullptr,16));}return r;}();
+    if(!id && range.second<=range.first)return;
+    const uint32_t block=id?blockWithId(rt,id):range.first;
     if(g_stopped)return;
     if(!block || block==g_guest)return;
     // To its heap chunk's end (game_data.h blockSize).
-    const uint32_t size=blockSize(rt,block);if(!size)return;
+    const uint32_t size=id?blockSize(rt,block):range.second-range.first;if(!size)return;
     uint8_t *host=rt->memory.hostPointer(block,size);if(!host)return;
     if(!g_base){g_base=uintptr_t(GetModuleHandleW(nullptr));AddVectoredExceptionHandler(1,handler);std::atexit(report);}
     protect(PAGE_READWRITE);

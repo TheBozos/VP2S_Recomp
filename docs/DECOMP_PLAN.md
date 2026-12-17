@@ -563,6 +563,27 @@ record with the debug switch `VP2S_DECOMP_MOVE_MASK` (bit i = g_records[i]). Por
 two more places through [0x48e04c] (letterbox, UI text narrow caps): now `guestBytes`. The sites check now lets a call's callee stand where its return
 address is also a loop head or a case label.
 
+#### The file table (2026-12-17)
+
+The decrypted file table lives in the CD manager (the system object 0x1c8d00 + 0x17c0, returned by 1010d0) at +17c:
+0xc00 first sectors (low 24 bits), the sizes at +317c, a third band at +617c; 0x9000 bytes at 0x1ca63c. It is the
+sixth moved record, the first at a fixed address (`kFixed` in moved.cpp: no block id), taken at the first frame.
+
+Readers, found by their offsets from the manager (+17c / +317c / +617c over every module; the other hits were
+constants): 11ec40 (boot: decrypts into a buffer, copies to the table), 11e9a0 (file read: the start sector), 11e520
+(a file's bytes, size << 11), 119ae0 (the stream loader) and 11e3a0 (a file's start). All five lifted. The language
+code's table patches go through `guestBytes`.
+
+How 11e3a0 was found: with four readers lifted New Game diverged though the table's bytes ended equal and no
+poisoned sector was ever read. `VP2S_DECOMP_FIXED_RANGE` (moves part of a fixed record) put it in band 1; a watch
+(`VP2S_DECOMP_WATCH_RANGE=lo-hi`, new) over the pages wholly inside band 1 (1cb000-1cd000) named 11e3a0 in one run.
+A watch over the whole table is unusable: its edge pages hold hot globals and every access faults. The offset search
+had missed it because I kept only functions that also used +317c / +617c. The constant-address scan now takes
+`--gp` (1d0b70, the threads' gp; start-up's is not found): no gp-relative access reaches the table.
+
+The field file list (mod003 0x482800, 612 records, parts at 0x484e70) is overlay data, laid again at each load of the
+field module: it moves with the field loader (step 6).
+
 #### The card image (2026-12-17)
 
 The save writer mod016 49b210 and the reader 49ad10 (both lifted) move the records through the card image, the buffer

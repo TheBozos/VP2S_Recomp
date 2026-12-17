@@ -30,9 +30,11 @@ struct Record {
     uint8_t *bytes=nullptr;   // size bytes, native
 };
 // The records that can move: the story block (3), block 4, the battle record (5), the general record (1), the roster
-// (2). Fixed storage: at() is on every decompiled access. New records go at the end (a state lists them in order).
-constexpr unsigned kMax=5;
-inline Record g_records[kMax]={{"story"},{"block 4"},{"battle record"},{"general record"},{"roster"}};
+// (2), the file table (in the CD manager, 0x1c8d00 + 0x17c0 + 0x17c: first sectors, then sizes at +0x3000, a third band
+// at +0x6000). Fixed storage: at() is on every decompiled access. New records go at the end (a state lists them in
+// order).
+constexpr unsigned kMax=6;
+inline Record g_records[kMax]={{"story"},{"block 4"},{"battle record"},{"general record"},{"roster"},{"file table"}};
 inline bool g_any=false;
 
 // The native bytes behind guest [address, address + n), or nullptr when that range is in guest RAM. A range across a

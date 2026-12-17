@@ -92,11 +92,12 @@ def main():
     decomp = option(args, '--decomp')
     calls = option(args, '--calls')
     calls = {int(c, 16) for c in calls.split(',')} if calls else set()
+    gp_arg = option(args, '--gp')   # gp when start-up's is not found (VP2: 1d0b70, the threads' gp)
     via = option(args, '--via')
     via = [int(v, 16) for v in via.split(':')] if via else None
     images, generated = Path(args[0]), Path(args[1])
     lo, hi = (int(args[2], 16), int(args[3], 16)) if not calls and not via else (1, 0)
-    gp = gp_value(images)
+    gp = int(gp_arg, 16) if gp_arg else gp_value(images)
     done = decompiled(decomp)
     if via:
         print('# through the pointer ' + ' -> '.join(f'{v:x}' for v in via))

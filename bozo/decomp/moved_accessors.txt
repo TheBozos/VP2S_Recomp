@@ -181,3 +181,12 @@ mod001 0x300f90
 mod001 0x3010f0
 mod001 0x30f1d0
 mod003 0x478580
+#
+# The file table (the CD manager's +17c: first sectors, sizes at +3000, a third band at +6000; moved at a fixed
+# address). Its readers, found by their offsets from the manager (+17c / +317c / +617c): the boot loader, file read,
+# file bytes, the stream loader and a file's start (11e3a0, found by the watch over band 1: 1cb000-1cd000).
+main 0x11ec40
+main 0x11e9a0
+main 0x11e520
+main 0x119ae0
+main 0x11e3a0

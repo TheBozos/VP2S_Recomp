@@ -69,6 +69,19 @@ def run(command, log, env, progress=None):
     return log.read_text(errors='replace')
 
 
+# Decompiled routines reached only by direct calls inside their own module (bozo/decomp/): `override` externals make
+# those calls go through the call table, where the port's routine is bound (the guest code stays compiled; the
+# generated function runs when nothing is bound). docs/DECOMP_PLAN.md, step 3.
+DECOMP_OVERRIDES = {
+    'mod003': [0x3d6df0],   # the field step
+    'mod027': [0x36c720],   # the battle frame loop
+}
+
+
+def decomp_override_lines(name):
+    return ''.join(f'override 0x{a:x}\n' for a in DECOMP_OVERRIDES.get(name, []))
+
+
 def generate(args, build, data, engine_build, env):
     run([sys.executable, ROOT/'tools/vp2_bozo_particle_materials.py','--assets',build/'extract/assets',
          '--out',data/'particle_materials'],data/'particle-materials.log',env)
@@ -107,7 +120,7 @@ def generate(args, build, data, engine_build, env):
             patches.write_text(game_adaptations(raw)+frame_adaptations(raw)+bootstrap_adaptations(raw)+display_adaptations(raw)+startup_clear_adaptations(raw)+composition_adaptations(raw)+debug_font_adaptations(raw))
             adaptations=['--patches',patches]
         else:
-            with ext.open('a') as stream:stream.write(overlay_native_sites(name,raw))
+            with ext.open('a') as stream:stream.write(overlay_native_sites(name,raw)+decomp_override_lines(name))
             native_patches=overlay_adaptations(name,raw)
             if native_patches:
                 patches=data/'images'/f'{name}.native.patches';patches.write_text(native_patches)
@@ -157,7 +170,8 @@ def generate(args, build, data, engine_build, env):
                '        std::vector<uint8_t> identity{std::istreambuf_iterator<char>(in),{}};',
                '        if(identity.size()!=64 || lo>=hi || hi>0x2000000u)throw std::runtime_error("invalid native overlay identity/range");',
                '        rt.functions.addModule(lo,hi,rt.memory.ram()+lo,std::move(identity),fn,nf,resume,nr);',
-               '        for(size_t i=0;i<ne;++i){if(externals[i].kind!=1)throw std::runtime_error("unported overlay override kind");externalOwner(externals[i].address);}',
+               '        for(size_t i=0;i<ne;++i){if(externals[i].kind==2)continue;   // a decompiled routine (bozo/decomp/): the port binds it\n'
+               '            if(externals[i].kind!=1)throw std::runtime_error("unported overlay override kind");externalOwner(externals[i].address);}',
                '    };'] + registrations + ['}', '']
     (data/'generated/vp2_bozo_images.h').write_text('\n'.join(header))
     (data/'sources.cmake').write_text('set(VP2S_BOZO_SOURCES\n' + ''.join(f'  "{p.as_posix()}"\n' for p in sources) + ')\n')

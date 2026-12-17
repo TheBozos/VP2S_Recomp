@@ -1,0 +1,69 @@
+"""Regenerate only the modules that have decompiled-routine overrides (tools/vp2_bozo.py DECOMP_OVERRIDES) into a
+private folder, beside a shared generated tree (build_usa/bozo) that other builds use and that is left as it is.
+
+    vp2_decomp_generate.py --data build_usa/bozo --out build_usa/bozo_decomp_gen --recomp <bozo-recomp>
+
+Writes <out>/<module>/ (same file names and count as the shared tree) and <out>/vp2_bozo_images.h (the shared header,
+with kind-2 externals left to the port). A build takes them with -DVP2S_DECOMP_GENERATED=<out>. Each module is first
+regenerated without the overrides and compared with the shared tree: a different recompiler would change more than
+the call sites, and is refused.
+"""
+import argparse
+import filecmp
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from vp2_bozo import DECOMP_OVERRIDES, decomp_override_lines  # noqa: E402
+
+p = argparse.ArgumentParser(description=__doc__)
+p.add_argument('--data', type=Path, required=True)
+p.add_argument('--out', type=Path, required=True)
+p.add_argument('--recomp', type=Path, required=True)
+a = p.parse_args()
+
+images, shared = a.data / 'images', a.data / 'generated'
+a.out.mkdir(parents=True, exist_ok=True)
+
+
+def generate(name, externals, target):
+    count = len(list((shared / name).glob(f'vp2_{name}_[0-9][0-9][0-9].cpp')))
+    cmd = [str(a.recomp), str(images / f'{name}.elf'), str(target), '--prefix', f'vp2_{name}',
+           '--symbol-prefix', f'vp2_{name}_', '--files', str(count), '--externals', str(externals),
+           '--entries', str(images / f'{name}.entries'), '--no-comments']
+    patches = images / f'{name}.native.patches'
+    if patches.exists():
+        cmd += ['--patches', str(patches)]
+    run = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    if run.returncode:
+        sys.exit(f'{name}: bozo-recomp failed\n' + run.stdout.decode(errors='replace')[-3000:])
+
+
+def same_tree(x, y):
+    c = filecmp.dircmp(x, y)
+    return not (c.left_only or c.right_only or c.diff_files or c.funny_files)
+
+
+for name in sorted(DECOMP_OVERRIDES):
+    plain = a.out / '_plain' / name
+    shutil.rmtree(plain, ignore_errors=True)
+    generate(name, images / f'{name}.externals', plain)
+    if not same_tree(plain, shared / name):
+        sys.exit(f'{name}: this recompiler does not reproduce the shared generated code; regenerate the whole tree')
+    externals = a.out / f'{name}.externals'
+    externals.write_text((images / f'{name}.externals').read_text() + decomp_override_lines(name))
+    generate(name, externals, a.out / name)
+    print(f'{name}: regenerated with overrides {", ".join(hex(x) for x in DECOMP_OVERRIDES[name])}')
+shutil.rmtree(a.out / '_plain', ignore_errors=True)
+
+header = (shared / 'vp2_bozo_images.h').read_text()
+old = 'if(externals[i].kind!=1)throw'
+if 'kind==2)continue' not in header:
+    if header.count(old) != 1:
+        sys.exit('vp2_bozo_images.h: its external check is not the expected one')
+    header = header.replace(old, 'if(externals[i].kind==2)continue;   // a decompiled routine (bozo/decomp/): the port binds it\n'
+                                 '            ' + old)
+(a.out / 'vp2_bozo_images.h').write_text(header)
+print(f'wrote {a.out}')

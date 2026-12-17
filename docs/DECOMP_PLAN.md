@@ -303,27 +303,47 @@ Dark Cloud's later lessons, to apply here:
 - The easiest first native state is gp-relative globals: every access shows in the generated code, so "no recompiled
   access left" can be proven.
 
-### The frame functions themselves (next)
+### The frame functions: resumable routines
 
 The frame functions are not leaves:
-- the field step, mod003 3d6df0;
-- the battle frame loop, mod027 36c720, which loops back to 36c738 every frame until the battle ends.
+- the field step, mod003 3d6df0 (`FieldManager::frameStep`, decomp/field_step.cpp);
+- the battle frame loop, mod027 36c720 (`Battle::frameLoop`, decomp/battle_loop.cpp), which loops back to 36c738
+  every frame until the battle's phase reaches 8.
 
-They call code that stops (the vblank wait 11f5a0 spins on a flag the vblank handler clears; object steps through
-vtables). DC's `GuestCall` cannot stop, so these need **resumable routines**. The engine needs no change for them:
+They call code that stops (the vblank wait 11f5a0 spins on a flag the vblank handler clears; the display; object steps
+through vtables). DC's `GuestCall` cannot stop, so they are **resumable routines** (`VP2S_RESUMABLE`,
+`Kind::resumable`). The engine needs no change for them:
 - An override reached from generated code runs on the thread's own context.
 - A stop inside a callee jumps back to the dispatcher (setjmp / longjmp), as for generated code.
 - When the thread resumes, the callee returns to the call site. `Dispatcher::enter` finds an override registered at
   that exact pc before it resumes generated code.
 
-A resumable routine is therefore registered at its entry and at each of its call sites' return addresses. Its rules:
-- It is written with labelled resume points.
-- It calls guest code exactly as the generated code does (`ra = site`, `checkpoint(8, target)`,
-  `bozo_call_indirect`, then return unless `pc == site`).
+A resumable routine is registered at its entry and at each of its sites (`Site`): every call's return address and
+each loop head its back edge's checkpoint can stop at. `call.resumedAt` says where it runs on from. Its rules:
+- It is written with labelled resume points (a `switch` on `resumedAt`, then `goto`).
+- It calls guest code exactly as the generated code does: `call.guest(target, site)` (`ra = site`,
+  `checkpoint(8, target)`, `bozo_call_indirect`, return unless `pc == site`), `call.direct` for a same-module `jal`
+  (the recompiled function, no override, as the generated C++ call).
 - It keeps its live state where the original does (s-registers, its stack frame), never in C++ locals across a call.
+- Every register is as the original leaves it at each call, native site, checkpoint and return. Port native sites
+  inside it (VU0 products, the timestep hooks) run through `call.native(pc)` at the same point.
 
 Timing then matches by construction.
 
-The differential check for these compares **segments**: from an entry or resume point to the next call site or back
-edge, with the callee calls replayed from the original's recorded ones (arguments checked, effects applied). A frame
-loop never returns within one check, so whole calls cannot be compared.
+**Direct calls.** Both routines were reached only by a direct call in their own module (3d95a4 in mod003, 36d424 in
+mod027), which an override does not see. `tools/vp2_bozo.py` `DECOMP_OVERRIDES` adds an `override` external for each:
+the recompiler then makes that call through the call table; with nothing bound the recompiled function runs.
+`tools/vp2_decomp_generate.py` regenerates only those modules into a private folder (after checking the recompiler
+reproduces the shared tree byte for byte without them), and `-DVP2S_DECOMP_GENERATED=<folder>` builds with it. The
+loader skips kind-2 externals (the port binds them).
+
+**The trace check.** A resumable routine's callees stop, so a call cannot be run twice and compared. Instead
+`VP2S_DECOMP_RECORD=file` records, at each entry, each run-on at a site, each exit, and each guest call from one of its
+sites (a tap on the callee, ra the site), every register at 128 bits, the FPRs, FCR31, HI/LO, the EE time and, at
+sampled records, a hash of all memory. Runs are deterministic, so the run with the originals (`VP2S_DECOMP=off`) and
+the run with the decompiled routines must give equal traces (`tools/vp2_decomp_trace.py`). Tests:
+`vp2s-bozo-decomp-trace-field` (map 13, 600 frames) and `vp2s-bozo-decomp-trace-battle` (battle 0x18 from the forest).
+
+**Checks (2026-12-17).** 6 routines bound. All 8 bench scenes end on the reference RAM hashes with them off and on
+(the three battle scenes run `Battle::frameLoop`, every field scene `FieldManager::frameStep`), world
+a82a9f0ef70eae08.

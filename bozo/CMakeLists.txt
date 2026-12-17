@@ -65,7 +65,7 @@ target_sources(vp2s_bozo_kernel PRIVATE native_scene_clip.cpp)
 target_sources(vp2s_bozo_kernel PRIVATE native_map_panel.cpp)
 target_sources(vp2s_bozo_kernel PRIVATE native_feedback.cpp)
 target_sources(vp2s_bozo_kernel PRIVATE native_world.cpp)
-target_sources(vp2s_bozo_kernel PRIVATE decomp/install.cpp decomp/frame.cpp decomp/game_data.cpp)
+target_sources(vp2s_bozo_kernel PRIVATE decomp/install.cpp decomp/frame.cpp decomp/game_data.cpp decomp/battle_loop.cpp decomp/field_step.cpp)
 add_executable(vp2s-bozo-feedback-check "${VP2S_ROOT}/tests/bozo_feedback_main.cpp")
 target_link_libraries(vp2s-bozo-feedback-check PRIVATE vp2s_bozo_kernel bozo_render)
 if(MINGW)
@@ -1283,8 +1283,27 @@ if(VP2S_BOZO_CODE)
   add_test(NAME vp2s-bozo-kernel-signatures COMMAND ${Python3_EXECUTABLE}
     "${VP2S_ROOT}/tests/test_bozo_kernel.py" "${VP2S_BOZO_DATA}/images/main.elf")
   include("${VP2S_BOZO_DATA}/sources.cmake")
+  # Decompiled routines reached only by direct calls (tools/vp2_bozo.py DECOMP_OVERRIDES): the modules regenerated with
+  # their `override` externals by tools/vp2_decomp_generate.py, in a private folder beside a shared generated tree.
+  # Their files replace the shared ones; their headers (and vp2_bozo_images.h) come first.
+  set(VP2S_DECOMP_GENERATED "" CACHE PATH "Optional folder of modules regenerated with decomp overrides (tools/vp2_decomp_generate.py)")
+  if(VP2S_DECOMP_GENERATED)
+    set(_decomp_sources)
+    foreach(_source IN LISTS VP2S_BOZO_SOURCES)
+      file(RELATIVE_PATH _relative "${VP2S_BOZO_DATA}/generated" "${_source}")
+      if(EXISTS "${VP2S_DECOMP_GENERATED}/${_relative}")
+        list(APPEND _decomp_sources "${VP2S_DECOMP_GENERATED}/${_relative}")
+      else()
+        list(APPEND _decomp_sources "${_source}")
+      endif()
+    endforeach()
+    set(VP2S_BOZO_SOURCES ${_decomp_sources})
+  endif()
   add_library(vp2s_bozo_game STATIC ${VP2S_BOZO_SOURCES})
   target_link_libraries(vp2s_bozo_game PUBLIC bozo_runtime_headers)
+  if(VP2S_DECOMP_GENERATED)
+    target_include_directories(vp2s_bozo_game BEFORE PUBLIC "${VP2S_DECOMP_GENERATED}")
+  endif()
   target_include_directories(vp2s_bozo_game PUBLIC "${VP2S_BOZO_DATA}/generated")
   target_compile_options(vp2s_bozo_game PRIVATE -O1 -w -ffp-contract=off)
   add_executable(vp2s-bozo-headless main.cpp "${VP2S_BUILD_ID_CPP}" "${DBC_REF}/dbc_manager_iop.cpp" "${CONTROLLER_REF}/ds2o_d_iop.cpp" "${SOUND_REF}/sound_device_library_iop.cpp" "${CSM_REF}/csm__iop.cpp" "${CSD_REF}/csd__iop.cpp" "${CSI_REF}/csi__iop.cpp")
@@ -1403,6 +1422,26 @@ if(VP2S_BOZO_CODE)
       $<TARGET_FILE:vp2s-bozo-headless> "${VP2S_BOZO_TEST_ISO}" --frames 60940 --state "${VP2S_BOZO_TEST_COOP_FIELD_STATE}"
       --called Frame::takeVblanks GameData::instance)
     set_tests_properties(vp2s-bozo-decomp-check PROPERTIES TIMEOUT 700)
+    # The resumable routines (field step, battle frame loop): the trace check, the originals' run against the
+    # decompiled one, record by record.
+    add_test(NAME vp2s-bozo-decomp-trace-field COMMAND ${Python3_EXECUTABLE} "${VP2S_ROOT}/tests/test_decomp_trace.py"
+      $<TARGET_FILE:vp2s-bozo-headless> "${VP2S_BOZO_TEST_ISO}" --expect 0x3d6df0
+      -- --frames 60940 --load-state "${VP2S_BOZO_TEST_COOP_FIELD_STATE}")
+    set_tests_properties(vp2s-bozo-decomp-trace-field PROPERTIES TIMEOUT 900)
+    # Its wait path (a hold after a slow update): the field's rate block (game-data block 3, +198 at 687c98 in this
+    # state) cleared and a 10-update hold set by the debug poke, the same in both runs; the step waits for the vblank
+    # (a stop, run on at 3d6fb0) until the hold runs out.
+    add_test(NAME vp2s-bozo-decomp-trace-field-wait COMMAND ${Python3_EXECUTABLE} "${VP2S_ROOT}/tests/test_decomp_trace.py"
+      $<TARGET_FILE:vp2s-bozo-headless> "${VP2S_BOZO_TEST_ISO}" --expect 0x3d6df0 --expect-pc 0x3d6fb0 0x3d6fbc
+      --env "VP2S_BOZO_DEBUG_POKE=687c98:0@60420-60480,48e2ac:02020001@60420-60430,48e274:41200000@60420-60430"
+      -- --frames 60600 --load-state "${VP2S_BOZO_TEST_COOP_FIELD_STATE}")
+    set_tests_properties(vp2s-bozo-decomp-trace-field-wait PROPERTIES TIMEOUT 900)
+  endif()
+  if(VP2S_BOZO_TEST_ISO AND VP2S_BOZO_TEST_COOP_MENU_STATE)
+    add_test(NAME vp2s-bozo-decomp-trace-battle COMMAND ${Python3_EXECUTABLE} "${VP2S_ROOT}/tests/test_decomp_trace.py"
+      $<TARGET_FILE:vp2s-bozo-headless> "${VP2S_BOZO_TEST_ISO}" --expect 0x36c720
+      -- --frames 64350 --load-state "${VP2S_BOZO_TEST_COOP_MENU_STATE}" --battle 0x18)
+    set_tests_properties(vp2s-bozo-decomp-trace-battle PROPERTIES TIMEOUT 900)
   endif()
   # Menus (user 2026-12-15): the guest opens the camp menu with SELECT and drives it alone (Equip on its own Rufus,
   # Alicia's confirm and R2 refused, Party refused); the host's DOWN and CIRCLE do nothing. Forest state, frame 63350.

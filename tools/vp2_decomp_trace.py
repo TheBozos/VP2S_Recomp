@@ -1,0 +1,80 @@
+"""Compare two decomp traces (VP2S_DECOMP_RECORD, bozo/decomp/install.cpp): one recorded with the recompiled originals
+(VP2S_DECOMP=off), one with the decompiled routines. A resumable routine's entries, exits and guest calls are
+recorded in order with the whole register file, the EE time and (at sampled records) a hash of all memory; the two
+runs are deterministic, so every record must be equal. Prints the first difference and exits 1 on one.
+
+    vp2_decomp_trace.py original.bin decompiled.bin [--names routine=name ...]
+"""
+import argparse
+import struct
+import sys
+
+FORMAT = '<4I4Q64Q32I2I4Q'
+SIZE = struct.calcsize(FORMAT)
+KINDS = {1: 'entry', 2: 'run on', 3: 'exit', 4: 'call'}
+
+
+def records(path):
+    with open(path, 'rb') as f:
+        data = f.read()
+    if len(data) % SIZE:
+        sys.exit(f'{path}: {len(data)} bytes, not a whole number of {SIZE}-byte records')
+    for at in range(0, len(data), SIZE):
+        v = struct.unpack_from(FORMAT, data, at)
+        yield {'kind': v[0], 'pc': v[1], 'target': v[2], 'routine': v[3], 'index': v[4], 'cycles': v[5],
+               'checkpoints': v[6], 'memory': v[7], 'gpr': v[8:72], 'fpr': v[72:104], 'fcr31': v[104],
+               'hilo': v[106:110]}
+
+
+def describe(r):
+    where = f'0x{r["pc"]:06x}' + (f' -> 0x{r["target"]:06x}' if r['target'] else '')
+    return f'record {r["index"]} {KINDS.get(r["kind"], r["kind"])} of 0x{r["routine"]:06x} at {where}'
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument('original')
+    p.add_argument('decompiled')
+    a = p.parse_args()
+    count, hashed = 0, 0
+    per = {}
+    a_it, b_it = records(a.original), records(a.decompiled)
+    while True:
+        x, y = next(a_it, None), next(b_it, None)
+        if x is None and y is None:
+            break
+        if x is None or y is None:
+            print(f'the traces end apart after {count} records ({"original" if x is None else "decompiled"} ends first)')
+            return 1
+        diffs = []
+        for key in ('kind', 'pc', 'target', 'routine', 'cycles', 'checkpoints', 'fcr31'):
+            if x[key] != y[key]:
+                diffs.append(f'{key}: original 0x{x[key]:x} decompiled 0x{y[key]:x}')
+        for i in range(64):
+            if i // 2 in (26, 27):
+                continue
+            if x['gpr'][i] != y['gpr'][i]:
+                diffs.append(f'r{i // 2}.ud[{i % 2}]: original 0x{x["gpr"][i]:x} decompiled 0x{y["gpr"][i]:x}')
+        for i in range(32):
+            if x['fpr'][i] != y['fpr'][i]:
+                diffs.append(f'f{i}: original 0x{x["fpr"][i]:08x} decompiled 0x{y["fpr"][i]:08x}')
+        if x['hilo'] != y['hilo']:
+            diffs.append('hi/lo')
+        if x['memory'] != y['memory']:
+            diffs.append(f'memory hash: original 0x{x["memory"]:x} decompiled 0x{y["memory"]:x}')
+        if diffs:
+            print(f'MISMATCH at {describe(x)}')
+            for d in diffs[:24]:
+                print('  ' + d)
+            return 1
+        count += 1
+        hashed += x['memory'] != 0
+        per[x['routine'], x['kind']] = per.get((x['routine'], x['kind']), 0) + 1
+    for (routine, kind), n in sorted(per.items()):
+        print(f'  0x{routine:06x} {KINDS.get(kind, kind):7} {n}')
+    print(f'trace: {count} records equal ({hashed} with a memory hash)')
+    return 0 if count else 1
+
+
+if __name__ == '__main__':
+    sys.exit(main())

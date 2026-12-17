@@ -25,7 +25,8 @@ run = subprocess.run([a.exe, '--iso', a.iso, '--frames', str(a.frames), '--load-
 log = run.stdout.decode('utf-8', 'replace')
 mismatches = [l for l in log.splitlines() if 'MISMATCH' in l]
 rows = {m.group(1).strip(): (int(m.group(2)), int(m.group(3)), int(m.group(4)))
-        for m in re.finditer(r'\[vp2s:decomp\] (\S+)\s+0x[0-9a-f]+ calls\s+(\d+) checked\s+(\d+) skipped \d+ failed (\d+)', log)}
+        for m in re.finditer(r'\[vp2s:decomp\] (\S+)\s+0x[0-9a-f]+ calls\s+(\d+) checked\s+(\d+) skipped \d+ failed (\d+)[^\n]*', log)
+        if 'resumable' not in m.group(0)}   # resumable routines: the trace check (test_decomp_trace.py)
 total = re.search(r'\[vp2s:decomp\] check: (\d+) routines bound, (\d+) called, (\d+) checks, (\d+) failed', log)
 ok = True
 if not total:

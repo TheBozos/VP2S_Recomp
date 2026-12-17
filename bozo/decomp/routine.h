@@ -23,8 +23,12 @@
 #include "bozo/ops_mem.h"
 #include "bozo/recomp.h"
 #include "bozo/runtime.h"
+#include "bozo/runtime_api.h"
+
+#include <iterator>
 
 #include <cstdint>
+#include <cstdlib>
 #include <cstring>
 
 namespace vp2s::decomp {
@@ -34,16 +38,34 @@ enum class Kind {
     leaf,    // touches RAM / scratchpad and registers only, calls nothing; charges what its own loops charge
     calls,   // calls other routines (GuestCall) and charges the original's EE time at each call
     probe,   // no C++ yet: bound only to count its calls in a check run
+    resumable, // calls guest code that may stop (a vblank wait, a thread switch): resumed at its call sites (below)
 };
 // The result registers a caller reads (the others are temporaries, still set as the original leaves them).
 enum class Result { none, v0, f0 };
 
 // The calling convention (the game's GCC EE ABI): integer and pointer arguments in a0-a3 then t0-t3, floats in
 // f12-f19, results in v0 (v1) or f0; s0-s7, fp, gp, sp, ra and f20-f31 survive a call.
+// Register numbers, for routines that keep their state where the original does (resumable ones).
+enum Reg : int { at=1,v0=2,v1=3,a0=4,a1=5,a2=6,a3=7,t9=25,s0=16,s1=17,s2=18,s3=19,gp=28,sp=29,fp=30,ra=31 };
+
 struct Call {
     uint8_t *ram;
     R5900Context *ctx;
     Runtime *rt;
+    // Where the routine was entered: its own address for a call, or one of its call sites' return addresses when the
+    // thread runs on after a stop inside that call (Kind::resumable).
+    uint32_t resumedAt=0;
+    // Set when the routine returned early because guest code it called left (the thread goes on at ctx->pc).
+    mutable bool left=false;
+
+    // Registers as the generated code sees them: 64-bit doubleword, low word (a 32-bit result is sign-extended).
+    uint64_t &d(int r)const{return ctx->r[r].ud[0];}
+    uint32_t w(int r)const{return ctx->r[r].uw[0];}
+    void setW(int r,uint32_t v)const{ctx->r[r].ud[0]=sx32(v);}
+    uint32_t &fbits(int f)const{return ctx->fu[f];}
+    // A 128-bit register to or from the stack (sq / lq: the original's saves).
+    void save128(uint32_t at,int r)const{bozo::store128(ram,ctx,rt,at,&ctx->r[r]);}
+    void load128(uint32_t at,int r)const{bozo::load128(ram,ctx,rt,at,&ctx->r[r]);}
 
     uint32_t arg(int i)const{return ctx->r[(i<4?4:8)+(i&3)].uw[0];}
     uint64_t arg64(int i)const{return ctx->r[(i<4?4:8)+(i&3)].ud[0];}
@@ -77,6 +99,31 @@ struct Call {
     // EE time charged where the original makes a call (GuestCall): no stop there (kernel.md 3b, guest code on an
     // override's own context).
     void charge(uint32_t cycles)const{ctx->cycles+=cycles;++ctx->checkpoints;}
+
+    // A call to guest code exactly as the generated code makes it (jal / jalr): ra = `site`, the call's checkpoint
+    // (`cycles`, where the thread may stop before the call), the callee through the call table (its override if it
+    // has one), then on only if it came back to `site`. True when the routine must return at once: a stop or a
+    // leave inside (the thread goes on at ctx->pc; a stop resumes the routine at `site`, which it must list).
+    bool guest(uint32_t target,uint32_t site,uint32_t cycles=8)const{
+        ctx->r[31].ud[0]=site;
+        if(bozo::checkpoint(ram,ctx,rt,cycles,target)){left=true;return true;}
+        bozo_call_indirect(ram,ctx,rt,target);
+        if(ctx->pc!=site || ctx->leaving){left=true;return true;}
+        return false;
+    }
+    // A direct call (`jal` to a function of the same module, which the generated code calls as C++): the callee's
+    // recompiled function, no override (the original reaches none).
+    bool direct(uint32_t target,uint32_t site,uint32_t cycles=8)const{
+        ctx->r[31].ud[0]=site;
+        if(bozo::checkpoint(ram,ctx,rt,cycles,target)){left=true;return true;}
+        const RecompiledFunction fn=rt->functions.generated(target);
+        if(!fn)std::abort();
+        fn(ram,ctx,rt);
+        if(ctx->pc!=site || ctx->leaving){left=true;return true;}
+        return false;
+    }
+    // A port's native instruction site inside the original (bozo_native_instruction): true when the port replaced it.
+    bool native(uint32_t pc)const{return bozo_native_instruction(ram,ctx,rt,pc);}
 };
 
 // A call to guest code from a routine, as its original makes it: the original's charge at the call site, then the
@@ -100,6 +147,15 @@ private:
     uint32_t target_,site_,cycles_;
 };
 
+// A place a resumable routine is run on from after a stop: a guest call's return address (`target` the callee, 0 for
+// an indirect call) or a loop's head (its back edge's checkpoint; `target` 0). `direct`: the original calls the target
+// directly (same module: a plain C++ call in the generated code, no override reached; Call::direct).
+struct Site {
+    uint32_t pc;
+    uint32_t target;
+    bool direct=false;
+};
+
 struct Routine {
     uint32_t address;
     const char *symbol;
@@ -108,6 +164,9 @@ struct Routine {
     uint32_t guard;   // the instruction word at `address` in the routine's module; 0 for the main image (always there)
     void (*body)(const Call &call);
     Routine *next;
+    // Kind::resumable: where the thread may run it on after a stop (Site).
+    const Site *sites=nullptr;
+    size_t siteCount=0;
 };
 struct Add { explicit Add(Routine &routine); };
 
@@ -126,6 +185,16 @@ size_t boundCount();
     static ::vp2s::decomp::Routine VP2S_DECOMP_CAT(vp2s_routine_entry_,address){                                        \
         address,symbol,::vp2s::decomp::Kind::kind,::vp2s::decomp::Result::result,guard,                                  \
         &VP2S_DECOMP_CAT(vp2s_routine_,address),nullptr};                                                                \
+    static ::vp2s::decomp::Add VP2S_DECOMP_CAT(vp2s_routine_add_,address){VP2S_DECOMP_CAT(vp2s_routine_entry_,address)}; \
+    static void VP2S_DECOMP_CAT(vp2s_routine_,address)([[maybe_unused]] const ::vp2s::decomp::Call &call)
+// A routine that calls guest code which may stop (Kind::resumable): `sites` is a constexpr Site array, every place
+// the thread may run it on from (call.resumedAt tells which). Its state between calls stays where the original keeps
+// it (registers, its stack frame), never in C++ locals.
+#define VP2S_RESUMABLE(address,symbol,guard,sites)                                                                     \
+    static void VP2S_DECOMP_CAT(vp2s_routine_,address)(const ::vp2s::decomp::Call &call);                              \
+    static ::vp2s::decomp::Routine VP2S_DECOMP_CAT(vp2s_routine_entry_,address){                                        \
+        address,symbol,::vp2s::decomp::Kind::resumable,::vp2s::decomp::Result::none,guard,                               \
+        &VP2S_DECOMP_CAT(vp2s_routine_,address),nullptr,sites,std::size(sites)};                                        \
     static ::vp2s::decomp::Add VP2S_DECOMP_CAT(vp2s_routine_add_,address){VP2S_DECOMP_CAT(vp2s_routine_entry_,address)}; \
     static void VP2S_DECOMP_CAT(vp2s_routine_,address)([[maybe_unused]] const ::vp2s::decomp::Call &call)
 #define VP2S_PROBE(address,symbol,guard)                                                                                \

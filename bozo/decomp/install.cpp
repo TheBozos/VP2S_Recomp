@@ -19,6 +19,8 @@ namespace vp2s::decomp {
 // Every file of routines (install() calls them, so the static library links their objects).
 void linkFrameRoutines();
 void linkGameDataRoutines();
+void linkBattleRoutines();
+void linkFieldRoutines();
 
 namespace {
 Routine *g_routines=nullptr;
@@ -32,22 +34,91 @@ Mode g_mode=Mode::on;
 
 struct Bound {
     Routine *routine;
-    uint64_t calls=0,checked=0,skipped=0,failed=0,elsewhere=0;
+    uint64_t calls=0,checked=0,skipped=0,failed=0,elsewhere=0,resumed=0;
     bool skip=false,trace=false;
 };
 std::vector<Bound> g_bound;   // sorted by address
+std::vector<std::pair<uint32_t,size_t>> g_sites;   // a resumable routine's sites (Site::pc) -> g_bound index, sorted
 
 Bound *find(uint32_t address){
     auto it=std::lower_bound(g_bound.begin(),g_bound.end(),address,[](const Bound &b,uint32_t a){return b.routine->address<a;});
     return it!=g_bound.end() && it->routine->address==address?&*it:nullptr;
+}
+Bound *findSite(uint32_t pc){
+    auto it=std::lower_bound(g_sites.begin(),g_sites.end(),pc,[](const auto &s,uint32_t a){return s.first<a;});
+    return it!=g_sites.end() && it->first==pc?&g_bound[it->second]:nullptr;
+}
+bool resident(Runtime *rt,const Routine &r){
+    if(!r.guard)return true;
+    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(r.address,4))std::memcpy(&word,p,4);
+    return word==r.guard;
 }
 RecompiledFunction original(Runtime *rt,uint32_t address){
     const auto fn=rt->functions.generated(address);
     if(!fn){std::fprintf(stderr,"[vp2s:decomp] no recompiled function at 0x%06x\n",address);std::fflush(stderr);std::abort();}
     return fn;
 }
-// The return, unless the routine left at a checkpoint (ctx->pc then says where the thread goes on).
-void finish(const Call &call){if(!call.ctx->leaving)call.ctx->pc=call.ctx->r[31].uw[0];}
+// The return, unless the routine left (a stop at a checkpoint, guest code it called going on elsewhere): ctx->pc then
+// says where the thread goes on.
+void finish(const Call &call){if(!call.left && !call.ctx->leaving)call.ctx->pc=call.ctx->r[31].uw[0];}
+// The recompiled original run from `pc`: its entry, or one of its labels (a resumable routine's site).
+// Another module's code at the address (an overlay not the routine's): its function there, or its label.
+void runOriginalAt(uint8_t *ram,R5900Context *ctx,Runtime *rt,uint32_t address,uint32_t pc){
+    if(pc==address){original(rt,address)(ram,ctx,rt);return;}
+    if(const auto fn=rt->functions.generated(pc)){fn(ram,ctx,rt);return;}
+    const BozoResumeEntry *e=rt->functions.resumeEntry(pc);
+    if(!e){std::fprintf(stderr,"[vp2s:decomp] no recompiled code holds 0x%06x\n",pc);std::fflush(stderr);std::abort();}
+    e->resume(ram,ctx,rt);
+}
+
+// ---- The trace check of resumable routines -----------------------------------------------------------------------
+// A resumable routine's callees may stop, so a call is not run twice and compared (the check below). Instead a run
+// records the state at each of the routine's entries and exits and at each guest call it makes (a tap on the
+// callee: ra one of its sites), and two deterministic runs, one with the originals (VP2S_DECOMP=off) and one with the
+// decompiled routines, are compared record by record (tools/vp2_decomp_trace.py). VP2S_DECOMP_RECORD=file.
+// Every register at 128 bits, the FPRs, FCR31, HI/LO, the EE time, and a hash of all memory at sampled records.
+struct Record {
+    uint32_t kind,pc,target,routine;   // kind: 1 entry, 2 run on at a site, 3 exit (the C++ came back), 4 guest call
+    uint64_t index,cycles,checkpoints,memory;
+    uint64_t gpr[64];
+    uint32_t fpr[32];
+    uint32_t fcr31,pad;
+    uint64_t hi,lo,hi1,lo1;
+};
+std::FILE *g_record=nullptr;
+uint64_t g_records=0;
+uint64_t memoryHash(const uint8_t *ram){
+    uint64_t h=0xcbf29ce484222325ull;
+    for(uint32_t at=0;at<bozo::kScratchpadInFlat+bozo::kScratchpadSize;at+=8){uint64_t w;std::memcpy(&w,ram+at,8);h=(h^w)*0x100000001b3ull;}
+    return h;
+}
+void record(uint32_t kind,const Bound &b,const R5900Context *ctx,uint8_t *ram,uint32_t pc,uint32_t target){
+    if(!g_record)return;
+    Record r{};
+    r.kind=kind;r.pc=pc;r.target=target;r.routine=b.routine->address;
+    r.index=g_records++;r.cycles=ctx->cycles;r.checkpoints=ctx->checkpoints;
+    r.memory=r.index<256 || (r.index&63u)==0?memoryHash(ram):0;
+    for(int i=0;i<32;++i){r.gpr[2*i]=ctx->r[i].ud[0];r.gpr[2*i+1]=ctx->r[i].ud[1];}
+    std::memcpy(r.fpr,ctx->fu,sizeof r.fpr);
+    r.fcr31=ctx->fcr31;r.hi=ctx->hi;r.lo=ctx->lo;r.hi1=ctx->hi1;r.lo1=ctx->lo1;
+    std::fwrite(&r,sizeof r,1,g_record);
+}
+// A tap on a resumable routine's callee: records the call when it comes from one of the routine's sites, then runs
+// what a call to the target runs (the override the tap replaced, or the recompiled function).
+struct Tap {uint32_t target;RecompiledFunction prior;};
+std::vector<Tap> g_taps;   // sorted by target
+void tap(uint8_t *ram,R5900Context *ctx,Runtime *rt){
+    const uint32_t target=ctx->pc;
+    auto it=std::lower_bound(g_taps.begin(),g_taps.end(),target,[](const Tap &t,uint32_t a){return t.target<a;});
+    if(it==g_taps.end() || it->target!=target)std::abort();
+    const uint32_t ra=ctx->r[31].uw[0];
+    if(const Bound *b=findSite(ra);b && resident(rt,*b->routine))
+        for(size_t i=0;i<b->routine->siteCount;++i)
+            if(b->routine->sites[i].pc==ra && b->routine->sites[i].target==target && !b->routine->sites[i].direct){
+                record(4,*b,ctx,ram,ra,target);break;}
+    if(it->prior)it->prior(ram,ctx,rt);
+    else original(rt,target)(ram,ctx,rt);
+}
 [[noreturn]] void fault(const char *what,uint32_t address,uint32_t pc){
     std::fprintf(stderr,"[vp2s:decomp] %s 0x%06x: came back at 0x%08x, not its return address\n",what,address,pc);
     std::fflush(stderr);std::abort();
@@ -143,11 +214,22 @@ void check(Bound &b,uint8_t *ram,R5900Context *ctx,Runtime *rt){
 
 // Every routine is reached here: the runtime sets ctx->pc to the address called before an override runs.
 void entry(uint8_t *ram,R5900Context *ctx,Runtime *rt){
-    Bound *b=find(ctx->pc);
+    const uint32_t pc=ctx->pc;
+    Bound *b=find(pc);
+    const bool atSite=!b;
+    if(atSite)b=findSite(pc);
     if(!b)std::abort();
-    if(b->routine->guard){   // an overlay's routine: another module's code may be at this address
-        uint32_t word=0;if(const auto *p=rt->memory.hostPointer(b->routine->address,4))std::memcpy(&word,p,4);
-        if(word!=b->routine->guard){++b->elsewhere;original(rt,b->routine->address)(ram,ctx,rt);return;}
+    // An overlay's routine: another module's code may be at this address.
+    if(!resident(rt,*b->routine)){++b->elsewhere;runOriginalAt(ram,ctx,rt,0,pc);return;}
+    if(b->routine->kind==Kind::resumable){
+        // Run on its own context like the recompiled code: its callees stop in place (the thread is later run on at
+        // one of its sites); in check mode too (its calls are compared by the trace check).
+        atSite?++b->resumed:++b->calls;
+        record(atSite?2:1,*b,ctx,ram,pc,0);
+        if(g_mode==Mode::off || b->skip)runOriginalAt(ram,ctx,rt,b->routine->address,pc);
+        else{Call call{ram,ctx,rt};call.resumedAt=pc;b->routine->body(call);finish(call);}
+        record(3,*b,ctx,ram,ctx->pc,0);
+        return;
     }
     ++b->calls;
     if(b->trace && b->calls<=16)
@@ -166,13 +248,15 @@ void entry(uint8_t *ram,R5900Context *ctx,Runtime *rt){
 }
 
 void summary(){
+    if(g_record)std::fclose(g_record),g_record=nullptr;
     if(g_mode==Mode::on)return;
     uint64_t failed=0,checked=0;size_t called=0;
     for(const Bound &b:g_bound){
         failed+=b.failed;checked+=b.checked;called+=b.calls!=0;
         if(g_mode==Mode::check && (b.calls || VP2S_ENV("VP2S_DECOMP_ALL")) && b.routine->kind!=Kind::probe)
-            std::fprintf(stderr,"[vp2s:decomp] %-40s 0x%06x calls %9" PRIu64 " checked %6" PRIu64 " skipped %" PRIu64 " failed %" PRIu64 " other module %" PRIu64 "\n",
-                         b.routine->symbol,b.routine->address,b.calls,b.checked,b.skipped,b.failed,b.elsewhere);
+            std::fprintf(stderr,"[vp2s:decomp] %-40s 0x%06x calls %9" PRIu64 " checked %6" PRIu64 " skipped %" PRIu64 " failed %" PRIu64 " other module %" PRIu64 "%s\n",
+                         b.routine->symbol,b.routine->address,b.calls,b.checked,b.skipped,b.failed,b.elsewhere,
+                         b.routine->kind==Kind::resumable?" (resumable: trace check)":"");
     }
     if(const char *path=VP2S_ENV("VP2S_DECOMP_PROBES"))if(std::FILE *f=std::fopen(path,"w")){
         for(const Bound &b:g_bound)std::fprintf(f,"0x%06x %s %" PRIu64 "%s\n",b.routine->address,b.routine->symbol,b.calls,b.routine->kind==Kind::probe?" probe":"");
@@ -220,7 +304,7 @@ Add::Add(Routine &routine){routine.next=g_routines;g_routines=&routine;}
 size_t boundCount(){return g_bound.size();}
 
 void install(Runtime &rt){
-    linkFrameRoutines();linkGameDataRoutines();
+    linkFrameRoutines();linkGameDataRoutines();linkBattleRoutines();linkFieldRoutines();
     if(!g_bound.empty())return;   // once
     if(const char *env=VP2S_ENV("VP2S_DECOMP")){const std::string v=env;
         g_mode=v=="off" || v=="0"?Mode::off:v=="check"?Mode::check:Mode::on;}
@@ -243,8 +327,29 @@ void install(Runtime &rt){
     const char *skipList=VP2S_ENV("VP2S_DECOMP_SKIP"),*onlyList=VP2S_ENV("VP2S_DECOMP_ONLY"),*traceList=VP2S_ENV("VP2S_DECOMP_TRACE");
     for(Bound &b:g_bound){b.skip=listed(skipList,*b.routine) || (onlyList && !listed(onlyList,*b.routine));b.trace=listed(traceList,*b.routine);}
     std::sort(g_bound.begin(),g_bound.end(),[](const Bound &a,const Bound &b){return a.routine->address<b.routine->address;});
+    for(size_t i=0;i<g_bound.size();++i)
+        for(size_t k=0;k<g_bound[i].routine->siteCount;++k)g_sites.emplace_back(g_bound[i].routine->sites[k].pc,i);
+    std::sort(g_sites.begin(),g_sites.end());
     for(const Bound &b:g_bound)rt.functions.setOverride(b.routine->address,&entry);
-    if(g_mode!=Mode::on)std::atexit(summary);
+    for(const auto &[pc,i]:g_sites){
+        if(rt.functions.override(pc) || find(pc)){
+            std::fprintf(stderr,"[vp2s:decomp] %s: site 0x%06x already bound\n",g_bound[i].routine->symbol,pc);std::fflush(stderr);std::abort();}
+        rt.functions.setOverride(pc,&entry);}
+    if(const char *path=VP2S_ENV("VP2S_DECOMP_RECORD")){
+        g_record=std::fopen(path,"wb");
+        if(!g_record){std::fprintf(stderr,"[vp2s:decomp] cannot write %s\n",path);std::fflush(stderr);std::abort();}
+        // Taps on the resumable routines' callees with code of their own (a library stub is left alone).
+        for(const Bound &b:g_bound)for(size_t k=0;k<b.routine->siteCount;++k){
+            const uint32_t target=b.routine->sites[k].target;
+            if(!target || b.routine->sites[k].direct || std::any_of(g_taps.begin(),g_taps.end(),[&](const Tap &t){return t.target==target;}))continue;
+            const RecompiledFunction prior=rt.functions.override(target);
+            if(!prior && !rt.functions.generated(target))continue;
+            g_taps.push_back(Tap{target,prior});}
+        std::sort(g_taps.begin(),g_taps.end(),[](const Tap &a,const Tap &b){return a.target<b.target;});
+        for(const Tap &t:g_taps)rt.functions.setOverride(t.target,&tap);
+        std::atexit(summary);
+    }
+    if(g_mode!=Mode::on && !g_record)std::atexit(summary);
     std::fprintf(stderr,"[vp2s:decomp] %zu routines bound (%s)\n",g_bound.size(),g_mode==Mode::on?"on":g_mode==Mode::off?"off":"check");
 }
 

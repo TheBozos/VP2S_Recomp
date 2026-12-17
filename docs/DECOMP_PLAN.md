@@ -563,6 +563,31 @@ record with the debug switch `VP2S_DECOMP_MOVE_MASK` (bit i = g_records[i]). Por
 two more places through [0x48e04c] (letterbox, UI text narrow caps): now `guestBytes`. The sites check now lets a call's callee stand where its return
 address is also a loop head or a case label.
 
+#### The card image (2026-12-17)
+
+The save writer mod016 49b210 and the reader 49ad10 (both lifted) move the records through the card image, the buffer
+at the save object's +2C, with the C library's memcpy:
+
+| image   | bytes  | from / to                     |
+|---------|--------|-------------------------------|
+| +0x0000 | 0x40   | header: +0 a word from 11f650, +4..+7 per party slot, +C the field map (+AC of [[0x48e048]+8]), +E/+F, +10 0x23f1afd1, +14 |
+| +0x0040 | 0x108  | block 1, the general record (0x110 long: its last 8 bytes stay out) |
+| +0x0180 | 0x2d00 | block 2, the roster           |
+| +0x2e80 | 0x1204 | the inventory ([0x35ec18])    |
+| +0x40c0 | 0x1230 | block 5, the battle record    |
+| +0x5300 | 0x5530 | block 3, the story block      |
+| +0xa840 | 0xa84  | one byte per 16 image bytes: their sum |
+
+memcpy and memset on a moved record are native (`moved::nativeLibrary`): when the record side lies wholly in one record
+and the other side touches none, the library runs with no bytes (its return, pc and clock as ever) and the bytes move
+on the record's native copy, with no put-back of the other records. This also covers a guest-call checkpoint that stops
+before the call: the thread then runs the library from guest code, outside any scope.
+
+A call into a routine that runs decompiled (`runsDecompiled`: bound, its module resident, not skipped) opens no scope
+either: it reads the native copy and its own guest calls open theirs. Before, the roster builder 2f8770 (entered with
+the roster in a0) kept all five records un-moved for 40-56% of the New Game and card load frames. Now no route or scene
+ends a frame inside a scope; the routes do 45 / 51 / 8 copies (New Game / load / save) on the native records.
+
 ### Ported (2026-12-17)
 
 | Routine | Address | What it is |

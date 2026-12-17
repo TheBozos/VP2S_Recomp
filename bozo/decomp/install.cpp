@@ -323,6 +323,12 @@ float GuestCall::f0()const{float f;std::memcpy(&f,&regs_->fu[0],4);return f;}
 Add::Add(Routine &routine){routine.next=g_routines;g_routines=&routine;}
 
 size_t boundCount(){return g_bound.size();}
+bool runsDecompiled(Runtime *rt,uint32_t address){
+    if(g_mode!=Mode::on || g_reference>0)return false;
+    const Bound *b=find(rt,address);
+    return b && !b->skip;
+}
+
 bool isDecompiled(uint32_t address){
     auto it=std::lower_bound(g_bound.begin(),g_bound.end(),address,[](const Bound &b,uint32_t a){return b.routine->address<a;});
     return it!=g_bound.end() && it->routine->address==address;

@@ -11,6 +11,8 @@
 
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
+#include <stdexcept>
 #include <map>
 #include <vector>
 
@@ -26,6 +28,7 @@ bool g_on=false;
 int g_depth=0;
 uint32_t g_suspended[kMax];
 unsigned g_takes=0;
+uint64_t g_libraryBytes=0,g_libraryCalls=0;   // memcpy / memset done on the native copy
 // The outermost open scope's callee and argument registers; frames that ended inside a scope, by that callee.
 uint32_t g_outer=0,g_outerRegs[8];
 std::map<uint32_t,uint64_t> g_framesIn;
@@ -61,7 +64,8 @@ void takeBack(Runtime *rt,unsigned i){
 
 void summary(){
     if(g_on){
-        std::fprintf(stderr,"[vp2s:decomp] moved records at exit: scope depth %d, %u takes;",g_depth,g_takes);
+        std::fprintf(stderr,"[vp2s:decomp] moved records at exit: scope depth %d, %u takes, %llu library copies (%llu bytes) native;",
+            g_depth,g_takes,(unsigned long long)g_libraryCalls,(unsigned long long)g_libraryBytes);
         for(unsigned i=0;i<kMax;++i)std::fprintf(stderr," %s %06x(%06x)",g_records[i].name,g_records[i].home,g_suspended[i]);
         std::fprintf(stderr,"\n");
     }
@@ -75,6 +79,27 @@ void summary(){
 }
 
 }  // namespace
+
+bool nativeLibrary(uint32_t target,const R5900Context *ctx){
+    if(!g_any || !memoryLibrary(target))return false;
+    const uint32_t a0=ctx->r[4].uw[0],a1=ctx->r[5].uw[0],n=ctx->r[6].uw[0];
+    if(!n || n>0x2000000u)return false;
+    const bool to=within(a0,n)!=nullptr,toOther=!to && touches(a0,n);
+    if(target==0x132e40)return to;   // memset: the destination only
+    const bool from=within(a1,n)!=nullptr,fromOther=!from && touches(a1,n);
+    return (to || from) && !toOther && !fromOther;
+}
+void libraryBytes(Runtime *rt,uint32_t target,uint32_t a0,uint32_t a1,uint32_t n){
+    ++g_libraryCalls;g_libraryBytes+=n;
+    uint8_t *to=within(a0,n);
+    if(!to)to=host(rt,a0,n);
+    if(!to)throw std::runtime_error("native record copy outside guest memory");
+    if(target==0x132e40){std::memset(to,uint8_t(a1),n);return;}
+    const uint8_t *from=within(a1,n);
+    if(!from)from=host(rt,a1,n);
+    if(!from)throw std::runtime_error("native record copy outside guest memory");
+    std::memmove(to,from,n);
+}
 
 bool argumentsPoint(const R5900Context *ctx){
     // a0-a3 only: t0-t3 often hold a caller's leftovers (435a90, the field's long-running process, was entered with
@@ -99,7 +124,10 @@ GuestCallScope::GuestCallScope(Runtime *r):rt(r),active(g_any){
         refresh();
     }
 }
-GuestCallScope::GuestCallScope(Runtime *r,const R5900Context *ctx,uint32_t target):rt(r),active(g_any && argumentsPoint(ctx)){
+GuestCallScope::GuestCallScope(Runtime *r,const R5900Context *ctx,uint32_t target)
+    // A decompiled callee needs no scope: it reads the native copy, and its own guest calls open theirs (the roster
+    // builder 2f8770, entered with the roster in a0, kept every record un-moved for half the New Game frames).
+    :rt(r),active(g_any && argumentsPoint(ctx) && !nativeLibrary(target,ctx) && !runsDecompiled(r,target)){
     if(!active)return;
     if(!memoryLibrary(target) && !isDecompiled(target))++g_calls[target];
     static const bool trace=VP2S_ENV("VP2S_DECOMP_MOVED_TRACE")!=nullptr;

@@ -52,6 +52,26 @@ inline uint8_t *at(uint32_t address,uint32_t n){
     }
     return nullptr;
 }
+// The native bytes when [address, address + n) lies wholly in a moved record; nullptr otherwise (no abort). `touches`:
+// whether the range overlaps any moved record at all.
+inline uint8_t *within(uint32_t address,uint32_t n){
+    if(!g_any)return nullptr;
+    const uint32_t a=address&0x1fffffff;
+    for(const Record &r:g_records)if(r.home && a-r.home<r.size && n<=r.size-(a-r.home))return r.bytes+(a-r.home);
+    return nullptr;
+}
+inline bool touches(uint32_t address,uint32_t n){
+    if(!g_any || !n)return false;
+    const uint32_t a=address&0x1fffffff;
+    for(const Record &r:g_records)if(r.home && a<r.home+r.size && a+n>r.home)return true;
+    return false;
+}
+// The C library's memcpy / memset (132c88 / 132e40) on a moved record: when the record side lies wholly in one record
+// and the other side touches none, the bytes move on the native copy (libraryBytes) and the library itself runs with
+// no bytes, for its return and clock; no put-back. The card image is written and read this way (mod016 49b210 /
+// 49ad10: block 1, the roster, block 5 and the story block to and from the image), and so is every other copy.
+bool nativeLibrary(uint32_t target,const R5900Context *ctx);
+void libraryBytes(Runtime *rt,uint32_t target,uint32_t a0,uint32_t a1,uint32_t a2);
 // Whether one of the argument registers a0-a3 points into a moved record.
 bool argumentsPoint(const R5900Context *ctx);
 

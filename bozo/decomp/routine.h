@@ -186,6 +186,8 @@ void install(Runtime &rt);
 size_t boundCount();
 // Whether `address` is a bound routine's entry (moved.cpp: a call to it is no reader left in guest code).
 bool isDecompiled(uint32_t address);
+// Whether a call to `address` now runs a decompiled routine (bound, its module resident, not skipped, decomp on).
+bool runsDecompiled(Runtime *rt,uint32_t address);
 // The accessor watch (decomp/access_watch.cpp, VP2S_DECOMP_WATCH_BLOCK): called at each frame.
 void watchFrame(Runtime *rt,const R5900Context *ctx);
 // Ends the watch (its pages readable again); the table is still written at exit.

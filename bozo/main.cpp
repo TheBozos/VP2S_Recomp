@@ -1399,11 +1399,17 @@ public:
         // read right after), not only between frames.
         if(vp2s::textTablePending())vp2s::applyLanguages(&d.runtime(),native.libraries().cd.disc,native.libraries().cd.imagePath);
         vp2s::patchTextSizes(&d.runtime());
+        // memcpy / memset on a moved record (decomp/moved.h): the library runs with no bytes (its return, pc and clock as
+        // ever), the bytes move on the record's native copy.
+        const bool movedBytes=vp2s::decomp::moved::nativeLibrary(target,c);
+        const auto sizeRegister=c->r[6];
+        if(movedBytes)c->r[6].ud[0]=0;
         try{native.libraryCall(d,c,target);}catch(const std::exception &e){
             // Diagnostic: the failing library call's arguments and caller.
             std::fprintf(stderr,"[vp2s:bozo] library %x failed: ra=%x a0=%x a1=%x a2=%x sp=%x s0..s3=%x %x %x %x\n",target,c->r[31].uw[0],a0,a1,a2,
                 c->r[29].uw[0],c->r[16].uw[0],c->r[17].uw[0],c->r[18].uw[0],c->r[19].uw[0]);
             throw;}
+        if(movedBytes){c->r[6]=sizeRegister;vp2s::decomp::moved::libraryBytes(&d.runtime(),target,a0,a1,a2);}
         if(target==0x12a360u){
             // The native CD library copies bytes synchronously before charging
             // the actual read duration; failed reads publish no provenance.

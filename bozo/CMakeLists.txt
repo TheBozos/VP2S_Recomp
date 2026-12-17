@@ -20,6 +20,9 @@ set(VP2S_BOZO_TEST_ISO "" CACHE FILEPATH "Optional private USA ISO for the bound
 # The playable runner (vp2s-bozo: --window) needs the engine's real-time layer (bozo_app: SDL3, Dear ImGui).
 # Without a network, FETCHCONTENT_SOURCE_DIR_SDL3 / FETCHCONTENT_SOURCE_DIR_IMGUI name local source trees.
 option(VP2S_BOZO_WINDOW "Build the playable windowed runner (vp2s-bozo)" ON)
+# Online co-op (docs/COOP_DESIGN.md) is not announced yet (user 2026-12-17): a player's build leaves it out (no Online
+# tab, no --net-host/--net-join, no invite bridge). Development trees configure -DVP2S_ONLINE=ON.
+option(VP2S_ONLINE "Online co-op in vp2s-bozo (BozoEngine netplay)" OFF)
 set(BOZO_APP ${VP2S_BOZO_WINDOW} CACHE BOOL "" FORCE)
 set(BOZO_BUILD_TOOLS OFF CACHE BOOL "" FORCE)
 set(BOZO_REQUIRE_FFMPEG ON CACHE BOOL "" FORCE)
@@ -1275,7 +1278,7 @@ if(VP2S_BOZO_CODE)
   add_executable(vp2s-bozo-headless main.cpp "${VP2S_BUILD_ID_CPP}" "${DBC_REF}/dbc_manager_iop.cpp" "${CONTROLLER_REF}/ds2o_d_iop.cpp" "${SOUND_REF}/sound_device_library_iop.cpp" "${CSM_REF}/csm__iop.cpp" "${CSD_REF}/csd__iop.cpp" "${CSI_REF}/csi__iop.cpp")
   target_include_directories(vp2s-bozo-headless PRIVATE "${DBC_REF}" "${CONTROLLER_REF}" "${SOUND_REF}" "${CSM_REF}" "${CSD_REF}" "${CSI_REF}")
   target_link_libraries(vp2s-bozo-headless PRIVATE vp2s_bozo_game vp2s_bozo_kernel bozo_host)
-  if(TARGET bozo_netplay)   # online co-op (BozoEngine 0.7.67+)
+  if(VP2S_ONLINE AND TARGET bozo_netplay)   # online co-op (BozoEngine 0.7.67+)
     target_link_libraries(vp2s-bozo-headless PRIVATE bozo_netplay)
     if(COMMAND bozo_add_invites)   # invite codes: wyrmyon's UDP bridge beside the program (BozoEngine 0.7.78+)
       bozo_add_invites(vp2s-bozo-headless)
@@ -1284,7 +1287,7 @@ if(VP2S_BOZO_CODE)
   if(WIN32)
     target_link_libraries(vp2s-bozo-headless PRIVATE winmm)   # diagnostic profiler timer resolution
   endif()
-  target_compile_definitions(vp2s-bozo-headless PRIVATE VP2S_BOZO_IMAGES="${VP2S_BOZO_DATA}/images")
+  target_compile_definitions(vp2s-bozo-headless PRIVATE VP2S_BOZO_IMAGES="${VP2S_BOZO_DATA}/images" $<$<NOT:$<BOOL:${VP2S_ONLINE}>>:VP2S_NO_ONLINE=1>)
   if(VP2S_BOZO_GPU_TESTS)
     target_sources(vp2s-bozo-headless PRIVATE native_capture.cpp)   # PNG writer: bozo_render (engine 0.7.20+)
     target_link_libraries(vp2s-bozo-headless PRIVATE SDL3::SDL3-static bozo_render)
@@ -1299,13 +1302,13 @@ if(VP2S_BOZO_CODE)
     add_executable(vp2s-bozo main.cpp "${VP2S_BUILD_ID_CPP}" "${DBC_REF}/dbc_manager_iop.cpp" "${CONTROLLER_REF}/ds2o_d_iop.cpp" "${SOUND_REF}/sound_device_library_iop.cpp" "${CSM_REF}/csm__iop.cpp" "${CSD_REF}/csd__iop.cpp" "${CSI_REF}/csi__iop.cpp")
     target_include_directories(vp2s-bozo PRIVATE "${DBC_REF}" "${CONTROLLER_REF}" "${SOUND_REF}" "${CSM_REF}" "${CSD_REF}" "${CSI_REF}")
     target_link_libraries(vp2s-bozo PRIVATE vp2s_bozo_game vp2s_bozo_kernel bozo_host bozo_app)
-    if(TARGET bozo_netplay_ui)
+    if(VP2S_ONLINE AND TARGET bozo_netplay_ui)
       target_link_libraries(vp2s-bozo PRIVATE bozo_netplay_ui)
       if(COMMAND bozo_add_invites)
         bozo_add_invites(vp2s-bozo)
       endif()
     endif()
-    target_compile_definitions(vp2s-bozo PRIVATE VP2S_BOZO_IMAGES="${VP2S_BOZO_DATA}/images" VP2S_BOZO_WINDOW=1)
+    target_compile_definitions(vp2s-bozo PRIVATE VP2S_BOZO_IMAGES="${VP2S_BOZO_DATA}/images" VP2S_BOZO_WINDOW=1 $<$<NOT:$<BOOL:${VP2S_ONLINE}>>:VP2S_NO_ONLINE=1>)
     if(WIN32)
       target_link_libraries(vp2s-bozo PRIVATE winmm)
       # The icon and version information (vp2s_bozo.rc, the icon shared with port/app).
@@ -1325,7 +1328,7 @@ if(VP2S_BOZO_CODE)
   # Online co-op (docs/COOP_DESIGN.md): a host and a guest over 127.0.0.1 in battle 0x18, from an early-game state (the
   # player's own, so a cache path): the guest's pad alone drives characters 3-4, no desync, identical end RAM.
   set(VP2S_BOZO_TEST_COOP_STATE "" CACHE FILEPATH "Optional early-game save state (forest) for the co-op battle test")
-  if(VP2S_BOZO_TEST_ISO AND VP2S_BOZO_TEST_COOP_STATE)
+  if(VP2S_ONLINE AND VP2S_BOZO_TEST_ISO AND VP2S_BOZO_TEST_COOP_STATE)
     add_test(NAME vp2s-bozo-coop-battle COMMAND ${Python3_EXECUTABLE} "${VP2S_ROOT}/tests/test_bozo_coop.py"
       $<TARGET_FILE:vp2s-bozo-headless> "${VP2S_BOZO_TEST_ISO}" --frames 70500 --state "${VP2S_BOZO_TEST_COOP_STATE}"
       --battle 0x18,6,0x01000300 --host-script "${VP2S_ROOT}/tests/coop/host_battle.txt"

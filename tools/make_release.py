@@ -565,7 +565,13 @@ class Release:
         """Invite codes (engine 0.7.78+): wyrmyon's UDP bridge, the prebuilt archive the pinned engine's
         runtime/CMakeLists.txt names (URL and SHA-256), unpacked as kit/deps/wyrmyon-src. The player's build is offline
         (FETCHCONTENT_FULLY_DISCONNECTED): tools/vp2_bozo.py names this folder, and bozo_add_invites copies the
-        library beside vp2s-bozo. An engine without invite codes: nothing to add."""
+        library beside vp2s-bozo. An engine without invite codes, or a release that leaves online co-op out
+        (bozo/CMakeLists.txt's VP2S_ONLINE default OFF): nothing to add."""
+        with open(os.path.join(self.source, 'bozo', 'CMakeLists.txt'), encoding='utf-8') as f:
+            online = re.search(r'option\(VP2S_ONLINE "[^"]*" (ON|OFF)\)', f.read())
+        if online and online.group(1) == 'OFF':
+            log('  invite bridge: none (online co-op is left out of this release: VP2S_ONLINE OFF)')
+            return
         with open(os.path.join(self.source, *ENGINE_DIR.split('/'), 'runtime', 'CMakeLists.txt'), encoding='utf-8') as f:
             text = f.read()
         m = re.search(r'set\(bozo_wyrmyon_url (\S+-%s\.tar\.gz)\)\s*set\(bozo_wyrmyon_sha256 ([0-9a-fA-F]{64})\)'

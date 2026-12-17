@@ -22,6 +22,12 @@ and versions follow [Semantic Versioning](https://semver.org/).
   code stays the port's own. Start a new game or load a save after choosing it: a save state made in another
   language keeps that language's battle text.
 
+### Changed
+- The crash log says more when the game jumps to code the build does not have (a module whose header in memory differs
+  from the disc's): which module covers that address and how its header differs. Two players reported such a crash at
+  their first battle; this log tells us why.
+- Linux: when the build tools are all missing, the build says where it looked for them and why.
+
 ## [0.1.6] - 2026-12-15
 
 ### Added

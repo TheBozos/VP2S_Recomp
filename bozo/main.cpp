@@ -2138,6 +2138,9 @@ int main(int argc,char **argv) {
         vp2s::installGameRate(dispatcher.runtime());
         vp2s::installStickDeadZone(dispatcher.runtime());
         vp2s::decomp::install(dispatcher.runtime());   // decompiled routines (bozo/decomp/routine.h; VP2S_DECOMP=off|check)
+        // Diagnostic: VP2S_DECOMP_WATCH_BLOCK=<id> records every access to that game-data block (decomp/access_watch.cpp).
+        if(VP2S_ENV("VP2S_DECOMP_WATCH_BLOCK")){auto previous=host.native.onFrame;Runtime *rt=&dispatcher.runtime();
+            host.native.onFrame=[previous,rt](uint64_t frame,const R5900Context *ctx){if(previous)previous(frame,ctx);vp2s::decomp::watchFrame(rt);};}
         // Diagnostic, off by default: VP2S_BOZO_TRACE_FN=<file of hex function addresses> logs each call of those game
         // functions (caller, a0..a3, v0 on return) from frame VP2S_BOZO_TRACE_FN_FROM to _TO (decimal). Only calls made
         // through bozo_call_indirect (across modules) are seen: calls inside one module are direct C++ calls.
@@ -2795,6 +2798,7 @@ int main(int argc,char **argv) {
             throw;
         }
         // Diagnostic only: EE RAM at the frame limit too, for state comparisons at a chosen frame.
+        vp2s::decomp::watchStop();   // the watched pages readable again (a kernel write from them would fail)
         if(const char *ramPath=VP2S_ENV("VP2S_BOZO_END_RAM")){
             if(FILE *out=std::fopen(ramPath,"wb")){std::fwrite(dispatcher.runtime().memory.flat(),1,0x2000000,out);std::fclose(out);
                 std::fprintf(stderr,"[vp2s:diagnostic] EE RAM at the frame limit written to %s\n",ramPath);}

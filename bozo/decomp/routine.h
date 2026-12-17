@@ -175,6 +175,10 @@ struct Add { explicit Add(Routine &routine); };
 void install(Runtime &rt);
 // How many routines are bound (tests).
 size_t boundCount();
+// The accessor watch (decomp/access_watch.cpp, VP2S_DECOMP_WATCH_BLOCK): called at each frame.
+void watchFrame(Runtime *rt);
+// Ends the watch (its pages readable again); the table is still written at exit.
+void watchStop();
 
 }
 

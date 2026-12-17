@@ -433,6 +433,40 @@ access to the block's range (through a kept pointer: callers of the readers that
 constant address: lui pairs, gp-relative) that is not in a decompiled routine. That scan is part of the move step,
 not an afterthought.
 
+The scan's two halves:
+
+- **Recorded** (`bozo/decomp/access_watch.cpp`): `VP2S_DECOMP_WATCH_BLOCK=<id>` makes the host pages under the block
+  no-access; each fault inside it is recorded (read or write, offset, the host function and three callers), the
+  instruction is single-stepped and the pages protected again. `VP2S_DECOMP_WATCH_OUT=<file>` gets the table (appended,
+  so a bench run collects all scenes); `tools/vp2_decomp_accessors.py <exe> <table>` names the places with nm: a
+  generated body is a guest function (`GUEST`, still to decompile), `vp2s_routine_0x...` a decompiled one, the rest
+  native port code. The watch changes nothing: the 8 bench hashes stay as they are with it on. It lifts the protection
+  before the end-RAM dump (a kernel write from a no-access page fails without an exception).
+- **Static** (`tools/vp2_decomp_static_refs.py`): every function in every image that reaches a constant address range
+  (lui pairs, gp), that calls given functions (`--calls`), or that loads through a kept pointer (`--via
+  <global>:<offset>...`). Linear per function; it finds what the runs do not reach.
+
+The game-data blocks have no constant address: GameData::instance (main 10d0f0) returns 0x1c8d00, GameData::blocks
+(1010a0) returns it + 0xa990, the table; a block is found by id (BlockTable::find 1012b0). Each block is a heap chunk:
+the allocator's header 0x20 bytes before it holds the chunk's size, header included, and the chunk's last 0x20 bytes
+are the next chunk's header (the allocator, main 117f00 / 118230, walks them).
+
+#### The story block's accessors (2026-12-17)
+
+Block 3, 0x5530 bytes (0x687b00 in the bench states).
+
+- Readers by id: the work list's 69 (block 3): 56 lifted, 3 hand-ported, the rest not reached; two not lifted yet
+  (mod003 3d71d0: a jump through a register; mod023 498b20: recursive).
+- A kept pointer: mod027 36b0e0 (lifted) stores the block at **battle system ([0x36d880]) +f4** (and block 5 + 4 at
+  +14c). Through it (`--via 36d880:f4`): mod028 3beef0 and 430ad0 (lifted), and **still recompiled** mod028 3a62e0,
+  3b8150, 3bf5d0, 4f6c30 and mod036 51ae20 (the first three are reached in the battle scenes).
+- No function reads the block table other than the readers and the table's own methods (`--calls 1010a0,1012b0`;
+  mod003 399e20 only adds block 4).
+- Port code that reads it: native_warp.cpp (story flags), native_cheats.cpp, native_coop.cpp (ghostOffsets).
+- Not covered yet: the memory card's save and load (and the new-game set-up), which the bench scenes do not run; to
+  watch on a card route before the move. A word at mod003 485490 points to +5500 in the field scenes; nothing reads
+  through it in the runs and no code names that address (a leftover pointer, to confirm).
+
 ### Ported (2026-12-17)
 
 | Routine | Address | What it is |

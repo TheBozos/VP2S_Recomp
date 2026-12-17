@@ -5,6 +5,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.1.7] - 2026-12-17
+
 ### Added
 - Party copies (F2 > Cheats > Party copies, and Copy Leader / Remove Copies in the camp menu's Cheats entry): the same
   character more than once in the battle party, four Alicias for example. A copy is a whole copy of the member's roster
@@ -200,7 +202,8 @@ decryption key included.
 - The function maps the recompiler needs are in the repository (`recomp/maps`), so no Ghidra or other analysis tool is
   needed on the player's PC; the battle core modules (27 and 28) are now read from the disc too.
 
-[Unreleased]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.6...HEAD
+[Unreleased]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.7...HEAD
+[0.1.7]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.6...v0.1.7
 [0.1.6]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.5...v0.1.6
 [0.1.5]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.4...v0.1.5
 [0.1.4]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.3...v0.1.4

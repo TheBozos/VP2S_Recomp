@@ -235,3 +235,32 @@ mod003 0x3c4540
 mod003 0x3c4770
 mod003 0x3c48d0
 mod003 0x3ee150
+# The interpreter around them: the script object's methods next to its step (3ed000-3ef000) not decompiled yet, and
+# the helpers the handlers call most (2bff10 112 calls, 2bedb0, 379cb0).
+mod001 0x2bedb0
+mod001 0x2bff10
+mod003 0x379cb0
+mod003 0x3ed0f0
+mod003 0x3ed190
+mod003 0x3ed810
+mod003 0x3ed850
+mod003 0x3ed880
+mod003 0x3ed8b0
+mod003 0x3ed900
+mod003 0x3ed940
+mod003 0x3ed9c0
+mod003 0x3eda30
+mod003 0x3edaa0
+mod003 0x3edb80
+mod003 0x3edc60
+mod003 0x3edda0
+mod003 0x3ee110
+mod003 0x3ee3d0
+mod003 0x3ee4d0
+mod003 0x3ee720
+mod003 0x3ee8a0
+mod003 0x3eeb60
+mod003 0x3eeca0
+mod003 0x3eedf0
+mod003 0x3eee80
+mod003 0x3eef80

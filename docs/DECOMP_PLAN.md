@@ -580,9 +580,12 @@ vp2s-bozo-decomp-lifted-events). Some handlers are `entry_` functions (reached o
 the sites check and the static scan now read those headers too. Some handlers run on into one of 17 shared tails the recompiler split off as its own `entry_` function
 (39fee8, 3adf58 ...): the draft runs it through the function table (`call.runOn`), as the generated code jumps to it.
 
-Next in step 5: the interpreter's own step (3ee288) and fetch (3ee150), the variables (3ed6a0), then the interpreter
-object (0x608 bytes, the map's at field manager +28, the common one 58c660) as a moved record, and the 0x80000
-snippets replaced by direct native calls.
+Then the interpreter itself: its step (3ee288) lies inside 3ee150, lifted with the handlers; the script object's
+other methods (3ed000-3ef000) and the helpers the handlers call most (2bff10, 112 calls; 2bedb0; 379cb0) joined the
+list: 261 lifted, 570 routines bound. The talk port's call of 3eedf0 became `call.guest`.
+
+Both interpreter objects (the map's at field manager +28, the common one at 58c660) are on the heap (the image ends at
+0x549080): they move with the heap-record model, not as fixed records. Left in step 5: the 0x80000 snippets.
 
 #### The file table (2026-12-17)
 

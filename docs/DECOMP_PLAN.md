@@ -362,3 +362,45 @@ object's update, the frame object's vblank flag and count are written by the vbl
 rate fields (+98..+A8) by the field update (mod003 3d71d0, 9 KB). Each moves with its last reader: the step with
 the field and battle objects (steps 6 and 8), the field manager's fields with the field (step 6), the frame object
 with the vblank handler.
+
+## Step 4, files and save data: started
+
+### The work list: the blocks' readers
+
+Every game function that looks a game-data block up by id (`BlockTable::find`, main 1012b0, with a constant id) is
+found by `tools/vp2_decomp_census.py` over the generated code: 130 functions in 14 modules (block 1, the general
+record: 28; 2, the roster: 32; 3, the story: 69; 4: 6; 5, the battle record: 26). The list is
+`bozo/decomp/block_readers.txt`, and `tools/vp2_bozo.py` makes each of them an override external
+(`DECOMP_WORK_LISTS`), so every call reaches a bound routine, direct calls inside a module included. With all 130 as
+override externals and nothing bound, the 8 bench hashes do not change.
+
+`bozo/decomp/census_probes.cpp` binds a probe on each (with `VP2S_DECOMP_CENSUS=1`); `VP2S_DECOMP_PROBES=file`
+appends each run's call counts. Over the 8 bench scenes **45 of the 130 are called**, from 135 000 calls (Story::flag)
+down to 1.
+
+### How a reader is ported
+
+- `tools/vp2_decomp_skeleton.py <generated> <module> <address> <symbol>` writes a first draft: the resume switch,
+  the site table, calls as `call.guest` / `call.direct`, loop checkpoints, returns; the other statements as the
+  generated code has them. It is a starting point: the port is rewritten from it as readable C++ with named fields.
+- `bozo/decomp/block_lookup.h`: `lookUpBlock(call, id, sites, from)`, the three calls every reader opens with
+  (GameData::instance, its blocks, BlockTable::find), resumable at each.
+- Checked by the trace test on the 8 bench scenes (`perf`-style scenes, off vs on): every record equal.
+
+### Ported (2026-12-17)
+
+| Routine | Address | What it is |
+|---|---|---|
+| Story::flag | mod003 440be0 | story flag n (1024 bits at +694) |
+| Story::fieldVariant | mod003 4404c0 | the field list's first variant + 2 x story +1A0 |
+| Story::nearVariant | mod003 440520 | the variant file nearest the field's file (sorted list 486b40) |
+| Script::condition | mod003 3ed380 | a condition code's truth: object word, local, story word, story bit, temporary bit |
+| Script::value | mod003 3ed6a0 | the same codes' values |
+| Script::setVariable | mod003 3ed500 | the same codes written |
+| FieldObject::setState | mod003 3f1a60 | an object's state change (previous, arguments, flags, child dropped) |
+| Battle::countdown | mod028 3c0460 | a battle's 25 s countdown on the battle record's timer |
+
+The story block's layout as the readers show it: +4 the story bits (0x3000), +184 temporary bits (128, cleared by
+39fd00), +194 story words, +1A0 the field variant, +694 the story flags (1024), +2820 (s16) the object states switch.
+The script's variable codes (16-bit, +0x2000 for conditions): 0x0nnn object locals (+428), 0x1nnn story words,
+0x2000..0x4fff story bits, 0x5nnn temporary bits, 0xffff the object's last result (+424).

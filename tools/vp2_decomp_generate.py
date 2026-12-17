@@ -16,12 +16,14 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from vp2_bozo import DECOMP_OVERRIDES, decomp_override_lines  # noqa: E402
+from vp2_bozo import decomp_overrides  # noqa: E402
 
 p = argparse.ArgumentParser(description=__doc__)
 p.add_argument('--data', type=Path, required=True)
 p.add_argument('--out', type=Path, required=True)
 p.add_argument('--recomp', type=Path, required=True)
+p.add_argument('--extra', type=Path, help='more overrides, lines "module 0xADDR" (a census probe build, '
+               'tools/vp2_decomp_census.py --overrides)')
 a = p.parse_args()
 
 images, shared = a.data / 'images', a.data / 'generated'
@@ -50,16 +52,26 @@ def same_tree(x, y):
     return not (c.left_only or c.right_only or c.diff_files or c.funny_files)
 
 
-for name in sorted(DECOMP_OVERRIDES):
+overrides = decomp_overrides()
+if a.extra:
+    for line in a.extra.read_text().split('\n'):
+        if line.strip():
+            module, address = line.split()
+            overrides.setdefault(module, [])
+            if int(address, 16) not in overrides[module]:
+                overrides[module].append(int(address, 16))
+
+for name in sorted(overrides):
     plain = a.out / '_plain' / name
     shutil.rmtree(plain, ignore_errors=True)
     generate(name, images / f'{name}.externals', plain)
     if not same_tree(plain, shared / name):
         sys.exit(f'{name}: this recompiler does not reproduce the shared generated code; regenerate the whole tree')
     externals = a.out / f'{name}.externals'
-    externals.write_text((images / f'{name}.externals').read_text() + decomp_override_lines(name))
+    externals.write_text((images / f'{name}.externals').read_text() +
+                         ''.join(f'override 0x{x:x}\n' for x in overrides[name]))
     generate(name, externals, a.out / name)
-    print(f'{name}: regenerated with overrides {", ".join(hex(x) for x in DECOMP_OVERRIDES[name])}')
+    print(f'{name}: regenerated with {len(overrides[name])} overrides')
 shutil.rmtree(a.out / '_plain', ignore_errors=True)
 
 header = (shared / 'vp2_bozo_images.h').read_text()

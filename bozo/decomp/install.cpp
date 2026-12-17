@@ -21,6 +21,9 @@ void linkFrameRoutines();
 void linkGameDataRoutines();
 void linkBattleRoutines();
 void linkFieldRoutines();
+void linkCensusProbes();
+void linkStoryRoutines();
+void linkBattleBlockRoutines();
 
 namespace {
 Routine *g_routines=nullptr;
@@ -249,6 +252,9 @@ void entry(uint8_t *ram,R5900Context *ctx,Runtime *rt){
 
 void summary(){
     if(g_record)std::fclose(g_record),g_record=nullptr;
+    if(const char *path=VP2S_ENV("VP2S_DECOMP_PROBES"))if(std::FILE *f=std::fopen(path,"a")){
+        for(const Bound &b:g_bound)std::fprintf(f,"0x%06x %s %" PRIu64 "%s\n",b.routine->address,b.routine->symbol,b.calls,b.routine->kind==Kind::probe?" probe":"");
+        std::fclose(f);}
     if(g_mode==Mode::on)return;
     uint64_t failed=0,checked=0;size_t called=0;
     for(const Bound &b:g_bound){
@@ -258,9 +264,6 @@ void summary(){
                          b.routine->symbol,b.routine->address,b.calls,b.checked,b.skipped,b.failed,b.elsewhere,
                          b.routine->kind==Kind::resumable?" (resumable: trace check)":"");
     }
-    if(const char *path=VP2S_ENV("VP2S_DECOMP_PROBES"))if(std::FILE *f=std::fopen(path,"w")){
-        for(const Bound &b:g_bound)std::fprintf(f,"0x%06x %s %" PRIu64 "%s\n",b.routine->address,b.routine->symbol,b.calls,b.routine->kind==Kind::probe?" probe":"");
-        std::fclose(f);}
     std::fprintf(stderr,"[vp2s:decomp] %s: %zu routines bound, %zu called, %" PRIu64 " checks, %" PRIu64 " failed, %" PRIu64 " with VU0 state differing\n",
                  g_mode==Mode::check?"check":"off",g_bound.size(),called,checked,failed,g_vu0Diffs);
     std::fflush(stderr);
@@ -304,13 +307,20 @@ Add::Add(Routine &routine){routine.next=g_routines;g_routines=&routine;}
 size_t boundCount(){return g_bound.size();}
 
 void install(Runtime &rt){
-    linkFrameRoutines();linkGameDataRoutines();linkBattleRoutines();linkFieldRoutines();
+    linkFrameRoutines();linkGameDataRoutines();linkBattleRoutines();linkFieldRoutines();linkStoryRoutines();linkBattleBlockRoutines();linkCensusProbes();
     if(!g_bound.empty())return;   // once
     if(const char *env=VP2S_ENV("VP2S_DECOMP")){const std::string v=env;
         g_mode=v=="off" || v=="0"?Mode::off:v=="check"?Mode::check:Mode::on;}
     if(const char *n=VP2S_ENV("VP2S_DECOMP_REPORTS"))g_reportsLeft=uint32_t(std::atoi(n));
     g_every=VP2S_ENV("VP2S_DECOMP_EVERY")!=nullptr;
+    const bool census=VP2S_ENV("VP2S_DECOMP_CENSUS")!=nullptr;
     for(Routine *r=g_routines;r;r=r->next){
+        // Census probes (census_probes.cpp): only in a census run, and never over a routine of their address.
+        if(std::strncmp(r->symbol,"census:",7)==0){
+            if(!census)continue;
+            bool taken=false;for(Routine *o=g_routines;o;o=o->next)taken|=o!=r && o->address==r->address && std::strncmp(o->symbol,"census:",7)!=0;
+            if(taken)continue;
+        }
         if(rt.functions.override(r->address)){
             std::fprintf(stderr,"[vp2s:decomp] %s @0x%06x: already overridden by the port\n",r->symbol,r->address);std::fflush(stderr);std::abort();}
         g_bound.push_back(Bound{r});
@@ -349,7 +359,7 @@ void install(Runtime &rt){
         for(const Tap &t:g_taps)rt.functions.setOverride(t.target,&tap);
         std::atexit(summary);
     }
-    if(g_mode!=Mode::on && !g_record)std::atexit(summary);
+    if((g_mode!=Mode::on || VP2S_ENV("VP2S_DECOMP_PROBES")) && !g_record)std::atexit(summary);
     std::fprintf(stderr,"[vp2s:decomp] %zu routines bound (%s)\n",g_bound.size(),g_mode==Mode::on?"on":g_mode==Mode::off?"off":"check");
 }
 

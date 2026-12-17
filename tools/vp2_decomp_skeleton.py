@@ -1,0 +1,146 @@
+"""A first draft of a resumable routine (bozo/decomp/routine.h, VP2S_RESUMABLE) from a generated function: the control
+flow made explicit (its calls as call.guest / call.direct, its loop checkpoints, its returns, the resume switch over its
+sites) and its other statements kept as the generated code writes them (BZ_D / bozo::load ...: valid inside a routine,
+which names rdram, ctx and rt). The draft is what a port starts from: it runs and passes the trace check as is, then
+its statements are rewritten as readable C++ over the views (decomp/*.h), one at a time, checked again each time.
+
+    vp2_decomp_skeleton.py <generated dir> <module> <address> <symbol> [--guard 0x...]
+
+Lines it does not know are kept and marked `SKELETON?` (a tail call, a jump through a register...).
+"""
+import argparse
+import re
+import sys
+from pathlib import Path
+
+HEADER = re.compile(r'^// FUN_[0-9a-f]+ \[0x([0-9a-f]+), 0x([0-9a-f]+)\)')
+CALL = re.compile(r'^(\s*)BZ_D\(31\) = 0x([0-9a-f]+)ull;(.*?)\s*if \(bozo::checkpoint\(rdram, ctx, rt, (\d+), (0x[0-9a-f]+u|BZ_W\(\d+\))\)\) return; '
+                  r'(bozo_call_indirect\(rdram, ctx, rt, (?:0x[0-9a-f]+u|BZ_W\(\d+\))\)|vp2_\w+\(rdram, ctx, rt\)); '
+                  r'if \(BOZO_UNLIKELY\(ctx->pc != 0x([0-9a-f]+)u \|\| ctx->leaving\)\) return;(.*)$')
+RETURN = re.compile(r'^(\s*)\{ const uint32_t target = BZ_W\(31\);(.*?)\s*ctx->pc = target; return; \}(.*)$')
+CHECKPOINT = re.compile(r'if \(bozo::checkpoint\(rdram, ctx, rt, (\d+), 0x([0-9a-f]+)u\)\) return;')
+LABEL = re.compile(r'^L_([0-9a-f]+):;')
+
+
+def body_lines(generated, module, address):
+    for path in sorted((generated / module).glob('*.cpp')):
+        lines = path.read_text(errors='replace').split('\n')
+        for i, line in enumerate(lines):
+            m = HEADER.match(line)
+            if m and int(m[1], 16) == address:
+                end = next(j for j in range(i, len(lines)) if lines[j] == '}')
+                return lines[i:end + 1], int(m[2], 16)
+    sys.exit(f'{module}: no function at 0x{address:x}')
+
+
+def skeleton(lines, address, end, symbol, guard):
+    # The body after the entry's resume switch: the generated code starts with `ctx->pc = entry ? ...`, then the
+    # `if (BOZO_UNLIKELY(entry != 0)) {...}` block.
+    i = next(k for k, l in enumerate(lines) if 'BOZO_UNLIKELY(entry != 0)' in l)
+    depth = 0
+    for k in range(i + 1, len(lines)):
+        depth += lines[k].count('{') - lines[k].count('}')
+        if depth == 0:
+            break
+    statements = lines[k + 1:-1]
+    sites, out, unknown = [], [], 0
+    for line in statements:
+        if (m := CALL.match(line)):
+            indent, site, delay, cycles, target, callee, site2, rest = m.groups()
+            assert site == site2
+            direct = callee.startswith('vp2_')
+            t = target[:-1] if target.endswith('u') else target
+            sites.append((int(site, 16), t if t.startswith('0x') else '0', direct))
+            how = 'direct' if direct else 'guest'
+            cyc = '' if cycles == '8' else f',{cycles}'
+            out.append(f'{indent}{delay.strip()} if(call.{how}({t},0x{site}{cyc}))return;{rest}'.replace('  ', ' ')
+                       if delay.strip() else f'{indent}if(call.{how}({t},0x{site}{cyc}))return;{rest}')
+            continue
+        if (m := RETURN.match(line)):
+            indent, delay, rest = m.groups()
+            if 'BZ_D(31)' in delay or 'BZ_W(31)' in delay:
+                out.append(f'{indent}SKELETON? the return\'s delay slot writes ra: {line.strip()}')
+                unknown += 1
+            out.append(f'{indent}{{{delay.strip()} return;}}{rest}')
+            continue
+        if re.match(r'^\s*(bozo_call_indirect|vp2_\w+)\(rdram, ctx, rt, 0x([0-9a-f]+)u\);$', line) or \
+                re.match(r'^\s*vp2_\w+\(rdram, ctx, rt\);$', line):
+            # the fall-through past the function's last instruction (unreachable after its return)
+            if out and out[-1].strip().endswith('return;}'):
+                continue
+        line2 = line
+        for c in CHECKPOINT.finditer(line):
+            if int(c[2], 16) < address or int(c[2], 16) >= end:
+                continue
+            sites.append((int(c[2], 16), '0', False))
+        line2 = CHECKPOINT.sub(lambda c: f'if(call.checkpoint({c[1]},0x{c[2]})){{call.left=true;return;}}', line2)
+        if re.search(r'bozo_(tail_call|jump|leave|syscall|break|eret|unimplemented)\(|bozo_call_indirect|ctx->pc =', line2):
+            line2 = '    SKELETON? ' + line2.strip()
+            unknown += 1
+        out.append(line2)
+    seen, unique = set(), []
+    for s in sites:
+        if s[0] not in seen and s[0] != address:
+            seen.add(s[0])
+            unique.append(s)
+    used = {int(m[1], 16) for l in out if (m := LABEL.match(l.strip()))}
+    name = re.sub(r'\W', '', symbol.split('::')[-1]).capitalize() or 'Routine'
+    table = f'k{name}Sites'
+    text = [f'namespace {{',
+            f'constexpr vp2s::decomp::Site {table}[]={{']
+    for pc, t, direct in sorted(unique):
+        text.append(f'    {{0x{pc:x},{t}{",true" if direct else ""}}},')
+    text += ['};', '}',
+             f'VP2S_RESUMABLE(0x{address:x},"{symbol}",0x{guard:08x}u,{table})',
+             '{',
+             '    [[maybe_unused]] uint8_t *const rdram=call.ram;',
+             '    R5900Context *const ctx=call.ctx;',
+             '    [[maybe_unused]] Runtime *const rt=call.rt;',
+             '    switch(call.resumedAt){',
+             f'    case 0x{address:x}:break;']
+    for pc, _, _ in sorted(unique):
+        if pc in used:
+            text.append(f'    case 0x{pc:x}:goto L_{pc:x};')
+        else:
+            text.append(f'    case 0x{pc:x}:std::abort();   // SKELETON? no label')
+    text += ['    default:std::abort();', '    }']
+    text += out
+    text.append('}')
+    return '\n'.join(text) + '\n', unknown
+
+
+def guard_word(images, module, address):
+    import struct
+    raw = (images / f'{module}.elf').read_bytes()
+    ph = struct.unpack_from('<I', raw, 0x1c)[0]
+    for i in range(struct.unpack_from('<H', raw, 0x2c)[0]):
+        t, off, va, _, fs, *_ = struct.unpack_from('<8I', raw, ph + i * 32)
+        if t == 1 and va <= address < va + fs:
+            return struct.unpack_from('<I', raw, off + address - va)[0]
+    return 0
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument('generated', type=Path)
+    p.add_argument('module')
+    p.add_argument('address')
+    p.add_argument('symbol')
+    p.add_argument('--guard', help='the guard word (default: read from images/<module>.elf; main: 0)')
+    a = p.parse_args()
+    address = int(a.address, 16)
+    lines, end = body_lines(a.generated, a.module, address)
+    if a.guard:
+        guard = int(a.guard, 16)
+    elif a.module == 'main':
+        guard = 0
+    else:
+        guard = guard_word(a.generated.parent / 'images', a.module, address)
+    text, unknown = skeleton(lines, address, end, a.symbol, guard)
+    sys.stdout.write(text)
+    if unknown:
+        print(f'{unknown} lines marked SKELETON?', file=sys.stderr)
+
+
+if __name__ == '__main__':
+    main()

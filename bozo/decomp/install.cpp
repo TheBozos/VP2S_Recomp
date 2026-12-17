@@ -25,6 +25,7 @@ void linkCensusProbes();
 void linkStoryRoutines();
 void linkBattleBlockRoutines();
 void linkLeaderRoutines();
+void linkGeneralRoutines();
 
 namespace {
 Routine *g_routines=nullptr;
@@ -308,7 +309,7 @@ Add::Add(Routine &routine){routine.next=g_routines;g_routines=&routine;}
 size_t boundCount(){return g_bound.size();}
 
 void install(Runtime &rt){
-    linkFrameRoutines();linkGameDataRoutines();linkBattleRoutines();linkFieldRoutines();linkStoryRoutines();linkBattleBlockRoutines();linkLeaderRoutines();linkCensusProbes();
+    linkFrameRoutines();linkGameDataRoutines();linkBattleRoutines();linkFieldRoutines();linkStoryRoutines();linkBattleBlockRoutines();linkLeaderRoutines();linkGeneralRoutines();linkCensusProbes();
     if(!g_bound.empty())return;   // once
     if(const char *env=VP2S_ENV("VP2S_DECOMP")){const std::string v=env;
         g_mode=v=="off" || v=="0"?Mode::off:v=="check"?Mode::check:Mode::on;}

@@ -399,8 +399,21 @@ down to 1.
 | Script::setVariable | mod003 3ed500 | the same codes written |
 | FieldObject::setState | mod003 3f1a60 | an object's state change (previous, arguments, flags, child dropped) |
 | Battle::countdown | mod028 3c0460 | a battle's 25 s countdown on the battle record's timer |
+| Leader::talk | mod003 415820 | the talk button: the object in front, its condition, its talk line |
+| Field::leave | mod003 45d2a0 | the leader's place kept in the story block, the field's objects deleted |
+| Story::slotHasKind | mod003 454bc0 | the story's 8 slots (+714): a kind blocked (0x2f) or present |
+| SoundSource::start | mod003 3ef2f0 | a field sound, its volume scaled by the sound setting (story +2822) |
+| StageLoader::step | mod003 39a8f0 | a battle stage's parts read one a frame once the disc is free |
+| BattleScene::BattleScene | mod027 363b50 | the battle scene: handles, the record's timer (1000), camera, a coin for its order |
+| BattleScene::step | mod027 363810 | the scene's phases: set up, load, wait, end (a tamper check clears 1fff000) |
+| Battle171cf0::Battle171cf0 | mod028 46fc30 | a battle object with the general record's pad buttons (+14, +16, +DA) |
+| Pad::actionCode | mod001 2f2970 | an action's button code from the general record's pad configuration |
 
 The story block's layout as the readers show it: +4 the story bits (0x3000), +184 temporary bits (128, cleared by
-39fd00), +194 story words, +1A0 the field variant, +694 the story flags (1024), +2820 (s16) the object states switch.
+39fd00), +194 story words, +1A0 the field variant, +694 the story flags (1024), +714 eight slots (8 bytes: owner, s16 id, owned bit),
++2820 (s16) the object states switch, +2822 (s16) the sound volume (percent).
+The general record keeps the pad configuration as halfwords, each XOR-keyed: +A / +C / +E / +10 / +12 / +14 / +16
+(keys 93ac, a5b5, 1806, 0f47, 63af, 75fa, 5643) and +D8..+E6 (25d2, 095b, 65b8, 1384, d80a, 98a5, 3ace, b4f9); its
++18 holds a hash of +24..+D6 that 30ce70 checks (a mismatch can clear 0x78000 bytes at 9f1000).
 The script's variable codes (16-bit, +0x2000 for conditions): 0x0nnn object locals (+428), 0x1nnn story words,
 0x2000..0x4fff story bits, 0x5nnn temporary bits, 0xffff the object's last result (+424).

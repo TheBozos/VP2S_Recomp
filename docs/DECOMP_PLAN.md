@@ -387,6 +387,42 @@ down to 1.
   (GameData::instance, its blocks, BlockTable::find), resumable at each.
 - Checked by the trace test on the 8 bench scenes (`perf`-style scenes, off vs on): every record equal.
 
+### Lifted drafts: `tools/vp2_decomp_lift.py`
+
+Porting by hand from the skeleton costs most of its time in mechanical translation. The lifter does that part: it
+rewrites a generated function statement for statement into a draft that compiles and runs exactly as the original
+(so it passes the trace check as it comes out), written over `decomp/lifted.h`:
+
+- registers by their MIPS names (references into the context: `v0`, `a0`, `s1`), memory by the instructions' names
+  (`lw`, `lbu`, `sh`), the zero register as 0, `u32` / `s64` where the generated code takes a word or a signed value;
+- constants folded where the registers are known on every way in (`lw(0x36d880)` for `lui` + `lw`), known globals and
+  callees named in comments (`bozo/decomp/names.txt`, and the ported routines' own names);
+- the three-call block lookup as `lookUpBlock` (resumable at each call: `from` is the resume point once, then 0);
+- the control flow structured where its shape allows (if, if / else, `for(;;)` loops with the original's checkpoint
+  on the back edge); other jumps stay gotos to the original's labels, which are also the resume switch's targets;
+- the frame: the site table, the resume switch, the guard word (or `VP2S_ROUTINE(..., leaf, ...)` with no site).
+
+What it does not lift is kept as `LIFT_UNKNOWN(...)`, which does not compile; with `--list` such a routine is left out
+of the file. Today: a jump through a register (jr) and a recursive function (the generated code's `recursed` flag).
+VU0 microprogram calls (`bozo_vu0_callms`) are kept as generated.
+
+`bozo/decomp/lifted_readers.cpp` is the work list's readers not yet written by hand, lifted (`--list
+block_readers.txt --skip-ported`); `vp2s-bozo-decomp-lifted` checks it is what the lifter writes now (after a hand
+port, lift again). A lifted draft is then edited by hand into named fields and moved to its subsystem's file, checked
+again each time; the lifted one leaves the file by itself (`--skip-ported`).
+
+Drafts are lifted from the decomp build's own tree (`--decomp`, VP2S_DECOMP_GENERATED): there a work-list routine is
+called through the table (an override external), while the shared tree calls it as plain C++ when caller and callee
+share a module. A draft or a hand port that calls such a routine with `call.direct` skips its override, so the
+original's call is never recorded and the trace check stops there (BattleScene::step's call to 360270 did). The
+sites test now also checks each site's `direct` flag against the decomp tree. The override is per module: 3617f0 is a
+work-list routine in mod002, but mod027 still calls its own 3617f0 directly.
+
+Overlays share addresses (mod003 and mod028 overlap), so with many routines bound two of them can own the same site
+address: `install.cpp` binds both and runs the one whose module is resident (its guard word).
+`vp2s-bozo-decomp-guards` (`tools/vp2_decomp_guards.py`) checks that each guard word is found at its address in exactly
+one module image.
+
 ### Ported (2026-12-17)
 
 | Routine | Address | What it is |

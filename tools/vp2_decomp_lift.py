@@ -1,0 +1,878 @@
+"""Lifts a generated function into a readable draft of a decompiled routine (bozo/decomp/lifted.h): statement for
+statement the same code, so the draft runs exactly as the original and passes the trace check as it comes out, but
+written as a person would start it:
+
+- registers by their MIPS names (v0, a0, s1 ...: references into the context), memory as the instructions are named
+  (lw / lbu / sw ...), and the zero register as 0;
+- constants folded where the registers are known (lui + addiu: `lw(0x36d880)`, not `lw(u32(at) - 0x2780u)`), known
+  globals and callees named in comments (bozo/decomp/names.txt and the ported routines' own names);
+- the three-call block lookup every game-data reader opens with as `lookUpBlock` (decomp/block_lookup.h);
+- the control flow structured where its shape allows: if, if / else, loops (`for(;;)` with the original's
+  checkpoint on its back edge); other jumps stay gotos to the original's labels;
+- the routine's frame: the resume switch over every place the thread may run it on from (its call sites, its loop
+  heads), its site table, its guard word.
+
+    vp2_decomp_lift.py <generated dir> [--decomp <dir>] <module> <address> [symbol]
+    vp2_decomp_lift.py <generated dir> [--decomp <dir>] --list <work list> [--skip-ported] -o <file>
+    vp2_decomp_lift.py <generated dir> [--decomp <dir>] --list <work list> [--skip-ported] --check <file>   (the test)
+
+Lift from the decomp build's tree (--decomp, VP2S_DECOMP_GENERATED): the shared tree calls a work-list routine
+directly where the decomp build calls it through the table, and a draft must call it as the build it runs in does.
+
+A line it cannot lift is kept as `LIFT_UNKNOWN(...)`, which does not compile: it says what to write by hand.
+"""
+import argparse
+import re
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent))
+from vp2_decomp_skeleton import body_lines, guard_word  # noqa: E402
+
+REPO = Path(__file__).resolve().parent.parent
+NAMES = ['zero', 'at', 'v0', 'v1', 'a0', 'a1', 'a2', 'a3', 't0', 't1', 't2', 't3', 't4', 't5', 't6', 't7',
+         's0', 's1', 's2', 's3', 's4', 's5', 's6', 's7', 't8', 't9', 'k0', 'k1', 'gp', 'sp', 'fp', 'ra']
+KEPT_OVER_CALLS = {'s0', 's1', 's2', 's3', 's4', 's5', 's6', 's7', 'sp', 'fp', 'gp'}
+LOOKUP = (0x10d0f0, 0x1010a0, 0x1012b0)
+
+CHECK = r'if \(bozo::checkpoint\(rdram, ctx, rt, (\d+), 0x([0-9a-f]+)u\)\) return; '
+CALL = re.compile(r'^\s*BZ_D\(31\) = 0x([0-9a-f]+)ull;(.*?)\s*if \(bozo::checkpoint\(rdram, ctx, rt, (\d+), (0x[0-9a-f]+u|BZ_W\(\d+\))\)\) return; '
+                  r'(bozo_call_indirect\(rdram, ctx, rt, (?:0x[0-9a-f]+u|BZ_W\(\d+\))\)|vp2_\w+\(rdram, ctx, rt\)); '
+                  r'if \(BOZO_UNLIKELY\(ctx->pc != 0x([0-9a-f]+)u \|\| ctx->leaving\)\) return;(.*)$')
+CALL_REGISTER = re.compile(r'^\s*\{ const uint32_t target = (BZ_W\(\d+\)); BZ_D\(31\) = 0x([0-9a-f]+)ull;(.*?)\s*if \(bozo::checkpoint\(rdram, ctx, rt, (\d+), target\)\) return; '
+                           r'bozo_call_indirect\(rdram, ctx, rt, target\); if \(BOZO_UNLIKELY\(ctx->pc != 0x([0-9a-f]+)u \|\| ctx->leaving\)\) return; \}(.*)$')
+RETURN = re.compile(r'^\s*\{ const uint32_t target = BZ_W\(31\);(.*?)\s*ctx->pc = target; return; \}')
+BRANCH = re.compile(r'^\s*\{ const bool c = ([^;]*); (.*?)\s*if \(c\) \{ (?:' + CHECK + r')?goto L_([0-9a-f]+); \} \}')
+GOTO = re.compile(r'^\s*(.*?)\s*(?:' + CHECK + r')?goto L_([0-9a-f]+);\s*(?://.*)?$')
+LABEL = re.compile(r'^L_([0-9a-f]+):;')
+FALLTHROUGH = re.compile(r'^\s*(?:bozo_call_indirect\(rdram, ctx, rt, 0x[0-9a-f]+u\)|vp2_\w+\(rdram, ctx, rt\));\s*$')
+UNKNOWN = re.compile(r'bozo_(tail_call|jump|leave|syscall|break|eret|unimplemented)\(|bozo_call_indirect|ctx->pc =|\brecursed\b')
+
+
+# --- nodes -------------------------------------------------------------------------------------------------------
+
+class Node:
+    kind = ''
+
+
+class Stmt(Node):
+    kind = 'stmt'
+
+    def __init__(self, text, note=''):
+        self.text, self.note = text, note
+
+
+class Label(Node):
+    kind = 'label'
+
+    def __init__(self, pc):
+        self.pc = pc
+
+
+class Branch(Node):
+    kind = 'branch'
+
+    def __init__(self, cond, delay, target, check):
+        self.cond, self.delay, self.target, self.check = cond, delay, target, check   # check: (cycles, pc) or None
+
+
+class Goto(Node):
+    kind = 'goto'
+
+    def __init__(self, delay, target, check):
+        self.delay, self.target, self.check = delay, target, check
+
+
+class CallNode(Node):
+    kind = 'call'
+
+    def __init__(self, delay, target, site, direct, cycles, register=None):
+        self.delay, self.target, self.site, self.direct, self.cycles, self.register = \
+            delay, target, site, direct, cycles, register
+
+
+class Return(Node):
+    kind = 'return'
+
+    def __init__(self, delay):
+        self.delay = delay
+
+
+class Lookup(Node):
+    kind = 'lookup'
+
+    def __init__(self, block, sites):
+        self.block, self.sites = block, sites
+
+
+class If(Node):
+    kind = 'if'
+
+    def __init__(self, cond, then, other=None, wrap=None):
+        self.cond, self.then, self.other, self.wrap = cond, then, other or [], wrap   # wrap: (cond, delay) kept as `c`
+
+
+class Loop(Node):
+    kind = 'loop'
+
+    def __init__(self, label, body, tail):
+        self.label, self.body, self.tail = label, body, tail   # tail: the back edge (a Branch or a Goto)
+
+
+class Switch(Node):
+    kind = 'switch'
+
+    def __init__(self, text, targets):
+        self.text, self.targets = text, targets
+
+
+# --- expressions -------------------------------------------------------------------------------------------------
+
+def closing(s, i):
+    """The index of the parenthesis closing the one at s[i]."""
+    depth = 0
+    for j in range(i, len(s)):
+        if s[j] == '(':
+            depth += 1
+        elif s[j] == ')':
+            depth -= 1
+            if depth == 0:
+                return j
+    raise ValueError(f'unbalanced: {s}')
+
+
+def split_args(a):
+    out, depth, start = [], 0, 0
+    for i, ch in enumerate(a):
+        if ch in '(<[':
+            depth += 1
+        elif ch in ')>]':
+            depth -= 1
+        elif ch == ',' and depth == 0:
+            out.append(a[start:i].strip())
+            start = i + 1
+    out.append(a[start:].strip())
+    return out
+
+
+def rewrite(s, name, fn):
+    """Replaces each `name(args)` (innermost last-first) by fn(args), args unsplit."""
+    pos = len(s)
+    while True:
+        i = s.rfind(name + '(', 0, pos)
+        if i < 0:
+            return s
+        if i > 0 and (s[i - 1].isalnum() or s[i - 1] in '_:'):
+            pos = i
+            continue
+        j = closing(s, i + len(name))
+        replaced = fn(s[i + len(name) + 1:j])
+        if replaced is None:
+            pos = i
+            continue
+        s = s[:i] + replaced + s[j + 1:]
+        pos = i   # the inner ones (starting later) are done; the outer ones start before i
+
+
+def unparen(a):
+    a = a.strip()
+    while a.startswith('(') and closing(a, 0) == len(a) - 1:
+        a = a[1:-1].strip()
+    return a
+
+
+LOADS = {'uint8_t': 'lbu', 'uint16_t': 'lhu', 'uint32_t': 'lwu', 'uint64_t': 'ld'}
+STORES = {'uint8_t': 'sb', 'uint16_t': 'sh', 'uint32_t': 'sw', 'uint64_t': 'sd'}
+
+
+def tr(s):
+    """A generated statement in the lifted names."""
+    s = re.sub(r'\s*//.*$', '', s).strip()
+    for t, op in LOADS.items():
+        s = rewrite(s, f'bozo::load<{t}>', lambda a, op=op: f'{op}({unparen(split_args(a)[3])})')
+    s = rewrite(s, 'bozo::sx32', lambda a: f'lw({unparen(a)[4:-1]})' if re.fullmatch(r'lwu\(.*\)', unparen(a))
+                and closing(unparen(a), 3) == len(unparen(a)) - 1 else f'sx32({a})')
+    s = rewrite(s, 'static_cast<uint64_t>', lambda a: (
+        f'lh({unparen(a)[len("static_cast<int16_t>(lhu("):-2]})' if re.fullmatch(r'static_cast<int16_t>\(lhu\(.*\)\)', unparen(a)) else
+        f'lb({unparen(a)[len("static_cast<int8_t>(lbu("):-2]})' if re.fullmatch(r'static_cast<int8_t>\(lbu\(.*\)\)', unparen(a)) else
+        None))
+    for t, op in STORES.items():
+        def store(a, t=t, op=op):
+            args = split_args(a)
+            v = args[4]
+            m = re.fullmatch(rf'static_cast<{t}>\((.*)\)', v)
+            if m and closing(v, len(f'static_cast<{t}>')) == len(v) - 1:
+                v = m[1]
+            return f'{op}({unparen(args[3])}, {v})'
+        s = rewrite(s, f'bozo::store<{t}>', store)
+    def quad(a, op, generic):
+        args = split_args(a)
+        m = re.fullmatch(r'&BZ_Q\((\d+)\)', args[4])
+        if m:
+            return f'call.{op}({unparen(args[3])}, {m[1]})'
+        return f'{generic}(rdram, ctx, rt, {unparen(args[3])}, {args[4]})'   # a VU0 register (lqc2 / sqc2)
+    s = rewrite(s, 'bozo::store128', lambda a: quad(a, 'save128', 'bozo::store128'))
+    s = rewrite(s, 'bozo::load128', lambda a: quad(a, 'load128', 'bozo::load128'))
+    s = re.sub(r'bozo_native_instruction\(rdram, ctx, rt, (0x[0-9a-f]+)u\)', r'call.native(\1)', s)
+    s = re.sub(r'BZ_D\(0\)', '0', s)
+    s = re.sub(r'BZ_W\(0\)', '0u', s)
+    s = re.sub(r'BZ_SD\(0\)', '0ll', s)
+    s = re.sub(r'BZ_SW\(0\)', '0', s)
+    s = re.sub(r'BZ_D\((\d+)\)', lambda m: NAMES[int(m[1])], s)
+    s = re.sub(r'BZ_W\((\d+)\)', lambda m: f'u32({NAMES[int(m[1])]})', s)
+    s = re.sub(r'BZ_SD\((\d+)\)', lambda m: f's64({NAMES[int(m[1])]})', s)
+    s = re.sub(r'BZ_SW\((\d+)\)', lambda m: f's32({NAMES[int(m[1])]})', s)
+    s = re.sub(r'BZ_F\((\d+)\)', r'fu[\1]', s)
+    s = re.sub(r'BZ_Q\((\d+)\)', r'ctx->r[\1]', s)
+    s = re.sub(r'BZ_VF\((\d+)\)', r'ctx->vu0_vf[\1]', s)
+    return tidy(s)
+
+
+def tidy(s):
+    s = re.sub(r'\b([a-z][a-z0-9]*|fu\[\d+\]) \+ 0(?![x\w.])', r'\1', s)   # daddu rd, rs, zero
+    s = re.sub(r'(?<![\w.])0 \+ ([a-z][a-z0-9]*)\b', r'\1', s)
+    s = re.sub(r'(?<![\w.])0 \+ 0(?![x\w.])', '0', s)
+    s = re.sub(r'(?<![\w.])0 \| (0x[0-9a-f]+)ull', r'\1ull', s)
+    s = re.sub(r'\+ 0x([0-9a-f]{8})u\b', lambda m: f'- 0x{(1 << 32) - int(m[1], 16):x}u' if int(m[1], 16) >= 0x80000000 else m[0], s)
+    s = re.sub(r'sx32\(0u \+ 0x([0-9a-f]+)u\)', lambda m: literal(sx32(int(m[1], 16))), s)
+    s = re.sub(r'sx32\(0u - 0x([0-9a-f]+)u\)', lambda m: literal(sx32((-int(m[1], 16)) & 0xffffffff)), s)
+    if not re.search(r'\bs(32|64)\(|static_cast<int', s):
+        # a small literal needs no suffix where no signed value is compared (the other operand sets the type)
+        s = re.sub(r'\b(0x[0-9a-f]+|\d+)(ull|ll|u)\b', lambda m: (str(int(m[1], 0)) if int(m[1], 0) < 10 else m[1])
+                   if int(m[1], 0) < 0x80000000 else m[0], s)
+    s = re.sub(r'(?<![\w.])0 \+ (0x[0-9a-f]+|\d+)(?![\w.])', r'\1', s)   # daddiu rd, zero, imm
+    s = re.sub(r'(?<![\w.])0 & (0x[0-9a-f]+|\d+)(?![\w.])', '0', s)          # andi rd, zero, imm
+    s = re.sub(r'\s+', ' ', s)
+    return s.strip()
+
+
+def sx32(v):
+    v &= 0xffffffff
+    return v | 0xffffffff00000000 if v & 0x80000000 else v
+
+
+def literal(v):
+    v &= (1 << 64) - 1
+    if v < 0x10:
+        return str(v)
+    if v < 0x80000000:
+        return f'0x{v:x}'
+    if v >= (1 << 64) - 0x10000:
+        return str(v - (1 << 64))
+    return f'0x{v:x}ull'
+
+
+EVAL_OK = re.compile(r'^[\s0-9a-fxA-FX()+\-|&^<>~USXR32_]*$')
+
+
+def evaluate(expr, known):
+    """The value of a constant expression over known registers, or None."""
+    e = re.sub(r'\b(0x[0-9a-f]+|\d+)(ull|ll|u)\b', r'\1', expr)
+    e = e.replace('u32(', 'U32(').replace('sx32(', 'SX32(')
+    names = set(re.findall(r'\b[a-z][a-z0-9]*\b', e)) - {'x'}
+    for n in names:
+        if n not in known:
+            return None
+        e = re.sub(rf'\b{n}\b', str(known[n]), e)
+    if '<' in e.replace('<<', '') or '>' in e.replace('>>', ''):
+        return None
+    if not EVAL_OK.match(e):
+        return None
+    try:
+        v = eval(e, {'__builtins__': {}}, {'U32': lambda x: x & 0xffffffff, 'SX32': sx32})
+    except Exception:
+        return None
+    return v & ((1 << 64) - 1) if isinstance(v, int) else None
+
+
+# --- parsing -----------------------------------------------------------------------------------------------------
+
+def parse(lines, address, end):
+    i = next(k for k, l in enumerate(lines) if 'BOZO_UNLIKELY(entry != 0)' in l)
+    depth = 0
+    for k in range(i + 1, len(lines)):
+        depth += lines[k].count('{') - lines[k].count('}')
+        if depth == 0:
+            break
+    nodes, unknown = [], 0
+
+    def check(m_cycles, m_pc):
+        return (int(m_cycles), int(m_pc, 16)) if m_pc else None
+
+    for line in lines[k + 1:-1]:
+        if not line.strip() or re.match(r'^\s*if \(!bozo_native_instruction\(rdram, ctx, rt, 0x[0-9a-f]+u\)\) \{\s*\}\s*// [0-9a-f]+: nop', line) is None and re.match(r'^\s*//', line):
+            continue
+        if (m := LABEL.match(line.strip())):
+            nodes.append(Label(int(m[1], 16)))
+            continue
+        if (m := CALL.match(line)):
+            site, delay, cycles, target, callee, site2, rest = m.groups()
+            assert site == site2
+            t = target[:-1] if target.endswith('u') else target
+            reg = None
+            if not t.startswith('0x'):
+                reg, t = t, '0'
+            nodes.append(CallNode(tr(delay) if delay.strip() else '', int(t, 16) if t.startswith('0x') else 0,
+                                  int(site, 16), callee.startswith('vp2_'), int(cycles), reg and tr(reg)))
+            continue
+        if (m := CALL_REGISTER.match(line)):
+            register, site, delay, cycles, site2, rest = m.groups()
+            nodes.append(CallNode(tr(delay) if delay.strip() else '', 0, int(site, 16), False, int(cycles),
+                                  tr(register)))
+            continue
+        if (m := RETURN.match(line)):
+            nodes.append(Return(tr(m[1]) if m[1].strip() else ''))
+            continue
+        if FALLTHROUGH.match(line):
+            if nodes and nodes[-1].kind in ('return', 'goto'):
+                continue   # past the function's last instruction: unreachable
+        if (m := BRANCH.match(line)):
+            cond, delay, cycles, ckpc, target = m.groups()
+            nodes.append(Branch(tr(cond), tr(delay) if delay.strip() else '', int(target, 16), check(cycles, ckpc)))
+            continue
+        if 'switch (target)' in line:
+            targets = [int(t, 16) for t in re.findall(r'goto L_([0-9a-f]+);', line)]
+            nodes.append(Switch(tr(line), targets))
+            if 'default' in line and re.search(r'default:[^}]*(bozo_|ctx->pc)', line):
+                nodes[-1].text = 'LIFT_UNKNOWN(' + nodes[-1].text + ')'
+                unknown += 1
+            continue
+        if (m := GOTO.match(line)) and 'const bool c' not in line and 'switch' not in line:
+            delay, cycles, ckpc, target = m.groups()
+            nodes.append(Goto(tr(delay) if delay.strip() else '', int(target, 16), check(cycles, ckpc)))
+            continue
+        text = tr(line)
+        if re.search(r'ctx->pc = 0x[0-9a-f]+u?; bozo_vu0_callms\(', line):
+            # a VU0 microprogram run in place (its pc set for the VU0 code to read): kept as generated
+            nodes.append(Stmt(text))
+            continue
+        if UNKNOWN.search(line) or 'bozo::checkpoint' in line:
+            nodes.append(Stmt(f'LIFT_UNKNOWN({text})'))
+            unknown += 1
+            continue
+        nodes.append(Stmt(text))
+    return nodes, unknown
+
+
+# --- constants and names -----------------------------------------------------------------------------------------
+
+ASSIGN = re.compile(r'^([a-z][a-z0-9]*) = (.*);$')
+ADDRESS_OPS = ('lb', 'lbu', 'lh', 'lhu', 'lw', 'lwu', 'ld', 'sb', 'sh', 'sw', 'sd')
+
+
+def registers_in(expr):
+    return set(re.findall(r'\b[a-z][a-z0-9]*\b', re.sub(r'0x[0-9a-f]+', '', expr))) & set(NAMES)
+
+
+def fold_text(text, known, names, notes):
+    """Folds the known registers into the statement's addresses (and a whole right-hand side); returns the text."""
+    for op in ADDRESS_OPS:
+        def fold(a, op=op):
+            args = split_args(a)
+            v = evaluate(args[0], known) if registers_in(args[0]) else None
+            if v is None:
+                return None
+            v &= 0xffffffff
+            if v in names:
+                notes.append(names[v])
+            return f'{op}(' + ', '.join([f'0x{v:x}'] + args[1:]) + ')'
+        text = rewrite(text, op, fold)
+    return text
+
+
+def propagate(nodes, names):
+    known = {}
+
+    def statement(text):
+        notes = []
+        text2 = fold_text(text, known, names, notes)
+        m = ASSIGN.match(text2)
+        if m and m[1] in NAMES:
+            v = evaluate(m[2], known)
+            if v is not None:
+                if registers_in(m[2]) or 'sx32' in m[2]:
+                    text2 = f'{m[1]} = {literal(v)};'
+                known[m[1]] = v
+                if (v & 0xffffffff) in names and v >= 0x100000:
+                    notes.append(names[v & 0xffffffff])
+            else:
+                known.pop(m[1], None)
+        else:
+            for n in re.findall(r'\b([a-z][a-z0-9]*) = ', text2):
+                known.pop(n, None)
+            if text2.startswith('if ('):
+                for n in re.findall(r'\b([a-z][a-z0-9]*) =', text2):
+                    known.pop(n, None)
+        return text2, '; '.join(notes)
+
+    # A label keeps what every way in agrees on: the fall-through and each forward jump (a label some later jump
+    # reaches, a loop head, keeps nothing; neither does a jump table's target).
+    later, position = set(), {}
+    for i, n in enumerate(nodes):
+        if n.kind == 'label':
+            position[n.pc] = i
+    for i, n in enumerate(nodes):
+        targets = [n.target] if n.kind in ('branch', 'goto') else n.targets if n.kind == 'switch' else []
+        for t in targets:
+            if n.kind == 'switch' or position.get(t, -1) <= i:
+                later.add(t)
+    incoming = {}
+
+    def arrive(target):
+        if target in later:
+            return
+        state = incoming.get(target)
+        incoming[target] = dict(known) if state is None else {r: v for r, v in state.items() if known.get(r) == v}
+
+    reachable = True
+    for n in nodes:
+        if n.kind == 'label':
+            ways = ([dict(known)] if reachable else []) + ([incoming[n.pc]] if n.pc in incoming else [])
+            known.clear()
+            if n.pc not in later and ways:
+                known.update({r: v for r, v in ways[0].items() if all(w.get(r) == v for w in ways[1:])})
+            reachable = True
+        elif n.kind == 'stmt':
+            n.text, n.note = statement(n.text)
+        elif n.kind in ('branch', 'goto', 'return'):
+            if n.kind == 'branch':
+                n.cond = fold_text(n.cond, known, names, [])
+            if n.delay:
+                n.delay, _ = statement(n.delay)
+            if n.kind != 'return':
+                arrive(n.target)
+            reachable = n.kind == 'branch'
+        elif n.kind == 'call':
+            if n.delay:
+                n.delay, n.note = statement(n.delay)
+            for r in list(known):
+                if r not in KEPT_OVER_CALLS:
+                    del known[r]
+        elif n.kind == 'switch':
+            known.clear()
+            reachable = False
+
+
+def collapse_lookups(nodes):
+    out, i, lookups = [], 0, []
+    while i < len(nodes):
+        w = nodes[i:i + 7]
+        if (len(w) == 7 and w[0].kind == 'call' and w[0].target == LOOKUP[0] and w[1].kind == 'label'
+                and w[2].kind == 'call' and w[2].target == LOOKUP[1] and w[2].delay == 'a0 = v0;' and w[3].kind == 'label'
+                and w[4].kind == 'stmt' and w[4].text == 'a0 = v0;' and w[5].kind == 'call'
+                and w[5].target == LOOKUP[2] and (m := re.fullmatch(r'a1 = (0x[0-9a-f]+|\d+);', w[5].delay))
+                and w[6].kind == 'label' and w[1].pc == w[0].site and w[3].pc == w[2].site and w[6].pc == w[5].site):
+            if w[0].delay:
+                out.append(Stmt(w[0].delay))
+            n = Lookup(int(m[1], 0), (w[0].site, w[2].site, w[5].site))
+            out.append(n)
+            lookups.append(n)
+            i += 7
+            continue
+        out.append(nodes[i])
+        i += 1
+    return out, lookups
+
+
+# --- structure ---------------------------------------------------------------------------------------------------
+
+def jumps(ns):
+    """Every label the nodes jump to, with repeats."""
+    for n in ns:
+        if n.kind in ('branch', 'goto'):
+            yield n.target
+        elif n.kind == 'switch':
+            yield from n.targets
+        elif n.kind == 'if':
+            yield from jumps(n.then)
+            yield from jumps(n.other)
+        elif n.kind == 'loop':
+            yield from jumps(n.body)
+            yield from jumps([n.tail])
+
+
+def labels_in(ns):
+    for n in ns:
+        if n.kind == 'label':
+            yield n.pc
+        elif n.kind == 'if':
+            yield from labels_in(n.then)
+            yield from labels_in(n.other)
+        elif n.kind == 'loop':
+            yield n.label
+            yield from labels_in(n.body)
+
+
+def assigned(text):
+    return set(re.findall(r'(?:^|; |\{ ?)([a-z][a-z0-9]*|fu\[\d+\]) =(?!=)', text))
+
+
+def hoistable(cond, delay):
+    if not delay:
+        return True
+    used = set(re.findall(r'\b[a-z][a-z0-9]*\b|fu\[\d+\]', cond))
+    return not (assigned(delay) & used)
+
+
+def negate(c):
+    c = c.strip()
+    depth = 0
+    ops = []
+    for i, ch in enumerate(c):
+        if ch == '(':
+            depth += 1
+        elif ch == ')':
+            depth -= 1
+        elif depth == 0:
+            for op in ('==', '!=', '<=', '>=', '<', '>'):
+                if c.startswith(op, i) and not c.startswith('<<', i) and not c.startswith('>>', i) \
+                        and not (i > 0 and c[i - 1] in '<>!=') :
+                    ops.append((i, op))
+                    break
+    if len(ops) == 1 and '&&' not in c and '||' not in c:
+        i, op = ops[0]
+        inv = {'==': '!=', '!=': '==', '<=': '>', '>=': '<', '<': '>=', '>': '<='}[op]
+        return c[:i] + inv + c[i + len(op):]
+    return f'!({c})'
+
+
+def structure(nodes, resumes):
+    changed = True
+    while changed:
+        changed = False
+        nodes, changed = structure_once(nodes, resumes)
+    return nodes
+
+
+def structure_once(nodes, resumes):
+    count = {}
+    for t in jumps(nodes):
+        count[t] = count.get(t, 0) + 1
+
+    def referenced_inside(span):
+        inner = {}
+        for t in jumps(span):
+            inner[t] = inner.get(t, 0) + 1
+        return inner
+
+    def free_of_outside(span):
+        """No label of the span is jumped to from outside it."""
+        inner = referenced_inside(span)
+        return all(count.get(l, 0) == inner.get(l, 0) for l in labels_in(span))
+
+    def resume_free(span):
+        return not any(l in resumes for l in labels_in(span))
+
+    # recurse into blocks first
+    for n in nodes:
+        if n.kind == 'if':
+            n.then, c1 = structure_once(n.then, resumes)
+            n.other, c2 = structure_once(n.other, resumes)
+            if c1 or c2:
+                return nodes, True
+        elif n.kind == 'loop':
+            n.body, c1 = structure_once(n.body, resumes)
+            if c1:
+                return nodes, True
+
+    for i, n in enumerate(nodes):
+        # a goto to the next label
+        if n.kind == 'goto' and not n.check and i + 1 < len(nodes) and nodes[i + 1].kind == 'label' \
+                and nodes[i + 1].pc == n.target:
+            nodes[i:i + 1] = [Stmt(n.delay)] if n.delay else []
+            return nodes, True
+        # a label nobody jumps to (and no resume)
+        if n.kind == 'label' and count.get(n.pc, 0) == 0 and n.pc not in resumes:
+            del nodes[i]
+            return nodes, True
+
+    for i, n in enumerate(nodes):
+        if n.kind != 'branch' or n.check:
+            continue
+        j = next((k for k in range(i + 1, len(nodes)) if nodes[k].kind == 'label' and nodes[k].pc == n.target), None)
+        if j is None:
+            continue
+        # if / else: branch L1; A; goto L2; L1: B; L2:
+        k = j - 1
+        if k > i and nodes[k].kind == 'goto' and not nodes[k].check and count.get(n.target, 0) == 1:
+            l2 = nodes[k].target
+            m = next((q for q in range(j + 1, len(nodes)) if nodes[q].kind == 'label' and nodes[q].pc == l2), None)
+            if m is not None and m > j + 1:
+                a, b = nodes[i + 1:k], nodes[j + 1:m]
+                hoist = hoistable(n.cond, n.delay)
+                if free_of_outside(a) and free_of_outside(b) and (hoist or (resume_free(a) and resume_free(b))) \
+                        and n.target not in resumes:
+                    then = a + ([Stmt(nodes[k].delay)] if nodes[k].delay else [])
+                    block = If(negate(n.cond), then, b) if hoist else If('!c', then, b, wrap=(n.cond, n.delay))
+                    new = ([Stmt(n.delay)] if hoist and n.delay else []) + [block]
+                    nodes[i:m] = new
+                    return nodes, True
+        # if: branch L; A; L:
+        span = nodes[i + 1:j]
+        if span and free_of_outside(span) and all(x.kind != 'label' or x.pc in resumes or count.get(x.pc, 0)
+                                                  for x in span):
+            hoist = hoistable(n.cond, n.delay)
+            if not hoist and not resume_free(span):
+                continue
+            block = If(negate(n.cond), span) if hoist else If('!c', span, wrap=(n.cond, n.delay))
+            nodes[i:j] = ([Stmt(n.delay)] if hoist and n.delay else []) + [block]
+            return nodes, True
+
+    # loops: L: body; branch/goto L (the back edge, with the original's checkpoint)
+    for i, n in enumerate(nodes):
+        if n.kind != 'label':
+            continue
+        back = None
+        for j in range(len(nodes) - 1, i, -1):
+            x = nodes[j]
+            if x.kind in ('branch', 'goto') and x.target == n.pc:
+                back = j
+                break
+        if back is None:
+            continue
+        body = nodes[i + 1:back]
+        inner = referenced_inside(body + [nodes[back]])
+        if count.get(n.pc, 0) != inner.get(n.pc, 0):
+            continue   # entered from before the loop too
+        if not free_of_outside(body):
+            continue
+        nodes[i:back + 1] = [Loop(n.pc, body, nodes[back])]
+        return nodes, True
+    return nodes, False
+
+
+# --- output ------------------------------------------------------------------------------------------------------
+
+def check_text(ck):
+    return f'if(call.checkpoint({ck[0]},0x{ck[1]:x})){{call.left=true;return;}}'
+
+
+def emit(nodes, names, out, depth=1, loop=None):
+    pad = '    ' * depth
+    for n in nodes:
+        k = n.kind
+        if k == 'stmt':
+            out.append(f'{pad}{n.text}' + (f'   // {n.note}' if n.note else ''))
+        elif k == 'label':
+            out.append(f'{"    " * max(depth - 1, 0)}L_{n.pc:x}:;')
+        elif k == 'branch':
+            body = (check_text(n.check) + ' ' if n.check else '') + f'goto L_{n.target:x};'
+            if hoistable(n.cond, n.delay):
+                if n.delay:
+                    out.append(f'{pad}{n.delay}')
+                out.append(f'{pad}if({n.cond}){{{body}}}' if n.check else f'{pad}if({n.cond}) {body}')
+            else:
+                out.append(f'{pad}{{const bool c={n.cond}; {n.delay} if(c){{{body}}}}}')
+        elif k == 'goto':
+            if n.delay:
+                out.append(f'{pad}{n.delay}')
+            if n.check:
+                out.append(f'{pad}{check_text(n.check)}')
+            out.append(f'{pad}goto L_{n.target:x};')
+        elif k == 'call':
+            if n.delay:
+                out.append(f'{pad}{n.delay}' + (f'   // {n.note}' if getattr(n, 'note', '') else ''))
+            cyc = '' if n.cycles == 8 else f',{n.cycles}'
+            if n.register:
+                out.append(f'{pad}if(call.guest({n.register},0x{n.site:x}{cyc}))return;')
+            else:
+                how = 'direct' if n.direct else 'guest'
+                name = names.get(n.target)
+                out.append(f'{pad}if(call.{how}(0x{n.target:x},0x{n.site:x}{cyc}))return;' + (f'   // {name}' if name else ''))
+        elif k == 'return':
+            if n.delay:
+                out.append(f'{pad}{n.delay}')
+            out.append(f'{pad}return;')
+        elif k == 'lookup':
+            out.append(f'{"    " * max(depth - 1, 0)}L_lookup_{n.sites[0]:x}:;')
+            out.append(f'{pad}if(lookUpBlock(call,{n.block},kLookUp_{n.sites[0]:x},from))return;   // the block {n.block}')
+            out.append(f'{pad}from=0;')
+        elif k == 'switch':
+            out.append(f'{pad}{n.text}')
+        elif k == 'if':
+            if not n.then and n.other and not n.wrap:
+                n.cond, n.then, n.other = negate(n.cond), n.other, []
+            if n.wrap:
+                out.append(f'{pad}{{const bool c={n.wrap[0]}; {n.wrap[1]}')
+                pad2 = pad + '    '
+                d = depth + 1
+            else:
+                pad2, d = pad, depth
+            out.append(f'{pad2}if({n.cond}){{')
+            emit(n.then, names, out, d + 1)
+            if n.other:
+                out.append(f'{pad2}}}else{{')
+                emit(n.other, names, out, d + 1)
+            out.append(f'{pad2}}}')
+            if n.wrap:
+                out.append(f'{pad}}}')
+        elif k == 'loop':
+            out.append(f'{pad}for(;;){{')
+            out.append(f'{pad}L_{n.label:x}:;')
+            emit(n.body, names, out, depth + 1)
+            t = n.tail
+            p2 = pad + '    '
+            if t.kind == 'goto':
+                if t.delay:
+                    out.append(f'{p2}{t.delay}')
+                if t.check:
+                    out.append(f'{p2}{check_text(t.check)}')
+            elif hoistable(t.cond, t.delay):
+                if t.delay:
+                    out.append(f'{p2}{t.delay}')
+                out.append(f'{p2}if({negate(t.cond)})break;')
+                if t.check:
+                    out.append(f'{p2}{check_text(t.check)}')
+            else:
+                out.append(f'{p2}{{const bool c={t.cond}; {t.delay} if(!c)break;}}')
+                if t.check:
+                    out.append(f'{p2}{check_text(t.check)}')
+            out.append(f'{pad}}}')
+
+
+def hand_written():
+    """The routine sources written (or edited) by hand: not the lifted drafts."""
+    return [p for p in (REPO / 'bozo/decomp').glob('*.cpp') if not p.name.startswith('lifted')]
+
+
+def known_names():
+    names = {}
+    path = REPO / 'bozo/decomp/names.txt'
+    if path.exists():
+        for line in path.read_text(encoding='utf-8').splitlines():
+            if line.strip() and not line.startswith('#'):
+                a, n = line.split(None, 1)
+                names[int(a, 16)] = n.strip()
+    for src in hand_written():
+        for m in re.finditer(r'VP2S_(?:RESUMABLE|ROUTINE)\((0x[0-9a-f]+),"([^"]+)"', src.read_text(encoding='utf-8')):
+            names.setdefault(int(m[1], 16), m[2])
+    return names
+
+
+def lift(generated, module, address, symbol, guard, names, decomp=None):
+    # The decomp build's own tree when it has the module: there every routine's callee that is an override external
+    # (the work lists) is called through the table, which the draft must do too (a direct call skips the override).
+    tree = decomp if decomp and (decomp / module).is_dir() else generated
+    lines, end = body_lines(tree, module, address)
+    nodes, unknown = parse(lines, address, end)
+    for n in nodes:
+        for field in ('delay', 'text'):
+            if re.search(r'\brecursed\b', getattr(n, field, '') or ''):
+                unknown += 1
+    propagate(nodes, names)
+    nodes, lookups = collapse_lookups(nodes)
+
+    sites = []   # (pc, target, direct)
+
+    def collect(ns):
+        for n in ns:
+            if n.kind == 'call':
+                sites.append((n.site, n.target if not n.register else 0, n.direct))
+            elif n.kind == 'lookup':
+                sites.extend((s, t, False) for s, t in zip(n.sites, LOOKUP))
+            elif n.kind in ('branch', 'goto') and n.check and address <= n.check[1] < end:
+                sites.append((n.check[1], 0, False))
+    collect(nodes)
+    seen, unique = set(), []
+    for s in sites:
+        if s[0] not in seen and s[0] != address:
+            seen.add(s[0])
+            unique.append(s)
+    unique.sort()
+    lookup_sites = {s: n for n in lookups for s in n.sites}
+    resumes = {pc for pc, _, _ in unique if pc not in lookup_sites}
+    nodes = structure(nodes, resumes)
+
+    tag = f'{address:x}'
+    text = []
+    if unique or lookups:
+        text.append('namespace {')
+        if unique:
+            text.append(f'constexpr vp2s::decomp::Site kSites_{tag}[]={{')
+            for pc, t, direct in unique:
+                text.append(f'    {{0x{pc:x},0x{t:x}{",true" if direct else ""}}},'.replace(',0x0}', ',0}').replace(',0x0,', ',0,'))
+            text.append('};')
+        for n in lookups:
+            text.append(f'constexpr uint32_t kLookUp_{n.sites[0]:x}[3]={{{",".join(f"0x{s:x}" for s in n.sites)}}};')
+        text.append('}')
+    text.append(f'// {symbol} ({module} {tag}): lifted by tools/vp2_decomp_lift.py')
+    if unique:
+        text.append(f'VP2S_RESUMABLE(0x{tag},"{symbol}",0x{guard:08x}u,kSites_{tag})')
+    else:
+        text.append(f'VP2S_ROUTINE(0x{tag},"{symbol}",leaf,v0,0x{guard:08x}u)')
+    text += ['{', '    VP2S_LIFTED_NAMES;']
+    if lookups:
+        text.append('    uint32_t from=call.resumedAt;')
+    if unique:
+        text.append('    switch(call.resumedAt){')
+        text.append(f'    case 0x{tag}:break;')
+        for pc, _, _ in unique:
+            if pc in lookup_sites:
+                text.append(f'    case 0x{pc:x}:goto L_lookup_{lookup_sites[pc].sites[0]:x};')
+            else:
+                text.append(f'    case 0x{pc:x}:goto L_{pc:x};')
+        text += ['    default:std::abort();', '    }']
+    body = []
+    emit(nodes, names, body)
+    text += body
+    text.append('}')
+    return '\n'.join(text) + '\n', unknown
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument('generated', type=Path)
+    p.add_argument('module', nargs='?')
+    p.add_argument('address', nargs='?')
+    p.add_argument('symbol', nargs='?')
+    p.add_argument('--decomp', type=Path, help='the decomp build\'s regenerated modules (VP2S_DECOMP_GENERATED): '
+                   'lifted from there when a module is in it')
+    p.add_argument('--list', type=Path, help='a work list (module address per line): lift them all')
+    p.add_argument('--skip-ported', action='store_true', help='with --list: leave out the routines already in bozo/decomp')
+    p.add_argument('-o', type=Path, help='write here (default: stdout)')
+    p.add_argument('--check', type=Path, help='compare with this file instead (a test: the drafts are current)')
+    a = p.parse_args()
+    names = known_names()
+    ported = set()
+    for src in hand_written():
+        ported |= {int(m, 16) for m in re.findall(r'VP2S_(?:RESUMABLE|ROUTINE)\((0x[0-9a-f]+),', src.read_text(encoding='utf-8'))}
+    work = []
+    if a.list:
+        for line in a.list.read_text().splitlines():
+            if line.strip() and not line.startswith('#'):
+                module, addr = line.split()[:2]
+                if a.skip_ported and int(addr, 16) in ported:
+                    continue
+                work.append((module, int(addr, 16), names.get(int(addr, 16), f'{module}::fn_{int(addr, 16):x}')))
+    else:
+        addr = int(a.address, 16)
+        work.append((a.module, addr, a.symbol or names.get(addr, f'{a.module}::fn_{addr:x}')))
+    parts = ['// Lifted by tools/vp2_decomp_lift.py: drafts, the generated code statement for statement.',
+             '#include "decomp/lifted.h"', '', 'using vp2s::decomp::lookUpBlock;', '',
+             'namespace vp2s::decomp {', 'void linkLiftedReaders(){}', '}', ''] if a.list else []
+    total = 0
+    for module, addr, symbol in work:
+        guard = 0 if module == 'main' else guard_word(a.generated.parent / 'images', module, addr)
+        text, unknown = lift(a.generated, module, addr, symbol, guard, names, a.decomp)
+        total += unknown
+        if unknown:
+            print(f'{module} 0x{addr:x}: {unknown} lines to write by hand', file=sys.stderr)
+            if a.list:
+                parts.append(f'// {symbol} ({module} {addr:x}): {unknown} lines to write by hand, left out\n')
+                continue
+        parts.append(text)
+    out = '\n'.join(parts)
+    if a.check:
+        if a.check.read_text(encoding='utf-8') != out:
+            sys.exit(f'{a.check} is not what the lifter writes now: lift again with -o {a.check}')
+        print(f'{a.check}: current ({len(work)} routines)')
+        return
+    if a.o:
+        a.o.write_text(out, encoding='utf-8', newline='\n')
+    else:
+        sys.stdout.write(out)
+    print(f'{len(work)} lifted, {total} lines to write by hand', file=sys.stderr)
+
+
+if __name__ == '__main__':
+    main()

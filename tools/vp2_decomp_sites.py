@@ -2,10 +2,13 @@
 body: the sites must be exactly the places the thread can run it on from, that is every call's return address (the
 `BZ_D(31) = 0x...ull;` before a call) and every checkpoint target that is a label of the function itself (a loop
 head). A missed site would send a stop's run-on into the recompiled original mid-way (still correct, but no longer the
-C++); an extra one is a typo. Also checks each site's callee against the call made there. (Dark Cloud's
-decomp/tools/resumes.py, the same idea.)
+C++); an extra one is a typo. Also checks each site's callee against the call made there, and its `direct` flag:
+a call the generated code makes as a C++ call (same module, no override) is direct, one through the table is not.
+With --decomp, a module the decomp build regenerated is read from there (VP2S_DECOMP_GENERATED): a work-list
+routine is called through the table there, directly in the shared tree. (Dark Cloud's decomp/tools/resumes.py, the
+same idea.)
 
-    vp2_decomp_sites.py <generated dir> <decomp source dir>
+    vp2_decomp_sites.py <generated dir> <decomp source dir> [--decomp <dir>]
 """
 import re
 import sys
@@ -15,9 +18,17 @@ ROUTINE = re.compile(r'VP2S_RESUMABLE\((0x[0-9a-fA-F]+),"[^"]*",(0x[0-9a-fA-F]+|
 SITE = re.compile(r'\{(0x[0-9a-fA-F]+),(0x[0-9a-fA-F]+|0)(?:,(true|false))?\}')
 
 
-def generated_body(generated, address):
+def sources(generated, decomp):
+    regenerated = {p.name for p in decomp.iterdir() if p.is_dir()} if decomp and decomp.is_dir() else set()
+    paths = [p for p in sorted(generated.glob('*/*.cpp')) if p.parent.name not in regenerated]
+    if regenerated:
+        paths += sorted(decomp.glob('*/*.cpp'))
+    return paths
+
+
+def generated_body(paths, address):
     pattern = re.compile(rf'^static void body_0x{address:x}\(', re.M)
-    for path in sorted(generated.glob('*/*.cpp')):
+    for path in paths:
         text = path.read_text(errors='replace')
         m = pattern.search(text)
         if not m:
@@ -28,7 +39,7 @@ def generated_body(generated, address):
         yield path, text[m.start():end], (int(rng[1], 16), int(rng[2], 16)) if rng else None
 
 
-def expected_sites(body, span):
+def expected_sites(body, span, direct):
     sites = {}
     for line in body.splitlines():
         ra = re.search(r'BZ_D\(31\) = 0x([0-9a-f]+)ull;', line)
@@ -36,6 +47,8 @@ def expected_sites(body, span):
             call = re.search(r'checkpoint\(rdram, ctx, rt, 8, (0x[0-9a-f]+u|target)\)', line)
             target = 0 if not call or call[1] == 'target' else int(call[1][:-1], 16)
             sites[int(ra[1], 16)] = target
+            if re.search(r'return; vp2_\w+\(rdram, ctx, rt\);', line):
+                direct.add(int(ra[1], 16))
         for loop in re.finditer(r'checkpoint\(rdram, ctx, rt, 32, 0x([0-9a-f]+)u\)\) return; goto L_', line):
             pc = int(loop[1], 16)
             if span and span[0] <= pc < span[1]:
@@ -44,7 +57,14 @@ def expected_sites(body, span):
 
 
 def main():
-    generated, source = Path(sys.argv[1]), Path(sys.argv[2])
+    args = sys.argv[1:]
+    decomp = None
+    if '--decomp' in args:
+        i = args.index('--decomp')
+        decomp = Path(args[i + 1]) if args[i + 1] else None
+        del args[i:i + 2]
+    generated, source = Path(args[0]), Path(args[1])
+    paths = sources(generated, decomp)
     failed = checked = 0
     for path in sorted(source.glob('*.cpp')):
         text = path.read_text(encoding='utf-8')
@@ -56,7 +76,8 @@ def main():
                 failed += 1
                 continue
             declared = {int(s[1], 16): int(s[2], 16) for s in SITE.finditer(table[1])}
-            bodies = list(generated_body(generated, address))
+            declared_direct = {int(s[1], 16) for s in SITE.finditer(table[1]) if s[3] == 'true'}
+            bodies = list(generated_body(paths, address))
             # Overlays share addresses: the routine's module is the one whose first instruction is the guard word's.
             match = [b for b in bodies if f'0x{address:x}' in b[1]]
             if not match:
@@ -65,10 +86,16 @@ def main():
                 continue
             problems = None
             for gpath, body, span in match:
-                expected = expected_sites(body, span)
-                if expected == declared:
+                direct = set()
+                expected = expected_sites(body, span, direct)
+                if expected == declared and direct == declared_direct:
                     problems = []
                     break
+                if expected == declared:
+                    found = [f'{gpath.parent.name}: direct flag differs at '
+                             f'{[hex(x) for x in sorted(direct ^ declared_direct)]} (direct here: {[hex(x) for x in sorted(direct & set(declared))]})']
+                    problems = found if problems is None else problems + found
+                    continue
                 missing = sorted(set(expected) - set(declared))
                 extra = sorted(set(declared) - set(expected))
                 wrong = sorted(pc for pc in set(expected) & set(declared) if expected[pc] != declared[pc])

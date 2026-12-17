@@ -1,0 +1,47 @@
+# Names of game functions and globals, for the lifted drafts' comments (tools/vp2_decomp_lift.py). One per line:
+# address name. The ported routines' names (VP2S_RESUMABLE / VP2S_ROUTINE in bozo/decomp) are added on their own.
+# Functions (main image)
+0x100ab0 operator new
+0x100af0 operator new (list)
+0x100cb0 the default heap
+0x10c210 random below
+0x10c740 operator new (record)
+0x10d0f0 GameData::instance
+0x1010a0 GameData::blocks
+0x1012b0 BlockTable::find
+0x110da0 SoundPlayer::stream
+0x111430 SoundPlayer::play
+0x118230 the file's data
+0x118320 the file read (buffer)
+0x118520 the file found by name
+0x11f590 Frame::takeVblanks
+0x11f5a0 Frame::waitVblanks
+0x11fa00 the stick
+0x132d38 memmove
+0x132e40 memset
+0x137460 the data cache's flush
+0x145100 List::init
+0x307740 Timer::start
+# Globals
+0x1ca090 the field camera
+0x1ca1dc the pad's held word
+0x1d3688 the game data manager
+0x1d3690 the game data block table
+0x35da00 the random seed
+0x35dd88 the disc state
+0x35dd90 the disc reader
+0x35dda0 the frame object
+0x35ddb0 the sound player
+0x35dde8 the scene table
+0x35ddf8 the scene
+0x35ded8 the step
+0x35dee8 the frame time
+0x35e170 the display record
+0x35ec08 the item table
+0x35ec10 the Sealstone definitions
+0x35ec18 the inventory
+0x36d880 the battle system
+0x48e048 the field manager
+0x48e04c the pad state
+0x48e1d0 the field manager object
+0x48e2c0 the script op table

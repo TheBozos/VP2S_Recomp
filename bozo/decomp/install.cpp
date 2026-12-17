@@ -26,6 +26,7 @@ void linkStoryRoutines();
 void linkBattleBlockRoutines();
 void linkLeaderRoutines();
 void linkGeneralRoutines();
+void linkLiftedReaders();
 
 namespace {
 Routine *g_routines=nullptr;
@@ -45,18 +46,30 @@ struct Bound {
 std::vector<Bound> g_bound;   // sorted by address
 std::vector<std::pair<uint32_t,size_t>> g_sites;   // a resumable routine's sites (Site::pc) -> g_bound index, sorted
 
-Bound *find(uint32_t address){
-    auto it=std::lower_bound(g_bound.begin(),g_bound.end(),address,[](const Bound &b,uint32_t a){return b.routine->address<a;});
-    return it!=g_bound.end() && it->routine->address==address?&*it:nullptr;
-}
-Bound *findSite(uint32_t pc){
-    auto it=std::lower_bound(g_sites.begin(),g_sites.end(),pc,[](const auto &s,uint32_t a){return s.first<a;});
-    return it!=g_sites.end() && it->first==pc?&g_bound[it->second]:nullptr;
-}
 bool resident(Runtime *rt,const Routine &r){
     if(!r.guard)return true;
     uint32_t word=0;if(const auto *p=rt->memory.hostPointer(r.address,4))std::memcpy(&word,p,4);
     return word==r.guard;
+}
+// Several routines may share an address: the overlays (mod003, mod027, mod028 ...) take the same addresses at
+// different times, so a routine's entry or one of its sites can be another module's routine's too. The one whose
+// module is resident (its guard word) is the one; none when no such module is loaded.
+Bound *find(Runtime *rt,uint32_t address){
+    auto it=std::lower_bound(g_bound.begin(),g_bound.end(),address,[](const Bound &b,uint32_t a){return b.routine->address<a;});
+    for(;it!=g_bound.end() && it->routine->address==address;++it)if(resident(rt,*it->routine))return &*it;
+    return nullptr;
+}
+Bound *findSite(Runtime *rt,uint32_t pc){
+    auto it=std::lower_bound(g_sites.begin(),g_sites.end(),pc,[](const auto &s,uint32_t a){return s.first<a;});
+    for(;it!=g_sites.end() && it->first==pc;++it)if(resident(rt,*g_bound[it->second].routine))return &g_bound[it->second];
+    return nullptr;
+}
+// Any routine at `pc` (entry or site), resident or not.
+Bound *anyAt(uint32_t pc){
+    auto it=std::lower_bound(g_bound.begin(),g_bound.end(),pc,[](const Bound &b,uint32_t a){return b.routine->address<a;});
+    if(it!=g_bound.end() && it->routine->address==pc)return &*it;
+    auto st=std::lower_bound(g_sites.begin(),g_sites.end(),pc,[](const auto &s,uint32_t a){return s.first<a;});
+    return st!=g_sites.end() && st->first==pc?&g_bound[st->second]:nullptr;
 }
 RecompiledFunction original(Runtime *rt,uint32_t address){
     const auto fn=rt->functions.generated(address);
@@ -117,7 +130,7 @@ void tap(uint8_t *ram,R5900Context *ctx,Runtime *rt){
     auto it=std::lower_bound(g_taps.begin(),g_taps.end(),target,[](const Tap &t,uint32_t a){return t.target<a;});
     if(it==g_taps.end() || it->target!=target)std::abort();
     const uint32_t ra=ctx->r[31].uw[0];
-    if(const Bound *b=findSite(ra);b && resident(rt,*b->routine))
+    if(const Bound *b=findSite(rt,ra))
         for(size_t i=0;i<b->routine->siteCount;++i)
             if(b->routine->sites[i].pc==ra && b->routine->sites[i].target==target && !b->routine->sites[i].direct){
                 record(4,*b,ctx,ram,ra,target);break;}
@@ -220,12 +233,11 @@ void check(Bound &b,uint8_t *ram,R5900Context *ctx,Runtime *rt){
 // Every routine is reached here: the runtime sets ctx->pc to the address called before an override runs.
 void entry(uint8_t *ram,R5900Context *ctx,Runtime *rt){
     const uint32_t pc=ctx->pc;
-    Bound *b=find(pc);
+    Bound *b=find(rt,pc);
     const bool atSite=!b;
-    if(atSite)b=findSite(pc);
-    if(!b)std::abort();
-    // An overlay's routine: another module's code may be at this address.
-    if(!resident(rt,*b->routine)){++b->elsewhere;runOriginalAt(ram,ctx,rt,0,pc);return;}
+    if(atSite)b=findSite(rt,pc);
+    // An overlay's routine: another module's code is at this address now.
+    if(!b){Bound *any=anyAt(pc);if(!any)std::abort();++any->elsewhere;runOriginalAt(ram,ctx,rt,0,pc);return;}
     if(b->routine->kind==Kind::resumable){
         // Run on its own context like the recompiled code: its callees stop in place (the thread is later run on at
         // one of its sites); in check mode too (its calls are compared by the trace check).
@@ -309,7 +321,7 @@ Add::Add(Routine &routine){routine.next=g_routines;g_routines=&routine;}
 size_t boundCount(){return g_bound.size();}
 
 void install(Runtime &rt){
-    linkFrameRoutines();linkGameDataRoutines();linkBattleRoutines();linkFieldRoutines();linkStoryRoutines();linkBattleBlockRoutines();linkLeaderRoutines();linkGeneralRoutines();linkCensusProbes();
+    linkFrameRoutines();linkGameDataRoutines();linkBattleRoutines();linkFieldRoutines();linkStoryRoutines();linkBattleBlockRoutines();linkLeaderRoutines();linkGeneralRoutines();linkLiftedReaders();linkCensusProbes();
     if(!g_bound.empty())return;   // once
     if(const char *env=VP2S_ENV("VP2S_DECOMP")){const std::string v=env;
         g_mode=v=="off" || v=="0"?Mode::off:v=="check"?Mode::check:Mode::on;}
@@ -343,8 +355,14 @@ void install(Runtime &rt){
         for(size_t k=0;k<g_bound[i].routine->siteCount;++k)g_sites.emplace_back(g_bound[i].routine->sites[k].pc,i);
     std::sort(g_sites.begin(),g_sites.end());
     for(const Bound &b:g_bound)rt.functions.setOverride(b.routine->address,&entry);
+    // A place already bound by the port (an override of its own). Another routine at the same address is another
+    // module's (the overlays): its guard word tells them apart, and tools/vp2_decomp_guards.py (a test) makes sure no
+    // guard word is found at its address in more than one module.
+    auto conflict=[&](uint32_t pc,size_t){
+        const RecompiledFunction existing=rt.functions.override(pc);
+        return existing && existing!=&entry;};
     for(const auto &[pc,i]:g_sites){
-        if(rt.functions.override(pc) || find(pc)){
+        if(conflict(pc,i)){
             std::fprintf(stderr,"[vp2s:decomp] %s: site 0x%06x already bound\n",g_bound[i].routine->symbol,pc);std::fflush(stderr);std::abort();}
         rt.functions.setOverride(pc,&entry);}
     if(const char *path=VP2S_ENV("VP2S_DECOMP_RECORD")){

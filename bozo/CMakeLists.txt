@@ -65,7 +65,7 @@ target_sources(vp2s_bozo_kernel PRIVATE native_scene_clip.cpp)
 target_sources(vp2s_bozo_kernel PRIVATE native_map_panel.cpp)
 target_sources(vp2s_bozo_kernel PRIVATE native_feedback.cpp)
 target_sources(vp2s_bozo_kernel PRIVATE native_world.cpp)
-target_sources(vp2s_bozo_kernel PRIVATE decomp/install.cpp decomp/frame.cpp decomp/game_data.cpp decomp/battle_loop.cpp decomp/field_step.cpp decomp/census_probes.cpp decomp/story.cpp decomp/battle_blocks.cpp decomp/leader.cpp decomp/general.cpp)
+target_sources(vp2s_bozo_kernel PRIVATE decomp/install.cpp decomp/frame.cpp decomp/game_data.cpp decomp/battle_loop.cpp decomp/field_step.cpp decomp/census_probes.cpp decomp/story.cpp decomp/battle_blocks.cpp decomp/leader.cpp decomp/general.cpp decomp/lifted_readers.cpp)
 add_executable(vp2s-bozo-feedback-check "${VP2S_ROOT}/tests/bozo_feedback_main.cpp")
 target_link_libraries(vp2s-bozo-feedback-check PRIVATE vp2s_bozo_kernel bozo_render)
 if(MINGW)
@@ -87,7 +87,13 @@ endif()
 add_test(NAME vp2s-bozo-decomp-views COMMAND vp2s-bozo-decomp-views-check)
 # Each resumable decompiled routine's sites are exactly its generated body's call returns and loop heads.
 add_test(NAME vp2s-bozo-decomp-sites COMMAND ${Python3_EXECUTABLE} "${VP2S_ROOT}/tools/vp2_decomp_sites.py"
-  "${VP2S_BOZO_DATA}/generated" "${CMAKE_CURRENT_SOURCE_DIR}/decomp")
+  "${VP2S_BOZO_DATA}/generated" "${CMAKE_CURRENT_SOURCE_DIR}/decomp" --decomp "${VP2S_DECOMP_GENERATED}")
+add_test(NAME vp2s-bozo-decomp-guards COMMAND ${Python3_EXECUTABLE} "${VP2S_ROOT}/tools/vp2_decomp_guards.py"
+  "${VP2S_BOZO_DATA}/images" "${CMAKE_CURRENT_SOURCE_DIR}/decomp")
+add_test(NAME vp2s-bozo-decomp-lifted COMMAND ${Python3_EXECUTABLE} "${VP2S_ROOT}/tools/vp2_decomp_lift.py"
+  "${VP2S_BOZO_DATA}/generated" --decomp "${VP2S_DECOMP_GENERATED}"
+  --list "${CMAKE_CURRENT_SOURCE_DIR}/decomp/block_readers.txt" --skip-ported
+  --check "${CMAKE_CURRENT_SOURCE_DIR}/decomp/lifted_readers.cpp")
 add_executable(vp2s-bozo-pad-icons-check "${VP2S_ROOT}/tests/bozo_pad_icons_main.cpp")
 target_link_libraries(vp2s-bozo-pad-icons-check PRIVATE vp2s_bozo_kernel bozo_render)
 if(MINGW)

@@ -949,6 +949,10 @@ def main():
                 continue
         parts.append(text)
     out = '\n'.join(parts)
+    # A run on into another generated function (a shared tail the recompiler split off, an `entry_` piece): run as
+    # the generated code jumps to it, through the function table (the generated modules are not linked into every
+    # program that holds the drafts).
+    out = re.sub(r'\bvp2_\w+?_0x([0-9a-f]+)\(rdram, ctx, rt\)', r'call.runOn(0x\1)', out)
     if a.check:
         if a.check.read_text(encoding='utf-8') != out:
             sys.exit(f'{a.check} is not what the lifter writes now: lift again with -o {a.check}')

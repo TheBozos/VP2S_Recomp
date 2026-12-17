@@ -71,7 +71,7 @@ def decompiled(decomp):
 def functions(generated, module):
     starts, ends = [], []
     for path in sorted((generated / module).glob('*.cpp')):
-        for m in re.finditer(r'^// (?:FUN|linked_entry)_[0-9a-f]+ \[0x([0-9a-f]+), 0x([0-9a-f]+)\)', path.read_text(errors='replace'), re.M):
+        for m in re.finditer(r'^// (?:FUN|linked_entry|entry)_[0-9a-f]+ \[0x([0-9a-f]+), 0x([0-9a-f]+)\)', path.read_text(errors='replace'), re.M):
             starts.append(int(m[1], 16))
             ends.append(int(m[2], 16))
     order = sorted(range(len(starts)), key=starts.__getitem__)

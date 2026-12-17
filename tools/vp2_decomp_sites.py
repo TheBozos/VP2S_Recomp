@@ -37,8 +37,8 @@ def generated_body(paths, address):
         m = pattern.search(text)
         if not m:
             continue
-        head = max(text.rfind('// FUN_', 0, m.start()), text.rfind('// linked_entry_', 0, m.start()))
-        rng = re.match(r'// (?:FUN|linked_entry)_[0-9a-f]+ \[0x([0-9a-f]+), 0x([0-9a-f]+)\)', text[head:])
+        head = max(text.rfind('// FUN_', 0, m.start()), text.rfind('// linked_entry_', 0, m.start()), text.rfind('// entry_', 0, m.start()))
+        rng = re.match(r'// (?:FUN|linked_entry|entry)_[0-9a-f]+ \[0x([0-9a-f]+), 0x([0-9a-f]+)\)', text[head:])
         end = text.find('\n}\n', m.start())
         yield path, text[m.start():end], (int(rng[1], 16), int(rng[2], 16)) if rng else None
 

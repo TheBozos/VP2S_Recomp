@@ -128,6 +128,15 @@ struct Call {
         if(ctx->pc!=site || ctx->leaving){left=true;return true;}
         return false;
     }
+    // A run on (a jump, no link) into another generated function: a shared tail the recompiler split off as its own
+    // function. It ends the routine as the original's tail does (a return to ra, or a stop or leave inside), so the
+    // context is left as it sets it.
+    void runOn(uint32_t target)const{
+        const RecompiledFunction fn=rt->functions.generated(target);
+        if(!fn)std::abort();
+        fn(ram,ctx,rt);
+        left=true;
+    }
     // A port's native instruction site inside the original (bozo_native_instruction): true when the port replaced it.
     bool native(uint32_t pc)const{return bozo_native_instruction(ram,ctx,rt,pc);}
 };

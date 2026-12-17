@@ -122,6 +122,13 @@ in the next section.
 The memory card format is the game's, and stays byte-exact. A moved subsystem writes and reads it through a native
 serializer, checked against the game's own cards.
 
+### Scope: the USA game first (user, 2026-12-17)
+
+The decomp covers the USA game alone. The add-ons (text and voices from the other discs, fan translations, online
+co-op) are re-added after it, on the native data. Checks per slice are the USA ones; add-on code that stands in a
+move's way leaves the default path, with a note here of what to re-add. To re-add: the language code's file table
+and field file list patches (now through guestBytes), voice headers, fonts; co-op's record readers.
+
 ### Order
 
 By dependency: a subsystem moves after the ones it reads, and records that point at each other move together.
@@ -562,6 +569,20 @@ the bench watch PLUS `route_watch.sh BLOCK` (the three routes, move off); a rout
 record with the debug switch `VP2S_DECOMP_MOVE_MASK` (bit i = g_records[i]). Port code read the record's flag byte in
 two more places through [0x48e04c] (letterbox, UI text narrow caps): now `guestBytes`. The sites check now lets a call's callee stand where its return
 address is also a loop head or a case label.
+
+#### Step 5: the event script ops (2026-12-17)
+
+The op table (0x48e2c0) is built at run time: 254 ops of 12 bytes, PS2 member-function pointers {delta 0, -1,
+function} (holes at 0x08, 0x48, 0x5d ...), 240 distinct handlers; op 0x6c has its own table at 0x48e070 (29 ops, 24
+handlers). Read from a bench end RAM, all mod003. The 234 not yet decompiled are `event_ops.txt` (an override work
+list), lifted to `lifted_events.cpp` (19 664 lines, nothing by hand; `linkLiftedEvents`, test
+vp2s-bozo-decomp-lifted-events). Some handlers are `entry_` functions (reached only through the table): the lifter,
+the sites check and the static scan now read those headers too. Some handlers run on into one of 17 shared tails the recompiler split off as its own `entry_` function
+(39fee8, 3adf58 ...): the draft runs it through the function table (`call.runOn`), as the generated code jumps to it.
+
+Next in step 5: the interpreter's own step (3ee288) and fetch (3ee150), the variables (3ed6a0), then the interpreter
+object (0x608 bytes, the map's at field manager +28, the common one 58c660) as a moved record, and the 0x80000
+snippets replaced by direct native calls.
 
 #### The file table (2026-12-17)
 

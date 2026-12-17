@@ -585,7 +585,9 @@ other methods (3ed000-3ef000) and the helpers the handlers call most (2bff10, 11
 list: 261 lifted, 570 routines bound. The talk port's call of 3eedf0 became `call.guest`.
 
 Both interpreter objects (the map's at field manager +28, the common one at 58c660) are on the heap (the image ends at
-0x549080): they move with the heap-record model, not as fixed records. Left in step 5: the 0x80000 snippets.
+0x549080): they move with the heap-record model, not as fixed records. The 0x80000 snippets (debug `--warp`,
+`--battle`, the Einherjar join) stay until then: the handlers read their argument words through the interpreter's +604,
+so the words must stay addressable; they go with the interpreter's move.
 
 #### The file table (2026-12-17)
 

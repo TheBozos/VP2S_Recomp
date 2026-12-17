@@ -73,6 +73,8 @@ def run(command, log, env, progress=None):
 # those calls go through the call table, where the port's routine is bound (the guest code stays compiled; the
 # generated function runs when nothing is bound). docs/DECOMP_PLAN.md, step 3.
 DECOMP_OVERRIDES = {
+    'main': [0x10d0f0,      # GameData::instance (44 direct calls)
+             0x11f5a0],     # Frame::waitVblanks (3)
     'mod003': [0x3d6df0],   # the field step
     'mod027': [0x36c720],   # the battle frame loop
 }
@@ -116,6 +118,7 @@ def generate(args, build, data, engine_build, env):
                 stream.write(kernel_bindings(raw))
                 stream.write(native_game_sites(raw))
                 stream.write('stub 0x105b80\nstub 0x1060a0\n')
+                stream.write(decomp_override_lines(name))
             patches=data/'images'/f'{name}.patches'
             patches.write_text(game_adaptations(raw)+frame_adaptations(raw)+bootstrap_adaptations(raw)+display_adaptations(raw)+startup_clear_adaptations(raw)+composition_adaptations(raw)+debug_font_adaptations(raw))
             adaptations=['--patches',patches]

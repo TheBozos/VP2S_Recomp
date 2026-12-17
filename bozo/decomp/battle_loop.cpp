@@ -301,3 +301,42 @@ counted:
     call.load128(W(29)+0x10,16);
     R(29)=sx(W(29)+0x30);
 }
+
+// void Battle::run(Battle *battle): the battle from start to end, reached through a pointer (the battle module's
+// entry): its setup (36cac0, a call inside mod027), the frame loop above, then the battle's end (mod028 430ad0).
+// s0 holds the battle across the calls; its 0x20-byte frame keeps ra (+10) and s0 (+0).
+namespace {
+constexpr vp2s::decomp::Site kRunSites[]={
+    {0x36d424,0x36cac0,true},   // the setup
+    {0x36d42c,0x36c720},        // Battle::frameLoop (through the call table in the regenerated module)
+    {0x36d434,0x430ad0},        // the battle's end
+};
+}
+VP2S_RESUMABLE(0x36d410,"Battle::run",0x27bdffe0u,kRunSites)
+{
+    R5900Context *const ctx=call.ctx;
+    auto R=[ctx](int r)->uint64_t&{return ctx->r[r].ud[0];};
+    auto W=[ctx](int r){return ctx->r[r].uw[0];};
+    switch(call.resumedAt){
+    case 0x36d410:break;
+    case 0x36d424:goto setUp;
+    case 0x36d42c:goto played;
+    case 0x36d434:goto ended;
+    default:std::abort();
+    }
+    R(29)=Call::sx32(W(29)-0x20);
+    call.store<uint64_t>(W(29)+0x10,R(31));
+    call.save128(W(29),16);
+    R(16)=R(4);
+    if(call.direct(0x36cac0,0x36d424))return;
+setUp:
+    R(4)=R(16);
+    if(call.guest(0x36c720,0x36d42c))return;
+played:
+    R(4)=R(16);
+    if(call.guest(0x430ad0,0x36d434))return;
+ended:
+    R(31)=call.load<uint64_t>(W(29)+0x10);
+    call.load128(W(29),16);
+    R(29)=Call::sx32(W(29)+0x20);
+}

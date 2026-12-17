@@ -344,6 +344,21 @@ sampled records, a hash of all memory. Runs are deterministic, so the run with t
 the run with the decompiled routines must give equal traces (`tools/vp2_decomp_trace.py`). Tests:
 `vp2s-bozo-decomp-trace-field` (map 13, 600 frames) and `vp2s-bozo-decomp-trace-battle` (battle 0x18 from the forest).
 
-**Checks (2026-12-17).** 6 routines bound. All 8 bench scenes end on the reference RAM hashes with them off and on
+Also resumable: `Frame::waitVblanks` (main 11f5a0, its spin loops' heads are its sites) and `Battle::run` (mod027
+36d410: setup, the frame loop, the battle's end). `tools/vp2_decomp_sites.py` (test `vp2s-bozo-decomp-sites`) derives
+every routine's sites from its generated body (call returns, checkpoint targets inside it; Dark Cloud's resumes.py
+idea) and compares them with its `Site` list. The main image is regenerated too (`DECOMP_OVERRIDES['main']`): its
+direct calls to `GameData::instance` (44) and `Frame::waitVblanks` (3) then reach the bound routines.
+
+**Checks (2026-12-17).** 9 routines bound: all 8 bench hashes unchanged, off and on; the trace tests equal.
+Before that, 6 routines bound. All 8 bench scenes end on the reference RAM hashes with them off and on
 (the three battle scenes run `Battle::frameLoop`, every field scene `FieldManager::frameStep`), world
 a82a9f0ef70eae08.
+
+### What step 3 leaves in RAM
+
+The frame state the routines use stays in guest RAM: the step and its seconds (35DED8, 35DEE8) are read by every
+object's update, the frame object's vblank flag and count are written by the vblank handler, and the field manager's
+rate fields (+98..+A8) by the field update (mod003 3d71d0, 9 KB). Each moves with its last reader: the step with
+the field and battle objects (steps 6 and 8), the field manager's fields with the field (step 6), the frame object
+with the vblank handler.

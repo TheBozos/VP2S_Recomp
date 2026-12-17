@@ -33,7 +33,11 @@ def generate(name, externals, target):
     cmd = [str(a.recomp), str(images / f'{name}.elf'), str(target), '--prefix', f'vp2_{name}',
            '--symbol-prefix', f'vp2_{name}_', '--files', str(count), '--externals', str(externals),
            '--entries', str(images / f'{name}.entries'), '--no-comments']
+    # The patches the shared tree was generated with: <module>.native.patches (the main image's adaptations plus
+    # retired sites, or an overlay's), else main.patches.
     patches = images / f'{name}.native.patches'
+    if not patches.exists():
+        patches = images / f'{name}.patches'
     if patches.exists():
         cmd += ['--patches', str(patches)]
     run = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)

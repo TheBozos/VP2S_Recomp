@@ -85,6 +85,9 @@ if(MINGW)
   target_link_options(vp2s-bozo-decomp-views-check PRIVATE -static)
 endif()
 add_test(NAME vp2s-bozo-decomp-views COMMAND vp2s-bozo-decomp-views-check)
+# Each resumable decompiled routine's sites are exactly its generated body's call returns and loop heads.
+add_test(NAME vp2s-bozo-decomp-sites COMMAND ${Python3_EXECUTABLE} "${VP2S_ROOT}/tools/vp2_decomp_sites.py"
+  "${VP2S_BOZO_DATA}/generated" "${CMAKE_CURRENT_SOURCE_DIR}/decomp")
 add_executable(vp2s-bozo-pad-icons-check "${VP2S_ROOT}/tests/bozo_pad_icons_main.cpp")
 target_link_libraries(vp2s-bozo-pad-icons-check PRIVATE vp2s_bozo_kernel bozo_render)
 if(MINGW)
@@ -1432,14 +1435,14 @@ if(VP2S_BOZO_CODE)
     # state) cleared and a 10-update hold set by the debug poke, the same in both runs; the step waits for the vblank
     # (a stop, run on at 3d6fb0) until the hold runs out.
     add_test(NAME vp2s-bozo-decomp-trace-field-wait COMMAND ${Python3_EXECUTABLE} "${VP2S_ROOT}/tests/test_decomp_trace.py"
-      $<TARGET_FILE:vp2s-bozo-headless> "${VP2S_BOZO_TEST_ISO}" --expect 0x3d6df0 --expect-pc 0x3d6fb0 0x3d6fbc
+      $<TARGET_FILE:vp2s-bozo-headless> "${VP2S_BOZO_TEST_ISO}" --expect 0x3d6df0 0x11f5a0 --expect-pc 0x3d6fb0 0x3d6fbc
       --env "VP2S_BOZO_DEBUG_POKE=687c98:0@60420-60480,48e2ac:02020001@60420-60430,48e274:41200000@60420-60430"
       -- --frames 60600 --load-state "${VP2S_BOZO_TEST_COOP_FIELD_STATE}")
     set_tests_properties(vp2s-bozo-decomp-trace-field-wait PROPERTIES TIMEOUT 900)
   endif()
   if(VP2S_BOZO_TEST_ISO AND VP2S_BOZO_TEST_COOP_MENU_STATE)
     add_test(NAME vp2s-bozo-decomp-trace-battle COMMAND ${Python3_EXECUTABLE} "${VP2S_ROOT}/tests/test_decomp_trace.py"
-      $<TARGET_FILE:vp2s-bozo-headless> "${VP2S_BOZO_TEST_ISO}" --expect 0x36c720
+      $<TARGET_FILE:vp2s-bozo-headless> "${VP2S_BOZO_TEST_ISO}" --expect 0x36c720 0x36d410
       -- --frames 64350 --load-state "${VP2S_BOZO_TEST_COOP_MENU_STATE}" --battle 0x18)
     set_tests_properties(vp2s-bozo-decomp-trace-battle PROPERTIES TIMEOUT 900)
   endif()

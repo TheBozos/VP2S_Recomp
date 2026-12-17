@@ -1,7 +1,7 @@
 """Checks the routines' guard words (bozo/decomp, routine.h): a routine is run only while its module is resident, which
 install.cpp tells by the guard, the instruction word at the routine's address in its module. The overlays take the
-same addresses at different times, so a guard must be found at its address in exactly one module image: otherwise
-another module's code could pass for it.
+same addresses at different times, so a guard must be found at its place (the entry, or +guardAt:
+VP2S_RESUMABLE_GUARD_AT) in exactly one module image: otherwise another module's code could pass for it.
 
     vp2_decomp_guards.py <images dir> <decomp dir>
 """
@@ -37,17 +37,20 @@ def main():
     for src in sorted(decomp.glob('*.cpp')):
         text = src.read_text(encoding='utf-8')
         for m in re.finditer(r'VP2S_RESUMABLE\((0x[0-9a-f]+),"([^"]+)",(0x[0-9a-f]+|0)u?', text):
-            routines.append((int(m[1], 16), m[2], int(m[3], 16)))
+            routines.append((int(m[1], 16), m[2], int(m[3], 16), 0))
+        for m in re.finditer(r'VP2S_RESUMABLE_GUARD_AT\((0x[0-9a-f]+),"([^"]+)",(0x[0-9a-f]+),(0x[0-9a-f]+)u?', text):
+            routines.append((int(m[1], 16), m[2], int(m[4], 16), int(m[3], 16)))
         for m in re.finditer(r'VP2S_ROUTINE\((0x[0-9a-f]+),"([^"]+)",\w+,\w+,(0x[0-9a-f]+|0)u?\)', text):
-            routines.append((int(m[1], 16), m[2], int(m[3], 16)))
+            routines.append((int(m[1], 16), m[2], int(m[3], 16), 0))
     bad = 0
-    for a, symbol, guard in routines:
+    for a, symbol, guard, at in routines:
         if not guard:
             continue   # the main image: always resident
-        owners = [m for m in mods if word(m, a) == guard]
+        # Resident when the word at a + at is the guard: of the modules with code at a, exactly one may have it.
+        owners = [m for m in mods if word(m, a + at) == guard and word(m, a) is not None]
         if len(owners) != 1:
             bad += 1
-            print(f'0x{a:06x} {symbol}: guard 0x{guard:08x} found in {owners or "no module"}')
+            print(f'0x{a:06x} {symbol}: guard 0x{guard:08x} at +{at:x} found in {owners or "no module"}')
     print(f'{len(routines)} routines, {bad} with a guard that does not name one module')
     sys.exit(1 if bad else 0)
 

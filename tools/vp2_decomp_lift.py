@@ -27,7 +27,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from vp2_decomp_skeleton import body_lines, guard_word  # noqa: E402
+from vp2_decomp_skeleton import body_lines, guard_place  # noqa: E402
 
 REPO = Path(__file__).resolve().parent.parent
 NAMES = ['zero', 'at', 'v0', 'v1', 'a0', 'a1', 'a2', 'a3', 't0', 't1', 't2', 't3', 't4', 't5', 't6', 't7',
@@ -744,12 +744,12 @@ def known_names():
                 a, n = line.split(None, 1)
                 names[int(a, 16)] = n.strip()
     for src in hand_written():
-        for m in re.finditer(r'VP2S_(?:RESUMABLE|ROUTINE)\((0x[0-9a-f]+),"([^"]+)"', src.read_text(encoding='utf-8')):
+        for m in re.finditer(r'VP2S_(?:RESUMABLE|RESUMABLE_GUARD_AT|ROUTINE)\((0x[0-9a-f]+),"([^"]+)"', src.read_text(encoding='utf-8')):
             names.setdefault(int(m[1], 16), m[2])
     return names
 
 
-def lift(generated, module, address, symbol, guard, names, decomp=None):
+def lift(generated, module, address, symbol, guard, names, decomp=None, guard_at=0):
     # The decomp build's own tree when it has the module: there every routine's callee that is an override external
     # (the work lists) is called through the table, which the draft must do too (a direct call skips the override).
     tree = decomp if decomp and (decomp / module).is_dir() else generated
@@ -797,8 +797,13 @@ def lift(generated, module, address, symbol, guard, names, decomp=None):
         text.append('}')
     text.append(f'// {symbol} ({module} {tag}): lifted by tools/vp2_decomp_lift.py')
     if unique:
-        text.append(f'VP2S_RESUMABLE(0x{tag},"{symbol}",0x{guard:08x}u,kSites_{tag})')
+        if guard_at:
+            text.append(f'VP2S_RESUMABLE_GUARD_AT(0x{tag},"{symbol}",0x{guard_at:x},0x{guard:08x}u,kSites_{tag})')
+        else:
+            text.append(f'VP2S_RESUMABLE(0x{tag},"{symbol}",0x{guard:08x}u,kSites_{tag})')
     else:
+        if guard_at:
+            raise SystemExit(f'0x{tag}: a leaf with a guard away from its entry (no macro for it yet)')
         text.append(f'VP2S_ROUTINE(0x{tag},"{symbol}",leaf,v0,0x{guard:08x}u)')
     text += ['{', '    VP2S_LIFTED_NAMES;']
     if lookups:
@@ -829,13 +834,15 @@ def main():
                    'lifted from there when a module is in it')
     p.add_argument('--list', type=Path, help='a work list (module address per line): lift them all')
     p.add_argument('--skip-ported', action='store_true', help='with --list: leave out the routines already in bozo/decomp')
+    p.add_argument('--link', default='linkLiftedReaders', help='with --list: the file\'s link function (install.cpp '
+                   'calls it so the static library keeps the file)')
     p.add_argument('-o', type=Path, help='write here (default: stdout)')
     p.add_argument('--check', type=Path, help='compare with this file instead (a test: the drafts are current)')
     a = p.parse_args()
     names = known_names()
     ported = set()
     for src in hand_written():
-        ported |= {int(m, 16) for m in re.findall(r'VP2S_(?:RESUMABLE|ROUTINE)\((0x[0-9a-f]+),', src.read_text(encoding='utf-8'))}
+        ported |= {int(m, 16) for m in re.findall(r'VP2S_(?:RESUMABLE|RESUMABLE_GUARD_AT|ROUTINE)\((0x[0-9a-f]+),', src.read_text(encoding='utf-8'))}
     work = []
     if a.list:
         for line in a.list.read_text().splitlines():
@@ -849,11 +856,15 @@ def main():
         work.append((a.module, addr, a.symbol or names.get(addr, f'{a.module}::fn_{addr:x}')))
     parts = ['// Lifted by tools/vp2_decomp_lift.py: drafts, the generated code statement for statement.',
              '#include "decomp/lifted.h"', '', 'using vp2s::decomp::lookUpBlock;', '',
-             'namespace vp2s::decomp {', 'void linkLiftedReaders(){}', '}', ''] if a.list else []
+             'namespace vp2s::decomp {', f'void {a.link}(){{}}', '}', ''] if a.list else []
     total = 0
     for module, addr, symbol in work:
-        guard = 0 if module == 'main' else guard_word(a.generated.parent / 'images', module, addr)
-        text, unknown = lift(a.generated, module, addr, symbol, guard, names, a.decomp)
+        if module == 'main':
+            guard_at, guard = 0, 0
+        else:
+            _, fn_end = body_lines(a.generated, module, addr)
+            guard_at, guard = guard_place(a.generated.parent / 'images', module, addr, fn_end)
+        text, unknown = lift(a.generated, module, addr, symbol, guard, names, a.decomp, guard_at)
         total += unknown
         if unknown:
             print(f'{module} 0x{addr:x}: {unknown} lines to write by hand', file=sys.stderr)

@@ -14,7 +14,7 @@ import re
 import sys
 from pathlib import Path
 
-ROUTINE = re.compile(r'VP2S_RESUMABLE\((0x[0-9a-fA-F]+),"[^"]*",(0x[0-9a-fA-F]+|0)u?,(\w+)\)')
+ROUTINE = re.compile(r'VP2S_RESUMABLE(?:_GUARD_AT)?\((0x[0-9a-fA-F]+),"[^"]*",(?:0x[0-9a-fA-F]+,)?(0x[0-9a-fA-F]+|0)u?,(\w+)\)')
 SITE = re.compile(r'\{(0x[0-9a-fA-F]+),(0x[0-9a-fA-F]+|0)(?:,(true|false))?\}')
 
 

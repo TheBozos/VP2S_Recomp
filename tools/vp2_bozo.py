@@ -82,14 +82,14 @@ DECOMP_OVERRIDES = {
 
 # Plus the work list of the step under way (bozo/decomp/block_readers.txt, lines "module 0xADDR": the game-data blocks'
 # readers, tools/vp2_decomp_census.py): overridden ahead of their ports, so a census probe or a port reaches every call.
-DECOMP_WORK_LISTS = [ROOT / 'bozo/decomp/block_readers.txt']
+DECOMP_WORK_LISTS = [ROOT / 'bozo/decomp/block_readers.txt', ROOT / 'bozo/decomp/story_accessors.txt']
 
 
 def decomp_overrides():
     merged = {name: list(addresses) for name, addresses in DECOMP_OVERRIDES.items()}
     for path in DECOMP_WORK_LISTS:
         for line in path.read_text().split('\n'):
-            if line.strip():
+            if line.strip() and not line.startswith('#'):
                 module, address = line.split()
                 if int(address, 16) not in merged.setdefault(module, []):
                     merged[module].append(int(address, 16))

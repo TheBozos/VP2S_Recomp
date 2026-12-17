@@ -167,6 +167,9 @@ struct Routine {
     // Kind::resumable: where the thread may run it on after a stop (Site).
     const Site *sites=nullptr;
     size_t siteCount=0;
+    // Where the guard word is, from `address`: 0, or further in when another module has the same word at the entry
+    // (overlays sharing a prologue at the same address: mod035 / mod036 at 51ae20).
+    uint32_t guardAt=0;
 };
 struct Add { explicit Add(Routine &routine); };
 
@@ -194,6 +197,14 @@ void watchStop();
 // A routine that calls guest code which may stop (Kind::resumable): `sites` is a constexpr Site array, every place
 // the thread may run it on from (call.resumedAt tells which). Its state between calls stays where the original keeps
 // it (registers, its stack frame), never in C++ locals.
+#define VP2S_RESUMABLE_GUARD_AT(address,symbol,guardAt,guard,sites)                                                    \
+    static void VP2S_DECOMP_CAT(vp2s_routine_,address)(const ::vp2s::decomp::Call &call);                              \
+    static ::vp2s::decomp::Routine VP2S_DECOMP_CAT(vp2s_routine_entry_,address){                                        \
+        address,symbol,::vp2s::decomp::Kind::resumable,::vp2s::decomp::Result::none,guard,                               \
+        &VP2S_DECOMP_CAT(vp2s_routine_,address),nullptr,sites,std::size(sites),guardAt};                                \
+    static ::vp2s::decomp::Add VP2S_DECOMP_CAT(vp2s_routine_add_,address){VP2S_DECOMP_CAT(vp2s_routine_entry_,address)}; \
+    static void VP2S_DECOMP_CAT(vp2s_routine_,address)([[maybe_unused]] const ::vp2s::decomp::Call &call)
+
 #define VP2S_RESUMABLE(address,symbol,guard,sites)                                                                     \
     static void VP2S_DECOMP_CAT(vp2s_routine_,address)(const ::vp2s::decomp::Call &call);                              \
     static ::vp2s::decomp::Routine VP2S_DECOMP_CAT(vp2s_routine_entry_,address){                                        \

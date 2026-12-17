@@ -62,7 +62,9 @@ def decompiled(decomp):
     for src in Path(decomp).glob('*.cpp'):
         text = src.read_text(encoding='utf-8')
         for m in re.finditer(r'VP2S_(?:RESUMABLE|ROUTINE)\((0x[0-9a-f]+),"[^"]*",(?:\w+,\w+,)?(0x[0-9a-f]+|0)u?', text):
-            done.add((int(m[1], 16), int(m[2], 16)))
+            done.add((int(m[1], 16), 0, int(m[2], 16)))
+        for m in re.finditer(r'VP2S_RESUMABLE_GUARD_AT\((0x[0-9a-f]+),"[^"]*",(0x[0-9a-f]+),(0x[0-9a-f]+)u?', text):
+            done.add((int(m[1], 16), int(m[2], 16), int(m[3], 16)))   # the guard further in
     return done
 
 
@@ -184,11 +186,12 @@ def main():
                 if address is not None and lo <= address < hi and fn is not None:
                     hits.setdefault(fn, []).append((pc, kind, address))
         for fn, list_ in sorted(hits.items()):
-            guard = 0
-            for va, data in segments(elf):
-                if va <= fn < va + len(data):
-                    guard = struct.unpack_from('<I', data, fn - va)[0]
-            is_done = (fn, guard) in done or (fn, 0) in done and module == 'main'
+            def word_at(a):
+                for va, data in segments(elf):
+                    if va <= a < va + len(data) - 3:
+                        return struct.unpack_from('<I', data, a - va)[0]
+                return None
+            is_done = any(a == fn and (word_at(fn + at) == g or g == 0 and module == 'main') for a, at, g in done)
             total += 1
             left += not is_done
             places = ' '.join(f'{pc:x}:{kind}@{address:x}' for pc, kind, address in list_[:6])

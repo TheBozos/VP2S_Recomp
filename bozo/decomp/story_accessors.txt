@@ -1,0 +1,7 @@
+# The story block's accessors that reach it through a kept pointer, not by id (docs/DECOMP_PLAN.md, "The story
+# block's accessors"): the battle system ([0x36d880]) keeps it at +f4. tools/vp2_decomp_static_refs.py --via 36d880:f4.
+mod028 0x3a62e0
+mod028 0x3b8150
+mod028 0x3bf5d0
+mod028 0x4f6c30
+mod036 0x51ae20

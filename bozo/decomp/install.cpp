@@ -27,6 +27,7 @@ void linkBattleBlockRoutines();
 void linkLeaderRoutines();
 void linkGeneralRoutines();
 void linkLiftedReaders();
+void linkLiftedStory();
 
 namespace {
 Routine *g_routines=nullptr;
@@ -48,7 +49,7 @@ std::vector<std::pair<uint32_t,size_t>> g_sites;   // a resumable routine's site
 
 bool resident(Runtime *rt,const Routine &r){
     if(!r.guard)return true;
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(r.address,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(r.address+r.guardAt,4))std::memcpy(&word,p,4);
     return word==r.guard;
 }
 // Several routines may share an address: the overlays (mod003, mod027, mod028 ...) take the same addresses at
@@ -321,7 +322,7 @@ Add::Add(Routine &routine){routine.next=g_routines;g_routines=&routine;}
 size_t boundCount(){return g_bound.size();}
 
 void install(Runtime &rt){
-    linkFrameRoutines();linkGameDataRoutines();linkBattleRoutines();linkFieldRoutines();linkStoryRoutines();linkBattleBlockRoutines();linkLeaderRoutines();linkGeneralRoutines();linkLiftedReaders();linkCensusProbes();
+    linkFrameRoutines();linkGameDataRoutines();linkBattleRoutines();linkFieldRoutines();linkStoryRoutines();linkBattleBlockRoutines();linkLeaderRoutines();linkGeneralRoutines();linkLiftedReaders();linkLiftedStory();linkCensusProbes();
     if(!g_bound.empty())return;   // once
     if(const char *env=VP2S_ENV("VP2S_DECOMP")){const std::string v=env;
         g_mode=v=="off" || v=="0"?Mode::off:v=="check"?Mode::check:Mode::on;}

@@ -119,15 +119,35 @@ def skeleton(lines, address, end, symbol, guard):
     return '\n'.join(text) + '\n', unknown
 
 
-def guard_word(images, module, address):
+def image_word(images, module, address):
     import struct
     raw = (images / f'{module}.elf').read_bytes()
     ph = struct.unpack_from('<I', raw, 0x1c)[0]
     for i in range(struct.unpack_from('<H', raw, 0x2c)[0]):
         t, off, va, _, fs, *_ = struct.unpack_from('<8I', raw, ph + i * 32)
-        if t == 1 and va <= address < va + fs:
+        if t == 1 and va <= address < va + fs - 3:
             return struct.unpack_from('<I', raw, off + address - va)[0]
-    return 0
+    return None
+
+
+def guard_word(images, module, address):
+    return image_word(images, module, address) or 0
+
+
+def guard_place(images, module, address, end):
+    """(offset, word): the routine's guard, the instruction word that tells its module resident (routine.h). At the
+    entry when no other module image has that word there; else the first offset in the function where this module's
+    word differs from every other module that has the same entry word (overlays can share a prologue)."""
+    word = guard_word(images, module, address)
+    others = [p.stem for p in images.glob('*.elf') if p.stem != module
+              and image_word(images, p.stem, address) == word]
+    if not others:
+        return 0, word
+    for offset in range(4, end - address, 4):
+        mine = image_word(images, module, address + offset)
+        if all(image_word(images, o, address + offset) != mine for o in others):
+            return offset, mine
+    raise SystemExit(f'{module} 0x{address:x}: no word tells it from {others}')
 
 
 def main():

@@ -65,7 +65,7 @@ target_sources(vp2s_bozo_kernel PRIVATE native_scene_clip.cpp)
 target_sources(vp2s_bozo_kernel PRIVATE native_map_panel.cpp)
 target_sources(vp2s_bozo_kernel PRIVATE native_feedback.cpp)
 target_sources(vp2s_bozo_kernel PRIVATE native_world.cpp)
-target_sources(vp2s_bozo_kernel PRIVATE decomp/install.cpp decomp/frame.cpp decomp/game_data.cpp decomp/battle_loop.cpp decomp/field_step.cpp decomp/census_probes.cpp decomp/story.cpp decomp/battle_blocks.cpp)
+target_sources(vp2s_bozo_kernel PRIVATE decomp/install.cpp decomp/frame.cpp decomp/game_data.cpp decomp/battle_loop.cpp decomp/field_step.cpp decomp/census_probes.cpp decomp/story.cpp decomp/battle_blocks.cpp decomp/leader.cpp)
 add_executable(vp2s-bozo-feedback-check "${VP2S_ROOT}/tests/bozo_feedback_main.cpp")
 target_link_libraries(vp2s-bozo-feedback-check PRIVATE vp2s_bozo_kernel bozo_render)
 if(MINGW)
@@ -1439,6 +1439,14 @@ if(VP2S_BOZO_CODE)
       --env "VP2S_BOZO_DEBUG_POKE=687c98:0@60420-60480,48e2ac:02020001@60420-60430,48e274:41200000@60420-60430"
       -- --frames 60600 --load-state "${VP2S_BOZO_TEST_COOP_FIELD_STATE}")
     set_tests_properties(vp2s-bozo-decomp-trace-field-wait PROPERTIES TIMEOUT 900)
+    # The leader's talk line (Leader::talk's whole path): the talk button (CROSS) pressed six times, the story's
+    # no-talk word (+198 of block 3) held at 0.
+    file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/decomp_talk_pad.txt" "60500:CROSS/4,60700:CROSS/4,60900:CROSS/4,61100:CROSS/4,61300:CROSS/4,61500:CROSS/4\n")
+    add_test(NAME vp2s-bozo-decomp-trace-talk COMMAND ${Python3_EXECUTABLE} "${VP2S_ROOT}/tests/test_decomp_trace.py"
+      $<TARGET_FILE:vp2s-bozo-headless> "${VP2S_BOZO_TEST_ISO}" --expect 0x415820 0x3ed380 --expect-pc 0x4158e4
+      --env "VP2S_BOZO_DEBUG_POKE=687c98:0@60450-61840"
+      -- --frames 61840 --load-state "${VP2S_BOZO_TEST_COOP_FIELD_STATE}" --pad-script "${CMAKE_CURRENT_BINARY_DIR}/decomp_talk_pad.txt")
+    set_tests_properties(vp2s-bozo-decomp-trace-talk PROPERTIES TIMEOUT 900)
   endif()
   if(VP2S_BOZO_TEST_ISO AND VP2S_BOZO_TEST_COOP_MENU_STATE)
     add_test(NAME vp2s-bozo-decomp-trace-battle COMMAND ${Python3_EXECUTABLE} "${VP2S_ROOT}/tests/test_decomp_trace.py"

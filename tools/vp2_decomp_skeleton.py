@@ -20,6 +20,9 @@ CALL = re.compile(r'^(\s*)BZ_D\(31\) = 0x([0-9a-f]+)ull;(.*?)\s*if \(bozo::check
 RETURN = re.compile(r'^(\s*)\{ const uint32_t target = BZ_W\(31\);(.*?)\s*ctx->pc = target; return; \}(.*)$')
 CHECKPOINT = re.compile(r'if \(bozo::checkpoint\(rdram, ctx, rt, (\d+), 0x([0-9a-f]+)u\)\) return;')
 LABEL = re.compile(r'^L_([0-9a-f]+):;')
+# jalr: the target register read before the delay slot.
+CALL_REGISTER = re.compile(r'^(\s*)\{ const uint32_t target = (BZ_W\(\d+\)); BZ_D\(31\) = 0x([0-9a-f]+)ull;(.*?)\s*if \(bozo::checkpoint\(rdram, ctx, rt, (\d+), target\)\) return; '
+                           r'bozo_call_indirect\(rdram, ctx, rt, target\); if \(BOZO_UNLIKELY\(ctx->pc != 0x([0-9a-f]+)u \|\| ctx->leaving\)\) return; \}(.*)$')
 
 
 def body_lines(generated, module, address):
@@ -55,6 +58,13 @@ def skeleton(lines, address, end, symbol, guard):
             cyc = '' if cycles == '8' else f',{cycles}'
             out.append(f'{indent}{delay.strip()} if(call.{how}({t},0x{site}{cyc}))return;{rest}'.replace('  ', ' ')
                        if delay.strip() else f'{indent}if(call.{how}({t},0x{site}{cyc}))return;{rest}')
+            continue
+        if (m := CALL_REGISTER.match(line)):
+            indent, register, site, delay, cycles, site2, rest = m.groups()
+            assert site == site2
+            sites.append((int(site, 16), '0', False))
+            cyc = '' if cycles == '8' else f',{cycles}'
+            out.append(f'{indent}{{const uint32_t target={register}; {delay.strip()} if(call.guest(target,0x{site}{cyc}))return;}}{rest}')
             continue
         if (m := RETURN.match(line)):
             indent, delay, rest = m.groups()

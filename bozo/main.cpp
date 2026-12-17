@@ -2139,8 +2139,11 @@ int main(int argc,char **argv) {
         vp2s::installStickDeadZone(dispatcher.runtime());
         vp2s::decomp::install(dispatcher.runtime());   // decompiled routines (bozo/decomp/routine.h; VP2S_DECOMP=off|check)
         // Diagnostic: VP2S_DECOMP_WATCH_BLOCK=<id> records every access to that game-data block (decomp/access_watch.cpp).
+        // Records moved out of guest RAM (decomp/moved.h) are taken when the game makes them.
+        {auto previous=host.native.onFrame;Runtime *rt=&dispatcher.runtime();
+            host.native.onFrame=[previous,rt](uint64_t frame,const R5900Context *ctx){if(previous)previous(frame,ctx);vp2s::decomp::moved::frame(rt);};}
         if(VP2S_ENV("VP2S_DECOMP_WATCH_BLOCK")){auto previous=host.native.onFrame;Runtime *rt=&dispatcher.runtime();
-            host.native.onFrame=[previous,rt](uint64_t frame,const R5900Context *ctx){if(previous)previous(frame,ctx);vp2s::decomp::watchFrame(rt);};}
+            host.native.onFrame=[previous,rt](uint64_t frame,const R5900Context *ctx){if(previous)previous(frame,ctx);vp2s::decomp::watchFrame(rt,ctx);};}
         // Diagnostic, off by default: VP2S_BOZO_TRACE_FN=<file of hex function addresses> logs each call of those game
         // functions (caller, a0..a3, v0 on return) from frame VP2S_BOZO_TRACE_FN_FROM to _TO (decimal). Only calls made
         // through bozo_call_indirect (across modules) are seen: calls inside one module are direct C++ calls.
@@ -2240,7 +2243,9 @@ int main(int argc,char **argv) {
                                 p.from=std::stoull(item.substr(at+1,dash-at-1));p.to=dash==std::string::npos?p.from:std::stoull(item.substr(dash+1));}
                             v.push_back(p);}}
                     return v;}();
-                for(const auto &p:pokes)if(frame>=p.from && frame<=p.to)if(auto *q=rt->memory.hostPointer(p.at,4))std::memcpy(q,&p.word,4);};}
+                // A record moved out of RAM (decomp/moved.h) is written where it lives now.
+                for(const auto &p:pokes)if(frame>=p.from && frame<=p.to){
+                    uint8_t *q=vp2s::decomp::moved::at(p.at,4);if(!q)q=rt->memory.hostPointer(p.at,4);if(q)std::memcpy(q,&p.word,4);}};}
         // Save states (--save-state FILE --save-state-at N, --load-state FILE [--load-state-at N]):
         // VP2S's own part. The engine saves EE memory, the dispatcher, the kernel, its libraries
         // and its host; VP2S adds the IOP modules' host, the SDK clock and the native owners that
@@ -2802,6 +2807,10 @@ int main(int argc,char **argv) {
         if(const char *ramPath=VP2S_ENV("VP2S_BOZO_END_RAM")){
             if(FILE *out=std::fopen(ramPath,"wb")){std::fwrite(dispatcher.runtime().memory.flat(),1,0x2000000,out);std::fclose(out);
                 std::fprintf(stderr,"[vp2s:diagnostic] EE RAM at the frame limit written to %s\n",ramPath);}
+            // With records moved out of RAM: the same RAM with them at their homes (<file>.inplace), which must hash as the
+            // RAM did before the move.
+            if(vp2s::decomp::moved::writeInPlace(&dispatcher.runtime(),(std::string(ramPath)+".inplace").c_str()))
+                std::fprintf(stderr,"[vp2s:decomp] EE RAM with the moved records in place written to %s.inplace\n",ramPath);
             // The bench's second hash: the world (game state no longer in RAM) at the same frame, its bytes beside the
             // RAM's (<file>.world: the section as a save state holds it; tests read their parts from it).
             const auto world=vp2s::world::bytes();

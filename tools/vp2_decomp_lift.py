@@ -210,9 +210,9 @@ def tr(s):
         m = re.fullmatch(r'&BZ_Q\((\d+)\)', args[4])
         if m:
             return f'call.{op}({unparen(args[3])}, {m[1]})'
-        return f'{generic}(rdram, ctx, rt, {unparen(args[3])}, {args[4]})'   # a VU0 register (lqc2 / sqc2)
-    s = rewrite(s, 'bozo::store128', lambda a: quad(a, 'save128', 'bozo::store128'))
-    s = rewrite(s, 'bozo::load128', lambda a: quad(a, 'load128', 'bozo::load128'))
+        return f'call.{generic}({unparen(args[3])}, {args[4]})'   # a VU0 register (lqc2 / sqc2)
+    s = rewrite(s, 'bozo::store128', lambda a: quad(a, 'save128', 'storeQuad'))
+    s = rewrite(s, 'bozo::load128', lambda a: quad(a, 'load128', 'loadQuad'))
     s = re.sub(r'bozo_native_instruction\(rdram, ctx, rt, (0x[0-9a-f]+)u\)', r'call.native(\1)', s)
     s = re.sub(r'BZ_D\(0\)', '0', s)
     s = re.sub(r'BZ_W\(0\)', '0u', s)

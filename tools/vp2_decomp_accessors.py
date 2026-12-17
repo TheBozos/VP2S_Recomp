@@ -65,11 +65,22 @@ def main():
             if line.startswith('#') or not line.strip():
                 continue
             rw, count, lo, hi, *chain = line.split()
+            guest = None
+            if len(chain) == 6:   # the guest pc and ra (a library call: pc is the library, ra its guest caller)
+                guest = (int(chain[4], 16), int(chain[5], 16))
+                chain = chain[:4]
             chain = [int(c, 16) for c in chain if int(c, 16)]
             described = [describe(table, starts, c) for c in chain]
             # The place: the first guest or decompiled function in the chain (a native helper's caller).
-            owner = next((d for d in described if d[0] != 'native'), described[0])
+            owner = next((d for d in described if d[0] != 'native'), None)
             via = described[0][1] if described[0][0] == 'native' else ''
+            if owner is None and guest:
+                # Native all the way down: a library call (memcpy, memset ...) made by guest code. Its caller is the
+                # guest ra; the function around it is listed by address (tools/vp2_decomp_static_refs.py names none).
+                owner = ('guest', ('ra', guest[1]))
+                via = f'library at {guest[0]:x}'
+            elif owner is None:
+                owner = described[0]
             p = places[owner]
             p[rw] += int(count)
             p['lo'] = min(p['lo'], int(lo, 16))
@@ -79,7 +90,10 @@ def main():
                 p['via'].add(via)
     left = 0
     for (kind, name), p in sorted(places.items(), key=lambda kv: (kv[0][0] != 'guest', -(kv[1]['r'] + kv[1]['w']))):
-        if kind == 'guest':
+        if kind == 'guest' and name[0] == 'ra':
+            label, mark = f'called from {name[1]:06x}', 'GUEST'
+            left += 1
+        elif kind == 'guest':
             label, mark = f'{name[0]} {name[1]:06x}', 'GUEST'
             left += 1
         elif kind == 'decomp':

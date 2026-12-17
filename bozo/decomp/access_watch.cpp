@@ -26,7 +26,7 @@
 namespace vp2s::decomp {
 namespace {
 
-struct Entry{uint64_t key[4];uint32_t write;uint64_t count;uint32_t lo,hi;};   // key: RIP + 3 callers
+struct Entry{uint64_t key[4];uint32_t write,pc,ra;uint64_t count;uint32_t lo,hi;};   // key: RIP + 3 callers, guest pc and ra
 constexpr size_t kEntries=1<<14;
 Entry g_entries[kEntries];   // open addressing, no allocation inside the handler
 size_t g_used=0;uint64_t g_lost=0,g_faults=0;
@@ -34,6 +34,7 @@ size_t g_used=0;uint64_t g_lost=0,g_faults=0;
 uintptr_t g_base=0;          // the executable's image base
 uintptr_t g_pageLo=0,g_pageHi=0,g_lo=0,g_hi=0;   // protected host pages; the block's host bytes
 uint32_t g_guest=0,g_size=0,g_id=0;
+const R5900Context *g_ctx=nullptr;   // the EE thread's context: its pc and ra name the guest caller of a library call
 thread_local bool t_stepping=false;
 bool g_stopped=false;
 
@@ -50,11 +51,12 @@ void note(const CONTEXT &c,uintptr_t address,bool write){
             if(!u.Rip)break;
             if(u.Rip-g_base<0x10000000)key[found++]=u.Rip-g_base;}}
     const uint32_t offset=uint32_t(address-g_lo);
-    uint64_t h=(key[0]*0x9e3779b97f4a7c15ull)^(key[1]*0xc2b2ae3d27d4eb4full)^(key[2]<<7)^(key[3]<<13)^write;
+    const uint32_t pc=g_ctx?g_ctx->pc:0,ra=g_ctx?g_ctx->r[31].uw[0]:0;
+    uint64_t h=(key[0]*0x9e3779b97f4a7c15ull)^(key[1]*0xc2b2ae3d27d4eb4full)^(key[2]<<7)^(key[3]<<13)^write^(uint64_t(ra)<<20)^pc;
     for(size_t i=0;i<kEntries;++i){
         Entry &e=g_entries[(h+i)&(kEntries-1)];
-        if(!e.count){std::memcpy(e.key,key,sizeof key);e.write=write;e.count=1;e.lo=e.hi=offset;++g_used;return;}
-        if(!std::memcmp(e.key,key,sizeof key) && e.write==uint32_t(write)){
+        if(!e.count){std::memcpy(e.key,key,sizeof key);e.write=write;e.pc=pc;e.ra=ra;e.count=1;e.lo=e.hi=offset;++g_used;return;}
+        if(!std::memcmp(e.key,key,sizeof key) && e.write==uint32_t(write) && e.pc==pc && e.ra==ra){
             ++e.count;if(offset<e.lo)e.lo=offset;if(offset>e.hi)e.hi=offset;return;}}
     ++g_lost;
 }
@@ -76,17 +78,18 @@ void report(){
     std::FILE *f=stderr;if(const char *path=VP2S_ENV("VP2S_DECOMP_WATCH_OUT"))if(std::FILE *o=std::fopen(path,"a"))f=o;
     std::fprintf(f,"# block %u at 0x%06x, 0x%x bytes: %llu accesses, %zu places, %llu not kept\n",g_id,g_guest,g_size,
         (unsigned long long)g_faults,g_used,(unsigned long long)g_lost);
-    std::fprintf(f,"# rw count lo hi rip caller1 caller2 caller3 (executable offsets)\n");
+    std::fprintf(f,"# rw count lo hi rip caller1 caller2 caller3 (executable offsets) guest-pc guest-ra\n");
     for(const Entry &e:g_entries)if(e.count)
-        std::fprintf(f,"%c %llu %x %x %llx %llx %llx %llx\n",e.write?'w':'r',(unsigned long long)e.count,e.lo,e.hi,
-            (unsigned long long)e.key[0],(unsigned long long)e.key[1],(unsigned long long)e.key[2],(unsigned long long)e.key[3]);
+        std::fprintf(f,"%c %llu %x %x %llx %llx %llx %llx %x %x\n",e.write?'w':'r',(unsigned long long)e.count,e.lo,e.hi,
+            (unsigned long long)e.key[0],(unsigned long long)e.key[1],(unsigned long long)e.key[2],(unsigned long long)e.key[3],e.pc,e.ra);
     if(f!=stderr)std::fclose(f);
 }
 
 }  // namespace
 
 // Called at each frame (main.cpp): arms the watch once the block is there; follows it if it moves.
-void watchFrame(Runtime *rt){
+void watchFrame(Runtime *rt,const R5900Context *ctx){
+    if(ctx)g_ctx=ctx;
     static const uint32_t id=[]{const char *v=VP2S_ENV("VP2S_DECOMP_WATCH_BLOCK");return v?uint32_t(std::strtoul(v,nullptr,0)):0u;}();
     if(!id)return;
     const uint32_t block=blockWithId(rt,id);
@@ -109,5 +112,5 @@ void watchStop(){protect(PAGE_READWRITE);g_pageLo=g_pageHi=g_lo=g_hi=0;g_stopped
 
 }  // namespace vp2s::decomp
 #else
-namespace vp2s::decomp { void watchFrame(Runtime *){} void watchStop(){} }
+namespace vp2s::decomp { void watchFrame(Runtime *,const R5900Context *){} void watchStop(){} }
 #endif

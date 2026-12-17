@@ -38,6 +38,7 @@ enum class Mode {
     check,  // both run on the same state at sampled calls; the original's outcome is kept
 };
 Mode g_mode=Mode::on;
+Runtime *g_runtime=nullptr;
 
 struct Bound {
     Routine *routine;
@@ -116,7 +117,8 @@ void record(uint32_t kind,const Bound &b,const R5900Context *ctx,uint8_t *ram,ui
     Record r{};
     r.kind=kind;r.pc=pc;r.target=target;r.routine=b.routine->address;
     r.index=g_records++;r.cycles=ctx->cycles;r.checkpoints=ctx->checkpoints;
-    r.memory=r.index<256 || (r.index&63u)==0?memoryHash(ram):0;
+    // RAM with the moved records at their homes: equal to the trace from before the move, record for record.
+    if(r.index<256 || (r.index&63u)==0){moved::materialize(g_runtime);r.memory=memoryHash(ram);moved::reclaim(g_runtime);}else r.memory=0;
     for(int i=0;i<32;++i){r.gpr[2*i]=ctx->r[i].ud[0];r.gpr[2*i+1]=ctx->r[i].ud[1];}
     std::memcpy(r.fpr,ctx->fu,sizeof r.fpr);
     r.fcr31=ctx->fcr31;r.hi=ctx->hi;r.lo=ctx->lo;r.hi1=ctx->hi1;r.lo1=ctx->lo1;
@@ -296,7 +298,7 @@ GuestCall &GuestCall::run(){
     regs_->cycles=call_.ctx->cycles;regs_->checkpoints=call_.ctx->checkpoints;regs_->pc=target_;
     auto copy=std::make_unique<R5900Context>(*regs_);
     copy->cycleLimit=~0ull;
-    bozo_call_indirect(call_.ram,copy.get(),call_.rt,target_);
+    {const moved::GuestCallScope scope(call_.rt,copy.get(),target_);bozo_call_indirect(call_.ram,copy.get(),call_.rt,target_);}
     if(copy->leaving || copy->pc!=site_)fault("a call to",target_,copy->pc);
     *regs_=*copy;
     // What the callee leaves, as if run in place: the registers (but sp and ra), HI/LO, FCR31, VU0; the clock.
@@ -320,6 +322,10 @@ float GuestCall::f0()const{float f;std::memcpy(&f,&regs_->fu[0],4);return f;}
 Add::Add(Routine &routine){routine.next=g_routines;g_routines=&routine;}
 
 size_t boundCount(){return g_bound.size();}
+bool isDecompiled(uint32_t address){
+    auto it=std::lower_bound(g_bound.begin(),g_bound.end(),address,[](const Bound &b,uint32_t a){return b.routine->address<a;});
+    return it!=g_bound.end() && it->routine->address==address;
+}
 
 void install(Runtime &rt){
     linkFrameRoutines();linkGameDataRoutines();linkBattleRoutines();linkFieldRoutines();linkStoryRoutines();linkBattleBlockRoutines();linkLeaderRoutines();linkGeneralRoutines();linkLiftedReaders();linkLiftedStory();linkCensusProbes();
@@ -381,6 +387,9 @@ void install(Runtime &rt){
         std::atexit(summary);
     }
     if((g_mode!=Mode::on || VP2S_ENV("VP2S_DECOMP_PROBES")) && !g_record)std::atexit(summary);
+    // Records move out of guest RAM only with every routine on (an original reads the guest bytes).
+    g_runtime=&rt;
+    moved::install(rt,g_mode==Mode::on && std::none_of(g_bound.begin(),g_bound.end(),[](const Bound &b){return b.skip;}));
     std::fprintf(stderr,"[vp2s:decomp] %zu routines bound (%s)\n",g_bound.size(),g_mode==Mode::on?"on":g_mode==Mode::off?"off":"check");
 }
 

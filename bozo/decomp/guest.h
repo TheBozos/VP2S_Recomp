@@ -8,6 +8,7 @@
 #pragma once
 
 #include "bozo/runtime.h"
+#include "decomp/moved.h"
 
 #include <array>
 #include <cstdint>
@@ -23,18 +24,20 @@ constexpr bool inGame(uint32_t at,uint32_t size=1){return at>=kGameLow && at<kGa
 template<class T> T load(Runtime *rt,uint32_t at){
     static_assert(std::is_trivially_copyable_v<T>);
     T v{};if(!rt || !inGame(at,sizeof(T)))return v;
+    if(const uint8_t *p=moved::at(at,sizeof(T))){std::memcpy(&v,p,sizeof(T));return v;}   // a record moved out of RAM
     if(const auto *p=rt->memory.hostPointer(at,sizeof(T)))std::memcpy(&v,p,sizeof(T));
     return v;
 }
 template<class T> void store(Runtime *rt,uint32_t at,const T &v){
     static_assert(std::is_trivially_copyable_v<T>);
     if(!rt || !inGame(at,sizeof(T)))return;
+    if(uint8_t *p=moved::at(at,sizeof(T))){std::memcpy(p,&v,sizeof(T));return;}
     if(auto *p=rt->memory.hostPointer(at,sizeof(T)))std::memcpy(p,&v,sizeof(T));
 }
 // A word read that says whether the memory was there (for code that must tell 0 from absent).
 inline bool loadWord(Runtime *rt,uint32_t at,uint32_t &v){
     v=0;if(!rt || !inGame(at,4))return false;
-    const auto *p=rt->memory.hostPointer(at,4);if(!p)return false;
+    const uint8_t *p=moved::at(at,4);if(!p)p=rt->memory.hostPointer(at,4);if(!p)return false;
     std::memcpy(&v,p,4);return true;
 }
 

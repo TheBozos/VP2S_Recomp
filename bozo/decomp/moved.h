@@ -1,0 +1,74 @@
+// Records moved out of guest RAM (docs/DECOMP_PLAN.md, method stage 3): a record whose every reader is decompiled
+// lives in a world part; its guest address stays as its handle (code still computes addresses from it, other records
+// hold it), and the guest bytes there are no longer the record (filled with kPoison).
+//
+// Decompiled code reaches memory through Call::load / store (routine.h) and the views' load / store (guest.h): both
+// ask moved::at first. A call from decompiled code into guest code (a library: memcpy, memset; a routine still
+// recompiled) with an argument pointing into a moved record puts the record back in guest RAM for the call
+// (materialize / reclaim), so the call runs exactly as before; a call other than the memory libraries is also counted
+// (moved::summary): that callee is a reader still to decompile.
+//
+// Proof that a move is faithful: the trace records' memory hashes and the end-RAM dump's "in place" copy hash RAM with
+// the moved records at their homes, so they must equal the references from before the move.
+#pragma once
+
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+
+struct Runtime;
+struct R5900Context;
+
+namespace vp2s::decomp::moved {
+
+constexpr uint8_t kPoison=0xee;
+
+struct Record {
+    const char *name;
+    uint32_t home=0,size=0;   // guest address (physical) and size; home 0: not moved now
+    uint8_t *bytes=nullptr;   // size bytes, native
+};
+// The records that can move (one today: the story block). Fixed storage: at() is on every decompiled access.
+constexpr unsigned kMax=1;
+inline Record g_records[kMax]={{"story"}};
+inline bool g_any=false;
+
+// The native bytes behind guest [address, address + n), or nullptr when that range is in guest RAM. A range across a
+// record's edge aborts (no game access does that).
+[[noreturn]] inline void straddle(uint32_t address,uint32_t n){
+    std::fprintf(stderr,"[vp2s:decomp] an access of %u bytes at 0x%08x crosses a moved record's edge\n",n,address);
+    std::fflush(stderr);std::abort();
+}
+inline uint8_t *at(uint32_t address,uint32_t n){
+    if(!g_any)return nullptr;
+    const uint32_t a=address&0x1fffffff;   // KSEG0 / KSEG1 / uncached views of RAM
+    for(const Record &r:g_records){
+        if(!r.home)continue;
+        const uint32_t o=a-r.home;
+        if(o<r.size){if(n>r.size-o)straddle(address,n);return r.bytes+o;}
+        if(a<r.home && a+n>r.home)straddle(address,n);
+    }
+    return nullptr;
+}
+// Whether one of the argument registers (a0-a3, t0-t3) points into a moved record.
+bool argumentsPoint(const R5900Context *ctx);
+
+// Around a call into guest code (Call::guest / direct): the records back in guest RAM, then taken back.
+struct GuestCallScope {
+    Runtime *rt;bool active;
+    GuestCallScope(Runtime *rt,const R5900Context *ctx,uint32_t target);
+    ~GuestCallScope();
+};
+// Every moved record copied to its home (a dump, a hash) / taken back from there and the guest bytes poisoned.
+void materialize(Runtime *rt);
+void reclaim(Runtime *rt);
+
+// Binding (install.cpp): the world part, the mode. Moves happen only with the decompiled routines on.
+void install(Runtime &rt,bool on);
+// At each frame (main.cpp): a record that appeared, or moved to another home, is taken from guest RAM.
+void frame(Runtime *rt);
+// The end-RAM dump with the records in place (main.cpp, VP2S_BOZO_END_RAM: <path>.inplace).
+bool writeInPlace(Runtime *rt,const char *path);
+
+}  // namespace vp2s::decomp::moved

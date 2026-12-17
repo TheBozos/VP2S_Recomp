@@ -7585,7 +7585,7 @@ L_lookup_37e158:;
     v0 = lw(0x48e048);   // the field manager
     s1 = lw(u32(v0) + 0x18);
     v0 = sx32(u32(s1) + 0xb0);
-    if (!call.native(0x37e180)) { bozo::load128(rdram, ctx, rt, u32(v0), &ctx->vu0_vf[5]); }
+    if (!call.native(0x37e180)) { call.loadQuad(u32(v0), &ctx->vu0_vf[5]); }
     if (!call.native(0x37e188)) { ctx->pc = 0x37e188; bozo_vu0_callms(rdram, ctx, rt, 0x720); }
     v0 = 0x3f800000;
     fu[1] = 0;
@@ -7598,9 +7598,9 @@ L_lookup_37e158:;
     sw(u32(sp) + 0xa8, fu[0]);
     if (!call.native(0x37e1b8)) { t1 = ctx->vi[0] & 0xFFFFu; }
     v0 = sx32(u32(sp) + 0x70);
-    if (!call.native(0x37e1c0)) { bozo::store128(rdram, ctx, rt, u32(v0), &ctx->vu0_vf[8]); }
-    if (!call.native(0x37e1c4)) { bozo::store128(rdram, ctx, rt, u32(v0) + 0x10, &ctx->vu0_vf[9]); }
-    if (!call.native(0x37e1c8)) { bozo::store128(rdram, ctx, rt, u32(v0) + 0x20, &ctx->vu0_vf[10]); }
+    if (!call.native(0x37e1c0)) { call.storeQuad(u32(v0), &ctx->vu0_vf[8]); }
+    if (!call.native(0x37e1c4)) { call.storeQuad(u32(v0) + 0x10, &ctx->vu0_vf[9]); }
+    if (!call.native(0x37e1c8)) { call.storeQuad(u32(v0) + 0x20, &ctx->vu0_vf[10]); }
     fu[2] = 0;
     a0 = sx32(u32(sp) + 0x70);
     a1 = sx32(u32(sp) + 0x60);
@@ -8486,12 +8486,12 @@ L_397910:;
             v1 = sx32(u32(sp) + 0x550);
             if(v0 == 0){
                 v0 = sx32(u32(sp) + 0x1f0);
-                if (!call.native(0x397a9c)) { bozo::load128(rdram, ctx, rt, u32(v1), &ctx->vu0_vf[24]); }
+                if (!call.native(0x397a9c)) { call.loadQuad(u32(v1), &ctx->vu0_vf[24]); }
                 if (!call.native(0x397aa0)) { bozo::vu0::mul(ctx, ctx->vu0_vf[24], ctx->vu0_vf[24], ctx->vu0_vf[24], 14); }
                 if (!call.native(0x397aa4)) { bozo::vu0::add(ctx, ctx->vu0_vf[25], ctx->vu0_vf[0], bozo::vu0::bc(ctx->vu0_vf[0], 3), 14); }
                 if (!call.native(0x397aa8)) { bozo::vu0::add(ctx, ctx->vu0_acc, ctx->vu0_vf[24], bozo::vu0::bc(ctx->vu0_vf[24], 1), 8); }
                 if (!call.native(0x397aac)) { bozo::vu0::madd(ctx, ctx->vu0_vf[24], ctx->vu0_acc, ctx->vu0_vf[25], bozo::vu0::bc(ctx->vu0_vf[24], 2), 8); }
-                if (!call.native(0x397ab0)) { bozo::store128(rdram, ctx, rt, u32(v0), &ctx->vu0_vf[24]); }
+                if (!call.native(0x397ab0)) { call.storeQuad(u32(v0), &ctx->vu0_vf[24]); }
                 fu[0] = 0;
                 fu[1] = lwu(u32(sp) + 0x1f0);
                 bozo::fcompare(ctx, bozo::ps2f::eq(fu[1], fu[0]));
@@ -8563,7 +8563,7 @@ L_397910:;
                         v1 = sx32(u32(sp) + 0x120);
                         call.save128(u32(sp) + 0x510, 2);
                         sw(u32(sp) + 0x554, fu[22]);
-                        if (!call.native(0x397be4)) { bozo::load128(rdram, ctx, rt, u32(a0), &ctx->vu0_vf[24]); }
+                        if (!call.native(0x397be4)) { call.loadQuad(u32(a0), &ctx->vu0_vf[24]); }
                         if (!call.native(0x397be8)) { bozo::vu0::mul(ctx, ctx->vu0_vf[24], ctx->vu0_vf[24], ctx->vu0_vf[24], 14); }
                         if (!call.native(0x397bec)) { bozo::vu0::add(ctx, ctx->vu0_vf[25], ctx->vu0_vf[0], bozo::vu0::bc(ctx->vu0_vf[0], 3), 14); }
                         if (!call.native(0x397bf0)) { bozo::vu0::add(ctx, ctx->vu0_acc, ctx->vu0_vf[24], bozo::vu0::bc(ctx->vu0_vf[24], 1), 8); }
@@ -8571,11 +8571,11 @@ L_397910:;
                         if (!call.native(0x397bf8)) { ctx->vu0_q_bits = bozo::vu0::sqrt(ctx, ctx->vu0_vf[24].u[0]); }
                         if (!call.native(0x397bfc)) { /* vwaitq: Q is ready at once */ }
                         if (!call.native(0x397c00)) { bozo::vu0::add(ctx, ctx->vu0_vf[24], ctx->vu0_vf[0], bozo::vu0::broadcast(ctx->vu0_q_bits), 8); }
-                        if (!call.native(0x397c04)) { bozo::store128(rdram, ctx, rt, u32(v1), &ctx->vu0_vf[24]); }
+                        if (!call.native(0x397c04)) { call.storeQuad(u32(v1), &ctx->vu0_vf[24]); }
                         v0 = sx32(u32(sp) + 0x110);
                         v1 = sx32(u32(sp) + 0x550);
                         fu[5] = lwu(u32(sp) + 0x120);
-                        if (!call.native(0x397c14)) { bozo::load128(rdram, ctx, rt, u32(v1), &ctx->vu0_vf[24]); }
+                        if (!call.native(0x397c14)) { call.loadQuad(u32(v1), &ctx->vu0_vf[24]); }
                         if (!call.native(0x397c18)) { bozo::vu0::mul(ctx, ctx->vu0_vf[24], ctx->vu0_vf[24], ctx->vu0_vf[24], 14); }
                         if (!call.native(0x397c1c)) { bozo::vu0::add(ctx, ctx->vu0_vf[25], ctx->vu0_vf[0], bozo::vu0::bc(ctx->vu0_vf[0], 3), 14); }
                         if (!call.native(0x397c20)) { bozo::vu0::add(ctx, ctx->vu0_acc, ctx->vu0_vf[24], bozo::vu0::bc(ctx->vu0_vf[24], 1), 8); }
@@ -8583,7 +8583,7 @@ L_397910:;
                         if (!call.native(0x397c28)) { ctx->vu0_q_bits = bozo::vu0::sqrt(ctx, ctx->vu0_vf[24].u[0]); }
                         if (!call.native(0x397c2c)) { /* vwaitq: Q is ready at once */ }
                         if (!call.native(0x397c30)) { bozo::vu0::add(ctx, ctx->vu0_vf[24], ctx->vu0_vf[0], bozo::vu0::broadcast(ctx->vu0_q_bits), 8); }
-                        if (!call.native(0x397c34)) { bozo::store128(rdram, ctx, rt, u32(v0), &ctx->vu0_vf[24]); }
+                        if (!call.native(0x397c34)) { call.storeQuad(u32(v0), &ctx->vu0_vf[24]); }
                         fu[4] = lwu(u32(sp) + 0x110);
                         fu[3] = lwu(u32(sp) + 0x510);
                         fu[2] = lwu(u32(sp) + 0x514);
@@ -9054,7 +9054,7 @@ L_397910:;
             sw(u32(sp) + 0x55c, fu[0]);
             call.load128(u32(sp) + 0x550, 2);
             call.save128(u32(sp) + 0x300, 2);
-            if (!call.native(0x398390)) { bozo::load128(rdram, ctx, rt, u32(a0), &ctx->vu0_vf[24]); }
+            if (!call.native(0x398390)) { call.loadQuad(u32(a0), &ctx->vu0_vf[24]); }
             if (!call.native(0x398394)) { bozo::vu0::mul(ctx, ctx->vu0_vf[24], ctx->vu0_vf[24], ctx->vu0_vf[24], 14); }
             if (!call.native(0x398398)) { bozo::vu0::add(ctx, ctx->vu0_vf[25], ctx->vu0_vf[0], bozo::vu0::bc(ctx->vu0_vf[0], 3), 14); }
             if (!call.native(0x39839c)) { bozo::vu0::add(ctx, ctx->vu0_acc, ctx->vu0_vf[24], bozo::vu0::bc(ctx->vu0_vf[24], 1), 8); }
@@ -9062,7 +9062,7 @@ L_397910:;
             if (!call.native(0x3983a4)) { ctx->vu0_q_bits = bozo::vu0::sqrt(ctx, ctx->vu0_vf[24].u[0]); }
             if (!call.native(0x3983a8)) { /* vwaitq: Q is ready at once */ }
             if (!call.native(0x3983ac)) { bozo::vu0::add(ctx, ctx->vu0_vf[24], ctx->vu0_vf[0], bozo::vu0::broadcast(ctx->vu0_q_bits), 8); }
-            if (!call.native(0x3983b0)) { bozo::store128(rdram, ctx, rt, u32(v1), &ctx->vu0_vf[24]); }
+            if (!call.native(0x3983b0)) { call.storeQuad(u32(v1), &ctx->vu0_vf[24]); }
             v0 = 0x41200000;
             fu[0] = u32(v0);
             fu[22] = lwu(u32(sp) + 0x190);
@@ -9138,15 +9138,15 @@ L_397910:;
                 call.save128(u32(sp) + 0x460, 2);
                 call.load128(u32(sp) + 0x460, 2);
                 call.save128(u32(sp) + 0x2d0, 2);
-                if (!call.native(0x3984f4)) { bozo::store128(rdram, ctx, rt, u32(v1), &ctx->vu0_vf[1]); }
-                if (!call.native(0x3984f8)) { bozo::store128(rdram, ctx, rt, u32(v1) + 0x10, &ctx->vu0_vf[2]); }
-                if (!call.native(0x3984fc)) { bozo::store128(rdram, ctx, rt, u32(v1) + 0x20, &ctx->vu0_vf[3]); }
-                if (!call.native(0x398500)) { bozo::store128(rdram, ctx, rt, u32(v1) + 0x30, &ctx->vu0_vf[4]); }
-                if (!call.native(0x398504)) { bozo::store128(rdram, ctx, rt, u32(v1) + 0x40, &ctx->vu0_vf[5]); }
-                if (!call.native(0x398508)) { bozo::store128(rdram, ctx, rt, u32(v1) + 0x50, &ctx->vu0_vf[6]); }
-                if (!call.native(0x39850c)) { bozo::store128(rdram, ctx, rt, u32(v1) + 0x60, &ctx->vu0_vf[7]); }
-                if (!call.native(0x398510)) { bozo::store128(rdram, ctx, rt, u32(v1) + 0x70, &ctx->vu0_vf[8]); }
-                if (!call.native(0x398514)) { bozo::store128(rdram, ctx, rt, u32(v1) + 0x80, &ctx->vu0_vf[9]); }
+                if (!call.native(0x3984f4)) { call.storeQuad(u32(v1), &ctx->vu0_vf[1]); }
+                if (!call.native(0x3984f8)) { call.storeQuad(u32(v1) + 0x10, &ctx->vu0_vf[2]); }
+                if (!call.native(0x3984fc)) { call.storeQuad(u32(v1) + 0x20, &ctx->vu0_vf[3]); }
+                if (!call.native(0x398500)) { call.storeQuad(u32(v1) + 0x30, &ctx->vu0_vf[4]); }
+                if (!call.native(0x398504)) { call.storeQuad(u32(v1) + 0x40, &ctx->vu0_vf[5]); }
+                if (!call.native(0x398508)) { call.storeQuad(u32(v1) + 0x50, &ctx->vu0_vf[6]); }
+                if (!call.native(0x39850c)) { call.storeQuad(u32(v1) + 0x60, &ctx->vu0_vf[7]); }
+                if (!call.native(0x398510)) { call.storeQuad(u32(v1) + 0x70, &ctx->vu0_vf[8]); }
+                if (!call.native(0x398514)) { call.storeQuad(u32(v1) + 0x80, &ctx->vu0_vf[9]); }
                 a0 = lw(u32(s4) + 0x108);
                 t9 = lw(u32(a0));
                 t9 = lw(u32(t9) + 0x20);
@@ -9198,17 +9198,17 @@ L_397910:;
                 if(call.guest(u32(t9),0x3985dc))return;
             L_3985dc:;
                 v0 = sx32(u32(sp) + 0x3a0);
-                if (!call.native(0x3985e0)) { bozo::load128(rdram, ctx, rt, u32(v0), &ctx->vu0_vf[1]); }
-                if (!call.native(0x3985e4)) { bozo::load128(rdram, ctx, rt, u32(v0) + 0x10, &ctx->vu0_vf[2]); }
-                if (!call.native(0x3985e8)) { bozo::load128(rdram, ctx, rt, u32(v0) + 0x20, &ctx->vu0_vf[3]); }
-                if (!call.native(0x3985ec)) { bozo::load128(rdram, ctx, rt, u32(v0) + 0x30, &ctx->vu0_vf[4]); }
-                if (!call.native(0x3985f0)) { bozo::load128(rdram, ctx, rt, u32(v0) + 0x40, &ctx->vu0_vf[5]); }
-                if (!call.native(0x3985f4)) { bozo::load128(rdram, ctx, rt, u32(v0) + 0x50, &ctx->vu0_vf[6]); }
-                if (!call.native(0x3985f8)) { bozo::load128(rdram, ctx, rt, u32(v0) + 0x60, &ctx->vu0_vf[7]); }
-                if (!call.native(0x3985fc)) { bozo::load128(rdram, ctx, rt, u32(v0) + 0x70, &ctx->vu0_vf[8]); }
-                if (!call.native(0x398600)) { bozo::load128(rdram, ctx, rt, u32(v0) + 0x80, &ctx->vu0_vf[9]); }
+                if (!call.native(0x3985e0)) { call.loadQuad(u32(v0), &ctx->vu0_vf[1]); }
+                if (!call.native(0x3985e4)) { call.loadQuad(u32(v0) + 0x10, &ctx->vu0_vf[2]); }
+                if (!call.native(0x3985e8)) { call.loadQuad(u32(v0) + 0x20, &ctx->vu0_vf[3]); }
+                if (!call.native(0x3985ec)) { call.loadQuad(u32(v0) + 0x30, &ctx->vu0_vf[4]); }
+                if (!call.native(0x3985f0)) { call.loadQuad(u32(v0) + 0x40, &ctx->vu0_vf[5]); }
+                if (!call.native(0x3985f4)) { call.loadQuad(u32(v0) + 0x50, &ctx->vu0_vf[6]); }
+                if (!call.native(0x3985f8)) { call.loadQuad(u32(v0) + 0x60, &ctx->vu0_vf[7]); }
+                if (!call.native(0x3985fc)) { call.loadQuad(u32(v0) + 0x70, &ctx->vu0_vf[8]); }
+                if (!call.native(0x398600)) { call.loadQuad(u32(v0) + 0x80, &ctx->vu0_vf[9]); }
                 v0 = sx32(u32(sp) + 0x460);
-                if (!call.native(0x398608)) { bozo::load128(rdram, ctx, rt, u32(v0), &ctx->vu0_vf[8]); }
+                if (!call.native(0x398608)) { call.loadQuad(u32(v0), &ctx->vu0_vf[8]); }
                 a1 = lw(u32(sp) + 0x4c0);
                 a0 = lw(u32(sp) + 0x4bc);
                 if(call.guest(0x1f88d0,0x398618))return;
@@ -9686,7 +9686,7 @@ L_397910:;
             L_398e00:;
                 v1 = sx32(u32(s4) + 0x1f0);
                 v0 = sx32(u32(sp) + 0x150);
-                if (!call.native(0x398e08)) { bozo::load128(rdram, ctx, rt, u32(v1), &ctx->vu0_vf[24]); }
+                if (!call.native(0x398e08)) { call.loadQuad(u32(v1), &ctx->vu0_vf[24]); }
                 if (!call.native(0x398e0c)) { bozo::vu0::mul(ctx, ctx->vu0_vf[24], ctx->vu0_vf[24], ctx->vu0_vf[24], 14); }
                 if (!call.native(0x398e10)) { bozo::vu0::add(ctx, ctx->vu0_vf[25], ctx->vu0_vf[0], bozo::vu0::bc(ctx->vu0_vf[0], 3), 14); }
                 if (!call.native(0x398e14)) { bozo::vu0::add(ctx, ctx->vu0_acc, ctx->vu0_vf[24], bozo::vu0::bc(ctx->vu0_vf[24], 1), 8); }
@@ -9694,7 +9694,7 @@ L_397910:;
                 if (!call.native(0x398e1c)) { ctx->vu0_q_bits = bozo::vu0::sqrt(ctx, ctx->vu0_vf[24].u[0]); }
                 if (!call.native(0x398e20)) { /* vwaitq: Q is ready at once */ }
                 if (!call.native(0x398e24)) { bozo::vu0::add(ctx, ctx->vu0_vf[24], ctx->vu0_vf[0], bozo::vu0::broadcast(ctx->vu0_q_bits), 8); }
-                if (!call.native(0x398e28)) { bozo::store128(rdram, ctx, rt, u32(v0), &ctx->vu0_vf[24]); }
+                if (!call.native(0x398e28)) { call.storeQuad(u32(v0), &ctx->vu0_vf[24]); }
                 v0 = 0x41000000;
                 fu[4] = lwu(u32(sp) + 0x150);
                 fu[0] = u32(v0);
@@ -11036,17 +11036,17 @@ L_3a0cac:;
         }
         v0 = lw(u32(s1) + 0x108);
         v0 = sx32(u32(v0) + 0xd0);
-        if (!call.native(0x3a0d68)) { bozo::load128(rdram, ctx, rt, u32(v0), &ctx->vu0_vf[1]); }
-        if (!call.native(0x3a0d6c)) { bozo::load128(rdram, ctx, rt, u32(v0) + 0x10, &ctx->vu0_vf[2]); }
-        if (!call.native(0x3a0d70)) { bozo::load128(rdram, ctx, rt, u32(v0) + 0x20, &ctx->vu0_vf[3]); }
-        if (!call.native(0x3a0d74)) { bozo::load128(rdram, ctx, rt, u32(v0) + 0x30, &ctx->vu0_vf[4]); }
+        if (!call.native(0x3a0d68)) { call.loadQuad(u32(v0), &ctx->vu0_vf[1]); }
+        if (!call.native(0x3a0d6c)) { call.loadQuad(u32(v0) + 0x10, &ctx->vu0_vf[2]); }
+        if (!call.native(0x3a0d70)) { call.loadQuad(u32(v0) + 0x20, &ctx->vu0_vf[3]); }
+        if (!call.native(0x3a0d74)) { call.loadQuad(u32(v0) + 0x30, &ctx->vu0_vf[4]); }
         if (!call.native(0x3a0d80)) { ctx->pc = 0x3a0d80; bozo_vu0_callms(rdram, ctx, rt, 0x2d0); }
         if (!call.native(0x3a0d84)) { t1 = ctx->vi[0] & 0xFFFFu; }
         v0 = sx32(u32(sp) + 0xc0);
-        if (!call.native(0x3a0d8c)) { bozo::store128(rdram, ctx, rt, u32(v0), &ctx->vu0_vf[1]); }
-        if (!call.native(0x3a0d90)) { bozo::store128(rdram, ctx, rt, u32(v0) + 0x10, &ctx->vu0_vf[2]); }
-        if (!call.native(0x3a0d94)) { bozo::store128(rdram, ctx, rt, u32(v0) + 0x20, &ctx->vu0_vf[3]); }
-        if (!call.native(0x3a0d98)) { bozo::store128(rdram, ctx, rt, u32(v0) + 0x30, &ctx->vu0_vf[4]); }
+        if (!call.native(0x3a0d8c)) { call.storeQuad(u32(v0), &ctx->vu0_vf[1]); }
+        if (!call.native(0x3a0d90)) { call.storeQuad(u32(v0) + 0x10, &ctx->vu0_vf[2]); }
+        if (!call.native(0x3a0d94)) { call.storeQuad(u32(v0) + 0x20, &ctx->vu0_vf[3]); }
+        if (!call.native(0x3a0d98)) { call.storeQuad(u32(v0) + 0x30, &ctx->vu0_vf[4]); }
         a1 = sx32(u32(s2) + 0xa0);
         a0 = sx32(u32(sp) + 0xc0);
         a2 = sx32(u32(sp) + 0xb0);
@@ -11077,17 +11077,17 @@ L_3a0cac:;
             }else{
                 v0 = lw(u32(s2) + 0x108);
                 v0 = sx32(u32(v0) + 0xd0);
-                if (!call.native(0x3a0e18)) { bozo::load128(rdram, ctx, rt, u32(v0), &ctx->vu0_vf[1]); }
-                if (!call.native(0x3a0e1c)) { bozo::load128(rdram, ctx, rt, u32(v0) + 0x10, &ctx->vu0_vf[2]); }
-                if (!call.native(0x3a0e20)) { bozo::load128(rdram, ctx, rt, u32(v0) + 0x20, &ctx->vu0_vf[3]); }
-                if (!call.native(0x3a0e24)) { bozo::load128(rdram, ctx, rt, u32(v0) + 0x30, &ctx->vu0_vf[4]); }
+                if (!call.native(0x3a0e18)) { call.loadQuad(u32(v0), &ctx->vu0_vf[1]); }
+                if (!call.native(0x3a0e1c)) { call.loadQuad(u32(v0) + 0x10, &ctx->vu0_vf[2]); }
+                if (!call.native(0x3a0e20)) { call.loadQuad(u32(v0) + 0x20, &ctx->vu0_vf[3]); }
+                if (!call.native(0x3a0e24)) { call.loadQuad(u32(v0) + 0x30, &ctx->vu0_vf[4]); }
                 if (!call.native(0x3a0e30)) { ctx->pc = 0x3a0e30; bozo_vu0_callms(rdram, ctx, rt, 0x2d0); }
                 if (!call.native(0x3a0e34)) { t1 = ctx->vi[0] & 0xFFFFu; }
                 v0 = sx32(u32(sp) + 0xc0);
-                if (!call.native(0x3a0e3c)) { bozo::store128(rdram, ctx, rt, u32(v0), &ctx->vu0_vf[1]); }
-                if (!call.native(0x3a0e40)) { bozo::store128(rdram, ctx, rt, u32(v0) + 0x10, &ctx->vu0_vf[2]); }
-                if (!call.native(0x3a0e44)) { bozo::store128(rdram, ctx, rt, u32(v0) + 0x20, &ctx->vu0_vf[3]); }
-                if (!call.native(0x3a0e48)) { bozo::store128(rdram, ctx, rt, u32(v0) + 0x30, &ctx->vu0_vf[4]); }
+                if (!call.native(0x3a0e3c)) { call.storeQuad(u32(v0), &ctx->vu0_vf[1]); }
+                if (!call.native(0x3a0e40)) { call.storeQuad(u32(v0) + 0x10, &ctx->vu0_vf[2]); }
+                if (!call.native(0x3a0e44)) { call.storeQuad(u32(v0) + 0x20, &ctx->vu0_vf[3]); }
+                if (!call.native(0x3a0e48)) { call.storeQuad(u32(v0) + 0x30, &ctx->vu0_vf[4]); }
                 a1 = sx32(u32(s1) + 0xa0);
                 a0 = sx32(u32(sp) + 0xc0);
                 a2 = sx32(u32(sp) + 0xb0);
@@ -24955,7 +24955,7 @@ L_3c6d78:;
                 sw(u32(sp) + 0xc0, 0);
                 v1 = sx32(u32(s2) + 0xb0);
                 sw(u32(sp) + 0xcc, u32(v0));
-                if (!call.native(0x3c6e70)) { bozo::load128(rdram, ctx, rt, u32(v1), &ctx->vu0_vf[5]); }
+                if (!call.native(0x3c6e70)) { call.loadQuad(u32(v1), &ctx->vu0_vf[5]); }
                 if (!call.native(0x3c6e78)) { ctx->pc = 0x3c6e78; bozo_vu0_callms(rdram, ctx, rt, 0x720); }
                 v0 = 0x3f800000;
                 fu[1] = 0;
@@ -24968,9 +24968,9 @@ L_3c6d78:;
                 sw(u32(sp) + 0xb8, fu[0]);
                 if (!call.native(0x3c6ea8)) { t1 = ctx->vi[0] & 0xFFFFu; }
                 v0 = sx32(u32(sp) + 0x80);
-                if (!call.native(0x3c6eb0)) { bozo::store128(rdram, ctx, rt, u32(v0), &ctx->vu0_vf[8]); }
-                if (!call.native(0x3c6eb4)) { bozo::store128(rdram, ctx, rt, u32(v0) + 0x10, &ctx->vu0_vf[9]); }
-                if (!call.native(0x3c6eb8)) { bozo::store128(rdram, ctx, rt, u32(v0) + 0x20, &ctx->vu0_vf[10]); }
+                if (!call.native(0x3c6eb0)) { call.storeQuad(u32(v0), &ctx->vu0_vf[8]); }
+                if (!call.native(0x3c6eb4)) { call.storeQuad(u32(v0) + 0x10, &ctx->vu0_vf[9]); }
+                if (!call.native(0x3c6eb8)) { call.storeQuad(u32(v0) + 0x20, &ctx->vu0_vf[10]); }
                 a0 = sx32(u32(sp) + 0x80);
                 a1 = sx32(u32(sp) + 0xc0);
                 a2 = sx32(u32(sp) + 0xc0);
@@ -29960,7 +29960,7 @@ L_418288:;
         call.save128(u32(s2) + 0x70, 2);
         call.load128(u32(s1) + 0xb0, 2);
         call.save128(u32(s2) + 0x80, 2);
-        if (!call.native(0x41861c)) { bozo::load128(rdram, ctx, rt, u32(v1), &ctx->vu0_vf[5]); }
+        if (!call.native(0x41861c)) { call.loadQuad(u32(v1), &ctx->vu0_vf[5]); }
         if (!call.native(0x418624)) { ctx->pc = 0x418624; bozo_vu0_callms(rdram, ctx, rt, 0x720); }
         fu[0] = 0;
         a1 = sx32(u32(s2) + 0x60);
@@ -29977,9 +29977,9 @@ L_418288:;
         sw(u32(v1) + 0xc, fu[0]);
         if (!call.native(0x418660)) { t1 = ctx->vi[0] & 0xFFFFu; }
         v0 = sx32(u32(s2) + 0x30);
-        if (!call.native(0x418668)) { bozo::store128(rdram, ctx, rt, u32(v0), &ctx->vu0_vf[8]); }
-        if (!call.native(0x41866c)) { bozo::store128(rdram, ctx, rt, u32(v0) + 0x10, &ctx->vu0_vf[9]); }
-        if (!call.native(0x418670)) { bozo::store128(rdram, ctx, rt, u32(v0) + 0x20, &ctx->vu0_vf[10]); }
+        if (!call.native(0x418668)) { call.storeQuad(u32(v0), &ctx->vu0_vf[8]); }
+        if (!call.native(0x41866c)) { call.storeQuad(u32(v0) + 0x10, &ctx->vu0_vf[9]); }
+        if (!call.native(0x418670)) { call.storeQuad(u32(v0) + 0x20, &ctx->vu0_vf[10]); }
         v1 = 0x3f400000;
         at = 0x490000;
         a1 = s2;
@@ -30082,7 +30082,7 @@ L_418288:;
         call.save128(u32(s2) + 0x70, 2);
         call.load128(u32(s1) + 0xb0, 2);
         call.save128(u32(s2) + 0x80, 2);
-        if (!call.native(0x418814)) { bozo::load128(rdram, ctx, rt, u32(v1), &ctx->vu0_vf[5]); }
+        if (!call.native(0x418814)) { call.loadQuad(u32(v1), &ctx->vu0_vf[5]); }
         if (!call.native(0x41881c)) { ctx->pc = 0x41881c; bozo_vu0_callms(rdram, ctx, rt, 0x720); }
         fu[0] = 0;
         a1 = sx32(u32(s2) + 0x60);
@@ -30099,9 +30099,9 @@ L_418288:;
         sw(u32(v1) + 0xc, fu[0]);
         if (!call.native(0x418858)) { t1 = ctx->vi[0] & 0xFFFFu; }
         v0 = sx32(u32(s2) + 0x30);
-        if (!call.native(0x418860)) { bozo::store128(rdram, ctx, rt, u32(v0), &ctx->vu0_vf[8]); }
-        if (!call.native(0x418864)) { bozo::store128(rdram, ctx, rt, u32(v0) + 0x10, &ctx->vu0_vf[9]); }
-        if (!call.native(0x418868)) { bozo::store128(rdram, ctx, rt, u32(v0) + 0x20, &ctx->vu0_vf[10]); }
+        if (!call.native(0x418860)) { call.storeQuad(u32(v0), &ctx->vu0_vf[8]); }
+        if (!call.native(0x418864)) { call.storeQuad(u32(v0) + 0x10, &ctx->vu0_vf[9]); }
+        if (!call.native(0x418868)) { call.storeQuad(u32(v0) + 0x20, &ctx->vu0_vf[10]); }
         v1 = 0x3f400000;
         at = 0x490000;
         a1 = s2;
@@ -31488,7 +31488,7 @@ L_41ba20:;
         if(v0 != 0){
             v1 = sx32(u32(s5) + 0x1f0);
             v0 = sx32(u32(sp) + 0xa0);
-            if (!call.native(0x41cb34)) { bozo::load128(rdram, ctx, rt, u32(v1), &ctx->vu0_vf[24]); }
+            if (!call.native(0x41cb34)) { call.loadQuad(u32(v1), &ctx->vu0_vf[24]); }
             if (!call.native(0x41cb38)) { bozo::vu0::mul(ctx, ctx->vu0_vf[24], ctx->vu0_vf[24], ctx->vu0_vf[24], 14); }
             if (!call.native(0x41cb3c)) { bozo::vu0::add(ctx, ctx->vu0_vf[25], ctx->vu0_vf[0], bozo::vu0::bc(ctx->vu0_vf[0], 3), 14); }
             if (!call.native(0x41cb40)) { bozo::vu0::add(ctx, ctx->vu0_acc, ctx->vu0_vf[24], bozo::vu0::bc(ctx->vu0_vf[24], 1), 8); }
@@ -31496,7 +31496,7 @@ L_41ba20:;
             if (!call.native(0x41cb48)) { ctx->vu0_q_bits = bozo::vu0::sqrt(ctx, ctx->vu0_vf[24].u[0]); }
             if (!call.native(0x41cb4c)) { /* vwaitq: Q is ready at once */ }
             if (!call.native(0x41cb50)) { bozo::vu0::add(ctx, ctx->vu0_vf[24], ctx->vu0_vf[0], bozo::vu0::broadcast(ctx->vu0_q_bits), 8); }
-            if (!call.native(0x41cb54)) { bozo::store128(rdram, ctx, rt, u32(v0), &ctx->vu0_vf[24]); }
+            if (!call.native(0x41cb54)) { call.storeQuad(u32(v0), &ctx->vu0_vf[24]); }
             fu[0] = lwu(u32(sp) + 0xa0);
             v0 = lw(u32(s5) + 0x864);
             sw(u32(v0) + 0x220, fu[0]);
@@ -31627,12 +31627,12 @@ L_41ba20:;
                 if(v1 != 0){
                     a0 = sx32(u32(s5) + 0x230);
                     v1 = sx32(u32(sp) + 0x90);
-                    if (!call.native(0x41cd70)) { bozo::load128(rdram, ctx, rt, u32(a0), &ctx->vu0_vf[24]); }
+                    if (!call.native(0x41cd70)) { call.loadQuad(u32(a0), &ctx->vu0_vf[24]); }
                     if (!call.native(0x41cd74)) { bozo::vu0::mul(ctx, ctx->vu0_vf[24], ctx->vu0_vf[24], ctx->vu0_vf[24], 14); }
                     if (!call.native(0x41cd78)) { bozo::vu0::add(ctx, ctx->vu0_vf[25], ctx->vu0_vf[0], bozo::vu0::bc(ctx->vu0_vf[0], 3), 14); }
                     if (!call.native(0x41cd7c)) { bozo::vu0::add(ctx, ctx->vu0_acc, ctx->vu0_vf[24], bozo::vu0::bc(ctx->vu0_vf[24], 1), 8); }
                     if (!call.native(0x41cd80)) { bozo::vu0::madd(ctx, ctx->vu0_vf[24], ctx->vu0_acc, ctx->vu0_vf[25], bozo::vu0::bc(ctx->vu0_vf[24], 2), 8); }
-                    if (!call.native(0x41cd84)) { bozo::store128(rdram, ctx, rt, u32(v1), &ctx->vu0_vf[24]); }
+                    if (!call.native(0x41cd84)) { call.storeQuad(u32(v1), &ctx->vu0_vf[24]); }
                     fu[0] = 0;
                     fu[1] = lwu(u32(sp) + 0x90);
                     bozo::fcompare(ctx, bozo::ps2f::eq(fu[1], fu[0]));
@@ -53905,10 +53905,10 @@ L_491f2c:;
     if(call.guest(0x207cc0,0x491f40))return;
 L_491f40:;
     v0 = sx32(u32(s0) + 0x3f0);
-    if (!call.native(0x491f44)) { bozo::load128(rdram, ctx, rt, u32(v0), &ctx->vu0_vf[24]); }
-    if (!call.native(0x491f48)) { bozo::load128(rdram, ctx, rt, u32(v0) + 0x10, &ctx->vu0_vf[25]); }
-    if (!call.native(0x491f4c)) { bozo::load128(rdram, ctx, rt, u32(v0) + 0x20, &ctx->vu0_vf[26]); }
-    if (!call.native(0x491f50)) { bozo::load128(rdram, ctx, rt, u32(v0) + 0x30, &ctx->vu0_vf[27]); }
+    if (!call.native(0x491f44)) { call.loadQuad(u32(v0), &ctx->vu0_vf[24]); }
+    if (!call.native(0x491f48)) { call.loadQuad(u32(v0) + 0x10, &ctx->vu0_vf[25]); }
+    if (!call.native(0x491f4c)) { call.loadQuad(u32(v0) + 0x20, &ctx->vu0_vf[26]); }
+    if (!call.native(0x491f50)) { call.loadQuad(u32(v0) + 0x30, &ctx->vu0_vf[27]); }
     fu[3] = 0;
     v1 = sx32(u32(s0) + 0x2f0);
     s1 = sx32(u32(s3) + 0x20);
@@ -53924,10 +53924,10 @@ L_491f40:;
     sw(u32(sp) + 0x1c4, fu[2]);
     sw(u32(sp) + 0x1c8, fu[1]);
     sw(u32(sp) + 0x1cc, fu[0]);
-    if (!call.native(0x491f90)) { bozo::load128(rdram, ctx, rt, u32(v1), &ctx->vu0_vf[5]); }
-    if (!call.native(0x491f94)) { bozo::load128(rdram, ctx, rt, u32(v1) + 0x10, &ctx->vu0_vf[6]); }
-    if (!call.native(0x491f98)) { bozo::load128(rdram, ctx, rt, u32(v1) + 0x20, &ctx->vu0_vf[7]); }
-    if (!call.native(0x491f9c)) { bozo::load128(rdram, ctx, rt, u32(v1) + 0x30, &ctx->vu0_vf[8]); }
+    if (!call.native(0x491f90)) { call.loadQuad(u32(v1), &ctx->vu0_vf[5]); }
+    if (!call.native(0x491f94)) { call.loadQuad(u32(v1) + 0x10, &ctx->vu0_vf[6]); }
+    if (!call.native(0x491f98)) { call.loadQuad(u32(v1) + 0x20, &ctx->vu0_vf[7]); }
+    if (!call.native(0x491f9c)) { call.loadQuad(u32(v1) + 0x30, &ctx->vu0_vf[8]); }
     if (!call.native(0x491fa8)) { ctx->pc = 0x491fa8; bozo_vu0_callms(rdram, ctx, rt, 0x1f0); }
     if (!call.native(0x491fac)) { bozo::vu0::move(ctx->vu0_vf[20], ctx->vu0_vf[1], 15); }
     if (!call.native(0x491fb0)) { bozo::vu0::move(ctx->vu0_vf[21], ctx->vu0_vf[2], 15); }
@@ -54161,11 +54161,11 @@ L_492010:;
         a0 = s4;
         if(call.guest(0x2ef860,0x492380))return;
     L_492380:;
-        if (!call.native(0x492380)) { bozo::load128(rdram, ctx, rt, u32(s1), &ctx->vu0_vf[5]); }
+        if (!call.native(0x492380)) { call.loadQuad(u32(s1), &ctx->vu0_vf[5]); }
         if (!call.native(0x49238c)) { ctx->pc = 0x49238c; bozo_vu0_callms(rdram, ctx, rt, 0xb60); }
         if (!call.native(0x492390)) { t1 = ctx->vi[0] & 0xFFFFu; }
         v1 = sx32(u32(sp) + 0x170);
-        if (!call.native(0x492398)) { bozo::store128(rdram, ctx, rt, u32(v1), &ctx->vu0_vf[6]); }
+        if (!call.native(0x492398)) { call.storeQuad(u32(v1), &ctx->vu0_vf[6]); }
         at = 0x360000;
         fu[4] = lwu(u32(sp) + 0x170);
         v1 = 0x3f4c0000;
@@ -54914,7 +54914,7 @@ L_492de0:;
     L_492f80:;
         v1 = sx32(u32(sp) + 0x90);
         if(v0 != 0){
-            if (!call.native(0x492f88)) { bozo::load128(rdram, ctx, rt, u32(s1), &ctx->vu0_vf[24]); }
+            if (!call.native(0x492f88)) { call.loadQuad(u32(s1), &ctx->vu0_vf[24]); }
             if (!call.native(0x492f8c)) { bozo::vu0::mul(ctx, ctx->vu0_vf[24], ctx->vu0_vf[24], ctx->vu0_vf[24], 14); }
             if (!call.native(0x492f90)) { bozo::vu0::add(ctx, ctx->vu0_vf[25], ctx->vu0_vf[0], bozo::vu0::bc(ctx->vu0_vf[0], 3), 14); }
             if (!call.native(0x492f94)) { bozo::vu0::add(ctx, ctx->vu0_acc, ctx->vu0_vf[24], bozo::vu0::bc(ctx->vu0_vf[24], 1), 8); }
@@ -54922,7 +54922,7 @@ L_492de0:;
             if (!call.native(0x492f9c)) { ctx->vu0_q_bits = bozo::vu0::sqrt(ctx, ctx->vu0_vf[24].u[0]); }
             if (!call.native(0x492fa0)) { /* vwaitq: Q is ready at once */ }
             if (!call.native(0x492fa4)) { bozo::vu0::add(ctx, ctx->vu0_vf[24], ctx->vu0_vf[0], bozo::vu0::broadcast(ctx->vu0_q_bits), 8); }
-            if (!call.native(0x492fa8)) { bozo::store128(rdram, ctx, rt, u32(v1), &ctx->vu0_vf[24]); }
+            if (!call.native(0x492fa8)) { call.storeQuad(u32(v1), &ctx->vu0_vf[24]); }
             t1 = 0x170000;
             t0 = 0x170000;
             a3 = 0x170000;

@@ -467,6 +467,42 @@ Block 3, 0x5530 bytes (0x687b00 in the bench states).
   watch on a card route before the move. A word at mod003 485490 points to +5500 in the field scenes; nothing reads
   through it in the runs and no code names that address (a leftover pointer, to confirm).
 
+### Moved records: `bozo/decomp/moved.h`
+
+A record whose readers are all decompiled leaves guest RAM: its bytes live in the world part `moved-records`; its guest
+address stays as its **handle** (code still computes addresses from it, and other records hold it: the battle system's
++f4), and the guest bytes there are filled with 0xEE.
+
+- Every decompiled access goes through `Call::load` / `store` / `save128` / `load128` / `loadQuad` / `storeQuad`
+  (routine.h, the lifter writes nothing else) and the views' `load` / `store` / `loadWord` (guest.h, port code too):
+  each asks `moved::at` first.
+- A call from decompiled code into guest code with an argument register (a0-a3, t0-t3) pointing into a moved record
+  puts the record back in guest RAM for the call and takes it back after (`GuestCallScope`): the memory libraries
+  (memcpy 132c88, memset 132e40: the card load copies the save into the blocks with them) run as they did, with
+  their own timing. Any other callee still recompiled is counted and printed at exit ("guest call to 0x... with a
+  moved record's address"): a reader still to decompile.
+  While such a call runs, the record is **not moved** for anyone: decompiled code under it (a decompiled callee
+  reached through the table, as 443aa0 calls 443b10 with a pointer into the block) reaches the same guest copy. The
+  first version kept the redirect on there: the decompiled callee wrote the native bytes while the guest copy was the
+  live one, and a nested call's take-back poisoned the outer one's copy; the card route diverged at once. Scopes nest;
+  the outermost puts the record back and takes it again, and a frame that ends inside one takes nothing.
+- The record is taken when the game makes it (each frame: the block's id in the table at a new address), or from guest
+  RAM when a state from before the move loads (the part's `absent`). A run with the move off (`VP2S_DECOMP=off`, a
+  routine skipped, `VP2S_DECOMP_NO_MOVE`) loading a state saved with it puts the bytes back at their home.
+- **Proof.** The trace records hash RAM with the moved records in place, and `VP2S_BOZO_END_RAM` also writes
+  `<file>.inplace` (RAM with them in place): those must equal the references from before the move, exactly. The real
+  end RAM changes by the poisoned bytes only.
+
+The story block (block 3) is the first record moved (2026-12-17). Checks:
+- the 8 bench scenes: RAM in place equal to the references, the real RAM poisoned at the home;
+- the trace check over the 8 scenes and the 4 trace tests (the debug poke writes through `moved::at` too: two tests
+  hold story +198 with it);
+- the card route (boot, title, Load Game from a scratch card: mod016 49ad10 unpacks the save into the blocks with
+  memcpy): RAM in place equal to the same route without the move (`VP2S_DECOMP_NO_MOVE=1`);
+- a state saved with the move at map 79 frame 61200 loads with the move and with `VP2S_DECOMP=off`: both end on the
+  straight run's RAM.
+Not checked yet: New Game (the block made and filled at the game's start), a card save (mod016 49b210).
+
 ### Ported (2026-12-17)
 
 | Routine | Address | What it is |

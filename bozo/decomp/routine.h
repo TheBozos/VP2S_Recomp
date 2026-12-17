@@ -24,6 +24,7 @@
 #include "bozo/recomp.h"
 #include "bozo/runtime.h"
 #include "bozo/runtime_api.h"
+#include "decomp/moved.h"
 
 #include <iterator>
 
@@ -64,16 +65,21 @@ struct Call {
     void setW(int r,uint32_t v)const{ctx->r[r].ud[0]=sx32(v);}
     uint32_t &fbits(int f)const{return ctx->fu[f];}
     // A 128-bit register to or from the stack (sq / lq: the original's saves).
-    void save128(uint32_t at,int r)const{bozo::store128(ram,ctx,rt,at,&ctx->r[r]);}
-    void load128(uint32_t at,int r)const{bozo::load128(ram,ctx,rt,at,&ctx->r[r]);}
+    void save128(uint32_t at,int r)const{if(uint8_t *p=moved::at(at,16)){std::memcpy(p,&ctx->r[r],16);return;}bozo::store128(ram,ctx,rt,at,&ctx->r[r]);}
+    void load128(uint32_t at,int r)const{if(const uint8_t *p=moved::at(at,16)){std::memcpy(&ctx->r[r],p,16);return;}bozo::load128(ram,ctx,rt,at,&ctx->r[r]);}
+
+    // 128 bits to or from any 16-byte register (a VU0 vector: lqc2 / sqc2).
+    template<class Q> void loadQuad(uint32_t at,Q *q)const{static_assert(sizeof(Q)==16);if(const uint8_t *p=moved::at(at,16)){std::memcpy(q,p,16);return;}bozo::load128(ram,ctx,rt,at,q);}
+    template<class Q> void storeQuad(uint32_t at,const Q *q)const{static_assert(sizeof(Q)==16);if(uint8_t *p=moved::at(at,16)){std::memcpy(p,q,16);return;}bozo::store128(ram,ctx,rt,at,q);}
 
     uint32_t arg(int i)const{return ctx->r[(i<4?4:8)+(i&3)].uw[0];}
     uint64_t arg64(int i)const{return ctx->r[(i<4?4:8)+(i&3)].ud[0];}
     float farg(int i)const{float f;std::memcpy(&f,&ctx->fu[12+i],4);return f;}
     // Memory as the generated code reaches it (bozo::load / store: RAM, its mirrors, the scratchpad; a fault where the
     // original faults).
-    template<class T> T load(uint32_t at)const{return bozo::load<T>(ram,ctx,rt,at);}
-    template<class T> void store(uint32_t at,T v)const{bozo::store<T>(ram,ctx,rt,at,v);}
+    // A record moved out of guest RAM (moved.h) is read and written where it lives now.
+    template<class T> T load(uint32_t at)const{if(const uint8_t *p=moved::at(at,sizeof(T))){T v;std::memcpy(&v,p,sizeof(T));return v;}return bozo::load<T>(ram,ctx,rt,at);}
+    template<class T> void store(uint32_t at,T v)const{if(uint8_t *p=moved::at(at,sizeof(T))){std::memcpy(p,&v,sizeof(T));return;}bozo::store<T>(ram,ctx,rt,at,v);}
     // A word loaded as `lw` leaves it in a 64-bit register: sign-extended.
     static uint64_t sx32(uint32_t v){return uint64_t(int64_t(int32_t(v)));}
 
@@ -107,7 +113,7 @@ struct Call {
     bool guest(uint32_t target,uint32_t site,uint32_t cycles=8)const{
         ctx->r[31].ud[0]=site;
         if(bozo::checkpoint(ram,ctx,rt,cycles,target)){left=true;return true;}
-        bozo_call_indirect(ram,ctx,rt,target);
+        {const moved::GuestCallScope scope(rt,ctx,target);bozo_call_indirect(ram,ctx,rt,target);}
         if(ctx->pc!=site || ctx->leaving){left=true;return true;}
         return false;
     }
@@ -118,7 +124,7 @@ struct Call {
         if(bozo::checkpoint(ram,ctx,rt,cycles,target)){left=true;return true;}
         const RecompiledFunction fn=rt->functions.generated(target);
         if(!fn)std::abort();
-        fn(ram,ctx,rt);
+        {const moved::GuestCallScope scope(rt,ctx,target);fn(ram,ctx,rt);}
         if(ctx->pc!=site || ctx->leaving){left=true;return true;}
         return false;
     }
@@ -178,8 +184,10 @@ struct Add { explicit Add(Routine &routine); };
 void install(Runtime &rt);
 // How many routines are bound (tests).
 size_t boundCount();
+// Whether `address` is a bound routine's entry (moved.cpp: a call to it is no reader left in guest code).
+bool isDecompiled(uint32_t address);
 // The accessor watch (decomp/access_watch.cpp, VP2S_DECOMP_WATCH_BLOCK): called at each frame.
-void watchFrame(Runtime *rt);
+void watchFrame(Runtime *rt,const R5900Context *ctx);
 // Ends the watch (its pages readable again); the table is still written at exit.
 void watchStop();
 

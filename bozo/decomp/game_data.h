@@ -6,6 +6,7 @@
 #pragma once
 
 #include "decomp/guest.h"
+#include "decomp/guest_bytes.h"
 
 namespace vp2s::decomp {
 
@@ -41,7 +42,7 @@ struct GeneralRecord : View {
     // The hash the game computes over the record now (0 when the record is not there).
     uint32_t computeHash()const{
         uint32_t h;if(!loadWord(rt,at+kSeed,h))return 0;
-        const auto *bytes=rt->memory.hostPointer(at+kHashedFrom,kHashedTo-kHashedFrom);if(!bytes)return 0;
+        const auto *bytes=vp2s::guestBytes(rt,at+kHashedFrom,kHashedTo-kHashedFrom);if(!bytes)return 0;
         for(unsigned i=0;i<kHashedTo-kHashedFrom;++i)h=(uint32_t(bytes[i])<<8)+((h*0x343fdu+0x269ec3u)>>1);
         return h;}
 };
@@ -70,7 +71,7 @@ struct PartyRecord : View {
         return first<kGameLow || first+kSize*kRosterRecords>kGameHigh?0:first;}
     static PartyRecord roster(Runtime *rt,uint32_t index){const uint32_t b=rosterBase(rt);return PartyRecord(rt,b?b+kSize*index:0);}
 
-    int id()const{uint32_t salt;const auto *p=rt?rt->memory.hostPointer(at,2):nullptr;if(!p || !loadWord(rt,at+kSalt,salt))return -1;
+    int id()const{uint32_t salt;const auto *p=rt?vp2s::guestBytes(rt,at,2):nullptr;if(!p || !loadWord(rt,at+kSalt,salt))return -1;
         uint16_t raw;std::memcpy(&raw,p,2);return int(uint16_t((raw^kIdKey)^((salt&0x7fff)^kIdSaltKey)));}
     uint32_t salt()const{return word(kSalt);}
     uint32_t exp()const{return word(kExp)^kExpKey;}

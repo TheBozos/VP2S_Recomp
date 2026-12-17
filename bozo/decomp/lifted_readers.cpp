@@ -5402,7 +5402,7 @@ constexpr vp2s::decomp::Site kSites_375870[]={
     {0x3768b4,0x3849d0,true},
     {0x3768c8,0x39d520,true},
     {0x3768d8,0x3e8ea0,true},
-    {0x3768e0,0x399ab0,true},
+    {0x3768e0,0x399ab0},
     {0x376a04,0x1044a0},
     {0x376a18,0x100cb0},
     {0x376a2c,0x11e520},
@@ -6649,7 +6649,7 @@ L_lookup_3758a4:;
             if(call.direct(0x3e8ea0,0x3768d8))return;
         L_3768d8:;
             a0 = s4;
-            if(call.direct(0x399ab0,0x3768e0))return;
+            if(call.guest(0x399ab0,0x3768e0))return;
         }
     L_3768e0:;
         at = 0x360000;
@@ -7763,6 +7763,7 @@ L_37e434:;
     call.load128(u32(sp) + 0x10, 17);
     call.load128(u32(sp), 16);
     sp = sx32(u32(sp) + 0xd0);
+    return;
     return;
 }
 

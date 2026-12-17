@@ -1,4 +1,5 @@
 #include "native_coop.h"
+#include "decomp/guest_bytes.h"
 #include "native_env.h"
 #include "native_world.h"
 #include "decomp/battle.h"
@@ -20,7 +21,7 @@ namespace coop {
 namespace {
 std::atomic<Runtime *> memory{nullptr};
 bool word(Runtime *rt,uint32_t at,uint32_t &v){
-    const auto *p=rt->memory.hostPointer(at,4);if(!p || at<0x100000 || at>0x1fffffc)return false;std::memcpy(&v,p,4);return true;}
+    const auto *p=vp2s::guestBytes(rt,at,4);if(!p || at<0x100000 || at>0x1fffffc)return false;std::memcpy(&v,p,4);return true;}
 // The scene's running battle (decomp/battle.h), 0 outside battle.
 uint32_t battle(Runtime *rt){return decomp::Battle::running(rt).at;}
 // The battle's party units in formation order (up to the first empty slot): their count.
@@ -153,9 +154,9 @@ void addWorldPart(){
     [](bozo::state::Archive &a){bozo::state::pod(a,coopWorld);},
     // A state from before the world section: the areas from guest RAM (where a co-op state kept them), then cleared there.
     [](Runtime *rt){coopWorld={};if(!rt)return;
-        if(auto *g=rt->memory.hostPointer(kGhostBase,sizeof(GhostArea))){std::memcpy(&coopWorld.ghosts,g,sizeof(GhostArea));
+        if(auto *g=vp2s::guestBytes(rt,kGhostBase,sizeof(GhostArea))){std::memcpy(&coopWorld.ghosts,g,sizeof(GhostArea));
             if(coopWorld.ghosts.magic==kGhostMagic)std::memset(g,0,sizeof(GhostArea));else coopWorld.ghosts={};}
-        if(auto *m=rt->memory.hostPointer(kMenuBase,sizeof(MenuArea))){std::memcpy(&coopWorld.menu,m,sizeof(MenuArea));
+        if(auto *m=vp2s::guestBytes(rt,kMenuBase,sizeof(MenuArea))){std::memcpy(&coopWorld.menu,m,sizeof(MenuArea));
             if(coopWorld.menu.magic==kMenuMagic)std::memset(m,0,sizeof(MenuArea));else coopWorld.menu={};}}});
 }
 namespace {
@@ -352,7 +353,7 @@ void limitGuestMenu(Runtime *rt,uint32_t campObject,int owner,int players,bozo::
     uint32_t mode=0,sub=0,row=0,action=0,display=0,config=0;
     word(rt,campObject+0xd0,mode);word(rt,campObject+0xd4,sub);word(rt,campObject+0xb0,row);word(rt,campObject+0xc8,action);
     if(!word(rt,0x35e170,display) || !word(rt,display+0x814,config) || config<0x100000 || config>=0x2000000)return;
-    uint16_t confirm=0;if(const auto *at=rt->memory.hostPointer(config+0x14,2)){std::memcpy(&confirm,at,2);confirm^=0x75fa;}
+    uint16_t confirm=0;if(const auto *at=vp2s::guestBytes(rt,config+0x14,2)){std::memcpy(&confirm,at,2);confirm^=0x75fa;}
     const int members=fieldMembers(rt);const auto owners=partyOwners(players,members);
     const auto idOf=[&](int slot){const uint32_t record=rosterRecord(rt,uint32_t(slot));return record?characterId(rt,record):0;};
     const auto mine=[&](int slot){
@@ -565,7 +566,7 @@ bool battleView(Runtime *rt,float (&view)[16]){
                      (unsigned long long)h,row(0)/row(2),row(1)/row(2),turn*57.3f,share,int(s->following),int(s->shotIsMine));
         if(VP2S_ENV("VP2S_COOP_CAM_UNITS"))for(uint32_t i=0;i<5;++i){uint32_t u;float q[3];
             if(!word(rt,b+kBattlePartyUnits+4*i,u) || u<0x100000 || u>=0x2000000)continue;
-            if(const auto *hp=rt->memory.hostPointer(u+0x150,12))std::memcpy(q,hp,12);else continue;
+            if(const auto *hp=vp2s::guestBytes(rt,u+0x150,12))std::memcpy(q,hp,12);else continue;
             const auto at=[&](const float *mm,int r){return mm[4*r]*q[0]+mm[4*r+1]*q[1]+mm[4*r+2]*q[2]+mm[4*r+3];};
             std::fprintf(stderr,"[vp2s:coop]   unit %u at %.0f %.0f %.0f: game %.2f %.2f  guest %.2f %.2f depth %.0f\n",i,q[0],q[1],q[2],
                          at(view,0)/at(view,2),at(view,1)/at(view,2),at(out,0)/at(out,2),at(out,1)/at(out,2),at(out,2));}}

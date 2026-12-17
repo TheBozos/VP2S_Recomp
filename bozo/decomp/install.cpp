@@ -28,6 +28,7 @@ void linkLeaderRoutines();
 void linkGeneralRoutines();
 void linkLiftedReaders();
 void linkLiftedStory();
+void linkLiftedMoved();
 
 namespace {
 Routine *g_routines=nullptr;
@@ -328,7 +329,7 @@ bool isDecompiled(uint32_t address){
 }
 
 void install(Runtime &rt){
-    linkFrameRoutines();linkGameDataRoutines();linkBattleRoutines();linkFieldRoutines();linkStoryRoutines();linkBattleBlockRoutines();linkLeaderRoutines();linkGeneralRoutines();linkLiftedReaders();linkLiftedStory();linkCensusProbes();
+    linkFrameRoutines();linkGameDataRoutines();linkBattleRoutines();linkFieldRoutines();linkStoryRoutines();linkBattleBlockRoutines();linkLeaderRoutines();linkGeneralRoutines();linkLiftedReaders();linkLiftedStory();linkLiftedMoved();linkCensusProbes();
     if(!g_bound.empty())return;   // once
     if(const char *env=VP2S_ENV("VP2S_DECOMP")){const std::string v=env;
         g_mode=v=="off" || v=="0"?Mode::off:v=="check"?Mode::check:Mode::on;}

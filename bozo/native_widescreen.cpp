@@ -1,4 +1,5 @@
 #include "native_widescreen.h"
+#include "decomp/guest_bytes.h"
 #include "native_sticks.h"
 #include "native_pad_icons.h"
 #include "native_frame.h"
@@ -15,10 +16,10 @@ namespace {
 std::atomic<bool> requested{false};
 std::mutex offscreenLock;std::set<uint32_t> offscreenCameras;
 uint8_t *flagByte(Runtime *rt){
-    if(!rt)return nullptr;const auto *p=rt->memory.hostPointer(0x1d3690,4);if(!p)return nullptr;
+    if(!rt)return nullptr;const auto *p=vp2s::guestBytes(rt,0x1d3690,4);if(!p)return nullptr;
     uint32_t record;std::memcpy(&record,p,4);
     if(record<0x100000 || record>=0x2000000 || (record&3))return nullptr;
-    return rt->memory.hostPointer(record+3,1);
+    return vp2s::guestBytes(rt,record+3,1);
 }
 }
 std::atomic<bool> stretched{[]{const char *v=std::getenv("VP2S_WIDESCREEN_STYLE");return v && std::string(v)=="stretched";}()};

@@ -1,4 +1,5 @@
 #include "native_camp_cheats.h"
+#include "decomp/guest_bytes.h"
 #include "native_env.h"
 #include "native_cheats.h"
 #include "native_warp.h"
@@ -15,19 +16,19 @@ namespace vp2s {
 namespace {
 bool word(Runtime *rt,uint32_t at,uint32_t &v){
     if(!rt || at<0x80000 || at>0x1fffffc || (at&3))return false;
-    const auto *p=rt->memory.hostPointer(at,4);if(!p)return false;std::memcpy(&v,p,4);return true;
+    const auto *p=vp2s::guestBytes(rt,at,4);if(!p)return false;std::memcpy(&v,p,4);return true;
 }
 uint32_t word(Runtime *rt,uint32_t at){uint32_t v=0;word(rt,at,v);return v;}
-uint16_t half(Runtime *rt,uint32_t at){uint16_t v=0;if(const auto *p=rt->memory.hostPointer(at,2))std::memcpy(&v,p,2);return v;}
-void put(Runtime *rt,uint32_t at,uint32_t v){if(auto *p=rt->memory.hostPointer(at,4))std::memcpy(p,&v,4);}
+uint16_t half(Runtime *rt,uint32_t at){uint16_t v=0;if(const auto *p=vp2s::guestBytes(rt,at,2))std::memcpy(&v,p,2);return v;}
+void put(Runtime *rt,uint32_t at,uint32_t v){if(auto *p=vp2s::guestBytes(rt,at,4))std::memcpy(p,&v,4);}
 void putFloat(Runtime *rt,uint32_t at,float f){uint32_t v;std::memcpy(&v,&f,4);put(rt,at,v);}
-void putByte(Runtime *rt,uint32_t at,uint8_t v){if(auto *p=rt->memory.hostPointer(at,1))*p=v;}
+void putByte(Runtime *rt,uint32_t at,uint8_t v){if(auto *p=vp2s::guestBytes(rt,at,1))*p=v;}
 // The camp message encoding (tools/vp2_item_names.py): letters byte - 0x1f, space 0x0e, '.' 0x19; digits are the font's
 // own codes 0x01..0x0a (the font record's +34 base, 1, as 2e8f50 maps them).
 // At most 47 characters: each string has a 0x40-byte slot.
 void putText(Runtime *rt,uint32_t at,std::string_view text){
     text=text.substr(0,47);
-    auto *p=static_cast<uint8_t *>(rt->memory.hostPointer(at,uint32_t(text.size())+1));if(!p)return;
+    auto *p=static_cast<uint8_t *>(vp2s::guestBytes(rt,at,uint32_t(text.size())+1));if(!p)return;
     for(char c:text)*p++=c==' '?0x0e:c=='.'?0x19:c=='-'?0x0b:c>='0' && c<='9'?uint8_t(c-'0'+1):uint8_t(c-0x1f);
     *p=0;
 }
@@ -38,7 +39,7 @@ void putText(Runtime *rt,uint32_t at,std::string_view text){
 constexpr uint32_t kTitle=0x82070,kListHelp=0x82240,kRowText=0x82840;   // kRowText + 0x40 * row
 void putPortData(Runtime *rt){
     static constexpr uint8_t map[9]={1,2,3,4,6,7,8,9,uint8_t(camp::kAction)};
-    if(auto *p=rt->memory.hostPointer(camp::kMap,sizeof map))std::memcpy(p,map,sizeof map);
+    if(auto *p=vp2s::guestBytes(rt,camp::kMap,sizeof map))std::memcpy(p,map,sizeof map);
     putText(rt,camp::kLabel,"Cheats");
     putText(rt,camp::kHelp,"Turn cheats on or off.");
     putText(rt,kTitle,"Cheats");
@@ -69,7 +70,7 @@ bool scrolled(Runtime *rt,uint32_t campObject){
 }
 void putSealMap(Runtime *rt,bool scroll){
     uint8_t map[9];for(unsigned k=0;k<9;++k)map[k]=uint8_t(k+1+(scroll?1:0));
-    if(auto *p=rt->memory.hostPointer(camp::kSealMapCopy,sizeof map))std::memcpy(p,map,sizeof map);
+    if(auto *p=vp2s::guestBytes(rt,camp::kSealMapCopy,sizeof map))std::memcpy(p,map,sizeof map);
     put(rt,camp::kScrolled,scroll?1:0);
 }
 uint32_t listScroll(Runtime *rt){return std::min(word(rt,camp::kListScroll),camp::entries()-camp::kRows);}
@@ -117,7 +118,7 @@ constexpr CardField kCardFields[]={{0x458,4},{0x460,4},{0x538,4},{0xabc,4},{0xac
 constexpr unsigned kCards=4;
 constexpr uint32_t kCardSave=0x82500,kCardsShown=0x82700,kCardName=0x82740;   // kCardName + 0x40 * card: a joined one's name   // kCardSave + 0x80 * card + 4 * field; kCardsShown: 1 while the page owns them
 uint32_t card(Runtime *rt,uint32_t campObject,unsigned k){return word(rt,campObject+0x64+4*k);}
-uint32_t fieldValue(Runtime *rt,uint32_t at,uint8_t size){if(size==4)return word(rt,at);const auto *p=rt->memory.hostPointer(at,1);return p?*p:0;}
+uint32_t fieldValue(Runtime *rt,uint32_t at,uint8_t size){if(size==4)return word(rt,at);const auto *p=vp2s::guestBytes(rt,at,1);return p?*p:0;}
 void setField(Runtime *rt,uint32_t at,uint8_t size,uint32_t v){if(size==4)put(rt,at,v);else putByte(rt,at,uint8_t(v));}
 // id 0: the card shown empty (past the 40).
 void showEinherjarCard(Runtime *rt,uint32_t c,int id){

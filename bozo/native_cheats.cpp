@@ -1,4 +1,5 @@
 #include "native_cheats.h"
+#include "decomp/guest_bytes.h"
 #include "decomp/battle.h"
 #include "decomp/game_data.h"
 #include "native_env.h"
@@ -165,8 +166,8 @@ NativeCheats &nativeCheats(){
     (void)fromEnvironment;return cheats;
 }
 namespace {
-bool readWord(Runtime *rt,uint32_t at,uint32_t &v){const auto *p=rt->memory.hostPointer(at,4);if(!p || at<0x100000 || at>0x1fffffc)return false;std::memcpy(&v,p,4);return true;}
-void writeWord(Runtime *rt,uint32_t at,uint32_t v){if(auto *p=rt->memory.hostPointer(at,4))std::memcpy(p,&v,4);}
+bool readWord(Runtime *rt,uint32_t at,uint32_t &v){const auto *p=vp2s::guestBytes(rt,at,4);if(!p || at<0x100000 || at>0x1fffffc)return false;std::memcpy(&v,p,4);return true;}
+void writeWord(Runtime *rt,uint32_t at,uint32_t v){if(auto *p=vp2s::guestBytes(rt,at,4))std::memcpy(p,&v,4);}
 using decomp::PartyRecord;
 // HP checksum +18 (decomp/game_data.h): what the game's HP setter writes after +10.
 uint32_t hpChecksum(uint32_t base,uint32_t maxHp,uint32_t hp,uint32_t salt){return PartyRecord::hpChecksum(base,maxHp,hp,salt);}
@@ -233,7 +234,7 @@ static void applyItems(Runtime *rt){
        !readWord(rt,inventory+4,second) || (first&0xffff)!=0 || (second&0xffff)!=1){cheats.inventoryKnown=false;return;}
     const int id=takeRequest(cheats.giveItem,-1);
     if(id>=0 && unsigned(id)<NativeCheats::kItems){
-        const auto *limit=rt->memory.hostPointer(table+uint32_t(id)*0x38+0x30,1);
+        const auto *limit=vp2s::guestBytes(rt,table+uint32_t(id)*0x38+0x30,1);
         const int count=std::clamp(cheats.giveCount.load(),0,limit && *limit?int(*limit):99);
         writeWord(rt,inventory+4u*uint32_t(id),count?(1u<<24)|(uint32_t(count)<<16)|uint32_t(id):uint32_t(id));}
     if(activeCheats().itemsAt90)
@@ -241,13 +242,13 @@ static void applyItems(Runtime *rt){
             if((i>=0x2a2 && i<=0x2a7) || i==0x2b1)continue;   // key items, as the pnach's list
             uint32_t slot=0;if(!readWord(rt,inventory+4*i,slot) || (slot&0xffff)!=i)continue;
             const int now=int((slot>>16)&0xff);if(!now)continue;   // only items held
-            const auto *limit=rt->memory.hostPointer(table+i*0x38+0x30,1);
+            const auto *limit=vp2s::guestBytes(rt,table+i*0x38+0x30,1);
             const int count=std::min(90,limit && *limit?int(*limit):99);
             if(now<count)writeWord(rt,inventory+4*i,(1u<<24)|(uint32_t(count)<<16)|i);}
     if(const int all=activeCheats().allItems;all>0){
         static std::array<uint8_t,NativeCheats::kItems> held{};
         for(unsigned i=0;i<NativeCheats::kItems;++i){
-            const auto *limit=rt->memory.hostPointer(table+i*0x38+0x30,1);if(!limit || !*limit)continue;
+            const auto *limit=vp2s::guestBytes(rt,table+i*0x38+0x30,1);if(!limit || !*limit)continue;
             const int count=std::min(all,int(*limit));uint32_t slot=0;readWord(rt,inventory+4*i,slot);
             const int now=(slot&0xffff)==i?int((slot>>16)&0xff):0;
             if(held[i]==count && now<count)std::fprintf(stderr,"[vp2s:cheats] item used: %03x (%d left)\n",i,now);
@@ -363,7 +364,7 @@ std::optional<bool> nativeCheatSiteInstruction(R5900Context *c,Runtime *rt,uint3
         uint32_t party[8];for(int64_t k=0;k<members;++k)if(!readWord(rt,ids+4*uint32_t(k),party[k]))return false;
         bool copies=false;for(int64_t k=1;k<members && !copies;++k)for(int64_t j=0;j<k;++j)if(party[j]==party[k]){copies=true;break;}
         if(!copies)return false;   // a party of different characters: the game's own count
-        const auto *p=rt->memory.hostPointer(row,4);if(!p)return false;
+        const auto *p=vp2s::guestBytes(rt,row,4);if(!p)return false;
         uint16_t who[2];std::memcpy(who,p,4);int present=0;
         for(int i=0;i<2;++i){if(i==1 && who[1]==who[0])break;for(int64_t k=0;k<members;++k)if(party[k]==who[i]){++present;break;}}
         c->r[11].ud[0]=present<2?1:0;
@@ -417,7 +418,7 @@ std::optional<bool> nativeCheatSiteInstruction(R5900Context *c,Runtime *rt,uint3
     case 0x49a6ac:setReg(c,v0,1);return true;
     case 0x49a934:{const uint32_t first=uint32_t(reg(c,s0));
         for(uint32_t k=0;k<0x44;++k){if(k==0x18 || k==0x40 || k==0x10 || k==0xf || k==0x1f)continue;
-            if(auto *p=static_cast<uint8_t *>(rt->memory.hostPointer(first+6*k,6))){p[4]=uint8_t(reg(c,v0));p[2]=uint8_t(reg(c,a2));}}
+            if(auto *p=static_cast<uint8_t *>(vp2s::guestBytes(rt,first+6*k,6))){p[4]=uint8_t(reg(c,v0));p[2]=uint8_t(reg(c,a2));}}
         return false;}
     // 3bb5c8 `move a1, t0` before 3b5290(scene, id a1, 0, a3): characters 1, 2, 4..10 become id 0, which 3b5290 leaves at
     // once (its blez a1), as the pnach's cave skips the call.
@@ -439,7 +440,7 @@ namespace party {
 uint32_t rosterBase(Runtime *rt){return decomp::PartyRecord::rosterBase(rt);}
 int rosterId(Runtime *rt,uint32_t record){return std::max(decomp::PartyRecord(rt,record).id(),0);}
 static void swapRecords(Runtime *rt,uint32_t a,uint32_t b){
-    auto *x=rt->memory.hostPointer(a,kRecordSize);auto *y=rt->memory.hostPointer(b,kRecordSize);
+    auto *x=vp2s::guestBytes(rt,a,kRecordSize);auto *y=vp2s::guestBytes(rt,b,kRecordSize);
     if(!x || !y || a==b)return;
     std::array<uint8_t,kRecordSize> t;std::memcpy(t.data(),x,kRecordSize);std::memcpy(x,y,kRecordSize);std::memcpy(y,t.data(),kRecordSize);
 }
@@ -451,7 +452,7 @@ int copyRosterMember(Runtime *rt,unsigned from,int slot){
     int free=-1;for(unsigned k=0;k<NativeCheats::kRoster;++k)if(!rosterId(rt,base+k*kRecordSize)){free=int(k);break;}
     if(free<0)return -1;
     const uint32_t copy=base+uint32_t(free)*kRecordSize;
-    std::memcpy(rt->memory.hostPointer(copy,kRecordSize),rt->memory.hostPointer(source,kRecordSize),kRecordSize);
+    std::memcpy(vp2s::guestBytes(rt,copy,kRecordSize),vp2s::guestBytes(rt,source,kRecordSize),kRecordSize);
     // Into a party slot: the record there goes where the copy was, as the Configure page swaps them.
     int at=free;
     if(slot>=0 && slot<free){swapRecords(rt,base+uint32_t(slot)*kRecordSize,copy);at=slot;}
@@ -470,12 +471,12 @@ unsigned removeRosterCopies(Runtime *rt){
         if(!copy){++k;continue;}
         std::array<uint8_t,kRecordSize> empty;bool found=false;
         for(unsigned e=0;e<NativeCheats::kRoster && !found;++e)
-            if(!rosterId(rt,base+e*kRecordSize)){std::memcpy(empty.data(),rt->memory.hostPointer(base+e*kRecordSize,kRecordSize),kRecordSize);found=true;}
-        if(!found){std::memcpy(empty.data(),rt->memory.hostPointer(base+k*kRecordSize,kRecordSize),kRecordSize);
+            if(!rosterId(rt,base+e*kRecordSize)){std::memcpy(empty.data(),vp2s::guestBytes(rt,base+e*kRecordSize,kRecordSize),kRecordSize);found=true;}
+        if(!found){std::memcpy(empty.data(),vp2s::guestBytes(rt,base+k*kRecordSize,kRecordSize),kRecordSize);
             uint32_t salt;std::memcpy(&salt,empty.data()+0x1c,4);const uint16_t raw=uint16_t((salt&0x7fff)^kIdSaltKey^kIdKey);std::memcpy(empty.data(),&raw,2);}
-        auto *at=rt->memory.hostPointer(base+k*kRecordSize,kRecordSize*(NativeCheats::kRoster-k));
+        auto *at=vp2s::guestBytes(rt,base+k*kRecordSize,kRecordSize*(NativeCheats::kRoster-k));
         std::memmove(at,at+kRecordSize,size_t(kRecordSize)*(NativeCheats::kRoster-k-1));
-        std::memcpy(rt->memory.hostPointer(base+(NativeCheats::kRoster-1)*kRecordSize,kRecordSize),empty.data(),kRecordSize);
+        std::memcpy(vp2s::guestBytes(rt,base+(NativeCheats::kRoster-1)*kRecordSize,kRecordSize),empty.data(),kRecordSize);
         std::fprintf(stderr,"[vp2s:cheats] party copy removed: %s (record %u)\n",characterName(id),k);
         ++removed;
     }
@@ -521,7 +522,7 @@ static void weakenEnemies(Runtime *rt,uint32_t target){
     for(unsigned i=0;i<8;++i){
         uint32_t unit,record,base,maxHp,hp,check,salt;
         if(!readWord(rt,table+0x44+4*i,unit) || !unit || !readWord(rt,unit+party::kUnitRecord,record))continue;
-        const auto *kind=rt->memory.hostPointer(record+0x5a,1);const auto *flags=rt->memory.hostPointer(record+0x62,2);
+        const auto *kind=vp2s::guestBytes(rt,record+0x5a,1);const auto *flags=vp2s::guestBytes(rt,record+0x62,2);
         if(!kind || !flags || record<0x100000 || ((*kind^party::kKindKey)&3)!=2)continue;
         if(!readWord(rt,record+0x8,base) || !readWord(rt,record+0xc,maxHp) || !readWord(rt,record+0x10,hp) || !readWord(rt,record+0x18,check) || !readWord(rt,record+0x1c,salt))continue;
         if(hpChecksum(base,maxHp,hp,salt)!=check)continue;
@@ -531,7 +532,7 @@ static void weakenEnemies(Runtime *rt,uint32_t target){
         uint32_t exp,flagsCheck,extra;uint16_t raw;std::memcpy(&raw,flags,2);
         if(!readWord(rt,record+4,exp) || !readWord(rt,record+0x14,flagsCheck) || !readWord(rt,record+0x30,extra) || (salt^(exp^(uint32_t(raw)+extra)))!=flagsCheck)continue;
         const uint16_t fallen=uint16_t(((raw^party::kFlagsKey)|0x20)^party::kFlagsKey);
-        auto *writable=rt->memory.hostPointer(record+0x62,2);std::memcpy(writable,&fallen,2);writeWord(rt,record+0x14,salt^(exp^(uint32_t(fallen)+extra)));
+        auto *writable=vp2s::guestBytes(rt,record+0x62,2);std::memcpy(writable,&fallen,2);writeWord(rt,record+0x14,salt^(exp^(uint32_t(fallen)+extra)));
     }
 }
 // Soul Crush gauge floor (tests): Soul Crush opens ("Damnation") when a hit takes the gauge to 100 and each Soul Crush
@@ -542,11 +543,11 @@ static void raiseSoulCrush(Runtime *rt,uint32_t points){
     // its Soul Crush data loaded with it): every item is marked (only weapons are read), before battles start.
     uint32_t table;
     if(readWord(rt,party::kItemTable,table) && table>=0x100000 && table<0x2000000-0x2ef*0x38)
-        for(uint32_t id=0;id<0x2ef;++id)if(auto *e=rt->memory.hostPointer(table+id*0x38,0x38))e[0x2f]|=0x80;
+        for(uint32_t id=0;id<0x2ef;++id)if(auto *e=vp2s::guestBytes(rt,table+id*0x38,0x38))e[0x2f]|=0x80;
     const auto slot=battleSlot(rt);uint32_t owner,base;
     if(!slot)return;
     if(!readWord(rt,party::kSoulCrushOwner,owner) || !readWord(rt,owner+0x68,base) || base+0xfa!=slot+party::kSoulCrushGauge)return;
-    auto *gauge=rt->memory.hostPointer(base+0xfa,2);auto *check=rt->memory.hostPointer(owner+0x20,2);const auto *salt=rt->memory.hostPointer(owner+0x56,2);
+    auto *gauge=vp2s::guestBytes(rt,base+0xfa,2);auto *check=vp2s::guestBytes(rt,owner+0x20,2);const auto *salt=vp2s::guestBytes(rt,owner+0x56,2);
     if(!gauge || !check || !salt)return;
     uint16_t raw,stored,s;std::memcpy(&raw,gauge,2);std::memcpy(&stored,check,2);std::memcpy(&s,salt,2);
     const uint32_t floor=points*party::kSoulCrushPerPoint,now=uint16_t(raw^party::kSoulCrushKey);
@@ -574,7 +575,7 @@ static void applyWeaponMods(Runtime *rt){
     if(!readWord(rt,party::kItemTable,table) || table!=0x314c00)return;   // the item table not loaded (or another layout)
     const bool on=activeCheats().weaponMods;
     if(on==applied && !on)return;
-    for(size_t i=0;i<std::size(kPokes);++i){auto *p=static_cast<uint8_t *>(rt->memory.hostPointer(kPokes[i].at,kPokes[i].size));if(!p)continue;
+    for(size_t i=0;i<std::size(kPokes);++i){auto *p=static_cast<uint8_t *>(vp2s::guestBytes(rt,kPokes[i].at,kPokes[i].size));if(!p)continue;
         uint32_t now=0;std::memcpy(&now,p,kPokes[i].size);
         if(on && !applied)kept[i]=now;
         const uint32_t want=on?kPokes[i].value:kept[i];std::memcpy(p,&want,kPokes[i].size);}
@@ -584,7 +585,7 @@ static void applyWeaponMods(Runtime *rt){
 // dfff, active low) sets the leader's vertical speed ([48e1e8] + 2c4) to -8.38, as the pnach's code 6 does.
 static void applyFloat(Runtime *rt){
     if(!activeCheats().floatCircle)return;
-    uint32_t code,leader;const auto *pad=rt->memory.hostPointer(0x1ca1dc,2);
+    uint32_t code,leader;const auto *pad=vp2s::guestBytes(rt,0x1ca1dc,2);
     if(!pad || !readWord(rt,0x41cb1c,code) || code!=0x02a0202d)return;
     uint16_t held;std::memcpy(&held,pad,2);
     if(held!=0xdfff || !readWord(rt,0x48e1e8,leader) || leader<0x100000 || leader>=0x2000000-0x2c8)return;
@@ -600,7 +601,7 @@ void applyNativeCheats(Runtime *rt){
     static const bool traceFlags=VP2S_ENV("VP2S_BOZO_TRACE_PARTY_FLAGS")!=nullptr;
     if(traceFlags)if(const auto slot=battleSlot(rt)){static uint64_t frame=0;++frame;static std::array<uint32_t,4> last{};
         for(unsigned i=0;i<4;++i){uint32_t record,hp=0;if(!readWord(rt,slot+party::kPartySlots+4*i,record) || record<0x100000 || record>=0x2000000)continue;
-            const auto *flags=rt->memory.hostPointer(record+0x62,2);if(!flags)continue;uint16_t f;std::memcpy(&f,flags,2);f^=party::kFlagsKey;readWord(rt,record+0x10,hp);
+            const auto *flags=vp2s::guestBytes(rt,record+0x62,2);if(!flags)continue;uint16_t f;std::memcpy(&f,flags,2);f^=party::kFlagsKey;readWord(rt,record+0x10,hp);
             const uint32_t key=(uint32_t(f)<<16)^(hp^party::kHpKey);
             if(key!=last[i]){last[i]=key;std::fprintf(stderr,"[vp2s:party] update %llu member %u record %x flags %04x hp %u\n",(unsigned long long)frame,i,record,f,hp^party::kHpKey);}}}
     if(const int gauge=activeCheats().soulCrush;gauge>=0)raiseSoulCrush(rt,uint32_t(gauge));

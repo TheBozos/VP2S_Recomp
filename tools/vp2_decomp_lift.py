@@ -375,6 +375,13 @@ def parse(lines, address, end, read_word=None):
             nodes.append(CallNode(tr(delay) if delay.strip() else '', 0, int(site, 16), False, int(cycles),
                                   tr(register)))
             continue
+        # A run on into (or a call of) an empty method, the recompiler's name for a function that only returns
+        # (`jr ra`): the same as returning here.
+        if (m := re.match(r'^(\s*.*?)\s*vp2_\w+?_empty_method_[0-9a-f]+_0x[0-9a-f]+\(rdram, ctx, rt\);(?: return;)?\s*$', line)):
+            if m[1].strip():
+                nodes.append(Stmt(tr(m[1])))
+            nodes.append(Return(''))
+            continue
         if (m := RETURN.match(line)):
             nodes.append(Return(tr(m[1]) if m[1].strip() else ''))
             continue

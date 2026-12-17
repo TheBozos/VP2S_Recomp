@@ -2100,6 +2100,7 @@ L_3a8128:;
     call.load128(u32(sp) + 0x10, 16);
     sp = sx32(u32(sp) + 0xe0);
     return;
+    return;
 }
 
 namespace {

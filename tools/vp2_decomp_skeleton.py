@@ -13,7 +13,7 @@ import re
 import sys
 from pathlib import Path
 
-HEADER = re.compile(r'^// FUN_[0-9a-f]+ \[0x([0-9a-f]+), 0x([0-9a-f]+)\)')
+HEADER = re.compile(r'^// (?:FUN|linked_entry)_[0-9a-f]+ \[0x([0-9a-f]+), 0x([0-9a-f]+)\)')
 CALL = re.compile(r'^(\s*)BZ_D\(31\) = 0x([0-9a-f]+)ull;(.*?)\s*if \(bozo::checkpoint\(rdram, ctx, rt, (\d+), (0x[0-9a-f]+u|BZ_W\(\d+\))\)\) return; '
                   r'(bozo_call_indirect\(rdram, ctx, rt, (?:0x[0-9a-f]+u|BZ_W\(\d+\))\)|vp2_\w+\(rdram, ctx, rt\)); '
                   r'if \(BOZO_UNLIKELY\(ctx->pc != 0x([0-9a-f]+)u \|\| ctx->leaving\)\) return;(.*)$')

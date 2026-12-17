@@ -1,0 +1,35 @@
+# Accessors of the records moved out of guest RAM (bozo/decomp/moved.h) that the block readers' list does not hold:
+# functions that reach a record through a kept pointer or are handed a pointer into one (docs/DECOMP_PLAN.md, "Block 4
+# and block 5"). An override work list (tools/vp2_bozo.py), lifted into lifted_moved.cpp.
+#
+# Block 4: handed the block by lifted 375870 (399ab0), and the generic list routines under it (a list inside the block).
+mod003 0x399ab0
+mod001 0x2bfce0
+mod001 0x2c00a0
+#
+# Block 5, the battle record:
+# The battle record's accessors that reach it through a kept pointer, not by id (docs/DECOMP_PLAN.md, "Block
+# 5"): [0x36d880] +68 is an object whose +14c keeps block 5 + 4; they read its +188.
+# tools/vp2_decomp_static_refs.py --via 36d880:68:14c (3bf5d0 is already in story_accessors.txt).
+mod027 0x362e00
+mod028 0x3abfe0
+mod028 0x3ae2f0
+mod028 0x3b65b0
+mod028 0x3b6b40
+mod028 0x3ba7a0
+mod028 0x3c1120
+mod028 0x3c9560
+mod028 0x3d28f0
+mod028 0x432fb0
+mod033 0x515020
+mod034 0x514b30
+mod042 0x51b5d0
+mod155 0x535680
+# Small getters and setters (the generated code's linked entries) the readers call with a pointer into the block.
+mod001 0x30c7f0
+mod001 0x30c840
+mod001 0x30c890
+mod001 0x30c8c0
+mod001 0x30c8e0
+mod001 0x30c960
+mod001 0x30c9a0

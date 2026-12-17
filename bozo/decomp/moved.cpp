@@ -19,7 +19,7 @@ namespace vp2s::decomp::moved {
 namespace {
 
 // Each record's block id in the game-data table (blockWithId) and its native storage.
-constexpr uint32_t kIds[kMax]={kStoryBlock};
+constexpr uint32_t kIds[kMax]={kStoryBlock,4,5};
 std::vector<uint8_t> g_storage[kMax];
 bool g_on=false;
 // Guest calls made with an argument pointing into a moved record, by callee (other than the memory libraries): the

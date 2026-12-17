@@ -408,6 +408,8 @@ of the file. Two shapes it used to refuse are lifted since 2026-12-17:
   an `sltiu` bound, the base from its `lui` + `addiu`): the table is read from the module image, every target must be
   inside the function, and the jump becomes the original's checkpoint then `switch(target)` over the targets' labels
   (abort on any other value). Every target is a resume site; `vp2_decomp_sites.py` expects them the same way;
+- **an empty method** (the recompiler's name for a function that only returns) run on into or called at the end: a
+  return;
 - **recursion**: the generated body marks a call of itself (`recursed`) and jumps on the thread on the way out; a
   lifted routine calls itself through the table like any callee and returns through its Call, so both marks go.
 VU0 microprogram calls (`bozo_vu0_callms`) are kept as generated.
@@ -482,6 +484,9 @@ address stays as its **handle** (code still computes addresses from it, and othe
 - Every decompiled access goes through `Call::load` / `store` / `save128` / `load128` / `loadQuad` / `storeQuad`
   (routine.h, the lifter writes nothing else) and the views' `load` / `store` / `loadWord` (guest.h, port code too):
   each asks `moved::at` first.
+- Port code that reads or writes game data by address (cheats, camp cheats, co-op, widescreen, the general record's
+  view) uses `vp2s::guestBytes(rt, address, n)` (decomp/guest_bytes.h): the native bytes inside a moved record,
+  guest RAM elsewhere. `Runtime::memory.hostPointer` there would see the poisoned copy.
 - A call from decompiled code into guest code with an argument register (a0-a3, t0-t3) pointing into a moved record
   puts the record back in guest RAM for the call and takes it back after (`GuestCallScope`): the memory libraries
   (memcpy 132c88, memset 132e40: the card load copies the save into the blocks with them) run as they did, with
@@ -510,6 +515,21 @@ The story block (block 3) is the first record moved (2026-12-17). Checks:
 - New Game from the title (pad script, 6000 frames, an empty scratch card): RAM in place equal to the no-move run;
 - a card save at the inn save point (state dup/inn4.state, save menu, slot 2, Yes): the card files byte-identical with
   and without the move, RAM in place equal, no guest call with a moved pointer.
+
+#### Block 4 and block 5 (2026-12-17)
+
+**Block 4** (0xdd0 bytes, 0x690b60 in the bench states; neither card routine touches it: runtime only). Readers by id:
+the census's 6 (mod003 375870, 3a0b90, 3d6310, 3d71d0, 4256d0, 4276d0), all lifted. The watch over the 8 scenes: 61
+accesses; besides decompiled code only mod001 2bfce0 / 2c00a0 (a generic list: a0 is a list inside the block) and
+mod003 399ab0, all called from lifted 375870 with a pointer into the block, so under the guest-call scope.
+
+**Block 5, the battle record** (0x1230 bytes, 0x68d050). Readers by id: 26, all lifted. A kept pointer one level deeper
+than the story block's: [0x36d880] +68 is an object whose **+14c keeps block 5 + 4**, and 15 functions read its +188
+through it (`--via 36d880:68:14c`): mod027 362e00, mod028 3abfe0, 3ae2f0, 3b65b0, 3b6b40, 3ba7a0, 3bf5d0 (already
+lifted), 3c1120, 3c9560, 3d28f0, 432fb0, mod033 515020, mod034 514b30, mod042 51b5d0, mod155 535680. The watch adds
+three getters / setters the generated code has as linked entries (`// linked_entry_...`, which the tools now read like
+`// FUN_` headers): mod001 30c890, 30c8c0, 30c9a0. Their list: `bozo/decomp/moved_accessors.txt` (an override
+work list, one section per moved record), lifted into `lifted_moved.cpp` (nothing by hand).
 
 ### Ported (2026-12-17)
 

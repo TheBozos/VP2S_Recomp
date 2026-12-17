@@ -29,9 +29,10 @@ struct Record {
     uint32_t home=0,size=0;   // guest address (physical) and size; home 0: not moved now
     uint8_t *bytes=nullptr;   // size bytes, native
 };
-// The records that can move (one today: the story block). Fixed storage: at() is on every decompiled access.
-constexpr unsigned kMax=1;
-inline Record g_records[kMax]={{"story"}};
+// The records that can move: the story block (3), block 4, the battle record (5). Fixed storage: at() is on every
+// decompiled access.
+constexpr unsigned kMax=3;
+inline Record g_records[kMax]={{"story"},{"block 4"},{"battle record"}};
 inline bool g_any=false;
 
 // The native bytes behind guest [address, address + n), or nullptr when that range is in guest RAM. A range across a

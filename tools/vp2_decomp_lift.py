@@ -27,7 +27,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from vp2_decomp_skeleton import body_lines, guard_place  # noqa: E402
+from vp2_decomp_skeleton import body_lines, guard_place, image_word  # noqa: E402
 
 REPO = Path(__file__).resolve().parent.parent
 NAMES = ['zero', 'at', 'v0', 'v1', 'a0', 'a1', 'a2', 'a3', 't0', 't1', 't2', 't3', 't4', 't5', 't6', 't7',
@@ -46,6 +46,9 @@ BRANCH = re.compile(r'^\s*\{ const bool c = ([^;]*); (.*?)\s*if \(c\) \{ (?:' + 
 GOTO = re.compile(r'^\s*(.*?)\s*(?:' + CHECK + r')?goto L_([0-9a-f]+);\s*(?://.*)?$')
 LABEL = re.compile(r'^L_([0-9a-f]+):;')
 FALLTHROUGH = re.compile(r'^\s*(?:bozo_call_indirect\(rdram, ctx, rt, 0x[0-9a-f]+u\)|vp2_\w+\(rdram, ctx, rt\));\s*$')
+JUMP_REGISTER = re.compile(r'^\s*\{ const uint32_t target = (BZ_W\(\d+\));(.*?)\s*if \(bozo::checkpoint\(rdram, ctx, rt, (\d+), target\)\) return; '
+                           r'if \(bozo_jump\(rdram, ctx, rt, target\)\) return; if \(target == entryRa\) \{ ctx->pc = target; return; \} '
+                           r'bozo_call_indirect\(rdram, ctx, rt, target\); return; \}\s*$')
 UNKNOWN = re.compile(r'bozo_(tail_call|jump|leave|syscall|break|eret|unimplemented)\(|bozo_call_indirect|ctx->pc =|\brecursed\b')
 
 
@@ -122,8 +125,55 @@ class Loop(Node):
 class Switch(Node):
     kind = 'switch'
 
-    def __init__(self, text, targets):
-        self.text, self.targets = text, targets
+    def __init__(self, text, targets, check=None):
+        self.text, self.targets, self.check = text, targets, check   # check: a table jump's checkpoint (its sites)
+
+
+def jump_table(lines, at, read_word, address, end):
+    """The targets of the jump through a register at lines[at] (`jr` over a table the recompiler left unresolved):
+    lw r,(r) after addu r,r,base after sll r,r,2, under an sltiu bound; base from its lui + addiu. None unless every
+    piece is there and every target is inside the function."""
+    reg = re.match(r'^\s*\{ const uint32_t target = BZ_W\((\d+)\);', lines[at])[1]
+    k = at - 1
+    want = [rf'^\s*BZ_D\({reg}\) = bozo::sx32\(bozo::load<uint32_t>\(rdram, ctx, rt, BZ_W\({reg}\)\)\);\s*$',
+            rf'^\s*BZ_D\({reg}\) = bozo::sx32\(BZ_W\((\d+)\) \+ BZ_W\((\d+)\)\);\s*$',
+            rf'^\s*BZ_D\({reg}\) = bozo::sx32\(BZ_W\({reg}\) << 2\);\s*$']
+    got = []
+    for w in want:
+        m = re.match(w, lines[k]) if k >= 0 else None
+        if not m:
+            return None
+        got.append(m)
+        k -= 1
+    a, b = got[1][1], got[1][2]
+    base_reg = b if a == reg else a if b == reg else None
+    if base_reg is None:
+        return None
+    count = None
+    for j in range(k, max(k - 6, -1), -1):
+        if (m := re.match(r'^\s*BZ_D\(\d+\) = BZ_D\(\d+\) < 0x([0-9a-f]+)ull \? 1u : 0u;\s*$', lines[j])):
+            count = int(m[1], 16)
+            break
+    if not count or count > 512:
+        return None
+    low = high = None
+    for j in range(k, -1, -1):
+        line = lines[j]
+        if not re.search(rf'BZ_D\({base_reg}\) =', line):
+            continue
+        if low is None and (m := re.match(rf'^\s*BZ_D\({base_reg}\) = bozo::sx32\(BZ_W\({base_reg}\) \+ 0x([0-9a-f]+)u\);\s*$', line)):
+            low = int(m[1], 16)
+            continue
+        if low is not None and (m := re.match(rf'^\s*BZ_D\({base_reg}\) = 0x([0-9a-f]+)ull;\s*$', line)):
+            high = int(m[1], 16)
+        break
+    if low is None or high is None:
+        return None
+    base = (high + low) & 0xffffffff
+    targets = [read_word(base + 4 * i) for i in range(count)]
+    if any(t is None or not address <= t < end for t in targets):
+        return None
+    return base, targets
 
 
 # --- expressions -------------------------------------------------------------------------------------------------
@@ -287,7 +337,7 @@ def evaluate(expr, known):
 
 # --- parsing -----------------------------------------------------------------------------------------------------
 
-def parse(lines, address, end):
+def parse(lines, address, end, read_word=None):
     i = next(k for k, l in enumerate(lines) if 'BOZO_UNLIKELY(entry != 0)' in l)
     depth = 0
     for k in range(i + 1, len(lines)):
@@ -299,7 +349,12 @@ def parse(lines, address, end):
     def check(m_cycles, m_pc):
         return (int(m_cycles), int(m_pc, 16)) if m_pc else None
 
-    for line in lines[k + 1:-1]:
+    for index in range(k + 1, len(lines) - 1):
+        # Recursion: the generated body marks a call of itself and, on the way out, jumps on the thread when it was
+        # entered so. A lifted routine calls itself through the table like any callee and returns through its Call:
+        # both marks go.
+        line = lines[index] = re.sub(r' recursed = true;|if \(recursed && target != 0x[0-9a-f]+u && '
+                                     r'bozo_jump\(rdram, ctx, rt, target\)\) return; ', '', lines[index])
         if not line.strip() or re.match(r'^\s*if \(!bozo_native_instruction\(rdram, ctx, rt, 0x[0-9a-f]+u\)\) \{\s*\}\s*// [0-9a-f]+: nop', line) is None and re.match(r'^\s*//', line):
             continue
         if (m := LABEL.match(line.strip())):
@@ -330,6 +385,17 @@ def parse(lines, address, end):
             cond, delay, cycles, ckpc, target = m.groups()
             nodes.append(Branch(tr(cond), tr(delay) if delay.strip() else '', int(target, 16), check(cycles, ckpc)))
             continue
+        if read_word and (m := JUMP_REGISTER.match(line)):
+            table = jump_table(lines, index, read_word, address, end)
+            if table:
+                base, targets = table
+                delay = tr(m[2]) if m[2].strip() else ''
+                cases = ' '.join(f'case 0x{t:x}:goto L_{t:x};' for t in sorted(set(targets)))
+                text = (f'{{const uint32_t target={tr(m[1])}; {delay + " " if delay else ""}'
+                        f'if(call.checkpoint({m[3]},target)){{call.left=true;return;}}   // the table at 0x{base:x}\n'
+                        f'    switch(target){{{cases} default:std::abort();}}}}')
+                nodes.append(Switch(text, sorted(set(targets)), (int(m[3]), 0)))
+                continue
         if 'switch (target)' in line:
             targets = [int(t, 16) for t in re.findall(r'goto L_([0-9a-f]+);', line)]
             nodes.append(Switch(tr(line), targets))
@@ -754,7 +820,8 @@ def lift(generated, module, address, symbol, guard, names, decomp=None, guard_at
     # (the work lists) is called through the table, which the draft must do too (a direct call skips the override).
     tree = decomp if decomp and (decomp / module).is_dir() else generated
     lines, end = body_lines(tree, module, address)
-    nodes, unknown = parse(lines, address, end)
+    images = generated.parent / 'images'
+    nodes, unknown = parse(lines, address, end, lambda a: image_word(images, module, a))
     for n in nodes:
         for field in ('delay', 'text'):
             if re.search(r'\brecursed\b', getattr(n, field, '') or ''):
@@ -772,6 +839,8 @@ def lift(generated, module, address, symbol, guard, names, decomp=None, guard_at
                 sites.extend((s, t, False) for s, t in zip(n.sites, LOOKUP))
             elif n.kind in ('branch', 'goto') and n.check and address <= n.check[1] < end:
                 sites.append((n.check[1], 0, False))
+            elif n.kind == 'switch' and n.check:
+                sites.extend((t, 0, False) for t in n.targets)   # a table jump may yield and resume at any target
     collect(nodes)
     seen, unique = set(), []
     for s in sites:

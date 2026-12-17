@@ -403,7 +403,13 @@ rewrites a generated function statement for statement into a draft that compiles
 - the frame: the site table, the resume switch, the guard word (or `VP2S_ROUTINE(..., leaf, ...)` with no site).
 
 What it does not lift is kept as `LIFT_UNKNOWN(...)`, which does not compile; with `--list` such a routine is left out
-of the file. Today: a jump through a register (jr) and a recursive function (the generated code's `recursed` flag).
+of the file. Two shapes it used to refuse are lifted since 2026-12-17:
+- **a jump through a table** the recompiler left unresolved (`lw r,(r)` after `addu r,r,base` after `sll r,r,2`, under
+  an `sltiu` bound, the base from its `lui` + `addiu`): the table is read from the module image, every target must be
+  inside the function, and the jump becomes the original's checkpoint then `switch(target)` over the targets' labels
+  (abort on any other value). Every target is a resume site; `vp2_decomp_sites.py` expects them the same way;
+- **recursion**: the generated body marks a call of itself (`recursed`) and jumps on the thread on the way out; a
+  lifted routine calls itself through the table like any callee and returns through its Call, so both marks go.
 VU0 microprogram calls (`bozo_vu0_callms`) are kept as generated.
 
 `bozo/decomp/lifted_readers.cpp` is the work list's readers not yet written by hand, lifted (`--list
@@ -455,8 +461,8 @@ are the next chunk's header (the allocator, main 117f00 / 118230, walks them).
 
 Block 3, 0x5530 bytes (0x687b00 in the bench states).
 
-- Readers by id: the work list's 69 (block 3): 56 lifted, 3 hand-ported, the rest not reached; two not lifted yet
-  (mod003 3d71d0: a jump through a register; mod023 498b20: recursive).
+- Readers by id: the work list's 69 (block 3): 58 lifted, 3 hand-ported, the rest not reached
+  (mod003 3d71d0, a jump table, and mod023 498b20, recursive, lifted since the lifter takes both).
 - A kept pointer: mod027 36b0e0 (lifted) stores the block at **battle system ([0x36d880]) +f4** (and block 5 + 4 at
   +14c). Through it (`--via 36d880:f4`): mod028 3beef0 and 430ad0 (lifted), and **still recompiled** mod028 3a62e0,
   3b8150, 3bf5d0, 4f6c30 and mod036 51ae20 (the first three are reached in the battle scenes).
@@ -501,7 +507,9 @@ The story block (block 3) is the first record moved (2026-12-17). Checks:
   memcpy): RAM in place equal to the same route without the move (`VP2S_DECOMP_NO_MOVE=1`);
 - a state saved with the move at map 79 frame 61200 loads with the move and with `VP2S_DECOMP=off`: both end on the
   straight run's RAM.
-Not checked yet: New Game (the block made and filled at the game's start), a card save (mod016 49b210).
+- New Game from the title (pad script, 6000 frames, an empty scratch card): RAM in place equal to the no-move run;
+- a card save at the inn save point (state dup/inn4.state, save menu, slot 2, Yes): the card files byte-identical with
+  and without the move, RAM in place equal, no guest call with a moved pointer.
 
 ### Ported (2026-12-17)
 

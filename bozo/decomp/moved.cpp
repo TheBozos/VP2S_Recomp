@@ -128,7 +128,11 @@ void install(Runtime &rt,bool on){
     // a run without it (VP2S_DECOMP=off, VP2S_DECOMP_NO_MOVE) by putting the bytes back at their home.
     world::add({"moved-records",
         [runtime](bozo::state::Archive &a){
-            for(unsigned i=0;i<kMax;++i){
+            // The record count first: a state from a build that moves fewer records loads (the rest stay in RAM).
+            uint32_t count=kMax;bozo::state::io(a,count);
+            if(count>kMax){std::fprintf(stderr,"[vp2s:decomp] moved-records: %u records in the state, %u here\n",count,kMax);std::abort();}
+            if(a.loading())for(Record &r:g_records)r.home=0;
+            for(unsigned i=0;i<count;++i){
                 Record &r=g_records[i];
                 uint32_t home=r.home,size=r.size;
                 bozo::state::io(a,home);bozo::state::io(a,size);

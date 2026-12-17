@@ -14,6 +14,10 @@ import re
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).parent))
+from vp2_decomp_lift import JUMP_REGISTER, jump_table  # noqa: E402
+from vp2_decomp_skeleton import image_word  # noqa: E402
+
 ROUTINE = re.compile(r'VP2S_RESUMABLE(?:_GUARD_AT)?\((0x[0-9a-fA-F]+),"[^"]*",(?:0x[0-9a-fA-F]+,)?(0x[0-9a-fA-F]+|0)u?,(\w+)\)')
 SITE = re.compile(r'\{(0x[0-9a-fA-F]+),(0x[0-9a-fA-F]+|0)(?:,(true|false))?\}')
 
@@ -39,9 +43,15 @@ def generated_body(paths, address):
         yield path, text[m.start():end], (int(rng[1], 16), int(rng[2], 16)) if rng else None
 
 
-def expected_sites(body, span, direct):
+def expected_sites(body, span, direct, read_word=None):
     sites = {}
-    for line in body.splitlines():
+    lines = body.splitlines()
+    for index, line in enumerate(lines):
+        # A jump through a table (vp2_decomp_lift.jump_table): the thread may run on from any of its targets.
+        if read_word and span and JUMP_REGISTER.match(line):
+            table = jump_table(lines, index, read_word, span[0], span[1])
+            if table:
+                sites.update((t, 0) for t in table[1])
         ra = re.search(r'BZ_D\(31\) = 0x([0-9a-f]+)ull;', line)
         if ra and 'checkpoint' in line:
             call = re.search(r'checkpoint\(rdram, ctx, rt, 8, (0x[0-9a-f]+u|target)\)', line)
@@ -87,7 +97,9 @@ def main():
             problems = None
             for gpath, body, span in match:
                 direct = set()
-                expected = expected_sites(body, span, direct)
+                module = gpath.parent.name
+                expected = expected_sites(body, span, direct,
+                                          lambda a, module=module: image_word(generated.parent / 'images', module, a))
                 if expected == declared and direct == declared_direct:
                     problems = []
                     break

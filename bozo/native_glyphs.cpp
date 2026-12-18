@@ -1,3 +1,4 @@
+#include "decomp/guest_bytes.h"
 #include "native_glyphs.h"
 #include "native_picture_source.h"
 #include "native_env.h"
@@ -18,7 +19,7 @@ std::atomic<uint64_t> serial{1};
 uint32_t word(Runtime *rt,uint32_t address){
     address=NativeAssets::address(address);
     if(!rt || address<0x100000 || address>0x2000000-4)throw std::runtime_error("native glyph metadata outside EE RAM");
-    uint32_t result;std::memcpy(&result,rt->memory.hostPointer(address,4),4);return result;
+    uint32_t result;std::memcpy(&result,guestBytes(rt,address,4),4);return result;
 }
 uint32_t cellSize(uint32_t n){uint32_t result=1;while(result<n)result*=2;return result;}
 }
@@ -96,14 +97,14 @@ std::shared_ptr<const NativeGlyphFont> NativeGlyphs::convert(Runtime *rt,uint32_
     if(!colours)throw std::runtime_error("native glyph palette unavailable for a font converted in RAM");
     // The mcps header as tools/vp2_glyphs.py reads it: +20 size, +30 pixels, count, -, stride, line height, width,
     // height, border; 4-bit glyphs, palette parts 1 and 2 (entries 16.. and 32..).
-    const auto *head=rt->memory.hostPointer(NativeAssets::address(base),0x80);
+    const auto *head=guestBytes(rt,NativeAssets::address(base),0x80);
     if(!head || std::memcmp(head,"mcps2lib",8))throw std::runtime_error("native glyph font in RAM is not an mcps bundle");
     uint32_t size,h[8];std::memcpy(&size,head+0x20,4);std::memcpy(h,head+0x30,sizeof(h));
     const uint32_t offset=h[0],count=h[1],stride=h[3],lineHeight=h[4],width=h[5],height=h[6],border=h[7];
     if(!(width && width<=256 && height && height<=256 && count && count<=16384 && lineHeight && lineHeight<=height && border<=16 &&
          stride>=(width*height+1)/2 && offset>=0x80 && uint64_t(offset)+uint64_t(count)*stride<=size && size<=0x400000))
         throw std::runtime_error("native glyph font in RAM has invalid metrics");
-    const auto *data=rt->memory.hostPointer(NativeAssets::address(base),size);
+    const auto *data=guestBytes(rt,NativeAssets::address(base),size);
     if(!data)throw std::runtime_error("native glyph font in RAM outside EE RAM");
     auto font=std::make_shared<NativeGlyphFont>();font->width=width;font->height=height;font->count=count;font->stride=stride;
     font->cellWidth=cellSize(width);font->cellHeight=cellSize(height);font->border=border;font->lineHeight=lineHeight;
@@ -122,7 +123,7 @@ std::shared_ptr<const NativeGlyphFont> NativeGlyphs::restore(Runtime *rt,const N
     for(const auto &[begin,end,origin]:assets->held()){
         if(origin.kind!=AssetOrigin::Kind::Part || origin.disc!=key.disc || origin.part!=key.part)continue;
         for(uint32_t base=(begin+15)&~15u;base+0x80<=end;base+=16){
-            const auto *head=rt->memory.hostPointer(base,0x34);
+            const auto *head=guestBytes(rt,base,0x34);
             if(!head || std::memcmp(head,"mcps2lib",8))continue;
             uint32_t pixels=0;std::memcpy(&pixels,head+0x30,4);
             if(origin.offset+(base-begin)+pixels==key.offset)return convert(rt,base,key);
@@ -137,7 +138,7 @@ std::shared_ptr<const NativeGlyphFont> NativeGlyphs::font(Runtime *rt,const Nati
        source->disc!=origin->disc || source->part!=origin->part ||
        // A font embedded in a larger decompressed file (e.g. a model container)
        // starts at a 16-byte boundary with its own header: pixels at base+[+30].
-       (source->offset && ((source->offset&15) || std::memcmp(rt->memory.hostPointer(base,8),"mcps2lib",8) ||
+       (source->offset && ((source->offset&15) || std::memcmp(guestBytes(rt,base,8),"mcps2lib",8) ||
                            origin->offset!=source->offset+word(rt,base+0x30))))
     {
         const auto describe=[](const std::optional<AssetOrigin> &o){if(!o)return std::string("none");

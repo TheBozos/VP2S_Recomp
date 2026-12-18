@@ -33,10 +33,11 @@ struct Record {
 // (2), the file table (in the CD manager, 0x1c8d00 + 0x17c0 + 0x17c: first sectors, then sizes at +0x3000, a third band
 // at +0x6000), the field manager (mod003 .bss 0x48e1d0, its 0xf0 bytes before the event op table: an overlay's record,
 // see moved.cpp). Fixed storage: at() is on every decompiled access. New records go at the end (a state lists them in
-// order). The field map object (the field manager's +8, a heap object): a heap record (moved.cpp).
-constexpr unsigned kMax=8;
+// order). The field map object and the field camera (the field manager's +8 / +14, heap objects): heap records
+// (moved.cpp).
+constexpr unsigned kMax=9;
 inline Record g_records[kMax]={{"story"},{"block 4"},{"battle record"},{"general record"},{"roster"},{"file table"},
-                               {"field manager"},{"field map"}};
+                               {"field manager"},{"field map"},{"field camera"}};
 inline bool g_any=false;
 
 // The native bytes behind guest [address, address + n), or nullptr when that range is in guest RAM. A range across a

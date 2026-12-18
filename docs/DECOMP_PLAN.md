@@ -620,6 +620,18 @@ runs in a guest-call scope like the other libraries. One more, 42a940, never tou
 "frames ended inside a guest call" line is the check for that). The sites check now indexes the generated files once
 (it read them all per routine: 15 minutes at 930 routines, now 4 s).
 
+#### The field camera (2026-12-18)
+
+The field manager's +14 (heap 0x692250, 0x390 bytes) is the ninth record, a heap record like the map object. Its 40
+readers come from one range watch over 0x692250-0x693810 (the camera and the leader, with the objects between),
+split by offset. This is a different object from the render camera [0x1ca090].
+
+A lesson: **the port's native sites read records too.** Native instruction sites (native_math's `record()`,
+native_models' `value()`, native_trig's `record()` and about 360 `rt->memory.hostPointer` calls in bozo/native_*.cpp)
+run inside lifted routines and resolved addresses straight to guest RAM, so they read the poison (a matrix site
+refused 0xeeeeeeee floats). They now ask `moved::at` first (`guestBytes`); the hot accessors pay one branch on
+`moved::g_any`.
+
 #### Step 5: the event script ops (2026-12-17)
 
 The op table (0x48e2c0) is built at run time: 254 ops of 12 bytes, PS2 member-function pointers {delta 0, -1,

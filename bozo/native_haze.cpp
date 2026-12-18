@@ -1,4 +1,5 @@
 // The Lost Forest haze as one native depth-colour pass (see native_haze.h).
+#include "decomp/guest_bytes.h"
 #include "native_cast.h"
 #include "native_haze.h"
 #include "bozo/ee/dispatcher.h"
@@ -14,7 +15,7 @@ namespace vp2s {
 namespace {
 template<class T>T value(Runtime *rt,uint32_t at){
     if(!rt || at<0x100000 || uint64_t(at)+sizeof(T)>0x2000000)throw std::runtime_error("native haze record outside EE RAM");
-    T v;std::memcpy(&v,rt->memory.hostPointer(at,sizeof(T)),sizeof(T));return v;
+    T v;std::memcpy(&v,guestBytes(rt,at,sizeof(T)),sizeof(T));return v;
 }
 std::array<float,4> quad(Runtime *rt,uint32_t at){return value<std::array<float,4>>(rt,at);}
 float finite(float v){if(!std::isfinite(v) || std::abs(v)>1.e12f)throw std::runtime_error("unqualified native haze input");return v;}

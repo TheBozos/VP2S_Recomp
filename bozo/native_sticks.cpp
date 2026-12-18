@@ -1,3 +1,4 @@
+#include "decomp/guest_bytes.h"
 #include "native_sticks.h"
 #include "native_env.h"
 #include "native_cheats.h"
@@ -18,8 +19,8 @@ int fromEnv(){   // VP2S_STICK_DEAD_ZONE (tests): game or a percent
     const char *v=VP2S_ENV("VP2S_STICK_DEAD_ZONE");if(!v)return -2;
     return std::string(v)=="game"?kStickDeadZoneGame:std::clamp(std::atoi(v),0,20);
 }
-uint8_t byteAt(Runtime *rt,uint32_t at){const auto *p=rt->memory.hostPointer(at,1);return p?*p:0;}
-void store(Runtime *rt,uint32_t at,int32_t value){if(auto *p=rt->memory.hostPointer(at,4))std::memcpy(p,&value,4);}
+uint8_t byteAt(Runtime *rt,uint32_t at){const auto *p=guestBytes(rt,at,1);return p?*p:0;}
+void store(Runtime *rt,uint32_t at,int32_t value){if(auto *p=guestBytes(rt,at,4))std::memcpy(p,&value,4);}
 void sticks(uint8_t *ram,R5900Context *c,Runtime *rt){
     const int zone=onlineSession()?sessionSettings().deadZone:stickDeadZone();   // online: the session's (the host's)
     if(zone==kStickDeadZoneGame){

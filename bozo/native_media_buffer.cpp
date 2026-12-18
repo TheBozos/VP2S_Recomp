@@ -1,3 +1,4 @@
+#include "decomp/guest_bytes.h"
 #include "native_cast.h"
 #include "native_env.h"
 #include "native_media_buffer.h"
@@ -12,7 +13,7 @@ namespace vp2s {
 namespace {
 uint32_t word(Runtime *rt,uint32_t at){
     if(!rt || at<0x100000 || at>0x2000000-4)throw std::runtime_error("native media buffer metadata outside EE RAM");
-    uint32_t v;std::memcpy(&v,rt->memory.hostPointer(at,4),4);return v;
+    uint32_t v;std::memcpy(&v,guestBytes(rt,at,4),4);return v;
 }
 void validate(Runtime *rt,uint32_t object,uint32_t type=0x159af0){
     if((object&15) || object<0x100000 || object>0x2000000-0xce4f0 || word(rt,object+0xce4ec)!=type ||
@@ -180,7 +181,7 @@ void NativeMediaBuffers::finishPss(Runtime *rt,uint32_t stack,uint32_t consumed)
     if(d.bytes-consumed>=4){
         uint32_t code=0;
         for(unsigned i=0;i<4;++i){const auto at=d.ring+(uint64_t(d.input-d.ring)+consumed+i)%d.capacity;
-            code=(code<<8)|*rt->memory.hostPointer(uint32_t(at),1);
+            code=(code<<8)|*guestBytes(rt,uint32_t(at),1);
         }
         if(code==0x1b9){
             d.owner->video.finishInput(*d.owner->decoder);
@@ -201,8 +202,8 @@ bool NativeMediaBuffers::videoPayload(Runtime *rt,R5900Context *c){
     if(payload<d.ring || payload>=d.ring+d.capacity || !bytes || bytes>d.bytes || bytes>d.capacity)
         throw std::runtime_error("native movie payload exceeds original PSS ring");
     std::vector<uint8_t> packet(bytes);const auto first=std::min(bytes,d.ring+d.capacity-payload);
-    std::memcpy(packet.data(),rt->memory.hostPointer(payload,first),first);
-    if(first<bytes)std::memcpy(packet.data()+first,rt->memory.hostPointer(d.ring,bytes-first),bytes-first);
+    std::memcpy(packet.data(),guestBytes(rt,payload,first),first);
+    if(first<bytes)std::memcpy(packet.data()+first,guestBytes(rt,d.ring,bytes-first),bytes-first);
     const auto timestamp=[&](uint32_t at){return int64_t(uint64_t(word(rt,at))|(uint64_t(word(rt,at+4))<<32));};
     const auto accepted=d.owner->video.accept(*d.owner->decoder,packet.data(),packet.size(),timestamp(desc+16),timestamp(desc+24));
     if(VP2S_ENV("VP2S_BOZO_TRACE_QUEUES"))std::fprintf(stderr,"[vp2s:media] native coded payload bytes=%u accepted=%u pictures=%zu submitted=%llu\n",bytes,accepted,d.owner->video.pictures.size(),(unsigned long long)d.owner->video.submittedPictures);
@@ -230,7 +231,7 @@ int NativeMediaBuffers::advanceMovie(Runtime *rt,uint32_t object,uint64_t now,Me
     const auto status=word(rt,object+0x15e648);
     if(status>3 || word(rt,object+0x15e658)!=entry->displayedPictures)
         throw std::runtime_error("native movie application state changed outside its consumer");
-    const auto store=[&](uint32_t at,uint32_t v){std::memcpy(rt->memory.hostPointer(at,4),&v,4);};
+    const auto store=[&](uint32_t at,uint32_t v){std::memcpy(guestBytes(rt,at,4),&v,4);};
     const auto close=[&]{
         endPresentation(object);
         store(object+0x15e648,3);return -1;
@@ -388,7 +389,7 @@ bool nativeMediaLibrary(R5900Context *c,Runtime *rt,uint32_t target){
     if(target==0x1f4990){
         const auto mp=c->r[4].uw[0],type=c->r[5].uw[0],channel=c->r[6].uw[0];
         if(mp<0xce500 || c->r[31].uw[0]!=0x2ba3c8)throw std::runtime_error("unported native MPEG stream wrapper");
-        const auto object=mp-0xce500;const auto sp=c->r[29].uw[0];const auto *saved=rt->memory.hostPointer(sp,8);uint64_t caller=0;
+        const auto object=mp-0xce500;const auto sp=c->r[29].uw[0];const auto *saved=guestBytes(rt,sp,8);uint64_t caller=0;
         if((sp&15) || !saved)throw std::runtime_error("native MPEG stream wrapper has no bounded original stack");std::memcpy(&caller,saved,8);
         unsigned slot;
         if(type==0 && channel==0)slot=0;else if(type==4 && channel<=1)slot=1+channel;

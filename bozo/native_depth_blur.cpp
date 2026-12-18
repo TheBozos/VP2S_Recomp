@@ -1,3 +1,4 @@
+#include "decomp/guest_bytes.h"
 #include "native_cast.h"
 #include "native_depth_blur.h"
 #include "bozo/ee/dispatcher.h"
@@ -8,11 +9,11 @@ namespace vp2s {
 namespace {
 template<class T>T value(Runtime *rt,uint32_t at){
     if(!rt || at<0x100000 || at>0x2000000-sizeof(T))throw std::runtime_error("native depth blur record outside EE RAM");
-    T v;std::memcpy(&v,rt->memory.hostPointer(at,sizeof(T)),sizeof(T));return v;
+    T v;std::memcpy(&v,guestBytes(rt,at,sizeof(T)),sizeof(T));return v;
 }
 template<class T>void store(Runtime *rt,uint32_t at,T v){
     if(!rt || at<0x100000 || at>0x2000000-sizeof(T))throw std::runtime_error("native depth blur record outside EE RAM");
-    std::memcpy(rt->memory.hostPointer(at,sizeof(T)),&v,sizeof(T));
+    std::memcpy(guestBytes(rt,at,sizeof(T)),&v,sizeof(T));
 }
 constexpr uint32_t kContextGlobal=0x35de60,kBuilder=0x1152c0,kBuilderEnd=0x115830;
 // The builder's caller-side reads: frame size, colour/depth formats, filtering.
@@ -80,7 +81,7 @@ void NativeDepthBlurs::copy(Runtime *rt,const R5900Context *c){
     if(ra<=kBuilder || ra>=kBuilderEnd)return;   // 115830's other callers are not part of this effect
     const auto f=format(rt,context);
     // The caller's stack may be EE RAM or the scratchpad (the game's update thread).
-    const auto arg=[&](unsigned k){const auto *p=rt->memory.hostPointer(sp+8*k,4);
+    const auto arg=[&](unsigned k){const auto *p=guestBytes(rt,sp+8*k,4);
         if(!p)throw std::runtime_error("native depth-blur copy arguments outside owned memory");int32_t v;std::memcpy(&v,p,4);return v;};
     // Caller-side arguments (a2..t3, then the twelve stack doublewords): source
     // x 0, frame FBP, PSMCT32, source and destination sizes, ABE 1, no source

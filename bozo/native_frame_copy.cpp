@@ -1,3 +1,4 @@
+#include "decomp/guest_bytes.h"
 #include "native_cast.h"
 #include "native_frame_copy.h"
 #include "bozo/ee/dispatcher.h"
@@ -11,7 +12,7 @@ namespace {
 struct PreserveHostFp {unsigned saved=_mm_getcsr();~PreserveHostFp(){_mm_setcsr(saved);}};
 template<class T>T value(Runtime *rt,uint32_t at){
     if(!rt || at<0x100000 || uint64_t(at)+sizeof(T)>0x2000000)throw std::runtime_error("native frame-copy metadata outside RAM");
-    T out;std::memcpy(&out,rt->memory.hostPointer(at,sizeof(T)),sizeof(T));return out;
+    T out;std::memcpy(&out,guestBytes(rt,at,sizeof(T)),sizeof(T));return out;
 }
 uint32_t owner(Runtime *rt,uint32_t object){
     if(value<uint32_t>(rt,object)!=0x159ee0 || value<uint32_t>(rt,object+0x90)!=0x159f5c)

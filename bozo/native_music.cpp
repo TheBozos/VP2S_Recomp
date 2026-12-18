@@ -1,3 +1,4 @@
+#include "decomp/guest_bytes.h"
 #include "native_cast.h"
 #include "native_music.h"
 #include "bozo/ee/dispatcher.h"
@@ -13,7 +14,7 @@ uint32_t canonical(uint32_t a){
 uint8_t *buffer(Runtime *rt,uint32_t a,uint32_t n){
     a=canonical(a);
     if(!rt || a<0x100000 || uint64_t(a)+n>0x2000000)throw std::runtime_error("native music buffer outside EE RAM");
-    return rt->memory.hostPointer(a,n);
+    return guestBytes(rt,a,n);
 }
 template<class T>T read(Runtime *rt,uint32_t a){T v;std::memcpy(&v,buffer(rt,a,sizeof(v)),sizeof(v));return v;}
 template<class T>void write(Runtime *rt,uint32_t a,T v){std::memcpy(buffer(rt,a,sizeof(v)),&v,sizeof(v));}

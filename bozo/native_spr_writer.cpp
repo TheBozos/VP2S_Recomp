@@ -1,3 +1,4 @@
+#include "decomp/guest_bytes.h"
 #include "native_cast.h"
 #include "native_conditional_sites.h"
 #include "native_spr_writer.h"
@@ -12,7 +13,7 @@ constexpr uint32_t kWriterClass=0x152ac0,kScratch=0x70000000,kScratchBytes=0x400
 template<class T>T value(Runtime *rt,uint32_t at){
     const bool scratch=at>=kScratch && uint64_t(at)+sizeof(T)<=uint64_t(kScratch)+kScratchBytes;
     if(!rt || (!scratch && ((at&0x1fffffff)<0x100000 || (at&0x1fffffff)+sizeof(T)>0x2000000)))throw std::runtime_error("native scratchpad writer input outside owned memory");
-    const auto *p=rt->memory.hostPointer(at,sizeof(T));if(!p)throw std::runtime_error("native scratchpad writer input unmapped");
+    const auto *p=guestBytes(rt,at,sizeof(T));if(!p)throw std::runtime_error("native scratchpad writer input unmapped");
     T v;std::memcpy(&v,p,sizeof(T));return v;
 }
 uint32_t writer(Runtime *rt,uint32_t object){
@@ -25,7 +26,7 @@ void publish(Runtime *rt,NativeAssets &assets,uint32_t destination,uint32_t sour
     if(!bytes)return;
     const auto physical=NativeAssets::address(destination);
     if(physical<0x100000 || uint64_t(physical)+bytes>0x2000000)throw std::runtime_error("native scratchpad writer destination outside EE RAM");
-    auto *to=rt->memory.hostPointer(physical,bytes);const auto *from=rt->memory.hostPointer(source,bytes);
+    auto *to=guestBytes(rt,physical,bytes);const auto *from=guestBytes(rt,source,bytes);
     if(!to || !from)throw std::runtime_error("native scratchpad writer section unmapped");
     assets.overwrite(physical,bytes);std::memmove(to,from,bytes);
 }
@@ -56,7 +57,7 @@ std::optional<bool> nativeSprWriterInstruction(R5900Context *c,Runtime *rt,uint3
     // mod028 4d75f0 (the subclass's kick when +d0 is set) ends with mod001 201488..2014d0's
     // poll and fromSPR start 2d6a20 higher, word for word: map it onto those sites.
     if(pc>=0x20148c+0x2d6a20 && pc<=0x2014d0+0x2d6a20 && rt){
-        uint32_t here=0,there=0;const auto *a=rt->memory.hostPointer(pc,4),*b=rt->memory.hostPointer(pc-0x2d6a20,4);
+        uint32_t here=0,there=0;const auto *a=guestBytes(rt,pc,4),*b=guestBytes(rt,pc-0x2d6a20,4);
         if(a && b){std::memcpy(&here,a,4);std::memcpy(&there,b,4);}
         if(here!=there)return std::nullopt;   // not mod028's copy
         pc-=0x2d6a20;

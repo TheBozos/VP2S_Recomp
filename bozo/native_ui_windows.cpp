@@ -1,3 +1,4 @@
+#include "decomp/guest_bytes.h"
 #include "native_cast.h"
 #include "native_env.h"
 #include "native_conditional_sites.h"
@@ -16,7 +17,7 @@ namespace vp2s {
 namespace {
 template<class T>T value(Runtime *rt,uint32_t at){
     if(!rt || at<0x100000 || uint64_t(at)+sizeof(T)>0x2000000)throw std::runtime_error("native UI window metadata outside EE RAM");
-    T v;std::memcpy(&v,rt->memory.hostPointer(at,sizeof(v)),sizeof(v));return v;
+    T v;std::memcpy(&v,guestBytes(rt,at,sizeof(v)),sizeof(v));return v;
 }
 // 15a1b0, or the battle window 16ee00 (mod028): its +20 build is the base 2e9640 itself and its
 // destructor 383660 inlines 2e95d0's body after setting its own class, so the capture is the same. Stage 4's window

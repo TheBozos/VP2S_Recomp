@@ -1,3 +1,4 @@
+#include "decomp/guest_bytes.h"
 #include "native_cast.h"
 #include "native_env.h"
 #include "native_conditional_sites.h"
@@ -13,7 +14,7 @@ namespace vp2s {
 namespace {
 template<class T>T value(Runtime *rt,uint32_t at){
     if(!rt || at<0x100000 || at>0x2000000-sizeof(T))throw std::runtime_error("native screen zoom record outside EE RAM");
-    T v;std::memcpy(&v,rt->memory.hostPointer(at,sizeof(T)),sizeof(T));return v;
+    T v;std::memcpy(&v,guestBytes(rt,at,sizeof(T)),sizeof(T));return v;
 }
 // The builder's EE FPU (engine ps2f): add/sub truncate, mul/div round to nearest.
 uint32_t add(uint32_t a,uint32_t b){uint32_t f=0;return bozo::ps2f::add(a,b,f);}
@@ -124,9 +125,9 @@ void NativeScreenZooms::flushNatively(Runtime *rt,uint32_t stack){
     if(lease.retired || lease.flushed || value<uint32_t>(rt,lease.writer+8)!=lease.end || value<uint32_t>(rt,lease.writer+12)!=lease.begin)
         throw std::runtime_error("native screen zoom writer changed before its native flush");
     // 120eb0: sd 0x8000 / sd 0 at the cursor, both cursors past them (the enqueue itself is retired by the kernel).
-    const uint64_t tag[2]={0x8000,0};auto *p=rt->memory.hostPointer(lease.end,16);if(!p)throw std::runtime_error("native screen zoom end tag outside RAM");
+    const uint64_t tag[2]={0x8000,0};auto *p=guestBytes(rt,lease.end,16);if(!p)throw std::runtime_error("native screen zoom end tag outside RAM");
     std::memcpy(p,tag,16);const uint32_t next=lease.end+16;
-    std::memcpy(rt->memory.hostPointer(lease.writer+8,4),&next,4);std::memcpy(rt->memory.hostPointer(lease.writer+12,4),&next,4);
+    std::memcpy(guestBytes(rt,lease.writer+8,4),&next,4);std::memcpy(guestBytes(rt,lease.writer+12,4),&next,4);
     lease.retired=lease.flushed=true;
 }
 void NativeScreenZooms::complete(uint32_t stack){

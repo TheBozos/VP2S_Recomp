@@ -1,3 +1,4 @@
+#include "decomp/guest_bytes.h"
 #include "native_settings_tabs.h"
 #include "native_env.h"
 #include "native_camp_cheats.h"
@@ -55,11 +56,11 @@ SettingsVideo undoTo;
 
 uint32_t word(Runtime *rt,uint32_t at){
     if(at<0x80000 || at>0x1fffffc || (at&3))return 0;
-    uint32_t v=0;if(const auto *p=rt->memory.hostPointer(at,4))std::memcpy(&v,p,4);return v;
+    uint32_t v=0;if(const auto *p=guestBytes(rt,at,4))std::memcpy(&v,p,4);return v;
 }
-void put(Runtime *rt,uint32_t at,uint32_t v){if(auto *p=rt->memory.hostPointer(at,4))std::memcpy(p,&v,4);}
-void putHalf(Runtime *rt,uint32_t at,uint16_t v){if(auto *p=rt->memory.hostPointer(at,2))std::memcpy(p,&v,2);}
-void putByte(Runtime *rt,uint32_t at,uint8_t v){if(auto *p=rt->memory.hostPointer(at,1))*p=v;}
+void put(Runtime *rt,uint32_t at,uint32_t v){if(auto *p=guestBytes(rt,at,4))std::memcpy(p,&v,4);}
+void putHalf(Runtime *rt,uint32_t at,uint16_t v){if(auto *p=guestBytes(rt,at,2))std::memcpy(p,&v,2);}
+void putByte(Runtime *rt,uint32_t at,uint8_t v){if(auto *p=guestBytes(rt,at,1))*p=v;}
 // The game's message encoding: letters ASCII - 0x1f, '?' 0x20; codes 1..31 are the digits and punctuation below (read
 // off the panel's font: every code drawn in a row, 2026-12-03). Other characters have no glyph known to be there.
 uint8_t glyph(char c){
@@ -90,7 +91,7 @@ uint32_t text(Runtime *rt,unsigned slot,std::string_view s){
         const uint32_t v=cp-0x20-1;out.push_back(char((v&0x7f)|0x80));out.push_back(char(v>>7));
     }
     const uint32_t at=kText+0x40*slot;
-    auto *p=static_cast<uint8_t *>(rt->memory.hostPointer(at,uint32_t(out.size())+1));if(!p)return at;
+    auto *p=static_cast<uint8_t *>(guestBytes(rt,at,uint32_t(out.size())+1));if(!p)return at;
     std::memcpy(p,out.data(),out.size());p[out.size()]=0;return at;
 }
 // The pages' words in the language of this run's text (French, German, Italian, Spanish), else as written.

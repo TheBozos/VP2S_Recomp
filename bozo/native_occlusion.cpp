@@ -1,3 +1,4 @@
+#include "decomp/guest_bytes.h"
 #include "native_occlusion.h"
 #include "native_cast.h"
 #include "native_coop.h"
@@ -62,8 +63,8 @@ struct Pass {
     bool leaf=false;uint32_t object=0,stack=0;NativeOccluder occluder;bool negated=false;
 };
 std::map<const Runtime *,Pass> &passes(){static std::map<const Runtime *,Pass> p;return p;}
-W words(Runtime *rt,uint32_t at){const auto *p=rt->memory.hostPointer(at,16);if(!p || (at&15))throw std::runtime_error(std::format("native occlusion record {:x} outside owned memory",at));W w;std::memcpy(w.data(),p,16);return w;}
-void store(Runtime *rt,uint32_t at,const W &w){auto *p=rt->memory.hostPointer(at,16);if(!p || (at&15))throw std::runtime_error(std::format("native occlusion store {:x} outside owned memory",at));std::memcpy(p,w.data(),16);}
+W words(Runtime *rt,uint32_t at){const auto *p=guestBytes(rt,at,16);if(!p || (at&15))throw std::runtime_error(std::format("native occlusion record {:x} outside owned memory",at));W w;std::memcpy(w.data(),p,16);return w;}
+void store(Runtime *rt,uint32_t at,const W &w){auto *p=guestBytes(rt,at,16);if(!p || (at&15))throw std::runtime_error(std::format("native occlusion store {:x} outside owned memory",at));std::memcpy(p,w.data(),16);}
 bool cop2(uint32_t w){const auto op=w>>26;return op==0x12 || op==0x36 || op==0x3e;}
 }
 bool nativeOcclusionOpen(const Runtime *rt){auto &p=passes();const auto it=p.find(rt);return it!=p.end() && it->second.open;}
@@ -71,7 +72,7 @@ std::optional<bool> nativeOcclusionInstruction(R5900Context *c,Runtime *rt,uint3
     const bool rowsLoad=pc>=0x22293c && pc<=0x222948,leafSite=pc>=0x222b18 && pc<=0x22302c,
                test=pc==0x2201d4 || pc==0x2201d8 || pc==0x220204 || pc==0x220208 || pc==0x220218,close=pc==0x220294;
     if(!rt || (pc&3) || !(rowsLoad || leafSite || test || close))return std::nullopt;
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(close){if(word!=0x8ea44368u)return std::nullopt;passes()[rt].open=false;return false;}   // the original lw runs
     if(!cop2(word))return std::nullopt;
     if(!c)throw std::runtime_error("native occlusion has no CPU record");

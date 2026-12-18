@@ -1,3 +1,4 @@
+#include "decomp/guest_bytes.h"
 #include "native_cast.h"
 #include "native_kernel.h"
 #include "native_assets.h"
@@ -30,7 +31,7 @@ void nativeWorkStack(R5900Context *c,Runtime *rt,uint32_t pc){
     const auto site=nativeWorkStackSite(pc);
     if(!site)throw std::runtime_error("unqualified native work-stack site");
     const bool entry=pc==site->entry;const unsigned saved=site->saved;
-    if(site->entry!=0x2bf040){uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    if(site->entry!=0x2bf040){uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
         if(word!=(entry?0x0100e821u:(saved==17?0x0220e821u:0x0200e821u))){
             if(site->entry==0x5342fc)return;   // another module in slot 0x532200: not this switch
             throw std::runtime_error("native work-stack site differs from the USA battle one");}}
@@ -54,7 +55,7 @@ void nativeMemmove(uint8_t *,R5900Context *ctx,Runtime *rt){
     const uint32_t to=ctx->r[4].uw[0],from=ctx->r[5].uw[0],bytes=ctx->r[6].uw[0];
     if(bytes){
         if(bytes>0x2000000u)throw std::runtime_error(std::format("native memmove of {:x} bytes (ra {:x})",bytes,ctx->r[31].uw[0]));
-        auto *destination=rt->memory.hostPointer(to,bytes);const auto *source=rt->memory.hostPointer(from,bytes);
+        auto *destination=guestBytes(rt,to,bytes);const auto *source=guestBytes(rt,from,bytes);
         if(!destination || !source)throw std::runtime_error(std::format("native memmove outside guest memory ({:x} <- {:x}, {:x})",to,from,bytes));
         assets->nativeAssets().copy(to,from,bytes,0);std::memmove(destination,source,bytes);
     }

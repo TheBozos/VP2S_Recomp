@@ -1,3 +1,4 @@
+#include "decomp/guest_bytes.h"
 #include "native_object_math.h"
 #include "bozo/ops_vu0.h"
 #include <bit>
@@ -32,7 +33,7 @@ uint8_t *record(Runtime *rt,uint32_t at,uint32_t bytes){
     if(!rt || (at&15))throw std::runtime_error("unaligned native object transform record");
     const bool scratch=at>=bozo::kScratchpadBase && at<bozo::kScratchpadBase+bozo::kScratchpadBytes;
     if(!scratch && ((at&0x1ffffff)<0x100000 || (at>>28)==7))throw std::runtime_error("invalid native object transform record");
-    auto *p=rt->memory.hostPointer(at,bytes);if(!p)throw std::runtime_error("native object transform outside owned memory");return p;
+    auto *p=guestBytes(rt,at,bytes);if(!p)throw std::runtime_error("native object transform outside owned memory");return p;
 }
 constexpr std::array<uint32_t,64> sites{
     0x249044,0x24904c,0x249054,0x24905c,0x2490c0,0x2490c4,0x2490c8,0x2490d4,

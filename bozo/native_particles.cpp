@@ -1,3 +1,4 @@
+#include "decomp/guest_bytes.h"
 #include "native_cast.h"
 #include "native_particles.h"
 #include "bozo/ops_vu0.h"
@@ -14,7 +15,7 @@ namespace {
 uint8_t *record(Runtime *rt,uint32_t at,uint32_t bytes){
     const bool scratch=at>=bozo::kScratchpadBase && at<bozo::kScratchpadBase+bozo::kScratchpadBytes;
     if(!rt || (at&15) || (!scratch && ((at&0x1ffffff)<0x100000 || (at>>28)==7)))throw std::runtime_error("invalid native particle record");
-    auto *p=rt->memory.hostPointer(at,bytes);if(!p)throw std::runtime_error("native particle record outside owned storage");return p;
+    auto *p=guestBytes(rt,at,bytes);if(!p)throw std::runtime_error("native particle record outside owned storage");return p;
 }
 uint32_t word(const uint8_t *p,unsigned at){uint32_t v;std::memcpy(&v,p+at,4);return v;}
 // Producer modes (+aff): 3 and 6 draw one sprite per point (VU1 images 6 / 9); 4 groups up

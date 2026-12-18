@@ -1,4 +1,5 @@
 // Scene scissor element 1597e0 as a native renderer clip (see native_scene_clip.h).
+#include "decomp/guest_bytes.h"
 #include "native_cast.h"
 #include "native_scene_clip.h"
 #include "bozo/ee/dispatcher.h"
@@ -8,7 +9,7 @@ namespace vp2s {
 namespace {
 template<class T>T value(Runtime *rt,uint32_t at){
     if(!rt || at<0x100000 || uint64_t(at)+sizeof(T)>0x2000000)throw std::runtime_error("native scene clip record outside EE RAM");
-    T v;std::memcpy(&v,rt->memory.hostPointer(at,sizeof(T)),sizeof(T));return v;
+    T v;std::memcpy(&v,guestBytes(rt,at,sizeof(T)),sizeof(T));return v;
 }
 }
 NativeSceneClip nativeSceneClip(Runtime *rt,const NativeScene &scene,uint32_t object){

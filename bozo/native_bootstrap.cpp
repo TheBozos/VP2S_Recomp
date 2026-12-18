@@ -1,3 +1,4 @@
+#include "decomp/guest_bytes.h"
 #include "native_cast.h"
 #include "native_bootstrap.h"
 #include "bozo/ee/dispatcher.h"
@@ -10,7 +11,7 @@ bool nativeBootstrapKey(uint8_t *,R5900Context *ctx,Runtime *rt,uint32_t pc){
     auto *owner=d?vp2s::nativeCast<BootstrapOwner>(&d->host()):nullptr;
     if(!ctx || !owner)throw std::runtime_error("native startup derivation requires its per-run tables");
     const auto address=ctx->r[16].uw[0];
-    auto *record=rt->memory.hostPointer(address,16);
+    auto *record=guestBytes(rt,address,16);
     if(address<0x100000 || uint64_t(address)+16>0x2000000u || !record)
         throw std::runtime_error("native startup seed record is outside application RAM");
     bootstrap::Words seed;std::memcpy(seed.data(),record,16);

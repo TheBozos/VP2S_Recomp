@@ -1,5 +1,6 @@
 // Co-op battle movement (native_coop.h nativeMoveInstruction): kept apart from native_coop.cpp, which the controller
 // checks build alone (this file needs the sticks and the session settings).
+#include "decomp/guest_bytes.h"
 #include "native_coop.h"
 #include "decomp/moved.h"
 #include "native_env.h"
@@ -21,7 +22,7 @@ namespace vp2s {
 namespace coop {
 namespace {
 bool word(Runtime *rt,uint32_t at,uint32_t &v){
-    const auto *p=rt->memory.hostPointer(at,4);if(!p || at<0x100000 || at>0x1fffffc)return false;std::memcpy(&v,p,4);return true;}
+    const auto *p=guestBytes(rt,at,4);if(!p || at<0x100000 || at>0x1fffffc)return false;std::memcpy(&v,p,4);return true;}
 // The scene's running battle (decomp/battle.h), 0 outside battle.
 uint32_t battle(Runtime *rt){return decomp::Battle::running(rt).at;}
 // The battle's party units in formation order (up to the first empty slot): their count.
@@ -75,12 +76,12 @@ std::optional<bool> nativeMoveInstruction(R5900Context *c,Runtime *rt,uint32_t p
         // as the host walked). Every machine does the same (the session's player count, the formation).
         uint32_t w=0;if(!c || !rt || !word(rt,pc,w) || w!=0xc4a1000cu)return false;
         const uint32_t at=c->r[5].uw[0]+0xc;float alpha=0;
-        if(const auto *p=rt->memory.hostPointer(at,4))std::memcpy(&alpha,p,4);else return false;
+        if(const auto *p=guestBytes(rt,at,4))std::memcpy(&alpha,p,4);else return false;
         if(players()>=2 && alpha<1.f)if(const uint32_t b=battle(rt)){
             uint32_t units[4]={};const int members=partyUnits(rt,b,units);
             const auto owners=partyOwners(players(),members);
             for(int i=0;i<members;++i)if(units[i]==c->r[4].uw[0] && owners[size_t(i)]){
-                alpha=1.f;if(auto *p=rt->memory.hostPointer(at,4))std::memcpy(p,&alpha,4);}}
+                alpha=1.f;if(auto *p=guestBytes(rt,at,4))std::memcpy(p,&alpha,4);}}
         c->f[1]=alpha;return true;
     }
     if(pc!=kMoveSite)return std::nullopt;
@@ -93,7 +94,7 @@ std::optional<bool> nativeMoveInstruction(R5900Context *c,Runtime *rt,uint32_t p
     // The battle's pad record (port 0) the stick step reads through 35eed0: +48 / +4c the left stick, as 11fa00 left it.
     const auto control=decomp::BattleControl::of(rt);const auto config=decomp::PadConfig::of(rt);
     uint32_t record=0;if(!control || !word(rt,control.at+decomp::BattleControl::kPadRecord,record))return false;
-    auto *stick=rt->memory.hostPointer(record+decomp::PadRecord::kLeftStick,8);if(!stick || !config)return false;
+    auto *stick=guestBytes(rt,record+decomp::PadRecord::kLeftStick,8);if(!stick || !config)return false;
     const unsigned gameZone=config.deadZone();
     const int chosenZone=onlineSession()?sessionSettings().deadZone:stickDeadZone();
     const unsigned zone=chosenZone==kStickDeadZoneGame?gameZone:unsigned(chosenZone*128+50)/100;
@@ -104,7 +105,7 @@ std::optional<bool> nativeMoveInstruction(R5900Context *c,Runtime *rt,uint32_t p
     static thread_local bool inside=false;if(inside)return false;   // this site's own out-calls below
     const uint32_t leader=c->r[5].uw[0];   // its only caller 3a7448 passes the leader (3a68a0: the unit whose id is the leader id)
     static const bool trace=VP2S_ENV("VP2S_COOP_MOVE_TRACE")!=nullptr;
-    if(trace){std::string line;for(int i=0;i<members;++i){const auto *u=rt->memory.hostPointer(units[i],0x200);float p[3];std::memcpy(p,u+0x150,12);
+    if(trace){std::string line;for(int i=0;i<members;++i){const auto *u=guestBytes(rt,units[i],0x200);float p[3];std::memcpy(p,u+0x150,12);
             line+=std::format(" {:x}:{}({:.0f},{:.0f})",units[i],u[0xb9],p[0],p[2]);}
         static uint32_t tick=0;std::fprintf(stderr,"[vp2s:coop] tick %u%s\n",tick++,line.c_str());}
     for(int i=0;i<members;++i){
@@ -129,7 +130,7 @@ std::optional<bool> nativeMoveInstruction(R5900Context *c,Runtime *rt,uint32_t p
         // 39b400(control, unit): for a unit standing (state 1) or walking by stick (3), the stick's direction through the
         // battle camera; past half travel it walks (state 3), below it stops. One out-call on a copy of the context.
         outcall(0x39b400,c->r[4].ud[0],units[i]);
-        if(trace){const auto *u=rt->memory.hostPointer(units[i],0x200);float p[3];std::memcpy(p,u+0x150,12);
+        if(trace){const auto *u=guestBytes(rt,units[i],0x200);float p[3];std::memcpy(p,u+0x150,12);
             std::fprintf(stderr,"[vp2s:coop] move unit %x (player %d) stick %d %d state %d at %.1f %.1f %.1f\n",units[i],owners[size_t(i)]+1,own[0],own[1],u[0xb9],p[0],p[1],p[2]);}
     }
     std::memcpy(stick,saved,8);

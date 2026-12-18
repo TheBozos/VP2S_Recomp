@@ -1,3 +1,4 @@
+#include "decomp/guest_bytes.h"
 #include "native_cast.h"
 #include "native_seed.h"
 #include "bozo/ee/dispatcher.h"
@@ -32,7 +33,7 @@ constexpr TimerSite battleTimerSites[]={
 bool nativeBootSeed(uint8_t *,R5900Context *ctx,Runtime *rt,uint32_t pc) {
     for(const auto &site:battleTimerSites){
         if(site.pc!=pc)continue;
-        uint32_t word=0;if(const auto *at=rt?rt->memory.hostPointer(pc,4):nullptr)std::memcpy(&word,at,4);
+        uint32_t word=0;if(const auto *at=rt?guestBytes(rt,pc,4):nullptr)std::memcpy(&word,at,4);
         if(word!=site.word)return false;   // another overlay at this address
         auto *d=rt?vp2s::nativeCast<bozo::ee::Dispatcher>(rt->services):nullptr;
         auto *owner=d?vp2s::nativeCast<SeedOwner>(&d->host()):nullptr;

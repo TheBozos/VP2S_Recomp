@@ -1,5 +1,6 @@
 // Native mesh assets, game object records and scalar rendering mathematics.
 // No runtime packet decoding, transport replay or vector-machine state.
+#include "decomp/guest_bytes.h"
 #include "native_cast.h"
 #include "bozo/app/frame_waits.h"
 #include "native_env.h"
@@ -110,7 +111,10 @@ struct Reader {
 template<class T>__attribute__((always_inline)) inline T value(Runtime *rt,uint32_t at,std::source_location source=std::source_location::current()){
     if(!rt || at<0x100000 || uint64_t(at)+sizeof(T)>0x2000000)[[unlikely]] outsideRam(at,sizeof(T),source.line());
     // 0x100000..0x2000000 is plain RAM in every view (hostPointer's answer, without the out-of-line call).
-    T v;std::memcpy(&v,rt->memory.ram()+at,sizeof(T));return v;
+    T v;
+    // A record moved out of guest RAM (decomp/moved.h): its native bytes.
+    if(decomp::moved::g_any)[[unlikely]] if(const uint8_t *moved=decomp::moved::at(at,sizeof(T))){std::memcpy(&v,moved,sizeof(T));return v;}
+    std::memcpy(&v,rt->memory.ram()+at,sizeof(T));return v;
 }
 using Mat=std::array<float,16>; // Row-major game matrices.
 Mat product(const Mat &a,const Mat &b){Mat out{};for(unsigned r=0;r<4;++r)for(unsigned c=0;c<4;++c)
@@ -298,7 +302,7 @@ void NativeModels::publishGeneratedMesh(Runtime *rt,const std::vector<std::pair<
     const auto mesh=s[0].first;const auto size=m->sourceSize;
     for(auto it=generated.begin();it!=generated.end();)
         if(it->first<mesh+size && mesh<it->first+it->second.bytes.size())it=generated.erase(it);else ++it;
-    const auto *bytes=rt->memory.hostPointer(mesh,size);if(!bytes)throw std::runtime_error("native generated mesh unmapped");
+    const auto *bytes=guestBytes(rt,mesh,size);if(!bytes)throw std::runtime_error("native generated mesh unmapped");
     std::vector<std::pair<uint32_t,uint32_t>> sections;for(const auto &[at,q]:s)sections.push_back({at-mesh,q});
     generated[mesh]=Generated{std::move(m),std::vector<uint8_t>(bytes,bytes+size),std::move(sections)};
 }
@@ -774,7 +778,7 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
         auto origin=live?assets.origin(lookup):meshOrigin;std::shared_ptr<const Pack> pack;std::shared_ptr<const Mesh> held;const Mesh *data=nullptr;
         // A mesh in a part the game freed but still draws (event 507: the event model one frame after its buffer's free).
         if(!origin && !live){const auto size=value<int16_t>(rt,lookup+4);
-            if(size>0)origin=assets.retiredOrigin(lookup,uint32_t(size),rt->memory.hostPointer(lookup,uint32_t(size)));}
+            if(size>0)origin=assets.retiredOrigin(lookup,uint32_t(size),guestBytes(rt,lookup,uint32_t(size)));}
         if(origin){pack=packOf(*origin);const auto found=meshIn(pack,origin->offset);
             if(found==pack->end())throw std::runtime_error(std::format("native mesh not converted: {:x}/{}+{:x}",origin->disc,origin->part,origin->offset));
             data=found->second.get();
@@ -782,7 +786,7 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
                 // The game animates the copy's UVs (maps 264..535: only V2-16 words differ): read them live.
                 const auto size=uint32_t(value<int16_t>(rt,lookup+4));std::vector<bool> moving(size/4+1,false);
                 for(const auto &s:data->sources)for(auto at:{s.normal,s.position})if(at!=UINT32_MAX)for(unsigned c=0;c<3;++c)if(at/4+c<moving.size())moving[at/4+c]=true;
-                const auto *disc=rt->memory.hostPointer(lookup,size);if(!disc)throw std::runtime_error("native working-copy disc mesh unmapped");
+                const auto *disc=guestBytes(rt,lookup,size);if(!disc)throw std::runtime_error("native working-copy disc mesh unmapped");
                 const auto uvs=[&]{try{return nativeMeshUvSources(disc,size,data->vertices.size());}
                     catch(const std::exception &e){std::string codes;
                         for(uint32_t p=0x40,n=0;p+4<=size && n<24;p+=4,++n)codes+=std::format(" {:08x}",word(lookup+p));
@@ -802,7 +806,7 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
             // A run-time mesh: only one the sprite batcher published, with every
             // byte as it was published.
             const auto g=generated.find(mesh);if(g==generated.end())throw std::runtime_error(std::format("native mesh missing allocation provenance (mesh {:x} model {:x} words {:08x} {:08x} {:08x} {:08x}; {})",mesh,model,word(mesh),word(mesh+4),word(mesh+0x14),word(mesh+0x18),assets.describe(mesh)));
-            const auto *now=rt->memory.hostPointer(mesh,uint32_t(g->second.bytes.size()));
+            const auto *now=guestBytes(rt,mesh,uint32_t(g->second.bytes.size()));
             if(!now)throw std::runtime_error("native generated mesh unmapped");
             // Except the material block's +5c (mesh +9c), the palette entry the game
             // assigns after publication and this path reads live (below).
@@ -828,7 +832,7 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
                 if(packets && (packets==word(object+0x630) || packets==word(object+0x634)) && !(packets&15) && packets>=0x100000 && packets<0x2000000-0x68
                    && word(packets+0x34)==count && word(packets+0x60)==word(model+0x60) && word(packets+0x64)==word(model+0x64)){
                     const auto copy=packets+(mesh-model);const auto bytes=uint32_t(g->second.bytes.size());
-                    const auto *live=rt->memory.hostPointer(copy,bytes);if(!live)throw std::runtime_error("native working-copy generated mesh unmapped");
+                    const auto *live=guestBytes(rt,copy,bytes);if(!live)throw std::runtime_error("native working-copy generated mesh unmapped");
                     if(std::memcmp(live,now,bytes)){
                         std::vector<std::pair<uint32_t,uint32_t>> sections;for(const auto &[at,q]:g->second.sections)sections.push_back({copy+at,q});
                         held=decodeGeneratedMesh(rt,sections);data=held.get();}}}}
@@ -1064,7 +1068,7 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
                     if(const auto tint=nativeTintPalette(rt,object,(word(block+0x44)>>5)&0x3fff)){
                         const unsigned count=tint->count;
                         if(!count || count>256 || (count&15))throw std::runtime_error(std::format("native tint palette of {} colours",count));
-                        const auto *raw=reinterpret_cast<const uint32_t *>(rt->memory.hostPointer(tint->address,4*count));
+                        const auto *raw=reinterpret_cast<const uint32_t *>(guestBytes(rt,tint->address,4*count));
                         if(!raw)throw std::runtime_error("native tint palette unmapped");
                         const auto part=word(block+0x9c);if(part>15)throw std::runtime_error("native tint palette part outside range");
                         std::array<uint32_t,256> colours{};
@@ -1564,7 +1568,7 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
     auto &workers=MeshWorkers::instance();
     bool parallel=jobs.size()>=kParallelMeshes && workers.available() && !traceModels && !meshTraces();
     if(parallel && palette)for(uint32_t b=0;b<boneCount && parallel;++b){
-        const auto *p=rt->memory.hostPointer(palette+64*b,64);
+        const auto *p=guestBytes(rt,palette+64*b,64);
         if(!p || palette<0x100000 || uint64_t(palette)+64*(uint64_t(b)+1)>0x2000000){parallel=false;break;}
         std::memcpy(boneMatrices[b].data(),p,64);boneRead[b]=1;}
     if(parallel)workers.run(jobs.size(),[&](size_t k){try{meshBody(jobs[k],outs[k]);}catch(...){outs[k].failure=std::current_exception();}});

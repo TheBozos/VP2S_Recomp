@@ -1,3 +1,4 @@
+#include "decomp/guest_bytes.h"
 #include "native_cast.h"
 #include "native_random.h"
 #include "bozo/ee/dispatcher.h"
@@ -87,7 +88,7 @@ bool nativeRandomNext(uint8_t *,R5900Context *ctx,Runtime *rt,uint32_t pc){
         pc>=0x243f2c+0x2d84f0 && pc<=0x244c1c+0x2d84f0?pc-0x2d84f0:pc;
     const Site *site=nullptr;bool move=false;
     for(const auto &s:sites){if(canonical==s.next)site=&s;else if(canonical==s.move){site=&s;move=true;}}    if(!site || !rt)return false;
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(word!=(move?(0x4820f801u|site->reg<<16):0x4b1f043cu))return false;   // another overlay at these addresses
     auto *dispatcher=vp2s::nativeCast<bozo::ee::Dispatcher>(rt->services);
     auto *owner=dispatcher?vp2s::nativeCast<RandomOwner>(&dispatcher->host()):nullptr;

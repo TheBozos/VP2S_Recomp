@@ -1,3 +1,4 @@
+#include "decomp/guest_bytes.h"
 #include "native_widescreen.h"
 #include "native_env.h"
 #include <cmath>
@@ -152,13 +153,13 @@ std::optional<bool> nativeFlareInstruction(R5900Context *c,Runtime *rt,uint32_t 
         {0x256408,0x0000282d},{0x255b50,0x24a4fdf0}};
     const auto site=std::find_if(std::begin(sites),std::end(sites),[&](auto &s){return s.first==pc;});
     if(site==std::end(sites) || !rt)return std::nullopt;
-    uint32_t w=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&w,p,4);
+    uint32_t w=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&w,p,4);
     if(w!=site->second && !(pc==0x255b50 && w==0x8c24dde0u))return std::nullopt;   // another overlay at these addresses (255b50: the
                                                                                    // kernel's patched delay slot, or the original load)
     auto *d=vp2s::nativeCast<bozo::ee::Dispatcher>(rt->services);auto *owner=d?vp2s::nativeCast<FlareOwner>(&d->host()):nullptr;
     if(!owner || !c)throw std::runtime_error("native flare requires its owner");
     auto &flares=owner->nativeFlares();
-    const auto read=[&](uint32_t at,uint32_t bytes){const auto *p=rt->memory.hostPointer(at,bytes);if(!p || at<0x100000)throw std::runtime_error("native flare record outside RAM");return p;};
+    const auto read=[&](uint32_t at,uint32_t bytes){const auto *p=guestBytes(rt,at,bytes);if(!p || at<0x100000)throw std::runtime_error("native flare record outside RAM");return p;};
     const auto field=[&](uint32_t at){uint32_t v;std::memcpy(&v,read(at,4),4);return v;};
     if(pc==0x255b60){if(field(c->r[4].uw[0])!=0x155b50)throw std::runtime_error("native flare build of another class");flares.begin(c->r[4].uw[0]);return false;}
     if(pc==0x255b50){   // the enqueue's delay slot (a1 = object + 210)

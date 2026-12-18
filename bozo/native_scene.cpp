@@ -1,3 +1,4 @@
+#include "decomp/guest_bytes.h"
 #include "native_cast.h"
 #include "native_env.h"
 #include "native_scene.h"
@@ -18,7 +19,7 @@ namespace {
 uint8_t *record(Runtime *rt,uint32_t at,uint32_t bytes){
     if(!rt || at<0x100000 || at>=0x2000000 || bytes>0x2000000-at)
         throw std::runtime_error("native camera metadata outside EE RAM");
-    return rt->memory.hostPointer(at,bytes);
+    return guestBytes(rt,at,bytes);
 }
 uint32_t word(Runtime *rt,uint32_t at){uint32_t v;std::memcpy(&v,record(rt,at,4),4);return v;}
 template<class T>T value(const uint8_t *r,uint32_t at){T v;std::memcpy(&v,r+at,sizeof(v));return v;}
@@ -444,12 +445,12 @@ const NativeFacingVisibility &NativeScene::facing(uint32_t stack,uint32_t object
 }
 void NativeScene::calculateFacing(Runtime *rt,uint32_t stack,uint32_t object){
     const auto &state=facing(stack,object);if(state.ready || state.published)throw std::runtime_error("native object-facing calculation repeats");
-    std::array<float,4> position,direction;auto *frame=rt->memory.hostPointer(stack,0x130);if(!frame)throw std::runtime_error("native object-facing frame outside owned memory");
+    std::array<float,4> position,direction;auto *frame=guestBytes(rt,stack,0x130);if(!frame)throw std::runtime_error("native object-facing frame outside owned memory");
     std::memcpy(position.data(),frame+0x100,16);std::memcpy(direction.data(),frame+0x110,16);
     const auto result=objectFacing(visibility(stack).view,state.world,position,direction);auto &next=*visibilityInputs.at(stack).facing;next.result=result;next.ready=true;
 }
 void NativeScene::publishFacing(Runtime *rt,uint32_t stack,uint32_t object){
-    const auto &state=facing(stack,object);auto *output=rt->memory.hostPointer(stack+0xd0,16);
+    const auto &state=facing(stack,object);auto *output=guestBytes(rt,stack+0xd0,16);
     if(!state.ready || state.published || !output)throw std::runtime_error("native object-facing publication lacks completed calculation");
     std::memcpy(output,state.result.data(),16);visibilityInputs.at(stack).facing->published=true;
 }
@@ -471,7 +472,7 @@ std::optional<bool> nativeVisibilityInstruction(R5900Context *c,Runtime *rt,uint
     if(!owner || !c)throw std::runtime_error("native visibility requires a scene owner");
     auto &scene=owner->nativeScene();const auto sp=c->r[29].uw[0];
     if(pc==0x2205c0){
-        if((sp&15) || sp<0x130 || !rt->memory.hostPointer(sp-0x130,0x130))throw std::runtime_error("native visibility stack outside owned memory");
+        if((sp&15) || sp<0x130 || !guestBytes(rt,sp-0x130,0x130))throw std::runtime_error("native visibility stack outside owned memory");
         scene.beginVisibility(sp-0x130,c->r[4].uw[0]);return false;
     }
     if(pc==0x220ce0){scene.finishVisibility(sp,c->r[21].uw[0]);return false;}
@@ -507,7 +508,7 @@ std::optional<bool> nativeVisibilityInstruction(R5900Context *c,Runtime *rt,uint
         }
         else if(pc==0x220bb4 || pc==0x220bdc || pc==0x220ca0){
             const auto expected=pc==0x220bb4?object+0x70:pc==0x220bdc?sp+0xe0:sp+0xf0;
-            auto *destination=rt->memory.hostPointer(expected,16);
+            auto *destination=guestBytes(rt,expected,16);
             if(c->r[3].uw[0]!=expected || !destination)throw std::runtime_error("native visibility result escaped its original CPU record");
             const auto &value=pc==0x220bb4?result.projected:pc==0x220bdc?result.nearPoint:result.farPoint;
             std::memcpy(destination,value.data(),16);

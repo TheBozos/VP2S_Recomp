@@ -1,3 +1,4 @@
+#include "decomp/guest_bytes.h"
 #include "native_cast.h"
 #include "native_env.h"
 #include "native_assets.h"
@@ -37,7 +38,7 @@ AssetOrigin advance(AssetOrigin origin,uint32_t bytes){
 }
 uint32_t word(Runtime *rt,uint32_t at){
     at=NativeAssets::address(at);endOf(at,4);uint32_t value;
-    std::memcpy(&value,rt->memory.hostPointer(at,4),4);return value;
+    std::memcpy(&value,guestBytes(rt,at,4),4);return value;
 }
 }
 uint32_t NativeAssets::address(uint32_t at){
@@ -221,18 +222,18 @@ std::optional<bool> nativeAssetInstruction(uint8_t *,R5900Context *c,Runtime *rt
         if(at<0x20)throw std::runtime_error("invalid native asset heap free");
         const uint32_t bytes=word(rt,at-0x20);
         if(bytes<0x20 || bytes-0x20>0x2000000-at){
-            uint32_t caller=0;if(c->r[31].uw[0]==0x100b90)if(auto *saved=rt->memory.hostPointer(sp+0x20,4))std::memcpy(&caller,saved,4);
+            uint32_t caller=0;if(c->r[31].uw[0]==0x100b90)if(auto *saved=guestBytes(rt,sp+0x20,4))std::memcpy(&caller,saved,4);
             uint32_t buffer=0,bufferCaller=0,bufferFlags=0;
-            if(caller==0x43fe60){if(auto *p=rt->memory.hostPointer(sp,4))std::memcpy(&buffer,p,4);
-                if(auto *p=rt->memory.hostPointer(sp+0x60,4))std::memcpy(&bufferCaller,p,4);
-                if(auto *p=rt->memory.hostPointer(buffer+0x16,1))bufferFlags=*p;}
+            if(caller==0x43fe60){if(auto *p=guestBytes(rt,sp,4))std::memcpy(&buffer,p,4);
+                if(auto *p=guestBytes(rt,sp+0x60,4))std::memcpy(&bufferCaller,p,4);
+                if(auto *p=guestBytes(rt,buffer+0x16,1))bufferFlags=*p;}
             throw std::runtime_error(std::format("invalid native asset heap block: pointer={:x} total={:x} flags={:x} heap={:x} magic={:x} deleteCaller={:x} buffer={:x} bufferCaller={:x} bufferFlags={:x}",
                 at,bytes,word(rt,at-0x1c),word(rt,at-0x10),word(rt,at-4),caller,buffer,bufferCaller,bufferFlags));
         }
         static const uint32_t watch=[]{const char *s=VP2S_ENV("VP2S_BOZO_WATCH_ASSET");return s?uint32_t(std::strtoul(s,nullptr,16)):0u;}();
-        if(watch && watch>=at && watch<at+bytes-0x20){uint32_t caller=0;if(auto *saved=rt->memory.hostPointer(sp+0x20,4))std::memcpy(&caller,saved,4);
+        if(watch && watch>=at && watch<at+bytes-0x20){uint32_t caller=0;if(auto *saved=guestBytes(rt,sp+0x20,4))std::memcpy(&caller,saved,4);
             std::fprintf(stderr,"[vp2s:assets] free %x+%x ra=%x caller=%x s0=%x s1=%x s2=%x\n",at,bytes-0x20,c->r[31].uw[0],caller,c->r[16].uw[0],c->r[17].uw[0],c->r[18].uw[0]);}
-        assets.release(at,bytes-0x20,rt->memory.hostPointer(at,bytes-0x20));
+        assets.release(at,bytes-0x20,guestBytes(rt,at,bytes-0x20));
     }
     // Development only (VP2S_BOZO_CAPTURE_ASSETS=<folder>, e.g. build_usa/extract/assets): each decoded part whose
     // disc file the offline extractors cannot open (battle file 1722, frame 75120: not an SLZ chain, not a p@Ck
@@ -252,11 +253,11 @@ std::optional<bool> nativeAssetInstruction(uint8_t *,R5900Context *c,Runtime *rt
         // and each picture the model holds.
         // Its text blocks with strings the USA block lacks: ids put back in USA order (the game's modules are the USA ones).
         // A mixed pack's chain (the battle interface's, file 1781: its USA identity kept) is searched for its pictures.
-        if(languageOwnChain(origin.disc) && end-begin>=0x80){renumberLanguageText(origin.disc,origin.part,rt->memory.hostPointer(begin,end-begin),end-begin);
-            fitTextToSystemFont(rt,rt->memory.hostPointer(begin,end-begin),end-begin);}
+        if(languageOwnChain(origin.disc) && end-begin>=0x80){renumberLanguageText(origin.disc,origin.part,guestBytes(rt,begin,end-begin),end-begin);
+            fitTextToSystemFont(rt,guestBytes(rt,begin,end-begin),end-begin);}
         const bool ownChain=languageOwnChain(origin.disc);
         if((ownChain || languageMixedChain(origin.disc)) && end-begin>=0x40)
-            if(const auto *bytes=rt->memory.hostPointer(begin,end-begin);bytes && (!std::memcmp(bytes,"FIS",4) || !std::memcmp(bytes,"RMAC",4) || !std::memcmp(bytes,"p@Ck",4))){
+            if(const auto *bytes=guestBytes(rt,begin,end-begin);bytes && (!std::memcmp(bytes,"FIS",4) || !std::memcmp(bytes,"RMAC",4) || !std::memcmp(bytes,"p@Ck",4))){
                 const size_t size=end-begin;
                 if(auto *textures=vp2s::nativeCast<TextureOwner>(&dispatcher->host()))
                     for(size_t at=0;at+0x40<=size;at+=0x10){
@@ -271,7 +272,7 @@ std::optional<bool> nativeAssetInstruction(uint8_t *,R5900Context *c,Runtime *rt
                         if(auto pack=convertMeshPack(bytes,size))models->nativeModels().addLanguagePack(origin.disc,origin.part,std::move(*pack));
             }
         if(!captureAssets || (origin.disc>>63))continue;
-        const auto *bytes=rt->memory.hostPointer(begin,end-begin);if(!bytes || end-begin<4)continue;
+        const auto *bytes=guestBytes(rt,begin,end-begin);if(!bytes || end-begin<4)continue;
         const auto folder=std::filesystem::path(captureAssets)/std::format("{:x}",origin.disc>>28);
         const auto stem=std::format("{:010x}_{:03}",origin.disc,origin.part);
         // Any extension counts: tools/extract.py names its parts by type (.rmac, .lctp, ...), and a second copy

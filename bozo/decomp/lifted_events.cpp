@@ -1119,7 +1119,7 @@ L_3a1a80:;
 
 namespace {
 constexpr vp2s::decomp::Site kSites_3a1ad0[]={
-    {0x3a1b0c,0x379ce0,true},
+    {0x3a1b0c,0x379ce0},
     {0x3a1b38,0},
 };
 }
@@ -1148,7 +1148,7 @@ VP2S_RESUMABLE(0x3a1ad0,"mod003::fn_3a1ad0",0x27bdffe0u,kSites_3a1ad0)
         s0 = sx32(u32(v1) + 0x240);
     }
     a0 = s0;
-    if(call.direct(0x379ce0,0x3a1b0c))return;
+    if(call.guest(0x379ce0,0x3a1b0c))return;
 L_3a1b0c:;
     a0 = lbu(u32(s0) + 0x81);
     v0 = -2;
@@ -15746,7 +15746,7 @@ L_3bc0d8:;
 
 namespace {
 constexpr vp2s::decomp::Site kSites_3bc130[]={
-    {0x3bc1a0,0x3f0d50,true},
+    {0x3bc1a0,0x3f0d50},
 };
 }
 // mod003::fn_3bc130 (mod003 3bc130): lifted by tools/vp2_decomp_lift.py
@@ -15783,7 +15783,7 @@ VP2S_RESUMABLE(0x3bc130,"mod003::fn_3bc130",0x27bdfff0u,kSites_3bc130)
     v1 = lw(0x48e048);   // the field manager
     fu[12] = bozo::fdiv(ctx, fu[1], fu[0]);
     a0 = lw(u32(v1) + 0x48);
-    if(call.direct(0x3f0d50,0x3bc1a0))return;
+    if(call.guest(0x3f0d50,0x3bc1a0))return;
 L_3bc1a0:;
     ra = ld(u32(sp));
     v0 = 1;
@@ -15838,7 +15838,7 @@ L_3bc210:;
 
 namespace {
 constexpr vp2s::decomp::Site kSites_3bc220[]={
-    {0x3bc250,0x3f0d00,true},
+    {0x3bc250,0x3f0d00},
 };
 }
 // mod003::fn_3bc220 (mod003 3bc220): lifted by tools/vp2_decomp_lift.py
@@ -15861,7 +15861,7 @@ VP2S_RESUMABLE(0x3bc220,"mod003::fn_3bc220",0x27bdfff0u,kSites_3bc220)
     v1 = lw(0x48e048);   // the field manager
     a0 = lw(u32(v1) + 0x48);
     a2 = lw(u32(v0));
-    if(call.direct(0x3f0d00,0x3bc250))return;
+    if(call.guest(0x3f0d00,0x3bc250))return;
 L_3bc250:;
     ra = ld(u32(sp));
     v0 = 1;
@@ -18913,7 +18913,7 @@ VP2S_ROUTINE(0x3c2120,"mod003::fn_3c2120",leaf,v0,0x3c010049u)
 
 namespace {
 constexpr vp2s::decomp::Site kSites_3c3d40[]={
-    {0x3c3dd0,0x410df0,true},
+    {0x3c3dd0,0x410df0},
     {0x3c3e18,0x411670},
 };
 }
@@ -18959,7 +18959,7 @@ VP2S_RESUMABLE(0x3c3d40,"mod003::fn_3c3d40",0x27bdff70u,kSites_3c3d40)
     a0 = sx32(u32(sp) + 0x40);
     a1 = sx32(u32(sp) + 0x80);
     a2 = sx32(u32(sp) + 0x80);
-    if(call.direct(0x410df0,0x3c3dd0))return;
+    if(call.guest(0x410df0,0x3c3dd0))return;
 L_3c3dd0:;
     fu[3] = lwu(u32(sp) + 0x80);
     a0 = s0;
@@ -20096,7 +20096,7 @@ L_3ed92c:;
 
 namespace {
 constexpr vp2s::decomp::Site kSites_3ed940[]={
-    {0x3ed968,0x3f0740,true},
+    {0x3ed968,0x3f0740},
     {0x3ed978,0x1101b0},
     {0x3ed994,0},
 };
@@ -20121,7 +20121,7 @@ VP2S_RESUMABLE(0x3ed940,"mod003::fn_3ed940",0x27bdffd0u,kSites_3ed940)
     v0 = lw(0x48e048);   // the field manager
     a0 = lw(u32(v0) + 0x48);
     s0 = a2;
-    if(call.direct(0x3f0740,0x3ed968))return;
+    if(call.guest(0x3f0740,0x3ed968))return;
 L_3ed968:;
     at = 0x360000;
     if(s0 != 0){

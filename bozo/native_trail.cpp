@@ -1,3 +1,4 @@
+#include "decomp/guest_bytes.h"
 #include "native_cast.h"
 #include "native_trail.h"
 #include "bozo/ee/dispatcher.h"
@@ -9,7 +10,7 @@ namespace {
 template<class T>T value(Runtime *rt,uint32_t at){
     at&=0x1ffffffu;   // the writer's buffer is named through the uncached alias (0x30000000)
     if(!rt || at<0x100000 || at>0x2000000-sizeof(T))throw std::runtime_error("native trail outside EE RAM");
-    T v;std::memcpy(&v,rt->memory.hostPointer(at,sizeof(T)),sizeof(T));return v;
+    T v;std::memcpy(&v,guestBytes(rt,at,sizeof(T)),sizeof(T));return v;
 }
 constexpr uint32_t kClass=0x1545f0,kJobClass=0x15466c,kSite=0x235088;
 }

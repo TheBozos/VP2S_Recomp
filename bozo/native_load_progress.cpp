@@ -1,3 +1,4 @@
+#include "decomp/guest_bytes.h"
 #include "native_cast.h"
 #include "native_load_progress.h"
 #include "native_seed.h"
@@ -9,7 +10,7 @@ namespace vp2s {
 namespace {
 uint32_t word(Runtime *rt,uint32_t at){
     if(!rt || at<0x100000 || uint64_t(at)+4>0x2000000)throw std::runtime_error("native loading metadata outside EE RAM");
-    uint32_t v;std::memcpy(&v,rt->memory.hostPointer(at,4),4);return v;
+    uint32_t v;std::memcpy(&v,guestBytes(rt,at,4),4);return v;
 }
 void validate(Runtime *rt,uint32_t stack,uint32_t worker,uint32_t destination){
     word(rt,stack);word(rt,worker);word(rt,destination);

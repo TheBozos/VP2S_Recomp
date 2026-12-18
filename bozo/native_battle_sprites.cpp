@@ -1,3 +1,4 @@
+#include "decomp/guest_bytes.h"
 #include "native_cast.h"
 #include "native_env.h"
 #include "native_conditional_sites.h"
@@ -18,7 +19,7 @@ namespace {
 const uint8_t *record(Runtime *rt,uint32_t at,uint32_t bytes){
     at&=0x1ffffff;   // writer pointers are uncached (0x30000000) mirrors
     if(!rt || at<0x100000 || at>=0x2000000 || bytes>0x2000000-at)throw std::runtime_error("native battle sprite record outside EE RAM");
-    return rt->memory.hostPointer(at,bytes);
+    return guestBytes(rt,at,bytes);
 }
 template<class T>T value(Runtime *rt,uint32_t at){T v;std::memcpy(&v,record(rt,at,sizeof(v)),sizeof(v));return v;}
 uint32_t selections=0,lastSelection=0,lastBuild=0;   // diagnostics for the boundary messages
@@ -737,9 +738,9 @@ std::optional<bool> nativeBattleSpriteInstruction(R5900Context *c,Runtime *rt,ui
     // Diagnostic only (VP2S_BOZO_TRACE_BATTLE_SPRITES=<writer hex>): each hook that runs while that writer is involved.
     static const uint32_t traced=[]{const char *v=VP2S_ENV("VP2S_BOZO_TRACE_BATTLE_SPRITES");return v?uint32_t(std::strtoul(v,nullptr,16)):0u;}();
     if(traced && c){bool hit=false;for(unsigned r:{4u,5u,16u,17u,18u,19u,20u,21u,22u})hit=hit || c->r[r].uw[0]==traced || ((c->r[r].uw[0]&0x1ffffff)>=traced && (c->r[r].uw[0]&0x1ffffff)<traced+0x1000) || (c->r[r].uw[0]>0x100000 && c->r[r].uw[0]<0x2000000 &&
-        rt->memory.hostPointer(c->r[r].uw[0]+0x90,32) && [&]{for(unsigned k=0;k<2;++k){uint32_t w;std::memcpy(&w,rt->memory.hostPointer(c->r[r].uw[0]+0x90+4*k,4),4);if(w==traced)return true;}return false;}());
+        guestBytes(rt,c->r[r].uw[0]+0x90,32) && [&]{for(unsigned k=0;k<2;++k){uint32_t w;std::memcpy(&w,guestBytes(rt,c->r[r].uw[0]+0x90+4*k,4),4);if(w==traced)return true;}return false;}());
         if(hit)std::fprintf(stderr,"[vp2s:bsprite] pc=%x ra=%x a0=%x a1=%llx s0=%x s1=%x s2=%x s3=%x end=%x\n",pc,c->r[31].uw[0],c->r[4].uw[0],(unsigned long long)c->r[5].ud[0],c->r[16].uw[0],c->r[17].uw[0],c->r[18].uw[0],c->r[19].uw[0],
-            [&]{uint32_t w=0;std::memcpy(&w,rt->memory.hostPointer(traced+8,4),4);return w;}());}
+            [&]{uint32_t w=0;std::memcpy(&w,guestBytes(rt,traced+8,4),4);return w;}());}
     static constexpr uint32_t pairSites[]={0x4bcd40,0x4bde08,0x4d0c34,0x4d1734,0x4d99ac,0x4ecf0c,0x4ef498,0x4f0f20,0x4f268c,0x4f2874,0x4fa19c,0x4fdcc0,0x503d50};
     const bool pairSite=std::find(std::begin(pairSites),std::end(pairSites),pc)!=std::end(pairSites);
     if(pc!=0x1206b0 && pc!=0x120860 && pc!=0x120c30 && pc!=0x120a58 && !pairSite && pc!=0x3cd468 && pc!=0x3cd3c8 && pc!=0x3cd4a0 && pc!=0x42ddd8 && pc!=0x42e144 && pc!=0x42ebd8 && pc!=0x42efe0 && pc!=0x42fe70 && pc!=0x4303b4 && pc!=0x4cc144 && pc!=0x3843a0 && pc!=0x42d4f0 && pc!=0x42d4f4 && pc!=0x120f4c && pc!=0x120f58 && pc!=0x4f7a40 && pc!=0x4f72d0 && pc!=0x4f7a00 && pc!=0x42d3e0 && pc!=0x42d340 && pc!=0x376f68 && pc!=0x376490 && pc!=0x375d88 && pc!=0x4c0e80)return std::nullopt;

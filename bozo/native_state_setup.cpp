@@ -1,3 +1,4 @@
+#include "decomp/guest_bytes.h"
 #include "native_cast.h"
 #include "native_conditional_sites.h"
 #include "native_state_setup.h"
@@ -10,7 +11,7 @@ namespace {
 uint32_t word(Runtime *rt,uint32_t at){
     at=NativeAssets::address(at);
     if(at>0x2000000-4)throw std::runtime_error("native setup metadata outside EE RAM");
-    uint32_t v;std::memcpy(&v,rt->memory.hostPointer(at,4),4);return v;
+    uint32_t v;std::memcpy(&v,guestBytes(rt,at,4),4);return v;
 }
 constexpr uint32_t writer=0x35df10;
 }
@@ -18,10 +19,10 @@ void NativeStateSetups::beginEmptyChildren(Runtime *rt,uint32_t stack,uint32_t o
     if(active(stack))throw std::runtime_error("empty child publication stack reused");
     if(word(rt,object)!=0x1653d0 || word(rt,object+0x98)!=object+0x90)
         throw std::runtime_error("populated/unowned child writer requires native geometry");
-    const auto *p=rt->memory.hostPointer(object,0x118);if(!p || !p[0x63] || p[0x64]!=1 || p[0x65]>1)
+    const auto *p=guestBytes(rt,object,0x118);if(!p || !p[0x63] || p[0x64]!=1 || p[0x65]>1)
         throw std::runtime_error("empty child writer was not built/pending");
     const uint32_t scene=word(rt,0x35ddf8),layer=p[0x65];
-    if(word(rt,scene+0x40a8+4*layer)!=object || !*rt->memory.hostPointer(scene+0x40dc+layer,1))
+    if(word(rt,scene+0x40a8+4*layer)!=object || !*guestBytes(rt,scene+0x40dc+layer,1))
         throw std::runtime_error("empty child writer has no pending scene owner");
     const auto buffer=word(rt,object+0x114),base=word(rt,buffer),begin=word(rt,buffer+12),end=word(rt,buffer+8);
     // The empty builder writes exactly one state entry through 0x1206b0.

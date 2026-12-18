@@ -1,3 +1,4 @@
+#include "decomp/guest_bytes.h"
 #include "native_cast.h"
 #include "native_kernel.h"
 #include "native_modules.h"
@@ -123,13 +124,13 @@ void loadNativeModule(uint8_t *,R5900Context *ctx,Runtime *rt) {
     const bool buffer=ctx->pc==0x13fba8;
     if(!buffer && ctx->r[8].uw[0]!=0)throw std::runtime_error("unported asynchronous native SDK module load mode");
     const uint32_t pathAt=ctx->r[4].uw[0],bytes=ctx->r[5].uw[0],argsAt=ctx->r[6].uw[0],resultAt=ctx->r[7].uw[0];
-    auto *out=rt->memory.hostPointer(resultAt,4);
-    const auto *args=bytes?rt->memory.hostPointer(argsAt,bytes):nullptr;
+    auto *out=guestBytes(rt,resultAt,4);
+    const auto *args=bytes?guestBytes(rt,argsAt,bytes):nullptr;
     if(!out || bytes>252 || (bytes && !args))throw std::runtime_error("invalid native SDK module argument/result buffer");
     std::string path;
     for(uint32_t i=0;!buffer && i<252;++i) {
         if(pathAt>0xffffffffu-i)throw std::runtime_error("invalid native SDK module path");
-        const auto *c=rt->memory.hostPointer(pathAt+i,1);
+        const auto *c=guestBytes(rt,pathAt+i,1);
         if(!c)throw std::runtime_error("invalid native SDK module path");
         if(!*c)break;
         path.push_back(static_cast<char>(*c));
@@ -147,11 +148,11 @@ void nativeModuleTransfer(uint8_t *,R5900Context *ctx,Runtime *rt) {
     struct Copy {uint32_t dest;std::vector<uint8_t> data;};std::vector<Copy> batch;
     for(uint32_t i=0;i<count;++i) {
         const auto address=uint64_t(ctx->r[4].uw[0])+uint64_t(i)*16;
-        auto *p=address<=0xffffffffu?rt->memory.hostPointer(static_cast<uint32_t>(address),16):nullptr;
+        auto *p=address<=0xffffffffu?guestBytes(rt,static_cast<uint32_t>(address),16):nullptr;
         if(!p)throw std::runtime_error("invalid native module transfer descriptor");
         uint32_t words[4];std::memcpy(words,p,16);
         if(words[3]!=0)throw std::runtime_error(std::format("unported native module transfer attributes 0x{:x}: source 0x{:x}, destination 0x{:x}, {} bytes",words[3],words[0],words[1],words[2]));
-        auto *source=rt->memory.hostPointer(words[0],words[2]);
+        auto *source=guestBytes(rt,words[0],words[2]);
         if(!source && words[2])throw std::runtime_error("invalid native module transfer source");
         owner.validateNativeTransfer(words[1],words[2]);
         batch.push_back({words[1],words[2]?std::vector<uint8_t>(source,source+words[2]):std::vector<uint8_t>{}});
@@ -177,7 +178,7 @@ void sendNativeCommand(uint8_t *,R5900Context *ctx,Runtime *rt) {
         // EE heap allocation. Resolve that explicit data alias only; hardware,
         // scratch and other address domains remain outside this API.
         const auto canonical=address>=0x20000000u && address<0x22000000u?address-0x20000000u:address;
-        auto *data=uint64_t(canonical)+size<=0x2000000u?rt->memory.hostPointer(canonical,size):nullptr;
+        auto *data=uint64_t(canonical)+size<=0x2000000u?guestBytes(rt,canonical,size):nullptr;
         if(!data)throw std::runtime_error(std::format("native command source outside EE RAM: command={:x} address={:x} size={} caller={:x}",command,address,size,ctx->r[31].uw[0]));
         return std::vector<uint8_t>(data,data+size);
     };
@@ -192,7 +193,7 @@ void sendNativeCommand(uint8_t *,R5900Context *ctx,Runtime *rt) {
     // Submission queues an owned message; no callback runs before the real data writes.
     const auto job=owner.submitNativeCommand(command,packet);
     if(extraBytes)owner.copyNativeTransfer(destination,extra);
-    std::memcpy(rt->memory.hostPointer(packetAt,bytes),packet.data(),bytes);
+    std::memcpy(guestBytes(rt,packetAt,bytes),packet.data(),bytes);
     finish(job);
 }
 void freeNativeModuleBuffer(uint8_t *,R5900Context *ctx,Runtime *rt) {

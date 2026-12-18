@@ -1,3 +1,4 @@
+#include "decomp/guest_bytes.h"
 #include "native_cast.h"
 #include "native_frame_filter.h"
 #include "bozo/ee/dispatcher.h"
@@ -9,7 +10,7 @@ namespace vp2s {
 namespace {
 template<class T>T value(Runtime *rt,uint32_t at){
     if(!rt || at<0x100000 || uint64_t(at)+sizeof(T)>0x2000000)throw std::runtime_error("native frame filter outside EE RAM");
-    const auto *p=rt->memory.hostPointer(at,sizeof(T));if(!p)throw std::runtime_error("unmapped frame filter");T v;std::memcpy(&v,p,sizeof(T));return v;
+    const auto *p=guestBytes(rt,at,sizeof(T));if(!p)throw std::runtime_error("unmapped frame filter");T v;std::memcpy(&v,p,sizeof(T));return v;
 }
 bool type(Runtime *rt,uint32_t object){
     if(value<uint32_t>(rt,object)!=0x155d50 || value<uint32_t>(rt,object+0x90)!=0x155dcc)

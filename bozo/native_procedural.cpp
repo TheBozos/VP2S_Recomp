@@ -1,3 +1,4 @@
+#include "decomp/guest_bytes.h"
 #include "native_cast.h"
 #include "native_procedural.h"
 #include "native_assets.h"
@@ -13,7 +14,7 @@ uint32_t address(uint32_t at){return at>=0x70000000 && at<0x70004000?at:NativeAs
 uint8_t *record(Runtime *rt,uint32_t address,uint32_t bytes){
     const auto at=vp2s::address(address);
     if(!rt || (at&15) || !((at>=0x100000 && uint64_t(at)+bytes<=0x2000000) || (at>=0x70000000 && uint64_t(at)+bytes<=0x70004000)))throw std::runtime_error("procedural projection outside owned memory");
-    auto *p=rt->memory.hostPointer(address,bytes);if(!p)throw std::runtime_error("procedural projection missing memory");return p;
+    auto *p=guestBytes(rt,address,bytes);if(!p)throw std::runtime_error("procedural projection missing memory");return p;
 }
 uint32_t word(const uint8_t *source){uint32_t out;std::memcpy(&out,source,4);return out;}
 void producer(const R5900Context *c){

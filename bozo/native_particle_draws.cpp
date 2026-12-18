@@ -1,5 +1,6 @@
 // Explicit point/kind records to native PC quads. No live command/header
 // decoding: immutable material semantics are converted offline from the disc.
+#include "decomp/guest_bytes.h"
 #include "native_cast.h"
 #include "native_particle_draws.h"
 #include "bozo/ee/dispatcher.h"
@@ -16,12 +17,12 @@ namespace vp2s {
 namespace {
 uint8_t *record(Runtime *rt,uint32_t at,uint32_t bytes){
     if(!rt || (at&15) || at<0x100000 || at>=0x2000000 || uint64_t(at)+bytes>0x2000000)throw std::runtime_error(std::format("native particle draw record outside EE RAM ({:x}, {:x} bytes)",at,bytes));
-    auto *p=rt->memory.hostPointer(at,bytes);if(!p)throw std::runtime_error("native particle draw record outside owned memory");return p;
+    auto *p=guestBytes(rt,at,bytes);if(!p)throw std::runtime_error("native particle draw record outside owned memory");return p;
 }
 template<class T>T value(const uint8_t *p,unsigned offset){T v;std::memcpy(&v,p+offset,sizeof(v));return v;}
 uint32_t word(Runtime *rt,uint32_t at){
     if(!rt || at<0x100000 || uint64_t(at)+4>0x2000000)throw std::runtime_error("native particle draw pointer outside EE RAM");
-    return value<uint32_t>(rt->memory.hostPointer(at,4),0);
+    return value<uint32_t>(guestBytes(rt,at,4),0);
 }
 float number(float v){const auto b=std::bit_cast<uint32_t>(v),m=b&0x7fffffff;
     if(m>=0x7f800000 || (m && m<0x00800000) || std::abs(v)>1.e8f)throw std::runtime_error(std::format("unqualified native particle draw input {:08x}",b));return v;}
@@ -61,7 +62,7 @@ const NativeParticleDraws::Material &NativeParticleDraws::material(const AssetOr
 NativeModelSubmission NativeParticleDraws::capture(Runtime *rt,NativeAssets &assets,NativeTextures &textures,const NativeScene &scene,const NativeParticles &particles,uint32_t object){
     music::CodecRounding arithmetic;particles.validateDraw(object);auto *owner=record(rt,object,0xb10);
     const auto camera=scene.drawingCamera();const auto target=scene.frameTarget();const auto current=word(rt,0x35ddf8);const unsigned layer=owner[0x65];
-    if(!camera || !target || layer>1 || word(rt,current+0x40a8+4*layer)!=object || *rt->memory.hostPointer(current+0x40dc+layer,1)!=1 || !owner[0x63] || !particleClass(value<uint32_t>(owner,0)) || (owner[0xaff]>4 && owner[0xaff]!=6) || owner[0xb04] || owner[0xaf9]>1)
+    if(!camera || !target || layer>1 || word(rt,current+0x40a8+4*layer)!=object || *guestBytes(rt,current+0x40dc+layer,1)!=1 || !owner[0x63] || !particleClass(value<uint32_t>(owner,0)) || (owner[0xaff]>4 && owner[0xaff]!=6) || owner[0xb04] || owner[0xaf9]>1)
         throw std::runtime_error("native particle draw has no admitted scene/point owner");
     const auto first=NativeAssets::address(value<uint32_t>(owner,0xaa0)),second=NativeAssets::address(value<uint32_t>(owner,0xaa4));
     if(second<=first || second-first<0x20 || second-first>0x1000000)throw std::runtime_error("native particle draw buffer halves invalid");
@@ -445,9 +446,9 @@ std::optional<bool> nativeParticleDrawInstruction(R5900Context *c,Runtime *rt,ui
     // camera up to date first through its own +64 method when +61 is clear (22f268..22f27c); the native capture runs at
     // the pre-enqueue, so it makes that same compiled call here, with the CPU state kept as it was. This assumes the
     // camera's inputs are final once objects queue their draws (the first queued draw that needs it does the same).
-    if(auto *owner=rt->memory.hostPointer(object,0xb10);owner && owner[0xaff]==6 && (owner[0xafb] || owner[0xafc]))
-        if(const auto camera=scene->nativeScene().drawingCamera();camera && !*rt->memory.hostPointer(camera->object+0x61,1)){
-            uint32_t vtable,method;std::memcpy(&vtable,rt->memory.hostPointer(camera->object,4),4);std::memcpy(&method,rt->memory.hostPointer(vtable+0x64,4),4);
+    if(auto *owner=guestBytes(rt,object,0xb10);owner && owner[0xaff]==6 && (owner[0xafb] || owner[0xafc]))
+        if(const auto camera=scene->nativeScene().drawingCamera();camera && !*guestBytes(rt,camera->object+0x61,1)){
+            uint32_t vtable,method;std::memcpy(&vtable,guestBytes(rt,camera->object,4),4);std::memcpy(&method,guestBytes(rt,vtable+0x64,4),4);
             const R5900Context saved=*c;c->r[4].ud[0]=camera->object;c->r[31].ud[0]=0x22f164;
             bozo_call_indirect(rt->memory.flat(),c,rt,method);
             const auto cycles=c->cycleLimit;*c=saved;c->cycleLimit=cycles;}   // as 22f288, the angles are read whatever +61 says now

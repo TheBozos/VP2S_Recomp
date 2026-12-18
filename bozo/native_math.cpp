@@ -1,3 +1,4 @@
+#include "decomp/guest_bytes.h"
 #include "native_cast.h"
 #include "native_env.h"
 #include "native_math.h"
@@ -29,13 +30,15 @@ std::map<std::pair<const Runtime *,uint32_t>,bool> &modelLightVariants(){static 
 [[noreturn]] __attribute__((noinline,cold)) void badRecord(bool owned){
     throw std::runtime_error(owned?"native math record extends outside owned memory":"invalid native math record");}
 __attribute__((noinline)) uint8_t *otherRecord(Runtime *rt,uint32_t address,uint32_t bytes){
-    auto *result=rt->memory.hostPointer(address,bytes);if(!result)badRecord(true);return result;}
+    auto *result=guestBytes(rt,address,bytes);if(!result)badRecord(true);return result;}
 // Called by the hot math sites: inline, the scratchpad and RAM resolved here as GuestMemory::hostPointer does (scratchpad
 // first, then RAM through physicalAddress), anything else asked of it; the failures out of line.
 __attribute__((always_inline)) inline uint8_t *record(Runtime *rt,uint32_t address,uint32_t bytes){
     const bool scratch=address>=bozo::kScratchpadBase && address<bozo::kScratchpadBase+bozo::kScratchpadBytes;
     const auto offset=address&0x1ffffffu;
     if(!rt || (address&15) || (!scratch && (offset<0x100000 || (address>>28)==7)))[[unlikely]] badRecord(false);
+    // A record moved out of guest RAM (decomp/moved.h): its native bytes.
+    if(decomp::moved::g_any)[[unlikely]] if(uint8_t *moved=decomp::moved::at(address,bytes))return moved;
     if(scratch){if(address-bozo::kScratchpadBase+uint64_t(bytes)<=bozo::kScratchpadBytes)return rt->memory.scratchpad()+(address-bozo::kScratchpadBase);}
     else if(const uint32_t phys=bozo::physicalAddress(address);uint64_t(phys)+bytes<=bozo::kRamSize)return rt->memory.ram()+phys;
     return otherRecord(rt,address,bytes);
@@ -181,7 +184,7 @@ LeaflessQuery leaflessQuery(Runtime *rt,R5900Context *c,bool entry=false){
         if(x<y+bn && y<x+an)throw std::runtime_error("native collision-query live records overlap");};
     apart(frame,0xf0,node,32);apart(frame,0xf0,query,32);apart(frame,0xf0,object,0x210);
     apart(node,32,object,0x210);apart(query,32,object,0x210);apart(node,32,query,32);
-    if(entry){uint32_t caller=0;auto *saved=rt->memory.hostPointer(stack+0xf0,4);if(saved)std::memcpy(&caller,saved,4);
+    if(entry){uint32_t caller=0;auto *saved=guestBytes(rt,stack+0xf0,4);if(saved)std::memcpy(&caller,saved,4);
         // Admitted: recursion; the 1f7370 wrapper from 3e70bc/3e753c (they read the
         // hit object's VF1..VF4 afterwards, see the hit-box/hit-point ports); and
         // mod003 41f340's object-list loop (direct call, 41f3f0), which keeps only
@@ -239,7 +242,7 @@ PlaneContact planeContact(Runtime *rt,R5900Context *c){
 PointSegmentTerms pointSegmentTerms(Runtime *rt,R5900Context *c){
     if(c->pc!=0x211fb0 || (c->r[31].uw[0]!=0x1fc244 && c->r[31].uw[0]!=0x1fc4f0))throw std::runtime_error("unqualified point/segment caller");
     auto *frame=record(rt,c->r[29].uw[0],32),*segment=record(rt,c->r[4].uw[0],32),*point=record(rt,c->r[5].uw[0],16);
-    const auto address=c->r[6].uw[0];auto *parameter=rt->memory.hostPointer(address,4);
+    const auto address=c->r[6].uw[0];auto *parameter=guestBytes(rt,address,4);
     if((address&3) || !parameter)throw std::runtime_error("invalid point/segment parameter output");
     const auto separate=[](uint8_t *a,size_t n,uint8_t *b,size_t m){const auto x=reinterpret_cast<uintptr_t>(a),y=reinterpret_cast<uintptr_t>(b);
         if(x<y+m && y<x+n)throw std::runtime_error("point/segment temporary or parameter aliases live input");};
@@ -265,7 +268,7 @@ std::array<Ps2Word,3> collisionNormal(Runtime *rt,R5900Context *c,uint32_t pc){
     const auto separate=[](uint8_t *a,size_t n,uint8_t *b,size_t m){const auto x=reinterpret_cast<uintptr_t>(a),y=reinterpret_cast<uintptr_t>(b);
         if(x<y+m && y<x+n)throw std::runtime_error("collision-normal live span alias");};
     separate(normal,16,frame,0x70);
-    for(unsigned reg:{16u,17u}){const auto address=c->r[reg].uw[0];auto *p=rt->memory.hostPointer(address,4);
+    for(unsigned reg:{16u,17u}){const auto address=c->r[reg].uw[0];auto *p=guestBytes(rt,address,4);
         if((address&3) || !p)throw std::runtime_error("invalid collision-normal scalar output");
         separate(p,4,first,32);separate(p,4,second,32);separate(p,4,normal,16);}
     if(pc==0x1fc628 && (c->r[3].uw[0]!=c->r[20].uw[0]+0x230 || c->r[2].uw[0]!=c->r[20].uw[0]+0x240 ||
@@ -286,7 +289,7 @@ SegmentTerms segmentTerms(Runtime *rt,R5900Context *c){
         throw std::runtime_error("unqualified segment-distance caller");
     auto *frame=record(rt,c->r[29].uw[0],16),*first=record(rt,c->r[4].uw[0],32),*second=record(rt,c->r[5].uw[0],32);
     separatePairFrame(frame,first,32);separatePairFrame(frame,second,32);
-    for(unsigned reg:{6u,7u}){const auto address=c->r[reg].uw[0];auto *output=rt->memory.hostPointer(address,4);
+    for(unsigned reg:{6u,7u}){const auto address=c->r[reg].uw[0];auto *output=guestBytes(rt,address,4);
         if((address&3) || !output)throw std::runtime_error("invalid segment-distance parameter output");separatePairFrame(frame,output,4);}
     // VU0 words with the engine's PS2 float definitions (nearest even, no
     // Inf/NaN, saturation, denormals read as zero): identical to IEEE nearest
@@ -498,7 +501,7 @@ bool nativeParticleCallbackInstruction(R5900Context *c,Runtime *rt,uint32_t pc){
     if(c->r[21].uw[0]!=point.emitter || c->r[19].uw[0]!=point.index || (word(record(rt,parent,0x150)+0xa0)!=0x22ed38 && word(record(rt,parent,0x150)+0xa0)!=0x22ef50))
         throw std::runtime_error("native particle callback escaped its integration frame");
     if(pc==sites[0]){
-        const auto object=word(emitter+0x6c),table=word(record(rt,object,16));auto *method=rt->memory.hostPointer(table+0x98,4);
+        const auto object=word(emitter+0x6c),table=word(record(rt,object,16));auto *method=guestBytes(rt,table+0x98,4);
         const auto address=c->r[31].uw[0];const unsigned flags=emitter[0xd2];
         if(c->pc+shift!=0x410640 || state.callbacks.contains(stack) || c->r[4].uw[0]!=point.emitter || !method || word(method)!=0x2262b0 ||
            (address+physicsShift!=0x40ac20 && address+physicsShift!=0x40acb0 && address+physicsShift!=0x40ad50 && address+physicsShift!=0x40ade4) || word(frame+0x20)!=address ||
@@ -694,7 +697,7 @@ bool nativeObjectPairSpill(R5900Context *c,Runtime *rt,uint32_t pc){
     if(!block && !moved)return false;
     const bool spill=block && block->spill;const unsigned baseReg=moved?2:block->base;const uint32_t offset=moved?0x460:block->offset;
     const uint32_t expected=moved?0xd8480000u:((spill?0xf8000000u:0xd8000000u)|(baseReg<<21)|((index+1)<<16)|index*0x10);
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(word!=expected)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native object pair spill has no CPU record");
     const auto stack=c->r[29].uw[0];auto &regs=objectPairRegisters(rt);
@@ -753,7 +756,7 @@ bool nativeBattleBasisLengths(R5900Context *c,Runtime *rt,uint32_t pc){
     const unsigned slot=(pc-site->load)/4;
     const uint32_t expected=slot<3?0xd8000000u|(site->base<<21)|((12+slot)<<16)|(slot*16):pc==site->call?0x4a003fb8u:pc==site->call+4?0x48490001u:
         pc==site->store?0xf8060000u|(site->output<<21):pc==site->load+12?0u:1u;   // 1: a scalar word between (runs as compiled)
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(expected==1u || word!=expected)return false;   // scalar word, or another overlay at these addresses
     if(!c)throw std::runtime_error("native basis lengths have no CPU record");
     const auto object=c->r[site->object].uw[0];
@@ -781,7 +784,7 @@ bool nativeBattleVertexPack(R5900Context *c,Runtime *rt,uint32_t pc){
         {0x4d7068,0xd8a10000},{0x4d706c,0x4be1097d},{0x4d7070,0xf9410000}};
     const auto site=std::find_if(std::begin(sites),std::end(sites),[&](auto &s){return s.pc==pc;});
     if(site==std::end(sites) || !rt)return false;
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(word!=site->word)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native battle vertex pack has no CPU record");
     if(pc!=0x4d71d4 && pc!=0x4d7268 && pc!=0x4d7070)return true;
@@ -802,7 +805,7 @@ bool nativeBattleShapeOrigin(R5900Context *c,Runtime *rt,uint32_t pc){
     constexpr struct {uint32_t pc,word;} sites[]={{0x48ee74,0xd8610000},{0x48ee88,0x4a20005b},{0x48ef84,0xd8820000},{0x48ef88,0x4bc20868},{0x48ef94,0xf8610000}};
     const auto site=std::find_if(std::begin(sites),std::end(sites),[&](auto &s){return s.pc==pc;});
     if(site==std::end(sites) || !rt)return false;
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(word!=site->word)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native battle shape origin has no CPU record");
     const auto shape=c->r[21].uw[0],stack=c->r[29].uw[0];const auto key=std::make_pair(static_cast<const Runtime *>(rt),stack);
@@ -834,7 +837,7 @@ bool nativeBattleShapePoint(R5900Context *c,Runtime *rt,uint32_t pc){
     if(pc<0x48edc0 || pc>0x48ee18 || (pc&3) || !rt)return false;
     static constexpr uint32_t words[]={0xd8cf0000,0xd8a10000,0xd8a20010,0xd8a30020,0xd8a40030,0x4bc00183,0x4bef0aea,0x4bef132a,0x4bef1b6a,0x4bef23aa,
         0x4b0b583d,0x4b0b30be,0x4b0b33cb,0x4a8c603c,0x4a8c30be,0x4a8c33cb,0x4a4d683d,0x4a4d30bc,0x4a4d33cb,0x4a2e703d,0x4a2e00be,0x4a2e03c8,0xf86f0000};
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(word!=words[(pc-0x48edc0)/4])return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native battle shape point has no CPU record");
     const auto shape=c->r[4].uw[0];
@@ -855,7 +858,7 @@ bool nativeBattleBoxCorners(R5900Context *c,Runtime *rt,uint32_t pc){
         0xf8610000,0xf8620010,0xf8630020,0xf8640030,0xf8650040,0xf8660050,0xf8670060,0x10c00021,0xf8680070};
     static constexpr uint32_t loopWords[]={0xd8cb0000,0xd8cc0010,0xd8cd0020,0xd8ce0030,0x4bc007c3,0x24850020,0x10000015,0x0000202d,0x4be15d6a,0x4be165aa,0x4be16dea,0x4be1762a,
         0xd8a10010,0x4b15a83d,0x4b15f8be,0x4b15f94b,0x4a96b03c,0x4a96f8be,0x4a96f94b,0x4a57b83d,0x4a57f8bc,0x4a57f94b,0x4a38c03d,0x4a3800be,0x4a380148,0xf8a50000};
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(word!=(build?buildWords[(pc-0x48f0dc)/4]:loopWords[(pc-0x48f168)/4]))return false;   // another overlay at these addresses
     if(const auto op=word>>26;op!=0x12 && op!=0x36 && op!=0x3e)return false;   // the scalar words run as compiled
     if(!c)throw std::runtime_error("native battle box has no CPU record");
@@ -891,7 +894,7 @@ bool nativeBattleBoxWorld(R5900Context *c,Runtime *rt,uint32_t pc){
     if(load)expected=loadWords[(pc-0x48efdc)/4];
     else{const auto first=corner?0x48f000u:0x48f06cu,last=corner?0x48f044u:0x48f0b0u;
         expected=pc==first?(corner?0xd8ef0000u:0xd8af0000u):pc==last?(corner?0xf8cf0000u:0xf86f0000u):block[(pc-first)/4-1];}
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(word!=expected)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native battle box world has no CPU record");
     const auto box=c->r[4].uw[0];const auto key=std::make_pair(static_cast<const Runtime *>(rt),box);auto &matrices=battleBoxMatrices();
@@ -985,7 +988,7 @@ bool nativeBattleObjectOverlap(R5900Context *c,Runtime *rt,uint32_t pc){
         0x4b0a68ff,0x4b0c6b0a,0xf8cc0000};
     const auto at=std::find(std::begin(block),std::end(block),pc);
     if(!spill && !restore && at==std::end(block))return false;
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     const uint32_t expected=spill?0xf8400000u|((pc-0x4a6cf4)/4+1)<<16|(pc-0x4a6cf4)*4:
         restore?0xd8400000u|((pc-(pc>=0x4a7290?0x4a7290:pc>=0x4a7250?0x4a7250:0x4a7034))/4+1)<<16|(pc-(pc>=0x4a7290?0x4a7290:pc>=0x4a7250?0x4a7250:0x4a7034))*4:words[at-std::begin(block)];
     if(word!=expected)return false;   // another overlay at these addresses
@@ -1104,7 +1107,7 @@ bool nativeFlareProjection(R5900Context *c,Runtime *rt,uint32_t pc){
     if(!row && pc!=0x256170 && pc!=0x25617c && pc!=0x256180 && pc!=0x256188 && pc!=0x256698 && pc!=0x2566a4 && pc!=0x2566a8 && pc!=0x2566b0)return false;
     if(pc>=0x256698){   // the element loop
         static constexpr std::pair<uint32_t,uint32_t> words[]={{0x256698,0xd8850000},{0x2566a4,0x4a000038},{0x2566a8,0x48490001},{0x2566b0,0xf8460000}};
-        uint32_t word=0;if(const auto *p=rt?rt->memory.hostPointer(pc,4):nullptr)std::memcpy(&word,p,4);
+        uint32_t word=0;if(const auto *p=rt?guestBytes(rt,pc,4):nullptr)std::memcpy(&word,p,4);
         if(std::find_if(std::begin(words),std::end(words),[&](const auto &w){return w.first==pc && w.second==word;})==std::end(words))return false;
         if(!c)throw std::runtime_error("native flare projection has no CPU record");
         const auto stack=c->r[29].uw[0];auto &state=flareProjection(rt);
@@ -1146,7 +1149,7 @@ bool nativeBattleCameraProjection(R5900Context *c,Runtime *rt,uint32_t pc){
     if(site==std::end(sites))return false;
     const unsigned slot=(pc-*site)/4;
     if(slot==4 || slot==6 || slot==7 || slot==10)return false;   // CPU code between
-    const auto word=[&](uint32_t at){uint32_t w=0;if(const auto *p=rt->memory.hostPointer(at,4))std::memcpy(&w,p,4);return w;};
+    const auto word=[&](uint32_t at){uint32_t w=0;if(const auto *p=guestBytes(rt,at,4))std::memcpy(&w,p,4);return w;};
     const uint32_t first=word(*site),rows=(first>>21)&31;
     for(unsigned k=0;k<4;++k)if(word(*site+4*k)!=(0xd8000000u|rows<<21|(k+1)<<16|16*k))return false;   // another overlay here
     const uint32_t point=word(*site+0x14),store=word(*site+0x2c);
@@ -1178,7 +1181,7 @@ bool nativeTutorialProjection(R5900Context *c,Runtime *rt,uint32_t pc){
     if((pc&3) || !rt || pc<0x515224 || pc>0x515828)return false;
     const auto site=std::find_if(std::begin(sites),std::end(sites),[&](auto &x){return x.first==pc;});
     if(site==std::end(sites))return false;
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(word!=site->second)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native tutorial projection has no CPU record");
     auto &state=tutorialProjection(rt);const auto stack=c->r[29].uw[0];
@@ -1224,7 +1227,7 @@ bool nativeBattleMarkerProjection(R5900Context *c,Runtime *rt,uint32_t pc){
         {0x501da4,0xda650000,'p'},{0x501db0,0x4a000038,'-'},{0x501db4,0x48490001,'i'},{0x501db8,0xfa460000,'s'}};
     const auto site=std::find_if(std::begin(sites),std::end(sites),[&](const Site &x){return x.pc==pc;});
     if(site==std::end(sites))return false;
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(word!=site->word)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native battle marker projection has no CPU record");
     static std::map<const Runtime *,FlareProjection> states;auto &st=states[rt];
@@ -1251,7 +1254,7 @@ bool nativeBattleUnitProjection(R5900Context *c,Runtime *rt,uint32_t pc){
     if((pc&3) || !rt || pc<0x4d1140 || pc>0x4d11f8)return false;
     const auto site=std::find_if(std::begin(sites),std::end(sites),[&](auto &x){return x.first==pc;});
     if(site==std::end(sites))return false;
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(word!=site->second)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native battle unit projection has no CPU record");
     auto &state=battleUnitProjection(rt);const auto stack=c->r[29].uw[0];
@@ -1276,7 +1279,7 @@ bool nativeBattleLeafProjection(R5900Context *c,Runtime *rt,uint32_t pc){
     if((pc&3) || !rt || pc<0x36bc10 || pc>0x36bc38)return false;
     const auto site=std::find_if(std::begin(sites),std::end(sites),[&](auto &x){return x.first==pc;});
     if(site==std::end(sites))return false;
-    const auto word=[&](uint32_t at){uint32_t w=0;if(const auto *p=rt->memory.hostPointer(at,4))std::memcpy(&w,p,4);return w;};
+    const auto word=[&](uint32_t at){uint32_t w=0;if(const auto *p=guestBytes(rt,at,4))std::memcpy(&w,p,4);return w;};
     for(const auto &s:sites)if(word(s.first)!=s.second)return false;   // another overlay at these addresses
     if(word(0x36bc34)!=0x03e00008u)return false;
     if(!c)throw std::runtime_error("native battle leaf projection has no CPU record");
@@ -1309,7 +1312,7 @@ bool nativeBattleLabelProjection(R5900Context *c,Runtime *rt,uint32_t pc){
     if(!row){for(const auto &b:blocks)if(pc>=b.at && pc<=b.at+0x18){block=&b;slot=(pc-b.at)/4;}
         if(!block || (slot!=0 && slot!=3 && slot!=4 && slot!=6))return false;}
     const uint32_t expected=row?0xd8400000u|((pc-0x4fcb3c)/4+1)<<16|(pc-0x4fcb3c)*4:slot==0?0xd8450000u:slot==3?0x4a000038u:slot==4?0x48490001u:0xf8460000u;
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(word!=expected)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native battle label projection has no CPU record");
     auto &st=battleLabelRows(rt);const auto stack=c->r[29].uw[0];
@@ -1373,7 +1376,7 @@ bool nativeColourMorph(R5900Context *c,Runtime *rt,uint32_t pc){
         {0x29b72c,0x4be30855,'C',5},{0x29b730,0x4be00850,'C',6},{0x29b734,0x4be1097c,'C',7},{0x29b738,0x48280800,'C',8}};
     const auto site=std::find_if(std::begin(sites),std::end(sites),[&](const Site &s){return s.pc==pc;});
     if(site==std::end(sites))return false;
-    uint32_t word=0;if(const auto *p=rt?rt->memory.hostPointer(pc,4):nullptr)std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=rt?guestBytes(rt,pc,4):nullptr)std::memcpy(&word,p,4);
     if(word!=site->word)return false;
     if(!c)throw std::runtime_error("native colour morph has no CPU record");
     auto &st=colourMorphState(rt);
@@ -1381,7 +1384,7 @@ bool nativeColourMorph(R5900Context *c,Runtime *rt,uint32_t pc){
     const auto reg=[&](unsigned r){return c->r[r].uw[0];};
     const auto load=[&](unsigned r){std::array<uint32_t,4> v;std::memcpy(v.data(),record(rt,reg(r)+uint32_t(int32_t(int16_t(word&0xffff))),16),16);return v;};
     const auto morph=reg(4),stack=reg(29);
-    const auto field=[&](uint32_t at){const auto *p=rt->memory.hostPointer(at,4);if(!p || at<0x100000 || (at&3))fail("morph field outside RAM");uint32_t v;std::memcpy(&v,p,4);return v;};
+    const auto field=[&](uint32_t at){const auto *p=guestBytes(rt,at,4);if(!p || at<0x100000 || (at&3))fail("morph field outside RAM");uint32_t v;std::memcpy(&v,p,4);return v;};
     if(site->block=='3'){
         if(reg(8)!=stack)fail("constants source");
         st=ColourMorphState{};st.v3=load(8);
@@ -1570,10 +1573,10 @@ bool nativeSegmentContact(R5900Context *c,Runtime *rt,uint32_t pc){
 // listed index, uv = ftoi12(itof12(uv) + scroll) per half, scroll at e+40/44.
 uint32_t uvWord(Runtime *rt,uint32_t at){
     if((at&3) || (at&0x1ffffff)<0x100000 || (at>>28)==7)throw std::runtime_error("native UV animation record outside EE RAM");
-    const auto *p=rt->memory.hostPointer(at,4);if(!p)throw std::runtime_error("native UV animation record unmapped");uint32_t v;std::memcpy(&v,p,4);return v;}
+    const auto *p=guestBytes(rt,at,4);if(!p)throw std::runtime_error("native UV animation record unmapped");uint32_t v;std::memcpy(&v,p,4);return v;}
 uint8_t *uvBytes(Runtime *rt,uint32_t at,uint32_t bytes){
     if((at&15) || (at&0x1ffffff)<0x100000 || (at>>28)==7 || bytes>0x10000)throw std::runtime_error("native UV animation span outside EE RAM");
-    auto *p=rt->memory.hostPointer(at,bytes);if(!p)throw std::runtime_error("native UV animation span unmapped");return p;}
+    auto *p=guestBytes(rt,at,bytes);if(!p)throw std::runtime_error("native UV animation span unmapped");return p;}
 int32_t uvScrolled(uint32_t half,float scroll){
     // itof12 (exact), VU add (nearest even, denormals as zero), ftoi12 (truncate, saturate).
     volatile float value=float(half)*(1.f/4096.f)+pairNormal(scroll);const double fixed=double(pairNormal(value))*4096.;
@@ -1587,7 +1590,7 @@ uint32_t eeAdd(uint32_t a,uint32_t b){uint32_t f=0;return bozo::ps2f::add(a,b,f)
 uint32_t eeSub(uint32_t a,uint32_t b){uint32_t f=0;return bozo::ps2f::sub(a,b,f);}
 uint32_t eeMul(uint32_t a,uint32_t b){uint32_t f=0;return bozo::ps2f::mul(a,b,f);}
 int16_t uvHalf(Runtime *rt,uint32_t at){if(at&1)throw std::runtime_error("native halfword misaligned");return int16_t(uvWord(rt,at&~3u)>>((at&2)*8));}
-void uvStore(Runtime *rt,uint32_t at,uint32_t v){uvWord(rt,at);std::memcpy(rt->memory.hostPointer(at,4),&v,4);}
+void uvStore(Runtime *rt,uint32_t at,uint32_t v){uvWord(rt,at);std::memcpy(guestBytes(rt,at,4),&v,4);}
 uint8_t uvByte(Runtime *rt,uint32_t at){return uint8_t(uvWord(rt,at&~3u)>>((at&3)*8));}
 // Battle ground height, mod028 4ab140(p, 0, 0) as the ribbon element calls it (EE FPU):
 //   0 when bit 7 of *(*36d880+53) is clear; else 10000 unless p.x/p.z lie strictly inside
@@ -2020,7 +2023,7 @@ bool nativeLengthIdiom(R5900Context *c,Runtime *rt,uint32_t pc){
     static constexpr uint32_t body[7]={0x4bd8c62a,0x4bc00643,0x4b18c03d,0x4b18ce0a,0x4a1803bd,0x4a0003bf,0x4b000620};
     uint32_t start=0,words[9];bool found=false;
     for(unsigned k=0;k<9 && !found;++k){
-        const auto at=pc-4*k;const auto *code=rt->memory.hostPointer(at,36);if(!code)continue;std::memcpy(words,code,36);
+        const auto at=pc-4*k;const auto *code=guestBytes(rt,at,36);if(!code)continue;std::memcpy(words,code,36);
         found=words[0]>>26==0x36 && ((words[0]>>16)&31)==24 && words[8]>>26==0x3e && ((words[8]>>16)&31)==24 && !std::memcmp(words+1,body,sizeof(body));
         if(found)start=at;}
     if(!found)return false;
@@ -2176,7 +2179,7 @@ bool nativeCameraBasisNormalize(R5900Context *c,Runtime *rt,uint32_t pc){
     if(!rt || (pc&3) || pc<0x2a0730 || pc>0x2a075c)return false;
     const Site *site=nullptr;for(const auto &x:sites)if(x.pc==pc)site=&x;
     if(!site)return false;
-    uint32_t word=0;if(const auto *q=rt->memory.hostPointer(pc,4))std::memcpy(&word,q,4);
+    uint32_t word=0;if(const auto *q=guestBytes(rt,pc,4))std::memcpy(&word,q,4);
     if(word!=site->word)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native camera basis has no CPU record");
     static std::map<const Runtime *,std::pair<uint32_t,std::array<VuWords,4>>> states;auto &st=states[rt];
@@ -2210,7 +2213,7 @@ bool nativeMeshDepth(R5900Context *c,Runtime *rt,uint32_t pc){
     if(!rt || (pc&3) || pc<0x23a310 || pc>0x23a4e8)return false;
     const Site *site=nullptr;for(const auto &x:sites)if(x.pc==pc)site=&x;
     if(!site)return false;
-    uint32_t word=0;if(const auto *q=rt->memory.hostPointer(pc,4))std::memcpy(&word,q,4);
+    uint32_t word=0;if(const auto *q=guestBytes(rt,pc,4))std::memcpy(&word,q,4);
     if(word!=site->word)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native mesh depth has no CPU record");
     auto &st=meshDepthState(rt);const auto stack=c->r[29].uw[0];
@@ -2269,7 +2272,7 @@ bool nativeBattlePointDistance(R5900Context *c,Runtime *rt,uint32_t pc){
     const bool length=!site->b;const unsigned slot=(pc-site->lo)/4,last=length?8:10;
     const uint32_t expected=slot==0?0xd8180000u|(site->a<<21):slot==last?0xf8180000u|(site->out<<21):
         length?middle[slot]:slot==1?0xd8190000u|(site->b<<21):middle[slot-2];
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(word!=expected)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native battle point distance has no CPU record");
     if(!length && !c->r[site->b].uw[0])throw std::runtime_error("native battle point distance reads address 0 (index outside its table): undefined natively");
@@ -2290,7 +2293,7 @@ bool nativeBattleTrackBlocks(R5900Context *c,Runtime *rt,uint32_t pc){
     if(pc<0x3827e4 || pc>0x382a10 || (pc&3) || !rt)return false;
     const auto site=std::find_if(std::begin(sites),std::end(sites),[&](auto &x){return x.first==pc;});
     if(site==std::end(sites))return false;
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(word!=site->second)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native battle track block has no CPU record");
     if(pc==0x382804){
@@ -2311,7 +2314,7 @@ bool nativeBattleSegmentDirection(R5900Context *c,Runtime *rt,uint32_t pc){
     if((pc&3) || !rt || pc<0x4f5b28 || pc>0x4f5b54)return false;
     const auto site=std::find_if(std::begin(sites),std::end(sites),[&](auto &x){return x.first==pc;});
     if(site==std::end(sites))return false;
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(word!=site->second)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native battle segment direction has no CPU record");
     if(pc!=0x4f5b54)return true;
@@ -2332,7 +2335,7 @@ bool nativeBattleApproach(R5900Context *c,Runtime *rt,uint32_t pc){
     const uint32_t listed=pc>0x4f456c?pc-0x108:pc;
     const auto site=std::find_if(std::begin(sites),std::end(sites),[&](auto &x){return x.first==listed;});
     if(site==std::end(sites))return false;
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(word!=site->second)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native battle approach has no CPU record");
     constexpr uint32_t one=0x3f800000u;
@@ -2369,7 +2372,7 @@ bool nativeBattleNormalise(R5900Context *c,Runtime *rt,uint32_t pc){
     const unsigned slot=(pc-site->lo)/4;
     const uint32_t expected=slot==0?0xd8190000u|(site->load<<21):slot==13?0xf8190000u|(site->store<<21):body[slot];
     if(!expected)return false;   // addiu, beqz, its delay slot: compiled
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(word!=expected)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native battle normalise has no CPU record");
     auto &states=battleNormalise();const auto key=std::make_pair(static_cast<const Runtime *>(rt),c->r[29].uw[0]);
@@ -2397,7 +2400,7 @@ bool nativeRowNormalise(R5900Context *c,Runtime *rt,uint32_t pc){
     if((pc&3) || !rt)return false;
     const auto start=std::find_if(std::begin(starts),std::end(starts),[&](uint32_t s){return pc>=s && pc<s+4*std::size(words);});
     if(start==std::end(starts))return false;
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(word!=words[(pc-*start)/4])return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native row normalise has no CPU record");
     if(pc!=*start+0x58)return true;
@@ -2421,7 +2424,7 @@ bool nativeSpacedNormalise(R5900Context *c,Runtime *rt,uint32_t pc){
     if((pc&3) || !rt || pc<0x224a90 || pc>0x224b08)return false;
     const auto site=std::find_if(std::begin(sites),std::end(sites),[&](const Site &s){return s.pc==pc;});
     if(site==std::end(sites))return false;
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(word!=site->word)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native spaced normalise has no CPU record");
     auto &states=spacedNormalise();const auto key=std::make_pair(static_cast<const Runtime *>(rt),c->r[29].uw[0]);
@@ -2445,7 +2448,7 @@ bool nativeTargetDirection(R5900Context *c,Runtime *rt,uint32_t pc){
     if(pc<0x49e3a0 || pc>0x49e3cc || (pc&3) || !rt)return false;
     const auto expected=words[(pc-0x49e3a0)/4];
     if(!expected)return false;   // the addiu: compiled
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(word!=expected)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native battle target direction has no CPU record");
     if(pc!=0x49e3cc)return true;
@@ -2489,7 +2492,7 @@ bool nativeBattleSideAxes(R5900Context *c,Runtime *rt,uint32_t pc){
     if((pc&3) || !rt || !((pc>=0x3e9764 && pc<=0x3e98e0) || (pc>=0x4813f4 && pc<=0x481470)))return false;
     const auto site=std::find_if(std::begin(sites),std::end(sites),[&](const Site &x){return x.pc==pc;});
     if(site==std::end(sites))return false;
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(word!=site->word)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native battle side axes have no CPU record");
     auto &states=battleSideAxes();const auto key=std::make_pair(static_cast<const Runtime *>(rt),c->r[29].uw[0]);
@@ -2550,7 +2553,7 @@ bool nativeBattleCollision(R5900Context *c,Runtime *rt,uint32_t pc){
     if((pc&3) || !rt || pc<0x4ced18 || pc>0x4ceec8)return false;
     const auto site=std::find_if(std::begin(sites),std::end(sites),[&](const Site &x){return x.pc==pc;});
     if(site==std::end(sites))return false;
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(word!=site->word)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native battle collision has no CPU record");
     auto &st=battleCollisions()[rt];
@@ -2613,7 +2616,7 @@ bool nativeBattleSpin(R5900Context *c,Runtime *rt,uint32_t pc){
     if((pc&3) || !rt || pc<0x4ce198 || pc>0x4ce244)return false;
     const auto site=std::find_if(std::begin(sites),std::end(sites),[&](const Site &x){return x.pc==pc;});
     if(site==std::end(sites))return false;
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(word!=site->word)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native battle spin has no CPU record");
     auto &st=battleSpins()[rt];
@@ -2679,7 +2682,7 @@ bool nativeBattleRoll(R5900Context *c,Runtime *rt,uint32_t pc){
     if((pc&3) || !rt || pc<0x4ce648 || pc>0x4cecd4)return false;
     const auto site=std::find_if(std::begin(sites),std::end(sites),[&](const Site &x){return x.pc==pc;});
     if(site==std::end(sites))return false;
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(word!=site->word)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native battle ground contact has no CPU record");
     auto &st=battleRolls()[rt];
@@ -2753,7 +2756,7 @@ bool nativeBattleTurnMatrix(R5900Context *c,Runtime *rt,uint32_t pc){
     const uint32_t *block=nullptr;for(const auto &b:blocks)if(pc>=b && pc<=b+23*4)block=&b;
     if(!block)return false;
     const unsigned index=(pc-*block)/4;
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(word!=words[index])return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native battle turn matrix has no CPU record");
     auto &st=battleTurnMatrices()[rt];
@@ -2784,7 +2787,7 @@ bool nativeBattleRowPoint(R5900Context *c,Runtime *rt,uint32_t pc){
     const bool again=pc==0x49757c;
     const uint32_t *block=nullptr;for(const auto &b:blocks)if(pc>=b && pc<=b+22*4)block=&b;
     if(!again && !block)return false;
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     const unsigned index=again?22:(pc-*block)/4;
     const auto lqc2=[](uint32_t w,unsigned vf,int off){return w>>26==0x36 && ((w>>16)&31)==vf && int16_t(w&0xffff)==off;};
     bool ok;
@@ -2824,7 +2827,7 @@ bool nativeBattleExtent(R5900Context *c,Runtime *rt,uint32_t pc){
     if((pc&3) || !rt || pc<0x496fa4 || pc>0x497050)return false;
     const auto site=std::find_if(std::begin(sites),std::end(sites),[&](const Site &x){return x.pc==pc;});
     if(site==std::end(sites))return false;
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(word!=site->word)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native battle shape extent has no CPU record");
     auto &st=battleExtents()[rt];
@@ -2856,10 +2859,10 @@ bool nativeBattleScale3(R5900Context *c,Runtime *rt,uint32_t pc){
     if((pc&3) || !rt || pc<0x48e044 || pc>0x48e060)return false;
     const auto site=std::find_if(std::begin(sites),std::end(sites),[&](const auto &x){return x.first==pc;});
     if(site==std::end(sites))return false;
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(word!=site->second)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native battle scattered direction has no CPU record");
-    uint32_t w30=0;if(const auto *p=rt->memory.hostPointer(0x48e030,4))std::memcpy(&w30,p,4);
+    uint32_t w30=0;if(const auto *p=guestBytes(rt,0x48e030,4))std::memcpy(&w30,p,4);
     if(w30!=0xf8790000u)throw std::runtime_error("native battle scattered direction lost its normalize25 store");
     auto &st=battleScale3s()[rt];const auto gpr=[&](unsigned r){return c->r[r].uw[0];};
     if(pc==0x48e044){st=BattleScale3{};st.v=vuWords(rt,gpr(3));st.a=gpr(8);st.loaded=1;return true;}
@@ -2886,7 +2889,7 @@ bool nativeBattleScatter(R5900Context *c,Runtime *rt,uint32_t pc){
     if((pc&3) || !rt || pc<0x48e0cc || pc>0x48e17c)return false;
     const auto site=std::find_if(std::begin(sites),std::end(sites),[&](const Site &x){return x.pc==pc;});
     if(site==std::end(sites))return false;
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(word!=site->word)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native battle scatter has no CPU record");
     auto &st=battleScatters()[rt];
@@ -2958,7 +2961,7 @@ bool nativeBattleIntegrator(R5900Context *c,Runtime *rt,uint32_t pc){
     if((pc&3) || !rt || pc<0x48f644 || pc>0x49034c)return false;
     const auto site=std::find_if(sites.begin(),sites.end(),[&](const Site &x){return x.pc==pc;});
     if(site==sites.end())return false;
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(word!=site->word)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native battle integrator has no CPU record");
     auto &st=battleIntegrators()[rt];
@@ -3023,7 +3026,7 @@ bool nativeBattleAverage(R5900Context *c,Runtime *rt,uint32_t pc){
     if((pc&3) || !rt || pc<0x49444c || pc>0x4944c4)return false;
     const auto site=std::find_if(std::begin(sites),std::end(sites),[&](const auto &x){return x.first==pc;});
     if(site==std::end(sites))return false;
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(word!=site->second)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native battle contact average has no CPU record");
     auto &st=battleAverages()[rt];
@@ -3049,7 +3052,7 @@ bool nativeBattlePush(R5900Context *c,Runtime *rt,uint32_t pc){
     if((pc&3) || !rt || pc<0x496424 || pc>0x4964e8)return false;
     const auto site=std::find_if(std::begin(sites),std::end(sites),[&](const auto &x){return x.first==pc;});
     if(site==std::end(sites))return false;
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(word!=site->second)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native battle contact push has no CPU record");
     auto &st=battlePushes()[rt];
@@ -3074,7 +3077,7 @@ bool nativeBattleShapeSpill(R5900Context *c,Runtime *rt,uint32_t pc){
     for(const auto &[start,base]:runs){
         if(pc<start || pc>start+9*4)continue;
         unsigned index=(pc-start)/4;if(start==0x493f10 && pc==0x493f34)index=8;else if(index>8)continue;
-        uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+        uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
         if(word!=(base|((index+1)<<16)|(index*0x10)))continue;
         if(!c)throw std::runtime_error("native battle shape spill has no CPU record");
         auto &pair=objectPairRegisters(rt);auto &row=index<8?pair.rows[index]:pair.scale;
@@ -3102,7 +3105,7 @@ bool nativeBattleBurst(R5900Context *c,Runtime *rt,uint32_t pc){
     static constexpr std::pair<uint32_t,uint32_t> halfWords[]={{0x48c570,0x48a81800},{0x48c574,0xd8810000},{0x48c578,0xd8620000},
         {0x48c580,0x4bc30858},{0x48c584,0x4bc31098},{0x48c588,0xf8a10000},{0x48c58c,0xf8420000}};
     if((pc&3) || !rt || pc<0x48c570 || pc>0x48ca80)return false;
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     auto &st=battleBursts()[rt];
     const auto reg=[&](uint32_t w){return c->r[(w>>21)&31].uw[0]+(w&0xffff);};
     if(pc<=0x48c58c){
@@ -3162,7 +3165,7 @@ bool nativeBattleUnitFrame(R5900Context *c,Runtime *rt,uint32_t pc){
     static constexpr std::pair<uint32_t,uint32_t> pullWords[]={{0x4856f4,0xd8750000},{0x4856f8,0xd8560000},{0x485704,0x48a8b800},
         {0x48570c,0x4be0a9bf},{0x485710,0x4bd7b54c},{0x485714,0xf8550000},{0x48571c,0xd8450000},{0x485724,0x4a003938},{0x485730,0x48490001}};
     if((pc&3) || !rt || pc<0x4856f4 || pc>0x4857e4)return false;
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     auto &st=battleUnitFrames()[rt];
     const auto reg=[&](uint32_t w){return c->r[(w>>21)&31].uw[0]+uint32_t(int32_t(int16_t(w&0xffff)));};
     if(pc<=0x485730){
@@ -3213,7 +3216,7 @@ bool nativeBattleMirrorPoint(R5900Context *c,Runtime *rt,uint32_t pc){
     if((pc&3) || !rt || pc<0x485950 || pc>0x485964)return false;
     const auto site=std::find_if(std::begin(sites),std::end(sites),[&](const Site &x){return x.pc==pc;});
     if(site==std::end(sites))return false;
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(word!=site->word)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native battle mirror point has no CPU record");
     auto &st=battleMirrorPoints()[rt];
@@ -3267,7 +3270,7 @@ bool nativeBattleGrab(R5900Context *c,Runtime *rt,uint32_t pc){
     if((pc&3) || !rt || pc<0x4944e0 || pc>0x494994)return false;
     const auto site=std::find_if(std::begin(sites),std::end(sites),[&](const Site &x){return x.pc==pc;});
     if(site==std::end(sites))return false;
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(word!=site->word)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native battle contact grab has no CPU record");
     auto &st=battleGrabs()[rt];
@@ -3326,7 +3329,7 @@ bool nativeBattleGrabDirection(R5900Context *c,Runtime *rt,uint32_t pc){
     if((pc&3) || !rt || pc<0x494b30 || pc>0x494b84)return false;
     const auto site=std::find_if(std::begin(sites),std::end(sites),[&](const auto &x){return x.first==pc;});
     if(site==std::end(sites))return false;
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(word!=site->second)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native battle grab direction has no CPU record");
     auto &st=battleGrabDirections()[rt];const uint32_t one=0x3f800000u;
@@ -3371,7 +3374,7 @@ bool nativeBattleImpulse(R5900Context *c,Runtime *rt,uint32_t pc){
     if((pc&3) || !rt || pc<0x494ef4 || pc>0x49511c)return false;
     const auto site=std::find_if(sites.begin(),sites.end(),[&](const Site &x){return x.pc==pc;});
     if(site==sites.end())return false;
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(word!=site->word)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native battle contact impulse has no CPU record");
     auto &st=battleImpulses()[rt];const uint32_t one=0x3f800000u;const std::string_view role=site->role;
@@ -3474,7 +3477,7 @@ bool nativeBattleApply(R5900Context *c,Runtime *rt,uint32_t pc){
     if((pc&3) || !rt || pc<0x4956c0 || pc>0x495c14)return false;
     const auto site=std::find_if(sites.begin(),sites.end(),[&](const Site &x){return x.pc==pc;});
     if(site==sites.end())return false;
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(word!=site->word)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native battle impulse application has no CPU record");
     auto &st=battleApplies()[rt];const uint32_t one=0x3f800000u;const std::string_view role=site->role;
@@ -3564,7 +3567,7 @@ bool nativeBattleBasis(R5900Context *c,Runtime *rt,uint32_t pc){
         1,0xf84c0000,0xf84b0010,0xf84d0020};
     if((pc&3) || !rt || pc<0x48cd94 || pc>0x48ce28)return false;
     const unsigned index=(pc-0x48cd94)/4;
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(words[index]==1 || word!=words[index])return false;   // a scalar word, or another overlay at these addresses
     if(!c)throw std::runtime_error("native battle contact basis has no CPU record");
     auto &st=battleBases()[rt];const uint32_t one=0x3f800000u;
@@ -3605,7 +3608,7 @@ bool nativeBattleGroundPlane(R5900Context *c,Runtime *rt,uint32_t pc){
     if((pc&3) || !rt || pc<0x4981f0 || pc>0x498354)return false;
     const auto site=std::find_if(std::begin(sites),std::end(sites),[&](const Site &x){return x.pc==pc;});
     if(site==std::end(sites))return false;
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(word!=site->word)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native battle ground plane has no CPU record");
     auto &states=battleGroundPlanes();const auto key=std::make_pair(static_cast<const Runtime *>(rt),c->r[29].uw[0]);
@@ -3649,14 +3652,14 @@ bool nativeBattleGroundPlane(R5900Context *c,Runtime *rt,uint32_t pc){
 bool nativeBattleTaskColours(R5900Context *c,Runtime *rt,uint32_t pc){
     if(pc==0x47cdd8 || pc==0x47cddc){   // the flash task's 47cdc0 (see taskFlashMesh)
         if(!rt)return false;
-        uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+        uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
         if(word!=(pc==0x47cdd8?0x48a8b800u:0x4a3705d8u))return false;   // another overlay at these addresses
         if(!c)throw std::runtime_error("native battle flash value has no CPU record");
         if(pc==0x47cdd8)battleTaskFlashes()[{rt,c->r[4].uw[0]}]=vuMul(0x3f800000u,c->r[8].uw[0]);   // w = vf0.w * t0
         return true;}
     if(pc!=0x47aa5c && pc!=0x47aa60)return false;
     if(!rt)return false;
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(word!=(pc==0x47aa5c?0xd8550000u:0xd8560010u))return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native battle task colours have no CPU record");
     if(pc==0x47aa60)return true;   // the second load: taken with the first
@@ -3681,7 +3684,7 @@ bool nativeBattlePointScale(R5900Context *c,Runtime *rt,uint32_t pc){
     if((pc&3) || !rt || pc<0x47ec2c || pc>0x47f120)return false;
     const auto site=std::find_if(std::begin(sites),std::end(sites),[&](const Site &x){return x.pc==pc;});
     if(site==std::end(sites))return false;
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(word!=site->word)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native battle point scale has no CPU record");
     auto &st=battlePointScales()[{rt,c->r[29].uw[0]}];
@@ -3711,7 +3714,7 @@ bool nativeBattleHalfVectors(R5900Context *c,Runtime *rt,uint32_t pc){
     if((pc&3) || !rt || pc<0x49f418 || pc>0x49f4fc)return false;
     const auto site=std::find_if(std::begin(sites),std::end(sites),[&](const Site &x){return x.pc==pc;});
     if(site==std::end(sites))return false;
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(word!=site->word)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native battle half vectors have no CPU record");
     auto &st=battleHalfVectors()[{rt,c->r[29].uw[0]}];
@@ -3741,7 +3744,7 @@ bool nativeBattleSegmentPoints(R5900Context *c,Runtime *rt,uint32_t pc){
     if((pc&3) || !rt || pc<0x48b280 || pc>0x48b314)return false;
     const auto site=std::find_if(std::begin(sites),std::end(sites),[&](const Site &x){return x.pc==pc;});
     if(site==std::end(sites))return false;
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(word!=site->word)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native battle segment points have no CPU record");
     auto &st=battleSegmentPoints()[{rt,c->r[29].uw[0]}];
@@ -3767,7 +3770,7 @@ std::map<std::pair<const Runtime *,uint32_t>,BattleRecordShift> &battleRecordShi
 bool nativeBattleRecordShift(R5900Context *c,Runtime *rt,uint32_t pc){
     if(pc!=0x48adc0 && pc!=0x48ae0c)return false;
     if(!rt)return false;
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(word!=(pc==0x48adc0?0xd8610000u:0xf8610000u))return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native battle record shift has no CPU record");
     auto &st=battleRecordShifts()[{rt,c->r[29].uw[0]}];
@@ -3789,7 +3792,7 @@ bool nativeBattleAdvance(R5900Context *c,Runtime *rt,uint32_t pc){
     if((pc&3) || !rt || pc<0x49c7a4 || pc>0x49c7e8)return false;
     const auto site=std::find_if(std::begin(sites),std::end(sites),[&](const Site &x){return x.pc==pc;});
     if(site==std::end(sites))return false;
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(word!=site->word)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native battle advance has no CPU record");
     auto &st=battleAdvances()[{rt,c->r[29].uw[0]}];
@@ -3829,7 +3832,7 @@ bool nativeBattleNearestPoint(R5900Context *c,Runtime *rt,uint32_t pc){
     if((pc&3) || !rt || pc<0x4a52f4 || pc>0x4a5488)return false;
     const auto site=std::find_if(std::begin(sites),std::end(sites),[&](const Site &x){return x.pc==pc;});
     if(site==std::end(sites))return false;
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(word!=site->word)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native battle nearest point has no CPU record");
     auto &st=battleNearestPoints()[{rt,c->r[29].uw[0]}];
@@ -3877,7 +3880,7 @@ bool nativeContactPoint(R5900Context *c,Runtime *rt,uint32_t pc){
     if((pc&3) || !rt || pc<0x1f7f20 || pc>0x1f7fac)return false;
     const auto site=std::find_if(std::begin(sites),std::end(sites),[&](const Site &x){return x.pc==pc;});
     if(site==std::end(sites))return false;
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(word!=site->word)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native contact point has no CPU record");
     auto &st=contactPoints()[{rt,c->r[29].uw[0]}];
@@ -3902,10 +3905,10 @@ bool nativeContactPoint(R5900Context *c,Runtime *rt,uint32_t pc){
 // refused, as is a contact point from another call frame (the callee's sp is the caller's - 0xb0).
 bool nativeContactCentreLeftover(R5900Context *c,Runtime *rt,uint32_t pc){
     if(pc!=0x411de4 || !rt)return false;
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(word!=0xf84a0000u)return false;
     if(!c)throw std::runtime_error("native contact centre has no CPU record");
-    uint32_t mode=0;if(const auto *p=rt->memory.hostPointer(0x358d30,4))std::memcpy(&mode,p,4);
+    uint32_t mode=0;if(const auto *p=guestBytes(rt,0x358d30,4))std::memcpy(&mode,p,4);
     const auto it=contactCentres().find(rt);
     if(mode-3u<3u || it==contactCentres().end() || it->second.sp!=c->r[29].uw[0]-0xb0u)
         throw std::runtime_error(std::format("native contact centre at {:x} without its contact point (mode {})",pc,mode));
@@ -3922,7 +3925,7 @@ bool nativeBattleColourScale(R5900Context *c,Runtime *rt,uint32_t pc){
     if((pc&3) || !rt || pc<0x49a7bc || pc>0x49a7d8)return false;
     const auto site=std::find_if(std::begin(sites),std::end(sites),[&](auto &x){return x.first==pc;});
     if(site==std::end(sites))return false;
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(word!=site->second)return false;   // another overlay at these addresses
     if(pc!=0x49a7d8)return true;
     if(!c)throw std::runtime_error("native battle colour scale has no CPU record");
@@ -3949,7 +3952,7 @@ bool nativeSegmentClip(R5900Context *c,Runtime *rt,uint32_t pc){
     if((pc&3) || !rt || pc<0x1f7c5c || pc>0x1f7dd8)return false;
     const auto site=std::find_if(std::begin(sites),std::end(sites),[&](const Site &x){return x.pc==pc;});
     if(site==std::end(sites))return false;
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(word!=site->word)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native segment clip has no CPU record");
     auto &st=segmentClips()[{rt,c->r[29].uw[0]}];
@@ -3974,12 +3977,12 @@ bool nativeSegmentClip(R5900Context *c,Runtime *rt,uint32_t pc){
 // zeroes the same field); any later setter overrides it.
 bool nativeBodyAccelerationDefault(R5900Context *c,Runtime *rt,uint32_t pc){
     if(pc!=0x38cd8c || !rt)return false;
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(word!=0xae030000u)return false;   // another overlay at this address
     if(!c)throw std::runtime_error("native body constructor has no CPU record");
     const auto object=c->r[16].uw[0],vtable=c->r[3].uw[0];
     if(vtable!=0x16f5e0u || object<0x100000)throw std::runtime_error("native body constructor escaped class 16f5e0");
-    auto *self=rt->memory.hostPointer(object,0x460);if(!self)throw std::runtime_error("native body constructor object unmapped");
+    auto *self=guestBytes(rt,object,0x460);if(!self)throw std::runtime_error("native body constructor object unmapped");
     std::memcpy(self,&vtable,4);std::memset(self+0x450,0,12);
     return true;
 }
@@ -3996,7 +3999,7 @@ bool nativeNearestOfPoints(R5900Context *c,Runtime *rt,uint32_t pc){
     if((pc&3) || !rt || pc<0x4ab698 || pc>0x4ab6dc)return false;
     const auto site=std::find_if(std::begin(sites),std::end(sites),[&](const Site &x){return x.pc==pc;});
     if(site==std::end(sites))return false;
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(word!=site->word)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native nearest of points has no CPU record");
     auto &st=nearestOfPoints()[{rt,c->r[29].uw[0]}];
@@ -4026,7 +4029,7 @@ bool nativeBattleColourPair(R5900Context *c,Runtime *rt,uint32_t pc){
     if((pc&3) || !rt || pc<0x47ae78 || pc>0x47ae9c)return false;
     const auto site=std::find_if(std::begin(sites),std::end(sites),[&](const Site &x){return x.pc==pc;});
     if(site==std::end(sites))return false;
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(word!=site->word)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native battle colour pair has no CPU record");
     auto &states=battleColourPairs();const auto key=std::make_pair(static_cast<const Runtime *>(rt),c->r[29].uw[0]);
@@ -4059,7 +4062,7 @@ bool nativeBattleSegmentEnds(R5900Context *c,Runtime *rt,uint32_t pc){
     if((pc&3) || !rt || pc<0x3e48bc || pc>0x3e4958)return false;
     const auto site=std::find_if(std::begin(sites),std::end(sites),[&](auto &x){return x.first==pc;});
     if(site==std::end(sites))return false;
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(word!=site->second)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native battle segment ends have no CPU record");
     using Words=std::array<uint32_t,4>;
@@ -4094,7 +4097,7 @@ bool nativeBattleBoxSphere(R5900Context *c,Runtime *rt,uint32_t pc){
     static constexpr uint32_t words[]={0xd93b0000,0xd89c0000,0xd91d0000,0x4bdcefe8,0x4bdcefac,0x4bdbffd8,0x4bdbf798,0x4bdef72a,
         0x4a3c01bc,0x4a3c00bd,0x4a3c074a,0x4bfd03be,0x4a0003bf,0x4a20efdc,0xf8ff0000};
     if(pc<0x3fd660 || pc>0x3fd698 || (pc&3) || !rt)return false;
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(word!=words[(pc-0x3fd660)/4])return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native battle box sphere has no CPU record");
     const auto box=c->r[4].uw[0],stack=c->r[29].uw[0];
@@ -4221,7 +4224,7 @@ bool nativePointTreeWalk(R5900Context *c,Runtime *rt,uint32_t pc){
     if((pc&3) || !rt)return false;
     const auto site=std::find_if(std::begin(pointWalkSites),std::end(pointWalkSites),[&](auto &s){return s.pc==pc;});
     if(site==std::end(pointWalkSites))return false;
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(word!=site->word)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native point-tree walk has no CPU record");
     static std::map<std::pair<const Runtime *,uint32_t>,ObjectPairRegisters> snapshots;static std::map<const Runtime *,PointWalkState> states;
@@ -4331,7 +4334,7 @@ bool nativeSphereTreeWalk(R5900Context *c,Runtime *rt,uint32_t pc){
     if(spill)expected=0xf8400000u|((pc-w->spill)/4+1)<<16|(pc-w->spill)*4;
     else if(rb)expected=0xd8400000u|((pc-rb)/4+1)<<16|(pc-rb)*4;
     else{expected=w->words[(pc-w->first)/4];if(!expected)return false;}
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(word!=expected)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native sphere-tree walk has no CPU record");
     const auto stack=c->r[29].uw[0],object=c->r[16].uw[0];
@@ -4346,7 +4349,7 @@ bool nativeSphereTreeWalk(R5900Context *c,Runtime *rt,uint32_t pc){
         return true;
     }
     const auto node=c->r[w->node].uw[0],point=c->r[w->point].uw[0],matrix=c->r[w->matrix].uw[0];
-    if(c->r[3].uw[0]!=node+0x10 || c->r[w->rowsBase].uw[0]!=object+0x150 || [&]{uint32_t v=0;const auto *q=rt->memory.hostPointer(node+4,4);if(!q)throw std::runtime_error("native sphere-tree node outside RAM");std::memcpy(&v,q,4);return v;}()!=object)
+    if(c->r[3].uw[0]!=node+0x10 || c->r[w->rowsBase].uw[0]!=object+0x150 || [&]{uint32_t v=0;const auto *q=guestBytes(rt,node+4,4);if(!q)throw std::runtime_error("native sphere-tree node outside RAM");std::memcpy(&v,q,4);return v;}()!=object)
         throw std::runtime_error("native sphere-tree overlap escaped its records");
     if(pc<w->last-4 && c->r[w->scaleBase].uw[0]!=stack+w->scaleAt)throw std::runtime_error("native sphere-tree scale record mismatch");
     if(pc!=w->last)return true;
@@ -4385,7 +4388,7 @@ bool nativeBattleRayWalk(R5900Context *c,Runtime *rt,uint32_t pc){
         {0x4a6268,0x4bcd3b9b},{0x4a626c,0x4a0003bf},{0x4a6270,0x4bc073a5},{0x4a6274,0x4bce736a},{0x4a6278,0x4a2d01bc},{0x4a627c,0x4a2d00bd},{0x4a6280,0x4a2d034a},
         {0x4a6284,0x4a2a6aac},{0x4a6288,0xf84a0000}};
     static constexpr uint32_t frames[]={0x4a609c,0x4a62a0,0x4a63b0,0x4a63e0};   // spill, then the three restores (vf1..vf5)
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     for(const uint32_t f:frames)if(pc>=f && pc<=f+16){
         const uint32_t k=(pc-f)/4,expected=(f==frames[0]?0xf8400000u:0xd8400000u)|((k+1)<<16)|(k*16);
         if(word!=expected)return false;   // another overlay at these addresses
@@ -4426,7 +4429,7 @@ bool nativeSphereWalk4a56e0(R5900Context *c,Runtime *rt,uint32_t pc){
     const auto base=std::find_if(std::begin(bases),std::end(bases),[&](uint32_t b){return pc>=b && pc<=b+0x20;});
     if(base==std::end(bases))return false;
     const uint32_t k=(pc-*base)/4,expected=(*base==bases[0]?0xf8400000u:0xd8400000u)|((k+1)<<16)|(k*16);
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(word!=expected)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native sphere walk 4a56e0 has no CPU record");
     const auto stack=c->r[29].uw[0];
@@ -4454,7 +4457,7 @@ bool nativeBattleDirections4a84d0(R5900Context *c,Runtime *rt,uint32_t pc){
         {0x4a87dc,0xfa610000,'s'}};
     const auto site=std::find_if(std::begin(sites),std::end(sites),[&](const Site &x){return x.pc==pc;});
     if(site==std::end(sites))return false;
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(word!=site->word)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native battle directions 4a84d0 has no CPU record");
     struct State{VuWords v1{},v2{};uint32_t k=0;unsigned loaded=0;};
@@ -4499,7 +4502,7 @@ bool nativeBattleIntegrate4ad210(R5900Context *c,Runtime *rt,uint32_t pc){
         {0x539204,0xdb210000,'A'},{0x539208,0xd9a20000,'B'},{0x53931c,0x4bc00abc,'-'},{0x539320,0x4bc31048,'-'},{0x53932c,0xf9a10000,'s'},{0x539334,0xfb210000,'s'}};
     const auto site=std::find_if(std::begin(sites),std::end(sites),[&](const Site &x){return x.pc==pc;});
     if(site==std::end(sites))return false;
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(word!=site->word)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native battle integration 4ad210 has no CPU record");
     struct State{VuWords a{},b{};uint32_t k=0;bool hasK=false;unsigned loaded=0;};
@@ -4532,7 +4535,7 @@ bool nativeBattleContact490e00(R5900Context *c,Runtime *rt,uint32_t pc){
         {0x490ee4,0x4bc3086c,'-'},{0x490ee8,0xf8610000,'P'}};
     const auto site=std::find_if(std::begin(sites),std::end(sites),[&](const Site &x){return x.pc==pc;});
     if(site==std::end(sites))return false;
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(word!=site->word)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native battle contact 490e00 has no CPU record");
     struct State{VuWords x{},v{},n{},y{},p{};uint32_t k=0,sum=0,r=0;unsigned loaded=0;};
@@ -4573,7 +4576,7 @@ bool nativeAttachedMatrix484130(R5900Context *c,Runtime *rt,uint32_t pc){
         {0x484318,0x4be450be},{0x48431c,0x4be4590b},{0x484320,0xf8410000},{0x484324,0xf8420010},{0x484328,0xf8430020},{0x48432c,0xf8440030}};
     const auto site=std::find_if(std::begin(sites),std::end(sites),[&](auto &x){return x.first==pc;});
     if(site==std::end(sites))return false;
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(word!=site->second)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native attached matrix 484130 has no CPU record");
     struct State{std::array<VuWords,4> b{},a{};unsigned rows=0;bool turned=false;};
@@ -4605,7 +4608,7 @@ bool nativeObjectPoint4a4e30(R5900Context *c,Runtime *rt,uint32_t pc){
     if((pc&3) || !rt || pc<0x4a4fe4 || pc>0x4a5020)return false;
     const auto site=std::find_if(std::begin(sites),std::end(sites),[&](auto &x){return x.first==pc;});
     if(site==std::end(sites))return false;
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(word!=site->second)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native object point 4a4e30 has no CPU record");
     struct State{std::array<VuWords,4> rows{};VuWords p{};unsigned loaded=0;};
@@ -4632,7 +4635,7 @@ bool nativeSampleLoop48ab60(R5900Context *c,Runtime *rt,uint32_t pc){
         {0x48b184,0x48a8a000,'j'},{0x48b18c,0x4bc009bf,'-'},{0x48b190,0x4bd41948,'-'},{0x48b194,0xf8650000,'s'},{0x48b1ac,0xd8610000,'L'},{0x48b1bc,0xf8610000,'C'}};
     const auto site=std::find_if(std::begin(sites),std::end(sites),[&](const Site &x){return x.pc==pc;});
     if(site==std::end(sites))return false;
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(word!=site->word)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native sample loop 48ab60 has no CPU record");
     struct State{VuWords p{},d{},n{},copy{};uint32_t k=0,j=0;unsigned loaded=0;bool copied=false;};
@@ -4665,7 +4668,7 @@ bool nativeJitterOffsets(R5900Context *c,Runtime *rt,uint32_t pc){
     if((pc&3) || !rt || !((pc>=0x484a40 && pc<=0x484a68) || (pc>=0x495d40 && pc<=0x495d64)))return false;
     const auto site=std::find_if(std::begin(sites),std::end(sites),[&](const Site &x){return x.pc==pc;});
     if(site==std::end(sites))return false;
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(word!=site->word)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native jitter offset has no CPU record");
     struct State{VuWords j{},p{};uint32_t k=0;unsigned loaded=0;};
@@ -4689,7 +4692,7 @@ bool nativePackedQuaternion44c0f0(R5900Context *c,Runtime *rt,uint32_t pc){
     if((pc&3) || !rt || pc<0x44c15c || pc>0x44c18c)return false;
     const auto site=std::find_if(std::begin(sites),std::end(sites),[&](auto &x){return x.first==pc;});
     if(site==std::end(sites))return false;
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(word!=site->second)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native packed quaternion has no CPU record");
     static std::map<const Runtime *,std::optional<VuWords>> states;auto &st=states[rt];const uint32_t one=0x3f800000u;
@@ -4717,7 +4720,7 @@ bool nativeBattleSmallBlocks(R5900Context *c,Runtime *rt,uint32_t pc){
     if((pc&3) || !rt || pc<0x4838a0 || pc>0x4a8ed0)return false;
     const auto site=std::find_if(std::begin(sites),std::end(sites),[&](const Site &x){return x.pc==pc;});
     if(site==std::end(sites))return false;
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(word!=site->word)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native battle block has no CPU record");
     struct State{VuWords a{},b{},cc{},p{},q{},v2{};uint32_t k=0;unsigned loaded=0;bool has2=false;};
@@ -4766,7 +4769,7 @@ bool nativeParticleIntegrate27a650(R5900Context *c,Runtime *rt,uint32_t pc){
         0x4bc31048,0xfa010000,0xfaa10000};
     static constexpr char roles[]="kAB--ssAB--sskAB--ssAB--ss";
     if((pc&3) || !rt || pc<0x231c90 || pc>0x51be84)return false;
-    const auto word32=[&](uint32_t a){uint32_t v=0;if(const auto *p=rt->memory.hostPointer(a,4))std::memcpy(&v,p,4);return v;};
+    const auto word32=[&](uint32_t a){uint32_t v=0;if(const auto *p=guestBytes(rt,a,4))std::memcpy(&v,p,4);return v;};
     unsigned index=26;
     for(const auto &copy:copies){if(pc<copy.sites[0] || pc>copy.sites[25])continue;
         const auto it=std::find(copy.sites.begin(),copy.sites.end(),pc);if(it==copy.sites.end())continue;
@@ -4807,7 +4810,7 @@ bool nativeGridRipple21bff0(R5900Context *c,Runtime *rt,uint32_t pc){
         {0x21c434,0xf8c20000,'C'}};
     const auto site=std::find_if(std::begin(sites),std::end(sites),[&](const Site &x){return x.pc==pc;});
     if(site==std::end(sites))return false;
-    uint32_t word=0,entry=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);if(const auto *p=rt->memory.hostPointer(0x21bff0,4))std::memcpy(&entry,p,4);
+    uint32_t word=0,entry=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);if(const auto *p=guestBytes(rt,0x21bff0,4))std::memcpy(&entry,p,4);
     if(word!=site->word || entry!=0x27bdff80u)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native grid ripple has no CPU record");
     struct State{VuWords v2{},v3{},v4{},v5{},v6{},v7{};uint32_t k=0,k2=0,d=0,dt=0;};
@@ -4850,7 +4853,7 @@ bool nativeSines211ec0(R5900Context *c,Runtime *rt,uint32_t pc){
         {0x211f88,0xd8730000},{0x211f8c,0x48490001},{0x211f94,0x4a0053f8},{0x211f98,0x48490001},{0x211f9c,0xf88d0000}};
     const auto site=std::find_if(std::begin(sites),std::end(sites),[&](auto &x){return x.first==pc;});
     if(site==std::end(sites))return false;
-    uint32_t word=0,entry=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);if(const auto *p=rt->memory.hostPointer(0x211ec0,4))std::memcpy(&entry,p,4);
+    uint32_t word=0,entry=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);if(const auto *p=guestBytes(rt,0x211ec0,4))std::memcpy(&entry,p,4);
     if(word!=site->second || entry!=0x27bdffe0u)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native sines 211ec0 have no CPU record");
     auto &st=sineTriple(rt);const uint32_t one=0x3f800000u;
@@ -4887,7 +4890,7 @@ bool nativeSlerp215460(R5900Context *c,Runtime *rt,uint32_t pc){
         {0x215608,0x4a0003bf,'-'},{0x21560c,0x4be0841c,'-'},{0x215610,0xfa700000,'o'}};
     const auto site=std::find_if(std::begin(sites),std::end(sites),[&](const Site &x){return x.pc==pc;});
     if(site==std::end(sites))return false;
-    uint32_t word=0,entry=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);if(const auto *p=rt->memory.hostPointer(0x215460,4))std::memcpy(&entry,p,4);
+    uint32_t word=0,entry=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);if(const auto *p=guestBytes(rt,0x215460,4))std::memcpy(&entry,p,4);
     if(word!=site->word || entry!=0x27bdff70u)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native slerp 215460 has no CPU record");
     struct State{VuWords q1{},q2{},w{},v{};uint32_t q=0;bool sines=false,ready=false;};
@@ -4921,8 +4924,8 @@ bool nativeForceFields(R5900Context *c,Runtime *rt,uint32_t pc){
         {0x224c44,0xd8d30000},{0x224c48,0xd8540000},{0x224c50,0x4bd699fd},{0x224c54,0x4bd49cdb},{0x224c58,0x4bd4003d},{0x224c5c,0x4bd4b588},{0x224c60,0x4bd69cea},{0x224c64,0xf8530000}};
     const auto site=std::find_if(std::begin(sites),std::end(sites),[&](auto &x){return x.first==pc;});
     if(site==std::end(sites))return false;
-    uint32_t word=0,a=0,b=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
-    if(const auto *p=rt->memory.hostPointer(0x224b30,4))std::memcpy(&a,p,4);if(const auto *p=rt->memory.hostPointer(0x224c40,4))std::memcpy(&b,p,4);
+    uint32_t word=0,a=0,b=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
+    if(const auto *p=guestBytes(rt,0x224b30,4))std::memcpy(&a,p,4);if(const auto *p=guestBytes(rt,0x224c40,4))std::memcpy(&b,p,4);
     if(word!=site->second || a!=0x24830240u || b!=0x24820230u)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native force field has no CPU record");
     if(pc!=0x224b78 && pc!=0x224c64)return true;   // loads and arithmetic: computed at the store
@@ -4944,7 +4947,7 @@ bool nativeForceFields(R5900Context *c,Runtime *rt,uint32_t pc){
 bool retiredContextRestore(R5900Context *c,Runtime *rt,uint32_t pc){
     if((pc&3) || !rt || pc<0x223a50 || pc>0x223ac8)return false;
     const unsigned k=(pc-0x223a50)/4;
-    uint32_t word=0,entry=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);if(const auto *p=rt->memory.hostPointer(0x223a30,4))std::memcpy(&entry,p,4);
+    uint32_t word=0,entry=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);if(const auto *p=guestBytes(rt,0x223a30,4))std::memcpy(&entry,p,4);
     if(entry!=0x27bdffe0u || word!=(0xda000000u|((k+1)<<16)|(k*16)))return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native context restore has no CPU record");
     return true;
@@ -4962,7 +4965,7 @@ bool nativeBasis20c890(R5900Context *c,Runtime *rt,uint32_t pc){
         {0x20d360,0xd86e0000},{0x20d364,0x4bee51bc},{0x20d368,0x4bee58bd},{0x20d36c,0x4bee638a},{0x20d370,0xf86e0000}};
     const auto site=std::find_if(std::begin(sites),std::end(sites),[&](auto &x){return x.first==pc;});
     if(site==std::end(sites))return false;
-    uint32_t word=0,entry=0;if(const auto *q=rt->memory.hostPointer(pc,4))std::memcpy(&word,q,4);if(const auto *q=rt->memory.hostPointer(0x20c890,4))std::memcpy(&entry,q,4);
+    uint32_t word=0,entry=0;if(const auto *q=guestBytes(rt,pc,4))std::memcpy(&word,q,4);if(const auto *q=guestBytes(rt,0x20c890,4))std::memcpy(&entry,q,4);
     if(word!=site->second || (entry>>16)!=0x27bdu)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native basis 20c890 has no CPU record");
     struct State{std::array<VuWords,4> r{};std::array<VuWords,3> kept{};VuWords p{};unsigned loaded=0,kept3=0;bool normalized=false;};
@@ -4995,7 +4998,7 @@ bool nativeEnvBasis2a0cb0(R5900Context *c,Runtime *rt,uint32_t pc){
         {0x2a0dc8,0x48490001},{0x2a0dd0,0xf8410000},{0x2a0dd4,0xf8420010},{0x2a0dd8,0xf8430020},{0x2a0ddc,0xf8440030}};
     const auto site=std::find_if(std::begin(sites),std::end(sites),[&](auto &x){return x.first==pc;});
     if(site==std::end(sites))return false;
-    uint32_t word=0,entry=0;if(const auto *q=rt->memory.hostPointer(pc,4))std::memcpy(&word,q,4);if(const auto *q=rt->memory.hostPointer(0x2a0cb0,4))std::memcpy(&entry,q,4);
+    uint32_t word=0,entry=0;if(const auto *q=guestBytes(rt,pc,4))std::memcpy(&word,q,4);if(const auto *q=guestBytes(rt,0x2a0cb0,4))std::memcpy(&entry,q,4);
     if(word!=site->second || entry!=0x27bdfe20u)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native env basis 2a0cb0 has no CPU record");
     struct State{std::array<VuWords,4> r{};unsigned loaded=0;bool normalized=false;};
@@ -5031,7 +5034,7 @@ bool nativeTransposedRows(R5900Context *c,Runtime *rt,uint32_t pc){
         {0x206ee8,0xd8650000,'v'},{0x206ef4,0x4a000038,'-'},{0x206ef8,0x48490001,'i'},{0x206f00,0xf8660000,'p'}};
     const auto site=std::find_if(std::begin(sites),std::end(sites),[&](const Site &x){return x.pc==pc;});
     if(site==std::end(sites))return false;
-    uint32_t word=0;if(const auto *q=rt->memory.hostPointer(pc,4))std::memcpy(&word,q,4);
+    uint32_t word=0;if(const auto *q=guestBytes(rt,pc,4))std::memcpy(&word,q,4);
     if(word!=site->word)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native transposed rows have no CPU record");
     struct State{std::array<VuWords,4> m{},t{};VuWords v{};unsigned loaded=0;bool transposed=false,point=false;};
@@ -5069,7 +5072,7 @@ bool nativeQuaternionPrograms(R5900Context *c,Runtime *rt,uint32_t pc){
         {0x215740,0xd8a50000,'l'},{0x215748,0x4a003938,'-'},{0x21574c,0x48490001,'i'},{0x215754,0xf8480000,'0'},{0x215758,0xf8490010,'1'},{0x21575c,0xf84a0020,'2'},{0x215760,0xf84b0030,'3'}};
     const auto site=std::find_if(std::begin(sites),std::end(sites),[&](const Site &x){return x.pc==pc;});
     if(site==std::end(sites))return false;
-    uint32_t word=0;if(const auto *q=rt->memory.hostPointer(pc,4))std::memcpy(&word,q,4);
+    uint32_t word=0;if(const auto *q=guestBytes(rt,pc,4))std::memcpy(&word,q,4);
     if(word!=site->word)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native quaternion program has no CPU record");
     static std::map<const Runtime *,std::optional<__m128>> loaded;auto &q=loaded[rt];
@@ -5095,7 +5098,7 @@ bool nativeObjectPairSpills(R5900Context *c,Runtime *rt,uint32_t pc){
     const auto block=std::find_if(std::begin(blocks),std::end(blocks),[&](const Block &b){return pc>=b.pc && pc<=b.pc+0x20;});
     if(block==std::end(blocks))return false;
     const uint32_t k=(pc-block->pc)/4,expected=(block->spill?0xf8400000u:0xd8400000u)|((k+1)<<16)|(k*16);
-    uint32_t word=0;if(const auto *q=rt->memory.hostPointer(pc,4))std::memcpy(&word,q,4);
+    uint32_t word=0;if(const auto *q=guestBytes(rt,pc,4))std::memcpy(&word,q,4);
     if(word!=expected)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native object pair spill has no CPU record");
     const auto stack=c->r[29].uw[0];
@@ -5119,7 +5122,7 @@ bool nativeObjectPairSpills(R5900Context *c,Runtime *rt,uint32_t pc){
 //    l = 0 + sqrt((nx2 + ny2) + nz2); out = {0 + n / l (three DIVs), (1 - 1) - ((u A).x + .y) + .z}.
 bool nativeFieldGeometry(R5900Context *c,Runtime *rt,uint32_t pc){
     if((pc&3) || !rt || pc<0x369638 || pc>0x369834)return false;
-    uint32_t word=0,e1=0,e2=0,e3=0;const auto rd=[&](uint32_t a){uint32_t v=0;if(const auto *q=rt->memory.hostPointer(a,4))std::memcpy(&v,q,4);return v;};
+    uint32_t word=0,e1=0,e2=0,e3=0;const auto rd=[&](uint32_t a){uint32_t v=0;if(const auto *q=guestBytes(rt,a,4))std::memcpy(&v,q,4);return v;};
     word=rd(pc);e1=rd(0x369624);e2=rd(0x369710);e3=rd(0x369768);
     if(e1!=0x27bdfff0u || e2!=0xd8a10000u || e3!=0xd8810000u)return false;   // another overlay at these addresses
     const auto op=word>>26;if(op!=0x12 && op!=0x36 && op!=0x3e)return false;
@@ -5166,7 +5169,7 @@ bool nativeFieldGeometry(R5900Context *c,Runtime *rt,uint32_t pc){
 // (36960c / 369610). ps2f, nearest.
 bool nativeRaySphere369530(R5900Context *c,Runtime *rt,uint32_t pc){
     if((pc&3) || !rt || pc<0x369538 || pc>0x369610)return false;
-    const auto rd=[&](uint32_t a){uint32_t v=0;if(const auto *q=rt->memory.hostPointer(a,4))std::memcpy(&v,q,4);return v;};
+    const auto rd=[&](uint32_t a){uint32_t v=0;if(const auto *q=guestBytes(rt,a,4))std::memcpy(&v,q,4);return v;};
     const uint32_t word=rd(pc);
     if(rd(0x369530)!=0x27bdffe0u || rd(0x369538)!=0xd8e10000u || rd(0x3695fc)!=0xd8660000u)return false;   // another overlay at these addresses
     const auto op=word>>26;if(op!=0x12 && op!=0x36 && op!=0x3e)return false;
@@ -5189,7 +5192,7 @@ bool nativeAxisReject369e40(R5900Context *c,Runtime *rt,uint32_t pc){
         {0x369e78,0x4bdee7d8},{0x369e7c,0x4bdfdfac},{0x369e80,0x4bdef7ea},{0x369e84,0x4b1fff41},{0x369e88,0x4b1fef42},{0x369e8c,0xfa1e0000},{0x369e90,0xf87d0000}};
     const auto site=std::find_if(std::begin(sites),std::end(sites),[&](auto &x){return x.first==pc;});
     if(site==std::end(sites))return false;
-    uint32_t word=0;if(const auto *q=rt->memory.hostPointer(pc,4))std::memcpy(&word,q,4);
+    uint32_t word=0;if(const auto *q=guestBytes(rt,pc,4))std::memcpy(&word,q,4);
     if(word!=site->second)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native axis reject 369e40 has no CPU record");
     if(pc!=0x369e8c && pc!=0x369e90)return true;
@@ -5222,7 +5225,7 @@ bool nativeSpinRk369f40(R5900Context *c,Runtime *rt,uint32_t pc){
     static constexpr Site sites[]={{0x369ff0,0xd8b70000,'a'},{0x369ff4,0xd8d80000,'b'},{0x369ff8,0xd8f90000,'c'},{0x369ffc,0xd8960000,'d'},{0x36a000,0xd8750000,'e'},{0x36a004,0xd8540000,'f'},{0x36a010,0xd8730000,'L'},{0x36a014,0x4bd89afe,'-'},{0x36a018,0x4bd3c2ee,'-'},{0x36a01c,0x4bd9b2aa,'-'},{0x36a020,0x4bcb52a8,'-'},{0x36a024,0xf84a0000,'B'},{0x36a04c,0xd8730000,'L'},{0x36a050,0x4bf79ba8,'-'},{0x36a054,0x4bc1c2fe,'-'},{0x36a058,0x4bd873ee,'-'},{0x36a05c,0xf86e0000,'T'},{0x36a060,0xf84f0000,'U'},{0x36a068,0x4bd47aaa,'-'},{0x36a06c,0x4bcaabe8,'-'},{0x36a070,0xf84f0000,'V'},{0x36a090,0xd88f0000,'M'},{0x36a094,0xd86e0000,'N'},{0x36a098,0x4bd87afe,'-'},{0x36a09c,0x4bcfc2ae,'-'},{0x36a0a0,0x4bd473aa,'-'},{0x36a0a4,0x4bceb3a8,'-'},{0x36a0a8,0x4bd973aa,'-'},{0x36a0ac,0x4bca73a8,'-'},{0x36a0b0,0xf84e0000,'P'},{0x36a0d8,0xd8730000,'L'},{0x36a0dc,0x4bf79ba8,'-'},{0x36a0e0,0x4bcec2fe,'-'},{0x36a0e4,0x4bd873ee,'-'},{0x36a0e8,0xf86e0000,'T'},{0x36a0ec,0xf84f0000,'u'},{0x36a0f4,0x4bd47aaa,'-'},{0x36a0f8,0x4bcaabe8,'-'},{0x36a0fc,0xf84f0000,'V'},{0x36a11c,0xd88f0000,'M'},{0x36a120,0xd86e0000,'N'},{0x36a124,0x4bd87afe,'-'},{0x36a128,0x4bcfc2ae,'-'},{0x36a12c,0x4bd473aa,'-'},{0x36a130,0x4bceb3a8,'-'},{0x36a134,0x4bd973aa,'-'},{0x36a138,0x4bca73a8,'-'},{0x36a13c,0xf84e0000,'P'},{0x36a164,0xd8730000,'L'},{0x36a168,0x4bf79ba8,'-'},{0x36a16c,0x4bcec2fe,'-'},{0x36a170,0x4bd873ee,'-'},{0x36a174,0xf86e0000,'T'},{0x36a178,0xf84f0000,'u'},{0x36a180,0x4bcfabe8,'-'},{0x36a184,0xf84f0000,'W'},{0x36a1a4,0xd88f0000,'M'},{0x36a1a8,0xd86e0000,'N'},{0x36a1ac,0x4bd87afe,'-'},{0x36a1b0,0x4bcfc2ae,'-'},{0x36a1b4,0x4bceb3a8,'-'},{0x36a1b8,0x4bd973aa,'-'},{0x36a1bc,0x4bca73a8,'-'},{0x36a1c0,0xf84e0000,'Q'},{0x36a1e8,0xd8730000,'L'},{0x36a1ec,0x4bf79ba8,'-'},{0x36a1f0,0x4bcec2fe,'-'},{0x36a1f4,0x4bd873ee,'-'},{0x36a1f8,0xf86e0000,'T'},{0x36a1fc,0xf84f0000,'u'},{0x36a264,0xd9010000,'0'},{0x36a268,0xd8e20000,'1'},{0x36a26c,0xd8c30000,'2'},{0x36a270,0xd8a40000,'3'},{0x36a274,0xd8850000,'4'},{0x36a278,0xd8660000,'5'},{0x36a27c,0xd8470000,'6'},{0x36a288,0x4bc40868,'-'},{0x36a28c,0x4bc210a8,'-'},{0x36a290,0x4bc318e8,'-'},{0x36a294,0x4bc20868,'-'},{0x36a298,0x4bc30868,'-'},{0x36a29c,0x4bc7086a,'-'},{0x36a2a0,0x4bc12968,'-'},{0x36a2a4,0x4bc131a8,'-'},{0x36a2a8,0xf8650000,'x'},{0x36a2ac,0xf8460000,'y'},{0x36a2c8,0xd8e10000,'0'},{0x36a2cc,0xd8c20000,'1'},{0x36a2d0,0xd8a30000,'2'},{0x36a2d4,0xd8840000,'3'},{0x36a2d8,0xd8650000,'4'},{0x36a2dc,0xd8460000,'5'},{0x36a2e8,0x4bc40868,'-'},{0x36a2ec,0x4bc210a8,'-'},{0x36a2f0,0x4bc318e8,'-'},{0x36a2f4,0x4bc20868,'-'},{0x36a2f8,0x4bc30868,'-'},{0x36a2fc,0x4bc7086a,'-'},{0x36a300,0x4bc12968,'-'},{0x36a304,0x4bc131a8,'-'},{0x36a308,0xf8650000,'x'},{0x36a30c,0xf8460000,'y'}};
     const auto site=std::find_if(std::begin(sites),std::end(sites),[&](const Site &x){return x.pc==pc;});
     if(site==std::end(sites))return false;
-    uint32_t word=0,entry=0;if(const auto *q=rt->memory.hostPointer(pc,4))std::memcpy(&word,q,4);if(const auto *q=rt->memory.hostPointer(0x369f40,4))std::memcpy(&entry,q,4);
+    uint32_t word=0,entry=0;if(const auto *q=guestBytes(rt,pc,4))std::memcpy(&word,q,4);if(const auto *q=guestBytes(rt,0x369f40,4))std::memcpy(&entry,q,4);
     if(word!=site->word || entry!=0x27bdff10u)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native spin RK 369f40 has no CPU record");
     static std::map<const Runtime *,RkState> states;auto &st=states[rt];
@@ -5280,7 +5283,7 @@ bool nativeContactVelocity36a630(R5900Context *c,Runtime *rt,uint32_t pc){
         {0x36a724,0x4bc84aaa,'-'},{0x36a728,0x4b0a52c1,'-'},{0x36a72c,0x4b0a5ac2,'-'},{0x36a730,0xf84b0000,'D'}};
     const auto site=std::find_if(std::begin(sites),std::end(sites),[&](const Site &x){return x.pc==pc;});
     if(site==std::end(sites))return false;
-    uint32_t word=0,entry=0;if(const auto *q=rt->memory.hostPointer(pc,4))std::memcpy(&word,q,4);if(const auto *q=rt->memory.hostPointer(0x36a630,4))std::memcpy(&entry,q,4);
+    uint32_t word=0,entry=0;if(const auto *q=guestBytes(rt,pc,4))std::memcpy(&word,q,4);if(const auto *q=guestBytes(rt,0x36a630,4))std::memcpy(&entry,q,4);
     if(word!=site->word || entry!=0x27bdfe60u)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native contact velocity 36a630 has no CPU record");
     struct State{VuWords P{},cc{},w{},v{},r{},u1{},u2{},n{};bool haveP=false;};
@@ -5332,8 +5335,8 @@ bool nativeQuatRk371440(R5900Context *c,Runtime *rt,uint32_t pc){
         {0x37210c,0xd8810000,'-'},{0x372110,0xd8620000,'-'},{0x372114,0x4bc510ec,'-'},{0x372118,0x4bc308e8,'-'},{0x37211c,0xf8830000,'F'}};
     const auto site=std::find_if(std::begin(sites),std::end(sites),[&](const Site &x){return x.pc==pc;});
     if(site==std::end(sites))return false;
-    uint32_t word=0,e1=0,e2=0;if(const auto *q=rt->memory.hostPointer(pc,4))std::memcpy(&word,q,4);
-    if(const auto *q=rt->memory.hostPointer(0x371210,4))std::memcpy(&e1,q,4);if(const auto *q=rt->memory.hostPointer(0x371440,4))std::memcpy(&e2,q,4);
+    uint32_t word=0,e1=0,e2=0;if(const auto *q=guestBytes(rt,pc,4))std::memcpy(&word,q,4);
+    if(const auto *q=guestBytes(rt,0x371210,4))std::memcpy(&e1,q,4);if(const auto *q=guestBytes(rt,0x371440,4))std::memcpy(&e2,q,4);
     if(word!=site->word || (e1>>16)!=0x27bdu || e2!=0x27bdfc90u)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native quaternion RK 371440 has no CPU record");
     struct State{VuWords P{},Q{},g{},h{},a{};std::array<VuWords,5> r{};uint32_t k=0;bool haveGH=false;};
@@ -5376,7 +5379,7 @@ bool nativeParticleIntegrate44f050(R5900Context *c,Runtime *rt,uint32_t pc){
     static constexpr char roles[]="kAB--ssAB--sskAB--ssAB--ss";
     const auto it=std::find(std::begin(sites),std::end(sites),pc);if(it==std::end(sites))return false;
     const unsigned index=unsigned(it-std::begin(sites));
-    uint32_t word=0,entry=0;if(const auto *q=rt->memory.hostPointer(pc,4))std::memcpy(&word,q,4);if(const auto *q=rt->memory.hostPointer(0x44f050,4))std::memcpy(&entry,q,4);
+    uint32_t word=0,entry=0;if(const auto *q=guestBytes(rt,pc,4))std::memcpy(&word,q,4);if(const auto *q=guestBytes(rt,0x44f050,4))std::memcpy(&entry,q,4);
     if(word!=words[index] || entry!=0x27bdffa0u)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native particle integration 44f050 has no CPU record");
     struct State{VuWords a{},b{};uint32_t k=0;bool hasK=false;unsigned loaded=0;};
@@ -5399,7 +5402,7 @@ bool nativeBlend533958(R5900Context *c,Runtime *rt,uint32_t pc){
         {0x533978,0x4be309bc},{0x53397c,0x4be41048},{0x533980,0xf8810000}};
     const auto site=std::find_if(std::begin(sites),std::end(sites),[&](auto &x){return x.first==pc;});
     if(site==std::end(sites))return false;
-    uint32_t word=0;if(const auto *q=rt->memory.hostPointer(pc,4))std::memcpy(&word,q,4);
+    uint32_t word=0;if(const auto *q=guestBytes(rt,pc,4))std::memcpy(&word,q,4);
     if(word!=site->second)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native blend 533958 has no CPU record");
     struct State{VuWords v{};uint32_t a=0,b=0;unsigned have=0;};
@@ -5435,7 +5438,7 @@ bool nativeBattleShapes(R5900Context *c,Runtime *rt,uint32_t pc){
         std::sort(s.begin(),s.end(),[](const ShapeSite &a,const ShapeSite &b){return a.pc<b.pc;});return s;}();
     const auto site=std::lower_bound(sorted.begin(),sorted.end(),pc,[](const ShapeSite &x,uint32_t p){return x.pc<p;});
     if(site==sorted.end() || site->pc!=pc)return false;
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(word!=site->word)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native battle shape test has no CPU record");
     using Words=std::array<uint32_t,4>;
@@ -5540,7 +5543,7 @@ bool nativeBattleShapeTree(R5900Context *c,Runtime *rt,uint32_t pc){
     if(!site)return false;
     const uint32_t expected=spill?0xf8400000u|(index+1)<<16|index*16:restore?0xd8400000u|(index+1)<<16|index*16:
         scale?0xd8050000u|site->scaleReg<<21:0xd8000000u|site->rowsReg<<21|(index+1)<<16|index*16;
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(word!=expected)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native shape tree has no CPU record");
     const auto stack=c->r[29].uw[0];auto &regs=objectPairRegisters(rt);
@@ -5578,7 +5581,7 @@ bool nativeSegmentSphere(R5900Context *c,Runtime *rt,uint32_t pc){
     if((pc&3) || !rt || !((pc>=0x1f59c4 && pc<=0x1f5af4) || (pc>=0x4f5ab8 && pc<=0x4f5ac8) || (pc>=0x4a562c && pc<=0x4a563c)))return false;
     const auto site=std::find_if(std::begin(sites),std::end(sites),[&](auto &x){return x.first==pc;});
     if(site==std::end(sites))return false;
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(word!=site->second)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native segment test has no CPU record");
     using Words=std::array<uint32_t,4>;
@@ -5634,7 +5637,7 @@ bool nativeBattleSegmentBox(R5900Context *c,Runtime *rt,uint32_t pc){
     if((pc&3) || !rt || pc<0x1f565c || pc>0x1f570c)return false;
     const auto site=std::find_if(std::begin(sites),std::end(sites),[&](auto &x){return x.first==pc;});
     if(site==std::end(sites))return false;
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(word!=site->second)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native segment/box test has no CPU record");
     if(pc!=0x1f56ac && pc!=0x1f5708 && pc!=0x1f570c)return true;
@@ -5765,7 +5768,7 @@ bool nativeLeafBox(R5900Context *c,Runtime *rt,uint32_t pc){
 // writes are stored (x of the frame records, xyz of the points); the rest keep RAM's words. ps2f, nearest.
 bool nativeHitSphereSegment(R5900Context *c,Runtime *rt,uint32_t pc){
     if((pc&3) || !rt || pc<0x1f6a44 || pc>0x1f6bb8)return false;
-    uint32_t entry=0,word=0;if(const auto *p=rt->memory.hostPointer(0x1f6a40,4))std::memcpy(&entry,p,4);if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t entry=0,word=0;if(const auto *p=guestBytes(rt,0x1f6a40,4))std::memcpy(&entry,p,4);if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(entry!=0x27bdffb0u)return false;   // another overlay at these addresses
     const auto op=word>>26;if(op!=0x12 && op!=0x36 && op!=0x3e)return false;
     if(!c)throw std::runtime_error("native hit sphere segment has no CPU record");
@@ -5874,7 +5877,7 @@ bool nativeRaySphere(R5900Context *c,Runtime *rt,uint32_t pc){
         {0x3e6d08,0x4a0fb3bc},{0x3e6d0c,0x4a0003bf},{0x3e6d10,0x4bc061bf},{0x3e6d14,0x4bc075e1},{0x3e6d18,0xf8f70000}};
     const auto it=std::find_if(std::begin(words),std::end(words),[&](auto &w){return w.first==pc;});
     if(it==std::end(words))return false;
-    uint32_t word=0;if(const auto *p=rt?rt->memory.hostPointer(pc,4):nullptr)std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=rt?guestBytes(rt,pc,4):nullptr)std::memcpy(&word,p,4);
     if(word!=it->second)return false;
     if(!c)throw std::runtime_error("native ray-sphere has no CPU record");
     if(pc!=0x3e6c98 && pc!=0x3e6cf8 && pc!=0x3e6cfc && pc!=0x3e6d18)return true;
@@ -5971,7 +5974,7 @@ bool nativeBoneAim(R5900Context *c,Runtime *rt,uint32_t pc){
         ps2Publish(rt,stack+0x160,out);return true;
     }
     const auto partnerAt=c->r[30].uw[0]+0x38;if((partnerAt&3) || (partnerAt&0x1ffffff)<0x100000)throw std::runtime_error("native bone aim partner record outside EE RAM");
-    uint32_t partner;std::memcpy(&partner,rt->memory.hostPointer(partnerAt,4),4);
+    uint32_t partner;std::memcpy(&partner,guestBytes(rt,partnerAt,4),4);
     if(pc==0x1fe598 && (c->r[5].uw[0]!=stack+0x180 || c->r[4].uw[0]!=stack+0x1c0 || c->r[3].uw[0]!=partner+0x30))throw std::runtime_error("native bone aim sources mismatch");
     if(pc!=0x1fe63c && pc!=0x1fe680)return true;
     if(pc==0x1fe63c?c->r[3].uw[0]!=stack+0x170:c->r[2].uw[0]!=stack+0x160)throw std::runtime_error("native bone aim destination mismatch");
@@ -6013,7 +6016,7 @@ bool nativeChainAim(R5900Context *c,Runtime *rt,uint32_t pc){
     if((pc&3) || !rt || pc<0x248b84 || pc>0x248cac)return false;
     const auto site=std::find_if(std::begin(sites),std::end(sites),[&](const Site &x){return x.pc==pc;});
     if(site==std::end(sites))return false;
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(word!=site->word)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native chain aim has no CPU record");
     const auto stack=c->r[29].uw[0];auto &st=chainAims()[rt];
@@ -6055,7 +6058,7 @@ bool nativeVectorTurn(R5900Context *c,Runtime *rt,uint32_t pc){
     if((pc&3) || !rt || pc<0x4ab9c0 || pc>0x4abab4)return false;
     const auto site=std::find_if(std::begin(sites),std::end(sites),[&](const Site &x){return x.pc==pc;});
     if(site==std::end(sites))return false;
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(word!=site->word)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native vector turn has no CPU record");
     const auto stack=c->r[29].uw[0];auto &st=vectorTurns()[rt];
@@ -6094,7 +6097,7 @@ bool nativeUnitStep4833b0(R5900Context *c,Runtime *rt,uint32_t pc){
         {0x4834e8,0x4bc0d69c,'-'},{0x4834ec,0xfa610000,'v'},{0x4834f0,0xf8410000,'v'},{0x4834f4,0xf87a0000,'e'}};
     const auto site=std::find_if(std::begin(sites),std::end(sites),[&](const Site &x){return x.pc==pc;});
     if(site==std::end(sites))return false;
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(word!=site->word)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native unit step 4833b0 has no CPU record");
     struct State{VuWords v1{},d{},e{};uint32_t k1=0,k2=0;unsigned stage=0;};
@@ -6133,7 +6136,7 @@ bool nativeVectorSlerp(R5900Context *c,Runtime *rt,uint32_t pc){
     if((pc&3) || !rt || pc<0x4ab924 || pc>0x4ab97c)return false;
     const auto site=std::find_if(std::begin(sites),std::end(sites),[&](const auto &x){return x.first==pc;});
     if(site==std::end(sites))return false;
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(word!=site->second)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native vector slerp has no CPU record");
     if(pc!=0x4ab97c)return true;   // loads and arithmetic: folded into the store
@@ -6163,7 +6166,7 @@ bool nativeEffectScatter(R5900Context *c,Runtime *rt,uint32_t pc){
     if((pc&3) || !rt || pc<0x4a43d8 || pc>0x4a443c)return false;
     const auto site=std::find_if(std::begin(sites),std::end(sites),[&](const Site &x){return x.pc==pc;});
     if(site==std::end(sites))return false;
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(word!=site->word)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native effect scatter has no CPU record");
     const auto stack=c->r[29].uw[0];auto &st=effectScatters()[rt];
@@ -6208,7 +6211,7 @@ bool nativePaletteFade(R5900Context *c,Runtime *rt,uint32_t pc){
     if((pc&3) || !rt || pc<0x500ec0 || pc>0x500f10)return false;
     const auto site=std::find_if(std::begin(sites),std::end(sites),[&](const Site &x){return x.pc==pc;});
     if(site==std::end(sites))return false;
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(word!=site->word)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native palette fade has no CPU record");
     auto &st=paletteFades()[{rt,c->r[29].uw[0]}];
@@ -6246,7 +6249,7 @@ bool nativePaletteScale(R5900Context *c,Runtime *rt,uint32_t pc){
     if((pc&3) || !rt || pc<0x3f89ec || pc>0x3f971c)return false;
     const auto site=std::find_if(std::begin(sites),std::end(sites),[&](const Site &x){return x.pc==pc;});
     if(site==std::end(sites))return false;
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(word!=site->word)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native palette scale has no CPU record");
     auto &st=paletteScales()[{rt,c->r[29].uw[0]}];
@@ -6277,7 +6280,7 @@ bool nativePaletteCrossfade(R5900Context *c,Runtime *rt,uint32_t pc){
     if((pc&3) || !rt || pc<0x3f889c || pc>0x3f91c4)return false;
     const auto site=std::find_if(std::begin(sites),std::end(sites),[&](const Site &x){return x.pc==pc;});
     if(site==std::end(sites))return false;
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(word!=site->word)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native palette crossfade has no CPU record");
     auto &st=paletteCrossfades()[{rt,c->r[29].uw[0]}];
@@ -6315,7 +6318,7 @@ bool nativeChainBlocks(R5900Context *c,Runtime *rt,uint32_t pc){
     if(!c)throw std::runtime_error("native chain block has no CPU record");
     const auto stack=c->r[29].uw[0],part=c->r[17].uw[0];
     const auto word=[&](uint32_t at){if((at&3) || (at&0x1ffffff)<0x100000)throw std::runtime_error("native chain record outside EE RAM");
-        uint32_t v;std::memcpy(&v,rt->memory.hostPointer(at,4),4);return v;};
+        uint32_t v;std::memcpy(&v,guestBytes(rt,at,4),4);return v;};
     // PS2 words (see Ps2Word): every word is a VU number (no overflow gates).
     if(place){
         const auto point=word(part+0x38)+0x30,matrix=word(c->r[18].uw[0]+4)+0x190;
@@ -6382,7 +6385,7 @@ bool nativeCapsulePair(R5900Context *c,Runtime *rt,uint32_t pc){
     if(!c)throw std::runtime_error("native capsule pair has no CPU record");
     const auto stack=c->r[29].uw[0],a=c->r[20].uw[0],b=c->r[19].uw[0];
     const auto word=[&](uint32_t at){if(at&3)throw std::runtime_error("native capsule word misaligned");
-        uint32_t v;std::memcpy(&v,rt->memory.hostPointer(at,4),4);return v;};
+        uint32_t v;std::memcpy(&v,guestBytes(rt,at,4),4);return v;};
     const auto lane=[&](uint32_t at){return Ps2Word{word(at)};};
     // PS2 words (see Ps2Word): every word is a VU number; zero weights and
     // separations follow DIV/RSQRT (+/-max) as the VU does.
@@ -6424,7 +6427,7 @@ bool nativeSpherePair(R5900Context *c,Runtime *rt,uint32_t pc){
     if(!c)throw std::runtime_error("native sphere pair has no CPU record");
     const auto stack=c->r[29].uw[0],a=c->r[20].uw[0],b=c->r[19].uw[0];
     const auto word=[&](uint32_t at){if(at&3)throw std::runtime_error("native sphere pair word misaligned");
-        uint32_t v;std::memcpy(&v,rt->memory.hostPointer(at,4),4);return v;};
+        uint32_t v;std::memcpy(&v,guestBytes(rt,at,4),4);return v;};
     const auto lane=[&](uint32_t at){return Ps2Word{word(at)};};
     if(place){
         if(pc==0x1fc1b4 && (c->r[2].uw[0]!=a+0x230 || (c->r[31].uw[0]!=0x1fdc2c && c->r[31].uw[0]!=0x1fdb18)))throw std::runtime_error("native sphere pair caller mismatch");
@@ -6612,7 +6615,7 @@ bool nativeListBoxQuery(R5900Context *c,Runtime *rt,uint32_t pc){
     if(!c)throw std::runtime_error("native list box query has no CPU record");
     const auto stack=c->r[29].uw[0],node=c->r[16].uw[0];
     if(node&3)throw std::runtime_error("native list box query node misaligned");
-    uint32_t object;std::memcpy(&object,rt->memory.hostPointer(node+0x230,4),4);const auto rows=object+0x190;
+    uint32_t object;std::memcpy(&object,guestBytes(rt,node+0x230,4),4);const auto rows=object+0x190;
     if(pc==0x29f674 && (c->r[9].uw[0]!=stack+0x30 || c->r[10].uw[0]!=rows || c->r[8].uw[0]!=stack+0x20))throw std::runtime_error("native list box query source mismatch");
     if(pc!=0x29f698)return true;
     if(c->r[8].uw[0]!=stack+0x20)throw std::runtime_error("native list box query destination mismatch");
@@ -6766,7 +6769,7 @@ bool nativeWorldPosition(R5900Context *c,Runtime *rt,uint32_t pc){
     if(pc<0x248e64 || pc>0x248f90 || (pc&3))return false;
     if(!c)throw std::runtime_error("native world position has no CPU record");
     if(pc==0x248e64){
-        const auto object=c->r[4].uw[0];uint32_t parent;std::memcpy(&parent,rt->memory.hostPointer(object+0x208,4),4);
+        const auto object=c->r[4].uw[0];uint32_t parent;std::memcpy(&parent,guestBytes(rt,object+0x208,4),4);
         if(c->r[3].uw[0]!=object+0x40 || c->r[6].uw[0]!=(parent?parent+0xd0:0))throw std::runtime_error("native world position sources mismatch");
         return true;
     }
@@ -6790,7 +6793,7 @@ bool nativeWorldPosition(R5900Context *c,Runtime *rt,uint32_t pc){
         const auto parent=c->r[6].uw[0];
         for(unsigned k=0;k<3;++k){const auto p=vuWords(rt,parent+16*k);
             for(unsigned i=0;i<4;++i)rows[k][i]=vuMul(s[i],vuAdd(vuAdd(vuAdd(vuMul(r8[i],p[0]),vuMul(r9[i],p[1])),vuMul(r10[i],p[2])),vuMul(r11[i],p[3])));}
-        uint16_t flags;std::memcpy(&flags,rt->memory.hostPointer(object+0x20c,2),2);
+        uint16_t flags;std::memcpy(&flags,guestBytes(rt,object+0x20c,2),2);
         if(!(flags&0x1c0)){
             VuWords sum;for(unsigned i=0;i<4;++i)sum[i]=vuAdd(vuAdd(vuMul(rows[0][i],rows[0][i]),vuMul(rows[1][i],rows[1][i])),vuMul(rows[2][i],rows[2][i]));
             const auto saved=_mm_getcsr();
@@ -6815,7 +6818,7 @@ bool nativeCameraTarget(R5900Context *c,Runtime *rt,uint32_t pc){
     if(!c)throw std::runtime_error("native camera target has no CPU record");
     const auto stack=c->r[29].uw[0];
     if(transform){
-        uint32_t owner;std::memcpy(&owner,rt->memory.hostPointer(c->r[17].uw[0]+0x1390,4),4);
+        uint32_t owner;std::memcpy(&owner,guestBytes(rt,c->r[17].uw[0]+0x1390,4),4);
         if(c->r[3].uw[0]!=owner+0x190 || c->r[2].uw[0]!=stack+0x80)throw std::runtime_error("native camera target transform escaped its records");
         if(pc!=0x10dc68)return true;
         VuWords m[4];for(unsigned k=0;k<4;++k)m[k]=vuWords(rt,owner+0x190+16*k);const auto p=vuWords(rt,c->r[16].uw[0]);VuWords out;
@@ -6962,8 +6965,8 @@ bool nativeBonePalette(R5900Context *c,Runtime *rt,uint32_t pc){
     if(load || (pc!=0x2374ec && pc!=0x237584))return true;
     const auto s1=c->r[17].uw[0];if(s1<0x70000010u || ((s1-0x70000010u)&63) || s1>=0x70004000u)throw std::runtime_error("native bone palette outside the scratchpad palette");
     const auto j=(s1-0x70000010u)/64;
-    uint32_t bone,binds,count;std::memcpy(&bone,rt->memory.hostPointer(c->r[18].uw[0]+4*j,4),4);std::memcpy(&binds,rt->memory.hostPointer(c->r[20].uw[0]+0x40,4),4);
-    {uint32_t list;std::memcpy(&list,rt->memory.hostPointer(c->r[20].uw[0]+0x34,4),4);std::memcpy(&count,rt->memory.hostPointer(list+4,4),4);}
+    uint32_t bone,binds,count;std::memcpy(&bone,guestBytes(rt,c->r[18].uw[0]+4*j,4),4);std::memcpy(&binds,guestBytes(rt,c->r[20].uw[0]+0x40,4),4);
+    {uint32_t list;std::memcpy(&list,guestBytes(rt,c->r[20].uw[0]+0x34,4),4);std::memcpy(&count,guestBytes(rt,list+4,4),4);}
     if(int32_t(count)<=0 || j>=count)throw std::runtime_error("native bone palette index outside the skeleton");
     VuWords B[4],IB[4],O[3],M[4],N[4];const auto stack=c->r[29].uw[0];
     for(unsigned k=0;k<4;++k){B[k]=vuWords(rt,bone+0x90+16*k);IB[k]=vuWords(rt,binds+64*j+16*k);}
@@ -6988,11 +6991,11 @@ SkinPalette &skinPalette(const Runtime *rt){static std::map<const Runtime *,Skin
 uint32_t skinWord(Runtime *rt,uint32_t at){
     if(at&3)throw std::runtime_error("native skinning word misaligned");
     const bool scratch=at>=0x70000000u && at<0x70004000u;
-    const auto *p=rt->memory.hostPointer(at,4);if(!p || (!scratch && (at&0x1ffffffu)<0x100000))throw std::runtime_error("native skinning record outside EE RAM");
+    const auto *p=guestBytes(rt,at,4);if(!p || (!scratch && (at&0x1ffffffu)<0x100000))throw std::runtime_error("native skinning record outside EE RAM");
     uint32_t v;std::memcpy(&v,p,4);return v;}
 uint8_t skinByte(Runtime *rt,uint32_t at){
     const bool scratch=at>=0x70000000u && at<0x70004000u;
-    const auto *p=rt->memory.hostPointer(at,1);if(!p || (!scratch && (at&0x1ffffffu)<0x100000))throw std::runtime_error("native skinning stream outside EE RAM");return *p;}
+    const auto *p=guestBytes(rt,at,1);if(!p || (!scratch && (at&0x1ffffffu)<0x100000))throw std::runtime_error("native skinning stream outside EE RAM");return *p;}
 bool nativeSkinUpload(R5900Context *c,Runtime *rt,uint32_t pc){
     if(pc!=0x237568 && pc!=0x23756c && pc!=0x237574 && pc!=0x23757c && pc!=0x2375a4)return false;
     if(!c)throw std::runtime_error("native skin palette upload has no CPU record");
@@ -7138,14 +7141,14 @@ void morphMesh(Runtime *rt,uint32_t element,unsigned vertices,uint8_t *positions
         if(bytes<0 || (bytes>>3)>int32_t(vertices))throw std::runtime_error("morph packed vectors outside its mesh");
         uint32_t delta=table+0x10+0x20*uint32_t(entries);
         for(int32_t i=0;i<(bytes>>3);++i,delta+=8){
-            uint8_t d[8];std::memcpy(d,rt->memory.hostPointer(delta,8),8);auto *v=packed+8*i;
+            uint8_t d[8];std::memcpy(d,guestBytes(rt,delta,8),8);auto *v=packed+8*i;
             for(unsigned l=0;l<4;++l){const auto a=skinItof12(uint32_t(int32_t(int16_t(v[2*l]|v[2*l+1]<<8)))),b=skinItof12(uint32_t(int32_t(int16_t(d[2*l]|d[2*l+1]<<8))));
                 const auto r=skinFtoi12(vuAdd(vuMul(a,one),vuMul(b,weights[1])));v[2*l]=uint8_t(r);v[2*l+1]=uint8_t(r>>8);}
         }
     }
     _mm_setcsr(savedCsr);
     // 218720: the cursor advances by the table's size.
-    const auto advanced=table+skinWord(rt,table+8);std::memcpy(rt->memory.hostPointer(element+0x38,4),&advanced,4);
+    const auto advanced=table+skinWord(rt,table+8);std::memcpy(guestBytes(rt,element+0x38,4),&advanced,4);
 }
 // Three more inlined VU0 macro idioms (mod001 20e5b8 has 16 of them):
 //  negate:  LQC2 vf1; SUB.xyz vf1 = vf0 - vf1; SQC2 vf1        -> {-x,-y,-z,w}
@@ -7396,7 +7399,7 @@ bool nativeRegisterSpill44d3c4(R5900Context *c,Runtime *rt,uint32_t pc){
     if(!spill && !restore)return false;
     const unsigned k=pc==0x44d484?8u:(pc-(spill?0x44d3d8:0x44d460))/4;if(k>=9 || (restore && k==8 && pc!=0x44d484))return false;   // the last restore: the branch's delay slot
     const uint32_t expected=(spill?0xf8400000u:0xd8600000u)|(regs[k]<<16)|(k*16);
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(word!=expected)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native register spill 44d3c4 has no CPU record");
     const auto stack=c->r[29].uw[0];
@@ -7413,7 +7416,7 @@ MacroCapture &macroCapture(const Runtime *rt){static std::map<const Runtime *,Ma
 // constant whatever surrounds it (mod027 35fe28/35fe30 clear two rows this way).
 bool nativeConstantStore(R5900Context *c,Runtime *rt,uint32_t pc){
     if(!rt || (pc&3))return false;
-    uint32_t w;const auto *p=rt->memory.hostPointer(pc,4);if(!p)return false;std::memcpy(&w,p,4);
+    uint32_t w;const auto *p=guestBytes(rt,pc,4);if(!p)return false;std::memcpy(&w,p,4);
     if((w>>26)!=0x3e || ((w>>16)&31)!=0)return false;
     if(!c)throw std::runtime_error("native vf0 store has no CPU record");
     const VuWords one{0,0,0,0x3f800000u};
@@ -7422,7 +7425,7 @@ bool nativeConstantStore(R5900Context *c,Runtime *rt,uint32_t pc){
 }
 bool nativeMacroIdiom(R5900Context *c,Runtime *rt,uint32_t pc){
     if(!rt || (pc&3))return false;
-    const auto word=[&](uint32_t at,uint32_t &out){const auto *p=rt->memory.hostPointer(at,4);if(!p)return false;std::memcpy(&out,p,4);return true;};
+    const auto word=[&](uint32_t at,uint32_t &out){const auto *p=guestBytes(rt,at,4);if(!p)return false;std::memcpy(&out,p,4);return true;};
     const auto cop2=[](uint32_t w){const auto op=w>>26;return op==0x12 || op==0x36 || op==0x3e;};
     const auto control=[](uint32_t w){const auto op=w>>26;return (op>=1 && op<=7) || (op>=0x14 && op<=0x17) || (op==0 && ((w&63)==8 || (w&63)==9)) || (op==0x11 && ((w>>21)&31)==8);};
     const auto matches=[](int32_t want,uint32_t w){
@@ -7442,7 +7445,7 @@ bool nativeMacroIdiom(R5900Context *c,Runtime *rt,uint32_t pc){
     static std::unordered_map<uint32_t,Match> matched;
     const Match *hit=nullptr;
     if(const auto it=matched.find(pc);it!=matched.end() && it->second.rt==rt && it->second.self==self){
-        const auto &m=it->second;const auto *p=rt->memory.hostPointer(m.first,uint32_t(m.span.size()*4));
+        const auto &m=it->second;const auto *p=guestBytes(rt,m.first,uint32_t(m.span.size()*4));
         if(p && !std::memcmp(p,m.span.data(),m.span.size()*4))hit=&m;}
     for(const auto &idiom:macroIdioms){
         if(hit && &idiom!=&macroIdioms[hit->idiom])continue;
@@ -7461,7 +7464,7 @@ bool nativeMacroIdiom(R5900Context *c,Runtime *rt,uint32_t pc){
                 do{at+=4;if(!word(at,w) || (control(w) && !returnSlot(idiom,f,at,w)) || ++gap>idiom.gap){ok=false;break;}}while(!cop2(w));
                 if(ok && !matches(idiom.words[f],w))ok=false;else addresses[f]=at;}
             if(!ok)continue;
-            if(const auto *p=rt->memory.hostPointer(addresses[0],addresses[idiom.size-1]+4-addresses[0])){
+            if(const auto *p=guestBytes(rt,addresses[0],addresses[idiom.size-1]+4-addresses[0])){
                 Match m{rt,self,addresses[0],uint16_t(&idiom-macroIdioms),uint8_t(k),{}};
                 m.span.resize((addresses[idiom.size-1]+4-addresses[0])/4);std::memcpy(m.span.data(),p,m.span.size()*4);
                 matched[pc]=std::move(m);}
@@ -7725,7 +7728,7 @@ bool nativeParticleStep(R5900Context *c,Runtime *rt,uint32_t pc){
             if(listed>=0x365350 && listed<=0x365914)for(const auto &s:particleSites)if(s.pc==listed)site=&s;}
     }
     if(!site)return false;
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(word!=site->word)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native particle step has no CPU record");
     auto &st=particleState(rt);
@@ -7930,7 +7933,7 @@ bool nativeParticleBox(R5900Context *c,Runtime *rt,uint32_t pc){
     const uint32_t listed=pc>=0x516ff0 && pc<0x519bc8?pc-0x2d75b0:pc;
     for(const auto &b:boxes){if(listed==b.load){box=&b;role=0;}else if(listed==b.min){box=&b;role=1;}else if(listed==b.max){box=&b;role=2;}}
     if(!rt || !box)return false;
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(word!=(role==0?box->loadWord:role==1?0x4bc1d6afu:0x4bc1deebu))return false;   // another overlay at these addresses
     auto *d=vp2s::nativeCast<bozo::ee::Dispatcher>(rt->services);auto *particles=d?vp2s::nativeCast<ParticleOwner>(&d->host()):nullptr;
     if(!c || !particles)throw std::runtime_error("native particle box requires its bounds owner");
@@ -8078,7 +8081,7 @@ bool nativeTrailEmitter(R5900Context *c,Runtime *rt,uint32_t pc){
         if(listed>=l.lo && listed<=l.hi)for(auto *s=l.begin;s!=l.end;++s)if(s->pc==listed)entry->second={&l,s};}
     const auto [layout,site]=entry->second;
     if(!site)return false;
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(word!=site->word)return false;   // another overlay at these addresses
     auto *d=vp2s::nativeCast<bozo::ee::Dispatcher>(rt->services);auto *particles=d?vp2s::nativeCast<ParticleOwner>(&d->host()):nullptr;
     if(!c || !particles)throw std::runtime_error("native trail emitter requires its bounds owner");
@@ -8088,7 +8091,7 @@ bool nativeTrailEmitter(R5900Context *c,Runtime *rt,uint32_t pc){
     const auto reg=[&](unsigned r){return c->r[r].uw[0];};
     const auto address=[&]{return reg((word>>21)&31)+uint32_t(int32_t(int16_t(word&0xffff)));};
     const auto put=[&](uint32_t at,const VuWords &v){std::memcpy(record(rt,at,16),v.data(),16);};
-    const auto field=[&](uint32_t at){const auto *p=rt->memory.hostPointer(at,4);if(!p)fail("scalar field outside RAM");uint32_t v;std::memcpy(&v,p,4);return v;};
+    const auto field=[&](uint32_t at){const auto *p=guestBytes(rt,at,4);if(!p)fail("scalar field outside RAM");uint32_t v;std::memcpy(&v,p,4);return v;};
     constexpr uint32_t one=0x3f800000u;
     const auto vmax=[](uint32_t a,uint32_t b){return bozo::ps2f::max(a,b);};
     const auto vmin=[](uint32_t a,uint32_t b){return bozo::ps2f::min(a,b);};
@@ -8327,12 +8330,12 @@ bool nativeSnowEmitter(R5900Context *c,Runtime *rt,uint32_t pc){
     if(pc<0x516a40 || pc>0x516e34 || !rt)return false;
     const Site *site=nullptr;for(const auto &s:sites)if(s.pc==pc){site=&s;break;}
     if(!site)return false;
-    uint32_t word=0;if(const auto *q=rt->memory.hostPointer(pc,4))std::memcpy(&word,q,4);
+    uint32_t word=0;if(const auto *q=guestBytes(rt,pc,4))std::memcpy(&word,q,4);
     if(word!=site->word)return false;   // another overlay at these addresses
     auto &st=snowEmitterState(rt);
     const auto fail=[&](const char *what){st=SnowEmitterState{};throw std::runtime_error(std::format("native snow emitter at {:x}: {}",pc,what));};
     const auto reg=[&](unsigned r){return c->r[r].uw[0];};
-    const auto field=[&](uint32_t at){const auto *q=rt->memory.hostPointer(at,4);if(!q)fail("scalar field outside RAM");uint32_t v;std::memcpy(&v,q,4);return v;};
+    const auto field=[&](uint32_t at){const auto *q=guestBytes(rt,at,4);if(!q)fail("scalar field outside RAM");uint32_t v;std::memcpy(&v,q,4);return v;};
     const auto address=[&]{return reg((word>>21)&31)+uint32_t(int32_t(int16_t(word&0xffff)));};
     const auto put=[&](uint32_t at,const VuWords &v){std::memcpy(record(rt,at,16),v.data(),16);};
     struct ArithmeticScope{unsigned saved=_mm_getcsr();~ArithmeticScope(){_mm_setcsr(saved);}} arithmetic;
@@ -8389,7 +8392,7 @@ bool nativeSnowShift(R5900Context *c,Runtime *rt,uint32_t pc){
     if(pc<0x516b00 || pc>0x516d24 || !rt)return false;
     const Site *site=nullptr;for(const auto &s:sites)if(s.pc==pc){site=&s;break;}
     if(!site)return false;
-    uint32_t word=0;if(const auto *q=rt->memory.hostPointer(pc,4))std::memcpy(&word,q,4);
+    uint32_t word=0;if(const auto *q=guestBytes(rt,pc,4))std::memcpy(&word,q,4);
     if(word!=site->word)return false;   // another overlay at these addresses
     auto &st=snowShiftState(rt);
     const auto fail=[&](const char *what){st=SnowShiftState{};throw std::runtime_error(std::format("native snow shift at {:x}: {}",pc,what));};
@@ -8412,7 +8415,7 @@ bool nativeProgramEmitter(R5900Context *c,Runtime *rt,uint32_t pc){
     if(!rt || canonical<0x2447e4 || canonical>0x2452b0)return false;
     const ProgramSite *site=nullptr;for(const auto &s:programSites)if(s.pc==canonical){site=&s;break;}
     if(!site)return false;
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(word!=site->word)return false;   // another overlay at these addresses
     auto *d=vp2s::nativeCast<bozo::ee::Dispatcher>(rt->services);auto *particles=d?vp2s::nativeCast<ParticleOwner>(&d->host()):nullptr;
     if(!c || !particles)throw std::runtime_error("native program emitter requires its bounds owner");
@@ -8422,7 +8425,7 @@ bool nativeProgramEmitter(R5900Context *c,Runtime *rt,uint32_t pc){
     const auto reg=[&](unsigned r){return c->r[r].uw[0];};
     const auto address=[&]{return reg((word>>21)&31)+uint32_t(int32_t(int16_t(word&0xffff)));};
     const auto put=[&](uint32_t at,const VuWords &v){std::memcpy(record(rt,at,16),v.data(),16);};
-    const auto field=[&](uint32_t at){const auto *p=rt->memory.hostPointer(at,4);if(!p)fail("scalar field outside RAM");uint32_t v;std::memcpy(&v,p,4);return v;};
+    const auto field=[&](uint32_t at){const auto *p=guestBytes(rt,at,4);if(!p)fail("scalar field outside RAM");uint32_t v;std::memcpy(&v,p,4);return v;};
     constexpr uint32_t one=0x3f800000u;
     const auto include=[&](const VuWords &v){std::array<float,4> f;for(unsigned i=0;i<4;++i)f[i]=std::bit_cast<float>(v[i]);particles->nativeParticles().includePoint(st.frame,st.emitter,f);};
     const auto sumSquares=[&](const VuWords &v){return vuAdd(vuAdd(vuMul(v[0],v[0]),vuMul(v[1],v[1])),vuMul(one,vuMul(v[2],v[2])));};
@@ -8680,14 +8683,14 @@ bool nativeLinearEmitter(R5900Context *c,Runtime *rt,uint32_t actual){
         {0x5168f0,0x4bc51048},{0x516900,0xf8c10000},{0x51690c,0xf9810000}};
     const auto it=std::find_if(std::begin(words),std::end(words),[&](auto &w){return w.first==pc;});
     if(it==std::end(words))return false;
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(actual,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,actual,4))std::memcpy(&word,p,4);
     if(word!=it->second)return false;
     auto *d=vp2s::nativeCast<bozo::ee::Dispatcher>(rt->services);auto *particles=d?vp2s::nativeCast<ParticleOwner>(&d->host()):nullptr;
     if(!c || !particles)throw std::runtime_error("native linear emitter requires its bounds owner");
     auto &st=linearState(rt);
     const auto fail=[&](const char *what){st=LinearState{};throw std::runtime_error(std::format("native linear emitter at {:x}: {}",pc,what));};
     const auto reg=[&](unsigned r){return c->r[r].uw[0];};
-    const auto field=[&](uint32_t at){const auto *p=rt->memory.hostPointer(at,4);if(!p)fail("scalar field outside RAM");uint32_t v;std::memcpy(&v,p,4);return v;};
+    const auto field=[&](uint32_t at){const auto *p=guestBytes(rt,at,4);if(!p)fail("scalar field outside RAM");uint32_t v;std::memcpy(&v,p,4);return v;};
     const auto put=[&](uint32_t at,const VuWords &v){std::memcpy(record(rt,at,16),v.data(),16);};
     if(pc==0x516870){
         st=LinearState{};st.emitter=reg(4);st.frame=reg(29);particles->nativeParticles().validateEmitter(st.frame,st.emitter);
@@ -8729,7 +8732,7 @@ bool nativeSimpleEmitter(R5900Context *c,Runtime *rt,uint32_t pc){
     const uint32_t tablePc=variant==1?pc+0xbf0:variant==2?pc-0x177010:pc;
     const SimpleSite *site=nullptr;for(const auto &s:simpleSites)if(s.pc==tablePc){site=&s;break;}
     if(!site)return false;
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(word!=site->word)return false;   // another overlay at these addresses
     auto *d=vp2s::nativeCast<bozo::ee::Dispatcher>(rt->services);auto *particles=d?vp2s::nativeCast<ParticleOwner>(&d->host()):nullptr;
     if(!c || !particles)throw std::runtime_error("native simple emitter requires its bounds owner");
@@ -8739,7 +8742,7 @@ bool nativeSimpleEmitter(R5900Context *c,Runtime *rt,uint32_t pc){
     const auto reg=[&](unsigned r){return c->r[r].uw[0];};
     const auto address=[&]{return reg((word>>21)&31)+uint32_t(int32_t(int16_t(word&0xffff)));};
     const auto put=[&](uint32_t at,const VuWords &v){std::memcpy(record(rt,at,16),v.data(),16);};
-    const auto field=[&](uint32_t at){const auto *p=rt->memory.hostPointer(at,4);if(!p)fail("scalar field outside RAM");uint32_t v;std::memcpy(&v,p,4);return v;};
+    const auto field=[&](uint32_t at){const auto *p=guestBytes(rt,at,4);if(!p)fail("scalar field outside RAM");uint32_t v;std::memcpy(&v,p,4);return v;};
     constexpr uint32_t one=0x3f800000u;
     const auto include=[&](const VuWords &v){std::array<float,4> f;for(unsigned i=0;i<4;++i)f[i]=std::bit_cast<float>(v[i]);particles->nativeParticles().includePoint(st.frame,st.emitter,f);};
     const auto sumSquares=[&](const VuWords &v){return vuAdd(vuAdd(vuMul(v[0],v[0]),vuMul(v[1],v[1])),vuMul(one,vuMul(v[2],v[2])));};
@@ -9004,7 +9007,7 @@ bool nativeRowEmitter(R5900Context *c,Runtime *rt,uint32_t pc){
     const uint32_t realPc=pc;
     uint32_t slimDelta=0;
     for(const auto &[base,delta]:{std::pair<uint32_t,uint32_t>{0x51b2a0,0x28a160},{0x51a2e0,0x2891a0}})
-        if(pc>=base+0xa0 && pc<=base+0x70c){uint32_t entry=0;if(const auto *e=rt?rt->memory.hostPointer(base,4):nullptr)std::memcpy(&entry,e,4);
+        if(pc>=base+0xa0 && pc<=base+0x70c){uint32_t entry=0;if(const auto *e=rt?guestBytes(rt,base,4):nullptr)std::memcpy(&entry,e,4);
             if(entry==0x27bdfeb0u){slimDelta=delta;break;}}
     if(slimDelta)pc-=slimDelta;
     else for(const uint32_t delta:{0x8800u,0x7de0u})if(pc+delta>=0x522194 && pc+delta<=0x522934){pc+=delta;break;}
@@ -9018,7 +9021,7 @@ bool nativeRowEmitter(R5900Context *c,Runtime *rt,uint32_t pc){
     else{for(const auto &s:plainSites)if(s.pc==pc){site=&s;break;}
         plain=true;}
     if(!site)return false;
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(realPc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,realPc,4))std::memcpy(&word,p,4);
     if(word!=site->word)return false;   // another overlay at these addresses
     auto *d=vp2s::nativeCast<bozo::ee::Dispatcher>(rt->services);auto *particles=d?vp2s::nativeCast<ParticleOwner>(&d->host()):nullptr;
     if(!c || !particles)throw std::runtime_error("native row emitter requires its bounds owner");
@@ -9028,7 +9031,7 @@ bool nativeRowEmitter(R5900Context *c,Runtime *rt,uint32_t pc){
     const auto reg=[&](unsigned r){return c->r[r].uw[0];};
     const auto address=[&]{return reg((word>>21)&31)+uint32_t(int32_t(int16_t(word&0xffff)));};
     const auto put=[&](uint32_t at,const VuWords &v){std::memcpy(record(rt,at,16),v.data(),16);};
-    const auto field=[&](uint32_t at){const auto *p=rt->memory.hostPointer(at,4);if(!p)fail("scalar field outside RAM");uint32_t v;std::memcpy(&v,p,4);return v;};
+    const auto field=[&](uint32_t at){const auto *p=guestBytes(rt,at,4);if(!p)fail("scalar field outside RAM");uint32_t v;std::memcpy(&v,p,4);return v;};
     constexpr uint32_t one=0x3f800000u;
     const auto include=[&](const VuWords &v){std::array<float,4> f;for(unsigned i=0;i<4;++i)f[i]=std::bit_cast<float>(v[i]);particles->nativeParticles().includePoint(st.frame,st.emitter,f);};
     const auto sumSquares=[&](const VuWords &v){return vuAdd(vuAdd(vuMul(v[0],v[0]),vuMul(v[1],v[1])),vuMul(one,vuMul(v[2],v[2])));};
@@ -9181,7 +9184,7 @@ bool nativeEmitterClock(R5900Context *c,Runtime *rt,uint32_t pc){
     if(!rt || pc<0x23f47c || pc>0x23f86c)return false;
     const Site *site=nullptr;for(const auto &s:sites)if(s.pc==pc)site=&s;
     if(!site)return false;
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(word!=site->word)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native emitter clock without a context");
     struct State{bool dt=false;unsigned step=0;uint32_t emitter=0,time=0,at=0;VuWords clock{},rate{};};
@@ -9189,7 +9192,7 @@ bool nativeEmitterClock(R5900Context *c,Runtime *rt,uint32_t pc){
     const auto fail=[&](const char *what){st=State{};throw std::runtime_error(std::format("native emitter clock at {:x}: {}",pc,what));};
     const auto reg=[&](unsigned r){return c->r[r].uw[0];};
     const auto address=[&]{return reg((word>>21)&31)+uint32_t(int32_t(int16_t(word&0xffff)));};
-    const auto field=[&](uint32_t at){const auto *p=rt->memory.hostPointer(at,4);if(!p)fail("scalar field outside RAM");uint32_t v;std::memcpy(&v,p,4);return v;};
+    const auto field=[&](uint32_t at){const auto *p=guestBytes(rt,at,4);if(!p)fail("scalar field outside RAM");uint32_t v;std::memcpy(&v,p,4);return v;};
     struct ArithmeticScope{unsigned saved=_mm_getcsr();~ArithmeticScope(){_mm_setcsr(saved);}} arithmetic;
     if(site->role==0){
         if(reg(16)!=field(0x35dee8))fail("timestep source");st=State{};st.dt=true;st.emitter=reg(4);st.time=reg(16);return true;}
@@ -9454,7 +9457,7 @@ struct QuaternionCapture{VuWords quaternion{};uint32_t load=0;bool loaded=false;
 QuaternionCapture &quaternionCapture(const Runtime *rt){static std::map<const Runtime *,QuaternionCapture> captures;return captures[rt];}
 bool nativeQuaternionIdiom(R5900Context *c,Runtime *rt,uint32_t pc){
     if(!rt || (pc&3))return false;
-    const auto word=[&](uint32_t at,uint32_t &out){const auto *p=rt->memory.hostPointer(at,4);if(!p)return false;std::memcpy(&out,p,4);return true;};
+    const auto word=[&](uint32_t at,uint32_t &out){const auto *p=guestBytes(rt,at,4);if(!p)return false;std::memcpy(&out,p,4);return true;};
     const auto cop2=[](uint32_t w){const auto op=w>>26;return op==0x12 || op==0x36 || op==0x3e;};
     const auto control=[](uint32_t w){const auto op=w>>26;return (op>=1 && op<=7) || (op>=0x14 && op<=0x17) || (op==0 && ((w&63)==8 || (w&63)==9)) || (op==0x11 && ((w>>21)&31)==8);};
     uint32_t self;if(!word(pc,self) || !cop2(self))return false;
@@ -9515,7 +9518,7 @@ bool nativeCameraOffset(R5900Context *c,Runtime *rt,uint32_t pc){
     const auto offset=pc-v->base;uint32_t expected=0;
     if(offset==0)expected=v->quaternionWord;else if(offset==0x18)expected=v->pointWord;else if(offset==0x60)expected=v->storeWord;
     else{const auto it=std::find_if(std::begin(arithmetic),std::end(arithmetic),[&](auto &w){return w.first==offset;});if(it==std::end(arithmetic))return false;expected=it->second;}
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(word!=expected)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native camera offset has no CPU record");
     auto &st=cameraOffsetCapture(rt);const auto stack=c->r[29].uw[0];
@@ -9538,7 +9541,7 @@ bool nativeCameraOffset(R5900Context *c,Runtime *rt,uint32_t pc){
 }
 bool nativeInverseIdiom(R5900Context *c,Runtime *rt,uint32_t pc){
     if(!rt || (pc&3))return false;
-    const auto word=[&](uint32_t at,uint32_t &out){const auto *p=rt->memory.hostPointer(at,4);if(!p)return false;std::memcpy(&out,p,4);return true;};
+    const auto word=[&](uint32_t at,uint32_t &out){const auto *p=guestBytes(rt,at,4);if(!p)return false;std::memcpy(&out,p,4);return true;};
     const auto isLoad=[](uint32_t w,unsigned row){return w>>26==0x36 && ((w>>16)&31)==1+row && (w&0xffff)==16*row;};
     const auto isStore=[](uint32_t w,unsigned row){return w>>26==0x3e && ((w>>16)&31)==1+row && (w&0xffff)==16*row;};
     // The block spans at most 17 words; find its VCALLMS within reach of the PC.
@@ -9578,10 +9581,10 @@ bool nativeSoftSkin(R5900Context *c,Runtime *rt,uint32_t pc){
     // Work on copies so a rejected vertex leaves the records untouched.
     std::vector<uint8_t> p(16*vertices),n(16*vertices),t(packedAt?8*vertices:0);
     std::memcpy(p.data(),record(rt,positions,16*vertices),p.size());std::memcpy(n.data(),record(rt,normals,16*vertices),n.size());
-    if(packedAt)std::memcpy(t.data(),rt->memory.hostPointer(packedAt,t.size()),t.size());
+    if(packedAt)std::memcpy(t.data(),guestBytes(rt,packedAt,t.size()),t.size());
     skinMesh(rt,skinWord(rt,desc+0x1c+4*index),vertices,p.data(),n.data(),packedAt?t.data():nullptr);
     std::memcpy(record(rt,positions,16*vertices),p.data(),p.size());std::memcpy(record(rt,normals,16*vertices),n.data(),n.size());
-    if(packedAt)std::memcpy(rt->memory.hostPointer(packedAt,t.size()),t.data(),t.size());
+    if(packedAt)std::memcpy(guestBytes(rt,packedAt,t.size()),t.data(),t.size());
     return true;
 }
 std::optional<bool> nativeModelLightVariant(const Runtime *rt,uint32_t model){
@@ -9645,7 +9648,7 @@ bool nativeHeightNormals(R5900Context *c,Runtime *rt,uint32_t pc){
     if(!rt || (pc&3) || pc<0x29eda4 || pc>0x29eec4)return false;
     const auto site=std::find_if(std::begin(sites),std::end(sites),[&](const auto &s){return s.first==pc;});
     if(site==std::end(sites))return false;
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(word!=site->second)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native height normals have no CPU record");
     struct ArithmeticScope{unsigned saved=_mm_getcsr();~ArithmeticScope(){_mm_setcsr(saved);}} arithmetic;
@@ -9701,7 +9704,7 @@ bool nativeSpriteMove(R5900Context *c,Runtime *rt,uint32_t pc){
     if(!rt || (pc&3))return false;
     // Battle stage modules carry 51ed80 word for word: mod036 at 516580 (battle 0x2f, class 177c00) and mod045 at 516fa0
     // (0x30, class 17c2d0); their sites are 51ed80's less 0x8800 / 0x7de0.
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     const std::remove_reference_t<decltype(sites[0])> *site=nullptr;
     for(const uint32_t delta:{0u,0x8800u,0x7de0u}){const auto canonical=pc+delta;
         if(delta && !(canonical>=0x51ee00 && canonical<=0x51f4b4))continue;
@@ -9750,7 +9753,7 @@ bool nativeRowPoints(R5900Context *c,Runtime *rt,uint32_t pc){
     static constexpr uint32_t rowWords[]={0xd8c10000,0xd8c20010,0xd8c30020,0xd8c40030};
     static constexpr uint32_t pointWords[]={0xd88f0000,0x4bc00183,0x4bef0aea,0x4bef132a,0x4bef1b6a,0x4bef23aa,0x4b0b583d,0x4b0b30be,0x4b0b314b,0x4a8c603c,0x4a8c30be,0x4a8c314b,
         0x4a4d683d,0x4a4d30bc,0x4a4d314b,0x4a2e703d,0x4a2e00be,0x4a2e0148,0x03e00008,0xf8a50000};
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     static constexpr uint32_t rowWordsB[]={0xd8a10000,0xd8a20010,0xd8a30020,0xd8a40030};
     if(word!=(rowsB?rowWordsB[(pc-0x35f2a0)/4]:rows?rowWords[(pc-0x35f4f8)/4]:pointWords[(pc-0x410da0)/4]))return false;   // another overlay at these addresses
     if(point && pc==0x410de8)return false;   // jr ra runs as compiled
@@ -9799,7 +9802,7 @@ bool nativeCollisionShape(R5900Context *c,Runtime *rt,uint32_t pc){
     const std::span<const std::pair<uint32_t,uint32_t>> sites=sphere?std::span<const std::pair<uint32_t,uint32_t>>(kSphereSites):std::span<const std::pair<uint32_t,uint32_t>>(kRectSites);
     const auto site=std::find_if(sites.begin(),sites.end(),[&](const auto &s){return s.first==pc;});
     if(site==sites.end())return false;
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(word!=site->second)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native collision shape has no CPU record");
     struct ArithmeticScope{unsigned saved=_mm_getcsr();~ArithmeticScope(){_mm_setcsr(saved);}} arithmetic;
@@ -9921,7 +9924,7 @@ bool retiredEmitterHookWords(R5900Context *,Runtime *rt,uint32_t pc){
         {0x4103dc,0xf8520000},{0x4103e0,0xf85d0010},{0x410420,0x4bd1033c},{0x410424,0x4be00798},{0x410438,0x48a32800},{0x410440,0xd8720000},{0x410444,0xd87d0010},
         {0x4105ac,0xf8520000},{0x4105b0,0xf85d0010},{0x4105ec,0x4bd1033c},{0x4105f0,0x4be00798},{0x410604,0x48a32800},{0x41060c,0xd8720000},{0x410610,0xd87d0010}};
     if((pc&3) || !rt || pc<0x24564c || pc>0x522d80)return false;
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     // Copies in different overlays share addresses: the site is retired when any entry at it has its word.
     return std::any_of(std::begin(words),std::end(words),[&](auto &w){return w.first==pc && w.second==word;});
 }
@@ -10257,13 +10260,13 @@ bool mathBlock22(R5900Context *c,Runtime *rt,uint32_t pc){
         // mod003's words (the battle's mod028 has other code at these addresses).
         static constexpr std::pair<uint32_t,uint32_t> words[]={{0x3e5ca4,0xd88c0000},{0x3e5ca8,0xd88d0010},{0x3e5cac,0xd88e0020},
             {0x3e5cb4,0x4a003fb8},{0x3e5cb8,0x48490001},{0x3e5cc0,0xf8660000}};
-        uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+        uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
         if(std::find(std::begin(words),std::end(words),std::pair<uint32_t,uint32_t>{pc,word})==std::end(words))return false;
         const auto object=c->r[18].uw[0],stack=c->r[29].uw[0],output=c->r[19].uw[0];
         if(c->r[4].uw[0]!=object+0x90 || (pc==0x3e5cc0 && c->r[3].uw[0]!=stack+0x50))
             throw std::runtime_error("native height-bound argument setup mismatch");
         auto *basis=record(rt,object+0x90,48),*temporary=record(rt,stack+0x50,16);
-        auto *destination=rt->memory.hostPointer(output,8);
+        auto *destination=guestBytes(rt,output,8);
         if((output&3) || output<0x100000 || !destination)throw std::runtime_error("native height-bound output outside owned memory");
         separatePairFrame(temporary,record(rt,object,0x254),0x254);separatePairFrame(temporary,destination,8);
         const auto scale=basisYScale(basis);
@@ -10360,7 +10363,7 @@ const SegmentTerms &segmentTermsOnce(Runtime *rt,R5900Context *c){
     struct Key{uint32_t registers[7];uint8_t records[64];bool operator==(const Key &)const=default;};
     thread_local Key last{};thread_local SegmentTerms terms{};thread_local bool have=false;thread_local const Runtime *owner=nullptr;
     Key key{{c->pc,c->r[31].uw[0],c->r[29].uw[0],c->r[4].uw[0],c->r[5].uw[0],c->r[6].uw[0],c->r[7].uw[0]},{}};
-    const auto *first=rt?rt->memory.hostPointer(key.registers[3],32):nullptr,*second=rt?rt->memory.hostPointer(key.registers[4],32):nullptr;
+    const auto *first=rt?guestBytes(rt,key.registers[3],32):nullptr,*second=rt?guestBytes(rt,key.registers[4],32):nullptr;
     if(!first || !second){have=false;terms=segmentTerms(rt,c);return terms;}   // segmentTerms names the fault
     std::memcpy(key.records,first,32);std::memcpy(key.records+32,second,32);
     if(have && owner==rt && key==last)return terms;
@@ -10778,7 +10781,7 @@ bool mathBlock60(R5900Context *c,Runtime *rt,uint32_t pc){
     if(pc==0x23c270 || pc==0x23c2a8 || pc==0x23c2c8){
         const auto global=c->r[18].uw[0],model=c->r[19].uw[0],destination=c->r[29].uw[0]+0x50;
         record(rt,global,0x520);record(rt,model,0x7f0);
-        modelLightVariants()[{rt,model}]=*rt->memory.hostPointer(global+0x517,1)!=0;
+        modelLightVariants()[{rt,model}]=*guestBytes(rt,global+0x517,1)!=0;
         const bool combined=pc!=0x23c2c8;
         const auto coefficient=global+(pc==0x23c270?0x3c0:pc==0x23c2a8?0x390:0x310);
         if(combined?(c->r[6].uw[0]!=coefficient || c->r[5].uw[0]!=model+0x7e0 || c->r[3].uw[0]!=global+0x310 || c->r[4].uw[0]!=destination):
@@ -11043,7 +11046,7 @@ bool nativeParticleMotion2(R5900Context *c,Runtime *rt,uint32_t pc){
     if(copy<0x277310 || copy>0x277984)return false;
     const auto site=std::find_if(std::begin(sites),std::end(sites),[&](const Site &x){return x.pc==copy;});
     if(site==std::end(sites))return false;
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(word!=site->word)return false;   // another overlay at these addresses
     if(site->role=='-')return true;      // arithmetic: folded into the first store
     if(!c)throw std::runtime_error("native particle motion (408620) has no CPU record");
@@ -11093,7 +11096,7 @@ bool nativeForceField(R5900Context *c,Runtime *rt,uint32_t pc){
     if((pc&3) || !rt || pc<0x1fb9a4 || pc>0x1fbabc)return false;
     const auto site=std::find_if(std::begin(sites),std::end(sites),[&](const Site &x){return x.pc==pc;});
     if(site==std::end(sites))return false;
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(word!=site->word)return false;   // another overlay at these addresses
     if(site->role=='-')return true;      // arithmetic: folded into the store
     if(!c)throw std::runtime_error("native force field has no CPU record");
@@ -11128,8 +11131,8 @@ bool nativeBattleTableScale(R5900Context *c,Runtime *rt,uint32_t pc){
     if(!rt || (pc&3))return false;
     const auto block=std::find_if(std::begin(blocks),std::end(blocks),[&](const auto &b){return pc==b[0] || pc==b[1] || pc==b[2];});
     if(block==std::end(blocks))return false;
-    for(unsigned i=0;i<3;++i){uint32_t w=0;if(const auto *p=rt->memory.hostPointer((*block)[i],4))std::memcpy(&w,p,4);if(w!=words[i])return false;}
-    uint32_t guard=0;if(const auto *p=rt->memory.hostPointer(0x3e502c,4))std::memcpy(&guard,p,4);if(guard!=0x48a81000)return false;   // the QMTC2 vf2 the scale comes from
+    for(unsigned i=0;i<3;++i){uint32_t w=0;if(const auto *p=guestBytes(rt,(*block)[i],4))std::memcpy(&w,p,4);if(w!=words[i])return false;}
+    uint32_t guard=0;if(const auto *p=guestBytes(rt,0x3e502c,4))std::memcpy(&guard,p,4);if(guard!=0x48a81000)return false;   // the QMTC2 vf2 the scale comes from
     if(!c)throw std::runtime_error("native battle table scale has no CPU record");
     auto &st=battleTableScales()[rt];
     if(pc==(*block)[0]){st.v=vuWords(rt,c->r[2].uw[0]);st.block=(*block)[0];st.loaded=true;return true;}
@@ -11164,7 +11167,7 @@ bool nativeParticleTrailInstruction(R5900Context *c,Runtime *rt,uint32_t pc){
     if(copy<0x291e90 || copy>0x29201c)return false;
     const auto site=std::find_if(std::begin(sites),std::end(sites),[&](const Site &x){return x.pc==copy;});
     if(site==std::end(sites))return false;
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(word!=site->word)return false;   // another overlay at these addresses
     if(site->role=='-')return true;      // arithmetic: folded into the store
     auto *d=nativeCast<bozo::ee::Dispatcher>(rt->services);auto *particles=d?nativeCast<ParticleOwner>(&d->host()):nullptr;
@@ -11177,7 +11180,7 @@ bool nativeParticleTrailInstruction(R5900Context *c,Runtime *rt,uint32_t pc){
     case 'P':particles->nativeParticles().validateEmitter(stack+0x150,emitter);
         st=ParticleTrail{stack,emitter};st.previous=st.current=vuWords(rt,address());st.loaded=true;return true;
     case 'k':{if(!st.loaded || st.stack!=stack || st.emitter!=emitter)throw fail("scale without its first point");
-        uint32_t k;const auto *scale=rt->memory.hostPointer(emitter+0x54,4);if(!scale)throw fail("emitter outside owned RAM");std::memcpy(&k,scale,4);if(c->r[(word>>16)&31].uw[0]!=k)throw fail("scale is not the emitter's +54");st.k=k;return true;}
+        uint32_t k;const auto *scale=guestBytes(rt,emitter+0x54,4);if(!scale)throw fail("emitter outside owned RAM");std::memcpy(&k,scale,4);if(c->r[(word>>16)&31].uw[0]!=k)throw fail("scale is not the emitter's +54");st.k=k;return true;}
     case 'L':{if(!st.loaded || st.stack!=stack || st.emitter!=emitter)throw fail("point without the trail's start");
         const auto p=vuWords(rt,address());for(unsigned i=0;i<3;++i)st.d[i]=vuSub(p[i],st.previous[i]);st.previous=p;st.step=true;return true;}   // d.w is never read
     case 'S':{if(!st.step)throw fail("store without its point");
@@ -11230,7 +11233,7 @@ void nativeBonePaletteWritten(const Runtime *rt,uint32_t palette){builtPalettes(
 // The vertices are re-read through s1 / s0 (callee-saved, unchanged across the 4905b0 calls).
 namespace {
 VuWords triVertex(Runtime *rt,uint32_t list,unsigned i){
-    const auto *p=rt->memory.hostPointer(list+4*i,4);if(!p)throw std::runtime_error("native triangle list outside memory");
+    const auto *p=guestBytes(rt,list+4*i,4);if(!p)throw std::runtime_error("native triangle list outside memory");
     uint32_t at=0;std::memcpy(&at,p,4);return vuWords(rt,at);}
 VuWords triCross(const VuWords &a,const VuWords &b){VuWords r{};
     r[0]=vuSub(vuMul(a[1],b[2]),vuMul(b[1],a[2]));r[1]=vuSub(vuMul(a[2],b[0]),vuMul(b[2],a[0]));r[2]=vuSub(vuMul(a[0],b[1]),vuMul(b[0],a[1]));return r;}
@@ -11252,7 +11255,7 @@ uint32_t triDot(const VuWords &a,const VuWords &b,unsigned lane){
 // (min(min(d0, d1), d2), max(max(d1, d0), d2)) (36ef38).
 bool nativeFieldTriangles(R5900Context *c,Runtime *rt,uint32_t pc){
     if((pc&3) || !rt || pc<0x36eef4 || pc>0x36f354)return false;
-    const auto rd=[&](uint32_t a){uint32_t v=0;if(const auto *q=rt->memory.hostPointer(a,4))std::memcpy(&v,q,4);return v;};
+    const auto rd=[&](uint32_t a){uint32_t v=0;if(const auto *q=guestBytes(rt,a,4))std::memcpy(&v,q,4);return v;};
     if(rd(0x36eee4)!=0x27bdfff0u || rd(0x36ef60)!=0x27bdff10u)return false;   // another overlay at these addresses
     const uint32_t word=rd(pc);const auto op=word>>26;if(op!=0x12 && op!=0x36 && op!=0x3e)return false;
     if(!c)throw std::runtime_error("native field triangles have no CPU record");
@@ -11287,7 +11290,7 @@ bool nativeFieldTriangles(R5900Context *c,Runtime *rt,uint32_t pc){
 }
 bool nativeTriangleProject(R5900Context *c,Runtime *rt,uint32_t pc){
     if(!rt || (pc&3) || pc<0x4905c4 || pc>0x49060c)return false;
-    uint32_t entry=0;if(const auto *e=rt->memory.hostPointer(0x4905b0,4))std::memcpy(&entry,e,4);
+    uint32_t entry=0;if(const auto *e=guestBytes(rt,0x4905b0,4))std::memcpy(&entry,e,4);
     if(entry!=0x8cc90000u)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native triangle projection has no CPU record");
     if(pc!=0x49060c)return true;
@@ -11299,7 +11302,7 @@ bool nativeTriangleProject(R5900Context *c,Runtime *rt,uint32_t pc){
 }
 bool nativeTriangleOverlap(R5900Context *c,Runtime *rt,uint32_t pc){
     if(!rt || (pc&3) || pc<0x49065c || pc>0x490d84)return false;
-    uint32_t entry=0;if(const auto *e=rt->memory.hostPointer(0x490630,4))std::memcpy(&entry,e,4);
+    uint32_t entry=0;if(const auto *e=guestBytes(rt,0x490630,4))std::memcpy(&entry,e,4);
     if(entry!=0x27bdff40u)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native triangle overlap has no CPU record");
     const auto A=c->r[17].uw[0],B=c->r[16].uw[0];
@@ -11356,12 +11359,12 @@ bool nativeSolverRegisters(R5900Context *c,Runtime *rt,uint32_t pc){
     const bool load=in(loads30),folded=in(plain);
     if(!load && !folded && !in(stores))return false;
     uint32_t a=0,b=0;
-    if(const auto *e=rt->memory.hostPointer(0x4944e0,4))std::memcpy(&a,e,4);
-    if(const auto *e=rt->memory.hostPointer(0x490570,4))std::memcpy(&b,e,4);
+    if(const auto *e=guestBytes(rt,0x4944e0,4))std::memcpy(&a,e,4);
+    if(const auto *e=guestBytes(rt,0x490570,4))std::memcpy(&b,e,4);
     if(a!=0xd8a10000u || b!=0x24880730u)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native solver site has no CPU record");
     auto &regs=solverRegisters(rt);const uint32_t one=0x3f800000u;
-    uint32_t w;std::memcpy(&w,rt->memory.hostPointer(pc,4),4);
+    uint32_t w;std::memcpy(&w,guestBytes(rt,pc,4),4);
     const auto at=[&]{return c->r[(w>>21)&31].uw[0]+uint32_t(int32_t(int16_t(w&0xffff)));};
     const auto store=[&](const VuWords &v,unsigned lanes=4){std::memcpy(record(rt,at(),4*lanes),v.data(),4*lanes);};
     if(load){regs.vf30=vuWords(rt,at());regs.has30=true;return true;}
@@ -11453,7 +11456,7 @@ bool nativeSolver490f30(R5900Context *c,Runtime *rt,uint32_t pc){
         {0x4917d4,0x4a7a03be,'-'},{0x4917d8,0x4a0003bf,'-'},{0x4917dc,0x4be0ce5c,'-'},{0x4917e0,0xf8590000,'U'},{0x4917ec,0xf84b0000,'E'}};
     const auto site=std::find_if(std::begin(sites),std::end(sites),[&](const Site &x){return x.pc==pc;});
     if(site==std::end(sites))return false;
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(word!=site->word)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native solver 490f30 has no CPU record");
     struct State{VuWords x{},p{},v{},e{},a{},b{};uint32_t k=0,sum=0;bool hasV=false;};
@@ -11506,11 +11509,11 @@ bool nativeSolver490f30(R5900Context *c,Runtime *rt,uint32_t pc){
 bool nativeSegmentPair(R5900Context *c,Runtime *rt,uint32_t pc){
     if(!rt || (pc&3) || pc<0x490388 || pc>0x490564)return false;
     const bool ray=pc<=0x490468;
-    uint32_t w=0;if(const auto *e=rt->memory.hostPointer(pc,4))std::memcpy(&w,e,4);
+    uint32_t w=0;if(const auto *e=guestBytes(rt,pc,4))std::memcpy(&w,e,4);
     const auto op=w>>26;if(op!=0x12 && op!=0x36 && op!=0x3e)return false;
     uint32_t e0=0,e1=0;
-    if(const auto *e=rt->memory.hostPointer(0x490380,4))std::memcpy(&e0,e,4);
-    if(const auto *e=rt->memory.hostPointer(0x490480,4))std::memcpy(&e1,e,4);
+    if(const auto *e=guestBytes(rt,0x490380,4))std::memcpy(&e0,e,4);
+    if(const auto *e=guestBytes(rt,0x490480,4))std::memcpy(&e1,e,4);
     if(e0!=0x27bdffe0u || e1!=0x8ca90000u)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native segment pair has no CPU record");
     const uint32_t one=0x3f800000u;
@@ -11529,7 +11532,7 @@ bool nativeSegmentPair(R5900Context *c,Runtime *rt,uint32_t pc){
     }
     if(pc!=0x4904f0 && pc!=0x490560 && pc!=0x490564)return true;
     const auto list=c->r[5].uw[0];
-    const auto vertex=[&](unsigned i){uint32_t a=0;const auto *q=rt->memory.hostPointer(list+4*i,4);if(!q)throw std::runtime_error("native segment pair list outside memory");
+    const auto vertex=[&](unsigned i){uint32_t a=0;const auto *q=guestBytes(rt,list+4*i,4);if(!q)throw std::runtime_error("native segment pair list outside memory");
         std::memcpy(&a,q,4);return vuWords(rt,a);};
     const auto P1=vertex(0),P2=vertex(1),Q1=vertex(2),Q2=vertex(3);VuWords d1{},d2{},r{};
     for(unsigned i=0;i<3;++i){d1[i]=vuSub(P2[i],P1[i]);d2[i]=vuSub(Q2[i],Q1[i]);r[i]=vuSub(Q1[i],P1[i]);}
@@ -11562,7 +11565,7 @@ bool nativeSlotCarry(R5900Context *c,Runtime *rt,uint32_t pc){
     if((pc&3) || !rt || pc<0x532d68 || pc>0x53394c)return false;
     const auto site=std::find_if(std::begin(sites),std::end(sites),[&](const Site &x){return x.pc==pc;});
     if(site==std::end(sites))return false;
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(word!=site->word)return false;   // another module in the slot
     if(!c)throw std::runtime_error("native slot carry has no CPU record");
     struct Regs{VuWords vf1{},vf2{},vf5{},vf12{};uint32_t k=0;bool has5=false,has12=false,has1=false;};
@@ -11612,7 +11615,7 @@ bool nativeSlotTurnPoint(R5900Context *c,Runtime *rt,uint32_t pc){
         {0x34,0x4b08f8be},{0x38,0x4b08f94b},{0x3c,0x4a89483c},{0x40,0x4a89f8be},{0x44,0x4a89f94b},{0x48,0x4a4a503d},
         {0x4c,0x4a4af8bc},{0x50,0x4a4af94b},{0x54,0x4a2b583d},{0x58,0x4a2b00be},{0x5c,0x4a2b0148},{0x60,0xf8050000}};
     const auto masked=[](uint32_t offset,uint32_t w){return offset==0 || offset==0x18 || offset==0x60?w&0xfc1fffffu:w;};
-    const auto fetch=[&](uint32_t at,uint32_t &w){const auto *p=rt->memory.hostPointer(at,4);if(!p)return false;std::memcpy(&w,p,4);return true;};
+    const auto fetch=[&](uint32_t at,uint32_t &w){const auto *p=guestBytes(rt,at,4);if(!p)return false;std::memcpy(&w,p,4);return true;};
     uint32_t word=0;if(!fetch(pc,word))return false;
     uint32_t base=0;const std::pair<uint32_t,uint32_t> *site=nullptr;
     for(const auto &x:sites){
@@ -11674,7 +11677,7 @@ bool nativeSlotBlend(R5900Context *c,Runtime *rt,uint32_t pc){
     if((pc&3) || !rt || pc<0x523b34 || pc>0x53e6d0)return false;
     const auto site=std::find_if(std::begin(sites),std::end(sites),[&](const Site &x){return x.pc==pc;});
     if(site==std::end(sites))return false;
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     if(word!=site->word)return false;   // another module in the slot
     if(!c)throw std::runtime_error("native slot blend has no CPU record");
     static std::map<const Runtime *,std::array<VuWords,8>> states;static std::map<const Runtime *,std::array<uint32_t,2>> ks;
@@ -11715,7 +11718,7 @@ bool nativeSlotBlend(R5900Context *c,Runtime *rt,uint32_t pc){
 }
 bool nativeBattleBox(R5900Context *c,Runtime *rt,uint32_t pc){
     if(!rt || (pc&3) || pc<0x48f268 || pc>0x48f298)return false;
-    uint32_t entry=0;if(const auto *e=rt->memory.hostPointer(0x48f1f0,4))std::memcpy(&entry,e,4);
+    uint32_t entry=0;if(const auto *e=guestBytes(rt,0x48f1f0,4))std::memcpy(&entry,e,4);
     if(entry!=0x27bdffc0u)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native battle box has no CPU record");
     if(c->r[16].uw[0]!=c->r[17].uw[0]+0x10)throw std::runtime_error("native battle box sources mismatch");
@@ -11738,7 +11741,7 @@ bool nativeBattleBox(R5900Context *c,Runtime *rt,uint32_t pc){
 // the last >= 0) and sets the target's +590 bit. Lanes the program leaves to older VU contents keep RAM's words.
 bool nativeConeTargets(R5900Context *c,Runtime *rt,uint32_t pc){
     if(!rt || (pc&3) || pc<0x20d7fc || pc>0x20d94c)return false;
-    uint32_t entry=0;if(const auto *p=rt->memory.hostPointer(0x20d760,4))std::memcpy(&entry,p,4);
+    uint32_t entry=0;if(const auto *p=guestBytes(rt,0x20d760,4))std::memcpy(&entry,p,4);
     if(entry!=0x27bdff40u)return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native cone targets has no CPU record");
     const auto stack=c->r[29].uw[0];
@@ -11777,10 +11780,10 @@ bool nativeBoundsFold(R5900Context *c,Runtime *rt,uint32_t pc){
     static constexpr std::pair<uint32_t,uint32_t> copies[]={{0x3fbbe0,0x3fe7b8},{0x3f86c0,0x3fb208},{0x3ff190,0x401cd8},{0x4026b0,0x4051f8},
         {0x516d10,0x5198e8},{0x517730,0x51a308},{0x515b80,0x5186c8},{0x516b90,0x5196d8},{0x51f510,0x5220e8}};
     if(!rt || (pc&3) || pc<0x3f86c0 || pc>=0x5220e8)return false;
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
     const bool load=(word&0xfc1fffffu)==0xd8010000u,mini=word==0x4bc1d6afu,maxi=word==0x4bc1deebu;
     if(!load && !mini && !maxi)return false;
-    const auto at=[&](uint32_t a){uint32_t v=0;if(const auto *p=rt->memory.hostPointer(a,4))std::memcpy(&v,p,4);return v;};
+    const auto at=[&](uint32_t a){uint32_t v=0;if(const auto *p=guestBytes(rt,a,4))std::memcpy(&v,p,4);return v;};
     if(std::none_of(std::begin(copies),std::end(copies),[&](auto &r){return pc>=r.first && pc<r.second && at(r.first)==0x27bdfdc0u && at(r.second-8)==0x03e00008u;}))
         return false;   // another overlay at these addresses
     if(!c)throw std::runtime_error("native bounds fold has no CPU record");
@@ -11794,7 +11797,7 @@ bool nativeBoundsFold(R5900Context *c,Runtime *rt,uint32_t pc){
 }
 std::optional<bool> nativeChainPushInstruction(R5900Context *c,Runtime *rt,uint32_t pc){
     if(pc!=0x1fd114 || !rt)return std::nullopt;
-    uint32_t word=0,entry=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);if(const auto *p=rt->memory.hostPointer(0x1fd110,4))std::memcpy(&entry,p,4);
+    uint32_t word=0,entry=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);if(const auto *p=guestBytes(rt,0x1fd110,4))std::memcpy(&entry,p,4);
     if(word!=0x3c010036u || entry!=0x27bdfb40u)return std::nullopt;   // not the chain update's prologue
     if(!c)throw std::runtime_error("native chain push has no CPU record");
     std::memset(record(rt,c->r[29].uw[0]+0x4a0,16),0,16);
@@ -11802,16 +11805,16 @@ std::optional<bool> nativeChainPushInstruction(R5900Context *c,Runtime *rt,uint3
     // reset byte +1c, its +24, and the +34 object's flags +6a (any of 0x59 sets +1c and skips the update).
     static const uint32_t tracedJoint=[]{const char *v=VP2S_ENV("VP2S_BOZO_TRACE_CHAIN");return v?uint32_t(std::strtoul(v,nullptr,16)):0u;}();
     if(tracedJoint){
-        const auto word32=[&](uint32_t at){uint32_t v=0;if(const auto *p=rt->memory.hostPointer(at,4))std::memcpy(&v,p,4);return v;};
-        const auto owner=c->r[4].uw[0];const auto nodes=word32(owner+0x28);uint16_t count=0;if(const auto *p=rt->memory.hostPointer(owner+0x14,2))std::memcpy(&count,p,2);
+        const auto word32=[&](uint32_t at){uint32_t v=0;if(const auto *p=guestBytes(rt,at,4))std::memcpy(&v,p,4);return v;};
+        const auto owner=c->r[4].uw[0];const auto nodes=word32(owner+0x28);uint16_t count=0;if(const auto *p=guestBytes(rt,owner+0x14,2))std::memcpy(&count,p,2);
         bool mine=false;for(unsigned k=0;k<count && k<64;++k)if(word32(nodes+k*0xa0+4)==tracedJoint)mine=true;
-        if(mine){const auto actor=word32(owner+0x34);uint16_t flags=0;if(actor)if(const auto *p=rt->memory.hostPointer(actor+0x6a,2))std::memcpy(&flags,p,2);
-            const auto *reset=rt->memory.hostPointer(owner+0x1c,1);
+        if(mine){const auto actor=word32(owner+0x34);uint16_t flags=0;if(actor)if(const auto *p=guestBytes(rt,actor+0x6a,2))std::memcpy(&flags,p,2);
+            const auto *reset=guestBytes(rt,owner+0x1c,1);
             std::fprintf(stderr,"[vp2s:chain] owner=%x class=%x nodes=%u reset=%u +24=%08x actor=%x flags=%04x\n",owner,word32(owner),count,reset?*reset:0u,word32(owner+0x24),actor,flags);
             // Per node: type byte, position +30, and its distance to the joint's world translation (+dc, +ec, +fc).
             const auto f32=[&](uint32_t at){const auto v=word32(at);float x;std::memcpy(&x,&v,4);return x;};
             std::string line;
-            for(unsigned k=0;k<count && k<64;++k){const auto node=nodes+k*0xa0,joint=word32(node+4);const auto *type=rt->memory.hostPointer(node,1);
+            for(unsigned k=0;k<count && k<64;++k){const auto node=nodes+k*0xa0,joint=word32(node+4);const auto *type=guestBytes(rt,node,1);
                 const float dx=f32(node+0x30)-f32(joint+0xdc),dy=f32(node+0x34)-f32(joint+0xec),dz=f32(node+0x38)-f32(joint+0xfc);
                 line+=std::format(" {}:{:.3g}",type?unsigned(*type):9u,std::sqrt(dx*dx+dy*dy+dz*dz));}
             std::fprintf(stderr,"[vp2s:chain-nodes]%s\n",line.c_str());

@@ -1,3 +1,4 @@
+#include "decomp/guest_bytes.h"
 #include "native_cast.h"
 #include "native_env.h"
 #include "native_dof.h"
@@ -8,7 +9,7 @@
 #include <immintrin.h>
 namespace vp2s {namespace {
 struct PreserveFp{unsigned state=_mm_getcsr();~PreserveFp(){_mm_setcsr(state);}};
-template<class T>T value(Runtime *rt,uint32_t at){T v;std::memcpy(&v,rt->memory.hostPointer(at,sizeof(T)),sizeof(T));return v;}
+template<class T>T value(Runtime *rt,uint32_t at){T v;std::memcpy(&v,guestBytes(rt,at,sizeof(T)),sizeof(T));return v;}
 uint32_t owner(Runtime *rt,uint32_t object){
     const auto scene=value<uint32_t>(rt,0x35ddf8);
     if(object<0x100000 || value<uint32_t>(rt,object)!=0x159db0 || value<uint32_t>(rt,object+0x90)!=0x159e2c ||

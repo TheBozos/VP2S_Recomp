@@ -1,3 +1,4 @@
+#include "decomp/guest_bytes.h"
 #include "native_code_check.h"
 #include <algorithm>
 #include <array>
@@ -45,9 +46,9 @@ std::optional<bool> nativeCheatFlagInstruction(R5900Context *c,Runtime *rt,uint3
     const Site *site=nullptr;for(const auto &s:kSites)if(s.pc==pc)site=&s;
     if(!site)return std::nullopt;
     if(!c || !rt)throw std::runtime_error("native cheat flag site has no CPU record");
-    const auto *at=rt->memory.hostPointer(pc,4);uint32_t word=0;if(!at)return false;std::memcpy(&word,at,4);
+    const auto *at=guestBytes(rt,pc,4);uint32_t word=0;if(!at)return false;std::memcpy(&word,at,4);
     if(word!=site->word)return false;   // another overlay's code
-    auto *flags=static_cast<uint8_t *>(rt->memory.hostPointer(c->r[site->base].uw[0]+8,1));if(!flags)return false;
+    auto *flags=static_cast<uint8_t *>(guestBytes(rt,c->r[site->base].uw[0]+8,1));if(!flags)return false;
     static const bool trace=std::getenv("VP2S_CODE_CHECK_TRACE")!=nullptr;
     if(site->store){
         if(trace && (c->r[2].uw[0]&2))std::fprintf(stderr,"[vp2s:code-check] %06x: cheat flag not set\n",unsigned(pc));
@@ -60,7 +61,7 @@ std::optional<bool> nativeCodeCheckInstruction(R5900Context *c,Runtime *rt,uint3
     const Loop *loop=nullptr;for(const auto &l:kLoops)if(l.pc==pc)loop=&l;
     if(!loop)return std::nullopt;
     if(!c || !rt)throw std::runtime_error("native code check site has no CPU record");
-    const auto *at=rt->memory.hostPointer(pc,4);uint32_t word=0;if(!at)return false;std::memcpy(&word,at,4);
+    const auto *at=guestBytes(rt,pc,4);uint32_t word=0;if(!at)return false;std::memcpy(&word,at,4);
     if(word!=loop->word)return false;   // another overlay's code
     const int32_t index=lo(c,loop->index),end=lo(c,loop->end),counter=lo(c,loop->counter);
     // All the bytes but the last before the end, and none that reach the yield: the loop does that byte as compiled.
@@ -68,18 +69,18 @@ std::optional<bool> nativeCodeCheckInstruction(R5900Context *c,Runtime *rt,uint3
     if(take<=0)return false;
     uint32_t poly=0;
     if(loop->polyRegister>=0)poly=c->r[loop->polyRegister].uw[0];
-    else{const auto *p=rt->memory.hostPointer(c->r[29].uw[0]+uint32_t(loop->polyStack),4);if(!p)return false;std::memcpy(&poly,p,4);}
+    else{const auto *p=guestBytes(rt,c->r[29].uw[0]+uint32_t(loop->polyStack),4);if(!p)return false;std::memcpy(&poly,p,4);}
     const uint32_t from=c->r[loop->pointer].uw[0]-loop->bias;
-    const auto *bytes=rt->memory.hostPointer(from,uint32_t(take));if(!bytes)return false;
+    const auto *bytes=guestBytes(rt,from,uint32_t(take));if(!bytes)return false;
     const auto &t=table(poly);uint32_t state=c->r[loop->state].uw[0];
     for(int64_t i=0;i<take;++i)state=(state<<8)^t[(state>>24)^bytes[i]];
     // VP2S_CODE_CHECK_TRACE=1: at the last chunk, the check's result (with the byte the loop still does) and the header's
     // words, to see the game's verdict (4319a0: +18; 431b58: +14; 3ad560: the word for the polynomial picked, s7 + s1 + 10).
     static const bool trace=std::getenv("VP2S_CODE_CHECK_TRACE")!=nullptr;
     if(trace && index+take==end-1){
-        const auto *last=rt->memory.hostPointer(from+uint32_t(take),1);const uint32_t done=last?~((state<<8)^t[(state>>24)^*last]):0;
+        const auto *last=guestBytes(rt,from+uint32_t(take),1);const uint32_t done=last?~((state<<8)^t[(state>>24)^*last]):0;
         uint32_t expected=0;const uint32_t at=pc==0x3ad560?c->r[23].uw[0]+c->r[17].uw[0]+0x10:c->r[21].uw[0]+(pc==0x4319a0?0x18:0x14);
-        if(const auto *e=rt->memory.hostPointer(at,4))std::memcpy(&expected,e,4);
+        if(const auto *e=guestBytes(rt,at,4))std::memcpy(&expected,e,4);
         std::fprintf(stderr,"[vp2s:code-check] %06x: %d bytes from %06x, poly %08x, CRC %08x, expected %08x%s\n",unsigned(pc),int(end),unsigned(from-uint32_t(index)),unsigned(poly),unsigned(done),unsigned(expected),done==expected?"":" MISMATCH");}
     set(c,loop->state,int32_t(state));set(c,loop->index,int32_t(index+take));
     set(c,loop->pointer,int32_t(c->r[loop->pointer].uw[0]+uint32_t(take)));set(c,loop->counter,int32_t(counter+take));

@@ -1,3 +1,4 @@
+#include "decomp/guest_bytes.h"
 #include "native_trig.h"
 #include "native_math.h"
 #include "bozo/ops_mem.h"
@@ -18,13 +19,14 @@ void qualified(float v){const auto bits=std::bit_cast<uint32_t>(v),e=bits&0x7f80
 [[noreturn]] __attribute__((noinline,cold)) void badRecord(int why){
     throw std::runtime_error(why==0?"unaligned native trigonometric record":why==1?"invalid native trigonometric record":"native trigonometric record outside owned memory");}
 __attribute__((noinline)) uint8_t *otherRecord(Runtime *rt,uint32_t at,uint32_t bytes){
-    auto *p=rt->memory.hostPointer(at,bytes);if(!p)badRecord(2);return p;}
+    auto *p=guestBytes(rt,at,bytes);if(!p)badRecord(2);return p;}
 // Inline on the trig sites: the scratchpad and RAM resolved here as GuestMemory::hostPointer does (scratchpad first, then
 // RAM through physicalAddress), anything else asked of it; the failures out of line.
 __attribute__((always_inline)) inline uint8_t *record(Runtime *rt,uint32_t at,uint32_t bytes){
     if(!rt || (at&15))[[unlikely]] badRecord(0);
     const bool scratch=at>=bozo::kScratchpadBase && at<bozo::kScratchpadBase+bozo::kScratchpadBytes;
     if(!scratch && ((at&0x1ffffff)<0x100000 || (at>>28)==7))[[unlikely]] badRecord(1);
+    if(decomp::moved::g_any)[[unlikely]] if(uint8_t *moved=decomp::moved::at(at,bytes))return moved;
     if(scratch){if(at-bozo::kScratchpadBase+uint64_t(bytes)<=bozo::kScratchpadBytes)return rt->memory.scratchpad()+(at-bozo::kScratchpadBase);}
     else if(const uint32_t phys=bozo::physicalAddress(at);uint64_t(phys)+bytes<=bozo::kRamSize)return rt->memory.ram()+phys;
     return otherRecord(rt,at,bytes);

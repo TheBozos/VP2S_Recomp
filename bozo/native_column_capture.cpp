@@ -1,3 +1,4 @@
+#include "decomp/guest_bytes.h"
 #include "native_cast.h"
 #include "native_conditional_sites.h"
 #include "native_column_capture.h"
@@ -11,7 +12,7 @@ namespace {
 const uint8_t *record(Runtime *rt,uint32_t at,uint32_t bytes){
     at&=0x1ffffff;   // writer pointers are uncached (0x30000000) mirrors
     if(!rt || at<0x100000 || at>=0x2000000 || bytes>0x2000000-at)throw std::runtime_error("native column capture record outside EE RAM");
-    return rt->memory.hostPointer(at,bytes);
+    return guestBytes(rt,at,bytes);
 }
 template<class T>T value(Runtime *rt,uint32_t at){T v;std::memcpy(&v,record(rt,at,sizeof(T)),sizeof(T));return v;}
 bool code(Runtime *rt,uint32_t lo,uint32_t hi,uint64_t expected){return bozo::hash::fnv1a64(record(rt,lo,hi-lo),hi-lo)==expected;}
@@ -47,7 +48,7 @@ std::optional<std::pair<NativeColumnCapture *,unsigned>> NativeColumnCaptures::c
 bool NativeColumnCaptures::live(Runtime *rt)const{
     if(!leases.empty() || !finished.empty())return true;
     for(const auto &[object,c]:captures){
-        const auto *p=rt?rt->memory.hostPointer(object,0x1ec):nullptr;if(!p)continue;
+        const auto *p=rt?guestBytes(rt,object,0x1ec):nullptr;if(!p)continue;
         uint32_t vtable;std::memcpy(&vtable,p,4);
         if(vtable==kVtable && (p[0x1ea]==2 || p[0x1ea]==3))return true;
     }

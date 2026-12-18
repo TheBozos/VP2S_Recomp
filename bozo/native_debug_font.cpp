@@ -1,3 +1,4 @@
+#include "decomp/guest_bytes.h"
 #include "native_cast.h"
 #include "native_env.h"
 #include "native_debug_font.h"
@@ -13,7 +14,7 @@ namespace {
 const uint8_t *record(Runtime *rt,uint32_t at,uint32_t bytes){
     at=NativeAssets::address(at);
     if(!rt || at<0x100000 || at>=0x2000000 || bytes>0x2000000-at)throw std::runtime_error("native debug-font record outside EE RAM");
-    return rt->memory.hostPointer(at,bytes);
+    return guestBytes(rt,at,bytes);
 }
 template<class T>T value(Runtime *rt,uint32_t at){T v;std::memcpy(&v,record(rt,at,sizeof(v)),sizeof(v));return v;}
 uint32_t writer(Runtime *rt,uint32_t object){

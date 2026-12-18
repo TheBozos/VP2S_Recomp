@@ -1,3 +1,4 @@
+#include "decomp/guest_bytes.h"
 #include "native_cast.h"
 #include "native_env.h"
 #include "native_depth_probe.h"
@@ -12,11 +13,11 @@ namespace vp2s {
 namespace {
 template<class T>T value(Runtime *rt,uint32_t at){
     if(!rt || at<0x100000 || at>0x2000000-sizeof(T))throw std::runtime_error("native depth probe record outside EE RAM");
-    T v;std::memcpy(&v,rt->memory.hostPointer(at,sizeof(T)),sizeof(T));return v;
+    T v;std::memcpy(&v,guestBytes(rt,at,sizeof(T)),sizeof(T));return v;
 }
 template<class T>void store(Runtime *rt,uint32_t at,T v){
     if(!rt || at<0x100000 || at>0x2000000-sizeof(T))throw std::runtime_error("native depth probe record outside EE RAM");
-    std::memcpy(rt->memory.hostPointer(at,sizeof(T)),&v,sizeof(T));
+    std::memcpy(guestBytes(rt,at,sizeof(T)),&v,sizeof(T));
 }
 constexpr uint32_t kNodeClass=0x159010,kNodeJobClass=0x15908c,kEnqueue=0x29a4b0,kSite=0x29a4dc,kRequestReturn=0x29a584;
 constexpr int32_t kPsmZ32=0x30,kPsmZ24=0x31;
@@ -81,7 +82,7 @@ uint32_t NativeDepthProbes::complete(Runtime *rt,const R5900Context *c,const Nat
     }else{
         const auto bytes=nativeDepthProbeBytes(it->second,frame,sample);
         if(destination<0x100000 || destination+bytes.size()>0x2000000)throw std::runtime_error("native depth probe destination outside EE RAM");
-        std::memcpy(rt->memory.hostPointer(destination,uint32_t(bytes.size())),bytes.data(),bytes.size());
+        std::memcpy(guestBytes(rt,destination,uint32_t(bytes.size())),bytes.data(),bytes.size());
     }
     requests.erase(it);
     store<uint8_t>(rt,object+0x64,1);   // in flight, as 29a3a0 marks it; the real completion clears it

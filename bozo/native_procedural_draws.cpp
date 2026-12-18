@@ -1,3 +1,4 @@
+#include "decomp/guest_bytes.h"
 #include "native_cast.h"
 #include "native_conditional_sites.h"
 #include "native_procedural_draws.h"
@@ -12,7 +13,7 @@ template<class T>T value(Runtime *rt,uint32_t at){
     const bool scratch=at>=0x70000000 && uint64_t(at)+sizeof(T)<=0x70004000;
     const auto physical=scratch?at:NativeAssets::address(at);
     if(!rt || (!scratch && (physical<0x100000 || uint64_t(physical)+sizeof(T)>0x2000000)))throw std::runtime_error("procedural draw input outside owned memory");
-    T v;auto *p=rt->memory.hostPointer(at,sizeof(T));if(!p)throw std::runtime_error("procedural draw missing memory");std::memcpy(&v,p,sizeof(v));return v;
+    T v;auto *p=guestBytes(rt,at,sizeof(T));if(!p)throw std::runtime_error("procedural draw missing memory");std::memcpy(&v,p,sizeof(v));return v;
 }
 uint32_t key(uint32_t at){return at>=0x70000000 && at<0x70004000?at:NativeAssets::address(at);}
 // Procedural mesh classes on the shared builder 2476b0 / 247700, finish 247ec0 and pre-enqueue 247650: 152d50 (its

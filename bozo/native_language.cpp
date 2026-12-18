@@ -794,10 +794,10 @@ void patchBattleModule(Runtime *rt){
     const FanList *fan=nullptr;
     for(const auto &f:fanLists)if(f.disc.path==activeText->path)fan=&f;
     if(!fan || fan->battle.empty())return;
-    const auto *head=rt->memory.hostPointer(0x36d900,0x40);if(!head)return;
+    const auto *head=guestBytes(rt,0x36d900,0x40);if(!head)return;
     uint32_t load=0,text=0;std::memcpy(&load,head+8,4);std::memcpy(&text,head+12,4);
     if(load!=0x36d900u || text!=0x19e140u)return;
-    for(const auto &r:fan->battle)if(auto *p=rt->memory.hostPointer(r.at,uint32_t(r.usa.size())))
+    for(const auto &r:fan->battle)if(auto *p=guestBytes(rt,r.at,uint32_t(r.usa.size())))
         if(std::memcmp(p,r.usa.data(),r.usa.size())==0)std::memcpy(p,r.own.data(),r.own.size());
 }
 }
@@ -805,7 +805,7 @@ void patchBattleModule(Runtime *rt){
 void patchTextSizes(Runtime *rt){
     if(!activeText || !rt)return;
     patchBattleModule(rt);
-    auto *list=rt->memory.hostPointer(kFieldList,kFieldBytes);if(!list)return;
+    auto *list=guestBytes(rt,kFieldList,kFieldBytes);if(!list)return;
     uint32_t w=0,first=0;std::memcpy(&w,list,4);std::memcpy(&first,list+0x24,4);
     if(w!=0x486b50u || first!=0x1au)return;   // the field overlay's head and first record: it is not loaded
     if(sizePatchesFor!=activeText){
@@ -902,12 +902,12 @@ namespace {
 bool usaSystemFontInRam(Runtime *rt){
     static uint32_t last=0;
     const auto usaFont=[&](uint32_t at)->int{   // 1 USA, 0 another system font, -1 none here
-        const auto *h=rt->memory.hostPointer(at,0x58);if(!h || std::memcmp(h,"mcps2lib",8))return -1;
+        const auto *h=guestBytes(rt,at,0x58);if(!h || std::memcmp(h,"mcps2lib",8))return -1;
         uint32_t glyphs,split,strings;std::memcpy(&glyphs,h+0x34,4);std::memcpy(&split,h+0x50,4);std::memcpy(&strings,h+0x54,4);
         if(split!=1 || strings!=0)return -1;
         return glyphs==95?1:0;};
     if(last)if(const int r=usaFont(last);r>=0)return r==1;
-    const auto *ram=rt->memory.hostPointer(0x100000,0x1f00000);if(!ram)return false;
+    const auto *ram=guestBytes(rt,0x100000,0x1f00000);if(!ram)return false;
     for(uint32_t at=0;at+0x58<=0x1f00000;at+=16)
         if(ram[at]=='m' && !std::memcmp(ram+at,"mcps2lib",8))if(const int r=usaFont(0x100000+at);r>=0){last=0x100000+at;return r==1;}
     return false;
@@ -997,7 +997,7 @@ void replaceVoiceHeaders(Runtime *rt,const std::vector<size_t> &moved,const std:
             if(old.size()!=now->size() || old==*now)continue;
             uint64_t key;std::memcpy(&key,old.data(),8);wanted.emplace(key,std::pair{&old,now});}}
     if(wanted.empty())return;
-    const uint32_t lo=0x100000,hi=0x2000000;auto *ram=rt->memory.hostPointer(lo,hi-lo);if(!ram)return;
+    const uint32_t lo=0x100000,hi=0x2000000;auto *ram=guestBytes(rt,lo,hi-lo);if(!ram)return;
     size_t replaced=0;
     for(uint32_t at=0;at+8<=hi-lo;at+=4){
         uint32_t n;std::memcpy(&n,ram+at,4);if(n<1 || n>500)continue;
@@ -1111,7 +1111,7 @@ namespace {
 uint32_t eventGlyphBase(Runtime *rt,uint32_t font){
     uint32_t base=0,first=0;
     if(!readWord(rt,font&0x1ffffff,base) || !base)return 0x65;
-    const auto *head=rt->memory.hostPointer(base&0x1ffffff,0x54);
+    const auto *head=guestBytes(rt,base&0x1ffffff,0x54);
     if(!head || std::memcmp(head,"mcps2lib",8))return 0x65;
     std::memcpy(&first,head+0x50,4);
     return first>=0x65 && first<0x4000?first:0x65;

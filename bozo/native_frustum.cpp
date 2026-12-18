@@ -1,3 +1,4 @@
+#include "decomp/guest_bytes.h"
 #include "native_frustum.h"
 #include "native_scene.h"
 #include "native_widescreen.h"
@@ -42,7 +43,7 @@ uint8_t *record(Runtime *rt,uint32_t at,uint32_t bytes){
     if(!rt || (at&15))throw std::runtime_error("unaligned native frustum record");
     const bool scratch=at>=bozo::kScratchpadBase && at<bozo::kScratchpadBase+bozo::kScratchpadBytes;
     if(!scratch && ((at&0x1ffffff)<0x100000 || (at>>28)==7))throw std::runtime_error("invalid native frustum record");
-    auto *p=rt->memory.hostPointer(at,bytes);if(!p)throw std::runtime_error("native frustum record outside owned memory");return p;
+    auto *p=guestBytes(rt,at,bytes);if(!p)throw std::runtime_error("native frustum record outside owned memory");return p;
 }
 }
 FrustumResult cameraFrustum(math::Matrix world,const FrustumRecords &points){
@@ -208,7 +209,7 @@ bool nativeFrustumInstruction(R5900Context *c,Runtime *rt,uint32_t pc){
         auto result=cameraFrustum(world,points);
         // Co-op: the field camera's planes pushed out to hold every ghost's camera (the same camera moved by ghost -
         // leader, bozo/native_coop.h), on every machine alike: a guest's view finds its scenery drawn.
-        uint32_t field=0;if(const auto *at=rt->memory.hostPointer(coop::kFieldCamera,4))std::memcpy(&field,at,4);
+        uint32_t field=0;if(const auto *at=guestBytes(rt,coop::kFieldCamera,4))std::memcpy(&field,at,4);
         if(field==c->r[4].uw[0])if(const auto offsets=coop::ghostOffsets(rt);!offsets.empty())widenFrustum(result,offsets);
         std::memcpy(record(rt,c->r[4].uw[0]+(pc==0x207fcc?0x460:0x500),160),
                     pc==0x207fcc?result.points.data():result.normals.data(),160);

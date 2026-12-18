@@ -500,3 +500,42 @@ mod003 0x421780
 main 0x120480
 # Entered with the map object's +14 and runs across frames (a guest call there kept every record in guest RAM).
 mod003 0x42a940
+# The field camera (the manager's +14, heap 0x692250, 0x390 bytes): the access watch over the same five scenes. Not the
+# allocator (main 118520) nor main 102650 / 1013f0: they touch the range before the camera is allocated there (the
+# lifted 118520 also parts from the original in the battle trace: a lifter bug still to find).
+mod003 0x378500
+mod003 0x379da0
+mod003 0x410df0
+mod001 0x2151d0
+mod003 0x39d590
+mod003 0x3c5220
+mod001 0x217450
+mod001 0x2bfe10
+mod003 0x3f0740
+mod001 0x2c00d0
+mod003 0x3f1de0
+mod003 0x3f00b0
+mod003 0x3669c0
+mod003 0x378e40
+mod003 0x3f0060
+mod003 0x3f0500
+mod003 0x37a380
+mod003 0x3f0e40
+mod003 0x37ba10
+mod003 0x3f1fd0
+mod003 0x3798e0
+mod001 0x2173d0
+mod003 0x379ce0
+mod001 0x1e8060
+mod003 0x3efe80
+mod003 0x3c52c0
+mod003 0x37ac40
+mod003 0x377bd0
+mod003 0x364ff0
+mod003 0x3f0d00
+mod003 0x3c51c0
+mod003 0x3efe20
+mod003 0x37a830
+mod001 0x266650
+mod003 0x3f0140
+mod003 0x3f0d50

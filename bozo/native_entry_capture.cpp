@@ -1,3 +1,4 @@
+#include "decomp/guest_bytes.h"
 #include "native_cast.h"
 #include "native_entry_capture.h"
 #include "bozo/ee/dispatcher.h"
@@ -12,7 +13,7 @@ namespace {
 template<class T>T value(Runtime *rt,uint32_t at){
     at&=0x1ffffffu;
     if(!rt || at<0x100000 || at>0x2000000-sizeof(T))throw std::runtime_error("native entry capture outside EE RAM");
-    T v;std::memcpy(&v,rt->memory.hostPointer(at,sizeof(T)),sizeof(T));return v;
+    T v;std::memcpy(&v,guestBytes(rt,at,sizeof(T)),sizeof(T));return v;
 }
 constexpr uint32_t kClass=0x15a850,kJobClass=0x15a8cc,kGroupClass=0x15a7a0,kSite=0x3096bc,kEnqueue=0x308c48,kGroupSubmit=0x307188;
 constexpr uint32_t kTwo31=0x4f000000u;   // 2^31: the game's unsigned float -> int conversions
@@ -94,7 +95,7 @@ void readbackEnqueue(uint8_t *ram,R5900Context *c,Runtime *rt){
     }
     if(colour->psm!=2 || colour->width!=64 || colour->height!=416 || colour->y!=0 || colour->x<0 || colour->x%64 || !value<uint8_t>(rt,node+0x65))
         throw std::runtime_error(std::format("unported native colour readback psm {:x} {}x{} at ({},{})",colour->psm,colour->width,colour->height,colour->x,colour->y));
-    *static_cast<uint8_t *>(rt->memory.hostPointer(node+0x64,1))=1;   // in flight, as 29a3a0 marks it
+    *static_cast<uint8_t *>(guestBytes(rt,node+0x64,1))=1;   // in flight, as 29a3a0 marks it
     c->r[4].sd[0]=int32_t(node);
     bozo_call_indirect(ram,c,rt,0x299c00);   // its notify: slot flag, scene completion
 }

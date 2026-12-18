@@ -1,3 +1,4 @@
+#include "decomp/guest_bytes.h"
 #include "native_cast.h"
 #include "native_conditional_sites.h"
 #include "native_ui_sprites.h"
@@ -13,7 +14,7 @@ namespace vp2s {
 namespace {
 template<class T>T value(Runtime *rt,uint32_t at){
     if(!rt || at<0x100000 || at>0x2000000-sizeof(T))throw std::runtime_error(std::format("native sprite metadata outside EE RAM: address={:x} size={}",at,sizeof(T)));
-    T v;std::memcpy(&v,rt->memory.hostPointer(at,sizeof(T)),sizeof(T));return v;
+    T v;std::memcpy(&v,guestBytes(rt,at,sizeof(T)),sizeof(T));return v;
 }
 }
 void NativeUiSprites::bindButton(Runtime *rt,NativeTextures &textures,uint32_t sprite,int32_t button){

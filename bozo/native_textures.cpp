@@ -1,3 +1,4 @@
+#include "decomp/guest_bytes.h"
 #include "native_cast.h"
 #include "native_env.h"
 #include "native_conditional_sites.h"
@@ -24,7 +25,7 @@ std::atomic<uint64_t> assetSerial{1};
 uint8_t *record(Runtime *rt,uint32_t at,uint32_t size){
     if(!rt || at<0x100000 || at>=0x2000000 || size>0x2000000-at)
         throw std::runtime_error("native texture metadata outside EE RAM");
-    return rt->memory.hostPointer(at,size);
+    return guestBytes(rt,at,size);
 }
 template<class T>T read(Runtime *rt,uint32_t at){T value;std::memcpy(&value,record(rt,at,sizeof(T)),sizeof(T));return value;}
 }

@@ -21,23 +21,23 @@ namespace vp2s::decomp::moved {
 namespace {
 
 // Each record's block id in the game-data table (blockWithId) and its native storage.
-constexpr uint32_t kIds[kMax]={kStoryBlock,4,5,1,kRosterBlock,0,0,0,0};
+constexpr uint32_t kIds[kMax]={kStoryBlock,4,5,1,kRosterBlock,0,0,0,0,0};
 // A record at a fixed address (no block id): its home and size. The file table is filled at boot by 11ec40 (decompiled:
 // it writes the native copy once taken) and patched by the language code (guestBytes).
 struct Fixed{uint32_t home,size;};
-constexpr Fixed kFixed[kMax]={{},{},{},{},{},{0x1ca63c,0x9000},{0x48e1d0,0xf0},{},{}};
+constexpr Fixed kFixed[kMax]={{},{},{},{},{},{0x1ca63c,0x9000},{0x48e1d0,0xf0},{},{},{}};
 // An overlay's record (in its .bss): there while the overlay is resident (its word `guardWord` at `guardAt`) and set up
 // (the word at `anchorAt` holds the record's home). Another overlay loaded over it (the battle cores mod027 / mod028
 // over mod003) makes the guest bytes that overlay's: the record is let go then, never written back.
 struct Bound{uint32_t guardAt,guardWord,anchorAt;};
-constexpr Bound kBound[kMax]={{},{},{},{},{},{},{0x48dfa0,0x27bdfff0u,0x48e048},{},{}};
+constexpr Bound kBound[kMax]={{},{},{},{},{},{},{0x48dfa0,0x27bdfff0u,0x48e048},{},{},{}};
 // A heap record: the object a kept pointer (the word at `anchorAt`, itself perhaps in a moved record) points at, to its
 // heap chunk's end (blockSize). Taken while the pointer holds it; let go, never written back, when the pointer changes
 // or the chunk's header does (the game freed it: the bytes there are the allocator's or a new object's), or when a
-// disc read or a copy / fill lands on it (overwritten). The field map object and the field camera: the field
-// manager's +8 and +14.
+// disc read or a copy / fill lands on it (overwritten). The field map object, the field camera and the leader: the
+// field manager's +8, +14 and +18.
 struct Heap{uint32_t anchorAt;};
-constexpr Heap kHeap[kMax]={{},{},{},{},{},{},{},{0x48e1d8},{0x48e1e4}};
+constexpr Heap kHeap[kMax]={{},{},{},{},{},{},{},{0x48e1d8},{0x48e1e4},{0x48e1e8}};
 uint32_t g_fixedSize=0;   // VP2S_DECOMP_FIXED_RANGE's size (a debug switch)
 std::vector<uint8_t> g_storage[kMax];
 bool g_on=false;

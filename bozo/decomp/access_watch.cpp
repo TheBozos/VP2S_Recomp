@@ -97,12 +97,16 @@ void watchFrame(Runtime *rt,const R5900Context *ctx){
     static const std::pair<uint32_t,uint32_t> range=[]{std::pair<uint32_t,uint32_t> r{0,0};
         if(const char *v=VP2S_ENV("VP2S_DECOMP_WATCH_RANGE")){char *e=nullptr;r.first=uint32_t(std::strtoul(v,&e,16));
             if(e && *e=='-')r.second=uint32_t(std::strtoul(e+1,nullptr,16));}return r;}();
-    if(!id && range.second<=range.first)return;
-    const uint32_t block=id?blockWithId(rt,id):range.first;
+    // VP2S_DECOMP_WATCH_ANCHOR=<hex>: the heap object a kept pointer holds (the word there), to its chunk's end, followed
+    // wherever the game allocates it (a heap record: its address differs between scenes, New Game included).
+    static const uint32_t anchor=[]{const char *v=VP2S_ENV("VP2S_DECOMP_WATCH_ANCHOR");return v?uint32_t(std::strtoul(v,nullptr,16)):0u;}();
+    if(!id && !anchor && range.second<=range.first)return;
+    uint32_t block=id?blockWithId(rt,id):range.first;
+    if(anchor){block=0;loadWord(rt,anchor,block);block&=0x1fffffff;if(block<0x100000 || block>=0x2000000)block=0;}
     if(g_stopped)return;
     if(!block || block==g_guest)return;
     // To its heap chunk's end (game_data.h blockSize).
-    const uint32_t size=id?blockSize(rt,block):range.second-range.first;if(!size)return;
+    const uint32_t size=id || anchor?blockSize(rt,block):range.second-range.first;if(!size)return;
     uint8_t *host=rt->memory.hostPointer(block,size);if(!host)return;
     if(!g_base){g_base=uintptr_t(GetModuleHandleW(nullptr));AddVectoredExceptionHandler(1,handler);std::atexit(report);}
     protect(PAGE_READWRITE);

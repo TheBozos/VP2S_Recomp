@@ -632,6 +632,24 @@ run inside lifted routines and resolved addresses straight to guest RAM, so they
 refused 0xeeeeeeee floats). They now ask `moved::at` first (`guestBytes`); the hot accessors pay one branch on
 `moved::g_any`.
 
+#### The field leader; watches that follow the object (2026-12-18)
+
+The field manager's +18 (heap 0x692ef0, 0x920 bytes) is the tenth record. Its census showed the limit of fixed
+ranges: a heap object sits at other addresses in other scenes (New Game allocates differently), so a range watch over
+the bench address misses the readers that run there; with the leader moved, New Game read poison in 383190. And a
+range watch over a whole run also catches the allocator and heap setup writing that memory before the object exists.
+`VP2S_DECOMP_WATCH_ANCHOR=<pointer address>` watches the object the pointer holds, wherever and whenever it is: the
+census for a heap record is that watch over the five scenes (`watch_scenes.sh TAG a:<anchor>`). It found 5 camera and
+9 leader readers the range had missed. 417690 and 4142d0, entered with the leader and running across frames, are lifted
+for the same reason as 42a940.
+
+Every scene a test runs is a census scene: the save route (an inn) and the talk trace's scene each had leader readers
+the five bench scenes never reach (3cf0d0, 361bd0 ...); watch_scenes.sh now runs the save, load and talk scenes too.
+Check mode cannot compare 120eb0 (it feeds the native graphics builder, host state the RAM rewind does not undo): it
+runs decompiled only and counts as skipped (install.cpp `uncheckable`). The trace check hashed all 32 MB on every
+64th record with one FNV chain (~10 ms each; the talk test passed 900 s): four lanes and every 512th record after the
+first 256 (registers are still compared at every record) bring it to 377 s.
+
 #### Step 5: the event script ops (2026-12-17)
 
 The op table (0x48e2c0) is built at run time: 254 ops of 12 bytes, PS2 member-function pointers {delta 0, -1,

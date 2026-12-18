@@ -110,10 +110,14 @@ struct Record {
 };
 std::FILE *g_record=nullptr;
 uint64_t g_records=0;
+// Four independent FNV lanes over 32-byte strides (one dependency chain was the trace check's cost: ~10 ms a hash),
+// folded at the end. The sampled records: the first 256, then every 512th (registers are compared at every record).
 uint64_t memoryHash(const uint8_t *ram){
-    uint64_t h=0xcbf29ce484222325ull;
-    for(uint32_t at=0;at<bozo::kScratchpadInFlat+bozo::kScratchpadSize;at+=8){uint64_t w;std::memcpy(&w,ram+at,8);h=(h^w)*0x100000001b3ull;}
-    return h;
+    uint64_t h[4]={0xcbf29ce484222325ull,0x84222325cbf29ce4ull,0x9e3779b97f4a7c15ull,0xc2b2ae3d27d4eb4full};
+    const uint32_t end=bozo::kScratchpadInFlat+bozo::kScratchpadSize;
+    for(uint32_t at=0;at<end;at+=32)
+        for(int k=0;k<4;++k){uint64_t w;std::memcpy(&w,ram+at+8*k,8);h[k]=(h[k]^w)*0x100000001b3ull;}
+    return (h[0]^(h[1]*31))^((h[2]*0x9e3779b97f4a7c15ull)^(h[3]>>7));
 }
 void record(uint32_t kind,const Bound &b,const R5900Context *ctx,uint8_t *ram,uint32_t pc,uint32_t target){
     if(!g_record)return;
@@ -121,7 +125,7 @@ void record(uint32_t kind,const Bound &b,const R5900Context *ctx,uint8_t *ram,ui
     r.kind=kind;r.pc=pc;r.target=target;r.routine=b.routine->address;
     r.index=g_records++;r.cycles=ctx->cycles;r.checkpoints=ctx->checkpoints;
     // RAM with the moved records at their homes: equal to the trace from before the move, record for record.
-    if(r.index<256 || (r.index&63u)==0){moved::materialize(g_runtime);r.memory=memoryHash(ram);moved::reclaim(g_runtime);}else r.memory=0;
+    if(r.index<256 || (r.index&511u)==0){moved::materialize(g_runtime);r.memory=memoryHash(ram);moved::reclaim(g_runtime);}else r.memory=0;
     for(int i=0;i<32;++i){r.gpr[2*i]=ctx->r[i].ud[0];r.gpr[2*i+1]=ctx->r[i].ud[1];}
     std::memcpy(r.fpr,ctx->fu,sizeof r.fpr);
     r.fcr31=ctx->fcr31;r.hi=ctx->hi;r.lo=ctx->lo;r.hi1=ctx->hi1;r.lo1=ctx->lo1;
@@ -200,7 +204,14 @@ void report(const Bound &b,const char *what,uint64_t original,uint64_t decompile
     std::fprintf(stderr,"[vp2s:decomp] MISMATCH %s @0x%06x call %" PRIu64 ": %s original 0x%" PRIx64 " decompiled 0x%" PRIx64 "\n",
                  b.routine->symbol,b.routine->address,b.calls,what,original,decompiled);
 }
+// Routines check mode cannot compare: they feed host state that the RAM rewind does not undo (the native graphics
+// builder: a second run of the same submission is refused). They run decompiled only, counted as skipped; the routes
+// and the trace check cover them.
+bool uncheckable(uint32_t address){
+    return address==0x120eb0;   // main: a graphics builder submission (native site 120f4c)
+}
 void check(Bound &b,uint8_t *ram,R5900Context *ctx,Runtime *rt){
+    if(uncheckable(b.routine->address)){const Call call{ram,ctx,rt};b.routine->body(call);finish(call);++b.skipped;return;}
     if(!g_before){g_before.reset(new uint8_t[kFlatSize]);g_decompiled.reset(new uint8_t[kFlatSize]);}
     const uint32_t sp=ctx->r[29].uw[0];
     std::memcpy(g_before.get(),ram,kFlatSize);

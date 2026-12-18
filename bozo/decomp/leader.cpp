@@ -22,7 +22,7 @@ constexpr uint32_t kStoryNoTalk=0x198;   // story word: nonzero, no talking
 constexpr uint32_t kTalkCalls[3]={0x415890,0x415898,0x4158a4};
 constexpr vp2s::decomp::Site kTalkSites[]={
     {0x415890,0x10d0f0},{0x415898,0x1010a0},{0x4158a4,0x1012b0},
-    {0x4158b8,0x41b4b0,true},{0x4158e4,0x100ab0},{0x4158f4,0x3741e0,true},{0x415940,0x374400,true},
+    {0x4158b8,0x41b4b0},{0x4158e4,0x100ab0},{0x4158f4,0x3741e0},{0x415940,0x374400,true},
     {0x415958,0x3ed380},   // Script::condition: through the call table (an override external)
     {0x41596c,0x10c740},{0x415980,0x10c740},{0x4159a8,0x3eedf0},{0x4159d0,0},{0x4159f0,0x415310},
 };
@@ -85,7 +85,7 @@ lookUp:
     R(4)=R(17);
     if(R(3)!=0)goto done;
     R(5)=0;
-    if(call.direct(0x41b4b0,0x4158b8))return;
+    if(call.guest(0x41b4b0,0x4158b8))return;
 turned:
     R(3)=0x14;R(2)=0x41500000;
     call.store<uint8_t>(W(17)+kTalkCount,0x14);
@@ -100,7 +100,7 @@ made:
     R(16)=R(2);
     if(R(2)==0)goto noLine;
     R(4)=R(16);
-    if(call.direct(0x3741e0,0x4158f4))return;   // its base constructor
+    if(call.guest(0x3741e0,0x4158f4))return;   // its base constructor
 built:
     {
         R(2)=0x162150;   // its class

@@ -21,23 +21,23 @@ namespace vp2s::decomp::moved {
 namespace {
 
 // Each record's block id in the game-data table (blockWithId) and its native storage.
-constexpr uint32_t kIds[kMax]={kStoryBlock,4,5,1,kRosterBlock,0,0,0,0,0,0};
+constexpr uint32_t kIds[kMax]={kStoryBlock,4,5,1,kRosterBlock,0,0,0,0,0,0,0};
 // A record at a fixed address (no block id): its home and size. The file table is filled at boot by 11ec40 (decompiled:
 // it writes the native copy once taken) and patched by the language code (guestBytes).
 struct Fixed{uint32_t home,size;};
-constexpr Fixed kFixed[kMax]={{},{},{},{},{},{0x1ca63c,0x9000},{0x48e1d0,0xf0},{},{},{},{}};
+constexpr Fixed kFixed[kMax]={{},{},{},{},{},{0x1ca63c,0x9000},{0x48e1d0,0xf0},{},{},{},{},{}};
 // An overlay's record (in its .bss): there while the overlay is resident (its word `guardWord` at `guardAt`) and set up
 // (the word at `anchorAt` holds the record's home). Another overlay loaded over it (the battle cores mod027 / mod028
 // over mod003) makes the guest bytes that overlay's: the record is let go then, never written back.
 struct Bound{uint32_t guardAt,guardWord,anchorAt;};
-constexpr Bound kBound[kMax]={{},{},{},{},{},{},{0x48dfa0,0x27bdfff0u,0x48e048},{},{},{},{}};
+constexpr Bound kBound[kMax]={{},{},{},{},{},{},{0x48dfa0,0x27bdfff0u,0x48e048},{},{},{},{},{}};
 // A heap record: the object a kept pointer (the word at `anchorAt`, itself perhaps in a moved record) points at, to its
 // heap chunk's end (blockSize). Taken while the pointer holds it; let go, never written back, when the pointer changes
 // or the chunk's header does (the game freed it: the bytes there are the allocator's or a new object's), or when a
 // disc read or a copy / fill lands on it (overwritten). The field map object, the field camera, the leader and the
-// event interpreter: the field manager's +8, +14, +18 and +28.
+// event interpreter: the field manager's +8, +14, +18 and +28. The render camera: the pointer at 0x1ca090 (main's data).
 struct Heap{uint32_t anchorAt;};
-constexpr Heap kHeap[kMax]={{},{},{},{},{},{},{},{0x48e1d8},{0x48e1e4},{0x48e1e8},{0x48e1f8}};
+constexpr Heap kHeap[kMax]={{},{},{},{},{},{},{},{0x48e1d8},{0x48e1e4},{0x48e1e8},{0x48e1f8},{0x1ca090}};
 uint32_t g_fixedSize=0;   // VP2S_DECOMP_FIXED_RANGE's size (a debug switch)
 std::vector<uint8_t> g_storage[kMax];
 bool g_on=false;
@@ -93,21 +93,49 @@ bool resident(Runtime *rt,unsigned i,uint32_t home){
 }
 uint64_t g_letGo=0;
 // An overlay's record whose overlay is gone: dropped (the guest bytes are the new overlay's).
-bool gone(Runtime *rt,unsigned i){
+bool traceMoves(){static const bool on=VP2S_ENV("VP2S_DECOMP_MOVED_TRACE")!=nullptr;return on;}
+void traceHeap(Runtime *rt,const char *what,unsigned i,uint32_t home){
+    if(!traceMoves() || !kHeap[i].anchorAt)return;
+    std::fprintf(stderr,"[vp2s:moved] %s %s %06x size %x anchor %08x header %08x %08x %08x\n",what,g_records[i].name,home,
+        g_records[i].size,gameWord(rt,kHeap[i].anchorAt),guestWord(rt,home-0x20),guestWord(rt,home-0x1c),guestWord(rt,home-0x18));
+}
+// While a record is moved its guest bytes are poison and nothing writes there (a missed reader's write is the in-place
+// proof's to find). A heap record's home with any other byte is someone else's: the game freed the object and the
+// allocator, or a new object of the same size (the chunk header then reads the same), wrote there. The render camera:
+// replaced in a battle, its chunk freed and split within the frame, the header the same.
+bool untouched(Runtime *rt,unsigned i){
+    const Record &r=g_records[i];
+    const uint8_t *guest=host(rt,r.home,r.size);
+    if(!guest)return false;
+    for(uint32_t k=0;k<r.size;++k)if(guest[k]!=kPoison)return false;
+    return true;
+}
+// `moved`: the record is out of RAM now (its home poison), not just put back for a guest call.
+bool gone(Runtime *rt,unsigned i,bool moved){
     Record &r=g_records[i];
-    if(!r.home || resident(rt,i,r.home))return false;
-    // A heap record whose chunk is still the one taken (its pointer went away, the object did not: the field manager
-    // holding it was let go): written back first. A changed chunk (freed, or another object there) is dropped.
-    if(kHeap[i].anchorAt && chunkWord(rt,r.home,r.size)==g_heapSize[i])
+    if(!r.home)return false;
+    if(kHeap[i].anchorAt && moved && !untouched(rt,i)){traceHeap(rt,"let go (home written)",i,r.home);
+        // The bytes the game did not write since are the object's last ones in the original's RAM (freed memory keeps
+        // them; an object carved from the chunk may read a field it never set): put back where the home is poison.
+        if(uint8_t *g=host(rt,r.home,r.size))for(uint32_t k=0;k<r.size;++k)if(g[k]==kPoison)g[k]=r.bytes[k];
+        if(traceMoves())if(const uint8_t *g=host(rt,r.home,r.size)){
+            for(uint32_t k=0;k<r.size;k+=4)if(g[k]!=kPoison||g[k+1]!=kPoison||g[k+2]!=kPoison||g[k+3]!=kPoison){
+                uint32_t w;std::memcpy(&w,g+k,4);std::fprintf(stderr,"[vp2s:moved]   +%03x %08x\n",k,w);}}r.home=0;++g_letGo;refresh();return true;}
+    if(resident(rt,i,r.home))return false;
+    const bool same=kHeap[i].anchorAt && chunkWord(rt,r.home,r.size)==g_heapSize[i];
+    traceHeap(rt,same?"let go (written back)":"let go (dropped)",i,r.home);
+    // A heap record whose chunk is still the one taken and whose home nothing wrote (its pointer went away, the object
+    // did not: the field manager holding it was let go): written back first. A changed chunk is dropped.
+    if(same && (!moved || untouched(rt,i)))
         if(uint8_t *guest=host(rt,r.home,r.size))std::memcpy(guest,r.bytes,r.size);
     r.home=0;++g_letGo;refresh();return true;
 }
 void putBack(Runtime *rt,unsigned i){
-    Record &r=g_records[i];if(!r.home || gone(rt,i))return;
+    Record &r=g_records[i];if(!r.home || gone(rt,i,true))return;
     if(uint8_t *guest=host(rt,r.home,r.size))std::memcpy(guest,r.bytes,r.size);
 }
 void takeBack(Runtime *rt,unsigned i){
-    Record &r=g_records[i];if(!r.home || gone(rt,i))return;
+    Record &r=g_records[i];if(!r.home || gone(rt,i,false))return;
     if(uint8_t *guest=host(rt,r.home,r.size)){std::memcpy(r.bytes,guest,r.size);std::memset(guest,kPoison,r.size);}
 }
 
@@ -130,6 +158,13 @@ void summary(){
 
 }  // namespace
 
+// Debug (VP2S_DECOMP_POISON_CHECK): the first heap record whose home is no longer all poison while moved, by name;
+// nullptr when none. install.cpp asks after each decompiled routine to find a stray writer.
+const char *firstWritten(Runtime *rt){
+    if(g_depth)return nullptr;
+    for(unsigned i=0;i<kMax;++i)if(kHeap[i].anchorAt && g_records[i].home && !untouched(rt,i))return g_records[i].name;
+    return nullptr;
+}
 bool nativeLibrary(uint32_t target,const R5900Context *ctx){
     if(!g_any || !memoryLibrary(target))return false;
     const uint32_t a0=ctx->r[4].uw[0],a1=ctx->r[5].uw[0],n=ctx->r[6].uw[0];
@@ -157,7 +192,7 @@ bool argumentsPoint(const R5900Context *ctx){
     // pointer in t0-t3 reads the poison, which the in-place proof shows.
     static const bool withT=VP2S_ENV("VP2S_DECOMP_SCOPE_T")!=nullptr;   // a debug switch: t0-t3 count too
     for(int r=4;r<(withT?12:8);++r){
-        const uint32_t a=ctx->r[r].uw[0]&0x1fffffff;
+        const uint32_t a=ramAddress(ctx->r[r].uw[0]);
         for(const Record &rec:g_records)if(rec.home && a-rec.home<rec.size)return true;
     }
     return false;
@@ -213,16 +248,16 @@ void frame(Runtime *rt){
         if(kFixed[i].home && part.second>part.first){block=part.first;g_fixedSize=part.second-part.first;}
         Record &r=g_records[i];
         if(kHeap[i].anchorAt){   // a heap record: taken while the kept pointer holds it
-            gone(rt,i);
+            gone(rt,i,true);
             const uint32_t object=gameWord(rt,kHeap[i].anchorAt)&0x1fffffff;
             if(!r.home && object>=0x100000 && object<0x2000000 && blockSize(rt,object)){
-                take(rt,i,object);g_heapSize[i]=chunkWord(rt,object,r.size);
+                take(rt,i,object);g_heapSize[i]=chunkWord(rt,object,r.size);traceHeap(rt,"take",i,object);
                 if(!g_heapSize[i]){r.home=0;refresh();}
             }
             continue;
         }
         if(kBound[i].guardAt){   // an overlay's record: taken while its overlay is resident and set up
-            gone(rt,i);
+            gone(rt,i,true);
             if(!r.home && resident(rt,i,block))take(rt,i,block);
             continue;
         }
@@ -233,10 +268,11 @@ void frame(Runtime *rt){
 
 void overwritten(Runtime *rt,uint32_t address,uint32_t n){
     if(!g_any || !n)return;
-    const uint32_t a=address&0x1fffffff;
+    const uint32_t a=ramAddress(address);
     for(unsigned i=0;i<kMax;++i){
         Record &r=g_records[i];
-        if((kBound[i].guardAt || kHeap[i].anchorAt) && r.home && a<r.home+r.size && a+n>r.home){r.home=0;++g_letGo;refresh();}
+        if((kBound[i].guardAt || kHeap[i].anchorAt) && r.home && a<r.home+r.size && a+n>r.home){
+            traceHeap(rt,"overwritten",i,r.home);r.home=0;++g_letGo;refresh();}
     }
 }
 

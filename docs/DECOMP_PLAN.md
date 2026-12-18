@@ -663,6 +663,25 @@ comparison and the depth count halfway (every routine checked after it showed 0 
 as in on mode, counted as skipped. A heap record's chunk check folds the whole chunk header (size, tag, link), so a
 free that keeps the size still reads as a different chunk.
 
+### The render camera (the pointer at 0x1ca090)
+
+Heap, 0x900 bytes, a new object per scene and per battle: record 12, with 68 readers from its anchored watch plus 44
+direct callees the watches had credited to their call sites. Four lessons, each a crash or a hash before it held:
+
+- A direct call (`jal` inside a module, a C++ call in the generated code) leaves ctx->pc at the call site, so the
+  watch credits the callee's accesses to the caller. Rows with guest pc == guest ra at a lifted routine's direct site
+  name the callee (watch_list.py now lists them).
+- `call.direct` ran the callee's recompiled function even when the callee is decompiled; it now runs the decompiled
+  body (install.cpp runDirect: on mode, no entry bookkeeping or trace record, as the original's direct call).
+- EE addresses 0x2xxxxxxx / 0x3xxxxxxx are the uncached views of RAM: mod001 208ab0 stores the camera's projection
+  block through a0 | 0x30000000. `moved::ramAddress` drops the top nibble for them (0x1fffffff left 0x10..., the I/O
+  registers, and the store went to the poisoned home).
+- A battle frees the camera and carves new objects from its chunk within one frame, and the chunk header can read the
+  same. A moved record's home holds only poison, so any other byte there means the game wrote it: the record is let
+  go, its last bytes put back wherever the home is still poison (freed memory keeps them in the original, and an
+  object carved from the chunk read a field it never set). VP2S_DECOMP_POISON_CHECK names the first decompiled routine
+  after which a home is written; VP2S_DECOMP_MOVED_TRACE logs heap takes and let-gos.
+
 #### Step 5: the event script ops (2026-12-17)
 
 The op table (0x48e2c0) is built at run time: 254 ops of 12 bytes, PS2 member-function pointers {delta 0, -1,

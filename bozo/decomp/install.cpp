@@ -276,7 +276,16 @@ void entry(uint8_t *ram,R5900Context *ctx,Runtime *rt){
         std::fprintf(stderr,"[vp2s:decomp] trace %s call %" PRIu64 ": sp 0x%08x ra 0x%08x\n",b->routine->symbol,b->calls,ctx->r[29].uw[0],ctx->r[31].uw[0]);
     if(b->routine->kind==Kind::probe){original(rt,b->routine->address)(ram,ctx,rt);return;}
     if(g_mode==Mode::off || b->skip || g_reference>0){runOriginal(*b,ram,ctx,rt);return;}
-    if(g_mode!=Mode::check){const Call call{ram,ctx,rt};b->routine->body(call);finish(call);return;}   // may stop in place
+    if(g_mode!=Mode::check){
+        static const bool poison=VP2S_ENV("VP2S_DECOMP_POISON_CHECK")!=nullptr;
+        static bool reported=false;
+        const char *before=poison && !reported?moved::firstWritten(rt):nullptr;
+        {const Call call{ram,ctx,rt};b->routine->body(call);finish(call);}
+        if(poison && !reported && !before)if(const char *name=moved::firstWritten(rt)){
+            reported=true;std::fprintf(stderr,"[vp2s:decomp] poison check: %s's home written during %s (0x%06x, ra 0x%08x)\n",
+                name,b->routine->symbol,b->routine->address,ctx->r[31].uw[0]);}
+        return;
+    }
     if(jumpsAway(b->routine->address)){++b->skipped;const Call call{ram,ctx,rt};b->routine->body(call);finish(call);return;}
     // Check mode: no stop inside a bound routine (its checkpoints charge, the stop waits for the caller's next one), so
     // both sides of a comparison run to their return. A check run's timing is therefore its own, not the reference's.
@@ -347,6 +356,17 @@ bool runsDecompiled(Runtime *rt,uint32_t address){
     if(g_mode!=Mode::on || g_reference>0)return false;
     const Bound *b=find(rt,address);
     return b && !b->skip;
+}
+
+bool runDirect(uint8_t *ram,R5900Context *ctx,Runtime *rt,uint32_t target){
+    if(g_mode!=Mode::on || g_reference>0)return false;
+    Bound *b=find(rt,target);
+    if(!b || b->skip)return false;
+    // As the original's direct call: no entry bookkeeping and no trace record (the recompiled caller reaches no
+    // override), the decompiled body in place of the recompiled one.
+    ++b->calls;
+    Call call{ram,ctx,rt};call.resumedAt=target;b->routine->body(call);finish(call);
+    return true;
 }
 
 bool isDecompiled(uint32_t address){

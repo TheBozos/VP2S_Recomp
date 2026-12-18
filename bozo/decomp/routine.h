@@ -49,6 +49,7 @@ enum class Result { none, v0, f0 };
 // Register numbers, for routines that keep their state where the original does (resumable ones).
 enum Reg : int { at=1,v0=2,v1=3,a0=4,a1=5,a2=6,a3=7,t9=25,s0=16,s1=17,s2=18,s3=19,gp=28,sp=29,fp=30,ra=31 };
 
+bool runDirect(uint8_t *ram,R5900Context *ctx,Runtime *rt,uint32_t target);   // below
 struct Call {
     uint8_t *ram;
     R5900Context *ctx;
@@ -119,11 +120,16 @@ struct Call {
         if(ctx->pc!=site || ctx->leaving){left=true;return true;}
         return false;
     }
-    // A direct call (`jal` to a function of the same module, which the generated code calls as C++): the callee's
-    // recompiled function, no override (the original reaches none).
+    // A direct call (`jal` to a function of the same module, which the generated code calls as C++): no override (the
+    // original reaches none), but a decompiled callee runs decompiled (a recompiled one would write a moved record's
+    // guest bytes: mod001 216a60 under 208ab0 wrote the render camera's +810..+89f there); else the recompiled function.
     bool direct(uint32_t target,uint32_t site,uint32_t cycles=8)const{
         ctx->r[31].ud[0]=site;
         if(bozo::checkpoint(ram,ctx,rt,cycles,target)){left=true;return true;}
+        if(runDirect(ram,ctx,rt,target)){
+            if(ctx->pc!=site || ctx->leaving){left=true;return true;}
+            return false;
+        }
         const RecompiledFunction fn=rt->functions.generated(target);
         if(!fn)std::abort();
         {const moved::GuestCallScope scope(rt,ctx,target);fn(ram,ctx,rt);}
@@ -202,6 +208,8 @@ size_t boundCount();
 bool isDecompiled(uint32_t address);
 // Whether a call to `address` now runs a decompiled routine (bound, its module resident, not skipped, decomp on).
 bool runsDecompiled(Runtime *rt,uint32_t address);
+// A direct call to a routine that runs decompiled (runsDecompiled): its body run in place, true; false otherwise.
+bool runDirect(uint8_t *ram,R5900Context *ctx,Runtime *rt,uint32_t target);
 // The accessor watch (decomp/access_watch.cpp, VP2S_DECOMP_WATCH_BLOCK): called at each frame.
 void watchFrame(Runtime *rt,const R5900Context *ctx);
 // Ends the watch (its pages readable again); the table is still written at exit.

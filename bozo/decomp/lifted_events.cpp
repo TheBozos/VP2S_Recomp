@@ -3633,7 +3633,7 @@ L_3a3870:;
 
 namespace {
 constexpr vp2s::decomp::Site kSites_3a3940[]={
-    {0x3a39ac,0x39d700,true},
+    {0x3a39ac,0x39d700},
     {0x3a39e8,0},
     {0x3a3a08,0},
     {0x3a3a50,0},
@@ -3679,7 +3679,7 @@ VP2S_RESUMABLE(0x3a3940,"mod003::fn_3a3940",0x27bdffb0u,kSites_3a3940)
     s0 = lw(u32(v1));
     a0 = lw(u32(v0) + 0x24);
     a1 = s0;
-    if(call.direct(0x39d700,0x3a39ac))return;
+    if(call.guest(0x39d700,0x3a39ac))return;
 L_3a39ac:;
     v1 = v0 & 0xff;
     v0 = 0xff;
@@ -4172,7 +4172,7 @@ constexpr vp2s::decomp::Site kSites_3a40f0[]={
     {0x3a4118,0x2bff10},
     {0x3a4128,0x41de30,true},
     {0x3a4130,0x2bff10},
-    {0x3a4140,0x3a4610,true},
+    {0x3a4140,0x3a4610},
     {0x3a41c0,0},
     {0x3a4360,0x257580},
     {0x3a4510,0x258050},
@@ -4224,7 +4224,7 @@ L_3a4130:;
     s0 = v0;
     if(v0 != 0){
         a0 = s0;
-        if(call.direct(0x3a4610,0x3a4140))return;
+        if(call.guest(0x3a4610,0x3a4140))return;
     L_3a4140:;
         v0 = 0x160000;
         v0 = 0x15f800;
@@ -6500,9 +6500,9 @@ constexpr vp2s::decomp::Site kSites_3a5f70[]={
     {0x3a5f94,0x3ee110},
     {0x3a626c,0x2bff10},
     {0x3a627c,0x3a63b0,true},
-    {0x3a6290,0x37cc80,true},
-    {0x3a6298,0x37cc80,true},
-    {0x3a62a0,0x37cc80,true},
+    {0x3a6290,0x37cc80},
+    {0x3a6298,0x37cc80},
+    {0x3a62a0,0x37cc80},
     {0x3a62b0,0x3a63a0,true},
     {0x3a62bc,0x3a6390,true},
     {0x3a62c8,0x3a6390,true},
@@ -6718,13 +6718,13 @@ L_3a5f94:;
             a0 = sx32(u32(s1) + 0x20);
             v0 = 0x15e140;
             sw(u32(s1), u32(v0));
-            if(call.direct(0x37cc80,0x3a6290))return;
+            if(call.guest(0x37cc80,0x3a6290))return;
         L_3a6290:;
             a0 = sx32(u32(s1) + 0x30);
-            if(call.direct(0x37cc80,0x3a6298))return;
+            if(call.guest(0x37cc80,0x3a6298))return;
         L_3a6298:;
             a0 = sx32(u32(s1) + 0x40);
-            if(call.direct(0x37cc80,0x3a62a0))return;
+            if(call.guest(0x37cc80,0x3a62a0))return;
         L_3a62a0:;
             v0 = 0x10000;
             a0 = s1;
@@ -14117,7 +14117,7 @@ namespace {
 constexpr vp2s::decomp::Site kSites_3b1fc0[]={
     {0x3b2024,0},
     {0x3b2034,0x100ab0},
-    {0x3b2044,0x466c80,true},
+    {0x3b2044,0x466c80},
     {0x3b20a0,0x2f1980},
     {0x3b20dc,0x2f1980},
     {0x3b2100,0x4667d0},
@@ -14170,7 +14170,7 @@ VP2S_RESUMABLE(0x3b1fc0,"mod003::fn_3b1fc0",0x27bdffb0u,kSites_3b1fc0)
     L_3b2034:;
         a0 = v0;
         if(v0 != 0){
-            if(call.direct(0x466c80,0x3b2044))return;
+            if(call.guest(0x466c80,0x3b2044))return;
         L_3b2044:;
         }
         sw(u32(s3) + 0x620, u32(v0));
@@ -15551,7 +15551,7 @@ L_3bbee0:;
 
 namespace {
 constexpr vp2s::decomp::Site kSites_3bbef0[]={
-    {0x3bbf78,0x39d700,true},
+    {0x3bbf78,0x39d700},
     {0x3bbfc0,0},
     {0x3bbfe0,0},
 };
@@ -15600,7 +15600,7 @@ VP2S_RESUMABLE(0x3bbef0,"mod003::fn_3bbef0",0x27bdffb0u,kSites_3bbef0)
     a1 = s2;
     a0 = lw(u32(v0) + 0x24);
     a2 = 3;
-    if(call.direct(0x39d700,0x3bbf78))return;
+    if(call.guest(0x39d700,0x3bbf78))return;
 L_3bbf78:;
     v1 = v0 & 0xff;
     v0 = 0xfe;
@@ -16149,7 +16149,7 @@ constexpr vp2s::decomp::Site kSites_3bc5f0[]={
     {0x3bc610,0x2bff10},
     {0x3bc620,0x3bc8b0},
     {0x3bc630,0},
-    {0x3bc638,0x37cc80,true},
+    {0x3bc638,0x37cc80},
     {0x3bc750,0x3ef230},
     {0x3bc770,0},
 };
@@ -16189,7 +16189,7 @@ L_3bc610:;
         for(;;){
         L_3bc630:;
             a0 = s2;
-            if(call.direct(0x37cc80,0x3bc638))return;
+            if(call.guest(0x37cc80,0x3bc638))return;
         L_3bc638:;
             s2 = sx32(u32(s2) + 0x10);
             v0 = sx32(u32(s0) + 0x2a0);
@@ -16841,7 +16841,7 @@ VP2S_ROUTINE(0x3bd090,"mod003::fn_3bd090",leaf,v0,0x3c010049u)
 namespace {
 constexpr vp2s::decomp::Site kSites_3bd0c0[]={
     {0x3bd0e4,0x2bff10},
-    {0x3bd0f4,0x39fc10,true},
+    {0x3bd0f4,0x39fc10},
     {0x3bd1ac,0},
     {0x3bd1d4,0},
 };
@@ -16871,7 +16871,7 @@ L_3bd0e4:;
     s0 = v0;
     if(v0 != 0){
         a0 = s0;
-        if(call.direct(0x39fc10,0x3bd0f4))return;
+        if(call.guest(0x39fc10,0x3bd0f4))return;
     L_3bd0f4:;
     }
     v1 = lw(u32(s2) + 0x604);

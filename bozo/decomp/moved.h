@@ -34,11 +34,11 @@ struct Record {
 // at +0x6000), the field manager (mod003 .bss 0x48e1d0, its 0xf0 bytes before the event op table: an overlay's record,
 // see moved.cpp). Fixed storage: at() is on every decompiled access. New records go at the end (a state lists them in
 // order). The field map object, the field camera, the field leader and the event interpreter (the field manager's +8 /
-// +14 / +18 / +28, heap objects): heap records (moved.cpp).
-constexpr unsigned kMax=11;
+// +14 / +18 / +28, heap objects) and the render camera (the pointer at 0x1ca090): heap records (moved.cpp).
+constexpr unsigned kMax=12;
 inline Record g_records[kMax]={{"story"},{"block 4"},{"battle record"},{"general record"},{"roster"},{"file table"},
                                {"field manager"},{"field map"},{"field camera"},
-                               {"field leader"},{"event interpreter"}};
+                               {"field leader"},{"event interpreter"},{"render camera"}};
 inline bool g_any=false;
 
 // The native bytes behind guest [address, address + n), or nullptr when that range is in guest RAM. A range across a
@@ -47,9 +47,16 @@ inline bool g_any=false;
     std::fprintf(stderr,"[vp2s:decomp] an access of %u bytes at 0x%08x crosses a moved record's edge\n",n,address);
     std::fflush(stderr);std::abort();
 }
+// The RAM address an EE address reaches: KSEG0 / KSEG1 (0x8 / 0xa) and the plain view drop the top three bits; the
+// uncached and uncached-accelerated views (0x2 / 0x3: mod001 208ab0 writes the render camera through a0 | 0x30000000)
+// the top nibble. Masking those with 0x1fffffff leaves 0x10..., the I/O registers, and missed the record.
+inline uint32_t ramAddress(uint32_t address){
+    const uint32_t segment=address>>28;
+    return segment==2 || segment==3?address&0x0fffffff:address&0x1fffffff;
+}
 inline uint8_t *at(uint32_t address,uint32_t n){
     if(!g_any)return nullptr;
-    const uint32_t a=address&0x1fffffff;   // KSEG0 / KSEG1 / uncached views of RAM
+    const uint32_t a=ramAddress(address);
     for(const Record &r:g_records){
         if(!r.home)continue;
         const uint32_t o=a-r.home;
@@ -62,13 +69,13 @@ inline uint8_t *at(uint32_t address,uint32_t n){
 // whether the range overlaps any moved record at all.
 inline uint8_t *within(uint32_t address,uint32_t n){
     if(!g_any)return nullptr;
-    const uint32_t a=address&0x1fffffff;
+    const uint32_t a=ramAddress(address);
     for(const Record &r:g_records)if(r.home && a-r.home<r.size && n<=r.size-(a-r.home))return r.bytes+(a-r.home);
     return nullptr;
 }
 inline bool touches(uint32_t address,uint32_t n){
     if(!g_any || !n)return false;
-    const uint32_t a=address&0x1fffffff;
+    const uint32_t a=ramAddress(address);
     for(const Record &r:g_records)if(r.home && a<r.home+r.size && a+n>r.home)return true;
     return false;
 }
@@ -97,6 +104,7 @@ void reclaim(Runtime *rt);
 void install(Runtime &rt,bool on);
 // At each frame (main.cpp): a record that appeared, or moved to another home, is taken from guest RAM.
 void frame(Runtime *rt);
+const char *firstWritten(Runtime *rt);   // debug: VP2S_DECOMP_POISON_CHECK
 // A write by the port's libraries over guest [address, address + n) (a disc read, a memcpy / memset not done on a
 // record): an overlay's record it lands on is let go, its guest bytes being the new overlay's now (main.cpp).
 void overwritten(Runtime *rt,uint32_t address,uint32_t n);

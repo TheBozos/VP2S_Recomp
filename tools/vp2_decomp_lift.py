@@ -408,6 +408,15 @@ def parse(lines, address, end, read_word=None):
                         f'    switch(target){{{cases} default:std::abort();}}}}')
                 nodes.append(Switch(text, sorted(set(targets)), (int(m[3]), 0)))
                 continue
+        # An indirect tail jump with no table (the C++ member-pointer thunk main 145870: jr t9 to the method it loaded).
+        # As the original: the engine's jump hook first (outside an out-call it stops the thread, the dispatcher running
+        # on from the target: events can come in between), a jump to the entry ra is a return, else the target runs on.
+        if (m := JUMP_REGISTER.match(line)):
+            delay = tr(m[2]) if m[2].strip() else ''
+            nodes.append(Stmt(f'{{const uint32_t target={tr(m[1])}; {delay + " " if delay else ""}'
+                              f'if(call.checkpoint({m[3]},target) || call.jump(target)){{call.left=true;return;}}\n'
+                              f'    if(target==call.entryRa)return; call.runOn(target); return;}}'))
+            continue
         if 'switch (target)' in line:
             targets = [int(t, 16) for t in re.findall(r'goto L_([0-9a-f]+);', line)]
             nodes.append(Switch(tr(line), targets))

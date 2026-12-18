@@ -210,6 +210,12 @@ void report(const Bound &b,const char *what,uint64_t original,uint64_t decompile
 bool uncheckable(uint32_t address){
     return address==0x120eb0;   // main: a graphics builder submission (native site 120f4c)
 }
+// Routines that end in a jump through a register (the member-pointer thunk main 145870): the engine stops the thread
+// there (a longjmp to the dispatcher, Dispatcher::jump), which would leave a comparison, and the depth count, halfway.
+// Check mode runs them as on mode does, outside the count, counted as skipped (what they jump to is checked as called).
+bool jumpsAway(uint32_t address){
+    return address==0x145870;
+}
 void check(Bound &b,uint8_t *ram,R5900Context *ctx,Runtime *rt){
     if(uncheckable(b.routine->address)){const Call call{ram,ctx,rt};b.routine->body(call);finish(call);++b.skipped;return;}
     if(!g_before){g_before.reset(new uint8_t[kFlatSize]);g_decompiled.reset(new uint8_t[kFlatSize]);}
@@ -271,6 +277,7 @@ void entry(uint8_t *ram,R5900Context *ctx,Runtime *rt){
     if(b->routine->kind==Kind::probe){original(rt,b->routine->address)(ram,ctx,rt);return;}
     if(g_mode==Mode::off || b->skip || g_reference>0){runOriginal(*b,ram,ctx,rt);return;}
     if(g_mode!=Mode::check){const Call call{ram,ctx,rt};b->routine->body(call);finish(call);return;}   // may stop in place
+    if(jumpsAway(b->routine->address)){++b->skipped;const Call call{ram,ctx,rt};b->routine->body(call);finish(call);return;}
     // Check mode: no stop inside a bound routine (its checkpoints charge, the stop waits for the caller's next one), so
     // both sides of a comparison run to their return. A check run's timing is therefore its own, not the reference's.
     const uint64_t limit=ctx->cycleLimit;ctx->cycleLimit=~0ull;

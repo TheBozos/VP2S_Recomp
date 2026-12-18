@@ -650,6 +650,19 @@ runs decompiled only and counts as skipped (install.cpp `uncheckable`). The trac
 64th record with one FNV chain (~10 ms each; the talk test passed 900 s): four lanes and every 512th record after the
 first 256 (registers are still compared at every record) bring it to 377 s.
 
+### The event interpreter (the field manager's +28)
+
+Heap 0x58c660, 0x690 bytes, the same address in every scene: record 11. Its readers came from one anchored watch
+over the eight scenes (`watch_scenes.sh TAG a:48e1f8`), 15 of them. The interpreter's step reaches its ops through
+main 145870, a C++ member-pointer thunk (load the adjustment and the method, `jr t9`). That indirect jump is not a
+plain call in the engine: outside an out-call `Dispatcher::jump` stops the thread (a longjmp) and the dispatcher runs
+on from the target, so events and other threads can come in between. The first lift ran the method at once and
+changed three bench scenes. The lifter now emits `call.jump(target)` (bozo_jump) before the run-on, as the original
+does, and a jump to the entry ra is a return. Check mode cannot compare such a routine: the longjmp leaves the
+comparison and the depth count halfway (every routine checked after it showed 0 checks), so `jumpsAway` routines run
+as in on mode, counted as skipped. A heap record's chunk check folds the whole chunk header (size, tag, link), so a
+free that keeps the size still reads as a different chunk.
+
 #### Step 5: the event script ops (2026-12-17)
 
 The op table (0x48e2c0) is built at run time: 254 ops of 12 bytes, PS2 member-function pointers {delta 0, -1,

@@ -21,23 +21,23 @@ namespace vp2s::decomp::moved {
 namespace {
 
 // Each record's block id in the game-data table (blockWithId) and its native storage.
-constexpr uint32_t kIds[kMax]={kStoryBlock,4,5,1,kRosterBlock,0,0,0,0,0};
+constexpr uint32_t kIds[kMax]={kStoryBlock,4,5,1,kRosterBlock,0,0,0,0,0,0};
 // A record at a fixed address (no block id): its home and size. The file table is filled at boot by 11ec40 (decompiled:
 // it writes the native copy once taken) and patched by the language code (guestBytes).
 struct Fixed{uint32_t home,size;};
-constexpr Fixed kFixed[kMax]={{},{},{},{},{},{0x1ca63c,0x9000},{0x48e1d0,0xf0},{},{},{}};
+constexpr Fixed kFixed[kMax]={{},{},{},{},{},{0x1ca63c,0x9000},{0x48e1d0,0xf0},{},{},{},{}};
 // An overlay's record (in its .bss): there while the overlay is resident (its word `guardWord` at `guardAt`) and set up
 // (the word at `anchorAt` holds the record's home). Another overlay loaded over it (the battle cores mod027 / mod028
 // over mod003) makes the guest bytes that overlay's: the record is let go then, never written back.
 struct Bound{uint32_t guardAt,guardWord,anchorAt;};
-constexpr Bound kBound[kMax]={{},{},{},{},{},{},{0x48dfa0,0x27bdfff0u,0x48e048},{},{},{}};
+constexpr Bound kBound[kMax]={{},{},{},{},{},{},{0x48dfa0,0x27bdfff0u,0x48e048},{},{},{},{}};
 // A heap record: the object a kept pointer (the word at `anchorAt`, itself perhaps in a moved record) points at, to its
 // heap chunk's end (blockSize). Taken while the pointer holds it; let go, never written back, when the pointer changes
 // or the chunk's header does (the game freed it: the bytes there are the allocator's or a new object's), or when a
-// disc read or a copy / fill lands on it (overwritten). The field map object, the field camera and the leader: the
-// field manager's +8, +14 and +18.
+// disc read or a copy / fill lands on it (overwritten). The field map object, the field camera, the leader and the
+// event interpreter: the field manager's +8, +14, +18 and +28.
 struct Heap{uint32_t anchorAt;};
-constexpr Heap kHeap[kMax]={{},{},{},{},{},{},{},{0x48e1d8},{0x48e1e4},{0x48e1e8}};
+constexpr Heap kHeap[kMax]={{},{},{},{},{},{},{},{0x48e1d8},{0x48e1e4},{0x48e1e8},{0x48e1f8}};
 uint32_t g_fixedSize=0;   // VP2S_DECOMP_FIXED_RANGE's size (a debug switch)
 std::vector<uint8_t> g_storage[kMax];
 bool g_on=false;
@@ -73,10 +73,15 @@ void take(Runtime *rt,unsigned i,uint32_t block){
 uint32_t guestWord(Runtime *rt,uint32_t at){uint32_t v=0;if(const uint8_t *p=host(rt,at,4))std::memcpy(&v,p,4);return v;}
 // A word as the game sees it: from a moved record's native copy when it lies in one.
 uint32_t gameWord(Runtime *rt,uint32_t at){uint32_t v=0;if(const uint8_t *p=within(at,4))std::memcpy(&v,p,4);else v=guestWord(rt,at);return v;}
-uint32_t g_heapSize[kMax];   // a heap record's chunk size when taken (its header's first word)
+uint32_t g_heapSize[kMax];   // a heap record's chunk header when taken (size, tag, next folded): see chunkWord
 uint32_t chunkWord(Runtime *rt,uint32_t home,uint32_t size){
-    // The chunk header blockSize found (size with the header at its first word): back = chunk size - record size.
-    for(uint32_t back=0x20;back<=0x60;back+=0x10)if(guestWord(rt,home-back)==size+back)return size+back;
+    // The chunk header blockSize found (size with the header at its first word, the allocator's tag, the next chunk):
+    // all three folded, so a free that keeps the size (and changes the tag or the link) reads as a different chunk.
+    for(uint32_t back=0x20;back<=0x60;back+=0x10)
+        if(guestWord(rt,home-back)==size+back){
+            const uint32_t v=(size+back)^(guestWord(rt,home-back+4)*0x9e3779b1u)^(guestWord(rt,home-back+8)*0x85ebca6bu);
+            return v?v:1;
+        }
     return 0;
 }
 // Whether an overlay's record is in place in guest RAM (always for the others).

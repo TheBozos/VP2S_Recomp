@@ -723,3 +723,21 @@ mod003 0x3cf0d0
 mod003 0x3ccf90
 mod003 0x361bd0
 mod003 0x4120c0
+main 0x145870
+# The event interpreter (the manager's +28, heap 0x58c660, 0x690 bytes): the anchored watch over the eight scenes.
+# The member-pointer thunk main 145870 (above) is how the step reaches every op: lifted, its jr t9 runs on through
+# the table. Not the allocator (it writes there in battle, the interpreter freed).
+mod003 0x3ecee0
+mod003 0x3eca40
+mod003 0x3b2668
+mod003 0x3b2410
+mod003 0x3b25a0
+mod003 0x3b2690
+mod003 0x3b24d8
+mod003 0x3ece10
+mod003 0x3b1f80
+mod003 0x3acf00
+mod003 0x3c0b74
+mod001 0x2bfd80
+mod003 0x466c10
+mod003 0x3b1b20

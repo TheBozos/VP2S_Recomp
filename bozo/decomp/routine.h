@@ -58,6 +58,8 @@ struct Call {
     uint32_t resumedAt=0;
     // Set when the routine returned early because guest code it called left (the thread goes on at ctx->pc).
     mutable bool left=false;
+    // ra when the routine was entered (a tail jump there is a return).
+    uint32_t entryRa=ctx?ctx->r[31].uw[0]:0;
 
     // Registers as the generated code sees them: 64-bit doubleword, low word (a 32-bit result is sign-extended).
     uint64_t &d(int r)const{return ctx->r[r].ud[0];}
@@ -132,8 +134,12 @@ struct Call {
     // this-adjusting thunk's jump to its method. Through the call table, so a decompiled target runs as such. It ends the
     // routine as the original's tail does (a return to ra, or a stop or leave inside), so the context is left as it
     // sets it.
+    // A jump through a register that is not a return (bozo_jump): true when the engine took it over (outside an
+    // out-call it stops the thread; the dispatcher runs on from the target), the routine then done.
+    bool jump(uint32_t target)const{return bozo_jump(ram,ctx,rt,target);}
+    // A target still recompiled, entered with a moved record's address, gets the records back as a guest call does.
     void runOn(uint32_t target)const{
-        bozo_call_indirect(ram,ctx,rt,target);
+        {const moved::GuestCallScope scope(rt,ctx,target);bozo_call_indirect(ram,ctx,rt,target);}
         left=true;
     }
     // A port's native instruction site inside the original (bozo_native_instruction): true when the port replaced it.

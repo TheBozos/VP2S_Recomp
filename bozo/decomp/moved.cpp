@@ -21,16 +21,22 @@ namespace vp2s::decomp::moved {
 namespace {
 
 // Each record's block id in the game-data table (blockWithId) and its native storage.
-constexpr uint32_t kIds[kMax]={kStoryBlock,4,5,1,kRosterBlock,0,0};
+constexpr uint32_t kIds[kMax]={kStoryBlock,4,5,1,kRosterBlock,0,0,0};
 // A record at a fixed address (no block id): its home and size. The file table is filled at boot by 11ec40 (decompiled:
 // it writes the native copy once taken) and patched by the language code (guestBytes).
 struct Fixed{uint32_t home,size;};
-constexpr Fixed kFixed[kMax]={{},{},{},{},{},{0x1ca63c,0x9000},{0x48e1d0,0xf0}};
+constexpr Fixed kFixed[kMax]={{},{},{},{},{},{0x1ca63c,0x9000},{0x48e1d0,0xf0},{}};
 // An overlay's record (in its .bss): there while the overlay is resident (its word `guardWord` at `guardAt`) and set up
 // (the word at `anchorAt` holds the record's home). Another overlay loaded over it (the battle cores mod027 / mod028
 // over mod003) makes the guest bytes that overlay's: the record is let go then, never written back.
 struct Bound{uint32_t guardAt,guardWord,anchorAt;};
-constexpr Bound kBound[kMax]={{},{},{},{},{},{},{0x48dfa0,0x27bdfff0u,0x48e048}};
+constexpr Bound kBound[kMax]={{},{},{},{},{},{},{0x48dfa0,0x27bdfff0u,0x48e048},{}};
+// A heap record: the object a kept pointer (the word at `anchorAt`, itself perhaps in a moved record) points at, to its
+// heap chunk's end (blockSize). Taken while the pointer holds it; let go, never written back, when the pointer changes
+// or the chunk's header does (the game freed it: the bytes there are the allocator's or a new object's), or when a
+// disc read or a copy / fill lands on it (overwritten). The field map object: the field manager's +8.
+struct Heap{uint32_t anchorAt;};
+constexpr Heap kHeap[kMax]={{},{},{},{},{},{},{},{0x48e1d8}};
 uint32_t g_fixedSize=0;   // VP2S_DECOMP_FIXED_RANGE's size (a debug switch)
 std::vector<uint8_t> g_storage[kMax];
 bool g_on=false;
@@ -64,8 +70,18 @@ void take(Runtime *rt,unsigned i,uint32_t block){
     refresh();
 }
 uint32_t guestWord(Runtime *rt,uint32_t at){uint32_t v=0;if(const uint8_t *p=host(rt,at,4))std::memcpy(&v,p,4);return v;}
+// A word as the game sees it: from a moved record's native copy when it lies in one.
+uint32_t gameWord(Runtime *rt,uint32_t at){uint32_t v=0;if(const uint8_t *p=within(at,4))std::memcpy(&v,p,4);else v=guestWord(rt,at);return v;}
+uint32_t g_heapSize[kMax];   // a heap record's chunk size when taken (its header's first word)
+uint32_t chunkWord(Runtime *rt,uint32_t home,uint32_t size){
+    // The chunk header blockSize found (size with the header at its first word): back = chunk size - record size.
+    for(uint32_t back=0x20;back<=0x60;back+=0x10)if(guestWord(rt,home-back)==size+back)return size+back;
+    return 0;
+}
 // Whether an overlay's record is in place in guest RAM (always for the others).
 bool resident(Runtime *rt,unsigned i,uint32_t home){
+    if(kHeap[i].anchorAt)
+        return (gameWord(rt,kHeap[i].anchorAt)&0x1fffffff)==home && chunkWord(rt,home,g_records[i].size)==g_heapSize[i];
     const Bound &b=kBound[i];
     return !b.guardAt || (guestWord(rt,b.guardAt)==b.guardWord && (guestWord(rt,b.anchorAt)&0x1fffffff)==home);
 }
@@ -74,6 +90,10 @@ uint64_t g_letGo=0;
 bool gone(Runtime *rt,unsigned i){
     Record &r=g_records[i];
     if(!r.home || resident(rt,i,r.home))return false;
+    // A heap record whose chunk is still the one taken (its pointer went away, the object did not: the field manager
+    // holding it was let go): written back first. A changed chunk (freed, or another object there) is dropped.
+    if(kHeap[i].anchorAt && chunkWord(rt,r.home,r.size)==g_heapSize[i])
+        if(uint8_t *guest=host(rt,r.home,r.size))std::memcpy(guest,r.bytes,r.size);
     r.home=0;++g_letGo;refresh();return true;
 }
 void putBack(Runtime *rt,unsigned i){
@@ -186,6 +206,15 @@ void frame(Runtime *rt){
                 if(e && *e=='-')r.second=uint32_t(std::strtoul(e+1,nullptr,16));}return r;}();
         if(kFixed[i].home && part.second>part.first){block=part.first;g_fixedSize=part.second-part.first;}
         Record &r=g_records[i];
+        if(kHeap[i].anchorAt){   // a heap record: taken while the kept pointer holds it
+            gone(rt,i);
+            const uint32_t object=gameWord(rt,kHeap[i].anchorAt)&0x1fffffff;
+            if(!r.home && object>=0x100000 && object<0x2000000 && blockSize(rt,object)){
+                take(rt,i,object);g_heapSize[i]=chunkWord(rt,object,r.size);
+                if(!g_heapSize[i]){r.home=0;refresh();}
+            }
+            continue;
+        }
         if(kBound[i].guardAt){   // an overlay's record: taken while its overlay is resident and set up
             gone(rt,i);
             if(!r.home && resident(rt,i,block))take(rt,i,block);
@@ -201,7 +230,7 @@ void overwritten(Runtime *rt,uint32_t address,uint32_t n){
     const uint32_t a=address&0x1fffffff;
     for(unsigned i=0;i<kMax;++i){
         Record &r=g_records[i];
-        if(kBound[i].guardAt && r.home && a<r.home+r.size && a+n>r.home){r.home=0;++g_letGo;refresh();}
+        if((kBound[i].guardAt || kHeap[i].anchorAt) && r.home && a<r.home+r.size && a+n>r.home){r.home=0;++g_letGo;refresh();}
     }
 }
 

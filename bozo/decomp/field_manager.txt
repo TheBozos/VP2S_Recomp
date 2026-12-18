@@ -476,3 +476,27 @@ mod003 0x3d55f0
 mod003 0x3d6140
 mod003 0x3d5670
 main 0x1013d0
+# The field map object (the manager's +8, heap 0x58c560, 0xe0 bytes): the access watch over New Game, map79, b18,
+# warp13, m277 (/d/BozoScratch/VP2S/watch_scenes.sh). strncpy (main 134d18) writes its name through a guest-call scope.
+mod001 0x1fd110
+mod001 0x246760
+mod001 0x2b7c20
+mod001 0x2bef20
+mod001 0x2bf2e0
+mod003 0x421310
+mod003 0x4222e0
+main 0x101f20
+mod003 0x4288e0
+mod001 0x29c8f0
+mod003 0x4218b0
+mod003 0x428790
+mod001 0x2bffe0
+mod003 0x43bd60
+mod003 0x42fda0
+mod003 0x4216b0
+mod001 0x267120
+mod001 0x2bfa90
+mod003 0x421780
+main 0x120480
+# Entered with the map object's +14 and runs across frames (a guest call there kept every record in guest RAM).
+mod003 0x42a940

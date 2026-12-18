@@ -33,18 +33,33 @@ def sources(generated, decomp):
     return paths
 
 
+_BODIES = {}
+
+
+def _index(paths):
+    """Every generated body by address, read once: (path, text, start, header start)."""
+    key = tuple(paths)
+    if key not in _BODIES:
+        index = {}
+        for path in paths:
+            text = path.read_text(errors='replace')
+            head = -1
+            heads = [h.start() for h in HEAD.finditer(text)]
+            k = 0
+            for m in re.finditer(r'^static void body_0x([0-9a-f]+)\(', text, re.M):
+                while k < len(heads) and heads[k] < m.start():
+                    head = heads[k]
+                    k += 1
+                index.setdefault(int(m[1], 16), []).append((path, text, m.start(), head))
+        _BODIES[key] = index
+    return _BODIES[key]
+
+
 def generated_body(paths, address):
-    pattern = re.compile(rf'^static void body_0x{address:x}\(', re.M)
-    for path in paths:
-        text = path.read_text(errors='replace')
-        m = pattern.search(text)
-        if not m:
-            continue
-        heads = [h.start() for h in HEAD.finditer(text, 0, m.start())]
-        head = heads[-1] if heads else -1
-        rng = re.match(r'// [A-Za-z]\w*?_[0-9a-f]{8} \[0x([0-9a-f]+), 0x([0-9a-f]+)\)', text[head:])
-        end = text.find('\n}\n', m.start())
-        yield path, text[m.start():end], (int(rng[1], 16), int(rng[2], 16)) if rng else None
+    for path, text, start, head in _index(paths).get(address, []):
+        rng = re.match(r'// [A-Za-z]\w*?_[0-9a-f]{8} \[0x([0-9a-f]+), 0x([0-9a-f]+)\)', text[head:]) if head >= 0 else None
+        end = text.find('\n}\n', start)
+        yield path, text[start:end], (int(rng[1], 16), int(rng[2], 16)) if rng else None
 
 
 def expected_sites(body, span, direct, read_word=None):

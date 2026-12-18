@@ -10958,7 +10958,7 @@ constexpr vp2s::decomp::Site kSites_37e9c0[]={
     {0x37eba0,0x3c5080,true},
     {0x37ebb0,0x3efe80,true},
     {0x37ebc8,0x3833e0,true},
-    {0x37ebdc,0x4216b0,true},
+    {0x37ebdc,0x4216b0},
     {0x37ebf0,0x43ae50,true},
     {0x37ec0c,0x100ab0},
     {0x37ec1c,0x25bf30},
@@ -11134,7 +11134,7 @@ L_37ea50:;
                     v0 = lw(0x48e048);   // the field manager
                     a0 = lw(u32(v0) + 8);
                     a1 = 0;
-                    if(call.direct(0x4216b0,0x37ebdc))return;
+                    if(call.guest(0x4216b0,0x37ebdc))return;
                 L_37ebdc:;
                     at = 0x490000;
                     v0 = lw(0x48e048);   // the field manager

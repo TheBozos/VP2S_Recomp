@@ -603,6 +603,23 @@ Three lessons, each a bug found here:
   the lifter puts a routine whose address the list holds twice into `namespace lifted_<module>`. The sites check takes a
   loop back to a routine's entry as resuming from the top.
 
+#### The field map object: the first heap record (2026-12-18)
+
+The field manager's +8 (heap 0x58c560, 0xe0 bytes, the same address in every field scene) is the eighth moved record
+and the first on the heap. `kHeap` in moved.cpp: the record is the object a kept pointer holds (the word at 0x48e1d8,
+read through the field manager's native copy), to its heap chunk's end. It is taken while the pointer holds it and the
+chunk header is the one it was taken with. When the pointer goes away but the chunk does not (the battle core replaced
+mod003 and the field manager was let go), it is written back first; a changed chunk (freed, or a new object there) or a
+disc read / copy / fill over it drops it.
+
+Its readers: 21 routines from range watches over New Game, map79, b18, warp13 and m277
+(/d/BozoScratch/VP2S/watch_scenes.sh, then watch_list.py turns the report into list lines), several of them mod001
+engine routines (1fd110, 246760, 2b7c20, 2bef20 / 2bf2e0 / 2bfa90 / 2bffe0). strncpy (main 134d18) writes its name and
+runs in a guest-call scope like the other libraries. One more, 42a940, never touches the record but is entered with its
++14 and runs across frames: as a guest call it kept every record in guest RAM for 1500 of 1501 frames (the summary's
+"frames ended inside a guest call" line is the check for that). The sites check now indexes the generated files once
+(it read them all per routine: 15 minutes at 930 routines, now 4 s).
+
 #### Step 5: the event script ops (2026-12-17)
 
 The op table (0x48e2c0) is built at run time: 254 ops of 12 bytes, PS2 member-function pointers {delta 0, -1,

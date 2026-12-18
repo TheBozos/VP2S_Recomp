@@ -1,3 +1,4 @@
+#include "decomp/guest_bytes.h"
 #include "native_warp.h"
 #include "decomp/field.h"
 #include "decomp/script.h"
@@ -109,7 +110,7 @@ std::vector<uint32_t> joinInstructions(uint32_t id,uint32_t var0,uint32_t var1){
 std::optional<bool> joinEinherjarNow(R5900Context *c,Runtime *rt,uint32_t id){
     if(id<30 || id>69)throw std::runtime_error(std::format("einherjar join: id {} outside 30..69",id));
     if(!c || !rt)throw std::runtime_error("native einherjar join has no CPU record");
-    const auto word=[&](uint32_t at){const auto *p=rt->memory.hostPointer(at,4);uint32_t v=0;if(p)std::memcpy(&v,p,4);return v;};
+    const auto word=[&](uint32_t at){const auto *p=vp2s::guestBytes(rt,at,4);uint32_t v=0;if(p)std::memcpy(&v,p,4);return v;};
     // mod003 resident (field mode): both functions compiled and their prologues in RAM (addiu sp, sp, -0x50 / -0x70).
     if(!rt->functions.generated(0x3c1d20) || !rt->functions.generated(0x3b5d50) || word(0x3c1d20)!=0x27bdffb0u || word(0x3b5d50)!=0x27bdff90u)
         return std::nullopt;
@@ -139,7 +140,7 @@ namespace {
 // The zone teleport (native_warp.h): at a step of the map interpreter (field manager +28).
 void moveLeaderToZone(R5900Context *c,Runtime *rt,int32_t id){
     auto &m=rt->memory;
-    const auto word=[&](uint32_t at){const auto *p=m.hostPointer(at,4);if(!p)throw std::runtime_error("native zone teleport outside RAM");uint32_t v;std::memcpy(&v,p,4);return v;};
+    const auto word=[&](uint32_t at){const auto *p=vp2s::guestBytes(rt,at,4);if(!p)throw std::runtime_error("native zone teleport outside RAM");uint32_t v;std::memcpy(&v,p,4);return v;};
     const auto real=[&](uint32_t at){const uint32_t v=word(at);float f;std::memcpy(&f,&v,4);return f;};
     const uint32_t manager=word(decomp::FieldManager::kPointer);
     if(!manager || word(manager+decomp::FieldManager::kInterpreter)!=c->r[16].uw[0])return;   // another interpreter: wait for the map's own
@@ -148,7 +149,7 @@ void moveLeaderToZone(R5900Context *c,Runtime *rt,int32_t id){
     std::string seen;uint32_t zone=0;
     for(uint32_t z=word(ring+8),n=0;z!=ring;z=word(z+8)){
         if(++n>4096 || !z)throw std::runtime_error("native zone teleport: the zone ring does not close");
-        const int32_t zid=int32_t(word(z+0x18));const auto *kind=m.hostPointer(z+0x90,1);
+        const int32_t zid=int32_t(word(z+0x18));const auto *kind=vp2s::guestBytes(rt,z+0x90,1);
         seen+=std::format(" {}(kind {:x}, class {:x}{})",zid,kind?*kind:0,word(z),(word(z+0x1c)&2)?"":", off");
         if(zid==id && !zone)zone=z;
     }
@@ -158,18 +159,18 @@ void moveLeaderToZone(R5900Context *c,Runtime *rt,int32_t id){
     // is the floor the zone stands on (a clamp to the range's top dropped her above the floor, out of the map).
     const float x=real(zone+0x20),y=real(zone+0x24),z=real(zone+0x28);
     const float ly=y;
-    for(auto [at,v]:{std::pair{leader+0xa0,x},{leader+0xa4,ly},{leader+0xa8,z}}){auto *p=m.hostPointer(at,4);std::memcpy(p,&v,4);}
+    for(auto [at,v]:{std::pair{leader+0xa0,x},{leader+0xa4,ly},{leader+0xa8,z}}){auto *p=vp2s::guestBytes(rt,at,4);std::memcpy(p,&v,4);}
     std::fprintf(stderr,"[vp2s:zone] leader %x moved into zone %d (kind %x, target %u) at (%.0f,%.0f,%.0f)\n",
-        leader,id,*m.hostPointer(zone+0x90,1),word(zone+0x34),x,ly,z);
+        leader,id,*vp2s::guestBytes(rt,zone+0x90,1),word(zone+0x34),x,ly,z);
 }
 void moveLeaderTo(R5900Context *c,Runtime *rt,const std::array<float,3> &to){
     auto &m=rt->memory;
-    const auto word=[&](uint32_t at){const auto *p=m.hostPointer(at,4);if(!p)throw std::runtime_error("native move outside RAM");uint32_t v;std::memcpy(&v,p,4);return v;};
+    const auto word=[&](uint32_t at){const auto *p=vp2s::guestBytes(rt,at,4);if(!p)throw std::runtime_error("native move outside RAM");uint32_t v;std::memcpy(&v,p,4);return v;};
     const uint32_t manager=word(decomp::FieldManager::kPointer);
     if(!manager || word(manager+decomp::FieldManager::kInterpreter)!=c->r[16].uw[0])return;   // the map interpreter's step only
     const uint32_t leader=word(manager+decomp::FieldManager::kLeader);if(!leader)throw std::runtime_error("native move: the field has no leader");
     {std::lock_guard lock(requests);movePending.reset();}
-    for(unsigned i=0;i<3;++i)std::memcpy(m.hostPointer(leader+0xa0+4*i,4),&to[i],4);
+    for(unsigned i=0;i<3;++i)std::memcpy(vp2s::guestBytes(rt,leader+0xa0+4*i,4),&to[i],4);
     std::fprintf(stderr,"[vp2s:move] leader %x moved to (%.0f,%.0f,%.0f)\n",leader,to[0],to[1],to[2]);
 }
 }
@@ -190,22 +191,22 @@ std::optional<bool> nativeWarpInstruction(R5900Context *c,Runtime *rt,uint32_t p
     if(pc!=0x3ee288)return std::nullopt;
     // Diagnostic: VP2S_BOZO_TRACE_SCRIPT_OP=HEX prints every instruction of that op any interpreter fetches (100: all ops).
     static const int traced=[]{const char *v=VP2S_ENV("VP2S_BOZO_TRACE_SCRIPT_OP");return v?int(std::strtol(v,nullptr,16)):-1;}();
-    if(traced>=0 && rt)if(const auto *word=rt->memory.hostPointer(c->r[5].uw[0],4)){
+    if(traced>=0 && rt)if(const auto *word=vp2s::guestBytes(rt,c->r[5].uw[0],4)){
         uint32_t w;std::memcpy(&w,word,4);
         if(int((w>>8)&0xff)==traced || traced==0x100){   // 100: every op
             std::string args;const unsigned count=w&0xff;
-            for(unsigned i=0;i<count && i<8;++i)if(const auto *p=rt->memory.hostPointer(c->r[5].uw[0]+4+4*i,4)){uint32_t a;std::memcpy(&a,p,4);args+=std::format(" {:08x}",a);}
-            uint32_t type=0;if(const auto *p=rt->memory.hostPointer(c->r[16].uw[0],4))std::memcpy(&type,p,4);
+            for(unsigned i=0;i<count && i<8;++i)if(const auto *p=vp2s::guestBytes(rt,c->r[5].uw[0]+4+4*i,4)){uint32_t a;std::memcpy(&a,p,4);args+=std::format(" {:08x}",a);}
+            uint32_t type=0;if(const auto *p=vp2s::guestBytes(rt,c->r[16].uw[0],4))std::memcpy(&type,p,4);
             auto *d=vp2s::nativeCast<bozo::ee::Dispatcher>(rt->services);
             std::fprintf(stderr,"[vp2s:script] vblank %llu interpreter %x (class %x) op %x at %x:%s\n",d?(unsigned long long)d->kernel().vblankCount():0ull,
                          c->r[16].uw[0],type,unsigned((w>>8)&0xff),c->r[5].uw[0],args.c_str());
         }
     }
-    if(c->r[5].uw[0]==kSnippet+4*snippetWords)if(auto *resume=rt->memory.hostPointer(kSnippet+4*snippetWords,8)){
+    if(c->r[5].uw[0]==kSnippet+4*snippetWords)if(auto *resume=vp2s::guestBytes(rt,kSnippet+4*snippetWords,8)){
         uint32_t tag,resumePc;std::memcpy(&tag,resume,4);std::memcpy(&resumePc,resume+4,4);
         if(tag==kResumeTag){
             // The battle handler advanced the injected pc and yielded; resume the script.
-            auto *fields=rt->memory.hostPointer(c->r[16].uw[0],0x608);if(!fields)throw std::runtime_error("native battle outside owned RAM");
+            auto *fields=vp2s::guestBytes(rt,c->r[16].uw[0],0x608);if(!fields)throw std::runtime_error("native battle outside owned RAM");
             uint32_t blob;std::memcpy(&blob,fields+0x600,4);
             const uint32_t at=blob+0x20+4*resumePc,args=at+4,cleared=0;
             std::memcpy(fields+0x18,&resumePc,4);std::memcpy(fields+0x604,&args,4);c->r[5].uw[0]=at;std::memcpy(resume,&cleared,4);
@@ -218,11 +219,11 @@ std::optional<bool> nativeWarpInstruction(R5900Context *c,Runtime *rt,uint32_t p
     if(!joinPending.empty()){
         // The map interpreter only (field manager +28), so a join armed in the camp menu runs once the field steps again.
         const uint32_t object=c->r[16].uw[0],at=c->r[5].uw[0];uint32_t manager=0,mapInterpreter=0;
-        if(const auto *p=rt->memory.hostPointer(0x48e048,4))std::memcpy(&manager,p,4);
-        if(manager)if(const auto *p=rt->memory.hostPointer(manager+0x28,4))std::memcpy(&mapInterpreter,p,4);
+        if(const auto *p=vp2s::guestBytes(rt,0x48e048,4))std::memcpy(&manager,p,4);
+        if(manager)if(const auto *p=vp2s::guestBytes(rt,manager+0x28,4))std::memcpy(&mapInterpreter,p,4);
         // Not while it still runs an injected snippet (one join at a time; the next waits for the resumed script).
         if(manager && mapInterpreter==object && (at<kSnippet || at>=kSnippet+0x100)){
-            auto *snippet=rt->memory.hostPointer(kSnippet,0x100);auto *fields=rt->memory.hostPointer(object,0x608);
+            auto *snippet=vp2s::guestBytes(rt,kSnippet,0x100);auto *fields=vp2s::guestBytes(rt,object,0x608);
             if(!snippet || !fields)throw std::runtime_error("native join outside owned RAM");
             uint32_t args,scriptPc,blob,var0,var1;std::memcpy(&args,fields+0x604,4);std::memcpy(&scriptPc,fields+0x18,4);std::memcpy(&blob,fields+0x600,4);
             std::memcpy(&var0,fields+0x428,4);std::memcpy(&var1,fields+0x42c,4);
@@ -241,7 +242,7 @@ std::optional<bool> nativeWarpInstruction(R5900Context *c,Runtime *rt,uint32_t p
     }
     if(battlePending){
         const uint32_t object=c->r[16].uw[0],at=c->r[5].uw[0];
-        auto *snippet=rt->memory.hostPointer(kSnippet,40);auto *fields=rt->memory.hostPointer(object,0x608);
+        auto *snippet=vp2s::guestBytes(rt,kSnippet,40);auto *fields=vp2s::guestBytes(rt,object,0x608);
         if(!snippet || !fields)throw std::runtime_error("native battle outside owned RAM");
         uint32_t args,scriptPc,blob;std::memcpy(&args,fields+0x604,4);std::memcpy(&scriptPc,fields+0x18,4);std::memcpy(&blob,fields+0x600,4);
         if(args!=at+4 || at!=blob+0x20+4*scriptPc)throw std::runtime_error("native battle: interpreter fetch escaped step 3ee150's layout");
@@ -259,7 +260,7 @@ std::optional<bool> nativeWarpInstruction(R5900Context *c,Runtime *rt,uint32_t p
     }
     if(!pending)return false;
     const uint32_t object=c->r[16].uw[0],at=c->r[5].uw[0];
-    auto *snippet=rt->memory.hostPointer(kSnippet,32);auto *fields=rt->memory.hostPointer(object,0x608);
+    auto *snippet=vp2s::guestBytes(rt,kSnippet,32);auto *fields=vp2s::guestBytes(rt,object,0x608);
     if(!snippet || !fields)throw std::runtime_error("native warp outside owned RAM");
     uint32_t args,scriptPc;std::memcpy(&args,fields+0x604,4);std::memcpy(&scriptPc,fields+0x18,4);
     if(args!=at+4)throw std::runtime_error("native warp: interpreter fetch escaped step 3ee150's layout");

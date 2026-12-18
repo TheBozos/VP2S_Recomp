@@ -12,7 +12,7 @@ namespace vp2s {
 namespace {
 template<class T>T value(Runtime *rt,uint32_t at){
     if(!rt || at<0x100000 || at>0x2000000-sizeof(T))throw std::runtime_error("native screen rectangle outside EE RAM");
-    T v;std::memcpy(&v,rt->memory.hostPointer(at,sizeof(T)),sizeof(T));return v;
+    T v;std::memcpy(&v,vp2s::guestBytes(rt,at,sizeof(T)),sizeof(T));return v;
 }
 }
 // Flag byte +0xf5 of class 0x161230: the constructor (3d4b90) writes bits 0..4 only.
@@ -132,7 +132,7 @@ NativeScreenRect NativeScreenRects::beginFade(Runtime *rt,uint32_t stack,uint32_
         if(uint64_t(base)+0x40!=begin || uint64_t(begin)+384!=end || uint64_t(end)+16>uint64_t(base)+uint64_t(value<uint32_t>(rt,buffer+16))*8)
             throw std::runtime_error(std::format("native circle fade writer has additional/unowned content (base {:x} begin {:x} end {:x} qwords {:x})",
                 base,begin,end,value<uint32_t>(rt,buffer+16)));
-        auto trig=nativeTrigCoefficients(rt);std::memcpy(&trig.halfPi,rt->memory.hostPointer(0x35da9c,4),4);   // 214210's own pi/2
+        auto trig=nativeTrigCoefficients(rt);std::memcpy(&trig.halfPi,vp2s::guestBytes(rt,0x35da9c,4),4);   // 214210's own pi/2
         NativeScreenRect rect{.object=object,.colour=in.inner,.depth=in.depth,.fan=true,.fanVertices=nativeFadeCircle(in,trig),.context2=true};
         calls.emplace(stack,Lease{rect,buffer,begin,end});return rect;
     }

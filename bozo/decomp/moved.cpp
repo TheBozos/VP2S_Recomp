@@ -21,11 +21,16 @@ namespace vp2s::decomp::moved {
 namespace {
 
 // Each record's block id in the game-data table (blockWithId) and its native storage.
-constexpr uint32_t kIds[kMax]={kStoryBlock,4,5,1,kRosterBlock,0};
+constexpr uint32_t kIds[kMax]={kStoryBlock,4,5,1,kRosterBlock,0,0};
 // A record at a fixed address (no block id): its home and size. The file table is filled at boot by 11ec40 (decompiled:
 // it writes the native copy once taken) and patched by the language code (guestBytes).
 struct Fixed{uint32_t home,size;};
-constexpr Fixed kFixed[kMax]={{},{},{},{},{},{0x1ca63c,0x9000}};
+constexpr Fixed kFixed[kMax]={{},{},{},{},{},{0x1ca63c,0x9000},{0x48e1d0,0xf0}};
+// An overlay's record (in its .bss): there while the overlay is resident (its word `guardWord` at `guardAt`) and set up
+// (the word at `anchorAt` holds the record's home). Another overlay loaded over it (the battle cores mod027 / mod028
+// over mod003) makes the guest bytes that overlay's: the record is let go then, never written back.
+struct Bound{uint32_t guardAt,guardWord,anchorAt;};
+constexpr Bound kBound[kMax]={{},{},{},{},{},{},{0x48dfa0,0x27bdfff0u,0x48e048}};
 uint32_t g_fixedSize=0;   // VP2S_DECOMP_FIXED_RANGE's size (a debug switch)
 std::vector<uint8_t> g_storage[kMax];
 bool g_on=false;
@@ -58,12 +63,25 @@ void take(Runtime *rt,unsigned i,uint32_t block){
     std::memset(guest,kPoison,size);
     refresh();
 }
+uint32_t guestWord(Runtime *rt,uint32_t at){uint32_t v=0;if(const uint8_t *p=host(rt,at,4))std::memcpy(&v,p,4);return v;}
+// Whether an overlay's record is in place in guest RAM (always for the others).
+bool resident(Runtime *rt,unsigned i,uint32_t home){
+    const Bound &b=kBound[i];
+    return !b.guardAt || (guestWord(rt,b.guardAt)==b.guardWord && (guestWord(rt,b.anchorAt)&0x1fffffff)==home);
+}
+uint64_t g_letGo=0;
+// An overlay's record whose overlay is gone: dropped (the guest bytes are the new overlay's).
+bool gone(Runtime *rt,unsigned i){
+    Record &r=g_records[i];
+    if(!r.home || resident(rt,i,r.home))return false;
+    r.home=0;++g_letGo;refresh();return true;
+}
 void putBack(Runtime *rt,unsigned i){
-    Record &r=g_records[i];if(!r.home)return;
+    Record &r=g_records[i];if(!r.home || gone(rt,i))return;
     if(uint8_t *guest=host(rt,r.home,r.size))std::memcpy(guest,r.bytes,r.size);
 }
 void takeBack(Runtime *rt,unsigned i){
-    Record &r=g_records[i];if(!r.home)return;
+    Record &r=g_records[i];if(!r.home || gone(rt,i))return;
     if(uint8_t *guest=host(rt,r.home,r.size)){std::memcpy(r.bytes,guest,r.size);std::memset(guest,kPoison,r.size);}
 }
 
@@ -71,6 +89,7 @@ void summary(){
     if(g_on){
         std::fprintf(stderr,"[vp2s:decomp] moved records at exit: scope depth %d, %u takes, %llu library copies (%llu bytes) native;",
             g_depth,g_takes,(unsigned long long)g_libraryCalls,(unsigned long long)g_libraryBytes);
+        std::fprintf(stderr," %llu overlay records let go;",(unsigned long long)g_letGo);
         for(unsigned i=0;i<kMax;++i)std::fprintf(stderr," %s %06x(%06x)",g_records[i].name,g_records[i].home,g_suspended[i]);
         std::fprintf(stderr,"\n");
     }
@@ -167,8 +186,22 @@ void frame(Runtime *rt){
                 if(e && *e=='-')r.second=uint32_t(std::strtoul(e+1,nullptr,16));}return r;}();
         if(kFixed[i].home && part.second>part.first){block=part.first;g_fixedSize=part.second-part.first;}
         Record &r=g_records[i];
+        if(kBound[i].guardAt){   // an overlay's record: taken while its overlay is resident and set up
+            gone(rt,i);
+            if(!r.home && resident(rt,i,block))take(rt,i,block);
+            continue;
+        }
         if(!block){if(r.home){r.home=0;refresh();}continue;}   // the game let it go
         if(block!=r.home)take(rt,i,block);                    // a new record (boot, or the game made another)
+    }
+}
+
+void overwritten(Runtime *rt,uint32_t address,uint32_t n){
+    if(!g_any || !n)return;
+    const uint32_t a=address&0x1fffffff;
+    for(unsigned i=0;i<kMax;++i){
+        Record &r=g_records[i];
+        if(kBound[i].guardAt && r.home && a<r.home+r.size && a+n>r.home){r.home=0;++g_letGo;refresh();}
     }
 }
 

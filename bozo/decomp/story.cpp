@@ -599,7 +599,7 @@ namespace {
 constexpr uint32_t kSoundPlayer=0x35ddb0,kSoundVolume=0x2822,kPartyFlags=0x48e048,kPadState=0x48e04c;
 constexpr uint32_t kSoundCalls[3]={0x3ef348,0x3ef350,0x3ef35c};
 constexpr vp2s::decomp::Site kSoundSites[]={
-    {0x3ef348,0x10d0f0},{0x3ef350,0x1010a0},{0x3ef35c,0x1012b0},{0x3ef3ac,0},{0x3ef3d4,0x3ef9f0,true},
+    {0x3ef348,0x10d0f0},{0x3ef350,0x1010a0},{0x3ef35c,0x1012b0},{0x3ef3ac,0},{0x3ef3d4,0x3ef9f0},
     {0x3ef428,0},{0x3ef494,0x111430},{0x3ef4c4,0x110da0},{0x3ef4e0,0},{0x3ef54c,0x111430},{0x3ef57c,0x111430},
 };
 }
@@ -707,7 +707,7 @@ stopped:
     R(5)=Call::sx32(W(29)+0x3c);
     R(6)=Call::sx32(W(29)+0x38);
     R(7)=Call::sx32(W(29)+0x34);
-    if(call.direct(0x3ef9f0,0x3ef3d4))return;   // the choice
+    if(call.guest(0x3ef9f0,0x3ef3d4))return;   // the choice
 picked:
     if(R(2)==0){R(2)=Call::sx32(0xfffffffeu);goto done;}
     R(3)=lw(W(29)+0x3c);

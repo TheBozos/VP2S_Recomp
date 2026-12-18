@@ -2666,7 +2666,7 @@ VP2S_RESUMABLE(0x3abfe0,"mod028::fn_3abfe0",0x27bdfee0u,kSites_3abfe0)
             a1 = a1 << 32;
             a1 = static_cast<uint64_t>(s64(a1) >> 32);
             bozo::divu(ctx->hi, ctx->lo, u32(a1), u32(a0));
-            sw(0x35da00, u32(a1));   // the random seed
+            sw(u32(at) - 0x2600, u32(a1));
             at = 0x1600000;
             s4 = lw(u32(s1) + 8);
             at = 0x160fa40;
@@ -7107,7 +7107,7 @@ L_3d2ef8:;
         bozo::mult(ctx->hi, ctx->lo, u32(a1), u32(a2));
         v1 = 0x30000;
         a0 = 0x343fd;
-        v1 = 0x269ec3;
+        v1 = v0 | 0x9ec3;
         v0 = ctx->hi;
         a1 = sx32(u32(a2) >> 31);
         v0 = sx32(static_cast<uint32_t>(s32(v0) >> 1));
@@ -7705,7 +7705,7 @@ L_3d32d0:;
             v0 = 0x78780000;
             bozo::mult(ctx->hi, ctx->lo, u32(v1), u32(a1));
             a0 = sx32(u32(a1) >> 31);
-            v0 = 0x78787879;
+            v0 = v0 | 0x7879;
             v1 = ctx->hi;
             v1 = sx32(u32(v1) + u32(a1));
             v1 = sx32(static_cast<uint32_t>(s32(v1) >> 17));
@@ -7779,7 +7779,7 @@ L_3d32d0:;
         if (v1 == 0) s0 = a3;
         v0 = 0x260000;
         if (!call.native(0x3d39ec)) { s0 = sx32(u32(s0) - 0x2676); }
-        v1 = 0x269ec3;
+        v1 = v0 | 0x9ec3;
         t1 = lw(u32(s3) + 4);
         a1 = sx32(u32(s3) + 0xd6);
         v0 = sx32(u32(s3) + 0x24);
@@ -8226,7 +8226,7 @@ L_3d32d0:;
         t0 = 0x75584c;
         a1 = 0xfffffffffffd0000ull;
         t5 = ctx->hi;
-        v0 = 0x75584b;
+        v0 = a2 | 0x584b;
         a3 = 0xfffffffffffd1895ull;
         a2 = lw(u32(s2) + 0x28);
         a1 = 0x3b9c0000;
@@ -8633,7 +8633,7 @@ L_3d43a8:;
         a0 = a0 << 32;
         a0 = static_cast<uint64_t>(s64(a0) >> 32);
         bozo::divu(ctx->hi, ctx->lo, u32(a0), u32(v1));
-        sw(0x35da00, u32(a0));   // the random seed
+        sw(u32(at) - 0x2600, u32(a0));
         v1 = ctx->hi;
         bozo::multu(ctx->hi, ctx->lo, u32(v0), u32(v1));
         v0 = ctx->hi;
@@ -9553,11 +9553,11 @@ constexpr vp2s::decomp::Site kSites_378fd0[]={
     {0x3791e0,0x2151d0},
     {0x379224,0x215640},
     {0x37945c,0},
-    {0x379538,0x378a90,true},
+    {0x379538,0x378a90},
     {0x37955c,0x215640},
     {0x379578,0x216730},
     {0x3795e8,0x410df0,true},
-    {0x379640,0x379fc0,true},
+    {0x379640,0x379fc0},
     {0x37976c,0x379da0,true},
     {0x379790,0x379da0,true},
     {0x37981c,0},
@@ -9926,7 +9926,7 @@ L_3790f8:;
             a1 = lw(u32(s3));
             a0 = s3;
             a2 = 0;
-            if(call.direct(0x378a90,0x379538))return;
+            if(call.guest(0x378a90,0x379538))return;
         L_379538:;
             sw(u32(s3) + 0x164, fu[0]);
             v0 = 0x3f800000;
@@ -9996,7 +9996,7 @@ L_3790f8:;
         }
     L_379638:;
         a0 = s3;
-        if(call.direct(0x379fc0,0x379640))return;
+        if(call.guest(0x379fc0,0x379640))return;
     L_379640:;
         v0 = lw(u32(s3) + 0x70);
         v0 = v0 & 0x400;
@@ -10359,14 +10359,14 @@ constexpr vp2s::decomp::Site kSites_37af50[]={
     {0x37b014,0},
     {0x37b048,0},
     {0x37b124,0x2173d0},
-    {0x37b13c,0x3c57a0,true},
+    {0x37b13c,0x3c57a0},
     {0x37b15c,0x132c88},
     {0x37b16c,0x132e40},
     {0x37b184,0},
     {0x37b1a4,0x378730,true},
     {0x37b1cc,0x378500,true},
     {0x37b1ec,0},
-    {0x37b448,0x37a900,true},
+    {0x37b448,0x37a900},
     {0x37b480,0x383ee0,true},
 };
 }
@@ -10515,7 +10515,7 @@ VP2S_RESUMABLE(0x37af50,"mod003::fn_37af50",0x27bdff80u,kSites_37af50)
         L_37b130:;
             a0 = sx32(u32(s3) + 0x240);
             a1 = 1;
-            if(call.direct(0x3c57a0,0x37b13c))return;
+            if(call.guest(0x3c57a0,0x37b13c))return;
         L_37b13c:;
         }
     L_37b140:;
@@ -10709,7 +10709,7 @@ VP2S_RESUMABLE(0x37af50,"mod003::fn_37af50",0x27bdff80u,kSites_37af50)
         fu[12] = lwu(u32(s3) + 0x354);
         fu[13] = lwu(u32(s3) + 0x358);
         a0 = s3;
-        if(call.direct(0x37a900,0x37b448))return;
+        if(call.guest(0x37a900,0x37b448))return;
     L_37b448:;
         a1 = lw(u32(s3) + 0x320);
         a0 = 1;
@@ -10948,13 +10948,13 @@ VP2S_RESUMABLE(0x37bab0,"mod003::fn_37bab0",0x27bdffc0u,kSites_37bab0)
 
 namespace {
 constexpr vp2s::decomp::Site kSites_37e9c0[]={
-    {0x37ea50,0x3d4fe0,true},
+    {0x37ea50,0x3d4fe0},
     {0x37ea74,0},
     {0x37ea94,0},
-    {0x37eab0,0x3d4fe0,true},
-    {0x37eac4,0x3d4fe0,true},
+    {0x37eab0,0x3d4fe0},
+    {0x37eac4,0x3d4fe0},
     {0x37eb40,0x3d3480,true},
-    {0x37eb90,0x3d61f0,true},
+    {0x37eb90,0x3d61f0},
     {0x37eba0,0x3c5080,true},
     {0x37ebb0,0x3efe80,true},
     {0x37ebc8,0x3833e0,true},
@@ -10965,7 +10965,7 @@ constexpr vp2s::decomp::Site kSites_37e9c0[]={
     {0x37ec3c,0x100ab0},
     {0x37ec4c,0x25a880},
     {0x37ed38,0x21d700},
-    {0x37edf0,0x3d4fe0,true},
+    {0x37edf0,0x3d4fe0},
     {0x37ee94,0},
     {0x37eebc,0x3ed190},
     {0x37ef18,0x37df30},
@@ -11035,7 +11035,7 @@ VP2S_RESUMABLE(0x37e9c0,"mod003::fn_37e9c0",0x27bdffe0u,kSites_37e9c0)
     a0 = 0x490000;
     a0 = 0x48e048;   // the field manager
     a1 = 1;
-    if(call.direct(0x3d4fe0,0x37ea50))return;
+    if(call.guest(0x3d4fe0,0x37ea50))return;
 L_37ea50:;
     if(v0 != 0){
         a0 = lw(u32(s0) + 0x28);
@@ -11058,13 +11058,13 @@ L_37ea50:;
         a0 = 0x490000;
         a0 = 0x48e048;   // the field manager
         a1 = 0x39fa;
-        if(call.direct(0x3d4fe0,0x37eab0))return;
+        if(call.guest(0x3d4fe0,0x37eab0))return;
     L_37eab0:;
         a0 = 0x490000;
         if(v0 != 0) goto L_37ef20;
         a1 = 4;
         a0 = 0x48e048;   // the field manager
-        if(call.direct(0x3d4fe0,0x37eac4))return;
+        if(call.guest(0x3d4fe0,0x37eac4))return;
     L_37eac4:;
         if(v0 != 0){
             a0 = lbu(u32(s0) + 0x58);
@@ -11111,7 +11111,7 @@ L_37ea50:;
                     sw(u32(v0) + 0xa8, u32(v1));
                     at = 0x490000;
                     a0 = lw(0x48e048);   // the field manager
-                    if(call.direct(0x3d61f0,0x37eb90))return;
+                    if(call.guest(0x3d61f0,0x37eb90))return;
                 L_37eb90:;
                     at = 0x490000;
                     v0 = lw(0x48e048);   // the field manager
@@ -11273,7 +11273,7 @@ L_37ea50:;
         a0 = 0x490000;
         a0 = 0x48e048;   // the field manager
         a1 = 0x600;
-        if(call.direct(0x3d4fe0,0x37edf0))return;
+        if(call.guest(0x3d4fe0,0x37edf0))return;
     L_37edf0:;
         if(v0 == 0){
             v1 = lbu(u32(s0) + 0x59);
@@ -11582,7 +11582,7 @@ L_3b1ac0:;
 
 namespace {
 constexpr vp2s::decomp::Site kSites_3b27a0[]={
-    {0x3b2820,0x3d4fe0,true},
+    {0x3b2820,0x3d4fe0},
     {0x3b29ec,0},
     {0x3b29fc,0x100ab0},
     {0x3b2a10,0x3b1c60,true},
@@ -11683,7 +11683,7 @@ VP2S_RESUMABLE(0x3b27a0,"mod003::fn_3b27a0",0x27bdff30u,kSites_3b27a0)
         a0 = 0x490000;
         a0 = 0x48e048;   // the field manager
         a1 = 0x10000;
-        if(call.direct(0x3d4fe0,0x3b2820))return;
+        if(call.guest(0x3d4fe0,0x3b2820))return;
     L_3b2820:;
         if(v0 != 0){
             v1 = lbu(u32(fp) + 2);
@@ -12485,7 +12485,7 @@ constexpr vp2s::decomp::Site kSites_3c3f90[]={
     {0x3c40e8,0x10c740},
     {0x3c4128,0},
     {0x3c4164,0x100ab0},
-    {0x3c4174,0x3c63f0,true},
+    {0x3c4174,0x3c63f0},
     {0x3c4194,0},
 };
 }
@@ -12626,7 +12626,7 @@ L_3c4158:;
 L_3c4164:;
     a0 = v0;
     if(v0 != 0){
-        if(call.direct(0x3c63f0,0x3c4174))return;
+        if(call.guest(0x3c63f0,0x3c4174))return;
     L_3c4174:;
     }
     at = 0x360000;
@@ -12646,7 +12646,7 @@ L_3c4194:;
 
 namespace {
 constexpr vp2s::decomp::Site kSites_3ccc00[]={
-    {0x3ccc40,0x3d4fe0,true},
+    {0x3ccc40,0x3d4fe0},
     {0x3ccc50,0x2bedb0},
     {0x3ccc60,0},
     {0x3ccd9c,0x11f8f0},
@@ -12679,7 +12679,7 @@ VP2S_RESUMABLE(0x3ccc00,"mod003::fn_3ccc00",0x27bdffe0u,kSites_3ccc00)
         a0 = 0x490000;
         a1 = 0x158;
         a0 = 0x48e048;   // the field manager
-        if(call.direct(0x3d4fe0,0x3ccc40))return;
+        if(call.guest(0x3d4fe0,0x3ccc40))return;
     L_3ccc40:;
         if(v0 == 0) goto L_3ccc68;
     }
@@ -12842,10 +12842,10 @@ constexpr vp2s::decomp::Site kSites_3d58c0[]={
     {0x3d5d6c,0x1138d0},
     {0x3d5d94,0x29dc90},
     {0x3d5dbc,0x2098f0},
-    {0x3d5dd8,0x37ae70,true},
+    {0x3d5dd8,0x37ae70},
     {0x3d5f0c,0x29c950},
-    {0x3d5f1c,0x3d5670,true},
-    {0x3d5f34,0x3d5670,true},
+    {0x3d5f1c,0x3d5670},
+    {0x3d5f34,0x3d5670},
     {0x3d5f60,0},
     {0x3d5f74,0x100ab0},
     {0x3d5f84,0x29b480},
@@ -13261,7 +13261,7 @@ L_3d5dbc:;
         fu[12] = 0;
         a1 = sx32(u32(a0) + 0x36d);
         a2 = 0;
-        if(call.direct(0x37ae70,0x3d5dd8))return;
+        if(call.guest(0x37ae70,0x3d5dd8))return;
     }
 L_3d5dd8:;
     v1 = lw(u32(s2) + 0xc);
@@ -13345,12 +13345,12 @@ L_3d5f0c:;
     a0 = s2;
     if(s1 == 0){
         a1 = 0;
-        if(call.direct(0x3d5670,0x3d5f1c))return;
+        if(call.guest(0x3d5670,0x3d5f1c))return;
     L_3d5f1c:;
     }else{
         a1 = s0 & 0xff;
         a0 = s2;
-        if(call.direct(0x3d5670,0x3d5f34))return;
+        if(call.guest(0x3d5670,0x3d5f34))return;
     L_3d5f34:;
     }
     at = 0x360000;
@@ -13678,12 +13678,12 @@ L_3f09e0:;
 namespace {
 constexpr vp2s::decomp::Site kSites_415cd0[]={
     {0x415dc8,0},
-    {0x415e2c,0x37e970,true},
+    {0x415e2c,0x37e970},
     {0x415e40,0x37df30},
     {0x415f50,0},
     {0x415f80,0},
     {0x416028,0},
-    {0x4160b8,0x46fc10,true},
+    {0x4160b8,0x46fc10},
     {0x4160e0,0},
     {0x41616c,0},
     {0x416318,0x410df0,true},
@@ -13703,20 +13703,20 @@ constexpr vp2s::decomp::Site kSites_415cd0[]={
     {0x41672c,0x410df0,true},
     {0x416738,0x41f480,true},
     {0x416778,0},
-    {0x416848,0x3c9a90,true},
-    {0x41686c,0x412560,true},
+    {0x416848,0x3c9a90},
+    {0x41686c,0x412560},
     {0x416898,0x37f290,true},
     {0x4168a8,0x37f3a0,true},
     {0x4168b8,0x37f290,true},
     {0x4168c8,0x37f3a0,true},
     {0x4168ec,0},
     {0x416914,0},
-    {0x41695c,0x46f730,true},
-    {0x416974,0x46f730,true},
-    {0x41698c,0x46f730,true},
+    {0x41695c,0x46f730},
+    {0x416974,0x46f730},
+    {0x41698c,0x46f730},
     {0x4169b0,0x4327b0,true},
-    {0x416a98,0x3d4fd0,true},
-    {0x416ab0,0x3ecb90,true},
+    {0x416a98,0x3d4fd0},
+    {0x416ab0,0x3ecb90},
     {0x416ae0,0},
     {0x416af0,0},
     {0x416b4c,0x132c88},
@@ -13729,8 +13729,8 @@ constexpr vp2s::decomp::Site kSites_415cd0[]={
     {0x416cd8,0},
     {0x416d20,0},
     {0x416d3c,0x4327b0,true},
-    {0x416da0,0x3d4fd0,true},
-    {0x416db8,0x3ecb90,true},
+    {0x416da0,0x3d4fd0},
+    {0x416db8,0x3ecb90},
     {0x416dc8,0},
     {0x416df8,0},
     {0x416e10,0},
@@ -13883,7 +13883,7 @@ VP2S_RESUMABLE(0x415cd0,"mod003::fn_415cd0",0x27bdfc90u,kSites_415cd0)
             v0 = lw(0x48e048);   // the field manager
             s0 = lw(u32(v0) + 0x34);
             a0 = s0;
-            if(call.direct(0x37e970,0x415e2c))return;
+            if(call.guest(0x37e970,0x415e2c))return;
         L_415e2c:;
             a0 = s0;
             a2 = v0;
@@ -14033,7 +14033,7 @@ VP2S_RESUMABLE(0x415cd0,"mod003::fn_415cd0",0x27bdfc90u,kSites_415cd0)
             at = 0x490000;
             v0 = lw(0x48e048);   // the field manager
             a0 = lw(u32(v0) + 0x70);
-            if(call.direct(0x46fc10,0x4160b8))return;
+            if(call.guest(0x46fc10,0x4160b8))return;
         L_4160b8:;
             if(v0 == 0){if(call.checkpoint(32,0x415f80)){call.left=true;return;} goto L_415f80;}
             v1 = lw(u32(s4) + 0x100);
@@ -14501,7 +14501,7 @@ VP2S_RESUMABLE(0x415cd0,"mod003::fn_415cd0",0x27bdfc90u,kSites_415cd0)
                     s0 = 1;
                 }
                 a1 = s0;
-                if(call.direct(0x3c9a90,0x416848))return;
+                if(call.guest(0x3c9a90,0x416848))return;
             L_416848:;
                 if(s0 == 0) goto L_4169a0;
                 v0 = lb(u32(s1) + 0x910);
@@ -14510,7 +14510,7 @@ VP2S_RESUMABLE(0x415cd0,"mod003::fn_415cd0",0x27bdfc90u,kSites_415cd0)
                 if(at != 0){
                     fu[12] = u32(v0);
                     a0 = s1;
-                    if(call.direct(0x412560,0x41686c))return;
+                    if(call.guest(0x412560,0x41686c))return;
                 L_41686c:;
                 }else{
                     sb(u32(s1) + 0x910, 0);
@@ -14567,19 +14567,19 @@ VP2S_RESUMABLE(0x415cd0,"mod003::fn_415cd0",0x27bdfc90u,kSites_415cd0)
                         }
                         a0 = lw(u32(a0) + 0x70);
                         a2 = 0;
-                        if(call.direct(0x46f730,0x41695c))return;
+                        if(call.guest(0x46f730,0x41695c))return;
                     L_41695c:;
                         goto L_416990;
                     }
                     a0 = lw(u32(a0) + 0x70);
                     a2 = 1;
-                    if(call.direct(0x46f730,0x416974))return;
+                    if(call.guest(0x46f730,0x416974))return;
                 L_416974:;
                     goto L_416990;
                 L_416980:;
                     a0 = lw(u32(a0) + 0x70);
                     a2 = 2;
-                    if(call.direct(0x46f730,0x41698c))return;
+                    if(call.guest(0x46f730,0x41698c))return;
                 L_41698c:;
                 }
             L_416990:;
@@ -14648,14 +14648,14 @@ VP2S_RESUMABLE(0x415cd0,"mod003::fn_415cd0",0x27bdfc90u,kSites_415cd0)
         a0 = 0x490000;
         s0 = lw(u32(v0) + 0x28);
         a0 = 0x48e048;   // the field manager
-        if(call.direct(0x3d4fd0,0x416a98))return;
+        if(call.guest(0x3d4fd0,0x416a98))return;
     L_416a98:;
         a0 = s0;
         a1 = s1;
         a2 = v0;
         a3 = 0;
         t0 = 3;
-        if(call.direct(0x3ecb90,0x416ab0))return;
+        if(call.guest(0x3ecb90,0x416ab0))return;
     L_416ab0:;
         v0 = 1;
         goto L_416ea0;
@@ -14845,14 +14845,14 @@ VP2S_RESUMABLE(0x415cd0,"mod003::fn_415cd0",0x27bdfc90u,kSites_415cd0)
             a0 = 0x490000;
             s2 = lw(u32(v0) + 0x28);
             a0 = 0x48e048;   // the field manager
-            if(call.direct(0x3d4fd0,0x416da0))return;
+            if(call.guest(0x3d4fd0,0x416da0))return;
         L_416da0:;
             a0 = s2;
             a1 = s3;
             a2 = v0;
             a3 = 0;
             t0 = 3;
-            if(call.direct(0x3ecb90,0x416db8))return;
+            if(call.guest(0x3ecb90,0x416db8))return;
         L_416db8:;
             v0 = 1;
         }
@@ -14927,7 +14927,7 @@ L_416ea0:;
 
 namespace {
 constexpr vp2s::decomp::Site kSites_417a80[]={
-    {0x417aa8,0x3d4fe0,true},
+    {0x417aa8,0x3d4fe0},
     {0x417aec,0x435950,true},
     {0x417b1c,0x2173d0},
     {0x417c04,0x3ed380},
@@ -14956,7 +14956,7 @@ VP2S_RESUMABLE(0x417a80,"mod003::fn_417a80",0x27bdff80u,kSites_417a80)
     a0 = 0x490000;
     a0 = 0x48e048;   // the field manager
     a1 = 0x600;
-    if(call.direct(0x3d4fe0,0x417aa8))return;
+    if(call.guest(0x3d4fe0,0x417aa8))return;
 L_417aa8:;
     if(v0 == 0){
         a0 = lb(u32(s1) + 0x7c6);
@@ -15143,7 +15143,7 @@ L_417d68:;
 
 namespace {
 constexpr vp2s::decomp::Site kSites_4189e0[]={
-    {0x418a2c,0x3d4fe0,true},
+    {0x418a2c,0x3d4fe0},
     {0x418a68,0},
     {0x418abc,0x37f290,true},
     {0x418b04,0x37f3a0,true},
@@ -15158,9 +15158,9 @@ constexpr vp2s::decomp::Site kSites_4189e0[]={
     {0x418c40,0x37f290,true},
     {0x418c84,0x37f3a0,true},
     {0x418d04,0x46e760},
-    {0x418d18,0x3d4fe0,true},
-    {0x418d9c,0x3d4fe0,true},
-    {0x418dcc,0x3d4fe0,true},
+    {0x418d18,0x3d4fe0},
+    {0x418d9c,0x3d4fe0},
+    {0x418dcc,0x3d4fe0},
     {0x418e8c,0x3d0b90,true},
     {0x418f84,0x2bff10},
     {0x418f94,0x4441e0,true},
@@ -15171,17 +15171,17 @@ constexpr vp2s::decomp::Site kSites_4189e0[]={
     {0x419034,0x3eedf0},
     {0x419054,0},
     {0x419074,0},
-    {0x4190e4,0x3d6030,true},
+    {0x4190e4,0x3d6030},
     {0x4190fc,0},
     {0x419204,0},
     {0x419260,0},
-    {0x419284,0x3d6030,true},
+    {0x419284,0x3d6030},
     {0x419318,0x2bff10},
     {0x419328,0x387ab0,true},
     {0x419374,0x3eedf0},
     {0x419394,0},
     {0x41940c,0},
-    {0x419510,0x412560,true},
+    {0x419510,0x412560},
     {0x4195ac,0x3d0b90,true},
     {0x4195e8,0x417f50},
     {0x419628,0x417f50},
@@ -15191,7 +15191,7 @@ constexpr vp2s::decomp::Site kSites_4189e0[]={
     {0x4196f4,0x3eedf0},
     {0x419714,0},
     {0x419720,0x4120c0,true},
-    {0x419760,0x4119c0,true},
+    {0x419760,0x4119c0},
     {0x419818,0x2bff10},
     {0x419828,0x43b270,true},
     {0x4199f8,0},
@@ -15208,7 +15208,7 @@ constexpr vp2s::decomp::Site kSites_4189e0[]={
     {0x419dbc,0x43b270,true},
     {0x419e4c,0},
     {0x419ec4,0x100ab0},
-    {0x419ed4,0x38f460,true},
+    {0x419ed4,0x38f460},
     {0x419f34,0},
     {0x419f48,0x100ab0},
     {0x419f58,0x3741e0,true},
@@ -15232,16 +15232,16 @@ constexpr vp2s::decomp::Site kSites_4189e0[]={
     {0x41a4d0,0x3d0b90,true},
     {0x41a4f4,0x3ccf90,true},
     {0x41a608,0x2bff10},
-    {0x41a618,0x47d4b0,true},
+    {0x41a618,0x47d4b0},
     {0x41a638,0},
     {0x41a644,0x100ab0},
     {0x41a654,0x3741e0,true},
     {0x41a6a0,0x374400,true},
     {0x41a6d4,0x3eedf0},
     {0x41a6f4,0},
-    {0x41a728,0x3d4fe0,true},
+    {0x41a728,0x3d4fe0},
     {0x41a78c,0x411210,true},
-    {0x41a794,0x435a90,true},
+    {0x41a794,0x435a90},
     {0x41a818,0x3d0b90,true},
     {0x41a83c,0x3ccf90,true},
     {0x41a94c,0},
@@ -15257,7 +15257,7 @@ constexpr vp2s::decomp::Site kSites_4189e0[]={
     {0x41b080,0x37f3a0,true},
     {0x41b090,0x37f290,true},
     {0x41b0a0,0x37f3a0,true},
-    {0x41b150,0x412560,true},
+    {0x41b150,0x412560},
     {0x41b26c,0x3d0b90,true},
     {0x41b2a4,0x417830,true},
     {0x41b2ec,0},
@@ -15417,7 +15417,7 @@ VP2S_RESUMABLE(0x4189e0,"mod003::fn_4189e0",0x27bdfde0u,kSites_4189e0)
     sw(u32(sp) + 0x200, 0);
     sw(u32(sp) + 0x204, 0);
     sw(u32(sp) + 0x208, 0);
-    if(call.direct(0x3d4fe0,0x418a2c))return;
+    if(call.guest(0x3d4fe0,0x418a2c))return;
 L_418a2c:;
     at = 0x360000;
     if(v0 == 0){
@@ -15612,7 +15612,7 @@ L_418d04:;
     if(v0 != 0){
         a1 = 0x600;
         a0 = 0x48e048;   // the field manager
-        if(call.direct(0x3d4fe0,0x418d18))return;
+        if(call.guest(0x3d4fe0,0x418d18))return;
     L_418d18:;
         if(v0 != 0) goto L_418d80;
         v0 = lw(u32(s2) + 0x2bc);
@@ -15644,7 +15644,7 @@ L_418d80:;
     a0 = 0x48e048;   // the field manager
     s0 = lw(u32(v0) + 8);
     a1 = 0x200;
-    if(call.direct(0x3d4fe0,0x418d9c))return;
+    if(call.guest(0x3d4fe0,0x418d9c))return;
 L_418d9c:;
     v1 = lb(u32(s2) + 0x7c6);
     a0 = v0 & 0xff;
@@ -15655,7 +15655,7 @@ L_418d9c:;
         a0 = 0x490000;
         a1 = 0x400;
         a0 = 0x48e048;   // the field manager
-        if(call.direct(0x3d4fe0,0x418dcc))return;
+        if(call.guest(0x3d4fe0,0x418dcc))return;
     L_418dcc:;
         if(v0 != 0) goto L_418e00;
         v1 = lw(u32(s2) + 0x2bc);
@@ -15856,7 +15856,7 @@ L_418eb0:;
                 a1 = 0;
                 fu[14] = fu[13];
                 fu[15] = fu[13];
-                if(call.direct(0x3d6030,0x4190e4))return;
+                if(call.guest(0x3d6030,0x4190e4))return;
             L_4190e4:;
                 t9 = lw(u32(s2));
                 a0 = s2;
@@ -15961,7 +15961,7 @@ L_418eb0:;
             a1 = 0;
             fu[14] = fu[13];
             fu[15] = fu[13];
-            if(call.direct(0x3d6030,0x419284))return;
+            if(call.guest(0x3d6030,0x419284))return;
         L_419284:;
             call.load128(u32(s2) + 0x840, 2);
             at = 0x490000;
@@ -16114,7 +16114,7 @@ L_418eb0:;
                         v0 = 0x40800000;
                         fu[12] = u32(v0);
                         a0 = s2;
-                        if(call.direct(0x412560,0x419510))return;
+                        if(call.guest(0x412560,0x419510))return;
                     L_419510:;
                         v0 = lb(u32(s2) + 0x7c6);
                         v0 = sx32(u32(v0) + 1);
@@ -16270,7 +16270,7 @@ L_418eb0:;
                 sw(u32(s2) + 0x908, fu[1]);
                 if(!bozo::fcond(ctx)) goto L_41a718;
                 a0 = s2;
-                if(call.direct(0x4119c0,0x419760))return;
+                if(call.guest(0x4119c0,0x419760))return;
             L_419760:;
                 if(v0 == 0){
                     fu[1] = lwu(u32(s2) + 0x908);
@@ -16744,7 +16744,7 @@ L_418eb0:;
                 L_419ec4:;
                     a0 = v0;
                     if(v0 != 0){
-                        if(call.direct(0x38f460,0x419ed4))return;
+                        if(call.guest(0x38f460,0x419ed4))return;
                     L_419ed4:;
                     }
                     t1 = lbu(u32(v0) + 0x45);
@@ -16999,7 +16999,7 @@ L_418eb0:;
             t2 = t2 << 32;
             t2 = static_cast<uint64_t>(s64(t2) >> 32);
             bozo::divu(ctx->hi, ctx->lo, u32(t2), u32(t1));
-            sw(0x35da00, u32(t2));   // the random seed
+            sw(u32(at) - 0x2600, u32(t2));
             t1 = lw(u32(s2) + 0x100);
             sw(u32(s2) + 0x5bc, u32(s2));
             sw(u32(s2) + 0x5c0, u32(t1));
@@ -17190,7 +17190,7 @@ L_418eb0:;
         t2 = t2 << 32;
         t2 = static_cast<uint64_t>(s64(t2) >> 32);
         bozo::divu(ctx->hi, ctx->lo, u32(t2), u32(t1));
-        sw(0x35da00, u32(t2));   // the random seed
+        sw(u32(at) - 0x2600, u32(t2));
         fu[0] = 0;
         t1 = lw(u32(s2) + 0x100);
         sw(u32(s2) + 0x5bc, u32(s2));
@@ -17213,7 +17213,7 @@ L_418eb0:;
         a2 = lw(u32(s2) + 0x8ac);
         if(a2 != 0){
             sw(u32(a2) + 0x4d8, fu[0]);
-            a0 = 1;
+            a0 = v0 & 1;
             a1 = lbu(u32(a2) + 0x4dc);
             v1 = -2;
             v0 = 0x47c30000;
@@ -17230,7 +17230,7 @@ L_418eb0:;
         s0 = v0;
         if(v0 != 0){
             a0 = s0;
-            if(call.direct(0x47d4b0,0x41a618))return;
+            if(call.guest(0x47d4b0,0x41a618))return;
         }
     L_41a618:;
         at = 0x490000;
@@ -17308,7 +17308,7 @@ L_41a718:;
     a0 = 0x490000;
     a0 = 0x48e048;   // the field manager
     a1 = 0x600;
-    if(call.direct(0x3d4fe0,0x41a728))return;
+    if(call.guest(0x3d4fe0,0x41a728))return;
 L_41a728:;
     if(v0 != 0){
         v0 = lbu(u32(s2) + 0x915);
@@ -17335,7 +17335,7 @@ L_41a778:;
     if(call.direct(0x411210,0x41a78c))return;
 L_41a78c:;
     a0 = s2;
-    if(call.direct(0x435a90,0x41a794))return;
+    if(call.guest(0x435a90,0x41a794))return;
 L_41a794:;
     goto L_41b490;
 L_41a7a0:;
@@ -17409,7 +17409,7 @@ L_41a7a0:;
         t2 = t2 << 32;
         t2 = static_cast<uint64_t>(s64(t2) >> 32);
         bozo::divu(ctx->hi, ctx->lo, u32(t2), u32(t1));
-        sw(0x35da00, u32(t2));   // the random seed
+        sw(u32(at) - 0x2600, u32(t2));
         t1 = lw(u32(s2) + 0x100);
         sw(u32(s2) + 0x5bc, u32(s2));
         sw(u32(s2) + 0x5c0, u32(t1));
@@ -17958,7 +17958,7 @@ L_41a908:;
                     v0 = 0x40c00000;
                     fu[12] = u32(v0);
                     a0 = s2;
-                    if(call.direct(0x412560,0x41b150))return;
+                    if(call.guest(0x412560,0x41b150))return;
                 }
             L_41b150:;
                 call.save128(u32(sp) + 0x200, 0);
@@ -22106,7 +22106,7 @@ VP2S_RESUMABLE(0x465150,"mod003::fn_465150",0x27bdfed0u,kSites_465150)
             v0 = v0 & 1;
             {const bool c=v0 == 0; v0 = 4; if(c){goto L_4662f8;}}
             if (!call.native(0x465f08)) { s5 = lw(u32(s2) + 0x284); }
-            a2 = 0x400000000ull;
+            a2 = v0 << 32;
             a0 = s1;
             v0 = 0xffffffff80000000ull;
             v1 = 0xffffffff80000006ull;
@@ -22484,10 +22484,10 @@ L_4667c0:;
 
 namespace {
 constexpr vp2s::decomp::Site kSites_46d580[]={
-    {0x46d5a8,0x3d4fe0,true},
-    {0x46d628,0x3d4fe0,true},
+    {0x46d5a8,0x3d4fe0},
+    {0x46d628,0x3d4fe0},
     {0x46d76c,0x449cd0,true},
-    {0x46d890,0x3d4fe0,true},
+    {0x46d890,0x3d4fe0},
     {0x46d96c,0x2ef0c0},
 };
 }
@@ -22513,7 +22513,7 @@ VP2S_RESUMABLE(0x46d580,"mod003::fn_46d580",0x27bdffd0u,kSites_46d580)
     a0 = 0x490000;
     a0 = 0x48e048;   // the field manager
     sw(u32(sp), fu[20]);
-    if(call.direct(0x3d4fe0,0x46d5a8))return;
+    if(call.guest(0x3d4fe0,0x46d5a8))return;
 L_46d5a8:;
     if(v0 != 0){
         v1 = lbu(u32(s0) + 0x145);
@@ -22540,7 +22540,7 @@ L_46d5a8:;
         a0 = 0x490000;
         a0 = 0x48e048;   // the field manager
         a1 = 0x308;
-        if(call.direct(0x3d4fe0,0x46d628))return;
+        if(call.guest(0x3d4fe0,0x46d628))return;
     L_46d628:;
         if(v0 != 0){
             a1 = lbu(u32(s0) + 0x367);
@@ -22687,7 +22687,7 @@ L_46d5a8:;
         a0 = 0x490000;
         a0 = 0x48e048;   // the field manager
         a1 = 0x40;
-        if(call.direct(0x3d4fe0,0x46d890))return;
+        if(call.guest(0x3d4fe0,0x46d890))return;
     L_46d890:;
         if(v0 != 0){
             a0 = lbu(u32(s0) + 0xc8);
@@ -24083,7 +24083,7 @@ constexpr vp2s::decomp::Site kSites_49a630[]={
     {0x49c220,0x49c5f0,true},
     {0x49c228,0x49df00,true},
     {0x49c284,0x2f1b30},
-    {0x49c2c0,0x49ec90,true},
+    {0x49c2c0,0x49ec90},
     {0x49c2d0,0x477460},
     {0x49c2fc,0x477460},
     {0x49c348,0},
@@ -26257,7 +26257,7 @@ L_49c284:;
     v0 = sx32(u32(v0) - 1);
     a1 = v0 << 56;
     a1 = static_cast<uint64_t>(s64(a1) >> 56);
-    if(call.direct(0x49ec90,0x49c2c0))return;
+    if(call.guest(0x49ec90,0x49c2c0))return;
 L_49c2c0:;
     a0 = lw(u32(s4) + 0x33c);
     a1 = lw(u32(s4) + 0x3a4);
@@ -35514,7 +35514,7 @@ L_398d00:;
                 t2 = t2 << 32;
                 t2 = static_cast<uint64_t>(s64(t2) >> 32);
                 bozo::divu(ctx->hi, ctx->lo, u32(t2), u32(t6));
-                sw(0x35da00, u32(t2));   // the random seed
+                sw(u32(at) - 0x2600, u32(t2));
                 t2 = ctx->hi;
                 t2 = sx32(u32(t2) + u32(t5));
                 s0 = t2 & t4;
@@ -38934,7 +38934,7 @@ VP2S_RESUMABLE(0x3a8630,"mod028::fn_3a8630",0x27bdff20u,kSites_3a8630)
                 t0 = a3 & 0xffff;
                 v0 = 0;
                 if (!call.native(0x3a8ca0)) { sh(u32(a1) + 0x22, u32(t0)); }
-                a3 = 0x343fd;
+                a3 = a2 | 0x43fd;
                 t2 = lhu(u32(a1) + 0x22);
                 a2 = 0x260000;
                 t1 = lw(u32(a1) + 0x4c);
@@ -46672,7 +46672,7 @@ VP2S_RESUMABLE(0x3fa840,"mod028::fn_3fa840",0x27bdfdf0u,kSites_3fa840)
             a1 = a1 << 32;
             a1 = static_cast<uint64_t>(s64(a1) >> 32);
             bozo::divu(ctx->hi, ctx->lo, u32(a1), u32(v1));
-            sw(0x35da00, u32(a1));   // the random seed
+            sw(u32(at) - 0x2600, u32(a1));
             at = 0x360000;
             a1 = lwu(0x35da00);   // the random seed
             s0 = ctx->hi;
@@ -46693,7 +46693,7 @@ VP2S_RESUMABLE(0x3fa840,"mod028::fn_3fa840",0x27bdfdf0u,kSites_3fa840)
             v1 = v1 << 32;
             v1 = static_cast<uint64_t>(s64(v1) >> 32);
             bozo::divu(ctx->hi, ctx->lo, u32(v1), u32(v0));
-            sw(0x35da00, u32(v1));   // the random seed
+            sw(u32(at) - 0x2600, u32(v1));
             t9 = lw(u32(s5));
             t9 = lw(u32(t9) + 0x24);
             s2 = ctx->hi;
@@ -47690,7 +47690,7 @@ L_3fe758:;
                     a1 = a1 << 32;
                     a1 = static_cast<uint64_t>(s64(a1) >> 32);
                     bozo::divu(ctx->hi, ctx->lo, u32(a1), u32(v1));
-                    sw(0x35da00, u32(a1));   // the random seed
+                    sw(u32(at) - 0x2600, u32(a1));
                     at = 0x360000;
                     a1 = lwu(0x35da00);   // the random seed
                     s1 = ctx->hi;
@@ -47711,7 +47711,7 @@ L_3fe758:;
                     v1 = v1 << 32;
                     v1 = static_cast<uint64_t>(s64(v1) >> 32);
                     bozo::divu(ctx->hi, ctx->lo, u32(v1), u32(v0));
-                    sw(0x35da00, u32(v1));   // the random seed
+                    sw(u32(at) - 0x2600, u32(v1));
                     t9 = lw(u32(s5));
                     t9 = lw(u32(t9) + 0x24);
                     s3 = ctx->hi;
@@ -52610,7 +52610,7 @@ L_40b830:;
         v0 = static_cast<uint64_t>(s64(v0) >> 32);
         bozo::divu(ctx->hi, ctx->lo, u32(v0), u32(v1));
         s0 = ctx->hi;
-        sw(0x35da00, u32(v0));   // the random seed
+        sw(u32(at) - 0x2600, u32(v0));
         if(call.direct(0x417d40,0x40cae0))return;
     L_40cae0:;
         t9 = lw(u32(s4));
@@ -56703,7 +56703,7 @@ L_40cc74:;
                 v0 = v0 << 32;
                 v0 = static_cast<uint64_t>(s64(v0) >> 32);
                 bozo::divu(ctx->hi, ctx->lo, u32(v0), u32(v1));
-                sw(0x35da00, u32(v0));   // the random seed
+                sw(u32(at) - 0x2600, u32(v0));
                 s0 = ctx->hi;
                 fu[21] = fu[0] & 0x7FFFFFFFu;
                 if(call.direct(0x417d40,0x410e38))return;
@@ -57566,7 +57566,7 @@ L_40cc74:;
                 v0 = static_cast<uint64_t>(s64(v0) >> 32);
                 bozo::divu(ctx->hi, ctx->lo, u32(v0), u32(v1));
                 s0 = ctx->hi;
-                sw(0x35da00, u32(v0));   // the random seed
+                sw(u32(at) - 0x2600, u32(v0));
                 if(call.direct(0x417d40,0x411be0))return;
             L_411be0:;
                 t9 = lw(u32(s4));
@@ -58215,7 +58215,7 @@ L_40cc74:;
                     bozo::divu(ctx->hi, ctx->lo, u32(v0), u32(a0));
                     at = 0x360000;
                     a2 = 1;
-                    v1 = 0x50d4f0;
+                    v1 = sx32(u32(v1) - 0x2b10);
                     a3 = 1;
                     v0 = ctx->hi;
                     a0 = lw(0x35ec18);   // the inventory
@@ -60066,7 +60066,7 @@ L_40cc74:;
                 v0 = static_cast<uint64_t>(s64(v0) >> 32);
                 bozo::divu(ctx->hi, ctx->lo, u32(v0), u32(v1));
                 s0 = ctx->hi;
-                sw(0x35da00, u32(v0));   // the random seed
+                sw(u32(at) - 0x2600, u32(v0));
                 if(call.direct(0x417d40,0x414374))return;
             L_414374:;
                 t9 = lw(u32(s3));
@@ -60123,7 +60123,7 @@ L_40cc74:;
             v0 = static_cast<uint64_t>(s64(v0) >> 32);
             bozo::divu(ctx->hi, ctx->lo, u32(v0), u32(v1));
             s0 = ctx->hi;
-            sw(0x35da00, u32(v0));   // the random seed
+            sw(u32(at) - 0x2600, u32(v0));
             if(call.direct(0x417d40,0x41445c))return;
         L_41445c:;
             t9 = lw(u32(s3));
@@ -60342,7 +60342,7 @@ L_40cc74:;
                 a0 = 7;
                 v1 = 0x510000;
                 bozo::divu(ctx->hi, ctx->lo, u32(v0), u32(a0));
-                v1 = 0x50d518;
+                v1 = sx32(u32(v1) - 0x2ae8);
                 v0 = ctx->hi;
                 v0 = sx32(u32(v1) + u32(v0));
                 v0 = lbu(u32(v0));
@@ -62526,7 +62526,7 @@ L_40cc74:;
             bozo::mult(ctx->hi, ctx->lo, u32(v0), u32(a0));
             v1 = sx32(u32(a0) >> 31);
             a2 = 0;
-            t0 = 1;
+            t0 = a3;
             t1 = 0;
             v0 = ctx->hi;
             a0 = s4;
@@ -62565,7 +62565,7 @@ L_40cc74:;
             bozo::mult(ctx->hi, ctx->lo, u32(v0), u32(a0));
             v1 = sx32(u32(a0) >> 31);
             a2 = 0;
-            t0 = 1;
+            t0 = a3;
             t1 = 0;
             v0 = ctx->hi;
             a0 = s4;
@@ -71694,7 +71694,7 @@ L_36fbd0:;
             v1 = v1 | a0;
             sb(u32(s4) + 0x314, u32(v1));
             sb(u32(s4) + 0x304, u32(v0));
-            a0 = lw(0x35ddb0);   // the sound player
+            a0 = lw(u32(at) - 0x2250);
             t2 = 0;
             if(call.guest(0x1116d0,0x370bc0))return;
         }

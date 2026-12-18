@@ -10,6 +10,7 @@ the call sites, and is refused.
 """
 import argparse
 import filecmp
+import re
 import shutil
 import subprocess
 import sys
@@ -71,7 +72,23 @@ for name in sorted(overrides):
     externals.write_text((images / f'{name}.externals').read_text() +
                          ''.join(f'override 0x{x:x}\n' for x in overrides[name]))
     generate(name, externals, a.out / name)
-    print(f'{name}: regenerated with {len(overrides[name])} overrides')
+    # The recompiler sends a call (jal) of an overridden routine through the call table, but a run on into it (a jump,
+    # a fall through: a this-adjusting thunk, a split-off piece) stays a direct C++ call, which skips the override (the
+    # thunk gap_entry 44a710 ran the recompiled 44a540 over the moved field manager). Those go through the table too.
+    wanted = set(overrides[name])
+    run_on = re.compile(rf'\bvp2_{name}_[A-Za-z]\w*?_[0-9a-f]{{8}}_0x([0-9a-f]+)\(rdram, ctx, rt\);')
+    rewritten = [0]
+    for path in (a.out / name).glob('*.cpp'):
+        text = path.read_text()
+        def table(m):
+            if int(m[1], 16) not in wanted:
+                return m[0]
+            rewritten[0] += 1
+            return f'bozo_call_indirect(rdram, ctx, rt, 0x{m[1]}u);'
+        new = run_on.sub(table, text)
+        if new != text:
+            path.write_text(new)
+    print(f'{name}: regenerated with {len(overrides[name])} overrides, {rewritten[0]} run-ons through the table')
 shutil.rmtree(a.out / '_plain', ignore_errors=True)
 
 header = (shared / 'vp2_bozo_images.h').read_text()

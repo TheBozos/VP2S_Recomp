@@ -38,13 +38,13 @@ constexpr uint32_t kFrameObject=0x35dda0, kTimers=0x35e170;
 constexpr uint32_t kStep=0x35ded8, kStepSeconds=0x35dee8;
 
 constexpr vp2s::decomp::Site kFieldStepSites[]={
-    {0x3d6e38,0x3d4fe0,true},   // FieldState::flags(0x10094F)
+    {0x3d6e38,0x3d4fe0},   // FieldState::flags(0x10094F)
     {0x3d6e60,0x10d0f0},        // GameData::instance
     {0x3d6e68,0x1010a0},        // GameData::blocks
     {0x3d6e74,0x1012b0},        // BlockTable::find(3)
     {0x3d6fb0,0x11f5a0},        // the vblank wait
     {0x3d6fbc,0x11f590},        // Frame::takeVblanks
-    {0x3d6ff0,0x3d4fe0,true},   // FieldState::flags(0x800)
+    {0x3d6ff0,0x3d4fe0},   // FieldState::flags(0x800)
     {0x3d7010,0},               // the step object's virtual +2C
 };
 }
@@ -127,7 +127,7 @@ VP2S_RESUMABLE(0x3d6df0,"FieldManager::frameStep",0x27bdffc0u,kFieldStepSites)
     R(2)=0x100000;
     R(4)=sx(W(4)+0xffffe048u);
     R(5)=R(2)|0x94f;
-    if(call.direct(0x3d4fe0,0x3d6e38))return;
+    if(call.guest(0x3d4fe0,0x3d6e38))return;
 flagsTaken:
     R(1)=0x490000;
     if(R(2)!=0)goto fixedRate;
@@ -204,7 +204,7 @@ decided:
     R(4)=0x490000;
     R(4)=sx(W(4)+0xffffe048u);
     R(5)=0x800;
-    if(call.direct(0x3d4fe0,0x3d6ff0))return;
+    if(call.guest(0x3d4fe0,0x3d6ff0))return;
 stepFlagTaken:
     if(R(2)!=0)goto done;
     if(R(18)==0)goto done;

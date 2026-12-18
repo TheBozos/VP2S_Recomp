@@ -353,7 +353,12 @@ def parse(lines, address, end, read_word=None):
         # Recursion: the generated body marks a call of itself and, on the way out, jumps on the thread when it was
         # entered so. A lifted routine calls itself through the table like any callee and returns through its Call:
         # both marks go.
-        line = lines[index] = re.sub(r' recursed = true;|if \(recursed && target != 0x[0-9a-f]+u && '
+        # A run on through the table (tools/vp2_decomp_generate.py writes a run on into an overridden routine so): back
+        # to the run-on form, lifted as Call::runOn.
+        lines[index] = re.sub(r'bozo_call_indirect\(rdram, ctx, rt, 0x([0-9a-f]+)u\);(?= return;)|'
+                              r'^(\s*)bozo_call_indirect\(rdram, ctx, rt, 0x([0-9a-f]+)u\);\s*$',
+                              lambda m: f'{m[2] or ""}vp2_runon_0x{m[1] or m[3]}(rdram, ctx, rt);', lines[index])
+        line = lines[index] = re.sub(r' recursed = true;|if \(recursed && (?:target != 0x[0-9a-f]+u && )+'
                                      r'bozo_jump\(rdram, ctx, rt, target\)\) return; ', '', lines[index])
         if not line.strip() or re.match(r'^\s*if \(!bozo_native_instruction\(rdram, ctx, rt, 0x[0-9a-f]+u\)\) \{\s*\}\s*// [0-9a-f]+: nop', line) is None and re.match(r'^\s*//', line):
             continue
@@ -473,6 +478,13 @@ def propagate(nodes, names):
         else:
             for n in re.findall(r'\b([a-z][a-z0-9]*) = ', text2):
                 known.pop(n, None)
+            # Writes not spelled as an assignment: a quadword load names its register by number (lq a0 reloaded the
+            # op table builder 3e8fb0's addresses from its stack: folding the old a0 wrote the table at the wrong
+            # places), and a native instruction site or the context may write any register.
+            for n in re.findall(r'call\.load128\([^;]*?,\s*(\d+)\)', text2):
+                known.pop(NAMES[int(n)], None)
+            if 'call.native(' in text2 or 'ctx->' in text2:
+                known.clear()
             if text2.startswith('if ('):
                 for n in re.findall(r'\b([a-z][a-z0-9]*) =', text2):
                     known.pop(n, None)
@@ -926,6 +938,8 @@ def main():
                 module, addr = line.split()[:2]
                 if a.skip_ported and int(addr, 16) in ported:
                     continue
+                if any(w[0] == module and w[1] == int(addr, 16) for w in work):
+                    continue   # listed twice
                 work.append((module, int(addr, 16), names.get(int(addr, 16), f'{module}::fn_{int(addr, 16):x}')))
     else:
         addr = int(a.address, 16)
@@ -934,6 +948,11 @@ def main():
              '#include "decomp/lifted.h"', '', 'using vp2s::decomp::lookUpBlock;', '',
              'namespace vp2s::decomp {', f'void {a.link}(){{}}', '}', ''] if a.list else []
     total = 0
+    # Overlays share addresses (the camp pages at 48ef00, 495500): routines at an address the list holds twice each go in
+    # a namespace of their module, their macros' names being made of the address.
+    counts = {}
+    for _, addr, _ in work:
+        counts[addr] = counts.get(addr, 0) + 1
     for module, addr, symbol in work:
         if module == 'main':
             guard_at, guard = 0, 0
@@ -947,6 +966,10 @@ def main():
             if a.list:
                 parts.append(f'// {symbol} ({module} {addr:x}): {unknown} lines to write by hand, left out\n')
                 continue
+        if counts[addr] > 1:
+            if symbol.split('::')[0] != module:
+                text = text.replace(f'"{symbol}"', f'"{module}::fn_{addr:x}"')
+            text = f'namespace lifted_{module} {{\n{text}}}  // namespace lifted_{module}\n'
         parts.append(text)
     out = '\n'.join(parts)
     # A run on into another generated function (a shared tail the recompiler split off, an `entry_` piece): run as

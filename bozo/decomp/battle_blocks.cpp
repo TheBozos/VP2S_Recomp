@@ -685,9 +685,9 @@ constexpr uint32_t kRecordLoadFlag=0x1227,kFieldManager=0x48e048;
 constexpr uint32_t kDiscState=0x35dd88,kDiscReader=0x35dd90;   // [..]+9183: busy; the reader's +30: busy
 constexpr uint32_t kLoaderCalls[3]={0x39a914,0x39a91c,0x39a928};
 constexpr vp2s::decomp::Site kLoaderSites[]={
-    {0x39a914,0x10d0f0},{0x39a91c,0x1010a0},{0x39a928,0x1012b0},{0x39a96c,0x3d4fe0,true},{0x39a9a4,0x102ba0},
+    {0x39a914,0x10d0f0},{0x39a91c,0x1010a0},{0x39a928,0x1012b0},{0x39a96c,0x3d4fe0},{0x39a9a4,0x102ba0},
     {0x39aa18,0},{0x39aa38,0},{0x39aa58,0},{0x39aa80,0},{0x39aaa8,0},{0x39ab10,0x137460},{0x39ab18,0x100cb0},
-    {0x39ab44,0x118320},{0x39ab88,0},{0x39abbc,0x3d4fe0,true},{0x39abf4,0x102ba0},{0x39ac44,0},
+    {0x39ab44,0x118320},{0x39ab88,0},{0x39abbc,0x3d4fe0},{0x39abf4,0x102ba0},{0x39ac44,0},
     {0x39ac70,0x39b450,true},
 };
 }
@@ -762,7 +762,7 @@ lookUp:
     if(R(3)!=R(4)){
         R(4)=kFieldManager;
         R(5)=12;
-        if(call.direct(0x3d4fe0,0x39a96c))return;
+        if(call.guest(0x3d4fe0,0x39a96c))return;
 checkedFirst:
         if(R(2)!=0)goto tail;
     }
@@ -887,7 +887,7 @@ waiting:   // state 1
     if(R(3)==R(4))goto tail;
     R(4)=kFieldManager;
     R(5)=12;
-    if(call.direct(0x3d4fe0,0x39abbc))return;
+    if(call.guest(0x3d4fe0,0x39abbc))return;
 checkedWaiting:
     if(R(2)==0)goto tail;
     goto done;

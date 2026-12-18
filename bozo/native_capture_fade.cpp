@@ -1,3 +1,4 @@
+#include "decomp/guest_bytes.h"
 #include "native_cast.h"
 #include "native_env.h"
 #include "native_capture_fade.h"
@@ -12,7 +13,7 @@ namespace vp2s {
 namespace {
 template<class T>T value(Runtime *rt,uint32_t at){
     if(!rt || at<0x100000 || at>0x2000000-sizeof(T))throw std::runtime_error("native capture fade outside EE RAM");
-    T v;std::memcpy(&v,rt->memory.hostPointer(at,sizeof(T)),sizeof(T));return v;
+    T v;std::memcpy(&v,vp2s::guestBytes(rt,at,sizeof(T)),sizeof(T));return v;
 }
 constexpr uint32_t kClass=0x1610f0,kPauseClass=0x1670d0;
 bool fadeClass(uint32_t value){return value==kClass || value==kPauseClass;}

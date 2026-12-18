@@ -1402,6 +1402,10 @@ public:
         // memcpy / memset on a moved record (decomp/moved.h): the library runs with no bytes (its return, pc and clock as
         // ever), the bytes move on the record's native copy.
         const bool movedBytes=vp2s::decomp::moved::nativeLibrary(target,c);
+        // A disc read or a copy / fill over an overlay's moved record (the battle core loaded over mod003's field
+        // manager): the record is let go, the bytes there are the new overlay's.
+        if(target==0x12a360u)vp2s::decomp::moved::overwritten(&d.runtime(),a2,a1*2048u);
+        else if(!movedBytes && (target==0x132c88u || target==0x132e40u))vp2s::decomp::moved::overwritten(&d.runtime(),a0,a2);
         const auto sizeRegister=c->r[6];
         if(movedBytes)c->r[6].ud[0]=0;
         try{native.libraryCall(d,c,target);}catch(const std::exception &e){

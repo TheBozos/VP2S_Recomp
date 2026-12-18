@@ -570,6 +570,39 @@ record with the debug switch `VP2S_DECOMP_MOVE_MASK` (bit i = g_records[i]). Por
 two more places through [0x48e04c] (letterbox, UI text narrow caps): now `guestBytes`. The sites check now lets a call's callee stand where its return
 address is also a loop head or a case label.
 
+#### Step 6 begun: the field manager moved (2026-12-17)
+
+The field manager (mod003 .bss 0x48e1d0, 0xf0 bytes; [0x48e048] and [0x1d5a08] point at it) is the seventh moved record
+and the first that belongs to an overlay: the battle cores (mod027 / mod028) load over mod003. `kBound` in moved.cpp:
+the record is taken while mod003 is resident (its word at 0x48dfa0) and set up ([0x48e048] holds the home); a disc read,
+memcpy or memset over it (`moved::overwritten`, from the library hook), or a frame that finds the overlay gone, lets it
+go without writing it back. The event op table that follows it (+0xf0, 254 entries) stays in guest RAM for now: the PS2
+C++ member-pointer thunk (main 145870) reads it and does not lift as is.
+
+Its readers (459, `field_manager.txt` -> `lifted_field.cpp`): the constant-address scan with `--gp`, the kept pointers
+--via 48e048 / 1d5a08 / 1b64c0, and range watches (`VP2S_DECOMP_WATCH_RANGE=48e1d0-48e2c0`) over map79, map13, m277.
+Port reads of its fields (native_frame, native_warp, native_ui_text, native_screen_rect, native_capture_fade) go
+through `guestBytes`.
+
+Three lessons, each a bug found here:
+- **Every header kind.** The recompiler names functions FUN_, entry_, linked_entry_ and also gap_entry_ (2706),
+  event_state_, camera_method_ and others. The tools read only the first three, so the census missed readers. All
+  tools now take any `<kind>_<8 hex>` header.
+- **Run-ons skip overrides.** A jump or fall-through into an overridden routine (a this-adjusting thunk: gap_entry
+  44a710 subtracts 0x20 from a0 and runs on into 44a540) stayed a direct C++ call and ran the recompiled routine over
+  the moved record. vp2_decomp_generate.py now sends such run-ons through the call table (`bozo_call_indirect`), and the
+  lifter reads them back as `Call::runOn`, which dispatches through the table too. This also covers the earlier work
+  lists.
+- **Folding must see every register write.** The lifter folds known register values into addresses. A quadword load
+  (`call.load128(addr, 4)`) writes a0 without an assignment: the op table builder 3e8fb0 reloads its addresses from its
+  stack that way, and the draft wrote the table through the old a0 (New Game jumped to 0 at the first op). Folding now
+  forgets the register a quadword load names, and everything at a native instruction site. Found by a skip bisect
+  (`VP2S_DECOMP_SKIP` over the list's addresses, /d/BozoScratch/VP2S/bisect_skip.py) and the table diffed against a run
+  with the routines off.
+- **Overlays share addresses in one list.** The camp pages (48ef00, 495500 slots) hold routines at the same addresses:
+  the lifter puts a routine whose address the list holds twice into `namespace lifted_<module>`. The sites check takes a
+  loop back to a routine's entry as resuming from the top.
+
 #### Step 5: the event script ops (2026-12-17)
 
 The op table (0x48e2c0) is built at run time: 254 ops of 12 bytes, PS2 member-function pointers {delta 0, -1,

@@ -16,7 +16,7 @@ namespace vp2s {
 namespace {
 const uint8_t *record(Runtime *rt,uint32_t at,uint32_t size){
     if(!rt || at<0x100000 || at>=0x2000000 || size>0x2000000-at)throw std::runtime_error("native UI text metadata outside EE RAM");
-    return rt->memory.hostPointer(at,size);
+    return vp2s::guestBytes(rt,at,size);
 }
 template<class T>T value(Runtime *rt,uint32_t at){T result;std::memcpy(&result,record(rt,at,sizeof(T)),sizeof(T));return result;}
 // 165ae0 (mod003) derives from 15a2f0 (mod001, the reveal text), which derives
@@ -892,7 +892,7 @@ std::optional<bool> nativeTimerInstruction(R5900Context *c,Runtime *rt,uint32_t 
     if(pc<0x490220 || pc>0x490ad8)return std::nullopt;
     const auto site=std::find_if(std::begin(kTimerSites),std::end(kTimerSites),[&](const auto &x){return x.first==pc;});
     if(site==std::end(kTimerSites))return std::nullopt;
-    if(!rt || !rt->memory.hostPointer(pc,4) || value<uint32_t>(rt,pc)!=site->second)return std::nullopt;   // another overlay at these addresses
+    if(!rt || !vp2s::guestBytes(rt,pc,4) || value<uint32_t>(rt,pc)!=site->second)return std::nullopt;   // another overlay at these addresses
     auto *d=vp2s::nativeCast<bozo::ee::Dispatcher>(rt->services);
     auto *owner=d?vp2s::nativeCast<UiTextOwner>(&d->host()):nullptr;auto *textures=d?vp2s::nativeCast<TextureOwner>(&d->host()):nullptr;
     if(!c || !owner || !textures)throw std::runtime_error("native timer HUD requires its builder");
@@ -979,7 +979,7 @@ std::optional<bool> nativeShopPictureInstruction(R5900Context *c,Runtime *rt,uin
     const ShopVariant *variant=nullptr;const ShopSite *site=nullptr;
     for(const auto &v:kShopVariants)for(size_t i=0;i<v.count;++i)if(v.sites[i][0]==pc){variant=&v;site=&v.sites[i];}
     if(!finish && !site)return std::nullopt;
-    if(!rt || !rt->memory.hostPointer(pc,4) || value<uint32_t>(rt,pc)!=(finish?0xa203003bu:(*site)[1]))return std::nullopt;   // another overlay
+    if(!rt || !vp2s::guestBytes(rt,pc,4) || value<uint32_t>(rt,pc)!=(finish?0xa203003bu:(*site)[1]))return std::nullopt;   // another overlay
     auto *d=vp2s::nativeCast<bozo::ee::Dispatcher>(rt->services);
     auto *owner=d?vp2s::nativeCast<UiTextOwner>(&d->host()):nullptr;auto *textures=d?vp2s::nativeCast<TextureOwner>(&d->host()):nullptr;
     if(!c || !owner || !textures)throw std::runtime_error("native shop picture requires its builder");
@@ -1033,7 +1033,7 @@ std::optional<bool> nativeDialogPictureInstruction(R5900Context *c,Runtime *rt,u
     if(pc<0x46bacc || pc>0x46c048)return std::nullopt;
     const auto site=std::find_if(std::begin(kDialogSites),std::end(kDialogSites),[&](const auto &x){return x.first==pc;});
     if(site==std::end(kDialogSites))return std::nullopt;
-    if(!rt || !rt->memory.hostPointer(pc,4) || value<uint32_t>(rt,pc)!=site->second)return std::nullopt;
+    if(!rt || !vp2s::guestBytes(rt,pc,4) || value<uint32_t>(rt,pc)!=site->second)return std::nullopt;
     auto *d=vp2s::nativeCast<bozo::ee::Dispatcher>(rt->services);
     auto *owner=d?vp2s::nativeCast<UiTextOwner>(&d->host()):nullptr;auto *textures=d?vp2s::nativeCast<TextureOwner>(&d->host()):nullptr;
     if(!c || !owner || !textures)throw std::runtime_error("native dialogue picture requires its builder");
@@ -1163,7 +1163,7 @@ std::optional<bool> nativeUploaderSpriteInstruction(R5900Context *c,Runtime *rt,
         if(spec)break;
     }
     if(!spec)return std::nullopt;
-    if(!rt || !rt->memory.hostPointer(pc,4) || value<uint32_t>(rt,pc)!=word)return std::nullopt;   // another overlay here
+    if(!rt || !vp2s::guestBytes(rt,pc,4) || value<uint32_t>(rt,pc)!=word)return std::nullopt;   // another overlay here
     auto *d=vp2s::nativeCast<bozo::ee::Dispatcher>(rt->services);
     auto *owner=d?vp2s::nativeCast<UiTextOwner>(&d->host()):nullptr;auto *textures=d?vp2s::nativeCast<TextureOwner>(&d->host()):nullptr;
     if(!c || !owner || !textures)throw std::runtime_error("native uploader sprite requires its builder");
@@ -1216,7 +1216,7 @@ std::optional<bool> nativeBottomBarInstruction(R5900Context *c,Runtime *rt,uint3
     if(pc<0x469a00 || pc>0x469c70)return std::nullopt;
     const auto site=std::find_if(std::begin(kBarSites),std::end(kBarSites),[&](const auto &x){return x.first==pc;});
     if(site==std::end(kBarSites))return std::nullopt;
-    if(!rt || !rt->memory.hostPointer(pc,4) || value<uint32_t>(rt,pc)!=site->second)return std::nullopt;   // another overlay
+    if(!rt || !vp2s::guestBytes(rt,pc,4) || value<uint32_t>(rt,pc)!=site->second)return std::nullopt;   // another overlay
     if(!c)throw std::runtime_error("native bottom bar requires its builder");
     const unsigned stage=unsigned(site-std::begin(kBarSites));
     const auto element=c->r[5].uw[0]-0x40;
@@ -1255,7 +1255,7 @@ std::optional<bool> nativeShopStripInstruction(R5900Context *c,Runtime *rt,uint3
     if(pc<0x4a4cc0 || pc>0x4a4e34)return std::nullopt;
     const auto site=std::find_if(std::begin(kShopStripSites),std::end(kShopStripSites),[&](const auto &x){return x[0]==pc;});
     if(site==std::end(kShopStripSites))return std::nullopt;
-    if(!rt || !rt->memory.hostPointer(pc,4) || value<uint32_t>(rt,pc)!=(*site)[1])return std::nullopt;   // another overlay
+    if(!rt || !vp2s::guestBytes(rt,pc,4) || value<uint32_t>(rt,pc)!=(*site)[1])return std::nullopt;   // another overlay
     auto *d=vp2s::nativeCast<bozo::ee::Dispatcher>(rt->services);auto *owner=d?vp2s::nativeCast<UiTextOwner>(&d->host()):nullptr;
     if(!c || !owner)throw std::runtime_error("native shop bar requires its builder");
     const auto element=c->r[16].uw[0];
@@ -1288,7 +1288,7 @@ std::optional<bool> nativeSpringTabInstruction(R5900Context *c,Runtime *rt,uint3
     if(pc<0x49fd0c || pc>0x49fe64)return std::nullopt;
     const auto site=std::find_if(std::begin(kSpringTabSites),std::end(kSpringTabSites),[&](const auto &x){return x.first==pc;});
     if(site==std::end(kSpringTabSites))return std::nullopt;
-    if(!rt || !rt->memory.hostPointer(pc,4) || value<uint32_t>(rt,pc)!=site->second)return std::nullopt;   // another overlay
+    if(!rt || !vp2s::guestBytes(rt,pc,4) || value<uint32_t>(rt,pc)!=site->second)return std::nullopt;   // another overlay
     auto *d=vp2s::nativeCast<bozo::ee::Dispatcher>(rt->services);auto *owner=d?vp2s::nativeCast<UiTextOwner>(&d->host()):nullptr;
     if(!c || !owner)throw std::runtime_error("native Spring name tab requires its builder");
     const unsigned stage=unsigned(site-std::begin(kSpringTabSites));
@@ -1852,7 +1852,7 @@ std::optional<bool> nativeNamePlateInstruction(R5900Context *c,Runtime *rt,uint3
 std::optional<bool> nativeUiTextInstruction(R5900Context *c,Runtime *rt,uint32_t pc){
     if(pc!=0x2e74f0 && pc!=0x2e7520 && pc!=0x2e7550 && pc!=0x2e757c && pc!=0x2e75a0 && pc!=0x2f0de0 && pc!=0x2eeb80 && pc!=0x2e83e4 && pc!=0x2ec9e4 && pc!=0x4c9f78)return std::nullopt;
     // mod028 4c9f78 (sw s1, 0x60(s5)): the battle text item callback 4c8fb0 commits its sprite cursor.
-    if(pc==0x4c9f78 && (!rt || !rt->memory.hostPointer(pc,4) || value<uint32_t>(rt,pc)!=0xaeb10060u))return std::nullopt;
+    if(pc==0x4c9f78 && (!rt || !vp2s::guestBytes(rt,pc,4) || value<uint32_t>(rt,pc)!=0xaeb10060u))return std::nullopt;
     auto *d=rt?vp2s::nativeCast<bozo::ee::Dispatcher>(rt->services):nullptr;
     auto *owner=d?vp2s::nativeCast<UiTextOwner>(&d->host()):nullptr;
     auto *assets=d?vp2s::nativeCast<AssetOwner>(&d->host()):nullptr;
@@ -1867,7 +1867,7 @@ std::optional<bool> nativeUiTextInstruction(R5900Context *c,Runtime *rt,uint32_t
     }else if(pc==0x4c9f78){
         texts.battleGlyph(rt,owner->nativeGlyphs(),assets->nativeAssets(),c->r[21].uw[0],c->r[17].uw[0]);
     }else if(pc==0x2e74f0){
-        if(c->pc!=pc || sp<0x50 || (sp&15) || !rt->memory.hostPointer(sp-0x50,0x50))throw std::runtime_error("native text emitter requires its complete original entry");
+        if(c->pc!=pc || sp<0x50 || (sp&15) || !vp2s::guestBytes(rt,sp-0x50,0x50))throw std::runtime_error("native text emitter requires its complete original entry");
         texts.enter(rt,sp-0x50,c->r[4].uw[0],c->r[5].uw[0],c->r[6].sw[0]);
     }else if(pc==0x2f0de0 || pc==0x2eeb80){
         if(c->pc!=pc)throw std::runtime_error("native text release requires its destructor entry");

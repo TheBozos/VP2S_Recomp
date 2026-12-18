@@ -22,6 +22,9 @@ ROUTINE = re.compile(r'VP2S_RESUMABLE(?:_GUARD_AT)?\((0x[0-9a-fA-F]+),"[^"]*",(?
 SITE = re.compile(r'\{(0x[0-9a-fA-F]+),(0x[0-9a-fA-F]+|0)(?:,(true|false))?\}')
 
 
+# A generated function's header, of any kind the recompiler names.
+HEAD = re.compile(r'^// [A-Za-z]\w*?_[0-9a-f]{8} \[0x', re.M)
+
 def sources(generated, decomp):
     regenerated = {p.name for p in decomp.iterdir() if p.is_dir()} if decomp and decomp.is_dir() else set()
     paths = [p for p in sorted(generated.glob('*/*.cpp')) if p.parent.name not in regenerated]
@@ -37,8 +40,9 @@ def generated_body(paths, address):
         m = pattern.search(text)
         if not m:
             continue
-        head = max(text.rfind('// FUN_', 0, m.start()), text.rfind('// linked_entry_', 0, m.start()), text.rfind('// entry_', 0, m.start()))
-        rng = re.match(r'// (?:FUN|linked_entry|entry)_[0-9a-f]+ \[0x([0-9a-f]+), 0x([0-9a-f]+)\)', text[head:])
+        heads = [h.start() for h in HEAD.finditer(text, 0, m.start())]
+        head = heads[-1] if heads else -1
+        rng = re.match(r'// [A-Za-z]\w*?_[0-9a-f]{8} \[0x([0-9a-f]+), 0x([0-9a-f]+)\)', text[head:])
         end = text.find('\n}\n', m.start())
         yield path, text[m.start():end], (int(rng[1], 16), int(rng[2], 16)) if rng else None
 
@@ -103,6 +107,10 @@ def main():
                 module = gpath.parent.name
                 expected = expected_sites(body, span, direct,
                                           lambda a, module=module: image_word(generated.parent / 'images', module, a))
+                # A loop back to the routine's first instruction (a jump to its entry, prologue and all): resuming
+                # there is running it from the top, which every routine does; no site to declare.
+                if address in expected and address not in declared:
+                    del expected[address]
                 if expected == declared and direct == declared_direct:
                     problems = []
                     break

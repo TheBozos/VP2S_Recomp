@@ -31,10 +31,12 @@ struct Record {
 };
 // The records that can move: the story block (3), block 4, the battle record (5), the general record (1), the roster
 // (2), the file table (in the CD manager, 0x1c8d00 + 0x17c0 + 0x17c: first sectors, then sizes at +0x3000, a third band
-// at +0x6000). Fixed storage: at() is on every decompiled access. New records go at the end (a state lists them in
+// at +0x6000), the field manager (mod003 .bss 0x48e1d0, its 0xf0 bytes before the event op table: an overlay's record,
+// see moved.cpp). Fixed storage: at() is on every decompiled access. New records go at the end (a state lists them in
 // order).
-constexpr unsigned kMax=6;
-inline Record g_records[kMax]={{"story"},{"block 4"},{"battle record"},{"general record"},{"roster"},{"file table"}};
+constexpr unsigned kMax=7;
+inline Record g_records[kMax]={{"story"},{"block 4"},{"battle record"},{"general record"},{"roster"},{"file table"},
+                               {"field manager"}};
 inline bool g_any=false;
 
 // The native bytes behind guest [address, address + n), or nullptr when that range is in guest RAM. A range across a
@@ -93,6 +95,9 @@ void reclaim(Runtime *rt);
 void install(Runtime &rt,bool on);
 // At each frame (main.cpp): a record that appeared, or moved to another home, is taken from guest RAM.
 void frame(Runtime *rt);
+// A write by the port's libraries over guest [address, address + n) (a disc read, a memcpy / memset not done on a
+// record): an overlay's record it lands on is let go, its guest bytes being the new overlay's now (main.cpp).
+void overwritten(Runtime *rt,uint32_t address,uint32_t n);
 // The end-RAM dump with the records in place (main.cpp, VP2S_BOZO_END_RAM: <path>.inplace).
 bool writeInPlace(Runtime *rt,const char *path);
 

@@ -2407,7 +2407,7 @@ VP2S_RESUMABLE(0x3b8150,"mod028::fn_3b8150",0x27bdfdd0u,kSites_3b8150)
                     v1 = v1 << 32;
                     v1 = static_cast<uint64_t>(s64(v1) >> 32);
                     bozo::divu(ctx->hi, ctx->lo, u32(v1), u32(t1));
-                    sw(0x35da00, u32(v1));   // the random seed
+                    sw(u32(at) - 0x2600, u32(v1));
                     v1 = ctx->hi;
                     bozo::multu(ctx->hi, ctx->lo, u32(t0), u32(v1));
                     v1 = ctx->hi;
@@ -2450,7 +2450,7 @@ VP2S_RESUMABLE(0x3b8150,"mod028::fn_3b8150",0x27bdfdd0u,kSites_3b8150)
                     v1 = v1 << 32;
                     v1 = static_cast<uint64_t>(s64(v1) >> 32);
                     bozo::divu(ctx->hi, ctx->lo, u32(v1), u32(t1));
-                    sw(0x35da00, u32(v1));   // the random seed
+                    sw(u32(at) - 0x2600, u32(v1));
                     v1 = ctx->hi;
                     bozo::multu(ctx->hi, ctx->lo, u32(t0), u32(v1));
                     v1 = ctx->hi;
@@ -2493,7 +2493,7 @@ VP2S_RESUMABLE(0x3b8150,"mod028::fn_3b8150",0x27bdfdd0u,kSites_3b8150)
                     v1 = v1 << 32;
                     v1 = static_cast<uint64_t>(s64(v1) >> 32);
                     bozo::divu(ctx->hi, ctx->lo, u32(v1), u32(t1));
-                    sw(0x35da00, u32(v1));   // the random seed
+                    sw(u32(at) - 0x2600, u32(v1));
                     v1 = ctx->hi;
                     bozo::multu(ctx->hi, ctx->lo, u32(t0), u32(v1));
                     v1 = ctx->hi;
@@ -2536,7 +2536,7 @@ VP2S_RESUMABLE(0x3b8150,"mod028::fn_3b8150",0x27bdfdd0u,kSites_3b8150)
                     v1 = v1 << 32;
                     v1 = static_cast<uint64_t>(s64(v1) >> 32);
                     bozo::divu(ctx->hi, ctx->lo, u32(v1), u32(t1));
-                    sw(0x35da00, u32(v1));   // the random seed
+                    sw(u32(at) - 0x2600, u32(v1));
                     v1 = ctx->hi;
                     bozo::multu(ctx->hi, ctx->lo, u32(t0), u32(v1));
                     v1 = ctx->hi;
@@ -2580,7 +2580,7 @@ VP2S_RESUMABLE(0x3b8150,"mod028::fn_3b8150",0x27bdfdd0u,kSites_3b8150)
                     v1 = v1 << 32;
                     v1 = static_cast<uint64_t>(s64(v1) >> 32);
                     bozo::divu(ctx->hi, ctx->lo, u32(v1), u32(t1));
-                    sw(0x35da00, u32(v1));   // the random seed
+                    sw(u32(at) - 0x2600, u32(v1));
                     v1 = ctx->hi;
                     bozo::multu(ctx->hi, ctx->lo, u32(t0), u32(v1));
                     v1 = ctx->hi;
@@ -2637,7 +2637,7 @@ VP2S_RESUMABLE(0x3b8150,"mod028::fn_3b8150",0x27bdfdd0u,kSites_3b8150)
                     v1 = v1 << 32;
                     v1 = static_cast<uint64_t>(s64(v1) >> 32);
                     bozo::divu(ctx->hi, ctx->lo, u32(v1), u32(t1));
-                    sw(0x35da00, u32(v1));   // the random seed
+                    sw(u32(at) - 0x2600, u32(v1));
                     v1 = ctx->hi;
                     bozo::multu(ctx->hi, ctx->lo, u32(t0), u32(v1));
                     v1 = ctx->hi;
@@ -2695,7 +2695,7 @@ VP2S_RESUMABLE(0x3b8150,"mod028::fn_3b8150",0x27bdfdd0u,kSites_3b8150)
                 a1 = a1 << 32;
                 a1 = static_cast<uint64_t>(s64(a1) >> 32);
                 bozo::divu(ctx->hi, ctx->lo, u32(a1), u32(a0));
-                sw(0x35da00, u32(a1));   // the random seed
+                sw(u32(at) - 0x2600, u32(a1));
                 a0 = ctx->hi;
                 bozo::multu(ctx->hi, ctx->lo, u32(v1), u32(a0));
                 v1 = ctx->hi;
@@ -2738,7 +2738,7 @@ VP2S_RESUMABLE(0x3b8150,"mod028::fn_3b8150",0x27bdfdd0u,kSites_3b8150)
                 a1 = a1 << 32;
                 a1 = static_cast<uint64_t>(s64(a1) >> 32);
                 bozo::divu(ctx->hi, ctx->lo, u32(a1), u32(a0));
-                sw(0x35da00, u32(a1));   // the random seed
+                sw(u32(at) - 0x2600, u32(a1));
                 a0 = ctx->hi;
                 bozo::multu(ctx->hi, ctx->lo, u32(v1), u32(a0));
                 v1 = ctx->hi;
@@ -2790,7 +2790,7 @@ VP2S_RESUMABLE(0x3b8150,"mod028::fn_3b8150",0x27bdfdd0u,kSites_3b8150)
                     a1 = a1 << 32;
                     a1 = static_cast<uint64_t>(s64(a1) >> 32);
                     bozo::divu(ctx->hi, ctx->lo, u32(a1), u32(a0));
-                    sw(0x35da00, u32(a1));   // the random seed
+                    sw(u32(at) - 0x2600, u32(a1));
                     a0 = ctx->hi;
                     bozo::multu(ctx->hi, ctx->lo, u32(v1), u32(a0));
                     v1 = ctx->hi;
@@ -2833,7 +2833,7 @@ VP2S_RESUMABLE(0x3b8150,"mod028::fn_3b8150",0x27bdfdd0u,kSites_3b8150)
                     a1 = a1 << 32;
                     a1 = static_cast<uint64_t>(s64(a1) >> 32);
                     bozo::divu(ctx->hi, ctx->lo, u32(a1), u32(a0));
-                    sw(0x35da00, u32(a1));   // the random seed
+                    sw(u32(at) - 0x2600, u32(a1));
                     a0 = ctx->hi;
                     bozo::multu(ctx->hi, ctx->lo, u32(v1), u32(a0));
                     v1 = ctx->hi;
@@ -2877,7 +2877,7 @@ VP2S_RESUMABLE(0x3b8150,"mod028::fn_3b8150",0x27bdfdd0u,kSites_3b8150)
                     a1 = a1 << 32;
                     a1 = static_cast<uint64_t>(s64(a1) >> 32);
                     bozo::divu(ctx->hi, ctx->lo, u32(a1), u32(a0));
-                    sw(0x35da00, u32(a1));   // the random seed
+                    sw(u32(at) - 0x2600, u32(a1));
                     a0 = ctx->hi;
                     bozo::multu(ctx->hi, ctx->lo, u32(v1), u32(a0));
                     v1 = ctx->hi;
@@ -2933,7 +2933,7 @@ VP2S_RESUMABLE(0x3b8150,"mod028::fn_3b8150",0x27bdfdd0u,kSites_3b8150)
                     a1 = a1 << 32;
                     a1 = static_cast<uint64_t>(s64(a1) >> 32);
                     bozo::divu(ctx->hi, ctx->lo, u32(a1), u32(a0));
-                    sw(0x35da00, u32(a1));   // the random seed
+                    sw(u32(at) - 0x2600, u32(a1));
                     a0 = ctx->hi;
                     bozo::multu(ctx->hi, ctx->lo, u32(v1), u32(a0));
                     v1 = ctx->hi;
@@ -2997,7 +2997,7 @@ VP2S_RESUMABLE(0x3b8150,"mod028::fn_3b8150",0x27bdfdd0u,kSites_3b8150)
                     a1 = a1 << 32;
                     a1 = static_cast<uint64_t>(s64(a1) >> 32);
                     bozo::divu(ctx->hi, ctx->lo, u32(a1), u32(a0));
-                    sw(0x35da00, u32(a1));   // the random seed
+                    sw(u32(at) - 0x2600, u32(a1));
                     a0 = ctx->hi;
                     bozo::multu(ctx->hi, ctx->lo, u32(v1), u32(a0));
                     v1 = ctx->hi;
@@ -3040,7 +3040,7 @@ VP2S_RESUMABLE(0x3b8150,"mod028::fn_3b8150",0x27bdfdd0u,kSites_3b8150)
                     a1 = a1 << 32;
                     a1 = static_cast<uint64_t>(s64(a1) >> 32);
                     bozo::divu(ctx->hi, ctx->lo, u32(a1), u32(a0));
-                    sw(0x35da00, u32(a1));   // the random seed
+                    sw(u32(at) - 0x2600, u32(a1));
                     a0 = ctx->hi;
                     bozo::multu(ctx->hi, ctx->lo, u32(v1), u32(a0));
                     v1 = ctx->hi;
@@ -3084,7 +3084,7 @@ VP2S_RESUMABLE(0x3b8150,"mod028::fn_3b8150",0x27bdfdd0u,kSites_3b8150)
                     a1 = a1 << 32;
                     a1 = static_cast<uint64_t>(s64(a1) >> 32);
                     bozo::divu(ctx->hi, ctx->lo, u32(a1), u32(a0));
-                    sw(0x35da00, u32(a1));   // the random seed
+                    sw(u32(at) - 0x2600, u32(a1));
                     a0 = ctx->hi;
                     bozo::multu(ctx->hi, ctx->lo, u32(v1), u32(a0));
                     v1 = ctx->hi;
@@ -3151,7 +3151,7 @@ VP2S_RESUMABLE(0x3b8150,"mod028::fn_3b8150",0x27bdfdd0u,kSites_3b8150)
                     a1 = a1 << 32;
                     a1 = static_cast<uint64_t>(s64(a1) >> 32);
                     bozo::divu(ctx->hi, ctx->lo, u32(a1), u32(a0));
-                    sw(0x35da00, u32(a1));   // the random seed
+                    sw(u32(at) - 0x2600, u32(a1));
                     a0 = ctx->hi;
                     bozo::multu(ctx->hi, ctx->lo, u32(v1), u32(a0));
                     v1 = ctx->hi;
@@ -3195,7 +3195,7 @@ VP2S_RESUMABLE(0x3b8150,"mod028::fn_3b8150",0x27bdfdd0u,kSites_3b8150)
                     a1 = a1 << 32;
                     a1 = static_cast<uint64_t>(s64(a1) >> 32);
                     bozo::divu(ctx->hi, ctx->lo, u32(a1), u32(a0));
-                    sw(0x35da00, u32(a1));   // the random seed
+                    sw(u32(at) - 0x2600, u32(a1));
                     a0 = ctx->hi;
                     bozo::multu(ctx->hi, ctx->lo, u32(v1), u32(a0));
                     v1 = ctx->hi;
@@ -3239,7 +3239,7 @@ VP2S_RESUMABLE(0x3b8150,"mod028::fn_3b8150",0x27bdfdd0u,kSites_3b8150)
                     a1 = a1 << 32;
                     a1 = static_cast<uint64_t>(s64(a1) >> 32);
                     bozo::divu(ctx->hi, ctx->lo, u32(a1), u32(a0));
-                    sw(0x35da00, u32(a1));   // the random seed
+                    sw(u32(at) - 0x2600, u32(a1));
                     a0 = ctx->hi;
                     bozo::multu(ctx->hi, ctx->lo, u32(v1), u32(a0));
                     v1 = ctx->hi;
@@ -3282,7 +3282,7 @@ VP2S_RESUMABLE(0x3b8150,"mod028::fn_3b8150",0x27bdfdd0u,kSites_3b8150)
                     a1 = a1 << 32;
                     a1 = static_cast<uint64_t>(s64(a1) >> 32);
                     bozo::divu(ctx->hi, ctx->lo, u32(a1), u32(a0));
-                    sw(0x35da00, u32(a1));   // the random seed
+                    sw(u32(at) - 0x2600, u32(a1));
                     a1 = ctx->hi;
                     bozo::multu(ctx->hi, ctx->lo, u32(v1), u32(a1));
                     a0 = ctx->hi;
@@ -3328,7 +3328,7 @@ VP2S_RESUMABLE(0x3b8150,"mod028::fn_3b8150",0x27bdfdd0u,kSites_3b8150)
                     a1 = a1 << 32;
                     a1 = static_cast<uint64_t>(s64(a1) >> 32);
                     bozo::divu(ctx->hi, ctx->lo, u32(a1), u32(a0));
-                    sw(0x35da00, u32(a1));   // the random seed
+                    sw(u32(at) - 0x2600, u32(a1));
                     a0 = ctx->hi;
                     bozo::multu(ctx->hi, ctx->lo, u32(v1), u32(a0));
                     v1 = ctx->hi;
@@ -3384,7 +3384,7 @@ VP2S_RESUMABLE(0x3b8150,"mod028::fn_3b8150",0x27bdfdd0u,kSites_3b8150)
                     a1 = a1 << 32;
                     a1 = static_cast<uint64_t>(s64(a1) >> 32);
                     bozo::divu(ctx->hi, ctx->lo, u32(a1), u32(a0));
-                    sw(0x35da00, u32(a1));   // the random seed
+                    sw(u32(at) - 0x2600, u32(a1));
                     a0 = ctx->hi;
                     bozo::multu(ctx->hi, ctx->lo, u32(v1), u32(a0));
                     v1 = ctx->hi;
@@ -3427,7 +3427,7 @@ VP2S_RESUMABLE(0x3b8150,"mod028::fn_3b8150",0x27bdfdd0u,kSites_3b8150)
                     a1 = a1 << 32;
                     a1 = static_cast<uint64_t>(s64(a1) >> 32);
                     bozo::divu(ctx->hi, ctx->lo, u32(a1), u32(a0));
-                    sw(0x35da00, u32(a1));   // the random seed
+                    sw(u32(at) - 0x2600, u32(a1));
                     a0 = ctx->hi;
                     bozo::multu(ctx->hi, ctx->lo, u32(v1), u32(a0));
                     v1 = ctx->hi;
@@ -3477,7 +3477,7 @@ VP2S_RESUMABLE(0x3b8150,"mod028::fn_3b8150",0x27bdfdd0u,kSites_3b8150)
                     a1 = a1 << 32;
                     a1 = static_cast<uint64_t>(s64(a1) >> 32);
                     bozo::divu(ctx->hi, ctx->lo, u32(a1), u32(a0));
-                    sw(0x35da00, u32(a1));   // the random seed
+                    sw(u32(at) - 0x2600, u32(a1));
                     a1 = ctx->hi;
                     bozo::multu(ctx->hi, ctx->lo, u32(v1), u32(a1));
                     a0 = ctx->hi;
@@ -3561,7 +3561,7 @@ VP2S_RESUMABLE(0x3b8150,"mod028::fn_3b8150",0x27bdfdd0u,kSites_3b8150)
                     a1 = a1 << 32;
                     a1 = static_cast<uint64_t>(s64(a1) >> 32);
                     bozo::divu(ctx->hi, ctx->lo, u32(a1), u32(a0));
-                    sw(0x35da00, u32(a1));   // the random seed
+                    sw(u32(at) - 0x2600, u32(a1));
                     a0 = ctx->hi;
                     bozo::multu(ctx->hi, ctx->lo, u32(v1), u32(a0));
                     v1 = ctx->hi;
@@ -3628,7 +3628,7 @@ VP2S_RESUMABLE(0x3b8150,"mod028::fn_3b8150",0x27bdfdd0u,kSites_3b8150)
                     bozo::multu(ctx->hi, ctx->lo, u32(v1), u32(a0));
                     v1 = ctx->hi;
                     a0 = sx32(u32(v1) >> 26);
-                    sw(0x35da00, u32(a1));
+                    sw(u32(at) - 0x2600, u32(a1));
                     if(a0 == 0){
                         v1 = 0x420;
                         s4 = 1;
@@ -3682,7 +3682,7 @@ VP2S_RESUMABLE(0x3b8150,"mod028::fn_3b8150",0x27bdfdd0u,kSites_3b8150)
                     a1 = a1 << 32;
                     a1 = static_cast<uint64_t>(s64(a1) >> 32);
                     bozo::divu(ctx->hi, ctx->lo, u32(a1), u32(a0));
-                    sw(0x35da00, u32(a1));   // the random seed
+                    sw(u32(at) - 0x2600, u32(a1));
                     a0 = ctx->hi;
                     bozo::multu(ctx->hi, ctx->lo, u32(v1), u32(a0));
                     v1 = ctx->hi;
@@ -3725,7 +3725,7 @@ VP2S_RESUMABLE(0x3b8150,"mod028::fn_3b8150",0x27bdfdd0u,kSites_3b8150)
                     a1 = a1 << 32;
                     a1 = static_cast<uint64_t>(s64(a1) >> 32);
                     bozo::divu(ctx->hi, ctx->lo, u32(a1), u32(a0));
-                    sw(0x35da00, u32(a1));   // the random seed
+                    sw(u32(at) - 0x2600, u32(a1));
                     a1 = ctx->hi;
                     bozo::multu(ctx->hi, ctx->lo, u32(v1), u32(a1));
                     a0 = ctx->hi;
@@ -3771,7 +3771,7 @@ VP2S_RESUMABLE(0x3b8150,"mod028::fn_3b8150",0x27bdfdd0u,kSites_3b8150)
                     a1 = a1 << 32;
                     a1 = static_cast<uint64_t>(s64(a1) >> 32);
                     bozo::divu(ctx->hi, ctx->lo, u32(a1), u32(a0));
-                    sw(0x35da00, u32(a1));   // the random seed
+                    sw(u32(at) - 0x2600, u32(a1));
                     a0 = ctx->hi;
                     bozo::multu(ctx->hi, ctx->lo, u32(v1), u32(a0));
                     v1 = ctx->hi;
@@ -3814,7 +3814,7 @@ VP2S_RESUMABLE(0x3b8150,"mod028::fn_3b8150",0x27bdfdd0u,kSites_3b8150)
                 a1 = a1 << 32;
                 a1 = static_cast<uint64_t>(s64(a1) >> 32);
                 bozo::divu(ctx->hi, ctx->lo, u32(a1), u32(a0));
-                sw(0x35da00, u32(a1));   // the random seed
+                sw(u32(at) - 0x2600, u32(a1));
                 a0 = ctx->hi;
                 bozo::multu(ctx->hi, ctx->lo, u32(v1), u32(a0));
                 v1 = ctx->hi;
@@ -4217,7 +4217,7 @@ VP2S_RESUMABLE(0x3b8150,"mod028::fn_3b8150",0x27bdfdd0u,kSites_3b8150)
                     a1 = a1 << 32;
                     a1 = static_cast<uint64_t>(s64(a1) >> 32);
                     bozo::divu(ctx->hi, ctx->lo, u32(a1), u32(a0));
-                    sw(0x35da00, u32(a1));   // the random seed
+                    sw(u32(at) - 0x2600, u32(a1));
                     a0 = ctx->hi;
                     bozo::multu(ctx->hi, ctx->lo, u32(v1), u32(a0));
                     v1 = ctx->hi;

@@ -24,7 +24,7 @@ constexpr vp2s::decomp::Site kTalkSites[]={
     {0x415890,0x10d0f0},{0x415898,0x1010a0},{0x4158a4,0x1012b0},
     {0x4158b8,0x41b4b0,true},{0x4158e4,0x100ab0},{0x4158f4,0x3741e0,true},{0x415940,0x374400,true},
     {0x415958,0x3ed380},   // Script::condition: through the call table (an override external)
-    {0x41596c,0x10c740},{0x415980,0x10c740},{0x4159a8,0x3eedf0},{0x4159d0,0},{0x4159f0,0x415310,true},
+    {0x41596c,0x10c740},{0x415980,0x10c740},{0x4159a8,0x3eedf0},{0x4159d0,0},{0x4159f0,0x415310},
 };
 }
 
@@ -159,7 +159,7 @@ listed:
     call.store<uint8_t>(W(17)+kTalkFlags,uint8_t(W(2)));   // a line playing
 update:
     R(4)=R(17);
-    if(call.direct(0x415310,0x4159f0))return;
+    if(call.guest(0x415310,0x4159f0))return;
 done:
     R(31)=call.load<uint64_t>(W(29)+0x20);
     call.load128(W(29)+0x10,17);

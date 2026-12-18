@@ -1,3 +1,4 @@
+#include "decomp/guest_bytes.h"
 #include "native_cast.h"
 #include "native_cheats.h"
 #include "native_env.h"
@@ -16,7 +17,7 @@ namespace vp2s {
 // default: VP2S_BOZO_TRACE_BATTLE_VSYNCS=1 prints each count; VP2S_BOZO_DEBUG_BATTLE_VSYNCS=n replaces it (a pacing
 // experiment). The original conversion always runs after.
 void nativeBattleVsyncs(R5900Context *ctx,Runtime *rt){
-    uint32_t word=0;if(const auto *p=rt?rt->memory.hostPointer(0x36ca00,4):nullptr)std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=rt?vp2s::guestBytes(rt,0x36ca00,4):nullptr)std::memcpy(&word,p,4);
     if(!ctx || word!=0x468008a0u)return;
     static const char *trace=VP2S_ENV("VP2S_BOZO_TRACE_BATTLE_VSYNCS");static const char *force=VP2S_ENV("VP2S_BOZO_DEBUG_BATTLE_VSYNCS");
     if(trace && *trace=='1')std::fprintf(stderr,"[vp2s:battle-vsyncs] %d\n",int32_t(ctx->fu[1]));
@@ -31,13 +32,13 @@ void nativeBattleVsyncs(R5900Context *ctx,Runtime *rt){
 static void unlockFieldRate(Runtime *rt){
     static const bool keep=[]{const char *v=VP2S_ENV("VP2S_BOZO_KEEP_30FPS");return v && *v=='1';}();
     if(keep)return;
-    const auto word=[&](uint32_t at){const auto *p=rt->memory.hostPointer(at,4);uint32_t v=0;if(p)std::memcpy(&v,p,4);return v;};
+    const auto word=[&](uint32_t at){const auto *p=vp2s::guestBytes(rt,at,4);uint32_t v=0;if(p)std::memcpy(&v,p,4);return v;};
     // mod003 (the field engine) resident: its lock setter's store (sb v1, 0xDF(a3)) and the loop's second wait (jal 11f5a0).
     if(word(0x3d4f80)!=0xa0e300dfu || word(0x3d957c)!=0x0c047d68u)return;
     const uint32_t field=word(0x48e048);
-    auto *flags=field?rt->memory.hostPointer(field+0xdf,1):nullptr;
+    auto *flags=field?vp2s::guestBytes(rt,field+0xdf,1):nullptr;
     if(!flags || !(*flags&0x80u))return;
-    auto *skip=rt->memory.hostPointer(field+0x9c,4);
+    auto *skip=vp2s::guestBytes(rt,field+0x9c,4);
     if(!skip)return;
     *flags&=0x7fu;std::memset(skip,0,4);
     static const bool trace=VP2S_ENV("VP2S_BOZO_TRACE_FIELD_RATE")!=nullptr;
@@ -67,7 +68,7 @@ std::atomic<uint32_t> siteHits{0};   // this frame: bit 0 a field site, bit 1 th
 struct Scaled{uint32_t at=0;float own=1.f,written=0.f;bool held=false;};
 // A factor the game sets itself (a value other than the one written here) is taken as its new own value.
 void scaleFactor(Runtime *rt,Scaled &s,uint32_t at,float factor){
-    auto *p=at?rt->memory.hostPointer(at,4):nullptr;if(!p){s.held=false;return;}
+    auto *p=at?vp2s::guestBytes(rt,at,4):nullptr;if(!p){s.held=false;return;}
     float now;std::memcpy(&now,p,4);
     if(!s.held || s.at!=at || now!=s.written)s.own=now;   // the game's own value (first sight, another object, or set anew)
     s.at=at;s.held=true;s.written=s.own*factor;std::memcpy(p,&s.written,4);
@@ -83,7 +84,7 @@ std::optional<bool> nativeGameRateInstruction(R5900Context *ctx,Runtime *rt,uint
     const float factor=60.f/float(runningRate.load(std::memory_order_relaxed));
     if(base<0){if(factor!=1.f){float f;std::memcpy(&f,&ctx->fu[2],4);f*=factor;std::memcpy(&ctx->fu[2],&f,4);}return false;}
     if(factor==1.f)return false;
-    const auto *p=rt->memory.hostPointer(ctx->r[base].uw[0]+0xa0,4);if(!p)return false;
+    const auto *p=vp2s::guestBytes(rt,ctx->r[base].uw[0]+0xa0,4);if(!p)return false;
     float f;std::memcpy(&f,p,4);f*=factor;std::memcpy(&ctx->fu[0],&f,4);return true;   // lwc1 $f0, 0xa0(base), halved
 }
 // The camp menu (mod003 camp class, its step 461050 called through the vtable): its cursor repeat and animations count
@@ -91,7 +92,7 @@ std::optional<bool> nativeGameRateInstruction(R5900Context *ctx,Runtime *rt,uint
 static void campStep(uint8_t *ram,R5900Context *c,Runtime *rt){
     const auto original=rt->functions.generated(0x461050);
     if(!original)throw std::runtime_error("native game rate: the camp step override has no generated function");
-    uint32_t first=0;if(const auto *p=rt->memory.hostPointer(0x461050,4))std::memcpy(&first,p,4);
+    uint32_t first=0;if(const auto *p=vp2s::guestBytes(rt,0x461050,4))std::memcpy(&first,p,4);
     if(first==0x27bdffe0u)siteHits.fetch_or(4u,std::memory_order_relaxed);
     original(ram,c,rt);
 }
@@ -104,7 +105,7 @@ void setGameRate(int rate){chosenRate.store(rate==120?120:60,std::memory_order_r
 int runningGameRate(){return runningRate.load(std::memory_order_relaxed);}
 static void applyGameRate(Runtime *rt){
     auto *d=vp2s::nativeCast<bozo::ee::Dispatcher>(rt->services);if(!d)return;
-    const auto word=[&](uint32_t at){const auto *p=rt->memory.hostPointer(at,4);uint32_t w=0;if(p)std::memcpy(&w,p,4);return w;};
+    const auto word=[&](uint32_t at){const auto *p=vp2s::guestBytes(rt,at,4);uint32_t w=0;if(p)std::memcpy(&w,p,4);return w;};
     const uint32_t hits=siteHits.exchange(0,std::memory_order_relaxed);
     const bool fieldLoaded=word(0x3d4f80)==0xa0e300dfu;
     const uint32_t manager=fieldLoaded?word(0x48e048):0,camera=manager?word(manager+0x14):0;
@@ -138,7 +139,7 @@ bool nativeFrameInput(uint8_t *,R5900Context *ctx,Runtime *rt,uint32_t pc){
     if(VP2S_ENV("VP2S_BOZO_TRACE_FRAME")){
         static unsigned traced=0;
         if(traced++<12){const auto object=ctx->r[4].uw[0];uint32_t counters[3]={};
-            for(unsigned i=0;i<3;++i)if(const auto *p=rt->memory.hostPointer(object+(i==2?0x300:0xc+i*4),4))std::memcpy(&counters[i],p,4);
+            for(unsigned i=0;i<3;++i)if(const auto *p=vp2s::guestBytes(rt,object+(i==2?0x300:0xc+i*4),4))std::memcpy(&counters[i],p,4);
             std::fprintf(stderr,"[vp2s:frame-input] object=%x wait=%u total=%u callbacks=%u native=%u\n",object,counters[0],counters[1],counters[2],d->kernel().vblankCount());
         }
     }

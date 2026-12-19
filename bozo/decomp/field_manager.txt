@@ -1625,3 +1625,19 @@ mod022 0x496770
 mod022 0x499b30
 mod019 0x496e30
 mod022 0x496a20
+# The camp Data page (record 48, slot +44, class 16af30): an anchored watch over data79 (the page opened and left).
+mod016 0x49cc90
+mod016 0x49d090
+mod021 0x49d090
+mod016 0x49d330
+mod016 0x498d70
+# The Data page on the title Load Game and the inn save (load / save routes): its 0x80 form there.
+mod016 0x49cd60
+mod016 0x49c610
+mod016 0x49c120
+mod016 0x49ae40
+mod022 0x49b890
+mod022 0x49c920
+mod015 0x49c960
+mod016 0x49bcb0
+mod015 0x49c840

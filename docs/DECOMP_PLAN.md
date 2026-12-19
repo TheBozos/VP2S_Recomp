@@ -779,6 +779,13 @@ stop's pc, ra and stack returns by comparing RAM with each image): mod014 4a6830
 and mod019 496940, which watch_list.py had named mod014: an address the page overlays share was given one module.
 It now lists every overlay with a function there.
 
+The Data page (slot +44, class 16af30, 0xb0, overlay mod016) is record 48. Its scene `data79` (warp/data79.txt)
+opens Data from the menu and leaves without saving, on a copy of the routes' scratch cards (`--card-dir`): never the
+user's. Four readers, all in mod016 (with mod021's function at the shared 49d090). Slot +34 (action 5) holds no
+page in these saves: that row is not in the menu yet. The routes caught what data79 did not: the title's Load Game
+and the inn save run the camp object too, with a 0x80 Data page in +44 (the card list), and nine more mod016
+routines (and copies) read it there; the load route drifted and the save route wrote no card until they were listed.
+
 ### The shop (2026-12-19)
 
 A shop is the object at mod003 0x48eee0 (class 168650, 0x168f0 bytes), 0 outside a shop: record 40, a direct anchor

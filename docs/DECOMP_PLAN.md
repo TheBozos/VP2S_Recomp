@@ -703,6 +703,17 @@ on and a checkpoint each). The lifter dropped both marks, so a lifted recursive 
 state, but one checkpoint less (the battle trace, 4f55d0). Lifted routines now keep the mark (`selfCalled`) and
 make the same jump.
 
+### The map's collision object and the frustum
+
+The collision query asks the map's +c4: a 0x320 object (class 162080) whose +14 / +1c point at the mesh buffers. It is
+record 35, the first whose kept pointer lies in another heap record: a heap anchor may name a field
+(`Heap{anchorAt,field}`, the word at [anchorAt]+field, read through the moved records), and so may the watch
+(`VP2S_DECOMP_WATCH_ANCHOR=48e1d8+c4`). The watch found 10 readers more (mod003, 3e5d40 .. 43d730). The battle-scene
+scan (`decomp::Battle::sceneSlot`) reads the word at its +0 while looking for the battle class: poison is never that
+class, so it reads alike. The mesh buffers are file data, not state: they stay.
+
+The culling frustum is the field camera's +460 / +500 (the camera moved with ccd6596): nothing more to move for it.
+
 #### Step 5: the event script ops (2026-12-17)
 
 The op table (0x48e2c0) is built at run time: 254 ops of 12 bytes, PS2 member-function pointers {delta 0, -1,

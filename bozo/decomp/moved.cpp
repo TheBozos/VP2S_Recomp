@@ -38,9 +38,10 @@ constexpr Bound kBound[kMax]={{},{},{},{},{},{},{0x48dfa0,0x27bdfff0u,0x48e048},
 // event interpreter: the field manager's +8, +14, +18 and +28. The render camera: the pointer at 0x1ca090 (main's data).
 // Then the field manager's other heap objects, +4 to +7c, but +74 and +78: heap descriptors (the field's sub-heaps,
 // 100c90 makes them current), which the allocator reads (it stays in guest code).
-struct Heap{uint32_t anchorAt;};
+struct Heap{uint32_t anchorAt,field=0;};   // field: the kept pointer is at [anchorAt]+field (in a record itself heap)
 constexpr Heap kHeap[kMax]={{},{},{},{},{},{},{},{0x48e1d8},{0x48e1e4},{0x48e1e8},{0x48e1f8},{0x1ca090},
-    {0x48e1d4},{0x48e1dc},{0x48e1e0},{0x48e1ec},{0x48e1f0},{0x48e1f4},{0x48e1fc},{0x48e200},{0x48e204},{0x48e208},{0x48e20c},{0x48e210},{0x48e214},{0x48e218},{0x48e21c},{0x48e220},{0x48e228},{0x48e22c},{0x48e230},{0x48e238},{0x48e23c},{0x48e240},{0x48e24c}};
+    {0x48e1d4},{0x48e1dc},{0x48e1e0},{0x48e1ec},{0x48e1f0},{0x48e1f4},{0x48e1fc},{0x48e200},{0x48e204},{0x48e208},{0x48e20c},{0x48e210},{0x48e214},{0x48e218},{0x48e21c},{0x48e220},{0x48e228},{0x48e22c},{0x48e230},{0x48e238},{0x48e23c},{0x48e240},{0x48e24c},
+    {0x48e1d8,0xc4}};
 uint32_t g_fixedSize=0;   // VP2S_DECOMP_FIXED_RANGE's size (a debug switch)
 std::vector<uint8_t> g_storage[kMax];
 bool g_on=false;
@@ -79,6 +80,12 @@ void take(Runtime *rt,unsigned i,uint32_t block){
 uint32_t guestWord(Runtime *rt,uint32_t at){uint32_t v=0;if(const uint8_t *p=host(rt,at,4))std::memcpy(&v,p,4);return v;}
 // A word as the game sees it: from a moved record's native copy when it lies in one.
 uint32_t gameWord(Runtime *rt,uint32_t at){uint32_t v=0;if(const uint8_t *p=within(at,4))std::memcpy(&v,p,4);else v=guestWord(rt,at);return v;}
+// The word a heap record's kept pointer holds: at anchorAt, or at field in the object anchorAt points at (read
+// through the moved records: the holder is usually one).
+uint32_t heapPointer(Runtime *rt,unsigned i){
+    const uint32_t w=gameWord(rt,kHeap[i].anchorAt);if(!kHeap[i].field)return w;
+    const uint32_t holder=w&0x1fffffff;return holder<0x100000 || holder>=0x2000000?0:gameWord(rt,holder+kHeap[i].field);
+}
 uint32_t g_heapSize[kMax];   // a heap record's chunk header when taken (size, tag, next folded): see chunkWord
 uint32_t chunkWord(Runtime *rt,uint32_t home,uint32_t size){
     // The chunk header blockSize found (size with the header at its first word, the allocator's tag, the next chunk):
@@ -93,7 +100,7 @@ uint32_t chunkWord(Runtime *rt,uint32_t home,uint32_t size){
 // Whether an overlay's record is in place in guest RAM (always for the others).
 bool resident(Runtime *rt,unsigned i,uint32_t home){
     if(kHeap[i].anchorAt)
-        return (gameWord(rt,kHeap[i].anchorAt)&0x1fffffff)==home && chunkWord(rt,home,g_records[i].size)==g_heapSize[i];
+        return (heapPointer(rt,i)&0x1fffffff)==home && chunkWord(rt,home,g_records[i].size)==g_heapSize[i];
     const Bound &b=kBound[i];
     return !b.guardAt || (guestWord(rt,b.guardAt)==b.guardWord && (guestWord(rt,b.anchorAt)&0x1fffffff)==home);
 }
@@ -103,7 +110,7 @@ bool traceMoves(){static const bool on=VP2S_ENV("VP2S_DECOMP_MOVED_TRACE")!=null
 void traceHeap(Runtime *rt,const char *what,unsigned i,uint32_t home){
     if(!traceMoves() || !kHeap[i].anchorAt)return;
     std::fprintf(stderr,"[vp2s:moved] %s %s %06x size %x anchor %08x header %08x %08x %08x\n",what,g_records[i].name,home,
-        g_records[i].size,gameWord(rt,kHeap[i].anchorAt),guestWord(rt,home-0x20),guestWord(rt,home-0x1c),guestWord(rt,home-0x18));
+        g_records[i].size,heapPointer(rt,i),guestWord(rt,home-0x20),guestWord(rt,home-0x1c),guestWord(rt,home-0x18));
 }
 // While a record is moved its guest bytes are poison and nothing writes there (a missed reader's write is the in-place
 // proof's to find). A heap record's home with any other byte is someone else's: the game freed the object and the
@@ -256,7 +263,7 @@ void frame(Runtime *rt){
         Record &r=g_records[i];
         if(kHeap[i].anchorAt){   // a heap record: taken while the kept pointer holds it
             gone(rt,i,true);
-            const uint32_t object=gameWord(rt,kHeap[i].anchorAt)&0x1fffffff;
+            const uint32_t object=heapPointer(rt,i)&0x1fffffff;
             if(!r.home && object>=0x100000 && object<0x2000000 && blockSize(rt,object)){
                 take(rt,i,object);g_heapSize[i]=chunkWord(rt,object,r.size);traceHeap(rt,"take",i,object);
                 if(!g_heapSize[i]){r.home=0;refresh();}

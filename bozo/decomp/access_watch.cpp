@@ -113,16 +113,20 @@ void watchFrame(Runtime *rt,const R5900Context *ctx){
             if(e && *e=='-')r.second=uint32_t(std::strtoul(e+1,nullptr,16));}return r;}();
     // VP2S_DECOMP_WATCH_ANCHOR=<hex>[,<hex>...]: the heap objects kept pointers hold (the word at each), each to its
     // chunk's end, followed wherever the game allocates them (heap records: their addresses differ between scenes).
-    static const std::vector<uint32_t> anchors=[]{std::vector<uint32_t> v;
+    // An anchor `a+f` is chained: the pointer at +f in the object the word at a points at (the map's collision).
+    static const std::vector<std::pair<uint32_t,uint32_t>> anchors=[]{std::vector<std::pair<uint32_t,uint32_t>> v;
         if(const char *e=VP2S_ENV("VP2S_DECOMP_WATCH_ANCHOR"))for(char *p=const_cast<char *>(e);*p;){
-            char *end=nullptr;const unsigned long a=std::strtoul(p,&end,16);if(end==p)break;v.push_back(uint32_t(a));p=end;if(*p==',')++p;}
+            char *end=nullptr;const unsigned long a=std::strtoul(p,&end,16);if(end==p)break;p=end;unsigned long f=0;
+            if(*p=='+'){f=std::strtoul(p+1,&end,16);p=end;}
+            v.emplace_back(uint32_t(a),uint32_t(f));if(*p==',')++p;}
         return v;}();
     if(!id && anchors.empty() && range.second<=range.first)return;
     if(g_stopped)return;
     // The blocks now: (guest address, size) each.
     std::vector<std::pair<uint32_t,uint32_t>> blocks;
     if(!anchors.empty()){
-        for(uint32_t anchor:anchors){uint32_t b=0;loadWord(rt,anchor,b);b&=0x1fffffff;
+        for(const auto &[anchor,field]:anchors){uint32_t b=0;loadWord(rt,anchor,b);b&=0x1fffffff;
+            if(field){if(b<0x100000 || b>=0x2000000)continue;uint32_t c=0;loadWord(rt,b+field,c);b=c&0x1fffffff;}
             if(b<0x100000 || b>=0x2000000)continue;
             if(const uint32_t n=blockSize(rt,b))blocks.emplace_back(b,n);}
     }else{

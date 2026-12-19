@@ -1247,3 +1247,14 @@ mod028 0x4f5dd0
 mod028 0x4fbbf0
 mod028 0x5057d0
 mod028 0x505850
+# The map's collision object (the field map's +c4, class 162080): its readers, from a watch on 48e1d8+c4.
+mod003 0x3e5d40
+mod003 0x3e6710
+mod003 0x3e6a00
+mod003 0x3e6a60
+mod003 0x3e7850
+mod003 0x3e8400
+mod003 0x3e8640
+mod003 0x41f8c0
+mod003 0x43c520
+mod003 0x43d730

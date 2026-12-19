@@ -18183,7 +18183,7 @@ namespace {
 constexpr vp2s::decomp::Site kSites_422b50[]={
     {0x422be8,0},
     {0x422d04,0x102650},
-    {0x422d28,0x3e8400,true},
+    {0x422d28,0x3e8400},
     {0x422d64,0x102650},
     {0x422d8c,0x3e60b0,true},
     {0x422dcc,0x102650},
@@ -18398,7 +18398,7 @@ VP2S_RESUMABLE(0x422b50,"mod003::fn_422b50",0x27bdfec0u,kSites_422b50)
                                             a0 = lw(u32(sp) + 0x120);
                                             a2 = lw(u32(sp) + 0x134);
                                             a1 = s2;
-                                            if(call.direct(0x3e8400,0x422d28))return;
+                                            if(call.guest(0x3e8400,0x422d28))return;
                                         L_422d28:;
                                             goto L_4238e0;
                                         }

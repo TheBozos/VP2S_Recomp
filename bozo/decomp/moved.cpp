@@ -36,8 +36,11 @@ constexpr Bound kBound[kMax]={{},{},{},{},{},{},{0x48dfa0,0x27bdfff0u,0x48e048},
 // or the chunk's header does (the game freed it: the bytes there are the allocator's or a new object's), or when a
 // disc read or a copy / fill lands on it (overwritten). The field map object, the field camera, the leader and the
 // event interpreter: the field manager's +8, +14, +18 and +28. The render camera: the pointer at 0x1ca090 (main's data).
+// Then the field manager's other heap objects, +4 to +7c, but +74 and +78: heap descriptors (the field's sub-heaps,
+// 100c90 makes them current), which the allocator reads (it stays in guest code).
 struct Heap{uint32_t anchorAt;};
-constexpr Heap kHeap[kMax]={{},{},{},{},{},{},{},{0x48e1d8},{0x48e1e4},{0x48e1e8},{0x48e1f8},{0x1ca090}};
+constexpr Heap kHeap[kMax]={{},{},{},{},{},{},{},{0x48e1d8},{0x48e1e4},{0x48e1e8},{0x48e1f8},{0x1ca090},
+    {0x48e1d4},{0x48e1dc},{0x48e1e0},{0x48e1ec},{0x48e1f0},{0x48e1f4},{0x48e1fc},{0x48e200},{0x48e204},{0x48e208},{0x48e20c},{0x48e210},{0x48e214},{0x48e218},{0x48e21c},{0x48e220},{0x48e228},{0x48e22c},{0x48e230},{0x48e238},{0x48e23c},{0x48e240},{0x48e24c}};
 uint32_t g_fixedSize=0;   // VP2S_DECOMP_FIXED_RANGE's size (a debug switch)
 std::vector<uint8_t> g_storage[kMax];
 bool g_on=false;
@@ -56,8 +59,11 @@ std::map<uint32_t,uint64_t> g_calls;
 // The game's memory libraries (main): they run natively over guest RAM, with the record put back for the call.
 bool memoryLibrary(uint32_t target){return target==0x132c88 /* memcpy */ || target==0x132e40 /* memset */;}
 
+// The poison byte of record i: kPoison, or 0x80 + i with VP2S_DECOMP_POISON_ID (a debug switch: a poison pointer then
+// names the record it was read from, 0x8b8b8b8b = record 11).
+uint8_t poisonOf(unsigned i){static const bool id=VP2S_ENV("VP2S_DECOMP_POISON_ID")!=nullptr;return id?uint8_t(0x80+i):kPoison;}
 uint8_t *host(Runtime *rt,uint32_t at,uint32_t n){return rt?rt->memory.hostPointer(at,n):nullptr;}
-void refresh(){g_any=false;for(const Record &r:g_records)g_any|=r.home!=0;}
+void refresh(){g_activeCount=0;for(Record &r:g_records)if(r.home)g_active[g_activeCount++]=&r;g_any=g_activeCount!=0;}
 
 // The record taken from guest RAM: copied, then the guest bytes poisoned.
 void take(Runtime *rt,unsigned i,uint32_t block){
@@ -67,7 +73,7 @@ void take(Runtime *rt,unsigned i,uint32_t block){
     g_storage[i].assign(guest,guest+size);
     r.bytes=g_storage[i].data();r.size=size;r.home=block&0x1fffffff;
     ++g_takes;
-    std::memset(guest,kPoison,size);
+    std::memset(guest,poisonOf(i),size);
     refresh();
 }
 uint32_t guestWord(Runtime *rt,uint32_t at){uint32_t v=0;if(const uint8_t *p=host(rt,at,4))std::memcpy(&v,p,4);return v;}
@@ -107,7 +113,8 @@ bool untouched(Runtime *rt,unsigned i){
     const Record &r=g_records[i];
     const uint8_t *guest=host(rt,r.home,r.size);
     if(!guest)return false;
-    for(uint32_t k=0;k<r.size;++k)if(guest[k]!=kPoison)return false;
+    const uint8_t p=poisonOf(i);
+    for(uint32_t k=0;k<r.size;++k)if(guest[k]!=p)return false;
     return true;
 }
 // `moved`: the record is out of RAM now (its home poison), not just put back for a guest call.
@@ -117,9 +124,9 @@ bool gone(Runtime *rt,unsigned i,bool moved){
     if(kHeap[i].anchorAt && moved && !untouched(rt,i)){traceHeap(rt,"let go (home written)",i,r.home);
         // The bytes the game did not write since are the object's last ones in the original's RAM (freed memory keeps
         // them; an object carved from the chunk may read a field it never set): put back where the home is poison.
-        if(uint8_t *g=host(rt,r.home,r.size))for(uint32_t k=0;k<r.size;++k)if(g[k]==kPoison)g[k]=r.bytes[k];
+        if(uint8_t *g=host(rt,r.home,r.size))for(uint32_t k=0;k<r.size;++k)if(g[k]==poisonOf(i))g[k]=r.bytes[k];
         if(traceMoves())if(const uint8_t *g=host(rt,r.home,r.size)){
-            for(uint32_t k=0;k<r.size;k+=4)if(g[k]!=kPoison||g[k+1]!=kPoison||g[k+2]!=kPoison||g[k+3]!=kPoison){
+            for(uint32_t k=0;k<r.size;k+=4)if(g[k]!=poisonOf(i)||g[k+1]!=poisonOf(i)||g[k+2]!=poisonOf(i)||g[k+3]!=poisonOf(i)){
                 uint32_t w;std::memcpy(&w,g+k,4);std::fprintf(stderr,"[vp2s:moved]   +%03x %08x\n",k,w);}}r.home=0;++g_letGo;refresh();return true;}
     if(resident(rt,i,r.home))return false;
     const bool same=kHeap[i].anchorAt && chunkWord(rt,r.home,r.size)==g_heapSize[i];
@@ -136,7 +143,7 @@ void putBack(Runtime *rt,unsigned i){
 }
 void takeBack(Runtime *rt,unsigned i){
     Record &r=g_records[i];if(!r.home || gone(rt,i,false))return;
-    if(uint8_t *guest=host(rt,r.home,r.size)){std::memcpy(r.bytes,guest,r.size);std::memset(guest,kPoison,r.size);}
+    if(uint8_t *guest=host(rt,r.home,r.size)){std::memcpy(r.bytes,guest,r.size);std::memset(guest,poisonOf(i),r.size);}
 }
 
 void summary(){
@@ -238,8 +245,8 @@ void frame(Runtime *rt){
     if(g_on){++g_frames;if(g_depth)++g_framesIn[g_outer];}
     if(!g_on || g_depth)return;   // a frame ended inside a guest call (a wait): the records are back in RAM until it returns
     for(unsigned i=0;i<kMax;++i){
-        static const unsigned mask=VP2S_ENV("VP2S_DECOMP_MOVE_MASK")?std::strtoul(VP2S_ENV("VP2S_DECOMP_MOVE_MASK"),nullptr,0):~0u;
-        if(!(mask>>i&1))continue;   // a debug switch: only these records move (bit i = g_records[i])
+        static const uint64_t mask=VP2S_ENV("VP2S_DECOMP_MOVE_MASK")?std::strtoull(VP2S_ENV("VP2S_DECOMP_MOVE_MASK"),nullptr,0):~0ull;
+        if(!(mask>>i&1))continue;   // a debug switch: only these records move (bit i = g_records[i]; 64 bits)
         uint32_t block=(kFixed[i].home?kFixed[i].home:blockWithId(rt,kIds[i]))&0x1fffffff;
         // A debug switch: VP2S_DECOMP_FIXED_RANGE=<lo>-<hi> (hex) moves that part of the fixed record instead.
         static const std::pair<uint32_t,uint32_t> part=[]{std::pair<uint32_t,uint32_t> r{0,0};

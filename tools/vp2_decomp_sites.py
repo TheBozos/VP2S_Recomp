@@ -23,7 +23,7 @@ SITE = re.compile(r'\{(0x[0-9a-fA-F]+),(0x[0-9a-fA-F]+|0)(?:,(true|false))?\}')
 
 
 # A generated function's header, of any kind the recompiler names.
-HEAD = re.compile(r'^// [A-Za-z]\w*?_[0-9a-f]{8} \[0x', re.M)
+HEAD = re.compile(r'^// [A-Za-z]\w* \[0x', re.M)
 
 def sources(generated, decomp):
     regenerated = {p.name for p in decomp.iterdir() if p.is_dir()} if decomp and decomp.is_dir() else set()
@@ -57,7 +57,7 @@ def _index(paths):
 
 def generated_body(paths, address):
     for path, text, start, head in _index(paths).get(address, []):
-        rng = re.match(r'// [A-Za-z]\w*?_[0-9a-f]{8} \[0x([0-9a-f]+), 0x([0-9a-f]+)\)', text[head:]) if head >= 0 else None
+        rng = re.match(r'// [A-Za-z]\w* \[0x([0-9a-f]+), 0x([0-9a-f]+)\)', text[head:]) if head >= 0 else None
         end = text.find('\n}\n', start)
         yield path, text[start:end], (int(rng[1], 16), int(rng[2], 16)) if rng else None
 

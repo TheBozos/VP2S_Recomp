@@ -22,7 +22,7 @@ constexpr uint32_t kCountdownCalls[3]={0x3c0480,0x3c0488,0x3c0494};
 constexpr vp2s::decomp::Site kCountdownSites[]={
     {0x3c0480,0x10d0f0},{0x3c0488,0x1010a0},{0x3c0494,0x1012b0},
     {0x3c04f8,0x307740},   // the timer's start (29 s)
-    {0x3c054c,0x505a10,true},   // the sound
+    {0x3c054c,0x505a10},   // the sound
 };
 }
 
@@ -88,7 +88,7 @@ started:
     call.store<uint8_t>(W(2)+kStatePhase,uint8_t(W(3)));
     R(4)=system();
     R(10)=0;
-    if(call.direct(kPlaySound,0x3c054c))return;   // sound 0x1e0, volume 0x7f, pan 0x40
+    if(call.guest(kPlaySound,0x3c054c))return;   // sound 0x1e0, volume 0x7f, pan 0x40
 played:
     R(3)=1;
     call.store<uint8_t>(W(16)+kStarted,1);
@@ -272,8 +272,8 @@ namespace {
 constexpr uint32_t kGeneralBlock=1;
 constexpr uint32_t kActorCalls[3]={0x46fdd4,0x46fddc,0x46fde8};
 constexpr vp2s::decomp::Site kActorSites[]={
-    {0x46fc48,0x3cdee0,true},{0x46fc88,0x3cd8d0,true},{0x46fc94,0x100af0},{0x46fcac,0x145100},
-    {0x46fd54,0x4303e0,true},{0x46fdd4,0x10d0f0},{0x46fddc,0x1010a0},{0x46fde8,0x1012b0},
+    {0x46fc48,0x3cdee0},{0x46fc88,0x3cd8d0},{0x46fc94,0x100af0},{0x46fcac,0x145100},
+    {0x46fd54,0x4303e0},{0x46fdd4,0x10d0f0},{0x46fddc,0x1010a0},{0x46fde8,0x1012b0},
     {0x46fe40,0x132e40},{0x46fe4c,0x100ab0},{0x46fe64,0x132e40},{0x46fe8c,0x132e40},{0x46fe94,0x137460},
 };
 }
@@ -309,7 +309,7 @@ VP2S_RESUMABLE(0x46fc30,"Battle171cf0::Battle171cf0",0x27bdffa0u,kActorSites)
     call.save128(W(29)+0x10,17);
     call.save128(W(29),16);
     R(16)=R(4);
-    if(call.direct(0x3cdee0,0x46fc48))return;   // the base
+    if(call.guest(0x3cdee0,0x46fc48))return;   // the base
 based:
     R(2)=0x171cf0;R(3)=0x171d74;
     call.store<uint32_t>(W(16),0x171cf0u);
@@ -322,7 +322,7 @@ based:
     call.store<uint32_t>(W(16)+0x114,0);
     R(5)=1;
     call.store<uint32_t>(W(3),0);
-    if(call.direct(0x3cd8d0,0x46fc88))return;
+    if(call.guest(0x3cd8d0,0x46fc88))return;
 started:
     R(4)=0x18;R(5)=0;
     if(call.guest(0x100af0,0x46fc94))return;
@@ -357,7 +357,7 @@ listBuilt:
         R(2)=lw(W(2)+0x140);
         call.store<uint32_t>(W(16)+0x11c,W(2));
     }
-    if(call.direct(0x4303e0,0x46fd54))return;   // registered (0xe4)
+    if(call.guest(0x4303e0,0x46fd54))return;   // registered (0xe4)
 registered:
     {
         R(3)=0x50c130;R(2)=0x50c150;
@@ -432,9 +432,9 @@ constexpr uint32_t kStepCalls[3]={0x363824,0x36382c,0x363838};
 constexpr vp2s::decomp::Site kStepSites[]={
     {0x363824,0x10d0f0},{0x36382c,0x1010a0},{0x363838,0x1012b0},{0x3638b8,0x363d90,true},{0x3638c0,0x361f90,true},
     {0x3638e8,0},{0x363948,0x360270},{0x363958,0x362e00},{0x363960,0x3617f0},{0x3639d0,0x100cb0},
-    {0x3639e4,0x118520},{0x363a00,0x118230},{0x363a28,0x3627f0,true},{0x363a40,0x35fea0,true},
-    {0x363a50,0x3627f0,true},{0x363a90,0x100ab0},{0x363aa0,0x3c1120},{0x363abc,0},{0x363b10,0x2bedb0},{0x363b20,0},
-    {0x363b30,0x360dc0,true},{0x363b38,0x360bb0,true},
+    {0x3639e4,0x118520},{0x363a00,0x118230},{0x363a28,0x3627f0},{0x363a40,0x35fea0,true},
+    {0x363a50,0x3627f0},{0x363a90,0x100ab0},{0x363aa0,0x3c1120},{0x363abc,0},{0x363b10,0x2bedb0},{0x363b20,0},
+    {0x363b30,0x360dc0},{0x363b38,0x360bb0},
 };
 }
 
@@ -601,7 +601,7 @@ checked:
         goto waiting;
     }
     R(4)=R(16);
-    if(call.direct(0x3627f0,0x363a28))return;
+    if(call.guest(0x3627f0,0x363a28))return;
 startedFound:
     nextPhase(2);
     goto frameEnd;
@@ -611,7 +611,7 @@ waiting:
 waited:
     R(4)=R(16);
     if(R(2)==0)goto frameEnd;
-    if(call.direct(0x3627f0,0x363a50))return;
+    if(call.guest(0x3627f0,0x363a50))return;
 startedWaited:
     call.store<uint32_t>(W(16)+0x18,0);
     nextPhase(1);
@@ -667,10 +667,10 @@ handed:
     goto done;
 frameEnd:
     R(4)=R(16);
-    if(call.direct(0x360dc0,0x363b30))return;
+    if(call.guest(0x360dc0,0x363b30))return;
 frameEndSecond:
     R(4)=R(16);
-    if(call.direct(0x360bb0,0x363b38))return;
+    if(call.guest(0x360bb0,0x363b38))return;
 done:
     R(31)=call.load<uint64_t>(W(29)+0x10);
     call.load128(W(29),16);

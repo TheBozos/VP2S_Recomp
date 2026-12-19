@@ -39,12 +39,12 @@ def describe(table, starts, offset):
     m = re.match(r'vp2s_routine_0x([0-9a-f]+)', name)
     if m:
         return 'decomp', int(m[1], 16)
-    m = re.match(r'(?:vp2_(\w+?)_[A-Za-z]\w*?_[0-9a-f]{8}_0x([0-9a-f]+)|body_0x([0-9a-f]+))\(', name)
+    m = re.match(r'(?:vp2_(main|mod\d{3})_\w+?_0x([0-9a-f]+)|body_0x([0-9a-f]+))\(', name)
     if m:
         module, address = m[1], int(m[2] or m[3], 16)
         if not module:   # a body: its module is the public wrapper's that follows it
             for _, after in table[i + 1:i + 40]:
-                w = re.match(r'vp2_(\w+?)_[A-Za-z]\w*?_[0-9a-f]{8}_0x([0-9a-f]+)\(', after)
+                w = re.match(r'vp2_(main|mod\d{3})_\w+?_0x([0-9a-f]+)\(', after)
                 if w and int(w[2], 16) == address:
                     module = w[1]
                     break

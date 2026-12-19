@@ -682,6 +682,27 @@ direct callees the watches had credited to their call sites. Four lessons, each 
   object carved from the chunk read a field it never set). VP2S_DECOMP_POISON_CHECK names the first decompiled routine
   after which a home is written; VP2S_DECOMP_MOVED_TRACE logs heap takes and let-gos.
 
+### The field manager's other heap objects
+
+The manager holds 25 more heap objects at +4 .. +7c. One watch pass covers them all: VP2S_DECOMP_WATCH_ANCHOR takes a
+comma list, each object followed on its own. It found 353 routines more (direct callees included); moved records now
+scan only the records out of RAM (`g_active`), since `at()` runs on every decompiled access. 23 of the 25 moved
+(records 12-34). +74 and +78 stay: they are the field's sub-heap descriptors (100c90 makes one the current heap,
+`operator new` allocates from it), and the allocator, which stays in guest code, reads them. Found with
+VP2S_DECOMP_POISON_ID (record i poisoned with byte 0x80 + i, so a poison pointer names its record). Two more traps:
+VP2S_DECOMP_MOVE_MASK was 32 bits (bit 34 wrapped to bit 2: every bisect group crashed), now 64; and a listed
+routine the port already overrides (the stick 11fa00) aborts install, which now lists every such conflict first. The
+field traces then caught 41 readers the list had missed: the tools matched generated routines by the
+`FUN_xxxxxxxx` name pattern, so port-named ones (native_empty_child_draw 2075a0, library names) were dropped as "??"
+and never lifted; six tools now take any name. And routines the lifter left out (a line it could not lift) stay
+recompiled and read moved records raw: the object dispatcher 221260 (an mfc0 Status read) walked the +38 list over
+poison. The lifter now keeps mfc0 reads (`cop0Read`) and the port's untranslated VU0 sites (`untranslated`, the
+generated fallback), so no listed routine is left out. Last, recursion: the generated code marks a call of itself (`recursed`) and, on a
+return away from its self-call sites, jumps on the thread (bozo_jump), so the engine resumes each frame above (a run
+on and a checkpoint each). The lifter dropped both marks, so a lifted recursive routine returned in place: same
+state, but one checkpoint less (the battle trace, 4f55d0). Lifted routines now keep the mark (`selfCalled`) and
+make the same jump.
+
 #### Step 5: the event script ops (2026-12-17)
 
 The op table (0x48e2c0) is built at run time: 254 ops of 12 bytes, PS2 member-function pointers {delta 0, -1,

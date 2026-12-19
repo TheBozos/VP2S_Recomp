@@ -34,12 +34,19 @@ struct Record {
 // at +0x6000), the field manager (mod003 .bss 0x48e1d0, its 0xf0 bytes before the event op table: an overlay's record,
 // see moved.cpp). Fixed storage: at() is on every decompiled access. New records go at the end (a state lists them in
 // order). The field map object, the field camera, the field leader and the event interpreter (the field manager's +8 /
-// +14 / +18 / +28, heap objects) and the render camera (the pointer at 0x1ca090): heap records (moved.cpp).
-constexpr unsigned kMax=12;
+// +14 / +18 / +28, heap objects), the render camera (the pointer at 0x1ca090) and the field manager's 25 other heap
+// objects (+4 .. +7c but the sub-heaps +74 / +78): heap records (moved.cpp).
+constexpr unsigned kMax=35;
 inline Record g_records[kMax]={{"story"},{"block 4"},{"battle record"},{"general record"},{"roster"},{"file table"},
                                {"field manager"},{"field map"},{"field camera"},
-                               {"field leader"},{"event interpreter"},{"render camera"}};
+                               {"field leader"},{"event interpreter"},{"render camera"},
+                               {"field object +4"},{"field object +c"},{"field object +10"},{"field object +1c"},{"field object +20"},{"field object +24"},{"field object +2c"},{"field object +30"},{"field object +34"},{"field object +38"},{"field object +3c"},
+                               {"field object +40"},{"field object +44"},{"field object +48"},{"field object +4c"},{"field object +50"},{"field object +58"},{"field object +5c"},{"field object +60"},{"field object +68"},{"field object +6c"},
+                               {"field object +70"},{"field object +7c"}};
 inline bool g_any=false;
+// The records out of RAM now (home set), refreshed whenever a home changes: at() scans these only.
+inline Record *g_active[64];
+inline unsigned g_activeCount=0;
 
 // The native bytes behind guest [address, address + n), or nullptr when that range is in guest RAM. A range across a
 // record's edge aborts (no game access does that).
@@ -57,8 +64,8 @@ inline uint32_t ramAddress(uint32_t address){
 inline uint8_t *at(uint32_t address,uint32_t n){
     if(!g_any)return nullptr;
     const uint32_t a=ramAddress(address);
-    for(const Record &r:g_records){
-        if(!r.home)continue;
+    for(unsigned k=0;k<g_activeCount;++k){
+        const Record &r=*g_active[k];
         const uint32_t o=a-r.home;
         if(o<r.size){if(n>r.size-o)straddle(address,n);return r.bytes+o;}
         if(a<r.home && a+n>r.home)straddle(address,n);
@@ -70,13 +77,13 @@ inline uint8_t *at(uint32_t address,uint32_t n){
 inline uint8_t *within(uint32_t address,uint32_t n){
     if(!g_any)return nullptr;
     const uint32_t a=ramAddress(address);
-    for(const Record &r:g_records)if(r.home && a-r.home<r.size && n<=r.size-(a-r.home))return r.bytes+(a-r.home);
+    for(unsigned k=0;k<g_activeCount;++k){const Record &r=*g_active[k];if(a-r.home<r.size && n<=r.size-(a-r.home))return r.bytes+(a-r.home);}
     return nullptr;
 }
 inline bool touches(uint32_t address,uint32_t n){
     if(!g_any || !n)return false;
     const uint32_t a=ramAddress(address);
-    for(const Record &r:g_records)if(r.home && a<r.home+r.size && a+n>r.home)return true;
+    for(unsigned k=0;k<g_activeCount;++k){const Record &r=*g_active[k];if(a<r.home+r.size && a+n>r.home)return true;}
     return false;
 }
 // The C library's memcpy / memset (132c88 / 132e40) on a moved record: when the record side lies wholly in one record

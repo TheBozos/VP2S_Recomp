@@ -14,7 +14,7 @@ import sys
 from pathlib import Path
 
 # Every kind the recompiler names (FUN_, entry_ for a table-only function, linked_entry_, gap_entry_, event_state_ ...)
-HEADER = re.compile(r'^// [A-Za-z]\w*?_[0-9a-f]{8} \[0x([0-9a-f]+), 0x([0-9a-f]+)\)')
+HEADER = re.compile(r'^// [A-Za-z]\w* \[0x([0-9a-f]+), 0x([0-9a-f]+)\)')
 CALL = re.compile(r'^(\s*)BZ_D\(31\) = 0x([0-9a-f]+)ull;(.*?)\s*if \(bozo::checkpoint\(rdram, ctx, rt, (\d+), (0x[0-9a-f]+u|BZ_W\(\d+\))\)\) return; '
                   r'(bozo_call_indirect\(rdram, ctx, rt, (?:0x[0-9a-f]+u|BZ_W\(\d+\))\)|vp2_\w+\(rdram, ctx, rt\)); '
                   r'if \(BOZO_UNLIKELY\(ctx->pc != 0x([0-9a-f]+)u \|\| ctx->leaving\)\) return;(.*)$')

@@ -382,6 +382,7 @@ void install(Runtime &rt){
     if(const char *n=VP2S_ENV("VP2S_DECOMP_REPORTS"))g_reportsLeft=uint32_t(std::atoi(n));
     g_every=VP2S_ENV("VP2S_DECOMP_EVERY")!=nullptr;
     const bool census=VP2S_ENV("VP2S_DECOMP_CENSUS")!=nullptr;
+    unsigned conflicts=0;
     for(Routine *r=g_routines;r;r=r->next){
         // Census probes (census_probes.cpp): only in a census run, and never over a routine of their address.
         if(std::strncmp(r->symbol,"census:",7)==0){
@@ -389,10 +390,11 @@ void install(Runtime &rt){
             bool taken=false;for(Routine *o=g_routines;o;o=o->next)taken|=o!=r && o->address==r->address && std::strncmp(o->symbol,"census:",7)!=0;
             if(taken)continue;
         }
-        if(rt.functions.override(r->address)){
-            std::fprintf(stderr,"[vp2s:decomp] %s @0x%06x: already overridden by the port\n",r->symbol,r->address);std::fflush(stderr);std::abort();}
+        if(rt.functions.override(r->address)){   // every one listed, then the abort
+            std::fprintf(stderr,"[vp2s:decomp] %s @0x%06x: already overridden by the port\n",r->symbol,r->address);++conflicts;continue;}
         g_bound.push_back(Bound{r});
     }
+    if(conflicts){std::fflush(stderr);std::abort();}
     // VP2S_DECOMP_SKIP=a,b,...: routines whose symbol contains one of them, or at one of these addresses (0x...), keep
     // their original; VP2S_DECOMP_ONLY=...: the other way round; VP2S_DECOMP_TRACE=...: their first calls' sp and ra.
     auto listed=[](const char *env,const Routine &r){

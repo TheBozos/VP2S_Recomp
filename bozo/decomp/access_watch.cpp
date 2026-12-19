@@ -17,6 +17,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <utility>
+#include <vector>
 
 #ifdef _WIN32
 #ifndef NOMINMAX
@@ -33,15 +34,29 @@ Entry g_entries[kEntries];   // open addressing, no allocation inside the handle
 size_t g_used=0;uint64_t g_lost=0,g_faults=0;
 
 uintptr_t g_base=0;          // the executable's image base
-uintptr_t g_pageLo=0,g_pageHi=0,g_lo=0,g_hi=0;   // protected host pages; the block's host bytes
-uint32_t g_guest=0,g_size=0,g_id=0;
+// The watched blocks (one, or one per anchor of VP2S_DECOMP_WATCH_ANCHOR=a,b,...): host bytes, protected pages.
+struct Range{uintptr_t lo,hi,pageLo,pageHi;uint32_t guest,size;};
+constexpr int kRanges=64;
+Range g_ranges[kRanges];int g_rangeCount=0;
+uint32_t g_guest=0,g_size=0,g_id=0;   // the first block (the report's header)
 const R5900Context *g_ctx=nullptr;   // the EE thread's context: its pc and ra name the guest caller of a library call
 thread_local bool t_stepping=false;
 bool g_stopped=false;
 
-void protect(DWORD how){DWORD old;if(g_pageHi>g_pageLo)VirtualProtect(reinterpret_cast<void *>(g_pageLo),g_pageHi-g_pageLo,how,&old);}
+void protect(DWORD how){
+    for(int i=0;i<g_rangeCount;++i){const Range &r=g_ranges[i];DWORD old;
+        if(r.pageHi>r.pageLo)VirtualProtect(reinterpret_cast<void *>(r.pageLo),r.pageHi-r.pageLo,how,&old);}
+}
+const Range *pageRange(uintptr_t address){
+    for(int i=0;i<g_rangeCount;++i)if(address>=g_ranges[i].pageLo && address<g_ranges[i].pageHi)return &g_ranges[i];
+    return nullptr;
+}
+const Range *byteRange(uintptr_t address){
+    for(int i=0;i<g_rangeCount;++i)if(address>=g_ranges[i].lo && address<g_ranges[i].hi)return &g_ranges[i];
+    return nullptr;
+}
 
-void note(const CONTEXT &c,uintptr_t address,bool write){
+void note(const CONTEXT &c,uint32_t offset,bool write){
     uint64_t key[4]{c.Rip-g_base,0,0,0};
     {CONTEXT u=c;int found=1;NT_TIB *tib=reinterpret_cast<NT_TIB *>(NtCurrentTeb());
         for(int depth=0;depth<12 && found<4;++depth){
@@ -51,7 +66,6 @@ void note(const CONTEXT &c,uintptr_t address,bool write){
             else{void *data=nullptr;DWORD64 frame=0;RtlVirtualUnwind(UNW_FLAG_NHANDLER,image,u.Rip,const_cast<PRUNTIME_FUNCTION>(entry),&u,&data,&frame,nullptr);}
             if(!u.Rip)break;
             if(u.Rip-g_base<0x10000000)key[found++]=u.Rip-g_base;}}
-    const uint32_t offset=uint32_t(address-g_lo);
     const uint32_t pc=g_ctx?g_ctx->pc:0,ra=g_ctx?g_ctx->r[31].uw[0]:0;
     uint64_t h=(key[0]*0x9e3779b97f4a7c15ull)^(key[1]*0xc2b2ae3d27d4eb4full)^(key[2]<<7)^(key[3]<<13)^write^(uint64_t(ra)<<20)^pc;
     for(size_t i=0;i<kEntries;++i){
@@ -67,9 +81,9 @@ LONG CALLBACK handler(EXCEPTION_POINTERS *x){
     if(code==EXCEPTION_SINGLE_STEP && t_stepping){t_stepping=false;protect(PAGE_NOACCESS);return EXCEPTION_CONTINUE_EXECUTION;}
     if(code!=EXCEPTION_ACCESS_VIOLATION || x->ExceptionRecord->NumberParameters<2)return EXCEPTION_CONTINUE_SEARCH;
     const uintptr_t address=x->ExceptionRecord->ExceptionInformation[1];
-    if(address<g_pageLo || address>=g_pageHi)return EXCEPTION_CONTINUE_SEARCH;
+    if(!pageRange(address))return EXCEPTION_CONTINUE_SEARCH;
     protect(PAGE_READWRITE);
-    if(address>=g_lo && address<g_hi){++g_faults;note(*x->ContextRecord,address,x->ExceptionRecord->ExceptionInformation[0]==1);}
+    if(const Range *r=byteRange(address)){++g_faults;note(*x->ContextRecord,uint32_t(address-r->lo),x->ExceptionRecord->ExceptionInformation[0]==1);}
     x->ContextRecord->EFlags|=0x100;t_stepping=true;   // one instruction, then protected again
     return EXCEPTION_CONTINUE_EXECUTION;
 }
@@ -97,26 +111,45 @@ void watchFrame(Runtime *rt,const R5900Context *ctx){
     static const std::pair<uint32_t,uint32_t> range=[]{std::pair<uint32_t,uint32_t> r{0,0};
         if(const char *v=VP2S_ENV("VP2S_DECOMP_WATCH_RANGE")){char *e=nullptr;r.first=uint32_t(std::strtoul(v,&e,16));
             if(e && *e=='-')r.second=uint32_t(std::strtoul(e+1,nullptr,16));}return r;}();
-    // VP2S_DECOMP_WATCH_ANCHOR=<hex>: the heap object a kept pointer holds (the word there), to its chunk's end, followed
-    // wherever the game allocates it (a heap record: its address differs between scenes, New Game included).
-    static const uint32_t anchor=[]{const char *v=VP2S_ENV("VP2S_DECOMP_WATCH_ANCHOR");return v?uint32_t(std::strtoul(v,nullptr,16)):0u;}();
-    if(!id && !anchor && range.second<=range.first)return;
-    uint32_t block=id?blockWithId(rt,id):range.first;
-    if(anchor){block=0;loadWord(rt,anchor,block);block&=0x1fffffff;if(block<0x100000 || block>=0x2000000)block=0;}
+    // VP2S_DECOMP_WATCH_ANCHOR=<hex>[,<hex>...]: the heap objects kept pointers hold (the word at each), each to its
+    // chunk's end, followed wherever the game allocates them (heap records: their addresses differ between scenes).
+    static const std::vector<uint32_t> anchors=[]{std::vector<uint32_t> v;
+        if(const char *e=VP2S_ENV("VP2S_DECOMP_WATCH_ANCHOR"))for(char *p=const_cast<char *>(e);*p;){
+            char *end=nullptr;const unsigned long a=std::strtoul(p,&end,16);if(end==p)break;v.push_back(uint32_t(a));p=end;if(*p==',')++p;}
+        return v;}();
+    if(!id && anchors.empty() && range.second<=range.first)return;
     if(g_stopped)return;
-    if(!block || block==g_guest)return;
-    // To its heap chunk's end (game_data.h blockSize).
-    const uint32_t size=id || anchor?blockSize(rt,block):range.second-range.first;if(!size)return;
-    uint8_t *host=rt->memory.hostPointer(block,size);if(!host)return;
+    // The blocks now: (guest address, size) each.
+    std::vector<std::pair<uint32_t,uint32_t>> blocks;
+    if(!anchors.empty()){
+        for(uint32_t anchor:anchors){uint32_t b=0;loadWord(rt,anchor,b);b&=0x1fffffff;
+            if(b<0x100000 || b>=0x2000000)continue;
+            if(const uint32_t n=blockSize(rt,b))blocks.emplace_back(b,n);}
+    }else{
+        const uint32_t block=id?blockWithId(rt,id):range.first;
+        if(!block)return;
+        const uint32_t size=id?blockSize(rt,block):range.second-range.first;if(!size)return;
+        blocks.emplace_back(block,size);
+    }
+    if(blocks.empty() || int(blocks.size())>kRanges)return;
+    bool same=int(blocks.size())==g_rangeCount;
+    for(int i=0;same && i<g_rangeCount;++i)same=g_ranges[i].guest==blocks[i].first && g_ranges[i].size==blocks[i].second;
+    if(same)return;
     if(!g_base){g_base=uintptr_t(GetModuleHandleW(nullptr));AddVectoredExceptionHandler(1,handler);std::atexit(report);}
     protect(PAGE_READWRITE);
-    g_id=id;g_guest=block;g_size=size;g_lo=uintptr_t(host);g_hi=g_lo+size;
-    g_pageLo=g_lo&~uintptr_t(0xfff);g_pageHi=(g_hi+0xfff)&~uintptr_t(0xfff);
-    std::fprintf(stderr,"[vp2s:decomp] watching block %u at 0x%06x (0x%x bytes)\n",id,block,size);std::fflush(stderr);
+    g_rangeCount=0;
+    for(const auto &[guest,size]:blocks){
+        uint8_t *host=rt->memory.hostPointer(guest,size);if(!host)continue;
+        Range &r=g_ranges[g_rangeCount++];
+        r.guest=guest;r.size=size;r.lo=uintptr_t(host);r.hi=r.lo+size;
+        r.pageLo=r.lo&~uintptr_t(0xfff);r.pageHi=(r.hi+0xfff)&~uintptr_t(0xfff);
+        std::fprintf(stderr,"[vp2s:decomp] watching block %u at 0x%06x (0x%x bytes)\n",id,guest,size);}
+    std::fflush(stderr);
+    if(g_rangeCount){g_id=id;g_guest=g_ranges[0].guest;g_size=g_ranges[0].size;}
     protect(PAGE_NOACCESS);
 }
 
-void watchStop(){protect(PAGE_READWRITE);g_pageLo=g_pageHi=g_lo=g_hi=0;g_stopped=true;}
+void watchStop(){protect(PAGE_READWRITE);g_rangeCount=0;g_stopped=true;}
 
 }  // namespace vp2s::decomp
 #else

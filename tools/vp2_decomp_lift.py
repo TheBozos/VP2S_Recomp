@@ -264,6 +264,8 @@ def tr(s):
     s = rewrite(s, 'bozo::store128', lambda a: quad(a, 'save128', 'storeQuad'))
     s = rewrite(s, 'bozo::load128', lambda a: quad(a, 'load128', 'loadQuad'))
     s = re.sub(r'bozo_native_instruction\(rdram, ctx, rt, (0x[0-9a-f]+)u\)', r'call.native(\1)', s)
+    s = re.sub(r'\(ctx->pc = (0x[0-9a-f]+)u?, bozo_cop0_read\(ctx, rt, (\d+)\)\)', r'cop0Read(call, \1, \2)', s)
+    s = re.sub(r'\{ ctx->pc = (0x[0-9a-f]+)u?; bozo_unimplemented\(rdram, ctx, rt, (0x[0-9a-f]+)u?\); \}', r'{ untranslated(call, \1, \2); }', s)
     s = re.sub(r'BZ_D\(0\)', '0', s)
     s = re.sub(r'BZ_W\(0\)', '0u', s)
     s = re.sub(r'BZ_SD\(0\)', '0ll', s)
@@ -349,15 +351,32 @@ def parse(lines, address, end, read_word=None):
     def check(m_cycles, m_pc):
         return (int(m_cycles), int(m_pc, 16)) if m_pc else None
 
+    marks = {'start': 0, 'self': False, 'sites': []}
+
+    def apply_marks(made):
+        for n in made[marks['start']:]:
+            if n.kind == 'call' and marks['self']:
+                n.self_call = True
+            if n.kind == 'return' and marks['sites']:
+                n.self_sites = marks['sites']
+        marks['self'], marks['sites'] = False, []
+
     for index in range(k + 1, len(lines) - 1):
         # Recursion: the generated body marks a call of itself and, on the way out, jumps on the thread when it was
-        # entered so. A lifted routine calls itself through the table like any callee and returns through its Call:
-        # both marks go.
+        # entered so. The lifted routine keeps both (selfCalled, below).
         # A run on through the table (tools/vp2_decomp_generate.py writes a run on into an overridden routine so): back
         # to the run-on form, lifted as Call::runOn.
         lines[index] = re.sub(r'bozo_call_indirect\(rdram, ctx, rt, 0x([0-9a-f]+)u\);(?= return;)|'
                               r'^(\s*)bozo_call_indirect\(rdram, ctx, rt, 0x([0-9a-f]+)u\);\s*$',
                               lambda m: f'{m[2] or ""}vp2_runon_0x{m[1] or m[3]}(rdram, ctx, rt);', lines[index])
+        # Keep what the marks say (applied to this line's nodes at the next line): a call of itself sets the mark, and a
+        # return away from the self-call sites jumps on the thread (Call::jump), as the generated code does: the
+        # engine resumes each frame above (a run on and a checkpoint each), which the lifted routine must match.
+        apply_marks(nodes)
+        marks['start'] = len(nodes)
+        marks['self'] = ' recursed = true;' in lines[index]
+        rec = re.search(r'if \(recursed && ((?:target != 0x[0-9a-f]+u && )+)bozo_jump', lines[index])
+        marks['sites'] = [int(x, 16) for x in re.findall(r'target != (0x[0-9a-f]+)u', rec[1])] if rec else []
         line = lines[index] = re.sub(r' recursed = true;|if \(recursed && (?:target != 0x[0-9a-f]+u && )+'
                                      r'bozo_jump\(rdram, ctx, rt, target\)\) return; ', '', lines[index])
         if not line.strip() or re.match(r'^\s*if \(!bozo_native_instruction\(rdram, ctx, rt, 0x[0-9a-f]+u\)\) \{\s*\}\s*// [0-9a-f]+: nop', line) is None and re.match(r'^\s*//', line):
@@ -433,11 +452,19 @@ def parse(lines, address, end, read_word=None):
             # a VU0 microprogram run in place (its pc set for the VU0 code to read): kept as generated
             nodes.append(Stmt(text))
             continue
+        if re.fullmatch(r'\s*if \(!call\.native\(0x[0-9a-f]+\)\) \{ untranslated\(call, 0x[0-9a-f]+, 0x[0-9a-f]+\); \}\s*', text):
+            # an untranslated instruction (a VU0 macro op) the port runs at its native site: kept, its fallback as generated
+            nodes.append(Stmt(text))
+            continue
+        if 'cop0Read(call, ' in text and not UNKNOWN.search(text) and 'bozo::checkpoint' not in line:
+            nodes.append(Stmt(text))   # mfc0: the generated read through cop0Read
+            continue
         if UNKNOWN.search(line) or 'bozo::checkpoint' in line:
             nodes.append(Stmt(f'LIFT_UNKNOWN({text})'))
             unknown += 1
             continue
         nodes.append(Stmt(text))
+    apply_marks(nodes)
     return nodes, unknown
 
 
@@ -772,9 +799,19 @@ def emit(nodes, names, out, depth=1, loop=None):
             else:
                 how = 'direct' if n.direct else 'guest'
                 name = names.get(n.target)
+                if getattr(n, 'self_call', False):
+                    out.append(f'{pad}selfCalled=true;')
                 out.append(f'{pad}if(call.{how}(0x{n.target:x},0x{n.site:x}{cyc}))return;' + (f'   // {name}' if name else ''))
         elif k == 'return':
-            if n.delay:
+            sites = getattr(n, 'self_sites', None)
+            if sites:
+                # the generated return of a routine that may have called itself: target read before the delay slot
+                away = ''.join(f'target!=0x{x:x} && ' for x in sites)
+                out.append(f'{pad}{{const uint32_t target=u32(ra);')
+                if n.delay:
+                    out.append(f'{pad}{n.delay}')
+                out.append(f'{pad}if(selfCalled && {away}call.jump(target)){{call.left=true;return;}}}}')
+            elif n.delay:
                 out.append(f'{pad}{n.delay}')
             out.append(f'{pad}return;')
         elif k == 'lookup':
@@ -878,6 +915,7 @@ def lift(generated, module, address, symbol, guard, names, decomp=None, guard_at
     unique.sort()
     lookup_sites = {s: n for n in lookups for s in n.sites}
     resumes = {pc for pc, _, _ in unique if pc not in lookup_sites}
+    self_calls = any(getattr(n, 'self_call', False) for n in nodes)
     nodes = structure(nodes, resumes)
 
     tag = f'{address:x}'
@@ -903,6 +941,8 @@ def lift(generated, module, address, symbol, guard, names, decomp=None, guard_at
             raise SystemExit(f'0x{tag}: a leaf with a guard away from its entry (no macro for it yet)')
         text.append(f'VP2S_ROUTINE(0x{tag},"{symbol}",leaf,v0,0x{guard:08x}u)')
     text += ['{', '    VP2S_LIFTED_NAMES;']
+    if self_calls:
+        text.append('    bool selfCalled=false;   // the generated "recursed": this run called itself')
     if lookups:
         text.append('    uint32_t from=call.resumedAt;')
     if unique:

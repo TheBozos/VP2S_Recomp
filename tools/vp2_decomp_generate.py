@@ -76,7 +76,7 @@ for name in sorted(overrides):
     # a fall through: a this-adjusting thunk, a split-off piece) stays a direct C++ call, which skips the override (the
     # thunk gap_entry 44a710 ran the recompiled 44a540 over the moved field manager). Those go through the table too.
     wanted = set(overrides[name])
-    run_on = re.compile(rf'\bvp2_{name}_[A-Za-z]\w*?_[0-9a-f]{{8}}_0x([0-9a-f]+)\(rdram, ctx, rt\);')
+    run_on = re.compile(rf'\bvp2_{name}_\w+?_0x([0-9a-f]+)\(rdram, ctx, rt\);')
     rewritten = [0]
     for path in (a.out / name).glob('*.cpp'):
         text = path.read_text()

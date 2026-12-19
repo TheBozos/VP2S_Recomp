@@ -13,6 +13,11 @@ inline uint32_t u32(uint64_t v){return uint32_t(v);}
 inline int32_t s32(uint64_t v){return int32_t(uint32_t(v));}
 inline int64_t s64(uint64_t v){return int64_t(v);}
 inline uint64_t sx32(uint32_t v){return Call::sx32(v);}
+// An instruction the recompiler decoded but did not translate (a VU0 macro op the port runs natively at its site):
+// the generated code's fallback when the port has no native for it.
+// mfc0 (the Status register, read around a DI / EI section): the generated code's own read, its pc set first.
+inline uint32_t cop0Read(const Call &call,uint32_t pc,int reg){call.ctx->pc=pc;return bozo_cop0_read(call.ctx,call.rt,reg);}
+inline void untranslated(const Call &call,uint32_t pc,uint32_t word){call.ctx->pc=pc;bozo_unimplemented(call.ram,call.ctx,call.rt,word);}
 }
 
 // The body's first line: ctx / rdram / rt as the generated code names them, every GPR as a reference (zero is the

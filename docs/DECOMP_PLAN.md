@@ -806,6 +806,10 @@ seven drift maps (274 275 326-328 335 343): mask bisection named the event inter
 field-manager word which 446b90 hands to 367e90 (the stop showed in the callee), and mod001 222b10. Each of those
 maps passes now.
 
+The third sweep (s67, at 92fd178): 551 of 552 maps pass, in-place end RAM equal to the decomp off. The one left,
+map 45, stops with the decomp off too (a native model's alpha-test destination, class 154dc0: a port gap, not the
+decomp's).
+
 #### Step 5: the event script ops (2026-12-17)
 
 The op table (0x48e2c0) is built at run time: 254 ops of 12 bytes, PS2 member-function pointers {delta 0, -1,

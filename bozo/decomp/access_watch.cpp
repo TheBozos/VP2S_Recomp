@@ -114,12 +114,16 @@ void watchFrame(Runtime *rt,const R5900Context *ctx){
     // VP2S_DECOMP_WATCH_ANCHOR=<hex>[,<hex>...]: the heap objects kept pointers hold (the word at each), each to its
     // chunk's end, followed wherever the game allocates them (heap records: their addresses differ between scenes).
     // An anchor `a+f` is chained: the pointer at +f in the object the word at a points at (the map's collision).
-    // `a+f+g`: chained twice (the camp menu's list: [[[48e204]+30]+60]).
+    // `a+f+g`: chained twice (the camp menu's list: [[[48e204]+30]+60]). `...=cls`: only while the object holds that
+    // class at +0 (the camp pages: a slot keeps a freed page's pointer for a while, its chunk merged with free space).
+    static std::vector<uint32_t> classes;
     static const std::vector<std::vector<uint32_t>> anchors=[]{std::vector<std::vector<uint32_t>> v;
         if(const char *e=VP2S_ENV("VP2S_DECOMP_WATCH_ANCHOR"))for(char *p=const_cast<char *>(e);*p;){
             char *end=nullptr;const unsigned long a=std::strtoul(p,&end,16);if(end==p)break;p=end;
             std::vector<uint32_t> chain{uint32_t(a)};
             while(*p=='+'){chain.push_back(uint32_t(std::strtoul(p+1,&end,16)));p=end;}
+            uint32_t cls=0;if(*p=='='){cls=uint32_t(std::strtoul(p+1,&end,16));p=end;}
+            classes.push_back(cls);
             v.push_back(chain);if(*p==',')++p;}
         return v;}();
     if(!id && anchors.empty() && range.second<=range.first)return;
@@ -127,11 +131,12 @@ void watchFrame(Runtime *rt,const R5900Context *ctx){
     // The blocks now: (guest address, size) each.
     std::vector<std::pair<uint32_t,uint32_t>> blocks;
     if(!anchors.empty()){
-        for(const auto &chain:anchors){uint32_t b=0;loadWord(rt,chain[0],b);b&=0x1fffffff;bool lost=false;
+        for(size_t ci=0;ci<anchors.size();++ci){const auto &chain=anchors[ci];uint32_t b=0;loadWord(rt,chain[0],b);b&=0x1fffffff;bool lost=false;
             for(size_t k=1;k<chain.size() && !lost;++k){
                 if(b<0x100000 || b>=0x2000000){lost=true;break;}uint32_t c=0;loadWord(rt,b+chain[k],c);b=c&0x1fffffff;}
             if(lost)continue;
             if(b<0x100000 || b>=0x2000000)continue;
+            if(classes[ci]){uint32_t c=0;loadWord(rt,b,c);if(c!=classes[ci])continue;}
             if(const uint32_t n=blockSize(rt,b))blocks.emplace_back(b,n);}
     }else{
         const uint32_t block=id?blockWithId(rt,id):range.first;

@@ -14608,7 +14608,7 @@ constexpr vp2s::decomp::Site kSites_3b6200[]={
     {0x3b627c,0x100ab0},
     {0x3b628c,0x3b66b0,true},
     {0x3b62b8,0x3b65d0,true},
-    {0x3b62c0,0x3b0220,true},
+    {0x3b62c0,0x3b0220},
     {0x3b6344,0x100ab0},
     {0x3b6374,0x3d4fe0},
     {0x3b6488,0x2f1980},
@@ -14686,7 +14686,7 @@ L_3b6244:;
             if(call.direct(0x3b65d0,0x3b62b8))return;
         L_3b62b8:;
             a0 = sx32(u32(s2) + 0x7c4);
-            if(call.direct(0x3b0220,0x3b62c0))return;
+            if(call.guest(0x3b0220,0x3b62c0))return;
         L_3b62c0:;
             sw(u32(s2) + 0x8e0, 0);
             v0 = 0;

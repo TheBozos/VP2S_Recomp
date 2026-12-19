@@ -761,6 +761,24 @@ routines reading them: "0 still recompiled". They are fixed records 38 and 39 no
 are still byte tables in the game's own formats (the layout row, text strings): native menu rows come when the camp
 menu's drawing is rewritten as C++ rather than lifted.
 
+### The camp pages (2026-12-19)
+
+The camp menu's pages are small heap objects in the camp object's slots, each of its own class, allocated when the
+page opens: +24 Items (16ba90, 0xb0), +28 Equip (16a370, 0x850), +2c Skills (16c728, 0x50), +30 Attacks (16b3d0,
+0x50), +38 Party (16aaf0, 0x1f0), +3c Status (16b4c0, 0x60), +40 Settings (16af50, 0xb0). Records 41-47, chains
+[[48e204]+30]+slot with two class guards: the camp object's and the page's own (`Heap::last`), because a slot keeps
+a freed page's pointer for a while and the next page can be allocated at the same address (Items, Status and
+Settings all used c62ed0). camp79 only selected Equip, Skills, Attacks and Status (they wait in a character
+chooser); the new scene `pages79` (warp/camp79p.txt) picks a character for each, so every page opens and closes.
+
+The watch takes the same guard (`a+f+g=cls`); without it the freed chunk, merged with free space, made the extents
+grow to 0x60680 and listed text routines that wrote the memory later. 57 page readers, then 60 more readers of the
+camp object, its list and the general record / roster that only the open pages run (the camp79 watches never opened
+them). Two more came from the poison stops (`VP2S_DECOMP_POISON_ID=1`; a script names the resident overlay at the
+stop's pc, ra and stack returns by comparing RAM with each image): mod014 4a6830 (Equip, missed by the guarded watch)
+and mod019 496940, which watch_list.py had named mod014: an address the page overlays share was given one module.
+It now lists every overlay with a function there.
+
 ### The shop (2026-12-19)
 
 A shop is the object at mod003 0x48eee0 (class 168650, 0x168f0 bytes), 0 outside a shop: record 40, a direct anchor

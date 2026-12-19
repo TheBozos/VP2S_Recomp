@@ -46,11 +46,17 @@ constexpr Bound kBound[kMax]={{},{},{},{},{},{},{0x48dfa0,0x27bdfff0u,0x48e048},
 // field / then: the kept pointer is at [anchorAt]+field (in a record itself on the heap), or [[anchorAt]+field]+then.
 // cls: the class (vtable, its word +0) the object at [anchorAt]+field must have, else no record (a slot that holds other
 // jobs too: fm+34's +30 holds the camp while the menu is open).
-struct Heap{uint32_t anchorAt,field=0,then=0,cls=0;};
+// cls: the first link's class (or the object's, for a direct anchor); last: the chained object's own class (the camp
+// pages: a slot keeps a freed page's pointer for a while, and the next page can be allocated at the same address).
+struct Heap{uint32_t anchorAt,field=0,then=0,cls=0,last=0;};
 constexpr Heap kHeap[kMax]={{},{},{},{},{},{},{},{0x48e1d8},{0x48e1e4},{0x48e1e8},{0x48e1f8},{0x1ca090},
     {0x48e1d4},{0x48e1dc},{0x48e1e0},{0x48e1ec},{0x48e1f0},{0x48e1f4},{0x48e1fc},{0x48e200},{0x48e204},{0x48e208},{0x48e20c},{0x48e210},{0x48e214},{0x48e218},{0x48e21c},{0x48e220},{0x48e228},{0x48e22c},{0x48e230},{0x48e238},{0x48e23c},{0x48e240},{},   // +7c: never (a sub-heap like +74 / +78, a child of +78 the allocator 118320 walks)
     {0x48e1d8,0xc4},{0x48e204,0x30,0,0x167590},{0x48e204,0x30,0x60,0x167590},{},{},
-    {0x48eee0,0,0,0x168650}};
+    {0x48eee0,0,0,0x168650},
+    // The camp pages: Items, Equip, Skills, Attacks, Party, Status, Settings (the camp object's slots +24..+40).
+    {0x48e204,0x30,0x24,0x167590,0x16ba90},{0x48e204,0x30,0x28,0x167590,0x16a370},{0x48e204,0x30,0x2c,0x167590,0x16c728},
+    {0x48e204,0x30,0x30,0x167590,0x16b3d0},{0x48e204,0x30,0x38,0x167590,0x16aaf0},{0x48e204,0x30,0x3c,0x167590,0x16b4c0},
+    {0x48e204,0x30,0x40,0x167590,0x16af50}};
 uint32_t g_fixedSize=0;   // VP2S_DECOMP_FIXED_RANGE's size (a debug switch)
 std::vector<uint8_t> g_storage[kMax];
 bool g_on=false;
@@ -111,6 +117,7 @@ uint32_t heldPointer(Runtime *rt,unsigned i){
     }
     // A direct anchor with a class: the object itself must hold it (the shop's 0x48eee0 is mod003 .bss).
     if(!h.field && h.cls){const uint32_t o=w&0x1fffffff;if(o<0x100000 || o>=0x2000000 || gameWord(rt,o)!=h.cls)return 0;}
+    if(h.last){const uint32_t o=w&0x1fffffff;if(o<0x100000 || o>=0x2000000 || gameWord(rt,o)!=h.last)return 0;}
     return w;
 }
 // A heap record let go because its object was deleted while the kept pointer still held it (the battle entry deletes

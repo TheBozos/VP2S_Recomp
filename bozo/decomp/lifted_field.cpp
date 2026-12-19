@@ -38031,7 +38031,7 @@ constexpr vp2s::decomp::Site kSites_3f0250[]={
     {0x3f02cc,0},
     {0x3f0320,0x10e5d0},
     {0x3f032c,0x100ab0},
-    {0x3f033c,0x43efb0,true},
+    {0x3f033c,0x43efb0},
     {0x3f0374,0x100be0},
     {0x3f0384,0x100af0},
     {0x3f03a0,0x145100},
@@ -38125,7 +38125,7 @@ VP2S_RESUMABLE(0x3f0250,"mod003::fn_3f0250",0x27bdffb0u,kSites_3f0250)
     L_3f032c:;
         a0 = v0;
         if(v0 != 0){
-            if(call.direct(0x43efb0,0x3f033c))return;
+            if(call.guest(0x43efb0,0x3f033c))return;
         L_3f033c:;
         }
         sw(u32(s2) + 0x188, u32(v0));
@@ -66859,7 +66859,7 @@ L_45d648:;
 namespace {
 constexpr vp2s::decomp::Site kSites_45d770[]={
     {0x45d7c4,0x100ab0},
-    {0x45d7d4,0x43efb0,true},
+    {0x45d7d4,0x43efb0},
     {0x45d80c,0x100be0},
     {0x45d81c,0x100af0},
     {0x45d838,0x145100},
@@ -66876,19 +66876,19 @@ constexpr vp2s::decomp::Site kSites_45d770[]={
     {0x45d930,0x118230},
     {0x45d9b4,0x2f2800},
     {0x45d9c4,0x100ab0},
-    {0x45d9d4,0x45eae0,true},
+    {0x45d9d4,0x45eae0},
     {0x45d9f8,0x45e870,true},
     {0x45da04,0x2f2800},
     {0x45da14,0x100ab0},
-    {0x45da24,0x45eae0,true},
+    {0x45da24,0x45eae0},
     {0x45da44,0x45e870,true},
     {0x45da50,0x2f2800},
     {0x45da60,0x100ab0},
-    {0x45da70,0x45eae0,true},
+    {0x45da70,0x45eae0},
     {0x45da90,0x45e870,true},
     {0x45da9c,0x2f2800},
     {0x45daac,0x100ab0},
-    {0x45dabc,0x45eae0,true},
+    {0x45dabc,0x45eae0},
     {0x45dae0,0x45e870,true},
     {0x45daf8,0x45e7f0,true},
     {0x45db10,0x45e7f0,true},
@@ -67002,7 +67002,7 @@ VP2S_RESUMABLE(0x45d770,"mod003::fn_45d770",0x27bdffc0u,kSites_45d770)
     L_45d7c4:;
         a0 = v0;
         if(v0 != 0){
-            if(call.direct(0x43efb0,0x45d7d4))return;
+            if(call.guest(0x43efb0,0x45d7d4))return;
         L_45d7d4:;
         }
         sw(u32(s1) + 0x1c, u32(v0));
@@ -67143,7 +67143,7 @@ VP2S_RESUMABLE(0x45d770,"mod003::fn_45d770",0x27bdffc0u,kSites_45d770)
     L_45d9c4:;
         a0 = v0;
         if(v0 != 0){
-            if(call.direct(0x45eae0,0x45d9d4))return;
+            if(call.guest(0x45eae0,0x45d9d4))return;
         L_45d9d4:;
         }
         sw(u32(s1) + 0x2c, u32(v0));
@@ -67166,7 +67166,7 @@ VP2S_RESUMABLE(0x45d770,"mod003::fn_45d770",0x27bdffc0u,kSites_45d770)
     L_45da14:;
         a0 = v0;
         if(v0 != 0){
-            if(call.direct(0x45eae0,0x45da24))return;
+            if(call.guest(0x45eae0,0x45da24))return;
         L_45da24:;
         }
         sw(u32(s1) + 0x30, u32(v0));
@@ -67188,7 +67188,7 @@ VP2S_RESUMABLE(0x45d770,"mod003::fn_45d770",0x27bdffc0u,kSites_45d770)
     L_45da60:;
         a0 = v0;
         if(v0 != 0){
-            if(call.direct(0x45eae0,0x45da70))return;
+            if(call.guest(0x45eae0,0x45da70))return;
         }
     L_45da70:;
         sw(u32(s1) + 0x34, u32(v0));
@@ -67211,7 +67211,7 @@ VP2S_RESUMABLE(0x45d770,"mod003::fn_45d770",0x27bdffc0u,kSites_45d770)
     L_45daac:;
         a0 = v0;
         if(v0 != 0){
-            if(call.direct(0x45eae0,0x45dabc))return;
+            if(call.guest(0x45eae0,0x45dabc))return;
         L_45dabc:;
         }
         sw(u32(s1) + 0x38, u32(v0));
@@ -73996,7 +73996,7 @@ namespace {
 constexpr vp2s::decomp::Site kSites_4789b0[]={
     {0x4789d8,0x137460},
     {0x4789e4,0x100ab0},
-    {0x4789f4,0x43efb0,true},
+    {0x4789f4,0x43efb0},
     {0x478a2c,0x100be0},
     {0x478a3c,0x100af0},
     {0x478a58,0x145100},
@@ -74047,7 +74047,7 @@ L_4789d8:;
 L_4789e4:;
     a0 = v0;
     if(v0 != 0){
-        if(call.direct(0x43efb0,0x4789f4))return;
+        if(call.guest(0x43efb0,0x4789f4))return;
     L_4789f4:;
     }
     sw(u32(s2) + 0x18, u32(v0));
@@ -83031,7 +83031,7 @@ constexpr vp2s::decomp::Site kSites_49ae70[]={
     {0x49af5c,0x3ed380},
     {0x49af68,0x478900},
     {0x49af80,0x49b040},
-    {0x49af90,0x49e120,true},
+    {0x49af90,0x49e120},
     {0x49afa0,0x120540},
     {0x49afc0,0x120420},
 };
@@ -83123,7 +83123,7 @@ VP2S_RESUMABLE(0x49ae70,"mod015::fn_49ae70",0x27bdffd0u,kSites_49ae70)
 L_49af80:;
     if(v0 == 0) goto L_49afd8;
     a0 = lw(u32(s1) + 0x38);
-    if(call.direct(0x49e120,0x49af90))return;
+    if(call.guest(0x49e120,0x49af90))return;
 L_49af90:;
     at = 0x360000;
     a0 = lw(0x35dda8);
@@ -249089,7 +249089,7 @@ L_4e4f08:;
 
 namespace {
 constexpr vp2s::decomp::Site kSites_461e00[]={
-    {0x461e40,0x463030,true},
+    {0x461e40,0x463030},
     {0x461e60,0},
     {0x461e74,0x2f1970},
     {0x461e8c,0x100cb0},
@@ -249137,7 +249137,7 @@ VP2S_RESUMABLE(0x461e00,"mod003::fn_461e00",0x27bdffc0u,kSites_461e00)
         if(a1 != 0){
             goto L_461f48;
         }
-        if(call.direct(0x463030,0x461e40))return;
+        if(call.guest(0x463030,0x461e40))return;
     L_461e40:;
         v1 = 1;
         sb(u32(s0) + 0x175, u32(v1));
@@ -262296,5 +262296,20660 @@ L_43d7f8:;
     call.load128(u32(sp) + 0x10, 17);
     call.load128(u32(sp), 16);
     sp = sx32(u32(sp) + 0x30);
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_1013f0[]={
+    {0x101420,0},
+    {0x101468,0x10d0f0},
+    {0x101470,0x101080,true},
+    {0x10147c,0x1118e0,true},
+    {0x10148c,0x10d0f0},
+    {0x101494,0x101080,true},
+    {0x1014a0,0x10e820},
+    {0x1014a8,0x10d0f0},
+    {0x1014b0,0x101080,true},
+    {0x1014b8,0x10e290,true},
+    {0x1018f0,0},
+};
+}
+// main::fn_1013f0 (main 1013f0): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x1013f0,"main::fn_1013f0",0x00000000u,kSites_1013f0)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x1013f0:break;
+    case 0x101420:goto L_101420;
+    case 0x101468:goto L_101468;
+    case 0x101470:goto L_101470;
+    case 0x10147c:goto L_10147c;
+    case 0x10148c:goto L_10148c;
+    case 0x101494:goto L_101494;
+    case 0x1014a0:goto L_1014a0;
+    case 0x1014a8:goto L_1014a8;
+    case 0x1014b0:goto L_1014b0;
+    case 0x1014b8:goto L_1014b8;
+    case 0x1018f0:goto L_1018f0;
+    default:std::abort();
+    }
+    sp = sx32(u32(sp) - 0x60);
+    sd(u32(sp) + 0x50, ra);
+    call.save128(u32(sp) + 0x40, 20);
+    call.save128(u32(sp) + 0x30, 19);
+    s4 = a1;
+    call.save128(u32(sp) + 0x20, 18);
+    s3 = a2;
+    call.save128(u32(sp) + 0x10, 17);
+    s2 = 0;
+    call.save128(u32(sp), 16);
+    s1 = 1;
+    s0 = 0;
+L_101420:;
+    s1 = sx32(u32(s1) - 1);
+    if(s1 == 0){
+        s2 = lhu(u32(s4));
+        s1 = 0x10;
+        s4 = sx32(u32(s4) + 2);
+    }else{
+        s2 = sx32(static_cast<uint32_t>(s32(s2) >> 1));
+    }
+    at = 0x20000;
+    s0 = sx32(u32(s0) + 1);
+    at = 0x24001;
+    at = s64(s0) < s64(at) ? 1u : 0u;
+    if(at == 0){
+        s0 = 0;
+        if(call.guest(0x10d0f0,0x101468))return;   // GameData::instance
+    L_101468:;
+        a0 = v0;
+        if(call.direct(0x101080,0x101470))return;
+    L_101470:;
+        a0 = v0;
+        a1 = -1;
+        if(call.direct(0x1118e0,0x10147c))return;
+    L_10147c:;
+        if(v0 == 0) goto L_1014b8;
+        if(call.guest(0x10d0f0,0x10148c))return;   // GameData::instance
+    L_10148c:;
+        a0 = v0;
+        if(call.direct(0x101080,0x101494))return;
+    L_101494:;
+        a0 = v0;
+        a1 = 1;
+        if(call.guest(0x10e820,0x1014a0))return;
+    L_1014a0:;
+        if(call.guest(0x10d0f0,0x1014a8))return;   // GameData::instance
+    L_1014a8:;
+        a0 = v0;
+        if(call.direct(0x101080,0x1014b0))return;
+    L_1014b0:;
+        a0 = v0;
+        if(call.direct(0x10e290,0x1014b8))return;
+    }
+L_1014b8:;
+    v0 = s2 & 1;
+    if(v0 != 0){
+        v0 = lhu(u32(s4));
+        sh(u32(s3), u32(v0));
+        s4 = sx32(u32(s4) + 2);
+        s3 = sx32(u32(s3) + 2);
+        if(call.checkpoint(32,0x101420)){call.left=true;return;}
+        goto L_101420;
+    }
+    v0 = lhu(u32(s4));
+    a0 = v0 & 0xfff;
+    if(a0 != 0){
+        at = s64(a0) < 18ll ? 1u : 0u;
+        v0 = sx32(static_cast<uint32_t>(s32(v0) >> 12));
+        if(at == 0){
+            at = v0 < 0x10 ? 1 : 0;
+            if(at == 0) goto L_101918;
+            v1 = 0x150000;
+            v0 = sx32(u32(v0) << 2);
+            v1 = 0x14f540;
+            v0 = sx32(u32(v0) + u32(v1));
+            v0 = lw(u32(v0));
+            { const uint32_t target = u32(v0); switch (target) { case 0x101520: goto L_101520; case 0x101540: goto L_101540; case 0x101568: goto L_101568; case 0x101588: goto L_101588; case 0x1015b0: goto L_1015b0; case 0x1015e0: goto L_1015e0; case 0x101618: goto L_101618; case 0x101648: goto L_101648; case 0x101680: goto L_101680; case 0x1016c0: goto L_1016c0; case 0x101708: goto L_101708; case 0x101748: goto L_101748; case 0x101790: goto L_101790; case 0x1017e0: goto L_1017e0; case 0x101838: goto L_101838; case 0x101888: goto L_101888; default: break; } bozo_call_indirect(rdram, ctx, rt, target); return; }
+        L_101520:;
+            v0 = sx32(u32(a0) << 1);
+            v0 = sx32(u32(s3) - u32(v0));
+            t0 = lh(u32(v0));
+            t1 = lh(u32(v0) + 2);
+            sh(u32(s3), u32(t0));
+            sh(u32(s3) + 2, u32(t1));
+            s3 = sx32(u32(s3) + 4);
+            goto L_101918;
+        L_101540:;
+            v0 = sx32(u32(a0) << 1);
+            v0 = sx32(u32(s3) - u32(v0));
+            t0 = lh(u32(v0));
+            t1 = lh(u32(v0) + 2);
+            t2 = lh(u32(v0) + 4);
+            sh(u32(s3), u32(t0));
+            sh(u32(s3) + 2, u32(t1));
+            sh(u32(s3) + 4, u32(t2));
+            s3 = sx32(u32(s3) + 6);
+            goto L_101918;
+        L_101568:;
+            v0 = sx32(u32(a0) << 1);
+            v0 = sx32(u32(s3) - u32(v0));
+            t0 = bozo::ldl(rdram, ctx, rt, (u32(v0) + 7), t0);
+            t0 = bozo::ldr(rdram, ctx, rt, u32(v0), t0);
+            bozo::sdl(rdram, ctx, rt, (u32(s3) + 7), t0);
+            bozo::sdr(rdram, ctx, rt, u32(s3), t0);
+            s3 = sx32(u32(s3) + 8);
+            goto L_101918;
+        L_101588:;
+            v0 = sx32(u32(a0) << 1);
+            v0 = sx32(u32(s3) - u32(v0));
+            t0 = bozo::ldl(rdram, ctx, rt, (u32(v0) + 7), t0);
+            t0 = bozo::ldr(rdram, ctx, rt, u32(v0), t0);
+            t1 = lh(u32(v0) + 8);
+            bozo::sdl(rdram, ctx, rt, (u32(s3) + 7), t0);
+            bozo::sdr(rdram, ctx, rt, u32(s3), t0);
+            sh(u32(s3) + 8, u32(t1));
+            s3 = sx32(u32(s3) + 0xa);
+            goto L_101918;
+        L_1015b0:;
+            v0 = sx32(u32(a0) << 1);
+            v0 = sx32(u32(s3) - u32(v0));
+            t0 = bozo::ldl(rdram, ctx, rt, (u32(v0) + 7), t0);
+            t0 = bozo::ldr(rdram, ctx, rt, u32(v0), t0);
+            t1 = lh(u32(v0) + 8);
+            t2 = lh(u32(v0) + 0xa);
+            bozo::sdl(rdram, ctx, rt, (u32(s3) + 7), t0);
+            bozo::sdr(rdram, ctx, rt, u32(s3), t0);
+            sh(u32(s3) + 8, u32(t1));
+            sh(u32(s3) + 0xa, u32(t2));
+            s3 = sx32(u32(s3) + 0xc);
+            goto L_101918;
+        L_1015e0:;
+            v0 = sx32(u32(a0) << 1);
+            v0 = sx32(u32(s3) - u32(v0));
+            t0 = bozo::ldl(rdram, ctx, rt, (u32(v0) + 7), t0);
+            t0 = bozo::ldr(rdram, ctx, rt, u32(v0), t0);
+            t1 = lh(u32(v0) + 8);
+            t2 = lh(u32(v0) + 0xa);
+            t3 = lh(u32(v0) + 0xc);
+            bozo::sdl(rdram, ctx, rt, (u32(s3) + 7), t0);
+            bozo::sdr(rdram, ctx, rt, u32(s3), t0);
+            sh(u32(s3) + 8, u32(t1));
+            sh(u32(s3) + 0xa, u32(t2));
+            sh(u32(s3) + 0xc, u32(t3));
+            s3 = sx32(u32(s3) + 0xe);
+            goto L_101918;
+        L_101618:;
+            v0 = sx32(u32(a0) << 1);
+            v0 = sx32(u32(s3) - u32(v0));
+            t0 = bozo::ldl(rdram, ctx, rt, (u32(v0) + 7), t0);
+            t0 = bozo::ldr(rdram, ctx, rt, u32(v0), t0);
+            t1 = bozo::ldl(rdram, ctx, rt, (u32(v0) + 0xf), t1);
+            t1 = bozo::ldr(rdram, ctx, rt, (u32(v0) + 8), t1);
+            bozo::sdl(rdram, ctx, rt, (u32(s3) + 7), t0);
+            bozo::sdr(rdram, ctx, rt, u32(s3), t0);
+            bozo::sdl(rdram, ctx, rt, (u32(s3) + 0xf), t1);
+            bozo::sdr(rdram, ctx, rt, (u32(s3) + 8), t1);
+            s3 = sx32(u32(s3) + 0x10);
+            goto L_101918;
+        L_101648:;
+            v0 = sx32(u32(a0) << 1);
+            v0 = sx32(u32(s3) - u32(v0));
+            t0 = bozo::ldl(rdram, ctx, rt, (u32(v0) + 7), t0);
+            t0 = bozo::ldr(rdram, ctx, rt, u32(v0), t0);
+            t1 = bozo::ldl(rdram, ctx, rt, (u32(v0) + 0xf), t1);
+            t1 = bozo::ldr(rdram, ctx, rt, (u32(v0) + 8), t1);
+            t2 = lh(u32(v0) + 0x10);
+            bozo::sdl(rdram, ctx, rt, (u32(s3) + 7), t0);
+            bozo::sdr(rdram, ctx, rt, u32(s3), t0);
+            bozo::sdl(rdram, ctx, rt, (u32(s3) + 0xf), t1);
+            bozo::sdr(rdram, ctx, rt, (u32(s3) + 8), t1);
+            sh(u32(s3) + 0x10, u32(t2));
+            s3 = sx32(u32(s3) + 0x12);
+            goto L_101918;
+        L_101680:;
+            v0 = sx32(u32(a0) << 1);
+            v0 = sx32(u32(s3) - u32(v0));
+            t0 = bozo::ldl(rdram, ctx, rt, (u32(v0) + 7), t0);
+            t0 = bozo::ldr(rdram, ctx, rt, u32(v0), t0);
+            t1 = bozo::ldl(rdram, ctx, rt, (u32(v0) + 0xf), t1);
+            t1 = bozo::ldr(rdram, ctx, rt, (u32(v0) + 8), t1);
+            t2 = lh(u32(v0) + 0x10);
+            t3 = lh(u32(v0) + 0x12);
+            bozo::sdl(rdram, ctx, rt, (u32(s3) + 7), t0);
+            bozo::sdr(rdram, ctx, rt, u32(s3), t0);
+            bozo::sdl(rdram, ctx, rt, (u32(s3) + 0xf), t1);
+            bozo::sdr(rdram, ctx, rt, (u32(s3) + 8), t1);
+            sh(u32(s3) + 0x10, u32(t2));
+            sh(u32(s3) + 0x12, u32(t3));
+            s3 = sx32(u32(s3) + 0x14);
+            goto L_101918;
+        L_1016c0:;
+            v0 = sx32(u32(a0) << 1);
+            v0 = sx32(u32(s3) - u32(v0));
+            t0 = bozo::ldl(rdram, ctx, rt, (u32(v0) + 7), t0);
+            t0 = bozo::ldr(rdram, ctx, rt, u32(v0), t0);
+            t1 = bozo::ldl(rdram, ctx, rt, (u32(v0) + 0xf), t1);
+            t1 = bozo::ldr(rdram, ctx, rt, (u32(v0) + 8), t1);
+            t2 = lh(u32(v0) + 0x10);
+            t3 = lh(u32(v0) + 0x12);
+            t4 = lh(u32(v0) + 0x14);
+            bozo::sdl(rdram, ctx, rt, (u32(s3) + 7), t0);
+            bozo::sdr(rdram, ctx, rt, u32(s3), t0);
+            bozo::sdl(rdram, ctx, rt, (u32(s3) + 0xf), t1);
+            bozo::sdr(rdram, ctx, rt, (u32(s3) + 8), t1);
+            sh(u32(s3) + 0x10, u32(t2));
+            sh(u32(s3) + 0x12, u32(t3));
+            sh(u32(s3) + 0x14, u32(t4));
+            s3 = sx32(u32(s3) + 0x16);
+            goto L_101918;
+        L_101708:;
+            v0 = sx32(u32(a0) << 1);
+            v0 = sx32(u32(s3) - u32(v0));
+            t0 = bozo::ldl(rdram, ctx, rt, (u32(v0) + 7), t0);
+            t0 = bozo::ldr(rdram, ctx, rt, u32(v0), t0);
+            t1 = bozo::ldl(rdram, ctx, rt, (u32(v0) + 0xf), t1);
+            t1 = bozo::ldr(rdram, ctx, rt, (u32(v0) + 8), t1);
+            t2 = bozo::ldl(rdram, ctx, rt, (u32(v0) + 0x17), t2);
+            t2 = bozo::ldr(rdram, ctx, rt, (u32(v0) + 0x10), t2);
+            bozo::sdl(rdram, ctx, rt, (u32(s3) + 7), t0);
+            bozo::sdr(rdram, ctx, rt, u32(s3), t0);
+            bozo::sdl(rdram, ctx, rt, (u32(s3) + 0xf), t1);
+            bozo::sdr(rdram, ctx, rt, (u32(s3) + 8), t1);
+            bozo::sdl(rdram, ctx, rt, (u32(s3) + 0x17), t2);
+            bozo::sdr(rdram, ctx, rt, (u32(s3) + 0x10), t2);
+            s3 = sx32(u32(s3) + 0x18);
+            goto L_101918;
+        L_101748:;
+            v0 = sx32(u32(a0) << 1);
+            v0 = sx32(u32(s3) - u32(v0));
+            t0 = bozo::ldl(rdram, ctx, rt, (u32(v0) + 7), t0);
+            t0 = bozo::ldr(rdram, ctx, rt, u32(v0), t0);
+            t1 = bozo::ldl(rdram, ctx, rt, (u32(v0) + 0xf), t1);
+            t1 = bozo::ldr(rdram, ctx, rt, (u32(v0) + 8), t1);
+            t2 = bozo::ldl(rdram, ctx, rt, (u32(v0) + 0x17), t2);
+            t2 = bozo::ldr(rdram, ctx, rt, (u32(v0) + 0x10), t2);
+            t3 = lh(u32(v0) + 0x18);
+            bozo::sdl(rdram, ctx, rt, (u32(s3) + 7), t0);
+            bozo::sdr(rdram, ctx, rt, u32(s3), t0);
+            bozo::sdl(rdram, ctx, rt, (u32(s3) + 0xf), t1);
+            bozo::sdr(rdram, ctx, rt, (u32(s3) + 8), t1);
+            bozo::sdl(rdram, ctx, rt, (u32(s3) + 0x17), t2);
+            bozo::sdr(rdram, ctx, rt, (u32(s3) + 0x10), t2);
+            sh(u32(s3) + 0x18, u32(t3));
+            s3 = sx32(u32(s3) + 0x1a);
+            goto L_101918;
+        L_101790:;
+            v0 = sx32(u32(a0) << 1);
+            v0 = sx32(u32(s3) - u32(v0));
+            t0 = bozo::ldl(rdram, ctx, rt, (u32(v0) + 7), t0);
+            t0 = bozo::ldr(rdram, ctx, rt, u32(v0), t0);
+            t1 = bozo::ldl(rdram, ctx, rt, (u32(v0) + 0xf), t1);
+            t1 = bozo::ldr(rdram, ctx, rt, (u32(v0) + 8), t1);
+            t2 = bozo::ldl(rdram, ctx, rt, (u32(v0) + 0x17), t2);
+            t2 = bozo::ldr(rdram, ctx, rt, (u32(v0) + 0x10), t2);
+            t3 = lh(u32(v0) + 0x18);
+            t4 = lh(u32(v0) + 0x1a);
+            bozo::sdl(rdram, ctx, rt, (u32(s3) + 7), t0);
+            bozo::sdr(rdram, ctx, rt, u32(s3), t0);
+            bozo::sdl(rdram, ctx, rt, (u32(s3) + 0xf), t1);
+            bozo::sdr(rdram, ctx, rt, (u32(s3) + 8), t1);
+            bozo::sdl(rdram, ctx, rt, (u32(s3) + 0x17), t2);
+            bozo::sdr(rdram, ctx, rt, (u32(s3) + 0x10), t2);
+            sh(u32(s3) + 0x18, u32(t3));
+            sh(u32(s3) + 0x1a, u32(t4));
+            s3 = sx32(u32(s3) + 0x1c);
+            goto L_101918;
+        L_1017e0:;
+            v0 = sx32(u32(a0) << 1);
+            v0 = sx32(u32(s3) - u32(v0));
+            t0 = bozo::ldl(rdram, ctx, rt, (u32(v0) + 7), t0);
+            t0 = bozo::ldr(rdram, ctx, rt, u32(v0), t0);
+            t1 = bozo::ldl(rdram, ctx, rt, (u32(v0) + 0xf), t1);
+            t1 = bozo::ldr(rdram, ctx, rt, (u32(v0) + 8), t1);
+            t2 = bozo::ldl(rdram, ctx, rt, (u32(v0) + 0x17), t2);
+            t2 = bozo::ldr(rdram, ctx, rt, (u32(v0) + 0x10), t2);
+            t3 = lh(u32(v0) + 0x18);
+            t4 = lh(u32(v0) + 0x1a);
+            t5 = lh(u32(v0) + 0x1c);
+            bozo::sdl(rdram, ctx, rt, (u32(s3) + 7), t0);
+            bozo::sdr(rdram, ctx, rt, u32(s3), t0);
+            bozo::sdl(rdram, ctx, rt, (u32(s3) + 0xf), t1);
+            bozo::sdr(rdram, ctx, rt, (u32(s3) + 8), t1);
+            bozo::sdl(rdram, ctx, rt, (u32(s3) + 0x17), t2);
+            bozo::sdr(rdram, ctx, rt, (u32(s3) + 0x10), t2);
+            sh(u32(s3) + 0x18, u32(t3));
+            sh(u32(s3) + 0x1a, u32(t4));
+            sh(u32(s3) + 0x1c, u32(t5));
+            s3 = sx32(u32(s3) + 0x1e);
+            goto L_101918;
+        L_101838:;
+            v0 = sx32(u32(a0) << 1);
+            v0 = sx32(u32(s3) - u32(v0));
+            t0 = bozo::ldl(rdram, ctx, rt, (u32(v0) + 7), t0);
+            t0 = bozo::ldr(rdram, ctx, rt, u32(v0), t0);
+            t1 = bozo::ldl(rdram, ctx, rt, (u32(v0) + 0xf), t1);
+            t1 = bozo::ldr(rdram, ctx, rt, (u32(v0) + 8), t1);
+            t2 = bozo::ldl(rdram, ctx, rt, (u32(v0) + 0x17), t2);
+            t2 = bozo::ldr(rdram, ctx, rt, (u32(v0) + 0x10), t2);
+            t3 = bozo::ldl(rdram, ctx, rt, (u32(v0) + 0x1f), t3);
+            t3 = bozo::ldr(rdram, ctx, rt, (u32(v0) + 0x18), t3);
+            bozo::sdl(rdram, ctx, rt, (u32(s3) + 7), t0);
+            bozo::sdr(rdram, ctx, rt, u32(s3), t0);
+            bozo::sdl(rdram, ctx, rt, (u32(s3) + 0xf), t1);
+            bozo::sdr(rdram, ctx, rt, (u32(s3) + 8), t1);
+            bozo::sdl(rdram, ctx, rt, (u32(s3) + 0x17), t2);
+            bozo::sdr(rdram, ctx, rt, (u32(s3) + 0x10), t2);
+            bozo::sdl(rdram, ctx, rt, (u32(s3) + 0x1f), t3);
+            bozo::sdr(rdram, ctx, rt, (u32(s3) + 0x18), t3);
+            s3 = sx32(u32(s3) + 0x20);
+            goto L_101918;
+        L_101888:;
+            v0 = sx32(u32(a0) << 1);
+            v0 = sx32(u32(s3) - u32(v0));
+            t0 = bozo::ldl(rdram, ctx, rt, (u32(v0) + 7), t0);
+            t0 = bozo::ldr(rdram, ctx, rt, u32(v0), t0);
+            t1 = bozo::ldl(rdram, ctx, rt, (u32(v0) + 0xf), t1);
+            t1 = bozo::ldr(rdram, ctx, rt, (u32(v0) + 8), t1);
+            t2 = bozo::ldl(rdram, ctx, rt, (u32(v0) + 0x17), t2);
+            t2 = bozo::ldr(rdram, ctx, rt, (u32(v0) + 0x10), t2);
+            t3 = bozo::ldl(rdram, ctx, rt, (u32(v0) + 0x1f), t3);
+            t3 = bozo::ldr(rdram, ctx, rt, (u32(v0) + 0x18), t3);
+            t4 = lh(u32(v0) + 0x20);
+            bozo::sdl(rdram, ctx, rt, (u32(s3) + 7), t0);
+            bozo::sdr(rdram, ctx, rt, u32(s3), t0);
+            bozo::sdl(rdram, ctx, rt, (u32(s3) + 0xf), t1);
+            bozo::sdr(rdram, ctx, rt, (u32(s3) + 8), t1);
+            bozo::sdl(rdram, ctx, rt, (u32(s3) + 0x17), t2);
+            bozo::sdr(rdram, ctx, rt, (u32(s3) + 0x10), t2);
+            bozo::sdl(rdram, ctx, rt, (u32(s3) + 0x1f), t3);
+            bozo::sdr(rdram, ctx, rt, (u32(s3) + 0x18), t3);
+            sh(u32(s3) + 0x20, u32(t4));
+            s3 = sx32(u32(s3) + 0x22);
+        }else{
+            a0 = sx32(u32(a0) << 1);
+            v1 = sx32(u32(v0) + 2);
+            a1 = 0;
+            goto L_101908;
+        L_1018f0:;
+            v0 = sx32(u32(s3) - u32(a0));
+            v0 = lhu(u32(v0));
+            a1 = sx32(u32(a1) + 1);
+            sh(u32(s3), u32(v0));
+            s3 = sx32(u32(s3) + 2);
+        L_101908:;
+            v0 = s64(a1) < s64(v1) ? 1u : 0u;
+            if(v0 != 0){if(call.checkpoint(32,0x1018f0)){call.left=true;return;} goto L_1018f0;}
+        }
+    L_101918:;
+        s4 = sx32(u32(s4) + 2);
+        if(call.checkpoint(32,0x101420)){call.left=true;return;}
+        goto L_101420;
+    }
+    ra = ld(u32(sp) + 0x50);
+    call.load128(u32(sp) + 0x40, 20);
+    v0 = 1;
+    call.load128(u32(sp) + 0x30, 19);
+    call.load128(u32(sp) + 0x20, 18);
+    call.load128(u32(sp) + 0x10, 17);
+    call.load128(u32(sp), 16);
+    sp = sx32(u32(sp) + 0x60);
+    return;
+    sp = sx32(u32(sp) + 0x60);
+    call.runOn(0x101944);
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_118060[]={
+    {0x118118,0},
+    {0x118208,0x118230,true},
+    {0x118218,0x118520,true},
+};
+}
+// main::fn_118060 (main 118060): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x118060,"main::fn_118060",0x00000000u,kSites_118060)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x118060:break;
+    case 0x118118:goto L_118118;
+    case 0x118208:goto L_118208;
+    case 0x118218:goto L_118218;
+    default:std::abort();
+    }
+    sp = sx32(u32(sp) - 0x50);
+    sd(u32(sp) + 0x20, ra);
+    call.save128(u32(sp) + 0x10, 17);
+    call.save128(u32(sp), 16);
+    s1 = a1;
+    v1 = lw(u32(a0) - 0x10);
+    v0 = sx32(u32(s1) + 0x1f);
+    t0 = lw(u32(a0) - 0x20);
+    a1 = lw(u32(v1) + 0x2c);
+    t1 = lw(u32(v1) + 0x20);
+    v1 = sx32(u32(v0) + u32(a1));
+    v0 = sx32(0 - u32(a1));
+    v0 = v0 & v1;
+    s0 = sx32(u32(a0) - 0x20);
+    if(t0 == v0){
+        v0 = a0;
+    }else{
+        at = s64(v0) < s64(t0) ? 1u : 0u;
+        if(at != 0){
+            a3 = lw(u32(s0) + 8);
+            a2 = lbu(u32(a3) + 5);
+            v1 = sx32(u32(a1) + 0x20);
+            if(a2 != 0){
+                a1 = sx32(u32(t0) - u32(v0));
+                at = s64(a1) < s64(v1) ? 1u : 0u;
+                if(at == 0) goto L_1180e0;
+                v0 = a0;
+                goto L_118218;
+            }
+        L_1180e0:;
+            v1 = sx32(u32(s0) + u32(v0));
+            if(a2 != 0){
+                a1 = sx32(u32(t0) - u32(v0));
+                sw(u32(v1), u32(a1));
+                a1 = lw(u32(s0) + 8);
+                sw(u32(v1) + 8, u32(a1));
+                sw(u32(v1) + 0xc, u32(s0));
+                sb(u32(v1) + 5, 0);
+                sw(u32(v1) + 0x1c, 0);
+                sh(u32(v1) + 6, 0);
+                a2 = lw(u32(s0) + 0xc);
+                if(a2 != t1){
+                    for(;;){
+                    L_118118:;
+                        a1 = lbu(u32(a2) + 5);
+                        if(a1 == 0) goto L_118130;
+                        a2 = lw(u32(a2) + 0xc);
+                        if(a2 == t1)break;
+                        if(call.checkpoint(32,0x118118)){call.left=true;return;}
+                    }
+                }
+            L_118130:;
+                a1 = lw(u32(a2) + 0x14);
+                sw(u32(v1) + 0x18, u32(a2));
+                sw(u32(v1) + 0x14, u32(a1));
+                sw(u32(a1) + 0x18, u32(v1));
+                sw(u32(a2) + 0x14, u32(v1));
+                a1 = lw(u32(s0) + 8);
+                sw(u32(a1) + 0xc, u32(v1));
+                sw(u32(s0) + 8, u32(v1));
+            }else{
+                a1 = sx32(u32(sp) + 0x30);
+                fu[3] = lwu(u32(a3));
+                fu[2] = lwu(u32(a3) + 4);
+                fu[1] = lwu(u32(a3) + 8);
+                fu[0] = lwu(u32(a3) + 0xc);
+                sw(u32(a1), fu[3]);
+                sw(u32(a1) + 4, fu[2]);
+                sw(u32(a1) + 8, fu[1]);
+                sw(u32(a1) + 0xc, fu[0]);
+                fu[3] = lwu(u32(a3) + 0x10);
+                fu[2] = lwu(u32(a3) + 0x14);
+                fu[1] = lwu(u32(a3) + 0x18);
+                fu[0] = lwu(u32(a3) + 0x1c);
+                sw(u32(a1) + 0x10, fu[3]);
+                sw(u32(a1) + 0x14, fu[2]);
+                sw(u32(a1) + 0x18, fu[1]);
+                sw(u32(a1) + 0x1c, fu[0]);
+                a1 = lw(u32(sp) + 0x44);
+                sw(u32(v1) + 0x14, u32(a1));
+                a1 = lw(u32(sp) + 0x48);
+                sw(u32(v1) + 0x18, u32(a1));
+                a1 = lw(u32(v1) + 0x14);
+                sw(u32(a1) + 0x18, u32(v1));
+                a1 = lw(u32(v1) + 0x18);
+                sw(u32(a1) + 0x14, u32(v1));
+                a1 = lw(u32(sp) + 0x38);
+                sw(u32(a1) + 0xc, u32(v1));
+                sw(u32(v1) + 0xc, u32(s0));
+                sw(u32(v1) + 8, u32(a1));
+                sb(u32(v1) + 5, 0);
+                sw(u32(v1) + 0x1c, 0);
+                sh(u32(v1) + 6, 0);
+                a2 = lw(u32(sp) + 0x30);
+                a1 = lw(u32(s0));
+                a1 = sx32(u32(a2) + u32(a1));
+                a1 = sx32(u32(a1) - u32(v0));
+                sw(u32(v1), u32(a1));
+                sw(u32(s0) + 8, u32(v1));
+            }
+            sw(u32(s0), u32(v0));
+            v0 = a0;
+            goto L_118218;
+        }
+        if(call.direct(0x118230,0x118208))return;   // the file's data
+    L_118208:;
+        a0 = lw(u32(s0) + 0x10);
+        a1 = s1;
+        a2 = 0;
+        if(call.direct(0x118520,0x118218))return;   // the file found by name
+    }
+L_118218:;
+    ra = ld(u32(sp) + 0x20);
+    call.load128(u32(sp) + 0x10, 17);
+    call.load128(u32(sp), 16);
+    sp = sx32(u32(sp) + 0x50);
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_2b4720[]={
+    {0x2b4788,0},
+    {0x2b4838,0x2b25d0,true},
+    {0x2b4840,0x100be0},
+    {0x2b4858,0x100af0},
+    {0x2b4890,0},
+    {0x2b4918,0},
+    {0x2b4954,0x25e880,true},
+    {0x2b4968,0},
+    {0x2b49a4,0x266cf0,true},
+    {0x2b49c0,0},
+    {0x2b4ac8,0},
+    {0x2b4b08,0},
+};
+}
+// mod001::fn_2b4720 (mod001 2b4720): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x2b4720,"mod001::fn_2b4720",0x27bdff60u,kSites_2b4720)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x2b4720:break;
+    case 0x2b4788:goto L_2b4788;
+    case 0x2b4838:goto L_2b4838;
+    case 0x2b4840:goto L_2b4840;
+    case 0x2b4858:goto L_2b4858;
+    case 0x2b4890:goto L_2b4890;
+    case 0x2b4918:goto L_2b4918;
+    case 0x2b4954:goto L_2b4954;
+    case 0x2b4968:goto L_2b4968;
+    case 0x2b49a4:goto L_2b49a4;
+    case 0x2b49c0:goto L_2b49c0;
+    case 0x2b4ac8:goto L_2b4ac8;
+    case 0x2b4b08:goto L_2b4b08;
+    default:std::abort();
+    }
+    sp = sx32(u32(sp) - 0xa0);
+    sd(u32(sp) + 0x90, ra);
+    call.save128(u32(sp) + 0x80, 30);
+    call.save128(u32(sp) + 0x70, 23);
+    fp = a1;
+    call.save128(u32(sp) + 0x60, 22);
+    call.save128(u32(sp) + 0x50, 21);
+    call.save128(u32(sp) + 0x40, 20);
+    call.save128(u32(sp) + 0x30, 19);
+    call.save128(u32(sp) + 0x20, 18);
+    call.save128(u32(sp) + 0x10, 17);
+    call.save128(u32(sp), 16);
+    a1 = lw(u32(a0) + 0x30);
+    s6 = a0;
+    if(a1 == 0){
+        v0 = 0;
+    }else{
+        v0 = lbu(u32(s6) + 0x6e);
+        {const bool c=v0 == 0; v0 = 1;
+            if(!c){
+                goto L_2b4bb8;
+            }
+        }
+        v0 = 0x53410000;
+        v0 = 0x53414648;
+    L_2b4788:;
+        v1 = lw(u32(a1));
+        if(v1 != v0){
+            v1 = lw(u32(a1) + 0xc);
+            if(v1 == 0){
+                a1 = 0;
+            }else{
+                a1 = sx32(u32(a1) + u32(v1));
+            }
+            if(a1 != 0){if(call.checkpoint(32,0x2b4788)){call.left=true;return;} goto L_2b4788;}
+            v0 = 0;
+            goto L_2b4bb8;
+        }
+        sw(u32(s6) + 0x54, u32(a1));
+        v1 = lw(u32(a1) + 0x18);
+        v0 = 9;
+        a0 = sx32(u32(a1) + 0x10);
+        if(v1 != v0){
+            v0 = 0;
+            goto L_2b4bb8;
+        }
+        v1 = lw(u32(a0));
+        v0 = sx32(u32(a0) + 0x20);
+        sw(u32(s6) + 0x34, u32(v1));
+        v1 = lw(u32(a0) + 4);
+        sw(u32(s6) + 0x38, u32(v1));
+        fu[0] = lwu(u32(a0) + 0xc);
+        sw(u32(s6) + 0x64, fu[0]);
+        v1 = lbu(u32(a0) + 0x10);
+        v1 = 0 < v1 ? 1 : 0;
+        sb(u32(s6) + 0x6f, u32(v1));
+        v1 = lbu(u32(a0) + 0x11);
+        v1 = 0 < v1 ? 1 : 0;
+        sb(u32(s6) + 0x70, u32(v1));
+        sw(u32(s6) + 0x3c, u32(v0));
+        v0 = lw(u32(s6) + 0x40);
+        if(v0 != 0){
+            v0 = lbu(u32(s6) + 0x6d);
+            a0 = s6;
+            if(v0 != 0) goto L_2b4838;
+            if(call.direct(0x2b25d0,0x2b4838))return;
+        }
+    L_2b4838:;
+        a0 = lw(u32(s6) + 0x40);
+        if(call.guest(0x100be0,0x2b4840))return;
+    L_2b4840:;
+        v1 = lw(u32(s6) + 0x38);
+        a1 = 0;
+        v0 = sx32(u32(v1) << 2);
+        v0 = sx32(u32(v0) + u32(v1));
+        a0 = sx32(u32(v0) << 2);
+        if(call.guest(0x100af0,0x2b4858))return;   // operator new (list)
+    L_2b4858:;
+        sw(u32(s6) + 0x40, u32(v0));
+        v0 = lw(u32(s6) + 0x40);
+        if(v0 == 0){
+            v0 = 0;
+            goto L_2b4bb8;
+        }
+        v1 = lw(u32(s6) + 0x38);
+        at = 0ll < s64(v1) ? 1u : 0u;
+        v0 = 0;
+        if(at != 0){
+            at = s64(v1) < 9ll ? 1u : 0u;
+            a3 = sx32(u32(v1) - 8);
+            if(at == 0){
+                a2 = 0;
+                for(;;){
+                L_2b4890:;
+                    a1 = lw(u32(s6) + 0x40);
+                    v0 = sx32(u32(v0) + 8);
+                    a0 = s64(v0) < s64(a3) ? 1u : 0u;
+                    a1 = sx32(u32(a1) + u32(a2));
+                    sw(u32(a1) + 4, 0);
+                    a1 = lw(u32(s6) + 0x40);
+                    a1 = sx32(u32(a1) + u32(a2));
+                    sw(u32(a1) + 0x18, 0);
+                    a1 = lw(u32(s6) + 0x40);
+                    a1 = sx32(u32(a1) + u32(a2));
+                    sw(u32(a1) + 0x2c, 0);
+                    a1 = lw(u32(s6) + 0x40);
+                    a1 = sx32(u32(a1) + u32(a2));
+                    sw(u32(a1) + 0x40, 0);
+                    a1 = lw(u32(s6) + 0x40);
+                    a1 = sx32(u32(a1) + u32(a2));
+                    sw(u32(a1) + 0x54, 0);
+                    a1 = lw(u32(s6) + 0x40);
+                    a1 = sx32(u32(a1) + u32(a2));
+                    sw(u32(a1) + 0x68, 0);
+                    a1 = lw(u32(s6) + 0x40);
+                    a1 = sx32(u32(a1) + u32(a2));
+                    sw(u32(a1) + 0x7c, 0);
+                    a1 = lw(u32(s6) + 0x40);
+                    a1 = sx32(u32(a1) + u32(a2));
+                    sw(u32(a1) + 0x90, 0);
+                    a2 = sx32(u32(a2) + 0xa0);
+                    if(a0 == 0)break;
+                    if(call.checkpoint(32,0x2b4890)){call.left=true;return;}
+                }
+            }
+            at = s64(v0) < s64(v1) ? 1u : 0u;
+            a0 = sx32(u32(v0) << 2);
+            if(at == 0) goto L_2b4938;
+            a0 = sx32(u32(a0) + u32(v0));
+            a2 = sx32(u32(a0) << 2);
+            for(;;){
+            L_2b4918:;
+                a1 = lw(u32(s6) + 0x40);
+                v0 = sx32(u32(v0) + 1);
+                a0 = s64(v0) < s64(v1) ? 1u : 0u;
+                a1 = sx32(u32(a1) + u32(a2));
+                sw(u32(a1) + 4, 0);
+                a2 = sx32(u32(a2) + 0x14);
+                if(a0 == 0)break;
+                if(call.checkpoint(32,0x2b4918)){call.left=true;return;}
+            }
+        }
+    L_2b4938:;
+        s0 = lw(u32(s6) + 0x34);
+        s5 = 0;
+        if(fp != 0){
+            a0 = fp;
+            a1 = s6;
+            a2 = 0;
+            if(call.direct(0x25e880,0x2b4954))return;
+        L_2b4954:;
+            sw(u32(s6) + 0x58, u32(fp));
+        }
+        at = 0ll < s64(s0) ? 1u : 0u;
+        s4 = 0;
+        if(at != 0){
+            s1 = 0;
+            for(;;){
+            L_2b4968:;
+                v1 = lw(u32(s6) + 0x3c);
+                a0 = lw(u32(s6) + 0x30);
+                v0 = 0;
+                v1 = sx32(u32(v1) + u32(s1));
+                v1 = lw(u32(v1));
+                s7 = sx32(u32(a0) + u32(v1));
+                v1 = lbu(u32(s7) + 0x23);
+                s2 = lh(u32(s7) + 0x14);
+                at = s64(v1) < 224ll ? 1u : 0u;
+                s3 = sx32(u32(s7) + 0x20);
+                if(at != 0){
+                    a2 = lw(u32(s7) + 0x18);
+                    a0 = fp;
+                    a1 = s7;
+                    if(call.direct(0x266cf0,0x2b49a4))return;
+                L_2b49a4:;
+                    at = 0ll < s64(s2) ? 1u : 0u;
+                    if(v0 != 0) goto L_2b4af0;
+                    a3 = 0;
+                    if(at == 0) goto L_2b4ba0;
+                    at = s64(s2) < 9ll ? 1u : 0u;
+                    a2 = sx32(u32(s2) - 8);
+                    if(at == 0){
+                        for(;;){
+                        L_2b49c0:;
+                            t0 = lw(u32(s6) + 0x40);
+                            v0 = sx32(u32(s5) << 2);
+                            a0 = sx32(u32(s5) + 1);
+                            v0 = sx32(u32(v0) + u32(s5));
+                            v1 = sx32(u32(s5) + 2);
+                            t1 = sx32(u32(v0) << 2);
+                            t2 = sx32(u32(s5) + 4);
+                            v0 = sx32(u32(a0) << 2);
+                            a3 = sx32(u32(a3) + 8);
+                            a0 = sx32(u32(v0) + u32(a0));
+                            t0 = sx32(u32(t0) + u32(t1));
+                            v0 = sx32(u32(v1) << 2);
+                            sw(u32(t0) + 8, 0);
+                            v0 = sx32(u32(v0) + u32(v1));
+                            t3 = lw(u32(s6) + 0x40);
+                            a1 = sx32(u32(a0) << 2);
+                            t1 = sx32(u32(t2) << 2);
+                            a0 = sx32(u32(v0) << 2);
+                            v1 = sx32(u32(s5) + 3);
+                            t0 = sx32(u32(s5) + 5);
+                            v0 = sx32(u32(v1) << 2);
+                            t1 = sx32(u32(t1) + u32(t2));
+                            v0 = sx32(u32(v0) + u32(v1));
+                            v1 = sx32(u32(v0) << 2);
+                            t3 = sx32(u32(t3) + u32(a1));
+                            v0 = sx32(u32(t0) << 2);
+                            sw(u32(t3) + 8, 0);
+                            t0 = sx32(u32(v0) + u32(t0));
+                            t3 = lw(u32(s6) + 0x40);
+                            v0 = sx32(u32(t1) << 2);
+                            t2 = sx32(u32(t0) << 2);
+                            t1 = sx32(u32(s5) + 6);
+                            a1 = sx32(u32(t1) << 2);
+                            t0 = sx32(u32(s5) + 7);
+                            a1 = sx32(u32(a1) + u32(t1));
+                            s5 = sx32(u32(s5) + 8);
+                            t1 = sx32(u32(a1) << 2);
+                            a1 = sx32(u32(t0) << 2);
+                            a0 = sx32(u32(t3) + u32(a0));
+                            a1 = sx32(u32(a1) + u32(t0));
+                            sw(u32(a0) + 8, 0);
+                            t0 = sx32(u32(a1) << 2);
+                            a0 = lw(u32(s6) + 0x40);
+                            a1 = s64(a3) < s64(a2) ? 1u : 0u;
+                            v1 = sx32(u32(a0) + u32(v1));
+                            sw(u32(v1) + 8, 0);
+                            v1 = lw(u32(s6) + 0x40);
+                            v0 = sx32(u32(v1) + u32(v0));
+                            sw(u32(v0) + 8, 0);
+                            v0 = lw(u32(s6) + 0x40);
+                            v0 = sx32(u32(v0) + u32(t2));
+                            sw(u32(v0) + 8, 0);
+                            v0 = lw(u32(s6) + 0x40);
+                            v0 = sx32(u32(v0) + u32(t1));
+                            sw(u32(v0) + 8, 0);
+                            v0 = lw(u32(s6) + 0x40);
+                            v0 = sx32(u32(v0) + u32(t0));
+                            sw(u32(v0) + 8, 0);
+                            if(a1 == 0)break;
+                            if(call.checkpoint(32,0x2b49c0)){call.left=true;return;}
+                        }
+                    }
+                    at = s64(a3) < s64(s2) ? 1u : 0u;
+                    v0 = sx32(u32(s5) << 2);
+                    if(at == 0) goto L_2b4ba0;
+                    v0 = sx32(u32(v0) + u32(s5));
+                    a0 = sx32(u32(v0) << 2);
+                    for(;;){
+                    L_2b4ac8:;
+                        v1 = lw(u32(s6) + 0x40);
+                        a3 = sx32(u32(a3) + 1);
+                        s5 = sx32(u32(s5) + 1);
+                        v0 = s64(a3) < s64(s2) ? 1u : 0u;
+                        v1 = sx32(u32(v1) + u32(a0));
+                        sw(u32(v1) + 8, 0);
+                        a0 = sx32(u32(a0) + 0x14);
+                        if(v0 == 0)break;
+                        if(call.checkpoint(32,0x2b4ac8)){call.left=true;return;}
+                    }
+                    goto L_2b4ba0;
+                }
+            L_2b4af0:;
+                at = 0ll < s64(s2) ? 1u : 0u;
+                a1 = 0;
+                if(at != 0){
+                    v1 = sx32(u32(s5) << 2);
+                    v1 = sx32(u32(v1) + u32(s5));
+                    v1 = sx32(u32(v1) << 2);
+                    for(;;){
+                    L_2b4b08:;
+                        a3 = lw(u32(s6) + 0x40);
+                        t0 = lh(u32(s3) + 4);
+                        a1 = sx32(u32(a1) + 1);
+                        t1 = 0x10;
+                        a0 = 0x20;
+                        a2 = s64(a1) < s64(s2) ? 1u : 0u;
+                        s5 = sx32(u32(s5) + 1);
+                        a3 = sx32(u32(a3) + u32(v1));
+                        sh(u32(a3), u32(t0));
+                        a3 = lw(u32(s6) + 0x40);
+                        t0 = lbu(u32(s3) + 3);
+                        a3 = sx32(u32(a3) + u32(v1));
+                        sb(u32(a3) + 2, u32(t0));
+                        t2 = lw(u32(s7) + 0x10);
+                        t3 = lbu(u32(s3) + 0xc);
+                        t0 = lbu(u32(s3) + 2);
+                        a3 = lw(u32(s6) + 0x40);
+                        t2 = t2 & 0x10;
+                        if (t2 == 0) t1 = 0;
+                        if (t3 == 0) a0 = 0;
+                        t0 = t0 | t1;
+                        a3 = sx32(u32(a3) + u32(v1));
+                        a0 = t0 | a0;
+                        sb(u32(a3) + 3, u32(a0));
+                        a0 = lw(u32(s6) + 0x40);
+                        a0 = sx32(u32(a0) + u32(v1));
+                        sw(u32(a0) + 8, u32(v0));
+                        a0 = lw(u32(s6) + 0x40);
+                        a0 = sx32(u32(a0) + u32(v1));
+                        sw(u32(a0) + 0xc, 0);
+                        a0 = lw(u32(s6) + 0x40);
+                        a0 = sx32(u32(a0) + u32(v1));
+                        sw(u32(a0) + 0x10, u32(s7));
+                        v1 = sx32(u32(v1) + 0x14);
+                        a0 = lw(u32(s3) + 8);
+                        s3 = sx32(u32(s3) + u32(a0));
+                        if(a2 == 0)break;
+                        if(call.checkpoint(32,0x2b4b08)){call.left=true;return;}
+                    }
+                }
+            L_2b4ba0:;
+                s4 = sx32(u32(s4) + 1);
+                v0 = s64(s4) < s64(s0) ? 1u : 0u;
+                s1 = sx32(u32(s1) + 4);
+                if(v0 == 0)break;
+                if(call.checkpoint(32,0x2b4968)){call.left=true;return;}
+            }
+        }
+        v0 = 1;
+        sb(u32(s6) + 0x6e, u32(v0));
+    }
+L_2b4bb8:;
+    ra = ld(u32(sp) + 0x90);
+    call.load128(u32(sp) + 0x80, 30);
+    call.load128(u32(sp) + 0x70, 23);
+    call.load128(u32(sp) + 0x60, 22);
+    call.load128(u32(sp) + 0x50, 21);
+    call.load128(u32(sp) + 0x40, 20);
+    call.load128(u32(sp) + 0x30, 19);
+    call.load128(u32(sp) + 0x20, 18);
+    call.load128(u32(sp) + 0x10, 17);
+    call.load128(u32(sp), 16);
+    sp = sx32(u32(sp) + 0xa0);
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_2e74f0[]={
+    {0x2e7520,0},
+    {0x2e7530,0},
+    {0x2e7554,0},
+    {0x2e7580,0},
+    {0x2e75a0,0},
+};
+}
+// mod001::fn_2e74f0 (mod001 2e74f0): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x2e74f0,"mod001::fn_2e74f0",0x27bdffb0u,kSites_2e74f0)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x2e74f0:break;
+    case 0x2e7520:goto L_2e7520;
+    case 0x2e7530:goto L_2e7530;
+    case 0x2e7554:goto L_2e7554;
+    case 0x2e7580:goto L_2e7580;
+    case 0x2e75a0:goto L_2e75a0;
+    default:std::abort();
+    }
+    if (!call.native(0x2e74f0)) { sp = sx32(u32(sp) - 0x50); }
+    sd(u32(sp) + 0x40, ra);
+    call.save128(u32(sp) + 0x30, 19);
+    call.save128(u32(sp) + 0x20, 18);
+    s3 = a0;
+    call.save128(u32(sp) + 0x10, 17);
+    s2 = a1;
+    call.save128(u32(sp), 16);
+    t9 = lw(u32(a0));
+    t9 = lw(u32(t9) + 0x28);
+    s1 = a2;
+    if(call.guest(u32(t9),0x2e7520))return;
+L_2e7520:;
+    if (!call.native(0x2e7520)) { at = 0ll < s64(s1) ? 1u : 0u; }
+    s0 = 0;
+    if(at != 0){
+        for(;;){
+        L_2e7530:;
+            v1 = lhu(u32(s2) + 0x2c);
+            v0 = 0x4010;
+            if(v1 == v0){
+                t9 = lw(u32(s3));
+                a0 = s3;
+                t9 = lw(u32(t9) + 0x30);
+                if (!call.native(0x2e7550)) { a1 = s2; }
+                if(call.guest(u32(t9),0x2e7554))return;
+            L_2e7554:;
+            }else{
+                v0 = v1 & 0x4000;
+                if(v0 != 0) goto L_2e7580;
+                t9 = lw(u32(s3));
+                a0 = s3;
+                t9 = lw(u32(t9) + 0x2c);
+                if (!call.native(0x2e757c)) { a1 = s2; }
+                if(call.guest(u32(t9),0x2e7580))return;
+            }
+        L_2e7580:;
+            s0 = sx32(u32(s0) + 1);
+            v0 = s64(s0) < s64(s1) ? 1u : 0u;
+            s2 = sx32(u32(s2) + 0x30);
+            if(v0 == 0)break;
+            if(call.checkpoint(32,0x2e7530)){call.left=true;return;}
+        }
+    }
+    t9 = lw(u32(s3));
+    t9 = lw(u32(t9) + 0x34);
+    a0 = s3;
+    if(call.guest(u32(t9),0x2e75a0))return;
+L_2e75a0:;
+    if (!call.native(0x2e75a0)) { ra = ld(u32(sp) + 0x40); }
+    call.load128(u32(sp) + 0x30, 19);
+    call.load128(u32(sp) + 0x20, 18);
+    call.load128(u32(sp) + 0x10, 17);
+    call.load128(u32(sp), 16);
+    sp = sx32(u32(sp) + 0x50);
+    return;
+}
+
+// mod001::fn_2e75c0 (mod001 2e75c0): lifted by tools/vp2_decomp_lift.py
+VP2S_ROUTINE(0x2e75c0,"mod001::fn_2e75c0",leaf,v0,0x8c8500e0u)
+{
+    VP2S_LIFTED_NAMES;
+    a1 = lw(u32(a0) + 0xe0);
+    v1 = lw(u32(a0) + 0x58);
+    if(s64(a1) > 0){
+        a2 = 0x10000000;
+        a1 = 0x8001;
+        a3 = 0x10000002;
+        a2 = 0x1000000000000000ull;
+        sd(u32(v1), a3);
+        a1 = 0x1000000000008001ull;
+        sd(u32(v1) + 0x10, a1);
+        a2 = 14;
+        v1 = sx32(u32(v1) + 0x18);
+        a1 = 0x3f;
+        sd(u32(v1), a2);
+        sd(u32(v1) + 8, 0);
+        a2 = 0x30000000;
+        v1 = sx32(u32(v1) + 0x10);
+        sd(u32(v1), a1);
+        t0 = lw(u32(a0) + 0x5c);
+        a3 = lw(u32(a0) + 0x60);
+        a1 = t0 << 36;
+        a3 = sx32(u32(a3) - u32(t0));
+        a1 = a1 >> 36;
+        a3 = sx32(u32(a3) >> 4);
+        a1 = a1 << 32;
+        a3 = a3 << 32;
+        a3 = a3 >> 32;
+        a2 = a3 | a2;
+        a1 = a1 | a2;
+        sd(u32(v1) + 8, a1);
+        v1 = sx32(u32(v1) + 0x18);
+    }
+    a1 = lw(u32(a0) + 0xe4);
+    if(s64(a1) > 0){
+        t0 = lw(u32(a0) + 0x64);
+        a2 = 0x30000000;
+        a3 = lw(u32(a0) + 0x68);
+        a1 = t0 << 36;
+        a3 = sx32(u32(a3) - u32(t0));
+        a1 = a1 >> 36;
+        a3 = sx32(u32(a3) >> 4);
+        a1 = a1 << 32;
+        a3 = a3 << 32;
+        a3 = a3 >> 32;
+        a2 = a3 | a2;
+        a1 = a1 | a2;
+        sd(u32(v1), a1);
+        v1 = sx32(u32(v1) + 0x10);
+    }
+    sw(u32(a0) + 0x34, u32(v1));
+    a2 = 0x70000000;
+    a1 = sx32(u32(v1) + 0x10);
+    sd(u32(v1), a2);
+    sw(u32(a0) + 0x58, u32(a1));
+    return;
+}
+
+// mod001::fn_2e7e90 (mod001 2e7e90): lifted by tools/vp2_decomp_lift.py
+VP2S_ROUTINE(0x2e7e90,"mod001::fn_2e7e90",leaf,v0,0x27bdff80u)
+{
+    VP2S_LIFTED_NAMES;
+    sp = sx32(u32(sp) - 0x80);
+    at = 0x360000;
+    call.save128(u32(sp) + 0x70, 23);
+    t4 = 1;
+    call.save128(u32(sp) + 0x60, 22);
+    call.save128(u32(sp) + 0x50, 21);
+    call.save128(u32(sp) + 0x40, 20);
+    call.save128(u32(sp) + 0x30, 19);
+    call.save128(u32(sp) + 0x20, 18);
+    call.save128(u32(sp) + 0x10, 17);
+    call.save128(u32(sp), 16);
+    t0 = lw(u32(a0) + 0x14);
+    fu[8] = lwu(u32(a0) + 0x1c);
+    a3 = lw(0x35e170);   // the display record
+    fu[7] = lwu(u32(a0) + 0x7c);
+    s1 = lw(u32(a1) + 0x18);
+    fu[1] = lwu(u32(a0) + 0x18);
+    fu[0] = lwu(u32(a0) + 0x78);
+    v1 = lw(u32(a1) + 0x24);
+    fu[5] = lwu(u32(a1) + 0x10);
+    fu[4] = lwu(u32(a1));
+    fu[9] = lwu(u32(t0) + 0x44);
+    fu[2] = lwu(u32(t0) + 0x40);
+    t1 = lw(u32(s1) + 0x2c);
+    fu[3] = lwu(u32(a1) + 8);
+    fu[13] = lwu(u32(a3) + 0x840);
+    fu[11] = lwu(u32(a3) + 0x844);
+    fu[12] = lwu(u32(a3) + 0x848);
+    fu[8] = bozo::fadd(ctx, fu[9], fu[8]);
+    fu[8] = bozo::fsub(ctx, fu[8], fu[7]);
+    fu[6] = u32(t1);
+    fu[10] = bozo::fadd(ctx, fu[2], fu[1]);
+    fu[7] = bozo::ps2f::fromInt(fu[6]);
+    fu[14] = bozo::fsub(ctx, fu[10], fu[0]);
+    fu[1] = lwu(u32(a1) + 4);
+    fu[0] = lwu(u32(a1) + 0xc);
+    fu[2] = lwu(u32(a1) + 0x14);
+    fu[6] = bozo::fmul(ctx, fu[7], fu[5]);
+    fu[5] = bozo::fmul(ctx, fu[7], fu[2]);
+    fu[2] = bozo::fadd(ctx, fu[14], fu[3]);
+    fu[4] = bozo::fadd(ctx, fu[14], fu[4]);
+    fu[1] = bozo::fadd(ctx, fu[8], fu[1]);
+    fu[0] = bozo::fadd(ctx, fu[8], fu[0]);
+    fu[3] = bozo::fsub(ctx, fu[4], fu[6]);
+    fu[2] = bozo::fadd(ctx, fu[6], fu[2]);
+    fu[1] = bozo::fsub(ctx, fu[1], fu[5]);
+    fu[0] = bozo::fadd(ctx, fu[5], fu[0]);
+    fu[3] = bozo::fmul(ctx, fu[13], fu[3]);
+    fu[2] = bozo::fmul(ctx, fu[13], fu[2]);
+    fu[3] = bozo::fadd(ctx, fu[12], fu[3]);
+    fu[2] = bozo::fadd(ctx, fu[12], fu[2]);
+    fu[3] = bozo::ps2f::toInt(fu[3]);
+    fu[2] = bozo::ps2f::toInt(fu[2]);
+    fu[10] = lwu(u32(a3) + 0x84c);
+    fu[1] = bozo::fmul(ctx, fu[11], fu[1]);
+    fu[0] = bozo::fmul(ctx, fu[11], fu[0]);
+    fu[1] = bozo::fadd(ctx, fu[10], fu[1]);
+    fu[0] = bozo::fadd(ctx, fu[10], fu[0]);
+    fu[1] = bozo::ps2f::toInt(fu[1]);
+    fu[0] = bozo::ps2f::toInt(fu[0]);
+    s0 = sx32(fu[3]);
+    t8 = sx32(fu[2]);
+    t9 = sx32(fu[1]);
+    t7 = sx32(fu[0]);
+    a2 = sx32(u32(t0) + 0x20);
+    if(v1 == t4){
+        t5 = lw(u32(a3) + 0x854);
+        t6 = lw(u32(a3) + 0x850);
+    }else{
+        t6 = 0;
+        t5 = 0;
+        t4 = 2;
+    }
+    a3 = sx32(u32(t1) << 1);
+    fu[2] = lwu(u32(t0) + 0xe0);
+    s2 = lw(u32(a0) + 0xd8);
+    fu[1] = lwu(u32(a0) + 0x28);
+    t1 = lw(u32(a1) + 0x1c);
+    s3 = lw(u32(a0) + 0xdc);
+    t0 = 0x43000000;
+    t3 = sx32(u32(s2) << 4);
+    fu[1] = bozo::fmul(ctx, fu[2], fu[1]);
+    t1 = sx32(u32(s2) + u32(t1));
+    t2 = sx32(u32(s3) << 4);
+    t3 = sx32(u32(t3) + 8);
+    t2 = sx32(u32(t2) + 8);
+    t3 = t3 << 32;
+    t2 = t2 << 32;
+    t1 = sx32(u32(a3) + u32(t1));
+    t2 = static_cast<uint64_t>(s64(t2) >> 32);
+    t3 = static_cast<uint64_t>(s64(t3) >> 32);
+    fu[0] = u32(t0);
+    t2 = t2 << 16;
+    t2 = t3 | t2;
+    fu[0] = bozo::fdiv(ctx, fu[1], fu[0]);
+    t0 = lw(u32(s1) + 0x14);
+    t3 = t2 << 32;
+    t3 = static_cast<uint64_t>(s64(t3) >> 32);
+    t0 = sx32(u32(s3) + u32(t0));
+    a3 = sx32(u32(a3) + u32(t0));
+    a3 = sx32(u32(a3) << 4);
+    t0 = sx32(u32(t1) << 4);
+    a3 = sx32(u32(a3) - 8);
+    t0 = sx32(u32(t0) - 8);
+    a3 = a3 << 32;
+    t0 = t0 << 32;
+    a3 = static_cast<uint64_t>(s64(a3) >> 32);
+    t0 = static_cast<uint64_t>(s64(t0) >> 32);
+    a3 = a3 << 16;
+    a3 = t0 | a3;
+    t2 = a3 << 32;
+    t2 = static_cast<uint64_t>(s64(t2) >> 32);
+    fu[0] = bozo::ps2f::toInt(fu[0]);
+    a3 = sx32(fu[0]);
+    t0 = sx32(u32(a3) << 24);
+    if(v1 == 0){
+        t1 = 0;
+    }else{
+        a3 = lw(u32(a1) + 0x28);
+        v1 = sx32(u32(a3) >> 8);
+        v1 = v1 & 0xff;
+        fu[2] = lwu(u32(a0) + 0x90);
+        if(s64(v1) >= 0){
+            fu[0] = u32(v1);
+            fu[0] = bozo::ps2f::fromInt(fu[0]);
+        }else{
+            t1 = sx32(u32(v1) >> 1);
+            v1 = v1 & 1;
+            t1 = t1 | v1;
+            fu[0] = u32(t1);
+            fu[0] = bozo::ps2f::fromInt(fu[0]);
+            fu[0] = bozo::fadd(ctx, fu[0], fu[0]);
+        }
+        fu[1] = bozo::fmul(ctx, fu[0], fu[2]);
+        v1 = 0x43000000;
+        t1 = a3 & 0xff;
+        fu[0] = u32(v1);
+        fu[0] = bozo::fdiv(ctx, fu[1], fu[0]);
+        fu[0] = bozo::ps2f::toInt(fu[0]);
+        v1 = sx32(fu[0]);
+        v1 = v1 << 32;
+        v1 = static_cast<uint64_t>(s64(v1) >> 32);
+        v1 = v1 << 8;
+        if(s64(t1) >= 0){
+            fu[0] = u32(t1);
+            fu[0] = bozo::ps2f::fromInt(fu[0]);
+        }else{
+            s2 = sx32(u32(t1) >> 1);
+            t1 = t1 & 1;
+            s2 = s2 | t1;
+            fu[0] = u32(s2);
+            fu[0] = bozo::ps2f::fromInt(fu[0]);
+            fu[0] = bozo::fadd(ctx, fu[0], fu[0]);
+        }
+        fu[1] = bozo::fmul(ctx, fu[0], fu[2]);
+        a3 = sx32(u32(a3) >> 16);
+        t1 = a3 & 0xff;
+        a3 = 0x43000000;
+        fu[0] = u32(a3);
+        fu[0] = bozo::fdiv(ctx, fu[1], fu[0]);
+        fu[0] = bozo::ps2f::toInt(fu[0]);
+        a3 = sx32(fu[0]);
+        a3 = a3 << 32;
+        a3 = static_cast<uint64_t>(s64(a3) >> 32);
+        s2 = a3 | v1;
+        if(s64(t1) >= 0){
+            fu[0] = u32(t1);
+            fu[0] = bozo::ps2f::fromInt(fu[0]);
+        }else{
+            a3 = sx32(u32(t1) >> 1);
+            v1 = t1 & 1;
+            a3 = a3 | v1;
+            fu[0] = u32(a3);
+            fu[0] = bozo::ps2f::fromInt(fu[0]);
+            fu[0] = bozo::fadd(ctx, fu[0], fu[0]);
+        }
+        fu[1] = bozo::fmul(ctx, fu[0], fu[2]);
+        v1 = 0x43000000;
+        fu[0] = u32(v1);
+        fu[0] = bozo::fdiv(ctx, fu[1], fu[0]);
+        fu[0] = bozo::ps2f::toInt(fu[0]);
+        v1 = sx32(fu[0]);
+        v1 = v1 << 32;
+        v1 = static_cast<uint64_t>(s64(v1) >> 32);
+        v1 = v1 << 16;
+        v1 = v1 | s2;
+        v1 = v1 << 32;
+        v1 = static_cast<uint64_t>(s64(v1) >> 32);
+        t1 = t0 | v1;
+    }
+    a3 = lw(u32(a1) + 0x20);
+    v1 = sx32(u32(a3) >> 8);
+    v1 = v1 & 0xff;
+    fu[2] = lwu(u32(a0) + 0x90);
+    if(s64(v1) >= 0){
+        fu[0] = u32(v1);
+        fu[0] = bozo::ps2f::fromInt(fu[0]);
+    }else{
+        s2 = sx32(u32(v1) >> 1);
+        v1 = v1 & 1;
+        s2 = s2 | v1;
+        fu[0] = u32(s2);
+        fu[0] = bozo::ps2f::fromInt(fu[0]);
+        fu[0] = bozo::fadd(ctx, fu[0], fu[0]);
+    }
+    fu[1] = bozo::fmul(ctx, fu[0], fu[2]);
+    v1 = 0x43000000;
+    s2 = a3 & 0xff;
+    fu[0] = u32(v1);
+    fu[0] = bozo::fdiv(ctx, fu[1], fu[0]);
+    fu[0] = bozo::ps2f::toInt(fu[0]);
+    v1 = sx32(fu[0]);
+    v1 = v1 << 32;
+    v1 = static_cast<uint64_t>(s64(v1) >> 32);
+    v1 = v1 << 8;
+    if(s64(s2) >= 0){
+        fu[0] = u32(s2);
+        fu[0] = bozo::ps2f::fromInt(fu[0]);
+    }else{
+        s3 = sx32(u32(s2) >> 1);
+        s2 = s2 & 1;
+        s3 = s3 | s2;
+        fu[0] = u32(s3);
+        fu[0] = bozo::ps2f::fromInt(fu[0]);
+        fu[0] = bozo::fadd(ctx, fu[0], fu[0]);
+    }
+    fu[1] = bozo::fmul(ctx, fu[0], fu[2]);
+    s2 = 0x43000000;
+    a3 = sx32(u32(a3) >> 16);
+    a3 = a3 & 0xff;
+    fu[0] = u32(s2);
+    fu[0] = bozo::fdiv(ctx, fu[1], fu[0]);
+    fu[0] = bozo::ps2f::toInt(fu[0]);
+    s2 = sx32(fu[0]);
+    s2 = s2 << 32;
+    s2 = static_cast<uint64_t>(s64(s2) >> 32);
+    v1 = s2 | v1;
+    if(s64(a3) >= 0){
+        fu[0] = u32(a3);
+        fu[0] = bozo::ps2f::fromInt(fu[0]);
+    }else{
+        s2 = sx32(u32(a3) >> 1);
+        a3 = a3 & 1;
+        s2 = s2 | a3;
+        fu[0] = u32(s2);
+        fu[0] = bozo::ps2f::fromInt(fu[0]);
+        fu[0] = bozo::fadd(ctx, fu[0], fu[0]);
+    }
+    fu[1] = bozo::fmul(ctx, fu[0], fu[2]);
+    s4 = 0x10000000;
+    s2 = lw(u32(a2) + 0xa4);
+    s3 = 0x43000000;
+    a3 = lw(u32(a0) + 0x58);
+    s6 = 0x10000006;
+    s7 = 0x1000000000000000ull;
+    s5 = 0x8004;
+    s5 = 0x1000000000008004ull;
+    s4 = 14;
+    fu[0] = u32(s3);
+    s7 = 0x24100000;
+    a2 = lw(u32(a0) + 0x2c);
+    fu[0] = bozo::fdiv(ctx, fu[1], fu[0]);
+    s3 = 0x2410000000000000ull;
+    sd(u32(a3), s6);
+    a2 = sx32(u32(s2) + u32(a2));
+    sd(u32(a3) + 0x10, s5);
+    s2 = 0x50;
+    a3 = sx32(u32(a3) + 0x18);
+    s6 = 0x51;
+    sd(u32(a3), s4);
+    s5 = 0x52;
+    sd(u32(a3) + 8, s3);
+    s4 = 0x53;
+    a3 = sx32(u32(a3) + 0x10);
+    sd(u32(a3), s2);
+    s3 = lw(u32(a0) + 0xd8);
+    s2 = lw(u32(a0) + 0xdc);
+    s3 = s3 << 32;
+    s2 = s2 << 48;
+    s2 = s3 | s2;
+    sd(u32(a3) + 8, s2);
+    a3 = sx32(u32(a3) + 0x10);
+    sd(u32(a3), s6);
+    s2 = lw(u32(s1) + 0x28);
+    s3 = lw(u32(s1) + 0x24);
+    s2 = s2 << 32;
+    s2 = s3 | s2;
+    sd(u32(a3) + 8, s2);
+    fu[0] = bozo::ps2f::toInt(fu[0]);
+    a3 = sx32(u32(a3) + 0x10);
+    sd(u32(a3), s5);
+    sd(u32(a3) + 8, 0);
+    a3 = sx32(u32(a3) + 0x10);
+    sd(u32(a3), s4);
+    s2 = sx32(fu[0]);
+    s3 = lw(u32(s1) + 0x1c);
+    s2 = s2 << 32;
+    s2 = static_cast<uint64_t>(s64(s2) >> 32);
+    s4 = s2 << 16;
+    v1 = s4 | v1;
+    v1 = v1 << 32;
+    s2 = sx32(static_cast<uint32_t>(s32(s3) >> 4));
+    v1 = static_cast<uint64_t>(s64(v1) >> 32);
+    if(s64(s3) < 0){
+        s2 = sx32(u32(s3) + 0xf);
+        s2 = sx32(static_cast<uint32_t>(s32(s2) >> 4));
+    }
+    s4 = s2 << 32;
+    s2 = 0x8000000;
+    s4 = static_cast<uint64_t>(s64(s4) >> 32);
+    s3 = 0x800000000000000ull;
+    s2 = 0x8000;
+    s2 = 0x800000000008000ull;
+    s2 = s4 | s2;
+    sd(u32(a3) + 8, s2);
+    a3 = sx32(u32(a3) + 0x10);
+    sd(u32(a3), 0);
+    s4 = lhu(u32(a1) + 0x2e);
+    s3 = lw(u32(s1) + 0x20);
+    s2 = lw(u32(s1) + 0x10);
+    a1 = lw(u32(s1) + 0x1c);
+    s3 = bozo::mult(ctx->hi, ctx->lo, u32(s4), u32(s3));
+    s2 = sx32(u32(s2) + u32(s3));
+    s2 = s2 << 32;
+    s1 = sx32(static_cast<uint32_t>(s32(a1) >> 4));
+    s2 = s2 >> 32;
+    s3 = s2 << 32;
+    if(s64(a1) < 0){
+        a1 = sx32(u32(a1) + 0xf);
+        s1 = sx32(static_cast<uint32_t>(s32(a1) >> 4));
+    }
+    if (!call.native(0x2e83e4)) { a1 = t0 | v1; }
+    s2 = s1 << 32;
+    v1 = t4 << 32;
+    s2 = static_cast<uint64_t>(s64(s2) >> 32);
+    s1 = 0x30000000;
+    t0 = t1 << 32;
+    s4 = t2 << 32;
+    v1 = static_cast<uint64_t>(s64(v1) >> 32);
+    t4 = s2 | s1;
+    t1 = v1 << 56;
+    v1 = t3 << 32;
+    t4 = t4 | s3;
+    t2 = 0xffffffffc4000000ull;
+    sd(u32(a3) + 8, t4);
+    t3 = sx32(u32(a3) + 0x18);
+    t2 = 0xc400000000000000ull;
+    t4 = 0x8001;
+    sw(u32(a0) + 0x58, u32(t3));
+    a3 = 0xc400000000008001ull;
+    s2 = lw(u32(a0) + 0x60);
+    ctx->r[11] = bozo::mmi::pcpyld(ctx->r[0], ctx->r[7]);
+    t2 = 0x5353;
+    a3 = 0x17530000;
+    t2 = 0x535300000000ull;
+    a3 = 0x17535317;
+    t2 = 0x535317535317ull;
+    a1 = a1 << 32;
+    a3 = 0x70000;
+    t0 = t0 >> 32;
+    s3 = 0x7ff85;
+    sd(u32(s2), t3);
+    sd(u32(s2) + 8, t2);
+    a3 = 0xaa44;
+    s3 = 0x7ff8500000000ull;
+    a3 = 0xaa440000ull;
+    t3 = 0x7ff85aa440000ull;
+    s2 = sx32(u32(s2) + 0x10);
+    t3 = t1 | t3;
+    t2 = sx32(u32(t8) + u32(t6));
+    t1 = sx32(u32(a2) - 1);
+    sd(u32(s2), t3);
+    a2 = a2 << 32;
+    sd(u32(s2) + 8, t0);
+    a2 = static_cast<uint64_t>(s64(a2) >> 32);
+    t3 = s0 << 32;
+    t0 = a2 << 32;
+    t1 = t1 << 32;
+    a2 = sx32(u32(s0) + u32(t6));
+    t1 = static_cast<uint64_t>(s64(t1) >> 32);
+    s0 = sx32(u32(t9) + u32(t5));
+    t6 = t2 << 32;
+    t5 = sx32(u32(t7) + u32(t5));
+    s0 = s0 << 32;
+    a2 = a2 << 32;
+    s0 = static_cast<uint64_t>(s64(s0) >> 32);
+    t5 = t5 << 32;
+    a2 = static_cast<uint64_t>(s64(a2) >> 32);
+    t5 = static_cast<uint64_t>(s64(t5) >> 32);
+    s0 = s0 << 16;
+    t6 = static_cast<uint64_t>(s64(t6) >> 32);
+    t5 = t5 << 16;
+    s0 = a2 | s0;
+    t1 = t1 << 32;
+    a2 = t6 | t5;
+    t2 = t8 << 32;
+    t5 = t1 | a2;
+    t6 = t1 | s0;
+    a2 = t9 << 32;
+    v1 = v1 >> 32;
+    a2 = static_cast<uint64_t>(s64(a2) >> 32);
+    s2 = sx32(u32(s2) + 0x10);
+    t1 = a2 << 16;
+    t3 = static_cast<uint64_t>(s64(t3) >> 32);
+    a2 = t7 << 32;
+    sd(u32(s2), v1);
+    a2 = static_cast<uint64_t>(s64(a2) >> 32);
+    t1 = t3 | t1;
+    sd(u32(s2) + 8, t6);
+    t2 = static_cast<uint64_t>(s64(t2) >> 32);
+    a2 = a2 << 16;
+    t1 = t0 | t1;
+    a2 = t2 | a2;
+    s4 = s4 >> 32;
+    a2 = t0 | a2;
+    s2 = sx32(u32(s2) + 0x10);
+    t0 = 0x1070000;
+    sd(u32(s2), s4);
+    t0 = 0x107ff85;
+    sd(u32(s2) + 8, t5);
+    t0 = 0x107ff8500000000ull;
+    s2 = sx32(u32(s2) + 0x10);
+    a3 = 0x107ff85aa440000ull;
+    a1 = a1 >> 32;
+    sd(u32(s2), a3);
+    sd(u32(s2) + 8, a1);
+    s2 = sx32(u32(s2) + 0x10);
+    sd(u32(s2), v1);
+    sd(u32(s2) + 8, t1);
+    s2 = sx32(u32(s2) + 0x10);
+    sd(u32(s2), s4);
+    sd(u32(s2) + 8, a2);
+    s2 = sx32(u32(s2) + 0x10);
+    sw(u32(a0) + 0x60, u32(s2));
+    v1 = lw(u32(a0) + 0xe0);
+    v1 = sx32(u32(v1) + 1);
+    at = s64(v1) < 64ll ? 1u : 0u;
+    sw(u32(a0) + 0xe0, u32(v1));
+    if(at != 0){
+        v1 = lw(u32(a0) + 0xd8);
+        v1 = sx32(u32(v1) + 0x20);
+        sw(u32(a0) + 0xd8, u32(v1));
+        v1 = lw(u32(a0) + 0xd8);
+        v1 = s64(v1) < 1024ll ? 1u : 0u;
+        if(v1 != 0) goto L_2e8650;
+        sw(u32(a0) + 0xd8, 0);
+        v1 = lw(u32(a0) + 0xdc);
+        v1 = sx32(u32(v1) + 0x20);
+        sw(u32(a0) + 0xdc, u32(v1));
+    }else{
+        t0 = lw(u32(a0) + 0x58);
+        v1 = 0x10000000;
+        a1 = 14;
+        a3 = 0x10000002;
+        v1 = 0x1000000000000000ull;
+        a2 = t4 | v1;
+        v1 = 0x3f;
+        sd(u32(t0), a3);
+        sd(u32(t0) + 0x10, a2);
+        t0 = sx32(u32(t0) + 0x18);
+        sd(u32(t0), a1);
+        sd(u32(t0) + 8, 0);
+        t0 = sx32(u32(t0) + 0x10);
+        sd(u32(t0), v1);
+        a3 = lw(u32(a0) + 0x5c);
+        v1 = sx32(u32(t0) + 0x18);
+        a2 = lw(u32(a0) + 0x60);
+        a1 = a3 << 36;
+        a2 = sx32(u32(a2) - u32(a3));
+        a1 = a1 >> 36;
+        a2 = sx32(u32(a2) >> 4);
+        a1 = a1 << 32;
+        a2 = a2 << 32;
+        a2 = a2 >> 32;
+        a2 = a2 | s1;
+        a1 = a1 | a2;
+        sd(u32(t0) + 8, a1);
+        sw(u32(a0) + 0x58, u32(v1));
+        sw(u32(a0) + 0xe0, 0);
+        sw(u32(a0) + 0xdc, 0);
+        sw(u32(a0) + 0xd8, 0);
+        v1 = lw(u32(a0) + 0x60);
+        sw(u32(a0) + 0x5c, u32(v1));
+    }
+L_2e8650:;
+    call.load128(u32(sp) + 0x70, 23);
+    call.load128(u32(sp) + 0x60, 22);
+    call.load128(u32(sp) + 0x50, 21);
+    call.load128(u32(sp) + 0x40, 20);
+    call.load128(u32(sp) + 0x30, 19);
+    call.load128(u32(sp) + 0x20, 18);
+    call.load128(u32(sp) + 0x10, 17);
+    call.load128(u32(sp), 16);
+    sp = sx32(u32(sp) + 0x80);
+    return;
+}
+
+// mod001::fn_2e8680 (mod001 2e8680): lifted by tools/vp2_decomp_lift.py
+VP2S_ROUTINE(0x2e8680,"mod001::fn_2e8680",leaf,v0,0xac8000e4u)
+{
+    VP2S_LIFTED_NAMES;
+    sw(u32(a0) + 0xe4, 0);
+    v1 = 0x10000000;
+    sw(u32(a0) + 0xe0, 0);
+    t2 = 0x10000002;
+    sw(u32(a0) + 0xdc, 0);
+    v1 = 0x24000000;
+    sw(u32(a0) + 0xd8, 0);
+    a1 = 0x2400000000000000ull;
+    a3 = lw(u32(a0) + 0x54);
+    v1 = 0x8001;
+    t1 = 0x2400000000008001ull;
+    t0 = 7;
+    v1 = 0xffffffff80070000ull;
+    a2 = 0x356;
+    a1 = 0xffffffff8007ff80ull;
+    v1 = 0x1300000;
+    a1 = 0x8007ff8000000000ull;
+    v1 = 0x8007ff8001300000ull;
+    sw(u32(a0) + 0x30, u32(a3));
+    ctx->r[7] = bozo::mmi::pcpyld(ctx->r[0], ctx->r[3]);
+    v1 = lw(u32(a0) + 0x54);
+    sw(u32(a0) + 0x58, u32(v1));
+    v1 = lw(u32(a0) + 0x58);
+    sd(u32(v1), t2);
+    sd(u32(v1) + 0x10, t1);
+    v1 = sx32(u32(v1) + 0x18);
+    sd(u32(v1), t0);
+    sd(u32(v1) + 8, a3);
+    v1 = sx32(u32(v1) + 0x10);
+    sd(u32(v1), a2);
+    v1 = sx32(u32(v1) + 8);
+    sw(u32(a0) + 0x58, u32(v1));
+    a1 = lw(u32(a0) + 0x54);
+    v1 = lw(u32(a0) + 0x48);
+    v1 = sx32(u32(a1) + u32(v1));
+    sw(u32(a0) + 0x5c, u32(v1));
+    v1 = lw(u32(a0) + 0x5c);
+    sw(u32(a0) + 0x60, u32(v1));
+    v1 = lw(u32(a0) + 0xac);
+    { const bool c = s64(v1) <= 0; if (c) { call.runOn(0x2e8760); return; } }
+    a1 = lw(u32(a0) + 0x5c);
+    v1 = lw(u32(a0) + 0x4c);
+    v1 = sx32(u32(a1) + u32(v1));
+    sw(u32(a0) + 0x64, u32(v1));
+    v1 = lw(u32(a0) + 0x64);
+    sw(u32(a0) + 0x68, u32(v1));
+    v1 = lw(u32(a0) + 0x68);
+    sd(u32(v1), t1);
+    sd(u32(v1) + 8, t0);
+    v1 = sx32(u32(v1) + 0x10);
+    sd(u32(v1), a3);
+    sd(u32(v1) + 8, a2);
+    v1 = sx32(u32(v1) + 0x10);
+    sw(u32(a0) + 0x68, u32(v1));
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_2e8770[]={
+    {0x2e87c0,0},
+    {0x2e88b0,0},
+};
+}
+// mod001::fn_2e8770 (mod001 2e8770): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x2e8770,"mod001::fn_2e8770",0x8c87009cu,kSites_2e8770)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x2e8770:break;
+    case 0x2e87c0:goto L_2e87c0;
+    case 0x2e88b0:goto L_2e88b0;
+    default:std::abort();
+    }
+    a3 = lw(u32(a0) + 0x9c);
+    if(a3 != 0){
+        fu[2] = lwu(u32(a0) + 0xc8);
+        v1 = 1;
+        fu[1] = lwu(u32(a0) + 0x8c);
+        fu[0] = lwu(u32(a0) + 0x24);
+        fu[1] = bozo::fsub(ctx, fu[2], fu[1]);
+        fu[0] = bozo::fsub(ctx, fu[0], fu[1]);
+        if(a3 == v1){
+            v1 = 0x40000000;
+            fu[1] = u32(v1);
+            fu[0] = bozo::fdiv(ctx, fu[0], fu[1]);
+        }
+        at = 0ll < s64(a2) ? 1u : 0u;
+        t0 = 0;
+        if(at != 0){
+            at = s64(a2) < 9ll ? 1u : 0u;
+            a3 = sx32(u32(a2) - 8);
+            if(at == 0){
+                for(;;){
+                L_2e87c0:;
+                    t0 = sx32(u32(t0) + 8);
+                    fu[1] = lwu(u32(a1) + 4);
+                    v1 = s64(t0) < s64(a3) ? 1u : 0u;
+                    fu[1] = bozo::fadd(ctx, fu[1], fu[0]);
+                    sw(u32(a1) + 4, fu[1]);
+                    fu[1] = lwu(u32(a1) + 0xc);
+                    fu[1] = bozo::fadd(ctx, fu[1], fu[0]);
+                    sw(u32(a1) + 0xc, fu[1]);
+                    fu[1] = lwu(u32(a1) + 0x34);
+                    fu[1] = bozo::fadd(ctx, fu[1], fu[0]);
+                    sw(u32(a1) + 0x34, fu[1]);
+                    fu[1] = lwu(u32(a1) + 0x3c);
+                    fu[1] = bozo::fadd(ctx, fu[1], fu[0]);
+                    sw(u32(a1) + 0x3c, fu[1]);
+                    a1 = sx32(u32(a1) + 0x60);
+                    fu[1] = lwu(u32(a1) + 4);
+                    fu[1] = bozo::fadd(ctx, fu[1], fu[0]);
+                    sw(u32(a1) + 4, fu[1]);
+                    fu[1] = lwu(u32(a1) + 0xc);
+                    fu[1] = bozo::fadd(ctx, fu[1], fu[0]);
+                    sw(u32(a1) + 0xc, fu[1]);
+                    fu[1] = lwu(u32(a1) + 0x34);
+                    fu[1] = bozo::fadd(ctx, fu[1], fu[0]);
+                    sw(u32(a1) + 0x34, fu[1]);
+                    fu[1] = lwu(u32(a1) + 0x3c);
+                    fu[1] = bozo::fadd(ctx, fu[1], fu[0]);
+                    sw(u32(a1) + 0x3c, fu[1]);
+                    a1 = sx32(u32(a1) + 0x60);
+                    fu[1] = lwu(u32(a1) + 4);
+                    fu[1] = bozo::fadd(ctx, fu[1], fu[0]);
+                    sw(u32(a1) + 4, fu[1]);
+                    fu[1] = lwu(u32(a1) + 0xc);
+                    fu[1] = bozo::fadd(ctx, fu[1], fu[0]);
+                    sw(u32(a1) + 0xc, fu[1]);
+                    fu[1] = lwu(u32(a1) + 0x34);
+                    fu[1] = bozo::fadd(ctx, fu[1], fu[0]);
+                    sw(u32(a1) + 0x34, fu[1]);
+                    fu[1] = lwu(u32(a1) + 0x3c);
+                    fu[1] = bozo::fadd(ctx, fu[1], fu[0]);
+                    sw(u32(a1) + 0x3c, fu[1]);
+                    a1 = sx32(u32(a1) + 0x60);
+                    fu[1] = lwu(u32(a1) + 4);
+                    fu[1] = bozo::fadd(ctx, fu[1], fu[0]);
+                    sw(u32(a1) + 4, fu[1]);
+                    fu[1] = lwu(u32(a1) + 0xc);
+                    fu[1] = bozo::fadd(ctx, fu[1], fu[0]);
+                    sw(u32(a1) + 0xc, fu[1]);
+                    fu[1] = lwu(u32(a1) + 0x34);
+                    fu[1] = bozo::fadd(ctx, fu[1], fu[0]);
+                    sw(u32(a1) + 0x34, fu[1]);
+                    fu[1] = lwu(u32(a1) + 0x3c);
+                    fu[1] = bozo::fadd(ctx, fu[1], fu[0]);
+                    sw(u32(a1) + 0x3c, fu[1]);
+                    a1 = sx32(u32(a1) + 0x60);
+                    if(v1 == 0)break;
+                    if(call.checkpoint(32,0x2e87c0)){call.left=true;return;}
+                }
+            }
+            at = s64(t0) < s64(a2) ? 1u : 0u;
+            if(at == 0) goto L_2e88d8;
+            for(;;){
+            L_2e88b0:;
+                t0 = sx32(u32(t0) + 1);
+                fu[1] = lwu(u32(a1) + 4);
+                v1 = s64(t0) < s64(a2) ? 1u : 0u;
+                fu[1] = bozo::fadd(ctx, fu[1], fu[0]);
+                sw(u32(a1) + 4, fu[1]);
+                fu[1] = lwu(u32(a1) + 0xc);
+                fu[1] = bozo::fadd(ctx, fu[1], fu[0]);
+                sw(u32(a1) + 0xc, fu[1]);
+                a1 = sx32(u32(a1) + 0x30);
+                if(v1 == 0)break;
+                if(call.checkpoint(32,0x2e88b0)){call.left=true;return;}
+            }
+        }
+    L_2e88d8:;
+        sw(u32(a0) + 0xf0, fu[0]);
+    }
+    fu[1] = lwu(u32(a0) + 0xc8);
+    fu[0] = lwu(u32(a0) + 0x8c);
+    fu[0] = bozo::fsub(ctx, fu[1], fu[0]);
+    sw(u32(a0) + 0xf8, fu[0]);
+    fu[1] = lwu(u32(a0) + 0xec);
+    fu[0] = lwu(u32(a0) + 0xf4);
+    fu[0] = bozo::fsub(ctx, fu[0], fu[1]);
+    sw(u32(a0) + 0xf4, fu[0]);
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_2e8910[]={
+    {0x2e8970,0},
+    {0x2e8a60,0},
+    {0x2e8ac0,0},
+    {0x2e8bb0,0},
+    {0x2e8c08,0},
+    {0x2e8cf8,0},
+    {0x2e8d50,0},
+};
+}
+// mod001::fn_2e8910 (mod001 2e8910): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x2e8910,"mod001::fn_2e8910",0x8c870098u,kSites_2e8910)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x2e8910:break;
+    case 0x2e8970:goto L_2e8970;
+    case 0x2e8a60:goto L_2e8a60;
+    case 0x2e8ac0:goto L_2e8ac0;
+    case 0x2e8bb0:goto L_2e8bb0;
+    case 0x2e8c08:goto L_2e8c08;
+    case 0x2e8cf8:goto L_2e8cf8;
+    case 0x2e8d50:goto L_2e8d50;
+    default:std::abort();
+    }
+    a3 = lw(u32(a0) + 0x98);
+    if(a3 != 0){
+        fu[3] = lwu(u32(a0) + 0xc4);
+        v1 = 1;
+        fu[2] = lwu(u32(a0) + 0x88);
+        fu[1] = lwu(u32(a0) + 0xe8);
+        fu[0] = lwu(u32(a0) + 0x20);
+        fu[2] = bozo::fsub(ctx, fu[3], fu[2]);
+        fu[1] = bozo::fsub(ctx, fu[2], fu[1]);
+        fu[0] = bozo::fsub(ctx, fu[0], fu[1]);
+        if(a3 == v1){
+            v1 = 0x40000000;
+            fu[1] = u32(v1);
+            fu[0] = bozo::fdiv(ctx, fu[0], fu[1]);
+        }
+        at = 0ll < s64(a2) ? 1u : 0u;
+        t1 = a1;
+        t0 = 0;
+        if(at == 0) goto L_2e8a88;
+        at = s64(a2) < 9ll ? 1u : 0u;
+        a3 = sx32(u32(a2) - 8);
+        if(at == 0){
+            for(;;){
+            L_2e8970:;
+                t0 = sx32(u32(t0) + 8);
+                fu[1] = lwu(u32(t1));
+                v1 = s64(t0) < s64(a3) ? 1u : 0u;
+                fu[1] = bozo::fadd(ctx, fu[1], fu[0]);
+                sw(u32(t1), fu[1]);
+                fu[1] = lwu(u32(t1) + 8);
+                fu[1] = bozo::fadd(ctx, fu[1], fu[0]);
+                sw(u32(t1) + 8, fu[1]);
+                fu[1] = lwu(u32(t1) + 0x30);
+                fu[1] = bozo::fadd(ctx, fu[1], fu[0]);
+                sw(u32(t1) + 0x30, fu[1]);
+                fu[1] = lwu(u32(t1) + 0x38);
+                fu[1] = bozo::fadd(ctx, fu[1], fu[0]);
+                sw(u32(t1) + 0x38, fu[1]);
+                t1 = sx32(u32(t1) + 0x60);
+                fu[1] = lwu(u32(t1));
+                fu[1] = bozo::fadd(ctx, fu[1], fu[0]);
+                sw(u32(t1), fu[1]);
+                fu[1] = lwu(u32(t1) + 8);
+                fu[1] = bozo::fadd(ctx, fu[1], fu[0]);
+                sw(u32(t1) + 8, fu[1]);
+                fu[1] = lwu(u32(t1) + 0x30);
+                fu[1] = bozo::fadd(ctx, fu[1], fu[0]);
+                sw(u32(t1) + 0x30, fu[1]);
+                fu[1] = lwu(u32(t1) + 0x38);
+                fu[1] = bozo::fadd(ctx, fu[1], fu[0]);
+                sw(u32(t1) + 0x38, fu[1]);
+                t1 = sx32(u32(t1) + 0x60);
+                fu[1] = lwu(u32(t1));
+                fu[1] = bozo::fadd(ctx, fu[1], fu[0]);
+                sw(u32(t1), fu[1]);
+                fu[1] = lwu(u32(t1) + 8);
+                fu[1] = bozo::fadd(ctx, fu[1], fu[0]);
+                sw(u32(t1) + 8, fu[1]);
+                fu[1] = lwu(u32(t1) + 0x30);
+                fu[1] = bozo::fadd(ctx, fu[1], fu[0]);
+                sw(u32(t1) + 0x30, fu[1]);
+                fu[1] = lwu(u32(t1) + 0x38);
+                fu[1] = bozo::fadd(ctx, fu[1], fu[0]);
+                sw(u32(t1) + 0x38, fu[1]);
+                t1 = sx32(u32(t1) + 0x60);
+                fu[1] = lwu(u32(t1));
+                fu[1] = bozo::fadd(ctx, fu[1], fu[0]);
+                sw(u32(t1), fu[1]);
+                fu[1] = lwu(u32(t1) + 8);
+                fu[1] = bozo::fadd(ctx, fu[1], fu[0]);
+                sw(u32(t1) + 8, fu[1]);
+                fu[1] = lwu(u32(t1) + 0x30);
+                fu[1] = bozo::fadd(ctx, fu[1], fu[0]);
+                sw(u32(t1) + 0x30, fu[1]);
+                fu[1] = lwu(u32(t1) + 0x38);
+                fu[1] = bozo::fadd(ctx, fu[1], fu[0]);
+                sw(u32(t1) + 0x38, fu[1]);
+                t1 = sx32(u32(t1) + 0x60);
+                if(v1 == 0)break;
+                if(call.checkpoint(32,0x2e8970)){call.left=true;return;}
+            }
+        }
+        at = s64(t0) < s64(a2) ? 1u : 0u;
+        if(at == 0) goto L_2e8a88;
+        for(;;){
+        L_2e8a60:;
+            t0 = sx32(u32(t0) + 1);
+            fu[1] = lwu(u32(t1));
+            v1 = s64(t0) < s64(a2) ? 1u : 0u;
+            fu[1] = bozo::fadd(ctx, fu[1], fu[0]);
+            sw(u32(t1), fu[1]);
+            fu[1] = lwu(u32(t1) + 8);
+            fu[1] = bozo::fadd(ctx, fu[1], fu[0]);
+            sw(u32(t1) + 8, fu[1]);
+            t1 = sx32(u32(t1) + 0x30);
+            if(v1 == 0)break;
+            if(call.checkpoint(32,0x2e8a60)){call.left=true;return;}
+        }
+    }
+L_2e8a88:;
+    fu[1] = lwu(u32(a0) + 0xd4);
+    fu[0] = lwu(u32(a0) + 0xd0);
+    bozo::fcompare(ctx, bozo::ps2f::eq(fu[0], fu[1]));
+    if(!(bozo::fcond(ctx))){
+        fu[0] = lwu(u32(a0) + 0xc8);
+        at = 0ll < s64(a2) ? 1u : 0u;
+        t1 = a1;
+        t0 = 0;
+        fu[0] = bozo::fadd(ctx, fu[0], fu[1]);
+        if(at == 0) goto L_2e8bd8;
+        at = s64(a2) < 9ll ? 1u : 0u;
+        a3 = sx32(u32(a2) - 8);
+        if(at == 0){
+            for(;;){
+            L_2e8ac0:;
+                t0 = sx32(u32(t0) + 8);
+                fu[2] = lwu(u32(t1) + 0xc);
+                v1 = s64(t0) < s64(a3) ? 1u : 0u;
+                fu[1] = lwu(u32(t1) + 4);
+                fu[1] = bozo::fsub(ctx, fu[2], fu[1]);
+                fu[1] = bozo::fsub(ctx, fu[0], fu[1]);
+                sw(u32(t1) + 4, fu[1]);
+                sw(u32(t1) + 0xc, fu[0]);
+                fu[2] = lwu(u32(t1) + 0x3c);
+                fu[1] = lwu(u32(t1) + 0x34);
+                fu[1] = bozo::fsub(ctx, fu[2], fu[1]);
+                fu[1] = bozo::fsub(ctx, fu[0], fu[1]);
+                sw(u32(t1) + 0x34, fu[1]);
+                sw(u32(t1) + 0x3c, fu[0]);
+                t1 = sx32(u32(t1) + 0x60);
+                fu[2] = lwu(u32(t1) + 0xc);
+                fu[1] = lwu(u32(t1) + 4);
+                fu[1] = bozo::fsub(ctx, fu[2], fu[1]);
+                fu[1] = bozo::fsub(ctx, fu[0], fu[1]);
+                sw(u32(t1) + 4, fu[1]);
+                sw(u32(t1) + 0xc, fu[0]);
+                fu[2] = lwu(u32(t1) + 0x3c);
+                fu[1] = lwu(u32(t1) + 0x34);
+                fu[1] = bozo::fsub(ctx, fu[2], fu[1]);
+                fu[1] = bozo::fsub(ctx, fu[0], fu[1]);
+                sw(u32(t1) + 0x34, fu[1]);
+                sw(u32(t1) + 0x3c, fu[0]);
+                t1 = sx32(u32(t1) + 0x60);
+                fu[2] = lwu(u32(t1) + 0xc);
+                fu[1] = lwu(u32(t1) + 4);
+                fu[1] = bozo::fsub(ctx, fu[2], fu[1]);
+                fu[1] = bozo::fsub(ctx, fu[0], fu[1]);
+                sw(u32(t1) + 4, fu[1]);
+                sw(u32(t1) + 0xc, fu[0]);
+                fu[2] = lwu(u32(t1) + 0x3c);
+                fu[1] = lwu(u32(t1) + 0x34);
+                fu[1] = bozo::fsub(ctx, fu[2], fu[1]);
+                fu[1] = bozo::fsub(ctx, fu[0], fu[1]);
+                sw(u32(t1) + 0x34, fu[1]);
+                sw(u32(t1) + 0x3c, fu[0]);
+                t1 = sx32(u32(t1) + 0x60);
+                fu[2] = lwu(u32(t1) + 0xc);
+                fu[1] = lwu(u32(t1) + 4);
+                fu[1] = bozo::fsub(ctx, fu[2], fu[1]);
+                fu[1] = bozo::fsub(ctx, fu[0], fu[1]);
+                sw(u32(t1) + 4, fu[1]);
+                sw(u32(t1) + 0xc, fu[0]);
+                fu[2] = lwu(u32(t1) + 0x3c);
+                fu[1] = lwu(u32(t1) + 0x34);
+                fu[1] = bozo::fsub(ctx, fu[2], fu[1]);
+                fu[1] = bozo::fsub(ctx, fu[0], fu[1]);
+                sw(u32(t1) + 0x34, fu[1]);
+                sw(u32(t1) + 0x3c, fu[0]);
+                t1 = sx32(u32(t1) + 0x60);
+                if(v1 == 0)break;
+                if(call.checkpoint(32,0x2e8ac0)){call.left=true;return;}
+            }
+        }
+        at = s64(t0) < s64(a2) ? 1u : 0u;
+        if(at == 0) goto L_2e8bd8;
+        for(;;){
+        L_2e8bb0:;
+            t0 = sx32(u32(t0) + 1);
+            fu[2] = lwu(u32(t1) + 0xc);
+            v1 = s64(t0) < s64(a2) ? 1u : 0u;
+            fu[1] = lwu(u32(t1) + 4);
+            fu[1] = bozo::fsub(ctx, fu[2], fu[1]);
+            fu[1] = bozo::fsub(ctx, fu[0], fu[1]);
+            sw(u32(t1) + 4, fu[1]);
+            sw(u32(t1) + 0xc, fu[0]);
+            t1 = sx32(u32(t1) + 0x30);
+            if(v1 == 0)break;
+            if(call.checkpoint(32,0x2e8bb0)){call.left=true;return;}
+        }
+    }
+L_2e8bd8:;
+    v1 = lw(u32(a0) + 0xbc);
+    at = 0ll < s64(a2) ? 1u : 0u;
+    if(v1 != 0){
+        t1 = a1;
+        t0 = 0;
+        if(at != 0){
+            at = s64(a2) < 9ll ? 1u : 0u;
+            a3 = sx32(u32(a2) - 8);
+            if(at == 0){
+                v1 = 0x41400000;
+                fu[1] = u32(v1);
+                for(;;){
+                L_2e8c08:;
+                    t0 = sx32(u32(t0) + 8);
+                    fu[0] = lwu(u32(t1) + 4);
+                    v1 = s64(t0) < s64(a3) ? 1u : 0u;
+                    fu[0] = bozo::fadd(ctx, fu[0], fu[1]);
+                    sw(u32(t1) + 4, fu[0]);
+                    fu[0] = lwu(u32(t1) + 0xc);
+                    fu[0] = bozo::fadd(ctx, fu[0], fu[1]);
+                    sw(u32(t1) + 0xc, fu[0]);
+                    fu[0] = lwu(u32(t1) + 0x34);
+                    fu[0] = bozo::fadd(ctx, fu[0], fu[1]);
+                    sw(u32(t1) + 0x34, fu[0]);
+                    fu[0] = lwu(u32(t1) + 0x3c);
+                    fu[0] = bozo::fadd(ctx, fu[0], fu[1]);
+                    sw(u32(t1) + 0x3c, fu[0]);
+                    t1 = sx32(u32(t1) + 0x60);
+                    fu[0] = lwu(u32(t1) + 4);
+                    fu[0] = bozo::fadd(ctx, fu[0], fu[1]);
+                    sw(u32(t1) + 4, fu[0]);
+                    fu[0] = lwu(u32(t1) + 0xc);
+                    fu[0] = bozo::fadd(ctx, fu[0], fu[1]);
+                    sw(u32(t1) + 0xc, fu[0]);
+                    fu[0] = lwu(u32(t1) + 0x34);
+                    fu[0] = bozo::fadd(ctx, fu[0], fu[1]);
+                    sw(u32(t1) + 0x34, fu[0]);
+                    fu[0] = lwu(u32(t1) + 0x3c);
+                    fu[0] = bozo::fadd(ctx, fu[0], fu[1]);
+                    sw(u32(t1) + 0x3c, fu[0]);
+                    t1 = sx32(u32(t1) + 0x60);
+                    fu[0] = lwu(u32(t1) + 4);
+                    fu[0] = bozo::fadd(ctx, fu[0], fu[1]);
+                    sw(u32(t1) + 4, fu[0]);
+                    fu[0] = lwu(u32(t1) + 0xc);
+                    fu[0] = bozo::fadd(ctx, fu[0], fu[1]);
+                    sw(u32(t1) + 0xc, fu[0]);
+                    fu[0] = lwu(u32(t1) + 0x34);
+                    fu[0] = bozo::fadd(ctx, fu[0], fu[1]);
+                    sw(u32(t1) + 0x34, fu[0]);
+                    fu[0] = lwu(u32(t1) + 0x3c);
+                    fu[0] = bozo::fadd(ctx, fu[0], fu[1]);
+                    sw(u32(t1) + 0x3c, fu[0]);
+                    t1 = sx32(u32(t1) + 0x60);
+                    fu[0] = lwu(u32(t1) + 4);
+                    fu[0] = bozo::fadd(ctx, fu[0], fu[1]);
+                    sw(u32(t1) + 4, fu[0]);
+                    fu[0] = lwu(u32(t1) + 0xc);
+                    fu[0] = bozo::fadd(ctx, fu[0], fu[1]);
+                    sw(u32(t1) + 0xc, fu[0]);
+                    fu[0] = lwu(u32(t1) + 0x34);
+                    fu[0] = bozo::fadd(ctx, fu[0], fu[1]);
+                    sw(u32(t1) + 0x34, fu[0]);
+                    fu[0] = lwu(u32(t1) + 0x3c);
+                    fu[0] = bozo::fadd(ctx, fu[0], fu[1]);
+                    sw(u32(t1) + 0x3c, fu[0]);
+                    t1 = sx32(u32(t1) + 0x60);
+                    if(v1 == 0)break;
+                    if(call.checkpoint(32,0x2e8c08)){call.left=true;return;}
+                }
+            }
+            at = s64(t0) < s64(a2) ? 1u : 0u;
+            v1 = 0x41400000;
+            if(at == 0) goto L_2e8d20;
+            fu[1] = u32(v1);
+            for(;;){
+            L_2e8cf8:;
+                t0 = sx32(u32(t0) + 1);
+                fu[0] = lwu(u32(t1) + 4);
+                v1 = s64(t0) < s64(a2) ? 1u : 0u;
+                fu[0] = bozo::fadd(ctx, fu[0], fu[1]);
+                sw(u32(t1) + 4, fu[0]);
+                fu[0] = lwu(u32(t1) + 0xc);
+                fu[0] = bozo::fadd(ctx, fu[0], fu[1]);
+                sw(u32(t1) + 0xc, fu[0]);
+                t1 = sx32(u32(t1) + 0x30);
+                if(v1 == 0)break;
+                if(call.checkpoint(32,0x2e8cf8)){call.left=true;return;}
+            }
+        }
+    L_2e8d20:;
+        v1 = 0x41400000;
+        fu[1] = lwu(u32(a0) + 0xd4);
+        fu[0] = u32(v1);
+        fu[0] = bozo::fadd(ctx, fu[1], fu[0]);
+        sw(u32(a0) + 0xd4, fu[0]);
+    }
+    at = 0ll < s64(a2) ? 1u : 0u;
+    fu[4] = 0;
+    t1 = 0;
+    if(at != 0){
+        a3 = 0x4019;
+        for(;;){
+        L_2e8d50:;
+            t0 = lhu(u32(a1) + 0x2c);
+            v1 = s64(t0) < 16384ll ? 1u : 0u;
+            if(v1 == 0){
+                if(t0 != a3) goto L_2e8d70;
+            }
+            fu[4] = lwu(u32(a1));
+            goto L_2e8d80;
+        L_2e8d70:;
+            t1 = sx32(u32(t1) + 1);
+            v1 = s64(t1) < s64(a2) ? 1u : 0u;
+            a1 = sx32(u32(a1) + 0x30);
+            if(v1 == 0)break;
+            if(call.checkpoint(32,0x2e8d50)){call.left=true;return;}
+        }
+    }
+L_2e8d80:;
+    fu[0] = lwu(u32(a0) + 0xec);
+    bozo::fcompare(ctx, bozo::ps2f::lt(fu[4], fu[0]));
+    if(!(!bozo::fcond(ctx))){
+        sw(u32(a0) + 0xec, fu[4]);
+    }
+    fu[3] = lwu(u32(a0) + 0xc4);
+    fu[2] = lwu(u32(a0) + 0x88);
+    fu[1] = lwu(u32(a0) + 0xe8);
+    fu[0] = lwu(u32(a0) + 0xf4);
+    fu[2] = bozo::fsub(ctx, fu[3], fu[2]);
+    fu[1] = bozo::fsub(ctx, fu[2], fu[1]);
+    fu[1] = bozo::fadd(ctx, fu[4], fu[1]);
+    bozo::fcompare(ctx, bozo::ps2f::le(fu[1], fu[0]));
+    if(!(bozo::fcond(ctx))){
+        sw(u32(a0) + 0xf4, fu[1]);
+    }
+    fu[2] = lwu(u32(a0) + 0xd4);
+    fu[1] = lwu(u32(a0) + 0x8c);
+    fu[0] = lwu(u32(a0) + 0xc8);
+    fu[1] = bozo::fadd(ctx, fu[2], fu[1]);
+    fu[0] = bozo::fadd(ctx, fu[0], fu[1]);
+    sw(u32(a0) + 0xc8, fu[0]);
+    return;
+}
+
+// mod001::fn_2e90b0 (mod001 2e90b0): lifted by tools/vp2_decomp_lift.py
+VP2S_ROUTINE(0x2e90b0,"mod001::fn_2e90b0",leaf,v0,0x8c83006cu)
+{
+    VP2S_LIFTED_NAMES;
+    v1 = lw(u32(a0) + 0x6c);
+    a2 = lbu(u32(v1) + 0x3c);
+    a3 = sx32(u32(a1) - 1);
+    if(a2 != 0){
+        if (!call.native(0x2e90c0)) { at = s64(a1) < 101ll ? 1u : 0u; }
+        {const bool c=at == 0; at = 0x360000;
+            if(!c){
+                v1 = lw(0x35e170);   // the display record
+                v1 = sx32(u32(v1) + 0x14);
+                goto L_2e90e0;
+            }
+        }
+        if (!call.native(0x2e90d8)) { a3 = sx32(u32(a3) - 0x64); }
+    }
+L_2e90e0:;
+    a2 = lw(u32(a0) + 0xc0);
+    sw(u32(a2) + 0x18, u32(v1));
+    a2 = lw(u32(a0) + 0xc0);
+    sh(u32(a2) + 0x2e, u32(a3));
+    a2 = lw(u32(a0) + 0xc0);
+    sh(u32(a2) + 0x2c, u32(a1));
+    a2 = lw(u32(a0) + 0x94);
+    a1 = lw(u32(a0) + 0xc0);
+    sw(u32(a1) + 0x20, u32(a2));
+    a2 = lw(u32(a0) + 0xa0);
+    a1 = lw(u32(a0) + 0xc0);
+    sw(u32(a1) + 0x24, u32(a2));
+    a2 = lw(u32(a0) + 0xa4);
+    a1 = lw(u32(a0) + 0xc0);
+    sw(u32(a1) + 0x28, u32(a2));
+    a3 = lw(u32(a0) + 0xc0);
+    a1 = lw(u32(v1) + 0xc);
+    a2 = lhu(u32(a3) + 0x2e);
+    a2 = sx32(u32(a2) << 1);
+    a1 = sx32(u32(a1) + u32(a2));
+    a1 = lbu(u32(a1));
+    sw(u32(a3) + 0x1c, u32(a1));
+    fu[4] = lwu(u32(a0) + 0x80);
+    a1 = lw(u32(a0) + 0xc0);
+    sw(u32(a1) + 0x10, fu[4]);
+    a1 = lw(u32(a0) + 0xc0);
+    fu[0] = lwu(u32(a0) + 0xc4);
+    fu[1] = lwu(u32(a1) + 0x1c);
+    fu[1] = bozo::ps2f::fromInt(fu[1]);
+    sw(u32(a1), fu[0]);
+    fu[0] = lwu(u32(a0) + 0xc4);
+    a1 = lw(u32(a0) + 0xc0);
+    fu[3] = bozo::fmul(ctx, fu[1], fu[4]);
+    fu[0] = bozo::fadd(ctx, fu[0], fu[3]);
+    sw(u32(a1) + 8, fu[0]);
+    fu[2] = lwu(u32(a0) + 0x88);
+    fu[1] = lwu(u32(a0) + 0xe8);
+    fu[0] = lwu(u32(a0) + 0xc4);
+    fu[2] = bozo::fmul(ctx, fu[2], fu[4]);
+    fu[2] = bozo::fadd(ctx, fu[3], fu[2]);
+    fu[1] = bozo::fadd(ctx, fu[1], fu[2]);
+    fu[0] = bozo::fadd(ctx, fu[0], fu[1]);
+    sw(u32(a0) + 0xc4, fu[0]);
+    fu[2] = lwu(u32(a0) + 0x84);
+    a1 = lw(u32(a0) + 0xc0);
+    sw(u32(a1) + 0x14, fu[2]);
+    fu[1] = lwu(u32(v1) + 0x14);
+    fu[0] = lwu(u32(a0) + 0xc8);
+    v1 = lw(u32(a0) + 0xc0);
+    fu[1] = bozo::ps2f::fromInt(fu[1]);
+    sw(u32(v1) + 4, fu[0]);
+    fu[0] = lwu(u32(a0) + 0xc8);
+    v1 = lw(u32(a0) + 0xc0);
+    fu[1] = bozo::fmul(ctx, fu[1], fu[2]);
+    fu[0] = bozo::fadd(ctx, fu[0], fu[1]);
+    sw(u32(v1) + 0xc, fu[0]);
+    sw(u32(a0) + 0xcc, fu[1]);
+    fu[0] = lwu(u32(a0) + 0xd0);
+    bozo::fcompare(ctx, bozo::ps2f::lt(fu[1], fu[0]));
+    if(!(!bozo::fcond(ctx))){
+        sw(u32(a0) + 0xd0, fu[1]);
+    }
+    fu[0] = lwu(u32(a0) + 0xd4);
+    bozo::fcompare(ctx, bozo::ps2f::le(fu[1], fu[0]));
+    if(!(bozo::fcond(ctx))){
+        sw(u32(a0) + 0xd4, fu[1]);
+    }
+    v1 = lw(u32(a0) + 0xc0);
+    v1 = sx32(u32(v1) + 0x30);
+    sw(u32(a0) + 0xc0, u32(v1));
+    v1 = lw(u32(a0) + 0xb8);
+    v1 = sx32(u32(v1) + 1);
+    sw(u32(a0) + 0xb8, u32(v1));
+    return;
+}
+
+// mod001::fn_2e9210 (mod001 2e9210): lifted by tools/vp2_decomp_lift.py
+VP2S_ROUTINE(0x2e9210,"mod001::fn_2e9210",leaf,v0,0x3c03461cu)
+{
+    VP2S_LIFTED_NAMES;
+    v1 = 0x461c0000;
+    v1 = 0x461c3c00;
+    sw(u32(a0) + 0xd0, u32(v1));
+    fu[0] = 0;
+    sw(u32(a0) + 0xd4, 0);
+    fu[1] = u32(v1);
+    sw(u32(a0) + 0xcc, 0);
+    bozo::fcompare(ctx, bozo::ps2f::eq(fu[0], fu[12]));
+    sw(u32(a0) + 0xc4, 0);
+    sw(u32(a0) + 0xc8, fu[12]);
+    sw(u32(a0) + 0xbc, 0);
+    sw(u32(a0) + 0xc0, u32(a1));
+    sw(u32(a0) + 0xb8, 0);
+    if(!(!bozo::fcond(ctx))){
+        sw(u32(a0) + 0xec, fu[1]);
+        sw(u32(a0) + 0xf8, fu[0]);
+        sw(u32(a0) + 0xf4, fu[0]);
+        sw(u32(a0) + 0xf0, fu[0]);
+    }
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_2e92e0[]={
+    {0x2e9304,0x1205b0},
+};
+}
+// mod001::fn_2e92e0 (mod001 2e92e0): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x2e92e0,"mod001::fn_2e92e0",0x27bdffe0u,kSites_2e92e0)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x2e92e0:break;
+    case 0x2e9304:goto L_2e9304;
+    default:std::abort();
+    }
+    sp = sx32(u32(sp) - 0x20);
+    sd(u32(sp) + 0x10, ra);
+    call.save128(u32(sp), 16);
+    a1 = lw(u32(a0) + 0x40);
+    s0 = a0;
+    if(a1 != 0){
+        at = 0x360000;
+        a0 = lw(0x35dda8);
+        if(call.guest(0x1205b0,0x2e9304))return;
+    L_2e9304:;
+        sw(u32(s0) + 0x40, 0);
+    }
+    ra = ld(u32(sp) + 0x10);
+    call.load128(u32(sp), 16);
+    sp = sx32(u32(sp) + 0x20);
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_2e9320[]={
+    {0x2e93b0,0x137460},
+    {0x2e93b8,0x100cb0},
+    {0x2e93dc,0x118520},
+};
+}
+// mod001::fn_2e9320 (mod001 2e9320): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x2e9320,"mod001::fn_2e9320",0x27bdffe0u,kSites_2e9320)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x2e9320:break;
+    case 0x2e93b0:goto L_2e93b0;
+    case 0x2e93b8:goto L_2e93b8;
+    case 0x2e93dc:goto L_2e93dc;
+    default:std::abort();
+    }
+    sp = sx32(u32(sp) - 0x20);
+    v1 = sx32(u32(a1) - 1);
+    sd(u32(sp) + 0x10, ra);
+    v0 = sx32(static_cast<uint32_t>(s32(v1) >> 6));
+    call.save128(u32(sp), 16);
+    sw(u32(a0) + 0xa8, u32(a1));
+    s0 = a0;
+    sw(u32(a0) + 0xac, u32(a2));
+    sw(u32(a0) + 0xb0, u32(a3));
+    if(s64(v1) < 0){
+        v0 = sx32(u32(v1) + 0x3f);
+        v0 = sx32(static_cast<uint32_t>(s32(v0) >> 6));
+    }
+    v1 = sx32(u32(v0) + 1);
+    v0 = sx32(u32(a1) << 7);
+    v1 = sx32(u32(v1) << 6);
+    v0 = sx32(u32(v0) + 0x90);
+    v1 = sx32(u32(v0) + u32(v1));
+    v0 = sx32(u32(a1) << 3);
+    sw(u32(s0) + 0x48, u32(v1));
+    v0 = sx32(u32(v0) - u32(a1));
+    v0 = sx32(u32(v0) << 4);
+    sw(u32(s0) + 0x4c, u32(v0));
+    if(a2 == 0){
+        v0 = 0;
+    }else{
+        v0 = lw(u32(s0) + 0xac);
+        v1 = lw(u32(s0) + 0xb0);
+        v0 = sx32(u32(v0) << 4);
+        a0 = sx32(u32(v0) + 0x20);
+        v0 = sx32(u32(v1) << 1);
+        v0 = sx32(u32(v0) + u32(v1));
+        v0 = sx32(u32(v0) << 5);
+        v0 = sx32(u32(a0) + u32(v0));
+    }
+    sw(u32(s0) + 0x50, u32(v0));
+    a0 = 0;
+    if(call.guest(0x137460,0x2e93b0))return;   // the data cache's flush
+L_2e93b0:;
+    if(call.guest(0x100cb0,0x2e93b8))return;   // the default heap
+L_2e93b8:;
+    a0 = v0;
+    a1 = lw(u32(s0) + 0x48);
+    v1 = lw(u32(s0) + 0x4c);
+    a2 = 0;
+    v0 = lw(u32(s0) + 0x50);
+    v1 = sx32(u32(a1) + u32(v1));
+    v0 = sx32(u32(v0) + u32(v1));
+    a1 = sx32(u32(v0) + 0x100);
+    if(call.guest(0x118520,0x2e93dc))return;   // the file found by name
+L_2e93dc:;
+    sw(u32(s0) + 0x40, u32(v0));
+    v0 = lw(u32(s0) + 0x40);
+    if(v0 == 0){
+        v0 = 0;
+    }else{
+        v0 = sx32(u32(v0) + 0x40);
+        v1 = sx32(u32(v0) + 0x7f);
+        v0 = -128;
+        v0 = v1 & v0;
+        sw(u32(s0) + 0x44, u32(v0));
+        v1 = 0x30000000;
+        a0 = lw(u32(s0) + 0x44);
+        v0 = 1;
+        v1 = a0 | v1;
+        sw(u32(s0) + 0x54, u32(v1));
+    }
+    ra = ld(u32(sp) + 0x10);
+    call.load128(u32(sp), 16);
+    sp = sx32(u32(sp) + 0x20);
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_2e9490[]={
+    {0x2e94cc,0x100cb0},
+    {0x2e94d4,0x118230},
+    {0x2e94e4,0x2f3320},
+    {0x2e94fc,0x100b30},
+};
+}
+// mod001::fn_2e9490 (mod001 2e9490): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x2e9490,"mod001::fn_2e9490",0x27bdffd0u,kSites_2e9490)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x2e9490:break;
+    case 0x2e94cc:goto L_2e94cc;
+    case 0x2e94d4:goto L_2e94d4;
+    case 0x2e94e4:goto L_2e94e4;
+    case 0x2e94fc:goto L_2e94fc;
+    default:std::abort();
+    }
+    sp = sx32(u32(sp) - 0x30);
+    sd(u32(sp) + 0x20, ra);
+    call.save128(u32(sp) + 0x10, 17);
+    call.save128(u32(sp), 16);
+    s1 = a0;
+    s0 = a1;
+    if(s1 != 0){
+        v0 = 0x160000;
+        v0 = 0x15a170;
+        sw(u32(s1), u32(v0));
+        v0 = lw(u32(s1) + 0x40);
+        if(v0 != 0){
+            if(call.guest(0x100cb0,0x2e94cc))return;   // the default heap
+        L_2e94cc:;
+            a0 = lw(u32(s1) + 0x40);
+            if(call.guest(0x118230,0x2e94d4))return;   // the file's data
+        L_2e94d4:;
+        }
+        a0 = s1;
+        a1 = 0;
+        if(call.guest(0x2f3320,0x2e94e4))return;
+    L_2e94e4:;
+        v0 = s0 << 48;
+        v0 = static_cast<uint64_t>(s64(v0) >> 48);
+        a0 = s1;
+        if(s64(v0) <= 0) goto L_2e9500;
+        if(call.guest(0x100b30,0x2e94fc))return;
+    L_2e94fc:;
+    }
+L_2e9500:;
+    v0 = s1;
+    ra = ld(u32(sp) + 0x20);
+    call.load128(u32(sp) + 0x10, 17);
+    call.load128(u32(sp), 16);
+    sp = sx32(u32(sp) + 0x30);
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_2ead10[]={
+    {0x2eaf10,0},
+};
+}
+// mod001::fn_2ead10 (mod001 2ead10): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x2ead10,"mod001::fn_2ead10",0x27bdffa0u,kSites_2ead10)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x2ead10:break;
+    case 0x2eaf10:goto L_2eaf10;
+    default:std::abort();
+    }
+    if (!call.native(0x2ead10)) { sp = sx32(u32(sp) - 0x60); }
+    call.save128(u32(sp) + 0x50, 21);
+    call.save128(u32(sp) + 0x40, 20);
+    call.save128(u32(sp) + 0x30, 19);
+    call.save128(u32(sp) + 0x20, 18);
+    call.save128(u32(sp) + 0x10, 17);
+    call.save128(u32(sp), 16);
+    v1 = lw(u32(a0) + 4);
+    if(v1 != 0){
+        s0 = lw(u32(a1));
+        v1 = 0x24000000;
+        t1 = 0x2400000000000000ull;
+        t2 = 0x17;
+        v1 = 0x8001;
+        t3 = 0x2400000000008001ull;
+        t1 = 0xffffffff80000000ull;
+        v1 = 0x1300000;
+        t1 = 0x8000000000000000ull;
+        sd(u32(s0), t3);
+        v1 = 0x8000000001300000ull;
+        sd(u32(s0) + 8, t2);
+        ctx->r[3] = bozo::mmi::pcpyld(ctx->r[0], ctx->r[3]);
+        t1 = lhu(u32(a0) + 0x5c);
+        s0 = sx32(u32(s0) + 0x10);
+        t1 = t1 << 37;
+        v1 = t1 | v1;
+        sd(u32(s0), v1);
+        if(t0 == 0){
+            fu[2] = lwu(u32(a0) + 0x40);
+            fu[1] = lwu(u32(a0) + 0x44);
+            fu[0] = lwu(u32(a0) + 0x48);
+            fu[2] = bozo::ps2f::toInt(fu[2]);
+            fu[1] = bozo::ps2f::toInt(fu[1]);
+            fu[0] = bozo::ps2f::toInt(fu[0]);
+            t1 = sx32(fu[2]);
+            t0 = sx32(fu[1]);
+            v1 = sx32(fu[0]);
+        }else{
+            v1 = 0x43000000;
+            fu[6] = lwu(u32(t0));
+            fu[5] = lwu(u32(a0) + 0x40);
+            fu[1] = lwu(u32(t0) + 8);
+            fu[0] = lwu(u32(a0) + 0x48);
+            fu[4] = u32(v1);
+            fu[3] = lwu(u32(t0) + 4);
+            fu[2] = lwu(u32(a0) + 0x44);
+            fu[5] = bozo::fmul(ctx, fu[6], fu[5]);
+            fu[0] = bozo::fmul(ctx, fu[1], fu[0]);
+            fu[1] = bozo::fdiv(ctx, fu[5], fu[4]);
+            fu[1] = bozo::ps2f::toInt(fu[1]);
+            fu[0] = bozo::fdiv(ctx, fu[0], fu[4]);
+            fu[0] = bozo::ps2f::toInt(fu[0]);
+            fu[2] = bozo::fmul(ctx, fu[3], fu[2]);
+            t1 = sx32(fu[1]);
+            v1 = sx32(fu[0]);
+            fu[1] = bozo::fdiv(ctx, fu[2], fu[4]);
+            fu[1] = bozo::ps2f::toInt(fu[1]);
+            t0 = sx32(fu[1]);
+        }
+        t0 = t0 << 32;
+        fu[1] = lwu(u32(a0) + 0x50);
+        t1 = t1 << 32;
+        t0 = static_cast<uint64_t>(s64(t0) >> 32);
+        v1 = v1 << 32;
+        v1 = static_cast<uint64_t>(s64(v1) >> 32);
+        t1 = static_cast<uint64_t>(s64(t1) >> 32);
+        t0 = t0 << 8;
+        v1 = v1 << 16;
+        t0 = t1 | t0;
+        at = 0x360000;
+        t2 = v1 | t0;
+        t8 = 0;
+        fu[1] = bozo::fmul(ctx, fu[12], fu[1]);
+        v1 = 0x43000000;
+        fu[0] = u32(v1);
+        fu[0] = bozo::fdiv(ctx, fu[1], fu[0]);
+        v1 = 0xffffffffa4000000ull;
+        t0 = 0xa400000000000000ull;
+        v1 = 0x8000;
+        t0 = 0xa400000000008000ull;
+        v1 = 0x53;
+        ctx->r[9] = bozo::mmi::pcpyld(ctx->r[0], ctx->r[8]);
+        t0 = v1 << 32;
+        v1 = 0x53530000;
+        v1 = 0x53535370;
+        v1 = v1 | t0;
+        fu[0] = bozo::ps2f::toInt(fu[0]);
+        t0 = sx32(fu[0]);
+        t0 = t0 << 32;
+        t0 = static_cast<uint64_t>(s64(t0) >> 32);
+        t0 = t0 << 24;
+        t0 = t2 | t0;
+        sd(u32(s0) + 8, t0);
+        if (!call.native(0x2eae90)) { t0 = lh(u32(a0) + 0x58); }
+        s0 = sx32(u32(s0) + 0x10);
+        t0 = t0 | t1;
+        sd(u32(s0), t0);
+        sd(u32(s0) + 8, v1);
+        v1 = lw(u32(at) - 0x1e90);
+        fu[3] = lwu(u32(a2));
+        fu[2] = lwu(u32(a0) + 0x14);
+        t9 = lw(u32(a0) + 0xc);
+        fu[1] = lwu(u32(a2) + 4);
+        s0 = sx32(u32(s0) + 0x10);
+        fu[0] = lwu(u32(a0) + 0x18);
+        fu[9] = lwu(u32(v1) + 0x840);
+        fu[8] = lwu(u32(v1) + 0x844);
+        fu[7] = lwu(u32(v1) + 0x848);
+        fu[6] = lwu(u32(v1) + 0x84c);
+        fu[5] = bozo::fadd(ctx, fu[3], fu[2]);
+        v1 = lh(u32(a0) + 0x58);
+        at = 0ll < s64(v1) ? 1u : 0u;
+        fu[4] = bozo::fadd(ctx, fu[1], fu[0]);
+        if(at != 0){
+            t1 = 0x45800000;
+            v1 = 4;
+            fu[0] = u32(t1);
+            a2 = 0x400000000ull;
+            v1 = 0x350000;
+            t0 = 0x354;
+            t1 = 0x3f660000;
+            v1 = 0x357990;
+            t1 = 0x3f666666;
+            fu[1] = 0;
+            fu[11] = u32(t1);
+            for(;;){
+            L_2eaf10:;
+                t2 = lw(u32(t9));
+                fu[10] = lwu(u32(t9) + 4);
+                t1 = lw(u32(a0) + 8);
+                fu[12] = lwu(u32(t9) + 0xc);
+                fu[3] = lwu(u32(t9) + 8);
+                t2 = sx32(u32(t2) << 4);
+                fu[2] = bozo::fadd(ctx, fu[10], fu[5]);
+                fu[2] = bozo::fmul(ctx, fu[9], fu[2]);
+                fu[2] = bozo::fadd(ctx, fu[7], fu[2]);
+                fu[2] = bozo::ps2f::toInt(fu[2]);
+                t6 = sx32(fu[2]);
+                bozo::fcompare(ctx, bozo::ps2f::le(fu[12], fu[1]));
+                fu[2] = bozo::fadd(ctx, fu[3], fu[4]);
+                fu[2] = bozo::fmul(ctx, fu[8], fu[2]);
+                fu[2] = bozo::fadd(ctx, fu[6], fu[2]);
+                fu[2] = bozo::ps2f::toInt(fu[2]);
+                t5 = sx32(fu[2]);
+                t7 = sx32(u32(t1) + u32(t2));
+                if(!(bozo::fcond(ctx))){
+                    fu[2] = bozo::ps2f::toInt(fu[12]);
+                }else{
+                    t1 = lhu(u32(t7) + 8);
+                    t2 = sx32(u32(t1) >> 1);
+                    if(s64(t1) >= 0){
+                        fu[2] = u32(t1);
+                        fu[2] = bozo::ps2f::fromInt(fu[2]);
+                    }else{
+                        t1 = t1 & 1;
+                        t2 = t2 | t1;
+                        fu[2] = u32(t2);
+                        fu[2] = bozo::ps2f::fromInt(fu[2]);
+                        fu[2] = bozo::fadd(ctx, fu[2], fu[2]);
+                    }
+                    fu[12] = bozo::fadd(ctx, fu[10], fu[2]);
+                    fu[2] = bozo::ps2f::toInt(fu[12]);
+                }
+                fu[2] = bozo::ps2f::fromInt(fu[2]);
+                fu[2] = bozo::fadd(ctx, fu[2], fu[5]);
+                fu[2] = bozo::fmul(ctx, fu[9], fu[2]);
+                fu[2] = bozo::fadd(ctx, fu[7], fu[2]);
+                fu[10] = lwu(u32(t9) + 0x10);
+                fu[2] = bozo::ps2f::toInt(fu[2]);
+                bozo::fcompare(ctx, bozo::ps2f::le(fu[10], fu[1]));
+                t4 = sx32(fu[2]);
+                if(!(bozo::fcond(ctx))){
+                    fu[2] = bozo::ps2f::toInt(fu[10]);
+                }else{
+                    t1 = lhu(u32(t7) + 0xa);
+                    t2 = sx32(u32(t1) >> 1);
+                    if(s64(t1) >= 0){
+                        fu[2] = u32(t1);
+                        fu[2] = bozo::ps2f::fromInt(fu[2]);
+                    }else{
+                        t1 = t1 & 1;
+                        t2 = t2 | t1;
+                        fu[2] = u32(t2);
+                        fu[2] = bozo::ps2f::fromInt(fu[2]);
+                        fu[2] = bozo::fadd(ctx, fu[2], fu[2]);
+                    }
+                    fu[10] = bozo::fadd(ctx, fu[3], fu[2]);
+                    fu[2] = bozo::ps2f::toInt(fu[10]);
+                }
+                t1 = lw(u32(t9) + 0x14);
+                fu[2] = bozo::ps2f::fromInt(fu[2]);
+                sd(u32(s0), t0);
+                s4 = lbu(u32(a0) + 0x5e);
+                t2 = sx32(u32(a3) + u32(t1));
+                s3 = lbu(u32(a0) + 0x5f);
+                s2 = lbu(u32(a0) + 0x60);
+                s1 = lbu(u32(a0) + 0x61);
+                t3 = lhu(u32(a0) + 0x5c);
+                fu[2] = bozo::fadd(ctx, fu[2], fu[4]);
+                s5 = lhu(u32(a0) + 0x5a);
+                s4 = s4 << 14;
+                t1 = lb(u32(a0) + 0x64);
+                s3 = s3 << 20;
+                s2 = s2 << 26;
+                fu[2] = bozo::fmul(ctx, fu[8], fu[2]);
+                s1 = s1 << 30;
+                t3 = t3 << 37;
+                s4 = s5 | s4;
+                s3 = s3 | s4;
+                s2 = s2 | s3;
+                fu[2] = bozo::fadd(ctx, fu[6], fu[2]);
+                s1 = s1 | s2;
+                s1 = s1 | a2;
+                s1 = t3 | s1;
+                fu[2] = bozo::ps2f::toInt(fu[2]);
+                t3 = sx32(fu[2]);
+                if(s64(t1) < 0){
+                    t1 = lbu(u32(t7) + 0xc);
+                }
+                if (!call.native(0x2eb07c)) { t1 = t1 << 32; }
+                t1 = static_cast<uint64_t>(s64(t1) >> 32);
+                t1 = t1 << 56;
+                t1 = s1 | t1;
+                sd(u32(s0) + 8, t1);
+                s2 = lw(u32(t7));
+                t1 = s2 & 0xffff;
+                s0 = sx32(u32(s0) + 0x10);
+                if(s64(t1) >= 0){
+                    fu[2] = u32(t1);
+                    fu[2] = bozo::ps2f::fromInt(fu[2]);
+                }else{
+                    s1 = sx32(u32(t1) >> 1);
+                    t1 = t1 & 1;
+                    s1 = s1 | t1;
+                    fu[2] = u32(s1);
+                    fu[2] = bozo::ps2f::fromInt(fu[2]);
+                    fu[2] = bozo::fadd(ctx, fu[2], fu[2]);
+                }
+                fu[3] = bozo::fdiv(ctx, fu[2], fu[0]);
+                t1 = sx32(u32(s2) >> 16);
+                s1 = sx32(u32(t1) >> 1);
+                if(s64(t1) >= 0){
+                    fu[2] = u32(t1);
+                    fu[2] = bozo::ps2f::fromInt(fu[2]);
+                }else{
+                    t1 = t1 & 1;
+                    s1 = s1 | t1;
+                    fu[2] = u32(s1);
+                    fu[2] = bozo::ps2f::fromInt(fu[2]);
+                    fu[2] = bozo::fadd(ctx, fu[2], fu[2]);
+                }
+                fu[2] = bozo::fdiv(ctx, fu[2], fu[0]);
+                s1 = lw(u32(t7) + 4);
+                t1 = s1 & 0xffff;
+                if(s64(t1) >= 0){
+                    fu[10] = u32(t1);
+                    fu[10] = bozo::ps2f::fromInt(fu[10]);
+                }else{
+                    t7 = sx32(u32(t1) >> 1);
+                    t1 = t1 & 1;
+                    t7 = t7 | t1;
+                    fu[10] = u32(t7);
+                    fu[10] = bozo::ps2f::fromInt(fu[10]);
+                    fu[10] = bozo::fadd(ctx, fu[10], fu[10]);
+                }
+                fu[12] = bozo::fdiv(ctx, fu[10], fu[0]);
+                t1 = sx32(u32(s1) >> 16);
+                t7 = sx32(u32(t1) >> 1);
+                if(s64(t1) >= 0){
+                    fu[10] = u32(t1);
+                    fu[10] = bozo::ps2f::fromInt(fu[10]);
+                }else{
+                    t1 = t1 & 1;
+                    t7 = t7 | t1;
+                    fu[10] = u32(t7);
+                    fu[10] = bozo::ps2f::fromInt(fu[10]);
+                    fu[10] = bozo::fadd(ctx, fu[10], fu[10]);
+                }
+                t1 = lbu(u32(a0) + 0x60);
+                t1 = sx32(u32(t1) << 1);
+                t1 = sx32(u32(v1) + u32(t1));
+                s1 = lhu(u32(t1) - 2);
+                fu[13] = bozo::fdiv(ctx, fu[10], fu[0]);
+                if(s64(s1) >= 0){
+                    fu[10] = u32(s1);
+                    fu[10] = bozo::ps2f::fromInt(fu[10]);
+                }else{
+                    t7 = sx32(u32(s1) >> 1);
+                    t1 = s1 & 1;
+                    t7 = t7 | t1;
+                    fu[10] = u32(t7);
+                    fu[10] = bozo::ps2f::fromInt(fu[10]);
+                    fu[10] = bozo::fadd(ctx, fu[10], fu[10]);
+                }
+                fu[3] = bozo::fmul(ctx, fu[3], fu[10]);
+                if(s64(s1) >= 0){
+                    fu[10] = u32(s1);
+                    fu[10] = bozo::ps2f::fromInt(fu[10]);
+                }else{
+                    t7 = sx32(u32(s1) >> 1);
+                    t1 = s1 & 1;
+                    t7 = t7 | t1;
+                    fu[10] = u32(t7);
+                    fu[10] = bozo::ps2f::fromInt(fu[10]);
+                    fu[10] = bozo::fadd(ctx, fu[10], fu[10]);
+                }
+                t1 = lbu(u32(a0) + 0x61);
+                fu[10] = bozo::fmul(ctx, fu[10], fu[12]);
+                t1 = sx32(u32(t1) << 1);
+                t1 = sx32(u32(v1) + u32(t1));
+                s1 = lhu(u32(t1) - 2);
+                fu[12] = bozo::fadd(ctx, fu[11], fu[10]);
+                if(s64(s1) >= 0){
+                    fu[10] = u32(s1);
+                    fu[10] = bozo::ps2f::fromInt(fu[10]);
+                }else{
+                    t7 = sx32(u32(s1) >> 1);
+                    t1 = s1 & 1;
+                    t7 = t7 | t1;
+                    fu[10] = u32(t7);
+                    fu[10] = bozo::ps2f::fromInt(fu[10]);
+                    fu[10] = bozo::fadd(ctx, fu[10], fu[10]);
+                }
+                fu[2] = bozo::fmul(ctx, fu[2], fu[10]);
+                if(s64(s1) >= 0){
+                    fu[10] = u32(s1);
+                    fu[10] = bozo::ps2f::fromInt(fu[10]);
+                }else{
+                    t7 = sx32(u32(s1) >> 1);
+                    t1 = s1 & 1;
+                    t7 = t7 | t1;
+                    fu[10] = u32(t7);
+                    fu[10] = bozo::ps2f::fromInt(fu[10]);
+                    fu[10] = bozo::fadd(ctx, fu[10], fu[10]);
+                }
+                if (!call.native(0x2eb284)) { t1 = t5 << 32; }
+                t7 = t6 << 32;
+                t1 = static_cast<uint64_t>(s64(t1) >> 32);
+                t4 = t4 << 32;
+                s2 = t1 << 16;
+                t7 = static_cast<uint64_t>(s64(t7) >> 32);
+                t1 = t2 << 32;
+                t4 = static_cast<uint64_t>(s64(t4) >> 32);
+                t1 = static_cast<uint64_t>(s64(t1) >> 32);
+                t8 = sx32(u32(t8) + 1);
+                s1 = t1 << 32;
+                t9 = sx32(u32(t9) + 0x18);
+                t1 = t3 << 32;
+                t1 = static_cast<uint64_t>(s64(t1) >> 32);
+                t3 = t4 | s2;
+                t6 = t1 << 16;
+                t1 = t7 | s2;
+                t2 = t7 | t6;
+                t5 = s1 | t1;
+                t1 = t4 | t6;
+                t4 = s1 | t3;
+                t1 = s1 | t1;
+                fu[2] = bozo::ps2f::toInt(fu[2]);
+                t3 = s1 | t2;
+                t2 = sx32(fu[2]);
+                fu[10] = bozo::fmul(ctx, fu[10], fu[13]);
+                if (!call.native(0x2eb2ec)) { t2 = sx32(u32(t2) << 4); }
+                t7 = t2 << 16;
+                fu[2] = bozo::ps2f::toInt(fu[3]);
+                t2 = sx32(fu[2]);
+                fu[10] = bozo::fadd(ctx, fu[11], fu[10]);
+                if (!call.native(0x2eb300)) { t6 = sx32(u32(t2) << 4); }
+                t2 = t6 | t7;
+                sd(u32(s0), t2);
+                fu[2] = bozo::ps2f::toInt(fu[12]);
+                sd(u32(s0) + 8, t5);
+                s0 = sx32(u32(s0) + 0x10);
+                t2 = sx32(fu[2]);
+                if (!call.native(0x2eb320)) { t5 = sx32(u32(t2) << 4); }
+                t2 = t5 | t7;
+                sd(u32(s0), t2);
+                fu[2] = bozo::ps2f::toInt(fu[10]);
+                sd(u32(s0) + 8, t4);
+                s0 = sx32(u32(s0) + 0x10);
+                t2 = sx32(fu[2]);
+                if (!call.native(0x2eb340)) { t2 = sx32(u32(t2) << 4); }
+                t2 = t2 << 16;
+                t4 = t6 | t2;
+                sd(u32(s0), t4);
+                t2 = t5 | t2;
+                sd(u32(s0) + 8, t3);
+                s0 = sx32(u32(s0) + 0x10);
+                sd(u32(s0), t2);
+                sd(u32(s0) + 8, t1);
+                t1 = lh(u32(a0) + 0x58);
+                t1 = s64(t8) < s64(t1) ? 1u : 0u;
+                s0 = sx32(u32(s0) + 0x10);
+                if(t1 == 0)break;
+                if(call.checkpoint(32,0x2eaf10)){call.left=true;return;}
+            }
+        }
+        if (!call.native(0x2eb378)) { sw(u32(a1), u32(s0)); }
+    }
+    call.load128(u32(sp) + 0x50, 21);
+    call.load128(u32(sp) + 0x40, 20);
+    call.load128(u32(sp) + 0x30, 19);
+    call.load128(u32(sp) + 0x20, 18);
+    call.load128(u32(sp) + 0x10, 17);
+    call.load128(u32(sp), 16);
+    sp = sx32(u32(sp) + 0x60);
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_2ec8f0[]={
+    {0x2ec904,0x2bffe0},
+};
+}
+// mod001::fn_2ec8f0 (mod001 2ec8f0): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x2ec8f0,"mod001::fn_2ec8f0",0x27bdffe0u,kSites_2ec8f0)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x2ec8f0:break;
+    case 0x2ec904:goto L_2ec904;
+    default:std::abort();
+    }
+    sp = sx32(u32(sp) - 0x20);
+    sd(u32(sp) + 0x10, ra);
+    call.save128(u32(sp), 16);
+    s0 = a1;
+    if(call.guest(0x2bffe0,0x2ec904))return;
+L_2ec904:;
+    sw(u32(s0) + 0x14, 0);
+    ra = ld(u32(sp) + 0x10);
+    call.load128(u32(sp), 16);
+    sp = sx32(u32(sp) + 0x20);
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_2ec9c0[]={
+    {0x2ec9e8,0x21c9a0},
+};
+}
+// mod001::fn_2ec9c0 (mod001 2ec9c0): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x2ec9c0,"mod001::fn_2ec9c0",0x27bdfff0u,kSites_2ec9c0)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x2ec9c0:break;
+    case 0x2ec9e8:goto L_2ec9e8;
+    default:std::abort();
+    }
+    sp = sx32(u32(sp) - 0x10);
+    v0 = 1;
+    sd(u32(sp), ra);
+    a1 = a0;
+    sb(u32(a0) + 0x84, u32(v0));
+    if(a0 != 0){
+        a1 = sx32(u32(a1) + 0xb0);
+    }
+    if (!call.native(0x2ec9e4)) { a0 = sx32(u32(a0) + 0xd0); }
+    if(call.guest(0x21c9a0,0x2ec9e8))return;
+L_2ec9e8:;
+    ra = ld(u32(sp));
+    sp = sx32(u32(sp) + 0x10);
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_2ecdd0[]={
+    {0x2ece18,0},
+    {0x2ece2c,0x2bffe0},
+    {0x2ece48,0},
+    {0x2ece5c,0x2ef4d0},
+    {0x2ece68,0x2ef1d0},
+    {0x2eceb0,0x100b30},
+};
+}
+// mod001::fn_2ecdd0 (mod001 2ecdd0): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x2ecdd0,"mod001::fn_2ecdd0",0x27bdffc0u,kSites_2ecdd0)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x2ecdd0:break;
+    case 0x2ece18:goto L_2ece18;
+    case 0x2ece2c:goto L_2ece2c;
+    case 0x2ece48:goto L_2ece48;
+    case 0x2ece5c:goto L_2ece5c;
+    case 0x2ece68:goto L_2ece68;
+    case 0x2eceb0:goto L_2eceb0;
+    default:std::abort();
+    }
+    sp = sx32(u32(sp) - 0x40);
+    sd(u32(sp) + 0x30, ra);
+    call.save128(u32(sp) + 0x20, 18);
+    call.save128(u32(sp) + 0x10, 17);
+    call.save128(u32(sp), 16);
+    s1 = a0;
+    s0 = a1;
+    if(s1 != 0){
+        v0 = 0x160000;
+        v1 = 0x160000;
+        v0 = 0x15a230;
+        v1 = 0x15a24c;
+        sw(u32(s1) + 0x10, u32(v0));
+        v0 = 0x160000;
+        sw(u32(s1) + 0x20, u32(v1));
+        v0 = 0x15a2c8;
+        sw(u32(s1) + 0xb0, u32(v0));
+    L_2ece18:;
+        s2 = lw(u32(s1) + 8);
+        a0 = s1;
+        if(s1 != s2){
+            a1 = s2;
+            if(call.guest(0x2bffe0,0x2ece2c))return;
+        L_2ece2c:;
+            sw(u32(s2) + 0x14, 0);
+            if(s2 == 0){if(call.checkpoint(32,0x2ece18)){call.left=true;return;} goto L_2ece18;}
+            t9 = lw(u32(s2));
+            a0 = s2;
+            t9 = lw(u32(t9) + 8);
+            a1 = 1;
+            if(call.guest(u32(t9),0x2ece48))return;
+        L_2ece48:;
+            if(call.checkpoint(32,0x2ece18)){call.left=true;return;}
+            goto L_2ece18;
+        }
+        a0 = sx32(u32(s1) + 0xd0);
+        a1 = -1;
+        if(call.guest(0x2ef4d0,0x2ece5c))return;
+    L_2ece5c:;
+        a0 = sx32(u32(s1) + 0x20);
+        a1 = 0;
+        if(call.guest(0x2ef1d0,0x2ece68))return;
+    L_2ece68:;
+        v0 = 0x160000;
+        if(s1 != 0){
+            v0 = 0x159c50;
+            sw(u32(s1) + 0x10, u32(v0));
+            if(s1 == 0) goto L_2ece98;
+            v0 = 0x150000;
+            v0 = 0x152060;
+            sw(u32(s1), u32(v0));
+            if(s1 == 0) goto L_2ece98;
+            v0 = 0x150000;
+            v0 = 0x152050;
+            sw(u32(s1), u32(v0));
+        }
+    L_2ece98:;
+        v0 = s0 << 48;
+        v0 = static_cast<uint64_t>(s64(v0) >> 48);
+        a0 = s1;
+        if(s64(v0) <= 0) goto L_2eceb0;
+        if(call.guest(0x100b30,0x2eceb0))return;
+    }
+L_2eceb0:;
+    v0 = s1;
+    ra = ld(u32(sp) + 0x30);
+    call.load128(u32(sp) + 0x20, 18);
+    call.load128(u32(sp) + 0x10, 17);
+    call.load128(u32(sp), 16);
+    sp = sx32(u32(sp) + 0x40);
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_2ef0f0[]={
+    {0x2ef114,0x2f1ab0},
+    {0x2ef11c,0x21c900},
+};
+}
+// mod001::fn_2ef0f0 (mod001 2ef0f0): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x2ef0f0,"mod001::fn_2ef0f0",0x27bdffe0u,kSites_2ef0f0)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x2ef0f0:break;
+    case 0x2ef114:goto L_2ef114;
+    case 0x2ef11c:goto L_2ef11c;
+    default:std::abort();
+    }
+    sp = sx32(u32(sp) - 0x20);
+    sd(u32(sp) + 0x10, ra);
+    call.save128(u32(sp), 16);
+    v1 = lbu(u32(a0) + 0xaf);
+    s0 = a0;
+    if(v1 == 0){
+        a0 = lw(u32(s0) + 0x94);
+        a1 = s0;
+        if(call.guest(0x2f1ab0,0x2ef114))return;
+    L_2ef114:;
+        a0 = s0;
+        if(call.guest(0x21c900,0x2ef11c))return;
+    L_2ef11c:;
+        v1 = 1;
+        sb(u32(s0) + 0xaf, u32(v1));
+    }
+    ra = ld(u32(sp) + 0x10);
+    call.load128(u32(sp), 16);
+    sp = sx32(u32(sp) + 0x20);
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_2ef140[]={
+    {0x2ef1b8,0},
+};
+}
+// mod001::fn_2ef140 (mod001 2ef140): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x2ef140,"mod001::fn_2ef140",0x27bdfff0u,kSites_2ef140)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x2ef140:break;
+    case 0x2ef1b8:goto L_2ef1b8;
+    default:std::abort();
+    }
+    sp = sx32(u32(sp) - 0x10);
+    sd(u32(sp), ra);
+    v1 = lbu(u32(a0) + 0xaf);
+    at = 0x360000;
+    if(v1 == 0){
+        v1 = lw(0x35e170);   // the display record
+        v0 = lbu(u32(v1) + 0x928);
+        a3 = 0;
+        if(v0 != 0){
+            v0 = lbu(u32(a0) + 0xad);
+            if(v0 == 0) goto L_2ef178;
+            a3 = 1;
+        }
+    L_2ef178:;
+        v0 = lbu(u32(v1) + 0x926);
+        a1 = 0 < v0 ? 1 : 0;
+        if(a1 != 0){
+            v0 = lbu(u32(a0) + 0xab);
+            a1 = 0 < v0 ? 1 : 0;
+        }
+        v0 = lbu(u32(v1) + 0x927);
+        a2 = 0 < v0 ? 1 : 0;
+        if(a2 != 0){
+            v0 = lbu(u32(a0) + 0xac);
+            a2 = 0 < v0 ? 1 : 0;
+        }
+        t9 = lw(u32(a0));
+        t9 = lw(u32(t9) + 0x8c);
+        if(call.guest(u32(t9),0x2ef1b8))return;
+    }
+L_2ef1b8:;
+    ra = ld(u32(sp));
+    sp = sx32(u32(sp) + 0x10);
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_2ef1d0[]={
+    {0x2ef218,0x2f1ab0},
+    {0x2ef2b8,0x2bedb0},
+    {0x2ef2f0,0x100b30},
+};
+}
+// mod001::fn_2ef1d0 (mod001 2ef1d0): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x2ef1d0,"mod001::fn_2ef1d0",0x27bdffd0u,kSites_2ef1d0)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x2ef1d0:break;
+    case 0x2ef218:goto L_2ef218;
+    case 0x2ef2b8:goto L_2ef2b8;
+    case 0x2ef2f0:goto L_2ef2f0;
+    default:std::abort();
+    }
+    sp = sx32(u32(sp) - 0x30);
+    sd(u32(sp) + 0x20, ra);
+    call.save128(u32(sp) + 0x10, 17);
+    call.save128(u32(sp), 16);
+    s1 = a0;
+    s0 = a1;
+    if(s1 != 0){
+        v1 = 0x160000;
+        v0 = 0x160000;
+        v1 = 0x15a390;
+        v0 = 0x15a40c;
+        sw(u32(s1), u32(v1));
+        sw(u32(s1) + 0x90, u32(v0));
+        a0 = lw(u32(s1) + 0x94);
+        a1 = s1;
+        if(a0 != 0){
+            if(call.guest(0x2f1ab0,0x2ef218))return;
+        }
+    L_2ef218:;
+        v0 = 0x150000;
+        if(s1 != 0){
+            v0 = 0x153010;
+            sw(u32(s1), u32(v0));
+            if(s1 == 0) goto L_2ef2d8;
+            v0 = 0x150000;
+            at = 0x360000;
+            v0 = 0x153700;
+            sw(u32(s1), u32(v0));
+            v0 = lw(u32(s1) + 0x8c);
+            v1 = lw(0x35db50);
+            a0 = ~(v0 | 0);
+            v0 = v0 & a0;
+            at = 0x360000;
+            sw(u32(s1) + 0x8c, u32(v0));
+            v0 = lw(0x35db50);
+            v0 = v0 & a0;
+            at = 0x360000;
+            sw(0x35db50, u32(v0));
+            at = 0x360000;
+            v0 = lw(0x35db50);
+            {const bool c=v1 == v0; v0 = 1;
+                if(!c){
+                    at = 0x360000;
+                    sb(0x35db58, u32(v0));
+                }
+            }
+            v0 = 0x150000;
+            if(s1 == 0) goto L_2ef2d8;
+            v0 = 0x1520c0;
+            sw(u32(s1), u32(v0));
+            if(s1 == 0) goto L_2ef2d8;
+            v0 = 0x150000;
+            v0 = 0x152090;
+            sw(u32(s1), u32(v0));
+            if(s1 == 0) goto L_2ef2d8;
+            v0 = 0x150000;
+            a0 = s1;
+            v0 = 0x152070;
+            sw(u32(s1), u32(v0));
+            if(call.guest(0x2bedb0,0x2ef2b8))return;
+        L_2ef2b8:;
+            v0 = 0x150000;
+            if(s1 == 0) goto L_2ef2d8;
+            v0 = 0x152060;
+            sw(u32(s1), u32(v0));
+            if(s1 == 0) goto L_2ef2d8;
+            v0 = 0x150000;
+            v0 = 0x152050;
+            sw(u32(s1), u32(v0));
+        }
+    L_2ef2d8:;
+        v0 = s0 << 48;
+        v0 = static_cast<uint64_t>(s64(v0) >> 48);
+        a0 = s1;
+        if(s64(v0) <= 0) goto L_2ef2f0;
+        if(call.guest(0x100b30,0x2ef2f0))return;
+    }
+L_2ef2f0:;
+    v0 = s1;
+    ra = ld(u32(sp) + 0x20);
+    call.load128(u32(sp) + 0x10, 17);
+    call.load128(u32(sp), 16);
+    sp = sx32(u32(sp) + 0x30);
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_2ef4d0[]={
+    {0x2ef500,0x100cb0},
+    {0x2ef508,0x118230},
+    {0x2ef520,0x100b30},
+};
+}
+// mod001::fn_2ef4d0 (mod001 2ef4d0): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x2ef4d0,"mod001::fn_2ef4d0",0x27bdffd0u,kSites_2ef4d0)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x2ef4d0:break;
+    case 0x2ef500:goto L_2ef500;
+    case 0x2ef508:goto L_2ef508;
+    case 0x2ef520:goto L_2ef520;
+    default:std::abort();
+    }
+    sp = sx32(u32(sp) - 0x30);
+    sd(u32(sp) + 0x20, ra);
+    call.save128(u32(sp) + 0x10, 17);
+    call.save128(u32(sp), 16);
+    s1 = a0;
+    s0 = a1;
+    if(s1 != 0){
+        v0 = lw(u32(s1));
+        if(v0 != 0){
+            if(call.guest(0x100cb0,0x2ef500))return;   // the default heap
+        L_2ef500:;
+            a0 = lw(u32(s1));
+            if(call.guest(0x118230,0x2ef508))return;   // the file's data
+        }
+    L_2ef508:;
+        v0 = s0 << 48;
+        v0 = static_cast<uint64_t>(s64(v0) >> 48);
+        a0 = s1;
+        if(s64(v0) <= 0) goto L_2ef520;
+        if(call.guest(0x100b30,0x2ef520))return;
+    }
+L_2ef520:;
+    v0 = s1;
+    ra = ld(u32(sp) + 0x20);
+    call.load128(u32(sp) + 0x10, 17);
+    call.load128(u32(sp), 16);
+    sp = sx32(u32(sp) + 0x30);
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_2efba0[]={
+    {0x2efbd4,0x137460},
+    {0x2efbec,0x100af0},
+    {0x2efc14,0x2f02c0},
+    {0x2efc90,0x2f02c0},
+    {0x2efc98,0x137460},
+    {0x2efca8,0x2e74f0},
+    {0x2efcb0,0x2efe40},
+    {0x2efcb8,0x100be0},
+    {0x2efcc0,0x137460},
+};
+}
+// mod001::fn_2efba0 (mod001 2efba0): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x2efba0,"mod001::fn_2efba0",0x27bdffe0u,kSites_2efba0)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x2efba0:break;
+    case 0x2efbd4:goto L_2efbd4;
+    case 0x2efbec:goto L_2efbec;
+    case 0x2efc14:goto L_2efc14;
+    case 0x2efc90:goto L_2efc90;
+    case 0x2efc98:goto L_2efc98;
+    case 0x2efca8:goto L_2efca8;
+    case 0x2efcb0:goto L_2efcb0;
+    case 0x2efcb8:goto L_2efcb8;
+    case 0x2efcc0:goto L_2efcc0;
+    default:std::abort();
+    }
+    sp = sx32(u32(sp) - 0x20);
+    sd(u32(sp) + 0x10, ra);
+    call.save128(u32(sp), 16);
+    v1 = lw(u32(a0) + 0xfc);
+    s0 = a0;
+    if(v1 == 0){
+        sb(u32(s0) + 0x3b, 0);
+    }else{
+        v1 = lbu(u32(s0) + 0x3b);
+        a0 = 0;
+        if(v1 != 0) goto L_2efcc8;
+        if(call.guest(0x137460,0x2efbd4))return;   // the data cache's flush
+    L_2efbd4:;
+        v1 = lw(u32(s0) + 0xb4);
+        a1 = 0;
+        v0 = sx32(u32(v1) << 1);
+        v0 = sx32(u32(v0) + u32(v1));
+        a0 = sx32(u32(v0) << 4);
+        if(call.guest(0x100af0,0x2efbec))return;   // operator new (list)
+    L_2efbec:;
+        sw(u32(s0) + 0x70, u32(v0));
+        v1 = lw(u32(s0) + 0x70);
+        if(v1 == 0) goto L_2efcc8;
+        fu[0] = lwu(u32(s0) + 0x108);
+        a0 = s0;
+        sw(u32(s0) + 0x80, fu[0]);
+        fu[0] = lwu(u32(s0) + 0x10c);
+        sw(u32(s0) + 0x84, fu[0]);
+        if(call.guest(0x2f02c0,0x2efc14))return;
+    L_2efc14:;
+        v0 = lbu(u32(s0) + 0x11a);
+        if(v0 != 0){
+            fu[0] = lwu(u32(s0) + 0x20);
+            fu[1] = lwu(u32(s0) + 0xf4);
+            bozo::fcompare(ctx, bozo::ps2f::le(fu[1], fu[0]));
+            v0 = 0;
+            if(!(bozo::fcond(ctx))){
+                fu[1] = bozo::fdiv(ctx, fu[0], fu[1]);
+                v0 = 1;
+                fu[0] = lwu(u32(s0) + 0x108);
+                fu[0] = bozo::fmul(ctx, fu[0], fu[1]);
+                sw(u32(s0) + 0x80, fu[0]);
+            }
+            fu[0] = lwu(u32(s0) + 0x24);
+            fu[1] = lwu(u32(s0) + 0xf8);
+            bozo::fcompare(ctx, bozo::ps2f::le(fu[1], fu[0]));
+            if(!(bozo::fcond(ctx))){
+                fu[1] = bozo::fdiv(ctx, fu[0], fu[1]);
+                v0 = 1;
+                fu[0] = lwu(u32(s0) + 0x10c);
+                fu[0] = bozo::fmul(ctx, fu[0], fu[1]);
+                sw(u32(s0) + 0x84, fu[0]);
+            }
+            a0 = s0;
+            if(v0 == 0) goto L_2efc90;
+            if(call.guest(0x2f02c0,0x2efc90))return;
+        }
+    L_2efc90:;
+        a0 = 0;
+        if(call.guest(0x137460,0x2efc98))return;   // the data cache's flush
+    L_2efc98:;
+        a1 = lw(u32(s0) + 0x70);
+        a2 = lw(u32(s0) + 0xb8);
+        a0 = s0;
+        if(call.guest(0x2e74f0,0x2efca8))return;
+    L_2efca8:;
+        a0 = s0;
+        if(call.guest(0x2efe40,0x2efcb0))return;
+    L_2efcb0:;
+        a0 = lw(u32(s0) + 0x70);
+        if(call.guest(0x100be0,0x2efcb8))return;
+    L_2efcb8:;
+        a0 = 0;
+        if(call.guest(0x137460,0x2efcc0))return;   // the data cache's flush
+    L_2efcc0:;
+        v1 = 1;
+        sb(u32(s0) + 0x3b, u32(v1));
+    }
+L_2efcc8:;
+    ra = ld(u32(sp) + 0x10);
+    call.load128(u32(sp), 16);
+    sp = sx32(u32(sp) + 0x20);
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_2efce0[]={
+    {0x2efd14,0x2f0730},
+    {0x2efd58,0},
+    {0x2efd80,0x2ec090,true},
+};
+}
+// mod001::fn_2efce0 (mod001 2efce0): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x2efce0,"mod001::fn_2efce0",0x27bdffc0u,kSites_2efce0)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x2efce0:break;
+    case 0x2efd14:goto L_2efd14;
+    case 0x2efd58:goto L_2efd58;
+    case 0x2efd80:goto L_2efd80;
+    default:std::abort();
+    }
+    sp = sx32(u32(sp) - 0x40);
+    sd(u32(sp) + 0x30, ra);
+    call.save128(u32(sp) + 0x20, 18);
+    call.save128(u32(sp) + 0x10, 17);
+    call.save128(u32(sp), 16);
+    v1 = lbu(u32(a0) + 0x119);
+    s2 = a0;
+    if(v1 != 0){
+        v0 = lbu(u32(s2) + 0x118);
+        a1 = lw(u32(s2) + 0x110);
+        a2 = lw(u32(s2) + 0x114);
+        a3 = 0 < v0 ? 1 : 0;
+        if(call.guest(0x2f0730,0x2efd14))return;
+    L_2efd14:;
+        if(v0 == 0) goto L_2efdb0;
+    }
+    v1 = lw(u32(s2) + 0xfc);
+    if(v1 != 0){
+        a0 = lw(u32(s2) + 0x100);
+        a1 = 0;
+        if(a0 != 0){
+            v1 = lw(u32(a0) + 0x2c);
+            if(s64(v1) <= 0) goto L_2efda0;
+            v1 = lw(u32(a0) + 0x28);
+            s1 = lw(u32(a0) + 0x24);
+            at = 0ll < s64(v1) ? 1u : 0u;
+            s0 = 0;
+            if(at == 0) goto L_2efda0;
+            for(;;){
+            L_2efd58:;
+                v1 = lbu(u32(s1) + 0x66);
+                if(v1 != 0){
+                    a0 = lw(u32(s2) + 0x74);
+                    v1 = lw(u32(s1) + 0x68);
+                    at = v1 < a0 ? 1 : 0;
+                    a0 = s1;
+                    if(at == 0) goto L_2efd88;
+                    if(call.direct(0x2ec090,0x2efd80))return;
+                L_2efd80:;
+                    a1 = 1;
+                }
+            L_2efd88:;
+                v1 = lw(u32(s2) + 0x100);
+                s0 = sx32(u32(s0) + 1);
+                v1 = lw(u32(v1) + 0x28);
+                v1 = s64(s0) < s64(v1) ? 1u : 0u;
+                s1 = sx32(u32(s1) + 0x70);
+                if(v1 == 0)break;
+                if(call.checkpoint(32,0x2efd58)){call.left=true;return;}
+            }
+        }
+    L_2efda0:;
+        v1 = 1;
+        if(a1 == 0) goto L_2efdb0;
+        sb(u32(s2) + 0x3c, u32(v1));
+    }
+L_2efdb0:;
+    ra = ld(u32(sp) + 0x30);
+    call.load128(u32(sp) + 0x20, 18);
+    call.load128(u32(sp) + 0x10, 17);
+    call.load128(u32(sp), 16);
+    sp = sx32(u32(sp) + 0x40);
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_2efe40[]={
+    {0x2eff18,0},
+    {0x2eff74,0x2eb3a0,true},
+};
+}
+// mod001::fn_2efe40 (mod001 2efe40): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x2efe40,"mod001::fn_2efe40",0x27bdff60u,kSites_2efe40)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x2efe40:break;
+    case 0x2eff18:goto L_2eff18;
+    case 0x2eff74:goto L_2eff74;
+    default:std::abort();
+    }
+    if (!call.native(0x2efe40)) { sp = sx32(u32(sp) - 0xa0); }
+    sd(u32(sp) + 0x70, ra);
+    call.save128(u32(sp) + 0x60, 21);
+    call.save128(u32(sp) + 0x50, 20);
+    s5 = a0;
+    call.save128(u32(sp) + 0x40, 19);
+    call.save128(u32(sp) + 0x30, 18);
+    call.save128(u32(sp) + 0x20, 17);
+    call.save128(u32(sp) + 0x10, 16);
+    sw(u32(sp), fu[20]);
+    a0 = lw(u32(a0) + 0x100);
+    if(a0 != 0){
+        v1 = lw(u32(a0) + 0x2c);
+        if(s64(v1) <= 0) goto L_2effe8;
+        s3 = lw(u32(a0) + 0x1c);
+        v1 = 0x43000000;
+        fu[0] = u32(v1);
+        s4 = 0;
+        s0 = 0;
+        sw(u32(sp) + 0x9c, u32(s3));
+        v1 = lw(u32(sp) + 0x9c);
+        v1 = sx32(u32(v1) + 0x10);
+        sw(u32(sp) + 0x9c, u32(v1));
+        v1 = lw(u32(s5) + 0x14);
+        fu[2] = lwu(u32(s5) + 0x18);
+        fu[1] = lwu(u32(s5) + 0x78);
+        fu[3] = lwu(u32(v1) + 0x40);
+        fu[2] = bozo::fadd(ctx, fu[3], fu[2]);
+        fu[1] = bozo::fsub(ctx, fu[2], fu[1]);
+        sw(u32(sp) + 0x80, fu[1]);
+        fu[3] = lwu(u32(v1) + 0x44);
+        fu[2] = lwu(u32(s5) + 0x1c);
+        fu[1] = lwu(u32(s5) + 0x7c);
+        fu[2] = bozo::fadd(ctx, fu[3], fu[2]);
+        fu[1] = bozo::fsub(ctx, fu[2], fu[1]);
+        sw(u32(sp) + 0x84, fu[1]);
+        a2 = lw(u32(s5) + 0x14);
+        fu[1] = lwu(u32(s5) + 0x28);
+        v1 = lw(u32(s5) + 0x100);
+        a0 = lw(u32(s5) + 0x2c);
+        fu[2] = lwu(u32(a2) + 0xe0);
+        a1 = lw(u32(a2) + 0xc4);
+        s1 = lw(u32(v1) + 0x24);
+        fu[1] = bozo::fmul(ctx, fu[2], fu[1]);
+        s2 = sx32(u32(a1) + u32(a0));
+        v1 = lw(u32(v1) + 0x28);
+        fu[20] = bozo::fdiv(ctx, fu[1], fu[0]);
+        at = 0ll < s64(v1) ? 1u : 0u;
+        if(at != 0){
+            for(;;){
+            L_2eff18:;
+                v1 = lbu(u32(s1) + 0x66);
+                if(v1 != 0){
+                    t1 = lw(u32(s1) + 0x68);
+                    v1 = lw(u32(s5) + 0x74);
+                    at = t1 < v1 ? 1 : 0;
+                    if(at == 0) goto L_2eff78;
+                    fu[1] = lwu(u32(t1) + 4);
+                    a0 = s1;
+                    fu[0] = lwu(u32(t1));
+                    a1 = sx32(u32(sp) + 0x9c);
+                    a2 = sx32(u32(sp) + 0x80);
+                    a3 = s2;
+                    fu[12] = fu[20];
+                    t0 = 0;
+                    sw(u32(s1) + 0x14, fu[0]);
+                    sw(u32(s1) + 0x18, fu[1]);
+                    fu[0] = lwu(u32(t1) + 0x1c);
+                    sw(u32(s1) + 0x2c, fu[0]);
+                    fu[0] = lwu(u32(t1) + 0x20);
+                    sw(u32(s1) + 0x30, fu[0]);
+                    if(call.direct(0x2eb3a0,0x2eff74))return;
+                L_2eff74:;
+                    s4 = sx32(u32(s4) + 1);
+                }
+            L_2eff78:;
+                v1 = lw(u32(s5) + 0x100);
+                s0 = sx32(u32(s0) + 1);
+                v1 = lw(u32(v1) + 0x28);
+                v1 = s64(s0) < s64(v1) ? 1u : 0u;
+                s1 = sx32(u32(s1) + 0x70);
+                if(v1 == 0)break;
+                if(call.checkpoint(32,0x2eff18)){call.left=true;return;}
+            }
+        }
+        if(s64(s4) <= 0) goto L_2effe8;
+        t0 = lw(u32(s5) + 0x34);
+        v1 = s3 << 36;
+        v1 = v1 >> 36;
+        a1 = 0x20000000;
+        a3 = v1 << 32;
+        a0 = sx32(u32(s3) + 0x10);
+        v1 = 0x70000000;
+        a2 = lhu(u32(t0));
+        a1 = a2 | a1;
+        a1 = a1 | a3;
+        sd(u32(t0), a1);
+        a1 = lw(u32(sp) + 0x9c);
+        a0 = sx32(u32(a1) - u32(a0));
+        a0 = sx32(u32(a0) >> 4);
+        a0 = a0 << 32;
+        a0 = a0 >> 32;
+        v1 = a0 | v1;
+        sd(u32(s3), v1);
+        sw(u32(s5) + 0x34, u32(s3));
+    }
+L_2effe8:;
+    if (!call.native(0x2effe8)) { ra = ld(u32(sp) + 0x70); }
+    call.load128(u32(sp) + 0x60, 21);
+    fu[20] = lwu(u32(sp));
+    call.load128(u32(sp) + 0x50, 20);
+    call.load128(u32(sp) + 0x40, 19);
+    call.load128(u32(sp) + 0x30, 18);
+    call.load128(u32(sp) + 0x20, 17);
+    call.load128(u32(sp) + 0x10, 16);
+    sp = sx32(u32(sp) + 0xa0);
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_2f02c0[]={
+    {0x2f0340,0},
+    {0x2f0350,0x2e9210},
+    {0x2f0408,0x2e9260,true},
+    {0x2f0428,0x2e9260,true},
+    {0x2f0558,0},
+    {0x2f0584,0x2e9010,true},
+    {0x2f0598,0x2e8fd0,true},
+    {0x2f05cc,0x2e8df0,true},
+    {0x2f05e8,0x2f00c0,true},
+    {0x2f05f8,0x2e90b0},
+    {0x2f0614,0x2e8910},
+    {0x2f064c,0x2e8770},
+};
+}
+// mod001::fn_2f02c0 (mod001 2f02c0): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x2f02c0,"mod001::fn_2f02c0",0x27bdff30u,kSites_2f02c0)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x2f02c0:break;
+    case 0x2f0340:goto L_2f0340;
+    case 0x2f0350:goto L_2f0350;
+    case 0x2f0408:goto L_2f0408;
+    case 0x2f0428:goto L_2f0428;
+    case 0x2f0558:goto L_2f0558;
+    case 0x2f0584:goto L_2f0584;
+    case 0x2f0598:goto L_2f0598;
+    case 0x2f05cc:goto L_2f05cc;
+    case 0x2f05e8:goto L_2f05e8;
+    case 0x2f05f8:goto L_2f05f8;
+    case 0x2f0614:goto L_2f0614;
+    case 0x2f064c:goto L_2f064c;
+    default:std::abort();
+    }
+    sp = sx32(u32(sp) - 0xd0);
+    v0 = 1;
+    sd(u32(sp) + 0xa0, ra);
+    call.save128(u32(sp) + 0x90, 30);
+    call.save128(u32(sp) + 0x80, 23);
+    fp = 0;
+    call.save128(u32(sp) + 0x70, 22);
+    call.save128(u32(sp) + 0x60, 21);
+    s6 = sx32(u32(sp) + 0xcc);
+    call.save128(u32(sp) + 0x50, 20);
+    call.save128(u32(sp) + 0x40, 19);
+    s4 = a0;
+    call.save128(u32(sp) + 0x30, 18);
+    call.save128(u32(sp) + 0x20, 17);
+    call.save128(u32(sp) + 0x10, 16);
+    sw(u32(sp) + 0xc, fu[23]);
+    sw(u32(sp) + 8, fu[22]);
+    sw(u32(sp) + 4, fu[21]);
+    sw(u32(sp), fu[20]);
+    s3 = lw(u32(a0) + 0x94);
+    fu[23] = lwu(u32(a0) + 0x80);
+    sb(u32(sp) + 0xb0, u32(v0));
+    fu[22] = lwu(u32(a0) + 0x84);
+    s2 = lw(u32(a0) + 0x98);
+    fu[21] = lwu(u32(a0) + 0x88);
+    s1 = lw(u32(a0) + 0xa0);
+    fu[20] = lwu(u32(a0) + 0x8c);
+    s5 = lw(u32(a0) + 0xa4);
+    sw(u32(a0) + 0xc8, 0);
+    s0 = lw(u32(a0) + 0xfc);
+    s7 = lw(u32(a0) + 0x70);
+    for(;;){
+    L_2f0340:;
+        a0 = s4;
+        fu[12] = lwu(u32(s4) + 0xc8);
+        a1 = s7;
+        if(call.guest(0x2e9210,0x2f0350))return;
+    L_2f0350:;
+        a1 = lbu(u32(s0));
+        s0 = sx32(u32(s0) + 1);
+        if(a1 == 0){
+            sb(u32(sp) + 0xb0, 0);
+        }else{
+            v0 = a1 & 0x80;
+            if(v0 != 0){
+                v0 = lbu(u32(s0));
+                v1 = a1 & 0x7f;
+                v0 = sx32(u32(v0) << 7);
+                a1 = v1 | v0;
+                v0 = a1 & 0x4000;
+                s0 = sx32(u32(s0) + 1);
+                if(v0 == 0) goto L_2f05f0;
+                v0 = sx32(u32(a1) - 0x4000);
+                at = v0 < 0x25 ? 1 : 0;
+                v1 = 0x350000;
+                if(at == 0){if(call.checkpoint(32,0x2f0350)){call.left=true;return;} goto L_2f0350;}
+                v0 = sx32(u32(v0) << 2);
+                v1 = 0x357b20;
+                v0 = sx32(u32(v0) + u32(v1));
+                v0 = lw(u32(v0));
+                { const uint32_t target = u32(v0); switch (target) { case 0x2f0600: goto L_2f0600; case 0x2f0350: goto L_2f0350; case 0x2f03c0: goto L_2f03c0; case 0x2f03c8: goto L_2f03c8; case 0x2f03d8: goto L_2f03d8; case 0x2f03f8: goto L_2f03f8; case 0x2f0410: goto L_2f0410; case 0x2f0438: goto L_2f0438; case 0x2f04b8: goto L_2f04b8; case 0x2f04c8: goto L_2f04c8; case 0x2f0500: goto L_2f0500; case 0x2f0508: goto L_2f0508; case 0x2f0540: goto L_2f0540; case 0x2f0548: goto L_2f0548; case 0x2f0590: goto L_2f0590; case 0x2f05a0: goto L_2f05a0; case 0x2f03b8: goto L_2f03b8; case 0x2f05d8: goto L_2f05d8; case 0x2f03e0: goto L_2f03e0; case 0x2f03f0: goto L_2f03f0; case 0x2f0418: goto L_2f0418; case 0x2f0430: goto L_2f0430; default: break; } bozo_call_indirect(rdram, ctx, rt, target); return; }
+            L_2f03b8:;
+                s0 = sx32(u32(s0) + 1);
+                if(call.checkpoint(32,0x2f0350)){call.left=true;return;}
+                goto L_2f0350;
+            L_2f03c0:;
+                s0 = sx32(u32(s0) + 4);
+                if(call.checkpoint(32,0x2f0350)){call.left=true;return;}
+                goto L_2f0350;
+            L_2f03c8:;
+                v0 = lbu(u32(s0));
+                sw(u32(s4) + 0x98, u32(v0));
+                s0 = sx32(u32(s0) + 1);
+                if(call.checkpoint(32,0x2f0350)){call.left=true;return;}
+                goto L_2f0350;
+            L_2f03d8:;
+                sw(u32(s4) + 0x98, u32(s2));
+                if(call.checkpoint(32,0x2f0350)){call.left=true;return;}
+                goto L_2f0350;
+            L_2f03e0:;
+                v0 = lbu(u32(s0));
+                sw(u32(s4) + 0xa0, u32(v0));
+                s0 = sx32(u32(s0) + 1);
+                if(call.checkpoint(32,0x2f0350)){call.left=true;return;}
+                goto L_2f0350;
+            L_2f03f0:;
+                sw(u32(s4) + 0xa0, u32(s1));
+                if(call.checkpoint(32,0x2f0350)){call.left=true;return;}
+                goto L_2f0350;
+            L_2f03f8:;
+                a1 = lbu(u32(s0));
+                a0 = s4;
+                s0 = sx32(u32(s0) + 1);
+                if(call.direct(0x2e9260,0x2f0408))return;
+            L_2f0408:;
+                sw(u32(s4) + 0x94, u32(v0));
+                if(call.checkpoint(32,0x2f0350)){call.left=true;return;}
+                goto L_2f0350;
+            L_2f0410:;
+                sw(u32(s4) + 0x94, u32(s3));
+                if(call.checkpoint(32,0x2f0350)){call.left=true;return;}
+                goto L_2f0350;
+            L_2f0418:;
+                a1 = lbu(u32(s0));
+                a0 = s4;
+                s0 = sx32(u32(s0) + 1);
+                if(call.direct(0x2e9260,0x2f0428))return;
+            L_2f0428:;
+                sw(u32(s4) + 0xa4, u32(v0));
+                if(call.checkpoint(32,0x2f0350)){call.left=true;return;}
+                goto L_2f0350;
+            L_2f0430:;
+                sw(u32(s4) + 0xa4, u32(s5));
+                if(call.checkpoint(32,0x2f0350)){call.left=true;return;}
+                goto L_2f0350;
+            L_2f0438:;
+                v0 = lbu(u32(s0));
+                v1 = sx32(u32(sp) + 0xc8);
+                sb(u32(v1), u32(v0));
+                v0 = lbu(u32(s0) + 1);
+                sb(u32(v1) + 1, u32(v0));
+                s0 = sx32(u32(s0) + 2);
+                v0 = lbu(u32(s0));
+                v1 = sx32(u32(v1) + 2);
+                sb(u32(v1), u32(v0));
+                v0 = lbu(u32(s0) + 1);
+                sb(u32(v1) + 1, u32(v0));
+                s0 = sx32(u32(s0) + 2);
+                v0 = lbu(u32(s0));
+                v1 = sx32(u32(v1) + 2);
+                sb(u32(v1), u32(v0));
+                v0 = lbu(u32(s0) + 1);
+                sb(u32(v1) + 1, u32(v0));
+                s0 = sx32(u32(s0) + 2);
+                v0 = lbu(u32(s0));
+                v1 = sx32(u32(v1) + 2);
+                sb(u32(v1), u32(v0));
+                v0 = lbu(u32(s0) + 1);
+                sb(u32(v1) + 1, u32(v0));
+                s0 = sx32(u32(s0) + 2);
+                fu[0] = lwu(u32(sp) + 0xc8);
+                fu[0] = bozo::fmul(ctx, fu[0], fu[23]);
+                sw(u32(s4) + 0x80, fu[0]);
+                fu[0] = lwu(u32(s6));
+                fu[0] = bozo::fmul(ctx, fu[0], fu[22]);
+                sw(u32(s4) + 0x84, fu[0]);
+                if(call.checkpoint(32,0x2f0350)){call.left=true;return;}
+                goto L_2f0350;
+            L_2f04b8:;
+                sw(u32(s4) + 0x80, fu[23]);
+                sw(u32(s4) + 0x84, fu[22]);
+                if(call.checkpoint(32,0x2f0350)){call.left=true;return;}
+                goto L_2f0350;
+            L_2f04c8:;
+                v0 = lbu(u32(s0));
+                v1 = sx32(u32(s4) + 0x88);
+                v1 = sx32(u32(v1) + 2);
+                sb(u32(s4) + 0x88, u32(v0));
+                v0 = lbu(u32(s0) + 1);
+                sb(u32(s4) + 0x89, u32(v0));
+                s0 = sx32(u32(s0) + 2);
+                v0 = lbu(u32(s0));
+                sb(u32(v1), u32(v0));
+                v0 = lbu(u32(s0) + 1);
+                sb(u32(v1) + 1, u32(v0));
+                s0 = sx32(u32(s0) + 2);
+                if(call.checkpoint(32,0x2f0350)){call.left=true;return;}
+                goto L_2f0350;
+            L_2f0500:;
+                sw(u32(s4) + 0x88, fu[21]);
+                if(call.checkpoint(32,0x2f0350)){call.left=true;return;}
+                goto L_2f0350;
+            L_2f0508:;
+                v0 = lbu(u32(s0));
+                v1 = sx32(u32(s4) + 0x8c);
+                v1 = sx32(u32(v1) + 2);
+                sb(u32(s4) + 0x8c, u32(v0));
+                v0 = lbu(u32(s0) + 1);
+                sb(u32(s4) + 0x8d, u32(v0));
+                s0 = sx32(u32(s0) + 2);
+                v0 = lbu(u32(s0));
+                sb(u32(v1), u32(v0));
+                v0 = lbu(u32(s0) + 1);
+                sb(u32(v1) + 1, u32(v0));
+                s0 = sx32(u32(s0) + 2);
+                if(call.checkpoint(32,0x2f0350)){call.left=true;return;}
+                goto L_2f0350;
+            L_2f0540:;
+                sw(u32(s4) + 0x8c, fu[20]);
+                if(call.checkpoint(32,0x2f0350)){call.left=true;return;}
+                goto L_2f0350;
+            L_2f0548:;
+                v0 = lbu(u32(s0));
+                a1 = s0;
+                if(v0 != 0){
+                    for(;;){
+                    L_2f0558:;
+                        s0 = sx32(u32(s0) + 1);
+                        v0 = lbu(u32(s0));
+                        if(v0 == 0)break;
+                        if(call.checkpoint(32,0x2f0558)){call.left=true;return;}
+                    }
+                }
+                a2 = sx32(u32(s0) - u32(a1));
+                a0 = s4;
+                if(call.direct(0x2e9010,0x2f0584))return;
+            L_2f0584:;
+                s0 = sx32(u32(s0) + 1);
+                if(call.checkpoint(32,0x2f0350)){call.left=true;return;}
+                goto L_2f0350;
+            L_2f0590:;
+                a0 = s4;
+                if(call.direct(0x2e8fd0,0x2f0598))return;
+            L_2f0598:;
+                if(call.checkpoint(32,0x2f0350)){call.left=true;return;}
+                goto L_2f0350;
+            L_2f05a0:;
+                v1 = lbu(u32(s0));
+                at = 0x360000;
+                a2 = lbu(u32(s0) + 1);
+                v0 = lw(0x35e170);   // the display record
+                a0 = s4;
+                a3 = 0;
+                v1 = sx32(u32(v1) << 2);
+                v0 = sx32(u32(v0) + u32(v1));
+                a1 = lw(u32(v0) + 0x868);
+                s0 = sx32(u32(s0) + 2);
+                if(call.direct(0x2e8df0,0x2f05cc))return;
+            L_2f05cc:;
+                if(call.checkpoint(32,0x2f0350)){call.left=true;return;}
+                goto L_2f0350;
+            L_2f05d8:;
+                a1 = s0;
+                s0 = sx32(u32(a1) + 1);
+                a0 = s4;
+                if(call.direct(0x2f00c0,0x2f05e8))return;
+            L_2f05e8:;
+                if(call.checkpoint(32,0x2f0350)){call.left=true;return;}
+                goto L_2f0350;
+            }
+        L_2f05f0:;
+            a0 = s4;
+            if(call.guest(0x2e90b0,0x2f05f8))return;
+        L_2f05f8:;
+            if(call.checkpoint(32,0x2f0350)){call.left=true;return;}
+            goto L_2f0350;
+        }
+    L_2f0600:;
+        a2 = lw(u32(s4) + 0xb8);
+        a0 = s4;
+        if(s64(a2) > 0){
+            a1 = s7;
+            if(call.guest(0x2e8910,0x2f0614))return;
+        L_2f0614:;
+            v1 = lw(u32(s4) + 0xb8);
+            v0 = sx32(u32(v1) << 1);
+            fp = sx32(u32(fp) + u32(v1));
+            v0 = sx32(u32(v0) + u32(v1));
+            v0 = sx32(u32(v0) << 4);
+            s7 = sx32(u32(s7) + u32(v0));
+        }
+        v0 = lbu(u32(sp) + 0xb0);
+        if(v0 == 0)break;
+        if(call.checkpoint(32,0x2f0340)){call.left=true;return;}
+    }
+    a1 = lw(u32(s4) + 0x70);
+    a0 = s4;
+    a2 = fp;
+    if(call.guest(0x2e8770,0x2f064c))return;
+L_2f064c:;
+    sw(u32(s4) + 0x74, u32(s7));
+    sw(u32(s4) + 0xb8, u32(fp));
+    sw(u32(s4) + 0x94, u32(s3));
+    sw(u32(s4) + 0x80, fu[23]);
+    sw(u32(s4) + 0x84, fu[22]);
+    sw(u32(s4) + 0x88, fu[21]);
+    sw(u32(s4) + 0x8c, fu[20]);
+    sw(u32(s4) + 0x98, u32(s2));
+    sw(u32(s4) + 0xa0, u32(s1));
+    sw(u32(s4) + 0xa4, u32(s5));
+    ra = ld(u32(sp) + 0xa0);
+    fu[23] = lwu(u32(sp) + 0xc);
+    call.load128(u32(sp) + 0x90, 30);
+    fu[22] = lwu(u32(sp) + 8);
+    call.load128(u32(sp) + 0x80, 23);
+    fu[21] = lwu(u32(sp) + 4);
+    call.load128(u32(sp) + 0x70, 22);
+    fu[20] = lwu(u32(sp));
+    call.load128(u32(sp) + 0x60, 21);
+    call.load128(u32(sp) + 0x50, 20);
+    call.load128(u32(sp) + 0x40, 19);
+    call.load128(u32(sp) + 0x30, 18);
+    call.load128(u32(sp) + 0x20, 17);
+    call.load128(u32(sp) + 0x10, 16);
+    sp = sx32(u32(sp) + 0xd0);
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_2f0730[]={
+    {0x2f0770,0x120540},
+    {0x2f0780,0x2e92e0},
+    {0x2f0788,0x137460},
+    {0x2f0798,0x2e9430,true},
+    {0x2f07dc,0x2f1880,true},
+    {0x2f07e8,0x2f0b20},
+    {0x2f0804,0},
+    {0x2f082c,0x100ab0},
+    {0x2f08c4,0x2ef410,true},
+    {0x2f08f0,0x100af0},
+    {0x2f090c,0x145100},
+    {0x2f0960,0x137460},
+};
+}
+// mod001::fn_2f0730 (mod001 2f0730): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x2f0730,"mod001::fn_2f0730",0x27bdffb0u,kSites_2f0730)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x2f0730:break;
+    case 0x2f0770:goto L_2f0770;
+    case 0x2f0780:goto L_2f0780;
+    case 0x2f0788:goto L_2f0788;
+    case 0x2f0798:goto L_2f0798;
+    case 0x2f07dc:goto L_2f07dc;
+    case 0x2f07e8:goto L_2f07e8;
+    case 0x2f0804:goto L_2f0804;
+    case 0x2f082c:goto L_2f082c;
+    case 0x2f08c4:goto L_2f08c4;
+    case 0x2f08f0:goto L_2f08f0;
+    case 0x2f090c:goto L_2f090c;
+    case 0x2f0960:goto L_2f0960;
+    default:std::abort();
+    }
+    sp = sx32(u32(sp) - 0x50);
+    sd(u32(sp) + 0x40, ra);
+    call.save128(u32(sp) + 0x30, 19);
+    call.save128(u32(sp) + 0x20, 18);
+    s3 = a1;
+    call.save128(u32(sp) + 0x10, 17);
+    s2 = a0;
+    call.save128(u32(sp), 16);
+    s1 = a2;
+    sb(u32(a0) + 0x39, 0);
+    a1 = lw(u32(a0) + 0x100);
+    s0 = a3;
+    if(a1 != 0){
+        at = 0x360000;
+        a0 = lw(0x35dda8);
+        if(call.guest(0x120540,0x2f0770))return;
+    L_2f0770:;
+        sw(u32(s2) + 0x100, 0);
+    }
+    a0 = s2;
+    if(call.guest(0x2e92e0,0x2f0780))return;
+L_2f0780:;
+    a0 = 0;
+    if(call.guest(0x137460,0x2f0788))return;   // the data cache's flush
+L_2f0788:;
+    a0 = s2;
+    if(s0 != 0){
+        if(call.direct(0x2e9430,0x2f0798))return;
+    }
+L_2f0798:;
+    if(s3 != 0){
+        if(s1 != 0) goto L_2f07b0;
+    }
+    sw(u32(s2) + 0xfc, 0);
+    goto L_2f0960;
+L_2f07b0:;
+    at = 0x360000;
+    v0 = lw(0x35e170);   // the display record
+    v1 = sx32(u32(s3) << 6);
+    a2 = s1;
+    v0 = sx32(u32(v0) + u32(v1));
+    at = 0x360000;
+    v0 = sx32(u32(v0) + 0x14);
+    sw(u32(s2) + 0x6c, u32(v0));
+    if (!call.native(0x2f07d0)) { a0 = lw(0x35e170); }   // the display record
+    a1 = s3;
+    if(call.direct(0x2f1880,0x2f07dc))return;
+L_2f07dc:;
+    if (!call.native(0x2f07dc)) { sw(u32(s2) + 0xfc, u32(v0)); }
+    a0 = s2;
+    if(call.guest(0x2f0b20,0x2f07e8))return;
+L_2f07e8:;
+    t9 = lw(u32(s2));
+    a1 = lw(u32(s2) + 0xa8);
+    a2 = lw(u32(s2) + 0xac);
+    a3 = lw(u32(s2) + 0xb0);
+    t9 = lw(u32(t9) + 0x24);
+    a0 = s2;
+    if(call.guest(u32(t9),0x2f0804))return;
+L_2f0804:;
+    if(v0 == 0){
+        v0 = 0;
+        goto L_2f0970;
+    }
+    v0 = lw(u32(s2) + 0x104);
+    a0 = 0x30;
+    if(s64(v0) > 0){
+        a1 = 0;
+        if(call.guest(0x100ab0,0x2f082c))return;   // operator new
+    L_2f082c:;
+        a0 = 0x150000;
+        if(v0 != 0){
+            v1 = 0x150000;
+            a0 = 0x152050;
+            v1 = 0x152060;
+            sw(u32(v0), u32(a0));
+            sw(u32(v0), u32(v1));
+            a0 = 0x150000;
+            sw(u32(v0) + 4, 0);
+            v1 = 0x160000;
+            a0 = 0x152070;
+            sw(u32(v0) + 8, 0);
+            sw(u32(v0), u32(a0));
+            v1 = 0x15a490;
+            sb(u32(v0) + 0xe, 0);
+            sb(u32(v0) + 0xf, 0);
+            sw(u32(v0) + 0x10, 0);
+            sw(u32(v0), u32(v1));
+            sw(u32(v0) + 0x14, 0);
+            sw(u32(v0) + 0x24, 0);
+        }
+        sw(u32(s2) + 0x100, u32(v0));
+        s0 = lw(u32(s2) + 0x100);
+        if(s0 == 0){
+            v0 = 0;
+            goto L_2f0948;
+        }
+        s1 = lw(u32(s2) + 0x104);
+        sw(u32(s0) + 0x28, u32(s1));
+        sw(u32(s0) + 0x2c, 0);
+        if(s64(s1) > 0){
+            v0 = sx32(u32(s1) << 3);
+            a0 = sx32(u32(s0) + 0x14);
+            v0 = sx32(u32(v0) - u32(s1));
+            v0 = sx32(u32(v0) << 4);
+            v0 = sx32(u32(v0) + 0x10);
+            a1 = sx32(u32(v0) >> 3);
+            if(call.direct(0x2ef410,0x2f08c4))return;
+        L_2f08c4:;
+            if(v0 == 0){
+                v0 = 0;
+                goto L_2f0930;
+            }
+            v0 = sx32(u32(s1) << 3);
+            v0 = sx32(u32(v0) - u32(s1));
+            a1 = 0;
+            v0 = sx32(u32(v0) << 4);
+            a0 = sx32(u32(v0) + 0x10);
+            if(call.guest(0x100af0,0x2f08f0))return;   // operator new (list)
+        L_2f08f0:;
+            a1 = 0x2f0000;
+            t0 = s1;
+            a0 = v0;
+            a1 = 0x2f0990;
+            a2 = 0;
+            a3 = 0x70;
+            if(call.guest(0x145100,0x2f090c))return;   // List::init
+        L_2f090c:;
+            sw(u32(s0) + 0x24, u32(v0));
+            v0 = lw(u32(s0) + 0x24);
+            if(v0 != 0) goto L_2f0928;
+            v0 = 0;
+            goto L_2f0930;
+        }
+    L_2f0928:;
+        v0 = 1;
+    L_2f0930:;
+        if(v0 != 0) goto L_2f0940;
+        v0 = 0;
+        goto L_2f0948;
+    }
+L_2f0940:;
+    v0 = 1;
+L_2f0948:;
+    if(v0 == 0){
+        v0 = 0;
+        goto L_2f0970;
+    }
+    a0 = 0;
+    if(call.guest(0x137460,0x2f0960))return;   // the data cache's flush
+L_2f0960:;
+    sb(u32(s2) + 0x119, 0);
+    v0 = 1;
+    sb(u32(s2) + 0x39, u32(v0));
+L_2f0970:;
+    ra = ld(u32(sp) + 0x40);
+    call.load128(u32(sp) + 0x30, 19);
+    call.load128(u32(sp) + 0x20, 18);
+    call.load128(u32(sp) + 0x10, 17);
+    call.load128(u32(sp), 16);
+    sp = sx32(u32(sp) + 0x50);
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_2f0b20[]={
+    {0x2f0ba8,0},
+    {0x2f0c88,0},
+};
+}
+// mod001::fn_2f0b20 (mod001 2f0b20): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x2f0b20,"mod001::fn_2f0b20",0x27bdff90u,kSites_2f0b20)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x2f0b20:break;
+    case 0x2f0ba8:goto L_2f0ba8;
+    case 0x2f0c88:goto L_2f0c88;
+    default:std::abort();
+    }
+    sp = sx32(u32(sp) - 0x70);
+    call.save128(u32(sp) + 0x60, 22);
+    call.save128(u32(sp) + 0x50, 21);
+    call.save128(u32(sp) + 0x40, 20);
+    call.save128(u32(sp) + 0x30, 19);
+    call.save128(u32(sp) + 0x20, 18);
+    call.save128(u32(sp) + 0x10, 17);
+    call.save128(u32(sp), 16);
+    sw(u32(a0) + 0xb0, 0);
+    sw(u32(a0) + 0xac, 0);
+    sw(u32(a0) + 0xa8, 0);
+    sw(u32(a0) + 0x104, 0);
+    sw(u32(a0) + 0xb4, 0);
+    s4 = lw(u32(a0) + 0xfc);
+    s5 = lbu(u32(s4));
+    v1 = 0x4004;
+    if(s5 != 0){
+        a1 = 0x4008;
+        a2 = 0x4018;
+        a3 = 0x401c;
+        t0 = 0x4020;
+        t1 = 0x4021;
+        t2 = 0x4023;
+        t3 = 0x4003;
+        t4 = 0x4006;
+        t5 = 0x400c;
+        t6 = 0x400e;
+        t7 = 0x4016;
+        t8 = 0x4017;
+        t9 = 0x401e;
+        s0 = 0x400a;
+        s1 = 0x4010;
+        s2 = 0x4014;
+        s3 = 0x4019;
+        for(;;){
+        L_2f0ba8:;
+            s6 = s5 & 0xff;
+            s5 = s6 & 0x80;
+            s4 = sx32(u32(s4) + 1);
+            if(s5 != 0){
+                s5 = lbu(u32(s4));
+                s6 = s6 & 0x7f;
+                s5 = sx32(u32(s5) << 7);
+                s6 = s6 | s5;
+                s5 = s6 & 0x4000;
+                s4 = sx32(u32(s4) + 1);
+                if(s5 == 0) goto L_2f0d00;
+                if(s6 != s3){
+                    if(s6 != s2){
+                        if(s6 == s1) goto L_2f0c98;
+                        if(s6 != s0){
+                            if(s6 != t9){
+                                if(s6 == t8) goto L_2f0c78;
+                                if(s6 == t7) goto L_2f0c78;
+                                if(s6 == t6) goto L_2f0c78;
+                                if(s6 == t5) goto L_2f0c78;
+                                if(s6 == t4) goto L_2f0c78;
+                                if(s6 == t3) goto L_2f0c78;
+                                if(s6 != t2){
+                                    if(s6 == t1) goto L_2f0c70;
+                                    if(s6 == t0) goto L_2f0c70;
+                                    if(s6 == a3) goto L_2f0c70;
+                                    if(s6 == a2) goto L_2f0c70;
+                                    if(s6 == a1) goto L_2f0c70;
+                                    if(s6 == v1) goto L_2f0c70;
+                                    goto L_2f0d10;
+                                }
+                            L_2f0c70:;
+                                s4 = sx32(u32(s4) + 1);
+                                goto L_2f0d10;
+                            }
+                        L_2f0c78:;
+                            s4 = sx32(u32(s4) + 4);
+                            goto L_2f0d10;
+                        }
+                        s4 = sx32(u32(s4) + 8);
+                        goto L_2f0d10;
+                    L_2f0c88:;
+                        s5 = lw(u32(a0) + 0xb0);
+                        s4 = sx32(u32(s4) + 1);
+                        s5 = sx32(u32(s5) + 1);
+                        sw(u32(a0) + 0xb0, u32(s5));
+                    L_2f0c98:;
+                        s5 = lbu(u32(s4));
+                        if(s5 != 0){if(call.checkpoint(32,0x2f0c88)){call.left=true;return;} goto L_2f0c88;}
+                        s5 = lw(u32(a0) + 0xb4);
+                        s4 = sx32(u32(s4) + 1);
+                        s5 = sx32(u32(s5) + 1);
+                        sw(u32(a0) + 0xb4, u32(s5));
+                        s5 = lw(u32(a0) + 0xac);
+                        s5 = sx32(u32(s5) + 1);
+                        sw(u32(a0) + 0xac, u32(s5));
+                        goto L_2f0d10;
+                    }
+                    s5 = lw(u32(a0) + 0xa8);
+                    s4 = sx32(u32(s4) + 2);
+                    s5 = sx32(u32(s5) + 0xb);
+                    sw(u32(a0) + 0xa8, u32(s5));
+                    goto L_2f0d10;
+                }
+                s5 = lw(u32(a0) + 0xb4);
+                s4 = sx32(u32(s4) + 1);
+                s5 = sx32(u32(s5) + 1);
+                sw(u32(a0) + 0xb4, u32(s5));
+                s5 = lw(u32(a0) + 0x104);
+                s5 = sx32(u32(s5) + 1);
+                sw(u32(a0) + 0x104, u32(s5));
+                goto L_2f0d10;
+            }
+        L_2f0d00:;
+            s5 = lw(u32(a0) + 0xa8);
+            s5 = sx32(u32(s5) + 1);
+            sw(u32(a0) + 0xa8, u32(s5));
+        L_2f0d10:;
+            s5 = lbu(u32(s4));
+            if(s5 == 0)break;
+            if(call.checkpoint(32,0x2f0ba8)){call.left=true;return;}
+        }
+    }
+    a1 = lw(u32(a0) + 0xb4);
+    v1 = lw(u32(a0) + 0xa8);
+    v1 = sx32(u32(a1) + u32(v1));
+    sw(u32(a0) + 0xb4, u32(v1));
+    call.load128(u32(sp) + 0x60, 22);
+    call.load128(u32(sp) + 0x50, 21);
+    call.load128(u32(sp) + 0x40, 20);
+    call.load128(u32(sp) + 0x30, 19);
+    call.load128(u32(sp) + 0x20, 18);
+    call.load128(u32(sp) + 0x10, 17);
+    call.load128(u32(sp), 16);
+    sp = sx32(u32(sp) + 0x70);
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_2f0de0[]={
+    {0x2f0e2c,0},
+    {0x2f0e3c,0x2e9490},
+    {0x2f0e54,0x100b30},
+};
+}
+// mod001::fn_2f0de0 (mod001 2f0de0): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x2f0de0,"mod001::fn_2f0de0",0x27bdffd0u,kSites_2f0de0)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x2f0de0:break;
+    case 0x2f0e2c:goto L_2f0e2c;
+    case 0x2f0e3c:goto L_2f0e3c;
+    case 0x2f0e54:goto L_2f0e54;
+    default:std::abort();
+    }
+    if (!call.native(0x2f0de0)) { sp = sx32(u32(sp) - 0x30); }
+    sd(u32(sp) + 0x20, ra);
+    call.save128(u32(sp) + 0x10, 17);
+    call.save128(u32(sp), 16);
+    s1 = a0;
+    s0 = a1;
+    if(s1 != 0){
+        v0 = 0x160000;
+        v0 = 0x15a450;
+        sw(u32(s1), u32(v0));
+        a0 = lw(u32(s1) + 0x100);
+        if(a0 != 0){
+            if(a0 == 0) goto L_2f0e30;
+            t9 = lw(u32(a0));
+            t9 = lw(u32(t9) + 8);
+            a1 = 1;
+            if(call.guest(u32(t9),0x2f0e2c))return;
+        L_2f0e2c:;
+        }
+    L_2f0e30:;
+        a0 = s1;
+        a1 = 0;
+        if(call.guest(0x2e9490,0x2f0e3c))return;
+    L_2f0e3c:;
+        v0 = s0 << 48;
+        v0 = static_cast<uint64_t>(s64(v0) >> 48);
+        a0 = s1;
+        if(s64(v0) <= 0) goto L_2f0e58;
+        if(call.guest(0x100b30,0x2f0e54))return;
+    L_2f0e54:;
+    }
+L_2f0e58:;
+    v0 = s1;
+    ra = ld(u32(sp) + 0x20);
+    call.load128(u32(sp) + 0x10, 17);
+    call.load128(u32(sp), 16);
+    sp = sx32(u32(sp) + 0x30);
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_2f1ab0[]={
+    {0x2f1b10,0x2bedb0},
+};
+}
+// mod001::fn_2f1ab0 (mod001 2f1ab0): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x2f1ab0,"mod001::fn_2f1ab0",0x27bdffe0u,kSites_2f1ab0)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x2f1ab0:break;
+    case 0x2f1b10:goto L_2f1b10;
+    default:std::abort();
+    }
+    sp = sx32(u32(sp) - 0x20);
+    sd(u32(sp) + 0x10, ra);
+    call.save128(u32(sp), 16);
+    v0 = lw(u32(a1) + 0x94);
+    s0 = a0;
+    if(v0 == 0){
+        v0 = 0;
+    }else{
+        sw(u32(a1) + 0x94, 0);
+        v1 = lw(u32(a1) + 0x98);
+        v0 = lw(u32(a1) + 0x9c);
+        if(v1 == 0){
+            sw(u32(s0) + 0x85c, u32(v0));
+        }else{
+            sw(u32(v1) + 0x9c, u32(v0));
+        }
+        if(v0 == 0){
+            sw(u32(s0) + 0x860, u32(v1));
+        }else{
+            sw(u32(v0) + 0x98, u32(v1));
+        }
+        a0 = a1;
+        if(call.guest(0x2bedb0,0x2f1b10))return;
+    L_2f1b10:;
+        v1 = lw(u32(s0) + 0x864);
+        v0 = 1;
+        v1 = sx32(u32(v1) - 1);
+        sw(u32(s0) + 0x864, u32(v1));
+    }
+    ra = ld(u32(sp) + 0x10);
+    call.load128(u32(sp), 16);
+    sp = sx32(u32(sp) + 0x20);
+    return;
+}
+
+// mod001::fn_2f1b30 (mod001 2f1b30): lifted by tools/vp2_decomp_lift.py
+VP2S_ROUTINE(0x2f1b30,"mod001::fn_2f1b30",leaf,v0,0x8ca20094u)
+{
+    VP2S_LIFTED_NAMES;
+    v0 = lw(u32(a1) + 0x94);
+    {const bool c=v0 == 0; v0 = 0;
+        if(!c){
+        }else{
+            sw(u32(a1) + 0x94, u32(a0));
+            v0 = lw(u32(a0) + 0x85c);
+            if(v0 == 0){
+                sw(u32(a0) + 0x860, u32(a1));
+                sw(u32(a0) + 0x85c, u32(a1));
+                sw(u32(a1) + 0x98, 0);
+                sw(u32(a1) + 0x9c, 0);
+            }else{
+                v0 = lw(u32(a0) + 0x860);
+                sw(u32(v0) + 0x9c, u32(a1));
+                sw(u32(a1) + 0x98, u32(v0));
+                sw(u32(a1) + 0x9c, 0);
+                sw(u32(a0) + 0x860, u32(a1));
+            }
+            v1 = lw(u32(a0) + 0x864);
+            v0 = 1;
+            v1 = sx32(u32(v1) + 1);
+            sw(u32(a0) + 0x864, u32(v1));
+        }
+    }
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_2f1ba0[]={
+    {0x2f1bd0,0},
+    {0x2f1bd8,0x2bedb0},
+    {0x2f1c20,0},
+    {0x2f1c38,0},
+    {0x2f1cc8,0},
+    {0x2f1ce0,0},
+    {0x2f1d70,0},
+    {0x2f1d8c,0},
+};
+}
+// mod001::fn_2f1ba0 (mod001 2f1ba0): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x2f1ba0,"mod001::fn_2f1ba0",0x27bdefc0u,kSites_2f1ba0)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x2f1ba0:break;
+    case 0x2f1bd0:goto L_2f1bd0;
+    case 0x2f1bd8:goto L_2f1bd8;
+    case 0x2f1c20:goto L_2f1c20;
+    case 0x2f1c38:goto L_2f1c38;
+    case 0x2f1cc8:goto L_2f1cc8;
+    case 0x2f1ce0:goto L_2f1ce0;
+    case 0x2f1d70:goto L_2f1d70;
+    case 0x2f1d8c:goto L_2f1d8c;
+    default:std::abort();
+    }
+    sp = sx32(u32(sp) - 0x1040);
+    sd(u32(sp) + 0x30, ra);
+    call.save128(u32(sp) + 0x20, 18);
+    call.save128(u32(sp) + 0x10, 17);
+    call.save128(u32(sp), 16);
+    v1 = lw(u32(a0) + 0x864);
+    s0 = a0;
+    if(s64(v1) > 0){
+        s2 = lw(u32(s0) + 0x85c);
+        s1 = sx32(u32(sp) + 0x40);
+        if(s2 != 0){
+            for(;;){
+            L_2f1bd0:;
+                a0 = s2;
+                if(call.guest(0x2bedb0,0x2f1bd8))return;
+            L_2f1bd8:;
+                sw(u32(s1), u32(s2));
+                v1 = lw(u32(s2) + 0xa4);
+                sw(u32(s1) + 4, u32(v1));
+                v1 = lw(u32(s2) + 0xa0);
+                sw(u32(s1) + 8, u32(v1));
+                v1 = lbu(u32(s2) + 0xa9);
+                sw(u32(s1) + 0xc, u32(v1));
+                s2 = lw(u32(s2) + 0x9c);
+                s1 = sx32(u32(s1) + 0x10);
+                if(s2 == 0)break;
+                if(call.checkpoint(32,0x2f1bd0)){call.left=true;return;}
+            }
+        }
+        a1 = lw(u32(s0) + 0x864);
+        v1 = s64(a1) < 2ll ? 1u : 0u;
+        {const bool c=v1 != 0; v1 = sx32(u32(a1) - 1); if(c){goto L_2f1d60;}}
+        at = 0ll < s64(v1) ? 1u : 0u;
+        t3 = 0;
+        if(at != 0){
+            for(;;){
+            L_2f1c20:;
+                a0 = sx32(u32(v1) << 4);
+                a0 = sx32(u32(a0) + u32(sp));
+                at = s64(t3) < s64(v1) ? 1u : 0u;
+                t2 = sx32(u32(a0) + 0x40);
+                t1 = sx32(u32(t2) - 0x10);
+                if(at != 0){
+                    for(;;){
+                    L_2f1c38:;
+                        a1 = lw(u32(t1) + 4);
+                        a0 = lw(u32(t2) + 4);
+                        at = s64(a0) < s64(a1) ? 1u : 0u;
+                        if(at != 0){
+                            t0 = lw(u32(t1));
+                            a3 = lw(u32(t1) + 8);
+                            a2 = lw(u32(t1) + 0xc);
+                            a0 = lw(u32(t2));
+                            sw(u32(t1), u32(a0));
+                            a0 = lw(u32(t2) + 4);
+                            sw(u32(t1) + 4, u32(a0));
+                            a0 = lw(u32(t2) + 8);
+                            sw(u32(t1) + 8, u32(a0));
+                            a0 = lw(u32(t2) + 0xc);
+                            sw(u32(t1) + 0xc, u32(a0));
+                            sw(u32(t2), u32(t0));
+                            sw(u32(t2) + 4, u32(a1));
+                            sw(u32(t2) + 8, u32(a3));
+                            sw(u32(t2) + 0xc, u32(a2));
+                        }
+                        v1 = sx32(u32(v1) - 1);
+                        at = s64(t3) < s64(v1) ? 1u : 0u;
+                        t2 = sx32(u32(t2) - 0x10);
+                        t1 = sx32(u32(t1) - 0x10);
+                        if(at == 0)break;
+                        if(call.checkpoint(32,0x2f1c38)){call.left=true;return;}
+                    }
+                }
+                a1 = lw(u32(s0) + 0x864);
+                t3 = sx32(u32(t3) + 1);
+                v1 = sx32(u32(a1) - 1);
+                a0 = s64(t3) < s64(v1) ? 1u : 0u;
+                if(a0 == 0)break;
+                if(call.checkpoint(32,0x2f1c20)){call.left=true;return;}
+            }
+        }
+        at = 0ll < s64(v1) ? 1u : 0u;
+        t3 = 0;
+        if(at != 0){
+            for(;;){
+            L_2f1cc8:;
+                a0 = sx32(u32(v1) << 4);
+                a0 = sx32(u32(a0) + u32(sp));
+                at = s64(t3) < s64(v1) ? 1u : 0u;
+                t2 = sx32(u32(a0) + 0x40);
+                t1 = sx32(u32(t2) - 0x10);
+                if(at != 0){
+                    for(;;){
+                    L_2f1ce0:;
+                        a1 = lw(u32(t1) + 0xc);
+                        a0 = lw(u32(t2) + 0xc);
+                        at = s64(a1) < s64(a0) ? 1u : 0u;
+                        if(at != 0){
+                            t0 = lw(u32(t1));
+                            a3 = lw(u32(t1) + 4);
+                            a2 = lw(u32(t1) + 8);
+                            a0 = lw(u32(t2));
+                            sw(u32(t1), u32(a0));
+                            a0 = lw(u32(t2) + 4);
+                            sw(u32(t1) + 4, u32(a0));
+                            a0 = lw(u32(t2) + 8);
+                            sw(u32(t1) + 8, u32(a0));
+                            a0 = lw(u32(t2) + 0xc);
+                            sw(u32(t1) + 0xc, u32(a0));
+                            sw(u32(t2), u32(t0));
+                            sw(u32(t2) + 4, u32(a3));
+                            sw(u32(t2) + 8, u32(a2));
+                            sw(u32(t2) + 0xc, u32(a1));
+                        }
+                        v1 = sx32(u32(v1) - 1);
+                        at = s64(t3) < s64(v1) ? 1u : 0u;
+                        t2 = sx32(u32(t2) - 0x10);
+                        t1 = sx32(u32(t1) - 0x10);
+                        if(at == 0)break;
+                        if(call.checkpoint(32,0x2f1ce0)){call.left=true;return;}
+                    }
+                }
+                a1 = lw(u32(s0) + 0x864);
+                t3 = sx32(u32(t3) + 1);
+                v1 = sx32(u32(a1) - 1);
+                a0 = s64(t3) < s64(v1) ? 1u : 0u;
+                if(a0 == 0)break;
+                if(call.checkpoint(32,0x2f1cc8)){call.left=true;return;}
+            }
+        }
+    L_2f1d60:;
+        at = 0ll < s64(a1) ? 1u : 0u;
+        s2 = sx32(u32(sp) + 0x40);
+        s1 = 0;
+        if(at == 0) goto L_2f1da0;
+        for(;;){
+        L_2f1d70:;
+            at = 0x360000;
+            a0 = lw(0x35ddf8);   // the scene
+            a1 = lw(u32(s2));
+            t9 = lw(u32(a0) + 0x10);
+            t9 = lw(u32(t9) + 0x24);
+            a2 = -1;
+            if(call.guest(u32(t9),0x2f1d8c))return;
+        L_2f1d8c:;
+            v1 = lw(u32(s0) + 0x864);
+            s1 = sx32(u32(s1) + 1);
+            v1 = s64(s1) < s64(v1) ? 1u : 0u;
+            s2 = sx32(u32(s2) + 0x10);
+            if(v1 == 0)break;
+            if(call.checkpoint(32,0x2f1d70)){call.left=true;return;}
+        }
+    }
+L_2f1da0:;
+    ra = ld(u32(sp) + 0x30);
+    call.load128(u32(sp) + 0x20, 18);
+    call.load128(u32(sp) + 0x10, 17);
+    call.load128(u32(sp), 16);
+    sp = sx32(u32(sp) + 0x1040);
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_2f3320[]={
+    {0x2f335c,0x2ec8f0},
+    {0x2f3378,0x2bedb0},
+    {0x2f33b0,0x100b30},
+};
+}
+// mod001::fn_2f3320 (mod001 2f3320): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x2f3320,"mod001::fn_2f3320",0x27bdffd0u,kSites_2f3320)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x2f3320:break;
+    case 0x2f335c:goto L_2f335c;
+    case 0x2f3378:goto L_2f3378;
+    case 0x2f33b0:goto L_2f33b0;
+    default:std::abort();
+    }
+    sp = sx32(u32(sp) - 0x30);
+    sd(u32(sp) + 0x20, ra);
+    call.save128(u32(sp) + 0x10, 17);
+    call.save128(u32(sp), 16);
+    s1 = a0;
+    s0 = a1;
+    if(s1 != 0){
+        v0 = 0x160000;
+        v0 = 0x15a6c0;
+        sw(u32(s1), u32(v0));
+        a0 = lw(u32(s1) + 0x14);
+        a1 = s1;
+        if(a0 != 0){
+            if(call.guest(0x2ec8f0,0x2f335c))return;
+        L_2f335c:;
+        }
+        v0 = 0x150000;
+        if(s1 != 0){
+            a0 = s1;
+            v0 = 0x152070;
+            sw(u32(s1), u32(v0));
+            if(call.guest(0x2bedb0,0x2f3378))return;
+        L_2f3378:;
+            v0 = 0x150000;
+            if(s1 == 0) goto L_2f3398;
+            v0 = 0x152060;
+            sw(u32(s1), u32(v0));
+            if(s1 == 0) goto L_2f3398;
+            v0 = 0x150000;
+            v0 = 0x152050;
+            sw(u32(s1), u32(v0));
+        }
+    L_2f3398:;
+        v0 = s0 << 48;
+        v0 = static_cast<uint64_t>(s64(v0) >> 48);
+        a0 = s1;
+        if(s64(v0) <= 0) goto L_2f33b0;
+        if(call.guest(0x100b30,0x2f33b0))return;
+    }
+L_2f33b0:;
+    v0 = s1;
+    ra = ld(u32(sp) + 0x20);
+    call.load128(u32(sp) + 0x10, 17);
+    call.load128(u32(sp), 16);
+    sp = sx32(u32(sp) + 0x30);
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_30c130[]={
+    {0x30c14c,0},
+    {0x30c170,0},
+    {0x30c218,0},
+};
+}
+// mod001::fn_30c130 (mod001 30c130): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x30c130,"mod001::fn_30c130",0x27bdffe0u,kSites_30c130)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x30c130:break;
+    case 0x30c14c:goto L_30c14c;
+    case 0x30c170:goto L_30c170;
+    case 0x30c218:goto L_30c218;
+    default:std::abort();
+    }
+    sp = sx32(u32(sp) - 0x20);
+    sd(u32(sp) + 0x10, ra);
+    call.save128(u32(sp), 16);
+    t9 = lw(u32(a0) + 0x38);
+    t9 = lw(u32(t9) + 0x10);
+    s0 = a0;
+    if(call.guest(u32(t9),0x30c14c))return;
+L_30c14c:;
+    at = 0x360000;
+    v0 = lw(0x35e170);   // the display record
+    fu[3] = 0;
+    fu[0] = lwu(u32(v0) + 0x8e8);
+    bozo::fcompare(ctx, bozo::ps2f::lt(fu[3], fu[0]));
+    v0 = 0x3f800000;
+    if(!(!bozo::fcond(ctx))){
+        v1 = 1;
+        fu[1] = u32(v0);
+        for(;;){
+        L_30c170:;
+            v0 = lbu(u32(s0) + 0x35);
+            if(v0 == 0){
+                fu[0] = lwu(u32(s0) + 0x2c);
+                fu[2] = lwu(u32(s0) + 0x28);
+                bozo::fcompare(ctx, bozo::ps2f::lt(fu[0], fu[2]));
+                if(!(!bozo::fcond(ctx))){
+                    fu[0] = lwu(u32(s0) + 0x30);
+                    fu[0] = bozo::fsub(ctx, fu[2], fu[0]);
+                    sw(u32(s0) + 0x28, fu[0]);
+                    fu[2] = lwu(u32(s0) + 0x2c);
+                    fu[0] = lwu(u32(s0) + 0x28);
+                    bozo::fcompare(ctx, bozo::ps2f::le(fu[0], fu[2]));
+                    if(!bozo::fcond(ctx)) goto L_30c1e8;
+                    sw(u32(s0) + 0x28, fu[2]);
+                    sb(u32(s0) + 0x35, u32(v1));
+                    goto L_30c1e8;
+                }
+                fu[0] = lwu(u32(s0) + 0x30);
+                fu[0] = bozo::fadd(ctx, fu[2], fu[0]);
+                sw(u32(s0) + 0x28, fu[0]);
+                fu[2] = lwu(u32(s0) + 0x2c);
+                fu[0] = lwu(u32(s0) + 0x28);
+                bozo::fcompare(ctx, bozo::ps2f::lt(fu[0], fu[2]));
+                if(bozo::fcond(ctx)) goto L_30c1e8;
+                sw(u32(s0) + 0x28, fu[2]);
+                sb(u32(s0) + 0x35, u32(v1));
+            }
+        L_30c1e8:;
+            at = 0x360000;
+            v0 = lw(0x35e170);   // the display record
+            fu[3] = bozo::fadd(ctx, fu[3], fu[1]);
+            fu[0] = lwu(u32(v0) + 0x8e8);
+            bozo::fcompare(ctx, bozo::ps2f::lt(fu[3], fu[0]));
+            if(!(bozo::fcond(ctx)))break;
+            if(call.checkpoint(32,0x30c170)){call.left=true;return;}
+        }
+    }
+    t9 = lw(u32(s0) + 0x38);
+    t9 = lw(u32(t9) + 0x14);
+    a0 = s0;
+    if(call.guest(u32(t9),0x30c218))return;
+L_30c218:;
+    v0 = lbu(u32(s0) + 0x35);
+    ra = ld(u32(sp) + 0x10);
+    call.load128(u32(sp), 16);
+    v0 = 0 < v0 ? 1 : 0;
+    sp = sx32(u32(sp) + 0x20);
+    return;
+    return;
+}
+
+// mod001::fn_30c250 (mod001 30c250): lifted by tools/vp2_decomp_lift.py
+VP2S_ROUTINE(0x30c250,"mod001::fn_30c250",leaf,v0,0xe48c002cu)
+{
+    VP2S_LIFTED_NAMES;
+    sw(u32(a0) + 0x2c, fu[12]);
+    sw(u32(a0) + 0x30, fu[13]);
+    sb(u32(a0) + 0x35, 0);
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_30c260[]={
+    {0x30c28c,0},
+    {0x30c298,0},
+    {0x30c2a8,0},
+    {0x30c320,0},
+    {0x30c3a8,0x12e2d8},
+    {0x30c3b4,0x214300,true},
+    {0x30c3cc,0x2144c0,true},
+    {0x30c438,0},
+};
+}
+// mod001::fn_30c260 (mod001 30c260): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x30c260,"mod001::fn_30c260",0x27bdffc0u,kSites_30c260)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x30c260:break;
+    case 0x30c28c:goto L_30c28c;
+    case 0x30c298:goto L_30c298;
+    case 0x30c2a8:goto L_30c2a8;
+    case 0x30c320:goto L_30c320;
+    case 0x30c3a8:goto L_30c3a8;
+    case 0x30c3b4:goto L_30c3b4;
+    case 0x30c3cc:goto L_30c3cc;
+    case 0x30c438:goto L_30c438;
+    default:std::abort();
+    }
+    sp = sx32(u32(sp) - 0x40);
+    sd(u32(sp) + 0x30, ra);
+    call.save128(u32(sp) + 0x20, 17);
+    call.save128(u32(sp) + 0x10, 16);
+    sw(u32(sp) + 8, fu[22]);
+    sw(u32(sp) + 4, fu[21]);
+    sw(u32(sp), fu[20]);
+    t9 = lw(u32(a0) + 0x38);
+    t9 = lw(u32(t9) + 8);
+    s0 = a0;
+    if(call.guest(u32(t9),0x30c28c))return;
+L_30c28c:;
+    fu[20] = 0;
+    goto L_30c410;
+L_30c298:;
+    v0 = lbu(u32(s0) + 0x34);
+    s1 = 0;
+    if(v0 == 0){
+        for(;;){
+        L_30c2a8:;
+            fu[3] = lwu(u32(s0) + 8);
+            fu[2] = lwu(u32(s0));
+            fu[1] = lwu(u32(s0) + 0xc);
+            fu[0] = lwu(u32(s0) + 4);
+            fu[13] = bozo::fsub(ctx, fu[3], fu[2]);
+            fu[12] = bozo::fsub(ctx, fu[1], fu[0]);
+            fu[0] = fu[13] & 0x7FFFFFFFu;
+            v0 = 0x3e800000;
+            fu[1] = fu[12] & 0x7FFFFFFFu;
+            fu[2] = bozo::fmul(ctx, fu[0], fu[0]);
+            fu[1] = bozo::fmul(ctx, fu[1], fu[1]);
+            fu[1] = bozo::fadd(ctx, fu[2], fu[1]);
+            fu[1] = bozo::fsqrt(ctx, fu[1]);
+            fu[0] = u32(v0);
+            fu[4] = fu[1] & 0x7FFFFFFFu;
+            bozo::fcompare(ctx, bozo::ps2f::lt(fu[4], fu[0]));
+            if(!(bozo::fcond(ctx))){
+                if(s1 != 0) goto L_30c400;
+                fu[1] = lwu(u32(s0) + 0x24);
+                fu[3] = 0;
+                bozo::fcompare(ctx, bozo::ps2f::le(fu[1], fu[3]));
+                if(!(bozo::fcond(ctx))){
+                    fu[2] = lwu(u32(s0) + 0x18);
+                    fu[0] = fu[3];
+                    for(;;){
+                    L_30c320:;
+                        fu[2] = bozo::fsub(ctx, fu[2], fu[1]);
+                        bozo::fcompare(ctx, bozo::ps2f::le(fu[2], fu[0]));
+                        if(bozo::fcond(ctx)) goto L_30c338;
+                        fu[3] = bozo::fadd(ctx, fu[3], fu[2]);
+                        if(call.checkpoint(32,0x30c320)){call.left=true;return;}
+                    }
+                }
+            L_30c338:;
+                bozo::fcompare(ctx, bozo::ps2f::le(fu[4], fu[3]));
+                fu[22] = lwu(u32(s0) + 0x18);
+                if(!(bozo::fcond(ctx))){
+                    fu[1] = lwu(u32(s0) + 0x20);
+                    fu[0] = lwu(u32(s0) + 0x1c);
+                    fu[22] = bozo::fadd(ctx, fu[22], fu[1]);
+                    bozo::fcompare(ctx, bozo::ps2f::le(fu[22], fu[0]));
+                    if(bozo::fcond(ctx)) goto L_30c390;
+                    fu[22] = fu[0];
+                }else{
+                    v0 = 0x3e800000;
+                    fu[1] = lwu(u32(s0) + 0x24);
+                    fu[0] = u32(v0);
+                    fu[22] = bozo::fsub(ctx, fu[22], fu[1]);
+                    bozo::fcompare(ctx, bozo::ps2f::lt(fu[22], fu[0]));
+                    if(!bozo::fcond(ctx)) goto L_30c390;
+                    fu[22] = fu[0];
+                }
+            L_30c390:;
+                bozo::fcompare(ctx, bozo::ps2f::le(fu[22], fu[4]));
+                if(!(bozo::fcond(ctx))){
+                    fu[22] = fu[4];
+                }
+                sw(u32(s0) + 0x18, fu[22]);
+                if(call.guest(0x12e2d8,0x30c3a8))return;
+            L_30c3a8:;
+                fu[21] = fu[0];
+                fu[12] = fu[21];
+                if(call.direct(0x214300,0x30c3b4))return;
+            L_30c3b4:;
+                fu[1] = lwu(u32(s0));
+                fu[0] = bozo::fmul(ctx, fu[22], fu[0]);
+                fu[0] = bozo::fadd(ctx, fu[1], fu[0]);
+                fu[12] = fu[21];
+                sw(u32(s0), fu[0]);
+                if(call.direct(0x2144c0,0x30c3cc))return;
+            L_30c3cc:;
+                fu[1] = bozo::fmul(ctx, fu[22], fu[0]);
+                fu[0] = lwu(u32(s0) + 4);
+                fu[0] = bozo::fadd(ctx, fu[0], fu[1]);
+                sw(u32(s0) + 4, fu[0]);
+            }else{
+                v0 = 1;
+                sw(u32(s0), fu[3]);
+                fu[0] = lwu(u32(s0) + 0xc);
+                sw(u32(s0) + 4, fu[0]);
+                sb(u32(s0) + 0x34, u32(v0));
+                goto L_30c400;
+            }
+            s1 = sx32(u32(s1) + 1);
+            if(call.checkpoint(32,0x30c2a8)){call.left=true;return;}
+        }
+    }
+L_30c400:;
+    v0 = 0x3f800000;
+    fu[0] = u32(v0);
+    fu[20] = bozo::fadd(ctx, fu[20], fu[0]);
+L_30c410:;
+    at = 0x360000;
+    v0 = lw(0x35e170);   // the display record
+    fu[0] = lwu(u32(v0) + 0x8e8);
+    bozo::fcompare(ctx, bozo::ps2f::lt(fu[20], fu[0]));
+    if(bozo::fcond(ctx)){if(call.checkpoint(32,0x30c298)){call.left=true;return;} goto L_30c298;}
+    t9 = lw(u32(s0) + 0x38);
+    t9 = lw(u32(t9) + 0xc);
+    a0 = s0;
+    if(call.guest(u32(t9),0x30c438))return;
+L_30c438:;
+    v0 = lbu(u32(s0) + 0x34);
+    fu[22] = lwu(u32(sp) + 8);
+    ra = ld(u32(sp) + 0x30);
+    fu[21] = lwu(u32(sp) + 4);
+    call.load128(u32(sp) + 0x20, 17);
+    fu[20] = lwu(u32(sp));
+    call.load128(u32(sp) + 0x10, 16);
+    v0 = 0 < v0 ? 1 : 0;
+    sp = sx32(u32(sp) + 0x40);
+    return;
+    return;
+}
+
+// mod001::fn_30c480 (mod001 30c480): lifted by tools/vp2_decomp_lift.py
+VP2S_ROUTINE(0x30c480,"mod001::fn_30c480",leaf,v0,0xe48c0008u)
+{
+    VP2S_LIFTED_NAMES;
+    sw(u32(a0) + 8, fu[12]);
+    sw(u32(a0) + 0xc, fu[13]);
+    sw(u32(a0) + 0x1c, fu[14]);
+    sw(u32(a0) + 0x20, fu[15]);
+    sw(u32(a0) + 0x24, fu[16]);
+    fu[1] = lwu(u32(a0) + 0x20);
+    fu[0] = 0;
+    bozo::fcompare(ctx, bozo::ps2f::eq(fu[0], fu[1]));
+    if(!(!bozo::fcond(ctx))){
+        sw(u32(a0) + 0x18, fu[14]);
+    }else{
+        fu[14] = fu[0];
+        sw(u32(a0) + 0x18, fu[14]);
+    }
+    sb(u32(a0) + 0x34, 0);
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_30c5a0[]={
+    {0x30c628,0x2ead10},
+};
+}
+// mod001::fn_30c5a0 (mod001 30c5a0): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x30c5a0,"mod001::fn_30c5a0",0x27bdffd0u,kSites_30c5a0)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x30c5a0:break;
+    case 0x30c628:goto L_30c628;
+    default:std::abort();
+    }
+    sp = sx32(u32(sp) - 0x30);
+    sd(u32(sp) + 0x10, ra);
+    call.save128(u32(sp), 16);
+    v1 = lbu(u32(a0) + 0xc8);
+    s0 = a0;
+    if(v1 == 0){
+        sb(u32(s0) + 0x3b, 0);
+    }else{
+        v1 = lbu(u32(s0) + 0x3b);
+        if(v1 != 0) goto L_30c658;
+        fu[1] = lwu(u32(s0) + 0x1c);
+        a0 = sx32(u32(s0) + 0x50);
+        fu[0] = lwu(u32(s0) + 0x18);
+        a1 = sx32(u32(sp) + 0x2c);
+        t0 = 0;
+        sw(u32(s0) + 0x64, fu[0]);
+        sw(u32(s0) + 0x68, fu[1]);
+        fu[0] = lwu(u32(s0) + 0x28);
+        sw(u32(s0) + 0xa0, fu[0]);
+        v0 = lw(u32(s0) + 0x48);
+        sw(u32(sp) + 0x2c, u32(v0));
+        sw(u32(s0) + 0x34, u32(v0));
+        sw(u32(s0) + 0x30, u32(v0));
+        v0 = lw(u32(sp) + 0x2c);
+        v0 = sx32(u32(v0) + 0x10);
+        sw(u32(sp) + 0x2c, u32(v0));
+        a3 = lw(u32(s0) + 0x14);
+        v0 = lw(u32(s0) + 0x2c);
+        v1 = lw(u32(a3) + 0xc4);
+        fu[12] = lwu(u32(a3) + 0xe0);
+        a2 = sx32(u32(a3) + 0x40);
+        a3 = sx32(u32(v1) + u32(v0));
+        if(call.guest(0x2ead10,0x30c628))return;
+    L_30c628:;
+        a2 = lw(u32(s0) + 0x34);
+        a0 = 0x70000000;
+        a1 = lw(u32(sp) + 0x2c);
+        v1 = 1;
+        a1 = sx32(u32(a1) - u32(a2));
+        a1 = sx32(u32(a1) - 0x10);
+        a1 = sx32(u32(a1) >> 4);
+        a1 = a1 << 32;
+        a1 = a1 >> 32;
+        a0 = a1 | a0;
+        sd(u32(a2), a0);
+        sb(u32(s0) + 0x3b, u32(v1));
+    }
+L_30c658:;
+    ra = ld(u32(sp) + 0x10);
+    call.load128(u32(sp), 16);
+    sp = sx32(u32(sp) + 0x30);
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_30c670[]={
+    {0x30c69c,0x2ef3d0,true},
+    {0x30c6d4,0x2ef410,true},
+    {0x30c6ec,0x2ec200,true},
+};
+}
+// mod001::fn_30c670 (mod001 30c670): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x30c670,"mod001::fn_30c670",0x27bdffe0u,kSites_30c670)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x30c670:break;
+    case 0x30c69c:goto L_30c69c;
+    case 0x30c6d4:goto L_30c6d4;
+    case 0x30c6ec:goto L_30c6ec;
+    default:std::abort();
+    }
+    sp = sx32(u32(sp) - 0x20);
+    sd(u32(sp) + 0x10, ra);
+    call.save128(u32(sp), 16);
+    v1 = lbu(u32(a0) + 0xc9);
+    s0 = a0;
+    if(v1 != 0){
+        v1 = lbu(u32(s0) + 0xc8);
+        a0 = sx32(u32(s0) + 0x40);
+        if(v1 != 0){
+            if(call.direct(0x2ef3d0,0x30c69c))return;
+        L_30c69c:;
+            sb(u32(s0) + 0xc8, 0);
+        }
+        v1 = lw(u32(s0) + 0xb8);
+        if(v1 != 0){
+            v1 = lw(u32(s0) + 0xc4);
+            a0 = sx32(u32(s0) + 0x40);
+            v0 = sx32(u32(v1) << 2);
+            v0 = sx32(u32(v0) + u32(v1));
+            v0 = sx32(u32(v0) << 1);
+            v0 = sx32(u32(v0) + 0xe);
+            v0 = sx32(u32(v0) << 3);
+            v0 = sx32(u32(v0) + 0x10);
+            a1 = sx32(u32(v0) >> 3);
+            if(call.direct(0x2ef410,0x30c6d4))return;
+        L_30c6d4:;
+            if(v0 == 0) goto L_30c710;
+            a1 = lw(u32(s0) + 0xbc);
+            a2 = lw(u32(s0) + 0xb8);
+            a0 = sx32(u32(s0) + 0x50);
+            if(call.direct(0x2ec200,0x30c6ec))return;
+        L_30c6ec:;
+            a1 = lw(u32(s0) + 0xc4);
+            v1 = 1;
+            a0 = lw(u32(s0) + 0xc0);
+            sw(u32(s0) + 0x5c, u32(a0));
+            sh(u32(s0) + 0xa8, u32(a1));
+            sb(u32(s0) + 0xc8, u32(v1));
+        }
+        sb(u32(s0) + 0xc9, 0);
+    }
+L_30c710:;
+    ra = ld(u32(sp) + 0x10);
+    call.load128(u32(sp), 16);
+    sp = sx32(u32(sp) + 0x20);
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_382230[]={
+    {0x382260,0},
+    {0x3822b4,0x137460},
+    {0x3822c0,0x3d5440},
+    {0x3822d4,0x105940},
+};
+}
+// mod003::fn_382230 (mod003 382230): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x382230,"mod003::fn_382230",0x27bdffe0u,kSites_382230)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x382230:break;
+    case 0x382260:goto L_382260;
+    case 0x3822b4:goto L_3822b4;
+    case 0x3822c0:goto L_3822c0;
+    case 0x3822d4:goto L_3822d4;
+    default:std::abort();
+    }
+    sp = sx32(u32(sp) - 0x20);
+    sd(u32(sp) + 0x10, ra);
+    call.save128(u32(sp), 16);
+    a1 = lbu(u32(a0) + 0x49);
+    v1 = a1 << 58;
+    v1 = v1 >> 63;
+    s0 = a0;
+    if(v1 != 0){
+        t9 = lw(u32(a0));
+        t9 = lw(u32(t9) + 0x10);
+        if(call.guest(u32(t9),0x382260))return;
+    L_382260:;
+        a1 = lbu(u32(s0) + 0x49);
+        v1 = 0;
+        a0 = 0;
+        v1 = -33;
+        v1 = a1 & v1;
+        v1 = v1 | a0;
+        sb(u32(s0) + 0x49, u32(v1));
+    }else{
+        v1 = a1 << 62;
+        v1 = v1 >> 63;
+        {const bool c=v1 == 0; v1 = a1 << 61; if(c){goto L_3822f8;}}
+        v1 = v1 >> 63;
+        if(v1 == 0) goto L_3822f8;
+        v1 = a1 << 60;
+        v1 = v1 >> 63;
+        a0 = 0;
+        if(v1 != 0) goto L_3822f8;
+        if(call.guest(0x137460,0x3822b4))return;   // the data cache's flush
+    L_3822b4:;
+        a0 = 0x490000;
+        a0 = 0x48e048;   // the field manager
+        if(call.guest(0x3d5440,0x3822c0))return;
+    L_3822c0:;
+        at = 0x360000;
+        a1 = sx32(u32(s0) + 0x24);
+        a0 = lw(0x35dd98);
+        a2 = v0;
+        if(call.guest(0x105940,0x3822d4))return;
+    L_3822d4:;
+        if(v0 == 0) goto L_3822f8;
+        a1 = lbu(u32(s0) + 0x49);
+        v1 = -9;
+        a0 = 8;
+        v1 = a1 & v1;
+        v1 = v1 | a0;
+        sb(u32(s0) + 0x49, u32(v1));
+    }
+L_3822f8:;
+    ra = ld(u32(sp) + 0x10);
+    call.load128(u32(sp), 16);
+    sp = sx32(u32(sp) + 0x20);
+    return;
+}
+
+// mod003::fn_3afc90 (mod003 3afc90): lifted by tools/vp2_decomp_lift.py
+VP2S_ROUTINE(0x3afc90,"mod003::fn_3afc90",leaf,v0,0x908300a8u)
+{
+    VP2S_LIFTED_NAMES;
+    v1 = lbu(u32(a0) + 0xa8);
+    sb(u32(a0) + 0x60, u32(v1));
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_43efb0[]={
+    {0x43f08c,0},
+};
+}
+// mod003::fn_43efb0 (mod003 43efb0): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x43efb0,"mod003::fn_43efb0",0x27bdffe0u,kSites_43efb0)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x43efb0:break;
+    case 0x43f08c:goto L_43f08c;
+    default:std::abort();
+    }
+    sp = sx32(u32(sp) - 0x20);
+    v0 = 0x160000;
+    sd(u32(sp) + 0x10, ra);
+    v1 = 0x160000;
+    call.save128(u32(sp), 16);
+    v0 = 0x15bee0;
+    sw(u32(a0), u32(v0));
+    a1 = 0x160000;
+    v0 = 0x160000;
+    t1 = 0x160000;
+    v0 = 0x15bef0;
+    v1 = 0x15bf00;
+    sw(u32(a0), u32(v0));
+    a2 = 5;
+    sw(u32(a0) + 4, 0);
+    v0 = 0x160000;
+    sw(u32(a0) + 8, 0);
+    v0 = 0x15dc50;
+    sw(u32(a0), u32(v1));
+    a1 = 0x15d4b0;
+    sb(u32(a0) + 0xe, 0);
+    v1 = 0x160000;
+    sb(u32(a0) + 0xf, 0);
+    v1 = 0x165310;
+    sw(u32(a0) + 0x10, 0);
+    t1 = 0x16533c;
+    sw(u32(a0), u32(v0));
+    t0 = 0x80;
+    sb(u32(a0) + 0x14, u32(a2));
+    v0 = 0x30000;
+    sb(u32(a0) + 0x15, 0);
+    a3 = 0x34bc0;
+    sw(u32(a0) + 0x18, u32(a1));
+    a2 = 0;
+    sw(u32(a0), u32(v1));
+    a1 = 0;
+    sw(u32(a0) + 0x18, u32(t1));
+    v1 = -3;
+    sb(u32(a0) + 0x2c, u32(t0));
+    v0 = -2;
+    sw(u32(a0) + 0x24, 0);
+    sw(u32(a0) + 0x28, u32(a3));
+    sw(u32(a0) + 0x1c, 0);
+    a3 = lbu(u32(a0) + 0x30);
+    v1 = a3 & v1;
+    v1 = v1 | a1;
+    sb(u32(a0) + 0x30, u32(v1));
+    v1 = lbu(u32(a0) + 0x30);
+    v0 = v1 & v0;
+    v0 = v0 | a2;
+    sb(u32(a0) + 0x30, u32(v0));
+    t9 = lw(u32(a0));
+    t9 = lw(u32(t9) + 0x44);
+    s0 = a0;
+    if(call.guest(u32(t9),0x43f08c))return;
+L_43f08c:;
+    v0 = 0x160000;
+    v1 = 0x160000;
+    v0 = 0x1652c0;
+    v1 = 0x1652ec;
+    sw(u32(s0), u32(v0));
+    a0 = -2;
+    sw(u32(s0) + 0x18, u32(v1));
+    v0 = 0x60;
+    sb(u32(s0) + 0x2c, u32(v0));
+    a1 = 0;
+    a2 = lbu(u32(s0) + 0x34);
+    v1 = 6;
+    v0 = s0;
+    a0 = a2 & a0;
+    a0 = a0 | a1;
+    sb(u32(s0) + 0x34, u32(a0));
+    sb(u32(s0) + 0x14, u32(v1));
+    ra = ld(u32(sp) + 0x10);
+    call.load128(u32(sp), 16);
+    sp = sx32(u32(sp) + 0x20);
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_45e740[]={
+    {0x45e76c,0x2ef040},
+    {0x45e778,0x2ef410},
+};
+}
+// mod003::fn_45e740 (mod003 45e740): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x45e740,"mod003::fn_45e740",0x27bdffe0u,kSites_45e740)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x45e740:break;
+    case 0x45e76c:goto L_45e76c;
+    case 0x45e778:goto L_45e778;
+    default:std::abort();
+    }
+    sp = sx32(u32(sp) - 0x20);
+    a2 = 0;
+    sd(u32(sp) + 0x10, ra);
+    fu[12] = 0;
+    call.save128(u32(sp), 16);
+    a3 = 0;
+    sw(u32(a0) + 0xb0, u32(a1));
+    s0 = a0;
+    a1 = 12;
+    t0 = 0;
+    if(call.guest(0x2ef040,0x45e76c))return;
+L_45e76c:;
+    a0 = sx32(u32(s0) + 0xb4);
+    a1 = 12;
+    if(call.guest(0x2ef410,0x45e778))return;
+L_45e778:;
+    if(v0 == 0){
+        v0 = 0;
+    }else{
+        v1 = lw(u32(s0) + 0xb0);
+        v0 = 1;
+        v1 = lw(u32(v1) + 0x94);
+        sw(u32(s0) + 0xc4, u32(v1));
+        sb(u32(s0) + 0xc8, 0);
+    }
+    ra = ld(u32(sp) + 0x10);
+    call.load128(u32(sp), 16);
+    sp = sx32(u32(sp) + 0x20);
+    return;
+}
+
+// mod003::fn_45eae0 (mod003 45eae0): lifted by tools/vp2_decomp_lift.py
+VP2S_ROUTINE(0x45eae0,"mod003::fn_45eae0",leaf,v0,0x3c020016u)
+{
+    VP2S_LIFTED_NAMES;
+    v0 = 0x160000;
+    v0 = 0x15bee0;
+    sw(u32(a0), u32(v0));
+    v0 = 0x160000;
+    v0 = 0x167368;
+    sw(u32(a0), u32(v0));
+    v0 = a0;
+    sw(u32(a0) + 0xf0, 0);
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_45f800[]={
+    {0x45f84c,0x2ecd00},
+    {0x45f8b0,0x2ef7f0},
+    {0x45f8d0,0x2ec960},
+    {0x45f8e0,0x2f2800},
+    {0x45f908,0x2eac20},
+    {0x45f934,0x2ec960},
+    {0x45f964,0x2eac20},
+    {0x45f984,0x2ec960},
+    {0x45f998,0x47a120,true},
+    {0x45f9cc,0x2ec960},
+    {0x45f9e8,0x479e10,true},
+    {0x45fa04,0x2ec960},
+    {0x45fa18,0},
+    {0x45fa4c,0x2f06c0},
+    {0x45fa98,0x2ec960},
+    {0x45fad8,0x2f06c0},
+    {0x45fb0c,0x2ec960},
+    {0x45fb44,0x2eef60},
+    {0x45fb7c,0x2ec960},
+    {0x45fbb4,0x2eef60},
+    {0x45fbec,0x2ec960},
+    {0x45fc24,0x2eef60},
+    {0x45fc5c,0x2ec960},
+    {0x45fc94,0x2eef60},
+    {0x45fccc,0x2ec960},
+    {0x45fce0,0},
+    {0x45fd08,0x2eac20},
+    {0x45fd24,0x2ec960},
+    {0x45fd50,0x2ef790},
+    {0x45fd6c,0x2ec960},
+};
+}
+// mod003::fn_45f800 (mod003 45f800): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x45f800,"mod003::fn_45f800",0x27bdffa0u,kSites_45f800)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x45f800:break;
+    case 0x45f84c:goto L_45f84c;
+    case 0x45f8b0:goto L_45f8b0;
+    case 0x45f8d0:goto L_45f8d0;
+    case 0x45f8e0:goto L_45f8e0;
+    case 0x45f908:goto L_45f908;
+    case 0x45f934:goto L_45f934;
+    case 0x45f964:goto L_45f964;
+    case 0x45f984:goto L_45f984;
+    case 0x45f998:goto L_45f998;
+    case 0x45f9cc:goto L_45f9cc;
+    case 0x45f9e8:goto L_45f9e8;
+    case 0x45fa04:goto L_45fa04;
+    case 0x45fa18:goto L_45fa18;
+    case 0x45fa4c:goto L_45fa4c;
+    case 0x45fa98:goto L_45fa98;
+    case 0x45fad8:goto L_45fad8;
+    case 0x45fb0c:goto L_45fb0c;
+    case 0x45fb44:goto L_45fb44;
+    case 0x45fb7c:goto L_45fb7c;
+    case 0x45fbb4:goto L_45fbb4;
+    case 0x45fbec:goto L_45fbec;
+    case 0x45fc24:goto L_45fc24;
+    case 0x45fc5c:goto L_45fc5c;
+    case 0x45fc94:goto L_45fc94;
+    case 0x45fccc:goto L_45fccc;
+    case 0x45fce0:goto L_45fce0;
+    case 0x45fd08:goto L_45fd08;
+    case 0x45fd24:goto L_45fd24;
+    case 0x45fd50:goto L_45fd50;
+    case 0x45fd6c:goto L_45fd6c;
+    default:std::abort();
+    }
+    sp = sx32(u32(sp) - 0x60);
+    a2 = 0;
+    sd(u32(sp) + 0x50, ra);
+    fu[12] = 0;
+    call.save128(u32(sp) + 0x40, 19);
+    a3 = 0;
+    call.save128(u32(sp) + 0x30, 18);
+    fu[13] = fu[12];
+    call.save128(u32(sp) + 0x20, 17);
+    fu[14] = fu[12];
+    call.save128(u32(sp) + 0x10, 16);
+    sw(u32(sp), fu[20]);
+    s0 = a0;
+    sw(u32(a0) + 0x12c, u32(a1));
+    v0 = lw(u32(a0) + 0x12c);
+    a1 = 10;
+    v0 = lw(u32(v0) + 0x20);
+    sw(u32(a0) + 0x130, u32(v0));
+    if(call.guest(0x2ecd00,0x45f84c))return;
+L_45f84c:;
+    v0 = 0x1000;
+    s1 = sx32(u32(s0) + 0x134);
+    sh(u32(s0) + 0x1268, u32(v0));
+    a2 = 8;
+    v0 = 0x42700000;
+    a3 = lw(u32(s0) + 0x12c);
+    fu[13] = u32(v0);
+    a1 = 0x2c;
+    v1 = 9;
+    a0 = s1;
+    v0 = 0x44200000;
+    fu[14] = u32(v0);
+    fu[12] = 0;
+    v0 = 0x43b00000;
+    fu[15] = u32(v0);
+    v0 = lw(u32(a3) + 0x9c);
+    sh(u32(s0) + 0x126a, u32(v0));
+    sb(u32(s0) + 0x126c, u32(a2));
+    sb(u32(s0) + 0x126d, u32(a1));
+    sb(u32(s0) + 0x126e, u32(v1));
+    sb(u32(s0) + 0x126f, u32(a2));
+    v0 = lw(u32(s0) + 0x12c);
+    v0 = lw(u32(v0) + 0x88);
+    sw(u32(s0) + 0x1270, u32(v0));
+    if(call.guest(0x2ef7f0,0x45f8b0))return;
+L_45f8b0:;
+    if(v0 == 0){
+        v0 = 0;
+    }else{
+        a1 = s1;
+        a0 = s0;
+        sb(u32(s1) + 0x51, 0);
+        if(call.guest(0x2ec960,0x45f8d0))return;
+    L_45f8d0:;
+        v0 = lw(u32(s0) + 0x12c);
+        a0 = lw(u32(v0) + 0x90);
+        a1 = 3;
+        if(call.guest(0x2f2800,0x45f8e0))return;
+    L_45f8e0:;
+        fu[12] = 0;
+        s1 = sx32(u32(s0) + 0x1dc);
+        a1 = 0;
+        a0 = s1;
+        a2 = v0;
+        a3 = sx32(u32(s0) + 0x1268);
+        fu[13] = fu[12];
+        t0 = 0;
+        t1 = 0;
+        if(call.guest(0x2eac20,0x45f908))return;
+    L_45f908:;
+        if(v0 == 0){
+            v0 = 0;
+            goto L_45fd80;
+        }
+        v0 = 0x3f760000;
+        v0 = 0x3f76b0df;
+        a0 = s0;
+        sw(u32(s1) + 0x7c, u32(v0));
+        a1 = s1;
+        sw(u32(s1) + 0x2c, 0);
+        if(call.guest(0x2ec960,0x45f934))return;
+    L_45f934:;
+        v0 = 0x41d00000;
+        s1 = sx32(u32(s0) + 0x2ac);
+        fu[12] = u32(v0);
+        a0 = s1;
+        a1 = 0;
+        a2 = 0;
+        v0 = 0x41000000;
+        a3 = 0;
+        fu[13] = u32(v0);
+        t0 = 0;
+        t1 = 0;
+        if(call.guest(0x2eac20,0x45f964))return;
+    L_45f964:;
+        if(v0 == 0){
+            v0 = 0;
+            goto L_45fd80;
+        }
+        a1 = s1;
+        a0 = s0;
+        if(call.guest(0x2ec960,0x45f984))return;
+    L_45f984:;
+        v0 = lw(u32(s0) + 0x12c);
+        s1 = sx32(u32(s0) + 0x37c);
+        a1 = lw(u32(v0) + 0x90);
+        a0 = s1;
+        if(call.direct(0x47a120,0x45f998))return;
+    L_45f998:;
+        if(v0 == 0){
+            v0 = 0;
+            goto L_45fd80;
+        }
+        v0 = 0x43860000;
+        sw(u32(s1) + 0x18, u32(v0));
+        a1 = s1;
+        v0 = 0x429c0000;
+        a0 = s0;
+        sw(u32(s1) + 0x1c, u32(v0));
+        v0 = 0x3f200000;
+        sw(u32(s1) + 0xd4, u32(v0));
+        if(call.guest(0x2ec960,0x45f9cc))return;
+    L_45f9cc:;
+        v0 = 0x43a00000;
+        s1 = sx32(u32(s0) + 0x464);
+        fu[12] = u32(v0);
+        v0 = 0x41300000;
+        fu[13] = u32(v0);
+        a0 = s1;
+        if(call.direct(0x479e10,0x45f9e8))return;
+    L_45f9e8:;
+        if(v0 == 0){
+            v0 = 0;
+            goto L_45fd80;
+        }
+        a1 = s1;
+        a0 = s0;
+        if(call.guest(0x2ec960,0x45fa04))return;
+    L_45fa04:;
+        s3 = 0x490000;
+        s2 = sx32(u32(s0) + 0x53c);
+        s3 = 0x48dac0;
+        s1 = 0;
+        for(;;){
+        L_45fa18:;
+            v1 = lh(u32(s3));
+            v0 = lh(u32(s3) + 2);
+            fu[14] = 0;
+            a2 = lh(u32(s3) + 6);
+            a0 = s2;
+            a1 = lw(u32(s0) + 0x1270);
+            fu[15] = fu[14];
+            fu[1] = u32(v1);
+            fu[0] = u32(v0);
+            fu[12] = bozo::ps2f::fromInt(fu[1]);
+            fu[13] = bozo::ps2f::fromInt(fu[0]);
+            if(call.guest(0x2f06c0,0x45fa4c))return;
+        L_45fa4c:;
+            if(v0 == 0){
+                v0 = 0;
+                goto L_45fd80;
+            }
+            a2 = lh(u32(s3) + 4);
+            v1 = 0x41c00000;
+            v0 = 2;
+            fu[0] = u32(v1);
+            a0 = s0;
+            a1 = s2;
+            fu[1] = u32(a2);
+            fu[1] = bozo::ps2f::fromInt(fu[1]);
+            fu[0] = bozo::fdiv(ctx, fu[1], fu[0]);
+            sw(u32(s2) + 0x10c, fu[0]);
+            sw(u32(s2) + 0x108, fu[0]);
+            sw(u32(s2) + 0xa0, u32(v0));
+            if(call.guest(0x2ec960,0x45fa98))return;
+        L_45fa98:;
+            s1 = sx32(u32(s1) + 1);
+            s2 = sx32(u32(s2) + 0x11c);
+            v0 = s64(s1) < 4ll ? 1u : 0u;
+            s3 = sx32(u32(s3) + 8);
+            if(v0 == 0)break;
+            if(call.checkpoint(32,0x45fa18)){call.left=true;return;}
+        }
+        v0 = 0x42600000;
+        s1 = sx32(u32(s0) + 0x9ac);
+        fu[12] = u32(v0);
+        a0 = s1;
+        fu[14] = 0;
+        a1 = 0;
+        v0 = 0x41300000;
+        a2 = 0;
+        fu[13] = u32(v0);
+        fu[15] = fu[14];
+        if(call.guest(0x2f06c0,0x45fad8))return;
+    L_45fad8:;
+        if(v0 == 0){
+            v0 = 0;
+            goto L_45fd80;
+        }
+        v0 = 0x3f4a0000;
+        v1 = 0x3f4aaaab;
+        a0 = s0;
+        sw(u32(s1) + 0x10c, u32(v1));
+        v0 = 2;
+        sw(u32(s1) + 0x108, u32(v1));
+        a1 = s1;
+        sw(u32(s1) + 0xa0, u32(v0));
+        if(call.guest(0x2ec960,0x45fb0c))return;
+    L_45fb0c:;
+        v0 = 0x43ae0000;
+        s1 = sx32(u32(s0) + 0xe10);
+        fu[12] = u32(v0);
+        a0 = s1;
+        fu[15] = 0;
+        a1 = 0;
+        v0 = 0x41300000;
+        a2 = 0;
+        fu[13] = u32(v0);
+        a3 = 0;
+        v0 = 0x42400000;
+        fu[14] = u32(v0);
+        t0 = 0;
+        if(call.guest(0x2eef60,0x45fb44))return;
+    L_45fb44:;
+        if(v0 == 0){
+            v0 = 0;
+            goto L_45fd80;
+        }
+        v0 = 0x3f550000;
+        v1 = 0x3f555555;
+        a0 = s0;
+        sw(u32(s1) + 0x108, u32(v1));
+        v0 = 2;
+        sw(u32(s1) + 0x104, u32(v1));
+        a1 = s1;
+        sw(u32(s1) + 0xa0, u32(v0));
+        if(call.guest(0x2ec960,0x45fb7c))return;
+    L_45fb7c:;
+        v0 = 0x42c00000;
+        s1 = sx32(u32(s0) + 0xac8);
+        fu[12] = u32(v0);
+        a0 = s1;
+        fu[15] = 0;
+        a1 = 0;
+        v0 = 0x42180000;
+        a2 = 0;
+        fu[13] = u32(v0);
+        a3 = 0;
+        v0 = 0x42480000;
+        fu[14] = u32(v0);
+        t0 = 0;
+        if(call.guest(0x2eef60,0x45fbb4))return;
+    L_45fbb4:;
+        if(v0 == 0){
+            v0 = 0;
+            goto L_45fd80;
+        }
+        v0 = 0x3f550000;
+        v1 = 0x3f555555;
+        a0 = s0;
+        sw(u32(s1) + 0x108, u32(v1));
+        v0 = 2;
+        sw(u32(s1) + 0x104, u32(v1));
+        a1 = s1;
+        sw(u32(s1) + 0xa0, u32(v0));
+        if(call.guest(0x2ec960,0x45fbec))return;
+    L_45fbec:;
+        v0 = 0x432e0000;
+        s1 = sx32(u32(s0) + 0xbe0);
+        fu[12] = u32(v0);
+        a0 = s1;
+        fu[15] = 0;
+        a1 = 0;
+        v0 = 0x42180000;
+        a2 = 0;
+        fu[13] = u32(v0);
+        a3 = 0;
+        v0 = 0x42480000;
+        fu[14] = u32(v0);
+        t0 = 0;
+        if(call.guest(0x2eef60,0x45fc24))return;
+    L_45fc24:;
+        if(v0 == 0){
+            v0 = 0;
+            goto L_45fd80;
+        }
+        v0 = 0x3f550000;
+        v1 = 0x3f555555;
+        a0 = s0;
+        sw(u32(s1) + 0x108, u32(v1));
+        v0 = 2;
+        sw(u32(s1) + 0x104, u32(v1));
+        a1 = s1;
+        sw(u32(s1) + 0xa0, u32(v0));
+        if(call.guest(0x2ec960,0x45fc5c))return;
+    L_45fc5c:;
+        v0 = 0x41c00000;
+        s1 = sx32(u32(s0) + 0xcf8);
+        fu[12] = u32(v0);
+        a0 = s1;
+        fu[15] = 0;
+        a1 = 0;
+        v0 = 0x42700000;
+        a2 = 0;
+        fu[13] = u32(v0);
+        a3 = 0;
+        v0 = 0x43480000;
+        fu[14] = u32(v0);
+        t0 = 0;
+        if(call.guest(0x2eef60,0x45fc94))return;
+    L_45fc94:;
+        if(v0 == 0){
+            v0 = 0;
+            goto L_45fd80;
+        }
+        v0 = 0x3f550000;
+        v1 = 0x3f555555;
+        a0 = s0;
+        sw(u32(s1) + 0x108, u32(v1));
+        v0 = 2;
+        sw(u32(s1) + 0x104, u32(v1));
+        a1 = s1;
+        sw(u32(s1) + 0xa0, u32(v0));
+        if(call.guest(0x2ec960,0x45fccc))return;
+    L_45fccc:;
+        v0 = 0x439e0000;
+        s2 = sx32(u32(s0) + 0xf28);
+        fu[20] = u32(v0);
+        s1 = 0;
+        for(;;){
+        L_45fce0:;
+            v0 = 0x42180000;
+            fu[13] = u32(v0);
+            a1 = sx32(u32(s1) + 0x43);
+            a0 = s2;
+            a2 = 0;
+            fu[12] = fu[20];
+            a3 = 0;
+            t0 = 0;
+            t1 = 0;
+            if(call.guest(0x2eac20,0x45fd08))return;
+        L_45fd08:;
+            if(v0 == 0){
+                v0 = 0;
+                goto L_45fd80;
+            }
+            a0 = s0;
+            a1 = s2;
+            if(call.guest(0x2ec960,0x45fd24))return;
+        L_45fd24:;
+            v0 = 0x41a80000;
+            s1 = sx32(u32(s1) + 1);
+            fu[0] = u32(v0);
+            s2 = sx32(u32(s2) + 0xd0);
+            v0 = s64(s1) < 4ll ? 1u : 0u;
+            fu[20] = bozo::fadd(ctx, fu[20], fu[0]);
+            if(v0 == 0)break;
+            if(call.checkpoint(32,0x45fce0)){call.left=true;return;}
+        }
+        s1 = sx32(u32(s0) + 0x188);
+        a1 = 1;
+        a0 = s1;
+        if(call.guest(0x2ef790,0x45fd50))return;
+    L_45fd50:;
+        if(v0 == 0){
+            v0 = 0;
+            goto L_45fd80;
+        }
+        a1 = s1;
+        a0 = s0;
+        if(call.guest(0x2ec960,0x45fd6c))return;
+    L_45fd6c:;
+        sw(u32(s0) + 0x1274, 0);
+        v0 = 1;
+        sw(u32(s0) + 0x1290, 0);
+        sw(u32(s0) + 0x1294, 0);
+    }
+L_45fd80:;
+    ra = ld(u32(sp) + 0x50);
+    call.load128(u32(sp) + 0x40, 19);
+    fu[20] = lwu(u32(sp));
+    call.load128(u32(sp) + 0x30, 18);
+    call.load128(u32(sp) + 0x20, 17);
+    call.load128(u32(sp) + 0x10, 16);
+    sp = sx32(u32(sp) + 0x60);
+    return;
+}
+
+// mod003::fn_4600c0 (mod003 4600c0): lifted by tools/vp2_decomp_lift.py
+VP2S_ROUTINE(0x4600c0,"mod003::fn_4600c0",leaf,v0,0xac850d98u)
+{
+    VP2S_LIFTED_NAMES;
+    sw(u32(a0) + 0xd98, u32(a1));
+    v1 = 2;
+    sb(u32(a0) + 0x8e1, 0);
+    a1 = sx32(u32(a0) + 0x55c);
+    sb(u32(a0) + 0x9b1, 0);
+    a1 = sx32(u32(a1) + 0x230);
+    sb(u32(a0) + 0xac9, 0);
+    sb(u32(a0) + 0xbe1, 0);
+    sb(u32(a0) + 0xcb1, 0);
+    sb(u32(a0) + 0x291, 0);
+    sb(u32(a0) + 0x361, 0);
+    sb(u32(a0) + 0x47d, 0);
+    sb(u32(a0) + 0x599, 0);
+    sb(u32(a0) + 0x6b1, 0);
+    sb(u32(a1) + 0x3d, 0);
+    a1 = lw(u32(a0) + 0xd98);
+    a3 = sx32(u32(a0) + 0x324);
+    if(a1 != v1){
+        v1 = 1;
+        if(a1 != v1){
+            goto L_460188;
+        }
+        sb(u32(a0) + 0x8e1, u32(v1));
+        sb(u32(a0) + 0x9b1, u32(v1));
+        a1 = sx32(u32(a0) + 0x55c);
+        sb(u32(a0) + 0xac9, u32(v1));
+        a1 = sx32(u32(a1) + 0x230);
+        sb(u32(a0) + 0xbe1, u32(v1));
+        sb(u32(a0) + 0x291, u32(v1));
+        sb(u32(a3) + 0x3d, u32(v1));
+        sb(u32(a3) + 0x159, u32(v1));
+        sb(u32(a0) + 0x599, u32(v1));
+        sb(u32(a0) + 0x6b1, u32(v1));
+        sb(u32(a1) + 0x3d, u32(v1));
+    }else{
+        sw(u32(a0) + 0xd9c, u32(a2));
+        a1 = lw(u32(a0) + 0x12c);
+        v1 = 1;
+        a2 = lw(u32(a0) + 0xd9c);
+        a1 = lw(u32(a1) + 0x8c);
+        sw(u32(a0) + 0xd84, u32(a1));
+        sw(u32(a0) + 0xd88, u32(a2));
+        sb(u32(a0) + 0xd8c, 0);
+        sb(u32(a0) + 0xd8d, u32(v1));
+        sb(u32(a0) + 0xcb0, u32(v1));
+        sb(u32(a0) + 0xcb1, u32(v1));
+    }
+L_460188:;
+    return;
+}
+
+// mod003::fn_460d20 (mod003 460d20): lifted by tools/vp2_decomp_lift.py
+VP2S_ROUTINE(0x460d20,"mod003::fn_460d20",leaf,v0,0x9083003bu)
+{
+    VP2S_LIFTED_NAMES;
+    v1 = lbu(u32(a0) + 0x3b);
+    if(v1 == 0){
+        a3 = lw(u32(a0) + 0x14);
+        v1 = 0x43000000;
+        fu[0] = u32(v1);
+        at = 0x360000;
+        a2 = lw(0x35e170);   // the display record
+        fu[1] = lwu(u32(a0) + 0x18);
+        v1 = 0xffffffffa4000000ull;
+        t0 = 0x70000000;
+        a1 = 0xa400000000000000ull;
+        v1 = 0x8001;
+        fu[7] = lwu(u32(a3) + 0x40);
+        v1 = 0xa400000000008001ull;
+        ctx->r[10] = bozo::mmi::pcpyld(ctx->r[0], ctx->r[3]);
+        t3 = lw(u32(a3) + 0xc4);
+        v1 = 0xf5;
+        a1 = 0xf500000000ull;
+        v1 = 0x15150000;
+        v1 = 0x15151510;
+        fu[11] = bozo::fadd(ctx, fu[7], fu[1]);
+        t1 = 0xf515151510ull;
+        v1 = lw(u32(a0) + 0x2c);
+        a1 = lw(u32(a0) + 0x48);
+        fu[2] = lwu(u32(a3) + 0xe0);
+        fu[1] = lwu(u32(a0) + 0x28);
+        fu[6] = lwu(u32(a3) + 0x44);
+        fu[5] = lwu(u32(a0) + 0x1c);
+        v1 = sx32(u32(t3) + u32(v1));
+        v1 = v1 << 32;
+        v1 = static_cast<uint64_t>(s64(v1) >> 32);
+        fu[4] = lwu(u32(a0) + 0x20);
+        v1 = v1 << 32;
+        fu[1] = bozo::fmul(ctx, fu[2], fu[1]);
+        a3 = 1;
+        fu[2] = bozo::fdiv(ctx, fu[1], fu[0]);
+        fu[10] = lwu(u32(a2) + 0x840);
+        fu[0] = bozo::fadd(ctx, fu[11], fu[4]);
+        fu[9] = lwu(u32(a2) + 0x848);
+        fu[1] = bozo::fmul(ctx, fu[10], fu[0]);
+        fu[1] = bozo::fadd(ctx, fu[9], fu[1]);
+        fu[3] = lwu(u32(a0) + 0x24);
+        fu[8] = lwu(u32(a2) + 0x844);
+        fu[7] = lwu(u32(a2) + 0x84c);
+        fu[1] = bozo::ps2f::toInt(fu[1]);
+        sw(u32(a0) + 0x34, u32(a1));
+        a2 = 0x24c;
+        sw(u32(a0) + 0x30, u32(a1));
+        fu[5] = bozo::fadd(ctx, fu[6], fu[5]);
+        sd(u32(a1) + 0x10, t2);
+        a1 = sx32(u32(a1) + 0x18);
+        sd(u32(a1), t1);
+        sd(u32(a1) + 8, a2);
+        fu[0] = bozo::fmul(ctx, fu[11], fu[10]);
+        t2 = lw(u32(a0) + 0x50);
+        a1 = sx32(u32(a1) + 0x10);
+        a2 = sx32(fu[1]);
+        fu[0] = bozo::fadd(ctx, fu[9], fu[0]);
+        t3 = a2 << 32;
+        t3 = static_cast<uint64_t>(s64(t3) >> 32);
+        fu[1] = bozo::fadd(ctx, fu[5], fu[3]);
+        fu[3] = bozo::fmul(ctx, fu[8], fu[1]);
+        fu[3] = bozo::fadd(ctx, fu[7], fu[3]);
+        fu[3] = bozo::ps2f::toInt(fu[3]);
+        fu[1] = bozo::fmul(ctx, fu[5], fu[8]);
+        a2 = sx32(fu[3]);
+        fu[1] = bozo::fadd(ctx, fu[7], fu[1]);
+        a2 = a2 << 32;
+        a2 = static_cast<uint64_t>(s64(a2) >> 32);
+        t5 = a2 << 16;
+        a2 = t3 | t5;
+        fu[2] = bozo::ps2f::toInt(fu[2]);
+        t1 = v1 | a2;
+        a2 = sx32(fu[2]);
+        fu[1] = bozo::ps2f::toInt(fu[1]);
+        a2 = sx32(u32(a2) << 24);
+        t2 = t2 | a2;
+        t2 = t2 << 32;
+        t2 = t2 >> 32;
+        sd(u32(a1), t2);
+        t2 = sx32(fu[1]);
+        fu[0] = bozo::ps2f::toInt(fu[0]);
+        t2 = t2 << 32;
+        t2 = static_cast<uint64_t>(s64(t2) >> 32);
+        t4 = t2 << 16;
+        t2 = t3 | t4;
+        t3 = v1 | t2;
+        t2 = sx32(fu[0]);
+        t2 = t2 << 32;
+        t2 = static_cast<uint64_t>(s64(t2) >> 32);
+        t4 = t2 | t4;
+        t4 = v1 | t4;
+        t2 = t2 | t5;
+        sd(u32(a1) + 8, t4);
+        v1 = v1 | t2;
+        t2 = lw(u32(a0) + 0x54);
+        a1 = sx32(u32(a1) + 0x10);
+        t2 = t2 | a2;
+        t2 = t2 << 32;
+        t2 = t2 >> 32;
+        sd(u32(a1), t2);
+        sd(u32(a1) + 8, t3);
+        t2 = lw(u32(a0) + 0x58);
+        a1 = sx32(u32(a1) + 0x10);
+        t2 = t2 | a2;
+        t2 = t2 << 32;
+        t2 = t2 >> 32;
+        sd(u32(a1), t2);
+        sd(u32(a1) + 8, v1);
+        v1 = lw(u32(a0) + 0x5c);
+        a1 = sx32(u32(a1) + 0x10);
+        v1 = v1 | a2;
+        v1 = v1 << 32;
+        v1 = v1 >> 32;
+        sd(u32(a1), v1);
+        sd(u32(a1) + 8, t1);
+        a1 = sx32(u32(a1) + 0x10);
+        sd(u32(a1), 0);
+        v1 = sx32(u32(a1) + 8);
+        a1 = lw(u32(a0) + 0x34);
+        v1 = sx32(u32(v1) - u32(a1));
+        v1 = sx32(u32(v1) - 0x10);
+        v1 = sx32(u32(v1) >> 4);
+        v1 = v1 << 32;
+        v1 = v1 >> 32;
+        v1 = v1 | t0;
+        sd(u32(a1), v1);
+        if (!call.native(0x460f24)) { sb(u32(a0) + 0x3b, u32(a3)); }
+    }
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_461050[]={
+    {0x4610ac,0x476be0},
+    {0x461100,0x461f60},
+    {0x461110,0x461e00},
+    {0x461120,0x461390},
+    {0x461130,0x461230},
+    {0x461140,0x496110},
+    {0x461150,0x4a1c30},
+    {0x461160,0x495580},
+    {0x461170,0x49e780},
+    {0x461180,0x499cb0},
+    {0x461190,0x49ae70},
+    {0x4611a0,0x495580},
+    {0x4611b0,0x495580},
+    {0x4611c0,0x499150},
+    {0x4611f4,0x1116d0},
+    {0x461208,0x476be0},
+    {0x461210,0x476960},
+    {0x461218,0x476670},
+};
+}
+// mod003::fn_461050 (mod003 461050): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x461050,"mod003::fn_461050",0x27bdffe0u,kSites_461050)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x461050:break;
+    case 0x4610ac:goto L_4610ac;
+    case 0x461100:goto L_461100;
+    case 0x461110:goto L_461110;
+    case 0x461120:goto L_461120;
+    case 0x461130:goto L_461130;
+    case 0x461140:goto L_461140;
+    case 0x461150:goto L_461150;
+    case 0x461160:goto L_461160;
+    case 0x461170:goto L_461170;
+    case 0x461180:goto L_461180;
+    case 0x461190:goto L_461190;
+    case 0x4611a0:goto L_4611a0;
+    case 0x4611b0:goto L_4611b0;
+    case 0x4611c0:goto L_4611c0;
+    case 0x4611f4:goto L_4611f4;
+    case 0x461208:goto L_461208;
+    case 0x461210:goto L_461210;
+    case 0x461218:goto L_461218;
+    default:std::abort();
+    }
+    sp = sx32(u32(sp) - 0x20);
+    at = 0x360000;
+    sd(u32(sp) + 0x10, ra);
+    fu[0] = 0;
+    call.save128(u32(sp), 16);
+    a1 = lw(0x35e170);   // the display record
+    fu[1] = lwu(u32(a1) + 0x8e8);
+    bozo::fcompare(ctx, bozo::ps2f::eq(fu[0], fu[1]));
+    s0 = a0;
+    if(!(bozo::fcond(ctx))){
+        v1 = lbu(u32(s0) + 0x172);
+        if(v1 != 0) goto L_461218;
+        v1 = lbu(u32(s0) + 0x175);
+        if(v1 == 0){
+            v0 = lhu(u32(a1) + 0x8ec);
+            sh(u32(s0) + 0x120, u32(v0));
+            v0 = lhu(u32(a1) + 0x8f0);
+            sh(u32(s0) + 0x122, u32(v0));
+            v0 = lhu(u32(a1) + 0x8f2);
+            sh(u32(s0) + 0x124, u32(v0));
+            if(call.guest(0x476be0,0x4610ac))return;
+        L_4610ac:;
+        }
+        v1 = lw(u32(s0) + 0xd0);
+        if(v1 != 0){
+            if(s64(v1) < 0){
+                v1 = sx32(0 - u32(v1));
+                sw(u32(s0) + 0xd0, u32(v1));
+                sw(u32(s0) + 0xd4, 0);
+            }
+            v1 = lw(u32(s0) + 0xd0);
+            if (!call.native(0x4610d4)) { at = v1 < 0xe ? 1 : 0; }
+            a0 = 0x490000;
+            if(at == 0) goto L_4611c0;
+            v1 = sx32(u32(v1) << 2);
+            a0 = 0x48db50;
+            v1 = sx32(u32(v1) + u32(a0));
+            v1 = lw(u32(v1));
+            { const uint32_t target = u32(v1); switch (target) { case 0x4611c0: goto L_4611c0; case 0x4610f8: goto L_4610f8; case 0x461108: goto L_461108; case 0x461118: goto L_461118; case 0x461128: goto L_461128; case 0x461138: goto L_461138; case 0x461148: goto L_461148; case 0x461158: goto L_461158; case 0x461168: goto L_461168; case 0x461178: goto L_461178; case 0x461188: goto L_461188; case 0x461198: goto L_461198; case 0x4611a8: goto L_4611a8; case 0x4611b8: goto L_4611b8; default: break; } bozo_call_indirect(rdram, ctx, rt, target); return; }
+        L_4610f8:;
+            a0 = s0;
+            if(call.guest(0x461f60,0x461100))return;
+        L_461100:;
+            goto L_4611c0;
+        L_461108:;
+            a0 = s0;
+            if(call.guest(0x461e00,0x461110))return;
+        L_461110:;
+            goto L_4611c0;
+        L_461118:;
+            a0 = s0;
+            if(call.guest(0x461390,0x461120))return;
+        L_461120:;
+            goto L_4611c0;
+        L_461128:;
+            a0 = s0;
+            if(call.guest(0x461230,0x461130))return;
+        L_461130:;
+            goto L_4611c0;
+        L_461138:;
+            a0 = s0;
+            if(call.guest(0x496110,0x461140))return;
+        L_461140:;
+            goto L_4611c0;
+        L_461148:;
+            a0 = s0;
+            if(call.guest(0x4a1c30,0x461150))return;
+        L_461150:;
+            goto L_4611c0;
+        L_461158:;
+            a0 = s0;
+            if(call.guest(0x495580,0x461160))return;
+        L_461160:;
+            goto L_4611c0;
+        L_461168:;
+            a0 = s0;
+            if(call.guest(0x49e780,0x461170))return;
+        L_461170:;
+            goto L_4611c0;
+        L_461178:;
+            a0 = s0;
+            if(call.guest(0x499cb0,0x461180))return;
+        L_461180:;
+            goto L_4611c0;
+        L_461188:;
+            a0 = s0;
+            if(call.guest(0x49ae70,0x461190))return;
+        L_461190:;
+            goto L_4611c0;
+        L_461198:;
+            a0 = s0;
+            if(call.guest(0x495580,0x4611a0))return;
+        L_4611a0:;
+            goto L_4611c0;
+        L_4611a8:;
+            a0 = s0;
+            if(call.guest(0x495580,0x4611b0))return;
+        L_4611b0:;
+            goto L_4611c0;
+        L_4611b8:;
+            a0 = s0;
+            if(call.guest(0x499150,0x4611c0))return;
+        }
+    L_4611c0:;
+        v1 = lbu(u32(s0) + 0x175);
+        if(v1 != 0) goto L_461218;
+        a1 = lw(u32(s0) + 0xe0);
+        at = 0x360000;
+        if(s64(a1) >= 0){
+            a2 = 0;
+            a0 = lw(0x35ddb0);   // the sound player
+            a3 = 0;
+            t0 = 0x7f;
+            t1 = 0x40;
+            t2 = 0;
+            if(call.guest(0x1116d0,0x4611f4))return;
+        L_4611f4:;
+            v0 = -1;
+            sw(u32(s0) + 0xe0, u32(v0));
+        }
+        a0 = s0;
+        if(call.guest(0x476be0,0x461208))return;
+    L_461208:;
+        a0 = s0;
+        if(call.guest(0x476960,0x461210))return;
+    L_461210:;
+        a0 = s0;
+        if(call.guest(0x476670,0x461218))return;
+    }
+L_461218:;
+    ra = ld(u32(sp) + 0x10);
+    call.load128(u32(sp), 16);
+    sp = sx32(u32(sp) + 0x20);
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_461230[]={
+    {0x461288,0x4789b0},
+    {0x4612a0,0x478990},
+    {0x4612b0,0x478940},
+    {0x4612bc,0x2f2800},
+    {0x4612cc,0x410b90,true},
+    {0x4612d4,0x478940},
+    {0x4612e0,0x2f2800},
+    {0x4612ec,0x100cb0},
+    {0x4612fc,0x118520},
+    {0x461308,0x137460},
+    {0x461310,0x10d0f0},
+    {0x461318,0x1010c0},
+    {0x46132c,0x102650},
+    {0x46134c,0x2f1980},
+    {0x461358,0x137460},
+};
+}
+// mod003::fn_461230 (mod003 461230): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x461230,"mod003::fn_461230",0x27bdffb0u,kSites_461230)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x461230:break;
+    case 0x461288:goto L_461288;
+    case 0x4612a0:goto L_4612a0;
+    case 0x4612b0:goto L_4612b0;
+    case 0x4612bc:goto L_4612bc;
+    case 0x4612cc:goto L_4612cc;
+    case 0x4612d4:goto L_4612d4;
+    case 0x4612e0:goto L_4612e0;
+    case 0x4612ec:goto L_4612ec;
+    case 0x4612fc:goto L_4612fc;
+    case 0x461308:goto L_461308;
+    case 0x461310:goto L_461310;
+    case 0x461318:goto L_461318;
+    case 0x46132c:goto L_46132c;
+    case 0x46134c:goto L_46134c;
+    case 0x461358:goto L_461358;
+    default:std::abort();
+    }
+    sp = sx32(u32(sp) - 0x50);
+    a2 = 0x490000;
+    sd(u32(sp) + 0x40, ra);
+    a2 = 0x48db10;
+    call.save128(u32(sp) + 0x30, 19);
+    v1 = 1;
+    call.save128(u32(sp) + 0x20, 18);
+    call.save128(u32(sp) + 0x10, 17);
+    call.save128(u32(sp), 16);
+    a3 = lw(u32(a0) + 0xd8);
+    s0 = a0;
+    a1 = lw(u32(a0) + 0xd4);
+    a3 = sx32(u32(a3) << 2);
+    s3 = sx32(u32(a2) + u32(a3));
+    if(a1 != v1){
+        if(a1 != 0){
+            goto L_461368;
+        }
+        a1 = lhu(u32(s3));
+        if(call.guest(0x4789b0,0x461288))return;
+    L_461288:;
+        v1 = lw(u32(s0) + 0xd4);
+        v1 = sx32(u32(v1) + 1);
+        sw(u32(s0) + 0xd4, u32(v1));
+    }else{
+        if(call.guest(0x478990,0x4612a0))return;
+    L_4612a0:;
+        a0 = s0;
+        if(v0 == 0) goto L_461368;
+        if(call.guest(0x478940,0x4612b0))return;
+    L_4612b0:;
+        a0 = v0;
+        a1 = 1;
+        if(call.guest(0x2f2800,0x4612bc))return;
+    L_4612bc:;
+        a0 = sx32(u32(v0) + 0x10);
+        a1 = 1;
+        a2 = 0;
+        if(call.direct(0x410b90,0x4612cc))return;
+    L_4612cc:;
+        a0 = s0;
+        if(call.guest(0x478940,0x4612d4))return;
+    L_4612d4:;
+        a0 = v0;
+        a1 = 2;
+        if(call.guest(0x2f2800,0x4612e0))return;
+    L_4612e0:;
+        s1 = lw(u32(v0) + 0x18);
+        s2 = sx32(u32(v0) + 0x10);
+        if(call.guest(0x100cb0,0x4612ec))return;   // the default heap
+    L_4612ec:;
+        a1 = s1;
+        a0 = v0;
+        a2 = 0x80;
+        if(call.guest(0x118520,0x4612fc))return;   // the file found by name
+    L_4612fc:;
+        s1 = v0;
+        a0 = 0;
+        if(call.guest(0x137460,0x461308))return;   // the data cache's flush
+    L_461308:;
+        if(call.guest(0x10d0f0,0x461310))return;   // GameData::instance
+    L_461310:;
+        a0 = v0;
+        if(call.guest(0x1010c0,0x461318))return;
+    L_461318:;
+        a0 = v0;
+        a1 = s2;
+        a2 = s1;
+        a3 = 0;
+        if(call.guest(0x102650,0x46132c))return;
+    L_46132c:;
+        sw(u32(s0) + 0x84, u32(s1));
+        at = 0x360000;
+        a0 = lw(0x35e170);   // the display record
+        a1 = s1;
+        a2 = 1;
+        a3 = 11;
+        t0 = 12;
+        if(call.guest(0x2f1980,0x46134c))return;
+    L_46134c:;
+        sw(u32(s0) + 0x8c, u32(v0));
+        a0 = 0;
+        if(call.guest(0x137460,0x461358))return;   // the data cache's flush
+    L_461358:;
+        v1 = lhu(u32(s3) + 2);
+        v1 = sx32(0 - u32(v1));
+        sw(u32(s0) + 0xd0, u32(v1));
+    }
+L_461368:;
+    ra = ld(u32(sp) + 0x40);
+    call.load128(u32(sp) + 0x30, 19);
+    call.load128(u32(sp) + 0x20, 18);
+    call.load128(u32(sp) + 0x10, 17);
+    call.load128(u32(sp), 16);
+    sp = sx32(u32(sp) + 0x50);
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_461390[]={
+    {0x461420,0x2f1970},
+    {0x461430,0x1205b0},
+    {0x461454,0x463aa0},
+    {0x4614a8,0x477470},
+    {0x4614b8,0x477460},
+    {0x461570,0x4774e0},
+    {0x461594,0x477470},
+    {0x461624,0x477470},
+    {0x461634,0x477460},
+    {0x46164c,0x4774e0},
+    {0x4616b0,0x477470},
+    {0x4616c0,0x477460},
+    {0x4616d8,0x4774e0},
+    {0x461730,0x477470},
+    {0x461740,0x477460},
+    {0x461758,0x4774e0},
+    {0x4617b8,0x477470},
+    {0x4617c8,0x477460},
+    {0x4617e0,0x4774e0},
+    {0x461850,0x477470},
+    {0x461860,0x477460},
+    {0x461878,0x4774e0},
+    {0x4618c0,0x4600c0},
+    {0x461918,0x478b50},
+    {0x461944,0x477480},
+    {0x461954,0x477460},
+    {0x461b00,0x477480},
+    {0x461b84,0x477200},
+    {0x461c2c,0x477470},
+    {0x461c3c,0x477460},
+    {0x461c54,0x4774e0},
+    {0x461d18,0x477470},
+    {0x461d28,0x477460},
+    {0x461da8,0x4774e0},
+    {0x461dc8,0x478b20},
+    {0x461dd8,0x4752b0},
+};
+}
+// mod003::fn_461390 (mod003 461390): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x461390,"mod003::fn_461390",0x27bdffc0u,kSites_461390)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x461390:break;
+    case 0x461420:goto L_461420;
+    case 0x461430:goto L_461430;
+    case 0x461454:goto L_461454;
+    case 0x4614a8:goto L_4614a8;
+    case 0x4614b8:goto L_4614b8;
+    case 0x461570:goto L_461570;
+    case 0x461594:goto L_461594;
+    case 0x461624:goto L_461624;
+    case 0x461634:goto L_461634;
+    case 0x46164c:goto L_46164c;
+    case 0x4616b0:goto L_4616b0;
+    case 0x4616c0:goto L_4616c0;
+    case 0x4616d8:goto L_4616d8;
+    case 0x461730:goto L_461730;
+    case 0x461740:goto L_461740;
+    case 0x461758:goto L_461758;
+    case 0x4617b8:goto L_4617b8;
+    case 0x4617c8:goto L_4617c8;
+    case 0x4617e0:goto L_4617e0;
+    case 0x461850:goto L_461850;
+    case 0x461860:goto L_461860;
+    case 0x461878:goto L_461878;
+    case 0x4618c0:goto L_4618c0;
+    case 0x461918:goto L_461918;
+    case 0x461944:goto L_461944;
+    case 0x461954:goto L_461954;
+    case 0x461b00:goto L_461b00;
+    case 0x461b84:goto L_461b84;
+    case 0x461c2c:goto L_461c2c;
+    case 0x461c3c:goto L_461c3c;
+    case 0x461c54:goto L_461c54;
+    case 0x461d18:goto L_461d18;
+    case 0x461d28:goto L_461d28;
+    case 0x461da8:goto L_461da8;
+    case 0x461dc8:goto L_461dc8;
+    case 0x461dd8:goto L_461dd8;
+    default:std::abort();
+    }
+    sp = sx32(u32(sp) - 0x40);
+    sd(u32(sp) + 0x20, ra);
+    call.save128(u32(sp) + 0x10, 17);
+    call.save128(u32(sp), 16);
+    a2 = lw(u32(a0) + 0xd4);
+    at = a2 < 6 ? 1 : 0;
+    s1 = a0;
+    if(at != 0){
+        a1 = 0x490000;
+        v1 = sx32(u32(a2) << 2);
+        a1 = 0x48dbc0;
+        v1 = sx32(u32(v1) + u32(a1));
+        v1 = lw(u32(v1));
+        { const uint32_t target = u32(v1); switch (target) { case 0x4613d0: goto L_4613d0; case 0x4613e0: goto L_4613e0; case 0x4614c8: goto L_4614c8; case 0x461930: goto L_461930; case 0x461968: goto L_461968; case 0x461dc0: goto L_461dc0; default: break; } bozo_call_indirect(rdram, ctx, rt, target); return; }
+    L_4613d0:;
+        v1 = sx32(u32(a2) + 1);
+        sw(u32(s1) + 0xd4, u32(v1));
+        goto L_461de0;
+    L_4613e0:;
+        v1 = lw(u32(s1) + 0x4c);
+        v1 = lbu(u32(v1) + 0x2b8);
+        if(v1 == 0) goto L_461de0;
+        v1 = lw(u32(s1) + 0x60);
+        v1 = lw(u32(v1) + 0x2090);
+        if(v1 != 0) goto L_461de0;
+        v1 = lw(u32(s1) + 0xe4);
+        if(v1 != 0) goto L_461de0;
+        a1 = lw(u32(s1) + 0x8c);
+        at = 0x360000;
+        if(a1 != 0){
+            a0 = lw(0x35e170);   // the display record
+            if(call.guest(0x2f1970,0x461420))return;
+        L_461420:;
+            at = 0x360000;
+            a0 = lw(0x35dda8);
+            a1 = lw(u32(s1) + 0x84);
+            if(call.guest(0x1205b0,0x461430))return;
+        L_461430:;
+            sw(u32(s1) + 0x84, 0);
+            sw(u32(s1) + 0x8c, 0);
+        }
+        s0 = sx32(u32(sp) + 0x3c);
+        sw(u32(s0), 0);
+        sw(u32(sp) + 0x38, 0);
+        a0 = lw(u32(s1) + 0x60);
+        a2 = lw(u32(s1) + 0xbc);
+        a1 = sx32(u32(sp) + 0x38);
+        if(call.guest(0x463aa0,0x461454))return;
+    L_461454:;
+        fu[1] = lwu(u32(s0));
+        v1 = lw(u32(s1) + 0x4c);
+        fu[0] = lwu(u32(sp) + 0x38);
+        a1 = 1;
+        v0 = 3;
+        a0 = s1;
+        sw(u32(v1) + 0x210, fu[0]);
+        sw(u32(v1) + 0x214, fu[1]);
+        sb(u32(v1) + 0x2b8, u32(a1));
+        sb(u32(v1) + 0x12c, u32(a1));
+        v1 = lw(u32(s1) + 0x4c);
+        sb(u32(v1) + 0xcb, u32(a1));
+        a1 = lw(u32(s1) + 0x60);
+        v1 = lw(u32(s1) + 0xbc);
+        sw(u32(a1) + 0x208c, u32(v1));
+        sw(u32(a1) + 0x2090, u32(v0));
+        sw(u32(a1) + 0x2094, 0);
+        v0 = lw(u32(s1) + 0xc8);
+        a1 = lw(u32(s1) + 0x88);
+        a2 = sx32(u32(v0) + 0x33);
+        if(call.guest(0x477470,0x4614a8))return;
+    L_4614a8:;
+        a1 = lw(u32(s1) + 0x88);
+        a0 = s1;
+        a2 = 0x3d;
+        if(call.guest(0x477460,0x4614b8))return;
+    L_4614b8:;
+        v1 = lw(u32(s1) + 0xd4);
+        v1 = sx32(u32(v1) + 1);
+        sw(u32(s1) + 0xd4, u32(v1));
+        goto L_461de0;
+    L_4614c8:;
+        v1 = lw(u32(s1) + 0x4c);
+        v1 = lbu(u32(v1) + 0x2b8);
+        if(v1 == 0) goto L_461de0;
+        a0 = lhu(u32(s1) + 0x124);
+        a1 = lw(u32(s1) + 0xbc);
+        v1 = a0 & 0x10;
+        s0 = a1;
+        if(v1 != 0){
+            at = s64(a1) < 2ll ? 1u : 0u;
+            s0 = sx32(u32(a1) - 1);
+            if(at == 0){
+                goto L_461538;
+            }
+            s0 = lw(u32(s1) + 0xc0);
+        }else{
+            v1 = a0 & 0x40;
+            if(v1 == 0) goto L_461538;
+            v1 = lw(u32(s1) + 0xc0);
+            at = s64(a1) < s64(v1) ? 1u : 0u;
+            s0 = sx32(u32(a1) + 1);
+            if(at != 0){
+                goto L_461538;
+            }
+            s0 = 1;
+        }
+    L_461538:;
+        if(s0 != a1){
+            if (!call.native(0x461540)) { sw(u32(s1) + 0xbc, u32(s0)); }
+            v0 = 0x3d4c0000;
+            a2 = lw(u32(s1) + 0x60);
+            v0 = 0x3d4ccccd;
+            v1 = 3;
+            a0 = s1;
+            fu[12] = u32(v0);
+            a1 = s0;
+            sw(u32(a2) + 0x208c, u32(s0));
+            sw(u32(a2) + 0x2090, u32(v1));
+            sw(u32(a2) + 0x2094, 0);
+            if(call.guest(0x4774e0,0x461570))return;
+        L_461570:;
+            v0 = lw(u32(s1) + 0xc4);
+            a0 = s1;
+            v0 = sx32(u32(s0) + u32(v0));
+            v0 = lbu(u32(v0) - 1);
+            sw(u32(s1) + 0xc8, u32(v0));
+            v0 = lw(u32(s1) + 0xc8);
+            a1 = lw(u32(s1) + 0x88);
+            a2 = sx32(u32(v0) + 0x33);
+            if(call.guest(0x477470,0x461594))return;
+        L_461594:;
+            sw(u32(s1) + 0xe0, 0);
+            goto L_461de0;
+        }
+        at = 0x360000;
+        v1 = lw(0x35e170);   // the display record
+        a1 = lhu(u32(s1) + 0x122);
+        a2 = lw(u32(v1) + 0x814);
+        v1 = lhu(u32(a2) + 0x14);
+        v1 = v1 ^ 0x75fa;
+        v1 = v1 & 0xffff;
+        v1 = a1 & v1;
+        if(v1 != 0){
+            v1 = lw(u32(s1) + 0xc8);
+            at = v1 < 0xa ? 1 : 0;
+            a0 = 0x490000;
+            if(at != 0){
+                v1 = sx32(u32(v1) << 2);
+                a0 = 0x48db90;
+                v1 = sx32(u32(v1) + u32(a0));
+                v1 = lw(u32(v1));
+                { const uint32_t target = u32(v1); switch (target) { case 0x4618d8: goto L_4618d8; case 0x461608: goto L_461608; case 0x4615f0: goto L_4615f0; case 0x461690: goto L_461690; case 0x461710: goto L_461710; case 0x461798: goto L_461798; case 0x461820: goto L_461820; default: break; } bozo_call_indirect(rdram, ctx, rt, target); return; }
+            L_4615f0:;
+                v1 = 1;
+                sw(u32(s1) + 0xe0, u32(v1));
+                v1 = 3;
+                sw(u32(s1) + 0xd4, u32(v1));
+                goto L_461de0;
+            L_461608:;
+                sw(u32(s1) + 0xd8, 0);
+                v0 = -4;
+                a0 = s1;
+                sw(u32(s1) + 0xd0, u32(v0));
+                a1 = 0;
+                a2 = 0;
+                if(call.guest(0x477470,0x461624))return;
+            L_461624:;
+                a0 = s1;
+                a1 = 0;
+                a2 = 0;
+                if(call.guest(0x477460,0x461634))return;
+            L_461634:;
+                v0 = 0x3e990000;
+                a0 = s1;
+                v0 = 0x3e99999a;
+                fu[12] = u32(v0);
+                a1 = 1;
+                if(call.guest(0x4774e0,0x46164c))return;
+            L_46164c:;
+                a3 = lw(u32(s1) + 0x60);
+                a2 = 2;
+                a0 = 4;
+                a1 = -2;
+                v1 = 1;
+                sw(u32(a3) + 0x2088, u32(a2));
+                sw(u32(a3) + 0x207c, 0);
+                sw(u32(a3) + 0x2090, u32(a0));
+                sw(u32(a3) + 0x2094, 0);
+                a0 = lw(u32(s1) + 0x5c);
+                sw(u32(a0) + 0x270, u32(a1));
+                a0 = lw(u32(s1) + 0x58);
+                sw(u32(a0) + 0xda0, u32(a1));
+                sw(u32(s1) + 0xe4, u32(a1));
+                sw(u32(s1) + 0xe0, u32(v1));
+                goto L_461de0;
+            L_461690:;
+                v0 = 4;
+                sw(u32(s1) + 0xd8, u32(v0));
+                a0 = s1;
+                v0 = -4;
+                a1 = 0;
+                sw(u32(s1) + 0xd0, u32(v0));
+                a2 = 0;
+                if(call.guest(0x477470,0x4616b0))return;
+            L_4616b0:;
+                a0 = s1;
+                a1 = 0;
+                a2 = 0;
+                if(call.guest(0x477460,0x4616c0))return;
+            L_4616c0:;
+                v0 = 0x3e990000;
+                a0 = s1;
+                v0 = 0x3e99999a;
+                fu[12] = u32(v0);
+                a1 = 1;
+                if(call.guest(0x4774e0,0x4616d8))return;
+            L_4616d8:;
+                a3 = lw(u32(s1) + 0x60);
+                a2 = 3;
+                a0 = 4;
+                a1 = -2;
+                v1 = 1;
+                sw(u32(a3) + 0x2088, u32(a2));
+                sw(u32(a3) + 0x207c, 0);
+                sw(u32(a3) + 0x2090, u32(a0));
+                sw(u32(a3) + 0x2094, 0);
+                a0 = lw(u32(s1) + 0x5c);
+                sw(u32(a0) + 0x270, u32(a1));
+                sw(u32(s1) + 0xe4, u32(a1));
+                sw(u32(s1) + 0xe0, u32(v1));
+                goto L_461de0;
+            L_461710:;
+                v0 = 5;
+                sw(u32(s1) + 0xd8, u32(v0));
+                a0 = s1;
+                v0 = -4;
+                a1 = 0;
+                sw(u32(s1) + 0xd0, u32(v0));
+                a2 = 0;
+                if(call.guest(0x477470,0x461730))return;
+            L_461730:;
+                a0 = s1;
+                a1 = 0;
+                a2 = 0;
+                if(call.guest(0x477460,0x461740))return;
+            L_461740:;
+                v0 = 0x3e990000;
+                a0 = s1;
+                v0 = 0x3e99999a;
+                fu[12] = u32(v0);
+                a1 = 1;
+                if(call.guest(0x4774e0,0x461758))return;
+            L_461758:;
+                a2 = lw(u32(s1) + 0x60);
+                a0 = 4;
+                a1 = -2;
+                v1 = 1;
+                sw(u32(a2) + 0x2088, u32(a0));
+                sw(u32(a2) + 0x207c, 0);
+                sw(u32(a2) + 0x2090, u32(a0));
+                sw(u32(a2) + 0x2094, 0);
+                a0 = lw(u32(s1) + 0x5c);
+                sw(u32(a0) + 0x270, u32(a1));
+                a0 = lw(u32(s1) + 0x58);
+                sw(u32(a0) + 0xda0, u32(a1));
+                sw(u32(s1) + 0xe4, u32(a1));
+                sw(u32(s1) + 0xe0, u32(v1));
+                goto L_461de0;
+            L_461798:;
+                v0 = 7;
+                sw(u32(s1) + 0xd8, u32(v0));
+                a0 = s1;
+                v0 = -4;
+                a1 = 0;
+                sw(u32(s1) + 0xd0, u32(v0));
+                a2 = 0;
+                if(call.guest(0x477470,0x4617b8))return;
+            L_4617b8:;
+                a0 = s1;
+                a1 = 0;
+                a2 = 0;
+                if(call.guest(0x477460,0x4617c8))return;
+            L_4617c8:;
+                v0 = 0x3e990000;
+                a0 = s1;
+                v0 = 0x3e99999a;
+                fu[12] = u32(v0);
+                a1 = 1;
+                if(call.guest(0x4774e0,0x4617e0))return;
+            L_4617e0:;
+                a3 = lw(u32(s1) + 0x60);
+                a2 = 6;
+                a0 = 4;
+                a1 = -2;
+                v1 = 1;
+                sw(u32(a3) + 0x2088, u32(a2));
+                sw(u32(a3) + 0x207c, 0);
+                sw(u32(a3) + 0x2090, u32(a0));
+                sw(u32(a3) + 0x2094, 0);
+                a0 = lw(u32(s1) + 0x5c);
+                sw(u32(a0) + 0x270, u32(a1));
+                a0 = lw(u32(s1) + 0x58);
+                sw(u32(a0) + 0xda0, u32(a1));
+                sw(u32(s1) + 0xe4, u32(a1));
+                sw(u32(s1) + 0xe0, u32(v1));
+                goto L_461de0;
+            L_461820:;
+                v0 = 8;
+                sw(u32(s1) + 0xd8, u32(v0));
+                v0 = -4;
+                sw(u32(s1) + 0xd0, u32(v0));
+                v0 = lbu(u32(s1) + 0x176);
+                {const bool c=v0 != 0; v0 = 2;
+                    if(!c){
+                        sw(u32(s1) + 0xcc, u32(v0));
+                    }
+                }
+                a0 = s1;
+                a1 = 0;
+                a2 = 0;
+                if(call.guest(0x477470,0x461850))return;
+            L_461850:;
+                a0 = s1;
+                a1 = 0;
+                a2 = 0;
+                if(call.guest(0x477460,0x461860))return;
+            L_461860:;
+                a1 = lw(u32(s1) + 0xcc);
+                v0 = 0x3e990000;
+                v0 = 0x3e99999a;
+                fu[12] = u32(v0);
+                a0 = s1;
+                if(call.guest(0x4774e0,0x461878))return;
+            L_461878:;
+                a3 = lbu(u32(s1) + 0x176);
+                a0 = 10;
+                t0 = lw(u32(s1) + 0x60);
+                v0 = 4;
+                v1 = -2;
+                a1 = 0;
+                a3 = 0 < a3 ? 1 : 0;
+                sw(u32(t0) + 0x2088, u32(a0));
+                a0 = a3 ^ 1;
+                a0 = a0 & 0xff;
+                sw(u32(t0) + 0x207c, u32(a0));
+                sw(u32(t0) + 0x2090, u32(v0));
+                sw(u32(t0) + 0x2094, 0);
+                v0 = lw(u32(s1) + 0x5c);
+                sw(u32(v0) + 0x270, u32(v1));
+                a0 = lw(u32(s1) + 0x58);
+                a2 = 0;
+                if(call.guest(0x4600c0,0x4618c0))return;
+            L_4618c0:;
+                a0 = -2;
+                v1 = 1;
+                sw(u32(s1) + 0xe4, u32(a0));
+                sw(u32(s1) + 0xe0, u32(v1));
+                goto L_461de0;
+            }
+        L_4618d8:;
+            if (!call.native(0x4618d8)) { v1 = 3; }
+            sw(u32(s1) + 0xe0, u32(v1));
+            goto L_461de0;
+        }
+        a0 = lhu(u32(a2) + 0x16);
+        v1 = lhu(u32(a2) + 0xe);
+        a0 = a0 ^ 0x5643;
+        v1 = v1 ^ 0x1806;
+        a0 = a0 & 0xffff;
+        v1 = v1 & 0xffff;
+        v1 = a0 | v1;
+        v1 = a1 & v1;
+        a0 = s1;
+        if(v1 == 0) goto L_461de0;
+        if(call.guest(0x478b50,0x461918))return;
+    L_461918:;
+        a0 = 2;
+        v1 = 5;
+        sw(u32(s1) + 0xe0, u32(a0));
+        sw(u32(s1) + 0xd4, u32(v1));
+        goto L_461de0;
+    L_461930:;
+        v0 = 0x3d4c0000;
+        v0 = 0x3d4ccccd;
+        fu[12] = u32(v0);
+        a1 = lw(u32(s1) + 0xb0);
+        if(call.guest(0x477480,0x461944))return;
+    L_461944:;
+        a1 = lw(u32(s1) + 0x88);
+        a0 = s1;
+        a2 = 0x3e;
+        if(call.guest(0x477460,0x461954))return;
+    L_461954:;
+        sb(u32(s1) + 0x179, 0);
+        v1 = lw(u32(s1) + 0xd4);
+        v1 = sx32(u32(v1) + 1);
+        sw(u32(s1) + 0xd4, u32(v1));
+        goto L_461de0;
+    L_461968:;
+        v1 = lw(u32(s1) + 0xe4);
+        if(v1 != 0) goto L_461de0;
+        v1 = lw(u32(s1) + 0x4c);
+        v1 = lbu(u32(v1) + 0x2b8);
+        if(v1 == 0) goto L_461de0;
+        v1 = lbu(u32(s1) + 0x179);
+        if(v1 != 0){
+            v1 = lhu(u32(s1) + 0x120);
+        }else{
+            v1 = lhu(u32(s1) + 0x124);
+        }
+        a1 = v1 & 0xffff;
+        v1 = lw(u32(s1) + 0xdc);
+        t2 = sx32(u32(v1) - 3);
+        if(s64(t2) <= 0){
+            t2 = 1;
+        }
+        a0 = lhu(u32(s1) + 0x124);
+        t1 = lw(u32(s1) + 0xac);
+        a3 = 0;
+        t0 = lw(u32(s1) + 0xb0);
+        v1 = a0 & 0x400;
+        a2 = 0;
+        if(v1 != 0){
+            at = s64(t1) < 2ll ? 1u : 0u;
+            if(at == 0){
+                a2 = -1;
+                goto L_461ad0;
+            }
+            t0 = 1;
+        }else{
+            v1 = a0 & 0x800;
+            at = s64(t1) < s64(t2) ? 1u : 0u;
+            if(v1 != 0){
+                if(at != 0){
+                    a2 = 1;
+                    goto L_461ad0;
+                }
+                t0 = 4;
+                goto L_461ad0;
+            }
+            v1 = 1;
+            {const bool c=t0 != v1; v1 = a0 & 0x40;
+                if(!c){
+                    if(v1 != 0){
+                        t0 = sx32(u32(t0) + 1);
+                        goto L_461ad0;
+                    }
+                    at = s64(t1) < 2ll ? 1u : 0u;
+                    v1 = a1 & 0xffff;
+                    if(at != 0) goto L_461ad0;
+                    v1 = v1 & 0x10;
+                    if(v1 == 0) goto L_461ad0;
+                    t1 = sx32(u32(t1) - 1);
+                    a3 = -1;
+                    goto L_461ad0;
+                }
+            }
+            v1 = 4;
+            {const bool c=t0 != v1; v1 = a0 & 0x10;
+                if(!c){
+                    if(v1 != 0){
+                        t0 = sx32(u32(t0) - 1);
+                        goto L_461ad0;
+                    }
+                    at = s64(t1) < s64(t2) ? 1u : 0u;
+                    v1 = a1 & 0xffff;
+                    if(at == 0) goto L_461ad0;
+                    v1 = v1 & 0x40;
+                    if(v1 == 0) goto L_461ad0;
+                    t1 = sx32(u32(t1) + 1);
+                    a3 = 1;
+                    goto L_461ad0;
+                }
+            }
+            v1 = a0 & 0x10;
+            if(v1 != 0){
+                t0 = sx32(u32(t0) - 1);
+                goto L_461ad0;
+            }
+            v1 = a0 & 0x40;
+            if(v1 == 0) goto L_461ad0;
+            t0 = sx32(u32(t0) + 1);
+        }
+    L_461ad0:;
+        v1 = 0 < a3 ? 1 : 0;
+        sb(u32(s1) + 0x179, u32(v1));
+        a1 = lw(u32(s1) + 0xb0);
+        if(t0 != a1){
+            sw(u32(s1) + 0xb0, u32(t0));
+            v0 = 0x3d4c0000;
+            a1 = lw(u32(s1) + 0xb0);
+            v0 = 0x3d4ccccd;
+            fu[12] = u32(v0);
+            a0 = s1;
+            if(call.guest(0x477480,0x461b00))return;
+        L_461b00:;
+            sw(u32(s1) + 0xe0, 0);
+            goto L_461de0;
+        }
+        if(a3 != 0){
+            sw(u32(s1) + 0xac, u32(t1));
+            if(s64(a3) < 0){
+                v1 = -3;
+                sw(u32(s1) + 0xe4, u32(v1));
+            }else{
+                v1 = -4;
+                sw(u32(s1) + 0xe4, u32(v1));
+            }
+            sw(u32(s1) + 0xe0, 0);
+            goto L_461de0;
+        }
+        if(a2 != 0){
+            if(s64(a2) < 0){
+                t1 = sx32(u32(t1) - 4);
+                if(s64(t1) > 0) goto L_461b78;
+                t1 = 1;
+            }else{
+                t1 = sx32(u32(t1) + 4);
+                at = s64(t2) < s64(t1) ? 1u : 0u;
+                if(at == 0) goto L_461b78;
+                t1 = t2;
+            }
+        L_461b78:;
+            sw(u32(s1) + 0xac, u32(t1));
+            a0 = s1;
+            if(call.guest(0x477200,0x461b84))return;
+        L_461b84:;
+            sw(u32(s1) + 0xe0, 0);
+            goto L_461de0;
+        }
+        at = 0x360000;
+        a0 = lw(0x35e170);   // the display record
+        v1 = lhu(u32(s1) + 0x122);
+        a0 = lw(u32(a0) + 0x814);
+        a0 = lhu(u32(a0) + 0x14);
+        a0 = a0 ^ 0x75fa;
+        a0 = a0 & 0xffff;
+        v1 = v1 & a0;
+        if(v1 != 0){
+            v1 = lw(u32(s1) + 0xac);
+            v1 = sx32(u32(v1) - 2);
+            v1 = sx32(u32(v1) + u32(a1));
+            sw(u32(s1) + 0xb4, u32(v1));
+            a1 = lw(u32(s1) + 0xb4);
+            v1 = lw(u32(s1) + 0x20);
+            a0 = sx32(u32(a1) << 2);
+            a0 = sx32(u32(a0) + u32(a1));
+            a0 = sx32(u32(a0) << 6);
+            v1 = sx32(u32(v1) + u32(a0));
+            a0 = lh(u32(v1));
+            v1 = lw(u32(v1) + 0x1c);
+            a0 = a0 ^ 0x3f97;
+            v1 = v1 & 0x7fff;
+            v1 = v1 ^ 0x3b9a;
+            v1 = a0 ^ v1;
+            if(v1 == 0) goto L_461d68;
+            a0 = lw(u32(s1) + 0xc8);
+            v1 = 7;
+            {const bool c=a0 != v1; v1 = 6; if(c){goto L_461c98;}}
+            v0 = -4;
+            sw(u32(s1) + 0xd8, u32(v1));
+            a0 = s1;
+            sw(u32(s1) + 0xd0, u32(v0));
+            a1 = 0;
+            a2 = 0;
+            if(call.guest(0x477470,0x461c2c))return;
+        L_461c2c:;
+            a0 = s1;
+            a1 = 0;
+            a2 = 0;
+            if(call.guest(0x477460,0x461c3c))return;
+        L_461c3c:;
+            v0 = 0x3e990000;
+            a0 = s1;
+            v0 = 0x3e99999a;
+            fu[12] = u32(v0);
+            a1 = 1;
+            if(call.guest(0x4774e0,0x461c54))return;
+        L_461c54:;
+            a3 = lw(u32(s1) + 0x60);
+            a2 = 5;
+            a0 = 4;
+            a1 = -2;
+            v1 = 1;
+            sw(u32(a3) + 0x2088, u32(a2));
+            sw(u32(a3) + 0x207c, 0);
+            sw(u32(a3) + 0x2090, u32(a0));
+            sw(u32(a3) + 0x2094, 0);
+            a0 = lw(u32(s1) + 0x5c);
+            sw(u32(a0) + 0x270, u32(a1));
+            a0 = lw(u32(s1) + 0x58);
+            sw(u32(a0) + 0xda0, u32(a1));
+            sw(u32(s1) + 0xe4, u32(a1));
+            sw(u32(s1) + 0xe0, u32(v1));
+            goto L_461de0;
+        L_461c98:;
+            v1 = 4;
+            {const bool c=a0 == v1; v1 = 3;
+                if(!c){
+                    if(a0 != v1){
+                        v1 = 2;
+                        if(a0 != v1){
+                            goto L_461d00;
+                        }
+                        v1 = 1;
+                        sw(u32(s1) + 0xd8, u32(v1));
+                        v1 = -4;
+                        sw(u32(s1) + 0xd0, u32(v1));
+                        goto L_461d00;
+                    }
+                    v1 = 2;
+                    sw(u32(s1) + 0xd8, u32(v1));
+                    v1 = -4;
+                    sw(u32(s1) + 0xd0, u32(v1));
+                }else{
+                    v1 = 3;
+                    sw(u32(s1) + 0xd8, u32(v1));
+                    v1 = -4;
+                    sw(u32(s1) + 0xd0, u32(v1));
+                }
+            }
+        L_461d00:;
+            v1 = lw(u32(s1) + 0xd0);
+            a0 = s1;
+            if(s64(v1) >= 0) goto L_461de0;
+            a1 = 0;
+            a2 = 0;
+            if(call.guest(0x477470,0x461d18))return;
+        L_461d18:;
+            a0 = s1;
+            a1 = 0;
+            a2 = 0;
+            if(call.guest(0x477460,0x461d28))return;
+        L_461d28:;
+            a2 = lw(u32(s1) + 0x60);
+            a0 = 2;
+            a1 = -2;
+            v1 = 1;
+            sw(u32(a2) + 0x2090, u32(a0));
+            sw(u32(a2) + 0x2094, 0);
+            a0 = lw(u32(s1) + 0x5c);
+            sw(u32(a0) + 0x270, u32(a1));
+            a0 = lw(u32(s1) + 0x58);
+            sw(u32(a0) + 0xda0, u32(a1));
+            sw(u32(s1) + 0xe4, u32(a1));
+            a0 = lw(u32(s1) + 0x4c);
+            sb(u32(a0) + 0xcb, 0);
+            sw(u32(s1) + 0xe0, u32(v1));
+            goto L_461de0;
+        }
+    L_461d68:;
+        at = 0x360000;
+        a0 = lw(0x35e170);   // the display record
+        v1 = lhu(u32(s1) + 0x122);
+        a0 = lw(u32(a0) + 0x814);
+        a0 = lhu(u32(a0) + 0x16);
+        a0 = a0 ^ 0x5643;
+        a0 = a0 & 0xffff;
+        v1 = v1 & a0;
+        if(v1 == 0) goto L_461de0;
+        a1 = lw(u32(s1) + 0xbc);
+        v0 = 0x3d4c0000;
+        v0 = 0x3d4ccccd;
+        fu[12] = u32(v0);
+        a0 = s1;
+        if(call.guest(0x4774e0,0x461da8))return;
+    L_461da8:;
+        a0 = 2;
+        v1 = 1;
+        sw(u32(s1) + 0xe0, u32(a0));
+        sw(u32(s1) + 0xd4, u32(v1));
+        goto L_461de0;
+    L_461dc0:;
+        if(call.guest(0x478b20,0x461dc8))return;
+    L_461dc8:;
+        a0 = s1;
+        if(v0 == 0) goto L_461de0;
+        if(call.guest(0x4752b0,0x461dd8))return;
+    L_461dd8:;
+        v1 = -2;
+        sw(u32(s1) + 0xd0, u32(v1));
+    }
+L_461de0:;
+    ra = ld(u32(sp) + 0x20);
+    call.load128(u32(sp) + 0x10, 17);
+    call.load128(u32(sp), 16);
+    sp = sx32(u32(sp) + 0x40);
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_461f60[]={
+    {0x461fc4,0x100ab0},
+    {0x461fd4,0x45e440},
+    {0x461ff8,0},
+    {0x462050,0},
+    {0x46205c,0x478580},
+    {0x462064,0x477670},
+    {0x462084,0x100ab0},
+    {0x462094,0x3b0320,true},
+    {0x4620c0,0x3b0190,true},
+    {0x4620cc,0x3b0180},
+    {0x4620fc,0x2f1440},
+    {0x46211c,0x2f1b30},
+    {0x462128,0x100ab0},
+    {0x462138,0x2ef310},
+    {0x462168,0x45e740},
+    {0x462178,0x2f1b30},
+    {0x462184,0x100ab0},
+    {0x462198,0x2c00d0},
+    {0x4621a0,0x2ef310},
+    {0x462200,0x2f33d0},
+    {0x462218,0x2ec320},
+    {0x46222c,0x2e9520},
+    {0x462258,0x2f0d60},
+    {0x462264,0x2e9520},
+    {0x462290,0x2f0d60},
+    {0x4622a0,0x463740},
+    {0x4622bc,0x2f1b30},
+    {0x4622c8,0x100ab0},
+    {0x4622d8,0x3b0320,true},
+    {0x4622e0,0x30c4d0},
+    {0x462318,0x462fb0,true},
+    {0x462338,0x144f10},
+    {0x462340,0x462f60,true},
+    {0x462360,0x144f10},
+    {0x462380,0x144f10},
+    {0x462388,0x462f60,true},
+    {0x462390,0x4538c0,true},
+    {0x462398,0x4538c0,true},
+    {0x4623a0,0x462f60,true},
+    {0x4623a8,0x3b0220,true},
+    {0x4623b8,0x460460},
+    {0x4623d4,0x2f1b30},
+    {0x4623e8,0x100ab0},
+    {0x4623fc,0x2c00d0},
+    {0x462404,0x2ef310},
+    {0x46243c,0x30c4d0},
+    {0x462478,0x2f33d0},
+    {0x462490,0x2ec320},
+    {0x4624a4,0x2f33d0},
+    {0x4624c8,0x4796e0},
+    {0x4624e4,0x2f1b30},
+    {0x4624f8,0},
+    {0x462504,0x100ab0},
+    {0x462514,0x3b0320,true},
+    {0x46251c,0x30c4d0},
+    {0x462554,0x462f20,true},
+    {0x46255c,0x462f20,true},
+    {0x462564,0x462f60,true},
+    {0x46256c,0x462f60,true},
+    {0x462574,0x47a260,true},
+    {0x46257c,0x462ec0,true},
+    {0x46259c,0x144f10},
+    {0x4625a4,0x3b0220,true},
+    {0x4625ac,0x4538c0,true},
+    {0x4625b4,0x4538c0,true},
+    {0x4625bc,0x4538c0,true},
+    {0x4625c4,0x4538c0,true},
+    {0x4625e4,0x144f10},
+    {0x4625f8,0x45f800},
+    {0x462614,0x2f1b30},
+    {0x462634,0x100ab0},
+    {0x462644,0x3b0320,true},
+    {0x46264c,0x30c4d0},
+    {0x462684,0x462e30,true},
+    {0x46268c,0x462db0,true},
+    {0x4626ac,0x144f10},
+    {0x4626f0,0x4600c0},
+    {0x46271c,0x4791f0,true},
+    {0x462730,0x479530,true},
+    {0x462748,0},
+    {0x46275c,0x45edd0},
+    {0x4627c8,0x4600c0},
+    {0x462800,0x4600c0},
+    {0x462840,0x4600c0},
+    {0x4628a0,0x464240},
+    {0x4628bc,0x2f1b30},
+    {0x4628ec,0x463aa0},
+    {0x462918,0x478bb0},
+};
+}
+// mod003::fn_461f60 (mod003 461f60): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x461f60,"mod003::fn_461f60",0x27bdff80u,kSites_461f60)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x461f60:break;
+    case 0x461fc4:goto L_461fc4;
+    case 0x461fd4:goto L_461fd4;
+    case 0x461ff8:goto L_461ff8;
+    case 0x462050:goto L_462050;
+    case 0x46205c:goto L_46205c;
+    case 0x462064:goto L_462064;
+    case 0x462084:goto L_462084;
+    case 0x462094:goto L_462094;
+    case 0x4620c0:goto L_4620c0;
+    case 0x4620cc:goto L_4620cc;
+    case 0x4620fc:goto L_4620fc;
+    case 0x46211c:goto L_46211c;
+    case 0x462128:goto L_462128;
+    case 0x462138:goto L_462138;
+    case 0x462168:goto L_462168;
+    case 0x462178:goto L_462178;
+    case 0x462184:goto L_462184;
+    case 0x462198:goto L_462198;
+    case 0x4621a0:goto L_4621a0;
+    case 0x462200:goto L_462200;
+    case 0x462218:goto L_462218;
+    case 0x46222c:goto L_46222c;
+    case 0x462258:goto L_462258;
+    case 0x462264:goto L_462264;
+    case 0x462290:goto L_462290;
+    case 0x4622a0:goto L_4622a0;
+    case 0x4622bc:goto L_4622bc;
+    case 0x4622c8:goto L_4622c8;
+    case 0x4622d8:goto L_4622d8;
+    case 0x4622e0:goto L_4622e0;
+    case 0x462318:goto L_462318;
+    case 0x462338:goto L_462338;
+    case 0x462340:goto L_462340;
+    case 0x462360:goto L_462360;
+    case 0x462380:goto L_462380;
+    case 0x462388:goto L_462388;
+    case 0x462390:goto L_462390;
+    case 0x462398:goto L_462398;
+    case 0x4623a0:goto L_4623a0;
+    case 0x4623a8:goto L_4623a8;
+    case 0x4623b8:goto L_4623b8;
+    case 0x4623d4:goto L_4623d4;
+    case 0x4623e8:goto L_4623e8;
+    case 0x4623fc:goto L_4623fc;
+    case 0x462404:goto L_462404;
+    case 0x46243c:goto L_46243c;
+    case 0x462478:goto L_462478;
+    case 0x462490:goto L_462490;
+    case 0x4624a4:goto L_4624a4;
+    case 0x4624c8:goto L_4624c8;
+    case 0x4624e4:goto L_4624e4;
+    case 0x4624f8:goto L_4624f8;
+    case 0x462504:goto L_462504;
+    case 0x462514:goto L_462514;
+    case 0x46251c:goto L_46251c;
+    case 0x462554:goto L_462554;
+    case 0x46255c:goto L_46255c;
+    case 0x462564:goto L_462564;
+    case 0x46256c:goto L_46256c;
+    case 0x462574:goto L_462574;
+    case 0x46257c:goto L_46257c;
+    case 0x46259c:goto L_46259c;
+    case 0x4625a4:goto L_4625a4;
+    case 0x4625ac:goto L_4625ac;
+    case 0x4625b4:goto L_4625b4;
+    case 0x4625bc:goto L_4625bc;
+    case 0x4625c4:goto L_4625c4;
+    case 0x4625e4:goto L_4625e4;
+    case 0x4625f8:goto L_4625f8;
+    case 0x462614:goto L_462614;
+    case 0x462634:goto L_462634;
+    case 0x462644:goto L_462644;
+    case 0x46264c:goto L_46264c;
+    case 0x462684:goto L_462684;
+    case 0x46268c:goto L_46268c;
+    case 0x4626ac:goto L_4626ac;
+    case 0x4626f0:goto L_4626f0;
+    case 0x46271c:goto L_46271c;
+    case 0x462730:goto L_462730;
+    case 0x462748:goto L_462748;
+    case 0x46275c:goto L_46275c;
+    case 0x4627c8:goto L_4627c8;
+    case 0x462800:goto L_462800;
+    case 0x462840:goto L_462840;
+    case 0x4628a0:goto L_4628a0;
+    case 0x4628bc:goto L_4628bc;
+    case 0x4628ec:goto L_4628ec;
+    case 0x462918:goto L_462918;
+    default:std::abort();
+    }
+    sp = sx32(u32(sp) - 0x80);
+    v1 = 3;
+    sd(u32(sp) + 0x60, ra);
+    call.save128(u32(sp) + 0x50, 21);
+    call.save128(u32(sp) + 0x40, 20);
+    call.save128(u32(sp) + 0x30, 19);
+    call.save128(u32(sp) + 0x20, 18);
+    call.save128(u32(sp) + 0x10, 17);
+    call.save128(u32(sp), 16);
+    a1 = lw(u32(a0) + 0xd4);
+    s0 = a0;
+    if(a1 != v1){
+        v1 = 2;
+        a0 = 1;
+        if(a1 != v1){
+            if(a1 != a0){
+                if(a1 != 0){
+                    goto L_462918;
+                }
+                a0 = 0x44;
+                a1 = 0;
+                if(call.guest(0x100ab0,0x461fc4))return;   // operator new
+            L_461fc4:;
+                a0 = v0;
+                if(v0 != 0){
+                    a1 = s0;
+                    if(call.guest(0x45e440,0x461fd4))return;
+                L_461fd4:;
+                }
+                sw(u32(s0) + 0x48, u32(v0));
+                at = 0x360000;
+                a1 = lw(u32(s0) + 0x48);
+                a0 = lw(0x35dde8);   // the scene table
+                t9 = lw(u32(a0) + 0x10);
+                t9 = lw(u32(t9) + 0x24);
+                a2 = -1;
+                if(call.guest(u32(t9),0x461ff8))return;
+            L_461ff8:;
+                v1 = lw(u32(s0) + 0xd4);
+                v1 = sx32(u32(v1) + 1);
+                sw(u32(s0) + 0xd4, u32(v1));
+                goto L_462918;
+            }
+            v1 = lbu(u32(s0) + 0x173);
+            if(v1 == 0) goto L_462918;
+            v1 = lw(u32(s0) + 0x48);
+            sb(u32(v1) + 0x41, u32(a0));
+            v1 = lw(u32(s0) + 0xd4);
+            v1 = sx32(u32(v1) + 1);
+            sw(u32(s0) + 0xd4, u32(v1));
+            goto L_462918;
+        }
+        a0 = lw(u32(s0) + 0x48);
+        v1 = lw(u32(a0) + 0x3c);
+        if(v1 != 0) goto L_462918;
+        t9 = lw(u32(a0));
+        t9 = lw(u32(t9) + 0x10);
+        if(call.guest(u32(t9),0x462050))return;
+    L_462050:;
+        a0 = s0;
+        sw(u32(s0) + 0x48, 0);
+        if(call.guest(0x478580,0x46205c))return;
+    L_46205c:;
+        a0 = s0;
+        if(call.guest(0x477670,0x462064))return;
+    L_462064:;
+        v1 = lw(u32(s0) + 0xd4);
+        v1 = sx32(u32(v1) + 1);
+        sw(u32(s0) + 0xd4, u32(v1));
+    }else{
+        a0 = 0x2c0;
+        a1 = 0;
+        if(call.guest(0x100ab0,0x462084))return;   // operator new
+    L_462084:;
+        s1 = v0;
+        if(v0 != 0){
+            a0 = s1;
+            if(call.direct(0x3b0320,0x462094))return;
+        L_462094:;
+            v0 = 0x160000;
+            v1 = 0x160000;
+            v0 = 0x1675b0;
+            v1 = 0x1675cc;
+            sw(u32(s1) + 0x10, u32(v0));
+            a0 = sx32(u32(s1) + 0xf0);
+            v0 = 0x160000;
+            sw(u32(s1) + 0x20, u32(v1));
+            v0 = 0x167648;
+            sw(u32(s1) + 0xb0, u32(v0));
+            if(call.direct(0x3b0190,0x4620c0))return;
+        L_4620c0:;
+            a0 = sx32(u32(s1) + 0x20);
+            a1 = 0x6ff2;
+            if(call.guest(0x3b0180,0x4620cc))return;
+        L_4620cc:;
+        }
+        sw(u32(s0) + 0x4c, u32(s1));
+        a0 = lw(u32(s0) + 0x4c);
+        v1 = 0xffffffffc0800000ull;
+        v0 = 0x43200000;
+        a1 = 1;
+        fu[12] = u32(v1);
+        a2 = 0;
+        fu[13] = u32(v0);
+        fu[14] = 0;
+        a3 = 0;
+        if(call.guest(0x2f1440,0x4620fc))return;
+    L_4620fc:;
+        a1 = lw(u32(s0) + 0x4c);
+        if(a1 != 0){
+            a1 = sx32(u32(a1) + 0x20);
+        }
+        at = 0x360000;
+        a0 = lw(0x35e170);   // the display record
+        if(call.guest(0x2f1b30,0x46211c))return;
+    L_46211c:;
+        a0 = 0xd0;
+        a1 = 0;
+        if(call.guest(0x100ab0,0x462128))return;   // operator new
+    L_462128:;
+        s1 = v0;
+        if(v0 != 0){
+            a0 = s1;
+            if(call.guest(0x2ef310,0x462138))return;
+        L_462138:;
+            v1 = 0x160000;
+            v0 = 0x160000;
+            v1 = 0x1672d0;
+            v0 = 0x16734c;
+            sw(u32(s1), u32(v1));
+            sw(u32(s1) + 0x90, u32(v0));
+            sw(u32(s1) + 0xb4, 0);
+        }
+        sw(u32(s0) + 0x50, u32(s1));
+        a0 = lw(u32(s0) + 0x50);
+        a1 = s0;
+        if(call.guest(0x45e740,0x462168))return;
+    L_462168:;
+        at = 0x360000;
+        a0 = lw(0x35e170);   // the display record
+        a1 = lw(u32(s0) + 0x50);
+        if(call.guest(0x2f1b30,0x462178))return;
+    L_462178:;
+        a0 = 0x420;
+        a1 = 0;
+        if(call.guest(0x100ab0,0x462184))return;   // operator new
+    L_462184:;
+        s3 = v0;
+        if(v0 != 0){
+            a0 = s3;
+            s1 = s3;
+            if(call.guest(0x2c00d0,0x462198))return;
+        L_462198:;
+            a0 = sx32(u32(s3) + 0x20);
+            if(call.guest(0x2ef310,0x4621a0))return;
+        L_4621a0:;
+            v1 = 0x160000;
+            v0 = 0x160000;
+            v1 = 0x15a230;
+            a0 = 0x160000;
+            sw(u32(s1) + 0x10, u32(v1));
+            v0 = 0x15a24c;
+            v1 = 0x160000;
+            sw(u32(s1) + 0x20, u32(v0));
+            v1 = 0x15a2c8;
+            v0 = 0x6ff0;
+            sw(u32(s1) + 0xb0, u32(v1));
+            a0 = 0x167670;
+            sw(u32(s1) + 0xd0, 0);
+            v1 = 0x160000;
+            sh(u32(s1) + 0x8c, u32(v0));
+            v1 = 0x16768c;
+            v0 = 0x160000;
+            sw(u32(s3) + 0x10, u32(a0));
+            s2 = sx32(u32(s3) + 0xf4);
+            v0 = 0x167708;
+            sw(u32(s3) + 0x20, u32(v1));
+            a0 = s2;
+            sw(u32(s3) + 0xb0, u32(v0));
+            if(call.guest(0x2f33d0,0x462200))return;
+        L_462200:;
+            v0 = 0x160000;
+            a0 = sx32(u32(s2) + 0x50);
+            v0 = 0x15a200;
+            sw(u32(s2), u32(v0));
+            sw(u32(s2) + 0x40, 0);
+            if(call.guest(0x2ec320,0x462218))return;
+        L_462218:;
+            v0 = 6;
+            s1 = sx32(u32(s3) + 0x1c4);
+            sb(u32(s2) + 0x38, u32(v0));
+            a0 = s1;
+            if(call.guest(0x2e9520,0x46222c))return;
+        L_46222c:;
+            v1 = 0x160000;
+            v0 = 3;
+            fu[12] = 0;
+            v1 = 0x15a450;
+            sw(u32(s1), u32(v1));
+            a0 = s1;
+            sb(u32(s1) + 0x38, u32(v0));
+            fu[13] = fu[12];
+            fu[14] = fu[12];
+            fu[15] = fu[12];
+            if(call.guest(0x2f0d60,0x462258))return;
+        L_462258:;
+            s1 = sx32(u32(s3) + 0x2e0);
+            a0 = s1;
+            if(call.guest(0x2e9520,0x462264))return;
+        L_462264:;
+            v1 = 0x160000;
+            v0 = 3;
+            fu[12] = 0;
+            v1 = 0x15a450;
+            sw(u32(s1), u32(v1));
+            a0 = s1;
+            sb(u32(s1) + 0x38, u32(v0));
+            fu[13] = fu[12];
+            fu[14] = fu[12];
+            fu[15] = fu[12];
+            if(call.guest(0x2f0d60,0x462290))return;
+        }
+    L_462290:;
+        sw(u32(s0) + 0x54, u32(s3));
+        a0 = lw(u32(s0) + 0x54);
+        a1 = s0;
+        if(call.guest(0x463740,0x4622a0))return;
+    L_4622a0:;
+        a1 = lw(u32(s0) + 0x54);
+        if(a1 != 0){
+            a1 = sx32(u32(a1) + 0x20);
+        }
+        at = 0x360000;
+        a0 = lw(0x35e170);   // the display record
+        if(call.guest(0x2f1b30,0x4622bc))return;
+    L_4622bc:;
+        a0 = 0xdb0;
+        a1 = 0;
+        if(call.guest(0x100ab0,0x4622c8))return;   // operator new
+    L_4622c8:;
+        s1 = v0;
+        if(v0 != 0){
+            a0 = s1;
+            if(call.direct(0x3b0320,0x4622d8))return;
+        L_4622d8:;
+            a0 = sx32(u32(s1) + 0xf0);
+            if(call.guest(0x30c4d0,0x4622e0))return;
+        L_4622e0:;
+            v1 = 0x160000;
+            v0 = 0x160000;
+            v1 = 0x167470;
+            v0 = 0x16748c;
+            sw(u32(s1) + 0x10, u32(v1));
+            a0 = sx32(u32(s1) + 0x134);
+            v1 = 0x160000;
+            sw(u32(s1) + 0x20, u32(v0));
+            v1 = 0x167508;
+            v0 = 0x160000;
+            v0 = 0x16752c;
+            sw(u32(s1) + 0xb0, u32(v1));
+            sw(u32(s1) + 0x128, u32(v0));
+            if(call.direct(0x462fb0,0x462318))return;
+        L_462318:;
+            a1 = 0x460000;
+            a2 = 0x460000;
+            a0 = sx32(u32(s1) + 0x194);
+            a1 = 0x462fb0;
+            a2 = 0x460050;
+            a3 = 0x60;
+            t0 = 2;
+            if(call.guest(0x144f10,0x462338))return;
+        L_462338:;
+            a0 = sx32(u32(s1) + 0x254);
+            if(call.direct(0x462f60,0x462340))return;
+        L_462340:;
+            a1 = 0x3b0000;
+            a2 = 0x2f0000;
+            a0 = sx32(u32(s1) + 0x324);
+            a1 = 0x3b0220;
+            a2 = 0x2f0de0;
+            a3 = 0x11c;
+            t0 = 2;
+            if(call.guest(0x144f10,0x462360))return;
+        L_462360:;
+            a1 = 0x450000;
+            a2 = 0x450000;
+            a0 = sx32(u32(s1) + 0x55c);
+            a1 = 0x4538c0;
+            a2 = 0x4537e0;
+            a3 = 0x118;
+            t0 = 3;
+            if(call.guest(0x144f10,0x462380))return;
+        L_462380:;
+            a0 = sx32(u32(s1) + 0x8a4);
+            if(call.direct(0x462f60,0x462388))return;
+        L_462388:;
+            a0 = sx32(u32(s1) + 0x974);
+            if(call.direct(0x4538c0,0x462390))return;
+        L_462390:;
+            a0 = sx32(u32(s1) + 0xa8c);
+            if(call.direct(0x4538c0,0x462398))return;
+        L_462398:;
+            a0 = sx32(u32(s1) + 0xba4);
+            if(call.direct(0x462f60,0x4623a0))return;
+        L_4623a0:;
+            a0 = sx32(u32(s1) + 0xc74);
+            if(call.direct(0x3b0220,0x4623a8))return;
+        }
+    L_4623a8:;
+        sw(u32(s0) + 0x58, u32(s1));
+        a0 = lw(u32(s0) + 0x58);
+        a1 = s0;
+        if(call.guest(0x460460,0x4623b8))return;
+    L_4623b8:;
+        a1 = lw(u32(s0) + 0x58);
+        if(a1 != 0){
+            a1 = sx32(u32(a1) + 0x20);
+        }
+        at = 0x360000;
+        a0 = lw(0x35e170);   // the display record
+        if(call.guest(0x2f1b30,0x4623d4))return;
+    L_4623d4:;
+        v0 = lw(u32(s0) + 0x58);
+        a0 = 0x280;
+        a1 = 0;
+        sb(u32(v0) + 0xcb, 0);
+        if(call.guest(0x100ab0,0x4623e8))return;   // operator new
+    L_4623e8:;
+        s3 = v0;
+        if(v0 != 0){
+            a0 = s3;
+            s1 = s3;
+            if(call.guest(0x2c00d0,0x4623fc))return;
+        L_4623fc:;
+            a0 = sx32(u32(s3) + 0x20);
+            if(call.guest(0x2ef310,0x462404))return;
+        L_462404:;
+            v1 = 0x160000;
+            v0 = 0x160000;
+            v1 = 0x15a230;
+            v0 = 0x15a24c;
+            sw(u32(s1) + 0x10, u32(v1));
+            a0 = sx32(u32(s3) + 0xf0);
+            v1 = 0x160000;
+            sw(u32(s1) + 0x20, u32(v0));
+            v1 = 0x15a2c8;
+            v0 = 0x6ff0;
+            sw(u32(s1) + 0xb0, u32(v1));
+            sw(u32(s1) + 0xd0, 0);
+            sh(u32(s1) + 0x8c, u32(v0));
+            if(call.guest(0x30c4d0,0x46243c))return;
+        L_46243c:;
+            v1 = 0x170000;
+            v0 = 0x170000;
+            v1 = 0x1682f0;
+            s2 = sx32(u32(s3) + 0x130);
+            sw(u32(s3) + 0x10, u32(v1));
+            v0 = 0x16830c;
+            v1 = 0x170000;
+            sw(u32(s3) + 0x20, u32(v0));
+            v1 = 0x168388;
+            v0 = 0x170000;
+            v0 = 0x1683ac;
+            sw(u32(s3) + 0xb0, u32(v1));
+            sw(u32(s3) + 0x128, u32(v0));
+            a0 = s2;
+            if(call.guest(0x2f33d0,0x462478))return;
+        L_462478:;
+            v0 = 0x160000;
+            a0 = sx32(u32(s2) + 0x50);
+            v0 = 0x15aa20;
+            sw(u32(s2), u32(v0));
+            sw(u32(s2) + 0x40, 0);
+            if(call.guest(0x2ec320,0x462490))return;
+        L_462490:;
+            v0 = 14;
+            s1 = sx32(u32(s3) + 0x1fc);
+            sb(u32(s2) + 0x38, u32(v0));
+            a0 = s1;
+            if(call.guest(0x2f33d0,0x4624a4))return;
+        L_4624a4:;
+            v0 = 0x170000;
+            v0 = 0x1683e0;
+            sw(u32(s1), u32(v0));
+            sw(u32(s1) + 0x40, 0);
+        }
+        sw(u32(s0) + 0x5c, u32(s3));
+        a0 = lw(u32(s0) + 0x5c);
+        a1 = s0;
+        if(call.guest(0x4796e0,0x4624c8))return;
+    L_4624c8:;
+        a1 = lw(u32(s0) + 0x5c);
+        if(a1 != 0){
+            a1 = sx32(u32(a1) + 0x20);
+        }
+        at = 0x360000;
+        a0 = lw(0x35e170);   // the display record
+        if(call.guest(0x2f1b30,0x4624e4))return;
+    L_4624e4:;
+        v0 = lw(u32(s0) + 0x5c);
+        s1 = 0;
+        s2 = s0;
+        sb(u32(v0) + 0xcb, 0);
+        for(;;){
+        L_4624f8:;
+            a0 = 0x12a0;
+            a1 = 0;
+            if(call.guest(0x100ab0,0x462504))return;   // operator new
+        L_462504:;
+            s3 = v0;
+            if(v0 != 0){
+                a0 = s3;
+                if(call.direct(0x3b0320,0x462514))return;
+            L_462514:;
+                a0 = sx32(u32(s3) + 0xf0);
+                if(call.guest(0x30c4d0,0x46251c))return;
+            L_46251c:;
+                v1 = 0x160000;
+                v0 = 0x160000;
+                v1 = 0x167380;
+                v0 = 0x16739c;
+                sw(u32(s3) + 0x10, u32(v1));
+                a0 = sx32(u32(s3) + 0x134);
+                v1 = 0x160000;
+                sw(u32(s3) + 0x20, u32(v0));
+                v1 = 0x167418;
+                v0 = 0x160000;
+                v0 = 0x16743c;
+                sw(u32(s3) + 0xb0, u32(v1));
+                sw(u32(s3) + 0x128, u32(v0));
+                if(call.direct(0x462f20,0x462554))return;
+            L_462554:;
+                a0 = sx32(u32(s3) + 0x188);
+                if(call.direct(0x462f20,0x46255c))return;
+            L_46255c:;
+                a0 = sx32(u32(s3) + 0x1dc);
+                if(call.direct(0x462f60,0x462564))return;
+            L_462564:;
+                a0 = sx32(u32(s3) + 0x2ac);
+                if(call.direct(0x462f60,0x46256c))return;
+            L_46256c:;
+                a0 = sx32(u32(s3) + 0x37c);
+                if(call.direct(0x47a260,0x462574))return;
+            L_462574:;
+                a0 = sx32(u32(s3) + 0x464);
+                if(call.direct(0x462ec0,0x46257c))return;
+            L_46257c:;
+                a1 = 0x3b0000;
+                a2 = 0x2f0000;
+                a0 = sx32(u32(s3) + 0x53c);
+                a1 = 0x3b0220;
+                a2 = 0x2f0de0;
+                a3 = 0x11c;
+                t0 = 4;
+                if(call.guest(0x144f10,0x46259c))return;
+            L_46259c:;
+                a0 = sx32(u32(s3) + 0x9ac);
+                if(call.direct(0x3b0220,0x4625a4))return;
+            L_4625a4:;
+                a0 = sx32(u32(s3) + 0xac8);
+                if(call.direct(0x4538c0,0x4625ac))return;
+            L_4625ac:;
+                a0 = sx32(u32(s3) + 0xbe0);
+                if(call.direct(0x4538c0,0x4625b4))return;
+            L_4625b4:;
+                a0 = sx32(u32(s3) + 0xcf8);
+                if(call.direct(0x4538c0,0x4625bc))return;
+            L_4625bc:;
+                a0 = sx32(u32(s3) + 0xe10);
+                if(call.direct(0x4538c0,0x4625c4))return;
+            L_4625c4:;
+                a1 = 0x460000;
+                a2 = 0x460000;
+                a0 = sx32(u32(s3) + 0xf28);
+                a1 = 0x462f60;
+                a2 = 0x45ed60;
+                a3 = 0xd0;
+                t0 = 4;
+                if(call.guest(0x144f10,0x4625e4))return;
+            L_4625e4:;
+            }
+            a0 = s3;
+            a1 = s0;
+            sw(u32(s2) + 0x64, u32(s3));
+            if(call.guest(0x45f800,0x4625f8))return;
+        L_4625f8:;
+            a1 = s3;
+            if(s3 != 0){
+                a1 = sx32(u32(a1) + 0x20);
+            }
+            at = 0x360000;
+            a0 = lw(0x35e170);   // the display record
+            if(call.guest(0x2f1b30,0x462614))return;
+        L_462614:;
+            s1 = sx32(u32(s1) + 1);
+            sb(u32(s3) + 0xcb, 0);
+            v0 = s64(s1) < 5ll ? 1u : 0u;
+            s2 = sx32(u32(s2) + 4);
+            if(v0 == 0)break;
+            if(call.checkpoint(32,0x4624f8)){call.left=true;return;}
+        }
+        a0 = 0x20b0;
+        a1 = 0;
+        if(call.guest(0x100ab0,0x462634))return;   // operator new
+    L_462634:;
+        s1 = v0;
+        if(v0 != 0){
+            a0 = s1;
+            if(call.direct(0x3b0320,0x462644))return;
+        L_462644:;
+            a0 = sx32(u32(s1) + 0xf0);
+            if(call.guest(0x30c4d0,0x46264c))return;
+        L_46264c:;
+            v1 = 0x160000;
+            v0 = 0x160000;
+            v1 = 0x167730;
+            v0 = 0x16774c;
+            sw(u32(s1) + 0x10, u32(v1));
+            a0 = sx32(u32(s1) + 0x130);
+            v1 = 0x160000;
+            sw(u32(s1) + 0x20, u32(v0));
+            v1 = 0x1677c8;
+            v0 = 0x160000;
+            v0 = 0x1677ec;
+            sw(u32(s1) + 0xb0, u32(v1));
+            sw(u32(s1) + 0x128, u32(v0));
+            if(call.direct(0x462e30,0x462684))return;
+        L_462684:;
+            a0 = sx32(u32(s1) + 0x368);
+            if(call.direct(0x462db0,0x46268c))return;
+        L_46268c:;
+            a1 = 0x460000;
+            a2 = 0x460000;
+            a0 = sx32(u32(s1) + 0x4e0);
+            a1 = 0x462ce0;
+            a2 = 0x462c30;
+            a3 = 0x310;
+            t0 = 9;
+            if(call.guest(0x144f10,0x4626ac))return;
+        L_4626ac:;
+        }
+        sw(u32(s0) + 0x60, u32(s1));
+        v0 = lw(u32(s0) + 0xa0);
+        at = v0 < 6 ? 1 : 0;
+        s1 = 0;
+        if(at != 0){
+            v1 = 0x490000;
+            v0 = sx32(u32(v0) << 2);
+            v1 = 0x48dbe0;
+            v0 = sx32(u32(v0) + u32(v1));
+            v0 = lw(u32(v0));
+            { const uint32_t target = u32(v0); switch (target) { case 0x4626e0: goto L_4626e0; case 0x462798: goto L_462798; case 0x4627b8: goto L_4627b8; case 0x4627f0: goto L_4627f0; case 0x462830: goto L_462830; case 0x462868: goto L_462868; default: break; } bozo_call_indirect(rdram, ctx, rt, target); return; }
+        L_4626e0:;
+            a0 = lw(u32(s0) + 0x58);
+            a1 = 1;
+            a2 = 0;
+            if(call.guest(0x4600c0,0x4626f0))return;
+        L_4626f0:;
+            a0 = lw(u32(s0) + 0x58);
+            a1 = 1;
+            v0 = 0x44180000;
+            v1 = 0x42780000;
+            fu[12] = u32(v0);
+            fu[13] = u32(v1);
+            v0 = 0x43ae0000;
+            fu[14] = u32(v0);
+            sb(u32(a0) + 0xcb, u32(a1));
+            a0 = lw(u32(s0) + 0x5c);
+            if(call.direct(0x4791f0,0x46271c))return;
+        L_46271c:;
+            a0 = lw(u32(s0) + 0x5c);
+            a2 = 4;
+            a1 = lw(u32(s0) + 0xdc);
+            a3 = 1;
+            if(call.direct(0x479530,0x462730))return;
+        L_462730:;
+            v0 = lw(u32(s0) + 0x5c);
+            v1 = 1;
+            s2 = 0;
+            s1 = s0;
+            sb(u32(v0) + 0xcb, u32(v1));
+            for(;;){
+            L_462748:;
+                s3 = lw(u32(s1) + 0x64);
+                a1 = s2;
+                a2 = s2;
+                a0 = s3;
+                if(call.guest(0x45edd0,0x46275c))return;
+            L_46275c:;
+                s2 = sx32(u32(s2) + 1);
+                s4 = 1;
+                v0 = s64(s2) < 4ll ? 1u : 0u;
+                s1 = sx32(u32(s1) + 4);
+                sb(u32(s3) + 0xcb, u32(s4));
+                if(v0 == 0)break;
+                if(call.checkpoint(32,0x462748)){call.left=true;return;}
+            }
+            s5 = lw(u32(s0) + 0xb8);
+            v0 = -3;
+            s1 = 1;
+            sw(u32(s0) + 0xd0, u32(v0));
+            v0 = lw(u32(s0) + 0xa4);
+            v0 = v0 ^ 1;
+            v0 = v0 < 1 ? 1 : 0;
+            sb(u32(s0) + 0x176, u32(v0));
+            goto L_462888;
+        L_462798:;
+            v1 = 7;
+            v0 = -4;
+            sw(u32(s0) + 0xd8, u32(v1));
+            s5 = 6;
+            s4 = 1;
+            s1 = 1;
+            sw(u32(s0) + 0xd0, u32(v0));
+            goto L_462888;
+        L_4627b8:;
+            a0 = lw(u32(s0) + 0x58);
+            a1 = 0;
+            a2 = 0;
+            if(call.guest(0x4600c0,0x4627c8))return;
+        L_4627c8:;
+            a0 = lw(u32(s0) + 0x58);
+            s4 = 1;
+            v1 = 8;
+            v0 = -4;
+            s5 = 10;
+            sb(u32(a0) + 0xcb, u32(s4));
+            sw(u32(s0) + 0xd8, u32(v1));
+            sw(u32(s0) + 0xd0, u32(v0));
+            goto L_462888;
+        L_4627f0:;
+            a0 = lw(u32(s0) + 0x58);
+            a1 = 0;
+            a2 = 0;
+            if(call.guest(0x4600c0,0x462800))return;
+        L_462800:;
+            a0 = lw(u32(s0) + 0x58);
+            a1 = 1;
+            s4 = 2;
+            v1 = 8;
+            v0 = -4;
+            s5 = 10;
+            sb(u32(a0) + 0xcb, u32(a1));
+            sw(u32(s0) + 0xcc, u32(s4));
+            sw(u32(s0) + 0xd8, u32(v1));
+            sw(u32(s0) + 0xd0, u32(v0));
+            goto L_462888;
+        L_462830:;
+            a0 = lw(u32(s0) + 0x58);
+            a1 = 1;
+            a2 = 0;
+            if(call.guest(0x4600c0,0x462840))return;
+        L_462840:;
+            a0 = lw(u32(s0) + 0x58);
+            s4 = 1;
+            v1 = 4;
+            v0 = -4;
+            s5 = 3;
+            s1 = 1;
+            sb(u32(a0) + 0xcb, u32(s4));
+            sw(u32(s0) + 0xd8, u32(v1));
+            sw(u32(s0) + 0xd0, u32(v0));
+            goto L_462888;
+        L_462868:;
+            v1 = 5;
+            v0 = -4;
+            sw(u32(s0) + 0xd8, u32(v1));
+            s5 = 4;
+            s4 = 1;
+            s1 = 1;
+            sw(u32(s0) + 0xd0, u32(v0));
+        }
+    L_462888:;
+        a0 = lw(u32(s0) + 0x60);
+        a2 = s5;
+        a1 = s0;
+        a3 = 0;
+        t0 = s4;
+        if(call.guest(0x464240,0x4628a0))return;
+    L_4628a0:;
+        a1 = lw(u32(s0) + 0x60);
+        if(a1 != 0){
+            a1 = sx32(u32(a1) + 0x20);
+        }
+        at = 0x360000;
+        a0 = lw(0x35e170);   // the display record
+        if(call.guest(0x2f1b30,0x4628bc))return;
+    L_4628bc:;
+        v1 = lw(u32(s0) + 0x60);
+        v0 = 3;
+        s2 = sx32(u32(sp) + 0x7c);
+        a1 = sx32(u32(sp) + 0x78);
+        sw(u32(v1) + 0x208c, u32(s4));
+        sw(u32(v1) + 0x2090, u32(v0));
+        sw(u32(v1) + 0x2094, 0);
+        sw(u32(s2), 0);
+        sw(u32(sp) + 0x78, 0);
+        a0 = lw(u32(s0) + 0x60);
+        a2 = s4;
+        if(call.guest(0x463aa0,0x4628ec))return;
+    L_4628ec:;
+        fu[1] = lwu(u32(s2));
+        a0 = lw(u32(s0) + 0x4c);
+        fu[0] = lwu(u32(sp) + 0x78);
+        v1 = 1;
+        sw(u32(a0) + 0x210, fu[0]);
+        sw(u32(a0) + 0x214, fu[1]);
+        sb(u32(a0) + 0x2b8, u32(v1));
+        sb(u32(a0) + 0x12c, u32(v1));
+        if(s1 == 0) goto L_462918;
+        a0 = s0;
+        if(call.guest(0x478bb0,0x462918))return;
+    }
+L_462918:;
+    ra = ld(u32(sp) + 0x60);
+    call.load128(u32(sp) + 0x50, 21);
+    call.load128(u32(sp) + 0x40, 20);
+    call.load128(u32(sp) + 0x30, 19);
+    call.load128(u32(sp) + 0x20, 18);
+    call.load128(u32(sp) + 0x10, 17);
+    call.load128(u32(sp), 16);
+    sp = sx32(u32(sp) + 0x80);
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_462c30[]={
+    {0x462c58,0x2f0de0},
+    {0x462c78,0x2ef4d0},
+    {0x462c84,0x2f3320},
+    {0x462ca4,0x2ef4d0},
+    {0x462cb0,0x2f3320},
+    {0x462cc8,0x100b30},
+};
+}
+// mod003::fn_462c30 (mod003 462c30): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x462c30,"mod003::fn_462c30",0x27bdffd0u,kSites_462c30)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x462c30:break;
+    case 0x462c58:goto L_462c58;
+    case 0x462c78:goto L_462c78;
+    case 0x462c84:goto L_462c84;
+    case 0x462ca4:goto L_462ca4;
+    case 0x462cb0:goto L_462cb0;
+    case 0x462cc8:goto L_462cc8;
+    default:std::abort();
+    }
+    sp = sx32(u32(sp) - 0x30);
+    sd(u32(sp) + 0x20, ra);
+    call.save128(u32(sp) + 0x10, 17);
+    call.save128(u32(sp), 16);
+    s1 = a0;
+    s0 = a1;
+    if(s1 != 0){
+        a0 = sx32(u32(s1) + 0x198);
+        a1 = -1;
+        if(call.guest(0x2f0de0,0x462c58))return;
+    L_462c58:;
+        v0 = sx32(u32(s1) + 0xcc);
+        {const bool c=v0 == 0; v0 = 0x160000; if(c){goto L_462c88;}}
+        a0 = sx32(u32(s1) + 0x10c);
+        v0 = 0x15aa20;
+        a1 = -1;
+        sw(u32(s1) + 0xcc, u32(v0));
+        if(call.guest(0x2ef4d0,0x462c78))return;
+    L_462c78:;
+        a0 = sx32(u32(s1) + 0xcc);
+        a1 = 0;
+        if(call.guest(0x2f3320,0x462c84))return;
+    L_462c84:;
+    L_462c88:;
+        v0 = 0x160000;
+        if(s1 != 0){
+            a0 = sx32(u32(s1) + 0x40);
+            v0 = 0x15aa20;
+            a1 = -1;
+            sw(u32(s1), u32(v0));
+            if(call.guest(0x2ef4d0,0x462ca4))return;
+        L_462ca4:;
+            a0 = s1;
+            a1 = 0;
+            if(call.guest(0x2f3320,0x462cb0))return;
+        }
+    L_462cb0:;
+        v0 = s0 << 48;
+        v0 = static_cast<uint64_t>(s64(v0) >> 48);
+        a0 = s1;
+        if(s64(v0) <= 0) goto L_462cc8;
+        if(call.guest(0x100b30,0x462cc8))return;
+    }
+L_462cc8:;
+    v0 = s1;
+    ra = ld(u32(sp) + 0x20);
+    call.load128(u32(sp) + 0x10, 17);
+    call.load128(u32(sp), 16);
+    sp = sx32(u32(sp) + 0x30);
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_462ff0[]={
+    {0x463018,0x120540},
+};
+}
+// mod003::fn_462ff0 (mod003 462ff0): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x462ff0,"mod003::fn_462ff0",0x27bdffe0u,kSites_462ff0)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x462ff0:break;
+    case 0x463018:goto L_463018;
+    default:std::abort();
+    }
+    sp = sx32(u32(sp) - 0x20);
+    sd(u32(sp) + 0x10, ra);
+    call.save128(u32(sp), 16);
+    v1 = lbu(u32(a0) + 0x172);
+    s0 = a0;
+    if(v1 == 0){
+        at = 0x360000;
+        a0 = lw(0x35dda8);
+        a1 = s0;
+        if(call.guest(0x120540,0x463018))return;
+    L_463018:;
+        v1 = 1;
+        sb(u32(s0) + 0x172, u32(v1));
+    }
+    ra = ld(u32(sp) + 0x10);
+    call.load128(u32(sp), 16);
+    sp = sx32(u32(sp) + 0x20);
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_463030[]={
+    {0x463060,0},
+    {0x463084,0},
+    {0x4630a4,0},
+    {0x4630c4,0},
+    {0x4630e4,0},
+    {0x463104,0},
+    {0x463110,0},
+    {0x46312c,0},
+    {0x46315c,0},
+    {0x46317c,0},
+};
+}
+// mod003::fn_463030 (mod003 463030): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x463030,"mod003::fn_463030",0x27bdffc0u,kSites_463030)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x463030:break;
+    case 0x463060:goto L_463060;
+    case 0x463084:goto L_463084;
+    case 0x4630a4:goto L_4630a4;
+    case 0x4630c4:goto L_4630c4;
+    case 0x4630e4:goto L_4630e4;
+    case 0x463104:goto L_463104;
+    case 0x463110:goto L_463110;
+    case 0x46312c:goto L_46312c;
+    case 0x46315c:goto L_46315c;
+    case 0x46317c:goto L_46317c;
+    default:std::abort();
+    }
+    sp = sx32(u32(sp) - 0x40);
+    sd(u32(sp) + 0x30, ra);
+    call.save128(u32(sp) + 0x20, 18);
+    call.save128(u32(sp) + 0x10, 17);
+    call.save128(u32(sp), 16);
+    v1 = lw(u32(a0) + 0x4c);
+    s0 = a0;
+    if(v1 != 0){
+        t9 = lw(u32(v1) + 0x20);
+        t9 = lw(u32(t9) + 0x10);
+        a0 = sx32(u32(v1) + 0x20);
+        if(call.guest(u32(t9),0x463060))return;
+    L_463060:;
+        sw(u32(s0) + 0x4c, 0);
+    }
+    a0 = lw(u32(s0) + 0x50);
+    if(a0 != 0){
+        t9 = lw(u32(a0));
+        t9 = lw(u32(t9) + 0x10);
+        if(call.guest(u32(t9),0x463084))return;
+    L_463084:;
+        sw(u32(s0) + 0x50, 0);
+    }
+    v1 = lw(u32(s0) + 0x54);
+    if(v1 != 0){
+        t9 = lw(u32(v1) + 0x20);
+        t9 = lw(u32(t9) + 0x10);
+        a0 = sx32(u32(v1) + 0x20);
+        if(call.guest(u32(t9),0x4630a4))return;
+    L_4630a4:;
+        sw(u32(s0) + 0x54, 0);
+    }
+    v1 = lw(u32(s0) + 0x58);
+    if(v1 != 0){
+        t9 = lw(u32(v1) + 0x20);
+        t9 = lw(u32(t9) + 0x10);
+        a0 = sx32(u32(v1) + 0x20);
+        if(call.guest(u32(t9),0x4630c4))return;
+    L_4630c4:;
+        sw(u32(s0) + 0x58, 0);
+    }
+    v1 = lw(u32(s0) + 0x5c);
+    if(v1 != 0){
+        t9 = lw(u32(v1) + 0x20);
+        t9 = lw(u32(t9) + 0x10);
+        a0 = sx32(u32(v1) + 0x20);
+        if(call.guest(u32(t9),0x4630e4))return;
+    L_4630e4:;
+        sw(u32(s0) + 0x5c, 0);
+    }
+    v1 = lw(u32(s0) + 0x60);
+    if(v1 != 0){
+        t9 = lw(u32(v1) + 0x20);
+        t9 = lw(u32(t9) + 0x10);
+        a0 = sx32(u32(v1) + 0x20);
+        if(call.guest(u32(t9),0x463104))return;
+    L_463104:;
+        sw(u32(s0) + 0x60, 0);
+    }
+    s2 = 0;
+    s1 = s0;
+    for(;;){
+    L_463110:;
+        v1 = lw(u32(s1) + 0x64);
+        if(v1 != 0){
+            t9 = lw(u32(v1) + 0x20);
+            t9 = lw(u32(t9) + 0x10);
+            a0 = sx32(u32(v1) + 0x20);
+            if(call.guest(u32(t9),0x46312c))return;
+        L_46312c:;
+            sw(u32(s1) + 0x64, 0);
+        }
+        s2 = sx32(u32(s2) + 1);
+        v1 = s64(s2) < 5ll ? 1u : 0u;
+        s1 = sx32(u32(s1) + 4);
+        if(v1 == 0)break;
+        if(call.checkpoint(32,0x463110)){call.left=true;return;}
+    }
+    v1 = lw(u32(s0) + 0x78);
+    if(v1 != 0){
+        t9 = lw(u32(v1) + 0x20);
+        t9 = lw(u32(t9) + 0x10);
+        a0 = sx32(u32(v1) + 0x20);
+        if(call.guest(u32(t9),0x46315c))return;
+    L_46315c:;
+        sw(u32(s0) + 0x78, 0);
+    }
+    v1 = lw(u32(s0) + 0x7c);
+    if(v1 != 0){
+        t9 = lw(u32(v1) + 0x20);
+        t9 = lw(u32(t9) + 0x10);
+        a0 = sx32(u32(v1) + 0x20);
+        if(call.guest(u32(t9),0x46317c))return;
+    L_46317c:;
+        sw(u32(s0) + 0x7c, 0);
+    }
+    ra = ld(u32(sp) + 0x30);
+    call.load128(u32(sp) + 0x20, 18);
+    call.load128(u32(sp) + 0x10, 17);
+    call.load128(u32(sp), 16);
+    sp = sx32(u32(sp) + 0x40);
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_4631a0[]={
+    {0x4631d4,0x463030},
+    {0x4631e0,0},
+    {0x4631f4,0x2f1970},
+    {0x46320c,0x100cb0},
+    {0x463214,0x118230},
+    {0x46323c,0x100cb0},
+    {0x463244,0x118230},
+    {0x463260,0x2bedb0},
+    {0x463298,0x100b30},
+};
+}
+// mod003::fn_4631a0 (mod003 4631a0): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x4631a0,"mod003::fn_4631a0",0x27bdffb0u,kSites_4631a0)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x4631a0:break;
+    case 0x4631d4:goto L_4631d4;
+    case 0x4631e0:goto L_4631e0;
+    case 0x4631f4:goto L_4631f4;
+    case 0x46320c:goto L_46320c;
+    case 0x463214:goto L_463214;
+    case 0x46323c:goto L_46323c;
+    case 0x463244:goto L_463244;
+    case 0x463260:goto L_463260;
+    case 0x463298:goto L_463298;
+    default:std::abort();
+    }
+    sp = sx32(u32(sp) - 0x50);
+    sd(u32(sp) + 0x40, ra);
+    call.save128(u32(sp) + 0x30, 19);
+    call.save128(u32(sp) + 0x20, 18);
+    call.save128(u32(sp) + 0x10, 17);
+    call.save128(u32(sp), 16);
+    s1 = a0;
+    s0 = a1;
+    if(s1 != 0){
+        v0 = 0x160000;
+        v0 = 0x167590;
+        sw(u32(s1), u32(v0));
+        if(call.guest(0x463030,0x4631d4))return;
+    L_4631d4:;
+        s3 = 0;
+        s2 = s1;
+        for(;;){
+        L_4631e0:;
+            a1 = lw(u32(s2) + 0x88);
+            at = 0x360000;
+            if(a1 != 0){
+                a0 = lw(0x35e170);   // the display record
+                if(call.guest(0x2f1970,0x4631f4))return;
+            L_4631f4:;
+                sw(u32(s2) + 0x88, 0);
+            }
+            v0 = lw(u32(s2) + 0x80);
+            if(v0 != 0){
+                if(call.guest(0x100cb0,0x46320c))return;   // the default heap
+            L_46320c:;
+                a0 = lw(u32(s2) + 0x80);
+                if(call.guest(0x118230,0x463214))return;   // the file's data
+            L_463214:;
+                sw(u32(s2) + 0x80, 0);
+            }
+            s3 = sx32(u32(s3) + 1);
+            v0 = s64(s3) < 2ll ? 1u : 0u;
+            s2 = sx32(u32(s2) + 4);
+            if(v0 == 0)break;
+            if(call.checkpoint(32,0x4631e0)){call.left=true;return;}
+        }
+        v0 = lw(u32(s1) + 0x90);
+        if(v0 != 0){
+            if(call.guest(0x100cb0,0x46323c))return;   // the default heap
+        L_46323c:;
+            a0 = lw(u32(s1) + 0x90);
+            if(call.guest(0x118230,0x463244))return;   // the file's data
+        L_463244:;
+            sw(u32(s1) + 0x90, 0);
+        }
+        v0 = 0x160000;
+        if(s1 != 0){
+            a0 = s1;
+            v0 = 0x15bf00;
+            sw(u32(s1), u32(v0));
+            if(call.guest(0x2bedb0,0x463260))return;
+        L_463260:;
+            v0 = 0x160000;
+            if(s1 == 0) goto L_463280;
+            v0 = 0x15bef0;
+            sw(u32(s1), u32(v0));
+            if(s1 == 0) goto L_463280;
+            v0 = 0x160000;
+            v0 = 0x15bee0;
+            sw(u32(s1), u32(v0));
+        }
+    L_463280:;
+        v0 = s0 << 48;
+        v0 = static_cast<uint64_t>(s64(v0) >> 48);
+        a0 = s1;
+        if(s64(v0) <= 0) goto L_463298;
+        if(call.guest(0x100b30,0x463298))return;
+    }
+L_463298:;
+    v0 = s1;
+    ra = ld(u32(sp) + 0x40);
+    call.load128(u32(sp) + 0x30, 19);
+    call.load128(u32(sp) + 0x20, 18);
+    call.load128(u32(sp) + 0x10, 17);
+    call.load128(u32(sp), 16);
+    sp = sx32(u32(sp) + 0x50);
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_463740[]={
+    {0x463778,0x2ecd00},
+    {0x4637b8,0x2f2800},
+    {0x4637e0,0x2eac20},
+    {0x463818,0x2ec960},
+    {0x463844,0x2f06c0},
+    {0x46387c,0x2ec960},
+    {0x4638b0,0x2f06c0},
+    {0x4638ec,0x2ec960},
+};
+}
+// mod003::fn_463740 (mod003 463740): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x463740,"mod003::fn_463740",0x27bdffc0u,kSites_463740)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x463740:break;
+    case 0x463778:goto L_463778;
+    case 0x4637b8:goto L_4637b8;
+    case 0x4637e0:goto L_4637e0;
+    case 0x463818:goto L_463818;
+    case 0x463844:goto L_463844;
+    case 0x46387c:goto L_46387c;
+    case 0x4638b0:goto L_4638b0;
+    case 0x4638ec:goto L_4638ec;
+    default:std::abort();
+    }
+    sp = sx32(u32(sp) - 0x40);
+    v0 = 0x41400000;
+    sd(u32(sp) + 0x20, ra);
+    fu[12] = 0;
+    call.save128(u32(sp) + 0x10, 17);
+    fu[13] = u32(v0);
+    call.save128(u32(sp), 16);
+    s1 = a0;
+    sw(u32(a0) + 0xf0, u32(a1));
+    a2 = 0;
+    a1 = 5;
+    a3 = 0;
+    fu[14] = fu[12];
+    if(call.guest(0x2ecd00,0x463778))return;
+L_463778:;
+    v0 = 0x800;
+    a0 = 8;
+    sh(u32(sp) + 0x38, u32(v0));
+    v1 = 0x2c;
+    a2 = lw(u32(s1) + 0xf0);
+    v0 = 9;
+    a2 = lw(u32(a2) + 0x98);
+    sh(u32(sp) + 0x3a, u32(a2));
+    sb(u32(sp) + 0x3d, u32(v1));
+    sb(u32(sp) + 0x3e, u32(v0));
+    sb(u32(sp) + 0x3c, u32(a0));
+    sb(u32(sp) + 0x3f, u32(a0));
+    v0 = lw(u32(s1) + 0xf0);
+    a0 = lw(u32(v0) + 0x90);
+    a1 = 1;
+    if(call.guest(0x2f2800,0x4637b8))return;
+L_4637b8:;
+    fu[12] = 0;
+    s0 = sx32(u32(s1) + 0xf4);
+    a1 = 0;
+    a0 = s0;
+    a2 = v0;
+    a3 = sx32(u32(sp) + 0x38);
+    fu[13] = fu[12];
+    t0 = 0;
+    t1 = 0;
+    if(call.guest(0x2eac20,0x4637e0))return;
+L_4637e0:;
+    if(v0 == 0){
+        v0 = 0;
+    }else{
+        v0 = 0x40200000;
+        sw(u32(s0) + 0x7c, u32(v0));
+        a0 = s1;
+        v0 = 0x42800000;
+        a1 = s0;
+        sw(u32(s0) + 0x90, u32(v0));
+        sw(u32(s0) + 0x94, u32(v0));
+        sw(u32(s0) + 0x98, u32(v0));
+        sw(u32(s0) + 0x2c, 0);
+        if(call.guest(0x2ec960,0x463818))return;
+    L_463818:;
+        v0 = 0x41800000;
+        s0 = sx32(u32(s1) + 0x1c4);
+        fu[12] = u32(v0);
+        a0 = s0;
+        fu[14] = 0;
+        a1 = 0;
+        v0 = 0x40800000;
+        a2 = 0;
+        fu[13] = u32(v0);
+        fu[15] = fu[14];
+        if(call.guest(0x2f06c0,0x463844))return;
+    L_463844:;
+        if(v0 == 0){
+            v0 = 0;
+            goto L_463910;
+        }
+        v0 = 0x3f550000;
+        v1 = 0x3f555555;
+        a0 = s1;
+        sw(u32(s0) + 0x10c, u32(v1));
+        v0 = 1;
+        sw(u32(s0) + 0x108, u32(v1));
+        a1 = s0;
+        sw(u32(s0) + 0xa0, u32(v0));
+        if(call.guest(0x2ec960,0x46387c))return;
+    L_46387c:;
+        v0 = 0x43c00000;
+        s0 = sx32(u32(s1) + 0x2e0);
+        fu[12] = u32(v0);
+        a0 = s0;
+        a1 = 0;
+        v0 = 0x40e00000;
+        fu[13] = u32(v0);
+        v0 = 0x43700000;
+        fu[14] = u32(v0);
+        v0 = 0x41880000;
+        fu[15] = u32(v0);
+        a2 = 0;
+        if(call.guest(0x2f06c0,0x4638b0))return;
+    L_4638b0:;
+        if(v0 == 0){
+            v0 = 0;
+            goto L_463910;
+        }
+        v0 = 2;
+        sw(u32(s0) + 0x98, u32(v0));
+        a0 = s1;
+        v0 = 0x3f350000;
+        a1 = s0;
+        v1 = 0x3f355555;
+        sw(u32(s0) + 0x10c, u32(v1));
+        v0 = 1;
+        sw(u32(s0) + 0x108, u32(v1));
+        sw(u32(s0) + 0xa0, u32(v0));
+        if(call.guest(0x2ec960,0x4638ec))return;
+    L_4638ec:;
+        sw(u32(s1) + 0x400, 0);
+        v0 = 1;
+        sw(u32(s1) + 0x3fc, 0);
+        sw(u32(s1) + 0x408, 0);
+        sw(u32(s1) + 0x404, 0);
+        sw(u32(s1) + 0x410, 0);
+        sw(u32(s1) + 0x40c, 0);
+        sw(u32(s1) + 0x418, 0);
+        sw(u32(s1) + 0x414, 0);
+    }
+L_463910:;
+    ra = ld(u32(sp) + 0x20);
+    call.load128(u32(sp) + 0x10, 17);
+    call.load128(u32(sp), 16);
+    sp = sx32(u32(sp) + 0x40);
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_463940[]={
+    {0x4639a8,0x144ea0},
+    {0x4639d0,0x2ef4d0},
+    {0x4639dc,0x2f3320},
+    {0x463a00,0x2ef4d0},
+    {0x463a0c,0x2f3320},
+    {0x463a24,0x2f0de0},
+    {0x463a44,0x2ef4d0},
+    {0x463a50,0x2f3320},
+    {0x463a5c,0x2ecdd0},
+    {0x463a74,0x100b30},
+};
+}
+// mod003::fn_463940 (mod003 463940): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x463940,"mod003::fn_463940",0x27bdffc0u,kSites_463940)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x463940:break;
+    case 0x4639a8:goto L_4639a8;
+    case 0x4639d0:goto L_4639d0;
+    case 0x4639dc:goto L_4639dc;
+    case 0x463a00:goto L_463a00;
+    case 0x463a0c:goto L_463a0c;
+    case 0x463a24:goto L_463a24;
+    case 0x463a44:goto L_463a44;
+    case 0x463a50:goto L_463a50;
+    case 0x463a5c:goto L_463a5c;
+    case 0x463a74:goto L_463a74;
+    default:std::abort();
+    }
+    sp = sx32(u32(sp) - 0x40);
+    sd(u32(sp) + 0x30, ra);
+    call.save128(u32(sp) + 0x20, 18);
+    call.save128(u32(sp) + 0x10, 17);
+    call.save128(u32(sp), 16);
+    s1 = a0;
+    s0 = a1;
+    if(s1 != 0){
+        v1 = 0x160000;
+        v0 = 0x160000;
+        v1 = 0x167730;
+        a1 = 0x460000;
+        sw(u32(s1) + 0x10, u32(v1));
+        v0 = 0x16774c;
+        v1 = 0x160000;
+        sw(u32(s1) + 0x20, u32(v0));
+        v1 = 0x1677c8;
+        v0 = 0x160000;
+        v0 = 0x1677ec;
+        sw(u32(s1) + 0xb0, u32(v1));
+        a0 = sx32(u32(s1) + 0x4e0);
+        sw(u32(s1) + 0x128, u32(v0));
+        a1 = 0x462c30;
+        a2 = 0x310;
+        a3 = 9;
+        if(call.guest(0x144ea0,0x4639a8))return;
+    L_4639a8:;
+        v0 = sx32(u32(s1) + 0x368);
+        s2 = sx32(u32(s1) + 0x3c8);
+        if(v0 != 0){
+            v0 = 0x160000;
+            if(s2 != 0){
+                a0 = sx32(u32(s1) + 0x408);
+                v0 = 0x15aa20;
+                a1 = -1;
+                sw(u32(s1) + 0x3c8, u32(v0));
+                if(call.guest(0x2ef4d0,0x4639d0))return;
+            L_4639d0:;
+                a0 = s2;
+                a1 = 0;
+                if(call.guest(0x2f3320,0x4639dc))return;
+            L_4639dc:;
+            }
+            v0 = sx32(u32(s1) + 0x368);
+            {const bool c=v0 == 0; v0 = 0x160000; if(c){goto L_463a10;}}
+            a0 = sx32(u32(s1) + 0x3a8);
+            v0 = 0x167560;
+            a1 = -1;
+            sw(u32(s1) + 0x368, u32(v0));
+            if(call.guest(0x2ef4d0,0x463a00))return;
+        L_463a00:;
+            a0 = sx32(u32(s1) + 0x368);
+            a1 = 0;
+            if(call.guest(0x2f3320,0x463a0c))return;
+        L_463a0c:;
+        }
+    L_463a10:;
+        v0 = sx32(u32(s1) + 0x130);
+        a0 = sx32(u32(s1) + 0x1fc);
+        if(v0 != 0){
+            a1 = -1;
+            if(call.guest(0x2f0de0,0x463a24))return;
+        L_463a24:;
+            v0 = sx32(u32(s1) + 0x130);
+            {const bool c=v0 == 0; v0 = 0x160000; if(c){goto L_463a50;}}
+            a0 = sx32(u32(s1) + 0x170);
+            v0 = 0x15aa20;
+            a1 = -1;
+            sw(u32(s1) + 0x130, u32(v0));
+            if(call.guest(0x2ef4d0,0x463a44))return;
+        L_463a44:;
+            a0 = sx32(u32(s1) + 0x130);
+            a1 = 0;
+            if(call.guest(0x2f3320,0x463a50))return;
+        }
+    L_463a50:;
+        a0 = s1;
+        a1 = 0;
+        if(call.guest(0x2ecdd0,0x463a5c))return;
+    L_463a5c:;
+        v0 = s0 << 48;
+        v0 = static_cast<uint64_t>(s64(v0) >> 48);
+        a0 = s1;
+        if(s64(v0) <= 0) goto L_463a78;
+        if(call.guest(0x100b30,0x463a74))return;
+    L_463a74:;
+    }
+L_463a78:;
+    v0 = s1;
+    ra = ld(u32(sp) + 0x30);
+    call.load128(u32(sp) + 0x20, 18);
+    call.load128(u32(sp) + 0x10, 17);
+    call.load128(u32(sp), 16);
+    sp = sx32(u32(sp) + 0x40);
+    return;
+}
+
+// mod003::fn_463aa0 (mod003 463aa0): lifted by tools/vp2_decomp_lift.py
+VP2S_ROUTINE(0x463aa0,"mod003::fn_463aa0",leaf,v0,0x24c3ffffu)
+{
+    VP2S_LIFTED_NAMES;
+    v1 = sx32(u32(a2) - 1);
+    t0 = 0x41800000;
+    fu[0] = u32(v1);
+    a3 = 0x41c80000;
+    fu[2] = lwu(u32(a0) + 0x40);
+    a2 = 0x43060000;
+    v1 = 0x42000000;
+    fu[3] = u32(v1);
+    fu[1] = bozo::ps2f::fromInt(fu[0]);
+    v1 = 0x41200000;
+    fu[3] = bozo::fadd(ctx, fu[3], fu[2]);
+    fu[2] = u32(t0);
+    fu[0] = u32(a3);
+    fu[3] = bozo::fadd(ctx, fu[2], fu[3]);
+    fu[2] = bozo::fmul(ctx, fu[0], fu[1]);
+    sw(u32(a1), fu[3]);
+    fu[3] = lwu(u32(a0) + 0x44);
+    fu[1] = u32(a2);
+    fu[0] = u32(v1);
+    fu[2] = bozo::fadd(ctx, fu[3], fu[2]);
+    fu[1] = bozo::fadd(ctx, fu[1], fu[2]);
+    fu[0] = bozo::fadd(ctx, fu[0], fu[1]);
+    sw(u32(a1) + 4, fu[0]);
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_463c70[]={
+    {0x463cfc,0x2ef0c0},
+    {0x463d28,0x30c480},
+    {0x463d4c,0x30c250},
+    {0x463d68,0x30c260},
+    {0x463d70,0x30c130},
+    {0x463ddc,0x30c480},
+    {0x463df0,0x30c250},
+    {0x463e08,0x30c260},
+    {0x463e10,0x30c130},
+    {0x463e40,0x464140},
+    {0x463e50,0x463ec0},
+    {0x463e78,0x464e00},
+    {0x463e80,0x464cd0},
+    {0x463e88,0},
+    {0x463e90,0x464540},
+};
+}
+// mod003::fn_463c70 (mod003 463c70): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x463c70,"mod003::fn_463c70",0x27bdffd0u,kSites_463c70)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x463c70:break;
+    case 0x463cfc:goto L_463cfc;
+    case 0x463d28:goto L_463d28;
+    case 0x463d4c:goto L_463d4c;
+    case 0x463d68:goto L_463d68;
+    case 0x463d70:goto L_463d70;
+    case 0x463ddc:goto L_463ddc;
+    case 0x463df0:goto L_463df0;
+    case 0x463e08:goto L_463e08;
+    case 0x463e10:goto L_463e10;
+    case 0x463e40:goto L_463e40;
+    case 0x463e50:goto L_463e50;
+    case 0x463e78:goto L_463e78;
+    case 0x463e80:goto L_463e80;
+    case 0x463e88:goto L_463e88;
+    case 0x463e90:goto L_463e90;
+    default:std::abort();
+    }
+    sp = sx32(u32(sp) - 0x30);
+    sd(u32(sp) + 0x20, ra);
+    call.save128(u32(sp) + 0x10, 17);
+    call.save128(u32(sp), 16);
+    a1 = lw(u32(a0) + 0x2090);
+    s0 = a0;
+    if(a1 != 0){
+        v0 = 4;
+        {const bool c=a1 == v0; v0 = 3; if(c){goto L_463e48;}}
+        if(a1 != v0){
+            v0 = 2;
+            v1 = 1;
+            if(a1 != v0){
+                if(a1 != v1){
+                    goto L_463e50;
+                }
+                v0 = lw(u32(s0) + 0x2094);
+                if(v0 != v1){
+                    if(v0 != 0){
+                        goto L_463e50;
+                    }
+                    sb(u32(s0) + 0xcd, u32(v1));
+                    v1 = 0xffffffffc3180000ull;
+                    v0 = 0x42300000;
+                    fu[12] = u32(v1);
+                    fu[13] = u32(v0);
+                    a0 = sx32(u32(s0) + 0x20);
+                    if(call.guest(0x2ef0c0,0x463cfc))return;
+                L_463cfc:;
+                    v1 = 0xffffffffc1000000ull;
+                    v0 = 0x42300000;
+                    fu[12] = u32(v1);
+                    fu[13] = u32(v0);
+                    v1 = 0x41000000;
+                    v0 = 0x3f800000;
+                    fu[14] = u32(v1);
+                    fu[16] = u32(v0);
+                    fu[15] = 0;
+                    a0 = sx32(u32(s0) + 0xf0);
+                    if(call.guest(0x30c480,0x463d28))return;
+                L_463d28:;
+                    sw(u32(s0) + 0xe0, 0);
+                    v0 = 1;
+                    sb(u32(s0) + 0xce, u32(v0));
+                    v0 = 0x43000000;
+                    fu[12] = u32(v0);
+                    v0 = 0x40800000;
+                    fu[13] = u32(v0);
+                    a0 = sx32(u32(s0) + 0xf0);
+                    if(call.guest(0x30c250,0x463d4c))return;
+                L_463d4c:;
+                    v0 = lw(u32(s0) + 0x2094);
+                    v0 = sx32(u32(v0) + 1);
+                    sw(u32(s0) + 0x2094, u32(v0));
+                    goto L_463e50;
+                }
+                a0 = sx32(u32(s0) + 0xf0);
+                if(call.guest(0x30c260,0x463d68))return;
+            L_463d68:;
+                a0 = sx32(u32(s0) + 0xf0);
+                if(call.guest(0x30c130,0x463d70))return;
+            L_463d70:;
+                v0 = lbu(u32(s0) + 0x124);
+                if(v0 == 0) goto L_463e50;
+                v0 = lbu(u32(s0) + 0x125);
+                if(v0 == 0) goto L_463e50;
+                sw(u32(s0) + 0x2090, 0);
+                goto L_463e50;
+            }
+            v1 = lw(u32(s0) + 0x2094);
+            v0 = 1;
+            if(v1 != v0){
+                if(v1 != 0){
+                    goto L_463e50;
+                }
+                v0 = 0xffffffffc3180000ull;
+                fu[12] = u32(v0);
+                fu[16] = 0;
+                v0 = 0x42300000;
+                fu[13] = u32(v0);
+                v0 = 0x41000000;
+                fu[14] = u32(v0);
+                v0 = 0x3f800000;
+                fu[15] = u32(v0);
+                a0 = sx32(u32(s0) + 0xf0);
+                if(call.guest(0x30c480,0x463ddc))return;
+            L_463ddc:;
+                v0 = 0x40800000;
+                fu[12] = 0;
+                fu[13] = u32(v0);
+                a0 = sx32(u32(s0) + 0xf0);
+                if(call.guest(0x30c250,0x463df0))return;
+            L_463df0:;
+                v0 = lw(u32(s0) + 0x2094);
+                v0 = sx32(u32(v0) + 1);
+                sw(u32(s0) + 0x2094, u32(v0));
+                goto L_463e50;
+            }
+            a0 = sx32(u32(s0) + 0xf0);
+            if(call.guest(0x30c260,0x463e08))return;
+        L_463e08:;
+            a0 = sx32(u32(s0) + 0xf0);
+            if(call.guest(0x30c130,0x463e10))return;
+        L_463e10:;
+            v0 = lbu(u32(s0) + 0x124);
+            if(v0 == 0) goto L_463e50;
+            v0 = lbu(u32(s0) + 0x125);
+            if(v0 == 0) goto L_463e50;
+            sb(u32(s0) + 0xcd, 0);
+            sw(u32(s0) + 0x2090, 0);
+            goto L_463e50;
+        }
+        if(call.guest(0x464140,0x463e40))return;
+    L_463e40:;
+        goto L_463e50;
+    L_463e48:;
+        if(call.guest(0x463ec0,0x463e50))return;
+    }
+L_463e50:;
+    v1 = lw(u32(s0) + 0x35c);
+    v0 = 1;
+    if(v1 != 0){
+        if(v1 != v0){
+            goto L_463e78;
+        }
+        a0 = sx32(u32(s0) + 0x130);
+        if(call.guest(0x464e00,0x463e78))return;
+    }
+L_463e78:;
+    a0 = sx32(u32(s0) + 0x368);
+    if(call.guest(0x464cd0,0x463e80))return;
+L_463e80:;
+    s1 = sx32(u32(s0) + 0x4e0);
+    s0 = 0;
+    for(;;){
+    L_463e88:;
+        a0 = s1;
+        if(call.guest(0x464540,0x463e90))return;
+    L_463e90:;
+        s0 = sx32(u32(s0) + 1);
+        s1 = sx32(u32(s1) + 0x310);
+        v1 = s64(s0) < 9ll ? 1u : 0u;
+        if(v1 == 0)break;
+        if(call.checkpoint(32,0x463e88)){call.left=true;return;}
+    }
+    ra = ld(u32(sp) + 0x20);
+    call.load128(u32(sp) + 0x10, 17);
+    call.load128(u32(sp), 16);
+    sp = sx32(u32(sp) + 0x30);
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_463ec0[]={
+    {0x463ee8,0},
+    {0x463ff8,0},
+    {0x4640f0,0},
+};
+}
+// mod003::fn_463ec0 (mod003 463ec0): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x463ec0,"mod003::fn_463ec0",0x8c852094u,kSites_463ec0)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x463ec0:break;
+    case 0x463ee8:goto L_463ee8;
+    case 0x463ff8:goto L_463ff8;
+    case 0x4640f0:goto L_4640f0;
+    default:std::abort();
+    }
+    a1 = lw(u32(a0) + 0x2094);
+    v1 = 1;
+    if(a1 != v1){
+        if(a1 != 0){
+            goto L_464130;
+        }
+        t0 = lw(u32(a0) + 0x207c);
+        a3 = 0;
+        for(;;){
+        L_463ee8:;
+            a1 = t0 & 1;
+            v1 = sx32(u32(t0) >> 1);
+            a1 = a1 ^ 0;
+            v1 = v1 & 1;
+            a2 = sx32(u32(a0) + u32(a3));
+            a1 = a1 < 1 ? 1 : 0;
+            v1 = v1 ^ 0;
+            sb(u32(a2) + 0x209c, u32(a1));
+            v1 = v1 < 1 ? 1 : 0;
+            sb(u32(a2) + 0x209d, u32(v1));
+            a3 = sx32(u32(a3) + 3);
+            v1 = sx32(u32(t0) >> 2);
+            v1 = v1 & 1;
+            v1 = v1 ^ 0;
+            v1 = v1 < 1 ? 1 : 0;
+            sb(u32(a2) + 0x209e, u32(v1));
+            v1 = s64(a3) < 9ll ? 1u : 0u;
+            t0 = sx32(u32(t0) >> 3);
+            if(v1 == 0)break;
+            if(call.checkpoint(32,0x463ee8)){call.left=true;return;}
+        }
+        a1 = lw(u32(a0) + 0x2088);
+        v1 = 0x490000;
+        v1 = 0x48dc70;
+        a1 = sx32(u32(a1) << 4);
+        if (!call.native(0x463f44)) { v1 = sx32(u32(v1) + u32(a1)); }
+        a3 = lw(u32(v1));
+        if(s64(a3) > 0){
+            a1 = lw(u32(a0) + 0x354);
+            if(a3 == a1) goto L_463f78;
+            a2 = lw(u32(a0) + 0x2098);
+            a1 = 1;
+            sw(u32(a0) + 0x364, u32(a2));
+            sw(u32(a0) + 0x358, u32(a3));
+            sw(u32(a0) + 0x35c, u32(a1));
+            sw(u32(a0) + 0x360, 0);
+        }
+    L_463f78:;
+        a2 = lw(u32(v1) + 4);
+        a1 = lw(u32(a0) + 0x2084);
+        if(a2 != a1){
+            fu[0] = u32(a2);
+            a1 = 1;
+            fu[0] = bozo::ps2f::fromInt(fu[0]);
+            sw(u32(a0) + 0x4d4, fu[0]);
+            sw(u32(a0) + 0x4d8, u32(a1));
+            sw(u32(a0) + 0x4dc, 0);
+            a1 = lw(u32(v1) + 4);
+            sw(u32(a0) + 0x2084, u32(a1));
+        }
+        a1 = lw(u32(a0) + 0x2080);
+        t7 = lw(u32(v1) + 8);
+        t6 = 0;
+        at = s64(t7) < s64(a1) ? 1u : 0u;
+        t5 = 0;
+        if(at != 0){
+            t5 = sx32(u32(a1) - u32(t7));
+        }else{
+            at = s64(a1) < s64(t7) ? 1u : 0u;
+            if(at == 0) goto L_463fe0;
+            t6 = sx32(u32(t7) - u32(a1));
+            t7 = a1;
+        }
+    L_463fe0:;
+        t4 = lw(u32(v1) + 0xc);
+        t3 = sx32(u32(a0) + 0x4e0);
+        t2 = 0;
+        a2 = 4;
+        a3 = 1;
+        t0 = 3;
+        for(;;){
+        L_463ff8:;
+            at = s64(t2) < s64(t7) ? 1u : 0u;
+            if(at != 0){
+                a1 = lw(u32(a0) + 0x2098);
+                sw(u32(t3) + 0x308, u32(a1));
+                sw(u32(t3) + 0x2fc, u32(t4));
+                sw(u32(t3) + 0x300, u32(t0));
+                sw(u32(t3) + 0x304, 0);
+            }else{
+                a1 = sx32(u32(t2) - u32(t7));
+                if(s64(t6) > 0){
+                    at = s64(a1) < s64(t6) ? 1u : 0u;
+                    if(at == 0) goto L_464088;
+                    t1 = lw(u32(a0) + 0x2098);
+                    a1 = sx32(u32(t2) + 1);
+                    sw(u32(t3) + 0x2f8, u32(a1));
+                    sw(u32(t3) + 0x2f4, u32(t7));
+                    sw(u32(t3) + 0x308, u32(t1));
+                    sw(u32(t3) + 0x2fc, u32(t4));
+                    sb(u32(t3) + 0x30c, u32(a3));
+                    sw(u32(t3) + 0x300, u32(a2));
+                    sw(u32(t3) + 0x304, 0);
+                    goto L_464088;
+                }
+                a1 = sx32(u32(t2) - u32(t7));
+                if(s64(t5) <= 0) goto L_464088;
+                at = s64(a1) < s64(t5) ? 1u : 0u;
+                if(at == 0) goto L_464088;
+                sw(u32(t3) + 0x2f8, u32(t7));
+                sb(u32(t3) + 0x30c, 0);
+                sw(u32(t3) + 0x300, u32(a2));
+                sw(u32(t3) + 0x304, 0);
+            }
+        L_464088:;
+            t2 = sx32(u32(t2) + 1);
+            a1 = s64(t2) < 9ll ? 1u : 0u;
+            t4 = sx32(u32(t4) + 1);
+            t3 = sx32(u32(t3) + 0x310);
+            if(a1 == 0)break;
+            if(call.checkpoint(32,0x463ff8)){call.left=true;return;}
+        }
+        v1 = lw(u32(v1) + 8);
+        sw(u32(a0) + 0x2080, u32(v1));
+        v1 = lw(u32(a0) + 0x2094);
+        v1 = sx32(u32(v1) + 1);
+        sw(u32(a0) + 0x2094, u32(v1));
+    }else{
+        v1 = lw(u32(a0) + 0x35c);
+        {const bool c=v1 == 0; v1 = 0;
+            if(!c){
+                goto L_464120;
+            }
+        }
+        v1 = lw(u32(a0) + 0x4d8);
+        {const bool c=v1 == 0; v1 = 0;
+            if(!c){
+                goto L_464120;
+            }
+        }
+        a2 = sx32(u32(a0) + 0x4e0);
+        a1 = 0;
+    L_4640f0:;
+        v1 = lw(u32(a2) + 0x300);
+        {const bool c=v1 == 0; v1 = 0;
+            if(!c){
+            }else{
+                a1 = sx32(u32(a1) + 1);
+                v1 = s64(a1) < 9ll ? 1u : 0u;
+                a2 = sx32(u32(a2) + 0x310);
+                if(v1 != 0){if(call.checkpoint(32,0x4640f0)){call.left=true;return;} goto L_4640f0;}
+                v1 = 1;
+            }
+        }
+    L_464120:;
+        if(v1 == 0) goto L_464130;
+        sw(u32(a0) + 0x2090, 0);
+    }
+L_464130:;
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_464140[]={
+    {0x464178,0},
+    {0x4641f8,0},
+};
+}
+// mod003::fn_464140 (mod003 464140): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x464140,"mod003::fn_464140",0x8c832094u,kSites_464140)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x464140:break;
+    case 0x464178:goto L_464178;
+    case 0x4641f8:goto L_4641f8;
+    default:std::abort();
+    }
+    v1 = lw(u32(a0) + 0x2094);
+    a2 = 1;
+    if(v1 != a2){
+        if(v1 != 0){
+            goto L_464238;
+        }
+        v1 = lw(u32(a0) + 0x208c);
+        t0 = sx32(u32(a0) + 0x4e0);
+        a3 = 0;
+        t1 = sx32(u32(v1) - 1);
+        a1 = 2;
+        for(;;){
+        L_464178:;
+            v1 = sx32(u32(a0) + u32(a3));
+            if(a3 == t1){
+                v1 = lbu(u32(v1) + 0x209c);
+                if(v1 == 0) goto L_464198;
+                sw(u32(t0) + 0x300, u32(a2));
+                sw(u32(t0) + 0x304, 0);
+                goto L_4641a0;
+            }
+        L_464198:;
+            sw(u32(t0) + 0x300, u32(a1));
+            sw(u32(t0) + 0x304, 0);
+        L_4641a0:;
+            a3 = sx32(u32(a3) + 1);
+            v1 = s64(a3) < 9ll ? 1u : 0u;
+            t0 = sx32(u32(t0) + 0x310);
+            if(v1 == 0)break;
+            if(call.checkpoint(32,0x464178)){call.left=true;return;}
+        }
+        v1 = lw(u32(a0) + 0x2094);
+        v1 = sx32(u32(v1) + 1);
+        sw(u32(a0) + 0x2094, u32(v1));
+    }else{
+        v1 = lw(u32(a0) + 0x35c);
+        {const bool c=v1 == 0; v1 = 0;
+            if(!c){
+                goto L_464228;
+            }
+        }
+        v1 = lw(u32(a0) + 0x4d8);
+        {const bool c=v1 == 0; v1 = 0;
+            if(!c){
+                goto L_464228;
+            }
+        }
+        a2 = sx32(u32(a0) + 0x4e0);
+        a1 = 0;
+    L_4641f8:;
+        v1 = lw(u32(a2) + 0x300);
+        {const bool c=v1 == 0; v1 = 0;
+            if(!c){
+            }else{
+                a1 = sx32(u32(a1) + 1);
+                v1 = s64(a1) < 9ll ? 1u : 0u;
+                a2 = sx32(u32(a2) + 0x310);
+                if(v1 != 0){if(call.checkpoint(32,0x4641f8)){call.left=true;return;} goto L_4641f8;}
+                v1 = 1;
+            }
+        }
+    L_464228:;
+        if(v1 == 0) goto L_464238;
+        sw(u32(a0) + 0x2090, 0);
+    }
+L_464238:;
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_464240[]={
+    {0x464290,0x2ecd00},
+    {0x4642d0,0x2f2800},
+    {0x464314,0x460fa0,true},
+    {0x46433c,0x2ec960},
+    {0x46435c,0x30c720},
+    {0x46437c,0x2ec960},
+    {0x4643a4,0x464f10,true},
+    {0x4643c8,0},
+    {0x4643d8,0x464b50,true},
+    {0x464404,0x463b00,true},
+};
+}
+// mod003::fn_464240 (mod003 464240): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x464240,"mod003::fn_464240",0x27bdffb0u,kSites_464240)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x464240:break;
+    case 0x464290:goto L_464290;
+    case 0x4642d0:goto L_4642d0;
+    case 0x464314:goto L_464314;
+    case 0x46433c:goto L_46433c;
+    case 0x46435c:goto L_46435c;
+    case 0x46437c:goto L_46437c;
+    case 0x4643a4:goto L_4643a4;
+    case 0x4643c8:goto L_4643c8;
+    case 0x4643d8:goto L_4643d8;
+    case 0x464404:goto L_464404;
+    default:std::abort();
+    }
+    sp = sx32(u32(sp) - 0x50);
+    v0 = 0xffffffffc1000000ull;
+    sd(u32(sp) + 0x40, ra);
+    fu[12] = u32(v0);
+    call.save128(u32(sp) + 0x30, 19);
+    fu[14] = 0;
+    call.save128(u32(sp) + 0x20, 18);
+    v0 = 0x42300000;
+    call.save128(u32(sp) + 0x10, 17);
+    fu[13] = u32(v0);
+    call.save128(u32(sp), 16);
+    s1 = a0;
+    sw(u32(a0) + 0x12c, u32(a1));
+    sw(u32(a0) + 0x2088, u32(a2));
+    a1 = 11;
+    sw(u32(a0) + 0x207c, u32(a3));
+    a2 = 0;
+    sw(u32(a0) + 0x208c, u32(t0));
+    a3 = 0;
+    if(call.guest(0x2ecd00,0x464290))return;
+L_464290:;
+    v0 = 0x800;
+    a0 = 8;
+    sh(u32(s1) + 0x2070, u32(v0));
+    v1 = 0x2c;
+    a2 = lw(u32(s1) + 0x12c);
+    v0 = 9;
+    a2 = lw(u32(a2) + 0x98);
+    sh(u32(s1) + 0x2072, u32(a2));
+    sb(u32(s1) + 0x2074, u32(a0));
+    sb(u32(s1) + 0x2075, u32(v1));
+    sb(u32(s1) + 0x2076, u32(v0));
+    sb(u32(s1) + 0x2077, u32(a0));
+    v0 = lw(u32(s1) + 0x12c);
+    a0 = lw(u32(v0) + 0x90);
+    a1 = 2;
+    if(call.guest(0x2f2800,0x4642d0))return;
+L_4642d0:;
+    sw(u32(s1) + 0x2078, u32(v0));
+    s0 = sx32(u32(s1) + 0x368);
+    v0 = 0x42880000;
+    a1 = 0x490000;
+    fu[12] = u32(v0);
+    v1 = lw(u32(s1) + 0x12c);
+    a0 = s0;
+    a1 = 0x48dc00;
+    v0 = 0x43020000;
+    fu[13] = u32(v0);
+    v0 = 0x42a00000;
+    fu[14] = u32(v0);
+    v0 = 0x436b0000;
+    fu[15] = u32(v0);
+    v0 = lw(u32(v1) + 0x88);
+    sw(u32(s1) + 0x2098, u32(v0));
+    if(call.direct(0x460fa0,0x464314))return;
+L_464314:;
+    if(v0 == 0){
+        v0 = 0;
+    }else{
+        v0 = 0x42600000;
+        sw(u32(s0) + 0x28, u32(v0));
+        a1 = s0;
+        a0 = s1;
+        if(call.guest(0x2ec960,0x46433c))return;
+    L_46433c:;
+        a2 = lw(u32(s1) + 0x2078);
+        s0 = sx32(u32(s1) + 0x3c8);
+        a3 = 0x490000;
+        a1 = sx32(u32(s1) + 0x2070);
+        a0 = s0;
+        a3 = 0x48ceb0;
+        t0 = 4;
+        if(call.guest(0x30c720,0x46435c))return;
+    L_46435c:;
+        if(v0 == 0){
+            v0 = 0;
+            goto L_464388;
+        }
+        a1 = s0;
+        a0 = s1;
+        if(call.guest(0x2ec960,0x46437c))return;
+    L_46437c:;
+        sw(u32(s1) + 0x4d8, 0);
+        v0 = 1;
+        sw(u32(s1) + 0x4dc, 0);
+    }
+L_464388:;
+    if(v0 == 0){
+        v0 = 0;
+    }else{
+        a0 = sx32(u32(s1) + 0x130);
+        a1 = s1;
+        if(call.direct(0x464f10,0x4643a4))return;
+    L_4643a4:;
+        if(v0 == 0){
+            v0 = 0;
+            goto L_464410;
+        }
+        s3 = 0;
+        s2 = sx32(u32(s1) + 0x1d60);
+        s0 = 0;
+        for(;;){
+        L_4643c8:;
+            a0 = s2;
+            a1 = s1;
+            a2 = s3;
+            if(call.direct(0x464b50,0x4643d8))return;
+        L_4643d8:;
+            if(v0 == 0){
+                v0 = 0;
+                goto L_464410;
+            }
+            s0 = sx32(u32(s0) + 1);
+            v0 = s64(s0) < 9ll ? 1u : 0u;
+            s3 = sx32(u32(s3) + 2);
+            s2 = sx32(u32(s2) - 0x310);
+            if(v0 == 0)break;
+            if(call.checkpoint(32,0x4643c8)){call.left=true;return;}
+        }
+        a0 = s1;
+        if(call.direct(0x463b00,0x464404))return;
+    L_464404:;
+        sw(u32(s1) + 0x2090, 0);
+        v0 = 1;
+        sw(u32(s1) + 0x2094, 0);
+    }
+L_464410:;
+    ra = ld(u32(sp) + 0x40);
+    call.load128(u32(sp) + 0x30, 19);
+    call.load128(u32(sp) + 0x20, 18);
+    call.load128(u32(sp) + 0x10, 17);
+    call.load128(u32(sp), 16);
+    sp = sx32(u32(sp) + 0x50);
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_464540[]={
+    {0x4646d8,0x4649a0},
+    {0x4646e8,0x464700},
+};
+}
+// mod003::fn_464540 (mod003 464540): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x464540,"mod003::fn_464540",0x27bdfff0u,kSites_464540)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x464540:break;
+    case 0x4646d8:goto L_4646d8;
+    case 0x4646e8:goto L_4646e8;
+    default:std::abort();
+    }
+    sp = sx32(u32(sp) - 0x10);
+    sd(u32(sp), ra);
+    a1 = lw(u32(a0) + 0x300);
+    v1 = 4;
+    if(a1 != 0){
+        if(a1 != v1){
+            v1 = 3;
+            {const bool c=a1 == v1; v1 = 2;
+                if(!c){
+                    a2 = 1;
+                    if(a1 != v1){
+                        if(a1 != a2){
+                            goto L_4646e8;
+                        }
+                        at = 0x360000;
+                        a1 = lw(0x35e170);   // the display record
+                        v1 = 0x41800000;
+                        fu[1] = u32(v1);
+                        fu[3] = lwu(u32(a0) + 0x2f0);
+                        v1 = 0x42c00000;
+                        fu[0] = u32(v1);
+                        fu[2] = lwu(u32(a1) + 0x8e8);
+                        fu[1] = bozo::fmul(ctx, fu[1], fu[2]);
+                        fu[4] = bozo::fadd(ctx, fu[3], fu[1]);
+                        bozo::fcompare(ctx, bozo::ps2f::lt(fu[4], fu[0]));
+                        a3 = 0;
+                        if(!(bozo::fcond(ctx))){
+                            fu[4] = fu[0];
+                            a3 = 1;
+                        }
+                        bozo::fcompare(ctx, bozo::ps2f::eq(fu[4], fu[3]));
+                        if(!(bozo::fcond(ctx))){
+                            sw(u32(a0) + 0x2f0, fu[4]);
+                            v1 = 0x42900000;
+                            a1 = 1;
+                            sw(u32(a0) + 0xf4, fu[4]);
+                            sb(u32(a0) + 0x108, u32(a1));
+                            fu[2] = u32(v1);
+                            a1 = 0x3f150000;
+                            a1 = 0x3f155555;
+                            v1 = 0x43000000;
+                            fu[1] = u32(a1);
+                            fu[0] = u32(v1);
+                            fu[1] = bozo::fmul(ctx, fu[1], fu[4]);
+                            fu[1] = bozo::fadd(ctx, fu[2], fu[1]);
+                            bozo::fcompare(ctx, bozo::ps2f::le(fu[1], fu[0]));
+                            if(!(bozo::fcond(ctx))){
+                                fu[1] = fu[0];
+                            }
+                            v1 = 1;
+                            sw(u32(a0) + 0x228, fu[1]);
+                            sb(u32(a0) + 0x1d4, u32(v1));
+                        }
+                        if(a3 == 0) goto L_4646e8;
+                        sw(u32(a0) + 0x300, 0);
+                        goto L_4646e8;
+                    }
+                    v1 = 0x41800000;
+                    fu[1] = u32(v1);
+                    at = 0x360000;
+                    fu[3] = lwu(u32(a0) + 0x2f0);
+                    v1 = lw(0x35e170);   // the display record
+                    fu[0] = 0;
+                    fu[2] = lwu(u32(v1) + 0x8e8);
+                    fu[1] = bozo::fmul(ctx, fu[1], fu[2]);
+                    fu[2] = bozo::fsub(ctx, fu[3], fu[1]);
+                    bozo::fcompare(ctx, bozo::ps2f::le(fu[2], fu[0]));
+                    a2 = 0;
+                    if(!(!bozo::fcond(ctx))){
+                        fu[2] = fu[0];
+                        a2 = 1;
+                    }
+                    bozo::fcompare(ctx, bozo::ps2f::eq(fu[2], fu[3]));
+                    v1 = 0x42900000;
+                    if(!(bozo::fcond(ctx))){
+                        a1 = 1;
+                        fu[1] = u32(v1);
+                        sw(u32(a0) + 0x2f0, fu[2]);
+                        v1 = 0x3f150000;
+                        v1 = 0x3f155555;
+                        fu[0] = u32(v1);
+                        sw(u32(a0) + 0xf4, fu[2]);
+                        fu[0] = bozo::fmul(ctx, fu[0], fu[2]);
+                        fu[0] = bozo::fadd(ctx, fu[1], fu[0]);
+                        bozo::fcompare(ctx, bozo::ps2f::lt(fu[0], fu[1]));
+                        sb(u32(a0) + 0x108, u32(a1));
+                        if(!(!bozo::fcond(ctx))){
+                            fu[0] = fu[1];
+                        }
+                        v1 = 1;
+                        sw(u32(a0) + 0x228, fu[0]);
+                        sb(u32(a0) + 0x1d4, u32(v1));
+                    }
+                    if(a2 == 0) goto L_4646e8;
+                    sw(u32(a0) + 0x300, 0);
+                    goto L_4646e8;
+                }
+            }
+            if(call.guest(0x4649a0,0x4646d8))return;
+        L_4646d8:;
+            goto L_4646e8;
+        }
+        if(call.guest(0x464700,0x4646e8))return;
+    }
+L_4646e8:;
+    ra = ld(u32(sp));
+    sp = sx32(u32(sp) + 0x10);
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_464700[]={
+    {0x4647b4,0x30c480},
+    {0x4647f8,0x30c250},
+    {0x4648e4,0x30c260},
+    {0x464910,0x30c130},
+};
+}
+// mod003::fn_464700 (mod003 464700): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x464700,"mod003::fn_464700",0x27bdffc0u,kSites_464700)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x464700:break;
+    case 0x4647b4:goto L_4647b4;
+    case 0x4647f8:goto L_4647f8;
+    case 0x4648e4:goto L_4648e4;
+    case 0x464910:goto L_464910;
+    default:std::abort();
+    }
+    sp = sx32(u32(sp) - 0x40);
+    v1 = 1;
+    sd(u32(sp) + 0x30, ra);
+    call.save128(u32(sp) + 0x20, 18);
+    call.save128(u32(sp) + 0x10, 17);
+    call.save128(u32(sp), 16);
+    s0 = a0;
+    a0 = lw(u32(a0) + 0x304);
+    if(a0 != v1){
+        if(a0 != 0){
+            goto L_464988;
+        }
+        a0 = lw(u32(s0) + 0x2f4);
+        v1 = 0x43060000;
+        v0 = 0x41c80000;
+        fu[1] = u32(v1);
+        fu[2] = u32(v0);
+        v0 = lw(u32(s0) + 0x2f8);
+        v1 = sx32(u32(a0) - 1);
+        fu[0] = u32(v1);
+        fu[0] = bozo::ps2f::fromInt(fu[0]);
+        v0 = sx32(u32(v0) - 1);
+        fu[0] = bozo::fmul(ctx, fu[2], fu[0]);
+        fu[3] = bozo::fadd(ctx, fu[1], fu[0]);
+        fu[0] = u32(v0);
+        fu[0] = bozo::ps2f::fromInt(fu[0]);
+        fu[0] = bozo::fmul(ctx, fu[2], fu[0]);
+        fu[13] = bozo::fadd(ctx, fu[1], fu[0]);
+        fu[0] = bozo::fsub(ctx, fu[3], fu[13]);
+        v1 = 0x41100000;
+        v0 = 0x41000000;
+        fu[1] = u32(v1);
+        a0 = sx32(u32(s0) + 0x2b4);
+        fu[2] = fu[0] & 0x7FFFFFFFu;
+        fu[14] = bozo::fdiv(ctx, fu[2], fu[1]);
+        fu[0] = u32(v0);
+        sw(u32(s0) + 0x2b8, fu[3]);
+        fu[15] = bozo::fdiv(ctx, fu[14], fu[0]);
+        fu[12] = lwu(u32(s0) + 0x2b4);
+        fu[16] = fu[15];
+        if(call.guest(0x30c480,0x4647b4))return;
+    L_4647b4:;
+        v0 = lbu(u32(s0) + 0x30c);
+        {const bool c=v0 == 0; v0 = 0x43000000;
+            if(!c){
+                fu[0] = 0;
+                fu[12] = u32(v0);
+            }else{
+                v0 = 0x43000000;
+                fu[0] = u32(v0);
+                fu[12] = 0;
+            }
+        }
+        v0 = 0x41630000;
+        v0 = 0x41638e39;
+        a0 = sx32(u32(s0) + 0x2b4);
+        fu[13] = u32(v0);
+        sw(u32(s0) + 0x2dc, fu[0]);
+        if(call.guest(0x30c250,0x4647f8))return;
+    L_4647f8:;
+        v0 = lbu(u32(s0) + 0x30c);
+        {const bool c=v0 == 0; v0 = 1;
+            if(!c){
+                sb(u32(s0) + 0x3f, u32(v0));
+                sb(u32(s0) + 0x10b, u32(v0));
+                sb(u32(s0) + 0x1d7, u32(v0));
+                v1 = lw(u32(s0) + 0x2fc);
+                a0 = lw(u32(s0) + 0x308);
+                sw(u32(s0) + 0x2a8, u32(a0));
+                sw(u32(s0) + 0x2ac, u32(v1));
+                sb(u32(s0) + 0x2b0, 0);
+                sb(u32(s0) + 0x2b1, u32(v0));
+                sb(u32(s0) + 0x1d4, u32(v0));
+            }
+        }
+        v0 = lw(u32(s0) + 0x304);
+        v0 = sx32(u32(v0) + 1);
+        sw(u32(s0) + 0x304, u32(v0));
+    }
+    at = 0x360000;
+    v1 = lw(0x35e170);   // the display record
+    v0 = 0x412a0000;
+    v0 = 0x412aaaab;
+    fu[1] = u32(v0);
+    fu[3] = lwu(u32(s0) + 0x2f0);
+    fu[0] = 0;
+    fu[2] = lwu(u32(v1) + 0x8e8);
+    fu[1] = bozo::fmul(ctx, fu[1], fu[2]);
+    fu[3] = bozo::fsub(ctx, fu[3], fu[1]);
+    bozo::fcompare(ctx, bozo::ps2f::le(fu[3], fu[0]));
+    a0 = 0;
+    if(!(!bozo::fcond(ctx))){
+        fu[3] = fu[0];
+        a0 = 1;
+    }
+    fu[0] = lwu(u32(s0) + 0x2f0);
+    bozo::fcompare(ctx, bozo::ps2f::eq(fu[3], fu[0]));
+    v0 = 0x42900000;
+    if(!(bozo::fcond(ctx))){
+        v1 = 1;
+        fu[1] = u32(v0);
+        sw(u32(s0) + 0x2f0, fu[3]);
+        v0 = 0x3f150000;
+        v0 = 0x3f155555;
+        fu[0] = u32(v0);
+        sw(u32(s0) + 0xf4, fu[3]);
+        fu[0] = bozo::fmul(ctx, fu[0], fu[3]);
+        fu[0] = bozo::fadd(ctx, fu[1], fu[0]);
+        bozo::fcompare(ctx, bozo::ps2f::lt(fu[0], fu[1]));
+        sb(u32(s0) + 0x108, u32(v1));
+        if(!(!bozo::fcond(ctx))){
+            fu[0] = fu[1];
+        }
+        v0 = 1;
+        sw(u32(s0) + 0x228, fu[0]);
+        sb(u32(s0) + 0x1d4, u32(v0));
+    }
+    s2 = a0 & 0xff;
+    a0 = sx32(u32(s0) + 0x2b4);
+    if(call.guest(0x30c260,0x4648e4))return;
+L_4648e4:;
+    fu[0] = lwu(u32(s0) + 0x2b8);
+    s1 = v0 & 0xff;
+    v0 = 1;
+    a0 = sx32(u32(s0) + 0x2b4);
+    sw(u32(s0) + 0x1c, fu[0]);
+    sb(u32(s0) + 0x3c, u32(v0));
+    sw(u32(s0) + 0xe8, fu[0]);
+    sb(u32(s0) + 0x108, u32(v0));
+    sw(u32(s0) + 0x1b4, fu[0]);
+    sb(u32(s0) + 0x1d4, u32(v0));
+    if(call.guest(0x30c130,0x464910))return;
+L_464910:;
+    fu[2] = lwu(u32(s0) + 0x2dc);
+    v1 = 0x43000000;
+    a0 = 1;
+    a1 = v0 & 0xff;
+    fu[0] = u32(v1);
+    sw(u32(s0) + 0x28, fu[2]);
+    sb(u32(s0) + 0x3c, u32(a0));
+    fu[1] = lwu(u32(s0) + 0x2f0);
+    fu[1] = bozo::fmul(ctx, fu[2], fu[1]);
+    fu[0] = bozo::fdiv(ctx, fu[1], fu[0]);
+    sw(u32(s0) + 0xf4, fu[0]);
+    sb(u32(s0) + 0x108, u32(a0));
+    sw(u32(s0) + 0x1c0, fu[2]);
+    sb(u32(s0) + 0x1d4, u32(a0));
+    if(s2 != 0){
+        if(s1 == 0) goto L_464988;
+        if(a1 == 0) goto L_464988;
+        v1 = lbu(u32(s0) + 0x30c);
+        if(v1 == 0){
+            sb(u32(s0) + 0x3f, 0);
+            sb(u32(s0) + 0x10b, 0);
+            sb(u32(s0) + 0x1d7, 0);
+        }
+        v1 = lw(u32(s0) + 0x2f8);
+        sw(u32(s0) + 0x2f4, u32(v1));
+        sw(u32(s0) + 0x300, 0);
+    }
+L_464988:;
+    ra = ld(u32(sp) + 0x30);
+    call.load128(u32(sp) + 0x20, 18);
+    call.load128(u32(sp) + 0x10, 17);
+    call.load128(u32(sp), 16);
+    sp = sx32(u32(sp) + 0x40);
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_4649a0[]={
+    {0x464a00,0x30c250},
+    {0x464aa8,0x30c130},
+    {0x464b00,0x30c250},
+    {0x464b18,0x30c130},
+};
+}
+// mod003::fn_4649a0 (mod003 4649a0): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x4649a0,"mod003::fn_4649a0",0x27bdffd0u,kSites_4649a0)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x4649a0:break;
+    case 0x464a00:goto L_464a00;
+    case 0x464aa8:goto L_464aa8;
+    case 0x464b00:goto L_464b00;
+    case 0x464b18:goto L_464b18;
+    default:std::abort();
+    }
+    sp = sx32(u32(sp) - 0x30);
+    v1 = 2;
+    sd(u32(sp) + 0x20, ra);
+    call.save128(u32(sp) + 0x10, 17);
+    call.save128(u32(sp), 16);
+    s1 = a0;
+    a0 = lw(u32(a0) + 0x304);
+    {const bool c=a0 == v1; v1 = 1; if(c){goto L_464b10;}}
+    if(a0 != v1){
+        if(a0 != 0){
+            goto L_464b38;
+        }
+        v0 = 0x43000000;
+        sw(u32(s1) + 0x2dc, u32(v0));
+        fu[12] = 0;
+        v0 = 0x41e30000;
+        v0 = 0x41e38e39;
+        fu[13] = u32(v0);
+        a0 = sx32(u32(s1) + 0x2b4);
+        if(call.guest(0x30c250,0x464a00))return;
+    L_464a00:;
+        v0 = lw(u32(s1) + 0x304);
+        v0 = sx32(u32(v0) + 1);
+        sw(u32(s1) + 0x304, u32(v0));
+    }
+    at = 0x360000;
+    v1 = lw(0x35e170);   // the display record
+    v0 = 0x41aa0000;
+    v0 = 0x41aaaaab;
+    fu[1] = u32(v0);
+    fu[3] = lwu(u32(s1) + 0x2f0);
+    fu[0] = 0;
+    fu[2] = lwu(u32(v1) + 0x8e8);
+    fu[1] = bozo::fmul(ctx, fu[1], fu[2]);
+    fu[2] = bozo::fsub(ctx, fu[3], fu[1]);
+    bozo::fcompare(ctx, bozo::ps2f::le(fu[2], fu[0]));
+    s0 = 0;
+    if(!(!bozo::fcond(ctx))){
+        fu[2] = fu[0];
+        s0 = 1;
+    }
+    bozo::fcompare(ctx, bozo::ps2f::eq(fu[2], fu[3]));
+    v0 = 0x42900000;
+    if(!(bozo::fcond(ctx))){
+        v1 = 1;
+        fu[1] = u32(v0);
+        sw(u32(s1) + 0x2f0, fu[2]);
+        v0 = 0x3f150000;
+        v0 = 0x3f155555;
+        fu[0] = u32(v0);
+        sw(u32(s1) + 0xf4, fu[2]);
+        fu[0] = bozo::fmul(ctx, fu[0], fu[2]);
+        fu[0] = bozo::fadd(ctx, fu[1], fu[0]);
+        bozo::fcompare(ctx, bozo::ps2f::lt(fu[0], fu[1]));
+        sb(u32(s1) + 0x108, u32(v1));
+        if(!(!bozo::fcond(ctx))){
+            fu[0] = fu[1];
+        }
+        v0 = 1;
+        sw(u32(s1) + 0x228, fu[0]);
+        sb(u32(s1) + 0x1d4, u32(v0));
+    }
+    a0 = sx32(u32(s1) + 0x2b4);
+    if(call.guest(0x30c130,0x464aa8))return;
+L_464aa8:;
+    fu[0] = lwu(u32(s1) + 0x2dc);
+    a1 = 1;
+    v1 = v0 & 0xff;
+    sw(u32(s1) + 0x1c0, fu[0]);
+    sb(u32(s1) + 0x1d4, u32(a1));
+    if(s0 == 0) goto L_464b38;
+    if(v1 == 0) goto L_464b38;
+    a2 = lw(u32(s1) + 0x2fc);
+    v0 = 0x43000000;
+    v1 = lw(u32(s1) + 0x308);
+    fu[12] = u32(v0);
+    a0 = sx32(u32(s1) + 0x2b4);
+    v0 = 0x41e30000;
+    v0 = 0x41e38e39;
+    fu[13] = u32(v0);
+    sw(u32(s1) + 0x2a8, u32(v1));
+    sw(u32(s1) + 0x2ac, u32(a2));
+    sb(u32(s1) + 0x2b0, 0);
+    sb(u32(s1) + 0x2b1, u32(a1));
+    sb(u32(s1) + 0x1d4, u32(a1));
+    if(call.guest(0x30c250,0x464b00))return;
+L_464b00:;
+    v1 = lw(u32(s1) + 0x304);
+    v1 = sx32(u32(v1) + 1);
+    sw(u32(s1) + 0x304, u32(v1));
+    goto L_464b38;
+L_464b10:;
+    a0 = sx32(u32(s1) + 0x2b4);
+    if(call.guest(0x30c130,0x464b18))return;
+L_464b18:;
+    fu[0] = lwu(u32(s1) + 0x2dc);
+    a0 = v0 & 0xff;
+    v1 = 1;
+    sw(u32(s1) + 0x1c0, fu[0]);
+    sb(u32(s1) + 0x1d4, u32(v1));
+    if(a0 != 0){
+        sw(u32(s1) + 0x300, 0);
+    }
+L_464b38:;
+    ra = ld(u32(sp) + 0x20);
+    call.load128(u32(sp) + 0x10, 17);
+    call.load128(u32(sp), 16);
+    sp = sx32(u32(sp) + 0x30);
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_464cd0[]={
+    {0x464d64,0x30c480},
+    {0x464d78,0x30c260},
+};
+}
+// mod003::fn_464cd0 (mod003 464cd0): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x464cd0,"mod003::fn_464cd0",0x27bdffe0u,kSites_464cd0)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x464cd0:break;
+    case 0x464d64:goto L_464d64;
+    case 0x464d78:goto L_464d78;
+    default:std::abort();
+    }
+    sp = sx32(u32(sp) - 0x20);
+    sd(u32(sp) + 0x10, ra);
+    call.save128(u32(sp), 16);
+    v1 = lw(u32(a0) + 0x170);
+    s0 = a0;
+    if(v1 != 0){
+        a0 = 1;
+        if(v1 != a0){
+            goto L_464df0;
+        }
+        v1 = lw(u32(s0) + 0x174);
+        if(v1 != a0){
+            if(v1 != 0){
+                goto L_464df0;
+            }
+            fu[1] = lwu(u32(s0) + 0x168);
+            fu[0] = lwu(u32(s0) + 0x16c);
+            fu[0] = bozo::fsub(ctx, fu[1], fu[0]);
+            v0 = 0x41100000;
+            a0 = sx32(u32(s0) + 0x12c);
+            fu[2] = u32(v0);
+            fu[3] = fu[0] & 0x7FFFFFFFu;
+            fu[14] = bozo::fdiv(ctx, fu[3], fu[2]);
+            v0 = 0x41000000;
+            fu[1] = u32(v0);
+            fu[0] = lwu(u32(s0) + 0x168);
+            fu[15] = bozo::fdiv(ctx, fu[14], fu[1]);
+            sw(u32(s0) + 0x130, fu[0]);
+            fu[13] = lwu(u32(s0) + 0x16c);
+            fu[12] = 0;
+            fu[16] = fu[15];
+            if(call.guest(0x30c480,0x464d64))return;
+        L_464d64:;
+            v0 = lw(u32(s0) + 0x174);
+            v0 = sx32(u32(v0) + 1);
+            sw(u32(s0) + 0x174, u32(v0));
+        }
+        a0 = sx32(u32(s0) + 0x12c);
+        if(call.guest(0x30c260,0x464d78))return;
+    L_464d78:;
+        if(v0 != 0){
+            fu[0] = lwu(u32(s0) + 0x16c);
+            sw(u32(s0) + 0x168, fu[0]);
+            sw(u32(s0) + 0x170, 0);
+        }
+        a1 = 0x490000;
+        fu[1] = lwu(u32(s0) + 0x130);
+        v1 = 0x41a00000;
+        a1 = 0x48cec8;
+        a0 = 1;
+        fu[0] = u32(v1);
+        fu[1] = bozo::ps2f::toInt(fu[1]);
+        fu[2] = bozo::ps2f::fromInt(fu[1]);
+        sw(u32(s0) + 0x168, fu[2]);
+        fu[1] = lwu(0x48ced0);
+        fu[0] = bozo::fadd(ctx, fu[0], fu[2]);
+        fu[1] = bozo::fadd(ctx, fu[1], fu[2]);
+        fu[1] = bozo::ps2f::toInt(fu[1]);
+        fu[1] = bozo::ps2f::fromInt(fu[1]);
+        sw(0x48ced8, fu[1]);
+        a1 = 0x48cee0;
+        sw(0x48cee8, fu[1]);
+        a1 = 0x48cef8;
+        sw(0x48cf00, fu[1]);
+        sb(u32(s0) + 0x9c, u32(a0));
+        sw(u32(s0) + 0x24, fu[0]);
+        sb(u32(s0) + 0x3c, u32(a0));
+    }
+L_464df0:;
+    ra = ld(u32(sp) + 0x10);
+    call.load128(u32(sp), 16);
+    sp = sx32(u32(sp) + 0x20);
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_464e00[]={
+    {0x464e58,0x30c250},
+    {0x464e70,0x30c130},
+    {0x464ec8,0x30c250},
+    {0x464ee0,0x30c130},
+};
+}
+// mod003::fn_464e00 (mod003 464e00): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x464e00,"mod003::fn_464e00",0x27bdffe0u,kSites_464e00)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x464e00:break;
+    case 0x464e58:goto L_464e58;
+    case 0x464e70:goto L_464e70;
+    case 0x464ec8:goto L_464ec8;
+    case 0x464ee0:goto L_464ee0;
+    default:std::abort();
+    }
+    sp = sx32(u32(sp) - 0x20);
+    v1 = 2;
+    sd(u32(sp) + 0x10, ra);
+    call.save128(u32(sp), 16);
+    s0 = a0;
+    a0 = lw(u32(a0) + 0x230);
+    {const bool c=a0 == v1; v1 = 1; if(c){goto L_464ed8;}}
+    if(a0 != v1){
+        if(a0 != 0){
+            goto L_464f00;
+        }
+        v0 = 0x43000000;
+        sw(u32(s0) + 0x210, u32(v0));
+        fu[12] = 0;
+        v0 = 0x41e30000;
+        v0 = 0x41e38e39;
+        fu[13] = u32(v0);
+        a0 = sx32(u32(s0) + 0x1e8);
+        if(call.guest(0x30c250,0x464e58))return;
+    L_464e58:;
+        v0 = lw(u32(s0) + 0x230);
+        v0 = sx32(u32(v0) + 1);
+        sw(u32(s0) + 0x230, u32(v0));
+    }
+    a0 = sx32(u32(s0) + 0x1e8);
+    if(call.guest(0x30c130,0x464e70))return;
+L_464e70:;
+    fu[0] = lwu(u32(s0) + 0x210);
+    v1 = v0 & 0xff;
+    a1 = 1;
+    sw(u32(s0) + 0xf4, fu[0]);
+    sb(u32(s0) + 0x108, u32(a1));
+    if(v1 == 0) goto L_464f00;
+    v1 = lw(u32(s0) + 0x228);
+    v0 = 0x43000000;
+    fu[12] = u32(v0);
+    a0 = sx32(u32(s0) + 0x1e8);
+    v0 = 0x41e30000;
+    v0 = 0x41e38e39;
+    fu[13] = u32(v0);
+    sw(u32(s0) + 0x224, u32(v1));
+    v1 = lw(u32(s0) + 0x228);
+    v0 = lw(u32(s0) + 0x234);
+    sw(u32(s0) + 0x1dc, u32(v0));
+    sw(u32(s0) + 0x1e0, u32(v1));
+    sb(u32(s0) + 0x1e4, 0);
+    sb(u32(s0) + 0x1e5, u32(a1));
+    sb(u32(s0) + 0x108, u32(a1));
+    if(call.guest(0x30c250,0x464ec8))return;
+L_464ec8:;
+    v1 = lw(u32(s0) + 0x230);
+    v1 = sx32(u32(v1) + 1);
+    sw(u32(s0) + 0x230, u32(v1));
+    goto L_464f00;
+L_464ed8:;
+    a0 = sx32(u32(s0) + 0x1e8);
+    if(call.guest(0x30c130,0x464ee0))return;
+L_464ee0:;
+    fu[0] = lwu(u32(s0) + 0x210);
+    a0 = v0 & 0xff;
+    v1 = 1;
+    sw(u32(s0) + 0xf4, fu[0]);
+    sb(u32(s0) + 0x108, u32(v1));
+    if(a0 != 0){
+        sw(u32(s0) + 0x22c, 0);
+    }
+L_464f00:;
+    ra = ld(u32(sp) + 0x10);
+    call.load128(u32(sp), 16);
+    sp = sx32(u32(sp) + 0x20);
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_4752b0[]={
+    {0x4752d0,0},
+    {0x4752e8,0},
+    {0x475340,0},
+    {0x475510,0},
+    {0x475570,0},
+    {0x475724,0x10c040},
+    {0x4757a8,0},
+    {0x475978,0},
+    {0x4759f0,0},
+    {0x475a08,0},
+    {0x475a60,0},
+    {0x475c30,0},
+    {0x475c90,0x10c040},
+    {0x475d18,0},
+    {0x475ee8,0},
+    {0x475f68,0},
+    {0x476138,0},
+    {0x476190,0},
+    {0x476304,0x10c040},
+    {0x476388,0},
+    {0x476558,0},
+    {0x4765e0,0},
+};
+}
+// mod003::fn_4752b0 (mod003 4752b0): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x4752b0,"mod003::fn_4752b0",0x27bdffb0u,kSites_4752b0)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x4752b0:break;
+    case 0x4752d0:goto L_4752d0;
+    case 0x4752e8:goto L_4752e8;
+    case 0x475340:goto L_475340;
+    case 0x475510:goto L_475510;
+    case 0x475570:goto L_475570;
+    case 0x475724:goto L_475724;
+    case 0x4757a8:goto L_4757a8;
+    case 0x475978:goto L_475978;
+    case 0x4759f0:goto L_4759f0;
+    case 0x475a08:goto L_475a08;
+    case 0x475a60:goto L_475a60;
+    case 0x475c30:goto L_475c30;
+    case 0x475c90:goto L_475c90;
+    case 0x475d18:goto L_475d18;
+    case 0x475ee8:goto L_475ee8;
+    case 0x475f68:goto L_475f68;
+    case 0x476138:goto L_476138;
+    case 0x476190:goto L_476190;
+    case 0x476304:goto L_476304;
+    case 0x476388:goto L_476388;
+    case 0x476558:goto L_476558;
+    case 0x4765e0:goto L_4765e0;
+    default:std::abort();
+    }
+    sp = sx32(u32(sp) - 0x50);
+    sd(u32(sp) + 0x40, ra);
+    call.save128(u32(sp) + 0x30, 19);
+    call.save128(u32(sp) + 0x20, 18);
+    s3 = a0;
+    call.save128(u32(sp) + 0x10, 17);
+    s2 = 0;
+    call.save128(u32(sp), 16);
+L_4752d0:;
+    v1 = sx32(u32(s3) + u32(s2));
+    a2 = lbu(u32(v1) + 0x128);
+    if(a2 != 0){
+        s1 = lw(u32(s3) + 0x20);
+        a1 = 0;
+    L_4752e8:;
+        v1 = lw(u32(s1) + 0x1c);
+        a0 = lh(u32(s1));
+        v1 = v1 & 0x7fff;
+        a0 = a0 ^ 0x3f97;
+        v1 = v1 ^ 0x3b9a;
+        v1 = a0 ^ v1;
+        if(a2 == v1){
+            a0 = lhu(u32(s1) + 2);
+            t4 = sx32(u32(s1) + 0x64);
+            v1 = sx32(u32(s1) + 0x12e);
+            t3 = 0;
+            s0 = sx32(u32(v1) - u32(t4));
+            at = 0ll < s64(s0) ? 1u : 0u;
+            v1 = sx32(u32(a0) << 2);
+            v1 = sx32(u32(v1) + u32(a0));
+            if(at != 0){
+                at = s64(s0) < 9ll ? 1u : 0u;
+                t2 = sx32(u32(s0) - 8);
+                if(at == 0){
+                    a0 = 0x30000;
+                    t0 = 0x3e80f;
+                    for(;;){
+                    L_475340:;
+                        a1 = sx32(u32(v1) << 3);
+                        a1 = sx32(u32(a1) - u32(v1));
+                        a3 = lbu(u32(t4));
+                        a1 = sx32(u32(a1) << 4);
+                        a0 = lbu(u32(t4) + 1);
+                        a2 = sx32(u32(a1) - u32(v1));
+                        t3 = sx32(u32(t3) + 8);
+                        a1 = sx32(u32(a2) << 4);
+                        t5 = s64(t3) < s64(t2) ? 1u : 0u;
+                        a1 = sx32(u32(a2) + u32(a1));
+                        a1 = sx32(u32(a1) << 7);
+                        v1 = sx32(u32(a1) + u32(v1));
+                        a3 = sx32(u32(a3) << 3);
+                        a1 = sx32(u32(v1) + u32(t0));
+                        t4 = sx32(u32(t4) + 2);
+                        a2 = sx32(u32(a1) >> 2);
+                        v1 = lbu(u32(t4));
+                        a1 = lbu(u32(t4) + 1);
+                        t1 = sx32(u32(a3) + u32(a2));
+                        a2 = sx32(u32(t1) << 3);
+                        a0 = sx32(u32(a0) << 3);
+                        a2 = sx32(u32(a2) - u32(t1));
+                        a2 = sx32(u32(a2) << 4);
+                        a2 = sx32(u32(a2) - u32(t1));
+                        v1 = sx32(u32(v1) << 3);
+                        a3 = sx32(u32(a1) << 3);
+                        t4 = sx32(u32(t4) + 2);
+                        a1 = sx32(u32(a2) << 4);
+                        a1 = sx32(u32(a2) + u32(a1));
+                        a1 = sx32(u32(a1) << 7);
+                        a2 = lbu(u32(t4));
+                        t1 = sx32(u32(a1) + u32(t1));
+                        t1 = sx32(u32(t1) + u32(t0));
+                        a1 = lbu(u32(t4) + 1);
+                        t1 = sx32(u32(t1) >> 2);
+                        a0 = sx32(u32(a0) + u32(t1));
+                        t1 = sx32(u32(a0) << 3);
+                        t1 = sx32(u32(t1) - u32(a0));
+                        a2 = sx32(u32(a2) << 3);
+                        t1 = sx32(u32(t1) << 4);
+                        t6 = sx32(u32(t1) - u32(a0));
+                        t4 = sx32(u32(t4) + 2);
+                        t1 = sx32(u32(t6) << 4);
+                        t7 = lbu(u32(t4));
+                        t1 = sx32(u32(t6) + u32(t1));
+                        a1 = sx32(u32(a1) << 3);
+                        t6 = lbu(u32(t4) + 1);
+                        t1 = sx32(u32(t1) << 7);
+                        a0 = sx32(u32(t1) + u32(a0));
+                        a0 = sx32(u32(a0) + u32(t0));
+                        a0 = sx32(u32(a0) >> 2);
+                        t1 = sx32(u32(v1) + u32(a0));
+                        a0 = sx32(u32(t7) << 3);
+                        v1 = sx32(u32(t6) << 3);
+                        t4 = sx32(u32(t4) + 2);
+                        t6 = sx32(u32(t1) << 3);
+                        t6 = sx32(u32(t6) - u32(t1));
+                        t6 = sx32(u32(t6) << 4);
+                        t7 = sx32(u32(t6) - u32(t1));
+                        t6 = sx32(u32(t7) << 4);
+                        t6 = sx32(u32(t7) + u32(t6));
+                        t6 = sx32(u32(t6) << 7);
+                        t1 = sx32(u32(t6) + u32(t1));
+                        t1 = sx32(u32(t1) + u32(t0));
+                        t1 = sx32(u32(t1) >> 2);
+                        t6 = sx32(u32(a3) + u32(t1));
+                        a3 = sx32(u32(t6) << 3);
+                        a3 = sx32(u32(a3) - u32(t6));
+                        a3 = sx32(u32(a3) << 4);
+                        t1 = sx32(u32(a3) - u32(t6));
+                        a3 = sx32(u32(t1) << 4);
+                        a3 = sx32(u32(t1) + u32(a3));
+                        a3 = sx32(u32(a3) << 7);
+                        a3 = sx32(u32(a3) + u32(t6));
+                        a3 = sx32(u32(a3) + u32(t0));
+                        a3 = sx32(u32(a3) >> 2);
+                        t1 = sx32(u32(a2) + u32(a3));
+                        a2 = sx32(u32(t1) << 3);
+                        a2 = sx32(u32(a2) - u32(t1));
+                        a2 = sx32(u32(a2) << 4);
+                        a3 = sx32(u32(a2) - u32(t1));
+                        a2 = sx32(u32(a3) << 4);
+                        a2 = sx32(u32(a3) + u32(a2));
+                        a2 = sx32(u32(a2) << 7);
+                        a2 = sx32(u32(a2) + u32(t1));
+                        a2 = sx32(u32(a2) + u32(t0));
+                        a2 = sx32(u32(a2) >> 2);
+                        a3 = sx32(u32(a1) + u32(a2));
+                        a1 = sx32(u32(a3) << 3);
+                        a1 = sx32(u32(a1) - u32(a3));
+                        a1 = sx32(u32(a1) << 4);
+                        a2 = sx32(u32(a1) - u32(a3));
+                        a1 = sx32(u32(a2) << 4);
+                        a1 = sx32(u32(a2) + u32(a1));
+                        a1 = sx32(u32(a1) << 7);
+                        a1 = sx32(u32(a1) + u32(a3));
+                        a1 = sx32(u32(a1) + u32(t0));
+                        a1 = sx32(u32(a1) >> 2);
+                        a2 = sx32(u32(a0) + u32(a1));
+                        a0 = sx32(u32(a2) << 3);
+                        a0 = sx32(u32(a0) - u32(a2));
+                        a0 = sx32(u32(a0) << 4);
+                        a1 = sx32(u32(a0) - u32(a2));
+                        a0 = sx32(u32(a1) << 4);
+                        a0 = sx32(u32(a1) + u32(a0));
+                        a0 = sx32(u32(a0) << 7);
+                        a0 = sx32(u32(a0) + u32(a2));
+                        a0 = sx32(u32(a0) + u32(t0));
+                        a0 = sx32(u32(a0) >> 2);
+                        v1 = sx32(u32(v1) + u32(a0));
+                        if(t5 == 0)break;
+                        if(call.checkpoint(32,0x475340)){call.left=true;return;}
+                    }
+                }
+                at = s64(t3) < s64(s0) ? 1u : 0u;
+                a0 = 0x30000;
+                if(at == 0) goto L_475558;
+                a1 = 0x3e80f;
+                for(;;){
+                L_475510:;
+                    a0 = sx32(u32(v1) << 3);
+                    a2 = sx32(u32(a0) - u32(v1));
+                    t0 = lbu(u32(t4));
+                    a2 = sx32(u32(a2) << 4);
+                    t3 = sx32(u32(t3) + 1);
+                    a3 = sx32(u32(a2) - u32(v1));
+                    a0 = s64(t3) < s64(s0) ? 1u : 0u;
+                    a2 = sx32(u32(a3) << 4);
+                    a2 = sx32(u32(a3) + u32(a2));
+                    a2 = sx32(u32(a2) << 7);
+                    v1 = sx32(u32(a2) + u32(v1));
+                    a3 = sx32(u32(t0) << 3);
+                    v1 = sx32(u32(v1) + u32(a1));
+                    t4 = sx32(u32(t4) + 1);
+                    v1 = sx32(u32(v1) >> 2);
+                    v1 = sx32(u32(a3) + u32(v1));
+                    if(a0 == 0)break;
+                    if(call.checkpoint(32,0x475510)){call.left=true;return;}
+                }
+            }
+        L_475558:;
+            a0 = lw(u32(s1) + 0x5c);
+            t5 = 0x143;
+            if(v1 != a0) goto L_4759d8;
+            a3 = 0xc5be;
+            a2 = -1025;
+            for(;;){
+            L_475570:;
+                a0 = sx32(u32(t5) - 0x143);
+                v1 = sx32(u32(a0) << 3);
+                v0 = sx32(u32(a0) << 1);
+                t1 = sx32(u32(s1) + u32(v0));
+                v1 = sx32(u32(v1) + u32(a0));
+                v0 = sx32(u32(v1) << 1);
+                a1 = lhu(u32(t1) + 0xa6);
+                v0 = sx32(u32(v0) + u32(a0));
+                t0 = sx32(u32(t5) - 0x142);
+                t3 = sx32(u32(a3) - u32(v0));
+                t2 = sx32(u32(t5) - 0x141);
+                v0 = sx32(u32(t0) << 3);
+                t7 = sx32(u32(t5) - 0x13e);
+                v1 = sx32(u32(v0) + u32(t0));
+                t9 = sx32(u32(t5) - 0x13c);
+                v0 = sx32(u32(t0) << 1);
+                a0 = sx32(u32(v1) << 1);
+                v1 = sx32(u32(s1) + u32(v0));
+                v0 = sx32(u32(a0) + u32(t0));
+                a0 = a1 ^ t3;
+                t0 = sx32(u32(a3) - u32(v0));
+                a0 = a0 & a2;
+                v0 = sx32(u32(t2) << 3);
+                a0 = a0 ^ t3;
+                v0 = sx32(u32(v0) + u32(t2));
+                sh(u32(t1) + 0xa6, u32(a0));
+                v0 = sx32(u32(v0) << 1);
+                a0 = sx32(u32(v0) + u32(t2));
+                t3 = sx32(u32(t5) - 0x140);
+                v0 = sx32(u32(t2) << 1);
+                a1 = sx32(u32(t3) << 3);
+                t1 = sx32(u32(a3) - u32(a0));
+                t2 = sx32(u32(a1) + u32(t3));
+                a0 = sx32(u32(t3) << 1);
+                t2 = sx32(u32(t2) << 1);
+                a1 = sx32(u32(s1) + u32(a0));
+                t3 = sx32(u32(t2) + u32(t3));
+                a0 = sx32(u32(t5) - 0x13f);
+                t6 = lhu(u32(v1) + 0xa6);
+                t4 = sx32(u32(a3) - u32(t3));
+                t2 = sx32(u32(a0) << 3);
+                t2 = sx32(u32(t2) + u32(a0));
+                v0 = sx32(u32(s1) + u32(v0));
+                t2 = sx32(u32(t2) << 1);
+                t2 = sx32(u32(t2) + u32(a0));
+                t3 = t6 ^ t0;
+                t3 = t3 & a2;
+                t0 = t3 ^ t0;
+                sh(u32(v1) + 0xa6, u32(t0));
+                t3 = sx32(u32(a3) - u32(t2));
+                t8 = lhu(u32(v0) + 0xa6);
+                v1 = sx32(u32(a0) << 1);
+                t2 = sx32(u32(t7) << 3);
+                a0 = sx32(u32(s1) + u32(v1));
+                t2 = sx32(u32(t2) + u32(t7));
+                t0 = sx32(u32(t5) - 0x13d);
+                v1 = sx32(u32(t7) << 1);
+                t6 = sx32(u32(t2) << 1);
+                t2 = sx32(u32(t0) << 3);
+                t7 = sx32(u32(t6) + u32(t7));
+                t6 = sx32(u32(t2) + u32(t0));
+                v1 = sx32(u32(s1) + u32(v1));
+                t8 = t8 ^ t1;
+                t2 = sx32(u32(a3) - u32(t7));
+                t7 = t8 & a2;
+                t6 = sx32(u32(t6) << 1);
+                t7 = t7 ^ t1;
+                t5 = sx32(u32(t5) + 8);
+                sh(u32(v0) + 0xa6, u32(t7));
+                t1 = sx32(u32(t6) + u32(t0));
+                t8 = lhu(u32(a1) + 0xa6);
+                v0 = sx32(u32(t0) << 1);
+                t0 = sx32(u32(t9) << 1);
+                t6 = sx32(u32(t9) << 3);
+                v0 = sx32(u32(s1) + u32(v0));
+                t1 = sx32(u32(a3) - u32(t1));
+                t7 = sx32(u32(s1) + u32(t0));
+                t6 = sx32(u32(t6) + u32(t9));
+                t0 = sx32(u32(t6) << 1);
+                t0 = sx32(u32(t0) + u32(t9));
+                t6 = s64(t5) < 387ll ? 1u : 0u;
+                t8 = t8 ^ t4;
+                t0 = sx32(u32(a3) - u32(t0));
+                t8 = t8 & a2;
+                t4 = t8 ^ t4;
+                sh(u32(a1) + 0xa6, u32(t4));
+                a1 = lhu(u32(a0) + 0xa6);
+                a1 = a1 ^ t3;
+                a1 = a1 & a2;
+                a1 = a1 ^ t3;
+                sh(u32(a0) + 0xa6, u32(a1));
+                a0 = lhu(u32(v1) + 0xa6);
+                a0 = a0 ^ t2;
+                a0 = a0 & a2;
+                a0 = a0 ^ t2;
+                sh(u32(v1) + 0xa6, u32(a0));
+                v1 = lhu(u32(v0) + 0xa6);
+                v1 = v1 ^ t1;
+                v1 = v1 & a2;
+                v1 = v1 ^ t1;
+                sh(u32(v0) + 0xa6, u32(v1));
+                v0 = lhu(u32(t7) + 0xa6);
+                v0 = v0 ^ t0;
+                v0 = v0 & a2;
+                v0 = v0 ^ t0;
+                sh(u32(t7) + 0xa6, u32(v0));
+                if(t6 == 0)break;
+                if(call.checkpoint(32,0x475570)){call.left=true;return;}
+            }
+            if(call.guest(0x10c040,0x475724))return;
+        L_475724:;
+            a0 = 0x477d0000;
+            v1 = 0x4f000000;
+            a0 = 0x477d4d2d;
+            fu[2] = u32(a0);
+            fu[1] = u32(v1);
+            fu[0] = bozo::fmul(ctx, fu[2], fu[0]);
+            bozo::fcompare(ctx, bozo::ps2f::le(fu[1], fu[0]));
+            if(!(bozo::fcond(ctx))){
+                fu[0] = bozo::ps2f::toInt(fu[0]);
+                a0 = sx32(fu[0]);
+                sh(u32(s1) + 2, u32(a0));
+            }else{
+                fu[0] = bozo::fsub(ctx, fu[0], fu[1]);
+                v1 = 0xffffffff80000000ull;
+                fu[0] = bozo::ps2f::toInt(fu[0]);
+                a0 = sx32(fu[0]);
+                a0 = a0 | v1;
+                sh(u32(s1) + 2, u32(a0));
+            }
+            at = 0ll < s64(s0) ? 1u : 0u;
+            a0 = lhu(u32(s1) + 2);
+            t4 = sx32(u32(s1) + 0x64);
+            t3 = 0;
+            v1 = sx32(u32(a0) << 2);
+            v1 = sx32(u32(v1) + u32(a0));
+            if(at != 0){
+                at = s64(s0) < 9ll ? 1u : 0u;
+                t2 = sx32(u32(s0) - 8);
+                if(at == 0){
+                    a0 = 0x30000;
+                    t0 = 0x3e80f;
+                    for(;;){
+                    L_4757a8:;
+                        a1 = sx32(u32(v1) << 3);
+                        a1 = sx32(u32(a1) - u32(v1));
+                        a3 = lbu(u32(t4));
+                        a1 = sx32(u32(a1) << 4);
+                        a0 = lbu(u32(t4) + 1);
+                        a2 = sx32(u32(a1) - u32(v1));
+                        t3 = sx32(u32(t3) + 8);
+                        a1 = sx32(u32(a2) << 4);
+                        t5 = s64(t3) < s64(t2) ? 1u : 0u;
+                        a1 = sx32(u32(a2) + u32(a1));
+                        a1 = sx32(u32(a1) << 7);
+                        v1 = sx32(u32(a1) + u32(v1));
+                        a3 = sx32(u32(a3) << 3);
+                        a1 = sx32(u32(v1) + u32(t0));
+                        t4 = sx32(u32(t4) + 2);
+                        a2 = sx32(u32(a1) >> 2);
+                        v1 = lbu(u32(t4));
+                        a1 = lbu(u32(t4) + 1);
+                        t1 = sx32(u32(a3) + u32(a2));
+                        a2 = sx32(u32(t1) << 3);
+                        a0 = sx32(u32(a0) << 3);
+                        a2 = sx32(u32(a2) - u32(t1));
+                        a2 = sx32(u32(a2) << 4);
+                        a2 = sx32(u32(a2) - u32(t1));
+                        v1 = sx32(u32(v1) << 3);
+                        a3 = sx32(u32(a1) << 3);
+                        t4 = sx32(u32(t4) + 2);
+                        a1 = sx32(u32(a2) << 4);
+                        a1 = sx32(u32(a2) + u32(a1));
+                        a1 = sx32(u32(a1) << 7);
+                        a2 = lbu(u32(t4));
+                        t1 = sx32(u32(a1) + u32(t1));
+                        t1 = sx32(u32(t1) + u32(t0));
+                        a1 = lbu(u32(t4) + 1);
+                        t1 = sx32(u32(t1) >> 2);
+                        a0 = sx32(u32(a0) + u32(t1));
+                        t1 = sx32(u32(a0) << 3);
+                        t1 = sx32(u32(t1) - u32(a0));
+                        a2 = sx32(u32(a2) << 3);
+                        t1 = sx32(u32(t1) << 4);
+                        t6 = sx32(u32(t1) - u32(a0));
+                        t4 = sx32(u32(t4) + 2);
+                        t1 = sx32(u32(t6) << 4);
+                        t7 = lbu(u32(t4));
+                        t1 = sx32(u32(t6) + u32(t1));
+                        a1 = sx32(u32(a1) << 3);
+                        t6 = lbu(u32(t4) + 1);
+                        t1 = sx32(u32(t1) << 7);
+                        a0 = sx32(u32(t1) + u32(a0));
+                        a0 = sx32(u32(a0) + u32(t0));
+                        a0 = sx32(u32(a0) >> 2);
+                        t1 = sx32(u32(v1) + u32(a0));
+                        a0 = sx32(u32(t7) << 3);
+                        v1 = sx32(u32(t6) << 3);
+                        t4 = sx32(u32(t4) + 2);
+                        t6 = sx32(u32(t1) << 3);
+                        t6 = sx32(u32(t6) - u32(t1));
+                        t6 = sx32(u32(t6) << 4);
+                        t7 = sx32(u32(t6) - u32(t1));
+                        t6 = sx32(u32(t7) << 4);
+                        t6 = sx32(u32(t7) + u32(t6));
+                        t6 = sx32(u32(t6) << 7);
+                        t1 = sx32(u32(t6) + u32(t1));
+                        t1 = sx32(u32(t1) + u32(t0));
+                        t1 = sx32(u32(t1) >> 2);
+                        t6 = sx32(u32(a3) + u32(t1));
+                        a3 = sx32(u32(t6) << 3);
+                        a3 = sx32(u32(a3) - u32(t6));
+                        a3 = sx32(u32(a3) << 4);
+                        t1 = sx32(u32(a3) - u32(t6));
+                        a3 = sx32(u32(t1) << 4);
+                        a3 = sx32(u32(t1) + u32(a3));
+                        a3 = sx32(u32(a3) << 7);
+                        a3 = sx32(u32(a3) + u32(t6));
+                        a3 = sx32(u32(a3) + u32(t0));
+                        a3 = sx32(u32(a3) >> 2);
+                        t1 = sx32(u32(a2) + u32(a3));
+                        a2 = sx32(u32(t1) << 3);
+                        a2 = sx32(u32(a2) - u32(t1));
+                        a2 = sx32(u32(a2) << 4);
+                        a3 = sx32(u32(a2) - u32(t1));
+                        a2 = sx32(u32(a3) << 4);
+                        a2 = sx32(u32(a3) + u32(a2));
+                        a2 = sx32(u32(a2) << 7);
+                        a2 = sx32(u32(a2) + u32(t1));
+                        a2 = sx32(u32(a2) + u32(t0));
+                        a2 = sx32(u32(a2) >> 2);
+                        a3 = sx32(u32(a1) + u32(a2));
+                        a1 = sx32(u32(a3) << 3);
+                        a1 = sx32(u32(a1) - u32(a3));
+                        a1 = sx32(u32(a1) << 4);
+                        a2 = sx32(u32(a1) - u32(a3));
+                        a1 = sx32(u32(a2) << 4);
+                        a1 = sx32(u32(a2) + u32(a1));
+                        a1 = sx32(u32(a1) << 7);
+                        a1 = sx32(u32(a1) + u32(a3));
+                        a1 = sx32(u32(a1) + u32(t0));
+                        a1 = sx32(u32(a1) >> 2);
+                        a2 = sx32(u32(a0) + u32(a1));
+                        a0 = sx32(u32(a2) << 3);
+                        a0 = sx32(u32(a0) - u32(a2));
+                        a0 = sx32(u32(a0) << 4);
+                        a1 = sx32(u32(a0) - u32(a2));
+                        a0 = sx32(u32(a1) << 4);
+                        a0 = sx32(u32(a1) + u32(a0));
+                        a0 = sx32(u32(a0) << 7);
+                        a0 = sx32(u32(a0) + u32(a2));
+                        a0 = sx32(u32(a0) + u32(t0));
+                        a0 = sx32(u32(a0) >> 2);
+                        v1 = sx32(u32(v1) + u32(a0));
+                        if(t5 == 0)break;
+                        if(call.checkpoint(32,0x4757a8)){call.left=true;return;}
+                    }
+                }
+                at = s64(t3) < s64(s0) ? 1u : 0u;
+                a0 = 0x30000;
+                if(at == 0) goto L_4759c0;
+                a1 = 0x3e80f;
+                for(;;){
+                L_475978:;
+                    a0 = sx32(u32(v1) << 3);
+                    a2 = sx32(u32(a0) - u32(v1));
+                    t0 = lbu(u32(t4));
+                    a2 = sx32(u32(a2) << 4);
+                    t3 = sx32(u32(t3) + 1);
+                    a3 = sx32(u32(a2) - u32(v1));
+                    a0 = s64(t3) < s64(s0) ? 1u : 0u;
+                    a2 = sx32(u32(a3) << 4);
+                    a2 = sx32(u32(a3) + u32(a2));
+                    a2 = sx32(u32(a2) << 7);
+                    v1 = sx32(u32(a2) + u32(v1));
+                    a3 = sx32(u32(t0) << 3);
+                    v1 = sx32(u32(v1) + u32(a1));
+                    t4 = sx32(u32(t4) + 1);
+                    v1 = sx32(u32(v1) >> 2);
+                    v1 = sx32(u32(a3) + u32(v1));
+                    if(a0 == 0)break;
+                    if(call.checkpoint(32,0x475978)){call.left=true;return;}
+                }
+            }
+        L_4759c0:;
+            sw(u32(s1) + 0x5c, u32(v1));
+        }else{
+            a1 = sx32(u32(a1) + 1);
+            v1 = s64(a1) < 36ll ? 1u : 0u;
+            s1 = sx32(u32(s1) + 0x140);
+            if(v1 != 0){if(call.checkpoint(32,0x4752e8)){call.left=true;return;} goto L_4752e8;}
+        }
+    L_4759d8:;
+        s2 = sx32(u32(s2) + 1);
+        v1 = s64(s2) < 36ll ? 1u : 0u;
+        if(v1 != 0){if(call.checkpoint(32,0x4752d0)){call.left=true;return;} goto L_4752d0;}
+    }
+    s2 = 0;
+L_4759f0:;
+    v1 = sx32(u32(s3) + u32(s2));
+    a2 = lbu(u32(v1) + 0x14d);
+    if(a2 != 0){
+        s1 = lw(u32(s3) + 0x20);
+        a1 = 0;
+    L_475a08:;
+        v1 = lw(u32(s1) + 0x1c);
+        a0 = lh(u32(s1));
+        v1 = v1 & 0x7fff;
+        a0 = a0 ^ 0x3f97;
+        v1 = v1 ^ 0x3b9a;
+        v1 = a0 ^ v1;
+        if(a2 == v1){
+            a0 = lhu(u32(s1) + 2);
+            t4 = sx32(u32(s1) + 0x64);
+            v1 = sx32(u32(s1) + 0x12e);
+            t3 = 0;
+            s0 = sx32(u32(v1) - u32(t4));
+            at = 0ll < s64(s0) ? 1u : 0u;
+            v1 = sx32(u32(a0) << 2);
+            v1 = sx32(u32(v1) + u32(a0));
+            if(at != 0){
+                at = s64(s0) < 9ll ? 1u : 0u;
+                t2 = sx32(u32(s0) - 8);
+                if(at == 0){
+                    a0 = 0x30000;
+                    t0 = 0x3e80f;
+                    for(;;){
+                    L_475a60:;
+                        a1 = sx32(u32(v1) << 3);
+                        a1 = sx32(u32(a1) - u32(v1));
+                        a3 = lbu(u32(t4));
+                        a1 = sx32(u32(a1) << 4);
+                        a0 = lbu(u32(t4) + 1);
+                        a2 = sx32(u32(a1) - u32(v1));
+                        t3 = sx32(u32(t3) + 8);
+                        a1 = sx32(u32(a2) << 4);
+                        t5 = s64(t3) < s64(t2) ? 1u : 0u;
+                        a1 = sx32(u32(a2) + u32(a1));
+                        a1 = sx32(u32(a1) << 7);
+                        v1 = sx32(u32(a1) + u32(v1));
+                        a3 = sx32(u32(a3) << 3);
+                        a1 = sx32(u32(v1) + u32(t0));
+                        t4 = sx32(u32(t4) + 2);
+                        a2 = sx32(u32(a1) >> 2);
+                        v1 = lbu(u32(t4));
+                        a1 = lbu(u32(t4) + 1);
+                        t1 = sx32(u32(a3) + u32(a2));
+                        a2 = sx32(u32(t1) << 3);
+                        a0 = sx32(u32(a0) << 3);
+                        a2 = sx32(u32(a2) - u32(t1));
+                        a2 = sx32(u32(a2) << 4);
+                        a2 = sx32(u32(a2) - u32(t1));
+                        v1 = sx32(u32(v1) << 3);
+                        a3 = sx32(u32(a1) << 3);
+                        t4 = sx32(u32(t4) + 2);
+                        a1 = sx32(u32(a2) << 4);
+                        a1 = sx32(u32(a2) + u32(a1));
+                        a1 = sx32(u32(a1) << 7);
+                        a2 = lbu(u32(t4));
+                        t1 = sx32(u32(a1) + u32(t1));
+                        t1 = sx32(u32(t1) + u32(t0));
+                        a1 = lbu(u32(t4) + 1);
+                        t1 = sx32(u32(t1) >> 2);
+                        a0 = sx32(u32(a0) + u32(t1));
+                        t1 = sx32(u32(a0) << 3);
+                        t1 = sx32(u32(t1) - u32(a0));
+                        a2 = sx32(u32(a2) << 3);
+                        t1 = sx32(u32(t1) << 4);
+                        t6 = sx32(u32(t1) - u32(a0));
+                        t4 = sx32(u32(t4) + 2);
+                        t1 = sx32(u32(t6) << 4);
+                        t7 = lbu(u32(t4));
+                        t1 = sx32(u32(t6) + u32(t1));
+                        a1 = sx32(u32(a1) << 3);
+                        t6 = lbu(u32(t4) + 1);
+                        t1 = sx32(u32(t1) << 7);
+                        a0 = sx32(u32(t1) + u32(a0));
+                        a0 = sx32(u32(a0) + u32(t0));
+                        a0 = sx32(u32(a0) >> 2);
+                        t1 = sx32(u32(v1) + u32(a0));
+                        a0 = sx32(u32(t7) << 3);
+                        v1 = sx32(u32(t6) << 3);
+                        t4 = sx32(u32(t4) + 2);
+                        t6 = sx32(u32(t1) << 3);
+                        t6 = sx32(u32(t6) - u32(t1));
+                        t6 = sx32(u32(t6) << 4);
+                        t7 = sx32(u32(t6) - u32(t1));
+                        t6 = sx32(u32(t7) << 4);
+                        t6 = sx32(u32(t7) + u32(t6));
+                        t6 = sx32(u32(t6) << 7);
+                        t1 = sx32(u32(t6) + u32(t1));
+                        t1 = sx32(u32(t1) + u32(t0));
+                        t1 = sx32(u32(t1) >> 2);
+                        t6 = sx32(u32(a3) + u32(t1));
+                        a3 = sx32(u32(t6) << 3);
+                        a3 = sx32(u32(a3) - u32(t6));
+                        a3 = sx32(u32(a3) << 4);
+                        t1 = sx32(u32(a3) - u32(t6));
+                        a3 = sx32(u32(t1) << 4);
+                        a3 = sx32(u32(t1) + u32(a3));
+                        a3 = sx32(u32(a3) << 7);
+                        a3 = sx32(u32(a3) + u32(t6));
+                        a3 = sx32(u32(a3) + u32(t0));
+                        a3 = sx32(u32(a3) >> 2);
+                        t1 = sx32(u32(a2) + u32(a3));
+                        a2 = sx32(u32(t1) << 3);
+                        a2 = sx32(u32(a2) - u32(t1));
+                        a2 = sx32(u32(a2) << 4);
+                        a3 = sx32(u32(a2) - u32(t1));
+                        a2 = sx32(u32(a3) << 4);
+                        a2 = sx32(u32(a3) + u32(a2));
+                        a2 = sx32(u32(a2) << 7);
+                        a2 = sx32(u32(a2) + u32(t1));
+                        a2 = sx32(u32(a2) + u32(t0));
+                        a2 = sx32(u32(a2) >> 2);
+                        a3 = sx32(u32(a1) + u32(a2));
+                        a1 = sx32(u32(a3) << 3);
+                        a1 = sx32(u32(a1) - u32(a3));
+                        a1 = sx32(u32(a1) << 4);
+                        a2 = sx32(u32(a1) - u32(a3));
+                        a1 = sx32(u32(a2) << 4);
+                        a1 = sx32(u32(a2) + u32(a1));
+                        a1 = sx32(u32(a1) << 7);
+                        a1 = sx32(u32(a1) + u32(a3));
+                        a1 = sx32(u32(a1) + u32(t0));
+                        a1 = sx32(u32(a1) >> 2);
+                        a2 = sx32(u32(a0) + u32(a1));
+                        a0 = sx32(u32(a2) << 3);
+                        a0 = sx32(u32(a0) - u32(a2));
+                        a0 = sx32(u32(a0) << 4);
+                        a1 = sx32(u32(a0) - u32(a2));
+                        a0 = sx32(u32(a1) << 4);
+                        a0 = sx32(u32(a1) + u32(a0));
+                        a0 = sx32(u32(a0) << 7);
+                        a0 = sx32(u32(a0) + u32(a2));
+                        a0 = sx32(u32(a0) + u32(t0));
+                        a0 = sx32(u32(a0) >> 2);
+                        v1 = sx32(u32(v1) + u32(a0));
+                        if(t5 == 0)break;
+                        if(call.checkpoint(32,0x475a60)){call.left=true;return;}
+                    }
+                }
+                at = s64(t3) < s64(s0) ? 1u : 0u;
+                a0 = 0x30000;
+                if(at == 0) goto L_475c78;
+                a1 = 0x3e80f;
+                for(;;){
+                L_475c30:;
+                    a0 = sx32(u32(v1) << 3);
+                    a2 = sx32(u32(a0) - u32(v1));
+                    t0 = lbu(u32(t4));
+                    a2 = sx32(u32(a2) << 4);
+                    t3 = sx32(u32(t3) + 1);
+                    a3 = sx32(u32(a2) - u32(v1));
+                    a0 = s64(t3) < s64(s0) ? 1u : 0u;
+                    a2 = sx32(u32(a3) << 4);
+                    a2 = sx32(u32(a3) + u32(a2));
+                    a2 = sx32(u32(a2) << 7);
+                    v1 = sx32(u32(a2) + u32(v1));
+                    a3 = sx32(u32(t0) << 3);
+                    v1 = sx32(u32(v1) + u32(a1));
+                    t4 = sx32(u32(t4) + 1);
+                    v1 = sx32(u32(v1) >> 2);
+                    v1 = sx32(u32(a3) + u32(v1));
+                    if(a0 == 0)break;
+                    if(call.checkpoint(32,0x475c30)){call.left=true;return;}
+                }
+            }
+        L_475c78:;
+            a0 = lw(u32(s1) + 0x5c);
+            if(v1 == a0){
+                v0 = 0x2e39;
+                sh(u32(s1) + 0x90, u32(v0));
+                if(call.guest(0x10c040,0x475c90))return;
+            L_475c90:;
+                a0 = 0x477d0000;
+                v1 = 0x4f000000;
+                a0 = 0x477d4d2d;
+                fu[2] = u32(a0);
+                fu[1] = u32(v1);
+                fu[0] = bozo::fmul(ctx, fu[2], fu[0]);
+                bozo::fcompare(ctx, bozo::ps2f::le(fu[1], fu[0]));
+                if(!(bozo::fcond(ctx))){
+                    fu[0] = bozo::ps2f::toInt(fu[0]);
+                    a0 = sx32(fu[0]);
+                    sh(u32(s1) + 2, u32(a0));
+                }else{
+                    fu[0] = bozo::fsub(ctx, fu[0], fu[1]);
+                    v1 = 0xffffffff80000000ull;
+                    fu[0] = bozo::ps2f::toInt(fu[0]);
+                    a0 = sx32(fu[0]);
+                    a0 = a0 | v1;
+                    sh(u32(s1) + 2, u32(a0));
+                }
+                at = 0ll < s64(s0) ? 1u : 0u;
+                a0 = lhu(u32(s1) + 2);
+                t4 = sx32(u32(s1) + 0x64);
+                t3 = 0;
+                v1 = sx32(u32(a0) << 2);
+                v1 = sx32(u32(v1) + u32(a0));
+                if(at != 0){
+                    at = s64(s0) < 9ll ? 1u : 0u;
+                    t2 = sx32(u32(s0) - 8);
+                    if(at == 0){
+                        a0 = 0x30000;
+                        t0 = 0x3e80f;
+                        for(;;){
+                        L_475d18:;
+                            a1 = sx32(u32(v1) << 3);
+                            a1 = sx32(u32(a1) - u32(v1));
+                            a3 = lbu(u32(t4));
+                            a1 = sx32(u32(a1) << 4);
+                            a0 = lbu(u32(t4) + 1);
+                            a2 = sx32(u32(a1) - u32(v1));
+                            t3 = sx32(u32(t3) + 8);
+                            a1 = sx32(u32(a2) << 4);
+                            t5 = s64(t3) < s64(t2) ? 1u : 0u;
+                            a1 = sx32(u32(a2) + u32(a1));
+                            a1 = sx32(u32(a1) << 7);
+                            v1 = sx32(u32(a1) + u32(v1));
+                            a3 = sx32(u32(a3) << 3);
+                            a1 = sx32(u32(v1) + u32(t0));
+                            t4 = sx32(u32(t4) + 2);
+                            a2 = sx32(u32(a1) >> 2);
+                            v1 = lbu(u32(t4));
+                            a1 = lbu(u32(t4) + 1);
+                            t1 = sx32(u32(a3) + u32(a2));
+                            a2 = sx32(u32(t1) << 3);
+                            a0 = sx32(u32(a0) << 3);
+                            a2 = sx32(u32(a2) - u32(t1));
+                            a2 = sx32(u32(a2) << 4);
+                            a2 = sx32(u32(a2) - u32(t1));
+                            v1 = sx32(u32(v1) << 3);
+                            a3 = sx32(u32(a1) << 3);
+                            t4 = sx32(u32(t4) + 2);
+                            a1 = sx32(u32(a2) << 4);
+                            a1 = sx32(u32(a2) + u32(a1));
+                            a1 = sx32(u32(a1) << 7);
+                            a2 = lbu(u32(t4));
+                            t1 = sx32(u32(a1) + u32(t1));
+                            t1 = sx32(u32(t1) + u32(t0));
+                            a1 = lbu(u32(t4) + 1);
+                            t1 = sx32(u32(t1) >> 2);
+                            a0 = sx32(u32(a0) + u32(t1));
+                            t1 = sx32(u32(a0) << 3);
+                            t1 = sx32(u32(t1) - u32(a0));
+                            a2 = sx32(u32(a2) << 3);
+                            t1 = sx32(u32(t1) << 4);
+                            t6 = sx32(u32(t1) - u32(a0));
+                            t4 = sx32(u32(t4) + 2);
+                            t1 = sx32(u32(t6) << 4);
+                            t7 = lbu(u32(t4));
+                            t1 = sx32(u32(t6) + u32(t1));
+                            a1 = sx32(u32(a1) << 3);
+                            t6 = lbu(u32(t4) + 1);
+                            t1 = sx32(u32(t1) << 7);
+                            a0 = sx32(u32(t1) + u32(a0));
+                            a0 = sx32(u32(a0) + u32(t0));
+                            a0 = sx32(u32(a0) >> 2);
+                            t1 = sx32(u32(v1) + u32(a0));
+                            a0 = sx32(u32(t7) << 3);
+                            v1 = sx32(u32(t6) << 3);
+                            t4 = sx32(u32(t4) + 2);
+                            t6 = sx32(u32(t1) << 3);
+                            t6 = sx32(u32(t6) - u32(t1));
+                            t6 = sx32(u32(t6) << 4);
+                            t7 = sx32(u32(t6) - u32(t1));
+                            t6 = sx32(u32(t7) << 4);
+                            t6 = sx32(u32(t7) + u32(t6));
+                            t6 = sx32(u32(t6) << 7);
+                            t1 = sx32(u32(t6) + u32(t1));
+                            t1 = sx32(u32(t1) + u32(t0));
+                            t1 = sx32(u32(t1) >> 2);
+                            t6 = sx32(u32(a3) + u32(t1));
+                            a3 = sx32(u32(t6) << 3);
+                            a3 = sx32(u32(a3) - u32(t6));
+                            a3 = sx32(u32(a3) << 4);
+                            t1 = sx32(u32(a3) - u32(t6));
+                            a3 = sx32(u32(t1) << 4);
+                            a3 = sx32(u32(t1) + u32(a3));
+                            a3 = sx32(u32(a3) << 7);
+                            a3 = sx32(u32(a3) + u32(t6));
+                            a3 = sx32(u32(a3) + u32(t0));
+                            a3 = sx32(u32(a3) >> 2);
+                            t1 = sx32(u32(a2) + u32(a3));
+                            a2 = sx32(u32(t1) << 3);
+                            a2 = sx32(u32(a2) - u32(t1));
+                            a2 = sx32(u32(a2) << 4);
+                            a3 = sx32(u32(a2) - u32(t1));
+                            a2 = sx32(u32(a3) << 4);
+                            a2 = sx32(u32(a3) + u32(a2));
+                            a2 = sx32(u32(a2) << 7);
+                            a2 = sx32(u32(a2) + u32(t1));
+                            a2 = sx32(u32(a2) + u32(t0));
+                            a2 = sx32(u32(a2) >> 2);
+                            a3 = sx32(u32(a1) + u32(a2));
+                            a1 = sx32(u32(a3) << 3);
+                            a1 = sx32(u32(a1) - u32(a3));
+                            a1 = sx32(u32(a1) << 4);
+                            a2 = sx32(u32(a1) - u32(a3));
+                            a1 = sx32(u32(a2) << 4);
+                            a1 = sx32(u32(a2) + u32(a1));
+                            a1 = sx32(u32(a1) << 7);
+                            a1 = sx32(u32(a1) + u32(a3));
+                            a1 = sx32(u32(a1) + u32(t0));
+                            a1 = sx32(u32(a1) >> 2);
+                            a2 = sx32(u32(a0) + u32(a1));
+                            a0 = sx32(u32(a2) << 3);
+                            a0 = sx32(u32(a0) - u32(a2));
+                            a0 = sx32(u32(a0) << 4);
+                            a1 = sx32(u32(a0) - u32(a2));
+                            a0 = sx32(u32(a1) << 4);
+                            a0 = sx32(u32(a1) + u32(a0));
+                            a0 = sx32(u32(a0) << 7);
+                            a0 = sx32(u32(a0) + u32(a2));
+                            a0 = sx32(u32(a0) + u32(t0));
+                            a0 = sx32(u32(a0) >> 2);
+                            v1 = sx32(u32(v1) + u32(a0));
+                            if(t5 == 0)break;
+                            if(call.checkpoint(32,0x475d18)){call.left=true;return;}
+                        }
+                    }
+                    at = s64(t3) < s64(s0) ? 1u : 0u;
+                    a0 = 0x30000;
+                    if(at == 0) goto L_475f30;
+                    a1 = 0x3e80f;
+                    for(;;){
+                    L_475ee8:;
+                        a0 = sx32(u32(v1) << 3);
+                        a2 = sx32(u32(a0) - u32(v1));
+                        t0 = lbu(u32(t4));
+                        a2 = sx32(u32(a2) << 4);
+                        t3 = sx32(u32(t3) + 1);
+                        a3 = sx32(u32(a2) - u32(v1));
+                        a0 = s64(t3) < s64(s0) ? 1u : 0u;
+                        a2 = sx32(u32(a3) << 4);
+                        a2 = sx32(u32(a3) + u32(a2));
+                        a2 = sx32(u32(a2) << 7);
+                        v1 = sx32(u32(a2) + u32(v1));
+                        a3 = sx32(u32(t0) << 3);
+                        v1 = sx32(u32(v1) + u32(a1));
+                        t4 = sx32(u32(t4) + 1);
+                        v1 = sx32(u32(v1) >> 2);
+                        v1 = sx32(u32(a3) + u32(v1));
+                        if(a0 == 0)break;
+                        if(call.checkpoint(32,0x475ee8)){call.left=true;return;}
+                    }
+                }
+            L_475f30:;
+                sw(u32(s1) + 0x5c, u32(v1));
+            }
+            a0 = lhu(u32(s1) + 2);
+            at = 0ll < s64(s0) ? 1u : 0u;
+            t4 = sx32(u32(s1) + 0x64);
+            t3 = 0;
+            v1 = sx32(u32(a0) << 2);
+            v1 = sx32(u32(v1) + u32(a0));
+            if(at != 0){
+                at = s64(s0) < 9ll ? 1u : 0u;
+                t2 = sx32(u32(s0) - 8);
+                if(at == 0){
+                    a0 = 0x30000;
+                    t0 = 0x3e80f;
+                    for(;;){
+                    L_475f68:;
+                        a1 = sx32(u32(v1) << 3);
+                        a1 = sx32(u32(a1) - u32(v1));
+                        a3 = lbu(u32(t4));
+                        a1 = sx32(u32(a1) << 4);
+                        a0 = lbu(u32(t4) + 1);
+                        a2 = sx32(u32(a1) - u32(v1));
+                        t3 = sx32(u32(t3) + 8);
+                        a1 = sx32(u32(a2) << 4);
+                        t5 = s64(t3) < s64(t2) ? 1u : 0u;
+                        a1 = sx32(u32(a2) + u32(a1));
+                        a1 = sx32(u32(a1) << 7);
+                        v1 = sx32(u32(a1) + u32(v1));
+                        a3 = sx32(u32(a3) << 3);
+                        a1 = sx32(u32(v1) + u32(t0));
+                        t4 = sx32(u32(t4) + 2);
+                        a2 = sx32(u32(a1) >> 2);
+                        v1 = lbu(u32(t4));
+                        a1 = lbu(u32(t4) + 1);
+                        t1 = sx32(u32(a3) + u32(a2));
+                        a2 = sx32(u32(t1) << 3);
+                        a0 = sx32(u32(a0) << 3);
+                        a2 = sx32(u32(a2) - u32(t1));
+                        a2 = sx32(u32(a2) << 4);
+                        a2 = sx32(u32(a2) - u32(t1));
+                        v1 = sx32(u32(v1) << 3);
+                        a3 = sx32(u32(a1) << 3);
+                        t4 = sx32(u32(t4) + 2);
+                        a1 = sx32(u32(a2) << 4);
+                        a1 = sx32(u32(a2) + u32(a1));
+                        a1 = sx32(u32(a1) << 7);
+                        a2 = lbu(u32(t4));
+                        t1 = sx32(u32(a1) + u32(t1));
+                        t1 = sx32(u32(t1) + u32(t0));
+                        a1 = lbu(u32(t4) + 1);
+                        t1 = sx32(u32(t1) >> 2);
+                        a0 = sx32(u32(a0) + u32(t1));
+                        t1 = sx32(u32(a0) << 3);
+                        t1 = sx32(u32(t1) - u32(a0));
+                        a2 = sx32(u32(a2) << 3);
+                        t1 = sx32(u32(t1) << 4);
+                        t6 = sx32(u32(t1) - u32(a0));
+                        t4 = sx32(u32(t4) + 2);
+                        t1 = sx32(u32(t6) << 4);
+                        t7 = lbu(u32(t4));
+                        t1 = sx32(u32(t6) + u32(t1));
+                        a1 = sx32(u32(a1) << 3);
+                        t6 = lbu(u32(t4) + 1);
+                        t1 = sx32(u32(t1) << 7);
+                        a0 = sx32(u32(t1) + u32(a0));
+                        a0 = sx32(u32(a0) + u32(t0));
+                        a0 = sx32(u32(a0) >> 2);
+                        t1 = sx32(u32(v1) + u32(a0));
+                        a0 = sx32(u32(t7) << 3);
+                        v1 = sx32(u32(t6) << 3);
+                        t4 = sx32(u32(t4) + 2);
+                        t6 = sx32(u32(t1) << 3);
+                        t6 = sx32(u32(t6) - u32(t1));
+                        t6 = sx32(u32(t6) << 4);
+                        t7 = sx32(u32(t6) - u32(t1));
+                        t6 = sx32(u32(t7) << 4);
+                        t6 = sx32(u32(t7) + u32(t6));
+                        t6 = sx32(u32(t6) << 7);
+                        t1 = sx32(u32(t6) + u32(t1));
+                        t1 = sx32(u32(t1) + u32(t0));
+                        t1 = sx32(u32(t1) >> 2);
+                        t6 = sx32(u32(a3) + u32(t1));
+                        a3 = sx32(u32(t6) << 3);
+                        a3 = sx32(u32(a3) - u32(t6));
+                        a3 = sx32(u32(a3) << 4);
+                        t1 = sx32(u32(a3) - u32(t6));
+                        a3 = sx32(u32(t1) << 4);
+                        a3 = sx32(u32(t1) + u32(a3));
+                        a3 = sx32(u32(a3) << 7);
+                        a3 = sx32(u32(a3) + u32(t6));
+                        a3 = sx32(u32(a3) + u32(t0));
+                        a3 = sx32(u32(a3) >> 2);
+                        t1 = sx32(u32(a2) + u32(a3));
+                        a2 = sx32(u32(t1) << 3);
+                        a2 = sx32(u32(a2) - u32(t1));
+                        a2 = sx32(u32(a2) << 4);
+                        a3 = sx32(u32(a2) - u32(t1));
+                        a2 = sx32(u32(a3) << 4);
+                        a2 = sx32(u32(a3) + u32(a2));
+                        a2 = sx32(u32(a2) << 7);
+                        a2 = sx32(u32(a2) + u32(t1));
+                        a2 = sx32(u32(a2) + u32(t0));
+                        a2 = sx32(u32(a2) >> 2);
+                        a3 = sx32(u32(a1) + u32(a2));
+                        a1 = sx32(u32(a3) << 3);
+                        a1 = sx32(u32(a1) - u32(a3));
+                        a1 = sx32(u32(a1) << 4);
+                        a2 = sx32(u32(a1) - u32(a3));
+                        a1 = sx32(u32(a2) << 4);
+                        a1 = sx32(u32(a2) + u32(a1));
+                        a1 = sx32(u32(a1) << 7);
+                        a1 = sx32(u32(a1) + u32(a3));
+                        a1 = sx32(u32(a1) + u32(t0));
+                        a1 = sx32(u32(a1) >> 2);
+                        a2 = sx32(u32(a0) + u32(a1));
+                        a0 = sx32(u32(a2) << 3);
+                        a0 = sx32(u32(a0) - u32(a2));
+                        a0 = sx32(u32(a0) << 4);
+                        a1 = sx32(u32(a0) - u32(a2));
+                        a0 = sx32(u32(a1) << 4);
+                        a0 = sx32(u32(a1) + u32(a0));
+                        a0 = sx32(u32(a0) << 7);
+                        a0 = sx32(u32(a0) + u32(a2));
+                        a0 = sx32(u32(a0) + u32(t0));
+                        a0 = sx32(u32(a0) >> 2);
+                        v1 = sx32(u32(v1) + u32(a0));
+                        if(t5 == 0)break;
+                        if(call.checkpoint(32,0x475f68)){call.left=true;return;}
+                    }
+                }
+                at = s64(t3) < s64(s0) ? 1u : 0u;
+                a0 = 0x30000;
+                if(at == 0) goto L_476180;
+                a1 = 0x3e80f;
+                for(;;){
+                L_476138:;
+                    a0 = sx32(u32(v1) << 3);
+                    a2 = sx32(u32(a0) - u32(v1));
+                    t0 = lbu(u32(t4));
+                    a2 = sx32(u32(a2) << 4);
+                    t3 = sx32(u32(t3) + 1);
+                    a3 = sx32(u32(a2) - u32(v1));
+                    a0 = s64(t3) < s64(s0) ? 1u : 0u;
+                    a2 = sx32(u32(a3) << 4);
+                    a2 = sx32(u32(a3) + u32(a2));
+                    a2 = sx32(u32(a2) << 7);
+                    v1 = sx32(u32(a2) + u32(v1));
+                    a3 = sx32(u32(t0) << 3);
+                    v1 = sx32(u32(v1) + u32(a1));
+                    t4 = sx32(u32(t4) + 1);
+                    v1 = sx32(u32(v1) >> 2);
+                    v1 = sx32(u32(a3) + u32(v1));
+                    if(a0 == 0)break;
+                    if(call.checkpoint(32,0x476138)){call.left=true;return;}
+                }
+            }
+        L_476180:;
+            a0 = lw(u32(s1) + 0x5c);
+            t5 = 0x439;
+            if(v1 != a0) goto L_4765b8;
+            t4 = 1;
+            for(;;){
+            L_476190:;
+                v0 = sx32(u32(t5) - 0x439);
+                v1 = sx32(static_cast<uint32_t>(s32(v0) >> 3));
+                a3 = sx32(u32(t5) - 0x437);
+                v0 = v0 & 7;
+                a2 = sx32(u32(s1) + u32(v1));
+                v0 = sx32(u32(t4) << (u32(v0) & 31));
+                a1 = lbu(u32(a2) + 0x8b);
+                a0 = ~(v0 | 0);
+                t9 = sx32(u32(t5) - 0x432);
+                v0 = sx32(u32(t5) - 0x438);
+                v1 = sx32(static_cast<uint32_t>(s32(v0) >> 3));
+                t3 = sx32(u32(s1) + u32(v1));
+                v0 = v0 & 7;
+                v1 = sx32(static_cast<uint32_t>(s32(a3) >> 3));
+                v0 = sx32(u32(t4) << (u32(v0) & 31));
+                t2 = sx32(u32(s1) + u32(v1));
+                a1 = a1 ^ 0x5a;
+                v1 = a3 & 7;
+                a0 = a1 & a0;
+                v1 = sx32(u32(t4) << (u32(v1) & 31));
+                v0 = ~(v0 | 0);
+                t1 = ~(v1 | 0);
+                v1 = a0 ^ 0x5a;
+                sb(u32(a2) + 0x8b, u32(v1));
+                a0 = sx32(u32(t5) - 0x436);
+                t6 = lbu(u32(t3) + 0x8b);
+                v1 = sx32(static_cast<uint32_t>(s32(a0) >> 3));
+                t0 = sx32(u32(s1) + u32(v1));
+                v1 = a0 & 7;
+                v1 = sx32(u32(t4) << (u32(v1) & 31));
+                a3 = ~(v1 | 0);
+                v1 = sx32(u32(t5) - 0x435);
+                t6 = t6 ^ 0x5a;
+                a0 = sx32(static_cast<uint32_t>(s32(v1) >> 3));
+                t6 = t6 & v0;
+                v1 = v1 & 7;
+                t6 = t6 ^ 0x5a;
+                v1 = sx32(u32(t4) << (u32(v1) & 31));
+                sb(u32(t3) + 0x8b, u32(t6));
+                a1 = ~(v1 | 0);
+                t8 = lbu(u32(t2) + 0x8b);
+                a2 = sx32(u32(s1) + u32(a0));
+                v1 = sx32(u32(t5) - 0x434);
+                t3 = sx32(u32(t5) - 0x433);
+                a0 = sx32(static_cast<uint32_t>(s32(v1) >> 3));
+                t5 = sx32(u32(t5) + 8);
+                v1 = v1 & 7;
+                a0 = sx32(u32(s1) + u32(a0));
+                v0 = sx32(u32(t4) << (u32(v1) & 31));
+                v1 = ~(v0 | 0);
+                t8 = t8 ^ 0x5a;
+                v0 = sx32(static_cast<uint32_t>(s32(t3) >> 3));
+                t8 = t8 & t1;
+                t3 = t3 & 7;
+                t8 = t8 ^ 0x5a;
+                t3 = sx32(u32(t4) << (u32(t3) & 31));
+                sb(u32(t2) + 0x8b, u32(t8));
+                t7 = ~(t3 | 0);
+                t2 = lbu(u32(t0) + 0x8b);
+                t3 = sx32(static_cast<uint32_t>(s32(t9) >> 3));
+                t6 = sx32(u32(s1) + u32(t3));
+                v0 = sx32(u32(s1) + u32(v0));
+                t3 = t9 & 7;
+                t1 = s64(t5) < 1105ll ? 1u : 0u;
+                t3 = sx32(u32(t4) << (u32(t3) & 31));
+                t3 = ~(t3 | 0);
+                t2 = t2 ^ 0x5a;
+                a3 = t2 & a3;
+                a3 = a3 ^ 0x5a;
+                sb(u32(t0) + 0x8b, u32(a3));
+                a3 = lbu(u32(a2) + 0x8b);
+                a3 = a3 ^ 0x5a;
+                a1 = a3 & a1;
+                a1 = a1 ^ 0x5a;
+                sb(u32(a2) + 0x8b, u32(a1));
+                a1 = lbu(u32(a0) + 0x8b);
+                a1 = a1 ^ 0x5a;
+                v1 = a1 & v1;
+                v1 = v1 ^ 0x5a;
+                sb(u32(a0) + 0x8b, u32(v1));
+                v1 = lbu(u32(v0) + 0x8b);
+                v1 = v1 ^ 0x5a;
+                v1 = v1 & t7;
+                v1 = v1 ^ 0x5a;
+                sb(u32(v0) + 0x8b, u32(v1));
+                v0 = lbu(u32(t6) + 0x8b);
+                v0 = v0 ^ 0x5a;
+                v0 = v0 & t3;
+                v0 = v0 ^ 0x5a;
+                sb(u32(t6) + 0x8b, u32(v0));
+                if(t1 == 0)break;
+                if(call.checkpoint(32,0x476190)){call.left=true;return;}
+            }
+            if(call.guest(0x10c040,0x476304))return;
+        L_476304:;
+            a0 = 0x477d0000;
+            v1 = 0x4f000000;
+            a0 = 0x477d4d2d;
+            fu[2] = u32(a0);
+            fu[1] = u32(v1);
+            fu[0] = bozo::fmul(ctx, fu[2], fu[0]);
+            bozo::fcompare(ctx, bozo::ps2f::le(fu[1], fu[0]));
+            if(!(bozo::fcond(ctx))){
+                fu[0] = bozo::ps2f::toInt(fu[0]);
+                a0 = sx32(fu[0]);
+                sh(u32(s1) + 2, u32(a0));
+            }else{
+                fu[0] = bozo::fsub(ctx, fu[0], fu[1]);
+                v1 = 0xffffffff80000000ull;
+                fu[0] = bozo::ps2f::toInt(fu[0]);
+                a0 = sx32(fu[0]);
+                a0 = a0 | v1;
+                sh(u32(s1) + 2, u32(a0));
+            }
+            at = 0ll < s64(s0) ? 1u : 0u;
+            a0 = lhu(u32(s1) + 2);
+            t4 = sx32(u32(s1) + 0x64);
+            t3 = 0;
+            v1 = sx32(u32(a0) << 2);
+            v1 = sx32(u32(v1) + u32(a0));
+            if(at != 0){
+                at = s64(s0) < 9ll ? 1u : 0u;
+                t2 = sx32(u32(s0) - 8);
+                if(at == 0){
+                    a0 = 0x30000;
+                    t0 = 0x3e80f;
+                    for(;;){
+                    L_476388:;
+                        a1 = sx32(u32(v1) << 3);
+                        a1 = sx32(u32(a1) - u32(v1));
+                        a3 = lbu(u32(t4));
+                        a1 = sx32(u32(a1) << 4);
+                        a0 = lbu(u32(t4) + 1);
+                        a2 = sx32(u32(a1) - u32(v1));
+                        t3 = sx32(u32(t3) + 8);
+                        a1 = sx32(u32(a2) << 4);
+                        t5 = s64(t3) < s64(t2) ? 1u : 0u;
+                        a1 = sx32(u32(a2) + u32(a1));
+                        a1 = sx32(u32(a1) << 7);
+                        v1 = sx32(u32(a1) + u32(v1));
+                        a3 = sx32(u32(a3) << 3);
+                        a1 = sx32(u32(v1) + u32(t0));
+                        t4 = sx32(u32(t4) + 2);
+                        a2 = sx32(u32(a1) >> 2);
+                        v1 = lbu(u32(t4));
+                        a1 = lbu(u32(t4) + 1);
+                        t1 = sx32(u32(a3) + u32(a2));
+                        a2 = sx32(u32(t1) << 3);
+                        a0 = sx32(u32(a0) << 3);
+                        a2 = sx32(u32(a2) - u32(t1));
+                        a2 = sx32(u32(a2) << 4);
+                        a2 = sx32(u32(a2) - u32(t1));
+                        v1 = sx32(u32(v1) << 3);
+                        a3 = sx32(u32(a1) << 3);
+                        t4 = sx32(u32(t4) + 2);
+                        a1 = sx32(u32(a2) << 4);
+                        a1 = sx32(u32(a2) + u32(a1));
+                        a1 = sx32(u32(a1) << 7);
+                        a2 = lbu(u32(t4));
+                        t1 = sx32(u32(a1) + u32(t1));
+                        t1 = sx32(u32(t1) + u32(t0));
+                        a1 = lbu(u32(t4) + 1);
+                        t1 = sx32(u32(t1) >> 2);
+                        a0 = sx32(u32(a0) + u32(t1));
+                        t1 = sx32(u32(a0) << 3);
+                        t1 = sx32(u32(t1) - u32(a0));
+                        a2 = sx32(u32(a2) << 3);
+                        t1 = sx32(u32(t1) << 4);
+                        t6 = sx32(u32(t1) - u32(a0));
+                        t4 = sx32(u32(t4) + 2);
+                        t1 = sx32(u32(t6) << 4);
+                        t7 = lbu(u32(t4));
+                        t1 = sx32(u32(t6) + u32(t1));
+                        a1 = sx32(u32(a1) << 3);
+                        t6 = lbu(u32(t4) + 1);
+                        t1 = sx32(u32(t1) << 7);
+                        a0 = sx32(u32(t1) + u32(a0));
+                        a0 = sx32(u32(a0) + u32(t0));
+                        a0 = sx32(u32(a0) >> 2);
+                        t1 = sx32(u32(v1) + u32(a0));
+                        a0 = sx32(u32(t7) << 3);
+                        v1 = sx32(u32(t6) << 3);
+                        t4 = sx32(u32(t4) + 2);
+                        t6 = sx32(u32(t1) << 3);
+                        t6 = sx32(u32(t6) - u32(t1));
+                        t6 = sx32(u32(t6) << 4);
+                        t7 = sx32(u32(t6) - u32(t1));
+                        t6 = sx32(u32(t7) << 4);
+                        t6 = sx32(u32(t7) + u32(t6));
+                        t6 = sx32(u32(t6) << 7);
+                        t1 = sx32(u32(t6) + u32(t1));
+                        t1 = sx32(u32(t1) + u32(t0));
+                        t1 = sx32(u32(t1) >> 2);
+                        t6 = sx32(u32(a3) + u32(t1));
+                        a3 = sx32(u32(t6) << 3);
+                        a3 = sx32(u32(a3) - u32(t6));
+                        a3 = sx32(u32(a3) << 4);
+                        t1 = sx32(u32(a3) - u32(t6));
+                        a3 = sx32(u32(t1) << 4);
+                        a3 = sx32(u32(t1) + u32(a3));
+                        a3 = sx32(u32(a3) << 7);
+                        a3 = sx32(u32(a3) + u32(t6));
+                        a3 = sx32(u32(a3) + u32(t0));
+                        a3 = sx32(u32(a3) >> 2);
+                        t1 = sx32(u32(a2) + u32(a3));
+                        a2 = sx32(u32(t1) << 3);
+                        a2 = sx32(u32(a2) - u32(t1));
+                        a2 = sx32(u32(a2) << 4);
+                        a3 = sx32(u32(a2) - u32(t1));
+                        a2 = sx32(u32(a3) << 4);
+                        a2 = sx32(u32(a3) + u32(a2));
+                        a2 = sx32(u32(a2) << 7);
+                        a2 = sx32(u32(a2) + u32(t1));
+                        a2 = sx32(u32(a2) + u32(t0));
+                        a2 = sx32(u32(a2) >> 2);
+                        a3 = sx32(u32(a1) + u32(a2));
+                        a1 = sx32(u32(a3) << 3);
+                        a1 = sx32(u32(a1) - u32(a3));
+                        a1 = sx32(u32(a1) << 4);
+                        a2 = sx32(u32(a1) - u32(a3));
+                        a1 = sx32(u32(a2) << 4);
+                        a1 = sx32(u32(a2) + u32(a1));
+                        a1 = sx32(u32(a1) << 7);
+                        a1 = sx32(u32(a1) + u32(a3));
+                        a1 = sx32(u32(a1) + u32(t0));
+                        a1 = sx32(u32(a1) >> 2);
+                        a2 = sx32(u32(a0) + u32(a1));
+                        a0 = sx32(u32(a2) << 3);
+                        a0 = sx32(u32(a0) - u32(a2));
+                        a0 = sx32(u32(a0) << 4);
+                        a1 = sx32(u32(a0) - u32(a2));
+                        a0 = sx32(u32(a1) << 4);
+                        a0 = sx32(u32(a1) + u32(a0));
+                        a0 = sx32(u32(a0) << 7);
+                        a0 = sx32(u32(a0) + u32(a2));
+                        a0 = sx32(u32(a0) + u32(t0));
+                        a0 = sx32(u32(a0) >> 2);
+                        v1 = sx32(u32(v1) + u32(a0));
+                        if(t5 == 0)break;
+                        if(call.checkpoint(32,0x476388)){call.left=true;return;}
+                    }
+                }
+                at = s64(t3) < s64(s0) ? 1u : 0u;
+                a0 = 0x30000;
+                if(at == 0) goto L_4765a0;
+                a1 = 0x3e80f;
+                for(;;){
+                L_476558:;
+                    a0 = sx32(u32(v1) << 3);
+                    a2 = sx32(u32(a0) - u32(v1));
+                    t0 = lbu(u32(t4));
+                    a2 = sx32(u32(a2) << 4);
+                    t3 = sx32(u32(t3) + 1);
+                    a3 = sx32(u32(a2) - u32(v1));
+                    a0 = s64(t3) < s64(s0) ? 1u : 0u;
+                    a2 = sx32(u32(a3) << 4);
+                    a2 = sx32(u32(a3) + u32(a2));
+                    a2 = sx32(u32(a2) << 7);
+                    v1 = sx32(u32(a2) + u32(v1));
+                    a3 = sx32(u32(t0) << 3);
+                    v1 = sx32(u32(v1) + u32(a1));
+                    t4 = sx32(u32(t4) + 1);
+                    v1 = sx32(u32(v1) >> 2);
+                    v1 = sx32(u32(a3) + u32(v1));
+                    if(a0 == 0)break;
+                    if(call.checkpoint(32,0x476558)){call.left=true;return;}
+                }
+            }
+        L_4765a0:;
+            sw(u32(s1) + 0x5c, u32(v1));
+        }else{
+            a1 = sx32(u32(a1) + 1);
+            v1 = s64(a1) < 36ll ? 1u : 0u;
+            s1 = sx32(u32(s1) + 0x140);
+            if(v1 != 0){if(call.checkpoint(32,0x475a08)){call.left=true;return;} goto L_475a08;}
+        }
+    L_4765b8:;
+        s2 = sx32(u32(s2) + 1);
+        v1 = s64(s2) < 36ll ? 1u : 0u;
+        if(v1 != 0){if(call.checkpoint(32,0x4759f0)){call.left=true;return;} goto L_4759f0;}
+    }
+    v1 = lbu(u32(s3) + 0x171);
+    at = 0x360000;
+    if(v1 != 0){
+        a0 = 0;
+        a1 = lw(0x35ec18);   // the inventory
+        for(;;){
+        L_4765e0:;
+            sb(u32(a1) + 3, 0);
+            sb(u32(a1) + 7, 0);
+            a0 = sx32(u32(a0) + 8);
+            a1 = sx32(u32(a1) + 8);
+            v1 = s64(a0) < 991ll ? 1u : 0u;
+            sb(u32(a1) + 3, 0);
+            sb(u32(a1) + 7, 0);
+            a1 = sx32(u32(a1) + 8);
+            sb(u32(a1) + 3, 0);
+            sb(u32(a1) + 7, 0);
+            a1 = sx32(u32(a1) + 8);
+            sb(u32(a1) + 3, 0);
+            sb(u32(a1) + 7, 0);
+            a1 = sx32(u32(a1) + 8);
+            if(v1 == 0)break;
+            if(call.checkpoint(32,0x4765e0)){call.left=true;return;}
+        }
+        sb(u32(a1) + 3, 0);
+        sb(u32(a1) + 7, 0);
+        a1 = sx32(u32(a1) + 8);
+        sb(u32(a1) + 3, 0);
+        sb(u32(a1) + 7, 0);
+        a1 = sx32(u32(a1) + 8);
+        sb(u32(a1) + 3, 0);
+        sb(u32(a1) + 7, 0);
+        a1 = sx32(u32(a1) + 8);
+        sb(u32(a1) + 3, 0);
+    }
+    ra = ld(u32(sp) + 0x40);
+    call.load128(u32(sp) + 0x30, 19);
+    call.load128(u32(sp) + 0x20, 18);
+    call.load128(u32(sp) + 0x10, 17);
+    call.load128(u32(sp), 16);
+    sp = sx32(u32(sp) + 0x50);
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_476670[]={
+    {0x4766c8,0x476760},
+    {0x476740,0},
+};
+}
+// mod003::fn_476670 (mod003 476670): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x476670,"mod003::fn_476670",0x27bdffe0u,kSites_476670)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x476670:break;
+    case 0x4766c8:goto L_4766c8;
+    case 0x476740:goto L_476740;
+    default:std::abort();
+    }
+    sp = sx32(u32(sp) - 0x20);
+    sd(u32(sp) + 0x10, ra);
+    call.save128(u32(sp), 16);
+    v1 = lw(u32(a0) + 0x104);
+    s0 = a0;
+    if(v1 != 0){
+        if(s64(v1) < 0){
+            v1 = sx32(0 - u32(v1));
+            sw(u32(s0) + 0x104, u32(v1));
+            sw(u32(s0) + 0x108, 0);
+        }
+        a0 = lw(u32(s0) + 0x104);
+        v1 = 2;
+        {const bool c=a0 == v1; v1 = 1; if(c){goto L_4766d0;}}
+        if(a0 != v1){
+            goto L_476748;
+        }
+        a0 = s0;
+        if(call.guest(0x476760,0x4766c8))return;
+    L_4766c8:;
+        goto L_476748;
+    L_4766d0:;
+        a0 = lw(u32(s0) + 0x108);
+        v1 = 1;
+        if(a0 != v1){
+            if(a0 != 0){
+                goto L_476748;
+            }
+            a0 = lw(u32(s0) + 0x7c);
+            if(a0 != 0){
+                sb(u32(a0) + 0x1832, u32(v1));
+                v1 = lw(u32(s0) + 0x108);
+                v1 = sx32(u32(v1) + 1);
+                sw(u32(s0) + 0x108, u32(v1));
+                goto L_476748;
+            }
+            sw(u32(s0) + 0x104, 0);
+            goto L_476748;
+        }
+        v1 = lw(u32(s0) + 0x7c);
+        v1 = lw(u32(v1) + 0x1818);
+        if(v1 != 0) goto L_476748;
+        sw(u32(s0) + 0x10c, 0);
+        v0 = lw(u32(s0) + 0x7c);
+        t9 = lw(u32(v0) + 0x20);
+        t9 = lw(u32(t9) + 0x10);
+        a0 = sx32(u32(v0) + 0x20);
+        if(call.guest(u32(t9),0x476740))return;
+    L_476740:;
+        sw(u32(s0) + 0x7c, 0);
+        sw(u32(s0) + 0x104, 0);
+    }
+L_476748:;
+    ra = ld(u32(sp) + 0x10);
+    call.load128(u32(sp), 16);
+    sp = sx32(u32(sp) + 0x20);
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_476760[]={
+    {0x4767b4,0},
+    {0x4767c0,0x137460},
+    {0x4767cc,0x100ab0},
+    {0x4767dc,0x3b0320,true},
+    {0x476808,0x3b02c0,true},
+    {0x476810,0x3b0280,true},
+    {0x476818,0x3b0220,true},
+    {0x476838,0x144f10},
+    {0x476840,0x3b0190,true},
+    {0x47684c,0x3b0180},
+    {0x47687c,0x311de0},
+    {0x4768a4,0x3110e0},
+    {0x4768cc,0x311020},
+    {0x4768e0,0x311020},
+    {0x476900,0x2f1b30},
+    {0x47693c,0},
+};
+}
+// mod003::fn_476760 (mod003 476760): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x476760,"mod003::fn_476760",0x27bdffd0u,kSites_476760)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x476760:break;
+    case 0x4767b4:goto L_4767b4;
+    case 0x4767c0:goto L_4767c0;
+    case 0x4767cc:goto L_4767cc;
+    case 0x4767dc:goto L_4767dc;
+    case 0x476808:goto L_476808;
+    case 0x476810:goto L_476810;
+    case 0x476818:goto L_476818;
+    case 0x476838:goto L_476838;
+    case 0x476840:goto L_476840;
+    case 0x47684c:goto L_47684c;
+    case 0x47687c:goto L_47687c;
+    case 0x4768a4:goto L_4768a4;
+    case 0x4768cc:goto L_4768cc;
+    case 0x4768e0:goto L_4768e0;
+    case 0x476900:goto L_476900;
+    case 0x47693c:goto L_47693c;
+    default:std::abort();
+    }
+    sp = sx32(u32(sp) - 0x30);
+    v1 = 1;
+    sd(u32(sp) + 0x20, ra);
+    call.save128(u32(sp) + 0x10, 17);
+    call.save128(u32(sp), 16);
+    s1 = a0;
+    a0 = lw(u32(a0) + 0x108);
+    if(a0 != v1){
+        if(a0 != 0){
+            goto L_476948;
+        }
+        v0 = lw(u32(s1) + 0x7c);
+        if(v0 != 0){
+            t9 = lw(u32(v0) + 0x20);
+            t9 = lw(u32(t9) + 0x10);
+            a0 = sx32(u32(v0) + 0x20);
+            if(call.guest(u32(t9),0x4767b4))return;
+        L_4767b4:;
+            sw(u32(s1) + 0x7c, 0);
+        }
+        a0 = 0;
+        if(call.guest(0x137460,0x4767c0))return;   // the data cache's flush
+    L_4767c0:;
+        a0 = 0x1840;
+        a1 = 0;
+        if(call.guest(0x100ab0,0x4767cc))return;   // operator new
+    L_4767cc:;
+        s0 = v0;
+        if(v0 != 0){
+            a0 = s0;
+            if(call.direct(0x3b0320,0x4767dc))return;
+        L_4767dc:;
+            v0 = 0x160000;
+            v1 = 0x160000;
+            v0 = 0x15ac90;
+            v1 = 0x15acac;
+            sw(u32(s0) + 0x10, u32(v0));
+            a0 = sx32(u32(s0) + 0xf0);
+            v0 = 0x160000;
+            sw(u32(s0) + 0x20, u32(v1));
+            v0 = 0x15ad28;
+            sw(u32(s0) + 0xb0, u32(v0));
+            if(call.direct(0x3b02c0,0x476808))return;
+        L_476808:;
+            a0 = sx32(u32(s0) + 0x1e8);
+            if(call.direct(0x3b0280,0x476810))return;
+        L_476810:;
+            a0 = sx32(u32(s0) + 0x23c);
+            if(call.direct(0x3b0220,0x476818))return;
+        L_476818:;
+            a1 = 0x3b0000;
+            a2 = 0x2f0000;
+            a0 = sx32(u32(s0) + 0x358);
+            a1 = 0x3b0220;
+            a2 = 0x2f0de0;
+            a3 = 0x11c;
+            t0 = 0x10;
+            if(call.guest(0x144f10,0x476838))return;
+        L_476838:;
+            a0 = sx32(u32(s0) + 0x1518);
+            if(call.direct(0x3b0190,0x476840))return;
+        L_476840:;
+            a0 = sx32(u32(s0) + 0x20);
+            a1 = 0x6ff6;
+            if(call.guest(0x3b0180,0x47684c))return;
+        L_47684c:;
+        }
+        sw(u32(s1) + 0x7c, u32(s0));
+        v0 = lw(u32(s1) + 0x118);
+        fu[12] = 0;
+        fu[13] = lwu(u32(s1) + 0x11c);
+        a1 = 2;
+        a0 = s0;
+        a3 = 2;
+        fu[14] = fu[12];
+        fu[15] = fu[12];
+        a2 = v0 | 1;
+        if(call.guest(0x311de0,0x47687c))return;
+    L_47687c:;
+        v0 = lw(u32(s1) + 0x4c);
+        sw(u32(s0) + 0x16e4, u32(v0));
+        a1 = lw(u32(s1) + 0x110);
+        if(a1 != 0){
+            a2 = lw(u32(s1) + 0x114);
+            a0 = s0;
+            if(a2 == 0) goto L_4768b8;
+            if(call.guest(0x3110e0,0x4768a4))return;
+        L_4768a4:;
+            a0 = 0x800000;
+            v1 = 1;
+            a0 = 0x808080;
+            sw(u32(v0) + 0x94, u32(a0));
+            sb(u32(v0) + 0x3c, u32(v1));
+        }
+    L_4768b8:;
+        a1 = lw(u32(s1) + 0x88);
+        a2 = 1;
+        a0 = s0;
+        a3 = 1;
+        if(call.guest(0x311020,0x4768cc))return;
+    L_4768cc:;
+        a1 = lw(u32(s1) + 0x88);
+        a0 = s0;
+        a2 = 2;
+        a3 = 1;
+        if(call.guest(0x311020,0x4768e0))return;
+    L_4768e0:;
+        if(s0 != 0){
+            s0 = sx32(u32(s0) + 0x20);
+        }
+        at = 0x360000;
+        a0 = lw(0x35e170);   // the display record
+        a1 = s0;
+        if(call.guest(0x2f1b30,0x476900))return;
+    L_476900:;
+        v1 = lw(u32(s1) + 0x108);
+        v1 = sx32(u32(v1) + 1);
+        sw(u32(s1) + 0x108, u32(v1));
+    }else{
+        a0 = lw(u32(s1) + 0x7c);
+        v1 = lw(u32(a0) + 0x1818);
+        if(v1 != 0) goto L_476948;
+        v0 = lw(u32(a0) + 0x1814);
+        sw(u32(s1) + 0x10c, u32(v0));
+        v0 = lw(u32(s1) + 0x7c);
+        t9 = lw(u32(v0) + 0x20);
+        t9 = lw(u32(t9) + 0x10);
+        a0 = sx32(u32(v0) + 0x20);
+        if(call.guest(u32(t9),0x47693c))return;
+    L_47693c:;
+        sw(u32(s1) + 0x7c, 0);
+        sw(u32(s1) + 0x104, 0);
+    }
+L_476948:;
+    ra = ld(u32(sp) + 0x20);
+    call.load128(u32(sp) + 0x10, 17);
+    call.load128(u32(sp), 16);
+    sp = sx32(u32(sp) + 0x30);
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_476960[]={
+    {0x4769b8,0x476a40},
+    {0x476a28,0},
+};
+}
+// mod003::fn_476960 (mod003 476960): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x476960,"mod003::fn_476960",0x27bdffe0u,kSites_476960)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x476960:break;
+    case 0x4769b8:goto L_4769b8;
+    case 0x476a28:goto L_476a28;
+    default:std::abort();
+    }
+    sp = sx32(u32(sp) - 0x20);
+    sd(u32(sp) + 0x10, ra);
+    call.save128(u32(sp), 16);
+    v1 = lw(u32(a0) + 0xf4);
+    s0 = a0;
+    if(v1 != 0){
+        if(s64(v1) < 0){
+            v1 = sx32(0 - u32(v1));
+            sw(u32(s0) + 0xf4, u32(v1));
+            sw(u32(s0) + 0xf8, 0);
+        }
+        a0 = lw(u32(s0) + 0xf4);
+        v1 = 2;
+        {const bool c=a0 == v1; v1 = 1; if(c){goto L_4769c0;}}
+        if(a0 != v1){
+            goto L_476a30;
+        }
+        a0 = s0;
+        if(call.guest(0x476a40,0x4769b8))return;
+    L_4769b8:;
+        goto L_476a30;
+    L_4769c0:;
+        a0 = lw(u32(s0) + 0xf8);
+        v1 = 1;
+        if(a0 != v1){
+            if(a0 != 0){
+                goto L_476a30;
+            }
+            a0 = lw(u32(s0) + 0x78);
+            if(a0 != 0){
+                sb(u32(a0) + 0x682, u32(v1));
+                v1 = lw(u32(s0) + 0xf8);
+                v1 = sx32(u32(v1) + 1);
+                sw(u32(s0) + 0xf8, u32(v1));
+                goto L_476a30;
+            }
+            sw(u32(s0) + 0xf4, 0);
+            goto L_476a30;
+        }
+        a1 = lw(u32(s0) + 0x78);
+        v1 = lw(u32(a1) + 0x668);
+        if(v1 != 0) goto L_476a30;
+        t9 = lw(u32(a1) + 0x20);
+        t9 = lw(u32(t9) + 0x10);
+        a0 = sx32(u32(a1) + 0x20);
+        if(call.guest(u32(t9),0x476a28))return;
+    L_476a28:;
+        sw(u32(s0) + 0x78, 0);
+        sw(u32(s0) + 0xf4, 0);
+    }
+L_476a30:;
+    ra = ld(u32(sp) + 0x10);
+    call.load128(u32(sp), 16);
+    sp = sx32(u32(sp) + 0x20);
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_476a40[]={
+    {0x476a9c,0},
+    {0x476aa8,0x137460},
+    {0x476ab4,0x100ab0},
+    {0x476ac4,0x3b66b0,true},
+    {0x476af0,0x462f60,true},
+    {0x476b50,0x478e10},
+    {0x476b70,0x2f1b30},
+    {0x476b98,0},
+};
+}
+// mod003::fn_476a40 (mod003 476a40): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x476a40,"mod003::fn_476a40",0x27bdffd0u,kSites_476a40)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x476a40:break;
+    case 0x476a9c:goto L_476a9c;
+    case 0x476aa8:goto L_476aa8;
+    case 0x476ab4:goto L_476ab4;
+    case 0x476ac4:goto L_476ac4;
+    case 0x476af0:goto L_476af0;
+    case 0x476b50:goto L_476b50;
+    case 0x476b70:goto L_476b70;
+    case 0x476b98:goto L_476b98;
+    default:std::abort();
+    }
+    sp = sx32(u32(sp) - 0x30);
+    v1 = 2;
+    sd(u32(sp) + 0x20, ra);
+    call.save128(u32(sp) + 0x10, 17);
+    call.save128(u32(sp), 16);
+    s1 = a0;
+    a0 = lw(u32(a0) + 0xf8);
+    {const bool c=a0 == v1; v1 = 1; if(c){goto L_476ba8;}}
+    if(a0 != v1){
+        if(a0 != 0){
+            goto L_476bc0;
+        }
+        v0 = lw(u32(s1) + 0x78);
+        if(v0 != 0){
+            t9 = lw(u32(v0) + 0x20);
+            t9 = lw(u32(t9) + 0x10);
+            a0 = sx32(u32(v0) + 0x20);
+            if(call.guest(u32(t9),0x476a9c))return;
+        L_476a9c:;
+            sw(u32(s1) + 0x78, 0);
+        }
+        a0 = 0;
+        if(call.guest(0x137460,0x476aa8))return;   // the data cache's flush
+    L_476aa8:;
+        a0 = 0x770;
+        a1 = 0;
+        if(call.guest(0x100ab0,0x476ab4))return;   // operator new
+    L_476ab4:;
+        s0 = v0;
+        if(v0 != 0){
+            a0 = s0;
+            if(call.direct(0x3b66b0,0x476ac4))return;
+        L_476ac4:;
+            v0 = 0x170000;
+            v1 = 0x170000;
+            v0 = 0x168200;
+            v1 = 0x16821c;
+            sw(u32(s0) + 0x10, u32(v0));
+            a0 = sx32(u32(s0) + 0x694);
+            v0 = 0x170000;
+            sw(u32(s0) + 0x20, u32(v1));
+            v0 = 0x168298;
+            sw(u32(s0) + 0xb0, u32(v0));
+            if(call.direct(0x462f60,0x476af0))return;
+        }
+    L_476af0:;
+        sw(u32(s1) + 0x78, u32(s0));
+        v0 = lbu(u32(s1) + 0x177);
+        if(v0 == 0){
+            v0 = lw(u32(s1) + 0xf8);
+            t0 = 0;
+            v0 = sx32(u32(v0) + 1);
+            sw(u32(s1) + 0xf8, u32(v0));
+        }else{
+            v0 = 2;
+            t0 = 0x80000;
+            sw(u32(s1) + 0xf8, u32(v0));
+        }
+        v0 = lbu(u32(s1) + 0x178);
+        {const bool c=v0 == 0; v0 = 0x1000000;
+            if(!c){
+                t0 = t0 | v0;
+            }
+        }
+        a2 = lw(u32(s1) + 0xfc);
+        a3 = lw(u32(s1) + 0x100);
+        fu[12] = 0;
+        a0 = s0;
+        a1 = s1;
+        if(call.guest(0x478e10,0x476b50))return;
+    L_476b50:;
+        if(s0 != 0){
+            s0 = sx32(u32(s0) + 0x20);
+        }
+        at = 0x360000;
+        a0 = lw(0x35e170);   // the display record
+        a1 = s0;
+        if(call.guest(0x2f1b30,0x476b70))return;
+    L_476b70:;
+        goto L_476bc0;
+    }
+    a1 = lw(u32(s1) + 0x78);
+    v1 = lw(u32(a1) + 0x668);
+    if(v1 != 0) goto L_476bc0;
+    t9 = lw(u32(a1) + 0x20);
+    t9 = lw(u32(t9) + 0x10);
+    a0 = sx32(u32(a1) + 0x20);
+    if(call.guest(u32(t9),0x476b98))return;
+L_476b98:;
+    sw(u32(s1) + 0x78, 0);
+    sw(u32(s1) + 0xf4, 0);
+    goto L_476bc0;
+L_476ba8:;
+    a0 = lw(u32(s1) + 0x78);
+    v1 = 5;
+    a0 = lw(u32(a0) + 0x668);
+    if(a0 == v1){
+        sw(u32(s1) + 0xf4, 0);
+    }
+L_476bc0:;
+    ra = ld(u32(sp) + 0x20);
+    call.load128(u32(sp) + 0x10, 17);
+    call.load128(u32(sp), 16);
+    sp = sx32(u32(sp) + 0x30);
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_476be0[]={
+    {0x476c48,0x477120},
+    {0x476c58,0x477030},
+    {0x476c68,0x476e60,true},
+    {0x476c78,0x476c90,true},
+};
+}
+// mod003::fn_476be0 (mod003 476be0): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x476be0,"mod003::fn_476be0",0x27bdfff0u,kSites_476be0)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x476be0:break;
+    case 0x476c48:goto L_476c48;
+    case 0x476c58:goto L_476c58;
+    case 0x476c68:goto L_476c68;
+    case 0x476c78:goto L_476c78;
+    default:std::abort();
+    }
+    sp = sx32(u32(sp) - 0x10);
+    sd(u32(sp), ra);
+    v1 = lw(u32(a0) + 0xe4);
+    if(v1 != 0){
+        if(s64(v1) < 0){
+            v1 = sx32(0 - u32(v1));
+            sw(u32(a0) + 0xe4, u32(v1));
+            sw(u32(a0) + 0xe8, 0);
+        }
+        a1 = lw(u32(a0) + 0xe4);
+        v1 = 4;
+        {const bool c=a1 == v1; v1 = 3; if(c){goto L_476c70;}}
+        if(a1 != v1){
+            v1 = 2;
+            {const bool c=a1 == v1; v1 = 1; if(c){goto L_476c50;}}
+            if(a1 != v1){
+                goto L_476c78;
+            }
+            if(call.guest(0x477120,0x476c48))return;
+        L_476c48:;
+            goto L_476c78;
+        L_476c50:;
+            if(call.guest(0x477030,0x476c58))return;
+        L_476c58:;
+            goto L_476c78;
+        }
+        if(call.direct(0x476e60,0x476c68))return;
+    L_476c68:;
+        goto L_476c78;
+    L_476c70:;
+        if(call.direct(0x476c90,0x476c78))return;
+    }
+L_476c78:;
+    ra = ld(u32(sp));
+    sp = sx32(u32(sp) + 0x10);
+    return;
+}
+
+// mod003::fn_477030 (mod003 477030): lifted by tools/vp2_decomp_lift.py
+VP2S_ROUTINE(0x477030,"mod003::fn_477030",leaf,v0,0x8c8500e8u)
+{
+    VP2S_LIFTED_NAMES;
+    a1 = lw(u32(a0) + 0xe8);
+    v1 = 2;
+    {const bool c=a1 == v1; v1 = 1;
+        if(!c){
+            if(a1 != v1){
+                if(a1 != 0){
+                    goto L_477118;
+                }
+                sw(u32(a0) + 0xec, 0);
+                sw(u32(a0) + 0xf0, 0);
+                v1 = lw(u32(a0) + 0xe8);
+                v1 = sx32(u32(v1) + 1);
+                sw(u32(a0) + 0xe8, u32(v1));
+            }
+            at = 0x360000;
+            v1 = lw(0x35e170);   // the display record
+            fu[1] = lwu(u32(a0) + 0xf0);
+            fu[0] = 0;
+            fu[2] = lwu(u32(v1) + 0x8e8);
+            fu[1] = bozo::fsub(ctx, fu[1], fu[2]);
+            bozo::fcompare(ctx, bozo::ps2f::le(fu[1], fu[0]));
+            sw(u32(a0) + 0xf0, fu[1]);
+            if(!bozo::fcond(ctx)) goto L_477118;
+            v1 = lw(u32(a0) + 0xec);
+            a1 = -2;
+            v1 = sx32(u32(v1) << 2);
+            v1 = sx32(u32(v1) + u32(a0));
+            v1 = lw(u32(v1) + 0x64);
+            sw(u32(v1) + 0x1290, u32(a1));
+            v1 = lw(u32(a0) + 0xec);
+            v1 = sx32(u32(v1) + 1);
+            at = s64(v1) < 4ll ? 1u : 0u;
+            sw(u32(a0) + 0xec, u32(v1));
+            if(at != 0){
+                v1 = 0x40900000;
+                sw(u32(a0) + 0xf0, u32(v1));
+                goto L_477118;
+            }
+            v1 = lw(u32(a0) + 0xe8);
+            v1 = sx32(u32(v1) + 1);
+            sw(u32(a0) + 0xe8, u32(v1));
+        }else{
+            v1 = lw(u32(a0) + 0x70);
+            v1 = lw(u32(v1) + 0x1290);
+            if(v1 != 0) goto L_477118;
+            v1 = lw(u32(a0) + 0x64);
+            sb(u32(v1) + 0xcb, 0);
+            v1 = lw(u32(a0) + 0x68);
+            sb(u32(v1) + 0xcb, 0);
+            v1 = lw(u32(a0) + 0x6c);
+            sb(u32(v1) + 0xcb, 0);
+            v1 = lw(u32(a0) + 0x70);
+            sb(u32(v1) + 0xcb, 0);
+            sw(u32(a0) + 0xe4, 0);
+        }
+    }
+L_477118:;
+    return;
+}
+
+// mod003::fn_477120 (mod003 477120): lifted by tools/vp2_decomp_lift.py
+VP2S_ROUTINE(0x477120,"mod003::fn_477120",leaf,v0,0x8c8500e8u)
+{
+    VP2S_LIFTED_NAMES;
+    a1 = lw(u32(a0) + 0xe8);
+    v1 = 2;
+    {const bool c=a1 == v1; v1 = 1;
+        if(!c){
+            if(a1 != v1){
+                if(a1 != 0){
+                    goto L_4771f0;
+                }
+                sw(u32(a0) + 0xec, 0);
+                sw(u32(a0) + 0xf0, 0);
+                v1 = lw(u32(a0) + 0xe8);
+                v1 = sx32(u32(v1) + 1);
+                sw(u32(a0) + 0xe8, u32(v1));
+            }
+            at = 0x360000;
+            v1 = lw(0x35e170);   // the display record
+            fu[1] = lwu(u32(a0) + 0xf0);
+            fu[0] = 0;
+            fu[2] = lwu(u32(v1) + 0x8e8);
+            fu[1] = bozo::fsub(ctx, fu[1], fu[2]);
+            bozo::fcompare(ctx, bozo::ps2f::le(fu[1], fu[0]));
+            sw(u32(a0) + 0xf0, fu[1]);
+            if(!bozo::fcond(ctx)) goto L_4771f0;
+            a2 = lw(u32(a0) + 0xec);
+            a1 = 1;
+            v1 = -1;
+            a2 = sx32(u32(a2) << 2);
+            a2 = sx32(u32(a2) + u32(a0));
+            a2 = lw(u32(a2) + 0x64);
+            sb(u32(a2) + 0xcb, u32(a1));
+            sw(u32(a2) + 0x1290, u32(v1));
+            v1 = lw(u32(a0) + 0xec);
+            v1 = sx32(u32(v1) + 1);
+            at = s64(v1) < 4ll ? 1u : 0u;
+            sw(u32(a0) + 0xec, u32(v1));
+            if(at != 0){
+                v1 = 0x40900000;
+                sw(u32(a0) + 0xf0, u32(v1));
+                goto L_4771f0;
+            }
+            v1 = lw(u32(a0) + 0xe8);
+            v1 = sx32(u32(v1) + 1);
+            sw(u32(a0) + 0xe8, u32(v1));
+        }else{
+            v1 = lw(u32(a0) + 0x70);
+            v1 = lw(u32(v1) + 0x1290);
+            if(v1 != 0) goto L_4771f0;
+            sw(u32(a0) + 0xe4, 0);
+        }
+    }
+L_4771f0:;
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_477200[]={
+    {0x4772b0,0},
+    {0x4772c0,0x45edd0},
+    {0x4772e8,0x479530,true},
+};
+}
+// mod003::fn_477200 (mod003 477200): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x477200,"mod003::fn_477200",0x27bdffb0u,kSites_477200)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x477200:break;
+    case 0x4772b0:goto L_4772b0;
+    case 0x4772c0:goto L_4772c0;
+    case 0x4772e8:goto L_4772e8;
+    default:std::abort();
+    }
+    sp = sx32(u32(sp) - 0x50);
+    sd(u32(sp) + 0x40, ra);
+    call.save128(u32(sp) + 0x30, 19);
+    call.save128(u32(sp) + 0x20, 18);
+    call.save128(u32(sp) + 0x10, 17);
+    call.save128(u32(sp), 16);
+    v1 = lw(u32(a0) + 0xac);
+    s0 = a0;
+    v0 = lw(u32(a0) + 0xb0);
+    a1 = sx32(u32(v1) - 1);
+    a0 = lw(u32(a0) + 0xdc);
+    v1 = sx32(u32(v0) - 1);
+    v0 = sx32(u32(a0) - 4);
+    if(s64(v0) < 0){
+        v0 = 0;
+    }
+    at = s64(v0) < s64(a1) ? 1u : 0u;
+    if(at != 0){
+        a1 = v0;
+    }
+    v0 = sx32(u32(a0) - u32(a1));
+    if(s64(a0) > 0){
+        v0 = sx32(u32(v0) - 1);
+        at = s64(v0) < s64(v1) ? 1u : 0u;
+        if(at == 0) goto L_477270;
+        v1 = v0;
+    }
+L_477270:;
+    if(s64(v1) < 0){
+        v1 = 0;
+    }
+    at = s64(v1) < 4ll ? 1u : 0u;
+    if(at == 0){
+        v1 = 3;
+    }
+    v0 = sx32(u32(a1) + 1);
+    sw(u32(s0) + 0xac, u32(v0));
+    s2 = 0;
+    v0 = sx32(u32(v1) + 1);
+    s1 = s0;
+    sw(u32(s0) + 0xb0, u32(v0));
+    v0 = lw(u32(s0) + 0xac);
+    s3 = sx32(u32(v0) - 1);
+    for(;;){
+    L_4772b0:;
+        a0 = lw(u32(s1) + 0x64);
+        a1 = s3;
+        a2 = s2;
+        if(call.guest(0x45edd0,0x4772c0))return;
+    L_4772c0:;
+        s2 = sx32(u32(s2) + 1);
+        s3 = sx32(u32(s3) + 1);
+        v0 = s64(s2) < 4ll ? 1u : 0u;
+        s1 = sx32(u32(s1) + 4);
+        if(v0 == 0)break;
+        if(call.checkpoint(32,0x4772b0)){call.left=true;return;}
+    }
+    a0 = lw(u32(s0) + 0x5c);
+    a1 = lw(u32(s0) + 0xdc);
+    a3 = lw(u32(s0) + 0xac);
+    a2 = 4;
+    if(call.direct(0x479530,0x4772e8))return;
+L_4772e8:;
+    ra = ld(u32(sp) + 0x40);
+    call.load128(u32(sp) + 0x30, 19);
+    call.load128(u32(sp) + 0x20, 18);
+    call.load128(u32(sp) + 0x10, 17);
+    call.load128(u32(sp), 16);
+    sp = sx32(u32(sp) + 0x50);
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_477310[]={
+    {0x477340,0x463aa0},
+};
+}
+// mod003::fn_477310 (mod003 477310): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x477310,"mod003::fn_477310",0x27bdffc0u,kSites_477310)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x477310:break;
+    case 0x477340:goto L_477340;
+    default:std::abort();
+    }
+    sp = sx32(u32(sp) - 0x40);
+    sd(u32(sp) + 0x20, ra);
+    call.save128(u32(sp) + 0x10, 17);
+    call.save128(u32(sp), 16);
+    s1 = a0;
+    a2 = lw(u32(a0) + 0xbc);
+    s0 = sx32(u32(sp) + 0x3c);
+    sw(u32(s0), 0);
+    sw(u32(sp) + 0x38, 0);
+    a0 = lw(u32(a0) + 0x60);
+    a1 = sx32(u32(sp) + 0x38);
+    if(call.guest(0x463aa0,0x477340))return;
+L_477340:;
+    fu[1] = lwu(u32(s0));
+    a1 = lw(u32(s1) + 0x4c);
+    fu[0] = lwu(u32(sp) + 0x38);
+    a0 = 0x41900000;
+    v1 = 4;
+    sw(u32(a1) + 0x218, fu[0]);
+    sw(u32(a1) + 0x21c, fu[1]);
+    sw(u32(a1) + 0x2a0, u32(a0));
+    sw(u32(a1) + 0x2b0, 0);
+    sb(u32(a1) + 0x2b8, 0);
+    a1 = lw(u32(s1) + 0x60);
+    a0 = lw(u32(s1) + 0xb8);
+    sw(u32(a1) + 0x2088, u32(a0));
+    sw(u32(a1) + 0x207c, 0);
+    sw(u32(a1) + 0x2090, u32(v1));
+    sw(u32(a1) + 0x2094, 0);
+    ra = ld(u32(sp) + 0x20);
+    call.load128(u32(sp) + 0x10, 17);
+    call.load128(u32(sp), 16);
+    sp = sx32(u32(sp) + 0x40);
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_4773a0[]={
+    {0x4773d0,0x4791f0,true},
+    {0x4773e4,0x479530,true},
+};
+}
+// mod003::fn_4773a0 (mod003 4773a0): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x4773a0,"mod003::fn_4773a0",0x27bdffe0u,kSites_4773a0)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x4773a0:break;
+    case 0x4773d0:goto L_4773d0;
+    case 0x4773e4:goto L_4773e4;
+    default:std::abort();
+    }
+    sp = sx32(u32(sp) - 0x20);
+    v0 = 0x44180000;
+    sd(u32(sp) + 0x10, ra);
+    fu[12] = u32(v0);
+    call.save128(u32(sp), 16);
+    v1 = 0x42780000;
+    s0 = a0;
+    v0 = 0x43ae0000;
+    fu[13] = u32(v1);
+    fu[14] = u32(v0);
+    a0 = lw(u32(a0) + 0x5c);
+    if(call.direct(0x4791f0,0x4773d0))return;
+L_4773d0:;
+    a0 = lw(u32(s0) + 0x5c);
+    a1 = lw(u32(s0) + 0xdc);
+    a3 = lw(u32(s0) + 0xac);
+    a2 = 4;
+    if(call.direct(0x479530,0x4773e4))return;
+L_4773e4:;
+    v1 = lw(u32(s0) + 0x5c);
+    a1 = -1;
+    a0 = 1;
+    sw(u32(v1) + 0x270, u32(a1));
+    v1 = lw(u32(s0) + 0x5c);
+    sb(u32(v1) + 0xcb, u32(a0));
+    ra = ld(u32(sp) + 0x10);
+    call.load128(u32(sp), 16);
+    sp = sx32(u32(sp) + 0x20);
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_477410[]={
+    {0x477430,0x4600c0},
+};
+}
+// mod003::fn_477410 (mod003 477410): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x477410,"mod003::fn_477410",0x27bdffe0u,kSites_477410)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x477410:break;
+    case 0x477430:goto L_477430;
+    default:std::abort();
+    }
+    sp = sx32(u32(sp) - 0x20);
+    a1 = 1;
+    sd(u32(sp) + 0x10, ra);
+    call.save128(u32(sp), 16);
+    s0 = a0;
+    a0 = lw(u32(a0) + 0x58);
+    a2 = 0;
+    if(call.guest(0x4600c0,0x477430))return;
+L_477430:;
+    v1 = lw(u32(s0) + 0x58);
+    a1 = -1;
+    a0 = 1;
+    sw(u32(v1) + 0xda0, u32(a1));
+    v1 = lw(u32(s0) + 0x58);
+    sb(u32(v1) + 0xcb, u32(a0));
+    ra = ld(u32(sp) + 0x10);
+    call.load128(u32(sp), 16);
+    sp = sx32(u32(sp) + 0x20);
+    return;
+}
+
+// mod003::fn_477460 (mod003 477460): lifted by tools/vp2_decomp_lift.py
+VP2S_ROUTINE(0x477460,"mod003::fn_477460",leaf,v0,0x8c830054u)
+{
+    VP2S_LIFTED_NAMES;
+    v1 = lw(u32(a0) + 0x54);
+    sw(u32(v1) + 0x410, u32(a1));
+    sw(u32(v1) + 0x418, u32(a2));
+    return;
+}
+
+// mod003::fn_477470 (mod003 477470): lifted by tools/vp2_decomp_lift.py
+VP2S_ROUTINE(0x477470,"mod003::fn_477470",leaf,v0,0x8c830054u)
+{
+    VP2S_LIFTED_NAMES;
+    v1 = lw(u32(a0) + 0x54);
+    sw(u32(v1) + 0x400, u32(a1));
+    sw(u32(v1) + 0x408, u32(a2));
+    return;
+}
+
+// mod003::fn_477480 (mod003 477480): lifted by tools/vp2_decomp_lift.py
+VP2S_ROUTINE(0x477480,"mod003::fn_477480",leaf,v0,0x24a3ffffu)
+{
+    VP2S_LIFTED_NAMES;
+    v1 = sx32(u32(a1) - 1);
+    a2 = lw(u32(a0) + 0x4c);
+    fu[1] = u32(v1);
+    a1 = 0x43600000;
+    fu[1] = bozo::ps2f::fromInt(fu[1]);
+    v1 = 0x42b00000;
+    a0 = 0x42d00000;
+    sw(u32(a2) + 0x218, u32(a1));
+    fu[0] = u32(v1);
+    fu[2] = bozo::fmul(ctx, fu[0], fu[1]);
+    v1 = 0x42700000;
+    fu[1] = u32(a0);
+    fu[0] = u32(v1);
+    fu[1] = bozo::fadd(ctx, fu[1], fu[2]);
+    fu[0] = bozo::fmul(ctx, fu[0], fu[12]);
+    sw(u32(a2) + 0x21c, fu[1]);
+    sw(u32(a2) + 0x2a0, fu[0]);
+    sw(u32(a2) + 0x2b0, 0);
+    sb(u32(a2) + 0x2b8, 0);
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_4774e0[]={
+    {0x477518,0x463aa0},
+};
+}
+// mod003::fn_4774e0 (mod003 4774e0): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x4774e0,"mod003::fn_4774e0",0x27bdffb0u,kSites_4774e0)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x4774e0:break;
+    case 0x477518:goto L_477518;
+    default:std::abort();
+    }
+    sp = sx32(u32(sp) - 0x50);
+    a2 = a1;
+    sd(u32(sp) + 0x30, ra);
+    a1 = sx32(u32(sp) + 0x48);
+    call.save128(u32(sp) + 0x20, 17);
+    call.save128(u32(sp) + 0x10, 16);
+    s1 = a0;
+    sw(u32(sp), fu[20]);
+    s0 = sx32(u32(sp) + 0x4c);
+    sw(u32(s0), 0);
+    sw(u32(sp) + 0x48, 0);
+    a0 = lw(u32(a0) + 0x60);
+    fu[20] = fu[12];
+    if(call.guest(0x463aa0,0x477518))return;
+L_477518:;
+    v1 = 0x42700000;
+    a0 = lw(u32(s1) + 0x4c);
+    fu[0] = u32(v1);
+    fu[2] = lwu(u32(s0));
+    fu[1] = lwu(u32(sp) + 0x48);
+    fu[0] = bozo::fmul(ctx, fu[0], fu[20]);
+    sw(u32(a0) + 0x218, fu[1]);
+    sw(u32(a0) + 0x21c, fu[2]);
+    sw(u32(a0) + 0x2a0, fu[0]);
+    sw(u32(a0) + 0x2b0, 0);
+    sb(u32(a0) + 0x2b8, 0);
+    ra = ld(u32(sp) + 0x30);
+    fu[20] = lwu(u32(sp));
+    call.load128(u32(sp) + 0x20, 17);
+    call.load128(u32(sp) + 0x10, 16);
+    sp = sx32(u32(sp) + 0x50);
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_478900[]={
+    {0x47892c,0},
+};
+}
+// mod003::fn_478900 (mod003 478900): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x478900,"mod003::fn_478900",0x27bdffe0u,kSites_478900)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x478900:break;
+    case 0x47892c:goto L_47892c;
+    default:std::abort();
+    }
+    sp = sx32(u32(sp) - 0x20);
+    sd(u32(sp) + 0x10, ra);
+    call.save128(u32(sp), 16);
+    s0 = a0;
+    a0 = lw(u32(a0) + 0x18);
+    if(a0 != 0){
+        t9 = lw(u32(a0));
+        t9 = lw(u32(t9) + 0x24);
+        if(call.guest(u32(t9),0x47892c))return;
+    L_47892c:;
+        sw(u32(s0) + 0x18, 0);
+    }
+    ra = ld(u32(sp) + 0x10);
+    call.load128(u32(sp), 16);
+    sp = sx32(u32(sp) + 0x20);
+    return;
+}
+
+// mod003::fn_478940 (mod003 478940): lifted by tools/vp2_decomp_lift.py
+VP2S_ROUTINE(0x478940,"mod003::fn_478940",leaf,v0,0x8c820018u)
+{
+    VP2S_LIFTED_NAMES;
+    v0 = lw(u32(a0) + 0x18);
+    v1 = lw(u32(v0) + 0x1c);
+    v0 = lbu(u32(v1) + 8);
+    v0 = v0 & 1;
+    if(v0 == 0){
+        v0 = lbu(u32(v1) + 0x16);
+        v0 = v0 << 61;
+        v0 = v0 >> 63;
+        if(v0 == 0) goto L_478978;
+    }
+    v0 = lw(u32(v1) + 4);
+    goto L_478988;
+L_478978:;
+    v1 = lw(u32(v1) + 4);
+    v0 = -128;
+    v1 = sx32(u32(v1) + 0x7f);
+    v0 = v1 & v0;
+L_478988:;
+    return;
+}
+
+// mod003::fn_478990 (mod003 478990): lifted by tools/vp2_decomp_lift.py
+VP2S_ROUTINE(0x478990,"mod003::fn_478990",leaf,v0,0x8c830018u)
+{
+    VP2S_LIFTED_NAMES;
+    v1 = lw(u32(a0) + 0x18);
+    v0 = 0;
+    if(v1 != 0){
+        v0 = lbu(u32(v1) + 0x15);
+        v0 = v0 ^ 5;
+        v0 = v0 < 1 ? 1 : 0;
+    }
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_478e10[]={
+    {0x478e74,0x2e9520},
+    {0x478ea0,0x2f0d60},
+    {0x478ec0,0x2f06c0},
+    {0x478ed0,0x2f0de0},
+    {0x478eec,0x2ef860},
+    {0x478efc,0x2f0de0},
+    {0x478f1c,0x2f0de0},
+    {0x478fe8,0x2f2500},
+    {0x479030,0x2f2800},
+    {0x479088,0x2eac20},
+    {0x4790a4,0x2ec960},
+};
+}
+// mod003::fn_478e10 (mod003 478e10): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x478e10,"mod003::fn_478e10",0x27bdfe50u,kSites_478e10)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x478e10:break;
+    case 0x478e74:goto L_478e74;
+    case 0x478ea0:goto L_478ea0;
+    case 0x478ec0:goto L_478ec0;
+    case 0x478ed0:goto L_478ed0;
+    case 0x478eec:goto L_478eec;
+    case 0x478efc:goto L_478efc;
+    case 0x478f1c:goto L_478f1c;
+    case 0x478fe8:goto L_478fe8;
+    case 0x479030:goto L_479030;
+    case 0x479088:goto L_479088;
+    case 0x4790a4:goto L_4790a4;
+    default:std::abort();
+    }
+    sp = sx32(u32(sp) - 0x1b0);
+    v0 = 0x1000000;
+    sd(u32(sp) + 0x70, ra);
+    call.save128(u32(sp) + 0x60, 20);
+    call.save128(u32(sp) + 0x50, 19);
+    s4 = a0;
+    call.save128(u32(sp) + 0x40, 18);
+    s3 = a2;
+    call.save128(u32(sp) + 0x30, 17);
+    s2 = a3;
+    call.save128(u32(sp) + 0x20, 16);
+    s1 = t0;
+    sw(u32(sp) + 0x10, fu[24]);
+    v0 = s1 & v0;
+    sw(u32(sp) + 0xc, fu[23]);
+    v0 = 0 < v0 ? 1 : 0;
+    sw(u32(sp) + 8, fu[22]);
+    s0 = sx32(u32(sp) + 0x80);
+    sw(u32(sp) + 4, fu[21]);
+    sw(u32(sp), fu[20]);
+    sw(u32(a0) + 0x690, u32(a1));
+    fu[24] = fu[12];
+    sb(u32(a0) + 0x764, u32(v0));
+    a0 = s0;
+    if(call.guest(0x2e9520,0x478e74))return;
+L_478e74:;
+    fu[12] = 0;
+    v1 = 0x160000;
+    v1 = 0x15a450;
+    v0 = 3;
+    sw(u32(sp) + 0x80, u32(v1));
+    a0 = s0;
+    sb(u32(sp) + 0xb8, u32(v0));
+    fu[13] = fu[12];
+    fu[14] = fu[12];
+    fu[15] = fu[12];
+    if(call.guest(0x2f0d60,0x478ea0))return;
+L_478ea0:;
+    fu[12] = 0;
+    a0 = s0;
+    a1 = s3;
+    a2 = s2;
+    fu[13] = fu[12];
+    fu[14] = fu[12];
+    fu[15] = fu[12];
+    if(call.guest(0x2f06c0,0x478ec0))return;
+L_478ec0:;
+    a0 = s0;
+    if(v0 == 0){
+        a1 = -1;
+        if(call.guest(0x2f0de0,0x478ed0))return;
+    L_478ed0:;
+        v0 = 0;
+    }else{
+        v0 = 0x3f800000;
+        sw(u32(sp) + 0x18c, u32(v0));
+        a0 = s0;
+        sw(u32(sp) + 0x188, u32(v0));
+        if(call.guest(0x2ef860,0x478eec))return;
+    L_478eec:;
+        a0 = s0;
+        if(v0 == 0){
+            a1 = -1;
+            if(call.guest(0x2f0de0,0x478efc))return;
+        L_478efc:;
+            v0 = 0;
+            goto L_4790b0;
+        }
+        a0 = s0;
+        fu[23] = lwu(u32(v0) + 8);
+        fu[22] = lwu(u32(v0) + 0xc);
+        a1 = -1;
+        if(call.guest(0x2f0de0,0x478f1c))return;
+    L_478f1c:;
+        v0 = lbu(u32(s4) + 0x764);
+        v1 = 0x40000000;
+        if(v0 != 0){
+            v0 = 0x41a00000;
+            fu[0] = u32(v1);
+            fu[2] = u32(v0);
+            fu[0] = bozo::fdiv(ctx, fu[23], fu[0]);
+            v1 = 0x41800000;
+            v0 = 0x42000000;
+            fu[1] = bozo::fadd(ctx, fu[2], fu[0]);
+            fu[0] = u32(v1);
+            fu[20] = bozo::fadd(ctx, fu[2], fu[22]);
+            fu[21] = bozo::fsub(ctx, fu[1], fu[0]);
+            fu[0] = u32(v0);
+            fu[22] = bozo::fadd(ctx, fu[22], fu[0]);
+        }
+        a0 = 0x41a00000;
+        v0 = 0x42200000;
+        v1 = 0x44200000;
+        fu[0] = u32(v0);
+        fu[1] = u32(a0);
+        v0 = 0x41800000;
+        fu[2] = u32(v0);
+        fu[1] = bozo::fadd(ctx, fu[1], fu[22]);
+        v0 = 0x40000000;
+        fu[14] = bozo::fadd(ctx, fu[0], fu[23]);
+        fu[15] = bozo::fadd(ctx, fu[2], fu[1]);
+        fu[0] = u32(v1);
+        fu[1] = u32(v0);
+        fu[2] = bozo::fsub(ctx, fu[0], fu[14]);
+        fu[12] = bozo::fdiv(ctx, fu[2], fu[1]);
+        fu[0] = 0;
+        bozo::fcompare(ctx, bozo::ps2f::le(fu[24], fu[0]));
+        v0 = 0x43f00000;
+        if(!(bozo::fcond(ctx))){
+            fu[13] = fu[24];
+        }else{
+            fu[0] = u32(v0);
+            fu[0] = bozo::fsub(ctx, fu[0], fu[15]);
+            fu[24] = bozo::fdiv(ctx, fu[0], fu[1]);
+            fu[13] = fu[24];
+        }
+        a1 = s3;
+        a2 = s2;
+        a3 = s1;
+        a0 = s4;
+        if(call.guest(0x2f2500,0x478fe8))return;
+    L_478fe8:;
+        if(v0 == 0){
+            v0 = 0;
+            goto L_4790b0;
+        }
+        v0 = 0x3f800000;
+        sw(u32(s4) + 0x32c, u32(v0));
+        sw(u32(s4) + 0x328, u32(v0));
+        sw(u32(s4) + 0x5dc, u32(v0));
+        sw(u32(s4) + 0x5d8, u32(v0));
+        sw(u32(s4) + 0x600, 0);
+        sw(u32(s4) + 0x5d4, 0);
+        v0 = lbu(u32(s4) + 0x764);
+        if(v0 != 0){
+            v0 = lw(u32(s4) + 0x690);
+            a0 = lw(u32(v0) + 0x90);
+            a1 = 10;
+            if(call.guest(0x2f2800,0x479030))return;
+        L_479030:;
+            v1 = 0x1000;
+            s0 = sx32(u32(s4) + 0x694);
+            sh(u32(sp) + 0x1a8, u32(v1));
+            a2 = v0;
+            t4 = lw(u32(s4) + 0x690);
+            t3 = 8;
+            t2 = 0x2c;
+            v1 = 9;
+            fu[12] = fu[21];
+            a1 = 0;
+            fu[13] = fu[20];
+            a0 = s0;
+            a3 = sx32(u32(sp) + 0x1a8);
+            t0 = 0;
+            t1 = 0;
+            v0 = lw(u32(t4) + 0x9c);
+            sh(u32(sp) + 0x1aa, u32(v0));
+            sb(u32(sp) + 0x1ad, u32(t2));
+            sb(u32(sp) + 0x1ae, u32(v1));
+            sb(u32(sp) + 0x1ac, u32(t3));
+            sb(u32(sp) + 0x1af, u32(t3));
+            if(call.guest(0x2eac20,0x479088))return;
+        L_479088:;
+            if(v0 == 0){
+                v0 = 0;
+                goto L_4790b0;
+            }
+            a0 = s4;
+            a1 = s0;
+            if(call.guest(0x2ec960,0x4790a4))return;
+        L_4790a4:;
+        }
+        v0 = 1;
+    }
+L_4790b0:;
+    ra = ld(u32(sp) + 0x70);
+    call.load128(u32(sp) + 0x60, 20);
+    fu[24] = lwu(u32(sp) + 0x10);
+    call.load128(u32(sp) + 0x50, 19);
+    fu[23] = lwu(u32(sp) + 0xc);
+    call.load128(u32(sp) + 0x40, 18);
+    fu[22] = lwu(u32(sp) + 8);
+    call.load128(u32(sp) + 0x30, 17);
+    fu[21] = lwu(u32(sp) + 4);
+    call.load128(u32(sp) + 0x20, 16);
+    fu[20] = lwu(u32(sp));
+    sp = sx32(u32(sp) + 0x1b0);
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_4796e0[]={
+    {0x479714,0x2ecd00},
+    {0x479754,0x2f2800},
+    {0x479774,0x30c720},
+    {0x479798,0x2ec960},
+    {0x4797b8,0x2ef410},
+    {0x4797f4,0x2ec960},
+    {0x479858,0x2ef0c0},
+};
+}
+// mod003::fn_4796e0 (mod003 4796e0): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x4796e0,"mod003::fn_4796e0",0x27bdffc0u,kSites_4796e0)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x4796e0:break;
+    case 0x479714:goto L_479714;
+    case 0x479754:goto L_479754;
+    case 0x479774:goto L_479774;
+    case 0x479798:goto L_479798;
+    case 0x4797b8:goto L_4797b8;
+    case 0x4797f4:goto L_4797f4;
+    case 0x479858:goto L_479858;
+    default:std::abort();
+    }
+    sp = sx32(u32(sp) - 0x40);
+    a2 = 0;
+    sd(u32(sp) + 0x20, ra);
+    fu[12] = 0;
+    call.save128(u32(sp) + 0x10, 17);
+    a3 = 0;
+    call.save128(u32(sp), 16);
+    fu[13] = fu[12];
+    sw(u32(a0) + 0x12c, u32(a1));
+    s0 = a0;
+    a1 = 9;
+    fu[14] = fu[12];
+    if(call.guest(0x2ecd00,0x479714))return;
+L_479714:;
+    v0 = 0x800;
+    a0 = 8;
+    sh(u32(sp) + 0x38, u32(v0));
+    v1 = 0x2c;
+    a2 = lw(u32(s0) + 0x12c);
+    v0 = 9;
+    a2 = lw(u32(a2) + 0x98);
+    sh(u32(sp) + 0x3a, u32(a2));
+    sb(u32(sp) + 0x3d, u32(v1));
+    sb(u32(sp) + 0x3e, u32(v0));
+    sb(u32(sp) + 0x3c, u32(a0));
+    sb(u32(sp) + 0x3f, u32(a0));
+    v0 = lw(u32(s0) + 0x12c);
+    a0 = lw(u32(v0) + 0x90);
+    a1 = 4;
+    if(call.guest(0x2f2800,0x479754))return;
+L_479754:;
+    s1 = sx32(u32(s0) + 0x130);
+    a3 = 0x490000;
+    a1 = sx32(u32(sp) + 0x38);
+    a0 = s1;
+    a2 = v0;
+    a3 = 0x48d230;
+    t0 = 3;
+    if(call.guest(0x30c720,0x479774))return;
+L_479774:;
+    if(v0 == 0){
+        v0 = 0;
+    }else{
+        a1 = s1;
+        a0 = s0;
+        sw(u32(s1) + 0x2c, 0);
+        if(call.guest(0x2ec960,0x479798))return;
+    L_479798:;
+        v0 = 0x40c00000;
+        s1 = sx32(u32(s0) + 0x1fc);
+        sw(u32(s0) + 0x214, u32(v0));
+        a0 = sx32(u32(s1) + 0x40);
+        v0 = 0x40800000;
+        a1 = 0x18;
+        sw(u32(s0) + 0x21c, u32(v0));
+        if(call.guest(0x2ef410,0x4797b8))return;
+    L_4797b8:;
+        if(v0 == 0){
+            v0 = 0;
+        }else{
+            v0 = 1;
+            sb(u32(s1) + 0x39, u32(v0));
+            v0 = 1;
+        }
+        if(v0 == 0){
+            v0 = 0;
+            goto L_479920;
+        }
+        a1 = s1;
+        a0 = s0;
+        if(call.guest(0x2ec960,0x4797f4))return;
+    L_4797f4:;
+        sw(u32(s0) + 0x24c, 0);
+        v0 = 0x43800000;
+        sw(u32(s0) + 0x250, 0);
+        fu[2] = u32(v0);
+        sw(u32(s0) + 0x254, u32(v0));
+        at = 0x490000;
+        v0 = 0x41e00000;
+        fu[0] = u32(v0);
+        fu[0] = bozo::fsub(ctx, fu[2], fu[0]);
+        v0 = 0x41800000;
+        sw(u32(s0) + 0x258, fu[0]);
+        fu[0] = lwu(u32(s0) + 0x254);
+        fu[1] = u32(v0);
+        fu[0] = bozo::fsub(ctx, fu[0], fu[1]);
+        fu[0] = bozo::fsub(ctx, fu[0], fu[1]);
+        fu[0] = bozo::fadd(ctx, fu[1], fu[0]);
+        sw(0x48d258, fu[0]);
+        at = 0x490000;
+        sw(0x48d268, fu[0]);
+        fu[12] = lwu(u32(s0) + 0x24c);
+        fu[13] = lwu(u32(s0) + 0x250);
+        a0 = sx32(u32(s0) + 0x20);
+        if(call.guest(0x2ef0c0,0x479858))return;
+    L_479858:;
+        v0 = 0x42c80000;
+        sw(u32(s0) + 0x25c, u32(v0));
+        fu[1] = u32(v0);
+        sw(u32(s0) + 0x260, 0);
+        fu[3] = 0;
+        fu[4] = lwu(u32(s0) + 0x25c);
+        sw(u32(s0) + 0x25c, fu[4]);
+        sw(u32(s0) + 0x260, 0);
+        fu[0] = lwu(u32(s0) + 0x25c);
+        bozo::fcompare(ctx, bozo::ps2f::lt(fu[0], fu[1]));
+        v0 = 0x40a00000;
+        if(!(!bozo::fcond(ctx))){
+            fu[2] = u32(v0);
+            bozo::fcompare(ctx, bozo::ps2f::lt(fu[4], fu[2]));
+            fu[0] = bozo::fsub(ctx, fu[1], fu[4]);
+            if(!(!bozo::fcond(ctx))){
+                v0 = 0x42be0000;
+                fu[1] = u32(v0);
+                fu[4] = fu[2];
+                fu[0] = bozo::fdiv(ctx, fu[1], fu[0]);
+                fu[3] = bozo::fmul(ctx, fu[0], fu[3]);
+            }
+            v0 = 0x42c80000;
+            fu[1] = lwu(u32(s0) + 0x258);
+            v1 = 0x41600000;
+            fu[2] = u32(v0);
+            fu[0] = u32(v1);
+            v0 = 1;
+            fu[1] = bozo::fmul(ctx, fu[3], fu[1]);
+            fu[1] = bozo::fdiv(ctx, fu[1], fu[2]);
+            fu[0] = bozo::fadd(ctx, fu[0], fu[1]);
+            sw(u32(s0) + 0x218, fu[0]);
+            sb(u32(s0) + 0x238, u32(v0));
+            fu[0] = lwu(u32(s0) + 0x258);
+            fu[0] = bozo::fmul(ctx, fu[4], fu[0]);
+            fu[0] = bozo::fdiv(ctx, fu[0], fu[2]);
+            sw(u32(s0) + 0x220, fu[0]);
+            sb(u32(s0) + 0x239, u32(v0));
+        }else{
+            sb(u32(s0) + 0x239, 0);
+        }
+        sw(u32(s0) + 0x270, 0);
+        sw(u32(s0) + 0x274, 0);
+        v0 = 1;
+    }
+L_479920:;
+    ra = ld(u32(sp) + 0x20);
+    call.load128(u32(sp) + 0x10, 17);
+    call.load128(u32(sp), 16);
+    sp = sx32(u32(sp) + 0x40);
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_495fb0[]={
+    {0x496028,0x2ecd00},
+    {0x496050,0x2ea6f0},
+    {0x49606c,0x2ec960},
+    {0x496080,0},
+    {0x4960bc,0x2f06c0},
+    {0x49610c,0x2ec960},
+    {0x49614c,0x460f30},
+    {0x496174,0x2ec960},
+    {0x4961a0,0},
+    {0x4961c4,0x310710},
+    {0x4961e4,0x2ec960},
+    {0x496214,0x2f06c0},
+    {0x496250,0x2ec960},
+    {0x496278,0x4959f0,true},
+    {0x496284,0x495f10,true},
+};
+}
+// mod015::fn_495fb0 (mod015 495fb0): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x495fb0,"mod015::fn_495fb0",0x27bdffa0u,kSites_495fb0)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x495fb0:break;
+    case 0x496028:goto L_496028;
+    case 0x496050:goto L_496050;
+    case 0x49606c:goto L_49606c;
+    case 0x496080:goto L_496080;
+    case 0x4960bc:goto L_4960bc;
+    case 0x49610c:goto L_49610c;
+    case 0x49614c:goto L_49614c;
+    case 0x496174:goto L_496174;
+    case 0x4961a0:goto L_4961a0;
+    case 0x4961c4:goto L_4961c4;
+    case 0x4961e4:goto L_4961e4;
+    case 0x496214:goto L_496214;
+    case 0x496250:goto L_496250;
+    case 0x496278:goto L_496278;
+    case 0x496284:goto L_496284;
+    default:std::abort();
+    }
+    sp = sx32(u32(sp) - 0x60);
+    v0 = 0x43520000;
+    sd(u32(sp) + 0x50, ra);
+    v1 = 0x43a80000;
+    call.save128(u32(sp) + 0x40, 20);
+    fu[13] = u32(v0);
+    call.save128(u32(sp) + 0x30, 19);
+    fu[12] = u32(v1);
+    call.save128(u32(sp) + 0x20, 18);
+    fu[14] = 0;
+    call.save128(u32(sp) + 0x10, 17);
+    a2 = 0;
+    call.save128(u32(sp), 16);
+    a3 = 0;
+    sw(u32(a0) + 0xf0, u32(a1));
+    s0 = a0;
+    t0 = lw(u32(a0) + 0xf0);
+    a1 = 9;
+    v0 = lw(u32(t0) + 4);
+    sw(u32(a0) + 0xf4, u32(v0));
+    v0 = lw(u32(a0) + 0xf4);
+    v0 = lw(u32(v0) + 0x88);
+    sw(u32(a0) + 0xf8, u32(v0));
+    v0 = lw(u32(a0) + 0xf4);
+    v0 = lw(u32(v0) + 0x8c);
+    sw(u32(a0) + 0xfc, u32(v0));
+    v0 = lw(u32(a0) + 0xf4);
+    v0 = lw(u32(v0) + 0x20);
+    sw(u32(a0) + 0x100, u32(v0));
+    if(call.guest(0x2ecd00,0x496028))return;
+L_496028:;
+    v0 = 0x43900000;
+    s1 = sx32(u32(s0) + 0x104);
+    fu[14] = u32(v0);
+    a0 = s1;
+    fu[12] = 0;
+    a1 = 1;
+    v0 = 0x43800000;
+    fu[15] = u32(v0);
+    fu[13] = fu[12];
+    if(call.guest(0x2ea6f0,0x496050))return;
+L_496050:;
+    if(v0 == 0){
+        v0 = 0;
+    }else{
+        a1 = s1;
+        a0 = s0;
+        if(call.guest(0x2ec960,0x49606c))return;
+    L_49606c:;
+        s4 = 0x4a0000;
+        s3 = sx32(u32(s0) + 0x1fc);
+        s4 = 0x4a1600;
+        s2 = sx32(u32(s0) + 0xbf8);
+        s1 = 0;
+        for(;;){
+        L_496080:;
+            a3 = lh(u32(s4));
+            v0 = 0x40c00000;
+            v1 = 0x41800000;
+            fu[0] = u32(v0);
+            a1 = lw(u32(s0) + 0xfc);
+            fu[12] = u32(v1);
+            a2 = sx32(u32(s1) + 0xf);
+            v0 = 0x43800000;
+            a0 = s3;
+            fu[14] = u32(v0);
+            fu[1] = u32(a3);
+            fu[15] = 0;
+            fu[1] = bozo::ps2f::fromInt(fu[1]);
+            fu[13] = bozo::fadd(ctx, fu[0], fu[1]);
+            if(call.guest(0x2f06c0,0x4960bc))return;
+        L_4960bc:;
+            if(v0 == 0){
+                v0 = 0;
+                goto L_496288;
+            }
+            sw(u32(s3) + 0x2c, 0);
+            v1 = 0x3f200000;
+            a0 = 2;
+            sw(u32(s3) + 0x10c, u32(v1));
+            v0 = 0xb80000;
+            sw(u32(s3) + 0x108, u32(v1));
+            a1 = s3;
+            sw(u32(s3) + 0x98, u32(a0));
+            v1 = 0xb88040;
+            sw(u32(s3) + 0xa0, 0);
+            v0 = 0x42200000;
+            sw(u32(s3) + 0x94, u32(v1));
+            a0 = s0;
+            sw(u32(s3) + 0x28, u32(v0));
+            if(call.guest(0x2ec960,0x49610c))return;
+        L_49610c:;
+            v1 = lh(u32(s4));
+            v0 = 0x41b00000;
+            fu[0] = u32(v0);
+            a0 = s2;
+            v0 = 0x41800000;
+            fu[12] = u32(v0);
+            fu[1] = u32(v1);
+            v0 = 0x43800000;
+            fu[14] = u32(v0);
+            fu[1] = bozo::ps2f::fromInt(fu[1]);
+            v0 = 0x40000000;
+            fu[15] = u32(v0);
+            fu[13] = bozo::fadd(ctx, fu[0], fu[1]);
+            v0 = 0xb80000;
+            a1 = 0xb88040;
+            if(call.guest(0x460f30,0x49614c))return;
+        L_49614c:;
+            if(v0 == 0){
+                v0 = 0;
+                goto L_496288;
+            }
+            v0 = 0x42200000;
+            sw(u32(s2) + 0x28, u32(v0));
+            a0 = s0;
+            a1 = s2;
+            if(call.guest(0x2ec960,0x496174))return;
+        L_496174:;
+            s1 = sx32(u32(s1) + 1);
+            s3 = sx32(u32(s3) + 0x11c);
+            v0 = s64(s1) < 9ll ? 1u : 0u;
+            s2 = sx32(u32(s2) + 0x60);
+            s4 = sx32(u32(s4) + 2);
+            if(v0 == 0)break;
+            if(call.checkpoint(32,0x496080)){call.left=true;return;}
+        }
+        s4 = 0x4a0000;
+        s3 = sx32(u32(s0) + 0xf58);
+        s4 = 0x4a1600;
+        s2 = sx32(u32(s0) + 0x1a2c);
+        s1 = 0;
+        for(;;){
+        L_4961a0:;
+            v1 = lh(u32(s4));
+            v0 = 0x41800000;
+            a0 = s3;
+            fu[12] = u32(v0);
+            a1 = 0;
+            a2 = 0;
+            fu[0] = u32(v1);
+            fu[13] = bozo::ps2f::fromInt(fu[0]);
+            if(call.guest(0x310710,0x4961c4))return;
+        L_4961c4:;
+            if(v0 == 0){
+                v0 = 0;
+                goto L_496288;
+            }
+            a0 = s0;
+            a1 = s3;
+            if(call.guest(0x2ec960,0x4961e4))return;
+        L_4961e4:;
+            v1 = lh(u32(s4));
+            v0 = 0x42200000;
+            fu[12] = u32(v0);
+            a0 = s2;
+            fu[15] = 0;
+            a1 = 0;
+            v0 = 0x43680000;
+            a2 = 0;
+            fu[14] = u32(v0);
+            fu[0] = u32(v1);
+            fu[13] = bozo::ps2f::fromInt(fu[0]);
+            if(call.guest(0x2f06c0,0x496214))return;
+        L_496214:;
+            if(v0 == 0){
+                v0 = 0;
+                goto L_496288;
+            }
+            v1 = 1;
+            v0 = 0x3f550000;
+            sb(u32(s2) + 0x11a, u32(v1));
+            v0 = 0x3f555555;
+            a0 = s0;
+            sw(u32(s2) + 0x10c, u32(v0));
+            a1 = s2;
+            sw(u32(s2) + 0x108, u32(v0));
+            sw(u32(s2) + 0xa0, u32(v1));
+            if(call.guest(0x2ec960,0x496250))return;
+        L_496250:;
+            s1 = sx32(u32(s1) + 1);
+            s3 = sx32(u32(s3) + 0x134);
+            v0 = s64(s1) < 9ll ? 1u : 0u;
+            s2 = sx32(u32(s2) + 0x11c);
+            s4 = sx32(u32(s4) + 2);
+            if(v0 == 0)break;
+            if(call.checkpoint(32,0x4961a0)){call.left=true;return;}
+        }
+        a0 = s0;
+        a1 = -1;
+        sw(u32(s0) + 0x2430, 0);
+        if(call.direct(0x4959f0,0x496278))return;
+    L_496278:;
+        a0 = s0;
+        a1 = 0;
+        if(call.direct(0x495f10,0x496284))return;
+    L_496284:;
+        v0 = 1;
+    }
+L_496288:;
+    ra = ld(u32(sp) + 0x50);
+    call.load128(u32(sp) + 0x40, 20);
+    call.load128(u32(sp) + 0x30, 19);
+    call.load128(u32(sp) + 0x20, 18);
+    call.load128(u32(sp) + 0x10, 17);
+    call.load128(u32(sp), 16);
+    sp = sx32(u32(sp) + 0x60);
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_4967b0[]={
+    {0x496818,0x2ecd00},
+    {0x49683c,0x2ea6f0},
+    {0x49685c,0x2ec960},
+    {0x49688c,0x2f06c0},
+    {0x4968bc,0x2ec960},
+    {0x4968d0,0},
+    {0x4968f8,0x2f06c0},
+    {0x496930,0x2ec960},
+    {0x496960,0x2eef60},
+    {0x496994,0x2ec960},
+    {0x4969cc,0x2f13c0},
+    {0x4969ec,0x2ec960},
+};
+}
+// mod015::fn_4967b0 (mod015 4967b0): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x4967b0,"mod015::fn_4967b0",0x27bdffa0u,kSites_4967b0)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x4967b0:break;
+    case 0x496818:goto L_496818;
+    case 0x49683c:goto L_49683c;
+    case 0x49685c:goto L_49685c;
+    case 0x49688c:goto L_49688c;
+    case 0x4968bc:goto L_4968bc;
+    case 0x4968d0:goto L_4968d0;
+    case 0x4968f8:goto L_4968f8;
+    case 0x496930:goto L_496930;
+    case 0x496960:goto L_496960;
+    case 0x496994:goto L_496994;
+    case 0x4969cc:goto L_4969cc;
+    case 0x4969ec:goto L_4969ec;
+    default:std::abort();
+    }
+    sp = sx32(u32(sp) - 0x60);
+    v0 = 0x42e80000;
+    sd(u32(sp) + 0x50, ra);
+    fu[13] = 0;
+    call.save128(u32(sp) + 0x40, 19);
+    fu[12] = u32(v0);
+    call.save128(u32(sp) + 0x30, 18);
+    s3 = a0;
+    call.save128(u32(sp) + 0x20, 17);
+    a2 = 0;
+    call.save128(u32(sp) + 0x10, 16);
+    a3 = 0;
+    sw(u32(sp), fu[20]);
+    sw(u32(a0) + 0xf0, u32(a1));
+    fu[14] = fu[13];
+    v1 = lw(u32(a0) + 0xf0);
+    a1 = 7;
+    v0 = lw(u32(v1) + 4);
+    sw(u32(a0) + 0xf4, u32(v0));
+    v0 = lw(u32(a0) + 0xf4);
+    v0 = lw(u32(v0) + 0x88);
+    sw(u32(a0) + 0xf8, u32(v0));
+    v0 = lw(u32(a0) + 0xf4);
+    v0 = lw(u32(v0) + 0x8c);
+    sw(u32(a0) + 0xfc, u32(v0));
+    if(call.guest(0x2ecd00,0x496818))return;
+L_496818:;
+    fu[12] = 0;
+    v0 = 0x43cc0000;
+    s0 = sx32(u32(s3) + 0x100);
+    a1 = 1;
+    fu[14] = u32(v0);
+    a0 = s0;
+    fu[13] = fu[12];
+    fu[15] = fu[12];
+    if(call.guest(0x2ea6f0,0x49683c))return;
+L_49683c:;
+    if(v0 == 0){
+        v0 = 0;
+    }else{
+        a1 = s0;
+        a0 = s3;
+        if(call.guest(0x2ec960,0x49685c))return;
+    L_49685c:;
+        v0 = 0x41a00000;
+        s0 = sx32(u32(s3) + 0x1164);
+        fu[12] = u32(v0);
+        a1 = lw(u32(s3) + 0xfc);
+        a0 = s0;
+        a2 = 0x18;
+        v0 = 0x43b80000;
+        fu[14] = u32(v0);
+        v0 = 0x42480000;
+        fu[15] = u32(v0);
+        fu[13] = fu[12];
+        if(call.guest(0x2f06c0,0x49688c))return;
+    L_49688c:;
+        if(v0 == 0){
+            v0 = 0;
+            goto L_496a58;
+        }
+        v0 = 1;
+        sb(u32(s0) + 0x11a, u32(v0));
+        a0 = s3;
+        sw(u32(s0) + 0x98, u32(v0));
+        a1 = s0;
+        sw(u32(s0) + 0xa0, u32(v0));
+        if(call.guest(0x2ec960,0x4968bc))return;
+    L_4968bc:;
+        v0 = 0x42ac0000;
+        s2 = sx32(u32(s3) + 0x1f8);
+        fu[20] = u32(v0);
+        s1 = sx32(u32(s3) + 0x9bc);
+        s0 = 0;
+        for(;;){
+        L_4968d0:;
+            v0 = 0x42b40000;
+            fu[12] = u32(v0);
+            a0 = s2;
+            fu[15] = 0;
+            a1 = 0;
+            v0 = 0x43400000;
+            a2 = 0;
+            fu[14] = u32(v0);
+            fu[13] = fu[20];
+            if(call.guest(0x2f06c0,0x4968f8))return;
+        L_4968f8:;
+            if(v0 == 0){
+                v0 = 0;
+                goto L_496a58;
+            }
+            v1 = 1;
+            v0 = 0x3f550000;
+            sb(u32(s2) + 0x11a, u32(v1));
+            v0 = 0x3f555555;
+            a0 = s3;
+            sw(u32(s2) + 0x10c, u32(v0));
+            a1 = s2;
+            sw(u32(s2) + 0x108, u32(v0));
+            sw(u32(s2) + 0xa0, u32(v1));
+            if(call.guest(0x2ec960,0x496930))return;
+        L_496930:;
+            v1 = 0x438d0000;
+            v0 = 0x42100000;
+            fu[12] = u32(v1);
+            a0 = s1;
+            fu[14] = u32(v0);
+            a1 = 0;
+            fu[15] = 0;
+            a2 = 0;
+            fu[13] = fu[20];
+            a3 = 0;
+            t0 = 0;
+            if(call.guest(0x2eef60,0x496960))return;
+        L_496960:;
+            if(v0 == 0){
+                v0 = 0;
+                goto L_496a58;
+            }
+            v0 = 0x3f550000;
+            v1 = 0x3f555555;
+            a0 = s3;
+            sw(u32(s1) + 0x108, u32(v1));
+            v0 = 1;
+            sw(u32(s1) + 0x104, u32(v1));
+            a1 = s1;
+            sw(u32(s1) + 0xa0, u32(v0));
+            if(call.guest(0x2ec960,0x496994))return;
+        L_496994:;
+            v0 = 0x41c00000;
+            s0 = sx32(u32(s0) + 1);
+            fu[0] = u32(v0);
+            s2 = sx32(u32(s2) + 0x11c);
+            s1 = sx32(u32(s1) + 0x118);
+            v0 = s64(s0) < 7ll ? 1u : 0u;
+            fu[20] = bozo::fadd(ctx, fu[20], fu[0]);
+            if(v0 == 0)break;
+            if(call.checkpoint(32,0x4968d0)){call.left=true;return;}
+        }
+        v0 = 0x434c0000;
+        s0 = sx32(u32(s3) + 0x1280);
+        fu[12] = u32(v0);
+        fu[13] = 0;
+        a0 = s0;
+        if(call.guest(0x2f13c0,0x4969cc))return;
+    L_4969cc:;
+        if(v0 == 0){
+            v0 = 0;
+            goto L_496a58;
+        }
+        a1 = s0;
+        a0 = s3;
+        if(call.guest(0x2ec960,0x4969ec))return;
+    L_4969ec:;
+        sw(u32(s3) + 0x1340, 0);
+        a0 = sx32(u32(s3) + 0x1f8);
+        sb(u32(s3) + 0x11a3, 0);
+        v1 = sx32(u32(s3) + 0x9bc);
+        sb(u32(s3) + 0x237, 0);
+        a0 = sx32(u32(a0) + 0x238);
+        sb(u32(s3) + 0x9fb, 0);
+        v1 = sx32(u32(v1) + 0x230);
+        sb(u32(s3) + 0x353, 0);
+        v0 = 1;
+        sb(u32(s3) + 0xb13, 0);
+        sb(u32(a0) + 0x3f, 0);
+        sb(u32(v1) + 0x3f, 0);
+        sb(u32(a0) + 0x15b, 0);
+        sb(u32(v1) + 0x157, 0);
+        a0 = sx32(u32(a0) + 0x238);
+        sb(u32(a0) + 0x3f, 0);
+        v1 = sx32(u32(v1) + 0x230);
+        sb(u32(v1) + 0x3f, 0);
+        sb(u32(a0) + 0x15b, 0);
+        sb(u32(v1) + 0x157, 0);
+        a0 = sx32(u32(a0) + 0x238);
+        sb(u32(a0) + 0x3f, 0);
+        v1 = sx32(u32(v1) + 0x230);
+        sb(u32(v1) + 0x3f, 0);
+        sb(u32(s3) + 0x12bf, 0);
+    }
+L_496a58:;
+    ra = ld(u32(sp) + 0x50);
+    call.load128(u32(sp) + 0x40, 19);
+    fu[20] = lwu(u32(sp));
+    call.load128(u32(sp) + 0x30, 18);
+    call.load128(u32(sp) + 0x20, 17);
+    call.load128(u32(sp) + 0x10, 16);
+    sp = sx32(u32(sp) + 0x60);
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_496cf0[]={
+    {0x496d5c,0x2ecd00},
+    {0x496d84,0x2ea6f0},
+    {0x496da4,0x2ec960},
+    {0x496db8,0x47a120},
+    {0x496df0,0x2ec960},
+    {0x496e24,0x2f06c0},
+    {0x496e58,0x2ec960},
+    {0x496e74,0x2f13c0},
+    {0x496e94,0x2ec960},
+};
+}
+// mod015::fn_496cf0 (mod015 496cf0): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x496cf0,"mod015::fn_496cf0",0x27bdffd0u,kSites_496cf0)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x496cf0:break;
+    case 0x496d5c:goto L_496d5c;
+    case 0x496d84:goto L_496d84;
+    case 0x496da4:goto L_496da4;
+    case 0x496db8:goto L_496db8;
+    case 0x496df0:goto L_496df0;
+    case 0x496e24:goto L_496e24;
+    case 0x496e58:goto L_496e58;
+    case 0x496e74:goto L_496e74;
+    case 0x496e94:goto L_496e94;
+    default:std::abort();
+    }
+    sp = sx32(u32(sp) - 0x30);
+    v0 = 0x42e00000;
+    sd(u32(sp) + 0x20, ra);
+    v1 = 0x42200000;
+    call.save128(u32(sp) + 0x10, 17);
+    fu[13] = u32(v0);
+    call.save128(u32(sp), 16);
+    fu[12] = u32(v1);
+    sw(u32(a0) + 0xf0, u32(a1));
+    fu[14] = 0;
+    t0 = lw(u32(a0) + 0xf0);
+    s0 = a0;
+    a1 = 8;
+    a2 = 0;
+    a3 = 0;
+    v0 = lw(u32(t0) + 4);
+    sw(u32(a0) + 0xf4, u32(v0));
+    v0 = lw(u32(a0) + 0xf4);
+    v0 = lw(u32(v0) + 0x4c);
+    sw(u32(a0) + 0xf8, u32(v0));
+    v0 = lw(u32(a0) + 0xf4);
+    v0 = lw(u32(v0) + 0x88);
+    sw(u32(a0) + 0xfc, u32(v0));
+    v0 = lw(u32(a0) + 0xf4);
+    v0 = lw(u32(v0) + 0x8c);
+    sw(u32(a0) + 0x100, u32(v0));
+    if(call.guest(0x2ecd00,0x496d5c))return;
+L_496d5c:;
+    v0 = 0x440c0000;
+    s1 = sx32(u32(s0) + 0x104);
+    fu[14] = u32(v0);
+    a0 = s1;
+    fu[12] = 0;
+    a1 = 1;
+    v0 = 0x43180000;
+    fu[15] = u32(v0);
+    fu[13] = fu[12];
+    if(call.guest(0x2ea6f0,0x496d84))return;
+L_496d84:;
+    if(v0 == 0){
+        v0 = 0;
+    }else{
+        a1 = s1;
+        a0 = s0;
+        if(call.guest(0x2ec960,0x496da4))return;
+    L_496da4:;
+        v0 = lw(u32(s0) + 0xf4);
+        s1 = sx32(u32(s0) + 0x1fc);
+        a1 = lw(u32(v0) + 0x90);
+        a0 = s1;
+        if(call.guest(0x47a120,0x496db8))return;
+    L_496db8:;
+        if(v0 == 0){
+            v0 = 0;
+            goto L_496eb8;
+        }
+        v0 = 0x43f00000;
+        sw(u32(s1) + 0x18, u32(v0));
+        a0 = s0;
+        v0 = 0x430c0000;
+        a1 = s1;
+        sw(u32(s1) + 0x1c, u32(v0));
+        v0 = 0x3f800000;
+        sw(u32(s1) + 0x2c, 0);
+        sw(u32(s1) + 0xd4, u32(v0));
+        if(call.guest(0x2ec960,0x496df0))return;
+    L_496df0:;
+        v0 = 0x41800000;
+        s1 = sx32(u32(s0) + 0x2e4);
+        fu[12] = u32(v0);
+        a0 = s1;
+        a1 = 0;
+        v0 = 0x41400000;
+        fu[13] = u32(v0);
+        v0 = 0x43c40000;
+        fu[14] = u32(v0);
+        v0 = 0x43000000;
+        fu[15] = u32(v0);
+        a2 = 0;
+        if(call.guest(0x2f06c0,0x496e24))return;
+    L_496e24:;
+        if(v0 == 0){
+            v0 = 0;
+            goto L_496eb8;
+        }
+        v0 = 1;
+        sb(u32(s1) + 0x11a, u32(v0));
+        a0 = s0;
+        sw(u32(s1) + 0x98, u32(v0));
+        a1 = s1;
+        sw(u32(s1) + 0x9c, u32(v0));
+        sw(u32(s1) + 0xa0, u32(v0));
+        if(call.guest(0x2ec960,0x496e58))return;
+    L_496e58:;
+        v0 = 0x438c0000;
+        s1 = sx32(u32(s0) + 0x400);
+        fu[12] = u32(v0);
+        v0 = 0x431c0000;
+        fu[13] = u32(v0);
+        a0 = s1;
+        if(call.guest(0x2f13c0,0x496e74))return;
+    L_496e74:;
+        if(v0 == 0){
+            v0 = 0;
+            goto L_496eb8;
+        }
+        a0 = s0;
+        a1 = s1;
+        if(call.guest(0x2ec960,0x496e94))return;
+    L_496e94:;
+        sb(u32(s1) + 0x3d, 0);
+        v0 = 1;
+        sw(u32(s0) + 0x4c0, 0);
+        sw(u32(s0) + 0x4c8, 0);
+        sw(u32(s0) + 0x4cc, 0);
+        sb(u32(s0) + 0x23b, 0);
+        sb(u32(s0) + 0x323, 0);
+        sb(u32(s0) + 0x43f, 0);
+    }
+L_496eb8:;
+    ra = ld(u32(sp) + 0x20);
+    call.load128(u32(sp) + 0x10, 17);
+    call.load128(u32(sp), 16);
+    sp = sx32(u32(sp) + 0x30);
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_497180[]={
+    {0x49726c,0x47b990},
+    {0x497294,0x2ef040},
+    {0x4972a8,0x47b3d0},
+};
+}
+// mod015::fn_497180 (mod015 497180): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x497180,"mod015::fn_497180",0x27bdffb0u,kSites_497180)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x497180:break;
+    case 0x49726c:goto L_49726c;
+    case 0x497294:goto L_497294;
+    case 0x4972a8:goto L_4972a8;
+    default:std::abort();
+    }
+    sp = sx32(u32(sp) - 0x50);
+    t5 = 0x42f00000;
+    sd(u32(sp) + 0x20, ra);
+    a3 = 0x41c00000;
+    call.save128(u32(sp) + 0x10, 17);
+    fu[13] = u32(a3);
+    call.save128(u32(sp), 16);
+    t1 = sx32(u32(sp) + 0x4c);
+    sw(u32(a0) + 0x400, u32(a1));
+    t2 = sx32(u32(sp) + 0x48);
+    a2 = lw(u32(a0) + 0x400);
+    t3 = sx32(u32(sp) + 0x44);
+    t9 = 0x43200000;
+    t8 = 0x43520000;
+    t7 = 0x43800000;
+    v0 = sx32(u32(sp) + 0x3c);
+    v1 = sx32(u32(sp) + 0x38);
+    a1 = sx32(u32(sp) + 0x34);
+    t6 = 0x41a00000;
+    t4 = 0x43580000;
+    fu[12] = u32(t5);
+    s0 = a0;
+    s1 = lw(u32(a2) + 4);
+    a3 = sx32(u32(sp) + 0x30);
+    t0 = 0x11;
+    sw(u32(a0) + 0x404, u32(s1));
+    s1 = lw(u32(a0) + 0x404);
+    s1 = lw(u32(s1) + 0x88);
+    sw(u32(a0) + 0x408, u32(s1));
+    s1 = lw(u32(a0) + 0x404);
+    s1 = lw(u32(s1) + 0x8c);
+    sw(u32(a0) + 0x40c, u32(s1));
+    s1 = lw(u32(a0) + 0x404);
+    s1 = lw(u32(s1) + 0x20);
+    sw(u32(a0) + 0x410, u32(s1));
+    s1 = lw(u32(a0) + 0x400);
+    s1 = sx32(u32(s1) + 0x34);
+    sw(u32(a0) + 0x414, u32(s1));
+    s1 = lw(u32(a0) + 0x400);
+    s1 = lw(u32(s1) + 0x174);
+    sw(u32(a0) + 0x418, u32(s1));
+    sw(u32(t1), 0);
+    sw(u32(t2), 0);
+    sw(u32(t3), 0);
+    sw(u32(sp) + 0x40, u32(t9));
+    sw(u32(t3), u32(t8));
+    sw(u32(t2), u32(t9));
+    sw(u32(t1), u32(t7));
+    sw(u32(v0), 0);
+    sw(u32(v1), 0);
+    sw(u32(a1), 0);
+    sw(u32(sp) + 0x30, u32(t6));
+    sw(u32(a1), u32(t6));
+    sw(u32(v1), u32(t5));
+    sw(u32(v0), u32(t4));
+    v0 = lw(u32(a0) + 0x404);
+    a1 = lw(u32(v0) + 0x4c);
+    a2 = sx32(u32(sp) + 0x40);
+    if(call.guest(0x47b990,0x49726c))return;
+L_49726c:;
+    s1 = v0 & 0xff;
+    if(s1 != 0){
+        fu[12] = 0;
+        a0 = sx32(u32(s0) + 0x20);
+        a1 = 9;
+        a2 = 0;
+        a3 = 0;
+        t0 = 0;
+        if(call.guest(0x2ef040,0x497294))return;
+    L_497294:;
+        a3 = lw(u32(s0) + 0x418);
+        a0 = s0;
+        a1 = 0;
+        a2 = 0;
+        if(call.guest(0x47b3d0,0x4972a8))return;
+    }
+L_4972a8:;
+    v0 = s1;
+    ra = ld(u32(sp) + 0x20);
+    call.load128(u32(sp) + 0x10, 17);
+    call.load128(u32(sp), 16);
+    sp = sx32(u32(sp) + 0x50);
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_49aac0[]={
+    {0x49ab38,0x2ecd00},
+    {0x49ab60,0x2ea6f0},
+    {0x49ab7c,0x2ec960},
+    {0x49ab90,0x47a120},
+    {0x49abc4,0x2ec960},
+    {0x49abe0,0x479e10},
+    {0x49abfc,0x2ec960},
+    {0x49ac2c,0x2f06c0},
+    {0x49ac68,0x2ec960},
+    {0x49ac78,0},
+    {0x49acac,0x2f06c0},
+    {0x49acec,0x2ec960},
+    {0x49ad10,0},
+    {0x49ad58,0x2eef60},
+    {0x49ad94,0x2ec960},
+    {0x49adb8,0},
+    {0x49ade0,0x2eac20},
+    {0x49adfc,0x2ec960},
+    {0x49ae2c,0x497710,true},
+    {0x49ae38,0x49a960,true},
+};
+}
+// mod015::fn_49aac0 (mod015 49aac0): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x49aac0,"mod015::fn_49aac0",0x27bdffa0u,kSites_49aac0)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x49aac0:break;
+    case 0x49ab38:goto L_49ab38;
+    case 0x49ab60:goto L_49ab60;
+    case 0x49ab7c:goto L_49ab7c;
+    case 0x49ab90:goto L_49ab90;
+    case 0x49abc4:goto L_49abc4;
+    case 0x49abe0:goto L_49abe0;
+    case 0x49abfc:goto L_49abfc;
+    case 0x49ac2c:goto L_49ac2c;
+    case 0x49ac68:goto L_49ac68;
+    case 0x49ac78:goto L_49ac78;
+    case 0x49acac:goto L_49acac;
+    case 0x49acec:goto L_49acec;
+    case 0x49ad10:goto L_49ad10;
+    case 0x49ad58:goto L_49ad58;
+    case 0x49ad94:goto L_49ad94;
+    case 0x49adb8:goto L_49adb8;
+    case 0x49ade0:goto L_49ade0;
+    case 0x49adfc:goto L_49adfc;
+    case 0x49ae2c:goto L_49ae2c;
+    case 0x49ae38:goto L_49ae38;
+    default:std::abort();
+    }
+    sp = sx32(u32(sp) - 0x60);
+    v0 = 0x42400000;
+    sd(u32(sp) + 0x50, ra);
+    v1 = 0x43200000;
+    call.save128(u32(sp) + 0x40, 19);
+    fu[13] = u32(v0);
+    call.save128(u32(sp) + 0x30, 18);
+    fu[12] = u32(v1);
+    call.save128(u32(sp) + 0x20, 17);
+    fu[14] = 0;
+    call.save128(u32(sp) + 0x10, 16);
+    a2 = 0;
+    sw(u32(sp), fu[20]);
+    s0 = a0;
+    sw(u32(a0) + 0xf0, u32(a1));
+    a3 = 0;
+    t0 = lw(u32(a0) + 0xf0);
+    a1 = 10;
+    v0 = lw(u32(t0) + 4);
+    sw(u32(a0) + 0xf4, u32(v0));
+    v0 = lw(u32(a0) + 0xf4);
+    v0 = lw(u32(v0) + 0x88);
+    sw(u32(a0) + 0xf8, u32(v0));
+    v0 = lw(u32(a0) + 0xf4);
+    v0 = lw(u32(v0) + 0x8c);
+    sw(u32(a0) + 0xfc, u32(v0));
+    v0 = lw(u32(a0) + 0xf4);
+    v0 = lw(u32(v0) + 0x20);
+    sw(u32(a0) + 0x100, u32(v0));
+    if(call.guest(0x2ecd00,0x49ab38))return;
+L_49ab38:;
+    v0 = 0x43e80000;
+    s1 = sx32(u32(s0) + 0x104);
+    fu[14] = u32(v0);
+    a0 = s1;
+    fu[12] = 0;
+    a1 = 1;
+    v0 = 0x43180000;
+    fu[15] = u32(v0);
+    fu[13] = fu[12];
+    if(call.guest(0x2ea6f0,0x49ab60))return;
+L_49ab60:;
+    if(v0 == 0){
+        v0 = 0;
+    }else{
+        a1 = s1;
+        a0 = s0;
+        if(call.guest(0x2ec960,0x49ab7c))return;
+    L_49ab7c:;
+        v0 = lw(u32(s0) + 0xf4);
+        s1 = sx32(u32(s0) + 0x1fc);
+        a1 = lw(u32(v0) + 0x90);
+        a0 = s1;
+        if(call.guest(0x47a120,0x49ab90))return;
+    L_49ab90:;
+        if(v0 == 0){
+            v0 = 0;
+            goto L_49ae40;
+        }
+        v0 = 0x43be0000;
+        sw(u32(s1) + 0x18, u32(v0));
+        a1 = s1;
+        v0 = 0x430c0000;
+        a0 = s0;
+        sw(u32(s1) + 0x1c, u32(v0));
+        v0 = 0x3f800000;
+        sw(u32(s1) + 0xd4, u32(v0));
+        if(call.guest(0x2ec960,0x49abc4))return;
+    L_49abc4:;
+        v0 = 0x41a00000;
+        s1 = sx32(u32(s0) + 0x2e4);
+        fu[12] = u32(v0);
+        v0 = 0x42180000;
+        fu[13] = u32(v0);
+        a0 = s1;
+        if(call.guest(0x479e10,0x49abe0))return;
+    L_49abe0:;
+        if(v0 == 0){
+            v0 = 0;
+            goto L_49ae40;
+        }
+        a1 = s1;
+        a0 = s0;
+        if(call.guest(0x2ec960,0x49abfc))return;
+    L_49abfc:;
+        v0 = 0x41a00000;
+        s1 = sx32(u32(s0) + 0x3bc);
+        fu[12] = u32(v0);
+        a0 = s1;
+        fu[15] = 0;
+        a1 = 0;
+        v0 = 0x41400000;
+        fu[13] = u32(v0);
+        v0 = 0x43000000;
+        fu[14] = u32(v0);
+        a2 = 0;
+        if(call.guest(0x2f06c0,0x49ac2c))return;
+    L_49ac2c:;
+        if(v0 == 0){
+            v0 = 0;
+            goto L_49ae40;
+        }
+        v0 = 0x3f550000;
+        v1 = 0x3f555555;
+        a0 = s0;
+        sw(u32(s1) + 0x10c, u32(v1));
+        v0 = 1;
+        sw(u32(s1) + 0x108, u32(v1));
+        a1 = s1;
+        sw(u32(s1) + 0xa0, u32(v0));
+        sb(u32(s1) + 0x11a, u32(v0));
+        if(call.guest(0x2ec960,0x49ac68))return;
+    L_49ac68:;
+        s3 = 0x4a0000;
+        s2 = sx32(u32(s0) + 0x4d8);
+        s3 = 0x4a1620;
+        s1 = 0;
+        for(;;){
+        L_49ac78:;
+            v1 = lh(u32(s3));
+            v0 = lh(u32(s3) + 2);
+            fu[14] = 0;
+            a1 = lw(u32(s0) + 0xfc);
+            a0 = s2;
+            a2 = lw(u32(s3) + 8);
+            fu[15] = fu[14];
+            fu[1] = u32(v1);
+            fu[0] = u32(v0);
+            fu[12] = bozo::ps2f::fromInt(fu[1]);
+            fu[13] = bozo::ps2f::fromInt(fu[0]);
+            if(call.guest(0x2f06c0,0x49acac))return;
+        L_49acac:;
+            if(v0 == 0){
+                v0 = 0;
+                goto L_49ae40;
+            }
+            v0 = 0x3f550000;
+            v1 = 0x3f555555;
+            a0 = s0;
+            sw(u32(s2) + 0x10c, u32(v1));
+            v0 = 1;
+            sw(u32(s2) + 0x108, u32(v1));
+            a1 = s2;
+            v1 = lw(u32(s3) + 4);
+            sw(u32(s2) + 0x94, u32(v1));
+            sw(u32(s2) + 0xa0, u32(v0));
+            if(call.guest(0x2ec960,0x49acec))return;
+        L_49acec:;
+            s1 = sx32(u32(s1) + 1);
+            s2 = sx32(u32(s2) + 0x11c);
+            v0 = s64(s1) < 11ll ? 1u : 0u;
+            s3 = sx32(u32(s3) + 0xc);
+            if(v0 == 0)break;
+            if(call.checkpoint(32,0x49ac78)){call.left=true;return;}
+        }
+        s3 = 0x4a0000;
+        s2 = sx32(u32(s0) + 0x110c);
+        s3 = 0x4a16b0;
+        s1 = 0;
+        for(;;){
+        L_49ad10:;
+            v1 = lh(u32(s3) + 2);
+            t1 = lh(u32(s3));
+            fu[15] = 0;
+            v0 = lh(u32(s3) + 4);
+            a0 = s2;
+            a1 = 0;
+            a2 = 0;
+            a3 = 0;
+            t0 = 0;
+            fu[0] = u32(v1);
+            fu[1] = u32(t1);
+            fu[13] = bozo::ps2f::fromInt(fu[0]);
+            fu[0] = u32(v0);
+            fu[12] = bozo::ps2f::fromInt(fu[1]);
+            fu[14] = bozo::ps2f::fromInt(fu[0]);
+            if(call.guest(0x2eef60,0x49ad58))return;
+        L_49ad58:;
+            if(v0 == 0){
+                v0 = 0;
+                goto L_49ae40;
+            }
+            v0 = 0x3f550000;
+            a0 = 0x3f555555;
+            v1 = 2;
+            sw(u32(s2) + 0x108, u32(a0));
+            v0 = 1;
+            sw(u32(s2) + 0x104, u32(a0));
+            a1 = s2;
+            sw(u32(s2) + 0x98, u32(v1));
+            a0 = s0;
+            sw(u32(s2) + 0xa0, u32(v0));
+            if(call.guest(0x2ec960,0x49ad94))return;
+        L_49ad94:;
+            s1 = sx32(u32(s1) + 1);
+            s2 = sx32(u32(s2) + 0x118);
+            v0 = s64(s1) < 11ll ? 1u : 0u;
+            s3 = sx32(u32(s3) + 6);
+            if(v0 == 0)break;
+            if(call.checkpoint(32,0x49ad10)){call.left=true;return;}
+        }
+        v0 = 0x42da0000;
+        s2 = sx32(u32(s0) + 0x1d14);
+        fu[20] = u32(v0);
+        s1 = 0;
+        for(;;){
+        L_49adb8:;
+            v0 = 0x42180000;
+            fu[13] = u32(v0);
+            a1 = sx32(u32(s1) + 0x43);
+            a0 = s2;
+            a2 = 0;
+            fu[12] = fu[20];
+            a3 = 0;
+            t0 = 0;
+            t1 = 0;
+            if(call.guest(0x2eac20,0x49ade0))return;
+        L_49ade0:;
+            if(v0 == 0){
+                v0 = 0;
+                goto L_49ae40;
+            }
+            a0 = s0;
+            a1 = s2;
+            if(call.guest(0x2ec960,0x49adfc))return;
+        L_49adfc:;
+            v0 = 0x41a80000;
+            s1 = sx32(u32(s1) + 1);
+            fu[0] = u32(v0);
+            s2 = sx32(u32(s2) + 0xd0);
+            v0 = s64(s1) < 4ll ? 1u : 0u;
+            fu[20] = bozo::fadd(ctx, fu[20], fu[0]);
+            if(v0 == 0)break;
+            if(call.checkpoint(32,0x49adb8)){call.left=true;return;}
+        }
+        sw(u32(s0) + 0x205c, 0);
+        a0 = s0;
+        a1 = -1;
+        sw(u32(s0) + 0x2060, 0);
+        if(call.direct(0x497710,0x49ae2c))return;
+    L_49ae2c:;
+        a0 = s0;
+        a1 = 0;
+        if(call.direct(0x49a960,0x49ae38))return;
+    L_49ae38:;
+        v0 = 1;
+    }
+L_49ae40:;
+    ra = ld(u32(sp) + 0x50);
+    call.load128(u32(sp) + 0x40, 19);
+    fu[20] = lwu(u32(sp));
+    call.load128(u32(sp) + 0x30, 18);
+    call.load128(u32(sp) + 0x20, 17);
+    call.load128(u32(sp) + 0x10, 16);
+    sp = sx32(u32(sp) + 0x60);
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_49dfb0[]={
+    {0x49dfcc,0x2f2850},
+    {0x49dfe8,0},
+};
+}
+// mod015::fn_49dfb0 (mod015 49dfb0): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x49dfb0,"mod015::fn_49dfb0",0x27bdffe0u,kSites_49dfb0)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x49dfb0:break;
+    case 0x49dfcc:goto L_49dfcc;
+    case 0x49dfe8:goto L_49dfe8;
+    default:std::abort();
+    }
+    sp = sx32(u32(sp) - 0x20);
+    a1 = 0x140;
+    sd(u32(sp) + 0x10, ra);
+    call.save128(u32(sp), 16);
+    s0 = a0;
+    a0 = sx32(u32(s0) + 0x34);
+    if(call.guest(0x2f2850,0x49dfcc))return;
+L_49dfcc:;
+    v1 = lw(u32(s0) + 4);
+    t1 = 0;
+    t0 = sx32(u32(s0) + 0x34);
+    a2 = 0;
+    v1 = lw(u32(v1) + 0x20);
+    a3 = sx32(u32(v1) + 0x500);
+    for(;;){
+    L_49dfe8:;
+        a0 = lw(u32(a3) + 0x1c);
+        a1 = lh(u32(a3));
+        v1 = a0 & 0x7fff;
+        a1 = a1 ^ 0x3f97;
+        v1 = v1 ^ 0x3b9a;
+        a1 = a1 ^ v1;
+        v1 = s64(a1) < 30ll ? 1u : 0u;
+        if(v1 == 0){
+            v1 = lw(u32(a3) + 0x30);
+            t5 = lhu(u32(a3) + 0x62);
+            t3 = lw(u32(a3) + 4);
+            t4 = lw(u32(a3) + 0x14);
+            t2 = sx32(u32(t5) + u32(v1));
+            t2 = t3 ^ t2;
+            t2 = a0 ^ t2;
+            {const bool c=t4 == t2; t2 = t5 ^ 0xa9c3;
+                if(!c){
+                    t2 = 0x120;
+                }
+            }
+            if(t2 != 0) goto L_49e0d8;
+            t3 = lh(u32(a3) + 0x4e);
+            t7 = lbu(u32(a3) + 0x13f);
+            t5 = lh(u32(a3) + 0x50);
+            t4 = lh(u32(a3) + 0x52);
+            t2 = lw(u32(a3) + 0x30);
+            t6 = lw(u32(a3) + 0x20);
+            t3 = sx32(u32(t3) + 0x1ca);
+            t3 = sx32(u32(t7) + u32(t3));
+            t4 = sx32(u32(t5) + u32(t4));
+            t3 = t4 ^ t3;
+            t2 = t2 ^ t3;
+            {const bool c=t6 == t2; t2 = t7 ^ 0x57;
+                if(!c){
+                    t2 = 1;
+                }
+            }
+            t5 = sx32(u32(t2) + 5);
+            at = s64(t5) < 100ll ? 1u : 0u;
+            if(at == 0){
+                t5 = 0x63;
+            }
+            t2 = lhu(u32(a3) + 0x60);
+            t4 = lbu(u32(a3) + 0x12e);
+            t3 = lw(u32(a3) + 0x34);
+            a0 = sx32(u32(t2) + u32(a0));
+            a0 = t4 ^ a0;
+            v1 = v1 ^ a0;
+            if(t3 != v1){
+                v1 = 1;
+            }else{
+                v1 = t4 ^ 0xb9;
+            }
+            v1 = s64(v1) < s64(t5) ? 1u : 0u;
+            if(v1 != 0) goto L_49e0d8;
+            sw(u32(t0), u32(a1));
+            v1 = sx32(u32(a2) + 4);
+            sw(u32(t0) + 4, u32(v1));
+            t1 = sx32(u32(t1) + 1);
+            t0 = sx32(u32(t0) + 8);
+        }
+    L_49e0d8:;
+        a2 = sx32(u32(a2) + 1);
+        v1 = s64(a2) < 32ll ? 1u : 0u;
+        a3 = sx32(u32(a3) + 0x140);
+        if(v1 == 0)break;
+        if(call.checkpoint(32,0x49dfe8)){call.left=true;return;}
+    }
+    sw(u32(s0) + 0x174, u32(t1));
+    ra = ld(u32(sp) + 0x10);
+    call.load128(u32(sp), 16);
+    sp = sx32(u32(sp) + 0x20);
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_49e120[]={
+    {0x49e148,0},
+    {0x49e16c,0},
+    {0x49e18c,0},
+    {0x49e1ac,0},
+    {0x49e1cc,0},
+    {0x49e1ec,0},
+    {0x49e20c,0},
+};
+}
+// mod015::fn_49e120 (mod015 49e120): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x49e120,"mod015::fn_49e120",0x27bdffe0u,kSites_49e120)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x49e120:break;
+    case 0x49e148:goto L_49e148;
+    case 0x49e16c:goto L_49e16c;
+    case 0x49e18c:goto L_49e18c;
+    case 0x49e1ac:goto L_49e1ac;
+    case 0x49e1cc:goto L_49e1cc;
+    case 0x49e1ec:goto L_49e1ec;
+    case 0x49e20c:goto L_49e20c;
+    default:std::abort();
+    }
+    sp = sx32(u32(sp) - 0x20);
+    sd(u32(sp) + 0x10, ra);
+    call.save128(u32(sp), 16);
+    v1 = lw(u32(a0) + 0x18);
+    s0 = a0;
+    if(v1 != 0){
+        t9 = lw(u32(v1) + 0x20);
+        t9 = lw(u32(t9) + 0x10);
+        a0 = sx32(u32(v1) + 0x20);
+        if(call.guest(u32(t9),0x49e148))return;
+    L_49e148:;
+        sw(u32(s0) + 0x18, 0);
+    }
+    v1 = lw(u32(s0) + 0x1c);
+    if(v1 != 0){
+        t9 = lw(u32(v1) + 0x20);
+        t9 = lw(u32(t9) + 0x10);
+        a0 = sx32(u32(v1) + 0x20);
+        if(call.guest(u32(t9),0x49e16c))return;
+    L_49e16c:;
+        sw(u32(s0) + 0x1c, 0);
+    }
+    v1 = lw(u32(s0) + 0x20);
+    if(v1 != 0){
+        t9 = lw(u32(v1) + 0x20);
+        t9 = lw(u32(t9) + 0x10);
+        a0 = sx32(u32(v1) + 0x20);
+        if(call.guest(u32(t9),0x49e18c))return;
+    L_49e18c:;
+        sw(u32(s0) + 0x20, 0);
+    }
+    v1 = lw(u32(s0) + 0x24);
+    if(v1 != 0){
+        t9 = lw(u32(v1) + 0x20);
+        t9 = lw(u32(t9) + 0x10);
+        a0 = sx32(u32(v1) + 0x20);
+        if(call.guest(u32(t9),0x49e1ac))return;
+    L_49e1ac:;
+        sw(u32(s0) + 0x24, 0);
+    }
+    v1 = lw(u32(s0) + 0x28);
+    if(v1 != 0){
+        t9 = lw(u32(v1) + 0x20);
+        t9 = lw(u32(t9) + 0x10);
+        a0 = sx32(u32(v1) + 0x20);
+        if(call.guest(u32(t9),0x49e1cc))return;
+    L_49e1cc:;
+        sw(u32(s0) + 0x28, 0);
+    }
+    v1 = lw(u32(s0) + 0x2c);
+    if(v1 != 0){
+        t9 = lw(u32(v1) + 0x20);
+        t9 = lw(u32(t9) + 0x10);
+        a0 = sx32(u32(v1) + 0x20);
+        if(call.guest(u32(t9),0x49e1ec))return;
+    L_49e1ec:;
+        sw(u32(s0) + 0x2c, 0);
+    }
+    v1 = lw(u32(s0) + 0x30);
+    if(v1 != 0){
+        t9 = lw(u32(v1) + 0x20);
+        t9 = lw(u32(t9) + 0x10);
+        a0 = sx32(u32(v1) + 0x20);
+        if(call.guest(u32(t9),0x49e20c))return;
+    L_49e20c:;
+        sw(u32(s0) + 0x30, 0);
+    }
+    ra = ld(u32(sp) + 0x10);
+    call.load128(u32(sp), 16);
+    sp = sx32(u32(sp) + 0x20);
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_4a0db0[]={
+    {0x4a0e34,0x2ecd00},
+    {0x4a0e5c,0x2ea6f0},
+    {0x4a0e7c,0x2ec960},
+    {0x4a0ea8,0x2ea6f0},
+    {0x4a0ec4,0x2ec960},
+    {0x4a0ee0,0x30f160},
+    {0x4a0efc,0x2ec960},
+    {0x4a0f10,0},
+    {0x4a0f20,0x47a120},
+    {0x4a0f6c,0x2ec960},
+    {0x4a0f98,0},
+    {0x4a0fc0,0x2f2d00},
+    {0x4a0fe8,0x2ec960},
+    {0x4a102c,0x2ef7f0},
+    {0x4a104c,0x2ec960},
+    {0x4a1058,0},
+    {0x4a1078,0x2f06c0},
+    {0x4a10ac,0x2ec960},
+    {0x4a10cc,0x2ef790},
+    {0x4a10ec,0x2ec960},
+    {0x4a1110,0},
+    {0x4a1140,0},
+    {0x4a1238,0},
+    {0x4a1318,0x2f06c0},
+    {0x4a136c,0x2ec960},
+    {0x4a1390,0x2f3220},
+    {0x4a13ac,0x2ec960},
+    {0x4a13dc,0x4a03a0},
+    {0x4a13e8,0x4a02e0,true},
+    {0x4a13f8,0},
+    {0x4a1468,0x4a01a0,true},
+    {0x4a1488,0},
+    {0x4a14d8,0x4a0250,true},
+};
+}
+// mod015::fn_4a0db0 (mod015 4a0db0): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x4a0db0,"mod015::fn_4a0db0",0x27bdffa0u,kSites_4a0db0)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x4a0db0:break;
+    case 0x4a0e34:goto L_4a0e34;
+    case 0x4a0e5c:goto L_4a0e5c;
+    case 0x4a0e7c:goto L_4a0e7c;
+    case 0x4a0ea8:goto L_4a0ea8;
+    case 0x4a0ec4:goto L_4a0ec4;
+    case 0x4a0ee0:goto L_4a0ee0;
+    case 0x4a0efc:goto L_4a0efc;
+    case 0x4a0f10:goto L_4a0f10;
+    case 0x4a0f20:goto L_4a0f20;
+    case 0x4a0f6c:goto L_4a0f6c;
+    case 0x4a0f98:goto L_4a0f98;
+    case 0x4a0fc0:goto L_4a0fc0;
+    case 0x4a0fe8:goto L_4a0fe8;
+    case 0x4a102c:goto L_4a102c;
+    case 0x4a104c:goto L_4a104c;
+    case 0x4a1058:goto L_4a1058;
+    case 0x4a1078:goto L_4a1078;
+    case 0x4a10ac:goto L_4a10ac;
+    case 0x4a10cc:goto L_4a10cc;
+    case 0x4a10ec:goto L_4a10ec;
+    case 0x4a1110:goto L_4a1110;
+    case 0x4a1140:goto L_4a1140;
+    case 0x4a1238:goto L_4a1238;
+    case 0x4a1318:goto L_4a1318;
+    case 0x4a136c:goto L_4a136c;
+    case 0x4a1390:goto L_4a1390;
+    case 0x4a13ac:goto L_4a13ac;
+    case 0x4a13dc:goto L_4a13dc;
+    case 0x4a13e8:goto L_4a13e8;
+    case 0x4a13f8:goto L_4a13f8;
+    case 0x4a1468:goto L_4a1468;
+    case 0x4a1488:goto L_4a1488;
+    case 0x4a14d8:goto L_4a14d8;
+    default:std::abort();
+    }
+    sp = sx32(u32(sp) - 0x60);
+    v0 = 0x43520000;
+    sd(u32(sp) + 0x50, ra);
+    v1 = 0x43200000;
+    call.save128(u32(sp) + 0x40, 20);
+    fu[13] = u32(v0);
+    call.save128(u32(sp) + 0x30, 19);
+    fu[12] = u32(v1);
+    call.save128(u32(sp) + 0x20, 18);
+    fu[14] = 0;
+    call.save128(u32(sp) + 0x10, 17);
+    s4 = a0;
+    call.save128(u32(sp), 16);
+    a2 = 0;
+    sw(u32(a0) + 0xf0, u32(a1));
+    a3 = 0;
+    t0 = lw(u32(a0) + 0xf0);
+    a1 = 10;
+    v0 = lw(u32(t0) + 4);
+    sw(u32(a0) + 0xf4, u32(v0));
+    v0 = lw(u32(a0) + 0xf4);
+    v0 = lw(u32(v0) + 0x4c);
+    sw(u32(a0) + 0xf8, u32(v0));
+    v0 = lw(u32(a0) + 0xf4);
+    v0 = lw(u32(v0) + 0x88);
+    sw(u32(a0) + 0xfc, u32(v0));
+    v0 = lw(u32(a0) + 0xf4);
+    v0 = lw(u32(v0) + 0x8c);
+    sw(u32(a0) + 0x100, u32(v0));
+    v0 = lw(u32(a0) + 0xf4);
+    v0 = lw(u32(v0) + 0x20);
+    sw(u32(a0) + 0x104, u32(v0));
+    if(call.guest(0x2ecd00,0x4a0e34))return;
+L_4a0e34:;
+    v0 = 0x43940000;
+    s0 = sx32(u32(s4) + 0x108);
+    fu[14] = u32(v0);
+    a0 = s0;
+    fu[12] = 0;
+    a1 = 1;
+    v0 = 0x43680000;
+    fu[15] = u32(v0);
+    fu[13] = fu[12];
+    if(call.guest(0x2ea6f0,0x4a0e5c))return;
+L_4a0e5c:;
+    if(v0 == 0){
+        v0 = 0;
+    }else{
+        a1 = s0;
+        a0 = s4;
+        if(call.guest(0x2ec960,0x4a0e7c))return;
+    L_4a0e7c:;
+        v0 = 0x43980000;
+        s0 = sx32(u32(s4) + 0x200);
+        fu[12] = u32(v0);
+        a0 = s0;
+        fu[13] = 0;
+        v0 = 0x431a0000;
+        fu[14] = u32(v0);
+        v0 = 0x43680000;
+        fu[15] = u32(v0);
+        a1 = 3;
+        if(call.guest(0x2ea6f0,0x4a0ea8))return;
+    L_4a0ea8:;
+        if(v0 == 0){
+            v0 = 0;
+            goto L_4a14e0;
+        }
+        a1 = s0;
+        a0 = s4;
+        if(call.guest(0x2ec960,0x4a0ec4))return;
+    L_4a0ec4:;
+        fu[12] = 0;
+        s0 = sx32(u32(s4) + 0x2f8);
+        a0 = s0;
+        fu[13] = fu[12];
+        fu[14] = fu[12];
+        fu[15] = fu[12];
+        if(call.guest(0x30f160,0x4a0ee0))return;
+    L_4a0ee0:;
+        if(v0 == 0){
+            v0 = 0;
+            goto L_4a14e0;
+        }
+        a0 = s4;
+        a1 = s0;
+        if(call.guest(0x2ec960,0x4a0efc))return;
+    L_4a0efc:;
+        sb(u32(s0) + 0x3d, 0);
+        s2 = 0x4a0000;
+        s2 = 0x4a1780;
+        s1 = sx32(u32(s4) + 0xdf0);
+        s0 = 0;
+        for(;;){
+        L_4a0f10:;
+            v0 = lw(u32(s4) + 0xf4);
+            a1 = lw(u32(v0) + 0x90);
+            a0 = s1;
+            if(call.guest(0x47a120,0x4a0f20))return;
+        L_4a0f20:;
+            if(v0 == 0){
+                v0 = 0;
+                goto L_4a14e0;
+            }
+            sw(u32(s1) + 0x2c, 0);
+            v1 = lh(u32(s2));
+            v0 = 0x3f200000;
+            a2 = lh(u32(s2) + 2);
+            a0 = s4;
+            a1 = s1;
+            fu[0] = u32(v1);
+            fu[1] = u32(a2);
+            fu[0] = bozo::ps2f::fromInt(fu[0]);
+            fu[1] = bozo::ps2f::fromInt(fu[1]);
+            sw(u32(s1) + 0x18, fu[0]);
+            sw(u32(s1) + 0x1c, fu[1]);
+            sw(u32(s1) + 0xd4, u32(v0));
+            if(call.guest(0x2ec960,0x4a0f6c))return;
+        L_4a0f6c:;
+            s0 = sx32(u32(s0) + 1);
+            s1 = sx32(u32(s1) + 0xe8);
+            v0 = s64(s0) < 4ll ? 1u : 0u;
+            s2 = sx32(u32(s2) + 4);
+            if(v0 == 0)break;
+            if(call.checkpoint(32,0x4a0f10)){call.left=true;return;}
+        }
+        s3 = 0x4a0000;
+        s0 = 0x4a0000;
+        s3 = 0x4a1780;
+        s2 = sx32(u32(s4) + 0x1190);
+        s1 = 0;
+        s0 = 0x4a1790;
+        for(;;){
+        L_4a0f98:;
+            v1 = lh(u32(s3));
+            v0 = lh(u32(s3) + 2);
+            a0 = s2;
+            a1 = lbu(u32(s0));
+            fu[1] = u32(v1);
+            fu[0] = u32(v0);
+            fu[12] = bozo::ps2f::fromInt(fu[1]);
+            fu[13] = bozo::ps2f::fromInt(fu[0]);
+            if(call.guest(0x2f2d00,0x4a0fc0))return;
+        L_4a0fc0:;
+            if(v0 == 0){
+                v0 = 0;
+                goto L_4a14e0;
+            }
+            v0 = 0x41400000;
+            sw(u32(s2) + 0x6c, u32(v0));
+            a0 = s4;
+            sw(u32(s2) + 0x70, u32(v0));
+            a1 = s2;
+            if(call.guest(0x2ec960,0x4a0fe8))return;
+        L_4a0fe8:;
+            s1 = sx32(u32(s1) + 1);
+            s0 = sx32(u32(s0) + 1);
+            v0 = s64(s1) < 4ll ? 1u : 0u;
+            s2 = sx32(u32(s2) + 0xd8);
+            s3 = sx32(u32(s3) + 4);
+            if(v0 == 0)break;
+            if(call.checkpoint(32,0x4a0f98)){call.left=true;return;}
+        }
+        v0 = 0x43a00000;
+        s0 = sx32(u32(s4) + 0x34c);
+        fu[12] = u32(v0);
+        v0 = 0x41a00000;
+        fu[13] = u32(v0);
+        v0 = 0x42f40000;
+        fu[14] = u32(v0);
+        v0 = 0x43400000;
+        fu[15] = u32(v0);
+        a0 = s0;
+        if(call.guest(0x2ef7f0,0x4a102c))return;
+    L_4a102c:;
+        if(v0 == 0){
+            v0 = 0;
+            goto L_4a14e0;
+        }
+        a1 = s0;
+        a0 = s4;
+        if(call.guest(0x2ec960,0x4a104c))return;
+    L_4a104c:;
+        s1 = sx32(u32(s4) + 0x3f4);
+        s0 = 0;
+        for(;;){
+        L_4a1058:;
+            a0 = s1;
+            fu[12] = 0;
+            a1 = 0;
+            a2 = 0;
+            fu[13] = fu[12];
+            fu[14] = fu[12];
+            fu[15] = fu[12];
+            if(call.guest(0x2f06c0,0x4a1078))return;
+        L_4a1078:;
+            if(v0 == 0){
+                v0 = 0;
+                goto L_4a14e0;
+            }
+            v0 = 0x3f550000;
+            v1 = 0x3f555555;
+            a0 = s4;
+            sw(u32(s1) + 0x10c, u32(v1));
+            v0 = 1;
+            sw(u32(s1) + 0x108, u32(v1));
+            a1 = s1;
+            sw(u32(s1) + 0xa0, u32(v0));
+            if(call.guest(0x2ec960,0x4a10ac))return;
+        L_4a10ac:;
+            s0 = sx32(u32(s0) + 1);
+            v0 = s64(s0) < 9ll ? 1u : 0u;
+            s1 = sx32(u32(s1) + 0x11c);
+            if(v0 == 0)break;
+            if(call.checkpoint(32,0x4a1058)){call.left=true;return;}
+        }
+        s0 = sx32(u32(s4) + 0x3a0);
+        a1 = 1;
+        a0 = s0;
+        if(call.guest(0x2ef790,0x4a10cc))return;
+    L_4a10cc:;
+        if(v0 == 0){
+            v0 = 0;
+            goto L_4a14e0;
+        }
+        a1 = s0;
+        a0 = s4;
+        if(call.guest(0x2ec960,0x4a10ec))return;
+    L_4a10ec:;
+        at = 0x360000;
+        s2 = sx32(u32(s4) + 0x16bc);
+        v0 = lw(0x35e170);   // the display record
+        s1 = 0;
+        s3 = lw(u32(v0) + 0x814);
+        v1 = sx32(u32(s3) + 0xd6);
+        v0 = sx32(u32(s3) + 0x24);
+        s0 = sx32(u32(v1) - u32(v0));
+        for(;;){
+        L_4a1110:;
+            t1 = lw(u32(s3) + 4);
+            at = 0ll < s64(s0) ? 1u : 0u;
+            a2 = sx32(u32(s3) + 0x24);
+            a1 = 0;
+            if(at != 0){
+                at = s64(s0) < 9ll ? 1u : 0u;
+                a0 = sx32(u32(s0) - 8);
+                if(at == 0){
+                    v1 = 0x30000;
+                    v0 = 0x260000;
+                    v1 = 0x343fd;
+                    v0 = 0x269ec3;
+                    for(;;){
+                    L_4a1140:;
+                        t2 = lbu(u32(a2));
+                        t1 = bozo::mult(ctx->hi, ctx->lo, u32(t1), u32(v1));
+                        t0 = lbu(u32(a2) + 1);
+                        a1 = sx32(u32(a1) + 8);
+                        a3 = s64(a1) < s64(a0) ? 1u : 0u;
+                        t1 = sx32(u32(t1) + u32(v0));
+                        t2 = sx32(u32(t2) << 8);
+                        t1 = sx32(u32(t1) >> 1);
+                        t1 = sx32(u32(t2) + u32(t1));
+                        t3 = sx32(u32(t0) << 8);
+                        t2 = bozo::mult(ctx->hi, ctx->lo, u32(t1), u32(v1));
+                        a2 = sx32(u32(a2) + 2);
+                        t0 = lbu(u32(a2) + 1);
+                        t2 = sx32(u32(t2) + u32(v0));
+                        t1 = lbu(u32(a2));
+                        t2 = sx32(u32(t2) >> 1);
+                        t2 = sx32(u32(t3) + u32(t2));
+                        t2 = bozo::mult(ctx->hi, ctx->lo, u32(t2), u32(v1));
+                        t4 = sx32(u32(t0) << 8);
+                        a2 = sx32(u32(a2) + 2);
+                        t3 = sx32(u32(t1) << 8);
+                        t2 = sx32(u32(t2) + u32(v0));
+                        t1 = lbu(u32(a2));
+                        t0 = lbu(u32(a2) + 1);
+                        t2 = sx32(u32(t2) >> 1);
+                        t2 = sx32(u32(t3) + u32(t2));
+                        t2 = bozo::mult(ctx->hi, ctx->lo, u32(t2), u32(v1));
+                        t5 = sx32(u32(t1) << 8);
+                        a2 = sx32(u32(a2) + 2);
+                        t2 = sx32(u32(t2) + u32(v0));
+                        t3 = sx32(u32(t0) << 8);
+                        t2 = sx32(u32(t2) >> 1);
+                        t2 = sx32(u32(t4) + u32(t2));
+                        t1 = lbu(u32(a2));
+                        t0 = lbu(u32(a2) + 1);
+                        t4 = bozo::mult(ctx->hi, ctx->lo, u32(t2), u32(v1));
+                        t2 = sx32(u32(t1) << 8);
+                        t1 = sx32(u32(t0) << 8);
+                        a2 = sx32(u32(a2) + 2);
+                        t0 = sx32(u32(t4) + u32(v0));
+                        t0 = sx32(u32(t0) >> 1);
+                        t0 = sx32(u32(t5) + u32(t0));
+                        t0 = bozo::mult(ctx->hi, ctx->lo, u32(t0), u32(v1));
+                        t0 = sx32(u32(t0) + u32(v0));
+                        t0 = sx32(u32(t0) >> 1);
+                        t0 = sx32(u32(t3) + u32(t0));
+                        t0 = bozo::mult(ctx->hi, ctx->lo, u32(t0), u32(v1));
+                        t0 = sx32(u32(t0) + u32(v0));
+                        t0 = sx32(u32(t0) >> 1);
+                        t0 = sx32(u32(t2) + u32(t0));
+                        t0 = bozo::mult(ctx->hi, ctx->lo, u32(t0), u32(v1));
+                        t0 = sx32(u32(t0) + u32(v0));
+                        t0 = sx32(u32(t0) >> 1);
+                        t1 = sx32(u32(t1) + u32(t0));
+                        if(a3 == 0)break;
+                        if(call.checkpoint(32,0x4a1140)){call.left=true;return;}
+                    }
+                }
+                at = s64(a1) < s64(s0) ? 1u : 0u;
+                v1 = 0x30000;
+                if(at == 0) goto L_4a1260;
+                v0 = 0x260000;
+                a3 = 0x343fd;
+                a0 = 0x269ec3;
+                for(;;){
+                L_4a1238:;
+                    t0 = lbu(u32(a2));
+                    v1 = bozo::mult(ctx->hi, ctx->lo, u32(t1), u32(a3));
+                    a1 = sx32(u32(a1) + 1);
+                    v0 = s64(a1) < s64(s0) ? 1u : 0u;
+                    v1 = sx32(u32(v1) + u32(a0));
+                    t0 = sx32(u32(t0) << 8);
+                    v1 = sx32(u32(v1) >> 1);
+                    t1 = sx32(u32(t0) + u32(v1));
+                    a2 = sx32(u32(a2) + 1);
+                    if(v0 == 0)break;
+                    if(call.checkpoint(32,0x4a1238)){call.left=true;return;}
+                }
+            }
+        L_4a1260:;
+            v0 = lw(u32(s3) + 0x18);
+            a2 = 0;
+            if(t1 == v0){
+                v1 = sx32(u32(s1) + 0x9a);
+                v0 = s64(v1) < 154ll ? 1u : 0u;
+                at = s64(v1) < 158ll ? 1u : 0u;
+                if(v0 == 0){
+                    if(at != 0) goto L_4a1298;
+                }
+                a2 = 0;
+                goto L_4a12a8;
+            L_4a1298:;
+                v0 = lbu(u32(s3) + 0x27);
+                v0 = v0 ^ 0x3e;
+                v0 = sx32(static_cast<uint32_t>(s32(v0) >> (u32(s1) & 31u)));
+                a2 = v0 & 1;
+            }
+        L_4a12a8:;
+            a1 = lw(u32(s4) + 0x100);
+            v0 = 0x41000000;
+            v1 = 0x4a0000;
+            fu[2] = u32(v0);
+            v1 = 0x4a1780;
+            fu[15] = 0;
+            a0 = s2;
+            v0 = 0x42b00000;
+            fu[0] = u32(v0);
+            sw(u32(s2) + 0x12c, u32(a1));
+            sw(u32(s2) + 0x120, u32(s1));
+            v0 = 0x41800000;
+            sw(u32(s2) + 0x124, u32(a2));
+            fu[14] = u32(v0);
+            a2 = lw(u32(s2) + 0x120);
+            v0 = lw(u32(s2) + 0x124);
+            a2 = sx32(u32(a2) << 2);
+            a3 = sx32(u32(v1) + u32(a2));
+            a2 = sx32(u32(v0) + 0xc);
+            v1 = lh(u32(a3));
+            v0 = lh(u32(a3) + 2);
+            fu[3] = u32(v1);
+            fu[1] = u32(v0);
+            fu[3] = bozo::ps2f::fromInt(fu[3]);
+            fu[1] = bozo::ps2f::fromInt(fu[1]);
+            fu[12] = bozo::fsub(ctx, fu[3], fu[2]);
+            fu[13] = bozo::fsub(ctx, fu[1], fu[0]);
+            if(call.guest(0x2f06c0,0x4a1318))return;
+        L_4a1318:;
+            if(v0 == 0){
+                v0 = 0;
+            }else{
+                v0 = 1;
+                sw(u32(s2) + 0x98, u32(v0));
+                sw(u32(s2) + 0x128, 0);
+                v0 = lw(u32(s2) + 0x124);
+                if(v0 == 0){
+                    sb(u32(s2) + 0x3f, 0);
+                }
+                v0 = 1;
+            }
+            if(v0 == 0){
+                v0 = 0;
+                goto L_4a14e0;
+            }
+            a0 = s4;
+            a1 = s2;
+            if(call.guest(0x2ec960,0x4a136c))return;
+        L_4a136c:;
+            s1 = sx32(u32(s1) + 1);
+            v0 = s64(s1) < 4ll ? 1u : 0u;
+            s2 = sx32(u32(s2) + 0x130);
+            if(v0 == 0)break;
+            if(call.checkpoint(32,0x4a1110)){call.left=true;return;}
+        }
+        fu[12] = 0;
+        s0 = sx32(u32(s4) + 0x14f0);
+        a0 = s0;
+        fu[13] = fu[12];
+        if(call.guest(0x2f3220,0x4a1390))return;
+    L_4a1390:;
+        if(v0 == 0){
+            v0 = 0;
+            goto L_4a14e0;
+        }
+        a0 = s4;
+        a1 = s0;
+        if(call.guest(0x2ec960,0x4a13ac))return;
+    L_4a13ac:;
+        sb(u32(s0) + 0x3d, 0);
+        a0 = s4;
+        sw(u32(s4) + 0x1c30, 0);
+        sw(u32(s4) + 0x1c2c, 0);
+        sw(u32(s4) + 0x1c38, 0);
+        sw(u32(s4) + 0x1c3c, 0);
+        sw(u32(s4) + 0x1c40, 0);
+        sw(u32(s4) + 0x1c44, 0);
+        sw(u32(s4) + 0x1c48, 0);
+        sw(u32(s4) + 0x1c4c, 0);
+        sw(u32(s4) + 0x1c50, 0);
+        if(call.guest(0x4a03a0,0x4a13dc))return;
+    L_4a13dc:;
+        a0 = s4;
+        a1 = 1;
+        if(call.direct(0x4a02e0,0x4a13e8))return;
+    L_4a13e8:;
+        t1 = lw(u32(s4) + 0x104);
+        t0 = sx32(u32(s4) + 0xdf0);
+        a3 = 0;
+        for(;;){
+        L_4a13f8:;
+            a1 = lhu(u32(t1) + 0x62);
+            v0 = lw(u32(t1) + 0x30);
+            v1 = lw(u32(t1) + 4);
+            a2 = lw(u32(t1) + 0x1c);
+            a0 = lw(u32(t1) + 0x14);
+            v0 = sx32(u32(a1) + u32(v0));
+            v0 = v1 ^ v0;
+            v0 = a2 ^ v0;
+            if(a0 != v0){
+                a1 = 0x120;
+            }else{
+                a1 = a1 ^ 0xa9c3;
+            }
+            a0 = lh(u32(t1));
+            v0 = a2 & 0x7fff;
+            v1 = v0 ^ 0x3b9a;
+            a3 = sx32(u32(a3) + 1);
+            v0 = s64(a3) < 4ll ? 1u : 0u;
+            a0 = a0 ^ 0x3f97;
+            t1 = sx32(u32(t1) + 0x140);
+            v1 = a0 ^ v1;
+            sw(u32(t0) + 0xdc, u32(v1));
+            sw(u32(t0) + 0xe4, u32(a1));
+            t0 = sx32(u32(t0) + 0xe8);
+            if(v0 == 0)break;
+            if(call.checkpoint(32,0x4a13f8)){call.left=true;return;}
+        }
+        a0 = s4;
+        a1 = 0;
+        if(call.direct(0x4a01a0,0x4a1468))return;
+    L_4a1468:;
+        v0 = 0x41a00000;
+        a2 = sx32(u32(s4) + 0x3f4);
+        fu[1] = u32(v0);
+        a1 = 0;
+        v0 = 0x41c00000;
+        a0 = 0x43a00000;
+        fu[0] = u32(v0);
+        v1 = 1;
+        for(;;){
+        L_4a1488:;
+            sw(u32(a2) + 0x18, u32(a0));
+            sw(u32(a2) + 0x1c, fu[1]);
+            a1 = sx32(u32(a1) + 3);
+            fu[1] = bozo::fadd(ctx, fu[1], fu[0]);
+            sb(u32(a2) + 0x3c, u32(v1));
+            sw(u32(a2) + 0x134, u32(a0));
+            v0 = s64(a1) < 9ll ? 1u : 0u;
+            sw(u32(a2) + 0x138, fu[1]);
+            fu[1] = bozo::fadd(ctx, fu[1], fu[0]);
+            sb(u32(a2) + 0x158, u32(v1));
+            a2 = sx32(u32(a2) + 0x238);
+            sw(u32(a2) + 0x18, u32(a0));
+            sw(u32(a2) + 0x1c, fu[1]);
+            fu[1] = bozo::fadd(ctx, fu[1], fu[0]);
+            sb(u32(a2) + 0x3c, u32(v1));
+            a2 = sx32(u32(a2) + 0x11c);
+            if(v0 == 0)break;
+            if(call.checkpoint(32,0x4a1488)){call.left=true;return;}
+        }
+        a0 = s4;
+        a1 = 0;
+        if(call.direct(0x4a0250,0x4a14d8))return;
+    L_4a14d8:;
+        v0 = 1;
+    }
+L_4a14e0:;
+    ra = ld(u32(sp) + 0x50);
+    call.load128(u32(sp) + 0x40, 20);
+    call.load128(u32(sp) + 0x30, 19);
+    call.load128(u32(sp) + 0x20, 18);
+    call.load128(u32(sp) + 0x10, 17);
+    call.load128(u32(sp), 16);
+    sp = sx32(u32(sp) + 0x60);
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_495a00[]={
+    {0x495a5c,0x311de0},
+    {0x495a8c,0x2ef040},
+    {0x495aa8,0},
+    {0x495abc,0x311020},
+};
+}
+// mod016::fn_495a00 (mod016 495a00): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x495a00,"mod016::fn_495a00",0x27bdffc0u,kSites_495a00)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x495a00:break;
+    case 0x495a5c:goto L_495a5c;
+    case 0x495a8c:goto L_495a8c;
+    case 0x495aa8:goto L_495aa8;
+    case 0x495abc:goto L_495abc;
+    default:std::abort();
+    }
+    sp = sx32(u32(sp) - 0x40);
+    v0 = 0x43600000;
+    sd(u32(sp) + 0x30, ra);
+    fu[13] = 0;
+    call.save128(u32(sp) + 0x20, 18);
+    fu[12] = u32(v0);
+    call.save128(u32(sp) + 0x10, 17);
+    a2 = 9;
+    call.save128(u32(sp), 16);
+    fu[14] = fu[13];
+    sw(u32(a0) + 0x1840, u32(a1));
+    s0 = a0;
+    v1 = lw(u32(a0) + 0x1840);
+    a1 = 2;
+    v0 = lw(u32(v1) + 4);
+    sw(u32(a0) + 0x1844, u32(v0));
+    v0 = lw(u32(a0) + 0x1840);
+    v0 = lw(u32(v0) + 0x20);
+    sw(u32(a0) + 0x1848, u32(v0));
+    v0 = lw(u32(a0) + 0x1840);
+    a3 = lw(u32(v0) + 0x60);
+    fu[15] = fu[13];
+    if(call.guest(0x311de0,0x495a5c))return;
+L_495a5c:;
+    if(v0 == 0){
+        v0 = 0;
+    }else{
+        a0 = sx32(u32(s0) + 0x20);
+        fu[12] = 0;
+        a1 = 8;
+        a2 = 0;
+        a3 = 0;
+        t0 = 0;
+        if(call.guest(0x2ef040,0x495a8c))return;
+    L_495a8c:;
+        v0 = lw(u32(s0) + 0x1844);
+        s2 = 0;
+        v0 = lw(u32(v0) + 0x4c);
+        sw(u32(s0) + 0x16e4, u32(v0));
+        v0 = lw(u32(s0) + 0x1844);
+        s1 = lw(u32(v0) + 0x8c);
+        for(;;){
+        L_495aa8:;
+            a2 = sx32(u32(s2) + 1);
+            a0 = s0;
+            a1 = s1;
+            a3 = 0;
+            if(call.guest(0x311020,0x495abc))return;
+        L_495abc:;
+            if(v0 == 0){
+                v0 = 0;
+                goto L_495ae0;
+            }
+            s2 = sx32(u32(s2) + 1);
+            v0 = s64(s2) < 2ll ? 1u : 0u;
+            {const bool c=v0 != 0; v0 = 1; if(!c)break;}
+            if(call.checkpoint(32,0x495aa8)){call.left=true;return;}
+        }
+    }
+L_495ae0:;
+    ra = ld(u32(sp) + 0x30);
+    call.load128(u32(sp) + 0x20, 18);
+    call.load128(u32(sp) + 0x10, 17);
+    call.load128(u32(sp), 16);
+    sp = sx32(u32(sp) + 0x40);
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_495df0[]={
+    {0x495e38,0x2ef0c0},
+    {0x496048,0},
+};
+}
+// mod016::fn_495df0 (mod016 495df0): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x495df0,"mod016::fn_495df0",0x27bdffe0u,kSites_495df0)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x495df0:break;
+    case 0x495e38:goto L_495e38;
+    case 0x496048:goto L_496048;
+    default:std::abort();
+    }
+    sp = sx32(u32(sp) - 0x20);
+    v0 = 0x42f80000;
+    sd(u32(sp) + 0x10, ra);
+    fu[1] = u32(v0);
+    call.save128(u32(sp), 16);
+    sw(u32(a0) + 0x1d4c, u32(a1));
+    v0 = 0x42600000;
+    sw(u32(a0) + 0x1d64, u32(a2));
+    fu[0] = u32(v0);
+    fu[2] = lwu(u32(a0) + 0x1d64);
+    s0 = a0;
+    v0 = 0x43500000;
+    fu[12] = u32(v0);
+    fu[2] = bozo::ps2f::fromInt(fu[2]);
+    a0 = sx32(u32(s0) + 0x20);
+    fu[1] = bozo::fmul(ctx, fu[1], fu[2]);
+    fu[13] = bozo::fadd(ctx, fu[0], fu[1]);
+    if(call.guest(0x2ef0c0,0x495e38))return;
+L_495e38:;
+    t0 = lw(u32(s0) + 0x12c);
+    a1 = sx32(u32(s0) + 0xef4);
+    a2 = lw(u32(s0) + 0x1d4c);
+    a0 = sx32(u32(s0) + 0x1294);
+    v1 = sx32(u32(s0) + 0x1704);
+    a1 = sx32(u32(a1) + 0x1d0);
+    a0 = sx32(u32(a0) + 0x238);
+    v1 = sx32(u32(v1) + 0x230);
+    a3 = 1;
+    t1 = lw(u32(t0) + 0x20);
+    a2 = sx32(u32(a2) - 1);
+    t0 = sx32(u32(a2) << 5);
+    a2 = lw(u32(t1) + 0x460);
+    t0 = sx32(u32(a2) + u32(t0));
+    a2 = lbu(u32(t0) + 0xe);
+    sw(u32(s0) + 0x1d50, u32(a2));
+    a2 = lw(u32(t0));
+    sw(u32(s0) + 0x1d54, u32(a2));
+    a2 = lhu(u32(t0) + 0xc);
+    sw(u32(s0) + 0x1d58, u32(a2));
+    a2 = lbu(u32(t0) + 4);
+    sb(u32(s0) + 0x1d74, u32(a2));
+    a2 = lbu(u32(t0) + 8);
+    sb(u32(s0) + 0x1d78, u32(a2));
+    a2 = lbu(u32(t0) + 5);
+    sb(u32(s0) + 0x1d75, u32(a2));
+    a2 = lbu(u32(t0) + 9);
+    sb(u32(s0) + 0x1d79, u32(a2));
+    a2 = lbu(u32(t0) + 6);
+    sb(u32(s0) + 0x1d76, u32(a2));
+    a2 = lbu(u32(t0) + 0xa);
+    sb(u32(s0) + 0x1d7a, u32(a2));
+    a2 = lbu(u32(t0) + 7);
+    sb(u32(s0) + 0x1d77, u32(a2));
+    a2 = lbu(u32(t0) + 0xb);
+    sb(u32(s0) + 0x1d7b, u32(a2));
+    a2 = lw(u32(t0) + 0x14);
+    sw(u32(s0) + 0x1d5c, u32(a2));
+    sb(u32(s0) + 0x545, 0);
+    sb(u32(s0) + 0x661, 0);
+    sb(u32(s0) + 0x779, 0);
+    sb(u32(s0) + 0x895, 0);
+    sb(u32(s0) + 0x9b1, 0);
+    sb(u32(s0) + 0xac9, 0);
+    sb(u32(s0) + 0xbe1, 0);
+    sb(u32(s0) + 0xcf9, 0);
+    sb(u32(s0) + 0xf31, 0);
+    sb(u32(s0) + 0x12d1, 0);
+    sb(u32(s0) + 0x1741, 0);
+    sb(u32(s0) + 0x1019, 0);
+    sb(u32(s0) + 0x13ed, 0);
+    sb(u32(s0) + 0x1859, 0);
+    sb(u32(a1) + 0x3d, 0);
+    sb(u32(a0) + 0x3d, 0);
+    sb(u32(v1) + 0x3d, 0);
+    sb(u32(a1) + 0x125, 0);
+    sb(u32(a0) + 0x159, 0);
+    sb(u32(v1) + 0x155, 0);
+    sb(u32(s0) + 0xe15, 0);
+    sb(u32(s0) + 0x1ba1, 0);
+    sb(u32(s0) + 0x1c71, 0);
+    v1 = lw(u32(s0) + 0x1d4c);
+    sw(u32(s0) + 0x4fc, u32(v1));
+    sb(u32(s0) + 0x42c, u32(a3));
+    a0 = lw(u32(s0) + 0x1d54);
+    if(s64(a0) > 0){
+        sb(u32(s0) + 0x545, u32(a3));
+        v1 = 0xffffffff88880000ull;
+        a1 = lw(u32(s0) + 0x1d50);
+        a0 = 0xffffffff88888889ull;
+        v1 = 0xffffffff91a20000ull;
+        a2 = 0x3c;
+        v1 = 0xffffffff91a2b3c5ull;
+        sw(u32(s0) + 0x730, u32(a1));
+        sb(u32(s0) + 0x660, u32(a3));
+        sb(u32(s0) + 0x661, u32(a3));
+        sb(u32(s0) + 0x779, u32(a3));
+        sb(u32(s0) + 0x895, u32(a3));
+        a3 = lw(u32(s0) + 0x1d54);
+        bozo::div(ctx->hi, ctx->lo, u32(a3), u32(a2));
+        a1 = sx32(u32(a3) >> 31);
+        t2 = ctx->hi;
+        bozo::mult(ctx->hi, ctx->lo, u32(a0), u32(a3));
+        a0 = ctx->hi;
+        a0 = sx32(u32(a0) + u32(a3));
+        a0 = sx32(static_cast<uint32_t>(s32(a0) >> 5));
+        a0 = sx32(u32(a0) + u32(a1));
+        bozo::div(ctx->hi, ctx->lo, u32(a0), u32(a2));
+        a2 = ctx->hi;
+        bozo::mult(ctx->hi, ctx->lo, u32(v1), u32(a3));
+        v1 = ctx->hi;
+        v1 = sx32(u32(v1) + u32(a3));
+        v1 = sx32(static_cast<uint32_t>(s32(v1) >> 11));
+        a0 = sx32(u32(v1) + u32(a1));
+        v1 = s64(a0) < 1000ll ? 1u : 0u;
+        if(v1 == 0){
+            a2 = 0x3b;
+            a0 = 0x3e7;
+            t2 = 0x3b;
+        }
+        sw(u32(s0) + 0xa80, u32(a0));
+        a1 = 1;
+        t1 = sx32(u32(s0) + 0xef4);
+        sb(u32(s0) + 0x9b0, u32(a1));
+        t0 = sx32(u32(s0) + 0x1294);
+        sb(u32(s0) + 0x9b1, u32(a1));
+        a3 = sx32(u32(s0) + 0x1704);
+        sw(u32(s0) + 0xb98, u32(a2));
+        sb(u32(s0) + 0xac8, u32(a1));
+        a2 = 0;
+        sb(u32(s0) + 0xac9, u32(a1));
+        sw(u32(s0) + 0xcb0, u32(t2));
+        sb(u32(s0) + 0xbe0, u32(a1));
+        sb(u32(s0) + 0xbe1, u32(a1));
+        a0 = lw(u32(s0) + 0x1d58);
+        v1 = lw(u32(s0) + 0x1d70);
+        a0 = sx32(u32(a0) + 0x23);
+        sw(u32(s0) + 0xdcc, u32(v1));
+        sw(u32(s0) + 0xdd0, u32(a0));
+        sb(u32(s0) + 0xdd4, 0);
+        sb(u32(s0) + 0xdd5, u32(a1));
+        sb(u32(s0) + 0xcf8, u32(a1));
+        sb(u32(s0) + 0xcf9, u32(a1));
+        for(;;){
+        L_496048:;
+            a0 = sx32(u32(s0) + u32(a2));
+            v1 = lbu(u32(a0) + 0x1d74);
+            if(s64(v1) > 0){
+                sw(u32(t1) + 0xdc, u32(v1));
+                sw(u32(t1) + 0xe4, 0);
+                sb(u32(t1) + 0x3d, u32(a1));
+                sb(u32(t0) + 0x3d, u32(a1));
+                v1 = lbu(u32(a0) + 0x1d78);
+                sw(u32(a3) + 0x10c, u32(v1));
+                sb(u32(a3) + 0x3c, u32(a1));
+                sb(u32(a3) + 0x3d, u32(a1));
+            }
+            a2 = sx32(u32(a2) + 1);
+            v1 = s64(a2) < 4ll ? 1u : 0u;
+            t1 = sx32(u32(t1) + 0xe8);
+            t0 = sx32(u32(t0) + 0x11c);
+            a3 = sx32(u32(a3) + 0x118);
+            if(v1 == 0)break;
+            if(call.checkpoint(32,0x496048)){call.left=true;return;}
+        }
+        v1 = lw(u32(s0) + 0x1d5c);
+        a0 = 1;
+        if(s64(v1) <= 0) goto L_496110;
+        sb(u32(s0) + 0x1ba1, u32(a0));
+        a1 = lw(u32(s0) + 0x1d5c);
+        v1 = s64(a1) < 2ll ? 1u : 0u;
+        if(v1 != 0) goto L_496110;
+        sw(u32(s0) + 0x1d40, u32(a1));
+        sb(u32(s0) + 0x1c70, u32(a0));
+        sb(u32(s0) + 0x1c71, u32(a0));
+    }else{
+        a1 = 0x1a;
+        if(a0 != 0){
+            v1 = -1;
+            a1 = 0x1b;
+            if(a0 == v1){
+                goto L_4960f0;
+            }
+            a1 = 0x1c;
+        }
+    L_4960f0:;
+        a0 = lw(u32(s0) + 0x1d70);
+        v1 = 1;
+        sw(u32(s0) + 0xee8, u32(a0));
+        sw(u32(s0) + 0xeec, u32(a1));
+        sb(u32(s0) + 0xef0, 0);
+        sb(u32(s0) + 0xef1, u32(v1));
+        sb(u32(s0) + 0xe14, u32(v1));
+        sb(u32(s0) + 0xe15, u32(v1));
+    }
+L_496110:;
+    ra = ld(u32(sp) + 0x10);
+    call.load128(u32(sp), 16);
+    sp = sx32(u32(sp) + 0x20);
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_4965b0[]={
+    {0x496600,0x2ecd00},
+    {0x496634,0x2ef7f0},
+    {0x496658,0x2ec960},
+    {0x496680,0x2ea6f0},
+    {0x49669c,0x2ec960},
+    {0x4966b8,0},
+    {0x4966c8,0x47a120},
+    {0x4966fc,0x2ec960},
+    {0x496728,0x2f06c0},
+    {0x496754,0x2ec960},
+    {0x496784,0x2eef60},
+    {0x4967b4,0x2ec960},
+    {0x496804,0x2f06c0},
+    {0x49683c,0x2ec960},
+    {0x496870,0x2eef60},
+    {0x4968a8,0x2ec960},
+    {0x4968d4,0x2f06c0},
+    {0x49690c,0x2ec960},
+    {0x496940,0x2eef60},
+    {0x496978,0x2ec960},
+    {0x496988,0},
+    {0x4969ac,0x2f06c0},
+    {0x4969e4,0x2ec960},
+    {0x496a08,0},
+    {0x496a38,0x2eef60},
+    {0x496a6c,0x2ec960},
+    {0x496ab0,0x2f06c0},
+    {0x496aec,0x2ec960},
+    {0x496b1c,0x2f06c0},
+    {0x496b5c,0x2ec960},
+    {0x496b8c,0x2eac20},
+    {0x496bb8,0x2ec960},
+    {0x496bec,0x2eef60},
+    {0x496c2c,0x2ec960},
+    {0x496c3c,0x2ef790},
+    {0x496c5c,0x2ec960},
+};
+}
+// mod016::fn_4965b0 (mod016 4965b0): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x4965b0,"mod016::fn_4965b0",0x27bdff90u,kSites_4965b0)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x4965b0:break;
+    case 0x496600:goto L_496600;
+    case 0x496634:goto L_496634;
+    case 0x496658:goto L_496658;
+    case 0x496680:goto L_496680;
+    case 0x49669c:goto L_49669c;
+    case 0x4966b8:goto L_4966b8;
+    case 0x4966c8:goto L_4966c8;
+    case 0x4966fc:goto L_4966fc;
+    case 0x496728:goto L_496728;
+    case 0x496754:goto L_496754;
+    case 0x496784:goto L_496784;
+    case 0x4967b4:goto L_4967b4;
+    case 0x496804:goto L_496804;
+    case 0x49683c:goto L_49683c;
+    case 0x496870:goto L_496870;
+    case 0x4968a8:goto L_4968a8;
+    case 0x4968d4:goto L_4968d4;
+    case 0x49690c:goto L_49690c;
+    case 0x496940:goto L_496940;
+    case 0x496978:goto L_496978;
+    case 0x496988:goto L_496988;
+    case 0x4969ac:goto L_4969ac;
+    case 0x4969e4:goto L_4969e4;
+    case 0x496a08:goto L_496a08;
+    case 0x496a38:goto L_496a38;
+    case 0x496a6c:goto L_496a6c;
+    case 0x496ab0:goto L_496ab0;
+    case 0x496aec:goto L_496aec;
+    case 0x496b1c:goto L_496b1c;
+    case 0x496b5c:goto L_496b5c;
+    case 0x496b8c:goto L_496b8c;
+    case 0x496bb8:goto L_496bb8;
+    case 0x496bec:goto L_496bec;
+    case 0x496c2c:goto L_496c2c;
+    case 0x496c3c:goto L_496c3c;
+    case 0x496c5c:goto L_496c5c;
+    default:std::abort();
+    }
+    sp = sx32(u32(sp) - 0x70);
+    a2 = 0;
+    sd(u32(sp) + 0x60, ra);
+    fu[12] = 0;
+    call.save128(u32(sp) + 0x50, 20);
+    a3 = 0;
+    call.save128(u32(sp) + 0x40, 19);
+    fu[13] = fu[12];
+    call.save128(u32(sp) + 0x30, 18);
+    fu[14] = fu[12];
+    call.save128(u32(sp) + 0x20, 17);
+    call.save128(u32(sp) + 0x10, 16);
+    sw(u32(sp), fu[20]);
+    s0 = a0;
+    sw(u32(a0) + 0x12c, u32(a1));
+    v0 = lw(u32(a0) + 0x12c);
+    a1 = 9;
+    v0 = lw(u32(v0) + 4);
+    sw(u32(a0) + 0x130, u32(v0));
+    if(call.guest(0x2ecd00,0x496600))return;
+L_496600:;
+    v0 = 0x42380000;
+    s1 = sx32(u32(s0) + 0x22c);
+    fu[13] = u32(v0);
+    v1 = lw(u32(s0) + 0x130);
+    fu[12] = 0;
+    a0 = s1;
+    v0 = 0x44200000;
+    fu[14] = u32(v0);
+    v0 = 0x43b90000;
+    fu[15] = u32(v0);
+    v0 = lw(u32(v1) + 0x8c);
+    sw(u32(s0) + 0x1d70, u32(v0));
+    if(call.guest(0x2ef7f0,0x496634))return;
+L_496634:;
+    if(v0 == 0){
+        v0 = 0;
+    }else{
+        a1 = s1;
+        a0 = s0;
+        sb(u32(s1) + 0x51, 0);
+        if(call.guest(0x2ec960,0x496658))return;
+    L_496658:;
+        v0 = 0x43bc0000;
+        s1 = sx32(u32(s0) + 0x134);
+        fu[14] = u32(v0);
+        a0 = s1;
+        fu[12] = 0;
+        a1 = 0;
+        v0 = 0x42d80000;
+        fu[15] = u32(v0);
+        fu[13] = fu[12];
+        if(call.guest(0x2ea6f0,0x496680))return;
+    L_496680:;
+        if(v0 == 0){
+            v0 = 0;
+            goto L_496c78;
+        }
+        a1 = s1;
+        a0 = s0;
+        if(call.guest(0x2ec960,0x49669c))return;
+    L_49669c:;
+        v0 = 0x43080000;
+        s4 = sx32(u32(s0) + 0xef4);
+        fu[20] = u32(v0);
+        s3 = sx32(u32(s0) + 0x1294);
+        s2 = sx32(u32(s0) + 0x1704);
+        s1 = 0;
+        for(;;){
+        L_4966b8:;
+            v0 = lw(u32(s0) + 0x130);
+            a1 = lw(u32(v0) + 0x90);
+            a0 = s4;
+            if(call.guest(0x47a120,0x4966c8))return;
+        L_4966c8:;
+            if(v0 == 0){
+                v0 = 0;
+                goto L_496c78;
+            }
+            sw(u32(s4) + 0x2c, 0);
+            sw(u32(s4) + 0x18, fu[20]);
+            v0 = 0x42c40000;
+            sw(u32(s4) + 0x1c, u32(v0));
+            a0 = s0;
+            v0 = 0x3f000000;
+            a1 = s4;
+            sw(u32(s4) + 0xd4, u32(v0));
+            if(call.guest(0x2ec960,0x4966fc))return;
+        L_4966fc:;
+            v1 = 0xffffffffc1b00000ull;
+            v0 = 0x42a00000;
+            fu[0] = u32(v1);
+            a1 = lw(u32(s0) + 0x1d70);
+            fu[14] = 0;
+            a0 = s3;
+            fu[12] = bozo::fadd(ctx, fu[0], fu[20]);
+            a2 = 0x19;
+            fu[13] = u32(v0);
+            fu[15] = fu[14];
+            if(call.guest(0x2f06c0,0x496728))return;
+        L_496728:;
+            if(v0 == 0){
+                v0 = 0;
+                goto L_496c78;
+            }
+            v0 = 0x3f550000;
+            v0 = 0x3f555555;
+            a0 = s0;
+            sw(u32(s3) + 0x10c, u32(v0));
+            a1 = s3;
+            sw(u32(s3) + 0x108, u32(v0));
+            if(call.guest(0x2ec960,0x496754))return;
+        L_496754:;
+            v1 = 0x42a00000;
+            v0 = 0x41c00000;
+            fu[13] = u32(v1);
+            a0 = s2;
+            fu[14] = u32(v0);
+            a1 = 0x63;
+            fu[15] = 0;
+            a2 = 0;
+            fu[12] = fu[20];
+            a3 = 0;
+            t0 = 0;
+            if(call.guest(0x2eef60,0x496784))return;
+        L_496784:;
+            if(v0 == 0){
+                v0 = 0;
+                goto L_496c78;
+            }
+            v0 = 0x3f550000;
+            v0 = 0x3f555555;
+            a0 = s0;
+            sw(u32(s2) + 0x108, u32(v0));
+            a1 = s2;
+            sw(u32(s2) + 0x104, u32(v0));
+            if(call.guest(0x2ec960,0x4967b4))return;
+        L_4967b4:;
+            v0 = 0x42800000;
+            s1 = sx32(u32(s1) + 1);
+            fu[0] = u32(v0);
+            s4 = sx32(u32(s4) + 0xe8);
+            s3 = sx32(u32(s3) + 0x11c);
+            s2 = sx32(u32(s2) + 0x118);
+            v0 = s64(s1) < 4ll ? 1u : 0u;
+            fu[20] = bozo::fadd(ctx, fu[20], fu[0]);
+            if(v0 == 0)break;
+            if(call.checkpoint(32,0x4966b8)){call.left=true;return;}
+        }
+        v0 = 0x41a00000;
+        a1 = lw(u32(s0) + 0x1d70);
+        fu[12] = u32(v0);
+        s1 = sx32(u32(s0) + 0x2d4);
+        fu[14] = 0;
+        a0 = s1;
+        v0 = 0x41000000;
+        a2 = 0x16;
+        fu[13] = u32(v0);
+        fu[15] = fu[14];
+        if(call.guest(0x2f06c0,0x496804))return;
+    L_496804:;
+        if(v0 == 0){
+            v0 = 0;
+            goto L_496c78;
+        }
+        v0 = 0x3f550000;
+        v1 = 0x3f555555;
+        a0 = s0;
+        sw(u32(s1) + 0x10c, u32(v1));
+        v0 = 1;
+        sw(u32(s1) + 0x108, u32(v1));
+        a1 = s1;
+        sw(u32(s1) + 0xa0, u32(v0));
+        if(call.guest(0x2ec960,0x49683c))return;
+    L_49683c:;
+        v0 = 0x42500000;
+        s1 = sx32(u32(s0) + 0x3f0);
+        fu[12] = u32(v0);
+        a0 = s1;
+        fu[14] = 0;
+        a1 = 0;
+        v0 = 0x41000000;
+        a2 = 0;
+        fu[13] = u32(v0);
+        a3 = 0;
+        fu[15] = fu[14];
+        t0 = 0;
+        if(call.guest(0x2eef60,0x496870))return;
+    L_496870:;
+        if(v0 == 0){
+            v0 = 0;
+            goto L_496c78;
+        }
+        v0 = 0x3f550000;
+        v1 = 0x3f555555;
+        a0 = s0;
+        sw(u32(s1) + 0x108, u32(v1));
+        v0 = 1;
+        sw(u32(s1) + 0x104, u32(v1));
+        a1 = s1;
+        sw(u32(s1) + 0xa0, u32(v0));
+        sw(u32(s1) + 0x98, 0);
+        if(call.guest(0x2ec960,0x4968a8))return;
+    L_4968a8:;
+        v0 = 0x41a00000;
+        a1 = lw(u32(s0) + 0x1d70);
+        fu[12] = u32(v0);
+        s1 = sx32(u32(s0) + 0x508);
+        fu[14] = 0;
+        a0 = s1;
+        v0 = 0x42600000;
+        a2 = 0x17;
+        fu[13] = u32(v0);
+        fu[15] = fu[14];
+        if(call.guest(0x2f06c0,0x4968d4))return;
+    L_4968d4:;
+        if(v0 == 0){
+            v0 = 0;
+            goto L_496c78;
+        }
+        v0 = 0x3f550000;
+        v1 = 0x3f555555;
+        a0 = s0;
+        sw(u32(s1) + 0x10c, u32(v1));
+        v0 = 1;
+        sw(u32(s1) + 0x108, u32(v1));
+        a1 = s1;
+        sw(u32(s1) + 0xa0, u32(v0));
+        if(call.guest(0x2ec960,0x49690c))return;
+    L_49690c:;
+        v0 = 0x42c00000;
+        s1 = sx32(u32(s0) + 0x624);
+        fu[12] = u32(v0);
+        a0 = s1;
+        fu[14] = 0;
+        a1 = 0;
+        v0 = 0x42600000;
+        a2 = 0;
+        fu[13] = u32(v0);
+        a3 = 0;
+        fu[15] = fu[14];
+        t0 = 0;
+        if(call.guest(0x2eef60,0x496940))return;
+    L_496940:;
+        if(v0 == 0){
+            v0 = 0;
+            goto L_496c78;
+        }
+        v0 = 0x3f550000;
+        v1 = 0x3f555555;
+        a0 = s0;
+        sw(u32(s1) + 0x108, u32(v1));
+        v0 = 1;
+        sw(u32(s1) + 0x104, u32(v1));
+        a1 = s1;
+        sw(u32(s1) + 0xa0, u32(v0));
+        sw(u32(s1) + 0x98, 0);
+        if(call.guest(0x2ec960,0x496978))return;
+    L_496978:;
+        s3 = 0x4a0000;
+        s2 = sx32(u32(s0) + 0x73c);
+        s3 = 0x49de28;
+        s1 = 0;
+        for(;;){
+        L_496988:;
+            a1 = lw(u32(s0) + 0x1d70);
+            fu[12] = lwu(u32(s3));
+            v0 = 0x42980000;
+            fu[14] = 0;
+            a0 = s2;
+            fu[13] = u32(v0);
+            a2 = 0x18;
+            fu[15] = fu[14];
+            if(call.guest(0x2f06c0,0x4969ac))return;
+        L_4969ac:;
+            if(v0 == 0){
+                v0 = 0;
+                goto L_496c78;
+            }
+            v0 = 0x3f550000;
+            v1 = 0x3f555555;
+            a0 = s0;
+            sw(u32(s2) + 0x10c, u32(v1));
+            v0 = 1;
+            sw(u32(s2) + 0x108, u32(v1));
+            a1 = s2;
+            sw(u32(s2) + 0xa0, u32(v0));
+            if(call.guest(0x2ec960,0x4969e4))return;
+        L_4969e4:;
+            s1 = sx32(u32(s1) + 1);
+            s2 = sx32(u32(s2) + 0x11c);
+            v0 = s64(s1) < 2ll ? 1u : 0u;
+            s3 = sx32(u32(s3) + 4);
+            if(v0 == 0)break;
+            if(call.checkpoint(32,0x496988)){call.left=true;return;}
+        }
+        s3 = 0x4a0000;
+        s2 = sx32(u32(s0) + 0x974);
+        s3 = 0x49de00;
+        s1 = 0;
+        for(;;){
+        L_496a08:;
+            v0 = 0x429c0000;
+            fu[13] = u32(v0);
+            a2 = lw(u32(s3) + 8);
+            fu[12] = lwu(u32(s3));
+            a0 = s2;
+            v0 = 0x41a00000;
+            a1 = 0;
+            fu[14] = lwu(u32(s3) + 4);
+            a3 = 0;
+            fu[15] = u32(v0);
+            t0 = 0;
+            if(call.guest(0x2eef60,0x496a38))return;
+        L_496a38:;
+            if(v0 == 0){
+                v0 = 0;
+                goto L_496c78;
+            }
+            v0 = 0x3f550000;
+            v1 = 0x3f555555;
+            a0 = s0;
+            sw(u32(s2) + 0x108, u32(v1));
+            v0 = 1;
+            sw(u32(s2) + 0x104, u32(v1));
+            a1 = s2;
+            sw(u32(s2) + 0xa0, u32(v0));
+            if(call.guest(0x2ec960,0x496a6c))return;
+        L_496a6c:;
+            s1 = sx32(u32(s1) + 1);
+            s2 = sx32(u32(s2) + 0x118);
+            v0 = s64(s1) < 3ll ? 1u : 0u;
+            s3 = sx32(u32(s3) + 0xc);
+            if(v0 == 0)break;
+            if(call.checkpoint(32,0x496a08)){call.left=true;return;}
+        }
+        v0 = 0x42c00000;
+        s1 = sx32(u32(s0) + 0xcbc);
+        fu[12] = u32(v0);
+        a0 = s1;
+        fu[15] = 0;
+        a1 = 0;
+        v0 = 0x41000000;
+        fu[13] = u32(v0);
+        v0 = 0x43820000;
+        fu[14] = u32(v0);
+        a2 = 0;
+        if(call.guest(0x2f06c0,0x496ab0))return;
+    L_496ab0:;
+        if(v0 == 0){
+            v0 = 0;
+            goto L_496c78;
+        }
+        v1 = 1;
+        v0 = 0x3f550000;
+        sb(u32(s1) + 0x11a, u32(v1));
+        v0 = 0x3f555555;
+        a0 = s0;
+        sw(u32(s1) + 0x10c, u32(v0));
+        a1 = s1;
+        sw(u32(s1) + 0x108, u32(v0));
+        sw(u32(s1) + 0xa0, u32(v1));
+        sw(u32(s1) + 0x98, u32(v1));
+        if(call.guest(0x2ec960,0x496aec))return;
+    L_496aec:;
+        v0 = 0x42c00000;
+        s1 = sx32(u32(s0) + 0xdd8);
+        fu[12] = u32(v0);
+        a1 = lw(u32(s0) + 0x1d70);
+        fu[13] = 0;
+        a0 = s1;
+        v0 = 0x43820000;
+        fu[14] = u32(v0);
+        v0 = 0x42d80000;
+        fu[15] = u32(v0);
+        a2 = 0x1a;
+        if(call.guest(0x2f06c0,0x496b1c))return;
+    L_496b1c:;
+        if(v0 == 0){
+            v0 = 0;
+            goto L_496c78;
+        }
+        v0 = 0x3f550000;
+        v1 = 0x3f555555;
+        a0 = s0;
+        sw(u32(s1) + 0x10c, u32(v1));
+        v0 = 1;
+        sw(u32(s1) + 0x108, u32(v1));
+        a1 = s1;
+        sw(u32(s1) + 0xa0, u32(v0));
+        sw(u32(s1) + 0x98, u32(v0));
+        sw(u32(s1) + 0x9c, u32(v0));
+        if(call.guest(0x2ec960,0x496b5c))return;
+    L_496b5c:;
+        v0 = 0x41800000;
+        s1 = sx32(u32(s0) + 0x1b64);
+        fu[12] = u32(v0);
+        a0 = s1;
+        a1 = 0x24;
+        a2 = 0;
+        v0 = 0x42000000;
+        a3 = 0;
+        fu[13] = u32(v0);
+        t0 = 0;
+        t1 = 0;
+        if(call.guest(0x2eac20,0x496b8c))return;
+    L_496b8c:;
+        if(v0 == 0){
+            v0 = 0;
+            goto L_496c78;
+        }
+        v0 = 0x3f200000;
+        sw(u32(s1) + 0x80, u32(v0));
+        a0 = s0;
+        sw(u32(s1) + 0x7c, u32(v0));
+        a1 = s1;
+        if(call.guest(0x2ec960,0x496bb8))return;
+    L_496bb8:;
+        v0 = 0x42200000;
+        s1 = sx32(u32(s0) + 0x1c34);
+        fu[12] = u32(v0);
+        a0 = s1;
+        fu[14] = 0;
+        a1 = 0x32;
+        v0 = 0x42000000;
+        a2 = 0;
+        fu[13] = u32(v0);
+        a3 = 0;
+        fu[15] = fu[14];
+        t0 = 0;
+        if(call.guest(0x2eef60,0x496bec))return;
+    L_496bec:;
+        if(v0 == 0){
+            v0 = 0;
+            goto L_496c78;
+        }
+        v1 = 0x3f550000;
+        sw(u32(s1) + 0x98, 0);
+        v1 = 0x3f555555;
+        v0 = 0x280000;
+        sw(u32(s1) + 0x108, u32(v1));
+        v0 = 0x286880;
+        sw(u32(s1) + 0x104, u32(v1));
+        a0 = s0;
+        a1 = s1;
+        sw(u32(s1) + 0x94, u32(v0));
+        if(call.guest(0x2ec960,0x496c2c))return;
+    L_496c2c:;
+        s1 = sx32(u32(s0) + 0x280);
+        a1 = 1;
+        a0 = s1;
+        if(call.guest(0x2ef790,0x496c3c))return;
+    L_496c3c:;
+        if(v0 == 0){
+            v0 = 0;
+            goto L_496c78;
+        }
+        a1 = s1;
+        a0 = s0;
+        if(call.guest(0x2ec960,0x496c5c))return;
+    L_496c5c:;
+        sw(u32(s0) + 0x1d4c, 0);
+        v0 = 1;
+        sw(u32(s0) + 0x1d50, 0);
+        sw(u32(s0) + 0x1d54, 0);
+        sw(u32(s0) + 0x1d68, 0);
+        sw(u32(s0) + 0x1d6c, 0);
+    }
+L_496c78:;
+    ra = ld(u32(sp) + 0x60);
+    call.load128(u32(sp) + 0x50, 20);
+    fu[20] = lwu(u32(sp));
+    call.load128(u32(sp) + 0x40, 19);
+    call.load128(u32(sp) + 0x30, 18);
+    call.load128(u32(sp) + 0x20, 17);
+    call.load128(u32(sp) + 0x10, 16);
+    sp = sx32(u32(sp) + 0x70);
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_499150[]={
+    {0x499198,0x137460},
+    {0x4991a4,0x100ab0},
+    {0x4991f0,0x49d180},
+    {0x4991f8,0x478900},
+    {0x499210,0x4992a0},
+    {0x499224,0x49d090,true},
+    {0x499234,0x120540},
+    {0x499260,0x120420},
+};
+}
+// mod016::fn_499150 (mod016 499150): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x499150,"mod016::fn_499150",0x27bdffd0u,kSites_499150)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x499150:break;
+    case 0x499198:goto L_499198;
+    case 0x4991a4:goto L_4991a4;
+    case 0x4991f0:goto L_4991f0;
+    case 0x4991f8:goto L_4991f8;
+    case 0x499210:goto L_499210;
+    case 0x499224:goto L_499224;
+    case 0x499234:goto L_499234;
+    case 0x499260:goto L_499260;
+    default:std::abort();
+    }
+    sp = sx32(u32(sp) - 0x30);
+    v1 = 2;
+    sd(u32(sp) + 0x20, ra);
+    call.save128(u32(sp) + 0x10, 17);
+    call.save128(u32(sp), 16);
+    s0 = a0;
+    a0 = lw(u32(a0) + 0xd4);
+    {const bool c=a0 == v1; v1 = 1; if(c){goto L_499250;}}
+    if(a0 != v1){
+        if(a0 != 0){
+            goto L_499280;
+        }
+        a0 = 0;
+        if(call.guest(0x137460,0x499198))return;   // the data cache's flush
+    L_499198:;
+        a0 = 0x78;
+        a1 = 0;
+        if(call.guest(0x100ab0,0x4991a4))return;   // operator new
+    L_4991a4:;
+        a0 = 0x170000;
+        if(v0 != 0){
+            v1 = 0x170000;
+            a0 = 0x16aef0;
+            v1 = 0x16af30;
+            sw(u32(v0), u32(a0));
+            sw(u32(v0), u32(v1));
+            sw(u32(v0) + 0x24, 0);
+            sw(u32(v0) + 0x20, 0);
+            sw(u32(v0) + 0x30, 0);
+            sw(u32(v0) + 0x34, 0);
+            sw(u32(v0) + 0x38, 0);
+            sw(u32(v0) + 0x3c, 0);
+            sw(u32(v0) + 0x40, 0);
+            sw(u32(v0) + 0x2c, 0);
+        }
+        sw(u32(s0) + 0x44, u32(v0));
+        a0 = lw(u32(s0) + 0x44);
+        a1 = s0;
+        if(call.guest(0x49d180,0x4991f0))return;
+    L_4991f0:;
+        a0 = s0;
+        if(call.guest(0x478900,0x4991f8))return;
+    L_4991f8:;
+        v0 = lw(u32(s0) + 0xd4);
+        v0 = sx32(u32(v0) + 1);
+        sw(u32(s0) + 0xd4, u32(v0));
+    }
+    a0 = lw(u32(s0) + 0x44);
+    if(call.guest(0x4992a0,0x499210))return;
+L_499210:;
+    s1 = v0;
+    if(s1 == 0) goto L_499280;
+    a0 = lw(u32(s0) + 0x44);
+    if(call.direct(0x49d090,0x499224))return;
+L_499224:;
+    at = 0x360000;
+    a0 = lw(0x35dda8);
+    a1 = lw(u32(s0) + 0x44);
+    if(call.guest(0x120540,0x499234))return;
+L_499234:;
+    v1 = s1 ^ 2;
+    v1 = v1 < 1 ? 1 : 0;
+    sb(u32(s0) + 0x174, u32(v1));
+    v1 = lw(u32(s0) + 0xd4);
+    v1 = sx32(u32(v1) + 1);
+    sw(u32(s0) + 0xd4, u32(v1));
+    goto L_499280;
+L_499250:;
+    at = 0x360000;
+    a1 = lw(u32(s0) + 0x44);
+    a0 = lw(0x35dda8);
+    if(call.guest(0x120420,0x499260))return;
+L_499260:;
+    if(v0 == 0){
+        sw(u32(s0) + 0x44, 0);
+        a0 = -2;
+        a1 = lbu(u32(s0) + 0x174);
+        v1 = -3;
+        if (a1 == 0) a0 = v1;
+        sw(u32(s0) + 0xd0, u32(a0));
+    }
+L_499280:;
+    ra = ld(u32(sp) + 0x20);
+    call.load128(u32(sp) + 0x10, 17);
+    call.load128(u32(sp), 16);
+    sp = sx32(u32(sp) + 0x30);
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_49c520[]={
+    {0x49c590,0x4600c0},
+    {0x49c5c8,0},
+    {0x49c5e0,0},
+};
+}
+// mod016::fn_49c520 (mod016 49c520): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x49c520,"mod016::fn_49c520",0x27bdffc0u,kSites_49c520)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x49c520:break;
+    case 0x49c590:goto L_49c590;
+    case 0x49c5c8:goto L_49c5c8;
+    case 0x49c5e0:goto L_49c5e0;
+    default:std::abort();
+    }
+    sp = sx32(u32(sp) - 0x40);
+    v1 = 1;
+    sd(u32(sp) + 0x30, ra);
+    call.save128(u32(sp) + 0x20, 18);
+    call.save128(u32(sp) + 0x10, 17);
+    call.save128(u32(sp), 16);
+    s0 = a0;
+    a0 = lw(u32(a0) + 0x50);
+    if(a0 != v1){
+        if(a0 != 0){
+            goto L_49c5f8;
+        }
+        v0 = lw(u32(s0) + 0x34);
+        a0 = -2;
+        v1 = -4;
+        a1 = 0;
+        sw(u32(v0) + 0x1d68, u32(a0));
+        v0 = lw(u32(s0) + 0x38);
+        sw(u32(v0) + 0x1d68, u32(a0));
+        v0 = lw(u32(s0) + 0x3c);
+        sw(u32(v0) + 0x1d68, u32(a0));
+        v0 = lw(u32(s0) + 0x10);
+        sw(u32(v0) + 0x270, u32(v1));
+        a0 = lw(u32(s0) + 0xc);
+        a2 = 0;
+        if(call.guest(0x4600c0,0x49c590))return;
+    L_49c590:;
+        v1 = lw(u32(s0) + 0x50);
+        v1 = sx32(u32(v1) + 1);
+        sw(u32(s0) + 0x50, u32(v1));
+    }else{
+        v1 = lw(u32(s0) + 0x34);
+        v1 = lw(u32(v1) + 0x1d68);
+        if(v1 != 0) goto L_49c5f8;
+        v1 = lw(u32(s0) + 0x10);
+        v1 = lw(u32(v1) + 0x270);
+        s2 = 0;
+        if(v1 != 0) goto L_49c5f8;
+        s1 = s0;
+        for(;;){
+        L_49c5c8:;
+            v0 = lw(u32(s1) + 0x34);
+            sb(u32(v0) + 0xcb, 0);
+            t9 = lw(u32(v0) + 0x20);
+            t9 = lw(u32(t9) + 0x10);
+            a0 = sx32(u32(v0) + 0x20);
+            if(call.guest(u32(t9),0x49c5e0))return;
+        L_49c5e0:;
+            s2 = sx32(u32(s2) + 1);
+            sw(u32(s1) + 0x34, 0);
+            v1 = s64(s2) < 4ll ? 1u : 0u;
+            s1 = sx32(u32(s1) + 4);
+            if(v1 == 0)break;
+            if(call.checkpoint(32,0x49c5c8)){call.left=true;return;}
+        }
+        sw(u32(s0) + 0x4c, 0);
+    }
+L_49c5f8:;
+    ra = ld(u32(sp) + 0x30);
+    call.load128(u32(sp) + 0x20, 18);
+    call.load128(u32(sp) + 0x10, 17);
+    call.load128(u32(sp), 16);
+    sp = sx32(u32(sp) + 0x40);
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_49d180[]={
+    {0x49d1ec,0x478940},
+    {0x49d1f8,0x2f2800},
+    {0x49d204,0x100cb0},
+    {0x49d214,0x118520},
+    {0x49d220,0x137460},
+    {0x49d228,0x10d0f0},
+    {0x49d230,0x1010c0},
+    {0x49d244,0x102650},
+    {0x49d25c,0x100ab0},
+    {0x49d270,0x498f90,true},
+    {0x49d284,0x498e10,true},
+    {0x49d2a0,0},
+    {0x49d2a8,0x498d70,true},
+};
+}
+// mod016::fn_49d180 (mod016 49d180): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x49d180,"mod016::fn_49d180",0x27bdffc0u,kSites_49d180)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x49d180:break;
+    case 0x49d1ec:goto L_49d1ec;
+    case 0x49d1f8:goto L_49d1f8;
+    case 0x49d204:goto L_49d204;
+    case 0x49d214:goto L_49d214;
+    case 0x49d220:goto L_49d220;
+    case 0x49d228:goto L_49d228;
+    case 0x49d230:goto L_49d230;
+    case 0x49d244:goto L_49d244;
+    case 0x49d25c:goto L_49d25c;
+    case 0x49d270:goto L_49d270;
+    case 0x49d284:goto L_49d284;
+    case 0x49d2a0:goto L_49d2a0;
+    case 0x49d2a8:goto L_49d2a8;
+    default:std::abort();
+    }
+    sp = sx32(u32(sp) - 0x40);
+    sd(u32(sp) + 0x30, ra);
+    call.save128(u32(sp) + 0x20, 18);
+    call.save128(u32(sp) + 0x10, 17);
+    call.save128(u32(sp), 16);
+    sw(u32(a0) + 4, u32(a1));
+    s0 = a0;
+    v0 = lw(u32(a0) + 4);
+    v0 = lw(u32(v0) + 0x4c);
+    sw(u32(a0) + 8, u32(v0));
+    v0 = lw(u32(a0) + 4);
+    v0 = lw(u32(v0) + 0x58);
+    sw(u32(a0) + 0xc, u32(v0));
+    v0 = lw(u32(a0) + 4);
+    v0 = lw(u32(v0) + 0x5c);
+    sw(u32(a0) + 0x10, u32(v0));
+    v0 = lw(u32(a0) + 4);
+    v0 = lw(u32(v0) + 0x60);
+    sw(u32(a0) + 0x14, u32(v0));
+    v0 = lw(u32(a0) + 4);
+    v0 = lw(u32(v0) + 0x88);
+    sw(u32(a0) + 0x18, u32(v0));
+    v0 = lw(u32(a0) + 4);
+    v0 = lw(u32(v0) + 0x8c);
+    sw(u32(a0) + 0x1c, u32(v0));
+    a0 = lw(u32(a0) + 4);
+    if(call.guest(0x478940,0x49d1ec))return;
+L_49d1ec:;
+    a0 = v0;
+    a1 = 3;
+    if(call.guest(0x2f2800,0x49d1f8))return;
+L_49d1f8:;
+    s1 = lw(u32(v0) + 0x18);
+    s2 = sx32(u32(v0) + 0x10);
+    if(call.guest(0x100cb0,0x49d204))return;   // the default heap
+L_49d204:;
+    a1 = s1;
+    a0 = v0;
+    a2 = 0x80;
+    if(call.guest(0x118520,0x49d214))return;   // the file found by name
+L_49d214:;
+    s1 = v0;
+    a0 = 0;
+    if(call.guest(0x137460,0x49d220))return;   // the data cache's flush
+L_49d220:;
+    if(call.guest(0x10d0f0,0x49d228))return;   // GameData::instance
+L_49d228:;
+    a0 = v0;
+    if(call.guest(0x1010c0,0x49d230))return;
+L_49d230:;
+    a0 = v0;
+    a1 = s2;
+    a2 = s1;
+    a3 = 0;
+    if(call.guest(0x102650,0x49d244))return;
+L_49d244:;
+    sw(u32(s0) + 0x24, u32(s1));
+    a0 = 0x4c4;
+    v0 = lw(u32(s2) + 8);
+    a1 = 0;
+    sw(u32(s0) + 0x28, u32(v0));
+    if(call.guest(0x100ab0,0x49d25c))return;   // operator new
+L_49d25c:;
+    s1 = v0;
+    a0 = s1;
+    if(s1 != 0){
+        if(call.direct(0x498f90,0x49d270))return;
+    L_49d270:;
+        s1 = v0;
+    }
+    a0 = s1;
+    sw(u32(s0) + 0x20, u32(s1));
+    if(call.direct(0x498e10,0x49d284))return;
+L_49d284:;
+    at = 0x360000;
+    a1 = s1;
+    a0 = lw(0x35dde8);   // the scene table
+    t9 = lw(u32(a0) + 0x10);
+    t9 = lw(u32(t9) + 0x24);
+    a2 = -1;
+    if(call.guest(u32(t9),0x49d2a0))return;
+L_49d2a0:;
+    a0 = s1;
+    if(call.direct(0x498d70,0x49d2a8))return;
+L_49d2a8:;
+    sw(u32(s0) + 0x44, 0);
+    a1 = 1;
+    sw(u32(s0) + 0x4c, 0);
+    v1 = 3;
+    sw(u32(s0) + 0x58, 0);
+    sw(u32(s0) + 0x54, 0);
+    sw(u32(s0) + 0x60, u32(a1));
+    a0 = lw(u32(s0) + 4);
+    a0 = lw(u32(a0) + 0xcc);
+    sw(u32(s0) + 0x68, u32(a0));
+    sw(u32(s0) + 0x70, 0);
+    a0 = lw(u32(s0) + 4);
+    a0 = lw(u32(a0) + 0xa0);
+    {const bool c=a0 == v1; v1 = 2;
+        if(!c){
+            if(a0 == v1) goto L_49d2f8;
+            goto L_49d300;
+        }
+    }
+L_49d2f8:;
+    v1 = 0;
+    goto L_49d308;
+L_49d300:;
+    v1 = 1;
+L_49d308:;
+    sb(u32(s0) + 0x74, u32(v1));
+    sb(u32(s0) + 0x75, 0);
+    ra = ld(u32(sp) + 0x30);
+    call.load128(u32(sp) + 0x20, 18);
+    call.load128(u32(sp) + 0x10, 17);
+    call.load128(u32(sp), 16);
+    sp = sx32(u32(sp) + 0x40);
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_495580[]={
+    {0x4955c8,0x137460},
+    {0x4955d4,0x100ab0},
+    {0x495648,0x478900},
+    {0x495660,0x495760},
+    {0x49568c,0},
+    {0x4956a0,0x120540},
+    {0x4956d0,0x120420},
+};
+}
+// mod017::fn_495580 (mod017 495580): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x495580,"mod017::fn_495580",0x27bdffc0u,kSites_495580)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x495580:break;
+    case 0x4955c8:goto L_4955c8;
+    case 0x4955d4:goto L_4955d4;
+    case 0x495648:goto L_495648;
+    case 0x495660:goto L_495660;
+    case 0x49568c:goto L_49568c;
+    case 0x4956a0:goto L_4956a0;
+    case 0x4956d0:goto L_4956d0;
+    default:std::abort();
+    }
+    sp = sx32(u32(sp) - 0x40);
+    v1 = 2;
+    sd(u32(sp) + 0x30, ra);
+    call.save128(u32(sp) + 0x20, 18);
+    call.save128(u32(sp) + 0x10, 17);
+    call.save128(u32(sp), 16);
+    s0 = a0;
+    a0 = lw(u32(a0) + 0xd4);
+    {const bool c=a0 == v1; v1 = 1; if(c){goto L_4956c0;}}
+    if(a0 != v1){
+        if(a0 != 0){
+            goto L_4956f0;
+        }
+        a0 = 0;
+        if(call.guest(0x137460,0x4955c8))return;   // the data cache's flush
+    L_4955c8:;
+        a0 = 0x6c;
+        a1 = 0;
+        if(call.guest(0x100ab0,0x4955d4))return;   // operator new
+    L_4955d4:;
+        a0 = 0x170000;
+        if(v0 != 0){
+            v1 = 0x170000;
+            a0 = 0x16af60;
+            v1 = 0x16af50;
+            sw(u32(v0), u32(a0));
+            sw(u32(v0), u32(v1));
+            sw(u32(v0) + 0x18, 0);
+        }
+        sw(u32(s0) + 0x40, u32(v0));
+        a1 = lw(u32(s0) + 0x40);
+        v0 = 1;
+        a0 = s0;
+        sw(u32(a1) + 4, u32(s0));
+        v1 = lw(u32(a1) + 4);
+        v1 = lw(u32(v1) + 0x4c);
+        sw(u32(a1) + 8, u32(v1));
+        v1 = lw(u32(a1) + 4);
+        v1 = lw(u32(v1) + 0x60);
+        sw(u32(a1) + 0xc, u32(v1));
+        v1 = lw(u32(a1) + 4);
+        v1 = lw(u32(v1) + 0x88);
+        sw(u32(a1) + 0x10, u32(v1));
+        v1 = lw(u32(a1) + 4);
+        v1 = lw(u32(v1) + 0x8c);
+        sw(u32(a1) + 0x14, u32(v1));
+        sw(u32(a1) + 0x1c, u32(v0));
+        sw(u32(a1) + 0x68, 0);
+        if(call.guest(0x478900,0x495648))return;
+    L_495648:;
+        v0 = lw(u32(s0) + 0xd4);
+        v0 = sx32(u32(v0) + 1);
+        sw(u32(s0) + 0xd4, u32(v0));
+    }
+    a0 = lw(u32(s0) + 0x40);
+    if(call.guest(0x495760,0x495660))return;
+L_495660:;
+    s2 = v0;
+    if(s2 == 0) goto L_4956f0;
+    s1 = lw(u32(s0) + 0x40);
+    v0 = lw(u32(s1) + 0x18);
+    if(v0 != 0){
+        t9 = lw(u32(v0) + 0x20);
+        t9 = lw(u32(t9) + 0x10);
+        a0 = sx32(u32(v0) + 0x20);
+        if(call.guest(u32(t9),0x49568c))return;
+    L_49568c:;
+        sw(u32(s1) + 0x18, 0);
+    }
+    at = 0x360000;
+    a1 = lw(u32(s0) + 0x40);
+    a0 = lw(0x35dda8);
+    if(call.guest(0x120540,0x4956a0))return;
+L_4956a0:;
+    v1 = s2 ^ 2;
+    v1 = v1 < 1 ? 1 : 0;
+    sb(u32(s0) + 0x174, u32(v1));
+    v1 = lw(u32(s0) + 0xd4);
+    v1 = sx32(u32(v1) + 1);
+    sw(u32(s0) + 0xd4, u32(v1));
+    goto L_4956f0;
+L_4956c0:;
+    at = 0x360000;
+    a1 = lw(u32(s0) + 0x40);
+    a0 = lw(0x35dda8);
+    if(call.guest(0x120420,0x4956d0))return;
+L_4956d0:;
+    if(v0 == 0){
+        sw(u32(s0) + 0x40, 0);
+        a0 = -2;
+        a1 = lbu(u32(s0) + 0x174);
+        v1 = -3;
+        if (a1 == 0) a0 = v1;
+        sw(u32(s0) + 0xd0, u32(a0));
+    }
+L_4956f0:;
+    ra = ld(u32(sp) + 0x30);
+    call.load128(u32(sp) + 0x20, 18);
+    call.load128(u32(sp) + 0x10, 17);
+    call.load128(u32(sp), 16);
+    sp = sx32(u32(sp) + 0x40);
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_495760[]={
+    {0x495838,0},
+    {0x495930,0},
+    {0x495a9c,0x496920},
+    {0x495aa8,0x100ab0},
+    {0x495abc,0x499b80,true},
+    {0x495ad0,0x4995b0},
+    {0x495af0,0x2f1b30},
+    {0x495af8,0x137460},
+    {0x495b50,0x477470},
+    {0x495b60,0x477460},
+    {0x495c10,0x477470},
+    {0x495c28,0x4774e0},
+    {0x495c34,0x497140,true},
+    {0x495c90,0x4774e0},
+    {0x495d1c,0x477470},
+    {0x495d2c,0x477460},
+    {0x495d34,0x477310},
+    {0x495da0,0x477470},
+    {0x495db0,0x477460},
+    {0x495e68,0x4774e0},
+    {0x495e78,0x477470},
+    {0x495f30,0x4774e0},
+    {0x495fe8,0x477470},
+    {0x495ff8,0x477460},
+    {0x496058,0x496540,true},
+    {0x4961b4,0x2c0110},
+    {0x4961c8,0x496470,true},
+    {0x4961d4,0x497140,true},
+    {0x496228,0x477470},
+    {0x496238,0x477460},
+    {0x496298,0x496a80,true},
+    {0x496310,0x10d0f0},
+    {0x496318,0x101080},
+    {0x496324,0x10d100},
+    {0x4963d8,0x2c0110},
+    {0x4963e8,0x4969e0,true},
+    {0x4963f4,0x497140,true},
+    {0x496428,0x478b50},
+    {0x496440,0x478b20},
+};
+}
+// mod017::fn_495760 (mod017 495760): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x495760,"mod017::fn_495760",0x27bdffb0u,kSites_495760)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x495760:break;
+    case 0x495838:goto L_495838;
+    case 0x495930:goto L_495930;
+    case 0x495a9c:goto L_495a9c;
+    case 0x495aa8:goto L_495aa8;
+    case 0x495abc:goto L_495abc;
+    case 0x495ad0:goto L_495ad0;
+    case 0x495af0:goto L_495af0;
+    case 0x495af8:goto L_495af8;
+    case 0x495b50:goto L_495b50;
+    case 0x495b60:goto L_495b60;
+    case 0x495c10:goto L_495c10;
+    case 0x495c28:goto L_495c28;
+    case 0x495c34:goto L_495c34;
+    case 0x495c90:goto L_495c90;
+    case 0x495d1c:goto L_495d1c;
+    case 0x495d2c:goto L_495d2c;
+    case 0x495d34:goto L_495d34;
+    case 0x495da0:goto L_495da0;
+    case 0x495db0:goto L_495db0;
+    case 0x495e68:goto L_495e68;
+    case 0x495e78:goto L_495e78;
+    case 0x495f30:goto L_495f30;
+    case 0x495fe8:goto L_495fe8;
+    case 0x495ff8:goto L_495ff8;
+    case 0x496058:goto L_496058;
+    case 0x4961b4:goto L_4961b4;
+    case 0x4961c8:goto L_4961c8;
+    case 0x4961d4:goto L_4961d4;
+    case 0x496228:goto L_496228;
+    case 0x496238:goto L_496238;
+    case 0x496298:goto L_496298;
+    case 0x496310:goto L_496310;
+    case 0x496318:goto L_496318;
+    case 0x496324:goto L_496324;
+    case 0x4963d8:goto L_4963d8;
+    case 0x4963e8:goto L_4963e8;
+    case 0x4963f4:goto L_4963f4;
+    case 0x496428:goto L_496428;
+    case 0x496440:goto L_496440;
+    default:std::abort();
+    }
+    sp = sx32(u32(sp) - 0x50);
+    sd(u32(sp) + 0x40, ra);
+    call.save128(u32(sp) + 0x30, 19);
+    call.save128(u32(sp) + 0x20, 18);
+    call.save128(u32(sp) + 0x10, 17);
+    call.save128(u32(sp), 16);
+    s1 = a0;
+    v0 = lw(u32(a0) + 0x68);
+    at = v0 < 0xe ? 1 : 0;
+    s0 = 0;
+    if(at != 0){
+        v1 = 0x4a0000;
+        v0 = sx32(u32(v0) << 2);
+        v1 = 0x49bf80;
+        v0 = sx32(u32(v0) + u32(v1));
+        v0 = lw(u32(v0));
+        { const uint32_t target = u32(v0); switch (target) { case 0x4957a8: goto L_4957a8; case 0x495b08: goto L_495b08; case 0x495b70: goto L_495b70; case 0x495d68: goto L_495d68; case 0x495dc0: goto L_495dc0; case 0x495f68: goto L_495f68; case 0x495f90: goto L_495f90; case 0x495fa8: goto L_495fa8; case 0x496008: goto L_496008; case 0x4961e8: goto L_4961e8; case 0x496248: goto L_496248; case 0x496408: goto L_496408; case 0x496420: goto L_496420; case 0x496438: goto L_496438; default: break; } bozo_call_indirect(rdram, ctx, rt, target); return; }
+    L_4957a8:;
+        at = 0x360000;
+        v0 = lw(0x35e170);   // the display record
+        a1 = lw(u32(v0) + 0x814);
+        v1 = lbu(u32(a1) + 3);
+        t0 = sx32(u32(a1) + 0x24);
+        v0 = sx32(u32(a1) + 0xd6);
+        a3 = sx32(u32(v0) - u32(t0));
+        at = 0ll < s64(a3) ? 1u : 0u;
+        v0 = v1 << 61;
+        v0 = v0 >> 62;
+        sw(u32(s1) + 0x24, u32(v0));
+        v0 = lbu(u32(a1) + 8);
+        v0 = v0 << 59;
+        v0 = v0 >> 63;
+        v0 = 0 < v0 ? 1 : 0;
+        sb(u32(s1) + 0x28, u32(v0));
+        v0 = lbu(u32(a1) + 8);
+        v0 = v0 << 58;
+        v0 = v0 >> 63;
+        v0 = 0 < v0 ? 1 : 0;
+        sb(u32(s1) + 0x29, u32(v0));
+        v0 = lbu(u32(a1) + 0xe8);
+        v0 = v0 & 1;
+        v0 = 0 < v0 ? 1 : 0;
+        sb(u32(s1) + 0x2a, u32(v0));
+        t3 = lw(u32(a1) + 4);
+        a2 = 0;
+        if(at != 0){
+            at = s64(a3) < 9ll ? 1u : 0u;
+            a0 = sx32(u32(a3) - 8);
+            if(at == 0){
+                v1 = 0x30000;
+                v0 = 0x260000;
+                v1 = 0x343fd;
+                v0 = 0x269ec3;
+                for(;;){
+                L_495838:;
+                    t4 = lbu(u32(t0));
+                    t3 = bozo::mult(ctx->hi, ctx->lo, u32(t3), u32(v1));
+                    t2 = lbu(u32(t0) + 1);
+                    a2 = sx32(u32(a2) + 8);
+                    t1 = s64(a2) < s64(a0) ? 1u : 0u;
+                    t3 = sx32(u32(t3) + u32(v0));
+                    t4 = sx32(u32(t4) << 8);
+                    t3 = sx32(u32(t3) >> 1);
+                    t3 = sx32(u32(t4) + u32(t3));
+                    t5 = sx32(u32(t2) << 8);
+                    t4 = bozo::mult(ctx->hi, ctx->lo, u32(t3), u32(v1));
+                    t0 = sx32(u32(t0) + 2);
+                    t2 = lbu(u32(t0) + 1);
+                    t4 = sx32(u32(t4) + u32(v0));
+                    t3 = lbu(u32(t0));
+                    t4 = sx32(u32(t4) >> 1);
+                    t4 = sx32(u32(t5) + u32(t4));
+                    t4 = bozo::mult(ctx->hi, ctx->lo, u32(t4), u32(v1));
+                    t6 = sx32(u32(t2) << 8);
+                    t0 = sx32(u32(t0) + 2);
+                    t5 = sx32(u32(t3) << 8);
+                    t4 = sx32(u32(t4) + u32(v0));
+                    t3 = lbu(u32(t0));
+                    t2 = lbu(u32(t0) + 1);
+                    t4 = sx32(u32(t4) >> 1);
+                    t4 = sx32(u32(t5) + u32(t4));
+                    t4 = bozo::mult(ctx->hi, ctx->lo, u32(t4), u32(v1));
+                    t7 = sx32(u32(t3) << 8);
+                    t0 = sx32(u32(t0) + 2);
+                    t4 = sx32(u32(t4) + u32(v0));
+                    t5 = sx32(u32(t2) << 8);
+                    t4 = sx32(u32(t4) >> 1);
+                    t4 = sx32(u32(t6) + u32(t4));
+                    t3 = lbu(u32(t0));
+                    t2 = lbu(u32(t0) + 1);
+                    t6 = bozo::mult(ctx->hi, ctx->lo, u32(t4), u32(v1));
+                    t4 = sx32(u32(t3) << 8);
+                    t3 = sx32(u32(t2) << 8);
+                    t0 = sx32(u32(t0) + 2);
+                    t2 = sx32(u32(t6) + u32(v0));
+                    t2 = sx32(u32(t2) >> 1);
+                    t2 = sx32(u32(t7) + u32(t2));
+                    t2 = bozo::mult(ctx->hi, ctx->lo, u32(t2), u32(v1));
+                    t2 = sx32(u32(t2) + u32(v0));
+                    t2 = sx32(u32(t2) >> 1);
+                    t2 = sx32(u32(t5) + u32(t2));
+                    t2 = bozo::mult(ctx->hi, ctx->lo, u32(t2), u32(v1));
+                    t2 = sx32(u32(t2) + u32(v0));
+                    t2 = sx32(u32(t2) >> 1);
+                    t2 = sx32(u32(t4) + u32(t2));
+                    t2 = bozo::mult(ctx->hi, ctx->lo, u32(t2), u32(v1));
+                    t2 = sx32(u32(t2) + u32(v0));
+                    t2 = sx32(u32(t2) >> 1);
+                    t3 = sx32(u32(t3) + u32(t2));
+                    if(t1 == 0)break;
+                    if(call.checkpoint(32,0x495838)){call.left=true;return;}
+                }
+            }
+            at = s64(a2) < s64(a3) ? 1u : 0u;
+            v1 = 0x30000;
+            if(at == 0) goto L_495958;
+            v0 = 0x260000;
+            t1 = 0x343fd;
+            a0 = 0x269ec3;
+            for(;;){
+            L_495930:;
+                t2 = lbu(u32(t0));
+                v1 = bozo::mult(ctx->hi, ctx->lo, u32(t3), u32(t1));
+                a2 = sx32(u32(a2) + 1);
+                v0 = s64(a2) < s64(a3) ? 1u : 0u;
+                v1 = sx32(u32(v1) + u32(a0));
+                t2 = sx32(u32(t2) << 8);
+                v1 = sx32(u32(v1) >> 1);
+                t3 = sx32(u32(t2) + u32(v1));
+                t0 = sx32(u32(t0) + 1);
+                if(v0 == 0)break;
+                if(call.checkpoint(32,0x495930)){call.left=true;return;}
+            }
+        }
+    L_495958:;
+        v0 = lw(u32(a1) + 0x18);
+        {const bool c=t3 == v0; v0 = 0;
+            if(!c){
+                sb(u32(s1) + 0x2b, u32(v0));
+            }else{
+                v0 = lbu(u32(a1) + 0x8b);
+                v0 = v0 << 56;
+                v0 = v0 >> 63;
+                v0 = 0 < v0 ? 1 : 0;
+                sb(u32(s1) + 0x2b, u32(v0));
+            }
+        }
+        at = 0x360000;
+        v1 = lbu(u32(a1) + 0xe9);
+        v0 = 0x459d0000;
+        v0 = 0x459d2800;
+        a0 = s1;
+        fu[1] = u32(v0);
+        v0 = v1 << 56;
+        v0 = v0 >> 63;
+        v0 = 0 < v0 ? 1 : 0;
+        sb(u32(s1) + 0x2c, u32(v0));
+        v0 = lw(0x35e170);   // the display record
+        v0 = lw(u32(v0) + 0x814);
+        v1 = lbu(u32(v0) + 2);
+        v1 = v1 << 59;
+        v1 = v1 >> 62;
+        v1 = v1 & 0xff;
+        sw(u32(s1) + 0x30, u32(v1));
+        v1 = lbu(u32(v0) + 3);
+        v1 = v1 << 56;
+        v1 = v1 >> 63;
+        v1 = 0 < v1 ? 1 : 0;
+        sb(u32(s1) + 0x34, u32(v1));
+        v1 = lbu(u32(v0) + 2);
+        v1 = v1 << 56;
+        v1 = v1 >> 63;
+        v1 = 0 < v1 ? 1 : 0;
+        sb(u32(s1) + 0x35, u32(v1));
+        v1 = lbu(u32(v0) + 3);
+        v1 = v1 << 59;
+        v1 = v1 >> 63;
+        v1 = 0 < v1 ? 1 : 0;
+        sb(u32(s1) + 0x36, u32(v1));
+        v1 = lbu(u32(v0) + 3);
+        v1 = v1 << 57;
+        v1 = v1 >> 62;
+        v1 = v1 & 0xff;
+        sw(u32(s1) + 0x38, u32(v1));
+        v1 = lh(u32(v0) + 0x1c);
+        v1 = v1 ^ 0x55b9;
+        fu[0] = u32(v1);
+        fu[0] = bozo::ps2f::fromInt(fu[0]);
+        fu[0] = bozo::fdiv(ctx, fu[0], fu[1]);
+        sw(u32(s1) + 0x3c, fu[0]);
+        v1 = lh(u32(v0) + 0x1e);
+        v1 = v1 ^ 0x55b9;
+        v1 = sx32(u32(v1) - 5);
+        fu[0] = u32(v1);
+        fu[0] = bozo::ps2f::fromInt(fu[0]);
+        fu[0] = bozo::fdiv(ctx, fu[0], fu[1]);
+        sw(u32(s1) + 0x40, fu[0]);
+        v1 = lh(u32(v0) + 0x20);
+        v1 = v1 ^ 0x55b9;
+        v1 = sx32(u32(v1) - 0xa);
+        fu[0] = u32(v1);
+        fu[0] = bozo::ps2f::fromInt(fu[0]);
+        fu[0] = bozo::fdiv(ctx, fu[0], fu[1]);
+        sw(u32(s1) + 0x44, fu[0]);
+        v0 = lh(u32(v0) + 0x22);
+        v0 = v0 ^ 0x55b9;
+        v0 = sx32(u32(v0) - 0xf);
+        fu[0] = u32(v0);
+        fu[0] = bozo::ps2f::fromInt(fu[0]);
+        fu[0] = bozo::fdiv(ctx, fu[0], fu[1]);
+        sw(u32(s1) + 0x48, fu[0]);
+        if(call.guest(0x496920,0x495a9c))return;
+    L_495a9c:;
+        a0 = 0x2990;
+        a1 = 0;
+        if(call.guest(0x100ab0,0x495aa8))return;   // operator new
+    L_495aa8:;
+        s2 = v0;
+        a0 = s2;
+        if(s2 != 0){
+            if(call.direct(0x499b80,0x495abc))return;
+        L_495abc:;
+            s2 = v0;
+        }
+        a0 = s2;
+        a1 = s1;
+        sw(u32(s1) + 0x18, u32(s2));
+        if(call.guest(0x4995b0,0x495ad0))return;
+    L_495ad0:;
+        if(s2 != 0){
+            s2 = sx32(u32(s2) + 0x20);
+        }
+        at = 0x360000;
+        a0 = lw(0x35e170);   // the display record
+        a1 = s2;
+        if(call.guest(0x2f1b30,0x495af0))return;
+    L_495af0:;
+        a0 = 0;
+        if(call.guest(0x137460,0x495af8))return;   // the data cache's flush
+    L_495af8:;
+        v0 = lw(u32(s1) + 0x68);
+        v0 = sx32(u32(v0) + 1);
+        sw(u32(s1) + 0x68, u32(v0));
+        goto L_496450;
+    L_495b08:;
+        a0 = lw(u32(s1) + 0xc);
+        v0 = lw(u32(a0) + 0x2090);
+        if(v0 != 0) goto L_496450;
+        v0 = lw(u32(s1) + 0x18);
+        v0 = lw(u32(v0) + 0x297c);
+        if(v0 != 0) goto L_496450;
+        v1 = lw(u32(s1) + 0x1c);
+        v0 = 3;
+        sw(u32(a0) + 0x208c, u32(v1));
+        sw(u32(a0) + 0x2090, u32(v0));
+        sw(u32(a0) + 0x2094, 0);
+        v0 = lw(u32(s1) + 0x1c);
+        a0 = lw(u32(s1) + 4);
+        a1 = lw(u32(s1) + 0x14);
+        a2 = sx32(u32(v0) + 0x39);
+        if(call.guest(0x477470,0x495b50))return;
+    L_495b50:;
+        a0 = lw(u32(s1) + 4);
+        a1 = lw(u32(s1) + 0x10);
+        a2 = 0x3d;
+        if(call.guest(0x477460,0x495b60))return;
+    L_495b60:;
+        v0 = lw(u32(s1) + 0x68);
+        v0 = sx32(u32(v0) + 1);
+        sw(u32(s1) + 0x68, u32(v0));
+        goto L_496450;
+    L_495b70:;
+        v0 = lw(u32(s1) + 8);
+        v0 = lbu(u32(v0) + 0x2b8);
+        at = 0x360000;
+        if(v0 == 0) goto L_496450;
+        a0 = lw(u32(s1) + 0x1c);
+        v0 = lw(0x35e170);   // the display record
+        v1 = lhu(u32(v0) + 0x8f2);
+        v0 = v1 & 0x10;
+        s2 = a0;
+        if(v0 != 0){
+            at = s64(a0) < 2ll ? 1u : 0u;
+            s2 = sx32(u32(a0) - 1);
+            if(at == 0){
+                goto L_495be0;
+            }
+            s2 = 3;
+        }else{
+            v0 = v1 & 0x40;
+            at = s64(a0) < 3ll ? 1u : 0u;
+            if(v0 == 0) goto L_495be0;
+            s2 = sx32(u32(a0) + 1);
+            if(at != 0){
+                goto L_495be0;
+            }
+            s2 = 1;
+        }
+    L_495be0:;
+        if(s2 != a0){
+            sw(u32(s1) + 0x1c, u32(s2));
+            if (!call.native(0x495bec)) { v0 = 3; }
+            v1 = lw(u32(s1) + 0xc);
+            sw(u32(v1) + 0x208c, u32(s2));
+            sw(u32(v1) + 0x2090, u32(v0));
+            sw(u32(v1) + 0x2094, 0);
+            a0 = lw(u32(s1) + 4);
+            a1 = lw(u32(s1) + 0x14);
+            a2 = sx32(u32(s2) + 0x39);
+            if(call.guest(0x477470,0x495c10))return;
+        L_495c10:;
+            a0 = lw(u32(s1) + 4);
+            v0 = 0x3d4c0000;
+            v0 = 0x3d4ccccd;
+            fu[12] = u32(v0);
+            a1 = s2;
+            if(call.guest(0x4774e0,0x495c28))return;
+        L_495c28:;
+            a0 = lw(u32(s1) + 0x18);
+            a1 = s2;
+            if(call.direct(0x497140,0x495c34))return;
+        L_495c34:;
+            v0 = lw(u32(s1) + 4);
+            sw(u32(v0) + 0xe0, 0);
+            goto L_496450;
+        }
+        at = 0x360000;
+        v0 = lw(0x35e170);   // the display record
+        a0 = lw(u32(v0) + 0x814);
+        v1 = lhu(u32(v0) + 0x8f0);
+        v0 = lhu(u32(a0) + 0x14);
+        v0 = v0 ^ 0x75fa;
+        v0 = v0 & 0xffff;
+        v0 = v1 & v0;
+        if(v0 != 0){
+            v1 = lw(u32(s1) + 4);
+            a0 = 1;
+            v0 = 0x3d4c0000;
+            v0 = 0x3d4ccccd;
+            fu[12] = u32(v0);
+            sw(u32(v1) + 0xe0, u32(a0));
+            sw(u32(s1) + 0x20, u32(a0));
+            if (!call.native(0x495c84)) { a1 = lw(u32(s1) + 0x20); }
+            a0 = lw(u32(s1) + 4);
+            if(call.guest(0x4774e0,0x495c90))return;
+        L_495c90:;
+            v1 = lw(u32(s1) + 0x1c);
+            v0 = 4;
+            a0 = lw(u32(s1) + 0xc);
+            v1 = sx32(u32(v1) + 6);
+            if (!call.native(0x495ca0)) { sw(u32(a0) + 0x2088, u32(v1)); }
+            sw(u32(a0) + 0x207c, 0);
+            if (!call.native(0x495ca8)) { sw(u32(a0) + 0x2090, u32(v0)); }
+            sw(u32(a0) + 0x2094, 0);
+            if (!call.native(0x495cb0)) { v0 = lw(u32(s1) + 0x68); }
+            v0 = sx32(u32(v0) + 1);
+            sw(u32(s1) + 0x68, u32(v0));
+            goto L_496450;
+        }
+        v0 = lhu(u32(a0) + 0x16);
+        v0 = v0 ^ 0x5643;
+        v0 = v0 & 0xffff;
+        v0 = v1 & v0;
+        if(v0 == 0) goto L_496450;
+        v1 = lw(u32(s1) + 4);
+        a0 = 2;
+        v0 = 1;
+        sw(u32(v1) + 0xe0, u32(a0));
+        v1 = lw(u32(s1) + 4);
+        v1 = lw(u32(v1) + 0xa0);
+        {const bool c=v1 != v0; v0 = 12;
+            if(!c){
+                sw(u32(s1) + 0x68, u32(v0));
+                goto L_496450;
+            }
+        }
+        v0 = lw(u32(s1) + 0x18);
+        v1 = -2;
+        a1 = 0;
+        sw(u32(v0) + 0x297c, u32(v1));
+        a0 = lw(u32(s1) + 4);
+        a2 = 0;
+        if(call.guest(0x477470,0x495d1c))return;
+    L_495d1c:;
+        a0 = lw(u32(s1) + 4);
+        a1 = 0;
+        a2 = 0;
+        if(call.guest(0x477460,0x495d2c))return;
+    L_495d2c:;
+        a0 = lw(u32(s1) + 4);
+        if(call.guest(0x477310,0x495d34))return;
+    L_495d34:;
+        v1 = lw(u32(s1) + 4);
+        a0 = -1;
+        v0 = 11;
+        v1 = lw(u32(v1) + 0x5c);
+        sw(u32(v1) + 0x270, u32(a0));
+        v1 = lw(u32(s1) + 4);
+        v1 = lw(u32(v1) + 0x58);
+        sw(u32(v1) + 0xda0, u32(a0));
+        v1 = lw(u32(s1) + 4);
+        sw(u32(v1) + 0xe4, u32(a0));
+        sw(u32(s1) + 0x68, u32(v0));
+        goto L_496450;
+    L_495d68:;
+        a0 = lw(u32(s1) + 0xc);
+        v0 = lw(u32(a0) + 0x2090);
+        if(v0 != 0) goto L_496450;
+        v1 = lw(u32(s1) + 0x20);
+        v0 = 3;
+        sw(u32(a0) + 0x208c, u32(v1));
+        sw(u32(a0) + 0x2090, u32(v0));
+        sw(u32(a0) + 0x2094, 0);
+        v0 = lw(u32(s1) + 0x20);
+        a0 = lw(u32(s1) + 4);
+        a1 = lw(u32(s1) + 0x14);
+        a2 = sx32(u32(v0) + 0x3c);
+        if(call.guest(0x477470,0x495da0))return;
+    L_495da0:;
+        a0 = lw(u32(s1) + 4);
+        a1 = lw(u32(s1) + 0x10);
+        a2 = 0x3d;
+        if(call.guest(0x477460,0x495db0))return;
+    L_495db0:;
+        v0 = lw(u32(s1) + 0x68);
+        v0 = sx32(u32(v0) + 1);
+        sw(u32(s1) + 0x68, u32(v0));
+        goto L_496450;
+    L_495dc0:;
+        v0 = lw(u32(s1) + 8);
+        v0 = lbu(u32(v0) + 0x2b8);
+        at = 0x360000;
+        if(v0 == 0) goto L_496450;
+        a1 = lw(u32(s1) + 0x20);
+        v0 = lw(0x35e170);   // the display record
+        v1 = lhu(u32(v0) + 0x8f2);
+        v0 = v1 & 0x10;
+        s2 = a1;
+        if(v0 != 0){
+            at = s64(a1) < 2ll ? 1u : 0u;
+            s2 = sx32(u32(a1) - 1);
+            if(at == 0){
+                goto L_495e30;
+            }
+            s2 = 3;
+        }else{
+            v0 = v1 & 0x40;
+            at = s64(a1) < 3ll ? 1u : 0u;
+            if(v0 == 0) goto L_495e30;
+            s2 = sx32(u32(a1) + 1);
+            if(at != 0){
+                goto L_495e30;
+            }
+            s2 = 1;
+        }
+    L_495e30:;
+        if(s2 != a1){
+            sw(u32(s1) + 0x20, u32(s2));
+            v0 = 0x3d4c0000;
+            a0 = lw(u32(s1) + 0xc);
+            v0 = 0x3d4ccccd;
+            v1 = 3;
+            fu[12] = u32(v0);
+            sw(u32(a0) + 0x208c, u32(s2));
+            sw(u32(a0) + 0x2090, u32(v1));
+            sw(u32(a0) + 0x2094, 0);
+            a0 = lw(u32(s1) + 4);
+            a1 = s2;
+            if(call.guest(0x4774e0,0x495e68))return;
+        L_495e68:;
+            a0 = lw(u32(s1) + 4);
+            a1 = lw(u32(s1) + 0x14);
+            a2 = sx32(u32(s2) + 0x3c);
+            if(call.guest(0x477470,0x495e78))return;
+        L_495e78:;
+            v0 = lw(u32(s1) + 4);
+            sw(u32(v0) + 0xe0, 0);
+            goto L_496450;
+        }
+        at = 0x360000;
+        v0 = lw(0x35e170);   // the display record
+        a0 = lw(u32(v0) + 0x814);
+        v1 = lhu(u32(v0) + 0x8f0);
+        v0 = lhu(u32(a0) + 0x14);
+        v0 = v0 ^ 0x75fa;
+        v0 = v0 & 0xffff;
+        v0 = v1 & v0;
+        {const bool c=v0 == 0; v0 = 1;
+            if(!c){
+                if(a1 == v0){
+                    v0 = lw(u32(s1) + 0x68);
+                    v0 = sx32(u32(v0) + 1);
+                    sw(u32(s1) + 0x68, u32(v0));
+                }else{
+                    v0 = 2;
+                    {const bool c=a1 != v0; v0 = 7;
+                        if(!c){
+                            sw(u32(s1) + 0x68, u32(v0));
+                            goto L_495ef0;
+                        }
+                    }
+                    v0 = 3;
+                    {const bool c=a1 != v0; v0 = 9; if(c){goto L_495ef0;}}
+                    sw(u32(s1) + 0x68, u32(v0));
+                }
+            L_495ef0:;
+                v0 = lw(u32(s1) + 4);
+                v1 = 1;
+                sw(u32(v0) + 0xe0, u32(v1));
+                goto L_496450;
+            }
+        }
+        v0 = lhu(u32(a0) + 0x16);
+        v0 = v0 ^ 0x5643;
+        v0 = v0 & 0xffff;
+        v0 = v1 & v0;
+        if(v0 == 0) goto L_496450;
+        v0 = 0x3d4c0000;
+        a1 = lw(u32(s1) + 0x1c);
+        v0 = 0x3d4ccccd;
+        fu[12] = u32(v0);
+        a0 = lw(u32(s1) + 4);
+        if(call.guest(0x4774e0,0x495f30))return;
+    L_495f30:;
+        a2 = lw(u32(s1) + 0xc);
+        a1 = 6;
+        v1 = 4;
+        a0 = 2;
+        v0 = 1;
+        sw(u32(a2) + 0x2088, u32(a1));
+        sw(u32(a2) + 0x207c, 0);
+        sw(u32(a2) + 0x2090, u32(v1));
+        sw(u32(a2) + 0x2094, 0);
+        v1 = lw(u32(s1) + 4);
+        sw(u32(v1) + 0xe0, u32(a0));
+        sw(u32(s1) + 0x68, u32(v0));
+        goto L_496450;
+    L_495f68:;
+        v1 = lw(u32(s1) + 0x18);
+        v0 = lw(u32(v1) + 0x297c);
+        {const bool c=v0 != 0; v0 = -3; if(c){goto L_496450;}}
+        sw(u32(v1) + 0x297c, u32(v0));
+        v0 = lw(u32(s1) + 0x68);
+        v0 = sx32(u32(v0) + 1);
+        sw(u32(s1) + 0x68, u32(v0));
+        goto L_496450;
+    L_495f90:;
+        v0 = lw(u32(s1) + 0x18);
+        v0 = lw(u32(v0) + 0x297c);
+        {const bool c=v0 != 0; v0 = 3; if(c){goto L_496450;}}
+        sw(u32(s1) + 0x68, u32(v0));
+        goto L_496450;
+    L_495fa8:;
+        a3 = lw(u32(s1) + 4);
+        v0 = lw(u32(a3) + 0x104);
+        if(v0 != 0) goto L_496450;
+        a0 = lw(u32(s1) + 0x14);
+        v1 = 0x38;
+        v0 = -1;
+        a1 = 0;
+        sw(u32(a3) + 0x110, u32(a0));
+        sw(u32(a3) + 0x114, u32(v1));
+        sw(u32(a3) + 0x118, 0);
+        sw(u32(a3) + 0x11c, 0);
+        sw(u32(a3) + 0x104, u32(v0));
+        a0 = lw(u32(s1) + 4);
+        a2 = 0;
+        if(call.guest(0x477470,0x495fe8))return;
+    L_495fe8:;
+        a0 = lw(u32(s1) + 4);
+        a1 = 0;
+        a2 = 0;
+        if(call.guest(0x477460,0x495ff8))return;
+    L_495ff8:;
+        v0 = lw(u32(s1) + 0x68);
+        v0 = sx32(u32(v0) + 1);
+        sw(u32(s1) + 0x68, u32(v0));
+        goto L_496450;
+    L_496008:;
+        v1 = lw(u32(s1) + 4);
+        v0 = lw(u32(v1) + 0x104);
+        if(v0 != 0) goto L_496450;
+        v0 = lw(u32(v1) + 0x10c);
+        a1 = 1;
+        if(v0 == a1){
+            if (!call.native(0x496028)) { v1 = lw(u32(s1) + 0x1c); }
+            v0 = 3;
+            {const bool c=v1 == v0; v0 = 2; if(c){goto L_4961c0;}}
+            if(v1 != v0){
+                if(v1 != a1){
+                    goto L_4961c8;
+                }
+                if(call.direct(0x496540,0x496058))return;
+            L_496058:;
+                goto L_4961c8;
+            }
+            at = 0x360000;
+            a0 = lw(0x35e170);   // the display record
+            v0 = 0x459d0000;
+            v0 = 0x459d2800;
+            t0 = lw(u32(s1) + 0x30);
+            fu[1] = u32(v0);
+            a2 = -25;
+            a3 = -129;
+            a1 = -17;
+            v1 = -97;
+            a0 = lw(u32(a0) + 0x814);
+            v0 = t0 & 3;
+            t0 = sx32(u32(v0) << 3);
+            v0 = lbu(u32(a0) + 2);
+            v0 = v0 & a2;
+            v0 = v0 | t0;
+            sb(u32(a0) + 2, u32(v0));
+            v0 = lbu(u32(s1) + 0x34);
+            t0 = lbu(u32(a0) + 3);
+            v0 = v0 & 1;
+            a2 = sx32(u32(v0) << 7);
+            v0 = t0 & a3;
+            v0 = v0 | a2;
+            sb(u32(a0) + 3, u32(v0));
+            a2 = lbu(u32(s1) + 0x35);
+            v0 = lbu(u32(a0) + 2);
+            a2 = a2 & 1;
+            v0 = v0 & a3;
+            a2 = sx32(u32(a2) << 7);
+            v0 = v0 | a2;
+            sb(u32(a0) + 2, u32(v0));
+            a2 = lbu(u32(s1) + 0x36);
+            v0 = lbu(u32(a0) + 3);
+            a2 = a2 & 1;
+            v0 = v0 & a1;
+            a1 = sx32(u32(a2) << 4);
+            v0 = v0 | a1;
+            sb(u32(a0) + 3, u32(v0));
+            a1 = lw(u32(s1) + 0x38);
+            v0 = lbu(u32(a0) + 3);
+            a1 = a1 & 3;
+            v0 = v0 & v1;
+            v1 = sx32(u32(a1) << 5);
+            v0 = v0 | v1;
+            sb(u32(a0) + 3, u32(v0));
+            fu[0] = lwu(u32(s1) + 0x3c);
+            fu[0] = bozo::fmul(ctx, fu[1], fu[0]);
+            fu[0] = bozo::ps2f::toInt(fu[0]);
+            v0 = sx32(fu[0]);
+            v0 = v0 << 48;
+            v0 = static_cast<uint64_t>(s64(v0) >> 48);
+            v0 = v0 ^ 0x55b9;
+            sh(u32(a0) + 0x1c, u32(v0));
+            fu[0] = lwu(u32(s1) + 0x40);
+            fu[0] = bozo::fmul(ctx, fu[1], fu[0]);
+            fu[0] = bozo::ps2f::toInt(fu[0]);
+            v0 = sx32(fu[0]);
+            v0 = v0 << 48;
+            v0 = static_cast<uint64_t>(s64(v0) >> 48);
+            v0 = sx32(u32(v0) + 5);
+            v0 = v0 ^ 0x55b9;
+            sh(u32(a0) + 0x1e, u32(v0));
+            fu[0] = lwu(u32(s1) + 0x44);
+            fu[0] = bozo::fmul(ctx, fu[1], fu[0]);
+            fu[0] = bozo::ps2f::toInt(fu[0]);
+            v0 = sx32(fu[0]);
+            v0 = v0 << 48;
+            v0 = static_cast<uint64_t>(s64(v0) >> 48);
+            v0 = sx32(u32(v0) + 0xa);
+            v0 = v0 ^ 0x55b9;
+            sh(u32(a0) + 0x20, u32(v0));
+            fu[0] = lwu(u32(s1) + 0x48);
+            fu[0] = bozo::fmul(ctx, fu[1], fu[0]);
+            fu[0] = bozo::ps2f::toInt(fu[0]);
+            v0 = sx32(fu[0]);
+            v0 = v0 << 48;
+            v0 = static_cast<uint64_t>(s64(v0) >> 48);
+            v0 = sx32(u32(v0) + 0xf);
+            v0 = v0 ^ 0x55b9;
+            sh(u32(a0) + 0x22, u32(v0));
+            if(call.guest(0x2c0110,0x4961b4))return;
+        L_4961b4:;
+            goto L_4961c8;
+        L_4961c0:;
+            if(call.direct(0x496470,0x4961c8))return;
+        L_4961c8:;
+            a0 = lw(u32(s1) + 0x18);
+            a1 = 0;
+            if(call.direct(0x497140,0x4961d4))return;
+        L_4961d4:;
+        }
+        if (!call.native(0x4961d8)) { v0 = 3; }
+        sw(u32(s1) + 0x68, u32(v0));
+        goto L_496450;
+    L_4961e8:;
+        a3 = lw(u32(s1) + 4);
+        v0 = lw(u32(a3) + 0x104);
+        if(v0 != 0) goto L_496450;
+        a0 = lw(u32(s1) + 0x14);
+        v1 = 0x39;
+        v0 = -1;
+        a1 = 0;
+        sw(u32(a3) + 0x110, u32(a0));
+        sw(u32(a3) + 0x114, u32(v1));
+        sw(u32(a3) + 0x118, 0);
+        sw(u32(a3) + 0x11c, 0);
+        sw(u32(a3) + 0x104, u32(v0));
+        a0 = lw(u32(s1) + 4);
+        a2 = 0;
+        if(call.guest(0x477470,0x496228))return;
+    L_496228:;
+        a0 = lw(u32(s1) + 4);
+        a1 = 0;
+        a2 = 0;
+        if(call.guest(0x477460,0x496238))return;
+    L_496238:;
+        v0 = lw(u32(s1) + 0x68);
+        v0 = sx32(u32(v0) + 1);
+        sw(u32(s1) + 0x68, u32(v0));
+        goto L_496450;
+    L_496248:;
+        v1 = lw(u32(s1) + 4);
+        v0 = lw(u32(v1) + 0x104);
+        if(v0 != 0) goto L_496450;
+        v0 = lw(u32(v1) + 0x10c);
+        a1 = 1;
+        if(v0 == a1){
+            if (!call.native(0x496268)) { v1 = lw(u32(s1) + 0x1c); }
+            v0 = 3;
+            {const bool c=v1 == v0; v0 = 2; if(c){goto L_4963e0;}}
+            if(v1 != v0){
+                if(v1 != a1){
+                    goto L_4963e8;
+                }
+                if(call.direct(0x496a80,0x496298))return;
+            L_496298:;
+                goto L_4963e8;
+            }
+            at = 0x360000;
+            t0 = lw(0x35e170);   // the display record
+            v0 = a1 & 1;
+            a2 = sx32(u32(v0) << 7);
+            a0 = -25;
+            v0 = 0;
+            a1 = -129;
+            a3 = 0;
+            v1 = 0;
+            v0 = -97;
+            s2 = lw(u32(t0) + 0x814);
+            t0 = lbu(u32(s2) + 2);
+            a0 = t0 & a0;
+            a0 = a0 | a3;
+            sb(u32(s2) + 2, u32(a0));
+            a0 = lbu(u32(s2) + 3);
+            a0 = a0 & a1;
+            a0 = a0 | a2;
+            sb(u32(s2) + 3, u32(a0));
+            a0 = lbu(u32(s2) + 2);
+            a0 = a0 & a1;
+            a0 = a0 | a2;
+            sb(u32(s2) + 2, u32(a0));
+            a0 = lbu(u32(s2) + 3);
+            v0 = a0 & v0;
+            v0 = v0 | v1;
+            sb(u32(s2) + 3, u32(v0));
+            if(call.guest(0x10d0f0,0x496310))return;   // GameData::instance
+        L_496310:;
+            a0 = v0;
+            if(call.guest(0x101080,0x496318))return;
+        L_496318:;
+            s3 = v0;
+            a0 = s3;
+            if(call.guest(0x10d100,0x496324))return;
+        L_496324:;
+            fu[0] = lwu(u32(s3) + 0x139c);
+            v0 = 0x459d0000;
+            v0 = 0x459d2800;
+            a0 = s2;
+            fu[1] = u32(v0);
+            fu[0] = bozo::fmul(ctx, fu[1], fu[0]);
+            fu[0] = bozo::ps2f::toInt(fu[0]);
+            v0 = sx32(fu[0]);
+            v0 = v0 << 48;
+            v0 = static_cast<uint64_t>(s64(v0) >> 48);
+            v0 = v0 ^ 0x55b9;
+            sh(u32(s2) + 0x1c, u32(v0));
+            fu[0] = lwu(u32(s3) + 0x13a0);
+            fu[0] = bozo::fmul(ctx, fu[1], fu[0]);
+            fu[0] = bozo::ps2f::toInt(fu[0]);
+            v0 = sx32(fu[0]);
+            v0 = v0 << 48;
+            v0 = static_cast<uint64_t>(s64(v0) >> 48);
+            v0 = sx32(u32(v0) + 5);
+            v0 = v0 ^ 0x55b9;
+            sh(u32(s2) + 0x1e, u32(v0));
+            fu[0] = lwu(u32(s3) + 0x13a4);
+            fu[0] = bozo::fmul(ctx, fu[1], fu[0]);
+            fu[0] = bozo::ps2f::toInt(fu[0]);
+            v0 = sx32(fu[0]);
+            v0 = v0 << 48;
+            v0 = static_cast<uint64_t>(s64(v0) >> 48);
+            v0 = sx32(u32(v0) + 0xa);
+            v0 = v0 ^ 0x55b9;
+            sh(u32(s2) + 0x20, u32(v0));
+            fu[0] = lwu(u32(s3) + 0x13a8);
+            fu[0] = bozo::fmul(ctx, fu[1], fu[0]);
+            fu[0] = bozo::ps2f::toInt(fu[0]);
+            v0 = sx32(fu[0]);
+            v0 = v0 << 48;
+            v0 = static_cast<uint64_t>(s64(v0) >> 48);
+            v0 = sx32(u32(v0) + 0xf);
+            v0 = v0 ^ 0x55b9;
+            sh(u32(s2) + 0x22, u32(v0));
+            if(call.guest(0x2c0110,0x4963d8))return;
+        L_4963d8:;
+            goto L_4963e8;
+        L_4963e0:;
+            if(call.direct(0x4969e0,0x4963e8))return;
+        L_4963e8:;
+            a0 = lw(u32(s1) + 0x18);
+            a1 = 0;
+            if(call.direct(0x497140,0x4963f4))return;
+        L_4963f4:;
+        }
+        v0 = 3;
+        sw(u32(s1) + 0x68, u32(v0));
+        goto L_496450;
+    L_496408:;
+        v0 = lw(u32(s1) + 0x18);
+        v0 = lw(u32(v0) + 0x297c);
+        if(v0 != 0) goto L_496450;
+        s0 = 1;
+        goto L_496450;
+    L_496420:;
+        a0 = lw(u32(s1) + 4);
+        if(call.guest(0x478b50,0x496428))return;
+    L_496428:;
+        v0 = lw(u32(s1) + 0x68);
+        v0 = sx32(u32(v0) + 1);
+        sw(u32(s1) + 0x68, u32(v0));
+        goto L_496450;
+    L_496438:;
+        a0 = lw(u32(s1) + 4);
+        if(call.guest(0x478b20,0x496440))return;
+    L_496440:;
+        if(v0 == 0) goto L_496450;
+        s0 = 2;
+    }
+L_496450:;
+    v0 = s0;
+    ra = ld(u32(sp) + 0x40);
+    call.load128(u32(sp) + 0x30, 19);
+    call.load128(u32(sp) + 0x20, 18);
+    call.load128(u32(sp) + 0x10, 17);
+    call.load128(u32(sp), 16);
+    sp = sx32(u32(sp) + 0x50);
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_4995b0[]={
+    {0x499614,0x2ecd00},
+    {0x499644,0x2ea6f0},
+    {0x499664,0x2ec960},
+    {0x499688,0x30f160},
+    {0x4996a4,0x2ec960},
+    {0x4996b0,0},
+    {0x4996d0,0x2f06c0},
+    {0x499704,0x2ec960},
+    {0x499720,0},
+    {0x499744,0x2f06c0},
+    {0x499780,0x2ec960},
+    {0x499798,0},
+    {0x4997ac,0x2f2d00},
+    {0x4997cc,0x2ec960},
+    {0x4997ec,0x2f2800},
+    {0x499844,0x2eac20},
+    {0x499864,0x2ec960},
+    {0x499870,0},
+    {0x4998c0,0x498fa0},
+    {0x4998cc,0x4994e0,true},
+    {0x499900,0x497670,true},
+    {0x499910,0x4973e0,true},
+    {0x499920,0x4971e0,true},
+    {0x499954,0x499410,true},
+};
+}
+// mod017::fn_4995b0 (mod017 4995b0): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x4995b0,"mod017::fn_4995b0",0x27bdffb0u,kSites_4995b0)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x4995b0:break;
+    case 0x499614:goto L_499614;
+    case 0x499644:goto L_499644;
+    case 0x499664:goto L_499664;
+    case 0x499688:goto L_499688;
+    case 0x4996a4:goto L_4996a4;
+    case 0x4996b0:goto L_4996b0;
+    case 0x4996d0:goto L_4996d0;
+    case 0x499704:goto L_499704;
+    case 0x499720:goto L_499720;
+    case 0x499744:goto L_499744;
+    case 0x499780:goto L_499780;
+    case 0x499798:goto L_499798;
+    case 0x4997ac:goto L_4997ac;
+    case 0x4997cc:goto L_4997cc;
+    case 0x4997ec:goto L_4997ec;
+    case 0x499844:goto L_499844;
+    case 0x499864:goto L_499864;
+    case 0x499870:goto L_499870;
+    case 0x4998c0:goto L_4998c0;
+    case 0x4998cc:goto L_4998cc;
+    case 0x499900:goto L_499900;
+    case 0x499910:goto L_499910;
+    case 0x499920:goto L_499920;
+    case 0x499954:goto L_499954;
+    default:std::abort();
+    }
+    sp = sx32(u32(sp) - 0x50);
+    v0 = 0x42400000;
+    sd(u32(sp) + 0x30, ra);
+    v1 = 0x43500000;
+    call.save128(u32(sp) + 0x20, 18);
+    fu[13] = u32(v0);
+    call.save128(u32(sp) + 0x10, 17);
+    fu[12] = u32(v1);
+    call.save128(u32(sp), 16);
+    fu[14] = 0;
+    sw(u32(a0) + 0xf0, u32(a1));
+    s2 = a0;
+    t0 = lw(u32(a0) + 0xf0);
+    a1 = 9;
+    a2 = 0;
+    a3 = 0;
+    v0 = lw(u32(t0) + 4);
+    sw(u32(a0) + 0xf4, u32(v0));
+    v0 = lw(u32(a0) + 0xf4);
+    v0 = lw(u32(v0) + 0x4c);
+    sw(u32(a0) + 0xf8, u32(v0));
+    v0 = lw(u32(a0) + 0xf4);
+    v0 = lw(u32(v0) + 0x8c);
+    sw(u32(a0) + 0xfc, u32(v0));
+    if(call.guest(0x2ecd00,0x499614))return;
+L_499614:;
+    v1 = lw(u32(s2) + 0xf4);
+    fu[12] = 0;
+    v0 = 0x43cc0000;
+    s0 = sx32(u32(s2) + 0x104);
+    fu[14] = u32(v0);
+    a0 = s0;
+    fu[13] = fu[12];
+    fu[15] = fu[12];
+    v0 = lw(u32(v1) + 0xa0);
+    v0 = v0 ^ 1;
+    a1 = 0 < v0 ? 1 : 0;
+    if(call.guest(0x2ea6f0,0x499644))return;
+L_499644:;
+    if(v0 == 0){
+        v0 = 0;
+    }else{
+        a1 = s0;
+        a0 = s2;
+        if(call.guest(0x2ec960,0x499664))return;
+    L_499664:;
+        v0 = 0x41a00000;
+        s0 = sx32(u32(s2) + 0x1fc);
+        fu[12] = u32(v0);
+        a0 = s0;
+        fu[13] = 0;
+        v0 = 0x41c00000;
+        fu[15] = u32(v0);
+        fu[14] = fu[13];
+        if(call.guest(0x30f160,0x499688))return;
+    L_499688:;
+        if(v0 == 0){
+            v0 = 0;
+            goto L_499960;
+        }
+        a0 = s2;
+        a1 = s0;
+        if(call.guest(0x2ec960,0x4996a4))return;
+    L_4996a4:;
+        sb(u32(s0) + 0x3d, 0);
+        s1 = sx32(u32(s2) + 0x250);
+        s0 = 0;
+        for(;;){
+        L_4996b0:;
+            a0 = s1;
+            fu[12] = 0;
+            a1 = 0;
+            a2 = 0;
+            fu[13] = fu[12];
+            fu[14] = fu[12];
+            fu[15] = fu[12];
+            if(call.guest(0x2f06c0,0x4996d0))return;
+        L_4996d0:;
+            if(v0 == 0){
+                v0 = 0;
+                goto L_499960;
+            }
+            v0 = 0x3f550000;
+            v1 = 0x3f555555;
+            a0 = s2;
+            sw(u32(s1) + 0x10c, u32(v1));
+            v0 = 1;
+            sw(u32(s1) + 0x108, u32(v1));
+            a1 = s1;
+            sw(u32(s1) + 0xa0, u32(v0));
+            if(call.guest(0x2ec960,0x499704))return;
+        L_499704:;
+            s0 = sx32(u32(s0) + 1);
+            v0 = s64(s0) < 12ll ? 1u : 0u;
+            s1 = sx32(u32(s1) + 0x11c);
+            if(v0 == 0)break;
+            if(call.checkpoint(32,0x4996b0)){call.left=true;return;}
+        }
+        s1 = sx32(u32(s2) + 0xfa0);
+        s0 = 0;
+        for(;;){
+        L_499720:;
+            v0 = 0x43100000;
+            fu[12] = 0;
+            a0 = s1;
+            fu[14] = u32(v0);
+            a1 = 0;
+            a2 = 0;
+            fu[13] = fu[12];
+            fu[15] = fu[12];
+            if(call.guest(0x2f06c0,0x499744))return;
+        L_499744:;
+            if(v0 == 0){
+                v0 = 0;
+                goto L_499960;
+            }
+            v0 = 0x3f550000;
+            v1 = 0x3f555555;
+            a0 = s2;
+            sw(u32(s1) + 0x10c, u32(v1));
+            v0 = 1;
+            sw(u32(s1) + 0x108, u32(v1));
+            a1 = s1;
+            sw(u32(s1) + 0xa0, u32(v0));
+            sb(u32(s1) + 0x11a, u32(v0));
+            if(call.guest(0x2ec960,0x499780))return;
+        L_499780:;
+            s0 = sx32(u32(s0) + 1);
+            v0 = s64(s0) < 13ll ? 1u : 0u;
+            s1 = sx32(u32(s1) + 0x11c);
+            if(v0 == 0)break;
+            if(call.checkpoint(32,0x499720)){call.left=true;return;}
+        }
+        s1 = sx32(u32(s2) + 0x1e0c);
+        s0 = 0;
+        for(;;){
+        L_499798:;
+            a0 = s1;
+            fu[12] = 0;
+            a1 = 0;
+            fu[13] = fu[12];
+            if(call.guest(0x2f2d00,0x4997ac))return;
+        L_4997ac:;
+            if(v0 == 0){
+                v0 = 0;
+                goto L_499960;
+            }
+            a0 = s2;
+            a1 = s1;
+            if(call.guest(0x2ec960,0x4997cc))return;
+        L_4997cc:;
+            s0 = sx32(u32(s0) + 1);
+            v0 = s64(s0) < 12ll ? 1u : 0u;
+            s1 = sx32(u32(s1) + 0xd8);
+            if(v0 == 0)break;
+            if(call.checkpoint(32,0x499798)){call.left=true;return;}
+        }
+        v0 = lw(u32(s2) + 0xf4);
+        a0 = lw(u32(v0) + 0x90);
+        a1 = 9;
+        if(call.guest(0x2f2800,0x4997ec))return;
+    L_4997ec:;
+        v1 = 0x800;
+        s0 = sx32(u32(s2) + 0x282c);
+        sh(u32(sp) + 0x48, u32(v1));
+        fu[12] = 0;
+        t4 = lw(u32(s2) + 0xf4);
+        a2 = v0;
+        t3 = 8;
+        t2 = 0x2c;
+        v1 = 9;
+        a1 = 0;
+        a0 = s0;
+        a3 = sx32(u32(sp) + 0x48);
+        fu[13] = fu[12];
+        t0 = 0;
+        t1 = 0;
+        v0 = lw(u32(t4) + 0x98);
+        sh(u32(sp) + 0x4a, u32(v0));
+        sb(u32(sp) + 0x4d, u32(t2));
+        sb(u32(sp) + 0x4e, u32(v1));
+        sb(u32(sp) + 0x4c, u32(t3));
+        sb(u32(sp) + 0x4f, u32(t3));
+        if(call.guest(0x2eac20,0x499844))return;
+    L_499844:;
+        if(v0 == 0){
+            v0 = 0;
+            goto L_499960;
+        }
+        a1 = s0;
+        a0 = s2;
+        if(call.guest(0x2ec960,0x499864))return;
+    L_499864:;
+        sw(u32(s2) + 0x2934, 0);
+        a0 = 0;
+        v1 = s2;
+        for(;;){
+        L_499870:;
+            sw(u32(v1) + 0x2938, 0);
+            sw(u32(v1) + 0x293c, 0);
+            a0 = sx32(u32(a0) + 6);
+            sw(u32(v1) + 0x2940, 0);
+            v0 = s64(a0) < 12ll ? 1u : 0u;
+            sw(u32(v1) + 0x2944, 0);
+            sw(u32(v1) + 0x2948, 0);
+            sw(u32(v1) + 0x294c, 0);
+            v1 = sx32(u32(v1) + 0x18);
+            if(v0 == 0)break;
+            if(call.checkpoint(32,0x499870)){call.left=true;return;}
+        }
+        if (!call.native(0x499898)) { sw(u32(s2) + 0x2970, 0); }
+        v0 = 1;
+        sw(u32(s2) + 0x2974, 0);
+        v1 = lw(u32(s2) + 0x2970);
+        if(v1 != v0){
+            sw(u32(s2) + 0x2970, u32(v0));
+            sw(u32(s2) + 0x2934, 0);
+        }
+        a0 = s2;
+        if(call.guest(0x498fa0,0x4998c0))return;
+    L_4998c0:;
+        a0 = s2;
+        a1 = 0;
+        if(call.direct(0x4994e0,0x4998cc))return;
+    L_4998cc:;
+        v1 = lw(u32(s2) + 0x2970);
+        v0 = 3;
+        {const bool c=v1 == v0; v0 = 2; if(c){goto L_499918;}}
+        if(v1 != v0){
+            v0 = 1;
+            if(v1 != v0){
+                goto L_499920;
+            }
+            a0 = s2;
+            if(call.direct(0x497670,0x499900))return;
+        L_499900:;
+            goto L_499920;
+        }
+        a0 = s2;
+        if(call.direct(0x4973e0,0x499910))return;
+    L_499910:;
+        goto L_499920;
+    L_499918:;
+        a0 = s2;
+        if(call.direct(0x4971e0,0x499920))return;
+    L_499920:;
+        v1 = lw(u32(s2) + 0xf4);
+        v0 = 1;
+        v1 = lw(u32(v1) + 0xa0);
+        if(v1 == v0){
+            sw(u32(s2) + 0x297c, 0);
+        }else{
+            v0 = -1;
+            sw(u32(s2) + 0x297c, u32(v0));
+            a0 = s2;
+            a1 = 0;
+            if(call.direct(0x499410,0x499954))return;
+        L_499954:;
+        }
+        v0 = 1;
+    }
+L_499960:;
+    ra = ld(u32(sp) + 0x30);
+    call.load128(u32(sp) + 0x20, 18);
+    call.load128(u32(sp) + 0x10, 17);
+    call.load128(u32(sp), 16);
+    sp = sx32(u32(sp) + 0x50);
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_496110[]={
+    {0x496150,0x137460},
+    {0x49615c,0x100ab0},
+    {0x49616c,0x49e5d0,true},
+    {0x496180,0x49e450},
+    {0x496188,0x478900},
+    {0x4961a8,0x496210},
+    {0x4961b8,0x49e330,true},
+    {0x4961c8,0x120540},
+    {0x4961e8,0x120420},
+};
+}
+// mod020::fn_496110 (mod020 496110): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x496110,"mod020::fn_496110",0x27bdffe0u,kSites_496110)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x496110:break;
+    case 0x496150:goto L_496150;
+    case 0x49615c:goto L_49615c;
+    case 0x49616c:goto L_49616c;
+    case 0x496180:goto L_496180;
+    case 0x496188:goto L_496188;
+    case 0x4961a8:goto L_4961a8;
+    case 0x4961b8:goto L_4961b8;
+    case 0x4961c8:goto L_4961c8;
+    case 0x4961e8:goto L_4961e8;
+    default:std::abort();
+    }
+    sp = sx32(u32(sp) - 0x20);
+    v1 = 2;
+    sd(u32(sp) + 0x10, ra);
+    call.save128(u32(sp), 16);
+    s0 = a0;
+    a0 = lw(u32(a0) + 0xd4);
+    {const bool c=a0 == v1; v1 = 1; if(c){goto L_4961d8;}}
+    if(a0 != v1){
+        if(a0 != 0){
+            goto L_496200;
+        }
+        a0 = 0;
+        if(call.guest(0x137460,0x496150))return;   // the data cache's flush
+    L_496150:;
+        a0 = 0x84;
+        a1 = 0;
+        if(call.guest(0x100ab0,0x49615c))return;   // operator new
+    L_49615c:;
+        a0 = v0;
+        if(v0 != 0){
+            if(call.direct(0x49e5d0,0x49616c))return;
+        L_49616c:;
+        }
+        sw(u32(s0) + 0x24, u32(v0));
+        a0 = lw(u32(s0) + 0x24);
+        a1 = s0;
+        if(call.guest(0x49e450,0x496180))return;
+    L_496180:;
+        a0 = s0;
+        if(call.guest(0x478900,0x496188))return;
+    L_496188:;
+        v0 = 1;
+        sb(u32(s0) + 0x171, u32(v0));
+        v0 = lw(u32(s0) + 0xd4);
+        v0 = sx32(u32(v0) + 1);
+        sw(u32(s0) + 0xd4, u32(v0));
+    }
+    a0 = lw(u32(s0) + 0x24);
+    if(call.guest(0x496210,0x4961a8))return;
+L_4961a8:;
+    if(v0 == 0) goto L_496200;
+    a0 = lw(u32(s0) + 0x24);
+    if(call.direct(0x49e330,0x4961b8))return;
+L_4961b8:;
+    at = 0x360000;
+    a0 = lw(0x35dda8);
+    a1 = lw(u32(s0) + 0x24);
+    if(call.guest(0x120540,0x4961c8))return;
+L_4961c8:;
+    v1 = lw(u32(s0) + 0xd4);
+    v1 = sx32(u32(v1) + 1);
+    sw(u32(s0) + 0xd4, u32(v1));
+    goto L_496200;
+L_4961d8:;
+    at = 0x360000;
+    a1 = lw(u32(s0) + 0x24);
+    a0 = lw(0x35dda8);
+    if(call.guest(0x120420,0x4961e8))return;
+L_4961e8:;
+    if(v0 == 0){
+        sw(u32(s0) + 0x24, 0);
+        v1 = -3;
+        sw(u32(s0) + 0xd0, u32(v1));
+    }
+L_496200:;
+    ra = ld(u32(sp) + 0x10);
+    call.load128(u32(sp), 16);
+    sp = sx32(u32(sp) + 0x20);
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_496210[]={
+    {0x496280,0x49dfa0,true},
+    {0x496290,0x49ddd0,true},
+    {0x4962c8,0},
+    {0x4962d4,0x100ab0},
+    {0x4962e4,0x4974b0,true},
+    {0x496310,0x497420,true},
+    {0x49631c,0x497410,true},
+    {0x496344,0x2f1440},
+    {0x49635c,0x2f1b30},
+    {0x49637c,0x100ab0},
+    {0x496390,0x4a2de0,true},
+    {0x4963a8,0x4a2800},
+    {0x4963c4,0x2f1b30},
+    {0x4963d8,0},
+    {0x4963e4,0x100ab0},
+    {0x4963f4,0x4974b0,true},
+    {0x4963fc,0x30c4d0},
+    {0x496434,0x4973d0,true},
+    {0x49643c,0x4973d0,true},
+    {0x496444,0x497370,true},
+    {0x49644c,0x47a260},
+    {0x496454,0x497310,true},
+    {0x496474,0x144f10},
+    {0x496494,0x144f10},
+    {0x4964b4,0x144f10},
+    {0x4964c8,0x4a3e70},
+    {0x4964e4,0x2f1b30},
+    {0x4964f4,0x4a3380},
+    {0x496518,0x100ab0},
+    {0x496528,0x4812e0},
+    {0x496560,0x4a3120},
+    {0x49657c,0x2f1b30},
+    {0x496594,0x47e470},
+    {0x4965c4,0x4791f0},
+    {0x4965d8,0x479530},
+    {0x4965ec,0x137460},
+    {0x496654,0x477470},
+    {0x496664,0x477460},
+    {0x496718,0x477470},
+    {0x496730,0x4774e0},
+    {0x49673c,0x49ea10},
+    {0x496824,0x477200},
+    {0x496834,0x477470},
+    {0x496844,0x477460},
+    {0x49684c,0x477310},
+    {0x496854,0x4773a0},
+    {0x49685c,0x477410},
+    {0x4969b0,0x477460},
+    {0x496c0c,0x49e170,true},
+    {0x496c48,0x497ef0,true},
+    {0x496c64,0x49e170,true},
+    {0x496d20,0x49e170,true},
+    {0x496d30,0x49e270,true},
+    {0x496d40,0x477460},
+    {0x496d60,0},
+    {0x496dc0,0x497580,true},
+    {0x496ddc,0x49e170,true},
+    {0x496e38,0},
+    {0x496ec8,0},
+    {0x496f38,0},
+    {0x497020,0x49dfa0,true},
+    {0x497030,0x49ddd0,true},
+};
+}
+// mod020::fn_496210 (mod020 496210): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x496210,"mod020::fn_496210",0x27bdffa0u,kSites_496210)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x496210:break;
+    case 0x496280:goto L_496280;
+    case 0x496290:goto L_496290;
+    case 0x4962c8:goto L_4962c8;
+    case 0x4962d4:goto L_4962d4;
+    case 0x4962e4:goto L_4962e4;
+    case 0x496310:goto L_496310;
+    case 0x49631c:goto L_49631c;
+    case 0x496344:goto L_496344;
+    case 0x49635c:goto L_49635c;
+    case 0x49637c:goto L_49637c;
+    case 0x496390:goto L_496390;
+    case 0x4963a8:goto L_4963a8;
+    case 0x4963c4:goto L_4963c4;
+    case 0x4963d8:goto L_4963d8;
+    case 0x4963e4:goto L_4963e4;
+    case 0x4963f4:goto L_4963f4;
+    case 0x4963fc:goto L_4963fc;
+    case 0x496434:goto L_496434;
+    case 0x49643c:goto L_49643c;
+    case 0x496444:goto L_496444;
+    case 0x49644c:goto L_49644c;
+    case 0x496454:goto L_496454;
+    case 0x496474:goto L_496474;
+    case 0x496494:goto L_496494;
+    case 0x4964b4:goto L_4964b4;
+    case 0x4964c8:goto L_4964c8;
+    case 0x4964e4:goto L_4964e4;
+    case 0x4964f4:goto L_4964f4;
+    case 0x496518:goto L_496518;
+    case 0x496528:goto L_496528;
+    case 0x496560:goto L_496560;
+    case 0x49657c:goto L_49657c;
+    case 0x496594:goto L_496594;
+    case 0x4965c4:goto L_4965c4;
+    case 0x4965d8:goto L_4965d8;
+    case 0x4965ec:goto L_4965ec;
+    case 0x496654:goto L_496654;
+    case 0x496664:goto L_496664;
+    case 0x496718:goto L_496718;
+    case 0x496730:goto L_496730;
+    case 0x49673c:goto L_49673c;
+    case 0x496824:goto L_496824;
+    case 0x496834:goto L_496834;
+    case 0x496844:goto L_496844;
+    case 0x49684c:goto L_49684c;
+    case 0x496854:goto L_496854;
+    case 0x49685c:goto L_49685c;
+    case 0x4969b0:goto L_4969b0;
+    case 0x496c0c:goto L_496c0c;
+    case 0x496c48:goto L_496c48;
+    case 0x496c64:goto L_496c64;
+    case 0x496d20:goto L_496d20;
+    case 0x496d30:goto L_496d30;
+    case 0x496d40:goto L_496d40;
+    case 0x496d60:goto L_496d60;
+    case 0x496dc0:goto L_496dc0;
+    case 0x496ddc:goto L_496ddc;
+    case 0x496e38:goto L_496e38;
+    case 0x496ec8:goto L_496ec8;
+    case 0x496f38:goto L_496f38;
+    case 0x497020:goto L_497020;
+    case 0x497030:goto L_497030;
+    default:std::abort();
+    }
+    sp = sx32(u32(sp) - 0x60);
+    sd(u32(sp) + 0x50, ra);
+    call.save128(u32(sp) + 0x40, 20);
+    call.save128(u32(sp) + 0x30, 19);
+    call.save128(u32(sp) + 0x20, 18);
+    call.save128(u32(sp) + 0x10, 17);
+    call.save128(u32(sp), 16);
+    s1 = a0;
+    v0 = lw(u32(a0) + 0x6c);
+    s0 = 0;
+    if(v0 != 0){
+        if(s64(v0) < 0){
+            v0 = sx32(0 - u32(v0));
+            sw(u32(s1) + 0x6c, u32(v0));
+            sw(u32(s1) + 0x70, 0);
+        }
+        v1 = lw(u32(s1) + 0x6c);
+        v0 = 4;
+        if(v1 != v0){
+            v0 = 3;
+            if(v1 != v0){
+                goto L_496290;
+            }
+            a0 = s1;
+            if(call.direct(0x49dfa0,0x496280))return;
+        L_496280:;
+            goto L_496290;
+        }
+        a0 = s1;
+        if(call.direct(0x49ddd0,0x496290))return;
+    }
+L_496290:;
+    v0 = lw(u32(s1) + 0x60);
+    at = v0 < 0xa ? 1 : 0;
+    if(at != 0){
+        v1 = 0x4a0000;
+        v0 = sx32(u32(v0) << 2);
+        v1 = 0x4a4320;
+        v0 = sx32(u32(v0) + u32(v1));
+        v0 = lw(u32(v0));
+        { const uint32_t target = u32(v0); switch (target) { case 0x4962c0: goto L_4962c0; case 0x496600: goto L_496600; case 0x496678: goto L_496678; case 0x496880: goto L_496880; case 0x496958: goto L_496958; case 0x4969c0: goto L_4969c0; case 0x496d10: goto L_496d10; case 0x496d50: goto L_496d50; case 0x496f28: goto L_496f28; case 0x496fb0: goto L_496fb0; default: break; } bozo_call_indirect(rdram, ctx, rt, target); return; }
+    L_4962c0:;
+        s4 = 0;
+        s2 = s1;
+        for(;;){
+        L_4962c8:;
+            a0 = 0x2c0;
+            a1 = 0;
+            if(call.guest(0x100ab0,0x4962d4))return;   // operator new
+        L_4962d4:;
+            s3 = v0;
+            if(v0 != 0){
+                a0 = s3;
+                if(call.direct(0x4974b0,0x4962e4))return;
+            L_4962e4:;
+                v0 = 0x170000;
+                v1 = 0x170000;
+                v0 = 0x16bb80;
+                v1 = 0x16bb9c;
+                sw(u32(s3) + 0x10, u32(v0));
+                a0 = sx32(u32(s3) + 0xf0);
+                v0 = 0x170000;
+                sw(u32(s3) + 0x20, u32(v1));
+                v0 = 0x16bc18;
+                sw(u32(s3) + 0xb0, u32(v0));
+                if(call.direct(0x497420,0x496310))return;
+            L_496310:;
+                a0 = sx32(u32(s3) + 0x20);
+                a1 = 0x6ff2;
+                if(call.direct(0x497410,0x49631c))return;
+            L_49631c:;
+            }
+            a0 = s3;
+            fu[12] = 0;
+            a1 = 1;
+            a2 = 0;
+            a3 = 0;
+            fu[13] = fu[12];
+            sw(u32(s2) + 0x24, u32(s3));
+            fu[14] = fu[12];
+            if(call.guest(0x2f1440,0x496344))return;
+        L_496344:;
+            a1 = s3;
+            if(s3 != 0){
+                a1 = sx32(u32(a1) + 0x20);
+            }
+            at = 0x360000;
+            a0 = lw(0x35e170);   // the display record
+            if(call.guest(0x2f1b30,0x49635c))return;
+        L_49635c:;
+            s4 = sx32(u32(s4) + 1);
+            sb(u32(s3) + 0xcb, 0);
+            v0 = s64(s4) < 4ll ? 1u : 0u;
+            s2 = sx32(u32(s2) + 4);
+            if(v0 == 0)break;
+            if(call.checkpoint(32,0x4962c8)){call.left=true;return;}
+        }
+        a0 = 0x6d0;
+        a1 = 0;
+        if(call.guest(0x100ab0,0x49637c))return;   // operator new
+    L_49637c:;
+        s2 = v0;
+        if(s2 != 0){
+            a0 = s2;
+            if(call.direct(0x4a2de0,0x496390))return;
+        L_496390:;
+            s2 = v0;
+        }
+        a0 = s2;
+        a1 = s1;
+        sw(u32(s1) + 0x34, u32(s2));
+        if(call.guest(0x4a2800,0x4963a8))return;
+    L_4963a8:;
+        a1 = s2;
+        if(s2 != 0){
+            a1 = sx32(u32(a1) + 0x20);
+        }
+        at = 0x360000;
+        a0 = lw(0x35e170);   // the display record
+        if(call.guest(0x2f1b30,0x4963c4))return;
+    L_4963c4:;
+        v0 = -1;
+        s4 = 0;
+        sw(u32(s2) + 0x3e8, u32(v0));
+        s2 = s1;
+        for(;;){
+        L_4963d8:;
+            a0 = 0x19f0;
+            a1 = 0;
+            if(call.guest(0x100ab0,0x4963e4))return;   // operator new
+        L_4963e4:;
+            s3 = v0;
+            if(v0 != 0){
+                a0 = s3;
+                if(call.direct(0x4974b0,0x4963f4))return;
+            L_4963f4:;
+                a0 = sx32(u32(s3) + 0xf0);
+                if(call.guest(0x30c4d0,0x4963fc))return;
+            L_4963fc:;
+                v1 = 0x170000;
+                v0 = 0x170000;
+                v1 = 0x16bd40;
+                v0 = 0x16bd5c;
+                sw(u32(s3) + 0x10, u32(v1));
+                a0 = sx32(u32(s3) + 0x140);
+                v1 = 0x170000;
+                sw(u32(s3) + 0x20, u32(v0));
+                v1 = 0x16bdd8;
+                v0 = 0x170000;
+                v0 = 0x16bdfc;
+                sw(u32(s3) + 0xb0, u32(v1));
+                sw(u32(s3) + 0x128, u32(v0));
+                if(call.direct(0x4973d0,0x496434))return;
+            L_496434:;
+                a0 = sx32(u32(s3) + 0x194);
+                if(call.direct(0x4973d0,0x49643c))return;
+            L_49643c:;
+                a0 = sx32(u32(s3) + 0x1e8);
+                if(call.direct(0x497370,0x496444))return;
+            L_496444:;
+                a0 = sx32(u32(s3) + 0x2e0);
+                if(call.guest(0x47a260,0x49644c))return;
+            L_49644c:;
+                a0 = sx32(u32(s3) + 0x3c8);
+                if(call.direct(0x497310,0x496454))return;
+            L_496454:;
+                a1 = 0x490000;
+                a2 = 0x2f0000;
+                a0 = sx32(u32(s3) + 0x4e4);
+                a1 = 0x497310;
+                a2 = 0x2f0de0;
+                a3 = 0x11c;
+                t0 = 8;
+                if(call.guest(0x144f10,0x496474))return;
+            L_496474:;
+                a1 = 0x490000;
+                a2 = 0x490000;
+                a0 = sx32(u32(s3) + 0xdc4);
+                a1 = 0x4972d0;
+                a2 = 0x497270;
+                a3 = 0x118;
+                t0 = 8;
+                if(call.guest(0x144f10,0x496494))return;
+            L_496494:;
+                a1 = 0x490000;
+                a2 = 0x490000;
+                a0 = sx32(u32(s3) + 0x1684);
+                a1 = 0x497220;
+                a2 = 0x4971b0;
+                a3 = 0xd0;
+                t0 = 4;
+                if(call.guest(0x144f10,0x4964b4))return;
+            L_4964b4:;
+            }
+            a0 = s3;
+            a1 = s1;
+            sw(u32(s2) + 0x38, u32(s3));
+            if(call.guest(0x4a3e70,0x4964c8))return;
+        L_4964c8:;
+            a1 = s3;
+            if(s3 != 0){
+                a1 = sx32(u32(a1) + 0x20);
+            }
+            at = 0x360000;
+            a0 = lw(0x35e170);   // the display record
+            if(call.guest(0x2f1b30,0x4964e4))return;
+        L_4964e4:;
+            a0 = s3;
+            a1 = s4;
+            a2 = s4;
+            if(call.guest(0x4a3380,0x4964f4))return;
+        L_4964f4:;
+            v0 = -1;
+            s4 = sx32(u32(s4) + 1);
+            sw(u32(s3) + 0x19dc, u32(v0));
+            v0 = s64(s4) < 5ll ? 1u : 0u;
+            s2 = sx32(u32(s2) + 4);
+            if(v0 == 0)break;
+            if(call.checkpoint(32,0x4963d8)){call.left=true;return;}
+        }
+        a0 = 0x67c0;
+        a1 = 0;
+        if(call.guest(0x100ab0,0x496518))return;   // operator new
+    L_496518:;
+        s2 = v0;
+        if(v0 != 0){
+            a0 = s2;
+            if(call.guest(0x4812e0,0x496528))return;
+        L_496528:;
+            v0 = 0x170000;
+            v1 = 0x170000;
+            v0 = 0x16bac0;
+            v1 = 0x16badc;
+            sw(u32(s2) + 0x10, u32(v0));
+            v0 = 0x170000;
+            sw(u32(s2) + 0x20, u32(v1));
+            v0 = 0x16bb58;
+            sw(u32(s2) + 0xb0, u32(v0));
+        }
+        a0 = s2;
+        a1 = s1;
+        sw(u32(s1) + 0x4c, u32(s2));
+        if(call.guest(0x4a3120,0x496560))return;
+    L_496560:;
+        a1 = s2;
+        if(s2 != 0){
+            a1 = sx32(u32(a1) + 0x20);
+        }
+        at = 0x360000;
+        a0 = lw(0x35e170);   // the display record
+        if(call.guest(0x2f1b30,0x49657c))return;
+    L_49657c:;
+        v0 = lw(u32(s1) + 4);
+        a1 = -1;
+        a0 = s2;
+        a2 = lbu(u32(v0) + 0x126);
+        a3 = -1;
+        if(call.guest(0x47e470,0x496594))return;
+    L_496594:;
+        v0 = 0x441c0000;
+        v1 = -1;
+        v0 = 0x441cc000;
+        sw(u32(s2) + 0x6784, u32(v1));
+        fu[12] = u32(v0);
+        v0 = 0x42300000;
+        fu[13] = u32(v0);
+        v0 = 0x43a40000;
+        v0 = 0x43a48000;
+        fu[14] = u32(v0);
+        a0 = lw(u32(s1) + 0xc);
+        if(call.guest(0x4791f0,0x4965c4))return;
+    L_4965c4:;
+        a0 = lw(u32(s1) + 0xc);
+        a2 = 4;
+        a1 = lw(u32(s1) + 0x1c);
+        a3 = 1;
+        if(call.guest(0x479530,0x4965d8))return;
+    L_4965d8:;
+        v0 = lw(u32(s1) + 0xc);
+        v1 = -3;
+        a0 = 0;
+        sw(u32(v0) + 0x270, u32(v1));
+        if(call.guest(0x137460,0x4965ec))return;   // the data cache's flush
+    L_4965ec:;
+        v0 = lw(u32(s1) + 0x60);
+        v0 = sx32(u32(v0) + 1);
+        sw(u32(s1) + 0x60, u32(v0));
+        goto L_496fd0;
+    L_496600:;
+        a0 = lw(u32(s1) + 0x10);
+        v0 = lw(u32(a0) + 0x2090);
+        if(v0 != 0) goto L_496fd0;
+        v0 = lw(u32(s1) + 0x34);
+        v0 = lw(u32(v0) + 0x3e8);
+        if(v0 != 0) goto L_496fd0;
+        v0 = lw(u32(s1) + 0x6c);
+        if(v0 != 0) goto L_496fd0;
+        v1 = lw(u32(s1) + 0x58);
+        v0 = 3;
+        sw(u32(a0) + 0x208c, u32(v1));
+        sw(u32(a0) + 0x2090, u32(v0));
+        sw(u32(a0) + 0x2094, 0);
+        v0 = lw(u32(s1) + 0x58);
+        a0 = lw(u32(s1) + 4);
+        a1 = lw(u32(s1) + 0x18);
+        a2 = sx32(u32(v0) + 0x16);
+        if(call.guest(0x477470,0x496654))return;
+    L_496654:;
+        a0 = lw(u32(s1) + 4);
+        a1 = lw(u32(s1) + 0x14);
+        a2 = 0x3d;
+        if(call.guest(0x477460,0x496664))return;
+    L_496664:;
+        v0 = lw(u32(s1) + 0x60);
+        v0 = sx32(u32(v0) + 1);
+        sw(u32(s1) + 0x60, u32(v0));
+        goto L_496fd0;
+    L_496678:;
+        v0 = lw(u32(s1) + 8);
+        v0 = lbu(u32(v0) + 0x2b8);
+        if(v0 == 0) goto L_496fd0;
+        at = 0x360000;
+        a0 = lw(u32(s1) + 0x58);
+        v0 = lw(0x35e170);   // the display record
+        v1 = lhu(u32(v0) + 0x8f2);
+        v0 = v1 & 0x10;
+        s2 = a0;
+        if(v0 != 0){
+            at = s64(a0) < 2ll ? 1u : 0u;
+            if(at == 0){
+                s2 = sx32(u32(a0) - 1);
+                goto L_4966e8;
+            }
+            s2 = 5;
+        }else{
+            v0 = v1 & 0x40;
+            if(v0 == 0) goto L_4966e8;
+            at = s64(a0) < 5ll ? 1u : 0u;
+            if(at != 0){
+                s2 = sx32(u32(a0) + 1);
+                goto L_4966e8;
+            }
+            s2 = 1;
+        }
+    L_4966e8:;
+        if(s2 != a0){
+            sw(u32(s1) + 0x58, u32(s2));
+            v0 = 3;
+            v1 = lw(u32(s1) + 0x10);
+            sw(u32(v1) + 0x208c, u32(s2));
+            sw(u32(v1) + 0x2090, u32(v0));
+            sw(u32(v1) + 0x2094, 0);
+            a0 = lw(u32(s1) + 4);
+            a1 = lw(u32(s1) + 0x18);
+            a2 = sx32(u32(s2) + 0x16);
+            if(call.guest(0x477470,0x496718))return;
+        L_496718:;
+            a0 = lw(u32(s1) + 4);
+            v0 = 0x3d4c0000;
+            v0 = 0x3d4ccccd;
+            fu[12] = u32(v0);
+            a1 = s2;
+            if(call.guest(0x4774e0,0x496730))return;
+        L_496730:;
+            a0 = lw(u32(s1) + 0x34);
+            a1 = s2;
+            if(call.guest(0x49ea10,0x49673c))return;
+        L_49673c:;
+            v0 = lw(u32(s1) + 0x38);
+            v1 = s2 ^ 1;
+            v1 = v1 < 1 ? 1 : 0;
+            sb(u32(v0) + 0xcb, u32(v1));
+            v0 = lw(u32(s1) + 0x3c);
+            sb(u32(v0) + 0xcb, u32(v1));
+            v0 = lw(u32(s1) + 0x40);
+            sb(u32(v0) + 0xcb, u32(v1));
+            v0 = lw(u32(s1) + 0x44);
+            sb(u32(v0) + 0xcb, u32(v1));
+            v0 = lw(u32(s1) + 0xc);
+            sb(u32(v0) + 0xcb, u32(v1));
+            v0 = lw(u32(s1) + 4);
+            sw(u32(v0) + 0xe0, 0);
+            goto L_496fd0;
+        }
+        at = 0x360000;
+        v0 = lw(0x35e170);   // the display record
+        a0 = lw(u32(v0) + 0x814);
+        v1 = lhu(u32(v0) + 0x8f0);
+        v0 = lhu(u32(a0) + 0x14);
+        v0 = v0 ^ 0x75fa;
+        v0 = v0 & 0xffff;
+        v0 = v1 & v0;
+        if(v0 != 0){
+            a1 = lw(u32(s1) + 0x34);
+            a0 = 1;
+            v1 = -3;
+            v0 = 3;
+            sb(u32(a1) + 0x6c0, u32(a0));
+            sw(u32(a1) + 0x3e8, u32(v1));
+            v1 = lw(u32(s1) + 4);
+            sw(u32(v1) + 0xe0, u32(a0));
+            sw(u32(s1) + 0x60, u32(v0));
+            goto L_496fd0;
+        }
+        v0 = lhu(u32(a0) + 0x16);
+        v0 = v0 ^ 0x5643;
+        v0 = v0 & 0xffff;
+        v0 = v1 & v0;
+        if(v0 == 0) goto L_496fd0;
+        v0 = lw(u32(s1) + 0x34);
+        v1 = -2;
+        sw(u32(v0) + 0x3e8, u32(v1));
+        v0 = lw(u32(s1) + 0x38);
+        sw(u32(v0) + 0x19dc, u32(v1));
+        v0 = lw(u32(s1) + 0x3c);
+        sw(u32(v0) + 0x19dc, u32(v1));
+        v0 = lw(u32(s1) + 0x40);
+        sw(u32(v0) + 0x19dc, u32(v1));
+        v0 = lw(u32(s1) + 0x44);
+        sw(u32(v0) + 0x19dc, u32(v1));
+        v0 = lw(u32(s1) + 0x48);
+        sw(u32(v0) + 0x19dc, u32(v1));
+        v0 = lw(u32(s1) + 0x4c);
+        sw(u32(v0) + 0x6784, u32(v1));
+        a0 = lw(u32(s1) + 4);
+        if(call.guest(0x477200,0x496824))return;
+    L_496824:;
+        a0 = lw(u32(s1) + 4);
+        a1 = 0;
+        a2 = 0;
+        if(call.guest(0x477470,0x496834))return;
+    L_496834:;
+        a0 = lw(u32(s1) + 4);
+        a1 = 0;
+        a2 = 0;
+        if(call.guest(0x477460,0x496844))return;
+    L_496844:;
+        a0 = lw(u32(s1) + 4);
+        if(call.guest(0x477310,0x49684c))return;
+    L_49684c:;
+        a0 = lw(u32(s1) + 4);
+        if(call.guest(0x4773a0,0x496854))return;
+    L_496854:;
+        a0 = lw(u32(s1) + 4);
+        if(call.guest(0x477410,0x49685c))return;
+    L_49685c:;
+        v1 = lw(u32(s1) + 4);
+        a1 = -1;
+        a0 = 2;
+        v0 = 9;
+        sw(u32(v1) + 0xe4, u32(a1));
+        v1 = lw(u32(s1) + 4);
+        sw(u32(v1) + 0xe0, u32(a0));
+        sw(u32(s1) + 0x60, u32(v0));
+        goto L_496fd0;
+    L_496880:;
+        v1 = lw(u32(s1) + 0x34);
+        v0 = lw(u32(v1) + 0x3e8);
+        if(v0 != 0) goto L_496fd0;
+        v0 = lw(u32(v1) + 0x6bc);
+        sh(u32(s1) + 0x7c, u32(v0));
+        v0 = lh(u32(s1) + 0x7c);
+        if(s64(v0) > 0){
+            at = 0x360000;
+            v1 = lw(0x35ec18);
+            if(s64(v0) > 0){
+                at = s64(v0) < 1000ll ? 1u : 0u;
+                if(at == 0){
+                    v0 = 0;
+                    goto L_4968d8;
+                }
+                v0 = sx32(u32(v0) - 1);
+                v0 = sx32(u32(v0) << 2);
+                v0 = sx32(u32(v1) + u32(v0));
+            }else{
+                v0 = 0;
+            }
+        L_4968d8:;
+            a0 = lhu(u32(v0));
+            v0 = sx32(u32(a0) + 1);
+            v0 = v0 << 48;
+            v0 = static_cast<uint64_t>(s64(v0) >> 48);
+            at = s64(v0) < 751ll ? 1u : 0u;
+            if(at == 0){
+                v0 = 0;
+            }else{
+                at = 0x360000;
+                v1 = sx32(u32(a0) << 3);
+                v0 = lw(0x35ec08);   // the item table
+                v1 = sx32(u32(v1) - u32(a0));
+                v1 = sx32(u32(v1) << 3);
+                v0 = sx32(u32(v0) + u32(v1));
+                v0 = lbu(u32(v0) + 0x2f);
+                v0 = v0 << 57;
+                v0 = v0 >> 61;
+            }
+            if(v0 == 0){
+                v0 = lw(u32(s1) + 0x60);
+                v0 = sx32(u32(v0) + 1);
+                sw(u32(s1) + 0x60, u32(v0));
+                goto L_496fd0;
+            }
+            v0 = 6;
+            sw(u32(s1) + 0x60, u32(v0));
+            goto L_496fd0;
+        }
+        v0 = 1;
+        sw(u32(s1) + 0x60, u32(v0));
+        goto L_496fd0;
+    L_496958:;
+        v1 = 0x42a60000;
+        fu[2] = lwu(u32(s1) + 0x68);
+        v0 = 0x42a80000;
+        fu[0] = u32(v0);
+        a0 = lw(u32(s1) + 8);
+        fu[1] = u32(v1);
+        v0 = 0x43f10000;
+        v1 = 0x43f18000;
+        v0 = 0x40400000;
+        fu[2] = bozo::ps2f::fromInt(fu[2]);
+        sw(u32(a0) + 0x218, u32(v1));
+        fu[1] = bozo::fmul(ctx, fu[1], fu[2]);
+        fu[0] = bozo::fadd(ctx, fu[0], fu[1]);
+        sw(u32(a0) + 0x21c, fu[0]);
+        sw(u32(a0) + 0x2a0, u32(v0));
+        sw(u32(a0) + 0x2b0, 0);
+        sb(u32(a0) + 0x2b8, 0);
+        sb(u32(s1) + 0x82, 0);
+        a0 = lw(u32(s1) + 4);
+        a1 = lw(u32(s1) + 0x18);
+        a2 = 0x2c;
+        if(call.guest(0x477460,0x4969b0))return;
+    L_4969b0:;
+        v0 = lw(u32(s1) + 0x60);
+        v0 = sx32(u32(v0) + 1);
+        sw(u32(s1) + 0x60, u32(v0));
+        goto L_496fd0;
+    L_4969c0:;
+        v0 = lw(u32(s1) + 0x6c);
+        if(v0 != 0) goto L_496fd0;
+        v0 = lw(u32(s1) + 8);
+        v0 = lbu(u32(v0) + 0x2b8);
+        if(v0 == 0) goto L_496fd0;
+        at = 0x360000;
+        v0 = lbu(u32(s1) + 0x82);
+        v1 = lw(0x35e170);   // the display record
+        a0 = lhu(u32(v1) + 0x8ec);
+        v1 = lhu(u32(v1) + 0x8f2);
+        if (v0 == 0) a0 = v1;
+        v0 = lw(u32(s1) + 0x1c);
+        t1 = sx32(u32(v0) - 4);
+        a0 = a0 & 0xffff;
+        if(s64(t1) < 0){
+            t1 = 0;
+        }
+        t0 = lw(u32(s1) + 0x64);
+        a3 = lw(u32(s1) + 0x68);
+        v1 = v1 & 0xffff;
+        v0 = v1 & 0x400;
+        a2 = 0;
+        a1 = 0;
+        if(v0 != 0){
+            if(s64(t0) > 0){
+                a1 = -1;
+                goto L_496b20;
+            }
+            a3 = 0;
+        }else{
+            v0 = v1 & 0x800;
+            if(v0 != 0){
+                at = s64(t0) < s64(t1) ? 1u : 0u;
+                if(at != 0){
+                    a1 = 1;
+                    goto L_496b20;
+                }
+                a3 = 3;
+                goto L_496b20;
+            }
+            if(a3 == 0){
+                v0 = v1 & 0x40;
+                if(v0 != 0){
+                    a3 = sx32(u32(a3) + 1);
+                    goto L_496b20;
+                }
+                if(s64(t0) <= 0) goto L_496b20;
+                v0 = a0 & 0xffff;
+                v0 = v0 & 0x10;
+                if(v0 == 0) goto L_496b20;
+                t0 = sx32(u32(t0) - 1);
+                a2 = -1;
+                goto L_496b20;
+            }
+            v0 = 3;
+            if(a3 == v0){
+                v0 = v1 & 0x10;
+                if(v0 != 0){
+                    a3 = sx32(u32(a3) - 1);
+                    goto L_496b20;
+                }
+                at = s64(t0) < s64(t1) ? 1u : 0u;
+                if(at == 0) goto L_496b20;
+                v0 = a0 & 0xffff;
+                v0 = v0 & 0x40;
+                if(v0 == 0) goto L_496b20;
+                t0 = sx32(u32(t0) + 1);
+                a2 = 1;
+                goto L_496b20;
+            }
+            v0 = v1 & 0x10;
+            if(v0 != 0){
+                a3 = sx32(u32(a3) - 1);
+                goto L_496b20;
+            }
+            v0 = v1 & 0x40;
+            if(v0 == 0) goto L_496b20;
+            a3 = sx32(u32(a3) + 1);
+        }
+    L_496b20:;
+        v0 = 0 < a2 ? 1 : 0;
+        sb(u32(s1) + 0x82, u32(v0));
+        v0 = lw(u32(s1) + 0x68);
+        if(a3 != v0){
+            sw(u32(s1) + 0x68, u32(a3));
+            v0 = 0x42a60000;
+            fu[2] = lwu(u32(s1) + 0x68);
+            a0 = lw(u32(s1) + 8);
+            fu[1] = u32(v0);
+            v0 = 0x42a80000;
+            fu[0] = u32(v0);
+            fu[2] = bozo::ps2f::fromInt(fu[2]);
+            v0 = 0x43f10000;
+            v1 = 0x43f18000;
+            sw(u32(a0) + 0x218, u32(v1));
+            v0 = 0x40400000;
+            fu[1] = bozo::fmul(ctx, fu[1], fu[2]);
+            fu[0] = bozo::fadd(ctx, fu[0], fu[1]);
+            sw(u32(a0) + 0x21c, fu[0]);
+            sw(u32(a0) + 0x2a0, u32(v0));
+            sw(u32(a0) + 0x2b0, 0);
+            sb(u32(a0) + 0x2b8, 0);
+            v0 = lw(u32(s1) + 4);
+            sw(u32(v0) + 0xe0, 0);
+            goto L_496fd0;
+        }
+        if(a2 != 0){
+            sw(u32(s1) + 0x64, u32(t0));
+            if(s64(a2) < 0){
+                v0 = -3;
+                sw(u32(s1) + 0x6c, u32(v0));
+            }else{
+                v0 = -4;
+                sw(u32(s1) + 0x6c, u32(v0));
+            }
+            v0 = lw(u32(s1) + 4);
+            sw(u32(v0) + 0xe0, 0);
+            goto L_496fd0;
+        }
+        if(a1 != 0){
+            if(s64(a1) < 0){
+                t0 = sx32(u32(t0) - 4);
+                if(s64(t0) >= 0) goto L_496c00;
+                t0 = 0;
+            }else{
+                t0 = sx32(u32(t0) + 4);
+                at = s64(t1) < s64(t0) ? 1u : 0u;
+                if(at == 0) goto L_496c00;
+                t0 = t1;
+            }
+        L_496c00:;
+            sw(u32(s1) + 0x64, u32(t0));
+            a0 = s1;
+            if(call.direct(0x49e170,0x496c0c))return;
+        L_496c0c:;
+            v0 = lw(u32(s1) + 4);
+            sw(u32(v0) + 0xe0, 0);
+            goto L_496fd0;
+        }
+        at = 0x360000;
+        v0 = lw(0x35e170);   // the display record
+        a0 = lw(u32(v0) + 0x814);
+        v1 = lhu(u32(v0) + 0x8f0);
+        v0 = lhu(u32(a0) + 0x14);
+        v0 = v0 ^ 0x75fa;
+        v0 = v0 & 0xffff;
+        v0 = v1 & v0;
+        if(v0 != 0){
+            a0 = s1;
+            if(call.direct(0x497ef0,0x496c48))return;
+        L_496c48:;
+            if(v0 == 0) goto L_496fd0;
+            v0 = lw(u32(s1) + 4);
+            v1 = 4;
+            a0 = s1;
+            sw(u32(v0) + 0xe0, u32(v1));
+            if(call.direct(0x49e170,0x496c64))return;
+        L_496c64:;
+            at = 0x360000;
+            v0 = lh(u32(s1) + 0x7c);
+            a0 = lw(0x35ec18);   // the inventory
+            v1 = 0;
+            if(s64(v0) > 0){
+                at = s64(v0) < 1000ll ? 1u : 0u;
+                if(at == 0) goto L_496c88;
+                v1 = 1;
+            }
+        L_496c88:;
+            if(v1 != 0){
+                v0 = sx32(u32(v0) - 1);
+                v0 = sx32(u32(v0) << 2);
+                v0 = sx32(u32(a0) + u32(v0));
+            }else{
+                v0 = 0;
+            }
+            v0 = lbu(u32(v0) + 2);
+            if(s64(v0) > 0) goto L_496fd0;
+            a0 = lw(u32(s1) + 0x34);
+            v1 = -3;
+            v0 = 3;
+            sb(u32(a0) + 0x6c0, 0);
+            sw(u32(a0) + 0x3e8, u32(v1));
+            sw(u32(s1) + 0x60, u32(v0));
+            goto L_496fd0;
+        }
+        v0 = lhu(u32(a0) + 0x16);
+        v0 = v0 ^ 0x5643;
+        v0 = v0 & 0xffff;
+        v0 = v1 & v0;
+        if(v0 == 0) goto L_496fd0;
+        a1 = lw(u32(s1) + 0x34);
+        v1 = -3;
+        a0 = 2;
+        v0 = 3;
+        sb(u32(a1) + 0x6c0, 0);
+        sw(u32(a1) + 0x3e8, u32(v1));
+        v1 = lw(u32(s1) + 4);
+        sw(u32(v1) + 0xe0, u32(a0));
+        sw(u32(s1) + 0x60, u32(v0));
+        goto L_496fd0;
+    L_496d10:;
+        sw(u32(s1) + 0x68, 0);
+        a0 = s1;
+        sw(u32(s1) + 0x64, 0);
+        if(call.direct(0x49e170,0x496d20))return;
+    L_496d20:;
+        v0 = lw(u32(s1) + 8);
+        a0 = s1;
+        sb(u32(v0) + 0xcb, 0);
+        if(call.direct(0x49e270,0x496d30))return;
+    L_496d30:;
+        a0 = lw(u32(s1) + 4);
+        a1 = lw(u32(s1) + 0x18);
+        a2 = 0x2d;
+        if(call.guest(0x477460,0x496d40))return;
+    L_496d40:;
+        v0 = lw(u32(s1) + 0x60);
+        v0 = sx32(u32(v0) + 1);
+        sw(u32(s1) + 0x60, u32(v0));
+        goto L_496fd0;
+    L_496d50:;
+        a1 = 1;
+        a0 = 0;
+        v1 = s1;
+    L_496d60:;
+        v0 = lw(u32(v1) + 0x24);
+        v0 = lbu(u32(v0) + 0x2b8);
+        if(v0 == 0){
+            a1 = 0;
+        }else{
+            a0 = sx32(u32(a0) + 1);
+            v0 = s64(a0) < 4ll ? 1u : 0u;
+            v1 = sx32(u32(v1) + 4);
+            if(v0 != 0){if(call.checkpoint(32,0x496d60)){call.left=true;return;} goto L_496d60;}
+        }
+        if(a1 == 0) goto L_496fd0;
+        at = 0x360000;
+        v0 = lw(0x35e170);   // the display record
+        a0 = lw(u32(v0) + 0x814);
+        v1 = lhu(u32(v0) + 0x8f0);
+        v0 = lhu(u32(a0) + 0x14);
+        v0 = v0 ^ 0x75fa;
+        v0 = v0 & 0xffff;
+        v0 = v1 & v0;
+        if(v0 != 0){
+            a0 = s1;
+            if(call.direct(0x497580,0x496dc0))return;
+        L_496dc0:;
+            if(v0 == 0) goto L_496fd0;
+            v0 = lw(u32(s1) + 4);
+            v1 = 4;
+            a0 = s1;
+            sw(u32(v0) + 0xe0, u32(v1));
+            if(call.direct(0x49e170,0x496ddc))return;
+        L_496ddc:;
+            at = 0x360000;
+            v0 = lh(u32(s1) + 0x7c);
+            a0 = lw(0x35ec18);   // the inventory
+            v1 = 0;
+            if(s64(v0) > 0){
+                at = s64(v0) < 1000ll ? 1u : 0u;
+                if(at == 0) goto L_496e00;
+                v1 = 1;
+            }
+        L_496e00:;
+            if(v1 != 0){
+                v0 = sx32(u32(v0) - 1);
+                v0 = sx32(u32(v0) << 2);
+                v0 = sx32(u32(a0) + u32(v0));
+            }else{
+                v0 = 0;
+            }
+            v0 = lbu(u32(v0) + 2);
+            if(s64(v0) > 0) goto L_496fd0;
+            a3 = 0;
+            a1 = s1;
+            v1 = 0x40400000;
+            for(;;){
+            L_496e38:;
+                a2 = lw(u32(a1) + 0x24);
+                v0 = lw(u32(a2) + 0x2b4);
+                if(s64(v0) > 0){
+                    v0 = sx32(u32(v0) - 1);
+                    sw(u32(a2) + 0x2b4, u32(v0));
+                }
+                a0 = lw(u32(a2) + 0x2b4);
+                a3 = sx32(u32(a3) + 1);
+                a1 = sx32(u32(a1) + 4);
+                v0 = s64(a3) < 4ll ? 1u : 0u;
+                a0 = sx32(u32(a0) << 3);
+                a0 = sx32(u32(a0) + u32(a2));
+                fu[1] = lwu(u32(a0) + 0x224);
+                fu[0] = lwu(u32(a0) + 0x220);
+                sw(u32(a2) + 0x218, fu[0]);
+                sw(u32(a2) + 0x21c, fu[1]);
+                sw(u32(a2) + 0x2a0, u32(v1));
+                sw(u32(a2) + 0x2b0, 0);
+                sb(u32(a2) + 0x2b8, 0);
+                if(v0 == 0)break;
+                if(call.checkpoint(32,0x496e38)){call.left=true;return;}
+            }
+            v0 = lw(u32(s1) + 0x60);
+            v0 = sx32(u32(v0) + 1);
+            sw(u32(s1) + 0x60, u32(v0));
+            goto L_496fd0;
+        }
+        v0 = lhu(u32(a0) + 0x16);
+        v0 = v0 ^ 0x5643;
+        v0 = v0 & 0xffff;
+        v0 = v1 & v0;
+        if(v0 == 0) goto L_496fd0;
+        v0 = lw(u32(s1) + 4);
+        v1 = 2;
+        a3 = 0;
+        a1 = s1;
+        sw(u32(v0) + 0xe0, u32(v1));
+        v1 = 0x40400000;
+        for(;;){
+        L_496ec8:;
+            a2 = lw(u32(a1) + 0x24);
+            v0 = lw(u32(a2) + 0x2b4);
+            if(s64(v0) > 0){
+                v0 = sx32(u32(v0) - 1);
+                sw(u32(a2) + 0x2b4, u32(v0));
+            }
+            a0 = lw(u32(a2) + 0x2b4);
+            a3 = sx32(u32(a3) + 1);
+            a1 = sx32(u32(a1) + 4);
+            v0 = s64(a3) < 4ll ? 1u : 0u;
+            a0 = sx32(u32(a0) << 3);
+            a0 = sx32(u32(a0) + u32(a2));
+            fu[1] = lwu(u32(a0) + 0x224);
+            fu[0] = lwu(u32(a0) + 0x220);
+            sw(u32(a2) + 0x218, fu[0]);
+            sw(u32(a2) + 0x21c, fu[1]);
+            sw(u32(a2) + 0x2a0, u32(v1));
+            sw(u32(a2) + 0x2b0, 0);
+            sb(u32(a2) + 0x2b8, 0);
+            if(v0 == 0)break;
+            if(call.checkpoint(32,0x496ec8)){call.left=true;return;}
+        }
+        v0 = lw(u32(s1) + 0x60);
+        v0 = sx32(u32(v0) + 1);
+        sw(u32(s1) + 0x60, u32(v0));
+        goto L_496fd0;
+    L_496f28:;
+        a1 = 1;
+        a0 = 0;
+        v1 = s1;
+    L_496f38:;
+        v0 = lw(u32(v1) + 0x24);
+        v0 = lbu(u32(v0) + 0x2b8);
+        if(v0 == 0){
+            a1 = 0;
+        }else{
+            a0 = sx32(u32(a0) + 1);
+            v0 = s64(a0) < 4ll ? 1u : 0u;
+            v1 = sx32(u32(v1) + 4);
+            if(v0 != 0){if(call.checkpoint(32,0x496f38)){call.left=true;return;} goto L_496f38;}
+        }
+        if(a1 == 0) goto L_496fd0;
+        a0 = lw(u32(s1) + 0x24);
+        a1 = 1;
+        v1 = -3;
+        v0 = 3;
+        sb(u32(a0) + 0xcb, 0);
+        a0 = lw(u32(s1) + 0x28);
+        sb(u32(a0) + 0xcb, 0);
+        a0 = lw(u32(s1) + 0x2c);
+        sb(u32(a0) + 0xcb, 0);
+        a0 = lw(u32(s1) + 0x30);
+        sb(u32(a0) + 0xcb, 0);
+        a0 = lw(u32(s1) + 8);
+        sb(u32(a0) + 0xcb, u32(a1));
+        a0 = lw(u32(s1) + 0x34);
+        sb(u32(a0) + 0x6c0, 0);
+        sw(u32(a0) + 0x3e8, u32(v1));
+        sw(u32(s1) + 0x60, u32(v0));
+        goto L_496fd0;
+    L_496fb0:;
+        v0 = lw(u32(s1) + 0x34);
+        v0 = lw(u32(v0) + 0x3e8);
+        if(v0 != 0) goto L_496fd0;
+        v0 = lw(u32(s1) + 0x6c);
+        if(v0 != 0) goto L_496fd0;
+        s0 = 1;
+    }
+L_496fd0:;
+    v0 = lw(u32(s1) + 0x6c);
+    if(v0 != 0){
+        if(s64(v0) < 0){
+            v0 = sx32(0 - u32(v0));
+            sw(u32(s1) + 0x6c, u32(v0));
+            sw(u32(s1) + 0x70, 0);
+        }
+        v1 = lw(u32(s1) + 0x6c);
+        v0 = 4;
+        if(v1 != v0){
+            v0 = 3;
+            if(v1 != v0){
+                goto L_497030;
+            }
+            a0 = s1;
+            if(call.direct(0x49dfa0,0x497020))return;
+        L_497020:;
+            goto L_497030;
+        }
+        a0 = s1;
+        if(call.direct(0x49ddd0,0x497030))return;
+    }
+L_497030:;
+    v0 = s0;
+    ra = ld(u32(sp) + 0x50);
+    call.load128(u32(sp) + 0x40, 20);
+    call.load128(u32(sp) + 0x30, 19);
+    call.load128(u32(sp) + 0x20, 18);
+    call.load128(u32(sp) + 0x10, 17);
+    call.load128(u32(sp), 16);
+    sp = sx32(u32(sp) + 0x60);
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_49e450[]={
+    {0x49e4bc,0x478940},
+    {0x49e4c8,0x2f2800},
+    {0x49e4d4,0x100cb0},
+    {0x49e4e4,0x118520},
+    {0x49e4f0,0x137460},
+    {0x49e4f8,0x10d0f0},
+    {0x49e500,0x1010c0},
+    {0x49e514,0x102650},
+};
+}
+// mod020::fn_49e450 (mod020 49e450): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x49e450,"mod020::fn_49e450",0x27bdffc0u,kSites_49e450)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x49e450:break;
+    case 0x49e4bc:goto L_49e4bc;
+    case 0x49e4c8:goto L_49e4c8;
+    case 0x49e4d4:goto L_49e4d4;
+    case 0x49e4e4:goto L_49e4e4;
+    case 0x49e4f0:goto L_49e4f0;
+    case 0x49e4f8:goto L_49e4f8;
+    case 0x49e500:goto L_49e500;
+    case 0x49e514:goto L_49e514;
+    default:std::abort();
+    }
+    sp = sx32(u32(sp) - 0x40);
+    sd(u32(sp) + 0x30, ra);
+    call.save128(u32(sp) + 0x20, 18);
+    call.save128(u32(sp) + 0x10, 17);
+    call.save128(u32(sp), 16);
+    sw(u32(a0) + 4, u32(a1));
+    s0 = a0;
+    v0 = lw(u32(a0) + 4);
+    v0 = lw(u32(v0) + 0x4c);
+    sw(u32(a0) + 8, u32(v0));
+    v0 = lw(u32(a0) + 4);
+    v0 = lw(u32(v0) + 0x5c);
+    sw(u32(a0) + 0xc, u32(v0));
+    v0 = lw(u32(a0) + 4);
+    v0 = lw(u32(v0) + 0x60);
+    sw(u32(a0) + 0x10, u32(v0));
+    v0 = lw(u32(a0) + 4);
+    v0 = lw(u32(v0) + 0x88);
+    sw(u32(a0) + 0x14, u32(v0));
+    v0 = lw(u32(a0) + 4);
+    v0 = lw(u32(v0) + 0x8c);
+    sw(u32(a0) + 0x18, u32(v0));
+    v0 = lw(u32(a0) + 4);
+    v0 = lw(u32(v0) + 0xdc);
+    sw(u32(a0) + 0x1c, u32(v0));
+    a0 = lw(u32(a0) + 4);
+    if(call.guest(0x478940,0x49e4bc))return;
+L_49e4bc:;
+    a0 = v0;
+    a1 = 3;
+    if(call.guest(0x2f2800,0x49e4c8))return;
+L_49e4c8:;
+    s1 = lw(u32(v0) + 0x18);
+    s2 = sx32(u32(v0) + 0x10);
+    if(call.guest(0x100cb0,0x49e4d4))return;   // the default heap
+L_49e4d4:;
+    a1 = s1;
+    a0 = v0;
+    a2 = 0x80;
+    if(call.guest(0x118520,0x49e4e4))return;   // the file found by name
+L_49e4e4:;
+    s1 = v0;
+    a0 = 0;
+    if(call.guest(0x137460,0x49e4f0))return;   // the data cache's flush
+L_49e4f0:;
+    if(call.guest(0x10d0f0,0x49e4f8))return;   // GameData::instance
+L_49e4f8:;
+    a0 = v0;
+    if(call.guest(0x1010c0,0x49e500))return;
+L_49e500:;
+    a1 = s2;
+    a0 = v0;
+    a2 = s1;
+    a3 = 0;
+    if(call.guest(0x102650,0x49e514))return;
+L_49e514:;
+    sw(u32(s0) + 0x20, u32(s1));
+    v1 = 1;
+    sw(u32(s0) + 0x54, 0);
+    sw(u32(s0) + 0x58, u32(v1));
+    sw(u32(s0) + 0x5c, u32(v1));
+    sw(u32(s0) + 0x64, 0);
+    sw(u32(s0) + 0x68, 0);
+    sw(u32(s0) + 0x6c, 0);
+    sh(u32(s0) + 0x80, 0);
+    sh(u32(s0) + 0x7e, 0);
+    sw(u32(s0) + 0x60, 0);
+    ra = ld(u32(sp) + 0x30);
+    call.load128(u32(sp) + 0x20, 18);
+    call.load128(u32(sp) + 0x10, 17);
+    call.load128(u32(sp), 16);
+    sp = sx32(u32(sp) + 0x40);
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_4a2800[]={
+    {0x4a28dc,0x47b990},
+    {0x4a290c,0x2ef040},
+    {0x4a2934,0x2f06c0},
+    {0x4a296c,0x2ec960},
+    {0x4a29a0,0x2f06c0},
+    {0x4a29dc,0x2ec960},
+    {0x4a2a14,0x460f30},
+    {0x4a2a34,0x2ec960},
+    {0x4a2a44,0x49ea10},
+};
+}
+// mod020::fn_4a2800 (mod020 4a2800): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x4a2800,"mod020::fn_4a2800",0x27bdff90u,kSites_4a2800)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x4a2800:break;
+    case 0x4a28dc:goto L_4a28dc;
+    case 0x4a290c:goto L_4a290c;
+    case 0x4a2934:goto L_4a2934;
+    case 0x4a296c:goto L_4a296c;
+    case 0x4a29a0:goto L_4a29a0;
+    case 0x4a29dc:goto L_4a29dc;
+    case 0x4a2a14:goto L_4a2a14;
+    case 0x4a2a34:goto L_4a2a34;
+    case 0x4a2a44:goto L_4a2a44;
+    default:std::abort();
+    }
+    sp = sx32(u32(sp) - 0x70);
+    t8 = 0x43870000;
+    sd(u32(sp) + 0x40, ra);
+    a2 = 0x43a00000;
+    call.save128(u32(sp) + 0x30, 19);
+    t4 = 0x43a08000;
+    call.save128(u32(sp) + 0x20, 18);
+    a2 = 0x41c00000;
+    call.save128(u32(sp) + 0x10, 17);
+    fu[13] = u32(a2);
+    call.save128(u32(sp), 16);
+    t1 = sx32(u32(sp) + 0x6c);
+    sw(u32(a0) + 0x400, u32(a1));
+    t2 = sx32(u32(sp) + 0x68);
+    a1 = lw(u32(a0) + 0x400);
+    t3 = sx32(u32(sp) + 0x64);
+    s2 = 0x41800000;
+    t9 = 0x42340000;
+    s1 = 0x43840000;
+    v0 = sx32(u32(sp) + 0x5c);
+    v1 = sx32(u32(sp) + 0x58);
+    t7 = 0x43200000;
+    t6 = 0x42400000;
+    t5 = 0x43970000;
+    fu[12] = u32(t8);
+    s0 = a0;
+    s3 = lw(u32(a1) + 4);
+    a2 = sx32(u32(sp) + 0x50);
+    a3 = sx32(u32(sp) + 0x60);
+    sw(u32(a0) + 0x404, u32(s3));
+    a1 = sx32(u32(sp) + 0x54);
+    s3 = lw(u32(a0) + 0x404);
+    s3 = lw(u32(s3) + 0x88);
+    sw(u32(a0) + 0x408, u32(s3));
+    s3 = lw(u32(a0) + 0x404);
+    s3 = lw(u32(s3) + 0x8c);
+    sw(u32(a0) + 0x40c, u32(s3));
+    sw(u32(t1), 0);
+    sw(u32(t2), 0);
+    sw(u32(t3), 0);
+    sw(u32(sp) + 0x60, u32(s2));
+    sw(u32(t3), u32(t9));
+    sw(u32(t2), u32(t8));
+    sw(u32(t1), u32(s1));
+    sw(u32(v0), 0);
+    sw(u32(v1), 0);
+    sw(u32(a1), 0);
+    sw(u32(sp) + 0x50, u32(t7));
+    sw(u32(a1), u32(t6));
+    sw(u32(v1), u32(t5));
+    sw(u32(v0), u32(t4));
+    v0 = lw(u32(a0) + 0x404);
+    a1 = lw(u32(v0) + 0x4c);
+    t0 = 0x19;
+    if(call.guest(0x47b990,0x4a28dc))return;
+L_4a28dc:;
+    if(v0 == 0){
+        v0 = 0;
+    }else{
+        a0 = sx32(u32(s0) + 0x20);
+        fu[12] = 0;
+        a1 = 8;
+        a2 = 0;
+        a3 = 0;
+        t0 = 0;
+        if(call.guest(0x2ef040,0x4a290c))return;
+    L_4a290c:;
+        v0 = 0x41800000;
+        s1 = sx32(u32(s0) + 0x41c);
+        fu[12] = u32(v0);
+        a0 = s1;
+        fu[14] = 0;
+        a1 = 0;
+        fu[13] = fu[12];
+        a2 = 0;
+        fu[15] = fu[14];
+        if(call.guest(0x2f06c0,0x4a2934))return;
+    L_4a2934:;
+        if(v0 == 0){
+            v0 = 0;
+            goto L_4a2a48;
+        }
+        v0 = 0x3f550000;
+        v1 = 0x3f555555;
+        a0 = s0;
+        sw(u32(s1) + 0x10c, u32(v1));
+        v0 = 1;
+        sw(u32(s1) + 0x108, u32(v1));
+        a1 = s1;
+        sw(u32(s1) + 0xa0, u32(v0));
+        if(call.guest(0x2ec960,0x4a296c))return;
+    L_4a296c:;
+        sb(u32(s1) + 0x3f, 0);
+        v0 = 0x41800000;
+        a1 = lw(u32(s0) + 0x40c);
+        fu[12] = u32(v0);
+        v1 = 0x41980000;
+        s1 = sx32(u32(s0) + 0x538);
+        v0 = 0x43870000;
+        a0 = s1;
+        fu[13] = u32(v1);
+        fu[14] = u32(v0);
+        fu[15] = 0;
+        a2 = 6;
+        if(call.guest(0x2f06c0,0x4a29a0))return;
+    L_4a29a0:;
+        if(v0 == 0){
+            v0 = 0;
+            goto L_4a2a48;
+        }
+        v0 = 0x3f350000;
+        a0 = 0x3f355555;
+        v1 = 2;
+        sw(u32(s1) + 0x10c, u32(a0));
+        v0 = 1;
+        sw(u32(s1) + 0x108, u32(a0));
+        a1 = s1;
+        sw(u32(s1) + 0x98, u32(v1));
+        a0 = s0;
+        sw(u32(s1) + 0xa0, u32(v0));
+        if(call.guest(0x2ec960,0x4a29dc))return;
+    L_4a29dc:;
+        v0 = 0x42180000;
+        v1 = 0x41800000;
+        fu[13] = u32(v0);
+        sb(u32(s1) + 0x3f, 0);
+        fu[12] = u32(v1);
+        s1 = sx32(u32(s0) + 0x654);
+        v0 = 0x40000000;
+        a0 = s1;
+        fu[15] = u32(v0);
+        v1 = 0x43870000;
+        fu[14] = u32(v1);
+        v0 = 0xc00000;
+        a1 = 0xc0c0c0;
+        if(call.guest(0x460f30,0x4a2a14))return;
+    L_4a2a14:;
+        if(v0 == 0){
+            v0 = 0;
+            goto L_4a2a48;
+        }
+        a0 = s0;
+        a1 = s1;
+        if(call.guest(0x2ec960,0x4a2a34))return;
+    L_4a2a34:;
+        a0 = s0;
+        a1 = 1;
+        sb(u32(s1) + 0x3f, 0);
+        if(call.guest(0x49ea10,0x4a2a44))return;
+    L_4a2a44:;
+        v0 = 1;
+    }
+L_4a2a48:;
+    ra = ld(u32(sp) + 0x40);
+    call.load128(u32(sp) + 0x30, 19);
+    call.load128(u32(sp) + 0x20, 18);
+    call.load128(u32(sp) + 0x10, 17);
+    call.load128(u32(sp), 16);
+    sp = sx32(u32(sp) + 0x70);
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_4a3120[]={
+    {0x4a316c,0x480ad0},
+    {0x4a319c,0x2ef040},
+};
+}
+// mod020::fn_4a3120 (mod020 4a3120): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x4a3120,"mod020::fn_4a3120",0x27bdffe0u,kSites_4a3120)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x4a3120:break;
+    case 0x4a316c:goto L_4a316c;
+    case 0x4a319c:goto L_4a319c;
+    default:std::abort();
+    }
+    sp = sx32(u32(sp) - 0x20);
+    v0 = 0x43be0000;
+    sd(u32(sp) + 0x10, ra);
+    fu[12] = u32(v0);
+    call.save128(u32(sp), 16);
+    sw(u32(a0) + 0x67b0, u32(a1));
+    v1 = lw(u32(a0) + 0x67b0);
+    v0 = lw(u32(v1) + 4);
+    sw(u32(a0) + 0x67b4, u32(v0));
+    v0 = lw(u32(a0) + 0x67b4);
+    v0 = lw(u32(v0) + 0x88);
+    sw(u32(a0) + 0x67b8, u32(v0));
+    v0 = lw(u32(a0) + 0x67b4);
+    v0 = lw(u32(v0) + 0x8c);
+    sw(u32(a0) + 0x67bc, u32(v0));
+    v0 = lw(u32(a0) + 0x67b0);
+    a1 = lw(u32(v0) + 0x20);
+    s0 = a0;
+    if(call.guest(0x480ad0,0x4a316c))return;
+L_4a316c:;
+    if(v0 == 0){
+        v0 = 0;
+    }else{
+        a0 = sx32(u32(s0) + 0x20);
+        fu[12] = 0;
+        a1 = 7;
+        a2 = 0;
+        a3 = 0;
+        t0 = 0;
+        if(call.guest(0x2ef040,0x4a319c))return;
+    L_4a319c:;
+        t0 = lw(u32(s0) + 0x67bc);
+        a3 = 0x2f;
+        a2 = 0x31e;
+        a1 = 0x60d;
+        a0 = 0x6d4;
+        v1 = 0x6fc;
+        v0 = 1;
+        sw(u32(s0) + 0xf8, u32(t0));
+        sw(u32(s0) + 0x128, u32(a3));
+        a3 = lw(u32(s0) + 0x67bc);
+        sw(u32(s0) + 0xfc, u32(a3));
+        sw(u32(s0) + 0x12c, u32(a2));
+        a2 = lw(u32(s0) + 0x67bc);
+        sw(u32(s0) + 0x100, u32(a2));
+        sw(u32(s0) + 0x130, u32(a1));
+        a1 = lw(u32(s0) + 0x67bc);
+        sw(u32(s0) + 0x104, u32(a1));
+        sw(u32(s0) + 0x134, u32(a0));
+        a0 = lw(u32(s0) + 0x67bc);
+        sw(u32(s0) + 0x108, u32(a0));
+        sw(u32(s0) + 0x138, u32(v1));
+    }
+    ra = ld(u32(sp) + 0x10);
+    call.load128(u32(sp), 16);
+    sp = sx32(u32(sp) + 0x20);
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_4a3e70[]={
+    {0x4a3edc,0x2ecd00},
+    {0x4a3f08,0x2ef7f0},
+    {0x4a3f28,0x2ec960},
+    {0x4a3f50,0x2ea6f0},
+    {0x4a3f6c,0x2ec960},
+    {0x4a3f80,0x47a120},
+    {0x4a3fb8,0x2ec960},
+    {0x4a3fe8,0x2f06c0},
+    {0x4a401c,0x2ec960},
+    {0x4a4028,0},
+    {0x4a4048,0x2f06c0},
+    {0x4a406c,0x2ec960},
+    {0x4a4088,0},
+    {0x4a40b4,0x2eef60},
+    {0x4a40dc,0x2ec960},
+    {0x4a4100,0},
+    {0x4a4128,0x2eac20},
+    {0x4a4144,0x2ec960},
+    {0x4a4170,0x2ef790},
+    {0x4a418c,0x2ec960},
+    {0x4a41a0,0x4a3d50,true},
+};
+}
+// mod020::fn_4a3e70 (mod020 4a3e70): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x4a3e70,"mod020::fn_4a3e70",0x27bdffb0u,kSites_4a3e70)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x4a3e70:break;
+    case 0x4a3edc:goto L_4a3edc;
+    case 0x4a3f08:goto L_4a3f08;
+    case 0x4a3f28:goto L_4a3f28;
+    case 0x4a3f50:goto L_4a3f50;
+    case 0x4a3f6c:goto L_4a3f6c;
+    case 0x4a3f80:goto L_4a3f80;
+    case 0x4a3fb8:goto L_4a3fb8;
+    case 0x4a3fe8:goto L_4a3fe8;
+    case 0x4a401c:goto L_4a401c;
+    case 0x4a4028:goto L_4a4028;
+    case 0x4a4048:goto L_4a4048;
+    case 0x4a406c:goto L_4a406c;
+    case 0x4a4088:goto L_4a4088;
+    case 0x4a40b4:goto L_4a40b4;
+    case 0x4a40dc:goto L_4a40dc;
+    case 0x4a4100:goto L_4a4100;
+    case 0x4a4128:goto L_4a4128;
+    case 0x4a4144:goto L_4a4144;
+    case 0x4a4170:goto L_4a4170;
+    case 0x4a418c:goto L_4a418c;
+    case 0x4a41a0:goto L_4a41a0;
+    default:std::abort();
+    }
+    sp = sx32(u32(sp) - 0x50);
+    a2 = 0;
+    sd(u32(sp) + 0x40, ra);
+    fu[12] = 0;
+    call.save128(u32(sp) + 0x30, 18);
+    a3 = 0;
+    call.save128(u32(sp) + 0x20, 17);
+    fu[13] = fu[12];
+    call.save128(u32(sp) + 0x10, 16);
+    s1 = a0;
+    sw(u32(sp), fu[20]);
+    sw(u32(a0) + 0x12c, u32(a1));
+    fu[14] = fu[12];
+    v0 = lw(u32(a0) + 0x12c);
+    a1 = 8;
+    v0 = lw(u32(v0) + 4);
+    sw(u32(a0) + 0x130, u32(v0));
+    v0 = lw(u32(a0) + 0x130);
+    v0 = lw(u32(v0) + 0x88);
+    sw(u32(a0) + 0x134, u32(v0));
+    v0 = lw(u32(a0) + 0x130);
+    v0 = lw(u32(v0) + 0x8c);
+    sw(u32(a0) + 0x138, u32(v0));
+    v0 = lw(u32(a0) + 0x130);
+    v0 = lw(u32(v0) + 0x20);
+    sw(u32(a0) + 0x13c, u32(v0));
+    if(call.guest(0x2ecd00,0x4a3edc))return;
+L_4a3edc:;
+    v0 = 0x42340000;
+    s0 = sx32(u32(s1) + 0x140);
+    fu[13] = u32(v0);
+    fu[12] = 0;
+    v0 = 0x44200000;
+    fu[14] = u32(v0);
+    v0 = 0x43a30000;
+    v0 = 0x43a38000;
+    fu[15] = u32(v0);
+    a0 = s0;
+    if(call.guest(0x2ef7f0,0x4a3f08))return;
+L_4a3f08:;
+    if(v0 == 0){
+        v0 = 0;
+    }else{
+        a1 = s0;
+        a0 = s1;
+        sb(u32(s0) + 0x51, 0);
+        if(call.guest(0x2ec960,0x4a3f28))return;
+    L_4a3f28:;
+        v0 = 0x43100000;
+        s0 = sx32(u32(s1) + 0x1e8);
+        fu[14] = u32(v0);
+        a0 = s0;
+        fu[12] = 0;
+        a1 = 0;
+        v0 = 0x42900000;
+        fu[15] = u32(v0);
+        fu[13] = fu[12];
+        if(call.guest(0x2ea6f0,0x4a3f50))return;
+    L_4a3f50:;
+        if(v0 == 0){
+            v0 = 0;
+            goto L_4a41a8;
+        }
+        a1 = s0;
+        a0 = s1;
+        if(call.guest(0x2ec960,0x4a3f6c))return;
+    L_4a3f6c:;
+        v0 = lw(u32(s1) + 0x130);
+        s0 = sx32(u32(s1) + 0x2e0);
+        a1 = lw(u32(v0) + 0x90);
+        a0 = s0;
+        if(call.guest(0x47a120,0x4a3f80))return;
+    L_4a3f80:;
+        if(v0 == 0){
+            v0 = 0;
+            goto L_4a41a8;
+        }
+        v0 = 0x41f00000;
+        sw(u32(s0) + 0x18, u32(v0));
+        a0 = s1;
+        v0 = 0x42900000;
+        a1 = s0;
+        sw(u32(s0) + 0x1c, u32(v0));
+        v0 = 0x3f000000;
+        sw(u32(s0) + 0xd4, u32(v0));
+        sw(u32(s0) + 0x2c, 0);
+        if(call.guest(0x2ec960,0x4a3fb8))return;
+    L_4a3fb8:;
+        v0 = 0x41800000;
+        s0 = sx32(u32(s1) + 0x3c8);
+        fu[12] = u32(v0);
+        a0 = s0;
+        fu[15] = 0;
+        a1 = 0;
+        v0 = 0x40800000;
+        fu[13] = u32(v0);
+        v0 = 0x42f00000;
+        fu[14] = u32(v0);
+        a2 = 0;
+        if(call.guest(0x2f06c0,0x4a3fe8))return;
+    L_4a3fe8:;
+        if(v0 == 0){
+            v0 = 0;
+            goto L_4a41a8;
+        }
+        v0 = 0x3f4a0000;
+        v1 = 0x3f4aaaab;
+        a0 = s1;
+        sw(u32(s0) + 0x10c, u32(v1));
+        v0 = 1;
+        sw(u32(s0) + 0x108, u32(v1));
+        a1 = s0;
+        sw(u32(s0) + 0x98, u32(v0));
+        if(call.guest(0x2ec960,0x4a401c))return;
+    L_4a401c:;
+        s2 = sx32(u32(s1) + 0x4e4);
+        s0 = 0;
+        for(;;){
+        L_4a4028:;
+            a0 = s2;
+            fu[12] = 0;
+            a1 = 0;
+            a2 = 0;
+            fu[13] = fu[12];
+            fu[14] = fu[12];
+            fu[15] = fu[12];
+            if(call.guest(0x2f06c0,0x4a4048))return;
+        L_4a4048:;
+            if(v0 == 0){
+                v0 = 0;
+                goto L_4a41a8;
+            }
+            v0 = 1;
+            sw(u32(s2) + 0xa0, u32(v0));
+            a0 = s1;
+            a1 = s2;
+            if(call.guest(0x2ec960,0x4a406c))return;
+        L_4a406c:;
+            s0 = sx32(u32(s0) + 1);
+            v0 = s64(s0) < 8ll ? 1u : 0u;
+            s2 = sx32(u32(s2) + 0x11c);
+            if(v0 == 0)break;
+            if(call.checkpoint(32,0x4a4028)){call.left=true;return;}
+        }
+        s2 = sx32(u32(s1) + 0xdc4);
+        s0 = 0;
+        for(;;){
+        L_4a4088:;
+            v0 = 0x7fff0000;
+            fu[12] = 0;
+            a0 = s2;
+            a1 = 0x7fffffff;
+            a2 = 0;
+            fu[13] = fu[12];
+            a3 = 0;
+            fu[14] = fu[12];
+            t0 = 0;
+            fu[15] = fu[12];
+            if(call.guest(0x2eef60,0x4a40b4))return;
+        L_4a40b4:;
+            if(v0 == 0){
+                v0 = 0;
+                goto L_4a41a8;
+            }
+            v0 = 1;
+            sw(u32(s2) + 0xa0, u32(v0));
+            a0 = s1;
+            a1 = s2;
+            if(call.guest(0x2ec960,0x4a40dc))return;
+        L_4a40dc:;
+            s0 = sx32(u32(s0) + 1);
+            v0 = s64(s0) < 8ll ? 1u : 0u;
+            s2 = sx32(u32(s2) + 0x118);
+            if(v0 == 0)break;
+            if(call.checkpoint(32,0x4a4088)){call.left=true;return;}
+        }
+        v0 = 0x42500000;
+        s2 = sx32(u32(s1) + 0x1684);
+        fu[20] = u32(v0);
+        s0 = 0;
+        for(;;){
+        L_4a4100:;
+            v0 = 0x41e00000;
+            fu[13] = u32(v0);
+            a1 = sx32(u32(s0) + 0x43);
+            a0 = s2;
+            a2 = 0;
+            fu[12] = fu[20];
+            a3 = 0;
+            t0 = 0;
+            t1 = 0;
+            if(call.guest(0x2eac20,0x4a4128))return;
+        L_4a4128:;
+            if(v0 == 0){
+                v0 = 0;
+                goto L_4a41a8;
+            }
+            a0 = s1;
+            a1 = s2;
+            if(call.guest(0x2ec960,0x4a4144))return;
+        L_4a4144:;
+            v0 = 0x41a00000;
+            s0 = sx32(u32(s0) + 1);
+            fu[0] = u32(v0);
+            s2 = sx32(u32(s2) + 0xd0);
+            v0 = s64(s0) < 4ll ? 1u : 0u;
+            fu[20] = bozo::fadd(ctx, fu[20], fu[0]);
+            if(v0 == 0)break;
+            if(call.checkpoint(32,0x4a4100)){call.left=true;return;}
+        }
+        s0 = sx32(u32(s1) + 0x194);
+        a1 = 1;
+        a0 = s0;
+        if(call.guest(0x2ef790,0x4a4170))return;
+    L_4a4170:;
+        if(v0 == 0){
+            v0 = 0;
+            goto L_4a41a8;
+        }
+        a1 = s0;
+        a0 = s1;
+        if(call.guest(0x2ec960,0x4a418c))return;
+    L_4a418c:;
+        sw(u32(s1) + 0x19dc, 0);
+        a0 = s1;
+        a1 = 0;
+        sw(u32(s1) + 0x19e0, 0);
+        if(call.direct(0x4a3d50,0x4a41a0))return;
+    L_4a41a0:;
+        v0 = 1;
+    }
+L_4a41a8:;
+    ra = ld(u32(sp) + 0x40);
+    call.load128(u32(sp) + 0x30, 18);
+    fu[20] = lwu(u32(sp));
+    call.load128(u32(sp) + 0x20, 17);
+    call.load128(u32(sp) + 0x10, 16);
+    sp = sx32(u32(sp) + 0x50);
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_49f490[]={
+    {0x49f4b8,0},
+    {0x49f5b0,0},
+};
+}
+// mod023::fn_49f490 (mod023 49f490): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x49f490,"mod023::fn_49f490",0x8c8c0130u,kSites_49f490)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x49f490:break;
+    case 0x49f4b8:goto L_49f4b8;
+    case 0x49f5b0:goto L_49f5b0;
+    default:std::abort();
+    }
+    t4 = lw(u32(a0) + 0x130);
+    v0 = 0x70000;
+    a3 = 0x73d01;
+    t3 = sx32(u32(a0) + 0x184);
+    v0 = 0x180000;
+    t2 = 12;
+    t1 = 0;
+    v1 = 0x18c58b;
+    goto L_49f4d8;
+L_49f4b8:;
+    t0 = lhu(u32(t3));
+    v0 = bozo::mult(ctx->hi, ctx->lo, u32(t4), u32(a3));
+    t1 = sx32(u32(t1) + 1);
+    v0 = sx32(u32(v0) + u32(v1));
+    t0 = sx32(u32(t0) << 3);
+    v0 = sx32(u32(v0) >> 1);
+    t4 = sx32(u32(t0) + u32(v0));
+    t3 = sx32(u32(t3) + 2);
+L_49f4d8:;
+    v0 = s64(t1) < s64(t2) ? 1u : 0u;
+    if(v0 != 0){if(call.checkpoint(32,0x49f4b8)){call.left=true;return;} goto L_49f4b8;}
+    v0 = lw(u32(a0) + 0x128);
+    if(v0 != t4){
+        v0 = 0;
+    }else{
+        a1 = sx32(u32(a1) + 0x1e);
+        v0 = s64(a1) < 30ll ? 1u : 0u;
+        if(v0 == 0){
+            v0 = s64(a1) < 42ll ? 1u : 0u;
+            if(v0 != 0) goto L_49f520;
+        }
+        v0 = 0;
+        goto L_49f5e8;
+    L_49f520:;
+        v0 = 0x10000;
+        v1 = 0x13c55;
+        a1 = sx32(u32(a1) - 0x1e);
+        a2 = sx32(u32(a2) + u32(v1));
+        t3 = sx32(u32(a0) + 0x184);
+        v0 = s64(a2) < s64(v1) ? 1u : 0u;
+        t2 = 12;
+        if (v0 != 0) a2 = v1;
+        v0 = 0x10000;
+        t0 = 0x1aff5;
+        v0 = 0x10000;
+        v1 = 0x1aff6;
+        a3 = s64(a2) < s64(v1) ? 1u : 0u;
+        v0 = 0xfffffffffffe0000ull;
+        v1 = 0xfffffffffffec3abull;
+        a3 = a3 & 0xff;
+        v0 = sx32(u32(a1) << 3);
+        if (a3 == 0) a2 = t0;
+        v0 = sx32(u32(v0) + u32(a1));
+        a2 = sx32(u32(a2) + u32(v1));
+        v0 = sx32(u32(v0) << 1);
+        t0 = 0;
+        v1 = sx32(u32(v0) + u32(a1));
+        v1 = sx32(u32(v1) + 0x68f6);
+        v0 = sx32(u32(a1) << 1);
+        v1 = a2 ^ v1;
+        v0 = sx32(u32(v0) + u32(a0));
+        v1 = v1 & 0xffff;
+        sh(u32(v0) + 0x184, u32(v1));
+        t1 = lw(u32(a0) + 0x130);
+        v0 = 0x70000;
+        a1 = 0x73d01;
+        v0 = 0x180000;
+        v1 = 0x18c58b;
+        goto L_49f5d0;
+    L_49f5b0:;
+        a3 = lhu(u32(t3));
+        v0 = bozo::mult(ctx->hi, ctx->lo, u32(t1), u32(a1));
+        t0 = sx32(u32(t0) + 1);
+        v0 = sx32(u32(v0) + u32(v1));
+        a3 = sx32(u32(a3) << 3);
+        v0 = sx32(u32(v0) >> 1);
+        t1 = sx32(u32(a3) + u32(v0));
+        t3 = sx32(u32(t3) + 2);
+    L_49f5d0:;
+        v0 = s64(t0) < s64(t2) ? 1u : 0u;
+        if(v0 != 0){if(call.checkpoint(32,0x49f5b0)){call.left=true;return;} goto L_49f5b0;}
+        sw(u32(a0) + 0x128, u32(t1));
+        v0 = a2;
+    }
+L_49f5e8:;
+    return;
+}
+
+// mod001::fn_2ec8e0 (mod001 2ec8e0): lifted by tools/vp2_decomp_lift.py
+VP2S_ROUTINE(0x2ec8e0,"mod001::fn_2ec8e0",leaf,v0,0x908300a8u)
+{
+    VP2S_LIFTED_NAMES;
+    v1 = lbu(u32(a0) + 0xa8);
+    sb(u32(a0) + 0x60, u32(v1));
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_2f3730[]={
+    {0x2f3784,0x2f3470,true},
+};
+}
+// mod001::fn_2f3730 (mod001 2f3730): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x2f3730,"mod001::fn_2f3730",0x27bdffe0u,kSites_2f3730)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x2f3730:break;
+    case 0x2f3784:goto L_2f3784;
+    default:std::abort();
+    }
+    sp = sx32(u32(sp) - 0x20);
+    sd(u32(sp) + 0x10, ra);
+    call.save128(u32(sp), 16);
+    s0 = a0;
+    if(a1 != 0){
+        at = 0x360000;
+        a0 = lw(0x35e170);   // the display record
+        v1 = lbu(u32(a0) + 0x925);
+        if(v1 == 0) goto L_2f37a0;
+        v1 = lbu(u32(s0) + 0xe6);
+        if(v1 != 0){
+            v1 = lbu(u32(a0) + 0x924);
+            if(v1 == 0) goto L_2f37a0;
+        }
+        v1 = lbu(u32(s0) + 0xe5);
+        a0 = s0;
+        if(v1 == 0){
+            if(call.direct(0x2f3470,0x2f3784))return;
+        L_2f3784:;
+            v1 = 1;
+            sb(u32(s0) + 0xe5, u32(v1));
+        }
+        v1 = 1;
+        sb(u32(s0) + 0xe6, u32(v1));
+        sb(u32(s0) + 0x63, u32(v1));
+    }
+L_2f37a0:;
+    ra = ld(u32(sp) + 0x10);
+    call.load128(u32(sp), 16);
+    sp = sx32(u32(sp) + 0x20);
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_2f36f0[]={
+    {0x2f3718,0x21c9a0},
+};
+}
+// mod001::fn_2f36f0 (mod001 2f36f0): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x2f36f0,"mod001::fn_2f36f0",0x27bdfff0u,kSites_2f36f0)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x2f36f0:break;
+    case 0x2f3718:goto L_2f3718;
+    default:std::abort();
+    }
+    sp = sx32(u32(sp) - 0x10);
+    v0 = 1;
+    sd(u32(sp), ra);
+    a1 = a0;
+    sb(u32(a0) + 0x64, u32(v0));
+    if(a0 != 0){
+        a1 = sx32(u32(a1) + 0x90);
+    }
+    if (!call.native(0x2f3714)) { a0 = sx32(u32(a0) + 0xb0); }
+    if(call.guest(0x21c9a0,0x2f3718))return;
+L_2f3718:;
+    ra = ld(u32(sp));
+    sp = sx32(u32(sp) + 0x10);
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_45edd0[]={
+    {0x45ee6c,0x2ef0c0},
+    {0x45f1d4,0x2f8750},
+    {0x45f210,0x2f8500},
+    {0x45f220,0x2f8500},
+    {0x45f25c,0x2f8700},
+};
+}
+// mod003::fn_45edd0 (mod003 45edd0): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x45edd0,"mod003::fn_45edd0",0x27bdffa0u,kSites_45edd0)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x45edd0:break;
+    case 0x45ee6c:goto L_45ee6c;
+    case 0x45f1d4:goto L_45f1d4;
+    case 0x45f210:goto L_45f210;
+    case 0x45f220:goto L_45f220;
+    case 0x45f25c:goto L_45f25c;
+    default:std::abort();
+    }
+    sp = sx32(u32(sp) - 0x60);
+    v0 = sx32(u32(a1) << 2);
+    sd(u32(sp) + 0x40, ra);
+    v0 = sx32(u32(v0) + u32(a1));
+    call.save128(u32(sp) + 0x30, 19);
+    v1 = -1;
+    call.save128(u32(sp) + 0x20, 18);
+    call.save128(u32(sp) + 0x10, 17);
+    s2 = a0;
+    call.save128(u32(sp), 16);
+    sw(u32(a0) + 0x1284, u32(a1));
+    a1 = sx32(u32(v0) << 6);
+    sw(u32(a0) + 0x1288, u32(a2));
+    v0 = 0x42b00000;
+    a2 = lw(u32(a0) + 0x130);
+    fu[1] = u32(v0);
+    v0 = 0x42700000;
+    fu[0] = u32(v0);
+    v0 = 0x43440000;
+    fu[12] = u32(v0);
+    v0 = sx32(u32(a2) + u32(a1));
+    sw(u32(a0) + 0x1274, u32(v0));
+    v0 = lw(u32(a0) + 0x1274);
+    a1 = lh(u32(v0));
+    v0 = lw(u32(v0) + 0x1c);
+    a1 = a1 ^ 0x3f97;
+    v0 = v0 & 0x7fff;
+    v0 = v0 ^ 0x3b9a;
+    v0 = a1 ^ v0;
+    sw(u32(a0) + 0x128c, u32(v0));
+    sw(u32(a0) + 0x1280, u32(v1));
+    sw(u32(a0) + 0x127c, u32(v1));
+    sw(u32(a0) + 0x1278, u32(v1));
+    fu[2] = lwu(u32(a0) + 0x1288);
+    fu[2] = bozo::ps2f::fromInt(fu[2]);
+    a0 = sx32(u32(s2) + 0x20);
+    fu[1] = bozo::fmul(ctx, fu[1], fu[2]);
+    fu[13] = bozo::fadd(ctx, fu[0], fu[1]);
+    if(call.guest(0x2ef0c0,0x45ee6c))return;
+L_45ee6c:;
+    sb(u32(s2) + 0x2e9, 0);
+    v1 = sx32(u32(s2) + 0xf28);
+    sb(u32(s2) + 0x3b9, 0);
+    v0 = sx32(u32(s2) + 0x53c);
+    sb(u32(s2) + 0x4a1, 0);
+    v1 = sx32(u32(v1) + 0x1a0);
+    sb(u32(s2) + 0x9e9, 0);
+    v0 = sx32(u32(v0) + 0x238);
+    sb(u32(s2) + 0xe4d, 0);
+    sb(u32(s2) + 0xb05, 0);
+    sb(u32(s2) + 0xc1d, 0);
+    sb(u32(s2) + 0xd35, 0);
+    sb(u32(s2) + 0xf65, 0);
+    sb(u32(s2) + 0x1035, 0);
+    sb(u32(v1) + 0x3d, 0);
+    sb(u32(v1) + 0x10d, 0);
+    sb(u32(s2) + 0x579, 0);
+    sb(u32(s2) + 0x695, 0);
+    sb(u32(v0) + 0x3d, 0);
+    sb(u32(v0) + 0x159, 0);
+    a0 = lw(u32(s2) + 0x1284);
+    at = s64(a0) < 4ll ? 1u : 0u;
+    v1 = 0x490000;
+    if(at != 0){
+        v0 = 1;
+        v1 = 0x48dae0;
+        v1 = sx32(u32(v1) + u32(a0));
+        v1 = lbu(u32(v1));
+        sw(u32(s2) + 0x370, u32(v1));
+        sw(u32(s2) + 0x374, 0);
+        sb(u32(s2) + 0x379, u32(v0));
+        sb(u32(s2) + 0x2e8, u32(v0));
+        sb(u32(s2) + 0x2e9, u32(v0));
+    }
+    a3 = lw(u32(s2) + 0x128c);
+    if(s64(a3) > 0){
+        v0 = lw(u32(s2) + 0x1274);
+        a2 = lhu(u32(v0) + 0x62);
+        v1 = lw(u32(v0) + 0x30);
+        a1 = lw(u32(v0) + 0x14);
+        a0 = lw(u32(v0) + 4);
+        v1 = sx32(u32(a2) + u32(v1));
+        v0 = lw(u32(v0) + 0x1c);
+        v1 = a0 ^ v1;
+        v0 = v0 ^ v1;
+        s1 = a2 ^ 0xa9c3;
+        if(a1 != v0){
+            s1 = 0x120;
+        }
+        sw(u32(s2) + 0x458, u32(a3));
+        v1 = 1;
+        sw(u32(s2) + 0x460, u32(s1));
+        sb(u32(s2) + 0x3b9, u32(v1));
+        v0 = lw(u32(s2) + 0x128c);
+        sw(u32(s2) + 0x538, u32(v0));
+        sb(u32(s2) + 0x4a1, u32(v1));
+        v0 = lw(u32(s2) + 0x128c);
+        at = s64(v0) < 30ll ? 1u : 0u;
+        v1 = sx32(u32(v0) + 0x43);
+        if(at != 0){
+            v1 = sx32(u32(v0) + 0x50);
+        }
+        v0 = lw(u32(s2) + 0x1270);
+        a3 = 1;
+        sw(u32(s2) + 0xabc, u32(v0));
+        sw(u32(s2) + 0xac0, u32(v1));
+        sb(u32(s2) + 0xac4, 0);
+        sb(u32(s2) + 0xac5, u32(a3));
+        sb(u32(s2) + 0x9e8, u32(a3));
+        sb(u32(s2) + 0x9e9, u32(a3));
+        v0 = lw(u32(s2) + 0x1274);
+        a2 = lbu(u32(v0) + 0x12e);
+        a1 = lw(u32(v0) + 0x34);
+        a0 = lhu(u32(v0) + 0x60);
+        v1 = lw(u32(v0) + 0x1c);
+        v0 = lw(u32(v0) + 0x30);
+        v1 = sx32(u32(a0) + u32(v1));
+        v1 = a2 ^ v1;
+        v0 = v0 ^ v1;
+        if(a1 != v0){
+            sw(u32(s2) + 0xf1c, u32(a3));
+        }else{
+            a3 = a2 ^ 0xb9;
+            sw(u32(s2) + 0xf1c, u32(a3));
+        }
+        v0 = 1;
+        sb(u32(s2) + 0xe4c, u32(v0));
+        sb(u32(s2) + 0xe4d, u32(v0));
+        v0 = lw(u32(s2) + 0x1274);
+        a3 = lw(u32(v0) + 0x10);
+        a1 = lw(u32(v0) + 8);
+        a0 = lw(u32(v0) + 0xc);
+        t0 = lw(u32(v0) + 0x1c);
+        a2 = lw(u32(v0) + 0x18);
+        v1 = sx32(u32(a3) + 0x1d9);
+        a0 = sx32(u32(a1) + u32(a0));
+        v1 = v1 ^ a0;
+        v1 = t0 ^ v1;
+        if(a2 != v1){
+            a2 = lhu(u32(v0) + 0x62);
+            v1 = lw(u32(v0) + 0x30);
+            a0 = lw(u32(v0) + 4);
+            a1 = lw(u32(v0) + 0x14);
+            v1 = sx32(u32(a2) + u32(v1));
+            v1 = a0 ^ v1;
+            v1 = t0 ^ v1;
+            {const bool c=a1 != v1; v1 = a2 ^ 0xa9c3;
+                if(!c){
+                    v1 = v1 | 0x20;
+                    v1 = v1 ^ 0xa9c3;
+                    sh(u32(v0) + 0x62, u32(v1));
+                    a2 = lhu(u32(v0) + 0x62);
+                    a1 = lw(u32(v0) + 0x30);
+                    a0 = lw(u32(v0) + 4);
+                    v1 = lw(u32(v0) + 0x1c);
+                    a1 = sx32(u32(a2) + u32(a1));
+                    a0 = a0 ^ a1;
+                    v1 = v1 ^ a0;
+                    sw(u32(v0) + 0x14, u32(v1));
+                }
+            }
+            v1 = 0;
+        }else{
+            v0 = 0x1c6f0000;
+            v0 = 0x1c6f7603;
+            v1 = a3 ^ v0;
+        }
+        v0 = lw(u32(s2) + 0x1274);
+        a1 = lw(u32(v0) + 0x10);
+        a3 = lw(u32(v0) + 0xc);
+        a0 = lw(u32(v0) + 8);
+        t0 = lw(u32(v0) + 0x1c);
+        a2 = lw(u32(v0) + 0x18);
+        a1 = sx32(u32(a1) + 0x1d9);
+        a0 = sx32(u32(a0) + u32(a3));
+        a0 = a1 ^ a0;
+        a0 = t0 ^ a0;
+        if(a2 != a0){
+            a3 = lhu(u32(v0) + 0x62);
+            a0 = lw(u32(v0) + 0x30);
+            a1 = lw(u32(v0) + 4);
+            a2 = lw(u32(v0) + 0x14);
+            a0 = sx32(u32(a3) + u32(a0));
+            a0 = a1 ^ a0;
+            a0 = t0 ^ a0;
+            {const bool c=a2 != a0; a0 = a3 ^ 0xa9c3;
+                if(!c){
+                    a0 = a0 | 0x20;
+                    a0 = a0 ^ 0xa9c3;
+                    sh(u32(v0) + 0x62, u32(a0));
+                    a3 = lhu(u32(v0) + 0x62);
+                    a2 = lw(u32(v0) + 0x30);
+                    a1 = lw(u32(v0) + 4);
+                    a0 = lw(u32(v0) + 0x1c);
+                    a2 = sx32(u32(a3) + u32(a2));
+                    a1 = a1 ^ a2;
+                    a0 = a0 ^ a1;
+                    sw(u32(v0) + 0x14, u32(a0));
+                }
+            }
+            a0 = 0;
+        }else{
+            v0 = 0x7db90000;
+            v0 = 0x7db9fc97;
+            a0 = a3 ^ v0;
+        }
+        if(a0 == 0){
+            a0 = 0x64;
+        }
+        v0 = lw(u32(s2) + 0x1278);
+        if(v1 != v0){
+            sw(u32(s2) + 0xbd4, u32(v1));
+            v0 = 1;
+            sb(u32(s2) + 0xb04, u32(v0));
+            sw(u32(s2) + 0xcec, u32(a0));
+            sb(u32(s2) + 0xc1c, u32(v0));
+            if(s64(v1) <= 0){
+                v0 = 0x280000;
+                v0 = 0x282880;
+            }else{
+                v0 = sx32(static_cast<uint32_t>(s32(a0) >> 2));
+                if(s64(a0) < 0){
+                    v0 = sx32(u32(a0) + 3);
+                    v0 = sx32(static_cast<uint32_t>(s32(v0) >> 2));
+                }
+                at = s64(v0) < s64(v1) ? 1u : 0u;
+                if(at == 0){
+                    v0 = 0x280000;
+                    v0 = 0x288080;
+                    goto L_45f168;
+                }
+                v0 = 0x800000;
+                v0 = 0x808080;
+            }
+        L_45f168:;
+            sw(u32(s2) + 0xb5c, u32(v0));
+            sw(u32(s2) + 0x1278, u32(v1));
+            sw(u32(s2) + 0x127c, u32(a0));
+        }
+        v0 = 1;
+        sb(u32(s2) + 0xb05, u32(v0));
+        sb(u32(s2) + 0xc1d, u32(v0));
+        v0 = lw(u32(s2) + 0x1274);
+        a2 = lw(u32(v0) + 4);
+        a1 = lw(u32(v0) + 0x14);
+        a0 = lhu(u32(v0) + 0x62);
+        v1 = lw(u32(v0) + 0x30);
+        v0 = lw(u32(v0) + 0x1c);
+        v1 = sx32(u32(a0) + u32(v1));
+        v1 = a2 ^ v1;
+        v0 = v0 ^ v1;
+        {const bool c=a1 == v0; v0 = 0x6cdf0000;
+            if(!c){
+                s0 = 0;
+            }else{
+                v0 = 0x6cdf397e;
+                s0 = a2 ^ v0;
+            }
+        }
+        v0 = lw(u32(s2) + 0x1280);
+        a0 = sx32(u32(sp) + 0x5c);
+        if(s0 != v0){
+            sw(u32(s2) + 0x1280, u32(s0));
+            if(call.guest(0x2f8750,0x45f1d4))return;
+        L_45f1d4:;
+            v0 = lw(u32(s2) + 0x1274);
+            a2 = lbu(u32(v0) + 0x12e);
+            a1 = lw(u32(v0) + 0x34);
+            a0 = lhu(u32(v0) + 0x60);
+            v1 = lw(u32(v0) + 0x1c);
+            v0 = lw(u32(v0) + 0x30);
+            v1 = sx32(u32(a0) + u32(v1));
+            v1 = a2 ^ v1;
+            v0 = v0 ^ v1;
+            s3 = a2 ^ 0xb9;
+            if(a1 != v0){
+                s3 = 1;
+            }
+            a0 = sx32(u32(sp) + 0x5c);
+            a1 = s3;
+            if(call.guest(0x2f8500,0x45f210))return;
+        L_45f210:;
+            a1 = sx32(u32(s3) + 1);
+            a0 = sx32(u32(sp) + 0x5c);
+            s3 = v0;
+            if(call.guest(0x2f8500,0x45f220))return;
+        L_45f220:;
+            at = s64(s3) < s64(v0) ? 1u : 0u;
+            v1 = sx32(u32(v0) - u32(s0));
+            if(at != 0){
+                v0 = 1;
+                sw(u32(s2) + 0xe04, u32(v1));
+                sb(u32(s2) + 0xd34, u32(v0));
+            }else{
+                sw(u32(s2) + 0xe04, 0);
+                v0 = 1;
+                sb(u32(s2) + 0xd34, u32(v0));
+            }
+            a0 = sx32(u32(sp) + 0x5c);
+            a1 = -1;
+            if(call.guest(0x2f8700,0x45f25c))return;
+        L_45f25c:;
+        }
+        v1 = 1;
+        v0 = s1 & 8;
+        sb(u32(s2) + 0xd35, u32(v1));
+        if(v0 != 0){
+            sb(u32(s2) + 0xf65, u32(v1));
+        }
+        v0 = s1 & 4;
+        {const bool c=v0 == 0; v0 = 1;
+            if(!c){
+                sb(u32(s2) + 0x1035, u32(v0));
+            }
+        }
+        v0 = s1 & 1;
+        {const bool c=v0 == 0; v0 = 1;
+            if(!c){
+                sb(u32(s2) + 0x1105, u32(v0));
+            }
+        }
+        v0 = s1 & 0x400;
+        {const bool c=v0 == 0; v0 = 1;
+            if(!c){
+                sb(u32(s2) + 0x11d5, u32(v0));
+            }
+        }
+        v0 = 1;
+        v1 = sx32(u32(s2) + 0x53c);
+        sb(u32(s2) + 0x579, u32(v0));
+        v1 = sx32(u32(v1) + 0x238);
+        sb(u32(s2) + 0x695, u32(v0));
+        sb(u32(v1) + 0x3d, u32(v0));
+        sb(u32(v1) + 0x159, u32(v0));
+    }
+    ra = ld(u32(sp) + 0x40);
+    call.load128(u32(sp) + 0x30, 19);
+    v0 = 1;
+    call.load128(u32(sp) + 0x20, 18);
+    call.load128(u32(sp) + 0x10, 17);
+    call.load128(u32(sp), 16);
+    sp = sx32(u32(sp) + 0x60);
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_498fa0[]={
+    {0x499068,0},
+    {0x499160,0},
+    {0x4992d0,0},
+    {0x4993c8,0},
+};
+}
+// mod017::fn_498fa0 (mod017 498fa0): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x498fa0,"mod017::fn_498fa0",0x3c010036u,kSites_498fa0)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x498fa0:break;
+    case 0x499068:goto L_499068;
+    case 0x499160:goto L_499160;
+    case 0x4992d0:goto L_4992d0;
+    case 0x4993c8:goto L_4993c8;
+    default:std::abort();
+    }
+    at = 0x360000;
+    if (!call.native(0x498fa4)) { a1 = lw(u32(a0) + 0x2970); }
+    a2 = lw(u32(at) - 0x1e90);
+    v1 = 3;
+    t2 = lw(u32(a2) + 0x814);
+    if(a1 != v1){
+        a2 = 2;
+        v1 = 1;
+        if(a1 != a2){
+            if(a1 != v1){
+                goto L_499400;
+            }
+            a1 = lbu(u32(t2) + 3);
+            t1 = sx32(u32(t2) + 0x24);
+            v1 = sx32(u32(t2) + 0xd6);
+            t0 = sx32(u32(v1) - u32(t1));
+            at = 0ll < s64(t0) ? 1u : 0u;
+            v1 = a1 << 61;
+            v1 = v1 >> 62;
+            v1 = v1 ^ 2;
+            v1 = v1 < 1 ? 1 : 0;
+            sw(u32(a0) + 0x2938, u32(v1));
+            v1 = lbu(u32(t2) + 8);
+            v1 = v1 << 59;
+            v1 = v1 >> 63;
+            v1 = 0 < v1 ? 1 : 0;
+            sw(u32(a0) + 0x293c, u32(v1));
+            v1 = lbu(u32(t2) + 8);
+            v1 = v1 << 58;
+            v1 = v1 >> 63;
+            v1 = 0 < v1 ? 1 : 0;
+            sw(u32(a0) + 0x2940, u32(v1));
+            v1 = lbu(u32(t2) + 0xe8);
+            v1 = v1 & 1;
+            v1 = 0 < v1 ? 1 : 0;
+            v1 = v1 ^ 1;
+            v1 = v1 & 0xff;
+            sw(u32(a0) + 0x2944, u32(v1));
+            t5 = lw(u32(t2) + 4);
+            a3 = 0;
+            if(at != 0){
+                at = s64(t0) < 9ll ? 1u : 0u;
+                a2 = sx32(u32(t0) - 8);
+                if(at == 0){
+                    a1 = 0x30000;
+                    v1 = 0x260000;
+                    a1 = 0x343fd;
+                    v1 = 0x269ec3;
+                    for(;;){
+                    L_499068:;
+                        t6 = lbu(u32(t1));
+                        t5 = bozo::mult(ctx->hi, ctx->lo, u32(t5), u32(a1));
+                        t4 = lbu(u32(t1) + 1);
+                        a3 = sx32(u32(a3) + 8);
+                        t3 = s64(a3) < s64(a2) ? 1u : 0u;
+                        t5 = sx32(u32(t5) + u32(v1));
+                        t6 = sx32(u32(t6) << 8);
+                        t5 = sx32(u32(t5) >> 1);
+                        t5 = sx32(u32(t6) + u32(t5));
+                        t7 = sx32(u32(t4) << 8);
+                        t6 = bozo::mult(ctx->hi, ctx->lo, u32(t5), u32(a1));
+                        t1 = sx32(u32(t1) + 2);
+                        t4 = lbu(u32(t1) + 1);
+                        t6 = sx32(u32(t6) + u32(v1));
+                        t5 = lbu(u32(t1));
+                        t6 = sx32(u32(t6) >> 1);
+                        t6 = sx32(u32(t7) + u32(t6));
+                        t6 = bozo::mult(ctx->hi, ctx->lo, u32(t6), u32(a1));
+                        t8 = sx32(u32(t4) << 8);
+                        t1 = sx32(u32(t1) + 2);
+                        t7 = sx32(u32(t5) << 8);
+                        t6 = sx32(u32(t6) + u32(v1));
+                        t5 = lbu(u32(t1));
+                        t4 = lbu(u32(t1) + 1);
+                        t6 = sx32(u32(t6) >> 1);
+                        t6 = sx32(u32(t7) + u32(t6));
+                        t6 = bozo::mult(ctx->hi, ctx->lo, u32(t6), u32(a1));
+                        t9 = sx32(u32(t5) << 8);
+                        t1 = sx32(u32(t1) + 2);
+                        t6 = sx32(u32(t6) + u32(v1));
+                        t7 = sx32(u32(t4) << 8);
+                        t6 = sx32(u32(t6) >> 1);
+                        t6 = sx32(u32(t8) + u32(t6));
+                        t5 = lbu(u32(t1));
+                        t4 = lbu(u32(t1) + 1);
+                        t8 = bozo::mult(ctx->hi, ctx->lo, u32(t6), u32(a1));
+                        t6 = sx32(u32(t5) << 8);
+                        t5 = sx32(u32(t4) << 8);
+                        t1 = sx32(u32(t1) + 2);
+                        t4 = sx32(u32(t8) + u32(v1));
+                        t4 = sx32(u32(t4) >> 1);
+                        t4 = sx32(u32(t9) + u32(t4));
+                        t4 = bozo::mult(ctx->hi, ctx->lo, u32(t4), u32(a1));
+                        t4 = sx32(u32(t4) + u32(v1));
+                        t4 = sx32(u32(t4) >> 1);
+                        t4 = sx32(u32(t7) + u32(t4));
+                        t4 = bozo::mult(ctx->hi, ctx->lo, u32(t4), u32(a1));
+                        t4 = sx32(u32(t4) + u32(v1));
+                        t4 = sx32(u32(t4) >> 1);
+                        t4 = sx32(u32(t6) + u32(t4));
+                        t4 = bozo::mult(ctx->hi, ctx->lo, u32(t4), u32(a1));
+                        t4 = sx32(u32(t4) + u32(v1));
+                        t4 = sx32(u32(t4) >> 1);
+                        t5 = sx32(u32(t5) + u32(t4));
+                        if(t3 == 0)break;
+                        if(call.checkpoint(32,0x499068)){call.left=true;return;}
+                    }
+                }
+                at = s64(a3) < s64(t0) ? 1u : 0u;
+                a1 = 0x30000;
+                if(at == 0) goto L_499188;
+                v1 = 0x260000;
+                t3 = 0x343fd;
+                a2 = 0x269ec3;
+                for(;;){
+                L_499160:;
+                    t4 = lbu(u32(t1));
+                    a1 = bozo::mult(ctx->hi, ctx->lo, u32(t5), u32(t3));
+                    a3 = sx32(u32(a3) + 1);
+                    v1 = s64(a3) < s64(t0) ? 1u : 0u;
+                    a1 = sx32(u32(a1) + u32(a2));
+                    t4 = sx32(u32(t4) << 8);
+                    a1 = sx32(u32(a1) >> 1);
+                    t5 = sx32(u32(t4) + u32(a1));
+                    t1 = sx32(u32(t1) + 1);
+                    if(v1 == 0)break;
+                    if(call.checkpoint(32,0x499160)){call.left=true;return;}
+                }
+            }
+        L_499188:;
+            v1 = lw(u32(t2) + 0x18);
+            {const bool c=t5 == v1; v1 = 0;
+                if(!c){
+                    v1 = 0 < v1 ? 1 : 0;
+                }else{
+                    v1 = lbu(u32(t2) + 0x8b);
+                    v1 = v1 << 56;
+                    v1 = v1 >> 63;
+                    v1 = 0 < v1 ? 1 : 0;
+                    v1 = 0 < v1 ? 1 : 0;
+                }
+            }
+            v1 = v1 ^ 1;
+            v1 = v1 & 0xff;
+            sw(u32(a0) + 0x2948, u32(v1));
+            v1 = lbu(u32(t2) + 0xe9);
+            v1 = v1 << 56;
+            v1 = v1 >> 63;
+            v1 = 0 < v1 ? 1 : 0;
+            sw(u32(a0) + 0x294c, u32(v1));
+            goto L_499400;
+        }
+        v1 = lbu(u32(t2) + 2);
+        v1 = v1 << 59;
+        v1 = v1 >> 62;
+        a1 = v1 & 0xff;
+        v1 = 1;
+        if(a1 != a2){
+            if(a1 != v1){
+                goto L_499210;
+            }
+            a2 = 0;
+        }else{
+            a2 = 1;
+        }
+    L_499210:;
+        sw(u32(a0) + 0x2938, u32(a2));
+        v1 = lbu(u32(t2) + 3);
+        a1 = 3;
+        v1 = v1 << 56;
+        v1 = v1 >> 63;
+        v1 = 0 < v1 ? 1 : 0;
+        v1 = v1 ^ 1;
+        v1 = v1 & 0xff;
+        sw(u32(a0) + 0x293c, u32(v1));
+        v1 = lbu(u32(t2) + 2);
+        v1 = v1 << 56;
+        v1 = v1 >> 63;
+        v1 = 0 < v1 ? 1 : 0;
+        v1 = v1 ^ 1;
+        v1 = v1 & 0xff;
+        sw(u32(a0) + 0x2940, u32(v1));
+        v1 = lbu(u32(t2) + 3);
+        v1 = v1 << 59;
+        v1 = v1 >> 63;
+        v1 = 0 < v1 ? 1 : 0;
+        sw(u32(a0) + 0x2944, u32(v1));
+        v1 = lbu(u32(t2) + 3);
+        v1 = v1 << 57;
+        v1 = v1 >> 62;
+        v1 = v1 & 0xff;
+        if(v1 != a1){
+            a1 = 2;
+            if(v1 != a1){
+                a1 = 1;
+                if(v1 != a1){
+                    goto L_4992b8;
+                }
+                a1 = 0;
+                goto L_4992b8;
+            }
+            goto L_4992b8;
+        }
+    L_4992b8:;
+        sw(u32(a0) + 0x2948, u32(a1));
+    }else{
+        a1 = 0;
+        v1 = 0x4a0000;
+        v1 = 0x49c1f0;
+        for(;;){
+        L_4992d0:;
+            at = a1 < 0xc ? 1 : 0;
+            a2 = sx32(u32(a1) << 2);
+            if(at != 0){
+                a2 = sx32(u32(a2) + u32(v1));
+                a2 = lw(u32(a2));
+                { const uint32_t target = u32(a2); switch (target) { case 0x4992f0: goto L_4992f0; case 0x499300: goto L_499300; case 0x499310: goto L_499310; case 0x499320: goto L_499320; case 0x499330: goto L_499330; case 0x499340: goto L_499340; case 0x499350: goto L_499350; case 0x499360: goto L_499360; case 0x499370: goto L_499370; case 0x499380: goto L_499380; case 0x499390: goto L_499390; case 0x4993a0: goto L_4993a0; default: break; } bozo_call_indirect(rdram, ctx, rt, target); return; }
+            L_4992f0:;
+                a2 = lhu(u32(t2) + 0x14);
+                a2 = a2 ^ 0x75fa;
+                t4 = a2 & 0xffff;
+                goto L_4993b0;
+            L_499300:;
+                a2 = lhu(u32(t2) + 0x16);
+                a2 = a2 ^ 0x5643;
+                t4 = a2 & 0xffff;
+                goto L_4993b0;
+            L_499310:;
+                a2 = lhu(u32(t2) + 0xa);
+                a2 = a2 ^ 0x93ac;
+                t4 = a2 & 0xffff;
+                goto L_4993b0;
+            L_499320:;
+                a2 = lhu(u32(t2) + 0xc);
+                a2 = a2 ^ 0xa5b5;
+                t4 = a2 & 0xffff;
+                goto L_4993b0;
+            L_499330:;
+                a2 = lhu(u32(t2) + 0x10);
+                a2 = a2 ^ 0xf47;
+                t4 = a2 & 0xffff;
+                goto L_4993b0;
+            L_499340:;
+                a2 = lhu(u32(t2) + 0x12);
+                a2 = a2 ^ 0x63af;
+                t4 = a2 & 0xffff;
+                goto L_4993b0;
+            L_499350:;
+                a2 = lhu(u32(t2) + 0xe6);
+                a2 = a2 ^ 0xb4f9;
+                t4 = a2 & 0xffff;
+                goto L_4993b0;
+            L_499360:;
+                a2 = lhu(u32(t2) + 0xe2);
+                a2 = a2 ^ 0x98a5;
+                t4 = a2 & 0xffff;
+                goto L_4993b0;
+            L_499370:;
+                a2 = lhu(u32(t2) + 0xe4);
+                a2 = a2 ^ 0x3ace;
+                t4 = a2 & 0xffff;
+                goto L_4993b0;
+            L_499380:;
+                a2 = lhu(u32(t2) + 0xde);
+                a2 = a2 ^ 0x1384;
+                t4 = a2 & 0xffff;
+                goto L_4993b0;
+            L_499390:;
+                a2 = lhu(u32(t2) + 0xe0);
+                a2 = a2 ^ 0xd80a;
+                t4 = a2 & 0xffff;
+                goto L_4993b0;
+            L_4993a0:;
+                a2 = lhu(u32(t2) + 0xdc);
+                a2 = a2 ^ 0x65b8;
+                t4 = a2 & 0xffff;
+            }
+        L_4993b0:;
+            t1 = 0x4a0000;
+            t3 = 0;
+            t1 = 0x49c150;
+            t0 = 0;
+            a3 = t4 & 0xffff;
+            for(;;){
+            L_4993c8:;
+                a2 = lhu(u32(t1));
+                if(a3 == a2){
+                    t3 = t0;
+                }
+                t0 = sx32(u32(t0) + 1);
+                a2 = s64(t0) < 10ll ? 1u : 0u;
+                t1 = sx32(u32(t1) + 2);
+                if(a2 == 0)break;
+                if(call.checkpoint(32,0x4993c8)){call.left=true;return;}
+            }
+            a1 = sx32(u32(a1) + 1);
+            sw(u32(a0) + 0x2938, u32(t3));
+            a2 = s64(a1) < 12ll ? 1u : 0u;
+            a0 = sx32(u32(a0) + 4);
+            if(a2 == 0)break;
+            if(call.checkpoint(32,0x4992d0)){call.left=true;return;}
+        }
+    }
+L_499400:;
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_4a03a0[]={
+    {0x4a03bc,0x2f2850},
+    {0x4a03c8,0x2f2850},
+    {0x4a03e0,0},
+    {0x4a0488,0},
+};
+}
+// mod015::fn_4a03a0 (mod015 4a03a0): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x4a03a0,"mod015::fn_4a03a0",0x27bdffe0u,kSites_4a03a0)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x4a03a0:break;
+    case 0x4a03bc:goto L_4a03bc;
+    case 0x4a03c8:goto L_4a03c8;
+    case 0x4a03e0:goto L_4a03e0;
+    case 0x4a0488:goto L_4a0488;
+    default:std::abort();
+    }
+    sp = sx32(u32(sp) - 0x20);
+    a1 = 0x10;
+    sd(u32(sp) + 0x10, ra);
+    call.save128(u32(sp), 16);
+    s0 = a0;
+    a0 = sx32(u32(s0) + 0x1b7c);
+    if(call.guest(0x2f2850,0x4a03bc))return;
+L_4a03bc:;
+    a0 = sx32(u32(s0) + 0x1b8c);
+    a1 = 0x80;
+    if(call.guest(0x2f2850,0x4a03c8))return;
+L_4a03c8:;
+    a3 = lw(u32(s0) + 0x104);
+    a2 = 0;
+    a1 = 0;
+    a0 = sx32(u32(s0) + 0x1b7c);
+    v1 = 0;
+    for(;;){
+    L_4a03e0:;
+        sb(u32(a0) + 1, u32(v1));
+        t0 = lw(u32(a3) + 0x1c);
+        t1 = lh(u32(a3));
+        t0 = t0 & 0x7fff;
+        t1 = t1 ^ 0x3f97;
+        t0 = t0 ^ 0x3b9a;
+        t0 = t1 ^ t0;
+        if(s64(t0) > 0){
+            sb(u32(a0), u32(t0));
+            t4 = lhu(u32(a3) + 0x62);
+            t1 = lw(u32(a3) + 0x30);
+            t2 = lw(u32(a3) + 4);
+            t0 = lw(u32(a3) + 0x1c);
+            t3 = lw(u32(a3) + 0x14);
+            t1 = sx32(u32(t4) + u32(t1));
+            t1 = t2 ^ t1;
+            t0 = t0 ^ t1;
+            if(t3 != t0){
+                t0 = 0x120;
+            }else{
+                t0 = t4 ^ 0xa9c3;
+            }
+            t0 = t0 & 0x20;
+            a2 = sx32(u32(a2) + 1);
+            t0 = 0 < t0 ? 1 : 0;
+            sb(u32(a0) + 2, u32(t0));
+            if(t0 != 0) goto L_4a0458;
+            a1 = sx32(u32(a1) + 1);
+        }
+    L_4a0458:;
+        v1 = sx32(u32(v1) + 1);
+        t0 = s64(v1) < 4ll ? 1u : 0u;
+        a3 = sx32(u32(a3) + 0x140);
+        a0 = sx32(u32(a0) + 4);
+        if(t0 == 0)break;
+        if(call.checkpoint(32,0x4a03e0)){call.left=true;return;}
+    }
+    sw(u32(s0) + 0x1c0c, u32(a2));
+    a0 = sx32(u32(s0) + 0x1b8c);
+    sw(u32(s0) + 0x1c10, u32(a1));
+    a2 = 0;
+    a1 = 0;
+    v1 = 0;
+    for(;;){
+    L_4a0488:;
+        t0 = lw(u32(a3) + 0x1c);
+        t1 = lh(u32(a3));
+        t0 = t0 & 0x7fff;
+        t1 = t1 ^ 0x3f97;
+        t0 = t0 ^ 0x3b9a;
+        t0 = t1 ^ t0;
+        if(s64(t0) > 0){
+            sb(u32(a0), u32(t0));
+            t0 = sx32(u32(v1) + 4);
+            sb(u32(a0) + 1, u32(t0));
+            t4 = lhu(u32(a3) + 0x62);
+            t1 = lw(u32(a3) + 0x30);
+            t2 = lw(u32(a3) + 4);
+            t0 = lw(u32(a3) + 0x1c);
+            t3 = lw(u32(a3) + 0x14);
+            t1 = sx32(u32(t4) + u32(t1));
+            t1 = t2 ^ t1;
+            t0 = t0 ^ t1;
+            if(t3 != t0){
+                t0 = 0x120;
+            }else{
+                t0 = t4 ^ 0xa9c3;
+            }
+            t0 = t0 & 0x20;
+            a2 = sx32(u32(a2) + 1);
+            t0 = 0 < t0 ? 1 : 0;
+            sb(u32(a0) + 2, u32(t0));
+            a0 = sx32(u32(a0) + 4);
+            if(t0 != 0) goto L_4a0508;
+            a1 = sx32(u32(a1) + 1);
+        }
+    L_4a0508:;
+        v1 = sx32(u32(v1) + 1);
+        t0 = s64(v1) < 32ll ? 1u : 0u;
+        a3 = sx32(u32(a3) + 0x140);
+        if(t0 == 0)break;
+        if(call.checkpoint(32,0x4a0488)){call.left=true;return;}
+    }
+    sw(u32(s0) + 0x1c14, u32(a2));
+    sw(u32(s0) + 0x1c18, u32(a1));
+    ra = ld(u32(sp) + 0x10);
+    call.load128(u32(sp), 16);
+    sp = sx32(u32(sp) + 0x20);
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_4a3380[]={
+    {0x4a3404,0x2ef0c0},
+    {0x4a3428,0x4a3de0,true},
+};
+}
+// mod020::fn_4a3380 (mod020 4a3380): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x4a3380,"mod020::fn_4a3380",0x27bdffe0u,kSites_4a3380)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x4a3380:break;
+    case 0x4a3404:goto L_4a3404;
+    case 0x4a3428:goto L_4a3428;
+    default:std::abort();
+    }
+    sp = sx32(u32(sp) - 0x20);
+    v0 = sx32(u32(a1) << 2);
+    sd(u32(sp) + 0x10, ra);
+    v1 = sx32(u32(v0) + u32(a1));
+    call.save128(u32(sp), 16);
+    v0 = 0x42a60000;
+    sw(u32(a0) + 0x19d0, u32(a1));
+    fu[1] = u32(v0);
+    sw(u32(a0) + 0x19d4, u32(a2));
+    a1 = sx32(u32(v1) << 6);
+    a2 = lw(u32(a0) + 0x13c);
+    v0 = 0x43ef0000;
+    v0 = 0x43ef8000;
+    v1 = 0x42400000;
+    fu[12] = u32(v0);
+    s0 = a0;
+    fu[0] = u32(v1);
+    v0 = sx32(u32(a2) + u32(a1));
+    sw(u32(a0) + 0x19c4, u32(v0));
+    v0 = lw(u32(a0) + 0x19c4);
+    v1 = lh(u32(v0));
+    v0 = lw(u32(v0) + 0x1c);
+    v1 = v1 ^ 0x3f97;
+    v0 = v0 & 0x7fff;
+    v0 = v0 ^ 0x3b9a;
+    v0 = v1 ^ v0;
+    sw(u32(a0) + 0x19d8, u32(v0));
+    fu[2] = lwu(u32(a0) + 0x19d4);
+    fu[2] = bozo::ps2f::fromInt(fu[2]);
+    a0 = sx32(u32(s0) + 0x20);
+    fu[1] = bozo::fmul(ctx, fu[1], fu[2]);
+    fu[13] = bozo::fadd(ctx, fu[0], fu[1]);
+    if(call.guest(0x2ef0c0,0x4a3404))return;
+L_4a3404:;
+    v1 = lw(u32(s0) + 0x19d0);
+    v0 = 1;
+    a0 = s0;
+    a1 = 0;
+    v1 = s64(v1) < 4ll ? 1u : 0u;
+    v1 = v1 ^ 1;
+    sb(u32(s0) + 0x2dd, u32(v1));
+    sb(u32(s0) + 0x224, u32(v0));
+    if(call.direct(0x4a3de0,0x4a3428))return;
+L_4a3428:;
+    sw(u32(s0) + 0x19cc, 0);
+    sw(u32(s0) + 0x19c8, 0);
+    a3 = lw(u32(s0) + 0x19d8);
+    if(s64(a3) > 0){
+        v0 = lw(u32(s0) + 0x19c4);
+        a2 = lhu(u32(v0) + 0x62);
+        v1 = lw(u32(v0) + 0x30);
+        a1 = lw(u32(v0) + 0x14);
+        a0 = lw(u32(v0) + 4);
+        v1 = sx32(u32(a2) + u32(v1));
+        v0 = lw(u32(v0) + 0x1c);
+        v1 = a0 ^ v1;
+        v0 = v0 ^ v1;
+        a0 = a2 ^ 0xa9c3;
+        if(a1 != v0){
+            a0 = 0x120;
+        }
+        sw(u32(s0) + 0x3bc, u32(a3));
+        v0 = 1;
+        sw(u32(s0) + 0x3c4, u32(a0));
+        sb(u32(s0) + 0x31d, u32(v0));
+        v0 = lw(u32(s0) + 0x19d8);
+        at = s64(v0) < 30ll ? 1u : 0u;
+        a1 = sx32(u32(v0) + 0x43);
+        if(at != 0){
+            a1 = sx32(u32(v0) + 0x50);
+        }
+        v1 = lw(u32(s0) + 0x134);
+        v0 = 1;
+        sw(u32(s0) + 0x4d8, u32(v1));
+        sw(u32(s0) + 0x4dc, u32(a1));
+        sb(u32(s0) + 0x4e0, 0);
+        sb(u32(s0) + 0x4e1, u32(v0));
+        sb(u32(s0) + 0x404, u32(v0));
+        sb(u32(s0) + 0x405, u32(v0));
+        v0 = lw(u32(s0) + 0x19c4);
+        t0 = lw(u32(v0) + 0x10);
+        a2 = lw(u32(v0) + 8);
+        a1 = lw(u32(v0) + 0xc);
+        t1 = lw(u32(v0) + 0x1c);
+        a3 = lw(u32(v0) + 0x18);
+        v1 = sx32(u32(t0) + 0x1d9);
+        a1 = sx32(u32(a2) + u32(a1));
+        v1 = v1 ^ a1;
+        v1 = t1 ^ v1;
+        if(a3 != v1){
+            a3 = lhu(u32(v0) + 0x62);
+            v1 = lw(u32(v0) + 0x30);
+            a1 = lw(u32(v0) + 4);
+            a2 = lw(u32(v0) + 0x14);
+            v1 = sx32(u32(a3) + u32(v1));
+            v1 = a1 ^ v1;
+            v1 = t1 ^ v1;
+            {const bool c=a2 != v1; v1 = a3 ^ 0xa9c3;
+                if(!c){
+                    v1 = v1 | 0x20;
+                    v1 = v1 ^ 0xa9c3;
+                    sh(u32(v0) + 0x62, u32(v1));
+                    a3 = lhu(u32(v0) + 0x62);
+                    a2 = lw(u32(v0) + 0x30);
+                    a1 = lw(u32(v0) + 4);
+                    v1 = lw(u32(v0) + 0x1c);
+                    a2 = sx32(u32(a3) + u32(a2));
+                    a1 = a1 ^ a2;
+                    v1 = v1 ^ a1;
+                    sw(u32(v0) + 0x14, u32(v1));
+                }
+            }
+            v1 = 0;
+        }else{
+            v0 = 0x1c6f0000;
+            v0 = 0x1c6f7603;
+            v1 = t0 ^ v0;
+        }
+        v0 = lw(u32(s0) + 0x19c4);
+        a2 = lw(u32(v0) + 0x10);
+        t0 = lw(u32(v0) + 0xc);
+        a1 = lw(u32(v0) + 8);
+        t1 = lw(u32(v0) + 0x1c);
+        a3 = lw(u32(v0) + 0x18);
+        a2 = sx32(u32(a2) + 0x1d9);
+        a1 = sx32(u32(a1) + u32(t0));
+        a1 = a2 ^ a1;
+        a1 = t1 ^ a1;
+        if(a3 != a1){
+            t0 = lhu(u32(v0) + 0x62);
+            a1 = lw(u32(v0) + 0x30);
+            a2 = lw(u32(v0) + 4);
+            a3 = lw(u32(v0) + 0x14);
+            a1 = sx32(u32(t0) + u32(a1));
+            a1 = a2 ^ a1;
+            a1 = t1 ^ a1;
+            {const bool c=a3 != a1; a1 = t0 ^ 0xa9c3;
+                if(!c){
+                    a1 = a1 | 0x20;
+                    a1 = a1 ^ 0xa9c3;
+                    sh(u32(v0) + 0x62, u32(a1));
+                    t0 = lhu(u32(v0) + 0x62);
+                    a3 = lw(u32(v0) + 0x30);
+                    a2 = lw(u32(v0) + 4);
+                    a1 = lw(u32(v0) + 0x1c);
+                    a3 = sx32(u32(t0) + u32(a3));
+                    a2 = a2 ^ a3;
+                    a1 = a1 ^ a2;
+                    sw(u32(v0) + 0x14, u32(a1));
+                }
+            }
+            v0 = 0;
+        }else{
+            v0 = 0x7db90000;
+            v0 = 0x7db9fc97;
+            v0 = t0 ^ v0;
+        }
+        a2 = lw(u32(s0) + 0x19cc);
+        at = s64(a2) < 8ll ? 1u : 0u;
+        a3 = 0;
+        if(at != 0){
+            a1 = sx32(u32(a2) << 3);
+            a3 = 1;
+            t1 = sx32(u32(a1) - u32(a2));
+            t0 = sx32(u32(t1) << 2);
+            a1 = 0x800000;
+            t0 = sx32(u32(t1) + u32(t0));
+            a2 = 2;
+            t0 = sx32(u32(t0) << 3);
+            a1 = 0x808080;
+            t0 = sx32(u32(s0) + u32(t0));
+            sb(u32(t0) + 0xe01, u32(a3));
+            sw(u32(t0) + 0xe5c, u32(a2));
+            a3 = sx32(u32(t0) + 0xdc4);
+            sw(u32(t0) + 0xe58, u32(a1));
+            sb(u32(t0) + 0xed8, 0);
+            a1 = lw(u32(s0) + 0x19cc);
+            a1 = sx32(u32(a1) + 1);
+            sw(u32(s0) + 0x19cc, u32(a1));
+        }
+        sw(u32(a3) + 0x10c, u32(v1));
+        a1 = 1;
+        a2 = 0x41300000;
+        sb(u32(a3) + 0x3c, u32(a1));
+        sw(u32(a3) + 0x18, u32(a2));
+        a1 = 0x42400000;
+        sw(u32(a3) + 0x1c, u32(a1));
+        a2 = 0x42480000;
+        sw(u32(a3) + 0x20, u32(a2));
+        a1 = 0x3f550000;
+        a2 = 0x3f555555;
+        sw(u32(a3) + 0x24, 0);
+        sw(u32(a3) + 0x108, u32(a2));
+        a1 = 2;
+        sw(u32(a3) + 0x104, u32(a2));
+        sw(u32(a3) + 0xa0, u32(a1));
+        if(s64(v1) <= 0){
+            v1 = 0x280000;
+            v1 = 0x282880;
+        }else{
+            a1 = sx32(static_cast<uint32_t>(s32(v0) >> 2));
+            if(s64(v0) < 0){
+                a1 = sx32(u32(v0) + 3);
+                a1 = sx32(static_cast<uint32_t>(s32(a1) >> 2));
+            }
+            at = s64(a1) < s64(v1) ? 1u : 0u;
+            if(at == 0){
+                v1 = 0x280000;
+                v1 = 0x288080;
+                goto L_4a36b8;
+            }
+            v1 = 0x800000;
+            v1 = 0x808080;
+        }
+    L_4a36b8:;
+        sw(u32(a3) + 0x94, u32(v1));
+        t0 = lw(u32(s0) + 0x19c8);
+        at = s64(t0) < 8ll ? 1u : 0u;
+        t4 = 0;
+        if(at != 0){
+            v1 = sx32(u32(t0) << 3);
+            a2 = 1;
+            v1 = sx32(u32(v1) + u32(t0));
+            a1 = 0x3f800000;
+            a3 = sx32(u32(v1) << 3);
+            a3 = sx32(u32(a3) - u32(t0));
+            v1 = 0x800000;
+            a3 = sx32(u32(a3) << 2);
+            v1 = 0x808080;
+            a3 = sx32(u32(s0) + u32(a3));
+            sb(u32(a3) + 0x521, u32(a2));
+            t4 = sx32(u32(a3) + 0x4e4);
+            sw(u32(a3) + 0x57c, 0);
+            sw(u32(a3) + 0x580, 0);
+            sw(u32(a3) + 0x5f0, u32(a1));
+            sw(u32(a3) + 0x5ec, u32(a1));
+            sw(u32(a3) + 0x578, u32(v1));
+            v1 = lw(u32(s0) + 0x19c8);
+            v1 = sx32(u32(v1) + 1);
+            sw(u32(s0) + 0x19c8, u32(v1));
+        }
+        t2 = lw(u32(s0) + 0x138);
+        v1 = 0x3f550000;
+        t1 = 8;
+        t0 = 1;
+        a2 = 0x427c0000;
+        a1 = 0x42400000;
+        v1 = 0x3f555555;
+        a3 = 2;
+        sw(u32(t4) + 0x110, u32(t2));
+        sw(u32(t4) + 0x114, u32(t1));
+        sb(u32(t4) + 0x118, 0);
+        sb(u32(t4) + 0x119, u32(t0));
+        sb(u32(t4) + 0x3c, u32(t0));
+        sw(u32(t4) + 0x18, u32(a2));
+        sw(u32(t4) + 0x1c, u32(a1));
+        sw(u32(t4) + 0x10c, u32(v1));
+        sw(u32(t4) + 0x108, u32(v1));
+        sw(u32(t4) + 0xa0, u32(a3));
+        a2 = lw(u32(s0) + 0x19cc);
+        at = s64(a2) < 8ll ? 1u : 0u;
+        t3 = 0;
+        if(at != 0){
+            a1 = sx32(u32(a2) << 3);
+            v1 = 0x800000;
+            a2 = sx32(u32(a1) - u32(a2));
+            v1 = 0x808080;
+            a1 = sx32(u32(a2) << 2);
+            a1 = sx32(u32(a2) + u32(a1));
+            a1 = sx32(u32(a1) << 3);
+            a1 = sx32(u32(s0) + u32(a1));
+            sb(u32(a1) + 0xe01, u32(t0));
+            t3 = sx32(u32(a1) + 0xdc4);
+            sw(u32(a1) + 0xe5c, u32(a3));
+            sw(u32(a1) + 0xe58, u32(v1));
+            sb(u32(a1) + 0xed8, 0);
+            v1 = lw(u32(s0) + 0x19cc);
+            v1 = sx32(u32(v1) + 1);
+            sw(u32(s0) + 0x19cc, u32(v1));
+        }
+        sw(u32(t3) + 0x10c, u32(v0));
+        a2 = 1;
+        v1 = 0x42a60000;
+        sb(u32(t3) + 0x3c, u32(a2));
+        v0 = 0x42400000;
+        sw(u32(t3) + 0x18, u32(v1));
+        sw(u32(t3) + 0x1c, u32(v0));
+        v1 = 0x42480000;
+        sw(u32(t3) + 0x20, u32(v1));
+        v0 = 0x3f550000;
+        a1 = 0x3f555555;
+        sw(u32(t3) + 0x24, 0);
+        sw(u32(t3) + 0x108, u32(a1));
+        v1 = 2;
+        sw(u32(t3) + 0x104, u32(a1));
+        v0 = a0 & 8;
+        sw(u32(t3) + 0xa0, u32(v1));
+        if(v0 != 0){
+            sb(u32(s0) + 0x16c1, u32(a2));
+        }
+        v0 = a0 & 4;
+        {const bool c=v0 == 0; v0 = 1;
+            if(!c){
+                sb(u32(s0) + 0x1791, u32(v0));
+            }
+        }
+        v0 = a0 & 1;
+        {const bool c=v0 == 0; v0 = 1;
+            if(!c){
+                sb(u32(s0) + 0x1861, u32(v0));
+            }
+        }
+        v0 = a0 & 0x400;
+        {const bool c=v0 == 0; v0 = 1; if(c){goto L_4a38f0;}}
+        sb(u32(s0) + 0x1931, u32(v0));
+    }else{
+        a2 = lw(u32(s0) + 0x19c8);
+        at = s64(a2) < 8ll ? 1u : 0u;
+        t0 = 0;
+        if(at != 0){
+            v0 = sx32(u32(a2) << 3);
+            a0 = 1;
+            v0 = sx32(u32(v0) + u32(a2));
+            v1 = 0x3f800000;
+            a1 = sx32(u32(v0) << 3);
+            a1 = sx32(u32(a1) - u32(a2));
+            v0 = 0x800000;
+            a1 = sx32(u32(a1) << 2);
+            v0 = 0x808080;
+            a1 = sx32(u32(s0) + u32(a1));
+            sb(u32(a1) + 0x521, u32(a0));
+            t0 = sx32(u32(a1) + 0x4e4);
+            sw(u32(a1) + 0x57c, 0);
+            sw(u32(a1) + 0x580, 0);
+            sw(u32(a1) + 0x5f0, u32(v1));
+            sw(u32(a1) + 0x5ec, u32(v1));
+            sw(u32(a1) + 0x578, u32(v0));
+            v0 = lw(u32(s0) + 0x19c8);
+            v0 = sx32(u32(v0) + 1);
+            sw(u32(s0) + 0x19c8, u32(v0));
+        }
+        a3 = lw(u32(s0) + 0x138);
+        a2 = 7;
+        a1 = 1;
+        a0 = 0x43100000;
+        v1 = 0x42900000;
+        v0 = 0x3f400000;
+        sw(u32(t0) + 0x110, u32(a3));
+        sw(u32(t0) + 0x114, u32(a2));
+        sb(u32(t0) + 0x118, 0);
+        sb(u32(t0) + 0x119, u32(a1));
+        sb(u32(t0) + 0x3c, u32(a1));
+        sw(u32(t0) + 0x18, 0);
+        sw(u32(t0) + 0x1c, 0);
+        sw(u32(t0) + 0x20, u32(a0));
+        sw(u32(t0) + 0x24, u32(v1));
+        sw(u32(t0) + 0x10c, u32(v0));
+        sw(u32(t0) + 0x108, u32(v0));
+        sw(u32(t0) + 0x98, u32(a1));
+        sw(u32(t0) + 0x9c, u32(a1));
+    }
+L_4a38f0:;
+    ra = ld(u32(sp) + 0x10);
+    call.load128(u32(sp), 16);
+    v0 = 1;
+    sp = sx32(u32(sp) + 0x20);
+    return;
+}
+
+// mod017::fn_496920 (mod017 496920): lifted by tools/vp2_decomp_lift.py
+VP2S_ROUTINE(0x496920,"mod017::fn_496920",leaf,v0,0x3c010036u)
+{
+    VP2S_LIFTED_NAMES;
+    at = 0x360000;
+    v1 = lw(0x35e170);   // the display record
+    v1 = lw(u32(v1) + 0x814);
+    a1 = lhu(u32(v1) + 0x14);
+    a1 = a1 ^ 0x75fa;
+    sh(u32(a0) + 0x4c, u32(a1));
+    a1 = lhu(u32(v1) + 0x16);
+    a1 = a1 ^ 0x5643;
+    sh(u32(a0) + 0x4e, u32(a1));
+    a1 = lhu(u32(v1) + 0xa);
+    a1 = a1 ^ 0x93ac;
+    sh(u32(a0) + 0x54, u32(a1));
+    a1 = lhu(u32(v1) + 0xc);
+    a1 = a1 ^ 0xa5b5;
+    sh(u32(a0) + 0x52, u32(a1));
+    a1 = lhu(u32(v1) + 0x10);
+    a1 = a1 ^ 0xf47;
+    sh(u32(a0) + 0x50, u32(a1));
+    a1 = lhu(u32(v1) + 0x12);
+    a1 = a1 ^ 0x63af;
+    sh(u32(a0) + 0x56, u32(a1));
+    a1 = lhu(u32(v1) + 0xd8);
+    a1 = a1 ^ 0x25d2;
+    sh(u32(a0) + 0x58, u32(a1));
+    a1 = lhu(u32(v1) + 0xda);
+    a1 = a1 ^ 0x95b;
+    sh(u32(a0) + 0x5a, u32(a1));
+    a1 = lhu(u32(v1) + 0xdc);
+    a1 = a1 ^ 0x65b8;
+    sh(u32(a0) + 0x66, u32(a1));
+    a1 = lhu(u32(v1) + 0xde);
+    a1 = a1 ^ 0x1384;
+    sh(u32(a0) + 0x62, u32(a1));
+    a1 = lhu(u32(v1) + 0xe0);
+    a1 = a1 ^ 0xd80a;
+    sh(u32(a0) + 0x64, u32(a1));
+    a1 = lhu(u32(v1) + 0xe2);
+    a1 = a1 ^ 0x98a5;
+    sh(u32(a0) + 0x5e, u32(a1));
+    a1 = lhu(u32(v1) + 0xe4);
+    a1 = a1 ^ 0x3ace;
+    sh(u32(a0) + 0x60, u32(a1));
+    v1 = lhu(u32(v1) + 0xe6);
+    v1 = v1 ^ 0xb4f9;
+    sh(u32(a0) + 0x5c, u32(v1));
+    return;
+}
+
+namespace {
+constexpr vp2s::decomp::Site kSites_49f7a0[]={
+    {0x49f810,0x4a21e0,true},
+    {0x49f820,0x4a1ed0,true},
+    {0x49f830,0x4a1bc0,true},
+    {0x49f840,0x4a0bc0,true},
+    {0x49f848,0x4a1880,true},
+    {0x49f858,0x4a0bc0,true},
+    {0x49f860,0x4a1540,true},
+    {0x49f870,0x4a0bc0,true},
+    {0x49f878,0x4a1200,true},
+    {0x49f888,0x4a0bc0,true},
+    {0x49f890,0x4a0ef0,true},
+    {0x49f8a0,0x4a08a0,true},
+    {0x49f8b0,0x4a0580,true},
+    {0x49f8c0,0x4a0260,true},
+    {0x49f8d0,0x49ff40,true},
+    {0x49f8e0,0x49fc20,true},
+    {0x49f8f0,0x49f900,true},
+};
+}
+// mod020::fn_49f7a0 (mod020 49f7a0): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x49f7a0,"mod020::fn_49f7a0",0x27bdffe0u,kSites_49f7a0)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x49f7a0:break;
+    case 0x49f810:goto L_49f810;
+    case 0x49f820:goto L_49f820;
+    case 0x49f830:goto L_49f830;
+    case 0x49f840:goto L_49f840;
+    case 0x49f848:goto L_49f848;
+    case 0x49f858:goto L_49f858;
+    case 0x49f860:goto L_49f860;
+    case 0x49f870:goto L_49f870;
+    case 0x49f878:goto L_49f878;
+    case 0x49f888:goto L_49f888;
+    case 0x49f890:goto L_49f890;
+    case 0x49f8a0:goto L_49f8a0;
+    case 0x49f8b0:goto L_49f8b0;
+    case 0x49f8c0:goto L_49f8c0;
+    case 0x49f8d0:goto L_49f8d0;
+    case 0x49f8e0:goto L_49f8e0;
+    case 0x49f8f0:goto L_49f8f0;
+    default:std::abort();
+    }
+    sp = sx32(u32(sp) - 0x20);
+    sd(u32(sp) + 0x10, ra);
+    call.save128(u32(sp), 16);
+    v1 = lw(u32(a0) + 0x418);
+    v1 = s64(v1) < 2ll ? 1u : 0u;
+    s0 = a0;
+    if(v1 == 0){
+        a0 = lw(u32(s0) + 0x6b4);
+        v1 = 5;
+        {const bool c=a0 == v1; v1 = 1;
+            if(!c){
+                at = 0x360000;
+                v1 = lw(0x35e170);   // the display record
+                v1 = lw(u32(v1) + 0x814);
+                v1 = lbu(u32(v1) + 0xea);
+                v1 = v1 << 58;
+                v1 = v1 >> 60;
+            }
+        }
+        at = v1 < 0xd ? 1 : 0;
+        a0 = 0x4a0000;
+        if(at == 0) goto L_49f8f0;
+        v1 = sx32(u32(v1) << 2);
+        a0 = 0x4a4390;
+        v1 = sx32(u32(v1) + u32(a0));
+        v1 = lw(u32(v1));
+        { const uint32_t target = u32(v1); switch (target) { case 0x49f808: goto L_49f808; case 0x49f818: goto L_49f818; case 0x49f828: goto L_49f828; case 0x49f838: goto L_49f838; case 0x49f850: goto L_49f850; case 0x49f868: goto L_49f868; case 0x49f880: goto L_49f880; case 0x49f898: goto L_49f898; case 0x49f8a8: goto L_49f8a8; case 0x49f8b8: goto L_49f8b8; case 0x49f8c8: goto L_49f8c8; case 0x49f8d8: goto L_49f8d8; case 0x49f8e8: goto L_49f8e8; default: break; } bozo_call_indirect(rdram, ctx, rt, target); return; }
+    L_49f808:;
+        a0 = s0;
+        if(call.direct(0x4a21e0,0x49f810))return;
+    L_49f810:;
+        goto L_49f8f0;
+    L_49f818:;
+        a0 = s0;
+        if(call.direct(0x4a1ed0,0x49f820))return;
+    L_49f820:;
+        goto L_49f8f0;
+    L_49f828:;
+        a0 = s0;
+        if(call.direct(0x4a1bc0,0x49f830))return;
+    L_49f830:;
+        goto L_49f8f0;
+    L_49f838:;
+        a0 = s0;
+        if(call.direct(0x4a0bc0,0x49f840))return;
+    L_49f840:;
+        a0 = s0;
+        if(call.direct(0x4a1880,0x49f848))return;
+    L_49f848:;
+        goto L_49f8f0;
+    L_49f850:;
+        a0 = s0;
+        if(call.direct(0x4a0bc0,0x49f858))return;
+    L_49f858:;
+        a0 = s0;
+        if(call.direct(0x4a1540,0x49f860))return;
+    L_49f860:;
+        goto L_49f8f0;
+    L_49f868:;
+        a0 = s0;
+        if(call.direct(0x4a0bc0,0x49f870))return;
+    L_49f870:;
+        a0 = s0;
+        if(call.direct(0x4a1200,0x49f878))return;
+    L_49f878:;
+        goto L_49f8f0;
+    L_49f880:;
+        a0 = s0;
+        if(call.direct(0x4a0bc0,0x49f888))return;
+    L_49f888:;
+        a0 = s0;
+        if(call.direct(0x4a0ef0,0x49f890))return;
+    L_49f890:;
+        goto L_49f8f0;
+    L_49f898:;
+        a0 = s0;
+        if(call.direct(0x4a08a0,0x49f8a0))return;
+    L_49f8a0:;
+        goto L_49f8f0;
+    L_49f8a8:;
+        a0 = s0;
+        if(call.direct(0x4a0580,0x49f8b0))return;
+    L_49f8b0:;
+        goto L_49f8f0;
+    L_49f8b8:;
+        a0 = s0;
+        if(call.direct(0x4a0260,0x49f8c0))return;
+    L_49f8c0:;
+        goto L_49f8f0;
+    L_49f8c8:;
+        a0 = s0;
+        if(call.direct(0x49ff40,0x49f8d0))return;
+    L_49f8d0:;
+        goto L_49f8f0;
+    L_49f8d8:;
+        a0 = s0;
+        if(call.direct(0x49fc20,0x49f8e0))return;
+    L_49f8e0:;
+        goto L_49f8f0;
+    L_49f8e8:;
+        a0 = s0;
+        if(call.direct(0x49f900,0x49f8f0))return;
+    }
+L_49f8f0:;
+    ra = ld(u32(sp) + 0x10);
+    call.load128(u32(sp), 16);
+    sp = sx32(u32(sp) + 0x20);
     return;
 }

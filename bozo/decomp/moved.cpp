@@ -38,10 +38,13 @@ constexpr Bound kBound[kMax]={{},{},{},{},{},{},{0x48dfa0,0x27bdfff0u,0x48e048},
 // event interpreter: the field manager's +8, +14, +18 and +28. The render camera: the pointer at 0x1ca090 (main's data).
 // Then the field manager's other heap objects, +4 to +7c, but +74 and +78: heap descriptors (the field's sub-heaps,
 // 100c90 makes them current), which the allocator reads (it stays in guest code).
-struct Heap{uint32_t anchorAt,field=0;};   // field: the kept pointer is at [anchorAt]+field (in a record itself heap)
+// field / then: the kept pointer is at [anchorAt]+field (in a record itself on the heap), or [[anchorAt]+field]+then.
+// cls: the class (vtable, its word +0) the object at [anchorAt]+field must have, else no record (a slot that holds other
+// jobs too: fm+34's +30 holds the camp while the menu is open).
+struct Heap{uint32_t anchorAt,field=0,then=0,cls=0;};
 constexpr Heap kHeap[kMax]={{},{},{},{},{},{},{},{0x48e1d8},{0x48e1e4},{0x48e1e8},{0x48e1f8},{0x1ca090},
     {0x48e1d4},{0x48e1dc},{0x48e1e0},{0x48e1ec},{0x48e1f0},{0x48e1f4},{0x48e1fc},{0x48e200},{0x48e204},{0x48e208},{0x48e20c},{0x48e210},{0x48e214},{0x48e218},{0x48e21c},{0x48e220},{0x48e228},{0x48e22c},{0x48e230},{0x48e238},{0x48e23c},{0x48e240},{0x48e24c},
-    {0x48e1d8,0xc4}};
+    {0x48e1d8,0xc4},{0x48e204,0x30,0,0x167590},{0x48e204,0x30,0x60,0x167590}};
 uint32_t g_fixedSize=0;   // VP2S_DECOMP_FIXED_RANGE's size (a debug switch)
 std::vector<uint8_t> g_storage[kMax];
 bool g_on=false;
@@ -51,7 +54,13 @@ uint32_t g_suspended[kMax];
 unsigned g_takes=0;
 uint64_t g_libraryBytes=0,g_libraryCalls=0;   // memcpy / memset done on the native copy
 // The outermost open scope's callee and argument registers; frames that ended inside a scope, by that callee.
-uint32_t g_outer=0,g_outerRegs[8];
+uint32_t g_outer=0,g_outerRa=0,g_outerRegs[8];
+bool g_passPending=false;   // a frame's pass skipped inside a scope: run at its close
+// The host stack address of the outermost open scope. A bozo_jump (a longjmp: a lifted tail jump, a recursive routine's
+// unwind) leaves through scopes without their destructors: a scope whose host frame is gone (the stack is above it
+// now) is closed by hand, else g_depth stays up for good and no record moves again (it hid the moves for whole runs).
+uintptr_t g_scopeAt=0;uint64_t g_deadScopes=0;
+std::map<std::pair<uint32_t,uint32_t>,uint64_t> g_framesFrom;   // (target, the decompiled caller's ra): frames
 std::map<uint32_t,uint64_t> g_framesIn;
 uint64_t g_frames=0;
 // Guest calls made with an argument pointing into a moved record, by callee (other than the memory libraries): the
@@ -82,9 +91,32 @@ uint32_t guestWord(Runtime *rt,uint32_t at){uint32_t v=0;if(const uint8_t *p=hos
 uint32_t gameWord(Runtime *rt,uint32_t at){uint32_t v=0;if(const uint8_t *p=within(at,4))std::memcpy(&v,p,4);else v=guestWord(rt,at);return v;}
 // The word a heap record's kept pointer holds: at anchorAt, or at field in the object anchorAt points at (read
 // through the moved records: the holder is usually one).
+uint32_t heldPointer(Runtime *rt,unsigned i){
+    const Heap &h=kHeap[i];uint32_t w=gameWord(rt,h.anchorAt);
+    const uint32_t fields[2]={h.field,h.then};
+    for(int k=0;k<2 && fields[k];++k){
+        const uint32_t holder=w&0x1fffffff;if(holder<0x100000 || holder>=0x2000000)return 0;
+        w=gameWord(rt,holder+fields[k]);
+        if(k==0 && h.cls){const uint32_t o=w&0x1fffffff;
+            static uint32_t seen[kMax];const uint32_t cls=o>=0x100000 && o<0x2000000?gameWord(rt,o):0;
+            if(VP2S_ENV("VP2S_DECOMP_MOVED_TRACE") && seen[i]!=(o^cls)){seen[i]=o^cls;
+                std::fprintf(stderr,"[vp2s:moved] %s holder %08x object %08x class %08x\n",g_records[i].name,holder,o,cls);}
+            if(o<0x100000 || o>=0x2000000 || cls!=h.cls)return 0;}
+    }
+    return w;
+}
+// A heap record let go because its object was deleted while the kept pointer still held it (the battle entry deletes
+// the field manager's +7c object with its sub-heap and leaves +7c as it was): that pointer is stale, and the chunk at
+// that address soon holds another object (a battle object of 0x630 bytes, which the battle code reads). Not taken again
+// until the pointer changes, or an overlay's record is taken anew (the field set up again).
+uint32_t g_stale[kMax];
 uint32_t heapPointer(Runtime *rt,unsigned i){
-    const uint32_t w=gameWord(rt,kHeap[i].anchorAt);if(!kHeap[i].field)return w;
-    const uint32_t holder=w&0x1fffffff;return holder<0x100000 || holder>=0x2000000?0:gameWord(rt,holder+kHeap[i].field);
+    const uint32_t w=heldPointer(rt,i);
+    if(g_stale[i]){if((w&0x1fffffff)==g_stale[i])return 0;g_stale[i]=0;}
+    return w;
+}
+void markStale(Runtime *rt,unsigned i){
+    if(kHeap[i].anchorAt && (heldPointer(rt,i)&0x1fffffff)==g_records[i].home)g_stale[i]=g_records[i].home;
 }
 uint32_t g_heapSize[kMax];   // a heap record's chunk header when taken (size, tag, next folded): see chunkWord
 uint32_t chunkWord(Runtime *rt,uint32_t home,uint32_t size){
@@ -128,7 +160,7 @@ bool untouched(Runtime *rt,unsigned i){
 bool gone(Runtime *rt,unsigned i,bool moved){
     Record &r=g_records[i];
     if(!r.home)return false;
-    if(kHeap[i].anchorAt && moved && !untouched(rt,i)){traceHeap(rt,"let go (home written)",i,r.home);
+    if(kHeap[i].anchorAt && moved && !untouched(rt,i)){traceHeap(rt,"let go (home written)",i,r.home);markStale(rt,i);
         // The bytes the game did not write since are the object's last ones in the original's RAM (freed memory keeps
         // them; an object carved from the chunk may read a field it never set): put back where the home is poison.
         if(uint8_t *g=host(rt,r.home,r.size))for(uint32_t k=0;k<r.size;++k)if(g[k]==poisonOf(i))g[k]=r.bytes[k];
@@ -138,9 +170,13 @@ bool gone(Runtime *rt,unsigned i,bool moved){
     if(resident(rt,i,r.home))return false;
     const bool same=kHeap[i].anchorAt && chunkWord(rt,r.home,r.size)==g_heapSize[i];
     traceHeap(rt,same?"let go (written back)":"let go (dropped)",i,r.home);
+    if(kHeap[i].anchorAt && !same)markStale(rt,i);
     // A heap record whose chunk is still the one taken and whose home nothing wrote (its pointer went away, the object
     // did not: the field manager holding it was let go): written back first. A changed chunk is dropped.
-    if(same && (!moved || untouched(rt,i)))
+    // Not after a guest call (!moved, takeBack): then the RAM copy is the live one (the call wrote it; the camp step
+    // sets the menu's +172 inside a scope that also clears its pointer), and writing the native bytes back lost those
+    // writes.
+    if(same && moved && untouched(rt,i))
         if(uint8_t *guest=host(rt,r.home,r.size))std::memcpy(guest,r.bytes,r.size);
     r.home=0;++g_letGo;refresh();return true;
 }
@@ -161,8 +197,11 @@ void summary(){
         for(unsigned i=0;i<kMax;++i)std::fprintf(stderr," %s %06x(%06x)",g_records[i].name,g_records[i].home,g_suspended[i]);
         std::fprintf(stderr,"\n");
     }
+    if(g_deadScopes)std::fprintf(stderr,"[vp2s:decomp] %llu scopes left open by a jump, closed\n",(unsigned long long)g_deadScopes);
     for(const auto &[target,n]:g_framesIn)
         std::fprintf(stderr,"[vp2s:decomp] %llu of %llu frames ended inside a guest call to 0x%06x\n",(unsigned long long)n,(unsigned long long)g_frames,target);
+    for(const auto &[key,n]:g_framesFrom)
+        std::fprintf(stderr,"[vp2s:decomp]   %llu of them: the call to 0x%06x returning to 0x%06x\n",(unsigned long long)n,key.first,key.second);
     if(g_depth)std::fprintf(stderr,"[vp2s:decomp] open at exit: 0x%06x a0-t3 %08x %08x %08x %08x %08x %08x %08x %08x\n",g_outer,
         g_outerRegs[0],g_outerRegs[1],g_outerRegs[2],g_outerRegs[3],g_outerRegs[4],g_outerRegs[5],g_outerRegs[6],g_outerRegs[7]);
     if(g_calls.empty())return;
@@ -200,7 +239,13 @@ void libraryBytes(Runtime *rt,uint32_t target,uint32_t a0,uint32_t a1,uint32_t n
     std::memmove(to,from,n);
 }
 
+// Owners of moved heap objects: the field manager's two sub-heaps (+74 / +78, never moved themselves) keep a child list
+// that holds objects the records took (the +7c object is one); their destructor (main 118bc0) deletes each child from
+// guest code. A guest call with one of them in a0 opens a scope like a record's address does, so the children are in
+// RAM for it and the scope's close lets the deleted ones go. Read at each frame's pass.
+uint32_t g_owners[2]={0,0};
 bool argumentsPoint(const R5900Context *ctx){
+    {const uint32_t a=ramAddress(ctx->r[4].uw[0]);if(a && (a==g_owners[0] || a==g_owners[1]))return true;}
     // a0-a3 only: t0-t3 often hold a caller's leftovers (435a90, the field's long-running process, was entered with
     // t3 = the general record and kept the records suspended for 81% of the frames). A callee that does take a record
     // pointer in t0-t3 reads the poison, which the in-place proof shows.
@@ -216,8 +261,19 @@ bool argumentsPoint(const R5900Context *ctx){
 // reaches the one copy there (a decompiled callee writing the native bytes while guest code had the guest copy lost
 // its writes). Scopes nest (a decompiled callee calls on with the pointer): the outermost one puts the records back
 // and takes them again.
+void pass(Runtime *rt);   // the frame's takes and let-gos (below)
+// Closes the scopes a longjmp left open, when the host stack at `here` is above the outermost one.
+void dropDeadScopes(Runtime *rt,uintptr_t here){
+    if(!g_depth || here<=g_scopeAt)return;
+    g_depth=0;g_scopeAt=0;++g_deadScopes;
+    for(unsigned i=0;i<kMax;++i)g_records[i].home=g_suspended[i];
+    refresh();
+    reclaim(rt);
+}
 GuestCallScope::GuestCallScope(Runtime *r):rt(r),active(g_any){
+    if(active)dropDeadScopes(rt,reinterpret_cast<uintptr_t>(this));
     if(active && !g_depth++){
+        g_scopeAt=reinterpret_cast<uintptr_t>(this);
         materialize(rt);
         for(unsigned i=0;i<kMax;++i){g_suspended[i]=g_records[i].home;g_records[i].home=0;}
         refresh();
@@ -232,25 +288,41 @@ GuestCallScope::GuestCallScope(Runtime *r,const R5900Context *ctx,uint32_t targe
     static const bool trace=VP2S_ENV("VP2S_DECOMP_MOVED_TRACE")!=nullptr;
     if(trace)std::fprintf(stderr,"[vp2s:moved] call %06x ra %06x a0 %08x a1 %08x a2 %08x a3 %08x\n",target,
         ctx->r[31].uw[0],ctx->r[4].uw[0],ctx->r[5].uw[0],ctx->r[6].uw[0],ctx->r[7].uw[0]);
+    dropDeadScopes(rt,reinterpret_cast<uintptr_t>(this));
     if(g_depth++)return;
-    g_outer=target;for(int k=0;k<8;++k)g_outerRegs[k]=ctx->r[4+k].uw[0];
+    g_scopeAt=reinterpret_cast<uintptr_t>(this);
+    g_outer=target;g_outerRa=ctx->r[31].uw[0];for(int k=0;k<8;++k)g_outerRegs[k]=ctx->r[4+k].uw[0];
     materialize(rt);
     for(unsigned i=0;i<kMax;++i){g_suspended[i]=g_records[i].home;g_records[i].home=0;}
     refresh();
 }
 GuestCallScope::~GuestCallScope(){
-    if(!active || --g_depth)return;
+    if(!active || !g_depth || --g_depth)return;   // (!g_depth: closed by hand, dropDeadScopes)
+    g_scopeAt=0;
     for(unsigned i=0;i<kMax;++i)g_records[i].home=g_suspended[i];
     refresh();
     reclaim(rt);
+    if(g_passPending)pass(rt);   // a frame ended inside: its pass now
 }
 
 void materialize(Runtime *rt){for(unsigned i=0;i<kMax;++i)putBack(rt,i);}
 void reclaim(Runtime *rt){for(unsigned i=0;i<kMax;++i)takeBack(rt,i);}
 
 void frame(Runtime *rt){
-    if(g_on){++g_frames;if(g_depth)++g_framesIn[g_outer];}
-    if(!g_on || g_depth)return;   // a frame ended inside a guest call (a wait): the records are back in RAM until it returns
+    if(g_on){++g_frames;if(g_depth){++g_framesIn[g_outer];++g_framesFrom[{g_outer,g_outerRa}];}}
+    if(!g_on)return;
+    // A frame that ended inside a guest call (a wait, or the cycle budget running out in guest code a decompiled
+    // routine called with a record's address: the object dispatcher 221260 hands the render camera to every draw
+    // method): the records are back in RAM until it returns. The frame's pass (takes, let-gos) then runs when the
+    // outermost scope closes; skipping it took nothing new, nor anything let go again, all frame long.
+    dropDeadScopes(rt,reinterpret_cast<uintptr_t>(__builtin_frame_address(0)));
+    if(g_depth){g_passPending=true;return;}
+    pass(rt);
+}
+
+void pass(Runtime *rt){
+    g_passPending=false;
+    for(int k=0;k<2;++k)g_owners[k]=g_records[6].home?ramAddress(gameWord(rt,0x48e244+4*k)):0;
     for(unsigned i=0;i<kMax;++i){
         static const uint64_t mask=VP2S_ENV("VP2S_DECOMP_MOVE_MASK")?std::strtoull(VP2S_ENV("VP2S_DECOMP_MOVE_MASK"),nullptr,0):~0ull;
         if(!(mask>>i&1))continue;   // a debug switch: only these records move (bit i = g_records[i]; 64 bits)
@@ -272,7 +344,7 @@ void frame(Runtime *rt){
         }
         if(kBound[i].guardAt){   // an overlay's record: taken while its overlay is resident and set up
             gone(rt,i,true);
-            if(!r.home && resident(rt,i,block))take(rt,i,block);
+            if(!r.home && resident(rt,i,block)){take(rt,i,block);std::memset(g_stale,0,sizeof g_stale);}
             continue;
         }
         if(!block){if(r.home){r.home=0;refresh();}continue;}   // the game let it go

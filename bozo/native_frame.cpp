@@ -1,3 +1,4 @@
+#include "decomp/port_wraps.h"
 #include "decomp/guest_bytes.h"
 #include "native_cast.h"
 #include "native_cheats.h"
@@ -94,6 +95,7 @@ static void campStep(uint8_t *ram,R5900Context *c,Runtime *rt){
     if(!original)throw std::runtime_error("native game rate: the camp step override has no generated function");
     uint32_t first=0;if(const auto *p=vp2s::guestBytes(rt,0x461050,4))std::memcpy(&first,p,4);
     if(first==0x27bdffe0u)siteHits.fetch_or(4u,std::memory_order_relaxed);
+    if(vp2s::decomp::runBound(ram,c,rt,0x461050))return;   // decompiled (decomp/port_wraps.h)
     original(ram,c,rt);
 }
 void installGameRate(Runtime &rt){rt.functions.setOverride(0x461050,campStep);}

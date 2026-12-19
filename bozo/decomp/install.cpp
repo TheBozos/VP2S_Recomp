@@ -1,6 +1,7 @@
 // Binding the decompiled routines, and the differential check (bozo/decomp/routine.h). Dark Cloud's harness
 // (DC_Recomp decomp/core/install.cpp), with the original found at each call (overlays come and go) and a routine's
 // guard word deciding whether its module is the one resident.
+#include "decomp/port_wraps.h"
 #include "decomp/routine.h"
 
 #include "native_env.h"
@@ -14,6 +15,8 @@
 #include <memory>
 #include <string>
 #include <vector>
+
+namespace vp2s::decomp::moved { void dropDeadScopes(Runtime *rt,uintptr_t here); }   // moved.cpp
 
 namespace vp2s::decomp {
 // Every file of routines (install() calls them, so the static library links their objects).
@@ -125,7 +128,12 @@ void record(uint32_t kind,const Bound &b,const R5900Context *ctx,uint8_t *ram,ui
     r.kind=kind;r.pc=pc;r.target=target;r.routine=b.routine->address;
     r.index=g_records++;r.cycles=ctx->cycles;r.checkpoints=ctx->checkpoints;
     // RAM with the moved records at their homes: equal to the trace from before the move, record for record.
-    if(r.index<256 || (r.index&511u)==0){moved::materialize(g_runtime);r.memory=memoryHash(ram);moved::reclaim(g_runtime);}else r.memory=0;
+    if(r.index<256 || (r.index&511u)==0){moved::materialize(g_runtime);r.memory=memoryHash(ram);
+        // A debug switch: VP2S_DECOMP_RECORD_DUMP=<index> writes that record's RAM (records in place) to <record file>.ram.
+        static const uint64_t dumpAt=VP2S_ENV("VP2S_DECOMP_RECORD_DUMP")?std::strtoull(VP2S_ENV("VP2S_DECOMP_RECORD_DUMP"),nullptr,0):~0ull;
+        if(r.index==dumpAt)if(std::FILE *f=std::fopen((std::string(VP2S_ENV("VP2S_DECOMP_RECORD"))+".ram").c_str(),"wb")){
+            std::fwrite(ram,1,bozo::kScratchpadInFlat+bozo::kScratchpadSize,f);std::fclose(f);}
+        moved::reclaim(g_runtime);}else r.memory=0;
     for(int i=0;i<32;++i){r.gpr[2*i]=ctx->r[i].ud[0];r.gpr[2*i+1]=ctx->r[i].ud[1];}
     std::memcpy(r.fpr,ctx->fu,sizeof r.fpr);
     r.fcr31=ctx->fcr31;r.hi=ctx->hi;r.lo=ctx->lo;r.hi1=ctx->hi1;r.lo1=ctx->lo1;
@@ -255,6 +263,9 @@ void check(Bound &b,uint8_t *ram,R5900Context *ctx,Runtime *rt){
 
 // Every routine is reached here: the runtime sets ctx->pc to the address called before an override runs.
 void entry(uint8_t *ram,R5900Context *ctx,Runtime *rt){
+    // The dispatcher runs a thread on here after a stop that left through open guest-call scopes (their host frames
+    // are gone): close them (moved.cpp).
+    moved::dropDeadScopes(rt,reinterpret_cast<uintptr_t>(__builtin_frame_address(0)));
     const uint32_t pc=ctx->pc;
     Bound *b=find(rt,pc);
     const bool atSite=!b;
@@ -369,6 +380,11 @@ bool runDirect(uint8_t *ram,R5900Context *ctx,Runtime *rt,uint32_t target){
     return true;
 }
 
+bool runBound(uint8_t *ram,R5900Context *ctx,Runtime *rt,uint32_t address){
+    if(!g_runtime || !find(rt,address))return false;
+    ctx->pc=address;entry(ram,ctx,rt);return true;
+}
+
 bool isDecompiled(uint32_t address){
     auto it=std::lower_bound(g_bound.begin(),g_bound.end(),address,[](const Bound &b,uint32_t a){return b.routine->address<a;});
     return it!=g_bound.end() && it->routine->address==address;
@@ -390,7 +406,7 @@ void install(Runtime &rt){
             bool taken=false;for(Routine *o=g_routines;o;o=o->next)taken|=o!=r && o->address==r->address && std::strncmp(o->symbol,"census:",7)!=0;
             if(taken)continue;
         }
-        if(rt.functions.override(r->address)){   // every one listed, then the abort
+        if(rt.functions.override(r->address) && !wrappedByPort(r->address)){   // every one listed, then the abort
             std::fprintf(stderr,"[vp2s:decomp] %s @0x%06x: already overridden by the port\n",r->symbol,r->address);++conflicts;continue;}
         g_bound.push_back(Bound{r});
     }
@@ -410,7 +426,7 @@ void install(Runtime &rt){
     for(size_t i=0;i<g_bound.size();++i)
         for(size_t k=0;k<g_bound[i].routine->siteCount;++k)g_sites.emplace_back(g_bound[i].routine->sites[k].pc,i);
     std::sort(g_sites.begin(),g_sites.end());
-    for(const Bound &b:g_bound)rt.functions.setOverride(b.routine->address,&entry);
+    for(const Bound &b:g_bound)if(!wrappedByPort(b.routine->address))rt.functions.setOverride(b.routine->address,&entry);
     // A place already bound by the port (an override of its own). Another routine at the same address is another
     // module's (the overlays): its guard word tells them apart, and tools/vp2_decomp_guards.py (a test) makes sure no
     // guard word is found at its address in more than one module.

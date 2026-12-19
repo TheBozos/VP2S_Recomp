@@ -714,6 +714,44 @@ class, so it reads alike. The mesh buffers are file data, not state: they stay.
 
 The culling frustum is the field camera's +460 / +500 (the camera moved with ccd6596): nothing more to move for it.
 
+### Step 7 begun: the camp menu (2026-12-19)
+
+The camp menu (SELECT on the field) is the field manager's +34 object's +30: a 0x180 object of class 167590, 0 while
+the menu is closed, and its list at +60 (a 0x20b0 chunk). Records 36 and 37; their anchors run a chain
+(`Heap{anchorAt,field,then,cls}`: [[0x48e204]+30]+60) and the first link must hold the class at its +0, because +30
+holds other objects in other states. The watch takes the same chains (`VP2S_DECOMP_WATCH_ANCHOR=48e204+30+60`) and
+found 112 readers (main, mod001/003/015/016/017/020/023), now listed. The new bench scene `camp79` opens the menu
+on map 79 and walks Items, Equip, Skills, Attacks, Party, Status and Settings (never Data: saves stay untouched).
+
+Port code that wraps a routine (the camp step's 461050) conflicted with the decompiled one: `port_wraps.h` lists
+those, the install leaves them to the port, and the port wrapper runs the decompiled routine itself (`runBound`).
+
+The camp records were at first never taken, and the reason hid every move for whole runs: a frame that ends inside
+a guest-call scope skips the frame's pass (takes, let-gos), and a scope opened by decompiled code that leaves by a
+thread stop (bozo_jump, a longjmp) never runs its destructor. The dispatcher 221260 calls each object's draw method
+with the render camera in a1; one of them (246f50) stopped the thread, the scope stayed open, and from then on every
+record stayed back in guest RAM ("1500 of 1501 frames ended inside a guest call to 0x2b86f0" in every bench scene).
+Scopes now note the host stack address of the outermost one; any later scope, the frame's pass and the decompiled
+entry close it when the host stack has gone above it (`dropDeadScopes`, counted at exit as "scopes left open by a
+jump"), and a pass skipped inside a live scope runs when it closes.
+
+With the moves real, two holes showed at once. The battle entry deletes the field manager's +78 sub-heap from guest code
+(its destructor main 118bc0 walks a child list and deletes each child), and the +7c object (record 34) is one of
+those children: a guest call with a sub-heap (+74 / +78) in a0 now opens a scope too (`g_owners`, read at each pass),
+so the children are in RAM for it and the scope's close lets the deleted one go. And the camp menu reads the general
+record and the roster through 9 routines no earlier watch saw (no scene opened the menu): a range watch over camp79
+(65d5e0-65f000) found them, now listed. The move mask bisects such a drift fast: `VP2S_DECOMP_MOVE_MASK` one bit per
+record on the scene's in-place hash.
+
+The trace check then caught two more. The battle entry deletes the +7c object but leaves the field manager's pointer
+as it was, and the battle allocates a 0x630 object at the same address: the record took that one and the battle read
+poison. A heap record let go because its object was deleted while the pointer still held it now marks that pointer
+stale (`g_stale`): not taken again until the pointer changes or an overlay's record is taken anew. And a let-go
+right after a guest call (takeBack) wrote the native bytes back over the RAM copy, which is the live one then: the
+camp step sets the menu's +172 inside a scope that also clears the menu's pointer, and the write was lost for some
+frames (one byte in ten sampled hashes; `VP2S_DECOMP_RECORD_DUMP=<index>` writes a record's in-place RAM to find such
+bytes). Write-back is now only for a record out of RAM.
+
 #### Step 5: the event script ops (2026-12-17)
 
 The op table (0x48e2c0) is built at run time: 254 ops of 12 bytes, PS2 member-function pointers {delta 0, -1,

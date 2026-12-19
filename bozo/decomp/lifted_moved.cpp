@@ -73205,7 +73205,7 @@ constexpr vp2s::decomp::Site kSites_460460[]={
     {0x460b9c,0x2ec960},
     {0x460bcc,0x2f06c0},
     {0x460c08,0x2ec960},
-    {0x460c20,0x4600c0,true},
+    {0x460c20,0x4600c0},
 };
 }
 // mod003::fn_460460 (mod003 460460): lifted by tools/vp2_decomp_lift.py
@@ -73794,7 +73794,7 @@ L_460508:;
         a1 = 0;
         a2 = 0;
         sw(u32(s0) + 0xda4, 0);
-        if(call.direct(0x4600c0,0x460c20))return;
+        if(call.guest(0x4600c0,0x460c20))return;
     L_460c20:;
         v0 = 1;
     }
@@ -73855,7 +73855,7 @@ VP2S_RESUMABLE(0x479e70,"mod003::fn_479e70",0x27bdfff0u,kSites_479e70)
 namespace {
 constexpr vp2s::decomp::Site kSites_4992a0[]={
     {0x499320,0x49c610,true},
-    {0x499330,0x49c520,true},
+    {0x499330,0x49c520},
     {0x499340,0x49c370,true},
     {0x499350,0x49c1c0,true},
     {0x4993ac,0x137460},
@@ -73879,7 +73879,7 @@ constexpr vp2s::decomp::Site kSites_4992a0[]={
     {0x499ce8,0x477460},
     {0x499fa8,0x479530},
     {0x499fb0,0},
-    {0x499fc8,0x495df0,true},
+    {0x499fc8,0x495df0},
     {0x49a0e0,0x477470},
     {0x49a0f0,0x477460},
     {0x49a1d0,0x4789b0},
@@ -73901,7 +73901,7 @@ constexpr vp2s::decomp::Site kSites_4992a0[]={
     {0x49a49c,0x137460},
     {0x49a4fc,0x49b950,true},
     {0x49a550,0},
-    {0x49a568,0x495df0,true},
+    {0x49a568,0x495df0},
     {0x49a640,0x477470},
     {0x49a650,0x477460},
     {0x49a710,0x137460},
@@ -73921,7 +73921,7 @@ constexpr vp2s::decomp::Site kSites_4992a0[]={
     {0x49ac28,0x478b50},
     {0x49ac40,0x478b20},
     {0x49acb8,0x49c610,true},
-    {0x49acc8,0x49c520,true},
+    {0x49acc8,0x49c520},
     {0x49acd8,0x49c370,true},
     {0x49ace8,0x49c1c0,true},
     {0x49acf0,0x49cc90,true},
@@ -74037,7 +74037,7 @@ VP2S_RESUMABLE(0x4992a0,"mod016::fn_4992a0",0x27bdffb0u,kSites_4992a0)
                     goto L_499350;
                 }
                 a0 = s1;
-                if(call.direct(0x49c520,0x499330))return;
+                if(call.guest(0x49c520,0x499330))return;
             L_499330:;
                 goto L_499350;
             }
@@ -74835,7 +74835,7 @@ L_499350:;
                 a2 = s3;
                 v0 = sx32(u32(v0) + u32(s3));
                 a1 = sx32(u32(v0) + 1);
-                if(call.direct(0x495df0,0x499fc8))return;
+                if(call.guest(0x495df0,0x499fc8))return;
             L_499fc8:;
                 s3 = sx32(u32(s3) + 1);
                 v0 = s64(s3) < 3ll ? 1u : 0u;
@@ -75205,7 +75205,7 @@ L_499350:;
             a2 = s3;
             v0 = sx32(u32(v0) + u32(s3));
             a1 = sx32(u32(v0) + 1);
-            if(call.direct(0x495df0,0x49a568))return;
+            if(call.guest(0x495df0,0x49a568))return;
         L_49a568:;
             s3 = sx32(u32(s3) + 1);
             v0 = s64(s3) < 3ll ? 1u : 0u;
@@ -75677,7 +75677,7 @@ L_49ac50:;
                     goto L_49ace8;
                 }
                 a0 = s1;
-                if(call.direct(0x49c520,0x49acc8))return;
+                if(call.guest(0x49c520,0x49acc8))return;
             L_49acc8:;
                 goto L_49ace8;
             }

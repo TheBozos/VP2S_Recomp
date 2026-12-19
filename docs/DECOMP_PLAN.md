@@ -800,6 +800,12 @@ The second sweep (s62, with those readers): 534 of 552 pass. Two more fixes came
   bytes as they are; `guestCopy` (guest_bytes.h) copies each byte from where it lives, and the sender and the module
   transfer use it. The edge check names its host caller now (for nm).
 
+The rest were readers. Maps 158 / 160: the event interpreter read by mod005 48ef90 and five mod003 routines. The
+seven drift maps (274 275 326-328 335 343): mask bisection named the event interpreter alone (record 10); its +424..
++430 are read by the map overlays mod011 48eff0 and mod012 48efe0. Map 471: mod003 367ea0, a leaf that returns a
+field-manager word which 446b90 hands to 367e90 (the stop showed in the callee), and mod001 222b10. Each of those
+maps passes now.
+
 #### Step 5: the event script ops (2026-12-17)
 
 The op table (0x48e2c0) is built at run time: 254 ops of 12 bytes, PS2 member-function pointers {delta 0, -1,

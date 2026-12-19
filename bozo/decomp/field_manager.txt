@@ -1475,3 +1475,23 @@ mod028 0x3811d0
 mod003 0x420300
 mod003 0x446dd0
 mod003 0x43d810
+# The full map sweep s62 (534 of 552 pass): range watch of the field manager over the drift maps 274 275 321 326-328 335 343,
+# anchored watch over 158 / 160, and the overlay copies of two listed readers that maps 321 / 471 run.
+mod003 0x3d54a0
+mod012 0x48ef80
+mod003 0x455600
+mod003 0x374be0
+mod005 0x48ef90
+mod003 0x3b4ae0
+mod003 0x44ab10
+mod003 0x44abf0
+mod003 0x44ac60
+mod003 0x3cce00
+mod028 0x420520
+mod027 0x3676a0
+# The drift maps 274 275 326-328 335 343: the event interpreter (+424..+430) read by the map overlays mod011 / mod012.
+mod011 0x48eff0
+mod012 0x48efe0
+# Map 471: the field manager read by 367ea0 (446b90 passes its result to 367e90) and mod001 222b10.
+mod003 0x367ea0
+mod001 0x222b10

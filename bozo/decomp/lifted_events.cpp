@@ -15017,7 +15017,7 @@ constexpr vp2s::decomp::Site kSites_3bb5f0[]={
     {0x3bb8f0,0x3b4b50,true},
     {0x3bb940,0x3b4b50,true},
     {0x3bb9b0,0x3b4b60,true},
-    {0x3bb9c0,0x3b4ae0,true},
+    {0x3bb9c0,0x3b4ae0},
 };
 }
 // mod003::fn_3bb5f0 (mod003 3bb5f0): lifted by tools/vp2_decomp_lift.py
@@ -15292,7 +15292,7 @@ L_3bb654:;
             a0 = s1;
             if(s0 != 0){
                 a1 = -33;
-                if(call.direct(0x3b4ae0,0x3bb9c0))return;
+                if(call.guest(0x3b4ae0,0x3bb9c0))return;
             }
         L_3bb9c0:;
             v0 = 0x1c6f0000;
@@ -20386,7 +20386,7 @@ namespace {
 constexpr vp2s::decomp::Site kSites_3edc60[]={
     {0x3edca0,0},
     {0x3edcd8,0x2bff10},
-    {0x3edd44,0x3cce00,true},
+    {0x3edd44,0x3cce00},
     {0x3edd60,0},
     {0x3edd78,0x3ccdb0,true},
 };
@@ -20458,7 +20458,7 @@ L_3edca0:;
             sw(u32(s0) + 0x18, 0);
             sw(u32(s0), u32(v1));
             sw(u32(s0) + 0x18, u32(v0));
-            if(call.direct(0x3cce00,0x3edd44))return;
+            if(call.guest(0x3cce00,0x3edd44))return;
         L_3edd44:;
         }
         t9 = lw(u32(s3) + 0x54c);

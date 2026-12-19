@@ -11,6 +11,7 @@
 
 #include <cstdio>
 #include <cstdlib>
+#include <array>
 #include <cstring>
 #include <stdexcept>
 #include <map>
@@ -25,7 +26,11 @@ constexpr uint32_t kIds[kMax]={kStoryBlock,4,5,1,kRosterBlock,0,0,0,0,0,0,0};
 // A record at a fixed address (no block id): its home and size. The file table is filled at boot by 11ec40 (decompiled:
 // it writes the native copy once taken) and patched by the language code (guestBytes).
 struct Fixed{uint32_t home,size;};
-constexpr Fixed kFixed[kMax]={{},{},{},{},{},{0x1ca63c,0x9000},{0x48e1d0,0xf0},{},{},{},{},{}};
+// The port's camp Cheats rows (0x82000, native_camp_cheats.h) and Settings tabs (0x83000, native_settings_tabs.cpp):
+// port data the port parked below the game's image for game code to draw; written by the port (guestBytes), read
+// by decompiled routines only.
+constexpr std::array<Fixed,kMax> kFixed=[]{std::array<Fixed,kMax> f{};f[5]={0x1ca63c,0x9000};f[6]={0x48e1d0,0xf0};
+    f[38]={0x82000,0xc40};f[39]={0x83000,0x1000};return f;}();
 // An overlay's record (in its .bss): there while the overlay is resident (its word `guardWord` at `guardAt`) and set up
 // (the word at `anchorAt` holds the record's home). Another overlay loaded over it (the battle cores mod027 / mod028
 // over mod003) makes the guest bytes that overlay's: the record is let go then, never written back.
@@ -43,8 +48,9 @@ constexpr Bound kBound[kMax]={{},{},{},{},{},{},{0x48dfa0,0x27bdfff0u,0x48e048},
 // jobs too: fm+34's +30 holds the camp while the menu is open).
 struct Heap{uint32_t anchorAt,field=0,then=0,cls=0;};
 constexpr Heap kHeap[kMax]={{},{},{},{},{},{},{},{0x48e1d8},{0x48e1e4},{0x48e1e8},{0x48e1f8},{0x1ca090},
-    {0x48e1d4},{0x48e1dc},{0x48e1e0},{0x48e1ec},{0x48e1f0},{0x48e1f4},{0x48e1fc},{0x48e200},{0x48e204},{0x48e208},{0x48e20c},{0x48e210},{0x48e214},{0x48e218},{0x48e21c},{0x48e220},{0x48e228},{0x48e22c},{0x48e230},{0x48e238},{0x48e23c},{0x48e240},{0x48e24c},
-    {0x48e1d8,0xc4},{0x48e204,0x30,0,0x167590},{0x48e204,0x30,0x60,0x167590}};
+    {0x48e1d4},{0x48e1dc},{0x48e1e0},{0x48e1ec},{0x48e1f0},{0x48e1f4},{0x48e1fc},{0x48e200},{0x48e204},{0x48e208},{0x48e20c},{0x48e210},{0x48e214},{0x48e218},{0x48e21c},{0x48e220},{0x48e228},{0x48e22c},{0x48e230},{0x48e238},{0x48e23c},{0x48e240},{},   // +7c: never (a sub-heap like +74 / +78, a child of +78 the allocator 118320 walks)
+    {0x48e1d8,0xc4},{0x48e204,0x30,0,0x167590},{0x48e204,0x30,0x60,0x167590},{},{},
+    {0x48eee0,0,0,0x168650}};
 uint32_t g_fixedSize=0;   // VP2S_DECOMP_FIXED_RANGE's size (a debug switch)
 std::vector<uint8_t> g_storage[kMax];
 bool g_on=false;
@@ -103,6 +109,8 @@ uint32_t heldPointer(Runtime *rt,unsigned i){
                 std::fprintf(stderr,"[vp2s:moved] %s holder %08x object %08x class %08x\n",g_records[i].name,holder,o,cls);}
             if(o<0x100000 || o>=0x2000000 || cls!=h.cls)return 0;}
     }
+    // A direct anchor with a class: the object itself must hold it (the shop's 0x48eee0 is mod003 .bss).
+    if(!h.field && h.cls){const uint32_t o=w&0x1fffffff;if(o<0x100000 || o>=0x2000000 || gameWord(rt,o)!=h.cls)return 0;}
     return w;
 }
 // A heap record let go because its object was deleted while the kept pointer still held it (the battle entry deletes
@@ -326,6 +334,9 @@ void pass(Runtime *rt){
     for(unsigned i=0;i<kMax;++i){
         static const uint64_t mask=VP2S_ENV("VP2S_DECOMP_MOVE_MASK")?std::strtoull(VP2S_ENV("VP2S_DECOMP_MOVE_MASK"),nullptr,0):~0ull;
         if(!(mask>>i&1))continue;   // a debug switch: only these records move (bit i = g_records[i]; 64 bits)
+        // A slot that names nothing (no fixed home, block id, overlay or kept pointer: record 34, the field manager's
+        // +7c sub-heap, which stays in RAM) is never taken; blockWithId(0) took an unrelated block.
+        if(!kFixed[i].home && !kIds[i] && !kBound[i].guardAt && !kHeap[i].anchorAt)continue;
         uint32_t block=(kFixed[i].home?kFixed[i].home:blockWithId(rt,kIds[i]))&0x1fffffff;
         // A debug switch: VP2S_DECOMP_FIXED_RANGE=<lo>-<hi> (hex) moves that part of the fixed record instead.
         static const std::pair<uint32_t,uint32_t> part=[]{std::pair<uint32_t,uint32_t> r{0,0};

@@ -423,7 +423,10 @@ def parse(lines, address, end, read_word=None):
                 delay = tr(m[2]) if m[2].strip() else ''
                 cases = ' '.join(f'case 0x{t:x}:goto L_{t:x};' for t in sorted(set(targets)))
                 text = (f'{{const uint32_t target={tr(m[1])}; {delay + " " if delay else ""}'
-                        f'if(call.checkpoint({m[3]},target)){{call.left=true;return;}}   // the table at 0x{base:x}\n'
+                        # As the original: the engine's jump hook after the checkpoint (outside an out-call it
+                        # stops the thread and the dispatcher runs on at the case: the shop's 4a1180 table), else
+                        # the case in place.
+                        f'if(call.checkpoint({m[3]},target) || call.jump(target)){{call.left=true;return;}}   // the table at 0x{base:x}\n'
                         f'    switch(target){{{cases} default:std::abort();}}}}')
                 nodes.append(Switch(text, sorted(set(targets)), (int(m[3]), 0)))
                 continue

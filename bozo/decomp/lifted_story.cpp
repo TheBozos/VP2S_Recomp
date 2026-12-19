@@ -2142,7 +2142,7 @@ constexpr vp2s::decomp::Site kSites_3b8150[]={
     {0x3b99a0,0x505c80,true},
     {0x3b9a60,0x10c210},
     {0x3b9aa8,0x100ab0},
-    {0x3b9abc,0x36eb10,true},
+    {0x3b9abc,0x36eb10},
     {0x3b9adc,0x36e750},
     {0x3b9b14,0},
     {0x3b9b30,0},
@@ -2175,7 +2175,7 @@ constexpr vp2s::decomp::Site kSites_3b8150[]={
     {0x3ba558,0x10c210},
     {0x3ba580,0x10c210},
     {0x3ba5b8,0x100ab0},
-    {0x3ba5cc,0x36eb10,true},
+    {0x3ba5cc,0x36eb10},
     {0x3ba5ec,0x36e750},
     {0x3ba618,0},
     {0x3ba630,0},
@@ -3854,7 +3854,7 @@ VP2S_RESUMABLE(0x3b8150,"mod028::fn_3b8150",0x27bdfdd0u,kSites_3b8150)
                 s1 = v0;
                 a0 = s1;
                 if(s1 != 0){
-                    if(call.direct(0x36eb10,0x3b9abc))return;
+                    if(call.guest(0x36eb10,0x3b9abc))return;
                 L_3b9abc:;
                     s1 = v0;
                 }
@@ -4620,7 +4620,7 @@ VP2S_RESUMABLE(0x3b8150,"mod028::fn_3b8150",0x27bdfdd0u,kSites_3b8150)
             s0 = v0;
             a0 = s0;
             if(s0 != 0){
-                if(call.direct(0x36eb10,0x3ba5cc))return;
+                if(call.guest(0x36eb10,0x3ba5cc))return;
             L_3ba5cc:;
                 s0 = v0;
             }

@@ -144,9 +144,13 @@ def guard_place(images, module, address, end):
               and image_word(images, p.stem, address) == word]
     if not others:
         return 0, word
+    # The guard checks that one word alone: it must differ from every other module image there, not only from those
+    # with the same entry word (mod008 48ef80's word at +4 is mod010's too, whose entry differs: mod010's map 1 ran
+    # mod008's routine).
+    every = [p.stem for p in images.glob('*.elf') if p.stem != module]
     for offset in range(4, end - address, 4):
         mine = image_word(images, module, address + offset)
-        if all(image_word(images, o, address + offset) != mine for o in others):
+        if all(image_word(images, o, address + offset) != mine for o in every):
             return offset, mine
     raise SystemExit(f'{module} 0x{address:x}: no word tells it from {others}')
 

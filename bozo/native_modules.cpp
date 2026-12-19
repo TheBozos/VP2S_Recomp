@@ -152,10 +152,10 @@ void nativeModuleTransfer(uint8_t *,R5900Context *ctx,Runtime *rt) {
         if(!p)throw std::runtime_error("invalid native module transfer descriptor");
         uint32_t words[4];std::memcpy(words,p,16);
         if(words[3]!=0)throw std::runtime_error(std::format("unported native module transfer attributes 0x{:x}: source 0x{:x}, destination 0x{:x}, {} bytes",words[3],words[0],words[1],words[2]));
-        auto *source=guestBytes(rt,words[0],words[2]);
-        if(!source && words[2])throw std::runtime_error("invalid native module transfer source");
+        std::vector<uint8_t> source(words[2]);
+        if(words[2] && !guestCopy(rt,words[0],words[2],source.data()))throw std::runtime_error("invalid native module transfer source");
         owner.validateNativeTransfer(words[1],words[2]);
-        batch.push_back({words[1],words[2]?std::vector<uint8_t>(source,source+words[2]):std::vector<uint8_t>{}});
+        batch.push_back({words[1],std::move(source)});
     }
     const auto token=count?buffers.completeTransfer():0;
     for(const auto &copy:batch)owner.copyNativeTransfer(copy.dest,copy.data);
@@ -178,9 +178,11 @@ void sendNativeCommand(uint8_t *,R5900Context *ctx,Runtime *rt) {
         // EE heap allocation. Resolve that explicit data alias only; hardware,
         // scratch and other address domains remain outside this API.
         const auto canonical=address>=0x20000000u && address<0x22000000u?address-0x20000000u:address;
-        auto *data=uint64_t(canonical)+size<=0x2000000u?guestBytes(rt,canonical,size):nullptr;
-        if(!data)throw std::runtime_error(std::format("native command source outside EE RAM: command={:x} address={:x} size={} caller={:x}",command,address,size,ctx->r[31].uw[0]));
-        return std::vector<uint8_t>(data,data+size);
+        // guestCopy: the sent bytes may run past the buffer into a moved record (decomp/guest_bytes.h).
+        std::vector<uint8_t> data(size);
+        if(uint64_t(canonical)+size>0x2000000u || !guestCopy(rt,canonical,size,data.data()))
+            throw std::runtime_error(std::format("native command source outside EE RAM: command={:x} address={:x} size={} caller={:x}",command,address,size,ctx->r[31].uw[0]));
+        return data;
     };
     auto packet=input(packetAt,bytes);
     const auto signedExtra=ctx->r[10].sw[0];

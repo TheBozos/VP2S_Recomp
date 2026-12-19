@@ -1383,3 +1383,95 @@ mod015 0x4a03a0
 mod020 0x4a3380
 mod017 0x496920
 mod020 0x49f7a0
+# Step 7, the shop: the object at mod003 0x48eee0 (class 168650, 0x168f0 bytes; 0 outside a shop). An anchored watch
+# over shop26 (map 26's merchant: Buy and Sell lists, nothing bought), direct callees included.
+mod023 0x495580
+mod023 0x4a24c0
+mod023 0x4a1180
+mod023 0x499740
+mod023 0x4a5bc0
+mod003 0x47cb10
+mod023 0x499a90
+mod003 0x47cc20
+mod023 0x498a60
+mod023 0x498900
+mod023 0x4a5ab0
+mod003 0x47d050
+mod023 0x4a4a00
+mod023 0x4a3c90
+mod023 0x4a7000
+mod023 0x4a3ae0
+mod023 0x4a34e0
+mod003 0x410b90
+# Readers a late-game town runs (map 26 from past/m26.state, the shop26 scene): one anchored watch with every heap
+# anchor. Not the stick 11fa00, the file read 118320 or strncpy 134d18 (scopes).
+mod001 0x21fab0
+mod001 0x21e3d0
+mod003 0x46a600
+mod023 0x4a4520
+mod023 0x4a24c0
+mod003 0x469eb0
+mod003 0x46bb60
+mod003 0x469810
+mod003 0x432360
+mod003 0x4327b0
+mod003 0x3b3238
+mod003 0x3b0900
+mod003 0x4294b0
+mod028 0x36eb10
+mod003 0x3d0bf0
+mod003 0x3e8990
+mod001 0x21d6f0
+mod028 0x38f6e0
+# The shop's readers of the general record (the pad configuration +14 / +16): a range watch over shop26.
+mod023 0x4a4100
+mod003 0x46b2f0
+mod023 0x4a58b0
+# The decomp map sweep (dsw/dsweep.sh): readers of the field manager's objects on map 59 (the dungeon map panel's
+# frame origin, fm+c +3c6c, read by mod001 25aa40) and the render camera on maps 2 / 121. Not the stick, strncpy or
+# the allocator.
+mod001 0x25aa40
+mod001 0x2a89c0
+mod001 0x2b1ca0
+mod003 0x3e6210
+mod003 0x454860
+mod003 0x441c90
+mod003 0x45d660
+mod003 0x37f500
+mod003 0x3814f0
+mod003 0x3d0dc0
+mod003 0x37fb50
+mod003 0x3c9e30
+mod003 0x4575c0
+mod003 0x441710
+mod001 0x209a30
+mod001 0x2a1230
+# The map sweep's second set: an anchored watch over maps 377 471 480 520 522 517 and 16 map-panel maps spread over
+# the range (dsw/mapwatch.sh).
+mod001 0x2a0630
+mod001 0x222850
+mod001 0x2200d0
+mod001 0x2575b0
+mod003 0x393970
+mod003 0x412550
+mod027 0x361f90
+mod003 0x42c5a0
+mod003 0x379d20
+mod008 0x48ef80
+mod007 0x48ef80
+mod003 0x446dc0
+mod003 0x367e80
+mod003 0x367e90
+mod003 0x3ed310
+mod003 0x430180
+mod003 0x430b30
+mod003 0x37cf70
+mod003 0x3c5280
+mod001 0x23da20
+mod003 0x3efe00
+mod003 0x41e340
+mod003 0x393630
+mod028 0x3811d0
+mod003 0x420300
+mod003 0x446dd0
+mod003 0x43d810

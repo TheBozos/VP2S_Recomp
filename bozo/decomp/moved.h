@@ -35,15 +35,16 @@ struct Record {
 // see moved.cpp). Fixed storage: at() is on every decompiled access. New records go at the end (a state lists them in
 // order). The field map object, the field camera, the field leader and the event interpreter (the field manager's +8 /
 // +14 / +18 / +28, heap objects), the render camera (the pointer at 0x1ca090) and the field manager's 25 other heap
-// objects (+4 .. +7c but the sub-heaps +74 / +78): heap records (moved.cpp). The camp menu and its list (step 7).
-constexpr unsigned kMax=38;
+// objects (+4 .. +7c but the sub-heaps +74 / +78): heap records (moved.cpp). The camp menu and its list (step 7), the
+// port's camp Cheats rows and Settings tabs (fixed, below the game's image), the shop (mod003 0x48eee0).
+constexpr unsigned kMax=41;
 inline Record g_records[kMax]={{"story"},{"block 4"},{"battle record"},{"general record"},{"roster"},{"file table"},
                                {"field manager"},{"field map"},{"field camera"},
                                {"field leader"},{"event interpreter"},{"render camera"},
                                {"field object +4"},{"field object +c"},{"field object +10"},{"field object +1c"},{"field object +20"},{"field object +24"},{"field object +2c"},{"field object +30"},{"field object +34"},{"field object +38"},{"field object +3c"},
                                {"field object +40"},{"field object +44"},{"field object +48"},{"field object +4c"},{"field object +50"},{"field object +58"},{"field object +5c"},{"field object +60"},{"field object +68"},{"field object +6c"},
                                {"field object +70"},{"field object +7c"},
-                               {"map collision"},{"camp menu"},{"camp menu list"}};
+                               {"map collision"},{"camp menu"},{"camp menu list"},{"camp cheats"},{"settings tabs"},{"shop"}};
 inline bool g_any=false;
 // The records out of RAM now (home set), refreshed whenever a home changes: at() scans these only.
 inline Record *g_active[64];
@@ -51,8 +52,11 @@ inline unsigned g_activeCount=0;
 
 // The native bytes behind guest [address, address + n), or nullptr when that range is in guest RAM. A range across a
 // record's edge aborts (no game access does that).
-[[noreturn]] inline void straddle(uint32_t address,uint32_t n){
-    std::fprintf(stderr,"[vp2s:decomp] an access of %u bytes at 0x%08x crosses a moved record's edge\n",n,address);
+// Never inlined, so it can name its caller: the host return address, with its own address for nm (the image may be
+// relocated; nm gives straddle at the preferred base). Found the map-78 4 KB access.
+[[noreturn]] inline __attribute__((noinline)) void straddle(uint32_t address,uint32_t n){
+    std::fprintf(stderr,"[vp2s:decomp] an access of %u bytes at 0x%08x crosses a moved record's edge (from %p; straddle %p)\n",
+        n,address,__builtin_return_address(0),reinterpret_cast<void *>(&straddle));
     std::fflush(stderr);std::abort();
 }
 // The RAM address an EE address reaches: KSEG0 / KSEG1 (0x8 / 0xa) and the plain view drop the top three bits; the

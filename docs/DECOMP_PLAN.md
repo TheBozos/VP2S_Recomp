@@ -70,8 +70,8 @@ the most emulation-like part, and the first to go.
 | Range | Size | What | Read by game code? | Leaves with |
 | --- | --- | --- | --- | --- |
 | 0x80000-0x80100 | ≤ 0x100 | injected script snippets (battle op 0x38, encounter, Einherjar join, warp) + resume tag "VP2B" | yes, the event interpreter runs them | step 5 (interpreter) |
-| 0x82000-0x82c40 | 0xc40 | camp Cheats menu: action map, cursor, labels, card copies, row texts | yes, the camp menu draws and walks them | step 7 (menus) |
-| 0x83000-0x84000 | 0x1000 | Settings tabs: panel, tab, row / choice tables, strings | yes, the settings page draws them | step 7 (menus) |
+| 0x82000-0x82c40 | 0xc40 | camp Cheats menu: action map, cursor, labels, card copies, row texts | yes, the camp menu draws and walks them | step 7: **moved** (record 38, 2026-12-19) |
+| 0x83000-0x84000 | 0x1000 | Settings tabs: panel, tab, row / choice tables, strings | yes, the settings page draws them | step 7: **moved** (record 39, 2026-12-19) |
 | 0x84000-0x84060 | 0x60 | co-op ghosts ("GHST") | no, port only | **step 1, done** |
 | 0x84080-0x84094 | 0x14 | co-op camp opener ("MENU") | no, port only | **step 1, done** |
 
@@ -751,6 +751,54 @@ right after a guest call (takeBack) wrote the native bytes back over the RAM cop
 camp step sets the menu's +172 inside a scope that also clears the menu's pointer, and the write was lost for some
 frames (one byte in ten sampled hashes; `VP2S_DECOMP_RECORD_DUMP=<index>` writes a record's in-place RAM to find such
 bytes). Write-back is now only for a record out of RAM.
+
+### The port's camp Cheats rows and Settings tabs (2026-12-19)
+
+The port parked two areas below the game's image for game code to draw: the camp Cheats entry's rows (0x82000,
+0xc40) and the Settings tabs (0x83000, 0x1000). A range watch over both camp walks (camp79 opens Settings, the new
+`cheat79` opens the Cheats list with `VP2S_CHEAT_MENU=1`) found only the port writing them (guestBytes) and decompiled
+routines reading them: "0 still recompiled". They are fixed records 38 and 39 now, out of guest RAM from boot. They
+are still byte tables in the game's own formats (the layout row, text strings): native menu rows come when the camp
+menu's drawing is rewritten as C++ rather than lifted.
+
+### The shop (2026-12-19)
+
+A shop is the object at mod003 0x48eee0 (class 168650, 0x168f0 bytes), 0 outside a shop: record 40, a direct anchor
+with a class guard. The scene `shop26` warps to map 26's merchant from a late-game state (`past/m26.state --warp
+26,-1110,0,-794,270`), opens the Buy and Sell lists and leaves without buying. Its watch found 20 readers (mostly
+mod023, the shop overlay); the general record's pad configuration (+14 / +16) has 3 more.
+
+That town also ran 18 readers of the field manager's objects that no earlier scene ran: the watches only know the
+scenes they run. And it showed that the +7c object is no plain object: it is a sub-heap, a child of the +78 sub-heap,
+whose allocator (main 118320) walks the children at +34.. from guest code. Like +74 / +78 it stays in RAM (record 34
+keeps its slot with no anchor). A decomp map sweep (`dsw/dsweep.sh`: every map warped, on against off, in-place end
+hashes and poison stops) is the wider net.
+
+### The decomp map sweep (2026-12-19)
+
+`dsw/dsweep.sh TAG` warps to every map of warps.tsv from the map-79 state (64 200 frames) with the decomp on and off
+(PAR 2, an exe copy so the build tree stays free), and writes PASS / STOP / DRIFT / OFFSTOP with the in-place hashes;
+`dsw/stops.py TAG` groups the stops by moved record (poison 0x80 + index) and recompiled routine, `dsw/mapmask.sh`
+bisects one map by move mask, `dsw/mapwatch.sh` runs the anchored watch over chosen maps.
+
+The first sweep (s60): 131 pass, 418 stop, 2 drift, 1 stop with the decomp off too (map 45, a model destination the
+port never handled). 405 of the stops were one: the dungeon map panel (class 167200) took its frame origin from the
+field manager's +c object (+3c6c, read by mod001 25aa40), poison then, and the port's panel check refused it. The
+rest: the render camera from mod001 2a89c0 / 2a1230 / 2575b0, the field camera from 37cf70, the field manager from
+367e90. A watch over 22 of those maps gave 16 + 27 more readers (field_manager.txt); the battle step's call of
+361f90 is through the table now. One lifter fix came with it: a jump table runs the engine's jump hook after its
+checkpoint, as the original (`call.jump`): without it the shop's 4a1180 ran its case in place where the original
+stopped the thread there, and the shop26 trace differed.
+
+The second sweep (s62, with those readers): 534 of 552 pass. Two more fixes came out of it.
+- Overlay guards. A routine at an address several overlays share is told apart by one word (routine.h). The word
+  was picked to differ only from the modules with the same entry word; mod010's word at 48ef84 equals mod008's, its
+  entry word does not, and map 1 (mod010 resident) ran mod008's lifted 48ef80. The guard word now differs from every
+  other image at that address (vp2_decomp_skeleton.py guard_place).
+- Copies across a record's edge. The IOP command sender (13a3f0, native) sends a fixed 4 KB from a heap buffer whose
+  tail runs into the next heap chunk, the render camera on maps 78 / 135 / 259 / 262 / 560. The original sends those
+  bytes as they are; `guestCopy` (guest_bytes.h) copies each byte from where it lives, and the sender and the module
+  transfer use it. The edge check names its host caller now (for nm).
 
 #### Step 5: the event script ops (2026-12-17)
 

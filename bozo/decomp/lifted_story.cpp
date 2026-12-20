@@ -4750,7 +4750,7 @@ constexpr vp2s::decomp::Site kSites_3bf5d0[]={
     {0x3bf954,0},
     {0x3bf964,0x100ab0},
     {0x3bf9dc,0},
-    {0x3bf9f0,0x382a30,true},
+    {0x3bf9f0,0x382a30},
     {0x3bf9fc,0x100ab0},
     {0x3bfa10,0x3d8150,true},
     {0x3bfa34,0},
@@ -5125,7 +5125,7 @@ L_3bf9dc:;
     v0 = lw(0x36d880);   // the battle system
     v0 = lw(u32(v0) + 0x68);
     a0 = lw(u32(v0) + 0xb0);
-    if(call.direct(0x382a30,0x3bf9f0))return;
+    if(call.guest(0x382a30,0x3bf9f0))return;
 L_3bf9f0:;
     a0 = 0x98;
     a1 = 0;

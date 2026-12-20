@@ -848,6 +848,66 @@ failing battles; 42db50, the shared sprite writer, is only code-checked by the p
 0xbb then run clean under poison ids, the 13 bench scenes hash in place as before, and the battle sweep is 181 of 181
 with the 20 unit records moved.
 
+### The battle system's other objects (records 70-90)
+
+[0x36d880] is the battle system (mod027 data, no class of its own); its +68 is the battle manager (mod028 data), whose
++e8 is the battle object. Both hold more heap objects, each of one class in the bench battles: the manager's +50
+(16e220, 0x4c0), +54 (16e1d0), +64 (175ba0), +a4 (16e1f0, 0xad0), +b0 (16e150), +e4 (16f2f0), +f0 (16fc10, 0x640), +104
+(16e500, 0x860), +108 (175b20), and the system's +7c, +94, +98, +9c, +a0, +a4, +dc, +ec, +f0, +f8, +fc, +114. They
+are 21 records, `{0x36d880,0x68,f,0,class}` and `{0x36d880,f,0,0,class}`: on the field 0x36d880 holds mod003's
+bytes, so the object's class is the guard. Two watches over b18, b2f and e89 (the watch takes many anchors at once,
+but `$A36d880` in a shell loop is an empty variable: two watches found nothing until `${A}36d880`) gave 110 new
+readers: mod027 and mod028, 7 in main and 12 in mod001, and some in mod002, mod035 and mod036.
+
+The manager's +a4 (class 16e1f0) stays in RAM: it is the battle's file loader. Its fields are the descriptors the
+asset routines 105a30 / 105940 are given (+68), and the reads complete later through them into guest RAM, so the
+native copy went stale and the next overlay's constructor table (run by main 145810) read 0: a jump to 0 at battle
+start. The move mask found it (each record alone ran; 72-74 together did not, then 73 alone).
+
+Three battles were not enough: a sweep on that build failed 10 of its first 28 battles. The watch over all 181 (two
+runs, one per anchor set) gave 147 more readers: 39 in mod001, mod027 / mod028, and the battle effect overlays
+mod030..mod049 (now regenerated too). Two stay guest code: main 11fa00 (the port's stick override calls the original,
+which writes through its pointer arguments: a lifted caller's guest call puts the records back for it) and mod001
+22f140 (the port's particle draw). Then the failing battles run clean under poison ids, the bench is 13/13 in place
+and the battle sweep 181/181.
+
+Moving them made battles 2x slower (bench b18 19.8 s -> 39.9 s). Two costs:
+
+- The hot guest callees. Each guest call that gets a moved record's address opens a scope: every record is put back
+  into RAM and taken out again. The bench's `guest call ... with a moved record's address` counts listed them; two
+  rounds of lifting the callees counted 1000 times or more (121, then 22) brought b18 from 225 000 scopes to 74 000.
+  Three of them (main 12ade8, 12b188, 12d3a8) are pieces split off a routine whose branches leave the body: they do
+  not compile lifted. main 1225b8 is a port override (the binding refuses it: the run stops at start).
+- The lookup. `moved::at()`, which every lifted load and store calls, scanned all active records: about 60 in a
+  battle. b18 alone took 9.5 s with no record moved and 34.5 s with all 91 (`VP2S_DECOMP_MOVE_MASK`). A page index
+  now answers it: each 4 KB page of the 32 MB lists the active records on it (7 at most, else a full scan), and
+  `refresh()` rebuilds the pages it filled. b18 takes 15 s with all records moved. Field scenes are 2.5x faster than
+  before the slice (map79 25.9 s -> 11.0 s).
+
+The trace-battle test failed with registers equal and 0x30 cycles / 3 checkpoints fewer at an exit of 267940.
+`VP2S_DECOMP_SKIP` with any routine passed, which looked like a lifted routine at fault. But install.cpp turns record
+moving off when any routine is skipped. The move mask on a short trace (to frame 63440, 50 MB of trace) found the
+record: the battle system +dc (85). A watch on that scene found guest reader mod001 25d130, which the battle sweep's
+watch (other states) had missed. It read the poison and took a shorter path. No hash showed it: only the trace's
+cycle count did.
+
+Two checker bugs, both in install.cpp:
+
+- **Zero guards.** The sweep on this build drifted in two battles (0xbb, 0xba). The cause was `resident()`, which
+  treated a guard word of 0 as no guard. mod148 534740 is a leaf whose guard is the word at +4 == 0, so it counted
+  as resident in mod164's battles. Its lifted body ran there whenever the bound order put it first. A guard
+  further in (guardAt) is now checked even when its word is 0. `g_bound` is stable-sorted, so routines sharing an
+  address keep their registration order. tb/tk.sh (a sweep battle's trace diff) found the routine, and
+  `VP2S_DECOMP_TRACE=0x534740` showed which one ran.
+- **Nested calls.** Check mode compares a routine only at depth 1. Once their callers were lifted, mod003 381560
+  and six more were only ever called nested, so the check test reported them "called, never checked". A nested
+  call inside a sampled check's decompiled side now counts as skipped: it is compared with its caller. In check
+  mode a direct call to a bound routine also goes through entry(), as on mode runs it.
+
+The trace tests now get 2400 s from CTest and 1800 s per run. Under load the two runs plus the compare took longer
+than 900 s, and a killed test left about 20 GB of traces. They now delete leftover trace folders over two hours
+old when they start.
+
 ### The shop (2026-12-19)
 
 A shop is the object at mod003 0x48eee0 (class 168650, 0x168f0 bytes), 0 outside a shop: record 40, a direct anchor

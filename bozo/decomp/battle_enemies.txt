@@ -413,3 +413,22 @@ mod111 0x533890
 mod200 0x53a680
 mod149 0x532500
 mod166 0x5336e0
+# The battle system's objects, the watch over all 181 battles (bw91 / bw92)
+mod128 0x532700
+# Hot guest callees given a moved record (bench u5)
+mod214 0x53e720
+mod224 0x53e720
+mod242 0x53e720
+mod170 0x53b4f0
+mod178 0x53b4f0
+mod191 0x53b4f0
+mod117 0x5336d0
+mod133 0x5336d0
+mod155 0x5336d0
+mod113 0x5332f0
+mod121 0x5332f0
+mod138 0x5332f0
+mod117 0x533640
+mod123 0x533640
+mod133 0x533640
+mod149 0x533640

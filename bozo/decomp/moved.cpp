@@ -9,6 +9,7 @@
 #include "bozo/runtime.h"
 #include "bozo/state.h"
 
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <array>
@@ -75,7 +76,18 @@ constexpr Heap kHeap[kMax]={{},{},{},{},{},{},{},{0x48e1d8},{0x48e1e4},{0x48e1e8
     {0x36d880,0x68,0xe8,0,kAnyClass,0x64,0x16f7a0},{0x36d880,0x68,0xe8,0,kAnyClass,0x68,0x16f7a0},
     {0x36d880,0x68,0xe8,0,kAnyClass,0x6c,0x16f7a0},{0x36d880,0x68,0xe8,0,kAnyClass,0x70,0x16f7a0},
     {0x36d880,0x68,0xe8,0,kAnyClass,0x74,0x16f7a0},{0x36d880,0x68,0xe8,0,kAnyClass,0x78,0x16f7a0},
-    {0x36d880,0x68,0xe8,0,kAnyClass,0x7c,0x16f7a0},{0x36d880,0x68,0xe8,0,kAnyClass,0x80,0x16f7a0}};
+    {0x36d880,0x68,0xe8,0,kAnyClass,0x7c,0x16f7a0},{0x36d880,0x68,0xe8,0,kAnyClass,0x80,0x16f7a0},
+    // The battle manager's other objects ([[0x36d880]+68]+f, records 70-78) and the battle system's own ([0x36d880]+f,
+    // 79-90), each of one class (found in b18, b2f, e89; another class there: no record). The manager's +a4 (73, class
+    // 16e1f0) is never taken: the battle's file loader, whose own fields are the asset reads' descriptors (105a30 /
+    // 105940 are given +68): the reads complete later through them, into guest RAM (the next overlay's constructor
+    // table read 0 at 145810).
+    {0x36d880,0x68,0x50,0,0x16e220},{0x36d880,0x68,0x54,0,0x16e1d0},{0x36d880,0x68,0x64,0,0x175ba0},{},
+    {0x36d880,0x68,0xb0,0,0x16e150},{0x36d880,0x68,0xe4,0,0x16f2f0},{0x36d880,0x68,0xf0,0,0x16fc10},{0x36d880,0x68,0x104,0,0x16e500},
+    {0x36d880,0x68,0x108,0,0x175b20},{0x36d880,0x7c,0,0,0x16e0f0},{0x36d880,0x94,0,0,0x1753a0},{0x36d880,0x98,0,0,0x175760},
+    {0x36d880,0x9c,0,0,0x174260},{0x36d880,0xa0,0,0,0x174300},{0x36d880,0xa4,0,0,0x174180},{0x36d880,0xdc,0,0,0x1c1370},
+    {0x36d880,0xec,0,0,0x175380},{0x36d880,0xf0,0,0,0x16eb20},{0x36d880,0xf8,0,0,0x1756b0},{0x36d880,0xfc,0,0,0x174e30},
+    {0x36d880,0x114,0,0,0x174ce0}};
 uint32_t g_fixedSize=0;   // VP2S_DECOMP_FIXED_RANGE's size (a debug switch)
 std::vector<uint8_t> g_storage[kMax];
 bool g_on=false;
@@ -104,7 +116,25 @@ bool memoryLibrary(uint32_t target){return target==0x132c88 /* memcpy */ || targ
 // names the record it was read from, 0x8b8b8b8b = record 11).
 uint8_t poisonOf(unsigned i){static const bool id=VP2S_ENV("VP2S_DECOMP_POISON_ID")!=nullptr;return id?uint8_t(0x80+i):kPoison;}
 uint8_t *host(Runtime *rt,uint32_t at,uint32_t n){return rt?rt->memory.hostPointer(at,n):nullptr;}
-void refresh(){g_activeCount=0;for(Record &r:g_records)if(r.home)g_active[g_activeCount++]=&r;g_any=g_activeCount!=0;}
+// The active list and its page index (moved.h): the pages the last refresh filled are cleared, then each active
+// record entered on every page it covers.
+uint16_t g_filled[0x2000];unsigned g_filledCount=0;
+void refresh(){
+    for(unsigned j=0;j<g_filledCount;++j)g_pages[g_filled[j]].n=0;
+    g_filledCount=0;g_activeCount=0;
+    for(Record &r:g_records)if(r.home){
+        const unsigned k=g_activeCount++;g_active[k]=&r;
+        if(!r.size || r.home>=0x2000000u)continue;
+        const uint32_t last=std::min<uint32_t>(r.home+r.size-1,0x1ffffffu);
+        for(uint32_t page=r.home>>12;page<=last>>12;++page){
+            PageSlot &slot=g_pages[page];
+            if(!slot.n)g_filled[g_filledCount++]=uint16_t(page);
+            if(slot.n==kPageMany)continue;
+            if(slot.n<sizeof slot.k)slot.k[slot.n++]=uint8_t(k);else slot.n=kPageMany;
+        }
+    }
+    g_any=g_activeCount!=0;
+}
 
 // The record taken from guest RAM: copied, then the guest bytes poisoned.
 void take(Runtime *rt,unsigned i,uint32_t block){
@@ -289,8 +319,7 @@ bool argumentsPoint(const R5900Context *ctx){
     // pointer in t0-t3 reads the poison, which the in-place proof shows.
     static const bool withT=VP2S_ENV("VP2S_DECOMP_SCOPE_T")!=nullptr;   // a debug switch: t0-t3 count too
     for(int r=4;r<(withT?12:8);++r){
-        const uint32_t a=ramAddress(ctx->r[r].uw[0]);
-        for(const Record &rec:g_records)if(rec.home && a-rec.home<rec.size)return true;
+        if(within(ctx->r[r].uw[0],1))return true;
     }
     return false;
 }

@@ -38,7 +38,7 @@ struct Record {
 // objects (+4 .. +7c but the sub-heaps +74 / +78): heap records (moved.cpp). The camp menu and its list (step 7), the
 // port's camp Cheats rows and Settings tabs (fixed, below the game's image), the shop (mod003 0x48eee0), the camp
 // pages (the camp object's +24..+44, each with its class). Step 8: the battle object and its 20 unit slots.
-constexpr unsigned kMax=70;
+constexpr unsigned kMax=91;
 inline Record g_records[kMax]={{"story"},{"block 4"},{"battle record"},{"general record"},{"roster"},{"file table"},
                                {"field manager"},{"field map"},{"field camera"},
                                {"field leader"},{"event interpreter"},{"render camera"},
@@ -49,7 +49,9 @@ inline Record g_records[kMax]={{"story"},{"block 4"},{"battle record"},{"general
                                {"items page"},{"equip page"},{"skills page"},{"attacks page"},{"party page"},{"status page"},{"settings page"},{"data page"},
                                {"battle object"},
                                {"party unit +34"},{"party unit +38"},{"party unit +3c"},{"party unit +40"},
-                               {"enemy unit +44"},{"enemy unit +48"},{"enemy unit +4c"},{"enemy unit +50"},{"enemy unit +54"},{"enemy unit +58"},{"enemy unit +5c"},{"enemy unit +60"},{"enemy unit +64"},{"enemy unit +68"},{"enemy unit +6c"},{"enemy unit +70"},{"enemy unit +74"},{"enemy unit +78"},{"enemy unit +7c"},{"enemy unit +80"}};
+                               {"enemy unit +44"},{"enemy unit +48"},{"enemy unit +4c"},{"enemy unit +50"},{"enemy unit +54"},{"enemy unit +58"},{"enemy unit +5c"},{"enemy unit +60"},{"enemy unit +64"},{"enemy unit +68"},{"enemy unit +6c"},{"enemy unit +70"},{"enemy unit +74"},{"enemy unit +78"},{"enemy unit +7c"},{"enemy unit +80"},
+                               {"battle manager +50"},{"battle manager +54"},{"battle manager +64"},{"battle manager +a4"},{"battle manager +b0"},{"battle manager +e4"},{"battle manager +f0"},{"battle manager +104"},{"battle manager +108"},
+                               {"battle system +7c"},{"battle system +94"},{"battle system +98"},{"battle system +9c"},{"battle system +a0"},{"battle system +a4"},{"battle system +dc"},{"battle system +ec"},{"battle system +f0"},{"battle system +f8"},{"battle system +fc"},{"battle system +114"}};
 inline bool g_any=false;
 // The records out of RAM now (home set), refreshed whenever a home changes: at() scans these only.
 inline Record *g_active[kMax];
@@ -71,11 +73,39 @@ inline uint32_t ramAddress(uint32_t address){
     const uint32_t segment=address>>28;
     return segment==2 || segment==3?address&0x0fffffff:address&0x1fffffff;
 }
+// The active records by 4 KB page of the 32 MB (refresh() rebuilds it): an access within one page looks at that page's
+// records only. The linear scan over every active record cost each lifted load and store ~60 compares in a battle (the
+// b18 bench 9.5 s with no record moved, 34.5 s with the 91). n: the records on the page; kPageMany: more than fit,
+// scan them all.
+struct PageSlot{uint8_t n;uint8_t k[7];};
+inline constexpr uint8_t kPageMany=0xff;
+inline PageSlot g_pages[0x2000];
+// The page slot answering [a, a + n) (a RAM address), or nullptr when the range is not within one page of the 32 MB
+// or the page holds more records than its slot (the callers scan then). Above the 32 MB no record lies: the callers
+// answer that first.
+inline const PageSlot *pageOf(uint32_t a,uint32_t n){
+    if(a>=0x2000000u)return nullptr;
+    if((a&0xfff)+n>0x1000u)return nullptr;
+    const PageSlot *p=&g_pages[a>>12];
+    return p->n==kPageMany?nullptr:p;
+}
+inline uint8_t *atScan(uint32_t address,uint32_t a,uint32_t n){
+    for(unsigned k=0;k<g_activeCount;++k){
+        const Record &r=*g_active[k];
+        const uint32_t o=a-r.home;
+        if(o<r.size){if(n>r.size-o)straddle(address,n);return r.bytes+o;}
+        if(a<r.home && a+n>r.home)straddle(address,n);
+    }
+    return nullptr;
+}
 inline uint8_t *at(uint32_t address,uint32_t n){
     if(!g_any)return nullptr;
     const uint32_t a=ramAddress(address);
-    for(unsigned k=0;k<g_activeCount;++k){
-        const Record &r=*g_active[k];
+    if(a>=0x2000000u && a+n>=a)return nullptr;
+    const PageSlot *p=pageOf(a,n);
+    if(!p)return atScan(address,a,n);
+    for(unsigned j=0;j<p->n;++j){
+        const Record &r=*g_active[p->k[j]];
         const uint32_t o=a-r.home;
         if(o<r.size){if(n>r.size-o)straddle(address,n);return r.bytes+o;}
         if(a<r.home && a+n>r.home)straddle(address,n);
@@ -87,6 +117,11 @@ inline uint8_t *at(uint32_t address,uint32_t n){
 inline uint8_t *within(uint32_t address,uint32_t n){
     if(!g_any)return nullptr;
     const uint32_t a=ramAddress(address);
+    if(a>=0x2000000u && a+n>=a)return nullptr;
+    if(const PageSlot *p=pageOf(a,n)){
+        for(unsigned j=0;j<p->n;++j){const Record &r=*g_active[p->k[j]];if(a-r.home<r.size && n<=r.size-(a-r.home))return r.bytes+(a-r.home);}
+        return nullptr;
+    }
     for(unsigned k=0;k<g_activeCount;++k){const Record &r=*g_active[k];if(a-r.home<r.size && n<=r.size-(a-r.home))return r.bytes+(a-r.home);}
     return nullptr;
 }

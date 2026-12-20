@@ -27,6 +27,15 @@ def main():
     p.add_argument('--expect-pc', nargs='+', default=[], help='record pcs (a site run on at, a call) that must appear')
     p.add_argument('--env', nargs='+', default=[], help='KEY=VALUE for both runs (a debug poke that steers a path)')
     a = p.parse_args(argv)
+    # A run ctest killed at its timeout never cleans up: its traces (~20 GB) stay. Earlier ones (over two hours old:
+    # no test of these runs that long) go first.
+    import shutil, time
+    for old in Path(tempfile.gettempdir()).glob('vp2s-decomp-trace-*'):
+        try:
+            if time.time() - old.stat().st_mtime > 7200:
+                shutil.rmtree(old, ignore_errors=True)
+        except OSError:
+            pass
     with tempfile.TemporaryDirectory(prefix='vp2s-decomp-trace-') as tmp:
         traces = {}
         for mode in ('off', 'on'):
@@ -35,7 +44,7 @@ def main():
                        PS2X_WINDOW_NO_FOCUS='1', VP2S_BOZO_SEED='1')
             env.update(item.split('=', 1) for item in a.env)
             run = subprocess.run([a.exe, '--iso', a.iso] + rest, env=env, stdout=subprocess.PIPE,
-                                 stderr=subprocess.STDOUT, timeout=900)
+                                 stderr=subprocess.STDOUT, timeout=1800)
             log = run.stdout.decode(errors='replace')
             if run.returncode or not trace.exists():
                 print(log[-3000:])

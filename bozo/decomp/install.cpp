@@ -57,7 +57,9 @@ std::vector<Bound> g_bound;   // sorted by address
 std::vector<std::pair<uint32_t,size_t>> g_sites;   // a resumable routine's sites (Site::pc) -> g_bound index, sorted
 
 bool resident(Runtime *rt,const Routine &r){
-    if(!r.guard)return true;
+    // A guard word of 0 is a guard too when it sits further in (guardAt): mod148 534740, a leaf whose word at +4 is 0,
+    // read as unguarded ran in mod164's battles whenever the bound order put it first (the 0xbb / 0xba sweep drift).
+    if(!r.guard && !r.guardAt)return true;
     uint32_t word=0;if(const auto *p=rt->memory.hostPointer(r.address+r.guardAt,4))std::memcpy(&word,p,4);
     if(word!=r.guard)return false;
     if(!r.guard2At)return true;
@@ -184,6 +186,7 @@ void runOriginal(const Bound &b,uint8_t *ram,R5900Context *ctx,Runtime *rt){
     runToReturn(fn,ram,ctx,rt,b.routine->address,*copy,ctx->r[31].uw[0]);
 }
 int g_depth=0;       // routines running (one inside another's GuestCall): only the outermost is checked
+int g_checking=0;    // a sampled check's decompiled side running (its nested bound calls are compared with it)
 int g_reference=0;   // the check's original running: the routines it calls run their originals too
 
 // ---- The differential check ----------------------------------------------------------------------------------
@@ -236,7 +239,7 @@ void check(Bound &b,uint8_t *ram,R5900Context *ctx,Runtime *rt){
     std::memcpy(g_before.get(),ram,kFlatSize);
     auto before=std::make_unique<R5900Context>(*ctx);
 
-    {const Call call{ram,ctx,rt};b.routine->body(call);finish(call);}
+    ++g_checking;{const Call call{ram,ctx,rt};b.routine->body(call);finish(call);}--g_checking;
     std::memcpy(g_decompiled.get(),ram,kFlatSize);
     auto decompiled=std::make_unique<R5900Context>(*ctx);
 
@@ -308,7 +311,11 @@ void entry(uint8_t *ram,R5900Context *ctx,Runtime *rt){
     const uint64_t limit=ctx->cycleLimit;ctx->cycleLimit=~0ull;
     ++g_depth;
     if(g_depth==1 && sampled(*b))check(*b,ram,ctx,rt);
-    else{const Call call{ram,ctx,rt};b->routine->body(call);finish(call);}
+    else{
+        // Inside a sampled check's decompiled side: compared as part of its caller (counted as skipped, not as
+        // never checked: routines whose callers are all decompiled are only ever called nested).
+        if(g_checking)++b->skipped;
+        const Call call{ram,ctx,rt};b->routine->body(call);finish(call);}
     --g_depth;
     ctx->cycleLimit=limit;
 }
@@ -375,6 +382,14 @@ bool runsDecompiled(Runtime *rt,uint32_t address){
 }
 
 bool runDirect(uint8_t *ram,R5900Context *ctx,Runtime *rt,uint32_t target){
+    // Check mode: a decompiled caller's direct call goes through entry() (counted, sampled, checked) as a call through
+    // the override does. Run recompiled instead, a routine whose callers are all decompiled was never checked (mod003
+    // 381560 and five more once their callers 3748f0 ... were lifted: the check test's "called but never checked").
+    if(g_mode==Mode::check && g_reference==0){
+        Bound *b=find(rt,target);
+        if(!b || b->skip)return false;
+        ctx->pc=target;entry(ram,ctx,rt);return true;
+    }
     if(g_mode!=Mode::on || g_reference>0)return false;
     Bound *b=find(rt,target);
     if(!b || b->skip)return false;
@@ -430,7 +445,9 @@ void install(Runtime &rt){
         return false;};
     const char *skipList=VP2S_ENV("VP2S_DECOMP_SKIP"),*onlyList=VP2S_ENV("VP2S_DECOMP_ONLY"),*traceList=VP2S_ENV("VP2S_DECOMP_TRACE");
     for(Bound &b:g_bound){b.skip=listed(skipList,*b.routine) || (onlyList && !listed(onlyList,*b.routine));b.trace=listed(traceList,*b.routine);}
-    std::sort(g_bound.begin(),g_bound.end(),[](const Bound &a,const Bound &b){return a.routine->address<b.routine->address;});
+    // Stable: routines sharing an address keep their registration order (the guards choose among them; an unstable
+    // order made which one ran depend on the build when two guards both passed).
+    std::stable_sort(g_bound.begin(),g_bound.end(),[](const Bound &a,const Bound &b){return a.routine->address<b.routine->address;});
     for(size_t i=0;i<g_bound.size();++i)
         for(size_t k=0;k<g_bound[i].routine->siteCount;++k)g_sites.emplace_back(g_bound[i].routine->sites[k].pc,i);
     std::sort(g_sites.begin(),g_sites.end());

@@ -1464,7 +1464,7 @@ if(VP2S_BOZO_CODE)
     add_test(NAME vp2s-bozo-decomp-trace-field COMMAND ${Python3_EXECUTABLE} "${VP2S_ROOT}/tests/test_decomp_trace.py"
       $<TARGET_FILE:vp2s-bozo-headless> "${VP2S_BOZO_TEST_ISO}" --expect 0x3d6df0
       -- --frames 60940 --load-state "${VP2S_BOZO_TEST_COOP_FIELD_STATE}")
-    set_tests_properties(vp2s-bozo-decomp-trace-field PROPERTIES TIMEOUT 900)
+    set_tests_properties(vp2s-bozo-decomp-trace-field PROPERTIES TIMEOUT 2400)
     # Its wait path (a hold after a slow update): the field's rate block (game-data block 3, +198 at 687c98 in this
     # state) cleared and a 10-update hold set by the debug poke, the same in both runs; the step waits for the vblank
     # (a stop, run on at 3d6fb0) until the hold runs out.
@@ -1472,7 +1472,7 @@ if(VP2S_BOZO_CODE)
       $<TARGET_FILE:vp2s-bozo-headless> "${VP2S_BOZO_TEST_ISO}" --expect 0x3d6df0 0x11f5a0 --expect-pc 0x3d6fb0 0x3d6fbc
       --env "VP2S_BOZO_DEBUG_POKE=687c98:0@60420-60480,48e2ac:02020001@60420-60430,48e274:41200000@60420-60430"
       -- --frames 60600 --load-state "${VP2S_BOZO_TEST_COOP_FIELD_STATE}")
-    set_tests_properties(vp2s-bozo-decomp-trace-field-wait PROPERTIES TIMEOUT 900)
+    set_tests_properties(vp2s-bozo-decomp-trace-field-wait PROPERTIES TIMEOUT 2400)
     # The leader's talk line (Leader::talk's whole path): the talk button (CROSS) pressed six times, the story's
     # no-talk word (+198 of block 3) held at 0.
     file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/decomp_talk_pad.txt" "60500:CROSS/4,60700:CROSS/4,60900:CROSS/4,61100:CROSS/4,61300:CROSS/4,61500:CROSS/4\n")
@@ -1480,13 +1480,13 @@ if(VP2S_BOZO_CODE)
       $<TARGET_FILE:vp2s-bozo-headless> "${VP2S_BOZO_TEST_ISO}" --expect 0x415820 0x3ed380 --expect-pc 0x4158e4
       --env "VP2S_BOZO_DEBUG_POKE=687c98:0@60450-61840"
       -- --frames 61840 --load-state "${VP2S_BOZO_TEST_COOP_FIELD_STATE}" --pad-script "${CMAKE_CURRENT_BINARY_DIR}/decomp_talk_pad.txt")
-    set_tests_properties(vp2s-bozo-decomp-trace-talk PROPERTIES TIMEOUT 900)
+    set_tests_properties(vp2s-bozo-decomp-trace-talk PROPERTIES TIMEOUT 2400)
   endif()
   if(VP2S_BOZO_TEST_ISO AND VP2S_BOZO_TEST_COOP_MENU_STATE)
     add_test(NAME vp2s-bozo-decomp-trace-battle COMMAND ${Python3_EXECUTABLE} "${VP2S_ROOT}/tests/test_decomp_trace.py"
       $<TARGET_FILE:vp2s-bozo-headless> "${VP2S_BOZO_TEST_ISO}" --expect 0x36c720 0x36d410
       -- --frames 64350 --load-state "${VP2S_BOZO_TEST_COOP_MENU_STATE}" --battle 0x18)
-    set_tests_properties(vp2s-bozo-decomp-trace-battle PROPERTIES TIMEOUT 900)
+    set_tests_properties(vp2s-bozo-decomp-trace-battle PROPERTIES TIMEOUT 2400)
   endif()
   # Menus (user 2026-12-15): the guest opens the camp menu with SELECT and drives it alone (Equip on its own Rufus,
   # Alicia's confirm and R2 refused, Party refused); the host's DOWN and CIRCLE do nothing. Forest state, frame 63350.

@@ -196,6 +196,9 @@ struct Routine {
     // Where the guard word is, from `address`: 0, or further in when another module has the same word at the entry
     // (overlays sharing a prologue at the same address: mod035 / mod036 at 51ae20).
     uint32_t guardAt=0;
+    // A second word that must be there too (VP2S_GUARD2), when no single word tells the module from every other: the
+    // enemy overlays (~130 of them at the same addresses) share most of their code word for word.
+    uint32_t guard2At=0,guard2=0;
 };
 struct Add { explicit Add(Routine &routine); };
 
@@ -229,6 +232,20 @@ void watchStop();
 // A routine that calls guest code which may stop (Kind::resumable): `sites` is a constexpr Site array, every place
 // the thread may run it on from (call.resumedAt tells which). Its state between calls stays where the original keeps
 // it (registers, its stack frame), never in C++ locals.
+// A second guard word for the routine at `address` (after its body): its module is resident only when both words are
+// there.
+#define VP2S_GUARD2(address,at,word)                                                                                    \
+    [[maybe_unused]] static const bool VP2S_DECOMP_CAT(vp2s_guard2_,address)=                                           \
+        (VP2S_DECOMP_CAT(vp2s_routine_entry_,address).guard2At=at,VP2S_DECOMP_CAT(vp2s_routine_entry_,address).guard2=word,true);
+// A leaf whose guard word is further in (overlays sharing the entry word: the enemy overlays' 5340a0).
+#define VP2S_ROUTINE_GUARD_AT(address,symbol,kind,result,guardAt,guard)                                                 \
+    static void VP2S_DECOMP_CAT(vp2s_routine_,address)(const ::vp2s::decomp::Call &call);                              \
+    static ::vp2s::decomp::Routine VP2S_DECOMP_CAT(vp2s_routine_entry_,address){                                        \
+        address,symbol,::vp2s::decomp::Kind::kind,::vp2s::decomp::Result::result,guard,                                  \
+        &VP2S_DECOMP_CAT(vp2s_routine_,address),nullptr,nullptr,0,guardAt};                                              \
+    static ::vp2s::decomp::Add VP2S_DECOMP_CAT(vp2s_routine_add_,address){VP2S_DECOMP_CAT(vp2s_routine_entry_,address)}; \
+    static void VP2S_DECOMP_CAT(vp2s_routine_,address)([[maybe_unused]] const ::vp2s::decomp::Call &call)
+
 #define VP2S_RESUMABLE_GUARD_AT(address,symbol,guardAt,guard,sites)                                                    \
     static void VP2S_DECOMP_CAT(vp2s_routine_,address)(const ::vp2s::decomp::Call &call);                              \
     static ::vp2s::decomp::Routine VP2S_DECOMP_CAT(vp2s_routine_entry_,address){                                        \

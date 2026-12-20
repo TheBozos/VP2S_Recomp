@@ -12,6 +12,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <array>
+#include <string>
 #include <cstring>
 #include <stdexcept>
 #include <map>
@@ -48,7 +49,11 @@ constexpr Bound kBound[kMax]={{},{},{},{},{},{},{0x48dfa0,0x27bdfff0u,0x48e048},
 // jobs too: fm+34's +30 holds the camp while the menu is open).
 // cls: the first link's class (or the object's, for a direct anchor); last: the chained object's own class (the camp
 // pages: a slot keeps a freed page's pointer for a while, and the next page can be allocated at the same address).
-struct Heap{uint32_t anchorAt,field=0,then=0,cls=0,last=0;};
+// deep: one link more, [[[anchorAt]+field]+then]+deep, with mid the class the object at [[anchorAt]+field]+then must
+// have (the battle units: slots of the battle object). last = kAnyClass: the object's class varies (a unit's class is
+// its character's or enemy's), so only a word in the main image's class tables (0x100000..0x200000) is asked for.
+constexpr uint32_t kAnyClass=1;
+struct Heap{uint32_t anchorAt,field=0,then=0,cls=0,last=0,deep=0,mid=0;};
 constexpr Heap kHeap[kMax]={{},{},{},{},{},{},{},{0x48e1d8},{0x48e1e4},{0x48e1e8},{0x48e1f8},{0x1ca090},
     {0x48e1d4},{0x48e1dc},{0x48e1e0},{0x48e1ec},{0x48e1f0},{0x48e1f4},{0x48e1fc},{0x48e200},{0x48e204},{0x48e208},{0x48e20c},{0x48e210},{0x48e214},{0x48e218},{0x48e21c},{0x48e220},{0x48e228},{0x48e22c},{0x48e230},{0x48e238},{0x48e23c},{0x48e240},{},   // +7c: never (a sub-heap like +74 / +78, a child of +78 the allocator 118320 walks)
     {0x48e1d8,0xc4},{0x48e204,0x30,0,0x167590},{0x48e204,0x30,0x60,0x167590},{},{},
@@ -59,7 +64,18 @@ constexpr Heap kHeap[kMax]={{},{},{},{},{},{},{},{0x48e1d8},{0x48e1e4},{0x48e1e8
     {0x48e204,0x30,0x40,0x167590,0x16af50},{0x48e204,0x30,0x44,0x167590,0x16af30},   // ... Settings; Data (+44)
     // The battle object (class 16f7a0, 0xa0): [[0x36d880]+68]+e8 (0x36d880 is mod027's battle system pointer; on the
     // field mod003 is loaded there, so only the object's class guards the chain).
-    {0x36d880,0x68,0xe8,0,0x16f7a0}};
+    {0x36d880,0x68,0xe8,0,0x16f7a0},
+    // The battle units, the battle object's slots: the party +34..+40, the enemies +44..+80 (each of its own class).
+    {0x36d880,0x68,0xe8,0,kAnyClass,0x34,0x16f7a0},{0x36d880,0x68,0xe8,0,kAnyClass,0x38,0x16f7a0},
+    {0x36d880,0x68,0xe8,0,kAnyClass,0x3c,0x16f7a0},{0x36d880,0x68,0xe8,0,kAnyClass,0x40,0x16f7a0},
+    {0x36d880,0x68,0xe8,0,kAnyClass,0x44,0x16f7a0},{0x36d880,0x68,0xe8,0,kAnyClass,0x48,0x16f7a0},
+    {0x36d880,0x68,0xe8,0,kAnyClass,0x4c,0x16f7a0},{0x36d880,0x68,0xe8,0,kAnyClass,0x50,0x16f7a0},
+    {0x36d880,0x68,0xe8,0,kAnyClass,0x54,0x16f7a0},{0x36d880,0x68,0xe8,0,kAnyClass,0x58,0x16f7a0},
+    {0x36d880,0x68,0xe8,0,kAnyClass,0x5c,0x16f7a0},{0x36d880,0x68,0xe8,0,kAnyClass,0x60,0x16f7a0},
+    {0x36d880,0x68,0xe8,0,kAnyClass,0x64,0x16f7a0},{0x36d880,0x68,0xe8,0,kAnyClass,0x68,0x16f7a0},
+    {0x36d880,0x68,0xe8,0,kAnyClass,0x6c,0x16f7a0},{0x36d880,0x68,0xe8,0,kAnyClass,0x70,0x16f7a0},
+    {0x36d880,0x68,0xe8,0,kAnyClass,0x74,0x16f7a0},{0x36d880,0x68,0xe8,0,kAnyClass,0x78,0x16f7a0},
+    {0x36d880,0x68,0xe8,0,kAnyClass,0x7c,0x16f7a0},{0x36d880,0x68,0xe8,0,kAnyClass,0x80,0x16f7a0}};
 uint32_t g_fixedSize=0;   // VP2S_DECOMP_FIXED_RANGE's size (a debug switch)
 std::vector<uint8_t> g_storage[kMax];
 bool g_on=false;
@@ -120,7 +136,11 @@ uint32_t heldPointer(Runtime *rt,unsigned i){
     }
     // A direct anchor with a class: the object itself must hold it (the shop's 0x48eee0 is mod003 .bss).
     if(!h.field && h.cls){const uint32_t o=w&0x1fffffff;if(o<0x100000 || o>=0x2000000 || gameWord(rt,o)!=h.cls)return 0;}
-    if(h.last){const uint32_t o=w&0x1fffffff;if(o<0x100000 || o>=0x2000000 || gameWord(rt,o)!=h.last)return 0;}
+    if(h.deep){const uint32_t o=w&0x1fffffff;if(o<0x100000 || o>=0x2000000 || gameWord(rt,o)!=h.mid)return 0;
+        w=gameWord(rt,o+h.deep);}
+    if(h.last==kAnyClass){const uint32_t o=w&0x1fffffff;if(o<0x100000 || o>=0x2000000)return 0;
+        const uint32_t cls=gameWord(rt,o);if(cls<0x100000 || cls>=0x200000 || (cls&3))return 0;}
+    else if(h.last){const uint32_t o=w&0x1fffffff;if(o<0x100000 || o>=0x2000000 || gameWord(rt,o)!=h.last)return 0;}
     return w;
 }
 // A heap record let go because its object was deleted while the kept pointer still held it (the battle entry deletes
@@ -342,8 +362,13 @@ void pass(Runtime *rt){
     g_passPending=false;
     for(int k=0;k<2;++k)g_owners[k]=g_records[6].home?ramAddress(gameWord(rt,0x48e244+4*k)):0;
     for(unsigned i=0;i<kMax;++i){
-        static const uint64_t mask=VP2S_ENV("VP2S_DECOMP_MOVE_MASK")?std::strtoull(VP2S_ENV("VP2S_DECOMP_MOVE_MASK"),nullptr,0):~0ull;
-        if(!(mask>>i&1))continue;   // a debug switch: only these records move (bit i = g_records[i]; 64 bits)
+        // A debug switch: only these records move (bit i = g_records[i], a hex number of any length).
+        static const std::array<bool,kMax> mask=[]{std::array<bool,kMax> m;m.fill(true);
+            if(const char *e=VP2S_ENV("VP2S_DECOMP_MOVE_MASK")){m.fill(false);std::string x(e);if(x.rfind("0x",0)==0)x=x.substr(2);
+                for(unsigned bit=0;bit<4*x.size() && bit<kMax;++bit){const char c=x[x.size()-1-bit/4];
+                    const unsigned v=c>='a'?c-'a'+10:c>='A'?c-'A'+10:c-'0';m[bit]=v>>(bit%4)&1;}}
+            return m;}();
+        if(!mask[i])continue;
         // A slot that names nothing (no fixed home, block id, overlay or kept pointer: record 34, the field manager's
         // +7c sub-heap, which stays in RAM) is never taken; blockWithId(0) took an unrelated block.
         if(!kFixed[i].home && !kIds[i] && !kBound[i].guardAt && !kHeap[i].anchorAt)continue;

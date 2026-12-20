@@ -159,6 +159,22 @@ def guard_place(images, module, address, end):
     raise SystemExit(f'{module} 0x{address:x}: no word tells it from {others}')
 
 
+def guard_pair(images, module, address, end):
+    """((offset, word), (offset2, word2)) when no single word tells the module from every other (the enemy overlays):
+    two words that together do (each other module differs at one of them at least); the second is VP2S_GUARD2.
+    Byte-for-byte copies (guard_place's `same`) need not be told."""
+    every = [p.stem for p in images.glob('*.elf') if p.stem != module]
+    mine = {a: image_word(images, module, a) for a in range(address, end, 4)}
+    rest = [o for o in every if any(image_word(images, o, a) != mine[a] for a in mine)]
+    differs = {a - address: {o for o in rest if image_word(images, o, a) != mine[a]} for a in mine}
+    for first, told in sorted(differs.items(), key=lambda kv: -len(kv[1])):
+        left = set(rest) - told
+        second = next((o for o, t in differs.items() if o != first and left <= t), None)
+        if second is not None:
+            return (first, mine[address + first]), (second, mine[address + second])
+    raise SystemExit(f'{module} 0x{address:x}: no two words tell it from the others')
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument('generated', type=Path)

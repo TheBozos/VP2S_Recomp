@@ -27,7 +27,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from vp2_decomp_skeleton import body_lines, guard_place, image_word  # noqa: E402
+from vp2_decomp_skeleton import guard_pair, body_lines, guard_place, image_word  # noqa: E402
 
 REPO = Path(__file__).resolve().parent.parent
 NAMES = ['zero', 'at', 'v0', 'v1', 'a0', 'a1', 'a2', 'a3', 't0', 't1', 't2', 't3', 't4', 't5', 't6', 't7',
@@ -941,8 +941,9 @@ def lift(generated, module, address, symbol, guard, names, decomp=None, guard_at
             text.append(f'VP2S_RESUMABLE(0x{tag},"{symbol}",0x{guard:08x}u,kSites_{tag})')
     else:
         if guard_at:
-            raise SystemExit(f'0x{tag}: a leaf with a guard away from its entry (no macro for it yet)')
-        text.append(f'VP2S_ROUTINE(0x{tag},"{symbol}",leaf,v0,0x{guard:08x}u)')
+            text.append(f'VP2S_ROUTINE_GUARD_AT(0x{tag},"{symbol}",leaf,v0,0x{guard_at:x},0x{guard:08x}u)')
+        else:
+            text.append(f'VP2S_ROUTINE(0x{tag},"{symbol}",leaf,v0,0x{guard:08x}u)')
     text += ['{', '    VP2S_LIFTED_NAMES;']
     if self_calls:
         text.append('    bool selfCalled=false;   // the generated "recursed": this run called itself')
@@ -1006,12 +1007,18 @@ def main():
     for _, addr, _ in work:
         counts[addr] = counts.get(addr, 0) + 1
     for module, addr, symbol in work:
+        guard2 = None
         if module == 'main':
             guard_at, guard = 0, 0
         else:
             _, fn_end = body_lines(a.generated, module, addr)
-            guard_at, guard = guard_place(a.generated.parent / 'images', module, addr, fn_end)
+            try:
+                guard_at, guard = guard_place(a.generated.parent / 'images', module, addr, fn_end)
+            except SystemExit:
+                (guard_at, guard), guard2 = guard_pair(a.generated.parent / 'images', module, addr, fn_end)
         text, unknown = lift(a.generated, module, addr, symbol, guard, names, a.decomp, guard_at)
+        if guard2 and not unknown:
+            text += f'VP2S_GUARD2(0x{addr:x},0x{guard2[0]:x},0x{guard2[1]:08x}u)\n'
         total += unknown
         if unknown:
             print(f'{module} 0x{addr:x}: {unknown} lines to write by hand', file=sys.stderr)

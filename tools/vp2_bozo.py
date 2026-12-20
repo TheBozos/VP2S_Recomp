@@ -84,7 +84,8 @@ DECOMP_OVERRIDES = {
 # readers, tools/vp2_decomp_census.py): overridden ahead of their ports, so a census probe or a port reaches every call.
 DECOMP_WORK_LISTS = [ROOT / 'bozo/decomp/block_readers.txt', ROOT / 'bozo/decomp/story_accessors.txt',
                      ROOT / 'bozo/decomp/moved_accessors.txt', ROOT / 'bozo/decomp/event_ops.txt',
-                     ROOT / 'bozo/decomp/field_manager.txt']
+                     ROOT / 'bozo/decomp/field_manager.txt', ROOT / 'bozo/decomp/battle_core.txt',
+                     ROOT / 'bozo/decomp/battle_enemies.txt']
 
 
 def decomp_overrides():

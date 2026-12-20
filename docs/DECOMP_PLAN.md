@@ -815,6 +815,39 @@ The battle sweep (`dsw/bsweep.sh`) then found 7 encounters whose in-place end di
 The move mask named record 3, the general record, and a block-1 watch over all 181 battles found its battle readers
 (mod028 4bfa80, the pad configuration +14 / +16, and 417a90 with its direct callees). The sweep is then 181 of 181.
 
+### The battle units (records 50-69)
+
+The battle object's slots hold the units: the party at +34..+40, the enemies at +44..+80, each a heap object of its
+character's or enemy's own class (17e0b0, 17f090, 184680, 18c2e0, 191440 ...; 0x1260..0x1790 bytes). Twenty records,
+one per slot: kMax grew to 70, so `g_active` is sized by kMax and the move mask is read as a hex number of any length.
+A unit's chain is one link longer, [[[0x36d880]+68]+e8]+slot (`Heap::deep`), with the battle object's class checked at
+the middle (`Heap::mid`). As the classes vary, the unit's own guard is `kAnyClass`: a class word in the main image.
+
+A watch over all 181 battles found 592 readers still recompiled, 750 work-list lines once the overlays sharing an
+address are counted: mod028 and the shared code (`battle_core.txt`, 334 routines) and the enemy overlays mod111..mod292
+(`battle_enemies.txt`, 414: each enemy's AI). They get lifted files of their own (lifted_battle_core.cpp /
+lifted_battle_enemies.cpp, 50k lines each), so the two compile side by side. About 130 enemy overlays load at the
+same addresses and share much of their code word for word, so for 42 routines no single word tells the module from
+every other. Those get a second guard word (`VP2S_GUARD2`): two words that together tell it (`guard_pair`), and the
+runtime checks both. The guards check reads them too.
+
+Two things the units brought out:
+- A new work list must be in `DECOMP_WORK_LISTS` (tools/vp2_bozo.py): the generator gives a listed routine an override
+  in its module, and without it a recompiled caller's direct call runs the recompiled body, never the lifted one (the
+  first b18 stop, mod028 4e5270, was lifted already). With the two battle lists the generator regenerates 150
+  modules (the enemy overlays among them), and CMake picks the regenerated files at configure time: the generator
+  now writes `modules.txt`, a configure dependency, so a new module reconfigures. Before that the enemy overlays were
+  built from the shared tree and their lifted routines never ran (the first battle sweep: 20 of 136 failed).
+- A lifted caller's direct call into a lifted callee now sets the context's pc to the callee's entry first, as the
+  generated function does. Port native sites check it: the three-sine sites in mod001 2150f0 want 0x2150f0 and
+  stopped the battle ("unported independent three-sine return contract") when a lifted 214e40 called it. With that,
+  main 1f8aa0 (object overlap, port hooks inside) lifts and runs: its recompiled body read the units directly.
+
+The battle sweep's first run on that build also found 12 more mod028 readers (a watch with the new exe over the
+failing battles; 42db50, the shared sprite writer, is only code-checked by the port, so it lifts). b18, b2f, e89 and
+0xbb then run clean under poison ids, the 13 bench scenes hash in place as before, and the battle sweep is 181 of 181
+with the 20 unit records moved.
+
 ### The shop (2026-12-19)
 
 A shop is the object at mod003 0x48eee0 (class 168650, 0x168f0 bytes), 0 outside a shop: record 40, a direct anchor

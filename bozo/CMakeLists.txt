@@ -65,7 +65,7 @@ target_sources(vp2s_bozo_kernel PRIVATE native_scene_clip.cpp)
 target_sources(vp2s_bozo_kernel PRIVATE native_map_panel.cpp)
 target_sources(vp2s_bozo_kernel PRIVATE native_feedback.cpp)
 target_sources(vp2s_bozo_kernel PRIVATE native_world.cpp)
-target_sources(vp2s_bozo_kernel PRIVATE decomp/install.cpp decomp/frame.cpp decomp/game_data.cpp decomp/battle_loop.cpp decomp/field_step.cpp decomp/census_probes.cpp decomp/story.cpp decomp/battle_blocks.cpp decomp/leader.cpp decomp/general.cpp decomp/lifted_readers.cpp decomp/lifted_story.cpp decomp/lifted_moved.cpp decomp/lifted_events.cpp decomp/lifted_field.cpp decomp/access_watch.cpp decomp/moved.cpp)
+target_sources(vp2s_bozo_kernel PRIVATE decomp/install.cpp decomp/frame.cpp decomp/game_data.cpp decomp/battle_loop.cpp decomp/field_step.cpp decomp/census_probes.cpp decomp/story.cpp decomp/battle_blocks.cpp decomp/leader.cpp decomp/general.cpp decomp/lifted_readers.cpp decomp/lifted_story.cpp decomp/lifted_moved.cpp decomp/lifted_events.cpp decomp/lifted_field.cpp decomp/lifted_battle_core.cpp decomp/lifted_battle_enemies.cpp decomp/access_watch.cpp decomp/moved.cpp)
 add_executable(vp2s-bozo-feedback-check "${VP2S_ROOT}/tests/bozo_feedback_main.cpp")
 target_link_libraries(vp2s-bozo-feedback-check PRIVATE vp2s_bozo_kernel bozo_render)
 if(MINGW)
@@ -110,6 +110,14 @@ add_test(NAME vp2s-bozo-decomp-lifted-field COMMAND ${Python3_EXECUTABLE} "${VP2
   "${VP2S_BOZO_DATA}/generated" --decomp "${VP2S_DECOMP_GENERATED}"
   --list "${CMAKE_CURRENT_SOURCE_DIR}/decomp/field_manager.txt" --skip-ported --link linkLiftedField
   --check "${CMAKE_CURRENT_SOURCE_DIR}/decomp/lifted_field.cpp")
+add_test(NAME vp2s-bozo-decomp-lifted-battle-core COMMAND ${Python3_EXECUTABLE} "${VP2S_ROOT}/tools/vp2_decomp_lift.py"
+  "${VP2S_BOZO_DATA}/generated" --decomp "${VP2S_DECOMP_GENERATED}"
+  --list "${CMAKE_CURRENT_SOURCE_DIR}/decomp/battle_core.txt" --skip-ported --link linkLiftedBattleCore
+  --check "${CMAKE_CURRENT_SOURCE_DIR}/decomp/lifted_battle_core.cpp")
+add_test(NAME vp2s-bozo-decomp-lifted-battle-enemies COMMAND ${Python3_EXECUTABLE} "${VP2S_ROOT}/tools/vp2_decomp_lift.py"
+  "${VP2S_BOZO_DATA}/generated" --decomp "${VP2S_DECOMP_GENERATED}"
+  --list "${CMAKE_CURRENT_SOURCE_DIR}/decomp/battle_enemies.txt" --skip-ported --link linkLiftedBattleEnemies
+  --check "${CMAKE_CURRENT_SOURCE_DIR}/decomp/lifted_battle_enemies.cpp")
 add_executable(vp2s-bozo-pad-icons-check "${VP2S_ROOT}/tests/bozo_pad_icons_main.cpp")
 target_link_libraries(vp2s-bozo-pad-icons-check PRIVATE vp2s_bozo_kernel bozo_render)
 if(MINGW)
@@ -1313,6 +1321,10 @@ if(VP2S_BOZO_CODE)
   # Their files replace the shared ones; their headers (and vp2_bozo_images.h) come first.
   set(VP2S_DECOMP_GENERATED "" CACHE PATH "Optional folder of modules regenerated with decomp overrides (tools/vp2_decomp_generate.py)")
   if(VP2S_DECOMP_GENERATED)
+    # The generator's list of the modules it regenerated: a new one reconfigures (its files replace the shared ones).
+    if(EXISTS "${VP2S_DECOMP_GENERATED}/modules.txt")
+      set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${VP2S_DECOMP_GENERATED}/modules.txt")
+    endif()
     set(_decomp_sources)
     foreach(_source IN LISTS VP2S_BOZO_SOURCES)
       file(RELATIVE_PATH _relative "${VP2S_BOZO_DATA}/generated" "${_source}")

@@ -34,6 +34,8 @@ void linkLiftedStory();
 void linkLiftedMoved();
 void linkLiftedEvents();
 void linkLiftedField();
+void linkLiftedBattleCore();
+void linkLiftedBattleEnemies();
 
 namespace {
 Routine *g_routines=nullptr;
@@ -57,7 +59,10 @@ std::vector<std::pair<uint32_t,size_t>> g_sites;   // a resumable routine's site
 bool resident(Runtime *rt,const Routine &r){
     if(!r.guard)return true;
     uint32_t word=0;if(const auto *p=rt->memory.hostPointer(r.address+r.guardAt,4))std::memcpy(&word,p,4);
-    return word==r.guard;
+    if(word!=r.guard)return false;
+    if(!r.guard2At)return true;
+    word=0;if(const auto *p=rt->memory.hostPointer(r.address+r.guard2At,4))std::memcpy(&word,p,4);
+    return word==r.guard2;
 }
 // Several routines may share an address: the overlays (mod003, mod027, mod028 ...) take the same addresses at
 // different times, so a routine's entry or one of its sites can be another module's routine's too. The one whose
@@ -376,6 +381,9 @@ bool runDirect(uint8_t *ram,R5900Context *ctx,Runtime *rt,uint32_t target){
     // As the original's direct call: no entry bookkeeping and no trace record (the recompiled caller reaches no
     // override), the decompiled body in place of the recompiled one.
     ++b->calls;
+    // The context's pc is the callee's entry while it runs, as the generated function sets it first thing: the port's
+    // native sites check it (the three-sine sites in mod001 2150f0 want 0x2150f0; a lifted caller left its own site).
+    ctx->pc=target;
     Call call{ram,ctx,rt};call.resumedAt=target;b->routine->body(call);finish(call);
     return true;
 }
@@ -391,7 +399,7 @@ bool isDecompiled(uint32_t address){
 }
 
 void install(Runtime &rt){
-    linkFrameRoutines();linkGameDataRoutines();linkBattleRoutines();linkFieldRoutines();linkStoryRoutines();linkBattleBlockRoutines();linkLeaderRoutines();linkGeneralRoutines();linkLiftedReaders();linkLiftedStory();linkLiftedMoved();linkLiftedEvents();linkLiftedField();linkCensusProbes();
+    linkFrameRoutines();linkGameDataRoutines();linkBattleRoutines();linkFieldRoutines();linkStoryRoutines();linkBattleBlockRoutines();linkLeaderRoutines();linkGeneralRoutines();linkLiftedReaders();linkLiftedStory();linkLiftedMoved();linkLiftedEvents();linkLiftedField();linkLiftedBattleCore();linkLiftedBattleEnemies();linkCensusProbes();
     if(!g_bound.empty())return;   // once
     if(const char *env=VP2S_ENV("VP2S_DECOMP")){const std::string v=env;
         g_mode=v=="off" || v=="0"?Mode::off:v=="check"?Mode::check:Mode::on;}

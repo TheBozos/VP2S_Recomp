@@ -45,6 +45,12 @@ def main():
             routines.append((int(m[1], 16), m[2], int(m[4], 16), int(m[3], 16)))
         for m in re.finditer(r'VP2S_ROUTINE\((0x[0-9a-f]+),"([^"]+)",\w+,\w+,(0x[0-9a-f]+|0)u?\)', text):
             routines.append((int(m[1], 16), m[2], int(m[3], 16), 0))
+        for m in re.finditer(r'VP2S_ROUTINE_GUARD_AT\((0x[0-9a-f]+),"([^"]+)",\w+,\w+,(0x[0-9a-f]+),(0x[0-9a-f]+)u?\)', text):
+            routines.append((int(m[1], 16), m[2], int(m[4], 16), int(m[3], 16)))
+    second = {}   # VP2S_GUARD2: a second (offset, word) the module must have too
+    for src in sorted(decomp.glob('*.cpp')):
+        for m in re.finditer(r'VP2S_GUARD2\((0x[0-9a-f]+),(0x[0-9a-f]+),(0x[0-9a-f]+)u?\)', src.read_text(encoding='utf-8')):
+            second.setdefault(int(m[1], 16), []).append((int(m[2], 16), int(m[3], 16)))
     bad = 0
     for a, symbol, guard, at in routines:
         if not guard:
@@ -52,6 +58,9 @@ def main():
         # Resident when the word at a + at is the guard: of the modules with code at a, exactly one may have it.
         owners = [m for m in mods if word(m, a + at) == guard and word(m, a) is not None]
         mine = symbol.split('::')[0]
+        pairs = [p for p in second.get(a, []) if word(mine, a + p[0]) == p[1]] if mine in mods else []
+        if pairs:
+            owners = [m for m in owners if all(word(m, a + o) == w for o, w in pairs)]
         if len(owners) > 1 and generated and mine in owners:
             sys.path.insert(0, str(Path(__file__).parent))
             from vp2_decomp_skeleton import body_lines

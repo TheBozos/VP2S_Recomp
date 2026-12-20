@@ -71579,11 +71579,11 @@ constexpr vp2s::decomp::Site kSites_3d0030[]={
     {0x3d0f80,0},
     {0x3d0f8c,0x2f3ef0},
     {0x3d0fdc,0},
-    {0x3d1198,0x3a1f00,true},
+    {0x3d1198,0x3a1f00},
     {0x3d11a8,0x3b6310,true},
     {0x3d11f8,0x3b6310,true},
-    {0x3d1268,0x3a1f00,true},
-    {0x3d1278,0x3b62a0,true},
+    {0x3d1268,0x3a1f00},
+    {0x3d1278,0x3b62a0},
     {0x3d1348,0},
     {0x3d13a0,0x10c740},
     {0x3d13e0,0},
@@ -72716,7 +72716,7 @@ VP2S_RESUMABLE(0x3d0030,"mod028::fn_3d0030",0x27bdff00u,kSites_3d0030)
                 if(a2 != v0){
                     a0 = s1;
                     a1 = 0x20;
-                    if(call.direct(0x3a1f00,0x3d1198))return;
+                    if(call.guest(0x3a1f00,0x3d1198))return;
                 L_3d1198:;
                     goto L_3d12b0;
                 }
@@ -72770,13 +72770,13 @@ VP2S_RESUMABLE(0x3d0030,"mod028::fn_3d0030",0x27bdff00u,kSites_3d0030)
                 a0 = s1;
                 if(s0 == 0){
                     a1 = 0x20;
-                    if(call.direct(0x3a1f00,0x3d1268))return;
+                    if(call.guest(0x3a1f00,0x3d1268))return;
                 }
             L_3d1268:;
                 a0 = s1;
                 if(s0 != 0){
                     a1 = -33;
-                    if(call.direct(0x3b62a0,0x3d1278))return;
+                    if(call.guest(0x3b62a0,0x3d1278))return;
                 }
             L_3d1278:;
                 v1 = 0x1c6f0000;
@@ -77883,7 +77883,7 @@ constexpr vp2s::decomp::Site kSites_4764c0[]={
     {0x476eb4,0x501540,true},
     {0x476ec0,0x4fbbc0},
     {0x476eec,0x3d7eb0},
-    {0x476f28,0x3782d0,true},
+    {0x476f28,0x3782d0},
     {0x476f3c,0x4b3980,true},
     {0x476f54,0x405ee0,true},
     {0x476f68,0x3d5eb0,true},
@@ -78684,7 +78684,7 @@ L_476ec0:;
         a2 = 0;
         a0 = lw(u32(v0) + 0xf0);
         a3 = 0;
-        if(call.direct(0x3782d0,0x476f28))return;
+        if(call.guest(0x3782d0,0x476f28))return;
     L_476f28:;
         a2 = lw(u32(s3) + 0x4f0);
         a0 = s5;
@@ -81066,7 +81066,7 @@ L_4a2c30:;
 namespace {
 constexpr vp2s::decomp::Site kSites_4ecc30[]={
     {0x4ecc6c,0x4eeb90,true},
-    {0x4ecc9c,0x3f6690,true},
+    {0x4ecc9c,0x3f6690},
     {0x4ecd90,0x4fe5c0,true},
 };
 }
@@ -81106,7 +81106,7 @@ L_4ecc6c:;
         a0 = lw(u32(s4) + 0x26c);
         s0 = 0;
         if(a0 != 0){
-            if(call.direct(0x3f6690,0x4ecc9c))return;
+            if(call.guest(0x3f6690,0x4ecc9c))return;
         L_4ecc9c:;
             v1 = 2;
             if(v0 != v1) goto L_4eccb0;

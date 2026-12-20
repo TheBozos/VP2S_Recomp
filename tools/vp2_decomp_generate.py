@@ -99,4 +99,10 @@ if 'kind==2)continue' not in header:
     header = header.replace(old, 'if(externals[i].kind==2)continue;   // a decompiled routine (bozo/decomp/): the port binds it\n'
                                  '            ' + old)
 (a.out / 'vp2_bozo_images.h').write_text(header)
+# The regenerated modules: CMake picks their files at configure time, and reconfigures when this list changes (a new
+# work list brings new modules: the enemy overlays came in with the battle lists and were built from the shared tree
+# until a reconfigure). Written only when it changes, so an unchanged set does not reconfigure.
+listing = ''.join(f'{name}\n' for name in sorted(overrides))
+if not (a.out / 'modules.txt').exists() or (a.out / 'modules.txt').read_text() != listing:
+    (a.out / 'modules.txt').write_text(listing)
 print(f'wrote {a.out}')

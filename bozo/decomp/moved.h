@@ -37,8 +37,8 @@ struct Record {
 // +14 / +18 / +28, heap objects), the render camera (the pointer at 0x1ca090) and the field manager's 25 other heap
 // objects (+4 .. +7c but the sub-heaps +74 / +78): heap records (moved.cpp). The camp menu and its list (step 7), the
 // port's camp Cheats rows and Settings tabs (fixed, below the game's image), the shop (mod003 0x48eee0), the camp
-// pages (the camp object's +24..+40, each with its class).
-constexpr unsigned kMax=49;
+// pages (the camp object's +24..+44, each with its class). Step 8: the battle object.
+constexpr unsigned kMax=50;
 inline Record g_records[kMax]={{"story"},{"block 4"},{"battle record"},{"general record"},{"roster"},{"file table"},
                                {"field manager"},{"field map"},{"field camera"},
                                {"field leader"},{"event interpreter"},{"render camera"},
@@ -46,7 +46,8 @@ inline Record g_records[kMax]={{"story"},{"block 4"},{"battle record"},{"general
                                {"field object +40"},{"field object +44"},{"field object +48"},{"field object +4c"},{"field object +50"},{"field object +58"},{"field object +5c"},{"field object +60"},{"field object +68"},{"field object +6c"},
                                {"field object +70"},{"field object +7c"},
                                {"map collision"},{"camp menu"},{"camp menu list"},{"camp cheats"},{"settings tabs"},{"shop"},
-                               {"items page"},{"equip page"},{"skills page"},{"attacks page"},{"party page"},{"status page"},{"settings page"},{"data page"}};
+                               {"items page"},{"equip page"},{"skills page"},{"attacks page"},{"party page"},{"status page"},{"settings page"},{"data page"},
+                               {"battle object"}};
 inline bool g_any=false;
 // The records out of RAM now (home set), refreshed whenever a home changes: at() scans these only.
 inline Record *g_active[64];

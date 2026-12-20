@@ -18,7 +18,7 @@ constexpr vp2s::decomp::Site kSites_3a62e0[]={
     {0x3a66f0,0x39bd40},
     {0x3a6728,0},
     {0x3a6864,0x396cc0},
-    {0x3a687c,0x396960,true},
+    {0x3a687c,0x396960},
     {0x3a6898,0},
     {0x3a69d0,0x396780},
     {0x3a69e0,0x39ad00},
@@ -50,8 +50,8 @@ constexpr vp2s::decomp::Site kSites_3a62e0[]={
     {0x3a6f90,0},
     {0x3a7098,0x3a4aa0},
     {0x3a70c8,0x35eff0},
-    {0x3a70ec,0x3a3880,true},
-    {0x3a7118,0x3a5f70,true},
+    {0x3a70ec,0x3a3880},
+    {0x3a7118,0x3a5f70},
     {0x3a7130,0},
     {0x3a72f4,0x39b940},
     {0x3a730c,0x3a8630},
@@ -519,7 +519,7 @@ L_3a6494:;
         if(s5 != 0){
             a1 = sx32(u32(s5) - 1);
             a0 = s4;
-            if(call.direct(0x396960,0x3a687c))return;
+            if(call.guest(0x396960,0x3a687c))return;
         L_3a687c:;
         }
         at = 0x370000;
@@ -1068,7 +1068,7 @@ L_3a6494:;
             a0 = s4;
             a1 = s3;
             a3 = 0;
-            if(call.direct(0x3a3880,0x3a70ec))return;
+            if(call.guest(0x3a3880,0x3a70ec))return;
         L_3a70ec:;
             s6 = v0 & 0xff;
         }else{
@@ -1080,7 +1080,7 @@ L_3a6494:;
             if(s6 == 0) goto L_3a7118;
         }
         a0 = s4;
-        if(call.direct(0x3a5f70,0x3a7118))return;
+        if(call.guest(0x3a5f70,0x3a7118))return;
     L_3a7118:;
         s0 = 0;
         if(s6 == 0){

@@ -786,6 +786,21 @@ page in these saves: that row is not in the menu yet. The routes caught what dat
 and the inn save run the camp object too, with a 0x80 Data page in +44 (the card list), and nine more mod016
 routines (and copies) read it there; the load route drifted and the save route wrote no card until they were listed.
 
+### Step 8 begun: the battle object (2026-12-20)
+
+Step 7's list is done (camp, its pages, Settings, the shop, the port's Cheats rows and tabs). The battle starts with the
+battle object (class 16f7a0, 0xa0 bytes: party units at +34.., enemies at +44..), record 49. Its chain is
+[[0x36d880]+68]+e8: 0x36d880 is mod027's battle system pointer, and on the field mod003 is loaded at that address, so
+the chain's first links are words of mod003 there and only the object's own class (`Heap::last`) guards it.
+
+The watch over the bench's battles (b18, b2f, e89) found 21 readers, all mod028. A watch over every battle of the
+sweeps (`dsw/battlewatch.sh`: the 42 scripted battles and 139 encounters, 1500 frames into each) found 32 more that
+those three never ran. watch_list.py had named some mod003: it took mod003 as always resident, but the battle cores
+load over it; only main and mod001 are now. A battle sweep (`dsw/bsweep.sh`, on against off over the same 181) is
+the wide check, as the map sweep is for the field. Poison ids stay out of hash checks: e89 with
+`VP2S_DECOMP_POISON_ID=1` ends with another in-place hash, while the plain run (and the move masks with and without
+record 49) match the off run (why is not yet known; the poison id run is for naming a stop only).
+
 ### The shop (2026-12-19)
 
 A shop is the object at mod003 0x48eee0 (class 168650, 0x168f0 bytes), 0 outside a shop: record 40, a direct anchor

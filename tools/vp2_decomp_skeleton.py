@@ -148,9 +148,13 @@ def guard_place(images, module, address, end):
     # with the same entry word (mod008 48ef80's word at +4 is mod010's too, whose entry differs: mod010's map 1 ran
     # mod008's routine).
     every = [p.stem for p in images.glob('*.elf') if p.stem != module]
+    # Overlays with the routine byte for byte (mod037 and mod039 5153e0, battle effects): one lifted routine is right
+    # for each of them, so the guard need only tell that group from every other module (list the routine once).
+    same = [o for o in others
+            if all(image_word(images, o, a) == image_word(images, module, a) for a in range(address, end, 4))]
     for offset in range(4, end - address, 4):
         mine = image_word(images, module, address + offset)
-        if all(image_word(images, o, address + offset) != mine for o in every):
+        if all(image_word(images, o, address + offset) != mine for o in every if o not in same):
             return offset, mine
     raise SystemExit(f'{module} 0x{address:x}: no word tells it from {others}')
 

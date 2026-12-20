@@ -89,7 +89,7 @@ add_test(NAME vp2s-bozo-decomp-views COMMAND vp2s-bozo-decomp-views-check)
 add_test(NAME vp2s-bozo-decomp-sites COMMAND ${Python3_EXECUTABLE} "${VP2S_ROOT}/tools/vp2_decomp_sites.py"
   "${VP2S_BOZO_DATA}/generated" "${CMAKE_CURRENT_SOURCE_DIR}/decomp" --decomp "${VP2S_DECOMP_GENERATED}")
 add_test(NAME vp2s-bozo-decomp-guards COMMAND ${Python3_EXECUTABLE} "${VP2S_ROOT}/tools/vp2_decomp_guards.py"
-  "${VP2S_BOZO_DATA}/images" "${CMAKE_CURRENT_SOURCE_DIR}/decomp")
+  "${VP2S_BOZO_DATA}/images" "${CMAKE_CURRENT_SOURCE_DIR}/decomp" --generated "${VP2S_BOZO_DATA}/generated")
 add_test(NAME vp2s-bozo-decomp-lifted COMMAND ${Python3_EXECUTABLE} "${VP2S_ROOT}/tools/vp2_decomp_lift.py"
   "${VP2S_BOZO_DATA}/generated" --decomp "${VP2S_DECOMP_GENERATED}"
   --list "${CMAKE_CURRENT_SOURCE_DIR}/decomp/block_readers.txt" --skip-ported

@@ -128,3 +128,9 @@ mod028 0x477c30
 mod028 0x479700
 mod028 0x47a5e0
 mod028 0x5051c0
+# The general record (block 1) in battles: a watch over all 181 sweep battles (encounter 0x2c drifted on it).
+mod028 0x4bfa80
+mod028 0x417a90
+mod028 0x4a2b60
+mod028 0x4ecc30
+mod028 0x503180

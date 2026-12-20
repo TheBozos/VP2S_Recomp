@@ -801,6 +801,20 @@ the wide check, as the map sweep is for the field. Poison ids stay out of hash c
 `VP2S_DECOMP_POISON_ID=1` ends with another in-place hash, while the plain run (and the move masks with and without
 record 49) match the off run (why is not yet known; the poison id run is for naming a stop only).
 
+Poison stops a run only when it is used as an address. A missed reader that takes a float from a moved record just
+computes with it: the battle sweep's battle 0x1600 stopped at the native particle check (an input past 1e8: 0xeeeeeeee
+read as a float), and with poison ids (0x8b8b8b8b, a tiny float) it ran on silently. The move mask named record 11, the
+render camera, which no battle had watched: the field's watches never ran a battle's readers of it. Every record a
+battle can reach is watched over all 181 battles before step 8 moves on. The render camera's watch found 10 battle readers. Two of them are the
+allocator (main 118230 / 118520, left in guest code as on the field). The port draws mod001 22f140 itself
+(native_particle_draws.cpp, through the moved records): lifting it took the port's draw site away. Two battle-effect
+overlays, mod037 and mod039, hold 5153e0 byte for byte, and no single word told one from the other. The lifter's guard
+now only has to tell such a group from every other module, and the routine is listed once.
+
+The battle sweep (`dsw/bsweep.sh`) then found 7 encounters whose in-place end differed from the off run, with no stop.
+The move mask named record 3, the general record, and a block-1 watch over all 181 battles found its battle readers
+(mod028 4bfa80, the pad configuration +14 / +16, and 417a90 with its direct callees). The sweep is then 181 of 181.
+
 ### The shop (2026-12-19)
 
 A shop is the object at mod003 0x48eee0 (class 168650, 0x168f0 bytes), 0 outside a shop: record 40, a direct anchor

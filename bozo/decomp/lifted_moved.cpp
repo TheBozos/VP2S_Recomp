@@ -33192,7 +33192,7 @@ constexpr vp2s::decomp::Site kSites_395970[]={
     {0x395a90,0x4a2e10,true},
     {0x395acc,0x505a10},
     {0x395b0c,0x36ba50},
-    {0x395b1c,0x4a2b60,true},
+    {0x395b1c,0x4a2b60},
 };
 }
 // mod028::fn_395970 (mod028 395970): lifted by tools/vp2_decomp_lift.py
@@ -33319,7 +33319,7 @@ VP2S_RESUMABLE(0x395970,"mod028::fn_395970",0x27bdffa0u,kSites_395970)
         fu[12] = lwu(u32(s2) + 0x1d4);
         fu[13] = 0;
         a0 = s1;
-        if(call.direct(0x4a2b60,0x395b1c))return;
+        if(call.guest(0x4a2b60,0x395b1c))return;
     L_395b1c:;
     }
 L_395b20:;
@@ -33337,7 +33337,7 @@ constexpr vp2s::decomp::Site kSites_395b40[]={
     {0x395b6c,0x100ab0},
     {0x395b80,0x4a3100},
     {0x395bb4,0x4a2e10,true},
-    {0x395bc4,0x4a2b60,true},
+    {0x395bc4,0x4a2b60},
     {0x395c10,0x4a2e10,true},
     {0x395c44,0x4a2e10,true},
     {0x395c7c,0},
@@ -33392,7 +33392,7 @@ L_395bb4:;
     fu[12] = lwu(u32(s1) + 0x1d4);
     fu[13] = 0;
     a0 = s0;
-    if(call.direct(0x4a2b60,0x395bc4))return;
+    if(call.guest(0x4a2b60,0x395bc4))return;
 L_395bc4:;
     v0 = 0x3fd40000;
     at = 0x370000;
@@ -48575,7 +48575,7 @@ constexpr vp2s::decomp::Site kSites_408f70[]={
     {0x40a210,0x4c89a0,true},
     {0x40a22c,0},
     {0x40a330,0x4fe920},
-    {0x40a350,0x4ecc30,true},
+    {0x40a350,0x4ecc30},
     {0x40a3b0,0},
     {0x40a430,0},
     {0x40a4cc,0x10c740},
@@ -49836,7 +49836,7 @@ L_40a230:;
         v0 = lw(0x36d880);   // the battle system
         a0 = lw(u32(v0) + 0x94);
         a1 = s2;
-        if(call.direct(0x4ecc30,0x40a350))return;
+        if(call.guest(0x4ecc30,0x40a350))return;
     }
 L_40a350:;
     if(s64(s4) > 0){
@@ -50197,7 +50197,7 @@ constexpr vp2s::decomp::Site kSites_40af60[]={
     {0x410fa0,0},
     {0x410fc8,0x3e3e00},
     {0x410fdc,0x3f4ff0,true},
-    {0x41101c,0x417a90,true},
+    {0x41101c,0x417a90},
     {0x411048,0},
     {0x4110e4,0x10c740},
     {0x411120,0},
@@ -56835,7 +56835,7 @@ L_40cc74:;
                     v0 = lw(0x36d880);   // the battle system
                     s0 = lw(u32(v0) + 0x8c);
                     a0 = s0;
-                    if(call.direct(0x417a90,0x41101c))return;
+                    if(call.guest(0x417a90,0x41101c))return;
                 L_41101c:;
                     t2 = lw(u32(s0) + 4);
                     a1 = sx32(u32(v0) + 1);
@@ -65562,7 +65562,7 @@ L_4ec5a8:;
 
 namespace {
 constexpr vp2s::decomp::Site kSites_503f90[]={
-    {0x503ff8,0x503180,true},
+    {0x503ff8,0x503180},
     {0x5040c0,0},
     {0x504150,0},
     {0x5041fc,0x10c740},
@@ -65606,7 +65606,7 @@ VP2S_RESUMABLE(0x503f90,"mod028::fn_503f90",0x27bdff90u,kSites_503f90)
         v1 = lw(u32(s0) + 0xdc);
         a0 = s0;
         if(s1 != v1){
-            if(call.direct(0x503180,0x503ff8))return;
+            if(call.guest(0x503180,0x503ff8))return;
         L_503ff8:;
             sw(u32(s0) + 0xdc, u32(s1));
         }

@@ -27482,7 +27482,7 @@ constexpr vp2s::decomp::Site kSites_3d71d0[]={
     {0x3d7da0,0x132e40},
     {0x3d7db0,0x132e40},
     {0x3d7dc0,0x132e40},
-    {0x3d7dc8,0x3d9990,true},
+    {0x3d7dc8,0x3d9990},
     {0x3d7dd8,0x132e40},
     {0x3d7e18,0},
     {0x3d7e38,0x2f8770},
@@ -28791,7 +28791,7 @@ L_3d7d10:;
             if(call.guest(0x132e40,0x3d7dc0))return;   // memset
         L_3d7dc0:;
             a0 = s5;
-            if(call.direct(0x3d9990,0x3d7dc8))return;
+            if(call.guest(0x3d9990,0x3d7dc8))return;
         L_3d7dc8:;
             a0 = sx32(u32(s5) + 0x754);
             a1 = 0;

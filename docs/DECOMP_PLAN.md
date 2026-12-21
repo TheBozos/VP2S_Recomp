@@ -927,8 +927,15 @@ the named ones. By class (b18, frame 63700):
 | 16e3c0 | 3 | 0xb00 | battle actors: unit +880 (party and enemies) | game state: records 101-124 |
 | 172b40 | 2 | 0xa40 | party actors: unit +87c | game state: records 101-124 |
 
-The actors are one link below the units, `[[[[0x36d880]+68]+e8]+slot]+880`. Next slice: a Heap record follows one
-link more for them (`tail`, `tailCls`), reading the unit's word from its native copy when the unit is moved.
+The actors are one link below the units, `[[[[0x36d880]+68]+e8]+slot]+880`: records 101-124, a Heap record one link
+longer (`tail`, `tailCls`), the unit's word read from its native copy when the unit is moved. A 181-battle watch
+(bw125) found 22 guest readers (mod001, mod003, mod018/019/023/028), lifted into battle_core; the port's readers
+(NativeModels::capture, the VU helpers in native_math, NativeScene::visibilitySphere) already go through moved::at or
+guestBytes. b18 takes 5 actors.
+
+A zero guard at the entry: mod028 498430 starts with a nop, so the lifter gave it guard (0, 0), which resident() reads as
+unguarded (main's routines), and it ran in the camp's module at that address (pages79 stopped on a write past 32 MB).
+guard_place never takes a 0 word now (here: +4, 0x460c0042). No other lifted routine had one.
 
 ### Smaller traces (2026-12-21)
 

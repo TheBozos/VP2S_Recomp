@@ -142,8 +142,12 @@ def guard_place(images, module, address, end):
     word = guard_word(images, module, address)
     others = [p.stem for p in images.glob('*.elf') if p.stem != module
               and image_word(images, p.stem, address) == word]
-    if not others:
+    # A 0 word at the entry (a leading nop: mod028 498430) cannot be the guard: (0, 0) reads as "unguarded" (main's
+    # routines), and mod028's routine ran in the camp's module there (pages79 wrote past the end of RAM).
+    if not others and word:
         return 0, word
+    if not word:
+        others = [p.stem for p in images.glob('*.elf') if p.stem != module]
     # The guard checks that one word alone: it must differ from every other module image there, not only from those
     # with the same entry word (mod008 48ef80's word at +4 is mod010's too, whose entry differs: mod010's map 1 ran
     # mod008's routine).

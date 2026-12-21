@@ -4697,7 +4697,7 @@ constexpr vp2s::decomp::Site kSites_3c9560[]={
     {0x3ca128,0},
     {0x3ca138,0},
     {0x3ca14c,0},
-    {0x3ca158,0x499c40,true},
+    {0x3ca158,0x499c40},
     {0x3ca16c,0},
     {0x3ca18c,0},
     {0x3ca1b4,0},
@@ -4706,7 +4706,7 @@ constexpr vp2s::decomp::Site kSites_3c9560[]={
     {0x3ca200,0},
     {0x3ca210,0},
     {0x3ca224,0},
-    {0x3ca230,0x499c40,true},
+    {0x3ca230,0x499c40},
     {0x3ca268,0},
     {0x3ca288,0},
     {0x3ca2ac,0},
@@ -5772,7 +5772,7 @@ L_3ca0d8:;
     L_3ca14c:;
         a0 = s2;
         a1 = 0;
-        if(call.direct(0x499c40,0x3ca158))return;
+        if(call.guest(0x499c40,0x3ca158))return;
     L_3ca158:;
         sw(u32(s2) + 0xa10, u32(s5));
         t9 = lw(u32(s2));
@@ -5833,7 +5833,7 @@ L_3ca1b8:;
     L_3ca224:;
         a0 = s0;
         a1 = 0;
-        if(call.direct(0x499c40,0x3ca230))return;
+        if(call.guest(0x499c40,0x3ca230))return;
     L_3ca230:;
         sw(u32(s0) + 0xa10, u32(s5));
         v0 = lbu(u32(s5) + 0x1007);

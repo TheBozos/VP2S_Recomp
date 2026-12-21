@@ -38,25 +38,13 @@ struct Record {
 // objects (+4 .. +7c but the sub-heaps +74 / +78): heap records (moved.cpp). The camp menu and its list (step 7), the
 // port's camp Cheats rows and Settings tabs (fixed, below the game's image), the shop (mod003 0x48eee0), the camp
 // pages (the camp object's +24..+44, each with its class). Step 8: the battle object and its 20 unit slots.
-constexpr unsigned kMax=125;
-inline Record g_records[kMax]={{"story"},{"block 4"},{"battle record"},{"general record"},{"roster"},{"file table"},
-                               {"field manager"},{"field map"},{"field camera"},
-                               {"field leader"},{"event interpreter"},{"render camera"},
-                               {"field object +4"},{"field object +c"},{"field object +10"},{"field object +1c"},{"field object +20"},{"field object +24"},{"field object +2c"},{"field object +30"},{"field object +34"},{"field object +38"},{"field object +3c"},
-                               {"field object +40"},{"field object +44"},{"field object +48"},{"field object +4c"},{"field object +50"},{"field object +58"},{"field object +5c"},{"field object +60"},{"field object +68"},{"field object +6c"},
-                               {"field object +70"},{"field object +7c"},
-                               {"map collision"},{"camp menu"},{"camp menu list"},{"camp cheats"},{"settings tabs"},{"shop"},
-                               {"items page"},{"equip page"},{"skills page"},{"attacks page"},{"party page"},{"status page"},{"settings page"},{"data page"},
-                               {"battle object"},
-                               {"party unit +34"},{"party unit +38"},{"party unit +3c"},{"party unit +40"},
-                               {"enemy unit +44"},{"enemy unit +48"},{"enemy unit +4c"},{"enemy unit +50"},{"enemy unit +54"},{"enemy unit +58"},{"enemy unit +5c"},{"enemy unit +60"},{"enemy unit +64"},{"enemy unit +68"},{"enemy unit +6c"},{"enemy unit +70"},{"enemy unit +74"},{"enemy unit +78"},{"enemy unit +7c"},{"enemy unit +80"},
-                               {"battle manager +50"},{"battle manager +54"},{"battle manager +64"},{"battle manager +a4"},{"battle manager +b0"},{"battle manager +e4"},{"battle manager +f0"},{"battle manager +104"},{"battle manager +108"},
-                               {"battle system +7c"},{"battle system +94"},{"battle system +98"},{"battle system +9c"},{"battle system +a0"},{"battle system +a4"},{"battle system +dc"},{"battle system +ec"},{"battle system +f0"},{"battle system +f8"},{"battle system +fc"},{"battle system +114"},
-                               {"battle manager +13c"},{"battle manager +140"},{"battle manager +148"},{"battle manager +150"},{"battle manager +158"},{"battle manager +15c"},{"battle manager +160"},{"battle manager +164"},{"battle manager +168"},{"battle manager +16c"},
-                               {"party actor +34 +87c"},{"party actor +34 +880"},{"party actor +38 +87c"},{"party actor +38 +880"},{"party actor +3c +87c"},{"party actor +3c +880"},{"party actor +40 +87c"},{"party actor +40 +880"},{"enemy actor +44"},{"enemy actor +48"},{"enemy actor +4c"},{"enemy actor +50"},{"enemy actor +54"},{"enemy actor +58"},{"enemy actor +5c"},{"enemy actor +60"},{"enemy actor +64"},{"enemy actor +68"},{"enemy actor +6c"},{"enemy actor +70"},{"enemy actor +74"},{"enemy actor +78"},{"enemy actor +7c"},{"enemy actor +80"}};
+// Capacity only: the records themselves (their count kMax, names, how each is found) are in moved.cpp, so adding one
+// rebuilds that file alone (this header is in every lifted file: a change here rebuilt all of them, ~35 minutes).
+constexpr unsigned kCap=1024;
+inline Record g_records[kCap];
 inline bool g_any=false;
 // The records out of RAM now (home set), refreshed whenever a home changes: at() scans these only.
-inline Record *g_active[kMax];
+inline Record *g_active[kCap];
 inline unsigned g_activeCount=0;
 
 // The native bytes behind guest [address, address + n), or nullptr when that range is in guest RAM. A range across a
@@ -79,7 +67,7 @@ inline uint32_t ramAddress(uint32_t address){
 // records only. The linear scan over every active record cost each lifted load and store ~60 compares in a battle (the
 // b18 bench 9.5 s with no record moved, 34.5 s with the 91). n: the records on the page; kPageMany: more than fit,
 // scan them all.
-struct PageSlot{uint8_t n;uint8_t k[7];};
+struct PageSlot{uint8_t n;uint16_t k[7];};
 inline constexpr uint8_t kPageMany=0xff;
 inline PageSlot g_pages[0x2000];
 // The page slot answering [a, a + n) (a RAM address), or nullptr when the range is not within one page of the 32 MB

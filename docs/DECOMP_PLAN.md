@@ -937,9 +937,22 @@ A zero guard at the entry: mod028 498430 starts with a nop, so the lifter gave i
 unguarded (main's routines), and it ran in the camp's module at that address (pages79 stopped on a write past 32 MB).
 guard_place never takes a 0 word now (here: +4, 0x460c0042). No other lifted routine had one.
 
-Next, the victory (bt6 f74000r + attack4, frame 77500): the battle interpreter 0x58c660 (class 15bee0) holds two
-0x70 objects of class 174910 at +c4c / +c50 (linked through +4 / +8), each with six 0x6f0 children of class 1748d0
-(their +11c points back). Not in the manager registry: anchors `58c660+c4c`, `58c660+c50`, then the children by class.
+The victory objects (records 125-140; bt6 f74000r + attack4, frame 77500): the battle interpreter (class 15bee0) is
+not an object of its own but the battle manager's +3b0, so its +c4c / +c50 are the manager's +ffc / +1000: two 0x70
+objects of class 174910 (linked through +4 / +8), each with an array of six pointers at +68 (a chunk of its own) to
+children of class 1748d0 (0x120-byte chunks, 0x6f0 apart; their +11c points back). They are there all through a battle, not only at the victory.
+Records: the two objects, the two arrays (`deep` +68 under class 174910, no class of their own), the twelve children
+(`tail` 0..14 in the array; a tail at +0 is written kAt0, since tail 0 means none). The 181-battle watch bw141 found
+16 guest readers (mod001, mod028), lifted into battle_core (main's file lookups 118230 / 118520 stay guest: port asset hooks); mod001 22f140's one
+read (+aff) is the port's particle draw, through guestBytes.
+
+The game moves these objects between the two pointers (the +1000 one goes to +ffc, +1000 then gets a new one). The pass
+took records in table order, so +ffc (record 125) took the object while +1000 (126) still held it: its copy was 126's
+poison, and mod001 2bf2e0's list walk read 0xfefefefe links (found only with the victory records alone in the move
+mask). A pass now lets every heap record go first and then takes, and never takes a home another record holds.
+
+moved.h holds only the capacity now (kCap 1024; the page index's record numbers 16-bit): the count and the names are in
+moved.cpp, so a new record rebuilds that one file in seconds, not every lifted file (~35 minutes).
 
 ### Smaller traces (2026-12-21)
 

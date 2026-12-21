@@ -24,6 +24,26 @@ namespace vp2s::decomp::moved {
 namespace {
 
 // Each record's block id in the game-data table (blockWithId) and its native storage.
+// The records (moved.h holds only the capacity): their names, in state order; new records go at the end.
+constexpr const char *kNames[]={"story","block 4","battle record","general record","roster","file table",
+                               "field manager","field map","field camera",
+                               "field leader","event interpreter","render camera",
+                               "field object +4","field object +c","field object +10","field object +1c","field object +20","field object +24","field object +2c","field object +30","field object +34","field object +38","field object +3c",
+                               "field object +40","field object +44","field object +48","field object +4c","field object +50","field object +58","field object +5c","field object +60","field object +68","field object +6c",
+                               "field object +70","field object +7c",
+                               "map collision","camp menu","camp menu list","camp cheats","settings tabs","shop",
+                               "items page","equip page","skills page","attacks page","party page","status page","settings page","data page",
+                               "battle object",
+                               "party unit +34","party unit +38","party unit +3c","party unit +40",
+                               "enemy unit +44","enemy unit +48","enemy unit +4c","enemy unit +50","enemy unit +54","enemy unit +58","enemy unit +5c","enemy unit +60","enemy unit +64","enemy unit +68","enemy unit +6c","enemy unit +70","enemy unit +74","enemy unit +78","enemy unit +7c","enemy unit +80",
+                               "battle manager +50","battle manager +54","battle manager +64","battle manager +a4","battle manager +b0","battle manager +e4","battle manager +f0","battle manager +104","battle manager +108",
+                               "battle system +7c","battle system +94","battle system +98","battle system +9c","battle system +a0","battle system +a4","battle system +dc","battle system +ec","battle system +f0","battle system +f8","battle system +fc","battle system +114",
+                               "battle manager +13c","battle manager +140","battle manager +148","battle manager +150","battle manager +158","battle manager +15c","battle manager +160","battle manager +164","battle manager +168","battle manager +16c",
+                               "party actor +34 +87c","party actor +34 +880","party actor +38 +87c","party actor +38 +880","party actor +3c +87c","party actor +3c +880","party actor +40 +87c","party actor +40 +880","enemy actor +44","enemy actor +48","enemy actor +4c","enemy actor +50","enemy actor +54","enemy actor +58","enemy actor +5c","enemy actor +60","enemy actor +64","enemy actor +68","enemy actor +6c","enemy actor +70","enemy actor +74","enemy actor +78","enemy actor +7c","enemy actor +80",
+                               "victory +ffc","victory +1000","victory +ffc list","victory +1000 list","victory +ffc child 0","victory +ffc child 1","victory +ffc child 2","victory +ffc child 3","victory +ffc child 4","victory +ffc child 5","victory +1000 child 0","victory +1000 child 1","victory +1000 child 2","victory +1000 child 3","victory +1000 child 4","victory +1000 child 5"};
+constexpr unsigned kMax=sizeof(kNames)/sizeof(kNames[0]);
+static_assert(kMax<=kCap,"moved.h kCap");
+const bool g_named=[]{for(unsigned i=0;i<kMax;++i)g_records[i].name=kNames[i];return true;}();
 constexpr uint32_t kIds[kMax]={kStoryBlock,4,5,1,kRosterBlock,0,0,0,0,0,0,0};
 // A record at a fixed address (no block id): its home and size. The file table is filled at boot by 11ec40 (decompiled:
 // it writes the native copy once taken) and patched by the language code (guestBytes).
@@ -54,6 +74,7 @@ constexpr Bound kBound[kMax]={{},{},{},{},{},{},{0x48dfa0,0x27bdfff0u,0x48e048},
 // have (the battle units: slots of the battle object). last = kAnyClass: the object's class varies (a unit's class is
 // its character's or enemy's), so only a word in the main image's class tables (0x100000..0x200000) is asked for.
 constexpr uint32_t kAnyClass=1;
+constexpr uint32_t kAt0=0x80000000u;   // a tail at +0 (tail 0 is none): the victory's child arrays
 // tail: one link more again, [object]+tail, with tailCls the class that object must have: the battle actors, which the
 // units (last kAnyClass) hold at +87c / +880.
 struct Heap{uint32_t anchorAt,field=0,then=0,cls=0,last=0,deep=0,mid=0,tail=0,tailCls=0;};
@@ -109,7 +130,16 @@ constexpr Heap kHeap[kMax]={{},{},{},{},{},{},{},{0x48e1d8},{0x48e1e4},{0x48e1e8
     {0x36d880,0x68,0xe8,0,kAnyClass,0x64,0x16f7a0,0x880,0x16e3c0},{0x36d880,0x68,0xe8,0,kAnyClass,0x68,0x16f7a0,0x880,0x16e3c0},
     {0x36d880,0x68,0xe8,0,kAnyClass,0x6c,0x16f7a0,0x880,0x16e3c0},{0x36d880,0x68,0xe8,0,kAnyClass,0x70,0x16f7a0,0x880,0x16e3c0},
     {0x36d880,0x68,0xe8,0,kAnyClass,0x74,0x16f7a0,0x880,0x16e3c0},{0x36d880,0x68,0xe8,0,kAnyClass,0x78,0x16f7a0,0x880,0x16e3c0},
-    {0x36d880,0x68,0xe8,0,kAnyClass,0x7c,0x16f7a0,0x880,0x16e3c0},{0x36d880,0x68,0xe8,0,kAnyClass,0x80,0x16f7a0,0x880,0x16e3c0}};
+    {0x36d880,0x68,0xe8,0,kAnyClass,0x7c,0x16f7a0,0x880,0x16e3c0},{0x36d880,0x68,0xe8,0,kAnyClass,0x80,0x16f7a0,0x880,0x16e3c0},
+    // The victory objects (records 125-140): the battle manager's +ffc / +1000 (class 174910, 0x70; the interpreter
+    // 15bee0 sits at the manager's +3b0, these are its +c4c / +c50), each with an array of six pointers at +68 (its own
+    // chunk) to children of class 1748d0 (0x6f0; their +11c points back).
+    {0x36d880,0x68,0xffc,0,0x174910},{0x36d880,0x68,0x1000,0,0x174910},
+    {0x36d880,0x68,0xffc,0,0,0x68,0x174910},{0x36d880,0x68,0x1000,0,0,0x68,0x174910},
+    {0x36d880,0x68,0xffc,0,0,0x68,0x174910,kAt0,0x1748d0},{0x36d880,0x68,0xffc,0,0,0x68,0x174910,0x4,0x1748d0},{0x36d880,0x68,0xffc,0,0,0x68,0x174910,0x8,0x1748d0},
+    {0x36d880,0x68,0xffc,0,0,0x68,0x174910,0xc,0x1748d0},{0x36d880,0x68,0xffc,0,0,0x68,0x174910,0x10,0x1748d0},{0x36d880,0x68,0xffc,0,0,0x68,0x174910,0x14,0x1748d0},
+    {0x36d880,0x68,0x1000,0,0,0x68,0x174910,kAt0,0x1748d0},{0x36d880,0x68,0x1000,0,0,0x68,0x174910,0x4,0x1748d0},{0x36d880,0x68,0x1000,0,0,0x68,0x174910,0x8,0x1748d0},
+    {0x36d880,0x68,0x1000,0,0,0x68,0x174910,0xc,0x1748d0},{0x36d880,0x68,0x1000,0,0,0x68,0x174910,0x10,0x1748d0},{0x36d880,0x68,0x1000,0,0,0x68,0x174910,0x14,0x1748d0}};
 uint32_t g_fixedSize=0;   // VP2S_DECOMP_FIXED_RANGE's size (a debug switch)
 std::vector<uint8_t> g_storage[kMax];
 bool g_on=false;
@@ -152,7 +182,7 @@ void refresh(){
             PageSlot &slot=g_pages[page];
             if(!slot.n)g_filled[g_filledCount++]=uint16_t(page);
             if(slot.n==kPageMany)continue;
-            if(slot.n<sizeof slot.k)slot.k[slot.n++]=uint8_t(k);else slot.n=kPageMany;
+            if(slot.n<sizeof slot.k/sizeof slot.k[0])slot.k[slot.n++]=uint16_t(k);else slot.n=kPageMany;
         }
     }
     g_any=g_activeCount!=0;
@@ -193,7 +223,7 @@ uint32_t heldPointer(Runtime *rt,unsigned i){
     if(h.last==kAnyClass){const uint32_t o=w&0x1fffffff;if(o<0x100000 || o>=0x2000000)return 0;
         const uint32_t cls=gameWord(rt,o);if(cls<0x100000 || cls>=0x200000 || (cls&3))return 0;}
     else if(h.last){const uint32_t o=w&0x1fffffff;if(o<0x100000 || o>=0x2000000 || gameWord(rt,o)!=h.last)return 0;}
-    if(h.tail){const uint32_t o=w&0x1fffffff;w=gameWord(rt,o+h.tail);
+    if(h.tail){const uint32_t o=w&0x1fffffff;if(o<0x100000 || o>=0x2000000)return 0;w=gameWord(rt,o+(h.tail&~kAt0));
         const uint32_t t=w&0x1fffffff;if(t<0x100000 || t>=0x2000000 || gameWord(rt,t)!=h.tailCls)return 0;}
     return w;
 }
@@ -414,6 +444,10 @@ void frame(Runtime *rt){
 void pass(Runtime *rt){
     g_passPending=false;
     for(int k=0;k<2;++k)g_owners[k]=g_records[6].home?ramAddress(gameWord(rt,0x48e244+4*k)):0;
+    // Every heap record let go first, then the takes: the game moves an object from one kept pointer to another (the
+    // victory objects: the +1000 one goes to +ffc), and the record of the new pointer, earlier in the table, took the
+    // home while the old record still held it, its bytes the old record's poison (2bf2e0 then read 0xfefefefe links).
+    for(unsigned i=0;i<kMax;++i)if(kHeap[i].anchorAt)gone(rt,i,true);
     for(unsigned i=0;i<kMax;++i){
         // A debug switch: only these records move (bit i = g_records[i], a hex number of any length).
         static const std::array<bool,kMax> mask=[]{std::array<bool,kMax> m;m.fill(true);
@@ -435,7 +469,8 @@ void pass(Runtime *rt){
         if(kHeap[i].anchorAt){   // a heap record: taken while the kept pointer holds it
             gone(rt,i,true);
             const uint32_t object=heapPointer(rt,i)&0x1fffffff;
-            if(!r.home && object>=0x100000 && object<0x2000000 && blockSize(rt,object)){
+            // Never a home another record holds (taken next pass, once that one lets it go).
+            if(!r.home && object>=0x100000 && object<0x2000000 && blockSize(rt,object) && !touches(object,blockSize(rt,object))){
                 take(rt,i,object);g_heapSize[i]=chunkWord(rt,object,r.size);traceHeap(rt,"take",i,object);
                 if(!g_heapSize[i]){r.home=0;refresh();}
             }

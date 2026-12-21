@@ -782,3 +782,20 @@ mod028 0x499920
 mod028 0x499960
 mod028 0x499c40
 mod028 0x507230
+# Readers of the victory objects (records 125-140, manager +ffc / +1000 and their children): the 181-battle watch bw141
+mod001 0x214210
+mod001 0x2143e0
+mod001 0x2ef860
+mod001 0x307740
+mod001 0x3077d0
+mod001 0x30a500
+mod001 0x30a8e0
+mod001 0x30aa20
+mod028 0x43cf30
+mod028 0x43d340
+mod028 0x48efd0
+mod028 0x48f0d0
+mod028 0x4c8490
+mod028 0x4cad00
+mod028 0x4cade0
+mod028 0x4cb150

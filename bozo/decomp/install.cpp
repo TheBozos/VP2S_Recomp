@@ -120,6 +120,20 @@ struct Record {
 };
 std::FILE *g_record=nullptr;
 uint64_t g_records=0;
+// The compact record (the default): the registers folded into one hash (k0/k1 left out, as the compare does), 56 bytes
+// instead of 720; a trace of a scene was 5-14 GB. VP2S_DECOMP_RECORD_FULL=1 writes the whole register file, to see which
+// register differs. A compact file starts with kCompactMagic.
+struct Compact {uint32_t kind,pc,target,routine;uint64_t index,cycles,checkpoints,memory,registers;};
+constexpr char kCompactMagic[8]={'V','P','2','D','T','R','C','2'};
+bool g_full=false;
+uint64_t registerHash(const Record &r){
+    uint64_t h=0xcbf29ce484222325ull;
+    auto mix=[&h](uint64_t v){h^=v;h*=0x100000001b3ull;h^=h>>29;};
+    for(int i=0;i<64;++i)if(i/2!=26 && i/2!=27)mix(r.gpr[i]);
+    for(int i=0;i<32;++i)mix(r.fpr[i]);
+    mix(r.fcr31);mix(r.hi);mix(r.lo);mix(r.hi1);mix(r.lo1);
+    return h;
+}
 // Four independent FNV lanes over 32-byte strides (one dependency chain was the trace check's cost: ~10 ms a hash),
 // folded at the end. The sampled records: the first 256, then every 512th (registers are compared at every record).
 uint64_t memoryHash(const uint8_t *ram){
@@ -144,7 +158,9 @@ void record(uint32_t kind,const Bound &b,const R5900Context *ctx,uint8_t *ram,ui
     for(int i=0;i<32;++i){r.gpr[2*i]=ctx->r[i].ud[0];r.gpr[2*i+1]=ctx->r[i].ud[1];}
     std::memcpy(r.fpr,ctx->fu,sizeof r.fpr);
     r.fcr31=ctx->fcr31;r.hi=ctx->hi;r.lo=ctx->lo;r.hi1=ctx->hi1;r.lo1=ctx->lo1;
-    std::fwrite(&r,sizeof r,1,g_record);
+    if(g_full){std::fwrite(&r,sizeof r,1,g_record);return;}
+    const Compact c{r.kind,r.pc,r.target,r.routine,r.index,r.cycles,r.checkpoints,r.memory,registerHash(r)};
+    std::fwrite(&c,sizeof c,1,g_record);
 }
 // A tap on a resumable routine's callee: records the call when it comes from one of the routine's sites, then runs
 // what a call to the target runs (the override the tap replaced, or the recompiled function).
@@ -465,6 +481,8 @@ void install(Runtime &rt){
     if(const char *path=VP2S_ENV("VP2S_DECOMP_RECORD")){
         g_record=std::fopen(path,"wb");
         if(!g_record){std::fprintf(stderr,"[vp2s:decomp] cannot write %s\n",path);std::fflush(stderr);std::abort();}
+        g_full=VP2S_ENV("VP2S_DECOMP_RECORD_FULL")!=nullptr;
+        if(!g_full)std::fwrite(kCompactMagic,1,sizeof kCompactMagic,g_record);
         // Taps on the resumable routines' callees with code of their own (a library stub is left alone).
         for(const Bound &b:g_bound)for(size_t k=0;k<b.routine->siteCount;++k){
             const uint32_t target=b.routine->sites[k].target;

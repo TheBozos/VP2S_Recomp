@@ -38,7 +38,7 @@ struct Record {
 // objects (+4 .. +7c but the sub-heaps +74 / +78): heap records (moved.cpp). The camp menu and its list (step 7), the
 // port's camp Cheats rows and Settings tabs (fixed, below the game's image), the shop (mod003 0x48eee0), the camp
 // pages (the camp object's +24..+44, each with its class). Step 8: the battle object and its 20 unit slots.
-constexpr unsigned kMax=91;
+constexpr unsigned kMax=101;
 inline Record g_records[kMax]={{"story"},{"block 4"},{"battle record"},{"general record"},{"roster"},{"file table"},
                                {"field manager"},{"field map"},{"field camera"},
                                {"field leader"},{"event interpreter"},{"render camera"},
@@ -51,7 +51,8 @@ inline Record g_records[kMax]={{"story"},{"block 4"},{"battle record"},{"general
                                {"party unit +34"},{"party unit +38"},{"party unit +3c"},{"party unit +40"},
                                {"enemy unit +44"},{"enemy unit +48"},{"enemy unit +4c"},{"enemy unit +50"},{"enemy unit +54"},{"enemy unit +58"},{"enemy unit +5c"},{"enemy unit +60"},{"enemy unit +64"},{"enemy unit +68"},{"enemy unit +6c"},{"enemy unit +70"},{"enemy unit +74"},{"enemy unit +78"},{"enemy unit +7c"},{"enemy unit +80"},
                                {"battle manager +50"},{"battle manager +54"},{"battle manager +64"},{"battle manager +a4"},{"battle manager +b0"},{"battle manager +e4"},{"battle manager +f0"},{"battle manager +104"},{"battle manager +108"},
-                               {"battle system +7c"},{"battle system +94"},{"battle system +98"},{"battle system +9c"},{"battle system +a0"},{"battle system +a4"},{"battle system +dc"},{"battle system +ec"},{"battle system +f0"},{"battle system +f8"},{"battle system +fc"},{"battle system +114"}};
+                               {"battle system +7c"},{"battle system +94"},{"battle system +98"},{"battle system +9c"},{"battle system +a0"},{"battle system +a4"},{"battle system +dc"},{"battle system +ec"},{"battle system +f0"},{"battle system +f8"},{"battle system +fc"},{"battle system +114"},
+                               {"battle manager +13c"},{"battle manager +140"},{"battle manager +148"},{"battle manager +150"},{"battle manager +158"},{"battle manager +15c"},{"battle manager +160"},{"battle manager +164"},{"battle manager +168"},{"battle manager +16c"}};
 inline bool g_any=false;
 // The records out of RAM now (home set), refreshed whenever a home changes: at() scans these only.
 inline Record *g_active[kMax];

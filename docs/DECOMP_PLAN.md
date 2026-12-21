@@ -908,6 +908,37 @@ The trace tests now get 2400 s from CTest and 1800 s per run. Under load the two
 than 900 s, and a killed test left about 20 GB of traces. They now delete leftover trace folders over two hours
 old when they start.
 
+### The battle manager's next ten (records 91-100)
+
+The manager's +13c, +140, +160 (class 152060: 0xf0, 0xf0, 0x20), +148 (16f160, 0x440), +150 (16f1c0, 0x450), +158 and
++15c (16ef10, 0x170), +164 (175340), +168 (175360) and +16c (175530) hold the same classes in b18, b2f and e89. One
+181-battle watch (anchors `36d880+68+f=class`) found 69 reading places: 22 still recompiled (mod028, three mod027,
+three mod030, one each in mod001 and mod003), lifted. The port's readers (segment collision, the UI texts, the
+battle sprites, the battle camera) read through `moved::at` already.
+
+From +640 on, the manager keeps a registry of every battle object: over 100 objects of class 154f90 (0x210 each), plus
+the named ones. By class (b18, frame 63700):
+
+| Class | Count | Size | What | Where it goes |
+|---|---|---|---|---|
+| 154f90 | 399 | - | render nodes (methods mod001 1e8xxx; GS packet words, colours) | presentation: with the renderer (step 10) |
+| 16e500, 16f4c0 | 115, 8 | 0x860, 0x890 | models (their draw method is 239fd0) | presentation |
+| 1526f0, 152780, 1528b0 | 17, 12, 5 | 0x230..0x270 | effect particles (render-node methods) | presentation |
+| 16e3c0 | 3 | 0xb00 | battle actors: unit +880 (party and enemies) | game state: records 101-124 |
+| 172b40 | 2 | 0xa40 | party actors: unit +87c | game state: records 101-124 |
+
+The actors are one link below the units, `[[[[0x36d880]+68]+e8]+slot]+880`. Next slice: a Heap record follows one
+link more for them (`tail`, `tailCls`), reading the unit's word from its native copy when the unit is moved.
+
+### Smaller traces (2026-12-21)
+
+A trace record held the whole register file (720 bytes); a scene writes 3-20 million, so a trace was 5-14 GB, two per
+scene, and the compare read each file whole into RAM (the PC swapped with several running). Records are now compact by
+default: 56 bytes, the registers folded into one hash (k0/k1 left out, as the compare does), the file opened by the
+magic `VP2DTRC2`. `VP2S_DECOMP_RECORD_FULL=1` writes the full records again, to see which register differs once a
+compact compare has found the record. The compare streams 4 MB chunks. trace-talk: 1390 s to 202 s; all 13 trace
+scenes in about 15 minutes.
+
 ### The shop (2026-12-19)
 
 A shop is the object at mod003 0x48eee0 (class 168650, 0x168f0 bytes), 0 outside a shop: record 40, a direct anchor

@@ -937,6 +937,10 @@ A zero guard at the entry: mod028 498430 starts with a nop, so the lifter gave i
 unguarded (main's routines), and it ran in the camp's module at that address (pages79 stopped on a write past 32 MB).
 guard_place never takes a 0 word now (here: +4, 0x460c0042). No other lifted routine had one.
 
+Next, the victory (bt6 f74000r + attack4, frame 77500): the battle interpreter 0x58c660 (class 15bee0) holds two
+0x70 objects of class 174910 at +c4c / +c50 (linked through +4 / +8), each with six 0x6f0 children of class 1748d0
+(their +11c points back). Not in the manager registry: anchors `58c660+c4c`, `58c660+c50`, then the children by class.
+
 ### Smaller traces (2026-12-21)
 
 A trace record held the whole register file (720 bytes); a scene writes 3-20 million, so a trace was 5-14 GB, two per

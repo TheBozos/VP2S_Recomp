@@ -40,7 +40,8 @@ constexpr const char *kNames[]={"story","block 4","battle record","general recor
                                "battle system +7c","battle system +94","battle system +98","battle system +9c","battle system +a0","battle system +a4","battle system +dc","battle system +ec","battle system +f0","battle system +f8","battle system +fc","battle system +114",
                                "battle manager +13c","battle manager +140","battle manager +148","battle manager +150","battle manager +158","battle manager +15c","battle manager +160","battle manager +164","battle manager +168","battle manager +16c",
                                "party actor +34 +87c","party actor +34 +880","party actor +38 +87c","party actor +38 +880","party actor +3c +87c","party actor +3c +880","party actor +40 +87c","party actor +40 +880","enemy actor +44","enemy actor +48","enemy actor +4c","enemy actor +50","enemy actor +54","enemy actor +58","enemy actor +5c","enemy actor +60","enemy actor +64","enemy actor +68","enemy actor +6c","enemy actor +70","enemy actor +74","enemy actor +78","enemy actor +7c","enemy actor +80",
-                               "victory +ffc","victory +1000","victory +ffc list","victory +1000 list","victory +ffc child 0","victory +ffc child 1","victory +ffc child 2","victory +ffc child 3","victory +ffc child 4","victory +ffc child 5","victory +1000 child 0","victory +1000 child 1","victory +1000 child 2","victory +1000 child 3","victory +1000 child 4","victory +1000 child 5"};
+                               "victory +ffc","victory +1000","victory +ffc list","victory +1000 list","victory +ffc child 0","victory +ffc child 1","victory +ffc child 2","victory +ffc child 3","victory +ffc child 4","victory +ffc child 5","victory +1000 child 0","victory +1000 child 1","victory +1000 child 2","victory +1000 child 3","victory +1000 child 4","victory +1000 child 5",
+                               "battle +94 +4","battle +9c +8","battle +9c +f0","battle +9c +f4","battle +a0 +8","battle +a0 +1b4","battle +a0 +1b8","battle +a0 +204","battle +a0 +208","battle +a0 +254","battle +a0 +258","battle +a0 +2a4","battle +a0 +2a8","battle +a0 +2f4","battle +a0 +2f8","battle +a0 +344","battle +a0 +348","battle +ec +8","battle +f0 +190","battle +f8 +4","battle +f8 +350","battle +114 +4","battle +114 +8","battle +7c +8 +44","battle +94 +4 +4","battle +94 +10 +4","battle +94 +10 +8","battle +94 +10 +2e0","battle +94 +10 +300","battle +ec +8 +8","battle +f0 +8 +5b8","battle +7c +8 +40 +4","battle +7c +8 +40 +8e0","battle +7c +10 +8 +ec","battle +7c +10 +8 +f0","battle +94 +10 +4 +e4","battle +94 +10 +8 +8","battle +f8 +4 +480 +48","battle +f8 +4 +480 +a34","battle +f8 +4 +480 +c40","battle +f8 +4 +480 +c70","battle +f8 +4 +480 +cd0","battle +f8 +4 +484 +48","battle +f8 +4 +484 +a34","battle +f8 +4 +484 +c44"};
 constexpr unsigned kMax=sizeof(kNames)/sizeof(kNames[0]);
 static_assert(kMax<=kCap,"moved.h kCap");
 const bool g_named=[]{for(unsigned i=0;i<kMax;++i)g_records[i].name=kNames[i];return true;}();
@@ -139,7 +140,32 @@ constexpr Heap kHeap[kMax]={{},{},{},{},{},{},{},{0x48e1d8},{0x48e1e4},{0x48e1e8
     {0x36d880,0x68,0xffc,0,0,0x68,0x174910,kAt0,0x1748d0},{0x36d880,0x68,0xffc,0,0,0x68,0x174910,0x4,0x1748d0},{0x36d880,0x68,0xffc,0,0,0x68,0x174910,0x8,0x1748d0},
     {0x36d880,0x68,0xffc,0,0,0x68,0x174910,0xc,0x1748d0},{0x36d880,0x68,0xffc,0,0,0x68,0x174910,0x10,0x1748d0},{0x36d880,0x68,0xffc,0,0,0x68,0x174910,0x14,0x1748d0},
     {0x36d880,0x68,0x1000,0,0,0x68,0x174910,kAt0,0x1748d0},{0x36d880,0x68,0x1000,0,0,0x68,0x174910,0x4,0x1748d0},{0x36d880,0x68,0x1000,0,0,0x68,0x174910,0x8,0x1748d0},
-    {0x36d880,0x68,0x1000,0,0,0x68,0x174910,0xc,0x1748d0},{0x36d880,0x68,0x1000,0,0,0x68,0x174910,0x10,0x1748d0},{0x36d880,0x68,0x1000,0,0,0x68,0x174910,0x14,0x1748d0}};
+    {0x36d880,0x68,0x1000,0,0,0x68,0x174910,0xc,0x1748d0},{0x36d880,0x68,0x1000,0,0,0x68,0x174910,0x10,0x1748d0},{0x36d880,0x68,0x1000,0,0,0x68,0x174910,0x14,0x1748d0},
+    // The rest of the battle (records 141-185): every object 4 links or fewer from the battle system ([0x36d880]) that
+    // leads to the same class in b18, b2f, e89 and the victory (bt6 77500), presentation classes left out (scan/gen.py); left out too: the
+    // interpreters' +2dc / +308 objects (inside the render camera block a native reads whole) and the battle UI text
+    // (+a0 +d4 +b4 and its +8, class 15a8f0 text the port's native UI text reads at its guest home), and the battle's 3D scene (+94 +10, class 152060, 0xfb90 bytes: the renderer's
+    // completion side clears its layer busy flags +40dc.. at the guest home, so mod001 221030's wait never ends), its other scene (+7c +10, the same class: mod001 2bef20 reads a pointer from it) and the
+    // other scene object (+f0 +8, class 175800, the same layer fields; read by main 112150 and NativeModels::capture):
+    // scenes move with the renderer (step 10).
+    {0x36d880,0x94,0x4,0,0x1751c0},
+    {0x36d880,0x9c,0x8,0,0x16ebd0},{0x36d880,0x9c,0xf0,0,0x15a660},{0x36d880,0x9c,0xf4,0,0x15a450},
+    {0x36d880,0xa0,0x8,0,0x16ea80},{0x36d880,0xa0,0x1b4,0,0x15a450},{0x36d880,0xa0,0x1b8,0,0x15ac60},
+    {0x36d880,0xa0,0x204,0,0x15a450},{0x36d880,0xa0,0x208,0,0x15ac60},{0x36d880,0xa0,0x254,0,0x15a450},
+    {0x36d880,0xa0,0x258,0,0x15ac60},{0x36d880,0xa0,0x2a4,0,0x15a450},{0x36d880,0xa0,0x2a8,0,0x15ac60},
+    {0x36d880,0xa0,0x2f4,0,0x15a450},{0x36d880,0xa0,0x2f8,0,0x15ac60},{0x36d880,0xa0,0x344,0,0x15a450},
+    {0x36d880,0xa0,0x348,0,0x15ac60},{0x36d880,0xec,0x8,0,0x16eed0},
+    {0x36d880,0xf0,0x190,0,0x15a450},{0x36d880,0xf8,0x4,0,0x16efb0},{0x36d880,0xf8,0x350,0,0x15a450},
+    {0x36d880,0x114,0x4,0,0x174fb0},{0x36d880,0x114,0x8,0,0x16ee30},{0x36d880,0x7c,0x8,0,0x1545f0,0x44,0x16e150},
+    {0x36d880,0x94,0x4,0,0x175450,0x4,0x1751c0},{0x36d880,0x94,0x10,0,0x15a93c,0x4,0x152060},{0x36d880,0x94,0x10,0,0x1529f0,0x8,0x152060},
+    {0x36d880,0x94,0x10,0,0x15bee0,0x2e0,0x152060},
+    {0x36d880,0x94,0x10,0,0x15bee0,0x300,0x152060},
+    {0x36d880,0xec,0x8,0,0x16f140,0x8,0x16eed0},{0x36d880,0xf0,0x8,0,0x154690,0x5b8,0x175800},{0x36d880,0x7c,0x8,0,0,0x40,0x16e150,0x4,0x152060},
+    {0x36d880,0x7c,0x8,0,0,0x40,0x16e150,0x8e0,0x153140},{0x36d880,0x7c,0x10,0,0,0x8,0x152060,0xec,0x175b40},{0x36d880,0x7c,0x10,0,0,0x8,0x152060,0xf0,0x175b40},
+    {0x36d880,0x94,0x10,0,0,0x4,0x152060,0xe4,0x152060},{0x36d880,0x94,0x10,0,0,0x8,0x152060,0x8,0x16f680},
+    {0x36d880,0xf8,0x4,0,0,0x480,0x16efb0,0x48,0x16f060},{0x36d880,0xf8,0x4,0,0,0x480,0x16efb0,0xa34,0x175500},
+    {0x36d880,0xf8,0x4,0,0,0x480,0x16efb0,0xc40,0x16f310},{0x36d880,0xf8,0x4,0,0,0x480,0x16efb0,0xc70,0x16f310},{0x36d880,0xf8,0x4,0,0,0x480,0x16efb0,0xcd0,0x16f310},
+    {0x36d880,0xf8,0x4,0,0,0x484,0x16efb0,0x48,0x16f060},{0x36d880,0xf8,0x4,0,0,0x484,0x16efb0,0xa34,0x175500},{0x36d880,0xf8,0x4,0,0,0x484,0x16efb0,0xc44,0x16f310}};
 uint32_t g_fixedSize=0;   // VP2S_DECOMP_FIXED_RANGE's size (a debug switch)
 std::vector<uint8_t> g_storage[kMax];
 bool g_on=false;

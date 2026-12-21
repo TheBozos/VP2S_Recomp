@@ -95,6 +95,8 @@ def main():
             print(f'MISMATCH at {describe(x)}')
             for d in diffs[:24]:
                 print('  ' + d)
+            if x.get('gpr'):   # a full record: where the routine was called from
+                print('  ' + ' '.join(f'{n} {x["gpr"][2 * i] & 0xffffffff:x}' for n, i in (('ra', 31), ('sp', 29), ('t9', 25), ('a0', 4), ('v0', 2))))
             return 1
         count += 1
         hashed += x['memory'] != 0

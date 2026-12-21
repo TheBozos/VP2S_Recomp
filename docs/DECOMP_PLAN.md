@@ -954,6 +954,30 @@ mask). A pass now lets every heap record go first and then takes, and never take
 moved.h holds only the capacity now (kCap 1024; the page index's record numbers 16-bit): the count and the names are in
 moved.cpp, so a new record rebuilds that one file in seconds, not every lifted file (~35 minutes).
 
+### The rest of the battle (records 141-185, 2026-12-21)
+
+scan/gen.py walked 4 links from the battle system ([0x36d880]) in four dumps (b18, b2f, e89, the victory) and kept
+every object whose path gives the same class in all four, presentation classes left out: 54 candidates. One access
+watch over all 54 cost ~20 minutes a battle (181 battles: over a day), so the readers were found another way:
+
+- one poison-id run per record, that record alone moved, 4 at a time (scratch tmp/batchpoison.sh): every record's
+  first reader in one round, one relift per round instead of one per reader (3 rounds: 7 readers);
+- the poison ids only catch a pointer read: a float or a flag read from the poisoned home gives no stop. So the bench
+  ran too (hashes and the native battle polygons' range check), bisected by move masks (one record per run), and
+  each record found that way got a watch over one or two battles (a few minutes): 1751c0 (+94 +4 +4), 15ac60 (+a0
+  +1b8 ...), 16efb0 (+f8 +4, the battle sprite list: 13 mod028 readers), 16ebd0 (+9c +8), the +114 objects and the
+  sprite list's +480 / +484 children;
+- the sweep (every battle of the disc, 1500 frames each) then stopped in 63 of 181 battles, for effects no bench
+  scene has. `tmp/maskrun.sh` bisected one battle per kind of stop, 4 runs a round, and the watch did the rest.
+
+Left out (9), all of them scenes, or blocks a native reads whole at the guest home:
+
+- the interpreters' +2dc / +2f8 / +308 objects and +2f8's +264: inside the render camera block;
+- the battle UI text +a0 +d4 +b4 and its +8: the port's native UI text reads it at its guest home;
+- the scene objects +94 +10 and +7c +10 (class 152060) and +f0 +8 (class 175800). The renderer's completion side
+  clears their layer busy flags (+40dc ..) at the guest home, so mod001 221030's wait never ends (b18 hung), and
+  NativeModels::capture reads them whole. Scenes move with the renderer (step 10).
+
 ### Smaller traces (2026-12-21)
 
 A trace record held the whole register file (720 bytes); a scene writes 3-20 million, so a trace was 5-14 GB, two per

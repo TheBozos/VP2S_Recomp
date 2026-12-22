@@ -1,6 +1,7 @@
 // Binding the decompiled routines, and the differential check (bozo/decomp/routine.h). Dark Cloud's harness
 // (DC_Recomp decomp/core/install.cpp), with the original found at each call (overlays come and go) and a routine's
 // guard word deciding whether its module is the one resident.
+#include "decomp/clean.h"
 #include "decomp/port_wraps.h"
 #include "decomp/routine.h"
 
@@ -41,6 +42,11 @@ void linkLiftedModules();   // <VP2S_DECOMP_GENERATED>/lifted/links.cpp (tools/v
 #else
 void linkLiftedModules(){}
 #endif
+#ifdef VP2S_DECOMP_CLEAN
+void linkCleanRoutines();   // <VP2S_DECOMP_GENERATED>/clean/links.cpp (tools/vp2_decomp_clean.py)
+#else
+void linkCleanRoutines(){}
+#endif
 
 namespace {
 Routine *g_routines=nullptr;
@@ -57,6 +63,7 @@ struct Bound {
     Routine *routine;
     uint64_t calls=0,checked=0,skipped=0,failed=0,elsewhere=0,resumed=0;
     bool skip=false,trace=false;
+    const CleanRoutine *clean=nullptr;   // the draft written as plain C++ (clean.h), run in its place
 };
 std::vector<Bound> g_bound;   // sorted by address
 std::vector<std::pair<uint32_t,size_t>> g_sites;   // a resumable routine's sites (Site::pc) -> g_bound index, sorted
@@ -100,6 +107,20 @@ RecompiledFunction original(Runtime *rt,uint32_t address){
 // The return, unless the routine left (a stop at a checkpoint, guest code it called going on elsewhere): ctx->pc then
 // says where the thread goes on.
 void finish(const Call &call){if(!call.left && !call.ctx->leaving)call.ctx->pc=call.ctx->r[31].uw[0];}
+// The routine's C++: the cleaned one when there is one, else the draft.
+// A cleaned routine takes no EE time and is never stopped inside. VP2S_DECOMP_SCRUB=1 makes a run comparable: what a
+// caller may not read is set to fixed values after each; with VP2S_DECOMP_DRAFTS=1 too, the drafts run in their place,
+// timed and scrubbed the same: the reference of the first run.
+bool g_drafts=false;
+void runBody(const Bound &b,const Call &call){
+    static const bool alike=VP2S_ENV("VP2S_DECOMP_SCRUB")!=nullptr;   // (=0: the drafts untimed, nothing scrubbed)
+    if(!b.clean || (g_drafts && !alike)){b.routine->body(call);return;}
+    if(g_drafts){
+        R5900Context &c=*call.ctx;const uint64_t cycles=c.cycles,checkpoints=c.checkpoints,limit=c.cycleLimit;
+        c.cycleLimit=~0ull;b.routine->body(call);c.cycles=cycles;c.checkpoints=checkpoints;c.cycleLimit=limit;
+    }else b.clean->run(call);
+    if(scrubbing())scrub(*b.clean,call);
+}
 // The recompiled original run from `pc`: its entry, or one of its labels (a resumable routine's site).
 // Another module's code at the address (an overlay not the routine's): its function there, or its label.
 void runOriginalAt(uint8_t *ram,R5900Context *ctx,Runtime *rt,uint32_t address,uint32_t pc){
@@ -254,14 +275,14 @@ bool jumpsAway(uint32_t address){
     return address==0x145870;
 }
 void check(Bound &b,uint8_t *ram,R5900Context *ctx,Runtime *rt){
-    if(uncheckable(b.routine->address)){const Call call{ram,ctx,rt};b.routine->body(call);finish(call);++b.skipped;return;}
+    if(uncheckable(b.routine->address)){const Call call{ram,ctx,rt};runBody(b,call);finish(call);++b.skipped;return;}
     if(!g_before){g_before.reset(new uint8_t[kFlatSize]);g_decompiled.reset(new uint8_t[kFlatSize]);}
     const uint32_t sp=ctx->r[29].uw[0];
     std::memcpy(g_before.get(),ram,kFlatSize);
     auto before=std::make_unique<R5900Context>(*ctx);
     const uint32_t status=rt->cop0Status;   // outside the context: ei / di (main 1412f0 returns what it was)
 
-    ++g_checking;{const Call call{ram,ctx,rt};b.routine->body(call);finish(call);}--g_checking;
+    ++g_checking;{const Call call{ram,ctx,rt};runBody(b,call);finish(call);}--g_checking;
     std::memcpy(g_decompiled.get(),ram,kFlatSize);
     auto decompiled=std::make_unique<R5900Context>(*ctx);
     const uint32_t decompiledStatus=rt->cop0Status;
@@ -311,7 +332,7 @@ void entry(uint8_t *ram,R5900Context *ctx,Runtime *rt){
         atSite?++b->resumed:++b->calls;
         record(atSite?2:1,*b,ctx,ram,pc,0);
         if(g_mode==Mode::off || b->skip)runOriginalAt(ram,ctx,rt,b->routine->address,pc);
-        else{Call call{ram,ctx,rt};call.resumedAt=pc;b->routine->body(call);finish(call);}
+        else{Call call{ram,ctx,rt};call.resumedAt=pc;runBody(*b,call);finish(call);}
         record(3,*b,ctx,ram,ctx->pc,0);
         return;
     }
@@ -324,13 +345,13 @@ void entry(uint8_t *ram,R5900Context *ctx,Runtime *rt){
         static const bool poison=VP2S_ENV("VP2S_DECOMP_POISON_CHECK")!=nullptr;
         static bool reported=false;
         const char *before=poison && !reported?moved::firstWritten(rt):nullptr;
-        {const Call call{ram,ctx,rt};b->routine->body(call);finish(call);}
+        {const Call call{ram,ctx,rt};runBody(*b,call);finish(call);}
         if(poison && !reported && !before)if(const char *name=moved::firstWritten(rt)){
             reported=true;std::fprintf(stderr,"[vp2s:decomp] poison check: %s's home written during %s (0x%06x, ra 0x%08x)\n",
                 name,b->routine->symbol,b->routine->address,ctx->r[31].uw[0]);}
         return;
     }
-    if(jumpsAway(b->routine->address)){++b->skipped;const Call call{ram,ctx,rt};b->routine->body(call);finish(call);return;}
+    if(jumpsAway(b->routine->address)){++b->skipped;const Call call{ram,ctx,rt};runBody(*b,call);finish(call);return;}
     // Check mode: no stop inside a bound routine (its checkpoints charge, the stop waits for the caller's next one), so
     // both sides of a comparison run to their return. A check run's timing is therefore its own, not the reference's.
     const uint64_t limit=ctx->cycleLimit;ctx->cycleLimit=~0ull;
@@ -340,7 +361,7 @@ void entry(uint8_t *ram,R5900Context *ctx,Runtime *rt){
         // Inside a sampled check's decompiled side: compared as part of its caller (counted as skipped, not as
         // never checked: routines whose callers are all decompiled are only ever called nested).
         if(g_checking)++b->skipped;
-        const Call call{ram,ctx,rt};b->routine->body(call);finish(call);}
+        const Call call{ram,ctx,rt};runBody(*b,call);finish(call);}
     ctx->cycleLimit=limit;
 }
 
@@ -423,7 +444,7 @@ bool runDirect(uint8_t *ram,R5900Context *ctx,Runtime *rt,uint32_t target){
     // The context's pc is the callee's entry while it runs, as the generated function sets it first thing: the port's
     // native sites check it (the three-sine sites in mod001 2150f0 want 0x2150f0; a lifted caller left its own site).
     ctx->pc=target;
-    Call call{ram,ctx,rt};call.resumedAt=target;b->routine->body(call);finish(call);
+    Call call{ram,ctx,rt};call.resumedAt=target;runBody(*b,call);finish(call);
     return true;
 }
 
@@ -438,7 +459,7 @@ bool isDecompiled(uint32_t address){
 }
 
 void install(Runtime &rt){
-    linkFrameRoutines();linkGameDataRoutines();linkBattleRoutines();linkFieldRoutines();linkStoryRoutines();linkBattleBlockRoutines();linkLeaderRoutines();linkGeneralRoutines();linkLiftedReaders();linkLiftedStory();linkLiftedMoved();linkLiftedEvents();linkLiftedField();linkLiftedBattleCore();linkLiftedBattleEnemies();linkLiftedModules();linkCensusProbes();
+    linkFrameRoutines();linkGameDataRoutines();linkBattleRoutines();linkFieldRoutines();linkStoryRoutines();linkBattleBlockRoutines();linkLeaderRoutines();linkGeneralRoutines();linkLiftedReaders();linkLiftedStory();linkLiftedMoved();linkLiftedEvents();linkLiftedField();linkLiftedBattleCore();linkLiftedBattleEnemies();linkLiftedModules();linkCleanRoutines();linkCensusProbes();
     if(!g_bound.empty())return;   // once
     if(const char *env=VP2S_ENV("VP2S_DECOMP")){const std::string v=env;
         g_mode=v=="off" || v=="0"?Mode::off:v=="check"?Mode::check:Mode::on;}
@@ -451,6 +472,10 @@ void install(Runtime &rt){
         for(uint32_t a=lo;a<=hi;a+=4)if(rt.functions.override(a))
             std::fprintf(stderr,"[vp2s:decomp] port override 0x%06x%s\n",a,wrappedByPort(a)?" (wrapped)":"");
     }
+    if(VP2S_ENV("VP2S_DECOMP_PROVE"))prove(g_routines);
+    // A comparison with the original, register by register, is the drafts': a cleaned routine keeps no dead register.
+    g_drafts=VP2S_ENV("VP2S_DECOMP_DRAFTS")!=nullptr || g_mode==Mode::check
+        || (VP2S_ENV("VP2S_DECOMP_RECORD")!=nullptr && !scrubbing());
     unsigned conflicts=0;
     for(Routine *r=g_routines;r;r=r->next){
         // Census probes (census_probes.cpp): only in a census run, and never over a routine of their address.
@@ -462,6 +487,7 @@ void install(Runtime &rt){
         if(rt.functions.override(r->address) && !wrappedByPort(r->address)){   // every one listed, then the abort
             std::fprintf(stderr,"[vp2s:decomp] %s @0x%06x: already overridden by the port\n",r->symbol,r->address);++conflicts;continue;}
         g_bound.push_back(Bound{r});
+        g_bound.back().clean=findClean(*r);
     }
     if(conflicts){std::fflush(stderr);std::abort();}
     // VP2S_DECOMP_SKIP=a,b,...: routines whose symbol contains one of them, or at one of these addresses (0x...), keep
@@ -517,7 +543,8 @@ void install(Runtime &rt){
     const bool allRun=std::none_of(g_bound.begin(),g_bound.end(),[](const Bound &b){return b.skip;});
 #endif
     moved::install(rt,g_mode==Mode::on && allRun);
-    std::fprintf(stderr,"[vp2s:decomp] %zu routines bound (%s)\n",g_bound.size(),g_mode==Mode::on?"on":g_mode==Mode::off?"off":"check");
+    std::fprintf(stderr,"[vp2s:decomp] %zu routines bound, %zu of them plain C++ (%s)\n",g_bound.size(),
+        size_t(std::count_if(g_bound.begin(),g_bound.end(),[](const Bound &b){return b.clean!=nullptr;})),g_mode==Mode::on?"on":g_mode==Mode::off?"off":"check");
 }
 
 }

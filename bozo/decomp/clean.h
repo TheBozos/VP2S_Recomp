@@ -1,0 +1,156 @@
+// The language the cleaned routines are written in (tools/vp2_decomp_clean.py): plain C++ functions of their arguments,
+// over the game's memory and the EE's arithmetic. No register file: a cleaned routine is a function other C++ can call.
+//
+//     U8[a0 + 0x26]          a byte of the game's memory, read or assigned (I8 U8 I16 U16 I32 U32 I64 F32 Q128)
+//     f32                    the EE's float: its sums, products and comparisons, which are not IEEE's (no infinity, no
+//                            NaN, truncated), written with the usual operators
+//
+// Signed arithmetic wraps (these files are built with -fwrapv), as the EE's does.
+#pragma once
+
+#include "decomp/routine.h"
+
+#include "bozo/ops_fpu.h"
+
+#include <tuple>
+#include <type_traits>
+#include <utility>
+
+namespace vp2s::decomp {
+
+// A cleaned routine, bound to its draft by address and guard words (install.cpp runs it in the draft's place).
+struct CleanRoutine {
+    uint32_t address,guardAt,guard,guard2At,guard2;
+    // The temporaries the original writes: bit n register n; bit 0 HI, LO, bit 26 the FPU's accumulator, bit 27 its C
+    // flag; and the float registers. The game's compiler keeps values in the others over a call, so they must hold.
+    uint32_t wrote,wroteFloats;
+    uint32_t frame;            // the stack bytes under sp the original writes (its saved registers): not written here
+    char result;               // 'v' nothing, 'i' v0, 'f' f0
+    void (*run)(const Call &call);
+    CleanRoutine *next;
+};
+struct AddClean { explicit AddClean(CleanRoutine &routine); };
+const CleanRoutine *findClean(const Routine &draft);
+// The registers whose value the original leaves changed and a cleaned routine does not (`wrote`), and its dead stack frame, set to fixed values:
+// two runs, one with the original and one with the cleaned routine, then stay equal (VP2S_DECOMP_SCRUB=1).
+void scrub(const CleanRoutine &clean,const Call &call);
+bool scrubbing();
+// VP2S_DECOMP_PROVE=<rounds>: every cleaned routine against its draft on random registers and memory; exits the
+// program, 1 when one differs. `drafts`: every bound routine.
+void prove(Routine *drafts);
+
+namespace clean {
+
+using i8=int8_t;using u8=uint8_t;using i16=int16_t;using u16=uint16_t;
+using i32=int32_t;using u32=uint32_t;using i64=int64_t;using u64=uint64_t;
+struct q128 { uint64_t half[2]={0,0}; };
+
+inline const Call *g_call=nullptr;   // the call being served: memory and the FPU's division flag go through it
+
+struct f32 {
+    uint32_t bits=0;
+    f32()=default;
+    constexpr f32(float f):bits(__builtin_bit_cast(uint32_t,f)){}
+    static constexpr f32 raw(uint32_t b){f32 f;f.bits=b;return f;}
+    friend f32 operator+(f32 a,f32 b){return raw(bozo::fadd(g_call->ctx,a.bits,b.bits));}
+    friend f32 operator-(f32 a,f32 b){return raw(bozo::fsub(g_call->ctx,a.bits,b.bits));}
+    friend f32 operator*(f32 a,f32 b){return raw(bozo::fmul(g_call->ctx,a.bits,b.bits));}
+    friend f32 operator/(f32 a,f32 b){return raw(bozo::fdiv(g_call->ctx,a.bits,b.bits));}
+    friend f32 operator-(f32 a){return raw(a.bits^0x80000000u);}
+    friend bool operator<(f32 a,f32 b){return bozo::ps2f::lt(a.bits,b.bits);}
+    friend bool operator<=(f32 a,f32 b){return bozo::ps2f::le(a.bits,b.bits);}
+    friend bool operator>(f32 a,f32 b){return b<a;}
+    friend bool operator>=(f32 a,f32 b){return b<=a;}
+    friend bool operator==(f32 a,f32 b){return bozo::ps2f::eq(a.bits,b.bits);}
+    friend bool operator!=(f32 a,f32 b){return !(a==b);}
+};
+inline f32 abs(f32 a){return f32::raw(a.bits&0x7fffffffu);}
+inline f32 min(f32 a,f32 b){return f32::raw(bozo::ps2f::min(a.bits,b.bits));}
+inline f32 max(f32 a,f32 b){return f32::raw(bozo::ps2f::max(a.bits,b.bits));}
+inline f32 sqrt(f32 a){return f32::raw(bozo::fsqrt(g_call->ctx,a.bits));}
+inline f32 rsqrt(f32 a,f32 b){return f32::raw(bozo::frsqrt(g_call->ctx,a.bits,b.bits));}   // a / sqrt(b)
+inline f32 madd(f32 sum,f32 a,f32 b){return f32::raw(bozo::fmadd(g_call->ctx,sum.bits,a.bits,b.bits));}   // sum + a * b
+inline f32 msub(f32 sum,f32 a,f32 b){return f32::raw(bozo::fmsub(g_call->ctx,sum.bits,a.bits,b.bits));}   // sum - a * b
+inline f32 toFloat(i32 n){return f32::raw(bozo::ps2f::fromInt(uint32_t(n)));}
+inline i32 toInt(f32 a){return i32(bozo::ps2f::toInt(a.bits));}   // towards zero, clamped
+inline i32 bitsOf(f32 a){return i32(a.bits);}
+
+// Division by a value (by zero: -1 or 1, the EE's), and the high word of a product.
+inline i32 divide(i32 a,i32 b){uint64_t hi,lo;bozo::div(hi,lo,u32(a),u32(b));return i32(u32(lo));}
+inline i32 remainder(i32 a,i32 b){uint64_t hi,lo;bozo::div(hi,lo,u32(a),u32(b));return i32(u32(hi));}
+inline i32 divideU(u32 a,u32 b){uint64_t hi,lo;bozo::divu(hi,lo,a,b);return i32(u32(lo));}
+inline i32 remainderU(u32 a,u32 b){uint64_t hi,lo;bozo::divu(hi,lo,a,b);return i32(u32(hi));}
+inline i32 mulh(i32 a,i32 b){return i32((i64(a)*i64(b))>>32);}
+inline i32 mulhu(u32 a,u32 b){return i32(u32((u64(a)*u64(b))>>32));}
+
+// A place in the game's memory.
+template<class T> struct Place {
+    u32 at;
+    explicit Place(i64 a):at(u32(a)){}
+    T get()const{
+        if constexpr(std::is_same_v<T,f32>)return f32::raw(g_call->load<uint32_t>(at));
+        else if constexpr(std::is_same_v<T,q128>){q128 q;g_call->loadQuad(at,&q);return q;}
+        else return T(g_call->load<std::make_unsigned_t<T>>(at));
+    }
+    void set(T v)const{
+        if constexpr(std::is_same_v<T,f32>)g_call->store<uint32_t>(at,v.bits);
+        else if constexpr(std::is_same_v<T,q128>)g_call->storeQuad(at,&v);
+        else g_call->store<std::make_unsigned_t<T>>(at,std::make_unsigned_t<T>(v));
+    }
+    operator T()const{return get();}
+    const Place &operator=(T v)const{set(v);return *this;}
+    const Place &operator=(const Place &o)const{set(o.get());return *this;}
+    template<class U> const Place &operator=(const Place<U> &o)const{set(T(o.get()));return *this;}
+};
+// The game's memory as arrays indexed by address: U8[self + 0x26].
+template<class T> struct Memory { Place<T> operator[](i64 at)const{return Place<T>(at);} };
+inline constexpr Memory<i8> I8;inline constexpr Memory<u8> U8;inline constexpr Memory<i16> I16;inline constexpr Memory<u16> U16;
+inline constexpr Memory<i32> I32;inline constexpr Memory<u32> U32;inline constexpr Memory<i64> I64;
+inline constexpr Memory<f32> F32;inline constexpr Memory<q128> Q128;
+using PlaceF=Place<f32>;
+// (A float place takes part in the EE's arithmetic as its value.)
+inline f32 operator+(const PlaceF &a,const PlaceF &b){return a.get()+b.get();}
+inline f32 operator-(const PlaceF &a,const PlaceF &b){return a.get()-b.get();}
+inline f32 operator*(const PlaceF &a,const PlaceF &b){return a.get()*b.get();}
+inline f32 operator/(const PlaceF &a,const PlaceF &b){return a.get()/b.get();}
+inline f32 operator-(const PlaceF &a){return -a.get();}
+inline bool operator<(const PlaceF &a,const PlaceF &b){return a.get()<b.get();}
+inline bool operator<=(const PlaceF &a,const PlaceF &b){return a.get()<=b.get();}
+inline bool operator>(const PlaceF &a,const PlaceF &b){return a.get()>b.get();}
+inline bool operator>=(const PlaceF &a,const PlaceF &b){return a.get()>=b.get();}
+inline bool operator==(const PlaceF &a,const PlaceF &b){return a.get()==b.get();}
+inline bool operator!=(const PlaceF &a,const PlaceF &b){return a.get()!=b.get();}
+
+// The registers as arguments: integers from a0-a3, t0-t3, floats from f12-f19, in order.
+template<class T> T argument(const Call &call,int &ints,int &floats){
+    if constexpr(std::is_same_v<T,f32>)return f32::raw(call.ctx->fu[12+floats++]);
+    else if constexpr(std::is_same_v<T,i64>)return i64(call.arg64(ints++));
+    else return T(call.arg(ints++));
+}
+template<class R> constexpr char kResult=std::is_void_v<R>?'v':std::is_same_v<R,f32>?'f':'i';
+template<auto Fn> struct Bind;
+template<class R,class... A,R (*Fn)(A...)> struct Bind<Fn> {
+    static constexpr char result=kResult<R>;
+    static void run(const Call &call){
+        const Call *const outer=g_call;g_call=&call;
+        [[maybe_unused]] int ints=0,floats=0;
+        std::tuple<A...> args{argument<A>(call,ints,floats)...};   // (braces: left to right)
+        if constexpr(std::is_void_v<R>)std::apply(Fn,args);
+        else{
+            const R r=std::apply(Fn,args);
+            if constexpr(std::is_same_v<R,f32>)call.ctx->fu[0]=r.bits;
+            else if constexpr(std::is_same_v<R,i64>)call.ctx->r[2].ud[0]=uint64_t(r);
+            else call.ret(u32(r));
+        }
+        g_call=outer;
+    }
+};
+
+}  // namespace clean
+}  // namespace vp2s::decomp
+
+#define VP2S_CLEAN(address,guardAt,guard,guard2At,guard2,wrote,wroteFloats,frame,function)                              \
+    static ::vp2s::decomp::CleanRoutine VP2S_DECOMP_CAT(vp2s_clean_,function){                                          \
+        address,guardAt,guard,guard2At,guard2,wrote,wroteFloats,frame,::vp2s::decomp::clean::Bind<&function>::result,                     \
+        &::vp2s::decomp::clean::Bind<&function>::run,nullptr};                                                          \
+    static ::vp2s::decomp::AddClean VP2S_DECOMP_CAT(vp2s_clean_add_,function){VP2S_DECOMP_CAT(vp2s_clean_,function)};

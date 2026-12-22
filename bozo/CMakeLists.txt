@@ -68,7 +68,7 @@ target_sources(vp2s_bozo_kernel PRIVATE native_scene_clip.cpp)
 target_sources(vp2s_bozo_kernel PRIVATE native_map_panel.cpp)
 target_sources(vp2s_bozo_kernel PRIVATE native_feedback.cpp)
 target_sources(vp2s_bozo_kernel PRIVATE native_world.cpp)
-target_sources(vp2s_bozo_kernel PRIVATE decomp/install.cpp decomp/frame.cpp decomp/game_data.cpp decomp/battle_loop.cpp decomp/field_step.cpp decomp/census_probes.cpp decomp/story.cpp decomp/battle_blocks.cpp decomp/leader.cpp decomp/general.cpp decomp/lifted_readers.cpp decomp/lifted_story.cpp decomp/lifted_moved.cpp decomp/lifted_events.cpp decomp/lifted_field.cpp decomp/lifted_battle_core.cpp decomp/lifted_battle_enemies.cpp decomp/access_watch.cpp decomp/moved.cpp decomp/objects.cpp decomp/home_guard.cpp)
+target_sources(vp2s_bozo_kernel PRIVATE decomp/install.cpp decomp/frame.cpp decomp/game_data.cpp decomp/battle_loop.cpp decomp/field_step.cpp decomp/census_probes.cpp decomp/story.cpp decomp/battle_blocks.cpp decomp/leader.cpp decomp/general.cpp decomp/lifted_readers.cpp decomp/lifted_story.cpp decomp/lifted_moved.cpp decomp/lifted_events.cpp decomp/lifted_field.cpp decomp/lifted_battle_core.cpp decomp/lifted_battle_enemies.cpp decomp/access_watch.cpp decomp/moved.cpp decomp/objects.cpp decomp/home_guard.cpp decomp/clean.cpp)
 add_executable(vp2s-bozo-feedback-check "${VP2S_ROOT}/tests/bozo_feedback_main.cpp")
 target_link_libraries(vp2s-bozo-feedback-check PRIVATE vp2s_bozo_kernel bozo_render)
 if(MINGW)
@@ -1330,6 +1330,13 @@ if(VP2S_BOZO_CODE)
       target_sources(vp2s_bozo_kernel PRIVATE ${_decomp_lifted})
       set_property(SOURCE decomp/install.cpp APPEND PROPERTY COMPILE_DEFINITIONS VP2S_DECOMP_MODULES)
     endif()
+    # The drafts written as plain C++ (tools/vp2_decomp_clean.py), run in the drafts' place. The EE's integers wrap.
+    file(GLOB _decomp_clean CONFIGURE_DEPENDS "${VP2S_DECOMP_GENERATED}/clean/*.cpp")
+    if(_decomp_clean)
+      target_sources(vp2s_bozo_kernel PRIVATE ${_decomp_clean})
+      set_source_files_properties(${_decomp_clean} PROPERTIES COMPILE_OPTIONS "-fwrapv;-O2")
+      set_property(SOURCE decomp/install.cpp APPEND PROPERTY COMPILE_DEFINITIONS VP2S_DECOMP_CLEAN)
+    endif()
     # The generator's list of the modules it regenerated: a new one reconfigures (its files replace the shared ones).
     if(EXISTS "${VP2S_DECOMP_GENERATED}/modules.txt")
       set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${VP2S_DECOMP_GENERATED}/modules.txt")
@@ -1467,6 +1474,12 @@ if(VP2S_BOZO_CODE)
       $<TARGET_FILE:vp2s-bozo-headless> "${VP2S_BOZO_TEST_ISO}" --frames 61000 --state "${VP2S_BOZO_TEST_COOP_FIELD_STATE}"
       --guest-script "${VP2S_ROOT}/tests/coop/guest_field.txt" --ghost-away 400 --port 7843 --timeout 600)
     set_tests_properties(vp2s-bozo-coop-field PROPERTIES TIMEOUT 700 RUN_SERIAL TRUE)
+  endif()
+  # The drafts written as plain C++ (decomp/clean.h), each against its draft on random registers and memory.
+  if(VP2S_BOZO_TEST_ISO AND _decomp_clean)
+    add_test(NAME vp2s-bozo-decomp-prove COMMAND vp2s-bozo-headless --iso "${VP2S_BOZO_TEST_ISO}" --frames 1)
+    set_tests_properties(vp2s-bozo-decomp-prove PROPERTIES TIMEOUT 1200
+      ENVIRONMENT "VP2S_DECOMP_PROVE=24;PS2X_PAD_NO_HOST=1;PS2X_WINDOW_NO_FOCUS=1" WORKING_DIRECTORY "${VP2S_ROOT}")
   endif()
   # Decompiled routines (bozo/decomp/): the differential check over 600 frames of the map 13 field state, every routine
   # called checked with no mismatch.

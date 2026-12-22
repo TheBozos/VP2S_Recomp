@@ -1003,6 +1003,7 @@ Counts replace the percentage given before (72-73%: the share of plan steps, a g
 |---|---|---|
 | Routines bound as lifted C++ (23235 different ones, 4049 byte-for-byte copies) | 27284 | 27564 |
 | Lifted routines a sweep really calls (battles, maps, events, random play) | 10821 | 23235 |
+| Lifted routines rewritten by tool as plain C++ functions, no names or types yet | 7968 | 23235 |
 | Routines written by hand, with real names (the rest are drafts) | 25 | 27564 |
 | Live heap objects out of the 32 MB, 13 bench scenes | 686 to 1,540 a scene | all but the few a library is given |
 | Classes with a name (`bozo/decomp/classes.txt`) | 180 | 1795 |
@@ -1103,6 +1104,50 @@ Checked against the original, same end RAM: 13 bench scenes, their 13 call trace
   lists every host function that still touches one. None in b18, pages79, m277 (60 frames), shop26 (410) and map13 (360).
 - This moves bytes, at the same offsets, into a second image. It is not typed native data. What it gives is one door
   (`moved::at`) that every access goes through, so a block can be given a real type without hunting for its readers.
+
+### Drafts to C++: `tools/vp2_decomp_clean.py`, `bozo/decomp/clean.h` (2026-12-22)
+
+A lifted draft is still the MIPS code: every register, every sign extension. The tool rewrites it as a C++ function of
+its arguments (flow graph, single assignment, simplification, loops and conditions put back), without a register file:
+
+    i32 fn_mod028_44c010(i32 a0, f32 x0)
+    {
+        const i32 v1 = I16[a0 + 0x18];
+        if(v1 <= 0){
+            return 0;
+        }
+        i32 v2 = I32[a0 + 4];
+        i32 v3 = 0;
+        while(x0 != toFloat(I16[v2 + 6])){ ...
+
+Names and types are still missing: `a0 + 0x18` is a field nobody has named. Only drafts that call nothing are done so
+far, 7,968 of 10,926; the 12,309 that call others come next. The files are written from the game's code, so they stay in
+`build_usa/bozo_decomp_gen/clean/` and are not committed. A cleaned routine runs in its draft's place;
+`VP2S_DECOMP_DRAFTS=1` runs the drafts alone.
+
+What a cleaned routine does not do as the original: it leaves the temporaries it used, and the stack under it, alone, and
+its loops take no EE time. The first is only right when no caller looks. The game's compiler does look: it keeps values
+in temporaries over a call it knows leaves them alone, and sometimes reads one the callee set. The tool follows every
+draft's code after its calls and refuses a routine whose leftovers are read (about 600). 24 hand-written routines could not
+be followed for this; there only v0 and f0 are taken as read, so a read of another temporary would be missed.
+
+Checks:
+
+- `VP2S_DECOMP_PROVE=<rounds>`: each cleaned routine against its draft on random registers and memory (results, every
+  register it should keep, all of RAM). A random test, not a proof in the strict sense. A routine that never got to its
+  end there (device registers, mostly) is listed in `tools/vp2_clean_unproven.txt` and stays a draft. The first version of
+  this check could not follow a jump into a shared tail and passed 339 routines it had never compared: it now says why
+  each round ended early.
+- `VP2S_DECOMP_SCRUB=1`: what a routine may leave changed is set to fixed values, so that a run with the cleaned routines
+  and one with the drafts (`VP2S_DECOMP_DRAFTS=1` too) must end with the same memory. `=0`: timed alike, not scrubbed.
+
+Without the scrub, battles 0x18 and 0x2f end with 3 and 4 words of RAM that differ from the original's, all the same value
+in the fourth word of a 16-byte row: most likely an uninitialised component copied with its vector (not traced to its
+writer). New Game and card load
+end with 231 and 209 other words: old stack contents a cleaned routine never writes. The reference hashes of these four
+are for `VP2S_DECOMP_DRAFTS=1`. Scrubbed, drafts and cleaned routines end equal: 13 bench scenes, 30 battles, 64 maps, New
+Game, card load; the 77 pictures of five scenes are the original's. (The battles, maps and pictures ran with 8,052 cleaned
+routines; 84 of them were taken out after, by a stricter reading of the callers and of the proof.)
 
 ### The classes (`tools/vp2_class_map.py`, 2026-12-22)
 

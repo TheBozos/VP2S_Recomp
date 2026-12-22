@@ -1088,12 +1088,13 @@ fixed ones. The sections above on heap records describe how those were found, no
 - The off hashes are cached: maps 206, 254 and 424 failed only because theirs predated the merge of main. Run the decomp
   off again before looking for a drift.
 
-### Every other heap block (2026-12-22, behind a switch)
+### Every other heap block (2026-12-22)
 
 Objects are about 1 MB of the 14 MB in use on map 79 (3.7 of 29 in battle 0x18); the rest is buffers, tables and unpacked
-files. `VP2S_DECOMP_BLOCKS=1` moves those as well, by the same store, except pools (blocks that hold blocks: the
-allocator walks them). The 13 bench scenes end with the same RAM. Not the default yet: no map, battle or event sweep has
-run with it.
+files. The same store moves those as well (`VP2S_DECOMP_NO_BLOCKS=1`: objects only). Left in RAM: pools (blocks that
+hold blocks: the allocator walks them), blocks of the kStay classes, and whatever a library or the kernel is using.
+Checked against the original, same end RAM: 13 bench scenes, their 13 call traces, 3 routes (new game, load, save),
+30 battles, 65 maps, 91 events, 438 random-play states; 15 ctests. No slower than objects only (battle 0x18, map 79).
 
 - What it took: the lifted drafts' unaligned loads and stores (`lwl` .. `sdr`) went straight to guest RAM. The unpackers
   (main 1013f0, 101950, 101f20) work by them alone. `unaligned.h` gives them the moved look-up.

@@ -103,9 +103,9 @@ bool classWanted(uint32_t cls){
     if(std::find(std::begin(kStay),std::end(kStay),cls)!=std::end(kStay))return false;
     return (only.empty() || only.count(cls)) && !skip.count(cls);
 }
-// Every other block (VP2S_DECOMP_BLOCKS=1, being tried): buffers, tables, packed files. Not a pool, which holds blocks
-// of its own that the allocator, guest code, walks.
-bool blocksToo(){static const bool on=VP2S_ENV("VP2S_DECOMP_BLOCKS")!=nullptr;return on;}
+// Every other block too (VP2S_DECOMP_NO_BLOCKS=1: objects only): buffers, tables, packed files. Not a pool, which
+// holds blocks of its own that the allocator, guest code, walks.
+bool blocksToo(){static const bool on=VP2S_ENV("VP2S_DECOMP_NO_BLOCKS")==nullptr;return on;}
 bool pool(uint32_t a,uint32_t size){
     for(uint32_t k=0xc;k<size;k+=16)if(ramWord(a+k)==kMagic)return true;
     return false;

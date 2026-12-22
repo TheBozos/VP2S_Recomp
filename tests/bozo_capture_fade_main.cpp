@@ -42,6 +42,12 @@ int main(){try{
      check(v[3].rgba==0x80406080 && v[5].z==0x2a,"fade colour and depth on every vertex");++checks;
      const auto odd=vp2s::nativeCaptureFadeVertices({.width=640,.height=447});
      check(odd[0].x==1728 && odd[0].y==1825 && odd[4].y==2272,"odd height rounds toward zero as 3d2630");++checks;}
+    // Captured over a 512-wide screen, drawn after the switch to 640x448 (map 320): eight strips from the left edge.
+    {const auto v=vp2s::nativeCaptureFadeVertices({.width=640,.height=448,.strips=8,.imageWidth=512,.imageHeight=512});
+     check(v[0].x==1728 && v[0].y==1824 && v[4].x==2240 && v[4].y==2336 && v[4].u==1 && v[4].v==1,"the snapshot keeps its size");++checks;
+     vp2s::NativeCaptureFades fades;fades.capture(object);check(fades.size(object)[0]==0,"no size before the copy");++checks;
+     fades.setSize(object,{512,448});check(fades.size(object)==std::array<int32_t,2>{512,448},"the size at the capture");++checks;
+     fades.capture(object);check(fades.size(object)[0]==0,"a new capture forgets it");++checks;}
     // The field pause's copies (452040): 8 strips of 64, alpha trunc(+ab0 / 10).
     {const vp2s::NativeCaptureFadeDraw pause{.object=object,.colour=0x80707070,.depth=0x2a,.image=9,.width=512,.height=512,.strips=8,.trailAlpha=12};
      const auto t=vp2s::nativeCaptureFadeTrail(pause);

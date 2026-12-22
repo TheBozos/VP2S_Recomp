@@ -43,6 +43,9 @@ std::optional<uint8_t> NativeCaptureFades::image(uint32_t object){
     auto *slot=find(object);if(!slot || !slot->copied)return std::nullopt;
     return uint8_t(kFirstImage+(slot-images.data()));
 }
+void NativeCaptureFades::setSize(uint32_t object,std::array<int32_t,2> size,bool late){if(auto *slot=find(object)){slot->size=size;slot->late=late;}}
+bool NativeCaptureFades::late(uint32_t object){const auto *slot=find(object);return slot && slot->late;}
+std::array<int32_t,2> NativeCaptureFades::size(uint32_t object){const auto *slot=find(object);return slot?slot->size:std::array<int32_t,2>{};}
 void NativeCaptureFades::build(const NativeCaptureFadeDraw &draw){
     auto *slot=find(draw.object);
     if(!slot || !slot->copied || kFirstImage+(slot-images.data())!=draw.image)throw std::runtime_error("native capture fade has no copied snapshot");
@@ -61,14 +64,14 @@ std::array<bozo::render::Vertex,6> nativeCaptureFadeVertices(const NativeCapture
     const int32_t x=0x800-draw.width/2,y=0x800-draw.height/2;
     std::array<bozo::render::Vertex,6> vertices;
     for(unsigned i=0;i<6;++i){
-        auto &v=vertices[i];v.x=float(x+(right[i]?draw.width:0));v.y=float(y+(bottom[i]?draw.height:0));
+        auto &v=vertices[i];v.x=float(x+(right[i]?draw.shownWidth():0));v.y=float(y+(bottom[i]?draw.shownHeight():0));
         v.z=float(draw.depth);v.u=right[i]?1.f:0.f;v.v=bottom[i]?1.f:0.f;v.rgba=draw.colour;
     }
     return vertices;
 }
 std::vector<bozo::render::Vertex> nativeCaptureFadeTrail(const NativeCaptureFadeDraw &draw){
     std::vector<bozo::render::Vertex> vertices;
-    if(!draw.trailAlpha || draw.strips<1 || (draw.width+63)/64!=draw.strips)return vertices;   // widescreen: a part strip last
+    if(!draw.trailAlpha || draw.strips<1 || (draw.shownWidth()+63)/64!=draw.strips)return vertices;   // widescreen: a part strip last
     // 452040: x0 = X0 + 64 s - k, x1 = X0 + 64 (s + 1) - k (the last strip's x1
     // stays), y = Y0 - 2k .. Y0 + h - 2k, the strip's texels as its own sprite.
     const int32_t x=0x800-draw.width/2,y=0x800-draw.height/2,last=64*(draw.strips-1);
@@ -81,9 +84,9 @@ std::vector<bozo::render::Vertex> nativeCaptureFadeTrail(const NativeCaptureFade
         }
     };
     for(int32_t k=0;k<16;++k){
-        const float y0=float(y-2*k),y1=float(y+draw.height-2*k),split=float(last)/float(draw.width);
+        const float y0=float(y-2*k),y1=float(y+draw.shownHeight()-2*k),split=float(last)/float(draw.shownWidth());
         if(last)quad(float(x-k),float(x+last-k),y0,y1,0.f,split);
-        quad(float(x+last-k),float(x+draw.width),y0,y1,split,1.f);
+        quad(float(x+last-k),float(x+draw.shownWidth()),y0,y1,split,1.f);
     }
     return vertices;
 }
@@ -108,7 +111,7 @@ std::optional<bool> nativeCaptureFadeInstruction(R5900Context *c,Runtime *rt,uin
         // frame: the previous presentation, copied now. One frame later the
         // field pause has already culled the town (+6a), so a later copy is black.
         const auto claimed=fades.capture(object);
-        if(const auto image=fades.pendingCopy(object))owner->copyNativeFrameToImage(*image);
+        if(const auto image=fades.pendingCopy(object)){owner->copyNativeFrameToImage(*image);fades.setSize(object,screen(rt));}
         if(VP2S_ENV("VP2S_BOZO_TRACE_FADES"))std::fprintf(stderr,"[vp2s:fade] capture object=%x image=%u\n",object,claimed);
         return false; // The patched branch runs.
     }
@@ -119,7 +122,7 @@ std::optional<bool> nativeCaptureFadeInstruction(R5900Context *c,Runtime *rt,uin
             std::fprintf(stderr,"[vp2s:fade] builder object=%x class=%x state=%d buffer=%x writer=%x time=%08x strips=%d colour=%08x +ab0=%08x\n",object,value<uint32_t>(rt,object),
                 value<int8_t>(rt,object+0x9d4),value<uint32_t>(rt,object+0x9c4),value<uint32_t>(rt,object+0xc4),value<uint32_t>(rt,object+0xa4),value<int32_t>(rt,object+0xaa0),
                 value<uint32_t>(rt,object+0xa0),value<uint32_t>(rt,object+0xab0));
-        if(const auto image=fades.pendingCopy(object))owner->copyNativeFrameToImage(*image);
+        if(const auto image=fades.pendingCopy(object)){owner->copyNativeFrameToImage(*image);fades.setSize(object,screen(rt));}
         return false;
     }
     if(pc==0x3d2698){
@@ -128,8 +131,8 @@ std::optional<bool> nativeCaptureFadeInstruction(R5900Context *c,Runtime *rt,uin
         const auto object=c->r[16].uw[0];const auto size=screen(rt);
         if(!fadeClass(value<uint32_t>(rt,object)) || value<int8_t>(rt,object+0x9d4)<2 || !value<uint32_t>(rt,object+0xc4) || !value<uint32_t>(rt,object+0x9c4))
             throw std::runtime_error("native capture fade builder escaped its draw path");
-        if(size[0]<64 || size[0]>2048 || size[1]<1 || size[1]>2048 || value<int32_t>(rt,object+0xaa0)*64!=size[0])
-            throw std::runtime_error(std::format("unported native capture fade strips ({} for {}x{})",value<int32_t>(rt,object+0xaa0),size[0],size[1]));
+        if(size[0]<64 || size[0]>2048 || size[1]<1 || size[1]>2048)
+            throw std::runtime_error(std::format("unported native capture fade screen {}x{}",size[0],size[1]));
         NativeCaptureFadeDraw draw{.object=object,.colour=value<uint32_t>(rt,object+0xa0),.depth=value<uint32_t>(rt,object+0xc0),.width=size[0],.height=size[1],
                                    .strips=value<int32_t>(rt,object+0xaa0)};
         if(value<uint32_t>(rt,object)==kPauseClass){
@@ -145,9 +148,16 @@ std::optional<bool> nativeCaptureFadeInstruction(R5900Context *c,Runtime *rt,uin
             // reloads with the fade past its capture (chapter 5, after event 519). The snapshot is taken now from the frame on
             // screen, as the capture would have.
             fades.capture(object);image=fades.pendingCopy(object);if(!image)throw std::runtime_error("native capture fade has no snapshot slot");
-            owner->copyNativeFrameToImage(*image);
+            owner->copyNativeFrameToImage(*image);fades.setSize(object,size,true);
             std::fprintf(stderr,"[vp2s:fade] fade %x drawn without its capture (a loaded state): snapshot taken from the current frame\n",object);
         }
+        // 3d2630 draws the strips at their captured size from the present screen's top left corner (a snapshot taken after a
+        // load is the present screen's, whatever the strip count kept in the state).
+        const auto taken=fades.size(object);
+        if(fades.late(object))draw.strips=(taken[0]+63)/64;
+        else if(draw.strips*64!=taken[0])
+            throw std::runtime_error(std::format("unported native capture fade strips ({} for a {}x{} snapshot)",draw.strips,taken[0],taken[1]));
+        if(taken!=size){draw.imageWidth=taken[0];draw.imageHeight=taken[1];}
         draw.image=*image;fades.build(draw);
         return false;
     }

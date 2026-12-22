@@ -5,6 +5,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.1.8] - 2026-12-22
+
 ### Fixed
 - Stops in the Serdberg ruins when a breakable floor block drops (#20). The port's contact code did not know two of the
   game's paths to it, and refused the numbers they carried.
@@ -13,6 +15,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
   to a point very far away no longer stops the game either.
 - Battles at 1 to 3 frames a second early in the story with a party member at level 17 or more (#22). It is a stall the
   game itself runs on purpose, taking such a level for a cheat; extra fights reach it honestly. It no longer runs.
+- A stop on map 45, at an object's shadow ("unported native destination alpha test"). It draws as on the PS2 now.
 
 ## [0.1.7] - 2026-12-17
 
@@ -211,7 +214,8 @@ decryption key included.
 - The function maps the recompiler needs are in the repository (`recomp/maps`), so no Ghidra or other analysis tool is
   needed on the player's PC; the battle core modules (27 and 28) are now read from the disc too.
 
-[Unreleased]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.7...HEAD
+[Unreleased]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.8...HEAD
+[0.1.8]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.7...v0.1.8
 [0.1.7]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.6...v0.1.7
 [0.1.6]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.5...v0.1.6
 [0.1.5]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.4...v0.1.5

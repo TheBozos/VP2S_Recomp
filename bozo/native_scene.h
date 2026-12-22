@@ -86,6 +86,7 @@ class NativeScene {
     // An older state's open texture-manager frame (saved without its record): taken by the first lookup that misses.
     mutable std::optional<NativeTextureManagerFrame> adoptTextureManagerFrame;
     std::optional<NativeDrawTarget> offscreen;
+    uint32_t displayContext=0;bool displayWasOff=false;   // finishDisplay: the frame being drawn, its context and output
     std::map<uint32_t,NativeDrawTarget> targetTextures;   // by TEX0 block (FBP x 32), the last draw into each
 public:
     // Draws go to `target` until endOffscreen (the frame switch 1537e0 back to the main frame).
@@ -105,6 +106,10 @@ public:
     void finishComposition(uint32_t stack);
     const NativeFrameTarget &composition(uint32_t stack)const;
     std::shared_ptr<const NativeFrameTarget> frameTarget()const{return target;}
+    // A frame of `context` starts, its video output off or on: whether the frame just finished shows black (the output
+    // as it is now while the context stays, else as that frame began).
+    bool finishDisplay(uint32_t context,bool off){
+        const bool finished=context==displayContext?off:displayWasOff;displayContext=context;displayWasOff=off;return finished;}
     void publishCamera(Runtime *,uint32_t object);
     std::shared_ptr<const NativeCamera> camera(uint32_t object)const;
     void selectCamera(Runtime *,uint32_t object);
@@ -140,6 +145,8 @@ public:
     // The display copy's persistence for the frame being finished: 0x80 none, else the alpha the finished frame is blended
     // into the display buffers with (main 113c60 / 115030 / 115830; see nativeCompositionInstruction).
     virtual void setNativeDisplayPersistence(uint8_t){}
+    // The finished frame is not shown: the console's video output is off (PMODE), the screen black.
+    virtual void setNativeDisplayOff(bool){}
     virtual void drawNativeBrightness(const NativeBrightness &){throw std::runtime_error("native brightness has no renderer owner");}
     virtual void beginNativeDrawTarget(const NativeDrawTarget &){throw std::runtime_error("native offscreen target has no renderer owner");}
     virtual void endNativeDrawTarget(){throw std::runtime_error("native offscreen target has no renderer owner");}

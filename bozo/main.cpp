@@ -739,9 +739,12 @@ public:
         lens.textureAlpha=false;lens.depthTest=true;lens.depthGreater=true;lens.depthWrite=true;
         // Widescreen: the HUD's clusters anchored (native_ui_anchor.h); a lens stays where it samples the frame.
         const auto frame=scene.frameTarget();std::vector<vp2s::UiBox> boxes(build.sprites.size());
-        for(size_t i=0;i<build.sprites.size();++i)if(build.spriteTextures.at(i)!=vp2s::NativeBattleSpriteBuild::kPreviousFrame){
+        for(size_t i=0;i<build.sprites.size();++i)if(build.spriteTextures.at(i)!=vp2s::NativeBattleSpriteBuild::kPreviousFrame && !build.sprites[i].overDepth){
             const auto v=vp2s::nativeUiSpriteVertices(build.sprites[i]);boxes[i]=vp2s::uiBox(v.data(),v.size());}
-        const auto shifts=vp2s::uiAnchors().shifts(boxes,frame->width,frame->displayWidth(),build.scene);
+        auto shifts=vp2s::uiAnchors().shifts(boxes,frame->width,frame->displayWidth(),build.scene);
+        // The corner shade's strips sweep over the whole frame: a backdrop, stretched. Placed as HUD pieces, each strip
+        // near a side moved out on its own and the wipe tore.
+        for(size_t i=0;i<build.sprites.size();++i)if(build.sprites[i].overDepth)shifts[i].scale=frame->displayWidth()/frame->width;
         // SCISSOR_2 writes (the radar's R2 view): from their sprite index on, frame pixels clip, moved with each sprite's anchor.
         auto &renderer=bozo::render::Renderer::instance();const std::array<int32_t,4> *clip=nullptr;size_t nextClip=0;
         const float originX=2048.f-float(frame->width/2),originY=2048.f-float(frame->height/2);
@@ -755,6 +758,8 @@ public:
             // Untextured (flat polygons, bands, gauge bars): the GS writes the vertex colour itself, not x 255 / 128
             // (PCSX2 GS dump of battle 0x8f: the AP bar's blue is 16, ours was 32).
             material.textured=bool(sprite.picture);material.directColour=!sprite.picture;material.blend=blend;
+            // The corner shade (175600: the wipe that ends a battle) sits at depth 0 with its depth test off, over the scene.
+            material.depthTest=material.depthWrite=!sprite.overDepth;
             // TEST_2 AFAIL ZB_ONLY (battle 0x11's gauge face): every texel writes its depth, those failing the alpha
             // test only that; so a depth-only pass of the whole quad first, then the sprite as usual.
             if(sprite.line){auto line=material;line.lines=true;bozo::render::Renderer::instance().draw(line,identity,vertices.data(),2);continue;}   // corners 0, 1
@@ -1154,6 +1159,8 @@ public:
         }
     }
     void setNativeDisplayPersistence(uint8_t alpha)override{displayPersistence=alpha;}
+    bool displayOff=false;   // the finished frame's display output is off (PMODE): it shows black
+    void setNativeDisplayOff(bool off)override{displayOff=off;}
     void beginNativeFrame(const vp2s::NativeFrameTarget &target)override{
         if(scene.offscreenTarget())throw std::runtime_error("native offscreen target still selected at the next frame");
         flushDeferredModels();
@@ -1172,6 +1179,16 @@ public:
             bozo::render::Renderer::instance().draw(m,identity,v,6);
         }
         displayPersistence=0x80;
+        if(displayOff && buildingWidth>0 && buildingHeight>0){
+            bozo::render::Material m;m.textured=false;m.directColour=true;m.depthTest=false;m.depthWrite=false;m.alphaBlend=false;
+            m.blend=bozo::render::Material::Blend::Opaque;
+            const float identity[16]={1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1};const float xy[6][2]={{0,0},{1,0},{0,1},{1,0},{1,1},{0,1}};
+            bozo::render::Vertex v[6];for(unsigned i=0;i<6;++i){v[i].x=2048-buildingWidth/2+xy[i][0]*buildingWidth;
+                v[i].y=2048-buildingHeight/2+xy[i][1]*buildingHeight;v[i].rgba=0x80000000u;}
+            bozo::render::Renderer::instance().clearClip();bozo::render::Renderer::instance().draw(m,identity,v,6);
+            if(VP2S_ENV("VP2S_BOZO_TRACE_ORDER"))std::fprintf(stderr,"[vp2s:order] frame %llu display off\n",static_cast<unsigned long long>(native.framesEnded()));
+        }
+        displayOff=false;
         if(VP2S_ENV("VP2S_BOZO_TRACE_ORDER"))std::fprintf(stderr,"[vp2s:order] frame %llu begin (publishes the list so far)\n",static_cast<unsigned long long>(native.framesEnded()));
         publisher.next(target);buildingWidth=float(target.displayWidth());buildingHeight=float(target.height);bozo::render::Renderer::instance().clearClip();sceneClip={};sceneClipBox={};vp2s::uiAnchors().nextFrame();
         // The target's own clear, first in the frame (its packet: sprite strips over the frame, TEST ALWAYS, Z 0 = the

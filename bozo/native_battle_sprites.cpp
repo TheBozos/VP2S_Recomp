@@ -464,7 +464,7 @@ bool NativeBattleSprites::cornerShade(Runtime *rt,uint32_t object,uint32_t write
     for(const auto &s:strips)for(const auto &c:s.fixedCorners)if(!inRange(c))throw std::runtime_error(std::format("native corner shade outside the 12.4 range (object {:x})",object));
     if(build.sprites.size()+strips.size()>4096)throw std::runtime_error("native battle sprite count outside admitted range");
     if(VP2S_ENV("VP2S_BOZO_VERIFY_SHADE"))shadeChecks[writer]={start,strips};
-    for(auto &s:strips){s.additive=build.additive;s.depthMask=build.zbOnly;build.sprites.push_back(std::move(s));build.spriteTextures.push_back(NativeBattleSpriteBuild::kUntextured);++build.polygons;}
+    for(auto &s:strips){s.additive=build.additive;s.depthMask=build.zbOnly;s.overDepth=true;build.sprites.push_back(std::move(s));build.spriteTextures.push_back(NativeBattleSpriteBuild::kUntextured);++build.polygons;}
     build.polygonBytes+=0x230+0x50;
     return true;
 }

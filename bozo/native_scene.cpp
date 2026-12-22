@@ -224,6 +224,13 @@ std::optional<bool> nativeCompositionInstruction(uint8_t *,R5900Context *c,Runti
             uint32_t bits=word(rt,object+0x3e70);const float f=std::bit_cast<float>(bits)*128.0f;
             if(!std::isfinite(f) || f<0 || f>=float(0x80))persistence=0x80;else persistence=uint8_t(int32_t(f));}
         owner->setNativeDisplayPersistence(persistence);
+        // The console's video output: the context's display environments start with PMODE (+0, +28, +50), and with both
+        // read circuits off (EN1 and EN2, bits 0..1) the screen is black whatever is drawn. The end of a battle turns
+        // them off (0x66 -> 0x64) under its wipe until the field's own context starts: the frames drawn meanwhile (the
+        // scene without its wipe, then a white one) never show (issue 27). The finished frame takes its context's
+        // value now, or the one it began with when the context has changed since.
+        const bool off=!(word(rt,object)&3u);
+        owner->setNativeDisplayOff(scene.finishDisplay(object,off));
         owner->beginNativeFrame(scene.composition(sp));return false;}
     if(pc==0x114da0){scene.finishComposition(sp);return false;}
     if(pc==0x1145f8 || pc==0x114a78){

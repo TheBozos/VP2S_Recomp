@@ -2012,6 +2012,7 @@ LONG WINAPI reportCrash(EXCEPTION_POINTERS *info){
 }
 #endif
 int main(int argc,char **argv) {
+    vp2s::ps2Denormals();   // the game runs on this thread
 #ifdef _WIN32
     SetUnhandledExceptionFilter(reportCrash);
 #endif

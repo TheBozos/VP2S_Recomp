@@ -421,6 +421,14 @@ int main(){try{
         {bool threw=false;try{vp2s::nativeMathInstruction(rt.memory.flat(),&c,&rt,0x21536c);}catch(const std::runtime_error &){threw=true;}
          float out[4];std::memcpy(out,rt.memory.hostPointer(0x1a0000,16),16);check(!threw);
          for(float v:out)check(std::isfinite(v));}   // finite, not unit: the squared length saturates first, as on the VU
+        // Issue #23 (a Soul Crush on a player's PC): denormal lanes among the inputs read as zero.
+        {const auto mode=_mm_getcsr();vp2s::ps2Denormals();
+         const uint32_t first[4]={0xa6034d5a,0x80000048,0x9b8a3d74,0x3f800000},second[4]={0x265dde26,0x00000076,0x1be9974f,0x3f800000};float one[4]={1,0,0,0};uint32_t out[2][4];
+         std::memcpy(rt.memory.hostPointer(0x1ffe060,16),one,16);c.f[0]=1;c.f[22]=0;
+         for(unsigned flushed=0;flushed<2;++flushed){auto a=std::to_array(first),b=std::to_array(second);if(flushed){a[1]=0x80000000u;b[1]=0;}
+             std::memcpy(rt.memory.hostPointer(0x180000,16),a.data(),16);std::memcpy(rt.memory.hostPointer(0x190000,16),b.data(),16);
+             check(vp2s::nativeMathInstruction(rt.memory.flat(),&c,&rt,0x21536c));std::memcpy(out[flushed],rt.memory.hostPointer(0x1a0000,16),16);}
+         check(!std::memcmp(out[0],out[1],16) && out[0][3]==0x3f800000u);_mm_setcsr(mode);}
     }
     {auto bad=inverseTable;bad.values[13]=0.25f;bool rejected=false;try{vp2s::inverseCosine(0.25f,bad);}catch(const std::runtime_error &){rejected=true;}check(rejected);
         bad=inverseTable;bad.values[8]=std::numeric_limits<float>::infinity();rejected=false;try{vp2s::inverseCosine(0.25f,bad);}catch(const std::runtime_error &){rejected=true;}check(rejected);
@@ -552,11 +560,11 @@ int main(){try{
             try{vp2s::nativeMathInstruction(rt.memory.flat(),&c,&rt,site);}catch(const std::runtime_error &){failure=true;}
             check(failure && !std::memcmp(&before,&c,sizeof(c)) && !std::memcmp(ram.data(),rt.memory.flat(),ram.size()));};
         c.pc=0x170000;reject();c.pc=entry;c.r[2].uw[0]+=16;reject();c.r[2].uw[0]-=16;
-        for(uint32_t bad:{1u,0x7fc01234u,0x7f7fffffu}){std::memcpy(rt.memory.hostPointer(at,4),&bad,4);reject();}
+        for(uint32_t bad:{0x7fc01234u,0x7f7fffffu}){std::memcpy(rt.memory.hostPointer(at,4),&bad,4);reject();}   // a denormal reads as zero (issue #20)
     }
     {auto bad=originalCoefficients;bad.sine[0]=0;bool rejected=false;try{vp2s::threeSines({0.1f,0.2f,0.3f},bad);}catch(const std::runtime_error &){rejected=true;}check(rejected);
         bad=originalCoefficients;bad.halfPi=std::numeric_limits<float>::quiet_NaN();const auto ignored=vp2s::threeSines({0.1f,0.2f,0.3f},bad),normal=vp2s::threeSines({0.1f,0.2f,0.3f},originalCoefficients);check(!std::memcmp(ignored.data(),normal.data(),12));
-        for(float invalid:{std::numeric_limits<float>::infinity(),std::bit_cast<float>(1u),std::numeric_limits<float>::max()}){rejected=false;try{vp2s::threeSines({invalid,0,0},originalCoefficients);}catch(const std::runtime_error &){rejected=true;}check(rejected);}
+        for(float invalid:{std::numeric_limits<float>::infinity(),std::numeric_limits<float>::max()}){rejected=false;try{vp2s::threeSines({invalid,0,0},originalCoefficients);}catch(const std::runtime_error &){rejected=true;}check(rejected);}
         auto &rt=b.runtime();R5900Context c{};c.pc=0x2150f0;c.r[31].uw[0]=0x215324;c.r[29].ud[0]=0x1ffe000;c.r[16].ud[0]=0x180000;c.r[17].ud[0]=0x190000;c.r[18].ud[0]=0x1a0000;
         auto reject=[&]{const auto savedContext=c;std::vector<uint8_t> ram(rt.memory.flat(),rt.memory.flat()+bozo::kFlatBytes);bool failure=false;
             try{vp2s::nativeTrigInstruction(rt.memory.flat(),&c,&rt,0x215104);}catch(const std::runtime_error &){failure=true;}
@@ -588,11 +596,14 @@ int main(){try{
     _mm_setcsr(saved);check(old.sites==now.sites && now.sites.size()==before+25);
     std::printf("%u short sine/cosine (213ea0, 35da80) CPU/RAM/FP cases match the reference publications\n",tangentCases);}
     bool rejected=false;try{vp2s::sineCosine(std::numeric_limits<float>::infinity(),originalCoefficients);}catch(const std::runtime_error &){rejected=true;}check(rejected);
-    rejected=false;try{vp2s::sineCosine(std::bit_cast<float>(1u),originalCoefficients);}catch(const std::runtime_error &){rejected=true;}check(rejected);
-    rejected=false;try{vp2s::shortCosine(std::bit_cast<float>(1u),originalCoefficients);}catch(const std::runtime_error &){rejected=true;}check(rejected);
-    rejected=false;try{vp2s::shortSine(std::bit_cast<float>(1u),originalCoefficients);}catch(const std::runtime_error &){rejected=true;}check(rejected);
-    rejected=false;try{vp2s::fullSine(std::bit_cast<float>(1u),originalCoefficients);}catch(const std::runtime_error &){rejected=true;}check(rejected);
-    rejected=false;try{vp2s::fullCosine(std::bit_cast<float>(1u),originalCoefficients);}catch(const std::runtime_error &){rejected=true;}check(rejected);
+    // A denormal angle is zero, as on the PS2 (issue #20).
+    vp2s::ps2Denormals();
+    {const auto tiny=vp2s::sineCosine(std::bit_cast<float>(1u),originalCoefficients),zero=vp2s::sineCosine(0.f,originalCoefficients);check(!std::memcmp(&tiny,&zero,sizeof(tiny)));}
+    {const auto tiny=vp2s::shortCosine(std::bit_cast<float>(1u),originalCoefficients),zero=vp2s::shortCosine(0.f,originalCoefficients);check(!std::memcmp(&tiny,&zero,sizeof(tiny)));}
+    {const auto tiny=vp2s::shortSine(std::bit_cast<float>(1u),originalCoefficients),zero=vp2s::shortSine(0.f,originalCoefficients);check(!std::memcmp(&tiny,&zero,sizeof(tiny)));}
+    {const auto tiny=vp2s::fullSine(std::bit_cast<float>(1u),originalCoefficients),zero=vp2s::fullSine(0.f,originalCoefficients);check(!std::memcmp(&tiny,&zero,sizeof(tiny)));}
+    {const auto tiny=vp2s::fullCosine(std::bit_cast<float>(1u),originalCoefficients),zero=vp2s::fullCosine(0.f,originalCoefficients);check(!std::memcmp(&tiny,&zero,sizeof(tiny)));}
+    _mm_setcsr(saved);
     {auto table=originalCoefficients;table.halfPi=std::bit_cast<float>(0x7fc05678u);check(vp2s::fullSine(0.f,table).value==0.f);
         table.sine[0]=std::numeric_limits<float>::infinity();rejected=false;try{vp2s::fullSine(.25f,table);}catch(const std::runtime_error &){rejected=true;}check(rejected);}
     std::printf("%u sine/cosine + %u scalar cosine/sines + %u inverse-cosine + %u linear-quaternion (%u negative-dot) + %u nonlinear-quaternion callers + %u blend records + %u three-sine + %u Euler-quaternion + %u SQUAD callers (%u publications: %u linear/%u nonlinear);458752 polynomial record comparisons,366 sites; inverse-cosine max error %.9g,three-sine max error %.9g; CPU/RAM/FP, signs, endpoints and split-root stores passed\n",cases,shortCases,inverseCases,linearCallers,negativeCallers,nonlinearCallers,linearRecords,threeSineCallers,eulerCallers,squadCallers,old.squadPublications,old.squadLinear,old.squadNonlinear,inverseError,threeSineError);return 0;

@@ -14,7 +14,7 @@ float product(float a,float b){return normal(_mm_cvtss_f32(_mm_mul_ss(_mm_set_ss
 float sum(float a,float b){return normal(_mm_cvtss_f32(_mm_add_ss(_mm_set_ss(a),_mm_set_ss(b))));}
 float difference(float a,float b){return normal(_mm_cvtss_f32(_mm_sub_ss(_mm_set_ss(a),_mm_set_ss(b))));}
 void qualified(float v){const auto bits=std::bit_cast<uint32_t>(v),e=bits&0x7f800000;
-    if(e==0x7f800000 || (!e && (bits&0x7fffff)))throw std::runtime_error("unqualified native trigonometric input/coefficient");}
+    if(e==0x7f800000)throw std::runtime_error("unqualified native trigonometric input/coefficient");}
 [[noreturn]] __attribute__((noinline,cold)) void badRecord(int why){
     throw std::runtime_error(why==0?"unaligned native trigonometric record":why==1?"invalid native trigonometric record":"native trigonometric record outside owned memory");}
 __attribute__((noinline)) uint8_t *otherRecord(Runtime *rt,uint32_t at,uint32_t bytes){

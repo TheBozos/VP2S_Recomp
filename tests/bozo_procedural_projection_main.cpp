@@ -153,7 +153,7 @@ int main(){try{
         R5900Context c{};c.pc=0x2481d0;c.r[31].uw[0]=0x2481d0;c.r[29].uw[0]=stack;c.r[4].uw[0]=stack+0x130;c.r[16].uw[0]=camera;c.r[17].uw[0]=object;
         if(which==0)c.pc=0;else if(which==1)c.r[31].uw[0]=0;else if(which==2)c.r[4].uw[0]+=16;else if(which==3)put(rt,stack+0x20,uint32_t(0));
         else if(which==4)c.r[16].uw[0]+=16;else if(which==5)h.scene=vp2s::NativeScene{};
-        else if(which==6)put(rt,stack+0x130,uint32_t(0x7fa01234));else if(which==7)put(rt,stack+0x130,uint32_t(1));
+        else if(which==6)put(rt,stack+0x130,uint32_t(0x7fa01234));else if(which==7)put(rt,stack+0x130,uint32_t(0xff800000));
         else if(which>=8)h.projections.publish(&rt,&c,h.scene);
         if(which>=9){c.pc=0x247ec0;c.r[31].uw[0]=0x202960;c.r[29].uw[0]=parent;c.r[4].uw[0]=object;
             if(which==9)c.r[31].uw[0]=0;else if(which==10)c.r[29].uw[0]+=16;else if(which==11)c.r[4].uw[0]+=16;else h.projections.finish(parent,object);}

@@ -324,7 +324,8 @@ int main(){try{
         ++automaticDistances;
     }
     {auto &rt=adapted.runtime();constexpr uint32_t frame=0x1fff000;const float input[4]={3,4,0,std::bit_cast<float>(0x7fa01234u)};
-        for(unsigned which=0;which<7;++which){std::memcpy(rt.memory.hostPointer(frame+0x20,16),input,16);R5900Context c{};c.pc=0x377d20;c.r[29].uw[0]=frame;c.r[7].uw[0]=frame+0x20;c.r[6].uw[0]=frame;
+        for(unsigned which=0;which<7;++which){if(!which)continue;   // a denormal is no rejection: it reads as zero (issue #20)
+            std::memcpy(rt.memory.hostPointer(frame+0x20,16),input,16);R5900Context c{};c.pc=0x377d20;c.r[29].uw[0]=frame;c.r[7].uw[0]=frame+0x20;c.r[6].uw[0]=frame;
             if(which<3){const uint32_t bad[]={1,0x7fa01234,0x7f7fffff};std::memcpy(rt.memory.hostPointer(frame+0x20,4),bad+which,4);}
             else if(which==3)c.pc=0x377dd0;else if(which==4)c.r[7].uw[0]+=16;else if(which==5)c.r[6].uw[0]+=16;else c.r[29].uw[0]+=4;
             const auto before=c;const auto fp=_mm_getcsr();std::vector<uint8_t> ram(rt.memory.flat(),rt.memory.flat()+bozo::kFlatBytes);bool rejected=false;
@@ -376,7 +377,12 @@ int main(){try{
             check(failed && (_mm_getcsr()|0x3f)==(fp|0x3f) && !std::memcmp(&before,&c,sizeof(c)) && !std::memcmp(ram.data(),rt.memory.flat(),ram.size()));};
         c.pc=0x170000;reject();c.pc=0x44665c;c.r[3].uw[0]+=16;reject();c.r[3].uw[0]-=16;c.r[4].uw[0]+=16;reject();c.r[4].uw[0]-=16;
         c.r[18].uw[0]=c.r[29].uw[0];reject();c.r[18].uw[0]=0x180000;
-        for(uint32_t bad:{1u,0x7fc01234u,0x7f7fffffu}){std::memcpy(rt.memory.hostPointer(c.r[4].uw[0],4),&bad,4);reject();}
+        // Issue #20: a far, exponent-255 or denormal lane is a number, as on the VU: a finite length, the opaque w kept.
+        const auto length=[&](std::array<uint32_t,4> v){std::memcpy(rt.memory.hostPointer(c.r[4].uw[0],16),v.data(),16);
+            check(vp2s::nativeMathInstruction(rt.memory.flat(),&c,&rt,0x446744));uint32_t out[4];std::memcpy(out,rt.memory.hostPointer(c.r[3].uw[0],16),16);check(out[3]==v[3]);return out[0];};
+        const auto far=std::bit_cast<float>(length({std::bit_cast<uint32_t>(3.e9f),std::bit_cast<uint32_t>(4.e9f),0,input[3]}));check(std::abs(far-5.e9f)<=1024);
+        for(uint32_t bits:{0x7fc01234u,0x7f7fffffu}){const auto v=std::bit_cast<float>(length({bits,input[1],input[2],input[3]}));check(std::isfinite(v) && v>1.e18f);}
+        check(length({1u,0x40400000u,0x40800000u,input[3]})==0x40a00000u);   // 0, 3, 4
         std::memcpy(rt.memory.hostPointer(c.r[4].uw[0],16),input,16);check(vp2s::nativeMathInstruction(rt.memory.flat(),&c,&rt,0x446744));
         uint32_t opaque;std::memcpy(&opaque,rt.memory.hostPointer(c.r[3].uw[0]+12,4),4);check(opaque==input[3]);
     }
@@ -419,7 +425,7 @@ int main(){try{
             try{vp2s::nativeMathInstruction(rt.memory.flat(),&c,&rt,0x4127ac);}catch(const std::runtime_error &){bad=true;}
             check(bad && !std::memcmp(&before,&c,sizeof(c)) && !std::memcmp(ram.data(),rt.memory.flat(),ram.size()));};
         c.pc=0x170000;reject();c.pc=0x4126a0;c.r[3].uw[0]+=16;reject();c.r[3].uw[0]-=16;c.r[2].uw[0]+=16;reject();c.r[2].uw[0]-=16;
-        for(uint32_t invalid:{1u,0x7fc05678u,0x7f7fffffu}){std::memcpy(rt.memory.ram()+0x180220,&invalid,4);reject();}
+        {const uint32_t far=0x7f7fffffu;std::memcpy(rt.memory.ram()+0x180220,&far,4);check(vp2s::nativeMathInstruction(rt.memory.flat(),&c,&rt,0x4127ac));}   // any lane is a number (issue #20)
         c.r[29].uw[0]=0x180200;c.r[2].uw[0]=0x180220;reject();
     }
     unsigned rotations=0;
@@ -904,7 +910,7 @@ int main(){try{
             try{vp2s::nativeMathInstruction(r.memory.flat(),&c,&r,0x43d2ac);}catch(const std::runtime_error &){bad=true;}
             check(bad && !std::memcmp(&saved,&c,sizeof(c)) && !std::memcmp(ram.data(),r.memory.flat(),ram.size()));};
         c.r[3].ud[0]+=16;reject();c.r[3].ud[0]-=16;
-        for(uint32_t bad:{0x7fc00000u,1u}){std::memcpy(r.memory.ram()+object+0xd0,&bad,4);reject();}
+        for(uint32_t bad:{0x7fc00000u,0xffc00000u}){std::memcpy(r.memory.ram()+object+0xd0,&bad,4);reject();}
         values[0]=0x7f7fffff;values[4]=0x40000000;std::memcpy(r.memory.ram()+object+0xd0,values,32);reject();
     }
     std::printf("%u distances,%u automatic camera callers (%u known),%u animation movements (%u node callbacks),%u actions (%u active,%u zero),%u rotations,%u row dots,%u box/spheres,%u model-colour callers; CPU/RAM, integer arithmetic, four modes, aliasing and rejected input; no VU/device state\n",cases,automaticDistances,knownCameraDistances,animationMoves,animationNodeCalls,actions,activeActions,zeroActions,rotations,dots,boxes,colours);return 0;

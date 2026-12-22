@@ -64,6 +64,10 @@ int main(){try{
     put(rt,0x3c019c,0x90630008);put(rt,0x3d2644,0x90a20008);
     {R5900Context s{};s.r[3].sd[0]=record;*flag=0x3f;check(vp2s::nativeCodeCheckInstruction(&s,&rt,0x3c019c)==false && *flag==0x3d,"reader 3c019c sees the flag cleared");}
     {R5900Context s{};s.r[5].sd[0]=record;*flag=0x02;check(vp2s::nativeCodeCheckInstruction(&s,&rt,0x3d2644)==false && *flag==0,"reader 3d2644 sees the flag cleared");}
+    // The over-level stall (issue #22): whatever the draw, it reads as one past the stall's limit (0x3701).
+    put(rt,0x397c84,0x3042ffff);for(uint32_t draw:{0u,0x3700u,0x12340001u,0xffffffffu}){R5900Context s{};s.r[2].sd[0]=int32_t(draw);
+        check(vp2s::nativeCodeCheckInstruction(&s,&rt,0x397c84)==true && s.r[2].ud[0]==0xffffu,"the over-level draw never stalls");}
+    put(rt,0x397c84,0);{R5900Context s{};s.r[2].ud[0]=5;check(vp2s::nativeCodeCheckInstruction(&s,&rt,0x397c84)==false && s.r[2].ud[0]==5,"another overlay's draw untouched");}
 }catch(const std::exception &e){std::fprintf(stderr,"%s\n",e.what());return 1;}
     std::puts("code check: native CRC loops match the bit-at-a-time loops, same yields");return 0;
 }

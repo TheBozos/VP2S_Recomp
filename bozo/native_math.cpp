@@ -43,8 +43,9 @@ __attribute__((always_inline)) inline uint8_t *record(Runtime *rt,uint32_t addre
 float pairNormal(float v){const auto b=std::bit_cast<uint32_t>(v);return std::bit_cast<float>((b&0x7f800000)?b:(b&0x80000000));}
 float pairProduct(float a,float b){volatile float value=a*b;return pairNormal(value);}
 float pairSum(float a,float b){volatile float value=a+b;return pairNormal(value);}
-void pairQualified(float v){const auto b=std::bit_cast<uint32_t>(v),e=b&0x7f800000;
-    if(e==0x7f800000 || (!e && (b&0x7fffff)))throw std::runtime_error("unqualified native geometric input");}
+// A denormal input is a number to the PS2 too: it reads as zero. The game's threads run with the host's denormals-are-zero
+// mode (ps2Denormals, native_math.h), so the arithmetic after these checks reads it so.
+void pairQualified(float v){if((std::bit_cast<uint32_t>(v)&0x7f800000)==0x7f800000)throw std::runtime_error("unqualified native geometric input");}
 // A VU0 word with the engine's PS2 float definitions (ps2f): nearest-even
 // results, no Inf/NaN (exponent 255 is a number, overflow saturates to
 // +/-0x7fffffff), denormals read as zero, division by zero gives +/-max.
@@ -120,7 +121,7 @@ std::array<float,4> rowPoint(Runtime *rt,uint32_t matrixAt,uint32_t pointAt){
         for(unsigned i=0;i<count;++i)list+=std::format(" {:08x}",std::bit_cast<uint32_t>(values[i]));
         throw std::runtime_error(std::format("unqualified native row-point {} at {:x}:{}",what,at,list));};
     for(auto &row:matrix)for(float value:row){const auto b=std::bit_cast<uint32_t>(value),e=b&0x7f800000;
-        if(e==0x7f800000 || (!e && (b&0x7fffff)) || std::abs(value)>1.e8f)bad("matrix",&matrix[0][0],16,matrixAt);}
+        if(e==0x7f800000 || std::abs(value)>1.e8f)bad("matrix",&matrix[0][0],16,matrixAt);}
     // The point reads as VU0 reads it: a denormal is zero (ps2f). Battle set-up (mod028
     // 4233c4) queries the height at a stack record it never wrote; its saved-register
     // words (0x43c4fc, 0x90) are denormals, so the point is (0, 0, 1, 0) as on PS2. That
@@ -190,8 +191,14 @@ LeaflessQuery leaflessQuery(Runtime *rt,R5900Context *c,bool entry=false){
             throw std::runtime_error("unqualified native leafless-query caller");}
     return {node,object,query,frame};
 }
+bool farWord(float v){return (std::bit_cast<uint32_t>(v)&0x7fffffffu)>std::bit_cast<uint32_t>(1.e8f);}   // exponent 255 too
 std::array<float,3> queryBasisScales(uint8_t *basis){
     float rows[3][4];std::memcpy(rows,basis,48);std::array<float,3> scales;
+    if([&]{for(auto &row:rows)for(unsigned i=0;i<3;++i)if(farWord(row[i]))return true;return false;}()){
+        // PS2 words (see Ps2Word) for a far axis: as leaflessDistance below.
+        for(unsigned axis=0;axis<3;++axis){Ps2Word q[3];for(unsigned row=0;row<3;++row){q[row]=Ps2Word::of(rows[row][axis]);q[row]=q[row]*q[row];}
+            scales[axis]=std::bit_cast<float>((kPs2Zero+((q[0]+q[1])+q[2]).root()).bits);}
+        return scales;}
     music::CodecRounding rounding;
     for(unsigned axis=0;axis<3;++axis){float squares[3];for(unsigned row=0;row<3;++row){const auto value=rows[row][axis];pairQualified(value);
             if(std::abs(value)>1.e8f)throw std::runtime_error("unqualified native query basis");squares[row]=pairProduct(value,value);}
@@ -201,9 +208,22 @@ std::array<float,3> queryBasisScales(uint8_t *basis){
 std::array<float,4> leaflessDistance(const LeaflessQuery &data){
     float columns[4][4],sphere[4],query[8],scale;std::memcpy(columns,data.object+0x150,64);std::memcpy(sphere,data.node+16,16);
     std::memcpy(query,data.query,32);std::memcpy(&scale,data.object+0x204,4);
-    const auto qualified=[](float v){pairQualified(v);if(std::abs(v)>1.e8f)throw std::runtime_error("unqualified native query magnitude");};
-    for(auto &column:columns)for(unsigned i=0;i<3;++i)qualified(column[i]);for(auto value:sphere)qualified(value);qualified(scale);
-    for(unsigned i=0;i<3;++i){qualified(query[i]);qualified(query[4+i]);}
+    // A far value (issue #20: a player's object or query past 1e8) follows the PS2's rules: the same steps in PS2 words (see
+    // Ps2Word), where overflow saturates and exponent 255 is a number, as the hardware does. Same for a near query whose
+    // own result leaves the host's range (a direction of almost no length).
+    const auto ps2=[&]{Ps2Word d[3],n[3],s[3];
+        const auto sum=[](const Ps2Word v[3]){return (kPs2One*v[0]+kPs2One*v[1])+kPs2One*v[2];};
+        for(unsigned i=0;i<3;++i){auto center=Ps2Word::of(columns[0][i])*Ps2Word::of(sphere[0]);
+            for(unsigned column=1;column<4;++column)center=center+Ps2Word::of(columns[column][i])*(column==3?kPs2One:Ps2Word::of(sphere[column]));
+            d[i]=center-Ps2Word::of(query[i]);n[i]=Ps2Word::of(query[4+i]);s[i]=n[i]*n[i];}
+        const auto denominator=sum(s);for(unsigned i=0;i<3;++i)s[i]=d[i]*n[i];
+        const auto projection=sum(s),parameter=(projection>kPs2Zero?projection:kPs2Zero)*(kPs2One/denominator);
+        for(unsigned i=0;i<3;++i){const auto residual=d[i]-n[i]*parameter;s[i]=residual*residual;}
+        const auto radius=Ps2Word::of(sphere[3])*Ps2Word::of(scale);
+        return std::array<float,4>{sphere[0],sphere[1],sphere[2],std::bit_cast<float>((sum(s)-radius*radius).bits)};};
+    bool far=farWord(scale);for(auto &column:columns)for(unsigned i=0;i<3;++i)far=far || farWord(column[i]);
+    for(auto value:sphere)far=far || farWord(value);for(unsigned i=0;i<3;++i)far=far || farWord(query[i]) || farWord(query[4+i]);
+    if(far)return ps2();
     // This is inline geometry, unlike the scale microprogram. Keep the caller's
     // rounding mode while leaving the host exception flags as they arrived.
     struct ArithmeticScope {unsigned saved=_mm_getcsr();~ArithmeticScope(){_mm_setcsr(saved);}} arithmetic;
@@ -215,7 +235,7 @@ std::array<float,4> leaflessDistance(const LeaflessQuery &data){
     const auto denominator=sum3(squared);volatile float reciprocal=denominator==0?std::numeric_limits<float>::max():1.f/denominator;
     const auto projection=sum3(dot),parameter=pairProduct(projection>0?projection:0.f,pairNormal(reciprocal));
     for(unsigned i=0;i<3;++i){const auto residual=pairSum(difference[i],-pairProduct(query[4+i],parameter));squared[i]=pairProduct(residual,residual);}
-    const auto radius=pairProduct(sphere[3],scale),distance=pairSum(sum3(squared),-pairProduct(radius,radius));pairQualified(distance);
+    const auto radius=pairProduct(sphere[3],scale),distance=pairSum(sum3(squared),-pairProduct(radius,radius));if(!std::isfinite(distance))return ps2();
     return {sphere[0],sphere[1],sphere[2],distance};
 }
 struct SegmentTerms {std::array<uint32_t,3> delta;uint32_t firstLength,negativeCross,secondLength,firstProjection,separation,determinant,negativeSecondProjection,secondNumerator,firstNumerator;};
@@ -397,7 +417,9 @@ std::array<float,4> linearQuaternionBlend(const std::array<float,4> &a,const std
 }
 void publishMagnitude(Runtime *rt,uint32_t source,uint32_t destination){
     std::array<float,4> out;std::memcpy(out.data(),record(rt,source,16),16);auto *to=record(rt,destination,16);
-    for(unsigned i=0;i<3;++i){pairQualified(out[i]);if(std::abs(out[i])>1.e8f)throw std::runtime_error("unqualified native magnitude input");}
+    if(farWord(out[0]) || farWord(out[1]) || farWord(out[2])){   // PS2 words (see Ps2Word) for a far vector
+        Ps2Word q[3];for(unsigned i=0;i<3;++i){q[i]=Ps2Word::of(out[i]);q[i]=q[i]*q[i];out[i]=std::bit_cast<float>(q[i].bits);}
+        out[0]=std::bit_cast<float>((kPs2Zero+((q[0]+q[1])+kPs2One*q[2]).root()).bits);std::memcpy(to,out.data(),16);return;}
     struct ArithmeticScope {unsigned saved=_mm_getcsr();~ArithmeticScope(){_mm_setcsr(saved);}} arithmetic;
     for(unsigned i=0;i<3;++i)out[i]=pairProduct(out[i],out[i]);
     const auto squared=pairSum(pairSum(out[0],out[1]),pairProduct(1.f,out[2]));
@@ -5207,7 +5229,8 @@ bool nativeAxisReject369e40(R5900Context *c,Runtime *rt,uint32_t pc){
 // calls (369e40 uses vf27..vf31, 410df0 no COP2 of these). Stages (x = cross product, OPMULA / OPMSUB in listed order):
 //   36a010..36a024: sp+c0 = vf22 vf25 + (body+3e0) x vf24;  then 369e40 rejects its axis.
 //   stage loads L = sp+c0: T = L + vf23 (xyzw) back to sp+c0; U = vf24 (x) vf1 - T (x) vf24 at stage 1 (vf1 is what the
-//     caller's last dot3 block left: {dot, a.y, a.z, a.w}), u = vf24 x T at the others, to sp+b0 (RAM's w); V = vf21 + U h
+//     caller's last dot3 block left: {dot, a.y, a.z, a.w}; 36a810 when 36a818 finds no second body, 36aa44 when 36aaac..
+//     36ab58 skip the second dot, issue #20), u = vf24 x T at the others, to sp+b0 (RAM's w); V = vf21 + U h
 //     (or vf21 + U at the last full stage) to sp+90;
 //   stage loads M = [a0], N = [v1]: ((vf22 + N h) vf25) + M x vf24 (N h only in the first two), w = N.w.
 //   36a264.. / 36a2c8..: RK4 sums: s = ((a + d) + (b + b)) + (c + c), times g (vf7 = [v0] at the first, kept), added to
@@ -5248,7 +5271,7 @@ bool nativeSpinRk369f40(R5900Context *c,Runtime *rt,uint32_t pc){
     switch(site->role){
     case 'B':{VuWords o=cross(st.L,st.v24,{});for(unsigned i=0;i<3;++i)o[i]=vuAdd(vuMul(st.v22[i],st.v25[i]),o[i]);put(keep(o));return true;}
     case 'T':for(unsigned i=0;i<4;++i)st.T[i]=vuAdd(st.L[i],st.v23[i]);put(st.T);return true;
-    case 'U':{const auto &d=lastDot3(rt);if(d.pc!=0x369c64 && d.pc!=0x36a8b0 && d.pc!=0x36ab80)throw fail("stage 1 without its caller's vf1");
+    case 'U':{const auto &d=lastDot3(rt);if(d.pc!=0x369c64 && d.pc!=0x36a810 && d.pc!=0x36a8b0 && d.pc!=0x36aa44 && d.pc!=0x36ab80)throw fail("stage 1 without its caller's vf1");
         const auto &v1=d.vf1,&a=st.v24;VuWords u{};
         u[0]=vuSub(vuMul(a[1],v1[2]),vuMul(st.T[1],a[2]));u[1]=vuSub(vuMul(a[2],v1[0]),vuMul(st.T[2],a[0]));u[2]=vuSub(vuMul(a[0],v1[1]),vuMul(st.T[0],a[1]));
         st.U=keep(u);st.haveU=true;put(st.U);return true;}
@@ -7614,7 +7637,7 @@ bool nativeMacroIdiom(R5900Context *c,Runtime *rt,uint32_t pc){
                 out[0]=vuAdd(vuAdd(out[0],out[1]),vuMul(one,out[2]));out[3]=v[3];}
             else if(kind=="dot3"){const auto a=need(1),b=need(2);uint32_t m[3];for(unsigned i=0;i<3;++i)m[i]=vuMul(a[i],b[i]);
                 out=a;out[0]=vuAdd(vuAdd(m[0],m[1]),m[2]);
-                if(pc==0x369c64 || pc==0x36a8b0 || pc==0x36ab80)noteDot3(rt,out,pc);}   // vf1 stays for 369f40 (nativeSpinRk369f40)
+                if(pc==0x369c64 || pc==0x36a810 || pc==0x36a8b0 || pc==0x36aa44 || pc==0x36ab80)noteDot3(rt,out,pc);}   // vf1 stays for 369f40 (nativeSpinRk369f40)
             else if(kind=="qmul"){const auto a=need(1),b=need(2);uint32_t p[4];for(unsigned i=0;i<4;++i)p[i]=vuMul(a[i],b[i]);
                 const uint32_t cr[3]={vuSub(vuMul(a[1],b[2]),vuMul(b[1],a[2])),vuSub(vuMul(a[2],b[0]),vuMul(b[2],a[0])),vuSub(vuMul(a[0],b[1]),vuMul(b[0],a[1]))};
                 for(unsigned i=0;i<3;++i)out[i]=vuAdd(vuAdd(vuMul(b[i],a[3]),vuMul(a[i],b[3])),vuMul(cr[i],one));
@@ -10636,7 +10659,7 @@ bool mathBlock51(R5900Context *c,Runtime *rt,uint32_t pc){
         std::memcpy(basis.data(),record(rt,c->r[5].uw[0],48),48);std::memcpy(&vector,record(rt,c->r[4].uw[0],16),16);
         float rows[3][4],point[4];std::memcpy(rows,basis.data(),48);std::memcpy(point,&vector,16);
         const auto qualified=[](float v){const auto b=std::bit_cast<uint32_t>(v),e=b&0x7f800000;
-            if(e==0x7f800000 || (!e && (b&0x7fffff)))throw std::runtime_error("unqualified native linear transform input");};
+            if(e==0x7f800000)throw std::runtime_error("unqualified native linear transform input");};
         for(auto &row:rows)for(float v:row)qualified(v);for(unsigned i=0;i<3;++i)qualified(point[i]);
         {music::CodecRounding validation;
             for(unsigned lane=0;lane<4;++lane){double bound=0;for(unsigned row=0;row<3;++row)bound+=std::abs(double(rows[row][lane])*point[row]);
@@ -10705,7 +10728,7 @@ bool mathBlock55(R5900Context *c,Runtime *rt,uint32_t pc){
         std::memcpy(&vectors[0],record(rt,c->r[5].uw[0],16),16);std::memcpy(&vectors[1],record(rt,c->r[4].uw[0],16),16);
         float rows[4][4],points[2][4];std::memcpy(rows,matrix.data(),64);std::memcpy(points,vectors.data(),32);
         const auto qualified=[](float v){const auto b=std::bit_cast<uint32_t>(v),e=b&0x7f800000;
-            if(e==0x7f800000 || (!e && (b&0x7fffff)))throw std::runtime_error("unqualified native point/direction input");};
+            if(e==0x7f800000)throw std::runtime_error("unqualified native point/direction input");};
         for(auto &row:rows)for(float v:row)qualified(v);
         for(unsigned which=0;which<2;++which)for(unsigned i=0;i<(which?3u:4u);++i)qualified(points[which][i]);
         {music::CodecRounding validation;
@@ -10729,7 +10752,7 @@ bool mathBlock57(R5900Context *c,Runtime *rt,uint32_t pc){
         std::memcpy(&translation,record(rt,c->r[4].uw[0]+0x30,16),16);
         float rows[3][4],point[4];std::memcpy(rows,basis.data(),48);std::memcpy(point,&translation,16);
         const auto qualified=[](float v){const auto b=std::bit_cast<uint32_t>(v),e=b&0x7f800000;
-            if(e==0x7f800000 || (!e && (b&0x7fffff)))throw std::runtime_error("unqualified native column inverse input");};
+            if(e==0x7f800000)throw std::runtime_error("unqualified native column inverse input");};
         for(unsigned i=0;i<3;++i){qualified(point[i]);for(unsigned row=0;row<3;++row)qualified(rows[row][i]);}
         {music::CodecRounding validation;
             for(unsigned lane=0;lane<3;++lane){double bound=0;for(unsigned row=0;row<3;++row)bound+=std::abs(double(rows[row][lane])*point[row]);
@@ -10754,7 +10777,7 @@ bool mathBlock59(R5900Context *c,Runtime *rt,uint32_t pc){
             throw std::runtime_error("unqualified native inverse-selector record alias");
         float basis[3][4],result[3];std::memcpy(basis,owner+0x90,48);
         for(auto &row:basis)for(unsigned i=0;i<3;++i){const auto b=std::bit_cast<uint32_t>(row[i]),e=b&0x7f800000;
-            if(e==0x7f800000 || (!e && (b&0x7fffff)))throw std::runtime_error("unqualified native inverse-selector basis");}
+            if(e==0x7f800000)throw std::runtime_error("unqualified native inverse-selector basis");}
         const auto normal=[](float v){const auto b=std::bit_cast<uint32_t>(v);return std::bit_cast<float>((b&0x7f800000)?b:(b&0x80000000));};
         music::CodecRounding rounding;
         for(unsigned axis=0;axis<3;++axis){float squares[3];
@@ -10788,7 +10811,7 @@ bool mathBlock60(R5900Context *c,Runtime *rt,uint32_t pc){
         std::memcpy(first,record(rt,coefficient,16),16);std::memcpy(second,record(rt,model+0x7e0,16),16);
         if(combined)std::memcpy(offset,record(rt,global+0x310,16),16);
         for(unsigned i=0;i<4;++i){for(float v:{first[i],second[i],offset[i]}){const auto b=std::bit_cast<uint32_t>(v),e=b&0x7f800000;
-                if(e==0x7f800000 || (!e && (b&0x7fffff)))throw std::runtime_error("unqualified native model parameter input");}
+                if(e==0x7f800000)throw std::runtime_error("unqualified native model parameter input");}
             if(std::abs(double(first[i])*second[i])>std::numeric_limits<float>::max())throw std::runtime_error("native model parameter product overflow");}
         const auto normal=[](float v){const auto b=std::bit_cast<uint32_t>(v);return std::bit_cast<float>((b&0x7f800000)?b:(b&0x80000000));};
         music::CodecRounding rounding;
@@ -10808,7 +10831,7 @@ bool mathBlock61(R5900Context *c,Runtime *rt,uint32_t pc){
         float matrix[4][4],scale[4],result[4][4];
         std::memcpy(matrix,record(rt,source,64),64);std::memcpy(scale,record(rt,c->r[30].uw[0],16),16);
         const auto qualified=[](float v){const auto b=std::bit_cast<uint32_t>(v),e=b&0x7f800000;
-            if(e==0x7f800000 || (!e && (b&0x7fffff)))throw std::runtime_error("unqualified native camera scale input");};
+            if(e==0x7f800000)throw std::runtime_error("unqualified native camera scale input");};
         for(unsigned row=0;row<4;++row){qualified(scale[row]);for(float v:matrix[row]){
             qualified(v);if(std::abs(double(v)*scale[row])>std::numeric_limits<float>::max())throw std::runtime_error("native camera scale overflow");}}
         music::CodecRounding rounding;
@@ -10830,7 +10853,7 @@ bool mathBlock63(R5900Context *c,Runtime *rt,uint32_t pc){
         float first[4],second[4],result[4];
         std::memcpy(first,record(rt,c->r[6].uw[0],16),16);std::memcpy(second,record(rt,c->r[4].uw[0],16),16);
         for(unsigned i=0;i<4;++i){for(float v:{first[i],second[i]}){const auto b=std::bit_cast<uint32_t>(v),e=b&0x7f800000;
-                if(e==0x7f800000 || (!e && (b&0x7fffff)))throw std::runtime_error("unqualified native model colour input");}
+                if(e==0x7f800000)throw std::runtime_error("unqualified native model colour input");}
             if(std::abs(double(first[i])*second[i])>std::numeric_limits<float>::max())throw std::runtime_error("native model colour product overflow");}
         music::CodecRounding rounding;
         for(unsigned i=0;i<4;++i){volatile float value=first[i]*second[i];const auto b=std::bit_cast<uint32_t>(float(value));
@@ -10852,7 +10875,7 @@ bool mathBlock65(R5900Context *c,Runtime *rt,uint32_t pc){
         std::memcpy(&half,record(rt,c->r[9].uw[0],16),4);
         if(half!=0.5f)throw std::runtime_error("unqualified native box midpoint coefficient");
         for(unsigned i=0;i<8;++i)if(i%4!=3){const auto b=std::bit_cast<uint32_t>(corners[i]),e=b&0x7f800000;
-            if(e==0x7f800000 || (!e && (b&0x7fffff)))throw std::runtime_error("unqualified native box corner");}
+            if(e==0x7f800000)throw std::runtime_error("unqualified native box corner");}
         const auto normal=[](float v){const auto b=std::bit_cast<uint32_t>(v);return std::bit_cast<float>((b&0x7f800000)?b:(b&0x80000000));};
         float result[4],squares[3];music::CodecRounding rounding;
         for(unsigned i=0;i<3;++i){
@@ -10890,7 +10913,7 @@ bool mathBlock67(R5900Context *c,Runtime *rt,uint32_t pc){
         std::memcpy(second,record(rt,c->r[2].uw[0],16),16);std::memcpy(result,first,16);
         const auto normal=[](float value){const auto b=std::bit_cast<uint32_t>(value);return std::bit_cast<float>((b&0x7f800000)?b:(b&0x80000000));};
         for(unsigned i=0;i<3;++i)for(float value:{first[i],second[i]}){const auto b=std::bit_cast<uint32_t>(value),e=b&0x7f800000;
-            if(e==0x7f800000 || (!e && (b&0x7fffff)))throw std::runtime_error("unqualified native pair distance input");}
+            if(e==0x7f800000)throw std::runtime_error("unqualified native pair distance input");}
         music::CodecRounding rounding;
         for(unsigned i=0;i<3;++i){
             const auto opposite=std::bit_cast<float>(std::bit_cast<uint32_t>(second[i])^0x80000000u);
@@ -10930,7 +10953,7 @@ bool mathBlock68(R5900Context *c,Runtime *rt,uint32_t pc){
         std::memcpy(bone.data(),record(rt,word(list+index*4)+0x90,64),64);
         std::memcpy(local.data(),record(rt,bind+index*64,64),64);
         for(const auto *m:{&base,&bone,&local})for(auto row:*m){uint32_t bits[4];std::memcpy(bits,&row,16);
-            for(auto b:bits){const auto e=b&0x7f800000;if(e==0x7f800000 || (!e && (b&0x7fffff)))
+            for(auto b:bits){const auto e=b&0x7f800000;if(e==0x7f800000)
                 throw std::runtime_error("unqualified native bone matrix input");}}
         const auto normal=[](__m128 v){const auto bits=_mm_castps_si128(v);
             const auto tiny=_mm_cmpeq_epi32(_mm_and_si128(bits,_mm_set1_epi32(0x7f800000)),_mm_setzero_si128());
@@ -12244,7 +12267,7 @@ bool nativeMathInstruction(uint8_t *,R5900Context *c,Runtime *rt,uint32_t pc){
         float value[4],result[4];std::memcpy(value,record(rt,source,16),16);std::memcpy(result,value,16);
         const auto normal=[](float v){const auto bits=std::bit_cast<uint32_t>(v);return std::bit_cast<float>((bits&0x7f800000)?bits:(bits&0x80000000));};
         for(unsigned i=0;i<3;++i){const auto bits=std::bit_cast<uint32_t>(value[i]),e=bits&0x7f800000;
-            if(e==0x7f800000 || (!e && (bits&0x7fffff)))throw std::runtime_error("unqualified native field distance");}
+            if(e==0x7f800000)throw std::runtime_error("unqualified native field distance");}
         music::CodecRounding rounding;
         for(unsigned i=0;i<3;++i){volatile float square=value[i]*value[i];result[i]=normal(square);}
         auto squared=music::codecSum(result[0],result[1]);squared=music::codecSum(squared,result[2]);
@@ -12261,7 +12284,7 @@ bool nativeMathInstruction(uint8_t *,R5900Context *c,Runtime *rt,uint32_t pc){
     case 0x239dec:{
         const auto qualified=[&](__m128 value){uint32_t bits[4];std::memcpy(bits,&value,16);
             for(auto b:bits){const auto e=b&0x7f800000;
-                if(e==0x7f800000 || (!e && (b&0x7fffff))){
+                if(e==0x7f800000){
                     // Diagnostic: the four basis rows (t8, t3, t2, t0) and the sphere (v1) as read here.
                     uint32_t sphereWords[4];std::memcpy(sphereWords,record(rt,c->r[3].uw[0],16),16);
                     std::string words;for(unsigned r:{24u,11u,10u,8u,3u})for(unsigned i=0;i<4;++i)words+=std::format(" {:08x}",r==3u?sphereWords[i]:c->r[r].uw[i]);
@@ -12305,7 +12328,7 @@ bool nativeMathInstruction(uint8_t *,R5900Context *c,Runtime *rt,uint32_t pc){
         float input[4],result[4];std::memcpy(input,record(rt,c->r[6].uw[0],16),16);std::memcpy(result,input,16);
         auto normal=[](float v){const auto b=std::bit_cast<uint32_t>(v);return std::bit_cast<float>((b&0x7f800000)?b:(b&0x80000000));};
         for(unsigned i=0;i<3;++i){const auto b=std::bit_cast<uint32_t>(input[i]),exponent=b&0x7f800000;
-            if(exponent==0x7f800000 || (!exponent && (b&0x7fffff)))throw std::runtime_error("unqualified native camera distance input");
+            if(exponent==0x7f800000)throw std::runtime_error("unqualified native camera distance input");
             volatile float square=input[i]*input[i];result[i]=normal(square);}
         volatile float xy=result[0]+result[1];volatile float z=result[2]*1.f;
         volatile float squared=normal(xy)+normal(z);

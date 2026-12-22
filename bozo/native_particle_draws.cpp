@@ -24,12 +24,12 @@ uint32_t word(Runtime *rt,uint32_t at){
     return value<uint32_t>(rt->memory.hostPointer(at,4),0);
 }
 float number(float v){const auto b=std::bit_cast<uint32_t>(v),m=b&0x7fffffff;
-    if(m>=0x7f800000 || (m && m<0x00800000) || std::abs(v)>1.e8f)throw std::runtime_error(std::format("unqualified native particle draw input {:08x}",b));return v;}
+    if(m>=0x7f800000 || std::abs(v)>1.e8f)throw std::runtime_error(std::format("unqualified native particle draw input {:08x}",b));return m<0x00800000?std::bit_cast<float>(b&0x80000000u):v;}   // the VU reads a denormal as zero
 // A point's position: any finite value. A runaway point far away (Surts Volcano map 135: x -1.7e19 from velocities ~1e21, the
 // game's own) projects far outside the screen, where the guard band drops its triangles as the VU program's clip test does;
-// NaN, infinity and denormals still stop.
+// NaN and infinity still stop; a denormal reads as zero.
 float position(float v){const auto b=std::bit_cast<uint32_t>(v),m=b&0x7fffffff;
-    if(m>=0x7f800000 || (m && m<0x00800000))throw std::runtime_error(std::format("unqualified native particle position {:08x}",b));return v;
+    if(m>=0x7f800000)throw std::runtime_error(std::format("unqualified native particle position {:08x}",b));return m<0x00800000?std::bit_cast<float>(b&0x80000000u):v;
 }
 using Mat=std::array<float,16>;
 Mat product(const Mat &a,const Mat &b){Mat out{};for(unsigned row=0;row<4;++row)for(unsigned column=0;column<4;++column)for(unsigned k=0;k<4;++k)out[row*4+column]+=a[row*4+k]*b[k*4+column];return out;}
@@ -130,7 +130,7 @@ NativeModelSubmission NativeParticleDraws::capture(Runtime *rt,NativeAssets &ass
     // exceed the spatial-input bound. They are coefficients, not positions.
     const auto world=value<Mat>(owner,0x90);for(const auto &matrix:{world,camera->view,camera->screen,camera->guard})for(float v:matrix){
         const auto bits=std::bit_cast<uint32_t>(v)&0x7fffffff;
-        if(bits>=0x7f800000 || (bits && bits<0x00800000) || std::abs(v)>1.e12f)throw std::runtime_error("unqualified native particle matrix coefficient");}
+        if(bits>=0x7f800000 || std::abs(v)>1.e12f)throw std::runtime_error("unqualified native particle matrix coefficient");}
     for(float centre:camera->centre)number(centre);
     const auto toView=product(camera->view,world);const auto width=2*(2048.f-camera->viewport[0]),height=2*(2048.f-camera->viewport[1]);
     if(width<=16 || height<=16 || width>=4096 || height>=4096)throw std::runtime_error("native particle camera viewport invalid");

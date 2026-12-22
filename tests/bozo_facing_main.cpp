@@ -95,10 +95,10 @@ int main(){try{
         c.r[2].uw[0]+=16;reject([&]{invoke(0x220a24);});c.r[2].uw[0]-=16;
         c.r[5].uw[0]=stack+0x110;reject([&]{invoke(0x220a60);});c.r[5].uw[0]=stack+0x100;invoke(0x220a60);
         c.r[3].uw[0]=stack+0x100;reject([&]{invoke(0x220a68);});c.r[3].uw[0]=stack+0x110;invoke(0x220a68);
-        for(uint32_t bad:{1u,0x7fa01234u,0x71800000u}){write(rt,stack+0x100,bad);reject([&]{invoke(0x220a74);});check(!now.scene.facing(stack,object).ready);}write(rt,stack+0x100,0.f);
+        for(uint32_t bad:{0xffa01234u,0x7fa01234u,0x71800000u}){write(rt,stack+0x100,bad);reject([&]{invoke(0x220a74);});check(!now.scene.facing(stack,object).ready);}write(rt,stack+0x100,0.f);
         invoke(0x220a74);reject([&]{invoke(0x220a74);});c.r[17].uw[0]+=16;reject([&]{invoke(0x220a8c);});c.r[17].uw[0]-=16;invoke(0x220a8c);
         c.r[3].uw[0]=stack+0xe0;reject([&]{invoke(0x220a94);});c.r[3].uw[0]=stack+0xd0;invoke(0x220a94);reject([&]{invoke(0x220a94);});now.scene.finishVisibility(stack,0x180000);reject([&]{invoke(0x220a94);});
-        for(uint32_t bad:{1u,0x7fa01234u,0x71800000u}){auto invalid=identity;invalid[2]=std::bit_cast<float>(bad);reject([&]{vp2s::objectFacing(identity,invalid,{0,0,4,1},{0,0,1,1});});}
+        for(uint32_t bad:{0xffa01234u,0x7fa01234u,0x71800000u}){auto invalid=identity;invalid[2]=std::bit_cast<float>(bad);reject([&]{vp2s::objectFacing(identity,invalid,{0,0,4,1},{0,0,1,1});});}
     }
     {   // 220918 / 220978: the pass switches to an object's own camera (s6) once 207cc0 published its frustum, and back (s4).
         auto &rt=b.runtime();constexpr uint32_t stack=0x1ffe000,own=0x1b0000;

@@ -5,6 +5,15 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- Stops in the Serdberg ruins when a breakable floor block drops (#20). The port's contact code did not know two of the
+  game's paths to it, and refused the numbers they carried.
+- Stops on very small numbers (denormals), which the PS2 reads as zero: in particles, model rotations (the reported crash
+  on Soul Crush, #23), distances and other native code. All of it reads them as zero now, as the PS2 does. A distance
+  to a point very far away no longer stops the game either.
+- Battles at 1 to 3 frames a second early in the story with a party member at level 17 or more (#22). It is a stall the
+  game itself runs on purpose, taking such a level for a cheat; extra fights reach it honestly. It no longer runs.
+
 ## [0.1.7] - 2026-12-17
 
 ### Added

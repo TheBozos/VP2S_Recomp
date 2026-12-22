@@ -201,17 +201,23 @@ int main(int argc,char **argv){try{
      const auto offset=draws.capture(&rt,assets,textures,scene,particles,object);check(offset.batches.size()==1 && offset.batches[0].vertices.size()==6);
      for(unsigned j=0;j<6;++j){const auto k=strip[j];const auto &v=offset.batches[0].vertices[j];
         check(std::abs(v.x-xs[k&1])<1.e-6f && std::abs(v.y-std::cos(.25f)*ys[k>>1])<1.e-6f && std::abs(v.z-(.5f+std::sin(.25f)*ys[k>>1]+std::cos(.25f)*zs[k>>1]))<1.e-6f);}}
+    // Issue #20: a denormal in a record (0000210b, a player's crash) or in a matrix draws exactly as zero does.
+    for(uint32_t at:{0x210020u+32+36,uint32_t(camera+0x330+4)}){std::vector<vp2s::NativeModelSubmission> drawn;
+        for(uint32_t bits:{0u,0x210bu}){initialize(rt,scene,assets,1);particles=vp2s::NativeParticles{};put(rt,at,bits);scene.selectCamera(&rt,camera);
+            drawn.push_back(draws.capture(&rt,assets,textures,scene,particles,object));}
+        check(drawn[0].batches.size()==drawn[1].batches.size());for(size_t i=0;i<drawn[0].batches.size();++i){const auto &a=drawn[0].batches[i].vertices,&b=drawn[1].batches[i].vertices;
+            check(a.size()==b.size());for(size_t j=0;j<a.size();++j)check(a[j].x==b[j].x && a[j].y==b[j].y && a[j].z==b[j].z);}}
     for(unsigned which=0;which<28;++which){initialize(rt,scene,assets,1);particles=vp2s::NativeParticles{};constexpr uint32_t chunk=0x210020,point=chunk+32;
         if(which==0)put(rt,object,uint32_t(0));else if(which==1)put(rt,object+0xaff,uint8_t(2));else if(which==2)put(rt,object+0xb04,uint8_t(1));
         else if(which==3)put(rt,current+0x40dd,uint8_t(0));else if(which==4)put(rt,object+0xabc,uint32_t(2));else if(which==5)put(rt,chunk+0x10,uint32_t(49));else if(which==6)put(rt,chunk+0x18,uint32_t(0));
         else if(which==7)put(rt,chunk+0x14,uint32_t(6));else if(which==8)put(rt,point+44,uint32_t(1));else if(which==9)put(rt,kinds+0xc0+40,.5f);
-        else if(which==10)put(rt,point+28,uint32_t(0x7fa01234));else if(which==11)put(rt,point+32,uint32_t(0x7fa01234));else if(which==12)put(rt,point+36,uint32_t(1));
+        else if(which==10)put(rt,point+28,uint32_t(0x7fa01234));else if(which==11)put(rt,point+32,uint32_t(0x7fa01234));else if(which==12)put(rt,point+36,uint32_t(0xffa01234));
         else if(which==13)put(rt,object+0x634,uint16_t(4));else if(which==14)put(rt,object+0x634,uint16_t(1));else if(which==15)put(rt,fis+4,uint32_t(0));
         else if(which==16)assets.overwrite(kinds+0x20,1);else if(which==17)put(rt,manager+0x2670,int16_t(256));else if(which==18)put(rt,object+0xaa4,uint32_t(0x200000));
         else if(which==19)put(rt,object+0xaf9,uint8_t(2));else if(which==20)put(rt,object+0x30c,-1.f);else if(which==21)put(rt,kinds+0xc0+64,-1.f);else if(which==22)put(rt,object+0x310,uint32_t(2));
         else if(which==23){R5900Context c{};c.pc=0x22eadc;c.r[21].uw[0]=object;c.r[29].uw[0]=0x1ffe000;c.r[30].uw[0]=0;put(rt,0x1ffe0e0,uint32_t(0x200020));put(rt,object+0xa90,uint32_t(0x1d0000));particles.begin(&rt,&c);}
         else if(which==24)put(rt,object+0x63,uint8_t(0));
-        else {put(rt,camera+0x330,which==25?uint32_t(0x7fa01234):which==26?uint32_t(1):uint32_t(0x7f7fffff));scene.selectCamera(&rt,camera);}
+        else {put(rt,camera+0x330,which==25?uint32_t(0x7fa01234):which==26?uint32_t(0xff800000):uint32_t(0x7f7fffff));scene.selectCamera(&rt,camera);}
         const auto fp=_mm_getcsr();const auto before=std::vector<uint8_t>(rt.memory.flat(),rt.memory.flat()+bozo::kFlatBytes);const auto active=particles.outstanding();bool rejected=false;
         try{draws.capture(&rt,assets,textures,scene,particles,object);}catch(const std::runtime_error &){rejected=true;}
         check(rejected && _mm_getcsr()==fp && active==particles.outstanding() && !std::memcmp(before.data(),rt.memory.flat(),before.size()));

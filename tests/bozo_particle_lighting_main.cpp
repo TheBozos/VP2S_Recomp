@@ -51,7 +51,7 @@ int main(){try{
     auto &rt=b.runtime();for(unsigned which=0;which<9;++which){constexpr uint32_t object=0x180000,lighting=0x190000,stack=0x1ffe000;
         const std::array<float,4> unit{1,1,1,1};write(rt,object+0x580,unit);write(rt,lighting+0x340,unit);
         R5900Context c{};c.pc=0x22f214;c.r[20].uw[0]=object;c.r[18].uw[0]=lighting;c.r[3].uw[0]=object+0x580;c.r[4].uw[0]=lighting+0x340;c.r[2].uw[0]=stack+0xb0;c.r[29].uw[0]=stack;
-        if(which<3){const uint32_t bad[]={1,0x7fa01234,0x71800000};write(rt,object+0x58c,bad[which]);}
+        if(which<3){const uint32_t bad[]={0xffa01234,0x7fa01234,0x71800000};write(rt,object+0x58c,bad[which]);}
         else if(which==3)c.pc=0x170000;else if(which==4)c.r[3].uw[0]+=16;else if(which==5)c.r[4].uw[0]+=16;else if(which==6)c.r[2].uw[0]+=16;else if(which==7)c.r[18].uw[0]=0;else c.r[3].uw[0]+=4;
         const auto before=c;const auto fp=_mm_getcsr();std::vector<uint8_t> ram(rt.memory.flat(),rt.memory.flat()+bozo::kFlatBytes);bool rejected=false;
         try{vp2s::nativeMathInstruction(rt.memory.flat(),&c,&rt,0x22f30c);}catch(const std::runtime_error &){rejected=true;}

@@ -67,7 +67,7 @@ int main(){try{
     auto &rt=b.runtime();for(unsigned which=0;which<8;++which){
         std::memset(rt.memory.flat(),0,bozo::kFlatBytes);const float basis[16]={1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1},input[4]={1,2,3,0};write(rt,0x180080,basis);write(rt,0x190000,input);write(rt,0x1800d2,uint8_t(1));
         R5900Context c{};c.pc=0x410640;c.r[4].uw[0]=0x180000;c.r[5].uw[0]=0x190000;c.r[29].uw[0]=0x1fff000;c.r[2].uw[0]=0x1fff070;c.r[3].uw[0]=0x180080;
-        if(which<3){const uint32_t bad[]={0x7fa01234,1,0x71800000};write(rt,0x180080,bad[which]);}
+        if(which<3){const uint32_t bad[]={0x7fa01234,0xffa01234,0x71800000};write(rt,0x180080,bad[which]);}
         else if(which==3)c.pc=0x410790;else if(which==4)c.r[2].uw[0]+=16;else if(which==5)c.r[3].uw[0]+=16;else if(which==6)write(rt,0x1800d2,uint8_t(0));else c.r[5].uw[0]+=4;
         const auto before=c;const auto fp=_mm_getcsr();std::vector<uint8_t> ram(rt.memory.flat(),rt.memory.flat()+bozo::kFlatBytes);bool rejected=false;
         try{vp2s::nativeMathInstruction(rt.memory.flat(),&c,&rt,0x410684);}catch(const std::runtime_error &){rejected=true;}

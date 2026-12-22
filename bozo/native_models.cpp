@@ -586,7 +586,7 @@ private:
             if(!ticket.compare_exchange_weak(t,t+1))continue;
             (*job)(size_t(t&kField));done.fetch_add(1);t=ticket.load();}}
     static constexpr uint64_t kSpinCycles=400000;   // ~0.1 ms of time-stamp counter
-    void loop(){uint64_t seen=0;
+    void loop(){uint64_t seen=0;ps2Denormals();
         for(;;){
             for(const auto start=__rdtsc();generation.load()==seen && __rdtsc()-start<kSpinCycles;)_mm_pause();
             if(generation.load()==seen){std::unique_lock l(lock);++sleeping;wake.wait(l,[&]{return generation.load()!=seen;});--sleeping;}

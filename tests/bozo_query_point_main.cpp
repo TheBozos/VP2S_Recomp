@@ -72,7 +72,7 @@ int main(){try{
     const float identity[16]={1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1},point[4]={1,2,3,2};
     for(unsigned which=0;which<8;++which){std::memset(rt.memory.flat(),0,bozo::kFlatBytes);std::memcpy(rt.memory.hostPointer(matrix,64),identity,64);std::memcpy(rt.memory.hostPointer(stack+0x440,16),point,16);
         R5900Context c{};c.pc=0x226568;c.r[18].ud[0]=matrix;c.r[29].ud[0]=stack;c.r[2].ud[0]=stack+0x2f0;c.r[3].ud[0]=stack+0x440;
-        if(which<2 || which==7){const uint32_t bad=which==0?0x7fc00000u:which==1?1u:0x71800000u;std::memcpy(rt.memory.hostPointer(stack+0x44c,4),&bad,4);}
+        if(which<2 || which==7){const uint32_t bad=which==0?0x7fc00000u:which==1?0xffc00000u:0x71800000u;std::memcpy(rt.memory.hostPointer(stack+0x44c,4),&bad,4);}
         else if(which==2)c.r[18].ud[0]+=4;else if(which==3)c.r[2].ud[0]+=16;else if(which==4)c.pc=0x216f50;
         else if(which==5)c.r[3].ud[0]+=16;else c.r[18].ud[0]=0x1fffff0;
         const auto before=c;const auto bytes=std::vector<uint8_t>(rt.memory.flat(),rt.memory.flat()+bozo::kFlatBytes);bool rejected=false;

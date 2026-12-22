@@ -22,7 +22,7 @@ constexpr uint32_t kStoryNoTalk=0x198;   // story word: nonzero, no talking
 constexpr uint32_t kTalkCalls[3]={0x415890,0x415898,0x4158a4};
 constexpr vp2s::decomp::Site kTalkSites[]={
     {0x415890,0x10d0f0},{0x415898,0x1010a0},{0x4158a4,0x1012b0},
-    {0x4158b8,0x41b4b0},{0x4158e4,0x100ab0},{0x4158f4,0x3741e0},{0x415940,0x374400,true},
+    {0x4158b8,0x41b4b0},{0x4158e4,0x100ab0},{0x4158f4,0x3741e0},{0x415940,0x374400},
     {0x415958,0x3ed380},   // Script::condition: through the call table (an override external)
     {0x41596c,0x10c740},{0x415980,0x10c740},{0x4159a8,0x3eedf0},{0x4159d0,0},{0x4159f0,0x415310},
 };
@@ -117,7 +117,7 @@ built:
         R(2)=(R(6)&R(2))|R(3);   // bit 1 cleared
         call.store<uint8_t>(W(16)+0x75,uint8_t(W(2)));
     }
-    if(call.direct(0x374400,0x415940))return;   // started with 2
+    if(call.guest(0x374400,0x415940))return;   // started with 2
 started:
 noLine:
     R(1)=0x490000;

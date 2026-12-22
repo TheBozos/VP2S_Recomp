@@ -98268,7 +98268,7 @@ L_371758:;
 
 namespace {
 constexpr vp2s::decomp::Site kSites_37de10[]={
-    {0x37dea0,0x3c4df0,true},
+    {0x37dea0,0x3c4df0},
 };
 }
 // mod003::fn_37de10 (mod003 37de10): lifted by tools/vp2_decomp_lift.py
@@ -98310,7 +98310,7 @@ VP2S_RESUMABLE(0x37de10,"mod003::fn_37de10",0x27bdffe0u,kSites_37de10)
         }
         a0 = sx32(u32(s0) + 0x14);
         fu[12] = bozo::fdiv(ctx, fu[0], fu[1]);
-        if(call.direct(0x3c4df0,0x37dea0))return;
+        if(call.guest(0x3c4df0,0x37dea0))return;
     L_37dea0:;
         fu[2] = lwu(u32(s0) + 0x28);
         fu[1] = lwu(u32(s0) + 0x24);
@@ -103484,7 +103484,7 @@ L_39f2e0:;
 namespace {
 constexpr vp2s::decomp::Site kSites_385c80[]={
     {0x385cfc,0x137460},
-    {0x385d20,0x386b20,true},
+    {0x385d20,0x386b20},
     {0x385d54,0},
     {0x385d80,0},
     {0x385de0,0x103d80},
@@ -103564,7 +103564,7 @@ VP2S_RESUMABLE(0x385c80,"mod003::fn_385c80",0x27bdffa0u,kSites_385c80)
                 s1 = sx32(u32(v0) + u32(v1));
                 v0 = lw(u32(s1));
                 a1 = sx32(u32(v0) + 0x80);
-                if(call.direct(0x386b20,0x385d20))return;
+                if(call.guest(0x386b20,0x385d20))return;
             L_385d20:;
                 if(v0 == 0) goto L_386180;
                 sw(u32(s1) + 4, u32(v0));
@@ -106241,7 +106241,7 @@ namespace {
 constexpr vp2s::decomp::Site kSites_38d0a0[]={
     {0x38d0dc,0x43afb0},
     {0x38d148,0},
-    {0x38d168,0x43af10,true},
+    {0x38d168,0x43af10},
     {0x38d180,0},
     {0x38d2b0,0},
     {0x38d2dc,0x22d5f0},
@@ -106320,7 +106320,7 @@ L_38d0dc:;
         bozo::fcompare(ctx, bozo::ps2f::le(fu[1], fu[0]));
         a0 = s5;
         if(!(!bozo::fcond(ctx))){
-            if(call.direct(0x43af10,0x38d168))return;
+            if(call.guest(0x43af10,0x38d168))return;
         L_38d168:;
             if(v0 == 0){
                 t9 = lw(u32(s5));
@@ -106890,7 +106890,7 @@ constexpr vp2s::decomp::Site kSites_43dc00[]={
     {0x43dd3c,0x30c840},
     {0x43dd48,0x30c7f0},
     {0x43dd50,0x30c9d0},
-    {0x43dd5c,0x43de50,true},
+    {0x43dd5c,0x43de50},
     {0x43dd64,0x30ce70},
     {0x43dd70,0x30c890},
     {0x43dd7c,0x30c840},
@@ -107013,7 +107013,7 @@ VP2S_RESUMABLE(0x43dc00,"mod003::fn_43dc00",0x27bdfe50u,kSites_43dc00)
         L_43dd50:;
             a0 = s0;
             a1 = sx32(u32(sp) + 0x20);
-            if(call.direct(0x43de50,0x43dd5c))return;
+            if(call.guest(0x43de50,0x43dd5c))return;
         L_43dd5c:;
             a0 = sx32(u32(s0) + 0x34);
             if(call.guest(0x30ce70,0x43dd64))return;

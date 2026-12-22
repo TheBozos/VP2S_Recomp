@@ -833,7 +833,9 @@ public:
         bozo::render::Material material;material.textured=false;material.fromFrame=1;material.source=draw.image;material.target=0;material.nearest=true;
         material.textureAlpha=false;material.blend=bozo::render::Material::Blend::Alpha;material.depthTest=false;material.depthWrite=false;
         // Widescreen: the copied frame (copyNativeFrameToImage) and its fade cover the shown width.
-        auto shown=draw;if(target->displayWidth()!=target->width){shown.width=int32_t(target->displayWidth());shown.strips=(shown.width+63)/64;}
+        auto shown=draw;if(target->displayWidth()!=target->width){shown.width=int32_t(target->displayWidth());
+            if(draw.imageWidth)shown.imageWidth=int32_t(std::lround(draw.imageWidth*target->displayWidth()/target->width));
+            shown.strips=(shown.shownWidth()+63)/64;}
         const auto vertices=vp2s::nativeCaptureFadeVertices(shown);
         const float identity[16]={1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1};
         // Its own SCISSOR (3d3500 defaults: the whole frame), not the map panel's clip left in

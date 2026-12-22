@@ -24,6 +24,11 @@ struct NativeCaptureFadeDraw {
     int32_t width=0,height=0;
     int32_t strips=0;     // 64-pixel strips (+aa0)
     uint8_t trailAlpha=0; // the pause's copies; 0 draws none
+    // The snapshot's own size when the screen changed after the capture (0: the screen's). The strips keep it, from the
+    // new screen's top left corner: a fade begun over the 512-wide loading screen ends over a 640-wide map (map 320).
+    int32_t imageWidth=0,imageHeight=0;
+    int32_t shownWidth()const{return imageWidth?imageWidth:width;}
+    int32_t shownHeight()const{return imageHeight?imageHeight:height;}
 };
 std::array<bozo::render::Vertex,6> nativeCaptureFadeVertices(const NativeCaptureFadeDraw &);
 // The pause's 16 copies in drawing order (empty without them). Per pixel the
@@ -31,7 +36,7 @@ std::array<bozo::render::Vertex,6> nativeCaptureFadeVertices(const NativeCapture
 // and up, so no later strip's sprite covers an earlier strip's copy.
 std::vector<bozo::render::Vertex> nativeCaptureFadeTrail(const NativeCaptureFadeDraw &);
 class NativeCaptureFades {
-    struct Snapshot {uint32_t object=0;uint64_t used=0;bool copied=false;};
+    struct Snapshot {uint32_t object=0;uint64_t used=0;bool copied=false;std::array<int32_t,2> size{};bool late=false;};
     std::array<Snapshot,4> images{};
     uint64_t clock=0;
     std::map<uint32_t,NativeCaptureFadeDraw> built;
@@ -42,6 +47,11 @@ public:
     // The image still waiting for its copy (taken at the capture site, 3d2d7c).
     std::optional<uint8_t> pendingCopy(uint32_t object);
     std::optional<uint8_t> image(uint32_t object); // the copied snapshot
+    // The screen's size when the snapshot was taken (0x0: not known).
+    // late: taken at a draw after a state load, so the strip count the state kept says nothing about it.
+    void setSize(uint32_t object,std::array<int32_t,2> size,bool late=false);
+    bool late(uint32_t object);
+    std::array<int32_t,2> size(uint32_t object);
     void build(const NativeCaptureFadeDraw &);
     std::optional<NativeCaptureFadeDraw> submit(uint32_t object);
 };

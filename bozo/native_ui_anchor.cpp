@@ -17,7 +17,8 @@ void UiBox::add(float x,float y){
     x0=std::min(x0,x);x1=std::max(x1,x);y0=std::min(y0,y);y1=std::max(y1,y);
 }
 UiAnchors &uiAnchors(){static UiAnchors anchors;return anchors;}
-std::vector<UiPlace> UiAnchors::shifts(const std::vector<UiBox> &input,float gameWidth,float displayWidth){
+std::vector<UiPlace> UiAnchors::shifts(const std::vector<UiBox> &input,float gameWidth,float displayWidth,bool scene){
+    if(scene)return std::vector<UiPlace>(input.size());
     std::vector<UiPlace> out(input.size());auto boxes=input;
     const float origin=2048.f-gameWidth/2;
     const float gain=(displayWidth-gameWidth)/2;if(gain<=0.5f){current.clear();return out;}
@@ -50,13 +51,13 @@ std::vector<UiPlace> UiAnchors::shifts(const std::vector<UiBox> &input,float gam
         for(const auto *list:{&points,&pointsBefore})for(const auto &[px,py]:*list){
             const float x=2048.f+px*gameWidth/640,y=2048.f+py;
             if(x>=c.x0-kPoint && x<=c.x1+kPoint && y>=c.y0-kPoint && y<=c.y1+kPoint)placed=true;}
-        const bool scene=placed;
+        const bool atPoint=placed;
         // Over it means its centre inside that cluster: a box that only touches one at an edge (the Data page's file list
         // beside the left panel) is not drawn on it and keeps its own place.
         // It must also lie across inside it: the battle's item box (GET ITEM, sliding in from the left edge to x 0)
         // is drawn over a panel from 13 to 562 that stays; taking the panel's place, it slid and rested at the 4:3 edge.
         const float cx=(c.x0+c.x1)/2,cy=(c.y0+c.y1)/2;
-        if(!scene)for(const auto &[box,s]:current)if(overlap(c,box) && cx>=box.x0-kTouch && cx<=box.x1+kTouch && cy>=box.y0-kTouch && cy<=box.y1+kTouch &&
+        if(!atPoint)for(const auto &[box,s]:current)if(overlap(c,box) && cx>=box.x0-kTouch && cx<=box.x1+kTouch && cy>=box.y0-kTouch && cy<=box.y1+kTouch &&
                                             c.x0>=box.x0-kTouch && c.x1<=box.x1+kTouch){
             const float a=area(c,box);if(!placed || a>best){best=a;shift=s;placed=true;}}
         // Else the cluster it continues from the frame before (a typed line: one side and its height kept) keeps its place.

@@ -117,6 +117,15 @@ constexpr ShapeSite kShapeSites[]={
     {0x3742f0,0x000427fe},{0x37ab10,0x00031ffe},{0x37b210,0x000217fe},{0x37bc30,0x000427fe},{0x42e860,0x000217fe},
     {0x448cfc,0x000217fe},{0x45cbd8,0x000217fe},{0x465600,0x000217fe},{0x465d6c,0x000217fe},{0x4660cc,0x00031ffe},
     {0x4666b0,0x000217fe},{0x4a368c,0x000217fe},{0x4918f4,0x000217fe},{0x492428,0x00031ffe}};
+// The battle's pieces placed on the scene (uiSceneClass) are drawn up to the sides of the 4:3 picture only: the marker
+// over the target (386b10) hidden past +-316 and held within +-276 of the centre, the arrow at the leader's feet (384630)
+// past +-288, the damage numbers (501820, 501b80) past +-316. Each site is lui rt, the limit's upper half; Widescreen
+// shows 96 more on each side (288 x kWideFactor - 288).
+struct SideSite{uint32_t pc,word;uint16_t wide;};
+constexpr SideSite kSideSites[]={
+    {0x387390,0x3c03439e,0x43ce},{0x3873a4,0x3c03c39e,0xc3ce},{0x3873e8,0x3c03438a,0x43ba},{0x387408,0x3c03c38a,0xc3ba},
+    {0x384cb0,0x3c044390,0x43c0},{0x384ce4,0x3c04c390,0xc3c0},
+    {0x501a7c,0x3c03c39e,0xc3ce},{0x501a90,0x3c03439e,0x43ce},{0x501cb0,0x3c02c39e,0xc3ce},{0x501cc4,0x3c02439e,0x43ce}};
 }
 static void scenePlace(Runtime *rt,uint32_t at,float down){
     const auto x=guest<float>(rt,at),y=guest<float>(rt,at+4);if(widescreenRequested() && x && y)uiAnchors().scenePoint(*x,*y+down);}
@@ -128,6 +137,10 @@ bool nativeWidescreenInstruction(R5900Context *c,Runtime *rt,uint32_t pc){
         // The world map (mod010) writes a name at a town's place: sp+1e0 is that place from the frame's centre, 16 rows up.
         if(pc==0x4918f4)scenePlace(rt,c->r[29].uw[0]+0x1e0,16);
         return true;}
+    if(const auto *site=std::ranges::find(kSideSites,pc,&SideSite::pc);site!=std::end(kSideSites)){
+        const auto word=guest<uint32_t>(rt,pc);if(!word || *word!=site->word)return false;
+        const uint32_t high=widescreenRequested()?site->wide:site->word&0xffff;
+        c->r[(site->word>>16)&31].ud[0]=uint64_t(int64_t(int32_t(high<<16)));return true;}
     // The map's other names (mod010 492380): their place, moved to its side of the town. The site is lui v0, 43a0.
     if(pc==0x492620){const auto word=guest<uint32_t>(rt,pc);if(!word || *word!=0x3c0243a0)return false;
         scenePlace(rt,c->r[29].uw[0]+0x170,0);c->r[2].ud[0]=0x43a00000;return true;}

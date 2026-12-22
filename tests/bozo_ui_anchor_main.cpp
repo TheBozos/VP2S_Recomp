@@ -40,6 +40,10 @@ int main(){
             for(int k=0;k<2;++k){const auto s=a.shifts({name,other},game,shown);check(s[0].dx==0,"a name at a place of the scene stays");
                 check(near(s[1].dx,left),"a piece elsewhere keeps its side");a.nextFrame();}
             a.nextFrame();check(near(a.shifts({box(51,y+146,87,y+170)},game,shown)[0].dx,left),"without the place it is an edge piece");}
+        // The marker over an enemy near the right side stays over it, and a HUD piece drawn over it keeps its own side.
+        {vp2s::UiAnchors a;const auto marker=a.shifts({box(550,72,578,92)},game,shown,true);check(marker[0].dx==0 && marker[0].scale==1,"a marker on the scene stays");
+            check(near(a.shifts({box(552,74,576,90)},game,shown)[0].dx,(shown-game)/2),"a HUD piece over the marker keeps its side");
+            check(vp2s::uiSceneClass(0x16ef10) && !vp2s::uiSceneClass(0x172f60),"the marker's class is the scene's, the radar's is not");}
         // A caption typed in from x 37 (event text at the bottom): it keeps the left side once it is wide enough to count as
         // a dialog; a new cluster elsewhere, or one frame without it, takes its own place again.
         {vp2s::UiAnchors a;const float left=-(shown-game)/2;

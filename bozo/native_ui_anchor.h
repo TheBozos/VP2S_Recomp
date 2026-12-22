@@ -25,10 +25,15 @@ public:
     // A place of the scene the game writes a name at (the world map's towns), from the frame's centre: x in 640ths of the
     // game's width, y in rows. A piece there belongs to the scene and keeps its place, however near a side it is.
     void scenePoint(float x,float y){if(points.size()<64)points.push_back({x,y});}
-    // Each piece's x shift (an empty box: never moved). GS coordinates.
-    std::vector<UiPlace> shifts(const std::vector<UiBox> &boxes,float gameWidth,float displayWidth);
+    // Each piece's x shift (an empty box: never moved). GS coordinates. scene: pieces the game projects onto the scene
+    // (uiSceneClass): they keep their place, and no other piece takes it from them.
+    std::vector<UiPlace> shifts(const std::vector<UiBox> &boxes,float gameWidth,float displayWidth,bool scene=false);
 };
 UiAnchors &uiAnchors();
+// The battle's pieces that follow the scene, by their object's class: the marker over the target (16ef10), the arrow at
+// the leader's feet (16ee30) and the damage numbers (175760). Near a side they were taken for HUD pieces and jumped
+// outwards, away from the enemy (issue 24).
+constexpr bool uiSceneClass(uint32_t type){return type==0x16ef10 || type==0x16ee30 || type==0x175760;}
 UiBox uiBox(const bozo::render::Vertex *vertices,size_t count,UiBox box={});
 // The place as a matrix (column-major, as Renderer::draw takes it).
 std::array<float,16> uiShift(const UiPlace &);

@@ -741,7 +741,7 @@ public:
         const auto frame=scene.frameTarget();std::vector<vp2s::UiBox> boxes(build.sprites.size());
         for(size_t i=0;i<build.sprites.size();++i)if(build.spriteTextures.at(i)!=vp2s::NativeBattleSpriteBuild::kPreviousFrame){
             const auto v=vp2s::nativeUiSpriteVertices(build.sprites[i]);boxes[i]=vp2s::uiBox(v.data(),v.size());}
-        const auto shifts=vp2s::uiAnchors().shifts(boxes,frame->width,frame->displayWidth());
+        const auto shifts=vp2s::uiAnchors().shifts(boxes,frame->width,frame->displayWidth(),build.scene);
         // SCISSOR_2 writes (the radar's R2 view): from their sprite index on, frame pixels clip, moved with each sprite's anchor.
         auto &renderer=bozo::render::Renderer::instance();const std::array<int32_t,4> *clip=nullptr;size_t nextClip=0;
         const float originX=2048.f-float(frame->width/2),originY=2048.f-float(frame->height/2);

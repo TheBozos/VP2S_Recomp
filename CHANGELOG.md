@@ -5,6 +5,14 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- Frame rates above 60: trees and other scenery flickered out of step while the camera turned (#24). When the camera
+  turned quickly, the pictures between two game frames took pieces of the scenery for things that had jumped elsewhere,
+  and drew them ahead of the rest.
+- Widescreen, battles: the marker over the enemy jumped outwards near the sides of the screen (#24). It was taken for a
+  part of the display that belongs at the side. It now stays over the enemy, as do the arrow at the leader's feet and the
+  damage numbers, and all three are also drawn in the wider part of the picture, where the game hid them.
+
 ## [0.1.9] - 2026-12-22
 
 ### Fixed

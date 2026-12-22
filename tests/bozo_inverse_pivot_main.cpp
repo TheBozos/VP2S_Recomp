@@ -78,7 +78,7 @@ int main(){try{
     float identity[16]={1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1};
     for(unsigned which=0;which<8;++which){std::memset(rt.memory.flat(),0,bozo::kFlatBytes);std::memcpy(rt.memory.hostPointer(input,64),identity,64);
         R5900Context c{};c.pc=0x216f50;c.r[4].ud[0]=input;c.r[5].ud[0]=output;c.r[29].ud[0]=stack;
-        if(which<3){const uint32_t bad[3]={0x7fc00000,1,0x71800000};std::memcpy(rt.memory.hostPointer(input,4),bad+which,4);}
+        if(which<3){const uint32_t bad[3]={0x7fc00000,0xffc00000,0x71800000};std::memcpy(rt.memory.hostPointer(input,4),bad+which,4);}
         else if(which==3)c.pc=0x216f58;else if(which==4)c.r[4].ud[0]=stack;else if(which==5)c.r[5].ud[0]=stack+0x40;
         else if(which==6)c.r[5].ud[0]=output+4;else c.r[4].ud[0]=0x1fffff0;
         const auto before=c;const auto bytes=std::vector<uint8_t>(rt.memory.flat(),rt.memory.flat()+bozo::kFlatBytes);bool rejected=false;

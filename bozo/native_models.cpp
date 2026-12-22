@@ -590,7 +590,7 @@ private:
             if(!ticket.compare_exchange_weak(t,t+1))continue;
             (*job)(size_t(t&kField));done.fetch_add(1);t=ticket.load();}}
     static constexpr uint64_t kSpinCycles=400000;   // ~0.1 ms of time-stamp counter
-    void loop(){uint64_t seen=0;
+    void loop(){uint64_t seen=0;ps2Denormals();
         for(;;){
             for(const auto start=__rdtsc();generation.load()==seen && __rdtsc()-start<kSpinCycles;)_mm_pause();
             if(generation.load()==seen){std::unique_lock l(lock);++sleeping;wake.wait(l,[&]{return generation.load()!=seen;});--sleeping;}
@@ -1588,21 +1588,30 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
     // read the frame's alpha it left.
     if(!out.batches.empty() && word(object+0x348)==0x4a && word(object+0x358)==0x47 && (word(object+0x350)&0x4000)){
         using Material=bozo::render::Material;
-        const auto test=word(object+0x350);bool below=true;
-        for(const auto &b:out.batches){const auto &m=b.material;
-            // Every alpha the object writes stays below 0x80: the vertex alpha, or the texel's scaled by it (At * Av >> 7,
-            // At up to 0xff) under Modulate.
+        // Two cases are exact. Every alpha the object writes stays below 0x80 (the vertex alpha, or the texel's scaled by
+        // it, At * Av >> 7 with At up to 0xff, under Modulate): each pixel takes its first fragment, the stencil's
+        // FirstOnly. Or every alpha it writes is 0x80 and up (untextured, or the texel's alpha unused): a passing pixel
+        // keeps bit 7 and a failing one is never written, so which pixels pass never changes within the object and the
+        // engine's DATE (the target's alpha as it was before each batch) is the GS's for every fragment. Map 45 (the
+        // decomp map sweep, 2026-12-19): 15 black untextured meshes of alpha 0x80.
+        const auto test=word(object+0x350);bool below=true,above=true;std::string why;
+        for(size_t n=0;n<out.batches.size() && (below || above);++n){const auto &b=out.batches[n];const auto &m=b.material;
             const bool vertexOnly=!m.textured || !m.textureAlpha,modulate=m.textured && m.textureAlpha && m.textureFunction==Material::TextureFunction::Modulate;
-            if(!m.alphaBlend || !m.gsBlend || m.blendA!=0 || m.blendB!=1 || m.blendC!=0 || m.blendD!=1 || !(vertexOnly || modulate)){below=false;break;}
-            for(const auto &v:b.vertices)if((v.rgba>>24)>(vertexOnly?0x7fu:0x40u)){below=false;break;}}
-        if(test!=0x5c00d || word(object+0x340)!=0 || !below || shadowClass || deferUntil)
-            throw std::runtime_error(std::format("unported native destination alpha test (object {:x} class {:x} TEST {:x} FBA {:x} below {} shadow {} defer {})",object,cls,test,word(object+0x340),below,shadowClass,bool(deferUntil)));
+            if(!m.alphaBlend || !m.gsBlend || m.blendA!=0 || m.blendB!=1 || m.blendC!=0 || m.blendD!=1 || !(vertexOnly || modulate)){below=above=false;
+                why=std::format(" batch {}/{} blend {} gs {} abcd {}{}{}{} textured {} texAlpha {} func {}",n,out.batches.size(),m.alphaBlend,m.gsBlend,m.blendA,m.blendB,m.blendC,m.blendD,m.textured,m.textureAlpha,int(m.textureFunction));break;}
+            if(!vertexOnly)above=false;
+            for(const auto &v:b.vertices){const auto a=v.rgba>>24;
+                if(a>(vertexOnly?0x7fu:0x40u))below=false;
+                if(a<0x80)above=false;}
+            if(!below && !above)why=std::format(" batch {}/{} alpha below and above 0x80 (vertexOnly {})",n,out.batches.size(),vertexOnly);}
+        if(test!=0x5c00d || word(object+0x340)!=0 || !(below || above) || shadowClass || deferUntil)
+            throw std::runtime_error(std::format("unported native destination alpha test (object {:x} class {:x} TEST {:x} FBA {:x} below {} above {} shadow {} defer {}{})",object,cls,test,word(object+0x340),below,above,shadowClass,bool(deferUntil),why));
         bool first=true;
         for(auto &b:out.batches){auto &m=b.material;
             // TEST 0x5c00d: ATE GREATER 0, DATE DATM 1, ZTE GEQUAL; ZBUF ZMSK keeps the depth.
             m.alphaTest=true;m.alphaFunc=Material::AlphaFunc::Greater;m.alphaRef=0;m.depthTest=true;m.depthGreater=false;m.depthWrite=false;
             m.destinationAlpha=Material::DestinationAlpha::Set;m.frameAlpha=true;
-            m.stencilOp=Material::StencilOp::FirstOnly;m.stencilClear=first;m.stencilNotZero=false;m.stencilPositive=false;m.stencilDepthFail=false;first=false;}
+            if(below){m.stencilOp=Material::StencilOp::FirstOnly;m.stencilClear=first;m.stencilNotZero=false;m.stencilPositive=false;m.stencilDepthFail=false;first=false;}}
         out.destinationAlpha=true;
     }
     // The title screen (pack 21551000, part 1): its sky (+50, +42450) and ground (the untextured meshes of +44250, whose

@@ -1203,6 +1203,8 @@ CHEAT_SITES={
               (0x371cb0,0x3063ffff),(0x46e59c,0x3063ffff),(0x3a0018,0x00821024),(0x398e10,0x00031ffe),(0x3d39ec,0x2610d98a),
               # the cheat flag (issue #10): never set, cleared where read (native_code_check.cpp)
               (0x3ad640,0xa0a20008),(0x431cb8,0xa0a20008),(0x3c019c,0x90630008),(0x3d2644,0x90a20008),
+              # the over-level stall (issue #22): its random draw never counts (native_code_check.cpp)
+              (0x397c84,0x3042ffff),
               # party copies: the battle's duplicate character check and its banter pick (native_cheats.cpp, party::)
               (0x3af1e8,0x00a31826),(0x3b9dd0,0x2a8b0002)),
     'mod001':((0x306754,0x2442ffd9),(0x3067b4,0x2442ff93),(0x2b7c68,0x0283082a),(0x246c24,0x46010036),(0x2dbe1c,0x9023dfa4),

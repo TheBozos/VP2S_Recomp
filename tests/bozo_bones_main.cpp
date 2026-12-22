@@ -428,7 +428,8 @@ int main(){try{
             try{vp2s::nativeMathInstruction(r.memory.flat(),&c,&r,0x20f2ac);}catch(const std::runtime_error &){bad=true;}
             check(bad && !std::memcmp(&saved,&c,sizeof(c)) && !std::memcmp(ram.data(),r.memory.flat(),ram.size()));};
         c.r[4].ud[0]+=16;reject();c.r[4].ud[0]-=16;
-        put(r,0x190000,0x7fc00000u);reject();put(r,0x190000,1u);reject();put(r,0x190000,0x40000000u);put(r,object+0x150,0x7f7fffffu);reject();
+        put(r,0x190000,0x7fc00000u);reject();   // a denormal is no rejection: it reads as zero (issue #20)
+        put(r,0x190000,0x40000000u);put(r,object+0x150,0x7f7fffffu);reject();
     }
     unsigned parameters=0;
     for(unsigned mode:{_MM_ROUND_NEAREST})for(unsigned seed=0;seed<128;++seed){
@@ -458,7 +459,7 @@ int main(){try{
             try{vp2s::nativeMathInstruction(r.memory.flat(),&c,&r,0x23c270);}catch(const std::runtime_error &){bad=true;}
             check(bad && !std::memcmp(&saved,&c,sizeof(c)) && !std::memcmp(ram.data(),r.memory.flat(),ram.size()));};
         c.r[4].ud[0]+=16;reject();c.r[4].ud[0]-=16;
-        for(uint32_t bad:{0x7fc00000u,1u}){put(r,global+0x3c0,bad);reject();}
+        for(uint32_t bad:{0x7fc00000u,0xffc00000u}){put(r,global+0x3c0,bad);reject();}
         put(r,global+0x3c0,0x7f7fffffu);put(r,model+0x7e0,0x40000000u);reject();
         put(r,model+0x7e0,0x3f800000u);put(r,global+0x310,0x7f7fffffu);reject();
     }
@@ -501,7 +502,7 @@ int main(){try{
             try{vp2s::nativeMathInstruction(r.memory.flat(),&c,&r,0x2485b4);}catch(const std::runtime_error &){bad=true;}
             check(bad && !std::memcmp(&saved,&c,sizeof(c)) && !std::memcmp(ram.data(),r.memory.flat(),ram.size()));};
         c.r[2].ud[0]+=16;reject();c.r[2].ud[0]-=16;c.r[5].ud[0]=stack;reject();c.r[5].ud[0]=object;
-        for(uint32_t bad:{0x7fc00000u,1u,0x7f7fffffu}){put(r,object+0x90,bad);reject();}
+        for(uint32_t bad:{0x7fc00000u,0x7f7fffffu}){put(r,object+0x90,bad);reject();}
     }
     unsigned columns=0;
     for(unsigned mode:{_MM_ROUND_NEAREST})for(unsigned seed=0;seed<128;++seed){
@@ -529,7 +530,7 @@ int main(){try{
         auto reject=[&]{const auto saved=c;std::vector<uint8_t> ram(r.memory.flat(),r.memory.flat()+bozo::kFlatBytes);bool bad=false;
             try{vp2s::nativeMathInstruction(r.memory.flat(),&c,&r,0x216d5c);}catch(const std::runtime_error &){bad=true;}
             check(bad && !std::memcmp(&saved,&c,sizeof(c)) && !std::memcmp(ram.data(),r.memory.flat(),ram.size()));};
-        for(uint32_t bad:{0x7fc00000u,1u,0x7f7fffffu}){put(r,destination,bad);reject();}
+        for(uint32_t bad:{0x7fc00000u,0x7f7fffffu}){put(r,destination,bad);reject();}
     }
     unsigned pairs=0,pairedCallers=0,calculated=0,cached=0;
     for(unsigned mode:{_MM_ROUND_NEAREST})for(unsigned seed=0;seed<128;++seed){
@@ -582,7 +583,7 @@ int main(){try{
             try{vp2s::nativeMathInstruction(r.memory.flat(),&c,&r,0x1fb79c);}catch(const std::runtime_error &){bad=true;}
             check(bad && !std::memcmp(&saved,&c,sizeof(c)) && !std::memcmp(ram.data(),r.memory.flat(),ram.size()));};
         c.r[6].ud[0]+=4;reject();c.r[6].ud[0]-=4;put(r,point+12,0x7fc00000u);reject();put(r,point+12,0x3f800000u);
-        put(r,matrix+12,0x7fc00000u);reject();put(r,matrix+12,0u);put(r,point,1u);reject();
+        put(r,matrix+12,0x7fc00000u);reject();put(r,matrix+12,0u);put(r,point,0xffc00000u);reject();
         put(r,point,0x40000000u);put(r,matrix,0x7f7fffffu);reject();
     }
     unsigned transforms=0,linearTransforms=0;
@@ -630,7 +631,7 @@ int main(){try{
             try{vp2s::nativeMathInstruction(r.memory.flat(),&c,&r,0x1fb640);}catch(const std::runtime_error &){bad=true;}
             check(bad && !std::memcmp(&saved,&c,sizeof(c)) && !std::memcmp(ram.data(),r.memory.flat(),ram.size()));};
         c.r[3].ud[0]+=4;reject();c.r[3].ud[0]-=4;put(r,vector,0x7fc00000u);reject();put(r,vector,0x3f800000u);
-        put(r,matrix+12,0x7fc00000u);reject();put(r,matrix+12,0u);put(r,vector,1u);reject();
+        put(r,matrix+12,0x7fc00000u);reject();put(r,matrix+12,0u);put(r,vector,0xffc00000u);reject();
         put(r,vector,0x40000000u);put(r,matrix,0x7f7fffffu);reject();
     }
     unsigned motions=0;std::array<unsigned,8> motionBranches{};

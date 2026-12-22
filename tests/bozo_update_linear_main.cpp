@@ -86,8 +86,8 @@ int main(){try{
     for(bool change:{false,true})for(unsigned which=0;which<8;++which){const auto source=change?0x210u:0x2d0u,temporary=change?0x420u:0x430u;
         std::memset(rt.memory.flat(),0,bozo::kFlatBytes);std::memcpy(rt.memory.hostPointer(matrix,48),basis,48);std::memcpy(rt.memory.hostPointer(stack+source,16),point,16);
         R5900Context c{};c.pc=0x2284ec;c.r[19].ud[0]=matrix;c.r[29].ud[0]=stack;c.r[2].ud[0]=stack+temporary;c.r[3].ud[0]=stack+source;
-        if(which<3){const uint32_t bad[3]={0x7fc00000,1,0x71800000};std::memcpy(rt.memory.hostPointer(matrix,4),bad+which,4);}
-        else if(which==3 || which==4){const uint32_t bad=which==3?0x7fc00000u:1u;std::memcpy(rt.memory.hostPointer(stack+source,4),&bad,4);}
+        if(which<3){const uint32_t bad[3]={0x7fc00000,0xffc00000,0x71800000};std::memcpy(rt.memory.hostPointer(matrix,4),bad+which,4);}
+        else if(which==3 || which==4){const uint32_t bad=which==3?0x7fc00000u:0xffc00000u;std::memcpy(rt.memory.hostPointer(stack+source,4),&bad,4);}
         else if(which==5)c.pc=0x216f50;else if(which==6)c.r[2].ud[0]+=16;else c.r[3].ud[0]+=16;
         const auto before=c;const auto bytes=std::vector<uint8_t>(rt.memory.flat(),rt.memory.flat()+bozo::kFlatBytes);bool rejected=false;
         const auto fp=_mm_getcsr();try{vp2s::nativeMathInstruction(rt.memory.flat(),&c,&rt,change?0x2295f0:0x229180);}catch(const std::runtime_error &){rejected=true;}

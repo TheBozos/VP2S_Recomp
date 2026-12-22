@@ -4,7 +4,12 @@
 #include "bozo/state.h"
 #include <array>
 #include <map>
+#include <xmmintrin.h>
 namespace vp2s {
+// The PS2 reads a denormal operand as zero (its FPU, VU0 and VU1 alike): the host's denormals-are-zero mode, for this thread.
+// Called once on every thread that runs the game's native code. Rounding and results are not touched; the code that saves and
+// restores MXCSR keeps the mode.
+inline void ps2Denormals(){_mm_setcsr(_mm_getcsr()|0x40u);}
 // One game particle's pending curve integration and ordered record publication.
 // Fields are semantic point data; no VU register, flag or accumulator layout.
 class NativeParticleUpdates {

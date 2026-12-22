@@ -10,7 +10,7 @@ using RigidBasis = std::array<__m128,3>;
 inline float largestAxisScale(RigidBasis basis){
     for(auto row:basis){uint32_t bits[4];std::memcpy(bits,&row,16);
         for(unsigned i=0;i<3;++i){const auto e=bits[i]&0x7f800000;
-            if(e==0x7f800000 || (!e && (bits[i]&0x7fffff)))throw std::runtime_error("unqualified native sphere basis");}}
+            if(e==0x7f800000)throw std::runtime_error("unqualified native sphere basis");}}
     const auto normal=[](__m128 v){const auto b=_mm_castps_si128(v);
         const auto tiny=_mm_cmpeq_epi32(_mm_and_si128(b,_mm_set1_epi32(0x7f800000)),_mm_setzero_si128());
         return _mm_castsi128_ps(_mm_andnot_si128(_mm_and_si128(tiny,_mm_set1_epi32(0x7fffffff)),b));};
@@ -29,7 +29,7 @@ inline Matrix normalizedMatrixColumns(Matrix value) {
     for(unsigned row=0;row<3;++row){
         uint32_t bits[4];std::memcpy(bits,&value[row],16);
         for(unsigned lane=0;lane<3;++lane){const auto exponent=bits[lane]&0x7f800000;
-            if(exponent==0x7f800000 || (!exponent && (bits[lane]&0x7fffff)))
+            if(exponent==0x7f800000)
                 throw std::runtime_error("unqualified matrix-column normalization input");}
     }
     auto normal=[](__m128 v){
@@ -57,7 +57,7 @@ inline Matrix normalizedMatrixColumns(Matrix value) {
 inline __m128 cameraProjectedPoint(Matrix screen,__m128 point) {
     auto qualified=[](__m128 value){uint32_t bits[4];std::memcpy(bits,&value,16);
         for(auto b:bits){const auto exponent=b&0x7f800000;
-            if(exponent==0x7f800000 || (!exponent && (b&0x7fffff)))
+            if(exponent==0x7f800000)
                 throw std::runtime_error("unqualified native camera projection input");}};
     for(auto column:screen)qualified(column);qualified(point);
     auto normal=[](__m128 v){

@@ -35,7 +35,7 @@ float add(float a,float b){volatile float v=a+b;return normal(v);}
 std::array<float,4> projected(const std::array<float,16> &matrix,const std::array<float,4> &position){
     music::CodecRounding rounding;
     const auto qualify=[](float v,float limit){const auto b=std::bit_cast<uint32_t>(v)&0x7fffffff;
-        if(b>=0x7f800000 || (b && b<0x00800000) || std::abs(v)>limit)throw std::runtime_error("unqualified procedural geometry input");};
+        if(b>=0x7f800000 || std::abs(v)>limit)throw std::runtime_error("unqualified procedural geometry input");};
     for(float v:matrix)qualify(v,1.e12f);for(unsigned i=0;i<3;++i)qualify(position[i],1.e8f);
     std::array<float,4> result;
     for(unsigned row=0;row<4;++row){const auto *m=matrix.data()+4*row;
@@ -52,7 +52,7 @@ void NativeProceduralTransforms::publish(Runtime *rt,const R5900Context *c,const
     NativeProceduralProjection input{object,camera,address(stack+0x170)};
     for(unsigned row=0;row<4;++row)for(unsigned column=0;column<4;++column){
         const auto bits=word(frame+0x130+16*column+4*row),magnitude=bits&0x7fffffff;
-        if(magnitude>=0x7f800000 || (magnitude && magnitude<0x00800000))throw std::runtime_error("invalid procedural projection coefficient");
+        if(magnitude>=0x7f800000)throw std::runtime_error("invalid procedural projection coefficient");
         input.screenFromLocal[4*row+column]=std::bit_cast<float>(bits);
     }
     if(!draws.emplace(input.frame,input).second)throw std::runtime_error("procedural projection overlaps an active draw");

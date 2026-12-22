@@ -71,7 +71,7 @@ void NativeParticles::retire(Runtime *rt,R5900Context *c,uint32_t pc){
             throw std::runtime_error("native particle bounds source mismatch");
         if(pc==0x22ec9c){if(build.boundsReady)throw std::runtime_error("native particle bounds source repeated");ParticleBounds box;std::memcpy(box.minimum.data(),record(rt,0x35dbc0,16),16);std::memcpy(box.maximum.data(),record(rt,0x35dbe0,16),16);
             for(const auto *v:{&box.minimum,&box.maximum})for(unsigned i=0;i<3;++i){const auto bits=std::bit_cast<uint32_t>((*v)[i]),magnitude=bits&0x7fffffff;
-                if(magnitude>0x7f800000 || (magnitude && magnitude<0x00800000))throw std::runtime_error("unqualified native particle bounds source");}
+                if(magnitude>0x7f800000)throw std::runtime_error("unqualified native particle bounds source");}
             build.bounds=box;build.boundsReady=true;
         }else if(!build.boundsReady)throw std::runtime_error("native particle bounds source order mismatch");
         return;

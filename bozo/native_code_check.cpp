@@ -56,8 +56,23 @@ std::optional<bool> nativeCheatFlagInstruction(R5900Context *c,Runtime *rt,uint3
     if(trace && (*flags&2))std::fprintf(stderr,"[vp2s:code-check] %06x: cheat flag cleared\n",unsigned(pc));
     *flags&=uint8_t(~2u);return false;   // the load runs as compiled, on the cleared byte
 }
+// The over-level stall (issue #22): early in the story (bit 7 of the save record's byte +7b clear), 397a50 looks each frame
+// for a party member at level 17 or more (the record's byte +12e, xor b9), takes it for a cheat, and on a random draw below
+// 0x3701 of 0x10000 calls FlushCache 0xa64fca times: 1-3 frames a second. Extra fights (or the EXP cheat) reach that level
+// honestly. 397c84 is `andi v0, v0, 0xffff` on the draw: the draw is still made (the random sequence is the game's), and
+// always counts as one with no stall.
+std::optional<bool> nativeOverLevelStallInstruction(R5900Context *c,Runtime *rt,uint32_t pc){
+    if(pc!=0x397c84)return std::nullopt;
+    if(!c || !rt)throw std::runtime_error("native over-level stall site has no CPU record");
+    const auto *at=rt->memory.hostPointer(pc,4);uint32_t word=0;if(!at)return false;std::memcpy(&word,at,4);
+    if(word!=0x3042ffffu)return false;   // another overlay's code
+    static const bool trace=std::getenv("VP2S_CODE_CHECK_TRACE")!=nullptr;
+    if(trace)std::fprintf(stderr,"[vp2s:code-check] 397c84: over-level draw %04x, no stall\n",unsigned(c->r[2].uw[0]&0xffffu));
+    c->r[2].ud[0]=0xffff;return true;
+}
 std::optional<bool> nativeCodeCheckInstruction(R5900Context *c,Runtime *rt,uint32_t pc){
     if(auto flag=nativeCheatFlagInstruction(c,rt,pc))return flag;
+    if(auto stall=nativeOverLevelStallInstruction(c,rt,pc))return stall;
     const Loop *loop=nullptr;for(const auto &l:kLoops)if(l.pc==pc)loop=&l;
     if(!loop)return std::nullopt;
     if(!c || !rt)throw std::runtime_error("native code check site has no CPU record");

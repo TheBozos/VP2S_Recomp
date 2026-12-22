@@ -20,7 +20,7 @@
 #include "native_widescreen.h"
 #include "native_pad_icons.h"
 #include "native_coop.h"
-#if __has_include("bozo/net/lockstep.h")   // BozoEngine 0.7.67+
+#if __has_include("bozo/net/lockstep.h") && !defined(VP2S_NO_ONLINE)   // BozoEngine 0.7.67+; VP2S_ONLINE=OFF: none
 #define VP2S_NETPLAY 1
 #include "bozo/net/lockstep.h"
 namespace vp2s { const char *buildId(); }   // the build's identity, generated (cmake/vp2s_build_id.cmake)
@@ -2024,6 +2024,7 @@ LONG WINAPI reportCrash(EXCEPTION_POINTERS *info){
 }
 #endif
 int main(int argc,char **argv) {
+    vp2s::ps2Denormals();   // the game runs on this thread
 #ifdef _WIN32
     SetUnhandledExceptionFilter(reportCrash);
 #endif

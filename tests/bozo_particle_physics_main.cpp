@@ -176,10 +176,10 @@ int main(){try{
         reject(0x40ab5c);write(rt,frame+0xa0,uint32_t(0x170000));reject(0x40aa30);write(rt,frame+0xa0,uint32_t(0x22ed38));
         c.r[6].uw[0]+=16;reject(0x40aa30);c.r[6].uw[0]-=16;c.r[19].uw[0]=1;reject(0x40aa30);c.r[19].uw[0]=0;
         c.r[20].uw[0]=point;reject(0x40aa30);c.r[20].uw[0]=output;
-        for(uint32_t at:{point+0x10,point+0x30,point+0x3c,point+0x5c,point+0x40,emitter+0xc0,0x35dee8u})for(uint32_t bad:{1u,0x7fc01234u,0x7f7fffffu}){const auto previous=read<uint32_t>(rt,at);write(rt,at,bad);reject(0x40aa30);write(rt,at,previous);}
+        for(uint32_t at:{point+0x10,point+0x30,point+0x3c,point+0x5c,point+0x40,emitter+0xc0,0x35dee8u})for(uint32_t bad:{0x7fc01234u,0x7f7fffffu}){const auto previous=read<uint32_t>(rt,at);write(rt,at,bad);reject(0x40aa30);write(rt,at,previous);}
         check(invoke(0x40aa30));reject(0x40aa30);reject(0x40b040);
         c.r[3].uw[0]=0x260010;c.r[5].uw[0]=0;c.f[1]=.01f;reject(0x40aaec);c.r[3].uw[0]=0x260000;c.r[5].uw[0]=65536;reject(0x40aaec);c.r[5].uw[0]=0;
-        for(uint32_t bad:{1u,0x7fc01234u,0x7f7fffffu}){c.f[1]=std::bit_cast<float>(bad);reject(0x40aaec);}c.f[1]=.01f;check(invoke(0x40aaec));
+        for(uint32_t bad:{0x7fc01234u,0x7f7fffffu}){c.f[1]=std::bit_cast<float>(bad);reject(0x40aaec);}c.f[1]=.01f;check(invoke(0x40aaec));
         c.r[20].uw[0]+=16;reject(0x40ab5c);c.r[20].uw[0]-=16;check(invoke(0x40ab5c));reject(0x40ab5c);
         c.r[8].uw[0]=point+0x50;c.r[16].uw[0]=point+0x30;reject(0x40adf4);c.r[8].uw[0]+=16;reject(0x40adf0);c.r[8].uw[0]-=16;
         check(invoke(0x40adf0));check(invoke(0x40adf4));check(invoke(0x40adf8));reject(0x40adf8);

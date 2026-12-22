@@ -85,7 +85,7 @@ int main(){try{
         c.pc=0x170000;reject();c.pc=0x408e90;c.r[10].uw[0]+=16;reject();c.r[10].uw[0]-=16;c.r[3].uw[0]+=16;reject();c.r[3].uw[0]-=16;
         c.r[24].uw[0]=0;reject();c.r[24].uw[0]=2;reject();c.r[24].uw[0]=1;write(rt,object+0xd8,uint8_t(0));reject();write(rt,object+0xd8,uint8_t(1));
         c.r[6].uw[0]=source-0x20;c.r[3].uw[0]=source;reject();c.r[6].uw[0]=c.r[29].uw[0]-0x20;c.r[3].uw[0]=c.r[29].uw[0];reject();c.r[6].uw[0]=output-0x20;c.r[3].uw[0]=output;
-        for(uint32_t at:{source,source+16,0x35dee8u})for(uint32_t bad:{1u,0x7fc01234u,0x7f7fffffu}){const auto previous=read<uint32_t>(rt,at);write(rt,at,bad);reject();write(rt,at,previous);}
+        for(uint32_t at:{source,source+16,0x35dee8u})for(uint32_t bad:{0x7fc01234u,0x7f7fffffu}){const auto previous=read<uint32_t>(rt,at);write(rt,at,bad);reject();write(rt,at,previous);}
         check(vp2s::nativeMathInstruction(rt.memory.flat(),&c,&rt,0x408fb8));check(read<uint32_t>(rt,output+12)==inputs[3]);
         const auto expected=read<std::array<uint32_t,4>>(rt,output);check(vp2s::nativeMathInstruction(rt.memory.flat(),&c,&rt,0x408fbc));check(read<std::array<uint32_t,4>>(rt,source)==expected);
     }

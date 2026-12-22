@@ -118,6 +118,7 @@ struct Host final:bozo::ee::Host,bozo::port::Host{
 };
 }
 int main(){try{
+    vp2s::ps2Denormals();   // as the game's thread runs
     Host host;bozo::ee::Dispatcher a(host),b(host);
     a.setFunctions(height_reference_function_table,height_reference_function_count,height_reference_resume_table,height_reference_resume_count);
     b.setFunctions(height_adapted_function_table,height_adapted_function_count,height_adapted_resume_table,height_adapted_resume_count);
@@ -161,7 +162,7 @@ int main(){try{
         try{vp2s::nativeMathInstruction(r.memory.flat(),&c,&r,0x3e5cc0);}catch(const std::runtime_error &){bad=true;}
         check(bad && !std::memcmp(&before,&c,sizeof(c)) && !std::memcmp(memory.data(),r.memory.flat(),memory.size()));};
     c.r[4].ud[0]+=16;reject();c.r[4].ud[0]-=16;c.r[3].ud[0]+=16;reject();c.r[3].ud[0]-=16;
-    for(auto bits:{0x7fc00000u,1u,0x7f000000u}){put(r,0x180094,bits);reject();}put(r,0x180094,0u);
+    for(auto bits:{0x7fc00000u,0x7f000000u}){put(r,0x180094,bits);reject();}put(r,0x180094,0u);
     c.r[19].ud[0]=0x1fff050;reject();c.r[19].ud[0]=0x190000;c.r[18].ud[0]=0x1fff000;c.r[4].ud[0]=0x1fff090;reject();
     unsigned corners=0;
     for(unsigned mode:{_MM_ROUND_NEAREST,_MM_ROUND_DOWN,_MM_ROUND_UP,_MM_ROUND_TOWARD_ZERO})for(unsigned seed=0;seed<128;++seed){
@@ -196,8 +197,7 @@ int main(){try{
             try{vp2s::nativeMathInstruction(r.memory.flat(),&c,&r,0x3e7f34);}catch(const std::runtime_error &){bad=true;}
             check(bad && !std::memcmp(&before,&c,sizeof(c)) && !std::memcmp(memory.data(),r.memory.flat(),memory.size()));};
         c.r[3].ud[0]+=16;reject();c.r[3].ud[0]-=16;c.r[2].ud[0]+=4;reject();c.r[2].ud[0]-=4;
-        for(auto at:{0x180000u,0x1fff070u})for(auto bits:{0x7fc00000u,1u,0x7f000000u}){
-            if(at==0x1fff070u && bits==1u)continue; // a denormal point lane reads as zero (ps2f); the terrain cases cover it
+        for(auto at:{0x180000u,0x1fff070u})for(auto bits:{0x7fc00000u,0x7f000000u}){   // a denormal is no rejection: it reads as zero (issue #20)
             if(at==0x1fff070u){ // a far or exponent-255 point runs with PS2 rules (event 519); only the matrix is checked
                 put(r,at,bits);const auto before=c;bool bad=false;
                 try{vp2s::nativeMathInstruction(r.memory.flat(),&c,&r,0x3e7f34);}catch(const std::runtime_error &){bad=true;}
@@ -246,7 +246,7 @@ int main(){try{
             try{vp2s::nativeMathInstruction(r.memory.flat(),&c,&r,0x252ff8);}catch(const std::runtime_error &){bad=true;}
             check(bad && !std::memcmp(&before,&c,sizeof(c)) && !std::memcmp(memory.data(),r.memory.flat(),memory.size()));};
         c.r[2].ud[0]+=16;reject();c.r[2].ud[0]-=16;put(r,0x190008,0u);reject();put(r,0x190008,4u);
-        for(auto bits:{0x7fc00000u,1u,0x7f000000u}){put(r,0x180094,bits);reject();}put(r,0x180094,0u);
+        for(auto bits:{0x7fc00000u,0x7f000000u}){put(r,0x180094,bits);reject();}put(r,0x180094,0u);
         c.r[17].ud[0]=0x1fff0b0;reject();c.r[17].ud[0]=0x1a0000;put(r,0x180250,0x1fff090u);put(r,0x1fff098,4u);put(r,0x1fff09c,4u);reject();
     }
     a.setFunctions(query_reference_function_table,query_reference_function_count,query_reference_resume_table,query_reference_resume_count);
@@ -303,7 +303,13 @@ int main(){try{
             try{vp2s::nativeMathInstruction(r.memory.flat(),&c,&r,0x1f717c);}catch(const std::runtime_error &){bad=true;}
             check(bad && !std::memcmp(&before,&c,sizeof(c)) && !std::memcmp(memory.data(),r.memory.flat(),memory.size()));};
         c.r[2].ud[0]+=16;rejectDistance();c.r[2].ud[0]-=16;
-        for(auto at:{query,object+0x150,object+0x204}){const auto saved=word(r,at);for(auto bits:{0x7fc00000u,1u,0x7f000000u}){put(r,at,bits);rejectDistance();}put(r,at,saved);}
+        for(auto at:{query,object+0x150,object+0x204}){const auto saved=word(r,at);// Issue #20: every word is a number, as on the VU. A denormal gives what zero gives; far and exponent-255 words finish.
+            const auto distance=[&](uint32_t bits){put(r,at,bits);check(vp2s::nativeMathInstruction(r.memory.flat(),&c,&r,0x1f717c));return word(r,stack+0x5c);};
+            check(distance(1u)==distance(0u));for(auto bits:{0x7fc00000u,0x7f000000u,0x4cbebc21u})check((distance(bits)&0x7fffffffu)>0);put(r,at,saved);}
+        // The PS2-word path agrees with the usual one on both sides of the 1e8 limit: a 3-4 offset off the ray, far along it.
+        {put(r,query+4,std::bit_cast<uint32_t>(3.f));put(r,query+8,std::bit_cast<uint32_t>(4.f));
+         for(float x:{-0.9e8f,-1.1e8f,-4.e12f}){put(r,query,std::bit_cast<uint32_t>(x));check(vp2s::nativeMathInstruction(r.memory.flat(),&c,&r,0x1f717c));
+             check(std::bit_cast<float>(word(r,stack+0x5c))==24.f);}}
     }
     std::printf("%u height/%u corner/%u terrain/%u leafless queries (%u broad hits/%u misses/%u skipped): complete CPU/RAM/FP callers, four modes, exact results and guarded populated trees\n",cases,corners,terrains,queries,queryHits,queryMisses,querySkipped);return 0;
 }catch(const std::exception &e){std::fprintf(stderr,"%s\n",e.what());return 1;}}

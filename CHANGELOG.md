@@ -5,6 +5,20 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.1.8] - 2026-12-22
+
+### Fixed
+- Stops in the Serdberg ruins when a breakable floor block drops (#20). The port's contact code did not know two of the
+  game's paths to it, and refused the numbers they carried.
+- Stops on very small numbers (denormals), which the PS2 reads as zero: in particles, model rotations (the reported crash
+  on Soul Crush, #23), distances and other native code. All of it reads them as zero now, as the PS2 does. A distance
+  to a point very far away no longer stops the game either.
+- Battles at 1 to 3 frames a second early in the story with a party member at level 17 or more (#22). It is a stall the
+  game itself runs on purpose, taking such a level for a cheat; extra fights reach it honestly. It no longer runs.
+- A stop on map 45, at an object's shadow ("unported native destination alpha test"). It draws as on the PS2 now.
+
+## [0.1.7] - 2026-12-17
+
 ### Added
 - Party copies (F2 > Cheats > Party copies, and Copy Leader / Remove Copies in the camp menu's Cheats entry): the same
   character more than once in the battle party, four Alicias for example. A copy is a whole copy of the member's roster
@@ -21,6 +35,12 @@ and versions follow [Semantic Versioning](https://semver.org/).
   (enemy names, labels, the target label with its own letters) use the translation; the game's
   code stays the port's own. Start a new game or load a save after choosing it: a save state made in another
   language keeps that language's battle text.
+
+### Changed
+- The crash log says more when the game jumps to code the build does not have (a module whose header in memory differs
+  from the disc's): which module covers that address and how its header differs. Two players reported such a crash at
+  their first battle; this log tells us why.
+- Linux: when the build tools are all missing, the build says where it looked for them and why.
 
 ## [0.1.6] - 2026-12-15
 
@@ -194,7 +214,9 @@ decryption key included.
 - The function maps the recompiler needs are in the repository (`recomp/maps`), so no Ghidra or other analysis tool is
   needed on the player's PC; the battle core modules (27 and 28) are now read from the disc too.
 
-[Unreleased]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.6...HEAD
+[Unreleased]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.8...HEAD
+[0.1.8]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.7...v0.1.8
+[0.1.7]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.6...v0.1.7
 [0.1.6]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.5...v0.1.6
 [0.1.5]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.4...v0.1.5
 [0.1.4]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.3...v0.1.4

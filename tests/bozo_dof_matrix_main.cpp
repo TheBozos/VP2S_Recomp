@@ -87,7 +87,7 @@ int main(){try{
             try{vp2s::nativeMathInstruction(rt.memory.flat(),&c,&rt,0x2d7c64);}catch(const std::runtime_error &){bad=true;}
             check(bad && !std::memcmp(&before,&c,sizeof(c)) && !std::memcmp(ram.data(),rt.memory.flat(),ram.size()));};
         c.pc=0x170000;reject();c.pc=0x2d7be0;c.r[4].uw[0]+=16;reject();c.r[4].uw[0]-=16;
-        for(uint32_t invalid:{1u,0x7fc01234u,0x7f7fffffu}){std::memcpy(rt.memory.hostPointer(0x1ffe140,4),&invalid,4);reject();}
+        for(uint32_t invalid:{0x7fc01234u,0x7f7fffffu}){std::memcpy(rt.memory.hostPointer(0x1ffe140,4),&invalid,4);reject();}
     }
     std::printf("%u complete DOF coordinate/writer callers + %u full matrix records, 84 sites; CPU/RAM/FP, four modes/FTZ/DAZ, in-place compositions and original scalar consumers passed\n",callers,records);return 0;
 }catch(const std::exception &e){std::fprintf(stderr,"%s\n",e.what());return 1;}}

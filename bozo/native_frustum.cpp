@@ -27,7 +27,7 @@ __m128 cross(__m128 a,__m128 b){
 }
 void qualified(__m128 v,unsigned count=4){uint32_t bits[4];std::memcpy(bits,&v,16);
     for(unsigned i=0;i<count;++i){const auto exponent=bits[i]&0x7f800000;
-        if(exponent==0x7f800000 || (!exponent && (bits[i]&0x7fffff)))
+        if(exponent==0x7f800000)
             throw std::runtime_error("unqualified native frustum input/result");}}
 __m128 unit(__m128 v){
     qualified(v,3);const auto square=mul(v,v);
@@ -95,7 +95,7 @@ std::array<float,4> objectFacing(const std::array<float,16> &view,const std::arr
     music::CodecRounding rounding;
     const auto sum=[](float a,float b){volatile float value=a+b;const auto bits=std::bit_cast<uint32_t>(float(value));return std::bit_cast<float>((bits&0x7f800000)?bits:bits&0x80000000);};
     const auto product=[](float a,float b){volatile float value=a*b;const auto bits=std::bit_cast<uint32_t>(float(value));return std::bit_cast<float>((bits&0x7f800000)?bits:bits&0x80000000);};
-    const auto qualify=[](float v){const auto bits=std::bit_cast<uint32_t>(v),m=bits&0x7fffffff;if(m>=0x7f800000 || (m && m<0x00800000) || std::abs(v)>1.e8f)throw std::runtime_error("unqualified native object-facing input");};
+    const auto qualify=[](float v){const auto bits=std::bit_cast<uint32_t>(v),m=bits&0x7fffffff;if(m>=0x7f800000 || std::abs(v)>1.e8f)throw std::runtime_error("unqualified native object-facing input");};
     float camera[4][4],object[4][4];
     for(unsigned column=0;column<4;++column)for(unsigned lane=0;lane<4;++lane){
         if(column==3 && lane==3){camera[column][lane]=object[column][lane]=1;continue;}

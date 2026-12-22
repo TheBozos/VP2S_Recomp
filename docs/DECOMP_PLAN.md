@@ -1001,7 +1001,7 @@ Counts replace the percentage given before (72-73%: the share of plan steps, a g
 
 | Measure | Now | Of |
 |---|---|---|
-| Routines running as lifted C++ | 12324 | 27564 |
+| Routines running as lifted C++ | 13205 | 27564 |
 | Routines written by hand, with real names (the rest are drafts) | 25 | 27564 |
 | Heap objects moved out / left, field map 79 | 27 | about 4900 left |
 | Heap objects moved out / left, battle 0x18 | 98 | about 4000 left |
@@ -1021,11 +1021,12 @@ relift went from 10-20 minutes to 2.
 | mod027, the battle core | 119 | all | 13 bench hashes, 13 traces |
 | mod028, the battle | 3526 | all | 13 bench hashes, 13 traces, 181 battles |
 | mod003, the field | 4350 | all but 1 | 13 bench hashes, 13 traces, 62 maps |
-| mod001, the engine core | 3461 | all but 31 | 13 bench hashes, 13 traces, 30 battles, 62 maps |
+| mod001, the engine core | 3461 | all but the port's 14 | 13 bench hashes, 13 traces, 30 battles, 62 maps |
+| main, the program file | 1130 | all but the port's, 9 hooks, 3 by hand | the same, new game, load, save, 15 ctests |
 
-12324 routines bound, of 27564 in 351 modules (an earlier total, 22656, covered 172 modules only). Of the routines
-left out of mod001, 14 are replaced by the port (`VP2S_DECOMP_OVERRIDES=<lo>-<hi>` lists its overrides) and 17 need
-lines by hand.
+13205 routines bound, of 27564 in 351 modules (an earlier total, 22656, covered 172 modules only). The port's
+own overrides stay (`VP2S_DECOMP_OVERRIDES=<lo>-<hi>` lists them). The lifter takes system calls, ei / di, mtc0, tail
+calls, a division's break and a branch likely that goes back; `eret` (3 routines) is left.
 
 Two lifter faults the engine core showed: a branch likely's target was not counted as a jump (its label was dropped),
 and a call's delay slot ran before `ra` was set (the port's sites there check it).

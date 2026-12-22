@@ -1,6 +1,6 @@
 # Whole modules: mod001 (the engine core), every routine the lists of bozo/decomp leave
 # Left out: the port replaces them natively (VP2S_DECOMP_OVERRIDES lists them): 1ef6f8 1f02a0 1f0398 1f0438 1f04c8 1f0510 1f4590 1f4990 1f5180 1f82c0 201f20 29a460 2b90a0 2b9560
-# Left out: the lifter needs lines by hand (interrupts, tail jumps): 1eb0f0 1f0350 1f0428 1f0920 1f1368 1f14b8 1f1b9c 1f1c88 1f1c98 1f1d5c 1f1d70 1f1f70 1f27e8 1f4970 201ca0 2b9020 2b9550
+# Left out: the port has sites of its own at or inside 1f4990
 mod001 0x22f140
 mod001 0x1e7e80
 mod001 0x1e7e90
@@ -3009,3 +3009,20 @@ mod001 0x3588a0
 mod001 0x3588f0
 mod001 0x358900
 mod001 0x3589d0
+mod001 0x1eb0f0
+mod001 0x1f0350
+mod001 0x1f0428
+mod001 0x1f0920
+mod001 0x1f1368
+mod001 0x1f14b8
+mod001 0x1f1b9c
+mod001 0x1f1c88
+mod001 0x1f1c98
+mod001 0x1f1d5c
+mod001 0x1f1d70
+mod001 0x1f1f70
+mod001 0x1f27e8
+mod001 0x1f4970
+mod001 0x201ca0
+mod001 0x2b9020
+mod001 0x2b9550

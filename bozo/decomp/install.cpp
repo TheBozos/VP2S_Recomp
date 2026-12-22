@@ -206,7 +206,6 @@ void runOriginal(const Bound &b,uint8_t *ram,R5900Context *ctx,Runtime *rt){
     auto copy=std::make_unique<R5900Context>(*ctx);
     runToReturn(fn,ram,ctx,rt,b.routine->address,*copy,ctx->r[31].uw[0]);
 }
-int g_depth=0;       // routines running (one inside another's GuestCall): only the outermost is checked
 int g_checking=0;    // a sampled check's decompiled side running (its nested bound calls are compared with it)
 int g_reference=0;   // the check's original running: the routines it calls run their originals too
 
@@ -259,13 +258,16 @@ void check(Bound &b,uint8_t *ram,R5900Context *ctx,Runtime *rt){
     const uint32_t sp=ctx->r[29].uw[0];
     std::memcpy(g_before.get(),ram,kFlatSize);
     auto before=std::make_unique<R5900Context>(*ctx);
+    const uint32_t status=rt->cop0Status;   // outside the context: ei / di (main 1412f0 returns what it was)
 
     ++g_checking;{const Call call{ram,ctx,rt};b.routine->body(call);finish(call);}--g_checking;
     std::memcpy(g_decompiled.get(),ram,kFlatSize);
     auto decompiled=std::make_unique<R5900Context>(*ctx);
+    const uint32_t decompiledStatus=rt->cop0Status;
 
     std::memcpy(ram,g_before.get(),kFlatSize);
     *ctx=*before;
+    rt->cop0Status=status;
     ++g_reference;runOriginal(b,ram,ctx,rt);--g_reference;
     if(ctx->leaving || ctx->pc!=before->r[31].uw[0]){++b.skipped;return;}   // the original left on an event: not comparable
     ++b.checked;
@@ -281,6 +283,7 @@ void check(Bound &b,uint8_t *ram,R5900Context *ctx,Runtime *rt){
         char what[48];std::snprintf(what,sizeof what,"f%d (ra 0x%x)",f,before->r[31].uw[0]);report(b,what,ctx->fu[f],decompiled->fu[f]);ok=false;}
     if(ctx->hi!=decompiled->hi || ctx->lo!=decompiled->lo || ctx->hi1!=decompiled->hi1 || ctx->lo1!=decompiled->lo1){report(b,"hi/lo",ctx->lo,decompiled->lo);ok=false;}
     if(ctx->fcr31!=decompiled->fcr31){report(b,"fcr31",ctx->fcr31,decompiled->fcr31);ok=false;}
+    if(rt->cop0Status!=decompiledStatus){report(b,"cop0 status",rt->cop0Status,decompiledStatus);ok=false;}
     if(ctx->pc!=decompiled->pc){report(b,"pc",ctx->pc,decompiled->pc);ok=false;}
     if(ctx->cycles!=decompiled->cycles){report(b,"cycles",ctx->cycles,decompiled->cycles);ok=false;}
     if(ctx->checkpoints!=decompiled->checkpoints){report(b,"checkpoints",ctx->checkpoints,decompiled->checkpoints);ok=false;}
@@ -330,14 +333,13 @@ void entry(uint8_t *ram,R5900Context *ctx,Runtime *rt){
     // Check mode: no stop inside a bound routine (its checkpoints charge, the stop waits for the caller's next one), so
     // both sides of a comparison run to their return. A check run's timing is therefore its own, not the reference's.
     const uint64_t limit=ctx->cycleLimit;ctx->cycleLimit=~0ull;
-    ++g_depth;
-    if(g_depth==1 && sampled(*b))check(*b,ram,ctx,rt);
+    // Sampled wherever it is called from, but inside a check: most routines are only ever called by lifted ones now.
+    if(!g_checking && sampled(*b))check(*b,ram,ctx,rt);
     else{
         // Inside a sampled check's decompiled side: compared as part of its caller (counted as skipped, not as
         // never checked: routines whose callers are all decompiled are only ever called nested).
         if(g_checking)++b->skipped;
         const Call call{ram,ctx,rt};b->routine->body(call);finish(call);}
-    --g_depth;
     ctx->cycleLimit=limit;
 }
 

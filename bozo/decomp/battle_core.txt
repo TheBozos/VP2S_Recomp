@@ -613,7 +613,7 @@ mod001 0x2088d0
 main 0x12e050
 mod028 0x3fc3a0
 mod001 0x246f50
-main 0x137460
+# main 0x137460: a kernel call the port answers natively
 mod001 0x2de2e0
 mod001 0x1ffe00
 mod001 0x2059e0
@@ -714,8 +714,8 @@ main 0x1130f0
 main 0x12ddd8
 main 0x12dca8
 main 0x137cb0
-main 0x137220
-main 0x137200
+# main 0x137220: a kernel call the port answers natively
+# main 0x137200: a kernel call the port answers natively
 main 0x11f6f0
 mod028 0x43fdb0
 mod003 0x411130

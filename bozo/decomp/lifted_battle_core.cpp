@@ -95647,15 +95647,15 @@ VP2S_ROUTINE(0x1fae30,"mod001::fn_1fae30",leaf,v0,0x03e00008u)
 
 namespace {
 constexpr vp2s::decomp::Site kSites_12e2d8[]={
-    {0x12e2fc,0x12b188,true},
+    {0x12e2fc,0x12b188},
     {0x12e318,0x12ddd8},
     {0x12e328,0x12ddd8},
-    {0x12e35c,0x127d70,true},
-    {0x12e368,0x127d70,true},
-    {0x12e39c,0x12d6c0,true},
-    {0x12e3ac,0x131158,true},
-    {0x12e3c8,0x131158,true},
-    {0x12e3d8,0x127178,true},
+    {0x12e35c,0x127d70},
+    {0x12e368,0x127d70},
+    {0x12e39c,0x12d6c0},
+    {0x12e3ac,0x131158},
+    {0x12e3c8,0x131158},
+    {0x12e3d8,0x127178},
 };
 }
 // main::fn_12e2d8 (main 12e2d8): lifted by tools/vp2_decomp_lift.py
@@ -95683,7 +95683,7 @@ VP2S_RESUMABLE(0x12e2d8,"main::fn_12e2d8",0x00000000u,kSites_12e2d8)
     sw(u32(sp) + 0x60, fu[22]);
     sd(u32(sp) + 0x40, ra);
     fu[20] = fu[12];
-    if(call.direct(0x12b188,0x12e2fc))return;
+    if(call.guest(0x12b188,0x12e2fc))return;
 L_12e2fc:;
     v0 = 0x150000;
     s0 = lw(0x150988);
@@ -95707,11 +95707,11 @@ L_12e2fc:;
         fu[0] = fu[22];
         if(!bozo::fcond(ctx)) goto L_12e3e4;
         fu[12] = fu[20];
-        if(call.direct(0x127d70,0x12e35c))return;
+        if(call.guest(0x127d70,0x12e35c))return;
     L_12e35c:;
         fu[12] = fu[21];
         sd(u32(sp) + 8, v0);
-        if(call.direct(0x127d70,0x12e368))return;
+        if(call.guest(0x127d70,0x12e368))return;
     L_12e368:;
         sd(u32(sp) + 0x10, v0);
         v1 = 0x150000;
@@ -95725,24 +95725,24 @@ L_12e2fc:;
         sw(u32(sp) + 0x20, 0);
         if(s0 != v0){
             a0 = sp;
-            if(call.direct(0x12d6c0,0x12e39c))return;
+            if(call.guest(0x12d6c0,0x12e39c))return;
         L_12e39c:;
             {const bool c=v0 != 0; v0 = lw(u32(sp) + 0x20); if(c){goto L_12e3b8;}}
         }
-        if(call.direct(0x131158,0x12e3ac))return;
+        if(call.guest(0x131158,0x12e3ac))return;
     L_12e3ac:;
         v1 = 0x21;
         sw(u32(v0), u32(v1));
         v0 = lw(u32(sp) + 0x20);
     L_12e3b8:;
         if(v0 != 0){
-            if(call.direct(0x131158,0x12e3c8))return;
+            if(call.guest(0x131158,0x12e3c8))return;
         L_12e3c8:;
             v1 = lw(u32(sp) + 0x20);
             sw(u32(v0), u32(v1));
         }
         a0 = ld(u32(sp) + 0x18);
-        if(call.direct(0x127178,0x12e3d8))return;
+        if(call.guest(0x127178,0x12e3d8))return;
     L_12e3d8:;
         ra = ld(u32(sp) + 0x40);
         goto L_12e3e8;
@@ -95791,14 +95791,14 @@ L_239ff4:;
 
 namespace {
 constexpr vp2s::decomp::Site kSites_12e1d8[]={
-    {0x12e1f4,0x12ade8,true},
+    {0x12e1f4,0x12ade8},
     {0x12e210,0x12ddd8},
     {0x12e220,0x12dca8},
-    {0x12e254,0x127d70,true},
-    {0x12e274,0x12d6c0,true},
-    {0x12e284,0x131158,true},
-    {0x12e2a0,0x131158,true},
-    {0x12e2b0,0x127178,true},
+    {0x12e254,0x127d70},
+    {0x12e274,0x12d6c0},
+    {0x12e284,0x131158},
+    {0x12e2a0,0x131158},
+    {0x12e2b0,0x127178},
 };
 }
 // main::fn_12e1d8 (main 12e1d8): lifted by tools/vp2_decomp_lift.py
@@ -95823,7 +95823,7 @@ VP2S_RESUMABLE(0x12e1d8,"main::fn_12e1d8",0x00000000u,kSites_12e1d8)
     sw(u32(sp) + 0x58, fu[21]);
     sd(u32(sp) + 0x40, ra);
     fu[20] = fu[12];
-    if(call.direct(0x12ade8,0x12e1f4))return;
+    if(call.guest(0x12ade8,0x12e1f4))return;
 L_12e1f4:;
     v0 = 0x150000;
     s0 = lw(0x150988);
@@ -95849,7 +95849,7 @@ L_12e1f4:;
         sw(u32(sp) + 4, u32(v0));
         fu[12] = fu[20];
         sw(u32(sp) + 0x20, 0);
-        if(call.direct(0x127d70,0x12e254))return;
+        if(call.guest(0x127d70,0x12e254))return;
     L_12e254:;
         v1 = 0;
         sd(u32(sp) + 8, v0);
@@ -95858,24 +95858,24 @@ L_12e1f4:;
         sd(u32(sp) + 0x10, v0);
         if(s0 != v1){
             a0 = sp;
-            if(call.direct(0x12d6c0,0x12e274))return;
+            if(call.guest(0x12d6c0,0x12e274))return;
         L_12e274:;
             {const bool c=v0 != 0; v0 = lw(u32(sp) + 0x20); if(c){goto L_12e290;}}
         }
-        if(call.direct(0x131158,0x12e284))return;
+        if(call.guest(0x131158,0x12e284))return;
     L_12e284:;
         v1 = 0x21;
         sw(u32(v0), u32(v1));
         v0 = lw(u32(sp) + 0x20);
     L_12e290:;
         if(v0 != 0){
-            if(call.direct(0x131158,0x12e2a0))return;
+            if(call.guest(0x131158,0x12e2a0))return;
         L_12e2a0:;
             v1 = lw(u32(sp) + 0x20);
             sw(u32(v0), u32(v1));
         }
         a0 = ld(u32(sp) + 0x18);
-        if(call.direct(0x127178,0x12e2b0))return;
+        if(call.guest(0x127178,0x12e2b0))return;
     L_12e2b0:;
         ra = ld(u32(sp) + 0x40);
         goto L_12e2c0;
@@ -95912,7 +95912,7 @@ VP2S_ROUTINE(0x2088d0,"mod001::fn_2088d0",leaf,v0,0x27bdfff0u)
 namespace {
 constexpr vp2s::decomp::Site kSites_12e050[]={
     {0x12e0ac,0x12c2e0},
-    {0x12e0cc,0x12d3a8,true},
+    {0x12e0cc,0x12d3a8},
 };
 }
 // main::fn_12e050 (main 12e050): lifted by tools/vp2_decomp_lift.py
@@ -95956,7 +95956,7 @@ VP2S_RESUMABLE(0x12e050,"main::fn_12e050",0x00000000u,kSites_12e050)
         fu[13] = lwu(u32(sp) + 4);
         a0 = sx32(u32(a0) - u32(v0));
     }
-    if(call.direct(0x12d3a8,0x12e0cc))return;
+    if(call.guest(0x12d3a8,0x12e0cc))return;
 L_12e0cc:;
     ra = ld(u32(sp) + 0x10);
     sp = sx32(u32(sp) + 0x20);
@@ -96341,8 +96341,6 @@ L_2473e8:;
     sp = sx32(u32(sp) + 0xb0);
     return;
 }
-
-// the data cache's flush (main 137460): 1 lines to write by hand, left out
 
 namespace {
 constexpr vp2s::decomp::Site kSites_2de2e0[]={
@@ -97071,9 +97069,54 @@ VP2S_ROUTINE(0x29e070,"mod001::fn_29e070",leaf,v0,0x03e00008u)
     return;
 }
 
-// main::fn_1412f0 (main 1412f0): 1 lines to write by hand, left out
+// main::fn_1412f0 (main 1412f0): lifted by tools/vp2_decomp_lift.py
+VP2S_ROUTINE(0x1412f0,"main::fn_1412f0",leaf,v0,0x00000000u)
+{
+    VP2S_LIFTED_NAMES;
+    v0 = sx32(cop0Read(call, 0x1412f0, 12));
+    v1 = 0x10000;
+    v0 = v0 & v1;
+    ctx->pc = 0x1412fc; bozo_set_interrupts(rdram, ctx, rt, true);
+    v0 = 0 < v0 ? 1 : 0;
+    return;
+}
 
-// main::fn_1412a0 (main 1412a0): 1 lines to write by hand, left out
+namespace {
+constexpr vp2s::decomp::Site kSites_1412a0[]={
+    {0x1412b8,0},
+};
+}
+// main::fn_1412a0 (main 1412a0): lifted by tools/vp2_decomp_lift.py
+VP2S_RESUMABLE(0x1412a0,"main::fn_1412a0",0x00000000u,kSites_1412a0)
+{
+    VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x1412a0:break;
+    case 0x1412b8:goto L_1412b8;
+    default:std::abort();
+    }
+    v1 = sx32(cop0Read(call, 0x1412a0, 12));
+    v0 = 0x10000;
+    v1 = v1 & v0;
+    a0 = 0 < v1 ? 1 : 0;
+    if(v1 != 0){
+        for(;;){
+        L_1412b8:;
+            ctx->pc = 0x1412b8; bozo_set_interrupts(rdram, ctx, rt, false);
+            /* no caches, no pipeline to drain */
+            v0 = sx32(cop0Read(call, 0x1412c0, 12));
+            v1 = 0x10000;
+            v0 = v0 & v1;
+            if(v0 == 0)break;
+            if(call.checkpoint(32,0x1412b8)){call.left=true;return;}
+        }
+        v0 = a0;
+        return;
+    }
+    a0 = 0;
+    v0 = 0;
+    return;
+}
 
 namespace {
 constexpr vp2s::decomp::Site kSites_11f4b0[]={
@@ -99376,7 +99419,7 @@ VP2S_RESUMABLE(0x110160,"main::fn_110160",0x00000000u,kSites_110160)
         if(v0 != 0){
             v0 = lw(u32(a0) + 0x4f4);
             {const bool c=v0 != a1; v0 = 1; if(c){goto L_110188;}}
-            return;
+            call.runOn(0x1101a0); return;
         }
     L_110188:;
         v1 = sx32(u32(v1) + 1);
@@ -99386,7 +99429,7 @@ VP2S_RESUMABLE(0x110160,"main::fn_110160",0x00000000u,kSites_110160)
         if(call.checkpoint(32,0x110168)){call.left=true;return;}
     }
     v0 = 0;
-    return;
+    call.runOn(0x1101a0);
 }
 
 // mod003::fn_3e8fa0 (mod003 3e8fa0): lifted by tools/vp2_decomp_lift.py
@@ -106591,7 +106634,7 @@ L_38d538:;
 namespace {
 constexpr vp2s::decomp::Site kSites_1130f0[]={
     {0x113134,0x1412a0},
-    {0x11316c,0x112ed0,true},
+    {0x11316c,0x112ed0},
     {0x1131a0,0x1412f0},
 };
 }
@@ -106634,7 +106677,7 @@ VP2S_RESUMABLE(0x1130f0,"main::fn_1130f0",0x00000000u,kSites_1130f0)
         a0 = s1;
         if(v1 != 0) goto L_113180;
         a1 = 0;
-        if(call.direct(0x112ed0,0x11316c))return;
+        if(call.guest(0x112ed0,0x11316c))return;
     L_11316c:;
     }else{
         sb(u32(s1) + 0x10, 0);
@@ -106691,10 +106734,6 @@ VP2S_ROUTINE(0x137cb0,"main::fn_137cb0",leaf,v0,0x00000000u)
     v0 = v0 & 1;
     return;
 }
-
-// main::fn_137220 (main 137220): 2 lines to write by hand, left out
-
-// main::fn_137200 (main 137200): 2 lines to write by hand, left out
 
 // main::fn_11f6f0 (main 11f6f0): lifted by tools/vp2_decomp_lift.py
 VP2S_ROUTINE(0x11f6f0,"main::fn_11f6f0",leaf,v0,0x00000000u)
@@ -106784,14 +106823,14 @@ VP2S_ROUTINE_GUARD_AT(0x4489a0,"mod028::fn_4489a0",leaf,v0,0x4,0x00000000u)
 
 namespace {
 constexpr vp2s::decomp::Site kSites_12e0d8[]={
-    {0x12e0f4,0x12a9b8,true},
+    {0x12e0f4,0x12a9b8},
     {0x12e110,0x12ddd8},
     {0x12e120,0x12dca8},
-    {0x12e154,0x127d70,true},
-    {0x12e174,0x12d6c0,true},
-    {0x12e184,0x131158,true},
-    {0x12e1a0,0x131158,true},
-    {0x12e1b0,0x127178,true},
+    {0x12e154,0x127d70},
+    {0x12e174,0x12d6c0},
+    {0x12e184,0x131158},
+    {0x12e1a0,0x131158},
+    {0x12e1b0,0x127178},
 };
 }
 // main::fn_12e0d8 (main 12e0d8): lifted by tools/vp2_decomp_lift.py
@@ -106816,7 +106855,7 @@ VP2S_RESUMABLE(0x12e0d8,"main::fn_12e0d8",0x00000000u,kSites_12e0d8)
     sw(u32(sp) + 0x58, fu[21]);
     sd(u32(sp) + 0x40, ra);
     fu[20] = fu[12];
-    if(call.direct(0x12a9b8,0x12e0f4))return;
+    if(call.guest(0x12a9b8,0x12e0f4))return;
 L_12e0f4:;
     v0 = 0x150000;
     s0 = lw(0x150988);
@@ -106842,7 +106881,7 @@ L_12e0f4:;
         sw(u32(sp) + 4, u32(v0));
         fu[12] = fu[20];
         sw(u32(sp) + 0x20, 0);
-        if(call.direct(0x127d70,0x12e154))return;
+        if(call.guest(0x127d70,0x12e154))return;
     L_12e154:;
         v1 = 0;
         sd(u32(sp) + 8, v0);
@@ -106851,24 +106890,24 @@ L_12e0f4:;
         sd(u32(sp) + 0x10, v0);
         if(s0 != v1){
             a0 = sp;
-            if(call.direct(0x12d6c0,0x12e174))return;
+            if(call.guest(0x12d6c0,0x12e174))return;
         L_12e174:;
             {const bool c=v0 != 0; v0 = lw(u32(sp) + 0x20); if(c){goto L_12e190;}}
         }
-        if(call.direct(0x131158,0x12e184))return;
+        if(call.guest(0x131158,0x12e184))return;
     L_12e184:;
         v1 = 0x21;
         sw(u32(v0), u32(v1));
         v0 = lw(u32(sp) + 0x20);
     L_12e190:;
         if(v0 != 0){
-            if(call.direct(0x131158,0x12e1a0))return;
+            if(call.guest(0x131158,0x12e1a0))return;
         L_12e1a0:;
             v1 = lw(u32(sp) + 0x20);
             sw(u32(v0), u32(v1));
         }
         a0 = ld(u32(sp) + 0x18);
-        if(call.direct(0x127178,0x12e1b0))return;
+        if(call.guest(0x127178,0x12e1b0))return;
     L_12e1b0:;
         ra = ld(u32(sp) + 0x40);
         goto L_12e1c0;

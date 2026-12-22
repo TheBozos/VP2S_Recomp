@@ -369,6 +369,10 @@ def parse(lines, address, end, read_word=None):
         lines[index] = re.sub(r'bozo_call_indirect\(rdram, ctx, rt, 0x([0-9a-f]+)u\);(?= return;)|'
                               r'^(\s*)bozo_call_indirect\(rdram, ctx, rt, 0x([0-9a-f]+)u\);\s*$',
                               lambda m: f'{m[2] or ""}vp2_runon_0x{m[1] or m[3]}(rdram, ctx, rt);', lines[index])
+        # A tail call (a jump to another routine) runs on there and is over: the engine's tail call is the same call
+        # through the table (its flag only tells the call record that it was no call).
+        lines[index] = re.sub(r'\bbozo_tail_call\(rdram, ctx, rt, 0x([0-9a-f]+)u\);', r'vp2_runon_0x\1(rdram, ctx, rt);',
+                              lines[index])
         # Keep what the marks say (applied to this line's nodes at the next line): a call of itself sets the mark, and a
         # return away from the self-call sites jumps on the thread (Call::jump), as the generated code does: the
         # engine resumes each frame above (a run on and a checkpoint each), which the lifted routine must match.
@@ -461,6 +465,22 @@ def parse(lines, address, end, read_word=None):
             continue
         if 'cop0Read(call, ' in text and not UNKNOWN.search(text) and 'bozo::checkpoint' not in line:
             nodes.append(Stmt(text))   # mfc0: the generated read through cop0Read
+            continue
+        # A system instruction (syscall, ei / di, mtc0) is a call into the engine, made in place as in the generated
+        # code: a thread it stops leaves the host stack and runs on at the pc the engine gives, wherever that is.
+        if re.fullmatch(r'\s*ctx->pc = 0x[0-9a-f]+; bozo_(?:syscall|set_interrupts|cop0_write)\([^;]*\);\s*', text):
+            nodes.append(Stmt(text))
+            continue
+        # A division's `break` on zero, in its branch likely.
+        if (m := re.fullmatch(r'\s*\{ const bool c = [^;]*; if \(c\) \{ ctx->pc = 0x[0-9a-f]+; bozo_break\([^;]*\); goto L_([0-9a-f]+); \} \}\s*', text)):
+            nodes.append(Switch(text, [int(m[1], 16)]))
+            continue
+        # A branch likely that goes back: the original's checkpoint after its delay slot.
+        if (m := re.fullmatch(r'(\s*\{ const bool c = [^;]*; if \(c\) \{ .*?)if \(bozo::checkpoint\(rdram, ctx, rt, (\d+), 0x([0-9a-f]+)u?\)\) return; '
+                              r'goto L_([0-9a-f]+); \} \}\s*', text)) and m[3] == m[4] and address <= int(m[3], 16) < end \
+                and not UNKNOWN.search(m[1]):
+            nodes.append(Switch(f'{m[1]}if(call.checkpoint({m[2]},0x{m[3]})){{call.left=true;return;}} goto L_{m[4]}; }} }}',
+                                [int(m[4], 16)], (int(m[2]), int(m[3], 16))))
             continue
         if UNKNOWN.search(line) or 'bozo::checkpoint' in line:
             nodes.append(Stmt(f'LIFT_UNKNOWN({text})'))
@@ -577,7 +597,9 @@ def propagate(nodes, names):
                     del known[r]
         elif n.kind == 'switch':
             known.clear()
-            reachable = False
+            # A branch likely kept as text falls through when not taken; a table jump does not.
+            if not n.text.lstrip().startswith('{ const bool c'):
+                reachable = False
 
 
 def collapse_lookups(nodes):

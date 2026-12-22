@@ -38,6 +38,8 @@ bool scrubbing();
 // VP2S_DECOMP_PROVE=<rounds>: every cleaned routine against its draft on random registers and memory; exits the
 // program, 1 when one differs. `drafts`: every bound routine.
 void prove(Routine *drafts);
+// While proving: a draft's direct call, run on the callee's draft. False otherwise.
+bool proveCall(uint8_t *ram,R5900Context *ctx,Runtime *rt,uint32_t target);
 
 namespace clean {
 

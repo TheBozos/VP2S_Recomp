@@ -72,16 +72,18 @@ const Routine *draftAt(uint32_t address){
         if(std::string_view(r->symbol).starts_with(g_module))return r;
         if(std::string_view(r->symbol).starts_with("main::"))main=r;
     }
-    return main;
+    return main?main:it->second.size()==1?it->second.front():nullptr;
 }
 // Nothing but memory: an access outside it ends that round.
 struct ProofServices : bozo::RuntimeServices {
     int depth=0;
     void unknownTarget(uint8_t *ram,R5900Context *ctx,Runtime *rt,uint32_t target)override{
         const Routine *r=draftAt(target);
-        if(!r || r->kind==Kind::calls)throw Nowhere{Why::noDraft};
+        if(!r || !r->body)throw Nowhere{Why::noDraft};
         if(depth>400)throw Nowhere{Why::runsOn};   // tails that jump to each other: a loop
-        ++depth;r->body(Call{ram,ctx,rt});--depth;
+        Call call{ram,ctx,rt};call.resumedAt=target;
+        ++depth;r->body(call);--depth;
+        if(!call.left)ctx->pc=ctx->r[31].uw[0];   // back at its caller
     }
     void yield(uint8_t *,R5900Context *,Runtime *)override{throw Nowhere{Why::runsOn};}
     void syscall(uint8_t *,R5900Context *,Runtime *,uint32_t)override{throw Nowhere{Why::other};}
@@ -145,7 +147,8 @@ Verdict proveOne(const Routine &draft,const CleanRoutine &clean,Side &a,Side &b,
         }
         a.ctx=c;b.ctx=c;a.services.depth=0;
         Why enda=Why::none,endb=Why::none;
-        const Call ca{a.ram(),&a.ctx,&a.rt},cb{b.ram(),&b.ctx,&b.rt};
+        Call ca{a.ram(),&a.ctx,&a.rt};const Call cb{b.ram(),&b.ctx,&b.rt};
+        ca.resumedAt=draft.address;
         try{draft.body(ca);}catch(const Nowhere &e){enda=e.why;}
         ++v.why[int(enda)];
         const bool on=enda==Why::runsOn || enda==Why::noDraft || enda==Why::other;   // nothing to compare with (and a loop that runs on would not end)
@@ -179,6 +182,11 @@ Verdict proveOne(const Routine &draft,const CleanRoutine &clean,Side &a,Side &b,
     }
     return v;
 }
+}
+
+bool proveCall(uint8_t *ram,R5900Context *ctx,Runtime *rt,uint32_t target){
+    if(!g_drafts)return false;
+    rt->services->unknownTarget(ram,ctx,rt,target);return true;
 }
 
 void prove(Routine *drafts){

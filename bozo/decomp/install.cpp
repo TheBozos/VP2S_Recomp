@@ -114,7 +114,9 @@ void finish(const Call &call){if(!call.left && !call.ctx->leaving)call.ctx->pc=c
 bool g_drafts=false;
 void runBody(const Bound &b,const Call &call){
     static const bool alike=VP2S_ENV("VP2S_DECOMP_SCRUB")!=nullptr;   // (=0: the drafts untimed, nothing scrubbed)
-    if(!b.clean || (g_drafts && !alike)){b.routine->body(call);return;}
+    // A run on from the middle (a thread stopped inside the draft, a save state) is the draft's to finish.
+    const bool fresh=!call.resumedAt || call.resumedAt==b.routine->address;
+    if(!b.clean || !fresh || (g_drafts && !alike)){b.routine->body(call);return;}
     if(g_drafts){
         R5900Context &c=*call.ctx;const uint64_t cycles=c.cycles,checkpoints=c.checkpoints,limit=c.cycleLimit;
         c.cycleLimit=~0ull;b.routine->body(call);c.cycles=cycles;c.checkpoints=checkpoints;c.cycleLimit=limit;
@@ -427,6 +429,7 @@ bool runsDecompiled(Runtime *rt,uint32_t address){
 }
 
 bool runDirect(uint8_t *ram,R5900Context *ctx,Runtime *rt,uint32_t target){
+    if(proveCall(ram,ctx,rt,target))return true;
     // Check mode: a decompiled caller's direct call goes through entry() (counted, sampled, checked) as a call through
     // the override does. Run recompiled instead, a routine whose callers are all decompiled was never checked (mod003
     // 381560 and five more once their callers 3748f0 ... were lifted: the check test's "called but never checked").

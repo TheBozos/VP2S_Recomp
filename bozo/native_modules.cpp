@@ -19,7 +19,7 @@ uint32_t NativeCommandReplies::submit(bozo::libs::Libraries &libraries,uint32_t 
     if(data.size()<16 || data.size()>112 || (command&0x80000000u))throw std::runtime_error("invalid native EE user reply");
     auto &rt=dispatcher->runtime();
     const auto pointer=[&](uint32_t address,size_t bytes){
-        auto *out=bytes<=UINT32_MAX?rt.memory.hostPointer(address,static_cast<uint32_t>(bytes)):nullptr;
+        auto *out=bytes<=UINT32_MAX?guestBytes(&rt,address,static_cast<uint32_t>(bytes)):nullptr;
         if(!out || uint64_t(address)+bytes>0x2000000u)throw std::runtime_error("native EE reply span outside application RAM");
         return out;
     };

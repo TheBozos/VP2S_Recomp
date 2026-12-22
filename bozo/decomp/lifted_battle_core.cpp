@@ -58952,7 +58952,7 @@ VP2S_RESUMABLE(0x23e8a0,"mod001::fn_23e8a0",0x27bdffa0u,kSites_23e8a0)
         if(a0 != 0){
             a1 = sx32(u32(s0) << 4);
             a2 = 0;
-            if(call.guest(0x118520,0x23e97c))return;   // the file found by name
+            if(call.guest(0x118520,0x23e97c))return;   // heap allocate
         L_23e97c:;
             sw(u32(s3) + 0x714, u32(v0));
         }else{
@@ -58961,7 +58961,7 @@ VP2S_RESUMABLE(0x23e8a0,"mod001::fn_23e8a0",0x27bdffa0u,kSites_23e8a0)
             a1 = sx32(u32(s0) << 4);
             a0 = v0;
             a2 = 0;
-            if(call.guest(0x118520,0x23e9a0))return;   // the file found by name
+            if(call.guest(0x118520,0x23e9a0))return;   // heap allocate
         L_23e9a0:;
             sw(u32(s3) + 0x714, u32(v0));
         }
@@ -58991,7 +58991,7 @@ VP2S_RESUMABLE(0x23e8a0,"mod001::fn_23e8a0",0x27bdffa0u,kSites_23e8a0)
         a1 = sx32(u32(s4) << 4);
         if(a0 != 0){
             a2 = 0;
-            if(call.guest(0x118520,0x23ea18))return;   // the file found by name
+            if(call.guest(0x118520,0x23ea18))return;   // heap allocate
         L_23ea18:;
             sw(u32(s3) + 0x710, u32(v0));
         }else{
@@ -59000,7 +59000,7 @@ VP2S_RESUMABLE(0x23e8a0,"mod001::fn_23e8a0",0x27bdffa0u,kSites_23e8a0)
             a1 = sx32(u32(s4) << 4);
             a0 = v0;
             a2 = 0;
-            if(call.guest(0x118520,0x23ea38))return;   // the file found by name
+            if(call.guest(0x118520,0x23ea38))return;   // heap allocate
         L_23ea38:;
             sw(u32(s3) + 0x710, u32(v0));
         }
@@ -59033,7 +59033,7 @@ VP2S_RESUMABLE(0x23e8a0,"mod001::fn_23e8a0",0x27bdffa0u,kSites_23e8a0)
                     v0 = sx32(u32(v0) >> 4);
                     v0 = sx32(u32(v0) + 8);
                     a1 = sx32(u32(v0) << 4);
-                    if(call.guest(0x118520,0x23eabc))return;   // the file found by name
+                    if(call.guest(0x118520,0x23eabc))return;   // heap allocate
                 L_23eabc:;
                     sw(u32(s3) + 0x730, u32(v0));
                 }else{
@@ -59045,7 +59045,7 @@ VP2S_RESUMABLE(0x23e8a0,"mod001::fn_23e8a0",0x27bdffa0u,kSites_23e8a0)
                     a2 = 0;
                     v0 = sx32(u32(v0) + 8);
                     a1 = sx32(u32(v0) << 4);
-                    if(call.guest(0x118520,0x23eaec))return;   // the file found by name
+                    if(call.guest(0x118520,0x23eaec))return;   // heap allocate
                 L_23eaec:;
                     sw(u32(s3) + 0x730, u32(v0));
                 }
@@ -59068,7 +59068,7 @@ VP2S_RESUMABLE(0x23e8a0,"mod001::fn_23e8a0",0x27bdffa0u,kSites_23e8a0)
                 v0 = sx32(u32(v0) << 1);
                 v0 = sx32(u32(v0) + 8);
                 a1 = sx32(u32(v0) << 7);
-                if(call.guest(0x118520,0x23eb40))return;   // the file found by name
+                if(call.guest(0x118520,0x23eb40))return;   // heap allocate
             L_23eb40:;
                 sw(u32(s3) + 0x72c, u32(v0));
             }else{
@@ -59080,7 +59080,7 @@ VP2S_RESUMABLE(0x23e8a0,"mod001::fn_23e8a0",0x27bdffa0u,kSites_23e8a0)
                 v0 = sx32(u32(v1) << 1);
                 v0 = sx32(u32(v0) + 8);
                 a1 = sx32(u32(v0) << 7);
-                if(call.guest(0x118520,0x23eb6c))return;   // the file found by name
+                if(call.guest(0x118520,0x23eb6c))return;   // heap allocate
             L_23eb6c:;
                 sw(u32(s3) + 0x72c, u32(v0));
             }
@@ -59202,7 +59202,7 @@ VP2S_RESUMABLE(0x23e8a0,"mod001::fn_23e8a0",0x27bdffa0u,kSites_23e8a0)
                     a2 = 0;
                     v0 = sx32(u32(v0) + 9);
                     a1 = sx32(u32(v0) << 4);
-                    if(call.guest(0x118520,0x23ed2c))return;   // the file found by name
+                    if(call.guest(0x118520,0x23ed2c))return;   // heap allocate
                 L_23ed2c:;
                     sw(u32(s3) + 0x724, u32(v0));
                 }else{
@@ -59213,7 +59213,7 @@ VP2S_RESUMABLE(0x23e8a0,"mod001::fn_23e8a0",0x27bdffa0u,kSites_23e8a0)
                     a2 = 0;
                     v0 = sx32(u32(v1) + 9);
                     a1 = sx32(u32(v0) << 4);
-                    if(call.guest(0x118520,0x23ed58))return;   // the file found by name
+                    if(call.guest(0x118520,0x23ed58))return;   // heap allocate
                 L_23ed58:;
                     sw(u32(s3) + 0x724, u32(v0));
                 }
@@ -59259,7 +59259,7 @@ VP2S_RESUMABLE(0x23e8a0,"mod001::fn_23e8a0",0x27bdffa0u,kSites_23e8a0)
                     a2 = 0;
                     v0 = sx32(u32(v0) + 9);
                     a1 = sx32(u32(v0) << 4);
-                    if(call.guest(0x118520,0x23ee10))return;   // the file found by name
+                    if(call.guest(0x118520,0x23ee10))return;   // heap allocate
                 L_23ee10:;
                     sw(u32(s3) + 0x728, u32(v0));
                 }else{
@@ -59270,7 +59270,7 @@ VP2S_RESUMABLE(0x23e8a0,"mod001::fn_23e8a0",0x27bdffa0u,kSites_23e8a0)
                     a2 = 0;
                     v0 = sx32(u32(v1) + 9);
                     a1 = sx32(u32(v0) << 4);
-                    if(call.guest(0x118520,0x23ee38))return;   // the file found by name
+                    if(call.guest(0x118520,0x23ee38))return;   // heap allocate
                 L_23ee38:;
                     sw(u32(s3) + 0x728, u32(v0));
                 }
@@ -72452,7 +72452,7 @@ L_21896c:;
                 a0 = lw(u32(v0) + 0x74);
                 s0 = sx32(u32(v0) + 0x74);
                 if(a0 != 0){
-                    if(call.guest(0x118230,0x218dd4))return;   // the file's data
+                    if(call.guest(0x118230,0x218dd4))return;   // heap free
                 L_218dd4:;
                 }
                 a0 = lw(u32(s7) + 0x54);
@@ -72462,7 +72462,7 @@ L_21896c:;
                 a1 = sx32(u32(v0) + 0x80);
                 a0 = lw(0x35db30);
                 a2 = 0;
-                if(call.guest(0x118520,0x218df4))return;   // the file found by name
+                if(call.guest(0x118520,0x218df4))return;   // heap allocate
             L_218df4:;
                 sw(u32(s0), u32(v0));
             }else{
@@ -72472,7 +72472,7 @@ L_21896c:;
                 v0 = sx32(u32(v0) + u32(s7));
                 a0 = lw(u32(v0) + 0x74);
                 s0 = sx32(u32(v0) + 0x74);
-                if(call.guest(0x118230,0x218e1c))return;   // the file's data
+                if(call.guest(0x118230,0x218e1c))return;   // heap free
             L_218e1c:;
                 if(call.guest(0x100cb0,0x218e24))return;   // the default heap
             L_218e24:;
@@ -72483,7 +72483,7 @@ L_21896c:;
                 a0 = s4;
                 a1 = sx32(u32(v0) + 0x80);
                 a2 = 0;
-                if(call.guest(0x118520,0x218e40))return;   // the file found by name
+                if(call.guest(0x118520,0x218e40))return;   // heap allocate
             L_218e40:;
                 sw(u32(s0), u32(v0));
             }
@@ -82497,7 +82497,7 @@ L_239a28:;
         a1 = sx32(u32(s5) << 4);
         if(a0 != 0){
             a2 = 0;
-            if(call.guest(0x118520,0x239a78))return;   // the file found by name
+            if(call.guest(0x118520,0x239a78))return;   // heap allocate
         L_239a78:;
             sw(u32(s4), u32(v0));
         }else{
@@ -82506,7 +82506,7 @@ L_239a28:;
             a1 = sx32(u32(s5) << 4);
             a0 = v0;
             a2 = 0;
-            if(call.guest(0x118520,0x239a98))return;   // the file found by name
+            if(call.guest(0x118520,0x239a98))return;   // heap allocate
         L_239a98:;
             sw(u32(s4), u32(v0));
         }
@@ -90616,7 +90616,7 @@ VP2S_RESUMABLE(0x514100,"mod030::fn_514100",0x27bdffb0u,kSites_514100)
         v0 = lw(u32(v0) + 0x68);
         a0 = lw(u32(v0) + 0xa0);
         a2 = 0x80;
-        if(call.guest(0x118320,0x514170))return;   // the file read (buffer)
+        if(call.guest(0x118320,0x514170))return;   // heap allocate (from the top)
     L_514170:;
         s0 = v0;
         a0 = 0;
@@ -90734,7 +90734,7 @@ VP2S_RESUMABLE(0x514100,"mod030::fn_514100",0x27bdffb0u,kSites_514100)
         a1 = lw(u32(s2) + 8);
         a0 = lw(u32(v0) + 0xa0);
         a2 = 0x80;
-        if(call.guest(0x118520,0x514324))return;   // the file found by name
+        if(call.guest(0x118520,0x514324))return;   // heap allocate
     L_514324:;
         s0 = v0;
         a0 = 0;
@@ -100313,7 +100313,7 @@ VP2S_RESUMABLE(0x390fb0,"mod028::fn_390fb0",0x27bdff50u,kSites_390fb0)
             v1 = lw(u32(v1) + 0x68);
             a0 = lw(u32(v1) + 0xa0);
             a1 = sx32(u32(v0) + 0x80);
-            if(call.guest(0x118520,0x391318))return;   // the file found by name
+            if(call.guest(0x118520,0x391318))return;   // heap allocate
         L_391318:;
             s0 = v0;
             a0 = 0;
@@ -114250,7 +114250,7 @@ VP2S_RESUMABLE(0x498e50,"mod028::fn_498e50",0x27bdff80u,kSites_498e50)
                 if(a0 != 0){
                     a1 = s3;
                     a2 = 0;
-                    if(call.guest(0x118520,0x498f58))return;   // the file found by name
+                    if(call.guest(0x118520,0x498f58))return;   // heap allocate
                 L_498f58:;
                 }else{
                     if(call.guest(0x100cb0,0x498f68))return;   // the default heap
@@ -114258,7 +114258,7 @@ VP2S_RESUMABLE(0x498e50,"mod028::fn_498e50",0x27bdff80u,kSites_498e50)
                     a1 = s3;
                     a0 = v0;
                     a2 = 0;
-                    if(call.guest(0x118520,0x498f78))return;   // the file found by name
+                    if(call.guest(0x118520,0x498f78))return;   // heap allocate
                 }
             L_498f78:;
                 a0 = sx32(u32(v0) + 0x40);
@@ -114312,7 +114312,7 @@ VP2S_RESUMABLE(0x498e50,"mod028::fn_498e50",0x27bdff80u,kSites_498e50)
                 if(a0 != 0){
                     a1 = s3;
                     a2 = 0;
-                    if(call.guest(0x118520,0x499040))return;   // the file found by name
+                    if(call.guest(0x118520,0x499040))return;   // heap allocate
                 L_499040:;
                 }else{
                     if(call.guest(0x100cb0,0x499050))return;   // the default heap
@@ -114320,7 +114320,7 @@ VP2S_RESUMABLE(0x498e50,"mod028::fn_498e50",0x27bdff80u,kSites_498e50)
                     a1 = s3;
                     a0 = v0;
                     a2 = 0;
-                    if(call.guest(0x118520,0x499060))return;   // the file found by name
+                    if(call.guest(0x118520,0x499060))return;   // heap allocate
                 }
             L_499060:;
                 a0 = sx32(u32(v0) + 0x40);
@@ -114365,7 +114365,7 @@ VP2S_RESUMABLE(0x498e50,"mod028::fn_498e50",0x27bdff80u,kSites_498e50)
         if(a0 != 0){
             a1 = s2;
             a2 = 0;
-            if(call.guest(0x118520,0x4990fc))return;   // the file found by name
+            if(call.guest(0x118520,0x4990fc))return;   // heap allocate
         L_4990fc:;
             sw(u32(s0) + 0x714, u32(v0));
         }else{
@@ -114374,7 +114374,7 @@ VP2S_RESUMABLE(0x498e50,"mod028::fn_498e50",0x27bdff80u,kSites_498e50)
             a1 = s2;
             a0 = v0;
             a2 = 0;
-            if(call.guest(0x118520,0x499120))return;   // the file found by name
+            if(call.guest(0x118520,0x499120))return;   // heap allocate
         L_499120:;
             sw(u32(s0) + 0x714, u32(v0));
         }
@@ -114400,7 +114400,7 @@ VP2S_RESUMABLE(0x498e50,"mod028::fn_498e50",0x27bdff80u,kSites_498e50)
         a1 = s2;
         if(a0 != 0){
             a2 = 0;
-            if(call.guest(0x118520,0x499188))return;   // the file found by name
+            if(call.guest(0x118520,0x499188))return;   // heap allocate
         L_499188:;
             sw(u32(s0) + 0x710, u32(v0));
         }else{
@@ -114409,7 +114409,7 @@ VP2S_RESUMABLE(0x498e50,"mod028::fn_498e50",0x27bdff80u,kSites_498e50)
             a1 = s2;
             a0 = v0;
             a2 = 0;
-            if(call.guest(0x118520,0x4991a8))return;   // the file found by name
+            if(call.guest(0x118520,0x4991a8))return;   // heap allocate
         L_4991a8:;
             sw(u32(s0) + 0x710, u32(v0));
         }
@@ -114429,7 +114429,7 @@ VP2S_RESUMABLE(0x498e50,"mod028::fn_498e50",0x27bdff80u,kSites_498e50)
                 if(a0 != 0){
                     a1 = s2;
                     a2 = 0;
-                    if(call.guest(0x118520,0x4991f8))return;   // the file found by name
+                    if(call.guest(0x118520,0x4991f8))return;   // heap allocate
                 L_4991f8:;
                     sw(u32(s0) + 0x730, u32(v0));
                 }else{
@@ -114438,7 +114438,7 @@ VP2S_RESUMABLE(0x498e50,"mod028::fn_498e50",0x27bdff80u,kSites_498e50)
                     a1 = s2;
                     a0 = v0;
                     a2 = 0;
-                    if(call.guest(0x118520,0x499218))return;   // the file found by name
+                    if(call.guest(0x118520,0x499218))return;   // heap allocate
                 L_499218:;
                     sw(u32(s0) + 0x730, u32(v0));
                 }
@@ -114462,7 +114462,7 @@ VP2S_RESUMABLE(0x498e50,"mod028::fn_498e50",0x27bdff80u,kSites_498e50)
             if(a0 != 0){
                 a1 = s2;
                 a2 = 0;
-                if(call.guest(0x118520,0x499270))return;   // the file found by name
+                if(call.guest(0x118520,0x499270))return;   // heap allocate
             L_499270:;
                 sw(u32(s0) + 0x72c, u32(v0));
             }else{
@@ -114471,7 +114471,7 @@ VP2S_RESUMABLE(0x498e50,"mod028::fn_498e50",0x27bdff80u,kSites_498e50)
                 a1 = s2;
                 a0 = v0;
                 a2 = 0;
-                if(call.guest(0x118520,0x499290))return;   // the file found by name
+                if(call.guest(0x118520,0x499290))return;   // heap allocate
             L_499290:;
                 sw(u32(s0) + 0x72c, u32(v0));
             }
@@ -114578,7 +114578,7 @@ VP2S_RESUMABLE(0x498e50,"mod028::fn_498e50",0x27bdff80u,kSites_498e50)
                 if(a0 != 0){
                     a1 = s6;
                     a2 = 0;
-                    if(call.guest(0x118520,0x49941c))return;   // the file found by name
+                    if(call.guest(0x118520,0x49941c))return;   // heap allocate
                 L_49941c:;
                 }else{
                     if(call.guest(0x100cb0,0x49942c))return;   // the default heap
@@ -114586,7 +114586,7 @@ VP2S_RESUMABLE(0x498e50,"mod028::fn_498e50",0x27bdff80u,kSites_498e50)
                     a1 = s6;
                     a0 = v0;
                     a2 = 0;
-                    if(call.guest(0x118520,0x49943c))return;   // the file found by name
+                    if(call.guest(0x118520,0x49943c))return;   // heap allocate
                 }
             L_49943c:;
                 a0 = sx32(u32(v0) + 0x40);
@@ -114659,7 +114659,7 @@ VP2S_RESUMABLE(0x498e50,"mod028::fn_498e50",0x27bdff80u,kSites_498e50)
                 L_499534:;
                     a1 = s6;
                     a2 = 0;
-                    if(call.guest(0x118520,0x499540))return;   // the file found by name
+                    if(call.guest(0x118520,0x499540))return;   // heap allocate
                 L_499540:;
                 }else{
                     if(call.guest(0x100cb0,0x499550))return;   // the default heap
@@ -114667,7 +114667,7 @@ VP2S_RESUMABLE(0x498e50,"mod028::fn_498e50",0x27bdff80u,kSites_498e50)
                     a1 = s6;
                     a0 = v0;
                     a2 = 0;
-                    if(call.guest(0x118520,0x499560))return;   // the file found by name
+                    if(call.guest(0x118520,0x499560))return;   // heap allocate
                 }
             L_499560:;
                 a0 = sx32(u32(v0) + 0x40);
@@ -114828,7 +114828,7 @@ L_4996f8:;
         a1 = s4;
         if(a0 != 0){
             a2 = 0;
-            if(call.guest(0x118520,0x499744))return;   // the file found by name
+            if(call.guest(0x118520,0x499744))return;   // heap allocate
             goto L_499744;
             a2 = 0;
         L_499744:;
@@ -114839,7 +114839,7 @@ L_4996f8:;
             a1 = s4;
             a0 = v0;
             a2 = 0;
-            if(call.guest(0x118520,0x499764))return;   // the file found by name
+            if(call.guest(0x118520,0x499764))return;   // heap allocate
         L_499764:;
             t9 = lw(u32(s2));
         }
@@ -119193,7 +119193,7 @@ VP2S_RESUMABLE(0x21aa00,"mod001::fn_21aa00",0x27bdffc0u,kSites_21aa00)
                 a2 = 0;
                 v0 = sx32(u32(v0) + 0x10);
                 a1 = sx32(u32(v0) << 4);
-                if(call.guest(0x118520,0x21aca0))return;   // the file found by name
+                if(call.guest(0x118520,0x21aca0))return;   // heap allocate
             L_21aca0:;
                 sw(u32(s2) + 0x5c, u32(v0));
                 at = 0x360000;
@@ -119201,7 +119201,7 @@ VP2S_RESUMABLE(0x21aa00,"mod001::fn_21aa00",0x27bdffc0u,kSites_21aa00)
                 v0 = sx32(u32(s1) + 2);
                 a1 = sx32(u32(v0) << 4);
                 a2 = 0;
-                if(call.guest(0x118520,0x21acbc))return;   // the file found by name
+                if(call.guest(0x118520,0x21acbc))return;   // heap allocate
             L_21acbc:;
                 sw(u32(s2) + 0x68, u32(v0));
                 at = 0x360000;
@@ -119213,7 +119213,7 @@ VP2S_RESUMABLE(0x21aa00,"mod001::fn_21aa00",0x27bdffc0u,kSites_21aa00)
                 v0 = sx32(u32(v0) << 3);
                 v0 = sx32(u32(v0) - u32(v1));
                 a1 = sx32(u32(v0) << 2);
-                if(call.guest(0x118520,0x21ace8))return;   // the file found by name
+                if(call.guest(0x118520,0x21ace8))return;   // heap allocate
             L_21ace8:;
                 sw(u32(s2) + 0x70, u32(v0));
             }else{
@@ -119224,7 +119224,7 @@ VP2S_RESUMABLE(0x21aa00,"mod001::fn_21aa00",0x27bdffc0u,kSites_21aa00)
                 v0 = sx32(u32(v1) + 0x10);
                 a2 = 0;
                 a1 = sx32(u32(v0) << 4);
-                if(call.guest(0x118520,0x21ad10))return;   // the file found by name
+                if(call.guest(0x118520,0x21ad10))return;   // heap allocate
             L_21ad10:;
                 sw(u32(s2) + 0x5c, u32(v0));
                 if(call.guest(0x100cb0,0x21ad18))return;   // the default heap
@@ -119233,7 +119233,7 @@ VP2S_RESUMABLE(0x21aa00,"mod001::fn_21aa00",0x27bdffc0u,kSites_21aa00)
                 a0 = v0;
                 a1 = sx32(u32(v1) << 4);
                 a2 = 0;
-                if(call.guest(0x118520,0x21ad2c))return;   // the file found by name
+                if(call.guest(0x118520,0x21ad2c))return;   // heap allocate
             L_21ad2c:;
                 sw(u32(s2) + 0x68, u32(v0));
                 if(call.guest(0x100cb0,0x21ad34))return;   // the default heap
@@ -119246,7 +119246,7 @@ VP2S_RESUMABLE(0x21aa00,"mod001::fn_21aa00",0x27bdffc0u,kSites_21aa00)
                 v0 = sx32(u32(v0) << 3);
                 v0 = sx32(u32(v0) - u32(v1));
                 a1 = sx32(u32(v0) << 2);
-                if(call.guest(0x118520,0x21ad58))return;   // the file found by name
+                if(call.guest(0x118520,0x21ad58))return;   // heap allocate
             L_21ad58:;
                 sw(u32(s2) + 0x70, u32(v0));
             }
@@ -119298,14 +119298,14 @@ VP2S_RESUMABLE(0x21aa00,"mod001::fn_21aa00",0x27bdffc0u,kSites_21aa00)
             v0 = sx32(u32(v1) + u32(v0));
             s0 = sx32(u32(v0) << 4);
             a1 = s0;
-            if(call.guest(0x118520,0x21ae0c))return;   // the file found by name
+            if(call.guest(0x118520,0x21ae0c))return;   // heap allocate
         L_21ae0c:;
             sw(u32(s2) + 0x5c, u32(v0));
             at = 0x360000;
             a0 = lw(0x35db30);
             a1 = s0;
             a2 = 0;
-            if(call.guest(0x118520,0x21ae24))return;   // the file found by name
+            if(call.guest(0x118520,0x21ae24))return;   // heap allocate
         L_21ae24:;
             sw(u32(s2) + 0x60, u32(v0));
             at = 0x360000;
@@ -119314,14 +119314,14 @@ VP2S_RESUMABLE(0x21aa00,"mod001::fn_21aa00",0x27bdffc0u,kSites_21aa00)
             s0 = sx32(u32(v0) << 4);
             a2 = 0;
             a1 = s0;
-            if(call.guest(0x118520,0x21ae44))return;   // the file found by name
+            if(call.guest(0x118520,0x21ae44))return;   // heap allocate
         L_21ae44:;
             sw(u32(s2) + 0x68, u32(v0));
             at = 0x360000;
             a0 = lw(0x35db30);
             a1 = s0;
             a2 = 0;
-            if(call.guest(0x118520,0x21ae5c))return;   // the file found by name
+            if(call.guest(0x118520,0x21ae5c))return;   // heap allocate
         L_21ae5c:;
             sw(u32(s2) + 0x6c, u32(v0));
             at = 0x360000;
@@ -119333,7 +119333,7 @@ VP2S_RESUMABLE(0x21aa00,"mod001::fn_21aa00",0x27bdffc0u,kSites_21aa00)
             v0 = sx32(u32(v0) << 3);
             v0 = sx32(u32(v0) - u32(v1));
             a1 = sx32(u32(v0) << 2);
-            if(call.guest(0x118520,0x21ae88))return;   // the file found by name
+            if(call.guest(0x118520,0x21ae88))return;   // heap allocate
         L_21ae88:;
             sw(u32(s2) + 0x70, u32(v0));
         }else{
@@ -119347,7 +119347,7 @@ VP2S_RESUMABLE(0x21aa00,"mod001::fn_21aa00",0x27bdffc0u,kSites_21aa00)
             a0 = v0;
             a1 = s0;
             a2 = 0;
-            if(call.guest(0x118520,0x21aeb8))return;   // the file found by name
+            if(call.guest(0x118520,0x21aeb8))return;   // heap allocate
         L_21aeb8:;
             sw(u32(s2) + 0x5c, u32(v0));
             if(call.guest(0x100cb0,0x21aec0))return;   // the default heap
@@ -119355,7 +119355,7 @@ VP2S_RESUMABLE(0x21aa00,"mod001::fn_21aa00",0x27bdffc0u,kSites_21aa00)
             a1 = s0;
             a0 = v0;
             a2 = 0;
-            if(call.guest(0x118520,0x21aed0))return;   // the file found by name
+            if(call.guest(0x118520,0x21aed0))return;   // heap allocate
         L_21aed0:;
             sw(u32(s2) + 0x60, u32(v0));
             v0 = sx32(u32(s1) + 2);
@@ -119365,7 +119365,7 @@ VP2S_RESUMABLE(0x21aa00,"mod001::fn_21aa00",0x27bdffc0u,kSites_21aa00)
             a0 = v0;
             a1 = s0;
             a2 = 0;
-            if(call.guest(0x118520,0x21aef0))return;   // the file found by name
+            if(call.guest(0x118520,0x21aef0))return;   // heap allocate
         L_21aef0:;
             sw(u32(s2) + 0x68, u32(v0));
             if(call.guest(0x100cb0,0x21aef8))return;   // the default heap
@@ -119373,7 +119373,7 @@ VP2S_RESUMABLE(0x21aa00,"mod001::fn_21aa00",0x27bdffc0u,kSites_21aa00)
             a1 = s0;
             a0 = v0;
             a2 = 0;
-            if(call.guest(0x118520,0x21af08))return;   // the file found by name
+            if(call.guest(0x118520,0x21af08))return;   // heap allocate
         L_21af08:;
             sw(u32(s2) + 0x6c, u32(v0));
             if(call.guest(0x100cb0,0x21af10))return;   // the default heap
@@ -119386,7 +119386,7 @@ VP2S_RESUMABLE(0x21aa00,"mod001::fn_21aa00",0x27bdffc0u,kSites_21aa00)
             v0 = sx32(u32(v0) << 3);
             v0 = sx32(u32(v0) - u32(v1));
             a1 = sx32(u32(v0) << 2);
-            if(call.guest(0x118520,0x21af34))return;   // the file found by name
+            if(call.guest(0x118520,0x21af34))return;   // heap allocate
         L_21af34:;
             sw(u32(s2) + 0x70, u32(v0));
         }

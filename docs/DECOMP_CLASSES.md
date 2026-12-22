@@ -1,0 +1,1804 @@
+# The game's classes
+
+Made by tools/vp2_class_map.py from the lifted routines; the names and kinds are in bozo/decomp/classes.txt.
+A child is indented under its parent; sizes in hex bytes.
+
+1795 classes, 1737 with a known parent, 722 with a known size, 180 named; by kind: state 825, unknown 478, view 336, ui 99, engine 56, sound 1.
+
+```
+151c90
+151cb0
+  151d60 size 114
+  151db0
+151cc0
+  151cd0
+    151ce0
+      151d10
+151d30 sound music job size 2c
+1521f0
+  152260
+  153340 size 24
+    1532b0
+      153220 size 24
+  153580
+    1534f0
+      153460 size 2c
+  155610
+    1554f0
+      155580
+  1556a0
+    155340
+      1553d0
+        155460
+  155730
+    1552b0
+  1557c0
+    155210
+  155850
+    1550d0
+      155170
+  1558e0
+  155970
+  155a00
+152b20
+  151f50 size 8
+153140 view camera job size c
+1591d0 size a0
+1591e0 size 30
+15a788 size 4
+15aee0
+  15b400
+  15b490
+    15ae40
+      15af50
+  15b520
+  15b5b0
+  15b640
+    15b130
+      15b1c0
+        15b250
+  15b6d0
+  15b760
+  15b7f0
+  15b880
+15d4b0
+  15ffe0 size 8
+  160080 size 10
+  1656c0 state map change request size 50
+168a30
+  168a40
+168b20
+  168b10
+    168af0
+      168a80
+        168a50
+      168ad0
+        168ab0 size 30
+168e00
+  168df0
+    168dd0
+      168da0
+        168d70 size 20
+169140
+  169130
+    169110
+      1690e0
+        1690b0
+1694f0
+  1694e0
+    1694c0
+      169230
+      169490
+        169200
+169b50
+  169b40
+    169b20
+      169af0
+        169ac0
+169de0
+  169e00 size 120
+  16a250 size 36c
+  16a350 size 120
+16a9f0
+  16aa10 ui camp Party page object size 120
+16af40
+16b2d0
+  16b2f0 size 238
+16b870
+  16b890 size 120
+16ba50
+  16ba70 size 120
+  16bd20 ui page object (mod020) size 36c
+16c060
+  16c170 size 3ac
+16c9c0
+  16c9e0 ui page object (mod022) size 238
+16ce30 size a14
+  16ce10 ui shop object size a14
+16dc30
+  16dc10 size 120
+16dee0
+16e6c0
+  175c60 size 8
+16fe00
+  170320
+  1703b0
+    16fd60
+      16fe70
+  170440
+  1704d0
+  170560
+    170050
+      1700e0
+        170170
+  1705f0
+  170680
+  170710
+  1707a0
+170f90
+  171a90 size 124
+    171650 size 3d4
+    171760 size 23c
+    171870 size 370
+    171980 size 370
+1767a8
+  1767b8
+    1767c8 size 40
+  176ea8
+    176c68
+      176c48
+        176c38
+          176c28
+      176c58
+    176da0
+      176c90
+        176a00
+          1768f0
+            1767e0
+1773d8
+  1773e8
+    177098 size 40
+  177798
+    177558
+      177538
+        177528
+          177518
+      177548
+    177690
+      177580
+        1772d0
+          1771c0
+            1770b0
+177bd8
+  177be8
+    177898 size 40
+  177f98
+    177d58
+      177d38
+        177d28
+          177d18
+      177d48
+    177e90
+      177d80
+        177ad0
+          1779c0
+            1778b0
+178198
+  1781a8
+    178988 size 40
+    178cc8 size 50
+  178858
+    178618
+      1785f8
+        1785e8
+        178e08
+          178df8
+      178608
+    178750
+      178640
+        1783d0
+          1782c0
+            1784e0
+      178e20
+        178bc0
+          178ab0
+            1789a0
+179030
+  179040
+    179818 size 40
+    179b58 size 50
+  1796e8
+    1794a8
+      179488
+        179478
+        179c98
+          179c88
+      179498
+    1795e0
+      1794d0
+        179260
+          179150
+            179370
+      179cb0
+        179a50
+          179940
+            179830
+179eb8
+  179ec8
+    17a6a8 size 40
+    17a9e8 size 50
+  17a578
+    17a338
+      17a318
+        17a308
+        17ab28
+          17ab18
+      17a328
+    17a470
+      17a360
+        17a0f0
+          179fe0
+            17a200
+      17ab40
+        17a8e0
+          17a7d0
+            17a6c0
+17b4d8
+  17b4c8
+    17b288
+      17b268
+        17b258
+      17b278
+    17b3c0
+      17b2b0
+        17b040
+          17af30
+            17b150
+17bd78
+  17bd68
+    17bb28
+      17bb08
+        17baf8
+      17bb18
+    17bc60
+      17bb50
+        17b8e0
+          17b7d0
+            17b9f0
+17bf68
+  17bf78
+    17bf88 size 40
+  17c668
+    17c428
+      17c408
+        17c3f8
+          17c3e8
+      17c418
+    17c560
+      17c450
+        17c1c0
+          17c0b0
+            17bfa0
+17c860
+  17cd08
+    17ccf8
+      17ccd8
+        17ccc8
+          17ccb8
+            17cca8
+              17cc98
+      17cce8
+    17ce40
+      17cd30
+        17ca80
+          17cb90
+17d158
+  17d168
+    17d180
+      17d1a0
+        17d130 size 50
+17e248
+  17e258
+    17e270
+      17e290
+        17e220 size 50
+17e928
+  17e938
+    17e950
+      17e900
+        17e970 size 50
+17ebe8
+  17ebf8
+    17ec10
+      17ec30
+        17ebc0 size 50
+17fcd8
+  17fce8
+    17fd00
+      17fd20
+        17fcb0 size 50
+1803b8
+  1803c8
+    1803e0
+      180390
+        180400 size 50
+180678
+  180688
+    1806a0
+      1806c0
+        180650 size 50
+181768
+  181778
+    181790
+      1817b0
+        181740 size 50
+181e48
+  181e58
+    181e70
+      181e20
+        181e90 size 50
+182108
+  182118
+    182130
+      182150
+        1820e0 size 50
+1831f8
+  183208
+    183220
+      183240
+        1831d0 size 50
+1838d8
+  1838e8
+    183900
+      1838b0
+        183920 size 50
+188b68
+  188b78
+    188b90
+      188bb0
+        188b40 size 50
+18a200
+  18a210
+    18a220
+      18a1f0
+        18a1e0
+      18a230
+    18ac60
+      18ab50
+        18a370
+          18a250
+            18a5c0
+18eee8
+  18eef8
+    18ef10
+      18ef30
+        18eec0 size 50
+193e28
+  193e38
+    193e50
+      193e70
+        193e00 size 50
+151fa0 size 24f0
+152050 engine engine object (root)
+  152060 engine size 1840/67c0/a0
+    152070 engine
+      152090 engine
+        1520c0 engine size 90/a0
+          152a70 engine size d0
+          153700 view scene object
+            1529f0 view size a0
+            152e00 view size 90
+            152e80 view screen feedback picture size f0
+            153010 view size 12b0/e0
+              152f40 view size 130
+                1653d0 view empty layer size 130
+              15a390 view size f0/d0
+                15a6f0 ui fixed image size f0
+                1672d0 ui camp menu backdrop size d0
+              15a7a0 view battle entry: readback slices size e0
+              15bc00 view boot screen rectangle size 100
+              15d420 view screen zoom size d0
+              1654f0 view size 1690
+              165630 view event texture uploader size 12b0
+              165b40 ui field HUD sheet size 280
+              167170 view size d0
+            1537e0 view offscreen target: leave
+            153880 view offscreen target: enter
+            1545f0 view spell-cast afterimage size 130
+            154f90 view render node size 210/240/250
+              1522f0 view
+                152660 view size 250
+                  163bb0 view size 260
+                1526f0 view size 230
+                  1622a0 view collider: box size 240
+                152780 view size 240
+                  163c40 view collider: late join size 250
+              152380 view
+                152810 view size 240
+                  163cd0 view size 250
+                1528b0 view size 270
+                  163d70 view size 280
+              1524b0 view
+              1533d0 view size 3a0
+              153980 view size 260
+              153ac0 view
+                153a10 view size 270
+                153b60 view size 380
+              153ca0 view
+                153c00 view size 2b0
+                153d40 view size 250
+                153de0 view size 240
+                153e80 view size 280
+                153f20 view size 240
+              153fc0 view
+                16f5e0 view
+              154ee0 view
+                152b40 view procedural mesh size 2a0
+                152bf0 view
+                  152ca0 view procedural mesh: screen copy (battle) size 2a0
+                  152d50 view procedural mesh: screen copy size 2a0
+              155b50 view lens flare size 250
+              156060 view size 220
+              156210 view size 260
+              1590b0 view size 2d0
+                153090 view render camera size 900
+                155c10 view size 2d0/2e0
+                  15f800 view size 2e0
+              159290 view size 2d0
+              159430 view
+                159380 view
+                  154180 view particle emitter (field)
+                    16f680 view particle emitter (battle)
+                      175a20 view
+                        175920 view
+                      176b10 view
+                      177400 view
+                      177c00 view
+                      1781c0 view
+                      178870 view
+                      178ce0 view
+                      179050 view
+                      179700 view
+                      179b70 view
+                      179ee0 view
+                      17a590 view
+                      17aa00 view
+                      17ae30 view
+                      17b6d0 view
+                      17c2d0 view
+                      17c870 view
+                    170d30 view
+                      1725d0 view
+                    18a490 view
+                      18a6e0 view
+                  155eb0 view
+                    1546d0 view model size 860/870/880
+                      154dc0 view model with detail levels size 8b0/8c0
+                        154ca0 view model detail level size 8c0
+                        172b40 state battle unit body, party (unit +87c) size a40
+                          16e3c0 state battle unit body (unit +880) size b00
+                      1560f0 view size 880
+                      1599a0 view shadow composite size 950/960
+                        159880 view shadow model size 960
+                      15f4b0 view size 870
+                      16e500 view battle model size 860
+                        16f3a0 view size 860
+                        16f4c0 view size 890
+                          175800 view size db0
+                      1729e0 view
+                        171f50 view size a00
+                        1720b0 view size da0
+                        173100 view size 9f0
+                          173240 view size 9f0
+              15f5d0 view node on a joint size 2a0
+              15fb90 view
+                152420 view size 240
+                  15fa70 view size 260
+                152540 view size 280
+                  15f9e0 view size 2a0
+                1525d0 view size 240
+                  15fb00 view size 260
+              16e620 view
+                16f900 view size 2a0
+              16f310 view size 260
+            155cb0 view size c0
+            155d50 view glow filter size c0
+            155df0 view size b0
+            159010 view frame readback size 210/220
+              161190 view size 220
+            1597e0 view scissor size c0
+            159b30 view movie player size 15e7c0
+            159d10 view size 120
+            159e50 view
+              159db0 view depth of field size 13210
+              159ee0 view depth of field: colour copy size 1b0
+              159f80 view size 24f0
+              15a020 view forest haze size 18aa0
+            15a0c0 view size e0
+            15a850 view battle entry: capture size 9a0
+            15bb70 view
+            15d500 view
+              15d4d0 view
+            15d550 view
+            161230 view screen fade size 100
+              1610f0 view capture fade size ab0/ac0
+                1670d0 view pause frame size ac0
+            1655a0 view 4:3 letterbox
+            167200 ui field map panel size d0
+            168f80 view
+            16bf00 view
+            16d460 view
+            16dfb0 view
+            16e300 view
+              16e2d0 view
+              16e350 view
+            16fb80 view size 120
+              16fa40 view
+                174530 view size 110
+              16fae0 view size 530
+                16e750 view size 110
+                16e7f0 view size 110
+                16e890 view size 330
+                16e940 view size 100
+                16e9e0 view size 190
+                16ea80 view size 140
+                16eb20 state battle system +f0 size 1b0
+                16ee30 view size 140
+                16ef10 state battle manager +158 / +15c size 170
+                16f0a0 view size 120
+                16f200 view size 150/130
+                  16ebd0 view size 270
+                  16efb0 ui battle sprite list size 7e0
+                  1708f0 view size 180
+                  170fb0 view size 1350
+                  171060 view size 540
+                  171110 view size 4a0
+                  171300 view size 170
+                  171c20 view size 390
+                  171cf0 view
+                  171e00 view size 130
+                  172f60 view size 2280
+                  1741b0 view size 360
+                  174620 view size 130
+                  174ab0 view
+                    174930 view size 180
+                    1749f0 view size 180
+                  174e30 state battle system +fc size 4d0
+                  174fb0 view size 140
+                  175060 view size 3f0
+                  175110 view
+                    174ee0 view size 2ef0
+                    1751c0 view size 150
+                  1753a0 state battle system +94 size 2c0
+                  175450 view size 260
+                  175550 view size 190
+                  1756b0 state battle system +f8 size 360
+                1711c0 view size 2e0
+                171260 view size 170
+                171ae0 view size 110
+                171b80 view size 530
+                174260 state battle system +9c size 110
+                174300 state battle system +a0 size 3f0
+                1746d0 view size 1e0
+                174c30 view size 290
+                174ce0 state battle system +114 size 130
+                175600 view size f0
+                175760 state battle system +98 size 4ff0
+                175ba0 state battle manager +64 size 130
+            175290 view size 1f0
+      152110 engine size 40
+      152f20 engine size 5b0
+      153780 engine size 24
+      153920 engine size 18
+      155020 engine size 18
+      155a90 engine size 440
+      156020 engine size b0/c0
+        163e50 engine size b0
+        16f060 engine size c0
+      1591f0 engine render task stamp size 1c
+      1597c0 engine size 80
+      15a1e0 ui fonts and sheets manager size 92c
+      15a490 engine size 30
+      15a6c0 ui element size 134/d8
+        15a170 ui text (base) size 11c/120/118
+          15a350 ui text, plain size 118
+          15a450 ui text size 11c
+            15a2f0 ui text, revealed letter by letter
+              15a600 ui text with requests
+              165bd0 ui
+                165ae0 ui story text box
+              167ac0 ui text, revealed, with hooks
+              16b4e0 ui
+              16ed70 ui
+              176510 ui
+            15bd70 ui boot text
+            168b30 ui
+            16a0b0 ui
+            16a110 ui
+            16acd0 ui
+            1748d0 ui battle results row size 120
+        15a1b0 ui dialogue window
+          16ee00 ui
+          1765a0 ui
+        15a200 ui sprite frame
+          15a660 ui animated sprite frame size d8
+          15ad60 ui shop row
+            169f60 ui
+          168410 ui
+          1713b0 ui
+        15a420 ui scissor
+        15a4b0 ui sprite
+          168440 ui
+          169f00 ui
+          169f30 ui
+          169f90 ui
+          169fc0 ui
+          16a5e0 ui
+        15a4e0 ui continue arrow
+          16edd0 ui
+          176570 ui
+        15a690 ui title image
+        15a8f0 ui
+        15aa20 ui image list
+        15ac30 ui row highlight
+          16d010 ui
+        15ac60 ui two-sprite icon size 134
+          15fff0 ui chest pop-up
+        165c30 ui town prompt bar
+        165e00 ui prompt backing
+        166ef0 ui pause logo
+        1670a0 ui pause bottom bar
+        167560 ui camp panel
+        167820 ui place name banner
+        167b20 ui
+        167b50 ui
+        167b80 ui
+        167bd0 ui
+        167c00 ui
+        167cf0 ui
+        167df0 ui
+        167ef0 ui
+        167fe0 ui
+        1683e0 ui
+        1688e0 ui
+        168910 ui
+        168940 ui
+        168e10 ui
+        16b100 ui
+        16be30 ui
+        16c190 ui
+        16c2b0 ui
+        16c2e0 ui
+        16c4a0 ui
+        16d040 ui
+        16d5b0 ui
+        16d780 ui
+        16d7b0 ui
+        16d7e0 ui
+        171ab0 ui
+      15a830 engine size 18
+      15a9e0 engine size 54
+    153610 engine
+      152130 engine
+        1594d0 view mesh element: vertex colour scale size 60
+      1536c0 engine size 48/40
+        1536a0 view mesh element: morph size 60
+        1536e0 engine size 50
+        154690 view mesh element: skeleton size 54
+        159210 engine size 50
+          163e30 view mesh element: height grid size 50
+        170e90 engine
+          171f20 engine size 48
+          172080 engine size 40
+          172b10 engine size 260
+          1730d0 engine size 810
+      158fc0 engine
+        1591b0 view mesh element: UV scroll size 60
+        159340 view mesh element: environment map size 90
+        159360 engine size 90
+      170e70 engine
+    1547f0 engine
+      159150 engine size 68
+      159170 engine size 60
+      159190 engine size 310
+    155ab0 engine
+      155ad0 engine size 48
+      155af0 engine size 24
+      155b10 engine size 3c
+      155b30 engine size 30
+    1562b0 engine size 18
+  154060 engine
+    154070 view particle rules (root, engine)
+      1544a0 view
+        154390 view
+          154280 view
+          157e80 view
+            157d70 view
+          1580a0 view
+            157f90 view
+      154b90 view
+        154920 view
+          154a30 view
+            154810 view general emitter
+              162330 view general emitter (field copy)
+              17c970 view
+      158740 view
+        157c60 view
+          157930 view
+            157820 view
+          157b50 view
+            157a40 view
+      158850 view
+        157710 view
+          157600 view
+            1574f0 view
+      158960 view
+        1573e0 view
+          1572d0 view
+            1571c0 view
+      158a70 view
+        1570b0 view
+          156720 view
+            156610 view simple emitter, short records
+          156fa0 view
+            156e90 view
+      158b80 view
+        156d80 view
+          156500 view simple emitter
+            1563f0 view simple emitter 2
+          156c70 view
+            156b60 view
+      158c90 view
+        156a50 view
+          156940 view
+            156830 view
+      158da0 view
+        1583d0 view
+          1582c0 view
+            1581b0 view
+      158eb0 view
+        1584e0 view
+          1585f0 view general emitter (battle copy)
+            1562e0 view
+    1545b8 engine
+      1545a8 engine
+      154b78 engine
+        154b68 engine
+          154b58 engine
+            154b48 engine
+              154b38 engine
+            1586f8 engine
+          158708 engine
+        158718 engine
+      158728 engine
+152150
+152950 size 50
+  163e10 view hair / cloth chain size 70
+  16f780 state battle object (mod028 440890) size 70
+155f80
+1594f0
+159580
+  15b000
+  15daf0
+  16ff20
+159630
+  15b0a0
+  161720
+  16ffc0
+1596c0
+  15b370
+    15b2e0
+  1619f0
+    161960
+  170290
+    170200
+159c70
+15ad90 size 84
+15add0
+  15ade0
+    15adf0
+      15b9c0 size a4
+      15bac0 size 318
+      15baf0
+        15bb20
+      15be70 size 38
+      15be90 size 20
+15beb0 size 1f0
+15bee0 state game object (root)
+  15bef0 state
+    15bf00 state game object
+      15bf20 state
+        15bf50 state size 1b0
+      15d5d0 state battle entry size 4c
+      15d6c0 view field camera size 390
+      15d6e0 view event command: set blur size 24
+      15d720 state size 60
+        15d700 state size 24
+        15d740 state size 30
+        15d760 state size 24
+        15d780 state size 24
+        15d7a0 state size 24
+        15d7c0 state size 2c
+        15d7e0 state size 24
+        15d800 state size 24
+        15d820 state size 1c
+        15d840 state size 24
+        15d860 state size 24
+        15d880 state size 24
+        15d8a0 state size 24
+        15d8c0 state size 20
+        15d8e0 state size 1c
+        15d920 state size 40
+        15dd20 state size 20
+        15dda0 state
+          161010 state size 38
+        15ddc0 state size 24
+        15dde0 state size 20
+        15de00 state size 30
+        15de20 state size 20
+        15de40 state size 20
+        15de60 state size 20
+        15de80 state size 24
+        15dea0 state size 24
+        15dec0 state size 20
+        15dee0 state size 20
+        15df00 state size 20
+        15df20 state size 30
+        15df40 state size 34
+        15df60 state size 1c
+        15df80 state size 1c
+        15dfa0 state size 2c
+        15dfc0 state size 24
+        15dfe0 state size 44
+        15e000 state size 28
+        15e020 state size 28
+        15e040 state size 30
+        15e060 state size 24
+        15e080 state size 40
+        15e0a0 state size 20
+        15e0c0 state size 20
+        15e0e0 state size 2c
+        15e100 state size 2c
+        15e120 state size 1c
+        15e140 state size 60
+        15e160 state size 1c
+        15e180 state size 28
+        15e1a0 state size 20
+        15e1c0 state size 1c
+        15e1e0 state size 20
+        15e200 state size 20
+        15e220 state size 20
+        15e240 state size 20
+        15e260 state size 20
+        15e280 state size 1c
+        15e2a0 state size 1c
+        15e2c0 state size 20
+        15e2e0 state size 20
+        15e300 state size 24
+          15d900 state size 34
+        15e320 state size 28
+        15e340 state size 34
+        15e360 state size 50
+        15e380 state size 40
+        15e3a0 state size 50
+        15e3c0 state size 20
+        15e3e0 state size 30
+        15e400 state size 20
+        15e420 state size 70
+        15e440 state size 20
+        15e460 state size 1c
+        15e480 state size 30
+        15e4c0 state size 20
+      15d940 state size 3c
+      15d970 state field manager +34 (holds the camp menu) size 5c
+      15d9f0 state size 4c
+      15da10 state field manager +1c size 18c
+      15dc50 state
+        15dc00 state size 1d0
+          165270 state size 1d0
+        15f280 state
+          15f230 state size 4c
+            15f1e0 state size 4c
+            15f3a0 state size 6c/4c
+              15f2d0 state size 4c
+              15f340 state size 6c
+        165310 state
+          1652c0 state size 38
+          1654a0 state size 34
+          1680e0 state size 40
+          168600 state size 38
+      15e520 state field manager +68 size 28
+      15ece0 state size 50
+      15ee20 state field manager +30 size 428
+      15ee40 state size 30
+      15ee60 state size 100
+      15ef40 state
+        15ef20 state size 70
+        15f730 state size 20
+        15fc40 state size 70
+        160e80 state size 30
+      15f010 state size 30
+      15f1b0 state
+        1620e0 state event interpreter size 690
+      15f400 state field manager +24 size 94
+      15f940 state
+        15f8a0 state
+          15f900 state size c0
+          15f920 state field zone: press here size b0
+        15f960 state
+          15f8c0 state size 80
+          15f8e0 state size 70
+      15f9c0 state size 1c
+      15fc20 state size 60
+      160090 state
+        160d10 state size 24
+        166e50 state size 1c8
+      160260 state field manager +3c size 90
+      1602f0 state size 2c
+      160e60 state field manager +4c size b8
+      160fa0 state size 70
+      1612d0 state size 18
+      162040 state size 40
+      162060 state size 18
+      162210 state
+        160050 state size 60
+        1621e0 state size 78/270
+          15c550 state size 280/270
+            15bf80 state size 280
+            15dd70 state size 280
+            160020 state size 280/2a0
+              1621b0 state size 2a0
+          162150 state size 78/7c
+            15dd40 state size 7c
+            1699f0 state size 7c
+            169b90 state size 7c
+          162180 state size 78
+        169c00 state
+          169bd0 state
+            169b60 state size 44
+          169c20 state
+            169c30 state
+      162240 state field manager +48 size 1ac
+      164690 state size 2c
+      164850 state size 3c
+      164870 state size 9c
+      1648d0 state size b0
+      164910 state
+        1648f0 state size 20
+        164930 state size 24
+        164950 state size 70
+      164970 state size a0
+      164c00 state size 20
+      164c20 state field map size e0
+      164db0 state size 60
+      164ef0 state size 40
+      164fd0 state size 28
+      165100 state field manager +10 size 3c
+      165120 state field manager +44 size 90
+      165180 state size 50/d0/28
+        15c2e0 state
+          15c690 state size 28
+          15c820 state size 28
+          15c970 state size 28
+          15d070 state size 50
+            15c6d0 state size 50
+          15e870 view rotating effect size d0
+          15eca0 state size 28
+          160cd0 state size 28
+          1663e0 state size 50
+          166860 state size 50
+          166d00 state size 50
+      1651c0 state size 40
+      1651e0 state
+      165200 state size 18
+      165220 state size 130
+        15f460 state size 130
+        161090 state
+          15f100 state field character (base) size 3c0
+            15d280 state
+              15d370 state
+                15d1d0 state size 660
+            15ee80 state size 3c0
+            160ef0 state size 4b0
+              15f660 state size 510
+              15f750 state size 4b0
+              164ff0 state field character size 7d0/7f0
+                15f030 state field enemy size 9a0
+                1603d0 state
+                  160600 state size 7f0
+                1608b0 state size 820
+                1646e0 state field leader size 920
+                169920 state
+                  1695b0 state size 7f0
+                  169680 state size 800
+                  169760 state size 7f0
+                  169850 state size 7f0
+              165840 state size 510
+              165ff0 state size 4d0/4e0/4f0
+                15e9d0 state size 4c0
+                15ef60 state size 4d0
+                160320 state size 4f0
+                1604a0 state size 4e0
+                160550 state size 4e0
+                164f20 state size 4d0
+                1656e0 state size 4d0
+                165790 state size 4d0
+                167910 state size 510
+                168150 state size 4f0
+                168550 state size 4d0
+                1686c0 state size 4c0
+                168770 state size 4e0
+                169150 state size 4d0
+                169500 state size 4c0
+            164c70 state size 400/430
+              1647b0 state size 490
+              168cd0 state size 430
+          162080 state map collision size 320
+        168670 state size 130
+      165370 state field manager +20 size 8c
+      165580 state size 20
+      1658f0 state size 130
+      1659e0 state field manager +58 size 24
+      1672b0 state size 44
+      167590 ui camp menu size 17c
+      167bb0 state size 1c
+      168130 state field manager +70 size 5ec
+      168650 state
+  15c320 view particle rules (root, field copies)
+    15c330 view
+      15ca10 view
+        15bfb0 view
+          15c860 view
+      15cb20 view
+        15c1d0 view
+          15c0c0 view
+            15c710 view
+      15cc30 view
+        15c440 view
+          15c580 view
+      15d0c0 view
+        15ce50 view
+          15cf60 view
+            15cd40 view
+      15e8c0 view
+        15e650 view
+          15e760 view
+            15e540 view
+      15ed10 view
+        15eb90 view
+          15ea80 view
+      160d50 view
+        160ab0 view
+          160bc0 view sprite particles 2
+            1609a0 view sprite particles
+      164140 view
+        163a90 view
+          163650 view
+            163540 view
+              163430 view
+          163980 view
+            163870 view
+              163760 view
+      164250 view
+        163320 view
+          163210 view
+            163100 view
+              162ff0 view
+      164360 view
+        162ee0 view
+          162660 view simple emitter (field copy 3)
+            162550 view simple emitter (field copy 2)
+              162440 view simple emitter (field copy)
+          162dd0 view
+            162cc0 view
+              162bb0 view
+      164470 view
+        162aa0 view
+          162990 view
+            162880 view
+              162770 view
+      164580 view
+        163e90 view
+          163fa0 view general emitter (field copy 2)
+      166420 view
+        1661c0 view
+          1662d0 view
+            1660a0 view
+      1668b0 view
+        166640 view
+          166750 view
+            166530 view
+      166d40 view
+        166ae0 view
+          166bf0 view
+            1669c0 view
+    15c9f0 view
+      15c9b0 view
+      15c9c0 view
+      15c9d0 view
+      15c9e0 view
+      15d0b0 view
+      15e8b0 view
+      15ed00 view
+      160d40 view
+      164118 view
+        1640f8 view
+          1640d8 view
+            1640b8 view
+              1640a8 view
+            1640c8 view
+          1640e8 view
+        164108 view
+      164128 view
+      1661b0 view
+      1668a0 view
+      166ad0 view
+  167368 ui camp menu image loader size 100
+15db90
+  15dc90
+  161a80
+  161b10
+  161ba0
+  161c30
+    1617b0
+      161840
+        1618d0
+  161cc0
+  161d50
+  161e70
+    1614c0
+      1615d0
+  161f00
+15e4a0 size 1c
+168c30 size 2c
+168c60
+168c90
+168cb0
+  168cc0
+168f00
+  168f30
+169010 size 40
+169040
+169070
+169090
+  1690a0
+169830
+169a20 size 104
+169a50
+169a80
+169aa0
+  169ab0
+16a370 ui camp page: Equip size 82c
+16a380
+  16a450
+16aaf0 ui camp page: Party size 1cc
+16ab00
+  16ab10
+16aed0 ui camp Data page object size 4c4
+16aef0
+  16af00
+    16af10
+  16af30 ui camp page: Data size 78
+16af50 ui camp page: Settings size 6c
+16af60
+  16b030
+16b3d0 ui camp page: Attacks size 20
+16b3e0
+  16b4b0
+16b4c0 ui camp page: Status size 38
+16b4d0
+  16b600
+16ba90 ui camp page: Items size 84
+16baa0
+  16bab0
+16be60
+  16be80
+    16beb0
+  16c520
+    16c4d0
+      16c550 size 3c
+16c078
+  16c088
+  16c490 size 3b8
+16c728 ui camp page: Skills size 28
+16c738
+  16c810
+16d3a0
+  16d3b0
+    16d3c0
+      16d3e0
+        16d410
+16d760
+  16d770
+    16df10
+      16df30
+        16df60
+16e0f0 state battle system +7c size ac
+16e110
+  16e120
+    16e130
+      16e180
+        16e150 state battle manager +b0 size 2b0
+      16e1b0
+      16e1d0 state battle manager +54 size 28
+      16e1f0 engine battle file loader size ac8
+      16e220 state battle manager +50 size 4b8
+16e250 size 6c
+16e290
+  1728b0 state battle object (mod028 497ae0) size 1e0
+  1728e0 state battle object (mod028 4acaf0) size 1a0
+16e6d0 state battle object (root)
+  16e6e0 state
+    16e6f0 state
+      16e710 state size 58
+      16e730 state size 38
+      16eed0 state size 194
+      16f140 state size 24
+      16f160 state battle manager +148 size 43c
+      16f180 state
+        173d50 state size 48
+        173e20 state size 48
+        173ef0 state size 48
+        173fc0 state size 48
+        174090 state size 78
+        196380 state
+        196450 state
+        196480 state
+        1965f0 state
+        196620 state
+        196650 state
+        196680 state
+        1966b0 state
+        196780 state
+        1967b0 state
+        196880 state
+        1969f0 state
+        196a20 state
+        196a50 state
+        196a80 state
+        196c00 state
+        196cd0 state
+        196d00 state
+        196d30 state
+        196d60 state
+        196e30 state
+        196e60 state
+        196e90 state
+        196ec0 state
+        196f90 state
+        196fc0 state
+        197090 state
+        1970c0 state
+        197190 state
+        1971c0 state
+        1971f0 state
+        197220 state
+        197250 state
+        197280 state
+        1972b0 state
+        197380 state
+        197450 state
+        197480 state
+        197600 state
+        197630 state
+        197700 state
+        1977d0 state
+        1978a0 state
+        197970 state
+        1979a0 state
+        1979d0 state
+        197a00 state
+        197ad0 state
+        197b00 state
+        197bd0 state
+        197c00 state
+        197cd0 state
+        197d00 state
+        197d30 state
+        197d60 state
+        197d90 state
+        197dc0 state
+        197df0 state
+        197ec0 state
+        197f90 state
+        197fc0 state
+        198140 state
+        198170 state
+        198240 state
+        198310 state
+        1983e0 state
+        1984b0 state
+        1984e0 state
+        198510 state
+        198540 state
+        198610 state
+        198640 state
+        198710 state
+        198740 state
+        198810 state
+        198840 state
+        198870 state
+        1988a0 state
+        1988d0 state
+        198900 state
+        198930 state
+        198a00 state
+        198ad0 state
+        198b00 state
+        198c80 state
+        198cb0 state
+        198d80 state
+        198e50 state
+        198f20 state
+        198ff0 state
+        199020 state
+        199050 state
+      16f1a0 state size 38
+      16f1c0 state battle manager +150 size 450
+      16f1e0 state
+      16f2b0 state size 44
+      16f2d0 state size 4b0
+      16f2f0 state battle manager +e4 size 8c
+      16f7a0 state the battle (its units: +34.. party, +44.. enemies) size 98
+      16fd00 state size 370/380
+        16f990 state size 3d0/3e0/400
+          16f7c0 state
+            172320 state battle unit (base)
+              1735a0 state size 1250
+              176090 state battle unit: enemy (base) size 1760
+                183b70 state
+                183da0 state
+                183fd0 state
+                184150 state
+                1842d0 state
+                184450 state
+                184680 state
+                184800 state
+                184980 state
+                184b00 state
+                184d30 state
+                184f50 state
+                185210 state
+                185440 state
+                1855c0 state
+                1857e0 state
+                185960 state
+                185ae0 state
+                185c60 state
+                185de0 state
+                185f60 state
+                1860e0 state
+                186310 state battle unit: an enemy (battle 0x18)
+                186680 state
+                1868a0 state
+                186a20 state
+                186cf0 state
+                186f10 state
+                187090 state
+                187210 state
+                187440 state
+                187670 state
+                1877f0 state
+                187970 state
+                187af0 state
+                187dc0 state
+                187fe0 state
+                188340 state
+                188570 state
+                188840 state
+                1889c0 state
+                188c90 state
+                188e10 state
+                188f90 state
+                189260 state
+                189480 state
+                189600 state
+                189780 state
+                189900 state
+                189b20 state
+                189d40 state
+                189ec0 state
+                18a040 state
+                18a9d0 state
+                18ad70 state
+                18afa0 state
+                18b120 state
+                18b350 state
+                18b580 state
+                18b700 state
+                18b880 state
+                18ba00 state
+                18bc30 state
+                18bdb0 state
+                18bf30 state
+                18c0b0 state
+                18c2e0 state
+                18c500 state
+                18c7c0 state
+                18c9f0 state
+                18cb70 state
+                18cd90 state
+                18cf10 state
+                18d090 state
+                18d210 state
+                18d390 state
+                18d510 state
+                18d690 state
+                18d8c0 state
+                18dae0 state
+                18dc60 state
+                18df30 state
+                18e0b0 state
+                18e230 state
+                18e460 state
+                18e690 state
+                18e810 state
+                18e990 state
+                18ebc0 state
+                18ed40 state
+                18f010 state
+                18f190 state
+                18f310 state
+                18f490 state
+                18f610 state
+                18f830 state
+                18f9b0 state
+                18fb30 state
+                18fcb0 state
+                18fee0 state
+                190060 state
+                190290 state
+                1904c0 state
+                190640 state
+                1907c0 state
+                190940 state
+                190b70 state
+                190cf0 state
+                190e70 state
+                190ff0 state
+                191220 state
+                191440 state
+                191700 state
+                191930 state
+                191ab0 state
+                191cd0 state
+                191e50 state
+                191fd0 state
+                192150 state
+                1922d0 state
+                192450 state
+                1925d0 state
+                192800 state
+                192a20 state
+                192ba0 state
+                192e70 state
+                192ff0 state
+                193170 state
+                1933a0 state
+                1935d0 state
+                193750 state
+                1938d0 state
+                193b00 state
+                193c80 state
+                193f50 state
+                1940d0 state
+                194250 state
+                1943d0 state
+                194550 state
+                194770 state
+                1948f0 state
+                194a70 state
+                194bf0 state
+                194e20 state
+                195050 state
+                195280 state
+                195400 state
+                195580 state
+                1957b0 state
+                1959e0 state
+                195b60 state
+                195ce0 state
+                195f00 state
+                196080 state
+                196200 state
+              176210 state battle unit: character (base) size 1250
+                17d280 state
+                17d3f0 state
+                17d600 state
+                17d770 state
+                17d8e0 state
+                17daf0 state
+                17dc60 state
+                17ddd0 state
+                17df40 state
+                17e0b0 state battle unit: a character
+                17e360 state
+                17e580 state
+                17e6f0 state
+                17ea50 state
+                17ed10 state
+                17ee80 state
+                17f090 state battle unit: a character 2
+                17f200 state
+                17f370 state
+                17f580 state
+                17f6f0 state
+                17f860 state
+                17f9d0 state
+                17fb40 state
+                17fdf0 state
+                180010 state
+                180180 state
+                1804e0 state
+                1807a0 state
+                180910 state
+                180b20 state
+                180c90 state
+                180e00 state
+                181010 state
+                181180 state
+                1812f0 state
+                181460 state
+                1815d0 state
+                181880 state
+                181aa0 state
+                181c10 state
+                181f70 state
+                182230 state
+                1823a0 state
+                1825b0 state
+                182720 state
+                182890 state
+                182aa0 state
+                182c10 state
+                182d80 state
+                182ef0 state
+                183060 state
+                183310 state
+                183530 state
+                1836a0 state
+                183a00 state
+          172dd0 state size 3d0/3e0/3f0
+            1721e0 state size 3f0
+            172280 state size 3d0
+            1726e0 state size 3e0
+            172910 state
+              1727e0 state size 9a0
+            172c80 state size 400
+            173010 state size 3f0
+            173cb0 state size 3d0
+            173d80 state size 3e0
+            173e50 state size 3e0
+            173f20 state size 3e0
+            173ff0 state size 3e0
+            174810 state
+              173710 state size 3e0
+              1737b0 state size 3e0
+              173850 state size 3e0
+              1738f0 state size 3e0
+              173990 state size 3e0
+              173a30 state size 3e0
+              173ad0 state size 3e0
+              173b70 state size 3e0
+              173c10 state size 3e0
+              174770 state size 3e0
+            174b70 state size 420
+            174d80 state size 3f0/400
+              187d10 state size 3f0
+              188790 state size 3f0
+              18aef0 state size 400
+              18fe30 state size 400
+              194d70 state size 400
+            175fe0 state size 3f0/400
+              175c70 state size 3f0
+              175d20 state size 3f0
+              175dd0 state size 400
+              175e80 state size 400
+              175f30 state size 3f0
+            17d1d0 state size 3d0
+            17da50 state size 3e0
+            17e2c0 state size 3d0
+            17e4d0 state size 3e0
+            17e9a0 state size 3d0
+            17ec60 state size 3d0
+            17f4e0 state size 3e0
+            17fd50 state size 3d0
+            17ff60 state size 3e0
+            180430 state size 3d0
+            1806f0 state size 3d0
+            180f70 state size 3e0
+            1817e0 state size 3d0
+            1819f0 state size 3e0
+            181ec0 state size 3d0
+            182180 state size 3d0
+            182a00 state size 3e0
+            183270 state size 3d0
+            183480 state size 3e0
+            183950 state size 3d0
+            183cf0 state size 3d0
+            183f20 state size 3d0
+            1845d0 state size 3d0
+            184c80 state size 3d0
+            184eb0 state size 3d0
+            1850d0 state size 410
+            185170 state size 3e0
+            185390 state size 3d0
+            185740 state size 3e0
+            186260 state size 3d0
+            186490 state size 3e0
+            186530 state size 3d0
+            1865d0 state size 3d0
+            186800 state size 3e0
+            186ba0 state size 400
+            186c50 state size 3e0
+            186e70 state size 3d0
+            187390 state size 3f0
+            1875c0 state size 3d0
+            187c70 state size 3d0
+            187f40 state size 3d0
+            188160 state size 3e0
+            188200 state size 3e0
+            1882a0 state size 3d0
+            1884c0 state size 3f0
+            1886f0 state size 3d0
+            188be0 state size 3d0
+            189110 state size 3d0
+            1891c0 state size 430
+            1893e0 state size 3d0
+            189a80 state size 3e0
+            189ca0 state size 3e0
+            18a7f0 state size 3f0
+            18a890 state size 3e0
+            18a930 state size 3d0
+            18b2a0 state size 3d0
+            18b4d0 state size 3d0
+            18bb80 state size 3d0
+            18c230 state size 3d0
+            18c460 state size 3d0
+            18c680 state size 410
+            18c720 state size 3e0
+            18c940 state size 3d0
+            18ccf0 state size 3e0
+            18d810 state size 3d0
+            18da40 state size 3e0
+            18dde0 state size 400
+            18de90 state size 3e0
+            18e3b0 state size 3f0
+            18e5e0 state size 3d0
+            18eb10 state size 3f0
+            18ef60 state size 3d0
+            18f790 state size 3e0
+            1901e0 state size 3d0
+            190410 state size 3d0
+            190ac0 state size 3d0
+            191170 state size 3d0
+            1913a0 state size 3d0
+            1915c0 state size 410
+            191660 state size 3e0
+            191880 state size 3d0
+            191c30 state size 3e0
+            192750 state size 3d0
+            192980 state size 3e0
+            192d20 state size 400
+            192dd0 state size 3e0
+            1932f0 state size 3f0
+            193520 state size 3d0
+            193a50 state size 3f0
+            193ea0 state size 3d0
+            1946d0 state size 3e0
+            194fa0 state size 3d0
+            1951d0 state size 3d0
+            195700 state size 3d0
+            195930 state size 3d0
+            195e60 state size 3e0
+            1963b0 state size 3d0
+            1964b0 state size 3d0
+            196550 state size 3e0
+            1966e0 state size 3d0
+            1967e0 state size 3d0
+            1968b0 state size 3d0
+            196950 state size 3e0
+            196ab0 state size 3d0
+            196b50 state size 400
+            196c30 state size 3e0
+            196d90 state size 3d0
+            196ef0 state size 3d0
+            196ff0 state size 3d0
+            1970f0 state size 3e0
+            1972e0 state size 3e0
+            1973b0 state size 3e0
+            1974b0 state size 3d0
+            197550 state size 400
+            197660 state size 3d0
+            197730 state size 3d0
+            197800 state size 3d0
+            1978d0 state size 3d0
+            197a30 state size 3d0
+            197b30 state size 3d0
+            197c30 state size 3e0
+            197e20 state size 3e0
+            197ef0 state size 3e0
+            197ff0 state size 3d0
+            198090 state size 400
+            1981a0 state size 3d0
+            198270 state size 3d0
+            198340 state size 3d0
+            198410 state size 3d0
+            198570 state size 3d0
+            198670 state size 3d0
+            198770 state size 3e0
+            198960 state size 3e0
+            198a30 state size 3e0
+            198b30 state size 3d0
+            198bd0 state size 400
+            198ce0 state size 3d0
+            198db0 state size 3d0
+            198e80 state size 3d0
+            198f50 state size 3d0
+          1745d0 state size b0
+        16fc10 state battle manager +f0 size 640
+          1765d0 state
+          1766c0 state
+          176ec0 state
+          176fb0 state
+          1777b0 state
+          177fb0 state
+          1780a0 state
+          178f30 state
+          179dc0 state
+          17ac50 state
+          17ad40 state
+          17b4f0 state
+          17b5e0 state
+          17bd90 state
+          17be80 state
+          17c680 state
+          17c770 state
+          17cf50 state
+          17d040 state
+        172e70 state size 410/370
+          172d20 state size 380
+          17d560 state size 410
+          17e860 state size 410
+          17eff0 state size 410
+          1802f0 state size 410
+          180a80 state size 410
+          181d80 state size 410
+          182510 state size 410
+          183810 state size 410
+      170a10 state
+        172780 state size 60
+        1727b0 state size 70
+      174180 state battle system +a4 size 1a0
+      1748b0 state size 50
+      174910 ui battle results size 6c
+      175270 state size 38
+      175320 state size b0
+      175340 state battle manager +164 size 40
+      175360 state battle manager +168 size 170
+      175380 state battle system +ec size 68
+      175500 state size 250
+      175530 state battle manager +16c size 160
+      175b20 state battle manager +108 size 28
+      175b70 state
+        175b40 state size 1a0
+      175c40 state size 88
+    16fa10 state size 10ac
+    1709f8 state size 70
+    170e50 state size 14
+    170e60 state size 14
+  170a98 state
+    170a88 state
+      170a68 state
+        170a58 state
+      170a78 state
+    173490 state
+      173380 state
+        170c10 state
+          170af0 state
+            1724b0 state
+176380 size b0
+1763d8
+  1763e8
+    176400
+```

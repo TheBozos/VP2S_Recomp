@@ -1002,13 +1002,13 @@ Counts replace the percentage given before (72-73%: the share of plan steps, a g
 | Measure | Now | Of |
 |---|---|---|
 | Routines bound as lifted C++ (23235 different ones, 4049 byte-for-byte copies) | 27284 | 27564 |
-| Lifted routines a sweep really calls (battles, maps, events, random play) | 10329 | 23235 |
+| Lifted routines a sweep really calls (battles, maps, events, random play) | 10821 | 23235 |
 | Routines written by hand, with real names (the rest are drafts) | 25 | 27564 |
-| Heap objects moved out / left, field map 79 | 27 | about 4900 left |
-| Heap objects moved out / left, battle 0x18 | 98 | about 4000 left |
+| Live heap objects out of the 32 MB, 13 bench scenes | 686 to 1,540 a scene | all but the few a library is given |
+| Classes with a name (`bozo/decomp/classes.txt`) | 180 | 1795 |
 
-The objects left are mostly render nodes, textures and models; the count takes any chunk that starts with a class-like
-word, so it runs a little high.
+"Moved out" is where an object's bytes live. The code that uses them is still machine-made drafts for all but 25
+routines, and buffers, textures and packed files are still in the 32 MB.
 
 ### Whole modules (2026-12-22)
 
@@ -1023,13 +1023,14 @@ relift went from 10-20 minutes to 2.
 | mod028, the battle | 3526 | all | 13 bench hashes, 13 traces, 181 battles |
 | mod003, the field | 4350 | all but 1 | 13 bench hashes, 13 traces, 62 maps |
 | mod001, the engine core | 3461 | all but the port's 14 | 13 bench hashes, 13 traces, 30 battles, 62 maps |
-| main, the program file | 1130 | all but the port's, 9 hooks, 3 by hand | the same, new game, load, save, 15 ctests |
+| main, the program file | 1130 | all but the port's, 9 hooks, 3 PS2-only | the same, new game, load, save, 15 ctests |
 | 346 overlays (menus, enemies, effects, maps) | 14140 | 10033 lifted, 4049 copies, 58 are padding | 13 bench hashes, 13 traces, 181 battles, 551 of 552 maps, the same routes and ctests |
 
 27284 routines bound, of 27564 in 351 modules (an earlier total, 22656, covered 172 modules only). The 280 left are
-padding, the port's own, the allocator and asset hooks, and 3 written by hand later (`eret`). The port's
-own overrides stay (`VP2S_DECOMP_OVERRIDES=<lo>-<hi>` lists them). The lifter takes system calls, ei / di, mtc0, tail
-calls, a division's break and a branch likely that goes back; `eret` (3 routines) is left.
+padding, the port's own, the allocator and asset hooks, and 3 that have no use off a PS2 (`eret`): 140f40 and 141080,
+the exception handlers (only 140a20 installs them), and 141b10, a store in kernel mode (from 141b80 / 90 / a0, which
+nothing calls). They stay as they are. The port's own overrides stay (`VP2S_DECOMP_OVERRIDES=<lo>-<hi>` lists them). The lifter takes system calls, ei / di, mtc0, tail
+calls, a division's break and a branch likely that goes back.
 
 Two lifter faults the engine core showed: a branch likely's target was not counted as a jump (its label was dropped),
 and a call's delay slot ran before `ra` was set (the port's sites there check it).
@@ -1063,6 +1064,60 @@ Two sweeps, decomp on against off, the end RAM compared with the records in plac
 
 Checks from here on: bench and traces on every change; the 30 battles that call 94.6% of the routines all 181 call
 when battle code changes; 62 maps when field code changes; all 181 battles at milestones only.
+
+### Every heap object, by class (`bozo/decomp/objects.cpp`, 2026-12-22)
+
+The rest of the heap is no longer moved one kept pointer at a time. The game's allocator (main 118520 / 118320, free
+118230) is hooked: at the end of a frame each new block whose first word is a class (a pointer into main's class tables)
+moves to a native image at the same offset, and its home is poisoned. It returns to RAM when the game frees it, or when
+something that does not know of it reads it (a library, a disc read, an access that covers it in part). This replaces
+the 179 hand-listed heap records (7 to 185, but the port's two): `moved.cpp` keeps nine records, the save blocks and the
+fixed ones. The sections above on heap records describe how those were found, not the code as it is now.
+
+- Live objects: 686 to 1,540 in the 13 bench scenes (88 to 126 classes, 0.8 to 1.8 MB), all native but the few a library
+  is given. The earlier count of about 4,900 was wrong: most of it was freed memory, which keeps its headers.
+- In RAM still: blocks that are no object (buffers, textures, packed files, models), objects over 256 KB, the battle's
+  file loader (16e1f0).
+- Freed and reused memory keeps old class words. Three rules keep a buffer there from being taken for an object: after a
+  state load only blocks on a heap's own list count; a new block whose first word has not changed since its allocation is
+  left; and 15bee0, the root class every destructor writes last, is never an object.
+- `VP2S_DECOMP_NO_OBJECTS=1` turns it off; `VP2S_DECOMP_OBJECTS` / `VP2S_DECOMP_SKIP_OBJECTS` (classes) bisect a drift;
+  `VP2S_DECOMP_OBJECTS_LOG=1` prints every take and return.
+- RAM hashes cannot see a drawing mistake, so five scenes were also captured with the decomp on and off: 77 pictures, all
+  identical.
+- The off hashes are cached: maps 206, 254 and 424 failed only because theirs predated the merge of main. Run the decomp
+  off again before looking for a drift.
+
+### Every other heap block (2026-12-22, behind a switch)
+
+Objects are about 1 MB of the 14 MB in use on map 79 (3.7 of 29 in battle 0x18); the rest is buffers, tables and unpacked
+files. `VP2S_DECOMP_BLOCKS=1` moves those as well, by the same store, except pools (blocks that hold blocks: the
+allocator walks them). The 13 bench scenes end with the same RAM. Not the default yet: no map, battle or event sweep has
+run with it.
+
+- What it took: the lifted drafts' unaligned loads and stores (`lwl` .. `sdr`) went straight to guest RAM. The unpackers
+  (main 1013f0, 101950, 101f20) work by them alone. `unaligned.h` gives them the moved look-up.
+- Memory a kernel call is given (a semaphore's parameters on a thread's stack) goes back to RAM (`kernelArguments`).
+- `VP2S_DECOMP_HOME_GUARD=<file>` (home_guard.cpp, named by `tools/vp2_home_guard.py`) makes the old homes no-access and
+  lists every host function that still touches one. None in b18, pages79, m277 (60 frames), shop26 (410) and map13 (360).
+- This moves bytes, at the same offsets, into a second image. It is not typed native data. What it gives is one door
+  (`moved::at`) that every access goes through, so a block can be given a real type without hunting for its readers.
+
+### The classes (`tools/vp2_class_map.py`, 2026-12-22)
+
+A class of the game is a method table in main: two zero words, the destructor at +8, then the methods. A constructor
+stores its parents' tables, then its own; a destructor the reverse. The tool reads those stores out of the lifted
+routines and gives the whole tree (`docs/DECOMP_CLASSES.md`): 1795 classes, 1737 with a parent, 722 with a size. Names
+and kinds are in `bozo/decomp/classes.txt`; a kind (state, view, ui, sound, engine) goes down to the children until one
+has its own. By kind: state 825, view 336, ui 99, engine 56, sound 1, not known yet 478. Inherited kinds are a first sort,
+not a proof: a class counted as state may turn out to be drawing only.
+
+- Two roots hold the game's rules: 15bee0 (field, story, menus' owners) and 16e6d0 (battle). A battle unit is 172320, with
+  155 enemy classes under 176090 and 56 character classes under 176210.
+- The battle bodies (16e3c0, 172b40) descend from the models, but the battle moves them: position and animation are in
+  them, so they are state.
+- 153630 and 159c50 are live classes the tree misses (a routine stores them in a way the tool does not follow).
+- For co-op, the state classes are what the players' machines must agree on; the view classes are rebuilt from them.
 
 ### Smaller traces (2026-12-21)
 

@@ -51,6 +51,7 @@ namespace vp2s { const char *buildId(); }   // the build's identity, generated (
 #include "native_paths.h"
 #include "native_world.h"
 #include "decomp/routine.h"
+#include "decomp/objects.h"
 // The converted data: next to the exe in a player's game folder, else the configured build tree (native_paths.h).
 #define VP2S_IMAGES (vp2s::imagesRoot(VP2S_BOZO_IMAGES))
 #include "bozo/audio/mixer.h"
@@ -1406,6 +1407,7 @@ public:
         const bool movedBytes=vp2s::decomp::moved::nativeLibrary(target,c);
         // A disc read or a copy / fill over an overlay's moved record (the battle core loaded over mod003's field
         // manager): the record is let go, the bytes there are the new overlay's.
+        vp2s::decomp::moved::libraryArguments(c,target);   // a moved heap object a library is given: back in RAM
         if(target==0x12a360u)vp2s::decomp::moved::overwritten(&d.runtime(),a2,a1*2048u);
         else if(!movedBytes && (target==0x132c88u || target==0x132e40u))vp2s::decomp::moved::overwritten(&d.runtime(),a0,a2);
         const auto sizeRegister=c->r[6];
@@ -1520,7 +1522,7 @@ public:
         native.kernelCallEnd(d,c,target,stop);
     }
     void kernelCallBegin(bozo::ee::Dispatcher &d,R5900Context *c,uint32_t target,uint32_t kind) override {
-        vp2s::validateNativeKernelCall(c,kind);native.kernelCallBegin(d,c,target,kind);
+        vp2s::validateNativeKernelCall(c,kind);vp2s::decomp::moved::kernelArguments(c);native.kernelCallBegin(d,c,target,kind);
     }
     void waitCompleted(bozo::ee::Dispatcher &d,bozo::ee::Thread &t) override { native.waitCompleted(d,t); }
     void handlerCompleted(bozo::ee::Dispatcher &d,bozo::ee::Thread &t,const bozo::ee::Frame &f) override { native.handlerCompleted(d,t,f); }

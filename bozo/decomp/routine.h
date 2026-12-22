@@ -118,6 +118,7 @@ struct Call {
         if(bozo::checkpoint(ram,ctx,rt,cycles,target)){left=true;return true;}
         {const moved::GuestCallScope scope(rt,ctx,target);bozo_call_indirect(ram,ctx,rt,target);}
         if(ctx->pc!=site || ctx->leaving){left=true;return true;}
+        if(target==0x118520u || target==0x118320u)moved::allocated(ctx->r[2].uw[0]);   // the game's allocator
         return false;
     }
     // A direct call (`jal` to a function of the same module, which the generated code calls as C++): no override (the
@@ -134,6 +135,7 @@ struct Call {
         if(!fn)std::abort();
         {const moved::GuestCallScope scope(rt,ctx,target);fn(ram,ctx,rt);}
         if(ctx->pc!=site || ctx->leaving){left=true;return true;}
+        if(target==0x118520u || target==0x118320u)moved::allocated(ctx->r[2].uw[0]);   // the game's allocator
         return false;
     }
     // A run on (a jump, no link) into another function: a shared tail the recompiler split off as its own function, a

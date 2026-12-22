@@ -1,0 +1,206 @@
+# The game's classes by name (tools/vp2_class_map.py reads this; the whole tree: docs/DECOMP_CLASSES.md).
+# address kind name. The kind goes down to the class's children until one says otherwise:
+#   state  the game's rules or story: every player's machine must agree on it (co-op)
+#   view   drawing: cameras, models, effects, textures; rebuilt from the state
+#   ui     menus, windows, text
+#   sound, engine
+# Only names with evidence: the manager slot that holds the object, the native port of it, or what the story did with it.
+
+# Roots
+15bee0 state game object (root)
+15bf00 state game object
+152050 engine engine object (root)
+151d30 sound music job
+153140 view camera job
+1591f0 engine render task stamp
+16e6d0 state battle object (root)
+
+# Scene objects (drawn by the scene's lists)
+153700 view scene object
+154f90 view render node
+153090 view render camera
+1622a0 view collider: box
+163c40 view collider: late join
+163e10 view hair / cloth chain
+153880 view offscreen target: enter
+1537e0 view offscreen target: leave
+1597e0 view scissor
+159010 view frame readback
+155b50 view lens flare
+155d50 view glow filter
+152e80 view screen feedback picture
+159ee0 view depth of field: colour copy
+159db0 view depth of field
+15a020 view forest haze
+1545f0 view spell-cast afterimage
+152b40 view procedural mesh
+152ca0 view procedural mesh: screen copy (battle)
+152d50 view procedural mesh: screen copy
+159b30 view movie player
+15d420 view screen zoom
+1653d0 view empty layer
+165630 view event texture uploader
+165b40 ui field HUD sheet
+161230 view screen fade
+1610f0 view capture fade
+1670d0 view pause frame
+1655a0 view 4:3 letterbox
+15a7a0 view battle entry: readback slices
+15a850 view battle entry: capture
+15a6f0 ui fixed image
+1672d0 ui camp menu backdrop
+167200 ui field map panel
+15bc00 view boot screen rectangle
+
+# Models
+1546d0 view model
+154dc0 view model with detail levels
+154ca0 view model detail level
+159880 view shadow model
+1599a0 view shadow composite
+15f5d0 view node on a joint
+16e500 view battle model
+154690 view mesh element: skeleton
+1536a0 view mesh element: morph
+1591b0 view mesh element: UV scroll
+159340 view mesh element: environment map
+1594d0 view mesh element: vertex colour scale
+163e30 view mesh element: height grid
+
+# Particles
+154070 view particle rules (root, engine)
+15c320 view particle rules (root, field copies)
+154180 view particle emitter (field)
+16f680 view particle emitter (battle)
+154810 view general emitter
+162330 view general emitter (field copy)
+163fa0 view general emitter (field copy 2)
+1585f0 view general emitter (battle copy)
+156500 view simple emitter
+1563f0 view simple emitter 2
+156610 view simple emitter, short records
+162440 view simple emitter (field copy)
+162550 view simple emitter (field copy 2)
+162660 view simple emitter (field copy 3)
+1609a0 view sprite particles
+160bc0 view sprite particles 2
+15e870 view rotating effect
+
+# Interface elements
+15a1e0 ui fonts and sheets manager
+15a6c0 ui element
+15a170 ui text (base)
+15a350 ui text, plain
+15a450 ui text
+15a2f0 ui text, revealed letter by letter
+15a600 ui text with requests
+165ae0 ui story text box
+167ac0 ui text, revealed, with hooks
+15bd70 ui boot text
+15a1b0 ui dialogue window
+15a200 ui sprite frame
+15a660 ui animated sprite frame
+15ad60 ui shop row
+15a420 ui scissor
+15a4b0 ui sprite
+15a4e0 ui continue arrow
+15a690 ui title image
+15aa20 ui image list
+15ac30 ui row highlight
+15ac60 ui two-sprite icon
+15fff0 ui chest pop-up
+165c30 ui town prompt bar
+165e00 ui prompt backing
+166ef0 ui pause logo
+1670a0 ui pause bottom bar
+167560 ui camp panel
+167820 ui place name banner
+167590 ui camp menu
+167368 ui camp menu image loader
+16ba90 ui camp page: Items
+16a370 ui camp page: Equip
+16c728 ui camp page: Skills
+16b3d0 ui camp page: Attacks
+16aaf0 ui camp page: Party
+16b4c0 ui camp page: Status
+16af50 ui camp page: Settings
+16af30 ui camp page: Data
+
+# The field
+164c20 state field map
+162080 state map collision
+15d6c0 view field camera
+15f100 state field character (base)
+164ff0 state field character
+1646e0 state field leader
+15f030 state field enemy
+15f920 state field zone: press here
+1620e0 state event interpreter
+15d6e0 view event command: set blur
+15d5d0 state battle entry
+1656c0 state map change request
+165100 state field manager +10
+15da10 state field manager +1c
+165370 state field manager +20
+15f400 state field manager +24
+15ee20 state field manager +30
+15d970 state field manager +34 (holds the camp menu)
+160260 state field manager +3c
+165120 state field manager +44
+162240 state field manager +48
+160e60 state field manager +4c
+1659e0 state field manager +58
+15e520 state field manager +68
+168130 state field manager +70
+
+# The battle
+16f7a0 state the battle (its units: +34.. party, +44.. enemies)
+172320 state battle unit (base)
+176090 state battle unit: enemy (base)
+176210 state battle unit: character (base)
+# These two are models by descent (154dc0), which the battle code moves: position and animation live here.
+16e3c0 state battle unit body (unit +880)
+172b40 state battle unit body, party (unit +87c)
+16e1f0 engine battle file loader
+16e150 state battle manager +b0
+16e1d0 state battle manager +54
+16e220 state battle manager +50
+16f160 state battle manager +148
+16f1c0 state battle manager +150
+16f2f0 state battle manager +e4
+16ef10 state battle manager +158 / +15c
+16fc10 state battle manager +f0
+175340 state battle manager +164
+175360 state battle manager +168
+175530 state battle manager +16c
+175b20 state battle manager +108
+175ba0 state battle manager +64
+16e0f0 state battle system +7c
+16eb20 state battle system +f0
+174180 state battle system +a4
+174260 state battle system +9c
+174300 state battle system +a0
+174ce0 state battle system +114
+174e30 state battle system +fc
+175380 state battle system +ec
+1753a0 state battle system +94
+1756b0 state battle system +f8
+175760 state battle system +98
+16efb0 ui battle sprite list
+174910 ui battle results
+1748d0 ui battle results row
+17e0b0 state battle unit: a character
+17f090 state battle unit: a character 2
+186310 state battle unit: an enemy (battle 0x18)
+
+# Camp pages and the shop, by the overlay whose code they run (mod015 Party, mod016 Data, mod020, mod022, mod023 shop)
+16bd20 ui page object (mod020)
+16aa10 ui camp Party page object
+16aed0 ui camp Data page object
+16c9e0 ui page object (mod022)
+16ce10 ui shop object
+
+# Battle objects known by their code only (mod028); 1728b0 and 1728e0 are two of a kind
+16f780 state battle object (mod028 440890)
+1728b0 state battle object (mod028 497ae0)
+1728e0 state battle object (mod028 4acaf0)

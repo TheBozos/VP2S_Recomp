@@ -7,6 +7,7 @@
 #include "decomp/block_lookup.h"
 
 #include "bozo/ops_fpu.h"
+#include "decomp/unaligned.h"
 
 namespace vp2s::decomp::lifted {
 inline uint32_t u32(uint64_t v){return uint32_t(v);}

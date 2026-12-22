@@ -19978,7 +19978,7 @@ L_424060:;
                         a1 = lw(u32(s2) + 0x18);
                         a0 = v0;
                         a2 = 0x80;
-                        if(call.guest(0x118520,0x424a08))return;   // the file found by name
+                        if(call.guest(0x118520,0x424a08))return;   // heap allocate
                     L_424a08:;
                         s0 = v0;
                         a0 = 0x4c;
@@ -20269,7 +20269,7 @@ L_424060:;
                 a1 = s0;
                 a0 = v0;
                 a2 = 0;
-                if(call.guest(0x118520,0x424e70))return;   // the file found by name
+                if(call.guest(0x118520,0x424e70))return;   // heap allocate
             L_424e70:;
                 s0 = v0;
                 a0 = s3;
@@ -20318,7 +20318,7 @@ L_424060:;
                     a1 = s0;
                     a0 = v0;
                     a2 = 0;
-                    if(call.guest(0x118520,0x424f38))return;   // the file found by name
+                    if(call.guest(0x118520,0x424f38))return;   // heap allocate
                 L_424f38:;
                     s0 = v0;
                     goto L_424f78;
@@ -20335,7 +20335,7 @@ L_424060:;
                 a1 = s0;
                 a0 = v0;
                 a2 = 0;
-                if(call.guest(0x118520,0x424f68))return;   // the file found by name
+                if(call.guest(0x118520,0x424f68))return;   // heap allocate
             L_424f68:;
                 s0 = v0;
                 a0 = s3;
@@ -75042,7 +75042,7 @@ L_499350:;
         a0 = v0;
         a1 = 0xb2c4;
         a2 = 0x80;
-        if(call.guest(0x118520,0x49a2fc))return;   // the file found by name
+        if(call.guest(0x118520,0x49a2fc))return;   // heap allocate
     L_49a2fc:;
         sw(u32(s1) + 0x2c, u32(v0));
         a0 = v0;
@@ -75145,7 +75145,7 @@ L_499350:;
         if(call.guest(0x100cb0,0x49a488))return;   // the default heap
     L_49a488:;
         a0 = lw(u32(s1) + 0x2c);
-        if(call.guest(0x118230,0x49a490))return;   // the file's data
+        if(call.guest(0x118230,0x49a490))return;   // heap free
     L_49a490:;
         a0 = 0;
         sw(u32(s1) + 0x2c, 0);
@@ -75316,7 +75316,7 @@ L_499350:;
             a0 = v0;
             a1 = 0xb2c4;
             a2 = 0x80;
-            if(call.guest(0x118520,0x49a728))return;   // the file found by name
+            if(call.guest(0x118520,0x49a728))return;   // heap allocate
         L_49a728:;
             sw(u32(s1) + 0x2c, u32(v0));
             a0 = v0;
@@ -75387,7 +75387,7 @@ L_499350:;
         if(call.guest(0x100cb0,0x49a838))return;   // the default heap
     L_49a838:;
         a0 = lw(u32(s1) + 0x2c);
-        if(call.guest(0x118230,0x49a840))return;   // the file's data
+        if(call.guest(0x118230,0x49a840))return;   // heap free
     L_49a840:;
         a0 = 0;
         sw(u32(s1) + 0x2c, 0);

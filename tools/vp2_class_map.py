@@ -1,0 +1,247 @@
+"""The game's classes, read from the lifted routines (docs/DECOMP_PLAN.md step 10): one line per class with its parent,
+its size and where it is made.
+
+A class is a method table in the main image: two zero words, the destructor, then the methods. A constructor stores the
+root class (15bee0), each parent's and last its own class at the object's first word, inline or through the parent's
+constructor, so the class stored just before another at the same place is its parent. A destructor (its table's first
+method) stores its own class and then its parent's, or calls the parent's destructor: used for the classes no constructor
+shows (abstract ones, whose constructors were inlined into their children's). The size is what `operator new` was asked for just
+before the constructor.
+
+    vp2_class_map.py --elf <main.elf> [--names bozo/decomp/classes.txt] [-o docs/DECOMP_CLASSES.md] <lifted .cpp or folder>...
+
+Names and kinds (state, view, ui, sound, engine) come from --names, one `address kind name` a line; a kind goes down to
+the class's children until one has its own.
+"""
+import argparse
+import collections
+import re
+import struct
+from pathlib import Path
+
+ROOT = 0x15bee0
+NEW = {0x2bff10, 0x100ab0, 0x100af0, 0x10c740, 0x118520, 0x118320}
+
+HEAD = re.compile(r'^// (\S+) \((\S+) ([0-9a-f]+)\): lifted by')
+SET = re.compile(r'^(\w+) = (?:0x([0-9a-f]+)|(\d+));')
+COPY = re.compile(r'^(\w+) = (\w+);')
+STORE = re.compile(r'^sw\(u32\((\w+)\), u32\((\w+)\)\);')
+CALL = re.compile(r'call\.(?:guest|direct)\w*\((?:0x([0-9a-f]+))?')
+ASSIGN = re.compile(r'^(\w+) = ')
+
+
+class Image:
+    def __init__(self, path):
+        d = Path(path).read_bytes()
+        at, n = struct.unpack_from('<I', d, 28)[0], struct.unpack_from('<H', d, 44)[0]
+        segments = [struct.unpack_from('<8I', d, at + 32 * i) for i in range(n)]
+        self.d, self.segments = d, [(v, o, f) for t, o, v, _, f, *_ in segments if t == 1 and f]
+
+    def word(self, a):
+        for v, o, f in self.segments:
+            if v <= a < v + f:
+                return struct.unpack_from('<I', self.d, o + a - v)[0]
+        return None
+
+    def is_class(self, a):
+        if not 0x140000 <= a < 0x1d0000 or a & 7:
+            return False
+        return self.word(a) == 0 and self.word(a + 4) == 0 and 0x100000 <= (self.word(a + 8) or 0) < 0x600000
+
+
+def routines(paths):
+    files = []
+    for p in map(Path, paths):
+        files += sorted(p.glob('*.cpp')) if p.is_dir() else [p]
+    for f in files:
+        key, body = None, []
+        for line in f.open(encoding='utf-8'):
+            m = HEAD.match(line)
+            if m:
+                if key:
+                    yield key, body
+                key, body = (m[2], int(m[3], 16)), []
+            elif key:
+                body.append(line.strip())
+        if key:
+            yield key, body
+
+
+def events(body, image):
+    """The routine's class stores and calls: ('store', object, class) and ('call', target, a0's object, a0's number).
+    An object is a token: 'arg' for the routine's own a0, or a call's index for what it returned."""
+    number, obj, out = {}, {'a0': 'arg'}, []
+    saved = {}
+    for line in body:
+        line = re.sub(r'^if \(!call\.native\(0x[0-9a-f]+\)\) \{ (.*) \}$', r'\1', line)
+        m = STORE.match(line)
+        if m and m[2] in number and image.is_class(number[m[2]]) and m[1] in obj:
+            out.append(('store', obj[m[1]], number[m[2]]))
+            continue
+        m = CALL.search(line)
+        if m:
+            target = int(m[1], 16) if m[1] else None
+            out.append(('call', target, obj.get('a0'), number.get('a0')))
+            for r in ('v0', 'v1', 'a0', 'a1', 'a2', 'a3', 't0', 't1', 't2', 't3', 't4', 't5', 't6', 't7', 't8', 't9', 'at'):
+                number.pop(r, None)
+                obj.pop(r, None)
+            obj['v0'] = len(out) - 1
+            continue
+        m = SET.match(line)
+        if m:
+            number[m[1]] = int(m[2], 16) if m[2] else int(m[3])
+            obj.pop(m[1], None)
+            continue
+        m = COPY.match(line)
+        if m:
+            for table in (number, obj):
+                if m[2] in table:
+                    table[m[1]] = table[m[2]]
+                else:
+                    table.pop(m[1], None)
+            continue
+        m = ASSIGN.match(line)
+        if m:
+            number.pop(m[1], None)
+            obj.pop(m[1], None)
+    return out
+
+
+def class_map(paths, image):
+    all_events, stored = {}, set()
+    for key, body in routines(paths):
+        ev = events(body, image)
+        all_events[key] = ev
+        stored |= {e[2] for e in ev if e[0] == 'store'}
+    destructors = {image.word(c + 8) for c in stored}
+    built = {}   # (module, address): the class the routine leaves at its a0
+    module_of = collections.defaultdict(list)
+    for module, address in all_events:
+        module_of[address].append(module)
+
+    def callee(module, target):
+        for m in (module, 'main', 'mod001', 'mod003', 'mod028', 'mod027'):
+            if (m, target) in built:
+                return built[(m, target)]
+        return None
+
+    parents = collections.defaultdict(collections.Counter)
+    sizes = collections.defaultdict(collections.Counter)
+    makers = collections.defaultdict(set)
+    for _ in range(12):   # constructors call constructors: until nothing changes
+        before = dict(built)
+        parents.clear(), sizes.clear(), makers.clear()
+        for key, ev in all_events.items():
+            now, size, destroys = {}, {}, key[1] in destructors
+
+            def becomes(o, c):
+                if now.get(o) not in (None, c):
+                    parents[c][now[o]] += 1
+                now[o] = c
+            for i, e in enumerate(ev):
+                if destroys and 'arg' in (e[1], e[2]):
+                    continue   # its own object: undone() reads it
+                if e[0] == 'store':
+                    becomes(e[1], e[2])
+                    continue
+                _, target, a0, count = e
+                if target in NEW and count:
+                    size[i] = count
+                c = callee(key[0], target) if target and target not in destructors else None
+                if c and a0 is not None:
+                    becomes(a0, c)
+                    if a0 in now:   # a constructor returns its object
+                        now[i], size[i] = c, size.get(a0)
+                        ev[i] = e
+            if 'arg' in now:
+                built[key] = now['arg']
+            for o, c in now.items():
+                if o != 'arg' and size.get(o):
+                    sizes[c][size[o]] += 1
+                    makers[c].add(key)
+        if built == before:
+            break
+    for c, up in undone(all_events, stored, image).items():
+        if not parents.get(c):
+            parents[c] = up
+    return stored, parents, sizes, makers
+
+
+def undone(all_events, stored, image):
+    """The parents the destructors show."""
+    owner = {}   # a destructor's (module, address) by the first class it stores at its object
+    for key, ev in all_events.items():
+        first = next((e[2] for e in ev if e[0] == 'store' and e[1] == 'arg'), None)
+        if first and image.word(first + 8) == key[1]:
+            owner[key] = first
+    parents = collections.defaultdict(collections.Counter)
+    for key in owner:
+        now = None
+        for e in all_events[key]:
+            c = None
+            if e[0] == 'store' and e[1] == 'arg':
+                c = e[2]
+            elif e[0] == 'call' and e[2] == 'arg' and e[1]:
+                c = next((owner[(m, e[1])] for m in (key[0], 'main', 'mod001', 'mod003', 'mod028', 'mod027') if (m, e[1]) in owner), None)
+            if c and now and c != now:
+                parents[now][c] += 1
+            now = c or now
+    return parents
+
+
+def read_names(path):
+    names = {}
+    if path:
+        for line in Path(path).read_text(encoding='utf-8').splitlines():
+            m = re.match(r'([0-9a-f]{6}) (state|view|ui|sound|engine) (\S.*)', line)
+            if m:
+                names[int(m[1], 16)] = (m[2], m[3])
+            elif line and not line.startswith('#'):
+                raise SystemExit(f'{path}: not a name line: {line}')
+    return names
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--elf', required=True)
+    ap.add_argument('--names')
+    ap.add_argument('-o', '--output')
+    ap.add_argument('lifted', nargs='+')
+    a = ap.parse_args()
+    image, names = Image(a.elf), read_names(a.names)
+    stored, parents, sizes, makers = class_map(a.lifted, image)
+    parent = {c: (parents[c].most_common(1)[0][0] if parents.get(c) else None) for c in stored}
+    children = collections.defaultdict(list)
+    for c in sorted(stored):
+        children[parent[c]].append(c)
+    for c in names:
+        if c not in stored:
+            raise SystemExit(f'{a.names}: {c:x} is no class')
+    lines, seen, kinds = [], set(), collections.Counter()
+
+    def show(c, depth, kind):
+        if c in seen:
+            return
+        seen.add(c)
+        kind, name = names.get(c, (kind, ''))
+        kinds[kind or 'unknown'] += 1
+        size = ' size ' + '/'.join('%x' % s for s, _ in sizes[c].most_common(3)) if sizes.get(c) else ''
+        lines.append(f"{'  ' * depth}{c:x}{' ' + kind if kind else ''}{' ' + name if name else ''}{size}")
+        for k in children[c]:
+            show(k, depth + 1, kind)
+    for c in sorted(children[None]):
+        show(c, 0, '')
+    for c in sorted(stored - seen):   # a loop in the votes
+        show(c, 0, '')
+    counts = (f'{len(stored)} classes, {sum(1 for c in stored if parent[c])} with a known parent, '
+              f'{sum(1 for c in stored if sizes.get(c))} with a known size, {len(names)} named; by kind: '
+              + ', '.join(f'{k} {n}' for k, n in kinds.most_common()))
+    if a.output:
+        Path(a.output).write_text('# The game\'s classes\n\nMade by tools/vp2_class_map.py from the lifted routines; the names and kinds are in '
+                                  'bozo/decomp/classes.txt.\nA child is indented under its parent; sizes in hex bytes.\n\n'
+                                  + counts + '.\n\n```\n' + '\n'.join(lines) + '\n```\n', encoding='utf-8', newline='\n')
+    print(counts)
+
+
+if __name__ == '__main__':
+    main()

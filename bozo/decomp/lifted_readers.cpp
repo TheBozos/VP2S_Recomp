@@ -5669,7 +5669,7 @@ L_lookup_3758a4:;
             a1 = s0;
             a0 = v0;
             a2 = 0x80;
-            if(call.guest(0x118320,0x3759a4))return;   // the file read (buffer)
+            if(call.guest(0x118320,0x3759a4))return;   // heap allocate (from the top)
         L_3759a4:;
             v1 = lw(u32(s5) + 0x20);
             at = 0x360000;
@@ -5737,7 +5737,7 @@ L_lookup_3758a4:;
             a0 = v0;
             a1 = s0;
             a2 = 0x40;
-            if(call.guest(0x118520,0x375aa4))return;   // the file found by name
+            if(call.guest(0x118520,0x375aa4))return;   // heap allocate
         L_375aa4:;
             sw(u32(s5) + 0x44, u32(v0));
             v0 = lw(u32(s5) + 0x44);
@@ -6741,7 +6741,7 @@ L_lookup_3758a4:;
         v0 = -2048;
         a2 = 0x80;
         a1 = v1 & v0;
-        if(call.guest(0x118320,0x376a44))return;   // the file read (buffer)
+        if(call.guest(0x118320,0x376a44))return;   // heap allocate (from the top)
     L_376a44:;
         s0 = v0;
         at = 0x490000;
@@ -6764,7 +6764,7 @@ L_lookup_3758a4:;
             v0 = -2048;
             a2 = 0x80;
             a1 = v1 & v0;
-            if(call.guest(0x118320,0x376a90))return;   // the file read (buffer)
+            if(call.guest(0x118320,0x376a90))return;   // heap allocate (from the top)
         L_376a90:;
             a0 = s0;
             s0 = v0;
@@ -69495,7 +69495,7 @@ L_lookup_3602b8:;
                 a1 = sx32(u32(s5) + 0x80);
                 a0 = fp;
                 a2 = 0x80;
-                if(call.guest(0x118520,0x360398))return;   // the file found by name
+                if(call.guest(0x118520,0x360398))return;   // heap allocate
             L_360398:;
                 s7 = v0;
                 a0 = 0;
@@ -69540,7 +69540,7 @@ L_lookup_3602b8:;
         sw(u32(s1) + 0x8c, u32(s2));
         s4 = sx32(u32(v0) + 0x100);
         a1 = s4;
-        if(call.guest(0x118520,0x360430))return;   // the file found by name
+        if(call.guest(0x118520,0x360430))return;   // heap allocate
     L_360430:;
         s3 = v0;
         a0 = 0;
@@ -69732,7 +69732,7 @@ L_lookup_3602b8:;
         sw(u32(sp) + 0xc0, u32(v0));
         a1 = lw(u32(sp) + 0xc0);
         a0 = fp;
-        if(call.guest(0x118320,0x360734))return;   // the file read (buffer)
+        if(call.guest(0x118320,0x360734))return;   // heap allocate (from the top)
     L_360734:;
         sw(u32(sp) + 0xbc, u32(v0));
         a0 = 0;
@@ -69742,7 +69742,7 @@ L_lookup_3602b8:;
         a0 = fp;
         a1 = 0xa9a00;
         a2 = 0x80;
-        if(call.guest(0x118320,0x360754))return;   // the file read (buffer)
+        if(call.guest(0x118320,0x360754))return;   // heap allocate (from the top)
     L_360754:;
         sw(u32(s1) + 0x88, u32(v0));
         a0 = 0;
@@ -69790,7 +69790,7 @@ L_lookup_3602b8:;
                     a1 = sx32(u32(s4) + 0x80);
                     a0 = fp;
                     a2 = 0x80;
-                    if(call.guest(0x118320,0x3607f8))return;   // the file read (buffer)
+                    if(call.guest(0x118320,0x3607f8))return;   // heap allocate (from the top)
                 L_3607f8:;
                     s7 = v0;
                     a0 = 0;
@@ -69823,7 +69823,7 @@ L_lookup_3602b8:;
                 if(s5 == v1) goto L_360890;
                 a0 = fp;
                 a2 = 0x80;
-                if(call.guest(0x118320,0x36086c))return;   // the file read (buffer)
+                if(call.guest(0x118320,0x36086c))return;   // heap allocate (from the top)
             L_36086c:;
                 s3 = v0;
                 a0 = 0;
@@ -74833,7 +74833,7 @@ L_432320:;
             a1 = lw(u32(s3) + 8);
             a0 = s6;
             a2 = 0x80;
-            if(call.guest(0x118520,0x43234c))return;   // the file found by name
+            if(call.guest(0x118520,0x43234c))return;   // heap allocate
         L_43234c:;
             sw(u32(s0), u32(v0));
             a0 = 0;
@@ -74915,7 +74915,7 @@ L_lookup_432424:;
                 a0 = s6;
                 a2 = 0x80;
                 a1 = s1;
-                if(call.guest(0x118320,0x432474))return;   // the file read (buffer)
+                if(call.guest(0x118320,0x432474))return;   // heap allocate (from the top)
             L_432474:;
                 s3 = v0;
                 a0 = 0;

@@ -11,9 +11,9 @@
 0x1012b0 BlockTable::find
 0x110da0 SoundPlayer::stream
 0x111430 SoundPlayer::play
-0x118230 the file's data
-0x118320 the file read (buffer)
-0x118520 the file found by name
+0x118230 heap free
+0x118320 heap allocate (from the top)
+0x118520 heap allocate
 0x11f590 Frame::takeVblanks
 0x11f5a0 Frame::waitVblanks
 0x11fa00 the stick

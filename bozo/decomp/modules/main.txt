@@ -1,6 +1,6 @@
 # Whole modules: main (the program file: library, kernel wrappers, loader), every routine the lists of bozo/decomp leave
 # Left out: 190 the port replaces natively (VP2S_DECOMP_OVERRIDES lists them), and the allocator and asset hooks
-# Left out: 140f40, 141080, 141b10 (eret, exception handlers): lines by hand
+# Left out: 140f40, 141080, 141b10 (eret: exception handlers, a kernel-mode store): no use off a PS2
 # Left out, the port has a site inside: 0x143750
 main 0x100008
 main 0x100218

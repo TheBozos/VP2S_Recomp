@@ -32,15 +32,12 @@ struct Record {
 // The records that can move: the story block (3), block 4, the battle record (5), the general record (1), the roster
 // (2), the file table (in the CD manager, 0x1c8d00 + 0x17c0 + 0x17c: first sectors, then sizes at +0x3000, a third band
 // at +0x6000), the field manager (mod003 .bss 0x48e1d0, its 0xf0 bytes before the event op table: an overlay's record,
-// see moved.cpp). Fixed storage: at() is on every decompiled access. New records go at the end (a state lists them in
-// order). The field map object, the field camera, the field leader and the event interpreter (the field manager's +8 /
-// +14 / +18 / +28, heap objects), the render camera (the pointer at 0x1ca090) and the field manager's 25 other heap
-// objects (+4 .. +7c but the sub-heaps +74 / +78): heap records (moved.cpp). The camp menu and its list (step 7), the
-// port's camp Cheats rows and Settings tabs (fixed, below the game's image), the shop (mod003 0x48eee0), the camp
-// pages (the camp object's +24..+44, each with its class). Step 8: the battle object and its 20 unit slots.
+// see moved.cpp), the port's camp Cheats rows and Settings tabs (fixed, below the game's image). Fixed storage: at() is
+// on every decompiled access. New records go at the end (a state lists them in order). The heap's objects are not
+// records: objects.cpp takes them all.
 // Capacity only: the records themselves (their count kMax, names, how each is found) are in moved.cpp, so adding one
-// rebuilds that file alone (this header is in every lifted file: a change here rebuilt all of them, ~35 minutes).
-constexpr unsigned kCap=1024;
+// rebuilds that file alone (this header is in every lifted file: a change here rebuilds all of them).
+constexpr unsigned kCap=32;
 inline Record g_records[kCap];
 inline bool g_any=false;
 // The records out of RAM now (home set), refreshed whenever a home changes: at() scans these only.
@@ -67,9 +64,24 @@ inline uint32_t ramAddress(uint32_t address){
 // records only. The linear scan over every active record cost each lifted load and store ~60 compares in a battle (the
 // b18 bench 9.5 s with no record moved, 34.5 s with the 91). n: the records on the page; kPageMany: more than fit,
 // scan them all.
-struct PageSlot{uint8_t n;uint16_t k[7];};
+// objects: a heap object moved whole (objects.cpp) lies on the page.
+struct PageSlot{uint8_t n;uint8_t objects;uint16_t k[7];};
 inline constexpr uint8_t kPageMany=0xff;
 inline PageSlot g_pages[0x2000];
+// The heap objects moved out (objects.cpp): their bytes live in a native image at the same offset (g_objectBytes), and
+// one flag per 16 bytes of RAM says whether an object holds them. Any number of objects, one look-up.
+inline uint8_t *g_objectBytes=nullptr;
+inline uint8_t g_objectAt[0x200000];
+// [a, a + n) longer than one 16-byte unit: the native bytes when objects hold all of it, nullptr when none does. A range
+// held in part is put back in RAM first (always right: only the native copy goes), so the caller reads RAM.
+uint8_t *objectRange(uint32_t a,uint32_t n);
+inline uint8_t *objectAt(uint32_t a,uint32_t n){
+    if(!g_pages[a>>12].objects && (a&0xfff)+n<=0x1000u)return nullptr;
+    if((a&15)+n<=16u)return g_objectAt[a>>4]?g_objectBytes+a:nullptr;
+    return objectRange(a,n);
+}
+bool objectsHoldAll(uint32_t a,uint32_t n);
+bool objectsHoldAny(uint32_t a,uint32_t n);
 // The page slot answering [a, a + n) (a RAM address), or nullptr when the range is not within one page of the 32 MB
 // or the page holds more records than its slot (the callers scan then). Above the 32 MB no record lies: the callers
 // answer that first.
@@ -92,6 +104,7 @@ inline uint8_t *at(uint32_t address,uint32_t n){
     if(!g_any)return nullptr;
     const uint32_t a=ramAddress(address);
     if(a>=0x2000000u && a+n>=a)return nullptr;
+    if(uint8_t *o=objectAt(a,n))return o;
     const PageSlot *p=pageOf(a,n);
     if(!p)return atScan(address,a,n);
     for(unsigned j=0;j<p->n;++j){
@@ -104,7 +117,7 @@ inline uint8_t *at(uint32_t address,uint32_t n){
 }
 // The native bytes when [address, address + n) lies wholly in a moved record; nullptr otherwise (no abort). `touches`:
 // whether the range overlaps any moved record at all.
-inline uint8_t *within(uint32_t address,uint32_t n){
+inline uint8_t *recordWithin(uint32_t address,uint32_t n){
     if(!g_any)return nullptr;
     const uint32_t a=ramAddress(address);
     if(a>=0x2000000u && a+n>=a)return nullptr;
@@ -115,12 +128,27 @@ inline uint8_t *within(uint32_t address,uint32_t n){
     for(unsigned k=0;k<g_activeCount;++k){const Record &r=*g_active[k];if(a-r.home<r.size && n<=r.size-(a-r.home))return r.bytes+(a-r.home);}
     return nullptr;
 }
-inline bool touches(uint32_t address,uint32_t n){
+inline uint8_t *within(uint32_t address,uint32_t n){
+    if(!g_any)return nullptr;
+    const uint32_t a=ramAddress(address);
+    if(n && a<0x2000000u && objectsHoldAll(a,n))return g_objectBytes+a;
+    return recordWithin(address,n);
+}
+inline bool recordTouches(uint32_t address,uint32_t n){
     if(!g_any || !n)return false;
     const uint32_t a=ramAddress(address);
     for(unsigned k=0;k<g_activeCount;++k){const Record &r=*g_active[k];if(a<r.home+r.size && a+n>r.home)return true;}
     return false;
 }
+inline bool touches(uint32_t address,uint32_t n){
+    return g_any && n && ((ramAddress(address)<0x2000000u && objectsHoldAny(ramAddress(address),n)) || recordTouches(address,n));
+}
+// Heap objects (objects.cpp). allocated: the game's allocator (main 118520 / 118320) returned this block; its object is
+// taken at the next frame's pass, once constructed. objectsBack: the objects on [address, address + n) back in RAM
+// (freed, overwritten, handed to a library). libraryArguments: the same for the objects a library call is given.
+void allocated(uint32_t block);
+void objectsBack(uint32_t address,uint32_t n,const char *why);
+void libraryArguments(const R5900Context *ctx,uint32_t target);
 // The C library's memcpy / memset (132c88 / 132e40) on a moved record: when the record side lies wholly in one record
 // and the other side touches none, the bytes move on the native copy (libraryBytes) and the library itself runs with
 // no bytes, for its return and clock; no put-back. The card image is written and read this way (mod016 49b210 /

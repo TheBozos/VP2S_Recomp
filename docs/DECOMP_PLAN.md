@@ -1001,8 +1001,8 @@ Counts replace the percentage given before (72-73%: the share of plan steps, a g
 
 | Measure | Now | Of |
 |---|---|---|
-| Routines running as lifted C++ | 6140 | 22656 |
-| Routines written by hand, with real names (the rest are drafts) | 25 | 22656 |
+| Routines running as lifted C++ | 12324 | 27564 |
+| Routines written by hand, with real names (the rest are drafts) | 25 | 27564 |
 | Heap objects moved out / left, field map 79 | 27 | about 4900 left |
 | Heap objects moved out / left, battle 0x18 | 98 | about 4000 left |
 
@@ -1020,9 +1020,18 @@ relift went from 10-20 minutes to 2.
 |---|---|---|---|
 | mod027, the battle core | 119 | all | 13 bench hashes, 13 traces |
 | mod028, the battle | 3526 | all | 13 bench hashes, 13 traces, 181 battles |
+| mod003, the field | 4350 | all but 1 | 13 bench hashes, 13 traces, 62 maps |
+| mod001, the engine core | 3461 | all but 31 | 13 bench hashes, 13 traces, 30 battles, 62 maps |
 
-With both: 6140 routines bound. A trial on the others: mod003 1041 of 1041 lift, mod001 861 of 877, main 826 of 1068
-(its system calls, tail jumps and library pieces need hand work or a native replacement).
+12324 routines bound, of 27564 in 351 modules (an earlier total, 22656, covered 172 modules only). Of the routines
+left out of mod001, 14 are replaced by the port (`VP2S_DECOMP_OVERRIDES=<lo>-<hi>` lists its overrides) and 17 need
+lines by hand.
+
+Two lifter faults the engine core showed: a branch likely's target was not counted as a jump (its label was dropped),
+and a call's delay slot ran before `ra` was set (the port's sites there check it).
+
+Checks from here on: bench and traces on every change; the 30 battles that call 94.6% of the routines all 181 call
+when battle code changes; 62 maps when field code changes; all 181 battles at milestones only.
 
 ### Smaller traces (2026-12-21)
 

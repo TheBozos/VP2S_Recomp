@@ -442,6 +442,12 @@ void install(Runtime &rt){
     if(const char *n=VP2S_ENV("VP2S_DECOMP_REPORTS"))g_reportsLeft=uint32_t(std::atoi(n));
     g_every=VP2S_ENV("VP2S_DECOMP_EVERY")!=nullptr;
     const bool census=VP2S_ENV("VP2S_DECOMP_CENSUS")!=nullptr;
+    // VP2S_DECOMP_OVERRIDES=<lo>-<hi> (hex): the port's own overrides there, to leave out of a module's list.
+    if(const char *range=VP2S_ENV("VP2S_DECOMP_OVERRIDES")){
+        char *e=nullptr;const uint32_t lo=uint32_t(std::strtoul(range,&e,16)),hi=e && *e=='-'?uint32_t(std::strtoul(e+1,nullptr,16)):lo;
+        for(uint32_t a=lo;a<=hi;a+=4)if(rt.functions.override(a))
+            std::fprintf(stderr,"[vp2s:decomp] port override 0x%06x%s\n",a,wrappedByPort(a)?" (wrapped)":"");
+    }
     unsigned conflicts=0;
     for(Routine *r=g_routines;r;r=r->next){
         // Census probes (census_probes.cpp): only in a census run, and never over a routine of their address.

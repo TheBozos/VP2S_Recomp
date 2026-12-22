@@ -1695,8 +1695,8 @@ mod028 0x4a6bf0
 mod028 0x3fc3e0
 mod028 0x4bf490
 # The render camera (record 11) in battles: the readers a watch over all 181 sweep battles found (battle 0x1600 read its floats).
-# mod001 0x22f140: the port draws it (native_particle_draws.cpp, its reads go through the moved records); lifting it
-#   took the port's draw site from under it ("native particle draw lacks original pre-enqueue producer").
+# mod001 0x22f140: in modules/mod001.txt since the lifter writes ra before a call's delay slot (the port's particle
+#   draw site there checks it).
 mod001 0x23a170
 # mod039 0x5153e0: byte for byte mod037's (one lifted routine, its guard tells the pair from the rest)
 mod028 0x3e49b0

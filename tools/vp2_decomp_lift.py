@@ -466,7 +466,10 @@ def parse(lines, address, end, read_word=None):
             nodes.append(Stmt(f'LIFT_UNKNOWN({text})'))
             unknown += 1
             continue
-        nodes.append(Stmt(text))
+        # A branch likely (beql ..: the delay slot runs only when taken) keeps its text, but its target is a jump as any
+        # other: as plain text, the label looked unused and was left out (94 in mod001, none in the other modules).
+        inside = [int(t, 16) for t in re.findall(r'goto L_([0-9a-f]+);', text)]
+        nodes.append(Switch(text, inside) if inside else Stmt(text))
     apply_marks(nodes)
     return nodes, unknown
 
@@ -794,6 +797,9 @@ def emit(nodes, names, out, depth=1, loop=None):
                 out.append(f'{pad}{check_text(n.check)}')
             out.append(f'{pad}goto L_{n.target:x};')
         elif k == 'call':
+            # The link register is written before the delay slot runs: a native site there checks it (24769c, 22f160).
+            if n.delay and 'call.native(' in n.delay:
+                out.append(f'{pad}ra = 0x{n.site:x};')
             if n.delay:
                 out.append(f'{pad}{n.delay}' + (f'   // {n.note}' if getattr(n, 'note', '') else ''))
             cyc = '' if n.cycles == 8 else f',{n.cycles}'

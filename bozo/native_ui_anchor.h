@@ -19,8 +19,12 @@ struct UiPlace {float dx=0,scale=1;float x(float x)const{return 2048.f+(x-2048.f
 // wide enough to count as a dialog.
 class UiAnchors {
     std::vector<std::pair<UiBox,float>> current,previous;
+    std::vector<std::pair<float,float>> points,pointsBefore;
 public:
-    void nextFrame(){previous.swap(current);current.clear();}
+    void nextFrame(){previous.swap(current);current.clear();pointsBefore.swap(points);points.clear();}
+    // A place of the scene the game writes a name at (the world map's towns), from the frame's centre: x in 640ths of the
+    // game's width, y in rows. A piece there belongs to the scene and keeps its place, however near a side it is.
+    void scenePoint(float x,float y){if(points.size()<64)points.push_back({x,y});}
     // Each piece's x shift (an empty box: never moved). GS coordinates.
     std::vector<UiPlace> shifts(const std::vector<UiBox> &boxes,float gameWidth,float displayWidth);
 };

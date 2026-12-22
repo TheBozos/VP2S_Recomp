@@ -2493,6 +2493,7 @@ int main(int argc,char **argv) {
             {auto previous=host.native.onFrame;Runtime *rt=&dispatcher.runtime();
                 host.native.onFrame=[previous,rt,keep=!hiddenWindow,game=std::optional<bool>(),engine=std::optional<bool>(),posted=std::optional<bool>(),aspect=-1.f](uint64_t frame,const R5900Context *ctx)mutable{
                     if(previous)previous(frame,ctx);
+                    struct Shapes{Runtime *rt;uint64_t frame;~Shapes(){vp2s::updateCameraShapes(rt,frame);}} shapes{rt,frame};   // after the mode is settled below
                     const auto shared=bozo::app::video::shared();
                     const auto flag=vp2s::gameWidescreenFlag(rt);
                     if(!shared.open){   // the hidden test window has no Video tab: the game's answer alone

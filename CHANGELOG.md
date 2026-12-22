@@ -13,6 +13,12 @@ and versions follow [Semantic Versioning](https://semver.org/).
   When a part of an object left the view, its other parts could also be drawn between the wrong positions.
 - The game closing after a "Yes" to "Enable progressive scan?" (Triangle + Cross held at start-up, #25). It plays on, with
   the same picture as the normal mode, which already shows whole frames.
+- Widescreen drew everything in 3D a third too tall: characters too thin, spheres as eggs, an oval emblem on the title
+  (#25). The game has a second camera shape for its own 16:9 mode, made to be stretched by a television, and Widescreen
+  used it without the stretch. It now has the 4:3 proportions, with the same height of view and more at the sides.
+  Changing Screen Size during a game also changes the shape at once, instead of at the next map.
+  Name plates and markers made narrower for that mode are at their full width too.
+- Widescreen's world map wrote the names of places near a side away from them, at the edge of the picture.
 
 ## [0.1.8] - 2026-12-22
 

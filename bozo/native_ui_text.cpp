@@ -1,6 +1,7 @@
 #include "native_cast.h"
 #include "native_env.h"
 #include "native_ui_text.h"
+#include "native_widescreen.h"
 #include "native_ui_windows.h"
 #include "bozo/ee/dispatcher.h"
 #include "bozo/ops_fpu.h"
@@ -1821,7 +1822,7 @@ std::optional<bool> nativeNamePlateInstruction(R5900Context *c,Runtime *rt,uint3
     const auto table=value<uint32_t>(rt,resource+0x224);record(rt,table+0xb0,0xb0);
     const uint32_t offsets[3]={0xb0,0x140,0x150};
     for(unsigned k=0;k<3;++k)for(unsigned i=0;i<6;++i)in.rects[k][i]=value<uint16_t>(rt,table+offsets[k]+2*i);
-    in.narrowCap=(value<uint8_t>(rt,value<uint32_t>(rt,0x48e04c)+3)>>4)&1;
+    in.narrowCap=((value<uint8_t>(rt,value<uint32_t>(rt,0x48e04c)+3)>>4)&1) && !widescreenRequested();   // as the site 465600
     // 4653cc/4653e0: path B when the text size s0 < 29 or layer +2ac bit 0 (mirrored).
     in.pathB=pc==0x465b38;in.mirror=value<uint8_t>(rt,layer+0x2ac)&1;
     if(in.pathB!=(c->r[16].sw[0]<29 || in.mirror))throw std::runtime_error("native name plate path differs from its condition");

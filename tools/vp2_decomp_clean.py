@@ -2324,6 +2324,33 @@ def image_words(path):
     return out
 
 
+class Residents:
+    """A draft runs in every module whose code its guard words match (byte-for-byte copies share one). What it takes from
+    another address must then be the same there too."""
+
+    def __init__(self, images):
+        self.images = {k: dict(v) for k, v in images.items()}
+
+    def check(self, module, address, macro, rest, guard2, targets):
+        if not targets:
+            return
+        number = [int(x.strip().rstrip('u'), 0) for x in rest.split(',') if re.match(r'\s*0[xX]?[0-9a-fA-F]*u?\s*$', x)]
+        at, guard = number[:2] if macro.endswith('GUARD_AT') else (0, number[0])
+        words = [(address + at, guard)] if guard or at else []
+        m = re.match(r'VP2S_GUARD2\(\w+,(\w+),(\w+)\)', guard2)
+        if m:
+            words.append((address + int(m.group(1), 0), int(m.group(2).rstrip('u'), 0)))
+        mine = self.images[module]
+        if any(mine.get(a) != w for a, w in words):
+            raise SystemExit(f'{module} {address:x}: its guard does not match its own module')
+        for name, image in self.images.items():
+            if name == module or address not in image or any(image.get(a) != w for a, w in words):
+                continue
+            for t in targets:
+                if t in mine and any(image.get(t + 4 * k) != mine.get(t + 4 * k) for k in range(64)):
+                    raise Unsupported('a tail that is other code in another module')
+
+
 def default_result(got):
     # Without the callers' side: v0 when every way out sets it, else f0. (Which is right only when one is set.)
     if got['v0'] == 'all' and got['f0'] == 'none':
@@ -2410,7 +2437,8 @@ def main():
         for f in a.port.glob('decomp/*.cpp'):       # routines written by hand call by address too
             if not f.name.startswith('lifted'):
                 port |= {int(x, 16) for x in re.findall(r'0x([0-9a-f]{6})\b', f.read_text(encoding='utf-8'))}
-        callers = Callers(items, [image_words(f) for f in sorted(a.images.glob('*.elf'))], port)
+        images = {f.stem: image_words(f) for f in sorted(a.images.glob('*.elf'))}
+        callers, residents = Callers(items, list(images.values()), port), Residents(images)
         if a.why:
             print(f'{callers.unread} drafts whose calls were not followed; slots read: '
                   f'{sum(bool(v) for v in callers.slots.values())} of {len(callers.slots)}')
@@ -2432,6 +2460,7 @@ def main():
             text, w = clean_one(body, name, callers.result(int(address, 16)) if callers else default_result, tails(module))
             if callers:
                 callers.check(int(address, 16), w)
+                residents.check(module, int(address, 16), macro, rest, guard2, w.c.r.inlined)
             good.append((f.stem, module, address, symbol, name, text, registration(address, macro, rest, guard2, w, name)))
         except RecursionError:
             raise SystemExit(f'{module} {address}: too deep')

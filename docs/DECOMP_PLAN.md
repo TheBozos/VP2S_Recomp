@@ -1003,7 +1003,7 @@ Counts replace the percentage given before (72-73%: the share of plan steps, a g
 |---|---|---|
 | Routines bound as lifted C++ (23235 different ones, 4049 byte-for-byte copies) | 27284 | 27564 |
 | Lifted routines a sweep really calls (battles, maps, events, random play) | 10821 | 23235 |
-| Lifted routines rewritten by tool as plain C++ functions, no names or types yet | 7968 | 23235 |
+| Lifted routines rewritten by tool as plain C++ functions, no names or types yet | 7963 | 23235 |
 | Routines written by hand, with real names (the rest are drafts) | 25 | 27564 |
 | Live heap objects out of the 32 MB, 13 bench scenes | 686 to 1,540 a scene | all but the few a library is given |
 | Classes with a name (`bozo/decomp/classes.txt`) | 180 | 1795 |
@@ -1121,7 +1121,7 @@ its arguments (flow graph, single assignment, simplification, loops and conditio
         while(x0 != toFloat(I16[v2 + 6])){ ...
 
 Names and types are still missing: `a0 + 0x18` is a field nobody has named. Only drafts that call nothing are done so
-far, 7,968 of 10,926; the 12,309 that call others come next. The files are written from the game's code, so they stay in
+far, 7,963 of 10,926; the 12,309 that call others come next. The files are written from the game's code, so they stay in
 `build_usa/bozo_decomp_gen/clean/` and are not committed. A cleaned routine runs in its draft's place;
 `VP2S_DECOMP_DRAFTS=1` runs the drafts alone.
 
@@ -1130,6 +1130,9 @@ its loops take no EE time. The first is only right when no caller looks. The gam
 in temporaries over a call it knows leaves them alone, and sometimes reads one the callee set. The tool follows every
 draft's code after its calls and refuses a routine whose leftovers are read (about 600). 24 hand-written routines could not
 be followed for this; there only v0 and f0 are taken as read, so a read of another temporary would be missed.
+
+A draft also runs in every overlay that holds a byte-for-byte copy of its routine. The tail it jumps to can be other code
+there (mod032 514f40 in mod045): the tool compares the overlays' images and refuses those (5). No run or proof shows this.
 
 Checks:
 

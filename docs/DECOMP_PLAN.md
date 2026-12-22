@@ -1002,7 +1002,7 @@ Counts replace the percentage given before (72-73%: the share of plan steps, a g
 | Measure | Now | Of |
 |---|---|---|
 | Routines bound as lifted C++ (23235 different ones, 4049 byte-for-byte copies) | 27284 | 27564 |
-| Lifted routines the 181 battles and 552 maps really call | 7277 | 23235 |
+| Lifted routines a sweep really calls (battles, maps, events, random play) | 10329 | 23235 |
 | Routines written by hand, with real names (the rest are drafts) | 25 | 27564 |
 | Heap objects moved out / left, field map 79 | 27 | about 4900 left |
 | Heap objects moved out / left, battle 0x18 | 98 | about 4000 left |
@@ -1041,9 +1041,25 @@ ran for mod138's routine. Padding is no longer listed, and the guard checker fla
 What the sweeps do not show: they call 7277 of the 23235 lifted routines (main 325 of 913, mod001 1700 of 3445, mod003
 1692 of 4336, mod027 90 of 115, mod028 1852 of 3521, overlays 1584 of 10871, named 34 of 34). A warp stands still in its
 map and a battle is one fight, so events, menus and most enemy moves are hardly reached. The other 15958 have passed
-only the static checks (guards, sites) and the compiler. The story route and the event sweep are the way to reach them.
+only the static checks (guards, sites) and the compiler.
 
-Map 45 stops with the decomp off too (a port gap, fixed on main in 3478d60).
+Map 45 stopped with the decomp off too (a port gap, fixed on main in 3478d60); with main merged all 552 maps pass.
+
+### Reaching the rest: events and random play (2026-12-22)
+
+Two sweeps, decomp on against off, the end RAM compared with the records in place (scripts in D:/BozoScratch/VP2S/dsw):
+
+- `esweep.sh`: the 91 event maps (463 and up), each entered with its story flag, CROSS every 40 frames, 6000 frames.
+  1052 routines no battle or map called, and 7 failures, all of moved records, none of a lifted routine:
+  - 541, 542, 544, 546, 560 stopped: the asset tracker took one pointer to a whole freed heap block (a battle's 13 MB)
+    with moved records in it. It reads the asset ranges only, so it takes guest RAM's pointer now.
+  - 543, 555 drifted: these events replace a save-data block. A record found by block id moved on to the new block and
+    left the poison in the old one; its last bytes are written back now, as for the other kinds of record.
+- `fsweep.sh`: 2400 frames of a random pad (walk, talk, attack, menus), seeded by the state's name, from every third
+  story state of `past/` (146). 2000 more routines, no drift. State m320 stops with the decomp off too: "unported native
+  capture fade strips (8 for 640x448)", a gap of the port.
+
+`union.py DIR...` counts what the sweeps call: 10329 of 23235.
 
 Checks from here on: bench and traces on every change; the 30 battles that call 94.6% of the routines all 181 call
 when battle code changes; 62 maps when field code changes; all 181 battles at milestones only.

@@ -233,7 +233,9 @@ std::optional<bool> nativeAssetInstruction(uint8_t *,R5900Context *c,Runtime *rt
         static const uint32_t watch=[]{const char *s=VP2S_ENV("VP2S_BOZO_WATCH_ASSET");return s?uint32_t(std::strtoul(s,nullptr,16)):0u;}();
         if(watch && watch>=at && watch<at+bytes-0x20){uint32_t caller=0;if(auto *saved=guestBytes(rt,sp+0x20,4))std::memcpy(&caller,saved,4);
             std::fprintf(stderr,"[vp2s:assets] free %x+%x ra=%x caller=%x s0=%x s1=%x s2=%x\n",at,bytes-0x20,c->r[31].uw[0],caller,c->r[16].uw[0],c->r[17].uw[0],c->r[18].uw[0]);}
-        assets.release(at,bytes-0x20,guestBytes(rt,at,bytes-0x20));
+        // The guest RAM itself, not guestBytes: a freed pool (a battle's 13 MB, events 541-546) holds moved records, and
+        // only the asset ranges in it are read, never a record.
+        assets.release(at,bytes-0x20,rt->memory.hostPointer(at,bytes-0x20));
     }
     // Development only (VP2S_BOZO_CAPTURE_ASSETS=<folder>, e.g. build_usa/extract/assets): each decoded part whose
     // disc file the offline extractors cannot open (battle file 1722, frame 75120: not an SLZ chain, not a p@Ck

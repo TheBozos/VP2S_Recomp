@@ -519,8 +519,12 @@ void pass(Runtime *rt){
             if(!r.home && resident(rt,i,block)){take(rt,i,block);std::memset(g_stale,0,sizeof g_stale);}
             continue;
         }
-        if(!block){if(r.home){r.home=0;refresh();}continue;}   // the game let it go
-        if(block!=r.home)take(rt,i,block);                    // a new record (boot, or the game made another)
+        if(block==r.home)continue;
+        // The game let the block go, or made another (the late story events swap the save record's block): its last bytes
+        // stay in the freed memory, as in the original, but for what was written there since.
+        if(r.home){if(uint8_t *g=host(rt,r.home,r.size))for(uint32_t k=0;k<r.size;++k)if(g[k]==poisonOf(i))g[k]=r.bytes[k];
+            r.home=0;refresh();}
+        if(block)take(rt,i,block);
     }
 }
 

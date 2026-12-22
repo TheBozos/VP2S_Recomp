@@ -8,6 +8,11 @@ and versions follow [Semantic Versioning](https://semver.org/).
 ### Fixed
 - A stop when a map loads while the screen is still fading out (seen on map 320). The game changes its picture size
   during the fade, and the port only knew fades that keep one size.
+- Frame rates above 60: characters juddered against the scenery when they or the camera moved (#24). The pictures drawn
+  between two game frames moved the camera but kept each character's last pose; the pose is now drawn in between too.
+  When a part of an object left the view, its other parts could also be drawn between the wrong positions.
+- The game closing after a "Yes" to "Enable progressive scan?" (Triangle + Cross held at start-up, #25). It plays on, with
+  the same picture as the normal mode, which already shows whole frames.
 
 ## [0.1.8] - 2026-12-22
 

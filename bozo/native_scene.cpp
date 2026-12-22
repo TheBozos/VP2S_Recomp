@@ -32,9 +32,14 @@ NativeFrameTarget sourceTarget(Runtime *rt,uint32_t object){
         throw std::runtime_error("unported secondary native frame composition");
     // Startup configures two complementary field views of the same source,
     // not two scene layers. Their source/size contract is checked below.
-    if(r[0x31d0] || r[0x3c40] || r[0x1cf0]!=1 || r[0x2760]!=1 ||
-       r[0x1cf2]>1 || r[0x2762]!=(r[0x1cf2]^1))
-        throw std::runtime_error("unported native display layer composition");
+    // Progressive scan ("Yes" at the start-up prompt, issue #25) sets up no field view at all: the frame is shown whole,
+    // which is what the native window does in either mode.
+    const bool whole=!r[0x1cf0] && !r[0x2760] && !r[0x1cf2] && !r[0x2762] && !value<int16_t>(r,0x1cfa) && !value<int16_t>(r,0x276a);
+    if(r[0x31d0] || r[0x3c40] || (!whole && (r[0x1cf0]!=1 || r[0x2760]!=1 ||
+       r[0x1cf2]>1 || r[0x2762]!=(r[0x1cf2]^1))))
+        throw std::runtime_error(std::format("unported native display layer composition: {} {} layers {}.{}.{} {}.{}.{} mode {} size {}x{} fields {}x{} {}x{}",r[0x31d0],r[0x3c40],
+            r[0x1cf0],r[0x1cf1],r[0x1cf2],r[0x2760],r[0x2761],r[0x2762],*record(rt,0x1c8d00+0xcc84,1),value<int16_t>(r,0x3c68),value<int16_t>(r,0x3c6a),
+            value<int16_t>(r,0x1cfa),value<int16_t>(r,0x1cfc),value<int16_t>(r,0x276a),value<int16_t>(r,0x276c)));
     const auto videoMode=*record(rt,0x1c8d00+0xcc84,1);
     if(videoMode>1)throw std::runtime_error("unported alternate native frame alignment");
     // Logical game dimensions/scales before field division and physical
@@ -44,10 +49,11 @@ NativeFrameTarget sourceTarget(Runtime *rt,uint32_t object){
     if(baseWidth<1 || baseWidth>2048 || baseHeight<1 || baseHeight>2048 || baseHeight%fieldFactor)
         throw std::runtime_error("invalid native display dimensions");
     const float width=baseWidth*value<float>(r,0x3c60);
-    const float height=baseHeight*value<float>(r,0x3c64);
+    // The scale (2, or 2.29 for the 512-line scenes) counts field lines; a whole frame's height is already in frame lines.
+    const float height=baseHeight*value<float>(r,0x3c64)/(whole?fieldFactor:1);
     if(!std::isfinite(width) || !std::isfinite(height) || width<1 || width>2048 || height<1 || height>2048)
         throw std::runtime_error(std::format("invalid native source frame dimensions {}x{}",width,height));
-    for(unsigned i=0;i<2;++i){const auto *layer=r+i*0xa70;
+    for(unsigned i=0;i<2 && !whole;++i){const auto *layer=r+i*0xa70;
         if(layer[0x1cf3] || layer[0x1cf4] || layer[0x1cf5]!=1 ||
            value<int16_t>(layer,0x1cfa)!=baseWidth || value<int16_t>(layer,0x1cfc)*fieldFactor!=baseHeight)
             throw std::runtime_error(std::format("unported native source field view: layer={} target={}x{} base={}x{} mode={} field={}x{} flags={},{},{}",i,width,height,baseWidth,baseHeight,videoMode,value<int16_t>(layer,0x1cfa),value<int16_t>(layer,0x1cfc),layer[0x1cf3],layer[0x1cf4],layer[0x1cf5]));

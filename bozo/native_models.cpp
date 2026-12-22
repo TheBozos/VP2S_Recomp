@@ -520,6 +520,8 @@ std::vector<NativeShadowDraw> nativeShadowPass(const NativeModelSubmission &s,fl
     draws.push_back({dark,quad});
     return draws;
 }
+namespace {std::atomic<bool> poseTracking{false};}
+void setNativePoseTracking(bool on){poseTracking.store(on,std::memory_order_relaxed);}
 void nativeShadowExclusions(const NativeModelSubmission &s,std::vector<NativeModelBatch> &out,size_t &used,std::vector<uint32_t> *sources){
     for(uint32_t index=0;index<s.batches.size();++index){const auto &batch=s.batches[index];
         if(!(batch.material.colourMask&8u) || batch.vertices.empty())continue;   // leaves the frame's alpha alone
@@ -1420,6 +1422,7 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
             if(!embossUv.empty()){const std::array<float,2> uv{mix(embossUv[a][0],embossUv[b][0]),mix(embossUv[a][1],embossUv[b][1])};embossUv.push_back(uv);}
             return vertices.size()-1;};
         const auto emit=[&](size_t k){batch.vertices.push_back(vertices[k]);if(secondPass || projector || embossRoutine)emitted.push_back(uint32_t(k));};
+        const bool posed=palette && poseTracking.load(std::memory_order_relaxed);   // drawn between its poses
         batch.vertices.reserve(m.vertices.size()*3);
         if(material[6]&6){
             // The GS's LINE STRIP (each vertex continues the line) or LINE (pairs), one pixel wide.
@@ -1447,10 +1450,10 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
                 polygon.swap(cut);
                 if(polygon.size()<3){++guarded;continue;}
                 if(cull && facesAway(polygon[0],polygon[1],polygon[2])){++culled;continue;}
-                for(size_t j=1;j+1<polygon.size();++j){emit(polygon[0]);emit(polygon[j]);emit(polygon[j+1]);}
+                for(size_t j=1;j+1<polygon.size();++j){emit(polygon[0]);emit(polygon[j]);emit(polygon[j+1]);if(posed)batch.triangles.push_back(0);}
                 continue;}
             if(cull && facesAway(a,o1,o2)){++culled;continue;}
-            emit(a);emit(o1);emit(o2);}first+=length;}
+            emit(a);emit(o1);emit(o2);if(posed)batch.triangles.push_back(uint32_t(c)+1);}first+=length;}
         if(traceModels && batch.vertices.empty())
             std::fprintf(stderr,"[vp2s:model-empty] object=%x mesh=%u/%x vertices=%zu guarded=%u culled=%u textured=%u blend=%u/%u%u%u%u class=%x\n",
                 object,i,mesh,m.vertices.size(),guarded,culled,material[1],material[0],material[7],material[8],material[9],material[10],word(object));
@@ -1550,12 +1553,13 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
                     if(cull && clip[a][3]>0 && clip[b][3]>0 && clip[c][3]>0){const auto &p0=clip[a],&p1=clip[b],&p2=clip[c];
                         const float area=(p0[0]/p0[3]-p1[0]/p1[3])*(p1[1]/p1[3]-p2[1]/p2[3])-(p0[1]/p0[3]-p1[1]/p1[3])*(p1[0]/p1[3]-p2[0]/p2[3]);
                         if(!std::signbit(area*((k&1)?-1.0f:1.0f)))continue;}
-                    shell.vertices.push_back(verts[a]);shell.vertices.push_back(verts[(k&1)?c:b]);shell.vertices.push_back(verts[(k&1)?b:c]);}at+=length;}
+                    shell.vertices.push_back(verts[a]);shell.vertices.push_back(verts[(k&1)?c:b]);shell.vertices.push_back(verts[(k&1)?b:c]);
+                    if(posed)shell.triangles.push_back(uint32_t(c)+1);}at+=length;}
                 if(!shell.vertices.empty())extra.push_back({4,std::move(shell)});};
             for(const auto &state:nativeShells(shellRoutine,shellData,std::move(start)))redraw(state);}
-        if(!batch.vertices.empty()){o.batches.push_back(std::move(batch));
+        if(!batch.vertices.empty()){batch.part=i<<8;o.batches.push_back(std::move(batch));
             std::stable_sort(extra.begin(),extra.end(),[](const auto &x,const auto &y){return x.first<y.first;});   // table B runs in routine order
-            for(auto &[slot,b]:extra)o.batches.push_back(std::move(b));}
+            uint32_t pass=0;for(auto &[slot,b]:extra){b.part=i<<8|std::min(++pass,255u);o.batches.push_back(std::move(b));}}
     };
     // A model with many meshes: its meshes on the workers (the bone palette read first: the workers only read it).
     // Kept between captures (cleared, with their storage): one allocation less a mesh.

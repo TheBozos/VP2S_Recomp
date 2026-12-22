@@ -31,6 +31,11 @@ struct NativeModelBatch {
     // Widescreen: stretched to the shown width like `stretch`, its U scaled back about the middle and clamped: the
     // picture keeps its shape and its edge columns fill the sides (an event's full-screen picture panel).
     bool extend=false;
+    // Frame rates above the game's: which piece of its model this is (mesh, pass), the same in every picture whatever
+    // else is culled (~0: not known, its place in the list stands for it), and for a skinned mesh each triangle's own
+    // number in it (0: cut at the near plane), so the pose is drawn between the two game frames as the camera is.
+    uint32_t part=~0u;
+    std::vector<uint32_t> triangles;
 };
 struct NativeModelSubmission {
     uint32_t object=0,camera=0;
@@ -77,6 +82,8 @@ std::vector<NativeShadowDraw> nativeShadowPass(const NativeModelSubmission &,flo
 // Appends at out[used..], reusing the entries (and their vertex storage) a previous picture left; used grows.
 // sources: each one's batch index in s (its key for the pictures between game frames).
 void nativeShadowExclusions(const NativeModelSubmission &s,std::vector<NativeModelBatch> &out,size_t &used,std::vector<uint32_t> *sources=nullptr);
+// Frame rates above the game's: skinned batches carry their triangles' numbers (NativeModelBatch::triangles).
+void setNativePoseTracking(bool on);
 // Mesh algorithm 16's second pass (table B, set 0x00's 0x1720), from the mesh's material rows 7..22 (rows[0] is row 7):
 // when pass 2 is pass 1 with PRIM.ABE set (rows 19/20 = 13/14 but ABE; row 16 an ALPHA_1 write, .w 0 or 1), its ALPHA_1,
 // its texture slot and palette part (row 21 .z / .w, as row 15's for pass 1 at block +98 / +9c) and the TEX0 low word

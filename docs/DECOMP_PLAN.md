@@ -1001,7 +1001,8 @@ Counts replace the percentage given before (72-73%: the share of plan steps, a g
 
 | Measure | Now | Of |
 |---|---|---|
-| Routines running as lifted C++ | 13205 | 27564 |
+| Routines bound as lifted C++ (23235 different ones, 4049 byte-for-byte copies) | 27284 | 27564 |
+| Lifted routines the 181 battles and 552 maps really call | 7277 | 23235 |
 | Routines written by hand, with real names (the rest are drafts) | 25 | 27564 |
 | Heap objects moved out / left, field map 79 | 27 | about 4900 left |
 | Heap objects moved out / left, battle 0x18 | 98 | about 4000 left |
@@ -1023,13 +1024,26 @@ relift went from 10-20 minutes to 2.
 | mod003, the field | 4350 | all but 1 | 13 bench hashes, 13 traces, 62 maps |
 | mod001, the engine core | 3461 | all but the port's 14 | 13 bench hashes, 13 traces, 30 battles, 62 maps |
 | main, the program file | 1130 | all but the port's, 9 hooks, 3 by hand | the same, new game, load, save, 15 ctests |
+| 346 overlays (menus, enemies, effects, maps) | 14140 | 10033 lifted, 4049 copies, 58 are padding | 13 bench hashes, 13 traces, 181 battles, 551 of 552 maps, the same routes and ctests |
 
-13205 routines bound, of 27564 in 351 modules (an earlier total, 22656, covered 172 modules only). The port's
+27284 routines bound, of 27564 in 351 modules (an earlier total, 22656, covered 172 modules only). The 280 left are
+padding, the port's own, the allocator and asset hooks, and 3 written by hand later (`eret`). The port's
 own overrides stay (`VP2S_DECOMP_OVERRIDES=<lo>-<hi>` lists them). The lifter takes system calls, ei / di, mtc0, tail
 calls, a division's break and a branch likely that goes back; `eret` (3 routines) is left.
 
 Two lifter faults the engine core showed: a branch likely's target was not counted as a jump (its label was dropped),
 and a call's delay slot ran before `ra` was set (the port's sites there check it).
+
+The overlays share addresses, so a lifted routine runs only while its guard words are in memory. The first build
+stopped in battle 0x2f: mod112's "routine" at 0x533230 is padding, its guard word 0 was read as "always loaded", and it
+ran for mod138's routine. Padding is no longer listed, and the guard checker flags a zero word at the entry.
+
+What the sweeps do not show: they call 7277 of the 23235 lifted routines (main 325 of 913, mod001 1700 of 3445, mod003
+1692 of 4336, mod027 90 of 115, mod028 1852 of 3521, overlays 1584 of 10871, named 34 of 34). A warp stands still in its
+map and a battle is one fight, so events, menus and most enemy moves are hardly reached. The other 15958 have passed
+only the static checks (guards, sites) and the compiler. The story route and the event sweep are the way to reach them.
+
+Map 45 stops with the decomp off too (a port gap, fixed on main in 3478d60).
 
 Checks from here on: bench and traces on every change; the 30 battles that call 94.6% of the routines all 181 call
 when battle code changes; 62 maps when field code changes; all 181 battles at milestones only.

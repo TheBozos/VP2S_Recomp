@@ -29,7 +29,8 @@ def lift_file(job):
     fresh = part / f'{name}.new'
     log = io.StringIO()
     argv, sys.argv = sys.argv, ['lift', generated, '--decomp', decomp, '--list', str(listed), '--skip-ported',
-                                '--link', f'linkLifted_{name}', '-o', str(fresh)]
+                                '--link', f'linkLifted_{name}', '-o', str(fresh),
+                                *(['--overlays'] if name.startswith('overlays_') else [])]
     try:
         with contextlib.redirect_stderr(log):
             vp2_decomp_lift.main()
@@ -44,7 +45,7 @@ def lift_file(job):
     if not out.exists() or out.read_bytes() != text:
         out.write_bytes(text)
     fresh.unlink()
-    lifted = len(re.findall(rb'^VP2S_(?:RESUMABLE|RESUMABLE_GUARD_AT|ROUTINE)\(', text, re.M))
+    lifted = len(re.findall(rb'^VP2S_(?:RESUMABLE|ROUTINE)(?:_GUARD_AT)?\(', text, re.M))
     (part / f'{name}.stamp').write_text(f'{stamp} {lifted}')
     return name, log.getvalue(), lifted, False
 
@@ -54,6 +55,15 @@ def digest(paths):
     for path in paths:
         h.update(path.name.encode() + b'\0' + path.read_bytes())
     return h.hexdigest()
+
+
+_modules = {}
+
+
+def digest_module(a, name):
+    if name not in _modules:
+        _modules[name] = digest([*sorted((a.generated / name).glob('*.cpp')), *sorted((a.decomp / name).glob('*.cpp'))])
+    return _modules[name]
 
 
 def main():
@@ -69,10 +79,10 @@ def main():
                      *sorted(p for p in (REPO / 'bozo/decomp').glob('*.cpp') if not p.name.startswith('lifted')
                              and p.name not in ('moved.cpp', 'install.cpp'))])
     for path in sorted((REPO / 'bozo/decomp/modules').glob('*.txt')):
-        lines = [x for x in path.read_text().splitlines() if x.strip() and not x.startswith('#')]
-        module = digest([*sorted((a.generated / path.stem).glob('*.cpp')), *sorted((a.decomp / path.stem).glob('*.cpp'))])
+        lines = [x for x in path.read_text().splitlines() if x.strip() and not x.startswith('#') and '=' not in x]
         for i in range(0, len(lines), PER_FILE):
             name, own = f'{path.stem}_{i // PER_FILE:03d}', lines[i:i + PER_FILE]
+            module = ' '.join(digest_module(a, m) for m in sorted({x.split()[0] for x in own}))
             names.append(name)
             stamp = hashlib.sha256('\n'.join([common, module, *own]).encode()).hexdigest()
             old = part / f'{name}.stamp'

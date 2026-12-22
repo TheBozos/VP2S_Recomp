@@ -2,8 +2,8 @@
 install.cpp tells by the guard, the instruction word at the routine's address in its module. The overlays take the
 same addresses at different times, so a guard must be found at its place (the entry, or +guardAt:
 VP2S_RESUMABLE_GUARD_AT) in exactly one module image: otherwise another module's code could pass for it. The one
-exception: modules with the routine byte for byte (battle effect overlays: mod037 / mod039 5153e0), for which one lifted
-routine is right; --generated gives the routines' ends to tell those.
+exception: modules with the routine byte for byte and end for end (battle effect overlays: mod037 / mod039 5153e0), for
+which one lifted routine is right; --generated gives the routines' ends to tell those.
 
     vp2_decomp_guards.py <images dir> <decomp dir> [--generated <generated dir>]
 """
@@ -53,8 +53,12 @@ def main():
             second.setdefault(int(m[1], 16), []).append((int(m[2], 16), int(m[3], 16)))
     bad = 0
     for a, symbol, guard, at in routines:
-        if not guard:
+        if symbol.split('::')[0] == 'main' or not guard and not at and symbol.split('::')[0] not in mods:
             continue   # the main image: always resident
+        if not guard and not at and a not in second:
+            bad += 1
+            print(f'0x{a:06x} {symbol}: a guard of 0 at the entry reads as unguarded')
+            continue
         # Resident when the word at a + at is the guard: of the modules with code at a, exactly one may have it.
         owners = [m for m in mods if word(m, a + at) == guard and word(m, a) is not None]
         mine = symbol.split('::')[0]
@@ -63,9 +67,13 @@ def main():
             owners = [m for m in owners if all(word(m, a + o) == w for o, w in pairs)]
         if len(owners) > 1 and generated and mine in owners:
             sys.path.insert(0, str(Path(__file__).parent))
-            from vp2_decomp_skeleton import body_lines
-            _, end = body_lines(generated, mine, a)
-            owners = [m for m in owners if m == mine or any(word(m, x) != word(mine, x) for x in range(a, end, 4))]
+            from vp2_decomp_skeleton import ends_in_return, function_end
+            end = function_end(generated, mine, a)
+            whole = ends_in_return([word(mine, x) for x in range(a, end, 4)])
+            # The same routine only when it ends at the same place: mod112's 533230 is the first four instructions of
+            # mod138's, and run there it went on at 533240, inside mod138's.
+            owners = [m for m in owners if m == mine or not whole and function_end(generated, m, a) != end
+                      or any(word(m, x) != word(mine, x) for x in range(a, end, 4))]
         if len(owners) != 1:
             bad += 1
             print(f'0x{a:06x} {symbol}: guard 0x{guard:08x} at +{at:x} found in {owners or "no module"}')

@@ -64,7 +64,8 @@ std::vector<std::pair<uint32_t,size_t>> g_sites;   // a resumable routine's site
 bool resident(Runtime *rt,const Routine &r){
     // A guard word of 0 is a guard too when it sits further in (guardAt): mod148 534740, a leaf whose word at +4 is 0,
     // read as unguarded ran in mod164's battles whenever the bound order put it first (the 0xbb / 0xba sweep drift).
-    if(!r.guard && !r.guardAt)return true;
+    // Nor with a second word (mod112 533230, padding whose words are 0, ran for mod138's routine in battle 0x2f).
+    if(!r.guard && !r.guardAt && !r.guard2At)return true;
     uint32_t word=0;if(const auto *p=rt->memory.hostPointer(r.address+r.guardAt,4))std::memcpy(&word,p,4);
     if(word!=r.guard)return false;
     if(!r.guard2At)return true;

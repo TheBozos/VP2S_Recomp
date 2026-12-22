@@ -57,7 +57,7 @@ overrides = decomp_overrides()
 if a.extra:
     for line in a.extra.read_text().split('\n'):
         if line.strip():
-            module, address = line.split()
+            module, address = line.split()[:2]
             overrides.setdefault(module, [])
             if int(address, 16) not in overrides[module]:
                 overrides[module].append(int(address, 16))

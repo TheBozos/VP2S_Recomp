@@ -10,6 +10,7 @@ Lines it does not know are kept and marked `SKELETON?` (a tail call, a jump thro
 """
 import argparse
 import re
+import struct
 import sys
 from pathlib import Path
 
@@ -42,6 +43,27 @@ def _module_bodies(folder):
                     end = next(j for j in range(i, len(lines)) if lines[j] == '}')
                     found[int(m[1], 16)] = (lines[i:end + 1], int(m[2], 16))
     return _bodies[folder]
+
+
+_ends = {}
+
+
+def function_end(generated, module, address):
+    """Where the module's function at the address ends; None when none starts there."""
+    key = (str(generated), module)
+    if key not in _ends:
+        found = _ends[key] = {}
+        for path in (generated / module).glob('*.cpp'):
+            for m in re.finditer(HEADER.pattern, path.read_text(errors='replace'), re.M):
+                found.setdefault(int(m[1], 16), int(m[2], 16))
+    return _ends[key].get(address)
+
+
+def ends_in_return(words):
+    """Whether the routine's last instructions are `jr ra` and its delay slot (padding aside): it never runs on past its
+    end, so it is right for a longer routine that starts with the same words too."""
+    last = max((i for i, w in enumerate(words) if w == 0x03e00008), default=None)
+    return last is not None and not any(words[last + 2:])
 
 
 def body_lines(generated, module, address):
@@ -134,15 +156,43 @@ def skeleton(lines, address, end, symbol, guard):
     return '\n'.join(text) + '\n', unknown
 
 
+_images = {}
+
+
+def _image(images, module):
+    """A module image's code and data segments, read once: [(address, words)]."""
+    key = (str(images), module)
+    if key not in _images:
+        raw = (images / f'{module}.elf').read_bytes()
+        ph = struct.unpack_from('<I', raw, 0x1c)[0]
+        parts = _images[key] = []
+        for i in range(struct.unpack_from('<H', raw, 0x2c)[0]):
+            t, off, va, _, fs, *_ = struct.unpack_from('<8I', raw, ph + i * 32)
+            if t == 1:
+                parts.append((va, struct.unpack_from(f'<{fs // 4}I', raw, off)))
+    return _images[key]
+
+
+def _modules(images):
+    key = str(images)
+    if key not in _images:
+        _images[key] = sorted(p.stem for p in images.glob('*.elf'))
+    return _images[key]
+
+
 def image_word(images, module, address):
-    import struct
-    raw = (images / f'{module}.elf').read_bytes()
-    ph = struct.unpack_from('<I', raw, 0x1c)[0]
-    for i in range(struct.unpack_from('<H', raw, 0x2c)[0]):
-        t, off, va, _, fs, *_ = struct.unpack_from('<8I', raw, ph + i * 32)
-        if t == 1 and va <= address < va + fs - 3:
-            return struct.unpack_from('<I', raw, off + address - va)[0]
+    for va, words in _image(images, module):
+        if va <= address < va + 4 * len(words) and not (address - va) % 4:
+            return words[(address - va) // 4]
     return None
+
+
+def image_words(images, module, address, end):
+    """The words of [address, end), None where the module has none."""
+    for va, words in _image(images, module):
+        if va <= address and end <= va + 4 * len(words) and not (address - va) % 4:
+            return words[(address - va) // 4:(end - va) // 4]
+    return tuple(image_word(images, module, a) for a in range(address, end, 4))
 
 
 def guard_word(images, module, address):
@@ -154,26 +204,23 @@ def guard_place(images, module, address, end):
     entry when no other module image has that word there; else the first offset in the function where this module's
     word differs from every other module that has the same entry word (overlays can share a prologue)."""
     word = guard_word(images, module, address)
-    others = [p.stem for p in images.glob('*.elf') if p.stem != module
-              and image_word(images, p.stem, address) == word]
+    others = [o for o in _modules(images) if o != module and image_word(images, o, address) == word]
     # A 0 word at the entry (a leading nop: mod028 498430) cannot be the guard: (0, 0) reads as "unguarded" (main's
     # routines), and mod028's routine ran in the camp's module there (pages79 wrote past the end of RAM).
     if not others and word:
         return 0, word
     if not word:
-        others = [p.stem for p in images.glob('*.elf') if p.stem != module]
+        others = [o for o in _modules(images) if o != module]
     # The guard checks that one word alone: it must differ from every other module image there, not only from those
     # with the same entry word (mod008 48ef80's word at +4 is mod010's too, whose entry differs: mod010's map 1 ran
     # mod008's routine).
-    every = [p.stem for p in images.glob('*.elf') if p.stem != module]
     # Overlays with the routine byte for byte (mod037 and mod039 5153e0, battle effects): one lifted routine is right
     # for each of them, so the guard need only tell that group from every other module (list the routine once).
-    same = [o for o in others
-            if all(image_word(images, o, a) == image_word(images, module, a) for a in range(address, end, 4))]
-    for offset in range(4, end - address, 4):
-        mine = image_word(images, module, address + offset)
-        if all(image_word(images, o, address + offset) != mine for o in every if o not in same):
-            return offset, mine
+    body = image_words(images, module, address, end)
+    rest = [w for o in _modules(images) if o != module and (w := image_words(images, o, address, end)) != body]
+    for k in range(1, len(body)):
+        if all(w[k] != body[k] for w in rest):
+            return 4 * k, body[k]
     raise SystemExit(f'{module} 0x{address:x}: no word tells it from {others}')
 
 
@@ -181,10 +228,10 @@ def guard_pair(images, module, address, end):
     """((offset, word), (offset2, word2)) when no single word tells the module from every other (the enemy overlays):
     two words that together do (each other module differs at one of them at least); the second is VP2S_GUARD2.
     Byte-for-byte copies (guard_place's `same`) need not be told."""
-    every = [p.stem for p in images.glob('*.elf') if p.stem != module]
-    mine = {a: image_word(images, module, a) for a in range(address, end, 4)}
-    rest = [o for o in every if any(image_word(images, o, a) != mine[a] for a in mine)]
-    differs = {a - address: {o for o in rest if image_word(images, o, a) != mine[a]} for a in mine}
+    body = image_words(images, module, address, end)
+    rest = {o: w for o in _modules(images) if o != module and (w := image_words(images, o, address, end)) != body}
+    mine = dict(zip(range(address, end, 4), body))
+    differs = {4 * k: {o for o, w in rest.items() if w[k] != body[k]} for k in range(len(body))}
     for first, told in sorted(differs.items(), key=lambda kv: -len(kv[1])):
         left = set(rest) - told
         second = next((o for o, t in differs.items() if o != first and left <= t), None)

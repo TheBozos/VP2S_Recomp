@@ -1003,6 +1003,8 @@ def main():
                    'lifted from there when a module is in it')
     p.add_argument('--list', type=Path, help='a work list (module address per line): lift them all')
     p.add_argument('--skip-ported', action='store_true', help='with --list: leave out the routines already in bozo/decomp')
+    p.add_argument('--overlays', action='store_true', help='with --list: overlay modules; a name or a port known by '
+                   'its address alone is another module\'s routine')
     p.add_argument('--link', default='linkLiftedReaders', help='with --list: the file\'s link function (install.cpp '
                    'calls it so the static library keeps the file)')
     p.add_argument('-o', type=Path, help='write here (default: stdout)')
@@ -1015,8 +1017,11 @@ def main():
     work = []
     if a.list:
         for line in a.list.read_text().splitlines():
-            if line.strip() and not line.startswith('#'):
+            if line.strip() and not line.startswith('#') and '=' not in line:   # `= module`: a copy of that one
                 module, addr = line.split()[:2]
+                if a.overlays:
+                    work.append((module, int(addr, 16), f'{module}::fn_{int(addr, 16):x}'))
+                    continue
                 if a.skip_ported and int(addr, 16) in ported:
                     continue
                 if any(w[0] == module and w[1] == int(addr, 16) for w in work):

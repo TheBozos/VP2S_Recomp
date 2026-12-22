@@ -95,7 +95,7 @@ def decomp_overrides():
     for path in DECOMP_WORK_LISTS:
         for line in path.read_text().split('\n'):
             if line.strip() and not line.startswith('#'):
-                module, address = line.split()
+                module, address = line.split()[:2]
                 if int(address, 16) not in merged.setdefault(module, []):
                     merged[module].append(int(address, 16))
     return merged

@@ -1521,13 +1521,13 @@ static void drawReady(App &app, float inner)
         gap(4);
         ui::textWrapped(app.cfg.buildPending
                             ? L("It continues where it left off.", "Elle reprend là où elle s'était arrêtée.")
-                            : L("The game is built once, from your disc. It takes 30 to 90 minutes, depending on the PC, and about 25 GB "
+                            : L("The game is built once, from your disc. It takes 30 to 90 minutes, depending on the PC, and about 20 GB "
                                   "of free space.",
                                 "Le jeu est construit une seule fois, à partir de votre disque. Cela prend de 30 à 90 minutes "
-                                "selon le PC, et environ 25 Go d'espace libre."),
+                                "selon le PC, et environ 20 Go d'espace libre."),
                         19, ui::color::ink, 0.92f);
         const double freeGb = plat::freeBytes(app.p.release) / 1073741824.0;
-        if (freeGb > 0 && freeGb < 25)
+        if (freeGb > 0 && freeGb < 20)
         {
             char buf[160];
             std::snprintf(buf, sizeof(buf), L("Only %.1f GB free on this drive.", "Seulement %.1f Go libres sur ce disque."), freeGb);

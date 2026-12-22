@@ -39,7 +39,7 @@ build tools only. Your PC builds the game from **your own USA disc image** (SLUS
 | ![VP2S Launcher building the game](docs/screenshots/launcher_build.jpg) | ![VP2S Launcher, ready to play](docs/screenshots/launcher_play.jpg) |
 | VP2S Launcher: preparing the game from your disc | Ready to play |
 
-It needs Windows 10 or 11 (64-bit), an AVX2 CPU, OpenGL 3.3 and about 25 GB free for the build. The zip's
+It needs Windows 10 or 11 (64-bit), an AVX2 CPU, OpenGL 3.3 and about 20 GB free for the build. The zip's
 `README.txt` has the details; `tools/vp2s_build.py` is the build it runs.
 
 **Linux.** Download `VP2S_Recomp-<version>-linux.tar.gz` and check it (`sha256sum`). It holds the same launcher

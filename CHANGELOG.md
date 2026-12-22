@@ -20,6 +20,10 @@ and versions follow [Semantic Versioning](https://semver.org/).
   Name plates and markers made narrower for that mode are at their full width too.
 - Widescreen's world map wrote the names of places near a side away from them, at the edge of the picture.
 
+### Changed
+- The build takes 6.5 GB less (#25): about 14 GB when it is done, the disc image included. It no longer copies the
+  disc's two data files out of the image, nor keeps the models twice. The next build over an older one frees them too.
+
 ## [0.1.8] - 2026-12-22
 
 ### Fixed

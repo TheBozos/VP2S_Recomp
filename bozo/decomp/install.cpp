@@ -497,7 +497,12 @@ void install(Runtime &rt){
     if((g_mode!=Mode::on || VP2S_ENV("VP2S_DECOMP_PROBES")) && !g_record)std::atexit(summary);
     // Records move out of guest RAM only with every routine on (an original reads the guest bytes).
     g_runtime=&rt;
-    moved::install(rt,g_mode==Mode::on && std::none_of(g_bound.begin(),g_bound.end(),[](const Bound &b){return b.skip;}));
+#ifdef VP2S_DECOMP_WIDE
+    const bool allRun=true;   // a skipped routine's recompiled original sees the moved records too (guest_access.h)
+#else
+    const bool allRun=std::none_of(g_bound.begin(),g_bound.end(),[](const Bound &b){return b.skip;});
+#endif
+    moved::install(rt,g_mode==Mode::on && allRun);
     std::fprintf(stderr,"[vp2s:decomp] %zu routines bound (%s)\n",g_bound.size(),g_mode==Mode::on?"on":g_mode==Mode::off?"off":"check");
 }
 

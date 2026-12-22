@@ -978,6 +978,41 @@ Left out (9), all of them scenes, or blocks a native reads whole at the guest ho
   clears their layer busy flags (+40dc ..) at the guest home, so mod001 221030's wait never ends (b18 hung), and
   NativeModels::capture reads them whole. Scenes move with the renderer (step 10).
 
+### Every routine sees the moved records (2026-12-22)
+
+Until now a record could move only once every routine reading it was lifted, since recompiled code read the old home.
+Finding those readers (watches, poison ids, bisects) was most of the work of steps 6-8. With the CMake option
+`VP2S_DECOMP_WIDE`, `bozo/decomp/guest_access.h` is forced in before each generated file: its `bozo::load` / `store` /
+`load128` / `lwl` .. ask the moved records first, as the lifted code does. No reader has to be lifted for a move.
+
+- Calls: a guest call with a record's address no longer puts the records back in RAM, except for one of the port's own
+  native replacements, which read RAM directly (`GuestCallScope`).
+- Letting go: every game write is in the native copy now, also the allocator's and an overlay loaded over the home, so
+  the copy is always written back (all but the bytes the port wrote there itself). The first run dropped it when a
+  battle loaded over the field manager (record 6): 0xf0 poison bytes left in RAM in the three battle scenes.
+- Proof: with `VP2S_DECOMP_ONLY=no_such_routine` (every lifted routine off, the records still moved) the 13 bench
+  hashes match.
+- Speed (best of 3, alone): 500 battle frames 8.7 s -> 3.9 s, 500 field frames 3.7 s -> 2.8 s.
+- Not covered: the port's natives that read guest RAM directly. The scene objects still wait for the renderer (step 10).
+
+### Where it stands, counted (2026-12-22)
+
+Counts replace the percentage given before (72-73%: the share of plan steps, a guess).
+
+| Measure | Now | Of |
+|---|---|---|
+| Routines running as lifted C++ | 3463 | 22656 |
+| Routines written by hand, with real names (the rest are drafts) | 25 | 22656 |
+| Heap objects moved out / left, field map 79 | 27 | about 4900 left |
+| Heap objects moved out / left, battle 0x18 | 98 | about 4000 left |
+
+The objects left are mostly render nodes, textures and models; the count takes any chunk that starts with a class-like
+word, so it runs a little high.
+
+Trial of the lifter on whole modules (what it writes, not compiled or run): mod027 68 of 68, mod003 1041 of 1041,
+mod028 464 of 464, mod001 861 of 877, main 826 of 1068 (its system calls, tail jumps and library pieces need hand
+work or a native replacement).
+
 ### Smaller traces (2026-12-21)
 
 A trace record held the whole register file (720 bytes); a scene writes 3-20 million, so a trace was 5-14 GB, two per

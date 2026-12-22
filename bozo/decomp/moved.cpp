@@ -42,6 +42,12 @@ constexpr const char *kNames[]={"story","block 4","battle record","general recor
                                "party actor +34 +87c","party actor +34 +880","party actor +38 +87c","party actor +38 +880","party actor +3c +87c","party actor +3c +880","party actor +40 +87c","party actor +40 +880","enemy actor +44","enemy actor +48","enemy actor +4c","enemy actor +50","enemy actor +54","enemy actor +58","enemy actor +5c","enemy actor +60","enemy actor +64","enemy actor +68","enemy actor +6c","enemy actor +70","enemy actor +74","enemy actor +78","enemy actor +7c","enemy actor +80",
                                "victory +ffc","victory +1000","victory +ffc list","victory +1000 list","victory +ffc child 0","victory +ffc child 1","victory +ffc child 2","victory +ffc child 3","victory +ffc child 4","victory +ffc child 5","victory +1000 child 0","victory +1000 child 1","victory +1000 child 2","victory +1000 child 3","victory +1000 child 4","victory +1000 child 5",
                                "battle +94 +4","battle +9c +8","battle +9c +f0","battle +9c +f4","battle +a0 +8","battle +a0 +1b4","battle +a0 +1b8","battle +a0 +204","battle +a0 +208","battle +a0 +254","battle +a0 +258","battle +a0 +2a4","battle +a0 +2a8","battle +a0 +2f4","battle +a0 +2f8","battle +a0 +344","battle +a0 +348","battle +ec +8","battle +f0 +190","battle +f8 +4","battle +f8 +350","battle +114 +4","battle +114 +8","battle +7c +8 +44","battle +94 +4 +4","battle +94 +10 +4","battle +94 +10 +8","battle +94 +10 +2e0","battle +94 +10 +300","battle +ec +8 +8","battle +f0 +8 +5b8","battle +7c +8 +40 +4","battle +7c +8 +40 +8e0","battle +7c +10 +8 +ec","battle +7c +10 +8 +f0","battle +94 +10 +4 +e4","battle +94 +10 +8 +8","battle +f8 +4 +480 +48","battle +f8 +4 +480 +a34","battle +f8 +4 +480 +c40","battle +f8 +4 +480 +c70","battle +f8 +4 +480 +cd0","battle +f8 +4 +484 +48","battle +f8 +4 +484 +a34","battle +f8 +4 +484 +c44"};
+// The recompiled code sees the moved records too (guest_access.h): every game write reaches the native copy.
+#ifdef VP2S_DECOMP_WIDE
+constexpr bool kWide=true;
+#else
+constexpr bool kWide=false;
+#endif
 constexpr unsigned kMax=sizeof(kNames)/sizeof(kNames[0]);
 static_assert(kMax<=kCap,"moved.h kCap");
 const bool g_named=[]{for(unsigned i=0;i<kMax;++i)g_records[i].name=kNames[i];return true;}();
@@ -324,7 +330,11 @@ bool gone(Runtime *rt,unsigned i,bool moved){
     // Not after a guest call (!moved, takeBack): then the RAM copy is the live one (the call wrote it; the camp step
     // sets the menu's +172 inside a scope that also clears its pointer), and writing the native bytes back lost those
     // writes.
-    if(same && moved && untouched(rt,i))
+    // Wide: whoever took the home over (the allocator, a new object's owner, the copy that loads another overlay there)
+    // wrote the native copy: always written back, but for what the port itself wrote in RAM (no longer poison).
+    if(kWide && moved){
+        if(uint8_t *g=host(rt,r.home,r.size))for(uint32_t k=0;k<r.size;++k)if(g[k]==poisonOf(i))g[k]=r.bytes[k];
+    }else if(same && moved && untouched(rt,i))
         if(uint8_t *guest=host(rt,r.home,r.size))std::memcpy(guest,r.bytes,r.size);
     r.home=0;++g_letGo;refresh();return true;
 }
@@ -429,7 +439,9 @@ GuestCallScope::GuestCallScope(Runtime *r):rt(r),active(g_any){
 GuestCallScope::GuestCallScope(Runtime *r,const R5900Context *ctx,uint32_t target)
     // A decompiled callee needs no scope: it reads the native copy, and its own guest calls open theirs (the roster
     // builder 2f8770, entered with the roster in a0, kept every record un-moved for half the New Game frames).
-    :rt(r),active(g_any && argumentsPoint(ctx) && !nativeLibrary(target,ctx) && !runsDecompiled(r,target)){
+    // Nor does a recompiled one when it sees the records too (kWide): only the port's native replacements do then.
+    :rt(r),active(g_any && argumentsPoint(ctx) && !nativeLibrary(target,ctx) && !runsDecompiled(r,target)
+        && (!kWide || (r->functions.override(target) && !isDecompiled(target)))){
     if(!active)return;
     if(!memoryLibrary(target) && !isDecompiled(target))++g_calls[target];
     static const bool trace=VP2S_ENV("VP2S_DECOMP_MOVED_TRACE")!=nullptr;
@@ -518,7 +530,10 @@ void overwritten(Runtime *rt,uint32_t address,uint32_t n){
     for(unsigned i=0;i<kMax;++i){
         Record &r=g_records[i];
         if((kBound[i].guardAt || kHeap[i].anchorAt) && r.home && a<r.home+r.size && a+n>r.home){
-            traceHeap(rt,"overwritten",i,r.home);r.home=0;++g_letGo;refresh();}
+            traceHeap(rt,"overwritten",i,r.home);
+            // Wide: the rest of the chunk may be other objects' by now, their bytes in the native copy.
+            if(kWide)if(uint8_t *g=host(rt,r.home,r.size))for(uint32_t k=0;k<r.size;++k)if(g[k]==poisonOf(i))g[k]=r.bytes[k];
+            r.home=0;++g_letGo;refresh();}
     }
 }
 

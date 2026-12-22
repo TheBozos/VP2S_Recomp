@@ -1321,6 +1321,12 @@ if(VP2S_BOZO_CODE)
   # Their files replace the shared ones; their headers (and vp2_bozo_images.h) come first.
   set(VP2S_DECOMP_GENERATED "" CACHE PATH "Optional folder of modules regenerated with decomp overrides (tools/vp2_decomp_generate.py)")
   if(VP2S_DECOMP_GENERATED)
+    # Whole modules lifted into that folder (tools/vp2_decomp_modules.py): built from there, not committed.
+    file(GLOB _decomp_lifted CONFIGURE_DEPENDS "${VP2S_DECOMP_GENERATED}/lifted/*.cpp")
+    if(_decomp_lifted)
+      target_sources(vp2s_bozo_kernel PRIVATE ${_decomp_lifted})
+      set_property(SOURCE decomp/install.cpp APPEND PROPERTY COMPILE_DEFINITIONS VP2S_DECOMP_MODULES)
+    endif()
     # The generator's list of the modules it regenerated: a new one reconfigures (its files replace the shared ones).
     if(EXISTS "${VP2S_DECOMP_GENERATED}/modules.txt")
       set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${VP2S_DECOMP_GENERATED}/modules.txt")

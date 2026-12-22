@@ -26,15 +26,29 @@ CALL_REGISTER = re.compile(r'^(\s*)\{ const uint32_t target = (BZ_W\(\d+\)); BZ_
                            r'bozo_call_indirect\(rdram, ctx, rt, target\); if \(BOZO_UNLIKELY\(ctx->pc != 0x([0-9a-f]+)u \|\| ctx->leaving\)\) return; \}(.*)$')
 
 
+_bodies = {}
+
+
+def _module_bodies(folder):
+    """Every function of a generated module, by address: its lines and its end. Read once (a whole module's lift asked
+    for each function by reading the module's files again)."""
+    if folder not in _bodies:
+        found = _bodies[folder] = {}
+        for path in sorted(folder.glob('*.cpp')):
+            lines = path.read_text(errors='replace').split('\n')
+            for i, line in enumerate(lines):
+                m = HEADER.match(line)
+                if m and int(m[1], 16) not in found:
+                    end = next(j for j in range(i, len(lines)) if lines[j] == '}')
+                    found[int(m[1], 16)] = (lines[i:end + 1], int(m[2], 16))
+    return _bodies[folder]
+
+
 def body_lines(generated, module, address):
-    for path in sorted((generated / module).glob('*.cpp')):
-        lines = path.read_text(errors='replace').split('\n')
-        for i, line in enumerate(lines):
-            m = HEADER.match(line)
-            if m and int(m[1], 16) == address:
-                end = next(j for j in range(i, len(lines)) if lines[j] == '}')
-                return lines[i:end + 1], int(m[2], 16)
-    sys.exit(f'{module}: no function at 0x{address:x}')
+    body = _module_bodies(generated / module).get(address)
+    if body is None:
+        sys.exit(f'{module}: no function at 0x{address:x}')
+    return list(body[0]), body[1]
 
 
 def skeleton(lines, address, end, symbol, guard):

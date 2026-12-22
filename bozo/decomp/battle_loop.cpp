@@ -307,7 +307,7 @@ counted:
 // s0 holds the battle across the calls; its 0x20-byte frame keeps ra (+10) and s0 (+0).
 namespace {
 constexpr vp2s::decomp::Site kRunSites[]={
-    {0x36d424,0x36cac0,true},   // the setup
+    {0x36d424,0x36cac0},   // the setup
     {0x36d42c,0x36c720},        // Battle::frameLoop (through the call table in the regenerated module)
     {0x36d434,0x430ad0},        // the battle's end
 };
@@ -328,7 +328,7 @@ VP2S_RESUMABLE(0x36d410,"Battle::run",0x27bdffe0u,kRunSites)
     call.store<uint64_t>(W(29)+0x10,R(31));
     call.save128(W(29),16);
     R(16)=R(4);
-    if(call.direct(0x36cac0,0x36d424))return;
+    if(call.guest(0x36cac0,0x36d424))return;
 setUp:
     R(4)=R(16);
     if(call.guest(0x36c720,0x36d42c))return;

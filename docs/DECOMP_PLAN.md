@@ -1001,7 +1001,7 @@ Counts replace the percentage given before (72-73%: the share of plan steps, a g
 
 | Measure | Now | Of |
 |---|---|---|
-| Routines running as lifted C++ | 3463 | 22656 |
+| Routines running as lifted C++ | 6140 | 22656 |
 | Routines written by hand, with real names (the rest are drafts) | 25 | 22656 |
 | Heap objects moved out / left, field map 79 | 27 | about 4900 left |
 | Heap objects moved out / left, battle 0x18 | 98 | about 4000 left |
@@ -1009,9 +1009,20 @@ Counts replace the percentage given before (72-73%: the share of plan steps, a g
 The objects left are mostly render nodes, textures and models; the count takes any chunk that starts with a class-like
 word, so it runs a little high.
 
-Trial of the lifter on whole modules (what it writes, not compiled or run): mod027 68 of 68, mod003 1041 of 1041,
-mod028 464 of 464, mod001 861 of 877, main 826 of 1068 (its system calls, tail jumps and library pieces need hand
-work or a native replacement).
+### Whole modules (2026-12-22)
+
+`tools/vp2_decomp_modules.py` lifts every routine listed in `bozo/decomp/modules/<module>.txt` (what the step lists
+leave) into `<VP2S_DECOMP_GENERATED>/lifted/`, 120 a file. These drafts are built, not committed: the lists are the
+source, and a routine enters the repository when it is written by hand. The lifter reads each module once now: a full
+relift went from 10-20 minutes to 2.
+
+| Module | Routines | Lifted running | Checks |
+|---|---|---|---|
+| mod027, the battle core | 119 | all | 13 bench hashes, 13 traces |
+| mod028, the battle | 3526 | all | 13 bench hashes, 13 traces, 181 battles |
+
+With both: 6140 routines bound. A trial on the others: mod003 1041 of 1041 lift, mod001 861 of 877, main 826 of 1068
+(its system calls, tail jumps and library pieces need hand work or a native replacement).
 
 ### Smaller traces (2026-12-21)
 

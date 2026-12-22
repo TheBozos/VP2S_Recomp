@@ -36,6 +36,11 @@ void linkLiftedEvents();
 void linkLiftedField();
 void linkLiftedBattleCore();
 void linkLiftedBattleEnemies();
+#ifdef VP2S_DECOMP_MODULES
+void linkLiftedModules();   // <VP2S_DECOMP_GENERATED>/lifted/links.cpp (tools/vp2_decomp_modules.py)
+#else
+void linkLiftedModules(){}
+#endif
 
 namespace {
 Routine *g_routines=nullptr;
@@ -430,7 +435,7 @@ bool isDecompiled(uint32_t address){
 }
 
 void install(Runtime &rt){
-    linkFrameRoutines();linkGameDataRoutines();linkBattleRoutines();linkFieldRoutines();linkStoryRoutines();linkBattleBlockRoutines();linkLeaderRoutines();linkGeneralRoutines();linkLiftedReaders();linkLiftedStory();linkLiftedMoved();linkLiftedEvents();linkLiftedField();linkLiftedBattleCore();linkLiftedBattleEnemies();linkCensusProbes();
+    linkFrameRoutines();linkGameDataRoutines();linkBattleRoutines();linkFieldRoutines();linkStoryRoutines();linkBattleBlockRoutines();linkLeaderRoutines();linkGeneralRoutines();linkLiftedReaders();linkLiftedStory();linkLiftedMoved();linkLiftedEvents();linkLiftedField();linkLiftedBattleCore();linkLiftedBattleEnemies();linkLiftedModules();linkCensusProbes();
     if(!g_bound.empty())return;   // once
     if(const char *env=VP2S_ENV("VP2S_DECOMP")){const std::string v=env;
         g_mode=v=="off" || v=="0"?Mode::off:v=="check"?Mode::check:Mode::on;}

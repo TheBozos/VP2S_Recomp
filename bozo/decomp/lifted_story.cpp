@@ -67,7 +67,7 @@ constexpr vp2s::decomp::Site kSites_3a62e0[]={
     {0x3a74a8,0},
     {0x3a7804,0x100ab0},
     {0x3a7814,0x430710},
-    {0x3a78ec,0x38dd40,true},
+    {0x3a78ec,0x38dd40},
     {0x3a792c,0},
     {0x3a7954,0},
     {0x3a797c,0x505a10},
@@ -1563,7 +1563,7 @@ L_3a6494:;
                         sw(u32(sp) + 0xc8, u32(v0));
                         v0 = 0xff0000;
                         a2 = 0xffee6b;
-                        if(call.direct(0x38dd40,0x3a78ec))return;
+                        if(call.guest(0x38dd40,0x3a78ec))return;
                     L_3a78ec:;
                         if(v0 != 0){
                             a0 = lbu(u32(s5) + 0x11a);
@@ -2099,7 +2099,6 @@ L_3a8128:;
     call.load128(u32(sp) + 0x20, 17);
     call.load128(u32(sp) + 0x10, 16);
     sp = sx32(u32(sp) + 0xe0);
-    return;
     return;
 }
 
@@ -4741,7 +4740,7 @@ namespace {
 constexpr vp2s::decomp::Site kSites_3bf5d0[]={
     {0x3bf618,0x506240},
     {0x3bf624,0x100ab0},
-    {0x3bf638,0x4ecb30,true},
+    {0x3bf638,0x4ecb30},
     {0x3bf65c,0},
     {0x3bf6f0,0},
     {0x3bf7e8,0},
@@ -4752,13 +4751,13 @@ constexpr vp2s::decomp::Site kSites_3bf5d0[]={
     {0x3bf9dc,0},
     {0x3bf9f0,0x382a30},
     {0x3bf9fc,0x100ab0},
-    {0x3bfa10,0x3d8150,true},
+    {0x3bfa10,0x3d8150},
     {0x3bfa34,0},
     {0x3bfa44,0x100ab0},
-    {0x3bfa58,0x3d50d0,true},
+    {0x3bfa58,0x3d50d0},
     {0x3bfa7c,0},
     {0x3bfa8c,0x100ab0},
-    {0x3bfaa0,0x3929a0,true},
+    {0x3bfaa0,0x3929a0},
     {0x3bfac4,0},
     {0x3bfad4,0x100ab0},
     {0x3bfae4,0x3ad830},
@@ -4867,7 +4866,7 @@ L_3bf624:;
     s3 = v0;
     a0 = s3;
     if(s3 != 0){
-        if(call.direct(0x4ecb30,0x3bf638))return;
+        if(call.guest(0x4ecb30,0x3bf638))return;
     L_3bf638:;
         s3 = v0;
     }
@@ -5134,7 +5133,7 @@ L_3bf9fc:;
     s0 = v0;
     a0 = s0;
     if(s0 != 0){
-        if(call.direct(0x3d8150,0x3bfa10))return;
+        if(call.guest(0x3d8150,0x3bfa10))return;
     L_3bfa10:;
         s0 = v0;
     }
@@ -5154,7 +5153,7 @@ L_3bfa44:;
     s0 = v0;
     a0 = s0;
     if(s0 != 0){
-        if(call.direct(0x3d50d0,0x3bfa58))return;
+        if(call.guest(0x3d50d0,0x3bfa58))return;
     L_3bfa58:;
         s0 = v0;
     }
@@ -5174,7 +5173,7 @@ L_3bfa8c:;
     s0 = v0;
     a0 = s0;
     if(s0 != 0){
-        if(call.direct(0x3929a0,0x3bfaa0))return;
+        if(call.guest(0x3929a0,0x3bfaa0))return;
     L_3bfaa0:;
         s0 = v0;
     }
@@ -5865,7 +5864,7 @@ constexpr vp2s::decomp::Site kSites_4f6c30[]={
     {0x4f7264,0x145100},
     {0x4f7278,0x4303e0},
     {0x4f7284,0x3cd8d0},
-    {0x4f7290,0x4f68b0,true},
+    {0x4f7290,0x4f68b0},
 };
 }
 // mod028::fn_4f6c30 (mod028 4f6c30): lifted by tools/vp2_decomp_lift.py
@@ -6346,7 +6345,7 @@ L_4f7278:;
 L_4f7284:;
     fu[12] = 0;
     a0 = s5;
-    if(call.direct(0x4f68b0,0x4f7290))return;
+    if(call.guest(0x4f68b0,0x4f7290))return;
 L_4f7290:;
     v0 = s5;
     ra = ld(u32(sp) + 0x90);

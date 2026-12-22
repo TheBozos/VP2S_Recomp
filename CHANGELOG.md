@@ -5,6 +5,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.1.9] - 2026-12-22
+
 ### Fixed
 - A stop when a map loads while the screen is still fading out (seen on map 320). The game changes its picture size
   during the fade, and the port only knew fades that keep one size.

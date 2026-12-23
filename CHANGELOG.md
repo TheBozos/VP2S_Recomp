@@ -5,6 +5,14 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- The end of a battle had no black wipe from right to left: the scene cut to a white picture instead (#27). The wipe was
+  drawn behind the scene. The screen now also stays black until the field's own wipe, as on the console, which turns its
+  video output off there.
+- The sound skipped and stuttered for a second or two around long frames, such as a map load (#26). After each one the
+  sound recovered only in part, so the next one ran it dry, and what it did recover came in one jump, which the music
+  could not follow. It now recovers fully, a little each frame (BozoEngine 0.7.98).
+
 ## [0.1.10] - 2026-12-22
 
 ### Fixed

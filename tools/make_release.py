@@ -894,7 +894,7 @@ class Release:
             '1. `%s.zip` below. Check its SHA-256 before running anything:' % self.name,
             '   `Get-FileHash .\\%s.zip` (PowerShell) must print' % self.name, '',
             '   ```', '   %s' % self.zip_sha256.upper(), '   ```', '',
-            'Requires Windows 10 or 11 (64-bit), an AVX2 capable CPU, OpenGL 3.3, and about 25 GB free for the build.',
+            'Requires Windows 10 or 11 (64-bit), an AVX2 capable CPU, OpenGL 3.3, and about 20 GB free for the build.',
             '',
             '2. Unzip anywhere except Program Files (a short path such as `D:\\Games` is best) and double-click '
             '**VP2S Launcher.exe**. It is not signed: on *Windows protected your PC*, click **More info**, then '
@@ -1360,7 +1360,7 @@ by The Bozos (boubou666 & Arzaroth)
 What this is
   A native PC version of Valkyrie Profile 2: Silmeria (PS2), built on your own PC from YOUR OWN disc.
   Nothing of the game is in this download: no game files, no code taken from the game.
-  Requires a 64-bit Linux with X11 or Wayland, OpenGL 3.3, an AVX2 capable CPU, and about 25 GB free for the build.
+  Requires a 64-bit Linux with X11 or Wayland, OpenGL 3.3, an AVX2 capable CPU, and about 20 GB free for the build.
   You need a disc image of the USA release (SLUS-21452): a .iso, or a .bin with its .cue.
 
 Before you start: check the download
@@ -1447,7 +1447,7 @@ Before you start: check the download
   The hash printed must be the same as on the release page (and in {name}.zip.sha256).
 
 Install
-  1. Unzip the whole zip anywhere you like except "Program Files", with about 25 GB free, for example into
+  1. Unzip the whole zip anywhere you like except "Program Files", with about 20 GB free, for example into
      D:\\Games: that makes D:\\Games\\VP2S_Recomp. Keep its folders together: VP2S Launcher.exe, source\\ and kit\\.
   2. Double-click "VP2S Launcher.exe". It is not signed, so Windows may show "Windows protected your PC":
      click "More info", then "Run anyway".

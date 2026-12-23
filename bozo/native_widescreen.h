@@ -28,5 +28,12 @@ void noteOffscreenCamera(uint32_t camera);
 bool wideCamera(uint32_t camera);
 // The game's own 16:9 answer zooms the field camera out (mod003 379838: +228 = 0.8148 x zoom); with the real
 // widescreen the view keeps its 4:3 height instead.
+// The cameras' shape (+238, y scale over x scale). The game has two for a frame of w x h: 15/14 * 4/3 * h/w for a 4:3
+// screen, and the same with 16/9 for its 16:9 answer: everything 4/3 taller, for a television that stretches the picture
+// 4/3 sideways. Widescreen here shows more at the sides instead, so its cameras take the 4:3 shape (issue #25: with the
+// other one characters were a third too tall). The game writes the shape when a map or battle starts, so a change of
+// screen size in a running game is put right here too. Once a frame, before the game's own update.
+void noteShapeCamera(uint32_t camera);
+void updateCameraShapes(Runtime *rt,uint64_t frame);
 bool nativeWidescreenInstruction(R5900Context *,Runtime *,uint32_t pc);
 }

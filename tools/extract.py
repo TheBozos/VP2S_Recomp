@@ -249,6 +249,9 @@ def main():
     with open(args.iso, "rb") as f:
         files = iso_root_files(f)
         for name, lba, size in files:
+            # The game's two data files (4.4 GB) stay on the disc in a player build: every tool reads them from the image.
+            if vp2_asset_store.packed_mode() and size > 64 << 20:
+                continue
             f.seek(lba * SECTOR)
             with open(os.path.join(out, "iso", name), "wb") as o:
                 o.write(f.read(size))

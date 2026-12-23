@@ -1215,8 +1215,22 @@ CHEAT_SITES={
     'mod022':((0x496314,0x2861000d),(0x496320,0x2403000c)),
     'mod024':((0x49e094,0x92030002),(0x4a0158,0x92230002),(0x4a0bc8,0x8063135f),(0x4a1420,0x92440002),(0x49a6ac,0x0002143f),(0x49a934,0x826205e8)),
 }
+# The game's reads of its 16:9 answer that shape a picture for a television to stretch (camera shapes, narrower plates,
+# markers and pictures): bozo/native_widescreen.cpp kShapeSites answers 4:3 there in Widescreen (issue #25). Each site is
+# the dsrl32 that leaves the answer's bit.
+SCREEN_SITES={
+    'mod002':((0x360f90,0x00031ffe),(0x361094,0x000427fe),(0x361198,0x00031ffe),(0x36ec94,0x000427fe),(0x373a34,0x000217fe),
+              (0x3742f0,0x000427fe),),
+    'mod003':((0x37ab10,0x00031ffe),(0x37b210,0x000217fe),(0x37bc30,0x000427fe),(0x42e860,0x000217fe),(0x448cfc,0x000217fe),
+              (0x45cbd8,0x000217fe),(0x465600,0x000217fe),(0x465d6c,0x000217fe),(0x4660cc,0x00031ffe),(0x4666b0,0x000217fe),),
+    'mod010':((0x4918f4,0x000217fe),(0x492428,0x00031ffe),(0x492620,0x3c0243a0)),   # the last: where a name is written
+    'mod023':((0x4a368c,0x000217fe),),
+    # How far to the sides the battle draws its marker, arrow and damage numbers (kSideSites).
+    'mod028':((0x387390,0x3c03439e),(0x3873a4,0x3c03c39e),(0x3873e8,0x3c03438a),(0x387408,0x3c03c38a),(0x384cb0,0x3c044390),
+              (0x384ce4,0x3c04c390),(0x501a7c,0x3c03c39e),(0x501a90,0x3c03439e),(0x501cb0,0x3c02c39e),(0x501cc4,0x3c02439e)),
+}
 def cheat_native_sites(name,data):
-    sites=CHEAT_SITES.get(name,())
+    sites=CHEAT_SITES.get(name,())+SCREEN_SITES.get(name,())
     if not sites:return ''
     _,segments,_=elf_parts(data)
     for pc,want in sites:

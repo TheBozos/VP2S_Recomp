@@ -47542,7 +47542,7 @@ VP2S_RESUMABLE(0x42e070,"mod003::fn_42e070",0x27bdffa0u,kSites_42e070)
     L_42e858:;
         v0 = lbu(u32(s1) + 3);
         v0 = v0 << 59;
-        v0 = v0 >> 63;
+        if (!call.native(0x42e860)) { v0 = v0 >> 63; }
         if(v0 != 0){
             a1 = lw(u32(s0) + 0x1c);
             at = 0x160000;
@@ -159062,10 +159062,10 @@ VP2S_RESUMABLE(0x386b10,"mod028::fn_386b10",0x27bdffb0u,kSites_386b10)
             bozo::fcompare(ctx, bozo::ps2f::lt(fu[1], fu[0]));
             fu[13] = bozo::fsub(ctx, fu[3], fu[2]);
             if(bozo::fcond(ctx)) goto L_387510;
-            v1 = 0x439e0000;
+            if (!call.native(0x387390)) { v1 = 0x439e0000; }
             fu[0] = u32(v1);
             bozo::fcompare(ctx, bozo::ps2f::le(fu[12], fu[0]));
-            v1 = 0xffffffffc39e0000ull;
+            if (!call.native(0x3873a4)) { v1 = 0xffffffffc39e0000ull; }
             if(!bozo::fcond(ctx)) goto L_387510;
             fu[0] = u32(v1);
             bozo::fcompare(ctx, bozo::ps2f::lt(fu[12], fu[0]));
@@ -159078,13 +159078,13 @@ VP2S_RESUMABLE(0x386b10,"mod028::fn_386b10",0x27bdffb0u,kSites_386b10)
             fu[0] = u32(v1);
             bozo::fcompare(ctx, bozo::ps2f::lt(fu[13], fu[0]));
             if(bozo::fcond(ctx)) goto L_387510;
-            v1 = 0x438a0000;
+            if (!call.native(0x3873e8)) { v1 = 0x438a0000; }
             fu[0] = u32(v1);
             bozo::fcompare(ctx, bozo::ps2f::le(fu[12], fu[0]));
             if(!(bozo::fcond(ctx))){
                 fu[12] = fu[0];
             }else{
-                v1 = 0xffffffffc38a0000ull;
+                if (!call.native(0x387408)) { v1 = 0xffffffffc38a0000ull; }
                 fu[0] = u32(v1);
                 bozo::fcompare(ctx, bozo::ps2f::lt(fu[12], fu[0]));
                 if(!bozo::fcond(ctx)) goto L_387428;
@@ -174841,7 +174841,7 @@ L_384ad0:;
         v1 = sx32(u32(v1) << 2);
         a1 = 0x45000000;
         v1 = sx32(u32(v1) + u32(s5));
-        a0 = 0x43900000;
+        if (!call.native(0x384cb0)) { a0 = 0x43900000; }
         fu[2] = u32(a1);
         sw(u32(v1) + 0x110, fu[0]);
         fu[1] = lwu(u32(sp) + 0xc4);
@@ -174853,7 +174853,7 @@ L_384ad0:;
         bozo::fcompare(ctx, bozo::ps2f::le(fu[3], fu[0]));
         fu[1] = bozo::fsub(ctx, fu[1], fu[2]);
         if(!bozo::fcond(ctx)) goto L_384e40;
-        a0 = 0xffffffffc3900000ull;
+        if (!call.native(0x384ce4)) { a0 = 0xffffffffc3900000ull; }
         fu[0] = u32(a0);
         bozo::fcompare(ctx, bozo::ps2f::lt(fu[3], fu[0]));
         a0 = 0x43500000;

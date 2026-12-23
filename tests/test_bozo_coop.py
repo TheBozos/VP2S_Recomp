@@ -130,17 +130,25 @@ for role in roles:
         failures.append(f'{role} wrote no end RAM')
     elif not (work / f'{role}.ram.world').exists():
         failures.append(f'{role} wrote no end world')
+
+
+def end_ram(role):
+    """The end RAM with the records moved out of it (bozo/decomp/moved.h) at their places."""
+    whole = work / f'{role}.ram.inplace'
+    return (whole if whole.exists() else work / f'{role}.ram').read_bytes()
+
+
 if not failures:
-    h = (work / 'host.ram').read_bytes()
+    h = end_ram('host')
     hw = (work / 'host.ram.world').read_bytes()
     for role in roles:
-        print(f'{role:7} RAM', hashlib.sha256((work / f'{role}.ram').read_bytes()).hexdigest()[:16])
+        print(f'{role:7} RAM', hashlib.sha256(end_ram(role)).hexdigest()[:16])
     if a.guest_frames:
         if not any('end' in line.lower() or 'left' in line.lower() for line in (work / 'host.log').read_text(errors='replace').splitlines() if line.startswith('[net]')):
             failures.append('the host saw no end of the session')
     # Every machine still playing at the end holds the host's RAM (guest 1 left with --guest-frames).
     for role in roles[2 if a.guest_frames else 1:]:
-        g = (work / f'{role}.ram').read_bytes()
+        g = end_ram(role)
         if h != g:
             diff = [i for i in range(0, len(h), 4) if h[i:i + 4] != g[i:i + 4]]
             failures.append(f'{role}: end RAM differs in {len(diff)} words, first at {diff[0]:#x}')

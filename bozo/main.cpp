@@ -367,24 +367,39 @@ public:
     // the two frames' matrices. Keys only serve that: the picture itself does not change.
     std::unordered_map<uint32_t,uint32_t> keyOccurrences;uint64_t keyPicture=~0ull;
     struct ModelKeys{~ModelKeys(){bozo::render::Renderer::instance().setKey(0);}};
-    void keyModelBatch(uint32_t object,uint32_t occurrence,uint32_t batch){
+    uint64_t keyModelBatch(uint32_t object,uint32_t occurrence,uint32_t batch){
         uint64_t k=(uint64_t(object)<<32)^(uint64_t(occurrence)<<20)^batch;k^=k>>29;k*=0x9e3779b97f4a7c15ull;k^=k>>32;
-        bozo::render::Renderer::instance().setKey(k|1);}   // its own base: each batch has its own matrix (a limb, a part)
+        bozo::render::Renderer::instance().setKey(k|1);return k|1;}   // its own base: each batch has its own matrix (a limb, a part)
+    std::vector<uint64_t> poseIds;
+    // A keyed batch: a skinned one with its triangles tracked, so its pose is drawn between the two frames too. With the
+    // camera alone between them a character held each pose for two pictures and jumped against the scenery (issue 24).
+    void drawKeyed(uint64_t key,const vp2s::NativeModelBatch &batch,const bozo::render::Material &material,const float *matrix){
+        if(!key || batch.triangles.empty() || batch.triangles.size()*3!=batch.vertices.size()){
+            drawTextured(material,matrix,batch.vertices.data(),batch.vertices.size(),batch.texture);return;}
+        poseIds.resize(batch.triangles.size());
+        for(size_t t=0;t<poseIds.size();++t)poseIds[t]=batch.triangles[t]?(key^(uint64_t(batch.triangles[t])*0x9e3779b97f4a7c15ull))|1:0;
+        auto m=material;const auto &texture=batch.texture;
+        if(texture && !m.tex0)m.tex0=texture->key?texture->key:uint64_t(reinterpret_cast<uintptr_t>(texture.get()));
+        bozo::render::Renderer::instance().drawTracked(m,matrix,batch.vertices.data(),uint32_t(batch.vertices.size()),texture,poseIds.data());}
     void drawModelBatches(const vp2s::NativeModelSubmission &submission){
-        const ModelKeys unkey;uint32_t occurrence=0,batchIndex=0;
+        const ModelKeys unkey;uint32_t occurrence=0,batchIndex=0;vp2s::setNativePoseTracking(bozo::render::Renderer::instance().frameRate()!=0);
         if(const auto t=scene.frameTarget();t && bozo::render::Renderer::instance().frameRate()!=0){
             if(keyPicture!=t->picture){keyOccurrences.clear();keyPicture=t->picture;}occurrence=keyOccurrences[submission.object]++;}
         const bool keyed=submission.object && bozo::render::Renderer::instance().frameRate()!=0 && !scene.offscreenTarget();
-        const auto key=[&]{if(keyed)keyModelBatch(submission.object,occurrence,batchIndex++);};
+        uint64_t batchKey=0;
+        // By the piece, not its place in the list: a mesh with nothing in view leaves the list, and every later one was
+        // then drawn between its own matrix and its neighbour's (issue 24).
+        const auto key=[&](const vp2s::NativeModelBatch &b,uint32_t layer=0){const uint32_t index=batchIndex++;
+            if(keyed)batchKey=keyModelBatch(submission.object,occurrence,layer|(b.part!=~0u?0x10000000u|b.part:index));};
         const auto &offscreen=scene.offscreenTarget();const float uiDx=offscreen?0.f:placedViewShift(submission.camera);
         if(const auto t=scene.frameTarget();!offscreen && t && t->displayWidth()>t->width)for(const auto &batch:submission.batches)if(batch.backdrop){
-            key();constexpr float kBackdrop=4;   // the sky's lower edge at the picture's sides from near its middle
+            key(batch,0x20000000u);constexpr float kBackdrop=4;   // the sky's lower edge at the picture's sides from near its middle
             auto m=batch.matrix;for(unsigned j=0;j<4;++j)m[4*j]=kBackdrop*m[4*j]+2048.f*(1-kBackdrop)*m[4*j+3];
             auto material=batch.material;material.depthWrite=false;
             drawTextured(material,m.data(),batch.vertices.data(),batch.vertices.size(),batch.texture);}
         const float wide=[&]{const auto t=scene.frameTarget();return !offscreen && t && t->displayWidth()>t->width?t->displayWidth()/t->width:1.f;}();
         for(const auto &batch:submission.batches){
-            key();
+            key(batch);
             if(!offscreen){
                 if(batch.stretch && wide!=1){auto m=batch.matrix;for(unsigned j=0;j<4;++j)m[4*j]=wide*m[4*j]+2048.f*(1-wide)*m[4*j+3];
                     drawTextured(batch.material,m.data(),batch.vertices.data(),batch.vertices.size(),batch.texture);continue;}
@@ -399,7 +414,7 @@ public:
                     drawTextured(material,m.data(),vertices.data(),vertices.size(),batch.texture);continue;}
                 if(uiDx){auto m=batch.matrix;for(unsigned j=0;j<4;++j)m[4*j]+=uiDx*m[4*j+3];   // widescreen: a placed 2D view's anchor
                     drawTextured(batch.material,m.data(),batch.vertices.data(),batch.vertices.size(),batch.texture);continue;}
-                drawTextured(batch.material,batch.matrix.data(),batch.vertices.data(),batch.vertices.size(),batch.texture);continue;}
+                drawKeyed(batchKey,batch,batch.material,batch.matrix.data());continue;}
             vp2s::noteOffscreenCamera(submission.camera);
             auto material=batch.material;material.target=offscreen->image;material.targetWidth=uint16_t(offscreen->width);material.targetHeight=uint16_t(offscreen->height);
             if(material.fromFrame && material.source==offscreen->image)throw std::runtime_error("native offscreen target samples itself");
@@ -532,8 +547,10 @@ public:
             for(size_t i=0;i<pass.size();++i){
                 if(i+1==pass.size() && shadowExclusionsPicture==target->picture)   // before the darkening
                     for(size_t e=0;e<shadowExclusionsUsed;++e){const auto &m=shadowExclusions[e];const auto &k=shadowExclusionKeys[e];
-                        if(k.object && bozo::render::Renderer::instance().frameRate()!=0)keyModelBatch(k.object,k.occurrence,0x40000000u|shadowExclusionSources[e]);
-                        drawTextured(m.material,m.matrix.data(),m.vertices.data(),m.vertices.size(),m.texture);
+                        uint64_t own=0;   // the piece's own number and pose: the footprint stays on the face between the frames
+                        if(k.object && bozo::render::Renderer::instance().frameRate()!=0)
+                            own=keyModelBatch(k.object,k.occurrence,0x40000000u|(m.part!=~0u?0x10000000u|m.part:shadowExclusionSources[e]));
+                        drawKeyed(own,m,m.material,m.matrix.data());
                         bozo::render::Renderer::instance().setKey(0);}
                 bozo::render::Renderer::instance().draw(pass[i].material,identity,pass[i].vertices.data(),pass[i].vertices.size());
             }
@@ -726,9 +743,12 @@ public:
         lens.textureAlpha=false;lens.depthTest=true;lens.depthGreater=true;lens.depthWrite=true;
         // Widescreen: the HUD's clusters anchored (native_ui_anchor.h); a lens stays where it samples the frame.
         const auto frame=scene.frameTarget();std::vector<vp2s::UiBox> boxes(build.sprites.size());
-        for(size_t i=0;i<build.sprites.size();++i)if(build.spriteTextures.at(i)!=vp2s::NativeBattleSpriteBuild::kPreviousFrame){
+        for(size_t i=0;i<build.sprites.size();++i)if(build.spriteTextures.at(i)!=vp2s::NativeBattleSpriteBuild::kPreviousFrame && !build.sprites[i].overDepth){
             const auto v=vp2s::nativeUiSpriteVertices(build.sprites[i]);boxes[i]=vp2s::uiBox(v.data(),v.size());}
-        const auto shifts=vp2s::uiAnchors().shifts(boxes,frame->width,frame->displayWidth());
+        auto shifts=vp2s::uiAnchors().shifts(boxes,frame->width,frame->displayWidth(),build.scene);
+        // The corner shade's strips sweep over the whole frame: a backdrop, stretched. Placed as HUD pieces, each strip
+        // near a side moved out on its own and the wipe tore.
+        for(size_t i=0;i<build.sprites.size();++i)if(build.sprites[i].overDepth)shifts[i].scale=frame->displayWidth()/frame->width;
         // SCISSOR_2 writes (the radar's R2 view): from their sprite index on, frame pixels clip, moved with each sprite's anchor.
         auto &renderer=bozo::render::Renderer::instance();const std::array<int32_t,4> *clip=nullptr;size_t nextClip=0;
         const float originX=2048.f-float(frame->width/2),originY=2048.f-float(frame->height/2);
@@ -742,6 +762,8 @@ public:
             // Untextured (flat polygons, bands, gauge bars): the GS writes the vertex colour itself, not x 255 / 128
             // (PCSX2 GS dump of battle 0x8f: the AP bar's blue is 16, ours was 32).
             material.textured=bool(sprite.picture);material.directColour=!sprite.picture;material.blend=blend;
+            // The corner shade (175600: the wipe that ends a battle) sits at depth 0 with its depth test off, over the scene.
+            material.depthTest=material.depthWrite=!sprite.overDepth;
             // TEST_2 AFAIL ZB_ONLY (battle 0x11's gauge face): every texel writes its depth, those failing the alpha
             // test only that; so a depth-only pass of the whole quad first, then the sprite as usual.
             if(sprite.line){auto line=material;line.lines=true;bozo::render::Renderer::instance().draw(line,identity,vertices.data(),2);continue;}   // corners 0, 1
@@ -1141,6 +1163,8 @@ public:
         }
     }
     void setNativeDisplayPersistence(uint8_t alpha)override{displayPersistence=alpha;}
+    bool displayOff=false;   // the finished frame's display output is off (PMODE): it shows black
+    void setNativeDisplayOff(bool off)override{displayOff=off;}
     void beginNativeFrame(const vp2s::NativeFrameTarget &target)override{
         if(scene.offscreenTarget())throw std::runtime_error("native offscreen target still selected at the next frame");
         flushDeferredModels();
@@ -1159,6 +1183,16 @@ public:
             bozo::render::Renderer::instance().draw(m,identity,v,6);
         }
         displayPersistence=0x80;
+        if(displayOff && buildingWidth>0 && buildingHeight>0){
+            bozo::render::Material m;m.textured=false;m.directColour=true;m.depthTest=false;m.depthWrite=false;m.alphaBlend=false;
+            m.blend=bozo::render::Material::Blend::Opaque;
+            const float identity[16]={1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1};const float xy[6][2]={{0,0},{1,0},{0,1},{1,0},{1,1},{0,1}};
+            bozo::render::Vertex v[6];for(unsigned i=0;i<6;++i){v[i].x=2048-buildingWidth/2+xy[i][0]*buildingWidth;
+                v[i].y=2048-buildingHeight/2+xy[i][1]*buildingHeight;v[i].rgba=0x80000000u;}
+            bozo::render::Renderer::instance().clearClip();bozo::render::Renderer::instance().draw(m,identity,v,6);
+            if(VP2S_ENV("VP2S_BOZO_TRACE_ORDER"))std::fprintf(stderr,"[vp2s:order] frame %llu display off\n",static_cast<unsigned long long>(native.framesEnded()));
+        }
+        displayOff=false;
         if(VP2S_ENV("VP2S_BOZO_TRACE_ORDER"))std::fprintf(stderr,"[vp2s:order] frame %llu begin (publishes the list so far)\n",static_cast<unsigned long long>(native.framesEnded()));
         publisher.next(target);buildingWidth=float(target.displayWidth());buildingHeight=float(target.height);bozo::render::Renderer::instance().clearClip();sceneClip={};sceneClipBox={};vp2s::uiAnchors().nextFrame();
         // The target's own clear, first in the frame (its packet: sprite strips over the frame, TEST ALWAYS, Z 0 = the
@@ -2507,6 +2541,7 @@ int main(int argc,char **argv) {
             {auto previous=host.native.onFrame;Runtime *rt=&dispatcher.runtime();
                 host.native.onFrame=[previous,rt,keep=!hiddenWindow,game=std::optional<bool>(),engine=std::optional<bool>(),posted=std::optional<bool>(),aspect=-1.f](uint64_t frame,const R5900Context *ctx)mutable{
                     if(previous)previous(frame,ctx);
+                    struct Shapes{Runtime *rt;uint64_t frame;~Shapes(){vp2s::updateCameraShapes(rt,frame);}} shapes{rt,frame};   // after the mode is settled below
                     const auto shared=bozo::app::video::shared();
                     const auto flag=vp2s::gameWidescreenFlag(rt);
                     if(!shared.open){   // the hidden test window has no Video tab: the game's answer alone
@@ -2531,6 +2566,16 @@ int main(int argc,char **argv) {
                         const float want=!on?0.f:stretch?16.f/9.f:4.f/3.f*std::ceil(640.f*vp2s::kWideFactor/2)*2/640.f;
                         if(want!=aspect){bozo::app::setPictureAspect(want);aspect=want;}
                         return;}
+                    // Tests: VP2S_SCREEN_SCRIPT=FRAME:standard|wide|stretched,... picks the Screen Size at those frames, as the
+                    // Settings page does (the switches between the modes in a running game, issue #25).
+                    static std::map<uint64_t,std::string> script=[]{std::map<uint64_t,std::string> steps;
+                        const char *text=VP2S_ENV("VP2S_SCREEN_SCRIPT");std::istringstream in(text?text:"");std::string step;
+                        while(std::getline(in,step,','))if(const auto at=step.find(':');at!=std::string::npos)steps[std::stoull(step)]=step.substr(at+1);
+                        return steps;}();
+                    if(!script.empty() && frame>=script.begin()->first){
+                        const auto mode=script.begin()->second;script.erase(script.begin());auto s=shared.applied;s.widescreen=mode!="standard";
+                        bozo::app::video::post(s,false);vp2s::setWidescreenStretched(mode=="stretched");
+                        std::fprintf(stderr,"[vp2s:widescreen] test: %s at frame %llu\n",mode.c_str(),static_cast<unsigned long long>(frame));}
                     bool on=shared.applied.widescreen;
                     if(posted){if(on==*posted)posted.reset();else on=*posted;}   // the post is applied at a later window frame
                     if(flag && flag!=game){

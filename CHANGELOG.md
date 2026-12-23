@@ -5,6 +5,47 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.1.11] - 2026-12-23
+
+### Fixed
+- The end of a battle had no black wipe from right to left: the scene cut to a white picture instead (#27). The wipe was
+  drawn behind the scene. The screen now also stays black until the field's own wipe, as on the console, which turns its
+  video output off there.
+- The sound skipped and stuttered for a second or two around long frames, such as a map load (#26). After each one the
+  sound recovered only in part, so the next one ran it dry, and what it did recover came in one jump, which the music
+  could not follow. It now recovers fully, a little each frame (BozoEngine 0.7.98).
+
+## [0.1.10] - 2026-12-22
+
+### Fixed
+- Frame rates above 60: trees and other scenery flickered out of step while the camera turned (#24). When the camera
+  turned quickly, the pictures between two game frames took pieces of the scenery for things that had jumped elsewhere,
+  and drew them ahead of the rest.
+- Widescreen, battles: the marker over the enemy jumped outwards near the sides of the screen (#24). It was taken for a
+  part of the display that belongs at the side. It now stays over the enemy, as do the arrow at the leader's feet and the
+  damage numbers, and all three are also drawn in the wider part of the picture, where the game hid them.
+
+## [0.1.9] - 2026-12-22
+
+### Fixed
+- A stop when a map loads while the screen is still fading out (seen on map 320). The game changes its picture size
+  during the fade, and the port only knew fades that keep one size.
+- Frame rates above 60: characters juddered against the scenery when they or the camera moved (#24). The pictures drawn
+  between two game frames moved the camera but kept each character's last pose; the pose is now drawn in between too.
+  When a part of an object left the view, its other parts could also be drawn between the wrong positions.
+- The game closing after a "Yes" to "Enable progressive scan?" (Triangle + Cross held at start-up, #25). It plays on, with
+  the same picture as the normal mode, which already shows whole frames.
+- Widescreen drew everything in 3D a third too tall: characters too thin, spheres as eggs, an oval emblem on the title
+  (#25). The game has a second camera shape for its own 16:9 mode, made to be stretched by a television, and Widescreen
+  used it without the stretch. It now has the 4:3 proportions, with the same height of view and more at the sides.
+  Changing Screen Size during a game also changes the shape at once, instead of at the next map.
+  Name plates and markers made narrower for that mode are at their full width too.
+- Widescreen's world map wrote the names of places near a side away from them, at the edge of the picture.
+
+### Changed
+- The build takes 6.5 GB less (#25): about 14 GB when it is done, the disc image included. It no longer copies the
+  disc's two data files out of the image, nor keeps the models twice. The next build over an older one frees them too.
+
 ## [0.1.8] - 2026-12-22
 
 ### Fixed
@@ -214,7 +255,10 @@ decryption key included.
 - The function maps the recompiler needs are in the repository (`recomp/maps`), so no Ghidra or other analysis tool is
   needed on the player's PC; the battle core modules (27 and 28) are now read from the disc too.
 
-[Unreleased]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.8...HEAD
+[Unreleased]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.11...HEAD
+[0.1.11]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.10...v0.1.11
+[0.1.10]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.9...v0.1.10
+[0.1.9]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.8...v0.1.9
 [0.1.8]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.7...v0.1.8
 [0.1.7]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.6...v0.1.7
 [0.1.6]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.5...v0.1.6

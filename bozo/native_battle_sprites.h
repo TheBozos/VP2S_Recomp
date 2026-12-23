@@ -25,6 +25,7 @@ struct NativeBattleSpriteBuild {
     uint32_t blendWrites=0;                 // ALPHA_2 writes after the opening one (32 bytes each)
     uint32_t testWrites=0;                  // TEST_2 writes (430340, 32 bytes each)
     bool zbOnly=false;                      // the current TEST_2 fails alpha to depth only (0x5200d), else keep (0x5000d)
+    bool scene=false;                       // placed on the scene by the game (uiSceneClass), set at the flush
     bool additive=false;                    // the current ALPHA_2: 0x44 blending, 0x148 additive (Cs As + Cd)
     // SCISSOR_2 writes (1206b0, 32 bytes each, counted in polygonBytes): from that sprite index on, the frame pixels
     // x0, y0, x1, y1 (inclusive) clip. Not saved in states: a build saved between its build and flush draws unclipped once.

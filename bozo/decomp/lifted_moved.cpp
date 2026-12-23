@@ -10274,7 +10274,7 @@ VP2S_ROUTINE(0x37aaf0,"mod003::fn_37aaf0",leaf,v0,0x14a00003u)
     v1 = lw(0x48e04c);   // the pad state
     v1 = lbu(u32(v1) + 3);
     v1 = v1 << 59;
-    v1 = v1 >> 63;
+    if (!call.native(0x37ab10)) { v1 = v1 >> 63; }
     at = 0x360000;
     if(v1 != 0){
         v1 = 0x3faa0000;
@@ -10569,7 +10569,7 @@ VP2S_RESUMABLE(0x37af50,"mod003::fn_37af50",0x27bdff80u,kSites_37af50)
             v0 = lw(0x48e04c);   // the pad state
             v0 = lbu(u32(v0) + 3);
             v0 = v0 << 59;
-            v0 = v0 >> 63;
+            if (!call.native(0x37b210)) { v0 = v0 >> 63; }
             at = 0x360000;
             if(v0 != 0){
                 v0 = 0x3faa0000;
@@ -10852,7 +10852,7 @@ VP2S_RESUMABLE(0x37bab0,"mod003::fn_37bab0",0x27bdffc0u,kSites_37bab0)
         a0 = lw(0x48e04c);   // the pad state
         a0 = lbu(u32(a0) + 3);
         a0 = a0 << 59;
-        a0 = a0 >> 63;
+        if (!call.native(0x37bc30)) { a0 = a0 >> 63; }
         at = 0x360000;
         if(a0 != 0){
             a0 = 0x3faa0000;
@@ -21020,7 +21020,7 @@ VP2S_RESUMABLE(0x4489b0,"mod003::fn_4489b0",0x27bdff30u,kSites_4489b0)
         fu[0] = u32(v1);
         v0 = lbu(u32(v0) + 3);
         v0 = v0 << 59;
-        v0 = v0 >> 63;
+        if (!call.native(0x448cfc)) { v0 = v0 >> 63; }
         fu[20] = bozo::fadd(ctx, fu[0], fu[1]);
         if(v0 != 0){
             v0 = 0x3f400000;
@@ -21536,7 +21536,7 @@ VP2S_RESUMABLE(0x465150,"mod003::fn_465150",0x27bdfed0u,kSites_465150)
             v0 = lw(0x48e04c);   // the pad state
             v0 = lbu(u32(v0) + 3);
             v0 = v0 << 59;
-            v0 = v0 >> 63;
+            if (!call.native(0x465600)) { v0 = v0 >> 63; }
             if(v0 != 0){
                 v0 = lhu(u32(s7) + 8);
                 v1 = sx32(u32(v0) >> 1);
@@ -22005,7 +22005,7 @@ VP2S_RESUMABLE(0x465150,"mod003::fn_465150",0x27bdfed0u,kSites_465150)
         v0 = lw(0x48e04c);   // the pad state
         v0 = lbu(u32(v0) + 3);
         v0 = v0 << 59;
-        v0 = v0 >> 63;
+        if (!call.native(0x465d6c)) { v0 = v0 >> 63; }
         if(v0 != 0){
             v0 = lhu(u32(s5) + 0xa);
             v1 = sx32(u32(v0) >> 1);
@@ -22220,7 +22220,7 @@ VP2S_RESUMABLE(0x465150,"mod003::fn_465150",0x27bdfed0u,kSites_465150)
             v1 = lw(0x48e04c);   // the pad state
             v1 = lbu(u32(v1) + 3);
             v1 = v1 << 59;
-            v1 = v1 >> 63;
+            if (!call.native(0x4660cc)) { v1 = v1 >> 63; }
             {const bool c=v1 == 0; v1 = 0x3f400000;
                 if(!c){
                     fu[0] = u32(v1);
@@ -22410,7 +22410,7 @@ VP2S_RESUMABLE(0x466670,"mod003::fn_466670",0x27bdffe0u,kSites_466670)
     v0 = lw(0x48e04c);   // the pad state
     v0 = lbu(u32(v0) + 3);
     v0 = v0 << 59;
-    v0 = v0 >> 63;
+    if (!call.native(0x4666b0)) { v0 = v0 >> 63; }
     if(v0 != 0){
         fu[0] = lwu(u32(s0) + 0x2a4);
         v0 = 0x3f400000;
@@ -27172,7 +27172,7 @@ L_4a3548:;
         sh(u32(sp) + 0xb0, 0);
         v0 = lbu(u32(v0) + 3);
         v0 = v0 << 59;
-        v0 = v0 >> 63;
+        if (!call.native(0x4a368c)) { v0 = v0 >> 63; }
         a0 = lw(u32(s5) + 0x1660);
         if(v0 != 0){
             v0 = 0x3f400000;
@@ -68645,7 +68645,7 @@ VP2S_ROUTINE(0x360f80,"mod002::fn_360f80",leaf,v0,0x3c010038u)
     v1 = lw(0x37855c);
     v1 = lbu(u32(v1) + 3);
     v1 = v1 << 59;
-    v1 = v1 >> 63;
+    if (!call.native(0x360f90)) { v1 = v1 >> 63; }
     at = 0x360000;
     if(v1 != 0){
         v1 = 0x3f890000;
@@ -69654,7 +69654,7 @@ L_36e920:;
         if(!bozo::fcond(ctx)) goto L_36ef58;
         a0 = lbu(u32(s1) + 3);
         a0 = a0 << 59;
-        a0 = a0 >> 63;
+        if (!call.native(0x36ec94)) { a0 = a0 >> 63; }
         if(a0 != 0){
             t1 = lw(u32(s4) + 0x21c);
             t0 = 0x42000000;
@@ -72375,7 +72375,7 @@ VP2S_RESUMABLE(0x373960,"mod002::fn_373960",0x27bdffb0u,kSites_373960)
                         sb(u32(s1) + 0x3c, u32(a1));
                         v0 = lbu(u32(s0) + 3);
                         v0 = v0 << 59;
-                        v0 = v0 >> 63;
+                        if (!call.native(0x373a34)) { v0 = v0 >> 63; }
                         {const bool c=v0 == 0; v0 = 0x3faa0000;
                             if(!c){
                                 v0 = 0x3faaaaab;
@@ -72775,7 +72775,7 @@ VP2S_RESUMABLE(0x374080,"mod002::fn_374080",0x27bdffd0u,kSites_374080)
             v1 = lw(0x37855c);
             a0 = lbu(u32(v1) + 3);
             a0 = a0 << 59;
-            a0 = a0 >> 63;
+            if (!call.native(0x3742f0)) { a0 = a0 >> 63; }
             if(a0 != 0){
                 a2 = lw(u32(s0) + 0x18);
                 at = 0x160000;

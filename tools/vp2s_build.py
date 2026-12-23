@@ -19,7 +19,7 @@ Nothing of the game comes with the code: every step reads the player's disc.
   stage     <game>: vp2s-bozo.exe, data\\ (the converted data, hard links into the work folder), disc.iso,
             "Play VP2S.cmd" (Linux: vp2s-bozo, play_vp2s.sh), built_from.ini and built_<version>.ini.
 Each step is skipped when an earlier run finished it with the same inputs; --redo <step> runs it and the later ones
-again. The work folder <out> keeps the extracted files and the build (about 15 GB); the game folder about 4 GB more
+again. The work folder <out> keeps the extracted files and the build (about 10 GB); the game folder about 7 GB more
 when it is on another drive (else links).
 
 Output for a launcher, one line each on stdout (everything else goes to <out>/logs/<step>.log):
@@ -386,8 +386,8 @@ class Build:
 
     def step_extract(self):
         free = shutil.disk_usage(self.out).free
-        if free < (20 << 30):
-            raise BuildError('not enough free space on %s: %.1f GB free, about 20 GB needed (the disc\'s files, the '
+        if free < (15 << 30):
+            raise BuildError('not enough free space on %s: %.1f GB free, about 15 GB needed (the disc\'s files, the '
                              'converted data and the build)' % (self.out, free / 2**30))
         iso = self.image()
         self.py('vp2_sle_key.py', iso, '--out', os.path.join(self.out, 'sle_key.txt'))
@@ -468,6 +468,7 @@ class Build:
                 raise BuildError('the build made no %s' % src)
             os.makedirs(os.path.dirname(os.path.join(data, rel)), exist_ok=True)
             link_or_copy(src, os.path.join(data, rel))
+        self.drop_copies()
         if os.name == 'nt':
             lines = ['@echo off', 'rem Made by tools/vp2s_build.py: Valkyrie Profile 2: Silmeria, native PC port '
                      '(BozoEngine).', 'cd /d "%~dp0"',
@@ -484,6 +485,15 @@ class Build:
             json.dump({'built': time.strftime('%Y-%m-%d %H:%M:%S'), 'engine': 'BozoEngine', 'elf_sha1': ELF_SHA1,
                        'toolchain': self.find_toolchain(), 'kit': self.kit, 'exe': GAME_EXE + EXE}, f, indent=1)
         emit('INFO', 'stage', '%s, %.1f MB, data staged' % (GAME_EXE + EXE, os.path.getsize(dest) / 1e6))
+
+    def drop_copies(self):
+        """What the work folder holds twice (6.5 GB, #25): the loose meshes, now in meshes.pack (a later build makes them
+        again from vp2_meshes), and the disc's two data files an older version copied out of the image."""
+        shutil.rmtree(os.path.join(self.tree, 'bozo', 'meshes'), ignore_errors=True)
+        copies = os.path.join(self.tree, 'extract', 'iso')
+        for e in os.scandir(copies) if os.path.isdir(copies) else ():
+            if e.is_file(follow_symlinks=False) and e.stat().st_size > 64 << 20:
+                os.remove(e.path)
 
     def write_built_from(self):
         """<game>/built_from.ini and built_<version>.ini: the release (release.ini) this game folder was built from.

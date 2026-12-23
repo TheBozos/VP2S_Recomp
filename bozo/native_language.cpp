@@ -1,6 +1,7 @@
 // Languages from the player's other VP2 discs: see native_language.h.
 #include "decomp/guest_bytes.h"
 #include "native_language.h"
+#include "native_widescreen.h"
 #include "native_language_files.h"
 #include "native_env.h"
 #include "native_glyphs.h"
@@ -1131,6 +1132,9 @@ std::optional<bool> featherInstruction(R5900Context *c,Runtime *rt,uint32_t pc){
     uint32_t word=0;if(!c || !rt || !readWord(rt,pc,word) || word!=site->word)return std::nullopt;   // another overlay in the slot
     struct Place{const char *code;float x,shift;};
     static constexpr Place kPlaces[]={{"fr",376.f,12.6f},{"de",394.f,16.65f},{"it",400.f,18.f},{"es",382.f,13.95f}};
+    // The game's 16:9 place (26.55 left, 4 down) belongs to its narrower 16:9 title; Widescreen shows the 4:3 title's shape
+    // (native_widescreen.h updateCameraShapes), so its place too. f20, the y, is stored right after.
+    if(widescreenRequested() && c->f[21]==438.f-26.55f){c->f[21]=438.f;c->f[20]-=4.f;}
     if(!activeText)return false;
     const std::string code=runningTextLanguage();
     for(const auto &p:kPlaces)if(code==p.code){

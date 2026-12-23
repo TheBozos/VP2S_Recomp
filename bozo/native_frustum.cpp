@@ -197,6 +197,7 @@ bool nativeFrustumInstruction(R5900Context *c,Runtime *rt,uint32_t pc){
                     (pc>=0x207ff8 && pc<=0x2080f4) || (pc>=0x2080fc && pc<=0x2081bc);
     if(!early && !math)return false;
     if(pc==0x207fcc || pc==0x208080){
+        noteShapeCamera(c->r[4].uw[0]);
         math::Matrix world;FrustumRecords points;
         std::memcpy(world.data(),record(rt,c->r[4].uw[0]+0x90,64),64);
         std::memcpy(points.data(),record(rt,c->r[29].uw[0],160),160);

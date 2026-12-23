@@ -329,6 +329,7 @@ int main(){try{
         for(unsigned i=0;i<6;++i)put(rt,base8+0x300+8*i,close[i]);
         shades.cornerShadeClose(&rt,shade,w8);
         const auto *sb=shades.build(w8);check(sb && sb->sprites.size()==9 && sb->polygons==9 && sb->accountedBytes()==0x2f0);
+        for(const auto &s:sb->sprites)check(s.overDepth);   // TEST_2 depth always: issue 27, the wipe was behind the scene
         const uint32_t alphas[9]={0x80,0x66,0x4c,0x39,0x2c,0x20,0x13,0x06,0};
         for(unsigned i=0;i<8;++i){const auto &q=sb->sprites[i];
             check(q.gouraud && q.cornerColours[0]==(0x102030u|alphas[i]<<24) && q.cornerColours[2]==(0x102030u|alphas[i+1]<<24));

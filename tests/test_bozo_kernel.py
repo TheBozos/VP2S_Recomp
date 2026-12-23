@@ -6,7 +6,7 @@ from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'tools'))
 from vp2_bozo_prepare import elf_parts,overlay_entries
 from vp2_bozo_kernel import SPR_WRITER_SITES,LEAFLESS_QUERY_SITES,FULL_SINE_SITES,FULL_COSINE_SITES,EULER_QUATERNION_SITES,POSITIVE_EULER_SITES,DOF_MATRIX_SITES,INVERSE_PIVOT_SITES,OBJECT_UPDATE_POINT_SITES,OBJECT_QUERY_POINT_SITES,OBJECT_LINEAR_SITES,OBJECT_CHANGE_SITES,HERMITE_VECTOR_SITES,SQUAD_SITES,PARTICLE_PUBLICATION_SITES,COOP_KEEP_SITES
-from vp2_bozo_kernel import bindings, game_adaptations, frame_adaptations, game_entries, native_game_sites, GUARDS, RETIRED_RANGES,bootstrap_adaptations,bootstrap_tables,overlay_adaptations,overlay_native_sites,_overlay_native_sites,cheat_native_sites,CHEAT_SITES,display_adaptations,DISPLAY_STORES,startup_clear_adaptations,composition_adaptations,composition_sites,reject_performance_counter_reads
+from vp2_bozo_kernel import bindings, game_adaptations, frame_adaptations, game_entries, native_game_sites, GUARDS, RETIRED_RANGES,bootstrap_adaptations,bootstrap_tables,overlay_adaptations,overlay_native_sites,_overlay_native_sites,cheat_native_sites,CHEAT_SITES,SCREEN_SITES,display_adaptations,DISPLAY_STORES,startup_clear_adaptations,composition_adaptations,composition_sites,reject_performance_counter_reads
 
 IMAGE=Path(sys.argv.pop(1))
 
@@ -325,8 +325,10 @@ class KernelGuardTests(unittest.TestCase):
             with self.subTest(pc=hex(pc)),self.assertRaises(ValueError):overlay_adaptations('mod003',changed)
 
     def test_cheat_sites(self):
-        # Issue #6: every cheat site is listed after the module's own sites and refuses a changed word.
-        for name,sites in CHEAT_SITES.items():
+        # Issue #6: every cheat site is listed after the module's own sites and refuses a changed word; issue #25: the
+        # screen size sites after them, the same way.
+        for name in sorted({*CHEAT_SITES,*SCREEN_SITES}):
+            sites=CHEAT_SITES.get(name,())+SCREEN_SITES.get(name,())
             path=IMAGE.parent/f'{name}.elf'
             if not path.exists():continue
             data=path.read_bytes();_,segments,_=elf_parts(data)

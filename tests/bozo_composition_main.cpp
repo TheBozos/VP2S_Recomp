@@ -18,7 +18,8 @@ void check(bool v,std::source_location at=std::source_location::current()){
 struct Pause{};
 struct Host:bozo::ee::Host,bozo::port::Host,vp2s::SceneOwner {
     vp2s::NativeScene scene;unsigned targets=0,enqueues=0,displays=0,physicalStores=0,waits=0;bool adapted=false,pause=false;
-    float expectedWidth=640,expectedHeight=448;
+    float expectedWidth=640,expectedHeight=448;bool expectedOff=false;
+    void setNativeDisplayOff(bool off)override{check(off==expectedOff);}
     vp2s::NativeScene &nativeScene()override{return scene;}
     void beginNativeFrame(const vp2s::NativeFrameTarget &t)override{check(t.object==0x180000 && t.width==expectedWidth && t.height==expectedHeight);++targets;}
     bozo::libs::Libraries &libraries()override{throw std::runtime_error("libraries");}
@@ -53,6 +54,9 @@ void run(bozo::ee::Dispatcher &d,R5900Context &c){
 }
 }
 int main(){try{
+    {vp2s::NativeScene s;   // battle context A, its output turned off mid-frame, then the field's context B
+     check(!s.finishDisplay(1,false));check(!s.finishDisplay(1,false));check(s.finishDisplay(1,true));check(s.finishDisplay(1,true));
+     check(s.finishDisplay(2,false));check(!s.finishDisplay(2,false));}
     Host original,adapted;adapted.adapted=true;bozo::ee::Dispatcher a(original),b(adapted);
     a.setFunctions(composition_original_function_table,composition_original_function_count,composition_original_resume_table,composition_original_resume_count);
     b.setFunctions(composition_adapted_function_table,composition_adapted_function_count,composition_adapted_resume_table,composition_adapted_resume_count);
@@ -66,6 +70,7 @@ int main(){try{
         adapted.expectedWidth=scaled?512.f:640.f;adapted.expectedHeight=scaled?512.9599609375f:448.f;
         value<float>(x,object+0x3c60,scaled?0.8f:1.f);value<float>(x,object+0x3c64,fullBase?(scaled?1.145f:1.f):(scaled?2.29f:2.f));x[object+0x3c76]=1;x[object+0x3e67]=(seed>>1)&1;
         value<uint32_t>(x,object+0x3dd4,seed%2);
+        adapted.expectedOff=(seed&4)!=0;value<uint32_t>(x,object,adapted.expectedOff?0x64u:0x66u);   // PMODE: the end of a battle turns EN2 off (issue 27)
         for(unsigned i=0;i<2;++i){auto *layer=x+object+i*0xa70;layer[0x1cf0]=1;layer[0x1cf1]=(seed>>2)&1;
             layer[0x1cf2]=i^(seed&1);layer[0x1cf5]=1;value<int16_t>(layer,0x1cfa,640);value<int16_t>(layer,0x1cfc,224);}
         std::memcpy(y,x,bozo::kFlatBytes);

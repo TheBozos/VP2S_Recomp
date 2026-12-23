@@ -1,9 +1,14 @@
 #include "native_widescreen.h"
 #include "decomp/guest_bytes.h"
+#include "native_ui_anchor.h"
 #include "native_sticks.h"
 #include "native_pad_icons.h"
 #include "native_frame.h"
+#include <algorithm>
 #include <atomic>
+#include <cmath>
+#include <map>
+#include <optional>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -68,9 +73,85 @@ bool wideCamera(uint32_t camera){
     if(!widescreenRequested())return false;
     std::lock_guard l(offscreenLock);return !offscreenCameras.contains(camera);
 }
-bool nativeWidescreenInstruction(R5900Context *c,Runtime *,uint32_t pc){
+namespace {
+std::set<uint32_t> shapeCameras;             // cameras seen
+std::map<uint32_t,bool> tallCameras;         // those whose 16:9 shape was taken away; true: their 16:9 lens too
+// The title's 16:9 cameras (mod002 360f9c, 3610a0, 3611a4) also take a 105 degree lens for the 4:3 one's 90: its picture
+// keeps its height and gets narrower instead. The lens goes with the shape.
+constexpr uint32_t kTitleLens=0x3fc90fdb,kWideTitleLens=0x3fea9280;
+constexpr uint32_t kFieldCameraPointer=0x1ca090,kFrameTargetPointer=0x35de60;
+template<class T>std::optional<T> guest(Runtime *rt,uint32_t at){
+    if(at<0x100000 || at>0x2000000-sizeof(T) || (at&(sizeof(T)-1)))return std::nullopt;
+    const auto *p=vp2s::guestBytes(rt,at,sizeof(T));if(!p)return std::nullopt;T v;std::memcpy(&v,p,sizeof(T));return v;
+}
+}
+void noteShapeCamera(uint32_t camera){if(shapeCameras.size()>256)shapeCameras.clear();shapeCameras.insert(camera);}
+void updateCameraShapes(Runtime *rt,uint64_t frame){
+    static std::optional<bool> was;static uint64_t last=0;
+    const auto flag=gameWidescreenFlag(rt);if(!flag)return;
+    const bool tall=*flag && !widescreenRequested();   // the game's 16:9, shown stretched
+    // A change of mode, or another moment loaded: the field camera may hold the other mode's shape.
+    const bool changed=was!=tall || frame!=last+1;was=tall;last=frame;
+    const auto target=guest<uint32_t>(rt,kFrameTargetPointer);if(!target)return;
+    const auto width=guest<int16_t>(rt,*target+0x3c6c),height=guest<int16_t>(rt,*target+0x3c6e);
+    if(!width || !height || *width<64 || *width>2048 || *height<64 || *height>2048)return;
+    const float standard=15.f/14*4/3*float(*height)/float(*width),wide=standard*4/3;
+    const auto set=[&](uint32_t camera,float from,float to){
+        const auto shape=guest<float>(rt,camera+0x238);if(!shape || std::fabs(*shape-from)>from*2e-4f)return false;
+        auto *dirty=vp2s::guestBytes(rt,camera+0x44a,1);auto *at=vp2s::guestBytes(rt,camera+0x238,4);if(!dirty || !at)return false;
+        std::memcpy(at,&to,4);*dirty=1;return true;};
+    const auto lens=[&](uint32_t camera,uint32_t from,uint32_t to){
+        auto *at=vp2s::guestBytes(rt,camera+0x224,4);uint32_t now=0;if(at)std::memcpy(&now,at,4);
+        if(!at || now!=from)return false;std::memcpy(at,&to,4);return true;};
+    const auto field=guest<uint32_t>(rt,kFieldCameraPointer);if(field)shapeCameras.insert(*field);
+    if(!tall){for(const auto camera:shapeCameras)if(set(camera,wide,standard))tallCameras[camera]=lens(camera,kWideTitleLens,kTitleLens);return;}
+    if(changed && field)tallCameras.try_emplace(*field,false);
+    for(const auto &[camera,title]:tallCameras)if(set(camera,standard,wide) && title)lens(camera,kTitleLens,kWideTitleLens);
+    tallCameras.clear();
+}
+namespace {
+// The game's other reads of its answer that make things narrower or taller for a television to stretch (camera shapes,
+// name plates, map markers, pictures): tools/vp2_bozo_kernel.py SCREEN_SITES. Each is dsrl32 rd, rt, 31.
+struct ShapeSite{uint32_t pc,word;};
+constexpr ShapeSite kShapeSites[]={
+    {0x360f90,0x00031ffe},{0x361094,0x000427fe},{0x361198,0x00031ffe},{0x36ec94,0x000427fe},{0x373a34,0x000217fe},
+    {0x3742f0,0x000427fe},{0x37ab10,0x00031ffe},{0x37b210,0x000217fe},{0x37bc30,0x000427fe},{0x42e860,0x000217fe},
+    {0x448cfc,0x000217fe},{0x45cbd8,0x000217fe},{0x465600,0x000217fe},{0x465d6c,0x000217fe},{0x4660cc,0x00031ffe},
+    {0x4666b0,0x000217fe},{0x4a368c,0x000217fe},{0x4918f4,0x000217fe},{0x492428,0x00031ffe}};
+// The battle's pieces placed on the scene (uiSceneClass) are drawn up to the sides of the 4:3 picture only: the marker
+// over the target (386b10) hidden past +-316 and held within +-276 of the centre, the arrow at the leader's feet (384630)
+// past +-288, the damage numbers (501820, 501b80) past +-316. Each site is lui rt, the limit's upper half; Widescreen
+// shows 96 more on each side (288 x kWideFactor - 288).
+struct SideSite{uint32_t pc,word;uint16_t wide;};
+constexpr SideSite kSideSites[]={
+    {0x387390,0x3c03439e,0x43ce},{0x3873a4,0x3c03c39e,0xc3ce},{0x3873e8,0x3c03438a,0x43ba},{0x387408,0x3c03c38a,0xc3ba},
+    {0x384cb0,0x3c044390,0x43c0},{0x384ce4,0x3c04c390,0xc3c0},
+    {0x501a7c,0x3c03c39e,0xc3ce},{0x501a90,0x3c03439e,0x43ce},{0x501cb0,0x3c02c39e,0xc3ce},{0x501cc4,0x3c02439e,0x43ce}};
+}
+static void scenePlace(Runtime *rt,uint32_t at,float down){
+    const auto x=guest<float>(rt,at),y=guest<float>(rt,at+4);if(widescreenRequested() && x && y)uiAnchors().scenePoint(*x,*y+down);}
+bool nativeWidescreenInstruction(R5900Context *c,Runtime *rt,uint32_t pc){
+    if(const auto *site=std::ranges::find(kShapeSites,pc,&ShapeSite::pc);site!=std::end(kShapeSites)){
+        const auto word=guest<uint32_t>(rt,pc);if(!word || *word!=site->word)return false;   // another overlay's code
+        const unsigned rt_=(site->word>>16)&31,rd=(site->word>>11)&31;
+        c->r[rd].ud[0]=widescreenRequested()?0:c->r[rt_].ud[0]>>63;
+        // The world map (mod010) writes a name at a town's place: sp+1e0 is that place from the frame's centre, 16 rows up.
+        if(pc==0x4918f4)scenePlace(rt,c->r[29].uw[0]+0x1e0,16);
+        return true;}
+    if(const auto *site=std::ranges::find(kSideSites,pc,&SideSite::pc);site!=std::end(kSideSites)){
+        const auto word=guest<uint32_t>(rt,pc);if(!word || *word!=site->word)return false;
+        const uint32_t high=widescreenRequested()?site->wide:site->word&0xffff;
+        c->r[(site->word>>16)&31].ud[0]=uint64_t(int64_t(int32_t(high<<16)));return true;}
+    // The map's other names (mod010 492380): their place, moved to its side of the town. The site is lui v0, 43a0.
+    if(pc==0x492620){const auto word=guest<uint32_t>(rt,pc);if(!word || *word!=0x3c0243a0)return false;
+        scenePlace(rt,c->r[29].uw[0]+0x170,0);c->r[2].ud[0]=0x43a00000;return true;}
     // 379834 dsrl32 v1, v1, 31 (the answer's bit, shifted up by 379830): 0 takes the 4:3 zoom (+c8) at 379838.
     if(pc!=0x379834)return false;
+    // Cutscenes (+c8 is 0.8, 37a690) are framed for 16:9: a 4:3 screen shows them between black bars at 0.8, 16:9 the whole
+    // height at 0.8 with the 4/3 taller shape. With the 4:3 shape that height is 0.8 * 4/3 (updateCameraShapes).
+    constexpr uint32_t kSceneZoom=0x3f4ccccd,kWideSceneZoom=0x3f888889;
+    if(auto *zoom=rt?vp2s::guestBytes(rt,c->r[19].uw[0]+0xc8,4):nullptr){uint32_t now;std::memcpy(&now,zoom,4);
+        if(const auto want=widescreenRequested()?kWideSceneZoom:kSceneZoom;(now==kSceneZoom || now==kWideSceneZoom) && now!=want)std::memcpy(zoom,&want,4);}
     // The site replaces the shift (the branch after it stays compiled).
     c->r[3].ud[0]=widescreenRequested()?0:c->r[3].ud[0]>>63;
     return true;

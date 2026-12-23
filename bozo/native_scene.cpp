@@ -33,9 +33,14 @@ NativeFrameTarget sourceTarget(Runtime *rt,uint32_t object){
         throw std::runtime_error("unported secondary native frame composition");
     // Startup configures two complementary field views of the same source,
     // not two scene layers. Their source/size contract is checked below.
-    if(r[0x31d0] || r[0x3c40] || r[0x1cf0]!=1 || r[0x2760]!=1 ||
-       r[0x1cf2]>1 || r[0x2762]!=(r[0x1cf2]^1))
-        throw std::runtime_error("unported native display layer composition");
+    // Progressive scan ("Yes" at the start-up prompt, issue #25) sets up no field view at all: the frame is shown whole,
+    // which is what the native window does in either mode.
+    const bool whole=!r[0x1cf0] && !r[0x2760] && !r[0x1cf2] && !r[0x2762] && !value<int16_t>(r,0x1cfa) && !value<int16_t>(r,0x276a);
+    if(r[0x31d0] || r[0x3c40] || (!whole && (r[0x1cf0]!=1 || r[0x2760]!=1 ||
+       r[0x1cf2]>1 || r[0x2762]!=(r[0x1cf2]^1))))
+        throw std::runtime_error(std::format("unported native display layer composition: {} {} layers {}.{}.{} {}.{}.{} mode {} size {}x{} fields {}x{} {}x{}",r[0x31d0],r[0x3c40],
+            r[0x1cf0],r[0x1cf1],r[0x1cf2],r[0x2760],r[0x2761],r[0x2762],*record(rt,0x1c8d00+0xcc84,1),value<int16_t>(r,0x3c68),value<int16_t>(r,0x3c6a),
+            value<int16_t>(r,0x1cfa),value<int16_t>(r,0x1cfc),value<int16_t>(r,0x276a),value<int16_t>(r,0x276c)));
     const auto videoMode=*record(rt,0x1c8d00+0xcc84,1);
     if(videoMode>1)throw std::runtime_error("unported alternate native frame alignment");
     // Logical game dimensions/scales before field division and physical
@@ -45,10 +50,11 @@ NativeFrameTarget sourceTarget(Runtime *rt,uint32_t object){
     if(baseWidth<1 || baseWidth>2048 || baseHeight<1 || baseHeight>2048 || baseHeight%fieldFactor)
         throw std::runtime_error("invalid native display dimensions");
     const float width=baseWidth*value<float>(r,0x3c60);
-    const float height=baseHeight*value<float>(r,0x3c64);
+    // The scale (2, or 2.29 for the 512-line scenes) counts field lines; a whole frame's height is already in frame lines.
+    const float height=baseHeight*value<float>(r,0x3c64)/(whole?fieldFactor:1);
     if(!std::isfinite(width) || !std::isfinite(height) || width<1 || width>2048 || height<1 || height>2048)
         throw std::runtime_error(std::format("invalid native source frame dimensions {}x{}",width,height));
-    for(unsigned i=0;i<2;++i){const auto *layer=r+i*0xa70;
+    for(unsigned i=0;i<2 && !whole;++i){const auto *layer=r+i*0xa70;
         if(layer[0x1cf3] || layer[0x1cf4] || layer[0x1cf5]!=1 ||
            value<int16_t>(layer,0x1cfa)!=baseWidth || value<int16_t>(layer,0x1cfc)*fieldFactor!=baseHeight)
             throw std::runtime_error(std::format("unported native source field view: layer={} target={}x{} base={}x{} mode={} field={}x{} flags={},{},{}",i,width,height,baseWidth,baseHeight,videoMode,value<int16_t>(layer,0x1cfa),value<int16_t>(layer,0x1cfc),layer[0x1cf3],layer[0x1cf4],layer[0x1cf5]));
@@ -219,6 +225,13 @@ std::optional<bool> nativeCompositionInstruction(uint8_t *,R5900Context *c,Runti
             uint32_t bits=word(rt,object+0x3e70);const float f=std::bit_cast<float>(bits)*128.0f;
             if(!std::isfinite(f) || f<0 || f>=float(0x80))persistence=0x80;else persistence=uint8_t(int32_t(f));}
         owner->setNativeDisplayPersistence(persistence);
+        // The console's video output: the context's display environments start with PMODE (+0, +28, +50), and with both
+        // read circuits off (EN1 and EN2, bits 0..1) the screen is black whatever is drawn. The end of a battle turns
+        // them off (0x66 -> 0x64) under its wipe until the field's own context starts: the frames drawn meanwhile (the
+        // scene without its wipe, then a white one) never show (issue 27). The finished frame takes its context's
+        // value now, or the one it began with when the context has changed since.
+        const bool off=!(word(rt,object)&3u);
+        owner->setNativeDisplayOff(scene.finishDisplay(object,off));
         owner->beginNativeFrame(scene.composition(sp));return false;}
     if(pc==0x114da0){scene.finishComposition(sp);return false;}
     if(pc==0x1145f8 || pc==0x114a78){

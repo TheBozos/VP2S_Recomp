@@ -3,6 +3,7 @@
 #include "native_env.h"
 #include "native_conditional_sites.h"
 #include "native_battle_sprites.h"
+#include "native_ui_anchor.h"
 #include "native_coop.h"
 #include "bozo/ee/dispatcher.h"
 #include "bozo/hash.h"
@@ -464,7 +465,7 @@ bool NativeBattleSprites::cornerShade(Runtime *rt,uint32_t object,uint32_t write
     for(const auto &s:strips)for(const auto &c:s.fixedCorners)if(!inRange(c))throw std::runtime_error(std::format("native corner shade outside the 12.4 range (object {:x})",object));
     if(build.sprites.size()+strips.size()>4096)throw std::runtime_error("native battle sprite count outside admitted range");
     if(VP2S_ENV("VP2S_BOZO_VERIFY_SHADE"))shadeChecks[writer]={start,strips};
-    for(auto &s:strips){s.additive=build.additive;s.depthMask=build.zbOnly;build.sprites.push_back(std::move(s));build.spriteTextures.push_back(NativeBattleSpriteBuild::kUntextured);++build.polygons;}
+    for(auto &s:strips){s.additive=build.additive;s.depthMask=build.zbOnly;s.overDepth=true;build.sprites.push_back(std::move(s));build.spriteTextures.push_back(NativeBattleSpriteBuild::kUntextured);++build.polygons;}
     build.polygonBytes+=0x230+0x50;
     return true;
 }
@@ -908,6 +909,7 @@ std::optional<bool> nativeBattleSpriteInstruction(R5900Context *c,Runtime *rt,ui
         auto *textures=vp2s::nativeCast<TextureOwner>(&d->host());if(!textures)throw std::runtime_error("native battle sprites require a texture owner");
         auto build=sprites.flush(rt,sp,object,value<uint32_t>(rt,c->r[2].uw[0]+0x90),
             [&](uint32_t pixels,uint32_t palette){return textures->nativeTextures().blockImage(pixels,palette);});
+        build.scene=uiSceneClass(value<uint32_t>(rt,object));
         keepPartyPanel(rt,object,build.sprites);
         try{owner->drawNativeBattleSprites(build);}catch(...){sprites.cancel(sp);throw;}
         if(static const bool hud=VP2S_ENV("VP2S_COOP_HUD_TRACE");hud){std::string alphas;for(size_t i=0;i<build.sprites.size() && i<6;++i)alphas+=std::format(" {:08x}",build.sprites[i].colour);

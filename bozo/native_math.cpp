@@ -12147,7 +12147,7 @@ bool nativeMathInstruction(uint8_t *,R5900Context *c,Runtime *rt,uint32_t pc){
     if(CLAIM(trigSite))return true;
     if(CLAIM(objectMathSite))return true;
     if(CLAIM(nativeFrustumInstruction))return true;
-    if(pc==0x379834)return nativeWidescreenInstruction(c,rt,pc);
+    if(CLAIM(nativeWidescreenInstruction))return true;
     if(CLAIM(mathBlock23))return true;
     if(CLAIM(mathBlock24))return true;
     if(CLAIM(mathBlock25))return true;

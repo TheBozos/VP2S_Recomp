@@ -14,7 +14,7 @@ namespace
         double weight;
     };
     const StepInfo kSteps[] = {
-        {"verify", 1}, {"disc", 20}, {"extract", 375}, {"convert", 830}, {"build", 750}, {"stage", 2},
+        {"verify", 1}, {"disc", 20}, {"extract", 60}, {"convert", 110}, {"build", 480}, {"stage", 2},
     };
 
     int indexOf(const std::vector<BuildStep> &steps, const std::string &id)

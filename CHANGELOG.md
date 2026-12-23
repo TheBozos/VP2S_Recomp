@@ -5,6 +5,11 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- Preparing the game from the disc is much faster: about 12 minutes on an 8-core PC, where it took 45 or more. Reading the
+  disc, converting its models and textures and compiling the game all do less work, and share it between processor
+  cores. The converted files are the same as before.
+
 ## [0.1.11] - 2026-12-23
 
 ### Fixed

@@ -23,6 +23,7 @@ Formats (docs/vp2_models.md):
        out = (w ^ P ^ (A << sh)) - (V >> 1), A += 0x718331, V = V * 1056777 + 0x40001, P = out.
 """
 import argparse
+import functools
 import os
 import re
 import struct
@@ -31,6 +32,7 @@ from multiprocessing import Pool
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import slz  # noqa: E402
+import vp2_native  # noqa: E402
 import vp2_asset_store  # noqa: E402
 
 M = 0xFFFFFFFF
@@ -59,15 +61,25 @@ def read_toc(iso):
     return [(t[i] & 0xFFFFFF, t[0xC00 + i] & 0xFFFFFF) for i in range(0xC00)]
 
 
+@functools.lru_cache(maxsize=256)
+def key_words(a0):
+    """The first 512 words a table is XOR'd by."""
+    out, a = [], a0
+    for _ in range(512):
+        a = (a * 2053 + 0x3619) & M
+        out.append(a)
+    return out
+
+
 def terminated(d, a0, size):
     """The number of table words up to and with the terminator {end, 0} (end within 2 sectors of size), its other
     entries' offsets increasing, or None."""
-    a, w = a0, []
-    for i in range(min(512, (len(d) - 8) // 4)):
-        a = (a * 2053 + 0x3619) & M
-        w.append(struct.unpack_from('<I', d, 8 + 4 * i)[0] ^ a)
-        if i & 1 and i >= 3 and w[i] == 0 and abs((w[i - 1] & 0x7FFFFFFF) - size) <= 2 * SECTOR:
-            offsets = [w[j] & 0x7FFFFFFF for j in range(2, i, 2)]
+    n = max(0, min(512, (len(d) - 8) // 4))
+    words, keys = struct.unpack_from('<%dI' % n, d, 8), key_words(a0)
+    # Tried for every key on every file: only the odd words that decode to 0 are looked at further.
+    for i in [2 * j + 3 for j, (x, a) in enumerate(zip(words[3::2], keys[3::2])) if x == a]:
+        if abs(((words[i - 1] ^ keys[i - 1]) & 0x7FFFFFFF) - size) <= 2 * SECTOR:
+            offsets = [(words[j] ^ keys[j]) & 0x7FFFFFFF for j in range(2, i, 2)]
             if all(b > c for c, b in zip(offsets, offsets[1:])) and offsets and offsets[0] >= 8 + 4 * (i + 1):
                 return i + 1
             return None
@@ -129,6 +141,9 @@ class Stream:
         self.P = (self.A * 129 + 0x1CBC) & M
 
     def decrypt(self, data):
+        if vp2_native.LIB:
+            (self.A, self.V, self.P), out = vp2_native.stream(vp2_native.LIB, (self.A, self.V, self.P), bytes(data))
+            return out
         n = len(data) // 4
         w = struct.unpack('<%dI' % n, data[:4 * n])
         out = []

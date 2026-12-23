@@ -4,6 +4,7 @@ Inputs are the player's existing extracted ELFs and offline function/SDK maps.
 Generated ELFs, identities and reports must stay in an ignored build directory.
 """
 import argparse
+import bisect
 import csv
 import hashlib
 import json
@@ -38,13 +39,26 @@ def load_identity(data):
     return [(s[2], s[5], s[6], data[s[1]:s[1] + s[4]]) for s in segments if s[0] == 1]
 
 
+def inside(spans):
+    """Whether an address is in one of the spans (lo <= address < hi): sorted once, then a binary search each."""
+    merged=[]
+    for lo,hi in sorted(s for s in spans if s[0]<s[1]):
+        if merged and lo<=merged[-1][1]:merged[-1][1]=max(hi,merged[-1][1])
+        else:merged.append([lo,hi])
+    starts=[lo for lo,_ in merged]
+    def test(pc):
+        i=bisect.bisect_right(starts,pc)-1
+        return i>=0 and pc<merged[i][1]
+    return test
+
+
 def empty_stub_entries(data,rows):
     """Empty methods (jr ra plus its delay slot) on a 16-byte boundary after zero padding or another function's return that no listed function
     covers: the export omits them, and vtables built at run time reach them (the camp menu's Items page calls
     mod001 30c470). Original bytes, exposed to static compilation."""
     _,segments,_=elf_parts(data)
     spans=[(int(r['Start'],16),int(r['End'],16)) for r in rows if r.get('Start') and r.get('End')]
-    covered=lambda pc:any(lo<=pc<hi for lo,hi in spans)
+    covered=inside(spans)
     entries=[]
     for kind,offset,vaddr,_,size,*_ in segments:
         if kind!=1:continue
@@ -62,9 +76,10 @@ def slot_call_entries(data,rows,targets):
     takes the call. A target meant for another overlay of the same slot lands mid-code here and is not taken."""
     _,segments,_=elf_parts(data)
     spans=[(int(r['Start'],16),int(r['End'],16)) for r in rows if r.get('Start') and r.get('End')]
+    covered=inside(spans)
     entries=[]
     for target in sorted(targets):
-        if target&15 or any(lo<=target<hi for lo,hi in spans):continue
+        if target&15 or covered(target):continue
         segment=next((s for s in segments if s[0]==1 and s[2]+16<=target<s[2]+s[4]),None)
         if segment is None:continue
         at=segment[1]+target-segment[2];word,before,ended=(struct.unpack_from('<I',data,at-k)[0] for k in (0,4,8))
@@ -482,8 +497,8 @@ CORE_GAP_MODULES={'mod003'}
 
 
 def outside_gap_entries(path,rows,data):
-    spans=[(int(r['Start'],0),int(r['End'],0)) for r in rows]
-    return [r for r in gap_entries(path,rows,data) if not any(lo<=int(r['Start'],0)<hi for lo,hi in spans)]
+    covered=inside([(int(r['Start'],0),int(r['End'],0)) for r in rows])
+    return [r for r in gap_entries(path,rows,data) if not covered(int(r['Start'],0))]
 
 
 def gap_entries(path,rows,data):
@@ -498,7 +513,8 @@ def gap_entries(path,rows,data):
         if at in known:continue
         region=next((r for r in code if r[0]<=at<r[1]),None)
         if region is None or at&3:raise ValueError(f'{path.name}: entry {at:x} outside explicit code')
-        end=min([s for s in starts if s>at]+[region[1]]);end=min(end,region[1])
+        following=bisect.bisect_right(starts,at)
+        end=min(starts[following],region[1]) if following<len(starts) else region[1]
         result.append(dict(Name=f'gap_entry_{at:08x}',Start=hex(at),End=hex(end)))
     return result
 

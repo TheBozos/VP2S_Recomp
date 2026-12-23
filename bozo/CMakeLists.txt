@@ -1274,7 +1274,9 @@ if(VP2S_BOZO_CODE)
   add_library(vp2s_bozo_game STATIC ${VP2S_BOZO_SOURCES})
   target_link_libraries(vp2s_bozo_game PUBLIC bozo_runtime_headers)
   target_include_directories(vp2s_bozo_game PUBLIC "${VP2S_BOZO_DATA}/generated")
-  target_compile_options(vp2s_bozo_game PRIVATE -O1 -w -ffp-contract=off)
+  # -Og: about half of -O1's compile time for the ~800 generated files, a smaller program, the same speed in the game
+  # (2026-12-23: CPU time of 5 scenes within 0.5 %, end states identical).
+  target_compile_options(vp2s_bozo_game PRIVATE -Og -w -ffp-contract=off)
   add_executable(vp2s-bozo-headless main.cpp "${VP2S_BUILD_ID_CPP}" "${DBC_REF}/dbc_manager_iop.cpp" "${CONTROLLER_REF}/ds2o_d_iop.cpp" "${SOUND_REF}/sound_device_library_iop.cpp" "${CSM_REF}/csm__iop.cpp" "${CSD_REF}/csd__iop.cpp" "${CSI_REF}/csi__iop.cpp")
   target_include_directories(vp2s-bozo-headless PRIVATE "${DBC_REF}" "${CONTROLLER_REF}" "${SOUND_REF}" "${CSM_REF}" "${CSD_REF}" "${CSI_REF}")
   target_link_libraries(vp2s-bozo-headless PRIVATE vp2s_bozo_game vp2s_bozo_kernel bozo_host)

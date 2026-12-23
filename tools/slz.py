@@ -14,6 +14,10 @@ Chunk header (16 bytes, little endian):
 import os
 import pathlib
 import struct
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import vp2_native  # noqa: E402
 
 HEADER = struct.Struct("<3sBIII")
 
@@ -41,6 +45,8 @@ class SlzError(Exception):
 
 def decrypt_sle(payload: bytes, key: bytes) -> bytes:
     """SLE payload: b = (b - k) ^ key[i % 16], k starts at 3 and grows by 3 per byte."""
+    if vp2_native.LIB:
+        return vp2_native.sle(vp2_native.LIB, bytes(payload), key)
     out = bytearray(payload)
     k = 3
     for i in range(len(out)):
@@ -157,6 +163,11 @@ def decompress_chunk(buf: bytes, off: int = 0, key: bytes | None = None, peek: i
         payload = decrypt_sle(payload, key)
     if typ == 0:
         data = payload[:decomp]
+    elif vp2_native.LIB:
+        limit = (min(decomp, peek) if peek else decomp) if typ == 2 else peek or decomp
+        data = vp2_native.slz(vp2_native.LIB, typ, bytes(payload), limit)
+        if typ == 2:
+            data = data[:limit]
     elif typ == 1:
         data = _type1(payload, peek or decomp)   # the header's size: see type 3
     elif typ == 2:

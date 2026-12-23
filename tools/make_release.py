@@ -898,7 +898,7 @@ class Release:
             '',
             '2. Unzip anywhere except Program Files (a short path such as `D:\\Games` is best) and double-click '
             '**VP2S Launcher.exe**. It is not signed: on *Windows protected your PC*, click **More info**, then '
-            '**Run anyway**. Select your USA disc image (SLUS-21452), Prepare (once, 30 to 90 minutes depending on the '
+            '**Run anyway**. Select your USA disc image (SLUS-21452), Prepare (once, 10 to 45 minutes depending on the '
             'PC), then Play.',
             '3. Or with [RecompLauncher](https://recomplauncher.com): add the zip (or this repository), select your disc '
             'image, let it prepare the game, then play. Or without any launcher: **Build VP2S.cmd** builds the game into '
@@ -1451,7 +1451,7 @@ Install
      D:\\Games: that makes D:\\Games\\VP2S_Recomp. Keep its folders together: VP2S Launcher.exe, source\\ and kit\\.
   2. Double-click "VP2S Launcher.exe". It is not signed, so Windows may show "Windows protected your PC":
      click "More info", then "Run anyway".
-  3. Select your disc image, then Prepare: the launcher builds the game once (30 to 90 minutes depending on the
+  3. Select your disc image, then Prepare: the launcher builds the game once (10 to 45 minutes depending on the
      PC; if you stop it, it continues where it stopped). Then Play. Its Settings tab sets the window; the rest is
      in the game (F2).
 

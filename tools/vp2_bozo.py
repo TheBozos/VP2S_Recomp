@@ -9,7 +9,9 @@ import os
 import re
 import shutil
 import subprocess
+import struct
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from vp2_bozo_prepare import elf_parts
 from vp2_bozo_kernel import bindings as kernel_bindings, game_adaptations, frame_adaptations, native_game_sites,bootstrap_adaptations,overlay_adaptations,overlay_native_sites,display_adaptations,startup_clear_adaptations,composition_adaptations,debug_font_adaptations,reject_performance_counter_reads
@@ -73,7 +75,7 @@ def generate(args, build, data, engine_build, env):
     run([sys.executable, ROOT/'tools/vp2_bozo_particle_materials.py','--assets',build/'extract/assets',
          '--out',data/'particle_materials'],data/'particle-materials.log',env)
     run([sys.executable, ROOT/'tools/vp2_bozo_meshes.py','--source',build/'vp2_meshes',
-         '--out',data/'meshes'],data/'meshes.log',env)
+         '--out',data/'meshes','--jobs',args.jobs],data/'meshes.log',env)
     run([sys.executable, ROOT/'tools/vp2_bozo_prepare.py', '--build', build,
          '--out', data/'images', '--inputs', args.inputs], data/'prepare.log', env)
     run([sys.executable,ROOT/'tools/vp2_music.py','--elf',data/'images/main.elf',
@@ -86,7 +88,9 @@ def generate(args, build, data, engine_build, env):
     if os.name != 'nt':
         tool = tool.with_suffix(''); externals = externals.with_suffix('')
     sources, includes, registrations = [], [], []
-    for name, info in manifest.items():
+
+    def module(name, info):
+        """One image: its external entries, native sites and C++ sources. The lines for the shared files."""
         image = data/'images'/f'{name}.elf'
         prefix = f'vp2_{name}'
         target = data/'generated'/name
@@ -117,10 +121,8 @@ def generate(args, build, data, engine_build, env):
         for section in sections:
             if section[2] & 6 != 6:
                 continue
-            for offset in range(0, section[5], 4):
-                word = int.from_bytes(raw[section[4]+offset:section[4]+offset+4], 'little')
-                if word >> 26 in (0x12, 0x36, 0x3e):
-                    vu_sites.append(section[3]+offset)
+            words = struct.unpack_from(f'<{section[5]//4}I', raw, section[4])
+            vu_sites += [section[3]+4*i for i, word in enumerate(words) if word >> 26 in (0x12, 0x36, 0x3e)]
         with ext.open('a') as stream:
             stream.write(''.join(f'native 0x{pc:x}\n' for pc in vu_sites))
         info['guarded_vu_sites'] = len(vu_sites)
@@ -142,12 +144,27 @@ def generate(args, build, data, engine_build, env):
             raise SystemExit(f'{name}: missing generation summary')
         info['untranslated'] = int(unknown[1])
         info['chunks'] = count
-        sources += [target/f'{prefix}_{i:03d}.cpp' for i in range(count)] + [target/f'{prefix}_table.cpp']
-        includes.append(f'#include "{name}/{prefix}_functions.h"')
+        files = [target/f'{prefix}_{i:03d}.cpp' for i in range(count)] + [target/f'{prefix}_table.cpp']
+        registration = []
         if name != 'main':
-            registrations += [f'    add("{name}",0x{info["load"]:x}u,0x{info["end"]:x}u,',
+            registration = [f'    add("{name}",0x{info["load"]:x}u,0x{info["end"]:x}u,',
                               f'        {prefix}_function_table,{prefix}_function_count,{prefix}_resume_table,{prefix}_resume_count,{prefix}_external_table,{prefix}_external_count);']
-        print(f'{name}: generated {count} chunks; {info["untranslated"]} explicit untranslated boundaries')
+        return (files, f'#include "{name}/{prefix}_functions.h"', registration,
+                f'{name}: generated {count} chunks; {info["untranslated"]} explicit untranslated boundaries')
+
+    # Several images at a time (the work is in the tools' own processes); the shared files keep the manifest's order.
+    with ThreadPoolExecutor(args.jobs) as pool:
+        pending = [pool.submit(module, name, info) for name, info in manifest.items()]
+        try:
+            for future in pending:
+                files, include, registration, message = future.result()
+                sources += files
+                includes.append(include)
+                registrations += registration
+                print(message)
+        except BaseException:
+            pool.shutdown(wait=False, cancel_futures=True)
+            raise
     header = ['// Generated locally from image metadata. No game bytes embedded.', '#pragma once',
               '#include "bozo/runtime.h"', '#include <fstream>', '#include <iterator>',
               '#include <stdexcept>', '#include <string>', '#include <vector>', '#include <functional>'] + includes

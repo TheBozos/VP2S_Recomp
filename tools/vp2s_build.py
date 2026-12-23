@@ -45,6 +45,9 @@ import subprocess
 import sys
 import time
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import vp2_native  # noqa: E402
+
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 TOOLS = os.path.join(ROOT, 'tools')
 ENGINE = os.path.join(ROOT, 'external', 'BozoEngine')
@@ -66,7 +69,7 @@ STEP_TITLES = {
     'stage': 'Assembling the game folder',
 }
 # Each step's share of the progress bar: its usual minutes on a first build.
-STEP_WEIGHTS = {'verify': 1, 'disc': 1, 'extract': 6, 'convert': 12, 'build': 60, 'stage': 1}
+STEP_WEIGHTS = {'verify': 1, 'disc': 1, 'extract': 7, 'convert': 14, 'build': 60, 'stage': 1}
 GAME_EXE = 'vp2s-bozo'
 EXE = '.exe' if os.name == 'nt' else ''
 KIT_MANIFEST = 'kit_manifest.json'
@@ -310,6 +313,7 @@ class Build:
             return fingerprint(prev('verify'), self.game)
         if step == 'extract':
             return fingerprint(prev('disc'), tools('vp2_sle_key.py', 'extract.py', 'vp2_archives.py', 'vp2_encrypted_assets.py', 'slz.py',
+                                                    'vp2_native.py', 'vp2_native.c',
                                                     'vp2_asset_store.py',
                                                     'battle_modules.py', 'pipeline.py', 'vp2_function_maps.py'),
                                tree_stamp(os.path.join(ROOT, 'recomp', 'maps')))
@@ -392,6 +396,7 @@ class Build:
         iso = self.image()
         self.py('vp2_sle_key.py', iso, '--out', os.path.join(self.out, 'sle_key.txt'))
         env = self.key_env()
+        env['VP2S_NATIVE_LIB'] = self.native_tools()
         jobs = str(max(1, min(self.args.jobs, 8)))
         extract = os.path.join(self.tree, 'extract')
         # An older build's loose files (before the store): written again into the store now, so dropped.
@@ -405,13 +410,29 @@ class Build:
                 os.path.join(extract, 'assets'), env=env)
         self.py('vp2_function_maps.py', 'install', '--build', self.tree, env=env)
 
+    def native_tools(self):
+        """The extraction's inner loops compiled (tools/vp2_native.c: 40 s instead of 10 minutes at 3 jobs); '' when that
+        fails: the tools have the same loops in Python."""
+        lib = os.path.join(self.tree, 'vp2_native' + ('.dll' if os.name == 'nt' else '.so'))
+        try:
+            os.makedirs(self.tree, exist_ok=True)
+            gcc = os.path.join(self.find_toolchain(), 'gcc' + EXE)
+            r = vp2_native.compile_library(lib, gcc, self.env)
+            if r.returncode == 0 and vp2_native.load(lib) is not None:
+                return lib
+            why = r.stderr.strip()[-300:] or 'the library does not load'
+        except OSError as e:
+            why = str(e)
+        emit('INFO', 'extract', 'the compiled extraction loops are not usable (%s): the slower Python ones are used' % why)
+        return ''
+
     def step_convert(self):
         env = self.key_env()
         assets = os.path.join(self.tree, 'extract', 'assets')
         index = os.path.join(self.tree, 'vp2_texture_index.json')
         self.py('vp2_texture_keys.py', '--assets', assets, '--index', index, env=env)
         self.py('vp2_textures.py', '--assets', assets, '--index', index, '--out', os.path.join(self.tree, 'vp2_textures'),
-                env=env)
+                '--jobs', str(max(1, self.args.jobs)), env=env)
         self.py('vp2_meshes.py', '--assets', assets, '--out', os.path.join(self.tree, 'vp2_meshes'),
                 '--jobs', str(max(1, self.args.jobs)), env=env)
         os.makedirs(os.path.join(self.tree, 'bozo'), exist_ok=True)

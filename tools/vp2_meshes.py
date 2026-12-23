@@ -38,6 +38,7 @@ extension), a list of meshes:
       directly; no VIF commands are read at runtime.
 """
 import argparse
+import hashlib
 import os
 import struct
 import sys
@@ -48,13 +49,16 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import vp2_asset_store  # noqa: E402
 
 
+NO_SOURCE = (0xFFFFFFFF,) * 4
+
+
 class Vu:
     """The 1024 quadwords one mesh's unpack codes write (lanes as raw 32-bit words), TOPS = 0."""
 
     def __init__(self):
         # Rows a packet never writes read as zero (sources: none); only the written rows are made.
         self.mem = defaultdict(lambda: [0, 0, 0, 0])
-        self.sources = defaultdict(lambda: [0xFFFFFFFF] * 4)
+        self.sources = defaultdict(lambda: NO_SOURCE)
         self.cl, self.wl = 1, 1
         self.mask = 0
         self.row = [0, 0, 0, 0]
@@ -88,40 +92,46 @@ def unpack(vu, data, at, end):
                 nbytes = 2 * n
             else:
                 nbytes = comps * (32 >> vl) // 8 * n
+            # All the values at once (this loop is most of the converter's time), as words, sign extended.
+            if vl == 3:
+                words = [x for v in struct.unpack_from(f'<{n}H', data, p)
+                         for x in ((v & 0x1F) << 3, ((v >> 5) & 0x1F) << 3, ((v >> 10) & 0x1F) << 3, ((v >> 15) & 1) << 7)]
+                comps = 4
+            else:
+                words = struct.unpack_from(f'<{n * comps}' + ('IHB' if unsigned else 'Ihb')[vl], data, p)
+                if vl and not unsigned:
+                    words = [x & 0xFFFFFFFF for x in words]
+            mem, src, cl, wl = vu.mem, vu.sources, vu.cl, vu.wl
+            offset = p - at if vl == 0 else -1  # only whole words can be edited in place
+            # Masked writes: per row of a write cycle, the lanes written and whether from the data or from STROW.
+            lanes = [[(c, m) for c in range(4) for m in [(vu.mask >> (2 * c + 8 * r)) & 3] if m < 2]
+                     for r in range(4)] if masked else None
             for k in range(n):
-                qw = (addr + (k // vu.wl) * vu.cl + k % vu.wl) % 1024
-                values = []
-                sources = [0xFFFFFFFF] * 4
-                if vl == 3:
-                    v, = struct.unpack_from('<H', data, p + 2 * k)
-                    values = [(v & 0x1F) << 3, ((v >> 5) & 0x1F) << 3, ((v >> 10) & 0x1F) << 3, ((v >> 15) & 1) << 7]
+                qw = (addr + (k // wl) * cl + k % wl) % 1024
+                j = k * comps
+                if comps == 4:
+                    row = [words[j], words[j + 1], words[j + 2], words[j + 3]]
+                elif comps == 1:  # S: one value to every lane
+                    row = [words[j]] * 4
+                elif comps == 3:
+                    row = [words[j], words[j + 1], words[j + 2], mem[qw][3]]
                 else:
-                    size = 32 >> vl
-                    fmt = {32: 'I', 16: 'H', 8: 'B'}[size]
-                    for c in range(comps):
-                        raw, = struct.unpack_from('<' + fmt, data, p + (k * comps + c) * size // 8)
-                        if size < 32 and not unsigned and raw >> (size - 1):
-                            raw -= 1 << size
-                        values.append(raw & 0xFFFFFFFF)
-                        if size == 32:
-                            sources[c] = p + (k * comps + c) * 4 - at
-                    if comps == 1:  # S: one value to every lane
-                        values = values * 4
-                        sources = [sources[0]] * 4
-                    elif comps < 4:
-                        values += [vu.mem[qw][c] for c in range(comps, 4)]
-                        sources[comps:] = vu.sources[qw][comps:]
-                for c in range(4):
-                    if masked:
-                        m = (vu.mask >> (2 * c + 8 * min(k % vu.wl, 3))) & 3
-                        if m == 1:
-                            vu.mem[qw][c] = vu.row[c]
-                            vu.sources[qw][c] = 0xFFFFFFFF
-                            continue
-                        if m in (2, 3):
-                            continue
-                    vu.mem[qw][c] = values[c]
-                    vu.sources[qw][c] = sources[c]
+                    row = [words[j], words[j + 1], *mem[qw][2:]]
+                if offset < 0:
+                    source = NO_SOURCE if comps in (1, 4) else (*NO_SOURCE[:comps], *src[qw][comps:])
+                else:
+                    o = offset + 4 * j
+                    source = (o,) * 4 if comps == 1 else (o, o + 4, o + 8, o + 12)
+                    if comps in (2, 3):
+                        source = (*source[:comps], *src[qw][comps:])
+                if lanes:
+                    kept, kept_source = list(mem[qw]), list(src[qw])
+                    for c, m in lanes[min(k % wl, 3)]:
+                        kept[c] = vu.row[c] if m else row[c]
+                        kept_source[c] = 0xFFFFFFFF if m else source[c]
+                    row, source = kept, kept_source
+                mem[qw] = row
+                src[qw] = source
             p += (nbytes + 3) // 4 * 4
             continue
         if cmd == 0x01:  # STCYCL
@@ -145,8 +155,8 @@ def unpack(vu, data, at, end):
 
 def source_row(vu, row):
     """Offset of an editable float xyz, excluding packed, replicated and constant lanes."""
-    x, y, z = vu.sources[row % 1024][:3]
-    return x if x != 0xFFFFFFFF and (y, z) == (x + 4, x + 8) else 0xFFFFFFFF
+    x, y, z, _ = vu.sources[row % 1024]
+    return x if x != 0xFFFFFFFF and y == x + 4 and z == x + 8 else 0xFFFFFFFF
 
 
 def material(vu):
@@ -202,13 +212,19 @@ def convert(data, at, size):
     out += struct.pack(f'<{strips}H', *lens)
     if strips & 1:
         out += b'\0\0'
+    mem = vu.mem
+    pack_vertex = struct.Struct('<3If3I2f4B').pack
     for k in range(count):
         v = vertices + 4 * k
-        pos = [vu.f(v + 3, c) for c in range(3)] + [float(vu.i(v + 3, 3))]
-        normal = [vu.f(v, c) for c in range(3)]
-        uv = [vu.i(v + 1, c) / 4096.0 for c in range(2)]
-        rgba = [max(0, min(255, vu.i(v + 2, c))) for c in range(4)]
-        out += struct.pack('<4f3f2f4B', *pos, *normal, *uv, *rgba)
+        nx, ny, nz, _ = mem[v % 1024]
+        u, w, _, _ = mem[(v + 1) % 1024]
+        r, g, b, a = mem[(v + 2) % 1024]
+        x, y, z, bone = mem[(v + 3) % 1024]
+        # Positions and normals are floats already: their words as they are. The rest are signed integers.
+        out += pack_vertex(x, y, z, bone - ((bone & 0x80000000) << 1), nx, ny, nz,
+                           (u - ((u & 0x80000000) << 1)) / 4096.0, (w - ((w & 0x80000000) << 1)) / 4096.0,
+                           r if r < 256 else 0 if r & 0x80000000 else 255, g if g < 256 else 0 if g & 0x80000000 else 255,
+                           b if b < 256 else 0 if b & 0x80000000 else 255, a if a < 256 else 0 if a & 0x80000000 else 255)
     if 4 in routines:
         base = top + bases[routines.index(4)]
         for k in range(count):
@@ -236,27 +252,8 @@ def convert(data, at, size):
         base = top + bases[routines.index(28)]
         out += struct.pack('<fif', vu.f(base, 0), vu.i(base, 1), vu.f(base, 3))
     out += struct.pack('<I', size)
-    for k in range(count):
-        v = vertices + 4 * k
-        out += struct.pack('<II', source_row(vu, v), source_row(vu, v + 3))
+    out += struct.pack(f'<{2 * count}I', *[source_row(vu, vertices + 4 * k + r) for k in range(count) for r in (0, 3)])
     return bytes(out), None
-
-
-_cache = {}
-
-
-def convert_cached(data, at, size):
-    """convert() by the packet's bytes: the same mesh is in many files; only the record's first word (its offset in
-    the file) differs."""
-    key = data[at:at + size]
-    hit = _cache.get(key)
-    if hit is None:
-        if len(_cache) >= 40000:  # bounded memory per process
-            _cache.clear()
-        record, why = convert(data, at, size)
-        hit = _cache[key] = (record[4:] if record is not None else None, why)
-    rest, why = hit
-    return (struct.pack('<I', at) + rest if rest is not None else None), why
 
 
 _store = None
@@ -267,12 +264,10 @@ def open_store(assets):
     _store = vp2_asset_store.Assets(assets)
 
 
-def convert_file(name):
-    """One asset's meshes: (the .msh contents or None, the counts)."""
-    results = Counter()
-    data = _store.read(name)
+def find_meshes(data):
+    """One asset's meshes: ([(offset, size)], how many of its models end in something else)."""
+    meshes, others = [], 0
     found = data.find(b'FPS\x00')
-    meshes = []
     while found >= 0:
         model = found + 0x10
         if model + 0x60 > len(data):
@@ -285,18 +280,22 @@ def convert_file(name):
             w0, = struct.unpack_from('<I', data, at)
             size, = struct.unpack_from('<h', data, at + 4)
             if (w0 >> 24) & 0x6F != 0x6D or size <= 0:
-                results['not a mesh'] += 1
+                others += 1
                 break
-            record, why = convert_cached(data, at, size)
-            if record is None:
-                results[why] += 1
-            else:
-                meshes.append(record)
-                results['converted'] += 1
+            meshes.append((at, size))
             at += size
         found = data.find(b'FPS\x00', found + 4)
-    body = struct.pack('<4sI', b'VPM5', len(meshes)) + b''.join(meshes) if meshes else None
-    return body, results
+    return meshes, others
+
+
+def convert_new(job):
+    """The asset's meshes no earlier asset had: per (offset, size), the record without its offset word, and why not."""
+    name, wanted = job
+    if not wanted:
+        return []
+    data = _store.read(name)
+    done = [convert(data, at, size) for at, size in wanted]
+    return [(record[4:] if record is not None else None, why) for record, why in done]
 
 
 def main():
@@ -308,31 +307,63 @@ def main():
     ap.add_argument('--jobs', type=int, default=os.cpu_count() or 1, help='processes (default: one per CPU)')
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
-    # The files in the order the single-process tool wrote them (a later file of the same name replaces an earlier
-    # one), cheaply skipping those with no model.
+    # The files in the store's order (a later file of the same name replaces an earlier one), those with no model
+    # skipped. Models are shared by many assets (the party is in every battle's): each different packet is converted
+    # once, by the first asset that has it, and its record kept until the last one is written.
     open_store(a.assets)
-    paths = []
-    for name in _store.names():
-        if _store.read(name).find(b'FPS\x00') < 0:
-            continue
-        paths.append(name)
-        if a.limit and len(paths) >= a.limit:
-            break
     results = Counter()
+    ids, uses, files, jobs = {}, [], [], []
+    for name in _store.names():
+        data = _store.read(name)
+        if data.find(b'FPS\x00') < 0:
+            continue
+        found, others = find_meshes(data)
+        if others:
+            results['not a mesh'] += others
+        meshes, wanted = [], []
+        for at, size in found:
+            key = hashlib.blake2b(data[at:at + size], digest_size=16).digest()
+            i = ids.setdefault(key, len(uses))
+            if i == len(uses):
+                uses.append(0)
+                wanted.append((at, size))
+            uses[i] += 1
+            meshes.append((at, i))
+        files.append((name, meshes))
+        jobs.append((name, wanted))
+        if a.limit and len(files) >= a.limit:
+            break
+    ids.clear()
+    records, made = {}, 0
 
-    def write(path, body, counts):
-        results.update(counts)
-        if body is not None:
-            with open(os.path.join(a.out, os.path.splitext(path.rsplit('/', 1)[-1])[0] + '.msh'), 'wb') as f:
-                f.write(body)
+    def write(name, meshes, new):
+        nonlocal made
+        for entry in new:
+            records[made] = entry
+            made += 1
+        parts = []
+        for at, i in meshes:
+            record, why = records[i]
+            uses[i] -= 1
+            if not uses[i]:
+                del records[i]
+            if record is None:
+                results[why] += 1
+            else:
+                parts += (struct.pack('<I', at), record)
+        if parts:
+            count = len(parts) // 2
+            results['converted'] += count
+            with open(os.path.join(a.out, os.path.splitext(name.rsplit('/', 1)[-1])[0] + '.msh'), 'wb') as f:
+                f.write(struct.pack('<4sI', b'VPM5', count) + b''.join(parts))
 
-    if a.jobs > 1 and len(paths) > 1:
+    if a.jobs > 1 and len(files) > 1:
         with Pool(a.jobs, initializer=open_store, initargs=(a.assets,)) as pool:
-            for path, (body, counts) in zip(paths, pool.imap(convert_file, paths, chunksize=8)):
-                write(path, body, counts)
+            for (name, meshes), new in zip(files, pool.imap(convert_new, jobs, chunksize=4)):
+                write(name, meshes, new)
     else:
-        for path in paths:
-            write(path, *convert_file(path))
+        for (name, meshes), job in zip(files, jobs):
+            write(name, meshes, convert_new(job))
     for k, v in results.most_common():
         print(f'{k}: {v}')
 

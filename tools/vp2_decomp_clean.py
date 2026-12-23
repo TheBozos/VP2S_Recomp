@@ -13,6 +13,9 @@ Done now: routines that call nothing and have no loop. The draft stays the refer
 """
 import argparse
 import collections
+import concurrent.futures
+import hashlib
+import pickle
 import re
 import sys
 from pathlib import Path
@@ -21,6 +24,25 @@ sys.setrecursionlimit(20000)
 INT_ARGS = ['a0', 'a1', 'a2', 'a3', 't0', 't1', 't2', 't3']
 NAMES = ('zero at v0 v1 a0 a1 a2 a3 t0 t1 t2 t3 t4 t5 t6 t7 s0 s1 s2 s3 s4 s5 s6 s7 t8 t9 k0 k1 gp sp fp ra').split()
 NUMBER = {n: i for i, n in enumerate(NAMES)}
+# How many arguments each of the kernel's calls reads (a0, a1 ...), by number (negative: the same one for handlers).
+KERNEL = {n: k for k, calls in enumerate((
+    (35, 36, 39, 40, 47, 50, 62, 112, 120, 126, 127, 130),
+    (4, 20, 21, 22, 23, 26, 27, 28, 29, 32, 33, 37, 38, 43, 44, 45, 46, 51, 52, 53, 54, 55, 56, 57, 58, 59, 64, 65, 66, 67, 68, 69,
+     70, 73, 74, 75, 100, 104, 113, 118, 122),
+    (13, 14, 15, 17, 19, 34, 41, 42, 48, 49, 61, 71, 72, 91, 115, 116, 119, 121, 123, 124),
+    (2, 6, 90),
+    (7, 16, 18),
+    (60, 86))) for n in calls}
+
+
+def kernel_reads(number):
+    """The registers a call of the kernel reads; None when the call is not one known here."""
+    count = KERNEL.get(abs(number)) if number is not None else None
+    return None if count is None else INT_ARGS[:count]
+
+
+ARGUMENTS = frozenset(INT_ARGS) | {f'f{n}' for n in range(12, 20)}
+UNKNOWN = '?'       # among what a routine reads: something no one could tell
 TEMPS = frozenset(['at', 'v0', 'v1', 'a0', 'a1', 'a2', 'a3'] + [f't{i}' for i in range(10)] + [f'f{i}' for i in range(20)])
 EXITS = frozenset(('exit', x) for x in TEMPS)
 KEPT = ['s0', 's1', 's2', 's3', 's4', 's5', 's6', 's7', 'gp', 'sp', 'fp', 'ra']
@@ -33,6 +55,10 @@ PER_FILE = 400
 
 class Unsupported(Exception):
     pass
+
+
+class NeedsFrame(Unsupported):
+    """The routine's stack places cannot all be locals: written again with its frame in the game's memory."""
 
 
 def s64(n):
@@ -66,11 +92,12 @@ def tokens(text):
 
 
 BINARY = [['||'], ['&&'], ['|'], ['^'], ['&'], ['==', '!='], ['<', '>', '<=', '>='], ['<<', '>>'], ['+', '-'], ['*', '/', '%']]
+LEVEL = {op: n for n, ops in enumerate(BINARY) for op in ops}
 
 
 class Parser:
     def __init__(self, text):
-        self.t, self.i = tokens(text), 0
+        self.t, self.i, self.target = tokens(text), 0, None
 
     def peek(self, k=0):
         return self.t[self.i + k] if self.i + k < len(self.t) else None
@@ -96,13 +123,14 @@ class Parser:
         return c
 
     def binary(self, level):
-        if level == len(BINARY):
-            return self.unary()
-        a = self.binary(level + 1)
-        while self.peek() in BINARY[level] and isinstance(self.peek(), str):
-            op = self.next()
-            a = ('bin', op, a, self.binary(level + 1))
-        return a
+        a = self.unary()
+        while True:
+            op = self.t[self.i] if self.i < len(self.t) else None
+            at = LEVEL.get(op, -1) if isinstance(op, str) else -1
+            if at < level:
+                return a
+            self.i += 1
+            a = ('bin', op, a, self.binary(at + 1))
 
     def unary(self):
         if self.peek() in ('-', '~', '!', '&'):
@@ -189,17 +217,45 @@ class Parser:
             self.i += 1
             self.want(';')
             out.append(('break',))
-        elif t == 'switch':           # the resume switch: a run starts at the top
-            while self.next() != '{':
-                pass
-            while self.next() != '}':
-                pass
+        elif t == 'switch':
+            self.next()
+            self.want('(')
+            on = self.expression()
+            self.want(')')
+            self.want('{')
+            if on == ('id', 'call.resumedAt'):           # a run starts at the top
+                while self.next() != '}':
+                    pass
+                return
+            # A jump through a table: `target`, read just before, against each address it holds (the last without asking).
+            if on != ('id', 'target') or self.target is None:
+                raise Unsupported('a switch')
+            cases = []
+            while self.peek() == 'case':
+                self.next()
+                n = self.expression()
+                for x in (':', 'goto'):
+                    self.want(x)
+                cases.append((n, self.next()))
+                self.want(';')
+            for x in ('default', ':'):
+                self.want(x)
+            if self.peek() == 'break':        # (then the call table: for no address the table holds, Residents.tables)
+                rest = ('break', ';', '}', 'bozo_call_indirect', '(', 'rdram', ',', 'ctx', ',', 'rt', ',', 'target', ')', ';', 'return', ';')
+            else:
+                rest = ('std::abort', '(', ')', ';', '}')
+            for x in rest:
+                self.want(x)
+            for n, to in cases[:-1]:
+                out.append(('if', ('bin', '==', self.target, n), [('goto', to)], []))
+            out.append(('goto', cases[-1][1]))
         elif t == 'const':
             self.next()
             self.next()
             name = self.next()
             self.want('=')
             out.append(('let', name, self.expression()))
+            self.target = out[-1][2] if name == 'target' else None
             self.want(';')
         elif isinstance(t, str) and self.peek(1) == ':' and re.match(r'L_\w+$', t):
             self.i += 2
@@ -217,7 +273,8 @@ class Parser:
 # --- values: tuples, hashed; 64-bit register contents -------------------------------------------------------------
 # ('k', n)                          a constant (as the 64-bit register's signed value)
 # ('v', name)                       an argument, a local (a definition), or a join's value
-# ('load', type, address)           memory
+# ('load', type, address)           memory; types 'spareI', 'spareF': a register handed over outside the calling
+#                                   convention, its number the address
 # add sub mul shl shr sar           32-bit, the result sign-extended (as addu, sll, srl, sra leave it)
 # add64 sub64 shl64 shr64 sar64     64-bit
 # and or xor                        64-bit (the same thing on sign-extended words)
@@ -261,7 +318,7 @@ class Values:
         if x[0] in FLOAT:
             return True
         if x[0] == 'load':
-            return x[1] == 'f32'
+            return x[1] in ('f32', 'spareF')
         if x[0] == 'sel':
             return self.is_float(x[2])
         if x[0] == 'v':
@@ -305,7 +362,7 @@ class Values:
                 r = all(self.word(y) for y in values)
                 self.joins[x[1]] = values
                 return r
-            return x[1] not in self.wide
+            return x[1] not in self.wide and (x[1] in INT_ARGS or x[1] not in TEMPS)
         return False
 
     def bits(self, x):
@@ -636,13 +693,17 @@ class Values:
 
 class Block:
     def __init__(self, n):
+        self.dead = False        # ends in a call that never comes back (Routine.never)
         self.n, self.code, self.end = n, [], None   # end: ('go', b) | ('if', cond expression, b, b) | ('ret',)
         self.before = []
 
 
 class Routine:
-    def __init__(self, head, body, tails=None, callees=None):
+    never = frozenset()      # routines that never return: the C++ exception's throw and what always ends there
+
+    def __init__(self, head, body, tails=None, callees=None, methods=None):
         self.head, self.tails, self.inlined, self.callees = head, tails, {}, callees
+        self.methods, self.shapes = methods, {}
         p = Parser('{' + body + '}')
         tree = p.block()
         self.blocks, self.labels = [], {}
@@ -701,6 +762,10 @@ class Routine:
                 if s[1][2][0][0] != 'n':
                     raise Unsupported('tail call')
                 at.end = ('go', self.tail(s[1][2][0][1]))
+                at = None
+            elif s[0] == 'do' and s[1][0] == 'call' and s[1][1] == 'callTo' and s[1][2][0][0] == 'n' and s[1][2][0][1] in self.never:
+                at.code.append(s)
+                at.end, at.dead = ('ret',), True
                 at = None
             else:
                 at.code.append(s)
@@ -766,17 +831,20 @@ class Routine:
 class Clean:
     """One routine in single-assignment form."""
 
-    def __init__(self, routine, wide=()):
-        self.r, self.called, self.deep = routine, set(), 0
+    def __init__(self, routine, wide=(), frame=0, asked=()):
+        self.r, self.called, self.deep, self.calls, self.below = routine, set(), 0, False, None
+        # `frame`: the bytes of a frame kept in memory (locals whose address is taken); sp on entry is its end.
+        self.frame, self.start = frame, {'sp': ('add', ('v', 'frame'), ('k', frame))} if frame else {}
         self.order = routine.order()
         self.changed = {h: set() for h in routine.loops}      # what a loop's blocks set, read again at its top
         self.long = set()                                     # (loop, register) of 64 bits
+        self.gone = set()
         for _ in range(60):
             self.v = Values(set(wide))
-            self.used, self.count = {}, 0
+            self.used, self.count = {reg: True for reg in asked}, 0      # `asked`: what callers read after it
             self.out, self.stmts, self.cond, self.joined = {}, {}, {}, {}
             self.top = {}
-            self.frame_sizes = {}
+            self.frame_sizes, self.stored, self.loaded = {}, set(), set()
             for b in self.order:
                 self.run(b)
             if self.settled():
@@ -799,7 +867,7 @@ class Clean:
                         joins[reg][1][i] = out[reg]
                         continue
                     was = state[reg] if reg in state else self.entry_or_none(reg)
-                    if out[reg] != was and (reg in state and was is not None or reg in self.used):
+                    if out[reg] != was and (reg in state and was is not None or reg in self.used) and (reg, h) not in self.gone:
                         self.changed[h].add(reg)
                         good = False
         if not good:
@@ -839,7 +907,7 @@ class Clean:
     def run(self, b):
         back = [(p.n, b.n) in self.r.back for p in b.before]
         if not b.before or all(back):
-            state = {}
+            state = dict(self.start)
         elif any(back):
             state = self.loop_top(b, back)
         else:
@@ -869,6 +937,8 @@ class Clean:
             self.statement(s, lets)
         if b.end[0] == 'if':
             self.cond[b.n] = self.truth(self.value(b.end[1], lets))
+        if b.dead:
+            self.now.append(('call', None, 'neverBack', (), None))
         self.out[b.n], self.stmts[b.n] = state, self.now
 
     def loop_top(self, b, back):
@@ -894,6 +964,9 @@ class Clean:
                 self.long.add((b.n, reg))
             rows.append((name, row, reg))
             state[reg] = ('v', name)
+        for reg in self.changed[b.n]:
+            if state.get(reg, 0) is None:
+                self.gone.add((reg, b.n))       # unknown there already, and stays so
         self.joined[b.n] = [(n, g) for n, g, _ in rows]
         if not hasattr(self, 'pending'):
             self.pending = {}
@@ -904,6 +977,8 @@ class Clean:
     def entry_or_none(self, reg):
         if reg in GPR or (reg[0] == 'f' and reg[1:].isdigit()):
             if reg in KEPT or reg in INT_ARGS or (reg[0] == 'f' and 12 <= int(reg[1:]) < 20 and reg != 'fp'):
+                return self.entry_quiet(reg)
+            if reg in TEMPS:        # what the caller left there: read only where the original does (Writer.spare_reads)
                 return self.entry_quiet(reg)
         return None
 
@@ -926,32 +1001,56 @@ class Clean:
     def address(self, e, lets):
         return self.v.low(self.value(e, lets, 32))
 
-    def slot(self, a, size):
-        """The stack-frame place of an address, or None."""
+    def slot(self, a, size, save=False):
+        """The stack-frame place of an address, or None. With a frame in memory only the saved registers' are places."""
         a = self.v.look(a)
+        if self.frame:
+            if a == ('v', 'frame'):
+                at = -self.frame
+            elif a[0] == 'add' and self.v.look(a[1]) == ('v', 'frame') and a[2][0] == 'k':
+                at = a[2][1] - self.frame
+            else:
+                return None
+            if at >= 0:
+                raise Unsupported('stack arguments')
+            if save:
+                self.frame_sizes[at] = size
+            for o, n in self.frame_sizes.items():
+                if (o, n) != (at, size) and o < at + size and at < o + n:
+                    raise Unsupported('a saved register read some other way')
+            return f'slot:{at}' if at in self.frame_sizes else None
         if a == ('v', 'sp'):
             at = 0
         elif a[0] == 'add' and self.v.look(a[1]) == ('v', 'sp') and a[2][0] == 'k':
             at = a[2][1]
         else:
             if 'sp' in walk_names(self.v, a):
-                raise Unsupported('stack address computed')
+                raise NeedsFrame('stack address computed')
             return None
         for o, n in self.frame_sizes.items():
             if (o, n) != (at, size) and o < at + size and at < o + n:
-                raise Unsupported('stack places overlap')
+                raise NeedsFrame('stack places overlap')
         self.frame_sizes[at] = size
         if at >= 0:
             raise Unsupported('stack arguments')
         return f'slot:{at}'
 
+    @staticmethod
+    def kept(x):
+        """A register the routine must give back, as it came."""
+        return x[0] == 'v' and (x[1] in KEPT or x[1] == 'ra' or (x[1][0] == 'f' and x[1][1:].isdigit() and int(x[1][1:]) >= 20))
+
     def store(self, kind, size, a, x):
-        place = self.slot(a, size)
+        place = self.slot(a, size, self.kept(x))
         if place:
+            if self.frame and not self.kept(x):
+                raise Unsupported('a saved register\'s place used again')
+            if not self.kept(x):
+                self.stored.add(place)
             self.state[place] = ('sized', kind, x) if kind in ('u8', 'u16') else x
             return
         if 'sp' in walk_names(self.v, x):
-            raise Unsupported('stack address stored')
+            raise NeedsFrame('stack address stored')
         if kind in ('u8', 'u16', 'i32'):
             y = self.v.look(x)
             if self.v.is_float(x):
@@ -971,7 +1070,12 @@ class Clean:
     def load(self, kind, a):
         place = self.slot(a, SIZE[kind])
         if place:
+            self.loaded.add(place)
+            if self.state.get(place) is None:
+                raise NeedsFrame('reads a stack place only some paths set')
             x = self.read(self.state, place)
+            if x[0] == 'quad':
+                raise NeedsFrame('part of a 128-bit stack place')
             if x[0] == 'sized':
                 x = x[2]
                 return self.v.make({'u8': 'zx8', 'i8': 'sx8', 'u16': 'zx16', 'i16': 'sx16'}[kind], x) if kind != 'u8' and kind != 'u16' \
@@ -1024,7 +1128,10 @@ class Clean:
             raise Unsupported('statement')
         name, args = e[1], e[2]
         if name == 'callTo':
-            self.call_to(args[0][1])
+            if args[0][0] == 'n':
+                self.call_to(self.r.callees(args[0][1]), args[0][1], back=args[1][1] if len(args) > 1 else 0)
+            else:
+                self.call_through(self.address(args[0], lets), args[1][1] if len(args) > 1 else 0)
             return
         if name in STORES:
             kind, size = STORES[name]
@@ -1033,8 +1140,8 @@ class Clean:
         elif name == 'call.save128':
             reg = REGISTERS[args[1][1]]
             a = self.address(args[0], lets)
-            place = self.slot(a, 16)
             x = ('kq',) if reg == 'zero' else self.read(self.state, reg)
+            place = self.slot(a, 16, self.kept(x))
             if place:
                 self.state[place] = ('quad', reg, x)
             elif self.v.is_quad(x):
@@ -1050,9 +1157,11 @@ class Clean:
                 self.now.append(('def', name))
                 self.state[REGISTERS[args[1][1]]] = ('v', name)
                 return
+            if self.state.get(place) is None:
+                raise NeedsFrame('reads a stack place only some paths set')
             x = self.read(self.state, place)
             if x[0] != 'quad':
-                raise Unsupported('128-bit stack place')
+                raise NeedsFrame('128-bit stack place')
             self.state[REGISTERS[args[1][1]]] = x[2]
         elif name == 'bozo::fcompare':
             self.state['fc'] = self.define(self.value(args[1], lets))
@@ -1067,19 +1176,55 @@ class Clean:
         else:
             raise Unsupported(name.split('::')[-1] if not name.startswith('bozo::') else name)
 
-    def call_to(self, target):
+    def hand(self, reg, x):
+        if self.v.is_quad(x):
+            raise Unsupported('a 128-bit value handed over')
+        real = reg[0] == 'f'
+        if real != self.v.is_float(x):
+            x = self.v.make('asf' if real else 'bits', x)
+        kind = 'spareF' if real else 'spareI'
+        if x[0] == 'v' and self.v.defs.get(x[1]) == ('load', kind, ('k', number(reg))):
+            last = max((n for n, s in enumerate(self.now) if s[0] == 'call'), default=None)
+            if last is not None and ('def', x[1]) in self.now[last:]:
+                return                      # there since the last call
+        self.now.append(('store', kind, ('k', number(reg)), x))
+
+    def call_through(self, at, back):
+        """A method, its address read from an object's table."""
+        x = self.v.look(at)
+        if x[0] == 'load' and x[1] == 'i32':
+            a = self.v.look(x[2])
+            slot = a[2][1] if a[0] == 'add' and a[2][0] == 'k' else 0 if a[0] == 'v' else None
+        else:
+            slot = None
+        if not self.r.methods:
+            raise Unsupported('calls through a pointer')
+        f = self.r.methods(slot)
+        self.call_to(f, None, at, back=back)
+
+    def call_to(self, f, target, at=None, back=None):
         """A call to a routine that is plain C++ already: its arguments from the registers it reads, its result; what it
         leaves changed is unknown after."""
-        f = self.r.callees(target)
-        self.called.add(target)
-        args = []
+        if target is not None and f.perhaps is None:
+            self.called.add(target)
+        self.calls = True
+        if f.stacked and not self.frame:
+            raise NeedsFrame('stack arguments passed')
+        args, given = [('i32', at)] if at else [], []
+        if f.sited:
+            if not back:
+                raise Unsupported('a call with no site')
+            args.append(('i32', ('k', back)))
         for reg, kind in f.params:
             if kind is None:
                 args.append((None, ('k', 0)))
                 continue
+            if f.perhaps and reg in f.perhaps and self.state.get(reg, 0) is None:
+                continue                    # not an argument here: some other callee's of the slot
+            given.append(reg)
             x = self.read(self.state, reg)
             if 'sp' in walk_names(self.v, x):
-                raise Unsupported('stack address passed')
+                raise NeedsFrame('stack address passed')
             if kind == 'f32':
                 x = x if self.v.is_float(x) else self.v.make('asf', x)
             elif self.v.is_float(x):
@@ -1087,12 +1232,24 @@ class Clean:
             elif kind == 'i32':
                 x = self.v.low(x)
             args.append((kind, x))
+        for reg in f.odd:
+            x = self.read(self.state, reg)
+            if 'sp' in walk_names(self.v, x):
+                raise NeedsFrame('stack address passed')
+            self.hand(reg, x)
         name = None
         if f.result:
             name = self.fresh('d')
             self.v.calls[name] = 'i32' if f.returns == 'bool' else f.returns
             self.v.kinds[name] = 'f' if f.result == 'f0' else 'i'
-        self.now.append(('call', name, f.name, tuple(args)))
+        other = None
+        if f.either:             # v0 or f0, whichever is read (Writer.statements)
+            other = self.fresh('d')
+            self.v.calls[other], self.v.kinds[other] = 'f32', 'f'
+        if f.perhaps is not None:
+            f = f._replace(name=f.name + ''.join('_' + (str(INT_ARGS.index(r)) if r in INT_ARGS else r) for r in given))
+            self.r.shapes[f.name] = (f, tuple(given), target)
+        self.now.append(('call', name, f.name, tuple(args), other))
         for i in range(1, 32):
             if f.ints >> i & 1 and i < 26 and not 16 <= i < 24:
                 self.state[REGISTERS[i]] = None
@@ -1106,11 +1263,24 @@ class Clean:
         self.state['ra'] = None
         if name:
             self.state[f.result] = ('v', name)
-        at = self.v.look(self.state.get('sp', ('v', 'sp')))
-        off = 0 if at == ('v', 'sp') else at[2][1] if at[0] == 'add' and self.v.look(at[1]) == ('v', 'sp') and at[2][0] == 'k' else None
+        if other:
+            self.state['f0'] = ('v', other)
+        for reg in f.leaves:
+            n = self.fresh('d')
+            self.v.defs[n] = ('load', 'spareF' if reg[0] == 'f' else 'spareI', ('k', number(reg)))
+            self.now.append(('def', n))
+            self.state[reg] = ('v', n)
+        at, base = self.v.look(self.state.get('sp', ('v', 'sp'))), ('v', 'frame' if self.frame else 'sp')
+        off = 0 if at == base else at[2][1] if at[0] == 'add' and self.v.look(at[1]) == base and at[2][0] == 'k' else None
         if off is None:
             raise Unsupported('stack address computed')
-        self.deep = max(self.deep, f.frame - off)
+        below = self.frame - off            # the bytes between sp on entry and sp at the call
+        if self.below not in (None, below):
+            raise Unsupported('calls from two depths')
+        if self.frame and off:
+            raise Unsupported('a call off the frame')
+        self.below = below
+        self.deep = max(self.deep, below + f.frame)
 
     def multiply(self, e, lets):
         args = e[2]
@@ -1237,6 +1407,10 @@ class Clean:
         return x if self.v.is_float(x) else self.v.make('asf', x)
 
 
+def number(reg):
+    return int(reg[1:]) if reg[0] == 'f' else NUMBER[reg]
+
+
 def walk_names(values, x):
     """Every argument, local and join an expression reaches."""
     seen, todo = set(), [x]
@@ -1266,11 +1440,26 @@ def walk_shallow(x):
 CPP = {'i8': 'I8', 'u8': 'U8', 'i16': 'I16', 'u16': 'U16', 'i32': 'I32', 'u32': 'U32', 'f32': 'F32', 'i64': 'I64', 'q128': 'Q128'}
 
 
+def float_place(text):
+    """Whether the C++ is one place of the memory, F32[...]."""
+    depth = 0
+    for i, c in enumerate(text):
+        depth += (c == '[') - (c == ']')
+        if c == ']' and not depth:
+            return text.startswith('F32[') and i == len(text) - 1
+    return False
+
+
+def spare(kind, n):
+    return f'spare_f{n}' if kind == 'spareF' else f'spare_{NAMES[n]}'
+
+
 class Writer:
     def __init__(self, clean, results):
         self.c, self.v, self.results = clean, clean.v, results
         self.names, self.uses = {}, collections.Counter()
         self.result = self.pick_result()
+        self.leaves = self.pick_leaves()
         self.exits()
         self.prune()
         self.place()
@@ -1278,10 +1467,10 @@ class Writer:
 
     # What the routine gives back: v0 or f0, when every way out sets it.
     def pick_result(self):
-        outs = [self.c.out[b.n] for b in self.c.order if b.end[0] == 'ret']
+        outs = [self.c.out[b.n] for b in self.c.order if b.end[0] == 'ret' and not b.dead]
         for s in outs:
             for reg in KEPT:
-                if reg in s and s[reg] != ('v', reg):
+                if reg in s and s[reg] != self.c.start.get(reg, ('v', reg)):
                     raise Unsupported('leaves ' + reg + ' changed')
             for reg in s:
                 if reg[0] == 'f' and reg[1:].isdigit() and int(reg[1:]) >= 20 and s[reg] != ('v', reg):
@@ -1289,20 +1478,67 @@ class Writer:
 
         def given(reg):
             some = [s.get(reg) for s in outs]
-            return 'none' if all(x is None and reg not in s for x, s in zip(some, outs)) else 'all' if all(x is not None for x in some) else 'part'
+            if all(reg not in s or s[reg] == ('v', reg) for s in outs):
+                return 'none'
+            if any(s.get(reg, 0) is None or self.untold(s[reg], reg) for s in outs if reg in s) or any(reg not in s for s in outs):
+                return 'part'
+            return 'all' if all(x is not None for x in some) else 'part'
         got = {r: given(r) for r in ('v0', 'f0')}
-        want = self.results(got)
-        if want and got[want] != 'all':
-            raise Unsupported('a result only some paths set')
-        return want
+        return self.results(got)
+
+    def untold(self, x, reg, seen=None):
+        """Whether the value can be what the caller left in the register: no result of this routine."""
+        seen = set() if seen is None else seen
+        if x == ('v', reg):
+            return True
+        if x[0] == 'v' and x[1] in self.v.joins and x[1] not in seen:
+            seen.add(x[1])
+            return any(y is None or self.untold(y, reg, seen) for y in self.v.joins[x[1]])
+        return x[0] == 'v' and x[1] in self.v.defs and x[1] not in seen and self.untold(self.v.defs[x[1]], reg, seen | {x[1]})
+
+    def pick_leaves(self):
+        """The other registers some caller reads after it, as far as this routine changes them."""
+        got = []
+        for reg in sorted(getattr(self.results, 'live', ()), key=lambda r: (r[0] == 'f', number(r))):
+            if reg == self.result or reg in getattr(self.results, 'void', ()):
+                continue
+            outs = [(b, self.c.out[b.n]) for b in self.c.order if b.end[0] == 'ret' and not b.dead]
+            if all(s.get(reg, ('v', reg)) == ('v', reg) for _, s in outs):
+                if any(reg in s and s[reg] != ('v', reg) for s in self.back()):
+                    raise Unsupported('a register put back')
+                continue
+            values = [s.get(reg, ('v', reg)) for _, s in outs]
+            if any(x is None or self.untold(x, reg) for x in values):
+                # A path leaves what was there before: no value of this routine's, unless a caller is seen to read it (the
+                # others hand on what they find: nobody looks at it in the end).
+                if reg in getattr(self.results, 'sure', TEMPS) and not (reg in INT_ARGS and None not in values):
+                    raise Unsupported(f'leaves a {reg} only some paths set')
+                self.results.void.append(reg)
+                continue
+            got.append(reg)
+            for b, s in outs:
+                x = s.get(reg, ('v', reg))
+                self.c.now = self.c.stmts[b.n]
+                self.c.hand(reg, x)
+        return tuple(got)
+
+    def back(self):
+        """The states of the blocks from which the routine can still return."""
+        good, todo = set(), [b for b in self.c.order if b.end[0] == 'ret' and not b.dead]
+        while todo:
+            b = todo.pop()
+            if b.n not in good:
+                good.add(b.n)
+                todo += b.before
+        return [self.c.out[n] for n in good]
 
     def wrote(self):
         """The registers the draft sets: a mask of the integer ones (bit 0 HI and LO, 26 the accumulator, 27 the C flag)
         and of the float ones."""
         ints = floats = 0
-        for state in self.c.out.values():
+        for state in self.back():
             for reg, x in state.items():
-                if reg.startswith(('slot', 'let')) or x == ('v', reg):
+                if reg.startswith(('slot', 'let')) or x == ('v', reg) or reg in self.leaves:
                     continue
                 if reg in ('hi', 'lo'):
                     ints |= 1
@@ -1322,7 +1558,7 @@ class Writer:
         self.ret = {}
         for b in self.c.order:
             if b.end[0] == 'ret':
-                self.ret[b.n] = self.c.out[b.n][self.result] if self.result else None
+                self.ret[b.n] = None if not self.result else ('kf' if self.result == 'f0' else 'k', 0) if b.dead else self.c.out[b.n][self.result]
 
     def roots(self, b):
         """The values block b uses, in order: its statements', its condition, its result."""
@@ -1364,8 +1600,8 @@ class Writer:
         self.live = live
         for n in live:
             if n not in self.v.defs and n not in self.v.joins and n not in self.v.calls:
-                ok = n in INT_ARGS or (n[0] == 'f' and n[1:].isdigit() and 12 <= int(n[1:]) < 20)
-                if not ok:
+                ok = n == 'frame' or n in INT_ARGS or (n[0] == 'f' and n[1:].isdigit() and 12 <= int(n[1:]) < 20)
+                if not ok and n not in TEMPS:
                     raise Unsupported('reads ' + n + ' on entry')
         for b in self.c.order:
             self.c.stmts[b.n] = [s for s in self.c.stmts[b.n] if s[0] != 'def' or s[1] in live]
@@ -1454,10 +1690,14 @@ class Writer:
 
     def name(self, n):
         if n not in self.names:
-            if n in INT_ARGS:
+            if n == 'frame':
+                self.names[n] = n
+            elif n in INT_ARGS:
                 self.names[n] = 'a' + str(INT_ARGS.index(n))
-            elif n[0] == 'f' and n[1:].isdigit():
+            elif n[0] == 'f' and n[1:].isdigit() and int(n[1:]) >= 12:
                 self.names[n] = 'x' + str(int(n[1:]) - 12)
+            elif n in TEMPS:
+                self.names[n] = 'given_' + n
             else:
                 self.locals += 1
                 self.names[n] = ('r' if self.v.is_float(('v', n)) else 'v') + str(self.locals)
@@ -1475,6 +1715,8 @@ class Writer:
             return (f'i64({hex(n & M64)}ull)', 16, 'i64')
         if -1024 <= n <= 1024:
             return str(n), 16 if n >= 0 else 14, 'i32'
+        if n == -0x80000000:           # (-0x80000000 is unsigned in C++)
+            return '(-0x7fffffff - 1)', 16, 'i32'
         return (hex(n) if n > 0 else f'-{hex(-n)}'), 16 if n > 0 else 14, 'i32'
 
     @staticmethod
@@ -1493,11 +1735,11 @@ class Writer:
         if want == 'i32':
             return f'i32({e[0]})', 16, 'i32'
         if want == 'u32':
-            return f'u32({e[0]})', 16, 'u32'
+            return f'u32({"+" if re.match("[UI](8|16|32)\\[", e[0]) else ""}{e[0]})', 16, 'u32'     # (+: never read as a declaration)
         if want == 'i64' and e[2] == 'i32':
             return f'i64({e[0]})', 16, 'i64'
-        if want == 'i64' and e[2] == 'u32':       # a word kept as unsigned: sign-extended as the register has it
-            return f'i64(i32({e[0]}))', 16, 'i64'
+        if want == 'i64' and e[2] == 'u32':       # a word kept as unsigned: sign-extended as the register has it; else (lwu) not
+            return (f'i64(i32({e[0]}))' if self.v.word(x) else f'i64({e[0]})'), 16, 'i64'
         raise Unsupported(f'converts {e[2]} to {want}')
 
     def two(self, a, op, b, p, t):
@@ -1509,7 +1751,7 @@ class Writer:
         if x[0] == 'v' and x[1] in self.inline and self.v.defs[x[1]][0] == 'add':
             y = self.v.defs[x[1]]
         if y[0] == 'add' and y[2][0] == 'k' and y[2][1] < 0:
-            return f'{self.wrap(self.as_type(y[1], "i32"), 12)} - {hex(-y[2][1])}'
+            return f'{self.wrap(self.as_type(y[1], "i32"), 12)} ' + (f'- {hex(-y[2][1])}' if y[2][1] != -0x80000000 else '+ (-0x7fffffff - 1)')
         if y[0] == 'add' and y[2][0] == 'k':
             n = y[2][1]
             return f'{self.wrap(self.as_type(y[1], "i32"), 12)} + {n if n < 10 else hex(n)}'
@@ -1545,6 +1787,8 @@ class Writer:
                 return self.expr(self.v.defs[x[1]])
             return self.name(x[1]), 16, self.type_of(x[1])
         if t == 'load':
+            if x[1].startswith('spare'):
+                return spare(x[1], x[2][1]), 16, 'f32' if x[1] == 'spareF' else 'i64'
             return f'{CPP[x[1]]}[{self.place_text(x[2])}]', 16, x[1]
         if t in ('add', 'sub', 'mul'):
             op, p = {'add': ('+', 12), 'sub': ('-', 12), 'mul': ('*', 13)}[t]
@@ -1559,6 +1803,8 @@ class Writer:
         if t in ('shl', 'sar'):
             return self.two(self.as_type(x[1], 'i32'), '<<' if t == 'shl' else '>>', self.shift(x[2], 31), 11, 'i32')
         if t == 'shr':
+            if self.expr(x[1])[2] in ('u8', 'u16'):        # never negative
+                return self.two(self.expr(x[1]), '>>', self.shift(x[2], 31), 11, 'i32')
             r = self.two(self.as_type(x[1], 'u32'), '>>', self.shift(x[2], 31), 11, 'u32')
             return f'i32({r[0]})', 16, 'i32'
         if t in ('div', 'mod') and x[2][0] == 'k' and x[2][1] > 0:
@@ -1632,6 +1878,8 @@ class Writer:
             c = self.expr(x[1])
             if self.v.is_float(x[2]):
                 w, a, b = 'f32', self.expr(x[2]), self.expr(x[3])
+                if float_place(a[0]) != float_place(b[0]):       # a place and a value
+                    a = (f'f32({a[0]})', 16, 'f32')
             else:
                 w = 'i32' if self.v.word(x[2]) and self.v.word(x[3]) else 'i64'
                 a, b = self.as_type(x[2], w), self.as_type(x[3], w)
@@ -1703,6 +1951,12 @@ class Writer:
             self.lines.pop()
         self.tidy()
         self.scopes()
+        if c.below or c.frame:      # the game's stack as the original has it: what it calls writes under it
+            self.lines.insert(0, f'    const Frame locals(0x{c.below or c.frame:x});' + ('\n    const i32 frame = locals.at;' if 'frame' in self.live else ''))
+        self.reads_spare = sorted((n for n in self.live if n in TEMPS and n not in INT_ARGS and not (n[0] == 'f' and int(n[1:]) >= 12)),
+                                  key=lambda r: (r[0] == 'f', number(r)))
+        for n in self.reads_spare:
+            self.lines.insert(0, f'    const {"f32" if n[0] == "f" else "i64"} given_{n} = spare_{n};')
         ints = [i for i, r in enumerate(INT_ARGS) if r in self.live]
         floats = [i for i in range(8) if f'f{12 + i}' in self.live]
         args = []
@@ -1814,8 +2068,9 @@ class Writer:
                     if s[1] not in self.inline:
                         note(self.v.defs[s[1]], b.n)
                 elif s[0] == 'call':
-                    if s[1]:
-                        home[s[1]] = b.n
+                    for name in (s[1], s[4]):
+                        if name:
+                            home[name] = b.n
                     for _, x in s[3]:
                         note(x, b.n)
                 else:
@@ -1850,12 +2105,18 @@ class Writer:
                 self.write_store(s, depth)
             elif s[0] == 'call':
                 args = ['0' if t is None else self.expr(x)[0] if t == 'f32' else self.as_type(x, t)[0] for t, x in s[3]]
-                text = f'{s[2]}({", ".join(args)});'
-                if s[1] in self.live:
-                    text = f'{self.name(s[1])} = {text}'
-                    if s[1] not in self.top:
-                        text = f'const {self.type_of(s[1])} {text}'
+                give, name = s[1], s[2]
+                both = s[4] in self.live and give in self.live
+                if s[4] in self.live and not both:
+                    give, name = s[4], name + '_real'
+                text = f'{name}({", ".join(args)});'
+                if give in self.live:
+                    text = f'{self.name(give)} = {text}'
+                    if give not in self.top:
+                        text = f'const {self.type_of(give)} {text}'
                 self.say(depth, text)
+                if both:
+                    self.say(depth, f'{"" if s[4] in self.top else "const f32 "}{self.name(s[4])} = spare_f0;')
             elif s[1] not in self.inline:
                 t, x = self.type_of(s[1]), self.v.defs[s[1]]
                 e = self.expr(x)
@@ -1915,7 +2176,7 @@ class Writer:
             if len(tl) == len(ol) == 1 and tf and of:
                 x, y = tl[0].strip()[:-1].split(' = ', 1), ol[0].strip()[:-1].split(' = ', 1)
                 if len(x) == len(y) == 2 and x[0] == y[0]:
-                    text = f'{self.wrap(self.expr(c), 5)} ? {self.arm_text(x[1])} : {self.arm_text(y[1])}'
+                    text = f'{self.wrap(self.expr(c), 5)} ? {self.arms(x[1], y[1])}'
                     given = '    ' * depth + f'{self.kind_of(x[0])} {x[0]};'
                     if self.lines and self.lines[-1] == given:
                         self.lines[-1] = '    ' * depth + f'const {given.strip()[:-1]} = {text};'
@@ -1925,7 +2186,7 @@ class Writer:
                     continue
             x, y = (z[0].strip() if len(z) == 1 else '' for z in (tl, ol))
             if x.startswith('return ') and y.startswith('return '):
-                self.say(depth, f'return {self.wrap(self.expr(c), 5)} ? {self.arm_text(x[7:-1])} : {self.arm_text(y[7:-1])};')
+                self.say(depth, f'return {self.wrap(self.expr(c), 5)} ? {self.arms(x[7:-1], y[7:-1])};')
                 return False
             self.say(depth, f'if({self.expr(c)[0]}){{')
             self.lines += tl
@@ -2018,6 +2279,11 @@ class Writer:
         got, self.lines = self.lines, keep
         return got, falls
 
+    def arms(self, a, b):
+        if float_place(a) != float_place(b):      # a place and a value: C++ wants one type
+            a = f'f32({a})'
+        return f'{self.arm_text(a)} : {self.arm_text(b)}'
+
     @staticmethod
     def arm_text(x):
         return f'({x})' if ' ? ' in x else x
@@ -2079,6 +2345,11 @@ class Writer:
 
     def write_store(self, s, depth):
         _, kind, a, x = s
+        if kind.startswith('spare'):
+            text = self.stored('f32' if kind == 'spareF' else 'i64', x)
+            if text != spare(kind, a[1]):
+                self.say(depth, f'{spare(kind, a[1])} = {text};')
+            return
         self.say(depth, f'{CPP[kind]}[{self.place_text(a)}] = {self.stored(kind, x)};')
 
     def stored(self, kind, x):
@@ -2108,7 +2379,7 @@ def widen(clean):
     for code in clean.stmts.values():
         for s in code:
             if s[0] == 'store':
-                go(s[3], s[1] == 'i64')
+                go(s[3], s[1] in ('i64', 'spareI'))
             elif s[0] == 'call':
                 for t, x in s[3]:
                     go(x, t == 'i64')
@@ -2142,6 +2413,187 @@ def drafts(paths):
 IMAGE_CALL = re.compile(r'call\.(guest|direct|runOn)\(')
 
 
+class Code:
+    """What a call leaves changed, from the routines' instructions: over the ways through them that come back."""
+    DELETE = (0x100b30, 0x100be0)      # operator delete: returns nothing, whatever a caller looks at
+    THROW = 0x124ba8        # __cp throw: goes on in a handler (the game's have none that it reaches) or ends the program
+
+    def __init__(self, images):
+        self.images = [dict(w) for w in images]
+        self.steps = {}
+        self.parts, self.returns, self.sets = {}, {}, {}
+
+    def routine(self, address):
+        """Its instructions, in every module with code of its own there: (pc, module) -> (sets, next ones, call)."""
+        if address in self.parts:
+            return
+        self.parts[address] = found = []
+        seen = set()
+        for words in self.images:
+            if address not in words:
+                continue
+            key = tuple(words.get(address + 4 * k) for k in range(16))
+            if key in seen:
+                continue
+            seen.add(key)
+            found.append(self.walk(address, words))
+
+    def step(self, w):
+        if w not in self.steps:
+            self.steps[w] = Bridges.instruction(w)
+        return self.steps[w]
+
+    def walk(self, address, words):
+        """None when the code cannot be followed."""
+        nodes, todo = {}, [address]
+        name = {n: r for r, n in NUMBER.items()}
+
+        def named(got):
+            return {name[n] if isinstance(n, int) else n for n in got} & TEMPS
+        while todo:
+            pc = todo.pop()
+            if pc in nodes:
+                continue
+            if pc in words and words[pc] >> 26 == 0 and words[pc] & 63 == 12:      # the kernel gives a result, keeps the rest
+                nodes[pc] = {'v0'}, [pc + 4], None
+                todo.append(pc + 4)
+                continue
+            step = self.step(words[pc]) if pc in words else None
+            if step is None or len(nodes) > 5000:
+                return None
+            _, sets, kind = step
+            if kind is None:
+                nodes[pc] = named(sets), [pc + 4], None
+                todo.append(pc + 4)
+                continue
+            w = words[pc]
+            slot = self.step(words.get(pc + 4, 0))
+            if slot is None:
+                return None
+            sets = named(sets) | named(slot[1])
+            if kind == 'jr':
+                to = ['back']
+                if w >> 21 & 31 != 31:
+                    table = jump_table(words, pc)
+                    if table is None:
+                        return None
+                    to = sorted(set(table[1]))
+                    todo += to
+                nodes[pc] = sets, to, None
+            elif kind == 'jalr':
+                nodes[pc] = sets, [pc + 8], -1
+                todo.append(pc + 8)
+            elif kind == 'jal':
+                nodes[pc] = sets, [pc + 8], (w & 0x3ffffff) << 2
+                todo.append(pc + 8)
+            elif kind == 'j':
+                nodes[pc] = sets, [(w & 0x3ffffff) << 2], None
+                todo.append((w & 0x3ffffff) << 2)
+            else:
+                to = pc + 4 + ((w & 0xffff) - (w & 0x8000) * 2) * 4
+                always = w >> 26 == 4 and w >> 16 & 0x3ff == 0
+                nodes[pc] = sets, [to] if always else [to, pc + 8], None
+                todo += nodes[pc][1]
+        return nodes
+
+    def settle(self, drafts):
+        """`drafts`: what the drafts' text sets (its calls' too), for code that cannot be followed."""
+        for a in list(self.parts):
+            for nodes in self.parts[a]:
+                for _, _, call in (nodes or {}).values():
+                    if call and call > 0 and call not in self.parts:
+                        self.parts[call] = None      # not asked for: anything
+        self.returns = {a: not p or any(n is None for n in p) for a, p in self.parts.items()}
+        self.returns[self.THROW] = False
+        again = True
+        while again:
+            again = False
+            for a, p in self.parts.items():
+                if not self.returns[a] and a != self.THROW and any(self.ways(a, n) for n in p):
+                    self.returns[a] = again = True
+        live = {a: [self.ways(a, n) for n in p] for a, p in self.parts.items() if p and all(n is not None for n in p)}
+        self.sets = {a: set() if a in live else set(drafts.get(a, TEMPS)) for a in self.parts}
+        again = True
+        while again:
+            again = False
+            for a, p in live.items():
+                now = set()
+                for nodes, on in zip(self.parts[a], p):
+                    for pc in on:
+                        sets, _, call = nodes[pc]
+                        now |= sets
+                        if call:
+                            now |= self.sets.get(call, TEMPS)
+                if now != self.sets[a]:
+                    self.sets[a], again = now, True
+
+    def ways(self, address, nodes):
+        """The instructions on some way from the entry to a return."""
+        before, seen, todo, ends = collections.defaultdict(list), set(), [address], []
+        while todo:
+            pc = todo.pop()
+            if pc in seen:
+                continue
+            seen.add(pc)
+            _, to, call = nodes[pc]
+            if call and call > 0 and not self.returns.get(call, True):
+                continue
+            for t in to:
+                if t == 'back':
+                    ends.append(pc)
+                else:
+                    before[t].append(pc)
+                    todo.append(t)
+        on = set()
+        while ends:
+            pc = ends.pop()
+            if pc not in on:
+                on.add(pc)
+                ends += before[pc]
+        return on
+
+
+def jump_table(words, pc):
+    """(its address, the targets) of the jump at `pc` through a table: lui and addiu of its address, sltiu of its length,
+    lw, jr. None when it is not one."""
+    base = count = None
+    added = {}
+    for k in range(1, 40):
+        w = words.get(pc - 4 * k)
+        if w is None:
+            return None
+        op, rs, rt, imm = w >> 26, w >> 21 & 31, w >> 16 & 31, w & 0xffff
+        if op == 0 and w & 63 in (8, 9) and w >> 21 & 31 == 31:
+            return None
+        if op == 9 and rs not in (0, 29) and base is None:
+            added.setdefault(rs, (imm ^ 0x8000) - 0x8000)
+        elif op == 15 and rt in added and base is None:
+            base = (imm << 16) + added[rt]
+        elif op == 11 and count is None:
+            count = imm
+        if base is not None and count is not None:
+            break
+    if base is None or not count or count > 512:
+        return None
+    targets = [words.get(base + 4 * k) for k in range(count)]
+    if any(t is None or t & 3 or t not in words or abs(t - pc) > 0x8000 for t in targets):
+        return None
+    return base, targets
+
+
+def constant(e):
+    """The number an expression is, or None."""
+    if e[0] == 'n':
+        return e[1]
+    if len(e) > 1 and '-' in e[:2] and isinstance(e[-1], tuple) and e[-1][0] == 'n':
+        return -e[-1][1]
+    return None
+
+
+def by_hand(item):
+    return item[0].parent.name == 'decomp' and not item[0].name.startswith('lifted')
+
+
 class Callers:
     """Which results (v0, f0) some caller reads, routine by routine: from every draft's code after its calls, passed on
     by routines that end in a call or give a callee's result back. A routine reached through a pointer is read as its
@@ -2149,13 +2601,15 @@ class Callers:
     The other temporaries too: the compiler, which sees both routines, keeps values in the ones a callee leaves alone,
     and may read one the callee set (`live` then names it: such a callee cannot be written as a plain function)."""
 
+    names = ()          # the images' modules, in their order
+
     def __init__(self, items, images, port):
         self.kept = set()
         self.live = collections.defaultdict(set)      # address -> {'v0', 'f0'}
         self.slots = collections.defaultdict(set)     # method table offset -> {...}
         self.exits, self.passes = collections.defaultdict(set), collections.defaultdict(set)
         known = {int(i[2], 16) for i in items}
-        self.unread, self.flows = 0, []
+        self.unread, self.flows, self.lost = 0, [], set()
         # What a call leaves changed: the temporaries it or anything it calls sets, over every routine at the address.
         texts, calls, away = collections.defaultdict(list), collections.defaultdict(set), set()
         for i in items:
@@ -2173,9 +2627,50 @@ class Callers:
                     self.sets[a].union(*(self.sets[t] for t in calls[a]))
                 if now != self.sets[a]:
                     self.sets[a], again = now, True
+        code = Code(images)
+        for a in {*self.sets, *(t for c in calls.values() for t in c)}:
+            code.routine(a)
+        # (a hand-written draft's text is not read for this: where its instructions cannot be followed, anything)
+        hand = {int(i[2], 16) for i in items if by_hand(i)}
+        code.settle({a: s for a, s in self.sets.items() if a not in hand})
+        self.sets, self.never = code.sets, frozenset(a for a, back in code.returns.items() if not back)
         self.wants = collections.defaultdict(set)     # address -> the temporaries read on entry
+        self.sets.update({a: {'v0'} for a in LIBRARY})      # the engine's own: they only give a result
+        for a, (_, params) in LIBRARY.items():
+            self.wants[a] = set(params)
         for i in items:
             self.scan(int(i[2], 16), i[6])
+        # Of routines with no draft, or one the scan could not read, from their instructions: in the caller's module, else in main, else wherever there is one.
+        words = Bridges.__new__(Bridges)
+        words.images, words.asked = dict(zip(self.names, code.images)), {}
+        asks = {(i[1], int(t, 16)) for i in items for t in re.findall(r'call\.(?:guest|direct|runOn)\(0x([0-9a-f]+)', i[6])}
+        lost = self.lost | hand
+        asks |= {(i[1], int(i[2], 16)) for i in items if int(i[2], 16) in lost}
+        for module, a in sorted(asks, key=str):
+            if a in known and a not in lost or a in LIBRARY:
+                continue
+            there = [m for m in (module, 'main') if a in words.images.get(m, ())][:1] or [m for m, w in words.images.items() if a in w]
+            got = 0
+            for m in there:
+                try:
+                    self.wants[a] |= words.reads(m, a)
+                    got += 1
+                except Unsupported:
+                    pass
+            if not got:
+                self.wants[a].add(UNKNOWN)
+        # What each routine can call, dead code left out (the landing pads of exceptions the game never throws): addresses,
+        # and ('slot', n) for a method called through an object's table, -1 a pointer from elsewhere.
+        self.reached = collections.defaultdict(set)
+        for address, r, flow in self.flows:
+            seen, todo = set(), [r.blocks[0]]
+            while todo:
+                b = todo.pop()
+                if b.n in seen:
+                    continue
+                seen.add(b.n)
+                self.reached[address] |= {op[1] for op in flow[b.n] if op[0] in ('call', 'tail')}
+                todo += (b.end[1:] if b.end[0] == 'go' else b.end[2:] if b.end[0] == 'if' else ()) if b.end else ()
         users = collections.defaultdict(set)
         for n, (_, _, flow) in enumerate(self.flows):
             for ops in flow.values():
@@ -2234,9 +2729,46 @@ class Callers:
             for n in re.findall(r'= 0x([0-9a-f]{6});', i[6]):
                 if int(n, 16) in known:
                     kept.add(int(n, 16))
+        # Calls from code that has no draft (the few routines never lifted): what it reads after is not known.
+        seen = {(int(t, 16), int(back, 16)) for i in items for t, back in re.findall(r'call\.\w+\(0x([0-9a-f]+),\s*0x([0-9a-f]+)', i[6])}
+        for words in images:
+            for a, w in words:
+                t = (w & 0x3ffffff) << 2
+                if w >> 26 == 3 and t in known and (t, a + 8) not in seen:
+                    self.live[t] |= {'v0', 'f0'}
+        before = {a: set(v) for a, v in self.live.items()}
         for a in kept | (port & known):
             self.live[a] |= {'v0', 'f0'}
         self.methods, self.kept = methods, kept | (port & known)
+        # What a routine may hand on without reading it: a method it calls, or runs on into, finds the arguments its caller
+        # left (`maybe`: of a method's place, what any of them reads; of a pointer from elsewhere, every argument).
+        self.maybe = collections.defaultdict(set)
+        at_slot = collections.defaultdict(set)
+        for a, m in methods.items():
+            for off in m:
+                at_slot[off].add(a)
+        slot_users = collections.defaultdict(set)
+        for n, (_, _, flow) in enumerate(self.flows):
+            for ops in flow.values():
+                for op in ops:
+                    if op[0] in ('call', 'tail') and not isinstance(op[1], int):
+                        slot_users[op[1][1]].add(n)
+
+        def reads(key):
+            if isinstance(key, int):
+                return self.wants.get(key, set()) | self.maybe.get(key, set())
+            there = at_slot.get(key[1])
+            return set().union(*(self.wants.get(a, set()) | self.maybe.get(a, set()) for a in there)) if there else ARGUMENTS
+        todo = set(range(len(self.flows)))
+        while todo:
+            address, r, flow = self.flows[todo.pop()]
+            got = {x[1] for x in self.live_in(address, r, flow, None, reads) if x[0] == 'here'} & ARGUMENTS
+            if not got <= self.maybe[address] | self.wants[address]:
+                self.maybe[address] |= got - self.wants[address]
+                todo |= users[address]
+                for off in methods.get(address, ()):
+                    todo |= slot_users[off]
+        self.sure = {**before, **{a: set() for a in Code.DELETE}}
         # Passed on: `target` is read when the routine that hands its result back is.
         for a, m in methods.items():
             for off in m:
@@ -2259,12 +2791,20 @@ class Callers:
                                 self.live[t].add(reg)
                         again = True
 
+        # A shared tail is run on into with the result perhaps set already: where it does not set it itself, it must stay.
+        for _, _, flow in self.flows:
+            for ops in flow.values():
+                for op in ops:
+                    if op[0] == 'tail' and isinstance(op[1], int):
+                        self.sure[op[1]] = self.sure.get(op[1], set()) | self.live[op[1]] & {'v0', 'f0'}
+
     def scan(self, address, body):
         body = body.replace('VP2S_LIFTED_NAMES;', '')
         try:
             r = Routine('', self.plain(body))
         except (Unsupported, IndexError, TypeError):
             self.unread += 1
+            self.lost.add(address)
             for t in re.findall(r'call\.(?:guest|direct|runOn)\(0x([0-9a-f]+)', body):
                 self.live[int(t, 16)] |= {'v0', 'f0'}
             for off in re.findall(r't9 = lw\(u32\(t9\) \+ (0x[0-9a-f]+|\d+)\)', body):
@@ -2296,7 +2836,7 @@ class Callers:
         got |= {NAMES[int(n)] for n in re.findall(r'ctx->r\[(\d+)\]\.\w+(?:\[\d\])?\s*=(?!=)|call\.load128\([^;]*?,\s*(\d+)\)', body) for n in n if n}
         return got & TEMPS
 
-    def live_in(self, address, r, flow, found):
+    def live_in(self, address, r, flow, found, reads=None):
         """Backwards: which temporaries are read before they are set again. What is live at the start; `found`: call ->
         (its key, what is live after it)."""
         into = {b.n: frozenset() for b in r.blocks}
@@ -2319,11 +2859,13 @@ class Callers:
                     else:
                         if op[0] == 'tail':
                             now = set(EXITS)
+                        if op[1] in self.never:
+                            now = set()
                         if found is not None:
-                            found.setdefault((b.n, k), (op[1], set()))[1].update(now)
+                            found.setdefault((b.n, k), (op[1], set()))[1].update(x for x in now if x[1] != UNKNOWN)
                         changed = self.sets.get(op[1], TEMPS)
                         now = {x for x in now if x[1] not in changed}
-                        now |= {('here', x) for x in self.wants.get(op[1], ())}
+                        now |= {('here', x) for x in (reads(op[1]) if reads else self.wants.get(op[1], ()))}
                 if frozenset(now) != into[b.n]:
                     into[b.n] = frozenset(now)
                     again = True
@@ -2340,6 +2882,8 @@ class Callers:
                 last['t9'] = None
                 if e[0] == 'call' and e[1] == 'lw' and e[2][0][0] == 'bin' and e[2][0][3][0] == 'n':
                     last['t9'] = e[2][0][3][1]
+            if to[0] == 'id' and to[1] == 'v1':
+                last['v1'] = constant(s[2])
             if to[0] == 'id' and to[1] in TEMPS:
                 ops.append(('set', to[1]))
             elif to[0] == 'index' and to[2][0] == 'n' and to[1] == 'fu':
@@ -2375,21 +2919,22 @@ class Callers:
             if name == 'lookUpBlock':
                 ops += [('call', 0x1012b0)]
                 return
-            if name in ('call.save128', 'call.load128') and len(e[2]) == 2 and e[2][1][0] == 'n' and NAMES[e[2][1][1]] in TEMPS:
-                ops.append(('use' if name == 'call.save128' else 'set', NAMES[e[2][1][1]]))
-            if name in ('bozo_syscall', 'bozo_unimplemented', 'untranslated', 'call.native', 'call.jump'):
-                pass
+            if name == 'bozo_syscall':
+                known = kernel_reads(last.get('v1'))
+                ops += [('use', n) for n in ((UNKNOWN,) if known is None else known)]
             for x in e[2]:
                 self.walk(x, ops, last)
+            if name in ('call.save128', 'call.load128') and len(e[2]) == 2 and e[2][1][0] == 'n' and NAMES[e[2][1][1]] in TEMPS:
+                ops.append(('use' if name == 'call.save128' else 'set', NAMES[e[2][1][1]]))      # (after the address is read)
         elif e[0] not in ('n',):
             for x in e[1:]:
                 if isinstance(x, tuple):
                     self.walk(x, ops, last)
 
     def check(self, address, w):
-        """A cleaned routine leaves every temporary but its result as it was."""
+        """A cleaned routine leaves every temporary as it was, but its result and those it hands over (spare_...)."""
         ints, floats = w.wrote()
-        for reg in sorted(self.live.get(address, set()) - {w.result}):
+        for reg in sorted(self.live.get(address, set()) - {w.result, *w.results.void}):
             if (floats >> int(reg[1:]) & 1) if reg[0] == 'f' else (ints >> NUMBER[reg] & 1):
                 raise Unsupported(f'a caller reads the {reg} it leaves')
 
@@ -2398,16 +2943,8 @@ class Callers:
 
         def pick(got):
             want = [x for x in ('v0', 'f0') if x in live and got[x] == 'all']
-            if len(want) == 2 and address in self.kept:
-                raise Unsupported('two results, its address kept')
-            if len(want) == 2:
-                raise Unsupported('two results')
-            if not want:
-                part = [x for x in ('v0', 'f0') if x in live and got[x] == 'part']
-                if part:
-                    raise Unsupported('a result only some paths set')
-                return None
-            return want[0]
+            return want[0] if want else None
+        pick.live, pick.void, pick.sure = live, [], self.sure.get(address, set())
         return pick
 
 
@@ -2423,6 +2960,268 @@ def image_words(path):
             f &= ~3
             out += zip(range(v, v + f, 4), struct.unpack_from(f'<{f // 4}I', d, o))
     return out
+
+
+# Library routines the engine runs natively: their names and arguments.
+KEEPS_FRAME = {0x1f7370}      # a handler of the port reads the return address in this one's frame (native_math.cpp, 1f6f94)
+# Where idle threads sit frame after frame: SleepThread's callers, the thread body 119750 and the shop's 420890 under it. As C++
+# they would keep a host stack for ever, and no state can be saved while one is kept (VP2S_DECOMP_TRACE_KEPT shows them).
+RESTS = {0x1196f0, 0x10a2d0, 0x119750, 0x420890}
+LIBRARY = {0x132c88: ('copyMemory', ('a0', 'a1', 'a2')), 0x132e40: ('fillMemory', ('a0', 'a1', 'a2')), 0x137460: ('flushCache', ('a0',))}
+
+
+# The movie library's entries, whose handlers (native_media_buffer.cpp) read s1, s3 and the stack of the routine that calls.
+CALLER_READ = {0x1ef6f8, 0x1f02a0, 0x1f4990}
+
+
+class Bridges:
+    """The routines a cleaned one calls that are not cleaned themselves (clean.h Bridge): drafts, the original's, methods
+    through an object's table. What each reads and leaves, by address: where several modules have one there, all's."""
+
+    def __init__(self, items, callers, images):
+        self.callers, self.images = callers, images
+        self.stacked, self.hand, self.asked = set(), set(), {}
+        # Routines in which the port has handlers: some ask from where they were called (`sited`; so do the system's calls: a
+        # thread that waits goes on at its return address, and at the call itself it would wait again), and one that runs before
+        # the routine has a frame of its own may look at its caller's registers (`early`).
+        self.sited, self.early, self.drafted = set(), set(CALLER_READ), {int(i[2], 16) for i in items}
+        for i in items:
+            if 'call.native(' in i[6]:
+                self.sited.add(int(i[2], 16))
+                if 'sp = sx32(u32(sp) -' not in i[6][:i[6].index('call.native(')]:
+                    self.early.add(int(i[2], 16))
+        # Called past the port's own handlers (the heap, whose handlers call it), as the drafts do.
+        self.past = {int(t, 16) for i in items for t in re.findall(r'call\.direct\(0x([0-9a-f]+)', i[6])}
+        self.slots = collections.defaultdict(set)
+        for a, m in callers.methods.items():
+            for off in m:
+                self.slots[off].add(a)
+        for i in items:
+            a, body = int(i[2], 16), i[6]
+            sizes = [int(n, 0) for n in re.findall(r'\bsp = sx32\(u32\(sp\) - (\w+)\)', body)]
+            if any(int(k, 0) >= sum(sizes) for k in re.findall(r'u32\(sp\) \+ (0x[0-9a-f]+|\d+)\b', body)):
+                self.stacked.add(a)
+            if a in callers.lost or by_hand(i):
+                self.hand.add(a)
+
+    def reads(self, module, a, under=()):
+        """The argument registers a routine reads before it sets them, from its instructions (and its callees')."""
+        words = self.images.get(module) or {}
+        if a not in words:
+            module, words = 'main', self.images['main']
+        if a not in words:
+            raise Unsupported('calls a routine with no code')
+        if (module, a) in self.asked:
+            return self.asked[module, a]
+        if a in under:
+            return set()
+        got, seen, todo = set(), {}, [(a, frozenset())]
+        args = {n: r for r, n in NUMBER.items() if r in INT_ARGS}
+        while todo:
+            pc, done = todo.pop()
+            while True:
+                if pc in seen and seen[pc] <= done or pc not in words or len(seen) > 6000:
+                    break
+                seen[pc] = seen[pc] & done if pc in seen else done
+                w = words[pc]
+                step = self.instruction(w)
+                if step is None:
+                    raise Unsupported('calls a routine with no draft')
+                uses, sets, kind = step
+                if w >> 26 == 0 and w & 63 == 12:
+                    before = words.get(pc - 4, 0)
+                    known = kernel_reads((before & 0xffff) - (before & 0x8000) * 2 if before >> 16 == 0x2403 else None)
+                    if before & 0xffff in (4, 35, 36):        # the program or the thread ends
+                        break
+                    if known is None:
+                        raise Unsupported('a call of the kernel not known')
+                    uses = {NUMBER[n] for n in known}
+                got |= {args[n] if isinstance(n, int) else n for n in uses if (n in args if isinstance(n, int) else 12 <= int(n[1:]) < 20) and n not in done}
+                if kind is None:
+                    done |= sets
+                    pc += 4
+                    continue
+                # A branch or a jump: its delay slot first.
+                after = self.instruction(words.get(pc + 4, 0))
+                if after is None:
+                    raise Unsupported('calls a routine with no draft')
+                got |= {args[n] if isinstance(n, int) else n for n in after[0] if (n in args if isinstance(n, int) else 12 <= int(n[1:]) < 20) and n not in done | sets}
+                done = done | sets | after[1]
+                if kind == 'jr':
+                    if w >> 21 & 31 != 31:
+                        table = jump_table(words, pc)
+                        if table is None:
+                            raise Unsupported('calls a routine that jumps through a register')
+                        todo += [(t, done) for t in sorted(set(table[1]))]
+                    break
+                if kind in ('jal', 'j'):
+                    t = (w & 0x3ffffff) << 2
+                    if kind == 'j' and abs(t - a) < 0x3000:
+                        pc = t
+                        continue
+                    got |= {r for r in self.reads(module, t, (*under, a)) if (NUMBER[r] if r in NUMBER else r) not in done}
+                    if kind == 'j':
+                        break
+                    done = done | set(range(1, 16)) | {f'f{n}' for n in range(20)}
+                elif kind == 'jalr':
+                    done = done | set(range(1, 16)) | {f'f{n}' for n in range(20)}
+                else:
+                    todo.append((pc + 4 + ((w & 0xffff) - (w & 0x8000) * 2) * 4, done))
+                pc += 8
+        self.asked[module, a] = got
+        return got
+
+    @staticmethod
+    def instruction(w):
+        """(registers read, registers set, None or how it moves on); None: not one this knows."""
+        op, rs, rt, rd, low = w >> 26, w >> 21 & 31, w >> 16 & 31, w >> 11 & 31, w & 63
+        no = frozenset()
+        if op == 0:
+            if low in (13, 15):
+                return no, no, None
+            if low in (8, 9):
+                return {rs}, no if low == 8 else {rd}, 'jr' if low == 8 else 'jalr'
+            if low == 12:
+                return no, {2}, None
+            if low in (0, 2, 3, 56, 58, 59, 60, 62, 63):
+                return {rt}, {rd}, None
+            return {rs, rt}, {rd}, None
+        if op == 1:
+            return {rs}, no, 'branch'
+        if op in (2, 3):
+            return no, no, 'j' if op == 2 else 'jal'
+        if op in (4, 5, 20, 21):
+            return {rs, rt}, no, 'branch'
+        if op in (6, 7, 22, 23):
+            return {rs}, no, 'branch'
+        if 8 <= op < 16 or op in (24, 25):
+            return {rs}, {rt}, None
+        if op == 17:
+            if rs in (0, 2):
+                return ({f'f{rd}'} if rs == 0 else no), {rt}, None
+            if rs in (4, 6):
+                return {rt}, ({f'f{rd}'} if rs == 4 else no), None
+            if rs == 8:
+                return no, no, 'branch'
+            fd = w >> 6 & 31
+            return {f'f{rd}', f'f{rt}'}, {f'f{fd}'}, None
+        if op == 28:
+            return {rs, rt}, {rd}, None
+        if op in (26, 27, 30, 32, 33, 34, 35, 36, 37, 38, 39, 55):
+            return {rs} | ({rt} if op in (26, 27, 34, 38) else set()), {rt}, None
+        if op in (31, 40, 41, 42, 43, 44, 45, 46, 63):
+            return {rs, rt}, no, None
+        if op == 49:
+            return {rs}, {f'f{rt}'}, None
+        if op == 57:
+            return {rs, f'f{rt}'}, no, None
+        if op == 16:
+            return (no if rs in (0, 16) else {rt}), ({rt} if rs == 0 else no), 'branch' if rs == 8 else None
+        if op == 18:
+            return ({rt} if rs in (5, 6) else no), ({rt} if rs in (1, 2) else no), 'branch' if rs == 8 else None
+        if op in (54, 62):
+            return {rs}, no, None
+        if op in (47, 51):
+            return no, no, None
+        return None
+
+    @staticmethod
+    def order(wants):
+        """(the arguments, what is read outside the calling convention)"""
+        every = sorted(wants, key=lambda r: (r[0] == 'f', number(r)))
+        plain = [r for r in every if r in INT_ARGS or r[0] == 'f' and 12 <= int(r[1:]) < 20]
+        return plain, tuple(r for r in every if r not in plain)
+
+    def leaves(self, live, sets):
+        got = [r for r in ('v0', 'f0') if r in live and r in sets]
+        ints, floats = 1 | 3 << 26, 0
+        for reg in sets:
+            if reg in NUMBER:
+                ints |= 1 << NUMBER[reg]
+            elif reg[0] == 'f' and reg[1:].isdigit():
+                floats |= 1 << int(reg[1:])
+        return got[0] if got else None, len(got) == 2, ints, floats
+
+    def text(self, c, kinds, target):
+        kind = {None: 'void', 'v0': 'i64', 'f0': 'f32'}
+        text = '' if target is None else (f'static const AddOut out_{c.name}{{0x{target:x},0x{c.ints:x},0x{c.floats:x},'
+                                          f'{"false" if target in Routine.never else "true"}}};\n')
+        head = (['i32 method'] if target is None else []) + (['i32 site'] if c.sited else [])
+        to = 'u32(method)' if target is None else f'0x{target:x}' + (', true' if target in self.past else '')
+        for n, give in ((c.name, c.result), (c.name + '_real', 'f0')) if c.either else ((c.name, c.result),):
+            text += (f'inline {kind[give]} {n}({", ".join(head + [f"{k} {r}" for r, k in kinds])})\n{{\n    Bridge to{{{to}}};\n'
+                     + ''.join(f'    to.{"real" if k == "f32" else "whole"}({r[1:] if k == "f32" else NUMBER[r]}) = {r};\n' for r, k in kinds)
+                     + ('    to.from(u32(site));\n' if c.sited else '') + '    to.run();\n' + {None: '', 'v0': '    return to.whole(2);\n', 'f0': '    return to.real(0);\n'}[give] + '}\n')
+        return text
+
+    @staticmethod
+    def kinds(params):
+        return [(r, 'f32' if r[0] == 'f' else 'i64') for r in params]
+
+    def get(self, module, a, draft):
+        """A Callee whose `name` is the bridge's, and the bridge's text."""
+        name = f'draft_{module or "main"}_{a:x}'
+        if a in self.early:
+            raise Unsupported('a handler of the port that may look at its caller')
+        if a in LIBRARY:
+            name, wants = LIBRARY[a]
+        elif draft and a not in self.hand:
+            wants = self.callers.wants[a]
+        else:
+            wants = self.reads(module, a)
+        if UNKNOWN in wants:
+            raise Unsupported('a routine whose arguments are not known')
+        result, either, ints, floats = self.leaves(self.callers.live[a], self.callers.sets.get(a, TEMPS))
+        if a in LIBRARY:
+            either = False
+        maybe = set() if a in LIBRARY else self.callers.maybe.get(a, set()) - set(wants)
+        plain, odd = self.order(set(wants) | maybe)
+        kinds = self.kinds(plain)
+        leaves = tuple(r for r in self.callers.live[a] if r not in ('v0', 'f0') and r in self.callers.sets.get(a, TEMPS))
+        c = Callee(name, kinds, result, {None: 'void', 'v0': 'i64', 'f0': 'f32'}[result], ints, floats, 0, a in self.stacked or not draft and a not in LIBRARY, either, frozenset(maybe) if maybe else None, odd, leaves,
+                   a in self.sited or a not in self.drafted and a not in LIBRARY)
+        return c, self.text(c, kinds, a)
+
+    def method(self, slot):
+        """The methods at a place of the classes' tables: the arguments any of them reads (`perhaps`: not all do)."""
+        there = self.slots.get(slot, ()) if slot is not None else ()
+        wants, every = set(), None
+        for a in there:
+            w = self.callers.wants[a] & ARGUMENTS
+            wants |= w | self.callers.maybe.get(a, set())
+            every = w if every is None else every & w
+        if not there:       # a pointer from elsewhere: every argument register that holds something for it
+            wants, every = {*INT_ARGS, *(f'f{n}' for n in range(12, 20))}, set()
+        result, either, ints, floats = self.leaves({*self.callers.slots.get(slot if there else -1, ()), *(() if there else ('v0', 'f0'))}, TEMPS)
+        return Callee(f'method_{slot:x}' if there else 'callAt', self.kinds(self.order(wants)[0]), result, {None: 'void', 'v0': 'i64', 'f0': 'f32'}[result],
+                      ints, floats, 0, any(a in self.stacked for a in there), either, frozenset(wants - every),
+                      sited=True)
+
+
+def callers_of(items, images, port, cache):
+    """Callers, or what an earlier run found from the same drafts, images and tool."""
+    # Of the tool, all but what comes after this and is not used here: the values, the writer, the bridges.
+    text = Path(__file__).read_text(encoding='utf-8')
+    for begin, end in (('\nclass Values:', '\nclass Block:'), ('\nclass Clean:', '\ndef drafts('), ('\n    def order(wants):', '\ndef callers_of('),
+                       ('\n    def check(self, address, w):', '\ndef image_words(')):
+        text = text[:text.index(begin)] + text[text.index(end):]
+    h = hashlib.sha256(text.split('\nclass Residents:')[0].encode())
+    for i in items:
+        h.update(f'{i[1]} {i[2]} {i[3]}\n{i[6]}'.encode())
+    for words in images:
+        h.update(repr(hash(tuple(words))).encode())       # (integers: the same in every run)
+    h.update(repr(sorted(port)).encode())
+    if cache and cache.exists():
+        with cache.open('rb') as f:
+            key, c = pickle.load(f)
+        if key == h.hexdigest():
+            return c
+    c = Callers(items, images, port)
+    c.flows = None
+    if cache:
+        with cache.open('wb') as f:
+            pickle.dump((h.hexdigest(), c), f)
+    return c
 
 
 class Residents:
@@ -2468,33 +3267,48 @@ def default_result(got):
 CHECKPOINT = re.compile(r'if\(call\.checkpoint\([^;{}]*\)\)\{call\.left=true;return;\}')
 
 
-CALL = re.compile(r'if\s*\(\s*call\.(?:guest|direct)\((0x[0-9a-f]+)\s*,\s*0x[0-9a-f]+\s*(?:,\s*\d+\s*)?\)\s*\)\s*(?:return;|\{\s*return;\s*\})')
+CALL = re.compile(r'if\s*\(\s*call\.(?:guest|direct)\((0x[0-9a-f]+|u32\(\w+\))\s*,\s*(0x[0-9a-f]+)\s*(?:,\s*\d+\s*)?\)\s*\)\s*(?:return;|\{\s*return;\s*\})')
 
 
 def tidy_body(body):
-    return CALL.sub(r'callTo(\1);', CHECKPOINT.sub('', body.replace('VP2S_LIFTED_NAMES;', '')))
+    return CALL.sub(r'callTo(\1, \2);', CHECKPOINT.sub('', body.replace('VP2S_LIFTED_NAMES;', '')))
 
 
-def clean_one(body, symbol, results=default_result, tails=None, callees=None):
+def clean_one(body, symbol, results=default_result, tails=None, callees=None, methods=None):
     body = tidy_body(body)
     if 'call.native' in body:
         raise Unsupported("the port's native site")
-    c = Clean(Routine(symbol, body, tails, callees))
+    def go(wide=(), frame=0):
+        return Clean(Routine(symbol, body, tails, callees, methods), wide, frame, getattr(results, 'live', ()))
+    frame = 0
+    try:
+        c = go()
+        if c.calls and c.stored - c.loaded:       # perhaps an argument on the stack
+            raise NeedsFrame('a stack place nothing reads')
+    except NeedsFrame as e:
+        text = body
+        for _ in range(3):
+            text = body + ''.join(tails(int(t, 16)) or '' for t in set(re.findall(r'call\.(?:runOn|jump)\((0x[0-9a-f]+)\)', text)) if tails)
+        sizes = {int(n, 0) for n in re.findall(r'\bsp = sx32\(u32\(sp\) - (\w+)\)', text)}
+        if len(sizes) != 1:
+            raise Unsupported(str(e))
+        frame = sizes.pop()
+        c = go((), frame)
     wide = widen(c)
     if wide:
-        c = Clean(Routine(symbol, body, tails, callees), wide)
+        c = go(wide, frame)
     w = Writer(c, results)
     return w.write(symbol), w
 
 
-Callee = collections.namedtuple('Callee', 'name params result returns ints floats frame')
+Callee = collections.namedtuple('Callee', 'name params result returns ints floats frame stacked either perhaps odd leaves sited', defaults=(False, False, None, (), (), False))
 
 
 def frame_of(w):
-    return max([-at for at in w.c.frame_sizes] + [w.c.deep])
+    return max([-at for at in w.c.frame_sizes] + [w.c.deep, w.c.frame])
 
 
-def callee(name, w):
+def callee(name, w, wanted=()):
     """What a caller needs of a cleaned routine."""
     params, ints, floats = [], 0, 0
     for a in w.args:
@@ -2505,7 +3319,7 @@ def callee(name, w):
         else:
             params.append((INT_ARGS[ints], kind if used else None))
             ints += 1
-    return Callee(name, params, w.result, w.returns, *w.wrote(), frame_of(w))
+    return Callee(name, params, w.result, w.returns, *w.wrote(), frame_of(w), odd=tuple(r for r in w.reads_spare if r in wanted), leaves=w.leaves)
 
 
 def registration(address, macro, rest, guard2, w, name):
@@ -2545,120 +3359,223 @@ def put(path, text):
         path.write_text(text, encoding='utf-8', newline='\n')
 
 
+DIRECT = re.compile(r'\bcall\.(?:guest|direct)\((0x[0-9a-f]+)\s*,')
+
+
+class Work:
+    """The drafts and what is known of them; attempt() cleans one, its callees' results given."""
+
+    def __init__(self, a):
+        self.items = items = list(drafts(a.drafts))
+        self.callers, self.bridges, self.port, self.replaced = None, None, set(), set()
+        if a.images:
+            port, replaced = self.port, self.replaced
+            for f in [*a.port.glob('*.cpp'), *a.port.glob('*.h'), *a.port.glob('decomp/*.h'), *a.port.glob('../port/*.cpp')]:
+                port |= {int(x, 16) for x in re.findall(r'0x([0-9a-fA-F]{6})\b', f.read_text(encoding='utf-8', errors='replace'))}
+            for f in a.port.glob('decomp/*.cpp'):       # routines written by hand call by address too
+                if not f.name.startswith('lifted'):
+                    port |= {int(x, 16) for x in re.findall(r'0x([0-9a-f]{6})\b', f.read_text(encoding='utf-8'))}
+            # What the port runs in a routine's place, or wraps: a call to it must go through the call table. A routine the
+            # port only calls, or has native instruction sites in (its draft says so: call.native), is called as any other.
+            for f in [*a.port.glob('*.cpp'), a.port / 'decomp' / 'port_wraps.h']:
+                replaced |= {int(x, 16) for x in re.findall(r'(?:setOverride\(|address==)0x([0-9a-f]{6})\b', f.read_text(encoding='utf-8', errors='replace'))}
+            if not replaced:
+                sys.exit('no override of the port found: the pattern no longer matches its source')
+            images = {f.stem: image_words(f) for f in sorted(a.images.glob('*.elf'))}
+            Callers.names = list(images)
+            self.callers, self.residents = callers_of(items, list(images.values()), port, a.cache), Residents(images)
+            self.bridges = Bridges(items, self.callers, self.residents.images)
+            Routine.never = self.callers.never
+        # Those the proof (VP2S_DECOMP_PROVE) never got to their end, mostly device registers: they stay drafts.
+        listed = Path(__file__).with_name('vp2_clean_unproven.txt')
+        self.unproven = set(listed.read_text(encoding='utf-8').splitlines()) if listed.exists() else set()
+        self.at = collections.defaultdict(dict)       # address -> module -> its draft
+        for i in items:
+            self.at[int(i[2], 16)][i[1]] = i
+
+    def resolve(self, module, target):
+        """The draft that runs when `module`'s code goes to `target`."""
+        there = self.at.get(target, {})
+        if module in there:
+            return there[module]
+        images = self.residents.images if self.callers else {}
+        mine = images.get(module, {})
+        if target in mine:       # a copy: listed under another module
+            for m, i in there.items():
+                if m in images and all(images[m].get(target + 4 * k) == mine.get(target + 4 * k) for k in range(64)):
+                    return i
+            return None
+        return next(iter(there.values())) if len(there) == 1 else None
+
+    def levels(self):
+        """The drafts in an order that has callees first: lists of indices, each only calling into those before it. A call
+        round a loop of routines is not counted: it stays a call out (attempt: no result for it yet)."""
+        number = {(i[1], i[2]): n for n, i in enumerate(self.items)}
+        calls = []
+        for i in self.items:
+            to, ends, done = set(), [i], set()
+            while ends:              # and what the shared ends it runs on into call: they become its own code
+                e = ends.pop()
+                to |= {self.resolve(i[1], int(t, 16)) for t in set(DIRECT.findall(e[6]))}
+                for t in set(re.findall(r'call\.runOn\(0x([0-9a-f]+)\)', e[6])) - done:
+                    done.add(t)
+                    c = self.resolve(i[1], int(t, 16))
+                    if c and len(done) < 40:
+                        ends.append(c)
+            calls.append(sorted(number[c[1], c[2]] for c in to if c))
+        index, low, group, stack, level = {}, {}, {}, [], {}
+        for root in range(len(calls)):
+            if root in index:
+                continue
+            index[root] = low[root] = len(index)
+            stack.append(root)
+            todo = [(root, iter(calls[root]))]
+            while todo:
+                n, rest = todo[-1]
+                for c in rest:
+                    if c not in index:
+                        index[c] = low[c] = len(index)
+                        stack.append(c)
+                        todo.append((c, iter(calls[c])))
+                        break
+                    if c not in group:
+                        low[n] = min(low[n], index[c])
+                else:
+                    todo.pop()
+                    if todo:
+                        low[todo[-1][0]] = min(low[todo[-1][0]], low[n])
+                    if low[n] == index[n]:
+                        members = stack[stack.index(n):]
+                        del stack[-len(members):]
+                        for m in members:
+                            group[m] = n
+                        level[n] = 1 + max((level[group[c]] for m in members for c in calls[m] if group[c] != n), default=-1)
+        rows = collections.defaultdict(list)
+        for n in range(len(calls)):
+            rows[level[group[n]]].append(n)
+            calls[n] = [c for c in calls[n] if group[c] != group[n]]
+        return [rows[k] for k in sorted(rows)], calls
+
+    def tables(self, module, bodies):
+        """The jump tables the routine reads, for the prover's memory."""
+        got = []
+        for body in bodies:
+            for on, rest in re.findall(r'switch ?\((?!call\.resumedAt)(\w+)\) ?\{(.*)', body):
+                cases = {int(c, 16) for c in re.findall(r'case (0x[0-9a-f]+):', rest)}
+                words = (self.residents.images.get(module) if self.callers else None) or {}
+                found = [f for pc in range(min(cases) - 0x400, max(cases), 4) if words.get(pc, 1) & 0xfc1fffff == 8
+                         and words[pc] >> 21 & 31 != 31 and (f := jump_table(words, pc)) and set(f[1]) == cases]
+                if on != 'target' or not found:
+                    raise Unsupported('a jump table not found')
+                a, targets = found[0]
+                text = f'static const AddTable table_{module or "main"}_{a:x}{{0x{a:x},{{{",".join(hex(t) for t in targets)}}}}};\n'
+                if text not in got:
+                    got.append(text)
+        return got
+
+    def attempt(self, item, done):
+        """The routine cleaned: (a Callee or why not, its text, its registration, the callees' declarations)."""
+        f, module, address, macro, symbol, rest, body, guard2 = item
+        name, callers, bridges = f'fn_{module}_{address}', self.callers, self.bridges
+        known = {}
+
+        def tail(target):
+            i = self.resolve(module, target)
+            return tidy_body(i[6]) if i else None
+
+        def callee_at(target):
+            if target in self.replaced:
+                raise Unsupported('calls a routine the port replaces')
+            i = self.resolve(module, target)
+            got = done.get((i[1], i[2])) if i else None
+            if isinstance(got, Callee):
+                text = f'{got.returns} {got.name}({", ".join(k or ("f32" if r[0] == "f" else "i32") for r, k in got.params)});\n'
+            else:
+                if not callers:
+                    raise Unsupported('calls a draft')
+                got, text = bridges.get(i[1] if i else module, target, i is not None)
+            known[target] = text
+            return got
+        try:
+            if int(address, 16) in KEEPS_FRAME | RESTS:
+                raise Unsupported('a handler of the port looks at its frame')
+            if f'{address} {symbol}' in self.unproven:
+                raise Unsupported('not proven')
+            text, w = clean_one(body, name, callers.result(int(address, 16)) if callers else default_result, tail, callee_at, bridges.method if callers else None)
+            if callers:
+                callers.check(int(address, 16), w)
+                self.residents.check(module, int(address, 16), macro, rest, guard2, {*w.c.r.inlined, *w.c.called})
+            declared = [known[t] for t in w.c.called] + [bridges.text(f, bridges.kinds(given), to) for f, given, to in w.c.r.shapes.values()]
+            declared += [f'static const AddTail tail_{module}_{address}_{t:x}{{{int(address, 16):#x},0x{t:x}}};\n' for t in sorted(w.c.r.inlined)]
+            for t in sorted({*w.c.called, *w.c.r.inlined}):          # which overlay's, for the prover
+                i = self.resolve(module, t)
+                if i and i[1] != module and len(self.at[t]) > 1:
+                    declared.append(f'static const AddHome home_{module}_{t:x}{{"{module}::",0x{t:x},"{i[4]}"}};\n')
+            declared += self.tables(module, [body, *(self.resolve(module, t)[6] for t in w.c.r.inlined)])
+            return callee(name, w, callers.wants[int(address, 16)] if callers else ()), text, registration(address, macro, rest, guard2, w, name), declared
+        except Unsupported as e:
+            return str(e), None, None, None
+
+
+def start_worker(a):
+    global work
+    sys.setrecursionlimit(20000)
+    work = Work(a)
+
+
+def run_chunk(chunk, done):
+    return [(n, work.attempt(work.items[n], done)) for n in chunk]
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument('drafts', nargs='+')
     p.add_argument('-o', '--out', type=Path)
     p.add_argument('--images', type=Path, help='the folder of main.elf and the modules (what callers read, method tables)')
+    p.add_argument('--cache', type=Path, help='a file that keeps the callers\' side between runs (minutes)')
     p.add_argument('--port', type=Path, default=Path(__file__).resolve().parent.parent / 'bozo')
     p.add_argument('--show', action='append', default=[])
     p.add_argument('--why', action='store_true')
     p.add_argument('--calls', action='store_true', help='with --why: the drafts that call too')
     p.add_argument('--sample', type=int, default=0)
+    p.add_argument('-j', type=int, default=5, help='processes')
     a = p.parse_args()
-    why, good, examples = collections.Counter(), [], {}
-    total = 0
-    items = list(drafts(a.drafts))
-    callers, port, replaced = None, set(), set()
-    if a.images:
-        for f in [*a.port.glob('*.cpp'), *a.port.glob('*.h'), *a.port.glob('decomp/*.h'), *a.port.glob('../port/*.cpp')]:
-            port |= {int(x, 16) for x in re.findall(r'0x([0-9a-fA-F]{6})\b', f.read_text(encoding='utf-8', errors='replace'))}
-        for f in a.port.glob('decomp/*.cpp'):       # routines written by hand call by address too
-            if not f.name.startswith('lifted'):
-                port |= {int(x, 16) for x in re.findall(r'0x([0-9a-f]{6})\b', f.read_text(encoding='utf-8'))}
-        # What the port runs in a routine's place, or wraps: a call to it must go through the call table. A routine the
-        # port only calls, or has native instruction sites in (its draft says so: call.native), is called as any other.
-        for f in [*a.port.glob('*.cpp'), a.port / 'decomp' / 'port_wraps.h']:
-            replaced |= {int(x, 16) for x in re.findall(r'(?:setOverride\(|address==)0x([0-9a-f]{6})\b', f.read_text(encoding='utf-8', errors='replace'))}
-        if not replaced:
-            sys.exit('no override of the port found: the pattern no longer matches its source')
-        images = {f.stem: image_words(f) for f in sorted(a.images.glob('*.elf'))}
-        callers, residents = Callers(items, list(images.values()), port), Residents(images)
-        if a.why:
-            print('replaced by the port: ' + ' '.join(f'{x:x}' for x in sorted(replaced)))
-            print(f'{callers.unread} drafts whose calls were not followed; slots read: '
-                  f'{sum(bool(v) for v in callers.slots.values())} of {len(callers.slots)}')
-    # Those the proof (VP2S_DECOMP_PROVE) never got to their end, mostly device registers: they stay drafts.
-    listed = Path(__file__).with_name('vp2_clean_unproven.txt')
-    unproven = set(listed.read_text(encoding='utf-8').splitlines()) if listed.exists() else set()
-    at = collections.defaultdict(dict)       # address -> module -> its draft
-    for i in items:
-        at[int(i[2], 16)][i[1]] = i
-    done, busy, told = {}, set(), {}
+    start_worker(a)
+    items, callers = work.items, work.callers
+    if a.why and callers:
+        print('replaced by the port: ' + ' '.join(f'{x:x}' for x in sorted(work.replaced)))
+        print(f'{callers.unread} drafts whose calls were not followed; slots read: '
+              f'{sum(bool(v) for v in callers.slots.values())} of {len(callers.slots)}')
+    rows, calls = work.levels()
+    why, good, examples, done = collections.Counter(), [], {}, {}
+    total = sum(i[3].startswith('ROUTINE') for i in items)
 
-    def resolve(module, target):
-        """The draft that runs when `module`'s code goes to `target`."""
-        there = at.get(target, {})
-        if module in there:
-            return there[module]
-        mine = residents.images.get(module, {}) if callers else {}
-        if target in mine:       # a copy: listed under another module
-            for m, i in there.items():
-                if m in residents.images and all(residents.images[m].get(target + 4 * k) == mine.get(target + 4 * k) for k in range(64)):
-                    return i
-            return None
-        return next(iter(there.values())) if len(there) == 1 else None
-
-    def tails(module):
-        def get(target):
-            i = resolve(module, target)
-            return tidy_body(i[6]) if i else None
-        return get
-
-    def callees(module):
-        def get(target):
-            i = resolve(module, target)
-            if i is None:
-                raise Unsupported('calls a routine with no draft')
-            if target in replaced:
-                raise Unsupported('calls a routine the port replaces')
-            got = attempt(i)
-            if isinstance(got, str):
-                raise Unsupported('calls a draft')
-            return got
-        return get
-
-    def attempt(item):
-        """The routine cleaned, its callees first: a Callee, or why not."""
-        f, module, address, macro, symbol, rest, body, guard2 = item
-        key = (module, address)
-        if key in done:
-            return done[key]
-        if key in busy:
-            return 'calls itself'
-        busy.add(key)
-        name = f'fn_{module}_{address}'
-        try:
-            if f'{address} {symbol}' in unproven:
-                raise Unsupported('not proven')
-            if macro.startswith('RESUM') and re.search(r'call\.(?:jump|guest|direct)\((?!0x)', body):
-                raise Unsupported('calls through a pointer')
-            text, w = clean_one(body, name, callers.result(int(address, 16)) if callers else default_result, tails(module), callees(module))
-            if callers:
-                callers.check(int(address, 16), w)
-                residents.check(module, int(address, 16), macro, rest, guard2, {*w.c.r.inlined, *w.c.called})
-            called = [done[resolve(module, t)[1], resolve(module, t)[2]] for t in w.c.called]
-            known = [f'{c.returns} {c.name}({", ".join(k or "i32" for _, k in c.params)});\n' for c in called]
-            got = done[key] = callee(name, w)
-            good.append((f.stem, module, address, symbol, name, text, registration(address, macro, rest, guard2, w, name), known))
-        except Unsupported as e:
-            got = done[key] = str(e)
-            text = f'// {e}\n'
-            if macro.startswith('ROUTINE') or a.calls:
-                why[str(e)] += 1
-                examples.setdefault(str(e), f'{module} {address}')
-        busy.discard(key)
-        told[key] = text
-        return got
-    sys.setrecursionlimit(20000)
-    for item in items:
-        if item[3].startswith('ROUTINE'):
-            total += 1
-        attempt(item)
-        if item[2] in a.show:
-            print(f'// {item[1]} {item[2]}\n{item[6]}\n----\n{told[item[1], item[2]]}')
+    def take(results):
+        for n, (got, text, registered, known) in results:
+            f, module, address, macro, symbol = items[n][:5]
+            done[module, address] = got
+            if text:
+                good.append((f.stem, module, address, symbol, f'fn_{module}_{address}', text, registered, known))
+            elif macro.startswith('ROUTINE') or a.calls:
+                why[got] += 1
+                examples.setdefault(got, f'{module} {address}')
+            if address in a.show:
+                print(f'// {module} {address}\n{items[n][6]}\n----\n{text or "// " + got}')
+    with concurrent.futures.ProcessPoolExecutor(a.j, initializer=start_worker, initargs=(a,)) as pool:
+        for row in rows:
+            size = max(1, min(60, len(row) // (a.j * 3)))
+            jobs = []
+            for k in range(0, len(row), size):
+                chunk = row[k:k + size]
+                need = {(items[c][1], items[c][2]) for n in chunk for c in calls[n]}
+                if len(row) < 8:
+                    take(run_chunk(chunk, {key: done[key] for key in need}))
+                else:
+                    jobs.append(pool.submit(run_chunk, chunk, {key: done[key] for key in need}))
+            for j in jobs:
+                take(j.result())
     good.sort(key=lambda g: (g[0], g[2]))
-    leaf = sum(at[int(g[2], 16)][g[1]][3].startswith('ROUTINE') for g in good)
+    leaf = sum(work.at[int(g[2], 16)][g[1]][3].startswith('ROUTINE') for g in good)
     print(f'{len(good) - leaf} of {len(items) - total} drafts that call or loop with a stop are plain C++')
     print(f'{leaf} of {total} drafts that call nothing are plain C++')
     if a.why:

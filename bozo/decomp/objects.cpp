@@ -235,7 +235,7 @@ void installObjects(Runtime &rt,bool on){
                 else a.raw(ram()+home,size);   // a run without the move: at its home
             }
             if(a.loading() && g_objectsOn)pendingFromHeaps();},
-        [clear](Runtime *){clear();if(g_objectsOn)pendingFromHeaps();}});
+        [clear](Runtime *){clear();if(g_objectsOn)pendingFromHeaps();},true});
 }
 
 }  // namespace vp2s::decomp::moved

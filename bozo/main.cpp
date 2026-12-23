@@ -50,6 +50,7 @@ namespace vp2s { const char *buildId(); }   // the build's identity, generated (
 #include "native_bootstrap.h"
 #include "native_paths.h"
 #include "native_world.h"
+#include "decomp/end_image.h"
 #include "decomp/routine.h"
 #include "decomp/objects.h"
 // The converted data: next to the exe in a player's game folder, else the configured build tree (native_paths.h).
@@ -2156,7 +2157,7 @@ int main(int argc,char **argv) {
         // Diagnostic: VP2S_DECOMP_WATCH_BLOCK=<id> records every access to that game-data block (decomp/access_watch.cpp).
         // Records moved out of guest RAM (decomp/moved.h) are taken when the game makes them.
         {auto previous=host.native.onFrame;Runtime *rt=&dispatcher.runtime();
-            host.native.onFrame=[previous,rt](uint64_t frame,const R5900Context *ctx){if(previous)previous(frame,ctx);vp2s::decomp::moved::frame(rt);};}
+            host.native.onFrame=[previous,rt](uint64_t frame,const R5900Context *ctx){if(previous)previous(frame,ctx);vp2s::decomp::moved::frame(rt);vp2s::decomp::sampleKept();};}
         if(VP2S_ENV("VP2S_DECOMP_WATCH_BLOCK") || VP2S_ENV("VP2S_DECOMP_WATCH_RANGE") || VP2S_ENV("VP2S_DECOMP_WATCH_ANCHOR")){auto previous=host.native.onFrame;Runtime *rt=&dispatcher.runtime();
             host.native.onFrame=[previous,rt](uint64_t frame,const R5900Context *ctx){if(previous)previous(frame,ctx);vp2s::decomp::watchFrame(rt,ctx);};}
         // Diagnostic, off by default: VP2S_BOZO_TRACE_FN=<file of hex function addresses> logs each call of those game
@@ -2268,6 +2269,7 @@ int main(int argc,char **argv) {
         // keep what the game told them once (docs/BOZO_MIGRATION.md, save states). Owners with a
         // capture in flight make a save wait. VP2S_STATE_TRACE=1 names each owner as it is saved
         // or loaded (a failed load then names its owner).
+        host.native.stateSections()->add(vp2s::world::memorySection(&dispatcher.runtime()));
         host.native.stateSections()->add({"vp2s",[&](bozo::state::Archive &a){host.dbc->serialize(a);
                 auto &c=host.sdkClock;bozo::state::fields(a,c.initialized,c.running,c.epoch,c.base,c.deadlineSerial);
                 static const bool trace=VP2S_ENV("VP2S_STATE_TRACE")!=nullptr;
@@ -2408,7 +2410,7 @@ int main(int argc,char **argv) {
         netOptions.maxPlayers=4;netOptions.holdPlayers=net.holdPlayers;
 #endif
         netOptions.cardFolder=options.cardDir;
-        netOptions.hashSections={vp2s::world::kSection};   // the world is game state, compared like RAM
+        netOptions.hashSections={vp2s::world::kSection,vp2s::world::kMemorySection};   // the world is game state, compared like RAM
 #if defined(VP2S_BOZO_WINDOW) && defined(BOZO_NET_PLAYER_NAMES)
         // The player's name (F2 > Online co-op, user 2026-12-16), shown to the others over their characters.
         if(!hiddenWindow && !bozo::app::userDirectory().empty()){const auto u8=(bozo::app::userDirectory()/"netplay_name.txt").u8string();netOptions.nameFile.assign(u8.begin(),u8.end());}
@@ -2821,6 +2823,17 @@ int main(int argc,char **argv) {
         // Diagnostic only: EE RAM at the frame limit too, for state comparisons at a chosen frame.
         vp2s::decomp::watchStop();   // the watched pages readable again (a kernel write from them would fail)
         if(const char *ramPath=VP2S_ENV("VP2S_BOZO_END_RAM")){
+            // Cleaned routines against their drafts (VP2S_DECOMP_SCRUB): a waiting thread's frames hold saved registers and
+            // return addresses in a draft, nothing in a cleaned one. Not compared: the threads' stacks (below the frames: what
+            // ended calls left there).
+            vp2s::decomp::moved::beforeEndImage=[&](uint8_t *ram){
+                if(VP2S_ENV("VP2S_DECOMP_SCRUB"))for(const auto &[id,thread]:dispatcher.kernel().threads()){
+                    if(thread->frames.empty())continue;
+                    const uint32_t top=thread->stackSize?thread->stack+thread->stackSize:0x2000000u,sp=thread->frames[0]->ctx.r[29].uw[0]&0x1ffffffu;
+                    const uint32_t low=thread->stackSize && thread->stackSize<=0x20000u?thread->stack:sp-0x10000u;
+                    if(sp>=low && sp<top && top<=0x2000000u && top-low<=0x100000u)std::memset(ram+low,0,top-low);
+                }
+            };
             if(FILE *out=std::fopen(ramPath,"wb")){std::fwrite(dispatcher.runtime().memory.flat(),1,0x2000000,out);std::fclose(out);
                 std::fprintf(stderr,"[vp2s:diagnostic] EE RAM at the frame limit written to %s\n",ramPath);}
             // With records moved out of RAM: the same RAM with them at their homes (<file>.inplace), which must hash as the

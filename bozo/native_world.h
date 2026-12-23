@@ -24,16 +24,21 @@ struct Runtime;
 namespace vp2s::world {
 
 constexpr const char *kSection="vp2s-world";
+// The parts that hold guest memory itself (Part::memory): a section of their own, before the port's other ones, whose
+// owners read that memory as they load.
+constexpr const char *kMemorySection="vp2s-moved";
 
 struct Part {
     std::string name;
     std::function<void(bozo::state::Archive &)> serialize;   // both ways, fixed field order
     std::function<void(Runtime *)> absent;                   // an older state without this part: take it from there
+    bool memory=false;                                       // in kMemorySection
 };
 // Registered once at start-up (static initialisers of the owners), in a fixed order: the order is the section's layout.
 void add(Part part);
 // The state section for host.native.stateSections() (loads and saves every part; absent: each part's absent).
 bozo::state::Section section(Runtime *rt);
+bozo::state::Section memorySection(Runtime *rt);   // to be added before every other section of the port
 // The world's bytes as a save state writes them, and their hash (the bench, tests).
 std::vector<uint8_t> bytes();
 uint64_t hash();

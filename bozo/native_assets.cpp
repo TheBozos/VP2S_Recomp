@@ -237,6 +237,11 @@ std::optional<bool> nativeAssetInstruction(uint8_t *,R5900Context *c,Runtime *rt
         // The guest RAM itself, not guestBytes: a freed pool (a battle's 13 MB, events 541-546) holds moved records, and
         // only the asset ranges in it are read, never a record.
         assets.release(at,bytes-0x20,rt->memory.hostPointer(at,bytes-0x20));
+        // Cleaned routines against their drafts: an ended thread's stack is a freed block, with only the draft's saved
+        // registers in it. What a freed block held is not compared. (=2: left alone, for the card load, where the game draws
+        // a model once more after freeing its file.)
+        static const bool compared=[]{const char *v=VP2S_ENV("VP2S_DECOMP_SCRUB");return v && *v!='2';}();
+        if(compared)std::memset(rt->memory.flat()+at,0,bytes-0x20);
     }
     // Development only (VP2S_BOZO_CAPTURE_ASSETS=<folder>, e.g. build_usa/extract/assets): each decoded part whose
     // disc file the offline extractors cannot open (battle file 1722, frame 75120: not an SLZ chain, not a p@Ck

@@ -33,7 +33,10 @@ int main(){
         bozo::state::Archive w;auto section=world::section(nullptr);
         bozo::state::serializeSection(w,section);
         const auto saved=w.data();
-        check(saved==world::bytes(),"a state's world section is world::bytes()");
+        bozo::state::Archive none;
+        auto first=world::memorySection(nullptr);bozo::state::serializeSection(none,first);
+        auto all=saved;all.insert(all.end(),none.data().begin(),none.data().end());
+        check(all==world::bytes(),"a state's two world sections are world::bytes()");
         probe={};
         {bozo::state::Archive r(saved);bozo::state::serializeSection(r,section);check(r.atEnd(),"read to the end");}
         check(probe.a==0x1234 && probe.b==2.5f && !probeAbsent,"the part is read back");

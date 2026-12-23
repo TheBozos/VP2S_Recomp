@@ -1516,6 +1516,11 @@ if(VP2S_BOZO_CODE)
       $<TARGET_FILE:vp2s-bozo-headless> "${VP2S_BOZO_TEST_ISO}" --expect 0x36c720 0x36d410
       -- --frames 64350 --load-state "${VP2S_BOZO_TEST_COOP_MENU_STATE}" --battle 0x18)
     set_tests_properties(vp2s-bozo-decomp-trace-battle PROPERTIES TIMEOUT 2400)
+    # A save state in the middle of that battle, with the game's objects out of guest RAM and its routines as C++.
+    add_test(NAME vp2s-bozo-decomp-state COMMAND ${Python3_EXECUTABLE} "${VP2S_ROOT}/tests/test_state_roundtrip.py"
+      $<TARGET_FILE:vp2s-bozo-headless> "${VP2S_BOZO_TEST_ISO}" --state "${VP2S_BOZO_TEST_COOP_MENU_STATE}"
+      --save-at 64000 --frames 64350 -- --battle 0x18)
+    set_tests_properties(vp2s-bozo-decomp-state PROPERTIES TIMEOUT 1200)
   endif()
   # Menus (user 2026-12-15): the guest opens the camp menu with SELECT and drives it alone (Equip on its own Rufus,
   # Alicia's confirm and R2 refused, Party refused); the host's DOWN and CIRCLE do nothing. Forest state, frame 63350.

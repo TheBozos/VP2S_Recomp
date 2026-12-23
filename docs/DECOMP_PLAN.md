@@ -1003,7 +1003,7 @@ Counts replace the percentage given before (72-73%: the share of plan steps, a g
 |---|---|---|
 | Routines bound as lifted C++ (23235 different ones, 4049 byte-for-byte copies) | 27284 | 27564 |
 | Lifted routines a sweep really calls (battles, maps, events, random play) | 10821 | 23235 |
-| Lifted routines rewritten by tool as plain C++ functions, no names or types yet | 7963 | 23235 |
+| Lifted routines rewritten by tool as plain C++ functions, no names or types yet | 15666 | 23235 |
 | Routines written by hand, with real names (the rest are drafts) | 25 | 27564 |
 | Live heap objects out of the 32 MB, 13 bench scenes | 686 to 1,540 a scene | all but the few a library is given |
 | Classes with a name (`bozo/decomp/classes.txt`) | 180 | 1795 |
@@ -1120,8 +1120,8 @@ its arguments (flow graph, single assignment, simplification, loops and conditio
         i32 v3 = 0;
         while(x0 != toFloat(I16[v2 + 6])){ ...
 
-Names and types are still missing: `a0 + 0x18` is a field nobody has named. Only drafts that call nothing are done so
-far, 7,963 of 10,926; the 12,309 that call others come next. The files are written from the game's code, so they stay in
+Names and types are still missing: `a0 + 0x18` is a field nobody has named. Done (2026-12-23): 9,487 of the
+10,926 drafts that call nothing, 6,179 of the 12,309 that call others or wait. The files are written from the game's code, so they stay in
 `build_usa/bozo_decomp_gen/clean/` and are not committed. A cleaned routine runs in its draft's place;
 `VP2S_DECOMP_DRAFTS=1` runs the drafts alone.
 
@@ -1134,6 +1134,18 @@ be followed for this; there only v0 and f0 are taken as read, so a read of anoth
 A draft also runs in every overlay that holds a byte-for-byte copy of its routine. The tail it jumps to can be other code
 there (mod032 514f40 in mod045): the tool compares the overlays' images and refuses those (5). No run or proof shows this.
 
+Cleaned routines call each other as C++ functions. A call to anything else (a draft, a method through a pointer, the
+port's own code) goes through a `Bridge`, which puts the arguments in a register file and takes the results out. A thread
+may have to wait inside such a call, with C++ frames below it: the engine then keeps the whole host stack and runs the
+other threads on another one (BozoEngine `docs/specs/kernel.md` 3c). What a routine hands over must be complete: kernel
+calls, member-pointer thunks and the port's handlers read registers that no analysis of game code shows, so their
+arguments are listed or read from the original instructions, and a routine whose arguments are not known stays a draft.
+
+No save state can be made while a host stack is kept. Four routines in which idle threads sit for ever therefore stay
+drafts (`RESTS` in the tool; `VP2S_DECOMP_TRACE_KEPT=1` shows what holds a stack at each frame's end). The moved memory has
+a state section of its own, `vp2s-moved`, before the port's others, which read that memory as they load. The test
+`vp2s-bozo-decomp-state` saves in a battle, loads and compares the end of both runs.
+
 Checks:
 
 - `VP2S_DECOMP_PROVE=<rounds>`: each cleaned routine against its draft on random registers and memory (results, every
@@ -1143,6 +1155,8 @@ Checks:
   each round ended early.
 - `VP2S_DECOMP_SCRUB=1`: what a routine may leave changed is set to fixed values, so that a run with the cleaned routines
   and one with the drafts (`VP2S_DECOMP_DRAFTS=1` too) must end with the same memory. `=0`: timed alike, not scrubbed.
+- `VP2S_DECOMP_CLEAN_ONLY=<lo>-<hi>` with both: only those routines cleaned, to find the one that changes a scene;
+  `VP2S_DECOMP_TRACE_ROUTINE=<hex>`: one routine's arguments and results, call by call.
 
 Without the scrub, battles 0x18 and 0x2f end with 3 and 4 words of RAM that differ from the original's, all the same value
 in the fourth word of a 16-byte row: most likely an uninitialised component copied with its vector (not traced to its

@@ -108,19 +108,26 @@ RecompiledFunction original(Runtime *rt,uint32_t address){
 // says where the thread goes on.
 void finish(const Call &call){if(!call.left && !call.ctx->leaving)call.ctx->pc=call.ctx->r[31].uw[0];}
 // The routine's C++: the cleaned one when there is one, else the draft.
-// A cleaned routine takes no EE time and is never stopped inside. VP2S_DECOMP_SCRUB=1 makes a run comparable: what a
+// A cleaned routine takes no EE time of its own; what it calls does, and may wait. VP2S_DECOMP_SCRUB=1 makes a run comparable: what a
 // caller may not read is set to fixed values after each; with VP2S_DECOMP_DRAFTS=1 too, the drafts run in their place,
 // timed and scrubbed the same: the reference of the first run.
 bool g_drafts=false;
+void runBodyOf(const Bound &b,const Call &call);
 void runBody(const Bound &b,const Call &call){
+    // VP2S_DECOMP_TRACE_ROUTINE=<hex>: that routine's arguments and result, call by call.
+    static const uint32_t traced=[]{const char *v=VP2S_ENV("VP2S_DECOMP_TRACE_ROUTINE");return v?uint32_t(std::strtoul(v,nullptr,16)):0u;}();
+    if(!traced || b.routine->address!=traced)return runBodyOf(b,call);
+    const R5900Context &c=*call.ctx;const auto r=[&](int n){return (unsigned long long)c.r[n].ud[0];};
+    std::fprintf(stderr,"[vp2s:call] %x ra %x: a0 %llx a1 %llx a2 %llx a3 %llx t0 %llx t1 %llx",traced,c.r[31].uw[0],r(4),r(5),r(6),r(7),r(8),r(9));
+    runBodyOf(b,call);
+    std::fprintf(stderr," -> v0 %llx v1 %llx f0 %08x pc %x\n",r(2),r(3),c.fu[0],c.pc);
+}
+void runBodyOf(const Bound &b,const Call &call){
     static const bool alike=VP2S_ENV("VP2S_DECOMP_SCRUB")!=nullptr;   // (=0: the drafts untimed, nothing scrubbed)
     // A run on from the middle (a thread stopped inside the draft, a save state) is the draft's to finish.
     const bool fresh=!call.resumedAt || call.resumedAt==b.routine->address;
     if(!b.clean || !fresh || (g_drafts && !alike)){b.routine->body(call);return;}
-    if(g_drafts){
-        R5900Context &c=*call.ctx;const uint64_t cycles=c.cycles,checkpoints=c.checkpoints,limit=c.cycleLimit;
-        c.cycleLimit=~0ull;b.routine->body(call);c.cycles=cycles;c.checkpoints=checkpoints;c.cycleLimit=limit;
-    }else b.clean->run(call);
+    if(g_drafts && !cleanAnyway(*b.clean))runFree(*b.routine,call);else b.clean->run(call);
     if(scrubbing())scrub(*b.clean,call);
 }
 // The recompiled original run from `pc`: its entry, or one of its labels (a resumable routine's site).
@@ -446,8 +453,10 @@ bool runDirect(uint8_t *ram,R5900Context *ctx,Runtime *rt,uint32_t target){
     ++b->calls;
     // The context's pc is the callee's entry while it runs, as the generated function sets it first thing: the port's
     // native sites check it (the three-sine sites in mod001 2150f0 want 0x2150f0; a lifted caller left its own site).
+    const bool timed=beginTimed(ctx,rt,target,&b);
     ctx->pc=target;
     Call call{ram,ctx,rt};call.resumedAt=target;runBody(*b,call);finish(call);
+    if(timed)endTimed(&b);
     return true;
 }
 
@@ -455,6 +464,8 @@ bool runBound(uint8_t *ram,R5900Context *ctx,Runtime *rt,uint32_t address){
     if(!g_runtime || !find(rt,address))return false;
     ctx->pc=address;entry(ram,ctx,rt);return true;
 }
+
+bool isPlain(Runtime *rt,uint32_t address){const Bound *b=find(rt,address);return b && !b->skip && b->clean;}
 
 bool isDecompiled(uint32_t address){
     auto it=std::lower_bound(g_bound.begin(),g_bound.end(),address,[](const Bound &b,uint32_t a){return b.routine->address<a;});
@@ -538,6 +549,7 @@ void install(Runtime &rt){
         std::atexit(summary);
     }
     if((g_mode!=Mode::on || VP2S_ENV("VP2S_DECOMP_PROBES")) && !g_record)std::atexit(summary);
+    installClean(rt);
     // Records move out of guest RAM only with every routine on (an original reads the guest bytes).
     g_runtime=&rt;
 #ifdef VP2S_DECOMP_WIDE

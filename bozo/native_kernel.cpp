@@ -64,7 +64,7 @@ void nativeMemmove(uint8_t *,R5900Context *ctx,Runtime *rt){
 void validateNativeKernelCall(const R5900Context *ctx,uint32_t kind){
     if(kind!=3)return; // Bound SDK calls keep their image-specific registry guards.
     if(!ctx || (ctx->r[3].uw[0]!=60 && ctx->r[3].uw[0]!=61))
-        throw std::runtime_error("unqualified raw VP2S syscall requires a native owner");
+        throw std::runtime_error(std::format("unqualified raw VP2S syscall {} requires a native owner (pc {:x} ra {:x})",ctx?int32_t(ctx->r[3].uw[0]):0,ctx?ctx->pc:0,ctx?ctx->r[31].uw[0]:0));
 }
 void nativeCacheSync(uint8_t *,R5900Context *ctx,Runtime *rt){
     auto *d=rt?vp2s::nativeCast<bozo::ee::Dispatcher>(rt->services):nullptr;

@@ -1,4 +1,6 @@
 // Records moved out of guest RAM (moved.h).
+#include "end_image.h"
+#include "decomp/clean.h"
 #include "decomp/moved.h"
 
 #include "decomp/game_data.h"
@@ -75,6 +77,15 @@ uint64_t g_frames=0;
 std::map<uint32_t,uint64_t> g_calls;
 // The game's memory libraries (main): they run natively over guest RAM, with the record put back for the call.
 bool memoryLibrary(uint32_t target){return target==0x132c88 /* memcpy */ || target==0x132e40 /* memset */;}
+
+// Kernel calls that take numbers only (a thread's or a semaphore's), or nothing. What the other argument registers
+// still hold is no argument, and WaitSema and SleepThread wait: a thread must not be left inside a scope.
+bool numbersOnly(uint32_t target){
+    switch(target){
+    case 0x1370d0:case 0x137100:case 0x137110:                         // GetThreadId, SleepThread, WakeupThread
+    case 0x1371f0:case 0x137200:case 0x137210:case 0x137220:return true; // DeleteSema, SignalSema, iSignalSema, WaitSema
+    default:return false;}
+}
 
 // The poison byte of record i: kPoison, or 0x80 + i with VP2S_DECOMP_POISON_ID (a debug switch: a poison pointer then
 // names the record it was read from, 0x8b8b8b8b = record 11).
@@ -245,8 +256,9 @@ GuestCallScope::GuestCallScope(Runtime *r,const R5900Context *ctx,uint32_t targe
     // A decompiled callee needs no scope: it reads the native copy, and its own guest calls open theirs (the roster
     // builder 2f8770, entered with the roster in a0, kept every record un-moved for half the New Game frames).
     // Nor does a recompiled one when it sees the records too (kWide): only the port's native replacements do then.
-    :rt(r),active(g_any && argumentsPoint(ctx) && !nativeLibrary(target,ctx) && !runsDecompiled(r,target)
+    :rt(r),active(g_any && !numbersOnly(target) && argumentsPoint(ctx) && !nativeLibrary(target,ctx) && !runsDecompiled(r,target)
         && (!kWide || (r->functions.override(target) && !isDecompiled(target)))){
+    beginTimed(ctx,r,target,this);
     if(!active)return;
     if(!memoryLibrary(target) && !isDecompiled(target))++g_calls[target];
     static const bool trace=VP2S_ENV("VP2S_DECOMP_MOVED_TRACE")!=nullptr;
@@ -260,7 +272,10 @@ GuestCallScope::GuestCallScope(Runtime *r,const R5900Context *ctx,uint32_t targe
     for(unsigned i=0;i<kMax;++i){g_suspended[i]=g_records[i].home;g_records[i].home=0;}
     refresh();
 }
+unsigned scopesOpen(){return g_depth;}
+uint32_t scopeTarget(){return g_outer;}
 GuestCallScope::~GuestCallScope(){
+    endTimed(this);
     if(!active || !g_depth || --g_depth)return;   // (!g_depth: closed by hand, dropDeadScopes)
     g_scopeAt=0;
     for(unsigned i=0;i<kMax;++i)g_records[i].home=g_suspended[i];
@@ -329,11 +344,13 @@ void overwritten(Runtime *rt,uint32_t address,uint32_t n){
     }
 }
 
+std::function<void(uint8_t *)> beforeEndImage;
 bool writeInPlace(Runtime *rt,const char *path){
     // Always with the move on: a dump taken inside a guest-call scope finds the records at home already (none moved
     // just then), and the file must still be there for the proof.
     if(!g_on)return false;
     materialize(rt);
+    if(beforeEndImage)beforeEndImage(rt->memory.flat());          // (the run is over)
     bool ok=false;
     if(std::FILE *f=std::fopen(path,"wb")){
         ok=std::fwrite(rt->memory.flat(),1,0x2000000,f)==0x2000000;std::fclose(f);}
@@ -368,7 +385,7 @@ void install(Runtime &rt,bool on){
             }
             refresh();},
         // A state from before the move: the records are in guest RAM, taken now (or at the first frame).
-        [](Runtime *rt){for(Record &r:g_records)r.home=0;refresh();frame(rt);}});
+        [](Runtime *rt){for(Record &r:g_records)r.home=0;refresh();frame(rt);},true});
     std::atexit(summary);
 }
 

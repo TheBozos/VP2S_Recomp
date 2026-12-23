@@ -12,6 +12,7 @@
 
 #include "bozo/ops_fpu.h"
 
+#include <initializer_list>
 #include <tuple>
 #include <type_traits>
 #include <utility>
@@ -35,9 +36,21 @@ const CleanRoutine *findClean(const Routine &draft);
 // two runs, one with the original and one with the cleaned routine, then stay equal (VP2S_DECOMP_SCRUB=1).
 void scrub(const CleanRoutine &clean,const Call &call);
 bool scrubbing();
+bool cleanAnyway(const CleanRoutine &);
 // VP2S_DECOMP_PROVE=<rounds>: every cleaned routine against its draft on random registers and memory; exits the
 // program, 1 when one differs. `drafts`: every bound routine.
 void prove(Routine *drafts);
+// A draft run in the place of its cleaned form, for the reference of a comparison: it takes no EE time and is not stopped
+// inside, but what it calls and is still a draft does and may be, as below the cleaned one.
+void runFree(const Routine &draft,const Call &call);
+// Around a call such a draft makes (moved::GuestCallScope, runDirect): the callee's own time, unless it is cleaned too.
+struct Timed {Timed *outer;const void *key;void *free;};
+bool beginTimed(const R5900Context *ctx,Runtime *rt,uint32_t target,const void *key);
+void endTimed(const void *key);
+// Whether the routine now at the address has a cleaned form (install.cpp).
+bool isPlain(Runtime *rt,uint32_t address);
+// Sets the engine up to keep host stacks.
+void installClean(Runtime &rt);
 // While proving: a draft's direct call, run on the callee's draft. False otherwise.
 bool proveCall(uint8_t *ram,R5900Context *ctx,Runtime *rt,uint32_t target);
 
@@ -123,6 +136,66 @@ inline bool operator>=(const PlaceF &a,const PlaceF &b){return a.get()>=b.get();
 inline bool operator==(const PlaceF &a,const PlaceF &b){return a.get()==b.get();}
 inline bool operator!=(const PlaceF &a,const PlaceF &b){return a.get()!=b.get();}
 
+// The game's stack under the routines running: a frame in its memory for the locals whose address is given away.
+inline u32 g_stack=0;
+struct Frame {
+    const u32 size;const i32 at;
+    explicit Frame(u32 n):size(n),at(i32(g_stack-=n)){}
+    ~Frame(){g_stack+=size;}
+    Frame(const Frame &)=delete;
+};
+
+// A register that takes a value over a call outside the calling convention: the game's compiler sees both routines, and
+// lets one read what the other left in a temporary.
+struct SpareI {
+    int n;
+    void operator=(i64 v)const{g_call->ctx->r[n].ud[0]=u64(v);}
+    void operator=(const SpareI &o)const{*this=i64(o);}
+    operator i64()const{return i64(g_call->ctx->r[n].ud[0]);}
+};
+struct SpareF {
+    int n;
+    void operator=(f32 v)const{g_call->ctx->fu[n]=v.bits;}
+    void operator=(const SpareF &o)const{*this=f32(o);}
+    operator f32()const{return f32::raw(g_call->ctx->fu[n]);}
+};
+inline constexpr SpareI spare_at{1},spare_v0{2},spare_v1{3},spare_a0{4},spare_a1{5},spare_a2{6},spare_a3{7};
+inline constexpr SpareI spare_t0{8},spare_t1{9},spare_t2{10},spare_t3{11},spare_t4{12},spare_t5{13},spare_t6{14},spare_t7{15},spare_t8{24},spare_t9{25};
+inline constexpr SpareF spare_f0{0},spare_f1{1},spare_f2{2},spare_f3{3},spare_f4{4},spare_f5{5},spare_f6{6},spare_f7{7},spare_f8{8},spare_f9{9};
+inline constexpr SpareF spare_f10{10},spare_f11{11},spare_f12{12},spare_f13{13},spare_f14{14},spare_f15{15},spare_f16{16},spare_f17{17},spare_f18{18},spare_f19{19};
+
+// A call out of the cleaned routines: to a draft, a method through its table, the engine's libraries. It may wait there
+// (another thread's turn, a disc read): the host stack is then kept and gone back to (BozoEngine Dispatcher::keepStack).
+class Bridge {
+public:
+    explicit Bridge(u32 target,bool direct=false);
+    ~Bridge();
+    Bridge(const Bridge &)=delete;
+    struct Whole {uint64_t &r;u32 &given;u32 bit;void operator=(i64 v){r=u64(v);given|=bit;}operator i64()const{return i64(r);}};
+    struct Real {uint32_t &r;u32 &given;u32 bit;void operator=(f32 v){r=v.bits;given|=bit;}operator f32()const{return f32::raw(r);}};
+    Whole whole(int r){return {regs_.r[r].ud[0],ints_,1u<<r};}
+    Real real(int f){return {regs_.fu[f],floats_,1u<<f};}
+    void from(u32 site){if(site)site_=site;}          // the original's return address there, for the port's handlers that ask
+    void run();
+private:
+    R5900Context &regs_;
+    const u32 target_;const bool direct_;
+    u32 site_;
+    u32 sp_,ra_,ints_=0,floats_=0;   // the registers given as arguments: the prover compares them
+};
+
+// What a routine called from cleaned code changes (the temporaries, as CleanRoutine::wrote): the prover, which does not
+// run it, makes up those only.
+struct AddOut {AddOut(u32 address,u32 ints,u32 floats,bool returns);};
+// A jump table in the game's data, for the prover's memory.
+struct AddTable {AddTable(u32 address,std::initializer_list<u32> targets);};
+// The shared ends the routine at `address` runs on into and has in its own code, for the prover.
+struct AddTail {AddTail(u32 address,u32 end);};
+// Which overlay's routine a module calls where several have one at the address, for the prover.
+struct AddHome {AddHome(const char *module,u32 address,const char *symbol);};
+// After a call that never comes back (the throw of a C++ exception, which ends the game).
+[[noreturn]] void neverBack();
+
 // The registers as arguments: integers from a0-a3, t0-t3, floats from f12-f19, in order.
 template<class T> T argument(const Call &call,int &ints,int &floats){
     if constexpr(std::is_same_v<T,f32>)return f32::raw(call.ctx->fu[12+floats++]);
@@ -134,7 +207,7 @@ template<auto Fn> struct Bind;
 template<class R,class... A,R (*Fn)(A...)> struct Bind<Fn> {
     static constexpr char result=kResult<R>;
     static void run(const Call &call){
-        const Call *const outer=g_call;g_call=&call;
+        const Call *const outer=g_call;const u32 stack=g_stack;g_call=&call;g_stack=call.sp();
         [[maybe_unused]] int ints=0,floats=0;
         std::tuple<A...> args{argument<A>(call,ints,floats)...};   // (braces: left to right)
         if constexpr(std::is_void_v<R>)std::apply(Fn,args);
@@ -144,7 +217,7 @@ template<class R,class... A,R (*Fn)(A...)> struct Bind<Fn> {
             else if constexpr(std::is_same_v<R,i64>)call.ctx->r[2].ud[0]=uint64_t(r);
             else call.ret(u32(r));
         }
-        g_call=outer;
+        g_call=outer;g_stack=stack;
     }
 };
 

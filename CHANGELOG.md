@@ -5,6 +5,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.1.11] - 2026-12-23
+
 ### Fixed
 - The end of a battle had no black wipe from right to left: the scene cut to a white picture instead (#27). The wipe was
   drawn behind the scene. The screen now also stays black until the field's own wipe, as on the console, which turns its
@@ -253,7 +255,8 @@ decryption key included.
 - The function maps the recompiler needs are in the repository (`recomp/maps`), so no Ghidra or other analysis tool is
   needed on the player's PC; the battle core modules (27 and 28) are now read from the disc too.
 
-[Unreleased]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.10...HEAD
+[Unreleased]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.11...HEAD
+[0.1.11]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.10...v0.1.11
 [0.1.10]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.9...v0.1.10
 [0.1.9]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.8...v0.1.9
 [0.1.8]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.7...v0.1.8

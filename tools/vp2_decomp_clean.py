@@ -854,11 +854,13 @@ def is_register(reg):
 class Clean:
     """One routine in single-assignment form."""
 
-    def __init__(self, routine, wide=(), frame=0, asked=()):
+    def __init__(self, routine, wide=(), frame=None, asked=()):
         self.r, self.called, self.deep, self.calls, self.below = routine, set(), 0, False, None
-        # `frame`: the bytes of a frame kept in memory (locals whose address is taken); sp on entry is its end.
+        # `frame`: the bytes of a frame kept in memory (locals whose address is taken; arguments
+        # on the stack, over its end: 0 bytes when the routine has none of its own); sp on entry is its end.
         self.after_plain = set()        # registers some call to a plain function may have changed
-        self.frame, self.start = frame, {'sp': ('add', ('v', 'frame'), ('k', frame))} if frame else {}
+        self.frame, self.start = frame, {} if frame is None else {'sp': ('add', ('v', 'frame'), ('k', frame)) if frame else ('v', 'frame')}
+        self.takes = False              # arguments on the stack
         self.order = routine.order()
         self.changed = {h: set() for h in routine.loops}      # what a loop's blocks set, read again at its top
         self.long = set()                                     # (loop, register) of 64 bits
@@ -1040,15 +1042,16 @@ class Clean:
     def slot(self, a, size, save=False):
         """The stack-frame place of an address, or None. With a frame in memory only the saved registers' are places."""
         a = self.v.look(a)
-        if self.frame:
+        if self.frame is not None:
             if a == ('v', 'frame'):
                 at = -self.frame
             elif a[0] == 'add' and self.v.look(a[1]) == ('v', 'frame') and a[2][0] == 'k':
                 at = a[2][1] - self.frame
             else:
                 return None
-            if at >= 0:
-                raise Unsupported('stack arguments')
+            if at >= 0:                 # its caller's memory: a place like any other
+                self.takes = True
+                return None
             if save:
                 self.frame_sizes[at] = size
             for o, n in self.frame_sizes.items():
@@ -1068,7 +1071,7 @@ class Clean:
                 raise NeedsFrame('stack places overlap')
         self.frame_sizes[at] = size
         if at >= 0:
-            raise Unsupported('stack arguments')
+            raise NeedsFrame('stack arguments')
         return f'slot:{at}'
 
     @staticmethod
@@ -1079,7 +1082,7 @@ class Clean:
     def store(self, kind, size, a, x):
         place = self.slot(a, size, self.kept(x))
         if place:
-            if self.frame and not self.kept(x):
+            if self.frame is not None and not self.kept(x):
                 raise Unsupported('a saved register\'s place used again')
             if not self.kept(x):
                 self.stored.add(place)
@@ -1254,7 +1257,7 @@ class Clean:
         if target is not None and f.perhaps is None:
             self.called.add(target)
         self.calls = True
-        if f.stacked and not self.frame:
+        if f.stacked and self.frame is None:
             raise NeedsFrame('stack arguments passed')
         args, given, soft = [('i32', at)] if at else [], [], set()
         if f.sited:
@@ -1341,11 +1344,11 @@ class Clean:
             self.state[reg] = ('v', n)
         # (put there only if something reads the register after the call: Writer.prune)
         self.laid += [(reg, x, store, self.state[reg][1]) for reg, x, store in kept]
-        at, base = self.v.look(self.state.get('sp', ('v', 'sp'))), ('v', 'frame' if self.frame else 'sp')
+        at, base = self.v.look(self.state.get('sp', ('v', 'sp'))), ('v', 'sp' if self.frame is None else 'frame')
         off = 0 if at == base else at[2][1] if at[0] == 'add' and self.v.look(at[1]) == base and at[2][0] == 'k' else None
         if off is None:
             raise Unsupported('stack address computed')
-        below = self.frame - off            # the bytes between sp on entry and sp at the call
+        below = (self.frame or 0) - off            # the bytes between sp on entry and sp at the call
         if self.below not in (None, below):
             raise Unsupported('calls from two depths')
         if self.frame and off:
@@ -2077,6 +2080,8 @@ class Writer:
             self.lines.pop()
         self.tidy()
         self.scopes()
+        if 'frame' in self.live and not (c.below or c.frame):
+            self.lines.insert(0, '    const i32 frame = i32(g_stack);')
         if c.below or c.frame:      # the game's stack as the original has it: what it calls writes under it
             self.lines.insert(0, f'    const Frame locals(0x{c.below or c.frame:x});' + ('\n    const i32 frame = locals.at;' if 'frame' in self.live else ''))
         self.reads_spare = sorted((n for n in self.live if n in TEMPS and n not in INT_ARGS and not (n[0] == 'f' and int(n[1:]) >= 12)),
@@ -2515,6 +2520,25 @@ def widen(clean):
 HEAD = re.compile(r'^VP2S_(ROUTINE|ROUTINE_GUARD_AT|RESUMABLE|RESUMABLE_GUARD_AT)\(0x([0-9a-f]+),"([^"]*)",(.*)\)$')
 
 
+def spelled_out(body):
+    """The lifter's short forms as what they stand for: the look-up of a data block (decomp/block_lookup.h) as its three
+    calls; and a routine that calls itself without the thread's side of it (in C++ a call comes back where it was made)."""
+    if 'lookUpBlock(' in body:
+        def three(m):
+            sites = re.findall(rf'case (0x[0-9a-f]+):goto L_lookup_{m[2]};', body)
+            if len(sites) != 3:
+                raise SystemExit(f'a block look-up with {len(sites)} sites')
+            a, b, c = sites
+            return (f'if(call.guest(0x10d0f0,{a}))return;\n    a0 = v0;\n    if(call.guest(0x1010a0,{b}))return;\n    a0 = v0;\n    a1 = {m[1]};\n'
+                    f'    if(call.guest(0x1012b0,{c}))return;')
+        body = re.sub(r'if\(lookUpBlock\(call,(\w+),kLookUp_([0-9a-f]+),from\)\)return;', three, body)
+        body = re.sub(r'^\s*(?:uint32_t from=call\.resumedAt|from=0);[^\n]*\n', '', body, flags=re.M)
+    if 'selfCalled' in body:
+        body = re.sub(r'^\s*(?:bool selfCalled=false|selfCalled=true);[^\n]*\n', '', body, flags=re.M)
+        body = re.sub(r'\{const uint32_t target=u32\(ra\);\n((?:(?!selfCalled)[^\n]*\n)?)\s*if\(selfCalled && [^\n]*?call\.jump\(target\)\)\{call\.left=true;return;\}\}', r'\1', body)
+    return body
+
+
 def drafts(paths):
     """(file, module, address, macro, header arguments, body, whether a second guard follows)"""
     files = []
@@ -2532,7 +2556,7 @@ def drafts(paths):
                 continue
             j = lines.index('}', i)
             guard2 = next((x for x in lines[j + 1:j + 3] if x.startswith('VP2S_GUARD2')), '')
-            yield f, module, m.group(2), m.group(1), m.group(3), m.group(4), '\n'.join(lines[i + 1:j]), guard2
+            yield f, module, m.group(2), m.group(1), m.group(3), m.group(4), spelled_out('\n'.join(lines[i + 1:j])), guard2
             i = j
 
 
@@ -3409,9 +3433,9 @@ def clean_one(body, symbol, results=default_result, tails=None, callees=None, me
     body = tidy_body(body)
     if 'call.native' in body:
         raise Unsupported("the port's native site")
-    def go(wide=(), frame=0):
+    def go(wide=(), frame=None):
         return Clean(Routine(symbol, body, tails, callees, methods), wide, frame, getattr(results, 'live', ()))
-    frame = 0
+    frame = None
     try:
         c = go()
         if c.calls and c.stored - c.loaded:       # perhaps an argument on the stack
@@ -3421,9 +3445,9 @@ def clean_one(body, symbol, results=default_result, tails=None, callees=None, me
         for _ in range(3):
             text = body + ''.join(tails(int(t, 16)) or '' for t in set(re.findall(r'call\.(?:runOn|jump)\((0x[0-9a-f]+)\)', text)) if tails)
         sizes = {int(n, 0) for n in re.findall(r'\bsp = sx32\(u32\(sp\) - (\w+)\)', text)}
-        if len(sizes) != 1:
+        if len(sizes) > 1:
             raise Unsupported(str(e))
-        frame = sizes.pop()
+        frame = sizes.pop() if sizes else 0
         c = go((), frame)
     wide = widen(c)
     if wide:
@@ -3436,7 +3460,7 @@ Callee = collections.namedtuple('Callee', 'name params result returns ints float
 
 
 def frame_of(w):
-    return max([-at for at in w.c.frame_sizes] + [w.c.deep, w.c.frame])
+    return max([-at for at in w.c.frame_sizes] + [w.c.deep, w.c.frame or 0])
 
 
 def callee(name, w, wanted=()):
@@ -3451,7 +3475,7 @@ def callee(name, w, wanted=()):
             params.append((INT_ARGS[ints], kind if used else None))
             ints += 1
     return Callee(name, params, w.result, w.returns, *w.wrote(), frame_of(w), odd=tuple(r for r in w.reads_spare if r in wanted), leaves=w.leaves, part=tuple(r for r in w.leaves if r in w.part or r in w.passed),
-                  soft=frozenset(w.soft))
+                  soft=frozenset(w.soft), stacked=w.c.takes)
 
 
 def registration(address, macro, rest, guard2, w, name):

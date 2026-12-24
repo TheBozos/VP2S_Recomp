@@ -186,7 +186,9 @@ void Bridge::run(){
     const Call *const outer=g_call;const u32 stack=g_stack;
     regs_.r[29].ud[0]=Call::sx32(stack);
     const Call call{outer->ram,&regs_,outer->rt};
-    if(g_drafts){provedCall(*outer,target_,ints_,floats_);regs_.r[29].ud[0]=Call::sx32(sp_);regs_.r[31].ud[0]=Call::sx32(ra_);g_call=outer;g_stack=stack;return;}
+    if(g_drafts){
+        if(g_marking)regs_.r[2].ud[0]=uint64_t(int64_t(kLeftover));    // (a callee that gives nothing back leaves what was there)
+        provedCall(*outer,target_,ints_,floats_);regs_.r[29].ud[0]=Call::sx32(sp_);regs_.r[31].ud[0]=Call::sx32(ra_);g_call=outer;g_stack=stack;return;}
     keep(true);
     bool left;
     if(!g_drafts && isPlain(outer->rt,target_)){      // cleaned too (a method): as a call from one to the other
@@ -236,7 +238,9 @@ uint64_t g_a0=0;                       // a0 as the draft found it (on entry, af
 bool g_second=false;                   // the cleaned side runs
 // The last read outside memory: where it read, after how many calls out, and (VP2S_DECOMP_PROVE_LOG) from where.
 uint32_t g_badRead=0;size_t g_badCalls=0;
+size_t g_lostRounds=0;                 // rounds given up because the draft's own saved return address was written over
 size_t g_leftoverRounds=0;             // rounds given up because a callee followed a leftover (the mark) as a place
+std::vector<std::string> g_cleanCalls;  // VP2S_DECOMP_PROVE_LOG: the cleaned side's calls out of this round
 bool g_trail=false;void *g_badFrom[12]={};unsigned g_badDepth=0;
 std::string g_callDiffers;
 bool isTemporary(int r){return (r>0 && r<16) || r==24 || r==25;}
@@ -258,9 +262,16 @@ void outCall(uint8_t *ram,R5900Context *ctx,uint32_t target,uint32_t ints,uint32
         g_outs.push_back(o);g_a0=o.after[4];
     }else{
         char text[160];
+        if(g_trail){std::snprintf(text,sizeof text,"\n   clean %zu 0x%x from 0x%x a0 0x%llx a1 0x%llx",g_outAt,target,uint32_t(ctx->r[31].ud[0]),(unsigned long long)ctx->r[4].ud[0],(unsigned long long)ctx->r[5].ud[0]);
+            g_cleanCalls.push_back(text);}
         if(g_outAt>=g_outs.size() || g_outs[g_outAt].target!=target){
             std::snprintf(text,sizeof text,"call %zu goes to 0x%x, the draft's to 0x%x",g_outAt,target,g_outAt<g_outs.size()?g_outs[g_outAt].target:0u);
-            g_callDiffers=text;throw Nowhere{Why::call};}
+            g_callDiffers=text;
+#ifdef _WIN32
+            if(g_trail){void *from[14]={};const unsigned n=CaptureStackBackTrace(1,14,from,nullptr);
+                for(unsigned i=0;i<n;++i){std::snprintf(text,sizeof text,"\n   from %llx",(unsigned long long)((char *)from[i]-(char *)GetModuleHandleA(nullptr)+0x140000000ull));g_cleanCalls.push_back(text);}}
+#endif
+            throw Nowhere{Why::call};}
         const Out &o=g_outs[g_outAt++];
         for(int r=1;r<32;++r)if((ints>>r&1) && o.r[r]!=ctx->r[r].ud[0] && ctx->r[r].ud[0]!=uint64_t(clean::kLeftover)){
             std::snprintf(text,sizeof text,"call %zu to 0x%x: r%d draft 0x%llx clean 0x%llx",g_outAt-1,target,r,(unsigned long long)o.r[r],(unsigned long long)ctx->r[r].ud[0]);
@@ -283,7 +294,10 @@ void outCall(uint8_t *ram,R5900Context *ctx,uint32_t target,uint32_t ints,uint32
         const uint32_t p=uint32_t(o.r[r])&~3u;
         if(p<0x100000u || p>0x1f00000u)continue;
         const auto table=[](uint32_t at){for(const auto &[t,to]:tables())if(at>=t && at<t+4*to.size())return true;return false;};
-        for(uint32_t k=0;k<0x20;k+=4)if(((o.after[2]>>(k/4)^k/4)&1) && !table(p+k)){const uint32_t w=uint32_t((o.target+k+r)*0x9e3779b1u)>>20;std::memcpy(ram+p+k,&w,4);}
+        // A place on the caller's own stack is a result to fill in: one slot, all of it. What it left unwritten would be read
+        // as whatever each form had there before, and a word past it can be a register the draft saved.
+        const bool local=p>=0x1f70000u && p<0x1f80000u;
+        for(uint32_t k=0;k<(local?0x10u-(p&15u):0x20u);k+=4)if((local || ((o.after[2]>>(k/4)^k/4)&1)) && !table(p+k)){const uint32_t w=uint32_t((o.target+k+r)*0x9e3779b1u)>>20;std::memcpy(ram+p+k,&w,4);}
     }
     ctx->pc=ctx->r[31].uw[0];
 }
@@ -339,7 +353,12 @@ struct ProofServices : bozo::RuntimeServices {
         if(g_trail)g_badDepth=CaptureStackBackTrace(1,12,g_badFrom,nullptr);
 #endif
         throw Nowhere{Why::read};}
-    void ioWrite(R5900Context *,Runtime *,uint32_t,uint32_t,const uint64_t *)override{throw Nowhere{Why::write};}
+    void ioWrite(R5900Context *,Runtime *,uint32_t address,uint32_t,const uint64_t *)override{
+        g_badRead=address;g_badCalls=g_second?g_outAt:g_outs.size();
+#ifdef _WIN32
+        if(g_trail)g_badDepth=CaptureStackBackTrace(1,12,g_badFrom,nullptr);
+#endif
+        throw Nowhere{Why::write};}
 };
 
 void provedCall(const Call &outer,uint32_t target,uint32_t ints,uint32_t floats){
@@ -378,8 +397,99 @@ struct Side {
 
 constexpr uint32_t kProofStack=0x1f80000u;
 
-struct Verdict {bool ok=true;unsigned ran=0,ended=0,unread=0,why[7]={};std::string what;};
+// The pages either memory has written since the two were last equal, so that making them equal again (tens of thousands of
+// times) copies and compares those, not 32 MB. The whole pages of both are read-only until their first write, which the
+// proof's handler notes here (Windows; elsewhere everything counts as written).
+struct Pages {
+    static constexpr size_t kPage=4096,kCount=bozo::kFlatBytes/kPage+2;
+    uint8_t *ram[2]={};
+    std::vector<uint32_t> list;            // pages counted from each memory's own start, in the order of their first write
+    std::vector<uint8_t> dirty=std::vector<uint8_t>(kCount);   // 4: in the list
+    bool on=false;
+    // The page of the host's `page` within a memory: the copies are apart by any distance, so a guest page may lie over two.
+    static uint8_t *hostPage(uint8_t *p){return reinterpret_cast<uint8_t *>(uintptr_t(p)&~uintptr_t(kPage-1));}
+    void add(uint32_t page){if(page<kCount && !(dirty[page]&4)){dirty[page]|=4;list.push_back(page);}}
+#ifdef _WIN32
+    void protect(uint8_t *at,DWORD how){DWORD was;if(!VirtualProtect(at,kPage,how,&was))std::abort();}
+#endif
+    void start(uint8_t *a,uint8_t *b){
+        ram[0]=a;ram[1]=b;std::memcpy(b,a,bozo::kFlatBytes);
+#ifdef _WIN32
+        list.reserve(kCount);
+        for(uint8_t *m:ram){
+            uint8_t *from=hostPage(m+kPage-1),*to=hostPage(m+bozo::kFlatBytes);DWORD was;
+            if(!VirtualProtect(from,size_t(to-from),PAGE_READONLY,&was))std::abort();
+        }
+        on=true;
+#endif
+    }
+#ifdef _WIN32
+    // A write to a page of ours still read-only: noted, and let through.
+    bool fault(uint8_t *at){
+        if(!on)return false;
+        for(uint8_t *m:ram){
+            uint8_t *from=hostPage(m+kPage-1),*to=hostPage(m+bozo::kFlatBytes);
+            if(at<from || at>=to)continue;
+            uint8_t *const page=hostPage(at);
+            protect(page,PAGE_READWRITE);
+            const uint32_t first=uint32_t(page-m);
+            add(first/kPage);add((first+kPage-1)/kPage);
+            return true;
+        }
+        return false;
+    }
+#endif
+    // Each written page, `f(start,bytes)`; with the ends of the memories, which share host pages with others' data.
+    template<class F> void each(F &&f)const{
+        if(!on){f(0u,uint32_t(bozo::kFlatBytes));return;}
+        for(const uint32_t page:list){const uint32_t at=page*uint32_t(kPage);if(at<bozo::kFlatBytes)f(at,std::min<uint32_t>(kPage,bozo::kFlatBytes-at));}
+        if(!(dirty[0]&4))f(0u,uint32_t(kPage));
+        const uint32_t last=uint32_t(bozo::kFlatBytes-1)/uint32_t(kPage);
+        for(uint32_t page=last-1;page<=last;++page)if(!(dirty[page]&4))f(page*uint32_t(kPage),std::min<uint32_t>(kPage,bozo::kFlatBytes-page*uint32_t(kPage)));
+    }
+    // Where the two first differ (bozo::kFlatBytes: nowhere).
+    uint32_t differ()const{
+        uint32_t first=bozo::kFlatBytes;
+        each([&](uint32_t at,uint32_t n){if(at<first && std::memcmp(ram[0]+at,ram[1]+at,n)){while(ram[0][at]==ram[1][at])++at;first=at;}});
+        return first;
+    }
+    // The second as the first again.
+    void level(){
+        if(!on){std::memcpy(ram[1],ram[0],bozo::kFlatBytes);return;}
+#ifdef _WIN32
+        std::vector<uint32_t> ends;                 // (apart: the copies may add a neighbour, equal in both)
+        each([&](uint32_t at,uint32_t){ends.push_back(at);});
+        for(const uint32_t at:ends){const uint32_t n=std::min<uint32_t>(kPage,bozo::kFlatBytes-at);if(std::memcmp(ram[1]+at,ram[0]+at,n))std::memcpy(ram[1]+at,ram[0]+at,n);}
+        for(uint8_t *m:ram){
+            uint8_t *from=hostPage(m+kPage-1),*to=hostPage(m+bozo::kFlatBytes);
+            for(const uint32_t page:list)for(uint8_t *h=hostPage(m+page*kPage);h<m+(page+1)*kPage;h+=kPage)if(h>=from && h<to)protect(h,PAGE_READONLY);
+        }
+        for(const uint32_t page:list)dirty[page]=0;
+        list.clear();
+        // Now and then the whole of both, against a write that was not noted.
+        static unsigned turns=0;
+        if(++turns%1000==0 && std::memcmp(ram[0],ram[1],bozo::kFlatBytes)){std::fprintf(stderr,"[prove] the page notes missed a write\n");std::fflush(stderr);std::_Exit(5);}
+#endif
+    }
+}g_pages;
 
+struct Verdict {bool ok=true;unsigned savedLost=0,ran=0,ended=0,unread=0,why[7]={};std::string what;};
+
+// VP2S_DECOMP_PROVE_WATCH=<symbol>: where the two memories differ before each of its rounds, and at its difference.
+void tellMemory(const Routine &draft,const char *when,unsigned round,Side &a,Side &b){
+    static const char *const watch=VP2S_ENV("VP2S_DECOMP_PROVE_WATCH");
+    if(!watch || std::string_view(draft.symbol)!=watch || !std::memcmp(a.ram(),b.ram(),bozo::kFlatBytes))return;
+    int told=0;
+    for(uint32_t at=0;at<bozo::kFlatBytes && told<16;at+=4){uint32_t x,y;std::memcpy(&x,a.ram()+at,4);std::memcpy(&y,b.ram()+at,4);
+        if(x!=y){++told;std::fprintf(stderr,"[prove] %s round %u: 0x%x draft 0x%x clean 0x%x\n",when,round,at,x,y);}}
+}
+// VP2S_DECOMP_PROVE_LOG: the draft's calls out of the round, for a difference.
+std::string callLog(){
+    std::string all;if(!g_trail)return all;char text[200];
+    for(size_t i=0;i<g_outs.size() && i<60;++i){const Out &o=g_outs[i];
+        std::snprintf(text,sizeof text,"\n   call %zu 0x%x from 0x%x sp 0x%x a0 0x%llx a1 0x%llx a2 0x%llx gives 0x%llx",i,o.target,uint32_t(o.r[31]),uint32_t(o.r[29]),(unsigned long long)o.r[4],(unsigned long long)o.r[5],(unsigned long long)o.r[6],(unsigned long long)o.after[2]);all+=text;}
+    return all;
+}
 Verdict proveOne(const Routine &draft,const CleanRoutine &clean,Side &a,Side &b,unsigned rounds,unsigned seed=0){
     Verdict v;
     Random g((draft.address+uint64_t(seed)*0x100000000ull)*0x9e3779b97f4a7c15ull+draft.guard);
@@ -407,33 +517,40 @@ Verdict proveOne(const Routine &draft,const CleanRoutine &clean,Side &a,Side &b,
             for(uint32_t k=0;k<0x400;k+=4){const uint32_t w=(g()&7)?word(g):0u;
                 std::memcpy(a.ram()+p+k,&w,4);std::memcpy(b.ram()+p+k,&w,4);}
         }
-        a.ctx=c;b.ctx=c;a.services.depth=b.services.depth=0;a.services.running=b.services.running=draft.address;g_here=g_module;g_outs.clear();g_a0=c.r[4].ud[0];g_outAt=0;g_second=false;g_callDiffers.clear();
+        tellMemory(draft,"before",round,a,b);
+        a.ctx=c;b.ctx=c;a.services.depth=b.services.depth=0;a.services.running=b.services.running=draft.address;g_here=g_module;g_outs.clear();g_a0=c.r[4].ud[0];g_outAt=0;g_second=false;g_callDiffers.clear();g_cleanCalls.clear();
         Why enda=Why::none,endb=Why::none;
         Call ca{a.ram(),&a.ctx,&a.rt};const Call cb{b.ram(),&b.ctx,&b.rt};
         ca.resumedAt=draft.address;
         try{draft.body(ca);}catch(const Nowhere &e){enda=e.why;}
         ++v.why[int(enda)];
         const bool on=enda==Why::runsOn || enda==Why::noDraft || enda==Why::other;   // nothing to compare with (and a loop that runs on would not end)
-        g_second=true;
+        g_second=true;g_here=g_module;b.services.depth=0;      // (a draft that ended early left them as they were there)
         if(!on)try{clean.run(cb);}catch(const Nowhere &e){endb=e.why;}
         clean::g_call=nullptr;
         char text[160];
+        // A made-up pointer into the draft's own stack: a return address written over, and the draft came back elsewhere
+        // (the cleaned one has none there). It did not run to its end: no round to compare.
+        if(ca.left && enda==Why::none && a.ctx.pc!=0x100000u){++v.ended;++g_lostRounds;g_pages.level();continue;}
         if(!on && enda==Why::none && endb==Why::none && g_outAt!=g_outs.size())g_callDiffers="it makes fewer calls than the draft";
         // (After a read outside memory that ended the draft alone, the cleaned one goes on to calls the log does not have.)
         if(!g_callDiffers.empty() && (enda!=Why::read || g_outAt<g_outs.size())){
+            tellMemory(draft,"at the difference in",round,a,b);
             std::snprintf(text,sizeof text,"round %u: %s (ended %d and %d; call %zu of the draft's %zu)",round,g_callDiffers.c_str(),int(enda),int(endb),g_outAt,g_outs.size());v.ok=false;v.what=text;
-            if(VP2S_ENV("VP2S_DECOMP_PROVE_LOG"))for(size_t i=g_outAt>4?g_outAt-4:0;i<g_outs.size() && i<g_outAt+2;++i){const Out &o=g_outs[i];
-                std::snprintf(text,sizeof text,"\n   call %zu 0x%x from 0x%x a0 0x%llx a1 0x%llx a2 0x%llx a3 0x%llx own %d",i,o.target,uint32_t(o.r[31]),
+            std::snprintf(text,sizeof text,"; the draft %s at 0x%x, ra 0x%x, sp 0x%x, %llu cycles",ca.left?"left":"ended",uint32_t(a.ctx.pc),uint32_t(a.ctx.r[31].ud[0]),uint32_t(a.ctx.r[29].ud[0]),(unsigned long long)a.ctx.cycles);v.what+=text;
+            if(VP2S_ENV("VP2S_DECOMP_PROVE_LOG"))for(size_t i=0;i<g_outs.size() && i<g_outAt+2;++i){const Out &o=g_outs[i];
+                std::snprintf(text,sizeof text,"\n   call %zu 0x%x from 0x%x (s0 %x s1 %x s4 %x) a0 0x%llx a1 0x%llx a2 0x%llx a3 0x%llx own %d",i,o.target,uint32_t(o.r[31]),uint32_t(o.r[16]),uint32_t(o.r[17]),uint32_t(o.r[20]),
                     (unsigned long long)o.r[4],(unsigned long long)o.r[5],(unsigned long long)o.r[6],(unsigned long long)o.r[7],o.own);v.what+=text;}
+            if(g_trail)for(const std::string &t:g_cleanCalls)v.what+=t;
             return v;}
         // A made-up method pointer can be some routine that follows a register the call only had left over: the draft's leftover
         // is a place by chance, the cleaned side's is the mark. Nothing the original's caller meant: no round to compare.
-        if(!on && enda==Why::none && endb==Why::read && g_badRead-(uint32_t(clean::kLeftover)-0x8000u)<0x10000u){
-            ++v.ended;++g_leftoverRounds;std::memcpy(b.ram(),a.ram(),bozo::kFlatBytes);continue;}
+        if(!on && enda==Why::none && (endb==Why::read || endb==Why::write) && g_badRead-(uint32_t(clean::kLeftover)-0x8000u)<0x10000u){
+            ++v.ended;++g_leftoverRounds;g_pages.level();continue;}
         if(!on && enda!=endb && enda!=Why::read){
             std::snprintf(text,sizeof text,"round %u: the draft ended early for %d, the clean one for %d",round,int(enda),int(endb));
             v.ok=false;v.what=text;
-            std::snprintf(text,sizeof text," (read at 0x%x after %zu calls of the draft's %zu)",g_badRead,g_badCalls,g_outs.size());v.what+=text;
+            std::snprintf(text,sizeof text," (the last bad access at 0x%x after %zu calls of the draft's %zu)",g_badRead,g_badCalls,g_outs.size());v.what+=text;
 #ifdef _WIN32
             if(g_trail)for(unsigned i=0;i<g_badDepth;++i){std::snprintf(text,sizeof text,"\n   from %llx",(unsigned long long)((char *)g_badFrom[i]-(char *)GetModuleHandleA(nullptr)+0x140000000ull));v.what+=text;}
 #endif
@@ -441,26 +558,32 @@ Verdict proveOne(const Routine &draft,const CleanRoutine &clean,Side &a,Side &b,
         if(enda!=Why::none){
             ++v.ended;v.unread+=enda==Why::read && endb==Why::none;
             // The writes made before it may be in another order: start both again from the same memory.
-            std::memcpy(b.ram(),a.ram(),bozo::kFlatBytes);continue;}
+            g_pages.level();continue;}
         ++v.ran;
+        // Below the stack nothing is alive any more, and a pointer into it kept somewhere would find the two forms' own locals.
+        std::memcpy(b.ram()+kProofStack-0x10000,a.ram()+kProofStack-0x10000,0x10000);
         scrub(clean,ca);scrub(clean,cb);
-        for(int r=1;r<32;++r)if(a.ctx.r[r].ud[0]!=b.ctx.r[r].ud[0]){
+        // A made-up pointer into the draft's stack again: a register it saved was written over there, and the cleaned one gives
+        // it back as it was. Twice at most: a routine that does not give one back at all is a difference.
+        bool lostSaved=false;
+        for(int r=16;r<31;++r)if((r<24 || r==30) && a.ctx.r[r].ud[0]!=c.r[r].ud[0] && b.ctx.r[r].ud[0]==c.r[r].ud[0])lostSaved=true;
+        if(lostSaved && v.savedLost<2){++v.savedLost;--v.ran;++v.ended;++g_lostRounds;g_pages.level();continue;}
+        for(int r=1;r<32;++r)if(a.ctx.r[r].ud[0]!=b.ctx.r[r].ud[0] && b.ctx.r[r].ud[0]!=uint64_t(clean::kLeftover)){
             std::snprintf(text,sizeof text,"round %u: r%d draft 0x%llx clean 0x%llx",round,r,
                 (unsigned long long)a.ctx.r[r].ud[0],(unsigned long long)b.ctx.r[r].ud[0]);
-            v.ok=false;v.what=text;return v;}
-        for(int f=0;f<32;++f)if(a.ctx.fu[f]!=b.ctx.fu[f]){
+            v.ok=false;v.what=text;std::snprintf(text,sizeof text," (0x%llx at the start)",(unsigned long long)c.r[r].ud[0]);v.what+=text;v.what+=callLog();return v;}
+        for(int f=0;f<32;++f)if(a.ctx.fu[f]!=b.ctx.fu[f] && b.ctx.fu[f]!=uint32_t(clean::kLeftover)){
             std::snprintf(text,sizeof text,"round %u: f%d draft 0x%08x clean 0x%08x",round,f,a.ctx.fu[f],b.ctx.fu[f]);
             v.ok=false;v.what=text;for(const Out &o:g_outs){std::snprintf(text,sizeof text," [call 0x%x f0 0x%x]",o.target,o.fafter[0]);v.what+=text;}return v;}
         if(a.ctx.fcr31!=b.ctx.fcr31){std::snprintf(text,sizeof text,"round %u: fcr31 0x%x 0x%x",round,a.ctx.fcr31,b.ctx.fcr31);
             v.ok=false;v.what=text;return v;}
-    }
-    // (Under the stack the callees' saved registers differ: C++ keeps its locals elsewhere. Nothing reads them.)
-    std::memcpy(b.ram()+kProofStack-0x10000,a.ram()+kProofStack-0x10000,0x10000);
-    if(std::memcmp(a.ram(),b.ram(),bozo::kFlatBytes)!=0){
-        uint32_t at=0;while(a.ram()[at]==b.ram()[at])++at;
-        char text[160];uint32_t x,y;std::memcpy(&x,a.ram()+(at&~3u),4);std::memcpy(&y,b.ram()+(at&~3u),4);
-        std::snprintf(text,sizeof text,"memory at 0x%x: draft 0x%08x clean 0x%08x",at&~3u,x,y);
-        v.ok=false;v.what=text;
+        if(const uint32_t at=g_pages.differ();at<bozo::kFlatBytes){
+            uint32_t x,y;std::memcpy(&x,a.ram()+(at&~3u),4);std::memcpy(&y,b.ram()+(at&~3u),4);
+            std::snprintf(text,sizeof text,"round %u: memory at 0x%x: draft 0x%08x clean 0x%08x (after %zu calls)",round,at&~3u,x,y,g_outs.size());
+            v.ok=false;v.what=text;
+            v.what+=callLog();
+            return v;}
+        g_pages.level();
     }
     return v;
 }
@@ -474,6 +597,8 @@ bool proveCall(uint8_t *ram,R5900Context *ctx,Runtime *rt,uint32_t target){
 void prove(Routine *drafts){
 #ifdef _WIN32
     AddVectoredExceptionHandler(1,[](EXCEPTION_POINTERS *e)->LONG{
+        if(e->ExceptionRecord->ExceptionCode==EXCEPTION_ACCESS_VIOLATION && e->ExceptionRecord->ExceptionInformation[0]==1
+            && g_pages.fault(reinterpret_cast<uint8_t *>(e->ExceptionRecord->ExceptionInformation[1])))return EXCEPTION_CONTINUE_EXECUTION;
         if(e->ExceptionRecord->ExceptionCode!=EXCEPTION_ACCESS_VIOLATION && e->ExceptionRecord->ExceptionCode!=EXCEPTION_STACK_OVERFLOW)return EXCEPTION_CONTINUE_SEARCH;
         std::fprintf(stderr,"[prove] crashed: code %lx at image+0x%llx, address 0x%llx\n",e->ExceptionRecord->ExceptionCode,
             (unsigned long long)((char *)e->ExceptionRecord->ExceptionAddress-(char *)GetModuleHandleA(nullptr)),(unsigned long long)e->ExceptionRecord->ExceptionInformation[1]);
@@ -499,7 +624,7 @@ void prove(Routine *drafts){
     Random g(20261222);
     auto a=std::make_unique<Side>(),b=std::make_unique<Side>();
     for(uint32_t at=0;at<bozo::kFlatBytes;at+=4){const uint32_t w=word(g);std::memcpy(a->ram()+at,&w,4);}
-    std::memcpy(b->ram(),a->ram(),bozo::kFlatBytes);
+    g_pages.start(a->ram(),b->ram());
     size_t failed=0,never=0;uint64_t ran=0,ended=0,unread=0;
     unsigned why[7]={};
     struct Left {const Routine *d;const CleanRoutine *c;Verdict v;};
@@ -521,6 +646,8 @@ void prove(Routine *drafts){
         const std::string names=","+std::string(skip)+",";
         std::erase_if(work,[&](const auto &x){return names.find(","+std::string(x.first->symbol)+",")!=std::string::npos;});
     }
+    if(const char *only=VP2S_ENV("VP2S_DECOMP_PROVE_ONLY"))   // one routine alone, over the first memory (seconds)
+        std::erase_if(work,[&](const auto &x){return std::string_view(x.first->symbol)!=only;});
     for(auto [d,c]:work){
         now=d;++turn;
         g_module=g_here=moduleOf(*d);
@@ -535,7 +662,7 @@ void prove(Routine *drafts){
         if(!v.ok){
             ++failed;
             if(failed<=200)std::fprintf(stderr,"[prove] DIFFERS 0x%06x %s: %s\n",d->address,d->symbol,v.what.c_str());
-            std::memcpy(b->ram(),a->ram(),bozo::kFlatBytes);
+            g_pages.level();
         }
     }
     // Those again over other memories: the words a routine starts from (the game's variables) are the same in every round.
@@ -543,7 +670,7 @@ void prove(Routine *drafts){
         static constexpr uint32_t kMore[]={10,0,14,6};
         g_pointers=kMore[fill%4];
         for(uint32_t at=0;at<bozo::kFlatBytes;at+=4){const uint32_t w=word(g);std::memcpy(a->ram()+at,&w,4);}
-        std::memcpy(b->ram(),a->ram(),bozo::kFlatBytes);
+        g_pages.level();
         std::vector<Left> still;
         for(Left &l:left){
             now=l.d;++turn;
@@ -553,7 +680,7 @@ void prove(Routine *drafts){
             for(int k=0;k<6;++k)l.v.why[k]+=w.why[k];
             if(!w.ok){
                 ++failed;std::fprintf(stderr,"[prove] DIFFERS 0x%06x %s: %s\n",l.d->address,l.d->symbol,w.what.c_str());
-                std::memcpy(b->ram(),a->ram(),bozo::kFlatBytes);
+                g_pages.level();
             }else if(!w.ran)still.push_back(l);
         }
         left=std::move(still);
@@ -565,6 +692,7 @@ void prove(Routine *drafts){
     std::fprintf(stderr,"[prove] %zu cleaned routines (%zu registered): %zu differ, %zu never ran to their end; %llu rounds compared, %llu ended outside memory (%llu the draft only: a read nothing uses)\n",
         work.size(),registered,failed,never,(unsigned long long)ran,(unsigned long long)ended,(unsigned long long)unread);
     std::fprintf(stderr,"[prove] %zu rounds not compared: a callee followed a leftover register\n",g_leftoverRounds);
+    std::fprintf(stderr,"[prove] %zu rounds not compared: the draft's return address or a register it saved was written over\n",g_lostRounds);
     std::fprintf(stderr,"[prove] drafts ended early: read %u, write %u, runs on %u, no draft %u, other %u\n",why[1],why[2],why[3],why[4],why[5]);
     std::fflush(stderr);
     std::_Exit(failed || (registered!=work.size() && !VP2S_ENV("VP2S_DECOMP_PROVE_PART"))?1:0);

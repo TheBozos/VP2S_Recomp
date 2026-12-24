@@ -866,7 +866,7 @@ class Clean:
         for _ in range(60):
             self.v = Values(set(wide))
             self.used, self.count = {reg: True for reg in asked}, 0      # `asked`: what callers read after it
-            self.out, self.stmts, self.cond, self.joined = {}, {}, {}, {}
+            self.out, self.stmts, self.cond, self.joined, self.soft_stores, self.laid = {}, {}, {}, {}, [], []
             self.top = {}
             self.frame_sizes, self.stored, self.loaded = {}, set(), set()
             for b in self.order:
@@ -1212,7 +1212,8 @@ class Clean:
         else:
             raise Unsupported(name.split('::')[-1] if not name.startswith('bozo::') else name)
 
-    def hand(self, reg, x):
+    def hand(self, reg, x, soft=False):
+        """A register put in the context. `soft`: a path that set it to nothing leaves what is there."""
         if self.v.is_quad(x):
             raise Unsupported('a 128-bit value handed over')
         real = reg[0] == 'f'
@@ -1224,6 +1225,8 @@ class Clean:
             if last is not None and ('def', x[1]) in self.now[last:]:
                 return                      # there since the last call
         self.now.append(('store', kind, ('k', number(reg)), x))
+        if soft:
+            self.soft_stores.append(self.now[-1])
 
     def left_there(self, reg, now):
         """What the last call left in a register, read at the end of these statements."""
@@ -1284,6 +1287,19 @@ class Clean:
             if 'sp' in walk_names(self.v, x):
                 raise NeedsFrame('stack address passed')
             self.hand(reg, x)
+        # (A draft's f0 is read from the context: it too may be as it was.)
+        part = {*f.part, 'f0'} if f.name.startswith('draft_') and (f.result == 'f0' or f.either) else f.part
+        kept = []
+        for reg in sorted(part, key=lambda r: (r in FLOATS, number(r))):     # it may leave them as they are, and they are read after it
+            x = self.state[reg] if reg in self.state else ('v', reg) if reg not in ARGUMENTS else self.entry_or_none(reg)
+            if x is None or x == MIXED or self.v.is_quad(x):
+                continue
+            store = None
+            if x != ('v', reg) or reg in ARGUMENTS:
+                before = len(self.soft_stores)
+                self.hand(reg, x, True)
+                store = self.soft_stores[-1] if len(self.soft_stores) > before else None      # (none: there already)
+            kept.append((reg, x, store))
         name = None
         if f.result:
             name = self.fresh('d')
@@ -1323,6 +1339,8 @@ class Clean:
             self.v.defs[n] = ('load', 'spareF' if reg[0] == 'f' else 'spareI', ('k', number(reg)))
             self.now.append(('def', n))
             self.state[reg] = ('v', n)
+        # (put there only if something reads the register after the call: Writer.prune)
+        self.laid += [(reg, x, store, self.state[reg][1]) for reg, x, store in kept]
         at, base = self.v.look(self.state.get('sp', ('v', 'sp'))), ('v', 'frame' if self.frame else 'sp')
         off = 0 if at == base else at[2][1] if at[0] == 'add' and self.v.look(at[1]) == base and at[2][0] == 'k' else None
         if off is None:
@@ -1556,7 +1574,7 @@ class Writer:
 
     def pick_leaves(self):
         """The other registers some caller reads after it, as far as this routine changes them."""
-        got = []
+        got, self.part = [], []
         for reg in sorted(getattr(self.results, 'live', ()), key=lambda r: (r[0] == 'f', number(r))):
             if reg == self.result or reg in getattr(self.results, 'void', ()):
                 continue
@@ -1571,14 +1589,19 @@ class Writer:
             if any(x is None or self.untold(x, reg) for x in values):
                 # A path leaves what was there before: no value of this routine's, unless a caller is seen to read it (the
                 # others hand on what they find: nobody looks at it in the end).
-                if reg in getattr(self.results, 'sure', TEMPS) and not (reg in INT_ARGS and None not in values):
-                    raise Unsupported(f'leaves a {reg} only some paths set')
-                self.results.void.append(reg)
-                continue
+                if reg not in getattr(self.results, 'sure', TEMPS) or reg in INT_ARGS and None not in values:
+                    self.results.void.append(reg)
+                    continue
+                self.part.append(reg)   # as it was found: the caller puts its own there before the call
             got.append(reg)
             for b, s in outs:
                 x = s.get(reg, ('v', reg))
                 self.c.now = self.c.stmts[b.n]
+                if reg in self.part:
+                    if x == ('v', reg) and reg not in ARGUMENTS or x is None and reg not in self.c.after_plain:
+                        continue        # there already
+                    self.c.hand(reg, x or self.c.left_there(reg, self.c.now), True)
+                    continue
                 self.c.hand(reg, x)
         return tuple(got)
 
@@ -1646,9 +1669,12 @@ class Writer:
                     if isinstance(y, tuple):
                         need(y)
         perhaps = []
+        waiting = [k for k in self.c.laid if k[2] is not None]
         for b in self.c.order:
             for s, xs in self.roots(b):
-                soft = self.c.r.soft.get(s[2], ()) if s[0] == 'call' else ()
+                if any(s is k[2] for k in waiting):
+                    continue
+                soft = self.c.r.soft.get(s[2], ()) if s[0] == 'call' else (0, 1) if any(s is x for x in self.c.soft_stores) else ()
                 for k, x in enumerate(xs):
                     if k in soft:
                         perhaps.append(x)
@@ -1656,7 +1682,7 @@ class Writer:
                         need(x)
         # First what the routine itself or a known callee reads, then what a callee not known may read. There, a path
         # that sets the register to nothing hands on what the last call left in it, as the original does.
-        for firm in (True, False):
+        def resolve(firm):
             while todo:
                 n = todo.pop()
                 if n in self.v.defs:
@@ -1676,10 +1702,26 @@ class Writer:
                     self.v.joins[n] = row
                 for x in row:
                     need(x)
+
+        for firm in (True, False):
+            resolve(firm)
             if firm:
                 read = set(live)
                 for x in perhaps:
                     need(x)
+            while not firm and not todo:
+                now = [k for k in waiting if k[3] in live]
+                if not now:
+                    break
+                waiting = [k for k in waiting if k[3] not in live]
+                for k in now:
+                    need(k[1])
+                    need(k[2][3])
+                resolve(False)
+        for b in self.c.order:
+            self.c.stmts[b.n] = [s for s in self.c.stmts[b.n] if not any(s is k[2] for k in waiting)]
+        # Perhaps what this routine was entered with: then its callers put theirs there too.
+        self.passed = {reg for reg, x, _, name in self.c.laid if name in live and self.untold(x, reg)}
         self.soft = {n for n in live - read if n in INT_ARGS or n[0] == 'f' and n[1:].isdigit()}
         self.live = live
         for n in live:
@@ -2046,7 +2088,7 @@ class Writer:
         args = []
         for i in range(max(ints) + 1 if ints else 0):
             t = 'i64' if INT_ARGS[i] in self.v.wide else 'i32'
-            args.append(f'{t} a{i}' if i in ints else f'{t}')
+            args.append(f'{t} a{i}' if i in ints else 'i32')       # (one not read: as its callers declare it)
         for i in range(max(floats) + 1 if floats else 0):
             args.append(f'f32 x{i}' if i in floats else 'f32')
         self.args = args
@@ -3264,7 +3306,7 @@ class Bridges:
         kinds = self.kinds(plain)
         leaves = tuple(r for r in self.callers.live[a] if r not in ('v0', 'f0') and r in self.callers.sets.get(a, TEMPS))
         c = Callee(name, kinds, result, {None: 'void', 'v0': 'i64', 'f0': 'f32'}[result], ints, floats, 0, a in self.stacked or not draft and a not in LIBRARY, either, frozenset(maybe) if maybe else None, odd, leaves,
-                   a in self.sited or a not in self.drafted and a not in LIBRARY)
+                   a in self.sited or a not in self.drafted and a not in LIBRARY, part=leaves)
         return c, self.text(c, kinds, a)
 
     def method(self, slot):
@@ -3386,7 +3428,7 @@ def clean_one(body, symbol, results=default_result, tails=None, callees=None, me
     return w.write(symbol), w
 
 
-Callee = collections.namedtuple('Callee', 'name params result returns ints floats frame stacked either perhaps odd leaves sited soft', defaults=(False, False, None, (), (), False, frozenset()))
+Callee = collections.namedtuple('Callee', 'name params result returns ints floats frame stacked either perhaps odd leaves sited soft part', defaults=(False, False, None, (), (), False, frozenset(), ()))
 
 
 def frame_of(w):
@@ -3404,7 +3446,7 @@ def callee(name, w, wanted=()):
         else:
             params.append((INT_ARGS[ints], kind if used else None))
             ints += 1
-    return Callee(name, params, w.result, w.returns, *w.wrote(), frame_of(w), odd=tuple(r for r in w.reads_spare if r in wanted), leaves=w.leaves,
+    return Callee(name, params, w.result, w.returns, *w.wrote(), frame_of(w), odd=tuple(r for r in w.reads_spare if r in wanted), leaves=w.leaves, part=tuple(r for r in w.leaves if r in w.part or r in w.passed),
                   soft=frozenset(w.soft))
 
 

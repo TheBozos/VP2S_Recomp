@@ -15,6 +15,7 @@ import argparse
 import os
 import struct
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 
@@ -60,11 +61,14 @@ def pack(directory):
         for n, size in zip(encoded, sizes):
             f.write(struct.pack('<I', len(n)) + n + struct.pack('<QQ', at, size))
             at += size
-        for name, size in zip(names, sizes):
-            data = (directory/name).read_bytes()
-            if len(data) != size:
-                raise SystemExit(f'{directory/name} changed while packing')
-            f.write(data)
+        # A first open of each file waits on the real-time protection's scan: 16 at a time (in groups: bounded memory).
+        with ThreadPoolExecutor(16) as readers:
+            for i in range(0, len(names), 128):
+                group = names[i:i + 128]
+                for name, size, data in zip(group, sizes[i:], readers.map(lambda n: (directory/n).read_bytes(), group)):
+                    if len(data) != size:
+                        raise SystemExit(f'{directory/name} changed while packing')
+                    f.write(data)
     os.replace(part, out)
     return out, len(names), at
 

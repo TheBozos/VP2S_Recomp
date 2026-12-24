@@ -112,7 +112,12 @@ static void applyGameRate(Runtime *rt){
     const bool fieldLoaded=word(0x3d4f80)==0xa0e300dfu;
     const uint32_t manager=fieldLoaded?word(0x48e048):0,camera=manager?word(manager+0x14):0;
     const bool following=camera && (word(camera+0xa0)&0x40u);
-    const bool control=!(hits&6u) && (hits&1u) && following;   // battles and the camp menu stay at 60 (they count steps)
+    // An update the game's own frame skip stretches over two vblanks (3d9540's loop: +98 = 2) waits twice and comes here
+    // twice, the first time before its step ran (no site): the rate it runs at is kept. Back to 60 there, that wait was
+    // a long one, which made the game skip again: 45 pictures a second from one late frame to the next map, and the
+    // music 8 ms late each time (issue #26).
+    const bool waiting=!hits && d->kernel().field()==uint64_t(294912000ull)*1001/120000;   // the kernel's: in a save state
+    const bool control=!(hits&6u) && ((hits&1u) || waiting) && following;   // battles and the camp menu stay at 60 (they count steps)
     const int rate=(onlineSession()?sessionSettings().gameRate:gameRate())==120 && control?120:60;   // online: the session's (the host's)
     static int traced=0;
     // VP2S_TRACE_GAME_RATE=1: each change of the rate, of the sites that ran or of the camera's flags.

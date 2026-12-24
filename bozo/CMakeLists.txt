@@ -1358,7 +1358,9 @@ if(VP2S_BOZO_CODE)
     target_include_directories(vp2s_bozo_game BEFORE PUBLIC "${VP2S_DECOMP_GENERATED}")
   endif()
   target_include_directories(vp2s_bozo_game PUBLIC "${VP2S_BOZO_DATA}/generated")
-  target_compile_options(vp2s_bozo_game PRIVATE -O1 -w -ffp-contract=off)
+  # -Og: about half of -O1's compile time for the ~800 generated files, a smaller program, the same speed in the game
+  # (2026-12-23: CPU time of 5 scenes within 0.5 %, end states identical).
+  target_compile_options(vp2s_bozo_game PRIVATE -Og -w -ffp-contract=off)
   # The recompiled code reads and writes the records moved out of guest RAM where they are (decomp/guest_access.h).
   option(VP2S_DECOMP_WIDE "Recompiled code sees the decompiled game's moved records" OFF)
   if(VP2S_DECOMP_WIDE)
@@ -1415,6 +1417,13 @@ if(VP2S_BOZO_CODE)
     add_test(NAME vp2s-bozo-startup COMMAND ${Python3_EXECUTABLE}
       "${VP2S_ROOT}/tests/test_bozo_bootstrap.py" $<TARGET_FILE:vp2s-bozo-headless> "${VP2S_BOZO_TEST_ISO}")
     set_tests_properties(vp2s-bozo-startup PROPERTIES TIMEOUT 40)
+  endif()
+  # Game Rate 120 through the game's frame skip (issue #26), from a save state on a field map (frame 63690).
+  set(VP2S_BOZO_TEST_FIELD_STATE "" CACHE FILEPATH "Optional field save state for the Game Rate 120 test")
+  if(VP2S_BOZO_TEST_ISO AND VP2S_BOZO_TEST_FIELD_STATE)
+    add_test(NAME vp2s-bozo-game-rate COMMAND ${Python3_EXECUTABLE} "${VP2S_ROOT}/tests/test_bozo_game_rate.py"
+      $<TARGET_FILE:vp2s-bozo-headless> "${VP2S_BOZO_TEST_ISO}" "${VP2S_BOZO_TEST_FIELD_STATE}" 63690)
+    set_tests_properties(vp2s-bozo-game-rate PROPERTIES TIMEOUT 900)
   endif()
   # Online co-op (docs/COOP_DESIGN.md): a host and a guest over 127.0.0.1 in battle 0x18, from an early-game state (the
   # player's own, so a cache path): the guest's pad alone drives characters 3-4, no desync, identical end RAM.

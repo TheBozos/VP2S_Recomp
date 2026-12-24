@@ -19,6 +19,7 @@ import argparse
 import hashlib
 import array
 import functools
+import itertools
 import json
 import operator
 import os
@@ -28,6 +29,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import vp2_asset_store  # noqa: E402
 from collections import Counter
+from multiprocessing import Pool
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BPP = {0x00: 32, 0x01: 24, 0x02: 16, 0x13: 8, 0x14: 4}
@@ -251,17 +253,18 @@ def convert(data, at):
         return (w, h, psm, gs_texels(psm, w, h, pw, ph, pdbw, data[pixels: pixels + pw * ph * 4]), table), None
     if pdpsm != psm:
         return None, f'stored as 0x{pdpsm:x}'
+    if pixels + (((h - 1) * pw + w) * BPP[psm] + 7) // 8 > len(data):
+        raise IndexError('index out of range')
     texels = bytearray()
     for y in range(h):
-        for x in range(w):
-            k = y * pw + x
-            if psm == 0x13:
-                texels.append(data[pixels + k])
-            elif psm == 0x14:
-                texels.append((data[pixels + k // 2] >> (4 * (k & 1))) & 15)
-            else:
-                r, g, b, a = data[pixels + 4 * k: pixels + 4 * k + 4]
-                texels += bytes((r, g, b, a))
+        k = y * pw
+        if psm == 0x13:
+            texels += data[pixels + k: pixels + k + w]
+        elif psm == 0x14:
+            row = data[pixels + k // 2: pixels + (k + w + 1) // 2]
+            texels += bytes(v for b in row for v in (b & 15, b >> 4))[k & 1: (k & 1) + w]
+        else:
+            texels += data[pixels + 4 * k: pixels + 4 * (k + w)]
     return (w, h, psm, bytes(texels), table), None
 
 def scan(assets):
@@ -288,11 +291,36 @@ def scan(assets):
     return index
 
 
+_store = None
+
+
+def open_store(assets):
+    global _store
+    _store = vp2_asset_store.Assets(assets)
+
+
+def convert_file(job):
+    """One asset's textures (run in a worker process): per header offset (file content, None) or (None, why)."""
+    path, offsets = job
+    data, out = _store.read(path), []
+    for at in offsets:
+        try:
+            image, why = convert(data, at)
+        except (struct.error, IndexError) as error:
+            image, why = None, f'out of range ({error})'
+        if image is not None:
+            w, h, psm, texels, table = image
+            image = struct.pack('<III', w, h, psm) + texels + table
+        out.append((image, why))
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--assets', default=os.path.join(ROOT, 'build', 'extract', 'assets'))
     ap.add_argument('--index', default=os.path.join(ROOT, 'build', 'vp2_texture_index.json'))
     ap.add_argument('--out', default=os.path.join(ROOT, 'build', 'vp2_textures'))
+    ap.add_argument('--jobs', type=int, default=os.cpu_count() or 1, help='processes (default: one per CPU)')
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
     if not os.path.exists(a.index):
@@ -300,26 +328,21 @@ def main():
         json.dump(vp2_texture_keys.scan(a.assets), open(a.index, 'w'))
     index = json.load(open(a.index))
     results = Counter()
-    cache = {}
-    store = vp2_asset_store.Assets(a.assets)
+    jobs = [(path, [e['at'] for e in entries]) for path, entries in
+            itertools.groupby(index, lambda e: e['file'].replace(os.sep, '/'))]
+    open_store(a.assets)
     # Every copy of a texture also by where it is: variants.txt lines "<chain>_<part> <offset> <file>" (the asset
     # file's name without extension, the header's offset in it, hexadecimal), each distinct copy written once as
     # c_<hash>.tex. The game's loading tells the renderer which copy it took (port/vp2s_textures.cpp).
     variants = open(os.path.join(a.out, 'variants.txt'), 'w')
     written = set()
-    for entry in index:
-        path = entry['file'].replace(os.sep, '/')
-        data = cache.get(path) or store.read(path)
-        cache = {path: data}
-        try:
-            image, why = convert(data, entry['at'])
-        except (struct.error, IndexError) as error:
-            image, why = None, f'out of range ({error})'
-        if image is None:
+    named = {}  # name -> the copy its file holds now: most later uses of a name bring the same picture again
+    pool = Pool(a.jobs, initializer=open_store, initargs=(a.assets,)) if a.jobs > 1 else None
+    done = pool.imap(convert_file, jobs, chunksize=4) if pool else map(convert_file, jobs)
+    for entry, (content, why) in zip(index, itertools.chain.from_iterable(done)):
+        if content is None:
             results[why.split(' (')[0]] += 1
             continue
-        w, h, psm, texels, table = image
-        content = struct.pack('<III', w, h, psm) + texels + table
         copy = f'c_{hashlib.sha1(content).hexdigest()[:16]}.tex'
         if copy not in written:
             with open(os.path.join(a.out, copy), 'wb') as f:
@@ -331,8 +354,14 @@ def main():
             results['no key'] += 1
             continue
         name = f"{entry['tag']:08x}_{entry['index']:x}.tex"
+        if named.get(name) == copy:
+            continue
+        named[name] = copy
         with open(os.path.join(a.out, name), 'wb') as f:
             f.write(content)
+    if pool:
+        pool.close()
+        pool.join()
     variants.close()
     results['distinct copies'] = len(written)
     for k, v in results.most_common():

@@ -5,6 +5,18 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.1.12] - 2026-12-23
+
+### Fixed
+- Game Rate 120: after one late frame, such as a load, the game could stay at 45 pictures a second until the next map,
+  and the music stretched and skipped (#26). The game's own frame skip made the port drop to 60 updates and back in every
+  picture, which made it skip again.
+
+### Changed
+- Preparing the game from the disc is much faster: about 12 minutes on an 8-core PC, where it took 45 or more. Reading the
+  disc, converting its models and textures and compiling the game all do less work, and share it between processor
+  cores. The converted files are the same as before.
+
 ## [0.1.11] - 2026-12-23
 
 ### Fixed
@@ -255,7 +267,8 @@ decryption key included.
 - The function maps the recompiler needs are in the repository (`recomp/maps`), so no Ghidra or other analysis tool is
   needed on the player's PC; the battle core modules (27 and 28) are now read from the disc too.
 
-[Unreleased]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.11...HEAD
+[Unreleased]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.12...HEAD
+[0.1.12]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.11...v0.1.12
 [0.1.11]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.10...v0.1.11
 [0.1.10]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.9...v0.1.10
 [0.1.9]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.8...v0.1.9

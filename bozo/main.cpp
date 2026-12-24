@@ -2127,6 +2127,9 @@ int main(int argc,char **argv) {
         // The EE clock keeps the host's time when a frame runs long (BozoEngine FreeOptions::hostTimeClock): the sound,
         // made on the EE clock, then keeps real time below 60 frames a second instead of draining and crackling.
         options.hostTimeClock=true;
+        // A frame in which the game waits several vblanks (a map change's) lasts as long as on the console and keeps all its
+        // sound (FreeOptions::holdLeaps): cut to one vblank, the music carried over a map change jumped ahead (issue #26).
+        options.holdLeaps=true;
         if(!framesGiven)options.frames=0;
         bozo::app::setIdentity({.title="Valkyrie Profile 2: Silmeria",.folder="VP2S_BozoEngine",.xdgFolder="vp2s-bozoengine",.bootElf="SLUS_214.52"});
         // The memory cards in the user folder (%APPDATA%\VP2S_BozoEngine\cards), never the
@@ -2467,14 +2470,14 @@ int main(int argc,char **argv) {
             // The speakers' queue: 64 ms (the engine's default 32). A map change still has frames of about 26 ms
             // (2026-11-29, warp 79 -> 13), and the sound is made on the game's frames, so a 32 ms queue ran dry for 17 ms
             // (the crackle the user heard); the hidden window's queue model shows 0 ms missing at 64.
-            bozo::app::AudioOptions audioOptions;audioOptions.latencyMs=64;audioOptions.maxQueueMs=128;audioOptions.stats=true;   // underruns in the log every 2 s
+            bozo::app::AudioOptions audioOptions;audioOptions.latencyMs=64;audioOptions.maxQueueMs=250;audioOptions.stats=true;   // underruns in the log every 2 s
             bozo::app::AudioDevice audio(audioOptions);
             // A test run plays nothing on the PC's speakers: it counts the samples and their loudest.
             uint64_t testSamples=0;int testPeak=0;
             // A test run also models the speakers' queue for a few targets (the AudioDevice's start and drop rules,
             // drained at 48 kHz in real time): the milliseconds a player would hear missing (underrun) or dropped.
             struct QueueModel{double target,max,level=0;bool started=false,dropping=false;double underrunMs=0,droppedMs=0;};
-            std::vector<QueueModel> models{{32,64},{48,96},{64,128}};auto lastPush=std::chrono::steady_clock::now();
+            std::vector<QueueModel> models{{32,64},{48,96},{64,250}};auto lastPush=std::chrono::steady_clock::now();
             // VP2S_WINDOW_SOUND_FILE=<file.wav>: a test run also writes its sound there (48 kHz stereo 16-bit).
             std::FILE *soundFile=nullptr;
             if(hiddenWindow)if(const char *f=VP2S_ENV("VP2S_WINDOW_SOUND_FILE"))if((soundFile=std::fopen(f,"wb"))){
@@ -2492,12 +2495,13 @@ int main(int argc,char **argv) {
             else if(audio.open())host.native.onAudio=[&audio](uint64_t,const int16_t *samples,size_t count){audio.push(samples,count);};
             else std::fprintf(stderr,"[vp2s:window] no audio device: the game plays without sound\n");
             // Frames held to the game rate (60, or 120: native_frame.h) at most; a slower frame is not held.
-            bozo::app::FramePacer pacer;
-            {auto previous=host.native.onFrame;host.native.onFrame=[previous,&pacer](uint64_t frame,const R5900Context *ctx){if(previous)previous(frame,ctx);
+            bozo::app::FramePacer pacer;uint64_t heldFrames=0;double heldMs=0;
+            {auto previous=host.native.onFrame;host.native.onFrame=[previous,&pacer,&host,&heldFrames,&heldMs](uint64_t frame,const R5900Context *ctx){if(previous)previous(frame,ctx);
 #ifdef _WIN32
                 const auto paceFrom=std::chrono::steady_clock::now();profilePacing=true;
 #endif
                 pacer.setCap(uint32_t(vp2s::runningGameRate()));   // 60, or 120 in control (Graphics > Game Rate)
+                if(const double hold=host.native.leapHoldSeconds();hold>0){pacer.hold(hold);heldFrames++;heldMs+=hold*1000;}
                 pacer.frameEnd();
 #ifdef _WIN32
                 profilePacing=false;profilePacedNs+=std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now()-paceFrom).count();
@@ -2797,6 +2801,7 @@ int main(int argc,char **argv) {
                 std::fseek(soundFile,4,SEEK_SET);std::fwrite(&riff,4,1,soundFile);std::fseek(soundFile,40,SEEK_SET);std::fwrite(&data,4,1,soundFile);std::fclose(soundFile);}
             if(hiddenWindow)std::fprintf(stderr,"[vp2s:window] sound: %llu stereo frames at 48 kHz (%.1f s), peak %d\n",
                                          (unsigned long long)testSamples,testSamples/48000.0,testPeak);
+            if(hiddenWindow)std::fprintf(stderr,"[vp2s:window] frames held for the console's waits: %llu, %.1f ms in all\n",(unsigned long long)heldFrames,heldMs);
             if(hiddenWindow)for(const auto &m:models)std::fprintf(stderr,"[vp2s:window] speakers' queue %.0f ms (max %.0f): %.1f ms missing, %.1f ms dropped\n",
                                                                  m.target,m.max,m.underrunMs,m.droppedMs);
             const auto &stats=host.native.stats();

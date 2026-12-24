@@ -193,6 +193,24 @@ private:
     u32 sp_,ra_,ints_=0,floats_=0;   // the registers given as arguments: the prover compares them
 };
 
+// Where the port has a handler inside the original (Call::native): it runs on a register file made for it, with the registers
+// known there (`ints`, `floats`: which; `at`: the original's pc: `own`, where the routine
+// begins, or where its last call came back). True when
+// it did the instruction itself: what that sets is then portLeft(). A handler that changes any other register ends the run.
+// PortSite: the register, 32 + n a float one, -1 none, -2 the instruction is done here whatever the handler says.
+struct PortSite {PortSite(u32 pc,int to);};
+i32 portRun(u32 pc,u32 at,u32 own,u32 sp,u32 ints,u32 floats,const u64 *given);
+i64 portLeft();
+f32 portLeftReal();
+inline u64 portBits(i64 x){return u64(x);}
+inline u64 portBits(f32 x){return x.bits;}
+inline u64 portBits(float x){return f32(x).bits;}         // (a constant)
+template<class T> u64 portBits(T)=delete;
+template<class... A> i32 portAt(i32 pc,i32 at,i32 own,i32 sp,i32 ints,i32 floats,A... a){
+    const u64 given[sizeof...(A)+1]={portBits(a)...};
+    return portRun(u32(pc),u32(at),u32(own),u32(sp),u32(ints),u32(floats),given);
+}
+
 // What a routine called from cleaned code changes (the temporaries, as CleanRoutine::wrote): the prover, which does not
 // run it, makes up those only.
 struct AddOut {AddOut(u32 address,u32 ints,u32 floats,bool returns);};

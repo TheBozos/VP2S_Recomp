@@ -716,7 +716,10 @@ class Routine:
 
     def __init__(self, head, body, tails=None, callees=None, methods=None):
         self.head, self.tails, self.inlined, self.callees = head, tails, {}, callees
+        self.ported, self.mentions = bool(head) and 'call.native' in body, set(re.findall(r'\b(?:[avt][0-3]|t[4-9])\b', body)) | {f'f{n}' for n in re.findall(r'\bfu\[(\d+)\]', body)}
+        self.address = int(head.split('_')[-1], 16) if self.ported else 0
         self.methods, self.shapes = methods, {}
+        self.ports = {}         # the port's handlers in it: address -> the register the instruction sets (Port in clean.h)
         self.soft = {}          # a callee's name -> which of its arguments nothing but a callee not known may read
         p = Parser('{' + body + '}')
         tree = p.block()
@@ -763,6 +766,24 @@ class Routine:
             elif s[0] == 'break':
                 at.end = ('go', self.breaks[-1])
                 at = None
+            elif self.head and s[0] == 'if' and s[1][0] == 'un' and s[1][2][0] == 'call' and s[1][2][1] == 'call.native':
+                # Where the port has a handler: it may do the instruction itself, and the draft's is then left out.
+                pc = s[1][2][2][0][1]
+                if not self.ported or pc in PORT_CHANGES:
+                    raise Unsupported('a handler of the port in a tail')
+                sets = [x[1] for x in s[2] if x[0] == 'set']
+                if len(s[2]) > 1 or s[3] or len(sets) != len([x for x in s[2] if x[0] != 'do']):
+                    raise Unsupported('a handler of the port over several statements')
+                if sets and sets[0] in (('id', 'sp'), ('id', 'ra')):      # only watched there: the instruction is always done
+                    at.code.append(('port', pc, None, True))
+                    at.code += s[2]
+                    continue
+                then, other, after = self.block(), self.block(), self.block()
+                at.code.append(('port', pc, sets[0] if sets else None, False))
+                at.end = ('if', ('ported', pc), other, then)
+                then.code, then.end = list(s[2]), ('go', after)
+                other.code, other.end = [('portleft', to) for to in sets], ('go', after)
+                at = after
             elif s[0] == 'if':
                 then, other, after = self.block(), self.block(), self.block()
                 at.end = ('if', s[1], then, other)
@@ -861,6 +882,9 @@ class Clean:
         self.after_plain = set()        # registers some call to a plain function may have changed
         self.frame, self.start = frame, {} if frame is None else {'sp': ('add', ('v', 'frame'), ('k', frame)) if frame else ('v', 'frame')}
         self.takes = False              # arguments on the stack
+        self.ports = {}                 # the port's handlers: address -> the answer's name
+        if routine.ported:              # the context's pc: this routine's, then where its last call came back
+            self.start = {**self.start, 'pc': ('k', routine.address)}
         self.order = routine.order()
         self.changed = {h: set() for h in routine.loops}      # what a loop's blocks set, read again at its top
         self.long = set()                                     # (loop, register) of 64 bits
@@ -1143,7 +1167,52 @@ class Clean:
             return {'ctx->hi': 'hi', 'ctx->lo': 'lo', 'ctx->facc': 'acc'}[e[1]]
         raise Unsupported('sets ' + str(e[1])[:24])
 
+    def port(self, pc, to, always):
+        """A handler of the port: it is given the registers known here, and gives back what the instruction would set."""
+        if self.frame is None:
+            raise NeedsFrame('a handler of the port')
+        ints, floats, args = 0, 0, []
+        for reg in [*REGISTERS[1:], *(f'f{n}' for n in range(32))]:
+            real = reg[0] == 'f' and reg != 'fp'
+            if reg in ('sp', 'ra', 'zero', 'at', 'k0', 'k1', 'gp'):
+                continue
+            x = self.state.get(reg)
+            if reg not in self.state:
+                if reg not in ARGUMENTS or reg not in self.r.mentions:
+                    continue
+                x = self.read(self.state, reg)
+            if x is None or x == MIXED or x == ('v', reg) and reg not in ARGUMENTS or self.v.is_quad(x):
+                continue
+            if x == ('v', reg) and reg not in self.r.mentions:
+                continue
+            if real != self.v.is_float(x):
+                x = self.v.make('asf' if real else 'bits', x)
+            if real:
+                floats |= 1 << number(reg)
+            else:
+                ints |= 1 << NUMBER[reg]
+            args.append(('f32' if real else 'i64', x))
+        where = self.state.get('pc')
+        where = ('k', 0) if where is None or where == MIXED else where
+        name = self.ports[pc] = self.fresh('d')
+        self.v.calls[name], self.v.kinds[name] = 'i32', 'i'
+        given = [('i32', ('k', pc)), ('i32', where), ('i32', ('k', self.r.address)), ('i32', self.v.low(self.read(self.state, 'sp'))), ('i32', ('k', ints)), ('i32', ('k', floats))]
+        self.now.append(('call', name, 'portAt', tuple(given + args), None))
+        reg = self.target(to) if to else None
+        self.r.ports[pc] = -2 if always else -1 if not reg else NUMBER[reg] if reg in NUMBER else 32 + number(reg)
+
+    def port_left(self, to):
+        reg = self.target(to)
+        name, real = self.fresh('d'), reg[0] == 'f' and reg != 'fp'
+        self.v.calls[name], self.v.kinds[name] = 'f32' if real else 'i64', 'f' if real else 'i'
+        self.now.append(('call', name, 'portLeftReal' if real else 'portLeft', (), None))
+        self.state[reg] = ('v', name)
+
     def statement(self, s, lets):
+        if s[0] == 'port':
+            return self.port(*s[1:])
+        if s[0] == 'portleft':
+            return self.port_left(s[1])
         if s[0] == 'let':
             lets[s[1]] = self.define(self.truth(self.value(s[2], lets)))
             return
@@ -1333,6 +1402,8 @@ class Clean:
                 if plain:
                     self.after_plain.add(f'f{i}')
         self.state['ra'] = None
+        if self.r.ported:
+            self.state['pc'] = ('k', back) if back else None
         if name:
             self.state[f.result] = ('v', name)
         if other:
@@ -1402,6 +1473,8 @@ class Clean:
             if e[1] == 'uint64_t' or e[1] == 'uint32_t':
                 return self.value(e[2], lets, 32 if e[1] == 'uint32_t' else width)
             raise Unsupported('cast')
+        if t == 'ported':
+            return ('v', self.ports[e[1]])
         if t == 'call':
             return self.call(e, lets, width)
         if t == 'bin':
@@ -1624,7 +1697,7 @@ class Writer:
         ints = floats = 0
         for state in self.back():
             for reg, x in state.items():
-                if reg.startswith(('slot', 'let')) or x == ('v', reg) or reg in self.leaves:
+                if reg.startswith(('slot', 'let')) or reg == 'pc' or x == ('v', reg) or reg in self.leaves:
                     continue
                 if reg in ('hi', 'lo'):
                     ints |= 1
@@ -3117,6 +3190,11 @@ KEEPS_FRAME = {0x1f7370}      # a handler of the port reads the return address i
 # Where idle threads sit frame after frame: SleepThread's callers, the thread body 119750 and the shop's 420890 under it. As C++
 # they would keep a host stack for ever, and no state can be saved while one is kept (VP2S_DECOMP_TRACE_KEPT shows them).
 RESTS = {0x1196f0, 0x10a2d0, 0x119750, 0x420890}
+# Sites whose handlers change other registers than their instruction does, or decide by the return address on entry.
+PORT_CHANGES = {int(x, 16) for name in ('camp_cheats', 'cheats', 'coop', 'coop_move', 'language', 'code_check', 'load_progress', 'media_buffer', 'music',
+                                        'depth_blur', 'depth_probe', 'flare', 'controller', 'kernel', 'procedural', 'particle_draws')
+                for f in (Path(__file__).parents[1] / 'bozo').glob(f'native_{name}.*') for x in re.findall(r'0x([0-9a-fA-F]{6})\b', f.read_text(encoding='utf-8', errors='replace'))} | {
+                0x2c3cb4}      # native_seed.cpp: the warm-up's count, in v0
 LIBRARY = {0x132c88: ('copyMemory', ('a0', 'a1', 'a2')), 0x132e40: ('fillMemory', ('a0', 'a1', 'a2')), 0x137460: ('flushCache', ('a0',))}
 
 
@@ -3431,8 +3509,10 @@ def tidy_body(body):
 
 def clean_one(body, symbol, results=default_result, tails=None, callees=None, methods=None):
     body = tidy_body(body)
-    if 'call.native' in body:
+    if 'call.native' in body and ('vu0' in body or 'Quad(' in body):
         raise Unsupported("the port's native site")
+    if any(int(pc, 16) in PORT_CHANGES for pc in re.findall(r'call\.native\(0x([0-9a-f]+)\)', body)):
+        raise Unsupported('a handler of the port that changes or asks more')
     def go(wide=(), frame=None):
         return Clean(Routine(symbol, body, tails, callees, methods), wide, frame, getattr(results, 'live', ()))
     frame = None
@@ -3688,6 +3768,7 @@ class Work:
                 i = self.resolve(module, t)
                 if i and i[1] != module and len(self.at[t]) > 1:
                     declared.append(f'static const AddHome home_{module}_{t:x}{{"{module}::",0x{t:x},"{i[4]}"}};\n')
+            declared += [f'static const PortSite port_{module}_{address}_{pc:x}{{0x{pc:x},{to}}};\n' for pc, to in sorted(w.c.r.ports.items())]
             declared += self.tables(module, [body, *(self.resolve(module, t)[6] for t in w.c.r.inlined)])
             return callee(name, w, callers.wants[int(address, 16)] if callers else ()), text, registration(address, macro, rest, guard2, w, name), declared
         except Unsupported as e:

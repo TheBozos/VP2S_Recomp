@@ -5,6 +5,7 @@
 #include "native_env.h"
 
 #include "bozo/ee/dispatcher.h"
+#include "bozo/port.h"
 
 #ifdef _WIN32
 #ifndef NOMINMAX
@@ -170,8 +171,42 @@ std::map<uint32_t,Changes> &changes(){static std::map<uint32_t,Changes> all;retu
 std::multimap<uint32_t,std::vector<uint32_t>> &tables(){static std::multimap<uint32_t,std::vector<uint32_t>> all;return all;}
 std::set<std::pair<uint32_t,uint32_t>> &tails(){static std::set<std::pair<uint32_t,uint32_t>> all;return all;}
 std::map<std::pair<std::string,uint32_t>,std::string> &homes(){static std::map<std::pair<std::string,uint32_t>,std::string> m;return m;}
+std::map<uint32_t,int> &ports(){static std::map<uint32_t,int> all;return all;}
+void provedPort(R5900Context *ctx,uint32_t pc,uint32_t sp,uint32_t ints,uint32_t floats,const uint64_t *r,const uint32_t *f,bool &taken,uint64_t &left);
+uint64_t g_portLeft=0;
 }
 namespace clean {
+PortSite::PortSite(u32 pc,int to){ports()[pc]=to;}
+i64 portLeft(){return i64(g_portLeft);}
+f32 portLeftReal(){return f32::raw(u32(g_portLeft));}
+i32 portRun(u32 pc,u32 at,u32 own,u32 sp,u32 ints,u32 floats,const u64 *given){
+    R5900Context &c=*g_call->ctx;
+    const int to=ports().at(pc);
+    uint64_t r[32]={};uint32_t f[32]={};
+    for(int i=1;i<32;++i)if(ints>>i&1)r[i]=*given++;
+    for(int i=0;i<32;++i)if(floats>>i&1)f[i]=uint32_t(*given++);
+    bool taken=false;
+    if(g_drafts){provedPort(&c,pc,sp,ints,floats,r,f,taken,g_portLeft);return taken;}
+    struct Kept {R5900Context &c;decltype(c.r) r;uint32_t fu[32],pc;
+        explicit Kept(R5900Context &x):c(x),pc(x.pc){std::memcpy(&r,&x.r,sizeof r);std::memcpy(fu,x.fu,sizeof fu);}
+        ~Kept(){std::memcpy(&c.r,&r,sizeof r);std::memcpy(c.fu,fu,sizeof fu);c.pc=pc;}} kept(c);
+    const bool mark=scrubbing();
+    // (gp, k0, k1 are the game's one value; ra is known once a call has come back: the pc it came back to.)
+    for(int i=1;i<32;++i)if(i<26 || i==30){if(ints>>i&1)c.r[i].ud[0]=r[i];else if(mark)c.r[i].ud[0]=0x5c5c5c00u+uint32_t(i);}
+    for(int i=0;i<32;++i){if(floats>>i&1)c.fu[i]=f[i];else if(mark)c.fu[i]=0x5c5c5c00u+uint32_t(i);}
+    c.r[29].ud[0]=Call::sx32(sp);c.pc=at;
+    if(!at || at==own){if(mark)c.r[31].ud[0]=0x5c5c5c1fu;}else c.r[31].ud[0]=Call::sx32(at);
+    uint64_t was[32];uint32_t wasReal[32];
+    for(int i=0;i<32;++i)was[i]=c.r[i].ud[0];
+    std::memcpy(wasReal,c.fu,sizeof wasReal);
+    taken=bozo_native_instruction(g_call->ram,&c,g_call->rt,pc);
+    const auto bad=[&](const char *what,int n){std::fprintf(stderr,"[vp2s:decomp] the port's handler at 0x%06x %s%d\n",pc,what,n);std::fflush(stderr);std::abort();};
+    if(taken && to==-2)bad("took an instruction that is always done, ",to);
+    for(int i=1;i<32;++i)if(c.r[i].ud[0]!=was[i] && i!=to)bad("changed register ",i);
+    for(int i=0;i<32;++i)if(c.fu[i]!=wasReal[i] && i+32!=to)bad("changed float register ",i);
+    g_portLeft=to>=32?c.fu[to-32]:to>=0?c.r[to].ud[0]:0;
+    return taken;
+}
 AddTail::AddTail(u32 address,u32 end){tails().emplace(address,end);}
 AddHome::AddHome(const char *module,u32 address,const char *symbol){homes().emplace(std::pair(std::string(module),address),symbol);}
 AddTable::AddTable(u32 address,std::initializer_list<u32> targets){tables().emplace(address,std::vector<uint32_t>(targets));}
@@ -388,6 +423,48 @@ struct ProofServices : bozo::RuntimeServices {
         throw Nowhere{Why::write};}
 };
 
+// The port's handlers do not run: the draft's side writes down the registers and gets a made-up answer, the cleaned side must
+// give the same registers (those it says it knows) at the same handlers, and gets the same.
+void provedPort(R5900Context *ctx,uint32_t pc,uint32_t sp,uint32_t ints,uint32_t floats,const uint64_t *r,const uint32_t *f,bool &taken,uint64_t &left){
+    const int to=ports().at(pc);
+    char text[160];
+    if(!g_second){
+        if(g_outs.size()>=4000)throw Nowhere{Why::runsOn};
+        Out o{};o.target=pc;
+        for(int i=0;i<32;++i){o.r[i]=ctx->r[i].ud[0];o.f[i]=ctx->fu[i];}
+        const uint64_t seed=(uint64_t(pc)<<20^g_outs.size())*0x9e3779b97f4a7c15ull;
+        o.after[0]=to!=-2 && (seed>>62)==1;o.after[1]=to>=32?uint32_t(seed>>40&0xffffu)|0x3f800000u:Call::sx32(uint32_t(seed>>36&0xffu));
+        g_outs.push_back(o);
+        taken=o.after[0];left=o.after[1];return;
+    }
+    if(g_outAt>=g_outs.size() || g_outs[g_outAt].target!=pc){
+        std::snprintf(text,sizeof text,"the port's handler %zu is at 0x%x, the draft's at 0x%x",g_outAt,pc,g_outAt<g_outs.size()?g_outs[g_outAt].target:0u);
+        g_callDiffers=text;throw Nowhere{Why::call};}
+    const Out &o=g_outs[g_outAt++];
+    for(int i=1;i<32;++i)if((ints>>i&1) && o.r[i]!=r[i] && r[i]!=uint64_t(clean::kLeftover)){
+        std::snprintf(text,sizeof text,"the port's handler at 0x%x: r%d draft 0x%llx clean 0x%llx",pc,i,(unsigned long long)o.r[i],(unsigned long long)r[i]);
+        g_callDiffers=text;throw Nowhere{Why::call};}
+    for(int i=0;i<32;++i)if((floats>>i&1) && o.f[i]!=f[i] && f[i]!=uint32_t(clean::kLeftover)){
+        std::snprintf(text,sizeof text,"the port's handler at 0x%x: f%d draft 0x%x clean 0x%x",pc,i,o.f[i],f[i]);
+        g_callDiffers=text;throw Nowhere{Why::call};}
+    if(uint32_t(o.r[29])!=sp){
+        std::snprintf(text,sizeof text,"the port's handler at 0x%x: sp draft 0x%x clean 0x%x",pc,uint32_t(o.r[29]),sp);
+        g_callDiffers=text;throw Nowhere{Why::call};}
+    taken=o.after[0];left=o.after[1];
+}
+struct ProofPort : bozo::port::Host {
+    bozo::libs::Libraries &libraries()override{throw Nowhere{Why::other};}
+    void frameEnd(Runtime *,R5900Context *)override{throw Nowhere{Why::other};}
+    bool callLibrary(Runtime *,R5900Context *,uint32_t)override{throw Nowhere{Why::other};}
+    bool nativeInstruction(uint8_t *,R5900Context *ctx,Runtime *,uint32_t pc)override{
+        if(!ports().count(pc))return false;     // (one no cleaned routine asks: none of what is proven)
+        bool taken=false;uint64_t left=0;       // (the cleaned side gets here in a draft it reached through the call table)
+        provedPort(ctx,pc,ctx->r[29].uw[0],0,0,ctx->r[0].ud,ctx->fu,taken,left);
+        if(const int to=ports().at(pc);taken && to>=32)ctx->fu[to-32]=uint32_t(left);else if(taken && to>=0)ctx->r[to].ud[0]=left;
+        return taken;
+    }
+};
+
 void provedCall(const Call &outer,uint32_t target,uint32_t ints,uint32_t floats){
     const Routine *r=memoryCall(target)?nullptr:draftAt(target);
     if(!memoryCall(target) && (!r || !r->body || !findClean(*r)))return outCall(outer.ram,outer.ctx,target,ints,floats);
@@ -436,9 +513,9 @@ uint32_t outsideWord(uint32_t address){
 }
 
 struct Side {
-    Runtime rt;ProofServices services;R5900Context ctx;
+    Runtime rt;ProofServices services;ProofPort port;R5900Context ctx;
     uint8_t *ram(){return rt.memory.flat();}
-    Side(){rt.services=&services;}
+    Side(){rt.services=&services;rt.port=&port;}
 };
 
 constexpr uint32_t kProofStack=0x1f80000u;

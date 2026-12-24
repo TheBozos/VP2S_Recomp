@@ -1878,8 +1878,9 @@ std::optional<bool> nativeUiTextInstruction(R5900Context *c,Runtime *rt,uint32_t
             if(pc==0x2eeb80 && value<uint32_t>(rt,element)!=0x15a350)throw std::runtime_error("native text 15a350 destructor outside its class");
             // The mod002 derived destructor writes its own vtable before
             // calling this base destructor. Admit only that proven teardown;
-            // it does not qualify the derived class's rendering callbacks.
-            if(value<uint32_t>(rt,element)!=0x15bd70 || c->r[31].uw[0]!=0x373ee0)type(rt,element);
+            // it does not qualify the derived class's rendering callbacks. (By class: a cleaned caller has no
+            // return address to know it by.)
+            if(value<uint32_t>(rt,element)!=0x15bd70)type(rt,element);
             auto *sprites=vp2s::nativeCast<UiSpriteOwner>(&d->host());
             if(sprites && sprites->nativeUiSprites().buildingText(element))throw std::runtime_error("native text destroyed during icon capture");
             texts.release(element);

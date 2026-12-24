@@ -5,6 +5,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.1.13] - 2026-12-24
+
 ### Fixed
 - Music that keeps playing from one area to the next skipped ahead during the change (#26). The game waits two or three
   screen refreshes in some frames there; the port waited one and cut the rest of their sound. Such a frame now lasts as

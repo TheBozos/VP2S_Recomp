@@ -20,6 +20,7 @@
 #include "native_widescreen.h"
 #include "native_pad_icons.h"
 #include "native_coop.h"
+namespace vp2s::decomp{extern bool (*g_portSites)(uint8_t *,R5900Context *,Runtime *,uint32_t);}   // clean.cpp: the handlers, for its proof
 #if __has_include("bozo/net/lockstep.h") && !defined(VP2S_NO_ONLINE)   // BozoEngine 0.7.67+; VP2S_ONLINE=OFF: none
 #define VP2S_NETPLAY 1
 #include "bozo/net/lockstep.h"
@@ -2222,6 +2223,7 @@ int main(int argc,char **argv) {
         vp2s::installNativeEntryCapture(dispatcher.runtime());
         vp2s::installGameRate(dispatcher.runtime());
         vp2s::installStickDeadZone(dispatcher.runtime());
+        vp2s::decomp::g_portSites=&dispatchNativeInstruction;
         vp2s::decomp::install(dispatcher.runtime());   // decompiled routines (bozo/decomp/routine.h; VP2S_DECOMP=off|check)
         // Diagnostic: VP2S_DECOMP_WATCH_BLOCK=<id> records every access to that game-data block (decomp/access_watch.cpp).
         // Records moved out of guest RAM (decomp/moved.h) are taken when the game makes them.

@@ -3,6 +3,7 @@
 
 #include "decomp/port_wraps.h"
 #include "native_env.h"
+#include "native_math.h"
 
 #include "bozo/ee/dispatcher.h"
 #include "bozo/port.h"
@@ -18,6 +19,8 @@
 #include <chrono>
 #include <cstdio>
 #include <cstring>
+#include <fstream>
+#include <iterator>
 #include <map>
 #include <set>
 #include <memory>
@@ -29,6 +32,7 @@
 #include <vector>
 
 namespace vp2s::decomp {
+bool (*g_portSites)(uint8_t *,R5900Context *,Runtime *,uint32_t)=nullptr;
 namespace {
 CleanRoutine *g_clean=nullptr;
 std::vector<const CleanRoutine *> g_sorted;
@@ -452,12 +456,44 @@ void provedPort(R5900Context *ctx,uint32_t pc,uint32_t sp,uint32_t ints,uint32_t
         g_callDiffers=text;throw Nowhere{Why::call};}
     taken=o.after[0];left=o.after[1];
 }
+// VP2S_DECOMP_PROVE_HANDLERS=<images dir>,<file of "address module" lines>: only those routines, each over its module's own
+// code (the port's maths handlers know their places by it), the draft with those handlers and the cleaned one without.
+struct Handlers {
+    std::string images;
+    std::set<std::string> routines;        // "mod001::fn_1fa9e0"
+    uint64_t served=0,refused=0;
+    std::set<std::string> met;             // the handlers that answered in this round
+    std::map<std::string,std::pair<uint64_t,uint64_t>> rounds;   // each: rounds that ended alike, and not
+    void round(bool alike){for(const std::string &n:met)++(alike?rounds[n].first:rounds[n].second);met.clear();}
+    std::string refusal;                   // the last handler that would not work on what is made up
+    Handlers(){
+        const char *spec=VP2S_ENV("VP2S_DECOMP_PROVE_HANDLERS");if(!spec)return;
+        const std::string text=spec;const size_t comma=text.rfind(',');images=text.substr(0,comma);
+        std::ifstream in(text.substr(comma+1));std::string at,module;
+        while(in>>at>>module)routines.insert(module+"::fn_"+at);
+    }
+    void load(uint8_t *ram,const std::string &module)const{
+        std::ifstream in(images+"/"+module+".elf",std::ios::binary);
+        const std::vector<char> d((std::istreambuf_iterator<char>(in)),{});
+        const auto get=[&](size_t at,int size){uint32_t v=0;std::memcpy(&v,d.data()+at,size);return v;};
+        if(d.size()<0x34){std::fprintf(stderr,"[prove] no image of %s\n",module.c_str());std::_Exit(5);}
+        for(unsigned i=0;i<get(0x2c,2);++i){
+            const size_t h=get(0x1c,4)+i*size_t(get(0x2a,2));
+            const uint32_t from=get(h+4,4),to=get(h+8,4),n=get(h+16,4);
+            if(get(h,4)==1 && from+uint64_t(n)<=d.size() && to+uint64_t(n)<=bozo::kFlatBytes)std::memcpy(ram+to,d.data()+from,n);}
+    }
+};
+Handlers &handlers(){static Handlers h;return h;}
 struct ProofPort : bozo::port::Host {
     bozo::libs::Libraries &libraries()override{throw Nowhere{Why::other};}
     void frameEnd(Runtime *,R5900Context *)override{throw Nowhere{Why::other};}
     bool callLibrary(Runtime *,R5900Context *,uint32_t)override{throw Nowhere{Why::other};}
-    bool nativeInstruction(uint8_t *,R5900Context *ctx,Runtime *,uint32_t pc)override{
-        if(!ports().count(pc))return false;     // (one no cleaned routine asks: none of what is proven)
+    bool nativeInstruction(uint8_t *ram,R5900Context *ctx,Runtime *rt,uint32_t pc)override{
+        if(!ports().count(pc)){                 // (one no cleaned routine asks: none of what is proven)
+            if(handlers().routines.empty())return false;
+            try{const bool did=g_portSites && g_portSites(ram,ctx,rt,pc);handlers().served+=did;if(did)handlers().met.insert(vp2s::nativeMathName());return did;}
+            catch(const std::exception &e){++handlers().refused;handlers().refusal=e.what();throw Nowhere{Why::other};}
+        }
         bool taken=false;uint64_t left=0;       // (the cleaned side gets here in a draft it reached through the call table)
         provedPort(ctx,pc,ctx->r[29].uw[0],0,0,ctx->r[0].ud,ctx->fu,taken,left);
         if(const int to=ports().at(pc);taken && to>=32)ctx->fu[to-32]=uint32_t(left);else if(taken && to>=0)ctx->r[to].ud[0]=left;
@@ -483,9 +519,11 @@ uint32_t place(uint32_t v,uint32_t range){uint32_t p=0x100000u+(v%range&~15u);wh
 // A word as the game's memory has them: mostly pointers to somewhere mapped, small numbers, floats, flags.
 uint32_t g_pointers=0;   // more of the words pointers, for the routines that follow several (the second pass)
 uint32_t g_small=0;      // more of them small numbers, for the routines that count up to one
+uint32_t g_floats=0;     // more of them floats, for the routines with vector maths (Handlers)
 uint32_t word(Random &g){
     const uint64_t r=g();const uint32_t v=uint32_t(r>>32);uint32_t kind=uint32_t(r&15);
     if((r>>8&15)<g_small)return v&3u;
+    if((r>>12&15)<g_floats)kind=13;
     if((r>>4&15)<g_pointers)kind=0;
     if(kind<8){const uint32_t p=place(v,0x1e00000u);return g_at.count(p) || changes().count(p) || memoryCall(p)?p+4:p;}   // (no routine's: a method that ran for real)
     if(kind<11)return v&15u;
@@ -643,7 +681,7 @@ Verdict proveOne(const Routine &draft,const CleanRoutine &clean,Side &a,Side &b,
         std::memcpy(a.ram()+at,best->data(),best->size()*4);std::memcpy(b.ram()+at,best->data(),best->size()*4);
     }
     for(unsigned round=0;round<rounds;++round){
-        R5900Context &c=*start;
+        R5900Context &c=*start;handlers().met.clear();
         for(int r=1;r<32;++r){c.r[r].ud[0]=Call::sx32(word(g));c.r[r].ud[1]=g();}
         // Every other round the first arguments are surely places.
         if(round&1)for(int r=4;r<6;++r)c.r[r].ud[0]=place(uint32_t(g()),0x1d00000u);
@@ -732,6 +770,7 @@ Verdict proveOne(const Routine &draft,const CleanRoutine &clean,Side &a,Side &b,
             v.ok=false;v.what=text;
             v.what+=callLog();
             return v;}
+        handlers().round(true);
         g_pages.level();
     }
     return v;
@@ -776,9 +815,15 @@ void prove(Routine *drafts){
     size_t registered=0;for(const CleanRoutine *c=g_clean;c;c=c->next)++registered;
     // One pair of memories, one thread: clean::g_call and the moved look-up are the process's.
     Random g(20261222);
+    if(!handlers().routines.empty())g_floats=7;
     auto a=std::make_unique<Side>(),b=std::make_unique<Side>();
     for(uint32_t at=0;at<bozo::kFlatBytes;at+=4){const uint32_t w=word(g);std::memcpy(a->ram()+at,&w,4);}
     g_pages.start(a->ram(),b->ram());g_pages.keep();
+    if(!handlers().routines.empty()){
+        std::erase_if(work,[](const auto &x){return !handlers().routines.count(x.first->symbol);});
+        std::stable_sort(work.begin(),work.end(),[](auto &x,auto &y){return moduleOf(*x.first)<moduleOf(*y.first);});}
+    const std::vector<uint8_t> blank=handlers().routines.empty()?std::vector<uint8_t>{}:g_pages.first;
+    std::string loaded;
     size_t failed=0,never=0;uint64_t ran=0,ended=0,unread=0;
     unsigned why[7]={};
     struct Left {const Routine *d;const CleanRoutine *c;Verdict v;};
@@ -806,7 +851,17 @@ void prove(Routine *drafts){
         now=d;++turn;
         g_module=g_here=moduleOf(*d);
         g_pointers=0;g_pages.restart();
+        if(!blank.empty() && loaded!=g_module){
+            loaded=g_module;std::memcpy(a->ram(),blank.data(),blank.size());
+            const std::string module=g_module.substr(0,g_module.find(':'));
+            for(const std::string &m:{std::string("main"),std::string("mod001"),module})if(m!="mod001" || module!="main")handlers().load(a->ram(),m);
+            g_pages.keep();
+        }
+        handlers().served=handlers().refused=0;
         Verdict v=proveOne(*d,*c,*a,*b,rounds);
+        if(!v.ok)handlers().round(false);
+        if(!blank.empty())std::fprintf(stderr,"[prove] HANDLERS %s ran %u served %llu refused %llu %s\n",d->symbol,v.ran,
+            (unsigned long long)handlers().served,(unsigned long long)handlers().refused,handlers().refused?handlers().refusal.c_str():"");
         if(v.ok && v.ran<rounds/4){g_pointers=14;const Verdict w=proveOne(*d,*c,*a,*b,rounds);
             v.ok=w.ok;v.what=w.what;v.ran+=w.ran;v.ended+=w.ended;v.unread+=w.unread;
             for(int k=0;k<6;++k)v.why[k]+=w.why[k];}
@@ -841,6 +896,7 @@ void prove(Routine *drafts){
     }
     now=nullptr;g_outside=false;g_small=0;
     never=left.size();
+    for(const auto &[name,n]:handlers().rounds)std::fprintf(stderr,"[prove] HANDLER %s alike %llu not %llu\n",name.c_str(),(unsigned long long)n.first,(unsigned long long)n.second);
     for(const Left &l:left)std::fprintf(stderr,"[prove] never ran to its end: 0x%06x %s (read %u, write %u, runs on %u, no draft %u, other %u)\n",
         l.d->address,l.d->symbol,l.v.why[1],l.v.why[2],l.v.why[3],l.v.why[4],l.v.why[5]);
     std::fprintf(stderr,"[prove] %zu cleaned routines (%zu registered): %zu differ, %zu never ran to their end; %llu rounds compared, %llu ended outside memory (%llu the draft only: a read nothing uses)\n",

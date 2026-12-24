@@ -297,7 +297,10 @@ WORD = {'add', 'sub', 'mul', 'shl', 'shr', 'sar', 'sx8', 'sx16', 'sx32', 'zx8', 
 # Vectors (VU0's registers, 128 bits): vlow n (a CPU register's low half), vsplat f, vadd vsub vmul vmax vmin a b,
 # vmadd vmsub sum a b, vopmula a b, vopmsub sum a b, vitof a bits, vwith mask old new (mask: the original's dest bits,
 # x = 8 .. w = 1), vone (0, 0, 0, 1), vnone (never set); vlane v n, vdiv a b, vsqrt a, vrsqrt a b are floats.
-VECTOR = {'vlow', 'vsplat', 'vadd', 'vsub', 'vmul', 'vmax', 'vmin', 'vmadd', 'vmsub', 'vopmula', 'vopmsub', 'vitof', 'vwith', 'vone', 'vnone'}
+# The CPU's own 128-bit instructions, by their names: q<name> a b; those of the low halves only, of the high ones, of all.
+HALVES = {'qpcpyld': 12, 'qpextlw': 12, 'qpextlb': 12, 'qpcpyud': 3, 'qpextuw': 3, 'qpextub': 3, 'qppacb': 15, 'qpcpyh': 15}
+WHOLE = {'qpaddh', 'qpadduw', 'qpsrlh', 'qpsllh', 'qpminh', 'qpmaxh', 'qpnor', 'qpand', 'qpor', 'qpxor', 'qpcgth', 'qpsubb', 'qpsubw'}
+VECTOR = {*HALVES, *WHOLE, 'vlow', 'vsplat', 'vadd', 'vsub', 'vmul', 'vmax', 'vmin', 'vmadd', 'vmsub', 'vopmula', 'vopmsub', 'vitof', 'vwith', 'vone', 'vnone'}
 BOOL = {'eq', 'ne', 'lt', 'le', 'ltu', 'leu', 'feq', 'flt', 'fle', 'not', 'land', 'lor'}
 NARROW = {'i8', 'u8', 'i16', 'u16', 'i32'}
 FBIN = {'bozo::fadd': 'fadd', 'bozo::fsub': 'fsub', 'bozo::fmul': 'fmul', 'bozo::fdiv': 'fdiv', 'bozo::frsqrt': 'frsqrt'}
@@ -367,9 +370,13 @@ class Values:
         if t == 'vwith':
             m = x[1][1]
             return self.lanes(x[3], seen) & m | self.lanes(x[2], seen) & ~m
-        if t in ('vadd', 'vsub', 'vmul', 'vmax', 'vmin', 'vmadd', 'vmsub'):
+        if t in HALVES:
+            return 15 if all(self.lanes(y, seen) & HALVES[t] == HALVES[t] for y in x[1:]) else 0
+        if t in ('vadd', 'vsub', 'vmul', 'vmax', 'vmin', 'vmadd', 'vmsub') or t in WHOLE:
             got = 15
             for y in x[1:]:
+                if y[0] == 'k':
+                    continue
                 got &= self.lanes(y, seen)
             return got
         if t in ('vopmula', 'vopmsub'):
@@ -1221,6 +1228,15 @@ class Clean:
         self.wanted.append((x, 8 >> k))
         return ('vlane', x, ('k', k))
 
+    def whole(self, e):
+        """A CPU register with all its 128 bits (of one set to 64, the low half is known)."""
+        if e[0] == 'n':
+            return ('k', e[1])
+        if e == ('id', 'zero'):
+            return ('kq',)
+        x = self.read(self.state, e[1])
+        return x if self.v.is_quad(x) else self.define(('vlow', self.v.make('bits', x) if self.v.is_float(x) else x))
+
     def vector_value(self, e, lets):
         if e[0] != 'call':
             raise Unsupported('a vector ' + str(e)[:20])
@@ -1327,6 +1343,14 @@ class Clean:
             return
         if s[0] == 'set':
             to = self.target(s[1])
+            if s[2][0] == 'call' and s[2][1][:4] == 'mmi_':
+                op = 'q' + s[2][1][4:]
+                if op not in HALVES and op not in WHOLE:
+                    raise Unsupported('128-bit ' + op[1:])
+                x = (op, *(self.whole(a) for a in s[2][2]))
+                low = self.v.look(x[2]) if op == 'qpcpyld' else x
+                self.state[to] = self.define(low if low == ('kq',) == self.v.look(x[1]) else x)
+                return
             if s[2][0] == 'call' and s[2][1] == 'vgive':
                 self.state[to] = self.vector(s[2][2][0][1])
                 return
@@ -1367,6 +1391,7 @@ class Clean:
             if place:
                 self.state[place] = ('quad', reg, x)
             elif self.v.is_quad(x):
+                self.wanted.append((x, 15))
                 self.now.append(('store', 'q128', a, x))
             else:
                 raise Unsupported('128-bit store of a 64-bit value')
@@ -1569,7 +1594,11 @@ class Clean:
                 if self.v.is_quad(x):
                     if width == 32:
                         return v.make('bits', self.lane(x, 0))
-                    raise Unsupported('half of a 128-bit value')
+                    y = v.look(x)
+                    if y[0] == 'qpcpyld' and v.look(y[2])[0] == 'vlow':       # the low half of two put together
+                        return v.look(y[2])[1]
+                    self.wanted.append((x, 12))
+                    return ('qlow', x)
                 return x
             if e[1] in lets:
                 return lets[e[1]]
@@ -2098,6 +2127,10 @@ class Writer:
             fn = {'vopmula': 'crossFirst', 'vopmsub': 'crossRest'}.get(t, t[1:])
             last = x[-1][1] if x[-1][0] == 'vsplat' else x[-1]
             return f'{fn}({", ".join([self.expr(y)[0] for y in x[1:-1]] + [self.expr(last)[0]])})', 16, 'q128'
+        if t in HALVES or t in WHOLE:
+            return f'{t[1:]}({", ".join(self.expr(y)[0] for y in x[1:])})', 16, 'q128'
+        if t == 'qlow':
+            return f'lowHalf({self.expr(x[1])[0]})', 16, 'i64'
         if t == 'vsplat':
             return f'splat({self.expr(x[1])[0]})', 16, 'q128'
         if t == 'vlow':
@@ -3668,6 +3701,88 @@ VECTOR_FORMS = [(re.compile(a), b) for a, b in (
     (r'bozo::vu0::bc\(', 'vbc('), (r'bozo::vu0::broadcast\(', 'vsplat('))]
 
 
+WIDE = re.compile(r'^(\s*)ctx->r\[(\d+)\] = bozo::mmi::(\w+)\(([^;]*)\);$', re.M)
+
+
+def wide(body):
+    """The CPU's 128-bit instructions with their registers' names: t4 = mmi_pcpyld(t6, t4)."""
+    def one(m):
+        if m[2] == '0' or 'ctx->sa' in m[4]:
+            return m[0]
+        return f'{m[1]}{REGISTERS[int(m[2])]} = mmi_{m[3]}({re.sub(chr(99) + r"tx->r.(\d+).", lambda r: REGISTERS[int(r[1])], m[4])});'
+    return WIDE.sub(one, body)
+
+
+VECTOR_NAME = re.compile(r'vu0_(vf\[\d+\]|acc|q)')
+VECTOR_SET = re.compile(r'(?:loadQuad\([^;]*, &ctx->|memcpy\(&ctx->|\w+\((?:ctx, )?ctx->)vu0_(vf\[\d+\]|acc)')
+
+
+def handing_vectors(items):
+    """Routines (module, address) that leave VU0 vectors a caller reads after them, or set those a callee reads:
+    hand-written ones do, outside every rule for calls, and a plain function would not."""
+    sets, inside, calls, callers = {}, {}, {}, collections.defaultdict(set)
+    needs, after = collections.defaultdict(set), collections.defaultdict(set)      # read as entered; (callee, reader) -> read after it
+    at = collections.defaultdict(list)
+    for i in items:
+        key, have, called = (i[1], i[2]), set(), None
+        sets[key], calls[key] = set(), set()
+        at[int(i[2], 16)].append(key)
+        for line in i[6].split('\n'):
+            m = re.search(r'call\.(?:guest|runOn)\(([^,)]*)', line)
+            if m:
+                called = int(m[1], 16) if m[1].startswith('0x') else 0      # 0: a method, not known here
+                if called:
+                    calls[key].add(called)
+                    callers[called].add(key)
+                have = set()
+            if 'vu0_' not in line:
+                continue
+            if 'callms' in line:
+                have |= {f'vf[{n}]' for n in range(32)} | {'acc', 'q'}
+                continue
+            m = VECTOR_SET.search(line)
+            for name in VECTOR_NAME.findall(line[:m.start()] + line[m.end():] if m else line.replace('vu0_q = ', '')):
+                if name != 'vf[0]' and name not in have:
+                    if called is None:
+                        needs[key].add(name)
+                    else:
+                        after[called, key].add(name)
+            for name in ([m[1]] if m else []) + (['q'] if 'vu0_q = ' in line else []):
+                have.add(name)
+                sets[key].add(name)
+    span = {}
+    for i in items:
+        low, high = span.get(i[1], (1 << 32, 0))
+        span[i[1]] = min(low, int(i[2], 16)), max(high, int(i[2], 16))
+
+    def together(k, j):         # modules over the same addresses are never in memory at once
+        return k[0] == j[0] or span[k[0]][1] < span[j[0]][0] or span[j[0]][1] < span[k[0]][0]
+    found = set()
+    todo = [(key, name) for (a, reader), names in after.items() if a for key in at[a] if together(key, reader) for name in names]
+    seen = set(todo)
+    while todo:         # set by it, or by one it calls
+        key, name = todo.pop()
+        if name in sets[key]:
+            found.add(key)
+        for a in calls[key]:
+            for k in at[a]:
+                if (k, name) not in seen and together(k, key):
+                    seen.add((k, name))
+                    todo.append((k, name))
+    todo = [(k, name) for key, names in needs.items() for k in callers[int(key[1], 16)] if together(k, key) for name in names]
+    seen = set(todo)
+    while todo:         # set by the caller, or by one further up
+        key, name = todo.pop()
+        if name in sets[key]:
+            found.add(key)
+            continue
+        for k in callers[int(key[1], 16)]:
+            if (k, name) not in seen and together(k, key):
+                seen.add((k, name))
+                todo.append((k, name))
+    return found
+
+
 def vectors(body):
     """VU0's instructions in a form the parser has: vset(register, value, mask), vload, vstore, vtake, vgive, vq."""
     for form, to in VECTOR_FORMS:
@@ -3778,7 +3893,9 @@ class Work:
         # (its generic idioms: the site audit names them): there it is done here.
         listed = Path(__file__).with_name('vp2_clean_vectors.txt')
         plain = set(listed.read_text(encoding='utf-8').splitlines()) if listed.exists() else set()
-        self.items = items = [(*i[:6], vectors(i[6]), i[7]) if f'{i[2]} {i[1]}' in plain else i for i in drafts(a.drafts)]
+        items = list(drafts(a.drafts))
+        handing = handing_vectors(items)
+        self.items = items = [(*i[:6], wide(vectors(i[6]) if f'{i[2]} {i[1]}' in plain and (i[1], i[2]) not in handing else i[6]), i[7]) for i in items]
         self.callers, self.bridges, self.port, self.replaced = None, None, set(), set()
         if a.images:
             port, replaced = self.port, self.replaced

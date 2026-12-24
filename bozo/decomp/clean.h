@@ -11,6 +11,7 @@
 #include "decomp/routine.h"
 
 #include "bozo/ops_fpu.h"
+#include "bozo/ops_mmi.h"
 #include "bozo/ops_vu0.h"
 
 #include <initializer_list>
@@ -106,6 +107,17 @@ inline f32 q128::z()const{return f32::raw(u32(half[1]));}
 inline f32 q128::w()const{return f32::raw(u32(half[1]>>32));}
 inline q128 splat(f32 a){const uint64_t two=uint64_t(a.bits)<<32|a.bits;return {{two,two}};}
 inline q128 fromRegister(i64 a){return {{u64(a),0}};}                     // a CPU register's low half: x and y
+inline i64 lowHalf(const q128 &q){return i64(q.half[0]);}
+
+// The CPU's own 128-bit instructions, by their names (bytes, half-words or words side by side).
+#define VP2S_WIDE(name) inline q128 name(const q128 &a,const q128 &b){return __builtin_bit_cast(q128,bozo::mmi::name(__builtin_bit_cast(bozo::mmi::V,a),__builtin_bit_cast(bozo::mmi::V,b)));}
+VP2S_WIDE(pcpyld) VP2S_WIDE(pcpyud) VP2S_WIDE(pextlw) VP2S_WIDE(pextuw) VP2S_WIDE(pextlb) VP2S_WIDE(pextub) VP2S_WIDE(ppacb)
+VP2S_WIDE(paddh) VP2S_WIDE(padduw) VP2S_WIDE(psubb) VP2S_WIDE(psubw) VP2S_WIDE(pminh) VP2S_WIDE(pmaxh) VP2S_WIDE(pcgth)
+VP2S_WIDE(pand) VP2S_WIDE(por) VP2S_WIDE(pxor) VP2S_WIDE(pnor)
+#undef VP2S_WIDE
+inline q128 pcpyh(const q128 &a){return __builtin_bit_cast(q128,bozo::mmi::pcpyh(__builtin_bit_cast(bozo::mmi::V,a)));}
+inline q128 psrlh(const q128 &a,int n){return __builtin_bit_cast(q128,bozo::mmi::psrlh(__builtin_bit_cast(bozo::mmi::V,a),n));}
+inline q128 psllh(const q128 &a,int n){return __builtin_bit_cast(q128,bozo::mmi::psllh(__builtin_bit_cast(bozo::mmi::V,a),n));}
 inline const q128 unitW{{0,0x3f80000000000000ull}};                       // (0, 0, 0, 1)
 template<u32 mask> inline q128 with(const q128 &old,const q128 &now){Vector v=lanes(old);bozo::vu0::move(v,lanes(now),mask);return packed(v);}
 inline q128 operator+(const q128 &a,const q128 &b){Vector d;bozo::vu0::add(g_call->ctx,d,lanes(a),lanes(b),XYZW);return packed(d);}

@@ -5,6 +5,7 @@
 #include "native_frame.h"
 #include <algorithm>
 #include <atomic>
+#include <bit>
 #include <cmath>
 #include <map>
 #include <optional>
@@ -127,6 +128,10 @@ constexpr SideSite kSideSites[]={
     {0x384cb0,0x3c044390,0x43c0},{0x384ce4,0x3c04c390,0xc3c0},
     {0x501a7c,0x3c03c39e,0xc3ce},{0x501a90,0x3c03439e,0x43ce},{0x501cb0,0x3c02c39e,0xc3ce},{0x501cc4,0x3c02439e,0x43ce}};
 }
+// Cutscene zooms (field manager +c8): the game's, and the one Widescreen shows the whole height with (379834).
+constexpr uint32_t kSceneZoom=0x3f4ccccd,kWideSceneZoom=0x3f888889;
+constexpr float kWideAnswerZoom=0.814815f;   // 379844..37984c: the zoom of the game's own 16:9 answer
+static uint32_t wideSceneCamera=0;           // the field camera while it holds kWideSceneZoom
 static void scenePlace(Runtime *rt,uint32_t at,float down){
     const auto x=guest<float>(rt,at),y=guest<float>(rt,at+4);if(widescreenRequested() && x && y)uiAnchors().scenePoint(*x,*y+down);}
 bool nativeWidescreenInstruction(R5900Context *c,Runtime *rt,uint32_t pc){
@@ -145,12 +150,22 @@ bool nativeWidescreenInstruction(R5900Context *c,Runtime *rt,uint32_t pc){
     if(pc==0x492620){const auto word=guest<uint32_t>(rt,pc);if(!word || *word!=0x3c0243a0)return false;
         scenePlace(rt,c->r[29].uw[0]+0x170,0);c->r[2].ud[0]=0x43a00000;return true;}
     // 379834 dsrl32 v1, v1, 31 (the answer's bit, shifted up by 379830): 0 takes the 4:3 zoom (+c8) at 379838.
+    // The depth of field takes the camera's zoom (+230, its focal length) as its lens: 20a0a0 lwc1 f6, 0x230(s2). A cutscene
+    // shown whole at kWideSceneZoom would get a longer lens than the game's own 16:9 (0.8148, 379844), so more blur and a
+    // thinner sharp range: Alicia's face blurred by the water in Solde (issue #29). The lens stays the game's.
+    if(pc==0x20a0a0){
+        const auto word=guest<uint32_t>(rt,pc);if(!word || *word!=0xc6460230)return false;
+        const uint32_t camera=c->r[18].uw[0];const auto focal=guest<float>(rt,camera+0x230);if(!focal)return false;
+        const float lens=widescreenRequested() && camera==wideSceneCamera?*focal*(kWideAnswerZoom/std::bit_cast<float>(kWideSceneZoom)):*focal;
+        std::memcpy(&c->fu[6],&lens,4);return true;}
     if(pc!=0x379834)return false;
     // Cutscenes (+c8 is 0.8, 37a690) are framed for 16:9: a 4:3 screen shows them between black bars at 0.8, 16:9 the whole
     // height at 0.8 with the 4/3 taller shape. With the 4:3 shape that height is 0.8 * 4/3 (updateCameraShapes).
-    constexpr uint32_t kSceneZoom=0x3f4ccccd,kWideSceneZoom=0x3f888889;
     if(auto *zoom=rt?rt->memory.hostPointer(c->r[19].uw[0]+0xc8,4):nullptr){uint32_t now;std::memcpy(&now,zoom,4);
-        if(const auto want=widescreenRequested()?kWideSceneZoom:kSceneZoom;(now==kSceneZoom || now==kWideSceneZoom) && now!=want)std::memcpy(zoom,&want,4);}
+        if(const auto want=widescreenRequested()?kWideSceneZoom:kSceneZoom;now==kSceneZoom || now==kWideSceneZoom){
+            if(now!=want)std::memcpy(zoom,&want,4);
+            wideSceneCamera=want==kWideSceneZoom?c->r[16].uw[0]:0;}
+        else wideSceneCamera=0;}
     // The site replaces the shift (the branch after it stays compiled).
     c->r[3].ud[0]=widescreenRequested()?0:c->r[3].ud[0]>>63;
     return true;

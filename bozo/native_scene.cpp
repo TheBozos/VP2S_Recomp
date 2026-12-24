@@ -253,6 +253,11 @@ void NativeScene::publishCamera(Runtime *rt,uint32_t object){
     std::memcpy(view->view.data(),source+0x2f0,64);std::memcpy(view->screen.data(),source+0x330,64);
     std::memcpy(view->guard.data(),source+0x370,64);std::memcpy(view->viewport.data(),source+0x260,16);
     std::memcpy(view->centre.data(),source+0x244,8);std::memcpy(view->fog.data(),source+0x5a8,8);
+    // The view's corner (+260) stands for the whole picture's size in the native draws. A 4:3 cutscene's view is only the
+    // rows between its black bars (an eighth of the height each, native_screen_rect.cpp): its picture is still the full
+    // frame, the projection unchanged and the bars drawn over it.
+    if(const auto target=word(rt,0x35de60);target){int16_t size[2];std::memcpy(size,record(rt,target+0x3c6c,4),4);
+        if(size[0]>0 && size[1]>0 && view->viewport[0]==2048.f-size[0]/2 && view->viewport[1]==2048.f-size[1]/2+size[1]/8)view->viewport[1]=2048.f-size[1]/2;}
     // Co-op: a guest's field camera follows their own ghost (drawing only: guest RAM keeps the host's camera). The view
     // is row-major (p' = M p): moving the camera by T subtracts row . T from each row's translation.
     if(float offset[3];word(rt,coop::kFieldCamera)==object && coop::viewOffset(rt,offset))

@@ -59,7 +59,13 @@ struct Host:bozo::ee::Host,bozo::port::Host,vp2s::ProceduralOwner,vp2s::SceneOwn
 };
 constexpr uint32_t object=0x180000,camera=0x190000;
 void cameraInput(Runtime &rt,Host &h){
-    put(rt,camera+0x220,uint32_t(0x153120));put(rt,camera+0x8e0,uint32_t(0x1a0000));put(rt,0x1a0000,uint32_t(0x153140));h.scene.selectCamera(&rt,camera);
+    put(rt,camera+0x220,uint32_t(0x153120));put(rt,camera+0x8e0,uint32_t(0x1a0000));put(rt,0x1a0000,uint32_t(0x153140));
+    // A 512x512 picture. The view between a 4:3 cutscene's black bars (rows 64..448) publishes the whole picture's corner; any other view its own.
+    put(rt,0x35de60,uint32_t(0x1a1000));put(rt,0x1a1000+0x3c6c,int16_t(512));put(rt,0x1a1000+0x3c6e,int16_t(512));
+    const auto corner=get<std::array<float,2>>(rt,camera+0x260);
+    for(const auto &[y,want]:{std::array{1856.f,1792.f},std::array{1840.f,1840.f},std::array{1792.f,1792.f}}){
+        put(rt,camera+0x260,std::array{1792.f,y});h.scene.selectCamera(&rt,camera);check(h.scene.camera(camera)->viewport[1]==want);}
+    put(rt,camera+0x260,corner);h.scene.selectCamera(&rt,camera);
 }
 void pointCases(){
     Host old,now;old.reference=true;bozo::ee::Dispatcher a(old),b(now);

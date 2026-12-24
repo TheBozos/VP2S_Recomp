@@ -15,9 +15,13 @@ import argparse
 import collections
 import concurrent.futures
 import hashlib
+import os
 import pickle
 import re
 import sys
+import threading
+import time
+import traceback
 from pathlib import Path
 
 sys.setrecursionlimit(20000)
@@ -42,6 +46,9 @@ def kernel_reads(number):
 
 
 ARGUMENTS = frozenset(INT_ARGS) | {f'f{n}' for n in range(12, 20)}
+# Registers a routine seems to read unset, on a way it cannot take. Heap free (118230): from 1182c0, reached when the byte at
+# [v1 + 8] + 5 is 0, on to 118308 only when that same byte, read again at 1182cc, is not.
+NOT_READ = {0x118230: {'t0'}}
 UNKNOWN = '?'       # among what a routine reads: something no one could tell
 TEMPS = frozenset(['at', 'v0', 'v1', 'a0', 'a1', 'a2', 'a3'] + [f't{i}' for i in range(10)] + [f'f{i}' for i in range(20)])
 EXITS = frozenset(('exit', x) for x in TEMPS)
@@ -50,6 +57,7 @@ GPR = {'at', 'v0', 'v1', *INT_ARGS, 't4', 't5', 't6', 't7', 't8', 't9', 'k0', 'k
 REGISTERS = ['zero', 'at', 'v0', 'v1', 'a0', 'a1', 'a2', 'a3', 't0', 't1', 't2', 't3', 't4', 't5', 't6', 't7',
              's0', 's1', 's2', 's3', 's4', 's5', 's6', 's7', 't8', 't9', 'k0', 'k1', 'gp', 'sp', 'fp', 'ra']
 M64 = (1 << 64) - 1
+FLOATS = frozenset(f'f{n}' for n in range(32))
 PER_FILE = 400
 
 
@@ -302,6 +310,7 @@ class Values:
         self.kinds = {}        # name -> 'f' or 'i' for arguments and joins
         self.wide = wide       # arguments kept at 64 bits
         self.joins = {}        # name -> [values]
+        self.registers = {}    # a join's name -> the register it was in
         self.loop_joins = {}   # name -> whether a word
         self.calls = {}        # a call's result -> its type
 
@@ -327,16 +336,21 @@ class Values:
             return self.kinds.get(x[1]) == 'f'
         return False
 
-    def is_quad(self, x):
+    # (Joins of joins: each is looked at once, or the ways through a long routine double at every `if`.)
+    def is_quad(self, x, seen=None):
         if x[0] == 'v' and x[1] in self.defs:
             x = self.defs[x[1]]
         elif x[0] == 'v' and self.joins.get(x[1]):
-            return self.is_quad(next(y for y in self.joins[x[1]] if y is not None))
+            seen = set() if seen is None else seen
+            if x[1] in seen:
+                return False
+            seen.add(x[1])
+            return any(y is not None and self.is_quad(y, seen) for y in self.joins[x[1]])
         return x[0] == 'kq' or x[:2] == ('load', 'q128')
 
-    def word(self, x):
+    def word(self, x, seen=None):
         """Whether the 64-bit value is a sign-extended 32-bit one."""
-        t = x[0]
+        t, seen = x[0], set() if seen is None else seen
         if t == 'k':
             return -(1 << 31) <= x[1] < (1 << 31)
         if t in WORD or t in BOOL:
@@ -346,22 +360,21 @@ class Values:
         if t in ('and', 'or', 'xor'):
             if t == 'and' and any(y[0] == 'k' and 0 <= y[1] < (1 << 31) for y in x[1:]):
                 return True
-            return self.word(x[1]) and self.word(x[2])
+            return self.word(x[1], seen) and self.word(x[2], seen)
         if t == 'sel':
-            return self.word(x[2]) and self.word(x[3])
+            return self.word(x[2], seen) and self.word(x[3], seen)
         if t == 'v':
             if x[1] in self.defs:
-                return self.word(self.defs[x[1]])
+                return self.word(self.defs[x[1]], seen)
             if x[1] in self.calls:
                 return self.calls[x[1]] == 'i32'
             if x[1] in self.loop_joins:
                 return self.loop_joins[x[1]]
             if x[1] in self.joins:
-                values = self.joins[x[1]]
-                self.joins[x[1]] = []        # (a join of itself)
-                r = all(self.word(y) for y in values)
-                self.joins[x[1]] = values
-                return r
+                if x[1] in seen:            # (seen, and a word so far: one that is not ends the search)
+                    return True
+                seen.add(x[1])
+                return all(y is not None and self.word(y, seen) for y in self.joins[x[1]])
             return x[1] not in self.wide and (x[1] in INT_ARGS or x[1] not in TEMPS)
         return False
 
@@ -704,6 +717,7 @@ class Routine:
     def __init__(self, head, body, tails=None, callees=None, methods=None):
         self.head, self.tails, self.inlined, self.callees = head, tails, {}, callees
         self.methods, self.shapes = methods, {}
+        self.soft = {}          # a callee's name -> which of its arguments nothing but a callee not known may read
         p = Parser('{' + body + '}')
         tree = p.block()
         self.blocks, self.labels = [], {}
@@ -828,12 +842,22 @@ class Routine:
         return out
 
 
+# A register in a state: a value; None, what the last call left there (the context holds it); MIXED, an integer on one path and
+# a float on another.
+MIXED = ('mixed',)
+
+
+def is_register(reg):
+    return reg in GPR or (reg[0] == 'f' and reg[1:].isdigit())
+
+
 class Clean:
     """One routine in single-assignment form."""
 
     def __init__(self, routine, wide=(), frame=0, asked=()):
         self.r, self.called, self.deep, self.calls, self.below = routine, set(), 0, False, None
         # `frame`: the bytes of a frame kept in memory (locals whose address is taken); sp on entry is its end.
+        self.after_plain = set()        # registers some call to a plain function may have changed
         self.frame, self.start = frame, {'sp': ('add', ('v', 'frame'), ('k', frame))} if frame else {}
         self.order = routine.order()
         self.changed = {h: set() for h in routine.loops}      # what a loop's blocks set, read again at its top
@@ -867,7 +891,9 @@ class Clean:
                         joins[reg][1][i] = out[reg]
                         continue
                     was = state[reg] if reg in state else self.entry_or_none(reg)
-                    if out[reg] != was and (reg in state and was is not None or reg in self.used) and (reg, h) not in self.gone:
+                    # (A register is carried round whether or not the routine itself reads it: a callee after the loop may, and
+                    # finds what an earlier turn left. Writer.prune drops the joins nothing reads.)
+                    if out[reg] != was and (is_register(reg) or reg in state and was is not None or reg in self.used) and (reg, h) not in self.gone:
                         self.changed[h].add(reg)
                         good = False
         if not good:
@@ -875,11 +901,11 @@ class Clean:
         for h in self.top:
             for name, got, reg in self.pending[h]:
                 known = [x for x in got if x is not None]
-                if len(known) < len(got):
-                    continue                # only an error if something reads it (Writer.prune)
-                if len({self.v.is_float(x) for x in known}) > 1 or len({self.v.is_quad(x) for x in known}) > 1:
-                    raise Unsupported('a loop value of two kinds')
-                if self.v.kinds[name] == 'i' and (h, reg) not in self.long and not all(self.v.word(x) for x in known):
+                if MIXED in known or len({self.v.is_float(x) for x in known} | ({self.v.kinds[name] == 'f'} if known else set())) > 1 \
+                        or len({self.v.is_quad(x) for x in known}) > 1:
+                    got[:] = [MIXED] * len(got)     # wrong only if something reads it (Writer.prune)
+                    continue
+                if self.v.kinds[name] == 'i' and (h, reg) not in self.long and not all(x is not None and self.v.word(x) for x in got):
                     self.long.add((h, reg))
                     good = False
         return good
@@ -900,7 +926,7 @@ class Clean:
         if reg not in state:
             state[reg] = self.entry(reg)
         x = state[reg]
-        if x is None:
+        if x is None or x == MIXED:
             raise Unsupported('reads a register only some paths set')
         return x
 
@@ -916,19 +942,24 @@ class Clean:
             self.joined[b.n] = []
             for reg in sorted(set().union(*states)):
                 got = [s[reg] if reg in s else (self.entry_or_none(reg)) for s in states]
-                if any(g is None for g in got):
-                    state[reg] = None         # set on some paths only, and never an argument
+                known = [g for g in got if g is not None]
+                if MIXED in known:
+                    state[reg] = MIXED
+                elif not known or len(known) < len(got) and not is_register(reg):
+                    state[reg] = None
                 elif all(g == got[0] for g in got):
                     state[reg] = got[0]
                 else:
                     # Every state holds the register's 64 bits, or a float: a join is of one kind.
-                    kinds = {self.v.is_float(g) for g in got}
-                    if len(kinds) > 1 or len({self.v.is_quad(g) for g in got}) > 1:
-                        state[reg] = None
+                    # A path that sets it to nothing stays None in it: Writer.prune looks at who reads it.
+                    kinds = {self.v.is_float(g) for g in known}
+                    if len(kinds) > 1 or len({self.v.is_quad(g) for g in known}) > 1:
+                        state[reg] = MIXED if is_register(reg) else None
                         continue
                     name = self.fresh('j')
                     self.v.kinds[name] = 'f' if kinds.pop() else 'i'
                     self.v.joins[name] = got
+                    self.v.registers[name] = reg
                     self.joined[b.n].append((name, got))
                     state[reg] = ('v', name)
         self.state, self.now = state, []
@@ -946,26 +977,31 @@ class Clean:
         state, rows = {}, []
         for reg in sorted(set().union(*fore) | self.changed[b.n]):
             got = [s[reg] if reg in s else self.entry_or_none(reg) for s in fore]
-            if any(g is None for g in got):
+            known = [g for g in got if g is not None]
+            if MIXED in known:
+                state[reg] = MIXED
+                continue
+            if len(known) < len(got) and not is_register(reg) or not known and reg not in self.changed[b.n]:
                 state[reg] = None
                 continue
             if all(g == got[0] for g in got) and reg not in self.changed[b.n]:
                 state[reg] = got[0]
                 continue
-            if len({(self.v.is_float(g), self.v.is_quad(g)) for g in got}) > 1:
-                state[reg] = None
+            if len({(self.v.is_float(g), self.v.is_quad(g)) for g in known}) > 1:
+                state[reg] = MIXED if is_register(reg) else None
                 continue
             name, it = self.fresh('j'), iter(got)
             row = [None if k else next(it) for k in back]
-            self.v.kinds[name] = 'f' if self.v.is_float(got[0]) else 'i'
+            self.v.kinds[name] = 'f' if (self.v.is_float(known[0]) if known else reg in FLOATS) else 'i'
             self.v.joins[name] = row
-            self.v.loop_joins[name] = (b.n, reg) not in self.long and all(self.v.word(g) for g in got)
+            self.v.registers[name] = reg
+            self.v.loop_joins[name] = (b.n, reg) not in self.long and len(known) == len(got) and all(self.v.word(g) for g in known)
             if not self.v.loop_joins[name]:
                 self.long.add((b.n, reg))
             rows.append((name, row, reg))
             state[reg] = ('v', name)
         for reg in self.changed[b.n]:
-            if state.get(reg, 0) is None:
+            if state.get(reg, 0) is None and not is_register(reg):
                 self.gone.add((reg, b.n))       # unknown there already, and stays so
         self.joined[b.n] = [(n, g) for n, g, _ in rows]
         if not hasattr(self, 'pending'):
@@ -1189,6 +1225,13 @@ class Clean:
                 return                      # there since the last call
         self.now.append(('store', kind, ('k', number(reg)), x))
 
+    def left_there(self, reg, now):
+        """What the last call left in a register, read at the end of these statements."""
+        name = self.fresh('d')
+        self.v.defs[name] = ('load', 'spareF' if reg in FLOATS else 'spareI', ('k', number(reg) + (LEFT if reg in self.after_plain else 0)))
+        now.append(('def', name))
+        return ('v', name)
+
     def call_through(self, at, back):
         """A method, its address read from an object's table."""
         x = self.v.look(at)
@@ -1210,7 +1253,7 @@ class Clean:
         self.calls = True
         if f.stacked and not self.frame:
             raise NeedsFrame('stack arguments passed')
-        args, given = [('i32', at)] if at else [], []
+        args, given, soft = [('i32', at)] if at else [], [], set()
         if f.sited:
             if not back:
                 raise Unsupported('a call with no site')
@@ -1221,10 +1264,14 @@ class Clean:
                 continue
             if f.perhaps and reg in f.perhaps and self.state.get(reg, 0) is None:
                 continue                    # not an argument here: some other callee's of the slot
+            if reg in f.soft or f.perhaps and reg in f.perhaps:
+                soft.add(len(args))
             given.append(reg)
-            x = self.read(self.state, reg)
+            x = self.left_there(reg, self.now) if reg in f.soft and self.state.get(reg, 0) is None else self.read(self.state, reg)
             if 'sp' in walk_names(self.v, x):
                 raise NeedsFrame('stack address passed')
+            if self.v.is_quad(x):
+                raise Unsupported('a 128-bit value handed over')
             if kind == 'f32':
                 x = x if self.v.is_float(x) else self.v.make('asf', x)
             elif self.v.is_float(x):
@@ -1249,10 +1296,14 @@ class Clean:
         if f.perhaps is not None:
             f = f._replace(name=f.name + ''.join('_' + (str(INT_ARGS.index(r)) if r in INT_ARGS else r) for r in given))
             self.r.shapes[f.name] = (f, tuple(given), target)
+        self.r.soft[f.name] = soft
         self.now.append(('call', name, f.name, tuple(args), other))
+        plain = f.name.startswith('fn_')     # what it leaves in the context is not what the original does
         for i in range(1, 32):
             if f.ints >> i & 1 and i < 26 and not 16 <= i < 24:
                 self.state[REGISTERS[i]] = None
+                if plain:
+                    self.after_plain.add(REGISTERS[i])
         for bit, regs in ((0, ('hi', 'lo')), (26, ('acc',)), (27, ('fc',))):
             if f.ints >> bit & 1:
                 for reg in regs:
@@ -1260,12 +1311,14 @@ class Clean:
         for i in range(20):
             if f.floats >> i & 1:
                 self.state[f'f{i}'] = None
+                if plain:
+                    self.after_plain.add(f'f{i}')
         self.state['ra'] = None
         if name:
             self.state[f.result] = ('v', name)
         if other:
             self.state['f0'] = ('v', other)
-        for reg in f.leaves:
+        for reg in sorted(f.leaves, key=lambda r: (r in FLOATS, number(r))):     # one order in every run
             n = self.fresh('d')
             self.v.defs[n] = ('load', 'spareF' if reg[0] == 'f' else 'spareI', ('k', number(reg)))
             self.now.append(('def', n))
@@ -1450,7 +1503,12 @@ def float_place(text):
     return False
 
 
+LEFT = 100      # added to a register's number: read as leftover(spare_..), clean.h
+
+
 def spare(kind, n):
+    if n >= LEFT:
+        return f'leftover({spare(kind, n - LEFT)})'
     return f'spare_f{n}' if kind == 'spareF' else f'spare_{NAMES[n]}'
 
 
@@ -1508,6 +1566,8 @@ class Writer:
                     raise Unsupported('a register put back')
                 continue
             values = [s.get(reg, ('v', reg)) for _, s in outs]
+            if MIXED in values:
+                raise Unsupported('leaves a register of two kinds')
             if any(x is None or self.untold(x, reg) for x in values):
                 # A path leaves what was there before: no value of this routine's, unless a caller is seen to read it (the
                 # others hand on what they find: nobody looks at it in the end).
@@ -1585,18 +1645,42 @@ class Writer:
                 for y in x[1:]:
                     if isinstance(y, tuple):
                         need(y)
+        perhaps = []
         for b in self.c.order:
-            for _, xs in self.roots(b):
-                for x in xs:
+            for s, xs in self.roots(b):
+                soft = self.c.r.soft.get(s[2], ()) if s[0] == 'call' else ()
+                for k, x in enumerate(xs):
+                    if k in soft:
+                        perhaps.append(x)
+                    else:
+                        need(x)
+        # First what the routine itself or a known callee reads, then what a callee not known may read. There, a path
+        # that sets the register to nothing hands on what the last call left in it, as the original does.
+        for firm in (True, False):
+            while todo:
+                n = todo.pop()
+                if n in self.v.defs:
+                    need(self.v.defs[n])
+                row = self.v.joins.get(n, ())
+                if MIXED in row:
+                    raise Unsupported('a loop value of two kinds')
+                if None in row:
+                    if firm:
+                        raise Unsupported('reads a register only some paths set')
+                    for b in self.c.order:
+                        if any(m == n for m, _ in self.c.joined.get(b.n, ())):
+                            row = [x or self.c.left_there(self.v.registers[n], self.c.stmts[p.n]) for x, p in zip(row, b.before)]
+                            self.c.joined[b.n] = [(m, row) if m == n else (m, g) for m, g in self.c.joined[b.n]]
+                    if None in row:
+                        raise Unsupported('a join not found')
+                    self.v.joins[n] = row
+                for x in row:
                     need(x)
-        while todo:
-            n = todo.pop()
-            if n in self.v.defs:
-                need(self.v.defs[n])
-            for x in self.v.joins.get(n, ()):
-                if x is None:
-                    raise Unsupported('reads a register only some paths set')
-                need(x)
+            if firm:
+                read = set(live)
+                for x in perhaps:
+                    need(x)
+        self.soft = {n for n in live - read if n in INT_ARGS or n[0] == 'f' and n[1:].isdigit()}
         self.live = live
         for n in live:
             if n not in self.v.defs and n not in self.v.joins and n not in self.v.calls:
@@ -3068,6 +3152,7 @@ class Bridges:
                 else:
                     todo.append((pc + 4 + ((w & 0xffff) - (w & 0x8000) * 2) * 4, done))
                 pc += 8
+        got -= NOT_READ.get(a, set())
         self.asked[module, a] = got
         return got
 
@@ -3301,7 +3386,7 @@ def clean_one(body, symbol, results=default_result, tails=None, callees=None, me
     return w.write(symbol), w
 
 
-Callee = collections.namedtuple('Callee', 'name params result returns ints floats frame stacked either perhaps odd leaves sited', defaults=(False, False, None, (), (), False))
+Callee = collections.namedtuple('Callee', 'name params result returns ints floats frame stacked either perhaps odd leaves sited soft', defaults=(False, False, None, (), (), False, frozenset()))
 
 
 def frame_of(w):
@@ -3319,7 +3404,8 @@ def callee(name, w, wanted=()):
         else:
             params.append((INT_ARGS[ints], kind if used else None))
             ints += 1
-    return Callee(name, params, w.result, w.returns, *w.wrote(), frame_of(w), odd=tuple(r for r in w.reads_spare if r in wanted), leaves=w.leaves)
+    return Callee(name, params, w.result, w.returns, *w.wrote(), frame_of(w), odd=tuple(r for r in w.reads_spare if r in wanted), leaves=w.leaves,
+                  soft=frozenset(w.soft))
 
 
 def registration(address, macro, rest, guard2, w, name):
@@ -3523,8 +3609,32 @@ def start_worker(a):
     work = Work(a)
 
 
+LIMIT = 60          # seconds one routine may take: the slowest needs a few
+busy = None         # (the routine being cleaned, since when)
+
+
+def watch(thread):
+    """A routine the converter never finishes ends the whole run, named, instead of holding it up for ever."""
+    while True:
+        time.sleep(2)
+        now = busy
+        if now and time.monotonic() - now[1] > LIMIT:
+            print(f'STUCK for {LIMIT} s on {now[0]}', file=sys.stderr)
+            traceback.print_stack(sys._current_frames()[thread], limit=-12, file=sys.stderr)
+            sys.stderr.flush()
+            os._exit(3)
+
+
 def run_chunk(chunk, done):
-    return [(n, work.attempt(work.items[n], done)) for n in chunk]
+    global busy
+    if not any(t.name == 'watch' for t in threading.enumerate()):
+        threading.Thread(target=watch, args=(threading.get_ident(),), name='watch', daemon=True).start()
+    out = []
+    for n in chunk:
+        busy = (f'{work.items[n][1]} {work.items[n][2]}', time.monotonic())
+        out.append((n, work.attempt(work.items[n], done)))
+    busy = None
+    return out
 
 
 def main():

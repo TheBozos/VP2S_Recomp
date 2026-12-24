@@ -159,6 +159,12 @@ struct SpareF {
     void operator=(const SpareF &o)const{*this=f32(o);}
     operator f32()const{return f32::raw(g_call->ctx->fu[n]);}
 };
+// What a plain function called before left in a register, handed on to a routine that may read it: nothing the original's
+// caller meant. While proving it is this mark, which the comparison knows (the draft's leftover is another).
+inline bool g_marking=false;
+inline constexpr i32 kLeftover=0x5e17ab1e;
+inline i64 leftover(const SpareI &r){return g_marking?i64(kLeftover):i64(r);}
+inline f32 leftover(const SpareF &r){return g_marking?f32::raw(u32(kLeftover)):f32(r);}
 inline constexpr SpareI spare_at{1},spare_v0{2},spare_v1{3},spare_a0{4},spare_a1{5},spare_a2{6},spare_a3{7};
 inline constexpr SpareI spare_t0{8},spare_t1{9},spare_t2{10},spare_t3{11},spare_t4{12},spare_t5{13},spare_t6{14},spare_t7{15},spare_t8{24},spare_t9{25};
 inline constexpr SpareF spare_f0{0},spare_f1{1},spare_f2{2},spare_f3{3},spare_f4{4},spare_f5{5},spare_f6{6},spare_f7{7},spare_f8{8},spare_f9{9};

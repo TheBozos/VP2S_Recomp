@@ -302,14 +302,38 @@ void outCall(uint8_t *ram,R5900Context *ctx,uint32_t target,uint32_t ints,uint32
     ctx->pc=ctx->r[31].uw[0];
 }
 bool memoryCall(uint32_t target){return target==0x132c88 || target==0x132e40 || target==0x137460;}
-// Nothing but memory: an access outside it ends that round.
+// Nothing but memory: an access outside it ends that round. For the routines that so end every time (they follow a pointer in
+// a pointer in a pointer), rounds where the outside is memory too: a word there is made up from its address, the same for both
+// forms, and what is written there is kept apart and compared.
+bool g_outside=false;
+uint32_t outsideWord(uint32_t address);
+constexpr uint32_t kDraftFrame=0x2000u;
+void fillFresh(uint8_t *ram,uint32_t from,uint32_t to);
+struct Outside {
+    std::map<uint32_t,uint32_t> written;   // by word
+    unsigned accesses=0;
+    uint32_t word(uint32_t at)const{const auto it=written.find(at);return it==written.end()?outsideWord(at):it->second;}
+    void read(uint32_t address,uint32_t size,void *to){
+        if(++accesses>20000)throw Nowhere{Why::runsOn};
+        for(uint32_t i=0;i<size;++i){const uint32_t a=address+i,w=word(a&~3u);static_cast<uint8_t *>(to)[i]=uint8_t(w>>(8*(a&3u)));}
+    }
+    void write(uint32_t address,uint32_t size,const void *from){
+        if(++accesses>20000)throw Nowhere{Why::runsOn};
+        for(uint32_t i=0;i<size;++i){const uint32_t a=address+i,shift=8*(a&3u);
+            written[a&~3u]=(word(a&~3u)&~(255u<<shift))|uint32_t(static_cast<const uint8_t *>(from)[i])<<shift;}
+    }
+    void clear(){written.clear();accesses=0;}
+};
 struct ProofServices : bozo::RuntimeServices {
     int depth=0;
+    Outside outside;
     uint32_t running=0;                    // the routine whose draft runs (its shared ends are its own)
     void unknownTarget(uint8_t *ram,R5900Context *ctx,Runtime *rt,uint32_t target)override{
         if(memoryCall(target)){   // copy, fill, cache flush: the engine's own
             const uint32_t to=ctx->r[4].uw[0],from=ctx->r[5].uw[0],n=ctx->r[6].uw[0];
-            if(target!=0x137460){
+            // (Outside, where a word is made up: a length or a place that is no memory's does nothing, in both forms.)
+            const bool nowhere=g_outside && (n>0x100000u || to<0x100000u || to>0x1e00000u || (target==0x132c88 && (from<0x100000u || from>0x1e00000u)));
+            if(target!=0x137460 && !nowhere){
                 if(n>0x100000u || to<0x100000u || to>0x1f00000u)throw Nowhere{Why::write};
                 if(target==0x132e40)std::memset(ram+to,int(from&255u),n);
                 else{if(from<0x100000u || from>0x1f00000u)throw Nowhere{Why::read};std::memmove(ram+to,ram+from,n);}
@@ -324,6 +348,7 @@ struct ProofServices : bozo::RuntimeServices {
         if(depth>400)throw Nowhere{Why::runsOn};   // tails that jump to each other: a loop
         Call call{ram,ctx,rt};call.resumedAt=target;
         const uint32_t outer=running;if(!jump)running=target;
+        fillFresh(ram,ctx->r[29].uw[0]-kDraftFrame,ctx->r[29].uw[0]);
         const std::string here=g_here;g_here=moduleOf(*r);
         ++depth;r->body(call);--depth;
         g_here=here;
@@ -347,13 +372,15 @@ struct ProofServices : bozo::RuntimeServices {
     void vu0CallMicroprogram(uint8_t *,R5900Context *,Runtime *,uint32_t)override{throw Nowhere{Why::other};}
     uint32_t vu0ControlRead(R5900Context *,Runtime *,uint32_t)override{throw Nowhere{Why::other};}
     void vu0ControlWrite(R5900Context *,Runtime *,uint32_t,uint32_t)override{throw Nowhere{Why::other};}
-    void ioRead(R5900Context *,Runtime *,uint32_t address,uint32_t,uint64_t *)override{
+    void ioRead(R5900Context *,Runtime *,uint32_t address,uint32_t size,uint64_t *value)override{
+        if(g_outside){value[0]=0;if(size>8)value[1]=0;outside.read(address,size,value);return;}
         g_badRead=address;g_badCalls=g_second?g_outAt:g_outs.size();
 #ifdef _WIN32
         if(g_trail)g_badDepth=CaptureStackBackTrace(1,12,g_badFrom,nullptr);
 #endif
         throw Nowhere{Why::read};}
-    void ioWrite(R5900Context *,Runtime *,uint32_t address,uint32_t,const uint64_t *)override{
+    void ioWrite(R5900Context *,Runtime *,uint32_t address,uint32_t size,const uint64_t *value)override{
+        if(g_outside){outside.write(address,size,value);return;}
         g_badRead=address;g_badCalls=g_second?g_outAt:g_outs.size();
 #ifdef _WIN32
         if(g_trail)g_badDepth=CaptureStackBackTrace(1,12,g_badFrom,nullptr);
@@ -378,8 +405,10 @@ bool nearTable(uint32_t p){
 uint32_t place(uint32_t v,uint32_t range){uint32_t p=0x100000u+(v%range&~15u);while(nearTable(p))p+=0x400u;return p;}
 // A word as the game's memory has them: mostly pointers to somewhere mapped, small numbers, floats, flags.
 uint32_t g_pointers=0;   // more of the words pointers, for the routines that follow several (the second pass)
+uint32_t g_small=0;      // more of them small numbers, for the routines that count up to one
 uint32_t word(Random &g){
     const uint64_t r=g();const uint32_t v=uint32_t(r>>32);uint32_t kind=uint32_t(r&15);
+    if((r>>8&15)<g_small)return v&3u;
     if((r>>4&15)<g_pointers)kind=0;
     if(kind<8){const uint32_t p=place(v,0x1e00000u);return g_at.count(p) || changes().count(p) || memoryCall(p)?p+4:p;}   // (no routine's: a method that ran for real)
     if(kind<11)return v&15u;
@@ -387,6 +416,23 @@ uint32_t word(Random &g){
     if(kind<13)return uint32_t(-int32_t(v&31u));
     if(kind<15){const float f=float(int32_t(v&0xffffu)-0x8000)/float(1u<<(v>>28));uint32_t b;std::memcpy(&b,&f,4);return b;}
     return v;
+}
+
+// The stack's made-up words from `from` to `to`, by their address (Frame; and under a draft's stack as it is entered, for its
+// frame of whatever size): a local that a stand-in callee left unset is then the same in both forms.
+constexpr uint32_t kStackTop=0x1f80000u,kStackSize=0x10000u;
+void fillFresh(uint8_t *ram,uint32_t from,uint32_t to){
+    static const std::vector<uint32_t> words=[]{Random g(20261224);std::vector<uint32_t> w(kStackSize/4);for(uint32_t &x:w)x=word(g);return w;}();
+    from=std::max(from,kStackTop-kStackSize);to=std::min(to,kStackTop);
+    if(from<to)std::memcpy(ram+from,reinterpret_cast<const uint8_t *>(words.data())+(from-(kStackTop-kStackSize)),to-from);
+}
+
+uint32_t outsideWord(uint32_t address){
+    static std::map<uint32_t,uint32_t> made;
+    static uint32_t of=0;if(const uint32_t how=g_pointers<<8|g_small;how!=of){of=how;made.clear();}
+    const auto it=made.find(address);if(it!=made.end())return it->second;
+    if(made.size()>200000)made.clear();
+    Random g(address*0x9e3779b97f4a7c15ull);return made[address]=word(g);
 }
 
 struct Side {
@@ -447,6 +493,24 @@ struct Pages {
         const uint32_t last=uint32_t(bozo::kFlatBytes-1)/uint32_t(kPage);
         for(uint32_t page=last-1;page<=last;++page)if(!(dirty[page]&4))f(page*uint32_t(kPage),std::min<uint32_t>(kPage,bozo::kFlatBytes-page*uint32_t(kPage)));
     }
+    // Both as they were at `keep`: each routine starts from the same memory, whatever was proven before it, so that its
+    // verdict is its own (and its callees').
+    std::vector<uint8_t> first,changed=std::vector<uint8_t>(kCount);
+    std::vector<uint32_t> since;
+    void keep(){level();first.assign(ram[0],ram[0]+bozo::kFlatBytes);for(const uint32_t p:since)changed[p]=0;since.clear();}
+    void restart(){
+        level();
+        if(!on){std::memcpy(ram[0],first.data(),bozo::kFlatBytes);std::memcpy(ram[1],first.data(),bozo::kFlatBytes);return;}
+        const std::vector<uint32_t> pages=since;
+        const auto back=[&](uint32_t at,uint32_t n){for(uint8_t *m:ram)if(std::memcmp(m+at,first.data()+at,n))std::memcpy(m+at,first.data()+at,n);};
+        for(const uint32_t page:pages){const uint32_t at=page*uint32_t(kPage);if(at<bozo::kFlatBytes)back(at,std::min<uint32_t>(kPage,bozo::kFlatBytes-at));}
+        back(0,uint32_t(kPage));back(uint32_t(bozo::kFlatBytes-2*kPage),uint32_t(2*kPage));   // (the ends, whose writes are not all noted)
+        level();
+        for(const uint32_t p:since)changed[p]=0;
+        since.clear();
+        static unsigned turns=0;
+        if(++turns%500==0 && std::memcmp(ram[0],first.data(),bozo::kFlatBytes)){std::fprintf(stderr,"[prove] the page notes missed a write (restart)\n");std::fflush(stderr);std::_Exit(5);}
+    }
     // Where the two first differ (bozo::kFlatBytes: nowhere).
     uint32_t differ()const{
         uint32_t first=bozo::kFlatBytes;
@@ -464,7 +528,7 @@ struct Pages {
             uint8_t *from=hostPage(m+kPage-1),*to=hostPage(m+bozo::kFlatBytes);
             for(const uint32_t page:list)for(uint8_t *h=hostPage(m+page*kPage);h<m+(page+1)*kPage;h+=kPage)if(h>=from && h<to)protect(h,PAGE_READONLY);
         }
-        for(const uint32_t page:list)dirty[page]=0;
+        for(const uint32_t page:list){dirty[page]=0;if(!(changed[page])){changed[page]=1;since.push_back(page);}}
         list.clear();
         // Now and then the whole of both, against a write that was not noted.
         static unsigned turns=0;
@@ -518,16 +582,17 @@ Verdict proveOne(const Routine &draft,const CleanRoutine &clean,Side &a,Side &b,
                 std::memcpy(a.ram()+p+k,&w,4);std::memcpy(b.ram()+p+k,&w,4);}
         }
         tellMemory(draft,"before",round,a,b);
-        a.ctx=c;b.ctx=c;a.services.depth=b.services.depth=0;a.services.running=b.services.running=draft.address;g_here=g_module;g_outs.clear();g_a0=c.r[4].ud[0];g_outAt=0;g_second=false;g_callDiffers.clear();g_cleanCalls.clear();
+        a.ctx=c;b.ctx=c;a.services.depth=b.services.depth=0;a.services.running=b.services.running=draft.address;g_here=g_module;a.services.outside.clear();b.services.outside.clear();g_outs.clear();g_a0=c.r[4].ud[0];g_outAt=0;g_second=false;g_callDiffers.clear();g_cleanCalls.clear();
         Why enda=Why::none,endb=Why::none;
         Call ca{a.ram(),&a.ctx,&a.rt};const Call cb{b.ram(),&b.ctx,&b.rt};
         ca.resumedAt=draft.address;
+        fillFresh(a.ram(),kProofStack-kDraftFrame,kProofStack);fillFresh(b.ram(),kProofStack-kDraftFrame,kProofStack);clean::g_freshFrames=true;
         try{draft.body(ca);}catch(const Nowhere &e){enda=e.why;}
         ++v.why[int(enda)];
         const bool on=enda==Why::runsOn || enda==Why::noDraft || enda==Why::other;   // nothing to compare with (and a loop that runs on would not end)
         g_second=true;g_here=g_module;b.services.depth=0;      // (a draft that ended early left them as they were there)
         if(!on)try{clean.run(cb);}catch(const Nowhere &e){endb=e.why;}
-        clean::g_call=nullptr;
+        clean::g_call=nullptr;clean::g_freshFrames=false;
         char text[160];
         // A made-up pointer into the draft's own stack: a return address written over, and the draft came back elsewhere
         // (the cleaned one has none there). It did not run to its end: no round to compare.
@@ -577,6 +642,13 @@ Verdict proveOne(const Routine &draft,const CleanRoutine &clean,Side &a,Side &b,
             v.ok=false;v.what=text;for(const Out &o:g_outs){std::snprintf(text,sizeof text," [call 0x%x f0 0x%x]",o.target,o.fafter[0]);v.what+=text;}return v;}
         if(a.ctx.fcr31!=b.ctx.fcr31){std::snprintf(text,sizeof text,"round %u: fcr31 0x%x 0x%x",round,a.ctx.fcr31,b.ctx.fcr31);
             v.ok=false;v.what=text;return v;}
+        if(a.services.outside.written!=b.services.outside.written){
+            const auto &x=a.services.outside.written,&y=b.services.outside.written;
+            uint32_t at=0;for(const auto &[k,w]:x)if(!at && b.services.outside.word(k)!=w)at=k;
+            for(const auto &[k,w]:y)if(!at && a.services.outside.word(k)!=w)at=k;
+            if(at){std::snprintf(text,sizeof text,"round %u: outside memory at 0x%x: draft 0x%08x clean 0x%08x (after %zu calls)",round,at,a.services.outside.word(at),b.services.outside.word(at),g_outs.size());
+                v.ok=false;v.what=text;v.what+=callLog();return v;}
+        }
         if(const uint32_t at=g_pages.differ();at<bozo::kFlatBytes){
             uint32_t x,y;std::memcpy(&x,a.ram()+(at&~3u),4);std::memcpy(&y,b.ram()+(at&~3u),4);
             std::snprintf(text,sizeof text,"round %u: memory at 0x%x: draft 0x%08x clean 0x%08x (after %zu calls)",round,at&~3u,x,y,g_outs.size());
@@ -587,6 +659,11 @@ Verdict proveOne(const Routine &draft,const CleanRoutine &clean,Side &a,Side &b,
     }
     return v;
 }
+}
+
+namespace clean {
+bool g_freshFrames=false;
+void freshFrame(u32 from,u32 to){fillFresh(g_call->ram,from,to);}
 }
 
 bool proveCall(uint8_t *ram,R5900Context *ctx,Runtime *rt,uint32_t target){
@@ -624,7 +701,7 @@ void prove(Routine *drafts){
     Random g(20261222);
     auto a=std::make_unique<Side>(),b=std::make_unique<Side>();
     for(uint32_t at=0;at<bozo::kFlatBytes;at+=4){const uint32_t w=word(g);std::memcpy(a->ram()+at,&w,4);}
-    g_pages.start(a->ram(),b->ram());
+    g_pages.start(a->ram(),b->ram());g_pages.keep();
     size_t failed=0,never=0;uint64_t ran=0,ended=0,unread=0;
     unsigned why[7]={};
     struct Left {const Routine *d;const CleanRoutine *c;Verdict v;};
@@ -651,7 +728,7 @@ void prove(Routine *drafts){
     for(auto [d,c]:work){
         now=d;++turn;
         g_module=g_here=moduleOf(*d);
-        g_pointers=0;
+        g_pointers=0;g_pages.restart();
         Verdict v=proveOne(*d,*c,*a,*b,rounds);
         if(v.ok && v.ran<rounds/4){g_pointers=14;const Verdict w=proveOne(*d,*c,*a,*b,rounds);
             v.ok=w.ok;v.what=w.what;v.ran+=w.ran;v.ended+=w.ended;v.unread+=w.unread;
@@ -668,13 +745,13 @@ void prove(Routine *drafts){
     // Those again over other memories: the words a routine starts from (the game's variables) are the same in every round.
     for(unsigned fill=1;fill<=60 && !left.empty();++fill){
         static constexpr uint32_t kMore[]={10,0,14,6};
-        g_pointers=kMore[fill%4];
+        g_pointers=kMore[fill%4];g_outside=fill&1;g_small=fill%8>=5?8:0;
         for(uint32_t at=0;at<bozo::kFlatBytes;at+=4){const uint32_t w=word(g);std::memcpy(a->ram()+at,&w,4);}
-        g_pages.level();
+        g_pages.keep();
         std::vector<Left> still;
         for(Left &l:left){
             now=l.d;++turn;
-            g_module=g_here=moduleOf(*l.d);
+            g_module=g_here=moduleOf(*l.d);g_pages.restart();
             const Verdict w=proveOne(*l.d,*l.c,*a,*b,12,fill);
             ran+=w.ran;
             for(int k=0;k<6;++k)l.v.why[k]+=w.why[k];
@@ -685,7 +762,7 @@ void prove(Routine *drafts){
         }
         left=std::move(still);
     }
-    now=nullptr;
+    now=nullptr;g_outside=false;g_small=0;
     never=left.size();
     for(const Left &l:left)std::fprintf(stderr,"[prove] never ran to its end: 0x%06x %s (read %u, write %u, runs on %u, no draft %u, other %u)\n",
         l.d->address,l.d->symbol,l.v.why[1],l.v.why[2],l.v.why[3],l.v.why[4],l.v.why[5]);

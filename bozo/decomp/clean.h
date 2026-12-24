@@ -138,9 +138,12 @@ inline bool operator!=(const PlaceF &a,const PlaceF &b){return a.get()!=b.get();
 
 // The game's stack under the routines running: a frame in its memory for the locals whose address is given away.
 inline u32 g_stack=0;
+// The proof: a new frame holds the same made-up words in both forms, not what each had spilled there before.
+extern bool g_freshFrames;
+void freshFrame(u32 from,u32 to);
 struct Frame {
     const u32 size;const i32 at;
-    explicit Frame(u32 n):size(n),at(i32(g_stack-=n)){}
+    explicit Frame(u32 n):size(n),at(i32(g_stack-=n)){if(g_freshFrames)[[unlikely]]freshFrame(u32(at),g_stack+n);}
     ~Frame(){g_stack+=size;}
     Frame(const Frame &)=delete;
 };

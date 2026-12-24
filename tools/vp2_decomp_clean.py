@@ -3098,6 +3098,10 @@ LIBRARY = {0x132c88: ('copyMemory', ('a0', 'a1', 'a2')), 0x132e40: ('fillMemory'
 
 # The movie library's entries, whose handlers (native_media_buffer.cpp) read s1, s3 and the stack of the routine that calls.
 CALLER_READ = {0x1ef6f8, 0x1f02a0, 0x1f4990}
+# Entries whose handlers were read: they look at their arguments and at the return address (a bridge gives it), or at the
+# stack's place as a key of their own (102650), at nothing else of the caller's. (Beside them, diagnostics.)
+CALLER_UNSEEN = {0x213fd0, 0x214100, 0x214210, 0x214300, 0x2143e0, 0x2144c0,      # sines and cosines (native_trig.cpp)
+                 0x2f0de0, 0x2ec320, 0x120860, 0x102650, 0x1131c0, 0x410df0}
 
 
 class Bridges:
@@ -3114,7 +3118,7 @@ class Bridges:
         for i in items:
             if 'call.native(' in i[6]:
                 self.sited.add(int(i[2], 16))
-                if 'sp = sx32(u32(sp) -' not in i[6][:i[6].index('call.native(')]:
+                if 'sp = sx32(u32(sp) -' not in i[6][:i[6].index('call.native(')] and int(i[2], 16) not in CALLER_UNSEEN:
                     self.early.add(int(i[2], 16))
         # Called past the port's own handlers (the heap, whose handlers call it), as the drafts do.
         self.past = {int(t, 16) for i in items for t in re.findall(r'call\.direct\(0x([0-9a-f]+)', i[6])}
@@ -3518,6 +3522,7 @@ class Work:
         listed = Path(__file__).with_name('vp2_clean_unproven.txt')
         self.unproven = set(listed.read_text(encoding='utf-8').splitlines()) if listed.exists() else set()
         self.at = collections.defaultdict(dict)       # address -> module -> its draft
+        self.besides, self.spans, self.outward = {}, {}, {}
         for i in items:
             self.at[int(i[2], 16)][i[1]] = i
 
@@ -3533,7 +3538,27 @@ class Work:
                 if m in images and all(images[m].get(target + 4 * k) == mine.get(target + 4 * k) for k in range(64)):
                     return i
             return None
-        return next(iter(there.values())) if len(there) == 1 else None
+        if len(there) == 1:
+            return next(iter(there.values()))
+        beside = [m for m in there if self.beside(module, m)]
+        return there[beside[0]] if len(beside) == 1 else None
+
+    def beside(self, module, other):
+        """Whether `module` runs with `other` in memory, by its own calls: each that goes to where `other` is reaches the start
+        of a routine there (three at least), and the two do not lie over each other."""
+        if (module, other) not in self.besides:
+            if not self.spans:
+                for a, there in self.at.items():
+                    for m in there:
+                        lo, hi = self.spans.get(m, (a, a))
+                        self.spans[m] = min(lo, a), max(hi, a)
+                for there in self.at.values():
+                    for m, i in there.items():
+                        self.outward.setdefault(m, set()).update(int(t, 16) for t in re.findall(r'call\.(?:guest|direct)\((0x[0-9a-f]+)', i[6]))
+            (lo, hi), (low, high) = self.spans.get(module, (0, 0)), self.spans[other]
+            into = [t for t in self.outward.get(module, ()) if low <= t <= high]
+            self.besides[module, other] = (hi < low or high < lo) and len(into) >= 3 and all(other in self.at.get(t, ()) for t in into)
+        return self.besides[module, other]
 
     def levels(self):
         """The drafts in an order that has callees first: lists of indices, each only calling into those before it. A call

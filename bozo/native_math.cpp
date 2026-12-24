@@ -7184,6 +7184,7 @@ void morphMesh(Runtime *rt,uint32_t element,unsigned vertices,uint8_t *positions
 // its own PC; the store computes the fixed formula. Recognised only from the
 // exact COP2 words of a straight block (no branch in between).
 void noteDot3(const Runtime *rt,const VuWords &v,uint32_t pc);
+const char *mathTrying="";   // the sub-handler offered the site last, or its idiom (nativeMathName)
 struct MacroIdiom{const char *name;std::array<int32_t,32> words;unsigned size;unsigned gap=12;};   // gap: plain EE words allowed between
 // >=0: exact word; -1-n: LQC2 into vf n; -100-n: SQC2 from vf n; -200: QMFC2 from vf24 to any GPR.
 constexpr MacroIdiom macroIdioms[]={
@@ -7492,6 +7493,7 @@ bool nativeMacroIdiom(R5900Context *c,Runtime *rt,uint32_t pc){
                 m.span.resize((addresses[idiom.size-1]+4-addresses[0])/4);std::memcpy(m.span.data(),p,m.span.size()*4);
                 matched[pc]=std::move(m);}
             }
+            mathTrying=idiom.name;
             if(!c)throw std::runtime_error("native macro idiom has no CPU record");
             auto &capture=macroCapture(rt);const auto first=addresses[0];
             const int32_t want=idiom.words[k];
@@ -9625,6 +9627,7 @@ bool nativeMathInstruction(uint8_t *,R5900Context *c,Runtime *rt,uint32_t pc);
 bool mathInline(R5900Context *c,Runtime *rt,uint32_t pc){mathInlineEntry=true;return nativeMathInstruction(nullptr,c,rt,pc);}
 // Sub-handlers whose declines depend on more than the site and its word (recorded calls, loaded state,
 // code words around the site) are not called directly: their sites go through the whole cascade.
+const char *nativeMathName(){return mathTrying;}
 NativeMathSite nativeMathClaimer(){
     if(mathClaimer==&nativeMarkerProjection || mathClaimer==&nativeBattleCameraProjection)return nullptr;
     return mathClaimer?mathClaimer:&mathInline;}
@@ -11233,7 +11236,7 @@ bool mathBlock72(R5900Context *c,Runtime *rt,uint32_t pc){
     }
     return false;
 }
-#define CLAIM(f) (!skipClaims && f(c,rt,pc) && (mathClaimer=&f,true))
+#define CLAIM(f) (!skipClaims && (mathTrying=#f,f(c,rt,pc)) && (mathClaimer=&f,true))
 namespace{std::map<const Runtime *,std::set<uint32_t>> &builtPalettes(){static std::map<const Runtime *,std::set<uint32_t>> built;return built;}}
 bool nativeBonePaletteBuilt(const Runtime *rt,uint32_t palette){const auto &b=builtPalettes();const auto it=b.find(rt);return it!=b.end() && it->second.contains(palette&0x1ffffff);}
 void nativeBonePaletteWritten(const Runtime *rt,uint32_t palette){builtPalettes()[rt].insert(palette&0x1ffffff);}
@@ -11853,7 +11856,7 @@ std::optional<bool> nativeChainPushInstruction(R5900Context *c,Runtime *rt,uint3
 bool nativeMathInstruction(uint8_t *,R5900Context *c,Runtime *rt,uint32_t pc){
     // mathInline's call: the named sub-handlers, which declined this site before, are skipped (this frame only).
     const bool skipClaims=std::exchange(mathInlineEntry,false);
-    mathClaimer=nullptr;
+    mathClaimer=nullptr;mathTrying="";
     if(CLAIM(nativeBattleTableScale))return true;
     if(CLAIM(nativeForceField))return true;
     if(CLAIM(nativeParticleMotion2))return true;

@@ -8,6 +8,7 @@
 1452e0 main::fn_1452e0
 145790 main::fn_145790
 1ffcb0 mod001::fn_1ffcb0
+256830 mod001::fn_256830
 2b62e0 mod001::fn_2b62e0
 2c01f0 mod001::fn_2c01f0
 2ecf00 mod001::fn_2ecf00

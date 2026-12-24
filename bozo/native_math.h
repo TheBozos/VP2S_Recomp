@@ -106,6 +106,7 @@ std::optional<NativeTintPalette> nativeTintPalette(Runtime *,uint32_t object,uin
 // an inline block of nativeMathInstruction did): the dispatcher's per-site fast path calls it directly.
 using NativeMathSite=bool(*)(R5900Context *,Runtime *,uint32_t);
 NativeMathSite nativeMathClaimer();
+const char *nativeMathName();   // the sub-handler that took or threw on the last site (the site audit)
 // Native math state that lives between guest instructions (save states).
 void serializeMathState(bozo::state::Archive &,const Runtime *);
 // Box pair separating-axis test mod001 1f82c0 (stubbed): served at its call from

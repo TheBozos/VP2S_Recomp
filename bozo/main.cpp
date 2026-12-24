@@ -1753,6 +1753,38 @@ bool dispatchNativeFast(uint8_t *ram,R5900Context *ctx,Runtime *rt,uint32_t pc){
     }
     return dispatchNativeInstruction(ram,ctx,rt,pc);   // a decline here ends the run there
 }
+// Diagnostic only (VP2S_VU_PLAIN=<file>): the native sites listed there (hex, one a line) are declined, so the
+// caller runs the original VU0 instruction itself; end memory against a run without it tells where a handler's
+// result is not the instruction's. With VP2S_VU_SHADOW=1 the handler runs too, and what it stores (or moves to a CPU
+// register) is compared with the instruction's: each site that differs is named (or the handler stores later).
+bool plainVectorInstruction(uint8_t *ram,R5900Context *ctx,Runtime *rt,uint32_t pc){
+    struct Differs {uint64_t times=0,of=0;uint32_t handler[4]={},plain[4]={},ra=0;};
+    struct Listed {std::vector<bool> on=std::vector<bool>(kFastPagesEnd>>2);std::set<uint32_t> met;std::map<uint32_t,Differs> stores;
+        Listed(){if(FILE *f=std::fopen(VP2S_ENV("VP2S_VU_PLAIN"),"r")){unsigned x;while(std::fscanf(f,"%x",&x)==1)if(x<kFastPagesEnd)on[x>>2]=true;std::fclose(f);}}
+        ~Listed(){size_t bad=0;for(const auto &[pc,d]:stores)if(d.times){++bad;std::fprintf(stderr,"[vp2s:vu-shadow] %x differs %llu of %llu: handler %08x %08x %08x %08x plain %08x %08x %08x %08x ra %x\n",pc,
+                (unsigned long long)d.times,(unsigned long long)d.of,d.handler[0],d.handler[1],d.handler[2],d.handler[3],d.plain[0],d.plain[1],d.plain[2],d.plain[3],d.ra);}
+            std::fprintf(stderr,"[vp2s:vu-plain] %zu sites met, %zu results compared, %zu sites differ\n",met.size(),stores.size(),bad);}};
+    static Listed listed;
+    if(pc<kFastPagesEnd && listed.on[pc>>2]){
+        listed.met.insert(pc);
+        static const bool shadow=VP2S_ENV("VP2S_VU_SHADOW")!=nullptr;
+        if(!shadow)return false;
+        uint32_t w;std::memcpy(&w,ram+pc,4);
+        const bool store=w>>26==0x3e,move=w>>21==0x241;
+        if(!store && !move){dispatchNativeFast(ram,ctx,rt,pc);return false;}
+        const unsigned n=store?(w>>16)&31:(w>>11)&31;const auto g=ctx->r[(w>>16)&31];
+        const uint32_t at=(ctx->r[(w>>21)&31].uw[0]+uint32_t(int32_t(int16_t(w&0xffff))))&~15u;
+        dispatchNativeFast(ram,ctx,rt,pc);
+        uint32_t handler[4]={};
+        if(store){if(const auto *from=rt->memory.hostPointer(at,16))std::memcpy(handler,from,16);}
+        else {std::memcpy(handler,&ctx->r[(w>>16)&31],16);ctx->r[(w>>16)&31]=g;}
+        auto &d=listed.stores[pc];++d.of;
+        if(n && std::memcmp(handler,ctx->vu0_vf[n].u,16)){
+            if(!d.times++){std::memcpy(d.handler,handler,16);std::memcpy(d.plain,ctx->vu0_vf[n].u,16);d.ra=ctx->r[31].uw[0];}
+        }
+        return false;}
+    return dispatchNativeFast(ram,ctx,rt,pc);
+}
 // Verify mode: each site whose claimant changed, once (stderr), for the shared-site list.
 void verifyMismatch(uint32_t pc,unsigned before,unsigned now){
     static std::set<uint32_t> seen;if(seen.insert(pc).second)std::fprintf(stderr,"[vp2s:site-verify] site %x claimed by step %u, then step %u\n",pc,before,now);}
@@ -1807,7 +1839,7 @@ void siteAudit(Runtime *rt,const std::string &spec){
                     try{if(nativeSteps[i](rt->memory.ram(),&blank,rt,*original))taken=true;}
                     catch(const std::exception &e){taken=true;why=e.what();}catch(...){taken=true;why="(other)";}}
             if(!taken){++moduleOpen;std::fprintf(out,"%s %x %08x\n",name.c_str(),pc,word);}
-            else if(takenOut)std::fprintf(takenOut,"%s %x %08x %zu %s\n",name.c_str(),pc,word,step,why.substr(0,120).c_str());}
+            else if(takenOut)std::fprintf(takenOut,"%s %x %08x %zu %s | %s\n",name.c_str(),pc,word,step,step==kMathStep?vp2s::nativeMathName():"-",why.substr(0,120).c_str());}
         total+=moduleTotal;open+=moduleOpen;
         if(moduleOpen)std::fprintf(stderr,"[vp2s:site-audit] %s: %zu of %zu sites not ported\n",name.c_str(),moduleOpen,moduleTotal);}
     std::fclose(out);if(takenOut)std::fclose(takenOut);std::fprintf(stderr,"[vp2s:site-audit] %zu of %zu sites not ported\n",open,total);
@@ -2178,7 +2210,7 @@ int main(int argc,char **argv) {
         // guard retired graphics; no compatibility fallback. The site diagnostics take the whole path every call.
         for(const uint32_t pc:vp2s::kRetiredSites)if(conditionalStepsFor(pc))   // a NOP now: no handler may act on it
             throw std::runtime_error(std::format("retired site {:x} is listed by a conditional handler",pc));
-        registry.nativeGraphics(VP2S_ENV("VP2S_BOZO_WATCH") || VP2S_ENV("VP2S_BOZO_SITE_COUNTS") || VP2S_ENV("VP2S_BOZO_SITE_VERIFY") ||
+        registry.nativeGraphics(VP2S_ENV("VP2S_VU_PLAIN")?&plainVectorInstruction:VP2S_ENV("VP2S_BOZO_WATCH") || VP2S_ENV("VP2S_BOZO_SITE_COUNTS") || VP2S_ENV("VP2S_BOZO_SITE_VERIFY") ||
                                 VP2S_ENV("VP2S_BOZO_NO_SITE_CACHE")?&watchedNativeInstruction:&dispatchNativeFast);
         std::string error;
         if(!bozo::port::undeclared(registry,vp2_main_external_table,vp2_main_external_count).empty())

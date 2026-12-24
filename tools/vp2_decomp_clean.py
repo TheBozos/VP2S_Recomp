@@ -291,9 +291,13 @@ class Parser:
 # sel c a b                         a choice
 # fadd fsub fmul fdiv fsqrt fmin fmax feq flt fle i2f f2i bits (float to its bits, sign-extended) flt32 (bits to float)
 
-FLOAT = {'fadd', 'fsub', 'fmul', 'fdiv', 'fsqrt', 'fmin', 'fmax', 'i2f', 'asf', 'fneg', 'fabs', 'kf', 'fma', 'fms', 'frsqrt'}
+FLOAT = {'vlane', 'vdiv', 'vsqrt', 'vrsqrt', 'fadd', 'fsub', 'fmul', 'fdiv', 'fsqrt', 'fmin', 'fmax', 'i2f', 'asf', 'fneg', 'fabs', 'kf', 'fma', 'fms', 'frsqrt'}
 WORD = {'add', 'sub', 'mul', 'shl', 'shr', 'sar', 'sx8', 'sx16', 'sx32', 'zx8', 'zx16', 'f2i', 'bits', 'div', 'mod', 'divu',
         'modu', 'neg'}
+# Vectors (VU0's registers, 128 bits): vlow n (a CPU register's low half), vsplat f, vadd vsub vmul vmax vmin a b,
+# vmadd vmsub sum a b, vopmula a b, vopmsub sum a b, vitof a bits, vwith mask old new (mask: the original's dest bits,
+# x = 8 .. w = 1), vone (0, 0, 0, 1), vnone (never set); vlane v n, vdiv a b, vsqrt a, vrsqrt a b are floats.
+VECTOR = {'vlow', 'vsplat', 'vadd', 'vsub', 'vmul', 'vmax', 'vmin', 'vmadd', 'vmsub', 'vopmula', 'vopmsub', 'vitof', 'vwith', 'vone', 'vnone'}
 BOOL = {'eq', 'ne', 'lt', 'le', 'ltu', 'leu', 'feq', 'flt', 'fle', 'not', 'land', 'lor'}
 NARROW = {'i8', 'u8', 'i16', 'u16', 'i32'}
 FBIN = {'bozo::fadd': 'fadd', 'bozo::fsub': 'fsub', 'bozo::fmul': 'fmul', 'bozo::fdiv': 'fdiv', 'bozo::frsqrt': 'frsqrt'}
@@ -346,7 +350,31 @@ class Values:
                 return False
             seen.add(x[1])
             return any(y is not None and self.is_quad(y, seen) for y in self.joins[x[1]])
-        return x[0] == 'kq' or x[:2] == ('load', 'q128')
+        return x[0] == 'kq' or x[0] in VECTOR or x[:2] == ('load', 'q128')
+
+    def lanes(self, x, seen=()):
+        """Which of a vector's four lanes hold what the original has there (dest bits); the rest is not known here."""
+        t = x[0]
+        if t == 'v':
+            if x[1] in seen:
+                return 15
+            if x[1] in self.defs:
+                return self.lanes(self.defs[x[1]], seen)
+            got = 15
+            for y in self.joins.get(x[1], ()):
+                got &= self.lanes(y, (*seen, x[1])) if y is not None and y != MIXED else 0
+            return got if x[1] in self.joins else 0
+        if t == 'vwith':
+            m = x[1][1]
+            return self.lanes(x[3], seen) & m | self.lanes(x[2], seen) & ~m
+        if t in ('vadd', 'vsub', 'vmul', 'vmax', 'vmin', 'vmadd', 'vmsub'):
+            got = 15
+            for y in x[1:]:
+                got &= self.lanes(y, seen)
+            return got
+        if t in ('vopmula', 'vopmsub'):
+            return 14 if all(self.lanes(y, seen) & 14 == 14 for y in x[1:]) else 0
+        return {'vlow': 12, 'vnone': 0, 'vitof': self.lanes(x[1], seen) if t == 'vitof' else 0}.get(t, 15)
 
     def word(self, x, seen=None):
         """Whether the 64-bit value is a sign-extended 32-bit one."""
@@ -441,7 +469,7 @@ class Values:
         if op in ('add', 'sub', 'mul', 'shl', 'shr', 'sar', 'sx32', 'neg'):
             a = [self.low(x) for x in a]
         d = [look(x) for x in a]
-        a = [y if y[0] in ('k', 'kf', 'kq') or (y[0] == 'v') else x for x, y in zip(a, d)]
+        a = [y if y[0] in ('k', 'kf', 'kq', 'vone', 'vnone') or (y[0] == 'v') else x for x, y in zip(a, d)]
         c = [y[1] if y[0] == 'k' else None for y in d]
         allk = all(n is not None for n in c)
         if op == 'add':
@@ -893,7 +921,7 @@ class Clean:
             self.v = Values(set(wide))
             self.used, self.count = {reg: True for reg in asked}, 0      # `asked`: what callers read after it
             self.out, self.stmts, self.cond, self.joined, self.soft_stores, self.laid = {}, {}, {}, {}, [], []
-            self.top = {}
+            self.top, self.wanted = {}, []
             self.frame_sizes, self.stored, self.loaded = {}, set(), set()
             for b in self.order:
                 self.run(b)
@@ -901,6 +929,8 @@ class Clean:
                 break
         else:
             raise Unsupported('a loop that does not settle')
+        if any(self.v.lanes(x) & m != m for x, m in self.wanted):
+            raise Unsupported('a vector lane not known here')
 
     def settled(self):
         """The loops' values joined with what their last blocks leave; False when a guess was wrong."""
@@ -1051,7 +1081,7 @@ class Clean:
 
     def define(self, x):
         """A value named when it is worth naming (the writer puts single uses back in place)."""
-        if x[0] in ('k', 'v', 'kf'):
+        if x[0] in ('k', 'v', 'kf', 'vone', 'vnone'):
             return x
         if x[0] == 'add' and x[1][0] == 'v' and x[2][0] == 'k':
             return x
@@ -1167,6 +1197,85 @@ class Clean:
             return {'ctx->hi': 'hi', 'ctx->lo': 'lo', 'ctx->facc': 'acc'}[e[1]]
         raise Unsupported('sets ' + str(e[1])[:24])
 
+    # VU0's registers: vf0 .. vf31, vf32 the accumulator, vq the divider's result.
+    def vector(self, n):
+        if n == 0:
+            return ('vone',)
+        reg = f'vf{n}'
+        if reg not in self.state:
+            self.used[reg] = True          # (a loop may set it further down: then it is looked at again)
+        x = self.state.get(reg)
+        return ('vnone',) if x is None or x == MIXED else x
+
+    def lane(self, x, k):
+        y = self.v.look(x)
+        while y[0] == 'vwith':
+            x = y[3] if y[1][1] & 8 >> k else y[2]
+            y = self.v.look(x)
+        if y[0] == 'vsplat':
+            return y[1]
+        if y == ('vone',):
+            return ('kf', 0x3f800000 if k == 3 else 0)
+        if y == ('kq',):
+            return ('kf', 0)
+        self.wanted.append((x, 8 >> k))
+        return ('vlane', x, ('k', k))
+
+    def vector_value(self, e, lets):
+        if e[0] != 'call':
+            raise Unsupported('a vector ' + str(e)[:20])
+        name, a = e[1], e[2]
+        if name == 'vr':
+            return self.vector(a[0][1])
+        if name == 'vbc':
+            return ('vsplat', self.lane(self.vector_value(a[0], lets), a[1][1]))
+        if name == 'vsplat':
+            return ('vsplat', self.vector_value(a[0], lets))
+        if name == 'vlane':
+            return self.lane(self.vector_value(a[0], lets), a[1][1])
+        if name == 'vqr':
+            if self.state.get('vq') is None:
+                raise Unsupported("reads VU0's quotient before setting it")
+            return self.state['vq']
+        if name == 'vmove':
+            return self.vector_value(a[0], lets)
+        if name == 'vitof':
+            return ('vitof', self.vector_value(a[0], lets), a[1])
+        if name in VECTOR or name in ('vdiv', 'vsqrt', 'vrsqrt'):
+            return (name, *(self.vector_value(x, lets) for x in a))
+        raise Unsupported(name)
+
+    def vector_statement(self, name, args, lets):
+        if name == 'vq':
+            self.state['vq'] = self.define(self.vector_value(args[0], lets))
+        elif name == 'vset':
+            n, m = args[0][1], args[2][1]
+            x = self.vector_value(args[1], lets)
+            if n and m:
+                self.state[f'vf{n}'] = self.define(x if m == 15 else ('vwith', ('k', m), self.vector(n), x))
+        elif name == 'vload':
+            a = self.address(args[1], lets)
+            if self.slot(a, 16):
+                raise NeedsFrame('a vector on the stack')
+            d = self.fresh('d')
+            self.v.defs[d] = ('load', 'q128', a)
+            self.now.append(('def', d))
+            if args[0][1]:
+                self.state[f'vf{args[0][1]}'] = ('v', d)
+        elif name == 'vstore':
+            a, x = self.address(args[0], lets), self.vector(args[1][1])
+            if self.slot(a, 16):
+                raise NeedsFrame('a vector on the stack')
+            self.wanted.append((x, 15))
+            self.now.append(('store', 'q128', a, x))
+        elif name == 'vtake':
+            x = ('kq',) if args[1] == ('id', 'zero') else self.read(self.state, args[1][1])
+            if args[0][1]:
+                self.state[f'vf{args[0][1]}'] = x if self.v.is_quad(x) else self.define(('vlow', x))
+        else:
+            return False
+        return True
+
     def port(self, pc, to, always):
         """A handler of the port: it is given the registers known here, and gives back what the instruction would set."""
         if self.frame is None:
@@ -1218,6 +1327,9 @@ class Clean:
             return
         if s[0] == 'set':
             to = self.target(s[1])
+            if s[2][0] == 'call' and s[2][1] == 'vgive':
+                self.state[to] = self.vector(s[2][2][0][1])
+                return
             if s[2][0] == 'call' and s[2][1] in ('bozo::mult', 'bozo::multu') and to != 'hi':
                 self.multiply(s[2], lets)
                 self.state[to] = self.state['lo']
@@ -1235,6 +1347,8 @@ class Clean:
         if e[0] != 'call':
             raise Unsupported('statement')
         name, args = e[1], e[2]
+        if name[0] == 'v' and self.vector_statement(name, args, lets):
+            return
         if name == 'callTo':
             if args[0][0] == 'n':
                 self.call_to(self.r.callees(args[0][1]), args[0][1], back=args[1][1] if len(args) > 1 else 0)
@@ -1355,10 +1469,13 @@ class Clean:
                 x = self.v.low(x)
             args.append((kind, x))
         for reg in f.odd:
-            x = self.read(self.state, reg)
+            if self.state.get(reg, 0) is None:      # (a register a callee gives back is one of its `leaves`, and known)
+                x = self.left_there(reg, self.now)      # some method below reads it: what the last call left
+            else:
+                x = self.read(self.state, reg)
             if 'sp' in walk_names(self.v, x):
                 raise NeedsFrame('stack address passed')
-            self.hand(reg, x)
+            self.hand(reg, x, True)
         # (A draft's f0 is read from the context: it too may be as it was.)
         part = {*f.part, 'f0'} if f.name.startswith('draft_') and (f.result == 'f0' or f.either) else f.part
         kept = []
@@ -1402,6 +1519,9 @@ class Clean:
                 if plain:
                     self.after_plain.add(f'f{i}')
         self.state['ra'] = None
+        for reg in self.state:
+            if reg[:2] in ('vf', 'vq'):         # not kept over a call
+                self.state[reg] = None
         if self.r.ported:
             self.state['pc'] = ('k', back) if back else None
         if name:
@@ -1447,6 +1567,8 @@ class Clean:
             if e[1] in GPR:
                 x = self.read(self.state, e[1])
                 if self.v.is_quad(x):
+                    if width == 32:
+                        return v.make('bits', self.lane(x, 0))
                     raise Unsupported('half of a 128-bit value')
                 return x
             if e[1] in lets:
@@ -1568,7 +1690,7 @@ def walk_names(values, x):
                 seen.add(x[1])
                 if x[1] in values.defs:
                     todo.append(values.defs[x[1]])
-        elif x[0] not in ('k', 'kf', 'kq'):
+        elif x[0] not in ('k', 'kf', 'kq', 'vone', 'vnone'):
             todo += [y for y in x[1:] if isinstance(y, tuple)]
     return seen
 
@@ -1576,7 +1698,7 @@ def walk_names(values, x):
 def walk_shallow(x):
     if x[0] == 'v':
         yield x[1]
-    elif x[0] not in ('k', 'kf', 'kq'):
+    elif x[0] not in ('k', 'kf', 'kq', 'vone', 'vnone'):
         for y in x[1:]:
             if isinstance(y, tuple):
                 yield from walk_shallow(y)
@@ -1697,7 +1819,7 @@ class Writer:
         ints = floats = 0
         for state in self.back():
             for reg, x in state.items():
-                if reg.startswith(('slot', 'let')) or reg == 'pc' or x == ('v', reg) or reg in self.leaves:
+                if reg.startswith(('slot', 'let', 'vf', 'vq')) or reg == 'pc' or x == ('v', reg) or reg in self.leaves:
                     continue
                 if reg in ('hi', 'lo'):
                     ints |= 1
@@ -1740,7 +1862,7 @@ class Writer:
                 if x[1] not in live:
                     live.add(x[1])
                     todo.append(x[1])
-            elif x[0] not in ('k', 'kf', 'kq'):
+            elif x[0] not in ('k', 'kf', 'kq', 'vone', 'vnone'):
                 for y in x[1:]:
                     if isinstance(y, tuple):
                         need(y)
@@ -1819,7 +1941,7 @@ class Writer:
             if x[0] == 'v':
                 uses[x[1]] += 1
                 home.setdefault(x[1], []).append(where)
-            elif x[0] not in ('k', 'kf', 'kq'):
+            elif x[0] not in ('k', 'kf', 'kq', 'vone', 'vnone'):
                 for y in x[1:]:
                     if isinstance(y, tuple):
                         count(y, where)
@@ -1882,7 +2004,7 @@ class Writer:
             return True
         if x[0] == 'v':
             return x[1] in self.inline and self.reads(self.v.defs[x[1]])
-        return x[0] not in ('k', 'kf', 'kq') and any(isinstance(y, tuple) and self.reads(y) for y in x[1:])
+        return x[0] not in ('k', 'kf', 'kq', 'vone', 'vnone') and any(isinstance(y, tuple) and self.reads(y) for y in x[1:])
 
     @staticmethod
     def next(b):
@@ -1967,6 +2089,32 @@ class Writer:
             return self.number(x[1])
         if t == 'kq':
             return 'q128{}', 16, 'q128'
+        if t == 'vone':
+            return 'unitW', 16, 'q128'
+        if t in ('vadd', 'vsub', 'vmul'):
+            op, p = {'vadd': ('+', 12), 'vsub': ('-', 12), 'vmul': ('*', 13)}[t]
+            return self.two(self.expr(x[1]), op, self.expr(x[2][1] if x[2][0] == 'vsplat' else x[2]), p, 'q128')
+        if t in ('vmadd', 'vmsub', 'vmax', 'vmin', 'vopmula', 'vopmsub'):
+            fn = {'vopmula': 'crossFirst', 'vopmsub': 'crossRest'}.get(t, t[1:])
+            last = x[-1][1] if x[-1][0] == 'vsplat' else x[-1]
+            return f'{fn}({", ".join([self.expr(y)[0] for y in x[1:-1]] + [self.expr(last)[0]])})', 16, 'q128'
+        if t == 'vsplat':
+            return f'splat({self.expr(x[1])[0]})', 16, 'q128'
+        if t == 'vlow':
+            return f'fromRegister({self.as_type(x[1], "i64")[0]})', 16, 'q128'
+        if t == 'vitof':
+            return f'fromFixed<{x[2][1]}>({self.expr(x[1])[0]})', 16, 'q128'
+        if t == 'vwith':
+            m = x[1][1]
+            if self.v.look(x[2]) == ('vnone',) or not self.v.lanes(x[2]) & ~m:
+                return self.expr(x[3])
+            return f'with<{"".join(c for k, c in enumerate("XYZW") if m & 8 >> k)}>({self.expr(x[2])[0]}, {self.expr(x[3])[0]})', 16, 'q128'
+        if t == 'vnone':
+            return 'q128{}', 16, 'q128'
+        if t == 'vlane':
+            return f'{self.wrap(self.expr(x[1]), 16)}.{"xyzw"[x[2][1]]}()', 16, 'f32'
+        if t in ('vdiv', 'vsqrt', 'vrsqrt'):
+            return f'{t}({", ".join(self.expr(y)[0] for y in x[1:])})', 16, 'f32'
         if t == 'kf':
             import struct
             f = struct.unpack('<f', struct.pack('<I', x[1]))[0]
@@ -2573,7 +2721,7 @@ def widen(clean):
         if x[0] == 'v':
             if x[1] in INT_ARGS and full:
                 wide.add(x[1])
-        elif x[0] not in ('k', 'kf', 'kq'):
+        elif x[0] not in ('k', 'kf', 'kq', 'vone', 'vnone'):
             deep = x[0] in ('shr64', 'sar64', 'add64', 'sub64', 'shl64')
             for y in x[1:]:
                 if isinstance(y, tuple):
@@ -3503,6 +3651,30 @@ CHECKPOINT = re.compile(r'if\(call\.checkpoint\([^;{}]*\)\)\{call\.left=true;ret
 CALL = re.compile(r'if\s*\(\s*call\.(?:guest|direct)\((0x[0-9a-f]+|u32\(\w+\))\s*,\s*(0x[0-9a-f]+)\s*(?:,\s*\d+\s*)?\)\s*\)\s*(?:return;|\{\s*return;\s*\})')
 
 
+VECTOR_FORMS = [(re.compile(a), b) for a, b in (
+    (r'if \(!call\.native\(0x[0-9a-f]+\)\) \{ (.*) \}', r'\1'),
+    (r'std::memcpy\(&ctx->vu0_vf\[(\d+)\], &ctx->r\[(\d+)\], 16\);', lambda m: f'vtake({m[1]}, {REGISTERS[int(m[2])]});'),
+    (r'std::memcpy\(&ctx->r\[(\d+)\], &ctx->vu0_vf\[(\d+)\], 16\);', lambda m: f'{REGISTERS[int(m[1])]} = vgive({m[2]});'),
+    (r'call\.loadQuad\((.*), &ctx->vu0_vf\[(\d+)\]\);', r'vload(\2, \1);'),
+    (r'call\.storeQuad\((.*), &ctx->vu0_vf\[(\d+)\]\);', r'vstore(\1, \2);'),
+    (r'ctx->vu0_vf\[(\d+)\]', r'vr(\1)'), (r'ctx->vu0_acc', r'vr(32)'),
+    (r'(vr\(\d+\))\.u\[(\d)\]', r'vlane(\1, \2)'),
+    (r'ctx->vu0_q_bits = bozo::vu0::(\w+)\(ctx, (.*)\);', r'vq(v\1(\2));'), (r'ctx->vu0_q_bits', 'vqr()'),
+    (r'bozo::vu0::opmula\(ctx, vr\((\d+)\), (.*)\);', r'vset(\1, vopmula(\2), 14);'),
+    (r'bozo::vu0::opmsub\(ctx, vr\((\d+)\), (.*)\);', r'vset(\1, vopmsub(\2), 14);'),
+    (r'bozo::vu0::itof\(vr\((\d+)\), (.*), (\d+), (\d+)\);', r'vset(\1, vitof(\2, \4), \3);'),
+    (r'bozo::vu0::(add|sub|mul|madd|msub|max|move)\((?:ctx, )?vr\((\d+)\), (.*), (\d+)\);', r'vset(\2, v\1(\3), \4);'),
+    (r'bozo::vu0::mini\(vr\((\d+)\), (.*), (\d+)\);', r'vset(\1, vmin(\2), \3);'),
+    (r'bozo::vu0::bc\(', 'vbc('), (r'bozo::vu0::broadcast\(', 'vsplat('))]
+
+
+def vectors(body):
+    """VU0's instructions in a form the parser has: vset(register, value, mask), vload, vstore, vtake, vgive, vq."""
+    for form, to in VECTOR_FORMS:
+        body = form.sub(to, body)
+    return body
+
+
 def tidy_body(body):
     return CALL.sub(r'callTo(\1, \2);', CHECKPOINT.sub('', body.replace('VP2S_LIFTED_NAMES;', '')))
 
@@ -3602,7 +3774,11 @@ class Work:
     """The drafts and what is known of them; attempt() cleans one, its callees' results given."""
 
     def __init__(self, a):
-        self.items = items = list(drafts(a.drafts))
+        # The routines whose vector maths the port answers with the instructions' own results, and keeps nothing of
+        # (its generic idioms: the site audit names them): there it is done here.
+        listed = Path(__file__).with_name('vp2_clean_vectors.txt')
+        plain = set(listed.read_text(encoding='utf-8').splitlines()) if listed.exists() else set()
+        self.items = items = [(*i[:6], vectors(i[6]), i[7]) if f'{i[2]} {i[1]}' in plain else i for i in drafts(a.drafts)]
         self.callers, self.bridges, self.port, self.replaced = None, None, set(), set()
         if a.images:
             port, replaced = self.port, self.replaced

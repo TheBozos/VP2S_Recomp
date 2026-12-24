@@ -11,6 +11,7 @@
 #include "decomp/routine.h"
 
 #include "bozo/ops_fpu.h"
+#include "bozo/ops_vu0.h"
 
 #include <initializer_list>
 #include <tuple>
@@ -58,7 +59,11 @@ namespace clean {
 
 using i8=int8_t;using u8=uint8_t;using i16=int16_t;using u16=uint16_t;
 using i32=int32_t;using u32=uint32_t;using i64=int64_t;using u64=uint64_t;
-struct q128 { uint64_t half[2]={0,0}; };
+struct f32;
+struct q128 {          // 128 bits; as a vector four floats x y z w
+    uint64_t half[2]={0,0};
+    f32 x()const;f32 y()const;f32 z()const;f32 w()const;
+};
 
 inline const Call *g_call=nullptr;   // the call being served: memory and the FPU's division flag go through it
 
@@ -89,6 +94,41 @@ inline f32 msub(f32 sum,f32 a,f32 b){return f32::raw(bozo::fmsub(g_call->ctx,sum
 inline f32 toFloat(i32 n){return f32::raw(bozo::ps2f::fromInt(uint32_t(n)));}
 inline i32 toInt(f32 a){return i32(bozo::ps2f::toInt(a.bits));}   // towards zero, clamped
 inline i32 bitsOf(f32 a){return i32(a.bits);}
+
+// VU0's vectors. Their sums round to nearest (the FPU's truncate); a float beside a vector stands for four of it.
+using Vector=Vu0Vector;
+enum Lanes : u32 {X=8,Y=4,Z=2,W=1,XY=12,XZ=10,XW=9,YZ=6,YW=5,ZW=3,XYZ=14,XYW=13,XZW=11,YZW=7,XYZW=15};
+inline Vector lanes(const q128 &q){return __builtin_bit_cast(Vector,q);}
+inline q128 packed(const Vector &v){return __builtin_bit_cast(q128,v);}
+inline f32 q128::x()const{return f32::raw(u32(half[0]));}
+inline f32 q128::y()const{return f32::raw(u32(half[0]>>32));}
+inline f32 q128::z()const{return f32::raw(u32(half[1]));}
+inline f32 q128::w()const{return f32::raw(u32(half[1]>>32));}
+inline q128 splat(f32 a){const uint64_t two=uint64_t(a.bits)<<32|a.bits;return {{two,two}};}
+inline q128 fromRegister(i64 a){return {{u64(a),0}};}                     // a CPU register's low half: x and y
+inline const q128 unitW{{0,0x3f80000000000000ull}};                       // (0, 0, 0, 1)
+template<u32 mask> inline q128 with(const q128 &old,const q128 &now){Vector v=lanes(old);bozo::vu0::move(v,lanes(now),mask);return packed(v);}
+inline q128 operator+(const q128 &a,const q128 &b){Vector d;bozo::vu0::add(g_call->ctx,d,lanes(a),lanes(b),XYZW);return packed(d);}
+inline q128 operator-(const q128 &a,const q128 &b){Vector d;bozo::vu0::sub(g_call->ctx,d,lanes(a),lanes(b),XYZW);return packed(d);}
+inline q128 operator*(const q128 &a,const q128 &b){Vector d;bozo::vu0::mul(g_call->ctx,d,lanes(a),lanes(b),XYZW);return packed(d);}
+inline q128 operator+(const q128 &a,f32 b){return a+splat(b);}
+inline q128 operator-(const q128 &a,f32 b){return a-splat(b);}
+inline q128 operator*(const q128 &a,f32 b){return a*splat(b);}
+inline q128 madd(const q128 &sum,const q128 &a,const q128 &b){Vector d;bozo::vu0::madd(g_call->ctx,d,lanes(sum),lanes(a),lanes(b),XYZW);return packed(d);}
+inline q128 msub(const q128 &sum,const q128 &a,const q128 &b){Vector d;bozo::vu0::msub(g_call->ctx,d,lanes(sum),lanes(a),lanes(b),XYZW);return packed(d);}
+inline q128 madd(const q128 &sum,const q128 &a,f32 b){return madd(sum,a,splat(b));}
+inline q128 msub(const q128 &sum,const q128 &a,f32 b){return msub(sum,a,splat(b));}
+inline q128 max(const q128 &a,const q128 &b){Vector d;bozo::vu0::max(d,lanes(a),lanes(b),XYZW);return packed(d);}
+inline q128 min(const q128 &a,const q128 &b){Vector d;bozo::vu0::mini(d,lanes(a),lanes(b),XYZW);return packed(d);}
+inline q128 max(const q128 &a,f32 b){return max(a,splat(b));}
+inline q128 min(const q128 &a,f32 b){return min(a,splat(b));}
+// a x b (x y z) in two steps: a.yzx * b.zxy, and what is left of it: first - a.yzx * b.zxy.
+inline q128 crossFirst(const q128 &a,const q128 &b){Vector d{};bozo::vu0::opmula(g_call->ctx,d,lanes(a),lanes(b));return packed(d);}
+inline q128 crossRest(const q128 &first,const q128 &a,const q128 &b){Vector d{};bozo::vu0::opmsub(g_call->ctx,d,lanes(first),lanes(a),lanes(b));return packed(d);}
+template<int bits> inline q128 fromFixed(const q128 &a){Vector d;bozo::vu0::itof(d,lanes(a),XYZW,bits);return packed(d);}
+inline f32 vdiv(f32 a,f32 b){return f32::raw(bozo::vu0::div(g_call->ctx,a.bits,b.bits));}
+inline f32 vsqrt(f32 a){return f32::raw(bozo::vu0::sqrt(g_call->ctx,a.bits));}
+inline f32 vrsqrt(f32 a,f32 b){return f32::raw(bozo::vu0::rsqrt(g_call->ctx,a.bits,b.bits));}      // a / sqrt(b)
 
 // Division by a value (by zero: -1 or 1, the EE's), and the high word of a product.
 inline i32 divide(i32 a,i32 b){uint64_t hi,lo;bozo::div(hi,lo,u32(a),u32(b));return i32(u32(lo));}

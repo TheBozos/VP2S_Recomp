@@ -2177,7 +2177,10 @@ int main(int argc,char **argv){try{
     }
     std::printf("%u packed unit-quaternion keys match the engine VU0 oracle\n",packedCases);
     unsigned leafCases=0,leafHits[2]{};
-    for(unsigned kind=0;kind<2;++kind)for(unsigned rounding:{_MM_ROUND_NEAREST})for(unsigned seed=0;seed<192;++seed){
+    // Words the PS2 computes with and a host float cannot (or the host path refuses): issue 29's hair strand, the largest
+    // finite number, exponent 255.
+    constexpr uint32_t farWords[]={0x79ed7446,0xfa1e6d4b,0xfa3e0165,0x7f7fffff,0xff7fffff,0x7fffffff,0xff800000,0x7f800001,0x5e8ac723};
+    for(unsigned kind=0;kind<2;++kind)for(unsigned rounding:{_MM_ROUND_NEAREST})for(unsigned seed=0;seed<320;++seed){
         auto &a=old.runtime();auto &b=native.runtime();std::memset(a.memory.flat(),0x2f+seed,bozo::kFlatBytes);
         const uint32_t stack=seed&1?0x70003200:0x1ffd700|(seed&2?0x20000000u:0u),object=0x1e4000,records=0x1e5000,query=0x1e6000;
         uint32_t state=seed*69069u+kind*31+rounding;const auto next=[&](int lo,int span){state=state*1664525u+1013904223u;return ((state>>8)&0x807fffffu)|uint32_t((lo+int((state>>4)%unsigned(span)))<<23);};
@@ -2189,6 +2192,10 @@ int main(int argc,char **argv){try{
         for(unsigned i=0;i<4;++i){put(records+4*i+(kind?0:0),i==3?0x3f800000u:next(122,6));put(records+0x10+4*i,i==3?(next(124,4)&0x7fffffff):(kind?next(122,6):next(124,3)&0x7fffffff));}
         for(unsigned i=0;i<8;++i)put(query+4*i,i==3||i==7?0x3f800000u:(i>=4?(kind?next(118,6):next(124,3)&0x7fffffff):next(122,6)));
         if(seed%16==5)for(unsigned i=0;i<3;++i){uint32_t v;std::memcpy(&v,a.memory.hostPointer(records+0x10+4*i,4),4);put(query+4*i,v);}
+        if(seed>=192){   // far query points, and every eighth seed a far record or matrix word
+            for(unsigned i=0;i<3;++i)if(seed>>i&1 || i==seed%3)put(query+4*i,farWords[(seed*7+i*5)%std::size(farWords)]);
+            if(seed%8==5)put(records+0x10+4*(seed%3),farWords[seed%std::size(farWords)]);
+            if(seed%8==6)put(object+0x150+4*(seed%15),farWords[seed%std::size(farWords)]);}
         std::memcpy(b.memory.flat(),a.memory.flat(),bozo::kFlatBytes);
         R5900Context x{};for(unsigned i=1;i<32;++i){x.r[i].ud[0]=0x4680000000000000ull+seed*32+i;x.r[i].ud[1]=~x.r[i].ud[0];x.f[i]=float(i)/8;}
         std::memset(x.vu0_vf,0x1d,sizeof(x.vu0_vf));std::memset(&x.vu0_acc,0xd1,sizeof(x.vu0_acc));x.vu0_status=0x0d0d;x.vu0_q_bits=0x3f000007;x.vi[0]=0x0d0d;
@@ -2232,7 +2239,7 @@ int main(int argc,char **argv){try{
     }
     std::printf("%u segment/box clips (%u miss, %u one point, %u two points) match the engine VU0 oracle\n",segmentCases,segmentPoints[0],segmentPoints[1],segmentPoints[2]);
     unsigned projectionBlockCases=0;
-    for(unsigned block=0;block<5;++block)for(unsigned rounding:{_MM_ROUND_NEAREST})for(unsigned seed=0;seed<96;++seed){
+    for(unsigned block=0;block<5;++block)for(unsigned rounding:{_MM_ROUND_NEAREST})for(unsigned seed=0;seed<160;++seed){
         auto &a=old.runtime();auto &b=native.runtime();std::memset(a.memory.flat(),0x19+seed,bozo::kFlatBytes);
         const uint32_t stack=seed&1?0x70003000:0x1ffd000|(seed&2?0x20000000u:0u),owner=0x1e8000;
         uint32_t state=seed*2891336453u+block*101+rounding;const auto next=[&](int lo,int span){state=state*1664525u+1013904223u;return ((state>>8)&0x807fffffu)|uint32_t((lo+int((state>>4)%unsigned(span)))<<23);};
@@ -2240,6 +2247,9 @@ int main(int argc,char **argv){try{
         for(uint32_t at:{stack+0x130u,stack+0xe0u,owner+0x90u})for(unsigned i=0;i<16;++i)put(at+4*i,next(118,12));
         for(uint32_t at:{stack+0x1b0u,stack+0x1a0u,stack+0x190u,stack+0x180u})for(unsigned i=0;i<4;++i)put(at+4*i,i==3?(next(124,6)&0x7fffffff):next(118,12));
         if(seed%16==2)for(unsigned i=0;i<4;++i)put(stack+0x1b0+4*i,0);
+        if(seed>=96){   // far points, W and matrix words
+            for(uint32_t at:{stack+0x1b0u,stack+0x1a0u,stack+0x190u,stack+0x180u})for(unsigned i=0;i<4;++i)if((seed+at/16+i)%3==0)put(at+4*i,farWords[(seed*5+i*3)%std::size(farWords)]);
+            for(uint32_t at:{stack+0x130u,stack+0xe0u,owner+0x90u})if(seed%4==1)put(at+4*(seed%16),farWords[(seed+at/16)%std::size(farWords)]);}
         std::memcpy(b.memory.flat(),a.memory.flat(),bozo::kFlatBytes);
         R5900Context x{};for(unsigned i=1;i<32;++i){x.r[i].ud[0]=0x6802000000000000ull+seed*32+i;x.r[i].ud[1]=~x.r[i].ud[0];x.f[i]=float(i)/8;}
         std::memset(x.vu0_vf,0x3a,sizeof(x.vu0_vf));std::memset(&x.vu0_acc,0xa3,sizeof(x.vu0_acc));x.vu0_status=0x0a0a;x.vu0_q_bits=0x3f00000b;x.vi[0]=0x0a0a;

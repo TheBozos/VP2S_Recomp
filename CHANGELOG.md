@@ -12,6 +12,11 @@ and versions follow [Semantic Versioning](https://semver.org/).
   screen refreshes in some frames there; the port waited one and cut the rest of their sound. Such a frame now lasts as
   long as on the console and keeps its sound. An area change takes up to 0.1 s longer for it.
 - Game Rate 120: less sound is lost when the PC cannot hold 120 updates a second.
+- With the "No other shadows" cheat on, the game stopped in the chapter 1 cave scene about the einherjar ("unqualified
+  native collision leaf input", #29).
+- Characters who stand off camera in a cutscene no longer fall through the floor. In the tavern where you meet Rufus, one
+  came back down from the ceiling (#29). Running cutscenes at 60 pictures a second had also cleared the game's own mark
+  that a cutscene is running; the mark now stays, and the cutscenes still run at 60.
 
 ## [0.1.12] - 2026-12-23
 

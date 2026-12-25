@@ -208,3 +208,7 @@
 16f780 state battle object (mod028 440890)
 1728b0 state battle object (mod028 497ae0)
 1728e0 state battle object (mod028 4acaf0)
+16fd00 state battle model object
+156020 engine model pack
+163e50 engine field model pack
+16f060 engine battle model pack

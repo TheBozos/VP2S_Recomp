@@ -141,6 +141,13 @@ type BattleUnitBase
   818 record *PartyRecord
   83c targetId
   1228 actionStep
+  122a stepCounter0
+  122b stepCounter1
+  bc actionNumber
+  884 actions[]
+  3bc effectSpeed
+  3e4 height
+  1214 actionTargetId
   1229 actionEntry
   120c actionEntries *ActionEntry
   1210 actionEntryCount
@@ -293,3 +300,37 @@ method 110160 SoundPlayer::isPlaying
 method 10fb30 SoundPlayer::forgetOwner
 method 1101b0 SoundPlayer::freeStreams
 method 110230 SoundPlayer::freeStreamsOf
+
+# A file of models: what it holds, one entry of 16 bytes a thing, and whose the file's memory is
+type ModelPack
+  14 file
+  18 entries
+  20 header
+  9c fileBorrowed
+type BattleModelObject
+  40 modelFile
+  48 modelPack *ModelPack
+# the pack an effect being made takes its models from
+global 5136e8 effectModelPack
+# What is to be deleted when nothing draws it any more: two rings of 1,024, memory to free and objects to destroy
+type DeletionQueue size 2014
+  0 memoryNext
+  4 memoryDone
+  8 memory[]
+  1008 objectNext
+  100c objectDone
+  1010 objects[]
+pointer 35dda8 deletionQueue DeletionQueue
+method 120540 DeletionQueue::destroyLater
+method 1205b0 DeletionQueue::freeLater
+method 120480 DeletionQueue::flush
+# The heap that operator new takes memory from, the program's and the field module's note of it
+global 1d5a00 currentHeap
+global 35ded0 fieldHeap
+function 100c90 setCurrentHeap
+# Random numbers: a Mersenne Twister, 624 words
+global 35e180 randomState
+global 3147a0 randomLeft
+global 35eb88 randomNext
+method 401950 BattleUnitBase::action
+function 3d7eb0 battleUnitById

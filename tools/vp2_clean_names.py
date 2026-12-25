@@ -24,7 +24,7 @@ def camel(text):
 class Type:
     def __init__(self, name, parent=None, size=0):
         self.name, self.parent, self.size, self.fields, self.rows, self.inside = name, parent, size, {}, set(), {}
-        self.slots = {}
+        self.slots, self.gives = {}, {}
 
     def field(self, at):
         t = self
@@ -129,18 +129,20 @@ class Names:
                 now.fields[int(m[1], 16)] = (m[2], m[4])
                 now.rows |= {int(m[1], 16)} if m[3] else set()
                 pointing.append((m[4], wrong))
-            elif m := re.fullmatch(rf'  +slot ([0-9a-f]+) ({WORD})', text):
+            elif m := re.fullmatch(rf'  +slot ([0-9a-f]+) ({WORD})(?: \*({WORD}))?', text):
                 if now is None or int(m[1], 16) in now.slots or m[2] in {*now.slots.values(), *(f[0] for f in now.fields.values())}:
                     wrong('no type, or a place or name given twice')
                 now.slots[int(m[1], 16)] = m[2]
+                now.gives[int(m[1], 16)] = m[3]
+                pointing.append((m[3], wrong))
             elif m := re.fullmatch(rf'  +([0-9a-f]+) ({WORD})\[(\d+)\]', text):
                 if now is None:
                     wrong('no type')
                 now.inside[int(m[1], 16)] = (m[2], Type('', size=4), int(m[3]))
-            elif m := re.fullmatch(rf'  +([0-9a-f]+) ({WORD})\[(\d+)\] ({WORD})', text):
+            elif m := re.fullmatch(rf'  +([0-9a-f]+) ({WORD})(?:\[(\d+)\])? ({WORD})', text):
                 if now is None or m[4] not in self.types or not self.types[m[4]].size:
                     wrong('records inside want a type with a size, given above')
-                now.inside[int(m[1], 16)] = (m[2], self.types[m[4]], int(m[3]))
+                now.inside[int(m[1], 16)] = (m[2], self.types[m[4]], int(m[3] or 1))
             elif m := re.fullmatch(rf'shape ({WORD}) ({WORD})((?: [0-9a-f]{{6}})+)', text):
                 # classes without a name of their own that share fields their parent's other classes do not have
                 parent = self.types.get(m[2])

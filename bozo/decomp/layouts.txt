@@ -7,7 +7,9 @@
 #     90 writers[]                 a row of values, one taken by an index
 #     110 sideBonuses[6]           so many words side by side
 #     slot 28 position            what the class table has at 28: a method of each class's own
+#     slot 24 model *PlacedObject  ... and what that gives back
 #     4e4 voices[60] SoundVoice    so many records of a type (given above) inside the object
+#     b0 flight AttackFlight       one record of a type
 #   method 1040f0 DiscReader::add      its first argument is the object
 #   function 137220 waitSemaphore
 #   pointer 1ca090 fieldCamera FieldCamera      a global that holds the object's address
@@ -165,8 +167,8 @@ type HitSphere size 10
   c used
   e parts
 type BattleUnitBase
-  834 packNumbers
-  slot 108 packItem
+  834 boneNumbers
+  slot 108 bone *RenderNode
   slot 144 dropGoneTargets
   2fc partCount
   348 traitsSeal
@@ -448,7 +450,8 @@ type ModelPack
   9c fileBorrowed
 type BattleModelObject
   slot 8 destroyBattleObject
-  slot 24 model
+  slot 10 removeBattleObject
+  slot 24 model *PlacedObject
   slot 28 position
   slot 2c scale
   slot 34 rotation
@@ -518,24 +521,50 @@ function 36a870 cancelBattleFile
 function 369530 addLoadJob
 function 369aa0 cancelLoadJob
 # What a unit's action or skill sends at a target: a model that hits
+type AttackFlight size 2f8
+  4 objectKind
+  8 objectSlot
+  c endRule
+  10 endAt
+  18 table
+  1c model *BattleModelObject
+  20 ownerId
+  24 targetId
+  28 ownerSide
+  30 place
+  168 curveTime
+  16c curveElapsed
+  170 travelled
+  294 time
+  298 timeLimit
+  29c fadeTime
+  2a0 fadeElapsed
+  2a8 opacity
+  2c8 actionSource
+  2cc actionId
+  2d0 powerScale
+  2dc ending
+  2dd moving
+  2e8 timeLimited
 type BattleAttack
-  b4 objectKind
-  b8 objectSlot
-  d0 ownerId
-  d4 targetId
-  d8 ownerSide
   a0 effectSpeed
-  378 actionSource
-  37c actionId
-  380 powerScale
+  b0 flight AttackFlight
   3b0 entries
   3b4 entriesPending
   3b8 entryCount
 method 49b960 BattleAttack::setEntries
 method 43dfe0 BattleModelObject::setPosition
 method 43de50 BattleModelObject::setRotation
+method 49fc70 AttackFlight::construct
+method 49c360 AttackFlight::follow
+method 49e070 AttackFlight::stop
+method 49e090 AttackFlight::stopAt
+method 49e5a0 AttackFlight::checkEnd
+method 49e760 AttackFlight::fade
 # A skill's or an item's performance, one class each (overlays)
 type BattleSkill
+  18 actionSource
+  slot 14 update
   1c actionId
   20 userId
   24 targetId
@@ -545,6 +574,9 @@ type BattleSkill
   35 ended
 # ... those that send an attack
 shape BattleSkillShot BattleSkill 196380 196450 196480 1965f0 196620 196650 196680 1966b0 196780 1967b0 1969f0 196a20 196a50 196c00 196cd0 196d00 196d30 196d60 196e30 196e90 196ec0 196f90 196fc0 197090 1970c0 197190 1971c0 1971f0 197220 197250 197280 1972b0 197380 197450 197600 197630 1977d0 197970 1979d0 197a00 197ad0 197b00 197bd0 197c00 197cd0 197d00 197d30 197d60 197d90 197dc0 197df0 197ec0 197f90 198140 198170 198310 1984b0 198510 198540 198610 198640 198710 198740 198810 198840 198870 1988a0 1988d0 198900 198930 198a00 198ad0 198c80 198cb0 198e50 198ff0 199050
+  49 begun
+  slot 20 begin
+  slot 24 finish
   38 attack *BattleAttack
   3c attackKind
   40 attackSlot
@@ -560,6 +592,10 @@ type GameObject
 type SceneObject
   61 matrixReady
   63 hasLists
+  68 sharedPicture
+  6a drawFlags
+  6c tag
+  8c sharedPicturesUsed
   slot 60 build
   slot 64 makeMatrix
   4 next
@@ -599,3 +635,27 @@ type PlacedObject
   slot 40 setScaleTo
   slot 44 setScale
   slot 48 setScaleAlso
+# The pictures of the scene that several objects show (one bit each): which are used, and whether that changed
+global 35db50 sharedPicturesUsed
+global 35db58 sharedPicturesChanged
+# The battle's ground: the height given where there is none, and the edges
+global 513310 groundLowest
+global 513314 groundMissing
+global 513318 groundMinX
+global 51331c groundMinZ
+global 513320 groundMaxX
+global 513324 groundMaxZ
+# How the picture memory is shared out
+type PictureMemory size 1c
+  0 next
+  4 blocks
+  8 pages
+  c blockCount
+  e pageCount
+  10 blockLimit
+  12 pageLimit
+  14 end
+pointer 35dd80 pictureMemory PictureMemory
+method 1139d0 PictureMemory::construct
+method 113730 PictureMemory::addBlocks
+method 113570 PictureMemory::addPages

@@ -324,6 +324,7 @@ class Values:
         self.registers = {}    # a join's name -> the register it was in
         self.loop_joins = {}   # name -> whether a word
         self.calls = {}        # a call's result -> its type
+        self.slot_got = {}                  # what a method gives back -> (its place in the class table, that table)
         self.sent, self.got = [], {}        # what each call by address passes; a call's result -> its call
 
     def look(self, x):
@@ -1462,7 +1463,11 @@ class Clean:
         if not self.r.methods:
             raise Unsupported('calls through a pointer')
         f = self.r.methods(slot)
+        before = set(self.v.calls)
         self.call_to(f, None, at, back=back)
+        if slot is not None and a[0] == 'add':
+            for name in set(self.v.calls) - before:
+                self.v.slot_got[name] = (slot, a[1])
 
     def call_to(self, f, target, at=None, back=None):
         """A call to a routine that is plain C++ already: its arguments from the registers it reads, its result; what it
@@ -2165,6 +2170,11 @@ class Writer:
                 module, target, passed = self.v.got[x[1]]
                 t = self.known.returned(module, target, self.v.low(passed.get('a1', ('k', 0))))
                 return (t, 0) if t else None
+            if x[1] in self.v.slot_got:
+                slot, table = self.v.slot_got[x[1]]
+                of = self.table_of(table)
+                there = of and self.known.types[of].slot(slot)
+                return (there[0].gives[slot], 0) if there and there[0].gives[slot] else None
             if x[1] in self.v.joins:
                 return self.one_of(x)
             return self.object_at(self.v.defs[x[1]], deep + 1) if x[1] in self.v.defs and deep < 40 else None
@@ -2197,6 +2207,14 @@ class Writer:
                     if at and self.known.types[at[0]].size == n[2][1]:
                         return at
         return None
+
+    def table_of(self, table):
+        """The type of the object whose class table this value is."""
+        table = self.v.low(table)
+        while table[0] == 'v' and table[1] in self.v.defs:
+            table = self.v.low(self.v.defs[table[1]])
+        at = table[0] == 'load' and table[1] in ('i32', 'u32') and self.object_at(table[2])
+        return at[0] if at and at[1] == 0 else None
 
     def one_of(self, x):
         """object_at of a value that comes from several ways: the same place in all of them, null pointers aside."""
@@ -2362,14 +2380,10 @@ class Writer:
     def find_name(self, base, offset):
         if not self.known or base[0] == 'k':
             return None
-        table = self.v.low(base)
-        while table[0] == 'v' and table[1] in self.v.defs:
-            table = self.v.low(self.v.defs[table[1]])
-        if table[0] == 'load' and table[1] in ('i32', 'u32'):       # an object's class table
-            of = self.object_at(table[2])
-            slot = of and of[1] == 0 and self.known.types[of[0]].slot(offset)
-            if slot:
-                return f'{slot[0].name}::{slot[1]}'
+        of = self.table_of(base)
+        slot = of and self.known.types[of].slot(offset)
+        if slot:
+            return f'{slot[0].name}::{slot[1]}'
         at = self.object_at(base)
         if at and at[1]:
             return None

@@ -55,6 +55,8 @@
 112860 v0 GameData
 112960 a0 GraphicsContext
 1131c0 a3 MusicJob
+1138d0 a0 PictureMemory
+1139d0 v0 PictureMemory
 113aa0 a0 GraphicsContext
 113b60 a0 GraphicsContext
 113c60 a0 GraphicsContext
@@ -1320,6 +1322,9 @@
 3d4fe0 a3 FieldManager
 3d50d0 a0 BattleManagerAtE4
 3d50d0 v0 BattleManagerAtE4
+3d52c0 a0 AttackFlight
+3d5300 a0 AttackFlight
+3d5300 v0 AttackFlight
 3d54c0 v0 GameObject
 3d55f0 a0 FieldManager
 3d5780 a0 BattleModel
@@ -1647,8 +1652,8 @@
 423ca0 a0 BattleUnitBase
 423d20 a0 BattleUnitBase
 423d60 a0 BattleUnitBase
-423e10 a0 BattleUnitEnemyBase
-423e50 a0 BattleUnitBase
+423e10 a0 BattleModelObject
+423e50 a0 BattleModelObject
 423fd0 a0 BattleUnitBase
 424000 a0 BattleAnimatedObject
 424070 a0 BattleUnitBase
@@ -2327,11 +2332,13 @@
 49bf60 v0 ContinueArrow
 49c000 a0 BattleAttack
 49c000 v0 BattleAttack
+49c070 a0 AttackFlight
 49c080 a0 EngineObjectRoot
 49c0b0 a0 Scissor15a420
 49c0b0 v0 Scissor15a420
 49c190 a0 SpriteFrame
 49c190 v0 SpriteFrame
+49c1d0 a0 AttackFlight
 49c220 a0 Text15a450
 49c3e0 a0 TwoSpriteIcon
 49c3e0 v0 TwoSpriteIcon
@@ -2391,8 +2398,10 @@
 49ed20 v0 FieldManager
 49ef00 a0 RowHighlight
 49ef00 v0 RowHighlight
+49ef10 a0 AttackFlight
 49ef70 a0 SpriteFrame
 49ef70 v0 SpriteFrame
+49efb0 a0 AttackFlight
 49eff0 a0 DialogueWindow
 49eff0 v0 DialogueWindow
 49f130 a0 RowHighlight
@@ -2410,6 +2419,8 @@
 49f4f0 v0 CampPageAttacks
 49f7f0 v0 FieldManager
 49f820 v0 FieldManager
+49f9c0 a0 AttackFlight
+49fc70 v0 AttackFlight
 4a00e0 a0 BattleModelObject
 4a00e0 v0 BattleModelObject
 4a0220 v0 FieldManager
@@ -3615,7 +3626,13 @@ mod028 49a1b0 a0 BattleUnitBody172b40
 mod028 49a1b0 v0 BattleUnitBody172b40
 mod028 49b2c0 a0 BattleModelObject
 mod028 49b580 v0 BattleModelObject
+mod028 49ca30 a0 AttackFlight
+mod028 49caf0 a0 AttackFlight
 mod028 49caf0 a2 BattleControl
+mod028 49ec80 a0 AttackFlight
+mod028 49f0d0 a0 AttackFlight
+mod028 49f1b0 a0 AttackFlight
+mod028 49f8f0 a0 AttackFlight
 mod028 4a1370 a0 BattlePictureEffect
 mod028 4a4cf0 v0 BattleModelObject
 mod028 4a8b80 a0 Model

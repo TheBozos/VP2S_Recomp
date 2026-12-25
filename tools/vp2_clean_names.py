@@ -79,6 +79,13 @@ class Names:
         self.tabled = {}        # a class's table that does not lie first in its object -> how far in it does
         self.layouts(root / 'bozo/decomp/layouts.txt', classes)
         self.inner(root / 'tools/vp2_clean_parts.txt', classes)
+        for t in self.types.values():       # (what points to the objects of a class, given by where its table is)
+            for at, (name, to) in t.fields.items():
+                if to and to[0].isdigit():
+                    of = classes[int(to, 16)]
+                    while of and not of.name:
+                        of = of.parent
+                    t.fields[at] = name, of and of.name
         self.made = self.makes(classes)
         self.tables(classes, image, makers)
         for key in [k for k in self.methods if (k[1] if isinstance(k, tuple) else k) in self.into]:
@@ -272,7 +279,7 @@ class Names:
                     if m[3] not in self.types or now.parent:
                         wrong('a type of its own, built on one given above')
                     now.parent = self.types[m[3]]
-            elif m := re.fullmatch(rf'  +([0-9a-f]+) ({WORD})(\[\])?(?: \*({WORD}))?', text):
+            elif m := re.fullmatch(rf'  +([0-9a-f]+) ({WORD})(\[\])?(?: \*({WORD}|[0-9a-f]{{6}}))?', text):
                 if now is None or int(m[1], 16) in now.fields or m[2] in {f[0] for f in now.fields.values()}:
                     wrong('no type, or a place or name given twice')
                 now.fields[int(m[1], 16)] = (m[2], m[4])
@@ -328,10 +335,11 @@ class Names:
             elif m := re.fullmatch(rf'key ({WORD}) ([0-9a-f]+) ([0-9a-f]+)', text):
                 pointing.append((m[1], wrong))
                 self.keys[int(m[2], 16), int(m[3], 16)] = m[1]
-            elif m := re.fullmatch(rf'given ({WORD}) (a[0-3]|t[0-3])((?: [0-9a-f]+)+)', text):
+            elif m := re.fullmatch(rf'given ({WORD}) (a[0-3]|t[0-3])((?: (?:mod\d+:)?[0-9a-f]+)+)', text):
                 pointing.append((m[1], wrong))
                 for a in m[3].split():
-                    self.itself[int(a, 16), m[2]] = m[1]
+                    module, _, a = a.rpartition(':')        # (one overlay's, where several have a routine there)
+                    self.itself[self.key(module, int(a, 16)) if module else int(a, 16), m[2]] = m[1]
             elif m := re.fullmatch(rf'function ([0-9a-f]+) ({WORD})', text):
                 self.functions[int(m[1], 16)] = m[2]
             elif m := re.fullmatch(rf'pointer ([0-9a-f]+) ({WORD}) ({WORD})', text):
@@ -349,7 +357,7 @@ class Names:
             else:
                 wrong('not a line of a layout')
         for to, wrong in pointing:
-            if to and to not in self.types:
+            if to and to not in self.types and not (to[0].isdigit() and int(to, 16) in classes):
                 wrong('no type of this name')
         if len(set(self.functions.values())) != len(self.functions):
             raise SystemExit(f'{path}: a function name given twice')

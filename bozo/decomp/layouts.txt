@@ -45,8 +45,28 @@ type DiscRequest size 2c
   28 used
   29 running
   2a kind
+# (the drive reads whole sectors for the one who listens; a stream goes round in a ring of memory, filled and emptied)
 type DiscDrive
   18 semaphore
+  28 pausedSemaphore
+  58 sector
+  5e streaming
+  60 driveState
+  68 stopAsked
+  69 working
+  6a paused
+  6c interrupted
+  80 bytesLeft
+  84 writePlace
+  88 streamHeld
+  8c readPlace
+  98 startOffset
+  a4 drive *DiscDrive
+  128 fileSemaphore
+  13c file
+  9183 busy
+  9194 ringSize
+  91a0 ring
   30 threadSemaphore
   9c listener
   a0 listenerOwner
@@ -59,6 +79,9 @@ method 103320 DiscReader::finishCurrent
 method 103710 DiscReader::find
 method 103870 DiscReader::poll
 method 1047d0 DiscReader::construct
+given DiscDrive a0 11bf40 11da40 11dc60 11de60 11df80 11e060 11e470 11e540 11e630 11e9a0
+method 11bf40 DiscDrive::readSectors
+method 11de60 DiscDrive::streamTaken
 method 11eb40 DiscDrive::setListener
 method 11e9a0 DiscDrive::open
 method 11e980 DiscDrive::read
@@ -219,6 +242,21 @@ type ActionChoice size 70
   28 waitTimes
   30 actionKinds
 type BattleUnitBase
+  250 fadeColour
+  280 newRotation
+  290 newPlace
+  340 lines[2]
+  34f counters
+  352 lineFlags
+  c7 statusShown
+  1003 unitFlags
+  1004 unitFlags2
+  1005 unitFlags3
+  1006 unitFlags4
+  1007 unitFlags5
+  1008 unitFlags6
+  100b unitFlags9
+  100c unitFlags10
   834 boneNumbers
   slot 108 bone *RenderNode
   slot 144 dropGoneTargets
@@ -373,6 +411,15 @@ type Item size 38
   31 percentages
   30 stackLimit
 type GraphicsContext
+  3c60 scaleX
+  3c64 scaleY
+  3c68 width
+  3c6a height
+  3c70 format
+  3c72 depthTest
+  3c74 depthFormat
+  3c7c firstPage
+  3c80 firstPageOffset
   3c6c screenWidth
   3c6e screenHeight
 type TextureManager
@@ -513,6 +560,8 @@ method 3cc9e0 BattlePictureEffect::endPictures
 method 3ccfd0 BattlePictureEffect::turn
 # The battle's camera: its eye from the target, two angles in degrees and a distance
 type BattleCamera
+  240 targetSpeedX
+  248 targetSpeedZ
   40 camera *RenderCamera
   16c yaw
   170 pitch
@@ -712,6 +761,12 @@ global 35e180 randomState
 global 3147a0 randomLeft
 global 35eb88 randomNext
 method 401950 BattleUnitBase::action
+# (a unit says one of its lines, picked at random: the last two are kept; what an action costs is taken from the points
+# all share; a unit goes out in one place and comes back in another, a step at a time in state 11)
+method 3d9fb0 BattleUnitBase::speak
+method 419f30 BattleUnitBase::payForAction
+method 3e0e00 BattleUnitBase::stepToNewPlace
+method 3e0c30 BattleUnitBase::comeBack
 method 3d7eb0 TheBattle::unitById
 returns 3d7eb0 BattleUnitBase
 returns 401950 BattleAction
@@ -817,6 +872,26 @@ shape BattleSkillShot BattleSkill 196380 196450 196480 1965f0 196620 196650 1966
   40 attackSlot
   44 attackSerial
   48 released
+# a hit after some time; many shots one after the other, or seven, each known by where its object lies; a step of its own
+shape BattleTimedSkill BattleSkillShot 196a50 1971f0 197d30 198870 196780 197220 197d60 1988a0 196650 197090 197bd0 198710 196cd0 197380 197ec0 198a00
+  4c timeToHit
+  50 hitDone
+  51 finishCalled
+shape BattleVolleySkill BattleSkillShot 196380 196ec0 197a00 198540 196620 197250 197d90 1988d0 196d00 1970c0 197c00 198740
+  108 shotCount
+  140 shotPlace
+  150 firingSide
+  154 timeToFinish
+  158 finishCalled
+shape BattleSevenShotSkill BattleSkillShot 196c00 197600 198140 198c80
+  b8 shotFired[]
+  d4 nextShot
+  d8 shotsFlying
+  dc shotsGone
+  e0 shotTime
+  f0 shotPlace
+shape BattleSingleShotSkill BattleSkillShot 1965f0 197450 197f90 198ad0
+  64 finishCalled
 # ... those that watch an attack to its end: which it is, so that another in its place is not taken for it
 shape BattleSkillOneAttack BattleSkill 173d50 173e20 173ef0 173fc0
   38 attackKind
@@ -2386,3 +2461,115 @@ method 22bc40 Effect::setColour
 method 22bc20 Effect::setColourSpread
 method 22bc00 Effect::setColourSpreadAsOne
 method 2302a0 ParticleEmitter::setRules
+# Bits read from a ring of bytes, 64 of them at hand: the movies' stream and its clock
+type BitReader
+  0 bits
+  8 bitsRead
+  14 next
+  18 held
+  1c ring
+  20 ringEnd
+method 1f2140 BitReader::readTime
+# The camp's own list of what can be chosen, with as many lines as the variant has, and the screens that are opened from
+# it, an overlay each: a screen makes its pages, then goes on by steps (a page is told by its own table, 98 after the first)
+type CampEntriesPage on ElementPage
+  12c camp
+  2080 entryCount
+  2088 variant
+  208c line
+  2090 change
+  2094 changeStep
+  2098 texts
+as CampEntriesPage 167730
+type CampScreen14
+  4 menu *CampMenu
+  7bc page0 *169cd8
+  7c0 page1 *16a4f8
+  7c4 page2 *169eb8
+  7c8 page3 *16a428
+  7d0 page5 *16a308
+  7d4 page6 *16a088
+  7d8 page7 *169d98
+given CampScreen14 a0 mod014:4a1dc0
+type CampPartyScreen
+  4 menu *CampMenu
+  8 cursor *MenuCursor
+  c entries *CampEntriesPage
+  18 page0 *16aac8
+  1c page1 *16aca8
+  20 page2 *16a9a8
+  24 page3 *16a768
+  28 page4 *16a8e8
+  2c page5 *16a828
+  30 page6 *16abb8
+  1c0 step
+given CampPartyScreen a0 mod015:49b040
+type CampScreen18
+  4 menu *CampMenu
+  8 page0 *16b1c8
+  c page1 *16b3a8
+  10 page2 *16b288
+  14 detail *16b488
+given CampScreen18 a0 mod018:49e970 mod018:49f3f0
+type CampScreen19
+  4 menu *CampMenu
+  8 cursor *MenuCursor
+  c entries *CampEntriesPage
+  1c page0 *16b948
+  20 page1 *16b6a8
+  24 page2 *16b828
+  28 page3 *16b768
+  2c detail *16b5d8
+given CampScreen19 a0 mod019:4956e0 mod019:496780
+type CampScreen20
+  4 menu *CampMenu
+  8 cursor *MenuCursor
+  c scrollBar
+  10 entries *CampEntriesPage
+  1c rowCount
+  24 pages[] *16bc18
+  34 list *ListPage
+  38 rows[] *16bdd8
+  4c detail *16bb58
+  58 line
+  60 step
+  64 firstRow
+  6c scroll
+  70 scrollStep
+given CampScreen20 a0 mod020:496210 mod020:49dfa0 mod020:49ddd0
+type CampScreen21
+  32c page0 *16c468
+  33c menu *CampMenu
+  340 cursor *MenuCursor
+  344 entries *CampEntriesPage
+  34c page1 *16c3a8
+  35c page2 *16c638
+  394 line
+  398 step
+given CampScreen21 a0 mod021:49a630
+type CampScreen22
+  4 menu *CampMenu
+  c page0 *16ca98
+  10 page1 *16c8b8
+  14 page2 *16c978
+  18 page3 *16c7e8
+given CampScreen22 a0 mod022:495770
+given DetailPage a0 47d970 47dc20 4807a0
+# The shop: its pages, all shown as strongly as the shop is, and what is being asked or done as a step
+type ShopScreen
+  167e8 page1 *16d1d8
+  167f0 page3 *16d378
+  167f4 page4 *ElementPage
+  167f8 page5 *ElementPage
+  167fc page6 *ElementPage
+  16804 detail *16cd18
+  16808 choices *16cc48
+  168b4 texts
+  168c0 lastAnswer
+  168c4 answer
+  168d4 leaveTime
+  168d8 opacity
+  168e4 step
+  168e5 dealing
+  168ea shopFlags
+given ShopScreen a0 mod023:495580 mod023:498320 mod023:498670 mod023:4986b0 mod023:499bf0 mod023:4a1040 mod023:4a1930 mod023:498a60

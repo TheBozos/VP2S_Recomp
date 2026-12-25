@@ -68,6 +68,10 @@
 1178f0 a0 GraphicsContext
 117b00 a0 GraphicsContext
 117b00 v0 GameData
+119870 a0 DiscDrive
+11da40 a0 DiscDrive
+11da40 v0 DiscDrive
+11dc60 a0 DiscDrive
 11dd70 a0 DiscDrive
 11e060 a0 DiscFiles
 11e3a0 a0 DiscFiles
@@ -77,6 +81,8 @@
 11e540 a0 DiscDrive
 11e700 a0 DiscDrive
 11eb40 a2 DiscReader
+11f2c0 a0 DiscDrive itself
+11f2c0 v0 DiscDrive
 11f570 a0 FrameObject
 11f640 a0 FrameObject
 11f650 a0 FrameObject
@@ -103,6 +109,7 @@
 1ea650 v0 EngineObjectRoot
 1ea6b0 v0 EngineObjectRoot
 1ea7b0 v0 EngineObjectRoot
+1f1f70 a0 BitReader
 1f5540 v0 EngineObjectRoot
 1f55e0 a0 EngineObjectRoot
 1f55e0 v0 EngineObjectRoot
@@ -878,6 +885,7 @@
 2ef7f0 a0 Scissor15a420
 2f0010 a0 Text15a2f0
 2f06c0 a0 Text15a450
+2f06c0 a1 MenuCursor
 2f09c0 a0 Text15a2f0
 2f0d60 a0 Text15a450
 2f0da0 a0 Text15a2f0
@@ -1932,7 +1940,6 @@
 3d9750 v0 FileGroup
 3d9b60 a0 FileGroup
 3d9c10 a0 BattleUnitBase
-3d9fb0 a0 BattleUnitBase itself
 3d9fb0 t1 TheBattle
 3da1e0 a0 BattleUnitBase itself
 3da3d0 a0 KeyTrack10 itself
@@ -2007,7 +2014,6 @@
 3e09d0 v0 ActionChoice
 3e0d60 a0 KeyTrack20
 3e0db0 v0 KeyTrack10
-3e0e00 a0 BattleUnitBase
 3e10b0 a0 KeyTrack10
 3e10c0 a0 BattleUnitBase
 3e1100 v0 KeyTrack10
@@ -2343,7 +2349,6 @@
 419920 v0 BattleAction
 4199c0 a0 BattleUnitBase
 4199c0 a1 BattleUnitBase
-419f30 a0 BattleUnitBase itself
 41a250 a0 BattleUnitCharacterBase
 41a670 a0 BattleUnitBase
 41b4b0 a0 FieldCharacterBase itself
@@ -2612,6 +2617,7 @@
 442dd0 v0 KeyTrack20
 442e30 v0 KeyTrack20
 442ea0 v0 KeyTrack20
+443140 a0 EventTextureUploader
 443370 a0 KeyTrack30 itself
 443370 v0 KeyTrack30
 4433e0 a0 KeyTrack30
@@ -2871,7 +2877,7 @@
 463500 v0 ElementPage_1675b0
 4635c0 v0 ElementPage_167670
 463740 a0 ElementPage itself
-463940 v0 ElementPage_167730
+463940 v0 ElementPage_1677c8
 463b00 a0 ElementPage
 464240 a0 ElementPage itself
 4649b0 a1 BattleUnitBase
@@ -2931,9 +2937,12 @@
 46af90 a0 Element
 46af90 v0 Element
 46b000 v0 BattlePictureEffect
+46b020 a0 MenuChoicePage
+46b060 a0 MenuChoicePage
 46b1a0 a0 BattlePictureEffect itself
 46b1a0 v0 BattlePictureEffect
 46b6d0 a0 ElementPage itself
+46b6d0 a3 EventTextureUploader
 46b840 a0 ElementPage
 46b840 v0 ElementPage
 46b9e0 v0 Element
@@ -2987,9 +2996,12 @@
 474e00 v0 FieldCharacterBase
 475070 v0 BattleUnitBase
 475ee0 a3 BattleManager
+477200 a0 CampMenu
+477410 a0 CampMenu
 477910 v0 BattlePictureEffect
 477a00 a0 BattlePictureEffect itself
 477a00 v0 BattlePictureEffect
+478580 a0 CampMenu
 478900 a0 CampMenu
 478940 a0 CampMenu
 478990 a0 CampMenu
@@ -3025,8 +3037,6 @@
 47c730 v0 FileGroup
 47c9e0 v0 BattleObjectRoot
 47ca80 v0 Model_171f50
-47cb10 a0 GameObject
-47cc20 a0 GameObject
 47cc20 a1 GameObject
 47cc40 a0 Model
 47cc40 v0 Model_171f50
@@ -3050,7 +3060,8 @@
 47e0a0 v0 BattleObjects
 47e0b0 a0 Model
 47e470 a0 ElementPage
-4809e0 a0 ElementPage
+4807a0 a0 DetailPage
+4809e0 a0 DetailPage
 480ad0 a0 DetailPage itself
 481050 v0 ElementPage
 4812e0 v0 ElementPage
@@ -3198,6 +3209,7 @@
 495fa0 a0 SpriteFrame
 495fa0 v0 SpriteFrame
 495fb0 a0 ElementPage_16a6d0 itself
+495fb0 a1 CampPartyScreen
 495ff0 a0 Text itself
 495ff0 v0 Text
 496060 a0 Scissor15a420 itself
@@ -3212,6 +3224,7 @@
 4961c0 v0 DialogueWindow
 496230 a0 Text15a2f0
 496230 v0 Text15a2f0
+496280 a0 CampScreen22
 4962f0 v0 CampPage_16a828
 496310 a0 CampPanel itself
 496310 v0 CampPanel
@@ -3242,12 +3255,15 @@
 496700 v0 DialogueWindow
 496720 a0 ElementPage
 496720 v0 ElementPage
+496780 a0 CampScreen19
 4967b0 a0 CampPage_16a828 itself
+4967b0 a1 CampPartyScreen
 4967e0 a0 Text15a450
 4967e0 v0 Text15a450
 496900 v0 ElementPage
 496a90 v0 ElementPage_16a850
 496b00 v0 CampPageStatus
+496b90 a0 ElementPage_16a850
 496c70 v0 ElementPage
 496e90 a0 CampDataPageObject
 496f90 v0 ElementPage_16b610
@@ -3255,6 +3271,7 @@
 4970d0 v0 Scissor15a420
 497170 a0 CampDataPageObject
 497180 a0 ListPage itself
+497180 a1 CampPartyScreen
 4971b0 a0 SpriteFrame itself
 4971b0 v0 SpriteFrame
 4971c0 a0 BattleUnitStats itself
@@ -3274,6 +3291,7 @@
 497420 a0 TitleImage
 497420 v0 TitleImage
 497530 v0 Element
+497580 a0 CampScreen20
 4975c0 a0 Text
 4975c0 v0 Text
 4975e0 a0 BattleUnitStats itself
@@ -3285,6 +3303,7 @@
 497710 a0 ElementPage_16aa30
 497770 v0 BattleAttack
 4979e0 a0 CampPage_16c8b8 itself
+4979e0 a1 CampScreen22
 497a60 a0 PageScene
 497a90 a0 ElementPage
 497a90 v0 ElementPage_16bf90
@@ -3306,6 +3325,7 @@
 497dc0 v0 Element
 497dd0 a0 BattleUnitStats itself
 497df0 a0 DetailPage itself
+497df0 a1 CampScreen22
 497e00 a0 PartyRecord itself
 497e70 a0 PartyRecord
 497eb0 a0 Element
@@ -3331,10 +3351,15 @@
 498480 v0 DialoguePage
 4984f0 a0 ElementPage_169c40
 498540 a0 BattleUnitStats itself
+498670 a0 ShopScreen itself
+4986b0 a0 ShopScreen
+498760 a0 ShopScreen
 498760 v0 StoryBlock
 4989a0 a0 CampDataPageObject
-498a80 a0 ElementPage itself
+498a60 a0 ShopScreen
+498a80 a0 ElementPage_16c310 itself
 498b00 a0 BattleUnitStats itself
+498b20 a0 ShopScreen
 498b50 a0 BattleUnitStats itself
 498be0 a0 BattleUnitStats itself
 498c40 a0 CampDataPageObject
@@ -3349,17 +3374,21 @@
 499200 a0 ElementPage_16b130
 499270 a0 ElementPage_16b130
 4992e0 a0 ElementPage_16b130 itself
+4992e0 a1 CampScreen18
 499300 a0 ElementPage_16c3d0
 499410 a0 ElementPage
 4994e0 a0 ElementPage
 499500 a0 CampListPage_16c978 itself
+499500 a1 CampScreen22
 499550 a0 ElementPage_16c3d0
 4995b0 a0 ElementPage itself
+499740 a0 ShopScreen
 499800 v0 CampListPage_16b288
 499830 v0 PageObject16c9e0
 4998f0 a0 ListPage itself
 499950 a0 BattleUnitStats itself
 499980 v0 ElementPage_16af70
+499a90 a0 ShopScreen
 499b00 a0 AnimatedSpriteFrame itself
 499b00 v0 AnimatedSpriteFrame
 499b50 v0 PageObject16c9e0
@@ -3374,6 +3403,7 @@
 499d80 v0 RowHighlight
 499df0 a0 DialogueWindow itself
 499df0 v0 DialogueWindow
+499e30 a0 CampScreen21
 499ed0 a0 AnimatedSpriteFrame
 499ed0 v0 AnimatedSpriteFrame
 499f30 a0 Text15a450
@@ -3384,6 +3414,7 @@
 49a340 a0 BattleUnitStats itself
 49a560 v0 ElementPage_169e20
 49a5c0 a0 BattleUnitStats itself
+49a630 a0 CampScreen21
 49a690 a0 BattleUnitStats itself
 49a6b0 v0 Sprite
 49a730 v0 Sprite
@@ -3392,15 +3423,20 @@
 49a960 a0 ElementPage_16aa30
 49aa10 a0 ElementPage_16aa30
 49aac0 a0 ElementPage_16aa30 itself
+49aac0 a1 CampPartyScreen
 49abb0 a0 ElementPage_169e20
 49adc0 a0 ElementPage_169e20 itself
+49adc0 a1 CampScreen14
+49b040 a0 CampPartyScreen
 49b120 a0 ElementPage itself
 49b250 v0 BattleObjectRoot
 49b3c0 a0 BattleModelObject
 49b620 v0 Sprite
 49b680 a0 CampListPage_16b288 itself
+49b680 a1 CampScreen18
 49b6b0 v0 Sprite
 49b760 a0 DetailPage itself
+49b760 a1 CampScreen14
 49b7c0 a0 BattleUnitStats itself
 49b840 v0 ElementPage_169ff0
 49b890 a0 BattleUnitStats itself
@@ -3416,6 +3452,7 @@
 49be50 a0 CampPanel itself
 49be50 v0 CampPanel
 49be80 a0 ElementPage_169ff0 itself
+49be80 a1 CampScreen14
 49bea0 a0 ElementPage_16b610
 49bec0 a0 AttacksPage
 49bf40 v0 BattleAttack
@@ -3429,6 +3466,7 @@
 49c020 a0 BattleUnitStats itself
 49c070 a0 AttackFlight
 49c080 a0 ElementPage_16b610 itself
+49c080 a1 CampScreen19
 49c0b0 a0 Scissor15a420 itself
 49c0b0 v0 Scissor15a420
 49c190 a0 SpriteFrame itself
@@ -3441,6 +3479,7 @@
 49c270 a0 BattleUnitStats itself
 49c2a0 a0 BattleUnitStats itself
 49c340 a0 DetailPage itself
+49c340 a1 CampScreen19
 49c3e0 a0 TwoSpriteIcon
 49c3e0 v0 TwoSpriteIcon
 49c3f0 v0 Element
@@ -3452,6 +3491,7 @@
 49c4d0 a0 Text15a450
 49c550 a0 TitleImage
 49c550 v0 TitleImage
+49c560 a0 ElementPage_16b6d0
 49c570 a0 Element itself
 49c570 v0 Element
 49c5d0 a0 BattleUnitStats itself
@@ -3480,6 +3520,7 @@
 49c960 v0 ElementPage
 49ca00 a0 BattleUnitStats itself
 49ca10 a0 ElementPage_16b6d0 itself
+49ca10 a1 CampScreen19
 49ca80 a0 Text
 49ca80 v0 Text
 49cac0 a0 Text15a450
@@ -3496,6 +3537,7 @@
 49cc20 v0 List
 49cc60 a0 ElementPage_16ca00
 49ccd0 a0 ElementPage_16ca00 itself
+49ccd0 a1 CampMenu
 49cd30 a0 ListPage itself
 49ce90 v0 Element
 49d000 a0 Element itself
@@ -3524,29 +3566,40 @@
 49d880 v0 ElementPage_16c3d0
 49d9f0 a0 PartyRecord itself
 49db60 a0 ListPage itself
+49db60 a1 CampScreen19
 49df40 v0 ElementPage_16b8b0
+49df70 a0 CampPartyScreen
+49df90 a0 CampPartyScreen
+49dfa0 a0 CampScreen20
+49dfb0 a0 CampPartyScreen
+49e100 a0 CampPartyScreen
 49e140 a0 AttacksPage
+49e170 a0 CampScreen20
 49e1b0 a0 AttackFlight
 49e1b0 a3 BattleUnitBase
 49e1f0 a0 Element itself
 49e1f0 v0 Element
 49e220 v0 CampPageParty
 49e260 a0 AttacksPage itself
+49e260 a1 CampScreen18
 49e510 v0 ElementPage_16ac10
 49e560 v0 CampPageItems
 49e5d0 a0 CampPageItems
 49e5d0 v0 CampPageItems
 49e6b0 a0 DetailPage itself
+49e6b0 a1 CampScreen18
+49e6d0 a0 ElementPage_16ac10
 49e6e0 v0 ElementPage
 49e770 v0 ElementPage_16bb80
 49e840 a0 ListPage itself
+49e970 a0 CampScreen18
 49e9d0 a0 ListPage itself
 49ea10 a0 ListPage itself
 49ea50 a0 ElementPage
 49ea50 v0 ElementPage
 49ec10 a0 TitleImage itself
 49ec10 v0 TitleImage
-49ec90 a0 ElementPage itself
+49ec90 a0 ElementPage_16c5a0 itself
 49ed20 v0 FieldManager
 49ed70 a0 ElementPage_170ec0
 49ed70 v0 ElementPage_170ec0
@@ -3619,6 +3672,7 @@
 4a08a0 a0 ListPage
 4a0a40 a0 BattleUnitStats itself
 4a0a60 a0 ListPage itself
+4a0a60 a1 CampScreen14
 4a0b20 a0 BattleUnitStats itself
 4a0bc0 a0 ListPage
 4a0cd0 v0 CampListPage_16a208
@@ -3632,14 +3686,18 @@
 4a10e0 v0 FieldManager
 4a1130 a0 TwoSpriteIcon itself
 4a1130 v0 TwoSpriteIcon
+4a1180 a0 ShopScreen
 4a1200 a0 ListPage
 4a1260 a0 ElementPage_16d9a0
 4a13f0 v0 CampListPage_16a308
 4a14a0 a0 BattlePictureEffect
 4a1540 a0 ListPage
 4a1820 a0 CampListPage_16a308 itself
+4a1820 a1 CampScreen14
 4a1880 a0 ListPage
+4a1930 a0 ShopScreen
 4a1bc0 a0 ListPage
+4a1dc0 a0 CampScreen14
 4a1ed0 a0 ListPage
 4a2130 a0 ElementPage itself
 4a2190 a0 ElementPage itself
@@ -3648,6 +3706,7 @@
 4a27b0 a0 List
 4a27b0 v0 List
 4a2800 a0 ListPage itself
+4a2800 a1 CampScreen20
 4a2820 a0 RowHighlight itself
 4a2820 v0 RowHighlight
 4a2890 a0 SpriteFrame itself
@@ -3695,12 +3754,13 @@
 4a2f70 a0 CampPageEquip
 4a2f90 a0 CampPageEquip
 4a3050 v0 PageObject
+4a3080 a0 CampScreen14 itself
 4a3100 a0 BattlePictureEffect itself
 4a3100 v0 BattlePictureEffect
 4a3120 a0 DetailPage itself
+4a3120 a1 CampScreen20
 4a31e0 a0 ElementPage
 4a3200 v0 ElementPage_16bd40
-4a32a0 a0 CampPageEquip
 4a3380 a0 ElementPage_16bd40
 4a35b0 a0 Element
 4a35b0 v0 Element
@@ -3721,17 +3781,19 @@
 4a3d70 a0 BattleUnitEnemyBase
 4a3de0 a0 ElementPage_16bd40
 4a3e70 a0 ElementPage_16bd40 itself
+4a3e70 a1 CampScreen20
 4a3ec0 v0 RowHighlight
 4a3f70 v0 ElementPage_167d20
 4a3fc0 a0 ElementPage itself
+4a3fc0 a1 EventTextureUploader
 4a4160 v0 ElementPage_16d9a0
 4a4330 v0 ElementPage
 4a43e0 a0 PlainChoicePage
-4a4400 a0 PlainChoicePage
+4a4400 a0 ElementPage
 4a4440 v0 ElementPage_165e30
 4a4460 a0 PlainChoicePage
 4a4470 a0 CampPageEquip
-4a44c0 a0 PlainChoicePage
+4a44c0 a0 ElementPage
 4a4670 a0 BattleAttack
 4a46d0 v0 ElementPage_170ec0
 4a47d0 v0 ElementPage
@@ -3754,10 +3816,12 @@
 4a5340 v0 Scissor15a420
 4a5380 a0 DialogueWindow
 4a5380 v0 DialogueWindow
+4a58b0 a0 ElementPage
 4a5930 a0 ElementPage itself
 4a5930 v0 ShopObject
 4a5a90 a0 ShopObject
 4a5a90 v0 ShopObject
+4a5ab0 a0 ElementPage
 4a5e80 a0 CampPageEquip
 4a6060 a0 ShopObject
 4a6060 a1 ElementPage itself
@@ -3770,6 +3834,7 @@
 4a66c0 a0 ElementPage itself
 4a6df0 a0 EquipmentPage
 4a6ea0 a0 EquipmentPage itself
+4a6ea0 a1 CampScreen14
 4a7000 a0 ElementPage itself
 4a7750 a0 ElementPage
 4a7790 v0 Sprite
@@ -4745,26 +4810,26 @@
 542f20 v0 BattleSkillShot
 542f80 v0 BattleAttack
 543030 v0 BattleAttack
-543040 a0 BattleSkillShot
-543040 v0 BattleSkillShot
-543060 a0 BattleSkillShot
-543060 v0 BattleSkillShot
+543040 a0 BattleTimedSkill
+543040 v0 BattleTimedSkill
+543060 a0 BattleTimedSkill
+543060 v0 BattleTimedSkill
 5431c0 a0 BattleSkillShot
 5431c0 v0 BattleSkillShot
 543250 a0 BattleSkillShot
 543250 v0 BattleSkillShot
 543400 v0 BattleAttack
-543460 a0 BattleSkillShot
-543460 v0 BattleSkillShot
-5434b0 v0 BattleSkillShot
+543460 a0 BattleSingleShotSkill
+543460 v0 BattleSingleShotSkill
+5434b0 v0 BattleSingleShotSkill
 5436f0 v0 BattleAttack
-543a30 a0 BattleSkillShot
+543a30 a0 BattleSevenShotSkill
 543c10 v0 BattleSkillShot
 543c70 a0 BattleSkillShot
 543c70 v0 BattleSkillShot
-5440f0 v0 BattleSkillShot
-544180 a0 BattleSkillShot
-544180 v0 BattleSkillShot
+5440f0 v0 BattleSevenShotSkill
+544180 a0 BattleSevenShotSkill
+544180 v0 BattleSevenShotSkill
 5445a0 v0 BattleAttack
 544600 v0 BattleAttack
 544640 v0 BattleAttack
@@ -4772,26 +4837,26 @@
 5448a0 v0 BattleSkillShot
 544900 v0 BattleAttack
 5449b0 v0 BattleAttack
-5449c0 a0 BattleSkillShot
-5449c0 v0 BattleSkillShot
-5449e0 a0 BattleSkillShot
-5449e0 v0 BattleSkillShot
+5449c0 a0 BattleTimedSkill
+5449c0 v0 BattleTimedSkill
+5449e0 a0 BattleTimedSkill
+5449e0 v0 BattleTimedSkill
 544b40 a0 BattleSkillShot
 544b40 v0 BattleSkillShot
 544bd0 a0 BattleSkillShot
 544bd0 v0 BattleSkillShot
 544d80 v0 BattleAttack
-544de0 a0 BattleSkillShot
-544de0 v0 BattleSkillShot
-544e30 v0 BattleSkillShot
+544de0 a0 BattleSingleShotSkill
+544de0 v0 BattleSingleShotSkill
+544e30 v0 BattleSingleShotSkill
 545070 v0 BattleAttack
-5453b0 a0 BattleSkillShot
+5453b0 a0 BattleSevenShotSkill
 545590 v0 BattleSkillShot
 5455f0 a0 BattleSkillShot
 5455f0 v0 BattleSkillShot
-545a70 v0 BattleSkillShot
-545b00 a0 BattleSkillShot
-545b00 v0 BattleSkillShot
+545a70 v0 BattleSevenShotSkill
+545b00 a0 BattleSevenShotSkill
+545b00 v0 BattleSevenShotSkill
 545f20 v0 BattleAttack
 545f80 v0 BattleAttack
 545fc0 v0 BattleAttack
@@ -4799,26 +4864,26 @@
 546220 v0 BattleSkillShot
 546280 v0 BattleAttack
 546330 v0 BattleAttack
-546340 a0 BattleSkillShot
-546340 v0 BattleSkillShot
-546360 a0 BattleSkillShot
-546360 v0 BattleSkillShot
+546340 a0 BattleTimedSkill
+546340 v0 BattleTimedSkill
+546360 a0 BattleTimedSkill
+546360 v0 BattleTimedSkill
 5464c0 a0 BattleSkillShot
 5464c0 v0 BattleSkillShot
 546550 a0 BattleSkillShot
 546550 v0 BattleSkillShot
 546700 v0 BattleAttack
-546760 a0 BattleSkillShot
-546760 v0 BattleSkillShot
-5467b0 v0 BattleSkillShot
+546760 a0 BattleSingleShotSkill
+546760 v0 BattleSingleShotSkill
+5467b0 v0 BattleSingleShotSkill
 5469f0 v0 BattleAttack
-546d30 a0 BattleSkillShot
+546d30 a0 BattleSevenShotSkill
 546f10 v0 BattleSkillShot
 546f70 a0 BattleSkillShot
 546f70 v0 BattleSkillShot
-5473f0 v0 BattleSkillShot
-547480 a0 BattleSkillShot
-547480 v0 BattleSkillShot
+5473f0 v0 BattleSevenShotSkill
+547480 a0 BattleSevenShotSkill
+547480 v0 BattleSevenShotSkill
 5478a0 v0 BattleAttack
 547900 v0 BattleAttack
 547940 v0 BattleAttack
@@ -4826,26 +4891,26 @@
 547ba0 v0 BattleSkillShot
 547c00 v0 BattleAttack
 547cb0 v0 BattleAttack
-547cc0 a0 BattleSkillShot
-547cc0 v0 BattleSkillShot
-547ce0 a0 BattleSkillShot
-547ce0 v0 BattleSkillShot
+547cc0 a0 BattleTimedSkill
+547cc0 v0 BattleTimedSkill
+547ce0 a0 BattleTimedSkill
+547ce0 v0 BattleTimedSkill
 547e40 a0 BattleSkillShot
 547e40 v0 BattleSkillShot
 547ed0 a0 BattleSkillShot
 547ed0 v0 BattleSkillShot
 548080 v0 BattleAttack
-5480e0 a0 BattleSkillShot
-5480e0 v0 BattleSkillShot
-548130 v0 BattleSkillShot
+5480e0 a0 BattleSingleShotSkill
+5480e0 v0 BattleSingleShotSkill
+548130 v0 BattleSingleShotSkill
 548370 v0 BattleAttack
-5486b0 a0 BattleSkillShot
+5486b0 a0 BattleSevenShotSkill
 548890 v0 BattleSkillShot
 5488f0 a0 BattleSkillShot
 5488f0 v0 BattleSkillShot
-548d70 v0 BattleSkillShot
-548e00 a0 BattleSkillShot
-548e00 v0 BattleSkillShot
+548d70 v0 BattleSevenShotSkill
+548e00 a0 BattleSevenShotSkill
+548e00 v0 BattleSevenShotSkill
 mod002 35ed00 v0 MemoryCardCheck
 mod002 362a80 a0 KeyTrack10 itself
 mod002 362a80 v0 KeyTrack10
@@ -4961,9 +5026,11 @@ mod014 497ef0 a0 BattleUnitStats itself
 mod014 497fd0 a0 BattleUnitStats itself
 mod014 498320 a0 BattleUnitStats itself
 mod014 498e50 a0 ElementPage_169c40 itself
+mod014 498e50 a1 CampScreen14
 mod014 4992c0 v0 CampListPage_169d98
 mod014 4993b0 a0 ListPage itself
 mod014 49a010 a0 CampListPage_169d98 itself
+mod014 49a010 a1 CampScreen14
 mod014 49b900 v0 Text15a450
 mod014 4a0db0 a0 ListPage itself
 mod014 4a0db0 v0 CampListPage_16a208
@@ -4973,7 +5040,9 @@ mod014 4a2c90 a0 RowHighlight
 mod014 4a2c90 v0 RowHighlight
 mod014 4a2cd0 a0 SpriteFrame
 mod014 4a2cd0 v0 SpriteFrame
+mod014 4a3040 a0 CampScreen14 itself
 mod014 4a7870 a0 ElementPage itself
+mod014 4a7870 a1 CampScreen14
 mod014 4a7a80 v0 CampPage_16a5b8
 mod014 4a7ba0 a0 ElementPage
 mod014 4a7ba0 v0 CampPage_16a5b8
@@ -4984,7 +5053,9 @@ mod015 495690 v0 CampPanel
 mod015 495700 a0 TwoSpriteIcon itself
 mod015 495700 v0 TwoSpriteIcon
 mod015 4959f0 a0 ElementPage_16a6d0
+mod015 496470 a0 CampPage_16a828
 mod015 496cf0 a0 ElementPage_16a850 itself
+mod015 496cf0 a1 CampPartyScreen
 mod015 496ee0 v0 ElementPage
 mod015 496f80 a0 ListPage itself
 mod015 4974c0 v0 CampPartyPageObject
@@ -5012,12 +5083,14 @@ mod015 49c840 a0 Text15a450
 mod015 49c840 v0 Text15a450
 mod015 49c8a0 a0 SpriteFrame
 mod015 49c8a0 v0 SpriteFrame
+mod015 49c9c0 a0 CampPartyScreen
 mod015 49e120 a0 CampPageParty
 mod015 49e330 v0 DialoguePage
 mod015 49e920 a0 ElementPage_16ac10
 mod015 4a0060 a0 ElementPage_16ac10
 mod015 4a0250 a0 ElementPage_16ac10
 mod015 4a0db0 a0 ElementPage_16ac10 itself
+mod015 4a0db0 a1 CampPartyScreen
 mod016 495580 v0 ElementPage_16ad10
 mod016 4962b0 a0 ElementPage_16ade0
 mod016 496430 a0 ElementPage_16ade0
@@ -5057,8 +5130,8 @@ mod018 49f200 a0 Text15a450
 mod018 49f200 v0 Text15a450
 mod018 49f2c0 a0 DialogueWindow
 mod018 49f2c0 v0 DialogueWindow
-mod018 49f3f0 a0 CampPageAttacks
-mod018 49f3f0 v0 CampPageAttacks
+mod018 49f3f0 v0 CampScreen18
+mod019 4956e0 a0 CampScreen19
 mod019 496000 v0 Text15a2f0
 mod019 4960d0 a0 List
 mod019 4960d0 v0 List
@@ -5085,7 +5158,9 @@ mod019 49e090 a0 ElementPage_16b8b0
 mod019 49f060 a0 ElementPage_16b8b0
 mod019 49f0d0 a0 ElementPage_16b8b0
 mod019 49f140 a0 ElementPage_16b8b0 itself
+mod019 49f140 a1 CampScreen19
 mod020 495580 v0 CampListPage_16ba08
+mod020 496210 a0 CampScreen20 itself
 mod020 497060 a0 DialogueWindow itself
 mod020 497060 v0 DialogueWindow
 mod020 497140 a0 TitleImage itself
@@ -5097,6 +5172,7 @@ mod020 4974b0 v0 ElementPage
 mod020 497510 a0 List
 mod020 497510 v0 List
 mod020 497e80 a0 PartyRecord itself
+mod020 497ef0 a0 CampScreen20
 mod020 49c370 a0 BattleUnitStats itself
 mod020 49c5f0 a0 BattleUnitStats itself
 mod020 49c6c0 a0 BattleUnitStats itself
@@ -5105,6 +5181,8 @@ mod020 49cd60 a0 BattleUnitStats itself
 mod020 49cfe0 a0 BattleUnitStats itself
 mod020 49d0b0 a0 BattleUnitStats itself
 mod020 49d280 a0 PartyRecord
+mod020 49ddd0 a0 CampScreen20
+mod020 49e270 a0 CampScreen20
 mod020 49e330 a0 CampPageItems
 mod020 49f900 a0 ListPage
 mod020 4a0260 a0 ListPage
@@ -5119,6 +5197,7 @@ mod021 496680 a0 Element itself
 mod021 496680 v0 Element
 mod021 496770 a0 List
 mod021 496770 v0 List
+mod021 496fb0 a1 MenuCursor
 mod021 4972d0 a0 ElementPage itself
 mod021 4975b0 a0 Text itself
 mod021 4975b0 v0 Text
@@ -5136,7 +5215,9 @@ mod021 49c5f0 v0 Text
 mod021 49d510 v0 ElementPage_170ec0
 mod021 49df00 a0 Element
 mod021 49df00 v0 Element
+mod021 49f050 a1 MenuCursor
 mod021 49f6b0 a0 ElementPage itself
+mod022 495770 a0 CampScreen22
 mod022 496050 a0 Text
 mod022 496050 v0 Text
 mod022 496090 a0 Text15a450
@@ -5154,6 +5235,7 @@ mod022 49be60 a0 BattleUnitStats itself
 mod022 49bf30 a0 BattleUnitStats itself
 mod022 49c4f0 a0 BattleUnitStats itself
 mod022 49c850 a0 BattleUnitStats itself
+mod023 495580 a0 ShopScreen itself
 mod023 497bd0 a0 ElementPage_167c30 itself
 mod023 497bd0 v0 ElementPage_167c30
 mod023 497fd0 a0 RowHighlight itself
@@ -5162,6 +5244,7 @@ mod023 498120 a0 TwoSpriteIcon itself
 mod023 498120 v0 TwoSpriteIcon
 mod023 4982a0 a0 Text15a450
 mod023 4982a0 v0 Text15a450
+mod023 498320 a0 ShopScreen
 mod023 498600 a0 ContinueArrow itself
 mod023 498600 v0 ContinueArrow
 mod023 4a0060 a0 BattleUnitStats itself
@@ -5170,6 +5253,7 @@ mod023 4a0da0 a0 BattleUnitStats itself
 mod023 4a2a00 a0 ElementPage_167d20 itself
 mod023 4a2a00 v0 ElementPage_167d20
 mod023 4a2cd0 a0 ElementPage itself
+mod023 4a2cd0 a1 EventTextureUploader
 mod023 4a3f40 v0 Element
 mod023 4a4a50 a0 Element
 mod023 4a4a50 v0 Element
@@ -6166,28 +6250,28 @@ mod266 541d40 v0 BattleUnitEnemyBase
 mod267 540d00 v0 BattleUnitEnemyBase
 mod267 540fa0 a0 BattleUnitEnemyBase
 mod268 540d00 v0 BattleUnitEnemyBase
-mod270 542b00 v0 BattleSkillShot
-mod270 5433f0 a0 BattleSkillShot
-mod270 5433f0 v0 BattleSkillShot
+mod270 542b00 v0 BattleVolleySkill
+mod270 5433f0 a0 BattleVolleySkill
+mod270 5433f0 v0 BattleVolleySkill
 mod271 542b00 v0 BattleAttack
 mod271 5432a0 v0 BattleSkillShot
 mod272 542b00 v0 BattleSkillShot
 mod272 5436a0 a0 BattleSkillShot
 mod272 5436a0 v0 BattleSkillShot
 mod273 542b00 v0 BattleAttack
-mod274 542b00 v0 BattleSkillShot
-mod274 543480 a0 BattleSkillShot
-mod274 543480 v0 BattleSkillShot
-mod275 542b00 v0 BattleSkillShot
-mod275 5431b0 a0 BattleSkillShot
-mod275 5431b0 v0 BattleSkillShot
+mod274 542b00 v0 BattleVolleySkill
+mod274 543480 a0 BattleVolleySkill
+mod274 543480 v0 BattleVolleySkill
+mod275 542b00 v0 BattleTimedSkill
+mod275 5431b0 a0 BattleTimedSkill
+mod275 5431b0 v0 BattleTimedSkill
 mod276 542b00 v0 BattleSkillShot
 mod276 542fb0 a0 BattleSkillShot
 mod276 542fb0 v0 BattleSkillShot
 mod277 542b00 v0 BattleSkillShot
 mod277 542bb0 v0 BattleAttack
 mod277 543210 v0 BattleAttack
-mod278 542b00 v0 BattleSkillShot
+mod278 542b00 v0 BattleTimedSkill
 mod279 542b00 v0 BattleSkillShot
 mod279 542bb0 v0 BattleAttack
 mod279 5431b0 a0 BattleSkillShot
@@ -6202,7 +6286,7 @@ mod281 5430a0 v0 BattleAttack
 mod282 542b00 v0 BattleSkillShot
 mod282 542f10 a0 BattleSkillShot
 mod282 542f10 v0 BattleSkillShot
-mod283 542b00 v0 BattleSkillShot
+mod283 542b00 v0 BattleTimedSkill
 mod284 542b00 v0 BattleSkill
 mod284 542bb0 v0 BattleAttack
 mod284 543210 a0 BattleSkill
@@ -6210,12 +6294,12 @@ mod284 543210 v0 BattleSkill
 mod284 543270 v0 BattleAttack
 mod285 542b00 v0 BattleAttack
 mod286 542b00 v0 BattleAttack
-mod286 543300 a0 BattleSkillShot
-mod286 543300 v0 BattleSkillShot
-mod286 543360 v0 BattleSkillShot
-mod287 542b00 v0 BattleSkillShot
-mod287 5433f0 a0 BattleSkillShot
-mod287 5433f0 v0 BattleSkillShot
+mod286 543300 a0 BattleTimedSkill
+mod286 543300 v0 BattleTimedSkill
+mod286 543360 v0 BattleTimedSkill
+mod287 542b00 v0 BattleVolleySkill
+mod287 5433f0 a0 BattleVolleySkill
+mod287 5433f0 v0 BattleVolleySkill
 mod288 542b00 v0 BattleSkillShot
 mod289 542b00 v0 BattleSkillShot
 mod289 542bb0 v0 BattleAttack
@@ -6231,37 +6315,37 @@ mod291 5433f0 v0 BattleSkill
 mod292 542b00 v0 BattleSkillShot
 mod292 542f10 a0 BattleSkillShot
 mod292 542f10 v0 BattleSkillShot
-mod294 544480 v0 BattleSkillShot
-mod294 544d70 a0 BattleSkillShot
-mod294 544d70 v0 BattleSkillShot
+mod294 544480 v0 BattleVolleySkill
+mod294 544d70 a0 BattleVolleySkill
+mod294 544d70 v0 BattleVolleySkill
 mod295 544480 v0 BattleAttack
 mod295 544c20 v0 BattleSkillShot
 mod296 544480 v0 BattleSkillShot
 mod296 545020 a0 BattleSkillShot
 mod296 545020 v0 BattleSkillShot
-mod297 544480 v0 BattleSkillShot
-mod297 544b30 a0 BattleSkillShot
-mod297 544b30 v0 BattleSkillShot
-mod298 544480 v0 BattleSkillShot
-mod298 544d70 a0 BattleSkillShot
-mod298 544d70 v0 BattleSkillShot
+mod297 544480 v0 BattleTimedSkill
+mod297 544b30 a0 BattleTimedSkill
+mod297 544b30 v0 BattleTimedSkill
+mod298 544480 v0 BattleVolleySkill
+mod298 544d70 a0 BattleVolleySkill
+mod298 544d70 v0 BattleVolleySkill
 mod299 544a20 v0 BattleAttack
 mod300 544480 v0 BattleSkillShot
 mod300 544930 a0 BattleSkillShot
 mod300 544930 v0 BattleSkillShot
-mod301 544480 v0 BattleSkillShot
-mod302 544480 v0 BattleSkillShot
-mod303 544480 v0 BattleSkillShot
-mod303 544e00 a0 BattleSkillShot
-mod303 544e00 v0 BattleSkillShot
+mod301 544480 v0 BattleTimedSkill
+mod302 544480 v0 BattleTimedSkill
+mod303 544480 v0 BattleVolleySkill
+mod303 544e00 a0 BattleVolleySkill
+mod303 544e00 v0 BattleVolleySkill
 mod304 544480 v0 BattleSkillShot
 mod304 544890 a0 BattleSkillShot
 mod304 544890 v0 BattleSkillShot
 mod305 544480 v0 BattleSkillShot
 mod306 544480 v0 BattleAttack
-mod306 544c80 a0 BattleSkillShot
-mod306 544c80 v0 BattleSkillShot
-mod306 544ce0 v0 BattleSkillShot
+mod306 544c80 a0 BattleTimedSkill
+mod306 544c80 v0 BattleTimedSkill
+mod306 544ce0 v0 BattleTimedSkill
 mod307 544480 v0 BattleAttack
 mod308 544480 v0 BattleSkill
 mod308 544530 v0 BattleAttack
@@ -6296,37 +6380,37 @@ mod315 544d70 v0 BattleSkill
 mod316 544480 v0 BattleSkillShot
 mod316 544890 a0 BattleSkillShot
 mod316 544890 v0 BattleSkillShot
-mod318 545e00 v0 BattleSkillShot
-mod318 5466f0 a0 BattleSkillShot
-mod318 5466f0 v0 BattleSkillShot
+mod318 545e00 v0 BattleVolleySkill
+mod318 5466f0 a0 BattleVolleySkill
+mod318 5466f0 v0 BattleVolleySkill
 mod319 545e00 v0 BattleAttack
 mod319 5465a0 v0 BattleSkillShot
 mod320 545e00 v0 BattleSkillShot
 mod320 5469a0 a0 BattleSkillShot
 mod320 5469a0 v0 BattleSkillShot
-mod321 545e00 v0 BattleSkillShot
-mod321 5464b0 a0 BattleSkillShot
-mod321 5464b0 v0 BattleSkillShot
-mod322 545e00 v0 BattleSkillShot
-mod322 5466f0 a0 BattleSkillShot
-mod322 5466f0 v0 BattleSkillShot
+mod321 545e00 v0 BattleTimedSkill
+mod321 5464b0 a0 BattleTimedSkill
+mod321 5464b0 v0 BattleTimedSkill
+mod322 545e00 v0 BattleVolleySkill
+mod322 5466f0 a0 BattleVolleySkill
+mod322 5466f0 v0 BattleVolleySkill
 mod323 5463a0 v0 BattleAttack
 mod324 545e00 v0 BattleSkillShot
 mod324 5462b0 a0 BattleSkillShot
 mod324 5462b0 v0 BattleSkillShot
-mod325 545e00 v0 BattleSkillShot
-mod326 545e00 v0 BattleSkillShot
-mod327 545e00 v0 BattleSkillShot
-mod327 546780 a0 BattleSkillShot
-mod327 546780 v0 BattleSkillShot
+mod325 545e00 v0 BattleTimedSkill
+mod326 545e00 v0 BattleTimedSkill
+mod327 545e00 v0 BattleVolleySkill
+mod327 546780 a0 BattleVolleySkill
+mod327 546780 v0 BattleVolleySkill
 mod328 545e00 v0 BattleSkillShot
 mod328 546210 a0 BattleSkillShot
 mod328 546210 v0 BattleSkillShot
 mod329 545e00 v0 BattleSkillShot
 mod330 545e00 v0 BattleAttack
-mod330 546600 a0 BattleSkillShot
-mod330 546600 v0 BattleSkillShot
-mod330 546660 v0 BattleSkillShot
+mod330 546600 a0 BattleTimedSkill
+mod330 546600 v0 BattleTimedSkill
+mod330 546660 v0 BattleTimedSkill
 mod331 545e00 v0 BattleAttack
 mod332 545e00 v0 BattleSkill
 mod332 545eb0 v0 BattleAttack
@@ -6361,37 +6445,37 @@ mod339 5466f0 v0 BattleSkill
 mod340 545e00 v0 BattleSkillShot
 mod340 546210 a0 BattleSkillShot
 mod340 546210 v0 BattleSkillShot
-mod342 547780 v0 BattleSkillShot
-mod342 548070 a0 BattleSkillShot
-mod342 548070 v0 BattleSkillShot
+mod342 547780 v0 BattleVolleySkill
+mod342 548070 a0 BattleVolleySkill
+mod342 548070 v0 BattleVolleySkill
 mod343 547780 v0 BattleAttack
 mod343 547f20 v0 BattleSkillShot
 mod344 547780 v0 BattleSkillShot
 mod344 548320 a0 BattleSkillShot
 mod344 548320 v0 BattleSkillShot
-mod345 547780 v0 BattleSkillShot
-mod345 547e30 a0 BattleSkillShot
-mod345 547e30 v0 BattleSkillShot
-mod346 547780 v0 BattleSkillShot
-mod346 548070 a0 BattleSkillShot
-mod346 548070 v0 BattleSkillShot
+mod345 547780 v0 BattleTimedSkill
+mod345 547e30 a0 BattleTimedSkill
+mod345 547e30 v0 BattleTimedSkill
+mod346 547780 v0 BattleVolleySkill
+mod346 548070 a0 BattleVolleySkill
+mod346 548070 v0 BattleVolleySkill
 mod347 547d20 v0 BattleAttack
 mod348 547780 v0 BattleSkillShot
 mod348 547c30 a0 BattleSkillShot
 mod348 547c30 v0 BattleSkillShot
-mod349 547780 v0 BattleSkillShot
-mod350 547780 v0 BattleSkillShot
-mod351 547780 v0 BattleSkillShot
-mod351 548100 a0 BattleSkillShot
-mod351 548100 v0 BattleSkillShot
+mod349 547780 v0 BattleTimedSkill
+mod350 547780 v0 BattleTimedSkill
+mod351 547780 v0 BattleVolleySkill
+mod351 548100 a0 BattleVolleySkill
+mod351 548100 v0 BattleVolleySkill
 mod352 547780 v0 BattleSkillShot
 mod352 547b90 a0 BattleSkillShot
 mod352 547b90 v0 BattleSkillShot
 mod353 547780 v0 BattleSkillShot
 mod354 547780 v0 BattleAttack
-mod354 547f80 a0 BattleSkillShot
-mod354 547f80 v0 BattleSkillShot
-mod354 547fe0 v0 BattleSkillShot
+mod354 547f80 a0 BattleTimedSkill
+mod354 547f80 v0 BattleTimedSkill
+mod354 547fe0 v0 BattleTimedSkill
 mod355 547780 v0 BattleAttack
 mod356 547780 v0 BattleSkill
 mod356 547830 v0 BattleAttack
@@ -6476,15 +6560,52 @@ BootScreenRectangle+c0 *DrawListWriter
 CampPage_16a5b8+104 *CampPage_16a6a8
 CaptureFade+c4 *DrawListWriter
 DepthOfField+94 *GraphicsContext
+DetailPage+67b4 *CampMenu
+DiscDrive+bc *DiscDrive
+DiscDrive+11c *DiscDrive
 DisplayRecord+828 *PageScene
 DisplayRecord+82c *PageScene
 DisplayRecord+85c *PageScene
 DisplayRecord+860 *PageScene
 Effect+3e8 *ModelPack
 ElementPage+130 *GeneralRecord
+ElementPage+468 *EventTextureUploader
 ElementPage+658 *ElementPage
-ElementPage+b38 *ElementPage
-ElementPage+b90 *ElementPage
+ElementPage+8c4 *EventTextureUploader
+ElementPage_169c40+f0 *CampScreen14
+ElementPage_169c40+f4 *CampMenu
+ElementPage_169c40+100 *PartyRecord
+ElementPage_169e20+12c *CampScreen14
+ElementPage_169e20+130 *CampMenu
+ElementPage_169ff0+f0 *CampScreen14
+ElementPage_169ff0+f4 *CampMenu
+ElementPage_16a6d0+f0 *CampPartyScreen
+ElementPage_16a6d0+f4 *CampMenu
+ElementPage_16a6d0+100 *PartyRecord
+ElementPage_16a850+f0 *CampPartyScreen
+ElementPage_16a850+f4 *CampMenu
+ElementPage_16a850+f8 *MenuCursor
+ElementPage_16aa30+f0 *CampPartyScreen
+ElementPage_16aa30+f4 *CampMenu
+ElementPage_16aa30+100 *PartyRecord
+ElementPage_16ac10+f0 *CampPartyScreen
+ElementPage_16ac10+f4 *CampMenu
+ElementPage_16ac10+f8 *MenuCursor
+ElementPage_16ac10+104 *PartyRecord
+ElementPage_16b130+f0 *CampScreen18
+ElementPage_16b130+f4 *CampMenu
+ElementPage_16b610+f0 *CampScreen19
+ElementPage_16b610+f4 *CampMenu
+ElementPage_16b6d0+f0 *CampScreen19
+ElementPage_16b6d0+f4 *CampMenu
+ElementPage_16b8b0+f0 *CampScreen19
+ElementPage_16b8b0+f4 *CampMenu
+ElementPage_16b8b0+100 *PartyRecord
+ElementPage_16bd40+12c *CampScreen20
+ElementPage_16bd40+130 *CampMenu
+ElementPage_16bd40+13c *PartyRecord
+ElementPage_16ca00+f0 *CampMenu
+ElementPage_16ca00+fc *PartyRecord
 EngineObjectRoot+80 *SceneView
 EngineObjectRoot+430 *FrameReadback
 EventInterpreter+610 *ElementPage
@@ -6541,6 +6662,7 @@ List+4444 *SceneObject
 List+4448 *DepthOfField
 List+444c *DepthOfFieldColourCopy
 List+4450 *ForestHaze
+ListPage+404 *CampMenu
 Model+858 *Model
 ModelPack+7c *ModelPack
 MotionPlayer+78 *FieldCharacterBase
@@ -6554,6 +6676,8 @@ RotatingEffect+1c *ParticleRulesRoot
 SceneView+8c *GraphicsContext
 Scissor+94 *GraphicsContext
 ScreenFade+c4 *DrawListWriter
+ShopScreen+167e4 *EventTextureUploader
+ShopScreen+1680c *DialoguePage
 SpellCastAfterimage+128 *GraphicsContext
 Text15a2f0+100 *EngineObjectRoot
 Text15a2f0+3b0 *ElementPage_16b6d0
@@ -6563,7 +6687,20 @@ mod003 ElementPage+65c *ElementPage
 mod003 FieldCharacterBase+5bc *FieldCharacterBase
 mod011 GameObject+1bc *FieldCharacter
 mod013 PlayingSound+24 *FieldObject
+mod014 DetailPage+67b0 *CampScreen14
+mod014 ElementPage+f0 *CampScreen14
+mod014 ElementPage+f4 *CampMenu
+mod014 ElementPage+f8 *MenuCursor
+mod014 ListPage+400 *CampScreen14
 mod014 Sprite+c8 *ElementPage
+mod015 ListPage+400 *CampPartyScreen
+mod015 ListPage+410 *PartyRecord
+mod018 DetailPage+67b0 *CampScreen18
+mod019 DetailPage+67b0 *CampScreen19
+mod019 ListPage+400 *CampScreen19
+mod020 DetailPage+67b0 *CampScreen20
+mod020 ListPage+400 *CampScreen20
+mod022 DetailPage+67b0 *CampScreen22
 mod023 ElementPage+144 *ElementPage
 mod028 ElementPage+f4 *BattleUnitBase
 mod051 BattleUnitCharacterBase+1250 *RenderNode

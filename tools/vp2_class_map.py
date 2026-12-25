@@ -115,9 +115,12 @@ def events(body, image):
 
 
 def class_map(paths, image):
-    all_events, stored = {}, set()
+    all_events, stored, back = {}, set(), {}
     for key, body in routines(paths):
         ev = events(body, image)
+        for line in body[:4]:
+            if m := re.match(r'a0 = sx32\(u32\(a0\) - (0x[0-9a-f]+|\d+)\); call\.runOn\(', line):
+                back.setdefault(key[1], int(m[1], 0))
         all_events[key] = ev
         stored |= {e[2] for e in ev if e[0] == 'store'}
     destructors = {image.word(c + 8) for c in stored}
@@ -136,9 +139,10 @@ def class_map(paths, image):
     parents = collections.defaultdict(collections.Counter)
     sizes = collections.defaultdict(collections.Counter)
     makers = collections.defaultdict(set)
+    wholes = set()      # the tables of one object, each with its offset
     for _ in range(12):   # constructors call constructors: until nothing changes
         before = dict(built)
-        parents.clear(), sizes.clear(), makers.clear()
+        parents.clear(), sizes.clear(), makers.clear(), wholes.clear()
         for key, ev in all_events.items():
             now, size, destroys = {}, {}, key[1] in destructors
 
@@ -162,6 +166,10 @@ def class_map(paths, image):
                         becomes((a0[0], a0[1] + at), c)
                         now[i, at] = c          # a constructor returns its object
                     size[i, 0] = size.get(a0)
+            objects = collections.defaultdict(dict)
+            for (o, at), c in now.items():
+                objects[o][at] = c
+            wholes.update(tuple(sorted(tables.items())) for tables in objects.values() if len(tables) > 1 and min(tables) >= 0)
             if mine := {at: c for (o, at), c in now.items() if o == 'arg'}:
                 built[key] = mine
             for o, c in now.items():
@@ -173,7 +181,29 @@ def class_map(paths, image):
     for c, up in undone(all_events, stored, image).items():
         if not parents.get(c):
             parents[c] = up
-    return stored, parents, sizes, makers
+    far = {}            # a class -> where its table lies in the object that its methods are given, by what its destructor stores
+    for (module, address), ev in all_events.items():
+        if address in destructors:
+            for e in ev:
+                if e[0] == 'store' and e[1] and e[1][0] == 'arg' and image.word(e[2] + 8) == address:
+                    far.setdefault(e[2], e[1][1])
+    # ... or by a method that only passes the call on to the whole object's own: with the object that much earlier
+    for (module, address), ev in all_events.items():
+        if address not in back and len(ev) == 1 and ev[0][0] != 'store' and ev[0][2] and ev[0][2][0] == 'arg' and ev[0][2][1] < 0:
+            back.setdefault(address, -ev[0][2][1])
+    seen_at = collections.defaultdict(set)
+    for whole in wholes:
+        for at, c in whole:
+            seen_at[c].add(at)
+    for c in stored:
+        for at in range(8, 0x100, 4):
+            to = image.word(c + at)
+            if c + at in stored or not to and not image.word(c + at + 4):
+                break
+            if back.get(to) in seen_at[c]:
+                far[c] = back[to]
+                break
+    return stored, parents, sizes, makers, wholes, far
 
 
 def undone(all_events, stored, image):
@@ -218,10 +248,11 @@ def main():
     ap.add_argument('--elf', required=True)
     ap.add_argument('--names')
     ap.add_argument('-o', '--output')
+    ap.add_argument('--parts', help='write what tables lie in one object, a line each (tools/vp2_clean_names.py reads them)')
     ap.add_argument('lifted', nargs='+')
     a = ap.parse_args()
     image, names = Image(a.elf), read_names(a.names)
-    stored, parents, sizes, makers = class_map(a.lifted, image)
+    stored, parents, sizes, makers, wholes, far = class_map(a.lifted, image)
     parent = {c: (parents[c].most_common(1)[0][0] if parents.get(c) else None) for c in stored}
     children = collections.defaultdict(list)
     for c in sorted(stored):
@@ -252,6 +283,11 @@ def main():
         Path(a.output).write_text('# The game\'s classes\n\nMade by tools/vp2_class_map.py from the lifted routines; the names and kinds are in '
                                   'bozo/decomp/classes.txt.\nA child is indented under its parent; sizes in hex bytes.\n\n'
                                   + counts + '.\n\n```\n' + '\n'.join(lines) + '\n```\n', encoding='utf-8', newline='\n')
+    if a.parts:
+        Path(a.parts).write_text('# Written by tools/vp2_class_map.py --parts: the class tables that a constructor leaves in one object, by offset,\n'
+                                 '# and how far in the object that its methods are given a class\'s own table lies, where it is not first.\n'
+                                 + ''.join(' '.join(f'{at:x}={c:x}' for at, c in w) + '\n' for w in sorted(wholes))
+                                 + ''.join(f'{c:x} {at:x}\n' for c, at in sorted(far.items()) if at > 0), encoding='utf-8', newline='\n')
     print(counts)
 
 

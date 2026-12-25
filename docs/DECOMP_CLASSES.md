@@ -3,7 +3,7 @@
 Made by tools/vp2_class_map.py from the lifted routines; the names and kinds are in bozo/decomp/classes.txt.
 A child is indented under its parent; sizes in hex bytes.
 
-2877 classes, 2665 with a known parent, 721 with a known size, 194 named; by kind: unknown 1402, state 825, view 462, ui 99, engine 88, sound 1.
+2877 classes, 2665 with a known parent, 721 with a known size, 196 named; by kind: unknown 1402, state 825, view 337, ui 224, engine 88, sound 1.
 
 ```
 151c80
@@ -54,131 +54,131 @@ A child is indented under its parent; sizes in hex bytes.
             153010 view size 12b0/e0
               152f40 view size 130
                 1653d0 view empty layer size 130
-              15a390 view size f0/d0
-                15a24c view
-                  15a52c view
-                    15ff0c view
-                    1607cc view
-                    16821c view
-                    16ab3c view
-                    16cadc view
-                  15a93c view
-                  15acac view
-                    15bcbc view
-                    15fc7c view
-                      164e3c view
-                      16592c view
-                    16ad2c view
-                    16cbcc view
-                    16de2c view
-                    17447c view
-                  15ba1c view
-                  15bdcc view
-                  165a1c view
-                    15fe2c view
-                  165f1c view
-                    165c7c view
-                    165e4c view
-                      165d4c view
-                      16802c view
-                      16db5c view
-                  166f3c view
-                  166ffc view
-                  16739c view
-                  16748c view
-                  1675cc view
-                  16768c view
-                  16774c view
-                  16786c view
-                  1679fc view
-                    15fd4c view
-                    1606ec view
-                  167c4c view
-                    16d2fc view
-                    16e04c view
-                  167d3c view
-                    16d22c view
-                    16d8ec view
-                  167e3c view
-                    16d15c view
-                    16da8c view
-                  167f3c view
-                  16830c view
-                  16848c view
-                    169d1c view
-                    16a18c view
-                    16a28c view
-                    16a92c view
-                    16b20c view
-                    16b7ac view
-                    16b98c view
-                    16bc5c view
-                    16c8fc view
-                  16883c view
-                    16a3ac view
-                    16b40c view
-                    16b55c view
-                    16badc view
-                    16c76c view
-                  168b8c view
-                  168e5c view
-                  16926c view
-                  16932c view
-                  1693ec view
-                  169c5c view
-                  169e3c view
-                  16a00c view
-                  16a47c view
-                  16a53c view
-                  16a62c view
-                  16a6ec view
-                  16a7ac view
-                  16a86c view
-                  16aa4c view
-                  16ac2c view
-                  16adfc view
-                  16af8c view
-                  16b14c view
-                  16b32c view
-                  16b62c view
-                  16b6ec view
-                  16b8cc view
-                  16bb9c view
-                  16bd5c view
-                  16bfac view
-                  16c0bc view
-                  16c32c view
-                  16c3ec view
-                  16c5bc view
-                  16c67c view
-                  16c83c view
-                  16ca1c view
-                  16cd5c view
-                  16cf5c view
-                  16d08c view
-                  16d50c view
-                    16cc9c view
-                  16d5fc view
-                  16d6bc view
-                  16d82c view
-                  16d9bc view
-                  16dd5c view
-                  16ec9c view
-                  170edc view
-                    15aa8c view
-                      16c1dc view
-                      16ce6c view
-                      16dc6c view
-                      1719bc view
-                        17157c view
-                        17168c view
-                        17179c view
-                        1718ac view
-                  1713fc view
-                  1714bc view
-                  1740dc view
-                  1743bc view
-                  17643c view
+              15a390 ui page scene size f0/d0
+                15a24c ui
+                  15a52c ui
+                    15ff0c ui
+                    1607cc ui
+                    16821c ui
+                    16ab3c ui
+                    16cadc ui
+                  15a93c ui
+                  15acac ui
+                    15bcbc ui
+                    15fc7c ui
+                      164e3c ui
+                      16592c ui
+                    16ad2c ui
+                    16cbcc ui
+                    16de2c ui
+                    17447c ui
+                  15ba1c ui
+                  15bdcc ui
+                  165a1c ui
+                    15fe2c ui
+                  165f1c ui
+                    165c7c ui
+                    165e4c ui
+                      165d4c ui
+                      16802c ui
+                      16db5c ui
+                  166f3c ui
+                  166ffc ui
+                  16739c ui
+                  16748c ui
+                  1675cc ui
+                  16768c ui
+                  16774c ui
+                  16786c ui
+                  1679fc ui
+                    15fd4c ui
+                    1606ec ui
+                  167c4c ui
+                    16d2fc ui
+                    16e04c ui
+                  167d3c ui
+                    16d22c ui
+                    16d8ec ui
+                  167e3c ui
+                    16d15c ui
+                    16da8c ui
+                  167f3c ui
+                  16830c ui
+                  16848c ui
+                    169d1c ui
+                    16a18c ui
+                    16a28c ui
+                    16a92c ui
+                    16b20c ui
+                    16b7ac ui
+                    16b98c ui
+                    16bc5c ui
+                    16c8fc ui
+                  16883c ui
+                    16a3ac ui
+                    16b40c ui
+                    16b55c ui
+                    16badc ui
+                    16c76c ui
+                  168b8c ui
+                  168e5c ui
+                  16926c ui
+                  16932c ui
+                  1693ec ui
+                  169c5c ui
+                  169e3c ui
+                  16a00c ui
+                  16a47c ui
+                  16a53c ui
+                  16a62c ui
+                  16a6ec ui
+                  16a7ac ui
+                  16a86c ui
+                  16aa4c ui
+                  16ac2c ui
+                  16adfc ui
+                  16af8c ui
+                  16b14c ui
+                  16b32c ui
+                  16b62c ui
+                  16b6ec ui
+                  16b8cc ui
+                  16bb9c ui
+                  16bd5c ui
+                  16bfac ui
+                  16c0bc ui
+                  16c32c ui
+                  16c3ec ui
+                  16c5bc ui
+                  16c67c ui
+                  16c83c ui
+                  16ca1c ui
+                  16cd5c ui
+                  16cf5c ui
+                  16d08c ui
+                  16d50c ui
+                    16cc9c ui
+                  16d5fc ui
+                  16d6bc ui
+                  16d82c ui
+                  16d9bc ui
+                  16dd5c ui
+                  16ec9c ui
+                  170edc ui
+                    15aa8c ui
+                      16c1dc ui
+                      16ce6c ui
+                      16dc6c ui
+                      1719bc ui
+                        17157c ui
+                        17168c ui
+                        17179c ui
+                        1718ac ui
+                  1713fc ui
+                  1714bc ui
+                  1740dc ui
+                  1743bc ui
+                  17643c ui
                 15a6f0 ui fixed image size f0
                 1672d0 ui camp menu backdrop size d0
               15a7a0 view battle entry: readback slices size e0
@@ -2420,8 +2420,8 @@ A child is indented under its parent; sizes in hex bytes.
       16f7a0 state the battle (its units: +34.. party, +44.. enemies) size 98
       16fd00 state battle model object size 370/380
         16f990 state battle animated object size 3d0/400/3f0
-          16f7c0 state
-            172320 state battle unit (base)
+          16f7c0 state battle unit (base)
+            172320 state battle unit
               1735a0 state size 1250
               176090 state battle unit: enemy (base) size 1760
                 183b70 state

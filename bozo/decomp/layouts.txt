@@ -173,6 +173,23 @@ type HitSphere size 10
   8 z
   c used
   e parts
+# How a unit that nobody steers picks whom it goes for: up to four units, how much each counts, and the one taken
+type TargetCandidate size 18
+  0 unit *BattleUnitBase
+  4 weight
+  14 used
+type TargetChoice size b0
+  14 owner *BattleUnitBase
+  18 target *BattleUnitBase
+  1c candidates[4] TargetCandidate
+# ... and what it does next: 18 actions, each with a time to wait before it
+type ActionChoice size 70
+  0 owner *BattleUnitBase
+  4 target *BattleUnitBase
+  10 action
+  14 lastAction
+  28 waitTimes
+  30 actionKinds
 type BattleUnitBase
   834 boneNumbers
   slot 108 bone *RenderNode
@@ -197,6 +214,9 @@ type BattleUnitBase
   2f8 id
   818 record *PartyRecord
   83c targetId
+  588 targetChoice *TargetChoice
+  58c actionChoice *ActionChoice
+  590 actionWait
   1228 actionStep
   122a stepCounter0
   122b stepCounter1
@@ -726,10 +746,20 @@ type Element
   14 parent
   18 x
   1c y
+  20 width
+  24 height
   28 alpha
+  2c depth
   30 listFirst
   34 listEnd
+  38 kind
+  39 shown
+  3a removed
+  3b ready
   3c changed
+  3d active
+  3e updated
+  3f drawn
   40 listMemory
   44 lists
   48 pictureListSize
@@ -775,9 +805,26 @@ method 2c00a0 List::addLast
 method 2c0070 List::addFirst
 method 2c0040 List::insert
 method 2bffe0 List::remove
+# What the scene has of a page: it runs, updates and draws the page's elements, each unless it is told not to
+type PageScene size b0
+  90 pageTable
+  94 pages *PageList
+  98 previousPage *PageScene
+  9c nextPage *PageScene
+  ab runs
+  ac updates
+  ad draws
+  af closed
+type PageList
+  85c firstPage *PageScene
+  860 lastPage *PageScene
+  864 pageCount
+method 2f1ab0 PageList::remove
+method 2ef310 PageScene::construct
+method 2ef0f0 PageScene::close
 # A page of the interface: a list of its elements, what the scene shows, and a table of its own
 type ElementPage on List
-  20 scene SceneObject
+  20 scene PageScene
 # A value over time: keys in order of their times, and what comes before the first and after the last (4: it starts over;
 # two half bytes of `ends`). The classes differ in what a key holds, and in where this header lies.
 type KeyTrack10
@@ -913,7 +960,7 @@ type KeyTrack40
   slot 68 clear
 as KeyTrack40 155850 155970 155f80 15b490 161a80 161e70 1703b0 170680
 
-table 15a40c 90 SceneObject
+table 15a40c 90 PageScene
 table 172f50 18 AttackFlight
 table 15a230 10 ElementPage
 method 2ec960 ElementPage::add
@@ -923,3 +970,35 @@ table 172e18 c8 BattleAttack
 type LooseAttack
   70 flight AttackFlight
 table 172eb4 88 LooseAttack
+# A page where somebody speaks: the window opens, the words come letter by letter, an arrow waits for the button
+type DialogueWindow size f8
+type ContinueArrow size c0
+type TextWithRequests size 37c
+as DialogueWindow 1765a0 16ee00
+as ContinueArrow 176570 16edd0
+as TextWithRequests 176510 16ed70
+type DialoguePage on ElementPage
+  f0 window DialogueWindow
+  1e8 arrow ContinueArrow
+  2a8 words TextWithRequests
+  664 pageFlags
+  668 step
+  67b wordsDoneDue
+  67c closedDue
+  682 skipped
+table 15a510 10 DialoguePage
+table 15a5a8 b0 DialoguePage
+table 16ec80 10 DialoguePage
+table 16ed18 b0 DialoguePage
+# (the battle's has more before its step)
+type BattleDialoguePage on ElementPage
+  f0 window DialogueWindow
+  1e8 arrow ContinueArrow
+  2a8 words TextWithRequests
+  690 pageFlags
+  694 step
+  6a7 wordsDoneDue
+  6a8 closedDue
+  6ae skipped
+table 176420 10 BattleDialoguePage
+table 1764b8 b0 BattleDialoguePage

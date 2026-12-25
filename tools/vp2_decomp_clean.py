@@ -2205,7 +2205,7 @@ class Writer:
                 at = self.object_at(x[1], deep + 1)
                 if at:
                     held = self.known.types[at[0]].held(at[1] + x[2][1])
-                    return (held[2].name, (at[1] + x[2][1] - held[3]) % held[2].size) if held and held[2].name else (at[0], at[1] + x[2][1])
+                    return (held[2].name, (at[1] + x[2][1] - held[3]) % (held[2].size or 1 << 30)) if held and held[2].name else (at[0], at[1] + x[2][1])
                 t, step = self.stepped(x[1])
                 held = t and self.known.types[t].held(x[2][1], step)
                 return (held[2].name, x[2][1] - held[3]) if held and held[2].name and x[2][1] - held[3] < step else None
@@ -2423,7 +2423,7 @@ class Writer:
         t, step = (at[0], 0) if at else self.stepped(base)
         held = t and self.known.types[t].held(offset, step)
         if held and (not step or offset - held[3] < step):
-            n, k = divmod(offset - held[3], held[2].size)
+            n, k = divmod(offset - held[3], held[2].size or 1 << 30)
             f = held[2].field(k)
             return (f'{held[0].name}::{held[1]}' + (f' + {n * held[2].size}' if n else '')
                     + (f' + {f[0].name}::{f[1]}' if f else f' + {k if k < 10 else hex(k)}' if k else ''))

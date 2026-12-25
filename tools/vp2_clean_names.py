@@ -25,6 +25,7 @@ class Type:
     def __init__(self, name, parent=None, size=0):
         self.name, self.parent, self.size, self.fields, self.rows, self.inside = name, parent, size, {}, set(), {}
         self.slots, self.gives = {}, {}
+        self.parts, self.auto = {}, False       # the objects inside, found in the constructors; a type made for them
         self.at = self.under = None     # its table; the class it comes from where that is no part of its type
 
     def field(self, at):
@@ -53,6 +54,9 @@ class Type:
             for start, (name, record, count) in t.inside.items():
                 if start <= at < start + count * record.size and step in (0, record.size):
                     return t, name, record, start
+            for start, (name, record, size) in t.parts.items():
+                if start <= at < start + size and not step:
+                    return t, name, record, start
             t = t.parent
         return None
 
@@ -66,6 +70,7 @@ class Names:
         classes = self.classes(root)
         self.tabled = {}        # a class's table that does not lie first in its object -> how far in it does
         self.layouts(root / 'bozo/decomp/layouts.txt', classes)
+        self.inner(root / 'tools/vp2_clean_parts.txt', classes)
         self.made = self.makes(classes)
         self.tables(classes, image, makers)
         self.types_path, self.held_types = root / 'tools/vp2_clean_types.txt', {}
@@ -123,8 +128,86 @@ class Names:
         while t:
             if t.at in self.tabled:
                 return self.tabled[t.at]
-            t = t.parent
+            t = t.under or t.parent
         return 0
+
+    def inner(self, path, classes):
+        """Types for the classes without a name that have objects of named classes inside them."""
+        wholes = [[(int(at, 16), classes.get(int(c, 16))) for at, c in re.findall(r'([0-9a-f]+)=([0-9a-f]{6})', line)]
+                  for line in path.read_text(encoding='utf-8').splitlines() if line[0] != '#'] if path.exists() else []
+
+        def named(t):
+            while t and not t.name:
+                t = t.parent
+            return t
+
+        def deep(t):
+            n = 0
+            while t:
+                n, t = n + 1, t.under or t.parent
+            return n
+        found = {}
+        for whole in wholes:
+            own = [t for at, t in whole if t and not t.name and self.lies(t) == at]
+            first = min(own, key=lambda t: self.lies(t), default=None)
+            if not first or not named(first):
+                continue
+            # (the table may lie further in: the object starts that much earlier)
+            places = {at - self.lies(t): named(t) for at, t in whole if t and t not in own and named(t)}
+            if len(places) > len(found.get(first.at, ((), ()))[1]):
+                found[first.at] = own, places
+        # A class whose table lies further in, without a name: its methods are given the object that is there in every
+        # object with it, as far as those are of one type.
+        for whole in wholes:
+            whole[:] = [(at, t) for at, t in whole if t]
+        said = set(self.tabled)
+        far = {int(c, 16): int(at, 16) for c, at in re.findall(r'^([0-9a-f]{6}) ([0-9a-f]+)$', path.read_text(encoding='utf-8'), re.M)}
+        hosts = collections.defaultdict(list)
+        for whole in wholes:
+            for at, t in whole:
+                k = far.get(t.at)
+                if k and t.at not in self.tabled:
+                    first = [named(o) for a, o in whole if o is not t and a - (self.tabled.get(o.at) or far.get(o.at, 0)) == at - k and named(o)]
+                    hosts[t.at].append(max(first, key=deep, default=None))
+        for at in sorted(hosts, key=lambda c: deep(classes[c])):
+            t, of = classes[at], hosts[at]
+            if named(t) and named(t) not in [u for h in of if h for u in self.line(h)] or t.name or None in of or any(u.at in said for u in self.line(t)):
+                continue
+            same = next((u for u in self.line(of[0]) if u.name and all(u in self.line(h) for h in of)), None)
+            if same and same is not named(t) and (not named(t) or named(t) in self.line(same)) and t not in self.line(same):
+                self.tabled[at] = far[at]
+                t.under, t.parent = t.under or t.parent, same
+        below = collections.defaultdict(list)
+        for whole in wholes:        # (every object, for each class that its own is built on)
+            lie = {at - self.lies(t): named(t) for at, t in whole if t and named(t)}
+            for up in {id(u): u for at, t in whole if t and self.lies(t) == at for u in self.line(t)}.values():
+                below[up.at].append(lie)
+        for own, places in sorted(found.values(), key=lambda f: deep(f[0][0])):
+            # (a constructor may leave off half way: a part of a class is one in all that is built on it)
+            places = {at: t for at, t in places.items() if at > 0 and all(at in lie and (t in self.line(lie[at])) for lie in below[own[0].at])}
+            own = [t for t in own if not t.under or t.at in self.tabled]
+            base = named(own[0]) if own else None
+            new = {at: t for at, t in places.items() if not base.held(at) and base.size <= at and at > max(base.fields, default=0)} if base else {}
+            if not new:
+                continue
+            auto = Type(f'{base.name.split("_")[0]}_{own[0].at:x}', base)
+            auto.auto = True
+            self.types[auto.name] = auto
+            ends = sorted({*(at for at in places), max(places) + 0x10000})
+            for at, t in new.items():
+                auto.parts[at] = f'at_{at:x}', t, min(next(e for e in ends if e > at) - at, t.size or 0x10000)
+            for t in own:
+                if named(t) is base:
+                    t.under, t.parent = t.under or t.parent, auto
+
+    @staticmethod
+    def line(t):
+        """A class and all it is built on."""
+        out = []
+        while t:
+            out.append(t)
+            t = t.under or t.parent
+        return out
 
     def adds(self, t, slot, last):
         """The class that a method in a slot belongs to: where the tables of a tree lie at different places, the one that
@@ -182,6 +265,8 @@ class Names:
                 if m[1] not in self.types or any(classes[int(c, 16)].name for c in m[2].split()):
                     wrong('unnamed classes, to be a type given above')
                 for c in m[2].split():
+                    if classes[int(c, 16)] in self.line(self.types[m[1]]):
+                        wrong('classes that the type is not built on itself')
                     classes[int(c, 16)].parent = self.types[m[1]]
             elif m := re.fullmatch(rf'table ([0-9a-f]{{6}}) ([0-9a-f]+) ({WORD})', text):
                 # (a class with something before its table: the methods it adds are given the whole object)
@@ -241,6 +326,7 @@ class Names:
                 there = self.at.get(to, ())
                 for key in [to] if len(there) < 2 else [(m, to) for m in there if m in makers.get(at, ())]:
                     held[key].append((self.adds(t, slot, last), slot))
+        taken = set(self.functions.values())
         for key, places in held.items():
             tops = {}
             for t, slot in places:
@@ -268,9 +354,12 @@ class Names:
                 t = t.parent
             if t:
                 self.methods.setdefault(key, t.name)
-            if top.name:
+            if top.name and not top.auto:
                 name = f'{top.name}_' + ('destroy' if slot == 8 else f'virtual{slot:x}')
-                self.functions.setdefault(key, name if isinstance(key, int) else f'{name}_{key[0]}')
+                name = name if isinstance(key, int) else f'{name}_{key[0]}'
+                if key not in self.functions:       # (the tables of one type can lie at several places: a slot of each)
+                    self.functions[key] = name if name not in taken else f'{name}_{key if isinstance(key, int) else key[1]:x}'
+                    taken.add(name)
 
     def returned(self, module, target, second):
         """The type of what a routine returns; `second`: its second argument, which can decide it."""
@@ -342,7 +431,7 @@ class Names:
         used = collections.defaultdict(dict)
         for t, f in set(re.findall(rf'\b({WORD})::({WORD})\b', text)):
             if t in self.types:
-                for at, (name, *_) in [*self.types[t].fields.items(), *self.types[t].inside.items(), *((k, (n,)) for k, n in self.types[t].slots.items())]:
+                for at, (name, *_) in [*self.types[t].fields.items(), *self.types[t].inside.items(), *self.types[t].parts.items(), *((k, (n,)) for k, n in self.types[t].slots.items())]:
                     if name == f:
                         used[t][name] = at
         out = ''.join(f'namespace {t} {{constexpr i32 ' + ','.join(f'{n}={at:#x}' for n, at in sorted(fields.items(), key=lambda f: (f[1], f[0]))) + ';}\n' for t, fields in sorted(used.items()))

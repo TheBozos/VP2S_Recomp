@@ -91,6 +91,7 @@
 
 # Interface elements
 15a1e0 ui display record (fonts, sheets, the screen, the time and the pad)
+15a390 ui page scene
 15a6c0 ui element
 15a170 ui text (base)
 15a350 ui text, plain
@@ -158,7 +159,8 @@
 
 # The battle
 16f7a0 state the battle (its units: +34.. party, +44.. enemies)
-172320 state battle unit (base)
+16f7c0 state battle unit (base)
+172320 state battle unit
 176090 state battle unit: enemy (base)
 176210 state battle unit: character (base)
 # These two are models by descent (154dc0), which the battle code moves: position and animation live here.

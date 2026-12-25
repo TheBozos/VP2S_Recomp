@@ -903,6 +903,8 @@ class Routine:
 # A register in a state: a value; None, what the last call left there (the context holds it); MIXED, an integer on one path and
 # a float on another.
 MIXED = ('mixed',)
+# Registers a callee keeps for its caller: on entry they hold the caller's own values, no argument.
+KEPT_ACROSS = {f's{i}' for i in range(8)} | {'fp'} | {f'f{i}' for i in range(20, 32)}
 
 
 def is_register(reg):
@@ -1481,7 +1483,10 @@ class Clean:
             if reg in f.soft or f.perhaps and reg in f.perhaps:
                 soft.add(len(args))
             given.append(reg)
-            x = self.left_there(reg, self.now) if reg in f.soft and self.state.get(reg, 0) is None else self.read(self.state, reg)
+            if self.state.get(reg, 0) is None:      # what the last call left: garbage to the callee, or it would be a `leaves`
+                x = self.left_there(reg, self.now) if reg in f.soft else ('kf' if reg[0] == 'f' else 'k', 0)
+            else:
+                x = self.read(self.state, reg)
             if 'sp' in walk_names(self.v, x):
                 raise NeedsFrame('stack address passed')
             if self.v.is_quad(x):
@@ -1917,9 +1922,17 @@ class Writer:
                 row = self.v.joins.get(n, ())
                 if MIXED in row:
                     raise Unsupported('a loop value of two kinds')
+                # A path that sets the register to nothing, or leaves there what the caller keeps in it: what the original
+                # finds is garbage, so it reads it there only for a condition to discard. 0 here; the proof has the draft
+                # start from random registers, and tells one that uses it.
+                if firm and any(x is None or x[0] == 'v' and x[1] in KEPT_ACROSS for x in row):
+                    zero = ('kf' if self.v.kinds[n] == 'f' else 'k', 0)
+                    row = [zero if x is None or x[0] == 'v' and x[1] in KEPT_ACROSS else x for x in row]
+                    for b in self.c.order:
+                        if any(m == n for m, _ in self.c.joined.get(b.n, ())):
+                            self.c.joined[b.n] = [(m, row) if m == n else (m, g) for m, g in self.c.joined[b.n]]
+                    self.v.joins[n] = row
                 if None in row:
-                    if firm:
-                        raise Unsupported('reads a register only some paths set')
                     for b in self.c.order:
                         if any(m == n for m, _ in self.c.joined.get(b.n, ())):
                             row = [x or self.c.left_there(self.v.registers[n], self.c.stmts[p.n]) for x, p in zip(row, b.before)]
@@ -2329,11 +2342,19 @@ class Writer:
         self.blocks = {b.n: b for b in c.order}
         self.declared = set()
         self.hoist()
-        self.body(c.order[0], None, 1)
-        while self.lines and self.lines[-1].strip() == 'return;':
+        try:
+            self.body(c.order[0], None, 1)
+            flat = False
+        except Unsupported as e:
+            if str(e) != 'tangled jumps':
+                raise
+            flat = True
+            self.flat()
+        while self.lines and self.lines[-1].strip() == 'return;' and not (flat and len(self.lines) > 1 and self.lines[-2].endswith(':;')):
             self.lines.pop()
-        self.tidy()
-        self.scopes()
+        if not flat:
+            self.tidy()
+            self.scopes()
         if 'frame' in self.live and not (c.below or c.frame):
             self.lines.insert(0, '    const i32 frame = i32(g_stack);')
         if c.below or c.frame:      # the game's stack as the original has it: what it calls writes under it
@@ -2356,6 +2377,55 @@ class Writer:
             r = 'f32' if self.result == 'f0' else self.result_type()
         self.returns = r
         return f'{r} {symbol}({", ".join(args)})\n{{\n' + ''.join(x + '\n' for x in self.lines) + '}\n'
+
+    def flat(self):
+        """Blocks one after the other with jumps between them, for ways that cross too often to be nested: every local at the top."""
+        c = self.c
+        self.lines, self.loop = [], None
+        names = [j[0] for b in c.order if b.n not in self.bare for j in c.joined.get(b.n, ())]
+        for b in c.order:
+            for s in c.stmts[b.n]:
+                names += [n for n in ((s[1],) if s[0] == 'def' else (s[1], s[4]) if s[0] == 'call' else ()) if n and n in self.live and n not in self.inline]
+        self.top = set(names)
+        self.declared = set(names)
+        for n in dict.fromkeys(names):
+            self.say(1, f'{self.type_of(n)} {self.name(n)};')
+        shown = [b for b in c.order if b.n not in self.bare]
+        following = {b.n: t.n for b, t in zip(shown, shown[1:])}
+        reached = set()
+
+        def way(b, t, depth, falls):
+            if t.n in self.bare:
+                self.give_from(b, t, depth)
+                return
+            self.edge(b, t, depth)
+            if not falls or following.get(b.n) != t.n:
+                reached.add(t.n)
+                self.say(depth, f'goto at_{t.n:x};')
+        blocks = []
+        for b in shown:
+            self.lines, before = [], self.lines
+            self.statements(b, 1)
+            if any(re.match(r' *const ', x) for x in self.lines):       # (no jump may pass over one that is set where it is declared)
+                self.lines = ['    {'] + ['    ' + x for x in self.lines] + ['    }']
+            if b.end[0] == 'ret':
+                self.give(self.ret[b.n], 1)
+            elif b.end[0] == 'go':
+                way(b, b.end[1], 1, True)
+            else:
+                test, then, other = c.cond[b.n], b.end[2], b.end[3]
+                if following.get(b.n) == then.n:
+                    test, then, other = self.v.make('not', test), other, then
+                self.say(1, f'if({self.expr(test)[0]}){{')
+                way(b, then, 2, False)
+                self.say(1, '}')
+                way(b, other, 1, True)
+            blocks.append((b.n, self.lines))
+            self.lines = before
+        for n, lines in blocks:
+            if n in reached:
+                self.lines.append(f'at_{n:x}:;')
+            self.lines += lines
 
     def scopes(self):
         """A local used outside the block that declares it is declared at the top instead."""
@@ -3386,6 +3456,8 @@ PORT_CHANGES = {int(x, 16) for name in ('camp_cheats', 'cheats', 'coop', 'coop_m
                 0x2cb490,      # native_scene.cpp: asks for the calling routine's fp (221260's frame)
                 0x374c04, 0x374c10, 0x3843a0, 0x4427c4, 0x4427d0}      # in pieces of a longer routine, whose stack or registers they go by
 PORT_CHANGES -= OWN_RESULT
+# Handlers not read yet: whether they look at more than their instruction's registers (24769c: at ra and s0) is not known.
+PORT_CHANGES |= {int(x, 16) for x in Path(__file__).with_name('vp2_clean_unread.txt').read_text(encoding='utf-8').split()}
 LIBRARY = {0x132c88: ('copyMemory', ('a0', 'a1', 'a2')), 0x132e40: ('fillMemory', ('a0', 'a1', 'a2')), 0x137460: ('flushCache', ('a0',))}
 
 

@@ -1795,6 +1795,7 @@ class Writer:
         self.c, self.v, self.results = clean, clean.v, results
         self.names, self.uses = {}, collections.Counter()
         self.made = self.makes() if self.known else {}
+        self.handed = self.hands() if self.known else {}
         self.result = self.pick_result()
         self.leaves = self.pick_leaves()
         self.exits()
@@ -2168,9 +2169,34 @@ class Writer:
                 new[a[1]], deep[a[1]] = t, len(self.known.above(t))
         return {**new, **{v: t for v, (_, t, _) in best.items()}}
 
+    def root(self, x):
+        """The value itself, behind its copies."""
+        x = self.v.low(x)
+        while x[0] == 'v' and x[1] in self.v.defs and self.v.low(self.v.defs[x[1]])[0] == 'v':
+            x = self.v.low(self.v.defs[x[1]])
+        return x
+
+    def hands(self):
+        """The values given to a class's methods as their object: at least of that class. (Of several classes: the one that is
+        built on all the others, or nobody's.)"""
+        to = collections.defaultdict(set)
+        for module, target, passed in self.v.sent:
+            t = self.known.methods.get(self.known.key(module, target))
+            x = passed.get('a0')
+            if t and x is not None and (x := self.root(x))[0] == 'v':
+                to[x[1]].add(t)
+        return {n: t for n, ts in to.items() if (t := self.known.lowest(ts))}
+
     def object_at(self, x, deep=0):
-        """(type, offset) when the value is known to be a place in an object: the routine's own, one a global or a field
-        points to, an element of an array of them."""
+        """(type, offset) when the value is known to be a place in an object."""
+        if at := self.object_of(x, deep):
+            return at
+        x = self.root(x) if self.handed else ('k', 0)
+        return (self.handed[x[1]], 0) if x[0] == 'v' and x[1] in self.handed else None
+
+    def object_of(self, x, deep):
+        """object_at by where the value comes from: the routine's own object, one a global or a field points to, an element
+        of an array of them."""
         x = self.v.low(x)
         if x[0] == 'v':
             if x[1] in self.made:
@@ -2327,6 +2353,13 @@ class Writer:
                     out.add((module, target, reg, at[0]))
         if self.known and self.at and 'a0' in self.made:
             out.add((*self.at, 'a0', self.made['a0']))
+        for n, t in self.handed.items() if self.at else ():
+            if n in INT_ARGS and n not in self.v.defs and n not in self.v.joins:
+                out.add(('<', *self.at, n, t))
+            x = self.v.low(self.v.defs[n]) if n in self.v.defs else ('k', 0)
+            at = x[0] == 'load' and x[1] in ('i32', 'u32') and self.object_at(x[2])
+            if at and 0 < at[1] < self.known.types[at[0]].size and not self.known.types[at[0]].field(at[1]):
+                out.add(('<*', self.at[0], *at, t))
         if self.known and self.at and self.result == 'v0':
             back = {self.new(self.c.out[b.n]['v0']) for b in self.c.order if b.end[0] == 'ret' and not b.dead} - {0}
             if len(back) == 1 and None not in back:

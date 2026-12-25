@@ -415,9 +415,22 @@ class Names:
             t = t.parent
         return out
 
+    def lowest(self, names):
+        """The type that is built on all the others; None when they are not on one line."""
+        deep = max(names, key=lambda n: (len(self.above(n)), n), default=None)
+        return deep if deep and all(n in self.above(deep) for n in names) else None
+
     def infer(self, says):
-        """The arguments' types from what every caller that knows passes: one type, or the nearest parent of them all."""
+        """The arguments' types from what every caller that knows passes: one type, or the nearest parent of them all. And from
+        what the routine itself does: gives the argument to a class's methods."""
         told, put = collections.defaultdict(list), collections.defaultdict(list)
+        handed, fields, apart = {}, collections.defaultdict(set), 0
+        for x in [x for x in says if x[0] in ('<', '<*')]:
+            says.remove(x)
+            if x[0] == '<*':
+                fields[x[1:4]].add(x[4])
+            else:
+                handed[x[1] if len(self.at.get(x[2], ())) > 1 else '', x[2], x[3]] = x[4]
         for module, address, reg, t in says:
             if module == '*':       # (what a routine of `address` stores in a field)
                 put[address, *reg].append(t and self.above(t))
@@ -425,9 +438,13 @@ class Names:
                 continue
             told[module if len(self.at.get(address, ())) > 1 else '', address, reg].append(self.above(t))
         lines = []
-        for (module, address, reg), types in sorted(told.items()):
+        for (module, address, reg), types in sorted({**{k: None for k in handed}, **told}.items()):
             key = (module, address) if module else address
-            common = [t for t in types[0] if all(t in other for other in types)]
+            own = handed.get((module, address, reg))
+            common = [t for t in types[0] if all(t in other for other in types)] if types else [own]
+            if own and common and own != common[0]:
+                apart += not self.lowest({own, common[0]})
+                common = [self.lowest({own, common[0]}) or common[0]]
             if common and (key not in self.functions or key in self.methods) and not (reg == 'a0' and key in self.methods):
                 lines.append(f"{module + ' ' if module else ''}{address:06x} {reg} {common[0]}")
         wide = set()
@@ -437,11 +454,14 @@ class Names:
                 lines.append(f"{module + ' ' if module else ''}{name}+{at:x} *{common[0]}")
                 if not module:
                     wide.add((name, at))
+        for (module, name, at), types in sorted(fields.items()):
+            if (name, at) not in wide and (module, name, at) not in put and (t := self.lowest(types)):
+                lines.append(f'{module} {name}+{at:x} *{t}')
         text = ('# Written by tools/vp2_decomp_clean.py --infer: an argument\'s type, where every caller that knows passes that one.\n'
                 + '\n'.join(lines) + '\n')
         same = self.types_path.exists() and self.types_path.read_text(encoding='utf-8') == text
         self.types_path.write_text(text, encoding='utf-8', newline='\n')
-        return f'{len(lines)} arguments typed by their callers' + (', nothing new' if same else '')
+        return f'{len(lines)} arguments typed by their callers' + (f' ({len(handed)} say it themselves, {apart} otherwise than those)' if handed else '') + (', nothing new' if same else '')
 
     def placed(self, at):
         """The name of a place in an object that lies at a fixed address."""

@@ -532,6 +532,8 @@ type BitSet size 14
   4 words
   8 bits
   c bitsBorrowed
+# (a particle ends when it has aged, gone, sunk or met the ground as far as the limit; another effect may start where it
+# ends, and one along its way: each is handed its place, speed, change of speed and number, a bit each)
 type ParticleRulesRoot
   c particles
   10 trailLength
@@ -542,20 +544,63 @@ type ParticleRulesRoot
   24 trailStore
   28 sizes[8]
   48 scanFrom
-  4c motionAt
+  4c limit
   50 trailFade
-  58 startW
+  54 trailStretch
+  58 wayEffectEvery
   60 velocityScale
-  70 setsStartW
+  64 driftTime
+  68 driftTable
+  6c endEffect *Effect
+  70 wayEffect *Effect
   c0 offsetX
   c4 offsetY
   c8 offsetZ
   d0 kind
   d1 trailMode
+  d2 endEffectHands
+  d3 endEffectCount
+  d4 wayEffectHands
+  d5 wayEffectCount
   d6 trailFadeMode
+  d7 trailStretchMode
   d8 motionFlags
   dc motion
   e0 motionKeys
+  slot 1c particleAt
+  slot 20 trailAt
+  slot 30 aliveSet
+  slot 34 particleCount
+  slot 50 setSize
+  slot 54 setSizeAt
+  slot 58 setSizes
+  slot 64 allocate
+  slot 68 setTrailMode
+  slot 6c getTrailMode
+  slot 70 setTrailFade
+  slot 74 setTrailFadeMode
+  slot 78 getTrailFadeMode
+  slot 7c setVelocityScale
+  slot 80 getVelocityScale
+  slot 84 setTrailStretch
+  slot 88 getTrailStretch
+  slot 8c setTrailStretchMode
+  slot 90 getTrailStretchMode
+  slot 94 setEndEffect
+  slot 98 getEndEffect
+  slot 9c setEndEffectCount
+  slot a0 getEndEffectCount
+  slot a4 setEndEffectHands
+  slot a8 setWayEffect
+  slot ac getWayEffect
+  slot b0 setWayEffectCount
+  slot b4 getWayEffectCount
+  slot b8 setWayEffectEvery
+  slot c0 setWayEffectHands
+  slot d4 setDrift
+  slot d8 getDriftTable
+  slot dc getDriftTime
+  slot e0 takeSettingsOf
 # (the field and the stages have copies)
 as ParticleRulesRoot 15c330 176da0 177690 177e90 178750 1795e0 17a470 17b3c0 17bc60 17c560 17ce40 18ac60
 # Sound: sixty voices inside the player, one a sound; a queue of music; eight buffers for streams read from the disc
@@ -791,12 +836,14 @@ type GameObject
   e listed
   10 list
 type EngineObjectRoot
+  f kindBits
   4 next *EngineObjectRoot
   8 previous *EngineObjectRoot
   c order
   e listed
   10 list
 type SceneObject size c0
+  80 view *SceneView
   61 matrixReady
   63 hasLists
   68 sharedPicture
@@ -1938,6 +1985,10 @@ given DetailPage a0 47e470 480ad0
 type ParticleEmitter
   628 settings
   658 effectFile
+  a90 rules *ParticleRulesRoot
+  af8 usesRules
+  ac8 nextParticle
+  ae0 users
   ae4 settingsNumber
 method 22fc60 ParticleEmitter::takeSettings
 # What a unit fights with: six numbers, each kept under a key with two salts and a sum. What is left of time for each
@@ -2074,3 +2125,264 @@ into 3cdb60 24c1f0 3ddc80 4461b0 366510 24d0d0 3ded30 445880 365be0 369ba0 24e10
 given PageScene a0 2ecef0 49a010 3b31d0 490ef0 4911a0 495b20 4960f0 4962d0 496c20 496f70 498870 4997e0 4a8be0 4ae800 4992a0
 loads Element 8 in 2ecef0 49a010 3b31d0 490ef0 4911a0 495b20 4960f0 4962d0 496c20 496f70 498870 4997e0 4a8be0 4ae800 4992a0
 table 1545c8 10 BitSet
+# An effect in the scene: it holds an emitter (which counts those that use it), ages, and may keep the place it was at last,
+# to give its particles the way it has moved since
+type Effect on RenderNode
+  3e4 emitter *ParticleEmitter
+  220 shape
+  224 shapeY
+  228 shapeZ
+  230 speed
+  234 speedY
+  238 speedZ
+  240 speedSpread
+  244 speedSpreadY
+  248 speedSpreadZ
+  250 change
+  254 changeY
+  258 changeZ
+  260 changeSpread
+  264 changeSpreadY
+  268 changeSpreadZ
+  270 colour
+  274 colourG
+  278 colourB
+  27c colourA
+  280 colourSpread
+  284 colourSpreadG
+  288 colourSpreadB
+  28c colourSpreadA
+  3e0 trailColours
+  3ec phaseSpeed
+  3f4 phase
+  3f8 shapeExtra
+  400 age
+  404 life
+  410 coneInner
+  414 coneOuter
+  418 coneOuterCosine
+  41c coneScale
+  424 trailColourCount
+  444 driftSize
+  44c drift
+  450 velocity
+  454 velocityY
+  458 velocityZ
+  460 lastPlace
+  464 lastPlaceY
+  468 lastPlaceZ
+  46c lastPlaceW
+  470 stepBack
+  474 stepBackY
+  478 stepBackZ
+  480 movedInAll
+  484 movedInAllY
+  488 movedInAllZ
+  490 shapeKind
+  491 speedKind
+  492 changeKind
+  493 colourKind
+  4a4 firstPicture
+  4a5 pictureChoices
+  4a6 pictureStep
+  4a9 effectFlags
+  4ab effectFlags2
+  4ac effectFlags3
+  4ad effectFlags4
+as Effect 153fc0
+method 225be0 Effect::copyFrom
+method 22c910 Effect::setEmitter
+method 22cab0 Effect::reset
+given Effect a0 22bdc0 22bd90 225bb0 225b70 225ad0 225a60 225aa0
+given Effect a1 225be0
+# A character whose shots leave from a part of the model: a second or so before one the model is turned to the target,
+# and after it back again
+type AimingCharacter on BattleUnitCharacterBase
+  1250 aimedPart *RenderNode
+  1254 drawingPart *RenderNode
+  1258 shotPart *RenderNode
+  1260 shotPlace
+  1264 shotPlaceY
+  1268 shotPlaceZ
+  126c shotPlaceW
+  1270 shotAlong
+  1280 untilNextShot
+  1290 aimedAlong
+  12a0 aimTime
+  12a4 aimShare
+  12a8 aimAngle
+  12ac aims
+as AimingCharacter 17e580 180010 181aa0 183530
+method 523b40 AimingCharacter::aim
+given AimingCharacter a0 527740 52b340 52ef40
+# The machine's registers: a DMA channel has four, or five; the picture decoder (IPU), the timers and the GS theirs
+global 10008000 toVu0Control
+global 10008010 toVu0Address
+global 10008020 toVu0Count
+global 10008030 toVu0Chain
+global 10009000 toVu1Control
+global 10009010 toVu1Address
+global 10009020 toVu1Count
+global 10009030 toVu1Chain
+global 1000a000 toGsControl
+global 1000a010 toGsAddress
+global 1000a020 toGsCount
+global 1000a030 toGsChain
+global 1000b000 fromIpuControl
+global 1000b010 fromIpuAddress
+global 1000b020 fromIpuCount
+global 1000b030 fromIpuChain
+global 1000b400 toIpuControl
+global 1000b410 toIpuAddress
+global 1000b420 toIpuCount
+global 1000b430 toIpuChain
+global 1000d000 fromScratchpadControl
+global 1000d010 fromScratchpadAddress
+global 1000d020 fromScratchpadCount
+global 1000d080 fromScratchpadScratchpadAddress
+global 1000d400 toScratchpadControl
+global 1000d410 toScratchpadAddress
+global 1000d420 toScratchpadCount
+global 1000d480 toScratchpadScratchpadAddress
+global 1000e010 dmaStatus
+global 1000e020 dmaPriority
+global 1000f520 dmaHeld
+global 1000f590 dmaHold
+global 10002000 ipuCommand
+global 10002010 ipuControl
+global 10002020 ipuBitPosition
+global 10002030 ipuTopBits
+global 10000000 timer0
+global 10001010 timer2Mode
+global 12001000 gsStatus
+# The lists of what is drawn, each seen by a camera; what has no list of its own goes by the current one's
+type SceneView on List
+  94 camera *RenderCamera
+table 153160 10 SceneView
+table 153198 78 SceneView
+# A mesh file: a header and the mesh's parts after it, each with its length at +4. Its data may lie a little before the next
+# multiple of 128 bytes, where the header starts; two places in it are kept, for reading and for changing
+type MeshFile
+  8 data
+  c placeInCopy
+  10 place
+  14 ownHeader
+  1c dataAligned
+method 25cb00 MeshFile::nextPart
+method 25cb30 MeshFile::nextPartOfCopy
+method 25cc20 MeshFile::rewind
+method 25cc80 MeshFile::rewindCopy
+type Model
+  644 mesh *MeshFile
+  710 headList
+  714 drawList
+  718 variantLists[]
+  738 meshCopier
+  77c partLists
+  780 partListsKept
+  784 partChanges
+  788 partChangeCount
+  78c firstChangedPart
+  790 builtParts
+  794 builtExtra
+  7bc meshHeader
+  7c1 built
+  7c3 listsToRefresh
+  7c5 variant
+  7c7 modelFlags
+  7c8 modelFlags2
+pointer 35de10 currentView SceneView
+pointer 35de18 sceneView SceneView
+pointer 35de20 secondView SceneView
+pointer 35de68 secondCamera RenderCamera
+# An effect as its file describes it. What a particle starts with is a value and a spread round it, by a kind: 0 the value
+# itself, 1 a throw of the dice for each part, 2 one throw for all of them
+type EffectRecord
+  0 endEffect
+  c wayEffect
+  18 particles
+  1c trailLength
+  20 size
+  24 trailStretch
+  2d trailKind
+  34 trailFade
+  38 trailFirst
+  3c trailFirstG
+  40 trailFirstB
+  44 trailFirstA
+  48 trailLast
+  4c trailLastG
+  50 trailLastB
+  54 trailLastA
+  64 velocityScale
+  70 driftSize
+  7f hasEndEffect
+  80 endEffectCount
+  81 endHandsPlace
+  82 endHandsSpeed
+  83 endHandsChange
+  84 trailStretchMode
+  88 usesDriftSize
+  8a endHandsNumber
+  8b shapeKind
+  97 hasWayEffect
+  98 wayEffectCount
+  99 wayHandsPlace
+  9a wayHandsSpeed
+  9b wayHandsChange
+  9c wayHandsNumber
+  a4 wayEffectEvery
+  b8 phaseSpeed
+  c0 shape
+  c4 shapeY
+  c8 shapeZ
+  cc shapeExtra
+  fd speedKind
+  100 speed
+  104 speedY
+  108 speedZ
+  10c speedSpread
+  110 speedSpreadY
+  114 speedSpreadZ
+  118 speedAlong
+  11c speedAlongSpread
+  154 changeKind
+  157 colourKind
+  158 change
+  15c changeY
+  160 changeZ
+  164 changeSpread
+  168 changeSpreadY
+  16c changeSpreadZ
+  170 changeInAll
+  19c colour
+  1a0 colourG
+  1a4 colourB
+  1a8 colourA
+  1ac colourSpread
+  1b0 colourSpreadG
+  1b4 colourSpreadB
+  1b8 colourSpreadA
+  1f3 hasLife
+  1f7 hasCone
+  1f9 trailFadeMode
+  22c life
+  238 coneInner
+  23c coneOuter
+  270 firstPicture
+  271 pictureChoices
+  272 pictureStep
+given EffectRecord a3 261060
+given EffectRecord a1 25f3e0 3f34d0
+given Effect a0 225a40 225a90 22bf60 22bf40 22bf20 22bf00 22bec0 22bee0 22bea0 22be80 22be60 22be40 22be20 22bd80 22bd60 22bd40 22bd20 22bd00 22bce0 22bcc0 22bca0 22bc90 22bc70 22bc50 22bc40 22bc20 22bc00 22bbf0 22bbd0 22bbb0 22bba0 22bb80 22bb70 22bb50 22bb40 22bb20 22bb10 22baf0 22bae0 22bac0 22bab0 22ba90 22ba80 22ba60 22ba50 22ba30 22ba20 22ba00 22b9f0 22b9d0 22b9b0 22b990 22b980 22b960 22b940 22b920 22b910 22b8f0 22b8e0 22b8c0 22b8b0 22b890
+method 225ad0 Effect::setCone
+method 225bb0 Effect::setLife
+method 22bd80 Effect::setSpeed
+method 22bd60 Effect::setSpeedSpread
+method 22bc90 Effect::setChange
+method 22bc70 Effect::setChangeSpread
+method 22bc50 Effect::setChangeInAll
+method 22bc40 Effect::setColour
+method 22bc20 Effect::setColourSpread
+method 22bc00 Effect::setColourSpreadAsOne
+method 2302a0 ParticleEmitter::setRules

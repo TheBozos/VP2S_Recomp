@@ -162,9 +162,11 @@ class Names:
         found = {}
         for whole in wholes:
             own = [t for at, t in whole if t and not t.name and self.lies(t) == at]
-            first = min(own, key=lambda t: self.lies(t), default=None)
-            if not first or not named(first):
+            # (of an object's several tables the one of the most particular type tells its class: all have the root's)
+            first = max((t for t in own if named(t)), key=lambda t: (deep(named(t)), -self.lies(t)), default=None)
+            if not first:
                 continue
+            own = [t for t in own if named(t) is named(first)]
             # (the table may lie further in: the object starts that much earlier)
             places = {at - self.lies(t): named(t) for at, t in whole if t and t not in own and named(t)}
             if len(places) > len(found.get(first.at, ((), ()))[1]):
@@ -250,7 +252,8 @@ class Names:
         """The class that a method in a slot belongs to: where the tables of a tree lie at different places, the one that
         has the slot first says what object the method is given."""
         of = t
-        while (up := of.under or of.parent) and up.at and slot <= last.get(up.at, 0):
+        # (what a table further in is built on, not the type whose objects have it there: that one's own table is another)
+        while (up := of.under or of.at not in self.tabled and of.parent) and up.at and slot <= last.get(up.at, 0):
             of = up
         return t if self.lies(of) == self.lies(t) else of
 
@@ -530,7 +533,43 @@ class Names:
         for at, (name, _) in sorted(self.pointers.items()):
             if re.search(rf'\bglobals::{name}\b', text):
                 out += f'namespace globals {{constexpr i32 {name}={at:#x};}}\n'
+        if ' + classTable]' in text:
+            out += 'constexpr i32 classTable=0;\n'
+        for name in sorted(set(re.findall(rf'\bclasses::({WORD})\b', text))):
+            out += f'namespace classes {{constexpr i32 {name}={self.types[name].at:#x};}}\n'
         return out
+
+    def class_tables(self, text):
+        """What holds a class's table, by name: a virtual call reads it from the object, a constructor stores it there."""
+        named = {t.at: t.name for t in self.types.values() if t.name and not t.auto and getattr(t, 'at', None)}
+
+        def end(line, at):
+            deep = 1
+            while deep:
+                deep += {'[': 1, ']': -1}.get(line[at], 0)
+                at += 1
+            return at - 1
+
+        def place(x):
+            flat = x
+            while (less := re.sub(r'\[[^][]*\]', '', flat)) != flat:
+                flat = less
+            m = re.search(rf'::({WORD})$', flat)
+            return x if m and not m[1].startswith('at_') else f'({x}) + classTable' if '?' in flat else f'{x} + classTable'
+        out = []
+        for line in text.split('\n'):
+            if 'callAt' in line and not line.startswith('VP2S_CLEAN'):
+                at = 0
+                while m := re.compile(r'\bcallAt\w*\(I32\[I32\[').search(line, at):
+                    stop = end(line, at := m.end())
+                    if line.startswith('] + ', stop):
+                        line = line[:at] + place(line[at:stop]) + line[stop:]
+            if (m := re.search(r'\] = 0x(1[0-9a-f]{5});$', line)) and int(m[1], 16) in self.made and (w := re.match(r'\s*I32\[', line)):
+                if end(line, w.end()) == m.start():
+                    c = int(m[1], 16)
+                    line = line[:w.end()] + place(line[w.end():m.start()]) + '] = ' + (f'classes::{named[c]}' if c in named else f'0x{c:x}') + ';'
+            out.append(line)
+        return '\n'.join(out)
 
     # The game's three checksums, written out a byte at a time wherever one is taken: the helpers of clean.h
     SUMS = ((r'U8\[([^][]*)\] \* 8', '0x3af81', '0x3e80f', 2, 'partySum'), (r'\(U8\[([^][]*)\] << 8\)', '0x343fd', '0x269ec3', 1, 'generalSum'),

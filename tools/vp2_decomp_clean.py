@@ -4358,7 +4358,8 @@ def write(out, good, known=None):
                 + ''.join(sorted({d for g in items for d in g[7]})) + '\n'
                 + '\n'.join(f'// {g[1] or "main"} {g[2]} {g[3]}\n{variables(g[5])[0]}{g[6]}' for g in items) + '}\n')
         if known:
-            text = known.named(known.sums(text)).replace('\nnamespace vp2s::decomp::clean {\n', '\nnamespace vp2s::decomp::clean {\n' + known.constants(text), 1)
+            text = known.class_tables(known.sums(text))
+            text = known.named(text).replace('\nnamespace vp2s::decomp::clean {\n', '\nnamespace vp2s::decomp::clean {\n' + known.constants(text), 1)
         put(out / f'{stem}.cpp', text)
         names.append(stem)
     put(out / 'links.cpp', '// Written by tools/vp2_decomp_clean.py.\nnamespace vp2s::decomp {\n'

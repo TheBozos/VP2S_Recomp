@@ -1465,9 +1465,12 @@ class Clean:
         f = self.r.methods(slot)
         before = set(self.v.calls)
         self.call_to(f, None, at, back=back)
-        if slot is not None and a[0] == 'add':
+        while x[0] == 'v' and x[1] in self.v.defs:
+            x = self.v.low(self.v.defs[x[1]])
+        a = self.v.look(x[2]) if x[0] == 'load' else x
+        if a[0] == 'add' and a[2][0] == 'k':
             for name in set(self.v.calls) - before:
-                self.v.slot_got[name] = (slot, a[1])
+                self.v.slot_got[name] = (a[2][1], a[1])
 
     def call_to(self, f, target, at=None, back=None):
         """A call to a routine that is plain C++ already: its arguments from the registers it reads, its result; what it
@@ -2186,7 +2189,8 @@ class Writer:
                     return p[1], 0
             at = self.object_at(a, deep + 1)
             f = at and self.known.types[at[0]].field(at[1]) or not at and a[0] == 'add' and a[2][0] == 'k' and self.row(a[1], a[2][1])
-            return (f[2], 0) if f and f[2] else None
+            t = f[2] if f else at and self.at and self.known.pointed(self.at[0], *at)
+            return (t, 0) if t else None
         if x[0] == 'k':
             return next(((t, (x[1] & 0xffffffff) - start) for start, size, _, t in self.known.objects if 0 <= (x[1] & 0xffffffff) - start < size), None)
         if x[0] == 'add':
@@ -2319,6 +2323,12 @@ class Writer:
             back = {self.new(self.c.out[b.n]['v0']) for b in self.c.order if b.end[0] == 'ret' and not b.dead} - {0}
             if len(back) == 1 and None not in back:
                 out.add((*self.at, 'v0', back.pop()))
+        for code in self.c.stmts.values() if self.known and self.at else ():
+            for s in code:
+                if s[0] == 'store' and s[1] in ('i32', 'u32') and (at := self.object_at(s[2])) and not self.known.types[at[0]].field(at[1]):
+                    t = self.new(s[3])
+                    if t != 0:
+                        out.add(('*', self.at[0], at, t))
         out |= {('?', *key, n) for key, n in collections.Counter((of, offset) for (_, offset), of in self.missed.items()).items()}
         return out
 

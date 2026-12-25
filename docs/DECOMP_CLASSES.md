@@ -600,7 +600,7 @@ A child is indented under its parent; sizes in hex bytes.
         16f060 engine battle model pack size c0
       1591f0 engine render task stamp size 1c
       1597c0 engine size 80
-      15a1e0 ui fonts and sheets manager size 92c
+      15a1e0 ui display record (fonts, sheets, the screen, the time and the pad) size 92c
       15a490 engine size 30
       15a6c0 ui element size 134/d8
         15a170 ui text (base) size 11c/120/118

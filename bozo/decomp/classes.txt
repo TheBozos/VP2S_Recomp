@@ -91,7 +91,7 @@
 15e870 view rotating effect
 
 # Interface elements
-15a1e0 ui fonts and sheets manager
+15a1e0 ui display record (fonts, sheets, the screen, the time and the pad)
 15a6c0 ui element
 15a170 ui text (base)
 15a350 ui text, plain

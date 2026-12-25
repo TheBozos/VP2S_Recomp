@@ -29,6 +29,7 @@
 10d8d0 a0 SoundPlayer
 10da70 a0 SoundPlayer
 10e030 a0 SoundPlayer
+10e030 a1 RenderCamera
 10e050 a0 SoundPlayer
 10e130 a0 SoundPlayer
 10e290 a0 SoundPlayer
@@ -99,6 +100,7 @@
 1f55e0 a0 EngineObjectRoot
 1f55e0 v0 EngineObjectRoot
 1f6010 a3 FieldManager
+1f97a0 a1 FieldModelPack
 1f99f0 a0 EngineObjectRoot
 1f99f0 v0 EngineObjectRoot
 1f9a30 v0 EngineObjectRoot
@@ -143,6 +145,13 @@
 207a60 a0 SceneObject
 207a60 v0 SceneObject
 207b90 a1 GraphicsContext
+2081d0 a0 RenderCamera
+2082f0 a0 RenderCamera
+208470 a0 RenderCamera
+208480 a0 RenderCamera
+2084a0 a0 RenderCamera
+2084f0 a0 RenderCamera
+208540 a0 RenderCamera
 209250 v0 RenderCamera
 2092f0 a0 RenderCamera
 2092f0 a1 GraphicsContext
@@ -154,15 +163,17 @@
 20a660 a0 EngineObjectRoot
 20fb60 a0 EngineObjectRoot
 2108f0 v0 RenderNode
+210c80 a1 RenderNode
+210cb0 a0 RenderNode
 210d40 a0 RenderNode
 210d40 v0 RenderNode
 217d30 a0 EngineObjectRoot
-217d30 a1 Model
+217d30 a1 RenderNode
 217d80 v0 EngineObjectRoot
 217e60 a0 EngineObjectRoot
 217e60 v0 EngineObjectRoot
 21a970 a0 EngineObjectRoot
-21aa00 a1 Model
+21aa00 a1 RenderNode
 21afe0 a0 EngineObjectRoot
 21afe0 v0 EngineObjectRoot
 21b300 a0 EngineObjectRoot
@@ -178,6 +189,7 @@
 21c820 a0 EngineObjectRoot
 21c820 v0 EngineObjectRoot
 21c880 a0 RenderNode
+21c880 a1 RenderNode
 21c9a0 a0 SceneObject
 21cc20 v0 EngineObjectRoot
 21ccc0 a0 EngineObjectRoot
@@ -206,6 +218,9 @@
 225700 v0 RenderNode
 225780 v0 RenderNode
 2257f0 v0 RenderNode
+225a90 a1 RenderNode
+22bd90 a1 RenderNode
+22bf00 a0 RenderNode
 22c840 v0 ParticleRulesRoot
 22c8b0 a0 RenderNode
 22c9c0 v0 RenderNode
@@ -241,8 +256,11 @@
 237930 v0 MeshElementSkeleton
 2379c0 a0 EngineObjectRoot
 2379c0 v0 EngineObjectRoot
+237ae0 v0 SceneObject
+238180 a0 RenderNode
 239070 v0 Model
 2393c0 v0 EngineObjectRoot
+239430 a0 RenderNode
 239810 v0 EngineObjectRoot
 239fb0 a0 ShadowComposite
 23a000 a0 Model
@@ -279,6 +297,7 @@
 2483c0 a0 RenderNode
 2483c0 v0 RenderNode
 248560 a0 RenderNode
+248630 a1 RenderNode
 248740 a0 RenderNode
 248760 a0 RenderNode
 248800 a0 RenderNode
@@ -315,13 +334,16 @@
 25c730 v0 SceneObject
 25c860 a0 SceneObject
 25c860 v0 SceneObject
+25d320 a0 RenderNode
 25d440 a0 Model
 25d600 v0 RenderNode
 25e880 a0 ModelPack
+25e910 a0 FieldModelPack
 25ef10 a1 RenderNode
 25f000 v0 ParticleRulesRoot
 25f1c0 v0 ParticleRulesRoot
 25f230 v0 ParticleRulesRoot
+25f290 a0 FieldModelPack
 2608f0 v0 SimpleEmitter
 260960 v0 ParticleRulesRoot
 2609d0 v0 ParticleRulesRoot
@@ -345,22 +367,42 @@
 265b60 a0 RenderNode
 265b60 v0 RenderNode
 265ba0 a0 ModelPack
+265be0 a0 FieldModelPack
+265be0 v0 RenderNode
 265c50 a0 ModelPack
+265c70 a0 FieldModelPack
+265df0 a0 RenderNode
+265e00 a0 FieldModelPack
+265e00 a1 NodeHeader
 265e30 a0 ModelPack
+265f00 a0 FieldModelPack
+266180 a0 FieldModelPack
+266300 a0 FieldModelPack
 266490 a0 ModelPack
 2665e0 a0 ModelPack
+266650 a1 RenderNode
 266950 a0 ModelPack
+266950 a1 RenderNode
+266950 v0 RenderNode
 266a70 a0 ModelPack
 266a70 a1 RenderNode
 266ae0 a0 ModelPack
+266ae0 v0 RenderNode
 266cf0 a0 ModelPack
+266cf0 v0 RenderNode
+266e30 v0 RenderNode
+266fd0 a0 FieldModelPack
+266fd0 v0 RenderNode
 267280 a0 ModelPack
+267280 v0 RenderNode
 2673e0 a0 ModelPack
 2676e0 v0 EngineObjectRoot
 267750 a0 ModelPack
+267940 a0 FieldModelPack
 267940 a1 GraphicsContext
 26d6d0 a0 EngineObjectRoot
 26d6d0 v0 EngineObjectRoot
+26d820 a0 RenderNode
 26d830 a0 ModelPack
 26d890 v0 ModelPack
 26d990 a0 ModelPack
@@ -449,6 +491,7 @@
 299ac0 a0 EngineObjectRoot
 299ac0 v0 EngineObjectRoot
 299b00 v0 EngineObjectRoot
+29a520 a0 FrameReadback
 29a610 v0 FrameReadback
 29a720 a0 FrameReadback
 29a720 v0 FrameReadback
@@ -501,6 +544,9 @@
 2a1d60 v0 MeshElementVertexColourScale
 2a7e00 a1 RenderNode
 2a85d0 a0 EngineObjectRoot
+2a8860 a1 RenderNode
+2b2210 a1 RenderNode
+2b23c0 a1 RenderNode
 2b25d0 a0 EngineObjectRoot
 2b4720 a1 ModelPack
 2b4bf0 v0 EngineObjectRoot
@@ -521,7 +567,7 @@
 2bfd80 v0 EngineObjectRoot
 2bff80 a0 BattleObjectRoot
 2bffe0 a0 EngineObjectRoot
-2bffe0 a1 Element
+2bffe0 a1 EngineObjectRoot
 2c00a0 a0 EngineObjectRoot
 2c00a0 a1 Element
 2c00d0 a0 EngineObjectRoot
@@ -563,12 +609,12 @@
 2e9520 a0 TextBase
 2e9520 v0 TextBase
 2e95d0 v0 DialogueWindow
-2ea880 v0 FontsAndSheetsManager
+2ea880 v0 DisplayRecord
 2ea9a0 v0 FixedImage
 2eaa20 v0 SpriteFrame
 2eac20 a0 AnimatedSpriteFrame
-2ec390 a0 FontsAndSheetsManager
-2ec390 v0 FontsAndSheetsManager
+2ec390 a0 DisplayRecord
+2ec390 v0 DisplayRecord
 2ec8f0 a1 Element
 2ec960 a0 EngineObjectRoot
 2ec960 a1 Element
@@ -602,7 +648,10 @@
 2f1880 a0 DisplayRecord
 2f1970 a0 DisplayRecord
 2f1980 a0 DisplayRecord
+2f1ab0 a0 DisplayRecord
 2f1ab0 a1 SceneObject
+2f1b30 a0 DisplayRecord
+2f1b30 a1 FixedImage
 2f1dc0 a0 DisplayRecord
 2f2780 v0 TextWithRequests
 2f2c20 v0 AnimatedSpriteFrame
@@ -711,11 +760,15 @@
 366490 v0 ParticlePool
 366580 v0 FieldCharacterBase
 366a90 a0 FieldCharacterBase
+366a90 a1 RenderNode
 366bf0 a0 FieldCharacterBase
 366ea0 a0 FieldCharacterBase
+366ea0 a1 RenderNode
 367170 a0 FieldCharacterBase
 3675e0 v0 BattleManagerAt54
 367ba0 a0 FieldCharacterBase
+367ba0 a1 RenderNode
+367e50 a0 RenderNode
 367eb0 a0 FieldCharacterBase
 368610 a0 FieldCharacterBase
 3687d0 a0 FieldCharacterBase
@@ -737,11 +790,14 @@
 36da50 v0 BattleSceneObject
 36dae0 a0 BattleObjectRoot
 36db40 a1 RenderNode
+36dd90 a0 RenderNode
+36dda0 a0 RenderNode
 36ddd0 a1 RenderNode
 36def0 a0 BattleObjectRoot
 36def0 v0 BattleSceneObject
 36df90 v0 BattleObjectRoot
 36dff0 v0 BattleObjectRoot
+36e020 a0 RenderNode
 36e720 a0 BattleObjectRoot
 36e750 a0 BattleObjectRoot
 36e750 a1 BattleAnimatedObject
@@ -809,6 +865,7 @@
 375660 v0 SceneObject
 3756f0 v0 SceneObject
 375860 a0 BattleScreenEffect
+375920 a0 BattleScreenEffect
 375950 a0 BattleScreenEffect
 3772c0 v0 BattleScreenEffect
 377350 a0 BattleScreenEffect
@@ -818,6 +875,7 @@
 377830 v0 BattleScreenEffect
 3779b0 a0 BattleSystemAtF0
 377c40 v0 GameObject
+3782d0 a0 BattleSystemAtF0
 378950 a0 BattleSystemAtF0
 378950 v0 BattleSystemAtF0
 3797f0 a0 BattlePictureEffect
@@ -872,6 +930,7 @@
 37db60 v0 GameObject
 37dc00 v0 GameObject
 37dcd0 v0 GameObject
+37ddb0 a0 RenderNode
 37e690 a0 BattleCamera
 37e770 a0 BattleCamera
 37ef30 v0 FieldManagerAt34
@@ -1004,6 +1063,7 @@
 38d1f0 v0 BattleModel
 38d260 v0 RenderNode
 38d4d0 v0 BattleModelPack
+38d580 a0 BattleScreenEffect
 38d5e0 a0 BattleScreenEffect
 38d680 v0 ParticlePool
 38d6f0 v0 ParticlePool
@@ -1044,9 +1104,11 @@
 390d30 a0 GameObject
 390d30 v0 GameObject
 391110 a0 GameObject
+391110 a1 RenderNode
 3914f0 a0 GameObject
 3916b0 a0 GameObject
 392890 a0 GameObject
+392890 a1 RenderNode
 392910 v0 BattleManagerAt148
 3929a0 a0 BattleManagerAt148
 3929a0 v0 BattleManagerAt148
@@ -1093,7 +1155,11 @@
 39d920 v0 GameObject
 39d9c0 v0 FieldManagerAt24
 39dae0 v0 FieldObject
+39dcf0 a0 FieldObject
 39dda0 a0 FieldObject
+39e370 a0 FieldObject
+39e570 a0 FieldObject
+39e770 a0 FieldObject
 39e770 a1 FieldCharacter
 39ed30 v0 Model
 39f070 v0 NodeOnAJoint
@@ -1254,6 +1320,7 @@
 3c63f0 a0 GameObject
 3c63f0 v0 GameObject
 3c6560 v0 FieldCharacterBase
+3c6840 v0 RenderNode
 3c7bc0 v0 FieldCharacter
 3c9d10 a0 FieldCharacter
 3c9e30 a0 FieldCharacter
@@ -1294,6 +1361,7 @@
 3cf3c0 a0 BattleSceneObject
 3cf470 a0 BattleSceneObject
 3cf6e0 a0 GameObject
+3cf6e0 a2 FieldCharacterBase
 3cf8a0 v0 GameObject
 3cf8f0 a0 BattleSceneObject
 3cf9d0 a0 GameObject
@@ -1308,6 +1376,7 @@
 3d3360 a0 CaptureFade
 3d3360 v0 CaptureFade
 3d3500 a0 CaptureFade
+3d47e0 a2 EngineObjectRoot
 3d48d0 a0 BattleObjects
 3d49b0 v0 SceneObject
 3d4b90 a0 ScreenFade
@@ -1378,6 +1447,8 @@
 3e3e00 a0 BattleUnitEnemyBase
 3e5390 a0 BattleUnitBase
 3e54b0 a0 BattleUnitBase
+3e57c0 a0 BattleUnitBase
+3e6b90 v0 RenderNode
 3e7270 a0 BattleUnitBase
 3e7350 a0 BattleUnitBase
 3e74e0 a0 BattleUnitBase
@@ -1388,6 +1459,7 @@
 3e8b10 v0 GameObject
 3e8c00 a0 GameObject
 3e8c50 a0 GameObject
+3e8df0 v0 RenderNode
 3e8e70 a0 BattleUnitBase
 3e8f20 a0 BattleUnitBase
 3e9000 a0 BattleUnitBase
@@ -1418,6 +1490,7 @@
 3eedf0 a2 FieldCharacterBase
 3eee30 a0 BattleUnitBase
 3eef80 a0 GameObject
+3eef80 a2 RenderNode
 3ef230 a0 GameObject
 3ef260 a0 GameObject
 3ef280 a0 BattleUnitBase
@@ -1518,6 +1591,7 @@
 3f89a0 a0 BattleUnitBase
 3f9070 a0 BattleAnimatedObject
 3f9630 a0 BattleUnitBase
+3f97b0 v0 RenderNode
 3f9e40 a0 BattleAnimatedObject
 3fc3e0 a0 BattleAnimatedObject
 3fc480 a0 BattleAnimatedObject
@@ -1640,6 +1714,7 @@
 421190 a0 GameObject
 421190 v0 GameObject
 4218b0 a0 FieldMap
+421ae0 v0 GameObject
 421c60 a0 BattleAnimatedObject
 421da0 v0 BattleAnimatedObject
 421f50 a0 GameObject
@@ -1660,7 +1735,7 @@
 4240c0 a0 BattleUnitBase
 4241a0 a0 BattleAnimatedObject
 4243b0 a0 BattleAnimatedObject
-424540 a0 BattleUnitBase
+424540 a0 BattleAnimatedObject
 4245c0 v0 BattleAnimatedObject
 424700 a0 BattleAnimatedObject
 424700 v0 BattleAnimatedObject
@@ -1676,10 +1751,12 @@
 4291b0 a0 GameObject
 42aad0 a0 FieldCharacterBase
 42abb0 a0 FieldCharacterBase
+42abb0 a1 RenderNode
 42b200 a0 FieldCharacterBase
 42b3a0 a0 FieldCharacterBase
 42b560 a0 BattleObjectRoot
 42b5b0 a0 FieldCharacterBase
+42b5b0 a1 RenderNode
 42b7b0 a0 FieldCharacterBase
 42bcd0 v0 FieldCharacterBase
 42bd30 a0 FieldCharacterBase
@@ -1755,6 +1832,7 @@
 43bc40 a0 FieldCharacterBase
 43be90 a0 FieldLeader
 43c040 a0 FieldCharacterBase
+43c120 v0 RenderNode
 43c1a0 a0 FieldLeader
 43c350 a0 FieldObject
 43c440 a2 GraphicsContext
@@ -1774,6 +1852,7 @@
 43d810 a0 FieldObject
 43d810 v0 FieldObject
 43d830 a0 BattleAnimatedObject
+43d830 a1 RenderNode
 43d940 a0 BattleUnitBase
 43da60 v0 GameObject
 43dab0 a0 BattleAnimatedObject
@@ -1782,6 +1861,8 @@
 43dde0 a1 ModelPack
 43df50 a0 BattleAttack
 43e120 a0 BattleUnitBase
+43e200 a0 GameObject
+43e510 a0 GameObject
 43e5f0 a0 BattleAnimatedObject
 43e870 a0 BattleAnimatedObject
 43e870 a1 GraphicsContext
@@ -1833,6 +1914,7 @@
 4462d0 v0 FieldCharacterBase
 446330 v0 GameObject
 4463c0 a0 GameObject
+4463c0 a1 RenderNode
 447490 v0 FieldManagerAt58
 447f50 v0 FieldHUDSheet
 448920 v0 TownPromptBar
@@ -1892,6 +1974,7 @@
 454ba0 a0 BattlePictureEffect
 454cf0 a0 BattlePictureEffect
 454ed0 a0 BattlePictureEffect
+455940 a2 EngineObjectRoot
 455a30 a0 BattlePictureEffect
 455b50 v0 BattlePictureEffect
 455c50 a0 BattleScreenEffect
@@ -1983,6 +2066,7 @@
 467240 a0 BattleScreenEffect
 4676e0 a0 BattleScreenEffect
 467980 a0 BattleScreenEffect
+467a60 a0 FieldCharacterBase
 467a60 a1 FieldCharacter
 467b10 a0 FieldCharacterBase
 467b10 v0 FieldCharacterBase
@@ -2063,6 +2147,7 @@
 47cef0 v0 GameObject
 47d050 v0 GameObject
 47d0e0 v0 FieldObject
+47d2f0 a0 FieldObject
 47d2f0 a2 FieldObject
 47d350 a0 FieldObject
 47d350 v0 FieldObject
@@ -2092,6 +2177,7 @@
 486490 v0 BattleManager
 487a30 a0 BattleUnitBase
 487b20 a0 BattleUnitEnemyBase
+487b20 a2 RenderNode
 487cc0 a0 BattleUnitEnemyBase
 487cc0 a1 ModelPack
 487dc0 a0 BattleUnitEnemyBase
@@ -2110,6 +2196,7 @@
 488f20 a0 BattleUnitBase
 489280 a0 BattleUnitBase
 4893c0 a0 BattleUnitBase
+4893c0 a2 RenderNode
 489530 a0 BattleUnitBase
 489640 a0 BattleUnitBase
 489ee0 v0 BattleUnitBase
@@ -2129,6 +2216,7 @@
 48b910 v0 BattleObjectRoot
 48b960 v0 BattleObjectRoot
 48b9e0 v0 BattleObjectRoot
+48bd70 v0 RenderNode
 48d1e0 v0 BattleSceneObject
 48dfa0 v0 FieldManager
 48eb60 v0 BattleAttack
@@ -2171,6 +2259,8 @@
 493330 v0 Text15a450
 4933c0 v0 FieldCharacter
 493430 v0 GameObject
+493b00 a1 RenderNode
+493c00 a1 RenderNode
 4944a0 a0 FieldCharacterBase
 4944a0 v0 FieldCharacterBase
 494900 v0 FieldCharacterBase
@@ -2402,6 +2492,7 @@
 49ef70 a0 SpriteFrame
 49ef70 v0 SpriteFrame
 49efb0 a0 AttackFlight
+49efb0 a2 RenderNode
 49eff0 a0 DialogueWindow
 49eff0 v0 DialogueWindow
 49f130 a0 RowHighlight
@@ -2537,6 +2628,7 @@
 4adbd0 v0 BattleObjectRoot
 4adc30 v0 BattleObjectRoot
 4ae430 v0 BattleObjectRoot
+4ae6c0 v0 RenderNode
 4aea30 v0 BattleUnitBase
 4aea90 a0 BattleUnitBase
 4aea90 v0 BattleUnitBase
@@ -2570,6 +2662,8 @@
 4b5ac0 a1 BattleUnitBase
 4b5ac0 a2 BattleUnitBase
 4b5be0 a1 BattleUnitBase
+4b6500 a0 BattleSystemAtA4
+4b6810 a0 BattleSystemAtA4
 4b6890 v0 BattleSystemAtA4
 4b6920 a0 BattleSystemAtA4
 4b6920 v0 BattleSystemAtA4
@@ -2712,12 +2806,20 @@
 4e9190 v0 BattleManagerAt164
 4e9230 a0 BattleManagerAt164
 4e9230 v0 BattleManagerAt164
+4e9350 a0 BattleManagerAt168
+4e9390 a0 BattleManagerAt168
+4e9430 a0 BattleManagerAt168
+4e9480 a0 BattleManagerAt168
+4e9520 a0 BattleManagerAt168
 4e9540 a0 BattleManagerAt168
+4e96a0 a0 BattleManagerAt168
+4e9840 a0 BattleManagerAt168
 4eb630 a0 RenderNode
 4eb630 v0 RenderNode
 4eb6c0 a0 RenderNode
 4eb6c0 v0 RenderNode
 4eb700 a0 BattleManagerAt168
+4ebfa0 t0 BattleManagerAt164
 4ebfa0 v0 BattleScreenEffect
 4ec120 a0 BattleManagerAt168
 4ec2b0 v0 BattleManagerAt168
@@ -2739,7 +2841,14 @@
 4f2540 a0 BattleSceneObject
 4f2540 v0 BattleSceneObject
 4f25f0 a0 DrawListWriter
+4f3530 a0 BattleManagerAt16c
+4f35d0 a0 BattleManagerAt16c
+4f3620 a0 BattleManagerAt16c
 4f3670 a0 BattleManagerAt16c
+4f36d0 a0 BattleManagerAt16c
+4f38d0 a0 BattleManagerAt16c
+4f3c00 a0 BattleManagerAt16c
+4f4040 a0 BattleManagerAt16c
 4f4100 a0 BattleManagerAt16c
 4f4330 a0 BattleManagerAt16c
 4f4a20 a0 BattleManagerAt16c
@@ -2764,8 +2873,13 @@
 4fc2f0 v0 BattleSystemAtF8
 4fc3c0 a0 BattleSystemAtF8
 4fc3c0 v0 BattleSystemAtF8
+4fc690 a0 BattleSystemAt98
 4fcae0 a0 BattleSystemAt98
+4fe3b0 a0 BattleSystemAt98
+4fe490 a0 BattleSystemAt98
 4fe490 a1 BattleUnitBase
+4fe5c0 a0 BattleSystemAt98
+4fe920 a0 BattleSystemAt98
 4fe920 a1 BattleUnitBase
 4fece0 v0 BattleSystemAt98
 4fed70 a0 BattleSystemAt98
@@ -3417,6 +3531,7 @@ mod003 3cc4b0 v0 ParticlePool
 mod003 3f4b60 v0 SimpleEmitter162440
 mod003 3f4f20 v0 ParticlePool
 mod003 43a150 v0 FieldCharacter
+mod003 43de50 a0 GameObject
 mod003 43fd30 a0 GameObject
 mod003 440280 v0 FieldManagerAt20
 mod003 442d50 a0 A43Letterbox
@@ -3632,6 +3747,7 @@ mod028 49caf0 a2 BattleControl
 mod028 49ec80 a0 AttackFlight
 mod028 49f0d0 a0 AttackFlight
 mod028 49f1b0 a0 AttackFlight
+mod028 49f1b0 a2 RenderNode
 mod028 49f8f0 a0 AttackFlight
 mod028 4a1370 a0 BattlePictureEffect
 mod028 4a4cf0 v0 BattleModelObject
@@ -4644,3 +4760,204 @@ mod363 548070 v0 BattleSkill
 mod364 547780 v0 BattleSkillShot
 mod364 547b90 a0 BattleSkillShot
 mod364 547b90 v0 BattleSkillShot
+AttackFlight+160 *RenderNode
+BattleAnimatedObject+4e0 *BattleAnimatedObject
+BattleCamera+1ec *BattleScreenEffect
+BattleControl+64 *BattleAnimatedObject
+BattleControl+98 *BattleSystemAt98
+BattleControl+a4 *BattleSystemAtA4
+BattleControl+f0 *BattleSystemAtF0
+BattleControl+110 *BattleScreenEffect
+BattleEntry+20 *BattleEntryCapture
+BattleManager+54 *BattleManagerAt54
+BattleManager+164 *BattleManagerAt164
+BattleManager+168 *BattleManagerAt168
+BattleManager+16c *BattleManagerAt16c
+BattleManagerAt168+68 *BattleScreenEffect
+BattleManagerAt168+6c *BattleScreenEffect
+BattleManagerAt168+74 *BattleScreenEffect
+BattleManagerAt168+78 *RenderNode
+BattleManagerAt168+7c *RenderNode
+BattleManagerAtE4+88 *DeletionQueue
+BattleModelObject+8c *BattleModelObject
+BattlePictureEffect+310 *Text15a450
+BattlePictureEffect+364 *Text15a450
+BattlePictureEffect+3d0 *BattleScreenEffect
+BattlePictureEffect+880 *BattleUnitBase
+BattleSceneObject+64 *BattleUnitBase
+BattleSystemAt94+2a8 *BattlePictureEffect
+BattleSystemAt9c+f0 *AnimatedSpriteFrame
+BattleSystemAt9c+f4 *Text15a450
+BattleSystemAtF0+190 *Text15a450
+BattleSystemAtF8+350 *Text15a450
+BattleUnitACharacter2+1250 *RenderNode
+BattleUnitACharacter2+1254 *RenderNode
+BattleUnitACharacter2+1258 *RenderNode
+BattleUnitACharacter2+125c *RenderNode
+BattleUnitCharacterBase+1254 *RenderNode
+BattleUnitCharacterBase+1258 *RenderNode
+BattleUnitCharacterBase+125c *RenderNode
+BattleUnitEnemyBase+1858 *RenderNode
+BattleUnitEnemyBase+186c *RenderNode
+BattleUnitEnemyBase+1870 *RenderNode
+BattleUnitEnemyBase+1874 *RenderNode
+CaptureFade+a0 *ScreenFade
+DisplayRecord+828 *FixedImage
+DisplayRecord+82c *FixedImage
+EngineObjectRoot+144 *EngineObjectRoot
+EngineObjectRoot+430 *FrameReadback
+FieldCamera+334 *RenderNode
+FieldCharacter+56c *FieldCharacterBase
+FieldCharacter+5bc *FieldCharacter
+FieldCharacter+764 *FieldObject
+FieldCharacter+768 *RenderNode
+FieldCharacter+7d4 *FieldCharacter
+FieldCharacterBase+1d4 *FieldCharacterBase
+FieldCharacterBase+274 *FieldObject
+FieldCharacterBase+27c *RenderNode
+FieldCharacterBase+28c *RenderNode
+FieldCharacterBase+290 *RenderNode
+FieldCharacterBase+4b8 *FieldCharacterBase
+FieldCharacterBase+4c8 *RenderNode
+FieldCharacterBase+4e4 *FieldCharacterBase
+FieldCharacterBase+4f4 *RenderNode
+FieldEnemy+964 *RenderNode
+FieldEnemy+968 *RenderNode
+FieldLeader+5bc *FieldLeader
+FieldManager+64 *GameObject
+FieldManagerAt34+28 *GlowFilter
+FieldManagerAt34+2c *SceneObject
+FieldManagerAt70+534 *GameObject
+FieldMusic+188 *GameObject
+FieldObject+510 *FieldObject
+FieldObject+514 *FieldObject
+FixedImage+94 *DisplayRecord
+GameObject+80 *GameObject
+GameObject+bc *RenderNode
+GameObject+c0 *RenderNode
+GameObject+c4 *RenderNode
+GameObject+c8 *RenderNode
+GameObject+cc *RenderNode
+GameObject+167e0 *GameObject
+Model+738 *SceneObject
+Model+860 *FieldObject
+Model+970 *EngineObjectRoot
+ModelPack+7c *ModelPack
+MotionPlayer+78 *FieldCharacterBase
+ParticleEmitter+a90 *GeneralEmitter
+RenderCamera+8e0 *CameraJob
+RenderNode+598 *RenderNode
+RotatingEffect+1c *ParticlePool
+Scissor+94 *GraphicsContext
+Text15a2f0+100 *EngineObjectRoot
+mod003 SceneObject+94 *PauseFrame
+mod003 SceneObject+98 *ScreenFade
+mod003 SceneObject+9c *DrawListWriter
+mod003 SceneObject+a0 *EngineObjectRoot
+mod011 FieldCharacter+7e8 *GameObject
+mod013 GameObject+20 *FieldObject
+mod013 GameObject+24 *FieldObject
+mod051 BattleUnitCharacterBase+1250 *RenderNode
+mod053 BattleUnitCharacterBase+1250 *RenderNode
+mod064 BattleUnitCharacterBase+1250 *RenderNode
+mod066 BattleUnitCharacterBase+1250 *RenderNode
+mod079 BattleUnitCharacterBase+1250 *RenderNode
+mod081 BattleUnitCharacterBase+1250 *RenderNode
+mod083 BattleUnitCharacterBase+1250 *RenderNode
+mod094 BattleUnitCharacterBase+1250 *RenderNode
+mod096 BattleUnitCharacterBase+1250 *RenderNode
+mod098 BattleUnitCharacterBase+1250 *RenderNode
+mod109 BattleUnitCharacterBase+1250 *RenderNode
+mod116 RenderNode+208 *RenderNode
+mod117 RenderNode+208 *RenderNode
+mod122 RenderNode+208 *RenderNode
+mod132 BattleUnitEnemyBase+1774 *RenderNode
+mod132 BattleUnitEnemyBase+1794 *RenderNode
+mod132 BattleUnitEnemyBase+17a0 *RenderNode
+mod134 AttackFlight+74 *RenderNode
+mod134 BattleUnitEnemyBase+1770 *RenderNode
+mod136 BattleUnitEnemyBase+17c0 *RenderNode
+mod137 BattleUnitEnemyBase+1760 *BattleAttack
+mod137 RenderNode+208 *RenderNode
+mod139 BattleUnitEnemyBase+1760 *RenderNode
+mod139 BattleUnitEnemyBase+1764 *RenderNode
+mod139 BattleUnitEnemyBase+1768 *RenderNode
+mod141 BattleAttack+3d4 *RenderNode
+mod143 BattleUnitEnemyBase+1774 *RenderNode
+mod144 BattleUnitEnemyBase+1760 *BattleAttack
+mod144 RenderNode+208 *RenderNode
+mod146 BattleUnitEnemyBase+1760 *RenderNode
+mod147 BattleUnitEnemyBase+1778 *RenderNode
+mod148 BattleUnitEnemyBase+1770 *RenderNode
+mod150 BattleAttack+3ec *RenderNode
+mod150 BattleUnitEnemyBase+1760 *RenderNode
+mod152 BattleUnitEnemyBase+1760 *RenderNode
+mod152 BattleUnitEnemyBase+1764 *RenderNode
+mod152 BattleUnitEnemyBase+1768 *RenderNode
+mod152 BattleUnitEnemyBase+176c *RenderNode
+mod152 BattleUnitEnemyBase+1774 *BattleModelObject
+mod155 BattleAttack+40c *RenderNode
+mod157 BattleUnitEnemyBase+1760 *RenderNode
+mod157 BattleUnitEnemyBase+1764 *RenderNode
+mod157 BattleUnitEnemyBase+1768 *RenderNode
+mod157 BattleUnitEnemyBase+176c *BattleAttack
+mod158 RenderNode+208 *RenderNode
+mod160 BattleUnitEnemyBase+1760 *BattleModelObject
+mod164 BattleUnitEnemyBase+1840 *BattleAttack
+mod173 RenderNode+208 *RenderNode
+mod174 RenderNode+208 *RenderNode
+mod179 RenderNode+208 *RenderNode
+mod189 BattleUnitEnemyBase+1774 *RenderNode
+mod189 BattleUnitEnemyBase+1794 *RenderNode
+mod189 BattleUnitEnemyBase+17a0 *RenderNode
+mod192 BattleUnitEnemyBase+17c0 *RenderNode
+mod193 BattleUnitEnemyBase+1760 *BattleAttack
+mod193 RenderNode+208 *RenderNode
+mod194 BattleUnitEnemyBase+1760 *RenderNode
+mod194 BattleUnitEnemyBase+1764 *RenderNode
+mod194 BattleUnitEnemyBase+1768 *RenderNode
+mod196 BattleAttack+3d4 *RenderNode
+mod198 BattleUnitEnemyBase+1774 *RenderNode
+mod199 BattleUnitEnemyBase+1760 *BattleAttack
+mod199 RenderNode+208 *RenderNode
+mod202 BattleUnitEnemyBase+1760 *RenderNode
+mod202 BattleUnitEnemyBase+1764 *RenderNode
+mod202 BattleUnitEnemyBase+1768 *RenderNode
+mod202 BattleUnitEnemyBase+176c *RenderNode
+mod202 BattleUnitEnemyBase+1774 *BattleModelObject
+mod205 BattleUnitEnemyBase+1760 *RenderNode
+mod205 BattleUnitEnemyBase+1764 *RenderNode
+mod205 BattleUnitEnemyBase+1768 *RenderNode
+mod205 BattleUnitEnemyBase+176c *BattleAttack
+mod206 RenderNode+208 *RenderNode
+mod218 RenderNode+208 *RenderNode
+mod219 RenderNode+208 *RenderNode
+mod224 RenderNode+208 *RenderNode
+mod234 BattleUnitEnemyBase+1774 *RenderNode
+mod234 BattleUnitEnemyBase+1794 *RenderNode
+mod234 BattleUnitEnemyBase+17a0 *RenderNode
+mod237 BattleUnitEnemyBase+17c0 *RenderNode
+mod238 BattleUnitEnemyBase+1760 *BattleAttack
+mod238 RenderNode+208 *RenderNode
+mod239 BattleUnitEnemyBase+1760 *RenderNode
+mod239 BattleUnitEnemyBase+1764 *RenderNode
+mod239 BattleUnitEnemyBase+1768 *RenderNode
+mod241 BattleAttack+3d4 *RenderNode
+mod243 BattleUnitEnemyBase+1774 *RenderNode
+mod244 BattleUnitEnemyBase+1760 *BattleAttack
+mod244 RenderNode+208 *RenderNode
+mod247 BattleUnitEnemyBase+1760 *RenderNode
+mod247 BattleUnitEnemyBase+1764 *RenderNode
+mod247 BattleUnitEnemyBase+1768 *RenderNode
+mod247 BattleUnitEnemyBase+176c *RenderNode
+mod247 BattleUnitEnemyBase+1774 *BattleModelObject
+mod250 BattleUnitEnemyBase+1760 *RenderNode
+mod250 BattleUnitEnemyBase+1764 *RenderNode
+mod250 BattleUnitEnemyBase+1768 *RenderNode
+mod250 BattleUnitEnemyBase+176c *BattleAttack
+mod251 RenderNode+208 *RenderNode
+mod259 RenderNode+208 *RenderNode
+mod267 BattleUnitEnemyBase+1760 *RenderNode
+mod267 BattleUnitEnemyBase+1764 *RenderNode
+mod267 BattleUnitEnemyBase+1768 *RenderNode
+mod268 BattleUnitEnemyBase+1774 *RenderNode

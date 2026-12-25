@@ -66,10 +66,13 @@ class Names:
         self.layouts(root / 'bozo/decomp/layouts.txt', classes)
         self.made = self.makes(classes)
         self.tables(classes, image, makers)
-        self.types_path = root / 'tools/vp2_clean_types.txt'
+        self.types_path, self.held_types = root / 'tools/vp2_clean_types.txt', {}
         if self.types_path.exists():
             for line in self.types_path.read_text(encoding='utf-8').splitlines():
                 m = re.fullmatch(rf'(?:(\w+) )?([0-9a-f]{{6}}) (a[0-3]|t[0-3]|v0) ({WORD})', line)
+                p = re.fullmatch(rf'(?:(\w+) )?({WORD})\+([0-9a-f]+) \*({WORD})', line)
+                if p and p[2] in self.types and p[4] in self.types:
+                    self.held_types[p[1], p[2], int(p[3], 16)] = p[4]
                 if m and m[4] in self.types:
                     self.arguments[(m[1], int(m[2], 16)) if m[1] else int(m[2], 16)][m[3]] = m[4]
 
@@ -229,6 +232,13 @@ class Names:
             got['a0'] = self.methods[key]
         return got
 
+    def pointed(self, module, name, at):
+        """The type of what a field without a name points to, by what is stored in it (infer)."""
+        for t in self.above(name) if self.held_types else ():
+            if got := self.held_types.get((module, t, at)) or self.held_types.get((None, t, at)):
+                return got
+        return None
+
     def above(self, name):
         """A type and its named parents, the nearest first."""
         t, out = self.types[name], []
@@ -240,8 +250,12 @@ class Names:
 
     def infer(self, says):
         """The arguments' types from what every caller that knows passes: one type, or the nearest parent of them all."""
-        told = collections.defaultdict(list)
+        told, put = collections.defaultdict(list), collections.defaultdict(list)
         for module, address, reg, t in says:
+            if module == '*':       # (what a routine of `address` stores in a field)
+                put[address, *reg].append(t and self.above(t))
+                put[None, *reg].append(t and self.above(t))
+                continue
             told[module if len(self.at.get(address, ())) > 1 else '', address, reg].append(self.above(t))
         lines = []
         for (module, address, reg), types in sorted(told.items()):
@@ -249,6 +263,13 @@ class Names:
             common = [t for t in types[0] if all(t in other for other in types)]
             if common and (key not in self.functions or key in self.methods) and not (reg == 'a0' and key in self.methods):
                 lines.append(f"{module + ' ' if module else ''}{address:06x} {reg} {common[0]}")
+        wide = set()
+        for (module, name, at), types in sorted(put.items(), key=lambda p: (p[0][0] or '', p[0][1:])):
+            common = None not in types and [t for t in types[0] if all(t in other for other in types)]
+            if common and (name, at) not in wide:
+                lines.append(f"{module + ' ' if module else ''}{name}+{at:x} *{common[0]}")
+                if not module:
+                    wide.add((name, at))
         text = ('# Written by tools/vp2_decomp_clean.py --infer: an argument\'s type, where every caller that knows passes that one.\n'
                 + '\n'.join(lines) + '\n')
         same = self.types_path.exists() and self.types_path.read_text(encoding='utf-8') == text

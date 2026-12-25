@@ -103,6 +103,7 @@ pointer 48e048 fieldManager FieldManager
 object 48e1d0 e0 theFieldManager FieldManager
 # The field's objects are a list, found by an id and a mask of kinds
 type FieldObject
+  104 modelPack *FieldModelPack
   14 id
   18 kinds
 function 384890 findFieldObject
@@ -210,6 +211,7 @@ type TheBattle
 type BattleManager
   4c phase
   4d holdFlags
+  9c messages
   a0 heap
   a8 otherHeap
   50 fileRequests
@@ -228,6 +230,10 @@ type BattleAction
 # The screen, the time and the pad as the scene sees them
 type DisplayRecord
   814 generalRecord *GeneralRecord
+  840 scaleX
+  844 scaleY
+  848 centreX
+  84c centreY
   8e8 fieldsPerUpdate
   8f0 buttonsPressed
   8f2 buttonsRepeated
@@ -333,6 +339,26 @@ type DrawListWriter size 1c
   14 memoryLent
   15 blended
   18 table
+type A43Letterbox
+  94 writer *DrawListWriter
+type GlowFilter
+  98 writer *DrawListWriter
+type Scissor
+  98 writer *DrawListWriter
+type ScreenFeedbackPicture
+  94 writer *DrawListWriter
+type ScreenZoom
+  94 writer *DrawListWriter
+type SpellCastAfterimage
+  12c writer *DrawListWriter
+type BattleEntryCapture
+  98 writer *DrawListWriter
+type DepthOfFieldColourCopy
+  c4 writer *DrawListWriter
+type FieldMapPanel
+  a8 writer *DrawListWriter
+type CameraJob
+  4 writer *DrawListWriter
 method 120fe0 DrawListWriter::allocate
 method 120fa0 DrawListWriter::room
 method 120f70 DrawListWriter::wrote
@@ -375,6 +401,7 @@ method 3cc9e0 BattlePictureEffect::endPictures
 method 3ccfd0 BattlePictureEffect::turn
 # The battle's camera: its eye from the target, two angles in degrees and a distance
 type BattleCamera
+  40 camera *RenderCamera
   16c yaw
   170 pitch
   174 distance
@@ -429,6 +456,7 @@ type SoundPlayer
   40c streamFile
   410 streamBuffers[]
   430 streamOwners[]
+  1390 camera *RenderCamera
   4dc nextId
   4e0 nextVoice
   4e4 voices[60] SoundVoice
@@ -442,16 +470,29 @@ method 1101b0 SoundPlayer::freeStreams
 method 110230 SoundPlayer::freeStreamsOf
 
 # A file of models: what it holds, one entry of 16 bytes a thing, and whose the file's memory is
+# What a pack of models holds: for each node the object made for it and where the file describes it
+type PackHeader size 10
+  0 flags
+  4 entryCount
+type NodeHeader size 88
+  2 nameAt
+  e group
+  f kind
+  84 nameSum
+type PackEntry size 10
+  0 hidden
+  8 node *RenderNode
+  c header *NodeHeader
 type ModelPack
-  b4 node *PlacedObject
+  b4 node *RenderNode
   14 file
-  18 entries
-  20 header
+  18 entries *PackEntry
+  20 header *PackHeader
   9c fileBorrowed
 type BattleModelObject
   slot 8 destroyBattleObject
   slot 10 removeBattleObject
-  slot 24 model *PlacedObject
+  slot 24 model *RenderNode
   slot 28 position
   slot 2c scale
   slot 34 rotation
@@ -589,6 +630,12 @@ type GameObject
   c order
   e listed
   10 list
+type EngineObjectRoot
+  4 next *EngineObjectRoot
+  8 previous *EngineObjectRoot
+  c order
+  e listed
+  10 list
 type SceneObject
   61 matrixReady
   63 hasLists
@@ -598,11 +645,6 @@ type SceneObject
   8c sharedPicturesUsed
   slot 60 build
   slot 64 makeMatrix
-  4 next
-  8 previous
-  c order
-  e listed
-  10 list
 type BattleSceneObject
   4 next
   8 previous
@@ -659,3 +701,45 @@ pointer 35dd80 pictureMemory PictureMemory
 method 1139d0 PictureMemory::construct
 method 113730 PictureMemory::addBlocks
 method 113570 PictureMemory::addPages
+# A piece of a menu or window: its place in its parent, and the memory it builds its drawing commands in
+type Element
+  14 parent
+  18 x
+  1c y
+  28 alpha
+  30 listFirst
+  34 listEnd
+  3c changed
+  40 listMemory
+  44 lists
+  48 pictureListSize
+  4c glyphSize
+  50 boxListSize
+  54 listsUncached
+  58 pictureListAt
+  slot 1c update
+  slot 20 build
+type TextBase
+  5c letterLists
+  60 letterListsAt
+  64 boxLists
+  68 boxListsAt
+  78 originX
+  7c originY
+  90 brightness
+  a8 letterLimit
+  ac boxLimit
+  dc letterV
+  d8 letterU
+  e0 letterCount
+  e4 boxCount
+  slot 24 allocate
+  slot 28 beginLists
+  slot 34 endLists
+method 2e9320 TextBase::allocate
+method 2e8680 TextBase::beginLists
+method 2e75c0 TextBase::endLists
+type Text
+  110 messages
+  114 message
+  119 messageChanged

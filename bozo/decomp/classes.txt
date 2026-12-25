@@ -11,6 +11,7 @@
 15bf00 state game object
 152050 engine engine object (root)
 151d30 sound music job
+151d10 engine disc reader
 153140 view camera job
 1591f0 engine render task stamp
 16e6d0 state battle object (root)

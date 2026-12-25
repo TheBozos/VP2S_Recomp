@@ -1166,6 +1166,22 @@ are for `VP2S_DECOMP_DRAFTS=1`. Scrubbed, drafts and cleaned routines end equal:
 Game, card load; the 77 pictures of five scenes are the original's. (The battles, maps and pictures ran with 8,052 cleaned
 routines; 84 of them were taken out after, by a stricter reading of the callers and of the proof.)
 
+### Names (`tools/vp2_clean_names.py`, `bozo/decomp/layouts.txt`, 2026-12-25)
+
+The plain C++ is written with names where the converter knows a value to be an object: `U8[v5 + I32[i32(self) +
+DiscReader::requests] + DiscRequest::kind]` for `U8[v5 + I32[i32(a0) + 0x14] + 0x2a]`. Three sources:
+
+- `classes.txt` and its tree: a routine in a class's method table is a method of it, its first argument is `self`, and it is
+  called after the class and its slot (`ScreenFade_virtual10`). In the tables of unrelated classes, or at an address several
+  overlays use: no name.
+- `layouts.txt`: fields (with what a pointer there points to, so that names carry on through it), records in arrays,
+  methods outside the tables, plain functions, globals that hold an object. Only names with evidence.
+- Fields go down to a class's children.
+
+A name changes no code: `--numbers` writes the output without any, and must give the same files as before a change to the
+names. At the start: 800 of 20,996 routines named, 3,190 with a known class, 9,228 of 318,575 memory accesses by name.
+The next names are one line each in layouts.txt.
+
 ### The classes (`tools/vp2_class_map.py`, 2026-12-22)
 
 A class of the game is a method table in main: two zero words, the destructor at +8, then the methods. A constructor

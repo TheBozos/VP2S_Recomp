@@ -24,6 +24,8 @@ import time
 import traceback
 from pathlib import Path
 
+from vp2_clean_names import Names
+
 sys.setrecursionlimit(20000)
 INT_ARGS = ['a0', 'a1', 'a2', 'a3', 't0', 't1', 't2', 't3']
 NAMES = ('zero at v0 v1 a0 a1 a2 a3 t0 t1 t2 t3 t4 t5 t6 t7 s0 s1 s2 s3 s4 s5 s6 s7 t8 t9 k0 k1 gp sp fp ra').split()
@@ -1763,6 +1765,8 @@ def spare(kind, n):
 
 
 class Writer:
+    known, own = None, None        # the names (vp2_clean_names.py), and the class whose method this is
+
     def __init__(self, clean, results):
         self.c, self.v, self.results = clean, clean.v, results
         self.names, self.uses = {}, collections.Counter()
@@ -2059,7 +2063,7 @@ class Writer:
             if n == 'frame':
                 self.names[n] = n
             elif n in INT_ARGS:
-                self.names[n] = 'a' + str(INT_ARGS.index(n))
+                self.names[n] = 'self' if n == 'a0' and self.own else 'a' + str(INT_ARGS.index(n))
             elif n[0] == 'f' and n[1:].isdigit() and int(n[1:]) >= 12:
                 self.names[n] = 'x' + str(int(n[1:]) - 12)
             elif n in TEMPS:
@@ -2111,6 +2115,41 @@ class Writer:
     def two(self, a, op, b, p, t):
         return f'{self.wrap(a, 13 if p == 11 else p)} {op} {self.wrap(b, 13 if p == 11 else p + 1)}', p, t
 
+    def object_at(self, x, deep=0):
+        """(type, offset) when the value is known to be a place in an object: the routine's own, one a global or a field
+        points to, an element of an array of them."""
+        x = self.v.low(x)
+        if x[0] == 'v':
+            if x[1] == 'a0' and x[1] not in self.v.defs and x[1] not in self.v.joins:
+                return (self.own, 0) if self.own else None
+            return self.object_at(self.v.defs[x[1]], deep + 1) if x[1] in self.v.defs and deep < 40 else None
+        if x[0] == 'load' and x[1] in ('i32', 'u32'):
+            a = self.v.low(x[2])
+            if a[0] == 'k':
+                p = self.known.pointers.get(a[1] & 0xffffffff)
+                return (p[1], 0) if p else None
+            at = self.object_at(a, deep + 1)
+            f = at and self.known.types[at[0]].field(at[1])
+            return (f[2], 0) if f and f[2] else None
+        if x[0] == 'add':
+            if x[2][0] == 'k':
+                at = self.object_at(x[1], deep + 1)
+                return (at[0], at[1] + x[2][1]) if at else None
+            for one, other in ((x[1], x[2]), (x[2], x[1])):
+                n = self.v.low(one)
+                while n[0] == 'v' and n[1] in self.v.defs:
+                    n = self.v.low(self.v.defs[n[1]])
+                if n[0] == 'mul' and n[2][0] == 'k':
+                    at = self.object_at(other, deep + 1)
+                    if at and self.known.types[at[0]].size == n[2][1]:
+                        return at
+        return None
+
+    def field_name(self, base, offset):
+        at = self.known and self.object_at(base)
+        f = at and at[1] == 0 and self.known.types[at[0]].field(offset)
+        return f'{f[0].name}::{f[1]}' if f else None
+
     def place_text(self, x):
         x = self.v.low(x)
         y = x
@@ -2120,7 +2159,9 @@ class Writer:
             return f'{self.wrap(self.as_type(y[1], "i32"), 12)} ' + (f'- {hex(-y[2][1])}' if y[2][1] != -0x80000000 else '+ (-0x7fffffff - 1)')
         if y[0] == 'add' and y[2][0] == 'k':
             n = y[2][1]
-            return f'{self.wrap(self.as_type(y[1], "i32"), 12)} + {n if n < 10 else hex(n)}'
+            return f'{self.wrap(self.as_type(y[1], "i32"), 12)} + {self.field_name(y[1], n) or (n if n < 10 else hex(n))}'
+        if y[0] == 'k' and self.known and (y[1] & 0xffffffff) in self.known.pointers:
+            return 'globals::' + self.known.pointers[y[1] & 0xffffffff][0]
         if y[0] == 'k':
             return hex(y[1] & 0xffffffff)
         return self.as_type(y, 'i32')[0]
@@ -2368,7 +2409,7 @@ class Writer:
         args = []
         for i in range(max(ints) + 1 if ints else 0):
             t = 'i64' if INT_ARGS[i] in self.v.wide else 'i32'
-            args.append(f'{t} a{i}' if i in ints else 'i32')       # (one not read: as its callers declare it)
+            args.append(f'{t} {"self" if i == 0 and self.own else f"a{i}"}' if i in ints else 'i32')       # (one not read: as its callers declare it)
         for i in range(max(floats) + 1 if floats else 0):
             args.append(f'f32 x{i}' if i in floats else 'f32')
         self.args = args
@@ -3950,7 +3991,7 @@ def registration(address, macro, rest, guard2, w, name):
     return f'VP2S_CLEAN(0x{address},{at},{guard},{second[0]},{second[1]},0x{ints:x},0x{floats:x},{frame},{name})\n'
 
 
-def write(out, good):
+def write(out, good, known=None, alone=None):
     out.mkdir(parents=True, exist_ok=True)
     files = collections.defaultdict(list)
     for g in good:
@@ -3961,6 +4002,8 @@ def write(out, good):
                 f'namespace vp2s::decomp {{\nvoid linkClean_{stem}(){{}}\n}}\n\nnamespace vp2s::decomp::clean {{\n'
                 + ''.join(sorted({d for g in items for d in g[7]})) + '\n'
                 + '\n'.join(f'// {g[1] or "main"} {g[2]} {g[3]}\n{g[5]}{g[6]}' for g in items) + '}\n')
+        if known:
+            text = known.named(text, alone).replace('\nnamespace vp2s::decomp::clean {\n', '\nnamespace vp2s::decomp::clean {\n' + known.constants(text), 1)
         put(out / f'{stem}.cpp', text)
         names.append(stem)
     put(out / 'links.cpp', '// Written by tools/vp2_decomp_clean.py.\nnamespace vp2s::decomp {\n'
@@ -3990,7 +4033,7 @@ class Work:
         items = list(drafts(a.drafts))
         handing = handing_vectors(items)
         self.items = items = [(*i[:6], wide(vectors(i[6]) if f'{i[2]} {i[1]}' in plain and (i[1], i[2]) not in handing else i[6]), i[7]) for i in items]
-        self.callers, self.bridges, self.port, self.replaced = None, None, set(), set()
+        self.callers, self.bridges, self.port, self.replaced, self.names = None, None, set(), set(), None
         if a.images:
             port, replaced = self.port, self.replaced
             for f in [*a.port.glob('*.cpp'), *a.port.glob('*.h'), *a.port.glob('decomp/*.h'), *a.port.glob('../port/*.cpp')]:
@@ -4007,6 +4050,8 @@ class Work:
             images = {f.stem: image_words(f) for f in sorted(a.images.glob('*.elf'))}
             Callers.names = list(images)
             self.callers, self.residents = callers_of(items, list(images.values()), port, a.cache), Residents(images)
+            if not a.numbers:
+                self.names = Names(dict(images['main']))
             self.bridges = Bridges(items, self.callers, self.residents.images)
             Routine.never = self.callers.never
         # Those the proof (VP2S_DECOMP_PROVE) never got to their end, mostly device registers: they stay drafts.
@@ -4145,6 +4190,8 @@ class Work:
                 raise Unsupported('a handler of the port looks at its frame')
             if f'{address} {symbol}' in self.unproven:
                 raise Unsupported('not proven')
+            Writer.known = self.names
+            Writer.own = self.names.methods.get(int(address, 16)) if self.names and len(self.at[int(address, 16)]) == 1 else None
             text, w = clean_one(body, name, callers.result(int(address, 16)) if callers else default_result, tail, callee_at, bridges.method if callers else None)
             if callers:
                 callers.check(int(address, 16), w)
@@ -4204,6 +4251,7 @@ def main():
     p.add_argument('--cache', type=Path, help='a file that keeps the callers\' side between runs (minutes)')
     p.add_argument('--port', type=Path, default=Path(__file__).resolve().parent.parent / 'bozo')
     p.add_argument('--show', action='append', default=[])
+    p.add_argument('--numbers', action='store_true', help='no names: addresses and offsets, as the original has them')
     p.add_argument('--why', action='store_true')
     p.add_argument('--calls', action='store_true', help='with --why: the drafts that call too')
     p.add_argument('--sample', type=int, default=0)
@@ -4251,7 +4299,7 @@ def main():
         for reason, n in why.most_common(60):
             print(f'{n:6} {reason}   ({examples[reason]})')
     if a.out:
-        write(a.out, good)
+        write(a.out, good, work.names, lambda at: len(work.at.get(at, ())) < 2)
     if a.sample:
         import random
         random.seed(a.sample)

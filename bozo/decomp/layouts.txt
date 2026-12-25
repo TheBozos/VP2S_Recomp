@@ -1,0 +1,149 @@
+# The game's objects by field, and its functions by name, for the plain C++ (tools/vp2_decomp_clean.py writes these names where
+# it knows a value to be the object). Only names with evidence: what the routines do with the place, or the port's own use.
+#
+#   type Name                  a class of classes.txt, by its name there without blanks (disc reader: DiscReader)
+#   type Name size 2c          a record that has no method table (its size: an array of them is indexed)
+#     14 requests *DiscRequest     offset, name, and what a pointer there points to
+#   method 1040f0 DiscReader::add      its first argument is the object
+#   function 137220 waitSemaphore
+#   pointer 1ca090 fieldCamera FieldCamera      a global that holds the object's address
+
+type DiscReader
+  14 requests *DiscRequest
+  18 capacity
+  1c current
+  20 drive *DiscDrive
+  24 semaphore
+  2c jobsFirst
+  2d busy
+  2e held
+  34 driveListener
+type DiscRequest size 2c
+  0 owner
+  4 buffer
+  8 size
+  c priority
+  10 file
+  14 next
+  18 previous
+  1c skip
+  20 listener
+  24 job
+  28 used
+  29 running
+  2a kind
+type DiscDrive
+  18 semaphore
+  30 threadSemaphore
+  9c listener
+  a0 listenerOwner
+method 1040f0 DiscReader::add
+method 1044a0 DiscReader::clear
+method 104650 DiscReader::allocate
+method 102ec0 DiscReader::startNext
+method 102c70 DiscReader::takeJobForward
+method 103320 DiscReader::finishCurrent
+method 103710 DiscReader::find
+method 103870 DiscReader::poll
+method 1047d0 DiscReader::construct
+method 11eb40 DiscDrive::setListener
+method 11e9a0 DiscDrive::open
+method 11e980 DiscDrive::read
+method 11e630 DiscDrive::openAt
+function 137220 waitSemaphore
+function 137200 signalSemaphore
+function 137210 signalSemaphoreFromInterrupt
+function 137cb0 insideInterrupt
+function 1412a0 disableInterrupts
+function 1412f0 enableInterrupts
+function 100ab0 operatorNew
+function 100af0 operatorNewArray
+function 100b30 operatorDelete
+function 100be0 operatorDeleteArray
+function 10c210 randomBelow
+function 132d38 memmove
+function 132e40 memset
+pointer 35dd90 discReader DiscReader
+
+# The frame object and the pad settings in it
+type FrameObject
+  c vblankFlag
+  10 vblanks
+  2a6 stickDeadZone
+pointer 35dda0 frameObject FrameObject
+
+# The field
+type FieldManager
+  8 map
+  14 camera *FieldCamera
+  18 leader *FieldLeader
+  28 interpreter *EventInterpreter
+  2c zones
+  98 vblanksWaited
+  9c frameSkip
+  a0 stepMultiplier
+  a8 speed
+  dc stepBase
+  df lockFlags
+pointer 48e048 fieldManager FieldManager
+pointer 48e1e8 fieldLeader FieldLeader
+type FieldCharacterBase
+  a0 x
+  a4 y
+  a8 z
+type FieldLeader
+  2c4 verticalSpeed
+type FieldCamera
+  a0 flags
+  260 eyeX
+  264 eyeY
+  268 eyeZ
+  2f0 view
+  330 projection
+  460 frustumPoints
+  500 frustumNormals
+  5a0 fogColour
+  5a8 fogA
+  5ac fogB
+pointer 1ca090 fieldCamera FieldCamera
+type EventInterpreter
+  18 pc
+  424 condition
+  428 variable0
+  42c variable1
+  600 blob
+  604 arguments
+
+# The battle
+type BattleUnitBase
+  b9 state
+  e0 buttons
+  150 x
+  154 y
+  158 z
+  170 walkX
+  174 walkY
+  178 walkZ
+  2f8 id
+  818 record
+type TheBattle
+  34 party0 *BattleUnitBase
+  38 party1 *BattleUnitBase
+  3c party2 *BattleUnitBase
+  40 party3 *BattleUnitBase
+  44 enemy0 *BattleUnitBase
+type BattleControl
+  20 gaugeGuard
+  56 gaugeSalt
+  68 gaugeOwner
+  70 leaderId
+  7c padRecord *PadRecord
+  80 display
+  ac pad0Held
+  b0 pad1Held
+  b4 pad0Pressed
+  b8 pad1Pressed
+type PadRecord
+  48 stickX
+  4c stickY
+pointer 36d880 battleControl BattleControl

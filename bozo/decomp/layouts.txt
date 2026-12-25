@@ -1002,3 +1002,94 @@ type BattleDialoguePage on ElementPage
   6ae skipped
 table 176420 10 BattleDialoguePage
 table 1764b8 b0 BattleDialoguePage
+# The look at the memory cards when the game starts: what each holds, and the game's saves on it, one read after another
+type CardRecord size 30
+  0 port
+  4 slot
+  8 kind
+  c freeSpace
+  10 formatted
+  14 result
+  18 saveCount
+  20 saveEntries
+  24 saves
+type MemoryCardCheck size 84
+  14 cards[2] CardRecord
+  74 save
+  78 file
+  7c readResult
+  80 step
+  81 card
+  82 checkFlags
+# A sound of the field that can still be changed while it plays
+type PlayingSound
+  28 sound
+  2c volume
+  30 pitch
+  38 pan
+  3c nextVolume
+  40 nextPitch
+  44 changeTime
+  48 nextPan
+  4c changeDelay
+  50 fadeLeft
+  58 soundFlags
+method 10fa70 SoundPlayer::setVolume
+method 10f9d0 SoundPlayer::setPan
+method 10f930 SoundPlayer::setPitch
+# What writes a list of drawing commands in quadwords, into memory with room for so many
+type PacketWriter size 10
+  0 begin
+  4 capacity
+  8 at
+  c used
+# The screen drawn smaller, by halving it so many times
+type ReducedScreenCopy
+  2420 packet PacketWriter
+  2438 halvings
+  2470 fullWidth
+  2474 fullHeight
+  2478 reducedWidth
+  247c reducedHeight
+  2488 textureWidthBits
+  248c textureHeightBits
+  24d8 screenLeft
+  24dc screenTop
+  24e0 screenRight
+type ScaledPicture
+  14a0 packet PacketWriter
+  2490 wantedWidth
+  2494 wantedHeight
+  2498 drawnWidth
+  249c drawnHeight
+# The battle's ground in square cells
+type BattleGroundGrid
+  10 cells
+  18 cellSize
+  1c minX
+  20 minZ
+  24 maxX
+  28 maxZ
+  2c columns
+  30 rows
+  34 cellCount
+# Something of the battle's scenery in up to eight groups of parts: a group runs its course on its own, and what is shown
+# or hidden with it is in four tables of links (what, for which groups on, for which off)
+type SceneryGroup size 70
+  30 time
+  50 step
+type GroupedScenery
+  1bc groupsTold
+  1c0 parts
+  1c4 partCount
+  1c8 linkCount0
+  1cc linkCount1
+  1d0 linkCount2
+  1d4 linkCount3
+  1ec links
+  1f0 groups[8] SceneryGroup
+  570 groupsPresent
+  572 groupsRun
+table 16fc60 74 GroupedScenery
+table 17b630 74 GroupedScenery
+table 17c6d0 74 GroupedScenery

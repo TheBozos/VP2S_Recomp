@@ -3,7 +3,7 @@
 Made by tools/vp2_class_map.py from the lifted routines; the names and kinds are in bozo/decomp/classes.txt.
 A child is indented under its parent; sizes in hex bytes.
 
-2877 classes, 2665 with a known parent, 721 with a known size, 196 named; by kind: unknown 1402, state 825, view 337, ui 224, engine 88, sound 1.
+2877 classes, 2665 with a known parent, 721 with a known size, 201 named; by kind: unknown 1401, state 826, view 337, ui 224, engine 88, sound 1.
 
 ```
 151c80
@@ -47,7 +47,7 @@ A child is indented under its parent; sizes in hex bytes.
         1520c0 engine placed object size 90/a0
           152a70 engine size d0
           153700 view scene object
-            151fa0 view size 24f0
+            151fa0 view reduced screen copy size 24f0
             1529f0 view size a0
             152e00 view size 90
             152e80 view screen feedback picture size f0
@@ -298,7 +298,7 @@ A child is indented under its parent; sizes in hex bytes.
             159e50 view
               159db0 view depth of field size 13210
               159ee0 view depth of field: colour copy size 1b0
-              159f80 view size 24f0
+              159f80 view scaled picture size 24f0
               15a020 view forest haze size 18aa0
             15a0c0 view size e0
             15a850 view battle entry: capture size 9a0
@@ -1870,7 +1870,7 @@ A child is indented under its parent; sizes in hex bytes.
   170290
     170200
 159c70
-15ad90 size 84
+15ad90 state memory card check size 84
 15add0
   15ade0
     15adf0
@@ -2018,7 +2018,7 @@ A child is indented under its parent; sizes in hex bytes.
       1612d0 state size 18
       162040 state size 40
       162060 state size 18
-      162210 state
+      162210 state playing sound
         160050 state size 60
         1621e0 state size 78/270
           15c550 state size 280/270
@@ -2861,7 +2861,7 @@ A child is indented under its parent; sizes in hex bytes.
       175b70 state
         175b40 state size 1a0
       175c40 state size 88
-    16fa10 state size 10ac
+    16fa10 state battle ground grid size 10ac
     1709f8 state size 70
     170e50 state size 14
     170e60 state size 14

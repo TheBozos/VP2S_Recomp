@@ -200,6 +200,30 @@ class Names:
                 if named(t) is base:
                     t.under, t.parent = t.under or t.parent, auto
 
+    def adopt(self, classes, table):
+        """A class that no constructor told the parent of, but whose table has many methods of a type's at their own slots:
+        it is built on that type."""
+        where, self.adopted = collections.defaultdict(list), {}
+        for at, slots in table.items():
+            for slot, to in slots.items():
+                where[slot, to].append(classes[at])
+        for at, t in classes.items():
+            if t.name or t.parent or t.under or at in self.tabled:
+                continue
+            votes = collections.Counter()
+            for slot, to in table[at].items():
+                others = [o for o in where[slot, to] if any(u.name for u in self.line(o))]
+                if others and not any(u.at in self.tabled for o in others for u in self.line(o)):
+                    same = next((u for u in self.line(others[0]) if u.name and all(u in self.line(o) for o in others)), None)
+                    for u in self.line(same):
+                        if u.name:
+                            votes[u] += 1
+            best = max((u for u, n in votes.items() if n >= 6), key=lambda u: len(self.line(u)), default=None)
+            if best:
+                self.adopted[at] = best.name, votes[best]
+        for at, (name, _) in self.adopted.items():
+            classes[at].parent = self.types[name]
+
     @staticmethod
     def line(t):
         """A class and all it is built on."""
@@ -320,6 +344,7 @@ class Names:
                 if not 0x100000 <= to < 0x600000 or to & 3:
                     break
                 table[at][4 * k] = to
+        self.adopt(classes, table)
         last = {at: max(slots, default=0) for at, slots in table.items()}
         for at, t in classes.items():
             for slot, to in table[at].items():

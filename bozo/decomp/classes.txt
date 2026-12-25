@@ -220,3 +220,8 @@
 1520c0 engine placed object
 16f990 state battle animated object
 16f200 view battle picture effect
+15ad90 state memory card check
+162210 state playing sound
+151fa0 view reduced screen copy
+159f80 view scaled picture
+16fa10 state battle ground grid

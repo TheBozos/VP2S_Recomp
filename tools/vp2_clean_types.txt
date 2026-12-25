@@ -38,9 +38,6 @@
 10e5d0 a0 SoundPlayer
 10e820 a0 SoundPlayer
 10f890 a0 SoundPlayer
-10f930 a0 SoundPlayer
-10f9d0 a0 SoundPlayer
-10fa70 a0 SoundPlayer
 10fb30 a1 RenderNode
 10fc00 a0 SoundPlayer
 1102d0 a0 SoundPlayer
@@ -85,14 +82,15 @@
 11f710 a0 FrameObject
 11f8f0 a0 FrameObject
 11fb20 a0 FrameObject
+1205b0 a1 BattleUnitBase
 120680 v0 DeletionQueue
 121de8 a0 GraphicsContext
-144ea0 a0 Text
-1e7ec0 v0 SceneObject
-1e82e0 a0 SceneObject
-1e8400 a0 SceneObject
+144f10 a0 CardRecord
+1e7ec0 v0 ReducedScreenCopy
+1e82e0 a0 ReducedScreenCopy
+1e8400 a0 ReducedScreenCopy
 1ea280 a0 SceneObject
-1ea280 v0 SceneObject
+1ea280 v0 ReducedScreenCopy
 1ea460 v0 SceneObject
 1ea560 v0 PlacedObject
 1ea600 v0 EngineObjectRoot
@@ -214,7 +212,6 @@
 21c770 v0 EngineObjectRoot
 21c820 a0 EngineObjectRoot
 21c820 v0 EngineObjectRoot
-21c880 a0 RenderNode
 21c880 a1 PlacedObject
 21cc20 v0 EngineObjectRoot
 21ccc0 a0 EngineObjectRoot
@@ -692,8 +689,8 @@
 2c00d0 v0 List
 2c0110 a0 GeneralRecord
 2c5530 a1 KeyTrack14
-2c76d0 a0 SceneObject
-2c81d0 a0 SceneObject
+2c76d0 a0 ScaledPicture
+2c81d0 a0 ScaledPicture
 2c83e0 a0 SceneObject
 2c9100 a0 SceneObject
 2cb510 v0 SceneObject
@@ -711,14 +708,11 @@
 2dc700 v0 DepthOfFieldColourCopy
 2dc850 a0 DepthOfFieldColourCopy
 2dc850 v0 DepthOfFieldColourCopy
-2dc9f0 a0 SceneObject
-2dca10 a0 SceneObject
-2dca50 a0 SceneObject
-2dcae0 a0 SceneObject
-2dcc90 a0 SceneObject
-2deb10 v0 SceneObject
+2dcae0 a0 ScaledPicture
+2dcc90 a0 ScaledPicture
+2deb10 v0 ScaledPicture
 2dec60 a0 SceneObject
-2dec60 v0 SceneObject
+2dec60 v0 ScaledPicture
 2dee80 a0 ForestHaze
 2deee0 a0 ForestHaze
 2defb0 a0 ForestHaze
@@ -841,7 +835,7 @@
 35f550 v0 GameObjectRoot
 35f5a0 v0 GameObjectRoot
 35f620 v0 GameObject
-35f790 v0 GameObject_15c550
+35f790 v0 PlayingSound_15c550
 35f8e0 a0 BattleCamera
 35f8e0 a1 GraphicsContext
 35f8e0 v0 BattleCamera
@@ -854,6 +848,8 @@
 35fda0 v0 BattleCamera
 35fe30 v0 GameObject
 35fee0 v0 GameObject
+3601f0 a0 MemoryCardCheck
+3601f0 v0 MemoryCardCheck
 3608b0 v0 ParticleRulesRoot
 360920 v0 ParticleRulesRoot
 360a30 v0 GameObject
@@ -862,7 +858,7 @@
 361650 v0 GameObject
 361830 v0 ParticleRulesRoot
 361a20 v0 ParticleRulesRoot15c320
-361a90 v0 GameObject_15c550
+361a90 v0 PlayingSound_15c550
 361c50 v0 ParticleRulesRoot
 361d10 v0 ParticleRulesRoot
 361de0 v0 ParticleRulesRoot
@@ -1071,13 +1067,13 @@
 373eb0 v0 BootText
 373f10 a0 BootText
 373f10 v0 BootText
-3740f0 v0 GameObject
-3741e0 a0 GameObject
-3741e0 v0 GameObject
-374330 v0 GameObject
-374400 a0 GameObject
-374410 a0 GameObject
-374410 v0 GameObject
+3740f0 v0 PlayingSound
+3741e0 a0 PlayingSound
+3741e0 v0 PlayingSound
+374330 v0 PlayingSound
+374400 a0 PlayingSound
+374410 a0 PlayingSound_15c550
+374410 v0 PlayingSound_15c550
 374770 v0 ElementPage
 374a90 v0 BattleScreenEffect
 374b20 a0 BattleScreenEffect
@@ -1213,10 +1209,10 @@
 386f60 v0 GameObject
 3871a0 v0 GameObject
 387280 v0 GameObject
-3879b0 v0 GameObject
+3879b0 v0 PlayingSound
 387a70 v0 BattleManagerAt158At15c
-387ab0 a0 GameObject
-387ab0 v0 GameObject
+387ab0 a0 PlayingSound
+387ab0 v0 PlayingSound
 387b20 a0 BattleManagerAt158At15c
 387b20 v0 BattleManagerAt158At15c
 388110 a0 BattleSpriteList
@@ -1225,8 +1221,8 @@
 389b50 a0 GameObject
 389b50 v0 GameObject
 389c60 a0 BattleSpriteList
-389c80 v0 GameObject
-389d90 v0 GameObject_15c550
+389c80 v0 PlayingSound
+389d90 v0 PlayingSound_15c550
 389dd0 a0 BattleSpriteList
 389eb0 v0 GameObject
 389f50 v0 GameObject
@@ -1565,10 +1561,10 @@
 3b66b0 a0 DialoguePage
 3b66b0 v0 DialoguePage
 3b6b40 a0 BattleSceneObject
-3bc790 v0 GameObject_15c550
-3bc8b0 a0 GameObject_15c550
-3bc8b0 v0 GameObject_15c550
-3bcc60 v0 GameObject
+3bc790 v0 PlayingSound_15c550
+3bc8b0 a0 PlayingSound_15c550
+3bc8b0 v0 PlayingSound_15c550
+3bcc60 v0 PlayingSound
 3bd7b0 v0 FieldCharacter_1608b0
 3c0fe0 v0 BattleSceneObject
 3c1120 a0 BattleSceneObject
@@ -1650,6 +1646,8 @@
 3d3360 a0 CaptureFade
 3d3360 v0 CaptureFade
 3d3500 a0 CaptureFade
+3d47e0 a1 BattleUnitBase
+3d4870 a1 BattleUnitBase
 3d48d0 a0 BattleObjects
 3d49b0 v0 ScreenFade
 3d4b90 a0 ScreenFade
@@ -1838,16 +1836,16 @@
 3ee8a0 v0 EventInterpreter
 3eeb60 v0 ElementPage
 3eebd0 a0 BattleUnitBase
-3eedf0 a0 GameObject
+3eedf0 a0 PlayingSound
 3eedf0 a2 FieldCharacterBase
 3eee30 a0 BattleUnitBase
-3eef80 a0 GameObject
+3eef80 a0 PlayingSound
 3eef80 a2 RenderNode
-3ef230 a0 GameObject_15c550
-3ef260 a0 GameObject_15c550
+3ef230 a0 PlayingSound_15c550
+3ef260 a0 PlayingSound_15c550
 3ef280 a0 BattleUnitBase
-3ef9f0 a0 GameObject
-3efe00 a0 GameObject
+3ef9f0 a0 PlayingSound
+3efe00 a0 PlayingSound
 3efe20 a0 FieldMusic
 3efe80 a0 FieldMusic
 3efef0 a0 FieldMusic
@@ -1881,8 +1879,8 @@
 3f1de0 a0 FieldMusic
 3f1de0 v0 FieldMusic
 3f1f20 a0 BattleUnitBase
-3f2000 v0 GameObject
-3f2100 v0 GameObject_15c550
+3f2000 v0 PlayingSound
+3f2100 v0 PlayingSound_15c550
 3f2130 a0 BattleUnitBase
 3f2280 a0 BattleUnitBase
 3f2380 a0 GameObject
@@ -2108,19 +2106,19 @@
 424700 v0 BattleAnimatedObject
 425b70 v0 SceneObject
 4261c0 v0 List
-426250 a0 BattleObjectRoot
+426250 a0 BattleGroundGrid
 4276d0 a0 FieldMap
 428790 v0 FieldMap
 4288e0 a0 FieldMap
 4288e0 v0 FieldMap
-428b00 a0 BattleObjectRoot
+428b00 a0 BattleGroundGrid
 428d50 a0 GameObject
 4291b0 a0 GameObject
 42aad0 a0 FieldCharacterBase
 42abb0 a0 FieldCharacterBase
 42b200 a0 FieldCharacterBase
 42b3a0 a0 FieldCharacterBase
-42b560 a0 BattleObjectRoot
+42b560 a0 BattleGroundGrid
 42b5b0 a0 FieldCharacterBase
 42b7b0 a0 FieldCharacterBase
 42bcd0 v0 FieldCharacterBase
@@ -2130,12 +2128,12 @@
 42c040 a1 List
 42c890 a0 List
 42ca00 a0 List
-42d000 v0 BattleObjectRoot
+42d000 v0 BattleGroundGrid
 42d030 v0 GameObject
 42d0c0 a0 GameObject
 42d0c0 v0 GameObject
 42d0d0 a0 BattleObjectRoot
-42d0d0 v0 BattleObjectRoot
+42d0d0 v0 BattleGroundGrid
 42d320 a0 DoubleBufferedEffect
 42d450 a0 DoubleBufferedEffect
 42d450 v0 DoubleBufferedEffect
@@ -2176,23 +2174,37 @@
 432240 v0 BattleSystemAtEc
 432360 a0 FieldObject
 432380 a0 FieldEnemy
+432660 a0 GroupedScenery
+4326b0 a0 GroupedScenery
 4326e0 a0 FieldLeader
 4327b0 a0 FieldCharacter
 4327b0 a1 FieldLeader
+432860 a0 GroupedScenery
+432c60 a0 GroupedScenery
 432d30 a0 FieldObject
+432d90 a0 GroupedScenery
+432fb0 a0 GroupedScenery
 433030 a0 FieldLeader
 4340d0 a0 FieldCharacter
 434c60 a0 FieldCharacter
+435b80 a0 GroupedScenery
 4388b0 a0 FieldLeader
 438d80 a0 FieldCharacter
+4396b0 a0 GroupedScenery
+439bf0 a0 GroupedScenery
+439e80 a0 GroupedScenery
 439f10 a0 FieldObject
 43a220 a0 FieldCharacter
 43a220 v0 FieldCharacter
+43a470 a0 GroupedScenery
+43a520 a0 GroupedScenery
+43a5e0 a0 GroupedScenery
+43a680 a0 GroupedScenery
 43a6d0 v0 GameObject
 43a900 v0 List
 43a990 v0 FieldManagerAt10
-43aba0 a0 BattleManagerAtF0
 43ac50 v0 FieldManagerAt44
+43ae20 a0 GroupedScenery
 43af10 a0 GameObject
 43af40 a0 BattleManagerAtF0
 43b050 a0 BattleManagerAtF0
@@ -2228,6 +2240,7 @@
 43da60 v0 GameObject
 43dab0 a0 BattleUnitBase
 43db00 v0 GameObject
+43dd20 a0 GroupedScenery
 43dde0 a0 BattleAttack
 43dde0 a1 ModelPack
 43df50 a0 BattleAttack
@@ -2754,11 +2767,11 @@
 48eb60 v0 BattleAttack
 48ecc0 a0 BattleAttack
 48ecc0 v0 BattleAttack
-48f150 v0 GameObject
+48f150 v0 PlayingSound
 48f1b0 v0 Element
-48f280 a0 GameObject
-48f760 a0 GameObject
-48f760 v0 GameObject
+48f280 a0 PlayingSound
+48f760 a0 PlayingSound
+48f760 v0 PlayingSound
 48f770 v0 StoryBlock
 48f7a0 a0 List
 48f7a0 v0 List
@@ -2766,17 +2779,17 @@
 48f840 v0 FieldCharacterBase
 48f870 a0 Text15a450
 48f870 v0 Text15a450
-48fd10 v0 GameObject
+48fd10 v0 PlayingSound
 48fdc0 a0 Element
 48fdc0 v0 Element
 4900a0 a0 Element
 4900a0 v0 Element
 490650 a0 ElementPage
 4906b0 a0 ElementPage
-490fe0 a0 GameObject
-490fe0 v0 GameObject
-4910d0 a0 GameObject
-4910d0 v0 GameObject
+490fe0 a0 PlayingSound
+490fe0 v0 PlayingSound
+4910d0 a0 PlayingSound
+4910d0 v0 PlayingSound
 491460 a1 FieldObject
 4914b0 a1 FieldCharacter
 491760 v0 FieldCharacter
@@ -2796,7 +2809,7 @@
 493390 a0 ElementPage
 493390 v0 ElementPage
 4933c0 v0 FieldCharacter_169850
-493430 v0 GameObject
+493430 v0 PlayingSound
 4944a0 a0 FieldCharacterBase
 4944a0 v0 FieldCharacterBase
 494900 v0 FieldCharacterBase
@@ -3756,6 +3769,7 @@
 514680 a0 ParticleEmitter
 514680 v0 ParticleEmitter
 5148c0 a0 ParticleEmitter16f680
+514a10 a0 GroupedScenery
 514a40 a0 BattleManagerAtF0_17ac50
 514a40 v0 BattleManagerAtF0_17ac50
 5157c0 v0 BattleManagerAtF0_17cf50
@@ -3807,6 +3821,7 @@
 51d530 a0 ParticleEmitter16f680
 51d530 v0 ParticleEmitter16f680_179700
 51d650 a0 ParticleEmitter16f680_179b70
+51d830 a0 ParticleEmitter16f680
 51d940 a0 ParticleEmitter16f680
 51dbe0 v0 ParticleEmitter16f680_179b70
 51dcf0 a0 ParticleEmitter16f680
@@ -4328,6 +4343,7 @@
 548d70 v0 BattleSkillShot
 548e00 a0 BattleSkillShot
 548e00 v0 BattleSkillShot
+mod002 35ed00 v0 MemoryCardCheck
 mod002 362a80 a0 KeyTrack10
 mod002 362a80 v0 KeyTrack10
 mod002 362b00 a0 KeyTrack10
@@ -4407,21 +4423,21 @@ mod010 4932d0 a0 DialogueWindow
 mod010 4932d0 v0 DialogueWindow
 mod010 494ea0 v0 ElementPage
 mod011 490b50 a1 FieldObject
-mod011 490d50 a0 GameObject
-mod011 490d50 v0 GameObject
-mod011 490e50 a0 GameObject
-mod011 490e50 v0 GameObject
+mod011 490d50 a0 PlayingSound
+mod011 490d50 v0 PlayingSound
+mod011 490e50 a0 PlayingSound
+mod011 490e50 v0 PlayingSound
 mod011 493170 v0 FieldCharacter_1695b0
-mod013 48f0c0 v0 GameObject
-mod013 48f1d0 v0 GameObject
-mod013 48f230 v0 GameObject
-mod013 48f3e0 a0 GameObject
-mod013 48f3e0 v0 GameObject
-mod013 48f4e0 a0 GameObject
-mod013 48f4e0 v0 GameObject
-mod013 48f670 a0 GameObject
-mod013 48f670 v0 GameObject
-mod013 48fbc0 v0 GameObject
+mod013 48f0c0 v0 PlayingSound
+mod013 48f1d0 v0 PlayingSound
+mod013 48f230 v0 PlayingSound
+mod013 48f3e0 a0 PlayingSound
+mod013 48f3e0 v0 PlayingSound
+mod013 48f4e0 a0 PlayingSound
+mod013 48f4e0 v0 PlayingSound
+mod013 48f670 a0 PlayingSound
+mod013 48f670 v0 PlayingSound
+mod013 48fbc0 v0 PlayingSound
 mod014 495580 v0 ElementPage
 mod014 4956e0 a0 Text
 mod014 4956e0 v0 Text
@@ -4656,6 +4672,8 @@ mod028 3d6190 a0 TheBattle
 mod028 3e0c30 a0 BattleUnitBase
 mod028 3e54f0 a0 BattleUnitBase
 mod028 3f4f20 a0 BattleUnitBase
+mod028 43a770 a1 SceneryGroup
+mod028 43ae50 a0 GroupedScenery
 mod028 43de50 a0 BattleModelObject
 mod028 440360 v0 BattleSceneObject
 mod028 4427a0 a0 KeyTrack10
@@ -4723,6 +4741,7 @@ mod032 516320 a0 ParticleRulesRoot
 mod032 516320 v0 ParticleRulesRoot
 mod032 516cd0 v0 ParticleRulesRoot
 mod032 516db0 v0 ParticleRulesRoot
+mod033 514e50 a0 GroupedScenery
 mod033 515140 v0 BattleManagerAtF0_176ec0
 mod033 5151c0 a0 BattleManagerAtF0_176ec0
 mod033 5151c0 v0 BattleManagerAtF0_176ec0
@@ -4732,6 +4751,7 @@ mod034 514e10 v0 BattleManagerAtF0_176fb0
 mod035 514540 v0 ParticleRulesRoot
 mod035 5145b0 v0 ParticleRulesRoot
 mod035 5147c0 a0 ParticleEmitter16f680
+mod035 5149a0 a0 ParticleEmitter16f680
 mod035 514ab0 a0 ParticleEmitter16f680
 mod035 514d50 v0 ParticleEmitter16f680_177400
 mod035 514e60 a0 ParticleEmitter16f680
@@ -4741,11 +4761,13 @@ mod035 515900 a0 ParticleRulesRoot
 mod035 515900 v0 ParticleRulesRoot
 mod035 5162b0 v0 ParticleRulesRoot
 mod035 516390 v0 ParticleRulesRoot
+mod035 51ad10 a0 GroupedScenery
 mod035 51b080 v0 BattleManagerAtF0_1777b0
 mod035 51b120 a0 BattleManagerAtF0_1777b0
 mod035 51b120 v0 BattleManagerAtF0_1777b0
 mod036 514540 v0 ParticleRulesRoot
 mod036 5145b0 v0 ParticleRulesRoot
+mod036 5149a0 a0 ParticleEmitter16f680
 mod036 514ab0 a0 ParticleEmitter16f680
 mod036 514d50 v0 ParticleEmitter16f680_177c00
 mod036 514e60 a0 ParticleEmitter16f680
@@ -4755,6 +4777,7 @@ mod036 515900 a0 ParticleRulesRoot
 mod036 515900 v0 ParticleRulesRoot
 mod036 5162b0 v0 ParticleRulesRoot
 mod036 516390 v0 ParticleRulesRoot
+mod036 51ad10 a0 GroupedScenery
 mod036 51b190 v0 BattleManagerAtF0_177fb0
 mod037 514ea0 v0 BattleManagerAtF0_1780a0
 mod037 514f50 a0 BattleManagerAtF0_1780a0
@@ -4879,6 +4902,7 @@ mod047 51ab50 a1 ParticleRulesRoot
 mod047 51ab90 v0 ParticleRulesRoot
 mod048 515860 a0 BattleManagerAtF0_17cf50
 mod048 515860 v0 BattleManagerAtF0_17cf50
+mod049 5149d0 a0 GroupedScenery
 mod049 514be0 v0 BattleManagerAtF0_17d040
 mod049 514c70 a0 BattleManagerAtF0_17d040
 mod049 514c70 v0 BattleManagerAtF0_17d040
@@ -5818,10 +5842,8 @@ BattleManagerAt168+74 *BattleScreenEffect
 BattleManagerAt168+78 *RenderNode
 BattleManagerAt168+7c *RenderNode
 BattleManagerAtE4+88 *DeletionQueue
-BattleManagerAtF0+57c *ParticleEmitter16f680
-BattleManagerAtF0+580 *ParticleEmitter16f680
-BattleManagerAtF0+588 *ParticleEmitter16f680
 BattleModelObject+8c *BattleModelObject
+BattleObjectRoot+38 *BattleUnitBase
 BattlePictureEffect+310 *Text15a450
 BattlePictureEffect+364 *Text15a450
 BattlePictureEffect+3d0 *BattleScreenEffect
@@ -5885,14 +5907,17 @@ GameObject+bc *RenderNode
 GameObject+cc *RenderNode
 GameObject+167e0 *GameObject
 GlowFilter+94 *GraphicsContext
+GroupedScenery+57c *ParticleEmitter16f680
+GroupedScenery+580 *ParticleEmitter16f680
+GroupedScenery+584 *ParticleEmitter16f680
+GroupedScenery+588 *ParticleEmitter16f680
 List+124 *FieldCharacter_1608b0
-List+138 *GameObject
+List+138 *PlayingSound
 List+4088 *GraphicsContext
 List+4428 *ScreenFeedbackPicture
 List+442c *SceneObject
 List+4430 *SceneObject
 List+4434 *GlowFilter
-List+4438 *SceneObject
 List+443c *SceneObject
 List+4440 *SpellCastAfterimage
 List+4444 *SceneObject
@@ -5904,6 +5929,7 @@ ModelPack+7c *ModelPack
 MotionPlayer+78 *FieldCharacterBase
 PauseFrame+c4 *DrawListWriter
 PlacedObject+858 *PlacedObject
+PlayingSound+20 *FieldObject
 ProceduralMeshScreenCopy+230 *DrawListWriter
 ProceduralMeshScreenCopy152d50+230 *DrawListWriter
 RenderCamera+8e0 *CameraJob
@@ -5925,8 +5951,7 @@ mod003 SceneObject+9c *DrawListWriter
 mod003 SceneObject+a0 *ElementPage
 mod003 SceneObject+a4 *ElementPage
 mod011 GameObject+1bc *FieldCharacter
-mod013 GameObject+20 *FieldObject
-mod013 GameObject+24 *FieldObject
+mod013 PlayingSound+24 *FieldObject
 mod014 ElementPage+19c0 *ElementPage
 mod019 ElementPage+650 *ElementPage
 mod051 BattleUnitCharacterBase+1250 *RenderNode

@@ -244,3 +244,6 @@
 153ac0 view particle collider
 153a10 view sphere collider
 153b60 view wall collider
+
+# A shape with a colour of its own and a tint over it; copies of one follow it (2a1230)
+159380 view drawn shape

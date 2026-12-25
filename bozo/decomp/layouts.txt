@@ -392,7 +392,6 @@ type DiscFiles
 pointer 35dd88 discFiles DiscFiles
 method 11e520 DiscFiles::sizeOf
 global 35dde8 sceneTable
-global 35ddf8 scene
 global 35ded8 step
 global 35dee8 frameTime
 pointer 35e170 displayRecord DisplayRecord
@@ -2145,6 +2144,12 @@ given BattleCamera a0 37b800
 given DetailPage a0 47e470 480ad0
 # An emitter's settings lie in an effect file (its mark: FISP), so many of them, each taken by its number
 type ParticleEmitter
+  624 smallPacket
+  a94 packet
+  a98 packetEnd
+  aa0 secondPacket
+  aa4 secondPacketEnd
+  aff particleKind
   628 settings
   658 effectFile
   a90 rules *ParticleRulesRoot
@@ -2828,3 +2833,76 @@ type WallCollider
   2b0 speed
   2b4 speedY
   2b8 speedZ
+
+# The post effect that blurs what is far (docs/vp2_dof.md), with the glow round what is bright and the glare from it. The
+# setters of the scene mark it changed when a number is another.
+type DepthOfField
+  94 graphics *GraphicsContext
+  a8 width
+  ac height
+  dfb5 changed
+  dfbc glows
+  dfc0 glowRadius
+  dfc4 glowGain
+  dfc8 glowWeight
+  dfc9 glowThreshold
+  eee4 pattern
+  eee8 patternWidth
+  eeec patternHeight
+  130e0 glares
+  130e1 glareThreshold
+  130e2 glareWeight
+  130e4 glareWork
+  130e8 glareMode
+  130f4 glareStrength
+  130f8 glareDivide
+  131ac workWidth
+  131b0 workHeight
+  131b8 weights
+  131c4 depthScale
+  131d0 depthBits
+  131e0 blurGain
+  13200 glowWorkHeight
+  13204 glowWorkWidth
+method 2cba70 DepthOfField::setGlareKind
+method 2cbad0 DepthOfField::setGlare
+method 2cbc10 DepthOfField::setGlow
+method 2ccec0 DepthOfField::setPattern
+given DepthOfField a0 2cbb70 2cc570 2d5e80 2d6ea0
+
+# What is drawn: its graphics, its views and its post effects
+type Scene
+  4088 graphics *GraphicsContext
+  40a8 layerObjects[]
+  40dc layerReady[]
+  4448 depthOfField *DepthOfField
+pointer 35ddf8 scene Scene
+method 21d720 Scene::setGraphics
+method 21d670 Scene::showGlow
+method 21d550 Scene::showGlare
+method 21d600 Scene::setGlow
+method 21d4a0 Scene::setGlare
+method 21d330 Scene::showPattern
+given Scene a0 21d700 21d6c0 21d270 21d0e0 21d2b0
+
+given BattleCamera a0 382a30
+given BattleUnitBase a0 3ff8c0
+given ParticleEmitter a0 22dac0 22ff10
+
+type DrawnShape
+  560 colour
+  570 tint
+  580 shownColour
+  598 copyOf
+  59c nextCopy
+  5a1 shapeFlags
+  slot 94 mixColour
+
+# What a unit will need, read and unpacked a step at a time
+type BattleManagerAt168
+  14 active
+  1c step
+  28 request
+  2c loadJob
+  b0 unit *BattleUnitBase
+  15c cancelled

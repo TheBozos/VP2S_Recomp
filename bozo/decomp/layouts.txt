@@ -15,6 +15,7 @@
 #   pointer 1ca090 fieldCamera FieldCamera      a global that holds the object's address
 #   object 48e1d0 200 theFieldManager FieldManager      an object at a fixed address, and its size
 #   global 35da00 randomSeed          any other global
+#   given BattleUnitBase a0 41e970 3f4560     what routines without a name take an argument for, by what they do with it
 #   returns 1012b0 2 PartyRecord      what a function returns (2: when its second argument is that)
 
 type DiscReader
@@ -199,6 +200,26 @@ type BattleUnitBase
   slot 144 dropGoneTargets
   2fc partCount
   348 traitsSeal
+  48c attackWeakTime
+  490 defenceWeakTime
+  494 allWeakTime
+  498 attackRaisedTime
+  49c defenceRaisedTime
+  4a0 magicRaisedTime
+  4a8 attackBrokenTime
+  4ac magicBrokenTime
+  4b0 hitBrokenTime
+  4b4 evasionBrokenTime
+  4b8 reductionBrokenTime
+  4f8 growingTime
+  4fc raisedByStepsTime
+  500 allRaisedTime
+  830 stats *BattleUnitStats
+  840 guardsMask
+  1002 raisedSteps
+  a10 guards
+  a14 guardsSalt
+  ffc guardsSeal
   37c traits
   380 moreTraits
   454 traitsSalt
@@ -277,6 +298,7 @@ type BattleControl
   4c sealedWord0
   74 sealedWord1
   a8 actionPointsSeal
+  10c buttonTimeLeft
   53 flags
   56 gaugeSalt
   68 manager *BattleManager
@@ -681,6 +703,17 @@ shape BattleSkillShot BattleSkill 196380 196450 196480 1965f0 196620 196650 1966
   40 attackSlot
   44 attackSerial
   48 released
+# ... those that watch an attack to its end: which it is, so that another in its place is not taken for it
+shape BattleSkillOneAttack BattleSkill 173d50 173e20 173ef0 173fc0
+  38 attackKind
+  3c attackSlot
+  40 attackSerial
+  44 begun
+type BattleSkillOfFiveAttacks
+  38 attackKinds[5]
+  4c attackSlots[5]
+  60 attackSerials[5]
+  74 begun
 # What is in a list (the scene's, a character's actions): its neighbours, its order there (0 to 16) and the list
 type GameObject
   4 next
@@ -1811,3 +1844,55 @@ method 3c1ad0 EventInterpreter::operation6c_16
 method 3c1890 EventInterpreter::operation6c_18
 method 3c1660 EventInterpreter::operation6c_1a
 method 3c1480 EventInterpreter::operation6c_1b
+# (their party record, protected traits or state bytes past 1000: nothing else in the battle is so large)
+given BattleUnitBase a0 41e970 408f70 3f27a0 3f2d40 3f2280 3f66b0 3e1890 406440 3c66f0 41e6d0 3f7910 3f4560 400af0 3c8fa0 4087c0 40a600 422030 3e3750 3e10c0 4880f0 3f09f0 3f5960 3db4d0 407c00 3f3dd0 3f3390 3f1f20 3e25c0 3c8de0 3f1910 3f1300 3f4790 3f4190 3f37c0 3e2150 408280 3f4d30 3e0c30 3e3550 3f56e0 3d84a0
+# (given the battle manager's camera; a field character's own object; the page whose action and step they go by)
+given BattleCamera a0 37b800
+given FieldCharacterBase a0 396030
+given DetailPage a0 47e470 480ad0
+# An emitter's settings lie in an effect file (its mark: FISP), so many of them, each taken by its number
+type ParticleEmitter
+  628 settings
+  658 effectFile
+  ae4 settingsNumber
+method 22fc60 ParticleEmitter::takeSettings
+# What a unit fights with: six numbers, each kept under a key with two salts and a sum. What is left of time for each
+# effect on them is in the unit: broken (x 0.9), weak (x 0.7, all of them x 0.8), raised (x 1.5, all of them x 1.3)
+type BattleUnitStats
+  e4 attackSaltA
+  e8 attack
+  ec attackSaltB
+  f0 keyA
+  f4 attackSeal
+  f8 keyB
+  fc reductionSeal
+  100 magicSeal
+  104 evasionSeal
+  108 hitSeal
+  10c resistanceSeal
+  110 reductionSaltA
+  114 reduction
+  118 reductionSaltB
+  11c magicSaltA
+  120 magic
+  124 magicSaltB
+  134 evasionSaltA
+  138 evasion
+  13c evasionSaltB
+  140 hitSaltA
+  144 hit
+  148 hitSaltB
+  154 resistanceSaltA
+  158 resistance
+  15c resistanceSaltB
+method 3eacc0 BattleUnitBase::hitNow
+method 3eb5f0 BattleUnitBase::evasionNow
+method 3ebed0 BattleUnitBase::reductionNow
+method 3ec8a0 BattleUnitBase::resistanceNow
+method 3ed0b0 BattleUnitBase::magicNow
+method 3edce0 BattleUnitBase::attackNow
+method 3ea5b0 BattleUnitBase::putEffect
+method 401d20 BattleUnitBase::checkHit
+method 403810 BattleUnitBase::physicalDamageTo
+method 403bc0 BattleUnitBase::magicDamageTo
+given BattleUnitBase a1 401d20 403810 403bc0

@@ -21,6 +21,9 @@ def camel(text):
     return 'A' + name if name[:1].isdigit() else name
 
 
+INT_ARGUMENTS = 'a0 a1 a2 a3 t0 t1 t2 t3'.split()
+
+
 class Type:
     def __init__(self, name, parent=None, size=0):
         self.name, self.parent, self.size, self.fields, self.rows, self.inside = name, parent, size, {}, set(), {}
@@ -67,6 +70,7 @@ class Names:
         self.at = at
         self.types, self.functions, self.methods, self.pointers = {}, {}, {}, {}
         self.objects, self.returns, self.arguments = [], {}, collections.defaultdict(dict)
+        self.itself = {}        # (routine, register) -> the type that the routine itself takes the argument for
         classes = self.classes(root)
         self.tabled = {}        # a class's table that does not lie first in its object -> how far in it does
         self.layouts(root / 'bozo/decomp/layouts.txt', classes)
@@ -76,12 +80,15 @@ class Names:
         self.types_path, self.held_types = root / 'tools/vp2_clean_types.txt', {}
         if self.types_path.exists():
             for line in self.types_path.read_text(encoding='utf-8').splitlines():
-                m = re.fullmatch(rf'(?:(\w+) )?([0-9a-f]{{6}}) (a[0-3]|t[0-3]|v0) ({WORD})', line)
+                m = re.fullmatch(rf'(?:(\w+) )?([0-9a-f]{{6}}) (a[0-3]|t[0-3]|v0) ({WORD})( itself)?', line)
                 p = re.fullmatch(rf'(?:(\w+) )?({WORD})\+([0-9a-f]+) \*({WORD})', line)
                 if p and p[2] in self.types and p[4] in self.types:
                     self.held_types[p[1], p[2], int(p[3], 16)] = p[4]
                 if m and m[4] in self.types:
-                    self.arguments[(m[1], int(m[2], 16)) if m[1] else int(m[2], 16)][m[3]] = m[4]
+                    key = (m[1], int(m[2], 16)) if m[1] else int(m[2], 16)
+                    self.arguments[key][m[3]] = m[4]
+                    if m[5]:
+                        self.itself.setdefault((key, m[3]), m[4])
 
     def classes(self, root):
         """address: Type, by the tree. A class without a name goes by its nearest named parent, for its fields only."""
@@ -303,6 +310,10 @@ class Names:
                 pointing.append((m[2], wrong))
                 self.methods[int(m[1], 16)] = m[2]
                 self.functions[int(m[1], 16)] = f'{m[2]}_{m[3]}'
+            elif m := re.fullmatch(rf'given ({WORD}) (a[0-3]|t[0-3])((?: [0-9a-f]+)+)', text):
+                pointing.append((m[1], wrong))
+                for a in m[3].split():
+                    self.itself[int(a, 16), m[2]] = m[1]
             elif m := re.fullmatch(rf'function ([0-9a-f]+) ({WORD})', text):
                 self.functions[int(m[1], 16)] = m[2]
             elif m := re.fullmatch(rf'pointer ([0-9a-f]+) ({WORD}) ({WORD})', text):
@@ -380,7 +391,8 @@ class Names:
             if t:
                 self.methods.setdefault(key, t.name)
             if top.name and not top.auto:
-                name = f'{top.name}_' + ('destroy' if slot == 8 else f'virtual{slot:x}')
+                told = top.slot(slot)
+                name = f'{top.name}_' + ('destroy' if slot == 8 else told[1] if told else f'virtual{slot:x}')
                 name = name if isinstance(key, int) else f'{name}_{key[0]}'
                 if key not in self.functions:       # (the tables of one type can lie at several places: a slot of each)
                     self.functions[key] = name if name not in taken else f'{name}_{key if isinstance(key, int) else key[1]:x}'
@@ -395,9 +407,17 @@ class Names:
         """The types of a routine's arguments: a method's object, and what its callers pass."""
         key = self.key(module, address)
         got = dict(self.arguments.get(key, {}))
+        for reg in INT_ARGUMENTS:
+            if t := self.itself.get((key, reg)):
+                got[reg] = self.lowest({t, got.get(reg, t)}) or t
         if key in self.methods:
             got['a0'] = self.methods[key]
         return got
+
+    def taken(self, module, address, reg):
+        """The type a routine takes an argument for, by what it is or does itself."""
+        key = self.key(module, address)
+        return self.methods.get(key) if reg == 'a0' and key in self.methods else self.itself.get((key, reg))
 
     def pointed(self, module, name, at):
         """The type of what a field without a name points to, by what is stored in it (infer)."""
@@ -446,7 +466,7 @@ class Names:
                 apart += not self.lowest({own, common[0]})
                 common = [self.lowest({own, common[0]}) or common[0]]
             if common and (key not in self.functions or key in self.methods) and not (reg == 'a0' and key in self.methods):
-                lines.append(f"{module + ' ' if module else ''}{address:06x} {reg} {common[0]}")
+                lines.append(f"{module + ' ' if module else ''}{address:06x} {reg} {common[0]}" + ' itself' * bool(own and self.lowest({own, common[0]})))
         wide = set()
         for (module, name, at), types in sorted(put.items(), key=lambda p: (p[0][0] or '', p[0][1:])):
             common = None not in types and [t for t in types[0] if all(t in other for other in types)]

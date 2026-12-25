@@ -1179,7 +1179,7 @@ DiscReader::requests] + DiscRequest::kind]` for `U8[v5 + I32[i32(a0) + 0x14] + 0
 - Fields go down to a class's children.
 
 A name changes no code: `--numbers` writes the output without any, and must give the same files as before a change to the
-names. On 2026-12-25: 1,406 of 20,996 routines named (241 of them script instructions known only by number) and 77,269 of 309,598 memory accesses by name (25.0%); places of the stack frame that are written before they are read became C++ variables in 534 routines (tools/vp2_clean_locals.py). Types also spread from a routine to what it is given: an argument handed to a class's method is of that class.
+names. On 2026-12-25: 1,420 of 20,996 routines named (241 of them script instructions known only by number) and 80,949 of 309,598 memory accesses by name (26.1%); places of the stack frame that are written before they are read became C++ variables in 534 routines (tools/vp2_clean_locals.py). Types also spread from a routine to what it is given (an argument handed to a class's method is of that class), and from routines without a name whose argument is known by what they do with it (`given` in layouts.txt).
 The next names are one line each in layouts.txt.
 
 ### The classes (`tools/vp2_class_map.py`, 2026-12-22)

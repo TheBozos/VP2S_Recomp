@@ -2177,14 +2177,14 @@ class Writer:
         return x
 
     def hands(self):
-        """The values given to a class's methods as their object: at least of that class. (Of several classes: the one that is
-        built on all the others, or nobody's.)"""
+        """The values given to a class's methods as their object, or to routines that do so in their turn: at least of that
+        class. (Of several classes: the one that is built on all the others, or nobody's.)"""
         to = collections.defaultdict(set)
         for module, target, passed in self.v.sent:
-            t = self.known.methods.get(self.known.key(module, target))
-            x = passed.get('a0')
-            if t and x is not None and (x := self.root(x))[0] == 'v':
-                to[x[1]].add(t)
+            for reg, x in passed.items():
+                t = reg in INT_ARGS and self.known.taken(module, target, reg)
+                if t and x is not None and (x := self.root(x))[0] == 'v':
+                    to[x[1]].add(t)
         return {n: t for n, ts in to.items() if (t := self.known.lowest(ts))}
 
     def object_at(self, x, deep=0):

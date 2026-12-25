@@ -234,3 +234,4 @@
 164d60 state walk along a path
 15f660 state field character that notices the leader
 167170 view field pause
+174090 state battle skill of five attacks

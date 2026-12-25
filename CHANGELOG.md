@@ -3,7 +3,7 @@
 All notable changes to VP2S_Recomp's player builds. The format follows [Keep a Changelog](https://keepachangelog.com/),
 and versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.1.14] - 2026-12-25
 
 ### Fixed
 - **0.1.13 with a 4:3 screen: the game stopped ("no game frame ended") at the first cutscene shot without a subtitle.** The

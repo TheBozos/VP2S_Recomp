@@ -324,6 +324,7 @@ class Values:
         self.registers = {}    # a join's name -> the register it was in
         self.loop_joins = {}   # name -> whether a word
         self.calls = {}        # a call's result -> its type
+        self.sent, self.got = [], {}        # what each call by address passes; a call's result -> its call
 
     def look(self, x):
         """A local's definition when it is a pure expression (no memory read in it)."""
@@ -1476,6 +1477,7 @@ class Clean:
             if not back:
                 raise Unsupported('a call with no site')
             args.append(('i32', ('k', back)))
+        passed = {}
         for reg, kind in f.params:
             if kind is None:
                 args.append((None, ('k', 0)))
@@ -1500,6 +1502,7 @@ class Clean:
             elif kind == 'i32':
                 x = self.v.low(x)
             args.append((kind, x))
+            passed[reg] = x
         for reg in f.odd:
             if self.state.get(reg, 0) is None:      # (a register a callee gives back is one of its `leaves`, and known)
                 x = self.left_there(reg, self.now)      # some method below reads it: what the last call left
@@ -1535,6 +1538,10 @@ class Clean:
             self.r.shapes[f.name] = (f, tuple(given), target)
         self.r.soft[f.name] = soft
         self.now.append(('call', name, f.name, tuple(args), other))
+        if m := re.search(r'^(?:fn|draft)_(main|mod\d+)_([0-9a-f]{6})$', f.name):
+            self.v.sent.append((m[1], int(m[2], 16), passed))
+            if name:
+                self.v.got[name] = self.v.sent[-1]
         plain = f.name.startswith('fn_')     # what it leaves in the context is not what the original does
         for i in range(1, 32):
             if f.ints >> i & 1 and i < 26 and not 16 <= i < 24:
@@ -1765,7 +1772,7 @@ def spare(kind, n):
 
 
 class Writer:
-    known, own = None, None        # the names (vp2_clean_names.py), and the class whose method this is
+    known, own, given = None, None, {}      # the names (vp2_clean_names.py), the class whose method this is, the arguments' types
 
     def __init__(self, clean, results):
         self.c, self.v, self.results = clean, clean.v, results
@@ -2120,17 +2127,24 @@ class Writer:
         points to, an element of an array of them."""
         x = self.v.low(x)
         if x[0] == 'v':
-            if x[1] == 'a0' and x[1] not in self.v.defs and x[1] not in self.v.joins:
-                return (self.own, 0) if self.own else None
+            if x[1] in INT_ARGS and x[1] not in self.v.defs and x[1] not in self.v.joins:
+                return (self.given[x[1]], 0) if x[1] in self.given else None
+            if x[1] in self.v.got:
+                _, target, passed = self.v.got[x[1]]
+                t = self.known.returned(target, self.v.low(passed.get('a1', ('k', 0))))
+                return (t, 0) if t else None
             return self.object_at(self.v.defs[x[1]], deep + 1) if x[1] in self.v.defs and deep < 40 else None
         if x[0] == 'load' and x[1] in ('i32', 'u32'):
             a = self.v.low(x[2])
             if a[0] == 'k':
                 p = self.known.pointers.get(a[1] & 0xffffffff)
-                return (p[1], 0) if p else None
+                if p and p[1]:
+                    return p[1], 0
             at = self.object_at(a, deep + 1)
             f = at and self.known.types[at[0]].field(at[1])
             return (f[2], 0) if f and f[2] else None
+        if x[0] == 'k':
+            return next(((t, (x[1] & 0xffffffff) - start) for start, size, _, t in self.known.objects if 0 <= (x[1] & 0xffffffff) - start < size), None)
         if x[0] == 'add':
             if x[2][0] == 'k':
                 at = self.object_at(x[1], deep + 1)
@@ -2145,8 +2159,18 @@ class Writer:
                         return at
         return None
 
+    def told(self):
+        """What this routine's calls say of the arguments of others: (module, address, register, type)."""
+        out = set()
+        for module, target, passed in self.v.sent if self.known else ():
+            for reg, x in passed.items():
+                at = reg in INT_ARGS and x is not None and x[0] in ('v', 'load', 'add', 'k') and self.object_at(x)
+                if at and at[1] == 0:
+                    out.add((module, target, reg, at[0]))
+        return out
+
     def field_name(self, base, offset):
-        at = self.known and self.object_at(base)
+        at = self.known and base[0] != 'k' and self.object_at(base)
         f = at and at[1] == 0 and self.known.types[at[0]].field(offset)
         return f'{f[0].name}::{f[1]}' if f else None
 
@@ -2162,6 +2186,8 @@ class Writer:
             return f'{self.wrap(self.as_type(y[1], "i32"), 12)} + {self.field_name(y[1], n) or (n if n < 10 else hex(n))}'
         if y[0] == 'k' and self.known and (y[1] & 0xffffffff) in self.known.pointers:
             return 'globals::' + self.known.pointers[y[1] & 0xffffffff][0]
+        if y[0] == 'k' and self.known and (name := self.known.placed(y[1] & 0xffffffff)):
+            return name
         if y[0] == 'k':
             return hex(y[1] & 0xffffffff)
         return self.as_type(y, 'i32')[0]
@@ -3991,7 +4017,7 @@ def registration(address, macro, rest, guard2, w, name):
     return f'VP2S_CLEAN(0x{address},{at},{guard},{second[0]},{second[1]},0x{ints:x},0x{floats:x},{frame},{name})\n'
 
 
-def write(out, good, known=None, alone=None):
+def write(out, good, known=None):
     out.mkdir(parents=True, exist_ok=True)
     files = collections.defaultdict(list)
     for g in good:
@@ -4003,7 +4029,7 @@ def write(out, good, known=None, alone=None):
                 + ''.join(sorted({d for g in items for d in g[7]})) + '\n'
                 + '\n'.join(f'// {g[1] or "main"} {g[2]} {g[3]}\n{g[5]}{g[6]}' for g in items) + '}\n')
         if known:
-            text = known.named(text, alone).replace('\nnamespace vp2s::decomp::clean {\n', '\nnamespace vp2s::decomp::clean {\n' + known.constants(text), 1)
+            text = known.named(text).replace('\nnamespace vp2s::decomp::clean {\n', '\nnamespace vp2s::decomp::clean {\n' + known.constants(text), 1)
         put(out / f'{stem}.cpp', text)
         names.append(stem)
     put(out / 'links.cpp', '// Written by tools/vp2_decomp_clean.py.\nnamespace vp2s::decomp {\n'
@@ -4050,8 +4076,6 @@ class Work:
             images = {f.stem: image_words(f) for f in sorted(a.images.glob('*.elf'))}
             Callers.names = list(images)
             self.callers, self.residents = callers_of(items, list(images.values()), port, a.cache), Residents(images)
-            if not a.numbers:
-                self.names = Names(dict(images['main']))
             self.bridges = Bridges(items, self.callers, self.residents.images)
             Routine.never = self.callers.never
         # Those the proof (VP2S_DECOMP_PROVE) never got to their end, mostly device registers: they stay drafts.
@@ -4061,6 +4085,12 @@ class Work:
         self.besides, self.spans, self.outward = {}, {}, {}
         for i in items:
             self.at[int(i[2], 16)][i[1]] = i
+        if a.images and not a.numbers:
+            makers = collections.defaultdict(set)        # a class's method table -> the modules whose code names it
+            for i in items:
+                for x in set(re.findall(r'= 0x(1[4-9a-c][0-9a-f]{4});', i[6])):
+                    makers[int(x, 16)].add(i[1])
+            self.names = Names(dict(images['main']), {k: tuple(v) for k, v in self.at.items()}, makers)
 
     def resolve(self, module, target):
         """The draft that runs when `module`'s code goes to `target`."""
@@ -4191,7 +4221,10 @@ class Work:
             if f'{address} {symbol}' in self.unproven:
                 raise Unsupported('not proven')
             Writer.known = self.names
-            Writer.own = self.names.methods.get(int(address, 16)) if self.names and len(self.at[int(address, 16)]) == 1 else None
+            Writer.own, Writer.given = None, {}
+            if self.names:
+                Writer.given = self.names.given(module, int(address, 16))
+                Writer.own = self.names.methods.get(self.names.key(module, int(address, 16)))
             text, w = clean_one(body, name, callers.result(int(address, 16)) if callers else default_result, tail, callee_at, bridges.method if callers else None)
             if callers:
                 callers.check(int(address, 16), w)
@@ -4204,9 +4237,9 @@ class Work:
                     declared.append(f'static const AddHome home_{module}_{t:x}{{"{module}::",0x{t:x},"{i[4]}"}};\n')
             declared += [f'static const PortSite port_{module}_{address}_{pc:x}{{0x{pc:x},{to}}};\n' for pc, to in sorted(w.c.r.ports.items())]
             declared += self.tables(module, [body, *(self.resolve(module, t)[6] for t in w.c.r.inlined)])
-            return callee(name, w, callers.wants[int(address, 16)] if callers else ()), text, registration(address, macro, rest, guard2, w, name), declared
+            return callee(name, w, callers.wants[int(address, 16)] if callers else ()), text, registration(address, macro, rest, guard2, w, name), declared, w.told()
         except Unsupported as e:
-            return str(e), None, None, None
+            return str(e), None, None, None, ()
 
 
 def start_worker(a):
@@ -4252,6 +4285,7 @@ def main():
     p.add_argument('--port', type=Path, default=Path(__file__).resolve().parent.parent / 'bozo')
     p.add_argument('--show', action='append', default=[])
     p.add_argument('--numbers', action='store_true', help='no names: addresses and offsets, as the original has them')
+    p.add_argument('--infer', action='store_true', help='write what the calls say of the arguments\' types (vp2_clean_types.txt); again until nothing changes')
     p.add_argument('--why', action='store_true')
     p.add_argument('--calls', action='store_true', help='with --why: the drafts that call too')
     p.add_argument('--sample', type=int, default=0)
@@ -4264,11 +4298,13 @@ def main():
         print(f'{callers.unread} drafts whose calls were not followed; slots read: '
               f'{sum(bool(v) for v in callers.slots.values())} of {len(callers.slots)}')
     rows, calls = work.levels()
+    says = collections.Counter()
     why, good, examples, done = collections.Counter(), [], {}, {}
     total = sum(i[3].startswith('ROUTINE') for i in items)
 
     def take(results):
-        for n, (got, text, registered, known) in results:
+        for n, (got, text, registered, known, told) in results:
+            says.update(told)
             f, module, address, macro, symbol = items[n][:5]
             done[module, address] = got
             if text:
@@ -4298,8 +4334,10 @@ def main():
     if a.why:
         for reason, n in why.most_common(60):
             print(f'{n:6} {reason}   ({examples[reason]})')
+    if a.infer:
+        print(work.names.infer(says))
     if a.out:
-        write(a.out, good, work.names, lambda at: len(work.at.get(at, ())) < 2)
+        write(a.out, good, work.names)
     if a.sample:
         import random
         random.seed(a.sample)

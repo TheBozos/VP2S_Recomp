@@ -1,0 +1,751 @@
+# Written by tools/vp2_decomp_clean.py --infer: an argument's type, where every caller that knows passes that one.
+101060 a0 GameData
+101070 a0 GameData
+101080 a0 GameData
+101090 a0 GameData
+1010c0 a0 GameData
+1010d0 a0 GameData
+1010e0 a0 GameData
+1013d0 a0 FieldManager
+102ba0 a0 DiscReader
+102e40 a0 DiscReader
+103d40 a0 DiscReader
+103d80 a0 DiscReader
+10e2c0 a1 RenderNode
+112860 a0 GraphicsContext
+112960 a0 GraphicsContext
+1131c0 a3 MusicJob
+113aa0 a0 GraphicsContext
+113b60 a0 GraphicsContext
+113c60 a0 GraphicsContext
+115030 a0 GraphicsContext
+1152c0 a0 GraphicsContext
+116530 a0 GraphicsContext
+1166e0 a0 GraphicsContext
+117120 a0 GraphicsContext
+1178f0 a0 GraphicsContext
+117b00 a0 GraphicsContext
+11dd70 a0 DiscDrive
+11e3c0 a0 DiscDrive
+11e540 a0 DiscDrive
+11e700 a0 DiscDrive
+11eb40 a2 DiscReader
+11f570 a0 FrameObject
+11f640 a0 FrameObject
+11f650 a0 FrameObject
+11f6d0 a0 FrameObject
+11f6f0 a0 FrameObject
+11f700 a0 FrameObject
+11f710 a0 FrameObject
+11f8f0 a0 FrameObject
+11fb20 a0 FrameObject
+121de8 a0 GraphicsContext
+1f6010 a3 FieldManager
+206960 a1 GraphicsContext
+207b90 a1 GraphicsContext
+2092f0 a1 GraphicsContext
+2098d0 a1 GraphicsContext
+2098f0 a1 GraphicsContext
+21b450 a0 MeshElementMorph
+21c4c0 a0 EngineObjectRoot
+21c880 a0 RenderNode
+21c9a0 a0 SceneObject
+21d720 a1 GraphicsContext
+21d810 a0 GraphicsContext
+221f20 a1 GraphicsContext
+22c8b0 a0 RenderNode
+22d5f0 a0 ParticleEmitter16f680
+235050 a0 SpellCastAfterimage
+239fb0 a0 ShadowComposite
+23a000 a0 Model
+23c0d0 a0 Model
+23d710 a0 TextureManager
+23d890 a0 TextureManager
+23da20 a0 TextureManager
+23db00 a0 TextureManager
+23df20 a0 TextureManager
+23e4a0 a0 Model
+23e750 a0 Model
+242650 a0 ParticleRulesRoot
+242a90 a0 ParticleRulesRoot
+2439b0 a0 ParticleRulesRoot
+248560 a0 RenderNode
+248740 a0 RenderNode
+248760 a0 RenderNode
+248800 a0 RenderNode
+249270 a0 RenderNode
+257130 a0 RenderNode
+257370 a0 RenderNode
+25ef10 a1 RenderNode
+2673e0 a0 EngineObjectRoot
+267940 a1 GraphicsContext
+26e6d0 a0 GeneralEmitter1585f0
+26eb10 a0 GeneralEmitter1585f0
+294960 a0 ParticleRulesRoot
+295540 a0 SimpleEmitter
+296160 a0 GeneralEmitter1585f0
+29d7c0 a0 TextureManager
+29d8b0 a0 TextureManager
+29d900 a0 TextureManager
+29d970 a0 TextureManager
+29d9b0 a0 TextureManager
+29dc90 a0 TextureManager
+29ddc0 a0 TextureManager
+29ef40 a0 EngineObjectRoot
+2a11f0 a0 RenderNode
+2a7e00 a1 RenderNode
+2a85d0 a0 EngineObjectRoot
+2b25d0 a0 EngineObjectRoot
+2bedb0 a3 BattleControl
+2bee00 a0 RenderNode
+2bfb70 a1 RenderNode
+2bffe0 a1 Element
+2c76d0 a0 SceneObject
+2c81d0 a0 SceneObject
+2c83e0 a0 SceneObject
+2c9100 a0 SceneObject
+2dcae0 a0 SceneObject
+2dcc90 a0 SceneObject
+2e3d80 a0 SceneObject
+2e3f00 a0 SceneObject
+2e5630 a0 SceneObject
+2e92e0 a0 Text15a2f0
+2e9430 a0 Text15a2f0
+2ec8f0 a1 Element
+2ecd00 t1 BattleControl
+2ed6a0 a0 Text15a2f0
+2ee6a0 a0 Text15a2f0
+2ee870 a0 Text15a2f0
+2ef410 t1 BattleControl
+2f0010 a0 Text15a2f0
+2f09c0 a0 Text15a2f0
+2f0da0 a0 Text15a2f0
+2f1ab0 a0 FontsAndSheetsManager
+2f1ab0 a1 SceneObject
+2f3060 a0 TitleImage
+301480 a0 PartyRecord
+303c80 a0 PartyRecord
+3043d0 a0 PartyRecord
+306690 a0 PartyRecord
+307130 a0 BattleEntryReadbackSlices
+30f1d0 a0 PartyRecord
+35ee80 a0 PadRecord
+35efa0 a0 PadRecord
+35eff0 a0 PadRecord
+35f040 a0 PadRecord
+35f090 a0 PadRecord
+35f0e0 a0 PadRecord
+35f8e0 a1 GraphicsContext
+35f9a0 a0 BattleManagerAtB0
+35fb60 a0 BattleManagerAtB0
+35fda0 a1 GraphicsContext
+366a90 a0 FieldCharacterBase
+366bf0 a0 FieldCharacterBase
+366ea0 a0 FieldCharacterBase
+367170 a0 FieldCharacterBase
+367ba0 a0 FieldCharacterBase
+367eb0 a0 FieldCharacterBase
+36b010 a0 FieldCharacterBase
+36b0e0 a0 BattleControl
+36b2c0 a0 FieldCharacterBase
+36b440 a0 FieldCharacterBase
+36e750 a1 BattleObjectRoot
+370810 a0 FieldCharacterBase
+3708f0 a0 FieldCharacterBase
+370b00 a0 FieldCharacterBase
+3710c0 a1 BattleObjectRoot
+371570 a1 BattleObjectRoot
+371810 a0 SceneObject
+372440 a0 SceneObject
+374d90 a0 SceneObject
+3779b0 a0 BattleSystemAtF0
+3797f0 a0 SceneObject
+37a570 a0 BattleManagerAtB0
+37a690 a0 FieldCamera
+37a830 a0 FieldCamera
+37a900 a0 FieldCamera
+37ac40 a0 FieldCamera
+37ad10 a0 FieldCamera
+37add0 a0 FieldCamera
+37ae70 a0 FieldCamera
+37af50 a0 FieldCamera
+37b7a0 a0 FieldCamera
+37ba10 a0 FieldCamera
+37bab0 a0 FieldCamera
+37bda0 a0 BattleManagerAtB0
+37c310 a0 BattleManagerAtB0
+37c5b0 a0 BattleManagerAtB0
+37c9c0 a0 BattleManagerAtB0
+37cd20 a0 BattleManagerAtB0
+37d940 a0 BattleManagerAtB0
+37e690 a0 BattleManagerAtB0
+37f4c0 a0 BattleManagerAtB0
+3800d0 a0 BattleManagerAtB0
+380ad0 a1 FieldCharacter
+3811d0 a0 BattleManagerAtB0
+381ae0 a0 BattleManagerAtB0
+381eb0 a1 FieldCharacter
+3822a0 a0 BattleManagerAtB0
+382470 a0 BattleManagerAtB0
+382940 a0 FieldManagerAt1c
+386b20 a0 GameObject
+388110 a0 BattleSpriteList
+389c60 a0 BattleSpriteList
+389dd0 a0 BattleSpriteList
+38b130 a0 BattleSpriteList
+38b3a0 a0 BattleSpriteList
+38b4c0 a0 BattleSpriteList
+38b640 a0 BattleSpriteList
+38d5e0 a0 SceneObject
+390480 a0 FieldManagerAt30
+3906e0 a1 GameObject
+391110 a0 GameObject
+3914f0 a0 GameObject
+3916b0 a0 GameObject
+392a90 a0 BattleObjectRoot
+392e90 a0 BattleObjectRoot
+393790 a0 FieldCharacterBase
+395c60 a0 FieldCharacter
+396030 a0 FieldCharacterBase
+396030 a1 FieldLeader
+3965b0 a0 FieldCharacter
+396a80 a0 FieldLeader
+396c00 a0 FieldCharacter
+396d40 a0 FieldLeader
+396ea0 a0 FieldCharacterBase
+397170 a0 FieldCharacterBase
+39bfa0 a0 GameObject
+39dda0 a0 GameObject
+39e770 a1 FieldCharacter
+3a1f00 a0 PartyRecord
+3ab500 a1 FieldLeader
+3ac860 a0 EventInterpreter
+3b1f80 a0 EventInterpreter
+3b34e0 a0 EventInterpreter
+3b4ae0 a0 PartyRecord
+3b4b50 a0 PartyRecord
+3b4b60 a0 PartyRecord
+3b62a0 a0 PartyRecord
+3b6310 a0 PartyRecord
+3c41b0 a1 FieldCharacter
+3c5560 a1 FieldCharacterBase
+3ca9d0 a0 GameObject
+3cc7d0 a1 RenderNode
+3cc9e0 a0 SceneObject
+3ccba0 a0 SceneObject
+3ccca0 a0 SceneObject
+3ccf90 a1 FieldLeader
+3cd030 a0 FieldCharacter
+3cd260 a0 SceneObject
+3cd2c0 a0 SceneObject
+3cdf90 a0 BattleObjectRoot
+3ce860 a0 FieldCharacter
+3ceaa0 a0 BattleObjectRoot
+3cf3c0 a0 BattleObjectRoot
+3cf470 a0 BattleObjectRoot
+3cf8f0 a0 BattleObjectRoot
+3d0030 a0 BattleObjectRoot
+3d3500 a0 CaptureFade
+3d4e60 t0 BattleControl
+3d4fe0 a3 FieldManager
+3d55f0 a0 FieldManager
+3d5f20 a0 TheBattle
+3d6030 a0 FieldManager
+3d60b0 a0 TheBattle
+3d61f0 a0 FieldManager
+3d8800 a0 BattleObjectRoot
+3d9fb0 a0 BattleObjectRoot
+3db0d0 a0 BattleObjectRoot
+3db650 a0 BattleObjectRoot
+3dba50 a0 BattleObjectRoot
+3dbd20 a0 BattleObjectRoot
+3dc070 a0 BattleObjectRoot
+3dc200 a0 BattleObjectRoot
+3dc400 a0 BattleObjectRoot
+3dc4e0 a0 BattleObjectRoot
+3dedb0 a0 BattleObjectRoot
+3dee70 a0 BattleObjectRoot
+3deef0 a0 BattleObjectRoot
+3e1720 a0 BattleUnitBase
+3e2090 a0 BattleUnitBase
+3e3550 a0 BattleUnitEnemyBase
+3e3e00 a0 BattleUnitEnemyBase
+3e5390 a0 BattleUnitBase
+3e71c0 a0 BattleUnitEnemyBase
+3e7270 a0 BattleUnitBase
+3e7350 a0 BattleUnitBase
+3e8c00 a0 GameObject
+3e90b0 a0 BattleUnitBase
+3e90e0 a0 BattleUnitBase
+3e9200 a0 BattleUnitCharacterBase
+3ea5b0 a0 BattleUnitEnemyBase
+3eacc0 a0 BattleObjectRoot
+3ecb90 a0 EventInterpreter
+3ece10 a0 EventInterpreter
+3ecee0 a0 EventInterpreter
+3ed0f0 a0 EventInterpreter
+3ed190 a0 EventInterpreter
+3ed310 a0 EventInterpreter
+3ed380 a0 EventInterpreter
+3ed810 a0 EventInterpreter
+3ed940 a0 EventInterpreter
+3eda30 a0 EventInterpreter
+3edaa0 a0 EventInterpreter
+3edb80 a0 EventInterpreter
+3ee4d0 a0 EventInterpreter
+3eebd0 a0 BattleObjectRoot
+3eedf0 a2 FieldCharacter
+3ef9f0 a0 GameObject
+3f0910 a0 BattleUnitBase
+3f09d0 a0 BattleUnitEnemyBase
+3f2280 a0 BattleUnitEnemyBase
+3f2380 a0 GameObject
+3f4f40 a0 BattleUnitBase
+3f4f60 a0 BattleUnitBase
+3f4ff0 a0 BattleUnitEnemyBase
+3f5070 a0 BattleUnitEnemyBase
+3f56e0 a0 BattleUnitEnemyBase
+3f6690 a0 BattleUnitBase
+3f89a0 a0 BattleUnitEnemyBase
+3f9070 a0 BattleObjectRoot
+3f9630 a0 BattleUnitEnemyBase
+3f9e40 a0 BattleObjectRoot
+3fc3e0 a0 BattleObjectRoot
+3fc480 a0 BattleObjectRoot
+3fcaf0 a0 BattleObjectRoot
+3fe450 a0 BattleUnitBase
+3fe460 a0 BattleObjectRoot
+3fe470 a0 BattleUnitBase
+4006c0 a0 BattleObjectRoot
+400900 a0 BattleUnitEnemyBase
+4018c0 a0 BattleUnitCharacterBase
+401950 a0 BattleUnitBase
+401980 a0 BattleObjectRoot
+4027c0 a0 BattleObjectRoot
+402940 a0 BattleObjectRoot
+403060 a0 BattleObjectRoot
+4036c0 a0 BattleObjectRoot
+405cb0 a0 BattleUnitCharacterBase
+407180 a0 BattleObjectRoot
+407c00 a0 BattleObjectRoot
+408280 a0 BattleObjectRoot
+4084d0 a0 BattleObjectRoot
+4087c0 a0 BattleUnitBase
+408f70 a0 BattleUnitBase
+40a580 a0 BattleUnitCharacterBase
+40acd0 a0 BattleObjectRoot
+40c550 a0 SimpleEmitter162660
+40eee0 a0 GeneralEmitter163fa0
+40f320 a0 GeneralEmitter163fa0
+411210 a0 FieldLeader
+411670 a0 FieldLeader
+412280 a0 FieldLeader
+4122b0 a0 FieldLeader
+412460 a0 FieldLeader
+4138f0 a0 FieldLeader
+414280 a0 FieldLeader
+4145a0 a0 FieldLeader
+417790 a0 FieldLeader
+417830 a0 FieldLeader
+417e00 a0 BattleObjectRoot
+418950 a0 BattleObjectRoot
+419920 a0 BattleUnitBase
+4199c0 a0 BattleObjectRoot
+419f30 a0 BattleUnitCharacterBase
+41a250 a0 BattleUnitCharacterBase
+41a390 a0 BattleUnitCharacterBase
+41b4b0 a0 FieldLeader
+4218b0 a0 FieldMap
+421c60 a0 BattleObjectRoot
+4238c0 a0 BattleUnitBase
+423ad0 a0 BattleObjectRoot
+423ca0 a0 BattleUnitBase
+423d20 a0 BattleUnitBase
+423d60 a0 BattleUnitBase
+423e10 a0 BattleUnitEnemyBase
+423e50 a0 BattleUnitBase
+423fd0 a0 BattleUnitBase
+424000 a0 BattleUnitBase
+424070 a0 BattleUnitBase
+4240c0 a0 BattleUnitBase
+4241a0 a0 BattleObjectRoot
+424540 a0 BattleUnitBase
+426250 a0 BattleObjectRoot
+428b00 a0 BattleObjectRoot
+42abb0 a0 FieldCharacterBase
+42b200 a0 FieldCharacterBase
+42b3a0 a0 FieldCharacterBase
+42b560 a0 BattleObjectRoot
+42d320 a0 SceneObject
+42d4a0 a0 SceneObject
+42d560 a0 SceneObject
+42db50 a0 SceneObject
+42df80 a0 SceneObject
+42ec20 a0 SceneObject
+42ec70 a0 SceneObject
+42ed50 a0 SceneObject
+42fe50 a0 FieldEnemy
+42fec0 a0 SceneObject
+42fff0 a0 SceneObject
+430c30 a0 FieldCharacter
+4319b0 a0 FieldCharacter
+431ea0 a0 FieldCharacter
+432380 a0 FieldEnemy
+4326e0 a0 FieldLeader
+4327b0 a0 FieldCharacter
+4327b0 a1 FieldLeader
+433030 a0 FieldLeader
+4340d0 a0 FieldCharacter
+434c60 a0 FieldCharacter
+4388b0 a0 FieldLeader
+438d80 a0 FieldCharacter
+439f10 a0 FieldCharacter
+43aba0 a0 BattleManagerAtF0
+43af10 a0 GameObject
+43af40 a0 BattleManagerAtF0
+43b050 a0 BattleManagerAtF0
+43bc40 a0 FieldCharacterBase
+43be90 a0 FieldLeader
+43c040 a0 FieldCharacterBase
+43c1a0 a0 FieldLeader
+43c350 a0 GameObject
+43c440 a2 GraphicsContext
+43c950 a0 GameObject
+43ca90 a0 GameObject
+43cd00 a0 BattleManagerAtF0
+43d160 a0 FieldLeader
+43d360 a0 GameObject
+43d830 a0 BattleUnitEnemyBase
+43d940 a0 BattleUnitBase
+43dab0 a0 BattleObjectRoot
+43dfe0 a0 BattleUnitBase
+43e5f0 a0 BattleObjectRoot
+43e870 a1 GraphicsContext
+44dcf0 a0 SceneObject
+44ec40 a0 SceneObject
+44f210 a0 SceneObject
+44f2d0 a0 SceneObject
+4526c0 a0 SceneObject
+454cf0 a0 SceneObject
+454ed0 a0 SceneObject
+455a30 a0 SceneObject
+455e80 a0 SceneObject
+45a4f0 a0 SceneObject
+45af30 a0 SceneObject
+463030 a0 CampMenu
+467240 a0 SceneObject
+4676e0 a0 SceneObject
+467980 a0 SceneObject
+467a60 a1 FieldCharacter
+46c1d0 a0 SceneObject
+46d030 a0 SceneObject
+46e0e0 a0 GameObject
+46e500 a0 SceneObject
+46ed40 a0 SceneObject
+46eed0 a0 SceneObject
+46f780 a0 FieldManagerAt70
+470460 a0 FieldManagerAt70
+470770 a0 FieldManagerAt70
+472d10 a0 FieldManagerAt70
+472e10 a0 FieldManagerAt70
+47cb10 a0 GameObject
+47cc20 a0 GameObject
+47cc20 a1 GameObject
+47e0a0 a0 BattleControl
+482040 a0 PartyRecord
+486100 a0 BattleUnitBase
+487a30 a0 BattleUnitBase
+487b20 a0 BattleUnitEnemyBase
+487cc0 a0 BattleUnitEnemyBase
+487dc0 a0 BattleUnitEnemyBase
+488010 a0 BattleUnitEnemyBase
+4880f0 a0 BattleUnitBase
+488670 a1 BattleUnitEnemyBase
+488750 a0 BattleUnitEnemyBase
+4888c0 a0 BattleUnitEnemyBase
+488a60 a0 BattleUnitBase
+488c50 a0 BattleUnitBase
+488d60 a0 BattleUnitEnemyBase
+488e70 a0 BattleUnitEnemyBase
+488f20 a0 BattleUnitBase
+489280 a0 BattleUnitBase
+4893c0 a0 BattleUnitBase
+489640 a0 BattleUnitBase
+4914b0 a1 FieldCharacter
+492750 a0 FieldCharacter
+496e90 a0 CampDataPageObject
+497170 a0 CampDataPageObject
+4976d0 a0 BattleObjectRoot
+4989a0 a0 CampDataPageObject
+498c40 a0 CampDataPageObject
+49b3c0 a0 BattleObjectRoot
+49c220 a0 Text15a450
+49c4d0 a0 Text15a450
+49c640 a0 Text15a450
+4a0630 a0 SceneObject
+4a0fb0 a0 SceneObject
+4a14a0 a0 SceneObject
+4a38d0 a0 BattleUnitBase
+4a3d70 a0 BattleUnitEnemyBase
+4a5e80 a0 CampPageEquip
+4ba910 a0 SceneObject
+4baa00 a0 SceneObject
+4baba0 a0 SceneObject
+4badf0 a0 SceneObject
+4bb090 a0 SceneObject
+4bb210 a0 SceneObject
+4bb430 a0 SceneObject
+4bb5d0 a0 SceneObject
+4bb7c0 a0 SceneObject
+4bb8c0 a0 SceneObject
+4bbb10 a0 SceneObject
+4bbd10 a0 SceneObject
+4bbe00 a0 SceneObject
+4bbef0 a0 SceneObject
+4bbfe0 a0 SceneObject
+4bc120 a0 SceneObject
+4bc1e0 a0 SceneObject
+4c0650 a0 SceneObject
+4c7ad0 a0 BattleUnitEnemyBase
+4c89a0 a1 BattleUnitBase
+4d55c0 a0 SceneObject
+4d5a10 a0 SceneObject
+4d82b0 a0 SceneObject
+4d85d0 a0 SceneObject
+4daa50 a0 SceneObject
+4dab40 a0 SceneObject
+4daec0 a0 SceneObject
+4db340 a0 SceneObject
+4db6f0 a0 SceneObject
+4db830 a0 SceneObject
+4dc530 a3 BattleControl
+4de130 a0 SceneObject
+4de910 a0 SceneObject
+4de910 a2 BattleControl
+4e4c00 a1 BattleObjectRoot
+4e5120 a0 BattleObjectRoot
+4e5270 a0 BattleObjectRoot
+4e5450 a0 BattleObjectRoot
+4e5800 a0 BattleObjectRoot
+4e5ef0 a0 BattleObjectRoot
+4e6220 a0 BattleObjectRoot
+4e6310 a0 BattleObjectRoot
+4e66e0 a0 BattleObjectRoot
+4e78f0 a2 BattleObjectRoot
+4e7b40 a1 BattleObjectRoot
+4e7d60 a2 BattleObjectRoot
+4e8970 a0 BattleManagerAt164
+4e9540 a0 BattleManagerAt168
+4eb700 a0 BattleManagerAt168
+4ec120 a0 BattleManagerAt168
+4eea50 a0 BattleSystemAt94
+4eeb90 a0 BattleSystemAt94
+4f1230 a0 SceneObject
+4f4100 a0 BattleManagerAt16c
+4f4330 a0 BattleManagerAt16c
+4f4a20 a0 BattleManagerAt16c
+4f4d30 a0 BattleManagerAt16c
+4f4f50 a0 BattleManagerAt16c
+4f5510 a0 BattleManagerAt16c
+4f68b0 a0 SceneObject
+4f8000 a0 BattleSystemAtF8
+4f81b0 a0 BattleSystemAtF8
+4f82f0 a0 BattleSystemAtF8
+4fcae0 a0 BattleSystemAt98
+4fe490 a1 BattleUnitBase
+4fe920 a1 BattleUnitBase
+500df0 a0 BattleManagerAt108
+503180 a0 BattleManagerAt64
+504d80 a0 BattleObjectRoot
+5051c0 a0 BattleObjectRoot
+5056d0 a0 BattleControl
+505710 a0 BattleControl
+505750 a0 BattleControl
+505790 a0 BattleControl
+5057d0 a0 BattleControl
+505810 a0 BattleControl
+505850 a0 BattleControl
+505a10 a0 BattleControl
+505bd0 a0 BattleControl
+505c80 a0 BattleControl
+505e00 a0 BattleControl
+505eb0 a0 BattleControl
+5060b0 a0 BattleControl
+5061d0 a0 BattleControl
+509470 a0 BattleUnitEnemyBase
+5097a0 a0 BattleUnitEnemyBase
+509970 a0 BattleUnitEnemyBase
+50a0a0 a0 BattleUnitEnemyBase
+50a250 a0 BattleUnitEnemyBase
+50a710 a0 BattleUnitEnemyBase
+50b400 a0 BattleUnitCharacterBase
+50b550 a0 BattleUnitCharacterBase
+50b6f0 a0 BattleUnitCharacterBase
+51b600 a0 GeneralEmitter
+51d650 a0 ParticleEmitter16f680
+523b40 a0 BattleUnitCharacterBase
+523ed0 a0 BattleUnitCharacterBase
+524180 a0 BattleUnitCharacterBase
+5241f0 a0 BattleUnitCharacterBase
+5246b0 a0 BattleUnitCharacterBase
+525250 a0 BattleUnitCharacterBase
+525320 a0 BattleUnitCharacterBase
+5258d0 a0 BattleUnitCharacterBase
+525cc0 a0 BattleUnitCharacterBase
+527740 a0 BattleUnitCharacterBase
+527ad0 a0 BattleUnitCharacterBase
+527d80 a0 BattleUnitCharacterBase
+527df0 a0 BattleUnitCharacterBase
+5282b0 a0 BattleUnitCharacterBase
+528e50 a0 BattleUnitCharacterBase
+528f20 a0 BattleUnitACharacter2
+5294d0 a0 BattleUnitCharacterBase
+5298c0 a0 BattleUnitCharacterBase
+52b340 a0 BattleUnitCharacterBase
+52b6d0 a0 BattleUnitCharacterBase
+52b980 a0 BattleUnitCharacterBase
+52b9f0 a0 BattleUnitCharacterBase
+52beb0 a0 BattleUnitCharacterBase
+52ca50 a0 BattleUnitCharacterBase
+52cb20 a0 BattleUnitCharacterBase
+52d0d0 a0 BattleUnitCharacterBase
+52d4c0 a0 BattleUnitCharacterBase
+52ef40 a0 BattleUnitCharacterBase
+52f2d0 a0 BattleUnitCharacterBase
+52f580 a0 BattleUnitCharacterBase
+52f5f0 a0 BattleUnitCharacterBase
+52fab0 a0 BattleUnitCharacterBase
+530650 a0 BattleUnitCharacterBase
+530720 a0 BattleUnitCharacterBase
+530cd0 a0 BattleUnitCharacterBase
+5310c0 a0 BattleUnitCharacterBase
+532a70 a0 BattleUnitEnemyBase
+5344e0 a0 BattleUnitEnemyBase
+535d10 a0 BattleUnitEnemyBase
+53c660 a0 BattleUnitEnemyBase
+53c7a0 a0 BattleUnitEnemyBase
+53fae0 a0 BattleUnitEnemyBase
+53fc20 a0 BattleUnitEnemyBase
+541f50 a0 BattleUnitEnemyBase
+543a30 a0 BattleObjectRoot
+5453b0 a0 BattleObjectRoot
+546d30 a0 BattleObjectRoot
+5486b0 a0 BattleObjectRoot
+mod003 43fd30 a0 GameObject
+mod007 48f5a0 a0 FieldCharacterBase
+mod015 49e120 a0 CampPageParty
+mod016 498030 a0 CampDataPageObject
+mod016 498ab0 a0 CampDataPageObject
+mod016 49d090 a0 CampPageData
+mod019 496940 a0 CampPageStatus
+mod020 49e330 a0 CampPageItems
+mod022 496770 a0 CampPageSkills
+mod027 35edd0 a0 PadRecord
+mod027 35eed0 a0 PadRecord
+mod027 3671b0 a0 BattleManagerAt54
+mod028 37d520 a0 BattleManagerAtB0
+mod028 37e9c0 a0 BattleManagerAtB0
+mod028 38b2b0 a0 BattleSpriteList
+mod028 3e0c30 a0 BattleUnitBase
+mod028 3e54f0 a0 BattleUnitBase
+mod028 43de50 a0 BattleUnitBase
+mod028 44dae0 a0 SceneObject
+mod028 49caf0 a2 BattleControl
+mod028 4a1370 a0 SceneObject
+mod032 5151e0 a0 ParticleEmitter16f680
+mod047 51ab90 a0 GeneralEmitter
+mod051 524d70 a0 BattleUnitCharacterBase
+mod052 524570 a0 BattleUnitCharacterBase
+mod053 525150 a0 BattleUnitCharacterBase
+mod064 524570 a0 BattleUnitCharacterBase
+mod066 528970 a0 BattleUnitCharacterBase
+mod067 528170 a0 BattleUnitCharacterBase
+mod068 528d50 a0 BattleUnitACharacter2
+mod079 528170 a0 BattleUnitCharacterBase
+mod081 52c570 a0 BattleUnitCharacterBase
+mod082 52bd70 a0 BattleUnitCharacterBase
+mod083 52c950 a0 BattleUnitCharacterBase
+mod094 52bd70 a0 BattleUnitCharacterBase
+mod096 530170 a0 BattleUnitCharacterBase
+mod097 52f970 a0 BattleUnitCharacterBase
+mod098 530550 a0 BattleUnitCharacterBase
+mod109 52f970 a0 BattleUnitCharacterBase
+mod111 532440 a0 BattleUnitEnemyBase
+mod111 5326b0 a0 BattleUnitEnemyBase
+mod111 5327c0 a0 BattleUnitEnemyBase
+mod113 532520 a0 BattleUnitEnemyBase
+mod115 532480 a0 BattleUnitEnemyBase
+mod120 532470 a0 BattleUnitEnemyBase
+mod127 532450 a0 BattleUnitEnemyBase
+mod131 532b60 a0 PartyRecord
+mod131 532bd0 a0 PartyRecord
+mod131 532be0 a0 PartyRecord
+mod133 532e50 a0 BattleUnitAnEnemy
+mod139 532520 a0 BattleUnitEnemyBase
+mod143 5334d0 a0 BattleUnitEnemyBase
+mod145 532660 a0 BattleUnitEnemyBase
+mod146 5326a0 a0 BattleUnitEnemyBase
+mod148 532920 a0 BattleUnitEnemyBase
+mod148 533f10 a0 BattleUnitEnemyBase
+mod148 5340a0 a0 BattleUnitEnemyBase
+mod150 5323b0 a0 BattleUnitEnemyBase
+mod152 532bb0 a0 BattleUnitEnemyBase
+mod155 532bf0 a0 BattleUnitEnemyBase
+mod155 532df0 a0 BattleUnitEnemyBase
+mod156 532d30 a0 BattleUnitEnemyBase
+mod157 532970 a0 BattleUnitEnemyBase
+mod157 532d00 a0 BattleUnitEnemyBase
+mod157 532ed0 a0 BattleUnitEnemyBase
+mod157 533930 a0 BattleUnitEnemyBase
+mod157 534620 a0 BattleUnitEnemyBase
+mod158 532460 a0 BattleUnitEnemyBase
+mod158 5325c0 a0 BattleUnitEnemyBase
+mod159 532620 a0 BattleUnitEnemyBase
+mod159 5342a0 a0 BattleUnitEnemyBase
+mod160 5323e0 a0 BattleUnitEnemyBase
+mod160 532600 a0 BattleUnitEnemyBase
+mod160 5337a0 a0 BattleUnitEnemyBase
+mod160 533aa0 a0 BattleUnitEnemyBase
+mod168 53a5c0 a0 BattleUnitEnemyBase
+mod168 53a830 a0 BattleUnitEnemyBase
+mod168 53a940 a0 BattleUnitEnemyBase
+mod170 53a6a0 a0 BattleUnitEnemyBase
+mod172 53a600 a0 BattleUnitEnemyBase
+mod177 53a5f0 a0 BattleUnitEnemyBase
+mod184 53a5d0 a0 BattleUnitEnemyBase
+mod188 53ace0 a0 PartyRecord
+mod188 53ad50 a0 PartyRecord
+mod188 53ad60 a0 PartyRecord
+mod190 53afd0 a0 BattleUnitEnemyBase
+mod194 53a6a0 a0 BattleUnitEnemyBase
+mod198 53b650 a0 BattleUnitEnemyBase
+mod202 53ad30 a0 BattleUnitEnemyBase
+mod205 53aaf0 a0 BattleUnitEnemyBase
+mod205 53ae80 a0 BattleUnitEnemyBase
+mod205 53b050 a0 BattleUnitEnemyBase
+mod205 53bab0 a0 BattleUnitEnemyBase
+mod206 53a5e0 a0 BattleUnitEnemyBase
+mod206 53a740 a0 BattleUnitEnemyBase
+mod213 53da40 a0 BattleUnitEnemyBase
+mod213 53dcb0 a0 BattleUnitEnemyBase
+mod213 53ddc0 a0 BattleUnitEnemyBase
+mod215 53db20 a0 BattleUnitEnemyBase
+mod217 53da80 a0 BattleUnitEnemyBase
+mod222 53da70 a0 BattleUnitEnemyBase
+mod229 53da50 a0 BattleUnitEnemyBase
+mod233 53e160 a0 PartyRecord
+mod233 53e1d0 a0 PartyRecord
+mod233 53e1e0 a0 PartyRecord
+mod235 53e450 a0 BattleUnitEnemyBase
+mod239 53db20 a0 BattleUnitEnemyBase
+mod243 53ead0 a0 BattleUnitEnemyBase
+mod247 53e1b0 a0 BattleUnitEnemyBase
+mod250 53df70 a0 BattleUnitEnemyBase
+mod250 53e300 a0 BattleUnitEnemyBase
+mod250 53e4d0 a0 BattleUnitEnemyBase
+mod250 53ef30 a0 BattleUnitEnemyBase
+mod251 53da60 a0 BattleUnitEnemyBase
+mod251 53dbc0 a0 BattleUnitEnemyBase
+mod261 540ef0 a0 BattleUnitEnemyBase
+mod264 540ed0 a0 BattleUnitEnemyBase
+mod267 540fa0 a0 BattleUnitEnemyBase

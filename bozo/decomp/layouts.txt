@@ -7,6 +7,9 @@
 #   method 1040f0 DiscReader::add      its first argument is the object
 #   function 137220 waitSemaphore
 #   pointer 1ca090 fieldCamera FieldCamera      a global that holds the object's address
+#   object 48e1d0 200 theFieldManager FieldManager      an object at a fixed address, and its size
+#   global 35da00 randomSeed          any other global
+#   returns 1012b0 2 PartyRecord      what a function returns (2: when its second argument is that)
 
 type DiscReader
   14 requests *DiscRequest
@@ -86,7 +89,7 @@ type FieldManager
   dc stepBase
   df lockFlags
 pointer 48e048 fieldManager FieldManager
-pointer 48e1e8 fieldLeader FieldLeader
+object 48e1d0 e0 theFieldManager FieldManager
 type FieldCharacterBase
   a0 x
   a4 y
@@ -125,7 +128,9 @@ type BattleUnitBase
   174 walkY
   178 walkZ
   2f8 id
-  818 record
+  818 record *PartyRecord
+  83c targetId
+  1228 actionStep
 type TheBattle
   34 party0 *BattleUnitBase
   38 party1 *BattleUnitBase
@@ -147,3 +152,61 @@ type PadRecord
   48 stickX
   4c stickY
 pointer 36d880 battleControl BattleControl
+
+# Globals
+global 35da00 randomSeed
+global 35dd88 discState
+global 35ddb0 soundPlayer
+global 35dde8 sceneTable
+global 35ddf8 scene
+global 35ded8 step
+global 35dee8 frameTime
+global 35e170 displayRecord
+global 48e04c padState
+global 1ca1dc padHeld
+global 1d3688 gameDataManager
+global 1d3690 gameDataBlocks
+global 35ec10 sealstoneDefinitions
+pointer 35de60 graphicsContext GraphicsContext
+pointer 35de38 textureManager TextureManager
+# The item table, 0x38 bytes an item, and the inventory: one word an item, (held 1 << 24) | (count << 16) | id
+pointer 35ec08 itemTable Item
+global 35ec18 inventory
+type Item size 38
+  0 price
+  30 stackLimit
+type GraphicsContext
+  3c6c screenWidth
+  3c6e screenHeight
+type TextureManager
+  2008 resident
+
+# The game data: the general record, the roster and the story block, by the id asked for (some fields kept under a key)
+function 1010a0 gameDataBlocksOf
+method 1012b0 GameDataBlocks::find
+returns 10d0f0 GameData
+returns 1012b0 1 GeneralRecord
+returns 1012b0 2 PartyRecord
+returns 1012b0 3 StoryBlock
+function 10d0f0 gameData
+type GameData
+type GameDataBlocks
+type GeneralRecord
+  4 seed
+  14 padConfiguration
+  18 hash
+  6c money
+type StoryBlock
+type PartyRecord size 140
+  0 idHalf
+  4 experience
+  8 baseMaxHp
+  c maxHp
+  10 hp
+  14 flagsCheck
+  18 hpCheck
+  1c salt
+  30 flagsExtra
+  5a partyKind
+  62 flags
+  12e level

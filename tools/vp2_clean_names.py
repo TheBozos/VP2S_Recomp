@@ -35,11 +35,20 @@ class Type:
 
 
 class Names:
-    def __init__(self, image, root=HERE):
+    def __init__(self, image, at, makers, root=HERE):
+        """image: the main image's words; at: address -> the modules with a routine there; makers: a class -> those that make it."""
+        self.at = at
         self.types, self.functions, self.methods, self.pointers = {}, {}, {}, {}
+        self.objects, self.returns, self.arguments = [], {}, collections.defaultdict(dict)
         classes = self.classes(root)
         self.layouts(root / 'bozo/decomp/layouts.txt')
-        self.tables(classes, image)
+        self.tables(classes, image, makers)
+        self.types_path = root / 'tools/vp2_clean_types.txt'
+        if self.types_path.exists():
+            for line in self.types_path.read_text(encoding='utf-8').splitlines():
+                m = re.fullmatch(rf'(?:(\w+) )?([0-9a-f]{{6}}) (a[0-3]|t[0-3]) ({WORD})', line)
+                if m and m[4] in self.types:
+                    self.arguments[(m[1], int(m[2], 16)) if m[1] else int(m[2], 16)][m[3]] = m[4]
 
     def classes(self, root):
         """address: Type, by the tree. A class without a name goes by its nearest named parent, for its fields only."""
@@ -93,6 +102,15 @@ class Names:
             elif m := re.fullmatch(rf'pointer ([0-9a-f]+) ({WORD}) ({WORD})', text):
                 pointing.append((m[3], wrong))
                 self.pointers[int(m[1], 16)] = (m[2], m[3])
+            elif m := re.fullmatch(rf'global ([0-9a-f]+) ({WORD})', text):
+                self.pointers[int(m[1], 16)] = (m[2], None)
+            elif m := re.fullmatch(rf'object ([0-9a-f]+) ([0-9a-f]+) ({WORD}) ({WORD})', text):
+                pointing.append((m[4], wrong))
+                self.objects.append((int(m[1], 16), int(m[2], 16), m[3], m[4]))
+                self.pointers[int(m[1], 16)] = (m[3], None)
+            elif m := re.fullmatch(rf'returns ([0-9a-f]+)(?: ([0-9a-f]+))? ({WORD})', text):
+                pointing.append((m[3], wrong))
+                self.returns[int(m[1], 16), int(m[2], 16) if m[2] else None] = m[3]
             else:
                 wrong('not a line of a layout')
         for to, wrong in pointing:
@@ -101,16 +119,23 @@ class Names:
         if len(set(self.functions.values())) != len(self.functions):
             raise SystemExit(f'{path}: a function name given twice')
 
-    def tables(self, classes, image):
-        """The virtual methods: of the highest class whose table has the routine. In tables of unrelated classes: nobody's."""
+    def key(self, module, address):
+        """What a name is kept under: the address, or where several modules have one there, both."""
+        return address if len(self.at.get(address, ())) < 2 else (module, address)
+
+    def tables(self, classes, image, makers):
+        """The virtual methods: of the highest class whose table has the routine. In tables of unrelated classes: nobody's.
+        At an address several overlays use, a table means the routine of the overlay that makes its class."""
         held = collections.defaultdict(list)
         for at, t in classes.items():
             for k in range(2, 200):
                 to = image.get(at + 4 * k, 0)
                 if not 0x100000 <= to < 0x600000 or to & 3 or (at + 4 * k) in classes:
                     break
-                held[to].append((t, 4 * k))
-        for to, places in held.items():
+                there = self.at.get(to, ())
+                for key in [to] if len(there) < 2 else [(m, to) for m in there if m in makers.get(at, ())]:
+                    held[key].append((t, 4 * k))
+        for key, places in held.items():
             tops = {}
             for t, slot in places:
                 same, top = {id(p) for p, _ in places}, t
@@ -128,9 +153,56 @@ class Names:
             while t and not t.name:
                 t = t.parent
             if t:
-                self.methods.setdefault(to, t.name)
+                self.methods.setdefault(key, t.name)
             if top.name:
-                self.functions.setdefault(to, f'{top.name}_' + ('destroy' if slot == 8 else f'virtual{slot:x}'))
+                name = f'{top.name}_' + ('destroy' if slot == 8 else f'virtual{slot:x}')
+                self.functions.setdefault(key, name if isinstance(key, int) else f'{name}_{key[0]}')
+
+    def returned(self, target, second):
+        """The type of what a routine returns; `second`: its second argument, which can decide it."""
+        return self.returns.get((target, None)) or self.returns.get((target, second[1] if second[0] == 'k' else -1))
+
+    def given(self, module, address):
+        """The types of a routine's arguments: a method's object, and what its callers pass."""
+        key = self.key(module, address)
+        got = dict(self.arguments.get(key, {}))
+        if key in self.methods:
+            got['a0'] = self.methods[key]
+        return got
+
+    def above(self, name):
+        """A type and its named parents, the nearest first."""
+        t, out = self.types[name], []
+        while t:
+            if t.name:
+                out.append(t.name)
+            t = t.parent
+        return out
+
+    def infer(self, says):
+        """The arguments' types from what every caller that knows passes: one type, or the nearest parent of them all."""
+        told = collections.defaultdict(list)
+        for module, address, reg, t in says:
+            told[module if len(self.at.get(address, ())) > 1 else '', address, reg].append(self.above(t))
+        lines = []
+        for (module, address, reg), types in sorted(told.items()):
+            key = (module, address) if module else address
+            common = [t for t in types[0] if all(t in other for other in types)]
+            if common and (key not in self.functions or key in self.methods) and not (reg == 'a0' and key in self.methods):
+                lines.append(f"{module + ' ' if module else ''}{address:06x} {reg} {common[0]}")
+        text = ('# Written by tools/vp2_decomp_clean.py --infer: an argument\'s type, where every caller that knows passes that one.\n'
+                + '\n'.join(lines) + '\n')
+        same = self.types_path.exists() and self.types_path.read_text(encoding='utf-8') == text
+        self.types_path.write_text(text, encoding='utf-8', newline='\n')
+        return f'{len(lines)} arguments typed by their callers' + (', nothing new' if same else '')
+
+    def placed(self, at):
+        """The name of a place in an object that lies at a fixed address."""
+        for start, size, name, t in self.objects:
+            if start < at < start + size:
+                f = self.types[t].field(at - start)
+                return f and f'globals::{name} + {f[0].name}::{f[1]}'
+        return None
 
     def constants(self, text):
         """The fields a file uses, declared."""
@@ -146,10 +218,9 @@ class Names:
                 out += f'namespace globals {{constexpr i32 {name}={at:#x};}}\n'
         return out
 
-    def named(self, text, alone):
-        """The functions' names in a file. `alone`: whether one routine only is at an address (overlays share them)."""
+    def named(self, text):
+        """The functions' names in a file."""
         def name(m):
-            at = int(m[3], 16)
-            known = self.functions.get(at)
-            return m[0] if not known or not alone(at) else (known if m[1] == 'fn' else 'draft_' + known)
+            known = self.functions.get(self.key(m[2], int(m[3], 16)))
+            return m[0] if not known else known if m[1] == 'fn' else 'draft_' + known
         return re.sub(r'\b(fn|draft)_(main|mod\d+)_([0-9a-f]{6})\b', name, text)

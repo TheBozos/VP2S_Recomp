@@ -70,6 +70,10 @@ class Names:
         self.at = at
         self.types, self.functions, self.methods, self.pointers = {}, {}, {}, {}
         self.objects, self.returns, self.arguments = [], {}, collections.defaultdict(dict)
+        self.keys = {}          # (how far in the object, the key a value there is kept under) -> the type
+        self.holders = None
+        self.into = set()       # methods that build what they give back in the first argument's place: the object is the second
+        self.loads = {}         # (routine, how far) -> the type of what it reads pointers to there
         self.itself = {}        # (routine, register) -> the type that the routine itself takes the argument for
         classes = self.classes(root)
         self.tabled = {}        # a class's table that does not lie first in its object -> how far in it does
@@ -77,6 +81,8 @@ class Names:
         self.inner(root / 'tools/vp2_clean_parts.txt', classes)
         self.made = self.makes(classes)
         self.tables(classes, image, makers)
+        for key in [k for k in self.methods if (k[1] if isinstance(k, tuple) else k) in self.into]:
+            self.itself[key, 'a1'] = self.methods.pop(key)
         self.types_path, self.held_types = root / 'tools/vp2_clean_types.txt', {}
         if self.types_path.exists():
             for line in self.types_path.read_text(encoding='utf-8').splitlines():
@@ -310,6 +316,15 @@ class Names:
                 pointing.append((m[2], wrong))
                 self.methods[int(m[1], 16)] = m[2]
                 self.functions[int(m[1], 16)] = f'{m[2]}_{m[3]}'
+            elif m := re.fullmatch(r'into((?: [0-9a-f]+)+)', text):
+                self.into |= {int(a, 16) for a in m[1].split()}
+            elif m := re.fullmatch(rf'loads ({WORD}) ([0-9a-f]+) in((?: [0-9a-f]+)+)', text):
+                pointing.append((m[1], wrong))
+                for a in m[3].split():
+                    self.loads[int(a, 16), int(m[2], 16)] = m[1]
+            elif m := re.fullmatch(rf'key ({WORD}) ([0-9a-f]+) ([0-9a-f]+)', text):
+                pointing.append((m[1], wrong))
+                self.keys[int(m[2], 16), int(m[3], 16)] = m[1]
             elif m := re.fullmatch(rf'given ({WORD}) (a[0-3]|t[0-3])((?: [0-9a-f]+)+)', text):
                 pointing.append((m[1], wrong))
                 for a in m[3].split():
@@ -425,6 +440,18 @@ class Names:
             if got := self.held_types.get((module, t, at)) or self.held_types.get((None, t, at)):
                 return got
         return None
+
+    def holder(self, at, name):
+        """The one type that has a pointer to such an object there; None when none has, or several. (Nearer an object's
+        beginning too many have one.)"""
+        if self.holders is None:
+            self.holders = collections.defaultdict(list)
+            for t in self.types.values():
+                for far, (_, to) in t.fields.items():
+                    if to and far >= 0x400 and far not in t.rows:
+                        self.holders[far].append((t.name, to))
+        found = {t for t, to in self.holders.get(at, ()) if to in self.above(name) or name in self.above(to)}
+        return found.pop() if len(found) == 1 else None
 
     def above(self, name):
         """A type and its named parents, the nearest first."""
@@ -549,4 +576,10 @@ class Names:
         def name(m):
             known = self.functions.get(self.key(m[2], int(m[3], 16)))
             return m[0] if not known else known if m[1] == 'fn' else 'draft_' + known
-        return re.sub(r'\b(fn|draft)_(main|mod\d+)_([0-9a-f]{6})\b', name, text)
+        text, seen = re.sub(r'\b(fn|draft)_(main|mod\d+)_([0-9a-f]{6})\b', name, text), set()
+
+        def once(m):        # (several overlays' bridges to one named routine are the same: one of them is enough)
+            again = m[0] in seen
+            seen.add(m[0])
+            return '' if again else m[0]
+        return re.sub(r'^inline \w+ draft_[^\n]*\n\{\n.*?^\}\n', once, text, flags=re.M | re.S)

@@ -16,6 +16,9 @@
 #   object 48e1d0 200 theFieldManager FieldManager      an object at a fixed address, and its size
 #   global 35da00 randomSeed          any other global
 #   given BattleUnitBase a0 41e970 3f4560     what routines without a name take an argument for, by what they do with it
+#   key PartyRecord 62 a9c3           a number kept under a key: what has this one under this key, there, is of the type
+#   into 24c1f0                      a method that builds what it gives back at its first argument: its object is the second
+#   loads Element 8 in 2ecef0         what this routine reads at +8 of anything points to an object of the type
 #   returns 1012b0 2 PartyRecord      what a function returns (2: when its second argument is that)
 
 type DiscReader
@@ -111,6 +114,14 @@ type FieldObject
   104 modelPack *FieldModelPack
   14 id
   18 kinds
+  b0 rotation
+  100 wantedMotion
+  108 model *RenderNode
+  118 objectFlags
+  119 objectFlagsMore
+  120 copyOf *FieldObject
+  124 models
+  128 modelCount
 function 384890 findFieldObject
 returns 384890 FieldObject
 returns 3ee110 FieldObject
@@ -136,13 +147,26 @@ type FieldCharacterBase
   d0 scaleX
   d4 scaleY
   d8 scaleZ
-  100 wantedMotion
+  1f0 walkStep
+  200 pushStep
+  210 facing
+  240 placeOnCarrier
+  250 rotationGoal
+  260 rotationStart
+  274 carrier *FieldObject
+  278 modelParentBefore
+  27c carrierNode
+  294 turnLength
+  298 turnTime
+  29c turnTimeScale
+  2c4 verticalSpeed
+  2c8 verticalAcceleration
+  3a2 movementFlags
   488 motionPlayer *MotionPlayer
 type MotionPlayer
   94 motion
 method 3d0b90 MotionPlayer::request
 type FieldLeader
-  2c4 verticalSpeed
 type FieldCamera
   a0 flags
   260 eyeX
@@ -200,6 +224,11 @@ type BattleUnitBase
   slot 144 dropGoneTargets
   2fc partCount
   348 traitsSeal
+  110 rotation
+  130 rotationGoal
+  140 rotationStart
+  390 turnTime
+  394 turnLength
   48c attackWeakTime
   490 defenceWeakTime
   494 allWeakTime
@@ -369,6 +398,7 @@ type GeneralRecord
 type StoryBlock
 type PartyRecord size 140
   0 idHalf
+  2 sumSalt
   4 experience
   8 baseMaxHp
   c maxHp
@@ -376,10 +406,33 @@ type PartyRecord size 140
   14 flagsCheck
   18 hpCheck
   1c salt
+  20 ownEvasionSeal
+  24 ownAttackSeal
+  28 ownMagicSeal
+  2c ownReductionSeal
   30 flagsExtra
+  34 levelCheck
+  38 ownHitSeal
+  3c ownAttackBase
+  3e ownAttackMost
+  40 ownAttack
+  42 ownReductionBase
+  44 ownReductionMost
+  46 ownReduction
+  48 ownMagicBase
+  4a ownMagicMost
+  4c ownMagic
+  4e ownEvasionBase
+  50 ownEvasionMost
+  52 ownEvasion
+  54 ownHitBase
+  56 ownHitMost
+  58 ownHit
   5a partyKind
+  5c sum
   62 flags
   12e level
+  13f ownEvasionSalt
 
 # What the scene draws. A render node's place is a matrix, three rows of four; an effect builds its packets in one of two
 # writers while the other is drawn.
@@ -565,8 +618,24 @@ type BattleModelObject
   slot 2c scale
   slot 34 rotation
   slot 38 setHidden
+# One motion of a battle's model: how far it is, how long it is, and a file of marks along it (three tables)
+type BattleMotion size 1a0
+  0 file
+  10 time
+  1c length
+  24 marks
+  28 markCounts[]
+  2b hasMarks
+  191 flags
+  192 moreFlags
+# The two motions of a model, so that one passes into the next, and which of them is the present one
+type BattleMotionPair
+  0 pair[] *BattleMotion
+  d present
 type BattleAnimatedObject
-  80 motions
+  70 pair[] *BattleMotion
+  7d present
+  80 motions *BattleMotion
   84 motionIndex
   88 motion
   90 motionCount
@@ -794,6 +863,8 @@ method 113730 PictureMemory::addBlocks
 method 113570 PictureMemory::addPages
 # A piece of a menu or window: its place in its parent, and the memory it builds its drawing commands in
 type Element
+  4 next
+  8 previous
   14 parent
   18 x
   1c y
@@ -858,6 +929,8 @@ method 2c0040 List::insert
 method 2bffe0 List::remove
 # What the scene has of a page: it runs, updates and draws the page's elements, each unless it is told not to
 type PageScene size b0
+  63 hasLists
+  aa depthTest
   20 x
   24 y
   90 pageTable
@@ -884,6 +957,7 @@ type ElementPage on List
 # two half bytes of `ends`). The classes differ in what a key holds, and in where this header lies.
 type KeyTrack10
   4 keys
+  10 foundAt
   14 span
   18 keyCount
   1a keyCapacity
@@ -906,6 +980,7 @@ type KeyTrack10
 as KeyTrack10 152150 152260 153340 153580 155610 1596c0 15b5b0 15b7f0 161b10 161ba0 1704d0 170710
 type KeyTrack14
   4 keys
+  14 foundAt
   18 span
   1c keyCount
   1e keyCapacity
@@ -928,6 +1003,7 @@ type KeyTrack14
 as KeyTrack14 155a00 159c70 15b880 161d50 1707a0
 type KeyTrack18
   4 keys
+  18 foundAt
   1c span
   20 keyCount
   22 keyCapacity
@@ -950,6 +1026,7 @@ type KeyTrack18
 as KeyTrack18 1557c0 159580 15b400 15dc90 170320
 type KeyTrack20
   4 keys
+  20 foundAt
   24 span
   28 keyCount
   2a keyCapacity
@@ -972,6 +1049,7 @@ type KeyTrack20
 as KeyTrack20 1556a0 15b640 161c30 170560
 type KeyTrack30
   4 keys
+  30 foundAt
   34 span
   38 keyCount
   3a keyCapacity
@@ -994,6 +1072,7 @@ type KeyTrack30
 as KeyTrack30 155730 1558e0 1594f0 159630 15b520 15b6d0 161cc0 161f00 170440 1705f0
 type KeyTrack40
   4 keys
+  40 foundAt
   44 span
   48 keyCount
   4a keyCapacity
@@ -1115,6 +1194,12 @@ type ReducedScreenCopy
   24e0 screenRight
 type ScaledPicture
   14a0 packet PacketWriter
+  94 graphics *GraphicsContext
+  98 originX
+  9c originY
+  a8 screenWidth
+  ac screenHeight
+  14c0 aspect
   2490 wantedWidth
   2494 wantedHeight
   2498 drawnWidth
@@ -1848,7 +1933,6 @@ method 3c1480 EventInterpreter::operation6c_1b
 given BattleUnitBase a0 41e970 408f70 3f27a0 3f2d40 3f2280 3f66b0 3e1890 406440 3c66f0 41e6d0 3f7910 3f4560 400af0 3c8fa0 4087c0 40a600 422030 3e3750 3e10c0 4880f0 3f09f0 3f5960 3db4d0 407c00 3f3dd0 3f3390 3f1f20 3e25c0 3c8de0 3f1910 3f1300 3f4790 3f4190 3f37c0 3e2150 408280 3f4d30 3e0c30 3e3550 3f56e0 3d84a0
 # (given the battle manager's camera; a field character's own object; the page whose action and step they go by)
 given BattleCamera a0 37b800
-given FieldCharacterBase a0 396030
 given DetailPage a0 47e470 480ad0
 # An emitter's settings lie in an effect file (its mark: FISP), so many of them, each taken by its number
 type ParticleEmitter
@@ -1896,3 +1980,97 @@ method 401d20 BattleUnitBase::checkHit
 method 403810 BattleUnitBase::physicalDamageTo
 method 403bc0 BattleUnitBase::magicDamageTo
 given BattleUnitBase a1 401d20 403810 403bc0
+method 424a60 BattleMotionPair::change
+method 424ed0 BattleMotionPair::start
+method 424910 BattleMotionPair::stepNow
+method 4249c0 BattleMotionPair::step
+method 4248e0 BattleMotionPair::timeNow
+method 4251b0 BattleMotion::step
+method 424f80 BattleMotion::takeMarks
+method 424fe0 BattleMotion::mark
+method 425040 BattleMotion::construct
+method 400870 BattleUnitBase::turnTo
+method 400900 BattleUnitBase::turnToAngle
+method 396030 FieldCharacterBase::getOn
+method 397170 FieldCharacterBase::moveWithCarrier
+method 396d40 FieldCharacterBase::turnToAngle
+key PartyRecord 62 a9c3
+key PartyRecord c 7db9fc97
+key PartyRecord 10 1c6f7603
+key PartyRecord 4 6cdf397e
+key BattleUnitStats 114 10f869c3
+key BattleUnitStats 144 686cdae1
+key BattleUnitStats 138 80f501e
+key BattleUnitStats 158 14f907a5
+key BattleUnitStats 120 7e0f980b
+key BattleUnitStats e8 3bc825fc
+key BattleUnitStats 118 5591f5a3
+key BattleUnitStats ec 9493bae
+key BattleUnitStats 124 359a4056
+key BattleUnitStats 148 e7b5d26
+key BattleUnitStats 13c 43639543
+key BattleUnitStats 15c 56de07ad
+# The camp's page of saved games: one job at a time on the memory card (jobs in an order, each in steps), what the card
+# said, and the folder's list. What it knows of each of the two cards is at 14, 14 bytes a card.
+type CampDataPageObject
+  400 saveName
+  410 folderName
+  458 saveData
+  45c folderList
+  460 headers
+  464 readBuffer
+  468 header
+  47c job
+  480 nextJob
+  484 step
+  488 entry
+  490 card
+  494 nextCard
+  498 saveNumber
+  49c cardKind
+  4a0 cardFree
+  4a4 cardFormatted
+  4a8 entryCount
+  4ac file
+  4b0 fileSize
+  4b4 result
+  4c0 busy
+  4c1 jobAsked
+function 1438e0 cardOpen
+function 143a08 cardMakeFolder
+function 143a40 cardClose
+function 143b00 cardSeek
+function 143c90 cardRead
+function 143f20 cardSync
+function 144040 cardGetInfo
+function 144230 cardGetFolder
+function 1344b8 formatText
+# (what someone has of their own, without what they wear: kept with the most it can be and what it began with; levelUp
+# throws dice for each)
+key PartyRecord 40 5c95
+key PartyRecord 4c 1bac
+key PartyRecord 52 b37
+key PartyRecord 58 3fe7
+key PartyRecord 46 553e
+key PartyRecord 50 7dae
+method 2f8160 PartyRecord::getOwnAttack
+method 2f8090 PartyRecord::setOwnAttack
+method 2f8050 PartyRecord::getOwnMagic
+method 2f7f90 PartyRecord::setOwnMagic
+method 2f7f50 PartyRecord::getOwnEvasion
+method 2f7e70 PartyRecord::setOwnEvasion
+method 2f7e30 PartyRecord::getOwnHit
+method 2f7d70 PartyRecord::setOwnHit
+method 2f7d30 PartyRecord::getOwnReduction
+method 2f7c70 PartyRecord::setOwnReduction
+method 3b49f0 PartyRecord::setOwnEvasionBase
+method 3b4ad0 PartyRecord::setOwnEvasionInBattle
+method 3b4bb0 PartyRecord::setOwnEvasionMost
+method 3043d0 PartyRecord::addUpStats
+function 2f6180 levelUp
+given PartyRecord a1 2f6180
+into 3cdb60 24c1f0 3ddc80 4461b0 366510 24d0d0 3ded30 445880 365be0 369ba0 24e100 24ee90 2520a0 252b60 3dfdc0 3e1a10 3e5530 447ce0 448850 449840 44c6e0 44d250 368040 368bb0 36d5b0
+# (the drawing of a page: every overlay with pages has its own copy)
+given PageScene a0 2ecef0 49a010 3b31d0 490ef0 4911a0 495b20 4960f0 4962d0 496c20 496f70 498870 4997e0 4a8be0 4ae800 4992a0
+loads Element 8 in 2ecef0 49a010 3b31d0 490ef0 4911a0 495b20 4960f0 4962d0 496c20 496f70 498870 4997e0 4a8be0 4ae800 4992a0
+table 1545c8 10 BitSet

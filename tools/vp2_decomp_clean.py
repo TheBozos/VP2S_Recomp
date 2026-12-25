@@ -2176,6 +2176,23 @@ class Writer:
             x = self.v.low(self.v.defs[x[1]])
         return x
 
+    def unlocked(self):
+        """The values that hold a number kept under a key: which key, and how far in, tells what they are."""
+        left = [*self.v.defs.values(), *(s for code in self.c.stmts.values() for s in code), *(b.end for b in self.c.order)]
+        while left:
+            x = left.pop()
+            left += [y for y in x if isinstance(y, (tuple, list))]
+            if len(x) != 3 or x[0] != 'xor' or not isinstance(x[2], tuple) or x[2][0] != 'k':
+                continue
+            y = self.v.low(x[1])
+            while y[0] == 'v' and y[1] in self.v.defs:
+                y = self.v.low(self.v.defs[y[1]])
+            if y[0] == 'load':
+                of, far = self.v.place(y[2])
+                t = self.known.keys.get((far, x[2][1] & 0xffffffff))
+                if t and (of := self.root(of))[0] == 'v':
+                    yield of[1], t
+
     def hands(self):
         """The values given to a class's methods as their object, or to routines that do so in their turn: at least of that
         class. (Of several classes: the one that is built on all the others, or nobody's.)"""
@@ -2185,6 +2202,22 @@ class Writer:
                 t = reg in INT_ARGS and self.known.taken(module, target, reg)
                 if t and x is not None and (x := self.root(x))[0] == 'v':
                     to[x[1]].add(t)
+        for n, t in self.unlocked():
+            to[n].add(t)
+        # ... and what a pointer to such an object was read from, where only one type has one there
+        left = list(to)
+        while left:
+            n = left.pop()
+            t = self.known.lowest(to[n])
+            x = self.v.low(self.v.defs[n]) if t and n in self.v.defs else ('k', 0)
+            if x[0] != 'load' or x[1] not in ('i32', 'u32'):
+                continue
+            of, far = self.v.place(x[2])
+            of = self.root(of)
+            holder = of[0] == 'v' and self.known.holder(far, t)
+            if holder and holder not in to[of[1]]:
+                to[of[1]].add(holder)
+                left.append(of[1])
         return {n: t for n, ts in to.items() if (t := self.known.lowest(ts))}
 
     def object_at(self, x, deep=0):
@@ -2224,6 +2257,8 @@ class Writer:
             at = self.object_at(a, deep + 1)
             f = at and self.known.types[at[0]].field(at[1]) or not at and a[0] == 'add' and a[2][0] == 'k' and self.row(a[1], a[2][1])
             t = f[2] if f else at and self.at and self.known.pointed(self.at[0], *at)
+            if not t and self.at and self.known.loads:
+                t = self.known.loads.get((self.at[1], self.v.place(a)[1]))
             return (t, 0) if t else None
         if x[0] == 'k':
             return next(((t, (x[1] & 0xffffffff) - start) for start, size, _, t in self.known.objects if 0 <= (x[1] & 0xffffffff) - start < size), None)

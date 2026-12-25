@@ -225,3 +225,12 @@
 151fa0 view reduced screen copy
 159f80 view scaled picture
 16fa10 state battle ground grid
+15ee60 state door opening
+15ef20 state random shake
+1647b0 state field object with one model
+16e710 state battle spoken line
+175340 state battle ground change
+15dc00 state file group
+164d60 state walk along a path
+15f660 state field character that notices the leader
+167170 view field pause

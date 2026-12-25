@@ -240,7 +240,7 @@ type BattleManager
   9c messages
   a0 heap
   a8 otherHeap
-  50 fileRequests
+  50 fileRequests *BattleFileRequests
   a4 loadJobs
   f0 extraUnits
   fa gauge
@@ -291,7 +291,10 @@ pointer 36d880 battleControl BattleControl
 
 # Globals
 global 35da00 randomSeed
-global 35dd88 discState
+type DiscFiles
+  317c fileSectors[]
+pointer 35dd88 discFiles DiscFiles
+method 11e520 DiscFiles::sizeOf
 global 35dde8 sceneTable
 global 35ddf8 scene
 global 35ded8 step
@@ -597,8 +600,20 @@ method 4aae90 BattleObjectRef::alive
 function 3f6690 unitSide
 function 366990 packEntry
 # The battle's file reads (48) and what is done with what was read (56): a ticket each
-function 36a5b0 requestBattleFile
-function 36a870 cancelBattleFile
+type BattleFileRequest size 18
+  0 state
+  2 file
+  4 memory
+  8 size
+  14 ticket
+type BattleFileRequests
+  28 requests[48] BattleFileRequest
+  4b0 current
+method 36a5b0 BattleFileRequests::request
+method 36a870 BattleFileRequests::cancel
+method 36a7d0 BattleFileRequests::cancelled
+method 36aa50 BattleFileRequests::done
+method 36a9c0 BattleFileRequests::take
 function 369530 addLoadJob
 function 369aa0 cancelLoadJob
 # What a unit's action or skill sends at a target: a model that hits
@@ -807,6 +822,8 @@ method 2c0040 List::insert
 method 2bffe0 List::remove
 # What the scene has of a page: it runs, updates and draws the page's elements, each unless it is told not to
 type PageScene size b0
+  20 x
+  24 y
   90 pageTable
   94 pages *PageList
   98 previousPage *PageScene
@@ -814,6 +831,7 @@ type PageScene size b0
   ab runs
   ac updates
   ad draws
+  ae changed
   af closed
 type PageList
   85c firstPage *PageScene
@@ -825,6 +843,7 @@ method 2ef0f0 PageScene::close
 # A page of the interface: a list of its elements, what the scene shows, and a table of its own
 type ElementPage on List
   20 scene PageScene
+  e0 brightness
 # A value over time: keys in order of their times, and what comes before the first and after the last (4: it starts over;
 # two half bytes of `ends`). The classes differ in what a key holds, and in where this header lies.
 type KeyTrack10
@@ -971,7 +990,9 @@ type LooseAttack
   70 flight AttackFlight
 table 172eb4 88 LooseAttack
 # A page where somebody speaks: the window opens, the words come letter by letter, an arrow waits for the button
+# (its frame opens at 1 and closes at 5; 0: done)
 type DialogueWindow size f8
+  e8 opening
 type ContinueArrow size c0
 type TextWithRequests size 37c
 as DialogueWindow 1765a0 16ee00
@@ -1093,3 +1114,440 @@ type GroupedScenery
 table 16fc60 74 GroupedScenery
 table 17b630 74 GroupedScenery
 table 17c6d0 74 GroupedScenery
+# The leader opens a door: turns to its handle, reaches for it, and the door turns on its hinges
+type DoorOpening
+  50 handleA
+  60 handleB
+  b0 leader *FieldCharacterBase
+  b4 collision
+  b8 modelNodes
+  bc doorNode
+  c0 handleNodeA
+  c4 handleNodeB
+  c8 handleNode
+  cc rightHand
+  d0 motion
+  d8 soundWanted
+  dc turnSpeed
+  e0 waitAfter
+  e8 time
+  e6 opensBy
+  e7 doorFlags
+  fd step
+method 391110 DoorOpening::showDoorParts
+method 3914f0 DoorOpening::playSound
+# An offset that wanders to a new random place every few frames; its strength rises, holds and dies away
+type RandomShake
+  20 velocity
+  24 velocityY
+  28 velocityZ
+  30 offset
+  34 offsetY
+  38 offsetZ
+  40 untilNextPlace
+  44 strength
+  48 strengthAtStart
+  4c duration
+  50 elapsed
+  54 riseTime
+  58 riseElapsed
+  5c speed
+type FieldObjectWithOneModel
+  3d0 model
+  400 motionTime
+  404 motionSpeed
+  408 motionWait
+  40c motionRestart
+  410 modelFlags
+  460 ownLight
+  464 lightSource
+  470 lightColour
+  480 lightBefore
+  484 lightNow
+# A model pack's rows: a node, the row of a node, its children, the next mesh
+method 266a70 ModelPack::rowOf
+method 265c50 ModelPack::childCount
+method 265be0 ModelPack::child
+method 265ba0 ModelPack::childRow
+method 266950 ModelPack::nextMesh
+method 2665e0 ModelPack::rowName
+method 266650 ModelPack::nodeName
+method 267280 ModelPack::findMesh
+method 266ae0 ModelPack::findOfKind10
+method 266cf0 ModelPack::findOfNameSum
+method 266c40 ModelPack::findOfKind5
+method 265e00 ModelPack::recordBody
+method 2673e0 ModelPack::releaseNodes
+# The hand that points at a row: it goes to its next place in so much time and leaves a trail
+type MenuCursor
+  210 x
+  214 y
+  218 wantedX
+  21c wantedY
+  220 trail[]
+  2a0 moveTime
+  2b0 moveElapsed
+  2b4 trailCount
+  2b8 arrived
+# One row (or square) of a list on the screen
+type ListCell
+  slot c setUsed
+  slot 10 show
+  slot 14 fill
+  slot 18 place
+# A page with a list in rows and columns that scrolls: more rows than cells, a cursor, and what was chosen
+type ListPage on ElementPage
+  f0 cursor *MenuCursor
+  f4 window DialogueWindow
+  2e8 cells[] *ListCell
+  378 cellsX
+  37c cellsY
+  388 columnWidth
+  38c rowHeight
+  390 cursorX
+  394 cursorY
+  398 highlightX
+  39c highlightY
+  3a0 scrollOffset
+  3a4 scrollShown
+  3a8 scrollTime
+  3ac itemCount
+  3b4 lastFirstRow
+  3b8 firstRow
+  3bc cursorCell
+  3c0 lastCell
+  3c4 itemUnderCursor
+  3c8 itemChosen
+  3cc columns
+  3d0 rows
+  3d4 scrollDirection
+  3d8 scrolling
+  3dc buttonChosen
+  3e0 cellCount
+  3e4 cursorState
+  3e8 action
+  3ec step
+  3f0 result
+  3f4 buttonsWanted
+  3f8 chooseSilent
+  3f9 leaveSilent
+  3fb open
+  3fd cursorMoved
+# A question with up to sixteen answers below each other, one of them lit; the hand is optional
+type ChoicePage on ElementPage
+  f0 window DialogueWindow
+  1638 handX
+  163c handY
+  1640 markX
+  1644 markY
+  16c8 markMoveTime
+  16d8 markElapsed
+  16e0 markArrived
+  16e4 cursor *MenuCursor
+  16f8 answersX
+  16fc answerY[]
+  173c answerWidth[]
+  177c answerHeight[]
+  17fc questionFlags
+  1804 waited
+  180c answerCount
+  1810 litAnswer
+  1814 answer
+  1818 step
+  181c outcome
+  1831 withHand
+  1832 closeDue
+# The camp menu: the 36 who can be in the party, the one shown, the hand, and the sound to make (0 moved, 1 chosen, 2 back,
+# 3 refused)
+type CampMenu
+  20 members *PartyRecord
+  4c cursor *MenuCursor
+  54 helpPage
+  5c moneyPage
+  60 mainPage
+  b4 member
+  bc line
+  e0 sound
+method 4775f0 CampMenu::previousMember
+method 477560 CampMenu::nextMember
+method 477470 CampMenu::setHelp
+method 477460 CampMenu::setButtonHelp
+method 477310 CampMenu::sendCursor
+method 4773a0 CampMenu::showMoney
+method 4774e0 CampMenu::sendCursorIn
+# A page of the camp menu: the screen it belongs to, the menu, the hand and the texts of the help line
+type CampPage on ElementPage
+  f0 screen
+  f4 menu *CampMenu
+  f8 cursor *MenuCursor
+  100 helpTexts
+type CampListPage on ListPage
+  400 screen
+  404 menu *CampMenu
+  40c helpTexts
+type AttacksPage on CampPage
+  f0 screen *CampPageAttacks
+  1820 step
+  1824 line
+  182c lineBefore
+type DataPage on ElementPage
+  f4 menu *CampMenu
+  a04 line
+  a08 step
+  a10 helpTexts
+# A notice that slides in, stays for three seconds and fades
+type SlidingNoticePage on ElementPage
+  354 time
+  358 wayLeft
+  35c waitLeft
+  360 brightnessWanted
+  366 step
+  367 noticeFlags
+# All about one thing: a skill, an item. What it is to do (less than nothing: not begun) and the step of that
+type DetailPage on ElementPage
+  154 window DialogueWindow
+  6784 action
+  6788 step
+method 4812e0 DetailPage::construct
+method 4808f0 DetailPage::showParts
+# The staff roll: its texts come two by two and then run past
+type StaffRollPage on ElementPage
+  4cf0 texts
+  4cf4 time
+  4cf8 sinceLast
+  4cfc scroll
+  4d00 scrollSpeed
+  4d04 scrollEnd
+  4d0c textAt
+  4d10 step
+  4d11 pageStep
+  4d12 rollFlags
+# The equipment screen's nine places
+type EquipmentPage on CampPage
+  f0 screen *CampPageEquip
+  25fc step
+  2600 line
+  2604 changeable
+# Smaller pages with a choice
+type MenuChoicePage on ElementPage
+  8cc answer
+  8d8 partCount
+  8dc answerCount
+  8e0 litAnswer
+  8e8 choiceFlags
+type PlainChoicePage on ElementPage
+  46c untilReady
+  474 answer
+  478 litAnswer
+  47a answerCount
+  47c choiceFlags
+method 47bf00 ListPage::construct
+method 47af20 ListPage::atRest
+method 47ae20 ListPage::buttonPressed
+method 47b6b0 ListPage::sendCursor
+method 47b740 ListPage::placeCells
+method 47b820 ListPage::fillCells
+method 47b900 ListPage::showCells
+method 47a990 ListPage::moveCursor
+method 47b0e0 ListPage::scroll
+table 15a9b8 b0 ElementPage
+table 15ab08 b0 ElementPage
+table 15abf8 b0 ElementPage
+table 15ad28 b0 ChoicePage
+table 15ba98 b0 ElementPage
+table 15bd38 b0 ChoicePage
+table 15be48 b0 ElementPage
+table 15fcf8 b0 ElementPage
+table 15fdc8 b0 ElementPage
+table 15fea8 b0 ElementPage
+table 15ff88 b0 ElementPage
+table 160768 b0 ElementPage
+table 160848 b0 ElementPage
+table 164eb8 b0 ElementPage
+table 1659a8 b0 ElementPage
+table 165a98 b0 ElementPage
+table 165cf8 b0 ElementPage
+table 165dc8 b0 ElementPage
+table 165ec8 b0 ElementPage
+table 165f98 b0 ElementPage
+table 166fb8 b0 ElementPage
+table 167078 b0 ElementPage
+table 167418 b0 ElementPage
+table 167508 b0 ElementPage
+table 167648 b0 ElementPage
+table 167708 b0 ElementPage
+table 1677c8 b0 ElementPage
+table 1678e8 b0 ElementPage
+table 167a78 b0 ElementPage
+table 167cc8 b0 ElementPage
+table 167db8 b0 ElementPage
+table 167eb8 b0 MenuChoicePage
+table 167fb8 b0 ElementPage
+table 1680a8 b0 SlidingNoticePage
+table 168298 b0 ElementPage
+table 168388 b0 ElementPage
+table 168508 b0 ListPage
+table 1688b8 b0 DetailPage
+table 168a08 b0 ElementPage
+table 168c08 b0 StaffRollPage
+table 168ed8 b0 ElementPage
+table 1692e8 b0 ElementPage
+table 1693a8 b0 ElementPage
+table 169468 b0 ElementPage
+table 169cd8 b0 ElementPage
+table 169d98 b0 CampListPage
+table 169eb8 b0 ElementPage
+table 16a088 b0 ElementPage
+table 16a208 b0 CampListPage
+table 16a308 b0 CampListPage
+table 16a428 b0 DetailPage
+table 16a4f8 b0 EquipmentPage
+table 16a5b8 b0 CampPage
+table 16a6a8 b0 CampPage
+table 16a768 b0 ElementPage
+table 16a828 b0 CampPage
+table 16a8e8 b0 ElementPage
+table 16a9a8 b0 ListPage
+table 16aac8 b0 ElementPage
+table 16abb8 b0 ElementPage
+table 16aca8 b0 ElementPage
+table 16ada8 b0 ElementPage
+table 16ae78 b0 ElementPage
+table 16b008 b0 ElementPage
+table 16b0d8 b0 DataPage
+table 16b1c8 b0 ElementPage
+table 16b288 b0 CampListPage
+table 16b3a8 b0 AttacksPage
+table 16b488 b0 DetailPage
+table 16b5d8 b0 DetailPage
+table 16b6a8 b0 ElementPage
+table 16b768 b0 ElementPage
+table 16b828 b0 CampListPage
+table 16b948 b0 ElementPage
+table 16ba08 b0 CampListPage
+table 16bb58 b0 DetailPage
+table 16bc18 b0 ElementPage
+table 16bcd8 b0 CampListPage
+table 16bdd8 b0 ElementPage
+table 16c028 b0 ElementPage
+table 16c138 b0 ElementPage
+table 16c258 b0 ElementPage
+table 16c3a8 b0 ElementPage
+table 16c468 b0 ElementPage
+table 16c638 b0 ElementPage
+table 16c6f8 b0 ElementPage
+table 16c7e8 b0 DetailPage
+table 16c8b8 b0 CampPage
+table 16c978 b0 CampListPage
+table 16ca98 b0 ElementPage
+table 16cb58 b0 ElementPage
+table 16cc48 b0 ChoicePage
+table 16cd18 b0 ElementPage
+table 16cdd8 b0 ElementPage
+table 16cee8 b0 ElementPage
+table 16cfd8 b0 ElementPage
+table 16d108 b0 PlainChoicePage
+table 16d1d8 b0 MenuChoicePage
+table 16d2a8 b0 ElementPage
+table 16d378 b0 ElementPage
+table 16d588 b0 ElementPage
+table 16d678 b0 ElementPage
+table 16d738 b0 ElementPage
+table 16d8a8 b0 ElementPage
+table 16d968 b0 ElementPage
+table 16da38 b0 ElementPage
+table 16db08 b0 MenuChoicePage
+table 16dbd8 b0 ElementPage
+table 16dce8 b0 ElementPage
+table 16ddd8 b0 ElementPage
+table 16dea8 b0 ChoicePage
+table 16e0c8 b0 ElementPage
+table 170f58 b0 ElementPage
+table 171478 b0 ElementPage
+table 171538 b0 ElementPage
+table 1715f8 b0 ElementPage
+table 171708 b0 ElementPage
+table 171818 b0 ElementPage
+table 171928 b0 ElementPage
+table 171a38 b0 ElementPage
+table 174158 b0 ElementPage
+table 174438 b0 ElementPage
+table 1744f8 b0 ChoicePage
+function 369a20 addUnpackJob
+function 3698f0 addSoundJob
+# A unit speaks a line: its sound is read, put into the sound memory and played
+type BattleSpokenLine
+  14 step
+  1c loadJob
+  20 fileTicket
+  24 voice
+  28 waited
+  2c file
+  30 fileSize
+  38 memory
+  50 cancelled
+  52 memoryOwn
+  53 soundBank
+# The battle goes on over another ground: the old one goes, the new one's file is read and unpacked
+type BattleGroundChange
+  14 file
+  1c step
+  20 fileTicket
+  24 loadJob
+  2c packed
+  30 unpacked
+  38 oldFile
+  3c changeFlags
+# Files that belong together, read one after the other
+type GroupedFile size 20
+  0 owner
+  4 size
+  8 fileFlags
+  c file
+  10 memory
+type FileGroup
+  15 step
+  1c files *GroupedFile
+  2d fileCount
+  2e filesReady
+as FileGroup 15f280 165310
+# Something goes along a path: how far along it is, and what it does at the end (2 over again, 3 back, 4 stay)
+type WalkAlongAPath
+  78 path
+  7c along
+  80 length
+  84 rounds
+  88 atEnd
+  89 walkFlags
+  90 walker
+  94 speed
+  98 memory
+# What to do at a place in a motion: from one time to another, and what then follows
+type MotionCue size 2c
+  8 owner
+  c motion
+  10 from
+  14 to
+  18 cueTime
+  1c cueFlags
+  20 next
+  24 jumpTo
+type FieldCharacterThatNoticesTheLeader
+  4b0 idleCue MotionCue
+  4dc lookCue MotionCue
+  508 noticeFlags
+# The pause: the picture stands still behind the panel, which fades in and out
+type FieldPause
+  94 frozenPicture
+  9c buffer
+  a0 panel
+  a4 banner
+  a8 dimSpeed
+  ac dim
+  b0 brightness
+  b4 untilAgain
+  b8 waitLeft
+  bc framesLeft
+  c0 musicBefore
+  c4 step
+  c5 pauseFlags

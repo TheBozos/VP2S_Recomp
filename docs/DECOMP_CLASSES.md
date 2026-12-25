@@ -3,7 +3,7 @@
 Made by tools/vp2_class_map.py from the lifted routines; the names and kinds are in bozo/decomp/classes.txt.
 A child is indented under its parent; sizes in hex bytes.
 
-2877 classes, 2665 with a known parent, 721 with a known size, 201 named; by kind: unknown 1401, state 826, view 337, ui 224, engine 88, sound 1.
+2877 classes, 2665 with a known parent, 721 with a known size, 209 named; by kind: unknown 1400, state 827, view 337, ui 224, engine 88, sound 1.
 
 ```
 151c80
@@ -187,7 +187,7 @@ A child is indented under its parent; sizes in hex bytes.
               1654f0 view size 1690
               165630 view event texture uploader size 12b0
               165b40 ui field HUD sheet size 280
-              167170 view size d0
+              167170 view field pause size d0
             1537e0 view offscreen target: leave
             153880 view offscreen target: enter
             1545f0 view spell-cast afterimage size 130
@@ -890,7 +890,7 @@ A child is indented under its parent; sizes in hex bytes.
       1649ac
       164dd0
         164d10
-        164d60
+        164d60 state walk along a path
       1650c0
         15d680
         15e4e0
@@ -1972,7 +1972,7 @@ A child is indented under its parent; sizes in hex bytes.
       15da10 state field files size 18c
       15daa8 state
       15dc50 state
-        15dc00 state size 1d0
+        15dc00 state file group size 1d0
           165270 state size 1d0
         15f280 state
           15f230 state size 4c
@@ -1989,9 +1989,9 @@ A child is indented under its parent; sizes in hex bytes.
       15ece0 state size 50
       15ee20 state field manager +30 size 428
       15ee40 state size 30
-      15ee60 state size 100
+      15ee60 state door opening size 100
       15ef40 state
-        15ef20 state size 70
+        15ef20 state random shake size 70
         15f730 state size 20
         15fc40 state size 70
         160e80 state size 30
@@ -2078,7 +2078,7 @@ A child is indented under its parent; sizes in hex bytes.
                 15d1d0 state size 660
             15ee80 state size 3c0
             160ef0 state size 4b0
-              15f660 state size 510
+              15f660 state field character that notices the leader size 510
               15f750 state size 4b0
               164ff0 state field character size 7d0/7f0
                 15f030 state field enemy size 9a0
@@ -2109,7 +2109,7 @@ A child is indented under its parent; sizes in hex bytes.
                 169150 state size 4d0
                 169500 state size 4c0
             164c70 state size 400/430
-              1647b0 state size 490
+              1647b0 state field object with one model size 490
               168cd0 state size 430
           162080 state map collision size 320
         168670 state size 130
@@ -2308,7 +2308,7 @@ A child is indented under its parent; sizes in hex bytes.
 16e6d0 state battle object (root)
   16e6e0 state
     16e6f0 state battle scene object
-      16e710 state size 58
+      16e710 state battle spoken line size 58
       16e730 state size 38
       16eed0 state size 194
       16f140 state size 24
@@ -2852,7 +2852,7 @@ A child is indented under its parent; sizes in hex bytes.
       174910 ui battle results size 6c
       175270 state size 38
       175320 state size b0
-      175340 state battle manager +164 size 40
+      175340 state battle ground change size 40
       175360 state battle manager +168 size 170
       175380 state battle system +ec size 68
       175500 state size 250

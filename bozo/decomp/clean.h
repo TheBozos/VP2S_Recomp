@@ -107,6 +107,14 @@ inline f32 q128::x()const{return f32::raw(u32(half[0]));}
 inline f32 q128::y()const{return f32::raw(u32(half[0]>>32));}
 inline f32 q128::z()const{return f32::raw(u32(half[1]));}
 inline f32 q128::w()const{return f32::raw(u32(half[1]>>32));}
+// Four floats a routine works on one by one, and copies whole.
+struct alignas(16) Four {
+    f32 x,y,z,w;
+    Four()=default;
+    Four(const q128 &q):x(q.x()),y(q.y()),z(q.z()),w(q.w()){}
+    template<class T> requires std::is_convertible_v<const T &,q128> Four &operator=(const T &v){return *this=Four(static_cast<q128>(v));}
+    operator q128()const{return __builtin_bit_cast(q128,*this);}
+};
 inline q128 splat(f32 a){const uint64_t two=uint64_t(a.bits)<<32|a.bits;return {{two,two}};}
 inline q128 fromRegister(i64 a){return {{u64(a),0}};}                     // a CPU register's low half: x and y
 inline i64 lowHalf(const q128 &q){return i64(q.half[0]);}

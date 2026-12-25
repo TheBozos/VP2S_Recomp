@@ -29,6 +29,15 @@ NativeColumnCapture &NativeColumnCaptures::begin(Runtime *rt,uint32_t object){
     c.records=(buffer+0x7f)&~0x7fu;c.stride=value<uint32_t>(rt,object+0x1e4)&~15u;c.psm=value<int16_t>(rt,object+0x1e8);
     if(c.psm<0 || c.psm>2)throw std::runtime_error(std::format("native column capture format {:x} is not a colour format",c.psm));
     for(unsigned k=0;k<9;++k){c.nodes[k]=value<uint32_t>(rt,object+0x98+4*k)&0x1ffffff;if(!c.nodes[k])throw std::runtime_error("native column capture misses a readback node");}
+    // An effect that ended (or was freed with its battle) leaves its record here, and its heap blocks are handed out
+    // again: a record of old nodes would answer this one's readbacks (issue #32). Only a running effect keeps its own.
+    std::erase_if(captures,[&](const auto &entry){
+        const auto &[other,old]=entry;if(other==object)return false;
+        for(const auto &[stack,lease]:leases)if(lease.object==other)return false;
+        for(const auto node:old.nodes)for(const auto mine:c.nodes)if(node==mine)return true;
+        const auto state=value<uint8_t>(rt,other+0x1ea);
+        return value<uint32_t>(rt,other)!=kVtable || (state!=2 && state!=3);
+    });
     auto &slot=captures[object];slot=c;return slot;
 }
 std::optional<std::pair<NativeColumnCapture *,unsigned>> NativeColumnCaptures::column(uint32_t node,const NativeDepthProbeRequest &q,uint32_t destination){

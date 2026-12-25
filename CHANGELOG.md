@@ -3,6 +3,12 @@
 All notable changes to VP2S_Recomp's player builds. The format follows [Keep a Changelog](https://keepachangelog.com/),
 and versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+- The game could stop when a battle began ("native column capture ... request differs"), after several battles in one
+  session (#32). The port kept a record of an earlier battle's opening effect and mistook it for the new one's.
+
 ## [0.1.15] - 2026-12-25
 
 ### Added

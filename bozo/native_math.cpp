@@ -2120,6 +2120,9 @@ using Lanes=std::array<float,4>;
 struct LeafInputs{Lanes rows[4];float scale;};
 float leafLane(float v){const auto bits=std::bit_cast<uint32_t>(v);
     if((bits&0x7f800000)==0x7f800000 || beyondRange(v))throw std::runtime_error(std::format("unqualified native collision leaf input {:08x}",bits));return pairNormal(v);}
+// False for a record leafRecord refuses: its test then runs on Ps2Word lanes.
+bool leafQualified(Runtime *rt,uint32_t at){Lanes v;std::memcpy(v.data(),record(rt,at,16),16);
+    for(float x:v)if((std::bit_cast<uint32_t>(x)&0x7f800000)==0x7f800000 || beyondRange(x))return false;return true;}
 Lanes leafRecord(Runtime *rt,uint32_t at){Lanes v;std::memcpy(v.data(),record(rt,at,16),16);for(float &x:v)x=leafLane(x);return v;}
 // VU arithmetic on raw words with the engine's PS2 float definitions (ps2f:
 // nearest-even, no Inf/NaN, exponent 255 is a number, saturation to +/-max,
@@ -5715,6 +5718,32 @@ struct Ps2Rows{Ps2Lanes rows[4];};
 Ps2Rows ps2Rows(Runtime *rt,uint32_t at,unsigned n){Ps2Rows m;for(unsigned i=0;i<4;++i)m.rows[i]=i<n?ps2Record(rt,at+16*i):Ps2Lanes{};return m;}
 Ps2Lanes ps2Transform(const Ps2Rows &m,const Ps2Lanes &v){Ps2Lanes out;
     for(unsigned i=0;i<4;++i)out[i]=((m.rows[0][i]*v[0]+m.rows[1][i]*v[1])+m.rows[2][i]*v[2])+m.rows[3][i]*kPs2One;return out;}
+// The box, sphere and projection blocks below run on host floats, and on Ps2Word lanes when an input is one the host path
+// refuses (exponent 255 or above 1e18): the PS2 saturates and the query simply misses. The game does ask: the flattened
+// shadow 246760 looks for the ground under a hair strand that ran away to 1e35 (event 482, "No other shadows" on: issue
+// 29). Same operations in the same order for both, so every other input keeps its result.
+Ps2Word pairSum(Ps2Word a,Ps2Word b){return a+b;}
+Ps2Word pairProduct(Ps2Word a,Ps2Word b){return a*b;}
+Ps2Word leafAbs(Ps2Word v){return v.abs();}
+template<class T> constexpr T leafOne{};
+template<> constexpr float leafOne<float> =1.f;
+template<> constexpr Ps2Word leafOne<Ps2Word> =kPs2One;
+template<class T> using LeafLanes=std::array<T,4>;
+template<class T> LeafLanes<T> leafLanes(Runtime *rt,uint32_t at){if constexpr(std::is_same_v<T,float>)return leafRecord(rt,at);else return ps2Record(rt,at);}
+template<class T> struct LeafMatrix{LeafLanes<T> rows[4];T scale;};
+template<class T> LeafMatrix<T> leafMatrix(Runtime *rt){LeafMatrix<T> m;
+    if constexpr(std::is_same_v<T,float>){const auto in=leafInputs(rt);for(unsigned i=0;i<4;++i)m.rows[i]=in.rows[i];m.scale=in.scale;}
+    else{uint32_t object;std::memcpy(&object,record(rt,0x358cd0,16)+8,4);if(object<0x100000)throw std::runtime_error("native collision leaf has no current object");
+        for(unsigned i=0;i<4;++i)m.rows[i]=ps2Record(rt,object+0x150+16*i);m.scale=Ps2Word::load(record(rt,object+0x200,16)+4);}
+    return m;}
+bool leafMatrixQualified(Runtime *rt){uint32_t object;std::memcpy(&object,record(rt,0x358cd0,16)+8,4);
+    if(object<0x100000)throw std::runtime_error("native collision leaf has no current object");
+    for(unsigned i=0;i<4;++i)if(!leafQualified(rt,object+0x150+16*i))return false;
+    float scale;std::memcpy(&scale,record(rt,object+0x200,16)+4,4);
+    return (std::bit_cast<uint32_t>(scale)&0x7f800000)!=0x7f800000 && !beyondRange(scale);}
+template<class T> LeafLanes<T> leafMove(const LeafMatrix<T> &m,const LeafLanes<T> &v){LeafLanes<T> out;
+    for(unsigned i=0;i<4;++i)out[i]=pairSum(pairSum(pairSum(pairProduct(m.rows[0][i],v[0]),pairProduct(m.rows[1][i],v[1])),pairProduct(m.rows[2][i],v[2])),pairProduct(m.rows[3][i],leafOne<T>));
+    return out;}
 // 1f6e10: sphere (a0: centre, radius w) against segment a1 (+0 point, +10
 // direction); stores {S.xyz, distance} to its frame, returns distance <= 0.
 bool nativeLeafSphere(R5900Context *c,Runtime *rt,uint32_t pc){
@@ -5724,19 +5753,22 @@ bool nativeLeafSphere(R5900Context *c,Runtime *rt,uint32_t pc){
         throw std::runtime_error("native collision sphere escaped its triangle loop");
     if(pc!=0x1f6e74)return true;
     if(c->r[2].uw[0]!=c->r[29].uw[0])throw std::runtime_error("native collision sphere frame mismatch");
-    const auto in=leafInputs(rt);const auto sphere=leafRecord(rt,c->r[4].uw[0]),point=leafRecord(rt,c->r[5].uw[0]),direction=leafRecord(rt,c->r[5].uw[0]+0x10);
-    Lanes out;std::memcpy(out.data(),record(rt,c->r[4].uw[0],16),16);   // stored raw, W replaced
-    {music::NearestRounding rounding;
-        const auto centre=leafTransform(in,sphere);
+    const uint32_t sphereAt=c->r[4].uw[0],segmentAt=c->r[5].uw[0];uint32_t gap=0;
+    const auto test=[&]<class T>(T){
+        const auto in=leafMatrix<T>(rt);const auto sphere=leafLanes<T>(rt,sphereAt),point=leafLanes<T>(rt,segmentAt),direction=leafLanes<T>(rt,segmentAt+0x10);
+        constexpr T one=leafOne<T>;music::NearestRounding rounding;
+        const auto centre=leafMove(in,sphere);
         const auto radius=pairProduct(sphere[3],in.scale),radius2=pairProduct(radius,radius);
-        Lanes delta,product;for(unsigned i=0;i<3;++i){delta[i]=pairSum(centre[i],-point[i]);product[i]=pairProduct(delta[i],direction[i]);}
-        auto along=pairSum(pairSum(pairProduct(1.f,product[0]),pairProduct(1.f,product[1])),pairProduct(1.f,product[2]));
+        LeafLanes<T> delta,product;for(unsigned i=0;i<3;++i){delta[i]=pairSum(centre[i],-point[i]);product[i]=pairProduct(delta[i],direction[i]);}
+        auto along=pairSum(pairSum(pairProduct(one,product[0]),pairProduct(one,product[1])),pairProduct(one,product[2]));
         // VMAX.w with 0: zeros compare equal, so -0 stays; negative values lose.
-        if(std::bit_cast<int32_t>(along)<0 && (std::bit_cast<uint32_t>(along)&0x7fffffffu))along=0.f;
-        Lanes square;for(unsigned i=0;i<3;++i){const auto off=pairSum(delta[i],-pairProduct(direction[i],along));square[i]=pairProduct(off,off);}
-        const auto distance=pairSum(pairSum(pairProduct(1.f,square[0]),pairProduct(1.f,square[1])),pairProduct(1.f,square[2]));
-        out[3]=pairSum(distance,-radius2);}
-    std::memcpy(record(rt,c->r[29].uw[0],16),out.data(),16);return true;
+        if(const auto bits=std::bit_cast<uint32_t>(along);(bits>>31) && (bits&0x7fffffffu))along=T{};
+        LeafLanes<T> square;for(unsigned i=0;i<3;++i){const auto off=pairSum(delta[i],-pairProduct(direction[i],along));square[i]=pairProduct(off,off);}
+        const auto distance=pairSum(pairSum(pairProduct(one,square[0]),pairProduct(one,square[1])),pairProduct(one,square[2]));
+        gap=std::bit_cast<uint32_t>(pairSum(distance,-radius2));};
+    if(leafMatrixQualified(rt) && leafQualified(rt,sphereAt) && leafQualified(rt,segmentAt) && leafQualified(rt,segmentAt+0x10))test(float{});else test(Ps2Word{});
+    uint32_t out[4];std::memcpy(out,record(rt,sphereAt,16),16);out[3]=gap;   // stored raw, W replaced
+    std::memcpy(record(rt,c->r[29].uw[0],16),out,16);return true;
 }
 // 1f6be0: separating-axis test of the box record a0 (centre) / a1 (half
 // extents) against the query box a2 (centre, +10 extents), in six stages.
@@ -5751,16 +5783,18 @@ bool nativeLeafBox(R5900Context *c,Runtime *rt,uint32_t pc){
     unsigned stage=99;for(unsigned i=0;i<9;++i)if(pc==stores[i])stage=i;
     if(stage==99)return true;
     if(c->r[2].uw[0]!=c->r[29].uw[0])throw std::runtime_error("native collision box frame mismatch");
-    const auto in=leafInputs(rt);const auto box=leafRecord(rt,c->r[4].uw[0]),half=leafRecord(rt,c->r[5].uw[0]);
-    const auto query=leafRecord(rt,c->r[6].uw[0]),extent=leafRecord(rt,c->r[6].uw[0]+0x10);
+    const uint32_t boxAt=c->r[4].uw[0],halfAt=c->r[5].uw[0],queryAt=c->r[6].uw[0];
     const unsigned level=stage<2?0:stage<4?1:stage<6?2:stage==6?3:stage==7?4:5;
-    Lanes v24{},v25{};bool d24[4]{},d25[4]{};
-    {music::NearestRounding rounding;
-        const auto &R1=in.rows[0],&R2=in.rows[1],&R3=in.rows[2];const auto centre=leafTransform(in,box);
+    uint32_t w24[4]{},w25[4]{};bool d24[4]{},d25[4]{};
+    const auto test=[&]<class T>(T){
+        using Lanes=LeafLanes<T>;constexpr T one=leafOne<T>;Lanes v24{},v25{};
+        const auto in=leafMatrix<T>(rt);const auto box=leafLanes<T>(rt,boxAt),half=leafLanes<T>(rt,halfAt),query=leafLanes<T>(rt,queryAt),extent=leafLanes<T>(rt,queryAt+0x10);
+        music::NearestRounding rounding;
+        const auto &R1=in.rows[0],&R2=in.rows[1],&R3=in.rows[2];const auto centre=leafMove(in,box);
         Lanes t;for(unsigned i=0;i<3;++i)t[i]=pairSum(query[i],-centre[i]);   // vf7
-        const auto dotXYZ=[&](const Lanes &a,const Lanes &r){return pairSum(pairSum(pairProduct(a[0],r[0]),pairProduct(a[1],r[1])),pairProduct(1.f,pairProduct(a[2],r[2])));};
-        const auto dotYXZ=[&](const Lanes &a,const Lanes &r){return pairSum(pairSum(pairProduct(a[1],r[1]),pairProduct(a[0],r[0])),pairProduct(1.f,pairProduct(a[2],r[2])));};
-        const auto dotZXY=[&](const Lanes &a,const Lanes &r){return pairSum(pairSum(pairProduct(a[2],r[2]),pairProduct(a[0],r[0])),pairProduct(1.f,pairProduct(a[1],r[1])));};
+        const auto dotXYZ=[&](const Lanes &a,const Lanes &r){return pairSum(pairSum(pairProduct(a[0],r[0]),pairProduct(a[1],r[1])),pairProduct(one,pairProduct(a[2],r[2])));};
+        const auto dotYXZ=[&](const Lanes &a,const Lanes &r){return pairSum(pairSum(pairProduct(a[1],r[1]),pairProduct(a[0],r[0])),pairProduct(one,pairProduct(a[2],r[2])));};
+        const auto dotZXY=[&](const Lanes &a,const Lanes &r){return pairSum(pairSum(pairProduct(a[2],r[2]),pairProduct(a[0],r[0])),pairProduct(one,pairProduct(a[1],r[1])));};
         Lanes v10,v11,v12,v13;
         v10[0]=dotXYZ(extent,R1);v12[0]=dotXYZ(t,R1);v10[1]=dotYXZ(extent,R2);v11[0]=leafAbs(v10[0]);v13[0]=leafAbs(v12[0]);v12[1]=dotYXZ(t,R2);
         v25[0]=pairProduct(v12[0],v10[0]);v24[0]=pairSum(v13[0],-half[0]);d24[0]=d25[0]=true;
@@ -5774,15 +5808,16 @@ bool nativeLeafBox(R5900Context *c,Runtime *rt,uint32_t pc){
             v15[2]=pairSum(pairProduct(extent[0],t[1]),-pairProduct(t[0],extent[1]));
             v25[2]=pairProduct(v12[2],v10[2]);v24[2]=pairSum(v13[2],-half[2]);d24[2]=d25[2]=true;}
         if(level>=3){v16[0]=leafAbs(dotXYZ(v15,R1));
-            v24[1]=pairSum(pairSum(pairProduct(v11[1],half[2]),pairProduct(half[1],v11[2])),-pairProduct(1.f,v16[0]));}
+            v24[1]=pairSum(pairSum(pairProduct(v11[1],half[2]),pairProduct(half[1],v11[2])),-pairProduct(one,v16[0]));}
         if(level>=4){v16[1]=leafAbs(dotYXZ(v15,R2));
-            v24[0]=pairSum(pairSum(pairProduct(v11[0],half[2]),pairProduct(half[0],v11[2])),-pairProduct(1.f,v16[1]));}
+            v24[0]=pairSum(pairSum(pairProduct(v11[0],half[2]),pairProduct(half[0],v11[2])),-pairProduct(one,v16[1]));}
         if(level>=5){v16[2]=leafAbs(dotZXY(v15,R3));
-            v24[0]=pairSum(pairSum(pairProduct(v11[0],half[1]),pairProduct(half[0],v11[1])),-pairProduct(1.f,v16[2]));}
-    }
+            v24[0]=pairSum(pairSum(pairProduct(v11[0],half[1]),pairProduct(half[0],v11[1])),-pairProduct(one,v16[2]));}
+        std::memcpy(w24,v24.data(),16);std::memcpy(w25,v25.data(),16);};
+    if(leafMatrixQualified(rt) && leafQualified(rt,boxAt) && leafQualified(rt,halfAt) && leafQualified(rt,queryAt) && leafQualified(rt,queryAt+0x10))test(float{});else test(Ps2Word{});
     auto *frame=record(rt,c->r[29].uw[0],32);
     const bool second=stage==1 || stage==3 || stage==5;   // VF25 at +10
-    for(unsigned i=0;i<4;++i){if(!second && d24[i])std::memcpy(frame+4*i,&v24[i],4);if(second && d25[i])std::memcpy(frame+0x10+4*i,&v25[i],4);}
+    for(unsigned i=0;i<4;++i){if(!second && d24[i])std::memcpy(frame+4*i,&w24[i],4);if(second && d25[i])std::memcpy(frame+0x10+4*i,&w25[i],4);}
     return true;
 }
 // mod001 1f6a40(sphere a0, segment a1: +0 P, +10 D; out a2): segment against the hit sphere, 1f7b80's case 1 (1f6740's
@@ -5947,32 +5982,41 @@ bool nativeProjectionBlocks(R5900Context *c,Runtime *rt,uint32_t pc){
         if(c->r[3].uw[0]!=stack+0xe0 || c->r[2].uw[0]!=target || c->r[4].uw[0]!=target || c->r[21].uw[0]<0x100000)
             throw std::runtime_error("native projection composition escaped its records");
         if(pc!=block->store)return true;
-        Lanes rows[4],m[4],out[4];for(unsigned k=0;k<4;++k){rows[k]=leafRecord(rt,stack+0xe0+16*k);m[k]=leafRecord(rt,target+16*k);}
-        {music::NearestRounding rounding;
+        bool qualified=true;for(unsigned k=0;k<4;++k)qualified=qualified && leafQualified(rt,stack+0xe0+16*k) && leafQualified(rt,target+16*k);
+        const auto compose=[&]<class T>(T){
+            LeafLanes<T> rows[4],m[4],out[4];for(unsigned k=0;k<4;++k){rows[k]=leafLanes<T>(rt,stack+0xe0+16*k);m[k]=leafLanes<T>(rt,target+16*k);}
+            music::NearestRounding rounding;
             for(unsigned k=0;k<4;++k)for(unsigned i=0;i<4;++i){
                 out[k][i]=pairSum(pairSum(pairSum(pairProduct(m[0][i],rows[k][0]),pairProduct(m[1][i],rows[k][1])),pairProduct(m[2][i],rows[k][2])),pairProduct(m[3][i],rows[k][3]));
-                if(!std::isfinite(out[k][i]))throw std::runtime_error("native projection composition overflow");}}
-        std::memcpy(record(rt,target,64),out,64);return true;
+                if constexpr(std::is_same_v<T,float>)if(!std::isfinite(out[k][i]))throw std::runtime_error("native projection composition overflow");}
+            std::memcpy(record(rt,target,64),out,64);};
+        if(qualified)compose(float{});else compose(Ps2Word{});
+        return true;
     }
     if(block->kind==0 && (c->r[4].uw[0]!=stack+0x130 || c->r[3].uw[0]!=stack+block->point || c->r[2].uw[0]!=stack+block->out))
         throw std::runtime_error("native projection product escaped its records");
     if(block->kind==1 && (pc==block->first?c->r[3].uw[0]!=stack+block->point:pc==block->store && c->r[2].uw[0]!=stack+block->out))
         throw std::runtime_error("native projection divide escaped its record");
     if(pc!=block->store)return true;
-    Lanes out;
-    if(block->kind==0){
-        Lanes m[4];for(unsigned k=0;k<4;++k)m[k]=leafRecord(rt,stack+0x130+16*k);const auto v=leafRecord(rt,stack+block->point);
-        music::NearestRounding rounding;Lanes p[4];for(unsigned k=0;k<4;++k)for(unsigned i=0;i<4;++i)p[k][i]=pairProduct(m[k][i],v[i]);
-        constexpr unsigned order[4][4]={{0,1,2,3},{1,0,2,3},{2,1,0,3},{3,1,2,0}};
-        for(unsigned k=0;k<4;++k)out[k]=pairSum(pairSum(pairSum(p[k][order[k][0]],p[k][order[k][1]]),pairProduct(1.f,p[k][order[k][2]])),pairProduct(1.f,p[k][order[k][3]]));
-    }else{
-        const auto v=leafRecord(rt,stack+block->point);
-        if(!(std::bit_cast<uint32_t>(v[3])&0x7fffffffu))throw std::runtime_error("native projection divide by zero depth");
-        music::NearestRounding rounding;volatile float q=1.f/v[3];const auto reciprocal=pairNormal(q);
-        for(unsigned i=0;i<4;++i)out[i]=pairProduct(v[i],reciprocal);
-    }
-    for(float x:out)if(!std::isfinite(x))throw std::runtime_error("native projection block overflow");
-    std::memcpy(record(rt,stack+block->out,16),out.data(),16);return true;
+    bool qualified=leafQualified(rt,stack+block->point);
+    if(block->kind==0)for(unsigned k=0;k<4;++k)qualified=qualified && leafQualified(rt,stack+0x130+16*k);
+    const auto run=[&]<class T>(T){
+        constexpr T one=leafOne<T>;LeafLanes<T> out;const auto v=leafLanes<T>(rt,stack+block->point);
+        if(block->kind==0){
+            LeafLanes<T> m[4];for(unsigned k=0;k<4;++k)m[k]=leafLanes<T>(rt,stack+0x130+16*k);
+            music::NearestRounding rounding;LeafLanes<T> p[4];for(unsigned k=0;k<4;++k)for(unsigned i=0;i<4;++i)p[k][i]=pairProduct(m[k][i],v[i]);
+            constexpr unsigned order[4][4]={{0,1,2,3},{1,0,2,3},{2,1,0,3},{3,1,2,0}};
+            for(unsigned k=0;k<4;++k)out[k]=pairSum(pairSum(pairSum(p[k][order[k][0]],p[k][order[k][1]]),pairProduct(one,p[k][order[k][2]])),pairProduct(one,p[k][order[k][3]]));
+        }else{
+            if(!(std::bit_cast<uint32_t>(v[3])&0x7fffffffu))throw std::runtime_error("native projection divide by zero depth");
+            music::NearestRounding rounding;T reciprocal;
+            if constexpr(std::is_same_v<T,float>){volatile float q=1.f/v[3];reciprocal=pairNormal(q);}else reciprocal=one/v[3];
+            for(unsigned i=0;i<4;++i)out[i]=pairProduct(v[i],reciprocal);
+        }
+        if constexpr(std::is_same_v<T,float>)for(float x:out)if(!std::isfinite(x))throw std::runtime_error("native projection block overflow");
+        std::memcpy(record(rt,stack+block->out,16),out.data(),16);};
+    if(qualified)run(float{});else run(Ps2Word{});
+    return true;
 }
 // mod001 1fd110 bone aim: 1fe400 puts 0.5 in VF29 (consumed only by 1fe674
 // below, natively a constant). Block 1fe598..1fe680 transforms a (SP+1c0) and

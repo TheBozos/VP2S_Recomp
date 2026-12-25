@@ -5,6 +5,14 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- **0.1.13 with a 4:3 screen: the game stopped ("no game frame ended") at the first cutscene shot without a subtitle.** The
+  black bars of 4:3 cutscenes, drawn again since 0.1.13, never reported that they were done.
+- 4:3 cutscenes were drawn a third too tall and cut off at the top and bottom of the shot. They now show the same shot as
+  16:9, between the console's black bars.
+- Widescreen 16:9 cutscenes blurred the background, and often the characters, far more than the game does; seen when Alicia
+  stops by the water in Solde (#29).
+
 ## [0.1.13] - 2026-12-24
 
 ### Fixed
@@ -12,6 +20,11 @@ and versions follow [Semantic Versioning](https://semver.org/).
   screen refreshes in some frames there; the port waited one and cut the rest of their sound. Such a frame now lasts as
   long as on the console and keeps its sound. An area change takes up to 0.1 s longer for it.
 - Game Rate 120: less sound is lost when the PC cannot hold 120 updates a second.
+- With the "No other shadows" cheat on, the game stopped in the chapter 1 cave scene about the einherjar ("unqualified
+  native collision leaf input", #29).
+- Characters who stand off camera in a cutscene no longer fall through the floor. In the tavern where you meet Rufus, one
+  came back down from the ceiling (#29). Running cutscenes at 60 pictures a second had also cleared the game's own mark
+  that a cutscene is running; the mark now stays, and the cutscenes still run at 60.
 
 ## [0.1.12] - 2026-12-23
 

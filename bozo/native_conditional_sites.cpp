@@ -19,7 +19,7 @@ bool nativeUiSpriteSite(uint32_t pc){
     return listed(sites,pc);
 }
 bool nativeScreenRectSite(uint32_t pc){
-    static constexpr uint32_t sites[]={0x3721a4,0x3721b0,0x3d38d4,0x3d363c,0x3d364c,0x3d49b0,0x4427c4,0x4427c8,0x120f4c,0x120f58};
+    static constexpr uint32_t sites[]={0x3721a4,0x3721b0,0x3d38d4,0x3d363c,0x3d364c,0x3d49b0,0x4427c4,0x4427d0,0x120f4c,0x120f58};
     return listed(sites,pc);
 }
 bool nativeSprWriterSite(uint32_t pc){

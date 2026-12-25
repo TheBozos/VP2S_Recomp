@@ -27,12 +27,18 @@ void nativeBattleVsyncs(R5900Context *ctx,Runtime *rt){
 // The game's own 30 fps lock on the field (user's pick 2026-12-09: 60 instead). Some maps' scripts (map 472: op handler
 // 3acf00 -> 3ac860 mode 3|0x20 -> 3d4f60) set bit 7 of the field manager's byte +DF; the field loop (mod003 3d9540)
 // then waits +98 = +9C + 1 vblanks a frame (+9C = 1: two, 30 pictures a second) and 3d6df0 steps the game by +A0 =
-// 1 + 9C refreshes. Cleared here with +9C back to 0, the field is as on any other map: one vblank a frame, a step of
-// one, the game's own adaptive skip (3d6df0) still there for a frame that runs over. Applied at the frame wait, before
-// 3d6df0 recomputes +98/+A0 in the same frame. VP2S_BOZO_KEEP_30FPS=1 keeps the PS2's lock (PCSX2 comparisons).
-static void unlockFieldRate(Runtime *rt){
+// 1 + 9C refreshes. With +9C back to 0 the field is as on any other map: one vblank a frame, a step of one. Applied at
+// the frame wait, before 3d6df0 recomputes +98/+A0 in the same frame. The bit itself stays set: it means "a cutscene is
+// running", and some twenty other places read it (issue #29: 3975c8 keeps an actor who stands where there is no floor
+// from falling; without the bit the barmaid of map 469 fell for a minute off camera, then back in from above). Only
+// 3d6df0's own two reads see it clear (nativeGameRateInstruction), for its adaptive skip when a frame runs over.
+// VP2S_BOZO_KEEP_30FPS=1 keeps the PS2's lock (PCSX2 comparisons).
+static bool keepFieldLock(){
     static const bool keep=[]{const char *v=VP2S_ENV("VP2S_BOZO_KEEP_30FPS");return v && *v=='1';}();
-    if(keep)return;
+    return keep;
+}
+static void unlockFieldRate(Runtime *rt){
+    if(keepFieldLock())return;
     const auto word=[&](uint32_t at){const auto *p=vp2s::guestBytes(rt,at,4);uint32_t v=0;if(p)std::memcpy(&v,p,4);return v;};
     // mod003 (the field engine) resident: its lock setter's store (sb v1, 0xDF(a3)) and the loop's second wait (jal 11f5a0).
     if(word(0x3d4f80)!=0xa0e300dfu || word(0x3d957c)!=0x0c047d68u)return;
@@ -40,8 +46,9 @@ static void unlockFieldRate(Runtime *rt){
     auto *flags=field?vp2s::guestBytes(rt,field+0xdf,1):nullptr;
     if(!flags || !(*flags&0x80u))return;
     auto *skip=vp2s::guestBytes(rt,field+0x9c,4);
-    if(!skip)return;
-    *flags&=0x7fu;std::memset(skip,0,4);
+    uint32_t now=0;if(skip)std::memcpy(&now,skip,4);
+    if(!now)return;
+    std::memset(skip,0,4);
     static const bool trace=VP2S_ENV("VP2S_BOZO_TRACE_FIELD_RATE")!=nullptr;
     if(trace)std::fprintf(stderr,"[vp2s:field-rate] map %u: the game's 30 fps lock cleared (field %x)\n",word(0x58c60c),field);
 }
@@ -79,6 +86,12 @@ void scaleFactor(Runtime *rt,Scaled &s,uint32_t at,float factor){
 // vblank count after its 1..4 clamp (mod027 36ca38, before it is stored and multiplied into the step).
 std::optional<bool> nativeGameRateInstruction(R5900Context *ctx,Runtime *rt,uint32_t pc){
     int base=-1;
+    // 3d6df0: lbu v1, 0xDF(v1), the cutscene bit it picks its fixed step by (unlockFieldRate).
+    if(pc==0x3d6e10 || pc==0x3d6e44){
+        uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+        const auto *flags=vp2s::guestBytes(rt,ctx->r[3].uw[0]+0xdf,1);
+        if(keepFieldLock() || word!=0x906300dfu || !flags)return false;
+        ctx->r[3].ud[0]=*flags&0x7fu;return true;}
     switch(pc){case 0x3d625c:base=4;break;case 0x3d6f0c:case 0x3d7104:case 0x3d71a4:base=17;break;case 0x3d94f0:base=20;break;
         case 0x36ca38:break;default:return std::nullopt;}
     siteHits.fetch_or(base<0?2u:1u,std::memory_order_relaxed);

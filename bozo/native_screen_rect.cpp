@@ -212,7 +212,9 @@ NativeScreenRect NativeScreenRects::beginFade(Runtime *rt,uint32_t stack,uint32_
 // trunc(2 x +98) << 24) in the source picture's box (w = 2 (width / 2), h = 2 (height / 2)):
 //   band = trunc(0.5 (h - 9 (h / 12))), top (0, 0, w + 64, band), bottom (0, trunc(h - band), w + 64, trunc(h)).
 // 288 bytes in all. Its draw 4427a0 sets +64 and submits the writer through 120eb0 (a1 = object + 90); this owner
-// begins at that call's delay slot 4427c4 and completes at the return 4427c8. Each rectangle is checked against the
+// begins at that call's delay slot 4427c4 and, as the console's queue does once the bars are drawn, reports the object
+// done: the patched return enters its notify 442780 (4427d0 gives it the object). Without it the scene's next drain waits
+// for ever when no text follows the bars in the layer (every 4:3 cutscene). Each rectangle is checked against the
 // XYZ2 words the builder wrote (context 2, PRIM 244, ALPHA_2 0x44): they draw natively, the words stay unread.
 std::array<NativeScreenRect,2> NativeScreenRects::beginLetterbox(Runtime *rt,uint32_t stack,uint32_t object){
     namespace F=bozo::ps2f;uint32_t flags=0;
@@ -247,11 +249,9 @@ std::array<NativeScreenRect,2> NativeScreenRects::beginLetterbox(Runtime *rt,uin
     }
     calls.emplace(stack,Lease{rects[0],writer,begin,end});return rects;
 }
-bool NativeScreenRects::completeLetterbox(uint32_t stack){
-    const auto it=calls.find(stack);
-    if(it==calls.end())return false;   // nothing built (an empty writer: 120eb0 leaves it alone)
-    if(!it->second.flushed)throw std::runtime_error("native letterbox completed before its flush");
-    calls.erase(it);return true;
+void NativeScreenRects::skipLetterbox(uint32_t stack,uint32_t object){
+    if(calls.contains(stack) || skipped.contains(stack))throw std::runtime_error("native letterbox publication stack reused");
+    skipped.emplace(stack,object);   // nothing built (an empty writer: 120eb0 leaves it alone); still reported done
 }
 void NativeScreenRects::releaseFade(uint32_t object){
     for(const auto &[stack,call]:calls)if(call.rect.object==object)throw std::runtime_error("native fade destroyed during publication");
@@ -315,7 +315,7 @@ uint32_t NativeScreenRects::complete(uint32_t stack){
 }
 std::optional<bool> nativeScreenRectInstruction(R5900Context *c,Runtime *rt,uint32_t pc){
     if(!nativeScreenRectSite(pc))return std::nullopt;   // its sites: native_conditional_sites.h
-    if(pc!=0x3721a4 && pc!=0x3721b0 && pc!=0x3d38d4 && pc!=0x3d363c && pc!=0x3d364c && pc!=0x3d49b0 && pc!=0x4427c4 && pc!=0x4427c8 && pc!=0x120f4c && pc!=0x120f58)return std::nullopt;
+    if(pc!=0x3721a4 && pc!=0x3721b0 && pc!=0x3d38d4 && pc!=0x3d363c && pc!=0x3d364c && pc!=0x3d49b0 && pc!=0x4427c4 && pc!=0x4427d0 && pc!=0x120f4c && pc!=0x120f58)return std::nullopt;
     auto *d=rt?vp2s::nativeCast<bozo::ee::Dispatcher>(rt->services):nullptr;
     auto *owner=d?vp2s::nativeCast<ScreenRectOwner>(&d->host()):nullptr;
     if(!owner || !c){if(pc==0x120f4c || pc==0x120f58)return std::nullopt;throw std::runtime_error("native screen rectangle requires an owner");}
@@ -336,11 +336,11 @@ std::optional<bool> nativeScreenRectInstruction(R5900Context *c,Runtime *rt,uint
         const auto object=c->r[4].uw[0];
         if((c->pc!=0x4427a0 && c->pc!=0x4427c0) || !object || c->r[5].uw[0]!=object+0x90)throw std::runtime_error("native letterbox requires its draw method");
         const auto writer=value<uint32_t>(rt,object+0x94);
-        if(!writer || value<uint32_t>(rt,writer+8)==value<uint32_t>(rt,writer+12))return false;   // not built this frame: an empty submission
+        if(!writer || value<uint32_t>(rt,writer+8)==value<uint32_t>(rt,writer+12)){rects.skipLetterbox(sp,object);return false;}   // not built this frame
         const auto bars=rects.beginLetterbox(rt,sp,object);
         try{for(const auto &bar:bars)owner->drawNativeScreenRect(bar);}catch(...){rects.cancel(sp);throw;}
-    }else if(pc==0x4427c8){
-        rects.completeLetterbox(sp);
+    }else if(pc==0x4427d0){
+        c->r[4].sd[0]=static_cast<int32_t>(rects.complete(sp));
     }else if(pc==0x3721b0){
         if(c->pc!=0x3721a8)throw std::runtime_error("native screen rectangle completion escaped its return");
         c->r[4].sd[0]=static_cast<int32_t>(rects.complete(sp));

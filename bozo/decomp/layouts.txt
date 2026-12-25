@@ -79,11 +79,16 @@ pointer 35dda0 frameObject FrameObject
 
 # The field
 type FieldManager
+  4 objects
   8 map
   14 camera *FieldCamera
   18 leader *FieldLeader
+  1c files *FieldFiles
   28 interpreter *EventInterpreter
   2c zones
+  48 music *FieldMusic
+  74 heap0
+  78 heap1
   98 vblanksWaited
   9c frameSkip
   a0 stepMultiplier
@@ -92,6 +97,27 @@ type FieldManager
   df lockFlags
 pointer 48e048 fieldManager FieldManager
 object 48e1d0 e0 theFieldManager FieldManager
+# The field's objects are a list, found by an id and a mask of kinds
+type FieldObject
+  8 next
+  14 id
+  18 kinds
+function 384890 findFieldObject
+returns 384890 FieldObject
+returns 3ee110 FieldObject
+# What plays on the field: a track, its volume and how it moves towards the one asked for
+type FieldMusic
+  174 track
+  178 nextTrack
+  18c volume
+  190 volumeStep
+  194 volumeTime
+  198 volumeTarget
+  1a9 flags
+method 3f0d50 FieldMusic::setVolume
+# The files a map brought, by a tag of four letters and an id
+type FieldFiles
+method 382ab0 FieldFiles::find
 type FieldCharacterBase
   a0 x
   a4 y
@@ -162,6 +188,8 @@ type BattleManager
   4d holdFlags
   a0 heap
   a8 otherHeap
+  110 sideBonuses[]
+  194 sideBonusesSeal
   b0 camera *BattleCamera
   e4 tables
   e8 battle *TheBattle
@@ -169,9 +197,20 @@ type BattleManager
 type BattleAction
   ac entryCount
   b0 entries
+# The screen, the time and the pad as the scene sees them
+type DisplayRecord
+  814 generalRecord *GeneralRecord
+  8e8 fieldsPerUpdate
+  8f0 buttonsPressed
+  8f2 buttonsRepeated
 type BattleControl
   20 gaugeGuard
+  22 actionPoints
   2c step
+  4c sealedWord0
+  74 sealedWord1
+  a8 actionPointsSeal
+  53 flags
   56 gaugeSalt
   68 manager *BattleManager
   70 leaderId
@@ -193,8 +232,8 @@ global 35dde8 sceneTable
 global 35ddf8 scene
 global 35ded8 step
 global 35dee8 frameTime
-global 35e170 displayRecord
-global 48e04c padState
+pointer 35e170 displayRecord DisplayRecord
+pointer 48e04c generalRecord GeneralRecord
 global 1ca1dc padHeld
 global 1d3688 gameDataManager
 global 1d3690 gameDataBlocks
@@ -225,8 +264,10 @@ type GameData
 type GameDataBlocks
 type GeneralRecord
   4 seed
-  14 padConfiguration
+  14 confirmButton
+  16 cancelButton
   18 hash
+  26 sealstonesHeld
   6c money
 type StoryBlock
 type PartyRecord size 140
@@ -269,11 +310,18 @@ type BattleCamera
 
 # Particles: so many of them, each with a trail of points (its own and trailLength - 1 behind it), in two arrays from the
 # heap. The same template in some 40 copies, the engine's and the field modules'.
+# One bit a thing, in words of 64
+type BitSet size 14
+  0 count
+  4 words
+  8 bits
+  c bitsBorrowed
 type ParticleRulesRoot
   c particles
   10 trailLength
   14 firstParticle
   18 particleStore
+  1c alive *BitSet
   20 firstTrailPoint
   24 trailStore
 type ParticlePool
@@ -281,6 +329,7 @@ type ParticlePool
   10 trailLength
   14 firstParticle
   18 particleStore
+  1c alive *BitSet
   20 firstTrailPoint
   24 trailStore
 
@@ -350,3 +399,10 @@ method 401950 BattleUnitBase::action
 method 3d7eb0 TheBattle::unitById
 returns 3d7eb0 BattleUnitBase
 returns 401950 BattleAction
+method 3d7fa0 TheBattle::unitAt
+returns 3d7fa0 BattleUnitBase
+method 266e30 ModelPack::find
+returns 266e30 RenderNode
+# A battle's protected numbers are put under their keys at its start; action points count 184 to the point, 100 at most
+method 506240 BattleControl::seal
+method 41a390 BattleUnitBase::actionCost

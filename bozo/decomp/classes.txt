@@ -144,14 +144,14 @@
 15d5d0 state battle entry
 1656c0 state map change request
 165100 state field manager +10
-15da10 state field manager +1c
+15da10 state field files
 165370 state field manager +20
 15f400 state field manager +24
 15ee20 state field manager +30
 15d970 state field manager +34 (holds the camp menu)
 160260 state field manager +3c
 165120 state field manager +44
-162240 state field manager +48
+162240 state field music
 160e60 state field manager +4c
 1659e0 state field manager +58
 15e520 state field manager +68
@@ -212,3 +212,4 @@
 156020 engine model pack
 163e50 engine field model pack
 16f060 engine battle model pack
+165220 state field object

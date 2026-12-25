@@ -3,6 +3,15 @@
 All notable changes to VP2S_Recomp's player builds. The format follows [Keep a Changelog](https://keepachangelog.com/),
 and versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+- **Brazilian Portuguese text: the game stopped when the red orb in Dipan Castle was hit** (#30). Where a text is shorter or
+  longer than the English one, the port worked out the place and size of some of the room's other blocks wrongly. All of
+  them are now found by their own headers, for every text language. Save states made before are repaired when loaded.
+- Two story scenes could stop ("unqualified object-transform arithmetic overflow") when an invisible strand of hair ran away
+  to very large numbers, as it does on the console; seen with the French text. The numbers now saturate as the console's do.
+
 ## [0.1.14] - 2026-12-25
 
 ### Fixed

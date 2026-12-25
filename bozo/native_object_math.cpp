@@ -24,9 +24,10 @@ void qualified(__m128 v,const char *field,unsigned mask=15){
             "unqualified exponent-255 object-transform input {} lane {} ({:08x} {:08x} {:08x} {:08x})",field,i,bits[0],bits[1],bits[2],bits[3]));
     }
 }
+struct Overflow{};   // a result the host's floats cannot hold: the PS2 saturates it (objectWorldPs2)
 void finite(__m128 v){
     const auto exponent=_mm_and_si128(_mm_castps_si128(v),_mm_set1_epi32(0x7f800000));
-    if(_mm_movemask_epi8(_mm_cmpeq_epi32(exponent,_mm_set1_epi32(0x7f800000))))throw std::runtime_error("unqualified object-transform arithmetic overflow");
+    if(_mm_movemask_epi8(_mm_cmpeq_epi32(exponent,_mm_set1_epi32(0x7f800000))))throw Overflow{};
 }
 uint8_t *record(Runtime *rt,uint32_t at,uint32_t bytes){
     if(!rt || (at&15))throw std::runtime_error("unaligned native object transform record");
@@ -58,9 +59,21 @@ uint32_t lane(__m128 v,unsigned i){alignas(16) uint32_t bits[4];std::memcpy(bits
 __m128 lanes(const uint32_t (&w)[4]){__m128 v;std::memcpy(&v,w,16);return v;}
 uint32_t pmul(uint32_t a,uint32_t b){uint32_t f=0;return bozo::ps2f::mul(a,b,f);}
 uint32_t padd(uint32_t a,uint32_t b){uint32_t f=0;return bozo::ps2f::addNearest(a,b,f);}
+// math::quaternionMatrix in PS2 words, its operations in the same order.
+math::Matrix quaternionMatrixPs2(__m128 value){
+    uint32_t q[4],twice[4],diagonal[4];
+    for(unsigned i=0;i<4;++i){q[i]=lane(value,i);twice[i]=padd(q[i],q[i]);const auto square=pmul(q[i],q[i]);diagonal[i]=padd(square,square);}
+    const auto minus=[](uint32_t a){return a^0x80000000u;};
+    const auto term=[&](unsigned i,unsigned j){return pmul(q[i],twice[j]);};
+    const auto unit=[&](unsigned i,unsigned j){return padd(padd(0x3f800000u,minus(diagonal[i])),minus(diagonal[j]));};
+    const uint32_t rows[4][4]={{unit(1,2),padd(term(1,0),term(2,3)),padd(term(2,0),minus(term(1,3))),0},
+                              {padd(term(0,1),minus(term(2,3))),unit(0,2),padd(term(2,1),term(3,0)),0},
+                              {padd(term(0,2),term(1,3)),padd(term(1,2),minus(term(0,3))),unit(0,1),0},{0,0,0,0x3f800000u}};
+    return {lanes(rows[0]),lanes(rows[1]),lanes(rows[2]),lanes(rows[3])};
+}
 ObjectWorldResult objectWorldPs2(const ObjectWorldInput &in){
     const auto saved=_mm_getcsr();
-    auto rotation=math::quaternionMatrix(in.quaternion);
+    auto rotation=quaternionMatrixPs2(in.quaternion);
     for(unsigned i=0;i<3;++i)rotation[i]=_mm_blend_ps(rotation[i],_mm_castsi128_ps(_mm_set1_epi32(int(lane(in.position,i)))),8);
     const auto scale=_mm_blend_ps(in.scale,_mm_set1_ps(1),8);
     ObjectWorldResult out{};
@@ -84,20 +97,8 @@ ObjectWorldResult objectWorldPs2(const ObjectWorldInput &in){
     out.world[3]=in.attachment[3];_mm_setcsr(saved);return out;
 }
 }
-// VU0 reads a denormal operand as signed zero, so denormal input words are
-// flushed before any host arithmetic (mod001 249180 met an authored
-// near-identity quaternion {-9e-22, 1e-21, 80000554, 1}). Exponent-255 words
-// are PS2 numbers the host cannot represent and still reject.
-ObjectWorldResult objectWorld(const ObjectWorldInput &original){
-    ObjectWorldInput in=original;
-    in.quaternion=normal(in.quaternion);in.position=normal(in.position);in.scale=normal(in.scale);
-    for(auto &v:in.attachment)v=normal(v);
-    for(auto &v:in.parent)v=normal(v);
-    qualified(in.quaternion,"quaternion");qualified(in.scale,"scale",7);for(auto v:in.attachment)qualified(v,"attachment row");
-    if(exponent255(in.position,7) || (in.hasParent && std::any_of(in.parent.begin(),in.parent.end(),[](__m128 v){return exponent255(v);})))
-        return objectWorldPs2(in);
-    qualified(in.position,"position",7);
-    if(in.hasParent)for(auto v:in.parent)qualified(v,"parent row");
+namespace {
+ObjectWorldResult objectWorldHost(const ObjectWorldInput &in){
     auto rotation=math::quaternionMatrix(in.quaternion);
     for(unsigned i=0;i<3;++i)rotation[i]=_mm_blend_ps(rotation[i],_mm_set1_ps(music::laneValue(in.position,i)),8);
     const auto scale=_mm_blend_ps(in.scale,_mm_set1_ps(1),8);
@@ -137,6 +138,22 @@ ObjectWorldResult objectWorld(const ObjectWorldInput &original){
     out.local[3]=_mm_setr_ps(0,0,0,1);
     for(unsigned i=0;i<3;++i){finite(out.local[i]);out.world[i]=math::matrixVectorProduct(in.attachment,out.local[i]);finite(out.world[i]);}
     out.world[3]=in.attachment[3];return out;
+}
+}
+// VU0 reads a denormal operand as signed zero, so denormal input words are
+// flushed before any host arithmetic (mod001 249180 met an authored
+// near-identity quaternion {-9e-22, 1e-21, 80000554, 1}). An exponent-255 scale
+// or attachment still rejects; a run-away tip's other words, and its results past
+// the host's floats (scene 508, joints near 1e30), are computed as the PS2 does.
+ObjectWorldResult objectWorld(const ObjectWorldInput &original){
+    ObjectWorldInput in=original;
+    in.quaternion=normal(in.quaternion);in.position=normal(in.position);in.scale=normal(in.scale);
+    for(auto &v:in.attachment)v=normal(v);
+    for(auto &v:in.parent)v=normal(v);
+    qualified(in.scale,"scale",7);for(auto v:in.attachment)qualified(v,"attachment row");
+    if(exponent255(in.quaternion) || exponent255(in.position,7) || (in.hasParent && std::any_of(in.parent.begin(),in.parent.end(),[](__m128 v){return exponent255(v);})))
+        return objectWorldPs2(in);
+    try{return objectWorldHost(in);}catch(const Overflow &){return objectWorldPs2(in);}
 }
 bool nativeObjectMathInstruction(uint8_t *,R5900Context *c,Runtime *rt,uint32_t pc){
     if(!std::binary_search(sites.begin(),sites.end(),pc))return false;

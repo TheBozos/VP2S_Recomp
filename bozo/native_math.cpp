@@ -10516,10 +10516,11 @@ bool mathBlock36(R5900Context *c,Runtime *rt,uint32_t pc){
         try{result=linearQuaternionBlend(a,b,weights[0],weights[1],c->r[19].ud[0]!=0,scale);}
         catch(const std::runtime_error &e){
             // PS2 float rules for an out-of-range input (the world map after the Kythena Plains: a figure's rotation at
-            // 9ae520 holds ~1e35 words the game itself wrote; the hardware saturates instead of stopping), in
+            // 9ae520 holds ~1e35 words the game itself wrote; scene 508: a run-away strand's saturated 7fffffff words; the
+            // hardware saturates instead of stopping), in
             // 21529c..21536c's order: vf16 = b*w1 -/+ a*w0 (vmulay, vmsubx / vmaddx), times Q = 1/scale-z on the
             // nonlinear path, then times RSQRT(1, ((x2 + y2) + 1*z2) + 1*w2).
-            if(std::string_view(e.what())=="quaternion blend/length overflow"){
+            if(const std::string_view why=e.what();why=="quaternion blend/length overflow" || why=="unqualified native geometric input"){
                 uint32_t A[4],B[4];std::memcpy(A,a.data(),16);std::memcpy(B,b.data(),16);
                 const uint32_t w0=std::bit_cast<uint32_t>(weights[0]),w1=std::bit_cast<uint32_t>(weights[1]);const bool sub=c->r[19].ud[0]!=0;
                 uint32_t v[4];for(unsigned i=0;i<4;++i){const uint32_t p=vuMul(B[i],w1),q=vuMul(A[i],w0);v[i]=sub?vuSub(p,q):vuAdd(p,q);}

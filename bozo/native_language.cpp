@@ -2,6 +2,8 @@
 #include "native_language.h"
 #include "native_widescreen.h"
 #include "native_language_files.h"
+#include "native_language_parts.h"
+#include "native_paths.h"
 #include "native_env.h"
 #include "native_glyphs.h"
 
@@ -239,7 +241,8 @@ struct Piece{uint32_t from,length;uint64_t usaByte;};   // a chain identical on 
 struct Patch{uint32_t from;std::vector<uint8_t> bytes;};
 struct Rebuilt{uint64_t chain;uint32_t mask;uint64_t usaChain;};
 struct TextFile{uint16_t file;uint32_t lbn,sectors,addonLbn;std::vector<Piece> pieces;std::vector<std::pair<uint32_t,uint32_t>> anchors;
-                std::vector<Patch> patches;bool usaBase=false;};   // usaBase: read from the USA disc (addonLbn is its LBN)
+                std::vector<Patch> patches;bool usaBase=false;    // usaBase: read from the USA disc (addonLbn is its LBN)
+                PartLayout usaLayout,layout;};   // both discs' chains and block heads (field list parts: placeParts)
 // A text block whose ids are laid out again in USA order (tools/language_text_files.py renumbered): the other disc's
 // string count, and its blocks (USA id, other id, count; kRemoved: USA strings it lacks, else strings the USA lacks).
 constexpr uint32_t kRemoved=0x8000;
@@ -283,6 +286,15 @@ std::vector<std::pair<uint32_t,uint32_t>> chains(const std::vector<uint8_t> &b){
         const size_t end=q+16+u32(b,q+4);out.push_back({uint32_t(p),uint32_t(end)});p=end;
     }
     return out;
+}
+// A block of a map file starts on a sector with a head {0, entries, first entry's offset, 0, tag ...}: the same first
+// 16 bytes on every disc.
+PartLayout partLayout(const std::vector<uint8_t> &b,const std::vector<std::pair<uint32_t,uint32_t>> &chains){
+    PartLayout l;l.bytes=uint32_t(b.size());l.chains=chains;
+    for(uint32_t at=0;at+64<=b.size();at+=2048){
+        std::array<uint32_t,16> w;std::memcpy(w.data(),b.data()+at,64);
+        if(!w[0] && !w[3] && w[1] && w[1]<0x1000 && w[2] && w[2]<0x10000 && !(w[2]&15))l.heads.emplace(at,w);}
+    return l;
 }
 uint64_t fnv(const uint8_t *p,size_t n){uint64_t h=0xcbf29ce484222325ull;for(size_t i=0;i<n;++i){h^=p[i];h*=0x100000001b3ull;}return h^n;}
 
@@ -676,6 +688,7 @@ bool buildText(TextLayer &layer,const std::vector<std::pair<uint32_t,uint32_t>> 
             const auto [lo,hi]=known.equal_range(fnv(o.data()+a,e-a));
             for(auto it=lo;it!=hi;++it)if(it->second+(e-a)<=u.size() && !std::memcmp(u.data()+it->second,o.data()+a,e-a)){
                 t.pieces.push_back({a,e-a,uint64_t(usa[f].first)*2048+it->second});++mapped;break;}}
+        t.usaLayout=partLayout(u,uc);t.layout=partLayout(o,oc);
         t.anchors.push_back({0,0});
         // Chains paired by rank only where both discs order them alike (every identical chain at its own rank).
         bool ordered=uc.size()==oc.size();
@@ -782,7 +795,21 @@ uint32_t otherStart(const TextFile &t,uint32_t usaOffset){
 constexpr uint32_t kFieldList=0x482800,kFieldListBytes=0x2660,kFieldParts=0x2670,kFieldBytes=0x4288;
 constexpr uint64_t kFieldHash=0x7fce2da57b26d3b3ull;
 struct SizePatch{uint32_t at,usa,other;};
-std::vector<SizePatch> sizePatches;const TextLayer *sizePatchesFor=nullptr;
+std::vector<SizePatch> sizePatches;   // every word of a served file, those that stay the USA ones too
+const TextLayer *sizePatchesFor=nullptr;
+std::vector<uint8_t> usaFieldList;    // the list and parts as the USA overlay has them
+// They from the overlay's image on the disk: a state made on the field may hold a list laid for the text already.
+std::vector<uint8_t> fieldListFromImage(){
+    std::ifstream in(std::filesystem::path(imagesRoot(""))/"mod003.elf",std::ios::binary);
+    std::vector<uint8_t> elf((std::istreambuf_iterator<char>(in)),{});
+    const auto word=[&](size_t at){uint32_t v=0;if(at+4<=elf.size())std::memcpy(&v,elf.data()+at,4);return v;};
+    const uint32_t table=word(28),count=word(44)&0xffffu;
+    for(uint32_t k=0;k<count;++k){const size_t h=size_t(table)+32*k;const uint32_t from=word(h+4),at=word(h+8),size=word(h+16);
+        if(word(h)!=1 || at>kFieldList || uint64_t(at)+size<uint64_t(kFieldList)+kFieldBytes || uint64_t(from)+size>elf.size())continue;
+        const auto *p=elf.data()+from+(kFieldList-at);
+        if(fnv(p,kFieldBytes)==kFieldHash)return {p,p+kFieldBytes};}
+    return {};
+}
 }
 
 namespace {
@@ -808,27 +835,43 @@ void patchTextSizes(Runtime *rt){
     uint32_t w=0,first=0;std::memcpy(&w,list,4);std::memcpy(&first,list+0x24,4);
     if(w!=0x486b50u || first!=0x1au)return;   // the field overlay's head and first record: it is not loaded
     if(sizePatchesFor!=activeText){
-        if(fnv(list,kFieldBytes)!=kFieldHash)return;
+        if(usaFieldList.empty()){
+            if(fnv(list,kFieldBytes)==kFieldHash)usaFieldList.assign(list,list+kFieldBytes);
+            else{static bool tried=false;if(tried)return;tried=true;usaFieldList=fieldListFromImage();if(usaFieldList.empty())return;}}
+        const auto *usa=usaFieldList.data();
         sizePatches.clear();
         uint32_t part=kFieldParts;
         for(uint32_t at=0x20;at+16<=kFieldListBytes;at+=16){
-            uint32_t bytes=0,id=0,flags=0;std::memcpy(&bytes,list+at,4);std::memcpy(&id,list+at+4,4);std::memcpy(&flags,list+at+12,4);
+            uint32_t bytes=0,id=0,flags=0;std::memcpy(&bytes,usa+at,4);std::memcpy(&id,usa+at+4,4);std::memcpy(&flags,usa+at+12,4);
             const uint32_t file=(id&0xffffu)+1,parts=flags&0xffu;
             for(const auto &t:activeText->files)if(t.file==file){
-                if(const uint32_t other=otherOffset(t,bytes);other!=bytes)sizePatches.push_back({at,bytes,other});
+                sizePatches.push_back({at,bytes,otherOffset(t,bytes)});
+                std::vector<PartSpan> spans;std::vector<uint32_t> guess;
                 for(uint32_t k=0;k<parts && part+8*k+8<=kFieldBytes;++k){
-                    uint32_t off=0,n=0;std::memcpy(&off,list+part+8*k,4);std::memcpy(&n,list+part+8*k+4,4);
-                    const uint32_t from=otherStart(t,off)&~2047u,to=otherOffset(t,off+n);
-                    if(from!=off)sizePatches.push_back({part+8*k,off,from});
-                    if(to-from!=n)sizePatches.push_back({part+8*k+4,n,to-from});
+                    PartSpan s{};std::memcpy(&s.offset,usa+part+8*k,4);std::memcpy(&s.bytes,usa+part+8*k+4,4);
+                    spans.push_back(s);guess.push_back(otherStart(t,s.offset)&~2047u);}
+                const auto placed=t.usaBase?spans:placeParts(t.usaLayout,t.layout,spans,guess);   // usaBase: the USA file's own layout
+                for(uint32_t k=0;k<placed.size();++k){
+                    sizePatches.push_back({part+8*k,spans[k].offset,placed[k].offset});
+                    sizePatches.push_back({part+8*k+4,spans[k].bytes,placed[k].bytes});
                 }
                 break;}
             part+=8*parts;
         }
         sizePatchesFor=activeText;
-        std::fprintf(stderr,"[vp2s:language] field file list: %zu offsets and byte counts follow the text disc\n",sizePatches.size());
+        std::fprintf(stderr,"[vp2s:language] field file list: %zu offsets and byte counts follow the text disc\n",
+                     size_t(std::count_if(sizePatches.begin(),sizePatches.end(),[](const SizePatch &p){return p.usa!=p.other;})));
     }
-    for(const auto &p:sizePatches){std::memcpy(&w,list+p.at,4);if(w==p.usa)std::memcpy(list+p.at,&p.other,4);}
+    bool stale=false;
+    for(const auto &p:sizePatches){std::memcpy(&w,list+p.at,4);if(w==p.other)continue;
+        if(w==p.usa)std::memcpy(list+p.at,&p.other,4);else stale=true;}
+    if(!stale)return;
+    // Neither disc's value: a state made by a version that placed a part wrongly (before 0.1.15), or with another text
+    // disc. Laid again once the rest of the list is the USA one (the overlay whole in memory).
+    std::vector<uint8_t> laid(usaFieldList);for(const auto &p:sizePatches)std::memcpy(laid.data()+p.at,list+p.at,4);
+    if(std::memcmp(laid.data(),list,kFieldBytes))return;
+    for(const auto &p:sizePatches)std::memcpy(list+p.at,&p.other,4);
+    std::fprintf(stderr,"[vp2s:language] field file list: laid again for the text disc\n");
 }
 
 std::optional<uint64_t> languagePartChain(uint64_t chain,uint32_t part){

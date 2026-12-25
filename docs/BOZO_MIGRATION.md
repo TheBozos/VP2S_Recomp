@@ -3110,6 +3110,10 @@ Spanish; SLPM_664.19 Japanese (the "Japan, Korea" disc: Japanese dub only, no Ko
   at 0x112150); then a part start (USA 0x1e8800 -> French 0x1e9000) left the scene black. `patchTextSizes` maps every
   record and part of a served file through the chain anchors (ends after the previous chain, starts before the next)
   whenever the overlay is resident (recognised by its whole USA bytes: 450 values for French).
+  Since issue #30 a part's start is the sector with its own head ({0, entries, first offset, 0}, the same 16 bytes on every
+  disc) and its end follows its last chain (`placeParts`): the anchors put file 213's last part (map 93, the orb of Dipan
+  Castle) one sector early in Portuguese and gave 245 parts wrong byte counts. Portuguese parts: 873 of 873 now hold the
+  USA bytes. A list a state brings already laid is laid again from the overlay's image.
 - **Verified:** the route from boot with the French disc: chapter title name, every subtitle of the prologue with accents,
   the camp menu (Objets, Équipement, ...), field prompts (Vers la sortie, Auberge), to frame 45000. With the mixed
   files: the screen-size screen (Choisir format écran), the camp menu help line, the whole Options page (Ajuster les

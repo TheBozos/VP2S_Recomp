@@ -383,7 +383,7 @@ int main(){try{
     input.hasParent=flushed.hasParent=true;input.normalizeParent=flushed.normalizeParent=true;
     input.parent={_mm_setr_ps(2,word(0x80000001),0,0),_mm_setr_ps(0,2,0,0),_mm_setr_ps(0,0,2,0)};flushed.parent=input.parent;flushed.parent[0]=_mm_setr_ps(2,word(0x80000000),0,0);
     check(same(vp2s::objectWorld(input),vp2s::objectWorld(flushed)));
-    input=flushed;input.quaternion=_mm_setr_ps(word(0x7f800000),0,0,1);bool rejected=false;
+    input=flushed;input.scale=_mm_setr_ps(word(0x7f800000),1,1,1);bool rejected=false;
     try{vp2s::objectWorld(input);}catch(const std::runtime_error &){rejected=true;}check(rejected);
     // PS2 rules: an exponent-255 position is a VU number (a strand tip run away, battle 0x4f). It is computed, not
     // refused, and saturates: no infinity or NaN reaches the world rows.
@@ -394,6 +394,19 @@ int main(){try{
      bool computed=true;vp2s::ObjectWorldResult r{};try{r=vp2s::objectWorld(tip);}catch(const std::runtime_error &){computed=false;}
      check(computed);uint32_t w[12];std::memcpy(w,r.world.data(),48);
      // Identity rotation, parent and attachment: the translation lanes carry the PS2 words through unchanged.
-     check(w[3]==0x7f80af3eu && w[11]==0xff823003u && std::bit_cast<float>(w[7])==2.f && std::bit_cast<float>(w[0])==1.f);}
+     check(w[3]==0x7f80af3eu && w[11]==0xff823003u && std::bit_cast<float>(w[7])==2.f && std::bit_cast<float>(w[0])==1.f);
+     // A joint run away (French scene 495): 1e27 squared passes the host's floats and saturates; a quaternion that is an
+     // exponent-255 word itself is computed too.
+     const auto run=[&](__m128 q,__m128 at){tip.quaternion=q;tip.position=at;computed=true;
+         try{r=vp2s::objectWorld(tip);}catch(const std::runtime_error &){computed=false;}std::memcpy(w,r.world.data(),48);return computed;};
+     check(run(_mm_setr_ps(word(0x6c40dbb3),word(0xebd7e84d),word(0xec9667eb),word(0x6cefde6b)),_mm_setr_ps(1,2,3,0)));
+     check(w[0]==0xffffffffu && std::bit_cast<float>(w[3])==1.f && std::bit_cast<float>(w[11])==3.f);
+     check(run(_mm_setr_ps(word(0x7fffffff),0,0,1),_mm_setr_ps(1,2,3,0)));
+     check(std::bit_cast<float>(w[0])==1.f && w[5]==0xffffffffu && w[10]==0xffffffffu && std::bit_cast<float>(w[7])==2.f);
+     // Ordinary numbers through the PS2 path (a run-away parent's lane kept apart) equal the host's rotation.
+     tip.parent={_mm_setr_ps(1,0,0,0),_mm_setr_ps(0,1,0,0),_mm_setr_ps(0,0,1,0)};
+     const auto turn=_mm_setr_ps(.5f,-.5f,.5f,.5f);check(run(turn,_mm_setr_ps(1,2,3,0)));uint32_t host[12];std::memcpy(host,w,48);
+     check(run(turn,_mm_setr_ps(word(0x7f80af3e),2,3,0)));bool alike=w[3]==0x7f80af3eu;
+     for(unsigned i=0;i<12;++i)if(i!=3)alike=alike && std::bit_cast<float>(w[i])==std::bit_cast<float>(host[i]);check(alike);}
     std::printf("%u generated game-record CPU/RAM and scalar math comparisons; aliases, FP modes, tiny terms and resumed callbacks passed\n",cases);return 0;
 }catch(const std::exception &e){std::fprintf(stderr,"%s\n",e.what());return 1;}}

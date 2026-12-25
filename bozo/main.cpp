@@ -1,6 +1,7 @@
 // Initial BozoEngine bring-up. Unsupported boundaries fail explicitly.
 #include "bozo/render/texture_dump.h"
 #include "bozo/render/texture_replace.h"
+#include "decomp/guest_bytes.h"
 #include "native_cast.h"
 #include "native_env.h"
 #include "bozo/ee/dispatcher.h"
@@ -1754,7 +1755,8 @@ bool dispatchNativeFast(uint8_t *ram,R5900Context *ctx,Runtime *rt,uint32_t pc){
     }
     return dispatchNativeInstruction(ram,ctx,rt,pc);   // a decline here ends the run there
 }
-// Diagnostic only (VP2S_VU_PLAIN=<file>): the native sites listed there (hex, one a line) are declined, so the
+// Diagnostic only (VP2S_VU_PLAIN=<file>): the native sites listed there (hex, one a line, the instruction's
+// word after it when another overlay has a site there) are declined, so the
 // caller runs the original VU0 instruction itself; end memory against a run without it tells where a handler's
 // result is not the instruction's. With VP2S_VU_SHADOW=1 the handler runs too, and what it stores (or moves to a CPU
 // register) is compared with the instruction's: each site that differs is named (or the handler stores later). A handler
@@ -1762,8 +1764,10 @@ bool dispatchNativeFast(uint8_t *ram,R5900Context *ctx,Runtime *rt,uint32_t pc){
 // line: address, word, how often it differed, how often it was compared.
 bool plainVectorInstruction(uint8_t *ram,R5900Context *ctx,Runtime *rt,uint32_t pc){
     struct Differs {uint64_t times=0,of=0;uint32_t handler[4]={},plain[4]={},ra=0;};
-    struct Listed {std::vector<bool> on=std::vector<bool>(kFastPagesEnd>>2);std::set<uint32_t> met;std::map<std::pair<uint32_t,uint32_t>,Differs> stores;
-        Listed(){if(FILE *f=std::fopen(VP2S_ENV("VP2S_VU_PLAIN"),"r")){unsigned x;while(std::fscanf(f,"%x",&x)==1)if(x<kFastPagesEnd)on[x>>2]=true;std::fclose(f);}}
+    struct Listed {std::vector<bool> on=std::vector<bool>(kFastPagesEnd>>2);std::set<std::pair<uint32_t,uint32_t>> words;std::set<uint32_t> met;std::map<std::pair<uint32_t,uint32_t>,Differs> stores;
+        Listed(){if(FILE *f=std::fopen(VP2S_ENV("VP2S_VU_PLAIN"),"r")){char line[64];
+            while(std::fgets(line,sizeof line,f)){unsigned x=0,w=0;const int n=std::sscanf(line,"%x %x",&x,&w);if(n<1 || x>=kFastPagesEnd)continue;on[x>>2]=true;if(n==2)words.insert({x,w});}
+            std::fclose(f);}}
         ~Listed(){size_t bad=0;const char *const path=VP2S_ENV("VP2S_VU_SHADOW");FILE *const out=path && std::strlen(path)>1?std::fopen(path,"w"):nullptr;
             for(const auto &[at,d]:stores){if(out)std::fprintf(out,"%x %08x %llu %llu\n",at.first,at.second,(unsigned long long)d.times,(unsigned long long)d.of);
                 if(!d.times)continue;
@@ -1772,31 +1776,42 @@ bool plainVectorInstruction(uint8_t *ram,R5900Context *ctx,Runtime *rt,uint32_t 
             if(out)std::fclose(out);
             std::fprintf(stderr,"[vp2s:vu-plain] %zu sites met, %zu results compared, %zu sites differ\n",met.size(),stores.size(),bad);}};
     static Listed listed;
-    if(pc<kFastPagesEnd && listed.on[pc>>2]){
+    uint32_t w=0;if(pc<kFastPagesEnd)std::memcpy(&w,ram+pc,4);
+    if(pc<kFastPagesEnd && listed.on[pc>>2] && (listed.words.empty() || listed.words.contains({pc,w}))){
         listed.met.insert(pc);
+        constexpr uint32_t one[4]={0,0,0,0x3f800000};std::memcpy(ctx->vu0_vf[0].u,one,16);   // vf0, the hardware's constant: no handler sets it
         static const bool shadow=VP2S_ENV("VP2S_VU_SHADOW")!=nullptr;
         if(!shadow)return false;
-        uint32_t w;std::memcpy(&w,ram+pc,4);
         const bool store=w>>26==0x3e,move=w>>21==0x241;
         const auto differs=[&](const uint32_t *handler,const uint32_t *plain,bool same){
             auto &d=listed.stores[{pc,w}];++d.of;
             if(!same && !d.times++){std::memcpy(d.handler,handler,16);std::memcpy(d.plain,plain,16);d.ra=ctx->r[31].uw[0];}};
         uint32_t handler[4]={};
-        if(!store && !move){        // no CPU register of the game's is this instruction's to change
-            decltype(ctx->r) r;uint32_t fu[32];std::memcpy(&r,&ctx->r,sizeof r);std::memcpy(fu,ctx->fu,sizeof fu);
-            dispatchNativeFast(ram,ctx,rt,pc);
-            if(w>>21==0x242)ctx->r[(w>>16)&31]=reinterpret_cast<const decltype(ctx->r) &>(r)[(w>>16)&31];   // cfc2: its own register
-            const bool same=!std::memcmp(&r,&ctx->r,sizeof r) && !std::memcmp(fu,ctx->fu,sizeof fu);
-            std::memcpy(&ctx->r,&r,sizeof r);std::memcpy(ctx->fu,fu,sizeof fu);
-            if(!same)differs(handler,handler,false);
+        // The instructions go on from their own registers: some handlers leave results in VU0's before the end of a block.
+        static_assert(std::is_trivially_copyable_v<R5900Context>);
+        const R5900Context own=*ctx;
+        const unsigned n=store?(w>>16)&31:(w>>11)&31,to=(w>>16)&31;
+        // What a handler stored or moved stays the game's, so that a value the instructions get wrong spoils nothing after it.
+        const bool took=dispatchNativeFast(ram,ctx,rt,pc);
+        const unsigned op=w>>26,bytes=op==0x28?1:op==0x29?2:op==0x2b || op==0x39?4:op==0x3f?8:op==0x1f?16:0;
+        if(bytes){                  // an ordinary store among them: what the handler left there against its register
+            const uint32_t to4=own.r[(w>>21)&31].uw[0]+uint32_t(int32_t(int16_t(w&0xffff)));
+            if(const auto *from=vp2s::guestBytes(rt,to4,bytes))std::memcpy(handler,from,bytes);
+            *ctx=own;uint32_t plain[4]={};std::memcpy(plain,op==0x39?static_cast<const void*>(&own.fu[to]):&own.r[to],bytes);
+            if(took)differs(handler,plain,!std::memcmp(handler,plain,16));
+            return took;}
+        if(!store && !move){        // no CPU register of the game's is this instruction's to change (cfc2: its own)
+            if(w>>21==0x242)ctx->r[to]=own.r[to];
+            const bool same=!std::memcmp(&own.r,&ctx->r,sizeof own.r) && !std::memcmp(own.fu,ctx->fu,sizeof own.fu);
+            *ctx=own;if(!same)differs(handler,handler,false);
             return false;}
-        const unsigned n=store?(w>>16)&31:(w>>11)&31;const auto g=ctx->r[(w>>16)&31];
-        const uint32_t at=(ctx->r[(w>>21)&31].uw[0]+uint32_t(int32_t(int16_t(w&0xffff))))&~15u;
-        dispatchNativeFast(ram,ctx,rt,pc);
-        if(store){if(const auto *from=rt->memory.hostPointer(at,16))std::memcpy(handler,from,16);}
-        else {std::memcpy(handler,&ctx->r[(w>>16)&31],16);ctx->r[(w>>16)&31]=g;}
-        differs(handler,ctx->vu0_vf[n].u,!n || !std::memcmp(handler,ctx->vu0_vf[n].u,16));
-        return false;}
+        const uint32_t at=(own.r[(w>>21)&31].uw[0]+uint32_t(int32_t(int16_t(w&0xffff))))&~15u;
+        if(store){if(const auto *from=vp2s::guestBytes(rt,at,16))std::memcpy(handler,from,16);}
+        else std::memcpy(handler,&ctx->r[to],16);
+        *ctx=own;
+        if(took){differs(handler,ctx->vu0_vf[n].u,(!store && !n) || !std::memcmp(handler,ctx->vu0_vf[n].u,16));
+            if(move)std::memcpy(&ctx->r[to],handler,16);}
+        return took;}
     return dispatchNativeFast(ram,ctx,rt,pc);
 }
 // Verify mode: each site whose claimant changed, once (stderr), for the shared-site list.

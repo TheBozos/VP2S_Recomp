@@ -5,6 +5,11 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- **HD textures from the launcher**: a new HD textures tab takes a texture pack made for PCSX2 and the USA disc (your own
+  download, as a .zip), converts it on your PC (a few minutes, about 4 GB) and turns it on. It can be turned off there or
+  in the game (F2 > Video), stopped and resumed, or removed. No pack comes with this port.
+
 ### Fixed
 - **Brazilian Portuguese text: the game stopped when the red orb in Dipan Castle was hit** (#30). Where a text is shorter or
   longer than the English one, the port worked out the place and size of some of the room's other blocks wrongly. All of

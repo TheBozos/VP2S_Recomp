@@ -335,6 +335,7 @@ enum class Tab
     Play,
     Settings,
     Languages,
+    Textures,
     Maintenance
 };
 
@@ -848,7 +849,7 @@ struct App
 
     void startUpdate(const std::string &tag, const std::string &version)
     {
-        if (updating() || building || gameRunning || checking || tag.empty() || version.empty())
+        if (updating() || building || converting || gameRunning || checking || tag.empty() || version.empty())
             return;
         std::error_code ec;
         fs::create_directories(plat::path(updateDir()), ec);
@@ -1072,7 +1073,7 @@ struct App
 
     void startBuild()
     {
-        if (building || cfg.disc.empty())
+        if (building || converting || cfg.disc.empty()) // converting: the game program is in use
             return;
         std::vector<std::string> args = pythonArgs();
         args.insert(args.end(), {"--disc", cfg.disc, "--out", p.buildOut, "--game", p.game});
@@ -1197,6 +1198,157 @@ struct App
         return out;
     }
 
+    // -- HD textures: a PCSX2 texture pack the player downloaded, converted by the game's own program
+    // (--convert-textures, bozo/native_texture_pack.cpp) into the user folder's texture_pack, which the game uses.
+
+    plat::Process converter;
+    bool converting = false, texturesRead = false, texturesComplete = false;
+    int textureFiles = 0;          // the converted files there
+    std::string texturePackName;   // the zip they came from
+    std::string textureZip, textureError, textureDetail, textureNotice;
+    unsigned long long textureDone = 0, textureTotal = 0, textureRefused = 0;
+    bool textureResult = false;
+    double textureStart = 0;
+
+    std::string textureFolder() const { return plat::str(plat::path(p.user) / L"texture_pack"); }
+
+    void readTextures()
+    {
+        texturesRead = true;
+        texturesComplete = false;
+        textureFiles = 0;
+        texturePackName.clear();
+        std::ifstream in(plat::path(textureFolder()) / "vp2s_texture_pack.txt");
+        std::string line;
+        std::set<std::string> files;
+        if (std::getline(in, line) && line.rfind("pack ", 0) == 0)
+            texturePackName = line.substr(5, line.rfind(' ') > 5 ? line.rfind(' ') - 5 : std::string::npos); // its size follows
+        while (std::getline(in, line))
+            if (line == "complete")
+                texturesComplete = true;
+            else if (!line.empty())
+                files.insert(line); // one being written at a stop is named again by the next run
+        textureFiles = static_cast<int>(files.size());
+    }
+
+    // texture_pack in video.ini: "" (the user folder's pack) or "off", the rest as the game last wrote it.
+    void setTexturePack(const std::string &value)
+    {
+        video.load(p.videoIni);
+        video.texturePack = value;
+        VideoConfig out = video;
+        if (out.width == 0) // the runner's own default size, written out
+        {
+            out.width = 1280;
+            out.height = 960;
+        }
+        out.save(p.videoIni);
+        video.exists = true;
+    }
+
+    bool texturesReady() const { return built() && !codeChanged() && !building && !updating() && !gameRunning && !converting; }
+
+    void startTextures(const std::string &zip)
+    {
+        if (!texturesReady())
+            return;
+        textureError.clear();
+        textureDetail.clear();
+        textureNotice.clear();
+        textureDone = textureTotal = textureRefused = 0;
+        textureResult = false;
+        textureZip = zip;
+        std::string error;
+        if (!converter.start(p.gameExe, {"--convert-textures", zip, "--textures-out", textureFolder()}, p.game, true, error))
+        {
+            textureError = L("The conversion could not start.", "La conversion n'a pas pu démarrer.");
+            textureDetail = error;
+            return;
+        }
+        textureStart = plat::now();
+        converting = true;
+    }
+
+    void stopTextures()
+    {
+        if (!converting)
+            return;
+        converter.kill();
+        converting = false;
+        readTextures();
+        textureNotice = L("Stopped. Give the same pack again to go on from there.", "Arrêté. Redonnez le même pack pour continuer à partir de là.");
+    }
+
+    void removeTextures()
+    {
+        if (!texturesReady())
+            return;
+        std::string error;
+        plat::Process remover;
+        textureError.clear();
+        textureNotice.clear();
+        if (remover.start(p.gameExe, {"--remove-textures", textureFolder()}, p.game, true, error))
+        {
+            const double t0 = plat::now(); // a few thousand files: a second or two
+            while (remover.running() && plat::now() - t0 < 60)
+                std::this_thread::sleep_for(std::chrono::milliseconds(20));
+            textureNotice = L("Removed: the game uses its own textures.", "Supprimées : le jeu utilise ses propres textures.");
+        }
+        else
+            textureError = error;
+        readTextures();
+    }
+
+    void pollTextures()
+    {
+        if (!converting)
+            return;
+        const bool ended = !converter.running();
+        if (ended)
+            converter.drain(2000);
+        for (const std::string &line : converter.takeLines())
+        {
+            unsigned long long a = 0, b = 0;
+            if (std::sscanf(line.c_str(), "PROGRESS %llu %llu", &a, &b) == 2)
+            {
+                textureDone = a;
+                textureTotal = b;
+            }
+            else if (std::sscanf(line.c_str(), "RESULT %llu %llu", &a, &b) == 2)
+            {
+                textureResult = true;
+                textureRefused = b;
+            }
+            else if (line.rfind("ERROR ", 0) == 0)
+            {
+                const size_t space = line.find(' ', 6);
+                const std::string code = line.substr(6, space == std::string::npos ? std::string::npos : space - 6);
+                textureDetail = space == std::string::npos ? "" : line.substr(space + 1);
+                textureError = code == "zip"     ? L("This file cannot be read as a zip. Download it again.", "Ce fichier ne peut pas être lu comme un zip. Téléchargez-le à nouveau.")
+                               : code == "pack"  ? L("This zip is not a PCSX2 texture pack.", "Ce zip n'est pas un pack de textures PCSX2.")
+                               : code == "match" ? L("This pack is not for the USA version of the game.", "Ce pack n'est pas pour la version américaine du jeu.")
+                               : code == "game"  ? L("The game's files are incomplete: prepare the game again.", "Les fichiers du jeu sont incomplets : préparez à nouveau le jeu.")
+                                                 : L("The textures could not be written. Is the drive full?", "Les textures n'ont pas pu être écrites. Le disque est-il plein ?");
+            }
+        }
+        if (!ended)
+            return;
+        converting = false;
+        readTextures();
+        if (converter.exitCode() == 0 && textureResult)
+        {
+            textureNotice = L("Done. The game uses them the next time it starts.", "Terminé. Le jeu les utilisera au prochain démarrage.");
+            video.load(p.videoIni);
+            if (!video.texturePack.empty()) // off, or another folder: the pack just made is the one wanted
+                setTexturePack("");
+        }
+        else if (textureError.empty())
+        {
+            textureError = L("The conversion stopped.", "La conversion s'est arrêtée.");
+            textureDetail = "exit code " + std::to_string(converter.exitCode());
+        }
+    }
+
     // -- the game
 
     // The Play button. After an update the game folder still holds the old version's game: it is built again first
@@ -1289,12 +1441,13 @@ static void drawHeader(App &app, float W)
         }
         return;
     }
-    const char *names[4] = {L("Play", "Jouer"), L("Settings", "Réglages"), L("Languages", "Langues"), L("Maintenance", "Maintenance")};
+    const char *names[5] = {L("Play", "Jouer"), L("Settings", "Réglages"), L("Languages", "Langues"), L("HD textures", "Textures HD"),
+                            L("Maintenance", "Maintenance")};
     float total = 0;
     for (const char *n : names)
         total += ui::measure(n, 17).x + S(30) + S(8);
     ImGui::SetCursorScreenPos(ImVec2(W - gutter - total, S(30)));
-    for (int i = 0; i < 4; ++i)
+    for (int i = 0; i < 5; ++i)
     {
         if (i)
             ImGui::SameLine(0, S(8));
@@ -1772,6 +1925,78 @@ static void drawSettings(App &app, float inner)
     (void)inner;
 }
 
+static void drawTextures(App &app, float inner)
+{
+    if (!app.texturesRead)
+        app.readTextures();
+    heading(L("HD textures", "Textures HD"));
+    gap(2);
+    ui::textWrapped(L("Sharper textures from a texture pack made for PCSX2 and the USA version of the game. Download the pack yourself, "
+                      "then give its .zip here: the launcher converts it on this PC. No pack comes with this port.",
+                      "Des textures plus nettes grâce à un pack de textures fait pour PCSX2 et la version américaine du jeu. Téléchargez "
+                      "le pack vous-même, puis donnez son .zip ici : le lanceur le convertit sur ce PC. Aucun pack n'est fourni avec ce portage."),
+                    18, ui::color::inkDim);
+    gap(8);
+    if (app.converting)
+    {
+        char text[160];
+        const int percent = app.textureTotal ? static_cast<int>(app.textureDone * 100 / app.textureTotal) : 0;
+        std::snprintf(text, sizeof(text), L("Converting the textures\xE2\x80\xA6 %d %%", "Conversion des textures\xE2\x80\xA6 %d %%"), percent);
+        ui::text(text, 19, ui::color::ink);
+        gap(2);
+        ui::progressBar(app.textureTotal ? static_cast<float>(static_cast<double>(app.textureDone) / static_cast<double>(app.textureTotal)) : 0.0f,
+                        ImVec2(inner, S(18)), app.time);
+        gap(6);
+        if (ui::button(L("Stop##textures", "Arrêter##textures"), ImVec2(0, S(48)), ui::Kind::Danger))
+            app.stopTextures();
+        return;
+    }
+    const bool ready = app.texturesReady();
+    if (ui::button(app.textureFiles ? L("Choose another pack\xE2\x80\xA6##textures", "Choisir un autre pack\xE2\x80\xA6##textures")
+                                    : L("Choose the pack (.zip)\xE2\x80\xA6##textures", "Choisir le pack (.zip)\xE2\x80\xA6##textures"),
+                   ImVec2(0, S(48)), app.textureFiles && app.texturesComplete ? ui::Kind::Normal : ui::Kind::Primary, ready))
+    {
+        const std::string file = plat::pickZip(win::nativeHandle(), L("Select the texture pack", "Choisir le pack de textures"),
+                                               L("Texture packs", "Packs de textures"), L("All files", "Tous les fichiers"));
+        if (!file.empty())
+            app.startTextures(file);
+    }
+    if (app.textureFiles)
+    {
+        ImGui::SameLine(0, S(12));
+        if (ui::button(L("Remove##textures", "Supprimer##textures"), ImVec2(0, S(48)), ui::Kind::Normal, ready))
+            app.removeTextures();
+    }
+    gap(4);
+    if (!app.built())
+        ui::text(L("Prepare the game first (Play).", "Préparez d'abord le jeu (Jouer)."), 16, ui::color::inkFaint);
+    else if (app.codeChanged())
+        ui::text(L("Rebuild the game first (Play).", "Reconstruisez d'abord le jeu (Jouer)."), 16, ui::color::inkFaint);
+    else if (!app.textureFiles)
+        ui::text(L("It takes a few minutes and about 4 GB of free space.", "Cela prend quelques minutes et environ 4 Go d'espace libre."), 16, ui::color::inkFaint);
+    if (app.textureFiles)
+    {
+        const std::string what = std::to_string(app.textureFiles) + L(" HD textures from ", " textures HD de ") + app.texturePackName +
+                                 (app.texturesComplete ? "" : L(" (not finished: give the same pack again to go on)", " (pas terminé : redonnez le même pack pour continuer)"));
+        ui::textWrapped(what.c_str(), 17, app.texturesComplete ? ui::color::ink : ui::color::wip);
+        gap(4);
+        const bool on = app.video.texturePack != "off" && app.video.texturePack != "0";
+        ui::text(L("In the game", "Dans le jeu"), 17, ui::color::inkFaint);
+        const bool pressOn = ui::pill(L("HD textures##tex-on", "Textures HD##tex-on"), on, 18);
+        ImGui::SameLine(0, S(8));
+        const bool pressOff = ui::pill(L("The game's own##tex-off", "Celles du jeu##tex-off"), !on, 18);
+        if ((pressOn && !on) || (pressOff && on))
+            app.setTexturePack(on ? "off" : "");
+        gap(2);
+        ui::text(L("Also in the game: F2 > Video.", "Aussi dans le jeu : F2 > Video."), 15, ui::color::inkFaint);
+    }
+    gap(4);
+    if (!app.textureError.empty())
+        noteBox(app.textureError.c_str(), app.textureDetail, ui::color::early, inner);
+    else if (!app.textureNotice.empty())
+        ui::text(app.textureNotice.c_str(), 18, ui::color::good);
+}
+
 static void drawLanguages(App &app, float inner)
 {
     if (!app.languagesRead)
@@ -2005,6 +2230,8 @@ static void drawFrame(App &app)
             drawSettings(app, inner);
         else if (app.tab == Tab::Languages)
             drawLanguages(app, inner);
+        else if (app.tab == Tab::Textures)
+            drawTextures(app, inner);
         else if (app.tab == Tab::Maintenance)
             drawMaintenance(app, inner);
         else if (app.phase == Phase::Building)
@@ -2139,6 +2366,7 @@ struct Selftest
 {
     std::string iso, shots, wrong;
     std::vector<std::string> languageDiscFiles; // --language-disc
+    std::string texturePack;                    // --texture-pack
     bool errorDemo = false, cancel = false, screensOnly = false, rebuildTest = false;
     bool failed = false;
     double playSeconds = 40, crashSeconds = 0;
@@ -2194,6 +2422,7 @@ struct Selftest
         steps.push_back({"settings", [](App &app, double) { app.tab = Tab::Settings; return true; }});
         steps.push_back(shot("s2-settings"));
         addLanguageShots("s2b-languages", "s2c-languages-discs", "s2d-languages-fr");
+        addTextureSteps();
         steps.push_back({"settings again", [](App &app, double) { app.tab = Tab::Settings; return true; }});
         steps.push_back({"maintenance", [](App &app, double) { app.tab = Tab::Maintenance; return true; }});
         steps.push_back(shot("s3-maintenance"));
@@ -2255,6 +2484,83 @@ struct Selftest
         steps.push_back(shot(filled));
         steps.push_back({"french languages", [](App &, double) { g_fr = true; return true; }});
         steps.push_back(shot(french));
+        steps.push_back({"english", [](App &app, double) { g_fr = false; app.tab = Tab::Play; return true; }});
+    }
+
+    // The HD textures tab: empty, a file that is no pack, then --texture-pack's zip stopped, resumed, turned off and on,
+    // removed and converted again (left on for the Play step).
+    void addTextureSteps()
+    {
+        steps.push_back({"textures", [](App &app, double) { app.tab = Tab::Textures; app.readTextures(); return true; }});
+        steps.push_back(shot("t1-textures"));
+        if (texturePack.empty())
+            return;
+        auto expect = [this](App &app, bool ok, const std::string &what)
+        {
+            say(ok ? "textures: %s ok" : "FAIL textures: %s", what);
+            if (!ok)
+            {
+                failed = true;
+                app.quit = true;
+            }
+        };
+        auto ini = [](App &app) { VideoConfig v; v.load(app.p.videoIni); return v.texturePack; };
+        auto convert = [this, expect](const char *name, bool stopHalf)
+        {
+            steps.push_back({name, [this, expect, stopHalf](App &app, double t)
+                             {
+                                 if (t == 0.0)
+                                 {
+                                     app.startTextures(texturePack);
+                                     expect(app, app.converting, "start " + app.textureError);
+                                     return !app.converting;
+                                 }
+                                 if (stopHalf && app.textureTotal && app.textureDone * 3 > app.textureTotal)
+                                 {
+                                     app.pendingShot = plat::str(plat::path(shots) / L"t3-converting.png");
+                                     return true;
+                                 }
+                                 if (app.converting && t < 3600)
+                                     return false;
+                                 expect(app, app.textureResult && app.texturesComplete && app.textureFiles > 0 && app.textureError.empty(),
+                                        std::to_string(app.textureFiles) + " files, " + std::to_string(app.textureRefused) + " refused, in " +
+                                            std::to_string(static_cast<int>(t)) + " s " + app.textureError + " " + app.textureDetail);
+                                 return true;
+                             }});
+        };
+        steps.push_back({"not a pack", [expect](App &app, double t)
+                         {
+                             if (t == 0.0)
+                                 app.startTextures(app.p.videoIni);
+                             if (app.converting && t < 60)
+                                 return false;
+                             expect(app, !app.textureError.empty() && !app.textureFiles, "a file that is no zip: " + app.textureError);
+                             return true;
+                         }});
+        steps.push_back(shot("t2-not-a-pack"));
+        convert("convert, stopped", true);
+        steps.push_back({"stop", [expect](App &app, double t)
+                         {
+                             if (t < 0.5)
+                                 return false;
+                             app.stopTextures();
+                             expect(app, app.textureFiles > 0 && !app.texturesComplete, "stopped at " + std::to_string(app.textureFiles) + " files");
+                             return true;
+                         }});
+        steps.push_back(shot("t4-stopped"));
+        convert("convert, resumed", false);
+        steps.push_back(shot("t5-done"));
+        steps.push_back({"off, on, removed", [expect, ini](App &app, double)
+                         {
+                             app.setTexturePack("off");
+                             expect(app, ini(app) == "off", "off in video.ini");
+                             app.removeTextures();
+                             expect(app, !app.textureFiles && !exists(app.textureFolder()), "removed");
+                             return true;
+                         }});
+        convert("convert again", false);
+        steps.push_back({"on again", [expect, ini](App &app, double) { expect(app, ini(app).empty(), "a new pack is on"); g_fr = true; return true; }});
+        steps.push_back(shot("t6-textures-fr"));
         steps.push_back({"english", [](App &app, double) { g_fr = false; app.tab = Tab::Play; return true; }});
     }
 
@@ -2461,6 +2767,7 @@ struct Selftest
                          }});
         steps.push_back(shot("11-settings-saved"));
         addLanguageShots("11b-languages", "11c-languages-discs", "11d-languages-fr");
+        addTextureSteps();
         steps.push_back({"maintenance", [](App &app, double) { app.tab = Tab::Maintenance; return true; }});
         steps.push_back(shot("12-maintenance"));
         steps.push_back({"french", [](App &app, double) { g_fr = true; app.tab = Tab::Play; return true; }});
@@ -2655,6 +2962,7 @@ int main(int argc, char **argv)
 {
     std::string release, selftestIso, shots, wrong;
     std::vector<std::string> languageDiscFiles;
+    std::string texturePack;
     bool errorDemo = false, cancel = false, screensOnly = false, rebuildTest = false;
     double playSeconds = 40, crashSeconds = 0;
     float uiScale = 0;
@@ -2690,6 +2998,8 @@ int main(int argc, char **argv)
         }
         else if (a == "--language-disc") // a test: an other release's disc image added on the Languages tab
             languageDiscFiles.push_back(next());
+        else if (a == "--texture-pack") // a test: a PCSX2 texture pack converted on the HD textures tab
+            texturePack = next();
         else if (a == "--screens")
             screensOnly = true;
         else if (a == "--rebuild-test") // a built game whose built_from.ini is an older release's: Play rebuilds, then plays
@@ -2750,6 +3060,7 @@ int main(int argc, char **argv)
         test.crashSeconds = crashSeconds;
         test.screensOnly = screensOnly;
         test.languageDiscFiles = languageDiscFiles;
+        test.texturePack = texturePack;
         test.rebuildTest = rebuildTest;
 #ifdef _WIN32
         test.log = _wfopen((plat::path(test.shots) / L"selftest.log").c_str(), L"w");
@@ -2785,6 +3096,7 @@ int main(int argc, char **argv)
                 app.startUpdate(tag, version);
             }
         }
+        app.pollTextures();
         app.pollGame();
         if (!selftestIso.empty())
             test.tick(app);
@@ -2800,6 +3112,7 @@ int main(int argc, char **argv)
         app.pendingShot.clear();
     }
     app.cancelBuild();
+    app.stopTextures();
     win::close();
     if (test.log)
         std::fclose(test.log);

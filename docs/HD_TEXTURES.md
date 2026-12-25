@@ -5,7 +5,22 @@ The window can draw the game's textures from a folder of larger copies: the engi
 USA disc (SLUS-21452), for example the fan "Valkyrie Profile 2 4K Remastered" pack. The pack is your own download;
 nothing of it belongs in this repository.
 
-## Making the folder
+## In the launcher
+
+VP2S Launcher's HD textures tab does it for a player: it runs the game's own program on the .zip,
+
+```
+vp2s-bozo --convert-textures <pack>.zip --textures-out <user folder>/texture_pack [--texture-jobs N]
+vp2s-bozo --remove-textures <user folder>/texture_pack
+```
+
+(`bozo/native_texture_pack.cpp`: nothing to install; the same files as the tool below, about a minute on 4 threads for the
+4K Remastered v2 pack: 3,794 written, 22 refused, 3.4 GB). The engine uses the user folder's `texture_pack` by itself when
+`texture_pack` is not set in `video.ini`. `vp2s_texture_pack.txt` in it names the pack and the files written: a stopped
+conversion goes on from there, another pack replaces them, and Remove takes only those (a player's own files stay).
+DDS images in DXT5 or DXT1 are read. Test: `"VP2S Launcher.exe" --offscreen --selftest x --screens --texture-pack <zip>`.
+
+## Making the folder with the Python tool
 
 ```
 pip install xxhash

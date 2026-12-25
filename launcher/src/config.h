@@ -30,6 +30,7 @@ struct VideoConfig
     std::string renderScale = "1";
     int gsScale = 1;
     std::string frameRate = "game";
+    std::string texturePack; // "" the user folder's texture_pack when there is one, "off", or another folder
     bool exists = false;
 
     bool load(const std::string &file);

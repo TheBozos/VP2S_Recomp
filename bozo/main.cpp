@@ -67,6 +67,7 @@ namespace vp2s { const char *buildId(); }   // the build's identity, generated (
 #include "native_random.h"
 #include "native_math.h"
 #include "native_textures.h"
+#include "native_texture_pack.h"
 #include "native_scene.h"
 #include "native_assets.h"
 #include "native_debug_font.h"
@@ -2052,6 +2053,8 @@ int main(int argc,char **argv) {
 #ifdef _WIN32
     SetUnhandledExceptionFilter(reportCrash);
 #endif
+    // The launcher's texture pack work (--convert-textures, --remove-textures): done without the game.
+    if(const auto done=vp2s::texturePackCommand(argc,argv,VP2S_IMAGES))return *done;
     // Voices resampled with the SPU2's own 4-point Gaussian table, as the console and PCSX2 do (issue #11: "pitch
     // distortions to certain instruments ... comparing it to PCSX2"). The engine's default, Catmull-Rom, keeps the highs
     // of voices played above their rate: in the opening's music +3..+10 dB over 6 kHz, heard as detuned, harsh notes.

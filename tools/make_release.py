@@ -1392,6 +1392,10 @@ Other languages
   The launcher's Languages tab takes the European (French, German, Italian, Spanish) and Japanese discs for their
   text and voices. The USA disc is always the one the game runs from.
 
+HD textures
+  The launcher's HD textures tab takes a texture pack made for PCSX2 and the USA disc (your own download, a .zip) and
+  converts it on your PC: a few minutes, about 4 GB. No pack comes with this port.
+
 Your saves and settings
   ~/.local/share/vp2s-bozoengine (the launcher's Maintenance tab opens it). They stay when you update.
 
@@ -1440,6 +1444,8 @@ What this is
   The European and Japanese discs cannot be the game disc. Their voices and text can be added: in the launcher's
   Languages tab, pick a language and give that disc's image (.iso). Or put their images in game\\ or in the discs\\
   folder of your saves folder; F2 > Languages in the game switches them too.
+  HD textures: the launcher's HD textures tab takes a texture pack made for PCSX2 and the USA disc (your own download,
+  a .zip) and converts it on your PC: a few minutes, about 4 GB. No pack comes with this port.
 
 Before you start: check the download
   The release page gives the SHA-256 of {name}.zip. In PowerShell:

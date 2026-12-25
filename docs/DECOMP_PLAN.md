@@ -1003,7 +1003,7 @@ Counts replace the percentage given before (72-73%: the share of plan steps, a g
 |---|---|---|
 | Routines bound as lifted C++ (23235 different ones, 4049 byte-for-byte copies) | 27284 | 27564 |
 | Lifted routines a sweep really calls (battles, maps, events, random play) | 10821 | 23235 |
-| Lifted routines rewritten by tool as plain C++ functions, no names or types yet | 20333 | 23235 |
+| Lifted routines rewritten by tool as plain C++ functions, no names or types yet | 20613 | 23235 |
 | Routines written by hand, with real names (the rest are drafts) | 25 | 27564 |
 | Live heap objects out of the 32 MB, 13 bench scenes | 686 to 1,540 a scene | all but the few a library is given |
 | Classes with a name (`bozo/decomp/classes.txt`) | 180 | 1795 |

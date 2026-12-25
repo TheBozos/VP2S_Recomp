@@ -30,13 +30,13 @@ NAMES = ('zero at v0 v1 a0 a1 a2 a3 t0 t1 t2 t3 t4 t5 t6 t7 s0 s1 s2 s3 s4 s5 s6
 NUMBER = {n: i for i, n in enumerate(NAMES)}
 # How many arguments each of the kernel's calls reads (a0, a1 ...), by number (negative: the same one for handlers).
 KERNEL = {n: k for k, calls in enumerate((
-    (35, 36, 39, 40, 47, 50, 62, 112, 120, 126, 127, 130),
+    (35, 36, 39, 40, 47, 50, 62, 107, 112, 120, 126, 127, 130),
     (4, 20, 21, 22, 23, 26, 27, 28, 29, 32, 33, 37, 38, 43, 44, 45, 46, 51, 52, 53, 54, 55, 56, 57, 58, 59, 64, 65, 66, 67, 68, 69,
      70, 73, 74, 75, 100, 104, 113, 118, 122),
     (13, 14, 15, 17, 19, 34, 41, 42, 48, 49, 61, 71, 72, 91, 115, 116, 119, 121, 123, 124),
-    (2, 6, 90),
+    (2, 6, 90, 131),
     (7, 16, 18),
-    (60, 86))) for n in calls}
+    (60, 86, 128))) for n in calls}
 
 
 def kernel_reads(number):
@@ -300,6 +300,8 @@ WORD = {'add', 'sub', 'mul', 'shl', 'shr', 'sar', 'sx8', 'sx16', 'sx32', 'zx8', 
 # The CPU's own 128-bit instructions, by their names: q<name> a b; those of the low halves only, of the high ones, of all.
 HALVES = {'qpcpyld': 12, 'qpextlw': 12, 'qpextlb': 12, 'qpcpyud': 3, 'qpextuw': 3, 'qpextub': 3, 'qppacb': 15, 'qpcpyh': 15}
 WHOLE = {'qpaddh', 'qpadduw', 'qpsrlh', 'qpsllh', 'qpminh', 'qpmaxh', 'qpnor', 'qpand', 'qpor', 'qpxor', 'qpcgth', 'qpsubb', 'qpsubw'}
+RESULTS = {'ctx->hi': 'hi', 'ctx->lo': 'lo', 'ctx->hi1': 'hi1', 'ctx->lo1': 'lo1', 'ctx->facc': 'acc'}    # (hi1, lo1: the second multiplier's)
+PAIRS = {('ctx->hi', 'ctx->lo'): '', ('ctx->hi1', 'ctx->lo1'): '1'}
 VECTOR = {*HALVES, *WHOLE, 'vlow', 'vsplat', 'vadd', 'vsub', 'vmul', 'vmax', 'vmin', 'vmadd', 'vmsub', 'vopmula', 'vopmsub', 'vitof', 'vwith', 'vone', 'vnone'}
 BOOL = {'eq', 'ne', 'lt', 'le', 'ltu', 'leu', 'feq', 'flt', 'fle', 'not', 'land', 'lor'}
 NARROW = {'i8', 'u8', 'i16', 'u16', 'i32'}
@@ -1200,8 +1202,8 @@ class Clean:
             return e[1]
         if e[0] == 'index' and e[1] == 'fu' and e[2][0] == 'n':
             return f'f{e[2][1]}'
-        if e[0] == 'id' and e[1] in ('ctx->hi', 'ctx->lo', 'ctx->facc'):
-            return {'ctx->hi': 'hi', 'ctx->lo': 'lo', 'ctx->facc': 'acc'}[e[1]]
+        if e[0] == 'id' and e[1] in RESULTS:
+            return RESULTS[e[1]]
         raise Unsupported('sets ' + str(e[1])[:24])
 
     # VU0's registers: vf0 .. vf31, vf32 the accumulator, vq the divider's result.
@@ -1354,9 +1356,8 @@ class Clean:
             if s[2][0] == 'call' and s[2][1] == 'vgive':
                 self.state[to] = self.vector(s[2][2][0][1])
                 return
-            if s[2][0] == 'call' and s[2][1] in ('bozo::mult', 'bozo::multu') and to != 'hi':
-                self.multiply(s[2], lets)
-                self.state[to] = self.state['lo']
+            if s[2][0] == 'call' and s[2][1] in ('bozo::mult', 'bozo::multu') and to[:2] != 'hi':
+                self.state[to] = self.multiply(s[2], lets)
                 return
             if to[0] == 'f' and to[1:].isdigit() and s[2][0] == 'call' and s[2][1] == 'lwu':
                 self.state[to] = self.load('f32', self.address(s[2][2][0], lets))
@@ -1415,11 +1416,10 @@ class Clean:
         elif name in ('bozo::mult', 'bozo::multu'):
             self.multiply(e, lets)
         elif name in ('bozo::div', 'bozo::divu'):
-            if [x[1] for x in args[:2]] != ['ctx->hi', 'ctx->lo']:
-                raise Unsupported('second multiplier')
+            which = PAIRS[args[0][1], args[1][1]]
             a, b = (self.v.low(self.value(x, lets, 32)) for x in args[2:4])
             u = name[-1] if name.endswith('u') else ''
-            self.state['lo'], self.state['hi'] = self.define(('div' + u, a, b)), self.define(('mod' + u, a, b))
+            self.state['lo' + which], self.state['hi' + which] = self.define(('div' + u, a, b)), self.define(('mod' + u, a, b))
         else:
             raise Unsupported(name.split('::')[-1] if not name.startswith('bozo::') else name)
 
@@ -1534,7 +1534,7 @@ class Clean:
                 self.state[REGISTERS[i]] = None
                 if plain:
                     self.after_plain.add(REGISTERS[i])
-        for bit, regs in ((0, ('hi', 'lo')), (26, ('acc',)), (27, ('fc',))):
+        for bit, regs in ((0, ('hi', 'lo', 'hi1', 'lo1')), (26, ('acc',)), (27, ('fc',))):
             if f.ints >> bit & 1:
                 for reg in regs:
                     self.state[reg] = None
@@ -1574,11 +1574,11 @@ class Clean:
 
     def multiply(self, e, lets):
         args = e[2]
-        if [x[1] for x in args[:2]] != ['ctx->hi', 'ctx->lo']:
-            raise Unsupported('second multiplier')
+        which = PAIRS[args[0][1], args[1][1]]
         a, b = (self.value(x, lets, 32) for x in args[2:4])
-        self.state['lo'] = self.define(self.v.make('mul', a, b))
-        self.state['hi'] = self.define(('mulhu' if e[1].endswith('u') else 'mulh', self.v.low(a), self.v.low(b)))
+        self.state['lo' + which] = low = self.define(self.v.make('mul', a, b))
+        self.state['hi' + which] = self.define(('mulhu' if e[1].endswith('u') else 'mulh', self.v.low(a), self.v.low(b)))
+        return low
 
     def truth(self, x):
         return x if self.v.look(x)[0] in BOOL else self.v.make('ne', x, ('k', 0))
@@ -1602,7 +1602,7 @@ class Clean:
                 return x
             if e[1] in lets:
                 return lets[e[1]]
-            if e[1] in ('ctx->hi', 'ctx->lo'):
+            if e[1] in RESULTS and e[1] != 'ctx->facc':
                 return self.read(self.state, e[1][5:])
             if e[1] == 'ctx->facc':
                 return self.read(self.state, 'acc')
@@ -1850,7 +1850,7 @@ class Writer:
             for reg, x in state.items():
                 if reg.startswith(('slot', 'let', 'vf', 'vq')) or reg == 'pc' or x == ('v', reg) or reg in self.leaves:
                     continue
-                if reg in ('hi', 'lo'):
+                if reg in ('hi', 'lo', 'hi1', 'lo1'):
                     ints |= 1
                 elif reg == 'acc':
                     ints |= 1 << 26
@@ -3375,7 +3375,10 @@ RESTS = {0x1196f0, 0x10a2d0, 0x119750, 0x420890}
 PORT_CHANGES = {int(x, 16) for name in ('camp_cheats', 'cheats', 'coop', 'coop_move', 'language', 'code_check', 'load_progress', 'media_buffer', 'music',
                                         'depth_blur', 'depth_probe', 'flare', 'controller', 'kernel', 'procedural', 'particle_draws')
                 for f in (Path(__file__).parents[1] / 'bozo').glob(f'native_{name}.*') for x in re.findall(r'0x([0-9a-fA-F]{6})\b', f.read_text(encoding='utf-8', errors='replace'))} | {
-                0x2c3cb4}      # native_seed.cpp: the warm-up's count, in v0
+                0x2c3cb4,      # native_seed.cpp: the warm-up's count, in v0
+                0x447a48,      # native_textures.cpp: sets a0 where the instruction sets t0
+                0x2cb490,      # native_scene.cpp: asks for the calling routine's fp (221260's frame)
+                0x374c04, 0x374c10, 0x3843a0}      # in pieces of a longer routine, whose stack or registers they go by
 LIBRARY = {0x132c88: ('copyMemory', ('a0', 'a1', 'a2')), 0x132e40: ('fillMemory', ('a0', 'a1', 'a2')), 0x137460: ('flushCache', ('a0',))}
 
 
@@ -3420,10 +3423,13 @@ class Bridges:
     def reads(self, module, a, under=()):
         """The argument registers a routine reads before it sets them, from its instructions (and its callees')."""
         words = self.images.get(module) or {}
-        if a not in words:
-            module, words = 'main', self.images['main']
-        if a not in words:
-            raise Unsupported('calls a routine with no code')
+        if a not in words:          # in one of the modules that stay beside it; of several at the address, what any reads
+            homes = [m for m in ('main', 'mod001', 'mod002', 'mod003', 'mod028') if a in self.images.get(m, ())]
+            if not homes:
+                raise Unsupported('calls a routine with no code')
+            if len(homes) > 1:
+                return set().union(*(self.reads(m, a, under) for m in homes))
+            module, words = homes[0], self.images[homes[0]]
         if (module, a) in self.asked:
             return self.asked[module, a]
         if a in under:

@@ -1775,6 +1775,7 @@ class Writer:
     known, own, given = None, None, {}      # the names (vp2_clean_names.py), the class whose method this is, the arguments' types
 
     def __init__(self, clean, results):
+        self.stepping = set()
         self.c, self.v, self.results = clean, clean.v, results
         self.names, self.uses = {}, collections.Counter()
         self.result = self.pick_result()
@@ -2148,7 +2149,12 @@ class Writer:
         if x[0] == 'add':
             if x[2][0] == 'k':
                 at = self.object_at(x[1], deep + 1)
-                return (at[0], at[1] + x[2][1]) if at else None
+                if at:
+                    held = self.known.types[at[0]].held(at[1] + x[2][1])
+                    return (held[2].name, (at[1] + x[2][1] - held[3]) % held[2].size) if held else (at[0], at[1] + x[2][1])
+                t, step = self.stepped(x[1])
+                held = t and self.known.types[t].held(x[2][1], step)
+                return (held[2].name, x[2][1] - held[3]) if held and x[2][1] - held[3] < step else None
             for one, other in ((x[1], x[2]), (x[2], x[1])):
                 n = self.v.low(one)
                 while n[0] == 'v' and n[1] in self.v.defs:
@@ -2158,6 +2164,47 @@ class Writer:
                     if at and self.known.types[at[0]].size == n[2][1]:
                         return at
         return None
+
+    def stepped(self, x):
+        """(type, step) of an object's address with an index times a step added, or stepped on in a loop."""
+        if x in self.stepping:  # a pointer that a loop makes from itself
+            return None, 0
+        self.stepping.add(x)
+        try:
+            return self.step_of(x)
+        finally:
+            self.stepping.discard(x)
+
+    def step_of(self, x):
+        x = self.v.low(x)
+        while x[0] == 'v' and x[1] in self.v.defs:
+            x = self.v.low(self.v.defs[x[1]])
+        if x[0] == 'add':
+            for one, other in ((x[1], x[2]), (x[2], x[1])):
+                n = self.v.low(one)
+                while n[0] == 'v' and n[1] in self.v.defs:
+                    n = self.v.low(self.v.defs[n[1]])
+                at = n[0] == 'mul' and n[2][0] == 'k' and other[0] != 'k' and self.object_at(other)
+                if at and at[1] == 0:
+                    return at[0], n[2][1]
+        if x[0] == 'v' and x[1] in self.v.joins:
+            types, steps = set(), set()
+            for y in self.v.joins[x[1]]:
+                if y is None:
+                    return None, 0
+                y = self.v.low(y)
+                while y[0] == 'v' and y[1] in self.v.defs:
+                    y = self.v.low(self.v.defs[y[1]])
+                if y == x:
+                    continue
+                if y[0] == 'add' and self.v.low(y[1]) == x and y[2][0] == 'k':
+                    steps.add(y[2][1])
+                else:
+                    at = y[0] in ('v', 'load') and not (y[0] == 'v' and y[1] in self.v.joins) and self.object_at(y)
+                    types.add(at[0] if at and at[1] == 0 else None)
+            if len(types) == 1 and None not in types and len(steps) == 1 and min(steps) > 0:
+                return types.pop(), steps.pop()
+        return None, 0
 
     def row(self, x, offset):
         """The field when x is an object and an index into the row of values at the offset."""
@@ -2182,8 +2229,23 @@ class Writer:
         return out
 
     def field_name(self, base, offset):
-        at = self.known and base[0] != 'k' and self.object_at(base)
-        f = at and at[1] == 0 and self.known.types[at[0]].field(offset) or self.known and not at and self.row(base, offset)
+        if not self.known or base[0] == 'k':
+            return None
+        at = self.object_at(base)
+        if at and at[1]:
+            return None
+        t, step = (at[0], 0) if at else self.stepped(base)
+        held = t and self.known.types[t].held(offset, step)
+        if held and (not step or offset - held[3] < step):
+            n, k = divmod(offset - held[3], held[2].size)
+            f = held[2].field(k)
+            return (f'{held[0].name}::{held[1]}' + (f' + {n * held[2].size}' if n else '')
+                    + (f' + {f[0].name}::{f[1]}' if f else f' + {k if k < 10 else hex(k)}' if k else ''))
+        if at:
+            f = self.known.types[t].field(offset)
+        else:
+            f = self.row(base, offset) or step == 4 and self.known.types[t].field(offset)
+            f = f if f and offset in f[0].rows else None
         return f'{f[0].name}::{f[1]}' if f else None
 
     def place_text(self, x):

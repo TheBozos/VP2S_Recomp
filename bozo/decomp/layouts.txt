@@ -5,6 +5,7 @@
 #   type Name size 2c          a record that has no method table (its size: an array of them is indexed)
 #     14 requests *DiscRequest     offset, name, and what a pointer there points to
 #     90 writers[]                 a row of values, one taken by an index
+#     4e4 voices[60] SoundVoice    so many records of a type (given above) inside the object
 #   method 1040f0 DiscReader::add      its first argument is the object
 #   function 137220 waitSemaphore
 #   pointer 1ca090 fieldCamera FieldCamera      a global that holds the object's address
@@ -95,6 +96,9 @@ type FieldCharacterBase
   a0 x
   a4 y
   a8 z
+  d0 scaleX
+  d4 scaleY
+  d8 scaleZ
   100 wantedMotion
   488 motionPlayer *MotionPlayer
 type MotionPlayer
@@ -164,7 +168,6 @@ pointer 36d880 battleControl BattleControl
 # Globals
 global 35da00 randomSeed
 global 35dd88 discState
-global 35ddb0 soundPlayer
 global 35dde8 sceneTable
 global 35ddf8 scene
 global 35ded8 step
@@ -242,3 +245,51 @@ type BattleCamera
   200 targetX
   204 targetY
   208 targetZ
+
+# Particles: so many of them, each with a trail of points (its own and trailLength - 1 behind it), in two arrays from the
+# heap. The same template in some 40 copies, the engine's and the field modules'.
+type ParticleRulesRoot
+  c particles
+  10 trailLength
+  14 firstParticle
+  18 particleStore
+  20 firstTrailPoint
+  24 trailStore
+type ParticlePool
+  c particles
+  10 trailLength
+  14 firstParticle
+  18 particleStore
+  20 firstTrailPoint
+  24 trailStore
+
+# Sound: sixty voices inside the player, one a sound; a queue of music; eight buffers for streams read from the disc
+type SoundVoice size 3c
+  0 used
+  2 stopAsked
+  c driverVoice
+  10 id
+  14 stopFade
+  20 owner
+type SoundPlayer
+  10 musicCount
+  14 musicTable
+  18 musicQueue[]
+  30 musicQueued
+  110 musicState
+  370 musicOff
+  371 soundsOff
+  40c streamFile
+  410 streamBuffers[]
+  430 streamOwners[]
+  4dc nextId
+  4e0 nextVoice
+  4e4 voices[60] SoundVoice
+pointer 35ddb0 soundPlayer SoundPlayer
+method 110da0 SoundPlayer::stream
+method 111430 SoundPlayer::play
+method 10fe70 SoundPlayer::stop
+method 110160 SoundPlayer::isPlaying
+method 10fb30 SoundPlayer::forgetOwner
+method 1101b0 SoundPlayer::freeStreams
+method 110230 SoundPlayer::freeStreamsOf

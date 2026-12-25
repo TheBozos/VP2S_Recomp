@@ -73,6 +73,7 @@
 # Particles
 154070 view particle rules (root, engine)
 15c320 view particle rules (root, field copies)
+15c330 view particle pool
 154180 view particle emitter (field)
 16f680 view particle emitter (battle)
 154810 view general emitter

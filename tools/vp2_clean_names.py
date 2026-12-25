@@ -23,13 +23,25 @@ def camel(text):
 
 class Type:
     def __init__(self, name, parent=None, size=0):
-        self.name, self.parent, self.size, self.fields, self.rows = name, parent, size, {}, set()
+        self.name, self.parent, self.size, self.fields, self.rows, self.inside = name, parent, size, {}, set(), {}
 
     def field(self, at):
         t = self
         while t:
             if at in t.fields:
                 return t, *t.fields[at]
+            t = t.parent
+        return None
+
+
+    def held(self, at, step=0):
+        """(the type that holds them, their name, the records' type, where they start) of the records inside at an offset;
+        `step`: they must be so far apart."""
+        t = self
+        while t:
+            for start, (name, record, count) in t.inside.items():
+                if start <= at < start + count * record.size and step in (0, record.size):
+                    return t, name, record, start
             t = t.parent
         return None
 
@@ -94,6 +106,10 @@ class Names:
                 now.fields[int(m[1], 16)] = (m[2], m[4])
                 now.rows |= {int(m[1], 16)} if m[3] else set()
                 pointing.append((m[4], wrong))
+            elif m := re.fullmatch(rf'  +([0-9a-f]+) ({WORD})\[(\d+)\] ({WORD})', text):
+                if now is None or m[4] not in self.types or not self.types[m[4]].size:
+                    wrong('records inside want a type with a size, given above')
+                now.inside[int(m[1], 16)] = (m[2], self.types[m[4]], int(m[3]))
             elif m := re.fullmatch(rf'method ([0-9a-f]+) ({WORD})::({WORD})', text):
                 pointing.append((m[2], wrong))
                 self.methods[int(m[1], 16)] = m[2]
@@ -210,7 +226,7 @@ class Names:
         used = collections.defaultdict(dict)
         for t, f in set(re.findall(rf'\b({WORD})::({WORD})\b', text)):
             if t in self.types:
-                for at, (name, _) in self.types[t].fields.items():
+                for at, (name, *_) in [*self.types[t].fields.items(), *self.types[t].inside.items()]:
                     if name == f:
                         used[t][at] = name
         out = ''.join(f'namespace {t} {{constexpr i32 ' + ','.join(f'{n}={at:#x}' for at, n in sorted(fields.items())) + ';}\n' for t, fields in sorted(used.items()))

@@ -3,7 +3,7 @@
 All notable changes to VP2S_Recomp's player builds. The format follows [Keep a Changelog](https://keepachangelog.com/),
 and versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.1.15] - 2026-12-25
 
 ### Added
 - **HD textures from the launcher**: a new HD textures tab takes a texture pack made for PCSX2 and the USA disc (your own
@@ -303,6 +303,7 @@ decryption key included.
   needed on the player's PC; the battle core modules (27 and 28) are now read from the disc too.
 
 [Unreleased]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.14...HEAD
+[0.1.15]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.14...v0.1.15
 [0.1.14]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.13...v0.1.14
 [0.1.13]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.12...v0.1.13
 [0.1.12]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.11...v0.1.12

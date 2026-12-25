@@ -25,6 +25,7 @@ class Type:
     def __init__(self, name, parent=None, size=0):
         self.name, self.parent, self.size, self.fields, self.rows, self.inside = name, parent, size, {}, set(), {}
         self.slots, self.gives = {}, {}
+        self.at = self.under = None     # its table; the class it comes from where that is no part of its type
 
     def field(self, at):
         t = self
@@ -63,6 +64,7 @@ class Names:
         self.types, self.functions, self.methods, self.pointers = {}, {}, {}, {}
         self.objects, self.returns, self.arguments = [], {}, collections.defaultdict(dict)
         classes = self.classes(root)
+        self.tabled = {}        # a class's table that does not lie first in its object -> how far in it does
         self.layouts(root / 'bozo/decomp/layouts.txt', classes)
         self.made = self.makes(classes)
         self.tables(classes, image, makers)
@@ -94,6 +96,7 @@ class Names:
             del above[len(m[1]) // 2:]
             at = int(m[2], 16)
             t = out[at] = Type(named.get(at), above[-1] if above else None)
+            t.at = at
             above.append(t)
             if t.name:
                 self.types[t.name] = t
@@ -112,8 +115,24 @@ class Names:
                 deep, up = deep + 1, up.parent
             while t and not t.name:
                 t = t.parent
-            out[at] = deep, t.name if t else None
+            out[at] = deep, t.name if t else None, self.lies(classes[at])
         return out
+
+    def lies(self, t):
+        """How far in its object a class's table is."""
+        while t:
+            if t.at in self.tabled:
+                return self.tabled[t.at]
+            t = t.parent
+        return 0
+
+    def adds(self, t, slot, last):
+        """The class that a method in a slot belongs to: where the tables of a tree lie at different places, the one that
+        has the slot first says what object the method is given."""
+        of = t
+        while (up := of.under or of.parent) and up.at and slot <= last.get(up.at, 0):
+            of = up
+        return t if self.lies(of) == self.lies(t) else of
 
     def layouts(self, path, classes):
         now, pointing = None, []
@@ -123,9 +142,13 @@ class Names:
             text = line.split('#')[0].rstrip()
             if not text:
                 continue
-            if m := re.fullmatch(rf'type ({WORD})(?: size ([0-9a-f]+))?', text):
+            if m := re.fullmatch(rf'type ({WORD})(?: size ([0-9a-f]+))?(?: on ({WORD}))?', text):
                 now = self.types.setdefault(m[1], Type(m[1]))
                 now.size = int(m[2] or '0', 16)
+                if m[3]:
+                    if m[3] not in self.types or now.parent:
+                        wrong('a type of its own, built on one given above')
+                    now.parent = self.types[m[3]]
             elif m := re.fullmatch(rf'  +([0-9a-f]+) ({WORD})(\[\])?(?: \*({WORD}))?', text):
                 if now is None or int(m[1], 16) in now.fields or m[2] in {f[0] for f in now.fields.values()}:
                     wrong('no type, or a place or name given twice')
@@ -154,6 +177,19 @@ class Names:
                 now = self.types[m[1]] = Type(m[1], parent)
                 for c in m[3].split():
                     classes[int(c, 16)].parent = now
+            elif m := re.fullmatch(rf'as ({WORD})((?: [0-9a-f]{{6}})+)', text):
+                # classes of overlays that are a named one again
+                if m[1] not in self.types or any(classes[int(c, 16)].name for c in m[2].split()):
+                    wrong('unnamed classes, to be a type given above')
+                for c in m[2].split():
+                    classes[int(c, 16)].parent = self.types[m[1]]
+            elif m := re.fullmatch(rf'table ([0-9a-f]{{6}}) ([0-9a-f]+) ({WORD})', text):
+                # (a class with something before its table: the methods it adds are given the whole object)
+                top = classes.get(int(m[1], 16))
+                if not top or top.name or m[3] not in self.types:
+                    wrong('an unnamed class, how far in its object its table lies, and a type given above')
+                self.tabled[top.at] = int(m[2], 16)
+                top.parent, top.under = self.types[m[3]], top.parent
             elif m := re.fullmatch(rf'method ([0-9a-f]+) ({WORD})::({WORD})', text):
                 pointing.append((m[2], wrong))
                 self.methods[int(m[1], 16)] = m[2]
@@ -187,15 +223,24 @@ class Names:
     def tables(self, classes, image, makers):
         """The virtual methods: of the highest class whose table has the routine. In tables of unrelated classes: nobody's.
         At an address several overlays use, a table means the routine of the overlay that makes its class."""
-        held = collections.defaultdict(list)
-        for at, t in classes.items():
+        held, table = collections.defaultdict(list), {}
+        for at in classes:
+            table[at] = {}
             for k in range(2, 200):
                 to = image.get(at + 4 * k, 0)
-                if not 0x100000 <= to < 0x600000 or to & 3 or (at + 4 * k) in classes:
+                if (at + 4 * k) in classes or not to and not image.get(at + 4 * k + 4, 0):
                     break
+                if not to:          # (a method only the classes below have)
+                    continue
+                if not 0x100000 <= to < 0x600000 or to & 3:
+                    break
+                table[at][4 * k] = to
+        last = {at: max(slots, default=0) for at, slots in table.items()}
+        for at, t in classes.items():
+            for slot, to in table[at].items():
                 there = self.at.get(to, ())
                 for key in [to] if len(there) < 2 else [(m, to) for m in there if m in makers.get(at, ())]:
-                    held[key].append((t, 4 * k))
+                    held[key].append((self.adds(t, slot, last), slot))
         for key, places in held.items():
             tops = {}
             for t, slot in places:
@@ -207,6 +252,14 @@ class Names:
                     up = up.parent
                 tops[id(top)] = top
             if len(tops) != 1:
+                ways = []
+                for t in tops.values():
+                    while t and not t.name:
+                        t = t.parent
+                    ways.append(self.above(t.name) if t else [])
+                common = [n for n in ways[0] if all(n in w for w in ways)]
+                if common:
+                    self.methods.setdefault(key, common[0])
                 continue
             top = next(iter(tops.values()))
             slot = min(s for t, s in places if t is top)

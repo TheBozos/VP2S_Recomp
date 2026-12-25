@@ -25,7 +25,8 @@ NEW = {0x2bff10, 0x100ab0, 0x100af0, 0x10c740, 0x118520, 0x118320}
 HEAD = re.compile(r'^// (\S+) \((\S+) ([0-9a-f]+)\): lifted by')
 SET = re.compile(r'^(\w+) = (?:0x([0-9a-f]+)|(\d+));')
 COPY = re.compile(r'^(\w+) = (\w+);')
-STORE = re.compile(r'^sw\(u32\((\w+)\), u32\((\w+)\)\);')
+STORE = re.compile(r'^sw\(u32\((\w+)\)(?: ([+-]) (0x[0-9a-f]+|\d+))?, u32\((\w+)\)\);')
+ADD = re.compile(r'^(\w+) = sx32\(u32\((\w+)\) ([+-]) (0x[0-9a-f]+|\d+)\);')
 CALL = re.compile(r'call\.(?:guest|direct)\w*\((?:0x([0-9a-f]+))?')
 ASSIGN = re.compile(r'^(\w+) = ')
 
@@ -44,7 +45,7 @@ class Image:
         return None
 
     def is_class(self, a):
-        if not 0x140000 <= a < 0x1d0000 or a & 7:
+        if not 0x140000 <= a < 0x1d0000 or a & 3:
             return False
         return self.word(a) == 0 and self.word(a + 4) == 0 and 0x100000 <= (self.word(a + 8) or 0) < 0x600000
 
@@ -69,14 +70,15 @@ def routines(paths):
 
 def events(body, image):
     """The routine's class stores and calls: ('store', object, class) and ('call', target, a0's object, a0's number).
-    An object is a token: 'arg' for the routine's own a0, or a call's index for what it returned."""
-    number, obj, out = {}, {'a0': 'arg'}, []
+    An object is a token and an offset in it: 'arg' for the routine's own a0, or a call's index for what it returned."""
+    number, obj, out = {}, {'a0': ('arg', 0)}, []
     saved = {}
     for line in body:
         line = re.sub(r'^if \(!call\.native\(0x[0-9a-f]+\)\) \{ (.*) \}$', r'\1', line)
         m = STORE.match(line)
-        if m and m[2] in number and image.is_class(number[m[2]]) and m[1] in obj:
-            out.append(('store', obj[m[1]], number[m[2]]))
+        if m and m[4] in number and image.is_class(number[m[4]]) and m[1] in obj:
+            token, at = obj[m[1]]
+            out.append(('store', (token, at + int((m[2] or '+') + (m[3] or '0'), 0)), number[m[4]]))
             continue
         m = CALL.search(line)
         if m:
@@ -85,7 +87,7 @@ def events(body, image):
             for r in ('v0', 'v1', 'a0', 'a1', 'a2', 'a3', 't0', 't1', 't2', 't3', 't4', 't5', 't6', 't7', 't8', 't9', 'at'):
                 number.pop(r, None)
                 obj.pop(r, None)
-            obj['v0'] = len(out) - 1
+            obj['v0'] = (len(out) - 1, 0)
             continue
         m = SET.match(line)
         if m:
@@ -99,6 +101,11 @@ def events(body, image):
                     table[m[1]] = table[m[2]]
                 else:
                     table.pop(m[1], None)
+            continue
+        m = ADD.match(line)
+        if m and m[2] in obj:
+            obj[m[1]] = (obj[m[2]][0], obj[m[2]][1] + int(m[3] + m[4], 0))
+            number.pop(m[1], None)
             continue
         m = ASSIGN.match(line)
         if m:
@@ -114,7 +121,8 @@ def class_map(paths, image):
         all_events[key] = ev
         stored |= {e[2] for e in ev if e[0] == 'store'}
     destructors = {image.word(c + 8) for c in stored}
-    built = {}   # (module, address): the class the routine leaves at its a0
+    built = {}   # (module, address): the classes the routine leaves in its a0, by offset (an object has several tables
+                 # when its class has several parents, and those of the objects inside it)
     module_of = collections.defaultdict(list)
     for module, address in all_events:
         module_of[address].append(module)
@@ -139,24 +147,25 @@ def class_map(paths, image):
                     parents[c][now[o]] += 1
                 now[o] = c
             for i, e in enumerate(ev):
-                if destroys and 'arg' in (e[1], e[2]):
+                own = e[1] if e[0] == 'store' else e[2]
+                if destroys and own and own[0] == 'arg':
                     continue   # its own object: undone() reads it
                 if e[0] == 'store':
                     becomes(e[1], e[2])
                     continue
                 _, target, a0, count = e
                 if target in NEW and count:
-                    size[i] = count
-                c = callee(key[0], target) if target and target not in destructors else None
-                if c and a0 is not None:
-                    becomes(a0, c)
-                    if a0 in now:   # a constructor returns its object
-                        now[i], size[i] = c, size.get(a0)
-                        ev[i] = e
-            if 'arg' in now:
-                built[key] = now['arg']
+                    size[i, 0] = count
+                leaves = callee(key[0], target) if target and target not in destructors else None
+                if leaves and a0 is not None:
+                    for at, c in leaves.items():
+                        becomes((a0[0], a0[1] + at), c)
+                        now[i, at] = c          # a constructor returns its object
+                    size[i, 0] = size.get(a0)
+            if mine := {at: c for (o, at), c in now.items() if o == 'arg'}:
+                built[key] = mine
             for o, c in now.items():
-                if o != 'arg' and size.get(o):
+                if o[0] != 'arg' and size.get(o):
                     sizes[c][size[o]] += 1
                     makers[c].add(key)
         if built == before:
@@ -171,21 +180,24 @@ def undone(all_events, stored, image):
     """The parents the destructors show."""
     owner = {}   # a destructor's (module, address) by the first class it stores at its object
     for key, ev in all_events.items():
-        first = next((e[2] for e in ev if e[0] == 'store' and e[1] == 'arg'), None)
+        first = next((e[2] for e in ev if e[0] == 'store' and e[1] == ('arg', 0)), None)
         if first and image.word(first + 8) == key[1]:
             owner[key] = first
     parents = collections.defaultdict(collections.Counter)
     for key in owner:
-        now = None
+        now = {}
         for e in all_events[key]:
-            c = None
-            if e[0] == 'store' and e[1] == 'arg':
+            c, own = None, e[1] if e[0] == 'store' else e[2]
+            if not own or own[0] != 'arg':
+                continue
+            if e[0] == 'store':
                 c = e[2]
-            elif e[0] == 'call' and e[2] == 'arg' and e[1]:
+            elif e[1]:
                 c = next((owner[(m, e[1])] for m in (key[0], 'main', 'mod001', 'mod003', 'mod028', 'mod027') if (m, e[1]) in owner), None)
-            if c and now and c != now:
-                parents[now][c] += 1
-            now = c or now
+            if c and c != now.get(own[1], c):
+                parents[now[own[1]]][c] += 1
+            if c:
+                now[own[1]] = c
     return parents
 
 

@@ -103,6 +103,10 @@ pointer 48e048 fieldManager FieldManager
 object 48e1d0 e0 theFieldManager FieldManager
 # The field's objects are a list, found by an id and a mask of kinds
 type FieldObject
+  a0 x
+  a4 y
+  a8 z
+  168 motionTable
   104 modelPack *FieldModelPack
   14 id
   18 kinds
@@ -123,6 +127,8 @@ method 3f0d50 FieldMusic::setVolume
 type FieldFiles
 method 382ab0 FieldFiles::find
 type FieldCharacterBase
+  2bc characterFlags
+  571 stateFlags
   a0 x
   a4 y
   a8 z
@@ -281,8 +287,13 @@ pointer 35de38 textureManager TextureManager
 # The item table, 0x38 bytes an item, and the inventory: one word an item, (held 1 << 24) | (count << 16) | id
 pointer 35ec08 itemTable Item
 global 35ec18 inventory
+# (31: a bit for each of the six numbers from 4 on: it is a percentage)
 type Item size 38
   0 price
+  4 attack
+  8 magic
+  1f kind
+  31 percentages
   30 stackLimit
 type GraphicsContext
   3c6c screenWidth
@@ -428,15 +439,24 @@ type ParticleRulesRoot
   1c alive *BitSet
   20 firstTrailPoint
   24 trailStore
-type ParticlePool
-  c particles
-  10 trailLength
-  14 firstParticle
-  18 particleStore
-  1c alive *BitSet
-  20 firstTrailPoint
-  24 trailStore
-
+  28 sizes[8]
+  48 scanFrom
+  4c motionAt
+  50 trailFade
+  58 startW
+  60 velocityScale
+  70 setsStartW
+  c0 offsetX
+  c4 offsetY
+  c8 offsetZ
+  d0 kind
+  d1 trailMode
+  d6 trailFadeMode
+  d8 motionFlags
+  dc motion
+  e0 motionKeys
+# (the field and the stages have copies)
+as ParticleRulesRoot 15c330 176da0 177690 177e90 178750 1795e0 17a470 17b3c0 17bc60 17c560 17ce40 18ac60
 # Sound: sixty voices inside the player, one a sound; a queue of music; eight buffers for streams read from the disc
 type SoundVoice size 3c
   0 used
@@ -636,7 +656,7 @@ type EngineObjectRoot
   c order
   e listed
   10 list
-type SceneObject
+type SceneObject size c0
   61 matrixReady
   63 hasLists
   68 sharedPicture
@@ -743,3 +763,163 @@ type Text
   110 messages
   114 message
   119 messageChanged
+
+# A list that owns what is in it. Its class table lies after it, so do those of what is built on it.
+type List
+  4 next
+  8 previous
+  c count
+  10 table
+table 159c50 10 List
+method 2c00a0 List::addLast
+method 2c0070 List::addFirst
+method 2c0040 List::insert
+method 2bffe0 List::remove
+# A page of the interface: a list of its elements, what the scene shows, and a table of its own
+type ElementPage on List
+  20 scene SceneObject
+# A value over time: keys in order of their times, and what comes before the first and after the last (4: it starts over;
+# two half bytes of `ends`). The classes differ in what a key holds, and in where this header lies.
+type KeyTrack10
+  4 keys
+  14 span
+  18 keyCount
+  1a keyCapacity
+  1c foundKey
+  1e foundKey2
+  20 foundKey3
+  22 ends
+  23 trackFlags
+  slot c reserve
+  slot 10 useKeys
+  slot 14 setBefore
+  slot 18 setAfter
+  slot 3c hasKeyAt
+  slot 44 forgetFound
+  slot 50 duration
+  slot 58 count
+  slot 5c capacity
+  slot 64 firstKey
+  slot 68 clear
+as KeyTrack10 152150 152260 153340 153580 155610 1596c0 15b5b0 15b7f0 161b10 161ba0 1704d0 170710
+type KeyTrack14
+  4 keys
+  18 span
+  1c keyCount
+  1e keyCapacity
+  20 foundKey
+  22 foundKey2
+  24 foundKey3
+  26 ends
+  27 trackFlags
+  slot c reserve
+  slot 10 useKeys
+  slot 14 setBefore
+  slot 18 setAfter
+  slot 3c hasKeyAt
+  slot 44 forgetFound
+  slot 50 duration
+  slot 58 count
+  slot 5c capacity
+  slot 64 firstKey
+  slot 68 clear
+as KeyTrack14 155a00 159c70 15b880 161d50 1707a0
+type KeyTrack18
+  4 keys
+  1c span
+  20 keyCount
+  22 keyCapacity
+  24 foundKey
+  26 foundKey2
+  28 foundKey3
+  2a ends
+  2b trackFlags
+  slot c reserve
+  slot 10 useKeys
+  slot 14 setBefore
+  slot 18 setAfter
+  slot 3c hasKeyAt
+  slot 44 forgetFound
+  slot 50 duration
+  slot 58 count
+  slot 5c capacity
+  slot 64 firstKey
+  slot 68 clear
+as KeyTrack18 1557c0 159580 15b400 15dc90 170320
+type KeyTrack20
+  4 keys
+  24 span
+  28 keyCount
+  2a keyCapacity
+  2c foundKey
+  2e foundKey2
+  30 foundKey3
+  32 ends
+  33 trackFlags
+  slot c reserve
+  slot 10 useKeys
+  slot 14 setBefore
+  slot 18 setAfter
+  slot 3c hasKeyAt
+  slot 44 forgetFound
+  slot 50 duration
+  slot 58 count
+  slot 5c capacity
+  slot 64 firstKey
+  slot 68 clear
+as KeyTrack20 1556a0 15b640 161c30 170560
+type KeyTrack30
+  4 keys
+  34 span
+  38 keyCount
+  3a keyCapacity
+  3c foundKey
+  3e foundKey2
+  40 foundKey3
+  42 ends
+  43 trackFlags
+  slot c reserve
+  slot 10 useKeys
+  slot 14 setBefore
+  slot 18 setAfter
+  slot 3c hasKeyAt
+  slot 44 forgetFound
+  slot 50 duration
+  slot 58 count
+  slot 5c capacity
+  slot 64 firstKey
+  slot 68 clear
+as KeyTrack30 155730 1558e0 1594f0 159630 15b520 15b6d0 161cc0 161f00 170440 1705f0
+type KeyTrack40
+  4 keys
+  44 span
+  48 keyCount
+  4a keyCapacity
+  4c foundKey
+  4e foundKey2
+  50 foundKey3
+  52 ends
+  53 trackFlags
+  slot c reserve
+  slot 10 useKeys
+  slot 14 setBefore
+  slot 18 setAfter
+  slot 3c hasKeyAt
+  slot 44 forgetFound
+  slot 50 duration
+  slot 58 count
+  slot 5c capacity
+  slot 64 firstKey
+  slot 68 clear
+as KeyTrack40 155850 155970 155f80 15b490 161a80 161e70 1703b0 170680
+
+table 15a40c 90 SceneObject
+table 172f50 18 AttackFlight
+table 15a230 10 ElementPage
+method 2ec960 ElementPage::add
+table 15a2c8 b0 ElementPage
+table 172e18 c8 BattleAttack
+# (attacks of another kind: the flight lies earlier)
+type LooseAttack
+  70 flight AttackFlight
+table 172eb4 88 LooseAttack

@@ -3,382 +3,43 @@
 Made by tools/vp2_class_map.py from the lifted routines; the names and kinds are in bozo/decomp/classes.txt.
 A child is indented under its parent; sizes in hex bytes.
 
-1795 classes, 1737 with a known parent, 722 with a known size, 195 named; by kind: state 824, unknown 476, view 337, ui 99, engine 58, sound 1.
+2877 classes, 2665 with a known parent, 721 with a known size, 194 named; by kind: unknown 1402, state 825, view 462, ui 99, engine 88, sound 1.
 
 ```
+151c80
 151c90
 151cb0
+  151ca0
   151d60 size 114
   151db0
+  151ea0
 151cc0
   151cd0
     151ce0
       151d10 engine disc reader
+151d00
 151d30 sound music job size 2c
-1521f0
-  152260
-  153340 size 24
-    1532b0
-      153220 size 24
-  153580
-    1534f0
-      153460 size 2c
-  155610
-    1554f0
-      155580
-  1556a0
-    155340
-      1553d0
-        155460
-  155730
-    1552b0
-  1557c0
-    155210
-  155850
-    1550d0
-      155170
-  1558e0
-  155970
-  155a00
-152b20
-  151f50 size 8
-153140 view camera job size c
-1591d0 size a0
-1591e0 size 30
-15a788 size 4
-15aee0
-  15b400
-  15b490
-    15ae40
-      15af50
-  15b520
-  15b5b0
-  15b640
-    15b130
-      15b1c0
-        15b250
-  15b6d0
-  15b760
-  15b7f0
-  15b880
-15d4b0
-  15ffe0 size 8
-  160080 size 10
-  1656c0 state map change request size 50
-168a30
-  168a40
-168b20
-  168b10
-    168af0
-      168a80
-        168a50
-      168ad0
-        168ab0 size 30
-168e00
-  168df0
-    168dd0
-      168da0
-        168d70 size 20
-169140
-  169130
-    169110
-      1690e0
-        1690b0
-1694f0
-  1694e0
-    1694c0
-      169230
-      169490
-        169200
-169b50
-  169b40
-    169b20
-      169af0
-        169ac0
-169de0
-  169e00 size 120
-  16a250 size 36c
-  16a350 size 120
-16a9f0
-  16aa10 ui camp Party page object size 120
-16af40
-16b2d0
-  16b2f0 size 238
-16b870
-  16b890 size 120
-16ba50
-  16ba70 size 120
-  16bd20 ui page object (mod020) size 36c
-16c060
-  16c170 size 3ac
-16c9c0
-  16c9e0 ui page object (mod022) size 238
-16ce30 size a14
-  16ce10 ui shop object size a14
-16dc30
-  16dc10 size 120
-16dee0
-16e6c0
-  175c60 size 8
-16fe00
-  170320
-  1703b0
-    16fd60
-      16fe70
-  170440
-  1704d0
-  170560
-    170050
-      1700e0
-        170170
-  1705f0
-  170680
-  170710
-  1707a0
-170f90
-  171a90 size 124
-    171650 size 3d4
-    171760 size 23c
-    171870 size 370
-    171980 size 370
-1767a8
-  1767b8
-    1767c8 size 40
-  176ea8
-    176c68
-      176c48
-        176c38
-          176c28
-      176c58
-    176da0
-      176c90
-        176a00
-          1768f0
-            1767e0
-1773d8
-  1773e8
-    177098 size 40
-  177798
-    177558
-      177538
-        177528
-          177518
-      177548
-    177690
-      177580
-        1772d0
-          1771c0
-            1770b0
-177bd8
-  177be8
-    177898 size 40
-  177f98
-    177d58
-      177d38
-        177d28
-          177d18
-      177d48
-    177e90
-      177d80
-        177ad0
-          1779c0
-            1778b0
-178198
-  1781a8
-    178988 size 40
-    178cc8 size 50
-  178858
-    178618
-      1785f8
-        1785e8
-        178e08
-          178df8
-      178608
-    178750
-      178640
-        1783d0
-          1782c0
-            1784e0
-      178e20
-        178bc0
-          178ab0
-            1789a0
-179030
-  179040
-    179818 size 40
-    179b58 size 50
-  1796e8
-    1794a8
-      179488
-        179478
-        179c98
-          179c88
-      179498
-    1795e0
-      1794d0
-        179260
-          179150
-            179370
-      179cb0
-        179a50
-          179940
-            179830
-179eb8
-  179ec8
-    17a6a8 size 40
-    17a9e8 size 50
-  17a578
-    17a338
-      17a318
-        17a308
-        17ab28
-          17ab18
-      17a328
-    17a470
-      17a360
-        17a0f0
-          179fe0
-            17a200
-      17ab40
-        17a8e0
-          17a7d0
-            17a6c0
-17b4d8
-  17b4c8
-    17b288
-      17b268
-        17b258
-      17b278
-    17b3c0
-      17b2b0
-        17b040
-          17af30
-            17b150
-17bd78
-  17bd68
-    17bb28
-      17bb08
-        17baf8
-      17bb18
-    17bc60
-      17bb50
-        17b8e0
-          17b7d0
-            17b9f0
-17bf68
-  17bf78
-    17bf88 size 40
-  17c668
-    17c428
-      17c408
-        17c3f8
-          17c3e8
-      17c418
-    17c560
-      17c450
-        17c1c0
-          17c0b0
-            17bfa0
-17c860
-  17cd08
-    17ccf8
-      17ccd8
-        17ccc8
-          17ccb8
-            17cca8
-              17cc98
-      17cce8
-    17ce40
-      17cd30
-        17ca80
-          17cb90
-17d158
-  17d168
-    17d180
-      17d1a0
-        17d130 size 50
-17e248
-  17e258
-    17e270
-      17e290
-        17e220 size 50
-17e928
-  17e938
-    17e950
-      17e900
-        17e970 size 50
-17ebe8
-  17ebf8
-    17ec10
-      17ec30
-        17ebc0 size 50
-17fcd8
-  17fce8
-    17fd00
-      17fd20
-        17fcb0 size 50
-1803b8
-  1803c8
-    1803e0
-      180390
-        180400 size 50
-180678
-  180688
-    1806a0
-      1806c0
-        180650 size 50
-181768
-  181778
-    181790
-      1817b0
-        181740 size 50
-181e48
-  181e58
-    181e70
-      181e20
-        181e90 size 50
-182108
-  182118
-    182130
-      182150
-        1820e0 size 50
-1831f8
-  183208
-    183220
-      183240
-        1831d0 size 50
-1838d8
-  1838e8
-    183900
-      1838b0
-        183920 size 50
-188b68
-  188b78
-    188b90
-      188bb0
-        188b40 size 50
-18a200
-  18a210
-    18a220
-      18a1f0
-        18a1e0
-      18a230
-    18ac60
-      18ab50
-        18a370
-          18a250
-            18a5c0
-18eee8
-  18eef8
-    18ef10
-      18ef30
-        18eec0 size 50
-193e28
-  193e38
-    193e50
-      193e70
-        193e00 size 50
-151fa0 size 24f0
+151d50
+151d90
+151dc8
+151dd8
+151de8
+151df8
+151e08
+151e40
+151e60
+  151d70
+  151e20
+    1649f0
+  151e80
+  151eb0
+  151ed0
+  151f00
+  151f20
+  159be0
+151f38
+151f60
+15201c
 152050 engine engine object (root)
   152060 engine size 1840/67c0/90
     152070 engine
@@ -386,6 +47,7 @@ A child is indented under its parent; sizes in hex bytes.
         1520c0 engine placed object size 90/a0
           152a70 engine size d0
           153700 view scene object
+            151fa0 view size 24f0
             1529f0 view size a0
             152e00 view size 90
             152e80 view screen feedback picture size f0
@@ -393,6 +55,130 @@ A child is indented under its parent; sizes in hex bytes.
               152f40 view size 130
                 1653d0 view empty layer size 130
               15a390 view size f0/d0
+                15a24c view
+                  15a52c view
+                    15ff0c view
+                    1607cc view
+                    16821c view
+                    16ab3c view
+                    16cadc view
+                  15a93c view
+                  15acac view
+                    15bcbc view
+                    15fc7c view
+                      164e3c view
+                      16592c view
+                    16ad2c view
+                    16cbcc view
+                    16de2c view
+                    17447c view
+                  15ba1c view
+                  15bdcc view
+                  165a1c view
+                    15fe2c view
+                  165f1c view
+                    165c7c view
+                    165e4c view
+                      165d4c view
+                      16802c view
+                      16db5c view
+                  166f3c view
+                  166ffc view
+                  16739c view
+                  16748c view
+                  1675cc view
+                  16768c view
+                  16774c view
+                  16786c view
+                  1679fc view
+                    15fd4c view
+                    1606ec view
+                  167c4c view
+                    16d2fc view
+                    16e04c view
+                  167d3c view
+                    16d22c view
+                    16d8ec view
+                  167e3c view
+                    16d15c view
+                    16da8c view
+                  167f3c view
+                  16830c view
+                  16848c view
+                    169d1c view
+                    16a18c view
+                    16a28c view
+                    16a92c view
+                    16b20c view
+                    16b7ac view
+                    16b98c view
+                    16bc5c view
+                    16c8fc view
+                  16883c view
+                    16a3ac view
+                    16b40c view
+                    16b55c view
+                    16badc view
+                    16c76c view
+                  168b8c view
+                  168e5c view
+                  16926c view
+                  16932c view
+                  1693ec view
+                  169c5c view
+                  169e3c view
+                  16a00c view
+                  16a47c view
+                  16a53c view
+                  16a62c view
+                  16a6ec view
+                  16a7ac view
+                  16a86c view
+                  16aa4c view
+                  16ac2c view
+                  16adfc view
+                  16af8c view
+                  16b14c view
+                  16b32c view
+                  16b62c view
+                  16b6ec view
+                  16b8cc view
+                  16bb9c view
+                  16bd5c view
+                  16bfac view
+                  16c0bc view
+                  16c32c view
+                  16c3ec view
+                  16c5bc view
+                  16c67c view
+                  16c83c view
+                  16ca1c view
+                  16cd5c view
+                  16cf5c view
+                  16d08c view
+                  16d50c view
+                    16cc9c view
+                  16d5fc view
+                  16d6bc view
+                  16d82c view
+                  16d9bc view
+                  16dd5c view
+                  16ec9c view
+                  170edc view
+                    15aa8c view
+                      16c1dc view
+                      16ce6c view
+                      16dc6c view
+                      1719bc view
+                        17157c view
+                        17168c view
+                        17179c view
+                        1718ac view
+                  1713fc view
+                  1714bc view
+                  1740dc view
+                  1743bc view
+                  17643c view
                 15a6f0 ui fixed image size f0
                 1672d0 ui camp menu backdrop size d0
               15a7a0 view battle entry: readback slices size e0
@@ -591,6 +377,9 @@ A child is indented under its parent; sizes in hex bytes.
         163e10 view hair / cloth chain size 70
         16f780 state battle object (mod028 440890) size 70
       152f20 engine size 5b0
+      153198 engine
+      1531f8 engine
+      15365c engine
       153780 engine size 24
       153920 engine size 18
       155020 engine size 18
@@ -599,6 +388,7 @@ A child is indented under its parent; sizes in hex bytes.
         163e50 engine field model pack size b0
         16f060 engine battle model pack size c0
       1591f0 engine render task stamp size 1c
+      159268 engine
       1597c0 engine size 80
       15a1e0 ui display record (fonts, sheets, the screen, the time and the pad) size 92c
       15a490 engine size 30
@@ -711,6 +501,8 @@ A child is indented under its parent; sizes in hex bytes.
       155b30 engine size 30
     1562b0 engine size 18
   154060 engine
+    15404c engine
+      16f66c engine
     154070 view particle rules (root, engine)
       1544a0 view
         154390 view
@@ -763,6 +555,30 @@ A child is indented under its parent; sizes in hex bytes.
         1584e0 view
           1585f0 view general emitter (battle copy)
             1562e0 view
+    154258 engine
+      16f758 engine
+        175af8 engine
+          1759f8 engine
+        176be8 engine
+        1774d8 engine
+        177cd8 engine
+        178298 engine
+        178948 engine
+        178db8 engine
+        179128 engine
+        1797d8 engine
+        179c48 engine
+        179fb8 engine
+        17a668 engine
+        17aad8 engine
+        17af08 engine
+        17b7a8 engine
+        17c3a8 engine
+        17c948 engine
+      170e08 engine
+        1726a8 engine
+      18a568 engine
+        18a7b8 engine
     1545b8 engine
       1545a8 engine
       154b78 engine
@@ -774,6 +590,1267 @@ A child is indented under its parent; sizes in hex bytes.
           158708 engine
         158718 engine
       158728 engine
+1521f0
+  152260
+  153340 size 24
+    1532b0
+      153220 size 24
+  153580
+    1534f0
+      153460 size 2c
+  155610
+    1554f0
+      155580
+  1556a0
+    155340
+      1553d0
+        155460
+  155730
+    1552b0
+  1557c0
+    155210
+  155850
+    1550d0
+      155170
+  1558e0
+  155970
+  155a00
+152970
+152980
+1529b8
+152ae0
+  154240
+    16f740
+      175ae0
+        1759e0
+      176bd0
+      1774c0
+      177cc0
+      178280
+      178930
+      178da0
+      179110
+      1797c0
+      179c30
+      179fa0
+      17a650
+      17aac0
+      17aef0
+      17b790
+      17c390
+      17c930
+    170df0
+      172690
+    18a550
+      18a7a0
+  155e90
+    152ac0
+      174f90
+  15931c
+152af8
+152b08
+152b20
+  151f50 size 8
+  152ff4
+    165484
+  15a40c
+    15a2c8
+      15a5a8
+        15ff88
+        160848
+        168298
+        16abb8
+        16cb58
+      15a9b8
+      15ad28
+        15bd38
+        15fcf8
+          164eb8
+          1659a8
+        16ada8
+        16cc48
+        16dea8
+        1744f8
+      15ba98
+      15be48
+      165a98
+        15fea8
+      165f98
+        165cf8
+        165ec8
+          165dc8
+          1680a8
+          16dbd8
+      166fb8
+      167078
+      167418
+      167508
+      167648
+      167708
+      1677c8
+      1678e8
+      167a78
+        15fdc8
+        160768
+      167cc8
+        16d378
+        16e0c8
+      167db8
+        16d2a8
+        16d968
+      167eb8
+        16d1d8
+        16db08
+      167fb8
+      168388
+      168508
+        169d98
+        16a208
+        16a308
+        16a9a8
+        16b288
+        16b828
+        16ba08
+        16bcd8
+        16c978
+      1688b8
+        16a428
+        16b488
+        16b5d8
+        16bb58
+        16c7e8
+      168c08
+      168ed8
+      1692e8
+      1693a8
+      169468
+      169cd8
+      169eb8
+      16a088
+      16a4f8
+      16a5b8
+      16a6a8
+      16a768
+      16a828
+      16a8e8
+      16aac8
+      16aca8
+      16ae78
+      16b008
+      16b1c8
+      16b3a8
+      16b6a8
+      16b768
+      16b948
+      16bc18
+      16bdd8
+      16c028
+      16c138
+      16c3a8
+      16c468
+      16c638
+      16c6f8
+      16c8b8
+      16ca98
+      16cdd8
+      16cfd8
+      16d108
+      16d588
+        16cd18
+      16d678
+      16d738
+      16d8a8
+      16da38
+      16ddd8
+      16ed18
+      170f58
+        15ab08
+          16c258
+          16cee8
+          16dce8
+          171a38
+            1715f8
+            171708
+            171818
+            171928
+      171478
+      171538
+      174158
+      174438
+      1764b8
+    15a76c
+    16734c
+  15a81c
+152b30
+152efc
+153120
+153140 view camera job size c
+153630
+153678
+15385c
+1538fc
+153aa8
+154230
+  16f730
+    175ad0
+      1759d0
+    176bc0
+    1774b0
+    177cb0
+    178270
+    178920
+    178d90
+    179100
+    1797b0
+    179c20
+    179f90
+    17a640
+    17aab0
+    17aee0
+    17b780
+    17c380
+    17c920
+  170de0
+    172680
+  18a540
+    18a790
+1545c8
+15466c
+1546b0
+154794
+  154e84
+    154d64
+    172c04
+      16e484
+  1561b4
+  159a64
+    159944
+  15f574
+  16e5c4
+    16f464
+    16f584
+      1758c4
+  172aa4
+    172014
+    172174
+    1731c4
+      173304
+154f6c
+  152bcc
+  152c7c
+    152d2c
+    152ddc
+155040
+155050
+155060
+155070
+155080
+155090
+1550a0
+1550b0
+1550c0
+155bdc
+155d2c
+155dcc
+155e6c
+1562d0
+  1562a0
+  1562c0
+158fe0
+158ff8
+15908c
+  16120c
+159140
+1591d0 size a0
+1591e0 size 30
+15985c
+159ae0
+159b18
+159bac
+159c50
+  153640
+  155bec
+  159c10
+    152fbc
+      16544c
+    153160
+    1531c0
+    1537a0
+    153940
+    159230
+    15d330
+      15f41c
+      15f980
+      16027c
+      160fc0
+      161420
+      162104
+      16225c
+      16488c
+      1649ac
+      164dd0
+        164d10
+        164d60
+      1650c0
+        15d680
+        15e4e0
+        161030
+      16513c
+    15da2c
+    15da70
+    16538c
+  15a230
+    15a510
+      15fef0
+      1607b0
+      168200
+      16ab20
+      16cac0
+    15a920
+    15ac90
+      15bca0
+      15fc60
+        164e20
+        165910
+      16ad10
+      16cbb0
+      16de10
+      174460
+    15ba00
+    15bdb0
+    165a00
+      15fe10
+    165f00
+      165c60
+      165e30
+        165d30
+        168010
+        16db40
+    166f20
+    166fe0
+    167380
+    167470
+    1675b0
+    167670
+    167730
+    167850
+    1679e0
+      15fd30
+      1606d0
+    167c30
+      16d2e0
+      16e030
+    167d20
+      16d210
+      16d8d0
+    167e20
+      16d140
+      16da70
+    167f20
+    1682f0
+    168470
+      169d00
+      16a170
+      16a270
+      16a910
+      16b1f0
+      16b790
+      16b970
+      16bc40
+      16c8e0
+    168820
+      16a390
+      16b3f0
+      16b540
+      16bac0
+      16c750
+    168b70
+    168e40
+    169250
+    169310
+    1693d0
+    169c40
+    169e20
+    169ff0
+    16a460
+    16a520
+    16a610
+    16a6d0
+    16a790
+    16a850
+    16aa30
+    16ac10
+    16ade0
+    16af70
+    16b130
+    16b310
+    16b610
+    16b6d0
+    16b8b0
+    16bb80
+    16bd40
+    16bf90
+    16c0a0
+    16c310
+    16c3d0
+    16c5a0
+    16c660
+    16c820
+    16ca00
+    16cd40
+    16cf40
+    16d070
+    16d4f0
+      16cc80
+    16d5e0
+    16d6a0
+    16d810
+    16d9a0
+    16dd40
+    16ec80
+    170ec0
+      15aa70
+        16c1c0
+        16ce50
+        16dc50
+        1719a0
+          171560
+          171670
+          171780
+          171890
+    1713e0
+    1714a0
+    1740c0
+    1743a0
+    176420
+  16f9f0
+  176c08
+  1774f8
+  177cf8
+  178968
+  178dd8
+  1797f8
+  179c68
+  17a688
+  17aaf8
+  17c3c8
+159d8c
+159e2c
+159f5c
+159ffc
+15a09c
+15a13c
+15a158
+15a788 size 4
+15a8cc
+15aa00
+  16743c
+  16752c
+  1677ec
+  1683ac
+  169edc
+  16a0e8
+  16a148
+  16ae9c
+  16bdfc
+15aa50
+  16c04c
+  16cffc
+  16ddfc
+  170f7c
+    15ab2c
+      16c27c
+      16cf0c
+      16dd0c
+      171a5c
+        17161c
+        17172c
+        17183c
+        17194c
+15ab60
+15ab7c
+15abf8
+15ac1c
+15adb0
+15adc0
+15ae20
+  15b9dc
+  15b9f0
+  15badc
+  15bc7c
+15aee0
+  15b400
+  15b490
+    15ae40
+      15af50
+  15b520
+  15b5b0
+  15b640
+    15b130
+      15b1c0
+        15b250
+  15b6d0
+  15b760
+  15b7f0
+  15b880
+15b910
+  15b960
+15b920
+  15b980
+15b930
+  15b9a0
+15b940
+  15aff0
+15b950
+  15ae30
+15bbf0
+15ca00
+15d4b0
+  15d49c
+  15d5ec
+  15d600
+  15d98c
+  15dac4
+  15dc2c
+    16529c
+  15f2ac
+    15f25c
+      15f20c
+      15f3cc
+        15f2fc
+        15f36c
+  15f710
+    160eb0
+    160ed0
+    161070
+    1646c0
+  15ffe0 size 8
+  160080 size 10
+  16030c
+  1608a0
+  160ea0
+  1612ac
+    16116c
+      16714c
+  1646b0
+  164c48
+  164f0c
+  16533c
+    1652ec
+    1654cc
+    16810c
+    16862c
+  16556c
+  1656c0 state map change request size 50
+  165bbc
+  1671ec
+15d4c0
+15d638
+  15d95c
+15d650
+  15d610
+  1602c0
+15d9c0
+  1679c0
+    15d9a0
+    160980
+    164990
+    165fd0
+15d9e0
+  15d9d0
+15f1a0
+161000
+161f90
+  161fc0
+    1597a0
+161fa0
+  161fe0
+    159780
+161fb0
+  162000
+    159760
+162018
+  161670
+162028
+  1614b0
+163b98
+164a08
+  164bf0
+164a28
+164c3c
+165360
+  15dc80
+  15f328
+16561c
+16727c
+168970
+16898c
+168a08
+168a30
+  168a40
+168b20
+  168b10
+    168af0
+      168a80
+        168a50
+      168ad0
+        168ab0 size 30
+168e00
+  168df0
+    168dd0
+      168da0
+        168d70 size 20
+169000
+169140
+  169130
+    169110
+      1690e0
+        1690b0
+1694f0
+  1694e0
+    1694c0
+      169230
+      169490
+        169200
+169750
+169b50
+  169b40
+    169b20
+      169af0
+        169ac0
+169bc0
+169de0
+  169e00 size 120
+  16a250 size 36c
+  16a350 size 120
+16a9f0
+  16aa10 ui camp Party page object size 120
+16af40
+16b040
+16b05c
+16b0d8
+16b2d0
+  16b2f0 size 238
+16b870
+  16b890 size 120
+16ba50
+  16ba70 size 120
+  16bd20 ui page object (mod020) size 36c
+16bf80
+  1656ac
+  16c4fc
+    16c57c
+16c060
+  16c170 size 3ac
+16c9c0
+  16c9e0 ui page object (mod022) size 238
+16ce30 size a14
+  16ce10 ui shop object size a14
+16d4e0
+16dc30
+  16dc10 size 120
+16dee0
+16e210
+16e270
+  16fc60
+    176620
+    176710
+    176f10
+    177000
+    177800
+    178000
+    1780f0
+    178f80
+    179e10
+    17aca0
+    17ad90
+    17b540
+    17bde0
+    17bed0
+    17c7c0
+    17cfa0
+    17d090
+16e3a0
+16e3b0
+16e6b0
+16e6c0
+  16fb64
+    16e7d4
+    16e874
+    16e914
+    16e9c4
+    16ea64
+    16eb04
+    16eba4
+    16eeb4
+    16ef94
+    16f124
+    16f284
+      16ec54
+      16f034
+      170974
+      171034
+      1710e4
+      171194
+      171384
+      171ca4
+      171e84
+      172fe4
+      174234
+      1746a4
+      174b34
+        1749b4
+        174a74
+      174eb4
+      175034
+      1750e4
+      175194
+        174f64
+        175244
+      175424
+      1754d4
+      1755d4
+      175734
+    171244
+    1712e4
+    171b64
+    171c04
+    1742e4
+    174384
+    174754
+    174cb4
+    174d64
+    175684
+    1757e4
+    175c24
+  17530c
+  175c60 size 8
+16eef0
+16ef00
+16f9d8
+16fac4
+  1745b4
+16fc54
+  176614
+  176704
+  176f04
+  176ff4
+  1777f4
+  177ff4
+  1780e4
+  178f74
+  179e04
+  17ac94
+  17ad84
+  17b534
+  17bdd4
+  17bec4
+  17c7b4
+  17cf94
+  17d084
+16fe00
+  170320
+  1703b0
+    16fd60
+      16fe70
+  170440
+  1704d0
+  170560
+    170050
+      1700e0
+        170170
+  1705f0
+  170680
+  170710
+  1707a0
+170830
+  170880
+170840
+  1708a0
+170850
+  1708c0
+170860
+  16ff10
+170870
+  16fd50
+1709e0
+  172db0
+170ab0
+  1709a0
+  1709c0
+  170a40
+170ad0
+  172490
+170e40
+170f90
+  171a90 size 124
+    171650 size 3d4
+    171760 size 23c
+    171870 size 370
+    171980 size 370
+171ce0
+171d74
+172828
+172f50
+  170d14
+    170bf4
+      1725b4
+  170e28
+    1726c8
+  172af4
+    172064
+    1721c4
+    173214
+      173354
+  172f00
+    172e18
+      172228
+      1722c8
+      172728
+      172958
+      172cc8
+      173058
+      173cf8
+      173dc8
+      173e98
+      173f68
+      174038
+      174858
+        173758
+        1737f8
+        173898
+        173938
+        1739d8
+        173a78
+        173b18
+        173bb8
+        173c58
+        1747b8
+      174bb8
+      174dc8
+        187d58
+        1887d8
+        18af38
+        18fe78
+        194db8
+      176028
+        175cb8
+        175d68
+        175e18
+        175ec8
+        175f78
+      17d218
+      17da98
+      17e308
+      17e518
+      17e9e8
+      17eca8
+      17f528
+      17fd98
+      17ffa8
+      180478
+      180738
+      180fb8
+      181828
+      181a38
+      181f08
+      1821c8
+      182a48
+      1832b8
+      1834c8
+      183998
+      183d38
+      183f68
+      184618
+      184cc8
+      184ef8
+      185118
+      1851b8
+      1853d8
+      185788
+      1862a8
+      1864d8
+      186578
+      186618
+      186848
+      186be8
+      186c98
+      186eb8
+      1873d8
+      187608
+      187cb8
+      187f88
+      1881a8
+      188248
+      1882e8
+      188508
+      188738
+      188c28
+      189158
+      189208
+      189428
+      189ac8
+      189ce8
+      18a838
+      18a8d8
+      18a978
+      18b2e8
+      18b518
+      18bbc8
+      18c278
+      18c4a8
+      18c6c8
+      18c768
+      18c988
+      18cd38
+      18d858
+      18da88
+      18de28
+      18ded8
+      18e3f8
+      18e628
+      18eb58
+      18efa8
+      18f7d8
+      190228
+      190458
+      190b08
+      1911b8
+      1913e8
+      191608
+      1916a8
+      1918c8
+      191c78
+      192798
+      1929c8
+      192d68
+      192e18
+      193338
+      193568
+      193a98
+      193ee8
+      194718
+      194fe8
+      195218
+      195748
+      195978
+      195ea8
+      1963f8
+      1964f8
+      196598
+      196728
+      196828
+      1968f8
+      196998
+      196af8
+      196b98
+      196c78
+      196dd8
+      196f38
+      197038
+      197138
+      197328
+      1973f8
+      1974f8
+      197598
+      1976a8
+      197778
+      197848
+      197918
+      197a78
+      197b78
+      197c78
+      197e68
+      197f38
+      198038
+      1980d8
+      1981e8
+      1982b8
+      198388
+      198458
+      1985b8
+      1986b8
+      1987b8
+      1989a8
+      198a78
+      198b78
+      198c18
+      198d28
+      198df8
+      198ec8
+      198f98
+    172eb4
+      172d64
+      17d5a4
+      17e8a4
+      17f034
+      180334
+      180ac4
+      181dc4
+      182554
+      183854
+  18a474
+    18a354
+      18a6c4
+  18a588
+    18a7d8
+1730b0
+1730c0
+175520
+1767a8
+  1767b8
+    1767c8 size 40
+  176ea8
+    176c68
+      176c48
+        176c38
+          176c28
+      176c58
+    176da0
+      176c90
+        176a00
+          1768f0
+            1767e0
+176c78
+1773d8
+  1773e8
+    177098 size 40
+  177798
+    177558
+      177538
+        177528
+          177518
+      177548
+    177690
+      177580
+        1772d0
+          1771c0
+            1770b0
+177568
+177bd8
+  177be8
+    177898 size 40
+  177f98
+    177d58
+      177d38
+        177d28
+          177d18
+      177d48
+    177e90
+      177d80
+        177ad0
+          1779c0
+            1778b0
+177d68
+178198
+  1781a8
+    178988 size 40
+    178cc8 size 50
+  178858
+    178618
+      1785f8
+        1785e8
+        178e08
+          178df8
+      178608
+    178750
+      178640
+        1783d0
+          1782c0
+            1784e0
+      178e20
+        178bc0
+          178ab0
+            1789a0
+178628
+179030
+  179040
+    179818 size 40
+    179b58 size 50
+  1796e8
+    1794a8
+      179488
+        179478
+        179c98
+          179c88
+      179498
+    1795e0
+      1794d0
+        179260
+          179150
+            179370
+      179cb0
+        179a50
+          179940
+            179830
+1794b8
+179eb8
+  179ec8
+    17a6a8 size 40
+    17a9e8 size 50
+  17a578
+    17a338
+      17a318
+        17a308
+        17ab28
+          17ab18
+      17a328
+    17a470
+      17a360
+        17a0f0
+          179fe0
+            17a200
+      17ab40
+        17a8e0
+          17a7d0
+            17a6c0
+17a348
+17b298
+17b4d8
+  17b4c8
+    17b288
+      17b268
+        17b258
+      17b278
+    17b3c0
+      17b2b0
+        17b040
+          17af30
+            17b150
+17b624
+17b630
+17bb38
+17bd78
+  17bd68
+    17bb28
+      17bb08
+        17baf8
+      17bb18
+    17bc60
+      17bb50
+        17b8e0
+          17b7d0
+            17b9f0
+17bf68
+  17bf78
+    17bf88 size 40
+  17c668
+    17c428
+      17c408
+        17c3f8
+          17c3e8
+      17c418
+    17c560
+      17c450
+        17c1c0
+          17c0b0
+            17bfa0
+17c438
+17c6c4
+17c6d0
+17c860
+  17cd08
+    17ccf8
+      17ccd8
+        17ccc8
+          17ccb8
+            17cca8
+              17cc98
+      17cce8
+    17ce40
+      17cd30
+        17ca80
+          17cb90
+17cd18
+17d158
+  17d168
+    17d180
+      17d1a0
+        17d130 size 50
+17e248
+  17e258
+    17e270
+      17e290
+        17e220 size 50
+17e928
+  17e938
+    17e950
+      17e900
+        17e970 size 50
+17ebe8
+  17ebf8
+    17ec10
+      17ec30
+        17ebc0 size 50
+17fcd8
+  17fce8
+    17fd00
+      17fd20
+        17fcb0 size 50
+1803b8
+  1803c8
+    1803e0
+      180390
+        180400 size 50
+180678
+  180688
+    1806a0
+      1806c0
+        180650 size 50
+181768
+  181778
+    181790
+      1817b0
+        181740 size 50
+181e48
+  181e58
+    181e70
+      181e20
+        181e90 size 50
+182108
+  182118
+    182130
+      182150
+        1820e0 size 50
+1831f8
+  183208
+    183220
+      183240
+        1831d0 size 50
+1838d8
+  1838e8
+    183900
+      1838b0
+        183920 size 50
+188b68
+  188b78
+    188b90
+      188bb0
+        188b40 size 50
+18a200
+  18a210
+    18a220
+      18a1f0
+        18a1e0
+      18a230
+    18ac60
+      18ab50
+        18a370
+          18a250
+            18a5c0
+18a240
+18a5a0
+  18a1c0
+18eee8
+  18eef8
+    18ef10
+      18ef30
+        18eec0 size 50
+193e28
+  193e38
+    193e50
+      193e70
+        193e00 size 50
 152150
 155f80
 1594f0
@@ -893,6 +1970,7 @@ A child is indented under its parent; sizes in hex bytes.
       15d970 state field manager +34 (holds the camp menu) size 5c
       15d9f0 state size 4c
       15da10 state field files size 18c
+      15daa8 state
       15dc50 state
         15dc00 state size 1d0
           165270 state size 1d0
@@ -1045,7 +2123,7 @@ A child is indented under its parent; sizes in hex bytes.
       168130 state field manager +70 size 5ec
       168650 state
   15c320 view particle rules (root, field copies)
-    15c330 view particle pool
+    15c330 view
       15ca10 view
         15bfb0 view
           15c860 view
@@ -1199,7 +2277,7 @@ A child is indented under its parent; sizes in hex bytes.
       16c550 size 3c
 16c078
   16c088
-  16c490 size 3b8
+  16c490
 16c728 ui camp page: Skills size 28
 16c738
   16c810
@@ -1797,6 +2875,10 @@ A child is indented under its parent; sizes in hex bytes.
         170c10 state
           170af0 state
             1724b0 state
+171da0
+  171ef0
+    171dd0
+    171eb0
 176380 size b0
 1763d8
   1763e8

@@ -327,6 +327,11 @@ class Values:
         self.slot_got = {}                  # what a method gives back -> (its place in the class table, that table)
         self.sent, self.got = [], {}        # what each call by address passes; a call's result -> its call
 
+    def place(self, x):
+        """An address as (what it starts from, how far)."""
+        x = self.low(x)
+        return (self.low(x[1]), x[2][1]) if x[0] == 'add' and x[2][0] == 'k' else (x, 0)
+
     def look(self, x):
         """A local's definition when it is a pure expression (no memory read in it)."""
         while x[0] == 'v' and x[1] in self.defs:
@@ -2143,7 +2148,9 @@ class Writer:
                     continue
                 x = self.v.low(s[3])
                 made = x[0] == 'k' and self.known.made.get(x[1] & 0xffffffff)
-                a = self.v.low(s[2]) if made and made[1] else ('k', 0)
+                a, far = self.v.place(s[2]) if made and made[1] else (('k', 0), 0)
+                if far != (made and made[2]):
+                    continue
                 while a[0] == 'v' and a[1] in self.v.defs:
                     a = self.v.low(self.v.defs[a[1]])
                 if a[0] == 'v' and made[0] > best.get(a[1], (-1,))[0]:
@@ -2158,7 +2165,7 @@ class Writer:
             t = a[0] == 'v' and a[1] in self.v.got and self.v.got[a[1]][1] in ALLOCATORS and self.known.given(module, target).get('a0')
             if t and a[1] not in best and len(self.known.above(t)) > deep.get(a[1], 0):
                 new[a[1]], deep[a[1]] = t, len(self.known.above(t))
-        return {**new, **{v: t for v, (_, t) in best.items()}}
+        return {**new, **{v: t for v, (_, t, _) in best.items()}}
 
     def object_at(self, x, deep=0):
         """(type, offset) when the value is known to be a place in an object: the routine's own, one a global or a field
@@ -2329,6 +2336,22 @@ class Writer:
                     t = self.new(s[3])
                     if t != 0:
                         out.add(('*', self.at[0], at, t))
+        # one object copied to another, field by field: both are of one type
+        alike = collections.Counter()
+        for code in self.c.stmts.values() if self.known and self.at else ():
+            for s in code:
+                x = self.v.low(s[3]) if s[0] == 'store' else ('k', 0)
+                while x[0] == 'v' and x[1] in self.v.defs:
+                    x = self.v.low(self.v.defs[x[1]])
+                if x[0] == 'load':
+                    (to, i), (of, j) = self.v.place(s[2]), self.v.place(x[2])
+                    if i == j and to != of and to[0] == of[0] == 'v':
+                        alike[to, of] += 1
+        for (to, of), n in alike.items():
+            for x, y in ((to, of), (of, to)) if n >= 8 else ():
+                at = self.object_at(y)
+                if x[1] in INT_ARGS and at and at[1] == 0:
+                    out.add((*self.at, x[1], at[0]))
         out |= {('?', *key, n) for key, n in collections.Counter((of, offset) for (_, offset), of in self.missed.items()).items()}
         return out
 

@@ -235,3 +235,12 @@
 15f660 state field character that notices the leader
 167170 view field pause
 174090 state battle skill of five attacks
+
+# What pushes particles about, by the push that it adds at a place, and what they bounce off (method 8c, over the step's work in 14)
+1524b0 view particle force
+152420 view point force
+152540 view fan force
+1525d0 view wind force
+153ac0 view particle collider
+153a10 view sphere collider
+153b60 view wall collider

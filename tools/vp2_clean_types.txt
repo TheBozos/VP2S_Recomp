@@ -126,10 +126,10 @@
 1fe9c0 v0 RenderNode
 1ff0b0 a0 RenderNode
 1ff3b0 a0 RenderNode
-1ff470 v0 RenderNode
-1ff4f0 v0 RenderNode
-1ff550 v0 RenderNode
-1ff5c0 v0 RenderNode
+1ff470 v0 PointForce
+1ff4f0 v0 ParticleForce
+1ff550 v0 FanForce
+1ff5c0 v0 WindForce
 1ff630 v0 RenderNode
 1ff750 v0 RenderNode
 1ff870 v0 RenderNode
@@ -280,9 +280,9 @@
 223120 a0 RenderNode
 223120 v0 RenderNode
 223160 v0 RenderNode
-2231c0 v0 RenderNode
-224450 v0 RenderNode
-2244b0 v0 RenderNode
+2231c0 v0 SphereCollider
+224450 v0 ParticleCollider
+2244b0 v0 WallCollider
 224520 v0 RenderNode
 225630 v0 RenderNode
 225690 v0 RenderNode
@@ -1629,9 +1629,9 @@
 3ad830 a0 BattleManagerAt150
 3ad830 v0 BattleManagerAt150
 3ade60 v0 RenderNode
-3af6b0 v0 RenderNode
-3af790 v0 RenderNode
-3af880 v0 RenderNode
+3af6b0 v0 FanForce
+3af790 v0 PointForce
+3af880 v0 WindForce
 3af9c0 v0 GameObject
 3afa50 v0 GameObject
 3afaf0 v0 ChoicePage_15ad28
@@ -1844,7 +1844,7 @@
 3cc3f0 v0 ParticleRulesRoot15c320
 3cc430 v0 ParticleRulesRoot15c320
 3cc730 a0 BattleUnitStats itself
-3cc7d0 a1 RenderNode
+3cc7d0 a1 ParticleForce
 3cc920 a0 BattlePictureEffect
 3cc960 v0 FieldManagerAt4c
 3cca50 a0 FieldManagerAt4c

@@ -242,6 +242,10 @@ type ActionChoice size 70
   28 waitTimes
   30 actionKinds
 type BattleUnitBase
+  62c partHp[12]
+  65c partMaxHp[12]
+  68c partMoreHp[12]
+  330 partHpSalt
   250 fadeColour
   280 newRotation
   290 newPlace
@@ -484,6 +488,18 @@ type PartyRecord size 140
 # What the scene draws. A render node's place is a matrix, three rows of four; an effect builds its packets in one of two
 # writers while the other is drawn.
 type RenderNode
+  a0 matrixRow1
+  b0 matrixRow2
+  c0 matrixRow3
+  150 turned
+  160 turnedRow1
+  170 turnedRow2
+  180 turnedRow3
+  190 inverse
+  1a0 inverseRow1
+  1b0 inverseRow2
+  1c0 inverseRow3
+  20e matrixFlags
   90 matrix
   9c matrixX
   ac matrixY
@@ -560,6 +576,15 @@ method 3cc9e0 BattlePictureEffect::endPictures
 method 3ccfd0 BattlePictureEffect::turn
 # The battle's camera: its eye from the target, two angles in degrees and a distance
 type BattleCamera
+  20 keptEye
+  30 keptTarget
+  61 held
+  70 modeStep
+  74 mode
+  88 followedId
+  8c followedInstead
+  12c heading
+  178 rise
   240 targetSpeedX
   248 targetSpeedZ
   40 camera *RenderCamera
@@ -661,6 +686,12 @@ type SoundVoice size 3c
   14 stopFade
   20 owner
 type SoundPlayer
+  34 musicLoaded
+  38 musicPlaying
+  340 musicFullVolume
+  344 musicVolume
+  354 reverbKind
+  408 streamSectors[]
   10 musicCount
   14 musicTable
   18 musicQueue[]
@@ -1336,6 +1367,7 @@ type MemoryCardCheck size 84
   82 checkFlags
 # A sound of the field that can still be changed while it plays
 type PlayingSound
+  1c kindFlags
   28 sound
   2c volume
   30 pitch
@@ -2723,3 +2755,76 @@ type EmitterAction on GameObject
   1c resource
   20 emitterFlags
 as EmitterAction 165180
+
+# The screen's fade: its colour goes from one to the other in a time, after a wait
+type ScreenFade
+  98 fromColour
+  9c toColour
+  a0 colour
+  a4 time
+  a8 length
+  ac wait
+  b8 width
+  bc height
+  f2 secondHalf
+  f3 fadeKind
+  f5 fadeFlags
+
+# Forces on particles: rules with a bit of `leavesOut` are left alone
+type ParticleForce
+  210 leavesOut
+
+type PointForce
+  220 strength
+  224 strengthSpread
+  228 reach
+  230 centre
+
+type WindForce
+  220 strength
+  224 strengthSpread
+  230 way
+  234 wayY
+  238 wayZ
+
+type FanForce
+  220 inside
+  230 insideRow1
+  240 insideRow2
+  250 insideRow3
+  260 way
+  264 wayY
+  268 wayZ
+  270 strength
+  274 strengthSpread
+  278 radius
+  27c reach
+
+type ParticleCollider
+  210 bounce
+  214 friction
+
+type SphereCollider
+  220 wasPlaced
+  224 radius
+  228 radiusSquared
+  240 viewCentre
+  250 lastPlace
+  254 lastY
+  258 lastZ
+  260 speed
+  264 speedY
+  268 speedZ
+
+type WallCollider
+  220 wasPlaced
+  260 viewPlace
+  270 viewNormal
+  280 lastViewPlace
+  290 lastViewNormal
+  2a0 lastPlace
+  2a4 lastY
+  2a8 lastZ
+  2b0 speed
+  2b4 speedY
+  2b8 speedZ

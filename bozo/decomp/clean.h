@@ -95,6 +95,8 @@ inline f32 msub(f32 sum,f32 a,f32 b){return f32::raw(bozo::fmsub(g_call->ctx,sum
 inline f32 toFloat(i32 n){return f32::raw(bozo::ps2f::fromInt(uint32_t(n)));}
 inline i32 toInt(f32 a){return i32(bozo::ps2f::toInt(a.bits));}   // towards zero, clamped
 inline i32 bitsOf(f32 a){return i32(a.bits);}
+// The EE's Status register: bit 16 says whether interrupts are let in.
+inline i32 statusRegister(){return i32(bozo_cop0_read(g_call->ctx,g_call->rt,12));}
 
 // VU0's vectors. Their sums round to nearest (the FPU's truncate); a float beside a vector stands for four of it.
 using Vector=Vu0Vector;

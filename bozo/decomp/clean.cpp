@@ -688,6 +688,7 @@ Verdict proveOne(const Routine &draft,const CleanRoutine &clean,Side &a,Side &b,
         for(int f=0;f<32;++f)c.fu[f]=word(g);
         c.r[29].ud[0]=kProofStack;c.r[31].ud[0]=0x100000;
         c.hi=g();c.lo=g();
+        a.rt.cop0Status=b.rt.cop0Status=round>>1&1?0x70010001u:0x70000001u;   // interrupts let in, or not
         c.cycleLimit=320000;   // a draft's loop that runs on ends here (yield): 10,000 turns
         // Fresh words around the first arguments, some equal to each other so that equality tests go both ways.
         for(int r=4;r<8;++r){

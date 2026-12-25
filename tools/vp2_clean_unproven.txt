@@ -5,6 +5,7 @@
 107e10 main::fn_107e10
 108720 main::fn_108720
 10e820 main::fn_10e820
+114dd0 main::fn_114dd0
 119120 main::fn_119120
 119ae0 main::fn_119ae0
 11be70 main::fn_11be70
@@ -99,6 +100,7 @@
 3ca4a0 mod003::fn_3ca4a0
 3ca4b0 mod003::fn_3ca4b0
 3ce960 mod003::fn_3ce960
+3d2520 mod003::fn_3d2520
 3d6280 mod003::fn_3d6280
 3efe80 mod003::fn_3efe80
 3f00b0 mod003::fn_3f00b0

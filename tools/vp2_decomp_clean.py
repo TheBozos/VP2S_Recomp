@@ -2863,6 +2863,15 @@ def spelled_out(body):
     return body
 
 
+# The EE's Status register (its interrupt flag is asked around a stretch no interrupt may break): read as a word of memory
+# at an address the game has nothing at, so that it keeps its place among the stores and calls; written statusRegister().
+STATUS = 0x1ff12000
+
+
+def status(body):
+    return spelled_out(re.sub(r'sx32\(cop0Read\(call, 0x[0-9a-f]+, 12\)\)', f'lw({STATUS:#x})', body))
+
+
 def drafts(paths):
     """(file, module, address, macro, header arguments, body, whether a second guard follows)"""
     files = []
@@ -2880,7 +2889,7 @@ def drafts(paths):
                 continue
             j = lines.index('}', i)
             guard2 = next((x for x in lines[j + 1:j + 3] if x.startswith('VP2S_GUARD2')), '')
-            yield f, module, m.group(2), m.group(1), m.group(3), m.group(4), spelled_out('\n'.join(lines[i + 1:j])), guard2
+            yield f, module, m.group(2), m.group(1), m.group(3), m.group(4), status('\n'.join(lines[i + 1:j])), guard2
             i = j
 
 
@@ -3440,7 +3449,7 @@ def image_words(path):
 KEEPS_FRAME = {0x1f7370}      # a handler of the port reads the return address in this one's frame (native_math.cpp, 1f6f94)
 # Where idle threads sit frame after frame: SleepThread's callers, the thread body 119750 and the shop's 420890 under it. As C++
 # they would keep a host stack for ever, and no state can be saved while one is kept (VP2S_DECOMP_TRACE_KEPT shows them).
-RESTS = {0x1196f0, 0x10a2d0, 0x119750, 0x420890}
+RESTS = {0x1196f0, 0x10a2d0, 0x119750, 0x420890, 0x138258}
 # Sites whose handlers change other registers than their instruction does, or decide by the return address on entry.
 # Cheat sites read one by one (native_cheats.cpp): they set the register their instruction sets, or leave its store out,
 # from the registers it and the code around it use.
@@ -3905,7 +3914,7 @@ def clean_one(body, symbol, results=default_result, tails=None, callees=None, me
     if wide:
         c = go(wide, frame)
     w = Writer(c, results)
-    return w.write(symbol), w
+    return w.write(symbol).replace(f'I32[{STATUS:#x}]', 'statusRegister()'), w
 
 
 Callee = collections.namedtuple('Callee', 'name params result returns ints floats frame stacked either perhaps odd leaves sited soft part', defaults=(False, False, None, (), (), False, frozenset(), ()))

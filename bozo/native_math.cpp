@@ -45,6 +45,9 @@ __attribute__((always_inline)) inline uint8_t *record(Runtime *rt,uint32_t addre
 }
 float pairNormal(float v){const auto b=std::bit_cast<uint32_t>(v);return std::bit_cast<float>((b&0x7f800000)?b:(b&0x80000000));}
 float pairProduct(float a,float b){volatile float value=a*b;return pairNormal(value);}
+// VU0 sums under music::NearestRounding (the music codec's own, codecSum, truncates).
+__m128 nearestSum(__m128 a,__m128 b){return _mm_add_ps(a,b);}
+float nearestSum(float a,float b){volatile float value=a+b;return value;}
 float pairSum(float a,float b){volatile float value=a+b;return pairNormal(value);}
 // A denormal input is a number to the PS2 too: it reads as zero. The game's threads run with the host's denormals-are-zero
 // mode (ps2Denormals, native_math.h), so the arithmetic after these checks reads it so.
@@ -146,7 +149,7 @@ std::array<float,4> rowPoint(Runtime *rt,uint32_t matrixAt,uint32_t pointAt){
             result[row]=std::bit_cast<float>(vuAdd(vuAdd(vuAdd(t[order[row][0]],t[order[row][1]]),t[order[row][2]]),t[order[row][3]]));}
         return result;
     }
-    music::CodecRounding rounding;
+    music::NearestRounding rounding;
     constexpr unsigned order[4][4]={{0,1,2,3},{1,0,2,3},{2,1,0,3},{3,1,2,0}};
     for(unsigned row=0;row<4;++row){float terms[4];for(unsigned i=0;i<4;++i)terms[i]=pairProduct(matrix[row][i],point[i]);
         result[row]=pairSum(pairSum(pairSum(terms[order[row][0]],terms[order[row][1]]),pairProduct(1.f,terms[order[row][2]])),pairProduct(1.f,terms[order[row][3]]));}
@@ -155,7 +158,7 @@ std::array<float,4> rowPoint(Runtime *rt,uint32_t matrixAt,uint32_t pointAt){
 float basisYScale(uint8_t *basis){
     float values[3];for(unsigned i=0;i<3;++i){std::memcpy(values+i,basis+i*16+4,4);pairQualified(values[i]);
         if(std::abs(values[i])>1.e8f)throw std::runtime_error("unqualified native vertical basis");}
-    music::CodecRounding rounding;
+    music::NearestRounding rounding;
     const auto squared=pairSum(pairSum(pairProduct(values[0],values[0]),pairProduct(values[1],values[1])),pairProduct(values[2],values[2]));
     volatile float length=std::sqrt(squared);return pairSum(0.f,length);
 }
@@ -202,7 +205,7 @@ std::array<float,3> queryBasisScales(uint8_t *basis){
         for(unsigned axis=0;axis<3;++axis){Ps2Word q[3];for(unsigned row=0;row<3;++row){q[row]=Ps2Word::of(rows[row][axis]);q[row]=q[row]*q[row];}
             scales[axis]=std::bit_cast<float>((kPs2Zero+((q[0]+q[1])+q[2]).root()).bits);}
         return scales;}
-    music::CodecRounding rounding;
+    music::NearestRounding rounding;
     for(unsigned axis=0;axis<3;++axis){float squares[3];for(unsigned row=0;row<3;++row){const auto value=rows[row][axis];pairQualified(value);
             if(std::abs(value)>1.e8f)throw std::runtime_error("unqualified native query basis");squares[row]=pairProduct(value,value);}
         const auto squared=pairSum(pairSum(squares[0],squares[1]),squares[2]);volatile float length=std::sqrt(squared);scales[axis]=pairSum(0.f,length);}
@@ -10067,7 +10070,7 @@ bool mathBlock7(R5900Context *c,Runtime *rt,uint32_t pc){
         // Publish only the pivot-selection table the original scalar inverse
         // consumes. Its raw matrix copy, pivot swaps, elimination, solve and
         // output writes remain original game code. No implicit numeric state.
-        music::CodecRounding rounding;
+        music::NearestRounding rounding;
         for(unsigned row=0;row<4;++row){
             volatile float inverse=maxima[row]==0?std::numeric_limits<float>::max():1.f/maxima[row];
             const auto scale=pairNormal(inverse);
@@ -10785,15 +10788,15 @@ bool mathBlock59(R5900Context *c,Runtime *rt,uint32_t pc){
         for(auto &row:basis)for(unsigned i=0;i<3;++i){const auto b=std::bit_cast<uint32_t>(row[i]),e=b&0x7f800000;
             if(e==0x7f800000)throw std::runtime_error("unqualified native inverse-selector basis");}
         const auto normal=[](float v){const auto b=std::bit_cast<uint32_t>(v);return std::bit_cast<float>((b&0x7f800000)?b:(b&0x80000000));};
-        music::CodecRounding rounding;
+        music::NearestRounding rounding;
         for(unsigned axis=0;axis<3;++axis){float squares[3];
             for(unsigned row=0;row<3;++row){if(double(basis[row][axis])*basis[row][axis]>std::numeric_limits<float>::max())
                     throw std::runtime_error("native inverse-selector square overflow");
                 volatile float square=basis[row][axis]*basis[row][axis];squares[row]=normal(square);}
             if(double(squares[0])+squares[1]+squares[2]>std::numeric_limits<float>::max())throw std::runtime_error("native inverse-selector length overflow");
-            const auto squared=normal(music::codecSum(normal(music::codecSum(squares[0],squares[1])),squares[2]));
+            const auto squared=normal(nearestSum(normal(nearestSum(squares[0],squares[1])),squares[2]));
             volatile float length=std::sqrt(squared);volatile float positive=0.f+length;
-            const auto difference=normal(music::codecSum(positive,-1.f));
+            const auto difference=normal(nearestSum(positive,-1.f));
             result[axis]=std::bit_cast<float>(std::bit_cast<uint32_t>(difference)&0x7fffffffu);
         }
         // Only XYZ is live: the following scalar comparisons consume these
@@ -10820,10 +10823,10 @@ bool mathBlock60(R5900Context *c,Runtime *rt,uint32_t pc){
                 if(e==0x7f800000)throw std::runtime_error("unqualified native model parameter input");}
             if(std::abs(double(first[i])*second[i])>std::numeric_limits<float>::max())throw std::runtime_error("native model parameter product overflow");}
         const auto normal=[](float v){const auto b=std::bit_cast<uint32_t>(v);return std::bit_cast<float>((b&0x7f800000)?b:(b&0x80000000));};
-        music::CodecRounding rounding;
+        music::NearestRounding rounding;
         for(unsigned i=0;i<4;++i){volatile float value=first[i]*second[i];result[i]=normal(value);
             if(combined){if(std::abs(double(result[i])+offset[i])>std::numeric_limits<float>::max())throw std::runtime_error("native model parameter sum overflow");
-                result[i]=normal(music::codecSum(result[i],offset[i]));}}
+                result[i]=normal(nearestSum(result[i],offset[i]));}}
         std::memcpy(record(rt,destination,16),result,16);return true;
     }
     return false;
@@ -10840,7 +10843,7 @@ bool mathBlock61(R5900Context *c,Runtime *rt,uint32_t pc){
             if(e==0x7f800000)throw std::runtime_error("unqualified native camera scale input");};
         for(unsigned row=0;row<4;++row){qualified(scale[row]);for(float v:matrix[row]){
             qualified(v);if(std::abs(double(v)*scale[row])>std::numeric_limits<float>::max())throw std::runtime_error("native camera scale overflow");}}
-        music::CodecRounding rounding;
+        music::NearestRounding rounding;
         for(unsigned row=0;row<4;++row)for(unsigned lane=0;lane<4;++lane){volatile float value=matrix[row][lane]*scale[row];
             const auto b=std::bit_cast<uint32_t>(float(value));result[row][lane]=std::bit_cast<float>((b&0x7f800000)?b:(b&0x80000000));}
         std::memcpy(record(rt,destination,64),result,64);return true;
@@ -10861,7 +10864,7 @@ bool mathBlock63(R5900Context *c,Runtime *rt,uint32_t pc){
         for(unsigned i=0;i<4;++i){for(float v:{first[i],second[i]}){const auto b=std::bit_cast<uint32_t>(v),e=b&0x7f800000;
                 if(e==0x7f800000)throw std::runtime_error("unqualified native model colour input");}
             if(std::abs(double(first[i])*second[i])>std::numeric_limits<float>::max())throw std::runtime_error("native model colour product overflow");}
-        music::CodecRounding rounding;
+        music::NearestRounding rounding;
         for(unsigned i=0;i<4;++i){volatile float value=first[i]*second[i];const auto b=std::bit_cast<uint32_t>(float(value));
             result[i]=std::bit_cast<float>((b&0x7f800000)?b:(b&0x80000000));}
         std::memcpy(record(rt,c->r[3].uw[0],16),result,16);return true;
@@ -10883,22 +10886,22 @@ bool mathBlock65(R5900Context *c,Runtime *rt,uint32_t pc){
         for(unsigned i=0;i<8;++i)if(i%4!=3){const auto b=std::bit_cast<uint32_t>(corners[i]),e=b&0x7f800000;
             if(e==0x7f800000)throw std::runtime_error("unqualified native box corner");}
         const auto normal=[](float v){const auto b=std::bit_cast<uint32_t>(v);return std::bit_cast<float>((b&0x7f800000)?b:(b&0x80000000));};
-        float result[4],squares[3];music::CodecRounding rounding;
+        float result[4],squares[3];music::NearestRounding rounding;
         for(unsigned i=0;i<3;++i){
             const double bound=std::numeric_limits<float>::max();
             if(std::abs(double(corners[i+4])+corners[i])>bound || std::abs(double(corners[i+4])-corners[i])>bound)
                 throw std::runtime_error("native box corner reduction overflow");
-            const auto midpoint=normal(music::codecSum(corners[i+4],corners[i]));
+            const auto midpoint=normal(nearestSum(corners[i+4],corners[i]));
             volatile float center=midpoint*half;result[i]=normal(center);
             const auto opposite=std::bit_cast<float>(std::bit_cast<uint32_t>(corners[i])^0x80000000u);
-            const auto span=normal(music::codecSum(corners[i+4],opposite));
+            const auto span=normal(nearestSum(corners[i+4],opposite));
             volatile float extent=span*half;const auto reduced=normal(extent);
             if(double(reduced)*reduced>bound)throw std::runtime_error("native box extent square overflow");
             volatile float square=reduced*reduced;squares[i]=normal(square);
         }
         if(double(squares[0])+squares[1]+squares[2]>std::numeric_limits<float>::max())
             throw std::runtime_error("native box squared length overflow");
-        const auto squared=normal(music::codecSum(normal(music::codecSum(squares[0],squares[1])),squares[2]));
+        const auto squared=normal(nearestSum(normal(nearestSum(squares[0],squares[1])),squares[2]));
         if(!std::isfinite(squared))throw std::runtime_error("native box sphere overflow");
         volatile float root=std::sqrt(squared);
         volatile float reciprocal=root==0?std::numeric_limits<float>::max():1.f/root;
@@ -10920,13 +10923,13 @@ bool mathBlock67(R5900Context *c,Runtime *rt,uint32_t pc){
         const auto normal=[](float value){const auto b=std::bit_cast<uint32_t>(value);return std::bit_cast<float>((b&0x7f800000)?b:(b&0x80000000));};
         for(unsigned i=0;i<3;++i)for(float value:{first[i],second[i]}){const auto b=std::bit_cast<uint32_t>(value),e=b&0x7f800000;
             if(e==0x7f800000)throw std::runtime_error("unqualified native pair distance input");}
-        music::CodecRounding rounding;
+        music::NearestRounding rounding;
         for(unsigned i=0;i<3;++i){
             const auto opposite=std::bit_cast<float>(std::bit_cast<uint32_t>(second[i])^0x80000000u);
-            const auto difference=normal(music::codecSum(first[i],opposite));
+            const auto difference=normal(nearestSum(first[i],opposite));
             volatile float square=difference*difference;result[i]=normal(square);
         }
-        const auto squared=music::codecSum(music::codecSum(result[0],result[1]),result[2]);
+        const auto squared=nearestSum(nearestSum(result[0],result[1]),result[2]);
         if(!std::isfinite(squared))throw std::runtime_error("native pair distance overflow");
         volatile float length=std::sqrt(squared);volatile float output=0.f+length;result[0]=output;
         std::memcpy(record(rt,c->r[4].uw[0],16),result,16);return true;
@@ -10966,10 +10969,10 @@ bool mathBlock68(R5900Context *c,Runtime *rt,uint32_t pc){
             return _mm_castsi128_ps(_mm_andnot_si128(_mm_and_si128(tiny,_mm_set1_epi32(0x7fffffff)),bits));};
         const auto transform=[&](const math::Matrix &m,__m128 v){
             auto total=normal(_mm_mul_ps(m[0],music::broadcast<0>(v)));
-            total=normal(music::codecSum(total,normal(_mm_mul_ps(m[1],music::broadcast<1>(v)))));
-            total=normal(music::codecSum(total,normal(_mm_mul_ps(m[2],music::broadcast<2>(v)))));
-            return normal(music::codecSum(total,normal(_mm_mul_ps(m[3],music::broadcast<3>(v)))));};
-        music::CodecRounding rounding;
+            total=normal(nearestSum(total,normal(_mm_mul_ps(m[1],music::broadcast<1>(v)))));
+            total=normal(nearestSum(total,normal(_mm_mul_ps(m[2],music::broadcast<2>(v)))));
+            return normal(nearestSum(total,normal(_mm_mul_ps(m[3],music::broadcast<3>(v)))));};
+        music::NearestRounding rounding;
         math::Matrix relative;
         // Program 0x898 (vf9-12 bone rows, vf13-16 local rows, vf28-31 base
         // rows): M_k = sum_j local_j * bone_k[j], N_k = sum_j M_j * base_k[j]
@@ -12031,7 +12034,7 @@ bool nativeMathInstruction(uint8_t *,R5900Context *c,Runtime *rt,uint32_t pc){
             if(originSphere)for(unsigned i=0;i<3;++i)if(std::bit_cast<uint32_t>(point[i]))throw std::runtime_error("origin sphere getter lacks original scalar zero centre");
             auto *output=record(rt,c->r[outputReg].uw[0],16);std::array<uint32_t,3> result;
             constexpr unsigned order[3][4]={{0,1,2,3},{1,0,2,3},{2,1,0,3}};
-            if(qualified){music::CodecRounding rounding;
+            if(qualified){music::NearestRounding rounding;
                 for(unsigned row=0;row<3;++row){float terms[4];for(unsigned i=0;i<4;++i)terms[i]=pairProduct(rows[row][i],point[i]);
                     result[row]=std::bit_cast<uint32_t>(pairSum(pairSum(pairSum(terms[order[row][0]],terms[order[row][1]]),pairProduct(1.f,terms[order[row][2]])),pairProduct(1.f,terms[order[row][3]])));}}
             else{const auto savedCsr=_mm_getcsr();uint32_t flags=0;const auto b=[](float f){return std::bit_cast<uint32_t>(f);};
@@ -12274,9 +12277,9 @@ bool nativeMathInstruction(uint8_t *,R5900Context *c,Runtime *rt,uint32_t pc){
         const auto normal=[](float v){const auto bits=std::bit_cast<uint32_t>(v);return std::bit_cast<float>((bits&0x7f800000)?bits:(bits&0x80000000));};
         for(unsigned i=0;i<3;++i){const auto bits=std::bit_cast<uint32_t>(value[i]),e=bits&0x7f800000;
             if(e==0x7f800000)throw std::runtime_error("unqualified native field distance");}
-        music::CodecRounding rounding;
+        music::NearestRounding rounding;
         for(unsigned i=0;i<3;++i){volatile float square=value[i]*value[i];result[i]=normal(square);}
-        auto squared=music::codecSum(result[0],result[1]);squared=music::codecSum(squared,result[2]);
+        auto squared=nearestSum(result[0],result[1]);squared=nearestSum(squared,result[2]);
         if(!std::isfinite(squared))throw std::runtime_error("native field distance overflow");
         volatile float length=std::sqrt(squared);volatile float output=0.f+length;result[0]=output;
         std::memcpy(record(rt,destination,16),result,16);return true;
@@ -12429,26 +12432,10 @@ bool nativeMathInstruction(uint8_t *,R5900Context *c,Runtime *rt,uint32_t pc){
     switch(pc){
     case 0x211dac:case 0x211db0:case 0x211db4:
     case 0x23c17c:case 0x23c180:case 0x23c184:return true;
-    case 0x211dbc:case 0x23c188:{
-        __m128 a,b;
-        std::memcpy(&a,record(rt,c->r[pc==0x23c188?4:6].uw[0],16),16);
-        std::memcpy(&b,record(rt,c->r[5].uw[0],16),16);
-        const auto exponent=_mm_set1_epi32(0x7f800000);
-        const auto ae=_mm_and_si128(_mm_castps_si128(a),exponent);
-        const auto be=_mm_and_si128(_mm_castps_si128(b),exponent);
-        if(_mm_movemask_epi8(_mm_or_si128(_mm_cmpeq_epi32(ae,exponent),_mm_cmpeq_epi32(be,exponent))))
-            throw std::runtime_error("nonfinite native component-product input is unqualified");
-        auto normal=[&](__m128 value){
-            const auto bits=_mm_castps_si128(value);
-            const auto tiny=_mm_cmpeq_epi32(_mm_and_si128(bits,exponent),_mm_setzero_si128());
-            return _mm_castsi128_ps(_mm_andnot_si128(_mm_and_si128(tiny,_mm_set1_epi32(0x7fffffff)),bits));
-        };
-        // Four independent game-record products, with the reference's chop /
-        // signed-zero policy. Host FP state and all vector-machine state stay
-        // outside this record API; no flags or instruction are executed.
-        music::CodecRounding rounding;
-        const auto result=normal(_mm_mul_ps(normal(a),normal(b)));
-        std::memcpy(record(rt,c->r[3].uw[0],16),&result,16);return true;
+    case 0x211dbc:case 0x23c188:{   // four products of two records (ps2f: a product too large is the largest number, never infinite)
+        const auto a=vuWords(rt,c->r[pc==0x23c188?4:6].uw[0]),b=vuWords(rt,c->r[5].uw[0]);
+        VuWords out;for(unsigned i=0;i<4;++i)out[i]=vuMul(a[i],b[i]);
+        std::memcpy(record(rt,c->r[3].uw[0],16),out.data(),16);return true;
     }
     case 0x249618:case 0x249620:case 0x249628:
     case 0x249664:case 0x249668:

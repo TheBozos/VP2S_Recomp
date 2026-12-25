@@ -3372,13 +3372,20 @@ KEEPS_FRAME = {0x1f7370}      # a handler of the port reads the return address i
 # they would keep a host stack for ever, and no state can be saved while one is kept (VP2S_DECOMP_TRACE_KEPT shows them).
 RESTS = {0x1196f0, 0x10a2d0, 0x119750, 0x420890}
 # Sites whose handlers change other registers than their instruction does, or decide by the return address on entry.
+# Cheat sites read one by one (native_cheats.cpp): they set the register their instruction sets, or leave its store out,
+# from the registers it and the code around it use.
+OWN_RESULT = {0x220634, 0x2b7c68, 0x2dbe1c, 0x2e0bec, 0x306754, 0x3067b4, 0x371cb0, 0x398e10,
+              0x3a0018, 0x3a8ca0, 0x3af1e8, 0x3b5e58, 0x3bb5c8, 0x3d39ec, 0x405e18, 0x413c08,
+              0x41a00c, 0x41a528, 0x46e59c, 0x496314, 0x496320, 0x499af0, 0x49a6ac, 0x49d758,
+              0x49e094, 0x4a0158, 0x4a0bc8, 0x4a1420}
 PORT_CHANGES = {int(x, 16) for name in ('camp_cheats', 'cheats', 'coop', 'coop_move', 'language', 'code_check', 'load_progress', 'media_buffer', 'music',
                                         'depth_blur', 'depth_probe', 'flare', 'controller', 'kernel', 'procedural', 'particle_draws')
                 for f in (Path(__file__).parents[1] / 'bozo').glob(f'native_{name}.*') for x in re.findall(r'0x([0-9a-fA-F]{6})\b', f.read_text(encoding='utf-8', errors='replace'))} | {
                 0x2c3cb4,      # native_seed.cpp: the warm-up's count, in v0
                 0x447a48,      # native_textures.cpp: sets a0 where the instruction sets t0
                 0x2cb490,      # native_scene.cpp: asks for the calling routine's fp (221260's frame)
-                0x374c04, 0x374c10, 0x3843a0}      # in pieces of a longer routine, whose stack or registers they go by
+                0x374c04, 0x374c10, 0x3843a0, 0x4427c4, 0x4427d0}      # in pieces of a longer routine, whose stack or registers they go by
+PORT_CHANGES -= OWN_RESULT
 LIBRARY = {0x132c88: ('copyMemory', ('a0', 'a1', 'a2')), 0x132e40: ('fillMemory', ('a0', 'a1', 'a2')), 0x137460: ('flushCache', ('a0',))}
 
 

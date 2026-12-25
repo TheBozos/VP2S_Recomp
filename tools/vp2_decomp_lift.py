@@ -52,6 +52,52 @@ JUMP_REGISTER = re.compile(r'^\s*\{ const uint32_t target = (BZ_W\(\d+\));(.*?)\
 UNKNOWN = re.compile(r'bozo_(tail_call|jump|leave|syscall|break|eret|unimplemented)\(|bozo_call_indirect|ctx->pc =|\brecursed\b')
 
 
+# Functions the recompiler cut at the cases of a jump table (it left the table unresolved): module, start -> the start of
+# the last piece. Lifted as the one function they are; the pieces, reached from nowhere else, are not lifted alone.
+WHOLE = {('mod024', 0x498890): 0x49cde8, ('mod017', 0x49a030): 0x49b0f8, ('mod014', 0x4a72d0): 0x4a7778}
+
+
+def in_whole(module, address):
+    return any(m == module and start < address <= last for (m, start), last in WHOLE.items())
+
+
+def whole_lines(tree, module, address):
+    """The lines of a cut function put together again: a run on into a piece is a jump to its label."""
+    last = WHOLE[module, address]
+    starts = sorted({int(x, 16) for f in (tree / module).glob('*.cpp')
+                     for x in re.findall(r'^static void body_0x([0-9a-f]+)\(', f.read_text(encoding='utf-8'), re.M)})
+    starts = [x for x in starts if address <= x <= last]
+    out, labels = [], set()
+    for start in starts:
+        lines, end = body_lines(tree, module, start)
+        if start != address:
+            k, depth = next(k for k, l in enumerate(lines) if 'BOZO_UNLIKELY(entry != 0)' in l), 0
+            while True:
+                k += 1
+                depth += lines[k].count('{') - lines[k].count('}')
+                if depth == 0:
+                    break
+            lines = [f'L_{start:x}:;', *lines[k + 1:]]
+        out += lines[:-1] if lines[-1].startswith('}') else lines
+
+    def jump(m):
+        return f'goto L_{m[1]};' if int(m[1], 16) in starts else m[0]
+    made = []
+    for line in out:
+        line = re.sub(r'\b(?:bozo_call_indirect\(rdram, ctx, rt, 0x([0-9a-f]+)u\)|vp2_\w+?_0x[0-9a-f]+\(rdram, ctx, rt\));(?: return;)?(?=\s*(?:\}|$))',
+                      lambda m: jump(m) if m[1] else m[0], line)
+        label = re.match(r'^L_([0-9a-f]+):;', line)
+        if label:
+            if label[1] in labels:
+                continue
+            labels.add(label[1])
+        # (a piece cut behind a call ends with the next one's label and the run on to it: nothing to jump over)
+        if made and (own := re.match(r'^L_([0-9a-f]+):;', made[-1])) and line.strip() == f'goto L_{own[1]};':
+            continue
+        made.append(line)
+    return [*made, '}'], end
+
+
 # --- nodes -------------------------------------------------------------------------------------------------------
 
 class Node:
@@ -140,6 +186,9 @@ def jump_table(lines, at, read_word, address, end):
             rf'^\s*BZ_D\({reg}\) = bozo::sx32\(BZ_W\({reg}\) << 2\);\s*$']
     got = []
     for w in want:
+        # (the base's addiu may stand between the add and the shift)
+        if len(got) == 2 and k > 0 and re.match(r'^\s*BZ_D\((\d+)\) = bozo::sx32\(BZ_W\(\1\) \+ 0x[0-9a-f]+u\);\s*$', lines[k]):
+            k -= 1
         m = re.match(w, lines[k]) if k >= 0 else None
         if not m:
             return None
@@ -157,7 +206,7 @@ def jump_table(lines, at, read_word, address, end):
     if not count or count > 512:
         return None
     low = high = None
-    for j in range(k, -1, -1):
+    for j in range(at - 3, -1, -1):
         line = lines[j]
         if not re.search(rf'BZ_D\({base_reg}\) =', line):
             continue
@@ -414,7 +463,7 @@ def parse(lines, address, end, read_word=None):
             nodes.append(Return(tr(m[1]) if m[1].strip() else ''))
             continue
         if FALLTHROUGH.match(line):
-            if nodes and nodes[-1].kind in ('return', 'goto'):
+            if nodes and (nodes[-1].kind in ('return', 'goto') or nodes[-1].kind == 'switch' and nodes[-1].check and 'switch(target)' in nodes[-1].text):
                 continue   # past the function's last instruction: unreachable
         if (m := BRANCH.match(line)):
             cond, delay, cycles, ckpc, target = m.groups()
@@ -915,7 +964,7 @@ def lift(generated, module, address, symbol, guard, names, decomp=None, guard_at
     # The decomp build's own tree when it has the module: there every routine's callee that is an override external
     # (the work lists) is called through the table, which the draft must do too (a direct call skips the override).
     tree = decomp if decomp and (decomp / module).is_dir() else generated
-    lines, end = body_lines(tree, module, address)
+    lines, end = (whole_lines if (module, address) in WHOLE else body_lines)(tree, module, address)
     images = generated.parent / 'images'
     nodes, unknown = parse(lines, address, end, lambda a: image_word(images, module, a))
     for n in nodes:
@@ -1019,6 +1068,8 @@ def main():
         for line in a.list.read_text().splitlines():
             if line.strip() and not line.startswith('#') and '=' not in line:   # `= module`: a copy of that one
                 module, addr = line.split()[:2]
+                if in_whole(module, int(addr, 16)):
+                    continue
                 if a.overlays:
                     work.append((module, int(addr, 16), f'{module}::fn_{int(addr, 16):x}'))
                     continue

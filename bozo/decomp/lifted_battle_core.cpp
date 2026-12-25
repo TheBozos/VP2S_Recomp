@@ -27725,20 +27725,6 @@ L_423c98:;
     return;
 }
 
-namespace lifted_mod024 {
-// mod024::fn_49c070 (mod024 49c070): lifted by tools/vp2_decomp_lift.py
-VP2S_ROUTINE(0x49c070,"mod024::fn_49c070",leaf,v0,0x24420291u)
-{
-    VP2S_LIFTED_NAMES;
-    v0 = sx32(u32(v0) + 0x291);
-    v1 = s64(v0) < 657ll ? 1u : 0u;
-    { const bool c = v1 != 0; v1 = s64(v0) < 661ll ? 1u : 0u; if (c) { call.runOn(0x49c088); return; } }
-    { const bool c = v1 != 0; if (c) { call.runOn(0x49c090); return; } }
-    call.runOn(0x49c088);
-}
-}  // namespace lifted_mod024
-
-namespace lifted_mod028 {
 namespace {
 constexpr vp2s::decomp::Site kSites_49c070[]={
     {0x49c0b0,0x3d7eb0},
@@ -27860,7 +27846,6 @@ L_49c1b0:;
     sp = sx32(u32(sp) + 0x70);
     return;
 }
-}  // namespace lifted_mod028
 
 // mod028::fn_4e2df0 (mod028 4e2df0): lifted by tools/vp2_decomp_lift.py
 VP2S_ROUTINE(0x4e2df0,"mod028::fn_4e2df0",leaf,v0,0x8c830000u)

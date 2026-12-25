@@ -257,6 +257,9 @@ f32 portLeftReal();
 inline u64 portBits(i64 x){return u64(x);}
 inline u64 portBits(f32 x){return x.bits;}
 inline u64 portBits(float x){return f32(x).bits;}         // (a constant)
+inline u64 portBits(uint16_t x){return x;}               // (the low half alone, zeros above: `& 0xffff`)
+inline u64 portBits(const SpareI &x){return u64(i64(x));}  // (what a call left there)
+inline u64 portBits(const SpareF &x){return f32(x).bits;}
 template<class T> u64 portBits(T)=delete;
 template<class... A> i32 portAt(i32 pc,i32 at,i32 own,i32 sp,i32 ints,i32 floats,A... a){
     const u64 given[sizeof...(A)+1]={portBits(a)...};

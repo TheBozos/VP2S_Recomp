@@ -1757,13 +1757,19 @@ bool dispatchNativeFast(uint8_t *ram,R5900Context *ctx,Runtime *rt,uint32_t pc){
 // Diagnostic only (VP2S_VU_PLAIN=<file>): the native sites listed there (hex, one a line) are declined, so the
 // caller runs the original VU0 instruction itself; end memory against a run without it tells where a handler's
 // result is not the instruction's. With VP2S_VU_SHADOW=1 the handler runs too, and what it stores (or moves to a CPU
-// register) is compared with the instruction's: each site that differs is named (or the handler stores later).
+// register) is compared with the instruction's: each site that differs is named (or the handler stores later). A handler
+// that changes a CPU register at any other site differs there as well. VP2S_VU_SHADOW=<file>: every site compared, one a
+// line: address, word, how often it differed, how often it was compared.
 bool plainVectorInstruction(uint8_t *ram,R5900Context *ctx,Runtime *rt,uint32_t pc){
     struct Differs {uint64_t times=0,of=0;uint32_t handler[4]={},plain[4]={},ra=0;};
-    struct Listed {std::vector<bool> on=std::vector<bool>(kFastPagesEnd>>2);std::set<uint32_t> met;std::map<uint32_t,Differs> stores;
+    struct Listed {std::vector<bool> on=std::vector<bool>(kFastPagesEnd>>2);std::set<uint32_t> met;std::map<std::pair<uint32_t,uint32_t>,Differs> stores;
         Listed(){if(FILE *f=std::fopen(VP2S_ENV("VP2S_VU_PLAIN"),"r")){unsigned x;while(std::fscanf(f,"%x",&x)==1)if(x<kFastPagesEnd)on[x>>2]=true;std::fclose(f);}}
-        ~Listed(){size_t bad=0;for(const auto &[pc,d]:stores)if(d.times){++bad;std::fprintf(stderr,"[vp2s:vu-shadow] %x differs %llu of %llu: handler %08x %08x %08x %08x plain %08x %08x %08x %08x ra %x\n",pc,
-                (unsigned long long)d.times,(unsigned long long)d.of,d.handler[0],d.handler[1],d.handler[2],d.handler[3],d.plain[0],d.plain[1],d.plain[2],d.plain[3],d.ra);}
+        ~Listed(){size_t bad=0;const char *const path=VP2S_ENV("VP2S_VU_SHADOW");FILE *const out=path && std::strlen(path)>1?std::fopen(path,"w"):nullptr;
+            for(const auto &[at,d]:stores){if(out)std::fprintf(out,"%x %08x %llu %llu\n",at.first,at.second,(unsigned long long)d.times,(unsigned long long)d.of);
+                if(!d.times)continue;
+                ++bad;if(!out)std::fprintf(stderr,"[vp2s:vu-shadow] %x differs %llu of %llu: handler %08x %08x %08x %08x plain %08x %08x %08x %08x, ra %08x\n",at.first,
+                    (unsigned long long)d.times,(unsigned long long)d.of,d.handler[0],d.handler[1],d.handler[2],d.handler[3],d.plain[0],d.plain[1],d.plain[2],d.plain[3],d.ra);}
+            if(out)std::fclose(out);
             std::fprintf(stderr,"[vp2s:vu-plain] %zu sites met, %zu results compared, %zu sites differ\n",met.size(),stores.size(),bad);}};
     static Listed listed;
     if(pc<kFastPagesEnd && listed.on[pc>>2]){
@@ -1772,17 +1778,24 @@ bool plainVectorInstruction(uint8_t *ram,R5900Context *ctx,Runtime *rt,uint32_t 
         if(!shadow)return false;
         uint32_t w;std::memcpy(&w,ram+pc,4);
         const bool store=w>>26==0x3e,move=w>>21==0x241;
-        if(!store && !move){dispatchNativeFast(ram,ctx,rt,pc);return false;}
+        const auto differs=[&](const uint32_t *handler,const uint32_t *plain,bool same){
+            auto &d=listed.stores[{pc,w}];++d.of;
+            if(!same && !d.times++){std::memcpy(d.handler,handler,16);std::memcpy(d.plain,plain,16);d.ra=ctx->r[31].uw[0];}};
+        uint32_t handler[4]={};
+        if(!store && !move){        // no CPU register of the game's is this instruction's to change
+            decltype(ctx->r) r;uint32_t fu[32];std::memcpy(&r,&ctx->r,sizeof r);std::memcpy(fu,ctx->fu,sizeof fu);
+            dispatchNativeFast(ram,ctx,rt,pc);
+            if(w>>21==0x242)ctx->r[(w>>16)&31]=reinterpret_cast<const decltype(ctx->r) &>(r)[(w>>16)&31];   // cfc2: its own register
+            const bool same=!std::memcmp(&r,&ctx->r,sizeof r) && !std::memcmp(fu,ctx->fu,sizeof fu);
+            std::memcpy(&ctx->r,&r,sizeof r);std::memcpy(ctx->fu,fu,sizeof fu);
+            if(!same)differs(handler,handler,false);
+            return false;}
         const unsigned n=store?(w>>16)&31:(w>>11)&31;const auto g=ctx->r[(w>>16)&31];
         const uint32_t at=(ctx->r[(w>>21)&31].uw[0]+uint32_t(int32_t(int16_t(w&0xffff))))&~15u;
         dispatchNativeFast(ram,ctx,rt,pc);
-        uint32_t handler[4]={};
         if(store){if(const auto *from=rt->memory.hostPointer(at,16))std::memcpy(handler,from,16);}
         else {std::memcpy(handler,&ctx->r[(w>>16)&31],16);ctx->r[(w>>16)&31]=g;}
-        auto &d=listed.stores[pc];++d.of;
-        if(n && std::memcmp(handler,ctx->vu0_vf[n].u,16)){
-            if(!d.times++){std::memcpy(d.handler,handler,16);std::memcpy(d.plain,ctx->vu0_vf[n].u,16);d.ra=ctx->r[31].uw[0];}
-        }
+        differs(handler,ctx->vu0_vf[n].u,!n || !std::memcmp(handler,ctx->vu0_vf[n].u,16));
         return false;}
     return dispatchNativeFast(ram,ctx,rt,pc);
 }

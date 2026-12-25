@@ -24,6 +24,11 @@ def camel(text):
 INT_ARGUMENTS = 'a0 a1 a2 a3 t0 t1 t2 t3'.split()
 
 
+def whole_of(t, wholes):
+    """The classes, by address, whose tables lie in one object with a class's own."""
+    return {f'{u.at:x}' for whole in wholes if any(v is t for _, v in whole) for _, u in whole if u}
+
+
 class Type:
     def __init__(self, name, parent=None, size=0):
         self.name, self.parent, self.size, self.fields, self.rows, self.inside = name, parent, size, {}, set(), {}
@@ -154,7 +159,7 @@ class Names:
     def inner(self, path, classes):
         """Types for the classes without a name that have objects of named classes inside them."""
         wholes = [[(int(at, 16), classes.get(int(c, 16))) for at, c in re.findall(r'([0-9a-f]+)=([0-9a-f]{6})', line)]
-                  for line in path.read_text(encoding='utf-8').splitlines() if line[0] != '#'] if path.exists() else []
+                  for line in path.read_text(encoding='utf-8').splitlines() if line[0] not in '#r'] if path.exists() else []
 
         def named(t):
             while t and not t.name:
@@ -221,6 +226,38 @@ class Names:
             for t in own:
                 if named(t) is base:
                     t.under, t.parent = t.under or t.parent, auto
+
+        # The arrays inside: `rows` and the tables of the object, then where it lies, whose objects, their size and number.
+        lines = re.findall(r'^rows (.*) : ([0-9a-f]+) ([0-9a-f]+) ([0-9a-f]+) (\d+)$', path.read_text(encoding='utf-8'), re.M) if path.exists() else []
+        given, roots = [], [u for u in self.types.values() if u.name and not u.auto]
+        for tables, at, c, size, count in lines:
+            whole = [(int(o, 16), classes.get(int(t, 16))) for o, t in re.findall(r'([0-9a-f]+)=([0-9a-f]+)', tables)]
+            own = [t for o, t in whole if t and self.lies(t) == o]
+            first = max((t for t in own if named(t)), key=lambda t: (deep(named(t)), -self.lies(t)), default=None)
+            # (what other types are built on is only what a constructor had come to)
+            if first and int(c, 16) in classes and not any(first in self.line(u) for u in roots if u is not first):
+                given.append((deep(first), first, int(at, 16), classes[int(c, 16)], int(size, 16), int(count)))
+        for _, first, at, element, size, count in sorted(given, key=lambda g: (g[0], g[1].at, g[2])):
+            record, base = named(element), named(first)
+            if not record or base.held(at) and base.held(at)[1].startswith('rows_'):
+                continue
+            if record.size != size:
+                if element is record and not record.size and not record.auto:
+                    record.size = size
+                elif element is not record and record.size <= size:
+                    record = Type(f'{record.name.split("_")[0]}_{element.at:x}', record, size)
+                    record.auto = True
+                    self.types[record.name] = record
+                    element.under, element.parent = element.under or element.parent, record
+                else:
+                    continue
+            if first is not base and not base.name.endswith(f'_{first.at:x}') and not (base.auto and base.name.split('_')[-1] in whole_of(first, wholes)):
+                auto = Type(f'{base.name.split("_")[0]}_{first.at:x}', base)
+                auto.auto = True
+                self.types[auto.name] = auto
+                first.under, first.parent = first.under or first.parent, auto
+                base = auto
+            base.inside[at] = f'rows_{at:x}', record, count
 
     def adopt(self, classes, table):
         """A class that no constructor told the parent of, but whose table has many methods of a type's at their own slots:

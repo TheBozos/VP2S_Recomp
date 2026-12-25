@@ -20,6 +20,8 @@ import struct
 from pathlib import Path
 
 ROOT = 0x15bee0
+ARRAYS = {0x144f10: ('a2', 'a3', 't0'), 0x144ea0: ('a1', 'a2', 'a3')}  # make or destroy the objects of an array: what
+                                                                        # tells their destructor, size and number
 NEW = {0x2bff10, 0x100ab0, 0x100af0, 0x10c740, 0x118520, 0x118320}
 
 HEAD = re.compile(r'^// (\S+) \((\S+) ([0-9a-f]+)\): lifted by')
@@ -68,9 +70,10 @@ def routines(paths):
             yield key, body
 
 
-def events(body, image):
+def events(body, image, arrays=None):
     """The routine's class stores and calls: ('store', object, class) and ('call', target, a0's object, a0's number).
-    An object is a token and an offset in it: 'arg' for the routine's own a0, or a call's index for what it returned."""
+    An object is a token and an offset in it: 'arg' for the routine's own a0, or a call's index for what it returned.
+    `arrays` is given the arrays inside objects: (object, their objects' destructor, size, number)."""
     number, obj, out = {}, {'a0': ('arg', 0)}, []
     saved = {}
     for line in body:
@@ -83,6 +86,8 @@ def events(body, image):
         m = CALL.search(line)
         if m:
             target = int(m[1], 16) if m[1] else None
+            if arrays is not None and target in ARRAYS and obj.get('a0') and all(r in number for r in ARRAYS[target]):
+                arrays.append((obj['a0'], *(number[r] for r in ARRAYS[target])))
             out.append(('call', target, obj.get('a0'), number.get('a0')))
             for r in ('v0', 'v1', 'a0', 'a1', 'a2', 'a3', 't0', 't1', 't2', 't3', 't4', 't5', 't6', 't7', 't8', 't9', 'at'):
                 number.pop(r, None)
@@ -115,9 +120,9 @@ def events(body, image):
 
 
 def class_map(paths, image):
-    all_events, stored, back = {}, set(), {}
+    all_events, stored, back, arrays = {}, set(), {}, {}
     for key, body in routines(paths):
-        ev = events(body, image)
+        ev = events(body, image, arrays.setdefault(key, []))
         for line in body[:4]:
             if m := re.match(r'a0 = sx32\(u32\(a0\) - (0x[0-9a-f]+|\d+)\); call\.runOn\(', line):
                 back.setdefault(key[1], int(m[1], 0))
@@ -139,6 +144,7 @@ def class_map(paths, image):
     parents = collections.defaultdict(collections.Counter)
     sizes = collections.defaultdict(collections.Counter)
     makers = collections.defaultdict(set)
+    left = {}           # a routine -> the tables it leaves in each object
     wholes = set()      # the tables of one object, each with its offset
     for _ in range(12):   # constructors call constructors: until nothing changes
         before = dict(built)
@@ -169,6 +175,7 @@ def class_map(paths, image):
             objects = collections.defaultdict(dict)
             for (o, at), c in now.items():
                 objects[o][at] = c
+            left[key] = objects
             wholes.update(tuple(sorted(tables.items())) for tables in objects.values() if len(tables) > 1 and min(tables) >= 0)
             if mine := {at: c for (o, at), c in now.items() if o == 'arg'}:
                 built[key] = mine
@@ -203,7 +210,27 @@ def class_map(paths, image):
             if back.get(to) in seen_at[c]:
                 far[c] = back[to]
                 break
-    return stored, parents, sizes, makers, wholes, far
+    # The arrays inside a class's objects: of the class that the routine makes there, or whose destructor it is (which
+    # puts the class's own tables back before anything else).
+    of = collections.defaultdict(set)
+    for c in stored:
+        of[image.word(c + 8)].add(c)
+    stores = collections.defaultdict(set)       # (overlays share addresses: a class of the one that makes the array, then)
+    for key, ev in all_events.items():
+        stores[key[0]] |= {e[2] for e in ev if e[0] == 'store'}
+    rows = set()
+    for key, found in arrays.items():
+        for (token, at), destructor, size, count in found:
+            tables = left[key].get(token, {})
+            if token == 'arg' and key[1] in destructors:
+                tables = {}
+                for e in all_events[key]:
+                    if e[0] == 'store' and e[1][0] == 'arg':
+                        tables.setdefault(e[1][1], e[2])
+            element = of[destructor] if len(module_of[destructor]) < 2 else of[destructor] & stores[key[0]]
+            if tables and min(tables) >= 0 and len(element) == 1 and at > 0 and size and count > 0:
+                rows.add((tuple(sorted(tables.items())), at, min(element), size, count))
+    return stored, parents, sizes, makers, wholes, far, rows
 
 
 def undone(all_events, stored, image):
@@ -252,7 +279,7 @@ def main():
     ap.add_argument('lifted', nargs='+')
     a = ap.parse_args()
     image, names = Image(a.elf), read_names(a.names)
-    stored, parents, sizes, makers, wholes, far = class_map(a.lifted, image)
+    stored, parents, sizes, makers, wholes, far, rows = class_map(a.lifted, image)
     parent = {c: (parents[c].most_common(1)[0][0] if parents.get(c) else None) for c in stored}
     children = collections.defaultdict(list)
     for c in sorted(stored):
@@ -287,6 +314,8 @@ def main():
         Path(a.parts).write_text('# Written by tools/vp2_class_map.py --parts: the class tables that a constructor leaves in one object, by offset,\n'
                                  '# and how far in the object that its methods are given a class\'s own table lies, where it is not first.\n'
                                  + ''.join(' '.join(f'{at:x}={c:x}' for at, c in w) + '\n' for w in sorted(wholes))
+                                 + ''.join('rows ' + ' '.join(f'{o:x}={c:x}' for o, c in w) + f' : {at:x} {c:x} {size:x} {count}\n'
+                                           for w, at, c, size, count in sorted(rows))
                                  + ''.join(f'{c:x} {at:x}\n' for c, at in sorted(far.items()) if at > 0), encoding='utf-8', newline='\n')
     print(counts)
 

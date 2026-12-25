@@ -1007,14 +1007,59 @@ type Element
   3f drawn
   40 listMemory
   44 lists
+  48 listsUncached
+  4c listsAt
+  slot 1c update
+  slot 20 build
+# (one picture, or several shown in turn)
+type MovingPicture size 68
+  4 picture
+  8 frames
+  10 frameTime
+  54 frame
+  56 frameCount
+  62 ready
+  63 changed
+method 2ec190 MovingPicture::setFrame
+method 2ec200 MovingPicture::setPicture
+method 2ec090 MovingPicture::advance
+type Sprite size e8
+  50 moving MovingPicture
+  c4 still
+  c5 pictureChanged
+type SpriteFrame size d0
+  50 moving MovingPicture
+  b8 picture
+  cc still
+  cd pictureChanged
+type AnimatedSpriteFrame size d8
+type TitleImage size 1cc
+  50 moving MovingPicture
+  1b8 swing
+  1bc swingAngle
+type ImageList size cc
+  50 moving MovingPicture
+  c4 imageCount
+  c8 listsReady
+  c9 imagesChanged
+type TextBase
   48 pictureListSize
   4c glyphSize
   50 boxListSize
   54 listsUncached
   58 pictureListAt
-  slot 1c update
-  slot 20 build
-type TextBase
+  6c font
+  70 letters
+  74 nextLetter
+  94 colour
+  98 alignAcross
+  9c alignDown
+  a0 edge
+  a4 edgeColour
+  c4 penX
+  c8 penY
+  cc lineHeight
+  f8 textHeight
   5c letterLists
   60 letterListsAt
   64 boxLists
@@ -1034,10 +1079,19 @@ type TextBase
 method 2e9320 TextBase::allocate
 method 2e8680 TextBase::beginLists
 method 2e75c0 TextBase::endLists
-type Text
+type Text size 118
   110 messages
   114 message
   119 messageChanged
+type Text15a450 size 11c
+  fc text
+  104 line
+  108 letterScaleX
+  10c letterScaleY
+  110 messages
+  114 message
+  119 messageChanged
+type RowHighlight size 54
 
 # A list that owns what is in it. Its class table lies after it, so do those of what is built on it.
 type List
@@ -2471,10 +2525,42 @@ type BitReader
   1c ring
   20 ringEnd
 method 1f2140 BitReader::readTime
+# A place that slides to another, faster and then slower, and a strength that fades
+type SlidingValue size 3c
+  0 x
+  4 y
+  8 goalX
+  c goalY
+  18 speed
+  1c topSpeed
+  20 acceleration
+  24 slowing
+  2c fade
+  30 fadeStep
+  34 arrived
+  35 fadeDone
+method 30c250 SlidingValue::fadeTo
+method 30c260 SlidingValue::move
+method 30c480 SlidingValue::slideTo
+# A line of the camp's own list: its picture, the light behind it, its text, and how far it has slid
+type CampEntry size 310
+  0 picture ImageList
+  cc light ImageList
+  198 text Text15a450
+  2b4 sliding SlidingValue
+  2f0 lightLeft
+  2f4 number
+  2f8 openNumber
+  304 step
+  308 openTexts
+  2fc openMessage
+  30c coming
+given CampEntry a0 mod003:462c30 mod003:464700 mod003:4644b0
 # The camp's own list of what can be chosen, with as many lines as the variant has, and the screens that are opened from
 # it, an overlay each: a screen makes its pages, then goes on by steps (a page is told by its own table, 98 after the first)
 type CampEntriesPage on ElementPage
   12c camp
+  4e0 entries[9] CampEntry
   2080 entryCount
   2088 variant
   208c line

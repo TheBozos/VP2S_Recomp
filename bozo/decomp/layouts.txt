@@ -909,6 +909,7 @@ type GameObject
   8 previous
   c order
   e listed
+  f objectFlags
   10 list
 type EngineObjectRoot
   f kindBits
@@ -2573,3 +2574,66 @@ type ShopScreen
   168e5 dealing
   168ea shopFlags
 given ShopScreen a0 mod023:495580 mod023:498320 mod023:498670 mod023:4986b0 mod023:499bf0 mod023:4a1040 mod023:4a1930 mod023:498a60
+# Writes what draws a piece of a mesh: a header, the matrices, then each kind of data for at most 40 vertices
+type MeshPacketWriter
+  78 start
+  7c place
+  80 header
+  84 matrices
+  88 boneNumbers
+  98 positions
+  c0 offsetCount
+  b0 offsets
+  c4 vertexCount
+  c6 boneCount
+  cd packetParts
+  d0 written
+given MeshPacketWriter a0 mod001:200e60 mod001:2014f0 mod028:4d75f0 mod028:4d7f20
+# What a battle makes besides its units and attacks, kept by kind and place among the battle's objects, with the sounds it
+# plays (each enemy's overlay has its own copy of the classes), and the one of them that lets an attack go for a unit
+type BattleKeptObject on GameObject
+  18 kind
+  1c slot
+  20 sounds
+  24 soundCount
+  28 leaving
+as BattleKeptObject 17d1a0 17e290 17e900 17ec30 17fd20 180390 1806c0 1817b0 181e20 182150 183240 1838b0 188bb0 18ef30 193e70
+type BattleAttackMaker on BattleKeptObject
+  30 place
+  44 user *BattleUnitBase
+  48 actionId
+as BattleAttackMaker 17d130 17e220 17e970 17ebc0 17fcb0 180400 180650 181740 181e90 1820e0 1831d0 183920 188b40 18eec0 193e00
+as GameObject 17d180 17e270 17e950 17ec10 17fd00 1803e0 1806a0 181790 181e70 182130 183220 183900 188b90 18ef10 193e50
+# Reads a packed file for a battle and unpacks it, a step at a time
+type BattlePackLoader on GameObject
+  14 step
+  18 request
+  1c loadJob
+  20 unpackedSize
+  24 file
+  28 fileSize
+  2c packed
+  30 unpacked
+  34 cancelled
+  35 reading
+  36 done
+as BattlePackLoader 16f1a0
+# Takes a battle down and leaves it, a step at a time
+type BattleEnding
+  18 step
+  1c stepFrames
+given BattleEnding a0 mod028:399520
+# What a field character does next, told by an event or by itself: each kind of action is a class of its own, and the list
+# that it waits in knows whose it is
+type CharacterActions
+  7c character *FieldCharacterBase
+type CharacterAction on GameObject
+  10 actions *CharacterActions
+  18 kind
+as CharacterAction 15d720
+# ... and one that keeps an effect for as long as it runs
+type EmitterAction on GameObject
+  18 emitter *ParticleEmitter
+  1c resource
+  20 emitterFlags
+as EmitterAction 165180

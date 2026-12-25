@@ -1772,12 +1772,15 @@ def spare(kind, n):
 
 
 class Writer:
-    known, own, given = None, None, {}      # the names (vp2_clean_names.py), the class whose method this is, the arguments' types
+    marks = False
+    known, own, given, at = None, None, {}, None  # the names (vp2_clean_names.py), the class whose method this is, the arguments' types
 
     def __init__(self, clean, results):
         self.stepping = set()
+        self.made, self.missed, self.joining, self.joined = {}, {}, set(), {}
         self.c, self.v, self.results = clean, clean.v, results
         self.names, self.uses = {}, collections.Counter()
+        self.made = self.makes() if self.known else {}
         self.result = self.pick_result()
         self.leaves = self.pick_leaves()
         self.exits()
@@ -2123,17 +2126,47 @@ class Writer:
     def two(self, a, op, b, p, t):
         return f'{self.wrap(a, 13 if p == 11 else p)} {op} {self.wrap(b, 13 if p == 11 else p + 1)}', p, t
 
+    def makes(self):
+        """value -> type, where the routine stores a class's method table in it: an argument, or a new object."""
+        best = {}
+        for code in self.c.stmts.values():
+            for s in code:
+                if s[0] != 'store' or s[1] not in ('i32', 'u32'):
+                    continue
+                x = self.v.low(s[3])
+                made = x[0] == 'k' and self.known.made.get(x[1] & 0xffffffff)
+                a = self.v.low(s[2]) if made and made[1] else ('k', 0)
+                while a[0] == 'v' and a[1] in self.v.defs:
+                    a = self.v.low(self.v.defs[a[1]])
+                if a[0] == 'v' and made[0] > best.get(a[1], (-1,))[0]:
+                    best[a[1]] = made
+        # ... and new memory given to a constructor of its own, which does that
+        new, deep = {}, {}
+        for module, target, passed in self.v.sent:
+            a = passed.get('a0')
+            a = self.v.low(a) if a else ('k', 0)
+            while a[0] == 'v' and a[1] in self.v.defs:
+                a = self.v.low(self.v.defs[a[1]])
+            t = a[0] == 'v' and a[1] in self.v.got and self.v.got[a[1]][1] in ALLOCATORS and self.known.given(module, target).get('a0')
+            if t and a[1] not in best and len(self.known.above(t)) > deep.get(a[1], 0):
+                new[a[1]], deep[a[1]] = t, len(self.known.above(t))
+        return {**new, **{v: t for v, (_, t) in best.items()}}
+
     def object_at(self, x, deep=0):
         """(type, offset) when the value is known to be a place in an object: the routine's own, one a global or a field
         points to, an element of an array of them."""
         x = self.v.low(x)
         if x[0] == 'v':
+            if x[1] in self.made:
+                return self.made[x[1]], 0
             if x[1] in INT_ARGS and x[1] not in self.v.defs and x[1] not in self.v.joins:
                 return (self.given[x[1]], 0) if x[1] in self.given else None
             if x[1] in self.v.got:
-                _, target, passed = self.v.got[x[1]]
-                t = self.known.returned(target, self.v.low(passed.get('a1', ('k', 0))))
+                module, target, passed = self.v.got[x[1]]
+                t = self.known.returned(module, target, self.v.low(passed.get('a1', ('k', 0))))
                 return (t, 0) if t else None
+            if x[1] in self.v.joins:
+                return self.one_of(x)
             return self.object_at(self.v.defs[x[1]], deep + 1) if x[1] in self.v.defs and deep < 40 else None
         if x[0] == 'load' and x[1] in ('i32', 'u32'):
             a = self.v.low(x[2])
@@ -2151,10 +2184,10 @@ class Writer:
                 at = self.object_at(x[1], deep + 1)
                 if at:
                     held = self.known.types[at[0]].held(at[1] + x[2][1])
-                    return (held[2].name, (at[1] + x[2][1] - held[3]) % held[2].size) if held else (at[0], at[1] + x[2][1])
+                    return (held[2].name, (at[1] + x[2][1] - held[3]) % held[2].size) if held and held[2].name else (at[0], at[1] + x[2][1])
                 t, step = self.stepped(x[1])
                 held = t and self.known.types[t].held(x[2][1], step)
-                return (held[2].name, x[2][1] - held[3]) if held and x[2][1] - held[3] < step else None
+                return (held[2].name, x[2][1] - held[3]) if held and held[2].name and x[2][1] - held[3] < step else None
             for one, other in ((x[1], x[2]), (x[2], x[1])):
                 n = self.v.low(one)
                 while n[0] == 'v' and n[1] in self.v.defs:
@@ -2164,6 +2197,42 @@ class Writer:
                     if at and self.known.types[at[0]].size == n[2][1]:
                         return at
         return None
+
+    def one_of(self, x):
+        """object_at of a value that comes from several ways: the same place in all of them, null pointers aside."""
+        if x[1] in self.joined:
+            return self.joined[x[1]]
+        if x[1] in self.joining or len(self.joining) > 6:       # (a pointer that a loop steps on)
+            return None
+        ring, todo, ways = {x[1]}, [x[1]], set()
+        while todo:
+            for y in self.v.joins[todo.pop()]:
+                y = y and self.v.low(y)
+                while y and y[0] == 'v' and y[1] in self.v.defs and y[1] not in self.made and y[1] not in self.v.got:
+                    y = self.v.low(self.v.defs[y[1]])
+                if y and y[0] == 'v' and y[1] in self.v.joins and y[1] not in self.made:
+                    if y[1] not in ring:
+                        ring.add(y[1])
+                        todo.append(y[1])
+                elif y != ('k', 0):
+                    ways.add(y)
+        got, seen = None, set()
+        if None not in ways and 0 < len(ways) < 40:
+            self.joining |= ring
+            for y in ways:
+                seen.add(self.object_at(y))
+                if None in seen or len({at for _, at in seen}) > 1:
+                    break
+            else:
+                types = [self.known.above(t) for t, _ in seen]
+                common = [t for t in types[0] if all(t in other for other in types)]
+                at = next(iter(seen))[1]
+                if common and (len(seen) == 1 or at == 0):
+                    got = common[0], at
+            self.joining -= ring
+        if not self.joining:
+            self.joined[x[1]] = got
+        return got
 
     def stepped(self, x):
         """(type, step) of an object's address with an index times a step added, or stepped on in a loop."""
@@ -2226,9 +2295,66 @@ class Writer:
                 at = reg in INT_ARGS and x is not None and x[0] in ('v', 'load', 'add', 'k') and self.object_at(x)
                 if at and at[1] == 0:
                     out.add((module, target, reg, at[0]))
+        if self.known and self.at and 'a0' in self.made:
+            out.add((*self.at, 'a0', self.made['a0']))
+        if self.known and self.at and self.result == 'v0':
+            back = {self.new(self.c.out[b.n]['v0']) for b in self.c.order if b.end[0] == 'ret' and not b.dead} - {0}
+            if len(back) == 1 and None not in back:
+                out.add((*self.at, 'v0', back.pop()))
+        out |= {('?', *key, n) for key, n in collections.Counter((of, offset) for (_, offset), of in self.missed.items()).items()}
         return out
 
+    def new(self, x, seen=()):
+        """The type of an object given back; 0: none is (a null pointer), None: not known."""
+        x = self.v.low(x)
+        while x[0] == 'v' and x[1] in self.v.defs and x[1] not in self.made:
+            x = self.v.low(self.v.defs[x[1]])
+        if x[0] == 'k' and x[1] == 0:
+            return 0
+        if x[0] == 'v' and x[1] in self.v.joins and x[1] not in self.made:
+            if x[1] in seen or len(seen) > 8:
+                return 0
+            some = {None if y is None else self.new(y, (*seen, x[1])) for y in self.v.joins[x[1]]} - {0}
+            return some.pop() if len(some) == 1 else None if some else 0
+        at = x[0] in ('v', 'load') and self.object_at(x)
+        return at[0] if at and at[1] == 0 else None
+
     def field_name(self, base, offset):
+        name = self.find_name(base, offset)
+        if not name and self.known and base[0] != 'k':
+            of = self.missed.setdefault((base, offset), self.source(base))
+            if self.marks and of[:1].isupper() and ' ' not in of:
+                return f'{offset if offset < 10 else hex(offset)}/*{of}*/'
+        return name
+
+    def source(self, x, seen=()):
+        """Where an object without a name for the field, or without a type, comes from (--missing)."""
+        at = self.object_at(x)
+        if at:
+            return at[0] + (f'+{at[1]:x}' if at[1] else '')
+        x = self.v.low(x)
+        while x[0] == 'v' and x[1] in self.v.defs and x[1] not in self.v.got:
+            x = self.v.low(self.v.defs[x[1]])
+        if x[0] == 'v' and x[1] in self.v.got:
+            return 'back from {}_{:06x}'.format(*self.v.got[x[1]][:2])
+        if x[0] == 'v' and x[1] in INT_ARGS:
+            return '{}_{:06x} '.format(*self.at) + x[1]
+        if x[0] == 'load':
+            a = self.v.low(x[2])
+            if a[0] == 'k':
+                return f'[{a[1] & 0xffffffff:x}]'
+            if a[0] == 'add' and a[2][0] == 'k':
+                return f'[{self.find_name(a[1], a[2][1]) or self.source(a[1], seen) + f"+{a[2][1]:x}"}]' if len(repr(a)) < 400 else 'a chain'
+        if x[0] == 'v' and x[1] in self.v.joins:
+            if x in seen or len(seen) > 3:
+                return 'itself'
+            ways = sorted({'none' if y is None else self.source(y, (*seen, x)) for y in self.v.joins[x[1]] if y != ('k', 0)} - {'itself'})
+            return ' or '.join(ways[:3]) + (' ...' if ways[3:] else '')
+        if x[0] == 'add':
+            return ('stepped ' if x[2][0] == 'k' else 'indexed ') + self.source(x[1], seen)
+        return 'a ' + x[0]
+
+    def find_name(self, base, offset):
         if not self.known or base[0] == 'k':
             return None
         at = self.object_at(base)
@@ -4103,7 +4229,7 @@ def write(out, good, known=None):
                 + ''.join(sorted({d for g in items for d in g[7]})) + '\n'
                 + '\n'.join(f'// {g[1] or "main"} {g[2]} {g[3]}\n{g[5]}{g[6]}' for g in items) + '}\n')
         if known:
-            text = known.named(text).replace('\nnamespace vp2s::decomp::clean {\n', '\nnamespace vp2s::decomp::clean {\n' + known.constants(text), 1)
+            text = known.named(known.sums(text)).replace('\nnamespace vp2s::decomp::clean {\n', '\nnamespace vp2s::decomp::clean {\n' + known.constants(text), 1)
         put(out / f'{stem}.cpp', text)
         names.append(stem)
     put(out / 'links.cpp', '// Written by tools/vp2_decomp_clean.py.\nnamespace vp2s::decomp {\n'
@@ -4134,6 +4260,7 @@ class Work:
         handing = handing_vectors(items)
         self.items = items = [(*i[:6], wide(vectors(i[6]) if f'{i[2]} {i[1]}' in plain and (i[1], i[2]) not in handing else i[6]), i[7]) for i in items]
         self.callers, self.bridges, self.port, self.replaced, self.names = None, None, set(), set(), None
+        self.marks = a.marks
         if a.images:
             port, replaced = self.port, self.replaced
             for f in [*a.port.glob('*.cpp'), *a.port.glob('*.h'), *a.port.glob('decomp/*.h'), *a.port.glob('../port/*.cpp')]:
@@ -4294,8 +4421,8 @@ class Work:
                 raise Unsupported('a handler of the port looks at its frame')
             if f'{address} {symbol}' in self.unproven:
                 raise Unsupported('not proven')
-            Writer.known = self.names
-            Writer.own, Writer.given = None, {}
+            Writer.known, Writer.marks = self.names, self.marks
+            Writer.own, Writer.given, Writer.at = None, {}, (module, int(address, 16))
             if self.names:
                 Writer.given = self.names.given(module, int(address, 16))
                 Writer.own = self.names.methods.get(self.names.key(module, int(address, 16)))
@@ -4322,6 +4449,7 @@ def start_worker(a):
     work = Work(a)
 
 
+ALLOCATORS = {0x100ab0, 0x2259f0, 0x2bff10}   # operator new, the field's and the scene's
 LIMIT = 60          # seconds one routine may take: the slowest needs a few
 busy = None         # (the routine being cleaned, since when)
 
@@ -4360,6 +4488,8 @@ def main():
     p.add_argument('--show', action='append', default=[])
     p.add_argument('--numbers', action='store_true', help='no names: addresses and offsets, as the original has them')
     p.add_argument('--infer', action='store_true', help='write what the calls say of the arguments\' types (vp2_clean_types.txt); again until nothing changes')
+    p.add_argument('--missing', type=int, default=0, help='the objects whose fields have no name, the busiest first, so many')
+    p.add_argument('--marks', action='store_true', help='beside a number without a name, the type of its object')
     p.add_argument('--why', action='store_true')
     p.add_argument('--calls', action='store_true', help='with --why: the drafts that call too')
     p.add_argument('--sample', type=int, default=0)
@@ -4409,7 +4539,13 @@ def main():
         for reason, n in why.most_common(60):
             print(f'{n:6} {reason}   ({examples[reason]})')
     if a.infer:
-        print(work.names.infer(says))
+        print(work.names.infer([x for x in says if x[0] != '?']))
+    if a.missing:
+        objects = collections.defaultdict(collections.Counter)
+        for (_, of, offset, n), times in ((x, k) for x, k in says.items() if x[0] == '?'):
+            objects[of][offset] += n * times
+        for of, fields in sorted(objects.items(), key=lambda o: -sum(o[1].values()))[:a.missing]:
+            print(f'{sum(fields.values()):6} {of}   ' + ' '.join(f'{k:x}:{n}' for k, n in fields.most_common(9)))
     if a.out:
         write(a.out, good, work.names)
     if a.sample:

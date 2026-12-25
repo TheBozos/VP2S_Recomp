@@ -5,6 +5,7 @@
 #   type Name size 2c          a record that has no method table (its size: an array of them is indexed)
 #     14 requests *DiscRequest     offset, name, and what a pointer there points to
 #     90 writers[]                 a row of values, one taken by an index
+#     110 sideBonuses[6]           so many words side by side
 #     4e4 voices[60] SoundVoice    so many records of a type (given above) inside the object
 #   method 1040f0 DiscReader::add      its first argument is the object
 #   function 137220 waitSemaphore
@@ -99,7 +100,6 @@ pointer 48e048 fieldManager FieldManager
 object 48e1d0 e0 theFieldManager FieldManager
 # The field's objects are a list, found by an id and a mask of kinds
 type FieldObject
-  8 next
   14 id
   18 kinds
 function 384890 findFieldObject
@@ -188,10 +188,13 @@ type BattleManager
   4d holdFlags
   a0 heap
   a8 otherHeap
-  110 sideBonuses[]
+  50 fileRequests
+  a4 loadJobs
+  f0 extraUnits
+  110 sideBonuses[6]
   194 sideBonusesSeal
   b0 camera *BattleCamera
-  e4 tables
+  e4 objects *BattleObjects
   e8 battle *TheBattle
 # One of a unit's sixteen actions: how many entries it has and the first
 type BattleAction
@@ -207,6 +210,7 @@ type BattleControl
   20 gaugeGuard
   22 actionPoints
   2c step
+  30 otherStep
   4c sealedWord0
   74 sealedWord1
   a8 actionPointsSeal
@@ -406,3 +410,79 @@ returns 266e30 RenderNode
 # A battle's protected numbers are put under their keys at its start; action points count 184 to the point, 100 at most
 method 506240 BattleControl::seal
 method 41a390 BattleUnitBase::actionCost
+# The battle's objects by kind (nine) and slot. A serial number says whether a slot still holds the same object
+type BattleObjects
+  14 used[]
+  38 objects[]
+  5c serials[]
+  88 deletionQueue *DeletionQueue
+method 3d47e0 BattleObjects::holds
+method 3d4870 BattleObjects::serial
+type BattleObjectRef size 10
+  0 object
+  4 kind
+  8 slot
+  c serial
+method 4aae90 BattleObjectRef::alive
+function 3f6690 unitSide
+function 366990 packEntry
+# The battle's file reads (48) and what is done with what was read (56): a ticket each
+function 36a5b0 requestBattleFile
+function 36a870 cancelBattleFile
+function 369530 addLoadJob
+function 369aa0 cancelLoadJob
+# What a unit's action or skill sends at a target: a model that hits
+type BattleAttack
+  b4 objectKind
+  b8 objectSlot
+  d0 ownerId
+  d4 targetId
+  d8 ownerSide
+  a0 effectSpeed
+  378 actionSource
+  37c actionId
+  380 powerScale
+  3b0 entries
+  3b4 entriesPending
+  3b8 entryCount
+method 49b960 BattleAttack::setEntries
+method 43dfe0 BattleModelObject::setPosition
+method 43de50 BattleModelObject::setRotation
+# A skill's or an item's performance, one class each (overlays)
+type BattleSkill
+  1c actionId
+  20 userId
+  24 targetId
+  28 timeLeft
+  2c pack
+  34 ending
+  35 ended
+# ... those that send an attack
+shape BattleSkillShot BattleSkill 196380 196450 196480 1965f0 196620 196650 196680 1966b0 196780 1967b0 1969f0 196a20 196a50 196c00 196cd0 196d00 196d30 196d60 196e30 196e90 196ec0 196f90 196fc0 197090 1970c0 197190 1971c0 1971f0 197220 197250 197280 1972b0 197380 197450 197600 197630 1977d0 197970 1979d0 197a00 197ad0 197b00 197bd0 197c00 197cd0 197d00 197d30 197d60 197d90 197dc0 197df0 197ec0 197f90 198140 198170 198310 1984b0 198510 198540 198610 198640 198710 198740 198810 198840 198870 1988a0 1988d0 198900 198930 198a00 198ad0 198c80 198cb0 198e50 198ff0 199050
+  38 attack *BattleAttack
+  3c attackKind
+  40 attackSlot
+  44 attackSerial
+  48 released
+# What is in a list (the scene's, a character's actions): its neighbours, its order there (0 to 16) and the list
+type GameObject
+  4 next
+  8 previous
+  c order
+  e listed
+  10 list
+type SceneObject
+  4 next
+  8 previous
+  c order
+  e listed
+  10 list
+type BattleSceneObject
+  4 next
+  8 previous
+  c order
+  e listed
+  10 list
+function 2bedb0 leaveList
+function 2bff10 sceneNew
+global 35e008 sceneHeap

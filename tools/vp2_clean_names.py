@@ -53,12 +53,13 @@ class Names:
         self.types, self.functions, self.methods, self.pointers = {}, {}, {}, {}
         self.objects, self.returns, self.arguments = [], {}, collections.defaultdict(dict)
         classes = self.classes(root)
-        self.layouts(root / 'bozo/decomp/layouts.txt')
+        self.layouts(root / 'bozo/decomp/layouts.txt', classes)
+        self.made = self.makes(classes)
         self.tables(classes, image, makers)
         self.types_path = root / 'tools/vp2_clean_types.txt'
         if self.types_path.exists():
             for line in self.types_path.read_text(encoding='utf-8').splitlines():
-                m = re.fullmatch(rf'(?:(\w+) )?([0-9a-f]{{6}}) (a[0-3]|t[0-3]) ({WORD})', line)
+                m = re.fullmatch(rf'(?:(\w+) )?([0-9a-f]{{6}}) (a[0-3]|t[0-3]|v0) ({WORD})', line)
                 if m and m[4] in self.types:
                     self.arguments[(m[1], int(m[2], 16)) if m[1] else int(m[2], 16)][m[3]] = m[4]
 
@@ -89,7 +90,19 @@ class Names:
             self.types.setdefault(name, out.setdefault(at, Type(name)))
         return out
 
-    def layouts(self, path):
+    def makes(self, classes):
+        """A class's table -> (how deep in the tree, the type its objects go by): what stores a table tells the object's class."""
+        out = {}
+        for at, t in classes.items():
+            deep, up = 0, t.parent
+            while up:
+                deep, up = deep + 1, up.parent
+            while t and not t.name:
+                t = t.parent
+            out[at] = deep, t.name if t else None
+        return out
+
+    def layouts(self, path, classes):
         now, pointing = None, []
         for number, line in enumerate(path.read_text(encoding='utf-8').splitlines(), 1):
             def wrong(what):
@@ -106,10 +119,22 @@ class Names:
                 now.fields[int(m[1], 16)] = (m[2], m[4])
                 now.rows |= {int(m[1], 16)} if m[3] else set()
                 pointing.append((m[4], wrong))
+            elif m := re.fullmatch(rf'  +([0-9a-f]+) ({WORD})\[(\d+)\]', text):
+                if now is None:
+                    wrong('no type')
+                now.inside[int(m[1], 16)] = (m[2], Type('', size=4), int(m[3]))
             elif m := re.fullmatch(rf'  +([0-9a-f]+) ({WORD})\[(\d+)\] ({WORD})', text):
                 if now is None or m[4] not in self.types or not self.types[m[4]].size:
                     wrong('records inside want a type with a size, given above')
                 now.inside[int(m[1], 16)] = (m[2], self.types[m[4]], int(m[3]))
+            elif m := re.fullmatch(rf'shape ({WORD}) ({WORD})((?: [0-9a-f]{{6}})+)', text):
+                # classes without a name of their own that share fields their parent's other classes do not have
+                parent = self.types.get(m[2])
+                if not parent or m[1] in self.types or any(classes[int(c, 16)].parent is not parent or classes[int(c, 16)].name for c in m[3].split()):
+                    wrong('a shape wants a new name, a type given above and unnamed classes just below it')
+                now = self.types[m[1]] = Type(m[1], parent)
+                for c in m[3].split():
+                    classes[int(c, 16)].parent = now
             elif m := re.fullmatch(rf'method ([0-9a-f]+) ({WORD})::({WORD})', text):
                 pointing.append((m[2], wrong))
                 self.methods[int(m[1], 16)] = m[2]
@@ -175,9 +200,10 @@ class Names:
                 name = f'{top.name}_' + ('destroy' if slot == 8 else f'virtual{slot:x}')
                 self.functions.setdefault(key, name if isinstance(key, int) else f'{name}_{key[0]}')
 
-    def returned(self, target, second):
+    def returned(self, module, target, second):
         """The type of what a routine returns; `second`: its second argument, which can decide it."""
-        return self.returns.get((target, None)) or self.returns.get((target, second[1] if second[0] == 'k' else -1))
+        return (self.returns.get((target, None)) or self.returns.get((target, second[1] if second[0] == 'k' else -1))
+                or self.arguments.get(self.key(module, target), {}).get('v0'))
 
     def given(self, module, address):
         """The types of a routine's arguments: a method's object, and what its callers pass."""
@@ -234,6 +260,45 @@ class Names:
             if re.search(rf'\bglobals::{name}\b', text):
                 out += f'namespace globals {{constexpr i32 {name}={at:#x};}}\n'
         return out
+
+    # The game's three checksums, written out a byte at a time wherever one is taken: the helpers of clean.h
+    SUMS = ((r'U8\[([^][]*)\] \* 8', '0x3af81', '0x3e80f', 2, 'partySum'), (r'\(U8\[([^][]*)\] << 8\)', '0x343fd', '0x269ec3', 1, 'generalSum'),
+            (r'\(U8\[([^][]*)\] << 7\)', '0xefb9', '0x44565', 1, 'battleSum'))
+
+    @classmethod
+    def sums(cls, text):
+        """A checksum's steps as calls: sum(h, U8[at]), and eight on end sum8(h, at). Only the exact form, where it stands alone."""
+        for byte, times, plus, down, name in cls.SUMS:
+            if f'* {times} + {plus}' not in text:
+                continue
+            steps = []
+
+            step = re.compile(rf'(?:(?<=\()|(?<=[,?:=n] )){byte} \+ i32\(u32\((?:(\w+)|\(\x01(\d+)\x02\)|\x01(\d+)\x02) \* {times} \+ {plus}\) >> {down}\)(?! [*/%])')
+            while True:
+                text, n = step.subn(lambda m: (steps.append((m[2] if m[2] else int(m[3] or m[4]), m[1])), f'\x01{len(steps) - 1}\x02')[1], text)
+                if not n:
+                    break
+
+            def place(at):
+                m = re.fullmatch(r'(.*?)(?: \+ (0x[0-9a-f]+|\d+))?', at)
+                return m[1], int(m[2] or '0', 0)
+
+            def told(k):
+                chain = []
+                while isinstance(k, int):
+                    k, at = steps[k]
+                    chain.append(at)
+                chain.reverse()
+                h, i = k, 0
+                while i < len(chain):
+                    base, first = place(chain[i])
+                    if [place(a) for a in chain[i:i + 8]] == [(base, first + n) for n in range(8)]:
+                        h, i = f'{name}8({h}, {chain[i]})', i + 8
+                    else:
+                        h, i = f'{name}({h}, U8[{chain[i]}])', i + 1
+                return h
+            text = re.sub(r'\x01(\d+)\x02', lambda m: told(int(m[1])), text)
+        return text
 
     def named(self, text):
         """The functions' names in a file."""

@@ -176,6 +176,13 @@ template<class T> struct Memory { Place<T> operator[](i64 at)const{return Place<
 inline constexpr Memory<i8> I8;inline constexpr Memory<u8> U8;inline constexpr Memory<i16> I16;inline constexpr Memory<u16> U16;
 inline constexpr Memory<i32> I32;inline constexpr Memory<u32> U32;inline constexpr Memory<i64> I64;
 inline constexpr Memory<f32> F32;inline constexpr Memory<q128> Q128;
+// The game's checksums over its records, a byte at a time or eight: the party's records, the general record, the battle's.
+inline i32 partySum(i32 h,u8 b){return b*8+i32(u32(h*0x3af81+0x3e80f)>>2);}
+inline i32 generalSum(i32 h,u8 b){return (b<<8)+i32(u32(h*0x343fd+0x269ec3)>>1);}
+inline i32 battleSum(i32 h,u8 b){return (b<<7)+i32(u32(h*0xefb9+0x44565)>>1);}
+inline i32 partySum8(i32 h,i32 at){for(i32 i=0;i<8;++i)h=partySum(h,U8[at+i]);return h;}
+inline i32 generalSum8(i32 h,i32 at){for(i32 i=0;i<8;++i)h=generalSum(h,U8[at+i]);return h;}
+inline i32 battleSum8(i32 h,i32 at){for(i32 i=0;i<8;++i)h=battleSum(h,U8[at+i]);return h;}
 using PlaceF=Place<f32>;
 // (A float place takes part in the EE's arithmetic as its value.)
 inline f32 operator+(const PlaceF &a,const PlaceF &b){return a.get()+b.get();}

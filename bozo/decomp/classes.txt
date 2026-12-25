@@ -213,3 +213,6 @@
 163e50 engine field model pack
 16f060 engine battle model pack
 165220 state field object
+172dd0 state battle attack
+16f180 state battle skill
+16e6f0 state battle scene object

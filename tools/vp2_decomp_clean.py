@@ -2141,7 +2141,7 @@ class Writer:
                 if p and p[1]:
                     return p[1], 0
             at = self.object_at(a, deep + 1)
-            f = at and self.known.types[at[0]].field(at[1])
+            f = at and self.known.types[at[0]].field(at[1]) or not at and a[0] == 'add' and a[2][0] == 'k' and self.row(a[1], a[2][1])
             return (f[2], 0) if f and f[2] else None
         if x[0] == 'k':
             return next(((t, (x[1] & 0xffffffff) - start) for start, size, _, t in self.known.objects if 0 <= (x[1] & 0xffffffff) - start < size), None)
@@ -2159,6 +2159,18 @@ class Writer:
                         return at
         return None
 
+    def row(self, x, offset):
+        """The field when x is an object and an index into the row of values at the offset."""
+        x = self.v.low(x)
+        while x[0] == 'v' and x[1] in self.v.defs:
+            x = self.v.low(self.v.defs[x[1]])
+        for one in x[1:3] if x[0] == 'add' else ():
+            at = one[0] != 'k' and self.object_at(one)
+            f = at and at[1] == 0 and self.known.types[at[0]].field(offset)
+            if f and offset in f[0].rows:
+                return f
+        return None
+
     def told(self):
         """What this routine's calls say of the arguments of others: (module, address, register, type)."""
         out = set()
@@ -2171,7 +2183,7 @@ class Writer:
 
     def field_name(self, base, offset):
         at = self.known and base[0] != 'k' and self.object_at(base)
-        f = at and at[1] == 0 and self.known.types[at[0]].field(offset)
+        f = at and at[1] == 0 and self.known.types[at[0]].field(offset) or self.known and not at and self.row(base, offset)
         return f'{f[0].name}::{f[1]}' if f else None
 
     def place_text(self, x):

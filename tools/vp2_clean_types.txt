@@ -136,8 +136,8 @@
 35f090 a0 PadRecord
 35f0e0 a0 PadRecord
 35f8e0 a1 GraphicsContext
-35f9a0 a0 BattleManagerAtB0
-35fb60 a0 BattleManagerAtB0
+35f9a0 a0 BattleCamera
+35fb60 a0 BattleCamera
 35fda0 a1 GraphicsContext
 366a90 a0 FieldCharacterBase
 366bf0 a0 FieldCharacterBase
@@ -155,12 +155,12 @@
 370b00 a0 FieldCharacterBase
 3710c0 a1 BattleObjectRoot
 371570 a1 BattleObjectRoot
-371810 a0 SceneObject
-372440 a0 SceneObject
-374d90 a0 SceneObject
+371810 a0 BattleScreenEffect
+372440 a0 BattleScreenEffect
+374d90 a0 BattleScreenEffect
 3779b0 a0 BattleSystemAtF0
-3797f0 a0 SceneObject
-37a570 a0 BattleManagerAtB0
+3797f0 a0 BattleScreenEffect
+37a570 a0 BattleCamera
 37a690 a0 FieldCamera
 37a830 a0 FieldCamera
 37a900 a0 FieldCamera
@@ -172,21 +172,21 @@
 37b7a0 a0 FieldCamera
 37ba10 a0 FieldCamera
 37bab0 a0 FieldCamera
-37bda0 a0 BattleManagerAtB0
-37c310 a0 BattleManagerAtB0
-37c5b0 a0 BattleManagerAtB0
-37c9c0 a0 BattleManagerAtB0
-37cd20 a0 BattleManagerAtB0
-37d940 a0 BattleManagerAtB0
-37e690 a0 BattleManagerAtB0
-37f4c0 a0 BattleManagerAtB0
-3800d0 a0 BattleManagerAtB0
+37bda0 a0 BattleCamera
+37c310 a0 BattleCamera
+37c5b0 a0 BattleCamera
+37c9c0 a0 BattleCamera
+37cd20 a0 BattleCamera
+37d940 a0 BattleCamera
+37e690 a0 BattleCamera
+37f4c0 a0 BattleCamera
+3800d0 a0 BattleCamera
 380ad0 a1 FieldCharacter
-3811d0 a0 BattleManagerAtB0
-381ae0 a0 BattleManagerAtB0
+3811d0 a0 BattleCamera
+381ae0 a0 BattleCamera
 381eb0 a1 FieldCharacter
-3822a0 a0 BattleManagerAtB0
-382470 a0 BattleManagerAtB0
+3822a0 a0 BattleCamera
+382470 a0 BattleCamera
 382940 a0 FieldManagerAt1c
 386b20 a0 GameObject
 388110 a0 BattleSpriteList
@@ -196,7 +196,7 @@
 38b3a0 a0 BattleSpriteList
 38b4c0 a0 BattleSpriteList
 38b640 a0 BattleSpriteList
-38d5e0 a0 SceneObject
+38d5e0 a0 BattleScreenEffect
 390480 a0 FieldManagerAt30
 3906e0 a1 GameObject
 391110 a0 GameObject
@@ -231,20 +231,23 @@
 3c5560 a1 FieldCharacterBase
 3ca9d0 a0 GameObject
 3cc7d0 a1 RenderNode
-3cc9e0 a0 SceneObject
-3ccba0 a0 SceneObject
-3ccca0 a0 SceneObject
+3cc9e0 a0 BattleScreenEffect
+3ccba0 a0 BattleScreenEffect
+3ccca0 a0 BattleScreenEffect
 3ccf90 a1 FieldLeader
 3cd030 a0 FieldCharacter
-3cd260 a0 SceneObject
-3cd2c0 a0 SceneObject
+3cd260 a0 BattleScreenEffect
+3cd2c0 a0 BattleScreenEffect
 3cdf90 a0 BattleObjectRoot
 3ce860 a0 FieldCharacter
 3ceaa0 a0 BattleObjectRoot
 3cf3c0 a0 BattleObjectRoot
 3cf470 a0 BattleObjectRoot
 3cf8f0 a0 BattleObjectRoot
+3cfc70 a0 MotionPlayer
+3cfd90 a0 MotionPlayer
 3d0030 a0 BattleObjectRoot
+3d0bf0 a0 MotionPlayer
 3d3500 a0 CaptureFade
 3d4e60 t0 BattleControl
 3d4fe0 a3 FieldManager
@@ -376,17 +379,17 @@
 42b200 a0 FieldCharacterBase
 42b3a0 a0 FieldCharacterBase
 42b560 a0 BattleObjectRoot
-42d320 a0 SceneObject
-42d4a0 a0 SceneObject
-42d560 a0 SceneObject
-42db50 a0 SceneObject
-42df80 a0 SceneObject
-42ec20 a0 SceneObject
-42ec70 a0 SceneObject
-42ed50 a0 SceneObject
+42d320 a0 DoubleBufferedEffect
+42d4a0 a0 BattleScreenEffect
+42d560 a0 BattleScreenEffect
+42db50 a0 BattleScreenEffect
+42df80 a0 BattleScreenEffect
+42ec20 a0 BattleScreenEffect
+42ec70 a0 BattleScreenEffect
+42ed50 a0 BattleScreenEffect
 42fe50 a0 FieldEnemy
-42fec0 a0 SceneObject
-42fff0 a0 SceneObject
+42fec0 a0 BattleScreenEffect
+42fff0 a0 BattleScreenEffect
 430c30 a0 FieldCharacter
 4319b0 a0 FieldCharacter
 431ea0 a0 FieldCharacter
@@ -421,28 +424,28 @@
 43dfe0 a0 BattleUnitBase
 43e5f0 a0 BattleObjectRoot
 43e870 a1 GraphicsContext
-44dcf0 a0 SceneObject
-44ec40 a0 SceneObject
-44f210 a0 SceneObject
-44f2d0 a0 SceneObject
+44dcf0 a0 BattleScreenEffect
+44ec40 a0 BattleScreenEffect
+44f210 a0 BattleScreenEffect
+44f2d0 a0 BattleScreenEffect
 4526c0 a0 SceneObject
-454cf0 a0 SceneObject
-454ed0 a0 SceneObject
-455a30 a0 SceneObject
-455e80 a0 SceneObject
-45a4f0 a0 SceneObject
-45af30 a0 SceneObject
+454cf0 a0 BattleScreenEffect
+454ed0 a0 BattleScreenEffect
+455a30 a0 BattleScreenEffect
+455e80 a0 BattleScreenEffect
+45a4f0 a0 BattleScreenEffect
+45af30 a0 BattleScreenEffect
 463030 a0 CampMenu
-467240 a0 SceneObject
-4676e0 a0 SceneObject
-467980 a0 SceneObject
+467240 a0 BattleScreenEffect
+4676e0 a0 BattleScreenEffect
+467980 a0 BattleScreenEffect
 467a60 a1 FieldCharacter
-46c1d0 a0 SceneObject
-46d030 a0 SceneObject
+46c1d0 a0 BattleScreenEffect
+46d030 a0 BattleScreenEffect
 46e0e0 a0 GameObject
-46e500 a0 SceneObject
-46ed40 a0 SceneObject
-46eed0 a0 SceneObject
+46e500 a0 BattleScreenEffect
+46ed40 a0 BattleScreenEffect
+46eed0 a0 BattleScreenEffect
 46f780 a0 FieldManagerAt70
 470460 a0 FieldManagerAt70
 470770 a0 FieldManagerAt70
@@ -482,42 +485,42 @@
 49c220 a0 Text15a450
 49c4d0 a0 Text15a450
 49c640 a0 Text15a450
-4a0630 a0 SceneObject
-4a0fb0 a0 SceneObject
-4a14a0 a0 SceneObject
+4a0630 a0 BattleScreenEffect
+4a0fb0 a0 BattleScreenEffect
+4a14a0 a0 BattleScreenEffect
 4a38d0 a0 BattleUnitBase
 4a3d70 a0 BattleUnitEnemyBase
 4a5e80 a0 CampPageEquip
-4ba910 a0 SceneObject
-4baa00 a0 SceneObject
-4baba0 a0 SceneObject
-4badf0 a0 SceneObject
-4bb090 a0 SceneObject
-4bb210 a0 SceneObject
-4bb430 a0 SceneObject
-4bb5d0 a0 SceneObject
-4bb7c0 a0 SceneObject
-4bb8c0 a0 SceneObject
-4bbb10 a0 SceneObject
-4bbd10 a0 SceneObject
-4bbe00 a0 SceneObject
-4bbef0 a0 SceneObject
-4bbfe0 a0 SceneObject
-4bc120 a0 SceneObject
-4bc1e0 a0 SceneObject
-4c0650 a0 SceneObject
+4ba910 a0 BattleScreenEffect
+4baa00 a0 BattleScreenEffect
+4baba0 a0 BattleScreenEffect
+4badf0 a0 BattleScreenEffect
+4bb090 a0 BattleScreenEffect
+4bb210 a0 BattleScreenEffect
+4bb430 a0 BattleScreenEffect
+4bb5d0 a0 BattleScreenEffect
+4bb7c0 a0 BattleScreenEffect
+4bb8c0 a0 BattleScreenEffect
+4bbb10 a0 BattleScreenEffect
+4bbd10 a0 BattleScreenEffect
+4bbe00 a0 BattleScreenEffect
+4bbef0 a0 BattleScreenEffect
+4bbfe0 a0 BattleScreenEffect
+4bc120 a0 BattleScreenEffect
+4bc1e0 a0 BattleScreenEffect
+4c0650 a0 BattleScreenEffect
 4c7ad0 a0 BattleUnitEnemyBase
 4c89a0 a1 BattleUnitBase
-4d55c0 a0 SceneObject
-4d5a10 a0 SceneObject
-4d82b0 a0 SceneObject
-4d85d0 a0 SceneObject
-4daa50 a0 SceneObject
-4dab40 a0 SceneObject
-4daec0 a0 SceneObject
-4db340 a0 SceneObject
-4db6f0 a0 SceneObject
-4db830 a0 SceneObject
+4d55c0 a0 BattleScreenEffect
+4d5a10 a0 BattleScreenEffect
+4d82b0 a0 BattleScreenEffect
+4d85d0 a0 BattleScreenEffect
+4daa50 a0 BattleScreenEffect
+4dab40 a0 BattleScreenEffect
+4daec0 a0 BattleScreenEffect
+4db340 a0 BattleScreenEffect
+4db6f0 a0 BattleScreenEffect
+4db830 a0 BattleScreenEffect
 4dc530 a3 BattleControl
 4de130 a0 SceneObject
 4de910 a0 SceneObject
@@ -540,14 +543,14 @@
 4ec120 a0 BattleManagerAt168
 4eea50 a0 BattleSystemAt94
 4eeb90 a0 BattleSystemAt94
-4f1230 a0 SceneObject
+4f1230 a0 BattleScreenEffect
 4f4100 a0 BattleManagerAt16c
 4f4330 a0 BattleManagerAt16c
 4f4a20 a0 BattleManagerAt16c
 4f4d30 a0 BattleManagerAt16c
 4f4f50 a0 BattleManagerAt16c
 4f5510 a0 BattleManagerAt16c
-4f68b0 a0 SceneObject
+4f68b0 a0 BattleScreenEffect
 4f8000 a0 BattleSystemAtF8
 4f81b0 a0 BattleSystemAtF8
 4f82f0 a0 BattleSystemAtF8
@@ -643,15 +646,15 @@ mod022 496770 a0 CampPageSkills
 mod027 35edd0 a0 PadRecord
 mod027 35eed0 a0 PadRecord
 mod027 3671b0 a0 BattleManagerAt54
-mod028 37d520 a0 BattleManagerAtB0
-mod028 37e9c0 a0 BattleManagerAtB0
+mod028 37d520 a0 BattleCamera
+mod028 37e9c0 a0 BattleCamera
 mod028 38b2b0 a0 BattleSpriteList
 mod028 3e0c30 a0 BattleUnitBase
 mod028 3e54f0 a0 BattleUnitBase
 mod028 43de50 a0 BattleUnitBase
-mod028 44dae0 a0 SceneObject
+mod028 44dae0 a0 BattleScreenEffect
 mod028 49caf0 a2 BattleControl
-mod028 4a1370 a0 SceneObject
+mod028 4a1370 a0 BattleScreenEffect
 mod032 5151e0 a0 ParticleEmitter16f680
 mod047 51ab90 a0 GeneralEmitter
 mod051 524d70 a0 BattleUnitCharacterBase

@@ -19,6 +19,8 @@
 # Scene objects (drawn by the scene's lists)
 153700 view scene object
 154f90 view render node
+16fb80 view double-buffered effect
+16fae0 view battle screen effect
 153090 view render camera
 1622a0 view collider: box
 163c40 view collider: late join
@@ -163,7 +165,7 @@
 16e3c0 state battle unit body (unit +880)
 172b40 state battle unit body, party (unit +87c)
 16e1f0 engine battle file loader
-16e150 state battle manager +b0
+16e150 view battle camera
 16e1d0 state battle manager +54
 16e220 state battle manager +50
 16f160 state battle manager +148

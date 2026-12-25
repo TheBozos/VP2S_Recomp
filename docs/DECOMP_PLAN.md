@@ -1179,7 +1179,7 @@ DiscReader::requests] + DiscRequest::kind]` for `U8[v5 + I32[i32(a0) + 0x14] + 0
 - Fields go down to a class's children.
 
 A name changes no code: `--numbers` writes the output without any, and must give the same files as before a change to the
-names. On 2026-12-25: 882 of 20,996 routines named and 19,529 of 318,575 memory accesses by name (6%).
+names. On 2026-12-25: 888 of 20,996 routines named and 21,184 of 318,575 memory accesses by name (6.6%).
 The next names are one line each in layouts.txt.
 
 ### The classes (`tools/vp2_class_map.py`, 2026-12-22)

@@ -3,7 +3,7 @@
 Made by tools/vp2_class_map.py from the lifted routines; the names and kinds are in bozo/decomp/classes.txt.
 A child is indented under its parent; sizes in hex bytes.
 
-1795 classes, 1737 with a known parent, 722 with a known size, 180 named; by kind: state 825, unknown 478, view 336, ui 99, engine 56, sound 1.
+1795 classes, 1737 with a known parent, 722 with a known size, 183 named; by kind: state 824, unknown 476, view 337, ui 99, engine 58, sound 1.
 
 ```
 151c90
@@ -13,7 +13,7 @@ A child is indented under its parent; sizes in hex bytes.
 151cc0
   151cd0
     151ce0
-      151d10
+      151d10 engine disc reader
 151d30 sound music job size 2c
 1521f0
   152260
@@ -380,7 +380,7 @@ A child is indented under its parent; sizes in hex bytes.
         193e00 size 50
 151fa0 size 24f0
 152050 engine engine object (root)
-  152060 engine size 1840/67c0/a0
+  152060 engine size 1840/67c0/90
     152070 engine
       152090 engine
         1520c0 engine size 90/a0
@@ -405,7 +405,7 @@ A child is indented under its parent; sizes in hex bytes.
             1537e0 view offscreen target: leave
             153880 view offscreen target: enter
             1545f0 view spell-cast afterimage size 130
-            154f90 view render node size 210/240/250
+            154f90 view render node size 210/240/260
               1522f0 view
                 152660 view size 250
                   163bb0 view size 260
@@ -419,6 +419,12 @@ A child is indented under its parent; sizes in hex bytes.
                 1528b0 view size 270
                   163d70 view size 280
               1524b0 view
+                152420 view size 240
+                  15fa70 view size 260
+                152540 view size 280
+                  15f9e0 view size 2a0
+                1525d0 view size 240
+                  15fb00 view size 260
               1533d0 view size 3a0
               153980 view size 260
               153ac0 view
@@ -492,12 +498,6 @@ A child is indented under its parent; sizes in hex bytes.
                           173240 view size 9f0
               15f5d0 view node on a joint size 2a0
               15fb90 view
-                152420 view size 240
-                  15fa70 view size 260
-                152540 view size 280
-                  15f9e0 view size 2a0
-                1525d0 view size 240
-                  15fb00 view size 260
               16e620 view
                 16f900 view size 2a0
               16f310 view size 260
@@ -532,10 +532,10 @@ A child is indented under its parent; sizes in hex bytes.
             16e300 view
               16e2d0 view
               16e350 view
-            16fb80 view size 120
+            16fb80 view double-buffered effect size 120
               16fa40 view
                 174530 view size 110
-              16fae0 view size 530
+              16fae0 view battle screen effect size 530
                 16e750 view size 110
                 16e7f0 view size 110
                 16e890 view size 330
@@ -546,7 +546,7 @@ A child is indented under its parent; sizes in hex bytes.
                 16ee30 view size 140
                 16ef10 state battle manager +158 / +15c size 170
                 16f0a0 view size 120
-                16f200 view size 150/130
+                16f200 view size 130/150
                   16ebd0 view size 270
                   16efb0 ui battle sprite list size 7e0
                   1708f0 view size 180
@@ -587,6 +587,9 @@ A child is indented under its parent; sizes in hex bytes.
                 175ba0 state battle manager +64 size 130
             175290 view size 1f0
       152110 engine size 40
+      152950 engine size 50
+        163e10 view hair / cloth chain size 70
+        16f780 state battle object (mod028 440890) size 70
       152f20 engine size 5b0
       153780 engine size 24
       153920 engine size 18
@@ -681,7 +684,7 @@ A child is indented under its parent; sizes in hex bytes.
     153610 engine
       152130 engine
         1594d0 view mesh element: vertex colour scale size 60
-      1536c0 engine size 48/40
+      1536c0 engine size 40/48
         1536a0 view mesh element: morph size 60
         1536e0 engine size 50
         154690 view mesh element: skeleton size 54
@@ -772,9 +775,6 @@ A child is indented under its parent; sizes in hex bytes.
         158718 engine
       158728 engine
 152150
-152950 size 50
-  163e10 view hair / cloth chain size 70
-  16f780 state battle object (mod028 440890) size 70
 155f80
 1594f0
 159580
@@ -1218,7 +1218,7 @@ A child is indented under its parent; sizes in hex bytes.
   16e120
     16e130
       16e180
-        16e150 state battle manager +b0 size 2b0
+        16e150 view battle camera size 2b0
       16e1b0
       16e1d0 state battle manager +54 size 28
       16e1f0 engine battle file loader size ac8
@@ -1341,7 +1341,7 @@ A child is indented under its parent; sizes in hex bytes.
       16f2f0 state battle manager +e4 size 8c
       16f7a0 state the battle (its units: +34.. party, +44.. enemies) size 98
       16fd00 state size 370/380
-        16f990 state size 3d0/3e0/400
+        16f990 state size 3d0/400/3f0
           16f7c0 state
             172320 state battle unit (base)
               1735a0 state size 1250

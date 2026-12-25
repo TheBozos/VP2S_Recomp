@@ -4,6 +4,7 @@
 #   type Name                  a class of classes.txt, by its name there without blanks (disc reader: DiscReader)
 #   type Name size 2c          a record that has no method table (its size: an array of them is indexed)
 #     14 requests *DiscRequest     offset, name, and what a pointer there points to
+#     90 writers[]                 a row of values, one taken by an index
 #   method 1040f0 DiscReader::add      its first argument is the object
 #   function 137220 waitSemaphore
 #   pointer 1ca090 fieldCamera FieldCamera      a global that holds the object's address
@@ -94,6 +95,11 @@ type FieldCharacterBase
   a0 x
   a4 y
   a8 z
+  100 wantedMotion
+  488 motionPlayer *MotionPlayer
+type MotionPlayer
+  94 motion
+method 3d0b90 MotionPlayer::request
 type FieldLeader
   2c4 verticalSpeed
 type FieldCamera
@@ -131,14 +137,16 @@ type BattleUnitBase
   818 record *PartyRecord
   83c targetId
   1228 actionStep
+  1229 actionEntry
+  120c actionEntries *ActionEntry
+  1210 actionEntryCount
+type ActionEntry size 18
 type TheBattle
-  34 party0 *BattleUnitBase
-  38 party1 *BattleUnitBase
-  3c party2 *BattleUnitBase
-  40 party3 *BattleUnitBase
-  44 enemy0 *BattleUnitBase
+  34 party[] *BattleUnitBase
+  44 enemies[] *BattleUnitBase
 type BattleControl
   20 gaugeGuard
+  2c step
   56 gaugeSalt
   68 gaugeOwner
   70 leaderId
@@ -210,3 +218,27 @@ type PartyRecord size 140
   5a partyKind
   62 flags
   12e level
+
+# What the scene draws. A render node's place is a matrix, three rows of four; an effect builds its packets in one of two
+# writers while the other is drawn.
+type RenderNode
+  90 matrix
+  9c matrixX
+  ac matrixY
+  bc matrixZ
+type DoubleBufferedEffect
+  90 writers[]
+  b8 writerReady[]
+  bb writerBuilt
+  bc writerDrawn
+# The battle's camera: its eye from the target, two angles in degrees and a distance
+type BattleCamera
+  16c yaw
+  170 pitch
+  174 distance
+  1f0 eyeX
+  1f4 eyeY
+  1f8 eyeZ
+  200 targetX
+  204 targetY
+  208 targetZ

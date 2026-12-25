@@ -23,7 +23,7 @@ def camel(text):
 
 class Type:
     def __init__(self, name, parent=None, size=0):
-        self.name, self.parent, self.size, self.fields = name, parent, size, {}
+        self.name, self.parent, self.size, self.fields, self.rows = name, parent, size, {}, set()
 
     def field(self, at):
         t = self
@@ -88,11 +88,12 @@ class Names:
             if m := re.fullmatch(rf'type ({WORD})(?: size ([0-9a-f]+))?', text):
                 now = self.types.setdefault(m[1], Type(m[1]))
                 now.size = int(m[2] or '0', 16)
-            elif m := re.fullmatch(rf'  +([0-9a-f]+) ({WORD})(?: \*({WORD}))?', text):
+            elif m := re.fullmatch(rf'  +([0-9a-f]+) ({WORD})(\[\])?(?: \*({WORD}))?', text):
                 if now is None or int(m[1], 16) in now.fields or m[2] in {f[0] for f in now.fields.values()}:
                     wrong('no type, or a place or name given twice')
-                now.fields[int(m[1], 16)] = (m[2], m[3])
-                pointing.append((m[3], wrong))
+                now.fields[int(m[1], 16)] = (m[2], m[4])
+                now.rows |= {int(m[1], 16)} if m[3] else set()
+                pointing.append((m[4], wrong))
             elif m := re.fullmatch(rf'method ([0-9a-f]+) ({WORD})::({WORD})', text):
                 pointing.append((m[2], wrong))
                 self.methods[int(m[1], 16)] = m[2]

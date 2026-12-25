@@ -2341,6 +2341,9 @@ class Writer:
             return '{}_{:06x} '.format(*self.at) + x[1]
         if x[0] == 'load':
             a = self.v.low(x[2])
+            of = self.object_at(a)
+            if of and of[1] == 0:
+                return 'table of ' + of[0]
             if a[0] == 'k':
                 return f'[{a[1] & 0xffffffff:x}]'
             if a[0] == 'add' and a[2][0] == 'k':
@@ -2350,6 +2353,8 @@ class Writer:
                 return 'itself'
             ways = sorted({'none' if y is None else self.source(y, (*seen, x)) for y in self.v.joins[x[1]] if y != ('k', 0)} - {'itself'})
             return ' or '.join(ways[:3]) + (' ...' if ways[3:] else '')
+        if x[0] == 'v' and x[1] == 'frame' or x[0] == 'frame':
+            return 'the stack'
         if x[0] == 'add':
             return ('stepped ' if x[2][0] == 'k' else 'indexed ') + self.source(x[1], seen)
         return 'a ' + x[0]
@@ -2357,6 +2362,14 @@ class Writer:
     def find_name(self, base, offset):
         if not self.known or base[0] == 'k':
             return None
+        table = self.v.low(base)
+        while table[0] == 'v' and table[1] in self.v.defs:
+            table = self.v.low(self.v.defs[table[1]])
+        if table[0] == 'load' and table[1] in ('i32', 'u32'):       # an object's class table
+            of = self.object_at(table[2])
+            slot = of and of[1] == 0 and self.known.types[of[0]].slot(offset)
+            if slot:
+                return f'{slot[0].name}::{slot[1]}'
         at = self.object_at(base)
         if at and at[1]:
             return None

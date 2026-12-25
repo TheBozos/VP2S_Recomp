@@ -3,7 +3,7 @@
 Made by tools/vp2_class_map.py from the lifted routines; the names and kinds are in bozo/decomp/classes.txt.
 A child is indented under its parent; sizes in hex bytes.
 
-1795 classes, 1737 with a known parent, 722 with a known size, 192 named; by kind: state 824, unknown 476, view 337, ui 99, engine 58, sound 1.
+1795 classes, 1737 with a known parent, 722 with a known size, 195 named; by kind: state 824, unknown 476, view 337, ui 99, engine 58, sound 1.
 
 ```
 151c90
@@ -383,7 +383,7 @@ A child is indented under its parent; sizes in hex bytes.
   152060 engine size 1840/67c0/90
     152070 engine
       152090 engine
-        1520c0 engine size 90/a0
+        1520c0 engine placed object size 90/a0
           152a70 engine size d0
           153700 view scene object
             1529f0 view size a0
@@ -546,7 +546,7 @@ A child is indented under its parent; sizes in hex bytes.
                 16ee30 view size 140
                 16ef10 state battle manager +158 / +15c size 170
                 16f0a0 view size 120
-                16f200 view size 130/150
+                16f200 view battle picture effect size 130/150
                   16ebd0 view size 270
                   16efb0 ui battle sprite list size 7e0
                   1708f0 view size 180
@@ -1341,7 +1341,7 @@ A child is indented under its parent; sizes in hex bytes.
       16f2f0 state battle manager +e4 size 8c
       16f7a0 state the battle (its units: +34.. party, +44.. enemies) size 98
       16fd00 state battle model object size 370/380
-        16f990 state size 3d0/400/3f0
+        16f990 state battle animated object size 3d0/400/3f0
           16f7c0 state
             172320 state battle unit (base)
               1735a0 state size 1250

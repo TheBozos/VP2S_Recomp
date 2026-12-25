@@ -6,6 +6,7 @@
 #     14 requests *DiscRequest     offset, name, and what a pointer there points to
 #     90 writers[]                 a row of values, one taken by an index
 #     110 sideBonuses[6]           so many words side by side
+#     slot 28 position            what the class table has at 28: a method of each class's own
 #     4e4 voices[60] SoundVoice    so many records of a type (given above) inside the object
 #   method 1040f0 DiscReader::add      its first argument is the object
 #   function 137220 waitSemaphore
@@ -154,7 +155,28 @@ type EventInterpreter
   604 arguments
 
 # The battle
+# A piece of a unit that can be hidden or broken off, and a ball in which an attack hits it
+type UnitPart size 6c
+  5 flags
+type HitSphere size 10
+  0 radius
+  4 x
+  8 z
+  c used
+  e parts
 type BattleUnitBase
+  834 packNumbers
+  slot 108 packItem
+  slot 144 dropGoneTargets
+  2fc partCount
+  348 traitsSeal
+  37c traits
+  380 moreTraits
+  454 traitsSalt
+  844 parts *UnitPart
+  ae8 partsHidden
+  aec partsOff
+  fa0 hitSpheres[5] HitSphere
   b9 state
   e0 buttons
   150 x
@@ -191,6 +213,7 @@ type BattleManager
   50 fileRequests
   a4 loadJobs
   f0 extraUnits
+  fa gauge
   110 sideBonuses[6]
   194 sideBonusesSeal
   b0 camera *BattleCamera
@@ -211,6 +234,9 @@ type BattleControl
   22 actionPoints
   2c step
   30 otherStep
+  84 salt
+  8c generalRecord *GeneralRecord
+  f4 storyRecord
   4c sealedWord0
   74 sealedWord1
   a8 actionPointsSeal
@@ -295,11 +321,56 @@ type RenderNode
   9c matrixX
   ac matrixY
   bc matrixZ
+# What builds a list of drawing commands: its memory (seen uncached), where it writes and where the open part begins
+type DrawListWriter size 1c
+  0 begin
+  4 memory
+  8 at
+  c partBegin
+  10 capacity
+  14 memoryLent
+  15 blended
+  18 table
+method 120fe0 DrawListWriter::allocate
+method 120fa0 DrawListWriter::room
+method 120f70 DrawListWriter::wrote
+method 120ea0 DrawListWriter::partAddress
+method 120eb0 DrawListWriter::closePart
+method 120d80 DrawListWriter::endList
+method 120e20 DrawListWriter::endListPlain
+method 1206b0 DrawListWriter::setRegister
+method 120740 DrawListWriter::setTexture
+method 120860 DrawListWriter::setBlend
+method 120a80 DrawListWriter::sprite
 type DoubleBufferedEffect
-  90 writers[]
+  90 writers[] *DrawListWriter
   b8 writerReady[]
   bb writerBuilt
   bc writerDrawn
+  ba doubled
+method 4303e0 DoubleBufferedEffect::allocateWriters
+# A screen effect that draws pictures: for each picture two lists that load its texels, one built while the other is drawn
+type BattlePictureEffect
+  d0 pictureLists[]
+  d8 pictureReady[]
+  e0 pictureBuilt
+  e4 pictureDrawn
+  e8 writerTurned
+  e9 pictureTurned
+  ec picturesTurned
+  f0 pictures
+  f4 pictureTexels
+  f8 pictureCapacity
+  fc picturesLoaded
+  100 pictureCount
+  slot 98 loadPicture
+  slot 9c loadPictureAt
+  slot a0 usePicture
+method 3cd8d0 BattlePictureEffect::allocatePictures
+method 3ccca0 BattlePictureEffect::beginPictures
+method 3cd2c0 BattlePictureEffect::loadNextPicture
+method 3cc9e0 BattlePictureEffect::endPictures
+method 3ccfd0 BattlePictureEffect::turn
 # The battle's camera: its eye from the target, two angles in degrees and a distance
 type BattleCamera
   16c yaw
@@ -370,11 +441,24 @@ method 110230 SoundPlayer::freeStreamsOf
 
 # A file of models: what it holds, one entry of 16 bytes a thing, and whose the file's memory is
 type ModelPack
+  b4 node *PlacedObject
   14 file
   18 entries
   20 header
   9c fileBorrowed
 type BattleModelObject
+  slot 8 destroyBattleObject
+  slot 24 model
+  slot 28 position
+  slot 2c scale
+  slot 34 rotation
+  slot 38 setHidden
+type BattleAnimatedObject
+  80 motions
+  84 motionIndex
+  88 motion
+  90 motionCount
+  slot 44 startMotion
   40 modelFile
   48 modelPack *ModelPack
 # the pack an effect being made takes its models from
@@ -391,6 +475,8 @@ pointer 35dda8 deletionQueue DeletionQueue
 method 120540 DeletionQueue::destroyLater
 method 1205b0 DeletionQueue::freeLater
 method 120480 DeletionQueue::flush
+method 120420 DeletionQueue::holds
+method 120680 DeletionQueue::construct
 # The heap that operator new takes memory from, the program's and the field module's note of it
 global 1d5a00 currentHeap
 global 35ded0 fieldHeap
@@ -472,6 +558,10 @@ type GameObject
   e listed
   10 list
 type SceneObject
+  61 matrixReady
+  63 hasLists
+  slot 60 build
+  slot 64 makeMatrix
   4 next
   8 previous
   c order
@@ -486,3 +576,26 @@ type BattleSceneObject
 function 2bedb0 leaveList
 function 2bff10 sceneNew
 global 35e008 sceneHeap
+# What the kind of enemy brings: the bits of its traits
+method 3c52e0 BattleUnitBase::setTraits
+method 3e71c0 BattleUnitBase::hideParts
+method 3e7740 BattleUnitBase::loadParts
+# What has a place: a position, a rotation (a quaternion) and a scale, and whether they changed since its matrix was made
+type PlacedObject
+  20 position
+  24 positionY
+  28 positionZ
+  30 rotation
+  40 scale
+  50 placeChanged
+  slot 8 destroyPlaced
+  slot 10 remove
+  slot 1c setPositionTo
+  slot 20 setPosition
+  slot 24 setPositionAlso
+  slot 34 setRotation
+  slot 38 setRotationAlso
+  slot 3c setRotationTo
+  slot 40 setScaleTo
+  slot 44 setScale
+  slot 48 setScaleAlso

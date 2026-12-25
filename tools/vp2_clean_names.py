@@ -24,6 +24,7 @@ def camel(text):
 class Type:
     def __init__(self, name, parent=None, size=0):
         self.name, self.parent, self.size, self.fields, self.rows, self.inside = name, parent, size, {}, set(), {}
+        self.slots = {}
 
     def field(self, at):
         t = self
@@ -33,6 +34,15 @@ class Type:
             t = t.parent
         return None
 
+
+    def slot(self, at):
+        """(type, name) of what the class table has at a place."""
+        t = self
+        while t:
+            if at in t.slots:
+                return t, t.slots[at]
+            t = t.parent
+        return None
 
     def held(self, at, step=0):
         """(the type that holds them, their name, the records' type, where they start) of the records inside at an offset;
@@ -119,6 +129,10 @@ class Names:
                 now.fields[int(m[1], 16)] = (m[2], m[4])
                 now.rows |= {int(m[1], 16)} if m[3] else set()
                 pointing.append((m[4], wrong))
+            elif m := re.fullmatch(rf'  +slot ([0-9a-f]+) ({WORD})', text):
+                if now is None or int(m[1], 16) in now.slots or m[2] in {*now.slots.values(), *(f[0] for f in now.fields.values())}:
+                    wrong('no type, or a place or name given twice')
+                now.slots[int(m[1], 16)] = m[2]
             elif m := re.fullmatch(rf'  +([0-9a-f]+) ({WORD})\[(\d+)\]', text):
                 if now is None:
                     wrong('no type')
@@ -252,10 +266,10 @@ class Names:
         used = collections.defaultdict(dict)
         for t, f in set(re.findall(rf'\b({WORD})::({WORD})\b', text)):
             if t in self.types:
-                for at, (name, *_) in [*self.types[t].fields.items(), *self.types[t].inside.items()]:
+                for at, (name, *_) in [*self.types[t].fields.items(), *self.types[t].inside.items(), *((k, (n,)) for k, n in self.types[t].slots.items())]:
                     if name == f:
-                        used[t][at] = name
-        out = ''.join(f'namespace {t} {{constexpr i32 ' + ','.join(f'{n}={at:#x}' for at, n in sorted(fields.items())) + ';}\n' for t, fields in sorted(used.items()))
+                        used[t][name] = at
+        out = ''.join(f'namespace {t} {{constexpr i32 ' + ','.join(f'{n}={at:#x}' for n, at in sorted(fields.items(), key=lambda f: (f[1], f[0]))) + ';}\n' for t, fields in sorted(used.items()))
         for at, (name, _) in sorted(self.pointers.items()):
             if re.search(rf'\bglobals::{name}\b', text):
                 out += f'namespace globals {{constexpr i32 {name}={at:#x};}}\n'

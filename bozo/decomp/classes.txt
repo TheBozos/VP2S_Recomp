@@ -216,3 +216,6 @@
 172dd0 state battle attack
 16f180 state battle skill
 16e6f0 state battle scene object
+1520c0 engine placed object
+16f990 state battle animated object
+16f200 view battle picture effect

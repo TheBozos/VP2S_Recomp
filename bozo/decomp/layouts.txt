@@ -144,9 +144,10 @@ type BattleUnitBase
   122a stepCounter0
   122b stepCounter1
   bc actionNumber
-  884 actions[]
+  884 actions[] *BattleAction
   3bc effectSpeed
   3e4 height
+  3e8 radius
   1214 actionTargetId
   1229 actionEntry
   120c actionEntries *ActionEntry
@@ -155,11 +156,24 @@ type ActionEntry size 18
 type TheBattle
   34 party[] *BattleUnitBase
   44 enemies[] *BattleUnitBase
+# The battle's manager: the units (battle), the camera, which phase the battle is in and what is held still meanwhile
+type BattleManager
+  4c phase
+  4d holdFlags
+  a0 heap
+  a8 otherHeap
+  b0 camera *BattleCamera
+  e4 tables
+  e8 battle *TheBattle
+# One of a unit's sixteen actions: how many entries it has and the first
+type BattleAction
+  ac entryCount
+  b0 entries
 type BattleControl
   20 gaugeGuard
   2c step
   56 gaugeSalt
-  68 gaugeOwner
+  68 manager *BattleManager
   70 leaderId
   7c padRecord *PadRecord
   80 display
@@ -333,4 +347,6 @@ global 35e180 randomState
 global 3147a0 randomLeft
 global 35eb88 randomNext
 method 401950 BattleUnitBase::action
-function 3d7eb0 battleUnitById
+method 3d7eb0 TheBattle::unitById
+returns 3d7eb0 BattleUnitBase
+returns 401950 BattleAction

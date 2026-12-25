@@ -180,6 +180,7 @@
 35f090 a0 PadRecord
 35f0e0 a0 PadRecord
 35f8e0 a1 GraphicsContext
+35f960 a0 BattleCamera
 35f9a0 a0 BattleCamera
 35fb60 a0 BattleCamera
 35fda0 a1 GraphicsContext
@@ -204,6 +205,7 @@
 374d90 a0 BattleScreenEffect
 3779b0 a0 BattleSystemAtF0
 3797f0 a0 BattleScreenEffect
+37a520 a0 BattleCamera
 37a570 a0 BattleCamera
 37a690 a0 FieldCamera
 37a830 a0 FieldCamera
@@ -213,9 +215,17 @@
 37add0 a0 FieldCamera
 37ae70 a0 FieldCamera
 37af50 a0 FieldCamera
+37b1e0 a0 BattleCamera
+37b310 a0 BattleCamera
+37b4a0 a0 BattleCamera
+37b590 a0 BattleCamera
+37b590 a3 BattleManager
 37b7a0 a0 FieldCamera
+37b7d0 a0 BattleCamera
+37b800 a0 BattleCamera
 37ba10 a0 FieldCamera
 37bab0 a0 FieldCamera
+37bd50 a0 BattleCamera
 37bda0 a0 BattleCamera
 37c310 a0 BattleCamera
 37c5b0 a0 BattleCamera
@@ -223,14 +233,18 @@
 37cd20 a0 BattleCamera
 37d940 a0 BattleCamera
 37e690 a0 BattleCamera
+37e770 a0 BattleCamera
 37f4c0 a0 BattleCamera
 3800d0 a0 BattleCamera
 380ad0 a1 FieldCharacter
 3811d0 a0 BattleCamera
+3812f0 a0 BattleCamera
 381ae0 a0 BattleCamera
+381c00 a0 BattleCamera
 381eb0 a1 FieldCharacter
 3822a0 a0 BattleCamera
 382470 a0 BattleCamera
+382890 a0 BattleCamera
 382940 a0 FieldManagerAt1c
 386b20 a0 GameObject
 388110 a0 BattleSpriteList
@@ -262,9 +276,11 @@
 396ea0 a0 FieldCharacterBase
 397170 a0 FieldCharacterBase
 39bfa0 a0 GameObject
+39caa0 a1 BattleUnitBase
 39dda0 a0 GameObject
 39e770 a1 FieldCharacter
 3a1f00 a0 PartyRecord
+3a5010 a1 TheBattle
 3ab500 a1 FieldLeader
 3ac860 a0 EventInterpreter
 3b1f80 a0 EventInterpreter
@@ -299,12 +315,24 @@
 3d4e60 t0 BattleControl
 3d4fe0 a3 FieldManager
 3d55f0 a0 FieldManager
+3d5e60 a0 TheBattle
+3d5eb0 a0 TheBattle
+3d5ee0 a0 TheBattle
 3d5f20 a0 TheBattle
 3d6030 a0 FieldManager
+3d6090 a0 TheBattle
 3d60b0 a0 TheBattle
 3d61f0 a0 FieldManager
+3d62f0 a0 TheBattle
+3d63c0 a0 TheBattle
+3d7430 a0 TheBattle
+3d74d0 a0 TheBattle
+3d7fa0 a0 TheBattle
+3d7fb0 a0 TheBattle
+3d8100 a0 TheBattle
 3d8800 a0 BattleModelObject
 3d9fb0 a0 BattleModelObject
+3d9fb0 t1 TheBattle
 3db0d0 a0 BattleModelObject
 3db650 a0 BattleModelObject
 3dba50 a0 BattleModelObject
@@ -313,22 +341,26 @@
 3dc200 a0 BattleModelObject
 3dc400 a0 BattleModelObject
 3dc4e0 a0 BattleModelObject
+3dc940 a0 BattleUnitBase
 3dedb0 a0 BattleModelObject
 3dee70 a0 BattleModelObject
 3deef0 a0 BattleModelObject
 3e1720 a0 BattleUnitBase
 3e2090 a0 BattleUnitBase
-3e3550 a0 BattleUnitEnemyBase
+3e3550 a0 BattleUnitBase
 3e3e00 a0 BattleUnitEnemyBase
 3e5390 a0 BattleUnitBase
+3e54b0 a0 BattleUnitBase
 3e71c0 a0 BattleUnitEnemyBase
 3e7270 a0 BattleUnitBase
 3e7350 a0 BattleUnitBase
 3e8c00 a0 GameObject
+3e8e70 a0 BattleUnitBase
+3e8f20 a0 BattleUnitBase
 3e90b0 a0 BattleUnitBase
 3e90e0 a0 BattleUnitBase
 3e9200 a0 BattleUnitCharacterBase
-3ea5b0 a0 BattleUnitEnemyBase
+3ea5b0 a0 BattleUnitBase
 3eacc0 a0 BattleModelObject
 3ecb90 a0 EventInterpreter
 3ece10 a0 EventInterpreter
@@ -348,25 +380,45 @@
 3ef9f0 a0 GameObject
 3f0910 a0 BattleUnitBase
 3f09d0 a0 BattleUnitEnemyBase
-3f2280 a0 BattleUnitEnemyBase
+3f09f0 a0 BattleUnitBase
+3f1500 a0 BattleUnitBase
+3f1700 a0 BattleUnitBase
+3f1910 a0 BattleUnitBase
+3f1b10 a0 BattleUnitBase
+3f1cd0 a0 BattleUnitBase
+3f1f20 a0 BattleUnitBase
+3f2130 a0 BattleUnitBase
+3f2280 a0 BattleUnitBase
 3f2380 a0 GameObject
+3f25e0 a0 BattleUnitBase
+3f2b80 a0 BattleUnitBase
+3f2d40 a0 BattleUnitBase
+3f3110 a0 BattleUnitBase
+3f39c0 a0 BattleUnitBase
+3f4390 a0 BattleUnitBase
+3f4990 a0 BattleUnitBase
 3f4f40 a0 BattleUnitBase
 3f4f60 a0 BattleUnitBase
-3f4ff0 a0 BattleUnitEnemyBase
-3f5070 a0 BattleUnitEnemyBase
-3f56e0 a0 BattleUnitEnemyBase
+3f4ff0 a0 BattleUnitBase
+3f5070 a0 BattleUnitBase
+3f56e0 a0 BattleUnitBase
+3f5960 a0 BattleUnitBase
 3f6690 a0 BattleUnitBase
-3f89a0 a0 BattleUnitEnemyBase
+3f89a0 a0 BattleUnitBase
 3f9070 a0 BattleModelObject
-3f9630 a0 BattleUnitEnemyBase
+3f9630 a0 BattleUnitBase
 3f9e40 a0 BattleModelObject
 3fc3e0 a0 BattleModelObject
 3fc480 a0 BattleModelObject
 3fcaf0 a0 BattleModelObject
+3fd0c0 a0 BattleUnitBase
 3fe450 a0 BattleUnitBase
 3fe460 a0 BattleModelObject
 3fe470 a0 BattleUnitBase
 4006c0 a0 BattleModelObject
+4006c0 a1 BattleUnitBase
+4006c0 a2 BattleManager
+4006c0 t0 TheBattle
 400900 a0 BattleUnitEnemyBase
 4018c0 a0 BattleUnitCharacterBase
 401980 a0 BattleModelObject
@@ -400,9 +452,11 @@
 418950 a0 BattleModelObject
 419920 a0 BattleUnitBase
 4199c0 a0 BattleModelObject
+4199c0 a1 BattleUnitBase
 419f30 a0 BattleUnitCharacterBase
 41a250 a0 BattleUnitCharacterBase
 41a390 a0 BattleUnitCharacterBase
+41a670 a0 BattleUnitBase
 41b4b0 a0 FieldLeader
 4218b0 a0 FieldMap
 421c60 a0 BattleModelObject
@@ -462,6 +516,7 @@
 43c950 a0 GameObject
 43ca90 a0 GameObject
 43cd00 a0 BattleManagerAtF0
+43cd00 a2 BattleManager
 43d160 a0 FieldLeader
 43d360 a0 GameObject
 43d830 a0 BattleUnitEnemyBase
@@ -469,8 +524,14 @@
 43dab0 a0 BattleModelObject
 43dde0 a1 ModelPack
 43dfe0 a0 BattleUnitBase
+43e120 a0 BattleUnitBase
 43e5f0 a0 BattleModelObject
 43e870 a1 GraphicsContext
+441070 a0 TheBattle
+4410f0 a0 TheBattle
+441170 a0 TheBattle
+4411e0 a0 TheBattle
+441250 a0 TheBattle
 44dcf0 a0 BattleScreenEffect
 44ec40 a0 BattleScreenEffect
 44f210 a0 BattleScreenEffect
@@ -496,8 +557,12 @@
 46f780 a0 FieldManagerAt70
 470460 a0 FieldManagerAt70
 470770 a0 FieldManagerAt70
+4707a0 t2 BattleManager
+471bc0 t2 BattleManager
 472d10 a0 FieldManagerAt70
 472e10 a0 FieldManagerAt70
+472e40 a3 BattleManager
+475ee0 a3 BattleManager
 47cb10 a0 GameObject
 47cc20 a0 GameObject
 47cc20 a1 GameObject
@@ -510,7 +575,7 @@
 487dc0 a0 BattleUnitEnemyBase
 488010 a0 BattleUnitEnemyBase
 4880f0 a0 BattleUnitBase
-488670 a1 BattleUnitEnemyBase
+488670 a1 BattleUnitBase
 488750 a0 BattleUnitEnemyBase
 4888c0 a0 BattleUnitEnemyBase
 488a60 a0 BattleUnitBase
@@ -539,6 +604,10 @@
 4a3d70 a0 BattleUnitEnemyBase
 4a5e80 a0 CampPageEquip
 4ab0a0 a0 ModelPack
+4b3dd0 t2 BattleManager
+4b5ac0 a1 BattleUnitBase
+4b5ac0 a2 BattleUnitBase
+4b5be0 a1 BattleUnitBase
 4ba910 a0 BattleScreenEffect
 4baa00 a0 BattleScreenEffect
 4baba0 a0 BattleScreenEffect
@@ -557,7 +626,7 @@
 4bc120 a0 BattleScreenEffect
 4bc1e0 a0 BattleScreenEffect
 4c0650 a0 BattleScreenEffect
-4c7ad0 a0 BattleUnitEnemyBase
+4c7ad0 a0 BattleUnitBase
 4c89a0 a1 BattleUnitBase
 4d55c0 a0 BattleScreenEffect
 4d5a10 a0 BattleScreenEffect
@@ -573,14 +642,21 @@
 4de130 a0 SceneObject
 4de910 a0 SceneObject
 4de910 a2 BattleControl
+4e4120 a3 TheBattle
+4e4980 a3 TheBattle
 4e4c00 a1 BattleModelObject
 4e5120 a0 BattleObjectRoot
 4e5270 a0 BattleObjectRoot
+4e5270 a1 BattleUnitBase
+4e53f0 a1 BattleUnitBase
 4e5450 a0 BattleObjectRoot
 4e5800 a0 BattleObjectRoot
 4e5ef0 a0 BattleObjectRoot
+4e5ef0 a1 BattleUnitBase
 4e6220 a0 BattleObjectRoot
+4e6220 a1 BattleUnitBase
 4e6310 a0 BattleObjectRoot
+4e6310 a1 BattleUnitBase
 4e66e0 a0 BattleObjectRoot
 4e78f0 a2 BattleModelObject
 4e7b40 a1 BattleModelObject
@@ -592,6 +668,7 @@
 4eea50 a0 BattleSystemAt94
 4eeb90 a0 BattleSystemAt94
 4f1230 a0 BattleScreenEffect
+4f2100 a2 BattleManager
 4f4100 a0 BattleManagerAt16c
 4f4330 a0 BattleManagerAt16c
 4f4a20 a0 BattleManagerAt16c
@@ -632,6 +709,7 @@
 50b400 a0 BattleUnitCharacterBase
 50b550 a0 BattleUnitCharacterBase
 50b6f0 a0 BattleUnitCharacterBase
+514480 a0 BattleCamera
 51b600 a0 GeneralEmitter
 51d650 a0 ParticleEmitter16f680
 523b40 a0 BattleUnitCharacterBase
@@ -694,11 +772,15 @@ mod022 496770 a0 CampPageSkills
 mod027 35edd0 a0 PadRecord
 mod027 35eed0 a0 PadRecord
 mod027 3671b0 a0 BattleManagerAt54
+mod028 37c1f0 a0 BattleCamera
 mod028 37d520 a0 BattleCamera
+mod028 37d8e0 a0 BattleCamera
 mod028 37e9c0 a0 BattleCamera
 mod028 38b2b0 a0 BattleSpriteList
+mod028 3d6190 a0 TheBattle
 mod028 3e0c30 a0 BattleUnitBase
 mod028 3e54f0 a0 BattleUnitBase
+mod028 3f4f20 a0 BattleUnitBase
 mod028 43de50 a0 BattleUnitBase
 mod028 44dae0 a0 BattleScreenEffect
 mod028 49caf0 a2 BattleControl

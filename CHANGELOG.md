@@ -288,7 +288,9 @@ decryption key included.
 - The function maps the recompiler needs are in the repository (`recomp/maps`), so no Ghidra or other analysis tool is
   needed on the player's PC; the battle core modules (27 and 28) are now read from the disc too.
 
-[Unreleased]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.12...HEAD
+[Unreleased]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.14...HEAD
+[0.1.14]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.13...v0.1.14
+[0.1.13]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.12...v0.1.13
 [0.1.12]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.11...v0.1.12
 [0.1.11]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.10...v0.1.11
 [0.1.10]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.9...v0.1.10

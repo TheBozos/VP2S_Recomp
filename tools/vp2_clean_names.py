@@ -189,7 +189,12 @@ class Names:
         for whole in wholes:
             whole[:] = [(at, t) for at, t in whole if t]
         # (the tables that lie further in than their own type has them: those of a part)
-        self.deeper = {t.at for whole in wholes for at, t in whole if at != self.lies(t)}
+        self.deeper = collections.defaultdict(set)      # -> the objects they are in
+        for whole in wholes:
+            around = next((t for at, t in whole if self.lies(t) == at), None)
+            for at, t in whole:
+                if at != self.lies(t):
+                    self.deeper[t.at].add(around)
         said = set(self.tabled)
         far = {int(c, 16): int(at, 16) for c, at in re.findall(r'^([0-9a-f]{6}) ([0-9a-f]+)$', path.read_text(encoding='utf-8'), re.M)}
         hosts = collections.defaultdict(list)
@@ -303,7 +308,14 @@ class Names:
             if t.at in self.tabled:
                 seen = t
             t = t.parent
-        return None if t and t.size and seen and first.at in self.deeper and slot > last.get(seen.at, slot) else t
+        if not (t and t.size and seen and first.at in self.deeper and slot > last.get(seen.at, slot)):
+            return t
+        ways = []
+        for whole in self.deeper[first.at]:
+            while whole and not whole.name:
+                whole = whole.parent
+            ways.append(self.above(whole.name) if whole else [])
+        return next((self.types[n] for n in ways[0] if all(n in w for w in ways)), None)
 
     def adds(self, t, slot, last):
         """The class that a method in a slot belongs to: where the tables of a tree lie at different places, the one that

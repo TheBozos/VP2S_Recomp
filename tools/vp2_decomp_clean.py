@@ -25,7 +25,7 @@ import time
 import traceback
 from pathlib import Path
 
-from vp2_clean_locals import float_constants, stack_vectors, variables
+from vp2_clean_locals import float_constants, pointed_vectors, stack_vectors, variables
 from vp2_clean_names import Names
 
 sys.setrecursionlimit(20000)
@@ -4439,7 +4439,7 @@ def registration(address, macro, rest, guard2, w, name):
 
 def body_of(text, known):
     text = variables(text)[0]
-    return float_constants(stack_vectors(text)[0]) if known else text
+    return pointed_vectors(float_constants(stack_vectors(text)[0])) if known else text
 
 
 def write(out, good, known=None):

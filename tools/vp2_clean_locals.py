@@ -267,3 +267,37 @@ def stack_vectors(body):
         head = head.replace('    const i32 frame = locals.at;\n', '')
         told = told.replace('(frame + ', '(locals.at + ')
     return head + told + rest, count
+
+
+POINTED = re.compile(r'\b([UIFQ](?:8|16|32|64|128))\[((?:i32\()?([av]\d+)\)?)(?: \+ (0x[0-9a-f]+|\d+))?\]')
+PARTS = {0: 'x', 4: 'y', 8: 'z', 12: 'w'}
+
+
+def pointed_vectors(text):
+    """x, y, z and w where a value points to a vector: only floats (or all of it at once) are read and written there, and
+    either x, y and z are, or the whole is and a part. A colour lies alike: what says it is one (another's R, G or B on the
+    line, 128 or 255 steps) is left with its numbers."""
+    uses, lines = {}, {}
+    for line in text.split('\n'):
+        for m in POINTED.finditer(line):
+            uses.setdefault(m[3], set()).add((m[1], int(m[4] or '0', 0)))
+            lines.setdefault(m[3], []).append(line)
+    found = set()
+    for v, use in uses.items():
+        at, kinds = {a for _, a in use}, {k for k, _ in use}
+        if not at <= set(PARTS) or not kinds <= {'F32', 'Q128', 'I32'} or 'F32' not in kinds:
+            continue
+        if not ({0, 4, 8} <= at or 'Q128' in kinds and len(at) > 1):
+            continue
+        # (an I32 written with a float's bits, or 0, is a float)
+        if any(re.search(rf'\bI32\[(?:i32\()?{v}\)?(?: \+ \w+)?\](?! = (?:0|-?0x[0-9a-f]{{8}});)', line) for line in lines[v]):
+            continue
+        if any(re.search(r'::\w+[RGB]\]|\b(?:128\.0f|255\.0f|1\.28e\+02f|2\.55e\+02f)', line) for line in lines[v]):
+            continue
+        # (what goes on past its 16 bytes is more than a vector)
+        if re.search(rf'\b{v}\)? \+ (?!(?:4|8|12|0xc)\])(?:0x[0-9a-f]+|\d+)\b', text):
+            continue
+        found.add(v)
+    if not found:
+        return text
+    return POINTED.sub(lambda m: m[0] if m[3] not in found or m[1] == 'Q128' else f'{m[1]}[{m[2]} + Vec4::{PARTS[int(m[4] or "0", 0)]}]', text)

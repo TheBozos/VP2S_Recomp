@@ -2053,6 +2053,15 @@ type ScrollingListPage on ElementPage
 given ScrollingList a0 30d9e0 30dd30 30db90 30df20 30df90 30ed70
 given ScrollingListPage a0 30e550 30e4b0 mod028:45fd80 mod028:4616b0
 given DialoguePage a0 2f2110 2f2500
+# A line that says what a button does here; it comes and goes with what the leader can do
+type PromptPage on ElementPage
+  f0 promptMessages
+  f4 promptX
+  f8 promptMessage
+  100 promptTime
+  108 promptText Text15a450
+  229 promptFlags
+given PromptPage a0 mod003:44a0a0 mod003:44a210 mod003:449490
 table 15ab08 b0 ScrollingListPage
 table 15abf8 b0 ElementPage
 table 15ad28 b0 ChoicePage
@@ -2062,16 +2071,16 @@ table 15be48 b0 ElementPage
 table 15fcf8 b0 ElementPage
 table 15fdc8 b0 ElementPage
 table 15fea8 b0 ElementPage
-table 15ff88 b0 ElementPage
+table 15ff88 b0 DialoguePage
 table 160768 b0 ElementPage
-table 160848 b0 ElementPage
+table 160848 b0 DialoguePage
 table 164eb8 b0 ElementPage
 table 1659a8 b0 ElementPage
 table 165a98 b0 ElementPage
-table 165cf8 b0 ElementPage
-table 165dc8 b0 ElementPage
-table 165ec8 b0 ElementPage
-table 165f98 b0 ElementPage
+table 165cf8 b0 PromptPage
+table 165dc8 b0 PromptPage
+table 165ec8 b0 PromptPage
+table 165f98 b0 PromptPage
 table 166fb8 b0 ElementPage
 table 167078 b0 ElementPage
 table 167418 b0 ElementPage
@@ -2086,7 +2095,7 @@ table 167db8 b0 ElementPage
 table 167eb8 b0 MenuChoicePage
 table 167fb8 b0 ElementPage
 table 1680a8 b0 SlidingNoticePage
-table 168298 b0 ElementPage
+table 168298 b0 DialoguePage
 table 168388 b0 ElementPage
 table 168508 b0 ListPage
 table 1688b8 b0 DetailPage
@@ -2111,7 +2120,7 @@ table 16a828 b0 CampPage
 table 16a8e8 b0 ElementPage
 table 16a9a8 b0 ListPage
 table 16aac8 b0 ElementPage
-table 16abb8 b0 ElementPage
+table 16abb8 b0 DialoguePage
 table 16aca8 b0 ElementPage
 table 16ada8 b0 ElementPage
 table 16ae78 b0 ElementPage
@@ -2133,7 +2142,7 @@ table 16bcd8 b0 CampListPage
 table 16bdd8 b0 ElementPage
 table 16c028 b0 ElementPage
 table 16c138 b0 ElementPage
-table 16c258 b0 ElementPage
+table 16c258 b0 ScrollingListPage
 table 16c3a8 b0 ElementPage
 table 16c468 b0 ElementPage
 table 16c638 b0 ElementPage
@@ -2142,11 +2151,11 @@ table 16c7e8 b0 DetailPage
 table 16c8b8 b0 CampPage
 table 16c978 b0 CampListPage
 table 16ca98 b0 ElementPage
-table 16cb58 b0 ElementPage
+table 16cb58 b0 DialoguePage
 table 16cc48 b0 ChoicePage
 table 16cd18 b0 ElementPage
 table 16cdd8 b0 ElementPage
-table 16cee8 b0 ElementPage
+table 16cee8 b0 ScrollingListPage
 table 16cfd8 b0 ElementPage
 table 16d108 b0 PlainChoicePage
 table 16d1d8 b0 MenuChoicePage
@@ -2160,18 +2169,18 @@ table 16d968 b0 ElementPage
 table 16da38 b0 ElementPage
 table 16db08 b0 MenuChoicePage
 table 16dbd8 b0 ElementPage
-table 16dce8 b0 ElementPage
+table 16dce8 b0 ScrollingListPage
 table 16ddd8 b0 ElementPage
 table 16dea8 b0 ChoicePage
 table 16e0c8 b0 ElementPage
 table 170f58 b0 ElementPage
 table 171478 b0 ElementPage
 table 171538 b0 ElementPage
-table 1715f8 b0 ElementPage
-table 171708 b0 ElementPage
-table 171818 b0 ElementPage
-table 171928 b0 ElementPage
-table 171a38 b0 ElementPage
+table 1715f8 b0 ScrollingListPage
+table 171708 b0 ScrollingListPage
+table 171818 b0 ScrollingListPage
+table 171928 b0 ScrollingListPage
+table 171a38 b0 ScrollingListPage
 table 174158 b0 ElementPage
 table 174438 b0 ElementPage
 table 1744f8 b0 ChoicePage
@@ -4664,3 +4673,355 @@ type BattleSpokenLine
   56 voiceKind
 given BattleSpokenLine a0 36eb10 36e750
 given BattleGroundGrid a0 42d0d0
+
+type Text
+  104 textScaleX
+  108 textScaleY
+type ScrollingList
+  3c8 scrollFields
+  3dc scrollLeft
+  408 scrollWay
+  40c scrollStep
+  418 takesButtons
+  419 cursorMoved
+given ScrollingList a0 30d630
+given ScrollingListPage a0 30e040 30e2f0 30e3d0
+table 15fef0 10 DialoguePage
+table 1607b0 10 DialoguePage
+table 168200 10 DialoguePage
+table 16ab20 10 DialoguePage
+table 16cac0 10 DialoguePage
+# What is shown when a battle is won: the experience with what the crystals add to it, the money, and the items won
+type NumberCopy size 30
+  0 copyX
+  4 copyY
+  8 copyZ
+  10 copyScale[4]
+  20 copyTurnX
+  24 copyTurnY
+# A number that rolls to its value, with five fainter copies of itself behind
+type RollingNumber size 160
+  0 numberX
+  4 numberY
+  8 numberZ
+  20 numberTurn
+  24 numberOpacity
+  2c numberStep
+  30 numberWanted
+  34 numberPerFrame
+  38 numberSound
+  3c numberShown
+  40 fromRight
+  50 numberScale[4]
+  60 numberTurnX
+  64 numberTurnY
+  70 numberCopies[5] NumberCopy
+shape ResultNumbers BattlePictureEffect 171060
+  110 numbers[3] RollingNumber
+  530 numberPictures
+given ResultNumbers a0 mod028:454ba0 mod028:454ed0 mod028:455040 mod028:455940 mod028:455a30 mod028:455c50
+type ResultCrystal size 20
+  0 crystalScaleX
+  4 crystalScaleY
+  8 crystalMiddleX
+  c crystalMiddleY
+  10 crystalSize
+  14 crystalFlash
+# The crystals of the battle, by tens and ones: first those of one kind, then those of both
+shape ResultCrystals BattlePictureEffect 171110
+  110 crystalPictures
+  120 ones[10] ResultCrystal
+  260 tens[8] ResultCrystal
+  360 flashes[8] ResultCrystal
+  460 allOnes
+  464 allTens
+  468 firstOnes
+  46c firstTens
+  470 secondOnes
+  474 secondTens
+  478 onesShown
+  47c tensShown
+  480 onesWanted
+  484 tensWanted
+  488 glowAngle
+  48c crystalOpacity
+  490 crystalsTime
+  494 crystalsStep
+given ResultCrystals a0 mod028:455da0 mod028:456a50 mod028:456f70
+type ItemWonRow size 40
+  0 rowText *Element
+  10 rowX
+  14 rowY
+  24 rowOpacity
+  2c rowTime
+  31 rowStep
+shape ItemsWonList BattlePictureEffect 1708f0
+  110 itemPage *ElementPage
+  130 listX
+  134 listY
+  140 listWidth
+  144 listOpacity
+  14c listTime
+  150 listStep
+  160 itemRows *ItemWonRow
+  164 arrowsOpacity
+  168 arrowsTime
+  16c moreAbove
+  16d moreBelow
+  16e arrowsRun
+  170 itemCount
+  174 firstShown
+  178 canScroll
+  17c itemPictures
+given ItemsWonList a0 mod028:44d9a0 mod028:44da20 mod028:44f210 mod028:44f2d0 mod028:450030
+shape BattleResultsScreen BattlePictureEffect 171300
+  110 resultsFile
+  118 titleBar *OneScreenBar
+  11c pieces *TenIncomingPieces
+  120 itemsWon *ItemsWonList
+  124 numbers *ResultNumbers
+  128 crystals *ResultCrystals
+  12c resultBars *FiveScreenBars
+  130 resultPictures
+  134 baseExperience
+  138 crystalsOfOneKind
+  13c crystalsOfOtherKind
+  140 totalExperience
+  144 moneyWon
+  168 resultsHeld
+  169 resultsStep
+  16c resultsTime
+given BattleResultsScreen a0 mod028:45aab0 mod028:45ab60 mod028:45af30 mod028:45b910 mod028:45bc60 mod028:45be70
+# Two texts whose brightness goes up and down while they are shown: one slides in from the left
+shape SlidingGlowText BattleScreenEffect 16e7f0
+  d0 textX
+  d4 textY
+  d8 textZ
+  e0 textPage *ElementPage
+  e4 text *Text15a450
+  f0 glowAngle
+  f4 glow
+  f8 textShown
+  105 textStep
+shape GlowText BattleScreenEffect 171ae0
+  e0 textPage *ElementPage
+  e4 text *Text15a450
+  f0 glowAngle
+  f4 glow
+  f8 textShown
+  101 textStep
+type BannerRow size 20
+  0 rowX
+  4 rowY
+  8 rowTurnX
+  c rowTurnY
+  10 rowOpacity
+  14 rowGlow
+  18 rowGlowAngle
+type BannerRowScale size 20
+  0 scaleX
+  4 scaleY
+  8 middleX
+  c middleY
+  10 turn
+  14 scaleRuns
+# A banner across the battle's screen that comes in nine rows
+shape NineRowBanner BattleScreenEffect 16e890
+  d0 bannerRows[9] BannerRow
+  210 bannerScales[8] BannerRowScale
+  320 bannerTime
+  328 bannerOpacity
+  32c bannerStays
+  32d bannerPicture
+  32e bannerStep
+given NineRowBanner a0 mod028:3731f0 mod028:3738f0 mod028:374940 mod028:374b20
+type BattlePictureSheet
+  4 sheetPictures
+type BattleManager
+  fc sheetTexture
+  100 sheetPalette
+  10c pictureSheet *BattlePictureSheet
+  140 displayPage *ElementPage
+type BattleUnitBase
+  b3 wanderStep
+  b6 choiceStep
+  b7 choiceKind
+  b8 choiceStepBefore
+  c6 voiceNumber
+  356 unitFlags11
+  357 unitFlags12
+  368 shieldHp
+  3a4 moveSpeed
+  3ac idleSpeed
+  3b0 hitMotionSpeed
+  3c0 moveSpeedOwn
+  3c4 hitSpeeds[3]
+  3e0 lieTime
+  488 protectedTime
+  a20 choiceTargetId
+# The tables of the flight in each kind of attack: what comes after those of the flight is for the attack
+table 186be8 c8 AttackThatComesBack
+table 18de28 c8 AttackThatComesBack
+table 192d68 c8 AttackThatComesBack
+table 196b98 c8 AttackAlongAPath
+table 197598 c8 AttackAlongAPath
+table 1980d8 c8 AttackAlongAPath
+table 198c18 c8 AttackAlongAPath
+table 185788 c8 AttackWithAMovedPart
+table 18cd38 c8 AttackWithAMovedPart
+table 191c78 c8 AttackWithAMovedPart
+table 188508 c8 AttackGivenAnotherTarget
+table 18eb58 c8 AttackGivenAnotherTarget
+table 193a98 c8 AttackGivenAnotherTarget
+table 174bb8 c8 IronBall
+table 173dc8 c8 AttackOfSeveralBlows
+table 173e98 c8 AttackOfSeveralBlows
+table 173f68 c8 AttackOfSeveralBlows
+table 174038 c8 AttackOfSeveralBlows
+table 176028 c8 ItemEffect
+table 172cc8 c8 AttackWithItsOwnNode
+type AttackWithItsOwnNode
+  3ec motionTime
+  3f0 held
+  3f1 nodeHidden
+# The battle's radar: the whole ground, or what is around the leader (as far as the range); it slides in from the side
+type BattleRadar
+  2e0 groundWidth
+  2e4 groundHeight
+  21e0 slideX
+  21e4 slideY
+  21e8 marginX
+  21ec marginY
+  21f0 groundWidthInverse
+  21f4 groundHeightInverse
+  2238 shownWidth
+  2254 range
+  2260 shownMiddleX
+  2264 shownMiddleY
+  2278 followsLeader
+given BattleRadar a0 mod028:4a2b60 mod028:4a2e10
+type BattleManagerAt150
+  e8 radar *BattleRadar
+  164 chosenIds[2]
+  1d4 radarSlide
+  1d8 radarSlideGoal
+  42a radarUsable
+  434 looksAtTarget
+type EventInterpreter
+  430 variable2
+  434 variable3
+  438 variable4
+  43c variable5
+  440 variable6
+  444 variable7
+  448 variable8
+  4a8 partyIdsKept[36]
+  538 scriptFlags2
+  610 dialogueWindows[3]
+  67c pcBeforeCall
+  684 callArgument
+  68c objectsMadeInARow
+  68e scriptFlags
+type ScaledPicture
+  a0 rightEdge
+  a4 bottomEdge
+  b0 frameRegister
+  b8 textureRegister
+# The whole picture made brighter or darker, or given a colour, once the scene is drawn
+shape ScreenBrightness SceneObject 159d10
+  98 graphics *GraphicsContext
+  9c list *DrawListWriter
+  a4 brightnessShown
+  a5 listStale
+  a8 brightnessKind
+  ac multiplied
+  b0 added
+  c0 factorR
+  c4 factorG
+  c8 factorB
+  110 leftEdge
+  114 topEdge
+  118 rightEdge
+  11c bottomEdge
+given ScreenBrightness a0 mod001:2c9100 mod001:2c82e0 mod001:2c83e0
+# What fills a battle: the enemies of its record set in their places, the files each needs (seventeen slots), and the units
+# made of them, the party's first
+type BattleUnitLoader on BattleSceneObject
+  14 step
+  24 slotSteps[17]
+  1e0 bytesWaited
+  1e4 filesWaited
+  1e8 partySlot
+  1ec partyCount
+  1f0 partyMade
+  1f4 enemyCount
+  1f8 enemiesMade
+  208 enemyLevel
+  20c partyLevel
+  230 partyFiles[4]
+  240 enemyFile
+  244 extraUnitFile
+  314 kindOfEnemy[8]
+  400 partyPlace[4]
+  440 enemyTurns[8]
+  4dc extraUnitValue
+  4e0 commonStep
+  4e1 waveStep
+  4e2 extraUnitStep
+  4e3 enemyStep
+  4e4 enemyKinds
+  4e5 filesDone
+  4e6 musicStep
+  4e7 leadingEnemy
+given BattleUnitLoader a0 mod028:3c1120 mod028:3ae2f0 mod028:3af4f0 mod028:3b6320 mod028:3b65b0 mod028:3b6b40 mod028:3b6e80 mod028:3ba7a0 mod028:3bd2d0 mod028:3bdc30 mod028:3be170 mod028:3c05d0
+type FieldCharacterBase
+  dc scaleW
+  2cc facingAngle
+type DetailPage
+  6780 textsUsed
+  67b0 screen
+  67b4 menu *CampMenu
+  67bc menuMessages
+  f8 otherMessages[11]
+  124 messageNumbers[12]
+type CampMenu
+  8c menuMessages
+type BattleManagerAt168
+  34 entry
+  38 entryCount
+  48 voice
+  60 entries
+  a4 file
+  a8 heapBefore
+  ac fieldHeapBefore
+type CampMenu
+  30 screen18 *CampScreen18
+  38 screen15
+  78 dialoguePage *DialoguePage
+  7c choicePage *ChoicePage
+  ac partsLoaded
+  dc partsToLoad
+  f4 dialogueAnswer
+  f8 dialogueStep
+  104 choiceAnswer
+  108 choiceStep
+# Records for as many particles as were asked for, with a bit for each in use, and the places each was at before
+type ParticleRecords size 54
+  c count
+  10 placesEach
+  14 firstRecord
+  18 recordMemory
+  1c used *BitSet
+  20 firstPlace
+  24 placeMemory
+method 4add10 ParticleRecords::allocate
+method 4ae2a0 ParticleRecords::placesKept
+method 4ad8a0 ParticleRecords::setKind
+method 4ad8c0 ParticleRecords::setNoKind
+returns 3c1120 BattleUnitLoader
+# A vector in memory (the tool names what points to one)
+type Vec4 size 10
+  0 x
+  4 y
+  8 z
+  c w

@@ -301,3 +301,60 @@ def pointed_vectors(text):
     if not found:
         return text
     return POINTED.sub(lambda m: m[0] if m[3] not in found or m[1] == 'Q128' else f'{m[1]}[{m[2]} + Vec4::{PARTS[int(m[4] or "0", 0)]}]', text)
+
+
+# The GS's registers by number (the hardware's own names; _1 and _2: its two contexts)
+GS = {0x00: 'PRIM', 0x01: 'RGBAQ', 0x02: 'ST', 0x03: 'UV', 0x04: 'XYZF2', 0x05: 'XYZ2', 0x06: 'TEX0_1', 0x07: 'TEX0_2', 0x08: 'CLAMP_1',
+      0x09: 'CLAMP_2', 0x0a: 'FOG', 0x0c: 'XYZF3', 0x0d: 'XYZ3', 0x14: 'TEX1_1', 0x15: 'TEX1_2', 0x16: 'TEX2_1', 0x17: 'TEX2_2',
+      0x18: 'XYOFFSET_1', 0x19: 'XYOFFSET_2', 0x1a: 'PRMODECONT', 0x1b: 'PRMODE', 0x1c: 'TEXCLUT', 0x22: 'SCANMSK', 0x34: 'MIPTBP1_1',
+      0x35: 'MIPTBP1_2', 0x36: 'MIPTBP2_1', 0x37: 'MIPTBP2_2', 0x3b: 'TEXA', 0x3d: 'FOGCOL', 0x3f: 'TEXFLUSH', 0x40: 'SCISSOR_1',
+      0x41: 'SCISSOR_2', 0x42: 'ALPHA_1', 0x43: 'ALPHA_2', 0x44: 'DIMX', 0x45: 'DTHE', 0x46: 'COLCLAMP', 0x47: 'TEST_1', 0x48: 'TEST_2',
+      0x49: 'PABE', 0x4a: 'FBA_1', 0x4b: 'FBA_2', 0x4c: 'FRAME_1', 0x4d: 'FRAME_2', 0x4e: 'ZBUF_1', 0x4f: 'ZBUF_2', 0x50: 'BITBLTBUF',
+      0x51: 'TRXPOS', 0x52: 'TRXREG', 0x53: 'TRXDIR', 0x54: 'HWREG', 0x60: 'SIGNAL', 0x61: 'FINISH', 0x62: 'LABEL'}
+PUT = re.compile(r'(\s*)I64\[(\w+|i32\(\w+\))(?: \+ (0x[0-9a-f]+|\d+))?\] = (.*);$')
+WHOLE = re.compile(r'i64\((0x[0-9a-f]+|\d+)(?:ull)?\)$')
+
+
+def register_packets(text):
+    """Packets that write the GS's registers: a tag says how many writes follow it (its low 15 bits; one register a loop, 14:
+    address and value), then a value and its register's number, 16 bytes each. Only what follows a tag in one straight run of
+    the code and has a register's number where the tag says one lies."""
+    if '0x10000000' not in text:
+        return text
+    lines = text.split('\n')
+    puts = [PUT.match(line) for line in lines]
+
+    def number(m):
+        w = WHOLE.match(m[4])
+        return int(w[1], 0) if w else None
+
+    def put(i, name, value=None):
+        m = puts[i]
+        lines[i] = f'{m[1]}I64[{m[2]} + {name}] = {value or m[4]};'
+    for i, m in enumerate(puts):
+        tag = number(m) if m else None
+        if tag is None or tag >> 60 != 1 or tag >> 58 & 3 or not 0 < tag & 0x7fff < 64:
+            continue
+        base, start, n = m[2], int(m[3] or '0', 0), tag & 0x7fff
+        found, v = {}, re.escape(re.search(r'\w+(?=\)?$)', base)[0])
+        for j in range(i + 1, len(lines)):
+            if lines[j].strip()[-1:] in ('{', '}', ':') or re.match(rf'\s*(?:const )?(?:\w+ )?{v} = ', lines[j]):
+                break
+            if (w := puts[j]) and w[2] == base and 0 < (far := int(w[3] or '0', 0) - start) < 16 * (n + 1):
+                found.setdefault(far, j)
+        if 8 not in found or number(puts[found[8]]) != 14:
+            continue
+        regs = {far: number(puts[j]) for far, j in found.items() if far > 8 and far % 16 == 8}
+        if not regs or any(r not in GS for r in regs.values()):
+            continue
+        at = f'{start if start < 10 else hex(start)} + ' if start else ''
+        put(i, f'{at}GifTag::writes')
+        put(found[8], f'{at}GifTag::registers')
+        for far, j in found.items():
+            if far > 8 and far % 8 == 0:
+                k = start + far // 16 * 16
+                if far % 16 == 8:
+                    put(j, f'{hex(k)} + GsWrite::to', f'gs::{GS[regs[far]]}')
+                elif far + 8 in regs:
+                    put(j, f'{hex(k)} + GsWrite::value')
+    return '\n'.join(lines)

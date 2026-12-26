@@ -290,3 +290,14 @@
 16f0a0 view battle screen colour
 16e750 view battle pulsing sign
 1746d0 view battle texture picture
+174ab0 view screen picture
+174930 view fading screen picture
+1749f0 view turning screen picture
+1741b0 view staged battle display
+175060 view second staged display
+16e940 view battle picture bars
+16e9e0 view battle screen cover
+174c30 view swelling battle sign
+171e00 view battle title pair
+175550 view battle notice
+16ea80 view battle camera sign

@@ -25,7 +25,7 @@ import time
 import traceback
 from pathlib import Path
 
-from vp2_clean_locals import float_constants, pointed_vectors, stack_vectors, variables
+from vp2_clean_locals import float_constants, pointed_vectors, register_packets, stack_vectors, variables
 from vp2_clean_names import Names
 
 sys.setrecursionlimit(20000)
@@ -2258,6 +2258,7 @@ class Writer:
             at = self.object_at(a, deep + 1)
             f = at and self.known.types[at[0]].field(at[1]) or not at and a[0] == 'add' and a[2][0] == 'k' and self.row(a[1], a[2][1])
             t = f[2] if f else at and self.at and self.known.pointed(self.at[0], *at)
+            t = t or not at and self.linked(a)
             if not t and self.at and self.known.loads:
                 t = self.known.loads.get((self.at[1], self.v.place(a)[1]))
             return (t, 0) if t else None
@@ -2367,6 +2368,9 @@ class Writer:
             return self.joined[x[1]]
         if x[1] in self.joining or len(self.joining) > 6:       # (a pointer that a loop steps on)
             return None
+        if part := self.cast_of(x):
+            self.joined[x[1]] = part, 0
+            return part, 0
         ring, todo, ways, steps = {x[1]}, [x[1]], set(), []
         while todo:
             for y in self.v.joins[todo.pop()]:
@@ -2401,6 +2405,58 @@ class Writer:
         if not self.joining:
             self.joined[x[1]] = got
         return got
+
+    def linked(self, a):
+        """The type of a list's member, loaded in a loop that begins at the list and steps from member to member: the list's
+        link and a member's own both point to it."""
+        if a[0] != 'add' or a[2][0] != 'k' or (of := self.root(a[1]))[0] != 'v' or of[1] not in self.v.joins or of[1] in self.made:
+            return None
+        begins, steps = set(), {a[2][1]}
+        for y in self.v.joins[of[1]]:
+            y = y and self.root(y)
+            while y and y[0] == 'v' and y[1] in self.v.defs and y[1] not in self.made and y[1] not in self.v.got:
+                y = self.v.low(self.v.defs[y[1]])
+            if not y:
+                return None
+            if y == of:
+                continue
+            if y[0] == 'load' and (b := self.v.low(y[2]))[0] == 'add' and b[2][0] == 'k' and self.root(b[1]) == of:
+                steps.add(b[2][1])
+            else:
+                begins.add(y)
+        if len(steps) != 1 or not begins or of[1] in self.joining:
+            return None
+        step, got = steps.pop(), set()
+        self.joining.add(of[1])
+        for y in begins:
+            at = self.object_at(y)
+            f = at and self.known.types[at[0]].field(at[1] + step)
+            got.add(f and f[2])
+        self.joining.discard(of[1])
+        t = got.pop() if len(got) == 1 else None
+        f = t and self.known.types[t].field(step)
+        return t if f and f[2] == t else None
+
+    def cast_of(self, x):
+        """The part's type when the value is a table's record taken for a part of it: record != 0 ? record + n : record."""
+        ways = [self.root(y) if y else None for y in self.v.joins[x[1]]]
+        if len(ways) != 2 or None in ways:
+            return None
+        ways = [self.v.low(self.v.defs[y[1]]) if y[0] == 'v' and y[1] in self.v.defs else y for y in ways]
+        for whole, part in (ways, ways[::-1]):
+            if part[0] != 'add' or part[2][0] != 'k' or part[2][1] <= 0:
+                continue
+            of = self.root(part[1])
+            of = self.v.low(self.v.defs[of[1]]) if of[0] == 'v' and of[1] in self.v.defs else of
+            if of != whole or of[0] != 'add':
+                continue
+            for table in of[1:3]:
+                t = self.root(table)
+                t = self.v.low(self.v.defs[t[1]]) if t[0] == 'v' and t[1] in self.v.defs else t
+                at = t[0] == 'load' and t[1] in ('i32', 'u32') and self.object_at(t[2])
+                if at and (cast := self.known.types[at[0]].cast(at[1])):
+                    return cast
+        return None
 
     def stepped(self, x):
         """(type, step) of an object's address with an index times a step added, or stepped on in a loop."""
@@ -2585,11 +2641,18 @@ class Writer:
         f = fields and self.known.types[t].field(offset)
         return f'{f[0].name}::{f[1]}' if f else None
 
+    def first_name(self, x):
+        """What a type has at its very beginning, where the value is such an object (or a record of a table of them)."""
+        at = self.object_at(x)
+        return self.name_in(at[0], 0) if at and at[1] == 0 else None
+
     def place_text(self, x):
         x = self.v.low(x)
         y = x
         if x[0] == 'v' and x[1] in self.inline and self.v.defs[x[1]][0] == 'add':
             y = self.v.defs[x[1]]
+        if self.known and y[0] in ('v', 'load', 'add') and not (y[0] == 'add' and y[2][0] == 'k') and (name := self.first_name(y)):
+            return f'{self.wrap(self.as_type(x, "i32"), 12)} + {name}'
         if y[0] == 'add' and y[2][0] == 'k' and self.known and (name := self.outside_text(y[1], y[2][1])):
             return f'{self.wrap(self.as_type(y[1], "i32"), 12)} {name}'
         if y[0] == 'add' and y[2][0] == 'k' and y[2][1] < 0 and self.known and (at := self.row_of(y[1])):
@@ -4439,7 +4502,7 @@ def registration(address, macro, rest, guard2, w, name):
 
 def body_of(text, known):
     text = variables(text)[0]
-    return pointed_vectors(float_constants(stack_vectors(text)[0])) if known else text
+    return register_packets(pointed_vectors(float_constants(stack_vectors(text)[0]))) if known else text
 
 
 def write(out, good, known=None):

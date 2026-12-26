@@ -10,6 +10,8 @@ import re
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent.parent
+from vp2_clean_locals import GS
+
 WORD = r'[A-Za-z_]\w*'
 
 
@@ -35,6 +37,7 @@ class Type:
         self.slots, self.gives = {}, {}
         self.parts, self.auto = {}, False       # the objects inside, found in the constructors; a type made for them
         self.at = self.under = None     # its table; the class it comes from where that is no part of its type
+        self.casts = {}         # how far -> the part that a record of the table there is taken for (C++: its base class)
 
     def field(self, at):
         t = self
@@ -44,6 +47,15 @@ class Type:
             t = t.parent
         return None
 
+
+    def cast(self, at):
+        """The type of the part that records of the table a field points to are taken for."""
+        t = self
+        while t:
+            if at in t.casts:
+                return t.casts[at]
+            t = t.parent
+        return None
 
     def slot(self, at):
         """(type, name) of what the class table has at a place."""
@@ -347,6 +359,12 @@ class Names:
                 now.fields[int(m[1], 16)] = (m[2], m[4])
                 now.rows |= {int(m[1], 16)} if m[3] else set()
                 pointing.append((m[4], wrong))
+            elif m := re.fullmatch(rf'  +([0-9a-f]+) ({WORD}) \+({WORD})', text):
+                if now is None or int(m[1], 16) in now.fields or m[2] in {f[0] for f in now.fields.values()}:
+                    wrong('no type, or a place or name given twice')
+                now.fields[int(m[1], 16)] = (m[2], None)
+                now.casts[int(m[1], 16)] = m[3]
+                pointing.append((m[3], wrong))
             elif m := re.fullmatch(rf'  +slot ([0-9a-f]+) ({WORD})(?: \*({WORD}))?', text):
                 if now is None or int(m[1], 16) in now.slots or m[2] in {*now.slots.values(), *(f[0] for f in now.fields.values())}:
                     wrong('no type, or a place or name given twice')
@@ -492,12 +510,17 @@ class Names:
         lines = path.read_text(encoding='utf-8').splitlines() if path.exists() else []
         for line in lines:
             whole = [(int(at, 16), classes.get(int(c, 16))) for at, c in re.findall(r'([0-9a-f]+)=([0-9a-f]{6})', line)] if line[0] not in '#r' else []
-            first = next((t for at, t in whole if t and self.lies(t) == at), None)
-            while first and not first.name:
-                first = first.parent
+            wholes = [t for at, t in whole if t and self.lies(t) == at]
+            for i, t in enumerate(wholes):
+                while t and not t.name:
+                    t = t.parent
+                wholes[i] = t
+            wholes = [t for t in wholes if t]
             for at, t in whole:
                 for slot, to in self.slots.get(t.at, {}).items() if t else ():
                     far = at - self.lies(self.adds(t, slot, self.last))
+                    # (of the object's own types the one that has something there: a base before it does not)
+                    first = next((u for u in wholes if (h := self.types[u.name].held(far)) and h[3] == far), wholes[0] if wholes else None)
                     there = self.at.get(to, ())
                     for key in [to] if len(there) < 2 else [(m, to) for m in there if m in makers.get(t.at, ())]:
                         hosts[key].add((first.name, far) if first and far > 0 else None)
@@ -633,6 +656,8 @@ class Names:
         for at, (name, _) in sorted(self.pointers.items()):
             if re.search(rf'\bglobals::{name}\b', text):
                 out += f'namespace globals {{constexpr i32 {name}={at:#x};}}\n'
+        if regs := set(re.findall(r'\bgs::(\w+)\b', text)):
+            out += 'namespace gs {constexpr i64 ' + ','.join(f'{name}={at:#x}' for at, name in GS.items() if name in regs) + ';}\n'
         if ' + classTable]' in text:
             out += 'constexpr i32 classTable=0;\n'
         for name in sorted(set(re.findall(rf'\bclasses::({WORD})\b', text))):

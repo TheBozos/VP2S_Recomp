@@ -3,7 +3,7 @@
 Made by tools/vp2_class_map.py from the lifted routines; the names and kinds are in bozo/decomp/classes.txt.
 A child is indented under its parent; sizes in hex bytes.
 
-2877 classes, 2665 with a known parent, 721 with a known size, 246 named; by kind: unknown 1399, state 827, view 338, ui 224, engine 88, sound 1.
+2877 classes, 2665 with a known parent, 721 with a known size, 257 named; by kind: unknown 1399, state 827, view 338, ui 224, engine 88, sound 1.
 
 ```
 151c80
@@ -325,9 +325,9 @@ A child is indented under its parent; sizes in hex bytes.
                 16e750 view battle pulsing sign size 110
                 16e7f0 view size 110
                 16e890 view size 330
-                16e940 view size 100
-                16e9e0 view size 190
-                16ea80 view size 140
+                16e940 view battle picture bars size 100
+                16e9e0 view battle screen cover size 190
+                16ea80 view battle camera sign size 140
                 16eb20 state battle system +f0 size 1b0
                 16ee30 view size 140
                 16ef10 state battle manager +158 / +15c size 170
@@ -342,22 +342,22 @@ A child is indented under its parent; sizes in hex bytes.
                   171300 view size 170
                   171c20 view size 390
                   171cf0 view
-                  171e00 view size 130
+                  171e00 view battle title pair size 130
                   172f60 view battle radar size 2280
-                  1741b0 view size 360
+                  1741b0 view staged battle display size 360
                   174620 view size 130
-                  174ab0 view
-                    174930 view size 180
-                    1749f0 view size 180
+                  174ab0 view screen picture
+                    174930 view fading screen picture size 180
+                    1749f0 view turning screen picture size 180
                   174e30 state battle system +fc size 4d0
                   174fb0 view size 140
-                  175060 view size 3f0
+                  175060 view second staged display size 3f0
                   175110 view
                     174ee0 view size 2ef0
                     1751c0 view size 150
                   1753a0 state battle system +94 size 2c0
                   175450 view action points gauge size 260
-                  175550 view size 190
+                  175550 view battle notice size 190
                   1756b0 state battle system +f8 size 360
                 1711c0 view five screen bars size 2e0
                 171260 view one screen bar size 170
@@ -366,7 +366,7 @@ A child is indented under its parent; sizes in hex bytes.
                 174260 state battle system +9c size 110
                 174300 state battle system +a0 size 3f0
                 1746d0 view battle texture picture size 1e0
-                174c30 view size 290
+                174c30 view swelling battle sign size 290
                 174ce0 state battle system +114 size 130
                 175600 view size f0
                 175760 state battle system +98 size 4ff0

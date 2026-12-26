@@ -4,6 +4,7 @@
 #   type Name                  a class of classes.txt, by its name there without blanks (disc reader: DiscReader)
 #   type Name size 2c          a record that has no method table (its size: an array of them is indexed)
 #     14 requests *DiscRequest     offset, name, and what a pointer there points to
+#     14 particles +Motion         a pointer to a table of records, and what a step from one (null checked) to a part of it gives
 #     90 writers[]                 a row of values, one taken by an index
 #     110 sideBonuses[6]           so many words side by side
 #     slot 28 position            what the class table has at 28: a method of each class's own
@@ -270,19 +271,81 @@ type FieldLeader
   7c6 leaderMove
   914 leaderFlags
   916 leaderFlags2
+# What moves a point of the field's camera: the eye's rig and the rig of the place it looks at, each with the camera it works
+# for. A change asked for with a time goes a step a frame, a bit of the flags each
+type CameraRig size 84
+  0 camera *RenderCamera
+  10 placeX
+  14 placeY
+  18 placeZ
+  70 flags
+type EyeRig on CameraRig
+  74 heightTimeLeft
+  78 heightStep
+  7c heightGoal
+  94 roll
+  98 rollAlso
+  9c rollKept
+  a0 rollTimeLeft
+  a8 rollStep
+  ac rollGoal
+  cc fieldOfView
+  d4 fieldOfViewKept
+  100 offsetX
+  104 offsetY
+  108 offsetZ
+  114 usualOffsetY
+  118 usualOffsetZ
+  140 distanceTimeLeft
+  144 distanceStep
+  148 distanceGoal
+  164 turnAngle
+  180 turnBefore
+  190 turn
+  1a4 turnTime
+  1a8 focusDistance
+  1ac focusDistanceGoal
+  1b0 focusTimeLeft
+  1b4 focusStep
+  1c0 turnMatrix
+  1d0 turnMatrixRow1
+  1e0 turnMatrixRow2
+  1f0 turnMatrixRow3
+table 15d650 84 CameraRig
+table 15d610 84 EyeRig
+given EyeRig a0 mod003:377d20 mod003:377e20 mod003:377fa0 mod003:377fd0 mod003:378020 mod003:378090 mod003:378160 mod003:378320
+given EyeRig a0 mod003:378890 mod003:378c50 mod003:378cb0 mod003:378e40 mod003:3798e0 mod003:379a40
+given CameraRig a0 mod003:37a580
+# The field's camera: the two rigs (the eye's at 30, that of the place looked at at 240) and the camera they move, its lens
+# (the aperture goes to its goal in so many frames) and what is near and far for it
 type FieldCamera
+  30 eyeRigCamera *RenderCamera
+  40 eyeX
+  44 eyeY
+  48 eyeZ
   a0 flags
-  260 eyeX
-  264 eyeY
-  268 eyeZ
-  2f0 view
-  330 projection
-  460 frustumPoints
-  500 frustumNormals
-  5a0 fogColour
-  5a8 fogA
-  5ac fogB
-pointer 1ca090 fieldCamera FieldCamera
+  1d4 turnTime
+  1d8 focusDistance
+  240 targetRigCamera *RenderCamera
+  250 targetX
+  254 targetY
+  258 targetZ
+  2b0 targetFlags
+  31c blur
+  320 camera *RenderCamera
+  324 ownCamera *RenderCamera
+  32c nextCamera *RenderCamera
+  33c distance
+  344 aperture
+  348 apertureGoal
+  34c apertureStep
+  350 apertureTimeLeft
+  354 depthNearest
+  358 depthFarthest
+  380 cameraFlags
+pointer 1ca090 fieldCamera RenderCamera
+given FieldCamera a0 mod003:37a690 mod003:37a830 mod003:37a850 mod003:37a900 mod003:37aaf0 mod003:37ac40 mod003:37ad10 mod003:37add0
+given FieldCamera a0 mod003:37ae70 mod003:37af50 mod003:37b7a0 mod003:37bf10
 # (an operation that gives back 0 stops the script for waitTime; the stack grows downwards from 41c)
 type EventInterpreter
   420 frameAndBank
@@ -446,6 +509,7 @@ type BattleManager
   e8 battle *TheBattle
 # One of a unit's sixteen actions: how many entries it has and the first
 type BattleAction
+  4c endTime
   ac entryCount
   b0 entries
 # The screen, the time and the pad as the scene sees them
@@ -459,6 +523,7 @@ type DisplayRecord
   8f0 buttonsPressed
   8f2 buttonsRepeated
 type BattleControl
+  5c voicesUnderWay
   20 gaugeGuard
   22 actionPoints
   2c step
@@ -706,6 +771,9 @@ type PartyRecord size 140
   56 ownHitMost
   58 ownHit
   5a partyKind
+  5b recordFlags
+  60 slotLevels
+  12f slotFlags
   5c sum
   62 flags
   12e level
@@ -873,13 +941,25 @@ given ObjectPool a0 mod028:442a70 mod028:442f00 mod028:4430a0 mod028:4434a0 mod0
 given ObjectPool a0 mod028:4441a0 mod028:444500 mod028:444690 mod028:444a00 mod028:444ba0 mod028:444f20 mod028:4450c0 mod028:445430
 # (a particle ends when it has aged, gone, sunk or met the ground as far as the limit; another effect may start where it
 # ends, and one along its way: each is handed its place, speed, change of speed and number, a bit each)
+# What every particle has beside its own kind's numbers: where it is, how fast it goes, and where it is on its motion's keys
+type ParticleMotion size 30
+  0 place
+  10 velocity
+  20 keysBackwards
+  24 key
+  28 keyTime
+  2c keyRounds
+# One of the places a particle was at before, with the key its motion had there
+type TrailPoint size 40
+  30 place
+  3c key
 type ParticleRulesRoot
   c particles
   10 trailLength
-  14 firstParticle
+  14 firstParticle +ParticleMotion
   18 particleStore
   1c alive *BitSet
-  20 firstTrailPoint
+  20 firstTrailPoint *TrailPoint
   24 trailStore
   28 sizes[8]
   48 scanFrom
@@ -1327,8 +1407,8 @@ method 113730 PictureMemory::addBlocks
 method 113570 PictureMemory::addPages
 # A piece of a menu or window: its place in its parent, and the memory it builds its drawing commands in
 type Element
-  4 next
-  8 previous
+  4 next *Element
+  8 previous *Element
   14 parent
   18 x
   1c y
@@ -1458,6 +1538,8 @@ method 2ef310 PageScene::construct
 method 2ef0f0 PageScene::close
 # A page of the interface: a list of its elements, what the scene shows, and a table of its own
 type ElementPage on List
+  4 firstElement *Element
+  8 lastElement *Element
   20 scene PageScene
   e0 brightness
 # A value over time: keys in order of their times, and what comes before the first and after the last (4: it starts over;
@@ -2685,7 +2767,10 @@ function 2f6180 levelUp
 given PartyRecord a1 2f6180
 into 3cdb60 24c1f0 3ddc80 4461b0 366510 24d0d0 3ded30 445880 365be0 369ba0 24e100 24ee90 2520a0 252b60 3dfdc0 3e1a10 3e5530 447ce0 448850 449840 44c6e0 44d250 368040 368bb0 36d5b0
 # (the drawing of a page: every overlay with pages has its own copy)
-given PageScene a0 2ecef0 49a010 3b31d0 490ef0 4911a0 495b20 4960f0 4962d0 496c20 496f70 498870 4997e0 4a8be0 4ae800 4992a0
+# (a page's scene with what the page has after it: the packet its drawing begins with)
+type SceneOfAPage on PageScene
+  b8 startPacket
+given SceneOfAPage a0 2ecef0 49a010 3b31d0 490ef0 4911a0 495b20 4960f0 4962d0 496c20 496f70 498870 4997e0 4a8be0 4ae800 4992a0
 loads Element 8 in 2ecef0 49a010 3b31d0 490ef0 4911a0 495b20 4960f0 4962d0 496c20 496f70 498870 4997e0 4a8be0 4ae800 4992a0
 table 1545c8 10 BitSet
 # An effect in the scene: it holds an emitter (which counts those that use it), ages, and may keep the place it was at last,
@@ -3893,6 +3978,30 @@ method 257370 SceneLight::flicker
 # The camera's fog: what it is at its start and end (parts of the way between two distances), and from those the two numbers
 # the picture is drawn with: offset + scale / distance
 type RenderCamera
+  224 fieldOfView
+  228 zoom
+  238 aspect
+  23c depthFirst
+  240 depthLast
+  244 centreX
+  248 centreY
+  260 leastX
+  264 leastY
+  268 leastZ
+  26c leastW
+  270 mostX
+  274 mostY
+  278 mostZ
+  27c mostW
+  2a4 focusDistance
+  2ac apertureAsked
+  2b0 aperture
+  2f0 view
+  330 projection
+  446 focusFollowsTarget
+  44a projectionChanged
+  460 frustumPoints
+  500 frustumNormals
   5a0 fogColour
   5a8 fogOffset
   5ac fogScale
@@ -5025,3 +5134,190 @@ type Vec4 size 10
   4 y
   8 z
   c w
+given RenderCamera a0 mod001:207b90 mod001:2092f0 mod001:208630
+given RenderCamera a1 mod001:208630 mod003:378890
+given GraphicsContext a1 mod001:207b90 mod001:2092f0
+given PartyRecord a0 mod001:2fb480 mod001:2fb9c0 mod001:2fc070 mod001:2fc760 mod001:2fcd20 mod001:2fd2d0 mod001:2fd500 mod001:2fda90
+given PartyRecord a0 mod001:2fe050 mod001:2fe5d0 mod001:2feb90 mod001:2fece0 mod001:2ff260 mod001:2ff7d0
+# The battle's menu: three pages, one shown at a time, and the unit it is open for
+shape BattleMenu BattlePictureEffect 171cf0
+  110 menuPages[3]
+  150 unit
+  154 unitHandle[3]
+  188 lists *BattleMenuLists
+  1f8 menuTime
+  1fc menuStep
+  1fd menuFlags
+# ... and what stands beside them: two lists of up to eight, a title each
+shape BattleMenuLists BattlePictureEffect 171c20
+  110 menu *BattleMenu
+  118 listsTime
+  2e0 firstTitle *Text15a450
+  334 secondTitle *Text15a450
+  388 listsStep
+# What a packet for the GS begins with, and one write to a register of its (the tool names both where the tag says they are)
+type GifTag size 10
+  0 writes
+  8 registers
+type GsWrite size 10
+  0 value
+  8 to
+
+# A picture on the battle's screen that eases to its place and its size, both given with a speed and an ease ...
+type ScreenPicture
+  110 pictureTime
+  114 pictureBlend
+  118 pictureColour
+  11c pictureDepth
+  120 pictureWidth
+  124 pictureHeight
+  128 pictureX
+  12c pictureY
+  130 goalX
+  134 goalY
+  138 placeSpeed
+  13c placeEase
+  140 goalWidth
+  144 goalHeight
+  148 sizeSpeed
+  14c sizeEase
+# ... one that fades between its steps ...
+type FadingScreenPicture
+  160 fadingFlags
+  174 fadeTime
+  178 fadeStep
+# ... and one that turns to an angle within a time, and beats
+type TurningScreenPicture
+  160 angle
+  164 goalAngle
+  168 turnTime
+  16c beatSize
+  170 beatPeriod
+  174 beatTime
+# What is to be drawn as one picture: its place, its size over the picture's own, the point of it that lies at the place
+type PictureToDraw size 50
+  0 place Vec4
+  10 scaleX
+  14 scaleY
+  18 anchorX
+  1c anchorY
+  20 picture
+  24 colour
+  28 width
+  2c height
+  40 drawFlags
+given PictureToDraw a1 mod028:42db50
+type BattleRadar
+  140 pictureA PictureToDraw
+  190 pictureB PictureToDraw
+
+# Displays that come in piece by piece. Each piece: how much of it shows (0 to 1), and its step (0 away, 1 coming, 2 there,
+# 3 leaving); some swell by an angle that runs on
+type PieceShown size 8
+  0 shown
+  4 step
+type PieceSwelling size 10
+  0 shown
+  4 scale
+  8 angle
+  c step
+type SlidingPiece size 20
+  0 place Vec4
+  10 shown
+  18 delay
+  1c step
+type WaitingPiece size 10
+  c step
+type StagedBattleDisplay
+  114 entriesOn[]
+  118 pieceA PieceShown
+  120 pieceB PieceShown
+  128 pieceC PieceShown
+  130 slidePlaces[2] Vec4
+  150 slideScaleX
+  154 slideScaleY
+  158 slideAnchorX
+  15c slideAnchorY
+  160 slide PieceShown
+  170 entries[4] SlidingPiece
+  1f0 entryMarks[4] WaitingPiece
+  230 entryLinks[4] WaitingPiece
+  270 swellA PieceSwelling
+  280 swellBShown
+  284 swellBScale
+  288 swellBColour
+  28c swellBAngle
+  290 swellBStep
+  294 glowShown
+  298 glowAngle
+  29c glowStep
+  2a0 upperBand[3] Vec4
+  2d0 upperBandShown PieceShown
+  2e0 lowerBand[3] Vec4
+  310 lowerBandShown PieceShown
+  320 swellC PieceSwelling
+  330 swellD PieceSwelling
+  340 banner
+  344 bannerTime
+  348 bannerStep
+  34c stageTime
+  350 stageLeft
+  354 stage
+given StagedBattleDisplay a0 mod028:4bc120 mod028:4bbef0 mod028:4bbe00 mod028:4bbd10 mod028:4bbb10 mod028:4bb8c0 mod028:4bb7c0 mod028:4bb5d0 mod028:4bb430 mod028:4bb210 mod028:4bb090 mod028:4badf0 mod028:4baba0 mod028:4baa00 mod028:4ba910 mod028:4bbfe0 mod028:4bc1e0
+type SecondStagedDisplay
+  294 pieceA PieceShown
+  3dc stageTime
+  3e4 stage
+
+# The two bars over and under the picture: they slide in, stay, and slide out
+type BattlePictureBars
+  d0 topX
+  d4 topY
+  d8 topHeight
+  dc topSpeed
+  e0 bottomX
+  e4 bottomY
+  e8 bottomHeight
+  ec bottomSpeed
+  f8 removesItself
+  f9 barsStep
+# Something over the whole screen: two values and a colour that run from one to the other in a time, and its strength
+type BattleScreenCover
+  d0 firstFrom
+  d4 firstTo
+  d8 secondFrom
+  dc secondTo
+  e0 colourFrom
+  e4 colourTo
+  f0 easeTime
+  110 first
+  114 second
+  118 colour
+  180 coverTime
+  184 strength
+  188 leaveTime
+  18c removesItself
+  18e coverStep
+given BattleScreenCover a0 mod028:375950 mod028:375920
+type SwellingBattleSign
+  f0 signAngle
+  f8 signScale
+  280 signTime
+  28d signStep
+# Two texts that fade together
+type BattleTitlePair
+  114 titleA *Element
+  118 titleB *Element
+  120 shown
+  128 titleStep
+type BattleNotice
+  184 shown
+  18c removesItself
+  18d noticeStep
+type BattleCameraSign
+  d0 picture PictureToDraw
+  120 cameraMode
+  12c shown
+  130 signStep
+type BattleMenu
+  180 title *BattleTitlePair

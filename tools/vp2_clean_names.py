@@ -188,6 +188,8 @@ class Names:
         # object with it, as far as those are of one type.
         for whole in wholes:
             whole[:] = [(at, t) for at, t in whole if t]
+        # (the tables that lie further in than their own type has them: those of a part)
+        self.deeper = {t.at for whole in wholes for at, t in whole if at != self.lies(t)}
         said = set(self.tabled)
         far = {int(c, 16): int(at, 16) for c, at in re.findall(r'^([0-9a-f]{6}) ([0-9a-f]+)$', path.read_text(encoding='utf-8'), re.M)}
         hosts = collections.defaultdict(list)
@@ -292,6 +294,16 @@ class Names:
             out.append(t)
             t = t.under or t.parent
         return out
+
+    def owner(self, t, slot, last):
+        """The nearest named type of a class whose table has a routine in this slot. A part's table lies before the rest of
+        the whole object's own: what comes after the part's slots is the whole's, not the part's."""
+        first, seen = t, None
+        while t and not t.name:
+            if t.at in self.tabled:
+                seen = t
+            t = t.parent
+        return None if t and t.size and seen and first.at in self.deeper and slot > last.get(seen.at, slot) else t
 
     def adds(self, t, slot, last):
         """The class that a method in a slot belongs to: where the tables of a tree lie at different places, the one that
@@ -440,9 +452,8 @@ class Names:
                 tops[id(top)] = top
             if len(tops) != 1:
                 ways = []
-                for t in tops.values():
-                    while t and not t.name:
-                        t = t.parent
+                for top in tops.values():
+                    t = self.owner(top, min(s for u, s in places if u is top), last)
                     ways.append(self.above(t.name) if t else [])
                 common = [n for n in ways[0] if all(n in w for w in ways)]
                 if common:
@@ -451,8 +462,7 @@ class Names:
             top = next(iter(tops.values()))
             slot = min(s for t, s in places if t is top)
             t = top
-            while t and not t.name:
-                t = t.parent
+            t = self.owner(t, slot, last)
             if t:
                 self.methods.setdefault(key, t.name)
             if top.name and not top.auto:

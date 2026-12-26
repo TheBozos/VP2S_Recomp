@@ -418,6 +418,9 @@ type BattleUnitBase
   120c actionEntries *ActionEntry
   1210 actionEntryCount
 type ActionEntry size 18
+  0 attack *BattleAttack
+  4 attackHandle[3]
+  14 entryState
 type TheBattle
   34 party[] *BattleUnitBase
   44 enemies[] *BattleUnitBase
@@ -595,7 +598,47 @@ type Item size 38
   1f kind
   31 percentages
   30 stackLimit
+# What the picture shown is made of: the registers of the console's display, and where a picture lies in its memory
+type DisplayRegisters size 28
+  0 pmode
+  8 smode2
+  10 dispfb
+  18 display
+  20 background
+type ShownPicture size 10
+  0 dispfb
+  8 display
+# The registers that say where one draws, each with its address behind it
+type DrawRegisters size 80
+  0 frame
+  8 frameAddress
+  10 depth
+  18 depthAddress
+  20 offset
+  28 offsetAddress
+  30 scissor
+  38 scissorAddress
+  40 primMode
+  48 primModeAddress
+  50 colourClamp
+  58 colourClampAddress
+  60 dither
+  68 ditherAddress
+  70 test
+  78 testAddress
 type GraphicsContext
+  0 displays[3] DisplayRegisters
+  78 shownPictures[3] ShownPicture
+  a8 otherDisplays[3] DisplayRegisters
+  120 otherPictures[3] ShownPicture
+  150 drawTag
+  160 draw[2] DrawRegisters
+  660 smallTag
+  670 smallDraw[2] DrawRegisters
+  b70 thirdTag
+  b80 thirdDraw[2] DrawRegisters
+  1080 savedTag
+  1090 savedDraw[2] DrawRegisters
   3c60 scaleX
   3c64 scaleY
   3c68 width
@@ -801,6 +844,13 @@ type BattleCamera
 # Particles: so many of them, each with a trail of points (its own and trailLength - 1 behind it), in two arrays from the
 # heap. The same template in some 40 copies, the engine's and the field modules'.
 # One bit a thing, in words of 64
+# As a BitSet, in words of 64 bits
+type BitSet64 size 14
+  0 count
+  4 words
+  8 bits
+  c bitsBorrowed
+  10 table
 type BitSet size 14
   0 count
   4 words
@@ -1064,8 +1114,16 @@ method 36aa50 BattleFileRequests::done
 method 36a9c0 BattleFileRequests::take
 function 369530 addLoadJob
 function 369aa0 cancelLoadJob
+# What stands in the battle's list of objects: of what kind, where in the list, when it goes
+type BattleListed size 1c
+  4 objectKind
+  8 objectSlot
+  c endRule
+  10 endAt
+  14 leaving
+  18 table
 # What a unit's action or skill sends at a target: a model that hits
-type AttackFlight size 2f8
+type AttackFlight size 2f8 on BattleListed
   2e4 flying
   120 speed
   124 speedGrowth
@@ -1091,11 +1149,6 @@ type AttackFlight size 2f8
   2de startFlags
   2ea showsHit
   2ed hits
-  4 objectKind
-  8 objectSlot
-  c endRule
-  10 endAt
-  18 table
   1c model *BattleModelObject
   20 ownerId
   24 targetId
@@ -1572,7 +1625,8 @@ type KeyTrack40
 as KeyTrack40 155850 155970 155f80 15b490 161a80 161e70 1703b0 170680
 
 table 15a40c 90 PageScene
-table 172f50 18 AttackFlight
+table 172f50 18 BattleListed
+table 172f00 18 AttackFlight
 table 15a230 10 ElementPage
 method 2ec960 ElementPage::add
 table 15a2c8 b0 ElementPage
@@ -2482,7 +2536,18 @@ type ParticleEmitter
 method 22fc60 ParticleEmitter::takeSettings
 # What a unit fights with: six numbers, each kept under a key with two salts and a sum. What is left of time for each
 # effect on them is in the unit: broken (x 0.9), weak (x 0.7, all of them x 0.8), raised (x 1.5, all of them x 1.3)
+# How strong an element is in an attack, or how well it is withstood (hidden by its place in the row)
+type ElementValue size 2
+  0 hiddenValue
 type BattleUnitStats
+  6 resistancesSealEven
+  8 resistancesSalt
+  c resistancesSealOdd
+  e strengthsSalt
+  10 strengthsSealOdd
+  12 strengthsSealEven
+  16c elementResistances[6] ElementValue
+  178 elementStrengths[6] ElementValue
   e4 attackSaltA
   e8 attack
   ec attackSaltB
@@ -4443,3 +4508,159 @@ given BattleTexturePicture a0 mod028:4c66a0 mod028:4c6ec0 mod028:4c7570 mod028:4
 given BattleRadar a0 mod028:4a3100 mod028:4a2e10
 given ActionPointsGauge a0 mod028:4f1230 mod028:4f1ad0 mod028:4f1010
 given SoulCrushGauge a0 mod028:3797f0
+# A model the battle makes point by point (the ranges on the ground), which stands in the battle's list itself
+type BuiltBattleModel
+  860 listed BattleListed
+  990 bytesNeeded
+  994 pointCount
+  995 stripCount
+  996 shapeKinds[]
+method 497e20 BuiltBattleModel::step
+given BuiltBattleModel a0 mod028:497ce0 4a9fa0 4ac460
+method 47ab50 BuiltBattleModel::stepMark
+method 47c310 BuiltBattleModel::buildMark
+method 47db90 BuiltBattleModel::stepZones
+method 482640 BuiltBattleModel::buildZones
+method 4a8ca0 BuiltBattleModel::stepOnUnit
+method 4a9c00 BuiltBattleModel::buildOnUnit
+method 4aa580 BuiltBattleModel::buildOnUnitAlso
+method 4a9700 BuiltBattleModel::shapeOnUnit
+method 4aa000 BuiltBattleModel::shapeOnUnitAlso
+table 15ca00 10 BitSet64
+table 170e40 10 BitSet64
+table 178628 10 BitSet64
+table 1794b8 10 BitSet64
+table 17a348 10 BitSet64
+type MotionMark
+  0 markStart
+  4 markEnd
+returns 424fe0 MotionMark
+# What gives a unit's place gives the four numbers in the unit itself
+type PlaceOfUnit
+  0 placeX
+  4 placeY
+  8 placeZ
+  c placeW
+returns 3fe460 PlaceOfUnit
+returns 488c50 ActionEntry
+type BattleUnitBase
+  42c unitSalt
+  478 healthChangeTime
+  47c losingTime
+  4ec healingTime
+  4f0 otherHealingTime
+  4f4 healingLeft
+  4f6 otherHealingLeft
+  838 wantedTargetId
+type ScaledPicture
+  14be keepsAspect
+  14c4 textureMoved
+  14c8 textureEntry
+  14dc copyKind
+  23f0 workFrame
+  23f8 workTexture
+  2400 texture1
+  2408 texture2
+  2410 textureWhole
+  2420 texture4
+  2448 frame1
+  2450 frame2
+  2458 frameWhole
+  2468 frame4
+  24a0 textureWidth
+  24a4 textureHeight
+  24a8 usedWidth
+  24ac usedHeight
+  24d0 frameWord
+# (roll and zoom each pass to their goal: a speed that grows up to a greatest one; the envelopes below go in, hold, go out)
+type BattleCamera
+  24 keptEyeY
+  28 keptEyeZ
+  34 keptTargetY
+  38 keptTargetZ
+  48 roll
+  4c zoom
+  82 circleEnds
+  a8 eyeToTarget
+  bc zoomGoal
+  c0 zoomSpeed
+  c4 zoomSpeedMost
+  c8 zoomSpeedGain
+  cc rollGoal
+  d0 rollSpeed
+  d4 rollSpeedMost
+  d8 rollSpeedGain
+  dc shakeIn
+  e0 shakeHold
+  e4 shakeOut
+  e8 shakeTime
+  ec shakeLeft
+  f0 shakeStep
+  f8 easeIn
+  fc easeHold
+  100 easeOut
+  104 easeTime
+  108 easeLeft
+  10c easeStep
+  110 overlayTime
+  114 overlayEnd
+  118 overlayShown
+  158 circleHeading
+  15c circlePitch
+  160 circleDistance
+  184 turning
+  188 turnSpeed
+  18c turnBy
+  190 turnDone
+  194 turnTo
+  198 otherTurning
+  19c otherTurnSpeed
+  1a0 otherTurnBy
+  1a4 otherTurnDone
+  1a8 otherTurnTo
+  1b8 nudgeStep
+  1bc nudge
+  1c0 backingDistance
+  1c8 mode15Distance
+  1d0 waitBefore
+  1d4 waitAfter
+  1e8 circledUnit *BattleUnitBase
+  1ec overlay
+  220 shakeX
+  224 shakeY
+  228 shakeZ
+  230 shakePlace
+  250 circleCentre
+type FieldMapView
+  15d0 lookX
+  15d4 lookHeight
+  15d8 lookZ
+  15e0 lookGoalX
+  15e4 lookGoalHeight
+  15e8 lookGoalZ
+  15f0 turn
+  15f4 tilt
+  15f8 zoomStep
+  160c lookLowX
+  1614 lookHighX
+  1618 lookHighZ
+  1630 mapModel *SceneObject
+  1670 openedScale
+  1681 viewState
+  1682 openStep
+returns 3a4d80 BattleUnitBase
+type BattleSevenShotSkill
+  58 moreShots[6] BattleObjectRef
+  104 begun
+type BattleSystemAtF8
+  1c0 colour0
+  1c4 colour1
+  1c8 colour2
+  1cc colour3
+  304 brightness
+  308 opacity
+type BattleSpokenLine
+  18 line
+  56 voiceKind
+given BattleSpokenLine a0 36eb10 36e750
+given BattleGroundGrid a0 42d0d0

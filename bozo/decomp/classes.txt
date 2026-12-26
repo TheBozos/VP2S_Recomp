@@ -67,6 +67,7 @@
 1599a0 view shadow composite
 15f5d0 view node on a joint
 16e500 view battle model
+1729e0 view built battle model
 154690 view mesh element: skeleton
 1536a0 view mesh element: morph
 1591b0 view mesh element: UV scroll

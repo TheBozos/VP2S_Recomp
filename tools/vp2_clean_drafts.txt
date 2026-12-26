@@ -30,6 +30,7 @@
 100b30 a0 BattleGroundChange
 100b30 a0 BattleGroundGrid
 100b30 a0 BattleKeptObject
+100b30 a0 BattleListed
 100b30 a0 BattleManagerAt108
 100b30 a0 BattleManagerAt148
 100b30 a0 BattleManagerAt150
@@ -110,8 +111,13 @@
 100b30 a0 BattleUnitStats
 100b30 a0 BattleVolleySkill
 100b30 a0 BitSet
+100b30 a0 BitSet64
 100b30 a0 BootScreenRectangle
 100b30 a0 BootText
+100b30 a0 BuiltBattleModel
+100b30 a0 BuiltBattleModel_171f50
+100b30 a0 BuiltBattleModel_1720b0
+100b30 a0 BuiltBattleModel_173100
 100b30 a0 CameraJob
 100b30 a0 CampDataPageObject
 100b30 a0 CampEntriesPage
@@ -294,7 +300,6 @@
 100b30 a0 ModelWithDetailLevels
 100b30 a0 Model_1560f0
 100b30 a0 Model_15f4b0
-100b30 a0 Model_1729e0
 100b30 a0 MotionData
 100b30 a0 MoviePlayer
 100b30 a0 NodeOnAJoint
@@ -371,6 +376,7 @@
 100b30 a1 FieldModelPack
 100b30 a2 EventInterpreter
 100b30 a2 FieldObject
+100b30 a2 RenderNode
 100be0 a0 ActionEntry
 100be0 a0 DiscRequest
 100be0 a0 MotionTrack
@@ -427,6 +433,7 @@
 1104f0 a0 SoundPlayer
 110960 a0 SoundPlayer
 110da0 a0 SoundPlayer
+110da0 a2 RenderNode
 110fd0 a0 SoundPlayer
 111190 a0 SoundPlayer
 111430 a0 SoundPlayer
@@ -713,7 +720,8 @@
 2144c0 a2 BattleControl
 2144c0 a2 DisplayRecord
 217cd0 a1 MotionTrack
-217d30 a1 AttackFlight
+217d30 a1 BuiltBattleModel
+217d30 a1 Model
 217d30 a1 ModelWithDetailLevels
 217d30 a2 SceneList
 217d80 a0 EngineObjectRoot
@@ -729,6 +737,7 @@
 21a630 a0 EngineObjectRoot
 21a970 a0 List
 21a970 a0 SceneList
+21aa00 a1 RenderNode
 21aa00 a2 SceneList
 21b450 a0 MeshElementMorph
 21b450 a0 RenderNode
@@ -799,7 +808,7 @@
 21c9a0 a0 ScreenZoom
 21c9a0 a0 ShadowComposite
 21c9a0 a0 SpellCastAfterimage
-21cbd0 a1 MeshPacketWriter
+21cb50 a1 MeshFile
 21d0e0 a0 Scene
 21d190 a0 Scene
 21d250 a0 Scene
@@ -882,7 +891,6 @@
 22d5f0 a0 ParticleEmitter16f680_179700
 22d5f0 a0 ParticleEmitter16f680_179b70
 22d860 a0 ParticleEmitter
-22dac0 a0 AttackFlight
 22dac0 a0 ParticleEmitter
 22dac0 a0 ParticleEmitter16f680
 22ddf0 a0 ParticleEmitter
@@ -890,7 +898,6 @@
 22e650 a0 ParticleEmitter16f680
 22fb00 a0 ParticleEmitter
 22fb00 a1 ParticleEmitter
-22fc60 a0 AttackFlight
 22fc60 a0 ParticleEmitter
 22fc60 a0 ParticleEmitter16f680
 22ff10 a0 ParticleEmitter
@@ -954,7 +961,7 @@
 23df20 a0 TextureManager
 23df20 a3 TextureManager
 23e070 a0 BattleUnitBody172b40
-23e070 a0 Model_1729e0
+23e070 a0 BuiltBattleModel
 23e0d0 a0 Model
 23e4a0 a0 Model
 23e4a0 a0 ShadowComposite
@@ -967,11 +974,14 @@
 23ef10 a0 BattleModel
 23ef10 a0 BattleModel_16f3a0
 23ef10 a0 BattleModel_16f4c0
+23ef10 a0 BuiltBattleModel
+23ef10 a0 BuiltBattleModel_171f50
+23ef10 a0 BuiltBattleModel_1720b0
+23ef10 a0 BuiltBattleModel_173100
 23ef10 a0 ModelDetailLevel
 23ef10 a0 ModelWithDetailLevels
 23ef10 a0 Model_1560f0
 23ef10 a0 Model_15f4b0
-23ef10 a0 Model_1729e0
 23ef10 a0 ShadowComposite
 23ef10 a0 ShadowModel
 23f0b0 a0 ModelWithDetailLevels
@@ -1042,6 +1052,7 @@
 2489c0 a0 RenderNode
 2489c0 a1 RenderNode
 248a00 a0 RenderNode
+248e40 a0 RenderNode
 248fc0 a0 AimedNode
 248fc0 a0 NodeOnAJoint
 248fc0 a0 RenderNode
@@ -1144,10 +1155,11 @@
 25d110 a0 Model
 25d130 a0 Model
 25d320 a0 Model
-25d440 a0 AttackFlight
+25d440 a0 BuiltBattleModel
 25d440 a0 Model
 25d440 a0 ModelWithDetailLevels
 25d440 a1 MeshFile
+25d500 a0 SceneObject
 25d500 a1 MeshPacketWriter
 25d600 a0 Model
 25e800 a1 KeyTrack40
@@ -1250,6 +1262,7 @@
 299ac0 a0 MeshElementUVScroll
 29a610 a0 FrameReadback
 29a820 a0 RenderCamera
+29a9b0 a0 MeshFile
 29b770 a1 RenderNode
 29ba10 a0 EngineObjectRoot
 29c950 a3 RenderCamera
@@ -2154,6 +2167,7 @@
 371410 a1 BattleUnitBase
 371440 a0 FieldCharacterBase_15d280
 371570 a1 BattleUnitBase
+3715c0 a1 PlaceOfUnit
 371610 a1 BattleUnitBase
 371690 a0 ChoicePage_15ad28
 3716c0 a1 BattleUnitBase
@@ -2494,7 +2508,6 @@
 3ab890 a1 FieldCharacter
 3ab890 a1 FieldLeader
 3ac860 a0 EventInterpreter
-3ac860 a0 SceneList
 3ad8b0 a0 BattleSceneObject
 3adcb0 a0 BattleSceneObject
 3ae200 a0 BattleSceneObject
@@ -2720,9 +2733,9 @@
 3d47e0 a0 BattleObjects
 3d4870 a0 BattleObjects
 3d48d0 a0 BattleObjects
-3d48d0 a1 AttackFlight
 3d48d0 a1 BattleAttack
 3d48d0 a1 BattleModelObject
+3d48d0 a1 BuiltBattleModel
 3d48d0 a1 Model
 3d49b0 a0 CaptureFade
 3d4b90 a0 CaptureFade
@@ -4085,6 +4098,8 @@
 45d1e0 a0 FieldMapView
 45d4c0 a0 FieldMapView
 45d660 a0 FieldMapView
+45d660 a1 SceneObject
+45d660 a2 SceneObject
 45dd30 a0 GameObject
 45e440 a1 CampMenu
 45e6c0 a0 BattleNotePage_171478
@@ -4196,8 +4211,8 @@
 47ae20 a0 ListPage
 47ae20 a0 ListPage_16a9a8
 47ae20 a0 ListedItemsPage_16a208
-47ae40 a0 AttackFlight
-47aeb0 a0 AttackFlight
+47ae40 a0 BuiltBattleModel
+47aeb0 a0 BuiltBattleModel
 47af20 a0 CampListPage_169d98
 47af20 a0 CampListPage_16a308
 47af20 a0 CampListPage_16b288
@@ -4218,8 +4233,8 @@
 47b0e0 a0 ListPage_16a9a8
 47b0e0 a0 ListedItemsPage_16a208
 47b0e0 a0 OwnedItemsPage_16bcd8
-47b170 a0 AttackFlight
-47b250 a0 AttackFlight
+47b170 a0 BuiltBattleModel
+47b250 a0 BuiltBattleModel
 47b3d0 a0 CampListPage_16a308
 47b3d0 a0 CampListPage_16b828
 47b3d0 a0 CampListPage_16ba08
@@ -4273,15 +4288,15 @@
 47b990 a0 ListPage
 47b990 a0 OwnedItemsPage
 47b990 a1 MenuCursor
-47bb50 a0 AttackFlight
+47bb50 a0 BuiltBattleModel
 47bd40 a0 ElementPage
-47bdd0 a0 AttackFlight
+47bdd0 a0 BuiltBattleModel
 47bf00 a0 ListPage
 47cb10 a0 GameObject
 47cb10 a0 ShopScreen
 47cc20 a0 GameObject
 47cc20 a0 ShopScreen
-47cdf0 a0 AttackFlight
+47cdf0 a0 BuiltBattleModel
 47cdf0 a1 BattleControl
 47d2f0 a2 FieldCharacterBase
 47d970 a0 DetailPage_16b488
@@ -4290,7 +4305,7 @@
 47dc20 a0 DetailPage_16b5d8
 47e0a0 a0 BattleControl
 47e470 a0 DetailPage_16a428
-47e8c0 a0 AttackFlight
+47e8c0 a0 BuiltBattleModel
 47e8c0 a0 Model
 4807a0 a0 DetailPage_16b5d8
 4807a0 a2 GeneralRecord
@@ -4299,10 +4314,10 @@
 4809e0 a2 GeneralRecord
 480ad0 a0 DetailPage
 481050 a0 ElementPage
-4818a0 a0 AttackFlight
-481f80 a0 AttackFlight
+4818a0 a0 BuiltBattleModel
+481f80 a0 BuiltBattleModel
 481f80 a0 Model
-482ea0 a0 AttackFlight
+482ea0 a0 BuiltBattleModel
 482ea0 a0 Model
 4836a0 a0 BattleUnit
 4839e0 a0 BattleUnit
@@ -4597,8 +4612,8 @@
 497a40 a0 ElementPage_16af70
 497a90 a0 ElementPage
 497df0 a1 CampScreen22
+497f00 a0 BuiltBattleModel_173100
 497f00 a0 Model
-497f00 a0 Model_1729e0
 497fa0 a0 CampListPage_16c978
 4984f0 a0 ElementPage_169c40
 498670 a0 ShopScreen
@@ -4724,6 +4739,7 @@
 49f600 a0 AttackFlight
 49f7a0 a0 OwnedItemsPage
 49f9c0 a0 AttackFlight
+49f9c0 a0 BattleListed
 49fc20 a0 OwnedItemsPage
 49fea0 a0 FormationPage_16aca8
 49ff30 a0 ListedItemsPage
@@ -4808,9 +4824,9 @@
 4a7380 a0 ShopDetailPage_16cd18
 4a7750 a0 ShopDetailPage_16cd18
 4a8c40 a0 ShopDetailPage_16cd18
-4a9220 a0 AttackFlight
-4a9410 a0 AttackFlight
-4aa000 a0 AttackFlight
+4a9220 a0 BuiltBattleModel
+4a9410 a0 BuiltBattleModel
+4aa000 a0 BuiltBattleModel
 4aada0 a0 ShopDetailPage_16cd18
 4aae90 a0 BattleObjectRef
 4aae90 a1 BattleControl
@@ -5459,12 +5475,13 @@ mod028 449150 a0 KeyTrack40
 mod028 44dae0 a0 BattlePictureEffect
 mod028 46af80 a0 BattlePictureEffect
 mod028 4978c0 a0 BattleAttack
-mod028 497b80 a0 AttackFlight
+mod028 497b80 a0 BuiltBattleModel
+mod028 497b80 a0 Model
 mod028 498470 a0 BattleUnitBody
 mod028 499c40 a2 BattleUnitBase
 mod028 49a1b0 a0 ModelWithDetailLevels
 mod028 49be60 a0 BattleAttack
-mod028 49f0d0 a0 AttackFlight
+mod028 49f0d0 a0 BattleListed
 mod028 4a1370 a0 BattleRadar
 mod028 4a3c60 a3 BattleUnitBase
 mod032 5147d0 a0 GroupedScenery_16fc60

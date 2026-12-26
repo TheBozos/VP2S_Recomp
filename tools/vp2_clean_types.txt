@@ -189,6 +189,7 @@
 1ffbe0 v0 SceneList
 1ffcc0 a0 EngineObjectRoot
 1ffcf0 v0 SceneObject
+1ffeb0 a0 RenderNode
 200040 a0 EngineObjectRoot
 200040 v0 PlacedObject
 200130 v0 PlacedObject
@@ -286,6 +287,7 @@
 214210 a2 BattleUnitBase
 214300 a1 GeneralRecord
 2143e0 a0 FieldCharacterBase
+217cd0 a1 MotionTrack
 217d30 a0 EngineObjectRoot
 217d30 a2 SceneList
 217d80 v0 EngineObjectRoot
@@ -456,6 +458,7 @@
 237a30 a0 RenderNode
 237a60 a0 RenderNode
 237a90 a0 Model
+237b60 a0 RenderNode
 237bd0 a0 RenderNode
 237c80 a0 Model itself
 238180 a0 Model itself
@@ -519,10 +522,9 @@
 248560 a0 RenderNode
 248630 a1 RenderNode
 248740 a0 RenderNode
-248760 a0 RenderNode
 248760 a1 RenderNode
-248800 a0 RenderNode
 248800 a1 RenderNode
+2489c0 a0 RenderNode
 2489c0 a1 RenderNode
 2489d0 a0 RenderNode
 248a00 a0 RenderNode
@@ -599,6 +601,7 @@
 257580 a0 SceneLight itself
 257ca0 a1 SceneLight
 258050 a0 SceneLight
+2583b0 a1 RenderNode
 25a750 v0 SceneObject
 25a880 a0 SceneObject
 25a880 v0 SceneObject
@@ -611,8 +614,9 @@
 25cab0 a0 MeshPacketWriter
 25cd00 a0 MeshFile
 25d320 a0 RenderNode
+25d340 a0 RenderNode
 25d440 a1 MeshFile
-25d500 a0 Model
+25d500 a0 RenderNode
 25d600 v0 DrawnShape
 25e800 a1 KeyTrack40
 25e880 a0 ModelPack
@@ -899,17 +903,22 @@
 2a7e00 a1 Effect
 2a7e00 a3 PackEntry
 2a7e60 a0 MotionData
+2a7e60 a1 RenderNode
 2a8440 a0 MotionData
 2a8860 a0 MotionData
 2a8860 a1 RenderNode
 2a89c0 a0 MotionData
+2a89c0 a1 MotionTrack
+2b1c00 a1 MotionTrack
 2b1ca0 a0 MotionData
+2b1ca0 a1 MotionTrack
 2b2210 a1 RenderNode
 2b22b0 a1 SceneList
 2b22f0 a0 MotionData
 2b2350 a0 MotionData
 2b23c0 a1 RenderNode
 2b2470 a0 MotionData
+2b2470 a1 RenderNode
 2b26c0 a0 MotionData
 2b26c0 a1 ModelPack
 2b26c0 a2 MotionData
@@ -4737,6 +4746,7 @@
 4b6220 a0 BattleSystemAtA4
 4b6500 a0 BattleSystemAtA4
 4b6810 a0 BattleSystemAtA4
+4b6810 a1 RenderNode
 4b6890 v0 BattleSystemAtA4
 4b6920 a0 BattleSystemAtA4
 4b6920 v0 BattleSystemAtA4
@@ -5605,8 +5615,8 @@
 5334f0 v0 EnemyThatAttacksFromAPlace
 533c00 v0 BattleUnitEnemyBase
 533dd0 v0 BattleUnitEnemyBase
-533e40 a0 BattleUnitEnemyBase itself
-533e40 v0 BattleUnitEnemyBase
+533e40 a0 EnemyThatRemembersATarget itself
+533e40 v0 EnemyThatRemembersATarget
 5344e0 a0 AimingEnemy17b0
 534550 a0 BattleUnitEnemyBase itself
 534550 v0 BattleUnitEnemyBase
@@ -5616,9 +5626,9 @@
 535000 v0 EnemyWithAnAttack
 535070 a0 EnemyWithAnAttack itself
 535070 v0 EnemyWithAnAttack
-535160 a0 BattleUnitEnemyBase itself
-535160 v0 BattleUnitEnemyBase
-5351c0 v0 BattleUnitEnemyBase
+535160 a0 EnemyWithASecondForm itself
+535160 v0 EnemyWithASecondForm
+5351c0 v0 EnemyWithASecondForm
 5351f0 v0 EnemyThatGlows
 535740 a0 BattleUnitEnemyBase itself
 535740 v0 BattleUnitEnemyBase
@@ -5673,8 +5683,8 @@
 53bf00 v0 BattleUnitEnemyBase
 53bf50 v0 BattleUnitEnemyBase
 53bfa0 v0 AimingEnemy17c0
-53bfc0 a0 BattleUnitEnemyBase itself
-53bfc0 v0 BattleUnitEnemyBase
+53bfc0 a0 EnemyThatRemembersATarget itself
+53bfc0 v0 EnemyThatRemembersATarget
 53c660 a0 AimingEnemy17b0
 53c7a0 a0 AimingEnemy17b0
 53c830 v0 AimingEnemy17b0
@@ -5721,8 +5731,8 @@
 53f380 v0 BattleUnitEnemyBase
 53f3d0 v0 BattleUnitEnemyBase
 53f420 v0 AimingEnemy17c0
-53f440 a0 BattleUnitEnemyBase itself
-53f440 v0 BattleUnitEnemyBase
+53f440 a0 EnemyThatRemembersATarget itself
+53f440 v0 EnemyThatRemembersATarget
 53fae0 a0 AimingEnemy17b0
 53fc20 a0 AimingEnemy17b0
 53fcb0 v0 AimingEnemy17b0
@@ -5768,7 +5778,7 @@
 5431c0 v0 BattleSkillShot
 543250 a0 BattleSkillShot
 543250 v0 BattleSkillShot
-543400 v0 BattleAttack
+543400 v0 AttackAlongAPath
 543460 a0 BattleSingleShotSkill
 543460 v0 BattleSingleShotSkill
 5434b0 v0 BattleSingleShotSkill
@@ -5796,7 +5806,7 @@
 544b40 v0 BattleSkillShot
 544bd0 a0 BattleSkillShot
 544bd0 v0 BattleSkillShot
-544d80 v0 BattleAttack
+544d80 v0 AttackAlongAPath
 544de0 a0 BattleSingleShotSkill
 544de0 v0 BattleSingleShotSkill
 544e30 v0 BattleSingleShotSkill
@@ -5824,7 +5834,7 @@
 5464c0 v0 BattleSkillShot
 546550 a0 BattleSkillShot
 546550 v0 BattleSkillShot
-546700 v0 BattleAttack
+546700 v0 AttackAlongAPath
 546760 a0 BattleSingleShotSkill
 546760 v0 BattleSingleShotSkill
 5467b0 v0 BattleSingleShotSkill
@@ -5852,7 +5862,7 @@
 547e40 v0 BattleSkillShot
 547ed0 a0 BattleSkillShot
 547ed0 v0 BattleSkillShot
-548080 v0 BattleAttack
+548080 v0 AttackAlongAPath
 5480e0 a0 BattleSingleShotSkill
 5480e0 v0 BattleSingleShotSkill
 548130 v0 BattleSingleShotSkill
@@ -6796,18 +6806,18 @@ mod121 5331b0 v0 BattleUnitEnemyBase
 mod121 533210 v0 BattleUnitEnemyBase
 mod122 532280 v0 BattleAttack
 mod123 532280 v0 BattleAttack
-mod123 533420 a0 BattleUnitEnemyBase itself
-mod123 533420 v0 BattleUnitEnemyBase
+mod123 533420 a0 EnemyThatShootsFromAfar itself
+mod123 533420 v0 EnemyThatShootsFromAfar
 mod123 533460 v0 BattleAttack
-mod123 5334d0 v0 BattleUnitEnemyBase
+mod123 5334d0 v0 EnemyThatShootsFromAfar
 mod124 532280 v0 BattleAttack
 mod124 5339a0 a0 BattleUnitEnemyBase itself
 mod124 5339a0 v0 BattleUnitEnemyBase
 mod124 5339f0 v0 BattleUnitEnemyBase
-mod125 532280 v0 BattleUnitEnemyBase
-mod125 532cd0 a0 BattleUnitEnemyBase itself
-mod125 532cd0 v0 BattleUnitEnemyBase
-mod126 532280 v0 BattleAttack
+mod125 532280 v0 EnemyThatShootsSeveralTimes
+mod125 532cd0 a0 EnemyThatShootsSeveralTimes itself
+mod125 532cd0 v0 EnemyThatShootsSeveralTimes
+mod126 532280 v0 AttackWithAMovedPart
 mod126 532d30 a0 BattleUnitEnemyBase itself
 mod126 532d30 v0 BattleUnitEnemyBase
 mod126 532d70 v0 BattleUnitEnemyBase
@@ -6827,10 +6837,10 @@ mod131 532be0 a0 PartyRecord itself
 mod131 533830 v0 BattleManager
 mod131 533970 a0 EnemyThatEntersAUnit itself
 mod131 533970 v0 EnemyThatEntersAUnit
-mod132 532280 v0 BattleUnitEnemyBase
+mod132 532280 v0 EnemyWithLooseParts
 mod132 533560 v0 RenderNode
-mod132 5336b0 a0 BattleUnitEnemyBase itself
-mod132 5336b0 v0 BattleUnitEnemyBase
+mod132 5336b0 a0 EnemyWithLooseParts itself
+mod132 5336b0 v0 EnemyWithLooseParts
 mod133 532280 v0 BattleAttack
 mod133 532e50 a0 BattleUnitAnEnemy itself
 mod133 533580 a0 BattleUnitAnEnemy itself
@@ -6846,12 +6856,12 @@ mod135 532280 v0 BattleAttack
 mod135 533280 a0 BattleUnitEnemyBase itself
 mod135 533280 v0 BattleUnitEnemyBase
 mod135 5332c0 v0 BattleUnitEnemyBase
-mod136 532280 v0 BattleUnitEnemyBase
+mod136 532280 v0 EnemyWithLoosePartsAndALight
 mod136 532ef0 a0 PartyRecord itself
 mod136 532f70 a0 PartyRecord itself
-mod136 533570 a0 BattleUnitEnemyBase itself
-mod136 533570 v0 BattleUnitEnemyBase
-mod137 532280 v0 BattleAttack
+mod136 533570 a0 EnemyWithLoosePartsAndALight itself
+mod136 533570 v0 EnemyWithLoosePartsAndALight
+mod137 532280 v0 AttackThatComesBack
 mod137 533050 a0 EnemyThatGlows
 mod137 533050 a1 BattleControl
 mod137 5352a0 a0 EnemyThatGlows itself
@@ -6866,7 +6876,7 @@ mod139 532520 a0 AimingEnemy1770
 mod139 532e20 a0 AimingEnemy1770
 mod139 5337d0 a0 AimingEnemy1770 itself
 mod139 5337d0 v0 AimingEnemy1770
-mod140 532280 v0 BattleUnitEnemyBase
+mod140 532280 v0 EnemyThatRemembersATarget
 mod141 532280 v0 BattleAttack
 mod141 533d80 a0 BattleUnitEnemyBase itself
 mod141 533d80 v0 BattleUnitEnemyBase
@@ -6889,12 +6899,12 @@ mod145 532660 a0 BattleUnitEnemyBase itself
 mod145 5338e0 a0 BattleUnitEnemyBase itself
 mod145 5338e0 v0 BattleUnitEnemyBase
 mod146 532280 v0 BattleAttack
-mod146 5323e0 a0 BattleUnitEnemyBase
-mod146 5326a0 a0 BattleUnitEnemyBase itself
-mod146 5335c0 a0 BattleUnitEnemyBase itself
-mod146 5335c0 v0 BattleUnitEnemyBase
+mod146 5323e0 a0 EnemyWithAMovingPicture
+mod146 5326a0 a0 EnemyWithAMovingPicture itself
+mod146 5335c0 a0 EnemyWithAMovingPicture itself
+mod146 5335c0 v0 EnemyWithAMovingPicture
 mod146 533620 v0 BattleAttack
-mod146 533690 v0 BattleUnitEnemyBase
+mod146 533690 v0 EnemyWithAMovingPicture
 mod147 532280 v0 BattleAttack
 mod147 533b70 a0 BattleUnitEnemyBase itself
 mod147 533b70 v0 BattleUnitEnemyBase
@@ -6905,17 +6915,17 @@ mod148 532920 v0 BattleAttack
 mod148 533f10 a0 BattleUnitEnemyBase itself
 mod148 5340a0 a0 BattleUnitEnemyBase
 mod148 534620 v0 BattleAttack
-mod149 532280 v0 BattleAttack
+mod149 532280 v0 AttackGivenAnotherTarget
 mod149 532500 a3 BattleUnitBase itself
 mod149 533460 a0 BattleUnitEnemyBase itself
 mod149 533460 v0 BattleUnitEnemyBase
 mod149 533680 a3 BattleUnitBase itself
 mod150 532280 v0 BattleAttack
-mod150 5323b0 a0 BattleUnitEnemyBase itself
-mod150 533760 a0 BattleUnitEnemyBase itself
-mod150 533760 v0 BattleUnitEnemyBase
+mod150 5323b0 a0 EnemyWithAMovingPictureToo itself
+mod150 533760 a0 EnemyWithAMovingPictureToo itself
+mod150 533760 v0 EnemyWithAMovingPictureToo
 mod150 5337b0 v0 BattleAttack
-mod150 533820 v0 BattleUnitEnemyBase
+mod150 533820 v0 EnemyWithAMovingPictureToo
 mod151 532280 v0 BattleUnitEnemyBase
 mod151 532950 a0 BattleUnitEnemyBase itself
 mod151 532950 v0 BattleUnitEnemyBase
@@ -6941,9 +6951,9 @@ mod155 532bf0 a0 BattleUnitEnemyBase
 mod155 532bf0 v0 BattleAttack
 mod155 532df0 a0 BattleUnitEnemyBase
 mod156 532280 v0 BattleAttack
-mod156 532380 a0 BattleUnitEnemyBase
+mod156 532380 a0 EnemyWithASecondForm
 mod156 532bd0 a0 BattleAttack
-mod156 532d30 a0 BattleUnitEnemyBase
+mod156 532d30 a0 EnemyWithASecondForm
 mod156 532d30 v0 BattleAttack
 mod157 532970 a0 AimingEnemy17b0
 mod157 532d00 a0 AimingEnemy17b0
@@ -7033,18 +7043,18 @@ mod178 53b330 v0 BattleUnitEnemyBase
 mod178 53b390 v0 BattleUnitEnemyBase
 mod179 53a400 v0 BattleAttack
 mod180 53a400 v0 BattleAttack
-mod180 53b5a0 a0 BattleUnitEnemyBase itself
-mod180 53b5a0 v0 BattleUnitEnemyBase
+mod180 53b5a0 a0 EnemyThatShootsFromAfar itself
+mod180 53b5a0 v0 EnemyThatShootsFromAfar
 mod180 53b5e0 v0 BattleAttack
-mod180 53b650 v0 BattleUnitEnemyBase
+mod180 53b650 v0 EnemyThatShootsFromAfar
 mod181 53a400 v0 BattleAttack
 mod181 53bb20 a0 BattleUnitEnemyBase itself
 mod181 53bb20 v0 BattleUnitEnemyBase
 mod181 53bb70 v0 BattleUnitEnemyBase
-mod182 53a400 v0 BattleUnitEnemyBase
-mod182 53ae50 a0 BattleUnitEnemyBase itself
-mod182 53ae50 v0 BattleUnitEnemyBase
-mod183 53a400 v0 BattleAttack
+mod182 53a400 v0 EnemyThatShootsSeveralTimes
+mod182 53ae50 a0 EnemyThatShootsSeveralTimes itself
+mod182 53ae50 v0 EnemyThatShootsSeveralTimes
+mod183 53a400 v0 AttackWithAMovedPart
 mod183 53aef0 v0 BattleUnitEnemyBase
 mod184 53a400 v0 BattleUnitEnemyBase
 mod184 53a5d0 a0 BattleUnitEnemyBase itself
@@ -7061,10 +7071,10 @@ mod188 53ad50 a0 PartyRecord
 mod188 53ad60 a0 PartyRecord itself
 mod188 53baf0 a0 EnemyThatEntersAUnit itself
 mod188 53baf0 v0 EnemyThatEntersAUnit
-mod189 53a400 v0 BattleUnitEnemyBase
+mod189 53a400 v0 EnemyWithLooseParts
 mod189 53b6e0 v0 RenderNode
-mod189 53b830 a0 BattleUnitEnemyBase itself
-mod189 53b830 v0 BattleUnitEnemyBase
+mod189 53b830 a0 EnemyWithLooseParts itself
+mod189 53b830 v0 EnemyWithLooseParts
 mod190 53a400 v0 BattleAttack
 mod190 53afd0 a0 BattleUnitEnemyBase itself
 mod190 53b700 a0 BattleUnitEnemyBase itself
@@ -7074,18 +7084,18 @@ mod191 53a400 v0 BattleAttack
 mod191 53b400 a0 BattleUnitEnemyBase itself
 mod191 53b400 v0 BattleUnitEnemyBase
 mod191 53b440 v0 BattleUnitEnemyBase
-mod192 53a400 v0 BattleUnitEnemyBase
+mod192 53a400 v0 EnemyWithLoosePartsAndALight
 mod192 53b070 a0 PartyRecord itself
 mod192 53b0f0 a0 PartyRecord itself
-mod192 53b6f0 a0 BattleUnitEnemyBase itself
-mod192 53b6f0 v0 BattleUnitEnemyBase
-mod193 53a400 v0 BattleAttack
+mod192 53b6f0 a0 EnemyWithLoosePartsAndALight itself
+mod192 53b6f0 v0 EnemyWithLoosePartsAndALight
+mod193 53a400 v0 AttackThatComesBack
 mod193 53b1d0 a0 EnemyThatGlows
 mod193 53b1d0 a1 BattleControl
 mod194 53a400 v0 AimingEnemy1770
 mod194 53a6a0 a0 AimingEnemy1770
 mod194 53afa0 a0 AimingEnemy1770
-mod195 53a400 v0 BattleUnitEnemyBase
+mod195 53a400 v0 EnemyThatRemembersATarget
 mod196 53a400 v0 BattleAttack
 mod197 53a400 v0 BattleAttack
 mod197 53b200 a0 BattleUnitEnemyBase itself
@@ -7100,7 +7110,7 @@ mod198 53bfb0 v0 EnemyThatRaises
 mod199 53ab70 v0 EnemyWithAnAttack
 mod199 53ac10 a0 EnemyWithAnAttack itself
 mod199 53ac10 v0 EnemyWithAnAttack
-mod200 53a400 v0 BattleAttack
+mod200 53a400 v0 AttackGivenAnotherTarget
 mod200 53a680 a3 BattleUnitBase itself
 mod200 53b5e0 a0 BattleUnitEnemyBase itself
 mod200 53b5e0 v0 BattleUnitEnemyBase
@@ -7184,18 +7194,18 @@ mod223 53e7b0 v0 BattleUnitEnemyBase
 mod223 53e810 v0 BattleUnitEnemyBase
 mod224 53d880 v0 BattleAttack
 mod225 53d880 v0 BattleAttack
-mod225 53ea20 a0 BattleUnitEnemyBase itself
-mod225 53ea20 v0 BattleUnitEnemyBase
+mod225 53ea20 a0 EnemyThatShootsFromAfar itself
+mod225 53ea20 v0 EnemyThatShootsFromAfar
 mod225 53ea60 v0 BattleAttack
-mod225 53ead0 v0 BattleUnitEnemyBase
+mod225 53ead0 v0 EnemyThatShootsFromAfar
 mod226 53d880 v0 BattleAttack
 mod226 53efa0 a0 BattleUnitEnemyBase itself
 mod226 53efa0 v0 BattleUnitEnemyBase
 mod226 53eff0 v0 BattleUnitEnemyBase
-mod227 53d880 v0 BattleUnitEnemyBase
-mod227 53e2d0 a0 BattleUnitEnemyBase itself
-mod227 53e2d0 v0 BattleUnitEnemyBase
-mod228 53d880 v0 BattleAttack
+mod227 53d880 v0 EnemyThatShootsSeveralTimes
+mod227 53e2d0 a0 EnemyThatShootsSeveralTimes itself
+mod227 53e2d0 v0 EnemyThatShootsSeveralTimes
+mod228 53d880 v0 AttackWithAMovedPart
 mod228 53e370 v0 BattleUnitEnemyBase
 mod229 53d880 v0 BattleUnitEnemyBase
 mod229 53da50 a0 BattleUnitEnemyBase itself
@@ -7212,10 +7222,10 @@ mod233 53e1d0 a0 PartyRecord
 mod233 53e1e0 a0 PartyRecord itself
 mod233 53ef70 a0 EnemyThatEntersAUnit itself
 mod233 53ef70 v0 EnemyThatEntersAUnit
-mod234 53d880 v0 BattleUnitEnemyBase
+mod234 53d880 v0 EnemyWithLooseParts
 mod234 53eb60 v0 RenderNode
-mod234 53ecb0 a0 BattleUnitEnemyBase itself
-mod234 53ecb0 v0 BattleUnitEnemyBase
+mod234 53ecb0 a0 EnemyWithLooseParts itself
+mod234 53ecb0 v0 EnemyWithLooseParts
 mod235 53d880 v0 BattleAttack
 mod235 53e450 a0 BattleUnitEnemyBase itself
 mod235 53eb80 a0 BattleUnitEnemyBase itself
@@ -7225,18 +7235,18 @@ mod236 53d880 v0 BattleAttack
 mod236 53e880 a0 BattleUnitEnemyBase itself
 mod236 53e880 v0 BattleUnitEnemyBase
 mod236 53e8c0 v0 BattleUnitEnemyBase
-mod237 53d880 v0 BattleUnitEnemyBase
+mod237 53d880 v0 EnemyWithLoosePartsAndALight
 mod237 53e4f0 a0 PartyRecord itself
 mod237 53e570 a0 PartyRecord itself
-mod237 53eb70 a0 BattleUnitEnemyBase itself
-mod237 53eb70 v0 BattleUnitEnemyBase
-mod238 53d880 v0 BattleAttack
+mod237 53eb70 a0 EnemyWithLoosePartsAndALight itself
+mod237 53eb70 v0 EnemyWithLoosePartsAndALight
+mod238 53d880 v0 AttackThatComesBack
 mod238 53e650 a0 EnemyThatGlows
 mod238 53e650 a1 BattleControl
 mod239 53d880 v0 AimingEnemy1770
 mod239 53db20 a0 AimingEnemy1770
 mod239 53e420 a0 AimingEnemy1770
-mod240 53d880 v0 BattleUnitEnemyBase
+mod240 53d880 v0 EnemyThatRemembersATarget
 mod241 53d880 v0 BattleAttack
 mod242 53d880 v0 BattleAttack
 mod242 53e680 a0 BattleUnitEnemyBase itself
@@ -7251,7 +7261,7 @@ mod243 53f430 v0 EnemyThatRaises
 mod244 53dff0 v0 EnemyWithAnAttack
 mod244 53e090 a0 EnemyWithAnAttack itself
 mod244 53e090 v0 EnemyWithAnAttack
-mod245 53d880 v0 BattleAttack
+mod245 53d880 v0 AttackGivenAnotherTarget
 mod245 53db00 a3 BattleUnitBase itself
 mod245 53ea60 a0 BattleUnitEnemyBase itself
 mod245 53ea60 v0 BattleUnitEnemyBase
@@ -7362,7 +7372,7 @@ mod284 542bb0 v0 BattleAttack
 mod284 543210 a0 BattleSkill
 mod284 543210 v0 BattleSkill
 mod284 543270 v0 BattleAttack
-mod285 542b00 v0 BattleAttack
+mod285 542b00 v0 AttackAlongAPath
 mod286 542b00 v0 BattleAttack
 mod286 543300 a0 BattleTimedSkill
 mod286 543300 v0 BattleTimedSkill
@@ -7423,7 +7433,7 @@ mod308 544530 v0 BattleAttack
 mod308 544b90 a0 BattleSkill
 mod308 544b90 v0 BattleSkill
 mod308 544bf0 v0 BattleAttack
-mod309 544480 v0 BattleAttack
+mod309 544480 v0 AttackAlongAPath
 mod310 544480 v0 BattleSkillShot
 mod310 544530 v0 BattleAttack
 mod310 544b30 a0 BattleSkillShot
@@ -7489,7 +7499,7 @@ mod332 545eb0 v0 BattleAttack
 mod332 546510 a0 BattleSkill
 mod332 546510 v0 BattleSkill
 mod332 546570 v0 BattleAttack
-mod333 545e00 v0 BattleAttack
+mod333 545e00 v0 AttackAlongAPath
 mod334 545e00 v0 BattleSkillShot
 mod334 545eb0 v0 BattleAttack
 mod334 5464b0 a0 BattleSkillShot
@@ -7555,7 +7565,7 @@ mod356 547830 v0 BattleAttack
 mod356 547e90 a0 BattleSkill
 mod356 547e90 v0 BattleSkill
 mod356 547ef0 v0 BattleAttack
-mod357 547780 v0 BattleAttack
+mod357 547780 v0 AttackAlongAPath
 mod358 547780 v0 BattleSkillShot
 mod358 547830 v0 BattleAttack
 mod358 547e30 a0 BattleSkillShot
@@ -7636,9 +7646,7 @@ BattleSystemAt9c+f4 *Text15a450
 BattleSystemAtF0+190 *Text15a450
 BattleSystemAtF8+350 *Text15a450
 BattleUnitBase+4e0 *BattleUnitBase
-BattleUnitEnemyBase+1794 *RenderNode
-BattleUnitEnemyBase+17a0 *RenderNode
-BattleUnitEnemyBase+17c0 *RenderNode
+BattleUnitEnemyBase+1770 *RenderNode
 BootScreenRectangle+c0 *DrawListWriter
 CampMenu+30 *CampPageAttacks
 CampMenu+38 *CampPageParty
@@ -7788,7 +7796,6 @@ Scene+443c *SceneObject
 Scene+4440 *SpellCastAfterimage
 Scene+4444 *SceneObject
 Scene+444c *DepthOfFieldColourCopy
-SceneLight+208 *RenderNode
 SceneView+8c *GraphicsContext
 Scissor+94 *GraphicsContext
 ScreenFade+c4 *DrawListWriter
@@ -7800,7 +7807,6 @@ SoundPlayer+c *Scene
 SpellCastAfterimage+128 *GraphicsContext
 Text15a2f0+100 *EngineObjectRoot
 Text15a2f0+3b0 *ElementPage_16b6d0
-mod001 RenderCamera+208 *RenderNode
 mod003 ElementPage+4a0 *ElementPage
 mod003 ElementPage+65c *ElementPage
 mod003 FieldCharacterBase+5bc *FieldCharacterBase
@@ -7819,43 +7825,15 @@ mod020 DetailPage+67b0 *CampScreen20
 mod022 DetailPage+67b0 *CampScreen22
 mod023 ElementPage+144 *ElementPage
 mod028 ElementPage+f4 *BattleUnitBase
-mod116 RenderNode+208 *RenderNode
-mod117 RenderNode+208 *RenderNode
-mod122 RenderNode+208 *RenderNode
-mod123 BattleAttack+404 *RenderNode
 mod126 BattleAttack+3d4 *RenderNode
-mod132 BattleUnitEnemyBase+1774 *RenderNode
 mod134 AttackFlight+74 *RenderNode
 mod134 BattleAttack+3d4 *RenderNode
-mod137 RenderNode+208 *RenderNode
 mod141 BattleAttack+3d4 *RenderNode
-mod144 RenderNode+208 *RenderNode
-mod146 BattleUnitEnemyBase+1760 *RenderNode
 mod147 BattleUnitEnemyBase+1778 *RenderNode
-mod148 BattleUnitEnemyBase+1770 *RenderNode
 mod150 BattleAttack+3ec *RenderNode
-mod150 BattleUnitEnemyBase+1760 *RenderNode
 mod155 BattleAttack+40c *RenderNode
-mod158 RenderNode+208 *RenderNode
-mod173 RenderNode+208 *RenderNode
-mod174 RenderNode+208 *RenderNode
-mod179 RenderNode+208 *RenderNode
-mod180 BattleAttack+404 *RenderNode
 mod183 BattleAttack+3d4 *RenderNode
-mod189 BattleUnitEnemyBase+1774 *RenderNode
-mod193 RenderNode+208 *RenderNode
 mod196 BattleAttack+3d4 *RenderNode
-mod199 RenderNode+208 *RenderNode
-mod206 RenderNode+208 *RenderNode
-mod218 RenderNode+208 *RenderNode
-mod219 RenderNode+208 *RenderNode
-mod224 RenderNode+208 *RenderNode
-mod225 BattleAttack+404 *RenderNode
 mod228 BattleAttack+3d4 *RenderNode
-mod234 BattleUnitEnemyBase+1774 *RenderNode
-mod238 RenderNode+208 *RenderNode
 mod241 BattleAttack+3d4 *RenderNode
-mod244 RenderNode+208 *RenderNode
-mod251 RenderNode+208 *RenderNode
-mod259 RenderNode+208 *RenderNode
 mod028 SceneryGroup+64 *BattleUnitBase

@@ -182,9 +182,18 @@ type FieldFiles
 method 382ab0 FieldFiles::find
 # A motion a field character plays: how far it is, from where to where (until below 0: to its end), how fast and how many
 # times (below 0: a way to go on instead, -2 stays at the end). A character keeps one of its own as well
+type MotionTrack size 14
+  3 trackFlags
+  4 keys
+  8 nameSum
 type MotionData
+  38 trackCount
+  40 tracks *MotionTrack
+  50 trackFound *MotionTrack
+  60 lastNameSum
   64 length
 type PlayingMotion size 70
+  38 node *RenderNode
   20 moved
   24 movedY
   28 movedZ
@@ -244,6 +253,9 @@ type MotionPlayer
   94 motion
 method 3d0b90 MotionPlayer::request
 type FieldLeader
+  7c6 leaderMove
+  914 leaderFlags
+  916 leaderFlags2
 type FieldCamera
   a0 flags
   260 eyeX
@@ -259,6 +271,9 @@ type FieldCamera
 pointer 1ca090 fieldCamera FieldCamera
 # (an operation that gives back 0 stops the script for waitTime; the stack grows downwards from 41c)
 type EventInterpreter
+  420 frameAndBank
+  60c messages
+  61c choiceWindow
   14 waitTime
   18 pc
   1c stackCount
@@ -296,6 +311,9 @@ type ActionChoice size 70
   28 waitTimes
   30 actionKinds
 type BattleUnitBase
+  1c0 slideX
+  1c8 slideZ
+  a24 choiceWait
   bb restMotion
   slot b8 rest
   slot e0 beginAction
@@ -552,6 +570,9 @@ type PartyRecord size 140
 # What the scene draws. A render node's place is a matrix, three rows of four; an effect builds its packets in one of two
 # writers while the other is drawn.
 type RenderNode
+  200 ownScale
+  208 parent *RenderNode
+  20c inheritFlags
   a0 matrixRow1
   b0 matrixRow2
   c0 matrixRow3
@@ -640,6 +661,20 @@ method 3cc9e0 BattlePictureEffect::endPictures
 method 3ccfd0 BattlePictureEffect::turn
 # The battle's camera: its eye from the target, two angles in degrees and a distance
 type BattleCamera
+  71 modeStep1
+  72 modeStep2
+  73 modeStep3
+  7c modeChanged
+  130 distanceUnits
+  134 distanceUnitsAdded
+  138 distanceGoal
+  150 mode4Distance
+  154 mode4DistanceUnits
+  168 headingBefore
+  260 keptEyeBefore
+  270 eyeBefore
+  280 keptTargetBefore
+  290 targetBefore
   20 keptEye
   30 keptTarget
   61 held
@@ -825,6 +860,7 @@ type BattleMotionPair
   0 pair[] *BattleMotion
   d present
 type BattleAnimatedObject
+  a4 motionFlags
   70 pair[] *BattleMotion
   7d present
   80 motions *BattleMotion
@@ -976,6 +1012,7 @@ method 49e5a0 AttackFlight::checkEnd
 method 49e760 AttackFlight::fade
 # A skill's or an item's performance, one class each (overlays)
 type BattleSkill
+  30 companion
   18 actionSource
   slot 14 update
   1c actionId
@@ -995,7 +1032,6 @@ shape BattleSkillShot BattleSkill 196380 196450 196480 1965f0 196620 196650 1966
   40 attackSlot
   44 attackSerial
   48 released
-  30 companion
 # a hit after some time; many shots one after the other, or seven, each known by where its object lies; a step of its own
 shape BattleTimedSkill BattleSkillShot 196a50 1971f0 197d30 198870 196780 197220 197d60 1988a0 196650 197090 197bd0 198710 196cd0 197380 197ec0 198a00
   4c timeToHit
@@ -1428,6 +1464,10 @@ table 172eb4 88 LooseAttack
 # A page where somebody speaks: the window opens, the words come letter by letter, an arrow waits for the button
 # (its frame opens at 1 and closes at 5; 0: done)
 type DialogueWindow size f8
+  c0 widthNow
+  c4 heightNow
+  d0 widthSpeed
+  d4 heightSpeed
   e8 opening
 type ContinueArrow size c0
 type TextWithRequests size 37c
@@ -1993,6 +2033,8 @@ type GroupedFile size 20
   c file
   10 memory
 type FileGroup
+  24 filesInUse
+  30 groupFlags
   15 step
   1c files *GroupedFile
   2d fileCount
@@ -2302,6 +2344,7 @@ given BattleCamera a0 37b800
 given DetailPage a0 47e470 480ad0
 # An emitter's settings lie in an effect file (its mark: FISP), so many of them, each taken by its number
 type ParticleEmitter
+  a9c listMemory
   624 smallPacket
   a94 packet
   a98 packetEnd
@@ -3248,6 +3291,11 @@ type DrawnShape
 
 # What a unit will need, read and unpacked a step at a time
 type BattleManagerAt168
+  64 memory0
+  94 memory1
+  98 memory2
+  9c memory3
+  a0 memory4
   14 active
   1c step
   28 request
@@ -3562,6 +3610,7 @@ given FormationPage a0 mod015:49e920 mod015:49e6d0 mod015:4a03a0 mod015:4a02e0 m
 
 # How a turn of the battle goes on: which of its ten phases, how far in it, and the units that take part
 type BattleManagerAt150
+  218 unit *BattleUnitBase
   18 phase
   1c step
   20 innerStep
@@ -3767,3 +3816,102 @@ type BattleSounds
   468 loads[] *BattleSoundLoad
   48c loadCount
   4ac soundFlags
+method 248760 RenderNode::setScale
+method 248800 RenderNode::inheritedScale
+
+# More enemies with something of their own. One has two parts of its model loose from their bones, at places of their own
+shape EnemyWithLooseParts BattleUnitEnemyBase 1860e0 18d690 1925d0
+type EnemyWithLooseParts
+  1760 place0
+  1770 parent0 *RenderNode
+  1774 node0 *RenderNode
+  1778 moved0
+  1780 place1
+  1790 parent1 *RenderNode
+  1794 node1 *RenderNode
+  1798 moved1
+  17a0 part
+  17a4 partShown
+  17a5 partTold
+# ... one that shoots several times, one that throws back at who it kept in mind, one that shoots from far behind its hand
+shape EnemyThatShootsSeveralTimes BattleUnitEnemyBase 1855c0 18cb70 191ab0
+type EnemyThatShootsSeveralTimes
+  1760 timeToNextShot
+  1764 timeBetweenShots
+  1768 shotsLeft
+shape EnemyThatRemembersATarget BattleUnitEnemyBase 187210 18e230 193170
+type EnemyThatRemembersATarget
+  1770 waited
+  1778 keptTargetId
+shape EnemyThatShootsFromAfar BattleUnitEnemyBase 185210 18c7c0 191700
+type EnemyThatShootsFromAfar
+  1760 startPlace
+  1770 handPlace
+  1780 way
+  1790 target
+shape EnemyWithASecondForm BattleUnitEnemyBase 189480
+type EnemyWithASecondForm
+  1764 waited
+  1770 startPlace
+# Attacks: one that is thrown and comes back, turning; one that goes along a path and is drawn to a unit
+shape AttackThatComesBack BattleAttack 186ba0 18dde0 192d20
+type AttackThatComesBack
+  3d0 attackStep
+  3e0 bend
+  3e4 bendY
+  3e8 bendZ
+  3f0 turned
+shape AttackAlongAPath BattleAttack 196b50 197550 198090 198bd0
+type AttackAlongAPath
+  3d0 path
+  3d4 pathTime
+  3e0 pull
+  3e4 pullY
+  3e8 pullZ
+  3ec pullW
+  3f0 pullDelay
+  3f4 pathNumber
+  3f8 pulled
+# An attack with a part of its model moved for a short time, and one given another target on its way
+shape AttackWithAMovedPart BattleAttack 185740 18ccf0 191c30
+type AttackWithAMovedPart
+  3d0 partTime
+  3d4 movedPart *RenderNode
+shape AttackGivenAnotherTarget BattleAttack 1884c0 18eb10 193a50
+type AttackGivenAnotherTarget
+  3d0 turning
+  3d8 turnTime
+  3e0 nextPlace
+  3e4 nextPlaceY
+  3e8 nextPlaceZ
+# Enemies whose picture moves over a mesh, and one that keeps where it stood
+shape EnemyWithAMovingPicture BattleUnitEnemyBase 187dc0
+type EnemyWithAMovingPicture
+  1760 mesh
+  1764 pictureY
+  1768 pictureX
+  176c timeToNext
+  1770 pictureRises
+shape EnemyWithAMovingPictureToo BattleUnitEnemyBase 188840
+type EnemyWithAMovingPictureToo
+  1760 mesh
+  1764 pictureX
+  1768 timeToNext
+# ... and two parts of its model loose, as above, in records
+type LoosePart size 30
+  0 node *RenderNode
+  4 parent *RenderNode
+  10 place
+  20 moved
+shape EnemyWithLoosePartsAndALight BattleUnitEnemyBase 186a20 18dc60 192ba0
+type EnemyWithLoosePartsAndALight
+  1760 parts[2] LoosePart
+  17c0 light
+  17d0 colour
+  17d4 colourG
+  17d8 colourB
+  17dc colourA
+  17e0 grey
+  17e4 greyG
+  17e8 greyB
+  17ec greyA

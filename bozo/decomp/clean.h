@@ -179,6 +179,13 @@ template<class T> struct Place {
     const Place &operator=(const Place &o)const{set(o.get());return *this;}
     template<class U> const Place &operator=(const Place<U> &o)const{set(T(o.get()));return *this;}
 };
+// Four floats in the game's memory: a routine's own, on its stack, where others are told of them.
+struct StackFour {
+    i32 at;
+    Place<f32> x,y,z,w;
+    Place<q128> all;
+    explicit StackFour(i32 a):at(a),x(a),y(a+4),z(a+8),w(a+12),all(a){}
+};
 // The game's memory as arrays indexed by address: U8[self + 0x26].
 template<class T> struct Memory { Place<T> operator[](i64 at)const{return Place<T>(at);} };
 inline constexpr Memory<i8> I8;inline constexpr Memory<u8> U8;inline constexpr Memory<i16> I16;inline constexpr Memory<u16> U16;

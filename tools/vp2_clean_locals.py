@@ -7,6 +7,7 @@ read of it comes after a write on every way there, so that nothing left on the s
 import collections
 import os
 import re
+import struct
 
 ROOM = {'8': 1, '16': 2, '32': 4, '64': 8, '128': 16}
 TYPE = {'I8': 'i8', 'U8': 'u8', 'I16': 'i16', 'U16': 'u16', 'I32': 'i32', 'U32': 'u32', 'I64': 'i64', 'F32': 'f32', 'Q128': 'q128'}
@@ -200,3 +201,69 @@ def variables(body):
         # (the stack under what it calls must not move)
         head = head[:d.start()] + (f'    const Frame locals({d[1]});\n' if CALLS.search(rest) or 'locals' in rest else '')
     return head + ''.join(told) + rest, count
+
+
+def float_text(m):
+    """A whole number stored where a float lies, as that float (left as it is where no float literal says it)."""
+    bits = int(m[1], 0) & 0xffffffff
+    if bits and not 0x00800000 <= bits & 0x7fffffff < 0x7f800000:
+        return m[0]
+    for digits in range(1, 10):
+        t = f'{struct.unpack("<f", struct.pack("<I", bits))[0]:.{digits}g}'
+        if struct.pack('<f', float(t)) == struct.pack('<I', bits):
+            return (t if '.' in t or 'e' in t else t + '.0') + 'f'
+    return m[0]
+
+
+def float_constants(body):
+    return re.sub(r'\bf32::raw\(u32\((-?(?:0x[0-9a-f]+|\d+))\)\)', float_text, body)
+
+
+def stack_vectors(body):
+    """What is left of the frame, once some are variables: four floats at a time whose place is handed to other routines stay
+    in the game's memory, and read as what they are: at60.x, at60.all, and at60.at for where it lies. Only the text changes."""
+    d = DECLARED.search(body)
+    if not d:
+        return body, 0
+    head, rest = body[:d.end()], body[d.end():]
+    uses = collections.defaultdict(collections.Counter)
+    for p in PLACE.finditer(rest):
+        uses[int(p[2] or '0', 0) & ~15][p[1], int(p[2] or '0', 0)] += 1
+    here = {}
+    for chunk, used in sorted(uses.items()):
+        kinds = {k for k, _ in used}
+        if (kinds & {'F32', 'Q128'} and kinds <= {'F32', 'Q128', 'I32', 'U32'} and all(a % (16 if k == 'Q128' else 4) == 0 for k, a in used)
+                and not re.search(rf'\bat{chunk:x}\b', body)):
+            here[chunk] = f'at{chunk:x}'
+    if not here:
+        return body, 0
+    count = 0
+
+    def place(k, a):
+        return f'{here[a & ~15]}.' + ('all' if k == 'Q128' else 'xyzw'[(a & 15) // 4])
+
+    def read(m):
+        nonlocal count
+        k, a = m[1], int(m[2] or '0', 0)
+        if a & ~15 not in here:
+            return m[0]
+        count += 1
+        return place(k, a) if k in ('F32', 'Q128') else f'bitsOf({place(k, a)})' if k == 'I32' else f'u32(bitsOf({place(k, a)}))'
+
+    out = []
+    for line in rest.split('\n'):
+        m = STORE.match(line)
+        if m and int(m[3] or '0', 0) & ~15 in here:
+            count += 1
+            value = PLACE.sub(read, m[4])
+            if m[2] in ('I32', 'U32'):
+                value = f'f32::raw(u32({value}))'
+            out.append(f'{m[1]}{place(m[2], int(m[3] or "0", 0))} = {value};')
+        else:
+            out.append(PLACE.sub(read, line))
+    rest = re.sub(r'\bframe \+ (0x[0-9a-f]+|\d+)\b(?! [*/%])', lambda m: f'{here[int(m[1], 0)]}.at' if int(m[1], 0) in here else m[0], '\n'.join(out))
+    told = ''.join(f'    const StackFour {name}(frame + 0x{chunk:x});\n' for chunk, name in here.items())
+    if '\n    const i32 frame = locals.at;\n' in head and not re.search(r'\bframe\b', rest):
+        head = head.replace('    const i32 frame = locals.at;\n', '')
+        told = told.replace('(frame + ', '(locals.at + ')
+    return head + told + rest, count

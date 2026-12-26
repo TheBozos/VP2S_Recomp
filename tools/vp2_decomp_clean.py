@@ -25,7 +25,7 @@ import time
 import traceback
 from pathlib import Path
 
-from vp2_clean_locals import variables
+from vp2_clean_locals import float_constants, stack_vectors, variables
 from vp2_clean_names import Names
 
 sys.setrecursionlimit(20000)
@@ -4437,6 +4437,11 @@ def registration(address, macro, rest, guard2, w, name):
     return f'VP2S_CLEAN(0x{address},{at},{guard},{second[0]},{second[1]},0x{ints:x},0x{floats:x},{frame},{name})\n'
 
 
+def body_of(text, known):
+    text = variables(text)[0]
+    return float_constants(stack_vectors(text)[0]) if known else text
+
+
 def write(out, good, known=None):
     out.mkdir(parents=True, exist_ok=True)
     files = collections.defaultdict(list)
@@ -4447,7 +4452,7 @@ def write(out, good, known=None):
         text = ('// Written by tools/vp2_decomp_clean.py from the drafts of the same name: plain C++.\n#include "decomp/clean.h"\n\n'
                 f'namespace vp2s::decomp {{\nvoid linkClean_{stem}(){{}}\n}}\n\nnamespace vp2s::decomp::clean {{\n'
                 + ''.join(sorted({d for g in items for d in g[7]})) + '\n'
-                + '\n'.join(f'// {g[1] or "main"} {g[2]} {g[3]}\n{variables(g[5])[0]}{g[6]}' for g in items) + '}\n')
+                + '\n'.join(f'// {g[1] or "main"} {g[2]} {g[3]}\n{body_of(g[5], known)}{g[6]}' for g in items) + '}\n')
         if known:
             text = known.class_tables(known.sums(text))
             text = known.named(text).replace('\nnamespace vp2s::decomp::clean {\n', '\nnamespace vp2s::decomp::clean {\n' + known.constants(text), 1)

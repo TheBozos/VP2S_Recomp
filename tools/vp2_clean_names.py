@@ -103,6 +103,7 @@ class Names:
         self.keys = {}          # (how far in the object, the key a value there is kept under) -> the type
         self.holders = None
         self.into = set()       # methods that build what they give back in the first argument's place: the object is the second
+        self.bodies = {}        # (a file's type, how far) -> {(the maker's type, its place): {number of the kind: type of what the file has for it}}
         self.makers_of = {}     # (type, place in its table, number) -> what that method makes when asked for the number
         self.loads = {}         # (routine, how far) -> the type of what it reads pointers to there
         self.itself = {}        # (routine, register) -> the type that the routine itself takes the argument for
@@ -483,6 +484,12 @@ class Names:
                 for n, t in re.findall(rf'(\d+)=({WORD})', m[3]):
                     pointing.append((t, wrong))
                     self.makers_of[m[1], int(m[2], 16), int(n)] = t
+            elif m := re.fullmatch(rf'bodies ({WORD}) ([0-9a-f]+) ({WORD}) ([0-9a-f]+)((?: (?:\d+|\*)={WORD})+)', text):
+                # what lies in a file as far as this place says, by the kind of the object that is made from it next
+                to = self.bodies.setdefault((m[1], int(m[2], 16)), {}).setdefault((m[3], int(m[4], 16)), {})
+                for n, t in re.findall(rf'(\d+|\*)=({WORD})', m[5]):
+                    pointing.append((t, wrong))
+                    to[n if n == '*' else int(n)] = t
             elif m := re.fullmatch(rf'loads ({WORD}) ([0-9a-f]+) in((?: [0-9a-f]+)+)', text):
                 pointing.append((m[1], wrong))
                 for a in m[3].split():

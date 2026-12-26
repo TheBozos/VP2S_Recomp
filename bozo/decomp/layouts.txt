@@ -273,7 +273,7 @@ type CameraRig size 84
   14 placeY
   18 placeZ
   70 flags
-type EyeRig on CameraRig
+type EyeRig size 210 on CameraRig
   74 heightTimeLeft
   78 heightStep
   7c heightGoal
@@ -305,7 +305,16 @@ type EyeRig on CameraRig
   1d0 turnMatrixRow1
   1e0 turnMatrixRow2
   1f0 turnMatrixRow3
+# The place the camera looks at, which mostly follows an object of the field
+type TargetRig size c0 on CameraRig
+  90 placeKept
+  ac followShare
+  b0 followed *FieldObject
+  b4 followedId
+  b8 followedIdKept
+  bc followFlags
 table 15d650 84 CameraRig
+table 1602c0 84 TargetRig
 table 15d610 84 EyeRig
 given EyeRig a0 mod003:377d20 mod003:377e20 mod003:377fa0 mod003:377fd0 mod003:378020 mod003:378090 mod003:378160 mod003:378320
 given EyeRig a0 mod003:378890 mod003:378c50 mod003:378cb0 mod003:378e40 mod003:3798e0 mod003:379a40
@@ -313,18 +322,10 @@ given CameraRig a0 mod003:37a580
 # The field's camera: the two rigs (the eye's at 30, that of the place looked at at 240) and the camera they move, its lens
 # (the aperture goes to its goal in so many frames) and what is near and far for it
 type FieldCamera
-  30 eyeRigCamera *RenderCamera
-  40 eyeX
-  44 eyeY
-  48 eyeZ
-  a0 flags
-  1d4 turnTime
-  1d8 focusDistance
-  240 targetRigCamera *RenderCamera
-  250 targetX
-  254 targetY
-  258 targetZ
-  2b0 targetFlags
+  30 eyeRig EyeRig
+  240 targetRig TargetRig
+  314 lowestTarget
+  318 highestTarget
   31c blur
   320 camera *RenderCamera
   324 ownCamera *RenderCamera
@@ -620,7 +621,16 @@ type MapChange
   2c filesKind
   2d changeFlags
 # A value going from one to another along a curve
+# A curve through points in order of time, each with its slope
+type CurvePoint size 10
+  0 pointTime
+  4 pointAmount
+  8 pointSlope
+type Curve size c
+  0 pointCount
+  4 points *CurvePoint
 type CurvedValue
+  14 curve Curve
   20 to
   24 from
   28 difference
@@ -2285,11 +2295,11 @@ type BattleGroundChange
   3c changeFlags
 # Files that belong together, read one after the other
 type GroupedFile size 20
-  0 owner
-  4 size
+  0 fileSize
+  4 fileMemory
   8 fileFlags
   c file
-  10 memory
+  10 readRequest
 type FileGroup
   24 filesInUse
   30 groupFlags
@@ -2297,15 +2307,16 @@ type FileGroup
   1c files *GroupedFile
   2d fileCount
   2e filesReady
-as FileGroup 15f280 165310
+as FileGroup 15f280
 # Something goes along a path: how far along it is, and what it does at the end (2 over again, 3 back, 4 stay)
-type WalkAlongAPath
+type AlongAPath
   78 path
   7c along
   80 length
   84 rounds
   88 atEnd
-  89 walkFlags
+  89 pathFlags
+type WalkAlongAPath
   90 walker
   94 speed
   98 memory
@@ -4242,7 +4253,7 @@ type FieldObjectWithABody
   130 bodyFile
 type FieldObjectLikeAnother
   120 copyOf *FieldObject
-  124 models
+  124 models *CopiedModel
   128 modelCount
 type FieldObjectHeldByAnother
   124 holder *FieldObject
@@ -4410,7 +4421,7 @@ given BattleUnitStats a0 mod023:4a0990 mod023:4a0cf0 mod028:3cb3a0 mod028:3cb500
 given BattleUnitStats a0 mod028:3cbc80 mod028:3cbf00 mod028:3cc180 mod028:3cc400 mod028:3cc680
 given FileGroup a0 mod003:385000 mod003:3861b0 mod003:39b0d0 mod003:39b230 mod003:3d9a00 mod003:3dd1b0 mod003:3dd460 mod003:3dd990
 given FileGroup a0 mod003:428bf0 mod003:429050 mod003:4292a0 mod003:4293e0 mod003:4294b0 mod003:429560 mod003:429810 mod003:429d40
-given FileGroup a0 mod003:429e70 mod003:42a120 mod003:42a650 mod003:43f0e0 mod003:43f240 mod021:49fd70 mod021:49fed0 mod021:4a0640
+given FileGroup a0 mod003:429e70 mod003:42a120 mod003:42a650
 given ObjectPool a0 mod001:2b5070 mod001:2b5180 mod001:2b52a0 mod001:2b53b0 mod001:2b54d0 mod001:2b55f0 mod001:2b5700 mod001:2b5810
 given ObjectPool a0 mod001:2b5930 mod003:3d1230 mod003:42c770 mod003:42d6d0 mod028:4ae310
 pointer 35dea8 objectPool ObjectPool
@@ -4608,8 +4619,6 @@ type BuiltBattleModel
   996 shapeKinds[]
 method 497e20 BuiltBattleModel::step
 given BuiltBattleModel a0 mod028:497ce0 4a9fa0 4ac460
-method 47ab50 BuiltBattleModel::stepMark
-method 47c310 BuiltBattleModel::buildMark
 method 47db90 BuiltBattleModel::stepZones
 method 482640 BuiltBattleModel::buildZones
 method 4a8ca0 BuiltBattleModel::stepOnUnit
@@ -6094,12 +6103,27 @@ type BattleManagerAt168
   15b reading
   15d memoryInUse
 
+# The heights of a piece of a battle's ground, in rows and columns
+type GroundHeights
+  250 heightGrid
+  260 cellWidth
+  264 cellDepth
+  268 columns
+  270 leastX
+  274 leastZ
+  278 mostX
+  27c mostZ
+  280 baseHeight
+  288 columnsPerUnit
+  28c rowsPerUnit
+type GroundPiecePlace size 4
+  0 pieceThere *GroundHeights
 # The ground of a battle as its file gives it (its pack aligned to 128 bytes), and how many of its groups are at each step:
 # running with nothing linked to them, running with something, staying, and coming back
 type GroupedScenery
   40 packPart0
   44 packPart11
-  d8 groundPieces[2]
+  d8 groundPieces[2] GroundPiecePlace
   ec file
   f0 pack
   118 groundPieceCount
@@ -6475,7 +6499,7 @@ type ModelPack
 type EffectRecord
   230 lifeSpread
 # ... and what it makes for each (the table at 356630, the numbers its method 264e40 is asked for)
-makes ModelPack 1c 0=RenderNode 2=Model 4=SceneLight 7=MeshElementSkeleton 8=ModelWithDetailLevels 9=MeshElementMorph 10=MeshElementEnvironmentMap 12=MeshElementUVScroll 13=MeshElementVertexColourScale 14=Model 15=WallCollider 16=SphereCollider 18=ParticleEmitter 24=ProceduralMeshScreenCopy 25=ProceduralMeshScreenCopy 26=ProceduralMesh 30=LensFlare 40=FanForce 41=PointForce 42=WindForce 44=Model
+makes ModelPack 1c 0=RenderNode 2=Model 4=SceneLight 7=MeshElementSkeleton 8=FlatShadow 9=MeshElementMorph 10=MeshElementEnvironmentMap 12=MeshElementUVScroll 13=MeshElementVertexColourScale 14=Model 15=WallCollider 16=SphereCollider 18=ParticleEmitter 24=ProceduralMeshScreenCopy 25=ProceduralMeshScreenCopy 26=ProceduralMesh 30=LensFlare 40=FanForce 41=PointForce 42=WindForce 44=ShadowComposite 28=PictureProjector 29=ProjectorBox 32=FlareDisc 33=FlareRings 34=FlareRing 35=FlareRays 36=NodeChain 19=PlaceByChance
 
 # The camera is a real one: what it shows gets brighter with the square of its aperture against the one asked for, with a
 # shorter shutter time (a 30th at first) and by two to the power of its exposure (20a1fc)
@@ -6900,10 +6924,12 @@ shape BattleShownAttackSkill BattleSkill 196a80 197480 197fc0 198b00
   74 attackMade BattleAttackRef
   84 companionGone
   85 fireStep
+type ShotTargetPlace size 4
+  0 targetOfShot *BattleUnitBase
 shape BattleThirteenShotSkill BattleSkill 196e60 1979a0 1984e0 199020
   38 shots[13] BattleAttackRef
   108 shotCount
-  10c shotsWanted[12]
+  10c shotTargets[12] ShotTargetPlace
   13c companionGone
   154 finishTime
   158 fireStep
@@ -7007,8 +7033,6 @@ type BattleSoundOwner on BattleSceneObject
   20 playing
   24 playingCount
 as BattleSoundOwner 170a10
-given FileGroup a0 mod003:3f2380
-method 3f2380 FileGroup::addFile
 given ShopScreen a0 mod003:47cef0
 given FieldMapView a0 mod003:441c90
 given ReducedScreenCopy a0 mod001:1ea280
@@ -8245,7 +8269,7 @@ type BattleUnitBase
 # The scene draws one list of objects while the other one is filled
 type Scene
   78 drawnList
-  7c objectsOfScene
+  7c objectsOfScene[] *SceneObjectPlace
   4080 view *SceneView
   4094 drawnCount
   4098 countOfList[2]
@@ -8803,7 +8827,8 @@ type FieldMapPanel
   b0 panelMove
   b4 panelFade
 type CameraRig
-  4 rigCamera *RenderCamera
+  4 rigSteps *StepsOfARig
+  8 rigPath *RigAlongAPath
   81 rigFlags
 type GroupedScenery
   e8 collisionShape
@@ -9142,7 +9167,6 @@ returns 2cb640 SceneObject
 returns 2b5dd0 Scissor
 returns 2a1d60 MeshElementVertexColourScale
 returns 2a0920 MeshElementEnvironmentMap
-returns 29ffe0 RenderNode
 returns 29d620 MeshElementUVScroll
 returns 29c840 RecordRing
 returns 25c860 SceneObject
@@ -9729,7 +9753,7 @@ given TextRun a1 mod001:2e8770 mod001:2e8910
 type OwnedItemRow
   28 usableNow
 type BattleVolleySkill
-  10c shotTargets[12] *BattleUnitBase
+  10c shotTargets[12] ShotTargetPlace
 type DialogueWindow
   b8 leftNow
   bc topNow
@@ -10004,3 +10028,513 @@ type FieldCamera
   37f cameraModeNext
 type CampMenu
   90 menuPictures
+# The lights that reach a model, and the shadows it casts for them
+type ModelLights size 38
+  0 lightCount
+  4 castsShadows[]
+  8 lightsOfModel[4] *SceneLight
+  18 brightnesses[4]
+  28 shadowStrengths[4]
+type SceneLight
+  284 shadowStrength
+  298 castsShadows
+  29f listedWhenOff
+type DrawnShape
+  590 lightGroups
+type Model
+  820 modelLights ModelLights
+  7c0 shadowUsers
+given ModelLights t0 mod001:20e510
+# Shadows laid flat on the ground: one for each light, black, over what the model stands on
+type FlatShadow
+  863 shadowNumber
+  865 mostShadows
+  868 shadowDarkness
+  874 strengthLeft
+  878 shadowOf *Model
+  87c shadowsOfLights[3] *Model
+type FlatShadowOfLight
+  8b0 lightNumber
+  8b4 framesToKeep
+type ShadowComposite
+  870 shadowOf *Model
+  875 mostShadows
+  880 strengthLeft
+  888 shadowDarkness
+  8c0 shadowsOfLights[3] *Model
+type ShadowModel
+  950 lightNumber
+  954 framesToKeep
+method 239140 Model::copyFrom
+given Model a2 mod001:239140
+type NodeHeader
+  10 lightGroups
+  a0 shadowFlags
+  a2 mostShadows
+  a3 shadowNumber
+  a8 shadowDarkness
+type ModelPack
+  98 fogColour
+type RenderCamera
+  438 filterAmount
+  444 filterKind
+  447 pictureFiltered
+  5a4 fogSet
+type CameraBody
+  3c filterKind
+  48 filterAmount
+  4c pictureFiltered
+type ParticleEmitter
+  a40 boundsLow Vec4
+  a50 boundsHigh Vec4
+  ab0 pictureDiagonal
+  ab8 longestSide
+  aec blendMode
+  af4 ownTurn
+  af5 turnsTaken
+  b02 settingsTaken
+type EffectRecord
+  5c lightGroups
+global 35dbb0 nextTurn
+type EffectRecord
+  2f blendMode
+  7e drawnAt
+# The parts of a lens flare: each with its brightness, drawn at the light's place in the window
+type FlarePart size 14 on EngineObjectRoot
+  c partBrightness
+  10 partTurn
+as FlarePart 155ab0
+type FlareDisc size 30 on FlarePart
+  14 centreColour
+  18 rimColour
+  1c ringColour
+  20 outerColour
+  24 discRadius
+  28 ringWidth
+  2c outerWidth
+as FlareDisc 155b30
+type FlareRings size 3c on FlarePart
+  14 ringColours[5]
+  28 firstRadius
+  2c ringWidths[4]
+as FlareRings 155b10
+type FlareRing size 24 on FlarePart
+  14 innerColour
+  18 innerRadius
+  1c bandWidth
+  20 outerColour
+as FlareRing 155af0
+type FlareRay size 44
+  0 rayAngle
+  4 tipLengths[8]
+  24 edgeLengths[8]
+type FlareRays size 48 on FlarePart
+  14 tipColour
+  18 middleColour
+  1c rayCount
+  20 raySegments
+  24 firstTipLength
+  28 lastTipLength
+  2c firstEdgeLength
+  30 lastEdgeLength
+  34 tipLengthSpread
+  38 edgeLengthSpread
+  3c segmentAngle
+  40 longestTip
+  44 flareRays[] *FlareRay
+as FlareRays 155ad0
+returns 254210 FlareRays
+given FlareRays a0 mod001:253eb0
+type LensFlare
+  230 flareColour
+  23d ownsLight
+  23e flashes
+  244 lightOfFlare *RenderNode
+# A picture thrown onto what lies in its box, straight or widening, and the box
+type ProjectorBox size 220 on RenderNode
+  210 halfWidth
+  214 halfHeight
+  218 halfDepth
+as ProjectorBox 156060
+type PictureProjector size 2d0 on RenderNode
+  218 projectorScale
+  220 centreAcross
+  224 centreDown
+  22c projectorGroups
+  230 projectorBox *ProjectorBox
+  260 projectedPicture
+  270 projection Vec4
+  280 projectionRow1 Vec4
+  290 projectionRow2 Vec4
+  2a0 projectionRow3 Vec4
+  2b4 firstNode *RenderNode
+  2b8 secondNode *RenderNode
+  2bc turnsToView
+  2c0 pictureReady
+  2c2 surfaceShown
+  2c3 usesFirstNode
+  2c4 usesSecondNode
+  2c5 projectsStraight
+as PictureProjector 159290
+given PictureProjector a0 mod001:29f5c0 mod001:29f5d0 mod001:29fc00 mod001:29fdf0 mod001:29fa70 mod001:29f3b0
+given PictureProjector a1 mod001:29f3b0
+returns 29ffe0 PictureProjector
+# ... what it has for a projector and its box, in a file of models
+type ProjectorBody
+  10 boxNumber
+  14 firstNodeNumber
+  18 secondNodeNumber
+  20 projectorScale
+  28 centreAcross
+  2c centreDown
+  30 projectorGroups
+  38 turnsToView
+  39 projectsStraight
+  3b usesFirstNode
+  3c usesSecondNode
+type FlareBody
+  14 flareColour
+loads PictureProjector 8 in 29f5e0 29f760
+type SceneObjectPlace size 4
+  0 objectThere *SceneObject
+type NodeHeader
+  88 pictureBits
+type SceneObject
+  88 otherSharedPictures
+type Scene
+  4370 drawLists[10]
+loads Scene bc in 21e9e0
+type BattleMotion
+  18 marksPassed
+  29 secondMarkCount
+  2a thirdMarkCount
+type GroupedFile
+  1c fileFlags3
+# Files read one after the other into memory of their own
+type SequencedFile size 1c
+  0 sizeOnDisc
+  4 roomForFile
+  8 sequenceFlags
+  c fileOnDisc
+  10 requestOfFile
+  14 numberOfFile
+  15 kindOfFile
+  16 sequenceFlags2
+type FileSequence on FileGroup
+  1c sequence *SequencedFile
+as FileSequence 165310
+method 3f2380 FileSequence::addFile
+given FileSequence a0 mod003:43f0e0 mod003:43f240 mod021:49fd70 mod021:49fed0 mod021:4a0640 mod021:4a0100 mod021:49df80 mod021:4a0b00 mod003:43f9b0
+type CopiedModel size 10
+  0 modelCopied *SceneObject
+  c copyFlags
+type GeneralRecord
+  e8 settingsD
+  e9 settingsE
+class ElementPage_16c5a0
+  7c8 sequenceOfPage *FileSequence
+  7e0 rowLoaded
+# How far a unit's action reaches, as the mark on the ground draws it (the unit keeps these from a40 on)
+type ActionReach size 60
+  0 markScale
+  4 markShape
+  8 farthest
+  c angle
+  10 nearest
+  14 fromUnit
+  20 place
+  30 direction Vec4
+  40 height
+  4c markColour
+  50 markColourB
+type PointStrip
+  8 nextStrip *PointStrip
+  c stripPoints
+  10 stripPointCount
+# The mark on the ground that shows it
+type ReachMark on BuiltBattleModel
+  9dc reach *ActionReach
+  9e0 strips *PointStrip
+  9ec markStep
+  9f0 markTime
+  9f8 ofLeader
+table 171f50 b0 ReachMark
+method 47ab50 ReachMark::stepMark
+method 47c310 ReachMark::buildMark
+given ReachMark a0 mod028:47cc40 mod028:47b250 mod028:47bdd0 mod028:47ae40
+type BattleUnitBase
+  a40 reachScale
+  a44 reachShape
+  a70 reachDirection Vec4
+  a80 reachHeight
+  a8c reachColour
+  a90 reachColourB
+  63 effectBits
+  64 effectBitsB
+  65 emitterBits
+  66 emitterBitsB
+  ba stateBefore
+  cd attackOptionA
+  ce attackOptionB
+  cf attackOptionC
+  338 attackPicked
+  384 recordAngle
+  388 recordAngleB
+  38c recordAngleC
+  3a8 recordMotionSpeed
+  430 turnBaseLength
+  aa8 allPartMarks
+type BattleCamera
+  76 pathFollowsUnit
+  7a stepsNow
+  7b focusFollows
+  7e pathSpeedsUp
+  7f nudges
+  81 mode4Farther
+  83 circlesLower
+  a4 distancePerSize
+  f4 easeAmount
+  11c pathStartSpeedX
+  120 pathStartSpeedY
+  13c headingOfAll
+  140 pitchOfAll
+  144 distanceOfAll
+  148 distanceOfAllAdded
+  14c distanceGoalAdded
+  164 circleTime
+  17c riseDistance
+  180 pathTime
+  1c4 closeTime
+  23c shakePlaceW
+type BattleManagerAt150
+  128 menu *BattleMenu
+  330 askedUnit *BattleUnitBase
+type BattleMenu
+  1bc memberShown
+# A file of pictures a unit made its own copy of
+type PicturePackCopy size 20
+  0 packCopied
+  4 packCopiedEnd
+  8 copyMemory
+  c copy
+  10 copyEnd
+  14 copyListA
+  18 copyListB
+  1c copyListC
+type BattleUnitBase
+  1060 packCopies[10] PicturePackCopy
+# Twelve letters or signs that hop up, fall and turn, one after the other
+type HoppingSign size 5c
+  4 hopStep
+  8 hopFades
+  c hopCount
+  10 hopHeight
+  14 hopSpeed
+  18 hopTime
+  1c hopAngle
+  20 hopTurnShare
+  24 hopTurn
+  2c hopScale
+  30 hopOpacity
+  34 hopShare
+shape HoppingSigns BattleScreenEffect 171b80
+type HoppingSigns
+  d4 signs[12] HoppingSign
+  524 signsOpacity
+  528 signsStep
+given HoppingSigns a0 mod028:467240 mod028:4676e0
+# A strip that slides in and out over the second stage's picture
+type SlidingStrip size 50
+  0 stripX
+  4 stripY
+  8 stripZ
+  10 stripGoalX
+  14 stripGoalY
+  18 stripWay
+  20 stripOutX
+  24 stripOutY
+  28 stripWayOut
+  30 stripOpacity
+  34 cornerShades[]
+  44 cornerStep
+  48 stripTime
+  4c stripStep
+type SecondStagedDisplay
+  310 strips[2] SlidingStrip
+type EventInterpreter
+  608 otherMessages
+  620 captionPage
+type BattleControl
+  51 gaugeKey
+type FieldCamera
+  328 cameraNode *RenderNode
+type EyeRig
+  b0 scale
+  b4 scaleAlso
+  b8 scaleKept
+  bc scaleTimeLeft
+  c0 scaleStep
+  c4 scaleGoal
+  d8 fieldOfViewTimeLeft
+  dc fieldOfViewStep
+  e0 fieldOfViewGoal
+  ec exposureFrom
+  f0 exposureTimeLeft
+  f4 exposureStep
+  f8 exposureGoal
+  110 usualOffsetX
+  120 offsetKept
+  150 usualTurn
+given EyeRig a0 mod003:378500 mod003:378100
+given TargetRig a0 mod003:3c57a0 mod003:3c5c50 mod003:3c5330 mod003:3c52c0 mod003:3c5590 mod003:3c5750
+type SoundPlayer
+  4 discFiles *DiscFiles
+  8 discReader *DiscReader
+type MeshElementSkeleton
+  40 boneMatrices
+given GameObject a0 mod005:48f410 mod009:48ef90 mod010:48f180 mod011:48f130 mod012:48f030 mod021:49e1d0
+type EventMessagePage
+  76a messageFlags2
+  773 messageFlags3
+type MenuCursor
+  e0 cursorWidth
+given BattleModelObject a0 mod028:43f140
+given GraphicsContext a0 114240
+given MovingPicture a0 mod001:2ec320
+# Steps done one after the other, each when the one before it says that it is done; first a wait
+type StepsInTurn
+  78 waitLeft
+type StepsOfARig
+  7c rigMoved *CameraRig
+# A camera's rig that goes along a path, its pace after a curve of points
+type RigAlongAPath
+  8c pace *Curve
+  90 paceTime
+  a0 pacePoints
+  a4 pacePointCount
+  a8 blendTimeLeft
+  ac blendRate
+given AlongAPath a0 mod003:42d7f0 mod003:42d9c0 mod003:42da80 mod003:42dc80 mod003:42dcd0
+given RigAlongAPath a0 mod003:42c350 mod003:42beb0 mod003:42be40 mod003:42c5a0 mod003:37a350 mod003:37a510
+given StepsInTurn a0 mod003:43a800 mod003:43a8d0 mod003:43a900
+given StepsOfARig a0 mod003:37a4b0
+given Curve a0 mod003:3c4df0 mod003:3c4f20
+given CurvedValue a0 mod003:37ddb0
+given EyeRig a0 mod003:377a40
+type EyeRig
+  90 scaleValue *CurvedValue
+# What a class makes itself: its own object, as it is given back
+given BattleCamera a0 mod027:35f8e0
+given BattleEntryCapture a0 mod001:30a6a0
+given BattleGroundChange a0 mod028:4e9230
+given BattleHairClothChain a0 mod028:3d5d10
+given BattleManagerAt168 a0 mod028:4ec360
+given BattleManagerAt16c a0 mod028:4f5f10
+given BattlePictureEffect a0 mod028:4549f0
+given BattlePictureEffect a0 mod028:4d6ee0
+given BattlePictureEffect a0 mod028:4dbb80
+given BattleResults a0 mod028:4cb5a0
+given BattleScript a0 mod030:518e70
+given BattleSystemAtA4 a0 mod028:4b6920
+given BattleSystemAtF0 a0 mod028:378950
+given BootScreenRectangle a0 mod002:373030
+given DepthOfField a0 mod001:2dab60
+given DepthOfFieldColourCopy a0 mod001:2dc850
+given DisplayRecord a0 mod001:2ec390
+given FieldMapPanel a0 mod003:454860
+given FileGroup a0 mod003:47c730
+given FlareRays a0 mod001:254210
+given ForestHaze a0 mod001:2e36f0
+given FrameReadback a0 mod001:29a720
+given GlowFilter a0 mod001:25bf30
+given HairClothChain a0 mod003:3f30c0
+given ItemEffect a0 mod028:509140
+given KeyTrack10 a0 mod001:2111a0
+given LensFlare a0 mod001:256a80
+given MapScene a0 mod003:3e8990
+given MeshElementEnvironmentMap a0 mod001:2a0920
+given MeshElementMorph a0 mod001:21b660
+given MeshElementSkeleton a0 mod001:237930
+given MeshElementUVScroll a0 mod001:29d620
+given MeshElementVertexColourScale a0 mod001:2a1d60
+given Model a0 mod001:23f120
+given Model a0 mod028:47cc40
+given NodeOnAJoint a0 mod003:39f3b0
+given PictureProjector a0 mod001:29ffe0
+given ProceduralMesh a0 mod001:202af0
+given ProceduralMeshScreenCopy a0 mod001:203c30
+given ProceduralMeshScreenCopy152d50 a0 mod001:2056a0
+given Scene a0 mod001:221f20
+given Scissor a0 mod001:2b5dd0
+given ScreenFeedbackPicture a0 mod001:206960
+given ShadowComposite a0 mod001:2b8e80
+given SoundPlayer a0 1010f0
+given SpellCastAfterimage a0 mod001:2369d0
+type SceneLight
+  288 shadowReach
+  290 shadowFadeShare
+# What a file of models has for each kind of node, 16 bytes behind the head that is alike
+type LightBody
+  10 aimedAt
+  11 fromDirection
+  12 brightnessUnfaded
+  13 litBits
+  14 targetNumber
+  18 red
+  1c green
+  20 blue
+  30 reach
+  34 coneEdge
+  38 coneSlope
+  3c leastBrightness
+  40 fullReach
+  44 shadowReach
+  4c shadowFadeShare
+  50 noiseLayers
+  54 noiseFalloff
+  58 noiseStrength
+  5c noiseSpeed
+  60 groups
+  64 fading
+  66 cutOff
+  74 flickers
+type CameraBody
+  10 fieldOfView
+  14 targetNumber
+  18 nearest
+  1c farthest
+  20 marksDepthAt
+  28 apertureAsked
+  2c shutterTime
+  30 exposure
+  40 blurLayers
+  44 focusDistance
+  4d blurBits
+  4e blursBothSides
+  4f blurKinds
+type WindBody
+  10 strength
+  14 strengthSpread
+type PointForceBody
+  10 strength
+  14 strengthSpread
+  18 reach
+type FanForceBody
+  10 strength
+  14 strengthSpread
+  18 radius
+  1c reach
+type WallBody
+  10 extentX
+  14 extentZ
+  18 friction
+  1c bounce
+type SphereBody
+  10 radius
+  14 friction
+  18 bounce
+type ColliderBody
+  10 bounce
+  14 friction
+bodies NodeHeader 8 ModelPack 1c 28=ProjectorBody 30=FlareBody 4=LightBody 42=WindBody 41=PointForceBody 40=FanForceBody 15=WallBody 16=SphereBody 45=ColliderBody
+bodies NodeHeader 8 ModelPack 20 *=CameraBody

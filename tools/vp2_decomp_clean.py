@@ -2244,6 +2244,25 @@ class Writer:
         x = self.root(x) if self.handed else ('k', 0)
         return (self.handed[x[1]], 0) if x[0] == 'v' and x[1] in self.handed else None
 
+    def body_of(self, n, deep):
+        """The type of a part of a file that an object is made from: by the kind of the next object made."""
+        x = self.v.low(self.v.defs[n])
+        for one in x[1:3] if x[0] == 'add' else ():
+            one = self.v.low(one)
+            while one[0] == 'v' and one[1] in self.v.defs:
+                one = self.v.low(self.v.defs[one[1]])
+            at = one[0] == 'load' and one[1] in ('i32', 'u32') and self.object_at(one[2], deep + 1)
+            if not at or at not in self.known.bodies:
+                continue
+            for m in sorted((m for m in self.v.slot_got if int(m[1:]) > int(n[1:])), key=lambda m: int(m[1:])):
+                slot, table, second = self.v.slot_got[m]
+                of = self.table_of(table)
+                kinds = of and next((k for t in self.known.above(of) if (k := self.known.bodies[at].get((t, slot)))), None)
+                if kinds:
+                    second = self.v.low(second) if second else ('?',)
+                    return kinds.get('*') or second[0] == 'k' and kinds.get(second[1]) or None
+        return None
+
     def object_of(self, x, deep):
         """object_at by where the value comes from: the routine's own object, one a global or a field points to, an element
         of an array of them."""
@@ -2266,6 +2285,8 @@ class Writer:
                 return (there[0].gives[slot], 0) if there and there[0].gives[slot] else None
             if x[1] in self.v.joins:
                 return self.one_of(x)
+            if x[1] in self.v.defs and self.known.bodies and deep < 20 and (t := self.body_of(x[1], deep)):
+                return t, 0
             return self.object_at(self.v.defs[x[1]], deep + 1) if x[1] in self.v.defs and deep < 40 else None
         if x[0] == 'load' and x[1] in ('i32', 'u32'):
             a = self.v.low(x[2])
@@ -2346,7 +2367,7 @@ class Writer:
                 y = self.v.low(self.v.defs[y[1]])
             at = y[0] == 'load' and self.object_at(y, deep + 1)
             size = at and at[1] == 0 and self.known.types[at[0]].size
-            if size and size > 8 and self.whole(far, size, set()):
+            if size and size >= 4 and self.whole(far, size, set()):
                 return at
         return None
 

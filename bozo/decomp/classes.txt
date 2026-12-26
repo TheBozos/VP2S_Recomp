@@ -62,8 +62,8 @@
 
 # Models
 1546d0 view model
-154dc0 view model with detail levels
-154ca0 view model detail level
+154dc0 view flat shadow
+154ca0 view flat shadow of light
 159880 view shadow model
 1599a0 view shadow composite
 15f5d0 view node on a joint
@@ -332,3 +332,7 @@
 1688e0 ui detail rule
 16acd0 ui formation text
 167df0 ui menu choice box
+164dd0 state along a path
+164d10 state rig along a path
+1650c0 state steps in turn
+15d680 state steps of a rig

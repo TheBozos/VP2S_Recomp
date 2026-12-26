@@ -424,6 +424,7 @@
 20a820 a1 ForestHaze itself
 20bf30 a0 SceneLights
 20bf30 a1 LightTerms
+20bf30 a3 Vec4
 20d620 a0 SceneLights
 20d6d0 a0 SceneLights
 20d760 a0 SceneLights
@@ -823,9 +824,9 @@
 25be00 v0 GlowFilter
 25bf30 a0 GlowFilter
 25bf30 v0 GlowFilter
-25c730 v0 SceneObject
+25c730 v0 ScreenClear
 25c860 a0 SceneObject
-25c860 v0 SceneObject
+25c860 v0 ScreenClear
 25cd00 a0 MeshFile
 25d320 a0 RenderNode
 25d340 a0 Model
@@ -1387,7 +1388,6 @@
 2f1980 a0 DisplayRecord
 2f1ab0 a1 PageScene
 2f1b30 a0 DisplayRecord
-2f1b30 a1 PageScene
 2f1dc0 a0 DisplayRecord
 2f2010 v0 DialoguePage
 2f2500 a0 ElementPage itself
@@ -1989,7 +1989,7 @@
 381eb0 a0 FootOnGround
 381eb0 a1 FieldCharacter
 381eb0 v0 FootOnGround
-382160 v0 GameObject
+382160 v0 KeptFile
 3822a0 a0 BattleCamera
 382310 a0 FieldFiles
 3823d0 a0 FieldFiles
@@ -2225,7 +2225,6 @@
 393ba0 a0 FieldCharacterBase
 393f80 a0 FieldCharacterBase
 393fa0 a0 FieldCharacterBase
-393fa0 a2 RenderNode
 3940e0 a0 FieldCharacterBase
 394190 a0 BattleManagerAt150
 394550 a0 BattleManagerAt150
@@ -2267,6 +2266,7 @@
 399560 a0 FieldCharacterBase
 399560 v0 FieldCharacterBase
 399730 v0 FieldObjectWithABody
+3997d0 a0 FieldKeptForBattle
 39a5e0 v0 GameObject
 39a6d0 v0 FileGroup
 39ad00 a0 BattleManagerAt150
@@ -3439,7 +3439,6 @@
 42bcd0 v0 PieceOfTheMap
 42bd30 a0 FieldCharacterBase
 42bd30 v0 PieceOfTheMap
-42be10 a2 RenderNode
 42be40 a0 SceneList
 42c040 a1 SceneList
 42c770 a0 ObjectPool
@@ -3577,7 +3576,7 @@
 43b1d0 v0 EmitterAction
 43b270 a0 EmitterAction
 43b270 v0 EmitterAction
-43b370 v0 GameObject
+43b370 v0 NodeKeptInPlace
 43b9d0 a0 FieldLeader
 43bc40 a0 FieldCharacterBase_160ef0
 43bcb0 a0 GroupedScenery
@@ -3943,7 +3942,6 @@
 45e470 a0 BattleNotePage itself
 45e4d0 v0 PageScene
 45e6c0 a0 BattleNotePage_171478
-45e740 a0 PageScene
 45e740 a1 CampMenu
 45e770 a0 BattleNotePage
 45e770 a3 BattleManager
@@ -4410,12 +4408,12 @@
 48f770 v0 StoryBlock
 48f7a0 a0 List
 48f7a0 v0 List
-48f810 v0 Text15a450_168b30
+48f810 v0 StaffRollLine_168b30
 48f820 a0 ModelPack
 48f820 v0 RenderNode
 48f840 v0 PieceOfTheMap_168cd0
-48f870 a0 Text15a450_168b30
-48f870 v0 Text15a450_168b30
+48f870 a0 StaffRollLine_168b30
+48f870 v0 StaffRollLine_168b30
 48fc70 a0 ElementPage itself
 48fd10 v0 PlayingSound
 48fdc0 a0 Element
@@ -5291,8 +5289,11 @@
 4b5be0 a0 BattleSystemAtA4
 4b5be0 a1 BattleUnitBase
 4b5ef0 a0 BattleSystemAtA4
+4b5ef0 a1 ShownUse
 4b5fe0 a0 BattleSystemAtA4
+4b5fe0 a2 ShownUse
 4b6220 a0 BattleSystemAtA4
+4b6220 a2 ShownUse
 4b6500 a0 BattleSystemAtA4
 4b6810 a0 BattleSystemAtA4
 4b6890 v0 BattleSystemAtA4
@@ -5387,14 +5388,19 @@
 4cb480 v0 BattleResults
 4cb5a0 a0 BattleResults
 4cb5a0 v0 BattleResults
+4cc4b0 a0 FadingScreenPicture
 4cc5a0 v0 FadingScreenPicture
 4cc630 a0 BattleScreenEffect
 4cc630 v0 FadingScreenPicture
+4ccb10 a0 TurningScreenPicture
+4ccb20 a0 TurningScreenPicture
+4cccf0 a0 TurningScreenPicture
 4cd000 v0 TurningScreenPicture
 4cd090 a0 BattleScreenEffect
 4cd090 v0 TurningScreenPicture
 4cd1d0 a0 BattlePictureEffect itself
 4cd1d0 a1 DrawListWriter itself
+4cd410 a0 ScreenPicture
 4cd4b0 a0 BattlePictureEffect itself
 4cd5c0 v0 ScreenPicture
 4cd630 a0 BattleScreenEffect
@@ -5416,11 +5422,9 @@
 4d1c50 a0 BattleAttack
 4d1e00 a0 BattleAttack
 4d2ec0 a0 BattleAttack
-4d2ff0 v0 BattleAttack
+4d2ff0 v0 BattleAttackPart
 4d3060 a0 BattleAttack
-4d3060 v0 BattleAttack
-4d3170 v0 BattleAttack
-4d3350 v0 BattleAttack
+4d3060 v0 BattleAttackPart
 4d3510 a0 BattleSystemAtFc
 4d3cc0 a0 BattleSystemAtFc
 4d3ff0 a0 BattleSystemAtFc
@@ -7541,7 +7545,7 @@ mod146 5323e0 a0 EnemyWithAMovingPicture
 mod146 5326a0 a0 EnemyWithAMovingPicture itself
 mod146 5335c0 a0 EnemyWithAMovingPicture itself
 mod146 5335c0 v0 EnemyWithAMovingPicture
-mod146 533620 v0 BattleAttack
+mod146 533620 v0 BattleAttackPart
 mod146 533690 v0 EnemyWithAMovingPicture
 mod147 532280 v0 BattleAttack
 mod147 533b70 a0 EnemyThatHealsByHits itself
@@ -7568,7 +7572,7 @@ mod150 532280 v0 BattleAttack
 mod150 5323b0 a0 EnemyWithAMovingPictureToo itself
 mod150 533760 a0 EnemyWithAMovingPictureToo itself
 mod150 533760 v0 EnemyWithAMovingPictureToo
-mod150 5337b0 v0 BattleAttack
+mod150 5337b0 v0 BattleAttackPart
 mod150 533820 v0 EnemyWithAMovingPictureToo
 mod151 532280 v0 BattleUnitEnemyBase
 mod151 532950 a0 BattleUnitEnemyBase itself
@@ -7644,7 +7648,7 @@ mod164 5328a0 v0 ParticleEmitter
 mod164 5329f0 v0 ParticleEmitter
 mod164 533090 v0 BitSet
 mod165 532280 v0 BattleUnitEnemyBase
-mod166 532280 v0 BattleAttack
+mod166 532280 v0 BattleAttackPart
 mod166 5338f0 a0 BattleUnitEnemyBase itself
 mod166 5338f0 v0 BattleUnitEnemyBase
 mod166 533930 v0 BattleUnitEnemyBase
@@ -7820,7 +7824,7 @@ mod209 53a400 a0 BattleUnitEnemyBase itself
 mod209 53a400 v0 BattleUnitEnemyBase
 mod209 53a440 v0 BattleUnitEnemyBase
 mod210 53a400 v0 BattleUnitEnemyBase
-mod211 53a400 v0 BattleAttack
+mod211 53a400 v0 BattleAttackPart
 mod211 53bab0 v0 BattleUnitEnemyBase
 mod213 53d880 v0 EnemyThatMends
 mod213 53da40 a0 EnemyThatMends itself
@@ -7994,7 +7998,7 @@ mod254 53d880 a0 BattleUnitEnemyBase itself
 mod254 53d880 v0 BattleUnitEnemyBase
 mod254 53d8c0 v0 BattleUnitEnemyBase
 mod255 53d880 v0 BattleUnitEnemyBase
-mod256 53d880 v0 BattleAttack
+mod256 53d880 v0 BattleAttackPart
 mod256 53ef30 v0 BattleUnitEnemyBase
 mod258 540d00 v0 BattleAttack
 mod258 540e00 v0 MotionMark
@@ -8294,13 +8298,11 @@ BattleAttack+8b0 *BattleModelObject
 BattleCamera+44 *SpellCastAfterimage
 BattleControl+64 *BattleUnitBase
 BattleDialoguePage+658 *BattleDialoguePage
-BattleEntry+20 *BattleEntryCapture
+BattleHandover+190 *BattleEntryCapture
 BattleManagerAt150+e0 *BattleScreenEffect
 BattleManagerAt150+10c *ElementPage
 BattleManagerAt150+12c *BattlePackLoader
 BattleManagerAt150+330 *BattleUnitBase
-BattleManagerAt168+78 *SceneLight
-BattleManagerAt168+7c *SceneLight
 BattleManagerAtE4+88 *DeletionQueue
 BattleManagerAtF0+d0 *BattleMotion
 BattleMenu+110 *BattleMenuPage
@@ -8309,9 +8311,6 @@ BattleMenu+118 *BattleMenuPage
 BattleMenuLists+310 *Text15a450
 BattleMenuLists+364 *Text15a450
 BattleModelObject+8c *BattleModelObject
-BattleNotice+114 *Text15a450
-BattleNotice+118 *Text15a450
-BattleNotice+11c *Text
 BattleObjectRoot+38 *BattleUnitBase
 BattleObjectRoot_1724b0+1c *BitSet64
 BattleRadar+880 *BattleUnitBase
@@ -8333,7 +8332,6 @@ CameraRig+4 *SceneList
 CameraRig+8 *SceneList
 CameraRig+b0 *FieldObject
 CampMenu+48 *GameObject
-CampMenu+50 *PageScene
 CampPage_16a5b8+104 *CampPage_16a6a8
 CaptureFade+c4 *DrawListWriter
 CharacterPanel_167418+130 *PartyRecord
@@ -8341,10 +8339,6 @@ DialoguePage+658 *DialoguePage
 DialoguePage_168200+690 *CampMenu
 DiscDrive+bc *DiscDrive
 DiscDrive+11c *DiscDrive
-DisplayRecord+828 *PageScene
-DisplayRecord+82c *PageScene
-DisplayRecord+85c *PageScene
-DisplayRecord+860 *PageScene
 Effect+3e8 *ModelPack
 ElementPage+284 *ElementPage
 ElementPage+468 *EventTextureUploader
@@ -8365,19 +8359,15 @@ EventInterpreter+678 *GameObject
 EventMessagePage+65c *EventMessagePage
 FieldCamera+330 *RenderNode
 FieldCamera+334 *RenderNode
-FieldCampMenu+28 *GlowFilter
 FieldCampMenu+2c *SceneObject
 FieldCharacter+56c *FieldCharacterBase
-FieldCharacter+764 *FieldObjectLikeAnother
 FieldCharacter+768 *RenderNode
 FieldCharacter+864 *RenderNode
-FieldCharacter+870 *EmittersOfAnObject
 FieldCharacter+880 *FieldCharacterBase
 FieldCharacter+8b0 *RenderNode
 FieldCharacter+8b4 *RenderNode
 FieldCharacter+8bc *RenderNode
 FieldCharacterBase+1d4 *FieldCharacterBase
-FieldCharacterBase+270 *WalkAlongAPath
 FieldCharacterBase+28c *RenderNode
 FieldCharacterBase+290 *RenderNode
 FieldCharacterBase+3d4 *FieldModelPack
@@ -8387,7 +8377,6 @@ FieldCharacterBase+4f0 *FieldCharacter
 FieldCharacterBase+510 *FieldObject
 FieldCharacterBase+514 *FieldObject
 FieldCharacterBase+960 *FieldCharacterBase_160ef0
-FieldCharacterBase_15ee80+270 *WalkAlongAPath
 FieldCharacterBase_160ef0+480 *SceneList
 FieldCharacterBase_160ef0+4c8 *RenderNode
 FieldCharacterBase_160ef0+4d4 *FieldCharacter_1608b0
@@ -8403,12 +8392,10 @@ FieldMapView+1650 *Scissor
 FieldModelPack+24 *Scene
 FieldModelPack+28 *SceneList
 FieldObject+124 *FieldCharacterBase
-FieldPause+98 *ScreenFade
 FieldSealstoneMenu+550 *ElementPage
 FileGroup+34 *GameObject
 ForestHaze+94 *GraphicsContext
 FrameObject+324 *GraphicsContext
-GameObject+30 *RenderNode
 GameObject+80 *GameObject
 GameObject+167e0 *FileGroup
 GeneralEmitter162330+110 *FieldObject
@@ -8433,24 +8420,16 @@ MotionData+58 *ModelPack
 MotionData+5c *ModelPack
 MusicJob+4 *SoundStreams
 PauseFrame+c4 *DrawListWriter
-PieceOfTheMap+270 *WalkAlongAPath
 ProceduralMesh+230 *DrawListWriter
 ProceduralMeshScreenCopy+230 *DrawListWriter
 ProceduralMeshScreenCopy152d50+230 *DrawListWriter
-RenderCamera+8e0 *CameraJob
 RenderNode+2b0 *EngineObjectRoot
 RenderNode+644 *MeshFile
 RenderNode+870 *RenderNode
 RenderNode+878 *RenderNode
 Scene+4080 *SceneView
-Scene+4428 *ScreenFeedbackPicture
 Scene+442c *SceneObject
-Scene+4430 *SceneObject
-Scene+4434 *GlowFilter
-Scene+4438 *ScaledPicture
 Scene+443c *SceneObject
-Scene+4440 *SpellCastAfterimage
-Scene+444c *DepthOfFieldColourCopy
 SceneObject+94 *GraphicsContext
 SceneObject+644 *MeshPacketWriter
 SceneView+8c *GraphicsContext
@@ -8462,7 +8441,6 @@ ShopScreen+1680c *DialoguePage
 SimpleEmitter162440+100 *FieldObject
 SoundPlayer+c *Scene
 SoundStreams+f8 *SoundLoader
-SoundStreams+100 *MusicJob
 SpellCastAfterimage+128 *GraphicsContext
 Text15a2f0+100 *EngineObjectRoot
 Text15a2f0+3b0 *ElementPage_16b6d0
@@ -8476,7 +8454,6 @@ mod015 ListPage+410 *PartyRecord
 mod023 ElementPage+144 *ElementPage
 mod134 BattleAttack+3d4 *RenderNode
 mod141 BattleAttack+3d4 *RenderNode
-mod150 BattleAttack+3ec *RenderNode
 mod161 BattleAttack+3d4 *RenderNode
 mod196 BattleAttack+3d4 *RenderNode
 mod207 BattleAttack+3d4 *RenderNode

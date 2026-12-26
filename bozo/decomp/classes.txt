@@ -35,6 +35,7 @@
 159010 view frame readback
 155b50 view lens flare
 155d50 view glow filter
+155df0 view screen clear
 152e80 view screen feedback picture
 159ee0 view depth of field: colour copy
 159db0 view depth of field

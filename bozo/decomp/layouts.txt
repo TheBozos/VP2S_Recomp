@@ -7173,7 +7173,7 @@ type InsteadOfResultsRun on BattleSceneObject
 as InsteadOfResultsRun 175270
 type FieldMapView
   1634 mapScene
-  1638 mapCamera *AimedNode
+  1638 mapCamera *RenderCamera
   163c mapCameraGoal
   1674 turnSpeed
   1678 tiltSpeed
@@ -7385,3 +7385,225 @@ type OpenMessages size 40
 type DisplayRecord
   54 openMessages[31] OpenMessages
 given TheBattle a0 mod028:3d60b0
+# Fills the screen with the clear colour before anything is drawn: its list is built again only when the colour changes
+type ScreenClear
+  94 graphics *GraphicsContext
+  98 writer *DrawListWriter
+  9c listSize
+  a0 listAddress
+  a8 colour
+# The files of each map: how much memory it needs, the first file, the first of its parts and how many there are, and
+# the area it belongs to
+type MapFilesRow size 10
+  0 memorySize
+  4 firstFile
+  6 firstPart
+  8 area
+  c partCount
+object 482820 2650 mapFiles MapFilesRow
+# The files that are read together: what kind of group, and how early the disc reader takes them
+type FileGroup
+  14 groupKind
+  28 readPriority
+given FileGroup a0 mod003:385390 mod003:39bd70 mod003:39a758 mod003:3d9e60 mod003:3d9fc0
+type FieldMap
+  58 area
+  5a mapFlags2
+  50 loadingSignTime
+# What these parts keep, from the class of what is stored there
+type BattleManagerAt168
+  78 light *SceneLight
+  7c light2 *SceneLight
+type BattleNotice
+  114 text *Text15a450
+  118 text2 *Text15a450
+  11c text3 *Text
+type FieldPause
+  98 fade *ScreenFade
+type RenderCamera
+  8e0 job *CameraJob
+type FieldCharacter
+  764 likeness *FieldObjectLikeAnother
+  870 emitters *EmittersOfAnObject
+type ShopScreen
+type DisplayRecord
+  828 image1
+  82c image2
+type CampMenu
+  50 backdrop
+type SoundStreams
+  100 musicJob
+type FieldCharacterBase
+  270 walk *WalkAlongAPath
+type FieldCampMenu
+  28 glow *GlowFilter
+type Scene
+  4428 feedback *ScreenFeedbackPicture
+  4430 screenClear *ScreenClear
+  4434 glow *GlowFilter
+  4438 scaled *ScaledPicture
+  4440 afterimage *SpellCastAfterimage
+  444c depthColourCopy *DepthOfFieldColourCopy
+type BattleScript
+  7c turningPicture *TurningScreenPicture
+  80 fadingPicture *FadingScreenPicture
+type BattleControl
+  110 swellingSign *SwellingBattleSign
+# A use that is shown in battle (an item's, or what an enemy calls or raises with): who uses what on whom, the effects made
+# for it, how long to wait for them, and how it ends (by the camera, when the player closes the status it shows, or after a time)
+type ShownUse size 188
+  0 useNumber
+  4 userId
+  8 targetIds[20]
+  58 targetCount
+  5c effectNumber
+  64 effectKinds[20]
+  b4 effectSlots[20]
+  104 effectSerials[20]
+  154 effectCount
+  158 effectPlacing
+  15c waitKind
+  160 waitTime
+  164 statusPage *UnitStatusPage
+  168 cameraMove
+  16c statusPart
+  170 endTime
+  17c endKind
+  180 useSerial
+  184 useStep
+type BattleSystemAtA4
+  14 uses[1] ShownUse
+  19c nextSerial
+given ShownUse a1 mod028:4b4f40 mod028:4b51d0 mod028:4b52b0 mod028:4b5560 mod028:4b5680 mod028:4b5ef0
+given ShownUse a2 mod028:4b5fe0 mod028:4b6220
+# A light's colour, and the way it comes from, as the light terms take them
+type FloatColour size 10
+  0 red
+  4 green
+  8 blue
+  c alpha
+given Vec4 a3 mod001:20bf30
+given FloatColour t0 mod001:20bf30
+# (two kinds of group have methods of their own for the same: these look at the files by themselves)
+method 3845a0 FileGroup::forgetFiles
+method 39b000 FileGroup::forgetAllFiles
+method 385000 FileGroup::askForNext
+method 39b0d0 FileGroup::askForNextFile
+method 3861b0 FileGroup::nextArrived
+method 39b230 FileGroup::nextFileArrived
+method 385410 FileGroup::flushBeforeUse
+method 39bdf0 FileGroup::flushFilesBeforeUse
+# (the seven terms of the third order: the same functions of the direction as the light's formula has)
+type LightTerms
+  90 alongXXYCubedR
+  94 alongXXYCubedG
+  98 alongXXYCubedB
+  a0 alongXYZR
+  a4 alongXYZG
+  a8 alongXYZB
+  b0 alongYZZR
+  b4 alongYZZG
+  b8 alongYZZB
+  c0 alongZCubedR
+  c4 alongZCubedG
+  c8 alongZCubedB
+  d0 alongXZZR
+  d4 alongXZZG
+  d8 alongXZZB
+  e0 alongZXXYYR
+  e4 alongZXXYYG
+  e8 alongZXXYYB
+  f0 alongXCubedR
+  f4 alongXCubedG
+  f8 alongXCubedB
+type UnitStatusPage
+  4688 pageState
+# A line of the staff roll: it fades in, then stays for a while or runs past with the page
+shape StaffRollLine Text15a450 168b30
+  11c timeToStay
+  120 pageScroll
+  124 placeInRoll
+  128 lineOffset
+  12c runsPast
+  12d lineFlags
+returns 4905a0 StaffRollLine
+# A part that an enemy throws off or strikes with: it can follow a node of a model, and what it passes is stirred up
+# (dust from the ground, water) at every nth point of its mesh
+shape BattleAttackPart BattleAttack 174d80
+  3d0 partFlags
+  3d1 hitKind
+  3d2 stirEvery
+  3d3 stirAt
+  3d4 stirReach
+  3d8 timeToEmitters
+  3e0 partsNotStirring
+  3e4 partsNotHitting
+  3e8 partsHitting
+  3ec follows *RenderNode
+returns 4d3350 BattleAttackPart
+returns 4d3170 BattleAttackPart
+# The game data's fourth and fifth blocks: what the field keeps while a battle runs, and what the battle hands back
+type FieldKeptForBattle
+  d98 keptAt54
+  d9c keptAtD4
+  da4 battleSetting
+  da8 keptAtD0
+  dca keptLocks
+type ObjectPlace size 10
+  0 x
+  4 y
+  8 z
+  c objectId
+type BattleHandover
+  18c setup
+  1e0 places[100] ObjectPlace
+  11e4 enemiesA[8]
+  1204 enemiesB[8]
+  1224 placeCount
+  1227 returnKind
+  1228 outcome
+returns 1012b0 4 FieldKeptForBattle
+returns 1012b0 5 BattleHandover
+type StoryBlock
+  27c0 mapLook
+  27d0 mapArea
+  27d4 mapTurn
+  27d8 mapTilt
+  27dd mapZoomStep
+  2820 musicVolume
+  2822 effectVolume
+  2824 voiceVolume
+# How large a text comes out
+type TextSize size 10
+  8 width
+  c height
+returns 2ef860 TextSize
+returns 2eebe0 TextSize
+type BattleEntry
+  18 fileRequest
+  20 capture *BattleEntryCapture
+  34 entryStep
+  38 countdown
+  44 file
+  49 entryFlags
+# A file that the field took out of a group and keeps
+shape KeptFile GameObject 15d9f0
+  14 memory
+  18 data
+  1c tag
+  20 dataSize
+  44 fileNumber
+  49 keptFlags
+type EventCommandSetBlur
+  18 blurLevel
+  20 blurFlags
+# Keeps a node of a model as far from its parent as it was, whatever moves the parent
+shape NodeKeptInPlace GameObject 1651c0
+  20 distance Vec4
+  30 node *RenderNode
+  34 parent *RenderNode
+type FieldCharacterBase
+  1e0 placeBefore Vec4
+  288 floorObject
+  7c0 action
+  7c1 nextAction

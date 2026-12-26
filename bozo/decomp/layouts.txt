@@ -646,7 +646,6 @@ pointer 35de60 graphicsContext GraphicsContext
 pointer 35de38 textureManager TextureManager
 # The item table, 0x38 bytes an item, and the inventory: one word an item, (held 1 << 24) | (count << 16) | id
 pointer 35ec08 itemTable Item
-global 35ec18 inventory
 # (31: a bit for each of the six numbers from 4 on: it is a percentage)
 type Item size 38
   0 price
@@ -2043,7 +2042,7 @@ type SlidingNoticePage on ElementPage
   367 noticeFlags
 # All about one thing: a skill, an item. What it is to do (less than nothing: not begun) and the step of that
 type DetailPage on ElementPage
-  f4 messages
+  f4 messages[12]
   154 window DialogueWindow
   2a0 texts[48] Text15a450
   677c textCount
@@ -2208,7 +2207,8 @@ table 16b488 b0 DetailPage
 table 16b5d8 b0 DetailPage
 table 16b6a8 b0 ElementPage
 table 16b768 b0 ElementPage
-table 16b828 b0 CampListPage
+type MemberListPage on CampListPage
+table 16b828 b0 MemberListPage
 table 16b948 b0 ElementPage
 table 16ba08 b0 CampListPage
 table 16bb58 b0 DetailPage
@@ -3304,7 +3304,6 @@ type CampScreen20
   70 scrollStep
 given CampScreen20 a0 mod020:496210 mod020:49dfa0 mod020:49ddd0
 type CampScreen21
-  32c page0 *16c468
   33c menu *CampMenu
   340 cursor *MenuCursor
   344 entries *CampEntriesPage
@@ -3905,7 +3904,6 @@ type FieldMapView
   4b4 highXDrawn
   4b8 highYDrawn
   4bc fileMemory
-  4c0 file
   4c8 entry *MapViewEntry
   4d4 blinkTime
   159c shownMap
@@ -4737,7 +4735,6 @@ type FieldMapView
   160c lookLowX
   1614 lookHighX
   1618 lookHighZ
-  1630 mapModel *SceneObject
   1670 openedScale
   1681 viewState
   1682 openStep
@@ -5060,7 +5057,6 @@ type DetailPage
   67b0 screen
   67b4 menu *CampMenu
   67bc menuMessages
-  f8 otherMessages[11]
   124 messageNumbers[12]
 type CampMenu
   8c menuMessages
@@ -5529,7 +5525,6 @@ global 5136a8 aimAngle
 global 5136b0 aimShare
 global 35df00 farthestDepth
 global 48eed8 objectsNumbered
-global 482800 fieldFiles
 
 # What each of the results' five bars and ten pieces does, by its step's number, when it is built and when it is shown; what a
 # unit does for the eight kinds of its command, and the battle for 57 requests (constants 16 bytes apart again)
@@ -6310,7 +6305,7 @@ class ElementPage_16ca00
 class AttacksPage_16b3a8
   104 record *PartyRecord
   1830 memberId
-class CampListPage_16b828
+type MemberListPage
   410 record *PartyRecord
 class Text15a450_16a0b0
   160 change
@@ -7136,9 +7131,7 @@ type InsteadOfResultsRun on BattleSceneObject
   36 soundStarted
 as InsteadOfResultsRun 175270
 type FieldMapView
-  1634 mapScene
   1638 mapCamera *RenderCamera
-  163c mapCameraGoal
   1674 turnSpeed
   1678 tiltSpeed
 # The shop: what is loaded for it, and what is chosen
@@ -7749,13 +7742,12 @@ given TextBase a0 mod001:2e9290
 given Text15a450 a0 mod001:2f0d60
 type Text15a450
 # Room for one display list: the memory, where the list lies in it (as the processor writes it and as the DMA reads it)
-type ListRoom size 14
+type ListRoom size 10
   0 memory
   4 listAt
   8 listForDma
   c listStart
-  10 roomFlags
-given ListRoom a0 mod001:2ef410 mod003:475280
+given ListRoom a0 mod001:2ef410
 type SlidingValue
   28 fadeNow
 given SlidingValue a0 mod001:30c130
@@ -8343,13 +8335,8 @@ type BattleSystemAt94
 # The ways between the places of the map view, drawn as bent bands
 type MapViewLink size e0
   c0 linkColour
-  c4 placeFrom
-  c8 placeTo
-  cc exitFrom
-  d0 exitTo
   de linkFlags
 type FieldMapView
-  4c4 fileOfPlaces
   15a8 moveX
   15ac moveY
   15b9 floorShown
@@ -8357,10 +8344,6 @@ type FieldMapView
   15bf drawLayer
   15c0 mapFlags
   15f9 brightFloors
-  161c nameText
-  1620 floorText
-  1624 mapFrame
-  1644 placesDrawn
   1648 places
   164c links *MapViewLink
   1658 nameMessages
@@ -8867,7 +8850,7 @@ type BitWord size 4
   0 bits
 # A key of a track of single values, 16 bytes
 type TrackKey18 size 10
-  4 time
+  4 value
 # What moved a platform of late: sixteen lengths of its steps, and eight pushes given to it
 type PlatformStep size c
   8 movedLength
@@ -9109,7 +9092,6 @@ returns 4c7570 BattleTexturePicture
 returns 4c0570 DoubleBufferedEffect
 returns 4b6920 BattleSystemAtA4
 returns 4a3100 BattleRadar
-returns 4a00e0 BattleModelObject
 returns 4772e0 BattleMenuPage
 returns 472d60 BattleMenuPage
 returns 45a990 BattleScreenEffect
@@ -9398,3 +9380,627 @@ type EventInterpreter
   614 messagePage *EventMessagePage
 type EventInterpreter
   618 dialoguePage *DialoguePage
+# What the field keeps while a battle runs, for the way back
+type FieldSnapshot
+  18 waitTimeKept
+  1c pcKept
+  20 stackCountKept
+  8a0 leaderRotationKept
+  8c0 eyeKept
+  8d0 targetKept
+  8e0 leaderPlaceKept
+  8f0 eyeScaleKept
+  900 targetScaleKept
+  d88 vibrationsKept
+  d8c motionStateKept
+  d90 rectanglesKept
+  d98 waitObjectKept
+  d9c eventBitsKept
+type CampScreen21
+  348 pictureUploader *EventTextureUploader
+# Pictures out of the sheets loaded for a menu
+type UploadedIcon
+  54 iconScale
+  58 iconSheet *BattlePictureSheet
+  5c iconUploader *EventTextureUploader
+  60 iconUploaded
+  64 iconNumber
+  68 iconDepth
+type UploadedMark
+  54 markSheet *BattlePictureSheet
+  58 markUploader *EventTextureUploader
+  5c markUploaded
+  60 markNumber
+  64 markState
+type NumberedSprite size e8
+  c8 numberedPack
+  d4 numberedScale
+  d8 numberShown
+  dc numberWanted
+# Elements that only ask the page they are on to draw them
+shape PageDrawnElement Element 16c2b0 16c2e0 167c00 167cf0 167ef0
+type PageDrawnElement
+  54 drawnBy *ElementPage
+type DetailFrame size 54
+type DetailRule size 54
+type FormationText size 130
+type MenuChoiceBox size 60
+type CampPanel size 60
+type ShopRow size dc
+type DetailPage
+  24c frame DetailFrame
+  37e0 numbers[32] Text
+  5ae0 icon TwoSpriteIcon
+  5c14 itemRow ShopRow
+  5cf0 rule DetailRule
+  5d44 skillRows[5] ShopRow
+  6190 runeRows[5] ShopRow
+  65dc arrows[2] SpriteFrame
+type ListPage
+  1ec highlight RowHighlight
+  240 clipStart Scissor
+  294 clipEnd Scissor
+type ScrollingListPage
+  1e8 clipStart Scissor
+  23c clipEnd Scissor
+  290 hand TitleImage
+  45c highlight RowHighlight
+type EquipmentPage
+  104 window DialogueWindow
+  1fc highlight RowHighlight
+  250 title Text15a450
+  36c titlePanel CampPanel
+  3cc nameTexts[9] Text15a450
+  dc8 panels[9] CampPanel
+  1128 icons[9] TwoSpriteIcon
+  1bfc slotTexts[9] Text15a450
+type FormationPage
+  2f8 highlight RowHighlight
+  34c clipStart Scissor
+  3a0 clipEnd Scissor
+  3f4 rowTexts[9] Text15a450
+  df0 memberSprites[4] NumberedSprite
+  1190 memberFrames[4] AnimatedSpriteFrame
+  14f0 hand TitleImage
+  16bc memberTexts[4] FormationText
+type AttacksPage
+  108 window DialogueWindow
+  200 highlight RowHighlight
+  254 rowTexts[8] Text15a450
+  b34 panels[6] CampPanel
+  d74 costTexts[4] Text15a450
+  11e4 costNumbers[4] Text
+  1644 hand TitleImage
+type MenuChoicePage
+  f0 boxes[4] MenuChoiceBox
+  270 answerTexts[4] Text15a450
+  6e0 hand TitleImage
+type PlainChoicePage
+  148 window DialogueWindow
+  240 hand TitleImage
+type SlidingNoticePage
+  120 noticeWords Text15a450
+  23c noticeNumber Text
+type DetailPage
+  678c itemPart
+  679a entryShown
+  67a0 statusEntry
+class ElementPage_16c3d0
+  7f0 stripFlags
+class ElementPage_16c310
+  be8 iconUploaderShown *EventTextureUploader
+  bec iconUploadedShown
+  bf4 iconSheetShown *BattlePictureSheet
+  c00 fieldFileRow
+  c04 pictureRow
+type CampScreen21
+  32c strips[4] *16c468
+  324 iconSheet
+  364 pictureFiles[8]
+  390 pictureWait
+  39c iconsUploaded
+  3a0 pictureUploaded
+  3ac stepAfter
+  3b4 topStrip
+  3b7 screenFlags
+# What pages say of what happens on them, for the pages built on them to answer
+type DialoguePage
+  slot bc whenAskedFirst
+  slot c0 whenAskedSecond
+  slot d4 whenAskedFourth
+  slot d8 whenAskedFifth
+  slot dc whenAskedSixth
+type BattleDialoguePage
+  slot c0 whenAskedFirst
+  slot c4 whenAskedSecond
+  slot c8 playVoice
+  slot cc wordsDone
+  slot d0 closed
+  slot d8 whenAskedFourth
+  slot dc whenAskedFifth
+  slot e0 whenAskedSixth
+  slot e4 goOn
+type MessageWindowPage
+  slot bc whenAskedFirst
+  slot c0 whenAskedSecond
+  slot c4 playVoice
+  slot c8 closed
+  slot cc whenAskedFourth
+  slot d0 whenAskedFifth
+  slot d4 whenAskedSixth
+type ScrollingListPage
+  slot d0 makeCell
+type ListPage
+  slot bc makeCell
+  slot cc chosen
+  slot d0 cancelled
+type ChoicePage
+type PlainChoicePage
+  slot bc chosen
+  slot c0 cancelled
+  slot c4 litChanged
+type MenuChoicePage
+type EntryRowsPage
+  slot bc chosen
+  slot c0 cancelled
+  slot c4 cursorMoved
+type SealstoneListPage
+  slot bc choose
+  slot c0 cancelled
+  slot c4 cursorMoved
+type PromptPage
+  slot bc menuTurned
+# Tracks that go through their keys in a curve: the curve itself lies in the track (its table behind its own numbers), the
+# keys carry what the curve leaves them by, and the track remembers the last value and how much it changed
+type KeyCurve10 size 14
+  10 table
+  slot c valueAt
+  slot 14 fitTo
+type KeyCurve18 size 20
+  1c table
+  slot 8 fitTo
+type KeyCurve20 size 20
+  1c table
+  slot c valueAt
+  slot 10 fitTo
+type KeyCurve40 size 50
+  4c table
+  slot 8 fitTo
+type TrackKey18
+  0 time
+  8 before
+  c after
+type KeyTrack10
+  24 curve KeyCurve10
+  slot 34 workOut
+  slot 40 wholeChange
+  slot 4c changeNow
+  slot 84 workOutCurve
+type KeyTrack18
+  8 startTime
+  c startValue
+  10 startBefore
+  14 startAfter
+  2c curve KeyCurve18
+  slot 34 workOut
+  slot 40 wholeChange
+  slot 4c changeNow
+  slot 84 workOutCurve
+  slot 88 addBentKey
+  slot 8c setBentKey
+  slot 90 insertBentKey
+  slot 94 startBentFrom
+type KeyTrack20
+  10 startX
+  1c startTime
+  40 curve KeyCurve20
+  90 valueBefore
+  94 valueBeforeY
+  98 valueBeforeZ
+  a0 changeAcross
+  slot 34 workOut
+  slot 40 wholeChange
+  slot 4c changeNow
+  slot 84 workOutCurve
+type KeyTrack30
+  10 startTime
+  20 startX
+  slot 34 workOut
+  slot 40 wholeChange
+  slot 4c changeNow
+  slot 84 workOutCurve
+type KeyTrack40
+  10 startX
+  1c startTime
+  20 startBefore
+  30 startAfter
+  60 curve KeyCurve40
+  b0 valueBefore
+  b4 valueBeforeY
+  b8 valueBeforeZ
+  c0 changeAcross
+  slot 34 workOut
+  slot 40 wholeChange
+  slot 4c changeNow
+  slot 84 workOutCurve
+  slot 88 addBentKey
+  slot 8c setBentKey
+  slot 90 insertBentKey
+  slot 94 startBentFrom
+# The room of a display list ends with its fourth place: what follows belongs to whoever has the room
+type ListRoomWithFlags size 14 on ListRoom
+  10 roomFlags
+given ListRoomWithFlags a0 mod003:475280
+type Scissor15a420
+  50 wholeScreen
+type CampPanel
+  50 cornerColours[4]
+# A picture that a scene of pages sends to the graphics memory by itself, with its colours when it has some
+type FixedImage
+  b0 room ListRoom
+  c0 imageFile
+  c4 coloursAt
+  c8 coloursBytes
+  cc coloursWidth
+  ce coloursHeight
+  d0 coloursPlace
+  d2 coloursFormat
+  d3 coloursBufferWidth
+  d4 pictureAt
+  d8 pictureBytes
+  dc pictureWidth
+  de pictureHeight
+  e0 picturePlace
+  e2 pictureFormat
+  e3 pictureBufferWidth
+  e4 hasColours
+  e5 listBuilt
+  e6 sentOnce
+given FixedImage a0 mod001:2f37b0 mod001:2f3470
+type CampMenuBackdrop
+  b0 backdropPicture
+  b4 room ListRoom
+  c4 backdropPlace
+  c8 listBuilt
+given CampMenuBackdrop a0 mod003:45e740
+# A model that is its own attack: the flight lies in it
+shape LooseAttackModel BattleModelObject 172e70
+type LooseAttackModel size 370
+  70 flight AttackFlight
+returns 4a00e0 LooseAttackModel
+given LooseAttackModel a0 mod028:4a00e0 mod028:4a4b70
+# ... and what a skill makes to hit with
+type BattleSkill
+  slot 24 makeAttack *BattleAttack
+table 15a76c 90 FixedImage
+table 16734c 90 CampMenuBackdrop
+# Methods of a scene's nodes, and what tells one that is only known as a node: these places and methods only its kind has
+type RenderNode
+  slot 14 faceCamera
+  slot 68 ownMatrix
+  slot 7c ownPlace
+type DrawnShape
+  slot 8c setBlending
+type BattleModelObject
+  38 colourTimesB
+  slot 30 modelPlace
+  slot 3c setColour
+  slot 40 setColourTimes
+type FieldMusic
+  slot 58 addSound
+type SceneList
+  slot 38 retireAll
+type BattleAttack
+  slot 90 openAttack
+type ItemEffect
+  slot a0 openEffect
+type BattleSpokenLine
+  slot 10 deleteLine
+under RenderNode DrawnShape 560 570 580 598 59c 5a1 slot 8c 94
+under RenderNode Model 644
+under RenderNode Effect 380 384 390 394 3a0 3a4 3b0 3b4 3c0 3c4 3c8 3cc 3d0 3d4 3d8 3dc 3e0 3e4 3ec 3f4 3f8 3fc 400 404 410 414 418 41c 424 428 460 464 468 46c 470 474 478 480 484 488 490 491 492 493 494 495 496 497 498 499 49a 49b 49c 49d 49e 49f 4a2 4a3 4a4 4a5 4a6 4a7 4a8 4a9 4ab 4ac 4ad
+# A piece of a text that is drawn in one go (same picture, colour and size): its corners, and where the next begins
+type TextRun size 30
+  0 runLeft
+  4 runTop
+  8 runRight
+  c runBottom
+  10 runScaleX
+  14 runScaleY
+  1c nextRun *TextRun
+  20 runColour
+  24 runEdge
+  28 runEdgeColour
+  2c runKind
+type TextBase
+  80 letterScaleX
+  84 letterScaleY
+  88 letterGap
+  8c lineGap
+  b8 runCount
+  bc run *TextRun
+  c0 runNext *TextRun
+  d0 leastLetterHeight
+  d4 mostLetterHeight
+  ec leftMost
+  f0 shiftDown
+  f4 rightMost
+given TextRun a1 mod001:2e8770 mod001:2e8910
+type OwnedItemRow
+  28 usableNow
+type BattleVolleySkill
+  10c shotTargets[12] *BattleUnitBase
+type DialogueWindow
+  b8 leftNow
+  bc topNow
+  c8 middleX
+  cc middleY
+type ShopRow
+  d0 markShown
+  d4 markWanted
+  d8 markChanged
+returns 266ae0 Effect
+# Rules that keep a list of numbers with a place each, as long as there is room
+type ParticleRulesRoot
+  f0 listedNumbers
+  f4 listedPlaces
+  100 listedMost
+  104 listedCount
+  109 wasCopied
+  slot f0 takeParticle
+type BattleUnitBase
+  slot 48 faceTowards
+  slot 50 startChoosing
+  slot 54 dropChoices
+  slot 58 chooseStep
+  slot 5c waitForNextAction
+  slot 68 takeChosenAction
+type FieldCharacterBase
+  slot 48 placeAt
+# What an item adds, column by column (3043d0 adds them up): the six numbers of a unit, how strong it is with each of the six
+# elements and against them, and against each of the twelve states. Several columns share their word with a flag or a number
+type Item
+  3 icon
+  6 order
+  7 category
+  a strengthOfElement3
+  b strengthOfElement2
+  c hit
+  e strengthOfElement4
+  f strengthOfElement1
+  10 evasion
+  12 strengthOfElement5
+  13 strengthOfElement0
+  14 reduction
+  16 againstState0
+  17 againstState1
+  18 resistance
+  1a againstState2
+  1b againstState3
+  1c mends
+  22 againstElement3
+  23 againstElement2
+  24 againstElement4
+  25 againstElement1
+  26 againstElement5
+  27 againstElement0
+  28 againstStates4To6
+  2a againstState7
+  2c againstStates8To10
+  2e againstState11
+  2f specialAttack
+type AttackFlight
+  slot 18 lookForHits
+# What the party owns: how many of each item, where each of the hundred sealstones is, and how many items a category has
+type ItemSlot size 4
+  0 item
+  2 held
+  3 seen
+type SealstonePlace size 6
+  0 place
+  2 placeKind
+  3 number
+  4 sealstoneFlags
+type Inventory size 1204
+  0 items[999] ItemSlot
+  f9c sealstones[100] SealstonePlace
+  11f4 kindsOfCategory[4]
+given Inventory a0 mod001:30d280 mod001:30d300
+pointer 35ec18 inventory Inventory
+# How the camera's picture is blurred by distance; the depth of field takes these over every frame (209db8)
+type RenderCamera
+  43c blurLayers
+  440 blurSoftness
+  441 blurKind
+  449 blursBothSides
+  44d blurCurveKind
+  44e blurHasEnd
+  44f blurFades
+  450 blurFadeFrom
+  454 blurFadeTo
+  458 blurCurve
+type DepthOfField
+  f328 layerCount
+  f32c otherLayerCount
+  f4ac blurSoftness
+  f4b4 blurKind
+  130d0 curveKind
+  130d4 fadeFrom
+  130d8 fadeTo
+  130dc curve
+# The file of a place's map: how many maps and floors, a row for each map, and behind them each map's ways out
+type MapViewExit size 14
+  0 exitX
+  4 exitY
+  c side
+  d exitFlags
+  e otherMap
+  10 otherExit
+type MapViewEntry
+  2 exitCount
+  4 sheet
+  8 exitsAt ~MapViewExit
+  c textureLeft
+  e textureTop
+  10 textureRight
+  12 textureBottom
+  24 placeX
+  28 placeY
+type MapViewFile
+  4 entryCount
+  6 floors
+  10 entries[256] MapViewEntry
+# Where the sealstones stand: the map, the stone that belongs there and the object that shows it (a list that ends with map -1)
+type SealstoneShrine size 14
+  0 shrineMap
+  2 ownStone
+  4 objectNumber
+  8 shrineX
+  c shrineY
+  10 shrineKind
+pointer 482800 sealstoneShrines SealstoneShrine
+# A map as it is drawn: which stones are there, the eight corners of its floor and its raised picture
+type StoneOnMap size 8
+  0 objectNumber
+  4 stoneNumber
+  6 stoneFlags
+type MapViewPlace size f0
+  0 stones[8] StoneOnMap
+  40 stoneCount
+  50 corners[8] Vec4
+  d0 pictureCorners[4]
+  e0 entry *MapViewEntry
+  e4 marks
+  e5 shade
+type MapViewLink
+  c4 placeFrom *MapViewEntry
+  c8 placeTo *MapViewEntry
+  cc exitFrom *MapViewExit
+  d0 exitTo *MapViewExit
+  0 points[8] Vec4
+  80 startPicture[4]
+  90 endPicture[4]
+  a0 startPicture2[4]
+  b0 endPicture2[4]
+  d4 drawnFrom *MapViewPlace
+  d8 drawnTo *MapViewPlace
+  dc sideFrom
+  dd sideTo
+type MapViewSheet size 10
+  0 pictureSize
+  4 pictureSlot
+  c picture
+type FieldMapView
+  4c0 file *MapViewFile
+  4c4 fileOfPlaces *MapViewFile
+  1644 placesDrawn *MapViewPlace
+  29c sheets[32] MapViewSheet
+  161c nameText *ElementPage
+  1620 floorText *ElementPage
+  1624 mapFrame *ElementPage
+  1630 mapModel *Model
+  1634 mapScene *SceneList
+  163c mapCameraGoal *RenderNode
+  1650 mapScissor *Scissor15a420
+returns 453e00 MapViewEntry
+returns 453de0 MapViewExit
+given MapViewFile a0 mod003:453e00 mod003:453de0
+given MapViewEntry a1 mod003:453de0
+# The field's sheet of small pictures (arrows, marks): a row for each, by its opposite corners and where it was uploaded
+type SheetPicture size 10
+  0 cornerFrom
+  4 cornerTo
+  c uploadedTo
+type FieldPictureSheet
+  224 pictures *SheetPicture
+  228 packetRoom
+type FieldManager
+  5c pictureSheet *FieldPictureSheet
+returns 457530 SheetPicture
+# More of the camera: 443 puts it at a node (45c) with a right angle of view, turned to the scene's camera; the least depth
+# may follow the focal length (a sixteenth of it)
+type RenderCamera
+  22c widthScale
+  234 marksDepthAt
+  250 shiftX
+  254 shiftY
+  280 nearFollowsFocal
+  434 depthMarked
+  443 standsAtNode
+  45c nodeStoodAt *RenderNode
+# What the battle's camera had before an attack with its own pictures, put back behind it (mod028 486c90 keeps, 486490 gives back)
+type CameraBeforeAttack size 180
+  0 eyePlace
+  10 eyeTurn
+  20 eyeLeastX
+  30 eyeMostX
+  40 eyeShiftX
+  60 eyeTarget *RenderNode
+  64 eyeParent *RenderNode
+  68 eyeNodeStoodAt *RenderNode
+  6c eyeCentreX
+  70 eyeCentreY
+  74 eyeRoll
+  78 eyeMarksDepthAt
+  7c eyeFocalLength
+  80 eyeFieldOfView
+  84 eyeAspect
+  88 eyeZoom
+  8c eyeWidthScale
+  90 eyeFocusDistance
+  98 eyeApertureAsked
+  9c eyeAperture
+  a4 eyeShutterTime
+  a8 eyeExposure
+  b0 eyeBlurFadeFrom
+  b4 eyeBlurFadeTo
+  b8 eyeBlurCurve
+  bc eyeFogOffset
+  c0 eyeFogScale
+  c4 eyeFogFar
+  c8 eyeFogNear
+  cc eyeFogEndPart
+  d0 eyeFogStartPart
+  d4 eyeFogAtStart
+  d8 eyeFogAtEnd
+  dc eyeFogColour
+  e0 eyeDepthFirst
+  e4 eyeDepthLast
+  ec eyeBlurLayers
+  f1 eyeBlurSoftness
+  f2 eyeBlurCurveKind
+  f3 eyeStandsAtNode
+  f4 eyeNearFollowsFocal
+  f5 eyeFocusFollowsTarget
+  f7 eyeBlursByDepth
+  f8 eyeBlursBothSides
+  fb eyeBlurFades
+  fd eyeBlurHasEnd
+  104 timeScaleBefore
+  110 attackShown *BattleAttack
+  114 attackNumber
+  118 attackOwner
+  11c attackKind
+object 513710 180 cameraBeforeAttack CameraBeforeAttack
+loads RenderCamera 8 in 486c90
+# How steady a particle's phase runs (100: always at its speed, less: by chance slower), and what its own steps are multiplied by
+type Effect
+  3e8 packOfEffect *ModelPack
+  3f0 phaseSteadiness
+  448 stepFactor
+type EffectRecord
+  74 stepFactor
+  89 hasStepFactor
+  bc phaseSteadiness
+# The kind of ground a battle is on (its own sounds, lights and heights), and what the results count for their bonus
+type BattleControl
+  5b groundKind
+type BattleManager
+  1a4 bonusCounts
+type BattleAction
+  4e farthestDistance
+type FieldCamera
+  37e cameraMode
+  37f cameraModeNext
+type CampMenu
+  90 menuPictures

@@ -228,6 +228,9 @@ def class_map(paths, image):
                     if e[0] == 'store' and e[1][0] == 'arg':
                         tables.setdefault(e[1][1], e[2])
             element = of[destructor] if len(module_of[destructor]) < 2 else of[destructor] & stores[key[0]]
+            if not element:         # (an overlay's own copy of a destructor, in no class table)
+                back_to = [e[2] for e in all_events.get((key[0], destructor), ()) if e[0] == 'store' and e[1] == ('arg', 0)]
+                element = set(back_to[:1])
             if tables and min(tables) >= 0 and len(element) == 1 and at > 0 and size and count > 0:
                 rows.add((tuple(sorted(tables.items())), at, min(element), size, count))
     return stored, parents, sizes, makers, wholes, far, rows

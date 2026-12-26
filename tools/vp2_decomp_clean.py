@@ -2277,8 +2277,9 @@ class Writer:
             f = at and self.known.types[at[0]].field(at[1]) or not at and a[0] == 'add' and a[2][0] == 'k' and (self.row(a[1], a[2][1]) or self.row_walked(a[1], a[2][1]))
             t = f[2] if f else at and self.at and self.known.pointed(self.at[0], *at)
             t = t or not at and self.linked(a)
-            if not t and self.at and self.known.loads:
-                t = self.known.loads.get((self.at[1], self.v.place(a)[1]))
+            if self.at and self.known.loads and (k := self.known.loads.get((self.at[1], self.v.place(a)[1]))):
+                if not t or any(u.name == t for u in self.known.line(self.known.types[k])):
+                    t = k
             return (t, 0) if t else None
         if x[0] == 'k':
             for start, size, _, t in self.known.objects:
@@ -2306,7 +2307,15 @@ class Writer:
                     at = self.object_at(other, deep + 1)
                     if at and self.known.types[at[0]].size == n[2][1]:
                         return at
-            return self.row_of(x, deep)
+                if n[0] == 'load' and n[1] in ('i32', 'u32') and deep < 20:      # (how far into its file something is)
+                    at = self.object_at(n[2], deep + 1)
+                    if t := at and self.known.types[at[0]].far(at[1]):
+                        return t, 0
+            if at := self.row_of(x, deep):
+                return at
+            t, step = self.stepped(x)
+            held = step and self.known.types[t].held(0, step)
+            return (held[2].name, 0) if held and held[2].name and held[2].size == step else None
         return None
 
     def outside(self, x, offset):
@@ -2488,6 +2497,20 @@ class Writer:
         finally:
             self.stepping.discard(x)
 
+    def step_by(self, x):
+        """How many bytes a number of rows steps by: the factor of n * 6, or of ((n - 1) * 2 + n - 1) * 2; 0: none."""
+        if x[0] == 'mul' and x[2][0] == 'k':
+            of = self.root(x[1])
+            of = self.v.low(self.v.defs[of[1]]) if of[0] == 'v' and of[1] in self.v.defs else of
+            if of[0] not in ('mul', 'shl', 'add', 'sub'):
+                return x[2][1]
+        if x[0] not in ('mul', 'shl', 'add', 'sub'):
+            return 0
+        into = collections.Counter()
+        self.terms(x, 1, into)
+        by = math.gcd(*into.values())
+        return by if len(into) > 1 - (None in into) and len(into) <= 3 and by > 2 else x[2][1] if x[0] == 'mul' and x[2][0] == 'k' else 0
+
     def step_of(self, x):
         x = self.v.low(x)
         while x[0] == 'v' and x[1] in self.v.defs:
@@ -2497,9 +2520,10 @@ class Writer:
                 n = self.v.low(one)
                 while n[0] == 'v' and n[1] in self.v.defs:
                     n = self.v.low(self.v.defs[n[1]])
-                at = n[0] == 'mul' and n[2][0] == 'k' and other[0] != 'k' and self.object_at(other)
+                step = other[0] != 'k' and self.step_by(n)
+                at = step and self.object_at(other)
                 if at and at[1] == 0:
-                    return at[0], n[2][1]
+                    return at[0], step
         if x[0] == 'v' and x[1] in self.v.joins:
             types, steps = set(), set()
             for y in self.v.joins[x[1]]:
@@ -2684,7 +2708,8 @@ class Writer:
     def first_name(self, x):
         """What a type has at its very beginning, where the value is such an object (or a record of a table of them)."""
         at = self.object_at(x)
-        return self.name_in(at[0], 0) if at and at[1] == 0 else None
+        t, step = (at[0], 0) if at else self.stepped(x)
+        return self.name_in(t, 0, step, not step) if t and (step or at[1] == 0) else None
 
     def place_text(self, x):
         x = self.v.low(x)

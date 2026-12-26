@@ -3,7 +3,7 @@
 Made by tools/vp2_class_map.py from the lifted routines; the names and kinds are in bozo/decomp/classes.txt.
 A child is indented under its parent; sizes in hex bytes.
 
-2877 classes, 2665 with a known parent, 721 with a known size, 281 named; by kind: unknown 1394, state 828, view 338, ui 224, engine 90, sound 3.
+2877 classes, 2665 with a known parent, 721 with a known size, 288 named; by kind: unknown 1394, state 828, view 338, ui 224, engine 90, sound 3.
 
 ```
 151c80
@@ -408,7 +408,7 @@ A child is indented under its parent; sizes in hex bytes.
             168b30 ui
             16a0b0 ui
             16a110 ui
-            16acd0 ui
+            16acd0 ui formation text
             1748d0 ui battle results row size 120
         15a1b0 ui dialogue window
           16ee00 ui
@@ -421,7 +421,7 @@ A child is indented under its parent; sizes in hex bytes.
           1713b0 ui
         15a420 ui scissor
         15a4b0 ui sprite
-          168440 ui
+          168440 ui numbered sprite
           169f00 ui
           169f30 ui
           169f90 ui
@@ -449,16 +449,16 @@ A child is indented under its parent; sizes in hex bytes.
         167bd0 ui
         167c00 ui
         167cf0 ui
-        167df0 ui
+        167df0 ui menu choice box
         167ef0 ui
-        167fe0 ui
+        167fe0 ui uploaded mark
         1683e0 ui
-        1688e0 ui
-        168910 ui
+        1688e0 ui detail rule
+        168910 ui detail frame
         168940 ui
         168e10 ui
         16b100 ui
-        16be30 ui
+        16be30 ui uploaded icon
         16c190 ui
         16c2b0 ui
         16c2e0 ui

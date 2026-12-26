@@ -38,6 +38,8 @@ class Type:
         self.shape = None       # the addresses of the classes that it was given to
         self.parts, self.auto = {}, False       # the objects inside, found in the constructors; a type made for them
         self.at = self.under = None     # its table; the class it comes from where that is no part of its type
+        self.under_it = {}      # places (and methods, as -1 - its own) that of its kinds only this one has: who uses them has one
+        self.away = {}          # how far -> the type of what lies as far as that value says from the beginning of the file around
         self.casts = {}         # how far -> the part that a record of the table there is taken for (C++: its base class)
 
     def field(self, at):
@@ -46,8 +48,8 @@ class Type:
             if at in t.fields:
                 return t, *t.fields[at]
             t = t.parent
-        return None
-
+        u = self.under_it.get(at)
+        return u and u.field(at)
 
     def cast(self, at):
         """The type of the part that records of the table a field points to are taken for."""
@@ -58,6 +60,15 @@ class Type:
             t = t.parent
         return None
 
+    def far(self, at):
+        """The type of what a value there tells the distance of, from the beginning of the file that both are in."""
+        t = self
+        while t:
+            if at in t.away:
+                return t.away[at]
+            t = t.parent
+        return None
+
     def slot(self, at):
         """(type, name) of what the class table has at a place."""
         t = self
@@ -65,7 +76,8 @@ class Type:
             if at in t.slots:
                 return t, t.slots[at]
             t = t.parent
-        return None
+        u = self.under_it.get(-1 - at)
+        return u and u.slot(at)
 
     def held(self, at, step=0):
         """(the type that holds them, their name, the records' type, where they start) of the records inside at an offset;
@@ -266,7 +278,7 @@ class Names:
             own = [t for o, t in whole if t and self.lies(t) == o]
             first = max((t for t in own if named(t)), key=lambda t: (deep(named(t)), -self.lies(t)), default=None)
             # (what other types are built on is only what a constructor had come to)
-            if first and int(c, 16) in classes and not any(first in self.line(u) for u in roots if u is not first):
+            if first and int(c, 16) in classes and not any(first in self.line(u) or first.at in self.tabled and named(first) in self.line(u.parent) for u in roots if u is not first):
                 given.append((deep(first), first, int(at, 16), classes[int(c, 16)], int(size, 16), int(count)))
         for _, first, at, element, size, count in sorted(given, key=lambda g: (g[0], g[1].at, g[2])):
             record, base = named(element), named(first)
@@ -313,6 +325,7 @@ class Names:
                 more.wrong('records where a part is, or a field')
             t.rows |= more.rows
             t.casts.update(more.casts)
+            t.away.update(more.away)
             t.inside.update(more.inside)
 
     def adopt(self, classes, table):
@@ -397,12 +410,18 @@ class Names:
                 for k in range(1, int(m[3][1:-1] or 1) if m[3] else 1):     # (so many: the later ones by how far in)
                     now.fields[int(m[1], 16) + 4 * k] = f'{m[2]} + {4 * k}', m[4]
                 pointing.append((m[4], wrong))
-            elif m := re.fullmatch(rf'  +([0-9a-f]+) ({WORD}) \+({WORD})', text):
+            elif m := re.fullmatch(rf'  +([0-9a-f]+) ({WORD}) ([+~])({WORD})', text):
                 if now is None or int(m[1], 16) in now.fields or m[2] in {f[0] for f in now.fields.values()}:
                     wrong('no type, or a place or name given twice')
                 now.fields[int(m[1], 16)] = (m[2], None)
-                now.casts[int(m[1], 16)] = m[3]
-                pointing.append((m[3], wrong))
+                (now.casts if m[3] == '+' else now.away)[int(m[1], 16)] = m[4]
+                pointing.append((m[4], wrong))
+            elif m := re.fullmatch(rf'under ({WORD}) ({WORD})((?: [0-9a-f]+)*)(?: slot((?: [0-9a-f]+)+))?', text):
+                # what is only known as the first and is used at these places (or by these methods) is one of the second
+                t, u = self.types.get(m[1]), self.types.get(m[2])
+                if not t or not u or not all(u.field(int(a, 16)) for a in m[3].split()) or not all(u.slot(int(a, 16)) for a in (m[4] or '').split()):
+                    wrong('two types given above, and places or methods that the second has a name for')
+                t.under_it.update({**{int(a, 16): u for a in m[3].split()}, **{-1 - int(a, 16): u for a in (m[4] or '').split()}})
             elif m := re.fullmatch(rf'  +slot ([0-9a-f]+) ({WORD})(?: \*({WORD}))?', text):
                 if now is None or int(m[1], 16) in now.slots or m[2] in {*now.slots.values(), *(f[0] for f in now.fields.values())}:
                     wrong('no type, or a place or name given twice')

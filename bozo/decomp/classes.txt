@@ -325,3 +325,10 @@
 15f1e0 state map file group
 1680e0 state menu file group
 155cb0 view second glow filter
+16be30 ui uploaded icon
+167fe0 ui uploaded mark
+168440 ui numbered sprite
+168910 ui detail frame
+1688e0 ui detail rule
+16acd0 ui formation text
+167df0 ui menu choice box

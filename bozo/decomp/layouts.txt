@@ -1169,6 +1169,12 @@ type BattleObjects
   88 deletionQueue *DeletionQueue
 method 3d47e0 BattleObjects::holds
 method 3d4870 BattleObjects::serial
+# (one that holds an attack)
+type BattleAttackRef size 10
+  0 attack *BattleAttack
+  4 attackKind
+  8 attackSlot
+  c attackSerial
 type BattleObjectRef size 10
   0 object
   4 kind
@@ -4764,7 +4770,7 @@ type FieldMapView
   1682 openStep
 returns 3a4d80 BattleUnitBase
 type BattleSevenShotSkill
-  58 moreShots[6] BattleObjectRef
+  58 moreShots[6] BattleAttackRef
   104 begun
 type BattleTargetGauge
   304 brightness
@@ -6909,10 +6915,10 @@ type FiveScreenBars
   110 shownColours[4]
   144 shownDepth
 type BattleVolleySkill
-  48 moreShots[12] BattleObjectRef
+  48 moreShots[12] BattleAttackRef
   13c companionGone
 type BattleSevenShotSkill
-  48 secondShot BattleObjectRef
+  48 secondShot BattleAttackRef
   bf companionGone
   c0 shotFiles[5]
   100 timeLeft
@@ -6928,15 +6934,15 @@ type FieldLeader
 # Skills that make their attacks at once: one, one after a show of its own, or up to thirteen. What each made is watched until
 # it is gone; `fireStep` is 1 once it is fired
 shape BattleOneAttackSkill BattleSkill 196880 197700 1978a0 198240 1983e0 198d80 198f20
-  38 attackMade BattleObjectRef
+  38 attackMade BattleAttackRef
   48 companionGone
   49 fireStep
 shape BattleShownAttackSkill BattleSkill 196a80 197480 197fc0 198b00
-  74 attackMade BattleObjectRef
+  74 attackMade BattleAttackRef
   84 companionGone
   85 fireStep
 shape BattleThirteenShotSkill BattleSkill 196e60 1979a0 1984e0 199020
-  38 shots[13] BattleObjectRef
+  38 shots[13] BattleAttackRef
   108 shotCount
   10c shotsWanted[12]
   13c companionGone
@@ -6975,3 +6981,135 @@ type BattleManagerAt150
   3d4 reminderStep
   3d8 reminderKind
   3dc reminderTime
+
+# Parts of a mesh kept as a grid of points (columns and rows in the header, a border of one on each side), as vectors or as
+# heights: two pictures of it, the one shown and the one being made
+type PointGrid on EngineObjectRoot
+  14 gridFile
+  18 gridReady
+  30 gridHeader
+  34 gridIndices
+  38 sizeSoFar
+  40 points
+  44 pointsNext
+  48 pointNumbers
+  4c pointsMade
+  4d pointsWritten
+as PointGrid 1536e0
+type HeightGrid on EngineObjectRoot
+  14 gridFile
+  18 gridReady
+  30 gridHeader
+  34 gridIndices
+  40 heights
+  44 heightsNext
+  48 pointNumbers
+  4c normals
+as HeightGrid 159210
+given HeightGrid a0 mod001:29ef40
+# A shape a mesh can go towards: how far (the header says between what), and whether it has to be worked out again
+type MeshElementMorph
+  18 changed
+  30 morphHeader
+  40 amount
+  44 amountHundredth
+  50 amountWanted
+  54 settleFrames
+given MeshElementMorph a0 mod001:21b450
+# Whether a light is hidden: 16 by 16 pixels of the depth buffer round it are read back and counted
+type LightHiddenTest on EngineObjectRoot
+  1c pixelsRead
+  20 pixels
+  420 testX
+  424 testY
+  428 testDepth
+as LightHiddenTest 155a90
+# Pictures shown in turn ("IFSA")
+type PictureSequence on EngineObjectRoot
+  4c sequenceFile
+  50 sequencePictures
+  54 sequenceHeader
+given PictureSequence a0 mod001:29ba10
+# Which units of a battle something may choose: by their flags, their side, how far away they are and how much health they have left
+type BattleUnitFilter on BattleSceneObject
+  14 flagTest
+  18 flagsAsked
+  1c sidesAsked
+  20 healthTest
+  21 distanceTest
+  24 healthPercent
+  28 filterFlags
+  30 filterPlace
+  3c filterDistance
+as BattleUnitFilter 175b70 175b40
+given BattleUnitFilter a0 mod028:502c10 mod028:502cf0 mod028:502d10 mod028:502e60 mod028:502670 mod028:502a00 mod028:503070 mod028:5025f0
+# The sounds playing for a thing in battle, stopped with it
+type BattleSoundOwner on BattleSceneObject
+  20 playing
+  24 playingCount
+as BattleSoundOwner 170a10
+given FileGroup a0 mod003:3f2380
+method 3f2380 FileGroup::addFile
+given ShopScreen a0 mod003:47cef0
+given FieldMapView a0 mod003:441c90
+given ReducedScreenCopy a0 mod001:1ea280
+given ScaledPicture a0 mod001:2dec60
+
+# Enemies with something of their own
+shape EnemyWithAnAttackSlot BattleUnitEnemyBase 183da0 18b350 190290 195050
+type EnemyWithAnAttackSlot
+  1760 attackSlot
+shape EnemyThatCallsAnother BattleUnitEnemyBase 1842d0 18b880 1907c0
+type EnemyThatCallsAnother
+  1760 calledId
+shape EnemyThatMovesAway BattleUnitEnemyBase 184f50 18c500 191440
+type EnemyThatMovesAway
+  1760 placeToGo
+shape EnemyThatLosesParts BattleUnitEnemyBase 185440 18c9f0 191930 1959e0
+type EnemyThatLosesParts
+  1760 pictureTime
+  1764 partsLost
+shape EnemyWithAPartner BattleUnitEnemyBase 187440 18e460 1933a0
+type EnemyWithAPartner
+  1760 meetingPlace
+  1770 partnerCalled
+  1778 partnerId
+shape EnemyThatHealsByHits BattleUnitEnemyBase 187fe0
+type EnemyThatHealsByHits
+  1780 healthTaken
+shape EnemyWithATimeLimit BattleUnitEnemyBase 188340
+# (the emitters on its joints)
+type JointEmitter size 20
+  10 joint *RenderNode
+  14 emitter *ParticleEmitter
+  18 hasPlace
+type EnemyWithATimeLimit
+  1760 timeIsUp
+  1768 timeFought
+  176c pulseTime
+  1770 pulsingModel *Model
+  1780 jointEmitters[8] JointEmitter
+shape EnemyWithALastAction BattleUnitEnemyBase 189260
+type EnemyWithALastAction
+  1760 lastActionLeft
+  1761 lastActionBegun
+  1784 attackSlots
+  1790 attackGoals
+  17c0 targetPlace
+  17d0 standPlace
+given EnemyWithATimeLimit a0 mod148:533f10 mod148:5340a0
+given EnemyWithALastAction a0 mod155:532df0
+given EnemyThatCallsAnother a0 mod115:532480 mod172:53a600 mod217:53da80
+type ParticleRulesRoot
+  80 emitterTurn
+  90 emitterTurnRow1
+  a0 emitterTurnRow2
+  b0 emitterTurnRow3
+# The battle ground's models that fade
+type BattleManagerAt16c
+  16 fadeStep
+  148 fadeChanged
+  150 groundNodes
+  154 groundNodes1
+  158 groundNodes2
+  15c groundNodes3

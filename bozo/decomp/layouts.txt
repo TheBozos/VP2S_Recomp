@@ -6924,3 +6924,54 @@ type FieldLeader
   830 stickWay
   8d8 stickAngle
   8dc wantedAngle
+
+# Skills that make their attacks at once: one, one after a show of its own, or up to thirteen. What each made is watched until
+# it is gone; `fireStep` is 1 once it is fired
+shape BattleOneAttackSkill BattleSkill 196880 197700 1978a0 198240 1983e0 198d80 198f20
+  38 attackMade BattleObjectRef
+  48 companionGone
+  49 fireStep
+shape BattleShownAttackSkill BattleSkill 196a80 197480 197fc0 198b00
+  74 attackMade BattleObjectRef
+  84 companionGone
+  85 fireStep
+shape BattleThirteenShotSkill BattleSkill 196e60 1979a0 1984e0 199020
+  38 shots[13] BattleObjectRef
+  108 shotCount
+  10c shotsWanted[12]
+  13c companionGone
+  154 finishTime
+  158 fireStep
+type BattleCamera
+  b0 pathSpeed
+  b4 pathSpeedMost
+  b8 pathSpeedGain
+  1ac distanceScale
+  1b0 battleDistanceScale
+  1b4 distanceScale3
+  1cc restTime
+  1dc pathSpeedNext
+type Model
+  724 callList
+  728 callListB
+  72c pictureLists
+  730 partListMemory
+  734 partListsAt
+type BattleUnitBase
+  4c8 thirtySecondWaits[3]
+type MpegDecoder
+  828 topBitsReady
+  82c lastIpuCommand
+type BattleManagerAt150
+  138 targetMark
+  14c shownUnits[] *BattleUnitBase
+  15c shownUnitCount
+  160 cameraMode
+  198 shakeStep
+  1ec cameraButtonTime
+  1f8 shakeTime
+  2cc quietTime
+  443 quietLinesSaid
+  3d4 reminderStep
+  3d8 reminderKind
+  3dc reminderTime

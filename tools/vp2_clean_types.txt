@@ -189,6 +189,7 @@
 11f970 a0 FrameObject
 11fb20 a0 FrameObject
 120420 a1 CampScreen18
+1205b0 a1 BattleUnitBase
 1205b0 a2 BattleManager
 1205b0 a3 CampMenu
 120620 a0 DeletionQueue itself
@@ -7956,10 +7957,10 @@ mod279 542bb0 v0 BattleAttack
 mod279 5431b0 a0 BattleSkillShot
 mod279 5431b0 v0 BattleSkillShot
 mod279 543200 v0 BattleAttack
-mod280 542b00 v0 BattleSkill
+mod280 542b00 v0 BattleOneAttackSkill
 mod280 542bb0 v0 BattleAttack
-mod280 5431b0 a0 BattleSkill
-mod280 5431b0 v0 BattleSkill
+mod280 5431b0 a0 BattleOneAttackSkill
+mod280 5431b0 v0 BattleOneAttackSkill
 mod280 543200 v0 BattleAttack
 mod281 5430a0 v0 BattleAttack
 mod281 543280 a0 BattleSkillShot
@@ -7967,10 +7968,10 @@ mod282 542b00 v0 BattleSkillShot
 mod282 542f10 a0 BattleSkillShot
 mod282 542f10 v0 BattleSkillShot
 mod283 542b00 v0 BattleTimedSkill
-mod284 542b00 v0 BattleSkill
+mod284 542b00 v0 BattleShownAttackSkill
 mod284 542bb0 v0 BattleAttack
-mod284 543210 a0 BattleSkill
-mod284 543210 v0 BattleSkill
+mod284 543210 a0 BattleShownAttackSkill
+mod284 543210 v0 BattleShownAttackSkill
 mod284 543270 v0 BattleAttack
 mod285 542b00 v0 AttackAlongAPath
 mod286 542b00 v0 BattleAttack
@@ -7989,9 +7990,9 @@ mod289 543200 v0 BattleAttack
 mod290 542b00 v0 BattleSkillShot
 mod290 542f10 a0 BattleSkillShot
 mod290 542f10 v0 BattleSkillShot
-mod291 542b00 v0 BattleSkill
-mod291 5433f0 a0 BattleSkill
-mod291 5433f0 v0 BattleSkill
+mod291 542b00 v0 BattleThirteenShotSkill
+mod291 5433f0 a0 BattleThirteenShotSkill
+mod291 5433f0 v0 BattleThirteenShotSkill
 mod292 542b00 v0 BattleSkillShot
 mod292 542f10 a0 BattleSkillShot
 mod292 542f10 v0 BattleSkillShot
@@ -8028,10 +8029,10 @@ mod306 544c80 a0 BattleTimedSkill
 mod306 544c80 v0 BattleTimedSkill
 mod306 544ce0 v0 BattleTimedSkill
 mod307 544480 v0 BattleAttack
-mod308 544480 v0 BattleSkill
+mod308 544480 v0 BattleShownAttackSkill
 mod308 544530 v0 BattleAttack
-mod308 544b90 a0 BattleSkill
-mod308 544b90 v0 BattleSkill
+mod308 544b90 a0 BattleShownAttackSkill
+mod308 544b90 v0 BattleShownAttackSkill
 mod308 544bf0 v0 BattleAttack
 mod309 544480 v0 AttackAlongAPath
 mod310 544480 v0 BattleSkillShot
@@ -8039,25 +8040,25 @@ mod310 544530 v0 BattleAttack
 mod310 544b30 a0 BattleSkillShot
 mod310 544b30 v0 BattleSkillShot
 mod310 544b80 v0 BattleAttack
-mod311 544480 v0 BattleSkill
+mod311 544480 v0 BattleOneAttackSkill
 mod311 544530 v0 BattleAttack
-mod311 544b30 a0 BattleSkill
-mod311 544b30 v0 BattleSkill
+mod311 544b30 a0 BattleOneAttackSkill
+mod311 544b30 v0 BattleOneAttackSkill
 mod311 544b80 v0 BattleAttack
 mod312 544480 v0 BattleSkillShot
 mod312 544530 v0 BattleAttack
 mod312 544b90 v0 BattleAttack
-mod313 544480 v0 BattleSkill
+mod313 544480 v0 BattleOneAttackSkill
 mod313 544530 v0 BattleAttack
-mod313 544b30 a0 BattleSkill
-mod313 544b30 v0 BattleSkill
+mod313 544b30 a0 BattleOneAttackSkill
+mod313 544b30 v0 BattleOneAttackSkill
 mod313 544b80 v0 BattleAttack
 mod314 544480 v0 BattleSkillShot
 mod314 544890 a0 BattleSkillShot
 mod314 544890 v0 BattleSkillShot
-mod315 544480 v0 BattleSkill
-mod315 544d70 a0 BattleSkill
-mod315 544d70 v0 BattleSkill
+mod315 544480 v0 BattleThirteenShotSkill
+mod315 544d70 a0 BattleThirteenShotSkill
+mod315 544d70 v0 BattleThirteenShotSkill
 mod316 544480 v0 BattleSkillShot
 mod316 544890 a0 BattleSkillShot
 mod316 544890 v0 BattleSkillShot
@@ -8094,10 +8095,10 @@ mod330 546600 a0 BattleTimedSkill
 mod330 546600 v0 BattleTimedSkill
 mod330 546660 v0 BattleTimedSkill
 mod331 545e00 v0 BattleAttack
-mod332 545e00 v0 BattleSkill
+mod332 545e00 v0 BattleShownAttackSkill
 mod332 545eb0 v0 BattleAttack
-mod332 546510 a0 BattleSkill
-mod332 546510 v0 BattleSkill
+mod332 546510 a0 BattleShownAttackSkill
+mod332 546510 v0 BattleShownAttackSkill
 mod332 546570 v0 BattleAttack
 mod333 545e00 v0 AttackAlongAPath
 mod334 545e00 v0 BattleSkillShot
@@ -8105,25 +8106,25 @@ mod334 545eb0 v0 BattleAttack
 mod334 5464b0 a0 BattleSkillShot
 mod334 5464b0 v0 BattleSkillShot
 mod334 546500 v0 BattleAttack
-mod335 545e00 v0 BattleSkill
+mod335 545e00 v0 BattleOneAttackSkill
 mod335 545eb0 v0 BattleAttack
-mod335 5464b0 a0 BattleSkill
-mod335 5464b0 v0 BattleSkill
+mod335 5464b0 a0 BattleOneAttackSkill
+mod335 5464b0 v0 BattleOneAttackSkill
 mod335 546500 v0 BattleAttack
 mod336 545e00 v0 BattleSkillShot
 mod336 545eb0 v0 BattleAttack
 mod336 546510 v0 BattleAttack
-mod337 545e00 v0 BattleSkill
+mod337 545e00 v0 BattleOneAttackSkill
 mod337 545eb0 v0 BattleAttack
-mod337 5464b0 a0 BattleSkill
-mod337 5464b0 v0 BattleSkill
+mod337 5464b0 a0 BattleOneAttackSkill
+mod337 5464b0 v0 BattleOneAttackSkill
 mod337 546500 v0 BattleAttack
 mod338 545e00 v0 BattleSkillShot
 mod338 546210 a0 BattleSkillShot
 mod338 546210 v0 BattleSkillShot
-mod339 545e00 v0 BattleSkill
-mod339 5466f0 a0 BattleSkill
-mod339 5466f0 v0 BattleSkill
+mod339 545e00 v0 BattleThirteenShotSkill
+mod339 5466f0 a0 BattleThirteenShotSkill
+mod339 5466f0 v0 BattleThirteenShotSkill
 mod340 545e00 v0 BattleSkillShot
 mod340 546210 a0 BattleSkillShot
 mod340 546210 v0 BattleSkillShot
@@ -8160,10 +8161,10 @@ mod354 547f80 a0 BattleTimedSkill
 mod354 547f80 v0 BattleTimedSkill
 mod354 547fe0 v0 BattleTimedSkill
 mod355 547780 v0 BattleAttack
-mod356 547780 v0 BattleSkill
+mod356 547780 v0 BattleShownAttackSkill
 mod356 547830 v0 BattleAttack
-mod356 547e90 a0 BattleSkill
-mod356 547e90 v0 BattleSkill
+mod356 547e90 a0 BattleShownAttackSkill
+mod356 547e90 v0 BattleShownAttackSkill
 mod356 547ef0 v0 BattleAttack
 mod357 547780 v0 AttackAlongAPath
 mod358 547780 v0 BattleSkillShot
@@ -8171,25 +8172,25 @@ mod358 547830 v0 BattleAttack
 mod358 547e30 a0 BattleSkillShot
 mod358 547e30 v0 BattleSkillShot
 mod358 547e80 v0 BattleAttack
-mod359 547780 v0 BattleSkill
+mod359 547780 v0 BattleOneAttackSkill
 mod359 547830 v0 BattleAttack
-mod359 547e30 a0 BattleSkill
-mod359 547e30 v0 BattleSkill
+mod359 547e30 a0 BattleOneAttackSkill
+mod359 547e30 v0 BattleOneAttackSkill
 mod359 547e80 v0 BattleAttack
 mod360 547780 v0 BattleSkillShot
 mod360 547830 v0 BattleAttack
 mod360 547e90 v0 BattleAttack
-mod361 547780 v0 BattleSkill
+mod361 547780 v0 BattleOneAttackSkill
 mod361 547830 v0 BattleAttack
-mod361 547e30 a0 BattleSkill
-mod361 547e30 v0 BattleSkill
+mod361 547e30 a0 BattleOneAttackSkill
+mod361 547e30 v0 BattleOneAttackSkill
 mod361 547e80 v0 BattleAttack
 mod362 547780 v0 BattleSkillShot
 mod362 547b90 a0 BattleSkillShot
 mod362 547b90 v0 BattleSkillShot
-mod363 547780 v0 BattleSkill
-mod363 548070 a0 BattleSkill
-mod363 548070 v0 BattleSkill
+mod363 547780 v0 BattleThirteenShotSkill
+mod363 548070 a0 BattleThirteenShotSkill
+mod363 548070 v0 BattleThirteenShotSkill
 mod364 547780 v0 BattleSkillShot
 mod364 547b90 a0 BattleSkillShot
 mod364 547b90 v0 BattleSkillShot
@@ -8225,7 +8226,6 @@ BattleRadar+880 *BattleUnitBase
 BattleSceneObject+28 *BattlePictureEffect
 BattleSceneObject+2c *DoubleBufferedEffect
 BattleSceneObject+64 *BattleUnitBase
-BattleSkill+74 *BattleAttack
 BattleSpokenLine+40 *BattleUnitBase
 BattleSystemAt94+2a8 *BattlePictureEffect
 BattleSystemAt9c+f0 *AnimatedSpriteFrame

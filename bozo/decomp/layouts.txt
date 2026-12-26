@@ -358,7 +358,7 @@ type EventInterpreter
   428 variable0
   42c variable1
   600 blob
-  604 arguments
+  604 arguments *EventArgument
 
 # The battle
 # A piece of a unit that can be hidden or broken off, and a ball in which an attack hits it
@@ -500,7 +500,7 @@ type BattleManager
   a8 otherHeap
   50 fileRequests *BattleFileRequests
   a4 loadJobs *BattleFileLoader
-  f0 extraUnits
+  f0 scenery *GroupedScenery
   fa gauge
   110 sideBonuses[6]
   194 sideBonusesSeal
@@ -1415,7 +1415,7 @@ method 113570 PictureMemory::addPages
 type Element
   4 next *Element
   8 previous *Element
-  14 parent
+  14 parent *ElementPage
   18 x
   1c y
   20 width
@@ -7113,3 +7113,275 @@ type BattleManagerAt16c
   154 groundNodes1
   158 groundNodes2
   15c groundNodes3
+
+# The words that a battle begins and ends with: they turn round, stay, and go
+shape BattleWords BattlePictureEffect 175110
+type BattleWords
+  110 wordsOpacity
+  114 wordsWidth
+  118 wordsTurn
+  11c wordsStep
+# ... ones that fall to pieces: two words of four parts by ten
+type WordPiece size 90
+  20 pieceX
+  24 pieceY
+  30 pieceSpeedX
+  34 pieceSpeedY
+  38 pieceWayX
+  3c pieceWayY
+type BattleWordsInPieces on BattleWords
+  1b0 wordPieces[80] WordPiece
+  2eb0 piecesOpacity
+  2ec0 piecesPlace
+  2ed0 piecesScale
+  2ee0 piecesThrown
+  2ee1 piecesFading
+as BattleWordsInPieces 174ee0
+given BattleWordsInPieces a0 mod028:4d5a10 mod028:4d55c0 mod028:4d5560
+# A gauge of the battle with a picture turning in it, and colours that come and go
+shape TurningGauge BattlePictureEffect 174fb0
+type TurningGauge
+  110 gaugeX
+  114 gaugeY
+  118 gaugeDepth
+  120 colourTime
+  124 colourNumber
+  125 gaugeStep
+  128 gaugePictures
+  12c gaugeTurn
+  130 gaugeOpacity
+given TurningGauge a0 mod028:4d82b0 mod028:4d85d0
+# What is shown after a battle in place of its results: a model that comes, and a page
+shape InsteadOfResults BattlePictureEffect 174620
+type InsteadOfResults
+  110 shownModel *BattleAnimatedObject
+  114 shownPage
+  11c afterTime
+  120 afterStep
+  121 afterEnded
+given InsteadOfResults a0 mod028:4c0650 mod028:4c08b0
+type InsteadOfResultsRun on BattleSceneObject
+  14 afterStep
+  1c darkness
+  20 afterTime
+  24 afterView
+  28 afterDisplay *InsteadOfResults
+  2c afterExtra
+  30 afterFile
+  34 displayAsked
+  36 soundStarted
+as InsteadOfResultsRun 175270
+type FieldMapView
+  1634 mapScene
+  1638 mapCamera *AimedNode
+  163c mapCameraGoal
+  1674 turnSpeed
+  1678 tiltSpeed
+# The shop: what is loaded for it, and what is chosen
+type ShopScreen
+  167e4 uploader *EventTextureUploader
+  167ec messageBar
+  16814 fileMemory
+  16818 file0
+  1681c file1
+  16820 file2
+  16824 memberFiles
+  168b8 pictureOffset
+  168bc moneyShown
+  168dc fadeSpeed
+  168e0 listCount
+  168e6 dealChosen
+  168e7 answerChosen
+  168e8 memberChosen
+  168e9 kindChosen
+# The pools of tracks: each holds one kind, with what that kind adds behind it
+type PooledTrack10_2c size 2c on KeyTrack10
+type TrackPool10_2c on ObjectPool
+  8 tracks *PooledTrack10_2c
+given TrackPool10_2c a0 mod001:24ba10 mod001:2b5810 mod003:3dc780 mod003:3dcb00 mod028:444ba0 mod028:444f20 mod002:364f00 mod002:365280
+type PooledTrack14_30 size 30 on KeyTrack14
+type TrackPool14_30 on ObjectPool
+  8 tracks *PooledTrack14_30
+given TrackPool14_30 a0 mod001:24bbb0 mod001:2b5930 mod003:3dcca0 mod003:3dd010 mod028:4450c0 mod028:445430 mod002:365420 mod002:365790
+type PooledTrack10_50 size 50 on KeyTrack10
+type TrackPool10_50 on ObjectPool
+  8 tracks *PooledTrack10_50
+given TrackPool10_50 a0 mod001:24abb0 mod001:2b5070 mod003:3da100 mod003:3da580 mod028:442450 mod028:4428d0 mod002:3627b0 mod002:362c30
+type PooledTrack18_54 size 54 on KeyTrack18
+type TrackPool18_54 on ObjectPool
+  8 tracks *PooledTrack18_54
+given TrackPool18_54 a0 mod001:24b200 mod001:2b53b0 mod003:3db2f0 mod003:3db630 mod003:42d6d0 mod028:443640 mod028:443a50 mod002:3639a0
+given TrackPool18_54 a0 mod002:363db0
+type PooledTrack30_80 size 80 on KeyTrack30
+type TrackPool30_80 on ObjectPool
+  8 tracks *PooledTrack30_80
+given TrackPool30_80 a0 mod001:2b55f0 mod001:24b620 mod003:3dbd80 mod003:3dc0e0 mod028:4441a0 mod028:444500 mod002:364500 mod002:364860
+type PooledTrackTimed40_90 size 90 on TimedKeyTrack40
+type TrackPoolTimed40_90 on ObjectPool
+  8 tracks *PooledTrackTimed40_90
+given TrackPoolTimed40_90 a0 mod001:24b810 mod001:2b5700 mod003:3dc270 mod003:3dc5e0 mod028:444690 mod028:444a00 mod002:3649f0 mod002:364d60
+type PooledTrack20_b0 size b0 on KeyTrack20
+type TrackPool20_b0 on ObjectPool
+  8 tracks *PooledTrack20_b0
+given TrackPool20_b0 a0 mod001:24add0 mod001:2b5180 mod003:3da720 mod003:3dabb0 mod028:442a70 mod028:442f00 mod002:362dd0 mod002:363260
+type PooledTrack30_c0 size c0 on KeyTrack30
+type TrackPool30_c0 on ObjectPool
+  8 tracks *PooledTrack30_c0
+given TrackPool30_c0 a0 mod001:24aff0 mod001:2b52a0 mod003:3d1230 mod003:3dad50 mod003:3db150 mod028:4430a0 mod028:4434a0 mod002:363400
+given TrackPool30_c0 a0 mod002:363800
+type PooledTrack40_d0 size d0 on KeyTrack40
+type TrackPool40_d0 on ObjectPool
+  8 tracks *PooledTrack40_d0
+given TrackPool40_d0 a0 mod001:24b410 mod001:2b54d0 mod003:3db7d0 mod003:3dbbe0 mod003:42c770 mod028:443bf0 mod028:444000 mod028:4ae310
+given TrackPool40_d0 a0 mod002:363f50 mod002:364360
+pointer 35de88 trackPool10_50 TrackPool10_50
+pointer 35de90 trackPool20_b0 TrackPool20_b0
+pointer 35de98 trackPool30_c0 TrackPool30_c0
+pointer 35dea0 trackPool18_54 TrackPool18_54
+pointer 35deb0 trackPool30_80 TrackPool30_80
+pointer 35deb8 trackPoolTimed40_90 TrackPoolTimed40_90
+pointer 35dec0 trackPool10_2c TrackPool10_2c
+pointer 35dec8 trackPool14_30 TrackPool14_30
+# More of the battle's units. What was done to a unit but counts only later: to whom, how much, of which kind, and with what
+type WaitingChange size 10
+  0 changeUnit *BattleUnitBase
+  4 changeAmount
+  8 changeKind
+type BattleUnitBase
+  b1 newPlaceDone
+  c8 changesIn
+  c9 changesOut
+  af8 waitingChanges[20] WaitingChange
+  e2 costPart
+  1000 costPartSeal
+  e4 hitMotion
+  3f8 floorDistance
+  408 appearShare
+  4dc attackRaisedSteps
+  598 waitedTime
+  8c8 loadedParts
+  ad0 partsPackEntry
+  11a0 targetMode
+  11a1 targetFlags
+# A character of the field: its floor, and how it goes round what stands in its way (three tries at an angle, then a wider one)
+type FieldCharacter
+  568 stepObject
+  73c floorHeight
+  740 floorHeightBefore
+  74c avoidAngle
+  750 avoidMore
+  7c3 avoidTries
+  7c7 characterFlags2
+  7c8 characterFlags3
+  7c9 characterFlags4
+type FieldLeader
+  8d4 leaderSpeed
+  904 leaderMoveTime
+  90c leaderMoveWait
+  915 leaderFlags3
+  917 leaderFlags4
+type ScaledPicture
+  14b0 flushesAlways
+  14b1 flushWanted
+  14bd pictureShown
+  14cc drawsPasses
+  14d0 spread
+  14d4 spreadHeight
+  14d8 copyFlags
+  14de copyOpacity
+  14e0 copyColour
+  24b0 textureWord0
+  24b8 textureWord1
+  24c0 textureWord2
+  24c8 textureWord3
+  24d8 frameWord1
+  24e0 frameWord2
+  24e8 frameWord3
+type CampScreen21
+  350 page3
+  354 page4
+  358 page5
+  3a4 helpTexts
+  3a8 shownNumber
+  3b0 chosenRow
+  3b5 optionCount
+  3b6 optionKind
+# What sends an event's pictures to the graphics chip: the words of each, and the lists made for them
+type UploadedPicture size 18
+  0 pictureWord
+  8 paletteWord
+type EventTextureUploader
+  10a0 listAt
+  10a8 pictures[16] UploadedPicture
+  1228 uploadLists[32]
+  12a8 uploadListCount
+  12ac uploadFlags
+# The battle: what all its parts share. (The points of the five gems and the time a chance lasts are kept sealed)
+type BattleControl
+  38 chanceTimeMask
+  54 gemPointsCheck
+  58 chanceTimeCheck
+  60 gemPoints
+  6c partyFacing
+  94 partAt94 *BattleSystemAt94
+  ec soundBank
+  fc partAtFc *BattleSystemAtFc
+  11c chanceTime
+  164 controlFlags
+type BattleManager
+  48 soundFadeTime
+  4e managerFlags
+  60 timeScale
+  190 experienceWonSealed
+  198 managerFlags2
+  19a managerFlags3
+  19b managerFlags4
+  19d managerFlags5
+  19e managerFlags6
+  19f managerFlags7
+  1a5 managerFlags8
+  1a7 managerFlags9
+type TheBattle
+  24 partySize
+  28 enemyCount
+  2c lastId
+  84 timeAllowed
+  88 timeSpent
+  94 timeIsUp
+type BattleUnitBase
+  c4 battlePlace
+type BattleAction
+  1a actionKind
+# A file of a group: its number in the group, and which kind of file it is
+type GroupedFile
+  14 fileNumber
+  15 fileKind
+  16 fileFlags2
+type DiscReader
+  2f stopping
+  30 startedOne
+# What a script's operation is given, one word after the other
+type EventArgument
+  0 value
+# The place of a page on the screen, how near it is and how bright: its elements add their own
+type TitleImage
+  b8 moving2 MovingPicture
+  120 placeX
+  124 placeY
+  128 goalX
+  12c goalY
+type ListedItemRow
+  24 kindHigh
+  25 gearKind
+type RenderNode
+  dc worldX
+  ec worldY
+  fc worldZ
+# The packs of messages that are open: each has its number, so that a text can ask for one of them
+type OpenMessages size 40
+  0 messagesFile
+  3a messagesNumber
+  3b open
+type DisplayRecord
+  54 openMessages[31] OpenMessages
+given TheBattle a0 mod028:3d60b0

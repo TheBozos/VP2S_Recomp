@@ -2633,11 +2633,19 @@ class Writer:
             return None
         t, step = (at[0], 0) if at else self.stepped(base)
         if at:
-            return self.name_in(t, offset)
+            return self.name_in(t, offset) or self.next_row(t, base, offset)
         if name := t and self.name_in(t, offset, step, False):
             return name
         f = self.row(base, offset) or step == 4 and self.known.types[t].field(offset)
         return f'{f[0].name}::{f[1]}' if f and offset in f[0].rows else None
+
+    def next_row(self, t, base, offset):
+        """The field of one of the records after the one that the pointer is at (a loop that takes several at a time)."""
+        size = self.known.types[t].size
+        if not size or offset < size or not self.row_of(base):
+            return None
+        name = self.name_in(t, offset % size)
+        return name and f'{offset // size * size} + {name}'
 
     def name_in(self, t, offset, step=0, fields=True):
         """What a type has at an offset: a record inside and its field, or a field of its own."""

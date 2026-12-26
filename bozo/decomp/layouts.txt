@@ -6815,3 +6815,112 @@ type ModelJoints
   70 jointRecords
   8d jointFlags
 given ModelJoints a0 mod001:21aa00 mod001:219620 mod001:21b190
+
+# A battle picture is sent in columns of 64 texels; what its texels' alpha stands for, how it is blended, and its depth
+type BattleTexturePicture
+  a8 scaleX
+  ac scaleY
+  d0 wholeWidth
+  d2 wholeHeight
+  d4 columnWidth
+  d6 columnHeight
+  f8 pictureDepth
+  108 alphaOfZero
+  109 alphaOfOne
+  10a blendKind
+  10c pixelFormat
+  114 columnCount
+  118 columnPackets
+  11c columnBytes
+  124 sentWidth
+  126 sentHeight
+  128 sentBytes
+  12c columnBytesRounded
+  130 sentFormat
+type ParticleEmitter
+  634 fileState
+  638 fileKind
+  63c fileNumber
+  640 texture
+  648 palette
+  650 openFile
+  afe drawnAt
+  b01 emitterFlags
+given BattleMotion a0 mod028:4259b0
+# (the page of things to change one for: its unit's record, and the room for the choices)
+type BattleExchangePage
+  880 unit *BattleUnitBase
+  884 record *PartyRecord
+  88c choiceRoom
+given BattleExchangePage a0 mod028:4649b0
+# What a sealstone does, in words, with its pictures
+type SealstoneDetail
+  160 name Text15a450
+  27c effect Text15a450
+  398 effect2 Text15a450
+  4b4 effect3 Text15a450
+  5d0 price Text
+  824 stoneShown
+given SealstoneDetail a0 mod024:4a1e00
+type FieldSealstoneMenu
+  558 detail *SealstoneDetail
+# A line of help whose words change behind a fade
+type ChangingHelp
+  cc words Text15a450
+  1e8 fade SlidingValue
+  224 messageNow
+  228 messageNext
+  230 changeStep
+  234 messagesNext
+given ChangingHelp a0 mod003:464e00
+# (a skill with its runes: how far it is learnt, and which of its runes are known)
+type DetailPage
+  679c skill
+  6794 skillLearnt
+  67a4 runesKnown
+  6798 item
+  67b8 nameMessages
+type PlayingSound
+  18 soundNumber
+  20 startDelay
+  24 startTries
+  5c soundOwner
+  60 soundObjectId
+  75 placedFlags
+type FieldSealstoneMenu
+  530 helpPage
+  5e4 helpMessage
+# The small files a part of the game needs, read one after the other, each unpacked to a place of its own
+type SmallFilesLoader
+  18 packed
+  1c unpacked[]
+  9c request *DiscRequest
+  a0 loadStep
+  a1 unpackedCount
+  a2 fileIndex
+  a3 loadFlags
+given SmallFilesLoader a0 mod002:36d740
+# What draws the loading screens: a graphics context of its own
+type OwnGraphics
+  4 graphics *GraphicsContext
+given OwnGraphics a0 mod002:361340
+type FiveScreenBars
+  d0 shownCorners[8]
+  110 shownColours[4]
+  144 shownDepth
+type BattleVolleySkill
+  48 moreShots[12] BattleObjectRef
+  13c companionGone
+type BattleSevenShotSkill
+  48 secondShot BattleObjectRef
+  bf companionGone
+  c0 shotFiles[5]
+  100 timeLeft
+type BuiltBattleModel
+  9c4 shapeData
+  9cc attackMade BattleObjectRef
+  d80 buildStep
+type FieldLeader
+  830 stickWay
+  8d8 stickAngle
+  8dc wantedAngle

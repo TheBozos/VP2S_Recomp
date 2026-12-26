@@ -335,7 +335,6 @@
 100b30 a0 PlacedObject
 100b30 a0 PlayingMotion
 100b30 a0 PlayingSound
-100b30 a0 PlayingSound_15c550
 100b30 a0 PointForce
 100b30 a0 ProceduralMesh
 100b30 a0 ProceduralMeshScreenCopy
@@ -1660,7 +1659,6 @@
 2bedb0 a0 PlacedObject
 2bedb0 a0 PlayingMotion
 2bedb0 a0 PlayingSound
-2bedb0 a0 PlayingSound_15c550
 2bedb0 a0 RandomShake
 2bedb0 a0 ReducedScreenCopy
 2bedb0 a0 RenderNode
@@ -1756,7 +1754,6 @@
 2bfeb0 a0 PieceOfTheMap
 2bfeb0 a0 PieceOfTheMap_168cd0
 2bfeb0 a0 PlayingSound
-2bfeb0 a0 PlayingSound_15c550
 2bfeb0 a0 PointForce
 2bfeb0 a0 RandomShake
 2bfeb0 a0 RotatingEffect
@@ -2290,6 +2287,7 @@
 35fb60 a0 BattleCamera
 35fda0 a0 BattleCamera
 35fda0 a1 GraphicsContext
+360dd0 a0 OwnGraphics
 360f50 a3 LoadingSign
 360f80 a1 RenderNode
 363a10 a0 ParticleRulesRoot
@@ -2442,7 +2440,7 @@
 3738f0 a0 NineRowBanner
 373d10 a0 FieldCharacterBase
 373e10 a0 FieldCharacterBase_15d280
-3741e0 a0 PlayingSound_15c550
+3741e0 a0 PlayingSound
 374590 a0 FieldCharacterBase_15d1d0
 374d90 a0 BattlePictureBars
 375920 a2 BattleControl
@@ -3360,9 +3358,8 @@
 3eedf0 a2 FieldLeader
 3eee30 a0 BattleUnitBase
 3ef280 a0 BattleUnitBase
-3ef5a0 a0 PlayingSound_15c550
+3ef5a0 a0 PlayingSound
 3ef620 a0 PlayingSound
-3ef620 a0 PlayingSound_15c550
 3ef9f0 a0 PlayingSound
 3efe20 a0 FieldMusic
 3efe80 a0 FieldMusic
@@ -4575,6 +4572,8 @@
 461e00 a0 CampMenu
 461f60 a0 CampMenu
 463030 a0 CampMenu
+4634c0 a0 BattleExchangePage
+463670 a0 BattleExchangePage
 463740 a1 CampMenu
 463b00 a0 ElementPage
 463ec0 a0 ElementPage_1677c8
@@ -5266,6 +5265,7 @@
 4a1880 a0 OwnedItemsPage
 4a1930 a0 ShopScreen
 4a1bc0 a0 OwnedItemsPage
+4a1e00 a0 SealstoneDetail
 4a1ed0 a0 OwnedItemsPage
 4a21e0 a0 OwnedItemsPage
 4a24f0 a0 OwnedItemsPage

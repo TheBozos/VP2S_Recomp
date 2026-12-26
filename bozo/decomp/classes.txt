@@ -22,6 +22,10 @@
 16fb80 view double-buffered effect
 16fae0 view battle screen effect
 153090 view render camera
+1590b0 view aimed node
+155c10 view scene light
+1522f0 view registered collider
+152380 view registered force
 1622a0 view collider: box
 163c40 view collider: late join
 163e10 view hair / cloth chain
@@ -194,8 +198,6 @@
 16efb0 ui battle sprite list
 174910 ui battle results
 1748d0 ui battle results row
-17e0b0 state battle unit: a character
-17f090 state battle unit: a character 2
 186310 state battle unit: an enemy (battle 0x18)
 
 # Camp pages and the shop, by the overlay whose code they run (mod015 Party, mod016 Data, mod020, mod022, mod023 shop)
@@ -254,3 +256,5 @@
 # A motion a field character plays
 160fa0 state playing motion
 1654f0 view field map view
+16f2b0 state battle sound load
+16f2d0 state battle sounds

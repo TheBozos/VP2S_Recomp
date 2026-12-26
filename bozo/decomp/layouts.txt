@@ -316,6 +316,10 @@ type BattleUnitBase
   1006 unitFlags4
   1007 unitFlags5
   1008 unitFlags6
+  1009 unitFlags7
+  100a unitFlags8
+  de stepBits
+  df stepBits2
   100b unitFlags9
   100c unitFlags10
   834 boneNumbers
@@ -906,6 +910,7 @@ function 369530 addLoadJob
 function 369aa0 cancelLoadJob
 # What a unit's action or skill sends at a target: a model that hits
 type AttackFlight size 2f8
+  2e4 flying
   120 speed
   124 speedGrowth
   128 speedLimit
@@ -990,6 +995,7 @@ shape BattleSkillShot BattleSkill 196380 196450 196480 1965f0 196620 196650 1966
   40 attackSlot
   44 attackSerial
   48 released
+  30 companion
 # a hit after some time; many shots one after the other, or seven, each known by where its object lies; a step of its own
 shape BattleTimedSkill BattleSkillShot 196a50 1971f0 197d30 198870 196780 197220 197d60 1988a0 196650 197090 197bd0 198710 196cd0 197380 197ec0 198a00
   4c timeToHit
@@ -3602,3 +3608,162 @@ type FieldMap
   c8 view *FieldMapView
   d5 mapFlags
 given FieldMapView a0 mod003:455780 mod003:457ad0 mod003:441790 mod003:440d70 mod003:441710
+
+# What looks at something (a camera, a light): the node it follows and its roll
+type AimedNode
+  210 target *RenderNode
+  214 roll
+# A light of the scene. One that flickers wavers by a smooth noise: the noise's values and their order (256, begun again), how
+# many layers, how much each next one weighs less, how strong and how fast. Its time is the clock's unless it has its own
+type SceneLight
+  220 red
+  224 green
+  228 blue
+  22c steadyStrength
+  250 direction
+  264 brightness
+  294 fromDirection
+  2a0 lit
+  2a2 flickers
+  2a4 noiseLayers
+  2a8 noiseFalloff
+  2ac noiseStrength
+  2b0 noiseSpeed
+  2b4 strengthNow
+  2b8 noiseTime
+  2bc noiseValues
+  2c4 noiseOrder
+  2c8 lightKind
+method 257130 SceneLight::makeNoise
+method 257370 SceneLight::flicker
+# The camera's fog: what it is at its start and end (parts of the way between two distances), and from those the two numbers
+# the picture is drawn with: offset + scale / distance
+type RenderCamera
+  5a0 fogColour
+  5a8 fogOffset
+  5ac fogScale
+  5b0 fogEndPart
+  5b4 fogStartPart
+  5b8 fogFar
+  5bc fogNear
+  5c0 fogAtStart
+  5c4 fogAtEnd
+method 208540 RenderCamera::setFog
+method 208470 RenderCamera::setFogNumbers
+method 208480 RenderCamera::fogNumbers
+method 2084a0 RenderCamera::setFogStart
+method 2084f0 RenderCamera::setFogEnd
+# What pushes particles and what they meet: each kind in a list of its own, left when it goes
+type RegisteredForce
+  210 unregistered
+type RegisteredCollider
+  210 unregistered
+global 358e40 forceCount
+global 358e50 colliderCount
+global 358e60 forces
+global 358fe0 colliders
+
+# The characters in battle with something of their own (each in its overlay, four copies of each). The archers: the hand, the
+# arrow and the bow by the names in their model, where the next arrow starts and what it is aimed at, the time to the next
+# one of several, how long the bow has been drawn (15 at most) and how its string swings after a shot
+shape Archer BattleUnitCharacterBase 17d280 17ed10 1807a0 182230
+type Archer
+  1250 handNode *RenderNode
+  1254 arrowPart
+  1258 bowNode *RenderNode
+  1260 arrowPlace
+  1264 arrowPlaceY
+  1268 arrowPlaceZ
+  126c arrowPlaceW
+  1270 aim
+  1280 timeToNextArrow
+  1290 keptAim
+  12a0 drawnFor
+  12ac stillShooting
+shape ArcherWithSwingingString BattleUnitCharacterBase 17ea50 1804e0 181f70 183a00
+type ArcherWithSwingingString
+  1250 handNode *RenderNode
+  1254 arrowPart
+  1258 armNode
+  125c bowNode *RenderNode
+  1260 arrowPlace
+  1264 arrowPlaceY
+  1268 arrowPlaceZ
+  126c arrowPlaceW
+  1270 aim
+  1280 timeToNextArrow
+  1290 stringPlace
+  12a0 drawnFor
+  12a4 swing
+  12a8 swingSpeed
+  12ac stillShooting
+shape ArcherWithSeveralArrows BattleUnitCharacterBase 17d600 17f090 180b20 1825b0
+type ArcherWithSeveralArrows
+  1250 handNode *RenderNode
+  1254 bowPart
+  1258 boxNode
+  125c arrowNode *RenderNode
+  1260 arrowPlace
+  1264 arrowPlaceY
+  1268 arrowPlaceZ
+  126c arrowPlaceW
+  1270 aim
+  12b0 stringPlace
+  12c0 drawnFor
+  12c4 swing
+  12c8 swingSpeed
+  12cc stillShooting
+# one whose picture slides over a part of it, and that fades when it ends
+shape CharacterThatFades BattleUnitCharacterBase 17d3f0 17ee80 180910 1823a0
+type CharacterThatFades
+  1278 slidingModel
+  127c slideX
+  1280 slideY
+  1284 fade
+  1288 targetEntry
+# those that slow their motion down for a blow and go on as before after it
+shape CharacterThatSlowsDown BattleUnitCharacterBase 17df40 17f9d0 181460 182ef0
+type CharacterThatSlowsDown
+  1254 keptSpeed
+  1258 slowFor
+shape CharacterThatSlowsDownToo BattleUnitCharacterBase 17e0b0 17fb40 1815d0 183060
+type CharacterThatSlowsDownToo
+  1250 keptSpeed
+  1254 slowFor
+shape CharacterThatVanishes BattleUnitCharacterBase 17daf0 17f580 181010 182aa0
+type CharacterThatVanishes
+  1258 vanished
+# (vanishes and comes back in steps, not again before a while)
+shape CharacterThatVanishesTwice BattleUnitCharacterBase 17e360 17fdf0 181880 183310
+type CharacterThatVanishesTwice
+  1260 vanishStep
+  1264 vanishWait
+  1268 slowLeft
+  126c keptSpeed
+  1270 targetEntry
+  1274 vanished
+# The sounds a battle loads: each a file read into memory of its own, then handed to the sound unit in one or two jobs. It can
+# be called off at any step
+type BattleSoundLoad
+  14 step
+  18 fileTicket
+  1c loadJob
+  20 secondJob
+  24 fileNumber
+  28 fileSize
+  2c loadKind
+  34 waited
+  38 memory
+  3c secondMemory
+  40 cancelled
+  41 requested
+  42 loaded
+type BattleSounds
+  14 step
+  20 lineStep
+  44c line *BattleSpokenLine
+  450 load0 *BattleSoundLoad
+  454 load1 *BattleSoundLoad
+  468 loads[] *BattleSoundLoad
+  48c loadCount
+  4ac soundFlags

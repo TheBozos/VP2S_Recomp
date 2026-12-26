@@ -3,7 +3,7 @@
 Made by tools/vp2_class_map.py from the lifted routines; the names and kinds are in bozo/decomp/classes.txt.
 A child is indented under its parent; sizes in hex bytes.
 
-2877 classes, 2665 with a known parent, 721 with a known size, 221 named; by kind: unknown 1399, state 827, view 338, ui 224, engine 88, sound 1.
+2877 classes, 2665 with a known parent, 721 with a known size, 225 named; by kind: unknown 1399, state 827, view 338, ui 224, engine 88, sound 1.
 
 ```
 151c80
@@ -192,14 +192,14 @@ A child is indented under its parent; sizes in hex bytes.
             153880 view offscreen target: enter
             1545f0 view spell-cast afterimage size 130
             154f90 view render node size 210/240/260
-              1522f0 view
+              1522f0 view registered collider
                 152660 view size 250
                   163bb0 view size 260
                 1526f0 view size 230
                   1622a0 view collider: box size 240
                 152780 view size 240
                   163c40 view collider: late join size 250
-              152380 view
+              152380 view registered force
                 152810 view size 240
                   163cd0 view size 250
                 1528b0 view size 270
@@ -232,9 +232,9 @@ A child is indented under its parent; sizes in hex bytes.
               155b50 view lens flare size 250
               156060 view size 220
               156210 view size 260
-              1590b0 view size 2d0
+              1590b0 view aimed node size 2d0
                 153090 view render camera size 900
-                155c10 view size 2d0/2e0
+                155c10 view scene light size 2d0/2e0
                   15f800 view size 2e0
               159290 view size 2d0
               159430 view
@@ -2414,8 +2414,8 @@ A child is indented under its parent; sizes in hex bytes.
       16f1a0 state size 38
       16f1c0 state battle manager +150 size 450
       16f1e0 state
-      16f2b0 state size 44
-      16f2d0 state size 4b0
+      16f2b0 state battle sound load size 44
+      16f2d0 state battle sounds size 4b0
       16f2f0 state battle manager +e4 size 8c
       16f7a0 state the battle (its units: +34.. party, +44.. enemies) size 98
       16fd00 state battle model object size 370/380
@@ -2589,14 +2589,14 @@ A child is indented under its parent; sizes in hex bytes.
                 17dc60 state
                 17ddd0 state
                 17df40 state
-                17e0b0 state battle unit: a character
+                17e0b0 state
                 17e360 state
                 17e580 state
                 17e6f0 state
                 17ea50 state
                 17ed10 state
                 17ee80 state
-                17f090 state battle unit: a character 2
+                17f090 state
                 17f200 state
                 17f370 state
                 17f580 state

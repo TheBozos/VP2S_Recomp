@@ -166,10 +166,10 @@
 1fabc0 v0 TrackKey10
 1fabd0 a0 KeyTrack10
 1fac20 a1 KeyTrack10
-1faeb0 v0 RenderNode
-1fafc0 v0 RenderNode
+1faeb0 v0 RegisteredCollider
+1fafc0 v0 RegisteredForce
 1fd110 a3 BattleControl
-1fe9c0 v0 RenderNode
+1fe9c0 v0 RegisteredForce
 1febb0 a0 RenderNode
 1fecb0 a0 RenderNode
 1ff0b0 a0 RenderNode
@@ -180,10 +180,10 @@
 1ff4f0 v0 ParticleForce
 1ff550 v0 FanForce
 1ff5c0 v0 WindForce
-1ff630 v0 RenderNode
-1ff750 v0 RenderNode
-1ff870 v0 RenderNode
-1ff990 v0 RenderNode
+1ff630 v0 RegisteredCollider
+1ff750 v0 RegisteredCollider
+1ff870 v0 RegisteredCollider
+1ff990 v0 RegisteredForce
 1ffab0 v0 EngineObjectRoot
 1ffbe0 a0 SceneList itself
 1ffbe0 v0 SceneList
@@ -225,16 +225,12 @@
 207950 v0 SceneObject
 207a60 a0 SceneObject
 207a60 v0 SceneObject
+207af0 v0 RenderNode
 207b90 a1 GraphicsContext
 207cc0 a0 RenderCamera
 207d70 a0 RenderCamera
 2081d0 a0 RenderCamera
 2082f0 a0 RenderCamera
-208470 a0 RenderCamera
-208480 a0 RenderCamera
-2084a0 a0 RenderCamera
-2084f0 a0 RenderCamera
-208540 a0 RenderCamera
 208630 a0 EngineObjectRoot
 208630 a1 EngineObjectRoot
 208900 a0 RenderCamera
@@ -244,7 +240,7 @@
 2092f0 a0 RenderCamera
 2092f0 a1 GraphicsContext
 2092f0 v0 RenderCamera
-209760 v0 RenderNode
+209760 v0 AimedNode
 209820 v0 CameraJob
 2098d0 a0 SceneView
 2098d0 a1 GraphicsContext
@@ -483,6 +479,7 @@
 23df20 a3 TextureManager
 23e0d0 a0 Model
 23e4a0 a0 Model
+23e4a0 a1 RenderCamera
 23e600 a0 Model
 23e750 a0 Model
 23ef10 v0 Model
@@ -597,12 +594,11 @@
 256b50 v0 EngineObjectRoot
 256c00 v0 EngineObjectRoot
 256c90 v0 EngineObjectRoot
-256d70 v0 RenderNode
-257130 a0 RenderNode
-257370 a0 RenderNode
-257580 a0 RenderNode
-257ca0 a1 RenderNode
-258050 a0 RenderNode
+256d70 v0 SceneLight
+256e10 a0 SceneLight
+257580 a0 SceneLight itself
+257ca0 a1 SceneLight
+258050 a0 SceneLight
 25a750 v0 SceneObject
 25a880 a0 SceneObject
 25a880 v0 SceneObject
@@ -652,9 +648,9 @@
 261000 v0 GeneralEmitter1585f0
 262c50 a0 FieldModelPack
 264e00 v0 RenderCamera
-265b30 a0 RenderNode
-265b60 a0 RenderNode
-265b60 v0 RenderNode
+265b30 a0 SceneLight
+265b60 a0 AimedNode
+265b60 v0 AimedNode
 265be0 v0 RenderNode
 265c70 a0 FieldModelPack itself
 265c70 a2 RenderNode
@@ -935,8 +931,10 @@
 2b6400 a0 Model itself
 2b6540 a0 ShadowComposite itself
 2b6640 a0 ShadowComposite itself
+2b6640 a1 RenderCamera itself
 2b7c20 a0 ShadowComposite
 2b82f0 a0 ShadowComposite itself
+2b82f0 a2 RenderCamera itself
 2b8db0 v0 ShadowComposite
 2b8e80 a0 ShadowComposite
 2b8e80 v0 ShadowComposite
@@ -1385,6 +1383,7 @@
 3698b0 a1 Model
 369940 a0 FieldCharacterBase
 369a70 a0 FieldCharacterBase
+369de0 a1 BattlePictureEffect
 369de0 a2 BattleManager
 369de0 a3 BattleControl
 369e40 a0 FieldCharacterBase
@@ -1559,6 +1558,7 @@
 378950 a0 BattleSystemAtF0
 378950 v0 BattleSystemAtF0
 378ba0 a0 BattlePictureEffect
+378c40 v0 RenderNode
 378dd0 a0 BattlePictureEffect
 379100 a0 BattlePictureEffect
 3797f0 a0 BattlePictureEffect
@@ -1968,8 +1968,8 @@
 3a3880 a1 TheBattle
 3a3b90 a0 FileGroup
 3a3b90 v0 FileGroup
-3a4610 a0 RenderNode
-3a4610 v0 RenderNode
+3a4610 a0 SceneLight
+3a4610 v0 SceneLight
 3a4aa0 a0 BattleManagerAt150
 3a4aa0 a1 TheBattle
 3a4d80 a0 BattleManagerAt150
@@ -1995,7 +1995,7 @@
 3aa2a0 a0 BattleManagerAt150
 3aa340 a0 BattleManagerAt150
 3aa3b0 v0 FieldCharacterBase_160ef0
-3aa4b0 v0 RenderNode
+3aa4b0 v0 SceneLight
 3aa610 a0 BattleManagerAt150
 3aa940 v0 GameObject
 3aada0 a0 GameObject
@@ -2299,10 +2299,10 @@
 3cddc0 v0 BattlePictureEffect
 3cdee0 a0 BattleScreenEffect
 3cdee0 v0 BattlePictureEffect
-3cdf90 a0 BattleSceneObject
+3cdf90 a0 BattleSoundLoad
 3ce860 a0 FieldCharacterBase_160ef0 itself
 3ce9c0 v0 FieldCharacterBase_160ef0
-3ceaa0 a0 BattleSceneObject
+3ceaa0 a0 BattleSounds
 3ceaa0 a2 BattleManager
 3ceb10 a0 FieldCharacterBase
 3cedb0 v0 GameObject
@@ -2310,19 +2310,19 @@
 3cee80 a0 PlayingMotion
 3cef40 a0 PlayingMotion
 3cf0d0 a1 PlayingMotion
-3cf3c0 a0 BattleSceneObject
-3cf470 a0 BattleSceneObject
+3cf3c0 a0 BattleSounds
+3cf470 a0 BattleSounds
 3cf6e0 a0 PlayingMotion
 3cf8a0 v0 PlayingMotion
-3cf8f0 a0 BattleSceneObject
+3cf8f0 a0 BattleSounds
 3cf9d0 a0 PlayingMotion
 3cf9d0 v0 PlayingMotion
 3cfb40 a1 MotionPlayer
-3cfb60 a0 BattleSceneObject
+3cfb60 a0 BattleSounds
 3cfc70 a0 MotionPlayer
 3cfd90 a0 MotionPlayer
 3cfde0 a0 MotionPlayer
-3d0030 a0 BattleSceneObject
+3d0030 a0 BattleSounds
 3d0b90 a3 PlayingMotion
 3d0bf0 a0 MotionPlayer
 3d0c80 v0 SceneList
@@ -2695,10 +2695,10 @@
 3f5030 v0 ParticleRulesRoot
 3f5070 a0 BattleUnitBase itself
 3f50c0 v0 BitSet
-3f5140 v0 RenderNode
+3f5140 v0 RegisteredCollider
 3f51b0 v0 ColliderLateJoin
-3f5220 v0 RenderNode
-3f52a0 v0 RenderNode
+3f5220 v0 RegisteredForce
+3f52a0 v0 RegisteredForce
 3f5310 v0 HairClothChain
 3f5410 v0 MeshElementHeightGrid
 3f5480 v0 FieldModelPack
@@ -3199,7 +3199,7 @@
 4402d0 v0 BattleSceneObject
 4403a0 v0 EmptyLayer
 4403f0 v0 BattleManagerAt150
-440490 v0 BattleSceneObject
+440490 v0 BattleSoundLoad
 440530 v0 RenderNode
 440590 v0 BattleModel_16f3a0
 440620 v0 BattleModel_16f4c0
@@ -4977,10 +4977,10 @@
 4e9840 a0 BattleManagerAt168
 4e9840 a1 BattleUnitBase
 4e9840 a2 BattleManager
-4eb630 a0 RenderNode itself
-4eb630 v0 RenderNode
-4eb6c0 a0 RenderNode
-4eb6c0 v0 RenderNode
+4eb630 a0 AimedNode itself
+4eb630 v0 AimedNode
+4eb6c0 a0 AimedNode
+4eb6c0 v0 AimedNode
 4eb700 a0 BattleManagerAt168
 4ebfa0 a0 BattleManagerAt168
 4ebfa0 t0 BattleGroundChange
@@ -5336,51 +5336,51 @@
 523a90 a0 BattleUnitCharacterBase itself
 523a90 v0 BattleUnitCharacterBase
 523b70 v0 BattleKeptObject
-523de0 a0 BattleUnitACharacter itself
-523de0 v0 BattleUnitACharacter
-523ed0 a0 BattleUnitCharacterBase
-523ef0 a0 BattleUnitCharacterBase
-524020 a0 BattleUnitCharacterBase
-524180 a0 BattleUnitCharacterBase
-5241f0 a0 BattleUnitCharacterBase itself
-524280 a0 BattleUnitCharacterBase
-524530 a0 BattleUnitCharacterBase itself
-524530 v0 BattleUnitCharacterBase
+523de0 a0 CharacterThatSlowsDownToo itself
+523de0 v0 CharacterThatSlowsDownToo
+523ed0 a0 Archer
+523ef0 a0 ArcherWithSeveralArrows
+524020 a0 Archer
+524180 a0 ArcherWithSwingingString
+5241f0 a0 CharacterThatVanishesTwice itself
+524280 a0 ArcherWithSeveralArrows
+524530 a0 CharacterThatSlowsDown itself
+524530 v0 CharacterThatSlowsDown
 524580 a0 BattleUnitCharacterBase itself
 524580 v0 BattleUnitCharacterBase
-5246b0 a0 BattleUnitCharacterBase itself
-524730 a0 BattleUnitCharacterBase
-5249b0 a0 BattleUnitCharacterBase itself
-5249b0 v0 BattleUnitCharacterBase
+5246b0 a0 CharacterThatFades itself
+524730 a0 ArcherWithSwingingString
+5249b0 a0 CharacterThatVanishes itself
+5249b0 v0 CharacterThatVanishes
 524a00 a0 BattleUnitCharacterBase itself
 524a00 v0 BattleUnitCharacterBase
-524a60 v0 BattleUnitCharacterBase
+524a60 v0 CharacterThatVanishes
 524ee0 a0 AimingCharacter itself
 524ee0 v0 AimingCharacter
 524f30 a0 BattleUnitCharacterBase itself
 524f30 v0 BattleUnitCharacterBase
 524f90 v0 AimingCharacter
 5251b0 a3 BattleUnitBase itself
-525250 a0 BattleUnitCharacterBase
-525320 a0 BattleUnitCharacterBase itself
-5258d0 a0 BattleUnitCharacterBase itself
-525cc0 a0 BattleUnitCharacterBase
-525d80 a0 BattleUnitCharacterBase itself
-525d80 v0 BattleUnitCharacterBase
+525250 a0 CharacterThatVanishesTwice
+525320 a0 ArcherWithSeveralArrows itself
+5258d0 a0 ArcherWithSwingingString itself
+525cc0 a0 CharacterThatVanishesTwice
+525d80 a0 Archer itself
+525d80 v0 Archer
 525dd0 a0 BattleUnitCharacterBase itself
 525dd0 v0 BattleUnitCharacterBase
-525f10 v0 BattleUnitCharacterBase
-526150 v0 BattleUnitCharacterBase
-5261d0 a0 BattleUnitCharacterBase itself
-5261d0 v0 BattleUnitCharacterBase
-526360 v0 BattleUnitCharacterBase
-5267a0 a0 BattleUnitCharacterBase itself
-5267a0 v0 BattleUnitCharacterBase
+525f10 v0 Archer
+526150 v0 ArcherWithSeveralArrows
+5261d0 a0 CharacterThatVanishesTwice itself
+5261d0 v0 CharacterThatVanishesTwice
+526360 v0 CharacterThatVanishesTwice
+5267a0 a0 ArcherWithSwingingString itself
+5267a0 v0 ArcherWithSwingingString
 5267f0 a0 BattleUnitCharacterBase itself
 5267f0 v0 BattleUnitCharacterBase
 526880 v0 BattleAttackMaker
 5269e0 v0 BattleAttack
-526a50 v0 BattleUnitCharacterBase
+526a50 v0 ArcherWithSwingingString
 5272d0 a0 BattleUnitCharacterBase itself
 5272d0 v0 BattleUnitCharacterBase
 527310 a0 BattleUnitCharacterBase itself
@@ -5400,53 +5400,53 @@
 5275f0 a0 BattleAttack
 527690 a0 BattleUnitCharacterBase itself
 527690 v0 BattleUnitCharacterBase
-527740 a0 BattleUnitCharacterBase
+527740 a0 Archer
 527770 v0 BattleKeptObject
-5279e0 a0 BattleUnitCharacterBase itself
-5279e0 v0 BattleUnitCharacterBase
-527ad0 a0 BattleUnitCharacterBase
-527af0 a0 BattleUnitACharacter2
-527c20 a0 BattleUnitCharacterBase
-527d80 a0 BattleUnitCharacterBase
-527df0 a0 BattleUnitCharacterBase itself
-527e80 a0 BattleUnitACharacter2
-528130 a0 BattleUnitCharacterBase itself
-528130 v0 BattleUnitCharacterBase
+5279e0 a0 CharacterThatSlowsDownToo itself
+5279e0 v0 CharacterThatSlowsDownToo
+527ad0 a0 Archer
+527af0 a0 ArcherWithSeveralArrows
+527c20 a0 Archer
+527d80 a0 ArcherWithSwingingString
+527df0 a0 CharacterThatVanishesTwice itself
+527e80 a0 ArcherWithSeveralArrows
+528130 a0 CharacterThatSlowsDown itself
+528130 v0 CharacterThatSlowsDown
 528180 a0 BattleUnitCharacterBase itself
 528180 v0 BattleUnitCharacterBase
-5282b0 a0 BattleUnitCharacterBase itself
-528330 a0 BattleUnitCharacterBase
-5285b0 a0 BattleUnitCharacterBase itself
-5285b0 v0 BattleUnitCharacterBase
+5282b0 a0 CharacterThatFades itself
+528330 a0 ArcherWithSwingingString
+5285b0 a0 CharacterThatVanishes itself
+5285b0 v0 CharacterThatVanishes
 528600 a0 BattleUnitCharacterBase itself
 528600 v0 BattleUnitCharacterBase
-528660 v0 BattleUnitCharacterBase
+528660 v0 CharacterThatVanishes
 528ae0 a0 AimingCharacter itself
 528ae0 v0 AimingCharacter
 528b30 a0 BattleUnitCharacterBase itself
 528b30 v0 BattleUnitCharacterBase
 528b90 v0 AimingCharacter
 528db0 a3 BattleUnitBase itself
-528e50 a0 BattleUnitCharacterBase
-528f20 a0 BattleUnitACharacter2 itself
-5294d0 a0 BattleUnitCharacterBase itself
-5298c0 a0 BattleUnitCharacterBase
-529980 a0 BattleUnitCharacterBase itself
-529980 v0 BattleUnitCharacterBase
+528e50 a0 CharacterThatVanishesTwice
+528f20 a0 ArcherWithSeveralArrows itself
+5294d0 a0 ArcherWithSwingingString itself
+5298c0 a0 CharacterThatVanishesTwice
+529980 a0 Archer itself
+529980 v0 Archer
 5299d0 a0 BattleUnitCharacterBase itself
 5299d0 v0 BattleUnitCharacterBase
-529b10 v0 BattleUnitCharacterBase
-529d50 v0 BattleUnitACharacter2
-529dd0 a0 BattleUnitCharacterBase itself
-529dd0 v0 BattleUnitCharacterBase
-529f60 v0 BattleUnitCharacterBase
-52a3a0 a0 BattleUnitCharacterBase itself
-52a3a0 v0 BattleUnitCharacterBase
+529b10 v0 Archer
+529d50 v0 ArcherWithSeveralArrows
+529dd0 a0 CharacterThatVanishesTwice itself
+529dd0 v0 CharacterThatVanishesTwice
+529f60 v0 CharacterThatVanishesTwice
+52a3a0 a0 ArcherWithSwingingString itself
+52a3a0 v0 ArcherWithSwingingString
 52a3f0 a0 BattleUnitCharacterBase itself
 52a3f0 v0 BattleUnitCharacterBase
 52a480 v0 BattleAttackMaker
 52a5e0 v0 BattleAttack
-52a650 v0 BattleUnitCharacterBase
+52a650 v0 ArcherWithSwingingString
 52aed0 a0 BattleUnitCharacterBase itself
 52aed0 v0 BattleUnitCharacterBase
 52af10 a0 BattleUnitCharacterBase itself
@@ -5466,53 +5466,53 @@
 52b1f0 a0 BattleAttack
 52b290 a0 BattleUnitCharacterBase itself
 52b290 v0 BattleUnitCharacterBase
-52b340 a0 BattleUnitCharacterBase
+52b340 a0 Archer
 52b370 v0 BattleKeptObject
-52b5e0 a0 BattleUnitCharacterBase itself
-52b5e0 v0 BattleUnitCharacterBase
-52b6d0 a0 BattleUnitCharacterBase
-52b6f0 a0 BattleUnitCharacterBase
-52b820 a0 BattleUnitCharacterBase
-52b980 a0 BattleUnitCharacterBase
-52b9f0 a0 BattleUnitCharacterBase itself
-52ba80 a0 BattleUnitCharacterBase
-52bd30 a0 BattleUnitCharacterBase itself
-52bd30 v0 BattleUnitCharacterBase
+52b5e0 a0 CharacterThatSlowsDownToo itself
+52b5e0 v0 CharacterThatSlowsDownToo
+52b6d0 a0 Archer
+52b6f0 a0 ArcherWithSeveralArrows
+52b820 a0 Archer
+52b980 a0 ArcherWithSwingingString
+52b9f0 a0 CharacterThatVanishesTwice itself
+52ba80 a0 ArcherWithSeveralArrows
+52bd30 a0 CharacterThatSlowsDown itself
+52bd30 v0 CharacterThatSlowsDown
 52bd80 a0 BattleUnitCharacterBase itself
 52bd80 v0 BattleUnitCharacterBase
-52beb0 a0 BattleUnitCharacterBase itself
-52bf30 a0 BattleUnitCharacterBase
-52c1b0 a0 BattleUnitCharacterBase itself
-52c1b0 v0 BattleUnitCharacterBase
+52beb0 a0 CharacterThatFades itself
+52bf30 a0 ArcherWithSwingingString
+52c1b0 a0 CharacterThatVanishes itself
+52c1b0 v0 CharacterThatVanishes
 52c200 a0 BattleUnitCharacterBase itself
 52c200 v0 BattleUnitCharacterBase
-52c260 v0 BattleUnitCharacterBase
+52c260 v0 CharacterThatVanishes
 52c6e0 a0 AimingCharacter itself
 52c6e0 v0 AimingCharacter
 52c730 a0 BattleUnitCharacterBase itself
 52c730 v0 BattleUnitCharacterBase
 52c790 v0 AimingCharacter
 52c9b0 a3 BattleUnitBase itself
-52ca50 a0 BattleUnitCharacterBase
-52cb20 a0 BattleUnitCharacterBase itself
-52d0d0 a0 BattleUnitCharacterBase itself
-52d4c0 a0 BattleUnitCharacterBase
-52d580 a0 BattleUnitCharacterBase itself
-52d580 v0 BattleUnitCharacterBase
+52ca50 a0 CharacterThatVanishesTwice
+52cb20 a0 ArcherWithSeveralArrows itself
+52d0d0 a0 ArcherWithSwingingString itself
+52d4c0 a0 CharacterThatVanishesTwice
+52d580 a0 Archer itself
+52d580 v0 Archer
 52d5d0 a0 BattleUnitCharacterBase itself
 52d5d0 v0 BattleUnitCharacterBase
-52d710 v0 BattleUnitCharacterBase
-52d950 v0 BattleUnitCharacterBase
-52d9d0 a0 BattleUnitCharacterBase itself
-52d9d0 v0 BattleUnitCharacterBase
-52db60 v0 BattleUnitCharacterBase
-52dfa0 a0 BattleUnitCharacterBase itself
-52dfa0 v0 BattleUnitCharacterBase
+52d710 v0 Archer
+52d950 v0 ArcherWithSeveralArrows
+52d9d0 a0 CharacterThatVanishesTwice itself
+52d9d0 v0 CharacterThatVanishesTwice
+52db60 v0 CharacterThatVanishesTwice
+52dfa0 a0 ArcherWithSwingingString itself
+52dfa0 v0 ArcherWithSwingingString
 52dff0 a0 BattleUnitCharacterBase itself
 52dff0 v0 BattleUnitCharacterBase
 52e080 v0 BattleAttackMaker
 52e1e0 v0 BattleAttack
-52e250 v0 BattleUnitCharacterBase
+52e250 v0 ArcherWithSwingingString
 52ead0 a0 BattleUnitCharacterBase itself
 52ead0 v0 BattleUnitCharacterBase
 52eb10 a0 BattleUnitCharacterBase itself
@@ -5532,53 +5532,53 @@
 52edf0 a0 BattleAttack
 52ee90 a0 BattleUnitCharacterBase itself
 52ee90 v0 BattleUnitCharacterBase
-52ef40 a0 BattleUnitCharacterBase
+52ef40 a0 Archer
 52ef70 v0 BattleKeptObject
-52f1e0 a0 BattleUnitCharacterBase itself
-52f1e0 v0 BattleUnitCharacterBase
-52f2d0 a0 BattleUnitCharacterBase
-52f2f0 a0 BattleUnitCharacterBase
-52f420 a0 BattleUnitCharacterBase
-52f580 a0 BattleUnitCharacterBase
-52f5f0 a0 BattleUnitCharacterBase itself
-52f680 a0 BattleUnitCharacterBase
-52f930 a0 BattleUnitCharacterBase itself
-52f930 v0 BattleUnitCharacterBase
+52f1e0 a0 CharacterThatSlowsDownToo itself
+52f1e0 v0 CharacterThatSlowsDownToo
+52f2d0 a0 Archer
+52f2f0 a0 ArcherWithSeveralArrows
+52f420 a0 Archer
+52f580 a0 ArcherWithSwingingString
+52f5f0 a0 CharacterThatVanishesTwice itself
+52f680 a0 ArcherWithSeveralArrows
+52f930 a0 CharacterThatSlowsDown itself
+52f930 v0 CharacterThatSlowsDown
 52f980 a0 BattleUnitCharacterBase itself
 52f980 v0 BattleUnitCharacterBase
-52fab0 a0 BattleUnitCharacterBase itself
-52fb30 a0 BattleUnitCharacterBase
-52fdb0 a0 BattleUnitCharacterBase itself
-52fdb0 v0 BattleUnitCharacterBase
+52fab0 a0 CharacterThatFades itself
+52fb30 a0 ArcherWithSwingingString
+52fdb0 a0 CharacterThatVanishes itself
+52fdb0 v0 CharacterThatVanishes
 52fe00 a0 BattleUnitCharacterBase itself
 52fe00 v0 BattleUnitCharacterBase
-52fe60 v0 BattleUnitCharacterBase
+52fe60 v0 CharacterThatVanishes
 5302e0 a0 AimingCharacter itself
 5302e0 v0 AimingCharacter
 530330 a0 BattleUnitCharacterBase itself
 530330 v0 BattleUnitCharacterBase
 530390 v0 AimingCharacter
 5305b0 a3 BattleUnitBase itself
-530650 a0 BattleUnitCharacterBase
-530720 a0 BattleUnitCharacterBase itself
-530cd0 a0 BattleUnitCharacterBase itself
-5310c0 a0 BattleUnitCharacterBase
-531180 a0 BattleUnitCharacterBase itself
-531180 v0 BattleUnitCharacterBase
+530650 a0 CharacterThatVanishesTwice
+530720 a0 ArcherWithSeveralArrows itself
+530cd0 a0 ArcherWithSwingingString itself
+5310c0 a0 CharacterThatVanishesTwice
+531180 a0 Archer itself
+531180 v0 Archer
 5311d0 a0 BattleUnitCharacterBase itself
 5311d0 v0 BattleUnitCharacterBase
-531310 v0 BattleUnitCharacterBase
-531550 v0 BattleUnitCharacterBase
-5315d0 a0 BattleUnitCharacterBase itself
-5315d0 v0 BattleUnitCharacterBase
-531760 v0 BattleUnitCharacterBase
-531ba0 a0 BattleUnitCharacterBase itself
-531ba0 v0 BattleUnitCharacterBase
+531310 v0 Archer
+531550 v0 ArcherWithSeveralArrows
+5315d0 a0 CharacterThatVanishesTwice itself
+5315d0 v0 CharacterThatVanishesTwice
+531760 v0 CharacterThatVanishesTwice
+531ba0 a0 ArcherWithSwingingString itself
+531ba0 v0 ArcherWithSwingingString
 531bf0 a0 BattleUnitCharacterBase itself
 531bf0 v0 BattleUnitCharacterBase
 531c80 v0 BattleAttackMaker
 531de0 v0 BattleAttack
-531e50 v0 BattleUnitCharacterBase
+531e50 v0 ArcherWithSwingingString
 5325a0 a0 BattleUnitEnemyBase itself
 5325a0 v0 BattleUnitEnemyBase
 532630 a0 BattleAttack itself
@@ -6278,6 +6278,7 @@ mod027 3617f0 v0 GameData
 mod027 366dc0 a0 BattleManagerAt54
 mod027 3671b0 a0 BattleManagerAt54
 mod027 369530 a1 Model
+mod027 369ce0 a1 BattlePictureEffect
 mod027 36a120 a1 BattleFileRequest
 mod027 36abd0 a0 BattleManagerAt50
 mod027 36abd0 v0 BattleManagerAt50
@@ -6583,18 +6584,18 @@ mod051 523280 v0 BattleAttackMaker
 mod051 523490 v0 GameObject
 mod051 523640 a0 BattleAttack
 mod051 5237c0 v0 BattleKeptObject
-mod051 524d70 a0 BattleUnitCharacterBase itself
+mod051 524d70 a0 Archer itself
 mod051 525e60 v0 BattleAttack
-mod052 523280 v0 BattleUnitCharacterBase
-mod052 524570 a0 BattleUnitCharacterBase itself
-mod052 524c50 a0 BattleUnitCharacterBase itself
-mod052 524c50 v0 BattleUnitCharacterBase
+mod052 523280 v0 CharacterThatFades
+mod052 524570 a0 CharacterThatFades itself
+mod052 524c50 a0 CharacterThatFades itself
+mod052 524c50 v0 CharacterThatFades
 mod052 524ca0 a0 BattleUnitCharacterBase itself
 mod052 524ca0 v0 BattleUnitCharacterBase
 mod053 523280 v0 BattleModelObject
-mod053 525150 a0 BattleUnitCharacterBase
-mod053 526090 a0 BattleUnitCharacterBase itself
-mod053 526090 v0 BattleUnitCharacterBase
+mod053 525150 a0 ArcherWithSeveralArrows
+mod053 526090 a0 ArcherWithSeveralArrows itself
+mod053 526090 v0 ArcherWithSeveralArrows
 mod053 5260f0 a0 BattleUnitCharacterBase itself
 mod053 5260f0 v0 BattleUnitCharacterBase
 mod054 523280 v0 BattleUnitCharacterBase
@@ -6605,8 +6606,8 @@ mod057 523510 a1 BattleUnitBase itself
 mod058 523280 v0 BattleUnitCharacterBase
 mod058 523a50 a0 BattleUnitCharacterBase itself
 mod058 523a50 v0 BattleUnitCharacterBase
-mod059 523280 v0 BattleUnitCharacterBase
-mod060 523280 v0 BattleUnitACharacter
+mod059 523280 v0 CharacterThatSlowsDown
+mod060 523280 v0 CharacterThatSlowsDownToo
 mod060 523e20 a0 BattleUnitCharacterBase itself
 mod060 523e20 v0 BattleUnitCharacterBase
 mod061 523280 v0 BattleAttackMaker
@@ -6621,23 +6622,23 @@ mod063 523280 v0 BattleUnitCharacterBase
 mod063 523510 a1 BattleUnitBase itself
 mod064 523280 v0 BattleModelObject
 mod064 5233a0 v0 GameObject
-mod064 524570 a0 BattleUnitCharacterBase
+mod064 524570 a0 ArcherWithSwingingString
 mod066 526e80 v0 BattleAttackMaker
 mod066 527090 v0 GameObject
 mod066 527240 a0 BattleAttack
 mod066 5273c0 v0 BattleKeptObject
-mod066 528970 a0 BattleUnitCharacterBase itself
+mod066 528970 a0 Archer itself
 mod066 529a60 v0 BattleAttack
-mod067 526e80 v0 BattleUnitCharacterBase
-mod067 528170 a0 BattleUnitCharacterBase itself
-mod067 528850 a0 BattleUnitCharacterBase itself
-mod067 528850 v0 BattleUnitCharacterBase
+mod067 526e80 v0 CharacterThatFades
+mod067 528170 a0 CharacterThatFades itself
+mod067 528850 a0 CharacterThatFades itself
+mod067 528850 v0 CharacterThatFades
 mod067 5288a0 a0 BattleUnitCharacterBase itself
 mod067 5288a0 v0 BattleUnitCharacterBase
 mod068 526e80 v0 BattleModelObject
-mod068 528d50 a0 BattleUnitACharacter2
-mod068 529c90 a0 BattleUnitACharacter2 itself
-mod068 529c90 v0 BattleUnitACharacter2
+mod068 528d50 a0 ArcherWithSeveralArrows
+mod068 529c90 a0 ArcherWithSeveralArrows itself
+mod068 529c90 v0 ArcherWithSeveralArrows
 mod068 529cf0 a0 BattleUnitCharacterBase itself
 mod068 529cf0 v0 BattleUnitCharacterBase
 mod069 526e80 v0 BattleUnitCharacterBase
@@ -6648,8 +6649,8 @@ mod072 527110 a1 BattleUnitBase itself
 mod073 526e80 v0 BattleUnitCharacterBase
 mod073 527650 a0 BattleUnitCharacterBase itself
 mod073 527650 v0 BattleUnitCharacterBase
-mod074 526e80 v0 BattleUnitCharacterBase
-mod075 526e80 v0 BattleUnitCharacterBase
+mod074 526e80 v0 CharacterThatSlowsDown
+mod075 526e80 v0 CharacterThatSlowsDownToo
 mod075 527a20 a0 BattleUnitCharacterBase itself
 mod075 527a20 v0 BattleUnitCharacterBase
 mod076 526e80 v0 BattleAttackMaker
@@ -6664,23 +6665,23 @@ mod078 526e80 v0 BattleUnitCharacterBase
 mod078 527110 a1 BattleUnitBase itself
 mod079 526e80 v0 BattleModelObject
 mod079 526fa0 v0 GameObject
-mod079 528170 a0 BattleUnitCharacterBase
+mod079 528170 a0 ArcherWithSwingingString
 mod081 52aa80 v0 BattleAttackMaker
 mod081 52ac90 v0 GameObject
 mod081 52ae40 a0 BattleAttack
 mod081 52afc0 v0 BattleKeptObject
-mod081 52c570 a0 BattleUnitCharacterBase itself
+mod081 52c570 a0 Archer itself
 mod081 52d660 v0 BattleAttack
-mod082 52aa80 v0 BattleUnitCharacterBase
-mod082 52bd70 a0 BattleUnitCharacterBase itself
-mod082 52c450 a0 BattleUnitCharacterBase itself
-mod082 52c450 v0 BattleUnitCharacterBase
+mod082 52aa80 v0 CharacterThatFades
+mod082 52bd70 a0 CharacterThatFades itself
+mod082 52c450 a0 CharacterThatFades itself
+mod082 52c450 v0 CharacterThatFades
 mod082 52c4a0 a0 BattleUnitCharacterBase itself
 mod082 52c4a0 v0 BattleUnitCharacterBase
 mod083 52aa80 v0 BattleModelObject
-mod083 52c950 a0 BattleUnitCharacterBase
-mod083 52d890 a0 BattleUnitCharacterBase itself
-mod083 52d890 v0 BattleUnitCharacterBase
+mod083 52c950 a0 ArcherWithSeveralArrows
+mod083 52d890 a0 ArcherWithSeveralArrows itself
+mod083 52d890 v0 ArcherWithSeveralArrows
 mod083 52d8f0 a0 BattleUnitCharacterBase itself
 mod083 52d8f0 v0 BattleUnitCharacterBase
 mod084 52aa80 v0 BattleUnitCharacterBase
@@ -6691,8 +6692,8 @@ mod087 52ad10 a1 BattleUnitBase itself
 mod088 52aa80 v0 BattleUnitCharacterBase
 mod088 52b250 a0 BattleUnitCharacterBase itself
 mod088 52b250 v0 BattleUnitCharacterBase
-mod089 52aa80 v0 BattleUnitCharacterBase
-mod090 52aa80 v0 BattleUnitCharacterBase
+mod089 52aa80 v0 CharacterThatSlowsDown
+mod090 52aa80 v0 CharacterThatSlowsDownToo
 mod090 52b620 a0 BattleUnitCharacterBase itself
 mod090 52b620 v0 BattleUnitCharacterBase
 mod091 52aa80 v0 BattleAttackMaker
@@ -6707,23 +6708,23 @@ mod093 52aa80 v0 BattleUnitCharacterBase
 mod093 52ad10 a1 BattleUnitBase itself
 mod094 52aa80 v0 BattleModelObject
 mod094 52aba0 v0 GameObject
-mod094 52bd70 a0 BattleUnitCharacterBase
+mod094 52bd70 a0 ArcherWithSwingingString
 mod096 52e680 v0 BattleAttackMaker
 mod096 52e890 v0 GameObject
 mod096 52ea40 a0 BattleAttack
 mod096 52ebc0 v0 BattleKeptObject
-mod096 530170 a0 BattleUnitCharacterBase itself
+mod096 530170 a0 Archer itself
 mod096 531260 v0 BattleAttack
-mod097 52e680 v0 BattleUnitCharacterBase
-mod097 52f970 a0 BattleUnitCharacterBase itself
-mod097 530050 a0 BattleUnitCharacterBase itself
-mod097 530050 v0 BattleUnitCharacterBase
+mod097 52e680 v0 CharacterThatFades
+mod097 52f970 a0 CharacterThatFades itself
+mod097 530050 a0 CharacterThatFades itself
+mod097 530050 v0 CharacterThatFades
 mod097 5300a0 a0 BattleUnitCharacterBase itself
 mod097 5300a0 v0 BattleUnitCharacterBase
 mod098 52e680 v0 BattleModelObject
-mod098 530550 a0 BattleUnitCharacterBase
-mod098 531490 a0 BattleUnitCharacterBase itself
-mod098 531490 v0 BattleUnitCharacterBase
+mod098 530550 a0 ArcherWithSeveralArrows
+mod098 531490 a0 ArcherWithSeveralArrows itself
+mod098 531490 v0 ArcherWithSeveralArrows
 mod098 5314f0 a0 BattleUnitCharacterBase itself
 mod098 5314f0 v0 BattleUnitCharacterBase
 mod099 52e680 v0 BattleUnitCharacterBase
@@ -6734,8 +6735,8 @@ mod102 52e910 a1 BattleUnitBase itself
 mod103 52e680 v0 BattleUnitCharacterBase
 mod103 52ee50 a0 BattleUnitCharacterBase itself
 mod103 52ee50 v0 BattleUnitCharacterBase
-mod104 52e680 v0 BattleUnitCharacterBase
-mod105 52e680 v0 BattleUnitCharacterBase
+mod104 52e680 v0 CharacterThatSlowsDown
+mod105 52e680 v0 CharacterThatSlowsDownToo
 mod105 52f220 a0 BattleUnitCharacterBase itself
 mod105 52f220 v0 BattleUnitCharacterBase
 mod106 52e680 v0 BattleAttackMaker
@@ -6750,7 +6751,7 @@ mod108 52e680 v0 BattleUnitCharacterBase
 mod108 52e910 a1 BattleUnitBase itself
 mod109 52e680 v0 BattleModelObject
 mod109 52e7a0 v0 GameObject
-mod109 52f970 a0 BattleUnitCharacterBase
+mod109 52f970 a0 ArcherWithSwingingString
 mod111 532280 v0 EnemyThatMends
 mod111 532440 a0 EnemyThatMends itself
 mod111 532440 v0 BattleAttack
@@ -7614,8 +7615,8 @@ BattleManagerAt150+330 *BattleUnitBase
 BattleManagerAt168+68 *BattleScreenEffect
 BattleManagerAt168+6c *BattleScreenEffect
 BattleManagerAt168+74 *BattleScreenEffect
-BattleManagerAt168+78 *RenderNode
-BattleManagerAt168+7c *RenderNode
+BattleManagerAt168+78 *SceneLight
+BattleManagerAt168+7c *SceneLight
 BattleManagerAtE4+88 *DeletionQueue
 BattleModelObject+8c *BattleModelObject
 BattleObjectRoot+38 *BattleUnitBase
@@ -7623,24 +7624,18 @@ BattlePictureEffect+310 *Text15a450
 BattlePictureEffect+364 *Text15a450
 BattlePictureEffect+3d0 *BattleScreenEffect
 BattlePictureEffect+880 *BattleUnitBase
+BattleSceneObject+28 *BattlePictureEffect
 BattleSceneObject+2c *DoubleBufferedEffect
 BattleSceneObject+64 *BattleUnitBase
-BattleSceneObject+448 *BattlePictureEffect
 BattleScreenEffect+140 *RenderNode
 BattleSkill+74 *BattleAttack
+BattleSounds+448 *BattlePictureEffect
 BattleSystemAt94+2a8 *BattlePictureEffect
 BattleSystemAt9c+f0 *AnimatedSpriteFrame
 BattleSystemAt9c+f4 *Text15a450
 BattleSystemAtF0+190 *Text15a450
 BattleSystemAtF8+350 *Text15a450
-BattleUnitACharacter2+1250 *RenderNode
-BattleUnitACharacter2+1254 *RenderNode
-BattleUnitACharacter2+1258 *RenderNode
-BattleUnitACharacter2+125c *RenderNode
 BattleUnitBase+4e0 *BattleUnitBase
-BattleUnitCharacterBase+1254 *RenderNode
-BattleUnitCharacterBase+1258 *RenderNode
-BattleUnitCharacterBase+125c *RenderNode
 BattleUnitEnemyBase+1794 *RenderNode
 BattleUnitEnemyBase+17a0 *RenderNode
 BattleUnitEnemyBase+17c0 *RenderNode
@@ -7781,6 +7776,7 @@ ProceduralMeshScreenCopy152d50+230 *DrawListWriter
 PromptBacking+54 *ElementPage_165e30
 RenderCamera+8e0 *CameraJob
 RenderNode+34 *RenderNode
+RenderNode+2b0 *EngineObjectRoot
 RenderNode+870 *RenderNode
 RenderNode+878 *RenderNode
 Scene+4080 *SceneView
@@ -7792,6 +7788,7 @@ Scene+443c *SceneObject
 Scene+4440 *SpellCastAfterimage
 Scene+4444 *SceneObject
 Scene+444c *DepthOfFieldColourCopy
+SceneLight+208 *RenderNode
 SceneView+8c *GraphicsContext
 Scissor+94 *GraphicsContext
 ScreenFade+c4 *DrawListWriter
@@ -7803,6 +7800,7 @@ SoundPlayer+c *Scene
 SpellCastAfterimage+128 *GraphicsContext
 Text15a2f0+100 *EngineObjectRoot
 Text15a2f0+3b0 *ElementPage_16b6d0
+mod001 RenderCamera+208 *RenderNode
 mod003 ElementPage+4a0 *ElementPage
 mod003 ElementPage+65c *ElementPage
 mod003 FieldCharacterBase+5bc *FieldCharacterBase
@@ -7821,17 +7819,6 @@ mod020 DetailPage+67b0 *CampScreen20
 mod022 DetailPage+67b0 *CampScreen22
 mod023 ElementPage+144 *ElementPage
 mod028 ElementPage+f4 *BattleUnitBase
-mod051 BattleUnitCharacterBase+1250 *RenderNode
-mod053 BattleUnitCharacterBase+1250 *RenderNode
-mod064 BattleUnitCharacterBase+1250 *RenderNode
-mod066 BattleUnitCharacterBase+1250 *RenderNode
-mod079 BattleUnitCharacterBase+1250 *RenderNode
-mod081 BattleUnitCharacterBase+1250 *RenderNode
-mod083 BattleUnitCharacterBase+1250 *RenderNode
-mod094 BattleUnitCharacterBase+1250 *RenderNode
-mod096 BattleUnitCharacterBase+1250 *RenderNode
-mod098 BattleUnitCharacterBase+1250 *RenderNode
-mod109 BattleUnitCharacterBase+1250 *RenderNode
 mod116 RenderNode+208 *RenderNode
 mod117 RenderNode+208 *RenderNode
 mod122 RenderNode+208 *RenderNode

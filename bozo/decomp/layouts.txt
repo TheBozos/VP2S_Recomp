@@ -2967,6 +2967,40 @@ shape OwnedItemsPage CampListPage 16bcd8
   418 itemCountHeld
   6b4 shownKind
 
-shape ListedItemsPage ElementPage 16abb8
+shape ListedItemsPage CampListPage 16a208
   6ac items *ListedItemRow
   6b4 itemCount
+
+# Six groups of six pictures each on the battle's screen: a group's pictures lie on its place, one behind the other
+# (453580 and its sisters move one group each, 4545a0 puts one's pictures back)
+type GroupPicture size 40
+  0 x
+  4 y
+  8 z
+  20 scaleX
+  24 scaleY
+  28 centreX
+  2c centreY
+
+type PictureGroup size 1d0
+  0 x
+  4 y
+  8 z
+  2c phase
+  30 pictures[6] GroupPicture
+
+type PictureGroups
+  120 groups[6] PictureGroup
+given PictureGroups a0 453f40 453580 452e50 452730 452010 4518f0 4545a0
+
+# What the battle says of an item or an action: filled only when it is another than the one shown
+shape BattleNotePage ElementPage 171478
+  2a24 shownKind
+  2a28 shownNumber
+  2b34 shownExtra
+  2b38 pageState
+given BattleNotePage a0 45c110
+# (their sort routines, one for each order, and what sets a row's look)
+given ListedItemsPage a0 mod014:49e130 mod014:49e290 mod014:49e570 mod014:49e850 mod014:49eb30 mod014:49ee10 mod014:49f0f0 mod014:49f3d0 mod014:49f6b0 mod014:49f970 mod014:49fc50 mod014:49ff30 mod014:4a0210 mod014:4a04d0 mod014:4a0790
+given ListedItemsPage a1 mod014:4a11f0
+given OwnedItemsPage a0 mod020:49ea10 mod020:49f900 mod020:49fc20 mod020:49ff40 mod020:4a0260 mod020:4a0580 mod020:4a08a0 mod020:4a0bc0 mod020:4a0ef0 mod020:4a1bc0 mod020:4a1ed0 mod020:4a21e0 mod020:4a24f0

@@ -807,6 +807,20 @@ type BitSet size 14
   8 bits
   c bitsBorrowed
   10 table
+# So many objects of one kind made at once, and which of them are free
+type ObjectPool
+  0 count
+  4 used
+  8 items
+  c free BitSet
+given ObjectPool a0 mod001:24ab80 mod001:24abb0 mod001:24add0 mod001:24aff0 mod001:24b200 mod001:24b410 mod001:24b620 mod001:24b810
+given ObjectPool a0 mod001:24ba10 mod001:24bbb0 mod002:3627b0 mod002:362c30 mod002:362dd0 mod002:363260 mod002:363400 mod002:363800
+given ObjectPool a0 mod002:3639a0 mod002:363db0 mod002:363f50 mod002:364360 mod002:364500 mod002:364860 mod002:3649f0 mod002:364d60
+given ObjectPool a0 mod002:364f00 mod002:365280 mod002:365420 mod002:365790 mod003:3da100 mod003:3da580 mod003:3da720 mod003:3dabb0
+given ObjectPool a0 mod003:3dad50 mod003:3db150 mod003:3db2f0 mod003:3db630 mod003:3db7d0 mod003:3dbbe0 mod003:3dbd80 mod003:3dc0e0
+given ObjectPool a0 mod003:3dc270 mod003:3dc5e0 mod003:3dc780 mod003:3dcb00 mod003:3dcca0 mod003:3dd010 mod028:442450 mod028:4428d0
+given ObjectPool a0 mod028:442a70 mod028:442f00 mod028:4430a0 mod028:4434a0 mod028:443640 mod028:443a50 mod028:443bf0 mod028:444000
+given ObjectPool a0 mod028:4441a0 mod028:444500 mod028:444690 mod028:444a00 mod028:444ba0 mod028:444f20 mod028:4450c0 mod028:445430
 # (a particle ends when it has aged, gone, sunk or met the ground as far as the limit; another effect may start where it
 # ends, and one along its way: each is handed its place, speed, change of speed and number, a bit each)
 type ParticleRulesRoot
@@ -3183,7 +3197,15 @@ type MeshPacketWriter
   80 header
   84 matrices
   88 boneNumbers
-  98 positions
+  8c nextBoneNumber
+  90 positions
+  94 nextPosition
+  98 normals
+  9c nextNormal
+  a0 texturePlaces
+  a4 nextTexturePlace
+  a8 colours
+  ac nextColour
   c0 offsetCount
   b0 offsets
   c4 vertexCount
@@ -3748,6 +3770,7 @@ type FieldMapView
   159c shownMap
   15b0 opacity
   15be floor
+  162c mapWriter *MeshPacketWriter
   15fc drawnLowX
   1600 drawnLowY
   1604 drawnHighX
@@ -4109,3 +4132,108 @@ type AttackWithItsOwnNode
 method 2b4d20 MotionData::construct
 method 2a8860 MotionData::moveNode
 method 2a8440 MotionData::moveNodes
+# An element that opens from a small box to its size around its middle, and closes again
+type OpeningBox on Element
+  b8 cornerX
+  bc cornerY
+  c0 shownWidth
+  c4 shownHeight
+  c8 middleX
+  cc middleY
+  d0 widthStep
+  d4 heightStep
+  e8 steps
+  ec way
+  f6 opened
+given OpeningBox a0 mod028:383940 mod028:383950 mod028:3839d8 mod028:383a20 mod028:383a68 mod028:383a90 mod028:383b28 mod028:383b70
+given OpeningBox a0 mod028:383bb8 mod028:383be0 mod028:383c30 mod028:383c68 mod030:51a150 mod030:51a1e8 mod030:51a230 mod030:51a278
+given OpeningBox a0 mod030:51a2a0 mod030:51a338 mod030:51a380 mod030:51a3c8 mod030:51a3f0 mod030:51a440 mod030:51a478
+# Ten pieces that come in on the screen one after the other, each with six trails
+type PieceTrail size 40
+  0 trailX
+  4 trailY
+  8 trailZ
+  10 trailOpacity
+  20 trailWidth
+  24 trailHeight
+  30 widthGrowth
+  34 heightGrowth
+type IncomingPiece size 1d0
+  0 pieceX
+  4 pieceY
+  8 pieceZ
+  10 pieceColour
+  14 pieceOpacity
+  1c pieceTime
+  20 pieceWait
+  2c pieceStep
+  30 trails[6] PieceTrail
+  1b0 pieceScale[4]
+type TenIncomingPieces
+  120 pieces[10] IncomingPiece
+  1340 allTime
+  1344 allOpacity
+given TenIncomingPieces a0 mod028:450120 mod028:4503a0 mod028:450580 mod028:450630 mod028:4508b0 mod028:450a90 mod028:450b40 mod028:450dc0
+given TenIncomingPieces a0 mod028:450fa0 mod028:451040 mod028:4512c0 mod028:4514a0 mod028:451790 mod028:451df0 mod028:452510 mod028:452c30
+given TenIncomingPieces a0 mod028:453360 mod028:453840 mod028:453ae0
+# A bar on the screen, and five of them with their own colours at the corners
+type ScreenBar size 50
+  0 barX
+  4 barY
+  8 barZ
+  10 cornerColours[4]
+  20 cornerBrightness[4]
+  30 barWidth
+  34 barHeight
+  38 barOpacity
+  3c barTime
+  40 barStep
+type FiveScreenBars
+  150 bars[5] ScreenBar
+given FiveScreenBars a0 mod028:457110 mod028:4577b0 mod028:457a60 mod028:457c40 mod028:4582e0 mod028:458590 mod028:458770 mod028:458e00
+given FiveScreenBars a0 mod028:4590b0 mod028:459280 mod028:459910 mod028:459bc0 mod028:459d90 mod028:45a010 mod028:45a110
+type OneScreenBar
+  150 barX
+  154 barY
+  158 barZ
+  160 barWidth
+  164 barHeight
+  168 barOpacity
+  16c barStep
+# A motion's keys, by their size: which two a time is between
+type Keys8
+  4 keys
+  18 keyCount
+  1c lastKey
+  22 keysKind
+  23 keysFlags
+type Keys12
+  4 keys
+  1c keyCount
+  20 lastKey
+  26 keysKind
+  27 keysFlags
+type Keys32
+  4 keys
+  38 keyCount
+  3c lastKey
+  42 keysKind
+  43 keysFlags
+given Keys8 a0 mod001:2a6450
+given Keys12 a0 mod001:2a61a0
+given Keys32 a0 mod001:2a66a0
+# One value of a node going to the one wanted
+type SmoothValue
+  0 valueNode *RenderNode
+  4 value
+  8 wanted
+  c perStep
+  10 stepsLeft
+  18 valueFlags
+given SmoothValue a0 mod003:381890 mod003:381970 mod003:381a50 mod003:381b00
+given PartyRecord a0 mod001:2ffd40 mod001:2ffd70 mod001:2ffdf0 mod001:2ffe50 mod001:2ffea0 mod001:2fff60 mod001:300140 mod001:300220
+given PartyRecord a0 mod001:300450 mod001:300520 mod001:3006f0 mod001:3007c0 mod001:300980 mod001:300a40 mod001:300d20 mod001:300df0
+given PartyRecord a0 mod001:300e90 mod001:300f00
+given EventInterpreter a0 mod003:3b23d8 mod003:3b23f8 mod003:3b2410 mod003:3b2440 mod003:3b2468 mod003:3b2490 mod003:3b24d8 mod003:3b2508
+given EventInterpreter a0 mod003:3b2530 mod003:3b2558 mod003:3b25a0 mod003:3b25d0 mod003:3b25f8 mod003:3b2620 mod003:3b2668 mod003:3b2690
+given FieldMapView a0 mod024:495580 mod024:496090

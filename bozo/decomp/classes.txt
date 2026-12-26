@@ -280,3 +280,6 @@
 15ee40 state map change
 15d940 state curved value
 164690 state emitters of an object
+170fb0 view ten incoming pieces
+1711c0 view five screen bars
+171260 view one screen bar

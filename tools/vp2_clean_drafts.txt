@@ -257,6 +257,7 @@
 100b30 a0 FieldSceneSkip
 100b30 a0 FieldSealstoneMenu
 100b30 a0 FileGroup
+100b30 a0 FiveScreenBars
 100b30 a0 FixedImage
 100b30 a0 ForestHaze
 100b30 a0 FrameReadback
@@ -294,8 +295,10 @@
 100b30 a0 MotionData
 100b30 a0 MoviePlayer
 100b30 a0 NodeOnAJoint
+100b30 a0 ObjectPool
 100b30 a0 OffscreenTargetEnter
 100b30 a0 OffscreenTargetLeave
+100b30 a0 OneScreenBar
 100b30 a0 PageObject
 100b30 a0 PageObject16c9e0
 100b30 a0 PageScene
@@ -344,6 +347,7 @@
 100b30 a0 Sprite
 100b30 a0 SpriteFrame
 100b30 a0 StoryTextBox
+100b30 a0 TenIncomingPieces
 100b30 a0 Text
 100b30 a0 Text15a2f0
 100b30 a0 Text15a450
@@ -570,10 +574,10 @@
 144e00 a0 BattleMotion
 145870 a0 ActionChoice
 145870 a0 BattleGroundGrid
-145870 a0 BattlePictureEffect
-145870 a0 BattleScreenEffect
 145870 a0 BattleUnit
 145870 a0 EventInterpreter
+145870 a0 FiveScreenBars
+145870 a0 TenIncomingPieces
 145870 a2 BattleControl
 145870 a3 BattleControl
 145870 a3 TheBattle
@@ -613,9 +617,14 @@
 1ff1b0 a0 EventInterpreter
 1ffeb0 a0 RenderNode
 200840 a0 MeshPacketWriter
+2009f0 a0 MeshPacketWriter
+200aa0 a0 MeshPacketWriter
 200b00 a0 MeshPacketWriter
 200e60 a0 MeshPacketWriter
 2014f0 a0 MeshPacketWriter
+201600 a0 MeshPacketWriter
+201850 a0 MeshPacketWriter
+201940 a0 MeshPacketWriter
 201c50 a0 FieldManager
 206960 a1 GraphicsContext
 207110 a2 SceneView
@@ -717,6 +726,7 @@
 21a970 a0 SceneList
 21aa00 a2 SceneList
 21b450 a0 MeshElementMorph
+21b450 a0 RenderNode
 21c4c0 a0 EngineObjectRoot
 21c880 a0 RenderNode
 21c880 a1 RenderNode
@@ -782,7 +792,6 @@
 21c9a0 a0 ScreenZoom
 21c9a0 a0 ShadowComposite
 21c9a0 a0 SpellCastAfterimage
-21cb50 a1 MeshFile
 21cbd0 a1 MeshPacketWriter
 21d0e0 a0 Scene
 21d190 a0 Scene
@@ -1057,6 +1066,15 @@
 2494c0 a0 RenderNode
 2494c0 a0 SceneLight
 2494c0 a1 GraphicsContext
+24abb0 a0 ObjectPool
+24add0 a0 ObjectPool
+24aff0 a0 ObjectPool
+24b200 a0 ObjectPool
+24b410 a0 ObjectPool
+24b620 a0 ObjectPool
+24b810 a0 ObjectPool
+24ba10 a0 ObjectPool
+24bbb0 a0 ObjectPool
 24d900 a0 KeyTrack14
 24d970 a0 KeyTrack14
 24d9c0 a0 KeyTrack40
@@ -1122,6 +1140,7 @@
 25d440 a0 Model
 25d440 a0 ModelWithDetailLevels
 25d440 a1 MeshFile
+25d500 a1 MeshPacketWriter
 25d600 a0 Model
 25e800 a1 KeyTrack40
 25e880 a0 ModelPack
@@ -1223,7 +1242,6 @@
 299ac0 a0 MeshElementUVScroll
 29a610 a0 FrameReadback
 29a820 a0 RenderCamera
-29a9b0 a0 MeshFile
 29b770 a1 RenderNode
 29ba10 a0 EngineObjectRoot
 29c950 a3 RenderCamera
@@ -2539,11 +2557,13 @@
 3cc9e0 a0 BattleSystemAt94
 3cc9e0 a0 BattleSystemAtF8
 3cc9e0 a0 BattleSystemAtFc
+3cc9e0 a0 TenIncomingPieces
 3ccba0 a0 BattlePictureEffect
 3ccca0 a0 BattlePictureEffect
 3ccca0 a0 BattleSystemAt94
 3ccca0 a0 BattleSystemAtF8
 3ccca0 a0 BattleSystemAtFc
+3ccca0 a0 TenIncomingPieces
 3ccf90 a1 FieldCharacterBase
 3ccf90 a1 FieldLeader
 3ccfb0 a0 FieldCharacterBase_160ef0
@@ -2553,6 +2573,7 @@
 3ccfd0 a0 BattleSystemAt94
 3ccfd0 a0 BattleSystemAtF8
 3ccfd0 a0 BattleSystemAtFc
+3ccfd0 a0 TenIncomingPieces
 3cd010 a0 FieldLeader
 3cd030 a0 FieldCharacter
 3cd030 a0 FieldCharacterBase_160ef0
@@ -2563,12 +2584,14 @@
 3cd260 a0 BattleSystemAt94
 3cd260 a0 BattleSystemAtF8
 3cd260 a0 BattleSystemAtFc
+3cd260 a0 TenIncomingPieces
 3cd290 a0 FieldCharacter
 3cd290 a0 FieldCharacterThatNoticesTheLeader
 3cd2c0 a0 BattlePictureEffect
 3cd2c0 a0 BattleSystemAt94
 3cd2c0 a0 BattleSystemAtF8
 3cd2c0 a0 BattleSystemAtFc
+3cd2c0 a0 TenIncomingPieces
 3cd390 a0 FieldCharacter
 3cd390 a0 FieldCharacter_1608b0
 3cd540 a0 FieldCharacter
@@ -2590,6 +2613,7 @@
 3cddc0 a0 BattleSystemAt94
 3cddc0 a0 BattleSystemAtF8
 3cddc0 a0 BattleSystemAtFc
+3cddc0 a0 TenIncomingPieces
 3cdee0 a0 BattlePictureEffect
 3cdee0 a0 BattleScreenEffect
 3cdee0 a0 BattleSystemAt94
@@ -3536,6 +3560,7 @@
 42db50 a0 BattleSystemAtA0
 42db50 a0 BattleSystemAtF8
 42db50 a0 BattleSystemAtFc
+42db50 a0 TenIncomingPieces
 42dc80 a0 SceneList
 42dc80 a0 WalkAlongAPath
 42dcd0 a0 SceneList
@@ -3552,6 +3577,8 @@
 42ec20 a0 BattleSystemAt9c
 42ec20 a0 BattleSystemAtA0
 42ec20 a0 BattleSystemAtF8
+42ec20 a0 FiveScreenBars
+42ec20 a0 OneScreenBar
 42ec70 a0 BattlePictureEffect
 42ec70 a0 BattleScreenEffect
 42ec70 a0 BattleSpriteList
@@ -3576,6 +3603,8 @@
 4302d0 a0 BattleSystemAt98
 4302d0 a0 BattleSystemAt9c
 4302d0 a0 BattleSystemAtA0
+4302d0 a0 FiveScreenBars
+4302d0 a0 OneScreenBar
 4303e0 a0 BattleManagerAt64
 4303e0 a0 BattlePictureEffect
 4303e0 a0 BattleScreenEffect
@@ -3598,6 +3627,8 @@
 430540 a0 BattleSystemAtA0
 430540 a0 BattleSystemAtF0
 430540 a0 DoubleBufferedEffect
+430540 a0 FiveScreenBars
+430540 a0 OneScreenBar
 430710 a0 BattleManagerAt158At15c
 430710 a0 BattleScreenEffect
 430710 a0 BattleSystemAtF0
@@ -3956,7 +3987,9 @@
 4500d0 a0 ParticleRulesRoot
 4504c0 a0 GameObject
 4526c0 a0 FieldPause
+4543c0 a0 TenIncomingPieces
 4545a0 a0 PictureGroups
+454a40 a0 FieldMapView
 454ab0 a0 FieldMapView
 454ba0 a0 BattleScreenEffect
 454cf0 a0 BattlePictureEffect
@@ -3978,7 +4011,7 @@
 457a10 a0 FieldMapView
 457a10 a1 MapViewEntry
 457ad0 a0 FieldMapView
-45a4f0 a0 BattleScreenEffect
+45a4f0 a0 OneScreenBar
 45af30 a0 BattlePictureEffect
 45af30 a3 BattleControl
 45d1e0 a0 FieldMapView

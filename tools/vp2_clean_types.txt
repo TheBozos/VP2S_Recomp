@@ -118,6 +118,7 @@
 120620 a0 DeletionQueue itself
 120620 v0 DeletionQueue
 120680 v0 DeletionQueue
+120860 a2 IncomingPiece
 120d80 a1 DrawListWriter
 120fa0 a2 GeneralRecord
 121de8 a0 GraphicsContext
@@ -194,12 +195,14 @@
 200040 v0 PlacedObject
 200130 v0 PlacedObject
 200840 a0 MeshPacketWriter
+2009f0 a0 MeshPacketWriter
 200aa0 a0 MeshPacketWriter itself
 200b00 a0 MeshPacketWriter itself
 200e60 a0 MeshPacketWriter
 2014f0 a0 MeshPacketWriter itself
 201600 a0 MeshPacketWriter
 201850 a0 MeshPacketWriter
+201940 a0 MeshPacketWriter
 201c50 a0 FieldManager
 2029c0 v0 ProceduralMesh
 202af0 a0 ProceduralMesh
@@ -304,7 +307,7 @@
 21b190 v0 List
 21b300 v0 List
 21b3d0 v0 MeshElementMorph
-21b450 a0 MeshElementMorph
+21b450 a0 EngineObjectRoot
 21b660 a0 MeshElementMorph
 21b660 v0 MeshElementMorph
 21b6b0 v0 EngineObjectRoot
@@ -313,7 +316,6 @@
 21c820 a0 EngineObjectRoot
 21c820 v0 EngineObjectRoot
 21c880 a1 RenderNode
-21cb50 a1 MeshFile
 21cbd0 a1 MeshPacketWriter
 21cc20 v0 EngineObjectRoot
 21ccc0 a0 EngineObjectRoot
@@ -535,13 +537,42 @@
 2494c0 a0 RenderNode
 2494c0 a1 GraphicsContext
 24a440 v0 EngineObjectRoot
+24a4f0 a0 ObjectPool itself
+24a4f0 v0 ObjectPool
+24a5b0 a0 ObjectPool itself
+24a5b0 v0 ObjectPool
+24a670 a0 ObjectPool itself
+24a670 v0 ObjectPool
+24a730 a0 ObjectPool itself
+24a730 v0 ObjectPool
+24a7f0 a0 ObjectPool itself
+24a7f0 v0 ObjectPool
+24a8b0 a0 ObjectPool itself
+24a8b0 v0 ObjectPool
+24a970 a0 ObjectPool itself
+24a970 v0 ObjectPool
+24aa30 a0 ObjectPool itself
+24aa30 v0 ObjectPool
+24aaf0 a0 ObjectPool itself
+24aaf0 v0 ObjectPool
+24ab80 a0 ObjectPool
+24ab80 v0 ObjectPool
+24abb0 a0 ObjectPool
 24ad50 v0 KeyTrack10
+24add0 a0 ObjectPool
 24af70 v0 KeyTrack20
+24aff0 a0 ObjectPool
 24b190 v0 KeyTrack30
+24b200 a0 ObjectPool
 24b3a0 v0 KeyTrack18
+24b410 a0 ObjectPool
 24b5b0 v0 KeyTrack40
+24b620 a0 ObjectPool
 24b7b0 v0 KeyTrack30
+24b810 a0 ObjectPool
 24b9b0 v0 KeyTrack40
+24ba10 a0 ObjectPool
+24bbb0 a0 ObjectPool
 24bd50 v0 KeyTrack14
 24bdb0 v0 KeyTrack40
 24beb0 v0 KeyTrack18
@@ -613,11 +644,11 @@
 25c860 a0 SceneObject
 25c860 v0 SceneObject
 25cab0 a0 MeshPacketWriter
-25cd00 a0 MeshFile
 25d320 a0 RenderNode
 25d340 a0 RenderNode
 25d440 a1 MeshFile
 25d500 a0 RenderNode
+25d500 a1 MeshPacketWriter
 25d600 v0 DrawnShape
 25e800 a1 KeyTrack40
 25e880 a0 ModelPack
@@ -835,8 +866,8 @@
 29a610 v0 FrameReadback
 29a720 a0 FrameReadback
 29a720 v0 FrameReadback
-29a9b0 a0 MeshFile
 29ac20 a3 PackEntry
+29ad30 a0 MeshPacketWriter
 29b770 a0 EngineObjectRoot
 29b770 a1 RenderNode
 29b860 a0 EngineObjectRoot
@@ -3274,6 +3305,7 @@
 4409d0 a0 FileGroup
 4409d0 v0 FileGroup
 440a70 v0 DoubleBufferedEffect
+440be0 a0 FieldMapView
 440d70 a0 FieldMapView itself
 441070 a0 TheBattle
 4410f0 a0 TheBattle
@@ -3300,6 +3332,7 @@
 442dd0 v0 KeyTrack20
 442e30 v0 KeyTrack20
 442ea0 v0 KeyTrack20
+4430c0 a0 MeshPacketWriter
 443140 a0 EventTextureUploader
 443370 a0 KeyTrack30 itself
 443370 v0 KeyTrack30
@@ -3464,13 +3497,15 @@
 453c60 v0 ElementPage_166fe0
 453d20 v0 PauseFrame
 453f40 a0 PictureGroups itself
+4543c0 a0 TenIncomingPieces
 4545a0 a0 PictureGroups
 454720 v0 FieldMapPanel
 454860 a0 FieldMapPanel
 454860 v0 FieldMapPanel
-454960 v0 BattlePictureEffect
+454960 v0 TenIncomingPieces
 4549f0 a0 BattlePictureEffect itself
-4549f0 v0 BattlePictureEffect
+4549f0 v0 TenIncomingPieces
+454a40 a0 FieldMapView
 454ab0 a0 FieldMapView
 454ba0 a0 BattleScreenEffect
 454cf0 a0 BattlePictureEffect
@@ -3498,12 +3533,12 @@
 4579b0 a0 FieldMapView
 457a10 a0 FieldMapView
 457a10 a1 MapViewEntry
-457ad0 a0 FieldMapView
+457ad0 a0 FieldMapView itself
 45a3d0 a0 BattleScreenEffect itself
-45a3d0 v0 BattleScreenEffect
-45a4f0 a0 BattleScreenEffect
+45a3d0 v0 FiveScreenBars
+45a4f0 a0 OneScreenBar
 45a990 a0 BattleScreenEffect itself
-45a990 v0 BattleScreenEffect
+45a990 v0 OneScreenBar
 45aab0 a0 BattlePictureEffect
 45ab60 a0 BattlePictureEffect
 45af30 a0 BattlePictureEffect
@@ -4741,8 +4776,8 @@
 4ab430 a0 SpriteFrame
 4ab430 v0 SpriteFrame
 4ab5f0 a0 RenderNode
-4ac200 v0 BattleScreenEffect
-4ac2a0 v0 BattleScreenEffect
+4ac200 v0 FiveScreenBars
+4ac2a0 v0 OneScreenBar
 4ac3a0 v0 EngineObjectRoot
 4ac490 v0 BattleAttack
 4ac570 v0 BattleAttack
@@ -6319,6 +6354,8 @@ mod023 4a6420 v0 ElementPage_16cd40
 mod023 4a6bf0 a0 ElementPage_16cd40
 mod023 4a7f70 v0 ElementPage_16cd40
 mod024 449e60 a0 ElementPage
+mod024 495580 a0 FieldMapView itself
+mod024 496090 a0 FieldMapView itself
 mod024 497450 a0 List
 mod024 497450 v0 List
 mod024 4974c0 v0 Element
@@ -7783,6 +7820,7 @@ EnemyWithAnAttack1840+1858 *RenderNode
 EnemyWithAnAttack1840+186c *RenderNode
 EnemyWithAnAttack1840+1870 *RenderNode
 EnemyWithAnAttack1840+1874 *RenderNode
+EngineObjectRoot+58 *MeshPacketWriter
 EngineObjectRoot+80 *SceneView
 EngineObjectRoot+430 *FrameReadback
 EventInterpreter+610 *ElementPage
@@ -7861,6 +7899,7 @@ PromptBacking+54 *ElementPage_165e30
 RenderCamera+8e0 *CameraJob
 RenderNode+34 *RenderNode
 RenderNode+2b0 *EngineObjectRoot
+RenderNode+644 *MeshPacketWriter
 RenderNode+870 *RenderNode
 RenderNode+878 *RenderNode
 Scene+4080 *SceneView

@@ -265,3 +265,18 @@
 15f460 state field object like another
 168670 state field object held by another
 1597c0 engine motion data
+165100 state field pad
+165370 state field loading
+15f400 state field files kept
+15ee20 state field deletions
+15d970 state field camp menu
+160260 state field tasks
+165120 state field effects
+160e60 state field vibrations
+160e80 state vibration
+1659e0 state field scene skip
+15e520 state field pace
+168130 state field sealstone menu
+15ee40 state map change
+15d940 state curved value
+164690 state emitters of an object

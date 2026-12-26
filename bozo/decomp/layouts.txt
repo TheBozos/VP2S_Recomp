@@ -115,6 +115,19 @@ type FieldManager
   14 camera *FieldCamera
   18 leader *FieldLeader
   1c files *FieldFiles
+  10 pad *FieldPad
+  20 loading *FieldLoading
+  24 kept *FieldFilesKept
+  30 deletions *FieldDeletions
+  34 campMenu *FieldCampMenu
+  3c tasks *FieldTasks
+  44 effects *FieldEffects
+  4c vibrations *FieldVibrations
+  58 sceneSkip *FieldSceneSkip
+  64 mapFiles *FileGroup
+  68 pace *FieldPace
+  70 sealstoneMenu *FieldSealstoneMenu
+  94 frames
   28 interpreter *EventInterpreter
   2c zones
   48 music *FieldMusic
@@ -476,6 +489,91 @@ type DiscFiles
 pointer 35dd88 discFiles DiscFiles
 method 11e520 DiscFiles::sizeOf
 pointer 35dde8 sceneTable SceneList
+# The buttons and the stick as the field has them: none while the step is 0, except in the last ones
+type FieldPad
+  14 held
+  1c pressed
+  20 repeated
+  24 heldAnyway
+  28 pressedAnyway
+  2c sticks[4]
+# Files being read for the field, and those kept
+type FieldLoading
+  14 things SceneList
+type FieldFilesKept
+  14 things SceneList
+# What to delete once nothing draws with it any more: 128 at most, round and round
+type FieldDeletions
+  14 next
+  18 done
+  1c waiting
+  20 objects[]
+  220 secondNext
+  224 secondDone
+  228 second[]
+type FieldTasks
+  14 things SceneList
+type FieldEffects
+  14 things SceneList
+type FieldCampMenu
+  50 wait
+  59 menuFlags
+# The pad's vibrations under way, 32 at most
+type FieldVibrations
+  18 vibrations[] *Vibration
+  98 ended
+type Vibration
+  1c motor
+  1d wantedStrength
+  1e strength
+  20 length
+  24 time
+  28 changeLength
+  2c changeTime
+# The way out of an event scene with START
+type FieldSceneSkip
+  14 skipTo
+  1c page *ElementPage
+  20 skipFlags
+# How many frames each step takes
+type FieldPace
+  24 paceFlags
+# The menu for sealstones (its pages are overlay 24's)
+type FieldSealstoneMenu
+  534 menuFiles
+  538 menuPack
+  5be step
+  5bf stepBefore
+  5c8 answer
+  5d4 stepPage
+  5dc menuTime
+  5e7 way
+  5ea menuFlags
+  5eb menuFlagsMore
+# Going to another map: once its files are there
+type MapChange
+  18 told
+  1c files *FileGroup
+  20 filesBefore *FileGroup
+  24 mapNumber
+  28 framesToWait
+  2c filesKind
+  2d changeFlags
+# A value going from one to another along a curve
+type CurvedValue
+  20 to
+  24 from
+  28 difference
+  2c length
+  30 time
+  34 value
+  38 valueFlags
+# An object's emitters, hidden and shown with it
+type EmittersOfAnObject
+  14 emitters[] *RenderNode
+  24 object *FieldObject
+  28 emitterCount
+  29 emittersFlags
 global 35ded8 step
 global 35dee8 frameTime
 pointer 35e170 displayRecord DisplayRecord

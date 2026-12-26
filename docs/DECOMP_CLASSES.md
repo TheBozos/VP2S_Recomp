@@ -3,7 +3,7 @@
 Made by tools/vp2_class_map.py from the lifted routines; the names and kinds are in bozo/decomp/classes.txt.
 A child is indented under its parent; sizes in hex bytes.
 
-2877 classes, 2665 with a known parent, 721 with a known size, 232 named; by kind: unknown 1399, state 827, view 338, ui 224, engine 88, sound 1.
+2877 classes, 2665 with a known parent, 721 with a known size, 236 named; by kind: unknown 1399, state 827, view 338, ui 224, engine 88, sound 1.
 
 ```
 151c80
@@ -1966,8 +1966,8 @@ A child is indented under its parent; sizes in hex bytes.
         15e460 state size 1c
         15e480 state size 30
         15e4c0 state size 20
-      15d940 state size 3c
-      15d970 state field manager +34 (holds the camp menu) size 5c
+      15d940 state curved value size 3c
+      15d970 state field camp menu size 5c
       15d9f0 state size 4c
       15da10 state field files size 18c
       15daa8 state
@@ -1985,20 +1985,20 @@ A child is indented under its parent; sizes in hex bytes.
           1654a0 state size 34
           1680e0 state size 40
           168600 state size 38
-      15e520 state field manager +68 size 28
+      15e520 state field pace size 28
       15ece0 state size 50
-      15ee20 state field manager +30 size 428
-      15ee40 state size 30
+      15ee20 state field deletions size 428
+      15ee40 state map change size 30
       15ee60 state door opening size 100
       15ef40 state
         15ef20 state random shake size 70
         15f730 state size 20
         15fc40 state size 70
-        160e80 state size 30
+        160e80 state vibration size 30
       15f010 state size 30
       15f1b0 state
         1620e0 state event interpreter size 690
-      15f400 state field manager +24 size 94
+      15f400 state field files kept size 94
       15f940 state
         15f8a0 state
           15f900 state size c0
@@ -2011,9 +2011,9 @@ A child is indented under its parent; sizes in hex bytes.
       160090 state
         160d10 state size 24
         166e50 state size 1c8
-      160260 state field manager +3c size 90
+      160260 state field tasks size 90
       1602f0 state size 2c
-      160e60 state field manager +4c size b8
+      160e60 state field vibrations size b8
       160fa0 state playing motion size 70
       1612d0 state size 18
       162040 state size 40
@@ -2037,7 +2037,7 @@ A child is indented under its parent; sizes in hex bytes.
           169c20 state
             169c30 state
       162240 state field music size 1ac
-      164690 state size 2c
+      164690 state emitters of an object size 2c
       164850 state map move size 3c
       164870 state map moves size 9c
       1648d0 state size b0
@@ -2051,8 +2051,8 @@ A child is indented under its parent; sizes in hex bytes.
       164db0 state size 60
       164ef0 state size 40
       164fd0 state size 28
-      165100 state field manager +10 size 3c
-      165120 state field manager +44 size 90
+      165100 state field pad size 3c
+      165120 state field effects size 90
       165180 state size 50/d0/28
         15c2e0 state
           15c690 state size 28
@@ -2113,14 +2113,14 @@ A child is indented under its parent; sizes in hex bytes.
               168cd0 state size 430
           162080 state map scene size 320
         168670 state field object held by another size 130
-      165370 state field manager +20 size 8c
+      165370 state field loading size 8c
       165580 state size 20
       1658f0 state size 130
-      1659e0 state field manager +58 size 24
+      1659e0 state field scene skip size 24
       1672b0 state size 44
       167590 ui camp menu size 17c
       167bb0 state size 1c
-      168130 state field manager +70 size 5ec
+      168130 state field sealstone menu size 5ec
       168650 state
   15c320 view particle rules (root, field copies)
     15c330 view

@@ -144,8 +144,6 @@ pointer 48e048 fieldManager FieldManager
 object 48e1d0 e0 theFieldManager FieldManager
 # A list that owns what is in it. Its class table lies after it, so do those of what is built on it.
 type List
-  4 next
-  8 previous
   c count
   10 table
 table 159c50 10 List
@@ -180,7 +178,6 @@ returns 384890 FieldObject
 returns 3ee110 FieldCharacterBase
 # What plays on the field: a track, its volume and how it moves towards the one asked for
 type FieldMusic
-  188 trackInMemory
   174 track
   178 nextTrack
   18c volume
@@ -241,7 +238,6 @@ type FieldCharacterBase
   260 rotationStart
   274 carrier *FieldObject
   278 modelParentBefore
-  27c carrierNode
   294 turnLength
   298 turnTime
   29c turnTimeScale
@@ -250,7 +246,6 @@ type FieldCharacterBase
   3a2 movementFlags
   488 motionPlayer *MotionPlayer
 type MotionPlayer
-  78 model
   7c playing *PlayingMotion
   80 motions[] *PlayingMotion
   8c passage
@@ -268,7 +263,6 @@ type MotionPlayer
   94 motion
 method 3d0b90 MotionPlayer::request
 type FieldLeader
-  7c6 leaderMove
   914 leaderFlags
   916 leaderFlags2
 # What moves a point of the field's camera: the eye's rig and the rig of the place it looks at, each with the camera it works
@@ -357,7 +351,6 @@ type EventInterpreter
   424 condition
   428 variable0
   42c variable1
-  600 blob
   604 arguments *EventArgument
 
 # The battle
@@ -511,7 +504,6 @@ type BattleManager
 type BattleAction
   4c endTime
   ac entryCount
-  b0 entries
 # The screen, the time and the pad as the scene sees them
 type DisplayRecord
   814 generalRecord *GeneralRecord
@@ -552,7 +544,7 @@ pointer 36d880 battleControl BattleControl
 
 # Globals
 global 35da00 randomSeed
-type DiscFiles
+type DiscFiles on DiscDrive
   317c fileSectors[]
 pointer 35dd88 discFiles DiscFiles
 method 11e520 DiscFiles::sizeOf
@@ -1257,7 +1249,6 @@ type AttackFlight size 2f8 on BattleListed
 type BattleAttack
   a0 effectSpeed
   b0 flight AttackFlight
-  3b0 entries
   3b4 entriesPending
   3b8 entryCount
 method 49b960 BattleAttack::setEntries
@@ -1423,7 +1414,6 @@ type Element size 50
   28 alpha
   2c depth
   30 listFirst
-  34 listEnd
   38 kind
   39 shown
   3a removed
@@ -1476,8 +1466,6 @@ type TextBase
   54 listsUncached
   58 pictureListAt
   6c font
-  70 letters
-  74 nextLetter
   94 colour
   98 alignAcross
   9c alignDown
@@ -1620,7 +1608,6 @@ type KeyTrack14
   slot 68 clear
 as KeyTrack14 155a00 159c70 15b880 161d50 1707a0
 type KeyTrack18
-  4 keys
   18 foundAt
   1c span
   20 keyCount
@@ -1732,10 +1719,11 @@ type DialogueWindow size f8
   d4 heightSpeed
   e8 opening
 type ContinueArrow size c0
-type TextWithRequests size 37c
+type TextWithRequests size 3b4
+type BattleTextWithRequests size 3b4
 as DialogueWindow 1765a0 16ee00
 as ContinueArrow 176570 16edd0
-as TextWithRequests 176510 16ed70
+as TextWithRequests 16ed70
 type DialoguePage on ElementPage
   f0 window DialogueWindow
   1e8 arrow ContinueArrow
@@ -1753,7 +1741,7 @@ table 16ed18 b0 DialoguePage
 type BattleDialoguePage on ElementPage
   f0 window DialogueWindow
   1e8 arrow ContinueArrow
-  2a8 words TextWithRequests
+  2a8 words BattleTextWithRequests
   690 pageFlags
   694 step
   6a7 wordsDoneDue
@@ -1829,6 +1817,8 @@ type ScaledPicture
   2498 drawnWidth
   249c drawnHeight
 # The battle's ground in square cells
+type GridCell size 2
+  0 cellNumber
 type BattleGroundGrid
   10 cells
   18 cellSize
@@ -1866,10 +1856,8 @@ type DoorOpening
   b0 leader *FieldCharacterBase
   b4 mapMotion *MotionData
   b8 modelNodes
-  bc doorNode
   c0 handleNodeA
   c4 handleNodeB
-  c8 handleNode
   cc rightHand
   d0 motion
   d8 soundWanted
@@ -1898,7 +1886,6 @@ type RandomShake
   58 riseElapsed
   5c speed
 type FieldObjectWithOneModel
-  3d0 model
   400 motionTime
   404 motionSpeed
   408 motionWait
@@ -2270,7 +2257,6 @@ table 171818 b0 ScrollingListPage
 table 171928 b0 ScrollingListPage
 table 171a38 b0 ScrollingListPage
 table 174158 b0 ElementPage
-table 174438 b0 ElementPage
 table 1744f8 b0 ChoicePage
 function 369a20 addUnpackJob
 function 3698f0 addSoundJob
@@ -2340,7 +2326,6 @@ type FieldCharacterThatNoticesTheLeader
 # The pause: the picture stands still behind the panel, which fades in and out
 type FieldPause
   94 frozenPicture
-  9c buffer
   a0 panel
   a4 banner
   a8 dimSpeed
@@ -3215,7 +3200,6 @@ method 2302a0 ParticleEmitter::setRules
 type BitReader
   0 bits
   8 bitsRead
-  14 next
   18 held
   1c ring
   20 ringEnd
@@ -3368,9 +3352,7 @@ type MeshPacketWriter
   98 normals
   9c nextNormal
   a0 texturePlaces
-  a4 nextTexturePlace
   a8 colours
-  ac nextColour
   c0 offsetCount
   b0 offsets
   c4 vertexCount
@@ -3573,7 +3555,6 @@ type DrawnShape
   560 colour
   570 tint
   580 shownColour
-  598 copyOf
   59c nextCopy
   5a1 shapeFlags
   slot 94 mixColour
@@ -3773,7 +3754,7 @@ given MotionPlayer a1 mod003:3cfb40
 
 # Enemies with something of their own (each in its overlay, the same enemy in up to four). One keeps an attack in the air and
 # knows by its kind, place and number that it is still the one it let go
-shape EnemyWithAnAttack BattleUnitEnemyBase 186680 187970 189900 189b20 18e990 1938d0
+shape EnemyWithAnAttack BattleUnitEnemyBase 186680 187970 189b20 18e990 1938d0
   1760 attack BattleObjectRef
 shape EnemyWithAnAttack1840 BattleUnitEnemyBase 18a9d0
   1840 attack BattleObjectRef
@@ -4080,7 +4061,6 @@ type ArcherWithSeveralArrows
 # one whose picture slides over a part of it, and that fades when it ends
 shape CharacterThatFades BattleUnitCharacterBase 17d3f0 17ee80 180910 1823a0
 type CharacterThatFades
-  1278 slidingModel
   127c slideX
   1280 slideY
   1284 fade
@@ -4163,7 +4143,6 @@ type EnemyThatShootsFromAfar
   1760 startPlace
   1770 handPlace
   1780 way
-  1790 target
 shape EnemyWithASecondForm BattleUnitEnemyBase 189480
 type EnemyWithASecondForm
   1764 waited
@@ -4202,14 +4181,12 @@ type AttackGivenAnotherTarget
 # Enemies whose picture moves over a mesh, and one that keeps where it stood
 shape EnemyWithAMovingPicture BattleUnitEnemyBase 187dc0
 type EnemyWithAMovingPicture
-  1760 mesh
   1764 pictureY
   1768 pictureX
   176c timeToNext
   1770 pictureRises
 shape EnemyWithAMovingPictureToo BattleUnitEnemyBase 188840
 type EnemyWithAMovingPictureToo
-  1760 mesh
   1764 pictureX
   1768 timeToNext
 # ... and two parts of its model loose, as above, in records
@@ -4547,9 +4524,6 @@ type BattleRadar
   227a radarHidden
 # The bar of the points one may act with: what was spent runs after it as an arc, what comes back flashes
 type ActionPointsGauge
-  110 cornerPlaces[]
-  150 cornerColours[4]
-  184 cornerDepth
   1e0 gaugeX
   1e4 gaugeY
   1e8 gaugeDepth
@@ -5023,7 +4997,6 @@ type EventInterpreter
   448 variable8
   4a8 partyIdsKept[36]
   538 scriptFlags2
-  610 dialogueWindows[3]
   67c pcBeforeCall
   684 callArgument
   68c objectsMadeInARow
@@ -5067,7 +5040,6 @@ type BattleUnitLoader on BattleSceneObject
   230 partyFiles[4]
   240 enemyFile
   244 extraUnitFile
-  314 kindOfEnemy[8]
   400 partyPlace[4]
   440 enemyTurns[8]
   4dc extraUnitValue
@@ -5139,7 +5111,6 @@ given PartyRecord a0 mod001:2fe050 mod001:2fe5d0 mod001:2feb90 mod001:2fece0 mod
 # The battle's menu: three pages, one shown at a time, and the unit it is open for
 shape BattleMenu BattlePictureEffect 171cf0
   110 menuPages[3]
-  150 unit
   154 unitHandle[3]
   188 lists *BattleMenuLists
   1f8 menuTime
@@ -5198,7 +5169,6 @@ type PictureToDraw size 50
   14 scaleY
   18 anchorX
   1c anchorY
-  20 picture
   24 colour
   28 width
   2c height
@@ -5815,7 +5785,6 @@ type SceneLights
   250 pointGreens[]
   260 pointBlues[]
   350 strongestPlace
-  4f4 steadyLights[]
   500 steadyGroups
   504 strongest
   50c wayCount
@@ -6008,7 +5977,6 @@ type BattleTargetGauge
   250 bar CornerPicture
   2d4 unit *BattleUnitBase
   2d8 record *PartyRecord
-  2e0 extraUnit
   2e4 gaugeX
   2e8 gaugeY
   2ec slideSpeed
@@ -6090,7 +6058,6 @@ given BattleSpriteList a0 mod028:387dc0 mod028:3887e0 mod028:389dd0
 # More of what the battle's manager of commands holds: the panels, the unit that acts, the one of the party being looked at, and
 # the model of a unit that is on its way in (known by its two numbers and its serial number)
 type BattleManagerAt150
-  f4 comingUnit
   174 gaugeUnit
   178 comingJob
   17c comingKey0
@@ -6137,7 +6104,6 @@ type BattleManagerAt168
 type GroupedScenery
   40 packPart0
   44 packPart11
-  48 modelPack
   d8 groundPieces[2]
   ec file
   f0 pack
@@ -6215,7 +6181,8 @@ type NextMove size 1c
 as NextMove 160ed0
 given NextMotion a0 mod003:3cce30
 given NextMove a0 mod003:3ccee0 mod003:3ccf90
-given FieldCharacter a0 mod003:415310 mod003:43a220
+given FieldLeader a0 mod003:415310
+given FieldCharacter a0 mod003:43a220
 type FieldCharacter
   5b4 nextMotion NextMotion
   778 headTurn *HeadTurn
@@ -6361,12 +6328,10 @@ type ShopDetailPage
   5cd8 item
 
 # A thing of the field that others can be on: it blinks before it goes, and grows or shrinks to a scale asked for in a time
-class FieldCharacterBase_15d280
-  574 marks
+type FieldPlatform
   580 startFlags
   5a0 scaleFrom Vec4
   5b0 scaleTo Vec4
-  5c0 others[24]
   620 scaleTime
   624 scaleLength
   62c age
@@ -7323,7 +7288,6 @@ type BattleControl
   60 gemPoints
   6c partyFacing
   94 partAt94 *BattleSystemAt94
-  ec soundBank
   fc partAtFc *BattleSystemAtFc
   11c chanceTime
   164 controlFlags
@@ -7603,7 +7567,6 @@ shape NodeKeptInPlace GameObject 1651c0
   34 parent *RenderNode
 type FieldCharacterBase
   1e0 placeBefore Vec4
-  288 floorObject
   7c0 action
   7c1 nextAction
 # One layer of the depth of field's blur: the picture made smaller and blurred twice, how strongly, and how it is laid back
@@ -7658,7 +7621,6 @@ type Text15a2f0
   3a8 hurried
   3aa ending
 type BattleGroundGrid
-  c file
   3c fileFreed
   3e gridKind
   106c cellEdges
@@ -7786,7 +7748,6 @@ method 2e9520 TextBase::construct
 given TextBase a0 mod001:2e9290
 given Text15a450 a0 mod001:2f0d60
 type Text15a450
-  100 iconsInside
 # Room for one display list: the memory, where the list lies in it (as the processor writes it and as the DMA reads it)
 type ListRoom size 14
   0 memory
@@ -8045,7 +8006,7 @@ given ShopHeadingPage a0 mod023:4a2130
 given ScrollingListPage a0 mod021:497660 mod023:4a4e80
 given MenuChoicePage a0 mod003:46b840 mod003:46b6d0
 given DialoguePage a0 mod003:3b1c60
-given ChoicePage a0 mod001:311de0 mod001:311020 mod028:4bffa0 mod028:4bf490 mod014:4a7870 mod003:3aff10
+given ChoicePage a0 mod001:311de0 mod001:311020 mod028:4bffa0 mod014:4a7870 mod003:3aff10
 given EventMessagePage a0 mod003:3b0900 mod003:467f30
 type ChoicePage
   1e8 highlight RowHighlight
@@ -8056,3 +8017,1384 @@ type ChoicePage
   16f0 windowWidth
   16f4 windowHeight
   1808 answersWanted
+# What the words ask their page for on the way (the text's commands): the page does it when it is drawn, one method for each
+type DialoguePage
+  66c askedNumber
+  670 askedVoice
+  672 askedVoiceLine
+  674 askedVoiceValue
+  678 askedFirst
+  679 askedSecond
+  67a askedThird
+  67d askedFourth
+  67e askedFifth
+  67f askedSixth
+  680 askedToGoOn
+  681 wordsWait
+type EventMessagePage
+  730 askedNumber
+  738 askedVoice
+  73a askedVoiceLine
+  734 askedVoiceValue
+  744 askedFirst
+  745 askedSecond
+  746 askedSixth
+  747 askedFourth
+  748 askedFifth
+  749 askedThird
+table 1679e0 10 EventMessagePage
+table 1679fc 20 EventMessagePage
+table 165a00 10 MessageWindowPage
+table 165a1c 20 MessageWindowPage
+table 15fe10 10 EventMessageWindowPage
+table 15fe2c 20 EventMessageWindowPage
+type MessageWindowPage
+  574 askedNumber
+  578 askedVoice
+  57a askedVoiceLine
+  57c askedVoiceValue
+type TextWithRequests
+  3b0 page *DialoguePage
+type BattleTextWithRequests
+  3b0 page *BattleDialoguePage
+type StoryTextBox size 3b4
+  3b0 page *MessageWindowPage
+type EventMessageText size 3b4
+  3b0 page *EventMessagePage
+type BattleDialoguePage
+  698 askedNumber
+  69c askedVoice
+  69e askedVoiceLine
+  6a0 askedVoiceValue
+  6a4 askedFirst
+  6a5 askedSecond
+  6a6 askedThird
+  6a9 askedFourth
+  6aa askedFifth
+  6ab askedSixth
+  6ac askedToGoOn
+  6ad wordsWait
+given EventMessagePage a0 467f30
+# The lines that slide in at the battle's edge, an icon and a word each
+type SlidingLine size 50
+  4 lineWord *Text15a450
+  8 lineIcon *TwoSpriteIcon
+  10 lineX
+  14 lineY
+  18 lineDepth
+  20 lineGoalX
+  24 lineGoalY
+  28 lineGoalDepth
+  30 lineWidth
+  34 lineOpacity
+  38 lineShownTime
+  44 lineStep
+type BattleSystemAtA0
+  d4 linesPage *ElementPage
+  1b0 lines[6] SlidingLine
+  3e0 linesOpacity
+# The sign is drawn in twelve strips, which swell one after the other
+type SignStrip size 20
+  0 stripScaleX
+  4 stripScaleY
+  8 stripMiddleX
+  c stripMiddleY
+  10 stripSpeed
+  14 stripOpacity
+type SwellingBattleSign
+  100 strips[12] SignStrip
+  284 signBrightness
+  288 signOpacity
+given SwellingBattleSign a0 mod028:4d0980 mod028:4cf670 mod028:4cf560 mod028:4cf470
+# The files that a battle needs besides its own: the first is always read, the event names the others
+type BattleExtraFile size 10
+  0 fileState
+  1 fileMeaning
+  2 fileNumber
+  4 fileRequest
+  8 fileSize
+  c fileData
+shape BattleExtraFiles BattleSceneObject 175c40
+  14 files[6] BattleExtraFile
+  74 filesStep
+  78 fileCount
+  7c firstMeantFile
+  80 firstMeantValue
+  84 filesTaken
+  85 filesReady
+  87 filesWait
+given BattleExtraFiles a0 mod028:5051c0 mod028:504d80
+# Sounds and shakes that go with a motion, each at its frame: the list of the file, and how far it has been played
+type SoundCue size 1c
+  0 cueTime
+  2 cueChance
+  5 cueKind
+  6 cueSound
+  8 cueLength
+  e cueSlot
+  f cueWeakShake
+  10 cueWeakShakeTime
+  12 cueStrongShakeTime
+  14 cueStrongShakeStart
+  15 cueStrongShakeEnd
+type CueState size 3
+  0 cueDone
+  1 cueRepeats
+  2 cueChances
+type SoundCuePlayer size f8
+  4 cueCount
+  10 cuePlayTime
+  14 cueFile
+  18 cues *SoundCue
+  1c cueUnitId
+  24 cueStates *CueState
+  28 cueHandles[24]
+  88 cueTimes[24]
+given SoundCuePlayer a0 mod028:3854f0 mod028:3853c0
+shape BattleSoundCues BattleSceneObject 16eed0
+  14 cuePlayers[48] *SoundCuePlayer
+  d4 cueWaits[48]
+# (the group a thing is drawn with: the scene goes through them in their order)
+type SceneObject
+  60 drawGroup
+  slot 4c chooseDrawGroup
+# A place that remembers by how much its owner's was changed since: the place, the turn and the size, each with a mark
+shape PlaceWithChanges PlacedObject 152a70
+  60 placeChange Vec4
+  70 turnChange Vec4
+  80 sizeChange Vec4
+  c0 placeWasChanged
+  c1 turnWasChanged
+  c2 sizeWasChanged
+method 43f740 PlaceWithChanges::fieldPositionA
+method 43f7a0 PlaceWithChanges::fieldPositionB
+method 43f800 PlaceWithChanges::fieldPositionC
+method 43f860 PlaceWithChanges::fieldTurnA
+method 43f980 PlaceWithChanges::fieldTurnB
+method 43faa0 PlaceWithChanges::fieldTurnC
+method 43fbb0 PlaceWithChanges::fieldScaleA
+method 43fc10 PlaceWithChanges::fieldScaleB
+method 43fc70 PlaceWithChanges::fieldScaleC
+# Places taken by chance about a middle
+type PlaceByChance size 280 on RenderNode
+  230 chanceStart Vec4
+  250 chanceSpread Vec4
+  260 chanceMiddle Vec4
+  270 chancePlace Vec4
+as PlaceByChance 153e80
+# A node whose matrix is multiplied by one more, once
+shape NodeWithExtraMatrix RenderNode 16f310
+  210 extraMatrix
+  220 extraMatrixRow1
+  230 extraMatrixRow2
+  240 extraMatrixRow3
+  250 extraMatrixWaits
+# A picture that shows what is mirrored: it is shifted by where the camera stands
+type MirrorShift size 310 on EngineObjectRoot
+  2f0 shiftAcross
+  2f4 shiftDown
+  2f8 shiftScale
+  300 shiftKind
+as MirrorShift 159190
+# The parts of a motion's file, one after the other: which of them are there is in a row of bits
+type MotionFileParts size 90 on EngineObjectRoot
+  14 partsFile
+  19 everyPartIsThere
+  1c partBitCount
+  20 partBitWords
+  24 partBits
+  28 partBitsAreTheFiles
+  30 partsHeader
+  34 firstPart
+  38 nextPart
+as MotionFileParts 159360
+type BattleManagerAt150
+  b0 partyFacing Vec4
+  c0 stickWay Vec4
+  1a8 othersStep
+  1b0 othersLeaveTime
+  1bc otherStride
+  1c0 othersLeaveStep
+type SoundCuePlayer
+  8 cueShakeMode
+  c cuePad
+  20 cueObject
+  f2 ownsCueObject
+given SoundCuePlayer a0 mod028:3862c0 mod028:3860b0 mod028:3861d0
+type RenderNode
+  d0 worldMatrix
+  e0 worldRow1
+  f0 worldRow2
+  100 worldRow3
+type MovingPicture
+  1c middleX
+  20 middleY
+  2c pictureScaleX
+  30 pictureScaleY
+  3c pictureTurn
+# The page of a character's voices: eight faces about the middle, and the line that is said
+type DataPage
+  fc voiceWindow DialogueWindow
+  1f4 voiceBackdrop Element
+  244 faces[8] SpriteFrame
+  8c4 voiceLine Text15a450
+  9e0 voiceUser
+  a00 facesAngle
+  a0c voiceSound
+method 49b120 DataPage::open
+type BattleUnitBase
+  34c unitMarksA
+  34e unitMarksB
+  353 unitMarksC
+  354 unitMarksD
+  355 unitMarksE
+  b5 motionTries
+  3f4 usualFloorDistance
+# The scene draws one list of objects while the other one is filled
+type Scene
+  78 drawnList
+  7c objectsOfScene
+  4080 view *SceneView
+  4094 drawnCount
+  4098 countOfList[2]
+  40e6 listFilled
+  43a4 plainList
+  43a8 listOfPicture[32]
+  fb80 objectCount
+# (routines whose callers only know the class below: they use what only these have)
+given PieceOfTheMap a0 42aad0 42abb0 42b200 42b3a0 42b5b0 42b7b0
+given SphereCollider a0 222aa0
+given ChoicePage a0 311de0 311020
+given FieldObjectLikeAnother a0 39e370
+given FieldObjectWithOneModel a0 41da60
+given FieldObjectHeldByAnother a0 47d2f0
+given OwnedItemsPage a0 mod020:49e840
+given Model a0 237bd0 239430
+given FieldCharacter a0 439f10 432120
+given BuiltBattleModel a0 mod028:497b80
+# Five keys of a colour or an opacity, given to the models that show it
+type ColourKeysOfTwo size 70
+  0 models[2] *Model
+  8 time
+  c times[5]
+  20 values[20]
+type OpacityKeysOfTwo size 34
+  0 models[2] *Model
+  8 time
+  c times[5]
+  20 values[5]
+type OpacityKeysOfFour size 3c
+  0 models[4] *Model
+  10 time
+  14 times[5]
+  28 values[5]
+# Models turned about an axis, some the other way
+type TurningModels2 size 28
+  0 models[2] *Model
+  8 otherWay[]
+  10 axisX
+  14 axisY
+  18 axisZ
+  1c angle
+  20 turnTime
+  24 time
+type TurningModels4 size 38
+  0 models[4] *Model
+  10 otherWay[]
+  20 axisX
+  24 axisY
+  28 axisZ
+  2c angle
+  30 turnTime
+  34 time
+shape EnemyWithTurningModels BattleUnitEnemyBase 189900
+  1760 attack BattleObjectRef
+  1770 partColours ColourKeysOfTwo
+  17e0 otherColours ColourKeysOfTwo
+  1850 turningPair TurningModels2
+  1880 partOpacity OpacityKeysOfTwo
+  18b4 ringOpacity OpacityKeysOfFour
+  18f0 ring TurningModels4
+  1930 timeAlive
+given OpacityKeysOfTwo a0 mod159:533370 mod159:533330 mod159:5332a0
+given OpacityKeysOfFour a0 mod159:533250 mod159:533210 mod159:533180
+given EnemyWithTurningModels a0 mod159:532e80
+# The life of the target: a unit of the enemy's or a piece of the map that breaks. Taken life is shown a while, then runs out
+type BattleSystemAt94
+  260 backAngle
+  264 turningBack
+  268 strip
+  26c unit *BattleUnitBase
+  270 record *PartyRecord
+  274 mapPiece
+  280 panelX
+  284 panelY
+  288 panelDepth
+  290 lifeEndX
+  294 lifeEndY
+  298 lifeShownSalted
+  29c takenWidth
+  2a0 takenWait
+  2a4 takenRuns
+  2a8 words *BattleWords
+  2ac panelOpacity
+  2b0 hasTarget
+  2b2 panelStep
+# The ways between the places of the map view, drawn as bent bands
+type MapViewLink size e0
+  c0 linkColour
+  c4 placeFrom
+  c8 placeTo
+  cc exitFrom
+  d0 exitTo
+  de linkFlags
+type FieldMapView
+  4c4 fileOfPlaces
+  15a8 moveX
+  15ac moveY
+  15b9 floorShown
+  15ba floorShownBefore
+  15bf drawLayer
+  15c0 mapFlags
+  15f9 brightFloors
+  161c nameText
+  1620 floorText
+  1624 mapFrame
+  1644 placesDrawn
+  1648 places
+  164c links *MapViewLink
+  1658 nameMessages
+  165c gridPoints
+  1660 linkCount
+  1680 floorCount
+type RadarSpot size 30
+  0 x
+  4 y
+  8 z
+  c spotRadius
+  10 spotColour
+  14 spotEdgeColour
+type BattleRadar
+  670 spots[8] RadarSpot
+  7f0 spotCount
+  810 centrePlace[4]
+  880 leaderUnit *BattleUnitBase
+  884 leaderShown
+  8e0 aimShown
+  1f70 signsC[4] RadarSign
+  223c lineShift
+  2248 unitsAcross
+  224c unitsDown
+  225c markPictures
+  2268 signPictures
+  226c marksCShown
+  2270 marksCCount
+  2274 signsCCount
+  227b groundDrawn
+# The search for a way over the ground: cells that are taken, the ways found
+type BattleGroundGrid
+  14 cellHeights
+  38 heightStep
+  40 takenCells[1024] GridCell
+  1040 takenCount
+  1044 searchNodes
+  104c searchMemory
+  1050 wayMemory
+  1054 wayCells
+  105c cellsSeen
+  1060 cellsSeenSize
+  1068 edgeKind
+  1074 edgesEnd
+  107c cellFrom
+  1080 cellNear
+  1084 cellTo
+  1088 cellLookup[3]
+  1094 edgeLookup[3]
+# The notice in a small window near the end of a battle, with the hand beside it
+type BattleNoticePage on ElementPage
+  f0 noticeMessages
+  f4 noticeWindow DialogueWindow
+  1ec noticeText Text15a450
+  308 noticeHand SpriteFrame
+  3e0 noticeShown
+  3e4 noticeWait
+table 1743a0 10 BattleNoticePage
+table 1743bc 20 BattleNoticePage
+table 174438 b0 BattleNoticePage
+given BattleNoticePage a0 mod028:4bf490 mod028:4bf930 mod028:4bf800
+type BattleManagerAt150
+  108 noticePage *BattleNoticePage
+  10c questionPage *ChoicePage
+  12c packLoader *BattlePackLoader
+  144 slidingText *SlidingGlowText
+  188 waitWork
+type BattleUnitBase
+  190 wayPlace[4]
+  200 leapPlace[4]
+  334 pointsWonKey
+  358 wonItemSalted
+  35c wonItemChance
+  3d4 pointsWonCheck
+  3dc leapHeight
+  414 actionReach
+  418 actionReachOther
+  67 bodyBits
+  87c fadesAlong *BattleUnitBase
+  880 fadesAlong2 *BattleUnitBase
+  a28 pointsWonSalted
+  a2c groundUnder
+# Emitters of the battle maps' air: particles from an even stream over the view, their colour about a middle one
+type MapAirEmitter on ParticleEmitter
+  b34 share
+  b38 perSecond
+  b3c due
+  b40 middleColour[4]
+  b50 colourSpread[4]
+  b60 particleSize[4]
+given MapAirEmitter a0 mod037:5166d0 mod037:515840 mod037:515f50 mod038:515c10 mod038:516320 mod038:516a60 mod039:5166d0 mod039:515f50 mod042:5148c0 mod042:514fd0 mod042:515750 mod044:514fd0 mod044:515750 mod047:515f90 mod047:516790
+# Emitters that keep the particles they have out
+type MapCountedEmitter on ParticleEmitter
+  b28 firstOut
+  b2c outCount
+  b34 rise
+  b38 most
+given MapCountedEmitter a0 mod035:5147c0 mod035:5149a0 mod035:514ab0 mod036:5149a0 mod036:514ab0 mod038:51d830 mod038:51d940 mod032:5154d0 mod045:5154d0 mod037:51d5a0 mod039:51d5a0 mod037:51d2b0
+# The height of the ground over a patch of a battle map
+type HeightPatchFile size 20
+  0 cellWidth
+  4 cellDepth
+  8 columns
+  c rows
+  10 minX
+  14 minZ
+  18 maxX
+  1c maxZ
+type HeightPatch on RenderNode
+  250 heights *HeightPatchFile
+  260 cellWidth
+  264 cellDepth
+  268 columns
+  26c rows
+  270 minX
+  274 minZ
+  278 maxX
+  27c maxZ
+  280 raisedBy
+  284 perCell
+  288 perCellWidth
+  28c perCellDepth
+  290 missed
+  292 placed
+given HeightPatch a0 mod028:423530 mod028:4232e0
+# A battle model knows which cells of the ground it stands over
+type BuiltBattleModel
+  9b0 shapeFile
+  9b4 shapeFileRows
+  9b8 shapePartB
+  9bc shapePartC
+  9c0 shapePartD
+  d40 cellNumbers
+  d44 cellList
+  d48 cellsUnder *BitSet64
+  d50 lowColumn
+  d54 highColumn
+  d58 lowRow
+  d5c highRow
+given BuiltBattleModel a0 mod028:481f80 mod028:482c70 mod028:483170 mod028:47e0b0 mod028:497f00 mod028:482ea0
+type SceneObject
+  64 sent
+  65 listsWanted
+  69 pictureMarks
+type ListPage
+  380 listWidth
+  384 listHeight
+  3b0 allRows
+  3fa framed
+  3fc shownAgain
+type CampListPage
+  408 nameTexts
+type PartyListPage on CampListPage
+  410 members *PartyRecord
+  414 choiceMade
+  418 partyShown
+given PartyListPage a0 mod015:497180
+type AttackListPage on CampListPage
+  410 member *PartyRecord
+  7b0 slot
+  7b4 attackRows
+given AttackListPage a0 mod018:4998f0
+type HelpedListPage on CampListPage
+  414 countText Text15a450
+  530 helpText Text15a450
+  64c helpBar
+given HelpedListPage a0 mod014:4a0a60
+type ActionChoice
+  8 actionCount
+  c actionList
+  24 choiceBits
+  2c kindTimes
+  40 ruleCount
+  44 rules
+given ActionChoice a0 mod028:4e4c00 mod028:4e4ff0
+type TargetChoice
+  a0 choiceRules
+given TargetChoice a0 mod028:4e5800 mod028:4e5270
+given KeyTrack18 a0 mod003:3e3170 mod003:3e3e50 mod003:386c00 mod003:386ce0
+given BattleWordsInPieces a0 mod028:4d6350
+# An attack that other attacks can join: they go on with it and end with it
+type FollowingAttack size c
+  0 attack *BattleAttack
+  4 listKind
+  8 serial
+type AttackThatOthersJoin on BattleAttack
+  8b0 glow BattleObjectRef
+  8c8 glowPoints
+  8cc glowPointCount
+  8d0 chosenPoint
+  8d4 firedBy
+  8d8 firedSkill
+  8dc leader *AttackThatOthersJoin
+  8e0 leaderListKind
+  8e4 leaderSerial
+  8e8 joinRule
+  8ec followers[12] FollowingAttack
+  97c followerCount
+  995 outlivesLeader
+as AttackThatOthersJoin 1727e0
+given AttackThatOthersJoin a0 mod028:48e670 mod028:48e1b0 mod028:48ea10 mod028:48d8a0
+given AttackThatOthersJoin a1 mod028:48d8a0
+type BattleUnitBase
+  af0 attacksOut
+# Things that an event or the map places on the ground, with a weight of their own
+type FieldPlatformOfAnEvent
+type FieldPlatform
+  508 record
+  50c ground
+  510 bodyTurn Vec4
+  520 bodyPlace Vec4
+  530 bodyPlaceBefore Vec4
+  560 bodyNode
+  564 gravityScale
+  56c mass
+  570 touches
+  584 placeName
+  638 waitTime
+  63c waitLength
+  648 motionWanted
+  64e recordA
+  64f recordB
+given FieldPlatformOfAnEvent a0 mod003:3687d0
+given FieldPlatform a0 mod003:366a90 mod003:366dc0 mod003:366ea0 mod003:367170 mod003:368610 mod003:373d10 mod003:3737d0
+# Objects of a moment, numbered as they are made
+type FieldCharacterWithMoves
+type PassingFieldObject on FieldCharacterWithMoves
+  4b0 passingKind
+  4b1 passingFlags
+as PassingFieldObject 165ff0
+given PassingFieldObject a0 mod003:44ac60 mod003:44abf0
+given PassingFieldObject a0 mod003:47c3a0
+# What the leader's Photon leaves: a crystal around the enemy it hit
+type CrystalAroundACharacter on PassingFieldObject
+  4f0 inside *FieldObjectWithABody
+  504 crystalFlags
+as CrystalAroundACharacter 167910
+given CrystalAroundACharacter a0 mod003:467a60 mod003:467b10
+type FieldPhoton on FieldCharacterWithMoves
+  4b4 photonNodes
+  4f4 photonAge
+  4f8 photonTime
+  508 photonSpeed
+  50c photonPieces
+  50e photonFlags
+as FieldPhoton 165840
+given FieldPhoton a0 mod003:4460b0
+type FieldObjectOnAnother on PassingFieldObject
+  4c8 onStart
+  4cc onEnd
+  4d0 onObject *FieldObject
+  4d8 onSound *PlayingSound
+  4e0 onTime
+  4e4 onKind
+  4ed onWithout
+  4ee onFlags
+  4ef onFlags2
+as FieldObjectOnAnother 168150
+given FieldObjectOnAnother a0 mod003:473ad0 mod003:473d70 mod003:4740a0 mod003:474e00
+type FieldCharacter
+  4f0 pushed Vec4
+  510 heldObject *FieldObjectHeldByAnother
+  514 heldKind
+  5f0 homePlace Vec4
+  56c crystal *CrystalAroundACharacter
+given FieldCharacter a0 mod003:430b30 mod003:4300c0 mod003:430070 mod003:439f10 mod003:42ffe0 mod003:430c30 mod003:4320e0
+given FieldEnemy a0 mod003:393ba0 mod003:393f80 mod003:393fa0 mod003:3940e0
+given FieldLeader a0 mod003:412550 mod003:417d80
+# The leader carries a weapon in the hand or at the side: two meshes of the model, one of them hidden, each with a shadow
+type FieldLeader
+  7f0 pushedWay Vec4
+  880 atWork *PassingFieldObject
+  8ac overHead *PassingFieldObject
+  8b0 weaponInHand *RenderNode
+  8b4 shadowMeshes[2] *RenderNode
+  8bc weaponAtSide *RenderNode
+type FieldCharacter
+  528 fallWait
+  758 crystalTime
+  75c waitAfter
+  768 standsOn
+  7c4 jumpFlags
+  7c6 moveState
+type FieldCharacterWithMoves
+  48c moveScale
+  480 pathMover
+given FieldLeader a0 mod003:416f20
+# A node that draws up to 64 others about a point of its own
+type NodeWithParts on RenderNode
+  210 turnsAboutPoint
+  214 partCount
+  284 parts[64] *RenderNode
+  390 aboutPoint Vec4
+as NodeWithParts 1533d0
+given NodeWithParts a0 mod001:210960 mod001:210c80 mod001:210cb0 mod001:210d40
+given NodeWithParts a1 mod001:210960
+# Small objects told by the table that is stored in them: sets of bits, trail points, and memory that is freed with its holder
+made 10 BitSet 176c78 177568 177d68 17c438 17b298 17bb38 17cd18 18a240
+type TrailPoint
+  4 nextPoint *TrailPoint
+  8 previousPoint *TrailPoint
+made 0 TrailPoint 1767c8 177098 177898 178988 17a6a8 179818 17bf88
+type HeldMemory size 10
+  0 amount
+  4 memory
+  8 borrowed
+  c table
+made c HeldMemory 172490 16e3a0 18a1c0 160980
+type AttackThatOthersJoin
+  8a0 memoryHeld HeldMemory
+type FieldEnemy
+  7d0 waveAge
+  7d4 driftAge
+  7d8 breathAge
+  7e0 enemyParts
+  960 standsFor *FieldObject
+  964 seenMesh *RenderNode
+  968 slimeMesh *DrawnShape
+  984 battleSet
+  994 battleSetKind
+  998 enemyFlags
+type FieldCharacter
+  760 appearTime
+type EventMessageWindowPage
+  590 speakers[4]
+  5a4 keptAt
+  5a8 windowId
+  5aa windowFlags
+  5ac mouthSpeed
+  5b0 mouthTime
+  5b4 closeTime
+  5c0 voice
+  5c2 messageFlags
+  5c4 mouthShape
+  5c5 windowFlags2
+type FieldSealstoneMenu
+  550 choicePage *MenuChoicePage
+  5a4 stoneRows
+  5c3 stoneRowCount
+type EventMessagePage
+  750 speakers[4]
+  764 keptAt
+  768 windowId
+type DialoguePage
+  690 speakers[4]
+  6a4 keptAt
+  6a8 windowId
+  6ac messageFlags
+  6ae dialogueFlags
+# Fields told by what is copied to or from them
+type MotionData
+  48 firstTrackKeys
+type BattleSpokenLine
+  3c lineTime
+  4c lineOtherTime
+type BattleManagerAt16c
+  144 stepTime16c
+class ElementPage_16ade0
+  1d4c numberA
+  1d50 numberB
+  1d5c numberC
+  1d70 rowMessages
+class ScrollingListPage_16dce8
+  730 rowUnderCursor
+type BuiltBattleModel
+  d70 ownBytes
+class ElementPage_16c5a0
+  7e4 rowMessages
+type ShopDetailPage
+  7804 memberShownNow
+type PlaceWithChanges
+  60 changedX
+  64 changedY
+  68 changedZ
+  80 changedScale
+  84 changedScaleY
+  88 changedScaleZ
+type CampHelpPage
+  3fc helpMessagesA
+  404 helpMessageA
+  40c helpMessagesB
+  414 helpMessageB
+class ElementPage_16c3d0
+  7ec rowMessages
+type BattleFileLoader
+  ab0 jobNumber
+type CameraRig
+  30 rigPlaceX
+type CampPartyScreen
+  1bc entryLine
+type BattleCamera
+  50 waitTimeLeft
+type FieldLeader
+  864 swordNode *RenderNode
+type EyeRig
+  e8 rigExposure
+# The unnamed fields used most, read one by one
+type KeptFileGroup
+  38 partAsked
+  40 partRow
+type MapFileGroup
+  44 filePart
+  45 mapFileFlags
+  48 mapFileRow
+type MenuFileGroup
+  34 menuFileRows
+  38 menuFileCount
+  3c menuFileFlags
+type PlayingSound
+  34 soundVolume
+type A43Letterbox
+  a0 barFlags
+type TextureManager
+  2108 usedCount
+  28f0 endMark
+type BootScreenRectangle
+  98 colourWanted
+  9c colourNow
+  a0 fadeAge
+type CampScrollBar
+  274 barStep
+type ShopScreen
+  168cc listedCount
+  168e2 shownRows
+type BattleMenuPage
+  4f8 targetShown
+type CharacterPanel
+  1294 panelStep
+type EntryRowsPage
+  ad0 rowsStep
+type ShopDetailPage
+  5ccc rowsMade
+type BattleManagerAt54
+  14 loadStep
+type EmitterAction
+  40 emitterSize
+  44 emitterActionFlags
+type BattleSpokenLine
+  44 lineSound
+type HeadTurn
+  6e turnFlags
+type BuiltBattleModel
+  641 modelFlags
+class ElementPage_16ade0
+  1d64 rowAt
+  1d68 rowMove
+  1d6c rowStep
+type FormationPage
+  1c38 formationMode
+type EventMessagePage
+  72c messageStep
+type SecondStagedDisplay
+  300 displayLight
+type ModelJoints
+  84 vectorCount
+type FieldMapPanel
+  b0 panelMove
+  b4 panelFade
+type CameraRig
+  4 rigCamera *RenderCamera
+  81 rigFlags
+type GroupedScenery
+  e8 collisionShape
+type Sprite
+  cc spritePicture
+type KeyTrack18
+  4c valueBefore
+  50 valueRate
+type KeyTrack10
+  48 valueBefore10
+  4c valueRate10
+class CampPage_16a5b8
+  7e0 pageStep
+class CampPage_16c8b8
+  1b20 pageStep
+type CampPartyScreen
+  1b8 memberAt
+type CampScreen19
+  30 lineChosen
+type CampScreen20
+  7c itemChosen
+type BattleUnitBase
+  4d4 idleWait
+  c0 sizeKey
+  da kindFlagsKey
+type MeshElementUVScroll
+  18 scrollStarted
+  50 scrollWait
+type MotionData
+  6a motionReady
+type FieldSealstoneMenu
+  5c4 stoneTexts
+  548 stoneListPage
+type CaptureFade
+  c4 fadeWriter *DrawListWriter
+given MapFileGroup a0 mod003:39adb0 mod003:39a758
+given MenuFileGroup a0 mod003:46e550
+# What pointer fields lead to
+type PackedTexturePlace size 4
+  0 uv
+type PackedColour size 4
+  0 rgba
+type BitWord size 4
+  0 bits
+# A key of a track of single values, 16 bytes
+type TrackKey18 size 10
+  4 time
+# What moved a platform of late: sixteen lengths of its steps, and eight pushes given to it
+type PlatformStep size c
+  8 movedLength
+type PlatformPush size 30
+  10 push
+  14 pushY
+  18 pushZ
+  24 pushKinds
+  25 pushFlags
+type PlatformHistory
+  10 steps[16] PlatformStep
+  d0 pushes[8] PlatformPush
+# The pictures of buttons and items that stand inside a text's lines
+type IconInText size 70
+  66 iconChanged
+type IconsInText
+  24 icons *IconInText
+  28 iconCapacity
+  2c iconCount
+# The sounds of the battle's voices, as asked of the sound processor
+type BattleSoundBank
+  14 bankBusy
+  1c bankFile
+  64 bankDone
+  65 bankHeld
+# One letter (or order) of a text, 48 bytes
+type TextLetter size 30
+  1c letterWait
+  2c letterCode
+  2e letterGlyph
+type EventBlob
+  8 windowsAt
+# A picture's row in a sheet: where it lies and how large it is
+type SheetPicture
+  8 pictureWidth
+  a pictureHeight
+type GroundGridFile
+  4 leastX
+  8 leastZ
+  c mostX
+  10 mostZ
+type BattleSpokenLine
+type MeshElementUVScroll
+  30 scrollHeader
+  38 scrollKey
+  40 scrollU
+  44 scrollV
+type MeshElementVertexColourScale
+  18 scaleStarted
+  50 scaleWait
+type BattleSystemAt9c
+  108 noticeAlpha
+  d0 noticeX
+  dc noticeXWanted
+type BattleTargetGauge
+  324 gaugeTurn
+type SecondStagedDisplay
+  3c0 stageFade
+type BattleGroundChange
+  34 groundPack
+type FieldLoadingSign
+  14 frameTimeLeft
+type ArcherWithSeveralArrows
+  1284 arrow1
+  1290 arrow2
+  129c arrow3
+  12a8 arrow4
+# What many routines read through the game's main objects;
+type Scene
+  443c secondGlow *SecondGlowFilter
+type GlowFilter
+  a8 filterColour
+  ac filterKind
+  af filterOn
+type SecondGlowFilter
+  a8 filterColour
+  ac filterKind
+  af filterOn
+type DisplayRecord
+  929 displayRuns
+type BattleControl
+  9c slidingNotice *BattleSystemAt9c
+  e4 sceneHeap
+type FieldManager
+  50 placedRectangles *List
+  d0 eventBits
+# The methods that many call through a class table;
+type BitSet
+  slot 8 destroy
+type DrawListWriter
+  slot 8 destroy
+type GameObject
+  slot 10 retire
+type SceneList
+  slot 20 runAll
+type DialoguePage
+  slot c4 playVoice
+  slot c8 wordsDone
+  slot cc closed
+  slot e0 goOn
+type ScrollingListPage
+  slot d4 cursorMoved
+  slot dc chosen
+  slot e0 cancelled
+type ChoicePage
+  slot bc chosen
+  slot c0 cancelled
+  slot c4 refused
+  slot c8 closed
+type MenuChoicePage
+  slot bc chosen
+  slot c0 refused
+  slot c4 cancelled
+  slot c8 opened
+type AttackFlight
+  slot c leave
+  slot 1c move
+  slot 34 touch
+returns 43dd20 SceneObject
+returns 432360 SceneObject
+type BattleKeptObject
+  slot 20 leaveBattle
+type BattleSkillShot
+  slot 28 whileEnding
+type PlayingSound
+  slot 20 letGoOfSound
+type FileGroup
+  slot 24 runStep
+  slot 3c askNextFile
+  slot 40 lookAtFiles
+  slot 44 forgetFiles
+  slot 4c flushFiles
+type BattleUnitBase
+  slot 64 chooseTarget
+type KeyTrack10
+  slot 6c addKey
+  slot 70 setKey
+  slot 74 insertKey
+  slot 78 startFrom
+type KeyTrack14
+  slot 6c addKey
+  slot 70 setKey
+  slot 74 insertKey
+  slot 78 startFrom
+type KeyTrack18
+  slot 6c addKey
+  slot 70 setKey
+  slot 74 insertKey
+  slot 78 startFrom
+type KeyTrack20
+  slot 6c addKey
+  slot 70 setKey
+  slot 74 insertKey
+  slot 78 startFrom
+type KeyTrack30
+  slot 6c addKey
+  slot 70 setKey
+  slot 74 insertKey
+  slot 78 startFrom
+type KeyTrack40
+  slot 6c addKey
+  slot 70 setKey
+  slot 74 insertKey
+  slot 78 startFrom
+# The battle manager's heap, second page, set-up and the time left of a staged scene;
+type BattleManager
+  4f hiddenOutcome
+  ac firstHeap
+  f4 stagedTimeLeft
+  fe sheetTexture2
+  102 sheetPalette2
+  13c gaugePage *ElementPage
+  14c setup
+type BattleTargetGauge
+  2d0 gaugePage *ElementPage
+# What constructors and the like hand back: their own object;
+returns 4c8f50 BattleObjectRoot
+returns 36eb10 BattleSpokenLine
+returns 3d5300 HeldStill
+returns 509140 ItemEffect
+returns 49c000 BattleAttack
+returns 4e4fa0 ActionChoice
+returns 483170 BuiltBattleModel
+returns 2092f0 RenderCamera
+returns 4670d0 BattleScreenEffect
+returns 377350 BattleScreenEffect
+returns 39f3b0 NodeOnAJoint
+returns 29a720 FrameReadback
+returns 23f120 Model
+returns 5084f0 BattleAttack
+returns 3b1640 EventMessageWindowPage
+returns 3aff10 ChoicePage
+returns 202150 DmaQueue
+returns 4bf930 BattleNoticePage
+returns 372f80 BattleScreenEffect
+returns 46e550 GameObject
+returns 43efb0 GameObject
+returns 25bf30 GlowFilter
+returns 25a880 SceneObject
+returns 223120 RenderNode
+returns 221f20 Scene
+returns 20a5a0 List
+returns 1013d0 FieldManager
+returns 4ddaf0 BattleObjectRoot
+returns 4d3060 BattleAttack
+returns 4b28c0 ElementPage
+returns 47cc40 Model
+returns 45be70 BattleResultsScreen
+returns 4259b0 BattleMotion
+returns 38df60 BattleScreenEffect
+returns 3862c0 SoundCuePlayer
+returns 36f5f0 BattleObjectRoot
+returns 3d0dc0 List
+returns 3b1c60 DialoguePage
+returns 3b0900 EventMessagePage
+returns 381eb0 FootOnGround
+returns 2ec390 DisplayRecord
+returns 2bfe10 List
+returns 2b8e80 ShadowComposite
+returns 101080 GameData
+returns 518e70 BattleScript
+returns 505610 BattleObjectRoot
+returns 5005a0 BattleModel
+returns 4fed70 BattleNumbers
+returns 4f7f80 BattleScreenEffect
+returns 4f5f10 BattleManagerAt16c
+returns 4ec360 BattleManagerAt168
+returns 4e9230 BattleGroundChange
+returns 4e8900 BattleObjectRoot
+returns 4e4ff0 ActionChoice
+returns 4dbb80 BattlePictureEffect
+returns 4d6ee0 BattlePictureEffect
+returns 4d0e10 BattleScreenEffect
+returns 4cf200 BattleAttack
+returns 4cd090 BattleScreenEffect
+returns 4cc630 BattleScreenEffect
+returns 4cb5a0 BattleResults
+returns 4c7570 BattleTexturePicture
+returns 4c0570 DoubleBufferedEffect
+returns 4b6920 BattleSystemAtA4
+returns 4a3100 BattleRadar
+returns 4a00e0 BattleModelObject
+returns 4772e0 BattleMenuPage
+returns 472d60 BattleMenuPage
+returns 45a990 BattleScreenEffect
+returns 45a3d0 BattleScreenEffect
+returns 456f70 ResultCrystals
+returns 455c50 ResultNumbers
+returns 4549f0 BattlePictureEffect
+returns 450030 ItemsWonList
+returns 42d0d0 BattleGroundGrid
+returns 3d5d10 BattleHairClothChain
+returns 378950 BattleSystemAtF0
+returns 374b20 NineRowBanner
+returns 372120 BattleScreenEffect
+returns 36def0 BattleObjectRoot
+returns 369f70 BattleFileLoader
+returns 35f8e0 BattleCamera
+returns 4a4e80 ScrollingListPage
+returns 4a3ce0 ElementPage
+returns 49f830 EntryRowsPage
+returns 4a2de0 ListPage
+returns 47cef0 ShopScreen
+returns 47c730 FileGroup
+returns 47c3a0 PassingFieldObject
+returns 46c0a0 ElementPage
+returns 466c80 ElementPage
+returns 45e440 GameObject
+returns 454860 FieldMapPanel
+returns 4491a0 PromptPage
+returns 441c90 FieldMapView
+returns 42ef10 GameObject
+returns 3f30c0 HairClothChain
+returns 3e8990 MapScene
+returns 3cf9d0 PlayingMotion
+returns 3cbd50 ParticleRulesRoot
+returns 3c63f0 GameObject
+returns 38fbc0 ParticleRulesRoot
+returns 38f460 GameObject
+returns 38e2e0 ParticleRulesRoot
+returns 362e60 ParticleRulesRoot
+returns 373030 BootScreenRectangle
+returns 30a6a0 BattleEntryCapture
+returns 2e5910 SceneObject
+returns 2e36f0 ForestHaze
+returns 2dec60 ScaledPicture
+returns 2dc850 DepthOfFieldColourCopy
+returns 2dab60 DepthOfField
+returns 2cb640 SceneObject
+returns 2b5dd0 Scissor
+returns 2a1d60 MeshElementVertexColourScale
+returns 2a0920 MeshElementEnvironmentMap
+returns 29ffe0 RenderNode
+returns 29d620 MeshElementUVScroll
+returns 29c840 RecordRing
+returns 25c860 SceneObject
+returns 256a80 LensFlare
+returns 24ab80 ObjectPool
+returns 237930 MeshElementSkeleton
+returns 2369d0 SpellCastAfterimage
+returns 21b660 MeshElementMorph
+returns 2111a0 KeyTrack10
+returns 210d40 NodeWithParts
+returns 20fa10 List
+returns 206960 ScreenFeedbackPicture
+returns 2056a0 ProceduralMeshScreenCopy152d50
+returns 203c30 ProceduralMeshScreenCopy
+returns 202af0 ProceduralMesh
+returns 1ea280 ReducedScreenCopy
+returns 113420 BlankQueue
+returns 107a20 SoundStreams
+returns 1010f0 SoundPlayer
+# The steps that pages and screens go through, each compared with every step and raised by one;
+class CampPage_16a828
+  1340 pageStep
+class ElementPage_16c310
+  bf8 pageStep
+class ElementPage_16c3d0
+  7e4 pageStep
+class ElementPage_16c5a0
+  7d4 pageStep
+  7d8 rowChosen
+class ElementPage_16af70
+  2974 pageStep
+type SealstoneDetailsPage
+  bfc pageStep
+type FieldCampMenu
+  54 waitLeft
+  58 menuStep
+type MessageWindowPage
+  570 windowStep
+type CampScreen19
+  34 screenStep
+type CampScreen22
+  24 screenStep
+type CampScreen18
+  18 screenStep
+type CampScreen14
+  824 screenStep
+type BattleCamera
+  54 cameraStep
+type ContinueArrow
+  b8 arrowStep
+type BattleSounds
+  490 loadStep
+type MapChangeRequest
+  44 requestStep
+# The seals of the hit points of an enemy's parts, and the box that a map's air particles are born in;
+type BattleUnitBase
+  e6 partHpSeal0
+  e8 partHpSeal1
+  ea partHpSeal2
+  ec partHpSeal3
+type MapAirEmitter
+  b44 birthX
+  b48 birthY
+  b4c birthZ
+  b54 birthWidth
+  b58 birthHeight
+  b5c birthDepth
+type KeyTrack10
+  8 startTime
+  c startValue
+# The zoom of the screen, changes of places, the help lines wanted and shown, and other settled fields;
+type ScreenZoom
+  98 zoomNow
+  9c zoomGoal
+  a0 zoomSpeed
+  b8 zoomTime
+  bc zoomTimePassed
+  c1 zoomFlags
+type PlaceWithChanges
+type CampHelpPage
+  400 messagesWanted
+  408 messageWanted
+  410 messagesWanted2
+  418 messageWanted2
+type MeshPacketWriter
+  c8 scratchHalf
+  d4 mostVertices
+type BattleUnitBase
+  484 damageTakenSealed
+type BattleCamera
+  a0 apertureWanted
+type TheBattle
+  20 targetsFound
+type BootScreenRectangle
+# The lines of the shop's list, 999 at most, and the signs with a button that an event shows;
+type ShopLine size 50
+  0 lineItem
+  8 linePrice
+  4a lineCount
+  4c lineFlags
+type ShopScreen
+  14 shopLines[999] ShopLine
+type EventPrompt size 14
+  0 promptPage *PromptPage
+  4 promptMessage
+  8 promptMessages
+  c promptX
+  10 promptKind
+  11 promptFlags
+type PromptPage
+  228 promptKind
+  fc promptRow
+  224 promptY
+type EventInterpreter
+  624 prompts[2] EventPrompt
+  64c otherPrompts[2] EventPrompt
+# The cells that units stand on, with what they held before, and the thoughts of a unit about its target;
+type BattleGroundGrid
+  840 cellsBefore[1024] GridCell
+type TargetCandidate
+  8 heldFor
+  c share
+  10 candidateMarks
+  11 candidateActive
+  12 candidateHeld
+  13 candidateLeft
+type TargetChoice
+  84 widestTurn
+  89 choiceWanted
+given TargetChoice a0 mod028:4e66e0 mod028:4e78f0 mod028:4e8860
+method 4e6860 TargetChoice::weighTargets
+# All of these reach what only an attack that others join has;
+given AttackThatOthersJoin a0 mod028:48e430 mod028:48e220 mod028:48d970 mod028:48d320 mod028:48ecc0
+# Pictures with a place for each corner, and plain ones, that the battle's signs and gauges hold;
+type CornerPicture
+  50 textureCorners[8]
+type SoulCrushGauge
+  110 pictureA PictureToDraw
+  160 cornerA CornerPicture
+  1e0 pictureB PictureToDraw
+type BattleSystemAt94
+  110 picture PictureToDraw
+  160 cornerA CornerPicture
+type BattleNumbers
+  d0 corner CornerPicture
+  150 picture PictureToDraw
+type BattleMenuLists
+  1e0 cornerA CornerPicture
+  260 cornerB CornerPicture
+type ActionPointsGauge
+  110 corner CornerPicture
+  190 picture PictureToDraw
+type BattleSystemAtF0
+  110 corner CornerPicture
+type BattleWordsInPieces
+  130 corner CornerPicture
+# Pointers, now that what they lead to has its type
+type Element
+  34 listEnd *DmaTag
+type MeshPacketWriter
+  a4 nextTexturePlace *PackedTexturePlace
+type MeshPacketWriter
+  ac nextColour *PackedColour
+type FieldPlatform
+  574 marks *PlatformHistory
+type KeyTrack18
+  4 keys *TrackKey18
+type FieldMusic
+  188 trackInMemory *FileGroup
+type Text15a450
+  100 iconsInside *IconsInText
+type BattleControl
+  ec soundBank *BattleSoundBank
+type EventInterpreter
+  600 blob *EventBlob
+type BattleMenu
+  150 unit *BattleUnitBase
+type TextBase
+  74 nextLetter *TextLetter
+type TextBase
+  70 letters *TextLetter
+type BattleAttack
+  3b0 entries *ActionEntry
+type BattleAction
+  b0 entries *ActionEntry
+type FieldObjectWithOneModel
+  3d0 model *Model
+type DrawnShape
+  598 copyOf *DrawnShape
+type PictureToDraw
+  20 picture *SheetPicture
+type CharacterThatFades
+  1278 slidingModel *Model
+type DoorOpening
+  c8 handleNode *RenderNode
+type DoorOpening
+  bc doorNode *RenderNode
+type FieldCharacterBase
+  27c carrierNode *RenderNode
+type FieldCharacterBase
+  288 floorObject *FieldObject
+type GroupedScenery
+  48 modelPack *ModelPack
+type SceneLights
+  4f4 steadyLights[] *SceneLight
+type FieldPause
+  9c buffer *DrawListWriter
+type BattleUnitLoader
+  314 kindOfEnemy[8] *BattleUnitBase
+type EnemyThatShootsFromAfar
+  1790 target *BattleUnitBase
+type BattleTargetGauge
+  2e0 extraUnit *BattleUnitBase
+type BattleManagerAt150
+  f4 comingUnit *BattleUnitBase
+type BattleGroundGrid
+  c file *GroundGridFile
+type List
+  8 previous *EngineObjectRoot
+type List
+  4 next *EngineObjectRoot
+type FieldPlatform
+  5c0 others[24] *FieldPlatform
+type MotionPlayer
+  78 model *Model
+type EnemyWithAMovingPicture
+  1760 mesh *Model
+type EnemyWithAMovingPictureToo
+  1760 mesh *Model
+type BitReader
+  14 next *BitWord
+type EventInterpreter
+  610 messageWindow *EventMessageWindowPage
+type EventInterpreter
+  614 messagePage *EventMessagePage
+type EventInterpreter
+  618 dialoguePage *DialoguePage

@@ -3,7 +3,7 @@
 Made by tools/vp2_class_map.py from the lifted routines; the names and kinds are in bozo/decomp/classes.txt.
 A child is indented under its parent; sizes in hex bytes.
 
-2877 classes, 2665 with a known parent, 721 with a known size, 273 named; by kind: unknown 1394, state 828, view 338, ui 224, engine 90, sound 3.
+2877 classes, 2665 with a known parent, 721 with a known size, 281 named; by kind: unknown 1394, state 828, view 338, ui 224, engine 90, sound 3.
 
 ```
 151c80
@@ -287,7 +287,7 @@ A child is indented under its parent; sizes in hex bytes.
               16e620 view
                 16f900 view size 2a0
               16f310 view size 260
-            155cb0 view size c0
+            155cb0 view second glow filter size c0
             155d50 view glow filter size c0
             155df0 view screen clear size b0
             159010 view frame readback size 210/220
@@ -400,10 +400,10 @@ A child is indented under its parent; sizes in hex bytes.
               15a600 ui text with requests
               165bd0 ui
                 165ae0 ui story text box
-              167ac0 ui text, revealed, with hooks
+              167ac0 ui event message text
               16b4e0 ui
               16ed70 ui
-              176510 ui
+              176510 ui battle text with requests
             15bd70 ui boot text
             168b30 ui
             16a0b0 ui
@@ -1976,14 +1976,14 @@ A child is indented under its parent; sizes in hex bytes.
           165270 state size 1d0
         15f280 state
           15f230 state size 4c
-            15f1e0 state size 4c
-            15f3a0 state size 6c/4c
+            15f1e0 state map file group size 4c
+            15f3a0 state kept file group size 6c/4c
               15f2d0 state size 4c
               15f340 state size 6c
         165310 state
           1652c0 state size 38
           1654a0 state size 34
-          1680e0 state size 40
+          1680e0 state menu file group size 40
           168600 state size 38
       15e520 state field loading sign size 28
       15ece0 state size 50
@@ -2073,11 +2073,11 @@ A child is indented under its parent; sizes in hex bytes.
         15f460 state field object like another size 130
         161090 state field object with a body
           15f100 state field character (base) size 3c0
-            15d280 state
+            15d280 state field platform
               15d370 state
-                15d1d0 state size 660
+                15d1d0 state field platform of an event size 660
             15ee80 state size 3c0
-            160ef0 state size 4b0
+            160ef0 state field character with moves size 4b0
               15f660 state field character that notices the leader size 510
               15f750 state size 4b0
               164ff0 state field character size 7d0/7f0

@@ -69,11 +69,11 @@ class Type:
 
     def held(self, at, step=0):
         """(the type that holds them, their name, the records' type, where they start) of the records inside at an offset;
-        `step`: they must be so far apart."""
+        `step`: a loop goes on by so much, which must be whole ones."""
         t = self
         while t:
             for start, (name, record, count) in t.inside.items():
-                if start <= at < start + count * record.size and step in (0, record.size):
+                if start <= at < start + count * record.size and not step % (record.size or 1 << 30):
                     return t, name, record, start
             for start, (name, record, size) in t.parts.items():
                 if start <= at < start + size and not step:
@@ -96,6 +96,7 @@ class Names:
         self.itself = {}        # (routine, register) -> the type that the routine itself takes the argument for
         classes = self.classes(root)
         self.tabled = {}        # a class's table that does not lie first in its object -> how far in it does
+        self.told_made = {}     # a class's table -> the type of what it is stored in, for classes that the tree does not have
         self.layouts(root / 'bozo/decomp/layouts.txt', classes)
         self.inner(root / 'tools/vp2_clean_parts.txt', classes)
         self.told()
@@ -106,7 +107,7 @@ class Names:
                     while of and not of.name:
                         of = of.parent
                     t.fields[at] = name, of and of.name
-        self.made = self.makes(classes)
+        self.made = {**self.makes(classes), **self.told_made}
         self.tables(classes, image, makers)
         self.around(root / 'tools/vp2_clean_parts.txt', classes, makers)
         for key in [k for k in self.methods if (k[1] if isinstance(k, tuple) else k) in self.into]:
@@ -446,6 +447,12 @@ class Names:
                     wrong('an unnamed class, how far in its object its table lies, and a type given above')
                 self.tabled[top.at] = int(m[2], 16)
                 top.parent, top.under = self.types[m[3]], top.parent
+            elif m := re.fullmatch(rf'made ([0-9a-f]+) ({WORD})((?: [0-9a-f]{{6}})+)', text):
+                # (new objects of small classes: told by the table that is stored in them, this far in)
+                if m[2] not in self.types:
+                    wrong('no type of this name')
+                for c in m[3].split():
+                    self.told_made[int(c, 16)] = 99, m[2], int(m[1], 16)
             elif m := re.fullmatch(rf'method ([0-9a-f]+) ({WORD})::({WORD})', text):
                 pointing.append((m[2], wrong))
                 self.methods[int(m[1], 16)] = m[2]

@@ -342,7 +342,7 @@ def register_packets(text):
     address and value), then a value and its register's number, 16 bytes each. Only what follows a tag in one straight run of
     the code and has a register's number where the tag says one lies. (A tag may be one of two that count alike, and may lie
     behind the DMA's own tag, which counts it and its writes.)"""
-    if 'i64(14);' not in text:
+    if 'i64(14);' not in text and '| 14;' not in text:
         return text
     lines = text.split('\n')
     puts = [PUT.match(line) for line in lines]
@@ -363,32 +363,51 @@ def register_packets(text):
             continue
         base, start, n = m[2], int(m[3] or '0', 0), tag & 0x7fff
         found, v = {}, re.escape(re.search(r'\w+(?=\)?$)', base)[0])
+        one_def = len(re.findall(rf'(?m)^\s*(?:const )?(?:\w+ )?{v} = ', text)) == 1    # (then it holds in the blocks below too)
+        deep = 0
         for j in range(i + 1, len(lines)):
-            if lines[j].strip()[-1:] in ('{', '}', ':') or re.match(rf'\s*(?:const )?(?:\w+ )?{v} = ', lines[j]):
+            line = lines[j].strip()
+            if line[-1:] == ':' or line[-2:] == ':;' or line.startswith('goto ') or re.match(rf'(?:const )?(?:\w+ )?{v} = ', line):
                 break
+            deep -= line[:1] == '}'
+            if deep < 0 or line[-1:] in ('{', '}') and not one_def:
+                break
+            deep += line[-1:] == '{'
             if (w := puts[j]) and w[2] == base and 0 < (far := int(w[3] or '0', 0) - start) < 16 * (n + 1):
-                found.setdefault(far, j)
-        if 8 not in found or number(puts[found[8]]) != 14:
+                found.setdefault(far, []).append(j)
+        if 8 not in found:
             continue
-        regs = {far: number(puts[j]) for far, j in found.items() if far > 8 and far % 16 == 8}
-        if not regs or any(r not in GS for r in regs.values()):
+        first, half = found[8][0], None
+        if number(puts[first]) != 14:
+            # (the word may be cleared first, and its low four bits set to 14 after)
+            place = re.escape(f'{base} + {start + 8 if start + 8 < 10 else hex(start + 8)}')
+            put14 = re.compile(rf'(\s*)U8\[{place}\] = \(U8\[{place}\] & ~0xf\) \| 14;$')
+            half = next((j for j in range(first + 1, min(first + 4, len(lines))) if put14.match(lines[j])), None)
+            if number(puts[first]) != 0 or half is None:
+                continue
+        regs = {far: {number(puts[j]) for j in js} for far, js in found.items() if far > 8 and far % 16 == 8}
+        if not regs or any(r not in GS for rs in regs.values() for r in rs):
             continue
         at = f'{start if start < 10 else hex(start)} + ' if start else ''
         put(i, f'{at}GifTag::writes')
-        put(found[8], f'{at}GifTag::registers')
+        put(first, f'{at}GifTag::registers')
+        if half is not None:
+            word = f'U8[{base} + {at}GifTag::registers]'
+            lines[half] = f"{lines[half][:len(lines[half]) - len(lines[half].lstrip())]}{word} = ({word} & ~0xf) | 14;"
         for j in range(i - 1, -1, -1):
             if lines[j].strip()[-1:] in ('{', '}', ':'):
                 break
             if (w := puts[j]) and w[2] == base and int(w[3] or '0', 0) == start - 16 and number(w) == 0x10000000 + n + 1:
                 put(j, f'{hex(start - 16)} + DmaTag::word' if start > 16 else 'DmaTag::word')
                 break
-        for far, j in found.items():
+        for far, js in found.items():
             if far > 8 and far % 8 == 0:
                 k = start + far // 16 * 16
-                if far % 16 == 8:
-                    put(j, f'{hex(k)} + GsWrite::to', f'gs::{GS[regs[far]]}')
-                elif far + 8 in regs:
-                    put(j, f'{hex(k)} + GsWrite::value')
+                for j in js:
+                    if far % 16 == 8:
+                        put(j, f'{hex(k)} + GsWrite::to', f'gs::{GS[number(puts[j])]}')
+                    elif far + 8 in regs:
+                        put(j, f'{hex(k)} + GsWrite::value')
     return '\n'.join(lines)
 
 

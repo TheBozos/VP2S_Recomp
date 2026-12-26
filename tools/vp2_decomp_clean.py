@@ -1793,7 +1793,7 @@ class Writer:
 
     def __init__(self, clean, results):
         self.stepping = set()
-        self.made, self.missed, self.joining, self.joined = {}, {}, set(), {}
+        self.made, self.missed, self.joining, self.joined, self.strides = {}, {}, set(), {}, {}
         self.c, self.v, self.results = clean, clean.v, results
         self.names, self.uses = {}, collections.Counter()
         self.made = self.makes() if self.known else {}
@@ -2297,7 +2297,7 @@ class Writer:
                     return at[0], 0 if size and not (at[1] + x[2][1]) % size else at[1] + x[2][1]    # (whole ones on: another of a table's)
                 t, step = self.stepped(x[1])
                 held = t and self.known.types[t].held(x[2][1], step)
-                return (held[2].name, x[2][1] - held[3]) if held and held[2].name and x[2][1] - held[3] < step else None
+                return (held[2].name, (x[2][1] - held[3]) % held[2].size) if held and held[2].name and x[2][1] - held[3] < step else None
             for one, other in ((x[1], x[2]), (x[2], x[1])):
                 n = self.v.low(one)
                 while n[0] == 'v' and n[1] in self.v.defs:
@@ -2419,6 +2419,8 @@ class Writer:
                 size = common and self.known.types[common[0]].size
                 if common and (len(seen) == 1 or at == 0) and (not steps or size and not any(n % size for n in steps)):
                     got = common[0], at     # (stepping on by whole objects: at one of a table's)
+                    if at == 0 and steps and min(steps) > size:
+                        self.strides[x[1]] = min(steps)
             self.joining -= ring
         if not self.joining:
             self.joined[x[1]] = got
@@ -2511,7 +2513,7 @@ class Writer:
                 if y[0] == 'add' and self.v.low(y[1]) == x and y[2][0] == 'k':
                     steps.add(y[2][1])
                 else:
-                    at = y[0] in ('v', 'load') and not (y[0] == 'v' and y[1] in self.v.joins) and self.object_at(y)
+                    at = y[0] in ('v', 'load', 'add') and not (y[0] == 'v' and y[1] in self.v.joins) and self.object_at(y)
                     types.add(at[0] if at and at[1] == 0 else None)
             if len(types) == 1 and None not in types and len(steps) == 1 and min(steps) > 0:
                 return types.pop(), steps.pop()
@@ -2657,8 +2659,14 @@ class Writer:
     def next_row(self, t, base, offset):
         """The field of one of the records after the one that the pointer is at (a loop that takes several at a time)."""
         size = self.known.types[t].size
-        if not size or offset < size or not self.row_of(base):
+        if not size or offset < size:
             return None
+        if not self.row_of(base):       # (or it steps on by as many: a loop written out that many times)
+            of, step = self.stepped(base)
+            if of and not step % size and offset < step:
+                pass
+            elif offset >= self.strides.get(self.root(base)[1] if self.root(base)[0] == 'v' else None, 0):
+                return None
         name = self.name_in(t, offset % size)
         return name and f'{offset // size * size} + {name}'
 

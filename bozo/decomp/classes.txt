@@ -104,8 +104,9 @@
 15a450 ui text
 15a2f0 ui text, revealed letter by letter
 15a600 ui text with requests
+176510 ui battle text with requests
 165ae0 ui story text box
-167ac0 ui text, revealed, with hooks
+167ac0 ui event message text
 15bd70 ui boot text
 15a1b0 ui dialogue window
 15a200 ui sprite frame
@@ -317,3 +318,10 @@
 15be90 engine slow loading watch
 15d720 state character action
 152950 engine node chain
+160ef0 state field character with moves
+15d280 state field platform
+15d1d0 state field platform of an event
+15f3a0 state kept file group
+15f1e0 state map file group
+1680e0 state menu file group
+155cb0 view second glow filter

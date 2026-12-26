@@ -4269,3 +4269,177 @@ type LoadingSign
   48 framesPerTurn
   51 signFlags
 pointer 35ec00 loadingSign LoadingSign
+
+# The page about one sealstone in the menu of the springs: its name, what it does and what it costs
+shape SealstoneDetailsPage ElementPage 16d8a8
+  f0 name Text15a450
+  20c description Text15a450
+  394 text3 Text15a450
+  4b0 text4 Text15a450
+  5cc text5 Text15a450
+  6e8 text6 Text15a450
+  804 number Text
+  a14 highlight1 RowHighlight
+  a7c highlight2 RowHighlight
+  be8 pictureFile
+  bec pictureColours
+  c00 stone
+  c04 stoneRow
+  c08 stoneEffect
+given SealstoneDetailsPage a0 mod024:4a2190
+# The page about one unit in the battle: its level, its health and its attributes
+shape UnitStatusPage ElementPage 174158
+  f0 messages
+  f4 unit *BattleUnitBase
+  4c8 levelWord Text15a450
+  5e4 level Text
+  6fc attributesWord Text15a450
+  818 attributes[12] Text15a450
+  1568 attributesShown
+  15cc unitName Text15a450
+  1748 healthWord Text15a450
+  1864 health Text
+  197c text7 Text15a450
+  1a98 fullHealth Text
+  1c10 text9 Text15a450
+  1d2c numberWords[6] Text15a450
+  23d4 numbers[6] Text
+  2ac4 text10 Text15a450
+  2bfc textsB[6] Text15a450
+  32a4 textsC[6] Text15a450
+  3fdc textsD[6] Text15a450
+given UnitStatusPage a0 mod028:4b1700 mod028:4b0aa0 mod028:4b0c10 mod028:4b0d80 mod028:4b1380
+given BattleNotePage a0 mod028:45e820
+# The list of sealstones in the menu of the springs, five rows at most
+shape SealstoneListPage ElementPage 16da38
+  f0 title Text15a450
+  5e4 rowTexts[4] Text15a450
+  a54 rowSideTexts[4] Text15a450
+given SealstoneListPage a0 mod024:4a05b0
+# What somebody says in an event: the message, a line above it, and the name of the one who speaks if there is one
+shape EventMessagePage ElementPage 167a78
+  190 speaker Text15a450
+  720 messageNumber
+  724 speakerNumber
+  728 messageFlags
+  73c messageFile
+  740 nameFile
+given EventMessagePage a0 mod003:468040
+
+# The small map of the battle: each unit's place on the ground as a point on the picture, the leader in the middle of it
+type RadarMark size 70
+  10 markColour1[4]
+  20 markColour2[4]
+  40 markCorners[8]
+  60 markX
+  64 markY
+  68 markUnit
+  6c markShown
+type RadarSign size 80
+  20 signColour1[4]
+  30 signColour2[4]
+  70 signUnit
+  78 signShown
+type BattleRadar
+  2f0 marksA[8] RadarMark
+  8f0 marksB[12] RadarMark
+  e30 marksC[12] RadarMark
+  1370 signsA[12] RadarSign
+  1970 signsB[12] RadarSign
+  21b0 radarPlace[4]
+  21c0 radarTurn[4]
+  21d0 leaderX
+  21d4 leaderY
+  21d8 middleX
+  21dc middleY
+  2200 chosenUnits[]
+  2230 chosenCount
+  2234 blinkTime
+  2240 scaleX
+  2244 scaleY
+  2250 cameraAngle
+  2258 radarShown
+  2279 choosing
+  227a radarHidden
+# The bar of the points one may act with: what was spent runs after it as an arc, what comes back flashes
+type ActionPointsGauge
+  110 cornerPlaces[]
+  150 cornerColours[4]
+  184 cornerDepth
+  1e0 gaugeX
+  1e4 gaugeY
+  1e8 gaugeDepth
+  1f0 spentArc
+  1f4 spentWait
+  1f8 spentRuns
+  1fc pointsShown
+  200 pointsWanted
+  204 pointsPerFrame
+  208 comingArc
+  20c pointsTime
+  224 flashScale
+  234 flashOpacity
+  23c flashing
+  240 fullPulse
+  244 pulseAngle
+  24c gaugeShown
+  250 gaugeStep
+# The gauge a unit fills for its strongest attack: a light turns around it while it is full
+type SoulCrushGauge
+  230 gaugePlace[4]
+  240 fullAngle
+  244 full
+  248 gaugeShown
+  250 valueShown
+  254 valueSeen
+  258 valueWanted
+  25c valuePerFrame
+  260 valueTime
+  265 gaugeStep
+# A colour over the whole screen that goes from one to another in a given time, stays, and goes away
+type BattleScreenColour
+  d4 colourFrom
+  d8 colourTo
+  dc waitTime
+  e0 changeTime
+  e4 leaveTime
+  e8 stayTime
+  ec afterTime
+  f0 shownFromStart
+  108 colourNow
+  10c colourStepTime
+  114 colourStep
+  118 colourKind
+  11a colourFlags
+# A sign that comes in, pulses, and now and then sends a larger, fading copy of itself out
+type BattlePulsingSign
+  d0 copyScaleX
+  d4 copyScaleY
+  e0 copyOpacity
+  e4 copyShown
+  f0 comingAngle
+  f4 signShown
+  f8 pulseAngle
+  fc pulse
+  105 signStep
+# A picture cut out of a texture, not drawn where it lies outside the screen
+type BattleTexturePicture
+  d8 pictureX
+  e0 pictureWidth
+  e4 pictureHeight
+  e8 shownX
+  ec shownY
+  f0 shownWidth
+  f4 shownHeight
+  110 pictureFlags
+  120 pictureNumber
+  134 textureEntry
+  138 textureWord
+  140 pictureNode *RenderNode
+  14c pictureAge
+  fc pictureOpacity
+  100 pictureColour
+given BattleTexturePicture a0 mod028:4c66a0 mod028:4c6ec0 mod028:4c7570 mod028:4c0fb0 mod028:4c28d0
+given BattleRadar a0 mod028:4a3100 mod028:4a2e10
+given ActionPointsGauge a0 mod028:4f1230 mod028:4f1ad0 mod028:4f1010
+given SoulCrushGauge a0 mod028:3797f0

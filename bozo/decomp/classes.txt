@@ -283,3 +283,9 @@
 170fb0 view ten incoming pieces
 1711c0 view five screen bars
 171260 view one screen bar
+172f60 view battle radar
+175450 view action points gauge
+16ebd0 view soul crush gauge
+16f0a0 view battle screen colour
+16e750 view battle pulsing sign
+1746d0 view battle texture picture

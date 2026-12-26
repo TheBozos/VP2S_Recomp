@@ -27,6 +27,7 @@
 100b30 a0 BattleEntry
 100b30 a0 BattleEntryCapture
 100b30 a0 BattleEntryReadbackSlices
+100b30 a0 BattleEntryStages
 100b30 a0 BattleFileLoader
 100b30 a0 BattleGroundChange
 100b30 a0 BattleGroundGrid
@@ -256,6 +257,7 @@
 100b30 a0 EyeRig
 100b30 a0 FadingScreenPicture
 100b30 a0 FanForce
+100b30 a0 FarModelHider
 100b30 a0 FieldCampMenu
 100b30 a0 FieldDeletions
 100b30 a0 FieldFiles
@@ -608,9 +610,12 @@
 120540 a1 EmitterAction
 120540 a1 EngineObjectRoot
 120540 a1 EventCommandSetBlur
+120540 a1 EventEffect
 120540 a1 EventInterpreter
+120540 a1 FarModelHider
 120540 a1 FieldCamera
 120540 a1 FieldCampMenu
+120540 a1 FieldColourChange
 120540 a1 FieldEffects
 120540 a1 FieldFiles
 120540 a1 FieldFilesKept
@@ -619,6 +624,7 @@
 120540 a1 FieldSealstoneMenu
 120540 a1 FieldTasks
 120540 a1 GameObject
+120540 a1 HeldFiles
 120540 a1 MapChange
 120540 a1 MemoryCardCheck
 120540 a1 ParticleRulesRoot
@@ -627,6 +633,7 @@
 120540 a1 RenderNode
 120540 a1 SceneObject
 120540 a1 ScreenZoom
+120540 a1 TimedFieldEffect
 120540 a1 TitleScreen
 120540 a1 Vibration
 1205b0 a0 DeletionQueue
@@ -1536,6 +1543,7 @@
 2bedb0 a0 BattleEntry
 2bedb0 a0 BattleEntryCapture
 2bedb0 a0 BattleEntryReadbackSlices
+2bedb0 a0 BattleEntryStages
 2bedb0 a0 BattleFileLoader
 2bedb0 a0 BattleGroundChange
 2bedb0 a0 BattleKeptObject
@@ -1574,6 +1582,7 @@
 2bedb0 a0 CampDataPageObject
 2bedb0 a0 CampMenu
 2bedb0 a0 CharacterAction
+2bedb0 a0 CrystalEffect
 2bedb0 a0 CurvedValue
 2bedb0 a0 DepthOfField
 2bedb0 a0 DepthOfFieldColourCopy
@@ -1586,9 +1595,12 @@
 2bedb0 a0 EmittersOfAnObject
 2bedb0 a0 EngineObjectRoot
 2bedb0 a0 EventCommandSetBlur
+2bedb0 a0 EventEffect
 2bedb0 a0 EventInterpreter
+2bedb0 a0 FarModelHider
 2bedb0 a0 FieldCamera
 2bedb0 a0 FieldCampMenu
+2bedb0 a0 FieldColourChange
 2bedb0 a0 FieldDeletions
 2bedb0 a0 FieldEffects
 2bedb0 a0 FieldFiles
@@ -1615,6 +1627,7 @@
 2bedb0 a0 GameObject
 2bedb0 a0 GlowFilter
 2bedb0 a0 HairClothChain
+2bedb0 a0 HeldFiles
 2bedb0 a0 ItemsWonList
 2bedb0 a0 MapChange
 2bedb0 a0 MapMove
@@ -1649,6 +1662,7 @@
 2bedb0 a0 SpellCastAfterimage
 2bedb0 a0 TenIncomingPieces
 2bedb0 a0 TheBattle
+2bedb0 a0 TimedFieldEffect
 2bedb0 a0 TitleScreen
 2bedb0 a0 Vibration
 2bedb0 a1 BattleControl
@@ -1683,8 +1697,10 @@
 2bfe10 a1 GraphicsContext
 2bfeb0 a0 CaptureFade
 2bfeb0 a0 CharacterAction
+2bfeb0 a0 CrystalEffect
 2bfeb0 a0 EmitterAction
 2bfeb0 a0 EventCommandSetBlur
+2bfeb0 a0 EventEffect
 2bfeb0 a0 FanForce
 2bfeb0 a0 FieldCamera
 2bfeb0 a0 FieldCharacter
@@ -1700,6 +1716,7 @@
 2bfeb0 a0 FieldCharacter_169680
 2bfeb0 a0 FieldCharacter_169760
 2bfeb0 a0 FieldCharacter_169850
+2bfeb0 a0 FieldColourChange
 2bfeb0 a0 FieldEffects
 2bfeb0 a0 FieldEnemy
 2bfeb0 a0 FieldFilesKept
@@ -1714,6 +1731,7 @@
 2bfeb0 a0 FrameReadback
 2bfeb0 a0 GameObject
 2bfeb0 a0 HeadTurn
+2bfeb0 a0 HeldFiles
 2bfeb0 a0 MapChange
 2bfeb0 a0 MapChangeRequest
 2bfeb0 a0 MapMove
@@ -1729,6 +1747,7 @@
 2bfeb0 a0 SceneList
 2bfeb0 a0 SceneList_15da70
 2bfeb0 a0 ScreenFade
+2bfeb0 a0 TimedFieldEffect
 2bfeb0 a0 Vibration
 2bfeb0 a0 WalkAlongAPath
 2bfeb0 a0 WindForce
@@ -4459,7 +4478,7 @@
 44f2d0 a0 ItemsWonList
 44faa0 a0 ItemsWonList
 4500d0 a0 ParticleRulesRoot
-4504c0 a0 GameObject
+4504c0 a0 HeldFiles
 4526c0 a0 FieldPause
 4543c0 a0 TenIncomingPieces
 4545a0 a0 PictureGroups
@@ -4490,6 +4509,8 @@
 457a10 a1 MapViewEntry
 457ad0 a0 FieldMapView
 45a4f0 a0 OneScreenBar
+45aab0 a0 BattleResultsScreen
+45ab60 a0 BattleResultsScreen
 45af30 a0 BattleResultsScreen
 45af30 a2 OneScreenBar
 45af30 a3 BattleControl

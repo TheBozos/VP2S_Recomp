@@ -1246,6 +1246,7 @@
 2e6070 a0 GaussianBlur
 2e6360 a0 GaussianBlur itself
 2e64b0 a0 GaussianBlur itself
+2e6e50 a0 GaussianBlur
 2e6ea0 v0 GaussianBlur
 2e74f0 a0 TextBase
 2e8770 a0 TextBase
@@ -2247,7 +2248,7 @@
 3a2400 a0 BattleManagerAt150
 3a2400 a1 BattleManager
 3a25e0 a0 BattleManagerAt150
-3a2720 v0 GameObject
+3a2720 v0 TimedFieldEffect
 3a28b0 a0 BattleManagerAt150
 3a28b0 a1 BattleControl
 3a2ad0 a0 BattleManagerAt150
@@ -2312,7 +2313,7 @@
 3ac700 v0 GameObject
 3ac7b0 v0 FieldZonePressHere
 3ac860 a0 EventInterpreter
-3acf50 v0 GameObject
+3acf50 v0 FarModelHider
 3ad830 a0 BattleManagerAt150
 3ad830 v0 BattleManagerAt150
 3ad8b0 a0 BattleSceneObject
@@ -2326,7 +2327,7 @@
 3af790 v0 PointForce
 3af880 v0 WindForce
 3af9c0 v0 GameObject
-3afa50 v0 GameObject
+3afa50 v0 FieldColourChange
 3afaf0 v0 ChoicePage_15ad28
 3afd10 a0 ElementPage
 3aff10 a0 ElementPage
@@ -2510,7 +2511,7 @@
 3c1d20 a0 EventInterpreter
 3c41b0 a0 EventInterpreter
 3c41b0 a1 FieldCharacterBase
-3c4840 v0 GameObject
+3c4840 v0 EventEffect
 3c4b70 a0 BattleUnitStats itself
 3c4c40 a0 BattleUnitStats itself
 3c4c90 a0 BattleUnitStats itself
@@ -2563,7 +2564,7 @@
 3cac90 v0 SpriteParticles2
 3cad00 v0 ParticleRulesRoot
 3cb070 a1 ParticleEmitter itself
-3cb2b0 v0 GameObject
+3cb2b0 v0 CrystalEffect
 3cbd50 a0 ParticleRulesRoot
 3cbd50 v0 ParticleRulesRoot
 3cbdf0 v0 BitSet
@@ -2658,7 +2659,7 @@
 3d52c0 a0 BattleListed
 3d5300 a0 AttackFlight
 3d5300 v0 AttackFlight
-3d54c0 v0 GameObject
+3d54c0 v0 BattleEntryStages
 3d55f0 a0 FieldManager
 3d5780 a0 BattleModel
 3d5780 v0 BattleModel_16f4c0
@@ -3729,11 +3730,11 @@
 450030 a0 ItemsWonList itself
 450030 v0 ItemsWonList
 4500d0 v0 ParticleRulesRoot
-4501c0 v0 GameObject
-4504c0 a0 GameObject
-451240 a0 GameObject
-451240 v0 GameObject
-451340 a0 GameObject
+4501c0 v0 HeldFiles
+4504c0 a0 HeldFiles
+451240 a0 HeldFiles
+451240 v0 HeldFiles
+451340 a0 EventEffect
 4513d0 v0 PauseLogo
 4518f0 a0 PictureGroups itself
 4519f0 a0 PauseBottomBar
@@ -6369,7 +6370,7 @@ mod003 3835e0 a1 FieldCharacter
 mod003 38ad10 v0 CharacterAction
 mod003 38b2b0 v0 CharacterAction
 mod003 390f00 v0 DoorOpening
-mod003 393500 v0 GameObject
+mod003 393500 v0 TimedFieldEffect
 mod003 3cb240 v0 EmitterAction
 mod003 3cc4b0 v0 ParticleRulesRoot
 mod003 3cc680 a0 FieldVibrations
@@ -8161,7 +8162,6 @@ BattleSceneObject+28 *BattlePictureEffect
 BattleSceneObject+2c *DoubleBufferedEffect
 BattleSceneObject+64 *BattleUnitBase
 BattleSkill+74 *BattleAttack
-BattleSounds+448 *BattleResultsScreen
 BattleSpokenLine+40 *BattleUnitBase
 BattleSystemAt94+2a8 *BattlePictureEffect
 BattleSystemAt9c+f0 *AnimatedSpriteFrame
@@ -8265,13 +8265,12 @@ GroupedScenery_16fc60+580 *ParticleEmitter16f680
 GroupedScenery_16fc60+584 *ParticleEmitter16f680
 GroupedScenery_16fc60+588 *ParticleEmitter16f680
 HairClothChain+5c *FieldObject
-List+94 *FieldObjectLikeAnother
 ListPage+404 *CampMenu
-Model+858 *Model
 Model+970 *EngineObjectRoot
 Model+d48 *BitSet64
 ModelPack+34 *MotionData
 ModelPack+7c *ModelPack
+Model_15f4b0+860 *FieldObjectLikeAnother
 MotionData+58 *ModelPack
 MotionData+5c *ModelPack
 MusicJob+4 *SoundStreams

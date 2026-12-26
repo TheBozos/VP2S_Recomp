@@ -3,7 +3,7 @@
 Made by tools/vp2_class_map.py from the lifted routines; the names and kinds are in bozo/decomp/classes.txt.
 A child is indented under its parent; sizes in hex bytes.
 
-2877 classes, 2665 with a known parent, 721 with a known size, 260 named; by kind: unknown 1396, state 828, view 338, ui 224, engine 88, sound 3.
+2877 classes, 2665 with a known parent, 721 with a known size, 268 named; by kind: unknown 1396, state 828, view 338, ui 224, engine 88, sound 3.
 
 ```
 151c80
@@ -1990,10 +1990,10 @@ A child is indented under its parent; sizes in hex bytes.
       15ee20 state field deletions size 428
       15ee40 state map change size 30
       15ee60 state door opening size 100
-      15ef40 state
+      15ef40 state timed field effect
         15ef20 state random shake size 70
         15f730 state size 20
-        15fc40 state size 70
+        15fc40 state field colour change size 70
         160e80 state vibration size 30
       15f010 state size 30
       15f1b0 state
@@ -2006,17 +2006,17 @@ A child is indented under its parent; sizes in hex bytes.
         15f960 state
           15f8c0 state size 80
           15f8e0 state size 70
-      15f9c0 state size 1c
+      15f9c0 state far model hider size 1c
       15fc20 state size 60
-      160090 state
-        160d10 state size 24
-        166e50 state size 1c8
+      160090 state event effect
+        160d10 state crystal effect size 24
+        166e50 state held files size 1c8
       160260 state field tasks size 90
       1602f0 state size 2c
       160e60 state field vibrations size b8
       160fa0 state playing motion size 70
-      1612d0 state size 18
-      162040 state size 40
+      1612d0 state battle entry stages size 18
+      162040 state following scenery size 40
       162060 state size 18
       162210 state playing sound
         160050 state size 60

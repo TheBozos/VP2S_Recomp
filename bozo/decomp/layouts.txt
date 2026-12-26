@@ -6373,3 +6373,91 @@ class FieldCharacterBase_15d280
   64d step
   650 thingFlags
   651 thingFlags2
+
+# A list for the graphics chip that is built packet after packet: where it starts, how much it holds, how far it is, and
+# whether the chip is to finish before the next packet (each time, or this once)
+type PacketList size 18
+  0 begin
+  4 capacity
+  8 at
+  c used
+  10 flushEach
+  11 flushOnce
+type GaussianBlur size 500
+type DepthOfField
+  df70 mainList PacketList
+  df88 glowList PacketList
+  dfe0 glowBlurs[3] GaussianBlur
+  ef0c depthFlags
+  13160 workFrame
+  131f0 glowWidthLog
+  131f4 glowHeightLog
+  131f8 glowTextureHeight
+  131fc glowTextureWidth
+  13208 glowBlurRadius
+# What the battle's sounds do at its end: each record's gains counted up, then the screen of results
+type BattleSounds
+  1c endStep
+  2c fadeTime
+  30 stopFrames
+  408 gainCount
+  40c gain
+  420 waited
+  448 resultsScreen *BattleResultsScreen
+  494 playing[2]
+  49c resultsFile
+  4a8 skipButtons
+  4ad soundFlags2
+given DialogueWindow a0 mod001:2ea6f0
+given Scissor15a420 a0 mod001:2ef790 mod001:2ef7f0
+type TimedKey40
+  10 value
+  20 secondValue
+
+# Things the field's events set going. The first takes the scene's colour and the tint of all its models from one value to
+# another over a time; the second hides models by how far they are; the third keeps a model at its place from what it follows
+type FieldColourChange size 70
+  20 startRed
+  24 startGreen
+  28 startBlue
+  2c startAlpha
+  30 startTintRed
+  34 startTintGreen
+  38 startTintBlue
+  3c startTintAlpha
+  40 goalRed
+  44 goalGreen
+  48 goalBlue
+  4c goalAlpha
+  50 goalTintRed
+  54 goalTintGreen
+  58 goalTintBlue
+  5c goalTintAlpha
+  60 length
+  64 time
+type FarModelHider size 1c
+  14 mode
+  18 distance
+type FollowingScenery size 40
+  20 offset
+  24 offsetY
+  28 offsetZ
+  30 node *RenderNode
+  34 follows
+type BattleEntryStages size 18
+  14 stage
+type EventEffect
+  18 effectKind
+  1c effectFlags
+type CrystalEffect size 24
+  20 action *EmitterAction
+type HeldFiles size 1c8
+  20 files[100]
+  1c4 heldFlags
+# What a model draws with: a model may draw what another built, its matrix of the last picture is not known at first, and
+# the light it gives is its opacity times its alpha of 80
+type Model
+  7c2 drawKind
+  858 builtBy *Model
+  5b1 firstDraw
+  79c sharedPicturesHeld

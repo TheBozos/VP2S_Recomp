@@ -304,3 +304,11 @@
 15bac0 state title screen
 151d60 sound sound streams
 151db0 sound sound loader
+15ef40 state timed field effect
+15fc40 state field colour change
+15f9c0 state far model hider
+162040 state following scenery
+1612d0 state battle entry stages
+160090 state event effect
+160d10 state crystal effect
+166e50 state held files

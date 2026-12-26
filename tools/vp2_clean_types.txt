@@ -124,6 +124,8 @@
 1faeb0 v0 RenderNode
 1fafc0 v0 RenderNode
 1fe9c0 v0 RenderNode
+1febb0 a0 RenderNode
+1fecb0 a0 RenderNode
 1ff0b0 a0 RenderNode
 1ff3b0 a0 RenderNode
 1ff470 v0 PointForce
@@ -203,6 +205,7 @@
 210510 a0 KeyTrack10
 2108f0 v0 RenderNode
 210960 a1 RenderNode
+210c80 a0 RenderNode
 210c80 a1 RenderNode
 210cb0 a0 RenderNode
 210d40 a0 RenderNode
@@ -266,12 +269,12 @@
 21dca0 a0 Scene
 21dcc0 a0 Scene
 21df10 a0 Scene
-2218d0 v0 List_153940
+2218d0 v0 Scene
 221be0 v0 OffscreenTargetEnter
 221cf0 v0 OffscreenTargetLeave
-221f20 a0 List
+221f20 a0 Scene itself
 221f20 a1 GraphicsContext
-221f20 v0 List_153940
+221f20 v0 Scene
 222640 v0 List
 2226e0 v0 EngineObjectRoot
 2227d0 a0 SceneObject
@@ -290,7 +293,7 @@
 2257f0 v0 RenderNode
 225a40 a0 Effect
 225a60 a0 Effect
-225a90 a0 Effect
+225a90 a0 RenderNode
 225a90 a1 RenderNode
 225aa0 a0 Effect
 225b70 a0 Effect
@@ -336,7 +339,7 @@
 22bd00 a0 Effect
 22bd20 a0 Effect
 22bd40 a0 Effect
-22bd90 a0 Effect
+22bd90 a0 RenderNode
 22bd90 a1 RenderNode
 22bdc0 a0 Effect
 22be20 a0 Effect
@@ -353,6 +356,7 @@
 22c840 v0 ParticleRulesRoot
 22c8b0 a0 Effect
 22c910 a1 ParticleEmitter
+22c910 a3 PackEntry
 22c9c0 v0 Effect
 22cab0 v0 Effect
 22cf00 v0 EngineObjectRoot
@@ -379,6 +383,7 @@
 2319a0 v0 EngineObjectRoot
 231a10 v0 ParticleRulesRoot
 231af0 a1 ParticleRulesRoot
+236820 a0 SpellCastAfterimage
 2368a0 v0 SpellCastAfterimage
 2369d0 a0 SpellCastAfterimage
 2369d0 v0 SpellCastAfterimage
@@ -388,6 +393,7 @@
 2379c0 a0 EngineObjectRoot
 2379c0 v0 EngineObjectRoot
 237a90 a0 Model
+237bd0 a0 RenderNode
 237c80 a0 Model itself
 238180 a0 Model itself
 2382e0 a0 Model itself
@@ -398,7 +404,7 @@
 239430 a0 RenderNode
 239810 v0 EngineObjectRoot
 23a000 a0 Model
-23c0d0 a0 Model
+23c0d0 a0 RenderNode
 23d710 a0 TextureManager
 23d890 a0 TextureManager
 23da20 a0 TextureManager
@@ -522,12 +528,15 @@
 25e800 a1 KeyTrack40
 25e880 a0 ModelPack
 25e910 a0 FieldModelPack
+25e910 a1 RenderNode
+25e910 a3 PackEntry
 25ef10 a0 ModelPack
 25ef10 a1 Effect
 25f000 v0 ParticleRulesRoot
 25f1c0 v0 ParticleRulesRoot
 25f230 v0 ParticleRulesRoot
 25f290 a0 FieldModelPack
+25f290 a1 RenderNode
 25f3e0 a1 EffectRecord
 2608f0 v0 SimpleEmitter
 260960 v0 ParticleRulesRoot
@@ -553,6 +562,7 @@
 265b60 v0 RenderNode
 265be0 v0 RenderNode
 265c70 a0 FieldModelPack itself
+265c70 a2 RenderNode
 265df0 a0 RenderNode
 265e00 a1 NodeHeader
 265e30 a0 ModelPack
@@ -582,6 +592,7 @@
 267940 a0 FieldModelPack itself
 267940 a1 GraphicsContext
 267940 t0 SceneView
+267940 t1 Scene itself
 26d6d0 a0 EngineObjectRoot
 26d6d0 v0 EngineObjectRoot
 26d820 a0 RenderNode
@@ -709,6 +720,7 @@
 29a720 a0 FrameReadback
 29a720 v0 FrameReadback
 29a9b0 a0 MeshFile
+29ac20 a3 PackEntry
 29b770 a0 EngineObjectRoot
 29b860 a0 EngineObjectRoot
 29b860 v0 EngineObjectRoot
@@ -740,6 +752,9 @@
 29f290 v0 List
 29f3b0 a0 RenderNode itself
 29f3b0 a1 RenderNode
+29fa70 a0 RenderNode
+29fdf0 a0 RenderNode
+29fdf0 a3 PackEntry
 29ff00 v0 RenderNode
 29ffe0 a0 RenderNode
 29ffe0 v0 RenderNode
@@ -768,6 +783,7 @@
 2a85d0 a0 EngineObjectRoot
 2a8860 a1 RenderNode
 2b2210 a1 RenderNode
+2b23c0 a1 RenderNode
 2b25d0 a0 EngineObjectRoot
 2b26c0 a1 ModelPack
 2b39f0 a1 ModelPack itself
@@ -791,10 +807,10 @@
 2b8e80 a0 ShadowComposite
 2b8e80 v0 ShadowComposite
 2be470 v0 MoviePlayer
-2bee00 a0 DrawnShape
+2bee00 a0 RenderNode
 2bf2e0 a0 List
 2bfa90 a0 List itself
-2bfb70 a1 DrawnShape
+2bfb70 a1 RenderNode
 2bfba0 a0 List itself
 2bfc40 a0 List itself
 2bfce0 a0 List itself
@@ -813,6 +829,7 @@
 2c5530 a1 KeyTrack14
 2c76d0 a0 ScaledPicture
 2c81d0 a0 ScaledPicture
+2c82e0 a0 SceneObject
 2c83e0 a0 SceneObject
 2c9100 a0 SceneObject
 2cb510 v0 SceneObject
@@ -835,7 +852,9 @@
 2deb10 v0 ScaledPicture
 2dec60 a0 SceneObject
 2dec60 v0 ScaledPicture
+2dee80 a0 ForestHaze
 2deee0 a0 ForestHaze
+2defb0 a0 ForestHaze
 2e3540 v0 ForestHaze
 2e36f0 a0 ForestHaze
 2e36f0 v0 ForestHaze
@@ -3761,7 +3780,7 @@
 4a2c40 a0 BattlePictureEffect
 4a2c50 a0 CampPanel
 4a2c50 v0 CampPanel
-4a2d00 v0 CampListPage_16bcd8
+4a2d00 v0 OwnedItemsPage
 4a2d20 a0 Text
 4a2d20 v0 Text
 4a2d60 a0 Text15a450
@@ -3769,7 +3788,7 @@
 4a2dc0 a0 SpriteFrame
 4a2dc0 v0 SpriteFrame
 4a2de0 a0 ListPage itself
-4a2de0 v0 CampListPage_16bcd8
+4a2de0 v0 OwnedItemsPage
 4a2e10 a0 BattlePictureEffect
 4a2e20 a0 DialogueWindow
 4a2e20 v0 DialogueWindow
@@ -6594,6 +6613,7 @@ mod364 547b90 v0 BattleSkillShot
 AttackFlight+110 *EngineObjectRoot
 AttackFlight+970 *EngineObjectRoot
 AttackFlight+9cc *BattleAttack
+BattleCamera+44 *SpellCastAfterimage
 BattleCamera+1e8 *BattleUnitBase
 BattleCamera+1ec *BattleScreenEffect
 BattleControl+64 *BattleUnitBase
@@ -6725,8 +6745,10 @@ FieldModelPack+24 *Scene
 FieldObject+510 *FieldObject
 FieldObject+514 *FieldObject
 FieldPause+98 *ScreenFade
+ForestHaze+94 *GraphicsContext
 GameObject+3c *FieldCharacterBase
 GameObject+80 *GameObject
+GlowFilter+94 *GraphicsContext
 GroupedScenery+57c *ParticleEmitter16f680
 GroupedScenery+580 *ParticleEmitter16f680
 GroupedScenery+584 *ParticleEmitter16f680
@@ -6735,16 +6757,6 @@ List+94 *FieldObject
 List+124 *FieldCharacter_1608b0
 List+138 *PlayingSound
 ListPage+404 *CampMenu
-List_153940+4428 *ScreenFeedbackPicture
-List_153940+442c *SceneObject
-List_153940+4430 *SceneObject
-List_153940+4434 *GlowFilter
-List_153940+443c *SceneObject
-List_153940+4440 *SpellCastAfterimage
-List_153940+4444 *SceneObject
-List_153940+4448 *DepthOfField
-List_153940+444c *DepthOfFieldColourCopy
-List_153940+4450 *ForestHaze
 Model+858 *Model
 ModelPack+7c *ModelPack
 MotionPlayer+78 *FieldCharacterBase
@@ -6754,13 +6766,27 @@ ProceduralMeshScreenCopy+230 *DrawListWriter
 ProceduralMeshScreenCopy152d50+230 *DrawListWriter
 PromptBacking+54 *ElementPage_165e30
 RenderCamera+8e0 *CameraJob
+RenderNode+34 *RenderNode
+RenderNode+870 *RenderNode
+RenderNode+878 *RenderNode
 Scene+4080 *SceneView
+Scene+4428 *ScreenFeedbackPicture
+Scene+442c *SceneObject
+Scene+4430 *SceneObject
+Scene+4434 *GlowFilter
+Scene+443c *SceneObject
+Scene+4440 *SpellCastAfterimage
+Scene+4444 *SceneObject
+Scene+444c *DepthOfFieldColourCopy
+Scene+4450 *ForestHaze
 SceneView+8c *GraphicsContext
 Scissor+94 *GraphicsContext
 ScreenFade+c4 *DrawListWriter
+ShadowComposite+870 *RenderNode
 ShopScreen+167e4 *EventTextureUploader
 ShopScreen+1680c *DialoguePage
 SoundPlayer+c *Scene
+SpellCastAfterimage+128 *GraphicsContext
 Text15a2f0+100 *EngineObjectRoot
 Text15a2f0+3b0 *ElementPage_16b6d0
 mod003 ElementPage+4a0 *ElementPage
@@ -6817,7 +6843,6 @@ mod143 BattleUnitEnemyBase+1774 *RenderNode
 mod144 BattleUnitEnemyBase+1760 *BattleAttack
 mod144 RenderNode+208 *RenderNode
 mod146 BattleUnitEnemyBase+1760 *RenderNode
-mod147 AttackFlight+160 *RenderNode
 mod147 BattleUnitEnemyBase+1778 *RenderNode
 mod148 BattleUnitEnemyBase+1770 *RenderNode
 mod150 BattleAttack+3ec *RenderNode

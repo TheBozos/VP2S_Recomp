@@ -247,3 +247,6 @@
 
 # A shape with a colour of its own and a tint over it; copies of one follow it (2a1230)
 159380 view drawn shape
+
+# What is drawn: its views, its lists and its post effects (the object at 35ddf8)
+153940 view scene

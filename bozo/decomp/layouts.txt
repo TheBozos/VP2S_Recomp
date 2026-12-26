@@ -842,6 +842,30 @@ function 369530 addLoadJob
 function 369aa0 cancelLoadJob
 # What a unit's action or skill sends at a target: a model that hits
 type AttackFlight size 2f8
+  120 speed
+  124 speedGrowth
+  128 speedLimit
+  130 turnRate
+  134 turnRateGrowth
+  138 turnRateLimit
+  140 way
+  144 wayY
+  148 wayZ
+  150 goal
+  160 goalBone *RenderNode
+  164 hitData
+  178 goalKind
+  179 hitFlags
+  17a homes
+  17b turnsModel
+  17c passesUnits
+  17d passesWalls
+  290 endPhase
+  2d4 startHeight
+  2d8 step
+  2de startFlags
+  2ea showsHit
+  2ed hits
   4 objectKind
   8 objectSlot
   c endRule
@@ -2906,3 +2930,43 @@ type BattleManagerAt168
   2c loadJob
   b0 unit *BattleUnitBase
   15c cancelled
+
+# A row of a list of items to choose from, copied from what the game says of the item: its six numbers and, for each, whether
+# it is a percentage. The sort routines (one for each order) swap whole rows.
+type ItemRow
+  0 item
+  2 order
+  4 attack
+  8 magic
+  c number3
+  10 number4
+  14 number5
+  18 number6
+  1c attackPercent
+  1d magicPercent
+  1e percent3
+  1f percent4
+  20 percent5
+  21 percent6
+  22 group
+  23 kindLow
+
+type OwnedItemRow size 2c on ItemRow
+  24 kindHigh
+  25 gearKind
+  26 count
+  27 marked
+
+type ListedItemRow size 28 on ItemRow
+  26 marked
+  27 stays
+
+shape OwnedItemsPage CampListPage 16bcd8
+  410 items *OwnedItemRow
+  414 itemRoom
+  418 itemCountHeld
+  6b4 shownKind
+
+shape ListedItemsPage ElementPage 16abb8
+  6ac items *ListedItemRow
+  6b4 itemCount

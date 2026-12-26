@@ -17,6 +17,7 @@ import concurrent.futures
 import hashlib
 import os
 import pickle
+import math
 import re
 import sys
 import threading
@@ -2279,7 +2280,53 @@ class Writer:
                     at = self.object_at(other, deep + 1)
                     if at and self.known.types[at[0]].size == n[2][1]:
                         return at
+            return self.row_of(x, deep)
         return None
+
+    def row_of(self, x, deep=0):
+        """object_at of a table of objects with an offset added that steps by whole ones (a loop's, mostly)."""
+        x = self.v.low(x)
+        while x[0] == 'v' and x[1] in self.v.defs:
+            x = self.v.low(self.v.defs[x[1]])
+        for table, far in ((x[1], x[2]), (x[2], x[1])) if x[0] == 'add' and x[2][0] != 'k' else ():
+            y = self.v.low(table)
+            while y[0] == 'v' and y[1] in self.v.defs:
+                y = self.v.low(self.v.defs[y[1]])
+            at = y[0] == 'load' and self.object_at(y, deep + 1)
+            size = at and at[1] == 0 and self.known.types[at[0]].size
+            if size and size > 8 and self.whole(far, size, set()):
+                return at
+        return None
+
+    def terms(self, x, times, into):
+        """Adds the value, so many times, to a sum: {what: how many times}, numbers under None."""
+        x = self.v.low(x)
+        while x[0] == 'v' and x[1] in self.v.defs and x[1] not in self.v.got:
+            x = self.v.low(self.v.defs[x[1]])
+        if x[0] == 'k':
+            into[None] += x[1] * times
+        elif x[0] in ('mul', 'shl') and x[2][0] == 'k':
+            self.terms(x[1], times * (x[2][1] if x[0] == 'mul' else 1 << (x[2][1] & 31)), into)
+        elif x[0] in ('add', 'sub'):
+            self.terms(x[1], times, into)
+            self.terms(x[2], times if x[0] == 'add' else -times, into)
+        else:
+            into[x] += times
+
+    def whole(self, x, size, seen):
+        """Is the value a multiple of the size, whichever way it comes?"""
+        into = collections.Counter()
+        self.terms(x, 1, into)
+        for of, times in into.items():
+            left = size // math.gcd(size, times)
+            if left == 1 or of in seen and left == size:    # (a loop's own value: as whole as what it starts from and steps by)
+                continue
+            if of is None or of[0] != 'v' or of[1] not in self.v.joins or len(seen) > 6:
+                return False
+            ways = self.v.joins[of[1]]
+            if any(y is None or not self.whole(y, left, seen | {of} if left == size else {of}) for y in ways):
+                return False
+        return True
 
     def table_of(self, table):
         """The type of the object whose class table this value is."""
@@ -2508,6 +2555,11 @@ class Writer:
         y = x
         if x[0] == 'v' and x[1] in self.inline and self.v.defs[x[1]][0] == 'add':
             y = self.v.defs[x[1]]
+        if y[0] == 'add' and y[2][0] == 'k' and y[2][1] < 0 and self.known and (at := self.row_of(y[1])):
+            size = self.known.types[at[0]].size     # (a row before the one that the pointer is at)
+            f = self.known.types[at[0]].field(y[2][1] % size)
+            if f:
+                return f'{self.wrap(self.as_type(y[1], "i32"), 12)} - {-(y[2][1] // size) * size} + {f[0].name}::{f[1]}'
         if y[0] == 'add' and y[2][0] == 'k' and y[2][1] < 0:
             return f'{self.wrap(self.as_type(y[1], "i32"), 12)} ' + (f'- {hex(-y[2][1])}' if y[2][1] != -0x80000000 else '+ (-0x7fffffff - 1)')
         if y[0] == 'add' and y[2][0] == 'k':

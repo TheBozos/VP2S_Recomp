@@ -17,11 +17,21 @@
 100b30 a0 AttackFlight
 100b30 a0 AttackGivenAnotherTarget
 100b30 a0 AttackInSteps
+100b30 a0 AttackOfAGivenSize
 100b30 a0 AttackOfSeveralBlows
+100b30 a0 AttackOnTheScenery
+100b30 a0 AttackThatBobs
 100b30 a0 AttackThatComesBack
+100b30 a0 AttackThatIsKept
 100b30 a0 AttackThatOthersJoin
+100b30 a0 AttackThatShowsANode
+100b30 a0 AttackThatSlides
 100b30 a0 AttackThatTurns
+100b30 a0 AttackToADistance
+100b30 a0 AttackTowardsAPlace
+100b30 a0 AttackWithAMeshThatGrows
 100b30 a0 AttackWithAMovedPart
+100b30 a0 AttackWithANodeInTheScene
 100b30 a0 AttackWithItsOwnNode
 100b30 a0 BattleAnimatedObject
 100b30 a0 BattleAttack
@@ -192,6 +202,7 @@
 100b30 a0 DmaQueue
 100b30 a0 DoorOpening
 100b30 a0 DoubleBufferedEffect
+100b30 a0 DragForce
 100b30 a0 DrawnShape
 100b30 a0 Effect
 100b30 a0 Element
@@ -315,6 +326,7 @@
 100b30 a0 GameObjectRoot
 100b30 a0 GlowFilter
 100b30 a0 GlowText
+100b30 a0 GravityForce
 100b30 a0 HairClothChain
 100b30 a0 HeightGrid
 100b30 a0 HeldMemory
@@ -443,11 +455,19 @@
 100b30 a0 SpriteFrame
 100b30 a0 StaffRollLine_168b30
 100b30 a0 StagedBattleDisplay
+100b30 a0 SteadyForce
 100b30 a0 StepsInTurn
 100b30 a0 StepsOfARig
 100b30 a0 StoryTextBox
 100b30 a0 SwellingBattleSign
 100b30 a0 TargetRig
+100b30 a0 TaskOfFreeingMemory
+100b30 a0 TaskOfLeavingAMap
+100b30 a0 TaskOfSettingTheLeaderBack
+100b30 a0 TaskOfShowingAnObject
+100b30 a0 TaskOfSteppingOnAnObject
+100b30 a0 TaskOfTintingTheScreen
+100b30 a0 TaskWithALoad
 100b30 a0 TenIncomingPieces
 100b30 a0 Text
 100b30 a0 Text15a2f0
@@ -506,6 +526,9 @@
 101070 a3 BlankRequest
 1010e0 a2 BlankQueue
 101320 a1 FieldSnapshot
+1013f0 a2 MessagesFile
+101950 a2 MessagesFile
+101f20 a2 MessagesFile
 102ba0 a0 DiscReader
 102c70 a0 DiscReader
 102e40 a0 DiscReader
@@ -558,6 +581,7 @@
 10c040 a0 BattleControl
 10c040 a0 FlareRay
 10c040 a0 ParticleRulesRoot
+10c5a0 a1 ParticlePoint
 10d140 a0 SoundPlayer
 10d170 a0 SoundPlayer
 10d1e0 a0 SoundPlayer
@@ -725,6 +749,9 @@
 120540 a1 RenderNode
 120540 a1 SceneObject
 120540 a1 ScreenZoom
+120540 a1 TaskOfSettingTheLeaderBack
+120540 a1 TaskOfSteppingOnAnObject
+120540 a1 TaskWithALoad
 120540 a1 TimedFieldEffect
 120540 a1 TitleScreen
 120540 a1 Vibration
@@ -759,6 +786,7 @@
 12b470 a0 GaussianBlur
 12ba50 a0 ForestHaze
 12c6c0 a0 ForestHaze
+12dbc0 a0 Matrix
 12dca8 a0 ForestHaze
 12e050 a0 RenderNode
 12e2d8 a0 ActionOfCameraDistance
@@ -861,11 +889,16 @@
 1f4d38 a3 MpegPicture
 1f5c30 a3 FieldManager
 1f6010 a3 FieldManager
+1f7370 a0 ObjectBody
 1f7490 a3 BattleControl
 1f78b0 a3 BattleControl
 1f9430 a2 GroupedScenery
+1f95a0 a0 ObjectBody
+1f9770 a0 ObjectBody
+1f97a0 a0 ObjectBody
 1f97a0 a1 FieldModelPack
 1f97a0 a1 ModelPack
+1f98a0 a0 ObjectBody
 1f99f0 a0 MeshElementVertexColourScale
 1fa620 a0 KeyTrack10
 1fa690 a0 KeyTrack10
@@ -984,6 +1017,7 @@
 211600 a0 KeyTrack10
 211930 a0 KeyTrack10
 2138f0 a0 Vec4
+213fd0 a1 ParticlePoint
 214100 a2 RenderCamera
 214210 a0 BootScreenRectangle
 214210 a0 FieldCharacter
@@ -1008,6 +1042,7 @@
 2144c0 a1 DisplayRecord
 2144c0 a2 BattleControl
 2144c0 a2 DisplayRecord
+216e40 a1 Matrix
 217cd0 a1 MotionTrack
 217d30 a1 BuiltBattleModel
 217d30 a1 FlatShadow
@@ -1314,8 +1349,12 @@
 23f120 a0 ShadowComposite
 23f3f0 a0 GeneralEmitter162330
 23f970 a0 GeneralEmitter
+23f970 a1 ParticlePoint
+23f970 a2 ParticlePoint
 23f9a0 a0 GeneralEmitter
 242650 a0 ParticleRulesRoot
+242650 a1 ParticlePoint
+242650 a2 ParticlePoint
 242a90 a0 ParticleRulesRoot
 2439b0 a0 ParticleRulesRoot
 2439b0 a1 ParticleRulesRoot
@@ -1391,9 +1430,11 @@
 249270 a0 Model
 249270 a0 RenderNode
 249390 a0 AimedNode
+249390 a0 DragForce
 249390 a0 DrawnShape
 249390 a0 Effect
 249390 a0 FanForce
+249390 a0 GravityForce
 249390 a0 LensFlare
 249390 a0 NodeOnAJoint
 249390 a0 NodeWithExtraMatrix
@@ -1410,6 +1451,7 @@
 249390 a0 RenderNode
 249390 a0 SceneLight
 249390 a0 SphereCollider
+249390 a0 SteadyForce
 249390 a0 WallCollider
 249390 a0 WindForce
 2494c0 a0 AimedNode
@@ -1528,6 +1570,7 @@
 265be0 a0 ModelPack
 265c50 a0 FieldModelPack
 265c50 a0 ModelPack
+265c50 a2 HitShapeNode
 265c70 a0 FieldModelPack
 265c70 a2 NodeWithParts
 265e00 a0 FieldModelPack
@@ -1577,6 +1620,8 @@
 26d890 a0 BattleModelPack
 26d890 a0 FieldModelPack
 26e6d0 a0 GeneralEmitter1585f0
+26e6d0 a1 ParticlePoint
+26e6d0 a2 ParticlePoint
 26eb10 a0 GeneralEmitter1585f0
 2741a0 a0 ParticleRulesRoot
 274820 a0 ParticleRulesRoot
@@ -1728,26 +1773,49 @@
 2b82f0 a0 ShadowComposite
 2bedb0 a0 A43Letterbox
 2bedb0 a0 ActionAlongPoints
+2bedb0 a0 ActionOfAWholeMove
 2bedb0 a0 ActionOfAperture
 2bedb0 a0 ActionOfBlinking
+2bedb0 a0 ActionOfBodyMode
 2bedb0 a0 ActionOfCameraBlur
 2bedb0 a0 ActionOfCameraDistance
 2bedb0 a0 ActionOfCameraPoints
 2bedb0 a0 ActionOfCameraRoll
+2bedb0 a0 ActionOfCameraTurn
+2bedb0 a0 ActionOfCameraWait
+2bedb0 a0 ActionOfCharacterMusic
+2bedb0 a0 ActionOfDepthBlur
 2bedb0 a0 ActionOfFace
 2bedb0 a0 ActionOfFading
 2bedb0 a0 ActionOfFlags
 2bedb0 a0 ActionOfFollowing
+2bedb0 a0 ActionOfFollowingAnObject
 2bedb0 a0 ActionOfGettingOn
 2bedb0 a0 ActionOfGivingAnObject
+2bedb0 a0 ActionOfHeadTurn
+2bedb0 a0 ActionOfHidingANode
 2bedb0 a0 ActionOfLooking
 2bedb0 a0 ActionOfMotion
 2bedb0 a0 ActionOfMotionSet
 2bedb0 a0 ActionOfMoving
+2bedb0 a0 ActionOfPupils
+2bedb0 a0 ActionOfPushing
+2bedb0 a0 ActionOfRoaming
+2bedb0 a0 ActionOfRunningAnEvent
 2bedb0 a0 ActionOfScale
+2bedb0 a0 ActionOfSettingEventKind5
+2bedb0 a0 ActionOfSettingEventKind6
+2bedb0 a0 ActionOfSettingTheLandEvent
+2bedb0 a0 ActionOfSettingTheTalkEvent
+2bedb0 a0 ActionOfSettingTheTouchEvent
+2bedb0 a0 ActionOfShowingNodes
+2bedb0 a0 ActionOfShowingParts
 2bedb0 a0 ActionOfSound
 2bedb0 a0 ActionOfTurning
 2bedb0 a0 ActionOfWaiting
+2bedb0 a0 ActionOfWaitingFrames
+2bedb0 a0 ActionOfWalkMode
+2bedb0 a0 ActionOfWantedMotion
 2bedb0 a0 BattleAction
 2bedb0 a0 BattleAnimatedObject
 2bedb0 a0 BattleAttack
@@ -1899,6 +1967,13 @@
 2bedb0 a0 SpellCastAfterimage
 2bedb0 a0 SwellingBattleSign
 2bedb0 a0 TargetChoice
+2bedb0 a0 TaskOfFreeingMemory
+2bedb0 a0 TaskOfLeavingAMap
+2bedb0 a0 TaskOfSettingTheLeaderBack
+2bedb0 a0 TaskOfShowingAnObject
+2bedb0 a0 TaskOfSteppingOnAnObject
+2bedb0 a0 TaskOfTintingTheScreen
+2bedb0 a0 TaskWithALoad
 2bedb0 a0 TenIncomingPieces
 2bedb0 a0 TheBattle
 2bedb0 a0 TimedFieldEffect
@@ -1938,26 +2013,49 @@
 2bfe10 a0 SceneList_15da70
 2bfe10 a1 GraphicsContext
 2bfeb0 a0 ActionAlongPoints
+2bfeb0 a0 ActionOfAWholeMove
 2bfeb0 a0 ActionOfAperture
 2bfeb0 a0 ActionOfBlinking
+2bfeb0 a0 ActionOfBodyMode
 2bfeb0 a0 ActionOfCameraBlur
 2bfeb0 a0 ActionOfCameraDistance
 2bfeb0 a0 ActionOfCameraPoints
 2bfeb0 a0 ActionOfCameraRoll
+2bfeb0 a0 ActionOfCameraTurn
+2bfeb0 a0 ActionOfCameraWait
+2bfeb0 a0 ActionOfCharacterMusic
+2bfeb0 a0 ActionOfDepthBlur
 2bfeb0 a0 ActionOfFace
 2bfeb0 a0 ActionOfFading
 2bfeb0 a0 ActionOfFlags
 2bfeb0 a0 ActionOfFollowing
+2bfeb0 a0 ActionOfFollowingAnObject
 2bfeb0 a0 ActionOfGettingOn
 2bfeb0 a0 ActionOfGivingAnObject
+2bfeb0 a0 ActionOfHeadTurn
+2bfeb0 a0 ActionOfHidingANode
 2bfeb0 a0 ActionOfLooking
 2bfeb0 a0 ActionOfMotion
 2bfeb0 a0 ActionOfMotionSet
 2bfeb0 a0 ActionOfMoving
+2bfeb0 a0 ActionOfPupils
+2bfeb0 a0 ActionOfPushing
+2bfeb0 a0 ActionOfRoaming
+2bfeb0 a0 ActionOfRunningAnEvent
 2bfeb0 a0 ActionOfScale
+2bfeb0 a0 ActionOfSettingEventKind5
+2bfeb0 a0 ActionOfSettingEventKind6
+2bfeb0 a0 ActionOfSettingTheLandEvent
+2bfeb0 a0 ActionOfSettingTheTalkEvent
+2bfeb0 a0 ActionOfSettingTheTouchEvent
+2bfeb0 a0 ActionOfShowingNodes
+2bfeb0 a0 ActionOfShowingParts
 2bfeb0 a0 ActionOfSound
 2bfeb0 a0 ActionOfTurning
 2bfeb0 a0 ActionOfWaiting
+2bfeb0 a0 ActionOfWaitingFrames
+2bfeb0 a0 ActionOfWalkMode
+2bfeb0 a0 ActionOfWantedMotion
 2bfeb0 a0 CaptureFade
 2bfeb0 a0 CharacterAction
 2bfeb0 a0 CrystalAroundACharacter_167910
@@ -2053,7 +2151,6 @@
 2c00d0 a0 ElementPage_170ec0
 2c00d0 a0 EntryRowsPage
 2c00d0 a0 EventMessagePage
-2c00d0 a0 List
 2c00d0 a0 ListPage
 2c00d0 a0 MenuChoicePage
 2c00d0 a0 ModelJoints
@@ -2609,6 +2706,7 @@
 365790 a0 TrackPool14_30
 366490 a0 ParticleRulesRoot
 366990 a2 BattleUnitBase
+366990 a2 ChoiceAnswer
 366a30 a2 BattleControl
 366a30 a2 GraphicsContext
 366a30 a3 SceneList
@@ -2728,12 +2826,21 @@
 36e750 a1 BattleUnitBase
 36f400 a0 FieldCharacterBase
 36f400 a0 FieldPlatform
+36f660 a2 ChoiceAnswer
 36fc40 a0 FieldCharacterBase
 36fc40 a0 FieldPlatform
+370120 a0 ChoiceAnswer
+3702a0 a0 ChoiceAnswer
+3703f0 a0 ChoiceAnswer
+370530 a0 ChoiceAnswer
 370530 a1 BattleUnitBase
+370610 a0 ChoiceAnswer
+370700 a0 ChoiceAnswer
 370810 a0 FieldPlatform
 3708f0 a0 FieldPlatform
 370b00 a0 FieldPlatform
+370bd0 a0 ChoiceAnswer
+370f20 a0 ChoiceAnswer
 371010 a1 BattleUnitBase
 3710c0 a1 BattleUnitBase
 371150 a0 FieldPlatformOfAnEvent
@@ -2742,9 +2849,11 @@
 371410 a1 BattleUnitBase
 371440 a0 FieldPlatformOfAnEvent
 371570 a1 BattleUnitBase
+3715c0 a0 ChoiceAnswer
 3715c0 a1 PlaceOfUnit
 371610 a1 BattleUnitBase
 371690 a0 ChoicePage_15ad28
+3716c0 a0 ChoiceAnswer
 3716c0 a1 BattleUnitBase
 371810 a0 BattlePulsingSign
 372060 a0 BootScreenRectangle
@@ -2838,7 +2947,10 @@
 37e690 a0 BattleCamera
 37e770 a0 BattleCamera
 37e970 a0 FieldCampMenu
+37f370 a0 ObjectBody
+37f3a0 a0 ObjectBody
 37f4c0 a0 BattleCamera
+37f500 a0 ObjectBody
 37f500 a1 FieldObjectWithABody
 37fc90 a0 HeadTurn
 3800d0 a0 BattleCamera
@@ -3145,6 +3257,7 @@
 3ab890 a1 FieldCharacter
 3ab890 a1 FieldLeader
 3ac860 a0 EventInterpreter
+3ac860 a0 EventInterpreter_162104
 3ad8b0 a0 BattleSceneObject
 3adcb0 a0 BattleSceneObject
 3ae200 a0 BattleSceneObject
@@ -3189,7 +3302,7 @@
 3bf430 a0 BattleSceneObject
 3bf5d0 a0 BattleSceneObject
 3c05d0 a0 BattleUnitLoader
-3c0e60 a0 EventInterpreter
+3c0e60 a0 EventInterpreter_162104
 3c16d0 a0 BattleUnitBase
 3c1c70 a0 EventInterpreter
 3c1d20 a0 EventInterpreter
@@ -3226,6 +3339,7 @@
 3c84f0 a1 FieldManager
 3c8fa0 a0 BattleUnitBase
 3c9560 a0 BattleUnitBase
+3ca610 a0 ObjectBody
 3ca9d0 a0 EmitterAction
 3cc710 a0 FieldVibrations
 3cc770 a0 FieldVibrations
@@ -3537,8 +3651,10 @@
 3d74d0 a0 TheBattle
 3d74d0 a1 BattleUnitBase
 3d7eb0 a0 TheBattle
+3d7eb0 a2 AttackThatTurns
 3d7eb0 a2 BattleAttack
 3d7eb0 a2 BattleTitlePair
+3d7eb0 a2 BattleUnitStats
 3d7eb0 a2 GeneralRecord
 3d7eb0 a3 BattleManager
 3d7eb0 a3 BattleUnitBase
@@ -3699,7 +3815,7 @@
 3e8d90 a0 List
 3e8ea0 a0 List
 3e8f10 a0 List
-3e8fb0 a0 EventInterpreter
+3e8fb0 a0 EventInterpreter_162104
 3e90b0 a0 BattleUnit
 3e90b0 a0 EnemyThatEntersAUnit
 3e90b0 a0 EnemyThatRaises
@@ -4147,6 +4263,8 @@
 40d170 a1 ParticleRulesRoot
 40ea90 a0 GeneralEmitter162330
 40eee0 a0 GeneralEmitter163fa0
+40eee0 a1 ParticlePoint
+40eee0 a2 ParticlePoint
 40f320 a0 GeneralEmitter163fa0
 40f420 a0 ParticleRulesRoot
 40f5b0 a0 ParticleRulesRoot
@@ -4243,9 +4361,23 @@
 41e6d0 a0 BattleUnitBase
 41e970 a0 BattleUnitBase
 41efd0 a1 EventArgument
+41f0e0 a0 ObjectBody
+41f130 a0 ObjectBody
+41f340 a0 ObjectBody
+41f480 a0 ObjectBody
+41f610 a0 ObjectBody
+41f7a0 a0 ObjectBody
+41f8c0 a0 ObjectBody
 41f8c0 a1 EngineObjectRoot
 41f8c0 a1 MotionData
+41fb70 a0 ObjectBody
+41fd90 a0 ObjectBody
+41ff30 a0 ObjectBody
+420130 a0 ObjectBody
 420130 a1 MapMoves
+420300 a0 ObjectBody
+420410 a0 ObjectBody
+420450 a0 ObjectBody
 420520 a0 BattleUnit
 421310 a0 FieldMap
 421310 a1 PlayingMotion
@@ -4351,8 +4483,13 @@
 423fd0 a0 Archer
 423fd0 a0 ArcherWithSeveralArrows
 423fd0 a0 ArcherWithSwingingString
+423fd0 a0 AttackOnTheScenery
 423fd0 a0 AttackThatComesBack
+423fd0 a0 AttackThatTurns
+423fd0 a0 AttackTowardsAPlace
+423fd0 a0 AttackWithANodeInTheScene
 423fd0 a0 BattleAttack
+423fd0 a0 BattleAttackPart
 423fd0 a0 BattleUnit
 423fd0 a0 BattleUnitAnEnemy
 423fd0 a0 BattleUnitCharacterBase
@@ -4416,7 +4553,9 @@
 424540 a0 AimingCharacter
 424540 a0 AttackGivenAnotherTarget
 424540 a0 AttackThatComesBack
+424540 a0 AttackToADistance
 424540 a0 BattleAttack
+424540 a0 BattleAttackPart
 424540 a0 BattleUnit
 424540 a0 BattleUnitBase
 424540 a0 BattleUnitEnemyBase
@@ -4431,6 +4570,7 @@
 424540 a0 EnemyWithASecondForm
 424540 a0 EnemyWithAnAttack
 424540 a3 BattleUnitBase
+4245c0 a0 AttackWithAMeshThatGrows
 4245c0 a0 AttackWithItsOwnNode
 4245c0 a0 BattleAnimatedObject
 4245c0 a0 BattleAttack
@@ -4902,9 +5042,14 @@
 43dfe0 a0 AimingCharacter
 43dfe0 a0 AttackGivenAnotherTarget
 43dfe0 a0 AttackThatComesBack
+43dfe0 a0 AttackThatIsKept
 43dfe0 a0 AttackThatOthersJoin
+43dfe0 a0 AttackThatSlides
+43dfe0 a0 AttackThatTurns
+43dfe0 a0 AttackTowardsAPlace
 43dfe0 a0 AttackWithItsOwnNode
 43dfe0 a0 BattleAttack
+43dfe0 a0 BattleAttackPart
 43dfe0 a0 BattleModelObject
 43dfe0 a0 BattleUnit
 43dfe0 a0 BattleUnitBase
@@ -4952,6 +5097,7 @@
 441170 a0 TheBattle
 4411e0 a0 TheBattle
 441250 a0 TheBattle
+441470 a0 ChoiceAnswer
 442450 a0 TrackPool10_50
 442660 a0 A43Letterbox
 442660 a1 DrawListWriter
@@ -5116,6 +5262,7 @@
 467980 a0 HoppingSigns
 467a60 a0 CrystalAroundACharacter
 467a60 a1 FieldCharacter
+467bf0 a0 ObjectBody
 467cc0 a0 HeldMemory
 467d60 a0 ElementPage
 4680d0 a0 HoppingSigns
@@ -5353,10 +5500,12 @@
 486c90 a0 EnemyThatHealsByHits
 487a30 a0 BattleUnit
 487b20 a0 BattleUnitEnemyBase
+487b20 a1 HitShapeNode
 487b20 a2 RenderNode
 487cc0 a0 BattleUnitEnemyBase
 487cc0 a0 EnemyThatRemembersATarget
 487cc0 a1 ModelPack
+487cc0 a2 HitShapeNode
 487dc0 a0 BattleUnitEnemyBase
 487dc0 a0 EnemyThatGlows
 487dc0 a0 EnemyThatRemembersATarget
@@ -5750,10 +5899,17 @@
 49ba20 a0 BattleAttack
 49ba20 a0 IronBall
 49bca0 a0 BattleAttack
+49be30 a0 AttackInSteps
+49be30 a0 AttackOfAGivenSize
 49be30 a0 AttackOfSeveralBlows
+49be30 a0 AttackOnTheScenery
 49be30 a0 AttackThatComesBack
+49be30 a0 AttackThatShowsANode
+49be30 a0 AttackTowardsAPlace
 49be30 a0 AttackWithAMovedPart
+49be30 a0 AttackWithANodeInTheScene
 49be30 a0 BattleAttack
+49be30 a0 BattleAttackPart
 49be30 a0 ItemEffect
 49be80 a1 CampScreen14
 49bea0 a0 ElementPage_16b610
@@ -5762,10 +5918,19 @@
 49bf40 a0 AttackAlongAPath
 49bf40 a0 AttackGivenAnotherTarget
 49bf40 a0 AttackInSteps
+49bf40 a0 AttackOfAGivenSize
 49bf40 a0 AttackOfSeveralBlows
+49bf40 a0 AttackOnTheScenery
+49bf40 a0 AttackThatBobs
 49bf40 a0 AttackThatComesBack
+49bf40 a0 AttackThatIsKept
+49bf40 a0 AttackThatShowsANode
+49bf40 a0 AttackThatSlides
 49bf40 a0 AttackThatTurns
+49bf40 a0 AttackToADistance
+49bf40 a0 AttackTowardsAPlace
 49bf40 a0 AttackWithAMovedPart
+49bf40 a0 AttackWithANodeInTheScene
 49bf40 a0 BattleAttack
 49bf40 a0 BattleAttackPart
 49bf40 a0 IronBall
@@ -6013,10 +6178,10 @@
 4cece0 a0 IronBall
 4cece0 a1 IronBall
 4d10a0 a0 BattleSystemAt114
-4d1ab0 a0 BattleAttack
-4d1c50 a0 BattleAttack
-4d1e00 a0 BattleAttack
-4d27e0 a0 BattleAttack
+4d1ab0 a0 BattleAttackPart
+4d1c50 a0 BattleAttackPart
+4d1e00 a0 BattleAttackPart
+4d27e0 a0 BattleAttackPart
 4d2ff0 a0 BattleAttackPart
 4d3510 a0 BattleSystemAtFc
 4d3cc0 a0 BattleSystemAtFc
@@ -6647,6 +6812,7 @@ mod027 3671b0 a0 BattleManagerAt54
 mod027 369530 a0 BattleFileLoader
 mod027 369530 a1 BuiltBattleModel
 mod027 369ce0 a0 BattleFileLoader
+mod028 371760 a0 ChoiceAnswer
 mod028 371760 a1 BattleUnitBase
 mod028 37c1f0 a0 BattleCamera
 mod028 37c1f0 a3 BattleControl
@@ -6675,6 +6841,7 @@ mod028 43a770 a0 GroupedScenery
 mod028 43de50 a0 AttackThatOthersJoin
 mod028 43de50 a0 AttackWithItsOwnNode
 mod028 43de50 a0 BattleAttack
+mod028 43de50 a0 BattleAttackPart
 mod028 43de50 a0 BattleModelObject
 mod028 43de50 a0 BattleUnit
 mod028 43de50 a0 BattleUnitEnemyBase
@@ -6693,6 +6860,7 @@ mod028 499c40 a0 BattleUnitBase
 mod028 499c40 a2 BattleUnitBase
 mod028 49a1b0 a0 FlatShadow
 mod028 49be60 a0 AttackThatOthersJoin
+mod028 49be60 a0 AttackWithAMeshThatGrows
 mod028 49be60 a0 BattleAttack
 mod028 49f0d0 a0 BattleListed
 mod028 4a1370 a0 BattleRadar
@@ -6725,6 +6893,8 @@ mod047 51ab50 a0 ParticleRulesRoot
 mod047 51ab50 a1 ParticleRulesRoot
 mod047 51ab90 a0 GeneralEmitter
 mod047 51b020 a0 ParticleRulesRoot
+mod047 51b020 a1 ParticlePoint
+mod047 51b020 a2 ParticlePoint
 mod048 514ba0 a0 GroupedScenery_16fc60
 mod049 5147c0 a0 GroupedScenery_16fc60
 mod049 5149d0 a0 GroupedScenery_16fc60

@@ -621,6 +621,18 @@ type MapChange
   2c filesKind
   2d changeFlags
 # A value going from one to another along a curve
+# A vector in memory (the tool names what points to one)
+type Vec4 size 10
+  0 x
+  4 y
+  8 z
+  c w
+# A box by two corners: its middle (with how far the corners are from it) and half its size
+type Box size 40
+  0 cornerA Vec4
+  10 cornerB Vec4
+  20 middle Vec4
+  30 halfSize Vec4
 # A curve through points in order of time, each with its slope
 type CurvePoint size 10
   0 pointTime
@@ -716,10 +728,35 @@ type GraphicsContext
   3c80 firstPageOffset
   3c6c screenWidth
   3c6e screenHeight
+# A piece of the picture memory: which picture's points lie there, how long it is, the pieces before and after it, and in
+# which frame it was used last; and beside it, which colours it was made ready with
+type PictureMemoryPiece size 10
+  0 pieceOwner
+  8 pieceLength
+  c pieceBefore
+  d pieceAfter
+  e pieceState
+  f pieceUsedMark
+type PictureMemoryUse size 10
+  0 pieceFile
+  4 piecePicture
+  8 pieceWord
+type ColourTableInRing size 10
+  0 colourOwner
+  4 colourFile
+  8 colourWord
 type TextureManager
+  8 pieces[256] PictureMemoryPiece
+  1008 pieceUses[256] PictureMemoryUse
+  2008 usedAfter[]
+  2108 usedBefore[]
   2210 nextInRing
+  2218 colourTables[64] ColourTableInRing
+  2620 colourUsedMarks[]
+  2664 colourMemory
   266c ringLength
-  2008 resident
+  2670 pieceOfPicture[]
+  2870 colourOfPicture[]
 
 # The game data: the general record, the roster and the story block, by the id asked for (some fields kept under a key)
 function 1010a0 gameDataBlocksOf
@@ -926,6 +963,8 @@ type BitSet size 14
   8 bits
   c bitsBorrowed
   10 table
+type PartHpSeal size 2
+  0 partHpSeal
 # So many objects of one kind made at once, and which of them are free
 type ObjectPool
   0 count
@@ -1119,7 +1158,6 @@ type BattleAnimatedObject
   88 motion
   90 motionCount
   slot 44 startMotion
-  40 modelFile
   48 modelPack *ModelPack
 # the pack an effect being made takes its models from
 global 5136e8 effectModelPack
@@ -1142,9 +1180,11 @@ global 1d5a00 currentHeap
 global 35ded0 fieldHeap
 function 100c90 setCurrentHeap
 # Random numbers: a Mersenne Twister, 624 words
-global 35e180 randomState
+type RandomWord size 4
+  0 randomWord
+object 35e180 9c0 randomState RandomWord
 global 3147a0 randomLeft
-global 35eb88 randomNext
+pointer 35eb88 randomNext RandomWord
 method 401950 BattleUnitBase::action
 # (a unit says one of its lines, picked at random: the last two are kept; what an action costs is taken from the points
 # all share; a unit goes out in one place and comes back in another, a step at a time in state 11)
@@ -1389,6 +1429,10 @@ global 513318 groundMinX
 global 51331c groundMinZ
 global 513320 groundMaxX
 global 513324 groundMaxZ
+# (what one floor is like: the piece of the ground that it belongs to)
+type GroundFloor size 1c
+  18 floorPiece
+object 513330 1c0 groundFloors GroundFloor
 # ... and of each of its pieces, sixteen at most
 type GroundPiece size 1c
   0 lowest
@@ -4014,8 +4058,10 @@ type RegisteredCollider
   210 unregistered
 global 358e40 forceCount
 global 358e50 colliderCount
-global 358e60 forces
-global 358fe0 colliders
+type NodePlace size 4
+  0 nodeThere *RenderNode
+object 358e60 100 forces NodePlace
+object 358fe0 100 colliders NodePlace
 
 # The characters in battle with something of their own (each in its overlay, four copies of each). The archers: the hand, the
 # arrow and the bow by the names in their model, where the next arrow starts and what it is aimed at, the time to the next
@@ -4245,10 +4291,44 @@ type MapMove
   34 number
   38 moveFlags
 # A field object with a body that meets others, one drawn as another is, one that another holds
+# What a field object is hit at: its shape as the file gives it, the box around it, and three balls worked out from the box
+type CollisionBall size 20
+  0 ballHalfX
+  4 ballHalfY
+  8 ballHalfZ
+  c ballBits
+  e ballNumber
+  10 ballPlace Vec4
+type CollisionShape size 50
+  0 shapeKind
+  1 shapeBits
+  2 shapeParts
+  4 ballCount
+  c balls *CollisionBall
+  10 shapeCornerA Vec4
+  20 shapeCornerB Vec4
+  34 shapeOwner
+  38 shapeUse
+  39 shapeUseNow
+  40 wholeBall Vec4
+type CollisionBody
+  0 fileShape *CollisionShape
+  10 bodyModel *RenderNode
+type ObjectBody size 130 on CollisionBody
+  20 bodyBox Box
+  60 bodyWidth
+  64 bodyHeight
+  68 bodyDepth
+  70 ballShape *CollisionShape
+  80 ownShape CollisionShape
+  d0 ownBalls[3] CollisionBall
+type LeaderBody size b0 on CollisionBody
+  20 leaderShape CollisionShape
+  70 leaderBalls[2] CollisionBall
 type FieldObjectWithABody
   120 radius
   124 height
-  128 body
+  128 body *ObjectBody
   12c bodyFileSize
   130 bodyFile
 type FieldObjectLikeAnother
@@ -5102,12 +5182,6 @@ method 4ae2a0 ParticleRecords::placesKept
 method 4ad8a0 ParticleRecords::setKind
 method 4ad8c0 ParticleRecords::setNoKind
 returns 3c1120 BattleUnitLoader
-# A vector in memory (the tool names what points to one)
-type Vec4 size 10
-  0 x
-  4 y
-  8 z
-  c w
 given RenderCamera a0 mod001:207b90 mod001:2092f0 mod001:208630
 given RenderCamera a1 mod001:208630 mod003:378890
 given GraphicsContext a1 mod001:207b90 mod001:2092f0
@@ -6499,7 +6573,7 @@ type ModelPack
 type EffectRecord
   230 lifeSpread
 # ... and what it makes for each (the table at 356630, the numbers its method 264e40 is asked for)
-makes ModelPack 1c 0=RenderNode 2=Model 4=SceneLight 7=MeshElementSkeleton 8=FlatShadow 9=MeshElementMorph 10=MeshElementEnvironmentMap 12=MeshElementUVScroll 13=MeshElementVertexColourScale 14=Model 15=WallCollider 16=SphereCollider 18=ParticleEmitter 24=ProceduralMeshScreenCopy 25=ProceduralMeshScreenCopy 26=ProceduralMesh 30=LensFlare 40=FanForce 41=PointForce 42=WindForce 44=ShadowComposite 28=PictureProjector 29=ProjectorBox 32=FlareDisc 33=FlareRings 34=FlareRing 35=FlareRays 36=NodeChain 19=PlaceByChance
+makes ModelPack 1c 0=RenderNode 2=Model 4=SceneLight 7=MeshElementSkeleton 8=FlatShadow 9=MeshElementMorph 10=MeshElementEnvironmentMap 12=MeshElementUVScroll 13=MeshElementVertexColourScale 14=Model 15=WallCollider 16=SphereCollider 18=ParticleEmitter 24=ProceduralMeshScreenCopy 25=ProceduralMeshScreenCopy 26=ProceduralMesh 30=LensFlare 40=FanForce 41=PointForce 42=WindForce 44=ShadowComposite 28=PictureProjector 29=ProjectorBox 32=FlareDisc 33=FlareRings 34=FlareRing 35=FlareRays 36=NodeChain 19=PlaceByChance 20=SteadyForce 21=DragForce 22=GravityForce
 
 # The camera is a real one: what it shows gets brighter with the square of its aperture against the one asked for, with a
 # shorter shutter time (a 30th at first) and by two to the power of its exposure (20a1fc)
@@ -7358,12 +7432,22 @@ type RenderNode
   ec worldY
   fc worldZ
 # The packs of messages that are open: each has its number, so that a text can ask for one of them
+type MessagesFile
+  24 indexOffset
+  28 textOffset
+  54 countInFile
+type MessageRow size 8
+  0 messageId
+  4 textAt
 type OpenMessages size 40
-  0 messagesFile
+  0 messagesFile *MessagesFile
+  4 messageIndex *MessageRow
+  8 messageText
+  30 messageCount
   3a messagesNumber
   3b open
 type DisplayRecord
-  54 openMessages[31] OpenMessages
+  14 openMessages[32] OpenMessages
 given TheBattle a0 mod028:3d60b0
 # Fills the screen with the clear colour before anything is drawn: its list is built again only when the colour changes
 type ScreenClear
@@ -7776,12 +7860,6 @@ type SlidingValue
   28 fadeNow
 given SlidingValue a0 mod001:30c130
 given Vec4 a0 mod001:2138f0
-# A box by two corners: its middle (with how far the corners are from it) and half its size
-type Box size 40
-  0 cornerA Vec4
-  10 cornerB Vec4
-  20 middle Vec4
-  30 halfSize Vec4
 given Box a0 mod003:37fa30
 # A panel of the sealstone menu
 type SlidingNoticePage
@@ -8781,7 +8859,6 @@ type PlayingSound
 type A43Letterbox
   a0 barFlags
 type TextureManager
-  2108 usedCount
   28f0 endMark
 type BootScreenRectangle
   98 colourWanted
@@ -9223,10 +9300,7 @@ type MapChangeRequest
   44 requestStep
 # The seals of the hit points of an enemy's parts, and the box that a map's air particles are born in;
 type BattleUnitBase
-  e6 partHpSeal0
-  e8 partHpSeal1
-  ea partHpSeal2
-  ec partHpSeal3
+  e6 partHpSeals[12] PartHpSeal
 type MapAirEmitter
   b44 birthX
   b48 birthY
@@ -10536,5 +10610,528 @@ type SphereBody
 type ColliderBody
   10 bounce
   14 friction
-bodies NodeHeader 8 ModelPack 1c 28=ProjectorBody 30=FlareBody 4=LightBody 42=WindBody 41=PointForceBody 40=FanForceBody 15=WallBody 16=SphereBody 45=ColliderBody
+# The pictures' numbers 0 to 30 are a model's own; 31 is the one that it shares
+type TextureManager
+  26ae pieceOfPicture31
+  28ae colourOfPicture31
+given PictureProjector a1 mod001:238a90
+given KeyTrack14 a1 mod001:2a2590
+given KeyTrack30 a1 mod001:2a4e20
+type KeyTrack14
+  28 keyBefore *TrackKey14
+  2c keyAfter *TrackKey14
+type KeyTrack30
+  50 stretchFrom
+  54 stretch
+  5c keyBefore *TrackKey30
+  60 keyAfter *TrackKey30
+given ObjectBody a0 mod003:37f500 mod003:37fb50
+given CollisionShape a0 mod003:41f7a0
+given LeaderBody a0 mod003:44a7c0
+given MessagesFile a1 mod001:2f1980
+given MessagesFile t0 mod001:2ec390
+given RigAlongAPath a1 mod003:42c040
+type RigAlongAPath
+  94 pathPlace
+given ShadowComposite a2 mod001:2b61f0 mod001:246580
+given FlatShadow a2 mod001:246620
+given SceneLight a1 mod001:257ca0
+# What a unit's choice comes to: whom it goes for, with which part, and whether anything was found
+type ChoiceAnswer size 40
+  30 unitFound *BattleUnitBase
+  34 partFound
+  38 anyFound
+given ChoiceAnswer a2 mod028:4e8000
+given ChoiceAnswer t0 mod028:4e82d0
+given KeyTrack40 a1 mod028:4acf40
+given BattleUnitStats a2 mod028:478440
+given Box a0 mod028:3fd5f0
+# A particle and the points of its trail, as the rules lay them down
+type ParticlePoint size 40
+  10 pointPlace Vec4
+  30 pointSize
+  3c untilWayEffect
+given ParticlePoint a2 mod001:242650 mod001:26e6d0 mod001:26f060 mod001:26fa30 mod001:270400 mod001:270dc0 mod001:271790 mod001:272160 mod001:272b30 mod003:3fb250 mod003:3fe800 mod003:405240 mod003:40eee0
+given ParticlePoint a2 mod032:515a40 mod035:515020 mod037:519720 mod037:51db10 mod038:519ab0 mod038:51deb0 mod042:518710 mod047:51b020
+given ParticlePoint a1 mod001:242650 mod001:26e6d0 mod001:26f060 mod001:26fa30 mod001:270400 mod001:270dc0 mod001:271790 mod001:272160 mod001:272b30 mod001:230980 mod003:3fb250 mod003:3fe800 mod003:405240 mod003:40eee0
+given ParticlePoint a1 mod032:515a40 mod035:515020 mod037:519720 mod037:51db10 mod038:519ab0 mod038:51deb0 mod042:518710 mod047:51b020
+# How the cover over the picture changes: its two edges, its colour, and in what time
+type CoverChange size 24
+  0 firstFrom
+  4 firstTo
+  8 secondFrom
+  c secondTo
+  10 colourFrom
+  14 colourTo
+  20 changeTime
+given CoverChange a1 mod028:375950
+# Four rows of four; the corners of a picture likewise
+type Matrix size 40
+  0 rows[4] Vec4
+given Matrix a0 mod001:2148a0 mod001:214780 mod001:217b10 mod001:2177c0 mod001:217c60 mod001:217b70 mod001:2176c0 mod001:214b20 mod001:217cd0
+given Matrix a1 mod001:217450 mod001:2138f0 mod001:223c90 mod001:216e40
+given Matrix a2 mod001:2175c0 mod003:457a10
+given Matrix a3 mod001:223c90
+type BattleSounds
+  34 leadTime
+  418 fadeFrames
+  440 resultsShown
+  444 notice *BattleNoticePage
+  4aa skipButtonsB
+# The older of the two random number makers: 55 numbers, each worked out from the one 31 places on
+type OldRandomWord size 4
+  0 oldRandomWord
+object 1d8d90 e0 oldRandomNumbers OldRandomWord
+global 1d8d88 oldRandomNext
+# What an attack's flight takes from its file: the nodes that carry its effects, those that are kept from their parents,
+# its lights, its shapes, and the camera's
+type FlightNumbers
+  5 effectCountOfFlight
+  6 keptNodeCount
+  7 lightCountOfFlight
+  8 trailCountOfFlight
+  9 stripCountOfFlight
+  2f noKeptNodes
+  30 flightNodes[]
+  fa flightCameraNode
+# A place on a flying thing, followed from picture to picture
+type FollowedPlace size 20
+  0 placeFollowed Vec4
+  10 nodeFollowed *RenderNode
+  14 hasPlace
+# The tree of shapes that an attack hits with
+type HitShapeNode size 20
+  0 shapesUnder *HitShapeNode
+  4 shapeNode *RenderNode
+  8 placesOfShape
+  a hitShapeFlags
+  e hitShapeKind
+type HitShapeFile
+  30 firstHitShape HitShapeNode
+type AttackFlight
+  54 hitShapeMemory
+  58 hitShapeMemoryBorrowed
+  64 soundCuePlayers[4] *SoundCuePlayer
+  74 bodyNode *RenderNode
+  78 flightNumbers *FlightNumbers
+  7c waitsForUnits[]
+  ac waitsForScenery[]
+  11c keptNodes *FollowedPlace
+  17e goalReached
+  17f hitsWithShapes
+  180 skipsHitSphere
+  190 followedPlaces[8] FollowedPlace
+  2ac flightSounds[]
+  2df endsWithMotion
+  2e0 fadeBlending
+  2e6 wayFromRotation
+  2e7 endsWithPhase
+  2ee hitsScenery
+  2ef showsGroundHit
+  2f0 showsWallHit
+  slot 38 touchWall
+  slot 3c touchGround
+  50 hitShapes *HitShapeFile
+type EnemyThatEntersAUnit
+  1760 unitCalled
+  1769 comesOut
+  176a setBackLater
+  176b comesOutNext
+  176c takesHost
+  176d entersNow
+type EnemyThatRaises
+  1770 useShown
+type AimingEnemy17c0
+  1784 aimWait
+type BattleUnitBase
+  c5 motionHeldBy
+returns 49ec80 RenderNode
+given HitShapeNode a1 mod028:49f600
+# More attacks with fields of their own: one laid to its owner's side for a later shot, one that bobs up and down, one that
+# stops after a distance, one whose shape grows, one that slides over the ground, one that goes with a node of its own, one
+# that turns part of the scenery on and off, and one that ends when a node has shown itself
+shape AttackThatIsKept BattleAttack 17da50 17e4d0 17f4e0 17ff60 180f70 1819f0 182a00 183480
+type AttackThatIsKept
+  3d0 keptAs
+shape AttackThatBobs BattleAttack 185170 18c720 191660
+type AttackThatBobs
+  3d0 bobAngle
+shape AttackToADistance BattleAttack 189a80
+type AttackToADistance
+  3d0 stopDistance
+shape AttackOfAGivenSize BattleAttack 196c30 1972e0 197e20 198960
+type AttackOfAGivenSize
+  3d0 givenSize
+shape AttackThatSlides BattleAttack 186800 18da40 192980 195e60
+type AttackThatSlides
+  3d0 slidingPlace
+shape AttackWithANodeInTheScene BattleAttack 186490
+type AttackWithANodeInTheScene
+  3d0 nodeInScene *RenderNode
+  3d4 meshCarried *RenderNode
+shape AttackOnTheScenery BattleAttack 188160
+type AttackOnTheScenery
+  3d0 sceneryPart
+  3d4 sceneryShown
+shape AttackThatShowsANode BattleAttack 189ca0 18f790 1946d0
+type AttackThatShowsANode
+  3d0 nodeShownTime
+  3d4 nodeShown *Effect
+shape AttackTowardsAPlace BattleAttack 18a7f0
+type AttackTowardsAPlace
+  3d0 placeAimedAt
+  3e0 speedToPlace
+shape AttackWithAMeshThatGrows BattleAttack 1726e0
+type AttackWithAMeshThatGrows
+  3d0 grownMesh *RenderNode
+  3d4 grownBy
+  3d8 keepsEffect
+table 174dc8 c8 BattleAttackPart
+table 196598 c8 AttackInSteps
+table 1973f8 c8 AttackInSteps
+table 197f38 c8 AttackInSteps
+table 198a78 c8 AttackInSteps
+table 186c98 c8 AttackAfterACount
+table 18ded8 c8 AttackAfterACount
+table 192e18 c8 AttackAfterACount
+table 1873d8 c8 AttackThatTurns
+table 18e3f8 c8 AttackThatTurns
+table 193338 c8 AttackThatTurns
+table 17da98 c8 AttackThatIsKept
+table 17e518 c8 AttackThatIsKept
+table 17f528 c8 AttackThatIsKept
+table 17ffa8 c8 AttackThatIsKept
+table 180fb8 c8 AttackThatIsKept
+table 181a38 c8 AttackThatIsKept
+table 182a48 c8 AttackThatIsKept
+table 1834c8 c8 AttackThatIsKept
+table 1851b8 c8 AttackThatBobs
+table 18c768 c8 AttackThatBobs
+table 1916a8 c8 AttackThatBobs
+table 189ac8 c8 AttackToADistance
+table 196c78 c8 AttackOfAGivenSize
+table 197328 c8 AttackOfAGivenSize
+table 197e68 c8 AttackOfAGivenSize
+table 1989a8 c8 AttackOfAGivenSize
+table 186848 c8 AttackThatSlides
+table 18da88 c8 AttackThatSlides
+table 1929c8 c8 AttackThatSlides
+table 195ea8 c8 AttackThatSlides
+table 1864d8 c8 AttackWithANodeInTheScene
+table 1881a8 c8 AttackOnTheScenery
+table 189ce8 c8 AttackThatShowsANode
+table 18f7d8 c8 AttackThatShowsANode
+table 194718 c8 AttackThatShowsANode
+table 18a838 c8 AttackTowardsAPlace
+table 172728 c8 AttackWithAMeshThatGrows
+# The events that a character of the field runs: when spoken to, when touched, when landing, and two of other kinds
+type FieldCharacterBase
+  2a0 talkEvent
+  2a4 touchEvent
+  2a8 eventOfKind5
+  2ac eventOfKind6
+  2b0 landEvent
+# More of what an event has a character or the camera do, each with its own few values
+shape ActionOfWaitingFrames CharacterAction 15d8c0
+type ActionOfWaitingFrames
+  1c framesToWait
+shape ActionOfCameraWait CharacterAction 15d8a0
+type ActionOfCameraWait
+  1c framesOfCameraWait
+shape ActionOfShowingNodes CharacterAction 15de20
+type ActionOfShowingNodes
+  1c nodesToShow
+shape ActionOfShowingParts CharacterAction 15de60
+type ActionOfShowingParts
+  1c partsToShow
+shape ActionOfWantedMotion CharacterAction 15dec0
+type ActionOfWantedMotion
+  1c motionToWant
+shape ActionOfPupils CharacterAction 15df00
+type ActionOfPupils
+  1c pupilPictureSet
+shape ActionOfFollowingAnObject CharacterAction 15e040
+type ActionOfFollowingAnObject
+  1c objectFollowed
+  20 placeFromObject Vec4
+shape ActionOfSettingEventKind5 CharacterAction 15dde0
+type ActionOfSettingEventKind5
+  1c eventOfKind5Set
+shape ActionOfSettingTheTalkEvent CharacterAction 15e260
+type ActionOfSettingTheTalkEvent
+  1c talkEventSet
+shape ActionOfSettingTheTouchEvent CharacterAction 15e240
+type ActionOfSettingTheTouchEvent
+  1c touchEventSet
+shape ActionOfSettingEventKind6 CharacterAction 15e220
+type ActionOfSettingEventKind6
+  1c eventOfKind6Set
+shape ActionOfSettingTheLandEvent CharacterAction 15e200
+type ActionOfSettingTheLandEvent
+  1c landEventSet
+shape ActionOfBodyMode CharacterAction 15e2c0
+type ActionOfBodyMode
+  1c bodyModeSet
+shape ActionOfRunningAnEvent CharacterAction 15e400
+type ActionOfRunningAnEvent
+  1c eventToRun
+shape ActionOfAWholeMove CharacterAction 15e420
+type ActionOfAWholeMove
+  40 moveKind
+  41 moveMode
+  44 moveSpeed
+shape ActionOfRoaming CharacterAction 15e340
+type ActionOfRoaming
+  1c roamKindSet
+  20 roamRadiusSet
+  2c roamPointCount
+  30 roamPointList
+shape ActionOfWalkMode CharacterAction 15e320
+type ActionOfWalkMode
+  1c walkModeSet
+  20 walkModeSpeed
+  24 walkModeFlags
+shape ActionOfDepthBlur CharacterAction 15d740
+type ActionOfDepthBlur
+  1c blurFlagsChanged
+  20 blurFlagsWanted
+  24 blurFadeFromSet
+  28 blurFadeToSet
+  2c blurCurveSet
+shape ActionOfPushing CharacterAction 15e080
+type ActionOfPushing
+  1c pushStrength
+  20 pushWay Vec4
+  30 pushStarts
+shape ActionOfHeadTurn CharacterAction 15e0e0
+type ActionOfHeadTurn
+  1c headTargetAndKind
+  20 headTurnAngleSet
+  24 headTurnValueSet
+  28 headTurnValueSetB
+shape ActionOfCharacterMusic CharacterAction 15dfa0
+type ActionOfCharacterMusic
+  1c musicTrack
+  20 musicValueSet
+shape ActionOfHidingANode CharacterAction 15de00
+type ActionOfHidingANode
+  1c nodeName[]
+  2d nodeHideFlags
+shape ActionOfCameraTurn CharacterAction 15d860
+type ActionOfCameraTurn
+  1c rigTurnTimeSet
+  20 rigTurnBy
+type FieldEnemy
+  860 roamHome Vec4
+  96c roamRadius
+  996 roamKind
+given FieldCharacterWithMoves a0 mod003:431e80
+given EyeRig a0 mod003:378e40 mod003:378c50 mod003:378100
+given HeadTurn a0 mod003:380a00
+table 162104 54c EventInterpreter
+table 16225c 24 FieldMusic
+# Small tasks of the field, one class each: a character put on an object, nodes shown after a time, a map left
+shape TaskOfSteppingOnAnObject GameObject 164fd0
+type TaskOfSteppingOnAnObject
+  14 characterStepping *FieldCharacter
+  18 objectSteppedOn
+  1c stepsBeforeEnd
+  20 stepsOfWait
+  24 stepOfStepping
+shape TaskOfShowingAnObject GameObject 1651e0
+type TaskOfShowingAnObject
+  14 objectShown *FieldObject
+  1c howShown
+  20 timeBeforeShown
+  24 showingFlags
+shape TaskOfLeavingAMap GameObject 164c00
+type TaskOfLeavingAMap
+  14 framesBeforeLeaving
+  1c leavingFlags
+shape TaskOfTintingTheScreen GameObject 167bb0
+type TaskOfTintingTheScreen
+  14 tintTimeLeft
+  18 tintStep
+  19 tintFlags
+shape TaskOfSettingTheLeaderBack GameObject 165580
+type TaskOfSettingTheLeaderBack
+  18 timeBeforeSetBack
+  1c cameraModeAfter
+  1d setBackFlags
+type EventInterpreter
+  5c0 leaderPlaceKept Vec4
+  5d0 leaderRotationKept Vec4
+  5fc eventFade *ScreenFade
+  688 cameraTurnKept
+returns 3edda0 ScreenFade
+shape TaskOfFreeingMemory GameObject 162060
+type TaskOfFreeingMemory
+  14 memoryToFree
+shape TaskWithALoad GameObject 15ece0
+type TaskWithALoad
+  44 loadTaskStep
+  45 loadTaskFlags
+# More kinds of nodes a pack makes: forces, and meshes worked out rather than kept (a sheet of waves; a ring of waves
+# that shows the picture behind it), each with what the file says of it
+type SteadyForce size 240 on RenderNode
+  230 pushPerStep Vec4
+as SteadyForce 153f20
+type DragForce size 240 on RenderNode
+  230 drag
+  234 dragBySpeed
+as DragForce 153de0
+type GravityForce size 250 on RenderNode
+  230 pullStrength
+  240 pullPlace Vec4
+as GravityForce 153d40
+type ProceduralMesh
+  244 meshOverAll
+  245 meshLeavesDepth
+  260 waveSizeAcross
+  264 waveTimesAcross
+  268 wavePhaseAcross
+  270 waveSizeDown
+  274 waveTimesDown
+  278 wavePhaseDown
+  280 meshColumns
+  284 meshRows
+  288 meshLeft
+  28c meshTop
+  290 meshWidth
+  294 meshHeight
+  298 meshColour
+  29c meshAlpha
+type ProceduralMeshScreenCopy
+  244 ringOverAll
+  245 ringLeavesDepth
+  260 ringColumns
+  264 ringRows
+  268 ringWaveSize
+  26c ringWaveTimes
+  270 ringWavePhase
+  274 ringSweep
+  278 ringGrowth
+  27c ringWaveGrowth
+  280 circlePoints
+  284 innerRadius
+  288 outerRadius
+  28c innerColour
+  290 outerColour
+  294 ringAlpha
+type SheetBody
+  10 meshColumns
+  11 meshRows
+  12 meshOverAll
+  13 blendKind
+  14 waveSize
+  18 waveTimes
+  1c wavePhase
+  2c halfWidth
+  30 halfHeight
+  34 meshRed
+  38 meshGreen
+  3c meshBlue
+  40 meshOpacity
+type RingBody
+  10 ringKind
+  11 ringRows
+  12 ringColumns
+  13 ringOverAll
+  14 blendKind
+  18 ringWaveSize
+  1c ringWaveTimes
+  20 ringWavePhase
+  24 ringSweep
+  28 ringGrowth
+  2c ringWaveGrowth
+  30 innerRadius
+  34 outerRadius
+  38 innerRed
+  3c innerGreen
+  40 innerBlue
+  44 innerOpacity
+  48 outerRed
+  4c outerGreen
+  50 outerBlue
+  54 outerOpacity
+type SteadyForceBody
+  10 pushX
+  14 pushY
+  18 pushZ
+type DragForceBody
+  10 drag
+  14 dragBySpeed
+type GravityBody
+  10 pullMass
+type ChanceBody
+  10 chanceStartX
+  14 chanceStartY
+  18 chanceStartZ
+  1c chanceSpreadX
+  20 chanceSpreadY
+  24 chanceSpreadZ
+type ChainBody
+  10 damping
+  14 chainPushX
+  18 chainPushY
+  1c chainPushZ
+  20 linkCount
+type ShadowComposite
+  874 shadowNumber
+  89c shadowColour
+type NodeHeader
+  a5 shadowRed
+  a6 shadowGreen
+  a7 shadowBlue
+type GlowFilter
+  ae clearsScreen
+type SecondGlowFilter
+  ae clearsScreen
+type ScaledPicture
+  14bc clearsScreen
+# What an attack that shoots from afar hits: the part of the target
+type EnemyThatShootsFromAfar
+  1794 targetZone
+finds EnemyThatAttacksFromAPlace 3d7eb0 by d0 in mod117:5323a0 mod117:532510 mod117:532600 mod174:53a520 mod174:53a690 mod174:53a780 mod219:53d9a0 mod219:53db10 mod219:53dc00 mod259:540e20 mod259:540f90 mod259:541080
+type EnemyWithATimeLimit
+  1880 jumpFrom
+  1890 jumpTo
+type EnemyWithAnAttack1840
+  1880 attackPlace
+# A key of a rotation in twelve bytes: x, y and z are three bytes each
+type TrackKey14
+  0 xLow
+  1 xMiddle
+  2 xHigh
+  3 yLow
+  4 yMiddle
+  5 yHigh
+  6 zLow
+  7 zMiddle
+  8 zHigh
+type GroundFloor
+  8 floorMinX
+  c floorMinZ
+  10 floorMaxX
+  14 floorMaxZ
+type Text15a450
+  118 resetsStyle
+type TextBase
+  e8 extraGap
+type HeadTurn
+  6c turnMode
+  6d turnOptions
+type BattleModelObject
+  40 modelFile
+  44 modelFileSize
+  67 modelBits
+returns 524020 BattleAttack
+finds EnemyThatShootsFromAfar 3d7eb0 by d0 in mod123:532400 mod180:53a580 mod225:53da00
+finds EnemyThatShootsFromAfar 3d7eb0 by 20 in mod123:533670 mod180:53b7f0 mod225:53ec70
+finds EnemyWithAPartner 3d7eb0 by d0 in mod141:5323a0 mod141:532440 mod141:5324e0 mod196:53a520 mod196:53a5c0 mod196:53a660 mod241:53d9a0 mod241:53da40 mod241:53dae0
+finds EnemyWithAPartner 3d7eb0 by 20 in mod141:533f50 mod141:533f60 mod141:533f70 mod196:53c0d0 mod196:53c0e0 mod196:53c0f0 mod241:53f550 mod241:53f560 mod241:53f570
+finds EnemyWithATimeLimit 3d7eb0 by d0 in mod148:5327c0
+finds EnemyWithAnAttack1840 3d7eb0 by d0 in mod164:534740
+finds EnemyWithAnAttack1840 3d7eb0 by 20 in mod164:53a030
+bodies NodeHeader 8 ModelPack 1c 28=ProjectorBody 30=FlareBody 4=LightBody 42=WindBody 41=PointForceBody 40=FanForceBody 15=WallBody 16=SphereBody 45=ColliderBody 26=SheetBody 25=RingBody 24=RingBody 20=SteadyForceBody 21=DragForceBody 22=GravityBody 19=ChanceBody 36=ChainBody
 bodies NodeHeader 8 ModelPack 20 *=CameraBody

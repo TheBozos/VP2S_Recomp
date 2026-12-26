@@ -2274,7 +2274,12 @@ class Writer:
                 return (self.given[x[1]], 0) if x[1] in self.given else None
             if x[1] in self.v.got:
                 module, target, passed = self.v.got[x[1]]
-                t = self.known.returned(module, target, self.v.low(passed.get('a1', ('k', 0))))
+                second = self.v.low(passed.get('a1', ('k', 0)))
+                t = self.known.returned(module, target, second)
+                while self.at and self.known.finds and second[0] == 'v' and second[1] in self.v.defs:
+                    second = self.v.low(self.v.defs[second[1]])
+                if self.at and self.known.finds and second[0] == 'load':
+                    t = self.known.finds.get((*self.at, target, self.v.place(self.v.low(second[2]))[1]), t)
                 return (t, 0) if t else None
             if x[1] in self.v.slot_got:
                 slot, table, second = self.v.slot_got[x[1]]
@@ -2370,6 +2375,37 @@ class Writer:
             if size and size >= 4 and self.whole(far, size, set()):
                 return at
         return None
+
+    def fixed_row(self, x, seen=()):
+        """object_at of a record of a table that lies at a fixed address, however many of them on the pointer has gone."""
+        x = self.v.low(x)
+        while x[0] == 'v' and x[1] in self.v.defs and x[1] not in self.v.got:
+            x = self.v.low(self.v.defs[x[1]])
+        if x[0] == 'k':
+            for start, size, _, t in self.known.objects:
+                own = self.known.types[t].size
+                if own and own < size and 0 <= (far := (x[1] & 0xffffffff) - start) < size:
+                    return None if far % own else (t, 0)
+            return None
+        if x[0] == 'add' and x[2][0] == 'k':
+            at = self.fixed_row(x[1], seen)
+            return at if at and x[2][1] % self.known.types[at[0]].size == 0 else None
+        if x[0] != 'v' or x[1] not in self.v.joins or len(seen) > 6:
+            return None
+        ways = [y for y in self.v.joins[x[1]] if not self.steps_on(y, x[1])]
+        if x[1] in seen or not ways or any(y is None for y in ways):
+            return None
+        found = {self.fixed_row(y, (*seen, x[1])) for y in ways}
+        at = found.pop() if len(found) == 1 else None
+        size = at and self.known.types[at[0]].size
+        return at if at and all(self.steps_on(y, x[1]) % size == 0 for y in self.v.joins[x[1]] if self.steps_on(y, x[1])) else None
+
+    def steps_on(self, y, name):
+        """How far on from the joined value itself another way of it is, or None."""
+        y = y and self.v.low(y)
+        while y and y[0] == 'v' and y[1] in self.v.defs and y[1] not in self.v.got:
+            y = self.v.low(self.v.defs[y[1]])
+        return y[2][1] if y and y[0] == 'add' and y[2][0] == 'k' and self.v.low(y[1]) == ('v', name) else None
 
     def terms(self, x, times, into):
         """Adds the value, so many times, to a sum: {what: how many times}, numbers under None."""
@@ -2706,7 +2742,7 @@ class Writer:
         size = self.known.types[t].size
         if not size or offset < size:
             return None
-        if not self.row_of(base):       # (or it steps on by as many: a loop written out that many times)
+        if not self.row_of(base) and not self.fixed_row(base):       # (or it steps on by as many: a loop written out that many times)
             of, step = self.stepped(base)
             if of and not step % size and offset < step:
                 pass
@@ -2741,7 +2777,7 @@ class Writer:
             return f'{self.wrap(self.as_type(x, "i32"), 12)} + {name}'
         if y[0] == 'add' and y[2][0] == 'k' and self.known and (name := self.outside_text(y[1], y[2][1])):
             return f'{self.wrap(self.as_type(y[1], "i32"), 12)} {name}'
-        if y[0] == 'add' and y[2][0] == 'k' and y[2][1] < 0 and self.known and (at := self.row_of(y[1])):
+        if y[0] == 'add' and y[2][0] == 'k' and y[2][1] < 0 and self.known and (at := self.row_of(y[1]) or self.fixed_row(y[1])):
             size = self.known.types[at[0]].size     # (a row before the one that the pointer is at)
             f = self.known.types[at[0]].field(y[2][1] % size)
             if f:

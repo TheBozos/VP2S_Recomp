@@ -105,6 +105,7 @@ class Names:
         self.into = set()       # methods that build what they give back in the first argument's place: the object is the second
         self.bodies = {}        # (a file's type, how far) -> {(the maker's type, its place): {number of the kind: type of what the file has for it}}
         self.makers_of = {}     # (type, place in its table, number) -> what that method makes when asked for the number
+        self.finds = {}         # (module, routine, the one it calls, where it reads the second argument) -> what it gets back
         self.loads = {}         # (routine, how far) -> the type of what it reads pointers to there
         self.itself = {}        # (routine, register) -> the type that the routine itself takes the argument for
         classes = self.classes(root)
@@ -494,6 +495,11 @@ class Names:
                 pointing.append((m[1], wrong))
                 for a in m[3].split():
                     self.loads[int(a, 16), int(m[2], 16)] = m[1]
+            elif m := re.fullmatch(rf'finds ({WORD}) ([0-9a-f]+) by ([0-9a-f]+) in((?: mod\d+:[0-9a-f]+)+)', text):
+                pointing.append((m[1], wrong))
+                for a in m[4].split():
+                    module, _, a = a.partition(':')
+                    self.finds[module, int(a, 16), int(m[2], 16), int(m[3], 16)] = m[1]
             elif m := re.fullmatch(rf'key ({WORD}) ([0-9a-f]+) ([0-9a-f]+)', text):
                 pointing.append((m[1], wrong))
                 self.keys[int(m[2], 16), int(m[3], 16)] = m[1]

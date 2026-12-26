@@ -267,8 +267,8 @@ A child is indented under its parent; sizes in hex bytes.
                     1546d0 view model size 860/870/880
                       154dc0 view flat shadow size 8b0/8c0
                         154ca0 view flat shadow of light size 8c0
-                        172b40 state battle unit body, party (unit +87c) size a40
-                          16e3c0 state battle unit body (unit +880) size b00
+                        172b40 state unit shadow size a40
+                          16e3c0 state unturned unit shadow size b00
                       1560f0 view size 880
                       1599a0 view shadow composite size 950/960
                         159880 view shadow model size 960

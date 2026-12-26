@@ -170,9 +170,9 @@
 172320 state battle unit
 176090 state battle unit: enemy (base)
 176210 state battle unit: character (base)
-# These two are models by descent (154dc0), which the battle code moves: position and animation live here.
-16e3c0 state battle unit body (unit +880)
-172b40 state battle unit body, party (unit +87c)
+# The two shadows on the ground of a unit in a battle (unit +87c and +880): the first turns with the unit
+16e3c0 state unturned unit shadow
+172b40 state unit shadow
 16e1f0 engine battle file loader
 16e150 view battle camera
 16e1d0 state battle manager +54

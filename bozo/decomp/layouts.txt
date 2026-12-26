@@ -1217,7 +1217,6 @@ type BattleAttackRef size 10
   8 attackSlot
   c attackSerial
 type BattleObjectRef size 10
-  0 object
   4 kind
   8 slot
   c serial
@@ -2165,9 +2164,11 @@ type ScrollingList size 420
   404 rowsShown
   410 buttonChosen
   414 buttonsHeeded
+type CellPlace size 4
+  0 cellThere *ListCell
 type ScrollingListPage on ElementPage
   f0 list ScrollingList
-  510 cells[] *ListCell
+  510 cells[32] CellPlace
   590 frameX
   594 frameY
   598 frameWidth
@@ -4698,14 +4699,7 @@ type BuiltBattleModel
   995 stripCount
   996 shapeKinds[]
 method 497e20 BuiltBattleModel::step
-given BuiltBattleModel a0 mod028:497ce0 4a9fa0 4ac460
-method 47db90 BuiltBattleModel::stepZones
-method 482640 BuiltBattleModel::buildZones
-method 4a8ca0 BuiltBattleModel::stepOnUnit
-method 4a9c00 BuiltBattleModel::buildOnUnit
-method 4aa580 BuiltBattleModel::buildOnUnitAlso
-method 4a9700 BuiltBattleModel::shapeOnUnit
-method 4aa000 BuiltBattleModel::shapeOnUnitAlso
+given BuiltBattleModel a0 mod028:497ce0 4ac460
 table 15ca00 10 BitSet64
 table 170e40 10 BitSet64
 table 178628 10 BitSet64
@@ -5530,9 +5524,6 @@ table 171ef0 8 BattleMenuPage
 given BattleMenuPage a0 mod028:46feb0 mod028:470570 mod028:470670 mod028:4707a0 mod028:470a90 mod028:471040 mod028:471370 mod028:4717f0 mod028:471bc0 mod028:471f00 mod028:472090 mod028:472e40 mod028:473340 mod028:473440 mod028:473570 mod028:474af0 mod028:475070 mod028:475ee0 mod028:476330 mod028:4764c0 mod028:472d60 mod028:4772e0
 type BattleMenu
   11c elementPage *ElementPage
-  168 pageA *ElementPage
-  16c pageB *ElementPage
-  170 pageC *ElementPage
   1a2 downButtons
   1a4 upButtons
 given BattleMenu a0 mod028:46f2e0 mod028:46c1d0 mod028:46d030 mod028:46ed40 mod028:46eed0
@@ -6979,10 +6970,6 @@ type BattleSevenShotSkill
   bf companionGone
   c0 shotFiles[5]
   100 timeLeft
-type BuiltBattleModel
-  9c4 shapeData
-  9cc attackMade BattleObjectRef
-  d80 buildStep
 type FieldLeader
   830 stickWay
   8d8 stickAngle
@@ -8524,8 +8511,8 @@ type BattleUnitBase
   414 actionReach
   418 actionReachOther
   67 bodyBits
-  87c fadesAlong *BattleUnitBase
-  880 fadesAlong2 *BattleUnitBase
+  87c groundShadow *UnitShadow
+  880 groundShadow2 *UnturnedUnitShadow
   a28 pointsWonSalted
   a2c groundUnder
 # Emitters of the battle maps' air: particles from an even stream over the view, their colour about a middle one
@@ -8572,20 +8559,7 @@ type HeightPatch on RenderNode
   292 placed
 given HeightPatch a0 mod028:423530 mod028:4232e0
 # A battle model knows which cells of the ground it stands over
-type BuiltBattleModel
-  9b0 shapeFile
-  9b4 shapeFileRows
-  9b8 shapePartB
-  9bc shapePartC
-  9c0 shapePartD
-  d40 cellNumbers
-  d44 cellList
-  d48 cellsUnder *BitSet64
-  d50 lowColumn
-  d54 highColumn
-  d58 lowRow
-  d5c highRow
-given BuiltBattleModel a0 mod028:481f80 mod028:482c70 mod028:483170 mod028:47e0b0 mod028:497f00 mod028:482ea0
+given BuiltBattleModel a0 mod028:497f00
 type SceneObject
   64 sent
   65 listsWanted
@@ -8810,8 +8784,6 @@ class ElementPage_16ade0
   1d70 rowMessages
 class ScrollingListPage_16dce8
   730 rowUnderCursor
-type BuiltBattleModel
-  d70 ownBytes
 class ElementPage_16c5a0
   7e4 rowMessages
 type ShopDetailPage
@@ -9177,21 +9149,21 @@ returns 518e70 BattleScript
 returns 505610 BattleObjectRoot
 returns 5005a0 BattleModel
 returns 4fed70 BattleNumbers
-returns 4f7f80 BattleScreenEffect
+returns 4f7f80 TimedScreenEffect
 returns 4f5f10 BattleManagerAt16c
 returns 4ec360 BattleManagerAt168
 returns 4e9230 BattleGroundChange
 returns 4e8900 BattleObjectRoot
 returns 4e4ff0 ActionChoice
 returns 4dbb80 BattlePictureEffect
-returns 4d6ee0 BattlePictureEffect
+returns 4d6ee0 BattleWordsInPieces
 returns 4d0e10 BattleScreenEffect
 returns 4cf200 BattleAttack
 returns 4cd090 BattleScreenEffect
 returns 4cc630 BattleScreenEffect
 returns 4cb5a0 BattleResults
 returns 4c7570 BattleTexturePicture
-returns 4c0570 DoubleBufferedEffect
+returns 4c0570 ScreenColourChange
 returns 4b6920 BattleSystemAtA4
 returns 4a3100 BattleRadar
 returns 4772e0 BattleMenuPage
@@ -9417,7 +9389,6 @@ type BattleControl
 type EventInterpreter
   600 blob *EventBlob
 type BattleMenu
-  150 unit *BattleUnitBase
 type TextBase
   74 nextLetter *TextLetter
 type TextBase
@@ -11133,5 +11104,635 @@ finds EnemyWithAPartner 3d7eb0 by 20 in mod141:533f50 mod141:533f60 mod141:533f7
 finds EnemyWithATimeLimit 3d7eb0 by d0 in mod148:5327c0
 finds EnemyWithAnAttack1840 3d7eb0 by d0 in mod164:534740
 finds EnemyWithAnAttack1840 3d7eb0 by 20 in mod164:53a030
+# The battle menu's pages, and where in them each member left the cursor
+type MenuPlacesKept size 44
+  4 skillsFirstRows[4]
+  14 skillsCells[4]
+  24 itemsFirstRow
+  34 itemsCell
+type BattleMenu
+  124 placesKept *MenuPlacesKept
+  168 itemsPage *BattleItemsPage
+  16c skillsPage *BattleSkillsPage
+  170 exchangePage *BattleExchangePage
+  190 equipmentPage *BattleEquipmentPage
+  1b8 member
+given BattleMenuPage a0 mod028:472b90 mod028:477130
+given BattleSkillsPage a0 mod028:4612a0
+given BattleUnitBase a1 mod028:4612a0
+# A scrolling list tells its page what happened through a class table of its own
+table 15ab2c 50c ScrollingListPage
+table 16c27c 50c ScrollingListPage
+table 16cf0c 50c ScrollingListPage
+table 16dd0c 50c ScrollingListPage
+table 171a5c 50c BattleListPage
+table 17161c 50c BattleEquipmentPage
+table 17172c 50c BattleSkillsPage
+table 17183c 50c BattleItemsPage
+table 17194c 50c BattleExchangePage
+# A list of units
+type UnitPlace size 4
+  0 unitThere *BattleUnit
+given UnitPlace a0 mod028:441800
+# The meshes a ground effect is made of
+type GroundMeshPlace size 4
+  0 groundMesh *ProceduralMesh
+# A file a map brought, in the field's list of them: what it is by four letters, its number, and how many need it
+type LoadedFieldFile size 50
+  8 fileBefore *LoadedFieldFile
+  14 loadedAt
+  18 packedAt
+  1c fileTag
+  20 fileNumber
+  40 fileUsers
+  49 fileBits
+loads LoadedFieldFile 8 in 382310 382ab0 3ef9f0
+# A sound that the field plays, in the list of them
+type FieldSound size 5c
+  8 soundBefore *FieldSound
+  14 soundId
+  50 stopTime
+  58 soundBits
+loads FieldSound 8 in 3f0ca0 3f0d00 3f0140
+loads MapMove 8 in 3e60d0 3e6210
+# A place on a map that something happens in: a box that can be turned, or a cylinder
+type FieldZone size b0
+  1c zoneBits
+  20 zonePlace Vec4
+  30 zoneHeight
+  40 zoneWidth
+  44 zoneDepth
+  50 zoneMatrix[4] Vec4
+loads FieldZone 8 in 3ab500
+given FieldZone a0 mod003:3aa5f0
+loads FieldCharacterBase 8 in 383770 3cad60 3835e0 48f310 48f830
+loads FieldObject 8 in 3833e0 382fd0 41f130 384890 383190 383950
+# A line of the battle's lists: its words, whether it can be chosen, and what stands after them
+type BattleListCell on ListCell
+  4 cellText Text15a450
+  120 cellUsable
+type BattleSkillCell on BattleListCell
+  124 cellCost Text15a450
+type BattleItemCell on BattleListCell
+  258 cellNumber Text15a450
+loads BattleListCell 510 in 465600 465260
+loads BattleListCell 514 in 465600 465260
+loads BattleListCell 518 in 465600 465260
+loads BattleListCell 51c in 465600 465260
+loads BattleListCell 520 in 465600 465260
+loads BattleListCell 524 in 465600 465260
+loads BattleListCell 528 in 465600 465260
+loads BattleListCell 52c in 465600 465260
+loads BattleSkillCell 510 in 4611e0 460f30 460b90 460b50 4610f0
+loads BattleSkillCell 514 in 4611e0 460f30 460b90 460b50 4610f0
+loads BattleSkillCell 518 in 4611e0 460f30 460b90 460b50 4610f0
+loads BattleSkillCell 51c in 4611e0 460f30 460b90 460b50 4610f0
+loads BattleSkillCell 520 in 4611e0 460f30 460b90 460b50 4610f0
+loads BattleSkillCell 524 in 4611e0 460f30 460b90 460b50 4610f0
+loads BattleSkillCell 528 in 4611e0 460f30 460b90 460b50 4610f0
+loads BattleSkillCell 52c in 4611e0 460f30 460b90 460b50 4610f0
+loads BattleItemCell 510 in 462dd0 462740 464310
+loads BattleItemCell 514 in 462dd0 462740 464310
+loads BattleItemCell 518 in 462dd0 462740 464310
+loads BattleItemCell 51c in 462dd0 462740 464310
+loads BattleItemCell 520 in 462dd0 462740 464310
+loads BattleItemCell 524 in 462dd0 462740 464310
+loads BattleItemCell 528 in 462dd0 462740 464310
+loads BattleItemCell 52c in 462dd0 462740 464310
+# How bright each line of a battle's list is, and the two texts that go with the list
+type CellShade size 4
+  0 cellShade
+type BattleListPage
+  5c4 pageTexts[2] Text15a450
+  7fc dimsCells
+  800 cellShades[32] CellShade
+type FieldObjectOnAnother
+  4e8 onNumber
+loads FieldObjectOnAnother 8 in 46f6b0 3c2150
+returns 46f6b0 FieldObjectOnAnother
+given FieldObjectOnAnother a0 mod003:473ef0
+type FieldSealstoneMenu
+  53c shrineObject *FieldObject
+  540 stoneOnShrine *FieldObjectOnAnother
+  55c carriedStones *SealstoneListPage
+  560 shrineStone *SealstoneListPage
+  564 choiceList *ScrollingListPage
+  568 detailsPage *SealstoneDetailsPage
+  56c textures *EventTextureUploader
+  570 pictureFiles[13]
+  5a8 pictureShown
+  5ac pictureShownStep
+  5bc stoneBefore
+  5cc chosenPlace
+  5d8 stoneInShrine
+  5e0 waitLeft
+  5e8 menuKind
+type FieldManager
+  54 waitObject
+  d4 eventBitsNow
+# More of the sound streams: a tune can come from memory for its first blocks, in a loop or not, before the disc gives it
+type SoundStreams
+  1a musicSending
+  1c musicDataAt
+  50 waveDataAt
+  94 comesFromMemory
+  95 comesFromPcm
+  96 memoryBlocksLeft
+  98 blockSentTo
+  9c memoryStart
+  a0 memoryDone
+  a4 memoryLoopStart
+  a8 memoryLoopEnd
+  b4 blockAsked
+  b5 blockOnItsWay
+  b6 requestSent
+  b9 waveDecoding
+  bd waveStopped
+  c8 nextWaveFlag
+  cc waveFlags[]
+  110 streamCommand
+type BattleObjectRef
+  0 object *BattleAttack
+# What surrounds a unit for a while: an attack that only shows, and its sound; it fades when its time is over
+type UnitAura on GameObject
+  14 auraEnds
+  1c auraSound
+  24 auraTimeLeft
+  2c auraFadeTime
+  240 auraShown BattleObjectRef
+type BattleUnitBase
+  a34 aura *UnitAura
+given UnitAura a0 mod028:4f2100 mod028:4f1dd0 mod028:4f21a0
+# Pages that make or take apart themselves, told by the class table they write
+given BattleEquipmentPage a0 mod028:4604c0 mod028:4605a0
+given BattleExchangePage a0 mod028:464e20 mod028:464f20
+given BattleItemsPage a0 mod028:463100 mod028:4631f0
+given BattleListPage a0 mod028:465b40 mod028:465aa0
+given BattleNotePage a0 mod028:45ebd0 mod028:45ee30
+given BattleSkillsPage a0 mod028:461c20 mod028:461d00
+given BattleStatsPage a0 mod028:45fbd0
+given CampHelpPage a0 mod003:4635c0
+given CampScrollBar a0 mod003:479100
+given CampStatusBar a0 mod003:45fe70
+given CharacterPanel a0 mod003:45eb10
+given ChoicePage a0 mod002:373400 mod023:4a7ce0 mod024:4a47d0 mod028:506da0
+given EntryRowsPage a0 mod021:49fc40
+given ItemInfoPage a0 mod003:46a450 mod003:4734e0 mod023:4a2c10 mod024:49d100
+given ListPage a0 mod003:47bd40
+given MenuChoicePage a0 mod023:4a8470 mod024:4a4330
+given OptionRowsPage a0 mod021:49d2c0
+given PromptPage a0 mod003:3eeb60 mod003:4491a0 mod003:449d00 mod003:44a440 mod003:44a5c0 mod024:49d280
+given ScrollingListPage a0 mod001:30e920 mod021:49d510 mod023:4a8230 mod024:49ed70 mod024:4a46d0
+given SealstoneDetailsPage a0 mod024:4a3d00
+given SealstoneInfoPage a0 mod024:4a3f70
+given SealstoneListPage a0 mod024:4a02f0 mod024:4a4160
+given ShopHeadingPage a0 mod023:4a8710
+given ShopItemInfoPage a0 mod023:4a2a00 mod023:4a8590
+given SlidingNoticePage a0 mod003:473780
+given UnitStatusPage a0 mod028:4b2550 mod028:4b28c0
+given SlidingNoticePage a0 mod003:46de40
+given ListPage a0 mod003:47bf00
+# Models the battle builds: what all three kinds have
+type BuiltBattleModel
+  970 builtMesh
+  974 builtPicture
+  978 builtTime
+  99a blendKind
+  99b pictureKind
+  99c vertexKind
+  99d vertexExtra
+  99e facesCamera
+  99f timeStopped
+# The ground a skill or a unit covers, zone by zone (up to twelve), on the cells of the ground; what does not fit in one
+# model goes on in the next
+shape GroundZones BuiltBattleModel 1720b0
+type BuiltModelRef size 10
+  0 modelHeld *GroundZones
+  4 modelKind
+  8 modelSlot
+  c modelSerial
+type GroundZones
+  9a0 nextZones BuiltModelRef
+  9b0 groundFile
+  9b4 groundRows
+  9b8 groundPartB
+  9bc groundPartC
+  9c0 groundPartD
+  9c4 zoneStrips
+  9c8 zoneBytesA
+  9cc zoneBytesB
+  9d0 zones[12]
+  d00 zoneSizes[3]
+  d0c zoneCount
+  d10 zoneEdges[12]
+  d40 cellNumbers
+  d44 cellList
+  d48 cellsUnder *BitSet64
+  d50 lowColumn
+  d54 highColumn
+  d58 lowRow
+  d5c highRow
+  d70 ownBytes
+  d80 buildStep
+given GroundZones a0 mod028:481f80 mod028:482c70 mod028:483170 mod028:47e0b0 mod028:482ea0 mod028:482f80 mod028:47ded0 mod028:4818a0
+method 47db90 GroundZones::stepZones
+method 482640 GroundZones::buildZones
+# How the weapon swings in one motion: the points at its two ends, and how far apart in time they are taken
+type WeaponSwing size 38
+  0 swingFile
+  4 swingReady
+  8 swingNode
+  c swingStep
+  10 swingRoot[4]
+  20 swingTip[4]
+given WeaponSwing a0 mod028:4a8250
+# The trail a swung weapon leaves
+shape SwingTrail BuiltBattleModel 173100
+type SwingTrail
+  9b0 trailOwnerId
+  9b4 trailNumber
+  9b8 trailAction
+  9c4 trailFrom
+  9c8 trailTo
+  9d4 swing *WeaponSwing
+  9d8 trailStep
+  9e0 trailColour
+  9e4 trailColourEnd
+  9e8 trailSide
+given SwingTrail a0 mod028:4a8b80 mod028:4a9220 mod028:4a9410 mod028:4a9e50 mod028:4a9d20 mod028:4acde0
+method 4a8ca0 SwingTrail::stepOnUnit
+method 4a9c00 SwingTrail::buildOnUnit
+method 4aa580 SwingTrail::buildOnUnitAlso
+method 4a9700 SwingTrail::shapeOnUnit
+method 4aa000 SwingTrail::shapeOnUnitAlso
+type ReachMark
+  9c0 heightsFile
+  9c4 heightRows
+  9c8 heightRuns
+  9cc attackMade BattleObjectRef
+  9e4 pointMemory
+given ReachMark a0 mod028:47b170 mod028:47ca80 mod028:47ade0
+type BattleMenu
+  150 unit *ReachMark
+type BuiltBattleModel
+  988 pictureFrom
+  98c pictureTo
+given ReachMark a0 mod028:47aeb0
+# Of the speeds a unit's motion goes at: its own in a plain state, that of its fifth state, that of the seventeenth
+type BattleUnitBase
+  39c motionSpeed
+  3b4 motionSpeed17
+  3b8 motionSpeed5
+# The screen's copies laid round it in a circle (a blur), drawn by packets of its own: one is built while the other is shown
+type GraphicsContext
+  3c76 scaledPicture
+  3c77 scaledKind
+  3c78 firstFreePage
+  3c88 blurPackets[2]
+  3c90 blurPacketSizes[2]
+  3c98 shownPackets[2]
+  3ca0 shownPacketSizes[2]
+  3ca8 readyPackets[2]
+  3cb0 blurHalf
+  3cb1 shownHalf
+  3e54 displayShown[2]
+  3e5c bufferCount
+  3e7c blurs
+  3e7d blurCopiesFirst
+  3e7e blurCopiesLast
+  3e7f blurCopies
+  3e80 blurRadius
+  3e84 blurRadiusEnd
+given GraphicsContext a0 114fa0
+type BattleTargetGauge
+  320 markBrightness
+  328 pulseOpacity
+  330 pulseWidth
+  334 pulseHeight
+  338 pulseCentreX
+  33c pulseCentreY
+  340 pulsing
+# An effect over the whole screen for so long
+shape TimedScreenEffect BattleScreenEffect 175600
+type TimedScreenEffect
+  d4 effectTime
+  d8 effectElapsed
+  dc effectRise
+given TimedScreenEffect a0 mod028:4f7e00 mod028:4f7f80 mod028:4f7e70
+type BattleManagerAt150
+  e0 startEffect *TimedScreenEffect
+  114 entryWords *BattleWordsInPieces
+  190 entryWordsStep
+# The actions that only hand on the one or two arguments their event gave them
+shape ActionOfArguments CharacterAction 15d700 15d7a0 15d7e0 15dd20 15ddc0 15de40 15dee0 15dfc0 15e060 15e0a0 15e2e0 15e3c0 15e440 15e1a0 15e1e0 15e020 15e180
+type ActionOfArguments
+  1c firstArgument
+  20 secondArgument
+shape ActionOfCameraAndTurn CharacterAction 15d920
+type ActionOfCameraAndTurn
+  20 characterTurn
+  30 turnOptions
+type EventArgument
+  4 secondValue
+  8 thirdValue
+type SecondStagedDisplay
+  2a0 slideAcross
+  2b0 opacityNow
+  2b4 sizeNow
+  2b8 sizeStep
+type GroundHeights
+  290 pieceUsable
+type BattleSpokenLine
+  51 lineStopped
+type BattleAttackMaker
+  40 entriesToSet
+type FieldPlatform
+  3b0 momentum Vec4
+type CaptureFade
+  9c4 capturedPicture
+  9c8 stripBytes
+  9d4 captureStep
+  9d6 captureFlags
+  a98 listNow
+  aa0 strips
+# A colour laid over the battle that changes into another one after a wait
+type ScreenColourChange size 110 on DoubleBufferedEffect
+  e0 colourFrom
+  e4 colourTo
+  e8 changeWait
+  ec changeLength
+  f0 left
+  f4 top
+  f8 width
+  fc height
+  104 colourNow
+  108 changeTime
+  10c changeDone
+as ScreenColourChange 174530
+type CrystalAroundACharacter
+  4c0 nodePlaceA Vec4
+  4d0 nodePlaceB Vec4
+  4e0 nodePlaceC Vec4
+  4f4 nodeA *PlacedObject
+  4f8 nodeB *PlacedObject
+  4fc nodeC *PlacedObject
+  500 crystalMotion
+# Lets an attack fade in or out some time after it began, with its sound
+shape AttackThatFades BattleSceneObject 175500
+type AttackThatFades
+  14 fadeStep
+  1c fadeSound
+  20 fadeAge
+  24 fadeWait
+  28 fadeLength
+type BattleManagerAt50
+  4a8 fileMemory
+  4b0 fileWanted
+  4b4 readStep
+type FieldMapPanel
+  ac listQuads
+  b8 slideSpeed
+type FieldCampMenu
+  18 eventCharacter
+  1c eventKind
+  2c openMenu
+type MapChangeRequest
+  48 changeStep
+  49 changeFlags
+type ScreenBrightness
+  94 brightnessWord
+  a0 listQuads
+type LightHiddenTest
+  42c shownPart
+  430 depthPicture
+class DialoguePage_1607b0
+  8e8 slideLeft
+  8ec slideSpeed
+  8f9 dialogueFlags
+class CampListPage_16c978
+  a50 listKind
+  a60 chosenItem
+class FieldCharacter_160600
+  7d4 stateStep
+  7e0 stateTime
+class FieldCharacter_1695b0
+  7d4 stateStep
+  7e0 stateTime
+class FieldCharacter_169680
+  7d4 stateStep
+# The display lists of an element: twice in memory, read by the DMA and written past the cache
+type ElementLists size 14
+  0 memory
+  4 lists
+  8 uncached
+  c at *GifTag
+  10 packetFlags
+given ElementLists a0 mod003:475050 mod003:4751e0 mod003:475230
+given ElementLists a1 mod003:451a60 mod003:457530 mod003:469810 mod003:469eb0 mod003:46bb60 mod004:48fa00 mod021:498270 mod021:497f20 mod023:4a24c0 mod023:4a4520 mod023:4a3500 mod024:4a2b50 mod024:4a3240 mod024:4a17a0 mod001:30ac10
+type Element
+  50 packetFlags
+# The sound of a movie: a ring of bytes read from the disc and handed to a sound stream
+type MovieSound size 34
+  0 streamBytes
+  4 stream
+  c ring
+  10 ringWritten
+  14 bytesHeld
+  18 ringSize
+  20 bytesPlayed
+  24 bytesBeforeStart
+  28 updatesStuck
+  2c player
+  30 soundStep
+  31 streamOpened
+  33 clockHeld
+given MovieSound a0 mod001:2bd4f0
+type CharacterEyes
+  8 model
+  c eyeRig
+# What the skills in use add to the numbers of an attack: every kind of them has a routine that adds its 18 numbers to the
+# totals when what it asks for is so
+type EffectNumber size 4
+  0 amount
+type SkillBonus size 50
+  0 amounts[18] EffectNumber
+  4c asksFor
+given SkillBonus a1 mod028:4df0b0 mod028:4df430 mod028:4df530 mod028:4df630 mod028:4df720 mod028:4df9f0 mod028:4dfb70 mod028:4dfcd0 mod028:4dfdd0 mod028:4dfed0 mod028:4dffe0 mod028:4e00d0 mod028:4e01e0 mod028:4e0300 mod028:4e0420 mod028:4e05e0 mod028:4e07a0 mod028:4e08d0 mod028:4e0a00 mod028:4e0b30 mod028:4e0c60 mod028:4e1020 mod028:4e1140 mod028:4e1330 mod028:4e1450 mod028:4e15d0 mod028:4e1750 mod028:4e17b0 mod028:4e1990 mod028:4e1b70 mod028:4e1cb0 mod028:4e1df0 mod028:4e1f20 mod028:4e2050 mod028:4e2380 mod028:4e26b0 mod028:4e2930 mod028:4e2bb0 mod028:4e2cb0 mod028:4e2cf0 mod028:4e2df0 mod028:4e2ef0 mod028:4e30d0 mod028:4e3240 mod028:4e37c0 mod028:4e3cc0
+given EffectNumber a2 mod028:4df0b0 mod028:4df430 mod028:4df530 mod028:4df630 mod028:4df720 mod028:4df9f0 mod028:4dfb70 mod028:4dfcd0 mod028:4dfdd0 mod028:4dfed0 mod028:4dffe0 mod028:4e00d0 mod028:4e01e0 mod028:4e0300 mod028:4e0420 mod028:4e05e0 mod028:4e07a0 mod028:4e08d0 mod028:4e0a00 mod028:4e0b30 mod028:4e0c60 mod028:4e1020 mod028:4e1140 mod028:4e1330 mod028:4e1450 mod028:4e15d0 mod028:4e1750 mod028:4e17b0 mod028:4e1990 mod028:4e1b70 mod028:4e1cb0 mod028:4e1df0 mod028:4e1f20 mod028:4e2050 mod028:4e2380 mod028:4e26b0 mod028:4e2930 mod028:4e2bb0 mod028:4e2cb0 mod028:4e2cf0 mod028:4e2df0 mod028:4e2ef0 mod028:4e30d0 mod028:4e3240 mod028:4e37c0 mod028:4e3cc0
+type AttackInTheMaking
+  0 attacker *BattleUnitBase
+  4 target *BattleUnitBase
+given AttackInTheMaking a0 mod028:4df0b0 mod028:4df430 mod028:4df530 mod028:4df630 mod028:4df720 mod028:4df9f0 mod028:4dfb70 mod028:4dfcd0 mod028:4dfdd0 mod028:4dfed0 mod028:4dffe0 mod028:4e00d0 mod028:4e01e0 mod028:4e0300 mod028:4e0420 mod028:4e05e0 mod028:4e07a0 mod028:4e08d0 mod028:4e0a00 mod028:4e0b30 mod028:4e0c60 mod028:4e1020 mod028:4e1140 mod028:4e1330 mod028:4e1450 mod028:4e15d0 mod028:4e1750 mod028:4e17b0 mod028:4e1990 mod028:4e1b70 mod028:4e1cb0 mod028:4e1df0 mod028:4e1f20 mod028:4e2050 mod028:4e2380 mod028:4e26b0 mod028:4e2930 mod028:4e2bb0 mod028:4e2cb0 mod028:4e2cf0 mod028:4e2df0 mod028:4e2ef0 mod028:4e30d0 mod028:4e3240 mod028:4e37c0 mod028:4e3cc0
+# The units of the battle that somebody chooses among: those in it, then fewer and fewer by what is asked
+type UnitsToChoose size 3c
+  0 units[12] *BattleUnitBase
+  30 chooser *BattleUnitBase
+  34 unitCount
+  38 chooseOthers
+given RenderNode a1 mod001:270310 mod001:230890 mod001:2454f0 mod001:26ef70 mod001:26f940 mod001:270ce0 mod001:2716a0 mod001:272070 mod001:272a40 mod001:297e10 mod003:3f8610 mod003:3fbb30 mod003:3ff0e0 mod003:402600 mod003:40ed70 mod032:515980 mod035:514f60 mod037:516ae0 mod037:51da50 mod038:516e70 mod038:51ddf0 mod042:515ad0 mod047:51ae70
+given Vec4 a0 mod002:369ba0 mod003:3cdb60 mod003:3cf0d0 mod001:24c1f0 mod001:24d0d0 mod001:24e100 mod001:24ee90 mod001:2520a0 mod001:252b60 mod001:2a4e20 mod001:2a7900 mod001:2a79e0 mod003:3ddc80 mod003:3ded30 mod003:3dfdc0 mod003:3e1a10 mod003:3e5530 mod028:445880 mod028:4461b0 mod028:447ce0 mod028:448850 mod028:449840 mod028:44c6e0 mod028:44d250 mod028:4acf40 mod002:365be0 mod002:366510 mod002:368040 mod002:368bb0 mod002:36ca40 mod002:36d5b0
+given Vec4 a2 mod028:3e3e50 mod272:542bb0 mod028:426a20 mod028:4abba0 mod296:544530 mod320:545eb0 mod344:547830
+given Vec4 a3 mod028:3e4190 mod028:426a20
+given Vec4 a1 mod028:4024d0 mod028:423530 mod028:426250 mod028:428000 mod028:428140 mod028:4287a0 mod028:432a60 mod028:43bcb0 mod128:532700 mod143:532c50 mod272:542bb0 mod028:3a1f80 mod028:37e770 mod028:401ad0 mod028:426a20 mod028:46c070 mod030:5165a0 mod033:514e50 mod046:514a10 mod137:5328e0 mod141:533160 mod156:532a00 mod185:53a880 mod193:53aa60 mod196:53b2e0 mod198:53add0 mod230:53dd00 mod238:53dee0 mod241:53e760 mod243:53e250 mod265:541180 mod268:5416d0 mod296:544530 mod320:545eb0 mod344:547830
+given UnitsToChoose a0 mod028:370150 mod028:3702a0 mod028:3703f0 mod028:370610 mod028:370700 mod028:3707f0 mod028:370f20 mod028:3711e0 mod028:371610 mod028:3716c0 mod028:3715c0 mod028:370120 mod028:370530 mod028:370970 mod028:370aa0 mod028:370bd0 mod028:370cf0 mod028:371010 mod028:3710c0 mod028:3712b0 mod028:371410 mod028:3714c0 mod028:371570 mod028:371760
+given BattleUnitStats a0 mod014:496940 mod023:49f490 mod028:3cadf0 mod028:3caf40 mod028:3cb240 mod028:3cb720 mod028:3cb7d0 mod014:4964f0 mod014:496640 mod014:496e20 mod014:496ed0 mod015:498860 mod015:4989b0 mod015:498cb0 mod015:499190 mod015:499240 mod018:497100 mod018:497250 mod018:497550 mod018:497a30 mod018:497ae0 mod019:497e80 mod019:497fd0 mod019:4982d0 mod019:4987b0 mod019:498860 mod020:49b280 mod020:49b3d0 mod020:49b6d0 mod020:49bbb0 mod020:49bc60 mod022:49aaf0 mod022:49ac40 mod022:49af40 mod022:49b420 mod022:49b4d0 mod023:49f040 mod023:49f190 mod023:49f970 mod023:49fa20
+given PlacedObject a0 mod021:49d090 mod003:3aaec0 mod002:362770 mod002:371e00 mod002:371e20 mod002:371e40 mod002:371e60 mod002:371e80 mod002:371f40 mod002:371f60 mod002:371f80 mod004:4902f0 mod004:490310 mod004:490330 mod004:490350 mod004:490370 mod004:490390 mod004:490450 mod004:490470 mod004:490490 mod008:48fb80 mod008:490cd0 mod008:490cf0 mod008:490d10 mod008:490d30 mod008:490d50 mod008:490e10 mod008:490e30 mod008:490e50 mod021:49cc10 mod021:49cf10 mod021:49cf30 mod021:49cf50 mod021:49cf70 mod021:49cf90 mod021:49d050 mod021:49d070 mod023:498300 mod023:4a7b20 mod023:4a7b40 mod023:4a7b60 mod023:4a7b80 mod023:4a7ba0 mod023:4a7c60 mod023:4a7c80 mod023:4a7ca0 mod024:496030 mod024:496050 mod024:496070 mod024:4985a0 mod024:4985c0 mod024:4985e0 mod024:498600 mod024:4986c0 mod024:4986e0
+given ParticlePoint a1 mod001:230db0 mod001:242a90 mod001:26eb10 mod001:26f4a0 mod001:26fe70 mod001:270840 mod001:271200 mod001:271bd0 mod001:2725a0 mod001:272f70 mod003:3fb690 mod003:3fec40 mod003:402160 mod003:405680 mod003:40f320 mod032:515e80 mod037:519b60 mod037:51df50 mod038:51e2f0 mod042:518b50 mod047:51b460
+# A page that goes back to the place and the brightness it was given
+type PageWithAHome on ElementPage
+  ce brightnessBack
+  f0 homeX
+  f4 homeY
+  118 homeBrightness
+# A piece of a curve between two times, for one number and for places
+type SplinePiece size 1c
+  0 from
+  4 to
+  10 timeFrom
+  14 timeTo
+  18 pieceLength
+type SplinePieceOfPlaces size 50
+  0 from Vec4
+  10 to Vec4
+  40 timeFrom
+  44 timeTo
+  48 pieceLength
+# The last two places something was at, and when
+type LastPlaces size 50
+  10 placesKept
+  12 nextPlace
+  20 places[2] Vec4
+  40 times[2]
+type BattleUnitStats
+  14 bytesSeedA
+  18 bytesSeedB
+  14c bytesSealB
+  164 bytesSealA
+  19e bytesA[]
+  1ae bytesB[]
+given PageWithAHome a0 mod003:464430 mod003:464450 mod003:464460 mod003:464490 mod003:45fda0 mod003:45fdc0 mod003:45fdd0 mod003:45fe00 mod003:460c50 mod003:460c70 mod003:460c80 mod003:460cb0 mod003:479940 mod003:479960 mod003:479970 mod003:4799a0 mod014:49b2c0 mod014:49b2e0 mod016:496ca0 mod016:496cc0 mod016:496cd0 mod016:496d00 mod020:4a41d0 mod020:4a41f0 mod020:4a4200 mod020:4a4230
+given LastPlaces a0 mod001:24d6b0 mod001:2a77c0 mod001:2a7bb0 mod001:2a7c40 mod003:3df3b0 mod003:3e38f0 mod028:445f00 mod028:44b410
+given SplinePiece a0 mod003:386ad0 mod028:4470f0 mod002:367450
+given SplinePieceOfPlaces a0 mod003:3deb40 mod028:447070 mod002:3673d0
+given SceneOfAPage a0 mod002:372000 mod015:4962d0 mod017:49a010
+loads Element 8 in 372000
+# What a mesh is drawn with, as the routine that writes its packets is told
+type MeshDrawing size 20
+  0 primitive
+  2 blendRow
+  3 textureNumber
+  6 drawMode
+given MeshDrawing a1 mod001:200b00 mod028:4d73d0
+# The opening's own steps: the movie, then the title
+type OpeningMovie
+  14 movieHeap
+  18 moviePlayer *MoviePlayer
+  20 waitLeft
+  34 openingStep
+given OpeningMovie a0 mod002:374080
+# (the later parts of 426780, which the lifter cut out as routines of their own, too)
+given BattleGroundGrid a0 mod028:42cba0 mod028:426440 mod028:426780 mod028:4267d8 mod028:4267e8 mod028:4267f8 mod028:42680c mod028:426814 mod028:426824 mod028:42682c mod028:426860 mod028:426880 mod028:4268c8 mod028:4268e8 mod028:426900 mod028:426918 mod028:426938 mod028:426980 mod028:4269a0 mod028:4269b0 mod028:42b9f0 mod028:42bda0
+type BattleGroundGrid
+  1058 wayLength
+# What the movie's pictures are read from: a ring of blocks of 2048 bytes for the picture unit, and when each is to show
+type MovieStamp size 18
+  0 showTime
+  8 decodeTime
+  10 streamPlace
+  14 streamBytes
+type MovieFeed
+  c9990 blockCount
+  c9994 firstBlock
+  c9998 blocksHeld
+  c999c bytesOfLastBlock
+  c99c8 lock
+  c99d0 feeding
+  c99e0 stamps[800] MovieStamp
+  ce4e0 stampCount
+  ce4e4 stampsHeld
+  ce4e8 nextStamp
+given MovieFeed a0 mod001:2ba0f0 mod001:2ba6d0 mod001:2ba7c0 mod001:2baa20 mod001:2bac30 mod001:2bb740 mod001:2bbd10 mod001:2bbe10 mod001:2bbfc0 mod001:2bc1e0 mod001:2bc330
+# (and their later parts, routines of their own to the lifter)
+given SkillBonus a1 mod028:4e0c60 mod028:4e1b90 mod028:4e1bc0 mod028:4e1bc4 mod028:4e1cd0 mod028:4e1d00 mod028:4e1d04 mod028:4e1e30 mod028:4e1e34 mod028:4e1f60 mod028:4e1f64
+given EffectNumber a2 mod028:4e0c60 mod028:4e1b90 mod028:4e1bc0 mod028:4e1bc4 mod028:4e1cd0 mod028:4e1d00 mod028:4e1d04 mod028:4e1e30 mod028:4e1e34 mod028:4e1f60 mod028:4e1f64
+type SceneryGroup
+  64 breakable *BattleUnitBase
+# Two lists of drawing words for one thing: one is shown while the other is filled
+type ListPair size c
+  0 firstList
+  4 secondList
+  8 firstFilled
+  9 secondFilled
+  a shownList
+  b fillingList
+# The screen read back into memory, in nine strips of 64 pixels, and shown from there
+shape ScreenInStrips SceneObject 175290
+type ScreenInStrips
+  94 stripMemory
+  98 stripReaders[9]
+  bc stripLists[9] ListPair
+  128 frameLists[9] ListPair
+  1d0 capturedView
+  1dc capturedPart
+  1e0 captureTimeLeft
+  1e4 stripBytes
+  1e8 pixelKind
+  1ea captureStep
+  1eb stripsShown
+given ScreenInStrips a0 mod028:4ddcc0 mod027:36b6f0 mod028:4de910
+type NineRowBanner
+  1f0 bannerDriftX
+  1f4 bannerDriftY
+  1f8 driftGoalX
+  1fc driftGoalY
+  200 driftSpeedX
+  204 driftSpeedY
+  208 driftTime
+given NineRowBanner a0 mod028:373f90
+# Rows that slide up or down to where they are to stand
+type SlidingRows
+  12c rowSlide SlidingValue
+  168 rowsAt
+  16c rowsGoal
+  170 rowsSliding
+  174 rowsSlideStep
+given SlidingRows a0 mod003:464cd0
+given ShopScreen a0 mod003:47cc20
+type TitleScreen
+  2cc aloneTime
+  28c soundFile
+  2f0 answerShown
+  304 framesToLeave
+  30e cardsHandled
+  30f cardsFound
+# The colours of a mesh's corners, scaled in time: whether each part of the mesh has colours of its own is a bit
+type MeshElementVertexColourScale
+  14 scaleFile
+  19 everyPart
+  1c partCount
+  20 partWords
+  24 partBits
+  28 partBitsShared
+  30 scaleHeader
+  34 firstPart
+  38 nextPart
+  40 colourScale Vec4
+type SceneList
+  8d listFlags
+type UnitShadow
+  920 shadowForward Vec4
+  a08 shadowMatrix
+  a0c shadowPicture
+  a10 shadowUnit *BattleUnitBase
+  a14 lengthTimes
+  a18 widthTimes
+  a20 shadowOpacity
+  a24 shadowStrength
+  a28 fadePerHeight
+  a2c groundHeight
+  a30 shadowColour
+  a35 shadowBlending
+given UnitShadow a0 mod028:49a1b0 mod028:499f10 mod028:498420 mod028:3c8db0
+given UnturnedUnitShadow a0 mod028:499be0
 bodies NodeHeader 8 ModelPack 1c 28=ProjectorBody 30=FlareBody 4=LightBody 42=WindBody 41=PointForceBody 40=FanForceBody 15=WallBody 16=SphereBody 45=ColliderBody 26=SheetBody 25=RingBody 24=RingBody 20=SteadyForceBody 21=DragForceBody 22=GravityBody 19=ChanceBody 36=ChainBody
 bodies NodeHeader 8 ModelPack 20 *=CameraBody

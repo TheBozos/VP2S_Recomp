@@ -2158,8 +2158,10 @@ class Writer:
                     continue
                 while a[0] == 'v' and a[1] in self.v.defs:
                     a = self.v.low(self.v.defs[a[1]])
-                if a[0] == 'v' and made[0] > best.get(a[1], (-1,))[0]:
-                    best[a[1]] = made
+                # (the table of a part further in can be deeper in the tree than its class: the type built on more counts first)
+                rank = a[0] == 'v' and (len(self.known.above(made[1])), made[0])
+                if rank and rank > best.get(a[1], ((-1, -1),))[0]:
+                    best[a[1]] = rank, made[1], made[2]
         # ... and new memory given to a constructor of its own, which does that
         new, deep = {}, {}
         for module, target, passed in self.v.sent:
@@ -2323,6 +2325,8 @@ class Writer:
                     size = self.known.types[at[0]].size
                     return at[0], 0 if size and not (at[1] + x[2][1]) % size else at[1] + x[2][1]    # (whole ones on: another of a table's)
                 t, step = self.stepped(x[1])
+                if step and self.numbered_from_the_top(t, x[2][1], step):
+                    return self.object_at(('add', x[1], ('k', x[2][1] - 8 * step)), deep + 1)
                 held = t and self.known.types[t].held(x[2][1], step)
                 return (held[2].name, (x[2][1] - held[3]) % held[2].size) if held and held[2].name and x[2][1] - held[3] < step else None
             for one, other in ((x[1], x[2]), (x[2], x[1])):
@@ -2734,8 +2738,17 @@ class Writer:
             return self.name_in(t, offset) or self.next_row(t, base, offset)
         if name := t and self.name_in(t, offset, step, False):
             return name
+        if step and self.numbered_from_the_top(t, offset, step):
+            return f'{hex(8 * step)} + {self.name_in(t, offset - 8 * step, step, False)}'
         f = self.row(base, offset) or step == 4 and self.known.types[t].field(offset)
         return f'{f[0].name}::{f[1]}' if f and offset in f[0].rows else None
+
+    def numbered_from_the_top(self, t, offset, step):
+        """Whether the index is a number that the battle gives what is no unit: 0x7ffffff8 and up, for eight records."""
+        t = t and self.known.types[t]
+        if not t or offset < 8 * step or t.held(offset, step) or not (held := t.held(offset - 8 * step, step)):
+            return False
+        return held[2].size == step and any(held[3] in u.inside and u.inside[held[3]][2] == 8 for u in self.known.line(t))
 
     def next_row(self, t, base, offset):
         """The field of one of the records after the one that the pointer is at (a loop that takes several at a time)."""

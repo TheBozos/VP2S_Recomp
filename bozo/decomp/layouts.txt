@@ -1059,6 +1059,14 @@ global 513318 groundMinX
 global 51331c groundMinZ
 global 513320 groundMaxX
 global 513324 groundMaxZ
+# ... and of each of its pieces, sixteen at most
+type GroundPiece size 1c
+  0 lowest
+  8 minX
+  c minZ
+  10 maxX
+  14 maxZ
+object 513330 1c0 groundPieces GroundPiece
 # How the picture memory is shared out
 type PictureMemory size 1c
   0 next
@@ -1694,6 +1702,8 @@ type SlidingNoticePage on ElementPage
 # All about one thing: a skill, an item. What it is to do (less than nothing: not begun) and the step of that
 type DetailPage on ElementPage
   154 window DialogueWindow
+  2a0 texts[48] Text15a450
+  677c textCount
   6784 action
   6788 step
 method 4812e0 DetailPage::construct
@@ -1739,7 +1749,43 @@ method 47b900 ListPage::showCells
 method 47a990 ListPage::moveCursor
 method 47b0e0 ListPage::scroll
 table 15a9b8 b0 ElementPage
-table 15ab08 b0 ElementPage
+# A list that scrolls inside a window, as ListPage has one, and the page that is made of it
+type ScrollingList size 420
+  3c0 columnWidth
+  3c4 rowHeight
+  3cc cursorX
+  3d0 cursorY
+  3d4 highlightX
+  3d8 highlightY
+  3e0 scrollOffset
+  3e4 itemCount
+  3e8 rowCount
+  3ec lastFirstRow
+  3f0 firstRow
+  3f4 cursorCell
+  3f8 itemUnderCursor
+  3fc itemChosen
+  400 columns
+  404 rowsShown
+  410 buttonChosen
+  414 buttonsHeeded
+type ScrollingListPage on ElementPage
+  f0 list ScrollingList
+  510 cells[] *ListCell
+  590 frameX
+  594 frameY
+  598 frameWidth
+  59c frameHeight
+  5a0 listX
+  5a4 listY
+  5a8 listWidth
+  5ac listHeight
+  5b0 cellCount
+  5b4 step
+given ScrollingList a0 30d9e0 30dd30 30db90 30df20 30df90 30ed70
+given ScrollingListPage a0 30e550 30e4b0 mod028:45fd80 mod028:4616b0
+given DialoguePage a0 2f2110 2f2500
+table 15ab08 b0 ScrollingListPage
 table 15abf8 b0 ElementPage
 table 15ad28 b0 ChoicePage
 table 15ba98 b0 ElementPage
@@ -3196,6 +3242,8 @@ given PictureGroups a0 453f40 453580 452e50 452730 452010 4518f0 4545a0
 
 # What the battle says of an item or an action: filled only when it is another than the one shown
 shape BattleNotePage ElementPage 171478
+  460 texts[16] Text15a450
+  27a0 textCount
   2a24 shownKind
   2a28 shownNumber
   2b34 shownExtra
@@ -3375,3 +3423,82 @@ shape EnemyThatRaises BattleUnitEnemyBase 1877f0 18e810 193750 196200
 key EnemyThatRaises 1780 30d5b832
 key EnemyThatRaises 1788 15f562e4
 key EnemyThatRaises 178c 0c06e9aa
+
+# The shop's screen while it is open, and its page of an item's details
+pointer 48eee0 theShop ShopScreen
+shape ShopDetailPage ElementPage 16cd18
+  20c texts[48] Text15a450
+  5cc8 textCount
+given ShopDetailPage a0 mod023:4a8c40
+
+# The camp menu's formation page: the four places of the party (records 0 to 3) and those in reserve (4 to 35). One chooses a
+# place, then the place or the row of the reserve to change it with
+type FormationEntry size 4
+  0 character
+  1 record
+type FormationPage on CampPage
+  104 members *PartyRecord
+  1b7c party[4] FormationEntry
+  1b8c reserve[32] FormationEntry
+  1c0c partyCount
+  1c14 reserveCount
+  1c1c rowCount
+  1c20 lastFirstRow
+  1c24 firstRow
+  1c28 rowInView
+  1c3c choosing
+  1c40 place
+  1c44 otherPlace
+  1c48 reserveRow
+  1c4c state
+  1c50 step
+table 16aca8 b0 FormationPage
+given FormationPage a0 mod015:49e920 mod015:49e6d0 mod015:4a03a0 mod015:4a02e0 mod015:4a01a0 mod015:4a0060
+
+# How a turn of the battle goes on: which of its ten phases, how far in it, and the units that take part
+type BattleManagerAt150
+  18 phase
+  1c step
+  20 innerStep
+  21c units[] *BattleUnitBase
+
+# The field's map as the player sees it: the maps of the place from its file (aligned to 128 bytes; an entry of 44 for each),
+# where they lie, and the part of the picture they fill. (The highest edges both go to highX: the game's own slip)
+type MapViewEntry size 2c
+  0 map
+  3 floor
+  14 lowX
+  18 lowY
+  1c highX
+  20 highY
+type FieldMapView
+  49c lowX
+  4a0 lowY
+  4a4 highX
+  4a8 highY
+  4ac lowXDrawn
+  4b0 lowYDrawn
+  4b4 highXDrawn
+  4b8 highYDrawn
+  4bc fileMemory
+  4c0 file
+  4c8 entry *MapViewEntry
+  4d4 blinkTime
+  159c shownMap
+  15b0 opacity
+  15be floor
+  15fc drawnLowX
+  1600 drawnLowY
+  1604 drawnHighX
+  1608 drawnHighY
+  1610 drawnHeight
+  1640 panel
+  1664 middleX
+  1668 middleY
+  166c scale
+  167c otherOpacity
+  1683 viewFlags
+type FieldMap
+  ac number
+  c8 view *FieldMapView
+given FieldMapView a0 mod003:455780 mod003:457ad0 mod003:441790 mod003:440d70 mod003:441710

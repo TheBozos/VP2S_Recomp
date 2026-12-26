@@ -214,13 +214,13 @@ class Names:
             places = {at: t for at, t in places.items() if at > 0 and all(at in lie and (t in self.line(lie[at])) for lie in below[own[0].at])}
             own = [t for t in own if not t.under or t.at in self.tabled]
             base = named(own[0]) if own else None
-            new = {at: t for at, t in places.items() if not base.held(at) and base.size <= at and at > max(base.fields, default=0)} if base else {}
+            new = {at: t for at, t in places.items() if not base.held(at) and base.size <= at and not any(at <= f < at + max(t.size, 4) for f in base.fields)} if base else {}
             if not new:
                 continue
             auto = Type(f'{base.name.split("_")[0]}_{own[0].at:x}', base)
             auto.auto = True
             self.types[auto.name] = auto
-            ends = sorted({*(at for at in places), max(places) + 0x10000})
+            ends = sorted({*places, *base.fields, *base.inside, max(places) + 0x10000})
             for at, t in new.items():
                 auto.parts[at] = f'at_{at:x}', t, min(next(e for e in ends if e > at) - at, t.size or 0x10000)
             for t in own:
@@ -532,6 +532,10 @@ class Names:
                 put[None, *reg].append(t and self.above(t))
                 continue
             told[module if len(self.at.get(address, ())) > 1 else '', address, reg].append(self.above(t))
+        drafts = self.types_path.with_name('vp2_clean_drafts.txt')      # (... and from the callers that are drafts still)
+        for m in re.finditer(rf'^(?:(\w+) )?([0-9a-f]{{6}}) (a[0-3]) ({WORD})$', drafts.read_text(encoding='utf-8') if drafts.exists() else '', re.M):
+            if m[4] in self.types:
+                told[m[1] or '', int(m[2], 16), m[3]].append(self.above(m[4]))
         lines = []
         for (module, address, reg), types in sorted({**{k: None for k in handed}, **told}.items()):
             key = (module, address) if module else address

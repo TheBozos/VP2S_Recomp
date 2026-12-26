@@ -253,3 +253,4 @@
 
 # A motion a field character plays
 160fa0 state playing motion
+1654f0 view field map view

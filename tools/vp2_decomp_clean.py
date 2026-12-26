@@ -2262,13 +2262,19 @@ class Writer:
                 t = self.known.loads.get((self.at[1], self.v.place(a)[1]))
             return (t, 0) if t else None
         if x[0] == 'k':
-            return next(((t, (x[1] & 0xffffffff) - start) for start, size, _, t in self.known.objects if 0 <= (x[1] & 0xffffffff) - start < size), None)
+            for start, size, _, t in self.known.objects:
+                if 0 <= (far := (x[1] & 0xffffffff) - start) < size:
+                    return t, far % (self.known.types[t].size or size)     # (longer than its type: a table of them)
+            return None
         if x[0] == 'add':
             if x[2][0] == 'k':
                 at = self.object_at(x[1], deep + 1)
                 if at:
                     held = self.known.types[at[0]].held(at[1] + x[2][1])
-                    return (held[2].name, (at[1] + x[2][1] - held[3]) % (held[2].size or 1 << 30)) if held and held[2].name else (at[0], at[1] + x[2][1])
+                    if held and held[2].name:
+                        return held[2].name, (at[1] + x[2][1] - held[3]) % (held[2].size or 1 << 30)
+                    size = self.known.types[at[0]].size
+                    return at[0], 0 if size and not (at[1] + x[2][1]) % size else at[1] + x[2][1]    # (whole ones on: another of a table's)
                 t, step = self.stepped(x[1])
                 held = t and self.known.types[t].held(x[2][1], step)
                 return (held[2].name, x[2][1] - held[3]) if held and held[2].name and x[2][1] - held[3] < step else None
@@ -2342,7 +2348,7 @@ class Writer:
             return self.joined[x[1]]
         if x[1] in self.joining or len(self.joining) > 6:       # (a pointer that a loop steps on)
             return None
-        ring, todo, ways = {x[1]}, [x[1]], set()
+        ring, todo, ways, steps = {x[1]}, [x[1]], set(), []
         while todo:
             for y in self.v.joins[todo.pop()]:
                 y = y and self.v.low(y)
@@ -2352,8 +2358,12 @@ class Writer:
                     if y[1] not in ring:
                         ring.add(y[1])
                         todo.append(y[1])
+                elif y and y[0] == 'add' and y[2][0] == 'k' and (of := self.root(y[1]))[0] == 'v' and of[1] in self.v.joins:
+                    steps.append((of[1], y))
                 elif y != ('k', 0):
                     ways.add(y)
+        ways |= {y for of, y in steps if of not in ring}
+        steps = [y[2][1] for of, y in steps if of in ring]
         got, seen = None, set()
         if None not in ways and 0 < len(ways) < 40:
             self.joining |= ring
@@ -2365,8 +2375,9 @@ class Writer:
                 types = [self.known.above(t) for t, _ in seen]
                 common = [t for t in types[0] if all(t in other for other in types)]
                 at = next(iter(seen))[1]
-                if common and (len(seen) == 1 or at == 0):
-                    got = common[0], at
+                size = common and self.known.types[common[0]].size
+                if common and (len(seen) == 1 or at == 0) and (not steps or size and not any(n % size for n in steps)):
+                    got = common[0], at     # (stepping on by whole objects: at one of a table's)
             self.joining -= ring
         if not self.joining:
             self.joined[x[1]] = got

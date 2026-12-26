@@ -195,7 +195,7 @@
 175380 state battle system +ec
 1753a0 state battle system +94
 1756b0 state battle system +f8
-175760 state battle system +98
+175760 state battle numbers
 16efb0 ui battle sprite list
 174910 ui battle results
 1748d0 ui battle results row
@@ -301,3 +301,4 @@
 171e00 view battle title pair
 175550 view battle notice
 16ea80 view battle camera sign
+15bac0 state title screen

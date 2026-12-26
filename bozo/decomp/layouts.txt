@@ -5306,8 +5306,9 @@ type SwellingBattleSign
   28d signStep
 # Two texts that fade together
 type BattleTitlePair
-  114 titleA *Element
-  118 titleB *Element
+  114 titleA *Text15a450
+  118 titleB *Text15a450
+  124 titleAsked
   120 shown
   128 titleStep
 type BattleNotice
@@ -5321,3 +5322,171 @@ type BattleCameraSign
   130 signStep
 type BattleMenu
   180 title *BattleTitlePair
+
+# The title screen: its stages one after another (the notices, the question before the title, the title with its menu of
+# three, the movie when nobody presses anything), each with steps of its own
+type TitlePromptPage on ElementPage
+  f0 question Text15a450
+  20c answers[2] Text15a450
+  444 picture TitleImage
+table 15ba98 b0 TitlePromptPage
+table 15ba00 10 TitlePromptPage
+type TitleScreen
+  21c promptPage *TitlePromptPage
+  220 modelPack *ModelPack
+  224 motion *MotionData
+  228 titleNode *RenderNode
+  22c menuNode *RenderNode
+  230 firstItem *RenderNode
+  234 secondItem *RenderNode
+  238 thirdItem *RenderNode
+  23c rectangle *BootScreenRectangle
+  244 model *Model
+  284 job
+  288 jobPage
+  2bc pictureHandle
+  2c8 idleTime
+  2e4 stepTime
+  2f4 padStateA
+  2f8 padStateB
+  305 step
+  306 stage
+  308 chosenItem
+  310 chosenAnswer
+  314 titleFlags
+  315 moreTitleFlags
+given TitleScreen a0 mod002:36db40 mod002:36ddd0 mod002:36e030 mod002:36e190 mod002:371760
+
+# The movies' picture decoder. What it reads of a sequence and a picture lies in the order of the MPEG-2 standard (13818-2,
+# 6.2.2 to 6.2.3), whose names these are; the buffers go round as the standard's own decoder has them
+type MpegPicture size 68
+  0 blocks
+  4 width
+  8 height
+  c blocksAcross
+  10 blocksDown
+  18 firstStamp
+  20 secondStamp
+  28 decoded
+  2c codingType
+  30 structure
+  34 progressive
+type MpegDecoder
+  134 horizontalSize
+  138 verticalSize
+  13c blocksAcross
+  140 blocksDown
+  144 bitRate
+  148 vbvBufferSize
+  14c progressiveSequence
+  150 chromaFormat
+  154 matrixCoefficients
+  158 displayWidth
+  15c displayHeight
+  160 pictureCodingType
+  174 forwardCodeX
+  178 forwardCodeY
+  17c backwardCodeX
+  180 backwardCodeY
+  184 pictureStructure
+  188 topFieldFirst
+  18c framePredictionOnly
+  190 concealmentVectors
+  194 repeatFirstField
+  198 progressiveFrame
+  19c centreAcross[]
+  1a8 centreDown[]
+  1c8 forwardFrame *MpegPicture
+  1cc backwardFrame *MpegPicture
+  1d0 currentFrame *MpegPicture
+  1d4 thirdFrame *MpegPicture
+  1d8 forwardTop *MpegPicture
+  1dc backwardTop *MpegPicture
+  1e0 currentTop *MpegPicture
+  1e4 thirdTop *MpegPicture
+  1e8 forwardBottom *MpegPicture
+  1ec backwardBottom *MpegPicture
+  1f0 currentBottom *MpegPicture
+  1f4 thirdBottom *MpegPicture
+  1f8 frames[3] MpegPicture
+  330 tops[3] MpegPicture
+  468 bottoms[3] MpegPicture
+  838 firstStamp
+  840 secondStamp
+  848 topBits
+  84c topBitsHeld
+  858 isMpeg2
+  868 movie *MpegMovie
+  878 stopped
+method 1eced8 MpegDecoder::getBits
+method 1ecfc0 MpegDecoder::showBits
+type MpegMovie
+  0 width
+  4 height
+  8 frameCount
+  10 pictureStamp
+  40 decoder *MpegDecoder
+given MpegDecoder a0 mod001:1eb340 mod001:1ebf58 mod001:1ecbf0 mod001:1ecd58 mod001:1ed050 mod001:1ed0e8 mod001:1ed120 mod001:1ed128 mod001:1eebf8 mod001:1eee40 mod001:1ef218 mod001:1ef250 mod001:1ef258 mod001:1ef3b0 mod001:1ef408 mod001:1ef530 mod001:1ef628 mod001:1efcb0 mod001:1f0818 mod001:1f0c88 mod001:1f0f48 mod001:1f1428
+given MpegPicture a1 mod001:1f0c88 mod001:1f0f48
+given MpegMovie a0 mod001:1ee448 mod001:1efaf8 mod001:1f03e0 mod001:1f0548 mod001:1f0590 mod001:1f0608 mod001:1f06c8 mod001:1f0720 mod001:1f1368
+
+# The results after a battle: rows that slide in one after another (the table on the heap holds a pointer for each)
+type ResultsRowPointer size 4
+  0 row *BattleResultsRow
+type BattleResults
+  16 rowAlignment
+  18 resultsFlags
+  2c rowsAlpha
+  30 rowsDepth
+  44 firstRowTime
+  48 rowInterval
+  4c swellTime
+  50 swell
+  54 rowTime
+  58 slideFrom
+  5c shadeTo
+  60 resultsTime
+  64 rowCount
+  68 rows *ResultsRowPointer
+given BattleResults a0 mod028:4ca550 mod028:4cad00 mod028:4cade0 mod028:4caee0 mod028:4cafa0 mod028:4cb080
+# The numbers that jump out of a unit: at most fifty, each with its digits
+type NumberDigit size 10
+  c time
+type JumpingNumber size 190
+  0 unit *BattleUnitBase
+  10 place Vec4
+  20 digits[20] NumberDigit
+  170 order
+  174 number
+  178 digitCount
+  184 scale
+  188 numberKind
+  189 numberOption
+  18a numberStep
+type BattleNumbers
+  1a0 numbers[50] JumpingNumber
+  4fc0 countOfKind[]
+  4fe8 nextOrder
+
+# The battle menu's pages for skills and for items: whose they are, whom they are for, twelve entries and the chosen one
+type BattleMenuEntry size 60
+  0 entryScale
+  4 entryStep
+type BattleMenuPage
+  0 menu *BattleMenu
+  c rowNumber
+  10 entries[12] BattleMenuEntry
+  490 chosenEntry BattleMenuEntry
+  4f0 userId
+  4f4 targetId
+  501 pageStep
+table 171ef0 8 BattleMenuPage
+given BattleMenuPage a0 mod028:46feb0 mod028:470570 mod028:470670 mod028:4707a0 mod028:470a90 mod028:471040 mod028:471370 mod028:4717f0 mod028:471bc0 mod028:471f00 mod028:472090 mod028:472e40 mod028:473340 mod028:473440 mod028:473570 mod028:474af0 mod028:475070 mod028:475ee0 mod028:476330 mod028:4764c0 mod028:472d60 mod028:4772e0
+type BattleMenu
+  11c elementPage *ElementPage
+  168 pageA *ElementPage
+  16c pageB *ElementPage
+  170 pageC *ElementPage
+  1a2 downButtons
+  1a4 upButtons
+given BattleMenu a0 mod028:46f2e0 mod028:46c1d0 mod028:46d030 mod028:46ed40 mod028:46eed0

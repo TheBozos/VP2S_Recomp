@@ -258,3 +258,4 @@
 1654f0 view field map view
 16f2b0 state battle sound load
 16f2d0 state battle sounds
+164c70 state piece of the map

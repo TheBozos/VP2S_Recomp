@@ -169,6 +169,7 @@ returns 384890 FieldObject
 returns 3ee110 FieldObject
 # What plays on the field: a track, its volume and how it moves towards the one asked for
 type FieldMusic
+  188 trackInMemory
   174 track
   178 nextTrack
   18c volume
@@ -185,12 +186,12 @@ method 382ab0 FieldFiles::find
 type MotionTrack size 14
   3 trackFlags
   4 keys
-  8 nameSum
+  8 node *PlacedObject
 type MotionData
   38 trackCount
   40 tracks *MotionTrack
   50 trackFound *MotionTrack
-  60 lastNameSum
+  60 lastNode *PlacedObject
   64 length
 type PlayingMotion size 70
   38 node *RenderNode
@@ -509,6 +510,8 @@ type GraphicsContext
   3c6c screenWidth
   3c6e screenHeight
 type TextureManager
+  2210 nextInRing
+  266c ringLength
   2008 resident
 
 # The game data: the general record, the roster and the story block, by the id asked for (some fields kept under a key)
@@ -837,6 +840,10 @@ type ModelPack
   20 header *PackHeader
   9c fileBorrowed
 type BattleModelObject
+  20 colour
+  28 colourB
+  30 colourTimes
+  48 pack *ModelPack
   slot 20 soundBank
   slot 8 destroyBattleObject
   slot 10 removeBattleObject
@@ -1794,6 +1801,7 @@ type SlidingNoticePage on ElementPage
   367 noticeFlags
 # All about one thing: a skill, an item. What it is to do (less than nothing: not begun) and the step of that
 type DetailPage on ElementPage
+  f4 messages
   154 window DialogueWindow
   2a0 texts[48] Text15a450
   677c textCount
@@ -3653,6 +3661,7 @@ type FieldMapView
   167c otherOpacity
   1683 viewFlags
 type FieldMap
+  c4 scene *MapCollision
   ac number
   c8 view *FieldMapView
   d5 mapFlags
@@ -3915,3 +3924,48 @@ type EnemyWithLoosePartsAndALight
   17e4 greyG
   17e8 greyB
   17ec greyA
+method 2b2210 MotionData::setTracksOff
+# The map's scene: its model, and what moves in it
+type MapCollision
+  104 pack *ModelPack
+  174 moves
+# A field object that is a piece of the map's own model, found by its name
+type PieceOfTheMap
+  3d0 node *RenderNode
+  3d4 mapPack *ModelPack
+  3d8 mapMotion *MotionData
+  3dc mapMotionTime
+  3e0 nodeName
+  3f1 pieceStep
+  3f2 pieceStepBefore
+  3f4 pieceFlags
+
+# An iron ball that flies, falls and bounces: its weight is its volume's at iron's 7.86
+shape IronBall BattleAttack 174b70
+type IronBall
+  3d0 ballSpeed
+  3d4 ballSpeedY
+  3d8 ballSpeedZ
+  3e0 turn
+  3f0 ballRadius
+  3f4 ballGirth
+  3f8 ballWeight
+  40c ballKind
+  414 ballFlags
+  418 timeSinceBounce
+# An attack whose blows fall one after the other, at the times of a table
+shape AttackOfSeveralBlows BattleAttack 173d80 173e50 173f20 173ff0
+type AttackOfSeveralBlows
+  3d0 blowsDone
+# What an item does to a unit, seen for a while before it is done
+shape ItemEffect BattleAttack 175fe0
+type ItemEffect
+  3d8 itemId
+  3dc timeToEffect
+  3e0 effectDone
+# An attack that hangs what its model moves from a node of its own
+shape AttackWithItsOwnNode BattleAttack 172c80
+type AttackWithItsOwnNode
+  3e0 ownNode *RenderNode
+  3e4 movedNode *RenderNode
+  3e8 movedMesh

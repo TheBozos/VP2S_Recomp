@@ -250,3 +250,6 @@
 
 # What is drawn: its views, its lists and its post effects (the object at 35ddf8)
 153940 view scene
+
+# A motion a field character plays
+160fa0 state playing motion

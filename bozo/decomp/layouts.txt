@@ -161,7 +161,27 @@ method 3f0d50 FieldMusic::setVolume
 # The files a map brought, by a tag of four letters and an id
 type FieldFiles
 method 382ab0 FieldFiles::find
+# A motion a field character plays: how far it is, from where to where (until below 0: to its end), how fast and how many
+# times (below 0: a way to go on instead, -2 stays at the end). A character keeps one of its own as well
+type MotionData
+  64 length
+type PlayingMotion size 70
+  20 moved
+  24 movedY
+  28 movedZ
+  2c movedW
+  34 motion *MotionData
+  4c time
+  50 from
+  54 until
+  58 number
+  5c phase
+  60 repeats
+  64 speed
+  6a motionFlags
+
 type FieldCharacterBase
+  400 ownMotion PlayingMotion
   2bc characterFlags
   571 stateFlags
   a0 x
@@ -187,6 +207,21 @@ type FieldCharacterBase
   3a2 movementFlags
   488 motionPlayer *MotionPlayer
 type MotionPlayer
+  78 model
+  7c playing *PlayingMotion
+  80 motions[] *PlayingMotion
+  8c passage
+  90 repeats
+  98 from
+  9c startAt
+  a0 until
+  a4 passTime
+  a8 requestTime
+  ac speed
+  b0 requestFlags
+  b2 whichMotion
+  b4 phase
+  b8 playerFlags
   94 motion
 method 3d0b90 MotionPlayer::request
 type FieldLeader
@@ -3270,3 +3305,73 @@ type SceneLights
 method 20a680 SceneLights::makeDirections
 method 20a820 SceneLights::lightFrom
 given Scene a0 221780
+given PlayingMotion a1 mod003:3cf0d0
+given PlayingMotion a0 mod003:3cef40 mod003:3cf9d0
+given MotionPlayer a1 mod003:3cfb40
+
+# Enemies with something of their own (each in its overlay, the same enemy in up to four). One keeps an attack in the air and
+# knows by its kind, place and number that it is still the one it let go
+shape EnemyWithAnAttack BattleUnitEnemyBase 186680 187970 189900 189b20 18e990 1938d0
+  1760 attack BattleObjectRef
+shape EnemyWithAnAttack1840 BattleUnitEnemyBase 18a9d0
+  1840 attack BattleObjectRef
+# ... one whose colour passes to another while its attack lasts
+shape EnemyThatGlows BattleUnitEnemyBase 186cf0 18df30 192e70
+  1760 attack BattleObjectRef
+  17a0 tintFrom
+  17b0 tintTo
+  17b4 tintToG
+  17b8 tintToB
+  17bc tintToA
+  17c0 tintTime
+  17c4 tintElapsed
+  17cc attackTime
+# ... those that aim a part of their model at a character, as AimingCharacter does (its aim, copied)
+shape AimingEnemy1770 BattleUnitEnemyBase 187090 18e0b0 192ff0 196080
+  1760 aimedPart *RenderNode
+  1764 drawingPart *RenderNode
+  1768 shotPart *RenderNode
+  1770 aimedAlong
+  1780 aimTime
+  1784 aimShare
+  1788 aimAngle
+  178c aims
+shape AimingEnemy17b0 BattleUnitEnemyBase 189600 18f490 1943d0
+  1760 aimedPart *RenderNode
+  1764 drawingPart *RenderNode
+  1768 shotPart *RenderNode
+  17b0 aimedAlong
+  17c0 aimTime
+  17c4 aimShare
+  17c8 aimAngle
+  17cc aims
+  176c attack BattleObjectRef
+  1780 shotPlace
+  1784 shotPlaceY
+  1788 shotPlaceZ
+  178c shotPlaceW
+  1790 shotAlong
+  17a0 untilNextShot
+shape AimingEnemy17c0 BattleUnitEnemyBase 188c90 18f010 193f50
+  1760 aimedPart *RenderNode
+  1764 drawingPart *RenderNode
+  1768 shotPart *RenderNode
+  17c0 aimedAlong
+  17d0 aimTime
+  17d4 aimShare
+  17d8 aimAngle
+  17dc aims
+  1774 attack BattleObjectRef
+# ... and one that raises something by so much, up to a limit, each time its model has gone round (kept hidden: each with a key)
+shape EnemyThatRaises BattleUnitEnemyBase 1877f0 18e810 193750 196200
+  1774 raisingModel
+  1778 raiseTime
+  177c raises
+  1780 raised
+  1784 raisedBy
+  1788 raisedLimit
+  178c raisedLast
+  1790 raiseStep
+key EnemyThatRaises 1780 30d5b832
+key EnemyThatRaises 1788 15f562e4
+key EnemyThatRaises 178c 0c06e9aa

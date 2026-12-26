@@ -275,7 +275,7 @@
 160e60 state field vibrations
 160e80 state vibration
 1659e0 state field scene skip
-15e520 state field pace
+15e520 state field loading sign
 168130 state field sealstone menu
 15ee40 state map change
 15d940 state curved value

@@ -1985,7 +1985,7 @@ A child is indented under its parent; sizes in hex bytes.
           1654a0 state size 34
           1680e0 state size 40
           168600 state size 38
-      15e520 state field pace size 28
+      15e520 state field loading sign size 28
       15ece0 state size 50
       15ee20 state field deletions size 428
       15ee40 state map change size 30

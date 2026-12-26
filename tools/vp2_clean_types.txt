@@ -606,6 +606,7 @@
 24f320 v0 TrackKey10
 24f330 a0 KeyTrack10
 24f380 a1 KeyTrack20
+24f3d0 a0 ObjectPool
 24f3d0 a1 KeyTrack40
 251d40 v0 TrackKey14
 252200 v0 TrackKey40
@@ -970,6 +971,15 @@
 2b4720 a1 ModelPack itself
 2b4bf0 v0 MotionData
 2b4d20 v0 MotionData
+2b5070 a0 ObjectPool
+2b5180 a0 ObjectPool
+2b52a0 a0 ObjectPool
+2b53b0 a0 ObjectPool
+2b54d0 a0 ObjectPool
+2b55f0 a0 ObjectPool
+2b5700 a0 ObjectPool
+2b5810 a0 ObjectPool
+2b5930 a0 ObjectPool
 2b5a40 a0 KeyTrack10
 2b5a40 v0 KeyTrack10
 2b5ca0 v0 Scissor
@@ -1224,6 +1234,7 @@
 30a6a0 v0 BattleEntryCapture
 30a980 v0 EngineObjectRoot
 30aa60 v0 Element
+30ac10 a0 LoadingSign
 30bbc0 v0 EngineObjectRoot
 30bc50 a0 EngineObjectRoot
 30bc50 v0 EngineObjectRoot
@@ -1292,6 +1303,7 @@
 360920 v0 ParticleRulesRoot
 360980 a1 ParticleEmitter itself
 360a30 v0 EmitterAction
+360f50 a3 LoadingSign
 3614d0 v0 ParticleRulesRoot
 361530 a1 ParticleEmitter itself
 3615a0 v0 EmitterAction
@@ -1333,6 +1345,7 @@
 363cf0 a0 KeyTrack18
 363cf0 v0 KeyTrack18
 363d50 v0 KeyTrack18
+363f50 a0 ObjectPool
 364040 a0 ParticleRulesRoot15c320
 364040 v0 ParticleRulesRoot15c320
 364080 v0 ParticleRulesRoot15c320
@@ -1341,6 +1354,7 @@
 3642a0 a0 KeyTrack40
 3642a0 v0 KeyTrack40
 364300 v0 KeyTrack40
+364360 a0 ObjectPool
 364740 a0 ParticleRulesRoot15c320
 364740 v0 ParticleRulesRoot15c320
 364790 v0 ParticleRulesRoot15c320
@@ -1421,6 +1435,7 @@
 368d70 v0 KeyTrack18
 3690b0 a0 KeyTrack18
 369100 a1 KeyTrack20
+369150 a0 ObjectPool
 369150 a1 KeyTrack40
 369380 a0 KeyTrack18
 369380 v0 KeyTrack18
@@ -1830,7 +1845,7 @@
 38c1a0 v0 BattleSpriteList
 38c1d0 v0 CharacterAction
 38c270 v0 SceneList
-38c2d0 v0 FieldPace
+38c2d0 v0 FieldLoadingSign
 38c8e0 a0 ModelPack
 38c8e0 v0 RenderNode
 38ca10 a0 ModelPack
@@ -1838,8 +1853,8 @@
 38cab0 a0 ModelPack
 38cab0 v0 RenderNode
 38cb70 a0 ModelPack itself
-38ccb0 a0 FieldPace
-38ccb0 v0 FieldPace
+38ccb0 a0 FieldLoadingSign
+38ccb0 v0 FieldLoadingSign
 38cdd0 v0 ParticleRulesRoot
 38d1f0 v0 Model
 38d260 v0 RenderNode
@@ -1989,9 +2004,9 @@
 39d5a0 a1 BattleControl
 39d6c0 a0 FieldFilesKept
 39d700 a0 FieldFilesKept
-39d700 t0 FieldPace
+39d700 t0 FieldLoadingSign
 39d730 a0 FieldFilesKept
-39d730 t0 FieldPace
+39d730 t0 FieldLoadingSign
 39d840 v0 FileGroup
 39d850 a0 BattleManagerAt150
 39d920 v0 FileGroup
@@ -2400,6 +2415,7 @@
 3d0dc0 v0 SceneList
 3d0fe0 a1 MotionData
 3d11e0 a0 KeyTrack30
+3d1230 a0 ObjectPool
 3d21f0 a0 MapScene
 3d23a0 a0 FieldObjectWithABody
 3d23a0 v0 FieldObjectWithABody
@@ -2449,6 +2465,7 @@
 3d60b0 a0 TheBattle
 3d6140 a0 FieldManager
 3d61f0 a0 FieldManager
+3d61f0 a3 LoadingSign
 3d62f0 a0 TheBattle
 3d6310 a0 FieldManager
 3d63c0 a0 TheBattle
@@ -2497,11 +2514,13 @@
 3db5d0 a0 KeyTrack18
 3db5d0 v0 KeyTrack18
 3db650 a0 BattleUnitBase
+3db7d0 a0 ObjectPool
 3dba50 a0 BattleUnitBase
 3dbab0 v0 KeyTrack40
 3dbb20 a0 KeyTrack40
 3dbb20 v0 KeyTrack40
 3dbb80 v0 KeyTrack40
+3dbbe0 a0 ObjectPool
 3dbd20 a0 BattleUnitBase
 3dc040 a0 KeyTrack30 itself
 3dc040 v0 KeyTrack30
@@ -2559,6 +2578,7 @@
 3e11c0 v0 KeyTrack40
 3e1230 a0 KeyTrack40
 3e1280 a1 KeyTrack20
+3e12d0 a0 ObjectPool
 3e12d0 a1 KeyTrack40
 3e1320 a0 KeyTrack40
 3e1320 v0 KeyTrack40
@@ -2643,7 +2663,7 @@
 3eca40 a0 EventInterpreter
 3ecb90 a0 EventInterpreter
 3ece10 a0 EventInterpreter
-3ece10 a1 FieldPace
+3ece10 a1 FieldLoadingSign
 3ecee0 a0 EventInterpreter
 3ed0f0 a0 EventInterpreter
 3ed190 a0 EventInterpreter
@@ -3084,6 +3104,7 @@
 428c50 a0 BattleGroundGrid
 428d50 a0 FileGroup
 4291b0 a0 FileGroup
+4294b0 a0 FileGroup
 42aad0 a0 FieldCharacterBase
 42abb0 a0 FieldCharacterBase
 42abb0 a1 RenderNode
@@ -3100,6 +3121,7 @@
 42bd30 v0 PieceOfTheMap
 42be40 a0 SceneList
 42c040 a1 SceneList
+42c770 a0 ObjectPool
 42c890 a0 WalkAlongAPath
 42ca00 a0 WalkAlongAPath
 42d000 v0 BattleGroundGrid
@@ -3117,6 +3139,7 @@
 42d500 a0 BattleScreenEffect
 42d500 v0 BattleScreenEffect
 42d560 a0 BattlePictureEffect
+42d6d0 a0 ObjectPool
 42d8a0 a0 BattleScreenEffect
 42db50 a0 BattleScreenEffect
 42dba0 a0 WalkAlongAPath
@@ -3344,6 +3367,7 @@
 443990 a0 KeyTrack18
 443990 v0 KeyTrack18
 4439f0 v0 KeyTrack18
+443bf0 a0 ObjectPool
 443ed0 v0 KeyTrack40
 443f40 a0 KeyTrack40
 443f40 v0 KeyTrack40
@@ -3406,6 +3430,7 @@
 448a10 v0 KeyTrack18
 448d50 a0 KeyTrack18
 448da0 a1 KeyTrack20
+448df0 a0 ObjectPool
 448df0 a1 KeyTrack40
 449020 a0 KeyTrack18
 449020 v0 KeyTrack18
@@ -4792,6 +4817,7 @@
 4adbd0 a0 BattleObjectRoot
 4adbd0 v0 BattleObjectRoot
 4adc30 v0 BattleObjectRoot
+4ae310 a0 ObjectPool
 4ae430 v0 BattleObjectRoot
 4ae690 a0 AttackFlight itself
 4ae6c0 v0 RenderNode
@@ -7877,11 +7903,13 @@ FieldSealstoneMenu+530 *ElementPage_165e30
 FieldSealstoneMenu+550 *ElementPage
 FrameObject+324 *GraphicsContext
 GameObject+80 *GameObject
+GeneralEmitter162330+110 *FieldObject
 GlowFilter+94 *GraphicsContext
 GroupedScenery_16fc60+57c *ParticleEmitter16f680
 GroupedScenery_16fc60+580 *ParticleEmitter16f680
 GroupedScenery_16fc60+584 *ParticleEmitter16f680
 GroupedScenery_16fc60+588 *ParticleEmitter16f680
+HairClothChain+5c *FieldObject
 List+94 *FieldObjectLikeAnother
 ListPage+404 *CampMenu
 Model+858 *Model
@@ -7918,6 +7946,7 @@ ShadowComposite+870 *RenderNode
 ShopRow_169f60+dc *ElementPage_169e20
 ShopScreen+167e4 *EventTextureUploader
 ShopScreen+1680c *DialoguePage
+SimpleEmitter162440+100 *FieldObject
 SoundPlayer+c *Scene
 SpellCastAfterimage+128 *GraphicsContext
 Text15a2f0+100 *EngineObjectRoot

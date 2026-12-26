@@ -125,7 +125,7 @@ type FieldManager
   4c vibrations *FieldVibrations
   58 sceneSkip *FieldSceneSkip
   64 mapFiles *FileGroup
-  68 pace *FieldPace
+  68 loadingSign *FieldLoadingSign
   70 sealstoneMenu *FieldSealstoneMenu
   94 frames
   28 interpreter *EventInterpreter
@@ -535,9 +535,9 @@ type FieldSceneSkip
   14 skipTo
   1c page *ElementPage
   20 skipFlags
-# How many frames each step takes
-type FieldPace
-  24 paceFlags
+# When the field shows that it is reading from the disc
+type FieldLoadingSign
+  24 shownFlags
 # The menu for sealstones (its pages are overlay 24's)
 type FieldSealstoneMenu
   534 menuFiles
@@ -4237,3 +4237,35 @@ given PartyRecord a0 mod001:300e90 mod001:300f00
 given EventInterpreter a0 mod003:3b23d8 mod003:3b23f8 mod003:3b2410 mod003:3b2440 mod003:3b2468 mod003:3b2490 mod003:3b24d8 mod003:3b2508
 given EventInterpreter a0 mod003:3b2530 mod003:3b2558 mod003:3b25a0 mod003:3b25d0 mod003:3b25f8 mod003:3b2620 mod003:3b2668 mod003:3b2690
 given FieldMapView a0 mod024:495580 mod024:496090
+given BattleUnitStats a0 mod003:3b9810 mod003:3b9970 mod003:3b9ae0 mod003:3b9cf0 mod003:3b9db0 mod014:496aa0 mod014:496c00 mod014:496d70
+given BattleUnitStats a0 mod014:496f80 mod014:497040 mod014:497100 mod014:497450 mod014:4977a0 mod014:497af0 mod014:497e40 mod014:4981a0
+given BattleUnitStats a0 mod015:498e10 mod015:498f70 mod015:4990e0 mod015:4992f0 mod015:4993b0 mod015:499470 mod015:4997c0 mod015:499b10
+given BattleUnitStats a0 mod015:499e60 mod015:49a1b0 mod015:49a510 mod018:4976b0 mod018:497810 mod018:497980 mod018:497b90 mod018:497c50
+given BattleUnitStats a0 mod018:497d10 mod018:498060 mod018:4983b0 mod018:498700 mod018:498a50 mod018:498db0 mod019:498430 mod019:498590
+given BattleUnitStats a0 mod019:498700 mod019:498910 mod019:4989d0 mod019:498a90 mod019:498de0 mod019:499130 mod019:499480 mod019:4997d0
+given BattleUnitStats a0 mod019:499b30 mod020:49b830 mod020:49b990 mod020:49bb00 mod020:49bd10 mod020:49bdd0 mod020:49be90 mod020:49c1e0
+given BattleUnitStats a0 mod020:49c530 mod020:49c880 mod020:49cbd0 mod020:49cf30 mod022:49b0a0 mod022:49b200 mod022:49b370 mod022:49b580
+given BattleUnitStats a0 mod022:49b640 mod022:49b700 mod022:49ba50 mod022:49bda0 mod022:49c0f0 mod022:49c440 mod022:49c7a0 mod023:49f5f0
+given BattleUnitStats a0 mod023:49f750 mod023:49f8c0 mod023:49fad0 mod023:49fb90 mod023:49fc50 mod023:49ffa0 mod023:4a02f0 mod023:4a0640
+given BattleUnitStats a0 mod023:4a0990 mod023:4a0cf0 mod028:3cb3a0 mod028:3cb500 mod028:3cb670 mod028:3cb880 mod028:3cb940 mod028:3cba00
+given BattleUnitStats a0 mod028:3cbc80 mod028:3cbf00 mod028:3cc180 mod028:3cc400 mod028:3cc680
+given FileGroup a0 mod003:385000 mod003:3861b0 mod003:39b0d0 mod003:39b230 mod003:3d9a00 mod003:3dd1b0 mod003:3dd460 mod003:3dd990
+given FileGroup a0 mod003:428bf0 mod003:429050 mod003:4292a0 mod003:4293e0 mod003:4294b0 mod003:429560 mod003:429810 mod003:429d40
+given FileGroup a0 mod003:429e70 mod003:42a120 mod003:42a650 mod003:43f0e0 mod003:43f240 mod021:49fd70 mod021:49fed0 mod021:4a0640
+given ObjectPool a0 mod001:2b5070 mod001:2b5180 mod001:2b52a0 mod001:2b53b0 mod001:2b54d0 mod001:2b55f0 mod001:2b5700 mod001:2b5810
+given ObjectPool a0 mod001:2b5930 mod003:3d1230 mod003:42c770 mod003:42d6d0 mod028:4ae310
+pointer 35dea8 objectPool ObjectPool
+# The object whose file the field is reading
+pointer 48e058 objectLoading FieldObject
+# Requests of 64 bytes, round and round: the next to fill in, the next to be served, the rows and their lock
+global 1d5a28 requestsNext
+global 1d5a2c requestsDone
+global 1d5cb0 requests
+global 1d5d58 requestsLock
+# The sign that the game is reading from the disc, drawn over everything
+type LoadingSign
+  30 signDepth
+  34 signWait
+  48 framesPerTurn
+  51 signFlags
+pointer 35ec00 loadingSign LoadingSign

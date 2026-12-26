@@ -201,8 +201,14 @@
 100b30 a0 Element_171ab0
 100b30 a0 EmitterAction
 100b30 a0 EmptyLayer
+100b30 a0 EnemyThatAttacksFromAPlace
+100b30 a0 EnemyThatDrains
+100b30 a0 EnemyThatEntersAUnit
 100b30 a0 EnemyThatGlows
+100b30 a0 EnemyThatMends
 100b30 a0 EnemyThatRaises
+100b30 a0 EnemyThatRepeats
+100b30 a0 EnemyThatStrikesOn
 100b30 a0 EnemyWithAnAttack
 100b30 a0 EnemyWithAnAttack1840
 100b30 a0 EngineObjectRoot
@@ -2614,7 +2620,8 @@
 3dfa60 a0 KeyTrack40
 3dfad0 a0 KeyTrack40
 3dff30 a0 KeyTrack40
-3e00c0 a0 BattleUnitEnemyBase
+3e00c0 a0 EnemyThatEntersAUnit
+3e00c0 a0 EnemyThatMends
 3e0310 a0 KeyTrack14
 3e0380 a0 KeyTrack14
 3e03d0 a0 KeyTrack30
@@ -2652,9 +2659,9 @@
 3e2a60 a0 BattleUnitBase
 3e2f60 a0 BattleUnitBase
 3e3550 a0 BattleUnitBase
-3e3550 a0 BattleUnitEnemyBase
+3e3550 a0 EnemyThatEntersAUnit
 3e3750 a0 BattleUnitBase
-3e3e00 a0 BattleUnitEnemyBase
+3e3e00 a0 EnemyThatDrains
 3e3e00 a0 EnemyWithAnAttack1840
 3e48e0 a0 KeyTrack10
 3e49c0 a0 KeyTrack10
@@ -2681,10 +2688,12 @@
 3e8fb0 a0 EventInterpreter
 3e90b0 a0 BattleUnit
 3e90b0 a0 BattleUnitEnemyBase
+3e90b0 a0 EnemyThatEntersAUnit
 3e90b0 a0 EnemyThatRaises
 3e90e0 a0 BattleUnit
 3e90e0 a0 BattleUnitBase
 3e90e0 a0 BattleUnitEnemyBase
+3e90e0 a0 EnemyThatEntersAUnit
 3e90e0 a0 EnemyThatRaises
 3e9200 a0 AimingCharacter
 3e9200 a0 BattleUnitBase
@@ -2698,6 +2707,7 @@
 3e9470 a1 BattleUnitBase
 3ea5b0 a0 BattleUnitBase
 3ea5b0 a0 BattleUnitEnemyBase
+3ea5b0 a0 EnemyThatStrikesOn
 3eacc0 a0 BattleUnitBase
 3eb5f0 a0 BattleUnitBase
 3ebed0 a0 BattleUnitBase
@@ -2799,7 +2809,9 @@
 3f4f40 a0 BattleUnitBase
 3f4f40 a0 BattleUnitCharacterBase
 3f4f40 a0 BattleUnitEnemyBase
+3f4f40 a0 EnemyThatEntersAUnit
 3f4f40 a0 EnemyThatGlows
+3f4f40 a0 EnemyThatMends
 3f4f40 a0 EnemyThatRaises
 3f4f40 a0 EnemyWithAnAttack
 3f4f40 a0 EnemyWithAnAttack1840
@@ -2812,6 +2824,7 @@
 3f4f60 a0 BattleUnitCharacterBase
 3f4f60 a0 BattleUnitEnemyBase
 3f4f60 a0 EnemyThatGlows
+3f4f60 a0 EnemyThatMends
 3f4f60 a0 EnemyThatRaises
 3f4f60 a0 EnemyWithAnAttack
 3f4f60 a0 EnemyWithAnAttack1840
@@ -2834,8 +2847,14 @@
 3f6690 a0 BattleUnitBase
 3f6690 a0 BattleUnitCharacterBase
 3f6690 a0 BattleUnitEnemyBase
+3f6690 a0 EnemyThatAttacksFromAPlace
+3f6690 a0 EnemyThatDrains
+3f6690 a0 EnemyThatEntersAUnit
 3f6690 a0 EnemyThatGlows
+3f6690 a0 EnemyThatMends
 3f6690 a0 EnemyThatRaises
+3f6690 a0 EnemyThatRepeats
+3f6690 a0 EnemyThatStrikesOn
 3f6690 a0 EnemyWithAnAttack
 3f6690 a0 EnemyWithAnAttack1840
 3f66b0 a0 BattleUnitBase
@@ -2875,16 +2894,26 @@
 3fe450 a0 BattleUnit
 3fe450 a0 BattleUnitBase
 3fe450 a0 BattleUnitEnemyBase
+3fe450 a0 EnemyThatAttacksFromAPlace
+3fe450 a0 EnemyThatDrains
+3fe450 a0 EnemyThatEntersAUnit
 3fe450 a0 EnemyThatGlows
+3fe450 a0 EnemyThatMends
 3fe450 a0 EnemyThatRaises
+3fe450 a0 EnemyThatRepeats
 3fe450 a0 EnemyWithAnAttack
 3fe450 a0 EnemyWithAnAttack1840
 3fe450 a1 BattleControl
 3fe460 a0 BattleUnit
 3fe460 a0 BattleUnitBase
 3fe460 a0 BattleUnitEnemyBase
+3fe460 a0 EnemyThatAttacksFromAPlace
+3fe460 a0 EnemyThatDrains
+3fe460 a0 EnemyThatEntersAUnit
 3fe460 a0 EnemyThatGlows
+3fe460 a0 EnemyThatMends
 3fe460 a0 EnemyThatRaises
+3fe460 a0 EnemyThatRepeats
 3fe460 a0 EnemyWithAnAttack
 3fe460 a0 EnemyWithAnAttack1840
 3fe460 a1 BattleUnitBase
@@ -2921,8 +2950,14 @@
 401950 a0 BattleUnitAnEnemy
 401950 a0 BattleUnitCharacterBase
 401950 a0 BattleUnitEnemyBase
+401950 a0 EnemyThatAttacksFromAPlace
+401950 a0 EnemyThatDrains
+401950 a0 EnemyThatEntersAUnit
 401950 a0 EnemyThatGlows
+401950 a0 EnemyThatMends
 401950 a0 EnemyThatRaises
+401950 a0 EnemyThatRepeats
+401950 a0 EnemyThatStrikesOn
 401950 a0 EnemyWithAnAttack
 401950 a0 EnemyWithAnAttack1840
 401950 a2 BattleManager
@@ -2961,6 +2996,8 @@
 408f70 a0 BattleUnitBase
 408f70 a0 BattleUnitCharacterBase
 408f70 a0 BattleUnitEnemyBase
+408f70 a0 EnemyThatDrains
+408f70 a0 EnemyThatMends
 409700 a0 ParticleRulesRoot
 409700 a0 SimpleEmitter162440
 409fb0 a0 ParticleRulesRoot
@@ -3027,7 +3064,9 @@
 418a90 a0 BattleUnit
 419920 a0 BattleUnitCharacterBase
 419920 a0 BattleUnitEnemyBase
+419920 a0 EnemyThatEntersAUnit
 419920 a0 EnemyThatGlows
+419920 a0 EnemyThatMends
 419920 a0 EnemyWithAnAttack
 4199c0 a0 BattleUnitBase
 4199c0 a0 BattleUnitCharacterBase
@@ -3053,7 +3092,9 @@
 41e330 a0 BattleUnitBase
 41e330 a0 BattleUnitCharacterBase
 41e330 a0 BattleUnitEnemyBase
+41e330 a0 EnemyThatEntersAUnit
 41e330 a0 EnemyThatGlows
+41e330 a0 EnemyThatMends
 41e330 a0 EnemyWithAnAttack
 41e330 a0 EnemyWithAnAttack1840
 41e6d0 a0 BattleUnitBase
@@ -3077,8 +3118,10 @@
 423ad0 a0 BattleUnitBase
 423ad0 a0 BattleUnitCharacterBase
 423ad0 a0 BattleUnitEnemyBase
+423ad0 a0 EnemyThatEntersAUnit
 423ad0 a0 EnemyThatGlows
 423ad0 a0 EnemyThatRaises
+423ad0 a0 EnemyThatRepeats
 423ad0 a0 EnemyWithAnAttack
 423ca0 a0 AimingCharacter
 423ca0 a0 BattleAttack
@@ -3086,6 +3129,7 @@
 423ca0 a0 BattleUnitBase
 423ca0 a0 BattleUnitCharacterBase
 423ca0 a0 BattleUnitEnemyBase
+423ca0 a0 EnemyThatMends
 423ca0 a0 EnemyWithAnAttack1840
 423ce0 a0 AimingCharacter
 423ce0 a0 BattleAttack
@@ -3096,6 +3140,7 @@
 423d20 a0 BattleUnit
 423d20 a0 BattleUnitCharacterBase
 423d20 a0 BattleUnitEnemyBase
+423d20 a0 EnemyThatMends
 423d20 a0 EnemyWithAnAttack1840
 423d60 a0 BattleUnit
 423e10 a0 BattleModelObject
@@ -3109,11 +3154,12 @@
 423e50 a0 BattleUnitACharacter2
 423e50 a0 BattleUnitCharacterBase
 423e50 a0 BattleUnitEnemyBase
+423e50 a0 EnemyThatAttacksFromAPlace
 423e50 a0 EnemyThatGlows
 423e50 a0 EnemyThatRaises
 423e50 a0 EnemyWithAnAttack
-423e90 a0 BattleUnitEnemyBase
 423e90 a0 EnemyThatGlows
+423e90 a0 EnemyThatMends
 423e90 a0 EnemyWithAnAttack
 423e90 a0 EnemyWithAnAttack1840
 423fd0 a0 AimingCharacter
@@ -3126,8 +3172,13 @@
 423fd0 a0 BattleUnitAnEnemy
 423fd0 a0 BattleUnitCharacterBase
 423fd0 a0 BattleUnitEnemyBase
+423fd0 a0 EnemyThatAttacksFromAPlace
+423fd0 a0 EnemyThatDrains
+423fd0 a0 EnemyThatEntersAUnit
 423fd0 a0 EnemyThatGlows
+423fd0 a0 EnemyThatMends
 423fd0 a0 EnemyThatRaises
+423fd0 a0 EnemyThatStrikesOn
 423fd0 a0 EnemyWithAnAttack
 423fd0 a0 EnemyWithAnAttack1840
 423ff0 a0 FieldMap
@@ -3137,6 +3188,7 @@
 424000 a0 BattleUnitBase
 424000 a0 BattleUnitCharacterBase
 424000 a0 BattleUnitEnemyBase
+424000 a0 EnemyThatMends
 424000 a0 EnemyWithAnAttack
 424030 a0 BattleUnitBase
 424070 a0 AimingCharacter
@@ -3155,8 +3207,10 @@
 424540 a0 BattleUnitBase
 424540 a0 BattleUnitCharacterBase
 424540 a0 BattleUnitEnemyBase
+424540 a0 EnemyThatEntersAUnit
 424540 a0 EnemyThatGlows
 424540 a0 EnemyThatRaises
+424540 a0 EnemyThatRepeats
 424540 a0 EnemyWithAnAttack
 424540 a3 BattleUnitBase
 4245c0 a0 BattleAnimatedObject
@@ -3893,6 +3947,7 @@
 488620 a0 BattleUnitCharacterBase
 488620 a0 BattleUnitEnemyBase
 488670 a0 BattleUnitEnemyBase
+488670 a0 EnemyThatAttacksFromAPlace
 488670 a1 BattleUnitBase
 488670 a1 BattleUnitEnemyBase
 488750 a0 AimingEnemy1770
@@ -3900,22 +3955,33 @@
 488750 a0 AimingEnemy17c0
 488750 a0 BattleUnitAnEnemy
 488750 a0 BattleUnitEnemyBase
+488750 a0 EnemyThatAttacksFromAPlace
+488750 a0 EnemyThatDrains
+488750 a0 EnemyThatEntersAUnit
 488750 a0 EnemyThatGlows
+488750 a0 EnemyThatMends
 488750 a0 EnemyThatRaises
+488750 a0 EnemyThatRepeats
+488750 a0 EnemyThatStrikesOn
 488750 a0 EnemyWithAnAttack
 488750 a0 EnemyWithAnAttack1840
 4888c0 a0 BattleUnitEnemyBase
 4888c0 a0 EnemyThatGlows
 4888c0 a0 EnemyWithAnAttack1840
 488900 a0 BattleUnitEnemyBase
+488900 a0 EnemyThatStrikesOn
 488940 a0 AimingCharacter
 488940 a0 BattleUnitCharacterBase
 488940 a0 BattleUnitEnemyBase
+488940 a0 EnemyThatDrains
 488940 a0 EnemyThatGlows
+488940 a0 EnemyThatMends
+488940 a0 EnemyThatStrikesOn
 488940 a0 EnemyWithAnAttack
 488940 a0 EnemyWithAnAttack1840
 488a40 a0 BattleUnit
 488a40 a0 BattleUnitEnemyBase
+488a40 a0 EnemyThatEntersAUnit
 488a40 a0 EnemyWithAnAttack
 488a60 a0 BattleUnit
 488a60 a0 BattleUnitBase
@@ -3924,14 +3990,19 @@
 488c50 a0 BattleUnitAnEnemy
 488c50 a0 BattleUnitCharacterBase
 488c50 a0 BattleUnitEnemyBase
+488c50 a0 EnemyThatAttacksFromAPlace
+488c50 a0 EnemyThatDrains
 488c50 a0 EnemyThatGlows
+488c50 a0 EnemyThatMends
 488c50 a0 EnemyThatRaises
 488c50 a0 EnemyWithAnAttack
 488c50 a0 EnemyWithAnAttack1840
 488d60 a0 BattleUnitEnemyBase
+488d60 a0 EnemyThatAttacksFromAPlace
 488d60 a0 EnemyThatGlows
+488d60 a0 EnemyThatRepeats
 488d60 a0 EnemyWithAnAttack
-488e70 a0 BattleUnitEnemyBase
+488e70 a0 EnemyThatStrikesOn
 488f20 a0 AimingCharacter
 488f20 a0 AimingEnemy1770
 488f20 a0 AimingEnemy17b0
@@ -3942,8 +4013,14 @@
 488f20 a0 BattleUnitBase
 488f20 a0 BattleUnitCharacterBase
 488f20 a0 BattleUnitEnemyBase
+488f20 a0 EnemyThatAttacksFromAPlace
+488f20 a0 EnemyThatDrains
+488f20 a0 EnemyThatEntersAUnit
 488f20 a0 EnemyThatGlows
+488f20 a0 EnemyThatMends
 488f20 a0 EnemyThatRaises
+488f20 a0 EnemyThatRepeats
+488f20 a0 EnemyThatStrikesOn
 488f20 a0 EnemyWithAnAttack
 488f20 a0 EnemyWithAnAttack1840
 4891f0 a0 BattleUnitCharacterBase
@@ -3968,8 +4045,12 @@
 4893c0 a0 BattleUnitAnEnemy
 4893c0 a0 BattleUnitCharacterBase
 4893c0 a0 BattleUnitEnemyBase
+4893c0 a0 EnemyThatAttacksFromAPlace
+4893c0 a0 EnemyThatEntersAUnit
 4893c0 a0 EnemyThatGlows
+4893c0 a0 EnemyThatMends
 4893c0 a0 EnemyThatRaises
+4893c0 a0 EnemyThatStrikesOn
 4893c0 a0 EnemyWithAnAttack
 4893c0 a0 EnemyWithAnAttack1840
 489530 a0 AimingCharacter
@@ -3981,8 +4062,14 @@
 489530 a0 BattleUnitAnEnemy
 489530 a0 BattleUnitCharacterBase
 489530 a0 BattleUnitEnemyBase
+489530 a0 EnemyThatAttacksFromAPlace
+489530 a0 EnemyThatDrains
+489530 a0 EnemyThatEntersAUnit
 489530 a0 EnemyThatGlows
+489530 a0 EnemyThatMends
 489530 a0 EnemyThatRaises
+489530 a0 EnemyThatRepeats
+489530 a0 EnemyThatStrikesOn
 489530 a0 EnemyWithAnAttack
 489530 a0 EnemyWithAnAttack1840
 489640 a0 BattleUnit
@@ -3992,6 +4079,8 @@
 489bc0 a0 AimingEnemy17c0
 489bc0 a0 BattleUnitCharacterBase
 489bc0 a0 BattleUnitEnemyBase
+489bc0 a0 EnemyThatEntersAUnit
+489bc0 a0 EnemyThatMends
 489bc0 a0 EnemyThatRaises
 489bc0 a0 EnemyWithAnAttack
 489bc0 a0 EnemyWithAnAttack1840
@@ -4528,26 +4617,38 @@
 50a860 a0 AimingEnemy17b0
 50a860 a0 AimingEnemy17c0
 50a860 a0 BattleUnitEnemyBase
+50a860 a0 EnemyThatEntersAUnit
+50a860 a0 EnemyThatMends
 50a860 a0 EnemyThatRaises
+50a860 a0 EnemyThatRepeats
 50a860 a0 EnemyWithAnAttack
 50a860 a0 EnemyWithAnAttack1840
 50a8b0 a0 AimingEnemy1770
 50a8b0 a0 AimingEnemy17b0
 50a8b0 a0 AimingEnemy17c0
 50a8b0 a0 BattleUnitEnemyBase
+50a8b0 a0 EnemyThatEntersAUnit
 50a8b0 a0 EnemyThatGlows
+50a8b0 a0 EnemyThatMends
 50a8b0 a0 EnemyThatRaises
 50a8b0 a0 EnemyWithAnAttack
 50a8b0 a0 EnemyWithAnAttack1840
 50aee0 a0 BattleUnitEnemyBase
+50aee0 a0 EnemyThatDrains
 50aee0 a0 EnemyThatRaises
 50b1a0 a0 AimingEnemy1770
 50b1a0 a0 AimingEnemy17b0
 50b1a0 a0 AimingEnemy17c0
 50b1a0 a0 BattleUnitAnEnemy
 50b1a0 a0 BattleUnitEnemyBase
+50b1a0 a0 EnemyThatAttacksFromAPlace
+50b1a0 a0 EnemyThatDrains
+50b1a0 a0 EnemyThatEntersAUnit
 50b1a0 a0 EnemyThatGlows
+50b1a0 a0 EnemyThatMends
 50b1a0 a0 EnemyThatRaises
+50b1a0 a0 EnemyThatRepeats
+50b1a0 a0 EnemyThatStrikesOn
 50b1a0 a0 EnemyWithAnAttack
 50b1a0 a0 EnemyWithAnAttack1840
 50b210 a0 AimingEnemy1770
@@ -4555,8 +4656,14 @@
 50b210 a0 AimingEnemy17c0
 50b210 a0 BattleUnitAnEnemy
 50b210 a0 BattleUnitEnemyBase
+50b210 a0 EnemyThatAttacksFromAPlace
+50b210 a0 EnemyThatDrains
+50b210 a0 EnemyThatEntersAUnit
 50b210 a0 EnemyThatGlows
+50b210 a0 EnemyThatMends
 50b210 a0 EnemyThatRaises
+50b210 a0 EnemyThatRepeats
+50b210 a0 EnemyThatStrikesOn
 50b210 a0 EnemyWithAnAttack
 50b210 a0 EnemyWithAnAttack1840
 50b400 a0 BattleUnitCharacterBase
@@ -4881,9 +4988,9 @@ mod096 530170 a0 BattleUnitCharacterBase
 mod097 52f970 a0 BattleUnitCharacterBase
 mod098 530550 a0 BattleUnitCharacterBase
 mod109 52f970 a0 BattleUnitCharacterBase
-mod111 532440 a0 BattleUnitEnemyBase
-mod111 5326b0 a0 BattleUnitEnemyBase
-mod111 5327c0 a0 BattleUnitEnemyBase
+mod111 532440 a0 EnemyThatMends
+mod111 5326b0 a0 EnemyThatMends
+mod111 5327c0 a0 EnemyThatMends
 mod113 532520 a0 BattleUnitEnemyBase
 mod115 532480 a0 BattleUnitEnemyBase
 mod120 532470 a0 BattleUnitEnemyBase
@@ -4933,9 +5040,9 @@ mod160 5323e0 a0 EnemyWithAnAttack
 mod160 532600 a0 EnemyWithAnAttack
 mod160 5337a0 a0 EnemyWithAnAttack
 mod160 533aa0 a0 EnemyWithAnAttack
-mod168 53a5c0 a0 BattleUnitEnemyBase
-mod168 53a830 a0 BattleUnitEnemyBase
-mod168 53a940 a0 BattleUnitEnemyBase
+mod168 53a5c0 a0 EnemyThatMends
+mod168 53a830 a0 EnemyThatMends
+mod168 53a940 a0 EnemyThatMends
 mod170 53a6a0 a0 BattleUnitEnemyBase
 mod172 53a600 a0 BattleUnitEnemyBase
 mod177 53a5f0 a0 BattleUnitEnemyBase
@@ -4960,9 +5067,9 @@ mod205 53b050 a0 AimingEnemy17b0
 mod205 53bab0 a0 AimingEnemy17b0
 mod206 53a5e0 a0 BattleUnitEnemyBase
 mod206 53a740 a0 BattleUnitEnemyBase
-mod213 53da40 a0 BattleUnitEnemyBase
-mod213 53dcb0 a0 BattleUnitEnemyBase
-mod213 53ddc0 a0 BattleUnitEnemyBase
+mod213 53da40 a0 EnemyThatMends
+mod213 53dcb0 a0 EnemyThatMends
+mod213 53ddc0 a0 EnemyThatMends
 mod215 53db20 a0 BattleUnitEnemyBase
 mod217 53da80 a0 BattleUnitEnemyBase
 mod222 53da70 a0 BattleUnitEnemyBase

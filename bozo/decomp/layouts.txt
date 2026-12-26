@@ -2648,6 +2648,13 @@ pointer 35de68 secondCamera RenderCamera
 # itself, 1 a throw of the dice for each part, 2 one throw for all of them
 type EffectRecord
   8 startEffect *Effect
+  1d particleKind
+  1e motionKind
+  6c driftTime
+  78 limitKind
+  87 hasDrift
+  ac limit
+  26c driftTableAt
   8c hasOrbit
   8d orbitAngleKind
   8e hasStartEffect
@@ -3107,6 +3114,22 @@ type WallCollider
 # setters of the scene mark it changed when a number is another.
 type DepthOfField
   94 graphics *GraphicsContext
+  98 drawX
+  9c drawY
+  a4 drawEndY
+  dfb6 lensChanged
+  eef0 patternReady
+  eef8 patternTexture
+  ef00 patternTarget
+  ef08 patternAlpha
+  ef09 patternDrawn
+  f310 focusDepth
+  f49c focalLength
+  f4a0 fNumber
+  f4a4 magnification
+  f4a8 blurScale
+  f4b8 depthOffset
+  f4bc depthFactor
   a8 width
   ac height
   dfb5 changed
@@ -3137,6 +3160,7 @@ method 2cba70 DepthOfField::setGlareKind
 method 2cbad0 DepthOfField::setGlare
 method 2cbc10 DepthOfField::setGlow
 method 2ccec0 DepthOfField::setPattern
+method 2cb990 DepthOfField::setLens
 given DepthOfField a0 2cbb70 2cc570 2d5e80 2d6ea0
 
 # What is drawn: its graphics, its views and its post effects
@@ -3410,6 +3434,34 @@ shape AimingEnemy17c0 BattleUnitEnemyBase 188c90 18f010 193f50
   17d8 aimAngle
   17dc aims
   1774 attack BattleObjectRef
+# ... one that goes into another unit and stays there unseen, for half a minute at most
+shape EnemyThatEntersAUnit BattleUnitEnemyBase 185f60 18d510 192450
+  1764 hostId
+  1768 entered
+  1770 timeInside
+# ... one whose parts grow back a while after they are off, and that mends itself as often
+shape EnemyThatMends BattleUnitEnemyBase 183b70 190060 18b120
+  1760 mendsNext
+  1764 part1OffTime
+  1768 part2OffTime
+  176c part3OffTime
+  1770 mendTime
+  1774 mendAmount
+# ... one that shoots at intervals, one that takes what its attack took, one that strikes at intervals with a part shown for it,
+# and one that lets an attack go from a place it has kept, on from the place behind it
+shape EnemyThatRepeats BattleUnitEnemyBase 185ae0 18d090 191fd0 195ce0
+  1760 repeatTime
+shape EnemyThatDrains BattleUnitEnemyBase 184450 18ba00 190940
+  1760 drained
+  1764 linkedUnitId
+  1768 linkEnded
+shape EnemyThatStrikesOn BattleUnitEnemyBase 185de0 18d390 1922d0
+  1760 untilNextStrike
+  1764 strikingPartShown
+shape EnemyThatAttacksFromAPlace BattleUnitEnemyBase 18bc30 190b70 184680 195280
+  1760 attackFrom
+  1770 attackFromBehind
+  1780 otherUnitId
 # ... and one that raises something by so much, up to a limit, each time its model has gone round (kept hidden: each with a key)
 shape EnemyThatRaises BattleUnitEnemyBase 1877f0 18e810 193750 196200
   1774 raisingModel

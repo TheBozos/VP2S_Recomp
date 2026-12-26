@@ -93,6 +93,7 @@ class Names:
                     t.fields[at] = name, of and of.name
         self.made = self.makes(classes)
         self.tables(classes, image, makers)
+        self.around(root / 'tools/vp2_clean_parts.txt', classes, makers)
         for key in [k for k in self.methods if (k[1] if isinstance(k, tuple) else k) in self.into]:
             self.itself[key, 'a1'] = self.methods.pop(key)
         self.types_path, self.held_types = root / 'tools/vp2_clean_types.txt', {}
@@ -419,7 +420,8 @@ class Names:
                     break
                 table[at][4 * k] = to
         self.adopt(classes, table)
-        last = {at: max(slots, default=0) for at, slots in table.items()}
+        self.slots = table
+        last = self.last = {at: max(slots, default=0) for at, slots in table.items()}
         for at, t in classes.items():
             for slot, to in table[at].items():
                 there = self.at.get(to, ())
@@ -460,6 +462,32 @@ class Names:
                 if key not in self.functions:       # (the tables of one type can lie at several places: a slot of each)
                     self.functions[key] = name if name not in taken else f'{name}_{key if isinstance(key, int) else key[1]:x}'
                     taken.add(name)
+
+    def around(self, path, classes, makers):
+        """The methods that only objects inside others are given: routine -> (the type around it, where in that the object is).
+        A class with several bases has a table for each, and the methods of a later one are given that base."""
+        self.within, hosts = {}, collections.defaultdict(set)
+        lines = path.read_text(encoding='utf-8').splitlines() if path.exists() else []
+        for line in lines:
+            whole = [(int(at, 16), classes.get(int(c, 16))) for at, c in re.findall(r'([0-9a-f]+)=([0-9a-f]{6})', line)] if line[0] not in '#r' else []
+            first = next((t for at, t in whole if t and self.lies(t) == at), None)
+            while first and not first.name:
+                first = first.parent
+            for at, t in whole:
+                for slot, to in self.slots.get(t.at, {}).items() if t else ():
+                    far = at - self.lies(self.adds(t, slot, self.last))
+                    there = self.at.get(to, ())
+                    for key in [to] if len(there) < 2 else [(m, to) for m in there if m in makers.get(t.at, ())]:
+                        hosts[key].add((first.name, far) if first and far > 0 else None)
+        for key, of in hosts.items():
+            if None in of or key not in self.methods or len({far for _, far in of}) != 1:
+                continue
+            far = next(iter(of))[1]
+            ways = [self.above(t) for t, _ in of]
+            host = next((t for t in ways[0] if all(t in w for w in ways)), None)
+            held = host and self.types[host].held(far)
+            if held and held[3] == far and held[2].name and self.lowest({held[2].name, self.methods[key]}):
+                self.within[key] = held[0].name, held[1], host, far
 
     def returned(self, module, target, second):
         """The type of what a routine returns; `second`: its second argument, which can decide it."""

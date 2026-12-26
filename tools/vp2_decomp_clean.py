@@ -2268,7 +2268,8 @@ class Writer:
             return None
         if x[0] == 'add':
             if x[2][0] == 'k':
-                at = self.object_at(x[1], deep + 1)
+                out = self.outside(x[1], x[2][1])
+                at = out[2:] if out else self.object_at(x[1], deep + 1)
                 if at:
                     held = self.known.types[at[0]].held(at[1] + x[2][1])
                     if held and held[2].name:
@@ -2288,6 +2289,23 @@ class Writer:
                         return at
             return self.row_of(x, deep)
         return None
+
+    def outside(self, x, offset):
+        """names.within of the routine's own object, where the offset leaves it for the one around it."""
+        out = self.known and self.at and self.known.within.get(self.known.key(*self.at))
+        if not out or self.root(x) != ('v', 'a0') or 'a0' in self.v.defs or 'a0' in self.v.joins:
+            return None
+        size = self.known.types[out[0]].held(out[3])[2].size
+        return out if offset < 0 or size and offset >= size else None
+
+    def outside_text(self, x, offset):
+        """The offset by the names of the object around: back to its beginning, then the field."""
+        out = self.outside(x, offset)
+        if not out:
+            return None
+        far = out[3] + offset
+        name = far and self.name_in(out[2], far)
+        return f'- {out[0]}::{out[1]}' + (f' + {name}' if name else '') if name or not far else None
 
     def row_of(self, x, deep=0):
         """object_at of a table of objects with an offset added that steps by whole ones (a loop's, mostly)."""
@@ -2548,17 +2566,22 @@ class Writer:
         if at and at[1]:
             return None
         t, step = (at[0], 0) if at else self.stepped(base)
-        held = t and self.known.types[t].held(offset, step)
+        if at:
+            return self.name_in(t, offset)
+        if name := t and self.name_in(t, offset, step, False):
+            return name
+        f = self.row(base, offset) or step == 4 and self.known.types[t].field(offset)
+        return f'{f[0].name}::{f[1]}' if f and offset in f[0].rows else None
+
+    def name_in(self, t, offset, step=0, fields=True):
+        """What a type has at an offset: a record inside and its field, or a field of its own."""
+        held = self.known.types[t].held(offset, step)
         if held and (not step or offset - held[3] < step):
             n, k = divmod(offset - held[3], held[2].size or 1 << 30)
             f = held[2].field(k)
             return (f'{held[0].name}::{held[1]}' + (f' + {n * held[2].size}' if n else '')
                     + (f' + {f[0].name}::{f[1]}' if f else f' + {k if k < 10 else hex(k)}' if k else ''))
-        if at:
-            f = self.known.types[t].field(offset)
-        else:
-            f = self.row(base, offset) or step == 4 and self.known.types[t].field(offset)
-            f = f if f and offset in f[0].rows else None
+        f = fields and self.known.types[t].field(offset)
         return f'{f[0].name}::{f[1]}' if f else None
 
     def place_text(self, x):
@@ -2566,6 +2589,8 @@ class Writer:
         y = x
         if x[0] == 'v' and x[1] in self.inline and self.v.defs[x[1]][0] == 'add':
             y = self.v.defs[x[1]]
+        if y[0] == 'add' and y[2][0] == 'k' and self.known and (name := self.outside_text(y[1], y[2][1])):
+            return f'{self.wrap(self.as_type(y[1], "i32"), 12)} {name}'
         if y[0] == 'add' and y[2][0] == 'k' and y[2][1] < 0 and self.known and (at := self.row_of(y[1])):
             size = self.known.types[at[0]].size     # (a row before the one that the pointer is at)
             f = self.known.types[at[0]].field(y[2][1] % size)
@@ -2648,6 +2673,8 @@ class Writer:
         if t in ('add', 'sub', 'mul'):
             op, p = {'add': ('+', 12), 'sub': ('-', 12), 'mul': ('*', 13)}[t]
             b = x[2]
+            if t == 'add' and b[0] == 'k' and self.known and (name := self.outside_text(x[1], b[1])):
+                return f'{self.wrap(self.as_type(x[1], "i32"), 12)} {name}', 12, 'i32'
             if t == 'add' and b[0] == 'k' and b[1] < 0:
                 op, b = '-', ('k', -b[1])
                 if b[1] == 1 << 31:

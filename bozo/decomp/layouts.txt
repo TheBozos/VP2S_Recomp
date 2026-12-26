@@ -2319,6 +2319,83 @@ table 1545c8 10 BitSet
 # An effect in the scene: it holds an emitter (which counts those that use it), ages, and may keep the place it was at last,
 # to give its particles the way it has moved since
 type Effect on RenderNode
+  290 colourSpeed
+  294 colourSpeedG
+  298 colourSpeedB
+  29c colourSpeedA
+  2a0 colourSpeedSpread
+  2a4 colourSpeedSpreadG
+  2a8 colourSpeedSpreadB
+  2ac colourSpeedSpreadA
+  2b0 colourChange
+  2b4 colourChangeG
+  2b8 colourChangeB
+  2bc colourChangeA
+  2c0 orbitAngle
+  2c4 orbitSecondAngle
+  2d0 orbitAngleSpread
+  2d4 orbitSecondAngleSpread
+  2e0 orbitSizeX
+  2e4 orbitSizeY
+  2e8 orbitSizeZ
+  2f0 orbitSizeSpreadX
+  2f4 orbitSizeSpreadY
+  2f8 orbitSizeSpreadZ
+  300 orbitAngleSpeed
+  304 orbitSecondAngleSpeed
+  310 orbitAngleSpeedSpread
+  314 orbitSecondAngleSpeedSpread
+  320 orbitSizeSpeedX
+  324 orbitSizeSpeedY
+  328 orbitSizeSpeedZ
+  330 orbitSizeSpeedSpreadX
+  334 orbitSizeSpeedSpreadY
+  338 orbitSizeSpeedSpreadZ
+  340 orbitAngleChange
+  344 orbitSecondAngleChange
+  350 orbitAngleChangeSpread
+  354 orbitSecondAngleChangeSpread
+  360 orbitSizeChangeX
+  364 orbitSizeChangeY
+  368 orbitSizeChangeZ
+  370 orbitSizeChangeSpreadX
+  374 orbitSizeChangeSpreadY
+  378 orbitSizeChangeSpreadZ
+  380 pointSize
+  384 pointHeight
+  390 pointSizeSpread
+  394 pointHeightSpread
+  3a0 growth
+  3a4 growthHeight
+  3b0 growthSpread
+  3b4 growthHeightSpread
+  3c0 turn
+  3c4 turnSpread
+  3c8 turnSpeed
+  3cc turnSpeedSpread
+  3d0 secondTurn
+  3d4 secondTurnSpread
+  3d8 secondTurnSpeed
+  3dc secondTurnSpeedSpread
+  3fc speedFromVelocity
+  428 startEffect *Effect
+  438 placeFromVelocity
+  494 colourSpeedKind
+  495 colourChangeKind
+  496 orbitAngleKind
+  497 orbitSizeKind
+  498 orbitAngleSpeedKind
+  499 orbitSizeSpeedKind
+  49a orbitAngleChangeKind
+  49b orbitSizeChangeKind
+  49c turnKind
+  49d turnSpeedKind
+  49e pointSizeKind
+  49f growthKind
+  4a2 startEffectCount
+  4a3 startEffectHands
+  4a7 secondTurnKind
+  4a8 secondTurnSpeedKind
   3e4 emitter *ParticleEmitter
   220 shape
   224 shapeY
@@ -2384,7 +2461,7 @@ as Effect 153fc0
 method 225be0 Effect::copyFrom
 method 22c910 Effect::setEmitter
 method 22cab0 Effect::reset
-given Effect a0 22bdc0 22bd90 225bb0 225b70 225ad0 225a60 225aa0
+given Effect a0 22bdc0 22bd90 225bb0 225b70 225ad0 225a60
 given Effect a1 225be0
 # A character whose shots leave from a part of the model: a second or so before one the model is turned to the target,
 # and after it back again
@@ -2489,6 +2566,93 @@ pointer 35de68 secondCamera RenderCamera
 # An effect as its file describes it. What a particle starts with is a value and a spread round it, by a kind: 0 the value
 # itself, 1 a throw of the dice for each part, 2 one throw for all of them
 type EffectRecord
+  8 startEffect *Effect
+  8c hasOrbit
+  8d orbitAngleKind
+  8e hasStartEffect
+  8f startEffectCount
+  90 startHandsPlace
+  91 startHandsSpeed
+  92 startHandsChange
+  93 startHandsColour
+  94 startHandsOrbit
+  95 startHandsOrbitSpeed
+  96 startHandsOrbitChange
+  9d usesPlaceFromVelocity
+  a0 placeFromVelocity
+  d0 orbitAngle
+  d4 orbitSecondAngle
+  d8 orbitAngleSpread
+  dc orbitSecondAngleSpread
+  e0 orbitSizeX
+  e4 orbitSizeY
+  e8 orbitSizeZ
+  ec orbitSizeSpreadX
+  f0 orbitSizeSpreadY
+  f4 orbitSizeSpreadZ
+  fc orbitSizeKind
+  fe orbitAngleSpeedKind
+  ff orbitSizeSpeedKind
+  124 orbitAngleSpeed
+  128 orbitSecondAngleSpeed
+  12c orbitAngleSpeedSpread
+  130 orbitSecondAngleSpeedSpread
+  134 orbitSizeSpeedX
+  138 orbitSizeSpeedY
+  13c orbitSizeSpeedZ
+  140 orbitSizeSpeedSpreadX
+  144 orbitSizeSpeedSpreadY
+  148 orbitSizeSpeedSpreadZ
+  14c speedFromVelocity
+  151 usesSpeedFromVelocity
+  155 orbitAngleChangeKind
+  156 orbitSizeChangeKind
+  174 orbitAngleChange
+  178 orbitSecondAngleChange
+  17c orbitAngleChangeSpread
+  180 orbitSecondAngleChangeSpread
+  184 orbitSizeChangeX
+  188 orbitSizeChangeY
+  18c orbitSizeChangeZ
+  190 orbitSizeChangeSpreadX
+  194 orbitSizeChangeSpreadY
+  198 orbitSizeChangeSpreadZ
+  1bc turnKind
+  1bd turnSpeedKind
+  1be pointSizeKind
+  1bf growthKind
+  1c0 turn
+  1c4 turnSpread
+  1c8 turnSpeed
+  1cc turnSpeedSpread
+  1d0 pointSize
+  1d4 pointSizeSpread
+  1d8 growth
+  1dc growthSpread
+  1e0 pointHeight
+  1e4 pointHeightSpread
+  1e8 growthHeight
+  1ec growthHeightSpread
+  1f0 colourSpeedKind
+  1f1 colourChangeKind
+  1fc colourSpeed
+  200 colourSpeedG
+  204 colourSpeedB
+  208 colourSpeedA
+  20c colourSpeedSpread
+  210 colourSpeedSpreadG
+  214 colourSpeedSpreadB
+  218 colourSpeedSpreadA
+  21c colourChange
+  220 colourChangeG
+  224 colourChangeB
+  228 colourChangeA
+  254 secondTurn
+  258 secondTurnSpread
+  25c secondTurnSpeed
+  260 secondTurnSpeedSpread
+  273 secondTurnKind
+  274 secondTurnSpeedKind
   0 endEffect
   c wayEffect
   18 particles
@@ -2565,7 +2729,7 @@ type EffectRecord
   272 pictureStep
 given EffectRecord a3 261060
 given EffectRecord a1 25f3e0 3f34d0
-given Effect a0 225a40 225a90 22bf60 22bf40 22bf20 22bf00 22bec0 22bee0 22bea0 22be80 22be60 22be40 22be20 22bd80 22bd60 22bd40 22bd20 22bd00 22bce0 22bcc0 22bca0 22bc90 22bc70 22bc50 22bc40 22bc20 22bc00 22bbf0 22bbd0 22bbb0 22bba0 22bb80 22bb70 22bb50 22bb40 22bb20 22bb10 22baf0 22bae0 22bac0 22bab0 22ba90 22ba80 22ba60 22ba50 22ba30 22ba20 22ba00 22b9f0 22b9d0 22b9b0 22b990 22b980 22b960 22b940 22b920 22b910 22b8f0 22b8e0 22b8c0 22b8b0 22b890
+given Effect a0 225a40 22bf60 22bf40 22bf20 22bf00 22bec0 22bee0 22bea0 22be80 22be60 22be40 22be20 22bd80 22bd60 22bd40 22bd20 22bd00 22bce0 22bcc0 22bca0 22bc90 22bc70 22bc50 22bc40 22bc20 22bc00 22b910 22b8f0
 method 225ad0 Effect::setCone
 method 225bb0 Effect::setLife
 method 22bd80 Effect::setSpeed
@@ -2896,6 +3060,8 @@ given DepthOfField a0 2cbb70 2cc570 2d5e80 2d6ea0
 
 # What is drawn: its graphics, its views and its post effects
 type Scene
+  4084 lights *SceneLights
+  4450 surroundings
   4088 graphics *GraphicsContext
   40a8 layerObjects[]
   40dc layerReady[]
@@ -3004,3 +3170,103 @@ given BattleNotePage a0 45c110
 given ListedItemsPage a0 mod014:49e130 mod014:49e290 mod014:49e570 mod014:49e850 mod014:49eb30 mod014:49ee10 mod014:49f0f0 mod014:49f3d0 mod014:49f6b0 mod014:49f970 mod014:49fc50 mod014:49ff30 mod014:4a0210 mod014:4a04d0 mod014:4a0790
 given ListedItemsPage a1 mod014:4a11f0
 given OwnedItemsPage a0 mod020:49ea10 mod020:49f900 mod020:49fc20 mod020:49ff40 mod020:4a0260 mod020:4a0580 mod020:4a08a0 mod020:4a0bc0 mod020:4a0ef0 mod020:4a1bc0 mod020:4a1ed0 mod020:4a21e0 mod020:4a24f0
+
+# What a particle starts with, as 2262b0 makes it from its effect: the colour with a speed and a change of it (a kind of 1
+# makes the change so many times the speed), a place on an ellipsoid round where it was made (two angles and three sizes,
+# each with a speed and a change of it), and the picture's turn and size, each with a speed. Another effect may start where it does.
+# (22b8c0 and 22b890 leave the spread where the value belongs: the game's own slip)
+method 22bbf0 Effect::setColourSpeed
+method 22bbd0 Effect::setColourSpeedSpread
+method 22bbb0 Effect::setColourSpeedSpreadAsOne
+method 22bba0 Effect::setColourChange
+method 22bb80 Effect::setColourChangeOfSpeed
+method 22bb70 Effect::setOrbitAngle
+method 22bb50 Effect::setOrbitAngleSpread
+method 22bb40 Effect::setOrbitSize
+method 22bb20 Effect::setOrbitSizeSpread
+method 22bb10 Effect::setOrbitAngleSpeed
+method 22baf0 Effect::setOrbitAngleSpeedSpread
+method 22bae0 Effect::setOrbitSizeSpeed
+method 22bac0 Effect::setOrbitSizeSpeedSpread
+method 22bab0 Effect::setOrbitAngleChange
+method 22ba90 Effect::setOrbitAngleChangeSpread
+method 22ba80 Effect::setOrbitSizeChange
+method 22ba60 Effect::setOrbitSizeChangeSpread
+method 22ba50 Effect::setTurn
+method 22ba30 Effect::setTurnSpread
+method 22ba20 Effect::setTurnSpeed
+method 22ba00 Effect::setTurnSpeedSpread
+method 22b9f0 Effect::setPointSize
+method 22b9d0 Effect::setPointSizeSpread
+method 22b9b0 Effect::setPointSizeSpreadAsOne
+method 22b990 Effect::setPointSizeSpreadApart
+method 22b980 Effect::setGrowth
+method 22b960 Effect::setGrowthSpread
+method 22b940 Effect::setGrowthSpreadAsOne
+method 22b920 Effect::setGrowthSpreadApart
+method 22b8e0 Effect::setSecondTurn
+method 22b8c0 Effect::setSecondTurnSpread
+method 22b8b0 Effect::setSecondTurnSpeed
+method 22b890 Effect::setSecondTurnSpeedSpread
+method 225a90 Effect::setStartEffect
+method 225aa0 Effect::setStartEffectHands
+
+# A blur with a bell's weights, e to the -1.625 (i / radius)2, twice over the picture
+type GaussianBlur
+  420 blurChanged
+  424 blurSet
+  448 blurRadius
+  44c strength
+  450 pictureWidth
+  454 pictureHeight
+  458 width
+  45c height
+  46c tapLimit
+  470 tapCount
+  474 taps[]
+method 2e6cf0 GaussianBlur::setSize
+method 2e6dc0 GaussianBlur::setRadius
+method 2e6ea0 GaussianBlur::reset
+given GaussianBlur a0 2e64b0 2e6360 2e6e50 2e6070
+
+# Light from all round as sums over the sphere (spherical harmonics): so much from everywhere, along each axis, and along
+# their products, a colour each (20bf30 adds one direction's light to the first nine)
+type LightTerms size 100
+  0 alongXR
+  4 alongXG
+  8 alongXB
+  10 alongYR
+  14 alongYG
+  18 alongYB
+  20 alongZR
+  24 alongZG
+  28 alongZB
+  30 allRoundR
+  34 allRoundG
+  38 allRoundB
+  40 alongXYR
+  44 alongXYG
+  48 alongXYB
+  50 alongYZR
+  54 alongYZG
+  58 alongYZB
+  60 alongZZR
+  64 alongZZG
+  68 alongZZB
+  70 alongZXR
+  74 alongZXG
+  78 alongZXB
+  80 alongXXYYR
+  84 alongXXYYG
+  88 alongXXYYB
+given LightTerms a1 20bf30
+
+# The scene's lights, with the light its surroundings give: their picture is looked at in 144 directions, each for its share
+# of the sphere
+type SceneLights
+  3e0 directions
+  3f0 terms LightTerms
+  519 lightFromSurroundings
+method 20a680 SceneLights::makeDirections
+method 20a820 SceneLights::lightFrom
+given Scene a0 221780

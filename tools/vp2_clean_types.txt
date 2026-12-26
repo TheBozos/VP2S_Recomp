@@ -181,6 +181,7 @@
 208540 a0 RenderCamera
 208630 a0 EngineObjectRoot
 208630 a1 EngineObjectRoot
+208ab0 a0 RenderCamera
 209250 v0 RenderCamera
 2092f0 a0 RenderCamera
 2092f0 a1 GraphicsContext
@@ -191,9 +192,11 @@
 2098d0 a1 GraphicsContext
 2098f0 a0 SceneView
 2098f0 a1 GraphicsContext
+209a60 a0 SceneView
 20a4c0 v0 SceneView_153160
 20a5a0 a0 List
 20a5a0 v0 SceneView_153160
+20bf30 a1 LightTerms
 20f940 v0 List
 20fa10 a0 List
 20fa10 v0 List
@@ -269,6 +272,8 @@
 21dca0 a0 Scene
 21dcc0 a0 Scene
 21df10 a0 Scene
+2210c0 a0 Scene
+221780 a0 Scene itself
 2218d0 v0 Scene
 221be0 v0 OffscreenTargetEnter
 221cf0 v0 OffscreenTargetLeave
@@ -293,46 +298,11 @@
 2257f0 v0 RenderNode
 225a40 a0 Effect
 225a60 a0 Effect
-225a90 a0 RenderNode
 225a90 a1 RenderNode
-225aa0 a0 Effect
 225b70 a0 Effect
 225be0 a1 Effect
-22b890 a0 Effect
-22b8b0 a0 Effect
-22b8c0 a0 Effect
-22b8e0 a0 Effect
 22b8f0 a0 Effect
 22b910 a0 Effect
-22b920 a0 Effect
-22b940 a0 Effect
-22b960 a0 Effect
-22b980 a0 Effect
-22b990 a0 Effect
-22b9b0 a0 Effect
-22b9d0 a0 Effect
-22b9f0 a0 Effect
-22ba00 a0 Effect
-22ba20 a0 Effect
-22ba30 a0 Effect
-22ba50 a0 Effect
-22ba60 a0 Effect
-22ba80 a0 Effect
-22ba90 a0 Effect
-22bab0 a0 Effect
-22bac0 a0 Effect
-22bae0 a0 Effect
-22baf0 a0 Effect
-22bb10 a0 Effect
-22bb20 a0 Effect
-22bb40 a0 Effect
-22bb50 a0 Effect
-22bb70 a0 Effect
-22bb80 a0 Effect
-22bba0 a0 Effect
-22bbb0 a0 Effect
-22bbd0 a0 Effect
-22bbf0 a0 Effect
 22bca0 a0 Effect
 22bcc0 a0 Effect
 22bce0 a0 Effect
@@ -435,6 +405,7 @@
 2453d0 a1 ParticleRulesRoot
 246080 v0 ParticleRulesRoot
 246180 v0 ModelDetailLevel
+246290 a0 SceneView
 246620 a2 ModelWithDetailLevels
 247430 v0 ModelWithDetailLevels
 2474f0 a0 ModelWithDetailLevels
@@ -852,9 +823,7 @@
 2deb10 v0 ScaledPicture
 2dec60 a0 SceneObject
 2dec60 v0 ScaledPicture
-2dee80 a0 ForestHaze
 2deee0 a0 ForestHaze
-2defb0 a0 ForestHaze
 2e3540 v0 ForestHaze
 2e36f0 a0 ForestHaze
 2e36f0 v0 ForestHaze
@@ -864,6 +833,10 @@
 2e57a0 v0 SceneObject
 2e5910 a0 SceneObject
 2e5910 v0 SceneObject
+2e6070 a0 GaussianBlur
+2e6360 a0 GaussianBlur itself
+2e64b0 a0 GaussianBlur itself
+2e6ea0 v0 GaussianBlur
 2e9290 a0 TextBase
 2e92e0 a0 Text15a2f0
 2e9430 a0 Text15a2f0
@@ -6769,7 +6742,6 @@ FieldModelPack+24 *Scene
 FieldObject+510 *FieldObject
 FieldObject+514 *FieldObject
 FieldPause+98 *ScreenFade
-ForestHaze+94 *GraphicsContext
 GameObject+3c *FieldCharacterBase
 GameObject+80 *GameObject
 GlowFilter+94 *GraphicsContext
@@ -6802,7 +6774,6 @@ Scene+443c *SceneObject
 Scene+4440 *SpellCastAfterimage
 Scene+4444 *SceneObject
 Scene+444c *DepthOfFieldColourCopy
-Scene+4450 *ForestHaze
 SceneView+8c *GraphicsContext
 Scissor+94 *GraphicsContext
 ScreenFade+c4 *DrawListWriter

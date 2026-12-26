@@ -485,8 +485,8 @@ type ActionEntry size 18
   4 attackHandle[3]
   14 entryState
 type TheBattle
-  34 party[] *BattleUnitBase
-  44 enemies[] *BattleUnitBase
+  34 party[4] *BattleUnitBase
+  44 enemies[8] *BattleUnitBase
 # The battle's manager: the units (battle), the camera, which phase the battle is in and what is held still meanwhile
 type BattleManager
   f8 battleFlags
@@ -843,7 +843,7 @@ method 120740 DrawListWriter::setTexture
 method 120860 DrawListWriter::setBlend
 method 120a80 DrawListWriter::sprite
 type DoubleBufferedEffect
-  90 writers[] *DrawListWriter
+  90 writers[10] *DrawListWriter
   b8 writerReady[]
   bb writerBuilt
   bc writerDrawn
@@ -1045,7 +1045,7 @@ type SoundPlayer
   370 musicOff
   371 soundsOff
   40c streamFile
-  410 streamBuffers[]
+  410 streamBuffers[8]
   430 streamOwners[]
   1390 camera *RenderCamera
   4dc nextId
@@ -1412,7 +1412,7 @@ method 1139d0 PictureMemory::construct
 method 113730 PictureMemory::addBlocks
 method 113570 PictureMemory::addPages
 # A piece of a menu or window: its place in its parent, and the memory it builds its drawing commands in
-type Element
+type Element size 50
   4 next *Element
   8 previous *Element
   14 parent *ElementPage
@@ -2008,9 +2008,9 @@ type CampMenu
   20 members *PartyRecord
   4c cursor *MenuCursor
   54 helpPage
-  5c moneyPage
+  5c scrollBar *168388
   60 mainPage
-  64 panels[]
+  64 panels[4]
   d4 loadStep
   d8 loadedPart
   e8 panelStep
@@ -3007,7 +3007,7 @@ type Model
   644 mesh *MeshFile
   710 headList
   714 drawList
-  718 variantLists[]
+  718 variantLists[3]
   738 meshCopier
   77c partLists
   780 partListsKept
@@ -3309,9 +3309,9 @@ type CampScreen20
   c scrollBar
   10 entries *CampEntriesPage
   1c rowCount
-  24 pages[] *16bc18
+  24 pages[4] *16bc18
   34 list *ListPage
-  38 rows[] *16bdd8
+  38 rows[5] *16bdd8
   4c detail *16bb58
   58 line
   60 step
@@ -3412,10 +3412,9 @@ as BattlePackLoader 16f1a0
 # that it waits in knows whose it is
 type CharacterActions
   7c character *FieldCharacterBase
-type CharacterAction on GameObject
+type CharacterAction
   10 actions *CharacterActions
   18 kind
-as CharacterAction 15d720
 # ... and one that keeps an effect for as long as it runs
 type EmitterAction on GameObject
   18 emitter *ParticleEmitter
@@ -3554,7 +3553,7 @@ type Scene
   4084 lights *SceneLights
   4450 surroundings *ForestHaze
   4088 graphics *GraphicsContext
-  40a8 layerObjects[]
+  40a8 layerObjects[5]
   40dc layerReady[]
   4448 depthOfField *DepthOfField
 pointer 35ddf8 scene Scene
@@ -3904,7 +3903,7 @@ type BattleManagerAt150
   18 phase
   1c step
   20 innerStep
-  21c units[] *BattleUnitBase
+  21c units[12] *BattleUnitBase
 
 # The field's map as the player sees it: the maps of the place from its file (aligned to 128 bytes; an entry of 44 for each),
 # where they lie, and the part of the picture they fill. (The highest edges both go to highX: the game's own slip)
@@ -5763,16 +5762,16 @@ type SoundStreams
   20 musicPlace
   24 musicFilled
   28 musicIsFilled
-  2c musicSizes[]
-  34 musicAddresses[]
+  2c musicSizes[2]
+  34 musicAddresses[2]
   3c musicHalf0
   40 musicHalf1
   44 musicEnd
   48 waveFull[2]
   4a waveSending
   4c wavePlace
-  54 waveBlocksLeft[]
-  5c waveAddresses[]
+  54 waveBlocksLeft[2]
+  5c waveAddresses[2]
   64 waveHalf0
   68 waveHalf1
   6c waveEnd
@@ -5801,9 +5800,9 @@ given SoundStreams a0 106270 106290 106310 106340 106370 106490 1065a0 106690 10
 # four for red, green and blue), those that are the same for all, and up to three with a place of their own
 type SceneLights
   90 ways[4] Vec4
-  d0 reds[]
-  e0 greens[]
-  f0 blues[]
+  d0 reds[4]
+  e0 greens[4]
+  f0 blues[4]
   110 steadyWays[4] Vec4
   150 steadyReds[]
   160 steadyGreens[]
@@ -6066,8 +6065,8 @@ type PanelPlace size 20
   10 opacity
   14 moving
 type BattleSpriteList
-  480 units[] *BattleUnitBase
-  490 records[] *PartyRecord
+  480 units[4] *BattleUnitBase
+  490 records[4] *PartyRecord
   4b0 shifts[4] PanelShift
   530 slides[4] PanelSlide
   630 panels[4] PanelPlace
@@ -6098,9 +6097,9 @@ type BattleManagerAt150
   180 comingKey1
   184 comingSerial
   1dc stepTime
-  24c actingUnits[] *BattleUnitBase
-  25c actingUnits2[] *BattleUnitBase
-  26c targetUnits[] *BattleUnitBase
+  24c actingUnits[4] *BattleUnitBase
+  25c actingUnits2[4] *BattleUnitBase
+  26c targetUnits[4] *BattleUnitBase
   2c8 targetCount
   348 partyIndex
   364 panels *BattleSpriteList
@@ -6127,7 +6126,7 @@ type BattleManagerAt168
   50 timeLeft2
   80 lightGrowth
   88 lightFrames
-  b4 unitShown *BattleUnitBase
+  b4 unitsShown[39] *BattleUnitBase
   156 groundReady
   158 allRead
   15b reading
@@ -6894,7 +6893,7 @@ type PlayingSound
   60 soundObjectId
   75 placedFlags
 type FieldSealstoneMenu
-  530 helpPage
+  530 helpPage *SlidingNoticePage
   5e4 helpMessage
 # The small files a part of the game needs, read one after the other, each unpacked to a place of its own
 type SmallFilesLoader
@@ -6970,7 +6969,7 @@ type MpegDecoder
   82c lastIpuCommand
 type BattleManagerAt150
   138 targetMark
-  14c shownUnits[] *BattleUnitBase
+  14c shownUnits[4] *BattleUnitBase
   15c shownUnitCount
   160 cameraMode
   198 shakeStep
@@ -7607,3 +7606,453 @@ type FieldCharacterBase
   288 floorObject
   7c0 action
   7c1 nextAction
+# One layer of the depth of field's blur: the picture made smaller and blurred twice, how strongly, and how it is laid back
+type BlurLayer size 3c
+  0 drawn
+  18 layerWidth
+  1a layerHeight
+  1c layerAlpha
+  1e colourWeight
+  21 withoutDepth
+  23 blurNumber
+  24 blurRadiusB
+  28 blurRadiusA
+  2c blurGainB
+  30 blurGainA
+  34 blurAmount
+  38 layerColour
+type DepthOfField
+  f330 layers[5] BlurLayer
+  f4d0 blursA[5] GaussianBlur
+  10dd0 blursB[5] GaussianBlur
+  ef0a glarePatternAlpha
+  130fc glareReady
+  131a4 glareAcross
+  131a8 glareDown
+  dfcc glowColour
+  dfa5 keepsShape
+  dfa8 pixelShape
+  eee0 glowSize
+type DisplayRecord
+  8ec buttonsHeld
+# A text that is read letter by letter: the confirm or cancel button hurries it, holds it or goes on, and a sign shows that
+# it waits for one
+type Text15a2f0
+  11c waitingSign
+  32c letterTime
+  358 waitLength
+  35c waitLeft
+  360 scrollEnd
+  364 scrollSpeed
+  36c readFlags
+  37c readStep
+  384 allAtOnce
+  388 lineNumber
+  390 longestLine
+  394 pressStep
+  398 pressCount
+  39c pressTime
+  3a0 heldNow
+  3a2 pressedNow
+  3a4 buttonsToGoOn
+  3a8 hurried
+  3aa ending
+type BattleGroundGrid
+  c file
+  3c fileFreed
+  3e gridKind
+  106c cellEdges
+  1070 edges
+type BattleUnitBase
+  bd actionNumberBefore
+  504 damageGathered
+type BattleManagerAt150
+  1ac othersTime
+  1b4 otherUnitCount
+  1b8 nextOther
+  350 steadySound
+  360 stagedSound
+  378 secondStagedTime
+  43e battleDecided
+  f8 moreComing[4] *BattleUnitBase
+  29c otherUnits[4] *BattleUnitBase
+# Attacks of single enemies: in steps, so many frames on, with something that it carries, or turning to another way later
+shape AttackInSteps BattleAttack 196550 1973b0 197ef0 198a30
+  3d1 attackStep
+shape AttackAfterACount BattleAttack 186c50 18de90 192dd0
+  3d0 framesLeft
+shape AttackThatTurns BattleAttack 187390 18e3b0 1932f0
+  3d0 turnsNow
+  3e0 laterWay Vec4
+type PlayingSound
+  14 soundId
+type CharacterActions
+  78 wait
+# What the kinds of actions keep: mostly what the event gave them
+# (flags of the character set or cleared, with what goes with some of them)
+shape ActionOfFlags CharacterAction 15e100
+  1c flagsToChange
+  20 flagDetails
+  28 clearsFlags
+# (the field camera's blur, from the operation's own arguments one after the other)
+shape ActionOfCameraBlur CharacterAction 15d780
+  1c nextArgument
+  20 argumentCount
+shape ActionOfAperture CharacterAction 15d760
+  1c apertureGoal
+  20 apertureTime
+shape ActionOfCameraRoll CharacterAction 15d880
+  1c rollLength
+  20 rollGoal
+shape ActionOfCameraDistance CharacterAction 15d840 15d800
+  1c distanceTime
+  20 distanceGoal
+# (a motion, so often)
+shape ActionOfMotion CharacterAction 15dda0
+  1c motionId
+  24 motionRepeats
+  28 motionValueA
+  2c motionFrom
+  30 motionValueB
+shape ActionOfSound CharacterAction 15dfe0
+  1c soundId
+  20 soundNumber
+  24 soundVolume
+  30 soundPlace Vec4
+shape ActionOfFading CharacterAction 15e480
+  1c fadeGoal
+  20 fadeStart
+  24 fadedPart
+  28 fadeLength
+  2c fadeTime
+shape ActionOfFace CharacterAction 15dea0
+  1c faceRows
+  20 faceParts
+shape ActionOfBlinking CharacterAction 15e000
+  1c blinkSpeed
+  20 blinkKind
+  24 blinkPlace
+shape ActionOfLooking CharacterAction 15df20
+  2c lookTime
+shape ActionOfScale CharacterAction 15e140
+  20 scaleStart Vec4
+  30 scaleGoal Vec4
+  40 scaleChange Vec4
+  50 scaleLength
+  54 scaleTime
+shape ActionOfMoving CharacterAction 15e360
+  20 moveGoal Vec4
+  30 moveStart Vec4
+  40 moveLength
+  44 moveTime
+shape ActionOfFollowing CharacterAction 15e380
+  1c followedId
+  30 followedOffset Vec4
+shape ActionOfTurning CharacterAction 15e3a0
+  1c turnGoal
+  20 turnTime
+  30 turnPlace Vec4
+  40 turnFlags
+shape ActionOfGettingOn CharacterAction 15df40
+  1c carrierId
+  20 carrierPart
+shape ActionOfGivingAnObject CharacterAction 15de80
+  1c given
+  20 givenFlags
+shape ActionOfMotionSet CharacterAction 15e0c0
+  1c motionSetToUse
+shape ActionAlongPoints CharacterAction 15e300
+  1c points
+  20 pointCount
+shape ActionOfCameraPoints CharacterAction 15d7c0
+  1c pointCount
+  28 points
+shape ActionOfWaiting CharacterAction 15e4c0
+  1c waitTime
+# A panel of the sealstone menu (one of the five at the top, a row, or the help): which stone's row it shows, and how it slides in
+type SlidingNoticePage
+  364 rowNumber
+  365 panelSize
+  368 panelFlagsMore
+returns 46de40 SlidingNoticePage
+method 46de40 SlidingNoticePage::construct
+given SlidingNoticePage a0 mod003:46db50
+type FieldSealstoneMenu
+  41c stonePanels[5] *SlidingNoticePage
+  430 rowPanels[] *SlidingNoticePage
+# The makers of the things that a page consists of
+method 2f33d0 Element::construct
+method 2e9520 TextBase::construct
+given TextBase a0 mod001:2e9290
+given Text15a450 a0 mod001:2f0d60
+type Text15a450
+  100 iconsInside
+# Room for one display list: the memory, where the list lies in it (as the processor writes it and as the DMA reads it)
+type ListRoom size 14
+  0 memory
+  4 listAt
+  8 listForDma
+  c listStart
+  10 roomFlags
+given ListRoom a0 mod001:2ef410 mod003:475280
+type SlidingValue
+  28 fadeNow
+given SlidingValue a0 mod001:30c130
+given Vec4 a0 mod001:2138f0
+# A box by two corners: its middle (with how far the corners are from it) and half its size
+type Box size 40
+  0 cornerA Vec4
+  10 cornerB Vec4
+  20 middle Vec4
+  30 halfSize Vec4
+given Box a0 mod003:37fa30
+# A panel of the sealstone menu
+type SlidingNoticePage
+  108 noticeText Text15a450
+  230 backing Element
+  290 mark Element
+  2f8 secondMark Element
+# (what the makers and setters are given, whoever calls them)
+given Text15a450 a0 mod001:2f06c0
+given Text a0 mod001:2eef60
+given SpriteFrame a0 mod001:2eac20
+given DialogueWindow a0 mod001:2ea6f0
+given RowHighlight a0 mod001:30f160
+given ContinueArrow a0 mod001:2f13c0
+given TitleImage a0 mod001:2f3220
+given Text15a2f0 a0 mod001:2ee640
+given PageScene a0 mod001:2ef040 mod001:2ef0c0
+# Two bytes that a thing of the battle holds itself still by: which kinds of holding it goes on through, and whether it is held
+type HeldStill size 4
+  0 goesOnThrough
+  1 heldItself
+given HeldStill a0 mod028:3d5300 mod028:3d52c0
+# The title of a chapter: "Chapter ..." above a line, its name below; they come one after the other and fade together
+type ChapterTitlePage on ElementPage
+  f0 chapterText Text15a450
+  20c titleText Text15a450
+  328 underline Element
+  380 titleNumber
+  384 titleMessages
+  388 titleTime
+  38c titleSpread
+  390 chapterNumber
+  391 titleStep
+  392 titleFlags
+method 48f3c0 ChapterTitlePage::update
+given ChapterTitlePage a0 mod004:48f030 mod004:48fa00 mod004:48f370
+# The field as it was when it was left: the interpreter's variables and what the field's manager held
+type FieldSnapshot size dd0
+  424 frameAndBankKept
+  428 conditionKept
+  42c variablesKept[]
+  53c scriptFlagsKept
+  540 argumentsKept[4]
+  d64 mapNumberKept
+  d68 cameraKept *FieldCamera
+  d6c objectsKept
+  d70 heapKept
+  d74 filesKept *FieldFilesKept
+  d78 zonesKept
+  d7c tasksKept *FieldTasks
+  d80 effectsKept *FieldEffects
+  d84 musicKept *FieldMusic
+  dca snapshotFlags
+  dcb snapshotFlagsMore
+given FieldSnapshot a0 mod003:399e20
+# (the opening of a special attack: what it shows, one after the other, and what the others tell it)
+type BattleManagerAt168
+  18 openingStep
+  54 slowStep
+  58 soundWait
+  68 firstFlash
+  6c lastFlash
+  70 askedFlash
+  74 screenCover *BattleScreenCover
+  8c partJobs[2]
+  152 unitsShownCount
+  153 firstFlashStep
+  154 noMoreParts
+  155 partsSkipped
+  15a endReached
+  15e partsReadAll
+  15f flashAsked
+  161 endAsked
+  162 unitPlaced
+# Lines that units say one after the other in battle
+type BattleConversation size 6c on BattleSceneObject
+  14 lineState
+  18 lineIndex
+  1c lineCount
+  20 pauseLeft
+  28 linesToSay[8]
+  48 speakers[8] *BattleUnitBase
+  68 framesWaited
+as BattleConversation 16e250
+given BattleConversation a0 mod028:36dc10
+type EventCommandSetBlur
+  1c blurColour
+# Short bursts of particles that wait to be sent out, and the model whose emitter sends them
+type ParticleBurst size 70 on BattleObjectRoot
+  4 burstBefore
+  8 burstAfter
+  10 burstColour Vec4
+  20 burstPlace Vec4
+  30 shape Vec4
+  40 speed
+  44 speedSpread
+  48 pointSize
+  4c pointSizeSpread
+  50 growth
+  54 growthSpread
+  58 perFrame
+  5c framesToSend
+  60 framesSent
+as ParticleBurst 1709f8
+type ParticleBurstModel on BattleModelObject
+  370 bursts *ParticleBurst
+  374 burstsReady
+as ParticleBurstModel 172d20
+given ParticleBurstModel a0 mod028:49a9d0
+type CommonEffects
+  4 burstModel *ParticleBurstModel
+# Nodes of a model that hang one from the other and swing: hair, ribbons, cloth
+type ChainLink size a0
+  4 linkNode *RenderNode
+  30 linkPlace Vec4
+  40 linkPlaceBefore Vec4
+type NodeChain
+  14 linkCount
+  24 damping
+  28 links *ChainLink
+  2c chainMemory
+  30 chainMemory2
+type BattleHairClothChain
+  50 movesWhileHeld
+  51 chainFlags
+  54 dampedTime
+  58 timeScale
+  5c dampedFor
+  60 easeStart
+  64 easeLength
+  68 dampingWanted
+  6c settleStep
+type ReducedScreenCopy
+  1f20 blur GaussianBlur
+  243c blurRadius
+  2440 copyOpacity
+  2442 needsRebuild
+  2443 needsNewSizes
+  2444 pictureMemory[3]
+  2450 screenWidthSeen
+  2452 screenHeightSeen
+  2454 screenFormatSeen
+  2458 frameSeen
+  2460 depthSeen
+  2468 scissorSeen
+  2480 textureWidth
+  2484 textureHeight
+  2490 halfWidth
+  2494 halfHeight
+  2498 halfWidthBits
+  249c halfHeightBits
+  24a0 pictureFrames[3]
+  24b8 pictureTextures[3]
+  24d0 screenTexture
+  24e4 screenBottom
+type GaussianBlur
+  428 pictureFrame
+  430 pictureTexture
+  438 helperFrame
+  440 helperTexture
+  464 takesAlpha
+  4f8 tapQuads
+# (the page with the four speakers and where they stand)
+type DataPage
+  f8 cursor *MenuCursor
+  9ec speakerAngles[4]
+  9fc angleBefore
+# Pages that had only the general page's type: the camp menu's bar of help, its scroll bar and its list of commands, the
+# rows to choose an option or an entry from, the event's message window, and the page that tells about one item
+shape CampHelpPage ElementPage 167708
+  f0 menu *CampMenu
+shape CampScrollBar ElementPage 168388
+  12c menu *CampMenu
+  24c barX
+  250 barY
+  254 barHeight
+  258 barLength
+  25c shownPercent
+  260 firstPercent
+  264 rowsInAll
+  268 rowsShown
+  26c firstRow
+shape CampCommandsPage ElementPage 1677c8
+  12c menu *CampMenu
+  2088 commandKinds
+  207c commandCount
+  208c commandLine
+  2098 commandTexts
+shape OptionRowsPage ElementPage 16c138
+  b18 rowsWidth
+  b20 rowsStyle
+  b28 rowCount
+  b30 rowChosen
+shape EntryRowsPage ElementPage 16c6f8
+  ac8 rowsWidth
+  ad4 rowCount
+  adc rowChosen
+shape MessageWindowPage ElementPage 165a98 15fea8
+  564 messages
+  568 messageNumber
+  56c windowFlags
+  580 askedFirst
+  581 askedSecond
+  582 askedSixth
+  583 askedFourth
+  584 askedFifth
+  585 askedThird
+shape ItemInfoPage ElementPage 167db8 16d2a8 16d968
+  150 uploader
+  154 texturePart
+  158 infoX
+  15c infoY
+shape ShopItemInfoPage ItemInfoPage 16d2a8
+  1664 itemPictures
+  1668 pictureIndex
+  166c shopTexts
+  1670 pictureFile
+  1674 pictureWait
+  1678 repeatWait
+shape SealstoneInfoPage ItemInfoPage 16d968
+shape ShopHeadingPage ElementPage 167cc8 16d378
+shape EventMessageWindowPage MessageWindowPage 15fea8
+given CampHelpPage a0 mod003:463740
+given CampScrollBar a0 mod003:4796e0 mod003:4791f0 mod003:479530
+given CampCommandsPage a0 mod003:464240 mod003:463aa0
+method 496120 OptionRowsPage::open
+given OptionRowsPage a0 mod021:496390
+given EntryRowsPage a0 mod021:49f6b0 mod021:49f830
+given MessageWindowPage a0 mod003:447790
+given EventMessageWindowPage a0 mod003:3b1640
+method 447680 MessageWindowPage::update
+method 4475b0 MessageWindowPage::show
+given ShopItemInfoPage a0 mod023:4a2cd0 mod023:4a31e0
+method 4a39e0 ShopItemInfoPage::turnPictures
+method 4a3500 ShopItemInfoPage::draw
+method 4a1b20 SealstoneInfoPage::open
+given ShopHeadingPage a0 mod023:4a2130
+given ScrollingListPage a0 mod021:497660 mod023:4a4e80
+given MenuChoicePage a0 mod003:46b840 mod003:46b6d0
+given DialoguePage a0 mod003:3b1c60
+given ChoicePage a0 mod001:311de0 mod001:311020 mod028:4bffa0 mod028:4bf490 mod014:4a7870 mod003:3aff10
+given EventMessagePage a0 mod003:3b0900 mod003:467f30
+type ChoicePage
+  1e8 highlight RowHighlight
+  23c question Text15a450
+  358 answers[16] Text15a450
+  16e8 windowX
+  16ec windowY
+  16f0 windowWidth
+  16f4 windowHeight
+  1808 answersWanted

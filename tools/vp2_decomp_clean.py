@@ -1797,6 +1797,7 @@ class Writer:
         self.c, self.v, self.results = clean, clean.v, results
         self.names, self.uses = {}, collections.Counter()
         self.made = self.makes() if self.known else {}
+        self.lying = {}
         self.handed = self.hands() if self.known else {}
         self.result = self.pick_result()
         self.leaves = self.pick_leaves()
@@ -2198,12 +2199,16 @@ class Writer:
     def hands(self):
         """The values given to a class's methods as their object, or to routines that do so in their turn: at least of that
         class. (Of several classes: the one that is built on all the others, or nobody's.)"""
-        to = collections.defaultdict(set)
+        to, lying = collections.defaultdict(set), collections.defaultdict(lambda: collections.defaultdict(set))
         for module, target, passed in self.v.sent:
             for reg, x in passed.items():
                 t = reg in INT_ARGS and self.known.taken(module, target, reg)
-                if t and x is not None and (x := self.root(x))[0] == 'v':
-                    to[x[1]].add(t)
+                if t and x is not None and (y := self.root(x))[0] == 'v':
+                    to[y[1]].add(t)
+                elif t and x is not None:
+                    of, far = self.v.place(x)
+                    if 0 < far < 0x10000 and (of := self.root(of))[0] == 'v':
+                        lying[of[1]][far].add(t)
         for n, t in self.unlocked():
             to[n].add(t)
         # ... and what a pointer to such an object was read from, where only one type has one there
@@ -2220,7 +2225,17 @@ class Writer:
             if holder and holder not in to[of[1]]:
                 to[of[1]].add(holder)
                 left.append(of[1])
+        # (an object that lies inside another is given by where: the same goes for what is there)
+        self.lying = {n: {far: t for far, ts in there.items() if (t := self.known.lowest(ts))} for n, there in lying.items()}
         return {n: t for n, ts in to.items() if (t := self.known.lowest(ts))}
+
+    def lying_text(self, base, offset):
+        """A place in an object that lies inside the value's own one, by the object's field."""
+        x = self.root(base) if self.lying else ('k', 0)
+        there = x[0] == 'v' and self.lying.get(x[1])
+        far = there and max((k for k in there if k <= offset), default=None)
+        name = far and self.name_in(there[far], offset - far)
+        return name and f'{hex(far)} + {name}'
 
     def object_at(self, x, deep=0):
         """(type, offset) when the value is known to be a place in an object."""
@@ -2582,7 +2597,7 @@ class Writer:
         return at[0] if at and at[1] == 0 else None
 
     def field_name(self, base, offset):
-        name = self.find_name(base, offset)
+        name = self.find_name(base, offset) or self.known and base[0] != 'k' and self.lying_text(base, offset)
         if not name and self.known and base[0] != 'k':
             of = self.missed.setdefault((base, offset), self.source(base))
             if self.marks and of[:1].isupper() and ' ' not in of:

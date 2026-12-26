@@ -210,7 +210,7 @@
 16ce10 ui shop object
 
 # Battle objects known by their code only (mod028); 1728b0 and 1728e0 are two of a kind
-16f780 state battle object (mod028 440890)
+16f780 state battle hair / cloth chain
 1728b0 state battle object (mod028 497ae0)
 1728e0 state battle object (mod028 4acaf0)
 16fd00 state battle model object
@@ -315,3 +315,5 @@
 166e50 state held files
 176380 engine battle script
 15be90 engine slow loading watch
+15d720 state character action
+152950 engine node chain

@@ -35,6 +35,7 @@ class Type:
     def __init__(self, name, parent=None, size=0):
         self.name, self.parent, self.size, self.fields, self.rows, self.inside = name, parent, size, {}, set(), {}
         self.slots, self.gives = {}, {}
+        self.shape = None       # the addresses of the classes that it was given to
         self.parts, self.auto = {}, False       # the objects inside, found in the constructors; a type made for them
         self.at = self.under = None     # its table; the class it comes from where that is no part of its type
         self.casts = {}         # how far -> the part that a record of the table there is taken for (C++: its base class)
@@ -227,7 +228,12 @@ class Names:
                 self.tabled[at] = far[at]
                 t.under, t.parent = t.under or t.parent, same
         below = collections.defaultdict(list)
+        # (a destructor stores the tables again of those parts only that need it: where a class's table lies further in, the
+        # objects made whole have the root's in front)
+        front = {t.at for whole in wholes if whole and whole[0][0] == 0 for at, t in whole if self.lies(t) == at}
         for whole in wholes:        # (every object, for each class that its own is built on)
+            if whole and whole[0][0] and any(t.at in front and self.lies(t) == at for at, t in whole):
+                continue
             lie = {at - self.lies(t): named(t) for at, t in whole if t and named(t)}
             for up in {id(u): u for at, t in whole if t and self.lies(t) == at for u in self.line(t)}.values():
                 below[up.at].append(lie)
@@ -239,14 +245,16 @@ class Names:
             new = {at: t for at, t in places.items() if not base.held(at) and base.size <= at and not any(at <= f < at + max(t.size, 4) for f in base.fields)} if base else {}
             if not new:
                 continue
-            auto = Type(f'{base.name.split("_")[0]}_{own[0].at:x}', base)
-            auto.auto = True
-            self.types[auto.name] = auto
+            alone = self.alone(base, own)       # (a type given to this class only holds them itself)
+            auto = base if alone else Type(f'{base.name.split("_")[0]}_{own[0].at:x}', base)
+            if not alone:
+                auto.auto = True
+                self.types[auto.name] = auto
             ends = sorted({*places, *base.fields, *base.inside, max(places) + 0x10000})
             for at, t in new.items():
                 auto.parts[at] = f'at_{at:x}', t, min(next(e for e in ends if e > at) - at, t.size or 0x10000)
             for t in own:
-                if named(t) is base:
+                if named(t) is base and not alone:
                     t.under, t.parent = t.under or t.parent, auto
 
         # The arrays inside: `rows` and the tables of the object, then where it lies, whose objects, their size and number.
@@ -273,13 +281,17 @@ class Names:
                     element.under, element.parent = element.under or element.parent, record
                 else:
                     continue
-            if first is not base and not base.name.endswith(f'_{first.at:x}') and not (base.auto and base.name.split('_')[-1] in whole_of(first, wholes)):
+            if first is not base and not self.alone(base, [first]) and not base.name.endswith(f'_{first.at:x}') and not (base.auto and base.name.split('_')[-1] in whole_of(first, wholes)):
                 auto = Type(f'{base.name.split("_")[0]}_{first.at:x}', base)
                 auto.auto = True
                 self.types[auto.name] = auto
                 first.under, first.parent = first.under or first.parent, auto
                 base = auto
             base.inside[at] = f'rows_{at:x}', record, count
+
+    def alone(self, base, own):
+        """Is a type (given by `shape`) that of one class only, one of these?"""
+        return base.shape is not None and len(base.shape) == 1 and any(t.at in base.shape for t in own)
 
     def told(self):
         """The fields given for classes that have a type only once the parts inside them are found."""
@@ -376,11 +388,13 @@ class Names:
                     if m[3] not in self.types or now.parent:
                         wrong('a type of its own, built on one given above')
                     now.parent = self.types[m[3]]
-            elif m := re.fullmatch(rf'  +([0-9a-f]+) ({WORD})(\[\])?(?: \*({WORD}|[0-9a-f]{{6}}))?', text):
+            elif m := re.fullmatch(rf'  +([0-9a-f]+) ({WORD})(\[(?:\d+(?=\] \*))?\])?(?: \*({WORD}|[0-9a-f]{{6}}))?', text):
                 if now is None or int(m[1], 16) in now.fields or m[2] in {f[0] for f in now.fields.values()}:
                     wrong('no type, or a place or name given twice')
                 now.fields[int(m[1], 16)] = (m[2], m[4])
                 now.rows |= {int(m[1], 16)} if m[3] else set()
+                for k in range(1, int(m[3][1:-1] or 1) if m[3] else 1):     # (so many: the later ones by how far in)
+                    now.fields[int(m[1], 16) + 4 * k] = f'{m[2]} + {4 * k}', m[4]
                 pointing.append((m[4], wrong))
             elif m := re.fullmatch(rf'  +([0-9a-f]+) ({WORD}) \+({WORD})', text):
                 if now is None or int(m[1], 16) in now.fields or m[2] in {f[0] for f in now.fields.values()}:
@@ -408,6 +422,9 @@ class Names:
                 if not parent or m[1] in self.types or any(classes[int(c, 16)].parent is not parent or classes[int(c, 16)].name for c in m[3].split()):
                     wrong('a shape wants a new name, a type given above and unnamed classes just below it')
                 now = self.types[m[1]] = Type(m[1], parent)
+                now.shape = {int(c, 16) for c in m[3].split()}
+                if parent.shape:
+                    parent.shape -= now.shape
                 for c in m[3].split():
                     classes[int(c, 16)].parent = now
             elif m := re.fullmatch(rf'class ({WORD}_[0-9a-f]{{6}})', text):

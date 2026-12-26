@@ -5,6 +5,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.1.16] - 2026-12-26
+
 ### Fixed
 - The game could stop when a battle began ("native column capture ... request differs"), after several battles in one
   session (#32). The port kept a record of an earlier battle's opening effect and mistook it for the new one's.
@@ -308,7 +310,8 @@ decryption key included.
 - The function maps the recompiler needs are in the repository (`recomp/maps`), so no Ghidra or other analysis tool is
   needed on the player's PC; the battle core modules (27 and 28) are now read from the disc too.
 
-[Unreleased]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.15...HEAD
+[Unreleased]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.16...HEAD
+[0.1.16]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.15...v0.1.16
 [0.1.15]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.14...v0.1.15
 [0.1.14]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.13...v0.1.14
 [0.1.13]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.12...v0.1.13

@@ -1704,7 +1704,7 @@ type KeyTrack40
   slot 5c capacity
   slot 64 firstKey
   slot 68 clear
-as KeyTrack40 155850 155970 155f80 15b490 161a80 161e70 1703b0 170680
+as KeyTrack40 155850 155970 15b490 161a80 161e70 1703b0 170680
 
 table 15a40c 90 PageScene
 table 172f50 18 BattleListed
@@ -6166,3 +6166,210 @@ type PageScene
   a0 layer
   a4 layerDepth
   a8 layerGroup
+
+# Of the tracks with keys of 48 bytes, the one whose keys begin with their time
+type TimedKey40 size 30
+  0 time
+type TimedKeyTrack40 on KeyTrack40
+  4 timedKeys *TimedKey40
+as TimedKeyTrack40 155f80
+given TimedKeyTrack40 a0 mod001:25d8f0 mod001:25e5a0 mod001:25e690
+given KeyTrack30 a0 mod001:2a00f0 mod001:2a01d0
+# A foot of a character on the field, by the names its skeleton gives the nodes ("Bip01 L Foot", "Bip01 L Toe0", "StepLeft01"):
+# where the foot is, whether it stands on the ground, how long before it may land or lift, how far the sole lies below its node
+type FootOnGround size 70
+  0 character *FieldCharacterBase
+  4 footNode *RenderNode
+  8 toeNode *RenderNode
+  c stepNode *RenderNode
+  20 place Vec4
+  58 soleHeight
+  5c landWait
+  60 liftWait
+  64 reachAdded
+  6c footFlags
+given FootOnGround a0 mod003:381b80 mod003:381eb0
+type FieldCharacter
+  76c leftFoot *FootOnGround
+  770 rightFoot *FootOnGround
+# What a character does once its motion has been played: another motion, or a move of its table. The motion player keeps the one
+# that is waiting
+type NextMotion size 2c
+  8 character *FieldCharacterBase
+  c motion
+  10 from
+  14 until
+  18 passTime
+  1c requestFlags
+  20 next
+  24 repeats
+  28 moves
+as NextMotion 160eb0
+type NextMove size 1c
+  8 character *FieldCharacterBase
+  c moves
+  10 passTime
+  14 moveNumber
+  18 repeats
+as NextMove 160ed0
+given NextMotion a0 mod003:3cce30
+given NextMove a0 mod003:3ccee0 mod003:3ccf90
+given FieldCharacter a0 mod003:415310 mod003:43a220
+type FieldCharacter
+  5b4 nextMotion NextMotion
+  778 headTurn *HeadTurn
+type FieldLeader
+  3dc nextMove NextMove
+type MotionPlayer
+  88 afterMotion
+# The turning of a character's head to what it looks at, by its nodes "Bip01 Head" and "Bip01 Spine1" (or "Bip01 Neck")
+type HeadTurn size 70
+  44 character *FieldCharacterBase
+  48 headNode *RenderNode
+  4c bodyNode *RenderNode
+  54 targetId
+given HeadTurn a0 mod003:380a00 mod003:380ad0
+type FieldCharacterBase
+  484 moves
+  498 motionSet
+  4a0 moveNumber
+  4a7 moveFlags
+  572 stateFlags2
+type FieldCharacter
+  744 feetWait
+
+# The camp menu's names of the characters, beside its other messages
+type CampMenu
+  88 nameMessages
+# Pages of the camp's screens keep the menu, its messages and its members' records at hand
+class ElementPage_169c40
+  23cc change
+  23d0 changeStep
+  f0 screen
+  f4 menu *CampMenu
+  f8 nameMessages
+  fc menuMessages
+  100 members *PartyRecord
+class ElementPage_16a6d0
+  2428 recordIndex
+  242c memberId
+  2430 change
+  2434 changeStep
+  f0 screen
+  f4 menu *CampMenu
+  f8 nameMessages
+  fc menuMessages
+  100 members *PartyRecord
+class ElementPage_16aa30
+  2054 recordIndex
+  2058 memberId
+  205c change
+  2060 changeStep
+  f0 screen
+  f4 menu *CampMenu
+  f8 nameMessages
+  fc menuMessages
+  100 members *PartyRecord
+class ElementPage_16b8b0
+  1550 recordIndex
+  1554 memberId
+  1558 change
+  155c changeStep
+  f0 screen
+  f4 menu *CampMenu
+  f8 nameMessages
+  fc menuMessages
+  100 members *PartyRecord
+class ElementPage_169ff0
+  f0 screen
+  f4 menu *CampMenu
+  f8 nameMessages
+  fc menuMessages
+class ElementPage_16b130
+  f0 screen
+  f4 menu *CampMenu
+  f8 nameMessages
+  fc menuMessages
+class ElementPage_16b610
+  f0 screen
+  f4 menu *CampMenu
+  f8 nameMessages
+  fc menuMessages
+class ElementPage_16b6d0
+  f0 screen
+  f4 menu *CampMenu
+  f8 nameMessages
+  fc menuMessages
+class ElementPage_16a850
+  4c8 change
+  4cc changeStep
+  f0 screen
+  f4 menu *CampMenu
+  f8 cursor *MenuCursor
+  fc nameMessages
+  100 menuMessages
+# A row of the list of members: its place, the member, and how far it has come in
+class ElementPage_16bd40
+  12c screen *CampScreen20
+  130 menu *CampMenu
+  134 nameMessages
+  138 menuMessages
+  13c members *PartyRecord
+  1e8 window
+  3c8 nameText
+  4e4 words
+  19c4 record *PartyRecord
+  19d0 recordIndex
+  19d4 row
+  19d8 memberId
+  19dc change
+  19e0 changeStep
+class ElementPage_169e20
+  12c screen *CampScreen14
+  130 menu *CampMenu
+  13c menuMessages
+  19e4 change
+  19e8 changeStep
+class ElementPage_16af70
+  297c change
+  2980 changeStep
+class ElementPage_16ca00
+  f0 menu *CampMenu
+  f8 menuMessages
+  fc members *PartyRecord
+  1434 change
+  1438 changeStep
+class AttacksPage_16b3a8
+  104 record *PartyRecord
+  1830 memberId
+class CampListPage_16b828
+  410 record *PartyRecord
+class Text15a450_16a0b0
+  160 change
+  164 changeStep
+type FormationPage
+  1c30 scroll
+type SealstoneListPage
+  1340 chosen
+  135c pressed
+  136c choiceCount
+  1370 choice
+type ShopDetailPage
+  f4 messages
+  5cd0 memberShown
+  5cd8 item
+
+# A thing of the field that others can be on: it blinks before it goes, and grows or shrinks to a scale asked for in a time
+class FieldCharacterBase_15d280
+  574 marks
+  580 startFlags
+  5a0 scaleFrom Vec4
+  5b0 scaleTo Vec4
+  5c0 others[24]
+  620 scaleTime
+  624 scaleLength
+  62c age
+  634 waitLeft
+  64d step
+  650 thingFlags
+  651 thingFlags2

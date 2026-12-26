@@ -96,6 +96,7 @@ class Names:
         self.tabled = {}        # a class's table that does not lie first in its object -> how far in it does
         self.layouts(root / 'bozo/decomp/layouts.txt', classes)
         self.inner(root / 'tools/vp2_clean_parts.txt', classes)
+        self.told()
         for t in self.types.values():       # (what points to the objects of a class, given by where its table is)
             for at, (name, to) in t.fields.items():
                 if to and to[0].isdigit():
@@ -279,6 +280,27 @@ class Names:
                 base = auto
             base.inside[at] = f'rows_{at:x}', record, count
 
+    def told(self):
+        """The fields given for classes that have a type only once the parts inside them are found."""
+        for name, more in self.more.items():
+            t = self.types.get(name)
+            if not t or not t.auto:
+                more.wrong('no class of this name with parts found in it')
+            for at, (word, to) in more.fields.items():
+                if at in t.parts and not to:
+                    t.parts[at] = word, *t.parts[at][1:]
+                elif at in t.inside and not to:
+                    t.inside[at] = word, *t.inside[at][1:]
+                elif t.held(at) or t.field(at):
+                    more.wrong(f'{at:x} is in a part, or has a name')
+                else:
+                    t.fields[at] = word, to
+            if any(t.held(at) or t.field(at) for at in more.inside):
+                more.wrong('records where a part is, or a field')
+            t.rows |= more.rows
+            t.casts.update(more.casts)
+            t.inside.update(more.inside)
+
     def adopt(self, classes, table):
         """A class that no constructor told the parent of, but whose table has many methods of a type's at their own slots:
         it is built on that type."""
@@ -339,7 +361,7 @@ class Names:
         return t if self.lies(of) == self.lies(t) else of
 
     def layouts(self, path, classes):
-        now, pointing = None, []
+        now, pointing, self.more = None, [], {}
         for number, line in enumerate(path.read_text(encoding='utf-8').splitlines(), 1):
             def wrong(what):
                 raise SystemExit(f'{path}:{number}: {what}: {line}')
@@ -348,7 +370,7 @@ class Names:
                 continue
             if m := re.fullmatch(rf'type ({WORD})(?: size ([0-9a-f]+))?(?: on ({WORD}))?', text):
                 now = self.types.setdefault(m[1], Type(m[1]))
-                now.size = int(m[2] or '0', 16)
+                now.size = int(m[2], 16) if m[2] else now.size      # (more fields of a type leave its size)
                 if m[3]:
                     if m[3] not in self.types or now.parent:
                         wrong('a type of its own, built on one given above')
@@ -387,6 +409,10 @@ class Names:
                 now = self.types[m[1]] = Type(m[1], parent)
                 for c in m[3].split():
                     classes[int(c, 16)].parent = now
+            elif m := re.fullmatch(rf'class ({WORD}_[0-9a-f]{{6}})', text):
+                # more fields of a class that goes by its table, beside the parts found in it (or their names: a place alone)
+                now = self.more.setdefault(m[1], Type(m[1]))
+                now.wrong = wrong
             elif m := re.fullmatch(rf'as ({WORD})((?: [0-9a-f]{{6}})+)', text):
                 # classes of overlays that are a named one again
                 if m[1] not in self.types or any(classes[int(c, 16)].name for c in m[2].split()):
@@ -686,8 +712,9 @@ class Names:
             flat = x
             while (less := re.sub(r'\[[^][]*\]', '', flat)) != flat:
                 flat = less
-            m = re.search(rf'::({WORD})$', flat)
-            return x if m and not m[1].startswith('at_') else f'({x}) + classTable' if '?' in flat else f'{x} + classTable'
+            m = re.search(rf'({WORD})::({WORD})$', flat)
+            part = m and any(n[0] == m[2] for n in [*self.types[m[1]].parts.values(), *self.types[m[1]].inside.values()]) if m and m[1] in self.types else False
+            return x if m and not part else f'({x}) + classTable' if '?' in flat else f'{x} + classTable'
         out = []
         for line in text.split('\n'):
             if 'callAt' in line and not line.startswith('VP2S_CLEAN'):

@@ -313,20 +313,25 @@ GS = {0x00: 'PRIM', 0x01: 'RGBAQ', 0x02: 'ST', 0x03: 'UV', 0x04: 'XYZF2', 0x05: 
       0x51: 'TRXPOS', 0x52: 'TRXREG', 0x53: 'TRXDIR', 0x54: 'HWREG', 0x60: 'SIGNAL', 0x61: 'FINISH', 0x62: 'LABEL'}
 PUT = re.compile(r'(\s*)I64\[(\w+|i32\(\w+\))(?: \+ (0x[0-9a-f]+|\d+))?\] = (.*);$')
 WHOLE = re.compile(r'i64\((0x[0-9a-f]+|\d+)(?:ull)?\)$')
+EITHER = re.compile(r'.* \? i64\((0x[0-9a-f]+)(?:ull)?\) : i64\((0x[0-9a-f]+)(?:ull)?\)$')
 
 
 def register_packets(text):
     """Packets that write the GS's registers: a tag says how many writes follow it (its low 15 bits; one register a loop, 14:
     address and value), then a value and its register's number, 16 bytes each. Only what follows a tag in one straight run of
-    the code and has a register's number where the tag says one lies."""
-    if '0x10000000' not in text:
+    the code and has a register's number where the tag says one lies. (A tag may be one of two that count alike, and may lie
+    behind the DMA's own tag, which counts it and its writes.)"""
+    if 'i64(14);' not in text:
         return text
     lines = text.split('\n')
     puts = [PUT.match(line) for line in lines]
 
     def number(m):
-        w = WHOLE.match(m[4])
-        return int(w[1], 0) if w else None
+        if w := WHOLE.match(m[4]):
+            return int(w[1], 0)
+        w = EITHER.match(m[4])
+        two = [int(x, 0) for x in w.groups()] if w else [0, 1]
+        return two[0] if (two[0] ^ two[1]) & ~(0x7ff << 47) == 0 else None    # (what they draw with may differ)
 
     def put(i, name, value=None):
         m = puts[i]
@@ -350,6 +355,12 @@ def register_packets(text):
         at = f'{start if start < 10 else hex(start)} + ' if start else ''
         put(i, f'{at}GifTag::writes')
         put(found[8], f'{at}GifTag::registers')
+        for j in range(i - 1, -1, -1):
+            if lines[j].strip()[-1:] in ('{', '}', ':'):
+                break
+            if (w := puts[j]) and w[2] == base and int(w[3] or '0', 0) == start - 16 and number(w) == 0x10000000 + n + 1:
+                put(j, f'{hex(start - 16)} + DmaTag::word' if start > 16 else 'DmaTag::word')
+                break
         for far, j in found.items():
             if far > 8 and far % 8 == 0:
                 k = start + far // 16 * 16
@@ -358,3 +369,45 @@ def register_packets(text):
                 elif far + 8 in regs:
                     put(j, f'{hex(k)} + GsWrite::value')
     return '\n'.join(lines)
+
+
+THROUGH = re.compile(r'^( *)I64\[I32\[([^\[\]]+)\]\] = (.*);$')
+PUSHED = re.compile(r'^( *)putWord\((.*), i64\((0x[0-9a-f]+|\d+)(?:ull)?\)\);$')
+
+
+def stepped_writes(text):
+    """Words written one after the other through an address kept in memory, which steps on by 8 after each: putWord. And
+    behind a tag that says so, a value and its register's number make one putWrite."""
+    if 'I64[I32[' not in text:
+        return text
+    out, lines = [], text.split('\n')
+    i = 0
+    while i < len(lines):
+        m = THROUGH.match(lines[i])
+        if m and i + 1 < len(lines) and lines[i + 1] == f'{m[1]}I32[{m[2]}] = I32[{m[2]}] + 8;':
+            out.append(f'{m[1]}putWord({m[2]}, {m[3]});')
+            i += 2
+        else:
+            out.append(lines[i])
+            i += 1
+    done, i, left, at = [], 0, 0, None
+    while i < len(out):
+        m = PUSHED.match(out[i])
+        after = PUSHED.match(out[i + 1]) if i + 1 < len(out) else None
+        if not left and m and after and after[2] == m[2] and int(after[3], 0) == 14:
+            tag = int(m[3], 0)
+            if tag >> 60 == 1 and tag >> 58 & 3 == 0 and tag & 0x7fff:
+                done += out[i:i + 2]
+                left, at, i = tag & 0x7fff, m[2], i + 2
+                continue
+        head = f'putWord({at}, '
+        if left and after and after[2] == at and out[i].strip().startswith(head) and int(after[3], 0) in GS:
+            value = out[i].strip()[len(head):-2]
+            done.append(f'{after[1]}putWrite({at}, gs::{GS[int(after[3], 0)]}, {value});')
+            left, i = left - 1, i + 2
+            continue
+        if not out[i].endswith(';') or f'putWord({at},' in out[i] or out[i].strip().startswith(f'I32[{at}] = '):
+            left = 0        # (another statement between two of them changes nothing)
+        done.append(out[i])
+        i += 1
+    return '\n'.join(done)

@@ -640,8 +640,15 @@ class Names:
         """The name of a place in an object that lies at a fixed address."""
         for start, size, name, t in self.objects:
             if start < at < start + size:
-                f = self.types[t].field(at - start)
-                return f and f'globals::{name} + {f[0].name}::{f[1]}'
+                f, way, far = self.types[t].field(at - start), f'globals::{name}', at - start
+                t = self.types[t]
+                while not f and (held := t.held(far)):      # (in one of the records inside)
+                    whole, rows, t, first = held
+                    far, way = far - first, f'{way} + {whole.name}::{rows}'
+                    if t.size and far >= t.size:
+                        way, far = f'{way} + {far // t.size * t.size}', far % t.size
+                    f = t.field(far)
+                return f and f'{way} + {f[0].name}::{f[1]}'
         return None
 
     def constants(self, text):

@@ -4770,11 +4770,7 @@ returns 3a4d80 BattleUnitBase
 type BattleSevenShotSkill
   58 moreShots[6] BattleObjectRef
   104 begun
-type BattleSystemAtF8
-  1c0 colour0
-  1c4 colour1
-  1c8 colour2
-  1cc colour3
+type BattleTargetGauge
   304 brightness
   308 opacity
 type BattleSpokenLine
@@ -5490,3 +5486,683 @@ type BattleMenu
   1a2 downButtons
   1a4 upButtons
 given BattleMenu a0 mod028:46f2e0 mod028:46c1d0 mod028:46d030 mod028:46ed40 mod028:46eed0
+
+# A pointer to a method as the compiler keeps it: how far in the object the class lies, the place in the class table (-1: none),
+# the routine; the scripts' instructions are tables of them, filled when the module starts from constants 16 bytes apart
+type MethodPointer size c
+  0 shift
+  4 slot
+  8 method
+type MethodPointerConstant size 10 on MethodPointer
+type ScriptInstructions size be8
+  0 instructions[254] MethodPointer
+type ScriptInstructions6c size 15c
+  0 instructions[29] MethodPointer
+type ScriptConstants size f10
+  0 constants[241] MethodPointerConstant
+type ScriptConstants6c size 1d0
+  0 constants[29] MethodPointerConstant
+object 48e2c0 be8 scriptInstructions ScriptInstructions
+object 48e070 15c scriptInstructions6c ScriptInstructions6c
+object 487d58 1d0 scriptConstants6c ScriptConstants6c
+object 48b280 f10 scriptConstants ScriptConstants
+
+# What waits for one of the DMA's channels: the engine makes one for each way it uses
+type DmaQueue
+  0 waiting[]
+  1000 running
+  1004 waitingEnd
+  1008 waitingNext
+  100c handler
+  1010 channel
+  1011 queueBusy
+  1012 stepAsked
+table 152af8 1014 DmaQueue
+pointer 35ddc8 fromScratchpadQueue DmaQueue
+pointer 35ddd0 toScratchpadQueue DmaQueue
+pointer 35ddd8 toVu0Queue DmaQueue
+pointer 35dde0 toVu1Queue DmaQueue
+given DmaQueue a0 mod001:201d80 mod001:201f10 mod001:2020e0 mod001:202150
+
+# What is asked for the vertical blank, sixteen bytes a request, in a ring
+type BlankRequest size 10
+  0 requestKind
+  2 requestWaits
+  4 requestA
+  8 requestB
+  c requestC
+type BlankQueue size 18
+  0 handler
+  4 ring *BlankRequest
+  8 ringSize
+  a ringLast
+  c ringNext
+  e queueBusy
+table 151dd8 14 BlankQueue
+pointer 35dd78 blankQueue BlankQueue
+pointer 1d8e78 theBlankQueue BlankQueue
+given BlankQueue a0 112a40 112c70 112e50 1130f0 1131c0 113350 113420
+
+# Records of 128 bytes in uncached memory, taken in turn (255 of them)
+type RecordRing size 8080
+  8000 recordNext
+pointer 35de48 recordRing RecordRing
+given RecordRing a0 mod001:29c5e0 mod001:29c840
+
+# Heaps, tables and numbers at fixed places
+global 35db30 modelHeap
+global 35dc20 modelPartHeap
+global 3140e0 blendModes
+global 35da10 zeroVector
+global 5136a8 aimAngle
+global 5136b0 aimShare
+global 35df00 farthestDepth
+global 48eed8 objectsNumbered
+global 482800 fieldFiles
+
+# What each of the results' five bars and ten pieces does, by its step's number, when it is built and when it is shown; what a
+# unit does for the eight kinds of its command, and the battle for 57 requests (constants 16 bytes apart again)
+type FiveMethods size 3c
+  0 methods[5] MethodPointer
+type TenMethods size 78
+  0 methods[10] MethodPointer
+type EightMethods size 60
+  0 methods[8] MethodPointer
+type RequestMethods size 2ac
+  0 methods[57] MethodPointer
+type FiveConstants size 50
+  0 constants[5] MethodPointerConstant
+type TenConstants size a0
+  0 constants[10] MethodPointerConstant
+type EightConstants size 80
+  0 constants[8] MethodPointerConstant
+type RequestConstants size 390
+  0 constants[57] MethodPointerConstant
+object 513890 60 unitMethods EightMethods
+object 513920 3c barStepMethods FiveMethods
+object 513960 3c barShowMethods FiveMethods
+object 5139a0 3c barBuildMethods FiveMethods
+object 5139e0 78 pieceStepMethods TenMethods
+object 513a60 78 pieceShowMethods TenMethods
+object 513ae0 78 pieceBuildMethods TenMethods
+object 513c00 2ac battleRequestMethods RequestMethods
+object 50c068 80 unitConstants EightConstants
+object 50c160 50 barStepConstants FiveConstants
+object 50c1b0 50 barShowConstants FiveConstants
+object 50c200 50 barBuildConstants FiveConstants
+object 50c250 a0 pieceStepConstants TenConstants
+object 50c2f0 a0 pieceShowConstants TenConstants
+object 50c390 a0 pieceBuildConstants TenConstants
+object 50c4e8 390 battleRequestConstants RequestConstants
+type ScreenPlace size 8
+  0 x
+  4 y
+type TwelvePlaces size 60
+  0 places[12] ScreenPlace
+object 513b60 60 twelvePlaces TwelvePlaces
+global 5136f0 plainColour
+global 513700 halfColour
+function 145870 callMethod
+pointer 4a1200 campScreen21 CampScreen21
+type CommonEffects
+  14 attack *BattleAttack
+pointer 5136a0 commonEffects CommonEffects
+
+# The settings in the general record. The buttons go by what they do where that is plain, else by the pad's button they are
+# at first (4969e0): on the field, in the camp menu and in battle; each kept under its own key
+type GeneralRecord
+  2 settingsA
+  3 settingsB
+  8 settingsC
+  a fieldCrossButton
+  c fieldCircleButton
+  10 fieldSquareButton
+  12 fieldTriangleButton
+  1c speakerAngle0
+  1e speakerAngle1
+  20 speakerAngle2
+  22 speakerAngle3
+  24 sealedFrom
+  d8 campSquareButton
+  da campTriangleButton
+  dc cameraModeButton
+  de radarButton
+  e0 battleR2Button
+  e2 battleStartButton
+  e4 battleSelectButton
+  e6 cameraDistanceButton
+  ea radarMode
+# What the settings' page shows of them while it changes them
+type ButtonSettings
+  4c confirmButton
+  4e cancelButton
+  50 fieldSquareButton
+  52 fieldCircleButton
+  54 fieldCrossButton
+  56 fieldTriangleButton
+  58 campSquareButton
+  5a campTriangleButton
+  5c cameraDistanceButton
+  5e battleStartButton
+  60 battleSelectButton
+  62 radarButton
+  64 battleR2Button
+  66 cameraModeButton
+given ButtonSettings a0 mod017:496920 mod017:496470
+given GeneralRecord a1 mod002:360530
+given GeneralRecord a2 mod002:360530
+
+# More of the battle: its manager's parts, what the files it loads take, and the experience the fallen enemies give, kept sealed
+type BattleManager
+  54 partAt54 *BattleManagerAt54
+  58 bytesLoaded
+  148 partAt148 *BattleManagerAt148
+  164 groundChange *BattleGroundChange
+  168 partAt168 *BattleManagerAt168
+  16c partAt16c *BattleManagerAt16c
+  180 experienceWon
+  ec experienceWonMask
+type BattleControl
+  90 experienceWonSeal
+  98 numbers *BattleNumbers
+  a4 partAtA4 *BattleSystemAtA4
+  f0 partAtF0 *BattleSystemAtF0
+  f8 partAtF8 *BattleTargetGauge
+# A unit's checks: over the twelve chances of the states (184) and over the fifty words of its table (1c), each from its seed
+type BattleUnitStats
+  128 statesSum
+  130 statesSeed
+  150 tableSum
+  160 tableSeed
+
+# The jobs given to the sound program of the other processor (numbered, in a ring of thirty-two) and the blocks of memory sent
+# there (a ring of 256 that wait, when the transfers are busy)
+type SoundJob size 14
+  0 command
+  4 answer
+  8 callback
+  c argument
+  10 number
+type SoundTransfer size 10
+  c size
+type SoundTransferWaiting size 10
+  0 channel
+  4 from
+  8 to
+  c size
+type SoundDriver
+  10 memory
+  14 lastNumber
+  18 jobsDone
+  1c jobsNext
+  20 jobs[32] SoundJob
+  340 lock
+  350 transferNext
+  360 transfers[256] SoundTransfer
+  1360 waitingDone
+  1364 waitingNext
+  1368 waiting[256] SoundTransferWaiting
+object 1d5a10 2380 soundDriver SoundDriver
+given SoundDriver a0 107f30 107fc0 1080a0 1081c0 108300 108420 1085d0 108810 108870 1089a0
+# Four places for the sounds of a scene in the sound memory, the files that wait to go there, and the waves on their way
+type SoundBank size 14
+  0 id
+  4 kind
+  6 priority
+  8 age
+  c address
+  10 number
+type SoundBankFile size 24
+  0 file
+  4 answerTo
+  8 kind
+  a priority
+  b sent
+  c waveSize
+type SoundWaveFile size 20
+  0 bytesLeft
+  4 place
+  8 file
+  c address
+  10 number
+  1c answerTo
+type SoundLoader
+  90 streams *SoundStreams
+  94 banksAge
+  98 banks[4] SoundBank
+  e8 bankStep
+  e9 bankFreed
+  ea bankUsed
+  eb banksNeeded
+  ec bankJob
+  f0 bankAnswer
+  130 bankAddress
+  134 bankNumber
+  138 bankFiles *SoundBankFile
+  13c bankFileRead *SoundBankFile
+  140 bankFileWrite *SoundBankFile
+  144 bankFilesEnd
+  148 waveStep
+  14c waveAddress
+  150 waveJob
+  154 waveAnswer
+  194 waveFiles *SoundWaveFile
+  198 waveFileRead *SoundWaveFile
+  19c waveFileWrite *SoundWaveFile
+  1a0 waveFilesEnd
+  1a4 programs[]
+given SoundLoader a0 1090a0 109140 109220 1096e0 109770 109800 1098b0 1099f0 109b80 10a150 10a1e0 10ab60 10abb0 10bf10
+type SoundPlayer
+  0 loader *SoundLoader
+# Music, sound and the movie's sound as they are read or decoded: each in two halves, one filled while the other plays
+type SoundStreams
+  14 memory
+  1b musicFilling
+  20 musicPlace
+  24 musicFilled
+  28 musicIsFilled
+  2c musicSizes[]
+  34 musicAddresses[]
+  3c musicHalf0
+  40 musicHalf1
+  44 musicEnd
+  48 waveFull[2]
+  4a waveSending
+  4c wavePlace
+  54 waveBlocksLeft[]
+  5c waveAddresses[]
+  64 waveHalf0
+  68 waveHalf1
+  6c waveEnd
+  70 pcmAddress
+  74 pcmMoved
+  78 pcmFull[2]
+  7a pcmSending
+  7b pcmFilling
+  7c pcmRead
+  80 pcmWrite
+  84 pcmStart
+  88 pcmMiddle
+  8c pcmEnd
+  ac streamState
+  b0 pcmState
+  b7 pcmAsked
+  b8 waveWaits
+  ba waveBusy
+  bb wavePacket
+  f0 zeros0
+  f4 zeros1
+  108 semaphore
+given SoundStreams a0 106270 106290 106310 106340 106370 106490 1065a0 106690 1066e0 1067c0 1068e0 106a30 1076f0 1077e0 107940 107970 107a20
+
+# The scene's lights as an object is given them: the ways and colours of the four that shine on it most (the colours a row of
+# four for red, green and blue), those that are the same for all, and up to three with a place of their own
+type SceneLights
+  90 ways[4] Vec4
+  d0 reds[]
+  e0 greens[]
+  f0 blues[]
+  110 steadyWays[4] Vec4
+  150 steadyReds[]
+  160 steadyGreens[]
+  170 steadyBlues[]
+  1d0 objectReds[]
+  1e0 objectGreens[]
+  1f0 objectBlues[]
+  210 pointPlaces[3] Vec4
+  240 pointReds[]
+  250 pointGreens[]
+  260 pointBlues[]
+  350 strongestPlace
+  4f4 steadyLights[]
+  500 steadyGroups
+  504 strongest
+  50c wayCount
+  50e steadyCount
+  511 pointsUsed
+  512 allSteady
+  514 strongestIsPoint
+  515 hasStrongest
+given SceneLights a0 mod001:20d620 mod001:20d6d0 mod001:20d9d0 mod001:20e510
+loads SceneLight 8 in 20d620 20d9d0 20e510 20f440
+# ... and one light: its colour at its strength of the moment, how it fades with the distance (0 not, 1 by it, 2 by its
+# square) and over the edge of its cone, and when it is too weak to count
+type SceneLight
+  230 redNow
+  234 greenNow
+  238 blueNow
+  240 place Vec4
+  268 reach
+  26c coneEdge
+  270 coneSlope
+  274 leastBrightness
+  280 leastShare
+  295 brightnessUnfaded
+  297 fading
+  299 cutOff
+  29c off
+  2cc groups
+given SceneLight a0 mod001:257720 mod001:258230 mod001:258330
+
+# The camp menu's five panels, a character each: the frame, the face, the name, HP and the most of it, what is missing to the
+# next level, the level, and a picture for each of four states
+type Text size 118
+  10c number
+type Scissor size 54
+shape CharacterPanel ElementPage 167418
+  12c menu *CampMenu
+  134 scissor0 Scissor
+  188 scissor1 Scissor
+  1dc frame SpriteFrame
+  2ac place SpriteFrame
+  37c face Sprite
+  464 leaderMark SpriteFrame
+  53c words[4] Text15a450
+  9ac name Text15a450
+  ac8 hp Text
+  be0 maxHp Text
+  cf8 toNextLevel Text
+  e10 level Text
+  f28 states[4] SpriteFrame
+  1270 messages
+  1274 record *PartyRecord
+  1278 hpShown
+  127c maxHpShown
+  1280 experienceShown
+  1284 recordIndex
+  1288 row
+  128c memberId
+  1290 slideStep
+# ... the bar below it: the time played, the money, and the words that say what the choice does
+shape CampStatusBar ElementPage 167508
+  12c menu *CampMenu
+  130 generalRecord *GeneralRecord
+  254 clock SpriteFrame
+  324 colons[2] Text15a450
+  55c times[3] Text
+  8a4 countPicture SpriteFrame
+  974 count Text
+  a8c money Text
+  ba4 moneyPicture SpriteFrame
+  c74 help Text15a450
+  d98 mode
+  d9c helpMessage
+  da0 slide
+  da4 slideStep
+type CampMenu
+  58 statusBar *CampStatusBar
+# The battle's page of a unit's six values, each with what it will change to: green if it grows, red if it falls
+type BattleStatRow size 46c
+  0 value
+  4 word Text15a450
+  120 word2 Text15a450
+  23c valueText Text
+  354 newValueText Text
+shape BattleStatsPage ElementPage 171538
+  f0 messages
+  f4 unitKept
+  f8 rows[6] BattleStatRow
+  1b80 window DialogueWindow
+  1c68 unit
+  1c78 windowX
+  1c7c windowY
+  1c80 windowWidth
+  1c84 windowHeight
+  1c88 openStep
+  1c8c hasNewValues
+given BattleStatsPage a0 mod028:45f1f0 mod028:45f4a0 mod028:45f800 mod028:45f890 mod028:45f8b0
+type BattleNotePage
+  f0 messages
+  228 title Text15a450
+  344 subtitle Text15a450
+  1620 numbers[16] Text
+  2a2c window DialogueWindow
+  2b24 noteX
+  2b28 noteY
+  2b2c noteWidth
+  2b30 noteHeight
+given BattleNotePage a0 mod028:45e470 mod028:45e770
+
+# A picture drawn turned, with a colour at each corner; and one whose four corners are each put where they should be
+type TurnedPicture size 70
+  0 place Vec4
+  10 scaleX
+  14 scaleY
+  18 anchorX
+  1c anchorY
+  20 turn Vec4
+  30 colours[4]
+  60 width
+  64 height
+  68 picture
+  6c drawFlags
+type CornerPicture size 80
+  0 corners[8]
+  20 scaleX
+  24 scaleY
+  28 anchorX
+  2c anchorY
+  30 turn Vec4
+  40 colours[4]
+  70 picture
+  74 depth
+  78 drawFlags
+type BattleSpriteList
+  110 turnedA TurnedPicture
+  180 pictures[5] PictureToDraw
+  310 turnedB TurnedPicture
+  380 cornerA CornerPicture
+  400 cornerB CornerPicture
+given BattleSpriteList a0 mod028:38c0a0
+type BattleRadar
+  280 turned TurnedPicture
+type BattleSystemAtFc
+  160 pictureA PictureToDraw
+  1b0 pictureB PictureToDraw
+  200 turnedA TurnedPicture
+  270 turnedB TurnedPicture
+type BattleSystemAt94
+  1e0 corner CornerPicture
+# The hits in a row: how many, how many were seen before, how many are shown, the time until they go, the number that swells
+# and shrinks, the ghosts it leaves and the rings around it. (The numbers are kept with 916, 1983 and 3050 added)
+type HitGhost size c
+  0 scaleX
+  4 scaleY
+  8 colour
+type HitRing size 10
+  0 scaleX
+  4 scaleY
+  8 shown
+  c colour
+type BattleHitCounter
+  d0 hits
+  d4 hitsBefore
+  d8 hitsShown
+  dc side
+  e0 timeLeft
+  e4 stayKind
+  e5 swellStep
+  e6 leaving
+  f0 scaleX
+  f4 scaleY
+  f8 scaleFromX
+  fc scaleFromY
+  100 x
+  104 ghosts *HitGhost
+  108 rings *HitRing
+  10c ringCount
+  110 ringStep
+  114 ghostCount
+  11c shown
+given BattleHitCounter a0 mod028:503f90
+type BattleManager
+  64 hitCounter *BattleHitCounter
+type GeneralRecord
+  7e mostHits
+# The gauge of the one aimed at: its name, HP, and how far it has slid in
+type BattleTargetGauge
+  120 turnedA TurnedPicture
+  190 turnedB TurnedPicture
+  200 picture PictureToDraw
+  250 bar CornerPicture
+  2d4 unit *BattleUnitBase
+  2d8 record *PartyRecord
+  2e0 extraUnit
+  2e4 gaugeX
+  2e8 gaugeY
+  2ec slideSpeed
+  2f4 hiddenX
+  2f8 depth
+  30c hpShown
+  350 name *Text15a450
+  355 isExtraUnit
+  356 slideStep
+given BattleTargetGauge a0 mod028:4fbbc0 mod028:4fbbf0 mod028:4fbc20 mod028:4fbdc0 mod028:4fc260
+type BattleManagerAt150
+  368 targetGauge *BattleTargetGauge
+
+# More of a battle unit: the time in its motion, how fast it falls, the colours that make its own when multiplied, the time
+# left of each state (in the order of the party record's bits 200, 2, 40, 100, 80 and 800), and where its attack reaches: from
+# a place, between two distances, within an angle
+type BattleUnitBase
+  100 motionTime
+  1c4 fallSpeed
+  230 tint0
+  240 tint1
+  260 tint3
+  398 traitsKey
+  460 stateTimes[6]
+  594 targetWait
+  a48 reachFarthest
+  a4c reachAngle
+  a50 reachNearest
+  a54 reachFrom
+  a60 reachPlace
+  a95 reachWidest
+
+# The tag at the head of a block for the graphics chip, as the transfer reads it
+type DmaTag size 10
+  0 word
+
+# The four of the party on the screen: whose they are, where each one's panel is and slides to (they lie in a row, or as the
+# pad's four buttons do), the mark over the leader and the one over the unit chosen
+type PanelShift size 20
+  0 x
+  4 y
+  10 opacity
+type PanelSlide size 40
+  0 x
+  4 y
+  10 goalX
+  14 goalY
+  18 speed
+  1c moved
+  20 ways
+type PanelPlace size 20
+  0 x
+  4 y
+  10 opacity
+  14 moving
+type BattleSpriteList
+  480 units[] *BattleUnitBase
+  490 records[] *PartyRecord
+  4b0 shifts[4] PanelShift
+  530 slides[4] PanelSlide
+  630 panels[4] PanelPlace
+  6b0 leaderMarkX
+  6b4 leaderMarkY
+  6c0 leaderMarkGoalX
+  6c4 leaderMarkGoalY
+  6c8 leaderMarkSpeed
+  6cc leaderMarkMoved
+  6d0 leaderShown
+  700 chosenMarkX
+  704 chosenMarkY
+  710 chosenMarkGoalX
+  714 chosenMarkGoalY
+  718 chosenMarkSpeed
+  71c chosenMarkMoved
+  720 chosenPanel
+  7c0 panelIds[4]
+  7d5 asButtons
+given BattleSpriteList a0 mod028:387dc0 mod028:3887e0 mod028:389dd0
+# More of what the battle's manager of commands holds: the panels, the unit that acts, the one of the party being looked at, and
+# the model of a unit that is on its way in (known by its two numbers and its serial number)
+type BattleManagerAt150
+  f4 comingUnit
+  174 gaugeUnit
+  178 comingJob
+  17c comingKey0
+  180 comingKey1
+  184 comingSerial
+  1dc stepTime
+  24c actingUnits[] *BattleUnitBase
+  25c actingUnits2[] *BattleUnitBase
+  26c targetUnits[] *BattleUnitBase
+  2c8 targetCount
+  348 partyIndex
+  364 panels *BattleSpriteList
+  42b unitsActing
+
+# How a blow is guarded against (4027c0: the chance is the one hit's guard less the hitter's way of breaking it and the
+# action's own) and how much of a unit's evasion counts (401d20). The guard is the sum of two parts
+type BattleUnitStats
+  0 guardBreak
+  2 evasionShare
+  4 guard
+  a guardSeal
+  168 guardPartsSeal
+  1c0 guardPartA
+  1c2 guardPartB
+method 4027c0 BattleUnitBase::checkGuard
+given BattleUnitBase a1 4027c0
+
+# More of what reads a unit's files a step at a time: the parts read and those used since, the unit shown, the light that grows
+type BattleManagerAt168
+  40 partsRead
+  44 partsUsed
+  4c timeLeft
+  50 timeLeft2
+  80 lightGrowth
+  88 lightFrames
+  b4 unitShown *BattleUnitBase
+  156 groundReady
+  158 allRead
+  15b reading
+  15d memoryInUse
+
+# The ground of a battle as its file gives it (its pack aligned to 128 bytes), and how many of its groups are at each step:
+# running with nothing linked to them, running with something, staying, and coming back
+type GroupedScenery
+  40 packPart0
+  44 packPart11
+  48 modelPack
+  d8 groundPieces[2]
+  ec file
+  f0 pack
+  118 groundPieceCount
+  12b hasGround
+  1dc groupsRunningAlone
+  1e0 groupsRunning
+  1e4 groupsStaying
+  1e8 groupsReturning
+  576 notYetUpdated
+given GroupedScenery a0 mod028:43c440 mod028:43ce90 mod028:439e80
+
+# (its size: what the battle's reader and the lists of weapons make room for)
+type BattleUnitStats size 1c4
+
+# The rest of an object's place, turn and size in the scene, and where a page lies among the others: its layer, the depth
+# that gives (sixteen for each), and the group it is drawn with
+type PlacedObject
+  2c positionW
+  34 rotationY
+  38 rotationZ
+  3c rotationW
+  44 scaleY
+  48 scaleZ
+  4c scaleW
+type PageScene
+  a0 layer
+  a4 layerDepth
+  a8 layerGroup

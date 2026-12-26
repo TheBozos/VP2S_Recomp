@@ -191,6 +191,9 @@ template<class T> struct Memory { Place<T> operator[](i64 at)const{return Place<
 inline constexpr Memory<i8> I8;inline constexpr Memory<u8> U8;inline constexpr Memory<i16> I16;inline constexpr Memory<u16> U16;
 inline constexpr Memory<i32> I32;inline constexpr Memory<u32> U32;inline constexpr Memory<i64> I64;
 inline constexpr Memory<f32> F32;inline constexpr Memory<q128> Q128;
+// A word written where an address kept in memory says, which steps on by it; and a value for one of the GS's registers
+inline void putWord(i32 at,i64 value){I64[I32[at]]=value;I32[at]=I32[at]+8;}
+inline void putWrite(i32 at,i64 to,i64 value){putWord(at,value);putWord(at,to);}
 // The game's checksums over its records, a byte at a time or eight: the party's records, the general record, the battle's.
 inline i32 partySum(i32 h,u8 b){return b*8+i32(u32(h*0x3af81+0x3e80f)>>2);}
 inline i32 generalSum(i32 h,u8 b){return (b<<8)+i32(u32(h*0x343fd+0x269ec3)>>1);}

@@ -2256,7 +2256,7 @@ class Writer:
                 if p and p[1]:
                     return p[1], 0
             at = self.object_at(a, deep + 1)
-            f = at and self.known.types[at[0]].field(at[1]) or not at and a[0] == 'add' and a[2][0] == 'k' and self.row(a[1], a[2][1])
+            f = at and self.known.types[at[0]].field(at[1]) or not at and a[0] == 'add' and a[2][0] == 'k' and (self.row(a[1], a[2][1]) or self.row_walked(a[1], a[2][1]))
             t = f[2] if f else at and self.at and self.known.pointed(self.at[0], *at)
             t = t or not at and self.linked(a)
             if not t and self.at and self.known.loads:
@@ -2510,6 +2510,12 @@ class Writer:
             if f and offset in f[0].rows:
                 return f
         return None
+
+    def row_walked(self, x, offset):
+        """The field when a loop steps from an object on by the four bytes of a value of the row at the offset."""
+        t, step = self.stepped(x)
+        f = t and step == 4 and self.known.types[t].field(offset)
+        return f if f and offset in f[0].rows else None
 
     def told(self):
         """What this routine's calls say of the arguments of others: (module, address, register, type)."""
@@ -4500,9 +4506,50 @@ def registration(address, macro, rest, guard2, w, name):
     return f'VP2S_CLEAN(0x{address},{at},{guard},{second[0]},{second[1]},0x{ints:x},0x{floats:x},{frame},{name})\n'
 
 
+from vp2_clean_locals import stepped_writes     # (down here: what stands above is part of what callers_of() keeps its file by)
+
+CALLED = re.compile(r'\b(?:fn|draft)_(main|mod\d+)_([0-9a-f]+)((?:_(?:\d|f\d+))*)\(')
+ON_STACK = re.compile(r'(?:i64\()?frame(?: \+ (0x[0-9a-f]+|\d+))?\)?$')
+IN_FRAME = re.compile(r'\b([IUFQ]\d+)\[frame(?: \+ (0x[0-9a-f]+|\d+))?\]')
+
+
+def stack_records(text, known):
+    """The fields of the records a routine keeps on its stack, by name: what they are, the routines say that it hands them to."""
+    kept = {}
+    for m in CALLED.finditer(text) if 'frame' in text else ():
+        end, depth, args, start = m.end(), 1, [], m.end()
+        while depth and end < len(text):
+            depth += {'(': 1, ')': -1}.get(text[end], 0)
+            if not depth or depth == 1 and text[end] == ',':
+                args.append(text[start:end].strip())
+                start = end + 1
+            end += 1
+        if m[3]:        # (a draft is given only the registers it reads, behind the place it is called from)
+            regs = m[3][1:].split('_')
+            args = dict(zip(regs, args[len(args) - len(regs):]))
+            args = [args.get(str(i), '') for i in range(8)]
+        for i, arg in enumerate(args[:8]):
+            if at := ON_STACK.match(arg):
+                got = known.given(None if m[1] == 'main' else m[1], int(m[2], 16)).get(INT_ARGS[i])
+                if got and got in known.types and known.types[got].size:
+                    kept.setdefault(int(at[1] or '0', 0), set()).add(got)
+    sure = {at: known.types[next(iter(t))] for at, t in kept.items() if len(t) == 1}
+    sure = {at: t for at, t in sure.items() if not any(at < o < at + t.size or o < at < o + u.size for o, u in sure.items() if o != at)}
+
+    def name(m):
+        far = int(m[2] or '0', 0)
+        for at, t in sure.items():
+            if at <= far < at + t.size and (f := t.field(far - at)):
+                return f'{m[1]}[frame + {f"{hex(at)} + " if at else ""}{f[0].name}::{f[1]}]'
+        return m[0]
+    return IN_FRAME.sub(name, text) if sure else text
+
+
 def body_of(text, known):
     text = variables(text)[0]
-    return register_packets(pointed_vectors(float_constants(stack_vectors(text)[0]))) if known else text
+    if known:
+        text = stack_records(text, known)
+    return stepped_writes(register_packets(pointed_vectors(float_constants(stack_vectors(text)[0])))) if known else text
 
 
 def write(out, good, known=None):

@@ -3,15 +3,15 @@
 Made by tools/vp2_class_map.py from the lifted routines; the names and kinds are in bozo/decomp/classes.txt.
 A child is indented under its parent; sizes in hex bytes.
 
-2877 classes, 2665 with a known parent, 721 with a known size, 258 named; by kind: unknown 1398, state 828, view 338, ui 224, engine 88, sound 1.
+2877 classes, 2665 with a known parent, 721 with a known size, 260 named; by kind: unknown 1396, state 828, view 338, ui 224, engine 88, sound 3.
 
 ```
 151c80
 151c90
 151cb0
   151ca0
-  151d60 size 114
-  151db0
+  151d60 sound sound streams size 114
+  151db0 sound sound loader
   151ea0
 151cc0
   151cd0
@@ -358,7 +358,7 @@ A child is indented under its parent; sizes in hex bytes.
                   1753a0 state battle system +94 size 2c0
                   175450 view action points gauge size 260
                   175550 view battle notice size 190
-                  1756b0 state battle system +f8 size 360
+                  1756b0 state battle target gauge size 360
                 1711c0 view five screen bars size 2e0
                 171260 view one screen bar size 170
                 171ae0 view size 110
@@ -370,7 +370,7 @@ A child is indented under its parent; sizes in hex bytes.
                 174ce0 state battle system +114 size 130
                 175600 view size f0
                 175760 state battle numbers size 4ff0
-                175ba0 state battle manager +64 size 130
+                175ba0 state battle hit counter size 130
             175290 view size 1f0
       152110 engine size 40
       152950 engine size 50

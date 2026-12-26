@@ -23,13 +23,14 @@
 100b30 a0 BattleAttackMaker
 100b30 a0 BattleCamera
 100b30 a0 BattleCameraSign
-100b30 a0 BattleDialoguePage
+100b30 a0 BattleDialoguePage_176420
 100b30 a0 BattleEntry
 100b30 a0 BattleEntryCapture
 100b30 a0 BattleEntryReadbackSlices
 100b30 a0 BattleFileLoader
 100b30 a0 BattleGroundChange
 100b30 a0 BattleGroundGrid
+100b30 a0 BattleHitCounter
 100b30 a0 BattleKeptObject
 100b30 a0 BattleListed
 100b30 a0 BattleManagerAt108
@@ -40,7 +41,6 @@
 100b30 a0 BattleManagerAt16c
 100b30 a0 BattleManagerAt50
 100b30 a0 BattleManagerAt54
-100b30 a0 BattleManagerAt64
 100b30 a0 BattleManagerAtE4
 100b30 a0 BattleManagerAtF0
 100b30 a0 BattleManagerAtF0_1765d0
@@ -105,8 +105,8 @@
 100b30 a0 BattleSystemAtA4
 100b30 a0 BattleSystemAtEc
 100b30 a0 BattleSystemAtF0
-100b30 a0 BattleSystemAtF8
 100b30 a0 BattleSystemAtFc
+100b30 a0 BattleTargetGauge
 100b30 a0 BattleTexturePicture
 100b30 a0 BattleTimedSkill
 100b30 a0 BattleTitlePair
@@ -121,6 +121,7 @@
 100b30 a0 BattleVolleySkill
 100b30 a0 BitSet
 100b30 a0 BitSet64
+100b30 a0 BlankQueue
 100b30 a0 BootScreenRectangle
 100b30 a0 BootText
 100b30 a0 BuiltBattleModel
@@ -153,24 +154,30 @@
 100b30 a0 ChestPopUp
 100b30 a0 ColliderBox
 100b30 a0 ColliderLateJoin
+100b30 a0 CommonEffects
 100b30 a0 ContinueArrow
 100b30 a0 CurvedValue
 100b30 a0 DataPage
 100b30 a0 DeletionQueue
 100b30 a0 DepthOfField
 100b30 a0 DepthOfFieldColourCopy
-100b30 a0 DialoguePage
+100b30 a0 DialoguePage_15a510
+100b30 a0 DialoguePage_15fef0
 100b30 a0 DialoguePage_1607b0
 100b30 a0 DialoguePage_168200
+100b30 a0 DialoguePage_16ab20
+100b30 a0 DialoguePage_16cac0
+100b30 a0 DialoguePage_16ec80
 100b30 a0 DialogueWindow
 100b30 a0 DiscReader
 100b30 a0 DisplayRecord
+100b30 a0 DmaQueue
 100b30 a0 DoorOpening
 100b30 a0 DoubleBufferedEffect
 100b30 a0 DrawnShape
 100b30 a0 Effect
 100b30 a0 Element
-100b30 a0 ElementPage
+100b30 a0 ElementPage_15a230
 100b30 a0 ElementPage_15a920
 100b30 a0 ElementPage_15bdb0
 100b30 a0 ElementPage_15fc60
@@ -179,8 +186,6 @@
 100b30 a0 ElementPage_1606d0
 100b30 a0 ElementPage_166f20
 100b30 a0 ElementPage_166fe0
-100b30 a0 ElementPage_167380
-100b30 a0 ElementPage_167470
 100b30 a0 ElementPage_1675b0
 100b30 a0 ElementPage_167670
 100b30 a0 ElementPage_167850
@@ -214,6 +219,7 @@
 100b30 a0 ElementPage_16c5a0
 100b30 a0 ElementPage_16c660
 100b30 a0 ElementPage_16ca00
+100b30 a0 ElementPage_16cc80
 100b30 a0 ElementPage_16cd40
 100b30 a0 ElementPage_16cf40
 100b30 a0 ElementPage_16d210
@@ -225,7 +231,7 @@
 100b30 a0 ElementPage_16dd40
 100b30 a0 ElementPage_16e030
 100b30 a0 ElementPage_170ec0
-100b30 a0 ElementPage_1714a0
+100b30 a0 ElementPage_1719a0
 100b30 a0 ElementPage_1743a0
 100b30 a0 Element_167df0
 100b30 a0 Element_171ab0
@@ -367,6 +373,11 @@
 100b30 a0 ShopRow_169f60
 100b30 a0 SlidingGlowText
 100b30 a0 SoulCrushGauge
+100b30 a0 SoundBankFile
+100b30 a0 SoundDriver
+100b30 a0 SoundLoader
+100b30 a0 SoundStreams
+100b30 a0 SoundWaveFile
 100b30 a0 SpellCastAfterimage
 100b30 a0 SphereCollider
 100b30 a0 Sprite
@@ -399,7 +410,10 @@
 100b30 a2 FieldObject
 100b30 a2 RenderNode
 100be0 a0 ActionEntry
+100be0 a0 BlankRequest
 100be0 a0 DiscRequest
+100be0 a0 HitGhost
+100be0 a0 HitRing
 100be0 a0 MotionTrack
 100be0 a0 OwnedItemRow
 100be0 a0 PackEntry
@@ -408,6 +422,8 @@
 100be0 a1 SceneLight
 100be0 a2 BattleControl
 100be0 a2 GeneralRecord
+101070 a3 BlankRequest
+1010e0 a2 BlankQueue
 102ba0 a0 DiscReader
 102c70 a0 DiscReader
 102e40 a0 DiscReader
@@ -420,7 +436,43 @@
 1040f0 a0 DiscReader
 1044a0 a0 DiscReader
 104650 a0 DiscReader
+106270 a0 SoundStreams
+106290 a0 SoundStreams
+106370 a0 SoundStreams
+1065a0 a0 SoundStreams
+1066e0 a0 SoundStreams
+1076f0 a0 SoundStreams
+1077e0 a0 SoundStreams
+107940 a0 SoundStreams
+107a20 a1 SoundLoader
+107fc0 a0 SoundDriver
+108ba0 a0 SoundLoader
+108c90 a0 SoundLoader
+108e20 a0 SoundLoader
+108f90 a0 SoundLoader
+1090a0 a0 SoundLoader
+109140 a0 SoundLoader
+109220 a0 SoundLoader
+1096e0 a0 SoundLoader
+109770 a0 SoundLoader
+109800 a0 SoundLoader
+1098b0 a0 SoundLoader
+1099f0 a0 SoundLoader
+109b80 a0 SoundLoader
+10a150 a0 SoundLoader
+10a2d0 a0 SoundLoader
+10a360 a0 SoundLoader
+10a380 a0 SoundLoader
+10a500 a0 SoundLoader
+10a7a0 a0 SoundLoader
 10a7a0 a3 SoundPlayer
+10a9e0 a0 SoundLoader
+10ab60 a0 SoundLoader
+10abb0 a0 SoundLoader
+10af90 a0 SoundLoader
+10b150 a0 SoundLoader
+10b4d0 a0 SoundLoader
+10b870 a0 SoundLoader
 10c040 a0 BattleControl
 10c040 a0 ParticleRulesRoot
 10d140 a0 SoundPlayer
@@ -469,6 +521,12 @@
 112670 a0 GraphicsContext
 112860 a0 GraphicsContext
 112960 a0 GraphicsContext
+112ba0 a0 BlankQueue
+112c70 a0 BlankQueue
+112e50 a0 BlankQueue
+112ed0 a0 BlankQueue
+1130f0 a0 BlankQueue
+1131c0 a0 BlankQueue
 1131c0 a3 FrameReadback
 1131c0 a3 MusicJob
 1134c0 a0 PictureMemory
@@ -482,6 +540,7 @@
 113c60 a0 GraphicsContext
 113cb0 a0 GraphicsContext
 114550 a0 GraphicsContext
+114550 a2 BlankQueue
 114dd0 a0 GraphicsContext
 115030 a0 GraphicsContext
 1152c0 a0 GraphicsContext
@@ -493,6 +552,7 @@
 1178f0 a0 GraphicsContext
 117b00 a0 GraphicsContext
 118760 a3 BattleControl
+1197c0 a0 SoundDriver
 119870 a0 DiscDrive
 11da40 a0 DiscDrive
 11dd70 a0 DiscDrive
@@ -585,6 +645,7 @@
 120f70 a0 DrawListWriter
 120fa0 a0 DrawListWriter
 120fa0 a2 GeneralRecord
+120fa0 a2 SceneLights
 120fa0 a3 BattlePictureSheet
 120fa0 a3 GraphicsContext
 1210a0 a0 GraphicsContext
@@ -610,8 +671,12 @@
 12e400 a0 GaussianBlur
 137cb0 a0 FrameReadback
 139ec8 a3 MpegDecoder
+1412a0 a0 BlankQueue
 1412a0 a0 DiscReader
+1412a0 a0 SoundDriver
+1412a0 a0 SoundLoader
 1412a0 a0 SoundPlayer
+1412a0 a0 SoundStreams
 1412a0 a1 RenderNode
 1412a0 a3 MpegDecoder
 1412f0 a1 DiscRequest
@@ -722,6 +787,8 @@
 201850 a0 MeshPacketWriter
 201940 a0 MeshPacketWriter
 201c50 a0 FieldManager
+201d80 a0 DmaQueue
+201f10 a0 DmaQueue
 206960 a1 GraphicsContext
 207110 a2 SceneView
 2073b0 a1 GraphicsContext
@@ -772,6 +839,7 @@
 20a680 a0 SceneLights
 20a820 a0 SceneLights
 20bf30 a0 SceneLights
+20d620 a0 SceneLights
 20d760 a0 SceneLights
 20d760 a1 Scene
 20f440 a0 SceneLights
@@ -1241,6 +1309,7 @@
 257370 a0 SceneLight
 257580 a0 PlacedObject
 258050 a0 PlacedObject
+258230 a0 SceneLight
 2583b0 a1 RenderNode
 25cab0 a0 MeshPacketWriter
 25cb00 a0 MeshFile
@@ -1370,6 +1439,8 @@
 29a9b0 a0 MeshFile
 29b770 a1 RenderNode
 29ba10 a0 EngineObjectRoot
+29c5e0 a0 RecordRing
+29c700 a0 RecordRing
 29c880 a0 BattlePictureSheet
 29c950 a3 RenderCamera
 29d670 a0 EngineObjectRoot
@@ -1478,6 +1549,7 @@
 2bedb0 a0 BattleManagerAtE4
 2bedb0 a0 BattleManagerAtF0
 2bedb0 a0 BattleModelObject
+2bedb0 a0 BattleNumbers
 2bedb0 a0 BattleObject
 2bedb0 a0 BattleObject1728b0
 2bedb0 a0 BattleObject1728e0
@@ -1495,6 +1567,7 @@
 2bedb0 a0 BattleSystemAt7c
 2bedb0 a0 BattleSystemAtA4
 2bedb0 a0 BattleSystemAtEc
+2bedb0 a0 BattleSystemAtF0
 2bedb0 a0 BattleUnitBase
 2bedb0 a0 BootScreenRectangle
 2bedb0 a0 CampDataPageObject
@@ -1661,6 +1734,7 @@
 2bff10 a2 MotionPlayer
 2bff80 a0 List
 2bffe0 a0 ElementPage
+2bffe0 a0 ElementPage_15a230
 2bffe0 a0 List
 2bffe0 a0 SceneList_159230
 2bffe0 a1 Element
@@ -1672,24 +1746,21 @@
 2c00a0 a0 List
 2c00a0 a0 SceneList
 2c00a0 a1 Element
-2c00d0 a0 BattleDialoguePage
-2c00d0 a0 BattleNotePage_171478
-2c00d0 a0 ChoicePage_15ad28
-2c00d0 a0 DataPage
+2c00d0 a0 BattleDialoguePage_176420
 2c00d0 a0 DetailPage
 2c00d0 a0 DialoguePage
+2c00d0 a0 DialoguePage_16ec80
 2c00d0 a0 ElementPage
+2c00d0 a0 ElementPage_15a230
 2c00d0 a0 ElementPage_15bdb0
 2c00d0 a0 ElementPage_167c30
 2c00d0 a0 ElementPage_167d20
 2c00d0 a0 ElementPage_16af70
 2c00d0 a0 ElementPage_16d4f0
 2c00d0 a0 ElementPage_170ec0
-2c00d0 a0 EventMessagePage_167a78
 2c00d0 a0 List
 2c00d0 a0 ListPage
 2c00d0 a0 PromptPage
-2c00d0 a0 SealstoneListPage_16da38
 2c00d0 a1 GraphicsContext
 2c0110 a0 GeneralRecord
 2c0110 a1 GeneralRecord
@@ -1733,6 +1804,7 @@
 2deee0 a0 ForestHaze
 2e3d80 a0 SceneObject
 2e3f00 a0 SceneObject
+2e3f00 a2 SceneLights
 2e5630 a0 SceneObject
 2e6070 a0 GaussianBlur
 2e64b0 a0 GaussianBlur
@@ -1797,9 +1869,8 @@
 2eac20 a0 ShopRow
 2eac20 a0 SpriteFrame
 2ec8f0 a0 ElementPage
-2ec8f0 a0 ElementPage_15bdb0
+2ec8f0 a0 ElementPage_15a230
 2ec8f0 a0 ElementPage_170ec0
-2ec8f0 a0 ElementPage_1714a0
 2ec8f0 a0 ElementPage_1743a0
 2ec8f0 a1 Element
 2ec8f0 a1 Text15a450
@@ -1807,22 +1878,20 @@
 2ec920 a1 PromptPage
 2ec960 a0 AttacksPage_16b3a8
 2ec960 a0 BattleNotePage
+2ec960 a0 BattleStatsPage
 2ec960 a0 CampListPage_169d98
 2ec960 a0 CampListPage_16a308
 2ec960 a0 CampListPage_16b288
 2ec960 a0 CampListPage_16b828
 2ec960 a0 CampListPage_16ba08
 2ec960 a0 CampListPage_16c978
-2ec960 a0 CampPage_16a6a8
-2ec960 a0 CampPage_16a828
-2ec960 a0 CampPage_16c8b8
+2ec960 a0 CampStatusBar
 2ec960 a0 DetailPage
 2ec960 a0 DialoguePage
 2ec960 a0 DialoguePage_168200
 2ec960 a0 ElementPage
+2ec960 a0 ElementPage_15a230
 2ec960 a0 ElementPage_15bdb0
-2ec960 a0 ElementPage_167380
-2ec960 a0 ElementPage_167470
 2ec960 a0 ElementPage_167c30
 2ec960 a0 ElementPage_167d20
 2ec960 a0 ElementPage_169c40
@@ -1837,11 +1906,8 @@
 2ec960 a0 ElementPage_16b6d0
 2ec960 a0 ElementPage_16b8b0
 2ec960 a0 ElementPage_16bd40
-2ec960 a0 ElementPage_16c310
 2ec960 a0 ElementPage_16c3d0
-2ec960 a0 ElementPage_16c5a0
 2ec960 a0 ElementPage_16ca00
-2ec960 a0 ElementPage_16db40
 2ec960 a0 EquipmentPage_16a4f8
 2ec960 a0 EventMessagePage
 2ec960 a0 FormationPage_16aca8
@@ -1860,22 +1926,19 @@
 2ec960 a0 TitlePromptPage
 2ec960 a0 UnitStatusPage
 2ec9c0 a0 ElementPage
-2ec9c0 a0 ElementPage_15fd30
-2eca00 a0 BattleDialoguePage
+2eca00 a0 BattleDialoguePage_176420
 2eca00 a0 DialoguePage
+2eca00 a0 DialoguePage_16ec80
 2eca00 a0 ElementPage
-2eca00 a0 ElementPage_16db40
 2ecd00 a0 AttacksPage_16b3a8
 2ecd00 a0 BattleNotePage
-2ecd00 a0 CampPage_16a6a8
-2ecd00 a0 CampPage_16a828
-2ecd00 a0 CampPage_16c8b8
+2ecd00 a0 BattleStatsPage
+2ecd00 a0 CampStatusBar
 2ecd00 a0 DetailPage
 2ecd00 a0 DialoguePage
 2ecd00 a0 ElementPage
+2ecd00 a0 ElementPage_15a230
 2ecd00 a0 ElementPage_15bdb0
-2ecd00 a0 ElementPage_167380
-2ecd00 a0 ElementPage_167470
 2ecd00 a0 ElementPage_167c30
 2ecd00 a0 ElementPage_167d20
 2ecd00 a0 ElementPage_169c40
@@ -1890,9 +1953,7 @@
 2ecd00 a0 ElementPage_16b6d0
 2ecd00 a0 ElementPage_16b8b0
 2ecd00 a0 ElementPage_16bd40
-2ecd00 a0 ElementPage_16c310
 2ecd00 a0 ElementPage_16c3d0
-2ecd00 a0 ElementPage_16c5a0
 2ecd00 a0 ElementPage_16ca00
 2ecd00 a0 EquipmentPage_16a4f8
 2ecd00 a0 EventMessagePage
@@ -1905,13 +1966,17 @@
 2ecd00 a0 ShopDetailPage_16cd18
 2ecd00 a0 TitlePromptPage
 2ecd00 a0 UnitStatusPage
-2ecdd0 a0 BattleDialoguePage
+2ecdd0 a0 BattleDialoguePage_176420
 2ecdd0 a0 CampEntriesPage
 2ecdd0 a0 DataPage
-2ecdd0 a0 DialoguePage
+2ecdd0 a0 DialoguePage_15a510
+2ecdd0 a0 DialoguePage_15fef0
 2ecdd0 a0 DialoguePage_1607b0
 2ecdd0 a0 DialoguePage_168200
-2ecdd0 a0 ElementPage
+2ecdd0 a0 DialoguePage_16ab20
+2ecdd0 a0 DialoguePage_16cac0
+2ecdd0 a0 DialoguePage_16ec80
+2ecdd0 a0 ElementPage_15a230
 2ecdd0 a0 ElementPage_15a920
 2ecdd0 a0 ElementPage_15bdb0
 2ecdd0 a0 ElementPage_15fc60
@@ -1920,8 +1985,6 @@
 2ecdd0 a0 ElementPage_1606d0
 2ecdd0 a0 ElementPage_166f20
 2ecdd0 a0 ElementPage_166fe0
-2ecdd0 a0 ElementPage_167380
-2ecdd0 a0 ElementPage_167470
 2ecdd0 a0 ElementPage_1675b0
 2ecdd0 a0 ElementPage_167670
 2ecdd0 a0 ElementPage_167850
@@ -1966,7 +2029,6 @@
 2ecdd0 a0 ElementPage_16dd40
 2ecdd0 a0 ElementPage_16e030
 2ecdd0 a0 ElementPage_170ec0
-2ecdd0 a0 ElementPage_1714a0
 2ecdd0 a0 ElementPage_1743a0
 2ecdd0 a0 TitlePromptPage_15ba00
 2ed050 a0 TextWithRequests
@@ -1993,6 +2055,7 @@
 2ef860 a2 BattleControl
 2ef860 a2 GeneralRecord
 2ef860 a3 BattleManager
+2ef860 a3 Text15a450
 2ef860 a3 TheBattle
 2efce0 a0 BootText
 2efce0 a0 Text15a450
@@ -2043,7 +2106,7 @@
 2f1ab0 a1 PageScene
 2f1b30 a0 DisplayRecord
 2f1dc0 a0 DisplayRecord
-2f2110 a0 DialoguePage
+2f2110 a0 DialoguePage_15fef0
 2f2110 a0 DialoguePage_1607b0
 2f2110 a0 DialoguePage_168200
 2f2500 a0 DialoguePage_168200
@@ -2139,12 +2202,14 @@
 30e4b0 a0 ScrollingListPage_16cee8
 30e4b0 a0 ScrollingListPage_16dce8
 30e920 a0 ElementPage_170ec0
+30e920 a0 ElementPage_1719a0
 311010 a0 ChoicePage_16dea8
 311020 a0 ElementPage
+311020 a0 ElementPage_15a230
 311020 a0 ElementPage_16ad10
 3110e0 a0 ElementPage
+3110e0 a0 ElementPage_15a230
 311150 a0 ElementPage
-311150 a0 ElementPage_16ad10
 311740 a0 ChoicePage
 311740 a0 ChoicePage_1744f8
 311960 a0 ChoicePage_1744f8
@@ -2299,7 +2364,7 @@
 371570 a1 BattleUnitBase
 3715c0 a1 PlaceOfUnit
 371610 a1 BattleUnitBase
-371690 a0 ChoicePage_15ad28
+371690 a0 ElementPage_15a230
 3716c0 a1 BattleUnitBase
 371810 a0 BattlePulsingSign
 372060 a0 BootScreenRectangle
@@ -2326,6 +2391,7 @@
 377d20 a1 DepthOfField
 378100 a1 FieldManager
 378100 a2 FieldCampMenu
+3782d0 a0 BattleSystemAtF0
 3783c0 a0 EyeRig
 378500 a1 RenderCamera
 378730 a1 RenderCamera
@@ -2427,8 +2493,13 @@
 386ce0 a0 KeyTrack18
 387570 a2 BattleManager
 3875a0 a2 BattleManager
+387c30 a0 BattleSpriteList
+387c80 a0 BattleSpriteList
+387d60 a0 BattleSpriteList
+387dc0 a0 BattleSpriteList
 387dc0 a2 BattleManager
 388110 a0 BattleSpriteList
+388650 a0 BattleSpriteList
 388860 a0 BattleSpriteList
 388b10 a0 BattleSpriteList
 388f20 a0 BattleSpriteList
@@ -2460,6 +2531,10 @@
 391110 a0 DoorOpening
 3914f0 a0 DoorOpening
 3916b0 a0 DoorOpening
+391c30 a0 BattleManagerAt148
+391ce0 a0 BattleManagerAt148
+391ef0 a0 BattleManagerAt148
+3928c0 a0 BattleManagerAt148
 392a90 a0 BattleSevenShotSkill
 392a90 a0 BattleSingleShotSkill
 392a90 a0 BattleSkill
@@ -2670,8 +2745,8 @@
 3afd10 a0 ElementPage
 3afe10 a0 ElementPage
 3b0320 a0 ElementPage
-3b03f0 a0 ElementPage_15fd30
-3b0ea0 a0 ElementPage_15fe10
+3b03f0 a0 ElementPage
+3b0ea0 a0 ElementPage
 3b1f80 a0 EventInterpreter
 3b3280 a0 EventInterpreter
 3b34e0 a0 EventInterpreter
@@ -2758,8 +2833,8 @@
 3cc9e0 a0 BattlePictureEffect
 3cc9e0 a0 BattleRadar
 3cc9e0 a0 BattleSystemAt94
-3cc9e0 a0 BattleSystemAtF8
 3cc9e0 a0 BattleSystemAtFc
+3cc9e0 a0 BattleTargetGauge
 3cc9e0 a0 BattleTitlePair
 3cc9e0 a0 ItemsWonList
 3cc9e0 a0 ResultCrystals
@@ -2776,8 +2851,8 @@
 3ccca0 a0 BattlePictureEffect
 3ccca0 a0 BattleRadar
 3ccca0 a0 BattleSystemAt94
-3ccca0 a0 BattleSystemAtF8
 3ccca0 a0 BattleSystemAtFc
+3ccca0 a0 BattleTargetGauge
 3ccca0 a0 BattleTitlePair
 3ccca0 a0 ItemsWonList
 3ccca0 a0 ResultCrystals
@@ -2797,8 +2872,8 @@
 3ccfd0 a0 BattleRadar
 3ccfd0 a0 BattleSpriteList
 3ccfd0 a0 BattleSystemAt94
-3ccfd0 a0 BattleSystemAtF8
 3ccfd0 a0 BattleSystemAtFc
+3ccfd0 a0 BattleTargetGauge
 3ccfd0 a0 BattleTitlePair
 3ccfd0 a0 ItemsWonList
 3ccfd0 a0 ResultCrystals
@@ -2820,8 +2895,8 @@
 3cd260 a0 BattleNotice
 3cd260 a0 BattlePictureEffect
 3cd260 a0 BattleSystemAt94
-3cd260 a0 BattleSystemAtF8
 3cd260 a0 BattleSystemAtFc
+3cd260 a0 BattleTargetGauge
 3cd260 a0 BattleTitlePair
 3cd260 a0 ItemsWonList
 3cd260 a0 ResultCrystals
@@ -2837,8 +2912,8 @@
 3cd2c0 a0 BattleNotice
 3cd2c0 a0 BattlePictureEffect
 3cd2c0 a0 BattleSystemAt94
-3cd2c0 a0 BattleSystemAtF8
 3cd2c0 a0 BattleSystemAtFc
+3cd2c0 a0 BattleTargetGauge
 3cd2c0 a0 BattleTitlePair
 3cd2c0 a0 ItemsWonList
 3cd2c0 a0 ResultCrystals
@@ -2862,8 +2937,8 @@
 3cd8d0 a0 BattleRadar
 3cd8d0 a0 BattleResultsScreen
 3cd8d0 a0 BattleSystemAt94
-3cd8d0 a0 BattleSystemAtF8
 3cd8d0 a0 BattleSystemAtFc
+3cd8d0 a0 BattleTargetGauge
 3cd8d0 a0 BattleTitlePair
 3cd8d0 a0 ItemsWonList
 3cd8d0 a0 ResultCrystals
@@ -2881,8 +2956,8 @@
 3cddc0 a0 BattleResultsScreen
 3cddc0 a0 BattleSpriteList
 3cddc0 a0 BattleSystemAt94
-3cddc0 a0 BattleSystemAtF8
 3cddc0 a0 BattleSystemAtFc
+3cddc0 a0 BattleTargetGauge
 3cddc0 a0 BattleTitlePair
 3cddc0 a0 FadingScreenPicture
 3cddc0 a0 ItemsWonList
@@ -2902,8 +2977,8 @@
 3cdee0 a0 BattleResultsScreen
 3cdee0 a0 BattleScreenEffect
 3cdee0 a0 BattleSystemAt94
-3cdee0 a0 BattleSystemAtF8
 3cdee0 a0 BattleSystemAtFc
+3cdee0 a0 BattleTargetGauge
 3cdee0 a0 BattleTitlePair
 3cdee0 a0 ItemsWonList
 3cdee0 a0 ResultCrystals
@@ -3034,6 +3109,7 @@
 3d8c10 a0 BattleUnitBase
 3d9c10 a0 BattleUnitBase
 3d9fb0 a0 BattleUnitBase
+3da1e0 a0 BattleUnitBase
 3db0d0 a0 BattleUnitBase
 3db650 a0 BattleUnitBase
 3db7d0 a0 ObjectPool
@@ -3846,7 +3922,7 @@
 42d320 a0 DoubleBufferedEffect
 42d450 a0 DoubleBufferedEffect
 42d4c0 a0 BattlePictureEffect
-42d500 a0 BattleManagerAt64
+42d500 a0 BattleHitCounter
 42d500 a0 BattleNumbers
 42d500 a0 BattleScreenEffect
 42d500 a0 BattleSystemAt114
@@ -3859,7 +3935,7 @@
 42d9c0 a0 SceneList
 42db50 a0 ActionPointsGauge
 42db50 a0 BattleCameraSign
-42db50 a0 BattleManagerAt64
+42db50 a0 BattleHitCounter
 42db50 a0 BattleMenu
 42db50 a0 BattleNotice
 42db50 a0 BattleNumbers
@@ -3870,8 +3946,8 @@
 42db50 a0 BattleSystemAt114
 42db50 a0 BattleSystemAt94
 42db50 a0 BattleSystemAtA0
-42db50 a0 BattleSystemAtF8
 42db50 a0 BattleSystemAtFc
+42db50 a0 BattleTargetGauge
 42db50 a0 GlowText
 42db50 a0 ItemsWonList
 42db50 a0 NineRowBanner
@@ -3895,7 +3971,6 @@
 42df80 a0 NineRowBanner
 42df80 a0 SlidingGlowText
 42df80 a0 SoulCrushGauge
-42df80 a1 RadarSign
 42ec20 a0 ActionPointsGauge
 42ec20 a0 BattleNotice
 42ec20 a0 BattleNumbers
@@ -3904,7 +3979,7 @@
 42ec20 a0 BattleSystemAt94
 42ec20 a0 BattleSystemAt9c
 42ec20 a0 BattleSystemAtA0
-42ec20 a0 BattleSystemAtF8
+42ec20 a0 BattleTargetGauge
 42ec20 a0 FiveScreenBars
 42ec20 a0 GlowText
 42ec20 a0 ItemsWonList
@@ -3918,16 +3993,16 @@
 42ec70 a0 NineRowBanner
 42ec70 a0 SlidingGlowText
 42ec70 a0 SoulCrushGauge
+42ed50 a0 BattleHitCounter
 42ed50 a0 BattleManagerAt158At15c
-42ed50 a0 BattleManagerAt64
 42ed50 a0 BattleMenu
 42ed50 a0 BattleNotice
 42ed50 a0 BattlePictureBars
 42ed50 a0 BattleRadar
 42ed50 a0 BattleScreenEffect
 42ed50 a0 BattleSpriteList
-42ed50 a0 BattleSystemAtF8
 42ed50 a0 BattleSystemAtFc
+42ed50 a0 BattleTargetGauge
 42ed50 a0 SecondStagedDisplay
 42ed50 a0 StagedBattleDisplay
 42fe20 a0 FieldLeader
@@ -3937,7 +4012,7 @@
 42ffa0 a0 FieldEnemy
 42ffa0 a0 FieldLeader
 42fff0 a0 BattleRadar
-4302d0 a0 BattleManagerAt64
+4302d0 a0 BattleHitCounter
 4302d0 a0 BattleNumbers
 4302d0 a0 BattleScreenEffect
 4302d0 a0 BattleSystemAt114
@@ -3948,7 +4023,7 @@
 4302d0 a0 OneScreenBar
 4302d0 a0 SwellingBattleSign
 4303e0 a0 ActionPointsGauge
-4303e0 a0 BattleManagerAt64
+4303e0 a0 BattleHitCounter
 4303e0 a0 BattleMenuLists
 4303e0 a0 BattleNotice
 4303e0 a0 BattlePictureEffect
@@ -3959,8 +4034,8 @@
 4303e0 a0 BattleSystemAt94
 4303e0 a0 BattleSystemAt9c
 4303e0 a0 BattleSystemAtA0
-4303e0 a0 BattleSystemAtF8
 4303e0 a0 BattleSystemAtFc
+4303e0 a0 BattleTargetGauge
 4303e0 a0 BattleTexturePicture
 4303e0 a0 BattleTitlePair
 4303e0 a0 DoubleBufferedEffect
@@ -3971,8 +4046,8 @@
 4304a0 a0 BattleManagerAt158At15c
 4304a0 a0 BattleScreenEffect
 430540 a0 BattleCameraSign
+430540 a0 BattleHitCounter
 430540 a0 BattleManagerAt158At15c
-430540 a0 BattleManagerAt64
 430540 a0 BattleNumbers
 430540 a0 BattlePictureBars
 430540 a0 BattlePictureEffect
@@ -4114,6 +4189,7 @@
 43a220 a0 FieldCharacterBase
 43a220 a0 FieldEnemy
 43a220 a0 FieldLeader
+43a450 a1 GroupedScenery
 43a470 a0 GroupedScenery
 43a520 a0 GroupedScenery
 43a5e0 a0 GroupedScenery
@@ -4128,6 +4204,7 @@
 43a900 a0 SceneList
 43aba0 a0 BattleManagerAtF0
 43aba0 a0 GroupedScenery
+43ad00 a0 GroupedScenery
 43ad70 a0 FieldEffects
 43ae20 a0 GroupedScenery_16fc60
 43af10 a0 EmitterAction
@@ -4144,12 +4221,14 @@
 43bd60 a0 FieldCharacterBase
 43bd60 a0 FieldCharacterBase_15d280
 43bd60 a0 FieldCharacter_1608b0
+43bda0 a0 GroupedScenery
 43be90 a0 FieldLeader
 43bf10 a0 FieldCharacterBase
 43bfd0 a0 FieldCharacterBase
 43c040 a0 FieldCharacterBase
 43c040 a0 FieldCharacterBase_160ef0
 43c040 a0 FieldCharacter_1608b0
+43c0a0 a0 GroupedScenery
 43c120 a0 FieldCharacterBase
 43c1a0 a0 FieldCharacter
 43c1a0 a0 FieldCharacterBase
@@ -4176,6 +4255,7 @@
 43cd00 a2 BattleManager
 43ce20 a0 FieldCharacterBase
 43ce90 a0 BattleManagerAtF0
+43cf30 a0 GroupedScenery
 43d160 a0 FieldLeader
 43d1d0 a0 FieldObjectHeldByAnother
 43d1d0 a0 FieldObjectWithABody
@@ -4273,12 +4353,14 @@
 43e5f0 a0 CharacterThatFades
 43e5f0 a0 CharacterThatVanishes
 43e870 a0 BattleAttack
+43e870 a0 GroupedScenery
 43e870 a0 LooseAttack
 43e870 a1 GraphicsContext
 43e870 a2 SceneList
 43f0d0 a0 BattleAttack
 43f0d0 a0 LooseAttack
 43f140 a0 BattleAttack
+43f140 a0 GroupedScenery
 43f140 a0 LooseAttack
 43f320 a0 BattleModelObject
 43f380 a0 FileGroup
@@ -4310,7 +4392,7 @@
 4473e0 a0 KeyTrack40
 447450 a0 KeyTrack40
 4474a0 a0 KeyTrack30
-4475b0 a0 ElementPage_15fe10
+4475b0 a0 ElementPage
 447730 a0 KeyTrack30
 447780 a0 KeyTrack20
 447860 a0 KeyTrack20
@@ -4339,7 +4421,7 @@
 449bc0 a0 KeyTrack40
 449c30 a0 KeyTrack10
 449ca0 a0 KeyTrack14
-449cd0 a0 ElementPage_16db40
+449cd0 a0 ElementPage
 449cd0 a0 SlidingNoticePage_1680a8
 449d00 a0 PromptPage
 449e70 a0 PromptPage_165cf8
@@ -4407,9 +4489,10 @@
 45e770 a0 BattleNotePage
 45e770 a0 BattleNotePage_171478
 45e770 a3 BattleManager
-45f520 a0 ElementPage_167380
-45f690 a0 ElementPage_167380
-4600c0 a0 ElementPage_167470
+45f520 a0 CharacterPanel_167418
+45f690 a0 CharacterPanel_167418
+4600c0 a0 CampStatusBar
+460460 a0 CampStatusBar
 460460 a1 CampMenu
 461230 a0 CampMenu
 461390 a0 CampMenu
@@ -4424,16 +4507,15 @@
 464700 a0 CampEntry
 464b50 a1 ElementPage
 464f10 a1 ElementPage
-465b40 a0 ElementPage_170ec0
+465b40 a0 ElementPage_1719a0
 465e30 a0 ElementPage_170ec0
 4665a0 a0 GlowText
-466670 a0 ElementPage_167850
+466670 a0 ElementPage
 467240 a0 BattleScreenEffect
 4676e0 a0 BattleScreenEffect
 467980 a0 BattleScreenEffect
 467a60 a1 FieldCharacter
-467d60 a0 ElementPage_15fd30
-467d60 a0 ElementPage_1606d0
+467d60 a0 ElementPage
 4680d0 a0 BattleScreenEffect
 469810 a0 ElementPage
 469eb0 a0 ElementPage
@@ -4562,10 +4644,8 @@
 47b0e0 a0 OwnedItemsPage_16bcd8
 47b170 a0 BuiltBattleModel
 47b250 a0 BuiltBattleModel
-47b3d0 a0 CampListPage_16a308
-47b3d0 a0 CampListPage_16b828
-47b3d0 a0 CampListPage_16ba08
-47b3d0 a0 CampListPage_16c978
+47b3d0 a0 ElementPage
+47b3d0 a0 ElementPage_15a230
 47b3d0 a0 ListPage
 47b3d0 a0 ListPage_16a9a8
 47b3d0 a0 OwnedItemsPage
@@ -4603,20 +4683,16 @@
 47b900 a0 CampListPage_16b828
 47b900 a0 CampListPage_16ba08
 47b900 a0 CampListPage_16c978
+47b900 a0 ElementPage_15a230
 47b900 a0 ListPage_16a9a8
 47b900 a0 ListedItemsPage_16a208
 47b900 a0 OwnedItemsPage_16bcd8
-47b990 a0 CampListPage_169d98
-47b990 a0 CampListPage_16a308
-47b990 a0 CampListPage_16b288
-47b990 a0 CampListPage_16b828
-47b990 a0 CampListPage_16ba08
-47b990 a0 CampListPage_16c978
+47b990 a0 ElementPage_15a230
 47b990 a0 ListPage
 47b990 a0 OwnedItemsPage
 47b990 a1 MenuCursor
 47bb50 a0 BuiltBattleModel
-47bd40 a0 ElementPage
+47bd40 a0 ElementPage_15a230
 47bdd0 a0 BuiltBattleModel
 47bf00 a0 ListPage
 47cb10 a0 GameObject
@@ -4639,8 +4715,8 @@
 4808f0 a0 DetailPage
 4809e0 a0 DetailPage
 4809e0 a2 GeneralRecord
-480ad0 a0 DetailPage
-481050 a0 ElementPage
+480ad0 a0 ElementPage_15a230
+481050 a0 ElementPage_15a230
 4818a0 a0 BuiltBattleModel
 481f80 a0 BuiltBattleModel
 481f80 a0 Model
@@ -4912,7 +4988,9 @@
 4914b0 a1 FieldCharacter_169760
 4914b0 a1 FieldCharacter_169850
 492750 a0 FieldCharacter_169680
+495a50 a0 ElementPage
 495a50 a0 ElementPage_16b130
+495f10 a0 ElementPage
 495f10 a0 ElementPage_16a6d0
 495fb0 a1 CampPartyScreen
 496110 a0 CampMenu
@@ -4920,71 +4998,75 @@
 496280 a0 CampScreen22
 4967b0 a1 CampPartyScreen
 496920 a1 GeneralRecord
-496b90 a0 ElementPage_16a850
+496b90 a0 ElementPage
 496e90 a0 CampDataPageObject
+4970b0 a0 ElementPage
 4970b0 a0 ElementPage_16b610
 497170 a0 CampDataPageObject
 497180 a1 CampPartyScreen
 4971e0 a0 ElementPage
-4971e0 a0 ElementPage_16af70
 497580 a0 CampScreen20
 497670 a0 ElementPage
-497670 a0 ElementPage_16af70
 4976c0 a0 FieldMapView
 4976d0 a0 BattleAttack
+497710 a0 ElementPage
 497710 a0 ElementPage_16aa30
 497710 a2 MenuCursor
 497770 a0 BattleAttack
 4979e0 a1 CampScreen22
-497a40 a0 ElementPage_16af70
+497a40 a0 ElementPage
 497a90 a0 ElementPage
 497df0 a1 CampScreen22
 497f00 a0 BuiltBattleModel_173100
 497f00 a0 Model
 497fa0 a0 CampListPage_16c978
+497fa0 a0 ElementPage_15a230
 4984f0 a0 ElementPage_169c40
 498670 a0 ShopScreen
 4986b0 a0 ShopScreen
 498760 a0 ShopScreen
 498890 a0 FieldSealstoneMenu
-4988b0 a0 ElementPage_16af70
+4988b0 a0 ElementPage
 4988b0 a2 GeneralRecord
 498900 a0 ShopScreen
 4989a0 a0 CampDataPageObject
 498a60 a0 ShopScreen
-498a80 a0 ElementPage_16c310
+498a80 a0 ElementPage
 498b20 a0 ShopScreen
 498c40 a0 CampDataPageObject
+498d10 a0 ElementPage
 498d10 a0 ElementPage_169c40
 498dc0 a0 ElementPage_169c40
 498fa0 a0 ElementPage
-498fa0 a0 ElementPage_16af70
 499150 a0 CampMenu
+499200 a0 ElementPage
 499200 a0 ElementPage_16b130
-499270 a0 ElementPage_16b130
+499270 a0 ElementPage
 4992e0 a1 CampScreen18
-499300 a0 ElementPage_16c3d0
+499300 a0 ElementPage
 499410 a0 ElementPage
-499410 a0 ElementPage_16af70
 4994e0 a0 ElementPage
-4994e0 a0 ElementPage_16af70
 499500 a1 CampScreen22
+499550 a0 ElementPage
 499550 a0 ElementPage_16c3d0
 499740 a0 ShopScreen
-4998f0 a0 CampListPage_16b288
+4998f0 a0 ElementPage_15a230
 499a90 a0 ShopScreen
+499d50 a0 ElementPage
 499d50 a0 ElementPage_16ca00
+499db0 a0 CampScreen21
 499e30 a0 CampScreen21
-499e80 a0 ElementPage_16b610
+499e80 a0 ElementPage
 49a0e0 a0 BattleUnitBody
-49a7c0 a0 ElementPage_16b610
+49a7c0 a0 ElementPage
 49a8b0 a2 MenuCursor
+49a960 a0 ElementPage
 49a960 a0 ElementPage_16aa30
-49aa10 a0 ElementPage_16aa30
+49aa10 a0 ElementPage
 49aa10 a2 MenuCursor
 49aac0 a1 CampPartyScreen
-49abb0 a0 ElementPage_169e20
-49acb0 a0 ElementPage_16b610
+49abb0 a0 ElementPage
+49acb0 a0 ElementPage
 49adc0 a1 CampScreen14
 49ae70 a0 CampMenu
 49b3c0 a0 BattleModelObject
@@ -4999,6 +5081,7 @@
 49be30 a0 BattleAttack
 49be30 a0 ItemEffect
 49be80 a1 CampScreen14
+49bea0 a0 ElementPage
 49bea0 a0 ElementPage_16b610
 49bec0 a0 AttacksPage_16b3a8
 49bf40 a0 AttackAlongAPath
@@ -5009,7 +5092,7 @@
 49bf40 a0 BattleAttack
 49bf40 a0 IronBall
 49bf40 a0 ItemEffect
-49bf90 a0 ElementPage_16b610
+49bf90 a0 ElementPage
 49c000 a0 BattleAttack
 49c000 a0 ItemEffect
 49c070 a0 AttackFlight
@@ -5018,16 +5101,18 @@
 49c220 a0 Text15a450_16a0b0
 49c340 a1 CampScreen19
 49c4d0 a0 Text15a450
-49c560 a0 ElementPage_16b6d0
+49c560 a0 ElementPage
 49c640 a0 Text15a450
 49c8b0 a0 ListPage
 49c8b0 a2 GeneralRecord
-49c8c0 a0 ElementPage_16b6d0
+49c8c0 a0 ElementPage
 49ca10 a1 CampScreen19
+49cbf0 a0 ElementPage
 49cbf0 a0 ElementPage_16ca00
-49cc60 a0 ElementPage_16ca00
+49cc60 a0 ElementPage
 49ccd0 a1 CampMenu
 49cd30 a0 CampListPage_16b828
+49cd30 a0 ElementPage_15a230
 49d540 a0 FieldSealstoneMenu
 49d5b0 a0 FieldSealstoneMenu
 49da40 a0 FieldSealstoneMenu
@@ -5062,7 +5147,7 @@
 49ea10 a0 ListPage
 49ea10 a0 OwnedItemsPage
 49eb30 a0 ListedItemsPage
-49ec90 a0 ElementPage_16c5a0
+49ec90 a0 ElementPage
 49eda0 a0 AttackFlight
 49ee10 a0 ListedItemsPage
 49f070 a0 ElementPage_170ec0
@@ -5133,12 +5218,13 @@
 4a3620 a1 SealstoneDetailsPage
 4a3730 a1 SealstoneDetailsPage
 4a38d0 a0 BattleUnit
-4a3a50 a0 ElementPage_16bd40
-4a3bd0 a0 ElementPage_16bd40
+4a3a50 a0 ElementPage
+4a3bd0 a0 ElementPage
+4a3d50 a0 ElementPage
 4a3d50 a0 ElementPage_16bd40
 4a3d70 a0 BattleUnitBase
 4a3d70 a0 BattleUnitEnemyBase
-4a3de0 a0 ElementPage_16bd40
+4a3de0 a0 ElementPage
 4a3e70 a1 CampScreen20
 4a43e0 a0 PlainChoicePage_16d108
 4a4400 a0 PlainChoicePage_16d108
@@ -5152,8 +5238,8 @@
 4a5e80 a0 CampPageEquip
 4a6060 a1 ElementPage
 4a63e0 a0 EquipmentPage_16a4f8
-4a6cf0 a0 ElementPage_16cd40
-4a6db0 a0 ElementPage_16cd40
+4a6cf0 a0 ElementPage
+4a6db0 a0 ElementPage
 4a6df0 a0 EquipmentPage_16a4f8
 4a6ea0 a1 CampScreen14
 4a7380 a0 ShopDetailPage_16cd18
@@ -5162,12 +5248,13 @@
 4a9220 a0 BuiltBattleModel
 4a9410 a0 BuiltBattleModel
 4aa000 a0 BuiltBattleModel
+4aa6b0 a0 CommonEffects
 4aada0 a0 ShopDetailPage_16cd18
 4aae90 a0 BattleObjectRef
 4aae90 a1 BattleControl
 4aae90 a1 BattleObjectRef
 4aae90 a1 BattleUnitBase
-4ab080 a0 ElementPage_16d4f0
+4ab080 a0 ElementPage_16cc80
 4ab0a0 a0 ModelPack
 4adc30 a0 BattleObjectRoot
 4adc30 a0 BattleObjectRoot_1724b0
@@ -5181,6 +5268,8 @@
 4b5ef0 a0 BattleSystemAtA4
 4b5fe0 a0 BattleSystemAtA4
 4b6220 a0 BattleSystemAtA4
+4b6500 a0 BattleSystemAtA4
+4b6810 a0 BattleSystemAtA4
 4b69a0 a0 StagedBattleDisplay
 4b6c80 a0 StagedBattleDisplay
 4b6f90 a0 StagedBattleDisplay
@@ -5323,7 +5412,16 @@
 4e8860 a0 BattleObjectRoot
 4e8860 a2 BattleUnitBase
 4e8970 a0 BattleGroundChange
+4e90c0 a0 BattleGroundChange
+4e9350 a0 BattleManagerAt168
+4e9390 a0 BattleManagerAt168
+4e9430 a0 BattleManagerAt168
+4e9480 a0 BattleManagerAt168
+4e9490 a0 BattleManagerAt168
+4e9520 a0 BattleManagerAt168
 4e9540 a0 BattleManagerAt168
+4e96a0 a0 BattleManagerAt168
+4e9840 a0 BattleManagerAt168
 4e9840 a2 BattleManager
 4eb700 a0 BattleManagerAt168
 4ebfa0 a0 BattleManagerAt168
@@ -5344,9 +5442,15 @@
 4f1d40 a1 BattleControl
 4f1d40 a2 BattleManager
 4f21a0 a1 BattleUnitBase
+4f3530 a0 BattleManagerAt16c
+4f35d0 a0 BattleManagerAt16c
+4f3620 a0 BattleManagerAt16c
 4f3670 a1 BattleControl
+4f36a0 a0 BattleManagerAt16c
 4f36a0 a1 BattleControl
 4f36a0 a2 RenderCamera
+4f36d0 a0 BattleManagerAt16c
+4f36d0 a1 GroupedScenery
 4f38d0 a0 BattleManagerAt16c
 4f3c00 a0 BattleManagerAt16c
 4f3f30 a0 BattleManagerAt16c
@@ -5360,27 +5464,36 @@
 4f5510 a0 BattleManagerAt16c
 4f55d0 a0 BattleManagerAt16c
 4f58f0 a0 BattleManagerAt16c
+4f5d90 a0 BattleManagerAt16c
+4f5dd0 a0 BattleManagerAt16c
 4f68b0 a0 BattleNotice
 4f68b0 a1 BattleManager
 4f68b0 a2 BattleControl
-4f8000 a0 BattleSystemAtF8
-4f81b0 a0 BattleSystemAtF8
-4f82f0 a0 BattleSystemAtF8
-4f8460 a0 BattleSystemAtF8
-4f9230 a0 BattleSystemAtF8
-4f97a0 a0 BattleSystemAtF8
-4f9a70 a0 BattleSystemAtF8
+4f8000 a0 BattleTargetGauge
+4f81b0 a0 BattleTargetGauge
+4f82f0 a0 BattleTargetGauge
+4f8460 a0 BattleTargetGauge
+4f9230 a0 BattleTargetGauge
+4f97a0 a0 BattleTargetGauge
+4f9a70 a0 BattleTargetGauge
+4fbbc0 a0 BattleTargetGauge
+4fbbf0 a0 BattleTargetGauge
+4fbc20 a0 BattleTargetGauge
 4fbc20 a2 GeneralRecord
 4fbc20 a3 TheBattle
+4fbdc0 a0 BattleTargetGauge
 4fbdc0 a2 GeneralRecord
 4fbdc0 a3 TheBattle
-4fc260 a0 BattleSystemAtF8
+4fc260 a0 BattleTargetGauge
+4fc690 a0 BattleNumbers
 4fc750 a0 BattleNumbers
 4fcae0 a0 BattleNumbers
 4fda80 a0 BattleNumbers
 4fe3b0 a0 BattleNumbers
 4fe490 a0 BattleNumbers
 4fe490 a1 BattleUnitBase
+4fe5c0 a0 BattleNumbers
+4fe920 a0 BattleNumbers
 4fe920 a1 BattleUnitBase
 4fef60 a0 BattleModel_16f4c0
 4fef60 a0 Model
@@ -5408,10 +5521,11 @@
 502d10 a3 PartyRecord
 502e60 a0 BattleSceneObject
 503070 a0 BattleSceneObject
-503180 a0 BattleManagerAt64
-503300 a0 BattleManagerAt64
-503660 a0 BattleManagerAt64
-5039c0 a0 BattleManagerAt64
+503180 a0 BattleHitCounter
+503300 a0 BattleHitCounter
+503660 a0 BattleHitCounter
+5039c0 a0 BattleHitCounter
+503f90 a0 BattleHitCounter
 504d80 a0 BattleSceneObject
 5051c0 a0 BattleSceneObject
 5056d0 a0 BattleControl
@@ -5720,6 +5834,7 @@ mod007 48f5a0 a1 ModelPack
 mod014 495a30 a0 ElementPage_169c40
 mod014 498e50 a1 CampScreen14
 mod014 4993b0 a0 CampListPage_169d98
+mod014 4993b0 a0 ElementPage_15a230
 mod014 4993b0 a2 CampMenu
 mod014 49a010 a1 CampScreen14
 mod014 49e290 a0 ListedItemsPage
@@ -5728,6 +5843,7 @@ mod014 49f6b0 a0 ListedItemsPage
 mod014 49f970 a0 ListedItemsPage
 mod014 49fc50 a0 ListedItemsPage
 mod014 4a7870 a1 CampScreen14
+mod015 4959f0 a0 ElementPage
 mod015 4959f0 a0 ElementPage_16a6d0
 mod015 496470 a0 CampPage_16a828
 mod015 496cf0 a1 CampPartyScreen
@@ -5738,21 +5854,22 @@ mod015 49e920 a0 FormationPage_16aca8
 mod015 4a0060 a0 FormationPage_16aca8
 mod015 4a0250 a0 FormationPage_16aca8
 mod015 4a0db0 a1 CampPartyScreen
-mod016 4962b0 a0 ElementPage_16ade0
-mod016 496430 a0 ElementPage_16ade0
+mod016 4962b0 a0 ElementPage
+mod016 496430 a0 ElementPage
 mod016 498030 a0 CampDataPageObject
 mod016 498ab0 a0 CampDataPageObject
 mod016 49d090 a0 CampPageData
 mod016 49d180 a1 CampMenu
 mod017 4973e0 a0 ElementPage
-mod017 4973e0 a0 ElementPage_16af70
 mod018 49e1d0 a0 AttacksPage_16b3a8
 mod018 49f3f0 a0 CampPageAttacks
 mod019 496940 a0 CampPageStatus
-mod019 49c700 a0 ElementPage_16b6d0
+mod019 49c700 a0 ElementPage
+mod019 49e090 a0 ElementPage
 mod019 49e090 a0 ElementPage_16b8b0
+mod019 49f060 a0 ElementPage
 mod019 49f060 a0 ElementPage_16b8b0
-mod019 49f0d0 a0 ElementPage_16b8b0
+mod019 49f0d0 a0 ElementPage
 mod019 49f140 a1 CampScreen19
 mod020 497ef0 a0 CampScreen20
 mod020 49ddd0 a0 CampScreen20
@@ -5765,12 +5882,14 @@ mod021 496fb0 a1 MenuCursor
 mod021 49f050 a1 MenuCursor
 mod022 496770 a0 CampPageSkills
 mod022 496d80 a0 CampPage_16c8b8
+mod022 496d80 a0 ElementPage_15a230
 mod022 497930 a0 CampPage_16c8b8
+mod022 497930 a0 ElementPage_15a230
 mod023 498320 a0 ShopScreen
 mod023 499c40 a0 ShopScreen
 mod023 4a1b90 a0 ShopScreen
 mod023 4a5b40 a0 ScrollingListPage_16cee8
-mod023 4a6bf0 a0 ElementPage_16cd40
+mod023 4a6bf0 a0 ElementPage
 mod024 49df00 a0 FieldSealstoneMenu
 mod024 49e270 a0 FieldSealstoneMenu
 mod027 366dc0 a0 BattleManagerAt54
@@ -5782,6 +5901,7 @@ mod028 37c1f0 a3 BattleControl
 mod028 37d520 a0 BattleCamera
 mod028 37e9c0 a0 BattleCamera
 mod028 386450 a0 BattleManagerAt158At15c
+mod028 3887e0 a0 BattleSpriteList
 mod028 38ad10 a0 BattleSpriteList
 mod028 38b2b0 a0 BattleSpriteList
 mod028 39c150 a0 BattleManagerAt150

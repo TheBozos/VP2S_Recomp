@@ -499,7 +499,7 @@ type BattleManager
   a0 heap
   a8 otherHeap
   50 fileRequests *BattleFileRequests
-  a4 loadJobs
+  a4 loadJobs *BattleFileLoader
   f0 extraUnits
   fa gauge
   110 sideBonuses[6]
@@ -3402,10 +3402,6 @@ type BattlePackLoader on GameObject
   36 done
 as BattlePackLoader 16f1a0
 # Takes a battle down and leaves it, a step at a time
-type BattleEnding
-  18 step
-  1c stepFrames
-given BattleEnding a0 mod028:399520
 # What a field character does next, told by an event or by itself: each kind of action is a class of its own, and the list
 # that it waits in knows whose it is
 type CharacterActions
@@ -3550,7 +3546,7 @@ given DepthOfField a0 2cbb70 2cc570 2d5e80 2d6ea0
 # What is drawn: its graphics, its views and its post effects
 type Scene
   4084 lights *SceneLights
-  4450 surroundings
+  4450 surroundings *ForestHaze
   4088 graphics *GraphicsContext
   40a8 layerObjects[]
   40dc layerReady[]
@@ -6461,3 +6457,361 @@ type Model
   858 builtBy *Model
   5b1 firstDraw
   79c sharedPicturesHeld
+
+# How a model file describes a node: the row its parent has, where its own part of the file lies, its flags, and how it stands.
+# (What follows 88 depends on its kind)
+type NodeHeader
+  4 parentRow
+  8 bodyAt
+  14 inheritFlags
+  1c drawFlags
+  20 scale
+  24 roll
+  28 rotationX
+  2c rotationY
+  30 rotationZ
+  34 positionX
+  38 positionY
+  3c positionZ
+  44 scaleX
+  48 scaleY
+  4c scaleZ
+  54 turnX
+  58 turnY
+  5c turnZ
+  60 turnW
+  64 placeX
+  68 placeY
+  6c placeZ
+  74 stretchX
+  78 stretchY
+  7c stretchZ
+type RenderNode
+  1d0 placeX
+  1d4 placeY
+  1d8 placeZ
+  1dc placeW
+  1e0 turnX
+  1e4 turnY
+  1e8 turnZ
+  1ec turnW
+  1f0 stretchX
+  1f4 stretchY
+  1f8 stretchZ
+loads NodeHeader 140 in 267940
+type ModelPack
+  1c nodeHeaders
+  74 outsideNames
+  78 outsideNameCount
+  7c outsidePack *ModelPack
+  94 lastFound
+  slot 1c makeNode
+  slot 20 makeCamera *RenderCamera
+type EffectRecord
+  230 lifeSpread
+# ... and what it makes for each (the table at 356630, the numbers its method 264e40 is asked for)
+makes ModelPack 1c 0=RenderNode 2=Model 4=SceneLight 7=MeshElementSkeleton 8=ModelWithDetailLevels 9=MeshElementMorph 10=MeshElementEnvironmentMap 12=MeshElementUVScroll 13=MeshElementVertexColourScale 14=Model 15=WallCollider 16=SphereCollider 18=ParticleEmitter 24=ProceduralMeshScreenCopy 25=ProceduralMeshScreenCopy 26=ProceduralMesh 30=LensFlare 40=FanForce 41=PointForce 42=WindForce 44=Model
+
+# The camera is a real one: what it shows gets brighter with the square of its aperture against the one asked for, with a
+# shorter shutter time (a 30th at first) and by two to the power of its exposure (20a1fc)
+type RenderCamera
+  230 focalLength
+  2d0 shutterTime
+  2d4 exposure
+  448 blursByDepth
+type Scene
+  4444 brightness *ScreenBrightness
+  40bc ownBrightness
+  40d4 glowWeight
+  40d8 glareWeight
+type SceneLight
+  254 directionY
+  258 directionZ
+  25c directionW
+  27c fullReach
+  2c0 noiseVectors
+# The streams the field's music plays from: the sound, the file it is of, how long it still lasts by the file's length, and
+# how often it was tried to begin and to stop it. And the banks of its sounds, on their way to the sound chip's memory
+type MusicStream size 24
+  4 sound
+  c streamFiles
+  14 fileNumber
+  18 timeLeft
+  1c startTries
+  20 stopTries
+  22 streamFlags
+type MusicBank size c
+  0 memory
+  4 length
+  8 loadState
+type FieldMusic
+  b0 streams[4] MusicStream
+  140 banks[4] MusicBank
+  180 bank
+  184 sequence
+  19c waitLeft
+# The gauge of five gems, each worth twenty points: the one being used up pulses, one used up bursts and leaves a ring
+type GemPulse size c
+  4 light
+  8 angle
+type GemBurst size 30
+  0 width
+  4 height
+  28 active
+type GemRing size 20
+  0 width
+  4 height
+  10 alpha
+  18 active
+type BattleSystemAtFc
+  2e0 pulses[5] GemPulse
+  320 bursts[5] GemBurst
+  410 rings[5] GemRing
+  4c0 fade
+  4c8 pointsShown
+
+# (the battle's ending is this part's own routine: 3ac890 gives it the same object as 3946f0, 394550 and the others)
+given BattleManagerAt150 a0 mod028:399520
+type BattleManagerAt150
+  13c cover *BattleScreenCover
+  140 pulsingSign *BattlePulsingSign
+  1f4 endTime
+  118 secondStaged *SecondStagedDisplay
+  18c secondStagedStep
+  130 staged *StagedBattleDisplay
+  194 stagedStep
+# (the strip of hit points just lost: it stays a while beside the bar and then shrinks)
+type BattleTargetGauge
+  310 lostWidth
+  314 lostWait
+  318 lostShrinks
+
+# (the constructors of the sound player and of the graphics context)
+given SoundPlayer a0 1122d0
+given GraphicsContext a0 117da0 117b00
+returns 117da0 GraphicsContext
+# How a sound gets quieter with its distance from the camera: from the near loss at the near distance to the far one
+type SoundPlayer
+  3c musicSequence
+  40 musicPosition
+  33c musicResumeAt
+  13ac nearLoss
+  13b0 farLoss
+  13b4 nearDistance
+  13b8 farDistance
+type BattleEntryCapture
+  94 graphics *GraphicsContext
+
+# A field character's eyes: where the two look, eased to a goal, and the lids, which blink after a while by chance. And its
+# mouth: it opens a picture at a time by how loud the voice is, and closes again
+type GazeNow size 10
+  0 x
+  4 y
+  c timeLeft
+type GazeMove size 10
+  0 stepX
+  4 stepY
+  8 goalX
+  c goalY
+type CharacterEyes size 80
+  4 lidPictures
+  18 pupilPictures
+  1c character *FieldObject
+  20 pupilPicture
+  24 blinkWait
+  28 lidSpeed
+  2c lidPlace
+  30 lidPlaceBefore
+  34 lidKind
+  35 lidPicture
+  37 lidRow
+  40 gaze[2] GazeNow
+  60 gazeMoves[2] GazeMove
+type CharacterMouth size 10
+  0 mouthPictures
+  4 mouthWait
+  8 mouthKind
+  9 mouthRow
+  a loudness
+  b opening
+  c loudnessBefore
+  d mouthFlags
+given CharacterEyes a0 mod003:380e10 mod003:380d60 mod003:380b50 mod003:3814b0 mod003:3814f0
+given CharacterMouth a0 mod003:381560
+type FieldCharacter
+  774 eyes *CharacterEyes
+  78c mouth *CharacterMouth
+loads CharacterEyes 774 in 439f10 387520 387560 387c40 3873b0
+loads CharacterMouth 78c in 432d30 439f10 3873b0
+
+# The battle's loader: what is to be read, unpacked or copied stands in five rings by how soon it is wanted; a job is asked
+# for by its number until it is done, and hands its memory over
+type LoadRing size 18
+  0 waiting
+  4 room
+  8 nextIn
+  c nextOut
+  10 count
+type LoadJob size 30
+  0 jobFlags
+  1 jobKind
+  4 number
+  c memory
+type BattleFileLoader
+  14 rings[] *LoadRing
+  28 jobs[56] LoadJob
+  ab4 currentJob
+  abc soundJobs
+given BattleFileLoader a0 mod027:369de0 mod027:369ce0 mod027:369aa0 mod027:369530 mod027:3698b0 mod027:3698f0 mod027:369980 mod027:3699c0 mod027:369a20 mod027:369a60 mod027:369ba0 mod027:369c40 mod027:369f70
+given LoadRing a0 mod027:36a120
+function 369de0 loadJobIsDone
+function 369ce0 takeLoadedMemory
+
+# The rows of the lists of things: an icon, a word, and how many there are. A list calls a row to fill it and to place it
+type TwoSpriteIcon size 134
+  128 iconKind
+  12c iconGroup
+  130 iconChanged
+given TwoSpriteIcon a0 mod001:310360
+type ListedItemLine size 36c
+  4 icon TwoSpriteIcon
+  138 lineText Text15a450
+  254 lineCount Text
+given ListedItemLine a0 mod014:4a11f0 mod014:4a11a0 mod014:4a1320
+type BattleItemLine size 370
+  4 lineText Text15a450
+  120 usable
+  124 icon TwoSpriteIcon
+  258 lineCount Text
+given BattleItemLine a0 mod028:4632b0 mod028:463260 mod028:464fe0 mod028:464f90
+type BattleSkillLine size 23c
+  4 lineText Text15a450
+  120 usable
+  124 linePoints Text
+given BattleSkillLine a0 mod028:461d90 mod028:461d60
+type BattleEquippedLine size 3d4
+  4 lineText Text15a450
+  124 icon TwoSpriteIcon
+given BattleEquippedLine a0 mod028:460630 mod028:460600
+type CampTickedLine size 3ac
+  4 lineText Text15a450
+  120 lineText2 Text15a450
+  23c lineCount Text
+  3a8 ticked
+given CampTickedLine a0 mod021:4968c0 mod021:496840
+type OneWordLine size 120
+  4 lineText Text15a450
+given OneWordLine a0 mod014:49a450 mod014:49a430 mod014:4a1b50 mod014:4a1b30 mod019:49de40 mod019:49de20 mod020:496000 mod020:495fe0 mod028:4660e0 mod024:49f8f0 mod024:49f960
+type TwoWordLine size 23c
+  4 lineText Text15a450
+  120 lineText2 Text15a450
+given TwoWordLine a0 mod018:49bb20 mod018:49baf0
+# The battle's lists: what a unit wears, its skills, its things, and the things to change one for
+shape BattleListPage ScrollingListPage 171a38 1715f8 171708 171818 171928
+  5c0 messages
+shape BattleEquipmentPage BattleListPage 1715f8
+  880 unit *BattleUnitBase
+shape BattleSkillsPage BattleListPage 171708
+  880 unit *BattleUnitBase
+  884 skills[]
+shape BattleItemsPage BattleListPage 171818
+  880 unit *BattleUnitBase
+  884 items
+  88c itemCount
+shape BattleExchangePage BattleListPage 171928
+  888 choices
+  890 choiceCount
+  894 cannotRemove
+given BattleEquipmentPage a1 mod028:460630
+given BattleSkillsPage a1 mod028:461d90
+given BattleItemsPage a1 mod028:4632b0
+given BattleExchangePage a1 mod028:464fe0
+
+# What a battle with a script says and shows: its commands stand one after another, each with its number and what it wants,
+# and it goes on when what it waits for has come (one of twenty kinds)
+type BattleScript
+  14 scriptState
+  18 scriptNumber
+  48 waitTime
+  4c waitKind
+  50 waitValue
+  54 scriptFlags
+  55 scriptFlags2
+  70 messages
+  74 dialogue *BattleDialoguePage
+  78 pointedAt *BattleScreenEffect
+  88 scriptPack
+  90 nextCommand
+  94 commands
+type BattleControl
+  78 script *BattleScript
+  124 scriptPack
+given BattleScript a0 mod030:517780 mod030:5179d0 mod030:517f50
+# When the disc is read for long, the loading sign comes up; and goes away a while after
+type SlowLoadingWatch
+  14 signTimeLeft
+  18 readTime
+  1c watchFlags
+
+# How the forest's air scatters the light (2df3c0): by small particles the same both ways, by large ones mostly forward,
+# and by a second kind of large ones; the colour of the light, how much is lost on the way, and less of it with the height
+type ForestHaze
+  13440 lightDirectionX
+  13444 lightDirectionY
+  13448 lightDirectionZ
+  13460 lightRed
+  13464 lightGreen
+  13468 lightBlue
+  13470 lostRed
+  13474 lostGreen
+  13478 lostBlue
+  1347c lostMean
+  13480 smallRed
+  13484 smallGreen
+  13488 smallBlue
+  13490 largeRed
+  13494 largeGreen
+  13498 largeBlue
+  134a0 largeForward
+  134b0 secondRed
+  134b4 secondGreen
+  134b8 secondBlue
+  134c0 secondForward
+  138c4 hazePower
+  138d0 thinsRed
+  138d4 thinsGreen
+  138d8 thinsBlue
+  138e0 gainRed
+  138e4 gainGreen
+  138e8 gainBlue
+  18940 hazeColumns
+  18954 smallPhase
+  18958 largePhase
+  1895c largePhaseBase
+  18960 secondPhase
+  18964 secondPhaseBase
+  18970 farRed
+  18974 farGreen
+  18978 farBlue
+  18980 hazeFlags
+  18981 hazeFlags2
+given ForestHaze a0 mod001:2df9e0 mod001:2df3c0 mod001:2e3200 mod001:2defb0
+# What a model keeps of its skeleton (21aa00): two sets of its joints, a bit each, and for every joint two matrices and a
+# vector for the drawing, once for each of the two frames under way, and a record
+type ModelJoints
+  2c setCount
+  30 setWords
+  34 setBits
+  38 setShared
+  40 set2Count
+  44 set2Words
+  48 set2Bits
+  4c set2Shared
+  54 model *Model
+  5c jointMatrices[]
+  60 jointMatrices2
+  68 jointVectors[]
+  6c jointVectors2
+  70 jointRecords
+  8d jointFlags
+given ModelJoints a0 mod001:21aa00 mod001:219620 mod001:21b190

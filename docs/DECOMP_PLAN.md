@@ -1166,6 +1166,9 @@ are for `VP2S_DECOMP_DRAFTS=1`. Scrubbed, drafts and cleaned routines end equal:
 Game, card load; the 77 pictures of five scenes are the original's. (The battles, maps and pictures ran with 8,052 cleaned
 routines; 84 of them were taken out after, by a stricter reading of the callers and of the proof.)
 
+A plain run (`VP2S_DECOMP=on` alone) must not be compared with `off` by its end memory: a cleaned routine takes no game time,
+so on a map the two runs end a frame or so apart. Compare drafts and cleaned routines, both with `VP2S_DECOMP_SCRUB=1`.
+
 ### Names (`tools/vp2_clean_names.py`, `bozo/decomp/layouts.txt`, 2026-12-25)
 
 The plain C++ is written with names where the converter knows a value to be an object: `U8[v5 + I32[i32(self) +
@@ -1179,7 +1182,7 @@ DiscReader::requests] + DiscRequest::kind]` for `U8[v5 + I32[i32(a0) + 0x14] + 0
 - Fields go down to a class's children.
 
 A name changes no code: `--numbers` writes the output without any, and must give the same files as before a change to the
-names. On 2026-12-26: 1,683 of 20,996 routines named (241 of them script instructions known only by number) and 159,885 of 292,724 memory accesses by name (54.6%, about 1,900 of them the x, y, z and w of vectors and about 2,060 of them the packets for the graphics chip, each named by one rule; the total was 309,598, of which it would be 51.6%, until 15,062 on the stack became vectors and 1,812 were folded into the calls that write packets word by word); places of the stack frame that are written before they are read became C++ variables in 534 routines (tools/vp2_clean_locals.py). The remaining drafts are followed too, for what they hand to routines (tools/vp2_clean_drafts.py). Types also spread from a routine to what it is given (an argument handed to a class's method is of that class), and from routines without a name whose argument is known by what they do with it (`given` in layouts.txt). A number kept under a key tells its object too: two keys at one place are never shared by two types (`key`). The table a class puts in its objects is written by the class's name (`classTable`, `classes::`).
+names. On 2026-12-26: 1,705 of 20,996 routines named (241 of them script instructions known only by number) and 162,257 of 292,198 memory accesses by name (55.5%, about 1,900 of them the x, y, z and w of vectors and about 2,060 of them the packets for the graphics chip, each named by one rule; the total was 309,598, of which it would be 52.4%, until 15,062 on the stack became vectors and 1,812 were folded into the calls that write packets word by word); places of the stack frame that are written before they are read became C++ variables in 534 routines (tools/vp2_clean_locals.py). The remaining drafts are followed too, for what they hand to routines (tools/vp2_clean_drafts.py). Types also spread from a routine to what it is given (an argument handed to a class's method is of that class), and from routines without a name whose argument is known by what they do with it (`given` in layouts.txt). A number kept under a key tells its object too: two keys at one place are never shared by two types (`key`). The table a class puts in its objects is written by the class's name (`classTable`, `classes::`).
 The next names are one line each in layouts.txt.
 
 ### The classes (`tools/vp2_class_map.py`, 2026-12-22)

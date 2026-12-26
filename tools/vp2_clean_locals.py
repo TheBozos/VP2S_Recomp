@@ -31,11 +31,22 @@ class Unread(Exception):
 
 
 class Written:
-    """Which reads may come before a write: a walk over the lines, with the bytes written so far on every way."""
+    """Which reads may come before a write: a walk over the lines, with the bytes written so far on every way. What comes by at
+    a label or a loop's beginning is met until it settles: from all that jump there."""
     def __init__(self, lines):
         self.lines = lines
-        self.i = 0
-        self.early = set()
+        self.met = {}           # label, or a loop's line -> the bytes written on every way that jumps there
+        for _ in range(100):
+            before = dict(self.met)
+            self.i, self.early = 0, set()
+            self.block(frozenset(), None)
+            if self.met == before:
+                return
+        raise Unread('does not settle')
+
+    def jumps(self, to, have):
+        if have is not None:
+            self.met[to] = self.meet(self.met.get(to), have)
 
     def reads(self, text, have):
         for m in PLACE.finditer(text):
@@ -71,9 +82,12 @@ class Written:
                     self.i += 1
                     have = self.meet(*ways)
                 elif text == 'for(;;){' or text.startswith('while('):
+                    top, mine = self.i, []
+                    have = self.meet(have, self.met.get(top))
                     self.reads(text, have)
-                    mine = []
-                    self.block(have, mine)
+                    self.loops, outer = top, getattr(self, 'loops', None)
+                    self.jumps(top, self.block(have, mine))
+                    self.loops = outer
                     if self.lines[self.i].strip() != '}':
                         raise Unread(self.lines[self.i])
                     self.i += 1
@@ -90,7 +104,13 @@ class Written:
                 outs.append(have)
                 have = None
             elif text == 'continue;':
+                self.jumps(self.loops, have)
                 have = None
+            elif m := re.fullmatch(r'goto (\w+);', text):
+                self.jumps(m[1], have)
+                have = None
+            elif m := re.fullmatch(r'(\w+):;', text):
+                have = self.meet(have, self.met.get(m[1]))
             elif re.match(r'return\b', text):
                 self.reads(text, have)
                 have = None
@@ -123,9 +143,8 @@ def variables(body):
             stores[int(m[3] or '0', 0) & ~15] += 1
         for p in PLACE.finditer(line):
             uses[int(p[2] or '0', 0) & ~15][p[1], int(p[2] or '0', 0)] += 1
-    walk = Written(lines)
     try:
-        walk.block(frozenset(), None)
+        walk = Written(lines)
     except Unread:
         return body, 0
     names = {}
@@ -156,13 +175,15 @@ def variables(body):
         spans = sorted((a, max(size(k) for k in ks)) for a, ks in places.items())
         for a, s in spans:
             ks = places[a]
-            if (len({size(k) for k in ks}) > 1 or any(b < a + s and a < b + t for b, t in spans if b != a)
+            put = {STORE.match(l)[2] for l in lines if STORE.match(l) and int(STORE.match(l)[3] or '0', 0) == a}
+            part = len({size(k) for k in ks}) > 1       # (the low part of a whole number is read, never written alone)
+            if (part and ('F32' in ks or any(size(k) != s for k in put)) or any(b < a + s and a < b + t for b, t in spans if b != a)
                     or any(b in walk.early for b in range(a, a + s))):
                 continue
             read = sum(1 for l in lines for p in PLACE.finditer(STORE.match(l)[4] if STORE.match(l) else l) if int(p[2] or '0', 0) == a)
             if not read:
                 continue
-            own = 'F32' if 'F32' in ks else max(ks, key=lambda k: (used[k, a], k))
+            own = 'F32' if 'F32' in ks else max((k for k in ks if size(k) == s), key=lambda k: (used[k, a], k))
             name = f'at{a:x}'
             told.append(f'    {TYPE[own]} {name}{{}};\n')
             for k in ks:

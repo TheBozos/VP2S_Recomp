@@ -1477,7 +1477,7 @@ class Clean:
         a = self.v.look(x[2]) if x[0] == 'load' else x
         if a[0] == 'add' and a[2][0] == 'k':
             for name in set(self.v.calls) - before:
-                self.v.slot_got[name] = (a[2][1], a[1])
+                self.v.slot_got[name] = (a[2][1], a[1], self.passed.get('a1'))
 
     def call_to(self, f, target, at=None, back=None):
         """A call to a routine that is plain C++ already: its arguments from the registers it reads, its result; what it
@@ -1545,6 +1545,7 @@ class Clean:
             self.v.calls[name] = 'i32' if f.returns == 'bool' else f.returns
             self.v.kinds[name] = 'f' if f.result == 'f0' else 'i'
         other = None
+        self.passed = passed
         if f.either:             # v0 or f0, whichever is read (Writer.statements)
             other = self.fresh('d')
             self.v.calls[other], self.v.kinds[other] = 'f32', 'f'
@@ -2242,9 +2243,11 @@ class Writer:
                 t = self.known.returned(module, target, self.v.low(passed.get('a1', ('k', 0))))
                 return (t, 0) if t else None
             if x[1] in self.v.slot_got:
-                slot, table = self.v.slot_got[x[1]]
+                slot, table, second = self.v.slot_got[x[1]]
                 of = self.table_of(table)
                 there = of and self.known.types[of].slot(slot)
+                if made := second and of and self.known.makes_by(of, slot, self.v.low(second)):
+                    return made, 0
                 return (there[0].gives[slot], 0) if there and there[0].gives[slot] else None
             if x[1] in self.v.joins:
                 return self.one_of(x)

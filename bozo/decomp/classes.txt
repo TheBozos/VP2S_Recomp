@@ -312,3 +312,5 @@
 160090 state event effect
 160d10 state crystal effect
 166e50 state held files
+176380 engine battle script
+15be90 engine slow loading watch

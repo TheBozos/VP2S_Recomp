@@ -90,6 +90,7 @@ class Names:
         self.keys = {}          # (how far in the object, the key a value there is kept under) -> the type
         self.holders = None
         self.into = set()       # methods that build what they give back in the first argument's place: the object is the second
+        self.makers_of = {}     # (type, place in its table, number) -> what that method makes when asked for the number
         self.loads = {}         # (routine, how far) -> the type of what it reads pointers to there
         self.itself = {}        # (routine, register) -> the type that the routine itself takes the argument for
         classes = self.classes(root)
@@ -434,6 +435,11 @@ class Names:
                 self.functions[int(m[1], 16)] = f'{m[2]}_{m[3]}'
             elif m := re.fullmatch(r'into((?: [0-9a-f]+)+)', text):
                 self.into |= {int(a, 16) for a in m[1].split()}
+            elif m := re.fullmatch(rf'makes ({WORD}) ([0-9a-f]+)((?: \d+={WORD})+)', text):
+                # a method that makes an object of the kind its second argument numbers
+                for n, t in re.findall(rf'(\d+)=({WORD})', m[3]):
+                    pointing.append((t, wrong))
+                    self.makers_of[m[1], int(m[2], 16), int(n)] = t
             elif m := re.fullmatch(rf'loads ({WORD}) ([0-9a-f]+) in((?: [0-9a-f]+)+)', text):
                 pointing.append((m[1], wrong))
                 for a in m[3].split():
@@ -564,6 +570,10 @@ class Names:
         """The type of what a routine returns; `second`: its second argument, which can decide it."""
         return (self.returns.get((target, None)) or self.returns.get((target, second[1] if second[0] == 'k' else -1))
                 or self.arguments.get(self.key(module, target), {}).get('v0'))
+
+    def makes_by(self, name, slot, second):
+        """The type of what a method makes that is given the number of a kind."""
+        return second[0] == 'k' and next((t for of in self.above(name) if (t := self.makers_of.get((of, slot, second[1])))), None)
 
     def given(self, module, address):
         """The types of a routine's arguments: a method's object, and what its callers pass."""

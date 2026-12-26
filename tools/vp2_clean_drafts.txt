@@ -88,6 +88,7 @@
 100b30 a0 BattleScreenColour
 100b30 a0 BattleScreenCover
 100b30 a0 BattleScreenEffect
+100b30 a0 BattleScript
 100b30 a0 BattleSevenShotSkill
 100b30 a0 BattleSingleShotSkill
 100b30 a0 BattleSkill
@@ -227,7 +228,6 @@
 100b30 a0 ElementPage_16dd40
 100b30 a0 ElementPage_16e030
 100b30 a0 ElementPage_170ec0
-100b30 a0 ElementPage_1719a0
 100b30 a0 ElementPage_1743a0
 100b30 a0 Element_167df0
 100b30 a0 Element_171ab0
@@ -298,6 +298,7 @@
 100b30 a0 KeyTrack40
 100b30 a0 LensFlare
 100b30 a0 List
+100b30 a0 ListedItemLine
 100b30 a0 MapMoves
 100b30 a0 MapScene
 100b30 a0 MemoryCardCheck
@@ -370,6 +371,7 @@
 100b30 a0 ShopRow
 100b30 a0 ShopRow_169f60
 100b30 a0 SlidingGlowText
+100b30 a0 SlowLoadingWatch
 100b30 a0 SoulCrushGauge
 100b30 a0 SoundBankFile
 100b30 a0 SoundDriver
@@ -517,6 +519,8 @@
 1118e0 a0 SoundPlayer
 1119a0 a0 SoundPlayer
 111c60 a0 SoundPlayer
+1122d0 a0 SoundPlayer
+112480 a0 GraphicsContext
 112670 a0 GraphicsContext
 112860 a0 GraphicsContext
 112960 a0 GraphicsContext
@@ -538,9 +542,12 @@
 113b60 a0 GraphicsContext
 113c60 a0 GraphicsContext
 113cb0 a0 GraphicsContext
+114030 a0 GraphicsContext
+114160 a0 GraphicsContext
 114550 a0 GraphicsContext
 114550 a2 BlankQueue
 114dd0 a0 GraphicsContext
+115010 a0 GraphicsContext
 115030 a0 GraphicsContext
 1152c0 a0 GraphicsContext
 115830 a0 GraphicsContext
@@ -602,6 +609,7 @@
 120540 a1 BattleManagerAt108
 120540 a1 BattleSceneObject
 120540 a1 BattleSceneObject_175500
+120540 a1 BattleScript
 120540 a1 CampDataPageObject
 120540 a1 CampMenu
 120540 a1 CampScreen18
@@ -664,6 +672,9 @@
 12b188 a2 BattleControl
 12b188 a3 PartyRecord
 12b470 a0 GaussianBlur
+12ba50 a0 ForestHaze
+12c6c0 a0 ForestHaze
+12dca8 a0 ForestHaze
 12e050 a0 RenderCamera
 12e2d8 a0 BattleCamera
 12e2d8 a0 BattleEntryCapture
@@ -673,6 +684,7 @@
 12e2d8 a2 BattleControl
 12e2d8 a3 PartyRecord
 12e400 a0 GaussianBlur
+12e6c0 a0 ForestHaze
 137cb0 a0 FrameReadback
 139ec8 a3 MpegDecoder
 1412a0 a0 BlankQueue
@@ -842,6 +854,7 @@
 2098f0 a1 GraphicsContext
 20a680 a0 SceneLights
 20a820 a0 SceneLights
+20a820 a1 ForestHaze
 20bf30 a0 SceneLights
 20d620 a0 SceneLights
 20d760 a0 SceneLights
@@ -1317,6 +1330,7 @@
 258050 a0 PlacedObject
 258230 a0 SceneLight
 2583b0 a1 RenderNode
+25cab0 a0 MeshFile
 25cab0 a0 MeshPacketWriter
 25cb00 a0 MeshFile
 25cb30 a0 MeshFile
@@ -1569,6 +1583,7 @@
 2bedb0 a0 BattleSceneObject_175500
 2bedb0 a0 BattleScreenColour
 2bedb0 a0 BattleScreenEffect
+2bedb0 a0 BattleScript
 2bedb0 a0 BattleSkill
 2bedb0 a0 BattleSoundLoad
 2bedb0 a0 BattleSounds
@@ -1659,6 +1674,8 @@
 2bedb0 a0 ScreenFade
 2bedb0 a0 ScreenFeedbackPicture
 2bedb0 a0 ScreenZoom
+2bedb0 a0 SecondStagedDisplay
+2bedb0 a0 SlowLoadingWatch
 2bedb0 a0 SpellCastAfterimage
 2bedb0 a0 TenIncomingPieces
 2bedb0 a0 TheBattle
@@ -1782,6 +1799,7 @@
 2c00d0 a0 EventMessagePage_167a78
 2c00d0 a0 List
 2c00d0 a0 ListPage
+2c00d0 a0 ModelJoints
 2c00d0 a0 PromptPage
 2c00d0 a0 SealstoneListPage_16da38
 2c00d0 a1 GraphicsContext
@@ -1795,6 +1813,7 @@
 2c76d0 a0 ScaledPicture
 2c81d0 a0 DepthOfField
 2c81d0 a0 ScaledPicture
+2c82e0 a0 ScreenBrightness
 2c83e0 a0 ScreenBrightness
 2c9100 a0 ScreenBrightness
 2cb810 a0 DepthOfField
@@ -1824,7 +1843,11 @@
 2d90c0 a0 DepthOfField
 2dcae0 a0 ScaledPicture
 2dcc90 a0 ScaledPicture
+2dee80 a0 ForestHaze
 2deee0 a0 ForestHaze
+2defb0 a0 ForestHaze
+2df3c0 a0 ForestHaze
+2df9e0 a0 ForestHaze
 2e3d80 a0 SceneObject
 2e3f00 a0 SceneObject
 2e3f00 a2 SceneLights
@@ -1899,6 +1922,7 @@
 2ec920 a0 PromptPage
 2ec920 a1 PromptPage
 2ec960 a0 AttacksPage_16b3a8
+2ec960 a0 BattleDialoguePage
 2ec960 a0 BattleNotePage
 2ec960 a0 BattleStatsPage
 2ec960 a0 CampListPage_169d98
@@ -1960,6 +1984,7 @@
 2eca00 a0 ElementPage
 2eca00 a0 ElementPage_16db40
 2ecd00 a0 AttacksPage_16b3a8
+2ecd00 a0 BattleDialoguePage
 2ecd00 a0 BattleNotePage
 2ecd00 a0 BattleStatsPage
 2ecd00 a0 CampPage_16a6a8
@@ -2225,14 +2250,17 @@
 306690 a1 BattleUnitStats
 3077d0 a0 BattleEntryCapture
 30a490 a0 PictureMemory
+30a4a0 a0 GraphicsContext
+30a4b0 a0 GraphicsContext
+30a4f0 a0 GraphicsContext
 30ac10 a0 LoadingSign
 30e040 a0 ScrollingListPage
 30e040 a0 ScrollingListPage_16c258
 30e040 a0 ScrollingListPage_16dce8
+30e4b0 a0 BattleListPage
 30e4b0 a0 ScrollingListPage
 30e4b0 a0 ScrollingListPage_16dce8
 30e920 a0 ElementPage_170ec0
-30e920 a0 ElementPage_1719a0
 311010 a0 ChoicePage_16dea8
 311020 a0 ElementPage
 311020 a0 ElementPage_16ad10
@@ -2329,9 +2357,15 @@
 369520 a0 KeyTrack30
 369840 a0 FieldCharacterBase_15d280
 369870 a0 KeyTrack10
+3698b0 a0 BattleFileLoader
+3698f0 a0 BattleFileLoader
 369940 a0 FieldCharacterBase
 369940 a0 FieldCharacterBase_15d280
+3699c0 a0 BattleFileLoader
+369a20 a0 BattleFileLoader
+369a60 a0 BattleFileLoader
 369a70 a0 FieldCharacterBase
+369de0 a0 BattleFileLoader
 369de0 a2 BattleManager
 369de0 a3 BattleControl
 369e40 a0 FieldCharacterBase
@@ -2494,9 +2528,12 @@
 380ad0 a0 HeadTurn
 380ad0 a1 FieldCharacter
 380ad0 a1 FieldLeader
+380d60 a0 CharacterEyes
+380e10 a0 CharacterEyes
 3811d0 a0 BattleCamera
 3812f0 a0 BattleCamera
 3814f0 a1 FieldObject
+381560 a0 CharacterMouth
 381ae0 a0 BattleCamera
 381b80 a0 FootOnGround
 381c00 a0 BattleCamera
@@ -2551,6 +2588,7 @@
 38c8e0 a0 ModelPack
 38ca10 a0 ModelPack
 38cab0 a0 ModelPack
+38d580 a0 BattleScreenEffect
 38d580 a1 BattleControl
 38d5e0 a0 BattleScreenColour
 38ea40 a0 ParticleRulesRoot
@@ -3711,11 +3749,12 @@
 4199c0 a0 BattleUnitCharacterBase
 4199c0 a0 BattleUnitEnemyBase
 4199c0 a1 BattleUnitBase
+419f10 a0 BattleUnitBase
 419f30 a0 BattleUnitCharacterBase
 419f30 a3 BattleControl
+41a250 a0 BattleUnitBase
 41a250 a0 BattleUnitCharacterBase
 41a390 a0 BattleUnitBase
-41a390 a0 BattleUnitCharacterBase
 41a870 a0 BattleUnitBase
 41b140 a0 BattleUnitBase
 41b4b0 a0 FieldLeader
@@ -4544,7 +4583,7 @@
 464700 a0 CampEntry
 464b50 a1 ElementPage
 464f10 a1 ElementPage
-465b40 a0 ElementPage_1719a0
+465b40 a0 ElementPage_170ec0
 465e30 a0 ElementPage_170ec0
 4665a0 a0 GlowText
 466670 a0 ElementPage_167850
@@ -5705,7 +5744,9 @@
 50ba10 a0 CharacterThatVanishes
 50ba10 a0 CharacterThatVanishesTwice
 514480 a0 BattleCamera
+5145e0 a0 BattleScript
 5145e0 a3 BattleManager
+514600 a0 BattleScript
 514600 a2 BattleManager
 5148c0 a0 ParticleEmitter16f680
 514a10 a0 GroupedScenery
@@ -5714,9 +5755,12 @@
 515840 a0 ParticleEmitter16f680
 515c10 a0 ParticleEmitter16f680
 516b00 a0 ParticleRulesRoot
+517280 a0 BattleScript
+517d90 a0 BattleScript
 518850 a0 PartyRecord
 5188c0 a0 PartyRecord
 5188d0 a0 PartyRecord
+519510 a0 BattleDialoguePage
 51a400 a0 ParticleRulesRoot
 51ab20 a0 ParticleRulesRoot
 51ac90 a0 ParticleRulesRoot
@@ -5925,7 +5969,9 @@ mod024 49df00 a0 FieldSealstoneMenu
 mod024 49e270 a0 FieldSealstoneMenu
 mod027 366dc0 a0 BattleManagerAt54
 mod027 3671b0 a0 BattleManagerAt54
+mod027 369530 a0 BattleFileLoader
 mod027 369530 a1 Model
+mod027 369ce0 a0 BattleFileLoader
 mod028 371760 a1 BattleUnitBase
 mod028 37c1f0 a0 BattleCamera
 mod028 37c1f0 a3 BattleControl

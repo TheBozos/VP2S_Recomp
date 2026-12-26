@@ -115,7 +115,7 @@
 15a420 ui scissor
 15a4b0 ui sprite
 15a4e0 ui continue arrow
-15a690 ui title image
+15a690 ui pointing hand
 15aa20 ui image list
 15ac30 ui row highlight
 15ac60 ui two-sprite icon
@@ -187,7 +187,7 @@
 175530 state battle manager +16c
 175b20 state battle manager +108
 175ba0 state battle hit counter
-16e0f0 state battle system +7c
+16e0f0 state pad record
 16eb20 state battle system +f0
 174180 state battle system +a4
 174260 state battle system +9c
@@ -336,3 +336,8 @@
 164d10 state rig along a path
 1650c0 state steps in turn
 15d680 state steps of a rig
+168650 state shop screen
+16ee30 view four swinging pictures
+16b4e0 ui scrolling text
+169f30 ui pulsing mark
+16a5e0 ui page picture

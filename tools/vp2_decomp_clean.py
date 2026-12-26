@@ -2770,8 +2770,9 @@ class Writer:
         if held and (not step or offset - held[3] < step):
             n, k = divmod(offset - held[3], held[2].size or 1 << 30)
             f = held[2].field(k)
+            inner = not f and held[2].name and held[2].held(k) and self.name_in(held[2].name, k)      # (a record in the record)
             return (f'{held[0].name}::{held[1]}' + (f' + {n * held[2].size}' if n else '')
-                    + (f' + {f[0].name}::{f[1]}' if f else f' + {k if k < 10 else hex(k)}' if k else ''))
+                    + (f' + {f[0].name}::{f[1]}' if f else f' + {inner}' if inner else f' + {k if k < 10 else hex(k)}' if k else ''))
         f = fields and self.known.types[t].field(offset)
         return f'{f[0].name}::{f[1]}' if f else None
 

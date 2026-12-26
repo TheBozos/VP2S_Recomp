@@ -3,7 +3,7 @@
 Made by tools/vp2_class_map.py from the lifted routines; the names and kinds are in bozo/decomp/classes.txt.
 A child is indented under its parent; sizes in hex bytes.
 
-2877 classes, 2665 with a known parent, 721 with a known size, 292 named; by kind: unknown 1388, state 834, view 338, ui 224, engine 90, sound 3.
+2877 classes, 2665 with a known parent, 721 with a known size, 297 named; by kind: unknown 1388, state 834, view 338, ui 224, engine 90, sound 3.
 
 ```
 151c80
@@ -329,7 +329,7 @@ A child is indented under its parent; sizes in hex bytes.
                 16e9e0 view battle screen cover size 190
                 16ea80 view battle camera sign size 140
                 16eb20 state battle system +f0 size 1b0
-                16ee30 view size 140
+                16ee30 view four swinging pictures size 140
                 16ef10 state battle manager +158 / +15c size 170
                 16f0a0 view battle screen colour size 120
                 16f200 view battle picture effect size 130/150
@@ -401,7 +401,7 @@ A child is indented under its parent; sizes in hex bytes.
               165bd0 ui
                 165ae0 ui story text box
               167ac0 ui event message text
-              16b4e0 ui
+              16b4e0 ui scrolling text
               16ed70 ui
               176510 ui battle text with requests
             15bd70 ui boot text
@@ -423,14 +423,14 @@ A child is indented under its parent; sizes in hex bytes.
         15a4b0 ui sprite
           168440 ui numbered sprite
           169f00 ui
-          169f30 ui
+          169f30 ui pulsing mark
           169f90 ui
           169fc0 ui
-          16a5e0 ui
+          16a5e0 ui page picture
         15a4e0 ui continue arrow
           16edd0 ui
           176570 ui
-        15a690 ui title image
+        15a690 ui pointing hand
         15a8f0 ui
         15aa20 ui image list
         15ac30 ui row highlight
@@ -2121,7 +2121,7 @@ A child is indented under its parent; sizes in hex bytes.
       167590 ui camp menu size 17c
       167bb0 state size 1c
       168130 state field sealstone menu size 5ec
-      168650 state
+      168650 state shop screen
   15c320 view particle rules (root, field copies)
     15c330 view
       15ca10 view
@@ -2291,7 +2291,7 @@ A child is indented under its parent; sizes in hex bytes.
     16df10
       16df30
         16df60
-16e0f0 state battle system +7c size ac
+16e0f0 state pad record size ac
 16e110
   16e120
     16e130

@@ -314,7 +314,11 @@ class Names:
             t = self.types.get(name)
             if not t or not t.auto:
                 more.wrong('no class of this name with parts found in it')
-            for at, (word, to) in more.fields.items():
+            for at, (word, to) in sorted(more.fields.items()):
+                # (a part whose type has no size told ends where a field of the whole begins, past all that the type has)
+                for start, (part, record, size) in t.parts.items():
+                    if start < at < start + size and not record.size and all(start + k < at for u in self.line(record) for k in (*u.fields, *u.inside)):
+                        t.parts[start] = part, record, at - start
                 if at in t.parts and not to:
                     t.parts[at] = word, *t.parts[at][1:]
                 elif at in t.inside and not to:
@@ -639,13 +643,17 @@ class Names:
             if t := self.itself.get((key, reg)):
                 got[reg] = self.lowest({t, got.get(reg, t)}) or t
         if key in self.methods:
-            got['a0'] = self.methods[key]
+            got['a0'] = self.taken(module, address, 'a0')
         return got
 
     def taken(self, module, address, reg):
         """The type a routine takes an argument for, by what it is or does itself."""
         key = self.key(module, address)
-        return self.methods.get(key) if reg == 'a0' and key in self.methods else self.itself.get((key, reg))
+        own = self.itself.get((key, reg))
+        if reg != 'a0' or key not in self.methods:
+            return own
+        # (a type written down for a method can be closer than the one that the tables give: only one class may have it)
+        return own and self.lowest({own, self.methods[key]}) or self.methods[key]
 
     def pointed(self, module, name, at):
         """The type of what a field without a name points to, by what is stored in it (infer)."""

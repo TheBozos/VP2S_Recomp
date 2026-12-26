@@ -152,8 +152,10 @@ method 2c0070 List::addFirst
 method 2c0040 List::insert
 method 2bffe0 List::remove
 # ... of what is in a scene: seventeen kinds of things, which each say their own (-1), and how many of each there are
+type KindCount size 4
+  0 objects
 type SceneList size 78 on List
-  14 kindCounts[]
+  14 kindCounts[17] KindCount
   slot 24 addLastOfKind
   slot 28 addFirstOfKind
   slot 2c insertOfKind
@@ -438,10 +440,10 @@ type BattleUnitBase
   830 stats *BattleUnitStats
   840 guardsMask
   1002 raisedSteps
-  a10 guards
+  a10 guards[]
   a14 guardsSalt
   ffc guardsSeal
-  37c traits
+  37c traits[]
   380 moreTraits
   454 traitsSalt
   844 parts *UnitPart
@@ -538,9 +540,27 @@ type BattleControl
   b0 pad1Held
   b4 pad0Pressed
   b8 pad1Pressed
+# One of a controller's two motors: its strength now, and the change under way
+type PadMotor size a
+  0 strength
+  2 strengthBefore
+  4 strengthAfter
+  6 changeTime
+  8 changeLength
+# What one controller says: its buttons and its left stick
+type OnePad size 4c
+  0 held
+  8 pressed
+  c repeated
+  10 motors[2] PadMotor
+  24 buttonMask
+  2c otherStickX
+  30 otherStickY
+  34 stickX
+  38 stickY
+  48 vibrationTime
 type PadRecord
-  48 stickX
-  4c stickY
+  14 pads[2] OnePad
 pointer 36d880 battleControl BattleControl
 
 # Globals
@@ -1502,7 +1522,10 @@ type SpriteFrame size d0
   cc still
   cd pictureChanged
 type AnimatedSpriteFrame size d8
-type TitleImage size 1cc
+type PlaceOnScreen size 8
+  0 screenX
+  4 screenY
+type PointingHand size 1cc
   50 moving MovingPicture
   1b8 swing
   1bc swingAngle
@@ -1963,16 +1986,11 @@ method 266c40 ModelPack::findOfKind5
 method 265e00 ModelPack::recordBody
 method 2673e0 ModelPack::releaseNodes
 # The hand that points at a row: it goes to its next place in so much time and leaves a trail
-type MenuCursor
-  210 x
-  214 y
-  218 wantedX
-  21c wantedY
-  220 trail[]
-  2a0 moveTime
-  2b0 moveElapsed
-  2b4 trailCount
-  2b8 arrived
+type MenuCursor on ElementPage
+  f0 hand PointingHand
+table 1675b0 10 MenuCursor
+table 1675cc 20 MenuCursor
+table 167648 b0 MenuCursor
 # One row (or square) of a list on the screen
 type ListCell
   slot c setUsed
@@ -2198,7 +2216,6 @@ table 15ba98 b0 ElementPage
 table 15bd38 b0 ChoicePage
 table 15be48 b0 ElementPage
 table 15fcf8 b0 ElementPage
-table 15fdc8 b0 ElementPage
 table 15fea8 b0 ElementPage
 table 15ff88 b0 DialoguePage
 table 160768 b0 ElementPage
@@ -2243,9 +2260,7 @@ table 16a308 b0 CampListPage
 table 16a428 b0 DetailPage
 table 16a4f8 b0 EquipmentPage
 table 16a5b8 b0 CampPage
-table 16a6a8 b0 CampPage
 table 16a768 b0 ElementPage
-table 16a828 b0 CampPage
 table 16a8e8 b0 ElementPage
 table 16a9a8 b0 ListPage
 table 16aac8 b0 ElementPage
@@ -3313,6 +3328,10 @@ type CampScreen14
   7d4 page6 *16a088
   7d8 page7 *169d98
 given CampScreen14 a0 mod014:4a1dc0
+# What a member set free leaves to the party, from its stats: an item and how many
+type PartingGift size 8
+  0 item
+  4 itemCount
 type CampPartyScreen
   4 menu *CampMenu
   8 cursor *MenuCursor
@@ -3521,10 +3540,10 @@ type SphereCollider
 
 type WallCollider
   220 wasPlaced
-  260 viewPlace
-  270 viewNormal
-  280 lastViewPlace
-  290 lastViewNormal
+  260 viewPlace Vec4
+  270 viewNormal Vec4
+  280 lastViewPlace Vec4
+  290 lastViewNormal Vec4
   2a0 lastPlace
   2a4 lastY
   2a8 lastZ
@@ -5107,7 +5126,7 @@ given ScreenBrightness a0 mod001:2c9100 mod001:2c82e0 mod001:2c83e0
 # made of them, the party's first
 type BattleUnitLoader on BattleSceneObject
   14 step
-  24 slotSteps[17]
+  24 slotSteps[]
   1e0 bytesWaited
   1e4 filesWaited
   1e8 partySlot
@@ -5163,7 +5182,7 @@ type CampMenu
   104 choiceAnswer
   108 choiceStep
 # Records for as many particles as were asked for, with a bit for each in use, and the places each was at before
-type ParticleRecords size 54
+type ParticleRecords size 5c on BattleObjectRoot
   c count
   10 placesEach
   14 firstRecord
@@ -5368,7 +5387,7 @@ type BattleMenu
 type TitlePromptPage on ElementPage
   f0 question Text15a450
   20c answers[2] Text15a450
-  444 picture TitleImage
+  444 picture PointingHand
 table 15ba98 b0 TitlePromptPage
 table 15ba00 10 TitlePromptPage
 type TitleScreen
@@ -5514,7 +5533,7 @@ type BattleMenuEntry size 60
   4 entryStep
 type BattleMenuPage
   0 menu *BattleMenu
-  c rowNumber
+  c entryNumber
   10 entries[12] BattleMenuEntry
   490 chosenEntry BattleMenuEntry
   4f0 userId
@@ -7405,12 +7424,13 @@ type DiscReader
 type EventArgument
   0 value
 # The place of a page on the screen, how near it is and how bright: its elements add their own
-type TitleImage
+type PointingHand
   b8 moving2 MovingPicture
   120 placeX
   124 placeY
   128 goalX
   12c goalY
+  130 goals[16] PlaceOnScreen
 type ListedItemRow
   24 kindHigh
   25 gearKind
@@ -7861,7 +7881,7 @@ given SpriteFrame a0 mod001:2eac20
 given DialogueWindow a0 mod001:2ea6f0
 given RowHighlight a0 mod001:30f160
 given ContinueArrow a0 mod001:2f13c0
-given TitleImage a0 mod001:2f3220
+given PointingHand a0 mod001:2f3220
 given Text15a2f0 a0 mod001:2ee640
 given PageScene a0 mod001:2ef040 mod001:2ef0c0
 # Two bytes that a thing of the battle holds itself still by: which kinds of holding it goes on through, and whether it is held
@@ -8088,7 +8108,8 @@ given ScrollingListPage a0 mod021:497660 mod023:4a4e80
 given MenuChoicePage a0 mod003:46b840 mod003:46b6d0
 given DialoguePage a0 mod003:3b1c60
 given ChoicePage a0 mod001:311de0 mod001:311020 mod028:4bffa0 mod014:4a7870 mod003:3aff10
-given EventMessagePage a0 mod003:3b0900 mod003:467f30
+given EventMessagePage a0 mod003:467f30
+given SpokenMessagePage a0 mod003:3b0900
 type ChoicePage
   1e8 highlight RowHighlight
   23c question Text15a450
@@ -8759,7 +8780,7 @@ type FieldSealstoneMenu
   550 choicePage *MenuChoicePage
   5a4 stoneRows
   5c3 stoneRowCount
-type EventMessagePage
+type SpokenMessagePage size 780 on EventMessagePage
   750 speakers[4]
   764 keptAt
   768 windowId
@@ -8894,7 +8915,8 @@ class CampPage_16a5b8
 class CampPage_16c8b8
   1b20 pageStep
 type CampPartyScreen
-  1b8 memberAt
+  180 gifts[7] PartingGift
+  1b8 giftCount
 type CampScreen19
   30 lineChosen
 type CampScreen20
@@ -9139,7 +9161,7 @@ returns 3862c0 SoundCuePlayer
 returns 36f5f0 BattleObjectRoot
 returns 3d0dc0 List
 returns 3b1c60 DialoguePage
-returns 3b0900 EventMessagePage
+returns 3b0900 SpokenMessagePage
 returns 381eb0 FootOnGround
 returns 2ec390 DisplayRecord
 returns 2bfe10 List
@@ -9236,7 +9258,7 @@ returns 113420 BlankQueue
 returns 107a20 SoundStreams
 returns 1010f0 SoundPlayer
 # The steps that pages and screens go through, each compared with every step and raised by one;
-class CampPage_16a828
+class CampWindowPage_16a828
   1340 pageStep
 class ElementPage_16c310
   bf8 pageStep
@@ -9446,7 +9468,7 @@ type BitReader
 type EventInterpreter
   610 messageWindow *EventMessageWindowPage
 type EventInterpreter
-  614 messagePage *EventMessagePage
+  614 messagePage *SpokenMessagePage
 type EventInterpreter
   618 dialoguePage *DialoguePage
 # What the field keeps while a battle runs, for the way back
@@ -9512,7 +9534,7 @@ type ListPage
 type ScrollingListPage
   1e8 clipStart Scissor
   23c clipEnd Scissor
-  290 hand TitleImage
+  290 hand PointingHand
   45c highlight RowHighlight
 type EquipmentPage
   104 window DialogueWindow
@@ -9530,7 +9552,7 @@ type FormationPage
   3f4 rowTexts[9] Text15a450
   df0 memberSprites[4] NumberedSprite
   1190 memberFrames[4] AnimatedSpriteFrame
-  14f0 hand TitleImage
+  14f0 hand PointingHand
   16bc memberTexts[4] FormationText
 type AttacksPage
   108 window DialogueWindow
@@ -9539,14 +9561,14 @@ type AttacksPage
   b34 panels[6] CampPanel
   d74 costTexts[4] Text15a450
   11e4 costNumbers[4] Text
-  1644 hand TitleImage
+  1644 hand PointingHand
 type MenuChoicePage
   f0 boxes[4] MenuChoiceBox
   270 answerTexts[4] Text15a450
-  6e0 hand TitleImage
+  6e0 hand PointingHand
 type PlainChoicePage
   148 window DialogueWindow
-  240 hand TitleImage
+  240 hand PointingHand
 type SlidingNoticePage
   120 noticeWords Text15a450
   23c noticeNumber Text
@@ -10438,11 +10460,9 @@ type SoundPlayer
 type MeshElementSkeleton
   40 boneMatrices
 given GameObject a0 mod005:48f410 mod009:48ef90 mod010:48f180 mod011:48f130 mod012:48f030 mod021:49e1d0
-type EventMessagePage
+type SpokenMessagePage
   76a messageFlags2
   773 messageFlags3
-type MenuCursor
-  e0 cursorWidth
 given BattleModelObject a0 mod028:43f140
 given GraphicsContext a0 114240
 given MovingPicture a0 mod001:2ec320
@@ -11734,5 +11754,432 @@ type UnitShadow
   a35 shadowBlending
 given UnitShadow a0 mod028:49a1b0 mod028:499f10 mod028:498420 mod028:3c8db0
 given UnturnedUnitShadow a0 mod028:499be0
+table 15fdc8 b0 SpokenMessagePage
+table 15fd4c 20 SpokenMessagePage
+table 15fd30 10 SpokenMessagePage
+# (counts the damage it takes: at 1000 it is worn down for a while, and the scenery changes)
+type EnemyWithAnAttack1840
+  18ac wornDownTime
+  18b0 damageCounted
+  18b4 countsDamage
+  18b5 wornDown
+  18b6 hidesItsAttack
+  18b7 notFadedOut
+  18b8 stopsItsAttack
+type CornerPlace size 8
+  0 cornerX
+  4 cornerY
+# (goes from one colour to another in a time; as a turned square too, whose corners are worked out)
+type BootScreenRectangle
+  94 colourBefore
+  a4 fadeTime
+  a8 fadeWait
+  b4 rectangleWidth
+  b8 rectangleHeight
+  bc rectangleDepth
+  c0 rectangleLists *DrawListWriter
+  c4 cornerTurn
+  cc cornerPlaces[4] CornerPlace
+  ec toldWhenGone
+  f0 groupToDrawIn
+  f2 fadeRepeated
+  f3 rectangleShape
+  f5 rectangleFlags
+type ParticleRecords
+  48 recordKind
+  4c recordSettings
+  50 kindIsOne
+  58 allocated
+  59 recordsBusy
+given ParticleRecords a0 mod028:48b370 mod028:4ac710
+as ParticleRecords 173380
+class ElementPage_16c5a0
+  7cc pictureFile
+  7d0 nextGroupWait
+  7dc pictureSlot
+  7e8 groupShown
+  7e9 groupFlags
+class SceneList_15da70
+  5c nextInTurn
+  60 filesInTurn
+  6c filesSorted
+type GifTag
+  9 registers3
+  a registers5
+  b registers7
+  c registers9
+type StepsInTurn
+  8e stepFlags
+type BattleNotePage
+  27a4 numberCount
+type PlayingMotion
+  48 toldAtEnd
+class FieldCharacter_1608b0
+  7e0 characterKinds
+  812 characterFlags
+type RotatingEffect
+  90 effectEvery
+  94 effectWait
+  b8 effectColour
+  c0 effectAge
+type WallCollider
+  221 wallMoved
+  250 normalTimes
+  254 bounceTimes
+  258 slideTimes
+  2c0 viewToWall Matrix
+  300 lastMatrix Matrix
+# (methods whose class has the fields that they reach)
+given BattleMenuLists a0 mod028:46a310 mod028:46a740
+given BattleWordsInPieces a0 mod028:4d6e20
+given BuiltBattleModel a0 mod028:497d30 mod028:4ac440
+given DrawnShape a0 mod001:2a1160 mod001:2a1020
+given Effect a0 mod001:22cf80
+given SpokenMessagePage a0 mod003:3b0580 mod003:3b0670 mod003:3b2f20 mod003:3b2f40 mod003:3b2f60 mod003:3b2f80
+given FileSequence a0 mod003:43ebb0 mod003:43fc60
+given Model a0 mod001:23c6c0 mod001:239990 mod001:239900 mod001:238ee0 mod001:23f0b0 mod001:237ae0 mod001:239890
+given NineRowBanner a0 mod028:374340 mod028:374550
+given PageScene a0 mod001:2ec8e0
+given ParticleEmitter a0 mod001:2306d0
+given ParticleRecords a0 mod028:4adbd0 mod028:4adc30 mod028:4ae270 mod028:4ae2d0 mod028:48a640 mod028:48ab50 mod028:4ae260 mod028:4ae290
+given ScreenPicture a0 mod028:4cd1d0
+given TimedScreenEffect a0 mod028:4f72d0
+type SpokenMessagePage
+  76c mouthWait
+  770 messageSettings
+  772 mouthShape
+given SpokenMessagePage a0 mod003:3b03f0
+# What a battle was worth, handed to the screen of its results
+type BattleWorth size 14
+  0 worthExperience
+  4 worthCrystalsOfOneKind
+  8 worthCrystalsOfOtherKind
+  c worthTotalExperience
+  10 worthMoney
+given BattleWorth a1 mod028:45bc60
+# What the parts that a unit has lost change in its numbers
+type LostPartsChange size 18
+  0 reductionChange
+  8 evasionChange
+  14 hitChange
+type UnitPart
+  58 partHit
+  5c partEvasion
+  60 partReduction
+given LostPartsChange a1 mod028:401980
+given BattleMenuPage a0 mod028:479700 mod028:477c30 mod028:47a5e0
+# The three tabs at the foot of the battle menu
+type MenuTab size 30
+  0 tabX
+  4 tabY
+  8 tabPicture
+  18 tabBrightness
+  1c tabGlow
+  24 tabChosen
+type MenuTabs size a4
+  0 menuOfTabs *BattleMenu
+  4 tabsBrightness
+  10 tabs[3] MenuTab
+  a0 tabsStep
+type BattleMenu
+  120 tabStrip *MenuTabs
+  18c statsPage *BattleStatsPage
+  194 notePage *BattleNotePage
+  1b0 buttonsPressed
+  1b4 buttonsRepeated
+given MenuTabs a0 mod028:46b790 mod028:46b9c0
+given PadRecord a0 mod027:35efa0 mod027:35eff0 mod027:35f040 mod027:35f1f0 mod027:35f0e0
+type FrameObject
+  260 framesHeld[]
+  26c framesPressed[]
+  270 framesHeldTime[]
+  2f8 repeatDelay
+type FourSwingingPictures
+  d0 tagOfPictures GifTag
+  e0 tagOfShade GifTag
+  f0 swings[4]
+  100 swingsBack[]
+  108 blinkStep
+  109 blinkWait
+  10a blinkBrightness
+given FourSwingingPictures a0 mod028:384ea0 mod028:384400
+# How the scene's file wants a picture of the battle's screen, and what is asked for when its memory is made
+type PictureSettings size d0
+  28 settingFormat
+  2e settingScaled
+  2f settingBlend
+  38 settingColour[4]
+  48 settingColourB[4]
+  58 settingScale
+  c0 settingHalfWidth
+  c4 settingHalfHeight
+  cc settingDepth
+type PictureWanted size 14
+  0 wantedWidth
+  4 wantedHeight
+  8 wantedScale
+  c wantedFormat
+  f wantedScaled
+  10 texelsAt
+given PictureSettings a3 mod028:4c6ec0
+given PictureWanted a1 mod028:4c66a0
+# The place of the first object of each kind when a scene's lists are counted
+type FirstOfKind size 4
+  0 firstPlace
+given FirstOfKind a1 mod001:2bf5e0
+given SceneList a0 mod001:2bf5e0
+# Whom a skill or an item is used on, by number
+type UsedOn size 4
+  0 usedOnUnit
+given UsedOn a3 mod028:4b6500
+# The movies' decoder: where a block of the picture was in the pictures before and after it (as the MPEG-2 standard has them)
+type MotionVector size 8
+  0 vectorAcross
+  4 vectorDown
+type MotionVectors size 20
+  0 forwardMotion MotionVector
+  8 backwardMotion MotionVector
+  10 secondForwardMotion MotionVector
+  18 secondBackwardMotion MotionVector
+# Which of the two fields each of these is taken from
+type MotionFields size 10
+  0 forwardField
+  4 backwardField
+  8 secondForwardField
+  c secondBackwardField
+# The vectors for the field of the other parity
+type OppositeMotion size 10
+  0 oppositeAcross
+  4 oppositeDown
+  8 secondOppositeAcross
+  c secondOppositeDown
+type MotionKind size 4
+  0 motionKind
+type BlockKind size 4
+  0 blockKind
+given MpegDecoder a0 mod001:1ea9e8 mod001:1ea860
+given MotionVectors a1 mod001:1ed128
+given MotionVectors t1 mod001:1ea9e8
+given MotionFields t2 mod001:1ea9e8
+given MotionFields a3 mod001:1ed128
+given MotionKind a2 mod001:1ed128
+given BlockKind t0 mod001:1ed128
+given MotionVector t3 mod001:1ea9e8
+given MotionVector a1 mod001:1ebf58
+given MotionVector a2 mod001:1ebf58 mod001:1ea860
+given OppositeMotion a1 mod001:1ea860
+function 1ebf58 MpegDecoder_readMotionVector
+function 1ea860 MpegDecoder_oppositeVectors
+function 1ea9e8 MpegDecoder_predictBlock
+function 1ed128 MpegDecoder_skipBlock
+# The blocks of a picture that are being decoded: one set while the other one is on its way
+type PredictedBlock size 1c
+  0 blockTo
+  4 blockColumn
+  8 linesBefore
+  c linesAfter
+  10 lineStep
+  14 blockFrom
+  18 blockFromAfter
+type BlocksInWork size 140
+  0 fetchedTexels
+  8 fetchFrom[4]
+  18 fetchFromAfter[4]
+  28 lumaRoutines[4]
+  38 chromaRoutines[4]
+  48 lumaBlocks[4] PredictedBlock
+  b8 chromaBlocks[4] PredictedBlock
+  12c predictions
+  13c blockSkipped
+type MpegDecoder
+  12c badVector
+  130 secondField
+  5a0 blocksInWork[2] BlocksInWork
+  820 setInWork
+  830 blockMemory
+  87c readsPicturesDirectly
+# A battle's file of several parts, whose words are scrambled until it is opened
+type SealedEntry size 8
+  0 partAt
+  4 partKind
+type SealedPackFile
+  0 packSign
+  5 packKey
+  6 packCount
+  8 packEntries[512] SealedEntry
+type SealedPack size 1c
+  8 packKeyB
+  c packKeyA
+  10 packFile *SealedPackFile
+  14 packKeyC
+  18 firstWholePart
+  1a partCountBits
+given SealedPack a0 mod027:366a30 mod027:366810
+given SealedPackFile a1 mod027:366a30
+# The entry of a battle: its files are asked for, waited for and handed to the battle, one step after another
+type ExtraFile size 8
+  0 extraFileName
+  4 extraFileNumber
+type BattleOpening size b8
+  14 openingPhase
+  18 openingStep
+  1c sharedFileStep
+  20 stateStep
+  24 extraJobs[17]
+  68 pictureJob
+  6c sharedFileJob
+  70 stateJob
+  74 nextStateJob
+  78 waitingSign *GameObject
+  7c filesLeft
+  84 packMemory
+  88 firstFileMemory
+  8c pictureMemory
+  90 openedPack SealedPack
+  b4 stateIsKept
+  b5 firstJobAsked
+given BattleOpening a0 mod027:360270 mod027:360dc0 mod027:360bb0 mod027:3617f0 mod027:3627f0 mod027:361f90 mod027:35fea0
+object 513830 1c cameraPack SealedPack
+
+# The shapes that a mouth goes through while a line is spoken, each with the frame that it begins at
+type MouthShapes
+  4 shapeCount
+  8 timesAt
+  c shapesAt
+type SoundVoice
+  1 playing
+  3 loading
+  4 ownsFile
+  5 soundBank
+  8 soundNumber
+  18 voiceVolume
+  24 voiceFile
+  28 mouthShapes *MouthShapes
+  30 playedFrames
+  34 driverSettings
+type SoundPlayer
+  454 soundBanks[]
+type PointingHand
+  1b0 moveSteps
+  1b4 moveSpeed
+  1c0 moveStage
+  1c4 goalsLeft
+  1c8 atGoal
+type IncomingPiece
+  1b4 pieceScaleY
+  1c0 pieceScaleSpeed
+  1c4 pieceScaleSpeedY
+type UploadedPicture
+  10 pictureWanted
+  14 pictureOption
+type SceneryGroup
+  0 colourWhenHit Vec4
+  10 groupPlace Vec4
+  20 life
+  24 fullLife
+  44 hitSound
+  48 attackSlot
+  4c attackSerial
+  54 effectNode *RenderNode
+  58 hitNode *RenderNode
+  60 unbreakable
+type PanelSlide
+  24 panelOpacity
+  28 pulseLight
+  2c steadyLight
+  30 pulseAngle
+  34 pulsesOn
+  35 pulseMode
+type DialogueWindow
+  d8 shownShare
+  dc shownFrom
+type PlaceNameBanner
+  70 bannerWidth
+  74 bannerHeight
+  7c slide
+  98 nameWidth
+  a0 bannerFlags
+type ScrollingText
+  3b0 page
+  3b4 textHeight
+  3b8 lowestPlace
+  3bc textPlace
+  3c0 textGoal
+  3c4 goesUp
+  3c8 scrollStep
+  3cc scrolled
+  3d0 change
+  3d4 changeStep
+  3d8 memberTab
+  3dc recordId
+class ElementPage_16b610
+  8e90 rowCount
+  8e98 change
+  8e9c changeStep
+type PulsingMark
+  c8 page
+  d0 markLight
+  d4 turnA
+  d8 lightA
+  dc turnB
+  e0 lightB
+  e4 turnC
+type PagePicture
+  c8 page
+  d0 pageStep
+  d4 shownEntry
+  d8 pictureNumber
+# A page of the camp menu in a window of its own
+type CampWindowPage on ElementPage
+  f0 screen
+  f4 menu *CampMenu
+  f8 nameMessages
+  fc menuMessages
+  100 window DialogueWindow
+table 16a6a8 b0 CampWindowPage
+table 16a828 b0 CampWindowPage
+type PlaceNameBanner
+  60 pageMemory
+  68 bannerOwner
+class ElementPage_16bb80
+  f0 hand
+type CampMenu
+  e4 panelChange
+  d0 partChange
+type CampPartyScreen
+  178 memberId
+  17c member *PartyRecord
+  1c4 question
+type CampMenu
+  84 messagePack
+  b0 panelLine
+  c0 entryCount
+  c4 entriesAt
+  c8 entry
+  cc entryLine
+  120 buttonsHeld
+  122 buttonsPressed
+  124 buttonsRepeated
+  179 scrolled
+type CampScreen20
+  68 memberRow
+class FormationPage_16aca8
+  1c2c listScroll
+  1c34 scrollWay
+class AttacksPage_16b3a8
+  1828 lineCount
+class ElementPage_16b130
+  1554 change
+  1558 changeStep
+class CampPage_16c8b8
+  1b24 line
+type CampCommandsPage
+  2090 change
+  2094 changeStep
+type CampScrollBar
+  270 change
+type BattleMenu
+  134 choiceEffect *BattleScreenEffect
+  198 targetEffect *BattleScreenEffect
 bodies NodeHeader 8 ModelPack 1c 28=ProjectorBody 30=FlareBody 4=LightBody 42=WindBody 41=PointForceBody 40=FanForceBody 15=WallBody 16=SphereBody 45=ColliderBody 26=SheetBody 25=RingBody 24=RingBody 20=SteadyForceBody 21=DragForceBody 22=GravityBody 19=ChanceBody 36=ChainBody
 bodies NodeHeader 8 ModelPack 20 *=CameraBody

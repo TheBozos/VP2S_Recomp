@@ -136,7 +136,7 @@
 
 # The field
 164c20 state field map
-162080 state map collision
+162080 state map scene
 15d6c0 view field camera
 15f100 state field character (base)
 164ff0 state field character
@@ -259,3 +259,9 @@
 16f2b0 state battle sound load
 16f2d0 state battle sounds
 164c70 state piece of the map
+164870 state map moves
+164850 state map move
+161090 state field object with a body
+15f460 state field object like another
+168670 state field object held by another
+1597c0 engine motion data

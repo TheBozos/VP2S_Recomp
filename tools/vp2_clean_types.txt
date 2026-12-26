@@ -287,6 +287,7 @@
 214210 a2 BattleUnitBase
 214300 a1 GeneralRecord
 2143e0 a0 FieldCharacterBase
+217cd0 a1 MotionTrack
 217d30 a0 EngineObjectRoot
 217d30 a2 SceneList
 217d80 v0 EngineObjectRoot
@@ -372,6 +373,7 @@
 2226e0 v0 EngineObjectRoot
 2227d0 a0 SceneObject
 2227d0 v0 SceneObject
+222aa0 a0 PlacedObject
 223120 a0 RenderNode
 223120 v0 RenderNode
 223160 v0 RenderNode
@@ -521,7 +523,7 @@
 2483c0 v0 RenderNode
 248560 a0 RenderNode
 248630 a1 RenderNode
-248740 a0 RenderNode
+248740 a0 PlacedObject
 248760 a1 RenderNode
 248800 a1 RenderNode
 2489c0 a0 RenderNode
@@ -600,7 +602,7 @@
 256e10 a0 SceneLight
 257580 a0 SceneLight itself
 257ca0 a1 SceneLight
-258050 a0 SceneLight
+258050 a0 PlacedObject
 2583b0 a1 RenderNode
 25a750 v0 SceneObject
 25a880 a0 SceneObject
@@ -661,8 +663,8 @@
 265df0 a0 RenderNode
 265e00 a1 NodeHeader
 265e30 a0 ModelPack
-265f00 a0 ModelPack
-265fd0 a0 ModelPack
+265f00 a0 FieldModelPack
+265fd0 a0 FieldModelPack
 266180 a0 FieldModelPack
 266300 a0 ModelPack
 266490 a0 ModelPack
@@ -682,9 +684,9 @@
 266cf0 v0 RenderNode
 266e30 a2 PlayingMotion
 266e30 v0 RenderNode
-266fd0 a0 ModelPack
+266fd0 a0 FieldModelPack
 266fd0 v0 RenderNode
-267120 a0 ModelPack
+267120 a0 FieldModelPack
 267120 v0 RenderNode
 267280 v0 RenderNode
 2676e0 v0 EngineObjectRoot
@@ -907,10 +909,21 @@
 2a7e00 a3 PackEntry
 2a7e60 a0 MotionData
 2a7e60 a1 RenderNode
+2a85d0 a0 MotionData
+2a8760 a0 MotionData
 2a8860 a1 RenderNode
+2a89c0 a0 MotionData
+2a89c0 a1 MotionTrack
+2b1bc0 a0 PlacedObject
+2b1c00 a0 PlacedObject
+2b1c00 a1 MotionTrack
+2b1c70 a0 PlacedObject
+2b1c80 a0 PlacedObject
+2b1ca0 a0 MotionData
+2b1ca0 a1 MotionTrack
 2b2210 a1 RenderNode
-2b2290 a0 EngineObjectRoot
-2b22b0 a0 EngineObjectRoot
+2b2290 a0 MotionData
+2b22b0 a0 MotionData
 2b22b0 a1 SceneList
 2b22f0 a0 MotionData
 2b2350 a0 MotionData
@@ -918,15 +931,17 @@
 2b23c0 a1 RenderNode
 2b2470 a0 MotionData
 2b2470 a1 RenderNode
+2b2520 a0 MotionData
+2b25d0 a0 MotionData
 2b26c0 a0 MotionData
 2b26c0 a1 ModelPack
 2b26c0 a2 MotionData
+2b39f0 a0 MotionData
 2b39f0 a1 ModelPack itself
 2b4720 a0 MotionData
 2b4720 a1 ModelPack itself
-2b4bf0 v0 EngineObjectRoot
-2b4d20 a0 EngineObjectRoot
-2b4d20 v0 EngineObjectRoot
+2b4bf0 v0 MotionData
+2b4d20 v0 MotionData
 2b5a40 a0 KeyTrack10
 2b5a40 v0 KeyTrack10
 2b5ca0 v0 Scissor
@@ -1636,7 +1651,7 @@
 37f030 a0 FieldManagerAt34
 37f030 v0 FieldManagerAt34
 37f4c0 a0 BattleCamera
-37f500 a1 FieldObject_161090
+37f500 a1 FieldObjectWithABody
 3800d0 a0 BattleCamera
 3803b0 a0 BattleCamera
 380ad0 a1 FieldCharacter
@@ -1676,7 +1691,7 @@
 384670 a0 FileGroup
 384670 v0 FileGroup
 384760 v0 GameObject
-384860 a1 FieldObject
+384860 a1 FieldCharacterBase
 384b30 a0 KeyTrack18 itself
 384b30 v0 KeyTrack18
 384ba0 a0 SceneList_15da70
@@ -1846,13 +1861,13 @@
 3916b0 a0 DoorOpening
 392890 a0 DoorOpening
 392890 a1 RenderNode
-392890 a2 ModelPack itself
-392890 a3 EngineObjectRoot
+392890 a2 FieldModelPack itself
+392890 a3 MotionData
 392910 v0 BattleManagerAt148
 3929a0 a0 BattleManagerAt148
 3929a0 v0 BattleManagerAt148
 392a90 a0 BattleSkill
-392aa0 v0 FieldCharacterBase
+392aa0 v0 FieldCharacterBase_15ee80
 392bd0 v0 BattleSceneObject
 392c60 a0 BattleVolleySkill
 392c60 a2 BattleUnitBase
@@ -1887,7 +1902,7 @@
 395970 a0 BattleManagerAt150
 395b40 a0 BattleManagerAt150
 395b40 a1 BattleManager
-395c60 a0 FieldObject
+395c60 a0 FieldCharacterBase
 395ca0 a0 BattleManagerAt150
 395cf0 a0 FieldLeader
 396030 a1 FieldObject
@@ -1898,7 +1913,7 @@
 396780 a2 BattleManager
 396960 a0 BattleManagerAt150
 396a80 a0 FieldLeader
-396c00 a0 FieldObject
+396c00 a0 FieldCharacterBase
 396cc0 a0 BattleManagerAt150
 396e50 a0 FieldCharacterBase_160ef0
 396ea0 a0 FieldCharacterBase
@@ -1911,7 +1926,7 @@
 399520 a0 BattleManagerAt150
 399560 a0 FieldCharacterBase
 399560 v0 FieldCharacterBase
-399730 v0 FieldObject_161090
+399730 v0 FieldObjectWithABody
 39a5e0 v0 GameObject
 39a6d0 v0 FileGroup
 39ad00 a0 BattleManagerAt150
@@ -1942,15 +1957,15 @@
 39d850 a0 BattleManagerAt150
 39d920 v0 FileGroup
 39d9c0 v0 FieldManagerAt24
-39dae0 v0 FieldObject_15f460
-39dcf0 a0 FieldObject_15f460
-39dda0 a0 FieldObject_15f460
+39dae0 v0 FieldObjectLikeAnother
+39dcf0 a0 FieldObjectLikeAnother
+39dda0 a0 FieldObjectLikeAnother
 39e370 a0 FieldObject
 39e370 a1 FieldModelPack itself
 39e370 a2 RenderNode
 39e570 a0 FieldObject
 39e570 a1 ModelPack itself
-39e770 a0 FieldObject_15f460
+39e770 a0 FieldObjectLikeAnother
 39e770 a1 FieldCharacter
 39ed30 v0 Model_15f4b0
 39f070 v0 NodeOnAJoint
@@ -2226,7 +2241,7 @@
 3c1c70 v0 StoryBlock
 3c1d20 a0 EventInterpreter
 3c41b0 a0 EventInterpreter
-3c41b0 a1 FieldObject
+3c41b0 a1 FieldCharacterBase
 3c4840 v0 GameObject
 3c4b70 a0 BattleUnitStats itself
 3c4c40 a0 BattleUnitStats itself
@@ -2339,9 +2354,9 @@
 3d0dc0 v0 SceneList
 3d0fe0 a1 MotionData
 3d11e0 a0 KeyTrack30
-3d21f0 a0 MapCollision
-3d23a0 a0 FieldObject_161090
-3d23a0 v0 FieldObject_161090
+3d21f0 a0 MapScene
+3d23a0 a0 FieldObjectWithABody
+3d23a0 v0 FieldObjectWithABody
 3d32b0 v0 CaptureFade
 3d3360 a0 CaptureFade
 3d3360 v0 CaptureFade
@@ -2537,40 +2552,40 @@
 3e54b0 a0 BattleUnitBase
 3e5690 v0 TrackKey40
 3e57c0 a0 BattleUnitBase
-3e5d40 a0 MapCollision
+3e5d40 a0 MapScene
 3e5ec0 a0 BattleUnitBase
-3e5fe0 a0 MapCollision
-3e60b0 a0 FieldObject_161090 itself
-3e60d0 a0 MapCollision
-3e6160 a0 MapCollision
-3e61b0 a0 MapCollision
-3e6210 a0 MapCollision
-3e6310 a0 MapCollision
-3e6380 a0 MapCollision
-3e6400 a0 MapCollision
-3e6550 a0 MapCollision
-3e6710 a0 MapCollision
-3e69a0 a0 MapCollision
-3e6b90 a0 MapCollision
+3e5fe0 a0 MapScene
+3e60b0 a0 FieldObjectWithABody itself
+3e60d0 a0 MapScene
+3e6160 a0 MapScene
+3e61b0 a0 MapScene
+3e6210 a0 MapScene
+3e6310 a0 MapScene
+3e6380 a0 MapScene
+3e6400 a0 MapScene
+3e6550 a0 MapScene
+3e6710 a0 MapScene
+3e69a0 a0 MapScene
+3e6b90 a0 MapScene
 3e6b90 v0 RenderNode
-3e6c20 a0 MapCollision
-3e6d30 a0 MapCollision
+3e6c20 a0 MapScene
+3e6d30 a0 MapScene
 3e71c0 v0 RenderNode
 3e7270 a0 BattleUnitBase
 3e7350 a0 BattleUnitBase
 3e74e0 a0 BattleUnitBase
-3e7900 a0 MapCollision
+3e7900 a0 MapScene
 3e7900 v0 RenderNode
 3e7910 a0 BattleUnitBase
 3e7a30 a0 BattleUnitBase
 3e7c00 a0 BattleUnitBase
-3e7c40 a0 MapCollision
+3e7c40 a0 MapScene
 3e7d20 a0 BattleUnitBase
-3e83f0 a0 MapCollision
-3e8430 a0 MapCollision
-3e86a0 v0 MapCollision
-3e8990 a0 MapCollision
-3e8990 v0 MapCollision
+3e83f0 a0 MapScene
+3e8430 a0 MapScene
+3e86a0 v0 MapScene
+3e8990 a0 MapScene
+3e8990 v0 MapScene
 3e8b10 v0 GameObject
 3e8c00 a0 GameObject
 3e8c50 a0 GameObject
@@ -2895,7 +2910,7 @@
 412280 a0 FieldLeader
 4122b0 a0 FieldLeader
 412460 a0 FieldLeader
-412550 a0 FieldObject
+412550 a0 FieldCharacterBase
 412560 a0 FieldLeader itself
 412870 a0 FieldLeader
 4138f0 a0 FieldLeader
@@ -2938,15 +2953,16 @@
 41dbe0 a0 FieldCharacterBase
 41de30 a0 FieldCharacterBase
 41de30 v0 FieldObjectWithOneModel
-41dec0 v0 GameObject
+41dec0 v0 MapMove
 41e1d0 a2 FieldLeader
 41e200 a0 GameObject
-41e200 v0 GameObject
+41e200 v0 MapMove
+41e2b0 a0 MapMoves
 41e330 a0 BattleUnitBase
-41e340 a0 GameObject_164870
-41e4a0 a0 GameObject_164870
-41e4a0 a2 ModelPack itself
-41e580 v0 GameObject_164870
+41e340 a0 MapMoves
+41e4a0 a0 MapMoves
+41e4a0 a2 FieldModelPack itself
+41e580 v0 MapMoves
 41e6a0 v0 GameObject
 41e6d0 a0 BattleUnitBase itself
 41e970 a0 BattleUnitBase itself
@@ -2957,7 +2973,7 @@
 41f8c0 a1 EngineObjectRoot
 41f8c0 v0 GameObject
 41fd00 v0 GameObject
-420130 a1 GameObject_164870
+420130 a1 MapMoves
 420450 a1 GameObject
 420450 v0 GameObject
 4204d0 v0 GameObject
@@ -3084,11 +3100,11 @@
 42f470 v0 FieldCharacterBase_160ef0
 42fe50 a0 FieldEnemy
 42fec0 a0 BattlePictureEffect
-42ffe0 a0 FieldObject
+42ffe0 a0 FieldCharacterBase
 42ffe0 v0 FieldObject
 42fff0 a0 BattlePictureEffect
-430070 a0 FieldObject
-4300c0 a0 FieldObject
+430070 a0 FieldCharacterBase
+4300c0 a0 FieldCharacterBase
 4304a0 a0 BattleScreenEffect
 430540 v0 SceneObject
 430710 a0 DoubleBufferedEffect
@@ -3102,7 +3118,7 @@
 4319b0 a0 FieldCharacter
 431e80 a0 FieldCharacterBase
 431ea0 a0 FieldCharacterBase_160ef0
-4320e0 a0 FieldObject
+4320e0 a0 FieldCharacterBase
 432120 a0 FieldCharacterBase
 4321b0 v0 BattleSceneObject
 432240 v0 BattleSystemAtEc
@@ -3126,7 +3142,7 @@
 433d90 a0 FieldCharacter
 434070 a3 BattleUnitBase itself
 4340d0 a0 FieldCharacter
-4342a0 a0 FieldCharacter
+4342a0 a0 FieldObject
 4342a0 a1 FieldModelPack
 4342a0 a2 FieldObject
 434700 a0 GroupedScenery
@@ -3177,7 +3193,7 @@
 43c040 a0 FieldCharacterBase
 43c120 a0 FieldCharacterBase
 43c120 v0 RenderNode
-43c1a0 a0 FieldObject_161090
+43c1a0 a0 FieldObjectWithABody
 43c2e0 a0 FieldCharacterBase
 43c350 a0 FieldObject
 43c440 a2 GraphicsContext
@@ -3687,7 +3703,7 @@
 46f2f0 a1 TitleImage
 46f340 a0 FieldManagerAt70
 46f6b0 a0 FieldManagerAt70
-46f6b0 a1 FieldObject
+46f6b0 a1 FieldCharacterBase
 46f780 a0 FieldManagerAt70
 46fab0 v0 BattlePictureEffect
 46feb0 a3 BattleManager
@@ -3794,11 +3810,11 @@
 47cef0 a0 GameObject
 47cef0 v0 GameObject
 47d050 v0 GameObject
-47d0e0 v0 FieldObject_168670
+47d0e0 v0 FieldObjectHeldByAnother
 47d2f0 a0 FieldObject
-47d2f0 a2 FieldObject
+47d2f0 a2 FieldCharacterBase
 47d350 a0 FieldObject
-47d350 v0 FieldObject_168670
+47d350 v0 FieldObjectHeldByAnother
 47d3d0 v0 FieldCharacterBase_160ef0
 47d4b0 a0 FieldCharacterBase_160ef0
 47d4b0 v0 FieldCharacterBase_160ef0
@@ -3905,7 +3921,7 @@
 48f810 v0 Text15a450_168b30
 48f820 a0 ModelPack
 48f820 v0 RenderNode
-48f840 v0 PieceOfTheMap
+48f840 v0 PieceOfTheMap_168cd0
 48f870 a0 Text15a450_168b30
 48f870 v0 Text15a450_168b30
 48fc70 a0 ElementPage itself
@@ -3924,7 +3940,7 @@
 490fe0 v0 PlayingSound
 4910d0 a0 PlayingSound
 4910d0 v0 PlayingSound
-491460 a1 FieldObject
+491460 a1 FieldCharacterBase
 4914b0 a1 FieldCharacter
 491760 v0 FieldCharacter
 491ca0 a0 FieldCharacterBase
@@ -5986,7 +6002,7 @@ mod004 48f230 a0 List
 mod004 48f230 v0 List
 mod004 48f2a0 a0 ElementPage itself
 mod004 48f2a0 v0 ElementPage
-mod005 48f2c0 a1 FieldObject
+mod005 48f2c0 a1 FieldCharacterBase
 mod006 48f5a0 a0 ElementPage itself
 mod006 48f5a0 v0 StaffRollPage_168c08
 mod006 48f940 v0 StaffRollPage_168c08
@@ -6005,7 +6021,7 @@ mod010 493170 v0 List
 mod010 4932d0 a0 DialogueWindow
 mod010 4932d0 v0 DialogueWindow
 mod010 494ea0 v0 ElementPage_169250
-mod011 490b50 a1 FieldObject
+mod011 490b50 a1 FieldCharacterBase
 mod011 490d50 a0 PlayingSound
 mod011 490d50 v0 PlayingSound
 mod011 490e50 a0 PlayingSound
@@ -7754,18 +7770,21 @@ FieldCamera+32c *RenderNode
 FieldCamera+334 *RenderNode
 FieldCharacter+568 *GameObject
 FieldCharacter+56c *FieldCharacterBase
-FieldCharacter+764 *FieldObject_15f460
+FieldCharacter+764 *FieldObjectLikeAnother
 FieldCharacter+768 *RenderNode
 FieldCharacterBase+1d4 *FieldCharacterBase
 FieldCharacterBase+270 *WalkAlongAPath
 FieldCharacterBase+28c *RenderNode
 FieldCharacterBase+290 *RenderNode
-FieldCharacterBase+3d4 *ModelPack
-FieldCharacterBase+3d8 *EngineObjectRoot
+FieldCharacterBase+3d4 *FieldModelPack
+FieldCharacterBase+3d8 *MotionData
 FieldCharacterBase+4d0 *FieldCharacterBase_160ef0
 FieldCharacterBase+4f0 *FieldCharacter
+FieldCharacterBase+510 *FieldObject
+FieldCharacterBase+514 *FieldObject
 FieldCharacterBase+880 *FieldCharacterBase
 FieldCharacterBase+960 *FieldCharacterBase_160ef0
+FieldCharacterBase_15ee80+270 *WalkAlongAPath
 FieldCharacterBase_160ef0+480 *SceneList
 FieldCharacterBase_160ef0+4c8 *RenderNode
 FieldCharacterBase_160ef0+4d4 *FieldCharacter_1608b0
@@ -7796,25 +7815,24 @@ FieldMapView+1638 *RenderCamera
 FieldMapView+1650 *Scissor
 FieldModelPack+24 *Scene
 FieldModelPack+28 *SceneList
-FieldObject+510 *FieldObject
-FieldObject+514 *FieldObject
+FieldObject+124 *FieldCharacterBase
 FieldPause+98 *ScreenFade
 FrameObject+324 *GraphicsContext
 GameObject+80 *GameObject
 GameObject+118 *RenderNode
-GameObject_164870+8c *EngineObjectRoot
 GlowFilter+94 *GraphicsContext
 GroupedScenery_16fc60+57c *ParticleEmitter16f680
 GroupedScenery_16fc60+580 *ParticleEmitter16f680
 GroupedScenery_16fc60+584 *ParticleEmitter16f680
 GroupedScenery_16fc60+588 *ParticleEmitter16f680
-List+94 *FieldObject_15f460
+List+94 *FieldObjectLikeAnother
 ListPage+404 *CampMenu
 Model+858 *Model
 ModelPack+34 *MotionData
 ModelPack+7c *ModelPack
 Model_1729e0+11d0 *EngineObjectRoot
 MotionData+58 *ModelPack
+MotionData+5c *ModelPack
 PauseFrame+c4 *DrawListWriter
 PieceOfTheMap+270 *WalkAlongAPath
 PlayingSound+20 *FieldObject
@@ -7835,7 +7853,6 @@ Scene+443c *SceneObject
 Scene+4440 *SpellCastAfterimage
 Scene+4444 *SceneObject
 Scene+444c *DepthOfFieldColourCopy
-SceneList+1c *GameObject_164870
 SceneView+8c *GraphicsContext
 Scissor+94 *GraphicsContext
 ScreenFade+c4 *DrawListWriter

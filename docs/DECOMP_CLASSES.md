@@ -3,7 +3,7 @@
 Made by tools/vp2_class_map.py from the lifted routines; the names and kinds are in bozo/decomp/classes.txt.
 A child is indented under its parent; sizes in hex bytes.
 
-2877 classes, 2665 with a known parent, 721 with a known size, 226 named; by kind: unknown 1399, state 827, view 338, ui 224, engine 88, sound 1.
+2877 classes, 2665 with a known parent, 721 with a known size, 232 named; by kind: unknown 1399, state 827, view 338, ui 224, engine 88, sound 1.
 
 ```
 151c80
@@ -389,7 +389,7 @@ A child is indented under its parent; sizes in hex bytes.
         16f060 engine battle model pack size c0
       1591f0 engine render task stamp size 1c
       159268 engine
-      1597c0 engine size 80
+      1597c0 engine motion data size 80
       15a1e0 ui display record (fonts, sheets, the screen, the time and the pad) size 92c
       15a490 engine size 30
       15a6c0 ui element size 134/d8
@@ -2038,8 +2038,8 @@ A child is indented under its parent; sizes in hex bytes.
             169c30 state
       162240 state field music size 1ac
       164690 state size 2c
-      164850 state size 3c
-      164870 state size 9c
+      164850 state map move size 3c
+      164870 state map moves size 9c
       1648d0 state size b0
       164910 state
         1648f0 state size 20
@@ -2070,8 +2070,8 @@ A child is indented under its parent; sizes in hex bytes.
       1651e0 state
       165200 state size 18
       165220 state field object size 130
-        15f460 state size 130
-        161090 state
+        15f460 state field object like another size 130
+        161090 state field object with a body
           15f100 state field character (base) size 3c0
             15d280 state
               15d370 state
@@ -2111,8 +2111,8 @@ A child is indented under its parent; sizes in hex bytes.
             164c70 state piece of the map size 400/430
               1647b0 state field object with one model size 490
               168cd0 state size 430
-          162080 state map collision size 320
-        168670 state size 130
+          162080 state map scene size 320
+        168670 state field object held by another size 130
       165370 state field manager +20 size 8c
       165580 state size 20
       1658f0 state size 130

@@ -152,7 +152,6 @@ type FieldObject
   a0 x
   a4 y
   a8 z
-  158 things SceneList
   104 modelPack *FieldModelPack
   14 id
   18 kinds
@@ -161,12 +160,10 @@ type FieldObject
   108 model *RenderNode
   118 objectFlags
   119 objectFlagsMore
-  120 copyOf *FieldObject
-  124 models
-  128 modelCount
 function 384890 findFieldObject
 returns 384890 FieldObject
-returns 3ee110 FieldObject
+# (the script's own object: what the operations do with it, only one with a body and things around it can)
+returns 3ee110 FieldCharacterBase
 # What plays on the field: a track, its volume and how it moves towards the one asked for
 type FieldMusic
   188 trackInMemory
@@ -187,7 +184,9 @@ type MotionTrack size 14
   3 trackFlags
   4 keys
   8 node *PlacedObject
-type MotionData
+type MotionData size 80
+  30 file
+  68 fileBorrowed
   38 trackCount
   40 tracks *MotionTrack
   50 trackFound *MotionTrack
@@ -210,6 +209,7 @@ type PlayingMotion size 70
   6a motionFlags
 
 type FieldCharacterBase
+  158 things SceneList
   400 ownMotion PlayingMotion
   2bc characterFlags
   571 stateFlags
@@ -854,6 +854,7 @@ type BattleModelObject
   slot 38 setHidden
 # One motion of a battle's model: how far it is, how long it is, and a file of marks along it (three tables)
 type BattleMotion size 1a0
+  30 data MotionData
   0 file
   10 time
   1c length
@@ -1609,7 +1610,7 @@ type DoorOpening
   50 handleA
   60 handleB
   b0 leader *FieldCharacterBase
-  b4 collision
+  b4 mapMotion *MotionData
   b8 modelNodes
   bc doorNode
   c0 handleNodeA
@@ -3661,7 +3662,7 @@ type FieldMapView
   167c otherOpacity
   1683 viewFlags
 type FieldMap
-  c4 scene *MapCollision
+  c4 scene *MapScene
   ac number
   c8 view *FieldMapView
   d5 mapFlags
@@ -3925,14 +3926,52 @@ type EnemyWithLoosePartsAndALight
   17e8 greyB
   17ec greyA
 method 2b2210 MotionData::setTracksOff
-# The map's scene: its model, and what moves in it
-type MapCollision
-  104 pack *ModelPack
-  174 moves
+# The map's scene: its bounds, its collision and what moves in it
+type MapScene
+  150 lowest
+  154 lowestY
+  158 lowestZ
+  15c lowestW
+  160 highest
+  164 highestY
+  168 highestZ
+  16c highestW
+  174 moves *MapMoves
+  314 sceneFlags
+type MapMoves
+  8c motion *MotionData
+  90 time
+  94 wait
+# One of the map's moves, by its number: so many times from one time of it to another (-1 for ever, -2 once and stay)
+type MapMove
+  18 motion *MotionData
+  1c file
+  20 time
+  24 from
+  28 until
+  2c timesDone
+  30 times
+  34 number
+  38 moveFlags
+# A field object with a body that meets others, one drawn as another is, one that another holds
+type FieldObjectWithABody
+  120 radius
+  124 height
+  128 body
+  12c bodyFileSize
+  130 bodyFile
+type FieldObjectLikeAnother
+  120 copyOf *FieldObject
+  124 models
+  128 modelCount
+type FieldObjectHeldByAnother
+  124 holder *FieldObject
+  128 ownModel *RenderNode
+  12c heldFlags
 # A field object that is a piece of the map's own model, found by its name
 type PieceOfTheMap
   3d0 node *RenderNode
-  3d4 mapPack *ModelPack
+  3d4 mapPack *FieldModelPack
   3d8 mapMotion *MotionData
   3dc mapMotionTime
   3e0 nodeName
@@ -3969,3 +4008,6 @@ type AttackWithItsOwnNode
   3e0 ownNode *RenderNode
   3e4 movedNode *RenderNode
   3e8 movedMesh
+method 2b4d20 MotionData::construct
+method 2a8860 MotionData::moveNode
+method 2a8440 MotionData::moveNodes

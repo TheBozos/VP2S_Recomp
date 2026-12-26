@@ -111,7 +111,7 @@ pointer 35dda0 frameObject FrameObject
 # The field
 type FieldManager
   4 objects
-  8 map
+  8 map *FieldMap
   14 camera *FieldCamera
   18 leader *FieldLeader
   1c files *FieldFiles
@@ -128,12 +128,31 @@ type FieldManager
   df lockFlags
 pointer 48e048 fieldManager FieldManager
 object 48e1d0 e0 theFieldManager FieldManager
+# A list that owns what is in it. Its class table lies after it, so do those of what is built on it.
+type List
+  4 next
+  8 previous
+  c count
+  10 table
+table 159c50 10 List
+method 2c00a0 List::addLast
+method 2c0070 List::addFirst
+method 2c0040 List::insert
+method 2bffe0 List::remove
+# ... of what is in a scene: seventeen kinds of things, which each say their own (-1), and how many of each there are
+type SceneList size 78 on List
+  14 kindCounts[]
+  slot 24 addLastOfKind
+  slot 28 addFirstOfKind
+  slot 2c insertOfKind
+table 159c10 10 SceneList
+
 # The field's objects are a list, found by an id and a mask of kinds
 type FieldObject
   a0 x
   a4 y
   a8 z
-  168 motionTable
+  158 things SceneList
   104 modelPack *FieldModelPack
   14 id
   18 kinds
@@ -277,6 +296,9 @@ type ActionChoice size 70
   28 waitTimes
   30 actionKinds
 type BattleUnitBase
+  bb restMotion
+  slot b8 rest
+  slot e0 beginAction
   62c partHp[12]
   65c partMaxHp[12]
   68c partMoreHp[12]
@@ -365,6 +387,10 @@ type TheBattle
   44 enemies[] *BattleUnitBase
 # The battle's manager: the units (battle), the camera, which phase the battle is in and what is held still meanwhile
 type BattleManager
+  f8 battleFlags
+  144 commonPack
+  150 partAt150 *BattleManagerAt150
+  19c saltBits
   4c phase
   4d holdFlags
   9c messages
@@ -426,7 +452,7 @@ type DiscFiles
   317c fileSectors[]
 pointer 35dd88 discFiles DiscFiles
 method 11e520 DiscFiles::sizeOf
-global 35dde8 sceneTable
+pointer 35dde8 sceneTable SceneList
 global 35ded8 step
 global 35dee8 frameTime
 pointer 35e170 displayRecord DisplayRecord
@@ -640,6 +666,7 @@ type BitSet size 14
   4 words
   8 bits
   c bitsBorrowed
+  10 table
 # (a particle ends when it has aged, gone, sunk or met the ground as far as the limit; another effect may start where it
 # ends, and one along its way: each is handed its place, speed, change of speed and number, a bit each)
 type ParticleRulesRoot
@@ -764,12 +791,14 @@ type PackEntry size 10
   8 node *RenderNode
   c header *NodeHeader
 type ModelPack
+  b8 soundBank
   b4 node *RenderNode
   14 file
   18 entries *PackEntry
   20 header *PackHeader
   9c fileBorrowed
 type BattleModelObject
+  slot 20 soundBank
   slot 8 destroyBattleObject
   slot 10 removeBattleObject
   slot 24 model *RenderNode
@@ -1006,7 +1035,7 @@ type EngineObjectRoot
   8 previous *EngineObjectRoot
   c order
   e listed
-  10 list
+  10 list *SceneList
 type SceneObject size c0
   80 view *SceneView
   61 matrixReady
@@ -1022,7 +1051,7 @@ type BattleSceneObject
   8 previous
   c order
   e listed
-  10 list
+  10 list *SceneList
 function 2bedb0 leaveList
 function 2bff10 sceneNew
 global 35e008 sceneHeap
@@ -1190,17 +1219,6 @@ type Text15a450 size 11c
   119 messageChanged
 type RowHighlight size 54
 
-# A list that owns what is in it. Its class table lies after it, so do those of what is built on it.
-type List
-  4 next
-  8 previous
-  c count
-  10 table
-table 159c50 10 List
-method 2c00a0 List::addLast
-method 2c0070 List::addFirst
-method 2c0040 List::insert
-method 2bffe0 List::remove
 # What the scene has of a page: it runs, updates and draws the page's elements, each unless it is told not to
 type PageScene size b0
   63 hasLists
@@ -1229,8 +1247,31 @@ type ElementPage on List
   e0 brightness
 # A value over time: keys in order of their times, and what comes before the first and after the last (4: it starts over;
 # two half bytes of `ends`). The classes differ in what a key holds, and in where this header lies.
+type TrackKey10 size 8
+  0 time
+  4 value
+  6 secondValue
+type TrackKey14 size c
+  9 time
+  a timeMiddle
+  b timeHigh
+type TrackKey20 size 10
+  0 x
+  4 y
+  8 z
+  c time
+type TrackKey30 size 20
+  0 time
+  10 value
+type TrackKey40 size 30
+  0 x
+  4 y
+  8 z
+  c time
+  10 before
+  20 after
 type KeyTrack10
-  4 keys
+  4 keys *TrackKey10
   10 foundAt
   14 span
   18 keyCount
@@ -1253,7 +1294,7 @@ type KeyTrack10
   slot 68 clear
 as KeyTrack10 152150 152260 153340 153580 155610 1596c0 15b5b0 15b7f0 161b10 161ba0 1704d0 170710
 type KeyTrack14
-  4 keys
+  4 keys *TrackKey14
   14 foundAt
   18 span
   1c keyCount
@@ -1299,7 +1340,7 @@ type KeyTrack18
   slot 68 clear
 as KeyTrack18 1557c0 159580 15b400 15dc90 170320
 type KeyTrack20
-  4 keys
+  4 keys *TrackKey20
   20 foundAt
   24 span
   28 keyCount
@@ -1322,7 +1363,7 @@ type KeyTrack20
   slot 68 clear
 as KeyTrack20 1556a0 15b640 161c30 170560
 type KeyTrack30
-  4 keys
+  4 keys *TrackKey30
   30 foundAt
   34 span
   38 keyCount
@@ -1345,7 +1386,7 @@ type KeyTrack30
   slot 68 clear
 as KeyTrack30 155730 1558e0 1594f0 159630 15b520 15b6d0 161cc0 161f00 170440 1705f0
 type KeyTrack40
-  4 keys
+  4 keys *TrackKey40
   40 foundAt
   44 span
   48 keyCount
@@ -1661,6 +1702,12 @@ type CampMenu
   54 helpPage
   5c moneyPage
   60 mainPage
+  64 panels[]
+  d4 loadStep
+  d8 loadedPart
+  e8 panelStep
+  ec nextPanel
+  f0 panelWait
   b4 member
   bc line
   e0 sound
@@ -2605,7 +2652,7 @@ global 10000000 timer0
 global 10001010 timer2Mode
 global 12001000 gsStatus
 # The lists of what is drawn, each seen by a camera; what has no list of its own goes by the current one's
-type SceneView on List
+type SceneView on SceneList
   94 camera *RenderCamera
 table 153160 10 SceneView
 table 153198 78 SceneView
@@ -3553,4 +3600,5 @@ type FieldMapView
 type FieldMap
   ac number
   c8 view *FieldMapView
+  d5 mapFlags
 given FieldMapView a0 mod003:455780 mod003:457ad0 mod003:441790 mod003:440d70 mod003:441710

@@ -294,6 +294,9 @@
 100b30 a0 RowHighlight
 100b30 a0 ScaledPicture
 100b30 a0 Scene
+100b30 a0 SceneList
+100b30 a0 SceneList_1531c0
+100b30 a0 SceneList_159230
 100b30 a0 SceneObject
 100b30 a0 SceneView_153160
 100b30 a0 Scissor
@@ -662,6 +665,7 @@
 2144c0 a2 DisplayRecord
 217d30 a1 AttackFlight
 217d30 a1 ModelWithDetailLevels
+217d30 a2 SceneList
 217d80 a0 EngineObjectRoot
 217d80 a0 MeshElementEnvironmentMap
 217d80 a0 MeshElementMorph
@@ -674,6 +678,8 @@
 219620 a0 EngineObjectRoot
 21a630 a0 EngineObjectRoot
 21a970 a0 List
+21a970 a0 SceneList
+21aa00 a2 SceneList
 21b450 a0 MeshElementMorph
 21c4c0 a0 EngineObjectRoot
 21c880 a0 RenderNode
@@ -1115,6 +1121,7 @@
 267750 a0 ModelPack
 267940 a0 FieldModelPack
 267940 a1 GraphicsContext
+267940 a2 SceneList
 26d830 a0 FieldModelPack
 26d890 a0 BattleModelPack
 26d890 a0 FieldModelPack
@@ -1218,6 +1225,7 @@
 2a89c0 a0 MotionData
 2b1ca0 a0 MotionData
 2b2210 a1 RenderNode
+2b22b0 a1 SceneList
 2b22f0 a0 MotionData
 2b2350 a0 MotionData
 2b2470 a0 MotionData
@@ -1339,6 +1347,7 @@
 2bedb0 a0 TheBattle
 2bedb0 a1 BattleControl
 2bedb0 a1 BattleManager
+2bedb0 a1 FieldMap
 2bedb0 a1 PageScene
 2bedb0 a2 BattleControl
 2bedb0 a2 BattleManager
@@ -1350,15 +1359,21 @@
 2bee00 a0 ModelWithDetailLevels
 2bee00 a0 ParticleEmitter
 2bee00 a0 ShadowComposite
-2beef0 a0 List
-2bf2e0 a0 List
-2bfa90 a0 List
+2beea0 a0 SceneList
+2beef0 a0 SceneList_15da70
+2bf2e0 a0 SceneList_15da70
+2bfa90 a0 SceneList_159230
+2bfb70 a0 SceneList
 2bfb70 a1 RenderNode
-2bfd80 a0 List
 2bfd80 a0 Scene
+2bfd80 a0 SceneList
+2bfd80 a0 SceneList_1531c0
+2bfd80 a0 SceneList_159230
+2bfd80 a0 SceneList_15da70
 2bfd80 a0 SceneView_153160
 2bfe10 a0 List
 2bfe10 a0 Scene
+2bfe10 a0 SceneList_15da70
 2bfe10 a1 GraphicsContext
 2bfeb0 a0 CaptureFade
 2bfeb0 a0 CharacterAction
@@ -1369,9 +1384,7 @@
 2bfeb0 a0 FieldCharacter
 2bfeb0 a0 FieldCharacterBase
 2bfeb0 a0 FieldCharacterBase_15d280
-2bfeb0 a0 FieldCharacterBase_15ee80
 2bfeb0 a0 FieldCharacterBase_160ef0
-2bfeb0 a0 FieldCharacterBase_164c70
 2bfeb0 a0 FieldCharacterThatNoticesTheLeader
 2bfeb0 a0 FieldCharacter_160600
 2bfeb0 a0 FieldCharacter_1608b0
@@ -1392,7 +1405,6 @@
 2bfeb0 a0 FileGroup
 2bfeb0 a0 FrameReadback
 2bfeb0 a0 GameObject
-2bfeb0 a0 List
 2bfeb0 a0 MapChangeRequest
 2bfeb0 a0 PauseFrame
 2bfeb0 a0 PlayingSound
@@ -1401,6 +1413,8 @@
 2bfeb0 a0 RandomShake
 2bfeb0 a0 RenderNode
 2bfeb0 a0 RotatingEffect
+2bfeb0 a0 SceneList
+2bfeb0 a0 SceneList_15da70
 2bfeb0 a0 ScreenFade
 2bfeb0 a0 WalkAlongAPath
 2bfeb0 a0 WindForce
@@ -1410,6 +1424,7 @@
 2bff80 a0 List
 2bffe0 a0 ElementPage
 2bffe0 a0 List
+2bffe0 a0 SceneList_159230
 2bffe0 a1 Element
 2c0040 a0 ElementPage
 2c0040 a0 List
@@ -1418,6 +1433,7 @@
 2c0070 a0 List
 2c00a0 a0 ElementPage
 2c00a0 a0 List
+2c00a0 a0 SceneList
 2c00d0 a0 BattleDialoguePage
 2c00d0 a0 BattleNotePage_171478
 2c00d0 a0 ChoicePage_15ad28
@@ -1904,6 +1920,7 @@
 366990 a2 BattleUnitBase
 366a30 a2 BattleControl
 366a30 a2 GraphicsContext
+366a30 a3 SceneList
 366a90 a0 FieldCharacterBase
 366a90 a0 FieldCharacterBase_15d280
 366a90 a1 RenderNode
@@ -2214,8 +2231,8 @@
 395f10 a0 FieldEnemy
 395f10 a0 FieldLeader
 395f50 a0 FieldCharacter
+395f50 a0 FieldCharacterBase
 395f50 a0 FieldCharacterBase_160ef0
-395f50 a0 FieldCharacterBase_164c70
 396030 a0 FieldCharacterBase
 396030 a0 FieldCharacter_160600
 396030 a0 FieldLeader
@@ -2232,13 +2249,13 @@
 396920 a0 FieldCharacterBase_160ef0
 396920 a0 FieldObjectWithOneModel
 396960 a0 BattleManagerAt150
+3969b0 a0 FieldCharacterBase
 3969b0 a0 FieldCharacterBase_15d280
 3969b0 a0 FieldCharacterBase_160ef0
-3969b0 a0 FieldCharacterBase_164c70
 396a80 a0 FieldLeader
 396b30 a0 FieldCharacter
+396b30 a0 FieldCharacterBase
 396b30 a0 FieldCharacterBase_160ef0
-396b30 a0 FieldCharacterBase_164c70
 396c00 a0 FieldCharacter
 396c00 a0 FieldLeader
 396cc0 a0 BattleManagerAt150
@@ -2249,7 +2266,6 @@
 396ea0 a0 FieldCharacter
 396ea0 a0 FieldCharacterBase
 396ea0 a0 FieldCharacterBase_160ef0
-396ea0 a0 FieldCharacterBase_164c70
 396ea0 a0 FieldLeader
 396f30 a0 BattleManagerAt150
 396fc0 a0 FieldCharacter
@@ -2260,13 +2276,12 @@
 397a50 a0 BattleManagerAt150
 397d60 a0 BattleManagerAt150
 399010 a0 BattleManagerAt150
+399250 a0 FieldCharacterBase
 399250 a0 FieldCharacterBase_160ef0
-399250 a0 FieldCharacterBase_164c70
 3992f0 a0 FieldCharacterBase_160ef0
+399360 a0 FieldCharacterBase
 399360 a0 FieldCharacterBase_15d280
-399360 a0 FieldCharacterBase_15ee80
 399360 a0 FieldCharacterBase_160ef0
-399360 a0 FieldCharacterBase_164c70
 399520 a0 BattleManagerAt150
 399560 a0 FieldCharacterBase
 39ad00 a0 BattleManagerAt150
@@ -2336,7 +2351,9 @@
 3a9960 a2 FieldCharacterBase_160ef0
 3a9b70 a0 EventInterpreter
 3a9df0 a0 BattleManagerAt150
+3aa000 a0 BattleManagerAt150
 3aa0b0 a0 BattleManagerAt150
+3aa2a0 a0 BattleManagerAt150
 3aa340 a0 BattleManagerAt150
 3aa610 a0 BattleManagerAt150
 3ab500 a1 FieldLeader
@@ -2344,7 +2361,7 @@
 3ab890 a1 FieldCharacter
 3ab890 a1 FieldLeader
 3ac860 a0 EventInterpreter
-3ac860 a0 List
+3ac860 a0 SceneList
 3ad8b0 a0 BattleSceneObject
 3adcb0 a0 BattleSceneObject
 3ae200 a0 BattleSceneObject
@@ -2510,19 +2527,17 @@
 3d0fe0 a1 MotionData
 3d11e0 a0 KeyTrack30
 3d1ba0 a0 CharacterActions
-3d1ba0 a0 EngineObjectRoot
+3d1ba0 a0 SceneList
 3d2020 a0 FieldCharacterBase
 3d2020 a0 FieldCharacterBase_160ef0
 3d2020 a0 FieldCharacter_1608b0
 3d2080 a0 FieldCharacterBase
 3d2080 a0 FieldCharacterBase_160ef0
-3d2080 a0 FieldCharacterBase_164c70
 3d2150 a0 FieldCharacter
 3d2150 a0 FieldCharacterBase_160ef0
 3d21a0 a0 FieldCharacter
 3d21a0 a0 FieldCharacterBase
 3d21a0 a0 FieldCharacterBase_160ef0
-3d21a0 a0 FieldCharacterBase_164c70
 3d21a0 a0 MapCollision
 3d2220 a0 FieldCharacterBase
 3d2280 a0 FieldLeader
@@ -3100,13 +3115,23 @@
 41e6d0 a0 BattleUnitBase
 41e970 a0 BattleUnitBase
 420520 a0 BattleUnit
+421310 a0 FieldMap
 421310 a1 PlayingMotion
+4215e0 a0 FieldMap
+4215e0 a2 FieldMap
+4216b0 a0 FieldMap
 4218b0 a0 FieldMap
+4219a0 a0 FieldMap
+421ae0 a0 FieldMap
 421c60 a0 BattleUnitBase
 421d50 a0 EnemyThatGlows
 421d50 a0 EnemyWithAnAttack
 421da0 a0 BattleUnit
 422030 a0 BattleUnit
+422040 a0 FieldMap
+4222e0 a0 FieldMap
+422330 a0 FieldMap
+422470 a0 FieldMap
 4238c0 a0 BattleUnit
 423900 a0 BattleAttack
 423920 a0 BattleAnimatedObject
@@ -3227,30 +3252,28 @@
 426250 a0 BattleGroundGrid
 4276d0 a0 FieldMap
 428000 a0 BattleGroundGrid
+4286e0 a0 FieldMap
 428b00 a0 BattleGroundGrid
 428c50 a0 BattleGroundGrid
 42a980 a0 FieldObjectWithOneModel
 42aa10 a0 FieldObjectWithOneModel
 42abb0 a0 FieldCharacterBase
-42abb0 a0 FieldCharacterBase_164c70
 42ad90 a0 FieldObjectWithOneModel
 42af40 a0 FieldObjectWithOneModel
-42b060 a0 FieldCharacterBase_164c70
+42b060 a0 FieldCharacterBase
 42b060 a0 FieldObjectWithOneModel
 42b200 a0 FieldCharacterBase
-42b200 a0 FieldCharacterBase_164c70
 42b3a0 a0 FieldCharacterBase
-42b3a0 a0 FieldCharacterBase_164c70
 42b560 a0 BattleGroundGrid
 42b5b0 a0 FieldCharacterBase
 42b7b0 a0 FieldCharacterBase
-42bbe0 a0 FieldCharacterBase_164c70
+42bbe0 a0 FieldCharacterBase
 42bbe0 a0 FieldObjectWithOneModel
-42bcd0 a0 FieldCharacterBase_164c70
+42bcd0 a0 FieldCharacterBase
 42bcd0 a0 FieldObjectWithOneModel
 42bd30 a0 FieldCharacterBase
-42be40 a0 List
-42c040 a1 List
+42be40 a0 SceneList
+42c040 a1 SceneList
 42d320 a0 DoubleBufferedEffect
 42d450 a0 DoubleBufferedEffect
 42d4c0 a0 BattlePictureEffect
@@ -3261,9 +3284,9 @@
 42d500 a0 BattleSystemAt9c
 42d500 a0 BattleSystemAtA0
 42d560 a0 BattlePictureEffect
-42d7f0 a0 List
+42d7f0 a0 SceneList
 42d8a0 a0 BattleScreenEffect
-42d9c0 a0 List
+42d9c0 a0 SceneList
 42db50 a0 BattleManagerAt64
 42db50 a0 BattlePictureEffect
 42db50 a0 BattleScreenEffect
@@ -3274,9 +3297,9 @@
 42db50 a0 BattleSystemAtA0
 42db50 a0 BattleSystemAtF8
 42db50 a0 BattleSystemAtFc
-42dc80 a0 List
+42dc80 a0 SceneList
 42dc80 a0 WalkAlongAPath
-42dcd0 a0 List
+42dcd0 a0 SceneList
 42dcd0 a0 WalkAlongAPath
 42df30 a0 GameObject
 42df80 a0 BattlePictureEffect
@@ -3462,9 +3485,9 @@
 43a680 a0 GroupedScenery_16fc60
 43a680 a3 BattleManager
 43a740 a0 GroupedScenery_16fc60
-43a800 a0 List
-43a8d0 a0 List
-43a900 a0 List
+43a800 a0 SceneList
+43a8d0 a0 SceneList
+43a900 a0 SceneList
 43aba0 a0 BattleManagerAtF0
 43aba0 a0 GroupedScenery
 43ae20 a0 GroupedScenery_16fc60
@@ -3499,6 +3522,7 @@
 43c350 a0 FieldLeader
 43c350 a0 FieldObject
 43c440 a2 GraphicsContext
+43c440 a3 SceneList
 43c480 a0 FieldObject_161090
 43c520 a0 FieldLeader
 43c5f0 a0 FieldCharacter
@@ -3557,8 +3581,8 @@
 43d580 a0 BattleManagerAtF0_17c770
 43d580 a0 BattleManagerAtF0_17cf50
 43d580 a0 BattleManagerAtF0_17d040
+43d5e0 a0 FieldCharacterBase
 43d5e0 a0 FieldCharacterBase_15d280
-43d5e0 a0 FieldCharacterBase_164c70
 43d5e0 a0 FieldObject_161090
 43d5e0 a0 FieldObject_168670
 43d730 a0 FieldCharacterBase
@@ -3602,6 +3626,7 @@
 43e870 a0 BattleAttack
 43e870 a0 LooseAttack
 43e870 a1 GraphicsContext
+43e870 a2 SceneList
 43f0d0 a0 BattleAttack
 43f0d0 a0 LooseAttack
 43f140 a0 BattleAttack
@@ -3685,6 +3710,7 @@
 454ab0 a0 FieldMapView
 454ba0 a0 BattleScreenEffect
 454cf0 a0 BattlePictureEffect
+454e20 a0 FieldMapView
 454ed0 a0 BattlePictureEffect
 454ee0 a0 FieldMapView
 455040 a0 BattlePictureEffect
@@ -4831,12 +4857,12 @@ mod003 44abf0 a0 FieldCharacterBase
 mod003 44abf0 a0 FieldCharacterBase_160ef0
 mod003 44ac60 a0 FieldCharacterBase
 mod003 44ac60 a0 FieldCharacterBase_160ef0
+mod003 455690 a0 FieldMapView
 mod003 45f800 a1 CampMenu
 mod003 4649a0 a0 CampEntry
 mod003 47a990 a0 ListPage
 mod006 4905a0 a0 StaffRollPage_168c08
 mod007 48f5a0 a0 FieldCharacterBase
-mod007 48f5a0 a0 FieldCharacterBase_164c70
 mod007 48f5a0 a1 ModelPack
 mod014 495a30 a0 ElementPage_169c40
 mod014 498e50 a1 CampScreen14

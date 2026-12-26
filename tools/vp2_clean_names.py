@@ -547,7 +547,7 @@ class Names:
         """The arguments' types from what every caller that knows passes: one type, or the nearest parent of them all. And from
         what the routine itself does: gives the argument to a class's methods."""
         told, put = collections.defaultdict(list), collections.defaultdict(list)
-        handed, fields, apart = {}, collections.defaultdict(set), 0
+        handed, fields, apart = {}, collections.defaultdict(set), []
         for x in [x for x in says if x[0] in ('<', '<*')]:
             says.remove(x)
             if x[0] == '<*':
@@ -570,7 +570,8 @@ class Names:
             own = handed.get((module, address, reg))
             common = [t for t in types[0] if all(t in other for other in types)] if types else [own]
             if own and common and own != common[0]:
-                apart += not self.lowest({own, common[0]})
+                if not self.lowest({own, common[0]}):
+                    apart.append(f'{module} {address:06x} {reg} {own} / {common[0]}'.strip())
                 common = [self.lowest({own, common[0]}) or common[0]]
             if common and (key not in self.functions or key in self.methods) and not (reg == 'a0' and key in self.methods):
                 lines.append(f"{module + ' ' if module else ''}{address:06x} {reg} {common[0]}" + ' itself' * bool(own and self.lowest({own, common[0]})))
@@ -588,7 +589,7 @@ class Names:
                 + '\n'.join(lines) + '\n')
         same = self.types_path.exists() and self.types_path.read_text(encoding='utf-8') == text
         self.types_path.write_text(text, encoding='utf-8', newline='\n')
-        return f'{len(lines)} arguments typed by their callers' + (f' ({len(handed)} say it themselves, {apart} otherwise than those)' if handed else '') + (', nothing new' if same else '')
+        return f'{len(lines)} arguments typed by their callers' + (f' ({len(handed)} say it themselves, {len(apart)} otherwise than those: {"; ".join(apart)})' if handed else '') + (', nothing new' if same else '')
 
     def placed(self, at):
         """The name of a place in an object that lies at a fixed address."""

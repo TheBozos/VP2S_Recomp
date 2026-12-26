@@ -2358,7 +2358,8 @@ class Writer:
         while table[0] == 'v' and table[1] in self.v.defs:
             table = self.v.low(self.v.defs[table[1]])
         at = table[0] == 'load' and table[1] in ('i32', 'u32') and self.object_at(table[2])
-        return at[0] if at and at[1] == 0 else None
+        far = at and at[1] and self.known.types[at[0]].field(at[1])     # (a table further in)
+        return at[0] if at and (at[1] == 0 or far and far[1] == 'table') else None
 
     def one_of(self, x):
         """object_at of a value that comes from several ways: the same place in all of them, null pointers aside."""

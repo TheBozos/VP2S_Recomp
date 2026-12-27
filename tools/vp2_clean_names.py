@@ -6,6 +6,7 @@ A name changes no code: a field is a constant of the offset it stands for, a fun
 --numbers leaves them all out, to compare two outputs whatever is named.
 """
 import collections
+import functools
 import re
 from pathlib import Path
 
@@ -109,7 +110,21 @@ class Type:
         return None
 
 
+def asked(f):
+    """A question whose answer hangs on vp2_clean_types.txt: noted with its answer while a routine is cleaned (Names.trail), so
+    that a later run can ask it again and know whether what it kept of the routine still holds."""
+    @functools.wraps(f)
+    def ask(self, *a):
+        got = f(self, *a)
+        if self.trail is not None:
+            self.trail[f.__name__, a] = dict(got) if isinstance(got, dict) else got
+        return got
+    return ask
+
+
 class Names:
+    trail = None
+
     def __init__(self, image, at, makers, root=HERE):
         """image: the main image's words; at: address -> the modules with a routine there; makers: a class -> those that make it."""
         self.at = at
@@ -123,6 +138,7 @@ class Names:
         self.finds = {}         # (module, routine, the one it calls, where it reads the second argument) -> what it gets back
         self.fresh = {}     # (a module, routine, how many bytes) -> what the routine keeps in memory it asks for
         self.stacks = collections.defaultdict(set)      # (a module, routine) -> the records on its stack: {(where, type)}
+        self.walks = {}         # ((module, routine), step) -> (type, where in it) of the records that its loops step on by so much
         self.loads = {}         # (routine, how far) -> the type of what it reads pointers to there
         self.itself = {}        # (routine, register) -> the type that the routine itself takes the argument for
         classes = self.classes(root)
@@ -520,6 +536,14 @@ class Names:
                 pointing.append((m[1], wrong))
                 for a in m[3].split():
                     self.loads[int(a, 16), int(m[2], 16)] = m[1]
+            elif m := re.fullmatch(rf'walks ({WORD}) ([0-9a-f]+)(?:\+([0-9a-f]+))? in((?: (?:main|mod\d+):[0-9a-f]+)+)', text):
+                # (a pointer that a loop steps on by so many bytes, and that nothing else tells the type of)
+                pointing.append((m[1], wrong))
+                for a in m[4].split():
+                    module, _, a = a.partition(':')
+                    if ((module, int(a, 16)), int(m[2], 16)) in self.walks:
+                        wrong('two records for one step')
+                    self.walks[(module, int(a, 16)), int(m[2], 16)] = m[1], int(m[3] or '0', 16)
             elif m := re.fullmatch(rf'stack ({WORD}) ([0-9a-f]+) in((?: (?:main|mod\d+):[0-9a-f]+)+)', text):
                 pointing.append((m[1], wrong))
                 for a in m[3].split():
@@ -657,6 +681,7 @@ class Names:
             if held and held[3] == far and held[2].name and self.lowest({held[2].name, self.methods[key]}):
                 self.within[key] = held[0].name, held[1], host, far
 
+    @asked
     def returned(self, module, target, second):
         """The type of what a routine returns; `second`: its second argument, which can decide it."""
         return (self.returns.get((target, None)) or self.returns.get((target, second[1] if second[0] == 'k' else -1))
@@ -666,6 +691,7 @@ class Names:
         """The type of what a method makes that is given the number of a kind."""
         return second[0] == 'k' and next((t for of in self.above(name) if (t := self.makers_of.get((of, slot, second[1])))), None)
 
+    @asked
     def given(self, module, address):
         """The types of a routine's arguments: a method's object, and what its callers pass."""
         key = self.key(module, address)
@@ -677,6 +703,7 @@ class Names:
             got['a0'] = self.taken(module, address, 'a0')
         return got
 
+    @asked
     def taken(self, module, address, reg):
         """The type a routine takes an argument for, by what it is or does itself."""
         key = self.key(module, address)
@@ -687,6 +714,7 @@ class Names:
         # (and where the two have nothing to do with each other the table's is a guess about another base of the object)
         return own and self.lowest({own, self.methods[key]}) or own or self.methods[key]
 
+    @asked
     def pointed(self, module, name, at):
         """The type of what a field without a name points to, by what is stored in it (infer)."""
         for t in self.above(name) if self.held_types else ():
@@ -796,8 +824,9 @@ class Names:
                         if used[t].setdefault(name, at) != at:
                             raise SystemExit(f'{t}::{name} is the name of two places, {used[t][name]:#x} and {at:#x}')
         out = ''.join(f'namespace {t} {{constexpr i32 ' + ','.join(f'{n}={at:#x}' for n, at in sorted(fields.items(), key=lambda f: (f[1], f[0]))) + ';}\n' for t, fields in sorted(used.items()))
+        there = set(re.findall(r'\bglobals::(\w+)', text))
         for at, (name, _) in sorted(self.pointers.items()):
-            if re.search(rf'\bglobals::{name}\b', text):
+            if name in there:
                 out += f'namespace globals {{constexpr i32 {name}={at:#x};}}\n'
         if regs := set(re.findall(r'\bgs::(\w+)\b', text)):
             out += 'namespace gs {constexpr i64 ' + ','.join(f'{name}={at:#x}' for at, name in GS.items() if name in regs) + ';}\n'
@@ -859,10 +888,13 @@ class Names:
             steps = []
 
             step = re.compile(rf'(?:(?<=\()|(?<=[,?:=n] )){byte} \+ i32\(u32\((?:(\w+)|\(\x01(\d+)\x02\)|\x01(\d+)\x02) \* {times} \+ {plus}\) >> {down}\)(?! [*/%])')
-            while True:
-                text, n = step.subn(lambda m: (steps.append((m[2] if m[2] else int(m[3] or m[4]), m[1])), f'\x01{len(steps) - 1}\x02')[1], text)
-                if not n:
-                    break
+            lines = text.split('\n')
+            for k, line in enumerate(lines):
+                n = f'* {times} + {plus}' in line
+                while n:
+                    line, n = step.subn(lambda m: (steps.append((m[2] if m[2] else int(m[3] or m[4]), m[1])), f'\x01{len(steps) - 1}\x02')[1], line)
+                lines[k] = line
+            text = '\n'.join(lines)
 
             def place(at):
                 m = re.fullmatch(r'(.*?)(?: \+ (0x[0-9a-f]+|\d+))?', at)

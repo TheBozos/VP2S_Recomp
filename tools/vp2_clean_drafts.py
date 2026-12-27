@@ -9,6 +9,7 @@ draft's text, its loops and jumps, up to each call. Run between two passes of --
 """
 import argparse
 import collections
+import concurrent.futures
 import re
 from pathlib import Path
 
@@ -123,11 +124,12 @@ class Reader:
         return found, ways
 
 
-def main():
-    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument('--elf', required=True, type=Path)
-    p.add_argument('drafts', nargs='+', type=Path)
-    args = p.parse_args()
+reader, routines = None, []
+
+
+def read(args):
+    """The drafts, and what is known of the names."""
+    global reader, routines
     files = [f for d in args.drafts for f in (sorted(d.glob('*.cpp')) if d.is_dir() else [d])]
     routines, there, makers = [], collections.defaultdict(list), collections.defaultdict(set)
     for f in files:
@@ -137,17 +139,36 @@ def main():
                 there[int(m[2], 16)].append(m[1])
             elif routines:
                 routines[-1][2].append(line)
-                for c in re.findall(r'= 0x(1[5-9][0-9a-f]{4});', line):
-                    makers[int(c, 16)].add(routines[-1][0])
+                if '= 0x1' in line:
+                    for c in re.findall(r'= 0x(1[5-9][0-9a-f]{4});', line):
+                        makers[int(c, 16)].add(routines[-1][0])
     reader = Reader(Names(dict(vp2_decomp_clean.image_words(args.elf)), {k: tuple(v) for k, v in there.items()}, makers))
-    for module, address, lines in routines:
+
+
+def share(k, of):
+    """(In a process of its own) what every `of`-th routine passes."""
+    for module, address, lines in routines[k::of]:
         reader.routine(module, address, lines)
-    lines = [f"{module + ' ' if module else ''}{to:06x} {reg} {t}" for (module, to, reg), types in sorted(reader.passed.items()) for t in sorted(types)]
+    return {key: set(types) for key, types in reader.passed.items()}
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument('--elf', required=True, type=Path)
+    p.add_argument('-j', type=int, default=5, help='processes')
+    p.add_argument('drafts', nargs='+', type=Path)
+    args = p.parse_args()
+    passed = collections.defaultdict(set)
+    with concurrent.futures.ProcessPoolExecutor(args.j, initializer=read, initargs=(args,)) as pool:
+        for part in pool.map(share, range(args.j * 4), [args.j * 4] * (args.j * 4)):
+            for key, types in part.items():
+                passed[key] |= types
+    lines = [f"{module + ' ' if module else ''}{to:06x} {reg} {t}" for (module, to, reg), types in sorted(passed.items()) for t in sorted(types)]
     text = '# Written by tools/vp2_clean_drafts.py: what the drafts pass to other routines, one line for each type.\n' + '\n'.join(lines) + '\n'
     path = HERE / 'tools/vp2_clean_drafts.txt'
     same = path.exists() and path.read_text(encoding='utf-8') == text
     path.write_text(text, encoding='utf-8', newline='\n')
-    print(f'{len(reader.passed)} arguments passed by drafts' + (', nothing new' if same else ''))
+    print(f'{len(passed)} arguments passed by drafts' + (', nothing new' if same else ''))
 
 
 if __name__ == '__main__':

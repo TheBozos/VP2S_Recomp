@@ -379,7 +379,7 @@ void entry(uint8_t *ram,R5900Context *ctx,Runtime *rt){
 void summary(){
     if(g_record)std::fclose(g_record),g_record=nullptr;
     if(const char *path=VP2S_ENV("VP2S_DECOMP_PROBES"))if(std::FILE *f=std::fopen(path,"a")){
-        for(const Bound &b:g_bound)std::fprintf(f,"0x%06x %s %" PRIu64 "%s\n",b.routine->address,b.routine->symbol,b.calls,b.routine->kind==Kind::probe?" probe":"");
+        for(const Bound &b:g_bound)std::fprintf(f,"0x%06x %s %" PRIu64 "%s\n",b.routine->address,b.routine->symbol,b.calls+b.resumed,b.routine->kind==Kind::probe?" probe":"");
         std::fclose(f);}
     if(g_mode==Mode::on)return;
     uint64_t failed=0,checked=0;size_t called=0;

@@ -7663,7 +7663,6 @@ type ObjectPlace size 10
   8 z
   c objectId
 type BattleHandover
-  18c setup *BattleSetup
   1e0 places[100] ObjectPlace
   11e4 enemiesA[8]
   1204 enemiesB[8]
@@ -9154,7 +9153,7 @@ type BattleManager
   fe sheetTexture2
   102 sheetPalette2
   13c gaugePage *ElementPage
-  14c setup
+  14c setup *BattleSetupHolder
 type BattleTargetGauge
   2d0 gaugePage *ElementPage
 # What constructors and the like hand back: their own object;
@@ -15274,5 +15273,169 @@ type SealedSoundPart size 10
 type BattleSoundLoad
   30 sealedKind
 object 50e820 100 sealedSoundParts SealedSoundPart
+# A battle's setup, whole: up to 13 files with a value each, which enemies and which music
+type BattleSetupFile size 8
+  0 fileValue
+  4 fileNumber
+type BattleSetup
+  0 setupFiles[13] BattleSetupFile
+  68 setupFlags
+  6e musicOfBattle
+  72 musicKeyRow
+# What holds one (it is made at one of sixteen places in here, so that it never lies where it did before)
+type BattleSetupHolder size 18c
+  188 setupRecord *BattleSetup
+type BattleHandover
+  4 handedSetup BattleSetupHolder
+given BattleSetupHolder a0 mod001:30c7f0 mod001:30c840 mod001:30c890 mod001:30c8c0 mod001:30c8e0 mod001:30c920 mod001:30c960 mod001:30c9a0 mod001:30d110
+method 30c7f0 BattleSetupHolder::setEnemyGroup
+method 30c840 BattleSetupHolder::setBattle
+method 30c890 BattleSetupHolder::setGround
+method 30c8c0 BattleSetupHolder::setMusic
+method 30c8e0 BattleSetupHolder::valueOfFile
+method 30c920 BattleSetupHolder::setFile
+method 30c960 BattleSetupHolder::numberOfFile
+method 30c9a0 BattleSetupHolder::setValueOfFile
+method 30d110 BattleSetupHolder::construct
+type BattleEntry
+  48 enemyGroup
+# The next battle's files, read ahead while the field goes on (event op 71 names the battle)
+type BattleFilesAhead on FileGroup
+  34 setupAhead BattleSetupHolder
+  1c0 battleAhead
+  1c4 groundAhead
+  1c8 framesToWait
+  1cc enemyGroupAhead
+  1ce aheadFlags
+table 165270 0 BattleFilesAhead
+given BattleFilesAhead a0 mod003:43dc00 mod003:43de50 mod003:43e200 mod003:43e510 mod003:43db90 mod003:43db00 mod003:43e560
+type ShopScreen
+  1680c dealerWords *DialoguePage
+type GeneralRecord
+  87 brokenAndCountLow
+type DialoguePage
+  6aa windowFlags
+# Records that loops step over, as each routine's own loop shows
+walks PieceTrail 40 in mod028:453ae0
+given BattleExtraFiles a0 mod028:504b80
+walks BattleExtraFile 10 in mod028:504b80
+walks ResultCrystal 100 in mod028:456a50
+walks ItemSlot 20 in mod001:30d300
+walks PartyRecord 140 in mod003:478580 mod003:3b4bd0 mod003:3b5d50
+type JumpingNumber
+  17c numberTime
+  180 restTime
+type SceneryGroup
+  2c groupReach
+  34 groupSoundTime
+# A chain as its file holds it: the links, then two kinds of joints between them
+type ChainLinkInFile size 24
+  0 linkNodeInFile
+  4 linkEndInFile
+  8 linkLoosenessInFile
+  1c linkHeldInFile
+  21 linkJointsInFile
+type ChainJointInFile size 1c
+  0 jointFromInFile
+  4 jointToInFile
+  8 jointStiffnessInFile
+  18 jointPullsInFile
+  19 jointFlagInFile
+type ChainTurnedJointInFile size 34
+  0 turnedFromInFile
+  4 turnedToInFile
+  8 turnedStiffnessInFile
+  18 turnedPullsInFile
+  19 turnedFlagInFile
+  1b turnedPlaceFlags
+  1c turnedPlaceX
+  20 turnedPlaceY
+  24 turnedPlaceZ
+walks ChainLinkInFile 24 in mod001:25e910
+walks ChainJointInFile 1c in mod001:25e910
+walks ChainTurnedJointInFile 34 in mod001:25e910
+type RenderNode
+  210 heldByChain
+# One stretch of a character's way: its time, and the three points of its curve
+type WayPoint size 28
+  0 wayTime
+  4 wayStartX
+  8 wayStartY
+  c wayStartZ
+  10 wayBendX
+  14 wayBendY
+  18 wayBendZ
+  1c wayEndX
+  20 wayEndY
+  24 wayEndZ
+walks WayPoint 28 in mod003:37cfd0 mod003:388e20
+# The attacks page's texts: which message, where, how large
+type AttacksPageText size 14
+  0 pageMessage
+  2 pageTextX
+  4 pageTextY
+  6 pageTextWidth
+  8 pageTextHeight
+  b pageTextAcross
+  c pageTextDown
+  d pageTextEdge
+  10 pageTextColour
+walks AttacksPageText 14 in mod018:49e260
+# A swaying glow of the battle system's
+type SwayingGlow size 18
+  4 swayAngle
+  8 swayLeft
+  c swayAmount
+  14 swayShown
+walks SwayingGlow 18 in mod028:4d1790
+# Routines that stand in the table a class's own destructor writes (or whose every offset is one of the class's fields)
+given BattleMotion a0 mod028:425860
+given CameraRig a0 mod003:379b20 mod003:379c70 mod003:379d20 mod003:379d70 mod003:37a380 mod003:37a3f0
+given DmaQueue a0 mod001:2020e0
+given ObjectBody a0 mod003:3708e0 mod003:37f120 mod003:37f1b0 mod003:37f3c0 mod003:37f3d0
+given EyeRig a0 mod003:377fd0 mod003:378090 mod003:378890 mod003:3798e0 mod003:379990
+given FieldSnapshot a0 mod003:399c70
+given SoundCuePlayer a0 mod028:385f70
+given TargetRig a0 mod003:37c100 mod003:3c5280 mod003:3c52c0 mod003:3c5330 mod003:3c5590 mod003:3c5750 mod003:3c5c50
+given NineRowBanner a0 mod028:3741a0 mod028:373ed0 mod028:373f90 mod028:374340 mod028:374510 mod028:374550
+# More records that loops step over
+walks StoneOnMap 8 in mod003:454ee0
+walks BattleAction b8 in mod028:3c8de0
+walks Text15a450 11c in mod028:4b1380
+walks Text 118 in mod028:4b1380
+# How a part of an enemy fades in: it waits, then goes from its colour to white
+type PartFade size 30
+  0 partFadeTime
+  4 partFadeWait
+  8 partFadeLength
+  10 partColourFrom Vec4
+  20 partColourNow Vec4
+walks PartFade 30 in mod028:5097a0 mod028:509f50
+# What the opening movie says and when
+type MovieText size 14
+  0 textStart
+  4 textFrames
+  8 textMessage
+  c movieTextX
+  10 movieTextY
+type MoviePageOfTitle
+  f8 movieTexts *MovieText
+  46c movieMessageShown
+  470 movieTextNumber
+walks MovieText 14 in mod002:373960
+# What a shop sells: the item and its price, then what it is made of
+type ShopOfferPart size 4
+  0 partItem
+  2 partCount
+type ShopOffer size 28
+  0 offerItem
+  4 offerPrice
+  8 offerParts[8] ShopOfferPart
+type ShopLine
+  c lineOffer *ShopOffer
+walks ShopOffer 28 in mod023:498b20
+walks SealstonePlace 30 in mod001:30d300
+walks ItemSlot 20 in mod003:4752b0
+given HeldMemory a0 mod003:467cc0
 bodies NodeHeader 8 ModelPack 1c 28=ProjectorBody 30=FlareBody 4=LightBody 42=WindBody 41=PointForceBody 40=FanForceBody 15=WallBody 16=SphereBody 45=ColliderBody 37=CapsuleBody 38=BallBody 39=PlaneBody 47=SolidRectangleBody 26=SheetBody 25=RingBody 24=RingBody 20=SteadyForceBody 21=DragForceBody 22=GravityBody 19=ChanceBody 36=ChainBody
 bodies NodeHeader 8 ModelPack 20 *=CameraBody

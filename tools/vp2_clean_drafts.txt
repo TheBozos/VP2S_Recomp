@@ -52,6 +52,7 @@
 100b30 a0 BattleExchangePage
 100b30 a0 BattleExtraFiles
 100b30 a0 BattleFileLoader
+100b30 a0 BattleFilesAhead
 100b30 a0 BattleGroundChange
 100b30 a0 BattleGroundGrid
 100b30 a0 BattleHairClothChain
@@ -76,6 +77,7 @@
 100b30 a0 BattleModelPack
 100b30 a0 BattleModel_16f3a0
 100b30 a0 BattleModel_16f4c0
+100b30 a0 BattleMotion
 100b30 a0 BattleNotePage
 100b30 a0 BattleNotice
 100b30 a0 BattleNoticePage
@@ -392,6 +394,7 @@
 100b30 a0 NodeWithExtraMatrix
 100b30 a0 NodeWithParts
 100b30 a0 NumberedSprite
+100b30 a0 ObjectBody
 100b30 a0 OffscreenTargetEnter
 100b30 a0 OffscreenTargetLeave
 100b30 a0 OneScreenBar
@@ -2382,6 +2385,7 @@
 2bfeb0 a0 FieldPhoton_165840
 2bfeb0 a0 FieldPlatform
 2bfeb0 a0 FieldPlatformOfAnEvent
+2bfeb0 a0 FieldSnapshot
 2bfeb0 a0 FieldTasks
 2bfeb0 a0 FieldVibrations
 2bfeb0 a0 FieldZone
@@ -3021,6 +3025,9 @@
 30a4f0 a0 GraphicsContext
 30ac10 a0 LoadingSign
 30c720 a0 ImageList
+30c8e0 a0 BattleSetupHolder
+30c960 a0 BattleSetupHolder
+30ce70 a0 BattleSetupHolder
 30d140 a0 Inventory
 30d1b0 a0 Inventory
 30d280 a0 Inventory
@@ -3406,14 +3413,14 @@
 382bf0 a0 FieldFiles
 383cb0 a0 FourSwingingPictures
 384400 a0 FourSwingingPictures
-385160 a0 FileGroup
+385160 a0 BattleFilesAhead
 385240 a0 BattleSoundCues
 385280 a0 BattleSoundCues
 3853c0 a0 SoundCuePlayer
 385460 a0 KeyTrack18
 3854d0 a0 KeyTrack18
 3857a0 a0 KeyTrack18
-385c80 a0 FileGroup
+385c80 a0 BattleFilesAhead
 3861d0 a0 SoundCuePlayer
 386b20 a0 FileGroup
 386c00 a0 KeyTrack18
@@ -5581,7 +5588,7 @@
 43dfe0 a0 LooseAttackModel
 43e030 a0 BattleModelObject
 43e120 a0 BattleUnitBase
-43e200 a0 FileGroup
+43e200 a0 BattleFilesAhead
 43e480 a0 BattleUnit
 43e510 a0 FileGroup
 43e5f0 a0 AimingCharacter
@@ -5808,6 +5815,7 @@
 467a60 a1 FieldCharacter
 467bf0 a0 ObjectBody
 467cc0 a0 HeldMemory
+467cc0 a0 ObjectBody
 467d60 a0 ElementPage
 467d60 a0 SpokenMessagePage
 4680d0 a0 HoppingSigns
@@ -7361,7 +7369,7 @@ mod003 43a150 a0 FieldCharacter_1608b0
 mod003 43a150 a0 FieldEnemy
 mod003 43a150 a0 FieldLeader
 mod003 43ae50 a0 FieldEffects
-mod003 43de50 a0 FileGroup
+mod003 43de50 a0 BattleFilesAhead
 mod003 43fd30 a0 FileSequence
 mod003 43ffc0 a0 FieldLoading
 mod003 440070 a0 FieldLoading

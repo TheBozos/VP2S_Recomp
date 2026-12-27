@@ -67,11 +67,11 @@ inline uint32_t ramAddress(uint32_t address){
 // objects: a heap object moved whole (objects.cpp) lies on the page.
 struct PageSlot{uint8_t n;uint8_t objects;uint16_t k[7];};
 inline constexpr uint8_t kPageMany=0xff;
-inline PageSlot g_pages[0x2000];
+extern PageSlot g_pages[0x2000];       // (in moved.cpp: `inline`, each of 2,000 object files held a copy of these two, 2.1 MB)
 // The heap objects moved out (objects.cpp): their bytes live in a native image at the same offset (g_objectBytes), and
 // one flag per 16 bytes of RAM says whether an object holds them. Any number of objects, one look-up.
 inline uint8_t *g_objectBytes=nullptr;
-inline uint8_t g_objectAt[0x200000];
+extern uint8_t g_objectAt[0x200000];
 // [a, a + n) longer than one 16-byte unit: the native bytes when objects hold all of it, nullptr when none does. A range
 // held in part is put back in RAM first (always right: only the native copy goes), so the caller reads RAM.
 uint8_t *objectRange(uint32_t a,uint32_t n);

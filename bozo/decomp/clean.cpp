@@ -880,7 +880,13 @@ void prove(Routine *drafts){
         std::erase_if(work,[&](const auto &x){return names.find(","+std::string(x.first->symbol)+",")!=std::string::npos;});
     }
     if(const char *only=VP2S_ENV("VP2S_DECOMP_PROVE_ONLY"))   // one routine alone, over the first memory (seconds)
-        std::erase_if(work,[&](const auto &x){return std::string_view(x.first->symbol)!=only;});
+        if(*only=='@'){                                      // @file: lines "address guard", the changed ones (all memories)
+            std::set<std::pair<uint32_t,uint32_t>> want;
+            if(std::FILE *f=std::fopen(only+1,"r")){
+                for(unsigned at,guard;std::fscanf(f," %x %x",&at,&guard)==2;)want.emplace(at,guard);
+                std::fclose(f);}
+            std::erase_if(work,[&](const auto &x){return !want.contains({x.second->address,x.second->guard});});
+        }else std::erase_if(work,[&](const auto &x){return std::string_view(x.first->symbol)!=only;});
     for(auto [d,c]:work){
         now=d;++turn;
         g_module=g_here=moduleOf(*d);

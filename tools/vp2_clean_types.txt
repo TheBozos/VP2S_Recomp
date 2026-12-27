@@ -351,7 +351,7 @@
 1f0608 a0 MpegMovie
 1f0680 a0 MpegMovie
 1f0720 a0 MpegMovie itself
-1f0818 a0 MpegDecoder itself
+1f0818 a0 MpegDecoder
 1f0920 a0 MpegDecoder
 1f09f8 a0 MpegDecoder
 1f09f8 a1 MpegPicture
@@ -690,7 +690,7 @@
 21e7f0 a1 DrawOrder
 21e9e0 a0 Scene
 21e9e0 a1 DrawOrder
-21fab0 a0 Scene itself
+21fab0 a0 Scene
 2200d0 a0 Scene
 2202d0 a0 Scene
 2205c0 a0 Scene
@@ -1729,6 +1729,9 @@
 30c040 v0 ElementPage_15a920
 30c530 v0 ImageList
 30c720 a0 ImageList
+30c9d0 a0 BattleSetupHolder
+30ce70 a0 BattleSetupHolder
+30d110 v0 BattleSetupHolder
 30d140 a0 Inventory
 30d1b0 a0 Inventory
 30d280 a0 Inventory
@@ -2345,9 +2348,13 @@
 37ef30 v0 FieldCampMenu
 37f030 a0 FieldCampMenu
 37f030 v0 FieldCampMenu
+37f120 a0 HeldMemory itself
+37f120 v0 ObjectBody
 37f290 a0 Box
 37f370 a0 ObjectBody
 37f3a0 a0 ObjectBody
+37f3d0 a0 ObjectBody
+37f3d0 a1 ObjectBody
 37f4c0 a0 BattleCamera
 37f500 a0 ObjectBody
 37f500 a1 FieldObjectWithABody
@@ -2406,7 +2413,7 @@
 383750 a0 List
 383750 v0 List
 383cb0 a0 FourSwingingPictures
-3843d0 a0 FileGroup
+3843d0 a0 BattleFilesAhead
 384400 a0 FourSwingingPictures
 3844e0 v0 GroupedFile
 384670 a0 FileGroup
@@ -2689,6 +2696,7 @@
 399730 v0 FieldObjectWithABody
 3997d0 a0 FieldKeptForBattle
 399ab0 a0 FieldKeptForBattle
+399c70 v0 FieldSnapshot
 399e20 v0 FieldSnapshot
 39a5e0 v0 GameObject
 39a6d0 v0 MapFileGroup
@@ -3087,7 +3095,7 @@
 3ca070 v0 FieldCharacter_160600
 3ca0e0 v0 EventMessagePage
 3ca280 v0 DialoguePage_1607b0
-3ca4c0 a0 HeldMemory
+3ca4c0 a0 HeldMemory itself
 3ca4c0 v0 HeldMemory
 3ca570 a0 CollisionBody itself
 3ca610 a0 ObjectBody itself
@@ -3857,6 +3865,8 @@
 41b920 a0 FieldLeader
 41b920 a1 FieldPictureSheet
 41c7c0 a0 BattleUnitBase
+41d130 a0 HeldMemory itself
+41d130 v0 HeldMemory
 41d280 v0 FieldLeader
 41d2e0 a0 FieldLeader itself
 41d2e0 v0 FieldLeader
@@ -3913,6 +3923,8 @@
 4204d0 v0 GameObject
 420570 v0 GameObject
 420610 v0 GameObject
+4206b0 a0 HeldMemory itself
+4206b0 v0 HeldMemory
 420830 a0 SharedThread itself
 420830 v0 SharedThread
 421100 v0 TaskOfLeavingAMap
@@ -3926,7 +3938,6 @@
 4218b0 a0 FieldMap
 4219a0 a0 FieldMap
 421ae0 a0 FieldMap
-421ae0 v0 FileGroup
 421c60 a0 BattleUnitBase itself
 421da0 v0 BattleUnitBase
 421f50 a0 FileGroup
@@ -3972,6 +3983,7 @@
 424e90 a0 BattleMotionPair
 424ed0 a1 BattleMotion
 4256d0 a0 FieldMap
+425860 v0 BattleMotion
 4259b0 a0 BattleMotion
 4259b0 v0 BattleMotion
 425b70 v0 SceneObject
@@ -4227,7 +4239,8 @@
 43da80 a0 BattleUnitBase
 43dab0 a0 BattleUnitBase
 43dab0 a3 BattleManager
-43db00 v0 FileGroup
+43db00 v0 BattleFilesAhead
+43db90 a0 BattleFilesAhead itself
 43dd20 a0 GroupedScenery
 43dd20 v0 RenderNode
 43ddb0 v0 RenderNode
@@ -4237,8 +4250,8 @@
 43dfe0 a1 PlaceOfUnit
 43e030 a0 BattleModelObject
 43e120 a0 BattleUnitBase
-43e200 a0 FileGroup
-43e510 a0 FileGroup
+43e200 a0 BattleFilesAhead itself
+43e510 a0 BattleFilesAhead itself
 43e5f0 a0 BattleUnitBase
 43e870 a1 GraphicsContext
 43e870 a2 SceneList
@@ -4749,7 +4762,6 @@
 467b10 v0 CrystalAroundACharacter_167910
 467bf0 a0 ObjectBody
 467bf0 a1 ShapePart
-467cc0 a0 HeldMemory
 467cc0 v0 HeldMemory
 468040 a0 SpokenMessagePage itself
 4680d0 a0 HoppingSigns
@@ -5023,6 +5035,7 @@
 4818a0 a0 GroundZones
 481f80 a0 GroundZones itself
 482040 a0 PartyRecord
+482040 a1 PartyRecord
 482550 v0 MeshElement
 4825d0 v0 BitSet64
 482be0 v0 BattleObjectRoot
@@ -7436,7 +7449,8 @@ mod003 417690 a1 FieldCharacterWithMoves itself
 mod003 4325b0 a0 FieldCharacterWithMoves itself
 mod003 43a150 v0 FieldCharacter
 mod003 43ae50 a0 FieldEffects
-mod003 43de50 a0 FileGroup
+mod003 43de50 a0 BattleFilesAhead
+mod003 43de50 a1 BattleSetupHolder itself
 mod003 43fd30 a0 FileSequence
 mod003 43ffc0 a0 FieldLoading
 mod003 440070 a0 FieldLoading
@@ -7759,7 +7773,6 @@ mod021 49f050 a0 EntryRowsPage
 mod021 49f050 a1 MenuCursor
 mod021 49f140 a0 EntryRowsPage
 mod021 49f6b0 a0 EntryRowsPage itself
-mod022 495770 a0 CampScreen22
 mod022 496050 a0 Text itself
 mod022 496050 v0 Text
 mod022 496090 a0 Text15a450 itself
@@ -7786,7 +7799,7 @@ mod023 498120 a0 TwoSpriteIcon itself
 mod023 498120 v0 TwoSpriteIcon
 mod023 4982a0 a0 Text15a450 itself
 mod023 4982a0 v0 Text15a450
-mod023 498320 a0 ShopScreen
+mod023 498320 a0 ShopScreen itself
 mod023 498600 a0 ContinueArrow itself
 mod023 498600 v0 ContinueArrow
 mod023 499c40 a0 ShopScreen
@@ -9400,7 +9413,6 @@ CampPageParty+c *CampCommandsPage
 CampPage_16a5b8+104 *CampWindowPage_16a6a8
 CharacterEyes+0 *EngineObjectRoot
 CharacterPanel+130 *PartyRecord
-CollisionShape+34 *RenderNode
 CopiedModel+4 *RenderNode
 DiscDrive+bc *DiscDrive
 DiscDrive+11c *DiscDrive
@@ -9427,7 +9439,6 @@ GlowFilter+94 *GraphicsContext
 GroupedScenery+d0 *BattleMotion
 GroupedScenery_16fc60+d0 *BattleMotion
 HairClothChain+5c *FieldObject
-KeptBillboard+14 *RenderNode
 ListLink+98 *ListLink
 ListLink+9c *ListLink
 LoadJob+8 *GroundZones
@@ -9460,11 +9471,11 @@ SealstoneListPage+5d4 *EventTextureUploader
 SecondGlowFilter+94 *GraphicsContext
 SecondGlowFilter+98 *DrawListWriter
 ShopRow_169f60+dc *ElementPage_169e20
-ShopScreen+1680c *DialoguePage
 SoundPlayer+c *Scene
 SoundStreams+f8 *SoundLoader
 TaskOfSettingTheLeaderBack+14 *GameObject
 mod004 Element+54 *ChapterTitlePage
 mod014 Sprite+c8 *ElementPage_169e20
 mod023 ElementPage+468 *EventTextureUploader
+mod028 CollisionShape+34 *RenderNode
 mod001 SceneObject+94 *GraphicsContext

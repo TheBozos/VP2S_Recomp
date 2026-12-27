@@ -23,6 +23,8 @@
 #include <vector>
 
 namespace vp2s::decomp::moved {
+PageSlot g_pages[0x2000];
+uint8_t g_objectAt[0x200000];
 
 namespace {
 

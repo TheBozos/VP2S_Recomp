@@ -15,6 +15,7 @@ import argparse
 import collections
 import concurrent.futures
 import hashlib
+import heapq
 import os
 import pickle
 import math
@@ -2514,6 +2515,8 @@ class Writer:
                     if at == 0 and steps and min(steps) > size:
                         self.strides[x[1]] = min(steps)
             self.joining -= ring
+        if not got and self.at and len(set(steps)) == 1 and not strides:
+            got = self.known.walks.get((self.at, steps[0]))     # (as the layouts say: what this routine's loops step over)
         if not self.joining:
             self.joined[x[1]] = got
         return got
@@ -4485,29 +4488,44 @@ class Bridges:
                       sited=True)
 
 
-def callers_of(items, images, port, cache):
-    """Callers, or what an earlier run found from the same drafts, images and tool."""
+def callers_of(items, images, port, cache, waits=False):
+    """Callers, or what an earlier run found from the same drafts, images and tool. `waits`: another process is finding it."""
     # Of the tool, all but what comes after this and is not used here: the values, the writer, the bridges.
     text = Path(__file__).read_text(encoding='utf-8')
     for begin, end in (('\nclass Values:', '\nclass Block:'), ('\nclass Clean:', '\ndef drafts('), ('\n    def order(wants):', '\ndef callers_of('),
                        ('\n    def check(self, address, w):', '\ndef image_words(')):
         text = text[:text.index(begin)] + text[text.index(end):]
+    text = re.sub(r'^(?:import|from) .*\n', '', text, flags=re.M)
     h = hashlib.sha256(text.split('\nclass Residents:')[0].encode())
     for i in items:
         h.update(f'{i[1]} {i[2]} {i[3]}\n{i[6]}'.encode())
     for words in images:
         h.update(repr(hash(tuple(words))).encode())       # (integers: the same in every run)
     h.update(repr(sorted(port)).encode())
-    if cache and cache.exists():
-        with cache.open('rb') as f:
-            key, c = pickle.load(f)
-        if key == h.hexdigest():
-            return c
+    end = time.monotonic() + 1200
+    while cache:
+        try:
+            with cache.open('rb') as f:
+                if pickle.load(f) == h.hexdigest():
+                    return pickle.load(f)
+        except (FileNotFoundError, PermissionError, TypeError, AttributeError):
+            pass
+        if not waits or time.monotonic() > end:
+            break
+        time.sleep(1)
     c = Callers(items, images, port)
     c.flows = None
     if cache:
-        with cache.open('wb') as f:
-            pickle.dump((h.hexdigest(), c), f)
+        new = cache.with_suffix('.new')
+        with new.open('wb') as f:
+            pickle.dump(h.hexdigest(), f)
+            pickle.dump(c, f, -1)
+        for _ in range(100):        # (a process that waits for it may be looking at the old one)
+            try:
+                new.replace(cache)
+                break
+            except PermissionError:
+                time.sleep(0.1)
     return c
 
 
@@ -4793,29 +4811,54 @@ def written(text):
     return stepped_writes(chain_tags(drawn_words(register_packets(pointed_vectors(float_constants(stack_vectors(text)[0]))))))
 
 
-def write(out, good, known=None):
+def file_text(stem, items, known=None):
+    """One file of the cleaned routines."""
+    text = ('// Written by tools/vp2_decomp_clean.py from the drafts of the same name: plain C++.\n#include "decomp/clean.h"\n\n'
+            f'namespace vp2s::decomp {{\nvoid linkClean_{stem}(){{}}\n}}\n\nnamespace vp2s::decomp::clean {{\n'
+            + ''.join(sorted({d for g in items for d in g[7]})) + '\n'
+            + '\n'.join(f'// {g[1] or "main"} {g[2]} {g[3]}\n{body_of(g[5], known, g[1], g[2])}{g[6]}' for g in items) + '}\n')
+    if known:
+        text = known.class_tables(known.sums(text))
+        text = known.named(text).replace('\nnamespace vp2s::decomp::clean {\n', '\nnamespace vp2s::decomp::clean {\n' + known.constants(text), 1)
+        text = summed(text)
+    return text
+
+
+def write_file(out, stem, items):
+    """(In a worker) one file written: the digest of its text, and what was asked of the types for it."""
+    names = work.names
+    if names:
+        names.trail = {}
+    text = file_text(stem, items, names)
+    asked = list(names.trail.items()) if names else []
+    if names:
+        names.trail = None
+    put(out / f'{stem}.cpp', text)
+    return hashlib.sha256(text.encode()).digest(), asked
+
+
+def write(out, good, pool, kept):
     out.mkdir(parents=True, exist_ok=True)
     files = collections.defaultdict(list)
     for g in good:
         files[g[0]].append(g)
-    names = []
-    for stem, items in sorted(files.items()):
-        text = ('// Written by tools/vp2_decomp_clean.py from the drafts of the same name: plain C++.\n#include "decomp/clean.h"\n\n'
-                f'namespace vp2s::decomp {{\nvoid linkClean_{stem}(){{}}\n}}\n\nnamespace vp2s::decomp::clean {{\n'
-                + ''.join(sorted({d for g in items for d in g[7]})) + '\n'
-                + '\n'.join(f'// {g[1] or "main"} {g[2]} {g[3]}\n{body_of(g[5], known, g[1], g[2])}{g[6]}' for g in items) + '}\n')
-        if known:
-            text = known.class_tables(known.sums(text))
-            text = known.named(text).replace('\nnamespace vp2s::decomp::clean {\n', '\nnamespace vp2s::decomp::clean {\n' + known.constants(text), 1)
-            text = summed(text)
-        put(out / f'{stem}.cpp', text)
-        names.append(stem)
+    jobs = {}
+    for stem, items in sorted(files.items(), key=lambda f: -sum(len(g[5]) for g in f[1])):
+        digest = hashlib.sha256('\0'.join(x for g in items for x in (g[1], g[2], g[3], g[5], g[6], *g[7])).encode()).digest()
+        path, had = out / f'{stem}.cpp', kept.files.get((str(out), stem))
+        if not (had and had[0] == digest and kept.same(had[2]) and path.exists()
+                and hashlib.sha256(path.read_bytes()).digest() == had[1]):
+            jobs[stem] = digest, pool.submit(write_file, out, stem, items)
+    for stem, (digest, job) in jobs.items():
+        kept.files[str(out), stem] = (digest, *job.result())
+    names = sorted(files)
     put(out / 'links.cpp', '// Written by tools/vp2_decomp_clean.py.\nnamespace vp2s::decomp {\n'
         + ''.join(f'void linkClean_{n}();\n' for n in names) + 'void linkCleanRoutines(){'
         + ''.join(f'linkClean_{n}();' for n in names) + '}\n}\n')
     for old in out.glob('*.cpp'):
-        if old.stem != 'links' and old.stem not in names:
+        if old.stem != 'links' and old.stem not in files:
             old.unlink()
+    return len(jobs), len(files)
 
 
 def put(path, text):
@@ -4829,7 +4872,7 @@ DIRECT = re.compile(r'\bcall\.(?:guest|direct)\((0x[0-9a-f]+)\s*,')
 class Work:
     """The drafts and what is known of them; attempt() cleans one, its callees' results given."""
 
-    def __init__(self, a):
+    def __init__(self, a, waits=False):
         # The routines whose vector maths the port answers with the instructions' own results, and keeps nothing of
         # (its generic idioms: the site audit names them): there it is done here.
         listed = Path(__file__).with_name('vp2_clean_vectors.txt')
@@ -4854,7 +4897,7 @@ class Work:
                 sys.exit('no override of the port found: the pattern no longer matches its source')
             images = {f.stem: image_words(f) for f in sorted(a.images.glob('*.elf'))}
             Callers.names = list(images)
-            self.callers, self.residents = callers_of(items, list(images.values()), port, a.cache), Residents(images)
+            self.callers, self.residents = callers_of(items, list(images.values()), port, a.cache, waits), Residents(images)
             self.bridges = Bridges(items, self.callers, self.residents.images)
             Routine.never = self.callers.never
         # Those the proof (VP2S_DECOMP_PROVE) never got to their end, mostly device registers: they stay drafts.
@@ -5023,10 +5066,10 @@ class Work:
             return str(e), None, None, None, ()
 
 
-def start_worker(a):
+def start_worker(a, waits=False):
     global work
     sys.setrecursionlimit(20000)
-    work = Work(a)
+    work = Work(a, waits)
 
 
 def vectors_handed(text, given):
@@ -5052,23 +5095,151 @@ def watch(thread):
     while True:
         time.sleep(2)
         now = busy
-        if now and time.monotonic() - now[1] > LIMIT:
+        if now and time.process_time() - now[1] > LIMIT:       # (its own processor time: on a busy PC a slow one is not a stuck one)
             print(f'STUCK for {LIMIT} s on {now[0]}', file=sys.stderr)
             traceback.print_stack(sys._current_frames()[thread], limit=-12, file=sys.stderr)
             sys.stderr.flush()
             os._exit(3)
 
 
-def run_chunk(chunk, done):
+def run_chunk(chunk):
+    """(In a worker) some routines cleaned, each with the results it may know (not those of one it calls in a circle, though they
+    may be there: which are would hang on the order of the work): for each its number, what attempt gives, what it asked of the types, its seconds."""
     global busy
     if not any(t.name == 'watch' for t in threading.enumerate()):
         threading.Thread(target=watch, args=(threading.get_ident(),), name='watch', daemon=True).start()
     out = []
-    for n in chunk:
-        busy = (f'{work.items[n][1]} {work.items[n][2]}', time.monotonic())
-        out.append((n, work.attempt(work.items[n], done)))
+    for n, done in chunk:
+        start = time.process_time()
+        busy = (f'{work.items[n][1]} {work.items[n][2]}', start)
+        if work.names:
+            work.names.trail = {}
+        got = work.attempt(work.items[n], done)
+        out.append((n, got, list(work.names.trail.items()) if work.names else [], time.process_time() - start))
+        if work.names:
+            work.names.trail = None
     busy = None
     return out
+
+
+def ready():
+    time.sleep(0.5)     # (long enough for every process of the pool to be started for one of these)
+
+
+class Kept:
+    """What earlier runs found, routine by routine. It holds where everything a routine's cleaning reads is the same: the tool,
+    the drafts, the images, the port and the layouts (`base`: all or nothing), the results of the routines it calls, and the
+    answers it got from the inferred types. So a pass of --infer cleans again only what the pass before it changed."""
+
+    def __init__(self, path, a):
+        self.path, self.routines, self.files, self.seconds = path, {}, {}, {}
+        if not path:
+            return
+        h = hashlib.sha256(sys.version.encode())
+        here = Path(__file__).parent
+        for name in ('vp2_decomp_clean', 'vp2_clean_names', 'vp2_clean_locals', 'vp2_clean_sums', 'vp2_class_map'):
+            h.update((here / f'{name}.py').read_bytes())
+        for i in work.items:
+            h.update('\0'.join(map(str, i[1:])).encode())
+        for f in sorted(a.images.glob('*.elf')) if a.images else ():
+            h.update(f.name.encode() + f.read_bytes())
+        h.update(repr((sorted(work.port), sorted(work.replaced), sorted(PORT_CHANGES), a.numbers, a.marks)).encode())
+        if not a.numbers:
+            for f in ('bozo/decomp/layouts.txt', 'bozo/decomp/classes.txt', 'docs/DECOMP_CLASSES.md', 'tools/vp2_clean_parts.txt'):
+                h.update((here.parent / f).read_bytes())
+        self.base = h.digest()
+        if path.exists():
+            with path.open('rb') as f:
+                base, self.seconds = pickle.load(f)
+                if base == self.base:
+                    self.routines, self.files = pickle.load(f)
+
+    def same(self, asked):
+        return all(getattr(work.names, question)(*a) == got for (question, a), got in asked)
+
+    def get(self, n, needs):
+        i = work.items[n]
+        had = self.routines.get((i[1], i[2]))
+        return had[2] if had and had[0] == needs and had[3] == (f'{i[2]} {i[4]}' in work.unproven) and self.same(had[1]) else None
+
+    def put(self, n, needs, got, asked, seconds):
+        i = work.items[n]
+        self.seconds[i[1], i[2]] = seconds
+        if self.path:
+            self.routines[i[1], i[2]] = needs, asked, got, f'{i[2]} {i[4]}' in work.unproven
+
+    def save(self):
+        if self.path:
+            new = self.path.with_suffix('.new')
+            with new.open('wb') as f:
+                pickle.dump((self.base, self.seconds), f, -1)
+                pickle.dump((self.routines, self.files), f, -1)
+            new.replace(self.path)
+
+
+PART = 600_000      # bytes of drafts to a file: the compiler takes some seconds for one, and several are compiled at a time
+
+
+def parts(items):
+    """(module, address) -> the file a cleaned routine goes to: its draft's name, the large ones in parts (by the drafts, so that
+    a routine stays where it is whatever becomes of the others)."""
+    files, out = collections.defaultdict(list), {}
+    for i in items:
+        files[i[0].stem].append(i)
+    for stem, there in files.items():
+        whole = sum(len(i[6]) for i in there)
+        at = 0
+        for i in sorted(there, key=lambda i: (i[2], i[1])):
+            out[i[1], i[2]] = f'{stem}_part{at // PART:02}' if whole > PART * 3 // 2 else stem
+            at += len(i[6])
+    return out
+
+
+def convert(rows, calls, pool, kept, processes, take):
+    """Every routine cleaned as soon as those it calls are, the slowest known ones first."""
+    items, done, waits, callers = work.items, {}, {}, collections.defaultdict(list)
+    fresh, todo, running, reused = [], [], {}, 0
+    level = {n: k for k, row in enumerate(rows) for n in row}
+    for n in level:
+        waits[n] = len(set(calls[n]))
+        for c in set(calls[n]):
+            callers[c].append(n)
+        if not waits[n]:
+            fresh.append(n)
+
+    def needs(n):
+        return {(items[c][1], items[c][2]): done[items[c][1], items[c][2]] for c in calls[n]}
+
+    def finish(n, got):
+        done[items[n][1], items[n][2]] = got[0]
+        take(n, got)
+        for c in callers[n]:
+            waits[c] -= 1
+            if not waits[c]:
+                fresh.append(c)
+
+    while fresh or todo or running:
+        while fresh:
+            n = fresh.pop()
+            if got := kept.get(n, needs(n)):
+                reused += 1
+                finish(n, got)
+            else:
+                heapq.heappush(todo, (-kept.seconds.get((items[n][1], items[n][2]), 0.02), n))
+        while todo and len(running) < processes * 2:
+            chunk, time_ = [], 0
+            while todo and time_ < 0.6 and len(chunk) < 40:
+                cost, n = heapq.heappop(todo)
+                chunk.append(n)
+                time_ -= cost
+            running[pool.submit(run_chunk, [(n, needs(n)) for n in chunk])] = chunk
+        if running:
+            for job in concurrent.futures.wait(running, return_when=concurrent.futures.FIRST_COMPLETED).done:
+                del running[job]
+                for n, got, asked, seconds in job.result():
+                    kept.put(n, needs(n), got, asked, seconds)
+                    finish(n, got)
+    return reused
 
 
 def main():
@@ -5077,6 +5248,8 @@ def main():
     p.add_argument('-o', '--out', type=Path)
     p.add_argument('--images', type=Path, help='the folder of main.elf and the modules (what callers read, method tables)')
     p.add_argument('--cache', type=Path, help='a file that keeps the callers\' side between runs (minutes)')
+    p.add_argument('--kept', type=Path, help='a file that keeps each routine\'s result between runs (seconds in place of minutes)')
+    p.add_argument('--settled', action='store_true', help='with --infer: files are written only once there is nothing new')
     p.add_argument('--port', type=Path, default=Path(__file__).resolve().parent.parent / 'bozo')
     p.add_argument('--show', action='append', default=[])
     p.add_argument('--numbers', action='store_true', help='no names: addresses and offsets, as the original has them')
@@ -5088,6 +5261,17 @@ def main():
     p.add_argument('--sample', type=int, default=0)
     p.add_argument('-j', type=int, default=5, help='processes')
     a = p.parse_args()
+    clock = time.monotonic()
+
+    def lap(what):
+        nonlocal clock
+        now = time.monotonic()
+        print(f'[time] {what} {now - clock:.0f} s', file=sys.stderr, flush=True)
+        clock = now
+
+    pool = concurrent.futures.ProcessPoolExecutor(a.j, initializer=start_worker, initargs=(a, True))
+    for _ in range(a.j):
+        pool.submit(ready)          # (they read the drafts while this one does)
     start_worker(a)
     items, callers = work.items, work.callers
     if a.why and callers:
@@ -5095,52 +5279,52 @@ def main():
         print(f'{callers.unread} drafts whose calls were not followed; slots read: '
               f'{sum(bool(v) for v in callers.slots.values())} of {len(callers.slots)}')
     rows, calls = work.levels()
+    file_of = parts(items)
+    kept = Kept(a.kept, a)
+    lap('start')
     says = collections.Counter()
-    why, good, examples, done = collections.Counter(), [], {}, {}
+    why, good, examples = collections.Counter(), [], {}
     total = sum(i[3].startswith('ROUTINE') for i in items)
 
-    def take(results):
-        for n, (got, text, registered, known, told) in results:
-            says.update(told)
-            f, module, address, macro, symbol = items[n][:5]
-            done[module, address] = got
-            if text:
-                good.append((f.stem, module, address, symbol, f'fn_{module}_{address}', text, registered, known))
-            elif macro.startswith('ROUTINE') or a.calls:
-                why[got] += 1
-                examples.setdefault(got, f'{module} {address}')
-            if address in a.show:
-                print(f'// {module} {address}\n{items[n][6]}\n----\n{text or "// " + got}')
-    with concurrent.futures.ProcessPoolExecutor(a.j, initializer=start_worker, initargs=(a,)) as pool:
-        for row in rows:
-            size = max(1, min(60, len(row) // (a.j * 3)))
-            jobs = []
-            for k in range(0, len(row), size):
-                chunk = row[k:k + size]
-                need = {(items[c][1], items[c][2]) for n in chunk for c in calls[n]}
-                if len(row) < 8:
-                    take(run_chunk(chunk, {key: done[key] for key in need}))
-                else:
-                    jobs.append(pool.submit(run_chunk, chunk, {key: done[key] for key in need}))
-            for j in jobs:
-                take(j.result())
-    good.sort(key=lambda g: (g[0], g[2]))
+    def take(n, result):
+        got, text, registered, known, told = result
+        says.update(told)
+        f, module, address, macro, symbol = items[n][:5]
+        if text:
+            good.append((file_of[module, address], module, address, symbol, f'fn_{module}_{address}', text, registered, known))
+        elif macro.startswith('ROUTINE') or a.calls:
+            why[got] += 1
+            examples[got] = min(examples.get(got, '~'), f'{module} {address}')
+        if address in a.show:
+            print(f'// {module} {address}\n{items[n][6]}\n----\n{text or "// " + got}')
+    reused = convert(rows, calls, pool, kept, a.j, take)
+    lap(f'conversion ({reused} of {len(items)} routines kept)')
+    order = {(items[n][1], items[n][2]): k for k, n in enumerate(n for row in rows for n in row)}
+    good.sort(key=lambda g: (g[0], g[2], order[g[1], g[2]]))      # (whichever process was first)
     leaf = sum(work.at[int(g[2], 16)][g[1]][3].startswith('ROUTINE') for g in good)
     print(f'{len(good) - leaf} of {len(items) - total} drafts that call or loop with a stop are plain C++')
     print(f'{leaf} of {total} drafts that call nothing are plain C++')
     if a.why:
         for reason, n in why.most_common(60):
             print(f'{n:6} {reason}   ({examples[reason]})')
+    settled = True
     if a.infer:
-        print(work.names.infer([x for x in says if x[0] != '?']))
+        said = work.names.infer([x for x in says if x[0] != '?'])
+        settled = 'nothing new' in said
+        print(said)
     if a.missing:
         objects = collections.defaultdict(collections.Counter)
         for (_, of, offset, n), times in ((x, k) for x, k in says.items() if x[0] == '?'):
             objects[of][offset] += n * times
         for of, fields in sorted(objects.items(), key=lambda o: -sum(o[1].values()))[:a.missing]:
             print(f'{sum(fields.values()):6} {of}   ' + ' '.join(f'{k:x}:{n}' for k, n in fields.most_common(9)))
-    if a.out:
-        write(a.out, good, work.names)
+    if a.out and (settled or not a.settled):
+        lap('counts')
+        print('%d of %d files written anew' % write(a.out, good, pool, kept), file=sys.stderr)
+        lap('writing')
+    kept.save()
+    pool.shutdown()
+    lap('keeping')
     if a.sample:
         import random
         random.seed(a.sample)

@@ -1262,7 +1262,7 @@ DiscReader::requests] + DiscRequest::kind]` for `U8[v5 + I32[i32(a0) + 0x14] + 0
 - Fields go down to a class's children.
 
 A name changes no code: `--numbers` writes the output without any, and must give the same files as before a change to the
-names. On 2026-12-27: 1,967 of 20,996 routines named (241 of them script instructions known only by number) and 228,985 of 292,198 memory accesses by name (78.4%, about 1,900 of them the x, y, z and w of vectors and about 2,060 of them the packets for the graphics chip, each named by one rule; the total was 309,598, of which it would be 74.0%, until 15,062 on the stack became vectors and 1,812 were folded into the calls that write packets word by word; about 600 more went with 447 checksum loops that became calls and about 3,300 with the loops that clear bit sets, tools/vp2_clean_sums.py); places of the stack frame that are written before they are read became C++ variables in 534 routines (tools/vp2_clean_locals.py). The remaining drafts are followed too, for what they hand to routines (tools/vp2_clean_drafts.py). Types also spread from a routine to what it is given (an argument handed to a class's method is of that class), and from routines without a name whose argument is known by what they do with it (`given` in layouts.txt). A number kept under a key tells its object too: two keys at one place are never shared by two types (`key`). The table a class puts in its objects is written by the class's name (`classTable`, `classes::`).
+names. On 2026-12-27: 1,973 of 21,018 routines named (241 of them script instructions known only by number) and 229,034 of 292,198 memory accesses by name (78.4%, about 1,900 of them the x, y, z and w of vectors and about 2,060 of them the packets for the graphics chip, each named by one rule; the total was 309,598, of which it would be 74.0%, until 15,062 on the stack became vectors and 1,812 were folded into the calls that write packets word by word; about 600 more went with 447 checksum loops that became calls and about 3,300 with the loops that clear bit sets, tools/vp2_clean_sums.py); places of the stack frame that are written before they are read became C++ variables in 534 routines (tools/vp2_clean_locals.py). The remaining drafts are followed too, for what they hand to routines (tools/vp2_clean_drafts.py). Types also spread from a routine to what it is given (an argument handed to a class's method is of that class), and from routines without a name whose argument is known by what they do with it (`given` in layouts.txt). A number kept under a key tells its object too: two keys at one place are never shared by two types (`key`). The table a class puts in its objects is written by the class's name (`classTable`, `classes::`).
 The next names are one line each in layouts.txt.
 (Not in that count: about 24,800 more accesses read or write the place of an object's method table and already say so, as
 `classTable`. They are kept apart, so that the running count stays the same measure from one day to the next.)
@@ -1436,3 +1436,58 @@ The general record keeps the pad configuration as halfwords, each XOR-keyed: +A 
 +18 holds a hash of +24..+D6 that 30ce70 checks (a mismatch can clear 0x78000 bytes at 9f1000).
 The script's variable codes (16-bit, +0x2000 for conditions): 0x0nnn object locals (+428), 0x1nnn story words,
 0x2000..0x4fff story bits, 0x5nnn temporary bits, 0xffff the object's last result (+424).
+
+## The build made faster (2026-12-27)
+
+Measured on the same PC with the same 4 compile jobs, while other projects used it too (so times vary by a tenth or so):
+
+| What | Before | Now |
+|---|---|---|
+| `vp2s-bozo-headless` from nothing | about 40 min (not timed: 9,600 s of work in the build's log without the test programs, over 4 jobs) | 1,030 s (1,161 s before the headers were precompiled) |
+| only the plain C++ files (a naming batch) | 814 s of compile time, 115 s of it one file | 210 s at `-O2`, 102 s at `-Og` |
+| the converter from nothing | 390 s | 114-143 s |
+| the converter, nothing changed | 150 s | 12 s |
+| `libvp2s_bozo_game.a` + `libvp2s_bozo_kernel.a` | 2.3 GB | 0.37 GB |
+
+Where the time went:
+
+- `moved.h` defined `g_pages` and `g_objectAt` as `inline`: each of 2,000 object files held a copy (2.1 MB). They are
+  `extern` now and live in `moved.cpp`; the code of a guest access is as long as before.
+- The drafts were compiled at `-O3` though their plain C++ runs in their place. They are at `-Og`.
+- One generated file of 9.5 MB kept one job busy while the others were done: big ones are split at 600,000 characters.
+- The three kinds of generated files have their common header precompiled (`vp2s_generated` in `bozo/CMakeLists.txt`).
+- The converter started again from nothing each time. `--kept FILE` keeps each routine's result with everything it was
+  made from (its draft, the results of the routines it calls, the answers about types it asked for) and redoes a routine
+  only when one of these changed; `--settled` writes the files only once the names settle.
+
+`VP2S_CLEAN_OPTIMIZE` is how the plain C++ is optimised: `-O2` unless set, `-Og` in the work tree. Processor time of
+three scenes over 2,400 frames, five runs each, least of the five: 36.0 / 39.8 / 44.6 s at `-O2`, 36.3 / 39.1 / 46.2 s at
+`-Og`, the end memory equal.
+
+What does not get faster this way: a change to `moved.h`, `guest_access.h` or the engine's headers rebuilds every file, and
+the 812 recompiled ones alone are 1,825 s of compile time, 1,942 s without the precompiled header: their own code, not the
+headers, takes it. They go when the game no longer needs them. A change to the converter's core also rebuilds the list of
+callers (about 350 s, one process).
+
+Eleven routines that 32 proof rounds had passed differed from their drafts over 320 rounds; they are drafts again
+(`tools/vp2_clean_unproven.txt`).
+
+## The tests made faster (2026-12-28)
+
+A batch of names changes the text of the plain C++, mostly not its machine code. `tools/vp2_code_prints.py` takes a print
+of every plain C++ routine from the object files: its bytes, what the linker fills in, and the constants it uses, with
+routines known by address and guard and not by name. What a new build needs is read off from the prints of the last build
+that passed:
+
+- nothing differs: neither the proof nor a scene is run (the build must still boot);
+- only plain C++ routines differ: the proof takes those alone, over 320 rounds in place of 32
+  (`VP2S_DECOMP_PROVE_ONLY=@file`), and the fewest scenes, battles and maps are played that run each of them. Which
+  routines a scene runs is noted when its reference is made (`VP2S_DECOMP_PROBES`);
+- any other object file differs: everything is played.
+
+The reference of a scene (the end memory with the drafts) depends on everything but the plain C++, so it is kept, packed,
+under the print of the other object files, and made again only when one of them changes.
+
+What this does not see: a routine that no scene runs is judged by the proof alone, as before; the lists that register the
+plain C++ are not in the prints (the converter's `--numbers` output is compared for them). All 181 battles and 552 maps
+are still for milestones.

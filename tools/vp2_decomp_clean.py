@@ -4652,7 +4652,7 @@ def registration(address, macro, rest, guard2, w, name):
     return f'VP2S_CLEAN(0x{address},{at},{guard},{second[0]},{second[1]},0x{ints:x},0x{floats:x},{frame},{name})\n'
 
 
-from vp2_clean_locals import stepped_writes     # (down here: what stands above is part of what callers_of() keeps its file by)
+from vp2_clean_locals import chain_tags, drawn_words, stepped_writes     # (down here: what stands above is part of what callers_of() keeps its file by)
 from vp2_clean_sums import summed
 
 CALLED = re.compile(r'\b(?:fn|draft)_(main|mod\d+)_([0-9a-f]+)((?:_(?:\d|f\d+))*)\(')
@@ -4696,7 +4696,7 @@ def body_of(text, known):
     text = variables(text)[0]
     if known:
         text = stack_records(text, known)
-    return stepped_writes(register_packets(pointed_vectors(float_constants(stack_vectors(text)[0])))) if known else text
+    return stepped_writes(chain_tags(drawn_words(register_packets(pointed_vectors(float_constants(stack_vectors(text)[0])))))) if known else text
 
 
 def write(out, good, known=None):

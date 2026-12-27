@@ -180,7 +180,7 @@
 16f160 state battle manager +148
 16f1c0 state battle manager +150
 16f2f0 state battle manager +e4
-16ef10 state battle manager +158 / +15c
+16ef10 view target marker
 16fc10 state battle manager +f0
 175340 state battle manager +164
 175360 state battle manager +168
@@ -341,3 +341,6 @@
 16b4e0 ui scrolling text
 169f30 ui pulsing mark
 16a5e0 ui page picture
+15f9e0 view fading fan force
+15fa70 view fading point force
+15fb00 view fading wind force

@@ -214,6 +214,10 @@ inline i32 statesSumOf(i32 h,i32 at,i32 count){for(i32 i=0;i<count;++i)h=statesS
 inline i32 tableSumOf(i32 h,i32 at,i32 count){for(i32 i=0;i<count;++i)h=tableSum(h,I32[at+i*4]);return h;}
 inline i32 partyRecordSum(i32 h,i32 record){return partySumOf(h,record+100,202);}
 inline i32 generalRecordSum(i32 h,i32 record){return generalSumOf(h,record+36,178);}
+// Clears a set of bits (how many words of 64 bits, and where they are).
+inline void clearBits(i32 set){const i32 words=I32[set+4];for(i32 i=0;i<words;++i)I64[I32[set+8]+i*8]=i64(0);}
+// The random number after this one.
+inline i64 randomAfter(i64 v){return i64(u64(v)*1664525u+0x3c6ef35fu);}
 using PlaceF=Place<f32>;
 // (A float place takes part in the EE's arithmetic as its value.)
 inline f32 operator+(const PlaceF &a,const PlaceF &b){return a.get()+b.get();}

@@ -57,7 +57,6 @@
 100b30 a0 BattleManagerAt108
 100b30 a0 BattleManagerAt148
 100b30 a0 BattleManagerAt150
-100b30 a0 BattleManagerAt158At15c
 100b30 a0 BattleManagerAt168
 100b30 a0 BattleManagerAt16c
 100b30 a0 BattleManagerAt50
@@ -353,6 +352,7 @@
 100b30 a0 ListPage
 100b30 a0 ListRoom
 100b30 a0 ListedItemLine
+100b30 a0 LoadedExtras
 100b30 a0 LooseAttackModel
 100b30 a0 MapMoves
 100b30 a0 MapScene
@@ -498,6 +498,7 @@
 100b30 a0 StoryTextBox
 100b30 a0 SwellingBattleSign
 100b30 a0 SwingTrail
+100b30 a0 TargetMarker
 100b30 a0 TargetRig
 100b30 a0 TaskOfFreeingMemory
 100b30 a0 TaskOfLeavingAMap
@@ -851,6 +852,7 @@
 12e2d8 a0 BattleUnitBase
 12e2d8 a0 Vec4
 12e2d8 a1 BattleUnitBase
+12e2d8 a1 LookAcross
 12e2d8 a1 Vec4
 12e2d8 a2 BattleControl
 12e2d8 a3 PartyRecord
@@ -997,9 +999,9 @@
 1faeb0 a0 ColliderLateJoin
 1faeb0 a0 RegisteredCollider
 1fafc0 a0 RegisteredForce
-1fb0d0 a0 PointForce
-1fb120 a0 FanForce
-1fb240 a0 WindForce
+1fb0d0 a0 FadingPointForce
+1fb120 a0 FadingFanForce
+1fb240 a0 FadingWindForce
 1fb330 a0 RegisteredCollider
 1fb460 a0 ColliderBox
 1fb530 a0 ColliderLateJoin
@@ -1020,6 +1022,7 @@
 1ffeb0 a0 RenderNode
 200840 a0 MeshPacketWriter
 2009f0 a0 MeshPacketWriter
+2009f0 a1 EffectBlock
 200aa0 a0 MeshPacketWriter
 200b00 a0 MeshPacketWriter
 200b00 a1 MeshDrawing
@@ -1068,6 +1071,7 @@
 207510 a1 GraphicsContext
 2075e0 a0 EmptyLayer
 2077e0 a0 EmptyLayer
+207b90 a0 RenderCamera
 207b90 a1 GraphicsContext
 207cc0 a0 RenderCamera
 207d70 a0 RenderCamera
@@ -1253,6 +1257,7 @@
 21cb50 a0 SharedMarks
 21cb50 a1 MeshFile
 21cbd0 a0 SharedMarks
+21cbd0 a1 LoadedEffects
 21d0e0 a0 Scene
 21d190 a0 Scene
 21d250 a0 Scene
@@ -1326,6 +1331,7 @@
 225980 a0 SimpleEmitter2
 225980 a0 SpriteParticles
 225980 a0 SpriteParticles2
+2259f0 a2 EffectBlock
 225a90 a1 Effect
 22bf70 a0 Effect
 22c8b0 a0 Effect
@@ -1357,6 +1363,7 @@
 22fc60 a0 ParticleEmitter16f680
 22fc60 a0 ParticleEmitter_1725d0
 22fc60 a0 ParticleEmitter_18a6e0
+22fc60 a1 EffectBlock
 22ff10 a0 ParticleEmitter
 230230 a0 ParticleEmitter
 2302a0 a0 MapAirEmitter
@@ -1540,6 +1547,9 @@
 249390 a0 DragForce
 249390 a0 DrawnShape
 249390 a0 Effect
+249390 a0 FadingFanForce
+249390 a0 FadingPointForce
+249390 a0 FadingWindForce
 249390 a0 FanForce
 249390 a0 GravityForce
 249390 a0 LensFlare
@@ -1965,7 +1975,6 @@
 2bedb0 a0 BattleManagerAt108
 2bedb0 a0 BattleManagerAt148
 2bedb0 a0 BattleManagerAt150
-2bedb0 a0 BattleManagerAt158At15c
 2bedb0 a0 BattleManagerAt168
 2bedb0 a0 BattleManagerAt16c
 2bedb0 a0 BattleManagerAt50
@@ -1983,6 +1992,7 @@
 2bedb0 a0 BattleResults
 2bedb0 a0 BattleSceneObject
 2bedb0 a0 BattleScreenColour
+2bedb0 a0 BattleScreenCover
 2bedb0 a0 BattleScreenEffect
 2bedb0 a0 BattleScript
 2bedb0 a0 BattleSkill
@@ -1991,6 +2001,7 @@
 2bedb0 a0 BattleSoundOwner
 2bedb0 a0 BattleSounds
 2bedb0 a0 BattleSpokenLine
+2bedb0 a0 BattleSystemAtA0
 2bedb0 a0 BattleSystemAtA4
 2bedb0 a0 BattleSystemAtEc
 2bedb0 a0 BattleSystemAtF0
@@ -2105,6 +2116,7 @@
 2bedb0 a0 SpellCastAfterimage
 2bedb0 a0 SwellingBattleSign
 2bedb0 a0 TargetChoice
+2bedb0 a0 TargetMarker
 2bedb0 a0 TaskOfFreeingMemory
 2bedb0 a0 TaskOfLeavingAMap
 2bedb0 a0 TaskOfSettingTheLeaderBack
@@ -2207,7 +2219,9 @@
 2bfeb0 a0 EmitterAction
 2bfeb0 a0 EventCommandSetBlur
 2bfeb0 a0 EventEffect
-2bfeb0 a0 FanForce
+2bfeb0 a0 FadingFanForce
+2bfeb0 a0 FadingPointForce
+2bfeb0 a0 FadingWindForce
 2bfeb0 a0 FieldCamera
 2bfeb0 a0 FieldCharacter
 2bfeb0 a0 FieldCharacterBase
@@ -2251,7 +2265,6 @@
 2bfeb0 a0 PieceOfTheMap
 2bfeb0 a0 PieceOfTheMap_168cd0
 2bfeb0 a0 PlayingSound
-2bfeb0 a0 PointForce
 2bfeb0 a0 RandomShake
 2bfeb0 a0 RotatingEffect
 2bfeb0 a0 SceneLight
@@ -2261,7 +2274,6 @@
 2bfeb0 a0 TimedFieldEffect
 2bfeb0 a0 Vibration
 2bfeb0 a0 WalkAlongAPath
-2bfeb0 a0 WindForce
 2bff10 a1 EventArgument
 2bff10 a1 FieldManager
 2bff10 a1 MotionPlayer
@@ -2894,6 +2906,11 @@
 35f040 a0 PadRecord
 35f090 a0 PadRecord
 35f0e0 a0 PadRecord
+35f660 a0 LoadedExtras
+35f690 a0 LoadedExtras
+35f6e0 a0 LoadedExtras
+35f700 a0 LoadedExtras
+35f730 a0 LoadedExtras
 35f8e0 a1 GraphicsContext
 35f960 a0 BattleCamera
 35f9a0 a0 BattleCamera
@@ -3228,6 +3245,8 @@
 383cb0 a0 FourSwingingPictures
 384400 a0 FourSwingingPictures
 385160 a0 FileGroup
+385240 a0 BattleSoundCues
+385280 a0 BattleSoundCues
 3853c0 a0 SoundCuePlayer
 385460 a0 KeyTrack18
 3854d0 a0 KeyTrack18
@@ -3239,6 +3258,7 @@
 386ce0 a0 KeyTrack18
 387570 a2 BattleManager
 3875a0 a2 BattleManager
+3875f0 a0 TargetMarker
 387c30 a0 BattleSpriteList
 387c80 a0 BattleSpriteList
 387d60 a0 BattleSpriteList
@@ -3269,6 +3289,7 @@
 38d580 a1 BattleControl
 38d5e0 a0 BattleScreenColour
 38ea40 a0 ParticleRulesRoot
+38ef80 a0 EmitterAction
 38f7f0 a0 BattleManagerAt148
 390360 a0 ParticleRulesRoot
 390480 a0 FieldDeletions
@@ -3299,11 +3320,11 @@
 392e90 a0 BattleVolleySkill
 393120 a0 BattleShownAttackSkill
 393120 a0 BattleSingleShotSkill
-393120 a0 BattleSkill
 393120 a0 BattleSkillOfFiveAttacks
 393120 a0 BattleSkillShot
 393120 a0 BattleTimedSkill
 393120 a0 BattleVolleySkill
+393120 a0 SkillOfManyAttacks
 393130 a0 BattleOneAttackSkill
 393130 a0 BattleSevenShotSkill
 393130 a0 BattleShownAttackSkill
@@ -3385,6 +3406,7 @@
 396b30 a0 FieldPhoton_165840
 396b30 a0 PieceOfTheMap
 396b30 a0 PieceOfTheMap_168cd0
+396b30 a1 Vec4
 396c00 a0 FieldCharacter
 396c00 a0 FieldLeader
 396c00 a0 Model
@@ -3589,9 +3611,9 @@
 3cc710 a0 FieldVibrations
 3cc770 a0 FieldVibrations
 3cc7d0 a0 FieldVibrations
-3cc7d0 a1 FanForce
-3cc7d0 a1 PointForce
-3cc7d0 a1 WindForce
+3cc7d0 a1 FadingFanForce
+3cc7d0 a1 FadingPointForce
+3cc7d0 a1 FadingWindForce
 3cc820 a0 FieldVibrations
 3cc920 a0 BattleMenuLists
 3cc920 a0 BattlePictureEffect
@@ -3602,6 +3624,7 @@
 3cc920 a0 ResultCrystals
 3cc920 a0 ResultNumbers
 3cc920 a0 TenIncomingPieces
+3cc920 a1 EffectBlock
 3cc9e0 a0 ActionPointsGauge
 3cc9e0 a0 BattleMenuLists
 3cc9e0 a0 BattleNotice
@@ -3732,6 +3755,7 @@
 3cd8d0 a0 SoulCrushGauge
 3cd8d0 a0 StagedBattleDisplay
 3cd8d0 a0 TurningGauge
+3cd8d0 a2 EffectBlockList
 3cd9b0 a0 FieldCharacterWithMoves
 3cda50 a0 FieldLeader
 3cdb60 a1 FieldCharacterWithMoves
@@ -3819,7 +3843,9 @@
 3d11e0 a0 KeyTrack30
 3d1230 a0 TrackPool30_c0
 3d1ba0 a0 CharacterActions
+3d1ba0 a0 FieldBodyMode
 3d1ba0 a0 StepsInTurn
+3d1e10 a0 FieldBodyMode
 3d2020 a0 FieldCharacterBase
 3d2020 a0 FieldCharacter_1608b0
 3d2020 a0 PassingFieldObject_165ff0
@@ -3842,6 +3868,7 @@
 3d23a0 a0 MapScene
 3d2cd0 a0 PauseFrame
 3d32b0 a0 PauseFrame
+3d3480 a0 ScreenFade
 3d3500 a0 CaptureFade
 3d4530 a0 CaptureFade
 3d47e0 a0 BattleObjects
@@ -4337,6 +4364,7 @@
 3fd0c0 a0 BattleUnitBase
 3fd0c0 a0 CharacterThatVanishes
 3fd0c0 a0 CharacterThatVanishesTwice
+3fd160 a0 BattleUnitBase
 3fd710 a0 BattleUnitBase
 3fe030 a0 BattleUnitBase
 3fe030 a2 PartyRecord
@@ -4844,12 +4872,20 @@
 424e90 a0 BattleMotionPair
 424fe0 a0 BattleMotion
 4256d0 a0 FieldMap
+425c20 a0 GroundGrids
+425d30 a0 GroundGrids
+425dc0 a0 GroundGrids
+425ec0 a0 GroundGrids
+426000 a0 GroundGrids
 426250 a0 BattleGroundGrid
 426250 a1 Vec4
 426250 a3 Vec4
 4276d0 a0 FieldMap
 428000 a0 BattleGroundGrid
+428670 a0 BattleGroundGrid
 4286e0 a0 FieldMap
+4287a0 a0 BattleGroundGrid
+428910 a0 BattleGroundGrid
 428b00 a0 BattleGroundGrid
 428c50 a0 BattleGroundGrid
 42a980 a0 FieldObjectWithOneModel
@@ -4879,6 +4915,7 @@
 42c770 a0 ObjectPool
 42c890 a0 WalkAlongAPath
 42ca00 a0 WalkAlongAPath
+42cba0 a0 BattleGroundGrid
 42d320 a0 DoubleBufferedEffect
 42d450 a0 DoubleBufferedEffect
 42d4c0 a0 BattlePictureEffect
@@ -4959,7 +4996,6 @@
 42ec70 a0 SlidingGlowText
 42ec70 a0 SoulCrushGauge
 42ed50 a0 BattleHitCounter
-42ed50 a0 BattleManagerAt158At15c
 42ed50 a0 BattleMenu
 42ed50 a0 BattleNotice
 42ed50 a0 BattlePictureBars
@@ -4970,6 +5006,7 @@
 42ed50 a0 HoppingSigns
 42ed50 a0 SecondStagedDisplay
 42ed50 a0 StagedBattleDisplay
+42ed50 a0 TargetMarker
 42fe20 a0 FieldLeader
 42fe50 a0 FieldEnemy
 42fec0 a0 BattleRadar
@@ -5010,11 +5047,10 @@
 4303e0 a0 StagedBattleDisplay
 4303e0 a0 TimedScreenEffect
 4303e0 a0 TurningGauge
-4304a0 a0 BattleManagerAt158At15c
 4304a0 a0 HoppingSigns
+4304a0 a0 TargetMarker
 430540 a0 BattleCameraSign
 430540 a0 BattleHitCounter
-430540 a0 BattleManagerAt158At15c
 430540 a0 BattleNumbers
 430540 a0 BattlePictureBars
 430540 a0 BattlePictureEffect
@@ -5037,14 +5073,15 @@
 430540 a0 ScreenColourChange
 430540 a0 SlidingGlowText
 430540 a0 SwellingBattleSign
+430540 a0 TargetMarker
 430540 a0 TimedScreenEffect
 430710 a0 BattleCameraSign
-430710 a0 BattleManagerAt158At15c
 430710 a0 BattleScreenEffect
 430710 a0 BattleSystemAtF0
 430710 a0 DoubleBufferedEffect
 430710 a0 FourSwingingPictures
 430710 a0 NineRowBanner
+430710 a0 TargetMarker
 430710 a1 BattleMenu
 430b30 a0 FieldObject
 430c30 a0 FieldCharacterBase
@@ -5201,6 +5238,7 @@
 43bd60 a0 FieldCharacterBase
 43bd60 a0 FieldCharacter_1608b0
 43bd60 a0 FieldPlatform
+43bd60 a1 Vec4
 43bda0 a0 GroupedScenery
 43be90 a0 FieldLeader
 43bf10 a0 FieldCharacterBase
@@ -6400,6 +6438,8 @@
 4a4600 a0 CampPageEquip
 4a4600 a0 CampScreen14
 4a4670 a0 ItemEffect
+4a4670 a1 EffectBlock
+4a4670 a2 EffectBlock
 4a5130 a0 ScrollingListPage
 4a5e80 a0 CampPageEquip
 4a6060 a1 ScrollingListPage
@@ -6472,6 +6512,8 @@
 4bc1e0 a0 StagedBattleDisplay
 4bd430 a0 BattleSystemAt9c
 4bd440 a0 BattleSystemAt9c
+4bd9d0 a0 BattleSystemAtA0
+4bdbc0 a0 BattleSystemAtA0
 4bdd50 a0 BattleSystemAtA0
 4c0650 a0 InsteadOfResults
 4c0e90 a0 BattleTexturePicture
@@ -6552,9 +6594,12 @@
 4e4230 a0 ActionChoice
 4e4230 a1 BattleUnitBase
 4e43a0 a0 ActionChoice
+4e43a0 a1 ActionWaits
 4e4480 a0 ActionChoice
 4e45f0 a0 ActionChoice
+4e45f0 a1 ActionWaits
 4e4880 a0 ActionChoice
+4e4880 a1 ActionWaits
 4e4980 a0 ActionChoice
 4e4980 a3 TheBattle
 4e4b90 a0 ActionChoice
@@ -7167,7 +7212,7 @@ mod028 37c1f0 a0 BattleCamera
 mod028 37c1f0 a3 BattleControl
 mod028 37d520 a0 BattleCamera
 mod028 37e9c0 a0 BattleCamera
-mod028 386450 a0 BattleManagerAt158At15c
+mod028 386450 a0 TargetMarker
 mod028 3887e0 a0 BattleSpriteList
 mod028 38ad10 a0 BattleSpriteList
 mod028 38b2b0 a0 BattleSpriteList

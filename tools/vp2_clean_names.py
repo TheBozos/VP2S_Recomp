@@ -768,6 +768,8 @@ class Names:
                 out += f'namespace globals {{constexpr i32 {name}={at:#x};}}\n'
         if regs := set(re.findall(r'\bgs::(\w+)\b', text)):
             out += 'namespace gs {constexpr i64 ' + ','.join(f'{name}={at:#x}' for at, name in GS.items() if name in regs) + ';}\n'
+        if words := sorted(set(re.findall(r'\bdrawn::(\w+)\b', text))):
+            out += 'namespace drawn {constexpr i32 ' + ','.join(f'{name}=0' for name in words) + ';}\n'
         if ' + classTable]' in text:
             out += 'constexpr i32 classTable=0;\n'
         for name in sorted(set(re.findall(rf'\bclasses::({WORD})\b', text))):

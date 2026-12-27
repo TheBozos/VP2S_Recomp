@@ -122,7 +122,76 @@ def folded(text):
     return text, n
 
 
+# The loop that clears a set of bits, eight words of 64 bits at a time and then the rest, as the call it stands for.
+SET = r'I32\[(?P<set>(?:\w+|i32\(\w+\))(?: \+ \w+::\w+)*) \+ BitSet::words\];'
+CLEARS = re.compile(r'(?m)^(?P<lead> *)(?:const i32 |i32 )?(?P<n>v\d+) = ' + SET + r'\n *if\((?P=n) > 0\)\{\n *if\((?P=n) >= 9\)\{\n'
+                    r'(?: *(?:i32 )?(?:(?P<at>v\d+)|(?P<many>v\d+)) = 0;\n){2} *for\(;;\)\{\n'
+                    + ''.join(r' *I64\[I32\[(?P=set) \+ BitSet::bits\] \+ (?P=at)' + (r' \+ (?:%d|0x%x)' % (k, k) if k else '') + r'\] = i64\(0\);\n' for k in range(0, 64, 8))
+                    + r' *if\((?P=n) - 8 <= (?P=many) \+ 8\)\{\n *break;\n *\}\n(?: *(?:(?P=at) = (?P=at) \+ 64|(?P=many) = (?P=many) \+ 8);\n){2} *\}\n'
+                    r' *(?P<done>v\d+) = (?P=many) \+ 8;\n *\}else\{\n *(?P=done) = 0;\n *\}\n *(?:const )?(?:i32 )?(?P<from>v\d+) = (?P=done) \* 8;\n'
+                    r' *if\((?P=done) < (?P=n)\)\{\n(?: *(?:i32 )?(?:(?P<to>v\d+) = (?P=from)|(?P<k>v\d+) = (?P=done));\n){2} *for\(;;\)\{\n'
+                    r' *I64\[I32\[(?P=set) \+ BitSet::bits\] \+ (?P=to)\] = i64\(0\);\n *if\((?P=n) <= (?P=k) \+ 1\)\{\n *break;\n *\}\n'
+                    r'(?: *(?:(?P=to) = (?P=to) \+ 8|(?P=k) = (?P=k) \+ 1);\n){2} *\}\n *\}\n *\}\n')
+
+
+def cleared(text):
+    """One routine's text, with such loops as `clearBits(…)`: only where nothing else reads what the loop leaves behind."""
+    if 'BitSet::bits' not in text:
+        return text, 0
+    found = list(CLEARS.finditer(text))
+    rest, last = '', 0
+    for m in found:
+        rest += text[last:m.start()]
+        last = m.end()
+    rest += text[last:]
+    bare = re.sub(r'(?m)^ *i32 v\d+;\n', '', rest)
+    out, last, n = '', 0, 0
+    for m in found:
+        if any(re.search(rf'\b{m[k]}\b', bare) for k in ('n', 'at', 'many', 'done', 'from', 'to', 'k')):
+            continue
+        out += text[last:m.start()] + f"{m['lead']}clearBits({m['set']});\n"
+        last, n = m.end(), n + 1
+    out += text[last:]
+    for v in {m[k] for m in found for k in ('n', 'at', 'many', 'done', 'from', 'to', 'k')}:
+        if len(re.findall(rf'\b{v}\b', out)) == 1:
+            out = re.sub(rf'(?m)^ *i32 {v};\n', '', out)
+    return out, n
+
+
+# The game's step from one random number to the next, 1664525 times the last and 0x3c6ef35f, as the compiler spells it.
+TIMES = re.compile(r'(?m)^ *(?:const )?(?:i64 )?(v\d+) = \(\(\(\(\(\(\((\w+) << 6\) \+ \2\) << 6\) \+ \2\) << 2\) \+ \2\) << 2\) \+ \2;\n')
+
+
+def stepped(text):
+    """One routine's text, with that step as `randomAfter(…)`."""
+    if '0x3c6ef35f' not in text:
+        return text, 0
+    n, at = 0, 0
+    kept = lambda m: m[0] if len(re.findall(rf'\b{m[1]}\b', text)) != 2 * len(re.findall(rf'\bconst (?:i64 )?{m[1]} = ', text)) else m[4] + m[2] + m[5]     # (used once more: stays)
+    text = re.sub(r'(?m)^ *const (?:i64 )?(v\d+) = ((v\d+) \+ \(\3 << 2\));\n( *(?:const )?(?:i64 )?v\d+ = )\1( \+ i64\(0x3c6ef35f\);)', kept, text)
+    while m := TIMES.search(text, at):
+        at = m.end()
+        by, last = m[1], m[2]
+        if five := re.compile(rf'(?m)^ *(?:const )?(?:i64 )?(v\d+) = {by} \+ \({by} << 2\);\n').search(text, m.end()):
+            whole = f'{five[1]} + ({five[1]} << 2) + i64(0x3c6ef35f)'
+            end = text.find(whole, five.end())
+            declared = lambda v: len(re.findall(rf'(?m)^ *i64 {v};$', text))
+
+            def uses(v, begin):
+                """How often this value is named: a constant of its block up to where the block ends, else in the whole routine."""
+                if q := re.match(rf'( *)const (?:i64 )?{v} = ', text[begin:]):
+                    after = re.compile(rf'(?m)^ {{0,{max(len(q[1]) - 1, 0)}}}[^ \n]').search(text, begin + 1)
+                    return len(re.findall(rf'\b{v}\b', text[begin:after.start() if after else None]))
+                return len(re.findall(rf'\b{v}\b', text)) - declared(v)
+            if end < 0 or uses(by, m.start()) != 3 or uses(five[1], five.start()) != 3 or re.search(rf'(?m)^ *(?:const )?(?:i64 )?{last} = ', text[m.end():end]):
+                continue
+            text = text[:m.start()] + text[m.end():five.start()] + text[five.end():end] + f'randomAfter({last})' + text[end + len(whole):]
+            text = re.sub(rf'(?m)^ *i64 (?:{by}|{five[1]});\n', '', text)
+            at, n = m.start(), n + 1
+    return text, n
+
+
 
 def summed(text):
     """A file's text, routine by routine."""
-    return ''.join(folded(p)[0] for p in re.split(r'(?m)(?<=^\}\n)', text))
+    return ''.join(stepped(cleared(folded(p)[0])[0])[0] for p in re.split(r'(?m)(?<=^\}\n)', text))

@@ -363,7 +363,7 @@ def register_packets(text):
             continue
         base, start, n = m[2], int(m[3] or '0', 0), tag & 0x7fff
         found, v = {}, re.escape(re.search(r'\w+(?=\)?$)', base)[0])
-        one_def = len(re.findall(rf'(?m)^\s*(?:const )?(?:\w+ )?{v} = ', text)) == 1    # (then it holds in the blocks below too)
+        one_def = len(re.findall(rf'(?m)^\s*(?:const )?(?:\w+ )?{v} = ', text)) <= 1    # (then it holds in the blocks below too; none: an argument)
         deep = 0
         for j in range(i + 1, len(lines)):
             line = lines[j].strip()
@@ -408,6 +408,135 @@ def register_packets(text):
                         put(j, f'{hex(k)} + GsWrite::to', f'gs::{GS[number(puts[j])]}')
                     elif far + 8 in regs:
                         put(j, f'{hex(k)} + GsWrite::value')
+    return '\n'.join(lines)
+
+
+# (the registers one draws with, as a tag lists them; 14: an address and a value; 15: nothing)
+DRAWN = {**{n: name for n, name in GS.items() if n < 0x0e}, 0x0f: 'NOP'}
+NIBBLE = re.compile(r'\s*U8\[(\w+|i32\(\w+\))(?: \+ (0x[0-9a-f]+|\d+))?\] = (?:(U8\[[^\[\]]*\]) & ~(0xf0|0xf)|\((U8\[[^\[\]]*\]) & ~(0xf0|0xf)\) \| (\d+|0x[0-9a-f]+));$')
+PLAIN = re.compile(r'\b([IUFQ](?:8|16|32|64|128))\[(\w+|i32\(\w+\))(?: \+ (0x[0-9a-f]+|\d+))?\]')
+
+
+def drawn_words(text):
+    """Packets that draw: a tag lists registers (four bits each) and how many times over they follow, 8 bytes a register
+    (REGLIST), or 16 (PACKED). Each word behind it is named by the register it goes to. The list may be put together four bits
+    at a time from a cleared word. Like above, only within one straight run of the code."""
+    if '000' not in text or '] = i64(' not in text:
+        return text
+    lines, walks = text.split('\n'), []
+
+    def number(e):
+        if w := re.fullmatch(r'i64\((-?(?:0x[0-9a-f]+|\d+))(?:ull)?\)', e):
+            return int(w[1], 0) & (1 << 64) - 1
+        if w := EITHER.match(f'{e}'):
+            two = [int(x, 0) for x in w.groups()]
+            return two[0] if (two[0] ^ two[1]) & ~(0x7ff << 47) == 0 else None
+    for i in range(len(lines)):
+        m = PUT.match(lines[i])
+        tag = number(m[4]) if m else None
+        # (how many times over may be worked out as it runs)
+        counted = re.fullmatch(r'i64\([^;]*\) \| (i64\(0x[2-9a-f]40{10}[08]000(?:ull)?\))', m[4]) if m and tag is None else None
+        if counted:
+            tag = number(counted[1])
+        if tag is None or tag >> 48 == 0:
+            continue
+        a_time, way, times = tag >> 60 or 16, tag >> 58 & 3, tag & 0x7fff
+        if counted and not times:
+            times = 300
+        if way > 1 or not 0 < times <= 300:
+            continue
+        base, start = m[2], int(m[3] or '0', 0)
+        regs, puts = None, {i: ''}
+        for j in range(i + 1, min(i + 24, len(lines))):
+            if (q := PUT.match(lines[j])) and q[2] == base and int(q[3] or '0', 0) == start + 8:
+                regs = number(q[4])
+                if regs is None:
+                    break
+                puts[j] = ''
+            elif regs is not None and (q := NIBBLE.match(lines[j])) and q[1] == base and 8 <= (at := int(q[2] or '0', 0) - start) < 16:
+                regs = regs & ~(int(q[4] or q[6], 0) << 8 * (at - 8)) | int(q[7] or '0', 0) << 8 * (at - 8)
+                puts[j] = ''
+        if regs is None:
+            continue
+        order = [regs >> 4 * k & 15 for k in range(a_time)]
+        if any(r not in DRAWN for r in order):
+            continue
+        width = 8 if way else 16
+        v = re.escape(re.search(r'\w+(?=\)?$)', base)[0])
+        one_def = len(re.findall(rf'(?m)^\s*(?:const )?(?:\w+ )?{v} = ', text)) <= 1
+        deep = 0
+
+        def word(a):
+            if a[2] != base:
+                return a[0]
+            at = int(a[3] or '0', 0) - start
+            if 0 <= at < 16:
+                far = f'{start if start < 10 else hex(start)} + ' if start else ''
+                return f"{a[1]}[{base} + {far}GifTag::{'writes' if at < 8 else 'registers'}{f' + {at % 8}' if at % 8 else ''}]"
+            if 16 <= at < 16 + times * a_time * width and (at - 16) % width == 0:
+                return f'{a[1]}[{base} + {hex(start + at)} + drawn::{DRAWN[order[(at - 16) // width % a_time]]}]'
+            return a[0]
+        for j in range(i, len(lines)):
+            line = lines[j].strip()
+            if j > i:
+                if line[-1:] == ':' or line[-2:] == ':;' or line.startswith('goto ') or re.match(rf'(?:const )?(?:\w+ )?{v} = ', line):
+                    break
+                deep -= line[:1] == '}'
+                if deep < 0 or line[-1:] in ('{', '}') and not one_def:
+                    break
+                deep += line[-1:] == '{'
+            if j > i and (q := re.fullmatch(r'(?:const )?(?:\w+ )?(\w+) = (\w+|i32\(\w+\)) \+ (0x[0-9a-f]+|\d+);', line)) and q[2] == base and int(q[3], 0) >= start + 16:
+                walks.append((q[1], int(q[3], 0) - start - 16, order, width))
+            lines[j] = PLAIN.sub(word, lines[j])
+    # (a pointer that starts behind the tag and only steps on by whole turns of the list)
+    text = '\n'.join(lines)
+    for v, at, order, width in walks:
+        defs = re.findall(rf'(?m)^\s*(?:const )?(?:\w+ )?{v} = (.*);$', text)
+        steps = [int(q[1], 0) for d in defs if (q := re.fullmatch(rf'{v} \+ (0x[0-9a-f]+|\d+)', d))]
+        turn = len(order) * width
+        if len(defs) != 2 or len(steps) != 1 or not steps[0] or steps[0] % turn:
+            continue
+        uses = [int(q or '0', 0) for q in re.findall(rf'\[(?:i32\()?{v}\)?(?: \+ (0x[0-9a-f]+|\d+))?\]', text)]
+        if not uses or max(uses) >= steps[0]:
+            continue
+
+        def stepped(a):
+            far = int(a[3] or '0', 0)
+            if a[2] not in (v, f'i32({v})') or (at + far) % width:
+                return a[0]
+            return f"{a[1]}[{a[2]} + {f'{far if far < 10 else hex(far)} + ' if far else ''}drawn::{DRAWN[order[(at + far) // width % len(order)]]}]"
+        text = PLAIN.sub(stepped, text)
+    return text
+
+
+DMA = re.compile(r'i64\(0x[1-7]000[0-9a-f]{4}\)$|\(i64\(u32\(.*\)\) << 32\) \| i64\(0x[1-7]000[0-9a-f]{4}\)$|i64\(.* \| 0x[1-7]0000000\)(?: \| \(i64\(u32\(.*\)\) << 32\))?$')
+CODE = re.compile(r'(\s*)I32\[(\w+|i32\(\w+\)) \+ (0x[0-9a-f]+|\d+)\] = ((?:.* \| )?0x(?:50|51|6c|6d|11|14|15|3|61|60)[0-9a-f]{6});$')
+IMAGE = re.compile(r'i64\(.*\) \| i64\(0x80000000000[08]000(?:ull)?\)$')
+
+
+def chain_tags(text):
+    """The DMA's own tags, by their looks (what the tag asks for in the top four bits of the low word, its size in the low 16,
+    an address in the high word), and the GIF's tags in front of a picture sent as it is."""
+    if '0000' not in text or 'I64[' not in text:
+        return text
+    lines = text.split('\n')
+    puts = [PUT.match(line) for line in lines]
+    for i, m in enumerate(puts):
+        if not m or (at := int(m[3] or '0', 0)) % 16:
+            continue
+        far = f'{hex(at)} + ' if at else ''
+        if DMA.fullmatch(m[4]):
+            lines[i] = f'{m[1]}I64[{m[2]} + {far}DmaTag::word] = {m[4]};'
+        elif IMAGE.fullmatch(m[4]):
+            after = next((j for j in range(i + 1, min(i + 4, len(lines))) if (q := puts[j]) and q[2] == m[2] and int(q[3] or '0', 0) == at + 8 and q[4] == 'i64(0)'), None)
+            if after:
+                lines[i] = f'{m[1]}I64[{m[2]} + {far}GifTag::writes] = {m[4]};'
+                lines[after] = f'{puts[after][1]}I64[{m[2]} + {far}GifTag::registers] = i64(0);'
+    # (the two codes for the vector unit's unpacker a tag has room for: direct, unpack, start, base, wait)
+    for i, line in enumerate(lines):
+        if (m := CODE.match(line)) and (at := int(m[3], 0)) % 16 in (8, 12):
+            far = f'{hex(at & ~15)} + ' if at > 15 else ''
+            lines[i] = f"{m[1]}I32[{m[2]} + {far}DmaTag::{'firstCode' if at % 16 == 8 else 'secondCode'}] = {m[4]};"
     return '\n'.join(lines)
 
 

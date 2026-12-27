@@ -230,11 +230,6 @@ type FieldCharacterBase
   a0 x
   a4 y
   a8 z
-  d0 scaleX
-  d4 scaleY
-  d8 scaleZ
-  1f0 walkStep
-  200 pushStep
   210 facing
   240 placeOnCarrier
   250 rotationGoal
@@ -536,7 +531,7 @@ type BattleControl
   68 manager *BattleManager
   70 leaderId
   7c padRecord *PadRecord
-  80 display
+  80 display *BattleDisplay
   ac pad0Held
   b0 pad1Held
   b4 pad0Pressed
@@ -5160,7 +5155,6 @@ type BattleUnitLoader on BattleSceneObject
   4e7 leadingEnemy
 given BattleUnitLoader a0 mod028:3c1120 mod028:3ae2f0 mod028:3af4f0 mod028:3b6320 mod028:3b65b0 mod028:3b6b40 mod028:3b6e80 mod028:3ba7a0 mod028:3bd2d0 mod028:3bdc30 mod028:3be170 mod028:3c05d0
 type FieldCharacterBase
-  dc scaleW
   2cc facingAngle
 type DetailPage
   6780 textsUsed
@@ -6441,10 +6435,10 @@ type ShopDetailPage
 # A thing of the field that others can be on: it blinks before it goes, and grows or shrinks to a scale asked for in a time
 type FieldPlatform
   580 startFlags
-  5a0 scaleFrom Vec4
-  5b0 scaleTo Vec4
-  620 scaleTime
-  624 scaleLength
+  5a0 colourFrom Vec4
+  5b0 colourTo Vec4
+  620 colourTime
+  624 colourLength
   62c age
   634 waitLeft
   64d step
@@ -7669,7 +7663,7 @@ type ObjectPlace size 10
   8 z
   c objectId
 type BattleHandover
-  18c setup
+  18c setup *BattleSetup
   1e0 places[100] ObjectPlace
   11e4 enemiesA[8]
   1204 enemiesB[8]
@@ -11597,7 +11591,7 @@ type Element
   50 packetFlags
 # The sound of a movie: a ring of bytes read from the disc and handed to a sound stream
 type MovieSound size 34
-  0 streamBytes
+  0 discMemory
   4 stream
   c ring
   10 ringWritten
@@ -12766,5 +12760,404 @@ table 15be48 b0 MoviePageOfTitle
 table 15bdcc 20 MoviePageOfTitle
 table 15bdb0 10 MoviePageOfTitle
 given BattleUnitFilter a0 mod028:501540 mod028:5015c0
+type SecondStagedDisplay
+  290 wordPictures
+  2a4 slideDown
+  2a8 slideDepth
+  2bc slideTime
+  2c0 slideStep
+  2d0 numberPlace Vec4
+  2e0 numberScale Vec4
+  2f0 wordScale Vec4
+  304 numberBrightness
+  308 numberTime
+  30c numberStep
+  3b0 fadePlace Vec4
+  3c4 fadeStep
+  3d0 displayCover *BattleScreenCover
+  3d8 coverShown
+  3e0 wholeOpacity
+  3e5 withNumber
+type FieldCharacterBase
+  1f0 walkStep Vec4
+  200 pushStep Vec4
+  230 walkStepBefore Vec4
+  280 groundObject
+  28c bodyRootNode *RenderNode
+  290 moveBoxNode
+  2d0 heightOverGround
+  2d4 strongestPushX
+  2d8 strongestPushZ
+  3a0 groundKind
+  3a1 bodyFileFound
+type FieldObject
+  1c objectBits
+  d0 colour Vec4
+  e0 colourShare Vec4
+  10c fieldBody
+  110 blending
+  114 stepsHeld
+type FlatShadow
+  a1c shadowReach
+type UnitShadow
+  8f0 groundUnder Vec4
+  900 groundAhead Vec4
+  910 groundBeside Vec4
+type BattleMenuLists
+  11c listPictures
+  2ec firstCount
+  2f0 firstChosen
+  310 firstTail
+  340 secondCount
+  344 secondChosen
+  364 secondTail
+type GroundZones
+  d68 zonesWanted
+  d6c zonesLeft
+  d91 zonesBuilt
+type BattleSystemAt9c
+  d4 noticeY
+  d8 noticeDepth
+  f0 noticeFirst *Element
+  f4 noticeSecond *Element
+  f9 noticeStep
+  100 noticeWidth
+# What a battle to come is made from: its number (1 to 225), the ground it is fought on (1 to 53) and its settings
+type BattleSetup
+  6c groundOfBattle
+  70 numberOfBattle
+type BattleEntry
+  24 enemyMet *FieldObject
+  28 battleNumber
+  2c battleGround
+  30 battleSettings
+type BattleUnitEnemyBase
+  1240 vanishTime
+  1244 vanishing
+  1245 vanishBegins
+  1246 partsChanging
+type EnemyWithASecondForm
+  1760 mayChangeForm
+  1761 changesForm
+type BattleMenuPage
+  4fc cameraModeBefore
+  500 pageLeft
+type BattleMenu
+  1ac heldButtons
+type DmaTag
+  8 firstCode
+  c secondCode
+# (a letter's box about its middle, how much it grows each way, the font it comes from and the colours it is drawn in)
+type TextLetter
+  0 letterLeft
+  4 letterTop
+  8 letterRight
+  c letterBottom
+  10 growAcross
+  14 growDown
+  18 letterFont
+  20 letterColour
+  24 letterTexture
+  28 letterEdgeColour
+given TextLetter a1 mod001:2e7e90 mod001:2e76a0 mod028:4c8fb0
+type RadarMark
+  0 x
+  4 y
+  8 z
+  30 markColour
+# A point to be put on the battle's small map
+type RadarPoint size 1c
+  0 pointX
+  4 pointY
+  8 pointZ
+  10 pointColour
+  14 pointUnit
+  18 pointEdge
+given RadarPoint a1 mod028:4a14a0
+type BattleControl
+  a0 battleLines *BattleSystemAtA0
+type SlidingLine
+  2c lineGoalW
+given BattleSystemAtA0 a0 mod028:4bd9d0 mod028:4bdbc0
+# What sends one picture to the graphics chip: where to and how large, in four writes, and the tag of the pixels
+type SentHead size 80
+  10 sendTag GifTag
+  20 sendWrites[4] GsWrite
+  70 pixelsTag GifTag
+given SentHead a1 mod001:29c5e0 mod001:29c700
+# What lets a force of the field fade away: the wait before it, and how much is taken off each moment
+type FadeAway size 10
+  0 waitBeforeFade
+  4 fadeTimeLeft
+  8 fadeLoss
+  c fadeBegun
+given FadeAway a0 mod003:3cc5a0
+type FadingFanForce
+  284 fade FadeAway
+type FadingPointForce
+  244 fade FadeAway
+type FadingWindForce
+  244 fade FadeAway
+# The two keys of a track a time lies between, as the search hands them back
+type KeyBefore size 4
+  0 keyBefore
+type KeyAfter size 4
+  0 keyAfter
+given KeyBefore a1 mod001:2103b0 mod001:24dc30 mod001:24ea10 mod001:252670 mod001:252970 mod001:25e690 mod001:2a01d0 mod002:367bc0 mod002:3686e0 mod002:36cc90 mod002:36d300 mod003:386ce0 mod003:3df8f0 mod003:3e0790 mod003:3e49c0 mod028:447860 mod028:448380 mod028:44c930 mod028:44cfa0
+given KeyAfter a2 mod001:2103b0 mod001:24dc30 mod001:24ea10 mod001:252670 mod001:252970 mod001:25e690 mod001:2a01d0 mod002:367bc0 mod002:3686e0 mod002:36cc90 mod002:36d300 mod003:386ce0 mod003:3df8f0 mod003:3e0790 mod003:3e49c0 mod028:447860 mod028:448380 mod028:44c930 mod028:44cfa0
+given MovieSound a0 mod001:2bdc60 mod001:2bdbd0
+given MovieSound a2 mod001:2bd9b0 mod001:2bdac0
+type MovieSound
+  1c soundTotal
+# How a character of the field holds itself when an event says so: which one it is, and what is let go when it ends
+type FieldBodyMode
+  84 bodyOf *FieldCharacterBase
+  8c bodyModeOver
+  8e bodyModeFlags
+given FieldBodyMode a0 mod003:3d1e10 mod003:3d1ba0
+type FieldCharacterBase
+  480 bodyMode *FieldBodyMode
+type EventInterpreter
+  5e0 mapFade *ScreenFade
+given ScreenFade a0 mod003:3d3480
+given Vec4 a0 mod001:216bc0 mod001:216ad0
+# Two places the camera of a battle looks along: from the first, over the second
+type LookAcross size 24
+  0 fromX
+  4 fromZ
+  8 overX
+  c overZ
+  10 fromY
+  14 overY
+  18 acrossDistance
+given LookAcross a1 mod028:3812f0
+given PixelsHead a1 mod001:23db00
+# What a picture's pixels are, without the picture: how many bytes, how they are packed and the bits of its sides
+type PixelsHead size 10
+  4 pixelsBytes
+  c pixelsPacking
+  e widthBits
+  f heightBits
+type MatrixRows size 30
+  0 matrixRow[3] Vec4
+given MatrixRows a0 mod001:2a5880
+given MatrixRows a1 mod001:2a5880
+given CampScreen21 a0 mod021:49c690 mod021:49cc90
+# The game's settings: whole pictures (448 lines) rather than half ones
+type GameData
+  cc84 wholePictures
+# Shapes, sounds and paths
+type PlayingSound
+  54 endListener
+  270 ownerId
+type WalkAlongAPath
+  9c placeCount
+  9e walkFlags
+type PictureProjector
+  2b0 projectedSequence *PictureSequence
+  2be blendRow
+type NumberedSprite
+  e0 marksShown
+  e4 marksWanted
+type MotionData
+  54 motionBlock
+  6e tracksSet
+type MotionTrack
+  2 trackKind
+# What a character has learnt by its level: a bit for each of its sixteen rows, and those it has just learnt
+type PartyRecord
+  8e learntBits
+  90 newlyLearntBits
+type BattleGroundGrid
+  3d searchRunning
+type BattleScreenEffect
+  11a effectFlags
+type FieldMap
+  b4 mapSettings
+# The battle's extra files: seventeen places, each with its memory and its number on the disc
+type LoadedExtra size 8
+  0 extraMemory
+  4 extraNumber
+type LoadedExtras size 88
+  0 loadedExtras[17] LoadedExtra
+type BattleManager
+  154 extraFileList *LoadedExtras
+  f9 managerFlags10
+  199 managerFlags11
+given LoadedExtras a0 mod027:35f730 mod027:35f700
+# A skill that sends several attacks one after another
+type SkillOfManyAttacks on BattleSkill
+  108 attackCount
+  13c attacksStopped
+  154 untilNextAttack
+  158 skillPhase
+given SkillOfManyAttacks a0 mod270:5430d0 mod270:5431d0 mod294:544a50 mod294:544b50 mod318:5463d0 mod318:5464d0 mod342:547d50 mod342:547e50
+# A turn kept as a key: its other three numbers
+type TrackKey30
+  14 valueY
+  18 valueZ
+  1c valueW
+# The parts of a body a battle motion looks for, and the tracks it finds for them
+type BattleMotion
+  4 wantedNodes
+  8 wantedTracks
+  c wantedCount
+# The band the loading sign is written on, and how long until each of its other two texts goes
+type LoadingSign
+  14 signLeft
+  18 signTop
+  1c signRight
+  20 signBottom
+  38 secondSignWait
+  3c thirdSignWait
+# The marker over the target picked: it comes in turning, bounces twice, rests, turns once, and goes from one target to the next
+type TargetMarker
+  d0 markerMode
+  d4 bounceStep
+  d8 bounceCount
+  dc bounceHeight
+  e0 bounceSpeed
+  e4 turnAngle
+  e8 turnWidth
+  ec restTime
+  f0 comingIn
+  f4 comingAngle
+  f8 comingLeft
+  fc comingAcross
+  100 comingUp
+  104 movingOver
+  108 moveTime
+  10c opacity
+  110 markedId
+  114 markerEffect
+  120 markerPlace Vec4
+  130 placeBefore Vec4
+  140 arrowDarkens[4]
+  150 arrowShades[4]
+  160 markerFlags
+type BattleManager
+  158 targetMarker *TargetMarker
+given TargetMarker a0 mod028:3875f0 mod028:387840
+# A block of a file of effects: its sign, where the next one is, and where each emitter's settings are
+type EffectBlock size 14
+  0 blockSign
+  c nextBlock ~EffectBlock
+  10 settingsCount
+type EffectBlock
+  14 settingsAt[]
+given EffectBlock a1 22fc60
+# A pack of effects: how many blocks it has and where they are, and the pack once it is loaded
+type EffectPackRow size c
+  8 blockAt ~EffectBlock
+type EffectPack
+  5 blockCount
+  6 textureCount
+  8 effectRows[64] EffectPackRow
+type LoadedEffects size 10
+  4 effectsTable
+  8 loadedTextures
+  c blockList *EffectBlockList
+type EffectBlockList size 40
+  0 blocks[16] *EffectBlock
+given EffectPack a1 mod028:49b660
+given LoadedEffects a0 mod028:49b660
+# What every battle attack shares: the common effects, its three meshes by number and its pictures
+type SharedMemory size 14 on HeldMemory
+  10 sharedKind
+type CommonEffects
+  0 commonBlocks *LoadedEffects
+  8 sharedMemory0 *SharedMemory
+  c sharedMemory1 *SharedMemory
+  10 sharedMemory2 *SharedMemory
+given CommonEffects a0 mod028:4aa8d0
+type SealedPack
+  0 bytesLeft
+  4 unsealAt
+given SealedPack a0 mod027:366520 mod027:365fa0
+type SealedPackFile
+  4 packSign2
+given MeshDrawing a0 mod028:47b110
+# A band to draw from one corner to another: its two shades, its size as a picture, its colour and how wide it is
+type BandToDraw size 50
+  0 bandPlace Vec4
+  10 bandShade Vec4
+  20 bandShade2 Vec4
+  30 bandPicture
+  34 bandPicture2
+  38 bandColour
+  3c bandWidth
+  40 bandFlags
+type BattleRadar
+  1e0 edgeLine BandToDraw
+  230 crossLine BandToDraw
+given BandToDraw a1 mod028:42fff0
+given Vec4 a1 mod003:444340
+given FieldCamera a0 mod003:37bdb0
+# How soon each of the eighteen things a unit may do comes up
+type ActionWaits size 48
+  0 waits[18]
+given BattleGroundGrid a0 mod028:428910 mod028:4287a0
+given BattleUnitBase a1 mod028:428910
+given BattleUnitBase a0 mod028:3fd520 mod028:3fd160
+given ActionWaits a1 mod028:4e4480 mod028:4e4880 mod028:4e45f0 mod028:4e43a0
+# The grids laid over the ground, one for each size of unit
+type GroundGrids
+  4 lastGrid *BattleGroundGrid
+  8 firstGrid *BattleGroundGrid
+  c gridCount
+type BattleGroundGrid
+  4 gridBefore *BattleGroundGrid
+  8 gridAfter *BattleGroundGrid
+type BattleManager
+  160 groundGrids *GroundGrids
+given GroundGrids a0 mod028:425ec0
+type BattleUnitBase
+  1f0 walkGoal Vec4
+  410 walkSpeed
+  43c gridOfItsSize *BattleGroundGrid
+  4a4 wardTime
+  cb enemyNumber
+  2f4 attackNumber
+type ActionChoice
+  20 actionsAllowed
+type PauseFrame
+  ab0 pauseFade
+  ab4 pauseFlags
+type FieldHUDSheet
+  23a sheetFlags
+type List
+  8d listFlags
+type SceneList
+  b8 sceneListFlags
+type EventInterpreter
+  680 runningFlags
+type BattleUnitLoader
+  4dd partsInPack
+  4de partNow
+type TaskWithALoad
+  40 emitterAction *EmitterAction
+type BattleTitlePair
+  110 titleMenu *BattleMenu
+type DiscDrive
+  70 waitsUnderWay
+type FieldSealstoneMenu
+  5c0 stoneChange
+  5c1 sideChosen
+  5c2 rowChosen
+type SceneLight
+  29d canBeStrongest
+# What the battle draws and sounds its cues through
+type BattleDisplay
+  4 framesSalted
+  8 graphics *GraphicsContext
+  14 soundCues *BattleSoundCues
+type GraphicsContext
+  3e6c mixesPictures
+  3e70 pictureShare
+type BattleCamera
+  58 pictureShare
+  5c pictureShare2
+  60 mixingPictures
+given BattleSoundCues a0 mod028:385240 mod028:385280
 bodies NodeHeader 8 ModelPack 1c 28=ProjectorBody 30=FlareBody 4=LightBody 42=WindBody 41=PointForceBody 40=FanForceBody 15=WallBody 16=SphereBody 45=ColliderBody 26=SheetBody 25=RingBody 24=RingBody 20=SteadyForceBody 21=DragForceBody 22=GravityBody 19=ChanceBody 36=ChainBody
 bodies NodeHeader 8 ModelPack 20 *=CameraBody

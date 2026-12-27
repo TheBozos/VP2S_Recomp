@@ -1,6 +1,7 @@
 // BozoEngine 36991be: ps2f / VU0 ops use the host's SSE where it gives the same bits, which assumes the default
 // round-to-nearest MXCSR (as the game runs) and raises the host's sticky exception flags. The original code runs
 // at round-to-nearest here, and MXCSR is compared without those flags (rounding, FTZ and DAZ still must match).
+#include "native_float_oracle.h"
 #include "native_math.h"
 #include "bozo/ee/dispatcher.h"
 #include "bozo/ops_fpu.h"
@@ -17,26 +18,9 @@ namespace {
 void check(bool ok,std::source_location at=std::source_location::current()){
     if(!ok)throw std::runtime_error("bone matrix assertion at "+std::to_string(at.line()));
 }
-uint32_t product(uint32_t a,uint32_t b){
-    const auto sign=(a^b)&0x80000000u;unsigned ea=(a>>23)&255,eb=(b>>23)&255;if(!ea || !eb)return sign;
-    uint64_t p=uint64_t((a&0x7fffff)|0x800000)*((b&0x7fffff)|0x800000);int e=int(ea)+int(eb)-127;unsigned shift=23;
-    if(p&(1ull<<47)){++e;++shift;}if(e<=0)return sign;check(e<255);return sign|uint32_t(e<<23)|uint32_t((p>>shift)&0x7fffff);
-}
-uint32_t sum(uint32_t a,uint32_t b){
-    if((a&0x7fffffff)<(b&0x7fffffff))std::swap(a,b);
-    if(!(b&0x7fffffff))return (a&0x7fffffff)?a:(a&b&0x80000000u);
-    int e=(a>>23)&255;unsigned distance=unsigned(e)-((b>>23)&255);
-    const int64_t large=(a&0x7fffff)|0x800000,small=distance<=23?(((b&0x7fffff)|0x800000)>>distance):0;
-    int64_t value=(a>>31?-large:large)+(b>>31?-small:small);if(!value)return 0;
-    const auto sign=value<0?0x80000000u:0u;uint64_t m=value<0?-value:value;
-    while(m>=0x1000000){m>>=1;++e;}while(m<0x800000){m<<=1;--e;}
-    if(e<=0)return sign;check(e<255);return sign|uint32_t(e<<23)|uint32_t(m&0x7fffff);
-}
-uint32_t root(uint32_t bits){
-    const double target=std::bit_cast<float>(bits);uint32_t low=0,high=0x7f7fffff;
-    while(low<high){const auto mid=low+(high-low+1)/2;const double value=std::bit_cast<float>(mid);
-        if(value*value<=target)low=mid;else high=mid-1;}return low;
-}
+uint32_t product(uint32_t a,uint32_t b){return vp2s::test::nearest::product(a,b);}
+uint32_t sum(uint32_t a,uint32_t b){return vp2s::test::nearest::sum(a,b);}
+uint32_t root(uint32_t bits){return vp2s::test::nearest::root(bits);}
 template<class T>void put(Runtime &r,uint32_t p,T v){std::memcpy(r.memory.hostPointer(p,sizeof(v)),&v,sizeof(v));}
 uint32_t word(Runtime &r,uint32_t p){uint32_t v;std::memcpy(&v,r.memory.hostPointer(p,4),4);return v;}
 void referenceTransform(const float matrix[4][4],const float vector[4],unsigned weights,uint32_t out[4]){

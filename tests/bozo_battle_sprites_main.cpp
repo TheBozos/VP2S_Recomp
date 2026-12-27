@@ -369,7 +369,7 @@ int main(){try{
     // The display record [[[36d880] + 80] + 8]: page +670 = 0x75 (TEX0_2 668128ea0), ZBUF_2 +170; a field (f = 0.5).
     { constexpr uint32_t lens=0x2da000,writerL=0x1aa000,baseL=0x300000,BL=baseL|0x30000000u,rec=0x2dc000;const uint32_t wl=writerL|0x30000000u;
       put(rt,0x36d880,0x2db000u);put(rt,0x2db000u+0x80,0x2db100u);put(rt,0x2db100u+8,rec);put(rt,rec+0x670,uint16_t(0x75));put(rt,rec+0x170,0x1000000u);
-      put(rt,0x1e5984,uint8_t(0));
+      put(rt,0x1d5984,uint8_t(0));
       put(rt,0x16e9e0+0x18,0x42d4c0u);put(rt,lens,0x16e9e0u);put(rt,lens+0x90,wl);put(rt,lens+0xbb,uint8_t(0));put(rt,lens+0x17c,1);
       put(rt,writerL,BL);put(rt,writerL+8,BL+0x40);put(rt,writerL+12,BL+0x40);put(rt,writerL+16,0x400u);
       vp2s::NativeBattleSprites lenses;check(lenses.begin(&rt,wl,0x148));put(rt,writerL+8,BL+0x60);check(lenses.blend(&rt,wl,0x44));
@@ -393,7 +393,11 @@ int main(){try{
       for(unsigned j=0;j<4;++j){put(rt,strip+0x98+16*j,uint64_t(0x2800*(j&1))|uint64_t(0xe00*(j>>1))<<16);put(rt,strip+0xa0+16*j,uint64_t(0x6e00+0x2400*(j&1))|uint64_t(0x7300+0x1a00*(j>>1))<<16|0xffec7cull<<32);}
       const uint32_t stripEnd=fanEnd+0xe0;
       lenses.lensStrips(&rt,lens,wl,stripEnd);put(rt,writerL+8,stripEnd);
-      check(lb->sprites.size()==33 && lb->sprites[32].cornerUv[3][0]==1.f && lb->sprites[32].cornerUv[3][1]==1.f);
+      check(lb->sprites.size()==33 && lb->sprites[32].cornerUv[3][0]==1.f && lb->sprites[32].cornerUv[3][1]==1.f && lb->sprites[32].wholeFrame && !lb->sprites[0].wholeFrame);
+      // Progressive scan ([1d5984] set, issue 25): the display buffer is the whole 448-line frame.
+      { vp2s::NativeBattleSprites whole;put(rt,0x1d5984,uint8_t(1));put(rt,writerL+8,BL+0x40);check(whole.begin(&rt,wl,0x148));put(rt,writerL+8,BL+0x60);check(whole.blend(&rt,wl,0x44));
+        whole.lensFans(&rt,lens,wl,fanEnd);check(whole.build(wl)->sprites[0].cornerUv[0][1]==0.25f);   // (320, 112) of 640 x 448
+        put(rt,0x1d5984,uint8_t(0));put(rt,writerL+8,stripEnd); }
       const uint32_t restore=stripEnd&0x1ffffff;
       ad(restore,{{1,0x3f},{4,0x1c},{0x61,0x15},{0x44,0x43},{0x5000d,0x48},{0x8000008080ull,0x3b},{0x1000000,0x4f}});
       lenses.lensRestore(&rt,wl,stripEnd+0x80);

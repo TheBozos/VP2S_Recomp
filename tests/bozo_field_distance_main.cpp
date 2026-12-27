@@ -1,6 +1,7 @@
 // BozoEngine 36991be: ps2f / VU0 ops use the host's SSE where it gives the same bits, which assumes the default
 // round-to-nearest MXCSR (as the game runs) and raises the host's sticky exception flags. The original code runs
 // at round-to-nearest here, and MXCSR is compared without those flags (rounding, FTZ and DAZ still must match).
+#include "native_float_oracle.h"
 #include "native_math.h"
 #include "../port/vp2s_math.h"
 #include "bozo/ee/dispatcher.h"
@@ -31,48 +32,12 @@ std::array<uint32_t,12> movementRotationOracle(const uint32_t *raw){
 void check(bool v,std::source_location at=std::source_location::current()){
     if(!v)throw std::runtime_error("field distance assertion at "+std::to_string(at.line()));
 }
-uint32_t square(uint32_t b){
-    const unsigned e=(b>>23)&255;if(!e)return 0;
-    uint64_t p=uint64_t((b&0x7fffff)|0x800000)*((b&0x7fffff)|0x800000);
-    int exponent=int(e)*2-127;unsigned shift=23;
-    if(p&(1ull<<47)){++exponent;++shift;}
-    if(exponent<=0)return 0;check(exponent<255);
-    return uint32_t(exponent<<23)|uint32_t((p>>shift)&0x7fffff);
-}
-uint32_t sum(uint32_t a,uint32_t b){
-    if(a<b)std::swap(a,b);if(!b)return a;unsigned e=a>>23;const unsigned distance=e-(b>>23);
-    uint32_t m=(a&0x7fffff)|0x800000;if(distance<=23)m+=((b&0x7fffff)|0x800000)>>distance;
-    if(m&0x1000000){m>>=1;++e;}return (e<<23)|(m&0x7fffff);
-}
-uint32_t root(uint32_t bits){
-    const double target=std::bit_cast<float>(bits);uint32_t low=0,high=0x7f7fffff;
-    while(low<high){const auto mid=low+(high-low+1)/2;const double value=std::bit_cast<float>(mid);
-        if(value*value<=target)low=mid;else high=mid-1;}
-    return low;
-}
-uint32_t product(uint32_t a,uint32_t b){
-    const auto sign=(a^b)&0x80000000u;const unsigned ea=(a>>23)&255,eb=(b>>23)&255;if(!ea || !eb)return sign;
-    uint64_t p=uint64_t((a&0x7fffff)|0x800000)*((b&0x7fffff)|0x800000);int exponent=int(ea)+int(eb)-127;unsigned shift=23;
-    if(p&(1ull<<47)){++exponent;++shift;}if(exponent<=0)return sign;check(exponent<255);
-    return sign|uint32_t(exponent<<23)|uint32_t((p>>shift)&0x7fffff);
-}
-uint32_t signedSum(uint32_t a,uint32_t b){
-    if((a&0x7fffffff)<(b&0x7fffffff))std::swap(a,b);
-    if(!(b&0x7fffffff))return (a&0x7fffffff)?a:(a&b&0x80000000u);
-    int exponent=int((a>>23)&255);const auto distance=unsigned(exponent)-((b>>23)&255);
-    const int64_t large=(a&0x7fffff)|0x800000,small=distance<=23?(((b&0x7fffff)|0x800000)>>distance):0;
-    int64_t value=(a>>31?-large:large)+(b>>31?-small:small);if(!value)return 0;
-    const auto sign=value<0?0x80000000u:0u;uint64_t magnitude=value<0?-value:value;
-    while(magnitude>=0x1000000){magnitude>>=1;++exponent;}
-    while(magnitude<0x800000){magnitude<<=1;--exponent;}
-    if(exponent<=0)return sign;check(exponent<255);return sign|uint32_t(exponent<<23)|uint32_t(magnitude&0x7fffff);
-}
-uint32_t reciprocal(uint32_t bits){
-    if(!(bits&0x7fffffff))return 0x7f7fffff;
-    const double denominator=std::bit_cast<float>(bits);uint32_t lo=0,hi=0x7f7fffff;
-    while(lo<hi){const auto mid=lo+(hi-lo+1)/2;const double value=std::bit_cast<float>(mid);
-        if(value*denominator<=1.)lo=mid;else hi=mid-1;}return lo;
-}
+uint32_t square(uint32_t b){return vp2s::test::nearest::product(b,b);}
+uint32_t sum(uint32_t a,uint32_t b){return vp2s::test::nearest::sum(a,b);}
+uint32_t root(uint32_t bits){return vp2s::test::nearest::root(bits);}
+uint32_t product(uint32_t a,uint32_t b){return vp2s::test::nearest::product(a,b);}
+uint32_t signedSum(uint32_t a,uint32_t b){return vp2s::test::nearest::sum(a,b);}
+uint32_t reciprocal(uint32_t bits){return vp2s::test::nearest::quotient(0x3f800000u,bits);}
 uint32_t roundedPositive(uint64_t significant,unsigned shift,unsigned exponent,unsigned mode){
     const auto mask=(1ull<<shift)-1,remainder=significant&mask;auto mantissa=significant>>shift;
     if((mode==_MM_ROUND_UP && remainder) || (mode==_MM_ROUND_NEAREST &&

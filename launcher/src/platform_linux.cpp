@@ -203,8 +203,8 @@ namespace plat
         }
     }
 
-    std::string pickDiscImage(void *ownerWindow, const std::string &title, const std::string &filterName,
-                              const std::string &allFilesName)
+    static std::string pickFile(void *ownerWindow, const std::string &title, const std::string &filterName,
+                                const std::string &allFilesName, const char *shown, const char *extensions)
     {
         (void)title;
         struct Result
@@ -212,8 +212,8 @@ namespace plat
             std::atomic<bool> done{false};
             std::string file, error;
         } result;
-        const std::string discs = filterName + " (*.iso, *.bin, *.cue)";
-        const SDL_DialogFileFilter filters[] = {{discs.c_str(), "iso;bin;cue;ISO;BIN;CUE"}, {allFilesName.c_str(), "*"}};
+        const std::string files = filterName + shown;
+        const SDL_DialogFileFilter filters[] = {{files.c_str(), extensions}, {allFilesName.c_str(), "*"}};
         SDL_ShowOpenFileDialog(
             [](void *user, const char *const *files, int)
             {
@@ -234,6 +234,17 @@ namespace plat
             messageBox("DC Launcher", "No file dialog could open (" + result.error +
                                            "). Install zenity or your desktop's xdg-desktop-portal, then try again.");
         return result.file;
+    }
+
+    std::string pickDiscImage(void *ownerWindow, const std::string &title, const std::string &filterName,
+                              const std::string &allFilesName)
+    {
+        return pickFile(ownerWindow, title, filterName, allFilesName, " (*.iso, *.bin, *.cue)", "iso;bin;cue;ISO;BIN;CUE");
+    }
+
+    std::string pickZip(void *ownerWindow, const std::string &title, const std::string &filterName, const std::string &allFilesName)
+    {
+        return pickFile(ownerWindow, title, filterName, allFilesName, " (*.zip)", "zip;ZIP");
     }
 
     namespace

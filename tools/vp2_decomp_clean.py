@@ -4222,7 +4222,7 @@ PORT_CHANGES = {int(x, 16) for name in ('camp_cheats', 'cheats', 'coop', 'coop_m
                 0x2c3cb4,      # native_seed.cpp: the warm-up's count, in v0
                 0x447a48,      # native_textures.cpp: sets a0 where the instruction sets t0
                 0x2cb490,      # native_scene.cpp: asks for the calling routine's fp (221260's frame)
-                0x374c04, 0x374c10, 0x3843a0, 0x4427c4, 0x4427d0}      # in pieces of a longer routine, whose stack or registers they go by
+                0x374c04, 0x374c10, 0x3843a0, 0x4427c4, 0x4427d0, 0x4524e4, 0x4524f0}      # in pieces of a longer routine, whose stack or registers they go by
 PORT_CHANGES -= OWN_RESULT
 # Handlers not read yet: whether they look at more than their instruction's registers (24769c: at ra and s0) is not known.
 PORT_CHANGES |= {int(x, 16) for x in Path(__file__).with_name('vp2_clean_unread.txt').read_text(encoding='utf-8').split()}
@@ -4427,13 +4427,18 @@ class Bridges:
 
     def get(self, module, a, draft):
         """A Callee whose `name` is the bridge's, and the bridge's text."""
-        name = f'draft_{module or "main"}_{a:x}'
+        name, some = f'draft_{module or "main"}_{a:x}', set()       # (`some`: read by the routine of some of the modules only)
         if a in self.early:
             raise Unsupported('a handler of the port that may look at its caller')
         if a in LIBRARY:
             name, wants = LIBRARY[a]
         elif draft and a not in self.hand:
             wants = self.callers.wants[a]
+        elif a in self.drafted and a not in self.hand and a not in self.images.get(module, ()):
+            # Several modules have a routine there and which one is loaded is not known here (the field calls into the map view
+            # that is open): what any of them reads. (What stays in memory beside the caller says nothing of it.)
+            wants = self.callers.wants[a]
+            some = (set(wants) & ARGUMENTS) - self.read_by_all(a)
         else:
             wants = self.reads(module, a)
         if UNKNOWN in wants:
@@ -4441,13 +4446,25 @@ class Bridges:
         result, either, ints, floats = self.leaves(self.callers.live[a], self.callers.sets.get(a, TEMPS))
         if a in LIBRARY:
             either = False
-        maybe = set() if a in LIBRARY else self.callers.maybe.get(a, set()) - set(wants)
+        maybe = set() if a in LIBRARY else self.callers.maybe.get(a, set()) - set(wants) | some
         plain, odd = self.order(set(wants) | maybe)
         kinds = self.kinds(plain)
         leaves = tuple(r for r in self.callers.live[a] if r not in ('v0', 'f0') and r in self.callers.sets.get(a, TEMPS))
         c = Callee(name, kinds, result, {None: 'void', 'v0': 'i64', 'f0': 'f32'}[result], ints, floats, 0, a in self.stacked or not draft and a not in LIBRARY, either, frozenset(maybe) if maybe else None, odd, leaves,
                    a in self.sited or a not in self.drafted and a not in LIBRARY, part=leaves)
         return c, self.text(c, kinds, a)
+
+    def read_by_all(self, a):
+        """The arguments that the routine at an address reads in every module that has one there."""
+        every = None
+        for m, words in self.images.items():
+            if a in words:
+                try:
+                    got = self.reads(m, a)
+                except Unsupported:
+                    got = set()
+                every = set(got) if every is None else every & got
+        return every or set()
 
     def method(self, slot):
         """The methods at a place of the classes' tables: the arguments any of them reads (`perhaps`: not all do)."""

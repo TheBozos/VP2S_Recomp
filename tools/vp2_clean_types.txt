@@ -106,7 +106,6 @@
 1104f0 a0 SoundPlayer
 1104f0 a2 SceneObject
 110960 a0 SoundPlayer
-110da0 a2 RenderNode
 110fd0 a0 SoundPlayer
 111190 a0 SoundPlayer
 111430 a2 RenderNode
@@ -3010,6 +3009,7 @@
 3beef0 a0 BattleUnitLoader
 3bf430 a0 BattleUnitLoader
 3bf5d0 a0 BattleUnitLoader
+3c0460 a0 BattleUnitLoader
 3c05d0 a0 BattleUnitLoader
 3c0e60 a0 EventInterpreter_162104
 3c0fe0 v0 BattleUnitLoader
@@ -5184,6 +5184,8 @@
 493ed0 a0 WorldMapInfoPage itself
 494140 a0 WorldMapInfoPage
 494370 a0 WorldMapNamesPage itself
+494420 a0 PassingFieldObject_165ff0
+494420 v0 PassingFieldObject_165ff0
 4944a0 a0 PassingFieldObject_165ff0 itself
 4944a0 v0 PassingFieldObject_165ff0
 494900 v0 PassingFieldObject_165ff0
@@ -5319,6 +5321,7 @@
 497710 a0 ElementPage_16aa30
 497710 a2 MenuCursor
 497770 v0 AttackInListedParts
+4977b0 a0 ElementPage itself
 4979e0 a0 CampPage_16c8b8 itself
 4979e0 a1 CampScreen22
 497a40 a0 ElementPage_16af70
@@ -6550,6 +6553,12 @@
 500c00 a0 ParticleEmitter
 500c00 v0 ParticleEmitter16f680
 500df0 a0 BattleManagerAt108
+500f50 a0 BattleManagerAt108
+500f80 a0 BattleManagerAt108
+501010 a0 BattleManagerAt108
+501130 a0 BattleManagerAt108
+501170 a0 BattleManagerAt108
+501300 a0 BattleManagerAt108
 501430 v0 BattleManagerAt108
 5014d0 a0 BattleManagerAt108
 5014d0 v0 BattleManagerAt108
@@ -6595,7 +6604,6 @@
 505750 a0 BattleControl
 505790 a0 BattleControl
 5057d0 a0 BattleControl
-5057d0 a2 RenderNode
 505810 a0 BattleControl
 505850 a0 BattleControl
 505850 a2 RenderNode
@@ -7449,6 +7457,9 @@ mod003 46db50 a0 SlidingNoticePage itself
 mod003 47a990 a0 ListPage
 mod003 481260 a0 ShopRow itself
 mod003 481260 v0 ShopRow
+mod003 495580 a0 ListLink
+mod003 496090 a0 FieldMapView
+mod003 496d10 a0 FieldMapView
 mod004 48f030 a0 ElementPage
 mod004 48f030 v0 ElementPage
 mod004 48f230 a0 List
@@ -7473,7 +7484,9 @@ mod008 48fa00 v0 List
 mod008 48fa70 v0 SceneObject
 mod008 490b70 v0 CountdownPage
 mod009 48ef90 v0 GameObject
+mod010 44aa50 a0 PassingFieldObject_165ff0
 mod010 44ab10 a0 PassingFieldObject_165ff0
+mod010 44ac60 a0 PassingFieldObject_165ff0
 mod010 48f180 a0 WorldMap
 mod010 48f180 v0 WorldMap
 mod010 48f8b0 a0 WorldMap
@@ -7776,6 +7789,7 @@ mod023 4a6420 a0 ElementPage
 mod023 4a6420 v0 ElementPage_16cd40
 mod023 4a6bf0 a0 ElementPage_16cd40
 mod023 4a7f70 v0 ElementPage_16cd40
+mod024 449580 a0 ElementPage_16db40
 mod024 449e60 a0 ElementPage_16db40
 mod024 44a0a0 a0 ElementPage_16db40
 mod024 495580 a0 FieldMapView itself
@@ -7788,6 +7802,7 @@ mod024 497540 v0 Text
 mod024 4975b0 a0 PageScene
 mod024 497660 a0 ElementPage
 mod024 497660 v0 ElementPage
+mod024 4978c0 a0 ElementPage itself
 mod024 498700 v0 ElementPage_16d6a0
 mod024 49ce10 a0 RuledLine itself
 mod024 49ce10 v0 RuledLine
@@ -7829,6 +7844,7 @@ mod027 369530 a0 BattleFileLoader
 mod027 369530 a1 GroundZones
 mod027 369530 a3 SealedPack
 mod027 369aa0 a0 BattleFileLoader
+mod027 369ba0 a0 BattleFileLoader
 mod027 369ce0 a0 BattleFileLoader
 mod027 36a120 a0 LoadRing
 mod027 36abd0 a0 BattleManagerAt50
@@ -7934,6 +7950,8 @@ mod028 4a6420 a0 CollisionBody
 mod028 4a6bf0 a0 CollisionBody
 mod028 4a6bf0 a1 StrikeSearch
 mod028 4a8b80 a0 SwingTrail itself
+mod028 514100 a0 BattleUnitLoader
+mod028 514400 a0 BattleUnitLoader
 mod030 5165a0 a0 GroupedScenery
 mod030 5165a0 a1 Vec4 itself
 mod030 518de0 v0 BattleScript
@@ -9347,6 +9365,7 @@ BattleFileRequest+10 *BattleResults
 BattleHandover+190 *BattleEntryCapture
 BattleManager+b4 *BattleObjectRoot
 BattleManager+104 *EngineObjectRoot
+BattleManager+108 *BattleManagerAt108
 BattleManagerAtE4+88 *DeletionQueue
 BattleMenu+110 *BattleMenuPage
 BattleMenu+114 *BattleMenuPage
@@ -9354,7 +9373,6 @@ BattleMenu+118 *BattleMenuPage
 BattleObjectRoot+34 *BattleResults
 BattleObjectRoot+38 *BattleUnitBase
 BattleSoundOwner+64 *BattleUnitBase
-BattleSpokenLine+40 *BattleUnitBase
 BattleSystemAtF0+d0 *ElementPage
 BattleSystemAtF0+190 *Text15a450
 BattleUnitBase+4e0 *BattleUnitBase
@@ -9371,6 +9389,7 @@ DiscDrive+bc *DiscDrive
 DiscDrive+11c *DiscDrive
 ElementPage+144 *ElementPage
 ElementPage+468 *EventTextureUploader
+ElementPage+598 *ElementPage
 ElementPage+658 *ElementPage
 EnemyThatHealsByHits+1778 *RenderNode
 EnemyWithAnAttack+1770 *Model

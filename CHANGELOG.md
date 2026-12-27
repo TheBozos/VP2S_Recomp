@@ -5,6 +5,48 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.1.18] - 2026-12-27
+
+### Fixed
+- The game stopped with "unported native frame filter alpha during a spell-cast trail", for example when a heavy block fell
+  in the Serdberg Mountain Ruins (#34). It happened after an enemy's spell followed by loading an earlier save state: the
+  port took the spell's afterimage for still running. The glow and the afterimage can now also run at the same time.
+- Loading a save state (F7) could end the game with "a queued handler has a library completion that cannot be saved",
+  mostly in battles and while one was loading (#30). The load now waits for a safe moment, a second at most.
+
+## [0.1.17] - 2026-12-26
+
+### Fixed
+- **Japanese voices: the battles still spoke English** (#25). Every fighter's and enemy's voice in battle, and the lines
+  before, during and after a fight, now come from your Japanese disc too, not only the story scenes. The voices are read
+  from the disc image when they are needed instead of being kept in memory.
+- The game stopped when START (Controls) was pressed on the overall map (R2) (#25).
+- Widescreen: the game could stop in or after a battle ("jump to 0x0"). The port marked a camera the game had already freed,
+  and the mark landed in the data of something else.
+- Progressive scan: the "BREAK MODE" banner showed the picture behind it squashed in strips (#25).
+
+## [0.1.16] - 2026-12-26
+
+### Fixed
+- The game could stop when a battle began ("native column capture ... request differs"), after several battles in one
+  session (#32). The port kept a record of an earlier battle's opening effect and mistook it for the new one's.
+
+## [0.1.15] - 2026-12-25
+
+### Added
+- **HD textures from the launcher**: a new HD textures tab takes a texture pack made for PCSX2 and the USA disc (your own
+  download, as a .zip), converts it on your PC (a few minutes, about 4 GB) and turns it on. It can be turned off there or
+  in the game (F2 > Video), stopped and resumed, or removed. No pack comes with this port.
+
+### Fixed
+- **Brazilian Portuguese text: the game stopped when the red orb in Dipan Castle was hit** (#30). Where a text is shorter or
+  longer than the English one, the port worked out the place and size of some of the room's other blocks wrongly. All of
+  them are now found by their own headers, for every text language. Save states made before are repaired when loaded.
+- Two story scenes could stop ("unqualified object-transform arithmetic overflow") when an invisible strand of hair ran away
+  to very large numbers, as it does on the console; seen with the French text. The numbers now saturate as the console's do.
+
+## [0.1.14] - 2026-12-25
+
 ### Fixed
 - **0.1.13 with a 4:3 screen: the game stopped ("no game frame ended") at the first cutscene shot without a subtitle.** The
   black bars of 4:3 cutscenes, drawn again since 0.1.13, never reported that they were done.
@@ -288,7 +330,13 @@ decryption key included.
 - The function maps the recompiler needs are in the repository (`recomp/maps`), so no Ghidra or other analysis tool is
   needed on the player's PC; the battle core modules (27 and 28) are now read from the disc too.
 
-[Unreleased]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.12...HEAD
+[Unreleased]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.18...HEAD
+[0.1.18]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.17...v0.1.18
+[0.1.17]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.16...v0.1.17
+[0.1.16]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.15...v0.1.16
+[0.1.15]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.14...v0.1.15
+[0.1.14]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.13...v0.1.14
+[0.1.13]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.12...v0.1.13
 [0.1.12]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.11...v0.1.12
 [0.1.11]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.10...v0.1.11
 [0.1.10]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.9...v0.1.10

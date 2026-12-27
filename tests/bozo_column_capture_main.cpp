@@ -75,6 +75,18 @@ int main(){try{
     put(rt,writer+8,0x30655570u);put(rt,writer+12,0x30655570u);columns.flushed(&rt,fsp);columns.complete(fsp);check(!columns.active(fsp));
     columns.complete(fsp);                                               // the last column passes 4ddef8 twice
     rejects([&]{columns.completion(fsp);});                             // no last column flushed yet
+    // Issue #32: a battle ended, its effect was freed, and the next battle's effect got its blocks: column 3's node was
+    // column 0's before, at another record address.
+    { vp2s::NativeColumnCaptures battles;constexpr uint32_t next=0xf5bfa0,nextBuffer=0x1e00010,nextRecords=0x1e00080;
+      put(rt,object+0x1ea,uint8_t(2));battles.begin(&rt,object);
+      put(rt,object,0xdeadbeefu);                                       // freed, and written over
+      put(rt,next,vt);put(rt,next+0x94,nextBuffer);put(rt,next+0x1e4,stride);put(rt,next+0x1e8,int16_t(1));put(rt,next+0x1ea,uint8_t(2));
+      for(unsigned k=0;k<9;++k)put(rt,next+0x98+4*k,k==3?0xe8a920u:0xd00000u+0x230u*k);
+      battles.begin(&rt,next);check(!battles.capture(object));
+      q.x=64*3;const auto r=battles.column(0xe8a920u,q,nextRecords+3*stride+0x80);check(r && r->second==3 && r->first->object==next);
+      // Two running effects keep their own records.
+      put(rt,object,vt);put(rt,object+0x98,0xc00000u);for(unsigned k=1;k<9;++k)put(rt,object+0x98+4*k,0xc00000u+0x230u*k);
+      battles.begin(&rt,object);check(battles.capture(next) && battles.capture(object)); }
     std::puts("native column capture: registration, readbacks, sprite, build, flush, completion");
     return 0;
 }catch(const std::exception &e){std::fprintf(stderr,"%s\n",e.what());return 1;}}

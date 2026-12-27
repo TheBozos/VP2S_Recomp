@@ -127,12 +127,12 @@ namespace plat
         }
     }
 
-    std::string pickDiscImage(void *ownerWindow, const std::string &title, const std::string &filterName,
-                              const std::string &allFilesName)
+    static std::string pickFile(void *ownerWindow, const std::string &title, const std::string &filterName,
+                                const std::string &allFilesName, const wchar_t *shown, const wchar_t *patterns)
     {
-        std::wstring filter = widen(filterName) + L" (*.iso, *.bin, *.cue)";
+        std::wstring filter = widen(filterName) + shown;
         filter.push_back(L'\0');
-        filter += L"*.iso;*.bin;*.cue";
+        filter += patterns;
         filter.push_back(L'\0');
         filter += widen(allFilesName) + L" (*.*)";
         filter.push_back(L'\0');
@@ -152,6 +152,17 @@ namespace plat
             return {};
         file.resize(wcslen(file.c_str()));
         return narrow(file);
+    }
+
+    std::string pickDiscImage(void *ownerWindow, const std::string &title, const std::string &filterName,
+                              const std::string &allFilesName)
+    {
+        return pickFile(ownerWindow, title, filterName, allFilesName, L" (*.iso, *.bin, *.cue)", L"*.iso;*.bin;*.cue");
+    }
+
+    std::string pickZip(void *ownerWindow, const std::string &title, const std::string &filterName, const std::string &allFilesName)
+    {
+        return pickFile(ownerWindow, title, filterName, allFilesName, L" (*.zip)", L"*.zip");
     }
 
     void open(const std::string &target)

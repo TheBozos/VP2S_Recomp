@@ -244608,8 +244608,8 @@ L_36e950:;
     v0 = 1;
     v1 = v1 >> 33;
     v1 = sx32(u32(v1) >> 11);
-    sw(u32(s5) + 0x34, u32(v1));
-    a0 = lw(0x36d880);   // the battle system
+    if (!call.native(0x36e9cc)) { sw(u32(s5) + 0x34, u32(v1)); }
+    a0 = lw(u32(at) - 0x2780);
     v1 = lbu(u32(a0) + 0x5c);
     v1 = sx32(u32(v1) + 1);
     sb(u32(a0) + 0x5c, u32(v1));

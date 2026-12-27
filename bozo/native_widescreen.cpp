@@ -16,6 +16,7 @@
 #include <fstream>
 #include <mutex>
 #include <string>
+#include <utility>
 #include <set>
 namespace vp2s {
 namespace {
@@ -75,8 +76,13 @@ bool wideCamera(uint32_t camera){
     std::lock_guard l(offscreenLock);return !offscreenCameras.contains(camera);
 }
 namespace {
-std::set<uint32_t> shapeCameras;             // cameras seen
-std::map<uint32_t,bool> tallCameras;         // those whose 16:9 shape was taken away; true: their 16:9 lens too
+// A camera seen, with its class pointer at the time: the game frees cameras (each battle's, a cutscene's) and puts other
+// things in their place, where the old shape can still lie about. The number alone once marked a freed camera as changed,
+// a byte in the middle of a battle's effect script (battle 0xa7 with Widescreen: a jump to 0).
+struct ShapeCamera{uint32_t type=0;bool title=false;};
+std::set<uint32_t> usedCameras;               // since the last update: alive
+std::map<uint32_t,ShapeCamera> shapeCameras;  // all seen: for a change of screen size only
+std::map<uint32_t,ShapeCamera> tallCameras;   // those whose 16:9 shape was taken away; title: their 16:9 lens too
 // The title's 16:9 cameras (mod002 360f9c, 3610a0, 3611a4) also take a 105 degree lens for the 4:3 one's 90: its picture
 // keeps its height and gets narrower instead. The lens goes with the shape.
 constexpr uint32_t kTitleLens=0x3fc90fdb,kWideTitleLens=0x3fea9280;
@@ -86,9 +92,11 @@ template<class T>std::optional<T> guest(Runtime *rt,uint32_t at){
     const auto *p=vp2s::guestBytes(rt,at,sizeof(T));if(!p)return std::nullopt;T v;std::memcpy(&v,p,sizeof(T));return v;
 }
 }
-void noteShapeCamera(uint32_t camera){if(shapeCameras.size()>256)shapeCameras.clear();shapeCameras.insert(camera);}
+// Called where the game works out a camera's planes, which it does in the update that changes the camera (its shape too).
+void noteShapeCamera(uint32_t camera){usedCameras.insert(camera);}
 void updateCameraShapes(Runtime *rt,uint64_t frame){
     static std::optional<bool> was;static uint64_t last=0;
+    const auto used=std::exchange(usedCameras,{});
     const auto flag=gameWidescreenFlag(rt);if(!flag)return;
     const bool tall=*flag && !widescreenRequested();   // the game's 16:9, shown stretched
     // A change of mode, or another moment loaded: the field camera may hold the other mode's shape.
@@ -104,10 +112,21 @@ void updateCameraShapes(Runtime *rt,uint64_t frame){
     const auto lens=[&](uint32_t camera,uint32_t from,uint32_t to){
         auto *at=vp2s::guestBytes(rt,camera+0x224,4);uint32_t now=0;if(at)std::memcpy(&now,at,4);
         if(!at || now!=from)return false;std::memcpy(at,&to,4);return true;};
-    const auto field=guest<uint32_t>(rt,kFieldCameraPointer);if(field)shapeCameras.insert(*field);
-    if(!tall){for(const auto camera:shapeCameras)if(set(camera,wide,standard))tallCameras[camera]=lens(camera,kWideTitleLens,kTitleLens);return;}
-    if(changed && field)tallCameras.try_emplace(*field,false);
-    for(const auto &[camera,title]:tallCameras)if(set(camera,standard,wide) && title)lens(camera,kTitleLens,kWideTitleLens);
+    const auto field=guest<uint32_t>(rt,kFieldCameraPointer);
+    const auto see=[&](uint32_t camera){if(const auto type=guest<uint32_t>(rt,camera);type && *type)shapeCameras[camera].type=*type;};
+    if(shapeCameras.size()>256)shapeCameras.clear();
+    for(const auto camera:used)see(camera);
+    if(field && *field)see(*field);
+    std::erase_if(shapeCameras,[&](const auto &seen){return guest<uint32_t>(rt,seen.first)!=seen.second.type;});
+    if(!tall){
+        const auto standardShape=[&](uint32_t camera,const ShapeCamera &seen){
+            if(set(camera,wide,standard))tallCameras[camera]={seen.type,lens(camera,kWideTitleLens,kTitleLens)};};
+        if(changed)for(const auto &[camera,seen]:shapeCameras)standardShape(camera,seen);
+        else for(const auto &[camera,seen]:shapeCameras)if(used.contains(camera) || (field && camera==*field))standardShape(camera,seen);
+        return;}
+    if(changed && field && shapeCameras.contains(*field))tallCameras.try_emplace(*field,shapeCameras[*field]);
+    for(const auto &[camera,seen]:tallCameras)
+        if(guest<uint32_t>(rt,camera)==seen.type && set(camera,standard,wide) && seen.title)lens(camera,kTitleLens,kWideTitleLens);
     tallCameras.clear();
 }
 namespace {

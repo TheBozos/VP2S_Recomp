@@ -1,4 +1,5 @@
 // Complete original scalar height-table loop, optional update and bound stores.
+#include "native_float_oracle.h"
 #include "native_math.h"
 #include "bozo/ee/dispatcher.h"
 #include "bozo/port.h"
@@ -22,21 +23,11 @@ void check(bool v,std::source_location at=std::source_location::current()){
 template<class T>void put(Runtime &r,uint32_t at,T v){auto *p=r.memory.hostPointer(at,sizeof(v));check(p);std::memcpy(p,&v,sizeof(v));}
 uint32_t word(Runtime &r,uint32_t at){uint32_t v;std::memcpy(&v,r.memory.hostPointer(at,4),4);return v;}
 int16_t half(Runtime &r,uint32_t at){int16_t v;std::memcpy(&v,r.memory.hostPointer(at,2),2);return v;}
-uint32_t product(uint32_t a){unsigned e=(a>>23)&255;if(!e)return 0;uint64_t m=uint64_t((a&0x7fffff)|0x800000)*((a&0x7fffff)|0x800000);int exponent=2*int(e)-127;unsigned shift=23;
-    if(m&(1ull<<47)){++exponent;++shift;}return exponent<=0?0:uint32_t(exponent<<23)|uint32_t((m>>shift)&0x7fffff);}
-uint32_t add(uint32_t a,uint32_t b){if(a<b)std::swap(a,b);if(!b)return a;int e=(a>>23)&255;unsigned d=unsigned(e)-((b>>23)&255);
-    uint64_t m=((a&0x7fffff)|0x800000)+(d<=23?(((b&0x7fffff)|0x800000)>>d):0);if(m>=0x1000000){m>>=1;++e;}return uint32_t(e<<23)|uint32_t(m&0x7fffff);}
-uint32_t scale(Runtime &r,uint32_t object,unsigned axis=1){uint32_t sum=0;for(unsigned i=0;i<3;++i)sum=add(sum,product(word(r,object+0x90+axis*4+i*16)));
-    if(!sum)return 0; // DAZ must not turn subnormal search candidates into zero roots.
-    const double squared=std::bit_cast<float>(sum);uint32_t lo=0,hi=0x7f7fffff;
-    while(lo<hi){auto mid=lo+(hi-lo+1)/2;const double v=std::bit_cast<float>(mid);if(v*v<=squared)lo=mid;else hi=mid-1;}return lo;}
-uint32_t signedProduct(uint32_t a,uint32_t b){const auto sign=(a^b)&0x80000000u;unsigned ea=(a>>23)&255,eb=(b>>23)&255;if(!ea || !eb)return sign;
-    uint64_t m=uint64_t((a&0x7fffff)|0x800000)*((b&0x7fffff)|0x800000);int e=int(ea)+int(eb)-127;unsigned shift=23;
-    if(m&(1ull<<47)){++e;++shift;}check(e<255);return e<=0?sign:sign|uint32_t(e<<23)|uint32_t((m>>shift)&0x7fffff);}
-uint32_t signedSum(uint32_t a,uint32_t b){if((a&0x7fffffff)<(b&0x7fffffff))std::swap(a,b);if(!(b&0x7fffffff))return (a&0x7fffffff)?a:(a&b&0x80000000u);
-    int e=(a>>23)&255;unsigned d=unsigned(e)-((b>>23)&255);const int64_t large=(a&0x7fffff)|0x800000,small=d<=23?(((b&0x7fffff)|0x800000)>>d):0;
-    const auto v=(a>>31?-large:large)+(b>>31?-small:small);if(!v)return 0;const auto sign=v<0?0x80000000u:0u;uint64_t m=v<0?-v:v;
-    while(m>=0x1000000){m>>=1;++e;}while(m<0x800000){m<<=1;--e;}check(e<255);return e<=0?sign:sign|uint32_t(e<<23)|uint32_t(m&0x7fffff);}
+uint32_t product(uint32_t a){return vp2s::test::nearest::product(a,a);}
+uint32_t add(uint32_t a,uint32_t b){return vp2s::test::nearest::sum(a,b);}
+uint32_t scale(Runtime &r,uint32_t object,unsigned axis=1){uint32_t sum=0;for(unsigned i=0;i<3;++i)sum=add(sum,product(word(r,object+0x90+axis*4+i*16)));return vp2s::test::nearest::root(sum);}
+uint32_t signedProduct(uint32_t a,uint32_t b){return vp2s::test::nearest::product(a,b);}
+uint32_t signedSum(uint32_t a,uint32_t b){return vp2s::test::nearest::sum(a,b);}
 void rowPointOracle(Runtime &r,uint32_t matrixAt,uint32_t pointAt,uint32_t destination){uint32_t matrix[4][4],point[4],out[4];std::memcpy(matrix,r.memory.hostPointer(matrixAt,64),64);std::memcpy(point,r.memory.hostPointer(pointAt,16),16);
     constexpr unsigned order[4][4]={{0,1,2,3},{1,0,2,3},{2,1,0,3},{3,1,2,0}};
     for(unsigned row=0;row<4;++row){uint32_t terms[4];for(unsigned i=0;i<4;++i)terms[i]=signedProduct(matrix[row][i],point[i]);

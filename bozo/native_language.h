@@ -89,10 +89,10 @@ std::optional<uint64_t> languagePartChain(uint64_t chainByte,uint32_t part);
 struct LanguageRead{std::vector<uint8_t> bytes;struct Piece{uint32_t at,length;uint64_t usaByte;};std::vector<Piece> pieces;};
 std::optional<LanguageRead> languageRead(uint32_t lbn,uint32_t sectors);
 
-// Between frames: appends the chosen disc's voice banks to `disc` (once per disc, after it opened) and points the
+// Between frames: lays the chosen voice disc after `disc` (once per disc, after it opened) and points the
 // game's table at them, or back at the USA disc's own. Returns false if the chosen disc cannot be used (reported once).
 bool applyLanguages(Runtime *rt,bozo::libs::DiscImage &disc,const std::string &usaImage);
-// At start, once language.ini is read: the chosen discs' slow part of the first applyLanguages (the voice banks' bytes,
+// At start, once language.ini is read: the chosen discs' slow part of the first applyLanguages (the voice tables,
 // the text layer) made on a thread of its own; applyLanguages takes it (waiting for it if it is not done).
 void prepareLanguages(const std::string &usaImage);
 // True once a text language is chosen and the game's table does not hold its files yet (laid at the next library call:

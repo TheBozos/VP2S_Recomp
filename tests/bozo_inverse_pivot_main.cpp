@@ -21,10 +21,10 @@ struct Host:bozo::ee::Host,bozo::port::Host {
             std::array<std::array<uint32_t,4>,4> matrix,weights;uint32_t maximum[4]={};
             std::memcpy(matrix.data(),rt->memory.hostPointer(c->r[4].uw[0],64),64);
             for(unsigned row=0;row<4;++row)for(unsigned lane=0;lane<4;++lane){matrix[row][lane]&=0x7fffffff;maximum[lane]=std::max(maximum[lane],matrix[row][lane]);}
-            const auto saved=_mm_getcsr();_mm_setcsr((saved&~_MM_ROUND_MASK)|_MM_ROUND_TOWARD_ZERO);
+            const vp2s::test::nearest::Mode mode;
             for(unsigned row=0;row<4;++row){const auto scale=vp2s::test::quotient(0x3f800000,maximum[row]);
                 for(unsigned lane=0;lane<4;++lane)weights[row][lane]=vp2s::test::product(matrix[row][lane],scale);}
-            _mm_setcsr(saved);std::memcpy(rt->memory.hostPointer(c->r[29].uw[0],64),weights.data(),64);
+            std::memcpy(rt->memory.hostPointer(c->r[29].uw[0],64),weights.data(),64);
         }
         return true;
     }

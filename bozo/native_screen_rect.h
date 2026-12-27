@@ -48,6 +48,8 @@ public:
     // "Select screen size" answer is 4:3. Its two rectangles, top then bottom; the lease holds the first.
     std::array<NativeScreenRect,2> beginLetterbox(Runtime *,uint32_t stack,uint32_t object);
     void skipLetterbox(uint32_t stack,uint32_t object);
+    // The area map's pause (mod003 class 167170, issue #25): a dark sheet over the map under the controls list.
+    NativeScreenRect beginPauseSheet(Runtime *,uint32_t stack,uint32_t object);
     // The builder 3d3660 left the fade unbuilt (+63 = 0: no writer, skip, pause
     // gate or hidden in +f5): its submit flushes an untouched (empty) writer,
     // which 120eb0 leaves alone, then completes. True if this is such a fade.

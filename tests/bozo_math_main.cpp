@@ -1,6 +1,7 @@
 // BozoEngine 36991be: ps2f / VU0 ops use the host's SSE where it gives the same bits, which assumes the default
 // round-to-nearest MXCSR (as the game runs) and raises the host's sticky exception flags. The original code runs
 // at round-to-nearest here, and MXCSR is compared without those flags (rounding, FTZ and DAZ still must match).
+#include "native_float_oracle.h"
 #include "native_math.h"
 #include "../port/vp2s_math.h"
 #include "bozo/ee/dispatcher.h"
@@ -35,6 +36,14 @@ uint32_t exactProduct(uint32_t a,uint32_t b){
     if(exponent<=0)return sign;
     if(exponent>=255)return sign|0x7f7fffffu;
     return sign|uint32_t(exponent<<23)|uint32_t((product>>shift)&0x7fffff);
+}
+// VU0's own product rounds to nearest. The largest exponent is a number like the others to the PS2, and a product too
+// large is its largest number: large ones are multiplied 2^128 smaller.
+uint32_t nearestProduct(uint32_t a,uint32_t b){
+    const unsigned ea=(a>>23)&255,eb=(b>>23)&255;
+    if(ea+eb<320)return vp2s::test::nearest::product(a,b);
+    const auto small=vp2s::test::nearest::product(ea>=eb?a-(128u<<23):a,ea>=eb?b:b-(128u<<23));
+    return ((small>>23)&255)+128>255?(small&0x80000000u)|0x7fffffffu:small+(128u<<23);
 }
 uint32_t positiveTruncatedSum(uint32_t a,uint32_t b){
     if(a<b)std::swap(a,b);if(!b)return a;
@@ -561,7 +570,7 @@ int main(int argc,char **argv){try{
             a[lane]=(random&0x807fffff)|(((random>>23)%255)<<23);
             random=random*1664525u+1013904223u;
             b[lane]=(random&0x807fffff)|(((random>>23)%255)<<23);
-            result[lane]=exactProduct(a[lane],b[lane]);++products;
+            result[lane]=nearestProduct(a[lane],b[lane]);++products;
         }
         for(auto *ram:{r.memory.ram(),old.runtime().memory.ram()}){
             std::memcpy(ram+object+0x560,a,16);std::memcpy(ram+object+0x570,b,16);
@@ -585,7 +594,7 @@ int main(int argc,char **argv){try{
         uint32_t values[8];for(auto &v:values){random=random*1664525u+1013904223u;v=(random&0x807fffff)|(((random>>23)%220)<<23);}
         std::memcpy(reference.memory.hostPointer(left,16),values,16);std::memcpy(reference.memory.hostPointer(right,16),values+4,16);
         uint32_t a[4],b[4],result[4];std::memcpy(a,reference.memory.hostPointer(left,16),16);std::memcpy(b,reference.memory.hostPointer(right,16),16);
-        for(unsigned i=0;i<4;++i)result[i]=exactProduct(a[i],b[i]);
+        for(unsigned i=0;i<4;++i)result[i]=nearestProduct(a[i],b[i]);
         std::memcpy(r.memory.flat(),reference.memory.flat(),bozo::kFlatBytes);std::memcpy(reference.memory.hostPointer(dest,16),result,16);
         R5900Context c{};for(unsigned i=1;i<32;++i){c.r[i].ud[0]=seed*32+i;c.r[i].ud[1]=~c.r[i].ud[0];}
         std::memset(c.vu0_vf,0xc3,sizeof(c.vu0_vf));c.vu0_acc.u[1]=0xbeef;c.r[3].ud[0]=dest;c.r[4].ud[0]=left;c.r[5].ud[0]=right;c.r[31].ud[0]=0x170000;
@@ -594,12 +603,12 @@ int main(int argc,char **argv){try{
         check(!std::memcmp(&c,&expected,sizeof(c)) && !std::memcmp(r.memory.flat(),reference.memory.flat(),bozo::kFlatBytes));
     }
     R5900Context invalid{};invalid.r[6].uw[0]=object+0x560;invalid.r[5].uw[0]=object+0x570;invalid.r[3].uw[0]=object+0x580;
-    const uint32_t nan=0x7fc00000;std::memcpy(p+0x560,&nan,4);uint32_t prior[4];std::memcpy(prior,p+0x580,16);
-    bool nonfiniteRejected=false;try{vp2s::nativeMathInstruction(r.memory.flat(),&invalid,&r,0x211dbc);}catch(const std::runtime_error &){nonfiniteRejected=true;}
-    check(nonfiniteRejected && !std::memcmp(prior,p+0x580,16));
-    invalid.r[4].uw[0]=object+0x560;nonfiniteRejected=false;
-    try{vp2s::nativeMathInstruction(r.memory.flat(),&invalid,&r,0x23c188);}catch(const std::runtime_error &){nonfiniteRejected=true;}
-    check(nonfiniteRejected && !std::memcmp(prior,p+0x580,16));
+    // What the PC calls not a number is one to the PS2: both products take it.
+    const uint32_t large=0x7fc00000;std::memcpy(p+0x560,&large,4);uint32_t second,given;std::memcpy(&second,p+0x570,4);invalid.r[4].uw[0]=object+0x560;
+    for(uint32_t pc:{0x211dbcu,0x23c188u}){
+        std::memset(p+0x580,0xa4,16);check(vp2s::nativeMathInstruction(r.memory.flat(),&invalid,&r,pc));
+        std::memcpy(&given,p+0x580,4);check(given==nearestProduct(large,second));
+    }
     std::memset(p,0,0x54);uint32_t type=0x1591d0;std::memcpy(p,&type,4);
     R5900Context c{};c.r[4].uw[0]=object;const auto saved=c;
     check(vp2s::nativeMathInstruction(r.memory.flat(),&c,&r,0x29e1a0));check(!std::memcmp(&saved,&c,sizeof(c)) && p[0x50]==0);

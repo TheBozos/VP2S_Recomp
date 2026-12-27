@@ -1,6 +1,7 @@
 #pragma once
 // Test-only finite float32 rational rounding. No runtime arithmetic, CPU/VU
 // execution model or game register bank is used by these numerical oracles.
+#include <cmath>
 #include <cstdint>
 #include <utility>
 #include <stdexcept>
@@ -32,5 +33,26 @@ inline uint32_t sum(uint32_t a,uint32_t b){
     const uint64_t large=uint64_t((a&0x7fffff)|0x800000)<<32,small=rightJam(uint64_t((b&0x7fffff)|0x800000)<<32,distance);
     const auto magnitude=((a^b)&0x80000000u)?large-small:large+small;
     if(!magnitude)return (_mm_getcsr()&_MM_ROUND_MASK)==_MM_ROUND_DOWN?0x80000000u:0u;return rounded(a&0x80000000u,e,magnitude);
+}
+// VU0's own arithmetic rounds to nearest, whatever the caller's mode; the caller's control word comes back as it was.
+namespace nearest {
+struct Mode{
+    const unsigned saved=_mm_getcsr();
+    Mode(){_mm_setcsr((saved&~(_MM_ROUND_MASK|0x8040u))|_MM_ROUND_NEAREST);}
+    ~Mode(){_mm_setcsr(saved);}
+    Mode(const Mode &)=delete;
+};
+inline uint32_t product(uint32_t a,uint32_t b){Mode mode;return test::product(a,b);}
+inline uint32_t sum(uint32_t a,uint32_t b){Mode mode;return test::sum(a,b);}
+inline uint32_t quotient(uint32_t a,uint32_t b){Mode mode;return test::quotient(a,b);}
+// The root of a number that is not negative. The point half way to the next number has 25 bits, so its square is exact in a double.
+inline uint32_t root(uint32_t bits){
+    Mode mode;if(!(bits&0x7f800000))return 0;
+    const auto value=[](uint32_t b,unsigned half){return std::ldexp(double(((uint64_t(b&0x7fffff)|0x800000)<<1)|half),int(b>>23)-151);};
+    const double target=value(bits,0);uint32_t low=0x00800000,high=0x7f7fffff;
+    while(low<high){const auto middle=low+(high-low+1)/2;const double v=value(middle,0);if(v*v<=target)low=middle;else high=middle-1;}
+    const double half=value(low,1);
+    return low+(half*half<target); // (a root is never half way: its square would need more bits than a number has)
+}
 }
 }

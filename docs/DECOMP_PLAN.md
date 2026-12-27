@@ -1155,6 +1155,25 @@ cleared data (3.7 MB in a field scene, 4.3 MB in battle, with the fixed data abo
 What is left in the 32 MB: the modules' first bytes, the pools' own headers and free space, the first thread's stack, and
 a few small buffers the console library keeps.
 
+### `main` merged, and what its check found (2026-12-27)
+
+BozoEngine 0.7.104, the texture pack, the languages' battle voices, the pause sheet's sites and the widescreen fixes came
+over from `main`. The whole check found four faults, three of them older than the merge:
+
+- The area map stopped the game. The field calls into the map view that is open (0x495580 and others, a different routine in
+  each view's module), and the converter had taken the arguments from the battle routine at the same address, which reads
+  none. Such a call now passes what the routine of any of the modules reads, and leaves out what only some read when the
+  caller has nothing there. **The proof cannot see this fault**: it compares only the arguments a call says it passes.
+  The bench scene `area` (the area map opened, then paused) covers it.
+- Save states left out the blocks waiting for a second look (`g_later`), how long they wait, and the modules' ids: a co-op
+  guest could take a block out of RAM at another frame than the host. They are saved now; older states still load.
+- The pause sheet's two sites go by registers of a longer routine, as the letterbox's do: that routine stays a draft.
+- `--battle` stayed armed on a co-op guest that joined after the host's battle had begun (a desync in the port's digest). It
+  is kept through the state the run starts from only.
+
+Six unit tests still expected truncating arithmetic or a return-address check; they follow the engine's rounding now.
+`VP2S_COOP_WORLD_DUMP=<stem>` writes the compared state at every hash, to find such a desync; it shows on one core.
+
 ### Drafts to C++: `tools/vp2_decomp_clean.py`, `bozo/decomp/clean.h` (2026-12-22)
 
 A lifted draft is still the MIPS code: every register, every sign extension. The tool rewrites it as a C++ function of

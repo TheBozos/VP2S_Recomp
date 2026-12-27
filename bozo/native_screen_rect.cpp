@@ -253,6 +253,36 @@ void NativeScreenRects::skipLetterbox(uint32_t stack,uint32_t object){
     if(calls.contains(stack) || skipped.contains(stack))throw std::runtime_error("native letterbox publication stack reused");
     skipped.emplace(stack,object);   // nothing built (an empty writer: 120eb0 leaves it alone); still reported done
 }
+// mod003 class 167170 (interface 1671ec at +90): the pause's owner. Opened over the area map (START, "Controls"), its
+// builder 452500 darkens the map (+c5 bit 5; the field's pause draws its frozen frame instead, class 1670d0): writer +9c
+// restarted at base + 0x40, ALPHA_2 from 3140f0 (120860), then one flat rectangle through 120a80 across the source
+// picture (w = 2 (width / 2), h = 2 (height / 2)), depth ffffaa, colour trunc(0.8 x +b0) << 24. 96 bytes. Its submit
+// 4524c0 and notify 4524a0 are the letterbox's in shape: this owner begins at the call's delay slot 4524e4, and the
+// patched return reports the object done (4524f0 gives the notify the object). The words are checked, not drawn from.
+NativeScreenRect NativeScreenRects::beginPauseSheet(Runtime *rt,uint32_t stack,uint32_t object){
+    namespace F=bozo::ps2f;uint32_t flags=0;
+    if(calls.contains(stack))throw std::runtime_error("native pause sheet publication stack reused");
+    if(value<uint32_t>(rt,object)!=0x167170 || value<uint32_t>(rt,object+0x90)!=0x1671ec || value<uint8_t>(rt,object+0x63)!=1 ||
+       !(value<uint8_t>(rt,object+0xc5)&0x20) || value<uint64_t>(rt,0x3140f0)!=0x44)
+        throw std::runtime_error("native pause sheet has no completed builder");
+    const auto source=value<uint32_t>(rt,0x35de60);
+    const int32_t sourceWidth=value<int16_t>(rt,source+0x3c6c),sourceHeight=value<int16_t>(rt,source+0x3c6e);
+    if(sourceWidth<2 || sourceWidth>2048 || sourceHeight<2 || sourceHeight>2048)throw std::runtime_error("native pause sheet source outside its range");
+    const auto writer=value<uint32_t>(rt,object+0x9c),base=value<uint32_t>(rt,writer),begin=value<uint32_t>(rt,writer+12),end=value<uint32_t>(rt,writer+8);
+    if(uint64_t(base)+0x40!=begin || uint64_t(begin)+96!=end || uint64_t(end)+16>uint64_t(base)+uint64_t(value<uint32_t>(rt,writer+16))*8)
+        throw std::runtime_error("native pause sheet writer has additional/unowned content");
+    const uint32_t level=F::mul(0x3f4ccccdu,value<uint32_t>(rt,object+0xb0),flags);   // 0.8 x +b0, a 0..128 ramp
+    if(!F::lt(level,0x43800000u) || F::lt(level,0))throw std::runtime_error("native pause sheet alpha outside a byte");
+    NativeScreenRect r{.object=object,.colour=F::toInt(level)<<24,.depth=0xffffaa,.right=2*(sourceWidth>>1),.bottom=2*(sourceHeight>>1),
+                       .sourceWidth=sourceWidth,.sourceHeight=sourceHeight,.context2=true};
+    // begin + 20: GIF tag, PRIM, RGBAQ, then XYZ2 (x0,y0) (x1,y0) (x0,y1) (x1,y1).
+    const uint32_t at=(begin&0x1ffffff)+0x20;
+    const auto gs=[](int32_t v,int32_t size){return uint64_t(uint32_t((0x800-size/2+v)<<4)&0xffffu);};
+    bool same=value<uint64_t>(rt,at+0x10)==0x244 && value<uint32_t>(rt,at+0x18)==r.colour;
+    for(unsigned k=0;k<4;++k)same=same && value<uint64_t>(rt,at+0x20+8*k)==(gs(k&1?r.right:0,sourceWidth)|gs(k&2?r.bottom:0,sourceHeight)<<16|uint64_t(r.depth)<<32);
+    if(!same)throw std::runtime_error(std::format("native pause sheet differs from its builder's (colour {:08x})",r.colour));
+    calls.emplace(stack,Lease{r,writer,begin,end});return r;
+}
 void NativeScreenRects::releaseFade(uint32_t object){
     for(const auto &[stack,call]:calls)if(call.rect.object==object)throw std::runtime_error("native fade destroyed during publication");
     fades.erase(object);
@@ -315,7 +345,7 @@ uint32_t NativeScreenRects::complete(uint32_t stack){
 }
 std::optional<bool> nativeScreenRectInstruction(R5900Context *c,Runtime *rt,uint32_t pc){
     if(!nativeScreenRectSite(pc))return std::nullopt;   // its sites: native_conditional_sites.h
-    if(pc!=0x3721a4 && pc!=0x3721b0 && pc!=0x3d38d4 && pc!=0x3d363c && pc!=0x3d364c && pc!=0x3d49b0 && pc!=0x4427c4 && pc!=0x4427d0 && pc!=0x120f4c && pc!=0x120f58)return std::nullopt;
+    if(pc!=0x3721a4 && pc!=0x3721b0 && pc!=0x3d38d4 && pc!=0x3d363c && pc!=0x3d364c && pc!=0x3d49b0 && pc!=0x4427c4 && pc!=0x4427d0 && pc!=0x4524e4 && pc!=0x4524f0 && pc!=0x120f4c && pc!=0x120f58)return std::nullopt;
     auto *d=rt?vp2s::nativeCast<bozo::ee::Dispatcher>(rt->services):nullptr;
     auto *owner=d?vp2s::nativeCast<ScreenRectOwner>(&d->host()):nullptr;
     if(!owner || !c){if(pc==0x120f4c || pc==0x120f58)return std::nullopt;throw std::runtime_error("native screen rectangle requires an owner");}
@@ -339,7 +369,15 @@ std::optional<bool> nativeScreenRectInstruction(R5900Context *c,Runtime *rt,uint
         if(!writer || value<uint32_t>(rt,writer+8)==value<uint32_t>(rt,writer+12)){rects.skipLetterbox(sp,object);return false;}   // not built this frame
         const auto bars=rects.beginLetterbox(rt,sp,object);
         try{for(const auto &bar:bars)owner->drawNativeScreenRect(bar);}catch(...){rects.cancel(sp);throw;}
-    }else if(pc==0x4427d0){
+    }else if(pc==0x4524e4){
+        // The pause owner's submit 4524c0: its submission call's delay slot (a1 = object + 90 already set).
+        const auto object=c->r[4].uw[0];
+        if((c->pc!=0x4524c0 && c->pc!=0x4524e0) || !object || c->r[5].uw[0]!=object+0x90)throw std::runtime_error("native pause sheet requires its submit method");
+        const auto writer=value<uint32_t>(rt,object+0x9c);
+        if(!writer || value<uint32_t>(rt,writer+8)==value<uint32_t>(rt,writer+12)){rects.skipLetterbox(sp,object);return false;}   // not built this frame
+        const auto rect=rects.beginPauseSheet(rt,sp,object);
+        try{owner->drawNativeScreenRect(rect);}catch(...){rects.cancel(sp);throw;}
+    }else if(pc==0x4427d0 || pc==0x4524f0){
         c->r[4].sd[0]=static_cast<int32_t>(rects.complete(sp));
     }else if(pc==0x3721b0){
         if(c->pc!=0x3721a8)throw std::runtime_error("native screen rectangle completion escaped its return");

@@ -582,7 +582,6 @@
 100b30 a1 RenderCamera
 100b30 a2 EventInterpreter
 100b30 a2 FieldObject
-100b30 a2 RenderNode
 100be0 a0 ActionEntry
 100be0 a0 BitWord
 100be0 a0 BlankRequest
@@ -708,7 +707,6 @@
 1104f0 a0 SoundPlayer
 110960 a0 SoundPlayer
 110da0 a0 SoundPlayer
-110da0 a2 RenderNode
 110fd0 a0 SoundPlayer
 111190 a0 SoundPlayer
 111430 a0 SoundPlayer
@@ -878,7 +876,6 @@
 120d80 a1 DrawListWriter
 120e20 a0 DrawListWriter
 120ea0 a0 DrawListWriter
-120eb0 a0 DrawListWriter
 120f70 a0 DrawListWriter
 120fa0 a0 DrawListWriter
 120fa0 a2 GeneralRecord
@@ -1630,7 +1627,6 @@
 2489d0 a0 RenderNode
 248a00 a0 RenderNode
 248e00 a1 RenderNode
-248e40 a0 RenderNode
 248e40 a0 SceneObject
 248fc0 a0 AimedNode
 248fc0 a0 NodeOnAJoint
@@ -7014,6 +7010,7 @@
 4ffcd0 a0 ModelWithPictureSets
 4ffdd0 a0 ModelWithPictureSets
 500df0 a0 BattleManagerAt108
+501170 a0 BattleManagerAt108
 501540 a0 BattleUnitFilter
 501540 a1 BattleControl
 501540 a1 BattleManager

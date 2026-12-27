@@ -110,6 +110,7 @@ bool VideoConfig::load(const std::string &file)
     if (!v["gs_scale"].empty())
         gsScale = std::clamp(std::atoi(v["gs_scale"].c_str()), 1, 4);
     if (!v["frame_rate"].empty()) frameRate = v["frame_rate"];
+    texturePack = v["texture_pack"];
     return true;
 }
 
@@ -123,6 +124,7 @@ bool VideoConfig::save(const std::string &file) const
         {"render_scale", renderScale},
         {"gs_scale", std::to_string(gsScale)},
         {"frame_rate", frameRate},
+        {"texture_pack", texturePack},
     };
     std::string text;
     if (std::ifstream in{plat::path(file), std::ios::binary})
@@ -140,7 +142,8 @@ bool VideoConfig::save(const std::string &file) const
     }
     if (!lines.empty() && lines.back().empty())
         lines.pop_back();
-    bool done[5] = {};
+    bool done[6] = {};
+    done[5] = texturePack.empty(); // unset: no line added (one that is there is emptied)
     size_t videoEnd = lines.size(), videoAt = lines.size();
     bool inVideo = false;
     for (size_t i = 0; i < lines.size(); ++i)
@@ -166,7 +169,7 @@ bool VideoConfig::save(const std::string &file) const
         std::string key = l.substr(first, eq - first);
         while (!key.empty() && (key.back() == ' ' || key.back() == '\t'))
             key.pop_back();
-        for (int k = 0; k < 5; ++k)
+        for (int k = 0; k < 6; ++k)
             if (key == keys[k].first)
             {
                 lines[i] = keys[k].first + " = " + keys[k].second;
@@ -179,7 +182,7 @@ bool VideoConfig::save(const std::string &file) const
         videoEnd = lines.size();
     }
     std::vector<std::string> added;
-    for (int k = 0; k < 5; ++k)
+    for (int k = 0; k < 6; ++k)
         if (!done[k])
             added.push_back(keys[k].first + " = " + keys[k].second);
     lines.insert(lines.begin() + static_cast<std::ptrdiff_t>(std::min(videoEnd, lines.size())), added.begin(), added.end());

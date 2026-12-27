@@ -416,7 +416,13 @@ int main(){try{
             try{vp2s::nativeMathInstruction(rt.memory.flat(),&c,&rt,0x21536c);}catch(const std::runtime_error &){bad=true;}
             check(bad && !std::memcmp(&savedContext,&c,sizeof(c)) && !std::memcmp(savedRam.data(),rt.memory.flat(),savedRam.size()));};
         c.r[19].ud[0]=2;rejectLinear();c.r[19].ud[0]=0;c.f[0]=0.25f;rejectLinear();c.f[0]=0.5f;
-        uint32_t invalid=0x7fc00000;std::memcpy(rt.memory.hostPointer(0x18000c,4),&invalid,4);rejectLinear();invalid=0x7f7fffff;std::memcpy(rt.memory.hostPointer(0x18000c,4),&invalid,4);
+        // An exponent-255 word is a PS2 number (French scene 508: a run-away strand's saturated rotation): computed. The
+        // squared length saturates, 1/sqrt of it is about 2^-64, and only the lane that ran away stays far from zero.
+        uint32_t invalid=0x7fffffff;std::memcpy(rt.memory.hostPointer(0x18000c,4),&invalid,4);
+        {bool threw=false;try{vp2s::nativeMathInstruction(rt.memory.flat(),&c,&rt,0x21536c);}catch(const std::runtime_error &){threw=true;}check(!threw);
+         uint32_t out[4];std::memcpy(out,rt.memory.hostPointer(0x1a0000,16),16);check(!(out[0]&0x7f800000) && !(out[1]&0x7f800000) && !(out[2]&0x7f800000));
+         check(!(out[3]>>31) && (out[3]&0x7f800000) && (out[3]&0x7f800000)!=0x7f800000);}
+        invalid=0x7f7fffff;std::memcpy(rt.memory.hostPointer(0x18000c,4),&invalid,4);
         // A finite out-of-range input follows PS2 float rules (saturates) instead of stopping (the world map, 2026-12-01).
         {bool threw=false;try{vp2s::nativeMathInstruction(rt.memory.flat(),&c,&rt,0x21536c);}catch(const std::runtime_error &){threw=true;}
          float out[4];std::memcpy(out,rt.memory.hostPointer(0x1a0000,16),16);check(!threw);

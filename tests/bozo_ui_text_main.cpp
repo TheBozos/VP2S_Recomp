@@ -90,9 +90,10 @@ int main(int argc,char **argv){try{
         R5900Context dying{};dying.pc=0x2f0de0;dying.r[4].ud[0]=object;
         if(seed&1){
             put(b,object,0x15bd70u);dying.r[31].uw[0]=0x373ee0;
-            auto invalid=dying;invalid.r[31].uw[0]+=4;bool rejected=false;
+            // (By its class: plain C++ calls the destructor with no return address.)
+            auto invalid=dying;put(b,object,0x15bd74u);bool rejected=false;
             try{vp2s::nativeUiTextInstruction(&invalid,&b,0x2f0de0);}catch(const std::exception &){rejected=true;}
-            check(rejected && after.texts.text(object)==held);
+            check(rejected && after.texts.text(object)==held);put(b,object,0x15bd70u);
         }
         const auto saved=dying;
         check(vp2s::nativeUiTextInstruction(&dying,&b,0x2f0de0)==false && !after.texts.text(object));

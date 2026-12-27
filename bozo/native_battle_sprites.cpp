@@ -502,12 +502,14 @@ void NativeBattleSprites::cornerShadeClose(Runtime *rt,uint32_t object,uint32_t 
 //   (TEX0_2, (UV, XYZ2) x 4, NOP): the displayed frame drawn over the screen.
 // - 375c80: the closing A+D block (TEXFLUSH, TEXCLUT 4, TEX1_2 61, ALPHA_2 44, TEST_2 5000d, TEXA, ZBUF_2).
 // The texture is the display buffer (TEX0_2 = page (record +670 & 0x1ff) * 32 | TBW 10 | PSMCT24 | TCC, the record
-// [[[36d880] + 80] + 8]): the frame presented last, 640 wide and 448 * f high, f = 1 with [1e5984] set, else 0.5
+// [[[36d880] + 80] + 8]): the frame presented last, 640 wide and 448 * f high, f = 1 with [1d5984] set, else 0.5
 // (a field). PSMCT24 with TCC takes TEXA's TA0 (0x60) as texel alpha, so the vertex alpha is scaled by 0x60 / 0x80.
 namespace {
 uint32_t displayRecord(Runtime *rt){return value<uint32_t>(rt,value<uint32_t>(rt,value<uint32_t>(rt,0x36d880)+0x80)+8);}
 uint64_t displayTex0(Runtime *rt){return uint64_t((value<uint16_t>(rt,displayRecord(rt)+0x670)&0x1ff)<<5)|0x68128000ull|6ull<<32;}
-float displayHeight(Runtime *rt){return value<uint8_t>(rt,0x1e5984)?448.f:224.f;}
+// Progressive scan sets the flag (375e24: 10d0f0() + 0x10000 - 0x337c). Read at 1e5984 before, it was never set: the lens
+// then showed the last picture at half its height (issue 25: BREAK MODE in progressive scan).
+float displayHeight(Runtime *rt){return value<uint8_t>(rt,0x1d5984)?448.f:224.f;}
 uint32_t lensAlpha(uint32_t rgba){return (rgba&0xffffff)|(((rgba>>24)*0x60)>>7)<<24;}
 void checkAd(Runtime *rt,uint32_t at,const std::vector<std::pair<int64_t,uint64_t>> &regs,const char *what){
     if(value<uint64_t>(rt,at)!=(0x1000000000008000ull|regs.size()) || (value<uint64_t>(rt,at+8)&15)!=0xe)
@@ -561,7 +563,7 @@ void NativeBattleSprites::lensStrips(Runtime *rt,uint32_t object,uint32_t writer
     std::vector<NativeUiSprite> strips;
     for(uint32_t l=0;l<loops;++l){const auto q=tag+0x10+0x50*l;
         if(value<uint64_t>(rt,q)!=tex0)throw std::runtime_error("native screen lens strip samples another texture");
-        NativeUiSprite s{.sprite=object,.colour=colour,.gouraud=true};s.freeUv=true;
+        NativeUiSprite s{.sprite=object,.colour=colour,.gouraud=true};s.freeUv=true;s.wholeFrame=true;
         for(unsigned j=0;j<4;++j){uint32_t z;lensVertex(rt,object,q+8+16*j,q+16+16*j,colour,s.cornerUv[j],s.fixedCorners[j],z);s.depth=z;s.cornerColours[j]=colour;}
         strips.push_back(std::move(s));}
     if(build.sprites.size()+strips.size()>4096)throw std::runtime_error("native battle sprite count outside admitted range");

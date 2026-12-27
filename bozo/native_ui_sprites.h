@@ -18,6 +18,7 @@ struct NativeUiSprite {
     bool depthMask=false;                     // TEST_2 AFAIL ZB_ONLY: texels failing the alpha test still write depth
     bool line=false;                          // a one-pixel segment corner 0 -> corner 1 (battle lines, PRIM 241 / 249)
     bool overDepth=false;                     // TEST_2 depth always, no depth write (the corner shade): over the whole scene
+    bool wholeFrame=false;                    // the shown picture laid over the whole frame (screen lens strips): stretched in widescreen
 };
 class NativeUiSprites {
     std::map<uint32_t,std::shared_ptr<const NativeButtonSheet>> sheets;

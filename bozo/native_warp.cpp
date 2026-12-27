@@ -26,6 +26,7 @@ namespace {
 std::mutex requests;   // the F2 panel arms from the window's thread; the game's thread takes the request
 std::optional<WarpRequest> pending;
 std::optional<BattleRequest> battlePending;
+bool nativeBattleFromCommandLine=false;   // --battle with --load-state: the state (saved without one) keeps it armed
 std::optional<int32_t> zonePending;
 std::optional<std::array<float,3>> movePending;
 std::deque<uint32_t> joinPending;
@@ -53,13 +54,16 @@ static bool refusedOnline(const char *what){
     std::fprintf(stderr,"[vp2s:warp] %s refused: an online co-op session is live\n",what);
     return true;
 }
+void armNativeBattle(const BattleRequest &request);
+void armCommandLineBattle(const BattleRequest &request){armNativeBattle(request);nativeBattleFromCommandLine=true;}
+void armedBattleFollowsStates(){nativeBattleFromCommandLine=false;}
 void armNativeBattle(const BattleRequest &request){if(refusedOnline("battle"))return;std::lock_guard lock(requests);battlePending=request;}
 bool nativeBattlePending(){std::lock_guard lock(requests);return battlePending.has_value();}
 void serializeNativeBattle(bozo::state::Archive &a){
     std::lock_guard lock(requests);
     bool armed=battlePending.has_value();BattleRequest r=armed?*battlePending:BattleRequest{};
     bozo::state::fields(a,armed,r.battle,r.stage,r.flags);
-    if(a.loading()){if(armed)battlePending=r;else battlePending.reset();}
+    if(a.loading()){if(armed)battlePending=r;else if(!nativeBattleFromCommandLine)battlePending.reset();nativeBattleFromCommandLine=false;}
 }
 std::vector<uint32_t> battleInstruction(const BattleRequest &r){
     if((r.flags&0xff)!=0xff)return {0x3802u,(r.stage<<16)|r.battle,r.flags};
@@ -255,7 +259,7 @@ std::optional<bool> nativeWarpInstruction(R5900Context *c,Runtime *rt,uint32_t p
         std::memcpy(fields+0x18,&snippetPc,4);std::memcpy(fields+0x604,&newArgs,4);c->r[5].uw[0]=kSnippet;
         std::fprintf(stderr,"[vp2s:battle] interpreter %x (script pc %x) starts battle %u stage %u flags %08x\n",
             object,scriptPc,battlePending->battle,battlePending->stage,battlePending->flags);
-        battlePending.reset();
+        nativeBattleFromCommandLine=false;battlePending.reset();
         return false; // The compiled fetch, dispatch and op 0x38 handler run as the game's own code.
     }
     if(!pending)return false;

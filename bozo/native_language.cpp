@@ -3,6 +3,8 @@
 #include "native_language.h"
 #include "native_widescreen.h"
 #include "native_language_files.h"
+#include "native_language_parts.h"
+#include "native_paths.h"
 #include "native_env.h"
 #include "native_glyphs.h"
 
@@ -36,7 +38,23 @@ constexpr uint32_t kSectorMask=0xFFFFFF;
 std::mutex chosenLock;
 std::string chosen;
 
-struct Added{std::vector<std::pair<uint32_t,uint32_t>> entries;bool failed=false;};   // per voice bank: (sector, sectors)
+// Battle voices (issue #25: Japanese voices chosen, the battles still spoke English). Files 2138..2589 are one bank per
+// fighter and situation, read whole at the file table's place and size, as the event banks. The lines all fighters share
+// lie in big banks (1779, 2590, 2592, 2837 and every other file from 2783 to 2829), whose tables of line starts (inverted
+// words, 2592's plain; {byte offset, id} pairs from +8, the end last) are members 64..91 of the battle interface's inner
+// pack (file 1781, member 5): the request 36e750 takes a line's start and size from the table in memory.
+constexpr uint32_t kSharedVoiceSite=0x36e9cc;
+constexpr uint16_t kFighterVoicesFirst=2138,kFighterVoicesLast=2589;
+constexpr uint32_t kBattlePack=1781,kBattleMember=5,kSharedVoicesFirst=64,kSharedVoicesLast=91;
+struct SharedLine{uint32_t usaStart,start,sectors;};   // sectors: in the USA file, and in the other disc's
+using SharedVoices=std::map<uint32_t,std::vector<SharedLine>>;   // per file, by USA start
+uint32_t sharedVoiceFile(uint32_t member){
+    constexpr uint32_t kFirst[]={2592,1779,2590,2837};
+    return member<kSharedVoicesFirst+4?kFirst[member-kSharedVoicesFirst]:2783+2*(member-kSharedVoicesFirst-4);}
+// The voice disc laid after the USA one: its first sector there, its file table, the lines of the shared banks.
+struct Added{uint32_t base=0;std::vector<std::pair<uint32_t,uint32_t>> table;SharedVoices shared;bool failed=false;};
+const Added *activeVoices=nullptr;   // the game's thread only
+std::vector<std::pair<uint32_t,uint32_t>> usaFiles;   // the USA file table (applyLanguages)
 
 // Through guestBytes: the file table is a moved record (decomp/moved.h).
 bool readWord(Runtime *rt,uint32_t at,uint32_t &out){
@@ -241,7 +259,8 @@ struct Piece{uint32_t from,length;uint64_t usaByte;};   // a chain identical on 
 struct Patch{uint32_t from;std::vector<uint8_t> bytes;};
 struct Rebuilt{uint64_t chain;uint32_t mask;uint64_t usaChain;};
 struct TextFile{uint16_t file;uint32_t lbn,sectors,addonLbn;std::vector<Piece> pieces;std::vector<std::pair<uint32_t,uint32_t>> anchors;
-                std::vector<Patch> patches;bool usaBase=false;};   // usaBase: read from the USA disc (addonLbn is its LBN)
+                std::vector<Patch> patches;bool usaBase=false;    // usaBase: read from the USA disc (addonLbn is its LBN)
+                PartLayout usaLayout,layout;};   // both discs' chains and block heads (field list parts: placeParts)
 // A text block whose ids are laid out again in USA order (tools/language_text_files.py renumbered): the other disc's
 // string count, and its blocks (USA id, other id, count; kRemoved: USA strings it lacks, else strings the USA lacks).
 constexpr uint32_t kRemoved=0x8000;
@@ -285,6 +304,15 @@ std::vector<std::pair<uint32_t,uint32_t>> chains(const std::vector<uint8_t> &b){
         const size_t end=q+16+u32(b,q+4);out.push_back({uint32_t(p),uint32_t(end)});p=end;
     }
     return out;
+}
+// A block of a map file starts on a sector with a head {0, entries, first entry's offset, 0, tag ...}: the same first
+// 16 bytes on every disc.
+PartLayout partLayout(const std::vector<uint8_t> &b,const std::vector<std::pair<uint32_t,uint32_t>> &chains){
+    PartLayout l;l.bytes=uint32_t(b.size());l.chains=chains;
+    for(uint32_t at=0;at+64<=b.size();at+=2048){
+        std::array<uint32_t,16> w;std::memcpy(w.data(),b.data()+at,64);
+        if(!w[0] && !w[3] && w[1] && w[1]<0x1000 && w[2] && w[2]<0x10000 && !(w[2]&15))l.heads.emplace(at,w);}
+    return l;
 }
 uint64_t fnv(const uint8_t *p,size_t n){uint64_t h=0xcbf29ce484222325ull;for(size_t i=0;i<n;++i){h^=p[i];h*=0x100000001b3ull;}return h^n;}
 
@@ -678,6 +706,7 @@ bool buildText(TextLayer &layer,const std::vector<std::pair<uint32_t,uint32_t>> 
             const auto [lo,hi]=known.equal_range(fnv(o.data()+a,e-a));
             for(auto it=lo;it!=hi;++it)if(it->second+(e-a)<=u.size() && !std::memcmp(u.data()+it->second,o.data()+a,e-a)){
                 t.pieces.push_back({a,e-a,uint64_t(usa[f].first)*2048+it->second});++mapped;break;}}
+        t.usaLayout=partLayout(u,uc);t.layout=partLayout(o,oc);
         t.anchors.push_back({0,0});
         // Chains paired by rank only where both discs order them alike (every identical chain at its own rank).
         bool ordered=uc.size()==oc.size();
@@ -784,7 +813,21 @@ uint32_t otherStart(const TextFile &t,uint32_t usaOffset){
 constexpr uint32_t kFieldList=0x482800,kFieldListBytes=0x2660,kFieldParts=0x2670,kFieldBytes=0x4288;
 constexpr uint64_t kFieldHash=0x7fce2da57b26d3b3ull;
 struct SizePatch{uint32_t at,usa,other;};
-std::vector<SizePatch> sizePatches;const TextLayer *sizePatchesFor=nullptr;
+std::vector<SizePatch> sizePatches;   // every word of a served file, those that stay the USA ones too
+const TextLayer *sizePatchesFor=nullptr;
+std::vector<uint8_t> usaFieldList;    // the list and parts as the USA overlay has them
+// They from the overlay's image on the disk: a state made on the field may hold a list laid for the text already.
+std::vector<uint8_t> fieldListFromImage(){
+    std::ifstream in(std::filesystem::path(imagesRoot(""))/"mod003.elf",std::ios::binary);
+    std::vector<uint8_t> elf((std::istreambuf_iterator<char>(in)),{});
+    const auto word=[&](size_t at){uint32_t v=0;if(at+4<=elf.size())std::memcpy(&v,elf.data()+at,4);return v;};
+    const uint32_t table=word(28),count=word(44)&0xffffu;
+    for(uint32_t k=0;k<count;++k){const size_t h=size_t(table)+32*k;const uint32_t from=word(h+4),at=word(h+8),size=word(h+16);
+        if(word(h)!=1 || at>kFieldList || uint64_t(at)+size<uint64_t(kFieldList)+kFieldBytes || uint64_t(from)+size>elf.size())continue;
+        const auto *p=elf.data()+from+(kFieldList-at);
+        if(fnv(p,kFieldBytes)==kFieldHash)return {p,p+kFieldBytes};}
+    return {};
+}
 }
 
 namespace {
@@ -810,27 +853,43 @@ void patchTextSizes(Runtime *rt){
     uint32_t w=0,first=0;std::memcpy(&w,list,4);std::memcpy(&first,list+0x24,4);
     if(w!=0x486b50u || first!=0x1au)return;   // the field overlay's head and first record: it is not loaded
     if(sizePatchesFor!=activeText){
-        if(fnv(list,kFieldBytes)!=kFieldHash)return;
+        if(usaFieldList.empty()){
+            if(fnv(list,kFieldBytes)==kFieldHash)usaFieldList.assign(list,list+kFieldBytes);
+            else{static bool tried=false;if(tried)return;tried=true;usaFieldList=fieldListFromImage();if(usaFieldList.empty())return;}}
+        const auto *usa=usaFieldList.data();
         sizePatches.clear();
         uint32_t part=kFieldParts;
         for(uint32_t at=0x20;at+16<=kFieldListBytes;at+=16){
-            uint32_t bytes=0,id=0,flags=0;std::memcpy(&bytes,list+at,4);std::memcpy(&id,list+at+4,4);std::memcpy(&flags,list+at+12,4);
+            uint32_t bytes=0,id=0,flags=0;std::memcpy(&bytes,usa+at,4);std::memcpy(&id,usa+at+4,4);std::memcpy(&flags,usa+at+12,4);
             const uint32_t file=(id&0xffffu)+1,parts=flags&0xffu;
             for(const auto &t:activeText->files)if(t.file==file){
-                if(const uint32_t other=otherOffset(t,bytes);other!=bytes)sizePatches.push_back({at,bytes,other});
+                sizePatches.push_back({at,bytes,otherOffset(t,bytes)});
+                std::vector<PartSpan> spans;std::vector<uint32_t> guess;
                 for(uint32_t k=0;k<parts && part+8*k+8<=kFieldBytes;++k){
-                    uint32_t off=0,n=0;std::memcpy(&off,list+part+8*k,4);std::memcpy(&n,list+part+8*k+4,4);
-                    const uint32_t from=otherStart(t,off)&~2047u,to=otherOffset(t,off+n);
-                    if(from!=off)sizePatches.push_back({part+8*k,off,from});
-                    if(to-from!=n)sizePatches.push_back({part+8*k+4,n,to-from});
+                    PartSpan s{};std::memcpy(&s.offset,usa+part+8*k,4);std::memcpy(&s.bytes,usa+part+8*k+4,4);
+                    spans.push_back(s);guess.push_back(otherStart(t,s.offset)&~2047u);}
+                const auto placed=t.usaBase?spans:placeParts(t.usaLayout,t.layout,spans,guess);   // usaBase: the USA file's own layout
+                for(uint32_t k=0;k<placed.size();++k){
+                    sizePatches.push_back({part+8*k,spans[k].offset,placed[k].offset});
+                    sizePatches.push_back({part+8*k+4,spans[k].bytes,placed[k].bytes});
                 }
                 break;}
             part+=8*parts;
         }
         sizePatchesFor=activeText;
-        std::fprintf(stderr,"[vp2s:language] field file list: %zu offsets and byte counts follow the text disc\n",sizePatches.size());
+        std::fprintf(stderr,"[vp2s:language] field file list: %zu offsets and byte counts follow the text disc\n",
+                     size_t(std::count_if(sizePatches.begin(),sizePatches.end(),[](const SizePatch &p){return p.usa!=p.other;})));
     }
-    for(const auto &p:sizePatches){std::memcpy(&w,list+p.at,4);if(w==p.usa)std::memcpy(list+p.at,&p.other,4);}
+    bool stale=false;
+    for(const auto &p:sizePatches){std::memcpy(&w,list+p.at,4);if(w==p.other)continue;
+        if(w==p.usa)std::memcpy(list+p.at,&p.other,4);else stale=true;}
+    if(!stale)return;
+    // Neither disc's value: a state made by a version that placed a part wrongly (before 0.1.15), or with another text
+    // disc. Laid again once the rest of the list is the USA one (the overlay whole in memory).
+    std::vector<uint8_t> laid(usaFieldList);for(const auto &p:sizePatches)std::memcpy(laid.data()+p.at,list+p.at,4);
+    if(std::memcmp(laid.data(),list,kFieldBytes))return;
+    for(const auto &p:sizePatches)std::memcpy(list+p.at,&p.other,4);
+    std::fprintf(stderr,"[vp2s:language] field file list: laid again for the text disc\n");
 }
 
 std::optional<uint64_t> languagePartChain(uint64_t chain,uint32_t part){
@@ -1010,12 +1069,47 @@ void replaceVoiceHeaders(Runtime *rt,const std::vector<size_t> &moved,const std:
     if(replaced)std::fprintf(stderr,"[vp2s:language] %zu voice bank headers in memory follow the voices laid now\n",replaced);
 }
 
+// The shared battle banks' lines on both discs, paired by place (the ids must agree). Empty if a table does not pair:
+// those lines then stay English.
+SharedVoices sharedVoices(const std::string &usaImage,const std::vector<std::pair<uint32_t,uint32_t>> &usa,
+                          const std::string &image,const std::vector<std::pair<uint32_t,uint32_t>> &table){
+    const auto inner=[](const std::string &path,const std::vector<std::pair<uint32_t,uint32_t>> &files){
+        std::vector<uint8_t> none;if(files.size()<=kBattlePack)return none;
+        std::ifstream in(path,std::ios::binary);const auto pack=openPack(readFile(in,files[kBattlePack]));
+        if(!pack || pack->members.size()<=kBattleMember)return none;
+        const auto &m=pack->members[kBattleMember];const auto e=clearPack(m);
+        return e.size()<2?none:chainPart(m,e[0].offset&0x7fffffff);};
+    const auto u=inner(usaImage,usa),o=inner(image,table);const auto ue=clearPack(u),oe=clearPack(o);
+    SharedVoices all;
+    if(ue.size()<=kSharedVoicesLast+1 || oe.size()!=ue.size())return all;
+    for(uint32_t k=kSharedVoicesFirst;k<=kSharedVoicesLast;++k){const uint32_t f=sharedVoiceFile(k),mask=f==2592?0:0xffffffffu;
+        const uint32_t ua=ue[k].offset&0x7fffffff,un=(ue[k+1].offset&0x7fffffff)-ua,oa=oe[k].offset&0x7fffffff;
+        if((oe[k+1].offset&0x7fffffff)-oa!=un)return {};
+        if(un<24 || usa.size()<=f || table.size()<=f || usa[f].second<2)continue;   // 2821: an empty bank
+        auto &lines=all[f];bool ended=false;
+        for(uint32_t at=8;at+16<=un && !ended;at+=8){
+            const uint32_t us=(u32(u,ua+at)^mask)&0x7fffffff,uNext=(u32(u,ua+at+8)^mask)&0x7fffffff;
+            const uint32_t os=(u32(o,oa+at)^mask)&0x7fffffff,oNext=(u32(o,oa+at+8)^mask)&0x7fffffff;
+            if(u32(u,ua+at+4)!=u32(o,oa+at+4) || uNext<=us || oNext<=os || ((us|os|oNext)&2047) || oNext>>11>table[f].second)return {};
+            lines.push_back({us>>11,os>>11,(oNext-os)>>11});
+            ended=uNext>>11==usa[f].second;}
+        if(!ended)return {};}
+    return all;
+}
+
 // The first applyLanguages' slow part, made at start on a thread of its own (prepareLanguages): the USA file table, the
-// voice banks' bytes and the text layer (with the French text, 2 to 4 s). Done on the game's thread at the first map
+// voice disc's tables and the text layer (with the French text, 2 to 4 s). Done on the game's thread at the first map
 // after a state was loaded, it stopped the game that long; from a start it hid in the boot's own loads.
 namespace {
 struct Prepared{std::string usaImage,voice,text;std::vector<std::pair<uint32_t,uint32_t>> usa;
-                std::vector<std::vector<uint8_t>> voiceBytes;bool voiceFailed=false;std::optional<TextLayer> layer;};
+                std::optional<Added> voices;std::optional<TextLayer> layer;};
+// The voice disc's file table and shared lines (nothing is laid yet); failed if it is no VP2 disc with voice banks.
+Added readVoices(const std::string &usaImage,const std::vector<std::pair<uint32_t,uint32_t>> &usa,const std::string &image){
+    Added a;a.table=readDiscFileTable(image);
+    for(const uint16_t f:voiceBankFiles())a.failed=a.failed || a.table.size()<=f || !a.table[f].second;
+    for(uint32_t f=kFighterVoicesFirst;f<=kFighterVoicesLast;++f)a.failed=a.failed || a.table.size()<=f || !a.table[f].second;
+    if(!a.failed)a.shared=sharedVoices(usaImage,usa,image,a.table);
+    return a;}
 std::future<Prepared> preparing;
 }
 void prepareLanguages(const std::string &usaImage){
@@ -1024,12 +1118,7 @@ void prepareLanguages(const std::string &usaImage){
     preparing=std::async(std::launch::async,[usaImage,voice,text]{
         Prepared p;p.usaImage=usaImage;p.voice=voice;p.text=text;p.usa=readDiscFileTable(usaImage);
         if(p.usa.empty())return p;
-        if(!voice.empty()){
-            const auto table=readDiscFileTable(voice);std::ifstream in(voice,std::ios::binary);
-            for(const uint16_t f:voiceBankFiles()){
-                if(table.size()<=f || !table[f].second){p.voiceFailed=true;break;}
-                auto bytes=readFile(in,table[f]);if(bytes.empty()){p.voiceFailed=true;break;}
-                p.voiceBytes.push_back(std::move(bytes));}}
+        if(!voice.empty())p.voices=readVoices(usaImage,p.usa,voice);
         if(!text.empty()){TextLayer layer;layer.path=text;layer.usaPath=usaImage;
             layer.failed=!buildText(layer,p.usa,usaImage,textEntries(text));p.layer=std::move(layer);}
         return p;});
@@ -1049,23 +1138,18 @@ bool applyLanguages(Runtime *rt,bozo::libs::DiscImage &disc,const std::string &u
     Added *from=nullptr;
     if(!want.empty()){
         auto [it,fresh]=added.try_emplace(want);from=&it->second;
-        if(fresh && readyHere && ready->voice==want){
-            from->failed=ready->voiceFailed;
-            for(size_t k=0;k<ready->voiceBytes.size() && !from->failed;++k){const uint16_t f=voices[k];
-                from->entries.push_back({disc.addData(ready->voiceBytes[k]),readDiscFileTable(want)[f].second});}
-            ready->voiceBytes.clear();}
-        else if(fresh){
-            const auto table=readDiscFileTable(want);std::ifstream in(want,std::ios::binary);
-            for(const uint16_t f:voices){
-                if(table.size()<=f || !table[f].second){from->failed=true;break;}
-                const auto bytes=readFile(in,table[f]);if(bytes.empty()){from->failed=true;break;}
-                from->entries.push_back({disc.addData(bytes),table[f].second});}
+        if(fresh){
+            *from=readyHere && ready->voice==want && ready->voices?std::move(*ready->voices):readVoices(usaImage,usa,want);
+            // The whole disc laid after the USA one, read when a voice is asked for (the banks are 281 MB).
+            if(!from->failed)from->failed=!(from->base=disc.addImage(want));
             if(!from->failed){voiceHeaders(usaImage);voiceHeaders(want);}   // read now, not while a line plays
             if(from->failed)std::fprintf(stderr,"[vp2s:language] %s: not a VP2 disc with voice banks, the USA voices stay\n",want.c_str());
-            else std::fprintf(stderr,"[vp2s:language] voices from %s: %zu banks added\n",want.c_str(),from->entries.size());
+            else std::fprintf(stderr,"[vp2s:language] voices from %s: %zu event banks, %u battle banks, %zu shared banks\n",want.c_str(),
+                              voices.size(),unsigned(kFighterVoicesLast-kFighterVoicesFirst+1),from->shared.size());
         }
         if(from->failed)from=nullptr;
     }
+    activeVoices=from;usaFiles=usa;
     activeText=nullptr;
     if(!wantText.empty()){
         auto [it,fresh]=textLayers.try_emplace(wantText);
@@ -1075,7 +1159,9 @@ bool applyLanguages(Runtime *rt,bozo::libs::DiscImage &disc,const std::string &u
     }
     // The files laid here: the voice banks and every text file. Each entry where it should be now.
     std::map<uint16_t,std::pair<uint32_t,uint32_t>> place;
-    for(size_t k=0;k<voices.size();++k)place[voices[k]]=from?from->entries[k]:usa[voices[k]];
+    const auto voicePlace=[&](uint16_t f){return from?std::pair{from->base+from->table[f].first,from->table[f].second}:usa[f];};
+    for(const uint16_t f:voices)place[f]=voicePlace(f);
+    for(uint16_t f=kFighterVoicesFirst;f<=kFighterVoicesLast;++f)place[f]=voicePlace(f);
     for(const uint16_t f:anyTextFiles())if(!place.contains(f))place[f]=usa[f];
     if(activeText)for(const auto &t:activeText->files)place[t.file]={t.lbn,t.sectors};
     // Only a table that is the game's: each entry the USA disc's own or past the image (laid here, or by a session before:
@@ -1185,7 +1271,30 @@ std::optional<bool> fanInstruction(R5900Context *c,Runtime *rt,uint32_t pc){
 }
 }
 
+// A battle line's request (mod028 36e750) has its file (+2c) and its size in bytes (+30); 36e9cc `sw v1, 0x34(s5)` stores
+// its first sector in that file. With another disc's voices, both become that disc's line (the same one: the tables of
+// both discs hold the same ids in the same order), its sector counted from the USA file's place.
+namespace {
+std::optional<bool> sharedVoiceInstruction(R5900Context *c,Runtime *rt,uint32_t pc){
+    if(pc!=kSharedVoiceSite)return std::nullopt;
+    uint32_t word=0;if(!c || !rt || !readWord(rt,pc,word) || word!=0xaea30034)return std::nullopt;   // another overlay in the slot
+    const uint32_t request=c->r[21].uw[0],start=c->r[3].uw[0];uint32_t file=0;
+    if(!writeWord(rt,request+0x34,start) || !readWord(rt,request+0x2c,file))return false;
+    if(!activeVoices)return true;
+    const auto bank=activeVoices->shared.find(file);if(bank==activeVoices->shared.end())return true;
+    const auto &lines=bank->second;
+    const auto line=std::lower_bound(lines.begin(),lines.end(),start,[](const SharedLine &l,uint32_t s){return l.usaStart<s;});
+    if(line==lines.end() || line->usaStart!=start)return true;
+    writeWord(rt,request+0x34,activeVoices->base+activeVoices->table[file].first+line->start-usaFiles[file].first);
+    writeWord(rt,request+0x30,line->sectors*2048);
+    if(static const bool trace=VP2S_ENV("VP2S_BOZO_TRACE_LANGUAGE")!=nullptr;trace)
+        std::fprintf(stderr,"[vp2s:language] battle line: file %u sector %u -> %u, %u sectors\n",file,start,line->start,line->sectors);
+    return true;
+}
+}
+
 std::optional<bool> nativeLanguageInstruction(R5900Context *c,Runtime *rt,uint32_t pc){
+    if(auto voice=sharedVoiceInstruction(c,rt,pc))return voice;
     if(auto feather=featherInstruction(c,rt,pc))return feather;
     if(auto fan=fanInstruction(c,rt,pc))return fan;
     if(pc!=0x2e90c0 && pc!=0x2e90d8)return std::nullopt;

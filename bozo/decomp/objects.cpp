@@ -399,9 +399,9 @@ void installObjects(Runtime &rt,bool on){
             // The top bit: the blocks moved are listed as they are, with those the next frame's end looks at, so that whoever
             // loads it (an online player) holds the same ones, and the same RAM. Without it (an older state, a run without
             // the move) the blocks in use are looked for.
-            constexpr uint32_t kExact=0x80000000u;
-            uint32_t count=uint32_t(all.size())|(g_objectsOn?kExact:0);bozo::state::io(a,count);
-            const bool exact=count&kExact;count&=~kExact;
+            constexpr uint32_t kExact=0x80000000u,kLater=0x40000000u;     // kLater: with the blocks to be looked at again
+            uint32_t count=uint32_t(all.size())|(g_objectsOn?kExact|kLater:0);bozo::state::io(a,count);
+            const bool exact=count&kExact,later=count&kLater;count&=~(kExact|kLater);
             for(uint32_t i=0;i<count;++i){
                 uint32_t home=0,size=0;if(!a.loading()){home=all[i].first;size=all[i].second;}
                 bozo::state::io(a,home);bozo::state::io(a,size);
@@ -414,8 +414,16 @@ void installObjects(Runtime &rt,bool on){
                 uint32_t n=uint32_t(g_pending.size());bozo::state::io(a,n);
                 if(a.loading() && n>kRam>>5){std::fprintf(stderr,"[vp2s:objects] a bad block list in the state\n");std::abort();}
                 if(a.loading())g_pending.assign(n,{});
-                for(Pending &b:g_pending){uint32_t compare=b.compare;bozo::state::io(a,b.at);bozo::state::io(a,compare);bozo::state::io(a,b.before);b.compare=compare!=0;}
-                if(!g_objectsOn)g_pending.clear();
+                for(Pending &b:g_pending){uint32_t compare=b.compare;bozo::state::io(a,b.at);bozo::state::io(a,compare);bozo::state::io(a,b.before);b.compare=compare!=0;
+                    if(later)bozo::state::io(a,b.gap);}
+                if(later){
+                    uint32_t m=uint32_t(g_later.size());bozo::state::io(a,m);
+                    if(a.loading() && m>kRam>>5){std::fprintf(stderr,"[vp2s:objects] a bad block list in the state\n");std::abort();}
+                    if(a.loading())g_later.assign(m,{});
+                    for(Later &l:g_later){bozo::state::io(a,l.at);bozo::state::io(a,l.frames);bozo::state::io(a,l.gap);}
+                    for(Part &p:g_part)bozo::state::io(a,p.id);      // (their places: with the fixed data)
+                }
+                if(!g_objectsOn){g_pending.clear();g_later.clear();}
             }
             if(a.loading() && g_objectsOn && !exact)pendingFromHeaps();},
         [clear](Runtime *){clear();if(g_objectsOn)pendingFromHeaps();},true});

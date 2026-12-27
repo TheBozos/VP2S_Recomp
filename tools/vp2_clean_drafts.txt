@@ -199,7 +199,7 @@
 100b30 a0 DoubleBufferedEffect
 100b30 a0 DragForce
 100b30 a0 DrawnShape
-100b30 a0 Effect
+100b30 a0 Effect_153fc0
 100b30 a0 Element
 100b30 a0 ElementPage
 100b30 a0 ElementPage_15a920
@@ -285,6 +285,7 @@
 100b30 a0 FieldMapPanel
 100b30 a0 FieldMapView
 100b30 a0 FieldModelPack
+100b30 a0 FieldMovie
 100b30 a0 FieldObject
 100b30 a0 FieldObjectLikeAnother
 100b30 a0 FieldObjectWithABody
@@ -349,6 +350,7 @@
 100b30 a0 ListRoom
 100b30 a0 ListedItemLine
 100b30 a0 LoadedExtras
+100b30 a0 LoadingSign
 100b30 a0 LooseAttackModel
 100b30 a0 MapMoves
 100b30 a0 MapScene
@@ -377,6 +379,7 @@
 100b30 a0 Model_1560f0
 100b30 a0 Model_15f4b0
 100b30 a0 MotionData
+100b30 a0 MotionFile
 100b30 a0 MotionFileParts
 100b30 a0 MovieFeed
 100b30 a0 MoviePageOfTitle_15bdb0
@@ -432,7 +435,7 @@
 100b30 a0 PromptPage
 100b30 a0 PromptPage_165ec8
 100b30 a0 PulsingMark
-100b30 a0 ReachMark
+100b30 a0 ReachMark_171f50
 100b30 a0 ReducedScreenCopy
 100b30 a0 RegisteredCollider
 100b30 a0 RegisteredForce
@@ -596,6 +599,7 @@
 100be0 a0 SceneObjectPlace
 100be0 a0 SearchStep
 100be0 a0 ShapePartAt
+100be0 a0 ShapePlace
 100be0 a0 TextLetter
 100be0 a1 BattleUnitBase
 100be0 a1 ScaleFileHead
@@ -828,6 +832,7 @@
 120540 a1 FieldFiles
 120540 a1 FieldFilesKept
 120540 a1 FieldMap
+120540 a1 FieldMovie
 120540 a1 FieldPad
 120540 a1 FieldSealstoneMenu
 120540 a1 FieldTasks
@@ -837,6 +842,7 @@
 120540 a1 IconsInText
 120540 a1 KeptFile
 120540 a1 LeavingTheField
+120540 a1 LoadingSign
 120540 a1 MapChange
 120540 a1 MapCountdown
 120540 a1 MemoryCardCheck
@@ -1238,15 +1244,16 @@
 217e60 a0 MeshElement
 218030 a2 Model
 218070 a1 Model
-219620 a0 EngineObjectRoot
-21a630 a0 EngineObjectRoot
+219620 a0 MeshElementsInAList
 21a630 a0 MeshElements
+21a630 a0 MeshElementsInAList
 21a970 a0 MeshElements
 21a970 a0 SceneList
 21aa00 a1 DrawnShape
 21aa00 a2 SceneList
 21b450 a0 MeshElementMorph
 21b450 a0 RenderNode
+21ba60 a0 PointGrid
 21c4c0 a0 PointGrid
 21c880 a0 RenderNode
 21c880 a1 RenderNode
@@ -1262,7 +1269,7 @@
 21c900 a0 DepthOfField
 21c900 a0 DepthOfFieldColourCopy
 21c900 a0 DrawnShape
-21c900 a0 Effect
+21c900 a0 Effect_153fc0
 21c900 a0 FieldMapView
 21c900 a0 FieldPause
 21c900 a0 ForestHaze
@@ -1377,12 +1384,13 @@
 222aa0 a0 PlacedObject
 222aa0 a0 PlacedRectangle
 225980 a0 BattleObjectRoot
-225980 a0 Effect
+225980 a0 Effect_153fc0
 225980 a0 EngineObjectRoot
 225980 a0 GeneralEmitter
 225980 a0 GeneralEmitter1585f0
 225980 a0 GeneralEmitter162330
 225980 a0 GeneralEmitter163fa0
+225980 a0 MapAirEmitter
 225980 a0 ParticleEmitter
 225980 a0 ParticleEmitter16f680
 225980 a0 ParticleEmitter16f680_176b10
@@ -1410,9 +1418,9 @@
 225980 a0 SpriteParticles2
 2259f0 a2 EffectBlock
 225a90 a1 Effect
-22bf70 a0 Effect
-22c8b0 a0 Effect
-22c9c0 a0 Effect
+22bf70 a0 Effect_153fc0
+22c8b0 a0 Effect_153fc0
+22c9c0 a0 Effect_153fc0
 22d020 a0 ParticleEmitter
 22d1d0 a0 ParticleEmitter
 22d5f0 a0 MapAirEmitter
@@ -1447,6 +1455,7 @@
 2302a0 a0 MapCountedEmitter
 2302a0 a0 ParticleEmitter
 2302a0 a0 ParticleEmitter16f680
+230350 a0 MapAirEmitter
 230350 a0 ParticleEmitter
 230350 a0 ParticleEmitter16f680
 230350 a0 ParticleEmitter16f680_176b10
@@ -1526,7 +1535,7 @@
 23ef10 a0 ModelWithPictureSets
 23ef10 a0 Model_1560f0
 23ef10 a0 Model_15f4b0
-23ef10 a0 ReachMark
+23ef10 a0 ReachMark_171f50
 23ef10 a0 ShadowComposite
 23ef10 a0 ShadowModel
 23ef10 a0 SwingTrail
@@ -1580,15 +1589,16 @@
 248560 a0 ParticleEmitter
 248560 a0 ProjectorBox
 248560 a0 RenderCamera
+248560 a0 RenderNode
 248560 a0 SolidBox
 248560 a0 SolidRectangle
 248630 a0 AimedNode
 248630 a0 DrawnShape
 248630 a0 Effect
+248630 a0 MapAirEmitter
 248630 a0 Model_15f4b0
 248630 a0 NodeWithParts
 248630 a0 ParticleEmitter
-248630 a0 ParticleEmitter16f680
 248630 a0 ParticleEmitter16f680_176b10
 248630 a0 ParticleEmitter16f680_177400
 248630 a0 PictureProjector
@@ -1625,7 +1635,7 @@
 249390 a0 AimedNode
 249390 a0 DragForce
 249390 a0 DrawnShape
-249390 a0 Effect
+249390 a0 Effect_153fc0
 249390 a0 EndlessSolidPlane
 249390 a0 FadingFanForce
 249390 a0 FadingPointForce
@@ -1766,7 +1776,7 @@
 25e880 a1 MotionData
 25e910 a0 FieldModelPack
 25ef10 a0 ModelPack
-25ef10 a1 Effect
+25ef10 a1 Effect_153fc0
 25f290 a0 FieldModelPack
 25f3e0 a0 FieldModelPack
 25f3e0 a1 EffectRecord
@@ -1908,13 +1918,14 @@
 29dc90 a0 TextureManager
 29ddc0 a0 TextureManager
 29ddc0 a3 TextureManager
+29e5e0 a0 HeightGrid
 29eae0 a0 MeshElementHeightGrid
 29ef40 a0 HeightGrid
 29f190 a0 MeshElementHeightGrid
 29fc00 a0 EngineObjectRoot
 2a11f0 a0 FlatShadow
+2a11f0 a0 Model
 2a11f0 a0 ParticleEmitter
-2a11f0 a0 SceneObject
 2a11f0 a0 ShadowComposite
 2a1230 a0 DrawnShape
 2a1230 a0 ParticleEmitter
@@ -1923,6 +1934,7 @@
 2a1440 a1 Model
 2a1440 a1 ParticleEmitter
 2a1540 a0 DrawnShape
+2a1540 a0 MapAirEmitter
 2a1540 a0 Model
 2a1540 a0 ParticleEmitter
 2a1540 a0 ParticleEmitter16f680
@@ -1944,7 +1956,7 @@
 2a78b0 a1 KeyTrack30
 2a7bb0 a0 LastPlaces
 2a7c40 a0 LastPlaces
-2a7e00 a1 Effect
+2a7e00 a1 Effect_153fc0
 2a7e00 a3 PackEntry
 2a7e60 a0 MotionData
 2a7e60 a1 PlaceWithChanges
@@ -2144,6 +2156,7 @@
 2bedb0 a0 FieldMap
 2bedb0 a0 FieldMapPanel
 2bedb0 a0 FieldMapView
+2bedb0 a0 FieldMovie
 2bedb0 a0 FieldMusic
 2bedb0 a0 FieldObject
 2bedb0 a0 FieldPad
@@ -2172,6 +2185,8 @@
 2bedb0 a0 LightHiddenTest
 2bedb0 a0 LightsOnASphere
 2bedb0 a0 ListLink
+2bedb0 a0 LoadingSign
+2bedb0 a0 MapAirEmitter
 2bedb0 a0 MapChange
 2bedb0 a0 MapCountdown
 2bedb0 a0 MapMove
@@ -2190,7 +2205,6 @@
 2bedb0 a0 PadRecord
 2bedb0 a0 PageScene
 2bedb0 a0 ParticleBurstModel
-2bedb0 a0 ParticleEmitter16f680
 2bedb0 a0 PlaceWithChanges
 2bedb0 a0 PlacedObject
 2bedb0 a0 PlacedTogether
@@ -2257,15 +2271,16 @@
 2bee00 a0 FlatShadow
 2bee00 a0 Model
 2bee00 a0 ParticleEmitter
-2bee00 a0 SceneObject
 2bee00 a0 ShadowComposite
 2beea0 a0 SceneList
 2beef0 a0 SceneList_15da70
 2bf2e0 a0 SceneList_15da70
+2bf410 a0 SceneList
+2bf5e0 a0 SceneList
 2bf5e0 a1 FirstOfKind
 2bfa90 a0 SceneList_159230
 2bfb70 a0 SceneList
-2bfb70 a1 SceneObject
+2bfb70 a1 RenderNode
 2bfd80 a0 AlongAPath
 2bfd80 a0 Scene
 2bfd80 a0 SceneLights
@@ -4037,6 +4052,7 @@
 3d5780 a0 Model
 3d57f0 a0 FieldManager
 3d58c0 a0 FieldManager
+3d58e0 a0 MapAirEmitter
 3d58e0 a0 ParticleEmitter16f680
 3d58e0 a0 ParticleEmitter16f680_176b10
 3d58e0 a0 ParticleEmitter16f680_179700
@@ -5127,7 +5143,7 @@
 42dc80 a0 WalkAlongAPath
 42dcd0 a0 RigAlongAPath
 42dcd0 a0 WalkAlongAPath
-42df30 a0 GameObject
+42df30 a0 FieldMovie
 42df80 a0 BattleRadar
 42df80 a0 BattleScreenCover
 42df80 a0 BattleScreenEffect
@@ -5171,6 +5187,7 @@
 42ed50 a0 SecondStagedDisplay
 42ed50 a0 StagedBattleDisplay
 42ed50 a0 TargetMarker
+42ee70 a0 FieldMovie
 42fe20 a0 FieldLeader
 42fe50 a0 FieldEnemy
 42fec0 a0 BattleRadar
@@ -6010,6 +6027,7 @@
 47d970 a0 DetailPage
 47dc20 a0 DetailPage
 47ded0 a0 BattleUnitBase
+47ded0 a0 BuiltBattleModel
 47e0a0 a0 BattleControl
 47e470 a0 DetailPage
 47e8c0 a0 GroundZones
@@ -7188,13 +7206,10 @@
 514600 a0 BattleScript
 514600 a2 BattleManager
 5148c0 a0 MapAirEmitter
-5148c0 a0 ParticleEmitter16f680
 514a10 a0 GroupedScenery
 514f70 a0 SceneryWithGlowingParts_17cfa0
 515840 a0 MapAirEmitter
-515840 a0 ParticleEmitter16f680
 515c10 a0 MapAirEmitter
-515c10 a0 ParticleEmitter16f680
 516b00 a0 ParticleRulesRoot
 517280 a0 BattleScript
 517d90 a0 BattleScript
@@ -7536,7 +7551,6 @@ mod044 519870 a0 ParticleRulesRoot
 mod045 5153c0 a0 PlacedObject
 mod045 516cd0 a0 ParticleRulesRoot
 mod047 515610 a0 MapAirEmitter
-mod047 515610 a0 ParticleEmitter16f680
 mod047 51ab50 a0 ParticleRulesRoot
 mod047 51ab50 a1 ParticleRulesRoot
 mod047 51ab90 a0 GeneralEmitter

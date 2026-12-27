@@ -200,7 +200,7 @@ type MotionTrack size 14
   4 keys
   8 node *PlacedObject
 type MotionData size 80
-  30 file
+  30 file *MotionFile
   68 fileBorrowed
   38 trackCount
   40 tracks *MotionTrack
@@ -7055,7 +7055,7 @@ type BattleManagerAt150
 type PointGrid on EngineObjectRoot
   14 gridFile
   18 gridReady
-  30 gridHeader
+  30 gridHeader *GridMeasures
   34 gridIndices
   38 sizeSoFar
   40 points *Vec4
@@ -7067,7 +7067,7 @@ as PointGrid 1536e0
 type HeightGrid on EngineObjectRoot
   14 gridFile
   18 gridReady
-  30 gridHeader
+  30 gridHeader *GridMeasures
   34 gridIndices
   40 heights
   44 heightsNext
@@ -7211,10 +7211,10 @@ type ParticleRulesRoot
 type BattleManagerAt16c
   16 fadeStep
   148 fadeChanged
-  150 groundNodes
-  154 groundNodes1
-  158 groundNodes2
-  15c groundNodes3
+  150 groundNodes *ShapePlace
+  154 groundNodes1 *ShapePlace
+  158 groundNodes2 *ShapePlace
+  15c groundNodes3 *ShapePlace
 
 # The words that a battle begins and ends with: they turn round, stay, and go
 shape BattleWords BattlePictureEffect 175110
@@ -14977,5 +14977,145 @@ type SkillListPage
   730 skillKindPanel CampPanel
   928 firstRowOfKind[7]
   944 skillKindShown
+# The grid's measures: how many points across and down, where it begins and how far apart they are
+type GridMeasures size 20
+  0 gridColumns
+  4 gridRows
+  8 gridLeastX
+  c gridLeastZ
+  10 gridStep
+type PointGrid
+  3c gridNode *RenderNode
+type HeightGrid
+  3c heightsNode *RenderNode
+given PointGrid a0 mod001:21b730 mod001:21ba60
+given HeightGrid a0 mod001:29e4c0 mod001:29e5e0
+# A list of drawn shapes, and a number that a shape's owner keeps in it (the node it stands for, or how long it has shown)
+type ShapePlace size 4
+  0 shapeThere *DrawnShape
+type DrawnShape
+  594 ownersNumber
+# A motion file ("SAFH", version 9): the nodes it moves, each with its tracks one after the other
+type MotionFile
+  0 fileMark
+  c nodePackAt
+  10 fileNodeCount
+  14 fileTrackCount
+  18 fileVersion
+  1c fileLength
+  20 fileFlag
+  21 fileFlag2
+  30 fileNodesAt
+type MotionFileNode
+  0 nodeNamed
+  14 nodeTrackCount
+  18 nodeNameSum
+  23 nodeKind
+type MotionFileTrack size 10
+  0 fileBefore
+  1 fileAfter
+  2 fileTrackFlags
+  3 fileTrackKind
+  4 fileValueKind
+  6 fileKeyCount
+  8 nextTrackAt
+type MotionData
+  34 nodeCount
+  3c nodesAt
+  44 clock
+  58 usedPack *ModelPack
+  5c usedOutsidePack *ModelPack
+  69 playsByClock
+  6c clockMotionWent
+  6f fileFlagSet
+  70 fileFlag2Set
+type ModelPack
+  34 motionsUsing[16] *MotionData
+  a0 motionUseKinds[]
+given ModelPack a0 mod001:25e880
+given MotionData a1 mod001:25e880
+# The uses of items, skills and the like whose effects are being loaded and shown: who, on whom, and the file read for it
+type UseAtWork size 108
+  0 useBits
+  1 targetCountBits
+  4 useTicket
+  8 useFileTicket
+  18 useUser
+  1c useFileMemory
+  74 useTargets[20]
+  fc workNumber
+  fe wardSpent
+type BattleManagerAt148
+  14 usesAtWork[4] UseAtWork
+  434 nextUseTicket
+  438 usesRefused
+given BattleManagerAt148 a0 mod028:391c30 mod028:391ce0
+given ScrollingListPage a3 mod028:460b90
+given CellShade t2 mod028:460b90
+# How many steps a way search has found so far (its caller keeps the number)
+type StepsFound size 4
+  0 stepsFound
+given StepsFound a3 mod028:42bda0 mod028:42b9f0 mod028:42ba2c mod028:42ba34
+type BattleMenu
+  13c shapesShown *BuiltBattleModel
+  140 shapesShownKind
+  144 shapesShownSlot
+  148 shapesShownSerial
+  14c shapesLoadJob
+  19c chooseButtons
+  1c0 targetIndex
+  1c4 partsAimedAt
+type ScreenFade
+  f0 fadeDrawGroup
+# (a list goes on in another one, whose objects count with its own)
+type SceneList
+  70 goesOnIn *SceneList
+# Text laid out: the routines are a text's, whatever element holds it
+given TextBase a0 mod001:2e8770 mod001:2e8910 mod001:2e8fd0 mod001:2e9010 mod001:2e9210 mod001:2f00c0
+type TextBase
+  b0 boxLetterLimit
+  b4 runLimit
+# The air of five maps
+table 17b6d0 0 MapAirEmitter
+table 179050 0 MapAirEmitter
+table 1781c0 0 MapAirEmitter
+table 179ee0 0 MapAirEmitter
+table 17ae30 0 MapAirEmitter
+# Constructors whose class was not tied to the type they build
+table 15a9e0 0 LoadingSign
+table 15365c 0 MeshElementsInAList
+table 171f50 0 ReachMark
+table 17c870 0 MapAirEmitter
+table 154258 0 ParticleEmitter
+table 15404c 0 Effect
+table 1730d0 0 MeshElementTrail
+type LoadingSign
+  40 signTurned
+  44 thirdSignDue
+# A movie shown in the field, step by step: the field is hidden, the movie read, shown and put away, the field shown again
+type FieldMovie size 40 on GameObject
+  18 movieHeap
+  1c moviePlayer *MoviePlayer
+  20 questionPage *ElementPage
+  24 movieNumber
+  28 mapAfter
+  30 waitLeft
+  34 lastWait
+  38 toldAfter
+  3c movieStep
+  3d movieFlags
+type EventInterpreter
+  678 fieldMovie *FieldMovie
+table 164ef0 0 FieldMovie
+given FieldMovie a0 mod003:42ef10 mod003:42ee70 mod003:42eeb0 mod003:42f0e0 mod003:42f030 mod003:42df30
+type SceneLight
+  28c strengthGiven
+  29a skippedWhenAsked
+type ActionEntry
+  10 requestAwaited
+type BattleModelPack
+  bc battlePackFlags
+type BattleModelObject
+  e0 shotDirection Vec4
 bodies NodeHeader 8 ModelPack 1c 28=ProjectorBody 30=FlareBody 4=LightBody 42=WindBody 41=PointForceBody 40=FanForceBody 15=WallBody 16=SphereBody 45=ColliderBody 37=CapsuleBody 38=BallBody 39=PlaneBody 47=SolidRectangleBody 26=SheetBody 25=RingBody 24=RingBody 20=SteadyForceBody 21=DragForceBody 22=GravityBody 19=ChanceBody 36=ChainBody
 bodies NodeHeader 8 ModelPack 20 *=CameraBody

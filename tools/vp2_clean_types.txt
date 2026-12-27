@@ -615,16 +615,16 @@
 218070 a0 MeshElements
 218070 a1 Model
 218170 a0 MeshElements
-219620 a0 EngineObjectRoot
+219620 a0 MeshElementsInAList
 21a630 a0 ListLink
 21a860 a0 MeshElements
-21a970 a0 List
+21a970 a0 ListLink
 21aa00 a0 MeshElements
 21aa00 a1 DrawnShape
 21aa00 a2 SceneList
-21afe0 v0 MeshElements
-21b190 a0 List
-21b190 v0 List
+21afe0 v0 MeshElementsInAList
+21b190 a0 ListLink
+21b190 v0 MeshElementsInAList
 21b300 v0 List
 21b3d0 v0 MeshElementMorph
 21b450 a0 EngineObjectRoot
@@ -632,6 +632,8 @@
 21b660 a0 MeshElementMorph itself
 21b660 v0 MeshElementMorph
 21b6b0 v0 MeshElement
+21b730 a0 PointGrid itself
+21ba60 a0 PointGrid
 21c4c0 a0 PointGrid
 21c770 v0 MeshElement
 21c820 a0 MeshElement itself
@@ -744,11 +746,11 @@
 22bf40 a0 Effect
 22bf60 a0 Effect
 22c840 v0 ParticleRulesRoot
-22c8b0 a0 Effect
+22c8b0 a0 Effect_153fc0
 22c910 a1 ParticleEmitter
 22c910 a3 PackEntry
-22c9c0 v0 Effect
-22cab0 v0 Effect
+22c9c0 v0 Effect_153fc0
+22cab0 v0 Effect_153fc0
 22cf00 v0 EngineObjectRoot
 22cfd0 a0 ParticleEmitter
 22d020 a0 ParticleEmitter
@@ -1026,7 +1028,7 @@
 25e910 a1 RenderNode
 25e910 a3 PackEntry
 25ef10 a0 ModelPack
-25ef10 a1 Effect
+25ef10 a1 Effect_153fc0
 25f000 v0 ParticleRulesRoot
 25f1c0 v0 ParticleRulesRoot
 25f230 v0 ParticleRulesRoot
@@ -1292,6 +1294,8 @@
 29ddc0 a0 TextureManager
 29ddc0 a3 TextureManager
 29e380 v0 RenderTaskStamp
+29e4c0 a0 HeightGrid itself
+29e5e0 a0 HeightGrid
 29ef40 a0 HeightGrid
 29f190 v0 MeshElement
 29f230 a0 MeshElement itself
@@ -1318,7 +1322,7 @@
 2a0fa0 a0 MeshElement itself
 2a0fa0 v0 MotionFileParts
 2a1100 a0 RenderNode
-2a11f0 a0 SceneObject
+2a11f0 a0 DrawnShape
 2a11f0 a1 DrawnShape
 2a1440 a1 DrawnShape
 2a15a0 v0 DrawnShape
@@ -1350,7 +1354,8 @@
 2a79e0 a1 LastPlaces itself
 2a7bb0 a0 LastPlaces
 2a7c40 a0 LastPlaces
-2a7e00 a1 Effect
+2a7e00 a0 MotionData
+2a7e00 a1 Effect_153fc0
 2a7e00 a3 PackEntry
 2a7e60 a0 MotionData
 2a7e60 a1 PlaceWithChanges
@@ -1377,13 +1382,14 @@
 2b2470 a0 MotionData
 2b2470 a1 PlaceWithChanges
 2b2520 a0 MotionData
+2b2570 a0 MotionData
 2b25d0 a0 MotionData
 2b26c0 a0 MotionData
 2b26c0 a1 ModelPack
 2b26c0 a2 MotionData
-2b39f0 a0 MotionData
+2b39f0 a0 MotionData itself
 2b39f0 a1 ModelPack itself
-2b4720 a0 MotionData
+2b4720 a0 MotionData itself
 2b4720 a1 ModelPack itself
 2b4bf0 v0 MotionData
 2b4d20 v0 MotionData
@@ -1430,7 +1436,7 @@
 2be240 a0 MoviePlayer
 2be470 v0 MoviePlayer
 2bea60 a0 MoviePlayer
-2bee00 a0 SceneObject
+2bee00 a0 RenderNode
 2beea0 a0 SceneList
 2beef0 a0 SceneList_15da70
 2bf2e0 a0 SceneList
@@ -1442,7 +1448,7 @@
 2bf5e0 a1 FirstOfKind itself
 2bfa90 a0 SceneList_159230 itself
 2bfb70 a0 SceneList
-2bfb70 a1 SceneObject
+2bfb70 a1 RenderNode
 2bfba0 a0 List itself
 2bfc40 a0 List itself
 2bfce0 a0 SceneList itself
@@ -4034,16 +4040,16 @@
 42dba0 a0 WalkAlongAPath
 42dcd0 v0 AlongAPath
 42dd60 v0 ChoicePage_15ad28
-42df30 a0 GameObject
+42df30 a0 FieldMovie
 42df80 a0 BattleScreenEffect
 42df80 a1 CornerPicture
 42ec20 a0 BattleScreenEffect
 42ec70 a0 BattleScreenEffect
 42ed50 a0 BattleScreenEffect
-42ee70 a0 GameObject
-42ef10 a0 GameObject
-42ef10 v0 GameObject
-42f030 v0 GameObject
+42ee70 a0 FieldMovie
+42ef10 a0 FieldMovie
+42ef10 v0 FieldMovie
+42f030 v0 FieldMovie
 42f120 v0 PassingFieldObject_165ff0
 42f470 a0 PassingFieldObject_165ff0 itself
 42f470 v0 PassingFieldObject_165ff0
@@ -4080,6 +4086,7 @@
 4324f0 a0 FieldCharacterBase itself
 432660 a0 GroupedScenery
 4326b0 a0 GroupedScenery
+4326b0 a1 HitShapeNode
 4326e0 a0 FieldLeader
 4326e0 a1 Vec4
 4327b0 a0 FieldCharacter itself
@@ -4088,13 +4095,13 @@
 432830 a0 HitShapeNode
 432840 a0 HitShapeNode
 432840 v0 HitShapeNode
+432850 a0 HitShapeNode
 432860 a0 GroupedScenery
 432860 a1 ShapePart
 432a60 a1 Vec4
 432c60 a0 GroupedScenery
 432d30 a0 FieldObject
 432d90 a0 GroupedScenery
-432d90 a1 ShapePart
 432f80 a0 FieldLeader
 432fb0 a0 GroupedScenery
 433030 a0 FieldLeader
@@ -4249,7 +4256,7 @@
 440590 v0 BattleModel_16f3a0
 440620 v0 BattleModel_16f4c0
 4406d0 v0 FileSequence
-440720 v0 Effect
+440720 v0 Effect_153fc0
 4407d0 v0 ParticleEmitter16f680
 440890 v0 BattleHairClothChain
 440960 v0 TheBattle
@@ -4958,12 +4965,12 @@
 47c730 a0 FileSequence itself
 47c730 v0 FileSequence
 47c9e0 v0 BattleObjectRoot
-47ca80 v0 BuiltBattleModel
+47ca80 v0 ReachMark_171f50
 47cb10 a0 ShopScreen
 47cc20 a0 ShopScreen
 47cc20 a1 ShopScreen
 47cc40 a0 BuiltBattleModel itself
-47cc40 v0 BuiltBattleModel
+47cc40 v0 ReachMark_171f50
 47cdf0 a0 GroundZones
 47cdf0 a1 BattleControl
 47cef0 a0 ShopScreen
@@ -6466,9 +6473,7 @@
 4f4f50 a0 BattleManagerAt16c
 4f5510 a0 BattleManagerAt16c
 4f55d0 a0 BattleManagerAt16c
-4f55d0 a1 ShapePart
 4f58f0 a0 BattleManagerAt16c
-4f58f0 a1 ShapePart
 4f5d90 a0 BattleManagerAt16c
 4f5dd0 a0 BattleManagerAt16c
 4f5e70 v0 BattleManagerAt16c
@@ -6662,7 +6667,7 @@
 514670 v0 BitSet64
 514680 a0 ParticleEmitter16f680 itself
 514680 v0 ParticleEmitter16f680
-5148c0 a0 ParticleEmitter
+5148c0 a0 MapAirEmitter
 514940 a1 Vec4 itself
 514a10 a0 GroupedScenery
 514a10 a1 Vec4 itself
@@ -6679,17 +6684,17 @@
 515440 a1 Vec4 itself
 5156f0 v0 Effect
 5157c0 v0 SceneryWithGlowingParts_17cfa0
-515840 a0 ParticleEmitter
-515c10 a0 ParticleEmitter
+515840 a0 MapAirEmitter
+515c10 a0 MapAirEmitter
 515f90 a0 MapAirEmitter itself
 515f90 a1 EffectBlock itself
 516110 v0 Effect
 516160 v0 Effect
 516460 a1 ParticleRulesRoot
 516590 v0 BitSet64
-516790 a0 ParticleEmitter
-516790 v0 ParticleEmitter16f680
-5169a0 v0 ParticleEmitter16f680
+516790 a0 MapAirEmitter
+516790 v0 MapAirEmitter
+5169a0 v0 MapAirEmitter
 516b00 a0 ParticleRulesRoot
 516b30 a0 ParticleEmitter16f680 itself
 516b30 v0 ParticleEmitter16f680
@@ -8036,9 +8041,9 @@ mod037 515070 a1 Vec4 itself
 mod037 515f50 a0 MapAirEmitter itself
 mod037 516400 v0 ParticleRulesRoot
 mod037 516470 v0 ParticleRulesRoot
-mod037 516610 v0 ParticleEmitter16f680
-mod037 5166d0 a0 ParticleEmitter16f680
-mod037 5166d0 v0 ParticleEmitter16f680
+mod037 516610 v0 MapAirEmitter
+mod037 5166d0 a0 MapAirEmitter
+mod037 5166d0 v0 MapAirEmitter
 mod037 5167a0 a0 ParticleEmitter16f680 itself
 mod037 5167a0 v0 ParticleEmitter16f680
 mod037 516a50 v0 ParticleRulesRoot
@@ -8074,8 +8079,8 @@ mod038 5152a0 v0 SceneryWithSurfaceAndAir_178f30
 mod038 516320 a0 MapAirEmitter itself
 mod038 5167a0 v0 ParticleRulesRoot
 mod038 516810 v0 ParticleRulesRoot
-mod038 516a60 a0 ParticleEmitter
-mod038 516a60 v0 ParticleEmitter16f680
+mod038 516a60 a0 MapAirEmitter
+mod038 516a60 v0 MapAirEmitter
 mod038 51a380 v0 BitSet64
 mod038 51ac20 v0 ParticleRulesRoot
 mod038 51be80 a0 ParticleRulesRoot
@@ -8088,9 +8093,9 @@ mod039 514f50 v0 SceneryWithSurfaceAndAir_179dc0
 mod039 515f50 a0 MapAirEmitter itself
 mod039 516400 v0 ParticleRulesRoot
 mod039 516470 v0 ParticleRulesRoot
-mod039 516610 v0 ParticleEmitter16f680
-mod039 5166d0 a0 ParticleEmitter16f680
-mod039 5166d0 v0 ParticleEmitter16f680
+mod039 516610 v0 MapAirEmitter
+mod039 5166d0 a0 MapAirEmitter
+mod039 5166d0 v0 MapAirEmitter
 mod039 516a50 v0 ParticleRulesRoot
 mod039 519f70 a0 ParticleRulesRoot
 mod039 519f70 v0 ParticleRulesRoot
@@ -8129,9 +8134,9 @@ mod042 514fd0 a0 MapAirEmitter itself
 mod042 515480 v0 ParticleRulesRoot
 mod042 5154f0 v0 ParticleRulesRoot
 mod042 515610 v0 BitSet64
-mod042 515690 v0 ParticleEmitter16f680
-mod042 515750 a0 ParticleEmitter
-mod042 515750 v0 ParticleEmitter16f680
+mod042 515690 v0 MapAirEmitter
+mod042 515750 a0 MapAirEmitter
+mod042 515750 v0 MapAirEmitter
 mod042 515a40 v0 ParticleRulesRoot
 mod042 518f60 a0 ParticleRulesRoot
 mod042 518f60 v0 ParticleRulesRoot
@@ -8153,9 +8158,9 @@ mod043 5149d0 a1 Vec4 itself
 mod044 514fd0 a0 MapAirEmitter itself
 mod044 515480 v0 ParticleRulesRoot
 mod044 5154f0 v0 ParticleRulesRoot
-mod044 515690 v0 ParticleEmitter16f680
-mod044 515750 a0 ParticleEmitter
-mod044 515750 v0 ParticleEmitter16f680
+mod044 515690 v0 MapAirEmitter
+mod044 515750 a0 MapAirEmitter
+mod044 515750 v0 MapAirEmitter
 mod044 515a40 v0 ParticleRulesRoot
 mod044 518f60 a0 ParticleRulesRoot
 mod044 518f60 v0 ParticleRulesRoot
@@ -8194,8 +8199,8 @@ mod047 514950 v0 GroupedScenery_16fc60
 mod047 5149e0 a0 GroupedScenery_16fc60 itself
 mod047 5149e0 v0 GroupedScenery_16fc60
 mod047 514a90 a1 Vec4 itself
-mod047 514aa0 v0 ParticleEmitter16f680
-mod047 515610 a0 ParticleEmitter
+mod047 514aa0 v0 MapAirEmitter
+mod047 515610 a0 MapAirEmitter
 mod047 519cf0 v0 Effect
 mod047 519d40 v0 Effect
 mod047 519ee0 v0 BitSet64
@@ -9338,7 +9343,6 @@ BattleFileRequest+10 *BattleResults
 BattleHandover+190 *BattleEntryCapture
 BattleManager+b4 *BattleObjectRoot
 BattleManager+104 *EngineObjectRoot
-BattleManagerAt16c+2c *CollisionBall
 BattleManagerAtE4+88 *DeletionQueue
 BattleMenu+110 *BattleMenuPage
 BattleMenu+114 *BattleMenuPage
@@ -9366,8 +9370,8 @@ ElementPage+468 *EventTextureUploader
 ElementPage+658 *ElementPage
 EnemyThatHealsByHits+1778 *RenderNode
 EnemyWithAnAttack+1770 *Model
+EngineObjectRoot+28 *ElementPage_15a920
 EngineObjectRoot+40 *PlacedRectangle
-EventInterpreter+678 *GameObject
 FieldCamera+330 *RenderNode
 FieldCamera+334 *RenderNode
 FieldCharacterBase+1d4 *FieldCharacterBase
@@ -9392,10 +9396,7 @@ ListLink+9c *ListLink
 LoadJob+8 *GroundZones
 MenuChoiceBox+54 *MenuChoicePage
 MenuChoicePage+8c4 *EventTextureUploader
-ModelPack+34 *MotionData
 Model_15f4b0+860 *FieldObjectLikeAnother
-MotionData+58 *ModelPack
-MotionData+5c *ModelPack
 MusicJob+4 *SoundStreams
 MusicStream+0 *SceneObject
 NodeWithParts+230 *RenderNode
@@ -9429,5 +9430,4 @@ TaskOfSettingTheLeaderBack+14 *GameObject
 mod004 Element+54 *ChapterTitlePage
 mod014 Sprite+c8 *ElementPage_169e20
 mod023 ElementPage+144 *ElementPage
-mod001 SceneList+70 *SceneList
 mod001 SceneObject+94 *GraphicsContext

@@ -3046,6 +3046,11 @@
 30e920 a0 BattleListPage
 30e920 a0 BattleSkillsPage
 30e920 a0 ScrollingListPage
+3108f0 a0 EquipGrid
+310b70 a0 EquipGrid
+310c80 a0 EquipGrid
+310c80 a1 LinkedRunes
+310da0 a0 EquipGrid
 311010 a0 ChoicePage_16dea8
 311020 a0 ChoicePage
 311020 a0 ChoicePage_1744f8

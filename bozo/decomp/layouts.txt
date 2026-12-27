@@ -15437,5 +15437,130 @@ walks ShopOffer 28 in mod023:498b20
 walks SealstonePlace 30 in mod001:30d300
 walks ItemSlot 20 in mod003:4752b0
 given HeldMemory a0 mod003:467cc0
+type WornItem size 2
+  0 wornNumber
+type PictureMark size 1
+  0 pictureMark
+type CueCondition size 1
+  0 conditionHolds
+type EquipCell size 1c
+  0 cellNumber
+  4 cellSlot
+  8 cellItem
+  c cellColour
+  10 cellRune
+  14 cellGroup
+  18 cellJoined
+  19 cellSeen
+type LinkedRunes size 54
+  0 linkNumber
+  4 linkColour
+  8 linkRunes[9]
+  2c linkCells[9]
+  50 linkCount
+type MadeSkill size 38
+  0 madeNumber
+  4 madeSkill
+  8 madeFromLink
+  c madeCells[9]
+  30 madeCellCount
+type EquipGrid
+  0 wornItems[9] WornItem
+  14 cells[9] EquipCell
+  110 links[4] LinkedRunes
+  260 linkedGroups
+  264 madeSkills[16] MadeSkill
+  5e4 madeSkillCount
+given EquipGrid a0 310790 310b70 310c80 310da0
+given LinkedRunes a1 310c80
+given EquipCell a2 310c80
+type RestPose size 30
+  0 restTerms[12]
+walks RestPose 30 in mod001:2375d0
+type PictureTurnInMesh size 10
+  8 turnPicture
+  c turnSpeed
+type PictureShiftInMesh size 30
+  8 shiftPicture
+  c shiftOrder
+  10 shiftFromAcross
+  28 shiftSpeed
+type ColourMixInMesh
+  8 mixSpeed
+  c mixShare
+  10 mixPicture
+  12 mixColourCount
+  14 mixNumberCount
+  18 mixColoursAt
+walks PictureTurnInMesh 10 in mod001:239430
+walks PictureShiftInMesh 30 in mod001:239430
+type MeshHeader
+  44 pictureShiftsAt
+  48 pictureTurnsAt
+  4c colourMixesAt
+type Model
+  75c pictureChanges[32] PictureMark
+walks WordPiece 90 in mod028:4d6350
+type SoundCuePlayer
+  e8 cueConditions[10] CueCondition
+  f4 cueListener
+type BattleManagerAt50
+  14 rings[5] *LoadRing
+  28 fileRequests[48] BattleFileRequest
+  4b6 readUnderWay
+type BattleFileRequest
+  1 requestNumber
+type GroundPatch size a
+  0 patchLeft
+  2 patchTop
+  4 patchRight
+  6 patchBottom
+  8 patchNumber
+walks GroundPatch a in mod028:43bcb0
+type WaitingPiece
+  0 shownShare
+type PictureToSend size 500
+  0 sentWidth
+  2 sentHeight
+  4 sentName
+  8 sentChange
+  10 sentFormat
+  14 sentPacketAt
+  18 sentColours
+type PaletteFade size 30
+  0 fadedPicture *NamedPicture
+  4 fadeTime
+  8 fadeWait
+  c fadeLength
+  10 pictureOnCard
+  14 fadePicture *PictureToSend
+  18 fadePalette
+  1c fadeNumberAt
+  20 fadeColour Vec4
+type BattleManagerAt108
+  14 fadeBlock
+  18 fadeCount
+  1c fadePictures *PictureToSend
+  20 paletteFades *PaletteFade
+  24 nextFadeName
+given BattleManagerAt108 a0 501300 501170 500f50 501010
+given FileGroup a0 mod003:3d9c50
+type NamedPicture
+  c namedPicture *PictureToSend
+given PictureToSend a1 501170
+given DiscReader a0 103a40
+given BlurLayer a1 2d4aa0
+type ItemEffect
+  3f4 effectScale
+type OwnedItemRow
+  29 rowPadding1
+  2a rowPadding2
+  2b rowPadding3
+type SceneLight
+  260 coneAngle
+  278 coneFadeAngle
+type LightBody
+  28 coneAngle
+  2c coneFadeAngle
 bodies NodeHeader 8 ModelPack 1c 28=ProjectorBody 30=FlareBody 4=LightBody 42=WindBody 41=PointForceBody 40=FanForceBody 15=WallBody 16=SphereBody 45=ColliderBody 37=CapsuleBody 38=BallBody 39=PlaneBody 47=SolidRectangleBody 26=SheetBody 25=RingBody 24=RingBody 20=SteadyForceBody 21=DragForceBody 22=GravityBody 19=ChanceBody 36=ChainBody
 bodies NodeHeader 8 ModelPack 20 *=CameraBody

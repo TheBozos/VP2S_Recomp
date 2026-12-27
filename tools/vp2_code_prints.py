@@ -167,7 +167,7 @@ def take(build, clean, out):
     for folder in ('vp2s_bozo_clean', 'vp2s_bozo_drafts', 'vp2s_bozo_game', 'vp2s_bozo_kernel', 'vp2s-bozo-headless'):
         folder = build / (folder + '.dir')
         for p in folder.rglob('*.obj'):
-            if 'cmake_pch' not in p.name:
+            if 'cmake_pch' not in p.name and 'vp2s_build_id' not in p.name:   # (the build's stamp is of its sources' text)
                 jobs.append((str(p), folder.name.startswith('vp2s_bozo_clean'), (p.stat().st_mtime_ns, p.stat().st_size)))
     todo = [(p, plain) for p, plain, stamp in jobs if old.get(p, (0,))[0] != stamp or plain]
     with concurrent.futures.ProcessPoolExecutor(4, initializer=keys_for, initargs=(clean,)) as pool:

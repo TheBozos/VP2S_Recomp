@@ -20,8 +20,11 @@
 102650 a2 MessagesFile
 102ba0 a0 DiscReader itself
 102e40 a0 DiscReader itself
+102ec0 t3 BattleResults
 103d40 a0 DiscReader itself
+103d40 a3 BattleResults
 103d80 a0 DiscReader
+1040f0 t3 BattleResults
 104700 v0 DiscReader
 1047d0 v0 DiscReader
 106270 a0 SoundStreams
@@ -820,6 +823,7 @@
 23cba0 a0 Model itself
 23d710 a0 TextureManager
 23d890 a0 TextureManager
+23d890 a1 PictureToSend
 23da20 a0 TextureManager
 23db00 a0 TextureManager
 23db00 a1 PixelsHead
@@ -1754,6 +1758,13 @@
 3102f0 v0 TwoSpriteIcon
 310360 a0 TwoSpriteIcon
 310710 a0 TwoSpriteIcon
+310790 a0 EquipGrid itself
+3108f0 a0 EquipGrid
+310b70 a0 EquipGrid itself
+310c80 a0 EquipGrid itself
+310c80 a1 LinkedRunes itself
+310c80 a2 EquipCell
+310da0 a0 EquipGrid
 310ee0 v0 ChoicePage_15ad28
 311020 a0 ElementPage
 3110e0 a0 ElementPage
@@ -6587,7 +6598,8 @@
 501010 a0 BattleManagerAt108
 501130 a0 BattleManagerAt108
 501170 a0 BattleManagerAt108
-501300 a0 BattleManagerAt108
+501170 a1 PictureToSend
+501300 a0 BattleManagerAt108 itself
 501430 v0 BattleManagerAt108
 5014d0 a0 BattleManagerAt108
 5014d0 v0 BattleManagerAt108

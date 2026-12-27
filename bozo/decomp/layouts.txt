@@ -208,7 +208,7 @@ type MotionData size 80
   60 lastNode *PlacedObject
   64 length
 type PlayingMotion size 70
-  38 node *RenderNode
+  38 node *PlaceWithChanges
   20 moved
   24 movedY
   28 movedZ
@@ -618,7 +618,7 @@ type FieldLoadingSign
   24 shownFlags
 # The menu for sealstones (its pages are overlay 24's)
 type FieldSealstoneMenu
-  534 menuFiles
+  534 menuFiles *MenuFileGroup
   538 menuPack
   5be step
   5bf stepBefore
@@ -3080,7 +3080,7 @@ type Model
   710 headList
   714 drawList
   718 variantLists[3]
-  738 meshCopier
+  738 lightsOnASphere *LightsOnASphere
   77c partLists
   780 partListsKept
   784 partChanges *PartChange
@@ -4583,8 +4583,8 @@ shape SealstoneDetailsPage ElementPage 16d8a8
   804 number Text
   a14 highlight1 RowHighlight
   a7c highlight2 RowHighlight
-  be8 pictureFile
-  bec pictureColours
+  be8 pictureFile *EventTextureUploader
+  bec placePicturePart
   c00 stone
   c04 stoneRow
   c08 stoneEffect
@@ -5047,7 +5047,7 @@ shape NineRowBanner BattleScreenEffect 16e890
   32e bannerStep
 given NineRowBanner a0 mod028:3731f0 mod028:3738f0 mod028:374940 mod028:374b20
 type BattlePictureSheet
-  4 sheetPictures
+  4 sheetPictures *SheetPicture
 type BattleManager
   fc sheetTexture
   100 sheetPalette
@@ -9187,11 +9187,11 @@ returns 3aff10 ChoicePage
 returns 202150 DmaQueue
 returns 4bf930 BattleNoticePage
 returns 372f80 BattleScreenEffect
-returns 46e550 GameObject
+returns 46e550 MenuFileGroup
 returns 43efb0 GameObject
 returns 25bf30 GlowFilter
 returns 25a880 SceneObject
-returns 223120 RenderNode
+returns 223120 PlacedRectangle
 returns 221f20 Scene
 returns 20a5a0 List
 returns 1013d0 FieldManager
@@ -9203,7 +9203,7 @@ returns 45be70 BattleResultsScreen
 returns 4259b0 BattleMotion
 returns 38df60 BattleScreenEffect
 returns 3862c0 SoundCuePlayer
-returns 36f5f0 BattleObjectRoot
+returns 36f5f0 ScreenCuesOfAnAction
 returns 3d0dc0 List
 returns 3b1c60 DialoguePage
 returns 3b0900 SpokenMessagePage
@@ -9461,9 +9461,9 @@ type TextBase
 type TextBase
   70 letters *TextLetter
 type BattleAttack
-  3b0 entries *ActionEntry
+  3b0 entries *ActionHit
 type BattleAction
-  b0 entries *ActionEntry
+  b0 entries *ActionHit
 type FieldObjectWithOneModel
   3d0 model *Model
 type DrawnShape
@@ -9554,7 +9554,7 @@ type NumberedSprite size e8
   d8 numberShown
   dc numberWanted
 # Elements that only ask the page they are on to draw them
-shape PageDrawnElement Element 16c2b0 16c2e0 167c00 167cf0 167ef0
+shape PageDrawnElement Element 16c2b0 16c2e0 167c00 167cf0 167ef0 16d7e0 16d7b0
 type PageDrawnElement size 58
   54 drawnBy *ElementPage
 type DetailFrame size 54
@@ -10338,7 +10338,7 @@ as FileSequence 165310
 method 3f2380 FileSequence::addFile
 given FileSequence a0 mod003:43f0e0 mod003:43f240 mod021:49fd70 mod021:49fed0 mod021:4a0640 mod021:4a0100 mod021:49df80 mod021:4a0b00 mod003:43f9b0
 type CopiedModel size 10
-  0 modelCopied *SceneObject
+  0 modelCopied *DrawnShape
   c copyFlags
 type GeneralRecord
   e8 settingsD
@@ -14430,5 +14430,420 @@ type TargetChoice
   80 choiceRuleBitsNow
   90 choiceMadeAt Vec4
 given ChoiceRules a3 mod028:4e78f0
+# A picture of the scene's lights as a shining thing sees them: each light a disc on a sphere, over the light from all around
+type LightsOnASphere
+  94 sphereGraphics *GraphicsContext
+  98 sphereLights
+  9c thingLit *Model
+  a0 spherePacket *DrawListWriter
+  a4 sphereCorners
+  a8 sphereQuadwords
+  ac mostSphereLights
+  b0 spherePictureSize
+  b2 spherePictureBits
+  b4 sphereMarks
+  b6 sphereInFewColours
+  d0 sphereAmbient Vec4
+table 15a13c 90 LightsOnASphere
+given LightsOnASphere a0 mod001:2e3f00 mod001:2e5910 mod001:2e5630
+# A flat rectangle with a place and a turn in the scene, and its four corners
+type PlacedRectangle
+  210 halfWidth
+  214 halfDepth
+  21c rectangleMarks
+  220 rectangleCorner Vec4
+  230 rectangleSecondCorner Vec4
+  240 rectangleThirdCorner Vec4
+  250 rectangleFourthCorner Vec4
+
+given PlacedRectangle a0 mod001:222aa0 mod001:223120
+# ... as an event places it
+type RectangleOfAnEvent size 60 on GameObject
+  20 rectangleAt Vec4
+  30 rectangleTurnedBy Vec4
+  40 rectangle *PlacedRectangle
+  44 rectangleNumber
+  48 rectangleHalfWidth
+  4c rectangleHalfDepth
+  50 rectangleOptions
+given RectangleOfAnEvent a0 mod003:3e8c50
+given LoadingSign a0 mod001:30bc50
+type LoadingSign
+  24 signMessages
+  28 signPage *ElementPage
+  2c signStep
+  4c signHeight
+  50 signOrder
+given MeshElements a0 mod001:21a970 mod001:21afe0 mod001:21a860
+# ... by its part that a list of the scene has
+type MeshElementsInAList size 7c on EngineObjectRoot
+  40 listedElementsOf *Model
+  48 listedCalls
+  4c listedCalls2
+  54 listedSends
+  58 listedSends2
+  5c listedRecords
+  60 listedPacketMemory
+  64 listedPacketMemory2
+  18 listedMeshBits BitSet
+  2c listedMeshesToBuild BitSet
+given MeshElementsInAList a0 mod001:21b3a0
+given PlacedObject a0 mod003:374990 mod028:4018a0 mod019:496dd0 mod001:1ea790 mod028:3a3380 mod003:364ff0 mod003:374970 mod028:43f600 mod019:496d90 mod019:496db0 mod001:1ea770 mod001:1ea780 mod001:2379c0
+returns 267280 Model
+returns 266950 Model
+loads Model 8 in 265fd0
+given Model a0 mod001:237a30 mod001:237a60
+given RenderCamera a1 mod002:360f80
+# When a strike hits, and what with: which of the attacker's six blades (a bit each), from which frame until which, and how
+# long until it can hit the same unit again
+type ActionHit size 3c
+  1 hitsWithBlades
+  8 hitsFrom
+  a hitsUntil
+  c hitsAgainAfter
+  1e hitTraitChance
+  2a hitOtherTraitChance
+type BattleAction
+  2 actionTitle
+  6 reachInFours
+  8 otherReachInFours
+  c actionCost
+  d wayOfActing
+  e mostHits
+  18 cameraWay
+# One of the blades of a unit: the nodes that it lies between, where the middle of them is and was the step before
+type UnitBlade size 40
+  0 bladeNodes[] *RenderNode
+  10 bladeAt Vec4
+  20 bladeWasAt Vec4
+  30 bladeNodeCount
+type BattleUnitBase
+  6bc untilHitAgain[]
+  6ec hitsOnUnit[]
+  71c untilSceneryHitAgain[8]
+  73c hitsOnScenery[8]
+  e20 blades[6] UnitBlade
+# Whom a strike touches, one for each
+type TouchedUnit size 20
+  10 touched *BattleUnitBase
+  14 touchedPart
+  16 touchingBlades
+# What a strike looks for: who strikes, whom it may touch and from which side it comes
+type StrikeSearch size 50
+  10 searchPlace Vec4
+  24 passesUnit[]
+  34 striker *BattleUnitBase
+  38 aimedAt *BattleUnitBase
+  3c strikesFromSide
+  40 strikingBlades
+  41 touchesPartyKind
+  42 searchShape
+  45 searchesOnce
+type TheBattle
+  18 strikeSearch *StrikeSearch
+  1c touchedUnits *TouchedUnit
+given BattleUnitBase a0 mod028:417e00 mod028:407180 mod028:418950
+given TheBattle a0 mod028:3d8100 mod028:3d7430
+given StrikeSearch a1 mod028:3d7430
+stack StrikeSearch 2e0 in mod028:417e00
+stack TouchedUnit 160 in mod028:417e00
+given TouchedUnit a2 mod028:3d7430
+# A coloured sprite with its picture, as the drawing packets hold it: from one corner to the other
+type PacketSprite size 30
+  0 spriteKind
+  8 spriteColour
+  10 spriteTexelFrom
+  18 spriteFrom
+  20 spriteTexelTo
+  28 spriteTo
+# A rectangle that goes from one colour to another
+type PacketShade size 40
+  0 shadeKind
+  8 shadeFromColour
+  10 shadeFromTop
+  18 shadeFromBottom
+  20 shadeToColour
+  28 shadeToTop
+  30 shadeToBottom
+# One corner's place in a packet; and a corner with its colour
+type PacketCorner size 8
+  0 cornerPlace
+type PacketShadedCorner size 10
+  0 shadedColour
+  8 shadedPlace
+type SpritesPacket on GifTag
+  10 sprites[3] PacketSprite
+type SpriteThenSpritePacket on GifTag
+  10 firstSprite PacketSprite
+  40 secondTag GifTag
+  50 secondSprite PacketSprite
+type SpriteThenShadePacket on GifTag
+  10 pictureSprite PacketSprite
+  40 shadeTag GifTag
+  50 shadeAfter PacketShade
+type ShadesPacket on GifTag
+  10 shades[3] PacketShade
+type RectanglePacket on GifTag
+  10 rectangleKind
+  18 rectangleColour
+  20 rectangleCorners[4] PacketCorner
+type OneWritePacket on GifTag
+  10 onlyWrite GsWrite
+# What the sign shown while loading is drawn with: its back, the rim round it in two halves, and the line on the rim
+type LoadingSignPacket on GifTag
+  10 signBlend GsWrite
+  20 backTag GifTag
+  30 backKind
+  38 backColour
+  40 backCorners[4] PacketCorner
+  60 rimTag GifTag
+  70 rimKind
+  78 rimColour
+  80 rimStart[2] PacketCorner
+  90 rimCorners[4] PacketShadedCorner
+  d0 otherRimTag GifTag
+  e0 otherRimKind
+  e8 otherRimCorners[4] PacketShadedCorner
+  130 lineTag GifTag
+  140 lineKind
+  148 lineColour
+  150 lineCorners[8] PacketCorner
+# What the line under a chapter's title is drawn with: an upper and a lower half, each fading out to both ends
+type TitleLinePacket on GifTag
+  10 upperKind
+  20 upperTag GifTag
+  30 upperCorners[6] PacketShadedCorner
+  90 upperEndTag GifTag
+  a0 upperEndCorners[4] PacketShadedCorner
+  e0 lowerKindTag GifTag
+  f0 lowerKind
+  100 lowerTag GifTag
+  110 lowerCorners[6] PacketShadedCorner
+  170 lowerEndTag GifTag
+  180 lowerEndCorners[4] PacketShadedCorner
+loads LoadingSignPacket c in 30ac10
+loads TitleLinePacket c in 48fa00
+loads SpriteThenShadePacket c in 46bb60
+loads SpriteThenSpritePacket c in 4a2b50 498270
+loads ShadesPacket c in 469810
+loads SpritesPacket c in 469eb0 4a24c0 4a3240 4a17a0 4a3500 497f20
+loads RectanglePacket c in 475050
+loads OneWritePacket c in 475230 4751e0
+# The packet a blur keeps ready: numbers for the vector unit, then two passes, across into the helper picture and down
+# into the picture again
+type BlurPasses size 210
+  c passesCode
+  10 columnCount
+  14 tapPairs
+  1c columnWidth
+  20 texelStep
+  30 cornerStep
+  40 tapStep
+  50 firstPassColour
+  60 secondPassColour
+  70 firstSetup GifTag
+  80 toHelper GsWrite
+  90 fromPicture GsWrite
+  a0 passScissor GsWrite
+  b0 helperClamp GsWrite
+  c0 firstColour GsWrite
+  d0 firstBlend GsWrite
+  e0 firstCentre GsWrite
+  f0 firstFilter GsWrite
+  100 firstTest GsWrite
+  110 firstColumnsTag GifTag
+  120 maskSetup GifTag
+  130 toHelperMasked GsWrite
+  140 maskedFilter GsWrite
+  150 firstTapsTag GifTag
+  160 secondSetup GifTag
+  170 toPicture GsWrite
+  180 fromHelper GsWrite
+  190 secondColour GsWrite
+  1a0 secondFilter GsWrite
+  1b0 newTexture GsWrite
+  1c0 secondColumnsTag GifTag
+  1d0 clampSetup GifTag
+  1e0 pictureClamp GsWrite
+  1f0 secondTapFilter GsWrite
+  200 secondTapsTag GifTag
+# What puts the drawing registers back after it
+type BlurEnd size 70
+  c endCode
+  10 endSetup GifTag
+  20 endFrame GsWrite
+  30 endDepth GsWrite
+  40 endCentre GsWrite
+  50 endScissor GsWrite
+  60 endTest GsWrite
+type GaussianBlur
+  50 passes BlurPasses
+  380 blurEnd BlurEnd
+# Vectors that a routine builds on its stack for a method that takes one
+stack Vec4 10 in mod001:24cd90 mod002:3670b0 mod003:3de820 mod028:446d50
+stack Vec4 20 in mod001:1f9c10 mod001:250a60 mod001:25d890 mod001:2a20a0 mod001:2c44d0 mod002:36b590 mod003:37bab0 mod003:39f530 mod003:3aa470 mod003:3e2d50 mod003:44ab10 mod003:45d660 mod028:44b230
+stack Vec4 30 in mod001:30a6a0 mod003:37bab0 mod003:3cef40 mod003:42b060 mod003:454860 mod003:45d4c0 mod028:483170 mod134:532960
+stack Vec4 40 in mod003:42b060 mod003:445870 mod028:4f21a0 mod059:5240b0 mod074:527cb0 mod089:52b8b0 mod104:52f4b0 mod134:532960
+stack Vec4 50 in mod137:534b50 mod193:53ccd0 mod238:540150
+stack Vec4 60 in mod028:4bbfe0 mod111:5327c0 mod168:53a940 mod213:53ddc0
+stack Vec4 70 in mod028:4db6f0 mod111:5327c0 mod145:532660 mod159:532620 mod160:532600 mod168:53a940 mod213:53ddc0
+stack Vec4 80 in mod051:524d70 mod066:528970 mod081:52c570 mod096:530170 mod111:5327c0 mod126:5324c0 mod137:533930 mod145:532660 mod159:532620 mod160:532600 mod168:53a940 mod183:53a640 mod193:53bab0 mod213:53ddc0 mod228:53dac0 mod238:53ef30
+stack Vec4 90 in mod051:524d70 mod053:525320 mod066:528970 mod068:528f20 mod081:52c570 mod083:52cb20 mod096:530170 mod098:530720 mod111:5327c0 mod126:5324c0 mod168:53a940 mod183:53a640 mod213:53ddc0 mod228:53dac0
+stack Vec4 a0 in mod053:525320 mod068:528f20 mod083:52cb20 mod098:530720
+stack Vec4 b0 in mod064:5258d0 mod079:5294d0 mod094:52d0d0 mod109:530cd0
+stack Vec4 c0 in mod064:5258d0 mod079:5294d0 mod094:52d0d0 mod109:530cd0
+stack Vec4 d0 in mod133:532e50 mod190:53afd0 mod235:53e450
+stack Vec4 f0 in mod062:5237b0 mod077:5273b0 mod092:52afb0 mod107:52ebb0
+stack Vec4 100 in mod062:5237b0 mod077:5273b0 mod092:52afb0 mod107:52ebb0
+stack Vec4 110 in mod062:5237b0 mod077:5273b0 mod092:52afb0 mod107:52ebb0
+stack Vec4 140 in mod062:5237b0 mod077:5273b0 mod092:52afb0 mod107:52ebb0
+stack Vec4 150 in mod001:2b26c0
+stack Vec4 1b0 in mod001:2b26c0
+stack Vec4 1c0 in mod001:2b26c0
+stack Vec4 2f0 in mod003:455780
+# Where a picture lies in the picture memory: its words, its palette, how wide a row is, the kind of its pixels, and both
+# sizes as powers of two
+type PictureInMemory size 8
+  0 pictureWords
+  2 paletteWords
+  4 rowWords
+  5 pixelsAre
+  6 widthAsPower
+  7 heightAsPower
+# The part of a picture that is shown, in sixteenths of its pixels
+type PicturePart size 8
+  0 partLeft
+  2 partTop
+  4 partRight
+  6 partBottom
+type SpriteFrame
+  bc pictureInMemory PictureInMemory
+  c4 spriteFrames
+  c8 frameToShow
+type AnimatedSpriteFrame
+  d0 animationShown
+  d4 animationWanted
+given PictureInMemory a3 mod001:2eac20
+given PictureInMemory a2 mod003:4430c0
+given SheetPicture a0 mod003:410c30
+given PicturePart a3 mod003:410c30
+# How a colour comes over the battle's screen and leaves it, as whoever wants one says
+type ScreenColourRule size 24
+  0 blendWanted
+  4 fromColour
+  8 toColour
+  c timeBefore
+  10 timeComing
+  14 timeLeaving
+  18 timeStaying
+  1c timeAfter
+  20 fromTheStart
+given BattleScreenColour a0 mod028:38dd40
+given ScreenColourRule a1 mod028:38dd40
+given BattleConversation a0 mod028:36dae0
+given SwellingBattleSign a0 mod028:4cf3b0
+given BattleScreenCover a0 mod028:375790 mod028:375860
+given GlowText a0 mod028:466450
+given SlidingGlowText a0 mod028:3722b0 mod028:3722a0
+# A rectangle, and a rectangle about its middle, that the screen's cover treats apart from the rest
+type CoverRectangle size 10
+  0 coverLeft
+  4 coverTop
+  8 coverRight
+  c coverBottom
+type CoverSpot size 1c
+  0 coverSpotX
+  4 coverSpotY
+  8 coverSpotHalfWidth
+  c coverSpotHalfHeight
+  10 coverSpotColour
+  14 coverSpotColour2
+type BattleScreenCover
+  100 coverCorner Vec4
+  11c coverRectangles[4] CoverRectangle
+  15c coverRectangleCount
+  160 coverSpots[1] CoverSpot
+  17c coverSpotCount
+  18d coverDrawGroup
+type SlidingGlowText
+  e8 textWide
+  ec textHigh
+type GlowText
+  d0 glowPlace Vec4
+  e8 glowTextWide
+  ec glowTextHigh
+  fc glowTextNumber
+type SwellingBattleSign
+  d0 signX
+  d4 signY
+  d8 signZ
+  e0 signPicture
+  28c signDrawGroup
+type PictureSheetFile
+  0 sheetMark
+  c nextSheetAt
+  10 sheetPictureCount
+type ItemInfoPage
+  f4 itemPagePictures *SheetPicture
+class ShopHeadingPage_16d378
+  5bc shopPagePictures *SheetPicture
+given PictureSheetFile a1 mod001:29c880
+type BattlePictureSheet size 8
+type SealstonePage
+  bf0 stonePicturePart
+type SealstoneDetailsPage
+  328 stoneIcon UploadedIcon
+  91c stoneWindow DialogueWindow
+  ae4 stonePlacePicture PageDrawnElement
+  b3c stonePicture PageDrawnElement
+  b94 stoneLine RuledLine
+  bf0 ownPicturePart
+  bf4 iconSheet BattlePictureSheet
+given SealstonePage a0 mod021:498270 mod021:497f20
+given SealstoneDetailsPage a0 mod024:4a2b50 mod024:4a3240 mod024:4a3d00
+# Where a flat picture of the body stood in the model, before it was put out of sight
+type KeptBillboard size 20
+  0 billboardAt Vec4
+  10 billboardWay
+  18 billboardFound
+type EnemyWithAnAttack1840
+  1760 billboards[7] KeptBillboard
+  1850 enemyMemory *HeldMemory
+  1858 enemyBody
+  186c enemyThing
+  1870 secondBillboard
+  1874 seventhBillboard
+given EnemyWithAnAttack1840 a0 mod164:538570
+# What an action shows with the screen itself, up to two of each and each at its time: a colour, a shake, a picture of the
+# screen laid over it, and a push of the camera. How strong, how long it comes, stays and leaves
+type ScreenCue size 8
+  0 cueStrength
+  1 cueComing
+  2 cueLeaving
+  4 cueAt
+  6 cueStaying
+type ScreenCoverCue size c on ScreenCue
+  3 cueOtherWay
+  8 cueTwist
+type CuesToShow size 20
+  0 coloursToShow[2] *ScreenCue
+  8 shakesToShow[2] *ScreenCue
+  10 coversToShow[2] *ScreenCoverCue
+  18 pushesToShow[2] *ScreenCue
+type ScreenCuesOfAnAction
+  14 colourCues[2] *ScreenCue
+  1c shakeCues[2] *ScreenCue
+  24 coverCues[2] *ScreenCoverCue
+  2c pushCues[2] *ScreenCue
+  34 cuesTime
+type BattleAction
+  68 actionColours[2] ScreenCue
+  78 actionShakes[2] ScreenCue
+  88 actionCovers[2] ScreenCoverCue
+  a0 actionPushes[2] ScreenCue
+given ScreenCuesOfAnAction a0 mod028:36f5f0 mod028:36ebc0 mod028:36ed50
+given CuesToShow a1 mod028:36ebc0
+given BattleAction a1 mod028:392a90
+loads PartyRecord 818 in 38dff0
 bodies NodeHeader 8 ModelPack 1c 28=ProjectorBody 30=FlareBody 4=LightBody 42=WindBody 41=PointForceBody 40=FanForceBody 15=WallBody 16=SphereBody 45=ColliderBody 26=SheetBody 25=RingBody 24=RingBody 20=SteadyForceBody 21=DragForceBody 22=GravityBody 19=ChanceBody 36=ChainBody
 bodies NodeHeader 8 ModelPack 20 *=CameraBody

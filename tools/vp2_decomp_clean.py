@@ -1554,7 +1554,7 @@ class Clean:
             self.r.shapes[f.name] = (f, tuple(given), target)
         self.r.soft[f.name] = soft
         self.now.append(('call', name, f.name, tuple(args), other))
-        if m := re.search(r'^(?:fn|draft)_(main|mod\d+)_([0-9a-f]{6})$', f.name):
+        if m := re.search(r'^(?:fn|draft)_(main|mod\d+)_([0-9a-f]{6})(?:_\w+)?$', f.name):
             self.v.sent.append((m[1], int(m[2], 16), passed))
             if name:
                 self.v.got[name] = self.v.sent[-1]

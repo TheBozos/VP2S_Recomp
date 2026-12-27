@@ -368,3 +368,6 @@
 163d70 view fields solid capsule
 164970 state collision part of an event
 169200 ui world map
+15a0c0 view lights on a sphere
+153980 view placed rectangle
+16e730 state screen cues of an action

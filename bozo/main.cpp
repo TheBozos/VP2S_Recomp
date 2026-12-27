@@ -1559,7 +1559,9 @@ public:
         native.kernelCallEnd(d,c,target,stop);
     }
     void kernelCallBegin(bozo::ee::Dispatcher &d,R5900Context *c,uint32_t target,uint32_t kind) override {
-        vp2s::validateNativeKernelCall(c,kind);vp2s::decomp::moved::kernelArguments(c);native.kernelCallBegin(d,c,target,kind);
+        vp2s::validateNativeKernelCall(c,kind);vp2s::decomp::moved::kernelArguments(c);
+        if(target==0x137460u && c->r[4].uw[0]==2)vp2s::decomp::moved::codeLoaded();   // the instruction cache flushed: a module was unpacked
+        native.kernelCallBegin(d,c,target,kind);
     }
     void waitCompleted(bozo::ee::Dispatcher &d,bozo::ee::Thread &t) override { native.waitCompleted(d,t); }
     void handlerCompleted(bozo::ee::Dispatcher &d,bozo::ee::Thread &t,const bozo::ee::Frame &f) override { native.handlerCompleted(d,t,f); }

@@ -1105,6 +1105,24 @@ Checked against the original, same end RAM: 13 bench scenes, their 13 call trace
 - This moves bytes, at the same offsets, into a second image. It is not typed native data. What it gives is one door
   (`moved::at`) that every access goes through, so a block can be given a real type without hunting for its readers.
 
+### The program's fixed data (2026-12-27)
+
+The variables and tables of the main program and of each module (data and bss) are held out of the 32 MB too: about
+390-420 KB in a scene. The bytes moved; they are not typed native data. `objects.cpp`, `takeFixed`:
+
+- A module is known by its header at its place in memory; its data and bss are taken at the frame's end, piece by piece,
+  except where a record of `moved.cpp` lies. The main program's part is 1c8000..1e7e00 without the console library's
+  timers and alarms (1e4180..1e6590), which the port's timer shares.
+- Fixed data handed to the console library or the kernel goes back to RAM for good, 0x1100 bytes around the address:
+  how long the thing is, nobody says.
+- When the instruction cache is flushed after a module was unpacked, what lay there before goes back, because the port
+  tells code by its words in RAM (`codeLoaded`).
+- Save states carry it both ways, also into runs without the move.
+- Switch: `VP2S_DECOMP_NO_FIXED=1` leaves it in RAM.
+
+Checked with and without: 13 scenes, 30 battles, 62 maps, new game / load / save routes, all with the same memory at the
+end; no measured cost in time.
+
 ### Drafts to C++: `tools/vp2_decomp_clean.py`, `bozo/decomp/clean.h` (2026-12-22)
 
 A lifted draft is still the MIPS code: every register, every sign extension. The tool rewrites it as a C++ function of

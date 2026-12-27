@@ -18,6 +18,7 @@ void kernelArguments(const R5900Context *ctx);
 void homeGuardInstall(uint8_t *ram);
 void homeGuardOpen(uint32_t a,uint32_t n);
 void homeGuardClose(uint32_t a,uint32_t n);
+void codeLoaded();                          // new code is in place: the fixed data of what lay there goes back to RAM (code is read there)
 void refreshAny();                          // moved.h g_any: a record or an object is out
 
 }  // namespace vp2s::decomp::moved

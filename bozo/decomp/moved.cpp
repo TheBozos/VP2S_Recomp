@@ -115,6 +115,7 @@ void refresh(){
 void take(Runtime *rt,unsigned i,uint32_t block){
     Record &r=g_records[i];r.home=0;refresh();
     const uint32_t size=kFixed[i].size?(g_fixedSize?g_fixedSize:kFixed[i].size):blockSize(rt,block);uint8_t *guest=host(rt,block,size);
+    objectsBack(block,size,"a record's");
     if(!size || !guest){std::fprintf(stderr,"[vp2s:decomp] %s: block at 0x%06x has no size\n",r.name,block);std::abort();}
     g_storage[i].assign(guest,guest+size);
     r.bytes=g_storage[i].data();r.size=size;r.home=block&0x1fffffff;
@@ -128,7 +129,7 @@ uint32_t gameWord(Runtime *rt,uint32_t at){uint32_t v=0;if(const uint8_t *p=with
 // Whether an overlay's record is in place in guest RAM (always for the others).
 bool resident(Runtime *rt,unsigned i,uint32_t home){
     const Bound &b=kBound[i];
-    return !b.guardAt || (guestWord(rt,b.guardAt)==b.guardWord && (guestWord(rt,b.anchorAt)&0x1fffffff)==home);
+    return !b.guardAt || (gameWord(rt,b.guardAt)==b.guardWord && (gameWord(rt,b.anchorAt)&0x1fffffff)==home);
 }
 uint64_t g_letGo=0;
 // While a record is moved its guest bytes are poison and nothing writes there (a missed reader's write is the in-place

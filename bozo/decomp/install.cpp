@@ -68,15 +68,17 @@ struct Bound {
 std::vector<Bound> g_bound;   // sorted by address
 std::vector<std::pair<uint32_t,size_t>> g_sites;   // a resumable routine's sites (Site::pc) -> g_bound index, sorted
 
+// A module's start-up code lies behind its data, which is held out of RAM with it (objects.cpp).
+const uint8_t *codeAt(Runtime *rt,uint32_t at){const uint8_t *p=moved::within(at,4);return p?p:rt->memory.hostPointer(at,4);}
 bool resident(Runtime *rt,const Routine &r){
     // A guard word of 0 is a guard too when it sits further in (guardAt): mod148 534740, a leaf whose word at +4 is 0,
     // read as unguarded ran in mod164's battles whenever the bound order put it first (the 0xbb / 0xba sweep drift).
     // Nor with a second word (mod112 533230, padding whose words are 0, ran for mod138's routine in battle 0x2f).
     if(!r.guard && !r.guardAt && !r.guard2At)return true;
-    uint32_t word=0;if(const auto *p=rt->memory.hostPointer(r.address+r.guardAt,4))std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=codeAt(rt,r.address+r.guardAt))std::memcpy(&word,p,4);
     if(word!=r.guard)return false;
     if(!r.guard2At)return true;
-    word=0;if(const auto *p=rt->memory.hostPointer(r.address+r.guard2At,4))std::memcpy(&word,p,4);
+    word=0;if(const auto *p=codeAt(rt,r.address+r.guard2At))std::memcpy(&word,p,4);
     return word==r.guard2;
 }
 // Several routines may share an address: the overlays (mod003, mod027, mod028 ...) take the same addresses at

@@ -35,6 +35,9 @@
 
 namespace vp2s::decomp::moved {
 
+void objectsBack(uint32_t address,uint32_t n,const char *why);
+void codeLoaded();
+
 namespace {
 
 constexpr uint32_t kRam=0x2000000u,kMagic=0x4d655279u;
@@ -58,21 +61,42 @@ uint64_t g_taken=0;
 std::map<std::pair<std::string,uint32_t>,uint64_t> g_back;  // (why, class) of the objects put back
 std::map<uint32_t,uint64_t> g_strayWrites;                  // class: RAM at the home written while the object was out
 
+// The program's fixed data (its tables and globals) is held in the same image, flagged kFixed: no allocator gives it back,
+// and what a library or the kernel is given stays in RAM from then on (g_stay), so only pieces of it ever go back.
+constexpr uint8_t kFixed=2;
+// Where the game loads its modules, one at a time in each place (the program's own list, main fd250). A module starts with
+// a header: +4 its number, +8 where it lies, +c how long header and code are, +10 its data, +14 what it only clears.
+constexpr uint32_t kPlaces[]={0x1e7e00,0x35ec80,0x36d900,0x48ef00,0x495500,0x4aeb80,0x514080,0x523200,0x526e00,0x52aa00,0x52e600,
+    0x532200,0x53a380,0x53d800,0x540c80,0x542a80,0x544400,0x545d80,0x547700};
+constexpr uint32_t kPlaceCount=sizeof kPlaces/sizeof *kPlaces;
+struct Part{uint32_t from=0,to=0;} g_part[kPlaceCount+1];    // the data of the module that lies there, once taken; last: the main program's
+// The main program's own variables lie behind its class tables and texts, up to the first module. The console library's
+// timers and alarms among them stay: they are the port's timer's too (native_timer.cpp).
+constexpr uint32_t kMainFrom=0x1c8000u,kMainTo=0x1e7e00u,kTimersFrom=0x1e4180u,kTimersTo=0x1e6590u;
+std::vector<bool> g_stay(0x200000);
+uint32_t g_fixedOut=0;
+
 uint8_t *ram(){return g_runtime->memory.flat();}
 uint32_t ramWord(uint32_t a){uint32_t v;std::memcpy(&v,ram()+a,4);return v;}
 uint32_t objectWord(uint32_t a){uint32_t v;std::memcpy(&v,g_objectBytes+a,4);return v;}
 
-void pageFlags(uint32_t a,uint32_t n){
-    for(uint32_t page=a>>12;page<=(a+n-1)>>12;++page)g_pages[page].objects=std::memchr(g_objectAt+(page<<8),1,256)!=nullptr;
+// The first held unit among n flags.
+const uint8_t *firstHeld(const uint8_t *p,size_t n){
+    const auto *object=static_cast<const uint8_t *>(std::memchr(p,1,n));
+    const auto *fixed=static_cast<const uint8_t *>(std::memchr(p,kFixed,object?size_t(object-p):n));
+    return fixed?fixed:object;
 }
-void hold(uint32_t a,uint32_t n){
-    homeGuardOpen(a,n);std::memset(ram()+a,kPoison,n);std::memset(g_objectAt+(a>>4),1,n>>4);g_out+=n>>4;pageFlags(a,n);refreshAny();homeGuardClose(a,n);
+void pageFlags(uint32_t a,uint32_t n){
+    for(uint32_t page=a>>12;page<=(a+n-1)>>12;++page)g_pages[page].objects=firstHeld(g_objectAt+(page<<8),256)!=nullptr;
+}
+void hold(uint32_t a,uint32_t n,uint8_t how=1){
+    homeGuardOpen(a,n);std::memset(ram()+a,kPoison,n);std::memset(g_objectAt+(a>>4),how,n>>4);g_out+=n>>4;pageFlags(a,n);refreshAny();homeGuardClose(a,n);
 }
 // The object that holds the unit at `a`: blocks have headers between them, so an object is one run of flags.
 std::pair<uint32_t,uint32_t> objectOf(uint32_t a){
     uint32_t lo=a>>4,hi=lo;
-    while(lo && g_objectAt[lo-1])--lo;
-    while(hi<kRam>>4 && g_objectAt[hi])++hi;
+    while(lo && g_objectAt[lo-1]==1)--lo;
+    while(hi<kRam>>4 && g_objectAt[hi]==1)++hi;
     return {lo<<4,(hi-lo)<<4};
 }
 bool logged(){static const bool on=VP2S_ENV("VP2S_DECOMP_OBJECTS_LOG")!=nullptr;return on;}   // each take and return
@@ -86,6 +110,76 @@ void back(uint32_t a,uint32_t n,const char *why){
     ++g_back[{why,objectWord(a)}];homeGuardOpen(a,n);strayCheck(a,n);
     if(logged())std::fprintf(stderr,"[vp2s:objects] back %x size %x class %x: %s\n",a,n,objectWord(a),why);
     std::memcpy(ram()+a,g_objectBytes+a,n);std::memset(g_objectAt+(a>>4),0,n>>4);g_out-=n>>4;pageFlags(a,n);refreshAny();homeGuardClose(a,n);
+}
+// The runs of fixed data out of RAM.
+template<class F> void fixedRuns(F &&each){
+    if(!g_fixedOut)return;
+    for(uint32_t at=0;at<kRam>>4;){
+        const auto *p=static_cast<const uint8_t *>(std::memchr(g_objectAt+at,kFixed,(kRam>>4)-at));if(!p)break;
+        const uint32_t from=uint32_t(p-g_objectAt);at=from;
+        while(at<kRam>>4 && g_objectAt[at]==kFixed)++at;
+        each(from<<4,(at-from)<<4);
+    }
+}
+void fixedBack(uint32_t a,uint32_t n,const char *why,bool stays){
+    ++g_back[{why,a&~0xfffu}];homeGuardOpen(a,n);
+    if(logged())std::fprintf(stderr,"[vp2s:objects] fixed data back %x+%x: %s\n",a,n,why);
+    for(uint32_t k=0;k<n;++k)if(ram()[a+k]!=kPoison){++g_strayWrites[a&~0xfffu];break;}
+    std::memcpy(ram()+a,g_objectBytes+a,n);std::memset(g_objectAt+(a>>4),0,n>>4);g_out-=n>>4;g_fixedOut-=n>>4;
+    if(stays)for(uint32_t u=a>>4;u<(a+n)>>4;++u)g_stay[u]=true;
+    pageFlags(a,n);refreshAny();homeGuardClose(a,n);
+}
+// A pointer into fixed data given away: how long the thing is, nobody says, so what lies around it goes back too.
+void givenAway(uint32_t a,const char *why){
+    if(g_objectAt[a>>4]==kFixed){const uint32_t from=(a&~0xffu)-0x100;objectsBack(from,0x1100,why);}
+    else objectsBack(a,1,why);
+}
+// Another module's bytes come in over [a, a + n), a disc sector or more: what lies there is looked at afresh.
+bool loadedOver(uint32_t a,uint32_t n,const char *why){
+    if(n<0x800 || std::strcmp(why,"overwritten"))return false;
+    for(uint32_t i=0;i<kPlaceCount;++i){
+        Part &p=g_part[i];
+        if(p.to && ((a<p.to && a+n>p.from) || (a<kPlaces[i]+0x80 && a+n>kPlaces[i])))p={};}
+    if(a<kRam)for(uint32_t u=a>>4;u<std::min<uint64_t>((uint64_t(a)+n+15)>>4,kRam>>4);++u)g_stay[u]=false;
+    return true;
+}
+// The header of the module at one of the places; false when none lies there whole.
+bool moduleAt(uint32_t home,uint32_t &id,uint32_t &from,uint32_t &to){
+    uint32_t h[6];std::memcpy(h,g_objectAt[home>>4]?g_objectBytes+home:ram()+home,16);
+    std::memcpy(h+4,g_objectAt[(home>>4)+1]?g_objectBytes+home+16:ram()+home+16,8);
+    id=h[1];const uint32_t code=h[3],data=h[4],cleared=h[5];
+    if(h[2]!=home || !id || id>0x400 || code<0x80 || code>0x200000 || data>0x100000 || cleared>0x100000)return false;
+    from=(home+code+15)&~15u;to=std::max(from,(home+code+data+cleared)&~15u);return true;
+}
+void takeRange(uint32_t a,uint32_t end){
+    while(a<end){
+        uint32_t n=0;
+        while(a+n<end && !g_stay[(a+n)>>4] && !g_objectAt[(a+n)>>4] && !recordTouches(a+n,16))n+=16;
+        if(!n){a+=16;continue;}
+        std::memcpy(g_objectBytes+a,ram()+a,n);hold(a,n,kFixed);g_fixedOut+=n>>4;a+=n;
+    }
+}
+void takeFixed(){
+    static const bool on=VP2S_ENV("VP2S_DECOMP_NO_FIXED")==nullptr;
+    if(!on)return;
+    codeLoaded();
+    // Debug: VP2S_DECOMP_FIXED_PART=<lo>-<hi> (hex) moves that part alone.
+    static const std::pair<uint32_t,uint32_t> part=[]{std::pair<uint32_t,uint32_t> r{0,kRam};
+        if(const char *v=VP2S_ENV("VP2S_DECOMP_FIXED_PART")){char *e=nullptr;r.first=uint32_t(std::strtoul(v,&e,16));
+            if(e && *e=='-')r.second=uint32_t(std::strtoul(e+1,nullptr,16));}return r;}();
+    if(Part &p=g_part[kPlaceCount];!p.to){
+        p={kMainFrom,kMainTo};
+        takeRange(std::max(kMainFrom,part.first&~15u),std::min(kTimersFrom,part.second));
+        takeRange(std::max(kTimersTo,part.first&~15u),std::min(kMainTo,part.second));
+    }
+    for(uint32_t i=0;i<kPlaceCount;++i){
+        const uint32_t home=kPlaces[i];
+        if(g_part[i].to || g_objectAt[home>>4] || recordTouches(home,0x20))continue;
+        uint32_t id,from,to;if(!moduleAt(home,id,from,to))continue;
+        if(logged())std::fprintf(stderr,"[vp2s:objects] module %u at %x: fixed data %x..%x\n",id,home,from,to);
+        g_part[i]={from,to?to:1};
+        takeRange(std::max(from,part.first&~15u),std::min(to,part.second));
+    }
 }
 // The units of [a, a + n), within RAM.
 bool units(uint32_t a,uint32_t n,uint32_t &from,uint32_t &count){
@@ -131,10 +225,25 @@ void pendingFromHeaps(){
 
 }  // namespace
 
+// The port and the engine tell what code lies at an address by its words in RAM. A module unpacked over another's fixed
+// data wrote into the native image (all the game's writes do): that part goes back, and the places are looked at afresh.
+void codeLoaded(){
+    if(!g_fixedOut)return;
+    for(uint32_t i=0;i<kPlaceCount;++i){
+        const uint32_t home=kPlaces[i];uint32_t id,from,to;
+        if(!moduleAt(home,id,from,to))continue;
+        for(uint32_t u=home>>4;u<from>>4;++u)if(g_objectAt[u]==kFixed){
+            uint32_t n=1;while(u+n<from>>4 && g_objectAt[u+n]==kFixed)++n;
+            fixedBack(u<<4,n<<4,"another module's code",false);
+            for(Part &p:g_part)if(&p!=&g_part[i] && p.to && (u<<4)<p.to && ((u+n)<<4)>p.from)p={};
+            u+=n;}
+    }
+}
+
 void refreshAny(){g_any=g_activeCount!=0 || g_out!=0;}
 
 bool objectsHoldAny(uint32_t a,uint32_t n){
-    uint32_t from,count;return g_out && units(a,n,from,count) && std::memchr(g_objectAt+from,1,count);
+    uint32_t from,count;return g_out && units(a,n,from,count) && firstHeld(g_objectAt+from,count);
 }
 bool objectsHoldAll(uint32_t a,uint32_t n){
     uint32_t from,count;return g_out && units(a,n,from,count) && !std::memchr(g_objectAt+from,0,count);
@@ -148,19 +257,21 @@ void objectsBack(uint32_t address,uint32_t n,const char *why){
     const uint32_t lo=ramAddress(address);
     if(logged() && n>0x40)std::fprintf(stderr,"[vp2s:objects] range %x+%x %s\n",lo,n,why);
     if(!g_pending.empty() && lo<kRam)std::erase_if(g_pending,[&](const Pending &b){return b.at-lo<n;});   // not taken this frame
+    const bool loaded=loadedOver(lo,n,why);
     uint32_t from,count;if(!g_out || !units(lo,n,from,count))return;
     const uint8_t *end=g_objectAt+from+count;
-    for(const uint8_t *p=g_objectAt+from;p<end && (p=static_cast<const uint8_t *>(std::memchr(p,1,size_t(end-p))));){
+    for(const uint8_t *p=g_objectAt+from;p<end && (p=firstHeld(p,size_t(end-p)));){
+        if(*p==kFixed){uint32_t run=0;while(p+run<end && p[run]==kFixed)++run;fixedBack(uint32_t(p-g_objectAt)<<4,run<<4,why,!loaded);continue;}
         const auto [home,size]=objectOf(uint32_t(p-g_objectAt)<<4);back(home,size,why);}
 }
 void kernelArguments(const R5900Context *ctx){
     for(int r=4;g_out && r<6;++r){const uint32_t a=ramAddress(ctx->r[r].uw[0]);
-        if(a<kRam && g_objectAt[a>>4])objectsBack(a,1,"given to the kernel");}
+        if(a<kRam && g_objectAt[a>>4])givenAway(a,"given to the kernel");}
 }
 void libraryArguments(const R5900Context *ctx,uint32_t target){
     if(!g_out || target==0x132c88u || target==0x132e40u)return;   // memcpy / memset: nativeLibrary
     for(int r=4;r<10;++r){const uint32_t a=ramAddress(ctx->r[r].uw[0]);
-        if(a<kRam && g_objectAt[a>>4])objectsBack(a,1,"given to a library");}
+        if(a<kRam && g_objectAt[a>>4])givenAway(a,"given to a library");}
 }
 
 void allocated(uint32_t block){
@@ -173,6 +284,7 @@ void allocated(uint32_t block){
     g_pending.push_back({a,true,ramWord(a)});
 }
 void takeObjects(){
+    if(g_objectsOn)takeFixed();
     if(!g_objectsOn || g_pending.empty())return;
     for(const Pending &p:g_pending){
         const uint32_t a=p.at;
@@ -196,6 +308,8 @@ void objectsInPlace(bool in){
         if(in)std::memcpy(ram()+home,g_objectBytes+home,size);else std::memset(ram()+home,kPoison,size);
         at=(home+size)>>4;
     }
+    fixedRuns([&](uint32_t home,uint32_t size){
+        if(in)std::memcpy(ram()+home,g_objectBytes+home,size);else std::memset(ram()+home,kPoison,size);});
     if(!in)homeGuardClose(0,kRam);
 }
 void objectsSummary(){
@@ -205,7 +319,8 @@ void objectsSummary(){
         const auto *p=static_cast<const uint8_t *>(std::memchr(g_objectAt+at,1,(kRam>>4)-at));if(!p)break;
         const auto [home,size]=objectOf(uint32_t(p-g_objectAt)<<4);++n;++classes[objectWord(home)];at=(home+size)>>4;}
     std::fprintf(stderr,"[vp2s:objects] %u heap objects of %zu classes native at exit (%u bytes), %llu taken in all\n",n,classes.size(),
-        g_out<<4,(unsigned long long)g_taken);
+        (g_out-g_fixedOut)<<4,(unsigned long long)g_taken);
+    std::fprintf(stderr,"[vp2s:objects] %u bytes of the program's fixed data native at exit\n",g_fixedOut<<4);
     std::map<std::string,uint64_t> why;for(const auto &[key,k]:g_back)why[key.first]+=k;
     for(const auto &[w,k]:why){std::fprintf(stderr,"[vp2s:objects]   back in RAM, %s: %llu",w.c_str(),(unsigned long long)k);
         if(w!="freed" && w!="allocated over")for(const auto &[key,c]:g_back)if(key.first==w)std::fprintf(stderr," %x*%llu",key.second,(unsigned long long)c);
@@ -217,7 +332,8 @@ void objectsSummary(){
 void installObjects(Runtime &rt,bool on){
     g_runtime=&rt;g_objectsOn=on && !VP2S_ENV("VP2S_DECOMP_NO_OBJECTS");
     if(g_objectsOn){g_image=std::make_unique<uint8_t[]>(kRam);g_objectBytes=g_image.get();homeGuardInstall(ram());}
-    const auto clear=[]{homeGuardOpen(0,kRam);std::memset(g_objectAt,0,sizeof g_objectAt);for(auto &p:g_pages)p.objects=0;g_out=0;g_pending.clear();refreshAny();};
+    const auto clear=[]{homeGuardOpen(0,kRam);std::memset(g_objectAt,0,sizeof g_objectAt);for(auto &p:g_pages)p.objects=0;g_out=0;g_pending.clear();
+        g_fixedOut=0;for(Part &p:g_part)p={};std::fill(g_stay.begin(),g_stay.end(),false);refreshAny();};
     world::add({"heap-objects",
         [clear](bozo::state::Archive &a){
             std::vector<std::pair<uint32_t,uint32_t>> all;
@@ -248,6 +364,30 @@ void installObjects(Runtime &rt,bool on){
             }
             if(a.loading() && g_objectsOn && !exact)pendingFromHeaps();},
         [clear](Runtime *){clear();if(g_objectsOn)pendingFromHeaps();},true});
+    // The fixed data out of RAM, and which parts of it stay there. Loaded after the objects (which clear the flags).
+    world::add({"fixed-data",
+        [](bozo::state::Archive &a){
+            std::vector<std::pair<uint32_t,uint32_t>> out,stay;
+            if(!a.loading()){
+                fixedRuns([&](uint32_t home,uint32_t size){out.push_back({home,size});});
+                for(uint32_t u=0;u<g_stay.size();++u)if(g_stay[u]){if(!stay.empty() && stay.back().first+stay.back().second==u)++stay.back().second;else stay.push_back({u,1});}}
+            uint32_t counts[2]={uint32_t(out.size()),uint32_t(stay.size())};
+            for(Part &p:g_part){bozo::state::io(a,p.from);bozo::state::io(a,p.to);}
+            bozo::state::io(a,counts[0]);bozo::state::io(a,counts[1]);
+            if(counts[0]>kRam>>5 || counts[1]>kRam>>5){std::fprintf(stderr,"[vp2s:objects] bad fixed data in the state\n");std::abort();}
+            out.resize(counts[0]);stay.resize(counts[1]);
+            for(auto &[home,size]:out){
+                bozo::state::io(a,home);bozo::state::io(a,size);
+                if((home&15) || (size&15) || !size || home>=kRam || size>kRam-home){std::fprintf(stderr,"[vp2s:objects] bad fixed data in the state\n");std::abort();}
+                if(!a.loading()){a.raw(g_objectBytes+home,size);continue;}
+                if(g_objectsOn){a.raw(g_objectBytes+home,size);hold(home,size,kFixed);g_fixedOut+=size>>4;}
+                else a.raw(ram()+home,size);   // a run without the move: at its home
+            }
+            for(auto &[from,count]:stay){
+                bozo::state::io(a,from);bozo::state::io(a,count);
+                if(a.loading())for(uint32_t u=from;u<from+count && u<g_stay.size();++u)g_stay[u]=true;}
+            if(a.loading() && !g_objectsOn)for(Part &p:g_part)p={};},
+        [](Runtime *){},true});
 }
 
 }  // namespace vp2s::decomp::moved

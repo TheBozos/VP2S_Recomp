@@ -1439,7 +1439,7 @@ type PlacedObject
 # The pictures of the scene that several objects show (one bit each): which are used, and whether that changed
 global 35db50 sharedPicturesUsed
 global 35db58 sharedPicturesChanged
-# The battle's ground: the height given where there is none, and the edges
+# The battle's ground: the height given where there is none, and the edges; it has two pieces at most
 global 513310 groundLowest
 global 513314 groundMissing
 global 513318 groundMinX
@@ -1449,15 +1449,7 @@ global 513324 groundMaxZ
 # (what one floor is like: the piece of the ground that it belongs to)
 type GroundFloor size 1c
   18 floorPiece
-object 513330 1c0 groundFloors GroundFloor
-# ... and of each of its pieces, sixteen at most
-type GroundPiece size 1c
-  0 lowest
-  8 minX
-  c minZ
-  10 maxX
-  14 maxZ
-object 513330 1c0 groundPieces GroundPiece
+object 513330 38 groundFloors GroundFloor
 # How the picture memory is shared out
 type PictureMemory size 1c
   0 next
@@ -2248,7 +2240,6 @@ table 1692e8 b0 ElementPage
 table 1693a8 b0 ElementPage
 table 169468 b0 ElementPage
 table 169cd8 b0 ElementPage
-table 169d98 b0 CampListPage
 table 169eb8 b0 ElementPage
 table 16a088 b0 ElementPage
 table 16a208 b0 CampListPage
@@ -2848,8 +2839,8 @@ type PageStart size 60
   20 startWrites[4] GsWrite
 type SceneOfAPage on PageScene
   b8 startPacket *PageStart
-given SceneOfAPage a0 2ecef0 49a010 3b31d0 mod006:490ef0 mod008:4911a0 mod010:495160 495b20 mod020:4960f0 mod021:49dad0 4962d0 mod022:496c20 mod019:496f70 498870 4997e0 4a8be0 4ae800 mod014:4992a0
-loads Element 8 in 2ecef0 49a010 3b31d0 490ef0 4911a0 495b20 4960f0 4962d0 496c20 496f70 498870 4997e0 4a8be0 4ae800 4992a0
+given SceneOfAPage a0 mod004:490590 2ecef0 49a010 3b31d0 mod006:490ef0 mod008:4911a0 mod010:495160 495b20 mod020:4960f0 mod021:49dad0 4962d0 mod022:496c20 mod019:496f70 498870 4997e0 4a8be0 4ae800 mod014:4992a0
+loads Element 8 in 490590 495160 2ecef0 49a010 3b31d0 490ef0 4911a0 495b20 4960f0 4962d0 496c20 496f70 498870 4997e0 4a8be0 4ae800 4992a0
 table 1545c8 10 BitSet
 # An effect in the scene: it holds an emitter (which counts those that use it), ages, and may keep the place it was at last,
 # to give its particles the way it has moved since
@@ -6614,7 +6605,7 @@ type ModelPack
 type EffectRecord
   230 lifeSpread
 # ... and what it makes for each (the table at 356630, the numbers its method 264e40 is asked for)
-makes ModelPack 1c 0=RenderNode 2=Model 4=SceneLight 7=MeshElementSkeleton 8=FlatShadow 9=MeshElementMorph 10=MeshElementEnvironmentMap 12=MeshElementUVScroll 13=MeshElementVertexColourScale 14=Model 15=WallCollider 16=SphereCollider 18=ParticleEmitter 24=ProceduralMeshScreenCopy 25=ProceduralMeshScreenCopy 26=ProceduralMesh 30=LensFlare 40=FanForce 41=PointForce 42=WindForce 44=ShadowComposite 28=PictureProjector 29=ProjectorBox 32=FlareDisc 33=FlareRings 34=FlareRing 35=FlareRays 36=NodeChain 19=PlaceByChance 20=SteadyForce 21=DragForce 22=GravityForce
+makes ModelPack 1c 0=RenderNode 2=Model 4=SceneLight 7=MeshElementSkeleton 8=FlatShadow 9=MeshElementMorph 10=MeshElementEnvironmentMap 12=MeshElementUVScroll 13=MeshElementVertexColourScale 14=Model 15=WallCollider 16=SphereCollider 18=ParticleEmitter 24=ProceduralMeshScreenCopy 25=ProceduralMeshScreenCopy 26=ProceduralMesh 30=LensFlare 40=FanForce 41=PointForce 42=WindForce 44=ShadowComposite 28=PictureProjector 29=ProjectorBox 32=FlareDisc 33=FlareRings 34=FlareRing 35=FlareRays 36=NodeChain 19=PlaceByChance 20=SteadyForce 21=DragForce 22=GravityForce 1=NodeWithParts 37=SolidCapsule 38=SolidBall 39=EndlessSolidPlane 43=SolidBox 45=PlacedRectangle 47=SolidRectangle 48=RenderNode
 
 # The camera is a real one: what it shows gets brighter with the square of its aperture against the one asked for, with a
 # shorter shutter time (a 30th at first) and by two to the power of its exposure (20a1fc)
@@ -7368,7 +7359,7 @@ type BattleUnitBase
   4dc attackRaisedSteps
   598 waitedTime
   8c8 loadedParts *CollisionBody
-  ad0 partsPackEntry
+  ad0 cutPlacesOfUnit *CutPlaces
   11a0 targetMode
   11a1 targetFlags
 # A character of the field: its floor, and how it goes round what stands in its way (three tries at an angle, then a wider one)
@@ -8408,7 +8399,7 @@ type Scene
   4094 drawnCount
   4098 countOfList[2]
   40e6 listFilled
-  43a4 plainList
+  43a4 plainList *DrawOrder
   43a8 listOfPicture[32]
   fb80 objectCount
 # (routines whose callers only know the class below: they use what only these have)
@@ -10314,7 +10305,7 @@ type NodeHeader
 type SceneObject
   88 otherSharedPictures
 type Scene
-  4370 drawLists[10]
+  4370 drawLists[10] *DrawOrder
 loads Scene bc in 21e9e0
 type BattleMotion
   18 marksPassed
@@ -13518,7 +13509,6 @@ type CountdownPage on ElementPage
   f0 countdownClock Element
   14c countdownStage
 table 168ed8 b0 CountdownPage
-table 168e5c 20 CountdownPage
 table 168e40 10 CountdownPage
 type StoryBlock
   218 countdownMinutes
@@ -14258,19 +14248,16 @@ type BattleUnitBase
 type WorldMapHandPage size 2c0 on ElementPage
   f0 mapHand PointingHand
 table 1692e8 b0 WorldMapHandPage
-table 16926c 20 WorldMapHandPage
 table 169250 10 WorldMapHandPage
 type WorldMapNamesPage on ElementPage
   f0 spotNames[64] Text15a450
 table 1693a8 b0 WorldMapNamesPage
-table 16932c 20 WorldMapNamesPage
 table 169310 10 WorldMapNamesPage
 type WorldMapInfoPage on ElementPage
   f0 spotInfoTitle Text15a450
   20c spotInfoText Text15a450
   328 spotInfoWindow DialogueWindow
 table 169468 b0 WorldMapInfoPage
-table 1693ec 20 WorldMapInfoPage
 table 1693d0 10 WorldMapInfoPage
 type SpotOnTheWorldMap size 40
   0 spotPlace Vec4
@@ -14845,5 +14832,150 @@ given ScreenCuesOfAnAction a0 mod028:36f5f0 mod028:36ebc0 mod028:36ed50
 given CuesToShow a1 mod028:36ebc0
 given BattleAction a1 mod028:392a90
 loads PartyRecord 818 in 38dff0
-bodies NodeHeader 8 ModelPack 1c 28=ProjectorBody 30=FlareBody 4=LightBody 42=WindBody 41=PointForceBody 40=FanForceBody 15=WallBody 16=SphereBody 45=ColliderBody 26=SheetBody 25=RingBody 24=RingBody 20=SteadyForceBody 21=DragForceBody 22=GravityBody 19=ChanceBody 36=ChainBody
+type SceneObject
+  66 drawnFirst
+  slot 58 drawnInstead *SceneObject
+type Scene
+  40e3 firstOnesDrawn
+# What a layer draws, in the order it does
+type DrawOrder
+  0 toDraw[] *SceneObject
+given DrawOrder a1 mod001:21e9e0
+# How the solid things of a map lie in its file: what they are worth holding on to, and their sizes
+type CapsuleBody
+  10 capsuleRadiusIs
+  14 capsuleHalfLength
+  18 capsuleGrip
+type BallBody
+  10 ballRadiusIs
+  14 ballGrip
+type PlaneBody
+  14 planeGrip
+type SolidRectangleBody
+  14 rectangleGrip
+  18 rectangleHalfWidth
+  1c rectangleHalfDepth
+# The attacks that can be learnt: whose they are, which of theirs, and whether it is shown before it is learnt
+type AttackOfACharacter size 4
+  0 whoseAttack
+  1 attackOfTheirs
+  3 attackSecrecy
+object 48c9f0 4c0 attacksOfCharacters AttackOfACharacter
+# One line of the list an attack is chosen from
+type ListedAttack size 8
+  0 listedNumber
+  2 listedAttack
+  4 listedWeaponKind
+  5 listedNewly
+  6 listedToChoose
+type AttackListPage
+  414 listedAttacks[67] ListedAttack
+type PartyRecord
+  64 spellUsed
+  88 spellsLearntBits[]
+  8b newSpellBits[]
+  a6 skillProgress[]
+# How a unit stands when it is shown: the motion and how far into it (106 = its end)
+type UnitPose size 4
+  0 poseUnit
+  2 poseMotion
+  3 poseStart
+object 510f60 118 unitPoses UnitPose
+# Which uses a part of a shape must have to be compared, and the balls of the two shapes being compared
+global 314020 shapeUseWanted
+pointer 358cc8 ballsOfFirstShape CollisionBall
+pointer 358cd0 ballsOfSecondShape CollisionBall
+# The part of a unit's blades being compared
+global 5136b8 bladesCompared
+pointer 493700 thingsPutBack ThingsPutBack
+global 513430 showStrikeNumbers
+type GroundFloor
+  0 floorLowest
+# Where parts of a unit can be cut off: the node, the two parts it joins, and how long until it sparks. While one of the two
+# is off and the other is not, sparks and smoke of four kinds come out of the place
+type CutPlace size 10
+  0 cutNode
+  2 cutPartA
+  3 cutPartB
+  4 cutDepth
+  8 cutSize
+  c cutWait
+type CutPlaces
+  c cutPlaceCount
+  10 cutPlaces[64] CutPlace
+type BattleUnitBase
+  ac8 cutsOpen
+  ad4 cutSparkTimes[4]
+  ae4 cutsOpenCount
+  af4 cutsMaySpark
+  af5 hasCutPlaces
+type CutSparkSize size 8
+  0 cutSparkWidth
+  4 cutSparkHeight
+object 50d800 20 cutSparkSizes CutSparkSize
+object 50d820 20 cutSparkGrowths CutSparkSize
+object 513450 40 cutSparkSpeeds Vec4
+object 5134a0 30 cutSparkChanges Vec4
+object 5134e0 20 cutSparkOrbits Vec4
+global 513448 cutSparkSpeedsSet
+global 513490 cutSparkChangesSet
+global 5134d0 cutSparkOrbitsSet
+global 50d7f0 cutSparkPauses
+# The tint of a kind of thing, 257 = 1
+type TintOfAKind size 3
+  0 tintRed
+  1 tintGreen
+  2 tintBlue
+object 50d5f0 12 tintsOfKinds TintOfAKind
+# The texts that two of the camp's pages open with: the message, where, how large the letters are, how it is aligned
+type TextOfASkillPage size 14
+  0 skillPageTextMessage
+  4 skillPageTextX
+  6 skillPageTextY
+  8 skillPageTextWidth
+  a skillPageTextHeight
+  c skillPageLetters
+  d skillPageAlignAcross
+  e skillPageAlignDown
+  f skillPageTextEdge
+  10 skillPageTextColour
+object 49d080 a0 textsOfPage22 TextOfASkillPage
+type TextOfAPage size 14
+  0 pageTextMessage
+  2 pageTextX
+  4 pageTextY
+  6 pageTextWidth
+  8 pageTextHeight
+  a pageLetterSize
+  b pageAlignAcross
+  c pageAlignDown
+  d pageTextEdge
+  10 pageTextColour
+# What a skill asks: what it costs, whose it is (in the first bits) and its five runes
+type SkillRule size 8
+  0 skillBits
+  1 firstRune
+  2 thirdRune
+  3 fourthRune
+  4 fifthRune
+object 31f850 200 skillRules SkillRule
+type GeneralRecord
+  95 skillRunesKnown[]
+# The skills of a kind: whose runes are known, how far each is learnt, whether it is one of those the character uses
+type ListedSkill size 8
+  0 listedSkill
+  2 listedProgress
+  4 listedRunesKnown
+  5 listedSkillNew
+  6 listedSkillInUse
+type SkillListPage on CampListPage
+table 169d98 b0 SkillListPage
+type SkillListPage
+  410 listedSkills[64] ListedSkill
+  610 skillsListed
+  614 skillKindText Text15a450
+  730 skillKindPanel CampPanel
+  928 firstRowOfKind[7]
+  944 skillKindShown
+bodies NodeHeader 8 ModelPack 1c 28=ProjectorBody 30=FlareBody 4=LightBody 42=WindBody 41=PointForceBody 40=FanForceBody 15=WallBody 16=SphereBody 45=ColliderBody 37=CapsuleBody 38=BallBody 39=PlaneBody 47=SolidRectangleBody 26=SheetBody 25=RingBody 24=RingBody 20=SteadyForceBody 21=DragForceBody 22=GravityBody 19=ChanceBody 36=ChainBody
 bodies NodeHeader 8 ModelPack 20 *=CameraBody

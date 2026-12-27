@@ -684,7 +684,8 @@ class Names:
         if reg != 'a0' or key not in self.methods:
             return own
         # (a type written down for a method can be closer than the one that the tables give: only one class may have it)
-        return own and self.lowest({own, self.methods[key]}) or self.methods[key]
+        # (and where the two have nothing to do with each other the table's is a guess about another base of the object)
+        return own and self.lowest({own, self.methods[key]}) or own or self.methods[key]
 
     def pointed(self, module, name, at):
         """The type of what a field without a name points to, by what is stored in it (infer)."""
@@ -773,6 +774,9 @@ class Names:
             if start < at < start + size:
                 f, way, far = self.types[t].field(at - start), f'globals::{name}', at - start
                 t = self.types[t]
+                if t.size and far >= t.size:        # (another row of a table)
+                    way, far = f'{way} + {far // t.size * t.size}', far % t.size
+                    f = t.field(far)
                 while not f and (held := t.held(far)):      # (in one of the records inside)
                     whole, rows, t, first = held
                     far, way = far - first, f'{way} + {whole.name}::{rows}'

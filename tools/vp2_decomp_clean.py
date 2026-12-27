@@ -2241,10 +2241,12 @@ class Writer:
 
     def object_at(self, x, deep=0):
         """(type, offset) when the value is known to be a place in an object."""
-        if at := self.object_of(x, deep):
+        at = self.object_of(x, deep)
+        if at and at[1] or not self.handed:
             return at
-        x = self.root(x) if self.handed else ('k', 0)
-        return (self.handed[x[1]], 0) if x[0] == 'v' and x[1] in self.handed else None
+        x = self.root(x)
+        t = x[0] == 'v' and self.handed.get(x[1])
+        return (t, 0) if t and (not at or t != at[0] and self.known.lowest({t, at[0]}) == t) else at      # (handed on as one of its kinds)
 
     def body_of(self, n, deep):
         """The type of a part of a file that an object is made from: by the kind of the next object made."""
@@ -2307,6 +2309,7 @@ class Writer:
             while not at and a[0] == 'v' and a[1] in self.v.defs and a[1] not in self.made:     # (an address kept in a value)
                 a = self.v.low(self.v.defs[a[1]])
             f = at and self.known.types[at[0]].field(at[1]) or not at and a[0] == 'add' and a[2][0] == 'k' and (self.row(a[1], a[2][1]) or self.row_walked(a[1], a[2][1]))
+            f = f or not at and (a[0] != 'add' or a[2][0] != 'k') and (self.row(a, 0) or self.row_walked(a, 0)) or f
             t = f[2] if f else at and self.at and self.known.pointed(self.at[0], *at)
             t = t or (not at or f and not f[2]) and self.linked(a)
             if self.at and self.known.loads and (k := self.known.loads.get((self.at[1], self.v.place(a)[1]))):
@@ -2822,14 +2825,35 @@ class Writer:
             inner = not f and held[2].name and held[2].held(k) and self.name_in(held[2].name, k)      # (a record in the record)
             return (f'{held[0].name}::{held[1]}' + (f' + {n * held[2].size}' if n else '')
                     + (f' + {f[0].name}::{f[1]}' if f else f' + {inner}' if inner else f' + {k if k < 10 else hex(k)}' if k else ''))
+        whole = step and not held and self.known.types[t].held(offset)
+        if whole and whole[2].name and step < (whole[2].size or 0) and offset - whole[3] < whole[2].size:      # (a row of the record inside)
+            if inner := self.name_in(whole[2].name, offset - whole[3], step, False):
+                return f'{whole[0].name}::{whole[1]} + {inner}'
         f = fields and self.known.types[t].field(offset)
         return f'{f[0].name}::{f[1]}' if f else None
+
+    def numbered(self, x, table):
+        """A field of a table at a fixed address, where only the row's place in the table is in a value; or the table itself, of
+        plain values."""
+        if not self.known or table < 0x100000:
+            return None
+        y = self.v.low(x)
+        while y[0] == 'v' and y[1] in self.v.defs:
+            y = self.v.low(self.v.defs[y[1]])
+        if table in self.known.pointers:
+            return 'globals::' + self.known.pointers[table][0]
+        t = next((t for start, size, _, t in self.known.objects if start <= table < start + size), None)
+        own, step = t and self.known.types[t].size, self.step_by(y)
+        return own and step and step % own == 0 and self.known.placed(table) or None
 
     def first_name(self, x):
         """What a type has at its very beginning, where the value is such an object (or a record of a table of them)."""
         at = self.object_at(x)
         t, step = (at[0], 0) if at else self.stepped(x)
-        return self.name_in(t, 0, step, not step) if t and (step or at[1] == 0) else None
+        if t and (step or at[1] == 0) and (name := self.name_in(t, 0, step, not step)):
+            return name
+        f = not at and (self.row(x, 0) or step == 4 and self.known.types[t].field(0))     # (one of a row that lies at the very beginning)
+        return f'{f[0].name}::{f[1]}' if f and 0 in f[0].rows else None
 
     def place_text(self, x):
         x = self.v.low(x)
@@ -2849,7 +2873,7 @@ class Writer:
             return f'{self.wrap(self.as_type(y[1], "i32"), 12)} ' + (f'- {hex(-y[2][1])}' if y[2][1] != -0x80000000 else '+ (-0x7fffffff - 1)')
         if y[0] == 'add' and y[2][0] == 'k':
             n = y[2][1]
-            return f'{self.wrap(self.as_type(y[1], "i32"), 12)} + {self.field_name(y[1], n) or (n if n < 10 else hex(n))}'
+            return f'{self.wrap(self.as_type(y[1], "i32"), 12)} + {self.field_name(y[1], n) or self.numbered(y[1], n) or (n if n < 10 else hex(n))}'
         if y[0] == 'k' and self.known and (y[1] & 0xffffffff) in self.known.pointers:
             return 'globals::' + self.known.pointers[y[1] & 0xffffffff][0]
         if y[0] == 'k' and self.known and (name := self.known.placed(y[1] & 0xffffffff)):

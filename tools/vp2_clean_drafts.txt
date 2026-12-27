@@ -48,13 +48,17 @@
 100b30 a0 BattleEntryCapture
 100b30 a0 BattleEntryReadbackSlices
 100b30 a0 BattleEntryStages
+100b30 a0 BattleEquipmentPage
+100b30 a0 BattleExchangePage
 100b30 a0 BattleExtraFiles
 100b30 a0 BattleFileLoader
 100b30 a0 BattleGroundChange
 100b30 a0 BattleGroundGrid
 100b30 a0 BattleHairClothChain
 100b30 a0 BattleHitCounter
+100b30 a0 BattleItemsPage
 100b30 a0 BattleKeptObject
+100b30 a0 BattleListPage
 100b30 a0 BattleListed
 100b30 a0 BattleManagerAt108
 100b30 a0 BattleManagerAt148
@@ -100,6 +104,7 @@
 100b30 a0 BattleSkillOfFiveAttacks
 100b30 a0 BattleSkillOneAttack
 100b30 a0 BattleSkillShot
+100b30 a0 BattleSkillsPage
 100b30 a0 BattleSoundCues
 100b30 a0 BattleSoundLoad
 100b30 a0 BattleSoundOwner
@@ -472,6 +477,7 @@
 100b30 a0 ScreenInStrips
 100b30 a0 ScreenPicture
 100b30 a0 ScreenZoom
+100b30 a0 ScrollingListPage
 100b30 a0 ScrollingText
 100b30 a0 SealstoneDetailsPage
 100b30 a0 SealstoneInfoPage
@@ -577,6 +583,7 @@
 100be0 a0 CopiedModel
 100be0 a0 CueState
 100be0 a0 DiscRequest
+100be0 a0 DrawOrder
 100be0 a0 GroundGridFile
 100be0 a0 HitGhost
 100be0 a0 HitRing
@@ -1349,6 +1356,7 @@
 21df10 a0 Scene
 21e7b0 a0 Scene
 21e9e0 a0 Scene
+21e9e0 a1 DrawOrder
 21fab0 a0 Scene
 2200d0 a0 Scene
 2202d0 a0 Scene
@@ -2555,9 +2563,9 @@
 2ec8f0 a0 BattleNoticePage
 2ec8f0 a0 BattleStatsPage
 2ec8f0 a0 ElementPage
-2ec8f0 a0 ElementPage_170ec0
 2ec8f0 a0 ListPage
 2ec8f0 a0 MoviePageOfTitle_15bdb0
+2ec8f0 a0 ScrollingListPage
 2ec8f0 a1 Element
 2ec8f0 a1 Text
 2ec8f0 a1 Text15a450
@@ -2576,7 +2584,6 @@
 2ec960 a0 CampCommandsPage
 2ec960 a0 CampHelpPage
 2ec960 a0 CampListPage
-2ec960 a0 CampListPage_169d98
 2ec960 a0 CampListPage_16a308
 2ec960 a0 CampListPage_16b288
 2ec960 a0 CampListPage_16ba08
@@ -2637,6 +2644,7 @@
 2ec960 a0 ShopHeadingPage
 2ec960 a0 ShopHeadingPage_16d378
 2ec960 a0 ShopItemInfoPage
+2ec960 a0 SkillListPage_169d98
 2ec960 a0 SlidingNoticePage
 2ec960 a0 SpokenMessagePage
 2ec960 a0 TitlePromptPage
@@ -2771,6 +2779,7 @@
 2ecdd0 a0 OptionRowsPage
 2ecdd0 a0 PromptPage
 2ecdd0 a0 PromptPage_165ec8
+2ecdd0 a0 ScrollingListPage
 2ecdd0 a0 SealstoneDetailsPage
 2ecdd0 a0 SealstoneInfoPage
 2ecdd0 a0 SealstoneListPage
@@ -3004,7 +3013,12 @@
 30e4b0 a0 ScrollingListPage_16dce8
 30e550 a0 ScrollingListPage
 30e550 a0 ScrollingListPage_16c258
-30e920 a0 ElementPage_170ec0
+30e920 a0 BattleEquipmentPage
+30e920 a0 BattleExchangePage
+30e920 a0 BattleItemsPage
+30e920 a0 BattleListPage
+30e920 a0 BattleSkillsPage
+30e920 a0 ScrollingListPage
 311010 a0 ChoicePage_16dea8
 311020 a0 ChoicePage
 311020 a0 ChoicePage_1744f8
@@ -3752,6 +3766,7 @@
 3cc920 a0 BattleRadar
 3cc920 a0 BattleResultsScreen
 3cc920 a0 BattleTitlePair
+3cc920 a0 BattleWordsInPieces
 3cc920 a0 ItemsWonList
 3cc920 a0 ResultCrystals
 3cc920 a0 ResultNumbers
@@ -5905,7 +5920,6 @@
 47ae20 a0 ListedItemsPage
 47ae40 a0 ReachMark
 47aeb0 a0 ReachMark
-47af20 a0 CampListPage_169d98
 47af20 a0 CampListPage_16a308
 47af20 a0 CampListPage_16b288
 47af20 a0 CampListPage_16ba08
@@ -5914,7 +5928,7 @@
 47af20 a0 ListedItemsPage
 47af20 a0 MemberListPage
 47af20 a0 OwnedItemsPage
-47b0e0 a0 CampListPage_169d98
+47af20 a0 SkillListPage_169d98
 47b0e0 a0 CampListPage_16a308
 47b0e0 a0 CampListPage_16b288
 47b0e0 a0 CampListPage_16ba08
@@ -5923,11 +5937,11 @@
 47b0e0 a0 ListedItemsPage
 47b0e0 a0 MemberListPage
 47b0e0 a0 OwnedItemsPage
+47b0e0 a0 SkillListPage_169d98
 47b170 a0 ReachMark
 47b250 a0 ReachMark
 47b3d0 a0 AttackListPage
 47b3d0 a0 CampListPage
-47b3d0 a0 CampListPage_169d98
 47b3d0 a0 CampListPage_16a308
 47b3d0 a0 CampListPage_16ba08
 47b3d0 a0 CampListPage_16c978
@@ -5936,7 +5950,7 @@
 47b3d0 a0 MemberListPage
 47b3d0 a0 OwnedItemsPage
 47b3d0 a0 PartyListPage
-47b6b0 a0 CampListPage_169d98
+47b3d0 a0 SkillListPage
 47b6b0 a0 CampListPage_16a308
 47b6b0 a0 CampListPage_16b288
 47b6b0 a0 CampListPage_16ba08
@@ -5945,7 +5959,7 @@
 47b6b0 a0 ListedItemsPage
 47b6b0 a0 MemberListPage
 47b6b0 a0 OwnedItemsPage
-47b740 a0 CampListPage_169d98
+47b6b0 a0 SkillListPage_169d98
 47b740 a0 CampListPage_16a308
 47b740 a0 CampListPage_16b288
 47b740 a0 CampListPage_16ba08
@@ -5954,7 +5968,7 @@
 47b740 a0 ListedItemsPage
 47b740 a0 MemberListPage
 47b740 a0 OwnedItemsPage
-47b820 a0 CampListPage_169d98
+47b740 a0 SkillListPage_169d98
 47b820 a0 CampListPage_16a308
 47b820 a0 CampListPage_16b288
 47b820 a0 CampListPage_16ba08
@@ -5963,7 +5977,7 @@
 47b820 a0 ListedItemsPage
 47b820 a0 MemberListPage
 47b820 a0 OwnedItemsPage
-47b900 a0 CampListPage_169d98
+47b820 a0 SkillListPage_169d98
 47b900 a0 CampListPage_16a308
 47b900 a0 CampListPage_16b288
 47b900 a0 CampListPage_16ba08
@@ -5972,7 +5986,7 @@
 47b900 a0 ListedItemsPage
 47b900 a0 MemberListPage
 47b900 a0 OwnedItemsPage
-47b990 a0 CampListPage_169d98
+47b900 a0 SkillListPage_169d98
 47b990 a0 CampListPage_16a308
 47b990 a0 CampListPage_16b288
 47b990 a0 CampListPage_16ba08
@@ -5981,6 +5995,7 @@
 47b990 a0 MemberListPage
 47b990 a0 OwnedItemsPage
 47b990 a0 PartyListPage
+47b990 a0 SkillListPage_169d98
 47b990 a1 MenuCursor
 47bb50 a0 ReachMark
 47bd40 a0 ElementPage
@@ -6338,6 +6353,8 @@
 490aa0 a0 ThingsPutBack
 491260 a0 ThingsPutBack
 4912d0 a0 ThingsPutBack
+491460 a0 ThingsPutBack
+4914b0 a0 ThingsPutBack
 4914b0 a1 FieldCharacter
 4914b0 a1 FieldCharacter_1695b0
 4914b0 a1 FieldCharacter_169760
@@ -7356,10 +7373,11 @@ mod007 48f5a0 a0 PieceOfTheMap_168cd0
 mod007 48f5a0 a1 FieldModelPack
 mod007 48f5a0 a1 ModelPack
 mod010 48f8b0 a0 WorldMap
+mod011 490b50 a0 ThingsPutBack
 mod011 4911a0 a0 ThingsPutBack
 mod014 495a30 a0 ElementPage_169c40
 mod014 498e50 a1 CampScreen14
-mod014 4993b0 a0 CampListPage_169d98
+mod014 4993b0 a0 SkillListPage_169d98
 mod014 4993b0 a2 CampMenu
 mod014 49a010 a1 CampScreen14
 mod014 49e290 a0 ListedItemsPage
@@ -7427,7 +7445,7 @@ mod024 4a1370 a0 SealstoneListPage
 mod027 366dc0 a0 BattleManagerAt54
 mod027 3671b0 a0 BattleManagerAt54
 mod027 369530 a0 BattleFileLoader
-mod027 369530 a1 BuiltBattleModel
+mod027 369530 a1 GroundZones
 mod027 369ce0 a0 BattleFileLoader
 mod028 371760 a0 ChoiceAnswer
 mod028 371760 a1 BattleUnitBase

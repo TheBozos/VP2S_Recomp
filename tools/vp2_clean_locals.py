@@ -423,7 +423,17 @@ def drawn_words(text):
     at a time from a cleared word. Like above, only within one straight run of the code."""
     if '000' not in text or '] = i64(' not in text:
         return text
-    lines, walks = text.split('\n'), []
+    lines, walks, tags = text.split('\n'), [], collections.defaultdict(list)
+    kept = {}
+
+    def opened(e):
+        """What a name stands for that is given a value once."""
+        if not re.fullmatch(r'v\d+', e):
+            return e
+        if e not in kept:
+            defs = re.findall(rf'(?m)^\s*(?:const )?(?:\w+ )?{e} = (.*);$', text)
+            kept[e] = defs[0] if len(defs) == 1 else e
+        return kept[e]
 
     def number(e):
         if w := re.fullmatch(r'i64\((-?(?:0x[0-9a-f]+|\d+))(?:ull)?\)', e):
@@ -433,9 +443,10 @@ def drawn_words(text):
             return two[0] if (two[0] ^ two[1]) & ~(0x7ff << 47) == 0 else None
     for i in range(len(lines)):
         m = PUT.match(lines[i])
-        tag = number(m[4]) if m else None
+        said = opened(m[4]) if m else ''
+        tag = number(said) if m else None
         # (how many times over may be worked out as it runs)
-        counted = re.fullmatch(r'i64\([^;]*\) \| (i64\(0x[2-9a-f]40{10}[08]000(?:ull)?\))', m[4]) if m and tag is None else None
+        counted = re.fullmatch(r'i64\([^;]*\) \| (i64\(0x[2-9a-f]40{10}[08]000(?:ull)?\))', said) if m and tag is None else None
         if counted:
             tag = number(counted[1])
         if tag is None or tag >> 48 == 0:
@@ -449,7 +460,7 @@ def drawn_words(text):
         regs, puts = None, {i: ''}
         for j in range(i + 1, min(i + 24, len(lines))):
             if (q := PUT.match(lines[j])) and q[2] == base and int(q[3] or '0', 0) == start + 8:
-                regs = number(q[4])
+                regs = number(opened(q[4]))
                 if regs is None:
                     break
                 puts[j] = ''
@@ -462,6 +473,7 @@ def drawn_words(text):
         if any(r not in DRAWN for r in order):
             continue
         width = 8 if way else 16
+        tags[base, start].append((order, width))
         v = re.escape(re.search(r'\w+(?=\)?$)', base)[0])
         one_def = len(re.findall(rf'(?m)^\s*(?:const )?(?:\w+ )?{v} = ', text)) <= 1
         deep = 0
@@ -486,15 +498,23 @@ def drawn_words(text):
                     break
                 deep += line[-1:] == '{'
             if j > i and (q := re.fullmatch(r'(?:const )?(?:\w+ )?(\w+) = (\w+|i32\(\w+\)) \+ (0x[0-9a-f]+|\d+);', line)) and q[2] == base and int(q[3], 0) >= start + 16:
-                walks.append((q[1], int(q[3], 0) - start - 16, order, width))
+                walks.append((q[1], f'{q[2]} + {q[3]}', int(q[3], 0) - start - 16, order, width))
             lines[j] = PLAIN.sub(word, lines[j])
     # (a pointer that starts behind the tag and only steps on by whole turns of the list)
     text = '\n'.join(lines)
-    for v, at, order, width in walks:
-        defs = re.findall(rf'(?m)^\s*(?:const )?(?:\w+ )?{v} = (.*);$', text)
+    # (the same past a label, where it starts right behind a tag, and all tags there list the same)
+    for (base, start), behind in tags.items():
+        if all(b == behind[0] for b in behind):
+            for q, at in re.findall(rf'(?m)^\s*(?:const )?(?:\w+ )?(\w+) = {re.escape(base)} \+ ({start + 16}|{hex(start + 16)});$', text):
+                walks.append((q, f'{base} + {at}', 0, *behind[0]))
+    for v in dict.fromkeys(w[0] for w in walks):
+        starts = {w[1]: w[2:] for w in walks if w[0] == v}
+        at, order, width = next(iter(starts.values()))
+        defs = set(re.findall(rf'(?m)^\s*(?:const )?(?:\w+ )?{v} = (.*);$', text))
         steps = [int(q[1], 0) for d in defs if (q := re.fullmatch(rf'{v} \+ (0x[0-9a-f]+|\d+)', d))]
         turn = len(order) * width
-        if len(defs) != 2 or len(steps) != 1 or not steps[0] or steps[0] % turn:
+        if len(steps) != 1 or not steps[0] or steps[0] % turn or len(defs) != 1 + len(defs & set(starts)) \
+           or any(w != (at, order, width) for w in starts.values()):
             continue
         uses = [int(q or '0', 0) for q in re.findall(rf'\[(?:i32\()?{v}\)?(?: \+ (0x[0-9a-f]+|\d+))?\]', text)]
         if not uses or max(uses) >= steps[0]:

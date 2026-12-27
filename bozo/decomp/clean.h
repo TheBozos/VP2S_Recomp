@@ -201,6 +201,19 @@ inline i32 battleSum(i32 h,u8 b){return (b<<7)+i32(u32(h*0xefb9+0x44565)>>1);}
 inline i32 partySum8(i32 h,i32 at){for(i32 i=0;i<8;++i)h=partySum(h,U8[at+i]);return h;}
 inline i32 generalSum8(i32 h,i32 at){for(i32 i=0;i<8;++i)h=generalSum(h,U8[at+i]);return h;}
 inline i32 battleSum8(i32 h,i32 at){for(i32 i=0;i<8;++i)h=battleSum(h,U8[at+i]);return h;}
+// (those of a unit's numbers in battle: over the halfwords of its states and the words of its table)
+inline i32 statesSum(i32 h,u16 v){return v*8+i32(u32(h*0x73d01+0x18c58b)>>1);}
+inline i32 statesSum6(i32 h,i32 at){for(i32 i=0;i<6;++i)h=statesSum(h,U16[at+i*2]);return h;}
+inline i32 tableSum(i32 h,i32 v){return v+i32(u32(h*0x184d27+0xe31)>>1);}
+inline i32 tableSum8(i32 h,i32 at){for(i32 i=0;i<8;++i)h=tableSum(h,I32[at+i*4]);return h;}
+// Over so many bytes (halfwords, words); and over all that the seal of a member's record, or of the general record, covers.
+inline i32 partySumOf(i32 h,i32 at,i32 bytes){for(i32 i=0;i<bytes;++i)h=partySum(h,U8[at+i]);return h;}
+inline i32 generalSumOf(i32 h,i32 at,i32 bytes){for(i32 i=0;i<bytes;++i)h=generalSum(h,U8[at+i]);return h;}
+inline i32 battleSumOf(i32 h,i32 at,i32 bytes){for(i32 i=0;i<bytes;++i)h=battleSum(h,U8[at+i]);return h;}
+inline i32 statesSumOf(i32 h,i32 at,i32 count){for(i32 i=0;i<count;++i)h=statesSum(h,U16[at+i*2]);return h;}
+inline i32 tableSumOf(i32 h,i32 at,i32 count){for(i32 i=0;i<count;++i)h=tableSum(h,I32[at+i*4]);return h;}
+inline i32 partyRecordSum(i32 h,i32 record){return partySumOf(h,record+100,202);}
+inline i32 generalRecordSum(i32 h,i32 record){return generalSumOf(h,record+36,178);}
 using PlaceF=Place<f32>;
 // (A float place takes part in the EE's arithmetic as its value.)
 inline f32 operator+(const PlaceF &a,const PlaceF &b){return a.get()+b.get();}

@@ -143,7 +143,8 @@ type FieldManager
 pointer 48e048 fieldManager FieldManager
 object 48e1d0 e0 theFieldManager FieldManager
 # A list that owns what is in it. Its class table lies after it, so do those of what is built on it.
-type List
+type ListLink
+type List on ListLink
   c count
   10 table
 table 159c50 10 List
@@ -909,7 +910,7 @@ type DoubleBufferedEffect
 method 4303e0 DoubleBufferedEffect::allocateWriters
 # A screen effect that draws pictures: for each picture two lists that load its texels, one built while the other is drawn
 type BattlePictureEffect
-  d0 pictureLists[]
+  d0 pictureLists[2] *PicturePackets
   d8 pictureReady[]
   e0 pictureBuilt
   e4 pictureDrawn
@@ -917,7 +918,7 @@ type BattlePictureEffect
   e9 pictureTurned
   ec picturesTurned
   f0 pictures
-  f4 pictureTexels
+  f4 pictureTexels *PictureInGs
   f8 pictureCapacity
   fc picturesLoaded
   100 pictureCount
@@ -1160,7 +1161,7 @@ type BattleMotion size 1a0
   0 file
   10 time
   1c length
-  24 marks
+  24 marks *MotionMarksFile
   28 markCounts[]
   2b hasMarks
   191 flags
@@ -1382,6 +1383,7 @@ type BattleSkillOfFiveAttacks
   60 attackSerials[5]
   74 begun
 # What is in a list (the scene's, a character's actions): its neighbours, its order there (0 to 16) and the list
+type GameObjectRoot on ListLink
 type GameObject
   4 next
   8 previous
@@ -1389,7 +1391,7 @@ type GameObject
   e listed
   f objectFlags
   10 list
-type EngineObjectRoot
+type EngineObjectRoot on ListLink
   f kindBits
   4 next *EngineObjectRoot
   8 previous *EngineObjectRoot
@@ -1540,7 +1542,7 @@ type TextBase
   50 boxListSize
   54 listsUncached
   58 pictureListAt
-  6c font
+  6c font *OpenMessages
   94 colour
   98 alignAcross
   9c alignDown
@@ -1970,7 +1972,7 @@ type FieldObjectWithOneModel
   464 lightSource
   470 lightColour
   480 lightBefore
-  484 lightNow
+  484 lightNow *RenderNode
 # A model pack's rows: a node, the row of a node, its children, the next mesh
 method 266a70 ModelPack::rowOf
 method 265c50 ModelPack::childCount
@@ -2066,7 +2068,7 @@ type CampMenu
   4c cursor *MenuCursor
   54 helpPage
   5c scrollBar *168388
-  60 mainPage
+  60 mainPage *CampCommandsPage
   64 panels[4]
   d4 loadStep
   d8 loadedPart
@@ -2214,7 +2216,6 @@ table 15abf8 b0 ElementPage
 table 15ad28 b0 ChoicePage
 table 15ba98 b0 ElementPage
 table 15bd38 b0 ChoicePage
-table 15be48 b0 ElementPage
 table 15fcf8 b0 ElementPage
 table 15fea8 b0 ElementPage
 table 15ff88 b0 DialoguePage
@@ -2239,7 +2240,6 @@ table 167a78 b0 ElementPage
 table 167cc8 b0 ElementPage
 table 167db8 b0 ElementPage
 table 167eb8 b0 MenuChoicePage
-table 167fb8 b0 ElementPage
 table 1680a8 b0 SlidingNoticePage
 table 168298 b0 DialoguePage
 table 168388 b0 ElementPage
@@ -2679,7 +2679,7 @@ type ParticleEmitter
   aa0 secondPacket
   aa4 secondPacketEnd
   aff particleKind
-  628 settings
+  628 settings *EmitterSettings
   658 effectFile
   a90 rules *ParticleRulesRoot
   af8 usesRules
@@ -2830,9 +2830,17 @@ given PartyRecord a1 2f6180
 into 3cdb60 24c1f0 3ddc80 4461b0 366510 24d0d0 3ded30 445880 365be0 369ba0 24e100 24ee90 2520a0 252b60 3dfdc0 3e1a10 3e5530 447ce0 448850 449840 44c6e0 44d250 368040 368bb0 36d5b0
 # (the drawing of a page: every overlay with pages has its own copy)
 # (a page's scene with what the page has after it: the packet its drawing begins with)
+# What a page's drawing begins with: four writes to the GS's registers
+type DmaTag size 10
+type GifTag size 10
+type GsWrite size 10
+type PageStart size 60
+  0 startTag DmaTag
+  10 startGif GifTag
+  20 startWrites[4] GsWrite
 type SceneOfAPage on PageScene
-  b8 startPacket
-given SceneOfAPage a0 2ecef0 49a010 3b31d0 490ef0 4911a0 495b20 4960f0 4962d0 496c20 496f70 498870 4997e0 4a8be0 4ae800 4992a0
+  b8 startPacket *PageStart
+given SceneOfAPage a0 2ecef0 49a010 3b31d0 mod006:490ef0 mod008:4911a0 mod010:495160 495b20 mod020:4960f0 mod021:49dad0 4962d0 mod022:496c20 mod019:496f70 498870 4997e0 4a8be0 4ae800 mod014:4992a0
 loads Element 8 in 2ecef0 49a010 3b31d0 490ef0 4911a0 495b20 4960f0 4962d0 496c20 496f70 498870 4997e0 4a8be0 4ae800 4992a0
 table 1545c8 10 BitSet
 # An effect in the scene: it holds an emitter (which counts those that use it), ages, and may keep the place it was at last,
@@ -3072,7 +3080,7 @@ type Model
   78c firstChangedPart
   790 builtParts
   794 builtExtra
-  7bc meshHeader
+  7bc meshHeader *MeshHeader
   7c1 built
   7c3 listsToRefresh
   7c5 variant
@@ -3413,20 +3421,20 @@ type ShopScreen
   168e5 dealing
   168ea shopFlags
 given ShopScreen a0 mod023:495580 mod023:498320 mod023:498670 mod023:4986b0 mod023:499bf0 mod023:4a1040 mod023:4a1930 mod023:498a60
-# Writes what draws a piece of a mesh: a header, the matrices, then each kind of data for at most 40 vertices
+# Writes what draws a piece of a mesh: a header, the settings, then each kind of data for at most 40 vertices
 type MeshPacketWriter
   78 start
   7c place
-  80 header
-  84 matrices
-  88 boneNumbers
+  80 header *MeshPacketHead
+  84 settings *MeshPacketSettings
+  88 boneNumbers *MeshPacketPart
   8c nextBoneNumber
-  90 positions
+  90 positions *MeshPacketPart
   94 nextPosition
-  98 normals
+  98 normals *MeshPacketPart
   9c nextNormal
-  a0 texturePlaces
-  a8 colours
+  a0 texturePlaces *MeshPacketPart
+  a8 colours *MeshPacketPart
   c0 offsetCount
   b0 offsets
   c4 vertexCount
@@ -4818,7 +4826,7 @@ type BattleCamera
   1d0 waitBefore
   1d4 waitAfter
   1e8 circledUnit *BattleUnitBase
-  1ec overlay
+  1ec overlay *BattleScreenCover
   220 shakeX
   224 shakeY
   228 shakeZ
@@ -5172,7 +5180,7 @@ type BattleManagerAt168
   ac fieldHeapBefore
 type CampMenu
   30 screen18 *CampScreen18
-  38 screen15
+  38 screen15 *CampPageParty
   78 dialoguePage *DialoguePage
   7c choicePage *ChoicePage
   ac partsLoaded
@@ -5401,8 +5409,8 @@ type TitleScreen
   238 thirdItem *RenderNode
   23c rectangle *BootScreenRectangle
   244 model *Model
-  284 job
-  288 jobPage
+  284 openingMovie *OpeningMovie
+  288 moviePage *MoviePageOfTitle
   2bc pictureHandle
   2c8 idleTime
   2e4 stepTime
@@ -7034,7 +7042,7 @@ type MpegDecoder
   828 topBitsReady
   82c lastIpuCommand
 type BattleManagerAt150
-  138 targetMark
+  138 pictureBars *BattlePictureBars
   14c shownUnits[4] *BattleUnitBase
   15c shownUnitCount
   160 cameraMode
@@ -7075,7 +7083,7 @@ given HeightGrid a0 mod001:29ef40
 # A shape a mesh can go towards: how far (the header says between what), and whether it has to be worked out again
 type MeshElementMorph
   18 changed
-  30 morphHeader
+  30 morphHeader *MorphFileHead
   40 amount
   44 amountHundredth
   50 amountWanted
@@ -7089,12 +7097,48 @@ type LightHiddenTest on EngineObjectRoot
   424 testY
   428 testDepth
 as LightHiddenTest 155a90
-# Pictures shown in turn ("IFSA")
-type PictureSequence on EngineObjectRoot
+# What changes a picture of a model as it is shown: a part of another picture copied over it. How much further a step takes
+# it, which of the model's pictures it is for, and for which of the model's variants (one more than its number)
+type PictureChange on EngineObjectRoot
+  14 copiedWidth
+  18 copiedHeight
+  1c copiedToAcross
+  20 copiedToDown
+  38 pictureChanged
+  3c changeSpeed
+  40 changeKind
+  41 forVariant
+# Pictures shown in turn ("IFSA"): how many there are, whether they start again or go back and forth, how long they all take,
+# and how long each one does
+type PictureTurn size 8
+  0 turnPicture
+  4 turnTime
+type PictureTurns
+  0 turnCount
+  2 turnOrder
+  4 allTurnsTime
+  8 turns PictureTurn
+type PictureSequence size 60 on PictureChange
+  48 sequenceTime
+  58 sequenceMesh *MeshFile
   4c sequenceFile
   50 sequencePictures
-  54 sequenceHeader
+  54 sequenceHeader *PictureTurns
+as PictureSequence 159170
 given PictureSequence a0 mod001:29ba10
+# The colours of a model's picture, some of them mixed with others by a share
+type PictureColourMix size 68 on PictureChange
+  48 ownColours
+  4c mixedColours
+  50 mixedNumbers
+  54 colouredPicture
+  58 colouredMesh *MeshFile
+  5c mixedShare
+  60 mixedCount
+  64 colourCount
+  66 mixes
+as PictureColourMix 159150
+given PictureColourMix a0 mod001:29b770
 # Which units of a battle something may choose: by their flags, their side, how far away they are and how much health they have left
 type BattleUnitFilter on BattleSceneObject
   14 flagTest
@@ -7241,7 +7285,6 @@ type FieldMapView
 # The shop: what is loaded for it, and what is chosen
 type ShopScreen
   167e4 uploader *EventTextureUploader
-  167ec messageBar
   16814 fileMemory
   16818 file0
   1681c file1
@@ -7326,7 +7369,7 @@ type BattleUnitBase
   11a1 targetFlags
 # A character of the field: its floor, and how it goes round what stands in its way (three tries at an angle, then a wider one)
 type FieldCharacter
-  568 stepObject
+  568 stepObject *TaskOfSteppingOnAnObject
   73c floorHeight
   740 floorHeightBefore
   74c avoidAngle
@@ -7359,9 +7402,9 @@ type ScaledPicture
   24e0 frameWord2
   24e8 frameWord3
 type CampScreen21
-  350 page3
-  354 page4
-  358 page5
+  350 page3 *16c258
+  354 page4 *OptionRowsPage
+  358 page5 *EntryRowsPage
   3a4 helpTexts
   3a8 shownNumber
   3b0 chosenRow
@@ -8292,7 +8335,8 @@ shape NodeWithExtraMatrix RenderNode 16f310
   240 extraMatrixRow3
   250 extraMatrixWaits
 # A picture that shows what is mirrored: it is shifted by where the camera stands
-type MirrorShift size 310 on EngineObjectRoot
+type MirrorShift size 310 on PictureChange
+  2fc copyNeeded[]
   2f0 shiftAcross
   2f4 shiftDown
   2f8 shiftScale
@@ -8535,7 +8579,7 @@ type BattleUnitBase
   87c groundShadow *UnitShadow
   880 groundShadow2 *UnturnedUnitShadow
   a28 pointsWonSalted
-  a2c groundUnder
+  a2c limbCount
 # Emitters of the battle maps' air: particles from an even stream over the view, their colour about a middle one
 type MapAirEmitter on ParticleEmitter
   b34 share
@@ -8901,7 +8945,7 @@ type CameraRig
   8 rigPath *RigAlongAPath
   81 rigFlags
 type GroupedScenery
-  e8 collisionShape
+  e8 collisionShape *HeldMemory
 type Sprite
   cc spritePicture
 type KeyTrack18
@@ -8932,7 +8976,7 @@ type MotionData
   6a motionReady
 type FieldSealstoneMenu
   5c4 stoneTexts
-  548 stoneListPage
+  548 messageBar *TwoTextBar
 type CaptureFade
   c4 fadeWriter *DrawListWriter
 given MapFileGroup a0 mod003:39adb0 mod003:39a758
@@ -8990,7 +9034,7 @@ type GroundGridFile
   10 mostZ
 type BattleSpokenLine
 type MeshElementUVScroll
-  30 scrollHeader
+  30 scrollHeader *ScrollFileHead
   38 scrollKey
   40 scrollU
   44 scrollV
@@ -11314,7 +11358,7 @@ given SlidingNoticePage a0 mod003:46de40
 given ListPage a0 mod003:47bf00
 # Models the battle builds: what all three kinds have
 type BuiltBattleModel
-  970 builtMesh
+  970 builtMesh *Model
   974 builtPicture
   978 builtTime
   99a blendKind
@@ -11333,7 +11377,7 @@ type BuiltModelRef size 10
   c modelSerial
 type GroundZones
   9a0 nextZones BuiltModelRef
-  9b0 groundFile
+  9b0 groundFile *HeightsFile
   9b4 groundRows
   9b8 groundPartB
   9bc groundPartC
@@ -11341,7 +11385,7 @@ type GroundZones
   9c4 zoneStrips
   9c8 zoneBytesA
   9cc zoneBytesB
-  9d0 zones[12]
+  9d0 zones[12] *GroundZone
   d00 zoneSizes[3]
   d0c zoneCount
   d10 zoneEdges[12]
@@ -11386,7 +11430,7 @@ method 4aa580 SwingTrail::buildOnUnitAlso
 method 4a9700 SwingTrail::shapeOnUnit
 method 4aa000 SwingTrail::shapeOnUnitAlso
 type ReachMark
-  9c0 heightsFile
+  9c0 heightsFile *HeightsFile
   9c4 heightRows
   9c8 heightRuns
   9cc attackMade BattleObjectRef
@@ -11515,7 +11559,7 @@ type FieldMapPanel
 type FieldCampMenu
   18 eventCharacter
   1c eventKind
-  2c openMenu
+  2c screenGlow *SecondGlowFilter
 type MapChangeRequest
   48 changeStep
   49 changeFlags
@@ -11733,7 +11777,7 @@ type MeshElementVertexColourScale
   20 partWords
   24 partBits
   28 partBitsShared
-  30 scaleHeader
+  30 scaleHeader *ScaleFileHead
   34 firstPart
   38 nextPart
   40 colourScale Vec4
@@ -12181,5 +12225,546 @@ type CampScrollBar
 type BattleMenu
   134 choiceEffect *BattleScreenEffect
   198 targetEffect *BattleScreenEffect
+# The two edges that a swing leaves behind it: the last sixty places of each, the newest where the count has come to; what is
+# drawn next (which edge, and how many points back)
+type MeshElementTrail size 810 on EngineObjectRoot
+  34 trailBody *BattleSceneObject
+  40 nearEdge[60] Vec4
+  400 farEdge[60] Vec4
+  7c0 newestPoint
+  808 pointsBack
+  80c farEdgeNext
+  80d ownsBody
+as MeshElementTrail 1730d0
+returns 4a8a30 MeshElementTrail
+given MeshElementTrail a0 mod028:4a8a30
+# The shadow a unit's limbs throw: of each limb where it begins and ends on the ground, and how thick it is
+type LimbShadow size 30
+  0 limbFrom Vec4
+  10 limbTo Vec4
+  20 limbThickness
+type MeshElementLimbShadows size 260 on EngineObjectRoot
+  40 limbsPlace Vec4
+  50 limbsForward Vec4
+  60 lastPlace *Vec4
+  64 thicknessTimes
+  68 lengthTimes
+  70 limbs[10] LimbShadow
+  250 limbCount
+  254 limbNext
+as MeshElementLimbShadows 172b10
+given UnturnedUnitShadow a1 mod028:498d60
+given LimbShadow a2 mod028:3e47b0
+given UnturnedUnitShadow a0 mod028:498e50 mod028:499920
+# Objects that are put where another one is: how many, whether they take its place, turn and size, and whose
+type PlacedTogether size 40 on EngineObjectRoot
+  14 togetherCount
+  15 togetherHow
+  18 togetherWith
+  1c together[]
+as PlacedTogether 152110
+returns 1f55e0 PlacedTogether
+given PlacedTogether a0 mod001:1f55e0
+# Marks a model's parts share: taking all of them back
+type SharedMarks size 24 on EngineObjectRoot
+  14 marks
+  18 marksRoom
+  1c marksUsed
+as SharedMarks 153780
+returns 21ccc0 SharedMarks
+given SharedMarks a0 mod001:21ccc0
+# A unit's limbs, for the shadows they throw: the node each begins at and the one it goes to
+type UnitLimb size 30
+  0 limbNode *RenderNode
+  4 limbEndNode *RenderNode
+  8 limbBits
+  10 limbOffset Vec4
+  28 limbWidth
+  2c hasOffset
+type BattleUnitBase
+  c40 limbs[10] UnitLimb
+given BattleUnitBase a0 mod028:3e4570
+# The other parts of a mesh that change it, as the one of the vertex colours above: which of the mesh's parts they are for
+# (every one, or a row of bits), and the part's data that comes next
+type MeshElementUVScroll
+  14 scrollFile
+  19 everyPart
+  1c partCount
+  20 partWords
+  24 partBits
+  28 partBitsShared
+  34 firstKeys
+type MeshElementMorph
+  14 morphFile
+  19 everyPart
+  1c partCount
+  20 partWords
+  24 partBits
+  28 partBitsShared
+  34 firstPart
+  38 nextPart
+type MeshElementEnvironmentMap
+  14 mapFile
+  19 everyPart
+  1c partCount
+  20 partWords
+  24 partBits
+  28 partBitsShared
+  30 mapHeader
+  34 firstPart
+  38 nextPart *EnvironmentMapPart
+type EnvironmentMapPart
+  8 mapPartSize
+# (a bone's number for each of the mesh's own, then where each is when the model stands as it was made)
+type SkeletonHeader
+  4 boneCount
+  8 partsFrom
+type MeshElementSkeleton
+  14 skeletonFile
+  34 skeletonHeader *SkeletonHeader
+  38 boneNumbers
+  44 firstPart
+  48 nextPart
+  4c matricesNow
+type TargetRig
+  20 cameraOffset Vec4
+  74 easeLeft
+  78 easeStep
+  7c easeGoal
+# (goes on and off with what it watches: a sound with it, and a wait before each)
+class FieldCharacter_169680
+  7d0 watches
+  7e8 playedSound *PlayingSound
+  7ec waitLeft
+  7f0 offStep
+  7f1 wentOff
+type OpeningMovie
+  1c questionPage
+  24 framesLeft
+  28 movieFile
+  2c movieFrames
+  35 openingFlags
+# A battle model with other pictures for some of its parts, twelve sets at most: which sets are on, the one that is
+# coloured now and how, and none at all
+type PictureSet size 60
+  0 setParts
+  4 setPartCount
+  8 setKind
+  a setPictures
+  c setPictureFiles[10]
+type ModelWithPictureSets size db0 on Model
+  8f0 pictureSets[12] PictureSet
+  d98 pictureNumbers
+  d9c setsOn
+  d9e setColoured
+  da0 colouredHow
+  da6 setsHidden
+as ModelWithPictureSets 175800
+given ModelWithPictureSets a0 mod028:4ffba0 mod028:4ff340 mod028:4ff4d0 mod028:4ff790
+# The title's file: its parts as they come in, and how many have
+type TitleFile
+  1c titleParts[33]
+  a0 titleFileState
+  a1 titlePartsRead
+# What the game holds while it starts, up to the title: its picture, the title, the memory cards, the buttons; and the
+# general record that it reads the settings from
+type OwnGraphics
+  10 titleFile *TitleFile
+  14 title *TitleScreen
+  18 cards *MemoryCardCheck
+  20 titleSoundFile
+  30 startFlags
+  44 buttonsPressed
+  4c buttonsHeld
+pointer 378558 starting OwnGraphics
+pointer 37855c startingRecord GeneralRecord
+type TitleScreen
+  240 titleMesh *MeshPacketWriter
+  24c onesNodes[9] *RenderNode
+  270 tensNodes[5] *RenderNode
+  2d0 fogColour
+  312 pictureMode
+type CardRecord
+  28 cardFlags
+given MemoryCardCheck a0 mod002:35ef60 mod002:35eee0
+# A light from two sides, kept with the scene's lights: one colour from above and one from below, worked out as what every
+# side gets and what is more on the upper side; and the like from a light whose light is spread out
+type SceneLights
+  310 surroundings Vec4
+  320 lightTint Vec4
+  330 lightTint2 Vec4
+  340 lightTintNow Vec4
+  360 upperWay Vec4
+  370 upperColour Vec4
+  380 lowerColour Vec4
+  390 bothSides Vec4
+  3a0 moreAbove Vec4
+  3b0 spreadWay Vec4
+  3c0 spreadAllSides Vec4
+  3d0 spreadMore Vec4
+  510 pointCount
+  517 hasUpperLight
+  518 hasSpreadLight
+  180 steadySum Vec4
+  100 waysSum Vec4
+  200 objectSum Vec4
+  270 pointSum Vec4
+as SceneLights 1531c0
+pointer 35de08 sceneLights SceneLights
+pointer 35de40 sharedMarks SharedMarks
+pointer 1d8e70 playing SoundPlayer
+global 35dee0 stepsPerSecond
+global 35dfc0 afterimageOn
+global 3140f0 blendOver
+global 510b10 barColour
+global 510b14 barColour2
+global 510b18 barColour3
+global 510b1c barColour4
+global 513440 pictureCopyNumber
+# The system's own C library and the disc, file, timer and pad libraries it calls
+global 1e7dd4 systemError
+global 150988 mathErrorKind
+global 148b30 sbrkFrom
+global 148b38 mostSbrked
+global 148b40 mostMemory
+global 148b48 arenaSize
+global 1dc2d0 unwindTables
+global 148c2c filesReady
+global 148c38 fileBufferSemaphore
+global 148c3c fileQueueSemaphore
+global 146860 discCallbackSemaphore
+global 146868 discReadSemaphore
+global 14686c discCommandSemaphore
+global 146870 discReadySemaphore
+global 1468a0 discCallbackReason
+global 1e6580 freeAlarms
+global 1e12c0 fileRequest
+global 1dea80 padSemaphore
+global 1dc6c0 padRequest
+global 1dc6c8 padRequestLength
+# What the particles' rules hand on to be drawn, a row for each particle and each place of its trail
+type DrawnParticle size 30
+  20 drawnPlace
+  2c drawnKey
+given DrawnParticle a2 mod001:231c10 mod001:2458b0 mod001:27a650 mod001:280dd0 mod001:284050 mod001:2874e0 mod001:28a8a0 mod001:28db40 mod003:361ea0 mod003:3652d0 mod003:38d900 mod003:3cb370 mod003:409700 mod003:409fb0 mod003:40f790 mod003:44b8f0 mod003:44d340 mod003:44f050 mod032:516fa0 mod035:516580 mod037:51ab50 mod037:51ed80 mod038:51aef0 mod038:51f120 mod042:519b90 mod047:51b750
+type LibraryState
+  0 errorNumber
+returns 131158 LibraryState
+pointer 1486fc libraryState LibraryState
+# The links of a list, the same in the list itself and in what it holds
+type ListLink
+  4 next
+  8 previous
+type ElementPage
+  d8 pageStart *PageStart
+# A picture in a file as it is sent to the GS: its pixels and their colours each lie behind a packet that says where to and
+# how large. What the picture memory gave them, as whoever draws with it keeps it
+type PictureInGs size 8
+  0 pixelsBlock
+  2 coloursBlock
+  4 pixelsWide
+  5 pixelsFormat
+  6 wideBits
+  7 highBits
+type SentPixels
+  30 sentTo
+  50 sentSize
+  90 sentPixels[]
+type PackedPixels
+  10 packedWidth
+  14 pixelsLength
+  18 pixelsAt ~SentPixels
+  1c pixelsKind
+  1e packedWideBits
+  1f packedHighBits
+type PackedPicture
+  10 picturePages
+  12 hasColours
+  14 pictureFileNumber
+  18 pictureOwner
+  1c pixelsRecordAt ~PackedPixels
+  20 coloursLength
+  24 coloursAt ~SentPixels
+  28 coloursKind
+type MovingPicture
+  0 packedPicture *PackedPicture
+  5a sentPicture PictureInGs
+type PictureWithSlot
+  0 slotPicture *PackedPicture
+  4 slotNumber
+given MovingPicture a0 mod001:2ebbe0 mod001:2ec260
+given PictureInGs a2 mod001:2ebbe0
+given PictureWithSlot a1 mod028:3cd510
+# The packets one of these pictures is sent with, in memory of its own
+type PicturePackets size 14
+  0 packetsMemory
+  4 packetsRoom
+  8 packetsBegin
+  c packetsAt
+  10 packetsTable
+given PicturePackets a0 mod028:3863d0 mod028:386430
+given BattlePictureEffect a0 mod028:3cd510
+# Routines that are given an object of a type above
+given KeyTrack14 a0 mod001:2a6070
+given KeyTrack10 a0 mod001:2a6350
+given KeyTrack30 a0 mod001:2a65c0
+given DetailPage a0 mod003:47e290
+given FieldMapPanel a0 mod003:453ed0
+given FieldColourChange a0 mod003:3aeb30
+given BattleUnit a0 mod028:41a590 mod028:41c6e0
+# A number that goes to zero after a wait, evenly
+type GoingAway size 10
+  0 goneWait
+  4 goneLeft
+  8 goneStep
+  c goneStarted
+given GoingAway a0 mod003:3cc5a0
+# The memory manager's heap: a ring of blocks, each with its head before it, and a ring of the free ones. The heap's own
+# beginning is the head that both rings start from
+type HeapBlock size 20
+  0 blockSize
+  5 blockTaken
+type MemoryHeap size 58
+  0 ringStart HeapBlock
+  20 heapStart *HeapBlock
+  24 heapMemory
+  28 heapFlag
+  29 heapMemoryLent
+  2c heapAlignment
+  30 moreHeapCount
+  34 moreHeaps[8] *MemoryHeap
+  54 heapTable
+given MemoryHeap a0 1187e0 118cb0 118aa0
+returns 100cb0 MemoryHeap
+# A file of the C library (its own names are short ones)
+type LibraryFile size 58
+  0 readAt
+  4 leftToRead
+  8 roomToWrite
+  c fileFlags
+  e fileNumber
+  10 fileBuffer
+  14 fileBufferSize
+  18 lineBufferSize
+  1c fileCookie
+  20 readFunction
+  24 writeFunction
+  28 seekFunction
+  2c closeFunction
+  30 ungotBuffer
+  34 ungotBufferSize
+  38 readAtKept
+  3c leftToReadKept
+  40 ungotBytes[]
+  43 smallBuffer[]
+  44 lineBuffer
+  48 lineBufferLength
+  4c blockSize
+  50 fileOffset
+  54 fileState *LibraryState
+given LibraryFile a0 136b38 131f78 131270 131168
+type LibraryState
+  4 standardInput *LibraryFile
+  8 standardOutput *LibraryFile
+  c standardError *LibraryFile
+  38 filesMade
+  3c cleanUp
+  1d8 moreFiles
+  1dc filesHere
+  1e0 firstFile *LibraryFile
+  1e4 standardFiles[3] LibraryFile
+given LibraryState a0 131438
+# The bar at the top of a page: a text at its left, one at its right, and the dark strip they stand on
+type BarStrip size 58 on PageDrawnElement
+type TwoTextBar on ElementPage
+  f0 barPicture
+  388 uploader *EventTextureUploader
+  38c picturePart
+  390 leftMessages
+  394 rightMessages
+  398 leftMessage
+  39c rightMessage
+  f8 leftText Text15a450
+  214 rightText Text15a450
+  330 strip BarStrip
+table 167fb8 b0 TwoTextBar
+table 167f3c 20 TwoTextBar
+table 167f20 10 TwoTextBar
+given TwoTextBar a0 mod003:46bae0 mod003:46c0a0 mod003:46bb60
+type ShopScreen
+  167ec messageBar *TwoTextBar
+type HeldFiles
+  1b0 heldWriter *MeshPacketWriter
+  1b4 heldModel *Model
+  1bc heldPicture
+given HeldFiles a0 mod003:451060 mod003:451110
+given GroupedFile a0 mod003:3844e0 mod003:39c400 mod003:3f0470
+given MeshPacketWriter a0 mod001:201b30 mod001:2009f0
+given ShopScreen a0 mod003:47cb10
+type TwoTextBar
+  3a0 keptLeftMessages
+  3a4 keptRightMessages
+  3a8 keptLeftMessage
+  3ac keptRightMessage
+# One part of a mesh packet as the writer builds it in the fast memory: the DMA tag for the finished mesh, the two codes
+# for the geometry unit (how it steps, and what it unpacks where), then the rows
+type MeshPacketPart size 20
+  0 partTag
+  10 partCodes
+  18 partSteps
+  1c partUnpack
+  20 rows[]
+# What stands before the parts: how many vertices and bones there are, which parts, and where each lies in the finished packet
+type MeshPacketHead size 50
+  0 headTag
+  10 headUnpack
+  16 normalsInUnit
+  18 headBones
+  1a bonesInUnit
+  24 headParts
+  26 headVertices
+  28 positionsAt
+  2a normalsAt
+  2c texturePlacesAt
+  2e coloursAt
+  30 boneNumbersAt
+  32 headBones2
+  48 headEnd
+# How the vertices of a packet are drawn: the picture's registers, the way it is laid on, the blending, and the two tags for
+# strips and fans
+type MeshPacketSettings size 110
+  0 settingsTag
+  10 settingsCodes
+  1c settingsUnpack
+  20 picturesGif GifTag
+  30 blendWord
+  34 packetDrawMode
+  38 plainBlendWord
+  3c packetBlended
+  40 pictureRegister
+  48 pictureTo
+  50 pictureRegister2
+  58 pictureTo2
+  60 packetColour
+  64 packetColourG
+  68 packetColourB
+  80 stripGif GifTag
+  90 fanGif GifTag
+  a8 packetTexture
+# The head of a mesh in its file
+type MeshHeader size 60
+  8 firstPictureAt
+  40 pictureCount
+type MeshPacketWriter
+  28 picturesMemory
+  2c meshHeader *MeshHeader
+  30 pictureCount
+  34 pictureFormats[]
+  44 pictureWidthPowers[]
+  4c pictureHeightPowers[]
+  54 pictureFiles[8]
+# What an emitter hands to the geometry unit: which of its registers take the picture and the blending
+type EmitterPacket size a0
+  c packetUnpack
+  20 pictureGif GifTag
+  30 pictureWrite GsWrite
+  40 pictureWrite2 GsWrite
+  50 blendGif GifTag
+  60 blendWrite GsWrite
+# The settings of an emitter in its file: the size of the picture, and the packet it starts from
+type EmitterSettings size c0
+  8 pictureWidth
+  a pictureHeight
+  10 firstPacket EmitterPacket
+type ParticleEmitter
+  700 emitterPacket EmitterPacket
+# A ground piece's heights: rows of runs, the step from one height to the next and the lowest, and which cells it covers
+type HeightsFile size 10
+  6 heightStep
+  8 lowestHeight
+  a firstColumn
+  b firstRow
+  c columnsIn
+  e rowsIn
+# A zone on the ground: how wide it opens, how far away it begins and ends, where it stands and which way it looks
+type GroundZone size 60
+  c openingAngle
+  10 nearEnd
+  14 farEnd
+  20 zonePlace Vec4
+  30 zoneDirection Vec4
+  55 zoneKind
+given GroundZone a1 mod028:47e0b0
+# The heads of the files that move the pictures of a mesh, scale its colours, or turn it from one shape into another
+type ScrollFileHead size 18
+  0 firstOfParts
+  2 lastOfParts
+  4 firstKeysAt
+  8 firstU
+  c firstV
+  14 endRule
+type ScaleFileHead size 18
+  0 firstOfParts
+  2 lastOfParts
+  4 firstPartAt
+  8 firstScaleR
+  c firstScaleG
+  10 firstScaleB
+  14 firstScaleA
+type MorphFileHead size 20
+  4 partsHere
+  c shapesAt
+  14 firstShape
+  18 lowestShape
+  1c highestShape
+type OpenMessages
+  34 digitGlyph
+  36 minusGlyph
+  38 plusGlyph
+type MotionMarksFile size 8
+  4 marksAt
+# What tints or blurs the whole screen of the field: how strongly now, how strongly in the end, and how fast it gets there
+type ScreenTint size c4
+  98 strength
+  9c goalStrength
+  a0 strengthStep
+  a4 amount
+  a8 goalAmount
+  ac amountStep
+  b8 tintTime
+  bc tintTimeGone
+  c0 tintKinds
+type FieldManager
+  40 tint *ScreenTint
+# The units one can point at, where each stands on the screen, and which one is pointed at: the next one lies nearest in the
+# direction pressed
+type UnitMark size 10
+  0 markX
+  4 markY
+  8 markedUnit
+  c markKind
+type BattleUnitFilter
+  40 chosenMark *UnitMark
+  44 marks[20] UnitMark
+  184 markCount
+type BattleManagerAt150
+  ec targetPicker *BattleUnitFilter
+  f0 menuPicker *BattleUnitFilter
+type BattleMenu
+  12c menuPicker *BattleUnitFilter
+type BattleManager
+  15c hiddenByMenu *SceneObject
+type BattleMenu
+  130 hiddenByMenu *SceneObject
+type FieldSealstoneMenu
+  54c headingPage *16e0c8
+type MoviePageOfTitle on ElementPage
+  f0 movie *OpeningMovie
+  f4 title *TitleScreen
+as OpeningMovie 15be70
+table 15be48 b0 MoviePageOfTitle
+table 15bdcc 20 MoviePageOfTitle
+table 15bdb0 10 MoviePageOfTitle
+given BattleUnitFilter a0 mod028:501540 mod028:5015c0
 bodies NodeHeader 8 ModelPack 1c 28=ProjectorBody 30=FlareBody 4=LightBody 42=WindBody 41=PointForceBody 40=FanForceBody 15=WallBody 16=SphereBody 45=ColliderBody 26=SheetBody 25=RingBody 24=RingBody 20=SteadyForceBody 21=DragForceBody 22=GravityBody 19=ChanceBody 36=ChainBody
 bodies NodeHeader 8 ModelPack 20 *=CameraBody

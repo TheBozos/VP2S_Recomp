@@ -2304,11 +2304,13 @@ class Writer:
             at = self.object_at(a, deep + 1)
             f = at and self.known.types[at[0]].field(at[1]) or not at and a[0] == 'add' and a[2][0] == 'k' and (self.row(a[1], a[2][1]) or self.row_walked(a[1], a[2][1]))
             t = f[2] if f else at and self.at and self.known.pointed(self.at[0], *at)
-            t = t or not at and self.linked(a)
+            t = t or (not at or f and not f[2]) and self.linked(a)
             if self.at and self.known.loads and (k := self.known.loads.get((self.at[1], self.v.place(a)[1]))):
                 if not t or any(u.name == t for u in self.known.line(self.known.types[k])):
                     t = k
             return (t, 0) if t else None
+        if x[0] == 'or' and x[2] in (('k', 0x20000000), ('k', 0x30000000)) or x[0] == 'and' and x[2] == ('k', 0xfffffff):
+            return self.object_at(x[1], deep + 1)       # (past the cache: the same place by its other address)
         if x[0] == 'k':
             for start, size, _, t in self.known.objects:
                 if 0 <= (far := (x[1] & 0xffffffff) - start) < size:
@@ -2459,7 +2461,7 @@ class Writer:
         if part := self.cast_of(x):
             self.joined[x[1]] = part, 0
             return part, 0
-        ring, todo, ways, steps = {x[1]}, [x[1]], set(), []
+        ring, todo, ways, steps, far = {x[1]}, [x[1]], set(), [], []
         while todo:
             for y in self.v.joins[todo.pop()]:
                 y = y and self.v.low(y)
@@ -2471,8 +2473,17 @@ class Writer:
                         todo.append(y[1])
                 elif y and y[0] == 'add' and y[2][0] == 'k' and (of := self.root(y[1]))[0] == 'v' and of[1] in self.v.joins:
                     steps.append((of[1], y))
+                elif y and y[0] == 'add' and (by := [(of[1], n, y) for a, n in ((y[1], y[2]), (y[2], y[1]))
+                                                     if (of := self.root(a))[0] == 'v' and of[1] in self.v.joins and of[1] not in self.made]):
+                    far.append(by)          # (on by so many: whole ones, if the pointer is one the loop steps on)
                 elif y != ('k', 0):
                     ways.add(y)
+        strides = []
+        for by in far:
+            if on := [n for of, n, _ in by if of in ring]:
+                strides.append(on[0])
+            else:
+                ways.add(by[0][2])
         ways |= {y for of, y in steps if of not in ring}
         steps = [y[2][1] for of, y in steps if of in ring]
         got, seen = None, set()
@@ -2487,7 +2498,8 @@ class Writer:
                 common = [t for t in types[0] if all(t in other for other in types)]
                 at = next(iter(seen))[1]
                 size = common and self.known.types[common[0]].size
-                if common and (len(seen) == 1 or at == 0) and (not steps or size and not any(n % size for n in steps)):
+                if common and (len(seen) == 1 or at == 0) and (not (steps or strides) or size and not any(n % size for n in steps)
+                                                              and all(self.whole(n, size, frozenset()) for n in strides)):
                     got = common[0], at     # (stepping on by whole objects: at one of a table's)
                     if at == 0 and steps and min(steps) > size:
                         self.strides[x[1]] = min(steps)
@@ -2585,6 +2597,10 @@ class Writer:
                 at = step and self.object_at(other)
                 if at and at[1] == 0:
                     return at[0], step
+                if step and not at:         # (rows of rows)
+                    t, further = self.stepped(other)
+                    if t:
+                        return t, math.gcd(step, further)
         if x[0] == 'v' and x[1] in self.v.joins:
             types, steps = set(), set()
             for y in self.v.joins[x[1]]:
@@ -4637,6 +4653,7 @@ def registration(address, macro, rest, guard2, w, name):
 
 
 from vp2_clean_locals import stepped_writes     # (down here: what stands above is part of what callers_of() keeps its file by)
+from vp2_clean_sums import summed
 
 CALLED = re.compile(r'\b(?:fn|draft)_(main|mod\d+)_([0-9a-f]+)((?:_(?:\d|f\d+))*)\(')
 ON_STACK = re.compile(r'(?:i64\()?frame(?: \+ (0x[0-9a-f]+|\d+))?\)?$')
@@ -4696,6 +4713,7 @@ def write(out, good, known=None):
         if known:
             text = known.class_tables(known.sums(text))
             text = known.named(text).replace('\nnamespace vp2s::decomp::clean {\n', '\nnamespace vp2s::decomp::clean {\n' + known.constants(text), 1)
+            text = summed(text)
         put(out / f'{stem}.cpp', text)
         names.append(stem)
     put(out / 'links.cpp', '// Written by tools/vp2_decomp_clean.py.\nnamespace vp2s::decomp {\n'

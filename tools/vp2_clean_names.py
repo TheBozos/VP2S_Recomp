@@ -405,11 +405,11 @@ class Names:
                 now = self.types.setdefault(m[1], Type(m[1]))
                 now.size = int(m[2], 16) if m[2] else now.size      # (more fields of a type leave its size)
                 if m[3]:
-                    if m[3] not in self.types or now.parent:
-                        wrong('a type of its own, built on one given above')
-                    now.parent = self.types[m[3]]
+                    if m[3] not in self.types or now.under or any(t.name for t in self.line(now.parent)):
+                        wrong('a type of its own, or a class built on none with a name, on a type given above')
+                    now.under, now.parent = now.parent, self.types[m[3]]
             elif m := re.fullmatch(rf'  +([0-9a-f]+) ({WORD})(\[(?:\d+(?=\] \*))?\])?(?: \*({WORD}|[0-9a-f]{{6}}))?', text):
-                if now is None or int(m[1], 16) in now.fields or m[2] in {f[0] for f in now.fields.values()}:
+                if now is None or int(m[1], 16) in now.fields or m[2] in {f[0] for f in (*now.fields.values(), *now.inside.values())}:
                     wrong('no type, or a place or name given twice')
                 now.fields[int(m[1], 16)] = (m[2], m[4])
                 now.rows |= {int(m[1], 16)} if m[3] else set()
@@ -417,7 +417,7 @@ class Names:
                     now.fields[int(m[1], 16) + 4 * k] = f'{m[2]} + {4 * k}', m[4]
                 pointing.append((m[4], wrong))
             elif m := re.fullmatch(rf'  +([0-9a-f]+) ({WORD}) ([+~])({WORD})', text):
-                if now is None or int(m[1], 16) in now.fields or m[2] in {f[0] for f in now.fields.values()}:
+                if now is None or int(m[1], 16) in now.fields or m[2] in {f[0] for f in (*now.fields.values(), *now.inside.values())}:
                     wrong('no type, or a place or name given twice')
                 now.fields[int(m[1], 16)] = (m[2], None)
                 (now.casts if m[3] == '+' else now.away)[int(m[1], 16)] = m[4]
@@ -435,12 +435,14 @@ class Names:
                 now.gives[int(m[1], 16)] = m[3]
                 pointing.append((m[3], wrong))
             elif m := re.fullmatch(rf'  +([0-9a-f]+) ({WORD})\[(\d+)\]', text):
-                if now is None:
-                    wrong('no type')
+                if now is None or int(m[1], 16) in now.inside or m[2] in {f[0] for f in (*now.fields.values(), *now.inside.values())}:
+                    wrong('no type, or a place or name given twice')
                 now.inside[int(m[1], 16)] = (m[2], Type('', size=4), int(m[3]))
             elif m := re.fullmatch(rf'  +([0-9a-f]+) ({WORD})(?:\[(\d+)\])? ({WORD})', text):
                 if now is None or m[4] not in self.types or not self.types[m[4]].size:
                     wrong('records inside want a type with a size, given above')
+                if m[2] in {f[0] for f in (*now.fields.values(), *now.inside.values())}:
+                    wrong('a name given twice')
                 now.inside[int(m[1], 16)] = (m[2], self.types[m[4]], int(m[3] or 1))
             elif m := re.fullmatch(rf'shape ({WORD}) ({WORD})((?: [0-9a-f]{{6}})+)', text):
                 # classes without a name of their own that share fields their parent's other classes do not have
@@ -758,7 +760,8 @@ class Names:
             if t in self.types:
                 for at, (name, *_) in [*self.types[t].fields.items(), *self.types[t].inside.items(), *self.types[t].parts.items(), *((k, (n,)) for k, n in self.types[t].slots.items())]:
                     if name == f:
-                        used[t][name] = at
+                        if used[t].setdefault(name, at) != at:
+                            raise SystemExit(f'{t}::{name} is the name of two places, {used[t][name]:#x} and {at:#x}')
         out = ''.join(f'namespace {t} {{constexpr i32 ' + ','.join(f'{n}={at:#x}' for n, at in sorted(fields.items(), key=lambda f: (f[1], f[0]))) + ';}\n' for t, fields in sorted(used.items()))
         for at, (name, _) in sorted(self.pointers.items()):
             if re.search(rf'\bglobals::{name}\b', text):
@@ -804,14 +807,18 @@ class Names:
             out.append(line)
         return '\n'.join(out)
 
-    # The game's three checksums, written out a byte at a time wherever one is taken: the helpers of clean.h
-    SUMS = ((r'U8\[([^][]*)\] \* 8', '0x3af81', '0x3e80f', 2, 'partySum'), (r'\(U8\[([^][]*)\] << 8\)', '0x343fd', '0x269ec3', 1, 'generalSum'),
-            (r'\(U8\[([^][]*)\] << 7\)', '0xefb9', '0x44565', 1, 'battleSum'))
+    # The game's checksums, written out a value at a time wherever one is taken: the helpers of clean.h
+    # (the value, the numbers, how it is read, its size, how many on end have a helper, the name)
+    SUMS = ((r'U8\[([^][]*)\] \* 8', '0x3af81', '0x3e80f', 2, 'U8', 1, 8, 'partySum'),
+            (r'\(U8\[([^][]*)\] << 8\)', '0x343fd', '0x269ec3', 1, 'U8', 1, 8, 'generalSum'),
+            (r'\(U8\[([^][]*)\] << 7\)', '0xefb9', '0x44565', 1, 'U8', 1, 8, 'battleSum'),
+            (r'U16\[([^][]*)\] \* 8', '0x73d01', '0x18c58b', 1, 'U16', 2, 6, 'statesSum'),
+            (r'I32\[([^][]*)\]', '0x184d27', '0xe31', 1, 'I32', 4, 8, 'tableSum'))
 
     @classmethod
     def sums(cls, text):
-        """A checksum's steps as calls: sum(h, U8[at]), and eight on end sum8(h, at). Only the exact form, where it stands alone."""
-        for byte, times, plus, down, name in cls.SUMS:
+        """A checksum's steps as calls: sum(h, U8[at]), and so many on end sum8(h, at). Only the exact form, where it stands alone."""
+        for byte, times, plus, down, read, size, many, name in cls.SUMS:
             if f'* {times} + {plus}' not in text:
                 continue
             steps = []
@@ -835,10 +842,10 @@ class Names:
                 h, i = k, 0
                 while i < len(chain):
                     base, first = place(chain[i])
-                    if [place(a) for a in chain[i:i + 8]] == [(base, first + n) for n in range(8)]:
-                        h, i = f'{name}8({h}, {chain[i]})', i + 8
+                    if [place(a) for a in chain[i:i + many]] == [(base, first + n * size) for n in range(many)]:
+                        h, i = f'{name}{many}({h}, {chain[i]})', i + many
                     else:
-                        h, i = f'{name}({h}, U8[{chain[i]}])', i + 1
+                        h, i = f'{name}({h}, {read}[{chain[i]}])', i + 1
                 return h
             text = re.sub(r'\x01(\d+)\x02', lambda m: told(int(m[1])), text)
         return text

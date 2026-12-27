@@ -2,6 +2,7 @@
 #include "native_cast.h"
 #include "native_kernel.h"
 #include "native_timer.h"
+#include "decomp/guest_bytes.h"
 #include "bozo/ee/dispatcher.h"
 #include <cstdio>
 #include <cstring>
@@ -13,9 +14,8 @@ void initNativeTimer(uint8_t *,R5900Context *ctx,Runtime *rt) {
     auto *d=rt ? vp2s::nativeCast<bozo::ee::Dispatcher>(rt->services) : nullptr;
     if(!d || !ctx || ctx->pc!=0x141bb0 || d->kernel().running()<=0)
         throw std::runtime_error("native timer initialization requires a booted kernel");
-    auto *ram=rt->memory.ram();
-    auto get=[&](uint32_t address) { uint32_t value; std::memcpy(&value,ram+address,4); return value; };
-    auto put=[&](uint32_t address,uint32_t value) { std::memcpy(ram+address,&value,4); };
+    auto get=[&](uint32_t address) { uint32_t value; std::memcpy(&value,guestBytes(rt,address,4),4); return value; };
+    auto put=[&](uint32_t address,uint32_t value) { std::memcpy(guestBytes(rt,address,4),&value,4); };
     auto result=[&](uint32_t value) { ctx->r[2].sd[0]=static_cast<int32_t>(value); ctx->pc=ctx->r[31].uw[0]; };
     constexpr uint32_t state=0x14a238, pool=0x1e4180, callbacks=0x1e6180;
     if(static_cast<int32_t>(get(state+8))>=0) { result(0x80008001); return; }
@@ -24,7 +24,7 @@ void initNativeTimer(uint8_t *,R5900Context *ctx,Runtime *rt) {
     if(ctx->r[4].uw[0]!=2)
         throw std::runtime_error("unported SDK timer initialization clock choice");
     put(state,0); put(state+4,0); put(state+16,0); put(state+20,pool);
-    std::memset(ram+pool,0,128*64);
+    for(uint32_t i=0;i<128*64;i+=16)std::memset(guestBytes(rt,pool+i,16),0,16);
     for(uint32_t i=0;i<128;++i) put(pool+i*64,i==127?0:pool+(i+1)*64);
     put(0x1e6580,callbacks);
     // The original callback-pool helper only writes links. Payloads stay intact.
@@ -57,7 +57,7 @@ void startNativeTimer(uint8_t *,R5900Context *ctx,Runtime *rt) {
     auto &clock=clockFor(rt,ctx,d);
     if(clock.running) { ctx->r[2].sd[0]=1; ctx->pc=ctx->r[31].uw[0]; return; }
     uint32_t active;
-    std::memcpy(&active,rt->memory.ram()+0x14a250,4);
+    std::memcpy(&active,guestBytes(rt,0x14a250,4),4);
     if(active) throw std::runtime_error("native SDK timer deadlines are not ported yet");
     clock.epoch=d->now(ctx); clock.running=true;
     ctx->r[2].sd[0]=0; ctx->pc=ctx->r[31].uw[0];
@@ -72,8 +72,8 @@ void rearmNativeTimer(uint8_t *,R5900Context *ctx,Runtime *rt) {
     bozo::ee::Dispatcher *d=nullptr;
     clockFor(rt,ctx,d);
     uint32_t active,dispatching;
-    std::memcpy(&active,rt->memory.ram()+0x14a250,4);
-    std::memcpy(&dispatching,rt->memory.ram()+0x14a254,4);
+    std::memcpy(&active,guestBytes(rt,0x14a250,4),4);
+    std::memcpy(&dispatching,guestBytes(rt,0x14a254,4),4);
     auto &clock=dynamic_cast<TimerOwner &>(d->host()).timerClock();
     if(static_cast<int32_t>(dispatching)<0) {
         uint64_t dueCycle=0;
@@ -81,9 +81,9 @@ void rearmNativeTimer(uint8_t *,R5900Context *ctx,Runtime *rt) {
             if(active<0x1e4180 || active>=0x1e6180 || (active-0x1e4180)%64)
                 throw std::runtime_error("invalid SDK timer record");
             uint64_t start,elapsed,period;
-            std::memcpy(&start,rt->memory.ram()+active+16,8);
-            std::memcpy(&elapsed,rt->memory.ram()+active+24,8);
-            std::memcpy(&period,rt->memory.ram()+active+32,8);
+            std::memcpy(&start,guestBytes(rt,active+16,8),8);
+            std::memcpy(&elapsed,guestBytes(rt,active+24,8),8);
+            std::memcpy(&period,guestBytes(rt,active+32,8),8);
             const uint64_t deadline=start+period-elapsed;
             const uint64_t now=d->now(ctx);
             if(!clock.running) throw std::runtime_error("SDK timer deadline requires running native clock");
@@ -111,15 +111,15 @@ void rearmNativeTimer(uint8_t *,R5900Context *ctx,Runtime *rt) {
 
 namespace {
 struct TimerRecords {
-    uint8_t *ram;
+    Runtime *rt;
     void node(uint32_t p) const {
         if(p<0x1e4180 || p>=0x1e6180 || (p-0x1e4180)%64)
             throw std::runtime_error("invalid SDK timer list link");
     }
-    uint32_t u32(uint32_t p) const { uint32_t v;std::memcpy(&v,ram+p,4);return v; }
-    uint64_t u64(uint32_t p) const { uint64_t v;std::memcpy(&v,ram+p,8);return v; }
-    void put(uint32_t p,uint32_t v) { std::memcpy(ram+p,&v,4); }
-    void put64(uint32_t p,uint64_t v) { std::memcpy(ram+p,&v,8); }
+    uint32_t u32(uint32_t p) const { uint32_t v;std::memcpy(&v,guestBytes(rt,p,4),4);return v; }
+    uint64_t u64(uint32_t p) const { uint64_t v;std::memcpy(&v,guestBytes(rt,p,8),8);return v; }
+    void put(uint32_t p,uint32_t v) { std::memcpy(guestBytes(rt,p,4),&v,4); }
+    void put64(uint32_t p,uint64_t v) { std::memcpy(guestBytes(rt,p,8),&v,8); }
     uint64_t deadline(uint32_t p) const { return u64(p+16)+u64(p+32)-u64(p+24); }
     uint32_t unlink(uint32_t p) {
         node(p);const auto prev=u32(p+4),next=u32(p);
@@ -143,7 +143,7 @@ struct TimerRecords {
 };
 }
 uint32_t processTimerRecord(uint8_t *,R5900Context *ctx,Runtime *rt,uint32_t record,uint64_t now) {
-    TimerRecords r{rt->memory.ram()};r.node(record);
+    TimerRecords r{rt};r.node(record);
     const uint32_t next=r.unlink(record);
     const uint32_t handle=(record<<4)|r.u32(record+8);
     r.put(0x14a254,handle);
@@ -175,7 +175,7 @@ void dispatchNativeTimer(uint8_t *,R5900Context *ctx,Runtime *rt) {
     if(!d->currentFrame() || d->currentDepth()==0)
         throw std::runtime_error("native SDK timer dispatch requires a scheduled callback");
     if(d->currentFrame()->tag!=clock.deadlineSerial) { ctx->pc=ctx->r[31].uw[0];return; }
-    TimerRecords records{rt->memory.ram()};
+    TimerRecords records{rt};
     uint32_t record=records.u32(0x14a250);unsigned visited=0;
     while(record) {
         records.node(record);

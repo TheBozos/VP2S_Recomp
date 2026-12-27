@@ -64,7 +64,7 @@ std::optional<bool> nativeCheatFlagInstruction(R5900Context *c,Runtime *rt,uint3
 std::optional<bool> nativeOverLevelStallInstruction(R5900Context *c,Runtime *rt,uint32_t pc){
     if(pc!=0x397c84)return std::nullopt;
     if(!c || !rt)throw std::runtime_error("native over-level stall site has no CPU record");
-    const auto *at=rt->memory.hostPointer(pc,4);uint32_t word=0;if(!at)return false;std::memcpy(&word,at,4);
+    const auto *at=guestBytes(rt,pc,4);uint32_t word=0;if(!at)return false;std::memcpy(&word,at,4);
     if(word!=0x3042ffffu)return false;   // another overlay's code
     static const bool trace=std::getenv("VP2S_CODE_CHECK_TRACE")!=nullptr;
     if(trace)std::fprintf(stderr,"[vp2s:code-check] 397c84: over-level draw %04x, no stall\n",unsigned(c->r[2].uw[0]&0xffffu));

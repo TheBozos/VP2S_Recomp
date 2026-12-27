@@ -88,7 +88,7 @@ std::optional<bool> nativeGameRateInstruction(R5900Context *ctx,Runtime *rt,uint
     int base=-1;
     // 3d6df0: lbu v1, 0xDF(v1), the cutscene bit it picks its fixed step by (unlockFieldRate).
     if(pc==0x3d6e10 || pc==0x3d6e44){
-        uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+        uint32_t word=0;if(const auto *p=vp2s::guestBytes(rt,pc,4))std::memcpy(&word,p,4);
         const auto *flags=vp2s::guestBytes(rt,ctx->r[3].uw[0]+0xdf,1);
         if(keepFieldLock() || word!=0x906300dfu || !flags)return false;
         ctx->r[3].ud[0]=*flags&0x7fu;return true;}

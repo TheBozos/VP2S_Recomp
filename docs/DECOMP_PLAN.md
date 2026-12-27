@@ -1111,12 +1111,11 @@ The variables and tables of the main program and of each module (data and bss) a
 390-420 KB in a scene. The bytes moved; they are not typed native data. `objects.cpp`, `takeFixed`:
 
 - A module is known by its header at its place in memory; its data and bss are taken at the frame's end, piece by piece,
-  except where a record of `moved.cpp` lies. The main program's part is 1c8000..1e7e00 without the console library's
-  timers and alarms (1e4180..1e6590), which the port's timer shares.
+  except where a record of `moved.cpp` lies. The main program's part ends
+  at 1e7e00.
 - Fixed data handed to the console library or the kernel goes back to RAM for good, 0x1100 bytes around the address:
   how long the thing is, nobody says.
-- When the instruction cache is flushed after a module was unpacked, what lay there before goes back, because the port
-  tells code by its words in RAM (`codeLoaded`).
+- When the instruction cache is flushed after a module was unpacked, the places are looked at afresh (`codeLoaded`).
 - Save states carry it both ways, also into runs without the move.
 - Switch: `VP2S_DECOMP_NO_FIXED=1` leaves it in RAM.
 
@@ -1138,6 +1137,23 @@ Heap held out of the 32 MB at the end of a run, before and after: field (map 79)
 11.4 MB, map 277 to 20.1 MB. What the lists still show in RAM is the pools themselves (their blocks are out, their
 headers and free space are not), thread stacks and a few buffers the console library keeps.
 `Battle::frameLoop` read its view matrix past the door (`bozo::load128`); it now asks it like all else.
+
+### Code, class tables and the last blocks (2026-12-27)
+
+The images of the program and its modules are held out of the 32 MB whole now: code, class tables, texts, data and
+cleared data (3.7 MB in a field scene, 4.3 MB in battle, with the fixed data above). The bytes moved; they are not typed.
+
+- Nothing runs from them: the game's code is compiled in. What is still read is read through the same door: the words by
+  which the port knows its sites and tells modules apart (`dispatchNativeFast`, `residentCopyOriginal`,
+  `native_code_check.cpp`, `native_frame.cpp`), and the game's own checks of its code.
+- The first 0x40 bytes at each of the 19 places modules load at stay: the engine tells by them which module lies there
+  (`FunctionTable::addModule`).
+- Code given to the kernel or the library (a handler, a thread's start) goes nowhere; nobody reads it by address.
+- The SDK's timer records are read and written through the door by the port's timer (`native_timer.cpp`), so they moved.
+- The threads' stacks and the two kinds of block that were kept back (classes 16e1f0 and 15bee0) moved as well.
+
+What is left in the 32 MB: the modules' first bytes, the pools' own headers and free space, the first thread's stack, and
+a few small buffers the console library keeps.
 
 ### Drafts to C++: `tools/vp2_decomp_clean.py`, `bozo/decomp/clean.h` (2026-12-22)
 

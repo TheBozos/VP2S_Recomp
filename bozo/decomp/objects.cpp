@@ -9,7 +9,7 @@
 // It goes back to RAM when the game frees it (main 118230: freed memory keeps its last bytes, as in the original), and
 // whenever something reads RAM that does not know of it: a library given its address, a disc read or copy over it, an
 // access that covers it in part. Going back is always right; it only means that object is in RAM again. What stays in RAM
-// besides: blocks that are no object (buffers, textures, packed files), objects over kLargest, and kStay.
+// besides: blocks that are no object (buffers, textures, packed files), and objects over kLargest.
 //
 // A block's header, 0x20 bytes before it: +0 its size with the header, +5 in use, +6 0x4058, +8 / +c the next and the
 // previous block, +10 the heap, +14 / +18 the free list, +1c 0x4d655279 ("yReM").
@@ -43,10 +43,6 @@ namespace {
 constexpr uint32_t kRam=0x2000000u,kMagic=0x4d655279u;
 constexpr uint32_t kLargest=0x40000u;                       // a bigger "object" is a pool with other blocks in it
 constexpr uint32_t kClassesFrom=0x140000u,kClassesTo=0x1d0000u;   // main's class tables
-// Classes that stay: the battle's file loader, whose fields are the asset reads' descriptors (moved.cpp, record 73).
-// And 15bee0, the root of the class tree: a constructor writes it before the object's own class, a destructor last, so a
-// block that says it is a destroyed object's memory (a file unpacked there was taken for one: states s177990 and e494).
-constexpr uint32_t kStay[]={0x16e1f0u,0x15bee0u};
 
 Runtime *g_runtime=nullptr;
 bool g_objectsOn=false;
@@ -75,16 +71,19 @@ constexpr uint8_t kFixed=2;
 constexpr uint32_t kPlaces[]={0x1e7e00,0x35ec80,0x36d900,0x48ef00,0x495500,0x4aeb80,0x514080,0x523200,0x526e00,0x52aa00,0x52e600,
     0x532200,0x53a380,0x53d800,0x540c80,0x542a80,0x544400,0x545d80,0x547700};
 constexpr uint32_t kPlaceCount=sizeof kPlaces/sizeof *kPlaces;
-struct Part{uint32_t from=0,to=0;} g_part[kPlaceCount+1];    // the data of the module that lies there, once taken; last: the main program's
-// The main program's own variables lie behind its class tables and texts, up to the first module. The console library's
-// timers and alarms among them stay: they are the port's timer's too (native_timer.cpp).
-constexpr uint32_t kMainFrom=0x1c8000u,kMainTo=0x1e7e00u,kTimersFrom=0x1e4180u,kTimersTo=0x1e6590u;
+struct Part{uint32_t id=0,from=0,to=0;} g_part[kPlaceCount+1];   // the module that lies there, once taken; last: the main program
+// The main program: its code, then its class tables, texts and variables, up to the first module.
+constexpr uint32_t kMainFrom=0x100000u,kMainCodeTo=0x146000u,kMainTo=0x1e7e00u;
+// A module's first bytes stay: by them the engine tells which module lies at a place (FunctionTable::addModule).
+constexpr uint32_t kHeadBytes=0x40;
+bool head(uint32_t a){for(const uint32_t home:kPlaces)if(a-home<kHeadBytes)return true;return false;}
 std::vector<bool> g_stay(0x200000);
 uint32_t g_fixedOut=0;
 
 uint8_t *ram(){return g_runtime->memory.flat();}
 uint32_t ramWord(uint32_t a){uint32_t v;std::memcpy(&v,ram()+a,4);return v;}
 uint32_t objectWord(uint32_t a){uint32_t v;std::memcpy(&v,g_objectBytes+a,4);return v;}
+uint32_t wordNow(uint32_t a){return g_objectAt[a>>4]?objectWord(a):ramWord(a);}   // where it lives now
 
 // The first held unit among n flags.
 const uint8_t *firstHeld(const uint8_t *p,size_t n){
@@ -136,8 +135,22 @@ void fixedBack(uint32_t a,uint32_t n,const char *why,bool stays){
     if(stays)for(uint32_t u=a>>4;u<(a+n)>>4;++u)g_stay[u]=true;
     pageFlags(a,n);refreshAny();homeGuardClose(a,n);
 }
+// The header of the module at one of the places; false when none lies there whole.
+bool moduleAt(uint32_t home,Part &part,uint32_t &codeTo){
+    uint32_t h[6];std::memcpy(h,ram()+home,sizeof h);
+    const uint32_t id=h[1],code=h[3],data=h[4],cleared=h[5];
+    if(h[2]!=home || !id || id>0x400 || code<0x80 || code>0x200000 || data>0x100000 || cleared>0x100000)return false;
+    codeTo=home+code;part={id,home+kHeadBytes,(home+code+data+cleared)&~15u};return true;
+}
+// Whether the game's code lies at `a`, which nobody reads by address: a handler or a thread's start given to the kernel.
+bool isCode(uint32_t a){
+    if(a>=kMainFrom && a<kMainCodeTo)return true;
+    for(const uint32_t home:kPlaces){Part p;uint32_t to;if(a>=home && moduleAt(home,p,to) && a<to)return true;}
+    return false;
+}
 // A pointer into fixed data given away: how long the thing is, nobody says, so what lies around it goes back too.
 void givenAway(uint32_t a,const char *why){
+    if(isCode(a))return;
     if(g_objectAt[a>>4]==kFixed){const uint32_t from=(a&~0xffu)-0x100;objectsBack(from,0x1100,why);}
     else objectsBack(a,1,why);
 }
@@ -150,18 +163,10 @@ bool loadedOver(uint32_t a,uint32_t n,const char *why){
     if(a<kRam)for(uint32_t u=a>>4;u<std::min<uint64_t>((uint64_t(a)+n+15)>>4,kRam>>4);++u)g_stay[u]=false;
     return true;
 }
-// The header of the module at one of the places; false when none lies there whole.
-bool moduleAt(uint32_t home,uint32_t &id,uint32_t &from,uint32_t &to){
-    uint32_t h[6];std::memcpy(h,g_objectAt[home>>4]?g_objectBytes+home:ram()+home,16);
-    std::memcpy(h+4,g_objectAt[(home>>4)+1]?g_objectBytes+home+16:ram()+home+16,8);
-    id=h[1];const uint32_t code=h[3],data=h[4],cleared=h[5];
-    if(h[2]!=home || !id || id>0x400 || code<0x80 || code>0x200000 || data>0x100000 || cleared>0x100000)return false;
-    from=(home+code+15)&~15u;to=std::max(from,(home+code+data+cleared)&~15u);return true;
-}
 void takeRange(uint32_t a,uint32_t end){
     while(a<end){
         uint32_t n=0;
-        while(a+n<end && !g_stay[(a+n)>>4] && !g_objectAt[(a+n)>>4] && !recordTouches(a+n,16))n+=16;
+        while(a+n<end && !g_stay[(a+n)>>4] && !g_objectAt[(a+n)>>4] && !head(a+n) && !recordTouches(a+n,16))n+=16;
         if(!n){a+=16;continue;}
         std::memcpy(g_objectBytes+a,ram()+a,n);hold(a,n,kFixed);g_fixedOut+=n>>4;a+=n;
     }
@@ -175,17 +180,15 @@ void takeFixed(){
         if(const char *v=VP2S_ENV("VP2S_DECOMP_FIXED_PART")){char *e=nullptr;r.first=uint32_t(std::strtoul(v,&e,16));
             if(e && *e=='-')r.second=uint32_t(std::strtoul(e+1,nullptr,16));}return r;}();
     if(Part &p=g_part[kPlaceCount];!p.to){
-        p={kMainFrom,kMainTo};
-        takeRange(std::max(kMainFrom,part.first&~15u),std::min(kTimersFrom,part.second));
-        takeRange(std::max(kTimersTo,part.first&~15u),std::min(kMainTo,part.second));
+        p={1,kMainFrom,kMainTo};
+        takeRange(std::max(kMainFrom,part.first&~15u),std::min(kMainTo,part.second));
     }
     for(uint32_t i=0;i<kPlaceCount;++i){
-        const uint32_t home=kPlaces[i];
-        if(g_part[i].to || g_objectAt[home>>4] || recordTouches(home,0x20))continue;
-        uint32_t id,from,to;if(!moduleAt(home,id,from,to))continue;
-        if(logged())std::fprintf(stderr,"[vp2s:objects] module %u at %x: fixed data %x..%x\n",id,home,from,to);
-        g_part[i]={from,to?to:1};
-        takeRange(std::max(from,part.first&~15u),std::min(to,part.second));
+        Part p;uint32_t codeTo;
+        if(g_part[i].to || recordTouches(kPlaces[i],0x20) || !moduleAt(kPlaces[i],p,codeTo))continue;
+        if(logged())std::fprintf(stderr,"[vp2s:objects] module %u at %x: code to %x, data to %x\n",p.id,kPlaces[i],codeTo,p.to);
+        g_part[i]=p;
+        takeRange(std::max(p.from,part.first&~15u),std::min(p.to,part.second));
     }
 }
 // The units of [a, a + n), within RAM.
@@ -200,8 +203,7 @@ bool classWanted(uint32_t cls){
     if(cls<kClassesFrom || cls>=kClassesTo || (cls&7))return false;
     // A class table: two zero words, then the destructor (tools/vp2_class_map.py). A number in that range is none (a
     // buffer that starts with 0x150000).
-    if(ramWord(cls) || ramWord(cls+4) || ramWord(cls+8)<0x100000u || ramWord(cls+8)>=0x600000u)return false;
-    if(std::find(std::begin(kStay),std::end(kStay),cls)!=std::end(kStay))return false;
+    if(wordNow(cls) || wordNow(cls+4) || wordNow(cls+8)<0x100000u || wordNow(cls+8)>=0x600000u)return false;
     return (only.empty() || only.count(cls)) && !skip.count(cls);
 }
 // Every other block too (VP2S_DECOMP_NO_BLOCKS=1: objects only): buffers, tables, packed files. Not a pool, which
@@ -245,19 +247,12 @@ void pendingFromHeaps(){
 
 }  // namespace
 
-// The port and the engine tell what code lies at an address by its words in RAM. A module unpacked over another's fixed
-// data wrote into the native image (all the game's writes do): that part goes back, and the places are looked at afresh.
+// Another module at a place (its bytes were written into the native image where the last one's lay): what it covers beyond
+// that is taken at the frame's end.
 void codeLoaded(){
-    if(!g_fixedOut)return;
     for(uint32_t i=0;i<kPlaceCount;++i){
-        const uint32_t home=kPlaces[i];uint32_t id,from,to;
-        if(!moduleAt(home,id,from,to))continue;
-        for(uint32_t u=home>>4;u<from>>4;++u)if(g_objectAt[u]==kFixed){
-            uint32_t n=1;while(u+n<from>>4 && g_objectAt[u+n]==kFixed)++n;
-            fixedBack(u<<4,n<<4,"another module's code",false);
-            for(Part &p:g_part)if(&p!=&g_part[i] && p.to && (u<<4)<p.to && ((u+n)<<4)>p.from)p={};
-            u+=n;}
-    }
+        Part p;uint32_t codeTo;
+        if(g_part[i].to && moduleAt(kPlaces[i],p,codeTo) && (p.id!=g_part[i].id || p.to!=g_part[i].to))g_part[i]={};}
 }
 
 void refreshAny(){g_any=g_activeCount!=0 || g_out!=0;}
@@ -287,7 +282,7 @@ void objectsBack(uint32_t address,uint32_t n,const char *why){
 // Which of a kernel call's a0, a1 are pointers: bits 4 and 5. Most take thread or semaphore numbers, and what the other
 // register holds is left over. A wrapper sets the call's number first (addiu v1, zero, n; the i- calls negative).
 uint32_t kernelPointers(const R5900Context *ctx,uint32_t target){
-    const uint32_t first=target<kRam?ramWord(target):0;
+    const uint32_t first=target<kRam?wordNow(target):0;
     const int number=std::abs(first>>16==0x2403u?int(int16_t(first)):int(ctx->r[3].sw[0]));
     switch(number){
     case 35:case 36:case 37:case 38:case 41:case 42:case 43:case 44:case 45:case 46:case 47:   // threads: end, priority, turn, own number
@@ -301,7 +296,9 @@ void kernelArguments(const R5900Context *ctx,uint32_t target){
     const uint32_t pointers=kernelPointers(ctx,target);
     for(int r=4;r<6;++r){if(!(pointers>>r&1))continue;
         const uint32_t a=ramAddress(ctx->r[r].uw[0]);
-        if(a<kRam && g_objectAt[a>>4])givenAway(a,"given to the kernel");}
+        if(a>=kRam || !g_objectAt[a>>4])continue;
+        if(logged())std::fprintf(stderr,"[vp2s:objects] kernel %x is given %x in r%d (from %x)\n",target,a,r,ctx->r[31].uw[0]);
+        givenAway(a,"given to the kernel");}
 }
 // Which of r4..r9 a library routine reads before it writes them, for those the game calls with a block's address left over
 // in another (from the routines' instructions: tools/vp2_library_arguments.py). The rest: any of them may be an argument.
@@ -313,7 +310,7 @@ uint32_t argumentsRead(uint32_t target){
     case 0x1423f8u:return 0;                // the time
     case 0x13a3f0u:return 0;                // _sceSifSendCmd: the port's reads what it sends where it lives (native_modules.cpp)
     case 0x12c2e0u:return 1u<<4;
-    case 0x105b80u:return 0x3f0u&~(1u<<5);
+    case 0x105b80u:return 0x3f0u&~(1u<<5|1u<<6);   // makes a thread: r6 is its stack, which only the game's own code reads
     default:return 0x3f0u;}
 }
 void libraryArguments(const R5900Context *ctx,uint32_t target){
@@ -350,7 +347,7 @@ void takeObjects(){
         if((a&15) || !size || (size&15) || size>kRam-a)continue;
         const uint32_t cls=ramWord(a);
         const bool object=size<=kLargest && classWanted(cls) && !(p.compare && cls==p.before);
-        if((!object && (!blocksToo() || std::find(std::begin(kStay),std::end(kStay),cls)!=std::end(kStay))) || recordTouches(a,size) || objectsHoldAny(a,size))continue;
+        if((!object && !blocksToo()) || recordTouches(a,size) || objectsHoldAny(a,size))continue;
         if(!object && pool(a,size)){if(p.gap<=512)g_later.push_back({a,p.gap,8*p.gap});continue;}
         std::memcpy(g_objectBytes+a,ram()+a,size);hold(a,size);++g_taken;
         if(logged())std::fprintf(stderr,"[vp2s:objects] take %x size %x class %x\n",a,size,objectWord(a));

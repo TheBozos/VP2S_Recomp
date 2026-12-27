@@ -164,7 +164,7 @@ public:
         // mod001 1e80e0 (the battle's objects): the same five words (+50 = 1, a1 copied to +30),
         // so it leaves the motion's inputs as 3749f0 does.
         constexpr uint32_t words[5]={0x24030001,0xa0830050,0x78a30000,0x03e00008,0x7c830030};
-        const auto *code=target==0x1e80e0?rt->memory.hostPointer(target,20):nullptr;
+        const auto *code=target==0x1e80e0?vp2s::guestBytes(rt,target,20):nullptr;
         return code && !std::memcmp(code,words,20);
     }
     vp2s::NativeLoadProgress loadingProgress;
@@ -1746,11 +1746,13 @@ constexpr uint32_t kFastPagesEnd=0x2000000;
 std::array<std::unique_ptr<FastPage>,kFastPagesEnd/0x1000> fastPages;
 bool dispatchNativeInstruction(uint8_t *ram,R5900Context *ctx,Runtime *rt,uint32_t pc);
 std::optional<uint32_t> residentCopyOriginal(Runtime *rt,uint32_t pc);   // below: copies of resident ported code
+// The word of the game's code at pc, where it lives now (decomp/objects.cpp holds the code images too).
+const uint8_t *codeAt(const uint8_t *ram,uint32_t pc){const uint8_t *p=vp2s::decomp::moved::at(pc,4);return p?p:ram+pc;}
 // The generated code's call when no site diagnostic is set: a claimed site with no conditional handler before its
-// owner goes straight to that owner (the word read from guest RAM directly); everything else takes the whole path.
+// owner goes straight to that owner; everything else takes the whole path.
 bool dispatchNativeFast(uint8_t *ram,R5900Context *ctx,Runtime *rt,uint32_t pc){
     if(pc<kFastPagesEnd && ram)if(const auto *page=fastPages[pc>>12].get()){
-        const auto &site=(*page)[(pc>>2)&1023];uint32_t word;std::memcpy(&word,ram+pc,4);
+        const auto &site=(*page)[(pc>>2)&1023];uint32_t word;std::memcpy(&word,codeAt(ram,pc),4);
         if(site.word==word && site.step!=0xff && !site.before){
             if(site.math){if(site.math(ctx,rt,pc))return true;}
             else if(const auto handled=nativeSteps[site.step](ram,ctx,rt,pc))return *handled;
@@ -1779,7 +1781,7 @@ bool plainVectorInstruction(uint8_t *ram,R5900Context *ctx,Runtime *rt,uint32_t 
             if(out)std::fclose(out);
             std::fprintf(stderr,"[vp2s:vu-plain] %zu sites met, %zu results compared, %zu sites differ\n",met.size(),stores.size(),bad);}};
     static Listed listed;
-    uint32_t w=0;if(pc<kFastPagesEnd)std::memcpy(&w,ram+pc,4);
+    uint32_t w=0;if(pc<kFastPagesEnd)std::memcpy(&w,codeAt(ram,pc),4);
     if(pc<kFastPagesEnd && listed.on[pc>>2] && (listed.words.empty() || listed.words.contains({pc,w}))){
         listed.met.insert(pc);
         constexpr uint32_t one[4]={0,0,0,0x3f800000};std::memcpy(ctx->vu0_vf[0].u,one,16);   // vf0, the hardware's constant: no handler sets it
@@ -1907,7 +1909,7 @@ uint32_t copyMasked(uint32_t w){
 }
 std::optional<uint32_t> residentCopyOriginal(Runtime *rt,uint32_t pc){
     const auto *r=residentCopyAt(pc);if(!r || !rt)return std::nullopt;
-    const auto word=[&](uint32_t at){uint32_t v=0;if(const auto *p=rt->memory.hostPointer(at,4))std::memcpy(&v,p,4);return v;};
+    const auto word=[&](uint32_t at){uint32_t v=0;if(const auto *p=vp2s::guestBytes(rt,at,4))std::memcpy(&v,p,4);return v;};
     struct Checked{std::array<uint32_t,8> probe{};bool known=false,same=false;};
     static std::map<std::pair<const Runtime *,const ResidentCopy *>,Checked> checked;
     auto &k=checked[{rt,r}];const uint32_t words=(r->end-r->begin)/4;
@@ -1945,7 +1947,7 @@ bool dispatchNativeInstructionTimed(uint8_t *ram,R5900Context *ctx,Runtime *rt,u
     // was claimed with (another overlay's word at the address finds the entry empty for it).
     // Code below 32 MB (all of it in practice) keeps its pages in fastPages, which dispatchNativeFast reads.
     static std::unordered_map<uint32_t,std::unique_ptr<FastPage>> pages;
-    uint32_t word=0;if(const auto *p=rt?rt->memory.hostPointer(pc,4):nullptr)std::memcpy(&word,p,4);
+    uint32_t word=0;if(const auto *p=rt?vp2s::guestBytes(rt,pc,4):nullptr)std::memcpy(&word,p,4);
     const auto entries=[&]()->FastPage &{
         auto &page=pc<kFastPagesEnd?fastPages[pc>>12]:pages[pc>>12];if(!page)page=std::make_unique<FastPage>();return *page;};
     auto &entry=entries()[(pc>>2)&1023];

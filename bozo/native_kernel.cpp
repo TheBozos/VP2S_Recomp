@@ -79,7 +79,7 @@ void nativeCacheSync(uint8_t *,R5900Context *ctx,Runtime *rt){
 namespace {
 void rejectFirmwareEntry(uint8_t *,R5900Context *ctx,Runtime *rt) {
     uint32_t active=0,dispatching=0;
-    if(rt) { std::memcpy(&active,rt->memory.ram()+0x14a250,4);std::memcpy(&dispatching,rt->memory.ram()+0x14a254,4); }
+    if(rt) { std::memcpy(&active,guestBytes(rt,0x14a250,4),4);std::memcpy(&dispatching,guestBytes(rt,0x14a254,4),4); }
     throw std::runtime_error(std::format("unported SDK kernel/timer entry at {:x} ra={:x} active={:x} dispatching={:x}; native replacement required",ctx->pc,ctx->r[31].uw[0],active,dispatching));
 }
 }

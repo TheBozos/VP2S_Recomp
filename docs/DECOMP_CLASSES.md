@@ -3,7 +3,7 @@
 Made by tools/vp2_class_map.py from the lifted routines; the names and kinds are in bozo/decomp/classes.txt.
 A child is indented under its parent; sizes in hex bytes.
 
-2877 classes, 2665 with a known parent, 721 with a known size, 303 named; by kind: unknown 1386, state 835, view 339, ui 224, engine 90, sound 3.
+2877 classes, 2665 with a known parent, 721 with a known size, 306 named; by kind: unknown 1386, state 835, view 339, ui 224, engine 90, sound 3.
 
 ```
 151c80
@@ -446,7 +446,7 @@ A child is indented under its parent; sizes in hex bytes.
         167b20 ui
         167b50 ui
         167b80 ui
-        167bd0 ui
+        167bd0 ui ruled line
         167c00 ui
         167cf0 ui
         167df0 ui menu choice box
@@ -456,7 +456,7 @@ A child is indented under its parent; sizes in hex bytes.
         1688e0 ui detail rule
         168910 ui detail frame
         168940 ui
-        168e10 ui
+        168e10 ui countdown clock
         16b100 ui
         16be30 ui uploaded icon
         16c190 ui
@@ -2235,7 +2235,7 @@ A child is indented under its parent; sizes in hex bytes.
   168cc0
 168f00
   168f30
-169010 state map picture shown size 40
+169010 state map countdown size 40
 169040
 169070
 169090
@@ -2649,7 +2649,7 @@ A child is indented under its parent; sizes in hex bytes.
             173e50 state size 3e0
             173f20 state size 3e0
             173ff0 state size 3e0
-            174810 state
+            174810 state attack set on its target
               173710 state size 3e0
               1737b0 state size 3e0
               173850 state size 3e0
@@ -2814,7 +2814,7 @@ A child is indented under its parent; sizes in hex bytes.
             198e80 state size 3d0
             198f50 state size 3d0
           1745d0 state size b0
-        16fc10 state battle manager +f0 size 640
+        16fc10 state grouped scenery size 640
           1765d0 state
           1766c0 state
           176ec0 state

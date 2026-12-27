@@ -303,6 +303,8 @@ class Names:
                 self.types[auto.name] = auto
                 first.under, first.parent = first.under or first.parent, auto
                 base = auto
+            if base.held(at) and not base.held(at)[1].startswith('at_') and base.held(at)[3] == at:     # (named by the layouts)
+                continue
             base.inside[at] = f'rows_{at:x}', record, count
 
     def alone(self, base, own):

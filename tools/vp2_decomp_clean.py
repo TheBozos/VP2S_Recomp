@@ -2311,6 +2311,9 @@ class Writer:
             return (t, 0) if t else None
         if x[0] == 'or' and x[2] in (('k', 0x20000000), ('k', 0x30000000)) or x[0] == 'and' and x[2] == ('k', 0xfffffff):
             return self.object_at(x[1], deep + 1)       # (past the cache: the same place by its other address)
+        if x[0] == 'and' and x[2][0] == 'k' and x[2][1] in (-16, -64, -128):     # (rounded up to where a transfer may start: what is read there)
+            up = self.v.low(x[1])
+            return self.object_at(up[1], deep + 1) if up[0] == 'add' and up[2] == ('k', ~x[2][1]) else None
         if x[0] == 'k':
             for start, size, _, t in self.known.objects:
                 if 0 <= (far := (x[1] & 0xffffffff) - start) < size:

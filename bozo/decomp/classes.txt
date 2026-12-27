@@ -181,7 +181,7 @@
 16f1c0 state battle manager +150
 16f2f0 state battle manager +e4
 16ef10 view target marker
-16fc10 state battle manager +f0
+16fc10 state grouped scenery
 175340 state battle manager +164
 175360 state battle manager +168
 175530 state battle manager +16c
@@ -344,6 +344,9 @@
 15f9e0 view fading fan force
 15fa70 view fading point force
 15fb00 view fading wind force
-169010 state map picture shown
+169010 state map countdown
 169a20 state things put back
 17cf50 state scenery with glowing parts
+168e10 ui countdown clock
+174810 state attack set on its target
+167bd0 ui ruled line

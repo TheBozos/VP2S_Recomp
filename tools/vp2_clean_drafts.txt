@@ -20,6 +20,7 @@
 100b30 a0 AttackOfAGivenSize
 100b30 a0 AttackOfSeveralBlows
 100b30 a0 AttackOnTheScenery
+100b30 a0 AttackSetOnItsTarget
 100b30 a0 AttackThatBobs
 100b30 a0 AttackThatComesBack
 100b30 a0 AttackThatFades
@@ -62,23 +63,6 @@
 100b30 a0 BattleManagerAt50
 100b30 a0 BattleManagerAt54
 100b30 a0 BattleManagerAtE4
-100b30 a0 BattleManagerAtF0
-100b30 a0 BattleManagerAtF0_1765d0
-100b30 a0 BattleManagerAtF0_1766c0
-100b30 a0 BattleManagerAtF0_176ec0
-100b30 a0 BattleManagerAtF0_176fb0
-100b30 a0 BattleManagerAtF0_1777b0
-100b30 a0 BattleManagerAtF0_177fb0
-100b30 a0 BattleManagerAtF0_1780a0
-100b30 a0 BattleManagerAtF0_178f30
-100b30 a0 BattleManagerAtF0_179dc0
-100b30 a0 BattleManagerAtF0_17ac50
-100b30 a0 BattleManagerAtF0_17ad40
-100b30 a0 BattleManagerAtF0_17b4f0
-100b30 a0 BattleManagerAtF0_17bd90
-100b30 a0 BattleManagerAtF0_17be80
-100b30 a0 BattleManagerAtF0_17c770
-100b30 a0 BattleManagerAtF0_17d040
 100b30 a0 BattleMenu
 100b30 a0 BattleMenuLists
 100b30 a0 BattleMenuPage
@@ -176,6 +160,8 @@
 100b30 a0 CharacterEyes
 100b30 a0 CharacterMouth
 100b30 a0 CharacterPanel
+100b30 a0 CharacterStatusPage_16b610
+100b30 a0 CharacterStoryPage_16b6d0
 100b30 a0 CharacterThatFades
 100b30 a0 CharacterThatSlowsDown
 100b30 a0 CharacterThatSlowsDownToo
@@ -187,6 +173,8 @@
 100b30 a0 ColliderLateJoin
 100b30 a0 CommonEffects
 100b30 a0 ContinueArrow
+100b30 a0 CountdownClock
+100b30 a0 CountdownPage
 100b30 a0 CurvedValue
 100b30 a0 DataPage_16b0d8
 100b30 a0 DeletionQueue
@@ -212,7 +200,6 @@
 100b30 a0 ElementPage_166f20
 100b30 a0 ElementPage_166fe0
 100b30 a0 ElementPage_167850
-100b30 a0 ElementPage_168e40
 100b30 a0 ElementPage_169250
 100b30 a0 ElementPage_169310
 100b30 a0 ElementPage_1693d0
@@ -226,14 +213,10 @@
 100b30 a0 ElementPage_16ade0
 100b30 a0 ElementPage_16af70
 100b30 a0 ElementPage_16b130
-100b30 a0 ElementPage_16b610
-100b30 a0 ElementPage_16b6d0
 100b30 a0 ElementPage_16b8b0
 100b30 a0 ElementPage_16bb80
 100b30 a0 ElementPage_16bd40
 100b30 a0 ElementPage_16bf90
-100b30 a0 ElementPage_16c310
-100b30 a0 ElementPage_16c3d0
 100b30 a0 ElementPage_16c5a0
 100b30 a0 ElementPage_16ca00
 100b30 a0 ElementPage_16cc80
@@ -327,6 +310,10 @@
 100b30 a0 GlowText
 100b30 a0 GravityForce
 100b30 a0 GroundZones
+100b30 a0 GroupedScenery
+100b30 a0 GroupedScenery_1765d0
+100b30 a0 GroupedScenery_17ad40
+100b30 a0 GroupedScenery_17c770
 100b30 a0 HairClothChain
 100b30 a0 HeightGrid
 100b30 a0 HeldMemory
@@ -443,6 +430,7 @@
 100b30 a0 ResultNumbers
 100b30 a0 RigAlongAPath
 100b30 a0 RowHighlight
+100b30 a0 RuledLine
 100b30 a0 ScaledPicture
 100b30 a0 Scene
 100b30 a0 SceneLight
@@ -451,7 +439,20 @@
 100b30 a0 SceneList_159230
 100b30 a0 SceneObject
 100b30 a0 SceneView_153160
+100b30 a0 SceneryThatCountsItsBreaks
+100b30 a0 SceneryThatRunsGroupsLater
+100b30 a0 SceneryWithASurface_1766c0
+100b30 a0 SceneryWithASurface_1777b0
+100b30 a0 SceneryWithASurface_177fb0
+100b30 a0 SceneryWithASurface_17be80
+100b30 a0 SceneryWithAir_17b4f0
+100b30 a0 SceneryWithAir_17bd90
+100b30 a0 SceneryWithFallingGroups
 100b30 a0 SceneryWithGlowingParts
+100b30 a0 SceneryWithListedNodes
+100b30 a0 SceneryWithSurfaceAndAir_1780a0
+100b30 a0 SceneryWithSurfaceAndAir_178f30
+100b30 a0 SceneryWithSurfaceAndAir_179dc0
 100b30 a0 Scissor
 100b30 a0 Scissor15a420
 100b30 a0 ScreenBrightness
@@ -465,6 +466,8 @@
 100b30 a0 SealstoneDetailsPage
 100b30 a0 SealstoneInfoPage
 100b30 a0 SealstoneListPage
+100b30 a0 SealstonePage
+100b30 a0 SealstoneStrip_16c3d0
 100b30 a0 SecondGlowFilter
 100b30 a0 SecondStagedDisplay
 100b30 a0 ShadowComposite
@@ -799,7 +802,7 @@
 120540 a1 IconsInText
 120540 a1 KeptFile
 120540 a1 MapChange
-120540 a1 MapPictureShown
+120540 a1 MapCountdown
 120540 a1 MemoryCardCheck
 120540 a1 OpeningMovie
 120540 a1 ParticleRulesRoot
@@ -1991,7 +1994,6 @@
 2bedb0 a0 BattleManagerAt50
 2bedb0 a0 BattleManagerAt54
 2bedb0 a0 BattleManagerAtE4
-2bedb0 a0 BattleManagerAtF0
 2bedb0 a0 BattleMenu
 2bedb0 a0 BattleModelObject
 2bedb0 a0 BattleNumbers
@@ -2081,9 +2083,9 @@
 2bedb0 a0 LightHiddenTest
 2bedb0 a0 ListLink
 2bedb0 a0 MapChange
+2bedb0 a0 MapCountdown
 2bedb0 a0 MapMove
 2bedb0 a0 MapMoves
-2bedb0 a0 MapPictureShown
 2bedb0 a0 MemoryCardCheck
 2bedb0 a0 Model
 2bedb0 a0 ModelPack
@@ -2271,9 +2273,9 @@
 2bfeb0 a0 KeptFileGroup
 2bfeb0 a0 MapChange
 2bfeb0 a0 MapChangeRequest
+2bfeb0 a0 MapCountdown
 2bfeb0 a0 MapFileGroup
 2bfeb0 a0 MapMove
-2bfeb0 a0 MapPictureShown
 2bfeb0 a0 PassingFieldObject_165ff0
 2bfeb0 a0 PauseFrame
 2bfeb0 a0 PieceOfTheMap
@@ -2329,7 +2331,7 @@
 2c00d0 a0 ListLink
 2c00d0 a0 ListPage
 2c00d0 a0 MenuChoicePage
-2c00d0 a0 ModelJoints
+2c00d0 a0 MeshElements
 2c00d0 a0 MoviePageOfTitle_15bdb0
 2c00d0 a0 OptionRowsPage
 2c00d0 a0 PromptPage
@@ -2489,8 +2491,11 @@
 2ec960 a0 CampWindowPage_16a828
 2ec960 a0 ChapterTitlePage
 2ec960 a0 CharacterPanel
+2ec960 a0 CharacterStatusPage_16b610
+2ec960 a0 CharacterStoryPage_16b6d0
 2ec960 a0 ChoicePage
 2ec960 a0 ChoicePage_1744f8
+2ec960 a0 CountdownPage
 2ec960 a0 DataPage
 2ec960 a0 DetailPage
 2ec960 a0 DialoguePage
@@ -2503,12 +2508,8 @@
 2ec960 a0 ElementPage_16aa30
 2ec960 a0 ElementPage_16ade0
 2ec960 a0 ElementPage_16b130
-2ec960 a0 ElementPage_16b610
-2ec960 a0 ElementPage_16b6d0
 2ec960 a0 ElementPage_16b8b0
 2ec960 a0 ElementPage_16bd40
-2ec960 a0 ElementPage_16c310
-2ec960 a0 ElementPage_16c3d0
 2ec960 a0 ElementPage_16c5a0
 2ec960 a0 ElementPage_16ca00
 2ec960 a0 ElementPage_16db40
@@ -2533,6 +2534,8 @@
 2ec960 a0 SealstoneDetailsPage
 2ec960 a0 SealstoneInfoPage
 2ec960 a0 SealstoneListPage
+2ec960 a0 SealstonePage
+2ec960 a0 SealstoneStrip_16c3d0
 2ec960 a0 ShopDetailPage
 2ec960 a0 ShopHeadingPage
 2ec960 a0 ShopHeadingPage_16d378
@@ -2566,8 +2569,11 @@
 2ecd00 a0 CampWindowPage_16a828
 2ecd00 a0 ChapterTitlePage
 2ecd00 a0 CharacterPanel
+2ecd00 a0 CharacterStatusPage_16b610
+2ecd00 a0 CharacterStoryPage_16b6d0
 2ecd00 a0 ChoicePage
 2ecd00 a0 ChoicePage_1744f8
+2ecd00 a0 CountdownPage
 2ecd00 a0 DataPage
 2ecd00 a0 DetailPage
 2ecd00 a0 DialoguePage
@@ -2580,12 +2586,8 @@
 2ecd00 a0 ElementPage_16aa30
 2ecd00 a0 ElementPage_16ade0
 2ecd00 a0 ElementPage_16b130
-2ecd00 a0 ElementPage_16b610
-2ecd00 a0 ElementPage_16b6d0
 2ecd00 a0 ElementPage_16b8b0
 2ecd00 a0 ElementPage_16bd40
-2ecd00 a0 ElementPage_16c310
-2ecd00 a0 ElementPage_16c3d0
 2ecd00 a0 ElementPage_16c5a0
 2ecd00 a0 ElementPage_16ca00
 2ecd00 a0 EntryRowsPage
@@ -2600,6 +2602,8 @@
 2ecd00 a0 ScrollingListPage
 2ecd00 a0 SealstoneDetailsPage
 2ecd00 a0 SealstoneListPage
+2ecd00 a0 SealstonePage
+2ecd00 a0 SealstoneStrip_16c3d0
 2ecd00 a0 ShopDetailPage
 2ecd00 a0 ShopHeadingPage
 2ecd00 a0 SpokenMessagePage
@@ -2615,7 +2619,10 @@
 2ecdd0 a0 CampScrollBar
 2ecdd0 a0 CampStatusBar
 2ecdd0 a0 CharacterPanel
+2ecdd0 a0 CharacterStatusPage_16b610
+2ecdd0 a0 CharacterStoryPage_16b6d0
 2ecdd0 a0 ChoicePage
+2ecdd0 a0 CountdownPage
 2ecdd0 a0 DataPage_16b0d8
 2ecdd0 a0 DialoguePage
 2ecdd0 a0 DialoguePage_1607b0
@@ -2625,7 +2632,6 @@
 2ecdd0 a0 ElementPage_166f20
 2ecdd0 a0 ElementPage_166fe0
 2ecdd0 a0 ElementPage_167850
-2ecdd0 a0 ElementPage_168e40
 2ecdd0 a0 ElementPage_169250
 2ecdd0 a0 ElementPage_169310
 2ecdd0 a0 ElementPage_1693d0
@@ -2639,14 +2645,10 @@
 2ecdd0 a0 ElementPage_16ade0
 2ecdd0 a0 ElementPage_16af70
 2ecdd0 a0 ElementPage_16b130
-2ecdd0 a0 ElementPage_16b610
-2ecdd0 a0 ElementPage_16b6d0
 2ecdd0 a0 ElementPage_16b8b0
 2ecdd0 a0 ElementPage_16bb80
 2ecdd0 a0 ElementPage_16bd40
 2ecdd0 a0 ElementPage_16bf90
-2ecdd0 a0 ElementPage_16c310
-2ecdd0 a0 ElementPage_16c3d0
 2ecdd0 a0 ElementPage_16c5a0
 2ecdd0 a0 ElementPage_16ca00
 2ecdd0 a0 ElementPage_16cd40
@@ -2673,6 +2675,8 @@
 2ecdd0 a0 SealstoneDetailsPage
 2ecdd0 a0 SealstoneInfoPage
 2ecdd0 a0 SealstoneListPage
+2ecdd0 a0 SealstonePage
+2ecdd0 a0 SealstoneStrip_16c3d0
 2ecdd0 a0 ShopHeadingPage
 2ecdd0 a0 ShopHeadingPage_167cc8
 2ecdd0 a0 ShopItemInfoPage
@@ -2783,6 +2787,7 @@
 2f3320 a0 CampPanel
 2f3320 a0 ChestPopUp
 2f3320 a0 ContinueArrow
+2f3320 a0 CountdownClock
 2f3320 a0 DetailFrame
 2f3320 a0 DetailRule
 2f3320 a0 DialogueWindow
@@ -2800,6 +2805,7 @@
 2f3320 a0 PromptBacking
 2f3320 a0 PulsingMark
 2f3320 a0 RowHighlight
+2f3320 a0 RuledLine
 2f3320 a0 Scissor15a420
 2f3320 a0 ShopRow
 2f3320 a0 ShopRow_169f60
@@ -2824,6 +2830,7 @@
 2f33d0 a0 PointingHand
 2f33d0 a0 PulsingMark
 2f33d0 a0 RowHighlight
+2f33d0 a0 RuledLine
 2f33d0 a0 Scissor15a420
 2f33d0 a0 ShopRow
 2f33d0 a0 ShopRow_169f60
@@ -5127,31 +5134,33 @@
 432380 a0 FieldCharacterBase
 432380 a0 FieldEnemy
 4324f0 a0 FieldCharacterBase
-432660 a0 GroupedScenery_16fc60
+432660 a0 GroupedScenery
 4326b0 a0 GroupedScenery
-4326b0 a0 GroupedScenery_16fc60
 4326e0 a0 FieldLeader
 4327b0 a0 FieldCharacter
 4327b0 a0 FieldLeader
 4327b0 a1 FieldLeader
 432860 a0 GroupedScenery
-432860 a0 GroupedScenery_16fc60
-432910 a0 GroupedScenery_16fc60
+432910 a0 SceneryWithASurface_1777b0
 432a60 a0 GroupedScenery
 432a60 a1 Vec4
-432c60 a0 GroupedScenery_16fc60
+432c60 a0 GroupedScenery
 432ce0 a0 FieldLeader
 432d90 a0 GroupedScenery
-432d90 a0 GroupedScenery_16fc60
 432f80 a0 FieldLeader
-432fb0 a0 GroupedScenery_16fc60
+432fb0 a0 GroupedScenery
 433030 a0 FieldLeader
 433150 a0 FieldCharacter
 433150 a0 FieldCharacterBase
 4331c0 a0 GroupedScenery_16fc60
+4331c0 a0 SceneryThatRunsGroupsLater
+4331c0 a0 SceneryWithFallingGroups
+4331c0 a0 SceneryWithGlowingParts_17cfa0
+4331c0 a0 SceneryWithListedNodes
 433d90 a0 FieldCharacter
 433d90 a0 FieldLeader
-434070 a0 GroupedScenery_16fc60
+434070 a0 SceneryWithASurface_177fb0
+434070 a0 SceneryWithGlowingParts_17cfa0
 434070 a3 BattleUnitBase
 4340d0 a0 FieldCharacter
 4342a0 a0 FieldCharacter
@@ -5161,21 +5170,31 @@
 4342a0 a2 FieldObjectHeldByAnother
 434700 a0 GroupedScenery
 434700 a3 BattleUnitBase
-434930 a0 GroupedScenery_16fc60
+434930 a0 SceneryThatCountsItsBreaks
+434930 a0 SceneryThatRunsGroupsLater
+434930 a0 SceneryWithASurface_177fb0
+434930 a0 SceneryWithGlowingParts_17cfa0
 434c60 a0 FieldCharacter
 434cc0 a0 GroupedScenery
 434f00 a0 FieldEnemy
 434f00 a0 FieldLeader
 434fe0 a0 FieldCharacter
-435060 a0 GroupedScenery_16fc60
-435100 a0 GroupedScenery_16fc60
-435190 a0 GroupedScenery_16fc60
+435060 a0 SceneryWithGlowingParts_17cfa0
+435100 a0 SceneryWithGlowingParts_17cfa0
+435190 a0 SceneryWithGlowingParts_17cfa0
 435800 a0 GroupedScenery
 435800 a0 GroupedScenery_16fc60
+435800 a0 SceneryThatCountsItsBreaks
+435800 a0 SceneryThatRunsGroupsLater
+435800 a0 SceneryWithASurface_177fb0
+435800 a0 SceneryWithAir_17b4f0
+435800 a0 SceneryWithFallingGroups
+435800 a0 SceneryWithGlowingParts_17cfa0
+435800 a0 SceneryWithListedNodes
 435950 a0 FieldLeader
 435a90 a0 FieldEnemy
 435a90 a0 FieldLeader
-435b80 a0 GroupedScenery_16fc60
+435b80 a0 GroupedScenery
 4388b0 a0 FieldCharacter
 4388b0 a0 FieldLeader
 4389a0 a0 FieldCharacter
@@ -5195,9 +5214,7 @@
 439180 a0 FieldEnemy
 439180 a0 FieldLeader
 4396b0 a0 GroupedScenery
-4396b0 a0 GroupedScenery_16fc60
 439bf0 a0 GroupedScenery
-439bf0 a0 GroupedScenery_16fc60
 439d90 a0 FieldEnemy
 439d90 a0 FieldLeader
 439e80 a0 GroupedScenery
@@ -5205,14 +5222,21 @@
 439f10 a0 FieldObject
 439f10 a1 FieldModelPack
 439f10 a2 FieldObject
-439f60 a0 GroupedScenery_16fc60
+439f60 a0 SceneryWithAir_17b4f0
 439fc0 a0 GroupedScenery
-439fc0 a0 GroupedScenery_16fc60
+439fc0 a0 SceneryWithAir_17b4f0
 439fd0 a0 FieldCharacter_1608b0
 439fd0 a0 FieldEnemy
 439fd0 a0 FieldLeader
-43a140 a0 GroupedScenery_16fc60
-43a180 a0 GroupedScenery_16fc60
+43a140 a0 SceneryWithAir_17b4f0
+43a180 a0 SceneryWithASurface_1766c0
+43a180 a0 SceneryWithASurface_1777b0
+43a180 a0 SceneryWithASurface_177fb0
+43a180 a0 SceneryWithAir_17b4f0
+43a180 a0 SceneryWithGlowingParts_17cfa0
+43a180 a0 SceneryWithListedNodes
+43a180 a0 SceneryWithSurfaceAndAir_1780a0
+43a180 a0 SceneryWithSurfaceAndAir_178f30
 43a220 a0 FieldCharacter
 43a220 a0 FieldCharacterBase
 43a220 a0 FieldEnemy
@@ -5222,29 +5246,28 @@
 43a470 a0 GroupedScenery
 43a520 a0 GroupedScenery
 43a5e0 a0 GroupedScenery
-43a5e0 a0 GroupedScenery_16fc60
+43a5e0 a0 SceneryThatRunsGroupsLater
 43a5e0 a3 BattleManager
 43a680 a0 GroupedScenery
-43a680 a0 GroupedScenery_16fc60
+43a680 a0 SceneryWithAir_17b4f0
 43a680 a3 BattleManager
-43a740 a0 GroupedScenery_16fc60
+43a740 a0 SceneryWithASurface_177fb0
 43a800 a0 StepsInTurn
 43a8d0 a0 StepsInTurn
 43a900 a0 StepsInTurn
 43a900 a0 StepsOfARig
 43a9e0 a0 GroupedScenery
-43aba0 a0 BattleManagerAtF0
 43aba0 a0 GroupedScenery
 43ad00 a0 GroupedScenery
 43ad70 a0 FieldEffects
 43adf0 a0 GroupedScenery
-43ae20 a0 GroupedScenery_16fc60
+43ae20 a0 SceneryThatCountsItsBreaks
 43af10 a0 EmitterAction
 43af10 a0 RotatingEffect
-43af40 a0 BattleManagerAtF0
+43af40 a0 GroupedScenery
 43afb0 a0 EmitterAction
 43afb0 a0 RotatingEffect
-43b050 a0 BattleManagerAtF0
+43b050 a0 GroupedScenery
 43b1d0 a0 EmitterAction
 43b1d0 a0 RotatingEffect
 43b9d0 a0 FieldLeader
@@ -5287,11 +5310,9 @@
 43c700 a0 FieldObjectWithABody
 43c950 a0 FieldObject
 43ca90 a0 FieldObject
-43cd00 a0 BattleManagerAtF0
 43cd00 a0 GroupedScenery
 43cd00 a2 BattleManager
 43ce20 a0 FieldCharacterBase
-43ce90 a0 BattleManagerAtF0
 43ce90 a0 GroupedScenery
 43cf30 a0 GroupedScenery
 43cf30 a2 CollisionBall
@@ -5303,43 +5324,41 @@
 43d360 a0 FieldObjectHeldByAnother
 43d360 a0 FieldPhoton_165840
 43d360 a0 FieldPlatform
-43d370 a0 BattleManagerAtF0
-43d370 a0 BattleManagerAtF0_1765d0
-43d370 a0 BattleManagerAtF0_1766c0
-43d370 a0 BattleManagerAtF0_176ec0
-43d370 a0 BattleManagerAtF0_176fb0
-43d370 a0 BattleManagerAtF0_1777b0
-43d370 a0 BattleManagerAtF0_177fb0
-43d370 a0 BattleManagerAtF0_1780a0
-43d370 a0 BattleManagerAtF0_178f30
-43d370 a0 BattleManagerAtF0_179dc0
-43d370 a0 BattleManagerAtF0_17ac50
-43d370 a0 BattleManagerAtF0_17ad40
-43d370 a0 BattleManagerAtF0_17b4f0
-43d370 a0 BattleManagerAtF0_17bd90
-43d370 a0 BattleManagerAtF0_17be80
-43d370 a0 BattleManagerAtF0_17c770
-43d370 a0 BattleManagerAtF0_17d040
+43d370 a0 GroupedScenery
+43d370 a0 GroupedScenery_1765d0
+43d370 a0 GroupedScenery_17ad40
+43d370 a0 GroupedScenery_17c770
+43d370 a0 SceneryThatCountsItsBreaks
+43d370 a0 SceneryThatRunsGroupsLater
+43d370 a0 SceneryWithASurface_1766c0
+43d370 a0 SceneryWithASurface_1777b0
+43d370 a0 SceneryWithASurface_177fb0
+43d370 a0 SceneryWithASurface_17be80
+43d370 a0 SceneryWithAir_17b4f0
+43d370 a0 SceneryWithAir_17bd90
+43d370 a0 SceneryWithFallingGroups
 43d370 a0 SceneryWithGlowingParts
+43d370 a0 SceneryWithListedNodes
+43d370 a0 SceneryWithSurfaceAndAir_1780a0
+43d370 a0 SceneryWithSurfaceAndAir_178f30
+43d370 a0 SceneryWithSurfaceAndAir_179dc0
 43d4c0 a0 FieldCharacterBase
-43d580 a0 BattleManagerAtF0
-43d580 a0 BattleManagerAtF0_1765d0
-43d580 a0 BattleManagerAtF0_1766c0
-43d580 a0 BattleManagerAtF0_176ec0
-43d580 a0 BattleManagerAtF0_176fb0
-43d580 a0 BattleManagerAtF0_1777b0
-43d580 a0 BattleManagerAtF0_177fb0
-43d580 a0 BattleManagerAtF0_1780a0
-43d580 a0 BattleManagerAtF0_178f30
-43d580 a0 BattleManagerAtF0_179dc0
-43d580 a0 BattleManagerAtF0_17ac50
-43d580 a0 BattleManagerAtF0_17ad40
-43d580 a0 BattleManagerAtF0_17b4f0
-43d580 a0 BattleManagerAtF0_17bd90
-43d580 a0 BattleManagerAtF0_17be80
-43d580 a0 BattleManagerAtF0_17c770
-43d580 a0 BattleManagerAtF0_17d040
-43d580 a0 SceneryWithGlowingParts
+43d580 a0 GroupedScenery
+43d580 a0 GroupedScenery_16fc60
+43d580 a0 SceneryThatCountsItsBreaks
+43d580 a0 SceneryThatRunsGroupsLater
+43d580 a0 SceneryWithASurface_1766c0
+43d580 a0 SceneryWithASurface_1777b0
+43d580 a0 SceneryWithASurface_177fb0
+43d580 a0 SceneryWithASurface_17be80
+43d580 a0 SceneryWithAir_17b4f0
+43d580 a0 SceneryWithAir_17bd90
+43d580 a0 SceneryWithFallingGroups
+43d580 a0 SceneryWithGlowingParts_17cfa0
+43d580 a0 SceneryWithListedNodes
+43d580 a0 SceneryWithSurfaceAndAir_1780a0
+43d580 a0 SceneryWithSurfaceAndAir_178f30
+43d580 a0 SceneryWithSurfaceAndAir_179dc0
 43d5e0 a0 FieldObjectHeldByAnother
 43d5e0 a0 FieldObjectWithABody
 43d5e0 a0 FieldPlatformOfAnEvent
@@ -5361,7 +5380,11 @@
 43dab0 a0 BattleUnit
 43dab0 a0 BattleUnitBase
 43dab0 a3 BattleManager
-43dd20 a0 GroupedScenery_16fc60
+43dd20 a0 SceneryWithASurface_1766c0
+43dd20 a0 SceneryWithASurface_1777b0
+43dd20 a0 SceneryWithASurface_177fb0
+43dd20 a0 SceneryWithSurfaceAndAir
+43dd20 a0 SceneryWithSurfaceAndAir_178f30
 43dde0 a0 BattleAttack
 43dde0 a1 ModelPack
 43df10 a0 BattleUnit
@@ -6168,7 +6191,7 @@
 48e220 a0 AttackThatOthersJoin
 48e430 a0 AttackThatOthersJoin
 48f820 a0 ModelPack
-48fc70 a0 ElementPage
+48fc70 a0 CountdownPage
 490020 a0 ThingsPutBack
 490130 a0 ThingsPutBack
 490170 a1 ChapterTitlePage
@@ -6199,7 +6222,8 @@
 496920 a1 GeneralRecord
 496b90 a0 ElementPage_16a850
 496e90 a0 CampDataPageObject
-4970b0 a0 ElementPage_16b610
+4970b0 a0 CharacterStatusPage
+4970b0 a0 CharacterStatusPage_16b610
 497170 a0 CampDataPageObject
 497180 a1 CampPartyScreen
 4971e0 a0 ElementPage
@@ -6232,7 +6256,7 @@
 498900 a0 ShopScreen
 4989a0 a0 CampDataPageObject
 498a60 a0 ShopScreen
-498a80 a0 ElementPage_16c310
+498a80 a0 SealstonePage
 498a80 a3 EventTextureUploader
 498b20 a0 ShopScreen
 498c40 a0 CampDataPageObject
@@ -6244,23 +6268,23 @@
 499200 a0 ElementPage_16b130
 499270 a0 ElementPage_16b130
 4992e0 a1 CampScreen18
-499300 a0 ElementPage_16c3d0
+499300 a0 SealstoneStrip_16c3d0
 499300 a2 Inventory
 499410 a0 ElementPage
 499410 a0 ElementPage_16af70
 4994e0 a0 ElementPage
 4994e0 a0 ElementPage_16af70
 499500 a1 CampScreen22
-499550 a0 ElementPage_16c3d0
+499550 a0 SealstoneStrip_16c3d0
 499740 a0 ShopScreen
 4998f0 a0 CampListPage_16b288
 499a90 a0 ShopScreen
 499d50 a0 ElementPage_16ca00
 499db0 a0 CampScreen21
 499e30 a0 CampScreen21
-499e80 a0 ElementPage_16b610
+499e80 a0 CharacterStatusPage
 49a0e0 a0 UnturnedUnitShadow
-49a7c0 a0 ElementPage_16b610
+49a7c0 a0 CharacterStatusPage
 49a8b0 a2 MenuCursor
 49a960 a0 ElementPage_16aa30
 49a9d0 a0 ParticleBurstModel
@@ -6268,7 +6292,7 @@
 49aa10 a2 MenuCursor
 49aac0 a1 CampPartyScreen
 49abb0 a0 ElementPage_169e20
-49acb0 a0 ElementPage_16b610
+49acb0 a0 CharacterStatusPage
 49adc0 a1 CampScreen14
 49ae70 a0 CampMenu
 49b040 a0 CampPageParty
@@ -6292,7 +6316,8 @@
 49be30 a0 BattleAttackPart
 49be30 a0 ItemEffect
 49be80 a1 CampScreen14
-49bea0 a0 ElementPage_16b610
+49bea0 a0 CharacterStatusPage
+49bea0 a0 CharacterStatusPage_16b610
 49bec0 a0 AttacksPage_16b3a8
 49bf40 a0 AttackAfterACount
 49bf40 a0 AttackAlongAPath
@@ -6301,6 +6326,7 @@
 49bf40 a0 AttackOfAGivenSize
 49bf40 a0 AttackOfSeveralBlows
 49bf40 a0 AttackOnTheScenery
+49bf40 a0 AttackSetOnItsTarget
 49bf40 a0 AttackThatBobs
 49bf40 a0 AttackThatComesBack
 49bf40 a0 AttackThatIsKept
@@ -6315,7 +6341,7 @@
 49bf40 a0 BattleAttackPart
 49bf40 a0 IronBall
 49bf40 a0 ItemEffect
-49bf90 a0 ElementPage_16b610
+49bf90 a0 CharacterStatusPage
 49c000 a0 BattleAttack
 49c000 a0 ItemEffect
 49c070 a0 AttackFlight
@@ -6324,11 +6350,11 @@
 49c220 a0 Text15a450_16a0b0
 49c340 a1 CampScreen19
 49c4d0 a0 Text15a450
-49c560 a0 ElementPage_16b6d0
+49c560 a0 CharacterStoryPage_16b6d0
 49c640 a0 Text15a450
 49c8b0 a0 HelpedListPage
 49c8b0 a2 GeneralRecord
-49c8c0 a0 ElementPage_16b6d0
+49c8c0 a0 CharacterStoryPage_16b6d0
 49ca10 a1 CampScreen19
 49cbf0 a0 ElementPage_16ca00
 49cc60 a0 ElementPage_16ca00
@@ -6983,7 +7009,7 @@
 5148c0 a0 MapAirEmitter
 5148c0 a0 ParticleEmitter16f680
 514a10 a0 GroupedScenery
-514f70 a0 GroupedScenery_16fc60
+514f70 a0 SceneryWithGlowingParts_17cfa0
 515840 a0 MapAirEmitter
 515840 a0 ParticleEmitter16f680
 515c10 a0 MapAirEmitter
@@ -7008,9 +7034,11 @@
 51bf80 a0 ParticleEmitter16f680
 51c010 a0 ParticleRulesRoot
 51c320 a0 ParticleEmitter16f680_179700
+51cee0 a0 PlacedObject
 51d2b0 a0 ParticleEmitter16f680
 51d650 a0 ParticleEmitter16f680_179b70
 51d6f0 a0 ParticleRulesRoot
+51d830 a0 PlacedObject
 51d880 a0 ParticleRulesRoot
 51ef20 a0 ParticleRulesRoot
 522a40 a0 ParticleRulesRoot
@@ -7195,7 +7223,7 @@ mod017 4973e0 a0 ElementPage_16af70
 mod018 49e1d0 a0 AttacksPage_16b3a8
 mod018 49f3f0 a0 CampPageAttacks
 mod019 496940 a0 CampPageStatus
-mod019 49c700 a0 ElementPage_16b6d0
+mod019 49c700 a0 CharacterStoryPage_16b6d0
 mod019 49e090 a0 ElementPage_16b8b0
 mod019 49f060 a0 ElementPage_16b8b0
 mod019 49f0d0 a0 ElementPage_16b8b0
@@ -7292,26 +7320,32 @@ mod028 49f0d0 a0 BattleListed
 mod028 4a1370 a0 BattleRadar
 mod028 4a3c60 a3 BattleUnitBase
 mod030 5165a0 a0 GroupedScenery
-mod032 5147d0 a0 GroupedScenery_16fc60
+mod032 5147d0 a0 SceneryWithASurface_1766c0
 mod032 5151e0 a0 ParticleEmitter16f680_176b10
 mod032 516cd0 a0 ParticleRulesRoot
 mod032 51ae20 a0 ParticleRulesRoot
-mod033 514e50 a0 GroupedScenery_16fc60
+mod033 514e50 a0 SceneryWithFallingGroups
 mod035 5147c0 a0 ParticleEmitter16f680
+mod035 5149a0 a0 PlacedObject
 mod035 5162b0 a0 ParticleRulesRoot
 mod035 51a270 a0 ParticleRulesRoot
-mod035 51ad10 a0 GroupedScenery_16fc60
+mod035 51ad10 a0 SceneryWithASurface_1777b0
+mod036 5149a0 a0 PlacedObject
 mod036 5162b0 a0 ParticleRulesRoot
-mod036 51ad10 a0 GroupedScenery_16fc60
+mod036 51ad10 a0 SceneryWithASurface_177fb0
 mod037 51a880 a0 ParticleRulesRoot
+mod037 51cb40 a0 PlacedObject
+mod037 51d490 a0 PlacedObject
 mod037 51eb80 a0 ParticleRulesRoot
 mod038 51ac20 a0 ParticleRulesRoot
 mod038 51be80 a0 ParticleRulesRoot
 mod038 522de0 a0 ParticleRulesRoot
 mod039 51a880 a0 ParticleRulesRoot
+mod039 51d490 a0 PlacedObject
 mod039 51eb80 a0 ParticleRulesRoot
 mod042 519870 a0 ParticleRulesRoot
 mod044 519870 a0 ParticleRulesRoot
+mod045 5153c0 a0 PlacedObject
 mod045 516cd0 a0 ParticleRulesRoot
 mod047 515610 a0 MapAirEmitter
 mod047 515610 a0 ParticleEmitter16f680
@@ -7321,9 +7355,9 @@ mod047 51ab90 a0 GeneralEmitter
 mod047 51b020 a0 ParticleRulesRoot
 mod047 51b020 a1 ParticlePoint
 mod047 51b020 a2 ParticlePoint
-mod048 514ba0 a0 GroupedScenery_16fc60
-mod049 5147c0 a0 GroupedScenery_16fc60
-mod049 5149d0 a0 GroupedScenery_16fc60
+mod048 514ba0 a0 SceneryWithGlowingParts_17cfa0
+mod049 5147c0 a0 SceneryWithListedNodes
+mod049 5149d0 a0 SceneryWithListedNodes
 mod051 523640 a0 BattleAttack
 mod051 524d70 a0 Archer
 mod052 524570 a0 CharacterThatFades

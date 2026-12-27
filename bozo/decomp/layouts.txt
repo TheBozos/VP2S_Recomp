@@ -2271,8 +2271,14 @@ table 16b288 b0 CampListPage
 table 16b3a8 b0 AttacksPage
 table 16b488 b0 DetailPage
 table 16b5d8 b0 DetailPage
-table 16b6a8 b0 ElementPage
-table 16b768 b0 ElementPage
+type CharacterStatusPage on ElementPage
+table 16b6a8 b0 CharacterStatusPage
+table 16b62c 20 CharacterStatusPage
+table 16b610 10 CharacterStatusPage
+type CharacterStoryPage on ElementPage
+table 16b768 b0 CharacterStoryPage
+table 16b6ec 20 CharacterStoryPage
+table 16b6d0 10 CharacterStoryPage
 type MemberListPage on CampListPage
 table 16b828 b0 MemberListPage
 table 16b948 b0 ElementPage
@@ -2284,8 +2290,14 @@ table 16bdd8 b0 ElementPage
 table 16c028 b0 ElementPage
 table 16c138 b0 ElementPage
 table 16c258 b0 ScrollingListPage
-table 16c3a8 b0 ElementPage
-table 16c468 b0 ElementPage
+type SealstonePage on ElementPage
+table 16c3a8 b0 SealstonePage
+table 16c32c 20 SealstonePage
+table 16c310 10 SealstonePage
+type SealstoneStrip on ElementPage
+table 16c468 b0 SealstoneStrip
+table 16c3ec 20 SealstoneStrip
+table 16c3d0 10 SealstoneStrip
 table 16c638 b0 ElementPage
 table 16c6f8 b0 ElementPage
 table 16c7e8 b0 DetailPage
@@ -3054,7 +3066,7 @@ table 153198 78 SceneView
 # A mesh file: a header and the mesh's parts after it, each with its length at +4. Its data may lie a little before the next
 # multiple of 128 bytes, where the header starts; two places in it are kept, for reading and for changing
 type MeshFile
-  8 data
+  8 data *MeshesInMemory
   c placeInCopy
   10 place
   14 ownHeader *MeshHeader
@@ -3403,7 +3415,7 @@ given DetailPage a0 47d970 47dc20 4807a0
 type ShopScreen
   167e8 page1 *16d1d8
   167f0 page3 *16d378
-  167f4 page4 *ElementPage
+  167f4 page4 *ShopItemInfoPage
   167f8 page5 *ElementPage
   167fc page6 *ElementPage
   16804 detail *16cd18
@@ -6380,12 +6392,12 @@ class ElementPage_16b130
   f4 menu *CampMenu
   f8 nameMessages
   fc menuMessages
-class ElementPage_16b610
+type CharacterStatusPage
   f0 screen
   f4 menu *CampMenu
   f8 nameMessages
   fc menuMessages
-class ElementPage_16b6d0
+type CharacterStoryPage
   f0 screen
   f4 menu *CampMenu
   f8 nameMessages
@@ -6888,25 +6900,6 @@ type ForestHaze
   18980 hazeFlags
   18981 hazeFlags2
 given ForestHaze a0 mod001:2df9e0 mod001:2df3c0 mod001:2e3200 mod001:2defb0
-# What a model keeps of its skeleton (21aa00): two sets of its joints, a bit each, and for every joint two matrices and a
-# vector for the drawing, once for each of the two frames under way, and a record
-type ModelJoints
-  2c setCount
-  30 setWords
-  34 setBits
-  38 setShared
-  40 set2Count
-  44 set2Words
-  48 set2Bits
-  4c set2Shared
-  54 model *Model
-  5c jointMatrices[]
-  60 jointMatrices2
-  68 jointVectors[]
-  6c jointVectors2
-  70 jointRecords
-  8d jointFlags
-given ModelJoints a0 mod001:21aa00 mod001:219620 mod001:21b190
 
 # A battle picture is sent in columns of 64 texels; what its texels' alpha stands for, how it is blended, and its depth
 type BattleTexturePicture
@@ -8876,7 +8869,7 @@ type CampHelpPage
   404 helpMessageA
   40c helpMessagesB
   414 helpMessageB
-class ElementPage_16c3d0
+type SealstoneStrip
   7ec rowMessages
 type BattleFileLoader
   ab0 jobNumber
@@ -8946,8 +8939,6 @@ type EventMessagePage
   72c messageStep
 type SecondStagedDisplay
   300 displayLight
-type ModelJoints
-  84 vectorCount
 type FieldMapPanel
   b0 panelMove
   b4 panelFade
@@ -9033,7 +9024,7 @@ type TextLetter size 30
   2c letterCode
   2e letterGlyph
 type EventBlob
-  8 windowsAt
+  8 mapEventsAt ~EventOfAMap
 # A picture's row in a sheet: where it lies and how large it is
 type SheetPicture
   8 pictureWidth
@@ -9315,9 +9306,9 @@ returns 1010f0 SoundPlayer
 # The steps that pages and screens go through, each compared with every step and raised by one;
 class CampWindowPage_16a828
   1340 pageStep
-class ElementPage_16c310
+type SealstonePage
   bf8 pageStep
-class ElementPage_16c3d0
+type SealstoneStrip
   7e4 pageStep
 class ElementPage_16c5a0
   7d4 pageStep
@@ -9545,14 +9536,14 @@ type FieldSnapshot
 type CampScreen21
   348 pictureUploader *EventTextureUploader
 # Pictures out of the sheets loaded for a menu
-type UploadedIcon
+type UploadedIcon size 6c
   54 iconScale
   58 iconSheet *BattlePictureSheet
   5c iconUploader *EventTextureUploader
   60 iconUploaded
   64 iconNumber
   68 iconDepth
-type UploadedMark
+type UploadedMark size 68
   54 markSheet *BattlePictureSheet
   58 markUploader *EventTextureUploader
   5c markUploaded
@@ -9565,7 +9556,7 @@ type NumberedSprite size e8
   dc numberWanted
 # Elements that only ask the page they are on to draw them
 shape PageDrawnElement Element 16c2b0 16c2e0 167c00 167cf0 167ef0
-type PageDrawnElement
+type PageDrawnElement size 58
   54 drawnBy *ElementPage
 type DetailFrame size 54
 type DetailRule size 54
@@ -9631,9 +9622,9 @@ type DetailPage
   678c itemPart
   679a entryShown
   67a0 statusEntry
-class ElementPage_16c3d0
+type SealstoneStrip
   7f0 stripFlags
-class ElementPage_16c310
+type SealstonePage
   be8 iconUploaderShown *EventTextureUploader
   bec iconUploadedShown
   bf4 iconSheetShown *BattlePictureSheet
@@ -12154,7 +12145,7 @@ type PlaceNameBanner
   7c slide
   98 nameWidth
   a0 bannerFlags
-type ScrollingText
+type ScrollingText size 3e0
   3b0 page
   3b4 textHeight
   3b8 lowestPlace
@@ -12167,7 +12158,7 @@ type ScrollingText
   3d4 changeStep
   3d8 memberTab
   3dc recordId
-class ElementPage_16b610
+type CharacterStatusPage
   8e90 rowCount
   8e98 change
   8e9c changeStep
@@ -12360,11 +12351,21 @@ type OpeningMovie
 type PictureSet size 60
   0 setParts
   4 setPartCount
+  6 setPartsShown
   8 setKind
   a setPictures
   c setPictureFiles[10]
+  40 setColour Vec4
+# The pictures that a part of the model may show: how many, and the rows with their names and places
+type NamedPictures size 8
+  0 namedCount
+  4 namedPictures *NamedPicture
+type NamedPicture size 20
+  0 pictureName
 type ModelWithPictureSets size db0 on Model
-  8f0 pictureSets[12] PictureSet
+  860 partNamedPictures[10] *NamedPictures
+  890 pictureSets[13] PictureSet
+  d70 partPictureNow[10] *NamedPicture
   d98 pictureNumbers
   d9c setsOn
   d9e setColoured
@@ -13207,17 +13208,6 @@ type ThingsPutBack
   101 thingFlags
 given ThingsPutBack a0 mod011:48f540 mod011:490870
 given ThingPutBack a1 mod011:491260 mod011:490a60 mod011:4911a0 mod011:490870
-type MapPictureShown
-  1c shownFlags
-  20 pictureSize
-  24 picturePage *ElementPage
-  28 pictureUploader *EventTextureUploader
-  2c pictureReader
-  30 pictureTimer
-  34 pictureWait
-  38 pictureMemory
-  3c pictureFlags
-given MapPictureShown a0 mod008:48f3a0
 # A link hangs from the next by joints: how loose it is (one that its node holds is not moved at all), where it is
 # and was, and what pushes it on in this step
 type ChainLink
@@ -13259,25 +13249,6 @@ given KeyTrack40 a0 mod028:4ad1f0 mod003:42c750
 given KeyTrack18 a0 mod003:42d6b0
 given FieldPad a0 mod003:43aa30
 given BattleControl a0 mod028:4176a0 mod028:417cd0 mod028:417a00 mod028:417a50
-# What a shape is made of beside its mesh: the list of its mesh elements (morph, skeleton, moving pictures ...), and the
-# two copies of its drawing packets, of which one is built while the other is drawn
-type MeshElements size 90 on List
-  54 elementsOf *RenderNode
-  74 packetMemory[2]
-  7c packetLists[2]
-  8a packetNow
-  8d packetFlags
-type DrawnShape
-  5b4 elements MeshElements
-type MeshElement on EngineObjectRoot
-  14 elementFile
-  18 elementOn
-  1c elementBits BitSet
-as MeshElement 153610
-given MeshElements a0 mod001:218170 mod001:217fc0 mod001:218070 mod001:217f50 mod001:218030 mod001:29ad30 mod001:21aa00
-given DrawnShape a1 mod001:217d30
-returns 217e60 MeshElement
-given MeshElement a0 mod001:217e60
 loads SceneLight 140 in 20d9d0
 loads SceneLight 148 in 20d9d0
 loads SceneLight 170 in 20d9d0
@@ -13427,5 +13398,258 @@ stack ListedItemRow 90 in mod014:49e290 mod014:49e570 mod014:49e850 mod014:49eb3
 # The slopes of a key that was given none: zeros, kept here
 stack Vec4 10 in mod001:24ca40 mod001:24cb60 mod001:24cbd0 mod001:24cc40 mod002:366d60 mod002:366e80 mod002:366ef0 mod002:366f60 mod003:3de4d0 mod003:3de5f0 mod003:3de660 mod003:3de6d0 mod028:446a00 mod028:446b20 mod028:446b90 mod028:446c00
 stack Vec4 20 in mod001:24ca40 mod001:24cb60 mod001:24cbd0 mod001:24cc40 mod002:366d60 mod002:366e80 mod002:366ef0 mod002:366f60 mod003:3de4d0 mod003:3de5f0 mod003:3de660 mod003:3de6d0 mod028:446a00 mod028:446b20 mod028:446b90 mod028:446c00
+# A mesh of a model in its file, or one that a writer made: a transfer to the geometry unit whose head tells how many
+# vertices there are, which four routines run over them, and which group the mesh is of (a model hides or tints whole groups)
+type MeshInFile
+  4 meshSize
+  14 meshFlags
+  16 meshVertices
+  2c meshRoutines[]
+  36 meshGroup
+  40 meshMaterial MeshMaterial
+returns 25cb00 MeshInFile
+returns 25cb30 MeshInFile
+type MeshesInMemory
+  10 meshesHead MeshHeader
+type DrawnShape
+  210 blendNumber
+# Groups of a model's meshes, a bit each: which it hides, which it draws in its own colour, and which want settings of their
+# own first. And how many rows its two extra lists may take
+type Model
+  7a0 callListRoom
+  7a2 callListBRoom
+  7a4 groupsHidden
+  7a6 groupsTinted
+  7a8 groupsSpecial
+  660 listCalls[]
+  73c pictureChanged[]
+  slot d4 callListRows
+  slot d8 callListBRows
+# What a shape is made of beside its mesh: the list of its mesh elements (morph, skeleton, moving pictures ...), and what
+# they rebuild of its meshes' vertices, mesh by mesh, before each drawing (219620): which kinds of values, the memory these
+# lie in, the lists that send them, and a record a mesh. All twice: one copy is built while the other is drawn
+type MeshElements size 90 on List
+  2c meshBits BitSet
+  40 meshesToBuild BitSet
+  54 elementsOf *Model
+  58 rebuiltKinds
+  5c rebuiltCalls[]
+  60 rebuiltCalls2
+  68 rebuiltSends[]
+  6c rebuiltSends2
+  70 rebuiltRecords
+  74 packetMemory[]
+  78 packetMemory2
+  7c packetLists[]
+  80 packetLists2
+  84 rebuiltSendCount
+  8a packetNow
+  8c packetsBuilt
+  8d packetFlags
+type DrawnShape
+  5b4 elements MeshElements
+type MeshElement on EngineObjectRoot
+  14 elementFile
+  18 elementOn
+  1c elementBits BitSet
+as MeshElement 153610
+given MeshElements a0 mod001:218170 mod001:217fc0 mod001:218070 mod001:217f50 mod001:218030 mod001:29ad30 mod001:21aa00 mod001:219620 mod001:21b190
+given DrawnShape a1 mod001:217d30
+returns 217e60 MeshElement
+given MeshElement a0 mod001:217e60
+# From 220 on lies what a shape sends the geometry unit before its meshes, ready as a packet: a row of four each. The lights'
+# ways and colours, the shape's place, its colour, how the settings of the drawing unit are (written as they are there), the
+# light from all around, and the picture that is projected on it
+type ShapePacket size 340
+  c sentUnpack
+  10 sentScreen Vec4
+  a0 sentPlace Vec4
+  b0 sentPlace1 Vec4
+  c0 sentPlace2 Vec4
+  d0 sentPlace3 Vec4
+  e0 sentColour Vec4
+  f0 sentLightKinds
+  10c sentFogged
+  110 projectedBlend
+  114 projectedPrimitive
+  118 sentFacing
+  120 sentAlphaBit
+  128 sentAlphaBitTo
+  130 sentTest
+  138 sentTestTo
+  290 projectedPictureWord
+  2a0 projectedPictureWord2
+  300 sentStart
+type DrawnShape
+  220 shapePacket ShapePacket
+type MeshInFile
+  0 meshUnpack
+type PictureProjector
+  228 sequenceAge
+  2bf sequenceRuns
+  2c1 projectedPalettePart
+type ProjectorBody
+  34 projectedPalettePart
+  36 blendRow
+  37 sequenceRuns
+type CameraBeforeAttack
+  ac eyeFilterAmount
+  e8 eyeFilterKind
+  f6 eyePictureFiltered
+  fc eyeFogSet
+# The countdown of a map with a time limit (289 to 321): the minutes and seconds left are part of the story's data. It ticks
+# once a second, sounds for each of the last twelve, and at nothing left runs the map's event
+type MapCountdown
+  1c countdownReady
+  20 countdownPicture
+  24 countdownPage *CountdownPage
+  28 pictureUploader *EventTextureUploader
+  2c timeUpEvent *EventOfAMap
+  30 fieldsToNextSecond
+  34 countdownWait
+  38 countdownPictureNumber
+  3c countdownFlags
+given MapCountdown a0 mod008:48f3a0
+pointer 491300 mapCountdown MapCountdown
+# What a map's events file lists for its things: a number, and the event it stands for
+type EventOfAMap size 10
+  0 listedNumber
+  4 eventNumber
+  8 eventArgument
+returns 3ed310 EventOfAMap
+type CountdownPage on ElementPage
+  f0 countdownClock Element
+  14c countdownStage
+table 168ed8 b0 CountdownPage
+table 168e5c 20 CountdownPage
+table 168e40 10 CountdownPage
+type StoryBlock
+  218 countdownMinutes
+  21c countdownSeconds
+# (what an item would change for each of the six: a sign, up or down in a colour, and the number)
+type ShopItemInfoPage
+  924 memberChanges[6] Text15a450
+  fcc memberNumbers[6] Text
+given ShopItemInfoPage a0 mod023:4a3ae0
+# Camp pages about one character: the status page with its words and numbers (levels, attributes, nine grades with a line
+# under each) and the page with the character's story, a text that scrolls
+type CharacterStatusPage
+  404 statusWindow DialogueWindow
+  4fc statusWords[56] Text15a450
+  431c statusNumbers[56] Text
+type CharacterStoryPage
+  100 storyWindow DialogueWindow
+  2a0 storyText ScrollingText
+# A sealstone's row and its page: the name, the icon and the price; what it does, good and bad, each with a mark
+type SealstoneStrip
+  f0 stripStoneName Text15a450
+  20c stripStoneIcon UploadedIcon
+  278 stripFirstEffect Text15a450
+  394 stripSecondEffect Text15a450
+  4b0 stripStonePrice Text
+  5c8 stripWindow DialogueWindow
+  6c0 stripFirstMark UploadedMark
+  728 stripSecondMark UploadedMark
+  7e8 stripStone
+type SealstonePage
+  f0 pageStoneName Text15a450
+  20c pageStoneText Text15a450
+  328 pageStoneIcon UploadedIcon
+  394 pageFirstEffect Text15a450
+  4b0 pageSecondEffect Text15a450
+  5cc pageFoundWord Text15a450
+  6e8 pageFoundAt Text15a450
+  804 pageStonePrice Text
+  91c stonePageWindow DialogueWindow
+  a14 pageFirstMark UploadedMark
+  a7c pageSecondMark UploadedMark
+  ae4 pagePlacePicture PageDrawnElement
+  b3c pageStonePicture PageDrawnElement
+  bfc pageStone
+# (the port's notes on the emitter 40b080 tell a particle's rows: its place, its colour, its speed ...; a point of the trail
+# has the first two)
+type ParticlePoint
+  20 pointColour
+# An attack that is put on its target: over its head, at its middle or at its feet
+type AttackSetOnItsTarget
+  3d0 placeOnTarget
+type ItemEffect
+  3d4 itemSource
+type CharacterThatVanishesTwice
+  1275 mustReappear
+type CharacterThatFades
+  128c mustReappear
+# (a bit each for the things a shop sells but once: 678, 679 and 680)
+type StoryBlock
+  20 onceBoughtFlags
+type RuledLine size 54
+type SealstonePage
+  b94 pageLine RuledLine
+# The battle grounds with something of their own: a surface (water, sand ...) whose height the units splash at, particles in
+# the air that a skill starts for a time, groups that fall on a cue or some time after they were hit, breaks that are counted.
+# What a ground adds to the scene besides its groups it keeps in four places
+type GroupedScenery
+  c0 sceneryTint Vec4
+  57c extraObjects[4] *PlacedObject
+  slot ac airParticlesOn
+  slot b4 startAirParticles
+  slot b8 setAirTime
+  slot bc airTimeOf
+  slot c0 stopAirParticles
+  slot cc surfaceHeightOf
+shape SceneryWithFallingGroups GroupedScenery 176ec0
+  640 cueNumber
+  644 groupsToFall
+  648 mayFall
+  649 fallStep
+table 176f10 74 SceneryWithFallingGroups
+given SceneryWithFallingGroups a0 mod033:515140 mod033:514220 mod033:514230 mod033:515120 mod033:515220 mod033:515230 mod033:514270 mod033:5144d0 mod033:514130 mod033:5147e0 mod033:514770 mod033:514140 mod033:514150 mod033:514160 mod033:514100 mod033:514930 mod033:515020 mod033:514170 mod033:514180 mod033:514190 mod033:5141b0 mod033:5141d0 mod033:5141e0 mod033:5141f0
+shape SceneryThatRunsGroupsLater GroupedScenery 176fb0
+  640 runTime
+  644 groupsToRun
+table 177000 74 SceneryThatRunsGroupsLater
+given SceneryThatRunsGroupsLater a0 mod034:514d90 mod034:514d70 mod034:514e70 mod034:514e80 mod034:514520 mod034:514100 mod034:514120 mod034:514860 mod034:514b30 mod034:5147c0
+shape SceneryThatCountsItsBreaks GroupedScenery 17ac50
+  640 breakCount
+  644 groupsCounted
+table 17aca0 74 SceneryThatCountsItsBreaks
+given SceneryThatCountsItsBreaks a0 mod040:5149c0 mod040:5149a0 mod040:514aa0 mod040:514ab0 mod040:514100 mod040:5148a0 mod040:5147c0
+shape SceneryWithASurface GroupedScenery 1766c0 1777b0 177fb0 17be80
+  640 surfaceHeight
+table 176710 74 SceneryWithASurface
+table 177800 74 SceneryWithASurface
+table 178000 74 SceneryWithASurface
+table 17bed0 74 SceneryWithASurface
+given SceneryWithASurface a0 mod032:514a30 mod032:514250 mod032:514260 mod032:5149c0 mod032:514290 mod032:514240 mod032:514be0 mod032:514bf0 mod032:5142a0 mod032:514120 mod032:514160 mod032:5141a0 mod032:5141b0 mod032:5141c0 mod032:5148e0 mod032:5141e0 mod032:5141f0 mod032:514200 mod032:514210 mod032:514100 mod035:51b080 mod035:51a7c0 mod035:51a7d0 mod035:51a800 mod035:51a7b0 mod035:51b180 mod035:51b190 mod035:51a810 mod035:51a680 mod035:51a690 mod035:51a6a0 mod035:51a6d0 mod035:51a700 mod035:51a710 mod035:51a720 mod035:51a730 mod035:51ae20 mod035:51a740 mod035:51a750 mod035:51a760 mod035:51a770 mod035:51a780 mod035:51a790 mod035:51af00 mod035:51a7a0 mod035:51a670 mod035:51ae70 mod035:51af50 mod036:51b190 mod036:51b120 mod036:51b290 mod036:51b2a0 mod036:51aa70 mod036:51af00 mod036:51a6a0 mod036:51afc0 mod036:51b010 mod036:51ae20 mod036:51b140 mod036:51a670 mod036:51b090 mod045:514a30 mod045:514500 mod045:514130 mod045:514100
+shape SceneryWithSurfaceAndAir GroupedScenery 1780a0 178f30 179dc0
+  640 surfaceHeight
+  644 airTimeLeft
+table 1780f0 74 SceneryWithSurfaceAndAir
+table 178f80 74 SceneryWithSurfaceAndAir
+table 179e10 74 SceneryWithSurfaceAndAir
+given SceneryWithSurfaceAndAir a0 mod037:514ea0 mod037:514d20 mod037:515060 mod037:515070 mod037:5144d0 mod037:514140 mod037:514170 mod037:5141c0 mod037:514770 mod037:5141f0 mod037:5148f0 mod037:514110 mod037:5148a0 mod037:514100 mod037:514de0 mod038:5151f0 mod038:514d80 mod038:515430 mod038:515440 mod038:5147d0 mod038:514ba0 mod038:514950 mod038:514900 mod038:514d30 mod038:514100 mod038:515130 mod039:514ea0 mod039:514d20 mod039:5144d0 mod039:514140 mod039:514100
+shape SceneryWithAir GroupedScenery 17b4f0 17bd90
+  640 airTimeLeft
+table 17b540 74 SceneryWithAir
+table 17bde0 74 SceneryWithAir
+given SceneryWithAir a0 mod042:51bac0 mod042:51b040 mod042:51b050 mod042:51b9b0 mod042:51b080 mod042:51b030 mod042:51bbb0 mod042:51bbc0 mod042:51b090 mod042:51b2f0 mod042:51af30 mod042:51af40 mod042:51af50 mod042:51af80 mod042:51afb0 mod042:51afc0 mod042:51afd0 mod042:51afe0 mod042:51b590 mod042:51b5d0 mod042:51af20 mod042:51aff0 mod042:51b850 mod042:51b820 mod042:51af10 mod042:51b7b0 mod042:51b000 mod042:51b010 mod042:51b020 mod042:51ba70 mod044:51b8e0 mod044:51b7d0 mod044:51b9d0 mod044:51b9e0 mod044:51b2f0 mod044:51af50 mod044:51af20 mod044:51b670 mod044:51b640 mod044:51af10 mod044:51b5d0 mod044:51b890
+shape SceneryWithListedNodes GroupedScenery 17d040
+  640 listedNodeCount
+  644 listedNodes
+table 17d090 74 SceneryWithListedNodes
+given SceneryWithListedNodes a0 mod049:514be0 mod049:514ce0 mod049:514cf0 mod049:514100 mod049:514b40 mod049:514b80
+table 17cfa0 74 SceneryWithGlowingParts
+given SceneryWithGlowingParts a0 mod048:5157c0 mod048:5154d0 mod048:5158e0 mod048:5158f0 mod048:514510 mod048:5147f0 mod048:5147d0 mod048:5147b0 mod048:514850 mod048:514130 mod048:514a50 mod048:514100 mod048:5156c0 mod048:515320
+# The colour laid over the battle's picture: the blending's row, the rectangle it covers, and the group it is drawn with
+type BattleScreenColour
+  d0 colourBlendRow
+  f4 colourLeft
+  f8 colourTop
+  fc colourRight
+  100 colourBottom
+  119 colourDrawGroup
+type FieldMapView
+  1568 mapTagA GifTag
+  1578 mapTagB GifTag
 bodies NodeHeader 8 ModelPack 1c 28=ProjectorBody 30=FlareBody 4=LightBody 42=WindBody 41=PointForceBody 40=FanForceBody 15=WallBody 16=SphereBody 45=ColliderBody 26=SheetBody 25=RingBody 24=RingBody 20=SteadyForceBody 21=DragForceBody 22=GravityBody 19=ChanceBody 36=ChainBody
 bodies NodeHeader 8 ModelPack 20 *=CameraBody

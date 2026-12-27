@@ -1123,6 +1123,22 @@ The variables and tables of the main program and of each module (data and bss) a
 Checked with and without: 13 scenes, 30 battles, 62 maps, new game / load / save routes, all with the same memory at the
 end; no measured cost in time.
 
+### Heap blocks that went back for nothing (2026-12-27)
+
+Walking the game's own block lists at the end of a run showed that far less of the heap was out of RAM than the moved
+counts said: a block handed to the console library or the kernel went back for good, and most of those were false.
+
+- The library's timer calls and the kernel's thread and semaphore calls were given numbers (a time, a thread) or left-over
+  registers that look like addresses. `argumentsRead` and `kernelPointers` now say which arguments are pointers
+  (`tools/vp2_library_arguments.py` reads it from the routines' instructions).
+- Disc reads and copies are done with a block when they return: it is taken again at the frame's end.
+- A buffer with leftovers of old blocks in it passed for a memory pool. A pool is now one whose own list is alive.
+
+Heap held out of the 32 MB at the end of a run, before and after: field (map 79) 5.0 to 9.4 MB, battle 0x18 3.6 to
+11.4 MB, map 277 to 20.1 MB. What the lists still show in RAM is the pools themselves (their blocks are out, their
+headers and free space are not), thread stacks and a few buffers the console library keeps.
+`Battle::frameLoop` read its view matrix past the door (`bozo::load128`); it now asks it like all else.
+
 ### Drafts to C++: `tools/vp2_decomp_clean.py`, `bozo/decomp/clean.h` (2026-12-22)
 
 A lifted draft is still the MIPS code: every register, every sign extension. The tool rewrites it as a C++ function of

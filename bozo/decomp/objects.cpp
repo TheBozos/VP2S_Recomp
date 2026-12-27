@@ -54,10 +54,16 @@ std::unique_ptr<uint8_t[]> g_image;
 // A block the allocator returned and its first word then. That is the last owner's, class and all, until someone writes
 // there: a file buffer still being unpacked at the frame's end looked like the object that lay there before (warp to map
 // 13). A block whose first word is as it was is not taken: at worst a new object of the last one's class stays in RAM.
-struct Pending{uint32_t at;bool compare;uint32_t before;};
+struct Pending{uint32_t at;bool compare;uint32_t before;uint32_t gap=1;};   // gap: frames until a pool is looked at again
 std::vector<Pending> g_pending;
 uint32_t g_out=0;                                           // 16-byte units held
 uint64_t g_taken=0;
+// The library call at work fills the blocks it is given and is done with them when it returns (a disc read, a copy): what
+// went back to RAM for it is taken again at the frame's end.
+bool g_again=false;
+// Blocks that looked like pools, to be looked at again: a pool freed whole keeps its lists until its memory is written.
+struct Later{uint32_t at,frames,gap;};
+std::vector<Later> g_later;
 std::map<std::pair<std::string,uint32_t>,uint64_t> g_back;  // (why, class) of the objects put back
 std::map<uint32_t,uint64_t> g_strayWrites;                  // class: RAM at the home written while the object was out
 
@@ -110,6 +116,7 @@ void back(uint32_t a,uint32_t n,const char *why){
     ++g_back[{why,objectWord(a)}];homeGuardOpen(a,n);strayCheck(a,n);
     if(logged())std::fprintf(stderr,"[vp2s:objects] back %x size %x class %x: %s\n",a,n,objectWord(a),why);
     std::memcpy(ram()+a,g_objectBytes+a,n);std::memset(g_objectAt+(a>>4),0,n>>4);g_out-=n>>4;pageFlags(a,n);refreshAny();homeGuardClose(a,n);
+    if(g_again || !std::strcmp(why,"copy"))g_pending.push_back({a,false,0});
 }
 // The runs of fixed data out of RAM.
 template<class F> void fixedRuns(F &&each){
@@ -201,7 +208,20 @@ bool classWanted(uint32_t cls){
 // holds blocks of its own that the allocator, guest code, walks.
 bool blocksToo(){static const bool on=VP2S_ENV("VP2S_DECOMP_NO_BLOCKS")==nullptr;return on;}
 bool pool(uint32_t a,uint32_t size){
-    for(uint32_t k=0xc;k<size;k+=16)if(ramWord(a+k)==kMagic)return true;
+    // A header alone says little: a buffer keeps those of the blocks that lay there before. A living heap's own list says
+    // whether its first or last block lies in here (the list's head may lie elsewhere, in an object).
+    const auto word=[](uint32_t at){uint32_t v=0;std::memcpy(&v,(g_objectAt[at>>4]?g_objectBytes:ram())+at,4);return v;};
+    const auto inside=[&](uint32_t b){return b-a<size;};
+    uint32_t last=0;
+    for(uint32_t k=0xc;k<size;k+=16)if(ramWord(a+k)==kMagic){
+        const uint32_t heap=ramWord(a+k-0xc);if(heap==last)continue;last=heap;
+        if((heap&15) || heap<0x100000 || heap>=kRam-0x40 || word(heap+0x20)!=heap || word(heap)!=4)continue;
+        if(!inside(heap) && !inside(word(heap+8)) && !inside(word(heap+0xc)))continue;
+        uint32_t at=word(heap+8),before=heap;bool whole=true;
+        for(uint32_t n=0;at!=heap;++n){
+            if((at&15) || at<0x100000 || at>=kRam-0x40 || word(at+0xc)!=before || n>kRam>>5){whole=false;break;}
+            before=at;at=word(at+8);}
+        if(whole)return true;}
     return false;
 }
 // Every block in use, after a state is loaded: walked through the game's own block lists. A heap is its own list's head:
@@ -256,7 +276,7 @@ uint8_t *objectRange(uint32_t a,uint32_t n){
 void objectsBack(uint32_t address,uint32_t n,const char *why){
     const uint32_t lo=ramAddress(address);
     if(logged() && n>0x40)std::fprintf(stderr,"[vp2s:objects] range %x+%x %s\n",lo,n,why);
-    if(!g_pending.empty() && lo<kRam)std::erase_if(g_pending,[&](const Pending &b){return b.at-lo<n;});   // not taken this frame
+    if(!g_again && std::strcmp(why,"copy") && !g_pending.empty() && lo<kRam)std::erase_if(g_pending,[&](const Pending &b){return b.at-lo<n;});   // not taken this frame
     const bool loaded=loadedOver(lo,n,why);
     uint32_t from,count;if(!g_out || !units(lo,n,from,count))return;
     const uint8_t *end=g_objectAt+from+count;
@@ -264,14 +284,47 @@ void objectsBack(uint32_t address,uint32_t n,const char *why){
         if(*p==kFixed){uint32_t run=0;while(p+run<end && p[run]==kFixed)++run;fixedBack(uint32_t(p-g_objectAt)<<4,run<<4,why,!loaded);continue;}
         const auto [home,size]=objectOf(uint32_t(p-g_objectAt)<<4);back(home,size,why);}
 }
-void kernelArguments(const R5900Context *ctx){
-    for(int r=4;g_out && r<6;++r){const uint32_t a=ramAddress(ctx->r[r].uw[0]);
+// Which of a kernel call's a0, a1 are pointers: bits 4 and 5. Most take thread or semaphore numbers, and what the other
+// register holds is left over. A wrapper sets the call's number first (addiu v1, zero, n; the i- calls negative).
+uint32_t kernelPointers(const R5900Context *ctx,uint32_t target){
+    const uint32_t first=target<kRam?ramWord(target):0;
+    const int number=std::abs(first>>16==0x2403u?int(int16_t(first)):int(ctx->r[3].sw[0]));
+    switch(number){
+    case 35:case 36:case 37:case 38:case 41:case 42:case 43:case 44:case 45:case 46:case 47:   // threads: end, priority, turn, own number
+    case 50:case 51:case 52:case 53:case 54:case 55:case 56:case 57:case 58:                   // threads: sleep, wake, suspend, resume
+    case 65:case 66:case 67:case 68:case 69:case 70:case 100:case 104:return 0;                // semaphores; the caches flushed
+    case 34:case 48:case 49:case 71:case 72:return 1u<<5;   // a thread started (its argument); a thread's, a semaphore's state asked
+    default:return 1u<<4|1u<<5;}
+}
+void kernelArguments(const R5900Context *ctx,uint32_t target){
+    if(!g_out)return;
+    const uint32_t pointers=kernelPointers(ctx,target);
+    for(int r=4;r<6;++r){if(!(pointers>>r&1))continue;
+        const uint32_t a=ramAddress(ctx->r[r].uw[0]);
         if(a<kRam && g_objectAt[a>>4])givenAway(a,"given to the kernel");}
 }
+// Which of r4..r9 a library routine reads before it writes them, for those the game calls with a block's address left over
+// in another (from the routines' instructions: tools/vp2_library_arguments.py). The rest: any of them may be an argument.
+uint32_t argumentsRead(uint32_t target){
+    switch(target){
+    case 0x141f00u:return 0;                // a timer set again: r4 is a time, which looks like an address
+    case 0x132d38u:return 1u<<4|1u<<5;
+    case 0x12a540u:return 0;                // sceCdGetError
+    case 0x1423f8u:return 0;                // the time
+    case 0x13a3f0u:return 0;                // _sceSifSendCmd: the port's reads what it sends where it lives (native_modules.cpp)
+    case 0x12c2e0u:return 1u<<4;
+    case 0x105b80u:return 0x3f0u&~(1u<<5);
+    default:return 0x3f0u;}
+}
 void libraryArguments(const R5900Context *ctx,uint32_t target){
-    if(!g_out || target==0x132c88u || target==0x132e40u)return;   // memcpy / memset: nativeLibrary
-    for(int r=4;r<10;++r){const uint32_t a=ramAddress(ctx->r[r].uw[0]);
-        if(a<kRam && g_objectAt[a>>4])givenAway(a,"given to a library");}
+    const bool copies=target==0x132c88u || target==0x132e40u || target==0x132d38u;   // memcpy, memset, memmove
+    g_again=copies || target==0x12a360u;   // sceCdRead: the bytes are there when it returns
+    if(!g_out || (copies && target!=0x132d38u))return;   // memcpy / memset: nativeLibrary
+    const uint32_t reads=argumentsRead(target);
+    for(int r=4;r<10;++r){if(!(reads>>r&1))continue;const uint32_t a=ramAddress(ctx->r[r].uw[0]);
+        if(a>=kRam || !g_objectAt[a>>4])continue;
+        if(logged())std::fprintf(stderr,"[vp2s:objects] library %x is given %x in r%d (from %x)\n",target,a,r,ctx->r[31].uw[0]);
+        givenAway(a,"given to a library");}
 }
 
 void allocated(uint32_t block){
@@ -283,8 +336,12 @@ void allocated(uint32_t block){
     const uint32_t size=ramWord(a-0x20);if(size>0x20 && size<=kRam-a)objectsBack(a,size-0x20,"allocated over");
     g_pending.push_back({a,true,ramWord(a)});
 }
+void libraryGiven(){g_again=false;}
 void takeObjects(){
     if(g_objectsOn)takeFixed();
+    if(g_objectsOn && !g_later.empty())std::erase_if(g_later,[](Later &l){
+        if(--l.frames)return false;
+        g_pending.push_back({l.at,false,0,l.gap});return true;});
     if(!g_objectsOn || g_pending.empty())return;
     for(const Pending &p:g_pending){
         const uint32_t a=p.at;
@@ -293,7 +350,8 @@ void takeObjects(){
         if((a&15) || !size || (size&15) || size>kRam-a)continue;
         const uint32_t cls=ramWord(a);
         const bool object=size<=kLargest && classWanted(cls) && !(p.compare && cls==p.before);
-        if((!object && (!blocksToo() || std::find(std::begin(kStay),std::end(kStay),cls)!=std::end(kStay) || pool(a,size))) || recordTouches(a,size) || objectsHoldAny(a,size))continue;
+        if((!object && (!blocksToo() || std::find(std::begin(kStay),std::end(kStay),cls)!=std::end(kStay))) || recordTouches(a,size) || objectsHoldAny(a,size))continue;
+        if(!object && pool(a,size)){if(p.gap<=512)g_later.push_back({a,p.gap,8*p.gap});continue;}
         std::memcpy(g_objectBytes+a,ram()+a,size);hold(a,size);++g_taken;
         if(logged())std::fprintf(stderr,"[vp2s:objects] take %x size %x class %x\n",a,size,objectWord(a));
     }
@@ -332,7 +390,7 @@ void objectsSummary(){
 void installObjects(Runtime &rt,bool on){
     g_runtime=&rt;g_objectsOn=on && !VP2S_ENV("VP2S_DECOMP_NO_OBJECTS");
     if(g_objectsOn){g_image=std::make_unique<uint8_t[]>(kRam);g_objectBytes=g_image.get();homeGuardInstall(ram());}
-    const auto clear=[]{homeGuardOpen(0,kRam);std::memset(g_objectAt,0,sizeof g_objectAt);for(auto &p:g_pages)p.objects=0;g_out=0;g_pending.clear();
+    const auto clear=[]{homeGuardOpen(0,kRam);std::memset(g_objectAt,0,sizeof g_objectAt);for(auto &p:g_pages)p.objects=0;g_out=0;g_pending.clear();g_later.clear();
         g_fixedOut=0;for(Part &p:g_part)p={};std::fill(g_stay.begin(),g_stay.end(),false);refreshAny();};
     world::add({"heap-objects",
         [clear](bozo::state::Archive &a){

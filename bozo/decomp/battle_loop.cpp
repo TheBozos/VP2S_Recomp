@@ -197,8 +197,8 @@ listed:
         R(3)=sx(W(2)+0x330);
         R(2)=sx(W(2)+0x2f0);
         auto &vf=ctx->vu0_vf;auto &acc=ctx->vu0_acc;
-        for(int i=0;i<4;++i)site(0x36c8d0+4*i,[&]{bozo::load128(call.ram,ctx,call.rt,W(3)+0x10*i,&vf[1+i]);});
-        for(int i=0;i<4;++i)site(0x36c8e0+4*i,[&]{bozo::load128(call.ram,ctx,call.rt,W(2)+0x10*i,&vf[5+i]);});
+        for(int i=0;i<4;++i)site(0x36c8d0+4*i,[&]{call.loadQuad(W(3)+0x10*i,&vf[1+i]);});
+        for(int i=0;i<4;++i)site(0x36c8e0+4*i,[&]{call.loadQuad(W(2)+0x10*i,&vf[5+i]);});
         for(int i=0;i<4;++i){
             const uint32_t pc=0x36c8f0+0x10*i;
             site(pc,[&]{bozo::vu0::mul(ctx,acc,vf[5],bozo::vu0::bc(vf[1+i],0),15);});
@@ -206,11 +206,11 @@ listed:
             site(pc+8,[&]{bozo::vu0::madd(ctx,acc,acc,vf[7],bozo::vu0::bc(vf[1+i],2),15);});
             site(pc+12,[&]{bozo::vu0::madd(ctx,vf[1+i],acc,vf[8],bozo::vu0::bc(vf[1+i],3),15);});
         }
-        for(int i=0;i<4;++i)site(0x36c930+4*i,[&]{bozo::store128(call.ram,ctx,call.rt,W(4)+0x10*i,&vf[1+i]);});
+        for(int i=0;i<4;++i)site(0x36c930+4*i,[&]{call.storeQuad(W(4)+0x10*i,&vf[1+i]);});
         R(3)=lw(W(16)+0x18);
         R(2)=lw(W(16)+0x18);
         auto &q=ctx->r;
-        for(int i=0;i<4;++i)bozo::load128(call.ram,ctx,call.rt,W(3)+0x10*i,&q[8+i]);
+        for(int i=0;i<4;++i)call.loadQuad(W(3)+0x10*i,&q[8+i]);
         q[12]=bozo::mmi::pextlw(q[9],q[8]);
         q[13]=bozo::mmi::pextuw(q[9],q[8]);
         q[14]=bozo::mmi::pextlw(q[11],q[10]);
@@ -219,7 +219,7 @@ listed:
         q[9]=bozo::mmi::pcpyud(q[12],q[14]);
         q[10]=bozo::mmi::pcpyld(q[15],q[13]);
         q[11]=bozo::mmi::pcpyud(q[13],q[15]);
-        for(int i=0;i<4;++i)bozo::store128(call.ram,ctx,call.rt,W(2)+0x10*i,&q[8+i]);
+        for(int i=0;i<4;++i)call.storeQuad(W(2)+0x10*i,&q[8+i]);
     }
     // The step object's virtual +20.
     R(1)=0x360000;

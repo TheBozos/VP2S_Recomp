@@ -1447,6 +1447,7 @@ public:
         vp2s::decomp::moved::libraryArguments(c,target);   // a moved heap object a library is given: back in RAM
         if(target==0x12a360u)vp2s::decomp::moved::overwritten(&d.runtime(),a2,a1*2048u);
         else if(!movedBytes && (target==0x132c88u || target==0x132e40u))vp2s::decomp::moved::overwritten(&d.runtime(),a0,a2);
+        vp2s::decomp::moved::libraryGiven();
         const auto sizeRegister=c->r[6];
         if(movedBytes)c->r[6].ud[0]=0;
         try{native.libraryCall(d,c,target);}catch(const std::exception &e){
@@ -1559,7 +1560,7 @@ public:
         native.kernelCallEnd(d,c,target,stop);
     }
     void kernelCallBegin(bozo::ee::Dispatcher &d,R5900Context *c,uint32_t target,uint32_t kind) override {
-        vp2s::validateNativeKernelCall(c,kind);vp2s::decomp::moved::kernelArguments(c);
+        vp2s::validateNativeKernelCall(c,kind);vp2s::decomp::moved::kernelArguments(c,target);
         if(target==0x137460u && c->r[4].uw[0]==2)vp2s::decomp::moved::codeLoaded();   // the instruction cache flushed: a module was unpacked
         native.kernelCallBegin(d,c,target,kind);
     }

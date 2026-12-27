@@ -13,7 +13,8 @@ void takeObjects();                         // at the frame's pass: the objects 
 void objectsInPlace(bool in);               // every object's bytes at its home (a dump, a hash) / poisoned again
 void objectsSummary();
 // Moved blocks a kernel call is given go back to RAM: its pointers are in a0 / a1 (a semaphore, a thread, a status); the other registers hold leftovers.
-void kernelArguments(const R5900Context *ctx);
+void libraryGiven();                        // what the library call is given has been looked at
+void kernelArguments(const R5900Context *ctx,uint32_t target);
 // Debug (home_guard.cpp, VP2S_DECOMP_HOME_GUARD): objects.cpp opens a range's pages before it touches homes, closes them after.
 void homeGuardInstall(uint8_t *ram);
 void homeGuardOpen(uint32_t a,uint32_t n);

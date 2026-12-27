@@ -51,6 +51,21 @@ class Type:
         u = self.under_it.get(at)
         return u and u.field(at)
 
+    def name_in_row(self, at, step):
+        """The name of one of a row of values further on than its first, for a loop that takes `step` bytes of it at a time."""
+        t = self
+        while t:
+            for start, (name, record, count) in t.inside.items():
+                if not record.name and record.size == 4 and start < at < start + 4 * count and not 4 * count % step:
+                    return f'{t.name}::{name} + {at - start}'
+            before = max((a for a in (*t.fields, *t.inside) if a <= at), default=None)
+            if before in t.rows and before in t.fields and 0 < at - before < step <= 128:
+                return f'{t.name}::{t.fields[before][0]} + {at - before}'
+            if at in t.fields and before == at and (m := re.fullmatch(r'(\w+) \+ (\d+)', t.fields[at][0])) and int(m[2]) < step:
+                return f'{t.name}::{t.fields[at][0]}'
+            t = t.parent
+        return None
+
     def cast(self, at):
         """The type of the part that records of the table a field points to are taken for."""
         t = self
@@ -106,6 +121,7 @@ class Names:
         self.bodies = {}        # (a file's type, how far) -> {(the maker's type, its place): {number of the kind: type of what the file has for it}}
         self.makers_of = {}     # (type, place in its table, number) -> what that method makes when asked for the number
         self.finds = {}         # (module, routine, the one it calls, where it reads the second argument) -> what it gets back
+        self.fresh = {}     # (a module, routine, how many bytes) -> what the routine keeps in memory it asks for
         self.stacks = collections.defaultdict(set)      # (a module, routine) -> the records on its stack: {(where, type)}
         self.loads = {}         # (routine, how far) -> the type of what it reads pointers to there
         self.itself = {}        # (routine, register) -> the type that the routine itself takes the argument for
@@ -509,6 +525,11 @@ class Names:
                 for a in m[3].split():
                     module, _, a = a.partition(':')
                     self.stacks[module, int(a, 16)].add((int(m[2], 16), m[1]))
+            elif m := re.fullmatch(rf'fresh ({WORD}) ([0-9a-f]+) in((?: (?:main|mod\d+):[0-9a-f]+)+)', text):
+                pointing.append((m[1], wrong))
+                for a in m[3].split():
+                    module, _, a = a.partition(':')
+                    self.fresh[module, int(a, 16), int(m[2], 16)] = m[1]
             elif m := re.fullmatch(rf'finds ({WORD}) ([0-9a-f]+) by ([0-9a-f]+) in((?: mod\d+:[0-9a-f]+)+)', text):
                 pointing.append((m[1], wrong))
                 for a in m[4].split():

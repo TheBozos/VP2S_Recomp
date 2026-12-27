@@ -3,7 +3,7 @@
 Made by tools/vp2_class_map.py from the lifted routines; the names and kinds are in bozo/decomp/classes.txt.
 A child is indented under its parent; sizes in hex bytes.
 
-2877 classes, 2665 with a known parent, 721 with a known size, 306 named; by kind: unknown 1386, state 835, view 339, ui 224, engine 90, sound 3.
+2877 classes, 2665 with a known parent, 721 with a known size, 322 named; by kind: unknown 1386, state 835, view 339, ui 224, engine 90, sound 3.
 
 ```
 151c80
@@ -193,17 +193,17 @@ A child is indented under its parent; sizes in hex bytes.
             1545f0 view spell-cast afterimage size 130
             154f90 view render node size 210/240/260
               1522f0 view registered collider
-                152660 view size 250
-                  163bb0 view size 260
-                1526f0 view size 230
+                152660 view solid rectangle size 250
+                  163bb0 view field's solid rectangle size 260
+                1526f0 view solid box size 230
                   1622a0 view collider: box size 240
-                152780 view size 240
+                152780 view endless solid plane size 240
                   163c40 view collider: late join size 250
               152380 view registered force
-                152810 view size 240
-                  163cd0 view size 250
-                1528b0 view size 270
-                  163d70 view size 280
+                152810 view solid ball size 240
+                  163cd0 view field's solid ball size 250
+                1528b0 view solid capsule size 270
+                  163d70 view field's solid capsule size 280
               1524b0 view particle force
                 152420 view point force size 240
                   15fa70 view fading point force size 260
@@ -1999,20 +1999,20 @@ A child is indented under its parent; sizes in hex bytes.
       15f1b0 state
         1620e0 state event interpreter size 690
       15f400 state field files kept size 94
-      15f940 state
+      15f940 state field zone
         15f8a0 state
-          15f900 state size c0
-          15f920 state field zone: press here size b0
+          15f900 state box zone to touch size c0
+          15f920 state box zone to press size b0
         15f960 state
-          15f8c0 state size 80
-          15f8e0 state size 70
+          15f8c0 state round zone to touch size 80
+          15f8e0 state round zone to press size 70
       15f9c0 state far model hider size 1c
       15fc20 state size 60
       160090 state event effect
         160d10 state crystal effect size 24
         166e50 state held files size 1c8
       160260 state field tasks size 90
-      1602f0 state size 2c
+      1602f0 state leaving the field size 2c
       160e60 state field vibrations size b8
       160fa0 state playing motion size 70
       1612d0 state battle entry stages size 18
@@ -2040,7 +2040,7 @@ A child is indented under its parent; sizes in hex bytes.
       164690 state emitters of an object size 2c
       164850 state map move size 3c
       164870 state map moves size 9c
-      1648d0 state size b0
+      1648d0 state shape tied to a node size b0
       164910 state
         1648f0 state size 20
         164930 state size 24
@@ -2115,7 +2115,7 @@ A child is indented under its parent; sizes in hex bytes.
         168670 state field object held by another size 130
       165370 state field loading size 8c
       165580 state size 20
-      1658f0 state size 130
+      1658f0 state scenery the wind moves size 130
       1659e0 state field scene skip size 24
       1672b0 state size 44
       167590 ui camp menu size 17c
@@ -2640,7 +2640,7 @@ A child is indented under its parent; sizes in hex bytes.
             1721e0 state size 3f0
             172280 state size 3d0
             1726e0 state size 3e0
-            172910 state
+            172910 state attack in listed parts
               1727e0 state size 9a0
             172c80 state size 400
             173010 state size 3f0

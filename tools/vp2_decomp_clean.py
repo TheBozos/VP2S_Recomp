@@ -2282,6 +2282,8 @@ class Writer:
                     second = self.v.low(self.v.defs[second[1]])
                 if self.at and self.known.finds and second[0] == 'load':
                     t = self.known.finds.get((*self.at, target, self.v.place(self.v.low(second[2]))[1]), t)
+                if not t and self.at and self.known.fresh and (size := self.v.low(passed.get('a0', ('k', 0))))[0] == 'k':
+                    t = self.known.fresh.get((*self.at, size[1]))
                 return (t, 0) if t else None
             if x[1] in self.v.slot_got:
                 slot, table, second = self.v.slot_got[x[1]]
@@ -2760,7 +2762,33 @@ class Writer:
         if step and self.numbered_from_the_top(t, offset, step):
             return f'{hex(8 * step)} + {self.name_in(t, offset - 8 * step, step, False)}'
         f = self.row(base, offset) or step == 4 and self.known.types[t].field(offset)
-        return f'{f[0].name}::{f[1]}' if f and offset in f[0].rows else None
+        if f and offset in f[0].rows:
+            return f'{f[0].name}::{f[1]}'
+        t, step = (t, step) if step else self.several(base)
+        return t and self.known.types[t].name_in_row(offset, step)
+
+    def several(self, x):
+        """(type, step) of an object's address with a number added that a loop counts on by more than one: it takes so many
+        of a row at a time."""
+        x = self.v.low(x)
+        while x[0] == 'v' and x[1] in self.v.defs:
+            x = self.v.low(self.v.defs[x[1]])
+        for one, n in ((x[1], x[2]), (x[2], x[1])) if x[0] == 'add' else ():
+            n = self.root(n)
+            if one[0] == 'k' or n[0] != 'v' or n[1] not in self.v.joins or not (at := self.object_at(one)) or at[1]:
+                continue
+            steps = set()
+            for y in self.v.joins[n[1]]:
+                y = y and self.v.low(y)
+                while y and y[0] == 'v' and y[1] in self.v.defs:
+                    y = self.v.low(self.v.defs[y[1]])
+                if y and y[0] == 'add' and self.root(y[1]) == n and y[2][0] == 'k':
+                    steps.add(y[2][1])
+                elif not y or y[0] != 'k':
+                    return None, 0
+            if len(steps) == 1 and min(steps) > 1:
+                return at[0], min(steps)
+        return None, 0
 
     def numbered_from_the_top(self, t, offset, step):
         """Whether the index is a number that the battle gives what is no unit: 0x7ffffff8 and up, for eight records."""

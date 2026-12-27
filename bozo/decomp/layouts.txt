@@ -5171,7 +5171,7 @@ type BattleUnitLoader on BattleSceneObject
   230 partyFiles[4]
   240 enemyFile
   244 extraUnitFile
-  400 partyPlace[4]
+  400 partyPlaces[4] Vec4
   440 enemyTurns[8]
   4dc extraUnitValue
   4e0 commonStep
@@ -8728,7 +8728,6 @@ type CrystalAroundACharacter on PassingFieldObject
 as CrystalAroundACharacter 167910
 given CrystalAroundACharacter a0 mod003:467a60 mod003:467b10
 type FieldPhoton on FieldCharacterWithMoves
-  4b4 photonNodes
   4f4 photonAge
   4f8 photonTime
   508 photonSpeed
@@ -9844,7 +9843,7 @@ type TextRun size 30
   c runBottom
   10 runScaleX
   14 runScaleY
-  1c nextRun *TextRun
+  1c runExtra *TextRun
   20 runColour
   24 runEdge
   28 runEdgeColour
@@ -11228,9 +11227,7 @@ type FieldZone size b0
   30 zoneHeight
   40 zoneWidth
   44 zoneDepth
-  50 zoneMatrix[4] Vec4
 loads FieldZone 8 in 3ab500
-given FieldZone a0 mod003:3aa5f0
 loads FieldCharacterBase 8 in 383770 3cad60 3835e0 48f310 48f830
 loads FieldObject 8 in 3833e0 382fd0 41f130 384890 383190 383950
 # A line of the battle's lists: its words, whether it can be chosen, and what stands after them
@@ -11642,7 +11639,7 @@ given Vec4 a3 mod028:3e4190 mod028:426a20
 given Vec4 a1 mod028:4024d0 mod028:423530 mod028:426250 mod028:428000 mod028:428140 mod028:4287a0 mod028:432a60 mod028:43bcb0 mod128:532700 mod143:532c50 mod272:542bb0 mod028:3a1f80 mod028:37e770 mod028:401ad0 mod028:426a20 mod028:46c070 mod030:5165a0 mod033:514e50 mod046:514a10 mod137:5328e0 mod141:533160 mod156:532a00 mod185:53a880 mod193:53aa60 mod196:53b2e0 mod198:53add0 mod230:53dd00 mod238:53dee0 mod241:53e760 mod243:53e250 mod265:541180 mod268:5416d0 mod296:544530 mod320:545eb0 mod344:547830
 given UnitsToChoose a0 mod028:370150 mod028:3702a0 mod028:3703f0 mod028:370610 mod028:370700 mod028:3707f0 mod028:370f20 mod028:3711e0 mod028:371610 mod028:3716c0 mod028:3715c0 mod028:370120 mod028:370530 mod028:370970 mod028:370aa0 mod028:370bd0 mod028:370cf0 mod028:371010 mod028:3710c0 mod028:3712b0 mod028:371410 mod028:3714c0 mod028:371570 mod028:371760
 given BattleUnitStats a0 mod014:496940 mod023:49f490 mod028:3cadf0 mod028:3caf40 mod028:3cb240 mod028:3cb720 mod028:3cb7d0 mod014:4964f0 mod014:496640 mod014:496e20 mod014:496ed0 mod015:498860 mod015:4989b0 mod015:498cb0 mod015:499190 mod015:499240 mod018:497100 mod018:497250 mod018:497550 mod018:497a30 mod018:497ae0 mod019:497e80 mod019:497fd0 mod019:4982d0 mod019:4987b0 mod019:498860 mod020:49b280 mod020:49b3d0 mod020:49b6d0 mod020:49bbb0 mod020:49bc60 mod022:49aaf0 mod022:49ac40 mod022:49af40 mod022:49b420 mod022:49b4d0 mod023:49f040 mod023:49f190 mod023:49f970 mod023:49fa20
-given PlacedObject a0 mod021:49d090 mod003:3aaec0 mod002:362770 mod002:371e00 mod002:371e20 mod002:371e40 mod002:371e60 mod002:371e80 mod002:371f40 mod002:371f60 mod002:371f80 mod004:4902f0 mod004:490310 mod004:490330 mod004:490350 mod004:490370 mod004:490390 mod004:490450 mod004:490470 mod004:490490 mod008:48fb80 mod008:490cd0 mod008:490cf0 mod008:490d10 mod008:490d30 mod008:490d50 mod008:490e10 mod008:490e30 mod008:490e50 mod021:49cc10 mod021:49cf10 mod021:49cf30 mod021:49cf50 mod021:49cf70 mod021:49cf90 mod021:49d050 mod021:49d070 mod023:498300 mod023:4a7b20 mod023:4a7b40 mod023:4a7b60 mod023:4a7b80 mod023:4a7ba0 mod023:4a7c60 mod023:4a7c80 mod023:4a7ca0 mod024:496030 mod024:496050 mod024:496070 mod024:4985a0 mod024:4985c0 mod024:4985e0 mod024:498600 mod024:4986c0 mod024:4986e0
+given PlacedObject a0 mod021:49d090 mod002:362770 mod002:371e00 mod002:371e20 mod002:371e40 mod002:371e60 mod002:371e80 mod002:371f40 mod002:371f60 mod002:371f80 mod004:4902f0 mod004:490310 mod004:490330 mod004:490350 mod004:490370 mod004:490390 mod004:490450 mod004:490470 mod004:490490 mod008:48fb80 mod008:490cd0 mod008:490cf0 mod008:490d10 mod008:490d30 mod008:490d50 mod008:490e10 mod008:490e30 mod008:490e50 mod021:49cc10 mod021:49cf10 mod021:49cf30 mod021:49cf50 mod021:49cf70 mod021:49cf90 mod021:49d050 mod021:49d070 mod023:498300 mod023:4a7b20 mod023:4a7b40 mod023:4a7b60 mod023:4a7b80 mod023:4a7ba0 mod023:4a7c60 mod023:4a7c80 mod023:4a7ca0 mod024:496030 mod024:496050 mod024:496070 mod024:4985a0 mod024:4985c0 mod024:4985e0 mod024:498600 mod024:4986c0 mod024:4986e0
 given ParticlePoint a1 mod001:230db0 mod001:242a90 mod001:26eb10 mod001:26f4a0 mod001:26fe70 mod001:270840 mod001:271200 mod001:271bd0 mod001:2725a0 mod001:272f70 mod003:3fb690 mod003:3fec40 mod003:402160 mod003:405680 mod003:40f320 mod032:515e80 mod037:519b60 mod037:51df50 mod038:51e2f0 mod042:518b50 mod047:51b460
 # A page that goes back to the place and the brightness it was given
 type PageWithAHome on ElementPage
@@ -13651,5 +13648,544 @@ type BattleScreenColour
 type FieldMapView
   1568 mapTagA GifTag
   1578 mapTagB GifTag
+# The zones of a map in which an event waits: round ones and boxes, those that are touched and those where a button is pressed
+type FieldZone
+  18 zoneNumber
+  34 zoneEvent
+  38 zoneEventArgument
+type ZonePressRule size 14
+  0 pressButtons
+  4 pressDirection
+  8 pressArc
+  c pressExtra
+  10 pressBits
+type RoundZoneToPress
+  50 roundPress ZonePressRule
+type RoundZoneToTouch
+  50 roundTouchBits
+  51 roundTouchState
+type BoxZoneToPress
+  50 pressBoxMatrix[4] Vec4
+  90 boxPress ZonePressRule
+type BoxZoneToTouch
+  50 touchBoxMatrix[4] Vec4
+  90 boxTouchBits
+  91 boxTouchState
+given BoxZoneToPress a0 mod003:3aa5f0
+given RoundZoneToPress a0 mod003:3aada0
+given RoundZoneToTouch a0 mod003:3ab060
+given LeavingTheField a0 mod003:3c63f0 mod003:3c5f50
+given ShapeTiedToANode a0 mod003:41ff20 mod003:41e740
+given BoxZoneToTouch a0 mod003:3aa9d0
+given RoundZoneToTouch a0 mod003:3aaec0
+given ZonePressRule a0 mod003:3ab180
+# A shape that follows a node of a model: the node, where it stood when it was tied, and where it stands now
+type ShapeTiedToANode
+  14 tiedPartNode *RenderNode
+  18 tiedNode *RenderNode
+  1c tiedPart *ShapePart
+  30 matrixWhenTied[4] Vec4
+  70 matrixNow[4] Vec4
+type LeavingTheField
+  20 readForLeaving
+  24 leavingStep
+# An emitter's own settings: the ball round everything it draws, how few particles it draws from afar, whether it runs only
+# every second turn and for how long, and whether its particles are lit. What it wrote is kept twice, for the two halves of the
+# packet memory; an emitter may also draw what another one wrote
+type ParticleEmitter
+  a60 ballOfAll Vec4
+  a80 pictureScale
+  a84 pictureScaleY
+  a88 pictureShift
+  a8c pictureShiftY
+  aa8 drawnBefore[2]
+  ab4 ballMargin
+  abc particlesDrawn
+  acc turnTime
+  ad0 timeScale
+  ad4 thinningDistance
+  ad8 runTime
+  adc thinningStep
+  ae8 sharedEmitter *ParticleEmitter
+  af9 packetHalf
+  afa particlesLit
+  afd takesTurns
+  b00 seeThrough
+  b03 thinsFarAway
+  b04 drawsAnothers
+type Effect
+  40c falloffDistance
+  4a1 falloffKind
+type EffectRecord
+  7d takesTurns
+  b0 thinningDistance
+  b4 turnTime
+  1f6 falloffKind
+  234 falloffDistance
+  248 pictureScale
+  24c pictureShift
+  250 pictureShiftY
+type Effect
+  43c strength
+  440 strengthSpread
+  4a0 strengthKind
+type EffectRecord
+  1fa strengthKind
+  240 strength
+  244 strengthSpread
+type EffectPicture
+  4 pictureKind
+  8 keptSign
+  c keptNumber
+  28 pictureStart
+type EffectRecord
+  14 pictureAt ~EffectPicture
+  32 pictureNumber
+# An attack drawn as a row of parts, each on the attack's list, with an object of its own inside
+type ObjectInAnAttack size 20 on BattleSceneObject
+type AttackInListedParts
+  3d0 objectInside ObjectInAnAttack
+  698 firstPart
+  708 partsMemory
+  864 stepTaken
+  886 partsHeld
+  887 partsBegun
+  893 partsHalf
+given AttackInListedParts a0 mod028:497770 mod028:4978c0 mod028:4976d0 mod028:497660 mod028:496240 mod028:494a30
+# The battle's manager: who plays its long sound, the points still to be given or taken, whether the enemies' leader is beaten
+type BattleManagerAt150
+  354 steadySoundUsers
+  35c pointsToChange
+  430 leaderBeaten
+type BattleUnitBase
+  351 unitButton
+  428 actionTimeLeft
+# The afterimage of a spell cast: the frame is drawn small into a picture that keeps a share of what it held, and the picture is
+# laid back over the frame in up to eight layers, each with its colour and its shift. The picture's size is kept as powers of two
+type SpellCastAfterimage
+  94 pictureBlocks
+  96 afterimageRuns
+  97 pictureFilled
+  98 oldPictureGrows
+  99 keepsToMarked
+  9a oldPictureFades
+  9b widthPower
+  9c heightPower
+  9d pictureFormat
+  9e layerCount
+  a0 oldLeft
+  a4 oldTop
+  a8 oldRight
+  ac oldBottom
+  b0 fadeColour
+  b4 captureColour
+  b8 layerColours[8]
+  d8 layerOpacity
+  dc layerShiftX[8]
+  fc layerShiftY[8]
+  11c oldShare
+  120 wordsToSend
+  124 pictureAddress
+  128 context *GraphicsContext
+type BattleCamera
+  44 afterimage *SpellCastAfterimage
+  75 afterimageKind
+  7d easesByOwnShare
+  ac ownShare
+# A piece of the battle's words: a triangle of their picture that flies off, turns, and has one corner flapping over the
+# opposite side: from the foot on that side, along a direction, by the corner's distance
+type WordPiece
+  0 cornerX
+  4 cornerY
+  8 cornerXB
+  c cornerYB
+  10 cornerXC
+  14 cornerYC
+  40 pieceColour
+  44 flapLength
+  50 pieceScaleX
+  54 pieceScaleY
+  5c pieceTurn
+  60 pieceTurnSpeed
+  64 flapSpeed
+  68 flapSpeedGain
+  6c pieceOpacity
+  70 pieceOpacityChange
+  74 flapAngle
+  78 flapFootX
+  7c flapFootY
+  80 flapWayX
+  84 flapWayY
+  88 flapCorner
+type BattleWordsInPieces
+  124 wordPictures
+# The leader's mark in the battle's gauges, which turns and now and then flashes, growing as it fades
+type BattleSpriteList
+  4a0 gaugePictures
+  6d4 leaderMarkOpacity
+  6d8 leaderMarkAngle
+  6e0 flashScaleX
+  6e4 flashScaleY
+  6e8 flashMiddleX
+  6ec flashMiddleY
+  6f0 flashOpacity
+  6f4 markFlashes
+# A battle's ground: its shades (while a menu is open, when it fades out, while a spell is cast) and the two pieces of its model
+# that hold the camera, told by their names CLS and ACCLS
+type GroupedScenery
+  80 menuShade Vec4
+  90 fadeOutShade Vec4
+  a0 castShade Vec4
+  b0 lastShade Vec4
+  e0 cameraPiece *HeightPatch
+  e4 cameraPieceB *HeightPatch
+  11c fadeOutStep
+  128 darkForMenu
+  129 darkForCast
+# What a map's scene is built of. Its pieces are told by their names: DoorNormal, DoorSlide and DoorAuto are doors, ESDN what the
+# wind moves, SPEM and SpPE_FSP what follows the camera, Course the way the camera keeps to
+type MapScene
+  170 groundPatches
+  178 doors
+  1f0 windScenery
+  268 followingScenery
+  2e0 doorsLeftOpen
+  2e4 packMemory
+  2e8 movesMemory
+  2ec eventMemory
+  2f0 messageMemory
+  2f4 sceneSettings
+  308 patchGrid
+  30c courseTrack
+  310 groundPatchCount
+  312 patchGridWide
+# Scenery the wind moves: how strong the forces of the scene are where it stands tells how fast its motion runs, or that it runs
+# at all (so many times at most, if a number is given)
+type MovedNode size 8
+  0 nodeTrack
+  4 nodeMoved *RenderNode
+type SceneryTheWindMoves
+  14 movedNodes[32] MovedNode
+  114 movedNodeCount
+  118 topNode *RenderNode
+  11c forceKinds
+  120 windMotionTime
+  124 windMotionSpeed
+  12c speedEase
+  12d timesToRun
+  12e timesRun
+  12f windFlags
+given SceneryTheWindMoves a0 mod003:446330 mod003:446620 mod003:4463c0 mod003:446520 mod003:446b90 mod003:446dd0
+given RenderNode a1 mod003:4463c0 mod003:446b90 mod003:446dd0
+# Where a photon was in its last eight times, a new one every 2.5 steps
+type PhotonPlace size 8
+  0 photonX
+  4 photonY
+type FieldPhoton
+  4b4 photonTrail[8] PhotonPlace
+  504 trailTime
+given MapScene a0 mod003:3e6710 mod003:3e83f0 mod003:3e7900 mod003:3e8430 mod003:3e7c40 mod003:3e5d40
+# What is shown over the scene: the size its pages are laid out for, how the screen's points follow from it, the pages (scenes)
+# listed, and when a held button repeats
+type DisplayRecord
+  818 pictureFile1
+  81c pictureFile2
+  820 pictureFile3
+  824 ownMessages *MessagesFile
+  830 layoutWidth
+  834 layoutHeight
+  838 lastColumn
+  83c lastRow
+  850 edgeAcross
+  854 edgeDown
+  858 pictureMemoryLeft
+  85c firstPage *PageScene
+  860 lastPage *PageScene
+  864 pageCount
+  91c repeatDelay
+  920 repeatInterval
+  926 pagesRun
+  927 pagesUpdate
+  928 pagesDraw
+given PageScene a1 mod001:2f1b30
+given PageScene a0 mod001:2ef140
+# The letters of a pack of messages: how wide each is (two bytes a letter), how high all are, the edge around them; a pack
+# without letters of its own takes those of the first pack
+type OpenMessages
+  c letterWidths
+  14 lettersHeight
+  2c lettersEdge
+  3c hasOwnLetters
+type MessagesFile
+  2c widthsOffset
+  40 lettersHeightInFile
+  4c lettersEdgeInFile
+  58 hasOwnLettersInFile
+type TextRun
+  18 runFont *OpenMessages
+  2e runLetter
+type IconInText
+  14 iconX
+  18 iconY
+  2c iconScaleX
+  30 iconScaleY
+  68 iconRun *TextRun
+  6c iconNumber
+# (the memory that routine asks for, so many bytes, holds a record of the type; it may begin some way in, where the address is
+# rounded up)
+# What a battle's unit is, as its file tells (every bit turned over; the routine undoes that in memory of its own)
+type UnitRecordInFile size c0
+  0 heightInFile
+  2 dustCountInFile
+  3 halfRadius
+  4 angleInFile
+  5 angleBInFile
+  8 dustSizeInFile
+  a kindFlagsInFile
+  d statusLook
+  e shadowSize2
+  f shadowDepth2
+  10 shadowLength2
+  12 shadowWidth2
+  14 shadowSize
+  16 shadowLength
+  18 shadowWidth
+  1a sizeInFile
+  1b lieTimeInFile
+  1e lookHeightInFile
+  20 evasionShareInFile
+  22 guardInFile
+  24 elementResistancesInFile[]
+  30 stateResistancesInFile[]
+  48 partMarksInFile[]
+  60 weakSideWidthInFile
+  62 weakSideAngleInFile
+  65 moveSpeedInFile
+  68 motionSpeedInFile
+  69 hitSpeedInFile
+  6a hitSpeedInFileB
+  6b hitSpeedInFileC
+  6c angleCInFile
+  70 pointsWonInFile
+  74 experienceInFile
+  78 maxHpInFile
+  7c floorDistanceInFile
+  7d turnTimeInFile
+  7e levelInFile
+  80 attackInFile
+  84 magicInFile
+  88 hitInFile
+  8c evasionInFile
+  90 reductionInFile
+  94 resistanceInFile
+  98 attackOptionAInFile
+  99 attackOptionBInFile
+  9a attackOptionCInFile
+  9c wonItemInFile
+  9e wonItemChanceInFile
+  a0 sphereRadii[]
+  a4 spheresX[]
+  ac spheresZ[]
+  b4 sphereParts[]
+fresh UnitRecordInFile d8 in mod028:3c66f0
+type BattleUnitBase
+  be dustCount
+  bf lieTimeOwn
+  c1 sizeKeyB
+  dc kindFlagsOwn
+  3ec dustSize
+  3f0 lookHeight
+  45c reachTurn
+  aa0 weakSideAngle
+  aa4 weakSideWidth
+# (up to four more pictures one draws into beside the frame's own, each with its registers twice: at its own size, and at the
+# size it is drawn at)
+type ExtraPicture size a70
+  30 ownTag
+  40 ownDraw[2] DrawRegisters
+  540 drawnTag
+  550 drawnDraw[2] DrawRegisters
+  a50 pictureUsed
+  a52 halfShown
+  a53 showsItsOwn
+  a55 waitsToShow
+  a56 hasOwnMemory
+  a58 pictureFormat
+  a5a pictureWidth
+  a5c pictureHeight
+  a5e drawnLeft
+  a60 drawnTop
+  a62 drawnWidth
+  a64 drawnHeight
+type GraphicsContext
+  12a0 extraPictures[4] ExtraPicture
+  3c84 drawChannel
+  3cb4 copyPackets[36]
+  3d44 copyPacketSizes[36]
+  3dd4 copyHalf
+  3e34 shadePacket
+  3e38 shadeColourWord
+  3e3c shadePacketSize
+  3e40 shadeLevel
+  3e44 shadeColour
+  3e48 shadeShown
+  3e74 clearColour
+type FrameObject
+  250 shadeStep
+  2f9 blankCountHidden
+  2fa oddField
+  2fb showsPictures
+  2fc shadeFades
+  300 blanksSeen
+  324 shownContext *GraphicsContext
+given GraphicsContext a0 1166e0 1178f0 113a60 113aa0 113b60 115010 115030 115830 112930 112960 114030 114160
+given FrameObject a0 11fb40
+given MemoryHeap a0 118910 1188c0 118760 118bc0
+fresh MemoryHeap 58 in main:118910
+type HeapBlock
+  8 blockBefore *HeapBlock
+  c blockAfter *HeapBlock
+  14 freeBefore *HeapBlock
+  18 freeAfter *HeapBlock
+# A thread of the program's own; one of those that take turns, and what gives them their turns
+type ProgramThread size 10
+  0 threadId
+  4 threadPriority
+  8 threadStack
+  c threadTable
+type SharedThread
+  0 threadId
+  4 threadPriority
+  8 threadStack
+  c threadTable
+  10 turnLength
+given ProgramThread a0 119870
+given SharedThread a0 118dd0 118df0 118ec0 118d20
+type TurnGiver size 70
+  0 ownThread ProgramThread
+  10 sharedThreads[8]
+  30 turnsLeft[8]
+  50 threadWithTheTurn *SharedThread
+  58 threadsLock
+  5c locksTable
+object 1d8e80 70 turnGiver TurnGiver
+given TurnGiver a0 119210 119400
+given SharedThread a1 119210 119400
+# What the hair and the cloth of the models knock against: each shape can say whether a link touches it, and pushes it out. The
+# field's own ones wait a few steps before they take their places (what is read at the place before that was never set)
+type RegisteredCollider
+  214 grip
+type RegisteredForce
+  214 grip
+type SolidRectangle
+  220 facing Vec4
+  230 placeOnPlane Vec4
+  240 halfWidth
+  244 halfDepth
+type FieldsSolidRectangle
+  250 stepsToStart
+  254 shapeNumber
+type SolidBox
+  220 halfSizes Vec4
+type ColliderBox
+  230 stepsToStart
+  234 shapeNumber
+type EndlessSolidPlane
+  220 facing Vec4
+  230 placeOnPlane Vec4
+type ColliderLateJoin
+  240 stepsToStart
+  244 shapeNumber
+type SolidBall
+  220 ballRadius
+  230 ballMiddle Vec4
+type FieldsSolidBall
+  240 stepsToStart
+  244 shapeNumber
+type SolidCapsule
+  220 capsuleRadius
+  230 ownBottom Vec4
+  240 ownTop Vec4
+  250 placedBottom Vec4
+  260 placedTop Vec4
+type FieldsSolidCapsule
+  270 stepsToStart
+  274 shapeNumber
+# The groups of enemies that a battle can have, as its file lists them: which of the four kinds each of the eight is, where it
+# stands and how it is turned, and where the party stands
+type EnemyGroupInFile size 74
+  0 groupNumber
+  6 extraUnitInGroup
+  8 kindsInGroup[]
+  10 kindOfEach[]
+  18 placeOfEach[]
+  38 aimOfEach[]
+  40 turnOfEach[]
+  48 partyTurnsInFile[4]
+  4c partyPlacesInFile[4]
+  5c marksOfEach[]
+  6c numberOfEach[]
+type EnemyGroupsInFile
+  0 groupCount
+  4 groups[32] EnemyGroupInFile
+given EnemyGroupsInFile a1 mod028:3ae2f0
+# The small pictures of a battle's units, put together in one sheet for the party and one for the enemies
+type UnitPictures
+  0 pictureBytes
+  4 partySheetMemory
+  8 partySheet
+  c partyPictureMemory[4]
+  1c partyPictures[4]
+  2c enemySheetMemory
+  30 enemySheet
+  34 enemyPictureMemory[4]
+  44 enemyPictures[4]
+  56 partySheetStep
+  57 enemySheetStep
+given UnitPictures a0 mod028:4f2b50 mod028:4f2dc0 mod028:4f30c0 mod028:4f2c90
+as BattleUnitLoader 16f1e0
+type BattleUnitLoader
+  58 commonSoundsAsked[]
+  68 commonSoundJobs[13]
+  9c commonSounds[13]
+  d0 slotReads[17]
+  114 slotJobs[17]
+  158 slotSoundJobs[17]
+  19c slotSounds[17]
+  228 battleMusic
+  2b0 enemyRecords[4]
+  2d0 slotPacks[17] *SealedPack
+  358 enemyFilesWanted[4]
+  368 enemyFilesLoaded[4]
+  490 enemyFileSteps[]
+  494 enemyMarks1[]
+  49c enemyMarks2[]
+  4a4 enemyMarks3[]
+  4ea filesInOrderSteps[]
+  4f2 otherMusicChosen
+  4f4 enemiesMadeDone
+  4f6 musicStarted
+  4f7 orderOfSlot[]
+  508 slotInOrder[]
+  200 partyFilesRead
+  248 musicFile
+  24c unitPictures *UnitPictures
+  334 leadingEnemyUnit *BattleUnitBase
+  338 partyPictureFiles[4]
+  348 enemyPictureFiles[4]
+  380 enemyPlaces[8] Vec4
+  460 partyTurns[4]
+  470 enemyNumbers[]
+  478 differentEnemies[]
+  480 enemiesToMake[]
+  4ac numbersShown[]
+  4b4 aimsAtNumber[]
+  4bc enemyIds[]
+type GeneralRecord
+  28 crystalsWon
+  32 timesFinished
+  34 damageDealt
+  78 crystalsHeld
+  d6 settingsKey
 bodies NodeHeader 8 ModelPack 1c 28=ProjectorBody 30=FlareBody 4=LightBody 42=WindBody 41=PointForceBody 40=FanForceBody 15=WallBody 16=SphereBody 45=ColliderBody 26=SheetBody 25=RingBody 24=RingBody 20=SteadyForceBody 21=DragForceBody 22=GravityBody 19=ChanceBody 36=ChainBody
 bodies NodeHeader 8 ModelPack 20 *=CameraBody

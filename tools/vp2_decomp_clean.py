@@ -2304,6 +2304,8 @@ class Writer:
                 if p and p[1]:
                     return p[1], 0
             at = self.object_at(a, deep + 1)
+            while not at and a[0] == 'v' and a[1] in self.v.defs and a[1] not in self.made:     # (an address kept in a value)
+                a = self.v.low(self.v.defs[a[1]])
             f = at and self.known.types[at[0]].field(at[1]) or not at and a[0] == 'add' and a[2][0] == 'k' and (self.row(a[1], a[2][1]) or self.row_walked(a[1], a[2][1]))
             t = f[2] if f else at and self.at and self.known.pointed(self.at[0], *at)
             t = t or (not at or f and not f[2]) and self.linked(a)
@@ -2759,13 +2761,13 @@ class Writer:
             return self.name_in(t, offset) or self.next_row(t, base, offset)
         if name := t and self.name_in(t, offset, step, False):
             return name
-        if step and self.numbered_from_the_top(t, offset, step):
-            return f'{hex(8 * step)} + {self.name_in(t, offset - 8 * step, step, False)}'
+        if step and self.numbered_from_the_top(t, offset, step) and (name := self.name_in(t, offset - 8 * step, step, False)):
+            return f'{hex(8 * step)} + {name}'
         f = self.row(base, offset) or step == 4 and self.known.types[t].field(offset)
         if f and offset in f[0].rows:
             return f'{f[0].name}::{f[1]}'
         t, step = (t, step) if step else self.several(base)
-        return t and self.known.types[t].name_in_row(offset, step)
+        return t and (self.name_in(t, offset, step, False) or self.known.types[t].name_in_row(offset, step))
 
     def several(self, x):
         """(type, step) of an object's address with a number added that a loop counts on by more than one: it takes so many
@@ -2793,7 +2795,7 @@ class Writer:
     def numbered_from_the_top(self, t, offset, step):
         """Whether the index is a number that the battle gives what is no unit: 0x7ffffff8 and up, for eight records."""
         t = t and self.known.types[t]
-        if not t or offset < 8 * step or t.held(offset, step) or not (held := t.held(offset - 8 * step, step)):
+        if not t or offset < 8 * step or t.field(offset) or t.held(offset, step) or not (held := t.held(offset - 8 * step, step)):
             return False
         return held[2].size == step and any(held[3] in u.inside and u.inside[held[3]][2] == 8 for u in self.known.line(t))
 
@@ -4959,6 +4961,8 @@ class Work:
                 Writer.given = self.names.given(module, int(address, 16))
                 Writer.own = self.names.methods.get(self.names.key(module, int(address, 16)))
             text, w = clean_one(body, name, callers.result(int(address, 16)) if callers else default_result, tail, callee_at, bridges.method if callers else None)
+            if self.names:
+                text = vectors_handed(text, Writer.given)
             if callers:
                 callers.check(int(address, 16), w)
                 self.residents.check(module, int(address, 16), macro, rest, guard2, {*w.c.r.inlined, *w.c.called})
@@ -4979,6 +4983,19 @@ def start_worker(a):
     global work
     sys.setrecursionlimit(20000)
     work = Work(a)
+
+
+def vectors_handed(text, given):
+    """An argument without a type that is only ever read and written as a whole, by sixteen bytes, points to a vector."""
+    head, _, rest = text.partition('\n{')
+    for i in range(8):
+        n = f'a{i}'
+        if (n if i < 4 else f't{i - 4}') in given or not re.search(rf'\b(?:i32|i64) {n}\b', head):
+            continue
+        whole = rf'\bQ128\[({n}|i32\({n}\))\]'
+        if (many := len(re.findall(whole, rest))) and many == len(re.findall(rf'\b{n}\b', rest)):
+            rest = re.sub(whole, r'Q128[\1 + Vec4::x]', rest)
+    return head + _ + rest
 
 
 ALLOCATORS = {0x100ab0, 0x2259f0, 0x2bff10}   # operator new, the field's and the scene's

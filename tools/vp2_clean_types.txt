@@ -470,6 +470,7 @@
 2056a0 v0 ProceduralMeshScreenCopy152d50
 205810 a0 Vec4
 205810 v0 Vec4
+205980 a1 MeshElementSkeleton
 206830 v0 ScreenFeedbackPicture
 206960 a0 ScreenFeedbackPicture
 206960 a1 GraphicsContext
@@ -556,6 +557,7 @@
 213fd0 a1 ParticlePoint
 214100 a2 RenderCamera
 214210 a2 BattleUnitBase
+214210 a3 ChoiceRules
 214300 a1 GeneralRecord
 214300 a2 FieldObject
 2143e0 a0 FieldCharacterBase
@@ -743,7 +745,7 @@
 230830 v0 ParticleRulesRoot
 231040 v0 Effect
 231090 v0 Effect
-231290 v0 BitSet
+231290 v0 BitSet64
 231840 a0 EngineObjectRoot
 231840 v0 EngineObjectRoot
 231880 v0 EngineObjectRoot
@@ -808,7 +810,7 @@
 242a90 a1 ParticlePoint
 242d20 v0 Effect
 242d70 v0 Effect
-242f30 v0 BitSet
+242f30 v0 BitSet64
 2434e0 a0 EngineObjectRoot
 2434e0 v0 EngineObjectRoot
 243550 v0 EngineObjectRoot
@@ -1117,28 +1119,28 @@
 272880 v0 Effect
 273200 v0 Effect
 273250 v0 Effect
-273450 v0 BitSet
+273450 v0 BitSet64
 2734a0 a0 ParticleRulesRoot
 2734a0 v0 ParticleRulesRoot
-273540 v0 BitSet
+273540 v0 BitSet64
 273590 a0 ParticleRulesRoot
 273590 v0 ParticleRulesRoot
-273630 v0 BitSet
+273630 v0 BitSet64
 273680 a0 ParticleRulesRoot
 273680 v0 ParticleRulesRoot
-273720 v0 BitSet
+273720 v0 BitSet64
 273770 a0 ParticleRulesRoot
 273770 v0 ParticleRulesRoot
-273800 v0 BitSet
+273800 v0 BitSet64
 273850 a0 ParticleRulesRoot
 273850 v0 ParticleRulesRoot
-2738f0 v0 BitSet
+2738f0 v0 BitSet64
 273940 a0 ParticleRulesRoot
 273940 v0 ParticleRulesRoot
-2739e0 v0 BitSet
+2739e0 v0 BitSet64
 273a30 a0 ParticleRulesRoot
 273a30 v0 ParticleRulesRoot
-273ad0 v0 BitSet
+273ad0 v0 BitSet64
 273b20 a0 ParticleRulesRoot
 273b20 v0 ParticleRulesRoot
 2740e0 a0 EngineObjectRoot
@@ -1572,6 +1574,7 @@
 2ef7f0 a0 EngineObjectRoot
 2ef7f0 a3 CampMenu
 2ef860 a0 Text15a450
+2ef860 a1 WorldMapNamesPage
 2efdd0 a0 Text15a2f0
 2efe40 a0 Text15a450
 2f0010 a0 Text15a2f0
@@ -1774,14 +1777,14 @@
 361f20 v0 List
 362e60 a0 ParticleRulesRoot
 362e60 v0 ParticleRulesRoot
-362f00 v0 BitSet
+362f00 v0 BitSet64
 362fa0 a0 ParticleRulesRoot
 362fa0 v0 ParticleRulesRoot
-363030 v0 BitSet
+363030 v0 BitSet64
 3630b0 v0 KeyTrack20
 3630d0 a0 ParticleRulesRoot
 3630d0 v0 ParticleRulesRoot
-363170 v0 BitSet
+363170 v0 BitSet64
 363200 v0 KeyTrack20
 363260 a0 TrackPool20_b0
 363400 a0 TrackPool30_c0
@@ -1852,7 +1855,7 @@
 365790 a0 TrackPool14_30
 365cb0 a0 ParticleRulesRoot
 365cb0 v0 ParticleRulesRoot
-365d50 v0 BitSet
+365d50 v0 BitSet64
 365fa0 a0 SealedPack
 366170 a0 SealedPack
 366210 a0 KeyCurve20
@@ -2507,7 +2510,7 @@
 38df60 v0 BattleScreenColour
 38e2e0 a0 ParticleRulesRoot
 38e2e0 v0 ParticleRulesRoot
-38e380 v0 BitSet
+38e380 v0 BitSet64
 38e980 a0 ParticleRulesRoot15c320
 38e980 v0 ParticleRulesRoot15c320
 38e9c0 v0 ParticleRulesRoot15c320
@@ -2527,7 +2530,7 @@
 38f810 v0 TaskWithALoad
 38fbc0 a0 ParticleRulesRoot
 38fbc0 v0 ParticleRulesRoot
-38fc60 v0 BitSet
+38fc60 v0 BitSet64
 390260 a0 ParticleRulesRoot15c320
 390260 v0 ParticleRulesRoot15c320
 3902e0 v0 ParticleRulesRoot15c320
@@ -3033,7 +3036,7 @@
 3cb2b0 v0 CrystalEffect
 3cbd50 a0 ParticleRulesRoot
 3cbd50 v0 ParticleRulesRoot
-3cbdf0 v0 BitSet
+3cbdf0 v0 BitSet64
 3cbfc0 a0 BattleUnitStats itself
 3cc230 a0 BattleUnitStats itself
 3cc3f0 a0 ParticleRulesRoot15c320
@@ -3203,6 +3206,7 @@
 3db090 a0 KeyTrack30
 3db090 v0 KeyTrack30
 3db0d0 a0 BattleUnitBase
+3db0d0 a1 Vec4
 3db0f0 v0 KeyTrack30
 3db150 a0 TrackPool30_c0
 3db2f0 a0 TrackPool18_54
@@ -3497,6 +3501,7 @@
 3f30c0 v0 HairClothChain
 3f3110 a0 BattleUnitBase itself
 3f32c0 a1 DrawnParticle
+3f32c0 t2 LongBitWord
 3f3390 a0 BattleUnitBase itself
 3f34d0 a1 EffectRecord itself
 3f37c0 a0 BattleUnitBase itself
@@ -3524,18 +3529,18 @@
 3f4790 a0 BattleUnitBase itself
 3f4990 a0 BattleUnitBase itself
 3f4a90 v0 GeneralEmitter162330
-3f4b00 v0 BitSet
+3f4b00 v0 BitSet64
 3f4bf0 a2 DrawnParticle itself
-3f4bf0 v0 BitSet
+3f4bf0 v0 BitSet64
 3f4c50 v0 ParticleRulesRoot
 3f4ce0 a2 DrawnParticle itself
-3f4ce0 v0 BitSet
+3f4ce0 v0 BitSet64
 3f4d30 a0 BattleUnitBase itself
 3f4d40 v0 ParticleRulesRoot
 3f4dd0 a2 DrawnParticle itself
-3f4dd0 v0 BitSet
+3f4dd0 v0 BitSet64
 3f4e30 v0 ParticleRulesRoot
-3f4ec0 v0 BitSet
+3f4ec0 v0 BitSet64
 3f4ee0 a0 BattleUnitBase
 3f4f00 a0 BattleUnitBase
 3f4f40 a0 BattleUnitBase
@@ -3545,17 +3550,17 @@
 3f4f80 a0 BattleUnitBase
 3f4f80 a1 SkillBonus
 3f4f80 a2 EffectNumber
-3f4fb0 v0 BitSet
+3f4fb0 v0 BitSet64
 3f4ff0 a0 BattleUnitBase itself
 3f4ff0 a1 SkillBonus
 3f4ff0 a2 EffectNumber
 3f5030 v0 ParticleRulesRoot
 3f5070 a0 BattleUnitBase itself
-3f50c0 v0 BitSet
-3f5140 v0 FieldSSolidRectangle
+3f50c0 v0 BitSet64
+3f5140 v0 FieldsSolidRectangle
 3f51b0 v0 ColliderLateJoin
-3f5220 v0 FieldSSolidBall
-3f52a0 v0 FieldSSolidCapsule
+3f5220 v0 FieldsSolidBall
+3f52a0 v0 FieldsSolidCapsule
 3f5310 v0 HairClothChain
 3f5410 v0 MeshElementHeightGrid
 3f5480 v0 FieldModelPack
@@ -3601,6 +3606,7 @@
 3fd4b0 v0 HeldMemory
 3fd520 a0 BattleUnitBase itself
 3fd520 v0 RenderNode
+3fd5f0 a0 Box
 3fd5f0 a1 Vec4
 3fd5f0 a2 Vec4
 3fd710 a0 BattleUnitBase
@@ -3638,22 +3644,22 @@
 403bc0 a1 BattleUnitBase itself
 405910 v0 Effect
 405960 v0 Effect
-405b60 v0 BitSet
+405b60 v0 BitSet64
 405bb0 a0 ParticleRulesRoot
 405bb0 v0 ParticleRulesRoot
-405c50 v0 BitSet
+405c50 v0 BitSet64
 405ca0 a0 ParticleRulesRoot
 405ca0 v0 ParticleRulesRoot
 405cb0 a0 BattleUnitCharacterBase
 405cf0 a0 BattleUnitBase itself
-405d40 v0 BitSet
+405d40 v0 BitSet64
 405d90 a0 ParticleRulesRoot
 405d90 v0 ParticleRulesRoot
-405e30 v0 BitSet
+405e30 v0 BitSet64
 405e80 a0 ParticleRulesRoot
 405e80 v0 ParticleRulesRoot
 405ea0 a0 BattleUnitBase itself
-405f20 v0 BitSet
+405f20 v0 BitSet64
 406190 a0 BattleUnitBase
 406190 a1 BattleUnitBase
 406190 a3 PartyRecord
@@ -3803,10 +3809,10 @@
 41e6a0 v0 ShapeTiedToANode
 41e6d0 a0 BattleUnitBase itself
 41e970 a0 BattleUnitBase itself
-41efd0 a0 GameObject
+41efd0 a0 CollisionPartOfAnEvent
 41efd0 a1 EventArgument
 41efd0 v0 RenderNode
-41f020 v0 GameObject
+41f020 v0 CollisionPartOfAnEvent
 41f0e0 a0 ObjectBody
 41f130 a0 ObjectBody
 41f130 v0 RenderNode
@@ -3831,7 +3837,7 @@
 420300 a0 ObjectBody
 420410 a0 ObjectBody
 420450 a0 ObjectBody
-420450 a1 GameObject
+420450 a1 CollisionPartOfAnEvent
 420450 v0 ShapeTiedToANode
 4204d0 v0 GameObject
 420570 v0 GameObject
@@ -3931,6 +3937,7 @@
 42b3a0 a0 PieceOfTheMap
 42b3a0 a1 RenderNode
 42b560 a0 BattleGroundGrid
+42b560 a3 GridCell
 42b5b0 a0 PieceOfTheMap itself
 42b5b0 a1 RenderNode
 42b7b0 a0 PieceOfTheMap itself
@@ -3950,6 +3957,7 @@
 42d0c0 v0 GameObject
 42d0d0 a0 BattleGroundGrid
 42d0d0 v0 BattleGroundGrid
+42d1b0 a0 Box
 42d320 a0 DoubleBufferedEffect
 42d370 a1 DrawListWriter itself
 42d3e0 a1 DrawListWriter itself
@@ -4385,7 +4393,7 @@
 44dce0 a0 ParticleRulesRoot
 44dce0 v0 ParticleRulesRoot
 44dcf0 a0 ItemsWonList
-44dd70 v0 BitSet
+44dd70 v0 BitSet64
 44e360 a0 ParticleRulesRoot15c320
 44e360 v0 ParticleRulesRoot15c320
 44e3b0 v0 ParticleRulesRoot15c320
@@ -4402,7 +4410,7 @@
 44fa30 a0 ParticleRulesRoot
 44fa30 v0 ParticleRulesRoot
 44faa0 a0 ItemsWonList
-44fad0 v0 BitSet
+44fad0 v0 BitSet64
 44ffa0 v0 ItemsWonList
 450030 a0 ItemsWonList itself
 450030 v0 ItemsWonList
@@ -5082,17 +5090,27 @@
 493390 a0 ElementPage
 493390 v0 ElementPage
 4933c0 v0 FieldCharacter_169850
+4933f0 a0 WorldMap
 493430 v0 PlayingSound
 4935c0 v0 ThingsPutBack
+4936d0 a0 WorldMap
+4938c0 a0 WorldMap
+493970 a0 WorldMap
+4939f0 a0 WorldMap
+493a90 a0 WorldMap
+493b00 a0 WorldMap
 493b00 a1 RenderNode
 493c00 a1 RenderNode
-493ed0 a0 ElementPage itself
-494370 a0 ElementPage itself
+493d00 a1 RenderNode
+493ed0 a0 WorldMapInfoPage itself
+494140 a0 WorldMapInfoPage
+494370 a0 WorldMapNamesPage itself
 4944a0 a0 PassingFieldObject_165ff0 itself
 4944a0 v0 PassingFieldObject_165ff0
 494900 v0 PassingFieldObject_165ff0
-494f50 v0 ElementPage_169310
-494ff0 v0 ElementPage_1693d0
+494b40 v0 WorldMap
+494f50 v0 WorldMapNamesPage_169310
+494ff0 v0 WorldMapInfoPage
 495a00 a0 ElementPage_16ad10
 495a50 a0 ElementPage_16b130
 495af0 a0 UploadedIcon itself
@@ -6234,6 +6252,7 @@
 4e7840 a0 TargetChoice
 4e78f0 a0 BattleObjectRoot
 4e78f0 a2 BattleUnitBase
+4e78f0 a3 ChoiceRules
 4e7b40 a0 TargetChoice
 4e7b40 a1 BattleUnitBase
 4e7c80 a0 TargetChoice
@@ -6251,6 +6270,7 @@
 4e85f0 v0 BattleUnitBase
 4e87d0 v0 BattleSceneObject
 4e8860 a2 BattleUnitBase
+4e8860 a3 ChoiceRules
 4e8900 a0 BattleObjectRoot
 4e8900 v0 BattleSceneObject
 4e8970 a0 BattleGroundChange
@@ -6543,7 +6563,7 @@
 5145e0 a3 BattleManager
 514600 a0 BattleScript
 514600 a2 BattleManager
-514670 v0 BitSet
+514670 v0 BitSet64
 514680 a0 ParticleEmitter16f680 itself
 514680 v0 ParticleEmitter16f680
 5148c0 a0 ParticleEmitter
@@ -6570,7 +6590,7 @@
 516110 v0 Effect
 516160 v0 Effect
 516460 a1 ParticleRulesRoot
-516590 v0 BitSet
+516590 v0 BitSet64
 516790 a0 ParticleEmitter
 516790 v0 ParticleEmitter16f680
 5169a0 v0 ParticleEmitter16f680
@@ -6647,7 +6667,7 @@
 51cee0 a0 PlacedObject
 51cff0 a0 ParticleEmitter16f680 itself
 51cff0 a2 EffectBlock itself
-51d080 v0 BitSet
+51d080 v0 BitSet64
 51d2b0 a0 ParticleEmitter16f680
 51d2f0 v0 ParticleRulesRoot
 51d360 v0 ParticleRulesRoot
@@ -7308,7 +7328,7 @@ mod003 44ac60 v0 PassingFieldObject_165ff0
 mod003 44b680 v0 ParticleRulesRoot
 mod003 44c2d0 a0 ParticleRulesRoot
 mod003 44c2d0 v0 ParticleRulesRoot
-mod003 44c370 v0 BitSet
+mod003 44c370 v0 BitSet64
 mod003 44d1c0 v0 ParticleRulesRoot
 mod003 44d2d0 v0 EmitterAction
 mod003 453840 v0 PauseBottomBar
@@ -7348,15 +7368,17 @@ mod008 48fa00 v0 List
 mod008 48fa70 v0 SceneObject
 mod008 490b70 v0 CountdownPage
 mod009 48ef90 v0 GameObject
-mod010 48f180 a0 GameObject
-mod010 48f180 v0 GameObject
+mod010 48f180 a0 WorldMap
+mod010 48f180 v0 WorldMap
+mod010 48f8b0 a0 WorldMap
 mod010 493100 a0 PointingHand itself
 mod010 493100 v0 PointingHand
 mod010 493170 a0 List
 mod010 493170 v0 List
 mod010 4932d0 a0 DialogueWindow itself
 mod010 4932d0 v0 DialogueWindow
-mod010 494ea0 v0 ElementPage_169250
+mod010 4947a0 a0 PartOfTheWorldMap
+mod010 494ea0 v0 WorldMapHandPage
 mod011 490b50 a1 FieldCharacterBase
 mod011 490d50 a0 PlayingSound
 mod011 490d50 v0 PlayingSound
@@ -7820,7 +7842,7 @@ mod032 514ad0 v0 SceneryWithASurface_1766c0
 mod032 514be0 a1 Vec4 itself
 mod032 514f60 v0 ParticleRulesRoot
 mod032 514fd0 v0 ParticleRulesRoot
-mod032 515090 v0 BitSet
+mod032 515090 v0 BitSet64
 mod032 5150a0 a0 ParticleEmitter16f680 itself
 mod032 5150a0 v0 ParticleEmitter16f680
 mod032 5151e0 a0 ParticleEmitter16f680_176b10
@@ -7947,10 +7969,10 @@ mod038 5167a0 v0 ParticleRulesRoot
 mod038 516810 v0 ParticleRulesRoot
 mod038 516a60 a0 ParticleEmitter
 mod038 516a60 v0 ParticleEmitter16f680
-mod038 51a380 v0 BitSet
+mod038 51a380 v0 BitSet64
 mod038 51ac20 v0 ParticleRulesRoot
 mod038 51be80 a0 ParticleRulesRoot
-mod038 51d420 v0 BitSet
+mod038 51d420 v0 BitSet64
 mod038 522de0 a0 ParticleRulesRoot
 mod039 5144d0 a1 Vec4 itself
 mod039 514ea0 v0 SceneryWithSurfaceAndAir_179dc0
@@ -7999,7 +8021,7 @@ mod041 514980 a1 Vec4 itself
 mod042 514fd0 a0 MapAirEmitter itself
 mod042 515480 v0 ParticleRulesRoot
 mod042 5154f0 v0 ParticleRulesRoot
-mod042 515610 v0 BitSet
+mod042 515610 v0 BitSet64
 mod042 515690 v0 ParticleEmitter16f680
 mod042 515750 a0 ParticleEmitter
 mod042 515750 v0 ParticleEmitter16f680
@@ -8069,7 +8091,7 @@ mod047 514aa0 v0 ParticleEmitter16f680
 mod047 515610 a0 ParticleEmitter
 mod047 519cf0 v0 Effect
 mod047 519d40 v0 Effect
-mod047 519ee0 v0 BitSet
+mod047 519ee0 v0 BitSet64
 mod047 51a610 a0 BitSet
 mod047 51a610 v0 BitSet
 mod047 51ab50 a0 ParticleRulesRoot
@@ -8538,7 +8560,7 @@ mod164 5327a0 v0 ParticleRulesRoot
 mod164 532830 v0 ParticleRulesRoot
 mod164 5328a0 v0 ParticleEmitter
 mod164 5329f0 v0 ParticleEmitter_18a6e0
-mod164 533090 v0 BitSet
+mod164 533090 v0 BitSet64
 mod164 533450 a0 BitSet
 mod164 533450 v0 BitSet
 mod165 532280 v0 BattleUnitEnemyBase
@@ -9220,7 +9242,6 @@ BattleSpokenLine+40 *BattleUnitBase
 BattleSystemAtF0+d0 *ElementPage
 BattleSystemAtF0+190 *Text15a450
 BattleUnitBase+4e0 *BattleUnitBase
-BattleUnitBase+914 *RenderNode
 BootText+11c *OpeningMovie
 CampMenu+18 *GameObject
 CampMenu+48 *GameObject
@@ -9260,8 +9281,6 @@ FileGroup+34 *ShopScreen
 ForestHaze+94 *GraphicsContext
 ForestHaze+1341c *RenderCamera
 GameObject+40 *RenderNode
-GameObject+80 *ShapeTiedToANode
-GameObject+10bc *RenderNode
 GeneralEmitter162330+110 *FieldObject
 GlowFilter+94 *GraphicsContext
 GroupedScenery+d0 *BattleMotion
@@ -9305,7 +9324,6 @@ SealstoneDetailsPage+ad4 *EventTextureUploader
 SealstoneListPage+5d4 *EventTextureUploader
 SecondGlowFilter+94 *GraphicsContext
 SecondGlowFilter+98 *DrawListWriter
-ShapeTiedToANode+20 *GameObject
 ShopRow_169f60+dc *ElementPage_169e20
 ShopScreen+1680c *DialoguePage
 SoundPlayer+c *Scene

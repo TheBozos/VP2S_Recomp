@@ -971,13 +971,13 @@ type BattleCamera
 type BitSet64 size 14
   0 count
   4 words
-  8 bits
+  8 bits *LongBitWord
   c bitsBorrowed
   10 table
 type BitSet size 14
   0 count
   4 words
-  8 bits
+  8 bits *BitWord
   c bitsBorrowed
   10 table
 type PartHpSeal size 2
@@ -1015,7 +1015,7 @@ type ParticleRulesRoot
   10 trailLength
   14 firstParticle +ParticleMotion
   18 particleStore
-  1c alive *BitSet
+  1c alive *BitSet64
   20 firstTrailPoint *TrailPoint
   24 trailStore
   28 sizes[8]
@@ -1893,7 +1893,7 @@ type ScaledPicture
 type GridCell size 2
   0 cellNumber
 type BattleGroundGrid
-  10 cells
+  10 cells *GridCell
   18 cellSize
   1c minX
   20 minZ
@@ -5484,8 +5484,8 @@ type MpegDecoder
   190 concealmentVectors
   194 repeatFirstField
   198 progressiveFrame
-  19c centreAcross[]
-  1a8 centreDown[]
+  19c centreAcross[3]
+  1a8 centreDown[3]
   1c8 forwardFrame *MpegPicture
   1cc backwardFrame *MpegPicture
   1d0 currentFrame *MpegPicture
@@ -7067,8 +7067,8 @@ type PointGrid on EngineObjectRoot
   30 gridHeader
   34 gridIndices
   38 sizeSoFar
-  40 points
-  44 pointsNext
+  40 points *Vec4
+  44 pointsNext *Vec4
   48 pointNumbers
   4c pointsMade
   4d pointsWritten
@@ -8665,7 +8665,7 @@ type ActionChoice
   44 rules
 given ActionChoice a0 mod028:4e4c00 mod028:4e4ff0
 type TargetChoice
-  a0 choiceRules
+  a0 choiceRules *ChoiceRules
 given TargetChoice a0 mod028:4e5800 mod028:4e5270
 given KeyTrack18 a0 mod003:3e3170 mod003:3e3e50 mod003:386c00 mod003:386ce0
 given BattleWordsInPieces a0 mod028:4d6350
@@ -11611,8 +11611,8 @@ type MovieSound size 34
   33 clockHeld
 given MovieSound a0 mod001:2bd4f0
 type CharacterEyes
-  8 model
-  c eyeRig
+  8 model *Model
+  c eyeRig *EyeRig
 # What the skills in use add to the numbers of an attack: every kind of them has a routine that adds its 18 numbers to the
 # totals when what it asks for is so
 type EffectNumber size 4
@@ -14187,5 +14187,248 @@ type GeneralRecord
   34 damageDealt
   78 crystalsHeld
   d6 settingsKey
+type EffectRecord
+  68 sizeSpread
+  7b carriesEmitter
+  1f2 recordKind
+  277 particlesFollow
+type ModelPack
+  slot 24 makeEffect
+  slot 28 makeRules *ParticleRulesRoot
+type ParticleRulesRoot
+  slot 38 getTrailLength
+  slot 48 getSize
+  slot 5c setMotion
+  slot 60 setMotionOff
+  slot f4 moveAll
+type LongBitWord size 8
+  0 longBits
+# What turns a character's eyes when they are pieces of their own
+type EyeRig
+  10 rigElement *SceneObject
+  18 eyesTurned
+  40 rigGaze Vec4
+  50 rigSettle
+type CharacterEyes
+  10 firstEyePicture
+  14 secondEyePicture
+type Model
+  810 pictureShiftU
+  814 pictureShiftV
+  818 secondPictureShiftU
+  81c secondPictureShiftV
+# (a node whose own matrix was made again: what hangs on it has to make its own again too)
+type PlacedObject
+  51 worldChanged
+type Model
+  648 skeleton *MeshElementSkeleton
+  7aa settingsOfFile[]
+type MeshElementSkeleton
+  3c boneNodes
+  50 matricesHalf
+type RenderCamera
+  2cc glareDivide
+  442 glareWeight
+# A part of a shape that an event puts on a node of the map's scene, with a ball of its own, and what ties it there
+type CollisionPartOfAnEvent
+  20 eventsPart ShapePart
+  40 eventsPartValue
+  44 eventsPartName
+  60 eventsBall CollisionBall
+  80 eventsPartTied *ShapeTiedToANode
+  84 eventsNodeName
+given CollisionPartOfAnEvent a0 mod003:41efd0
+given CollisionPartOfAnEvent a1 mod003:420450
+type ShapeTiedToANode
+  20 tiedOwner *GameObject
+# (a battle unit has its body in itself: the shape, its one part and its three balls)
+type BattleUnitBase
+  8cc unitBodyShape *CollisionShape
+  8d0 unitBodyMemory
+  8d4 unitBodyBorrowed
+  8dc unitBodyModel *RenderNode
+  8e0 unitShape CollisionShape
+  930 unitBalls[3] CollisionBall
+  990 unitBodyBox Box
+type BattleUnitBase
+  9d0 unitBallCount
+  9e0 unitBallPlaces[3] Vec4
+# The world map: the places that can be gone to, as the event that opens it tells them, the pointer over them that moves
+# about, a label with the name of each, and a window that tells about the one pointed at
+type WorldMapHandPage size 2c0 on ElementPage
+  f0 mapHand PointingHand
+table 1692e8 b0 WorldMapHandPage
+table 16926c 20 WorldMapHandPage
+table 169250 10 WorldMapHandPage
+type WorldMapNamesPage on ElementPage
+  f0 spotNames[64] Text15a450
+table 1693a8 b0 WorldMapNamesPage
+table 16932c 20 WorldMapNamesPage
+table 169310 10 WorldMapNamesPage
+type WorldMapInfoPage on ElementPage
+  f0 spotInfoTitle Text15a450
+  20c spotInfoText Text15a450
+  328 spotInfoWindow DialogueWindow
+table 169468 b0 WorldMapInfoPage
+table 1693ec 20 WorldMapInfoPage
+table 1693d0 10 WorldMapInfoPage
+type SpotOnTheWorldMap size 40
+  0 spotPlace Vec4
+  18 spotNode *RenderNode
+  1c spotOtherNode *RenderNode
+  20 spotNameMessage
+  24 spotInfoMessage
+  28 spotFlags
+  30 spotNumber
+  32 spotNumberAlso
+  34 spotKind
+  38 spotStoryBits
+type EventBlob
+  4 messagesOfMap
+  c startOfMap
+type PartOfTheWorldMap size 18
+  0 partOfMapNode *RenderNode
+  4 partOfMapShape *DrawnShape
+  8 partBrightnessNow
+  c partFade
+  10 partBrightnessBefore
+  15 partFadeBits
+type WorldMap
+  20 spotsOnMap[64] SpotOnTheWorldMap
+  1020 partsOfMap[3] PartOfTheWorldMap
+  1080 wantedX
+  1084 wantedZ
+  1090 pointedPlace Vec4
+  10a0 mapHandPage *WorldMapHandPage
+  10a4 spotInfoPage *WorldMapInfoPage
+  10a8 spotNamesPage *WorldMapNamesPage
+  10b0 mapTime
+  10bc leadersMesh
+  10c0 mapPackets *MeshPacketWriter
+  10c4 mapModel *Model
+  10c8 mapModelFile
+  10cc spotInfoShown
+  10d0 spotPointedAt
+  10d4 infoBrightness
+  10d8 infoBrightnessGoal
+  10f4 spotNameScale
+  10fc spotNow
+  10ff spotChosen
+  1102 mapStep
+  1105 mapFlags
+  1106 mapFlags2
+  1107 mapFlags3
+given WorldMap a0 mod010:48f180 mod010:48f770 mod010:48f800 mod010:48f8b0 mod010:493970 mod010:4939f0 mod010:4938c0 mod010:493a90 mod010:4933f0 mod010:4936d0
+given PartOfTheWorldMap a0 mod010:494670 mod010:4947a0
+global 495480 worldMap
+type StoryBlock
+  220 worldMapSpot
+given EventInterpreter a0 mod010:48f000
+type EventInterpreter
+  44c variable9
+given WorldMapNamesPage a0 mod010:494370
+given WorldMapInfoPage a0 mod010:493ed0 mod010:494140
+# A node that shows one of its sets of parts, by how large it is on the screen (640 over how far off it is): the first part of
+# each set, and between which sizes each is shown
+type NodeWithParts
+  218 firstPartOfSet[8]
+  238 setCount
+  23c setShown
+  240 setFromSize[8]
+  260 setUntilSize[8]
+  280 seenFrom *SceneView
+type MpegPicture
+  38 progressiveFrameOf
+  3c topFieldFirstOf
+  40 repeatFirstFieldOf
+  44 centreAcrossOf[3]
+  50 centreDownOf[3]
+  5c displayWidthOf
+  60 displayHeightOf
+type MpegMovie
+  20 pictureFlags
+  28 secondPictureStamp
+  30 secondPictureOtherStamp
+  38 secondPictureFlags
+  18 pictureOtherStamp
+type MpegDecoder
+  4 decodingNow
+  8 pictureReady
+  8c stampsWorkedOut
+  90 stampsPerField
+  98 lastStamp
+  9c halfStamps
+  a0 fieldsShown
+  a8 wholePicturesAtMost
+  ac forwardPicturesAtMost
+  b0 bothWaysPicturesAtMost
+  b4 wholePicturesSeen
+  b8 forwardPicturesSeen
+  bc bothWaysPicturesSeen
+  c0 picturesBefore
+  c4 givesRawBlocks
+  c8 centreAcrossShown
+  cc centreAcrossShown2
+  d4 centreDownShown
+  d8 centreDownShown2
+  e0 displayWidthShown
+  e4 displayHeightShown
+  f0 widthAtMost
+  f4 heightAtMost
+  f8 blocksAtMost
+  fc groupJustBegun
+  100 stampToStart
+  108 stampToStartState
+  128 picturesDecoded
+  1b4 closedGroup
+  1b8 brokenLink
+  834 pictureShown
+type BattleUnitBase
+  b0 sheetOfUnit
+  b4 restsStill
+  cc costPartRaises
+  81c partsFile
+  820 packOfUnit
+  828 shapeFileOfUnit
+  82c secondPackOfUnit
+# (what an event says of the water that a character walks in, and what its steps sound like)
+type FieldCharacter
+  2c0 waterSet
+  4b0 waterHeightSet
+  4b4 rippleOptions
+  4b8 rippleSizeSet
+  7b0 stepSoundSet
+  7bc stepSoundGround
+  7c2 stepSoundKind
+  5e0 wholeMoveTo Vec4
+  554 wholeMoveTime
+type ActionOfAWholeMove
+  20 wholeMoveGoal Vec4
+type EmitterAction
+  14 emitterActionKind
+  30 emitterActionPlace Vec4
+# What asks a grid for its points: how many, where they go, and which of them they are, by the part of the grid
+type PointNumber size 2
+  0 pointNumberInGrid
+type PointsOfAGrid
+  0 pointsWanted
+  8 pointsTo *Vec4
+  1c pointNumbersOf[] *PointNumber
+given PointsOfAGrid a1 mod001:21bd70
+# How an enemy picks whom to go for, as its file has it: how near a unit must be for each thing that makes it look at it
+type ChoiceRules
+  0 choiceRuleBits
+  8 reachSeen
+  c reachByChance
+  10 reachShared
+  14 reachNoticed
+  1b shareWhenNear
+  21 choiceRuleKind
+  24 choiceWidestTurn
+type TargetChoice
+  7c choiceHolds
+  80 choiceRuleBitsNow
+  90 choiceMadeAt Vec4
+given ChoiceRules a3 mod028:4e78f0
 bodies NodeHeader 8 ModelPack 1c 28=ProjectorBody 30=FlareBody 4=LightBody 42=WindBody 41=PointForceBody 40=FanForceBody 15=WallBody 16=SphereBody 45=ColliderBody 26=SheetBody 25=RingBody 24=RingBody 20=SteadyForceBody 21=DragForceBody 22=GravityBody 19=ChanceBody 36=ChainBody
 bodies NodeHeader 8 ModelPack 20 *=CameraBody

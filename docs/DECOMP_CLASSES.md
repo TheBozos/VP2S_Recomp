@@ -3,7 +3,7 @@
 Made by tools/vp2_class_map.py from the lifted routines; the names and kinds are in bozo/decomp/classes.txt.
 A child is indented under its parent; sizes in hex bytes.
 
-2877 classes, 2665 with a known parent, 721 with a known size, 322 named; by kind: unknown 1386, state 835, view 339, ui 224, engine 90, sound 3.
+2877 classes, 2665 with a known parent, 721 with a known size, 324 named; by kind: unknown 1385, state 835, view 339, ui 225, engine 90, sound 3.
 
 ```
 151c80
@@ -194,16 +194,16 @@ A child is indented under its parent; sizes in hex bytes.
             154f90 view render node size 210/240/260
               1522f0 view registered collider
                 152660 view solid rectangle size 250
-                  163bb0 view field's solid rectangle size 260
+                  163bb0 view fields solid rectangle size 260
                 1526f0 view solid box size 230
                   1622a0 view collider: box size 240
                 152780 view endless solid plane size 240
                   163c40 view collider: late join size 250
               152380 view registered force
                 152810 view solid ball size 240
-                  163cd0 view field's solid ball size 250
+                  163cd0 view fields solid ball size 250
                 1528b0 view solid capsule size 270
-                  163d70 view field's solid capsule size 280
+                  163d70 view fields solid capsule size 280
               1524b0 view particle force
                 152420 view point force size 240
                   15fa70 view fading point force size 260
@@ -1211,7 +1211,7 @@ A child is indented under its parent; sizes in hex bytes.
     1694c0
       169230
       169490
-        169200
+        169200 ui world map
 169750
 169b50
   169b40
@@ -2045,7 +2045,7 @@ A child is indented under its parent; sizes in hex bytes.
         1648f0 state size 20
         164930 state size 24
         164950 state size 70
-      164970 state size a0
+      164970 state collision part of an event size a0
       164c00 state size 20
       164c20 state field map size e0
       164db0 state size 60

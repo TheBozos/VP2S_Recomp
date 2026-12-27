@@ -344,3 +344,6 @@
 15f9e0 view fading fan force
 15fa70 view fading point force
 15fb00 view fading wind force
+169010 state map picture shown
+169a20 state things put back
+17cf50 state scenery with glowing parts

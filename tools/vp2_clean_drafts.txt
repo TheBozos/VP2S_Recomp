@@ -78,7 +78,6 @@
 100b30 a0 BattleManagerAtF0_17bd90
 100b30 a0 BattleManagerAtF0_17be80
 100b30 a0 BattleManagerAtF0_17c770
-100b30 a0 BattleManagerAtF0_17cf50
 100b30 a0 BattleManagerAtF0_17d040
 100b30 a0 BattleMenu
 100b30 a0 BattleMenuLists
@@ -362,6 +361,7 @@
 100b30 a0 MenuCursor
 100b30 a0 MenuFileGroup
 100b30 a0 MenuPlacesKept
+100b30 a0 MeshElement
 100b30 a0 MeshElementEnvironmentMap
 100b30 a0 MeshElementHeightGrid
 100b30 a0 MeshElementLimbShadows
@@ -400,6 +400,7 @@
 100b30 a0 PageObject16c9e0
 100b30 a0 PagePicture
 100b30 a0 PageScene
+100b30 a0 PartChange
 100b30 a0 ParticleBurst
 100b30 a0 ParticleBurstModel
 100b30 a0 ParticleCollider
@@ -450,6 +451,7 @@
 100b30 a0 SceneList_159230
 100b30 a0 SceneObject
 100b30 a0 SceneView_153160
+100b30 a0 SceneryWithGlowingParts
 100b30 a0 Scissor
 100b30 a0 Scissor15a420
 100b30 a0 ScreenBrightness
@@ -561,6 +563,8 @@
 100be0 a0 PictureInGs
 100be0 a0 ResultsRowPointer
 100be0 a0 SceneObjectPlace
+100be0 a0 SearchStep
+100be0 a0 ShapePartAt
 100be0 a0 TextLetter
 100be0 a1 BattleUnitBase
 100be0 a1 ScaleFileHead
@@ -795,6 +799,7 @@
 120540 a1 IconsInText
 120540 a1 KeptFile
 120540 a1 MapChange
+120540 a1 MapPictureShown
 120540 a1 MemoryCardCheck
 120540 a1 OpeningMovie
 120540 a1 ParticleRulesRoot
@@ -903,6 +908,7 @@
 145870 a0 EventInterpreter
 145870 a0 FiveScreenBars
 145870 a0 TenIncomingPieces
+145870 a1 SearchStep
 145870 a2 BattleControl
 145870 a2 OneScreenBar
 145870 a3 BattleControl
@@ -971,24 +977,27 @@
 1f4d38 a3 MpegDecoder
 1f4d38 a3 MpegPicture
 1f5c30 a3 FieldManager
-1f6010 a0 HeldMemory
+1f6010 a0 CollisionBody
 1f6010 a3 FieldManager
-1f6640 a0 HeldMemory
+1f6640 a0 CollisionBody
 1f7370 a0 ObjectBody
 1f7490 a3 BattleControl
-1f78b0 a0 HeldMemory
+1f78b0 a0 CollisionBody
 1f78b0 a3 BattleControl
-1f9430 a0 HeldMemory
-1f9430 a1 HeldMemory
+1f9400 a1 CollisionBody
+1f9430 a0 CollisionBody
+1f9430 a1 CollisionBody
 1f9430 a2 GroupedScenery
 1f95a0 a0 ObjectBody
 1f9770 a0 ObjectBody
-1f97a0 a0 HeldMemory
+1f97a0 a0 CollisionBody
 1f97a0 a0 ObjectBody
 1f97a0 a1 FieldModelPack
 1f97a0 a1 ModelPack
-1f98a0 a0 HeldMemory
+1f98a0 a0 CollisionBody
 1f98a0 a0 ObjectBody
+1f9940 a0 ShapePart
+1f99b0 a0 ShapePart
 1f99f0 a0 MeshElementVertexColourScale
 1fa620 a0 KeyTrack10
 1fa690 a0 KeyTrack10
@@ -1009,8 +1018,9 @@
 1fd110 a0 BattleHairClothChain
 1fd110 a0 HairClothChain
 1fd110 a3 BattleControl
-1febb0 a0 RenderNode
-1fecb0 a0 RenderNode
+1febb0 a0 EngineObjectRoot
+1febb0 a0 NodeChain
+1fecb0 a0 NodeChain
 1ff000 a1 EventArgument
 1ff160 a0 EventInterpreter
 1ff160 a1 EventArgument
@@ -1146,13 +1156,14 @@
 215870 a3 Vec4
 216e40 a1 Matrix
 217cd0 a1 MotionTrack
+217d00 a2 Vec4
 217d30 a1 GroundZones
 217d30 a1 ReachMark
 217d30 a1 SwingTrail
 217d30 a1 UnitShadow
 217d30 a2 SceneList
-217d80 a0 EngineObjectRoot
 217d80 a0 HeightGrid
+217d80 a0 MeshElement
 217d80 a0 MeshElementEnvironmentMap
 217d80 a0 MeshElementLimbShadows
 217d80 a0 MeshElementMorph
@@ -1162,14 +1173,14 @@
 217d80 a0 MeshElementVertexColourScale
 217d80 a0 MotionFileParts
 217d80 a0 PointGrid
-217e60 a0 EngineObjectRoot
+217e60 a0 MeshElement
 218030 a2 Model
 218070 a1 Model
 219620 a0 EngineObjectRoot
 21a630 a0 EngineObjectRoot
 21a970 a0 List
 21a970 a0 SceneList
-21aa00 a1 RenderNode
+21aa00 a1 DrawnShape
 21aa00 a2 SceneList
 21b450 a0 MeshElementMorph
 21b450 a0 RenderNode
@@ -1782,7 +1793,7 @@
 299880 a0 GeneralEmitter1585f0
 2998e0 a0 GeneralEmitter1585f0
 2998e0 a0 ParticleRulesRoot
-299ac0 a0 EngineObjectRoot
+299ac0 a0 MeshElement
 299ac0 a0 MeshElementEnvironmentMap
 299ac0 a0 MeshElementUVScroll
 29a610 a0 FrameReadback
@@ -1797,7 +1808,7 @@
 29c880 a3 EventTextureUploader
 29c8f0 a0 EventArgument
 29c950 a3 RenderCamera
-29d670 a0 EngineObjectRoot
+29d670 a0 MeshElement
 29d670 a0 MeshElementMorph
 29d670 a0 MeshElementSkeleton
 29d670 a0 MeshElementTrail
@@ -2072,6 +2083,7 @@
 2bedb0 a0 MapChange
 2bedb0 a0 MapMove
 2bedb0 a0 MapMoves
+2bedb0 a0 MapPictureShown
 2bedb0 a0 MemoryCardCheck
 2bedb0 a0 Model
 2bedb0 a0 ModelPack
@@ -2126,6 +2138,7 @@
 2bedb0 a0 TaskWithALoad
 2bedb0 a0 TenIncomingPieces
 2bedb0 a0 TheBattle
+2bedb0 a0 ThingsPutBack
 2bedb0 a0 TimedFieldEffect
 2bedb0 a0 TimedScreenEffect
 2bedb0 a0 TitleScreen
@@ -2260,6 +2273,7 @@
 2bfeb0 a0 MapChangeRequest
 2bfeb0 a0 MapFileGroup
 2bfeb0 a0 MapMove
+2bfeb0 a0 MapPictureShown
 2bfeb0 a0 PassingFieldObject_165ff0
 2bfeb0 a0 PauseFrame
 2bfeb0 a0 PieceOfTheMap
@@ -2271,6 +2285,7 @@
 2bfeb0 a0 SceneList
 2bfeb0 a0 SceneList_15da70
 2bfeb0 a0 ScreenFade
+2bfeb0 a0 ThingsPutBack
 2bfeb0 a0 TimedFieldEffect
 2bfeb0 a0 Vibration
 2bfeb0 a0 WalkAlongAPath
@@ -3365,9 +3380,9 @@
 395970 a0 BattleManagerAt150
 395b40 a0 BattleManagerAt150
 395b40 a1 BattleManager
-395c60 a0 FieldCharacterBase
 395c60 a0 FieldCharacter_1608b0
 395c60 a0 FieldLeader
+395c60 a0 FieldObject
 395ca0 a0 BattleManagerAt150
 395cf0 a0 FieldLeader
 395e70 a0 FieldCharacter
@@ -3575,6 +3590,7 @@
 3c1d20 a0 EventInterpreter
 3c41b0 a0 EventInterpreter
 3c41b0 a1 FieldCharacter_160600
+3c41b0 a1 FieldObject
 3c41b0 a1 PassingFieldObject_165ff0
 3c49b0 a0 Curve
 3c4b70 a0 BattleUnitStats
@@ -4080,6 +4096,7 @@
 3e7350 a0 EnemyWithLooseParts
 3e7350 a0 EnemyWithLoosePartsAndALight
 3e74e0 a0 BattleUnitBase
+3e74e0 a2 CollisionShape
 3e7910 a0 BattleUnitBase
 3e7a30 a0 BattleUnitBase
 3e7c00 a0 BattleUnitBase
@@ -5277,6 +5294,7 @@
 43ce90 a0 BattleManagerAtF0
 43ce90 a0 GroupedScenery
 43cf30 a0 GroupedScenery
+43cf30 a2 CollisionBall
 43d160 a0 FieldLeader
 43d1d0 a0 FieldObjectHeldByAnother
 43d1d0 a0 FieldObjectWithABody
@@ -5301,8 +5319,8 @@
 43d370 a0 BattleManagerAtF0_17bd90
 43d370 a0 BattleManagerAtF0_17be80
 43d370 a0 BattleManagerAtF0_17c770
-43d370 a0 BattleManagerAtF0_17cf50
 43d370 a0 BattleManagerAtF0_17d040
+43d370 a0 SceneryWithGlowingParts
 43d4c0 a0 FieldCharacterBase
 43d580 a0 BattleManagerAtF0
 43d580 a0 BattleManagerAtF0_1765d0
@@ -5320,8 +5338,8 @@
 43d580 a0 BattleManagerAtF0_17bd90
 43d580 a0 BattleManagerAtF0_17be80
 43d580 a0 BattleManagerAtF0_17c770
-43d580 a0 BattleManagerAtF0_17cf50
 43d580 a0 BattleManagerAtF0_17d040
+43d580 a0 SceneryWithGlowingParts
 43d5e0 a0 FieldObjectHeldByAnother
 43d5e0 a0 FieldObjectWithABody
 43d5e0 a0 FieldPlatformOfAnEvent
@@ -6150,12 +6168,22 @@
 48e220 a0 AttackThatOthersJoin
 48e430 a0 AttackThatOthersJoin
 48f820 a0 ModelPack
+48fc70 a0 ElementPage
+490020 a0 ThingsPutBack
+490130 a0 ThingsPutBack
 490170 a1 ChapterTitlePage
+4901c0 a0 ThingsPutBack
+490320 a0 ThingsPutBack
 490430 a0 StaffRollPage_168c08
 4904a0 a0 StaffRollPage_168c08
 4904f0 a0 StaffRollPage_168c08
 490650 a0 StaffRollPage_168c08
 4906b0 a0 ElementPage
+490870 a0 ThingsPutBack
+490a60 a0 ThingsPutBack
+490aa0 a0 ThingsPutBack
+491260 a0 ThingsPutBack
+4912d0 a0 ThingsPutBack
 4914b0 a1 FieldCharacter
 4914b0 a1 FieldCharacter_1695b0
 4914b0 a1 FieldCharacter_169760
@@ -7134,6 +7162,7 @@ mod007 48f5a0 a0 FieldCharacterBase
 mod007 48f5a0 a0 PieceOfTheMap_168cd0
 mod007 48f5a0 a1 FieldModelPack
 mod007 48f5a0 a1 ModelPack
+mod011 4911a0 a0 ThingsPutBack
 mod014 495a30 a0 ElementPage_169c40
 mod014 498e50 a1 CampScreen14
 mod014 4993b0 a0 CampListPage_169d98

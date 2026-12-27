@@ -21,6 +21,7 @@
 #   into 24c1f0                      a method that builds what it gives back at its first argument: its object is the second
 #   loads Element 8 in 2ecef0         what this routine reads at +8 of anything points to an object of the type
 #   returns 1012b0 2 PartyRecord      what a function returns (2: when its second argument is that)
+#   stack OwnedItemRow 90 in mod020:49f900     a record of the type lies at +90 of this routine's stack
 
 type DiscReader
   14 requests *DiscRequest
@@ -1908,7 +1909,7 @@ type SceneryGroup size 70
   50 step
 type GroupedScenery
   1bc groupsTold
-  1c0 parts
+  1c0 parts *ShapePartAt
   1c4 partCount
   1c8 linkCount0
   1cc linkCount1
@@ -3056,7 +3057,7 @@ type MeshFile
   8 data
   c placeInCopy
   10 place
-  14 ownHeader
+  14 ownHeader *MeshHeader
   1c dataAligned
 method 25cb00 MeshFile::nextPart
 method 25cb30 MeshFile::nextPartOfCopy
@@ -3070,7 +3071,7 @@ type Model
   738 meshCopier
   77c partLists
   780 partListsKept
-  784 partChanges
+  784 partChanges *PartChange
   788 partChangeCount
   78c firstChangedPart
   790 builtParts
@@ -4322,20 +4323,36 @@ type CollisionBall size 20
   c ballBits
   e ballNumber
   10 ballPlace Vec4
+# A shape's parts are a tree: each hangs on a node of the model by name, and has a ball that holds it whole, then balls of
+# its own from a number on
+type ShapePart size 20
+  0 childParts *ShapePart
+  4 partNode *RenderNode
+  8 partUse
+  9 partUseNow
+  a partBits
+  b partGroup
+  c partNameNumber
+  e firstBall
+  10 partBall Vec4
+type ShapePartName size 14
+  4 partNameText
+type ShapePartAt size 4
+  0 partAt *ShapePart
 type CollisionShape size 50
   0 shapeKind
   1 shapeBits
   2 shapeParts
+  8 partNames *ShapePartName
   4 ballCount
   c balls *CollisionBall
   10 shapeCornerA Vec4
   20 shapeCornerB Vec4
-  34 shapeOwner
-  38 shapeUse
-  39 shapeUseNow
-  40 wholeBall Vec4
+  30 firstPart ShapePart
 type CollisionBody
   0 fileShape *CollisionShape
+  4 shapeMemory
+  8 shapeBorrowed
   10 bodyModel *RenderNode
 type ObjectBody size 130 on CollisionBody
   20 bodyBox Box
@@ -4475,19 +4492,19 @@ type OneScreenBar
   16c barStep
 # A motion's keys, by their size: which two a time is between
 type Keys8
-  4 keys
+  4 keys *Key8
   18 keyCount
   1c lastKey
   22 keysKind
   23 keysFlags
 type Keys12
-  4 keys
+  4 keys *Key12
   1c keyCount
   20 lastKey
   26 keysKind
   27 keysFlags
 type Keys32
-  4 keys
+  4 keys *Key32
   38 keyCount
   3c lastKey
   42 keysKind
@@ -7029,7 +7046,7 @@ type Model
   728 callListB
   72c pictureLists
   730 partListMemory
-  734 partListsAt
+  734 materialList *MeshMaterial
 type BattleUnitBase
   4c8 thirtySecondWaits[3]
 type MpegDecoder
@@ -7357,7 +7374,7 @@ type BattleUnitBase
   408 appearShare
   4dc attackRaisedSteps
   598 waitedTime
-  8c8 loadedParts
+  8c8 loadedParts *CollisionBody
   ad0 partsPackEntry
   11a0 targetMode
   11a1 targetFlags
@@ -7768,7 +7785,7 @@ type Text15a2f0
 type BattleGroundGrid
   3c fileFreed
   3e gridKind
-  106c cellEdges
+  106c cellEdges *CellEdge
   1070 edges
 type BattleUnitBase
   bd actionNumberBefore
@@ -8528,7 +8545,7 @@ type BattleGroundGrid
   38 heightStep
   40 takenCells[1024] GridCell
   1040 takenCount
-  1044 searchNodes
+  1044 searchNodes *SearchStep
   104c searchMemory
   1050 wayMemory
   1054 wayCells
@@ -8939,7 +8956,7 @@ type CameraRig
   8 rigPath *RigAlongAPath
   81 rigFlags
 type GroupedScenery
-  e8 collisionShape *HeldMemory
+  e8 collisionShape *CollisionBody
 type Sprite
   cc spritePicture
 type KeyTrack18
@@ -11679,7 +11696,7 @@ type MeshDrawing size 20
   0 primitive
   2 blendRow
   3 textureNumber
-  6 drawMode
+  6 meshLightMode
 given MeshDrawing a1 mod001:200b00 mod028:4d73d0
 # The opening's own steps: the movie, then the title
 type OpeningMovie
@@ -12632,16 +12649,16 @@ type MeshPacketSettings size 110
   1c settingsUnpack
   20 picturesGif GifTag
   30 blendWord
-  34 packetDrawMode
+  34 packetLightMode
   38 plainBlendWord
   3c packetBlended
   40 pictureRegister
   48 pictureTo
   50 pictureRegister2
   58 pictureTo2
-  60 packetColour
-  64 packetColourG
-  68 packetColourB
+  60 packetAmbient
+  64 packetDiffuse
+  68 packetShine
   80 stripGif GifTag
   90 fanGif GifTag
   a8 packetTexture
@@ -13159,5 +13176,256 @@ type BattleCamera
   5c pictureShare2
   60 mixingPictures
 given BattleSoundCues a0 mod028:385240 mod028:385280
+# One step of the search for a way over the battle's ground: the step it was reached from, and its cell
+type SearchStep size 8
+  0 stepBefore *SearchStep
+  4 stepCell
+given SearchStep a1 mod028:42b9f0 mod028:42ba2c mod028:42ba34 mod028:42bda0
+given SearchStep a2 mod028:42b9f0 mod028:42bda0
+# What stands at a cell's edges: the sides that are closed
+type CellEdge size 4
+  3 closedSides
+# One thing the shop makes to order: what it takes of what, how many are wanted and how many there can be
+type ShopRow
+  8 rowPrice
+  49 mostWanted
+  4a wanted
+  4b mostToMake
+  4c rowFlags
+type ShopScreen
+  13840 shopRowsFromOne[] *ShopRow
+  13844 shopRows[] *ShopRow
+# A thing of a map that puts another there again and again, and the one it has put there last
+type ThingPutBack size 1c
+  0 putBy *FieldObject
+  4 putBack *FieldObject
+  14 putBackTime
+  18 putBackFlags
+type ThingsPutBack
+  20 thingsPutBack[8] ThingPutBack
+  100 thingCount
+  101 thingFlags
+given ThingsPutBack a0 mod011:48f540 mod011:490870
+given ThingPutBack a1 mod011:491260 mod011:490a60 mod011:4911a0 mod011:490870
+type MapPictureShown
+  1c shownFlags
+  20 pictureSize
+  24 picturePage *ElementPage
+  28 pictureUploader *EventTextureUploader
+  2c pictureReader
+  30 pictureTimer
+  34 pictureWait
+  38 pictureMemory
+  3c pictureFlags
+given MapPictureShown a0 mod008:48f3a0
+# A link hangs from the next by joints: how loose it is (one that its node holds is not moved at all), where it is
+# and was, and what pushes it on in this step
+type ChainLink
+  0 heldByNode
+  1 linkFlags
+  8 linkEndNode *RenderNode
+  c joints *ChainJoint
+  14 jointCount
+  24 looseness
+  50 linkPush Vec4
+  60 linkPlaceInParent Vec4
+type ChainJoint size 40
+  0 turnedPlace Vec4
+  20 jointFlags
+  21 onlyPulls
+  28 jointLength
+  2c jointStiffness
+  38 otherLink *ChainLink
+type NodeChain
+  16 bodyNodeCount
+  34 chainOwner *RenderNode
+given ChainLink a0 mod001:1fb8c0
+# The same as a model's file has it: the chain, its links, and their joints
+type ChainInFile
+  10 fileLinkCount
+  12 fileJointCount
+  14 fileBodyCount
+  17 hasOwner
+  18 ownerEntry
+given ChainInFile a2 mod001:25e910
+given NodeChain a1 mod001:25e910
+given CollisionBody a0 mod001:1f98a0 mod001:1f97a0 mod001:1f9430 mod001:1f94a0
+given CollisionBody a1 mod001:1f9430
+given ShapePart a0 mod001:1f9940
+given ShapePart a1 mod001:1f95a0 mod003:41fb70 mod003:41fd90 mod003:41ff30 mod028:3e7270 mod028:3e74e0 mod028:4f4040 mod028:407420 mod028:43cf30 mod028:43a520 mod028:43a680 mod028:439bf0 mod028:4396b0
+given ShapePart a2 mod003:41f8c0
+given BattleUnitBase a1 mod028:3e3e50 mod028:3e4190
+given KeyTrack40 a0 mod028:4ad1f0 mod003:42c750
+given KeyTrack18 a0 mod003:42d6b0
+given FieldPad a0 mod003:43aa30
+given BattleControl a0 mod028:4176a0 mod028:417cd0 mod028:417a00 mod028:417a50
+# What a shape is made of beside its mesh: the list of its mesh elements (morph, skeleton, moving pictures ...), and the
+# two copies of its drawing packets, of which one is built while the other is drawn
+type MeshElements size 90 on List
+  54 elementsOf *RenderNode
+  74 packetMemory[2]
+  7c packetLists[2]
+  8a packetNow
+  8d packetFlags
+type DrawnShape
+  5b4 elements MeshElements
+type MeshElement on EngineObjectRoot
+  14 elementFile
+  18 elementOn
+  1c elementBits BitSet
+as MeshElement 153610
+given MeshElements a0 mod001:218170 mod001:217fc0 mod001:218070 mod001:217f50 mod001:218030 mod001:29ad30 mod001:21aa00
+given DrawnShape a1 mod001:217d30
+returns 217e60 MeshElement
+given MeshElement a0 mod001:217e60
+loads SceneLight 140 in 20d9d0
+loads SceneLight 148 in 20d9d0
+loads SceneLight 170 in 20d9d0
+loads SceneLight 160 in 20d9d0
+type SceneLight
+  94 beamAwayX
+  a4 beamAwayY
+  b4 beamAwayZ
+type ConeOfLight size 10
+  0 coneEdgeOf
+  4 coneSlopeOf
+  8 coneReachOf
+type SceneLights
+  280 pointReaches[]
+  290 coneWays[2] Vec4
+  2b0 conePlaces[2] Vec4
+  2d0 coneColours[2] Vec4
+  2f0 cones[2] ConeOfLight
+# The lights that throw a shadow of a thing: at most four, with how bright each is there and how dark its shadow
+type ShadowCasters
+  0 casterCount
+  4 casterThrows[]
+  8 casters[] *SceneLight
+  18 casterBrightness[]
+  28 casterShadows[]
+given ShadowCasters t1 mod001:20d9d0
+given Vec4 a2 mod001:20d9d0
+# A ground some of whose models glow: each waits, brightens, holds, fades and waits again, a little apart from the next
+type GlowingPart size 60
+  0 glowState
+  4 glowModel *RenderNode
+  8 glowAge
+  c glowHold
+  10 glowFade
+  14 glowWait
+  18 glowSetting
+  1c glowGrowth
+  20 glowColour Vec4
+  30 glowMost Vec4
+  40 glowColourKept Vec4
+  50 glowColourFaded Vec4
+type SceneryWithGlowingParts
+  640 glowFading
+  641 glowFadingFast
+  644 glowingParts *GlowingPart
+  648 glowingPartCount
+given SceneryWithGlowingParts a0 mod048:514ba0 mod048:514850 mod048:514f70 mod048:515320 mod048:5157c0
+# Keys of values that change over time, in three sizes; the middle one keeps its time in the upper three bytes of a word
+type Key8 size 8
+  6 keyTime8
+type Key12 size c
+  8 keyKind12
+  9 keyTimeLow
+  a keyTimeMiddle
+  b keyTimeHigh
+type Key32 size 20
+  0 keyTime32
+# A picture's file: how many pictures and sets of colours, and where the first of each lies
+type PictureFile
+  10 filePictures
+  12 fileColourSets
+  1c firstPicture ~PictureInFile
+  20 fileColourBytes
+  24 fileColours ~SentPixels
+  28 fileColoursWide
+type PictureInFile
+  10 pictureWide
+  12 pictureHigh
+  14 pictureBytes
+  18 pictureSentAt
+given PictureFile a1 mod001:2f37b0
+# How a part of a model is drawn, as the geometry unit reads it: rows of four, from the one at 10 on. The words of its pictures
+# stand twice, for both drawing contexts; the second half is for a picture laid over the first. A model may have a list of
+# them that its parts pick from by number
+type MeshMaterial size 100
+  20 materialBlend
+  24 materialLighting
+  34 materialPictureHigh
+  3c materialLightPower
+  44 materialPictureHigh2
+  5c materialFromList
+  60 materialAmbient
+  64 materialDiffuse
+  68 materialShine
+  74 materialPrimitive
+  84 materialPrimitive2
+  90 materialKeepsBackFaces
+  94 hasPictureOver
+  98 materialPicture
+  9c materialPalettePart
+  a0 materialBlendOver
+  a4 materialEmbossDepth
+  b4 overPictureHigh
+  c4 overPictureHigh2
+  d4 overPrimitive
+  e4 overPrimitive2
+  f8 overPicture
+type PartChange size c
+  0 newBlend
+  4 newBlendOver
+  8 whatChanges
+# How a mesh is drawn, as handed to the packets' writer: how the light falls on it (0 not at all, 1 plain, 2 squared again and
+# again, 3 with a shine), the power and weights that takes, and the four routines the geometry unit runs over its vertices
+type MeshDrawing
+  4 palettePart
+  5 keepsBackFaces
+  7 lightPower
+  8 ambientWeight
+  c diffuseWeight
+  10 shineWeight
+  14 embossDepth
+  19 vertexRoutine0
+  1a vertexRoutine1
+  1b vertexRoutine2
+  1c vertexRoutine3
+type MeshPacketSettings
+  4c packetLightPower
+  a0 packetKeepsBackFaces
+  ac packetPalettePart
+  b4 packetEmbossDepth
+  cc packetEmbossed
+type MeshPacketWriter
+  c9 writtenRoutine0
+  ca writtenRoutine1
+  cb writtenRoutine2
+  cc writtenRoutine3
+type MeshPacketHead
+  3c headRoutine0
+  3e headRoutine1
+  40 headRoutine2
+  42 headRoutine3
+type MeshHeader
+  34 meshCount
+  38 materialsAt
+  56 vertexRoutineCount
+  57 meshLighting
+  59 meshesInGroups
+given Vec4 a2 mod028:49ca30 mod028:3e90e0
+given Vec4 a1 mod028:4087c0
+# Where the next word of a packet goes, while a routine writes it: it keeps this on its stack, and what it calls steps it on
+type PacketCursor size 4
+  0 packetAt
+given PacketCursor a1 mod001:1e8400 mod001:1e82e0 mod001:2c83e0 mod028:4c5bb0
+# The item that a sort has in hand, while it moves the others up
+stack OwnedItemRow 90 in mod020:49f900 mod020:49fc20 mod020:49ff40 mod020:4a0260 mod020:4a0580 mod020:4a08a0 mod020:4a0bc0 mod020:4a0ef0 mod020:4a1bc0 mod020:4a1ed0 mod020:4a21e0 mod020:4a24f0
+stack ListedItemRow 90 in mod014:49e290 mod014:49e570 mod014:49e850 mod014:49eb30 mod014:49ee10 mod014:49f0f0 mod014:49f3d0 mod014:49f6b0 mod014:49f970 mod014:49fc50 mod014:49ff30 mod014:4a0210 mod014:4a04d0 mod014:4a0790
+# The slopes of a key that was given none: zeros, kept here
+stack Vec4 10 in mod001:24ca40 mod001:24cb60 mod001:24cbd0 mod001:24cc40 mod002:366d60 mod002:366e80 mod002:366ef0 mod002:366f60 mod003:3de4d0 mod003:3de5f0 mod003:3de660 mod003:3de6d0 mod028:446a00 mod028:446b20 mod028:446b90 mod028:446c00
+stack Vec4 20 in mod001:24ca40 mod001:24cb60 mod001:24cbd0 mod001:24cc40 mod002:366d60 mod002:366e80 mod002:366ef0 mod002:366f60 mod003:3de4d0 mod003:3de5f0 mod003:3de660 mod003:3de6d0 mod028:446a00 mod028:446b20 mod028:446b90 mod028:446c00
 bodies NodeHeader 8 ModelPack 1c 28=ProjectorBody 30=FlareBody 4=LightBody 42=WindBody 41=PointForceBody 40=FanForceBody 15=WallBody 16=SphereBody 45=ColliderBody 26=SheetBody 25=RingBody 24=RingBody 20=SteadyForceBody 21=DragForceBody 22=GravityBody 19=ChanceBody 36=ChainBody
 bodies NodeHeader 8 ModelPack 20 *=CameraBody

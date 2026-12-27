@@ -4660,9 +4660,10 @@ ON_STACK = re.compile(r'(?:i64\()?frame(?: \+ (0x[0-9a-f]+|\d+))?\)?$')
 IN_FRAME = re.compile(r'\b([IUFQ]\d+)\[frame(?: \+ (0x[0-9a-f]+|\d+))?\]')
 
 
-def stack_records(text, known):
-    """The fields of the records a routine keeps on its stack, by name: what they are, the routines say that it hands them to."""
-    kept = {}
+def stack_records(text, known, here=()):
+    """The fields of the records a routine keeps on its stack, by name: what they are, the routines say that it hands them to,
+    or the layouts of this one (`here`)."""
+    kept = {at: {t} for at, t in here}
     for m in CALLED.finditer(text) if 'frame' in text else ():
         end, depth, args, start = m.end(), 1, [], m.end()
         while depth and end < len(text):
@@ -4692,11 +4693,27 @@ def stack_records(text, known):
     return IN_FRAME.sub(name, text) if sure else text
 
 
-def body_of(text, known):
+CURSOR = re.compile(r'\bput(?:Word|Write)\((frame \+ 0x[0-9a-f]+), ')
+
+
+def cursors(text, known):
+    """Where the next word of a packet goes, kept on the stack while the packet is written (the layouts' PacketCursor)."""
+    if 'PacketCursor' in known.types:
+        for place in set(CURSOR.findall(text)):
+            text = text.replace(f'I32[{place}]', f'I32[{place} + PacketCursor::packetAt]')
+    return text
+
+
+def body_of(text, known, module=None, address=0):
     text = variables(text)[0]
     if known:
-        text = stack_records(text, known)
-    return stepped_writes(chain_tags(drawn_words(register_packets(pointed_vectors(float_constants(stack_vectors(text)[0])))))) if known else text
+        text = stack_records(text, known, known.stacks.get((module or 'main', int(address, 16)), ()))
+        return cursors(written(text), known)
+    return text
+
+
+def written(text):
+    return stepped_writes(chain_tags(drawn_words(register_packets(pointed_vectors(float_constants(stack_vectors(text)[0]))))))
 
 
 def write(out, good, known=None):
@@ -4709,7 +4726,7 @@ def write(out, good, known=None):
         text = ('// Written by tools/vp2_decomp_clean.py from the drafts of the same name: plain C++.\n#include "decomp/clean.h"\n\n'
                 f'namespace vp2s::decomp {{\nvoid linkClean_{stem}(){{}}\n}}\n\nnamespace vp2s::decomp::clean {{\n'
                 + ''.join(sorted({d for g in items for d in g[7]})) + '\n'
-                + '\n'.join(f'// {g[1] or "main"} {g[2]} {g[3]}\n{body_of(g[5], known)}{g[6]}' for g in items) + '}\n')
+                + '\n'.join(f'// {g[1] or "main"} {g[2]} {g[3]}\n{body_of(g[5], known, g[1], g[2])}{g[6]}' for g in items) + '}\n')
         if known:
             text = known.class_tables(known.sums(text))
             text = known.named(text).replace('\nnamespace vp2s::decomp::clean {\n', '\nnamespace vp2s::decomp::clean {\n' + known.constants(text), 1)

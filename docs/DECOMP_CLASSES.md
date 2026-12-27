@@ -3,7 +3,7 @@
 Made by tools/vp2_class_map.py from the lifted routines; the names and kinds are in bozo/decomp/classes.txt.
 A child is indented under its parent; sizes in hex bytes.
 
-2877 classes, 2665 with a known parent, 721 with a known size, 300 named; by kind: unknown 1388, state 833, view 339, ui 224, engine 90, sound 3.
+2877 classes, 2665 with a known parent, 721 with a known size, 303 named; by kind: unknown 1386, state 835, view 339, ui 224, engine 90, sound 3.
 
 ```
 151c80
@@ -2235,13 +2235,13 @@ A child is indented under its parent; sizes in hex bytes.
   168cc0
 168f00
   168f30
-169010 size 40
+169010 state map picture shown size 40
 169040
 169070
 169090
   1690a0
 169830
-169a20 size 104
+169a20 state things put back size 104
 169a50
 169a80
 169aa0
@@ -2832,7 +2832,7 @@ A child is indented under its parent; sizes in hex bytes.
           17be80 state
           17c680 state
           17c770 state
-          17cf50 state
+          17cf50 state scenery with glowing parts
           17d040 state
         172e70 state size 410/370
           172d20 state size 380

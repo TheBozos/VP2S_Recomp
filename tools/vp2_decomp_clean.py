@@ -4209,6 +4209,9 @@ KEEPS_FRAME = {0x1f7370}      # a handler of the port reads the return address i
 # Where idle threads sit frame after frame: SleepThread's callers, the thread body 119750 and the shop's 420890 under it. As C++
 # they would keep a host stack for ever, and no state can be saved while one is kept (VP2S_DECOMP_TRACE_KEPT shows them).
 RESTS = {0x1196f0, 0x10a2d0, 0x119750, 0x420890, 0x138258}
+# Polled in a loop until a disc read is done (2ec610): only the call to the draft lets the other threads run, so as C++ the loop
+# never ends. The proof compares results and cannot see it; the boot does.
+POLLED = {0x103870}
 # Sites whose handlers change other registers than their instruction does, or decide by the return address on entry.
 # Cheat sites read one by one (native_cheats.cpp): they set the register their instruction sets, or leave its store out,
 # from the registers it and the code around it use.
@@ -4992,7 +4995,7 @@ class Work:
             known[target] = text
             return got
         try:
-            if int(address, 16) in KEEPS_FRAME | RESTS:
+            if int(address, 16) in KEEPS_FRAME | RESTS | POLLED:
                 raise Unsupported('a handler of the port looks at its frame')
             if f'{address} {symbol}' in self.unproven:
                 raise Unsupported('not proven')

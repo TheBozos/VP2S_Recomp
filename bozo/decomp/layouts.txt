@@ -15199,5 +15199,80 @@ method 2b23c0 MotionData::findTrack
 given FieldObject a0 mod003:43d810
 type FieldObject
   c0 scale Vec4
+# Values that change with time: rows of a time and three values, how many are in use and how many there is room for
+type TimedValues
+  4 timedValues *Vec4
+  1c timeCovered
+  20 valuesUsed
+  22 valuesMost
+given TimedValues a0 mod003:386450 mod028:449e60 mod028:449e68 mod024:449e60 mod024:449e68
+# A box to run into: its corners, and its six planes, worked out when first asked for (their w is 0 till then)
+type BoxOfPlanes
+  20 boxBits
+  b0 corners[8] Vec4
+  130 planes[6] Vec4
+given BoxOfPlanes a0 mod003:35f140 mod003:35f760
+# A ball to run into: 26 points on its skin, its middle and its radius
+type BallShape
+  0 ballSize
+  10 ballPlace Vec4
+given BallShape a1 mod003:35ef10
+type BallOfPoints
+  18 ballGiven *BallShape
+  30 skinPoints[26] Vec4
+  1c0 ballMiddle Vec4
+  1e0 ballRadius
+given BallOfPoints a0 mod003:35ef10
+# Which planes of a box (92..) a thing is behind, and the corners (8a..) that follow from three of them
+type BoxSides
+  8a cornerBehind0
+  8b cornerBehind1
+  8c cornerBehind2
+  8d cornerBehind3
+  8e cornerBehind4
+  8f cornerBehind5
+  90 cornerBehind6
+  91 cornerBehind7
+  92 planeBehind0
+  93 planeBehind1
+  94 planeBehind2
+  95 planeBehind3
+  96 planeBehind4
+  97 planeBehind5
+given BoxSides a0 mod003:368cf0
+# +f0 of the battle system (class 16eb20): a picture that slides to its place while it fades in or out, and how long it stays
+type BattleSystemAtF0
+  e0 slideX
+  e4 slideY
+  e8 slideToX
+  ec slideToY
+  f0 slideOpacity
+  f4 slideWaited
+  f8 slideWaitMost
+  190 slidePicture *Element
+given BattleSystemAtF0 a0 mod028:377e70 mod028:377fe0 mod028:378160
+# The compiler's double arithmetic (gcc's software floats): a double taken apart. Kinds: 0, 1 not a number, 2 zero, 3 a number, 4 infinite
+type DoubleParts size 18
+  0 numberKind
+  4 belowZero
+  8 powerOfTwo
+  10 fraction
+given DoubleParts a0 1266a8 1264d8 126db8
+given DoubleParts a1 126608 1266a8 126db8
+given DoubleParts a2 1266a8
+stack DoubleParts 0 in main:126940 main:1268e8 main:1269a8 main:126c50 main:126ed0 main:126f20 main:126fd8
+stack DoubleParts 20 in main:126940 main:1268e8 main:1269a8 main:126c50 main:126ed0
+stack DoubleParts 40 in main:126940 main:1268e8 main:1269a8
+type ShopDetailPage
+  374c detailTexts[32] Text
+# The parts of a battle sound file that are enciphered, two for each kind of file
+type SealedSoundPart size 10
+  0 sealedFrom
+  4 sealedCount
+  8 sealedSeed
+  c sealedShift
+type BattleSoundLoad
+  30 sealedKind
+object 50e820 100 sealedSoundParts SealedSoundPart
 bodies NodeHeader 8 ModelPack 1c 28=ProjectorBody 30=FlareBody 4=LightBody 42=WindBody 41=PointForceBody 40=FanForceBody 15=WallBody 16=SphereBody 45=ColliderBody 37=CapsuleBody 38=BallBody 39=PlaneBody 47=SolidRectangleBody 26=SheetBody 25=RingBody 24=RingBody 20=SteadyForceBody 21=DragForceBody 22=GravityBody 19=ChanceBody 36=ChainBody
 bodies NodeHeader 8 ModelPack 20 *=CameraBody

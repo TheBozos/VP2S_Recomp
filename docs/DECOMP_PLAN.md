@@ -1174,6 +1174,17 @@ over from `main`. The whole check found four faults, three of them older than th
 Six unit tests still expected truncating arithmetic or a return-address check; they follow the engine's rounding now.
 `VP2S_COOP_WORLD_DUMP=<stem>` writes the compared state at every hash, to find such a desync; it shows on one core.
 
+### Routines proven over the game's own memory (2026-12-27)
+
+`VP2S_DECOMP_PROVE_MEMORY=<image>[,<image>...]` tries the routines that made-up memories never bring to their end over a
+scene's end memory (`VP2S_BOZO_END_RAM`'s `.inplace`), their arguments objects found in it. Of the 343 routines never
+proven, 62 passed the usual 32 rounds that way. Alone and over up to 3,000 rounds 19 of those differed after all, mostly in
+registers left over for a call, and 16 ended in fewer than 8 rounds: 28 became plain C++, 316 stay on the list.
+So 32 rounds can miss a rare difference: a routine that comes off the list is tried alone, over 3,000.
+
+`103870` (the disc reader's poll) stays a draft for good: `2ec610` asks it in a loop until a read is done, and only the call
+to the draft lets the other threads run. The proof compares results and cannot see that; the boot does.
+
 ### Drafts to C++: `tools/vp2_decomp_clean.py`, `bozo/decomp/clean.h` (2026-12-22)
 
 A lifted draft is still the MIPS code: every register, every sign extension. The tool rewrites it as a C++ function of
@@ -1251,7 +1262,7 @@ DiscReader::requests] + DiscRequest::kind]` for `U8[v5 + I32[i32(a0) + 0x14] + 0
 - Fields go down to a class's children.
 
 A name changes no code: `--numbers` writes the output without any, and must give the same files as before a change to the
-names. On 2026-12-27: 1,966 of 20,996 routines named (241 of them script instructions known only by number) and 227,956 of 292,198 memory accesses by name (78.0%, about 1,900 of them the x, y, z and w of vectors and about 2,060 of them the packets for the graphics chip, each named by one rule; the total was 309,598, of which it would be 73.6%, until 15,062 on the stack became vectors and 1,812 were folded into the calls that write packets word by word; about 600 more went with 447 checksum loops that became calls and about 3,300 with the loops that clear bit sets, tools/vp2_clean_sums.py); places of the stack frame that are written before they are read became C++ variables in 534 routines (tools/vp2_clean_locals.py). The remaining drafts are followed too, for what they hand to routines (tools/vp2_clean_drafts.py). Types also spread from a routine to what it is given (an argument handed to a class's method is of that class), and from routines without a name whose argument is known by what they do with it (`given` in layouts.txt). A number kept under a key tells its object too: two keys at one place are never shared by two types (`key`). The table a class puts in its objects is written by the class's name (`classTable`, `classes::`).
+names. On 2026-12-27: 1,967 of 20,996 routines named (241 of them script instructions known only by number) and 228,985 of 292,198 memory accesses by name (78.4%, about 1,900 of them the x, y, z and w of vectors and about 2,060 of them the packets for the graphics chip, each named by one rule; the total was 309,598, of which it would be 74.0%, until 15,062 on the stack became vectors and 1,812 were folded into the calls that write packets word by word; about 600 more went with 447 checksum loops that became calls and about 3,300 with the loops that clear bit sets, tools/vp2_clean_sums.py); places of the stack frame that are written before they are read became C++ variables in 534 routines (tools/vp2_clean_locals.py). The remaining drafts are followed too, for what they hand to routines (tools/vp2_clean_drafts.py). Types also spread from a routine to what it is given (an argument handed to a class's method is of that class), and from routines without a name whose argument is known by what they do with it (`given` in layouts.txt). A number kept under a key tells its object too: two keys at one place are never shared by two types (`key`). The table a class puts in its objects is written by the class's name (`classTable`, `classes::`).
 The next names are one line each in layouts.txt.
 (Not in that count: about 24,800 more accesses read or write the place of an object's method table and already say so, as
 `classTable`. They are kept apart, so that the running count stays the same measure from one day to the next.)

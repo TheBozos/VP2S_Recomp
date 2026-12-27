@@ -652,6 +652,38 @@ struct Pages {
     }
 }g_pages;
 
+// VP2S_DECOMP_PROVE_MEMORY=<image>[,<image>...]: the game's own memory at some scene's end (VP2S_BOZO_END_RAM's .inplace),
+// for the routines that made-up memories never bring to their end (they walk lists and rows whose ends are not there). The
+// arguments are then objects found in it: mostly of the classes whose tables name the routine.
+struct RealMemory {
+    static constexpr uint32_t kTables=0x151c80u,kTablesEnd=0x1c8000u,kFrom=0x1c8b80u,kTo=0x1f00000u;
+    std::vector<uint32_t> any,mine;        // places holding a class table's address, and those of the routine's own classes
+    bool on=false;
+    static uint32_t at(const uint8_t *m,uint32_t p){uint32_t w;std::memcpy(&w,m+p,4);return w;}
+    void read(const uint8_t *m){
+        any.clear();on=true;
+        for(uint32_t p=kFrom;p<kTo;p+=4){const uint32_t w=at(m,p);if(w>=kTables && w<kTablesEnd && !(w&3) && at(m,w+8)>=0x100000u && at(m,w+8)<0x560000u)any.push_back(p);}
+    }
+    // The table pointer is not always an object's first word (sub-objects, bases with fields before it): the object's
+    // start is guessed as the nearest heap block head before it, one time in three.
+    void choose(const uint8_t *m,uint32_t routine){
+        mine.clear();std::vector<uint32_t> in;
+        for(uint32_t p=kTables;p<kTablesEnd;p+=4)if(at(m,p)==routine)in.push_back(p);
+        if(!in.empty())for(const uint32_t p:any){const uint32_t t=at(m,p);for(const uint32_t q:in)if(t<=q && q-t<0x180u){mine.push_back(p);break;}}
+    }
+    static uint32_t start(const uint8_t *m,uint32_t p){
+        for(uint32_t q=p&~15u;q>kFrom && p-q<0x4000u;q-=16)if(at(m,q-4)==0x4d655279u)return q;   // (a block's head ends in this)
+        return p;
+    }
+    uint64_t argument(const uint8_t *m,Random &g,int r){
+        const uint32_t how=uint32_t(g())&15u,pick=uint32_t(g());
+        if(r==4 && !mine.empty() && how<13){const uint32_t p=mine[pick%mine.size()];return how<9?p:start(m,p);}
+        if(how<8 && !any.empty()){const uint32_t p=any[pick%any.size()];return how<4?p:start(m,p);}
+        if(how<10 && !any.empty()){const uint32_t p=start(m,any[pick%any.size()]),w=at(m,p+(uint32_t(g())&0x1fcu));if(w>=kFrom && w<kTo)return w&~3u;}
+        return pick%(how&1?4u:40u);
+    }
+}g_real;
+
 struct Verdict {bool ok=true;unsigned savedLost=0,ran=0,ended=0,unread=0,why[7]={};std::string what;};
 
 // VP2S_DECOMP_PROVE_WATCH=<symbol>: where the two memories differ before each of its rounds, and at its difference.
@@ -686,12 +718,13 @@ Verdict proveOne(const Routine &draft,const CleanRoutine &clean,Side &a,Side &b,
         // Every other round the first arguments are surely places.
         if(round&1)for(int r=4;r<6;++r)c.r[r].ud[0]=place(uint32_t(g()),0x1d00000u);
         for(int f=0;f<32;++f)c.fu[f]=word(g);
+        if(g_real.on)for(int r=4;r<12;++r)c.r[r].ud[0]=g_real.argument(a.ram(),g,r);
         c.r[29].ud[0]=kProofStack;c.r[31].ud[0]=0x100000;
         c.hi=g();c.lo=g();
         a.rt.cop0Status=b.rt.cop0Status=round>>1&1?0x70010001u:0x70000001u;   // interrupts let in, or not
         c.cycleLimit=320000;   // a draft's loop that runs on ends here (yield): 10,000 turns
         // Fresh words around the first arguments, some equal to each other so that equality tests go both ways.
-        for(int r=4;r<8;++r){
+        for(int r=4;r<8 && !g_real.on;++r){
             const uint32_t p=uint32_t(c.r[r].ud[0])&~3u;
             if(p<0x100000u || p>0x1f00000u)continue;
             for(uint32_t k=0;k<0x400;k+=4){const uint32_t w=(g()&7)?word(g):0u;
@@ -895,7 +928,32 @@ void prove(Routine *drafts){
         }
         left=std::move(still);
     }
-    now=nullptr;g_outside=false;g_small=0;
+    // And over the game's own memory; at least 8 rounds to the end there, as its rounds are more alike.
+    g_outside=false;g_small=0;g_pointers=0;
+    if(const char *files=VP2S_ENV("VP2S_DECOMP_PROVE_MEMORY"))for(const char *at=files;*at && !left.empty();){
+        const char *end=std::strchr(at,',');const std::string file=end?std::string(at,end):std::string(at);at=end?end+1:at+std::strlen(at);
+        std::vector<uint8_t> image(bozo::kFlatBytes);
+        FILE *in=std::fopen(file.c_str(),"rb");
+        if(!in || std::fread(image.data(),1,image.size(),in)<0x2000000u){std::fprintf(stderr,"[prove] no memory image %s\n",file.c_str());std::_Exit(5);}
+        std::fclose(in);
+        std::memcpy(a->ram(),image.data(),image.size());g_pages.keep();g_real.read(a->ram());
+        std::vector<Left> still;size_t done=0;
+        for(Left &l:left){
+            now=l.d;++turn;
+            g_module=g_here=moduleOf(*l.d);g_pages.restart();g_real.choose(a->ram(),l.d->address);
+            const Verdict w=proveOne(*l.d,*l.c,*a,*b,96,1000);
+            ran+=w.ran;l.v.ran+=w.ran;
+            for(int k=0;k<6;++k)l.v.why[k]+=w.why[k];
+            if(!w.ok){
+                ++failed;std::fprintf(stderr,"[prove] DIFFERS 0x%06x %s: %s\n",l.d->address,l.d->symbol,w.what.c_str());
+                g_pages.level();
+            }else if(l.v.ran<8)still.push_back(l);
+            else{++done;std::fprintf(stderr,"[prove] REAL %s ran %u (%zu objects of its own)\n",l.d->symbol,l.v.ran,g_real.mine.size());}
+        }
+        std::fprintf(stderr,"[prove] %zu ran to their end over %s\n",done,file.c_str());
+        left=std::move(still);
+    }
+    now=nullptr;g_real.on=false;
     never=left.size();
     for(const auto &[name,n]:handlers().rounds)std::fprintf(stderr,"[prove] HANDLER %s alike %llu not %llu\n",name.c_str(),(unsigned long long)n.first,(unsigned long long)n.second);
     for(const Left &l:left)std::fprintf(stderr,"[prove] never ran to its end: 0x%06x %s (read %u, write %u, runs on %u, no draft %u, other %u)\n",

@@ -1198,6 +1198,7 @@
 214210 a0 BootScreenRectangle
 214210 a0 FieldCharacter
 214210 a0 TargetChoice
+214210 a1 BallShape
 214210 a2 BattleUnitBase
 214210 a3 ChoiceRules
 214300 a0 BattleControl
@@ -2435,7 +2436,6 @@
 2c0070 a0 List
 2c00a0 a0 ElementPage
 2c00a0 a0 List
-2c00a0 a0 SceneList
 2c00a0 a2 EventTextureUploader
 2c00d0 a0 BattleDialoguePage
 2c00d0 a0 BattleNotePage
@@ -5270,6 +5270,7 @@
 430710 a0 TargetMarker
 430710 a1 BattleMenu
 430b30 a0 FieldObject
+430c30 a0 FieldCharacter
 430c30 a0 FieldCharacterBase
 430c30 a0 FieldCharacter_160600
 430c30 a0 FieldCharacter_1695b0
@@ -5381,7 +5382,6 @@
 439d90 a0 FieldLeader
 439e80 a0 GroupedScenery
 439f10 a0 FieldCharacter
-439f10 a0 FieldObject
 439f10 a1 FieldModelPack
 439f10 a2 FieldObject
 439f60 a0 SceneryWithAir_17b4f0
@@ -5400,7 +5400,9 @@
 43a180 a0 SceneryWithSurfaceAndAir_1780a0
 43a180 a0 SceneryWithSurfaceAndAir_178f30
 43a220 a0 FieldCharacter
-43a220 a0 FieldCharacterBase
+43a220 a0 FieldCharacter_1695b0
+43a220 a0 FieldCharacter_169680
+43a220 a0 FieldCharacter_169850
 43a220 a0 FieldEnemy
 43a220 a0 FieldLeader
 43a450 a0 GroupedScenery

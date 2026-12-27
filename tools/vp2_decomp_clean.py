@@ -2809,9 +2809,9 @@ class Writer:
             return None
         if not self.row_of(base) and not self.fixed_row(base):       # (or it steps on by as many: a loop written out that many times)
             of, step = self.stepped(base)
-            if of and not step % size and offset < step:
+            if of and not step % size and offset < step + size:     # (the record it steps on to, looked at first)
                 pass
-            elif offset >= self.strides.get(self.root(base)[1] if self.root(base)[0] == 'v' else None, 0):
+            elif not (stride := self.strides.get(self.root(base)[1] if self.root(base)[0] == 'v' else None, 0)) or offset >= stride + (0 if stride % size else size):
                 return None
         name = self.name_in(t, offset % size)
         return name and f'{offset // size * size} + {name}'

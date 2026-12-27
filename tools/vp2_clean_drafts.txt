@@ -148,6 +148,7 @@
 100b30 a0 CampDataPageObject
 100b30 a0 CampEntriesPage
 100b30 a0 CampEntry
+100b30 a0 CampFiles
 100b30 a0 CampHelpPage
 100b30 a0 CampMenu
 100b30 a0 CampMenuBackdrop
@@ -205,7 +206,6 @@
 100b30 a0 ElementPage_15a920
 100b30 a0 ElementPage_15fc60
 100b30 a0 ElementPage_166f20
-100b30 a0 ElementPage_166fe0
 100b30 a0 ElementPage_167850
 100b30 a0 ElementPage_169c40
 100b30 a0 ElementPage_169e20
@@ -383,6 +383,7 @@
 100b30 a0 MotionFileParts
 100b30 a0 MovieFeed
 100b30 a0 MoviePageOfTitle_15bdb0
+100b30 a0 MoviePictures
 100b30 a0 MoviePlayer
 100b30 a0 NineRowBanner
 100b30 a0 NodeChain
@@ -411,6 +412,7 @@
 100b30 a0 PartyRecord
 100b30 a0 PauseBottomBar
 100b30 a0 PauseLogo
+100b30 a0 PausePanel_166fe0
 100b30 a0 PictureColourMix
 100b30 a0 PicturePackets
 100b30 a0 PictureProjector
@@ -435,6 +437,7 @@
 100b30 a0 PromptPage
 100b30 a0 PromptPage_165ec8
 100b30 a0 PulsingMark
+100b30 a0 ReachMarkMesh
 100b30 a0 ReachMark_171f50
 100b30 a0 ReducedScreenCopy
 100b30 a0 RegisteredCollider
@@ -814,7 +817,9 @@
 120540 a1 BattleSceneObject
 120540 a1 BattleScript
 120540 a1 CampDataPageObject
+120540 a1 CampFiles
 120540 a1 CampMenu
+120540 a1 CampMenuImageLoader
 120540 a1 CampPageParty
 120540 a1 CampScreen18
 120540 a1 DoorOpening
@@ -1241,6 +1246,7 @@
 217d80 a0 MeshElementVertexColourScale
 217d80 a0 MotionFileParts
 217d80 a0 PointGrid
+217d80 a0 ReachMarkMesh
 217e60 a0 MeshElement
 218030 a2 Model
 218070 a1 Model
@@ -1981,7 +1987,6 @@
 2b22b0 a1 SceneList
 2b22f0 a0 MotionData
 2b2350 a0 MotionData
-2b23c0 a0 EngineObjectRoot
 2b23c0 a0 MotionData
 2b23c0 a1 RenderNode
 2b2470 a0 MotionData
@@ -2124,6 +2129,7 @@
 2bedb0 a0 BoxZoneToPress
 2bedb0 a0 BoxZoneToTouch
 2bedb0 a0 CampDataPageObject
+2bedb0 a0 CampFiles
 2bedb0 a0 CampMenu
 2bedb0 a0 CharacterAction
 2bedb0 a0 CollisionPartOfAnEvent
@@ -2290,7 +2296,9 @@
 2bfd80 a0 SceneView_153160
 2bfd80 a0 StepsInTurn
 2bfe10 a0 List
+2bfe10 a0 MotionPlayer
 2bfe10 a0 Scene
+2bfe10 a0 SceneLights
 2bfe10 a0 SceneList_15da70
 2bfe10 a1 GraphicsContext
 2bfeb0 a0 ActionAlongPoints
@@ -2448,7 +2456,6 @@
 2c00d0 a0 EntryRowsPage
 2c00d0 a0 EventMessagePage
 2c00d0 a0 ItemInfoPage
-2c00d0 a0 ListLink
 2c00d0 a0 ListPage
 2c00d0 a0 MenuChoicePage
 2c00d0 a0 MeshElements
@@ -2646,6 +2653,7 @@
 2ec960 a0 MoviePageOfTitle_15bdb0
 2ec960 a0 OptionRowsPage
 2ec960 a0 OwnedItemsPage
+2ec960 a0 PausePanel
 2ec960 a0 PromptPage
 2ec960 a0 ScrollingListPage
 2ec960 a0 ScrollingListPage_16c258
@@ -2721,6 +2729,7 @@
 2ecd00 a0 MenuChoicePage
 2ecd00 a0 MoviePageOfTitle_15bdb0
 2ecd00 a0 OptionRowsPage
+2ecd00 a0 PausePanel
 2ecd00 a0 PromptPage
 2ecd00 a0 ScrollingListPage
 2ecd00 a0 SealstoneDetailsPage
@@ -2755,7 +2764,6 @@
 2ecdd0 a0 ElementPage_15a920
 2ecdd0 a0 ElementPage_15fc60
 2ecdd0 a0 ElementPage_166f20
-2ecdd0 a0 ElementPage_166fe0
 2ecdd0 a0 ElementPage_167850
 2ecdd0 a0 ElementPage_169c40
 2ecdd0 a0 ElementPage_169e20
@@ -2792,6 +2800,7 @@
 2ecdd0 a0 MessageWindowPage
 2ecdd0 a0 MoviePageOfTitle_15bdb0
 2ecdd0 a0 OptionRowsPage
+2ecdd0 a0 PausePanel_166fe0
 2ecdd0 a0 PromptPage
 2ecdd0 a0 PromptPage_165ec8
 2ecdd0 a0 ScrollingListPage
@@ -3525,6 +3534,7 @@
 395970 a0 BattleManagerAt150
 395b40 a0 BattleManagerAt150
 395b40 a1 BattleManager
+395c60 a0 FieldCharacter
 395c60 a0 FieldCharacter_1608b0
 395c60 a0 FieldLeader
 395c60 a0 FieldObject
@@ -4832,7 +4842,6 @@
 41f610 a0 ObjectBody
 41f7a0 a0 ObjectBody
 41f8c0 a0 ObjectBody
-41f8c0 a1 EngineObjectRoot
 41f8c0 a1 MotionData
 41fb70 a0 ObjectBody
 41fd90 a0 ObjectBody
@@ -5747,7 +5756,7 @@
 45d660 a0 FieldMapView
 45d660 a1 Model
 45d660 a2 Model
-45dd30 a0 GameObject
+45dd30 a0 CampFiles
 45e440 a1 CampMenu
 45e470 a0 BattleNotePage
 45e470 a2 MenuPlacesKept
@@ -5758,6 +5767,9 @@
 45e770 a2 MenuPlacesKept
 45e770 a3 BattleItemsPage
 45e770 a3 BattleManager
+45e7c0 a0 CampMenuImageLoader
+45e7f0 a0 CampMenuImageLoader
+45e870 a0 CampMenuImageLoader
 45f1f0 a0 BattleStatsPage
 45f4a0 a0 BattleStatsPage
 45f520 a0 CharacterPanel

@@ -2217,7 +2217,6 @@ table 165dc8 b0 PromptPage
 table 165ec8 b0 PromptPage
 table 165f98 b0 PromptPage
 table 166fb8 b0 ElementPage
-table 167078 b0 ElementPage
 table 167418 b0 ElementPage
 table 167508 b0 ElementPage
 table 167648 b0 ElementPage
@@ -2396,7 +2395,7 @@ type FieldCharacterThatNoticesTheLeader
 # The pause: the picture stands still behind the panel, which fades in and out
 type FieldPause
   94 frozenPicture
-  a0 panel
+  a0 panel *PausePanel
   a4 banner
   a8 dimSpeed
   ac dim
@@ -7770,7 +7769,7 @@ type BattleGroundGrid
   3c fileFreed
   3e gridKind
   106c cellEdges *CellEdge
-  1070 edges
+  1070 edges *GroundLine
 type BattleUnitBase
   bd actionNumberBefore
   504 damageGathered
@@ -13186,7 +13185,7 @@ type ShopScreen
   13844 shopRows[] *ShopRow
 # A thing of a map that puts another there again and again, and the one it has put there last
 type ThingPutBack size 1c
-  0 putBy *FieldObject
+  0 putBy *FieldCharacter
   4 putBack *FieldObject
   14 putBackTime
   18 putBackFlags
@@ -15117,5 +15116,88 @@ type BattleModelPack
   bc battlePackFlags
 type BattleModelObject
   e0 shotDirection Vec4
+type GemBurst
+  8 middleX
+  c middleY
+  10 burstTurn Vec4
+  20 burstOpacity
+type GemRing
+  8 middleX
+  c middleY
+# The files of the camp menu, read and unpacked a step at a time
+type CampFiles size 44 on GameObject
+  14 menu *CampMenu
+  18 filesList *FieldLoading
+  1c campPack *FileSequence
+  2c pictures1 *CampMenuImageLoader
+  30 pictures2 *CampMenuImageLoader
+  34 pictures3 *CampMenuImageLoader
+  38 pictures4 *CampMenuImageLoader
+  3c filesStep
+  40 filesClosed
+  41 filesWanted
+table 1672b0 0 CampFiles
+given CampFiles a0 mod003:45e440 mod003:45d770 mod003:45e350 mod003:45e390
+type CampMenu
+  48 filesOfMenu *CampFiles
+# A side of a cell of the battle's ground: the line it lies on, and a second one with whether both must be crossed
+type CellEdge
+  0 firstLine
+  1 secondLine
+  2 bothLines
+type GroundLine size 14
+  4 fromX
+  8 fromZ
+  c toX
+  10 toZ
+# The mark's own mesh: how high it stands is given as one over the height
+type ReachMarkMesh on MeshElement
+  38 heightInverse
+table 171f20 0 ReachMarkMesh
+# The panel of the field's pause: the title's logo and its lines of text
+type PausePanel on ElementPage
+  144 logoHolder
+  148 lines[10] *Text15a450
+table 167078 b0 PausePanel
+table 166fe0 10 PausePanel
+# The two pictures that a movie is decoded into: one is filled while the other is shown (class 159b08)
+type MoviePictures
+  40 pictureMemory[2]
+  48 pictures[2]
+  8090 pictureStates[]
+  8091 pictureStates1
+  8094 pictureNext
+  8098 picturesFilled
+  809c pictureCount
+  80a0 pictureWidth
+  80a4 pictureHeight
+given MoviePictures a0 mod001:2bd380 mod001:2bd230 mod001:2bc400 mod001:2bd060 mod001:2bd0b0 mod001:2bd140 mod001:2bd2d0
+given SceneLights a0 mod001:20fa10
+given MotionPlayer a0 mod003:3d0dc0
+given TextBase a0 mod001:2f00c0 mod001:2e9010 mod001:2e8910 mod001:2e9210 mod001:2e8770
+given FieldMovie a0 mod003:42ef10
+# The battles an enemy of the field can bring, one drawn by weight (393630); only one of them where battleOnly is not -1
+type PossibleBattles size 68
+  0 battles[16]
+  40 battleKinds[]
+  50 battleWeights[]
+  60 battleOnly
+  64 battlesListed
+given PossibleBattles a0 mod003:393630
+type FieldEnemy
+  890 battlesHere PossibleBattles
+  8f8 battlesHereB PossibleBattles
+  988 battleSetB
+  995 battleSetKindB
+loads FieldEnemy 7c in 3888d0
+given FieldPlatform a0 mod003:368ff0
+type FieldPlatform
+  3d0 spinGiven Vec4
+given LoadingSign a0 mod001:30bc50
+given MotionData a0 mod001:2b23c0
+method 2b23c0 MotionData::findTrack
+given FieldObject a0 mod003:43d810
+type FieldObject
+  c0 scale Vec4
 bodies NodeHeader 8 ModelPack 1c 28=ProjectorBody 30=FlareBody 4=LightBody 42=WindBody 41=PointForceBody 40=FanForceBody 15=WallBody 16=SphereBody 45=ColliderBody 37=CapsuleBody 38=BallBody 39=PlaneBody 47=SolidRectangleBody 26=SheetBody 25=RingBody 24=RingBody 20=SteadyForceBody 21=DragForceBody 22=GravityBody 19=ChanceBody 36=ChainBody
 bodies NodeHeader 8 ModelPack 20 *=CameraBody

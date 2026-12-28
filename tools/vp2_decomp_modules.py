@@ -17,6 +17,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 import vp2_decomp_lift  # noqa: E402
+import vp2_vu0_programs  # noqa: E402
 
 REPO = Path(__file__).resolve().parent.parent
 PER_FILE = 120
@@ -98,9 +99,10 @@ def main():
             if 'by hand' in line and not line.startswith(f'{lifted} lifted, 0') and ' lifted, ' not in line or failed:
                 print(f'{name}: {line}')
     for old in part.glob('*.cpp'):
-        if old.stem != 'links' and old.stem not in names:
+        if old.stem not in ('links', 'vu0_programs') and old.stem not in names:
             old.unlink()
             (part / f'{old.stem}.stamp').unlink(missing_ok=True)
+    vp2_vu0_programs.write(a.generated.parent / 'images' / 'mod001.elf', part / 'vu0_programs.cpp')
     links = ('// Written by tools/vp2_decomp_modules.py.\nnamespace vp2s::decomp {\n'
              + ''.join(f'void linkLifted_{n}();\n' for n in names) + 'void linkLiftedModules(){'
              + ''.join(f'linkLifted_{n}();' for n in names) + '}\n}\n')

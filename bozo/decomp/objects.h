@@ -23,3 +23,7 @@ void codeLoaded();                          // new code is in place: the fixed d
 void refreshAny();                          // moved.h g_any: a record or an object is out
 
 }  // namespace vp2s::decomp::moved
+namespace vp2s::decomp {
+// One of the game's VU0 programs, by where it begins (tools/vp2_vu0_programs.py, from the disc); false: none known.
+bool vu0Program(R5900Context *ctx,uint32_t entry);
+}

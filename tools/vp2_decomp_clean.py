@@ -26,6 +26,7 @@ import time
 import traceback
 from pathlib import Path
 
+import vp2_vu0_programs
 from vp2_clean_locals import float_constants, pointed_vectors, register_packets, stack_vectors, variables
 from vp2_clean_names import Names
 
@@ -300,14 +301,14 @@ FLOAT = {'vlane', 'vdiv', 'vsqrt', 'vrsqrt', 'fadd', 'fsub', 'fmul', 'fdiv', 'fs
 WORD = {'add', 'sub', 'mul', 'shl', 'shr', 'sar', 'sx8', 'sx16', 'sx32', 'zx8', 'zx16', 'f2i', 'bits', 'div', 'mod', 'divu',
         'modu', 'neg'}
 # Vectors (VU0's registers, 128 bits): vlow n (a CPU register's low half), vsplat f, vadd vsub vmul vmax vmin a b,
-# vmadd vmsub sum a b, vopmula a b, vopmsub sum a b, vitof a bits, vwith mask old new (mask: the original's dest bits,
+# vmadd vmsub sum a b, vopmula a b, vopmsub sum a b, vitof a bits, vftoi a bits, vinverse a b c d n (a matrix's inverse, its row n), vwith mask old new (mask: the original's dest bits,
 # x = 8 .. w = 1), vone (0, 0, 0, 1), vnone (never set); vlane v n, vdiv a b, vsqrt a, vrsqrt a b are floats.
 # The CPU's own 128-bit instructions, by their names: q<name> a b; those of the low halves only, of the high ones, of all.
 HALVES = {'qpcpyld': 12, 'qpextlw': 12, 'qpextlb': 12, 'qpcpyud': 3, 'qpextuw': 3, 'qpextub': 3, 'qppacb': 15, 'qpcpyh': 15}
 WHOLE = {'qpaddh', 'qpadduw', 'qpsrlh', 'qpsllh', 'qpminh', 'qpmaxh', 'qpnor', 'qpand', 'qpor', 'qpxor', 'qpcgth', 'qpsubb', 'qpsubw'}
 RESULTS = {'ctx->hi': 'hi', 'ctx->lo': 'lo', 'ctx->hi1': 'hi1', 'ctx->lo1': 'lo1', 'ctx->facc': 'acc'}    # (hi1, lo1: the second multiplier's)
 PAIRS = {('ctx->hi', 'ctx->lo'): '', ('ctx->hi1', 'ctx->lo1'): '1'}
-VECTOR = {*HALVES, *WHOLE, 'vlow', 'vsplat', 'vadd', 'vsub', 'vmul', 'vmax', 'vmin', 'vmadd', 'vmsub', 'vopmula', 'vopmsub', 'vitof', 'vwith', 'vone', 'vnone'}
+VECTOR = {*HALVES, *WHOLE, 'vlow', 'vsplat', 'vadd', 'vsub', 'vmul', 'vmax', 'vmin', 'vmadd', 'vmsub', 'vopmula', 'vopmsub', 'vitof', 'vftoi', 'vinverse', 'vwith', 'vone', 'vnone'}
 BOOL = {'eq', 'ne', 'lt', 'le', 'ltu', 'leu', 'feq', 'flt', 'fle', 'not', 'land', 'lor'}
 NARROW = {'i8', 'u8', 'i16', 'u16', 'i32'}
 FBIN = {'bozo::fadd': 'fadd', 'bozo::fsub': 'fsub', 'bozo::fmul': 'fmul', 'bozo::fdiv': 'fdiv', 'bozo::frsqrt': 'frsqrt'}
@@ -396,7 +397,7 @@ class Values:
             return got
         if t in ('vopmula', 'vopmsub'):
             return 14 if all(self.lanes(y, seen) & 14 == 14 for y in x[1:]) else 0
-        return {'vlow': 12, 'vnone': 0, 'vitof': self.lanes(x[1], seen) if t == 'vitof' else 0}.get(t, 15)
+        return {'vlow': 12, 'vnone': 0, 'vitof': self.lanes(x[1], seen) if t in ('vitof', 'vftoi') else 0, 'vftoi': self.lanes(x[1], seen) if t in ('vitof', 'vftoi') else 0}.get(t, 15)
 
     def word(self, x, seen=None):
         """Whether the 64-bit value is a sign-extended 32-bit one."""
@@ -1265,7 +1266,7 @@ class Clean:
         if name == 'vbc':
             return ('vsplat', self.lane(self.vector_value(a[0], lets), a[1][1]))
         if name == 'vsplat':
-            return ('vsplat', self.vector_value(a[0], lets))
+            return ('vsplat', ('kf', a[0][1] & 0xffffffff) if a[0][0] == 'n' else self.vector_value(a[0], lets))
         if name == 'vlane':
             return self.lane(self.vector_value(a[0], lets), a[1][1])
         if name == 'vqr':
@@ -1274,8 +1275,10 @@ class Clean:
             return self.state['vq']
         if name == 'vmove':
             return self.vector_value(a[0], lets)
-        if name == 'vitof':
-            return ('vitof', self.vector_value(a[0], lets), a[1])
+        if name in ('vitof', 'vftoi'):
+            return (name, self.vector_value(a[0], lets), a[1])
+        if name == 'vinverse':
+            return (name, *(self.vector_value(x, lets) for x in a[:4]), a[4])
         if name in VECTOR or name in ('vdiv', 'vsqrt', 'vrsqrt'):
             return (name, *(self.vector_value(x, lets) for x in a))
         raise Unsupported(name)
@@ -3086,6 +3089,10 @@ class Writer:
             return f'fromRegister({self.as_type(x[1], "i64")[0]})', 16, 'q128'
         if t == 'vitof':
             return f'fromFixed<{x[2][1]}>({self.expr(x[1])[0]})', 16, 'q128'
+        if t == 'vftoi':
+            return f'toFixed<{x[2][1]}>({self.expr(x[1])[0]})', 16, 'q128'
+        if t == 'vinverse':
+            return f'inverseRow<{x[5][1]}>({", ".join(self.expr(y)[0] for y in x[1:5])})', 16, 'q128'
         if t == 'vwith':
             m = x[1][1]
             if self.v.look(x[2]) == ('vnone',) or not self.v.lanes(x[2]) & ~m:
@@ -4762,7 +4769,9 @@ VECTOR_FORMS = [(re.compile(a), b) for a, b in (
     (r'ctx->vu0_q_bits = bozo::vu0::(\w+)\(ctx, (.*)\);', r'vq(v\1(\2));'), (r'ctx->vu0_q_bits', 'vqr()'),
     (r'bozo::vu0::opmula\(ctx, vr\((\d+)\), (.*)\);', r'vset(\1, vopmula(\2), 14);'),
     (r'bozo::vu0::opmsub\(ctx, vr\((\d+)\), (.*)\);', r'vset(\1, vopmsub(\2), 14);'),
-    (r'bozo::vu0::itof\(vr\((\d+)\), (.*), (\d+), (\d+)\);', r'vset(\1, vitof(\2, \4), \3);'),
+    (r'bozo::vu0::(itof|ftoi)\(vr\((\d+)\), (.*), (\d+), (\d+)\);', r'vset(\2, v\1(\3, \5), \4);'),
+    (r'bozo::vu0::inverse\(vr\((\d+)\), (\d), (.*)\);', r'vset(\1, vinverse(\3, \2), 15);'),
+    (r'ctx->vi\[0\] & 0xFFFFu', '0'),
     (r'bozo::vu0::(add|sub|mul|madd|msub|max|move)\((?:ctx, )?vr\((\d+)\), (.*), (\d+)\);', r'vset(\2, v\1(\3), \4);'),
     (r'bozo::vu0::mini\(vr\((\d+)\), (.*), (\d+)\);', r'vset(\1, vmin(\2), \3);'),
     (r'bozo::vu0::bc\(', 'vbc('), (r'bozo::vu0::broadcast\(', 'vsplat('))]
@@ -4780,27 +4789,57 @@ def wide(body):
     return WIDE.sub(one, body)
 
 
+MICROCALL = re.compile(r'^( *)(if \(!call\.native\(0x[0-9a-f]+\)\) \{) .*bozo_vu0_callms\(rdram, ctx, rt, (0x[0-9a-f]+|0)\); \}$', re.M)
+
+
+def microcalls(module, address, body, code):
+    """The programs of VU0 that a routine starts, as the statements they are (vp2_vu0_programs.py)."""
+    if 'callms' not in body or address in vp2_vu0_programs.OTHERS:
+        return body
+
+    def one(m):
+        entry = int(m[3], 0)
+        if entry not in vp2_vu0_programs.PROGRAMS:
+            return m[0]
+        if entry == vp2_vu0_programs.INVERSE:       # (rows 1 to 4, inverted in their place; what it leaves elsewhere, nobody reads)
+            rows = ', '.join(f'ctx->vu0_vf[{n}]' for n in (1, 2, 3, 4))
+            lines = [f'bozo::vu0::inverse(ctx->vu0_vf[{24 + n}], {n}, {rows});' for n in range(4)]
+            lines += [f'bozo::vu0::move(ctx->vu0_vf[{1 + n}], ctx->vu0_vf[{24 + n}], 15);' for n in range(4)]
+        else:
+            lines = vp2_vu0_programs.program(code, entry)
+        return '\n'.join(f'{m[1]}{m[2]} {x} }}' for x in lines)
+    return MICROCALL.sub(one, body)
+
+
 VECTOR_NAME = re.compile(r'vu0_(vf\[\d+\]|acc|q)')
-VECTOR_SET = re.compile(r'(?:loadQuad\([^;]*, &ctx->|memcpy\(&ctx->|\w+\((?:ctx, )?ctx->)vu0_(vf\[\d+\]|acc)')
+VECTOR_SET = re.compile(r'(?:loadQuad\([^;]*, &ctx->|memcpy\(&ctx->|\w+\((?:ctx, )?ctx->)vu0_(vf\[\d+\]|acc)(?!\.u)')
 
 
-def handing_vectors(items):
-    """Routines (module, address) that leave VU0 vectors a caller reads after them, or set those a callee reads:
-    hand-written ones do, outside every rule for calls, and a plain function would not."""
+def handed_vectors(items, methods=None):
+    """(setter, reader, register), of routines (module, address) that leave VU0 vectors a caller reads after them, or set
+    those a callee reads: hand-written ones do, outside every rule for calls, and a plain function would not.
+    `methods`: by a method's place in its class table (hexadecimal), the routines that stand there in some table."""
     sets, inside, calls, callers = {}, {}, {}, collections.defaultdict(set)
     needs, after = collections.defaultdict(set), collections.defaultdict(set)      # read as entered; (callee, reader) -> read after it
     at = collections.defaultdict(list)
     for i in items:
-        key, have, called = (i[1], i[2]), set(), None
+        key, have, called, slot = (i[1], i[2]), set(), None, None
         sets[key], calls[key] = set(), set()
         at[int(i[2], 16)].append(key)
         for line in i[6].split('\n'):
+            if m := re.search(r'\bt9 = lw\(u32\(t9\) \+ (0x[0-9a-f]+|\d+)\)', line):
+                slot = int(m[1], 0)
             m = re.search(r'call\.(?:guest|runOn)\(([^,)]*)', line)
             if m:
                 called = int(m[1], 16) if m[1].startswith('0x') else 0      # 0: a method, not known here
                 if called:
                     calls[key].add(called)
                     callers[called].add(key)
+                elif methods:
+                    called = methods.get(slot, ())
+                    calls[key] |= set(called)
+                    for a in called:
+                        callers[a].add(key)
                 have = set()
             if 'vu0_' not in line:
                 continue
@@ -4808,13 +4847,14 @@ def handing_vectors(items):
                 have |= {f'vf[{n}]' for n in range(32)} | {'acc', 'q'}
                 continue
             m = VECTOR_SET.search(line)
-            for name in VECTOR_NAME.findall(line[:m.start()] + line[m.end():] if m else line.replace('vu0_q = ', '')):
+            for name in VECTOR_NAME.findall(line[:m.start()] + line[m.end():] if m else line.replace('vu0_q_bits = ', '')):
                 if name != 'vf[0]' and name not in have:
                     if called is None:
                         needs[key].add(name)
                     else:
-                        after[called, key].add(name)
-            for name in ([m[1]] if m else []) + (['q'] if 'vu0_q = ' in line else []):
+                        for a in called if isinstance(called, (tuple, set, frozenset)) else (called,):
+                            after[a, key].add(name)
+            for name in ([m[1]] if m else []) + (['q'] if 'vu0_q_bits = ' in line else []):
                 have.add(name)
                 sets[key].add(name)
     span = {}
@@ -4824,30 +4864,30 @@ def handing_vectors(items):
 
     def together(k, j):         # modules over the same addresses are never in memory at once
         return k[0] == j[0] or span[k[0]][1] < span[j[0]][0] or span[j[0]][1] < span[k[0]][0]
-    found = set()
-    todo = [(key, name) for (a, reader), names in after.items() if a for key in at[a] if together(key, reader) for name in names]
+    links = set()
+    todo = [(key, name, reader) for (a, reader), names in after.items() if a for key in at[a] if together(key, reader) for name in names]
     seen = set(todo)
     while todo:         # set by it, or by one it calls
-        key, name = todo.pop()
+        key, name, reader = todo.pop()
         if name in sets[key]:
-            found.add(key)
+            links.add((key, reader, name))
         for a in calls[key]:
             for k in at[a]:
-                if (k, name) not in seen and together(k, key):
-                    seen.add((k, name))
-                    todo.append((k, name))
-    todo = [(k, name) for key, names in needs.items() for k in callers[int(key[1], 16)] if together(k, key) for name in names]
+                if (k, name, reader) not in seen and together(k, key):
+                    seen.add((k, name, reader))
+                    todo.append((k, name, reader))
+    todo = [(k, name, key) for key, names in needs.items() for k in callers[int(key[1], 16)] if together(k, key) for name in names]
     seen = set(todo)
     while todo:         # set by the caller, or by one further up
-        key, name = todo.pop()
+        key, name, reader = todo.pop()
         if name in sets[key]:
-            found.add(key)
+            links.add((key, reader, name))
             continue
         for k in callers[int(key[1], 16)]:
-            if (k, name) not in seen and together(k, key):
-                seen.add((k, name))
-                todo.append((k, name))
-    return found
+            if (k, name, reader) not in seen and together(k, key):
+                seen.add((k, name, reader))
+                todo.append((k, name, reader))
+    return links
 
 
 def vectors(body):
@@ -5088,7 +5128,10 @@ class Work:
         listed = Path(__file__).with_name('vp2_clean_vectors.txt')
         plain = set(listed.read_text(encoding='utf-8').splitlines()) if listed.exists() else set()
         items = list(drafts(a.drafts))
-        handing = handing_vectors(items)
+        if a.images:
+            code = vp2_vu0_programs.image(a.images / 'mod001.elf')
+            items = [(*i[:6], microcalls(i[1], i[2], i[6], code), i[7]) for i in items]
+        handing = {setter for setter, _, _ in handed_vectors(items)}
         self.items = items = [(*i[:6], wide(vectors(i[6]) if f'{i[2]} {i[1]}' in plain and (i[1], i[2]) not in handing else i[6]), i[7]) for i in items]
         self.callers, self.bridges, self.port, self.replaced, self.names = None, None, set(), set(), None
         self.marks = a.marks

@@ -41,6 +41,7 @@ void linkLiftedBattleEnemies();
 void linkLiftedModules();   // <VP2S_DECOMP_GENERATED>/lifted/links.cpp (tools/vp2_decomp_modules.py)
 #else
 void linkLiftedModules(){}
+bool vu0Program(R5900Context *,uint32_t){return false;}
 #endif
 #ifdef VP2S_DECOMP_CLEAN
 void linkCleanRoutines();   // <VP2S_DECOMP_GENERATED>/clean/links.cpp (tools/vp2_decomp_clean.py)

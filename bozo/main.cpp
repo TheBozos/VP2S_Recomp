@@ -1495,6 +1495,7 @@ public:
         }
     }
     void vu0Microprogram(bozo::ee::Dispatcher &,R5900Context *c,uint32_t address) override {
+        if(vp2s::decomp::vu0Program(c,address))return;      // (of the drafts: the port's handlers answer it first)
         throw std::runtime_error(std::format("unported VP2S VU0 algorithm {:x} at pc={:x}",address,c->pc));
     }
     void ioRead(bozo::ee::Dispatcher &d,R5900Context *c,uint32_t address,uint32_t,uint64_t[2]) override {

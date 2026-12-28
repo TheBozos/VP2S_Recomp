@@ -31,6 +31,29 @@
 #include <atomic>
 #include <vector>
 
+namespace vp2s::decomp::clean {
+// VU0's matrix inverse (its program at 0x2d0): Gauss and Jordan's way, a row at a time in its place, with no search for a
+// pivot. One nearer to 0 than 0.00001 is taken as that far from it. (The last pivot's limit below 0 is another register's in
+// the original, by a slip: minus the second row's x as it was given.)
+Rows inverse(const q128 &a,const q128 &b,const q128 &c,const q128 &d){
+    namespace vu=bozo::vu0;auto *ctx=g_call->ctx;uint32_t flags=0;
+    Vector rows[4]={lanes(a),lanes(b),lanes(c),lanes(d)};
+    constexpr uint32_t least=0x3727c5ac,one=0x3f800000,sign=0x80000000;
+    const uint32_t slip=vu::subf(0,rows[1].u[0],flags);
+    for(int n=0;n<4;++n){
+        const uint32_t p=rows[n].u[n];
+        const uint32_t pivot=bozo::ps2f::lt(p,sign)?bozo::ps2f::min(p,n==3?slip:least|sign):bozo::ps2f::max(p,least);
+        const uint32_t part=vu::div(ctx,one,pivot);
+        Vector &row=rows[n];uint32_t take[4];
+        for(int k=0;k<4;++k)take[k]=vu::subf(0,rows[k].u[n],flags);
+        vu::mul(ctx,row,row,vu::broadcast(part),XYZW);row.u[n]=vu::addf(0,part,flags);
+        for(int k=0;k<4;++k)if(k!=n){
+            const uint32_t others=XYZW&~(8u>>n);Vector of;
+            vu::mul(ctx,of,row,vu::broadcast(take[k]),others);vu::add(ctx,rows[k],rows[k],of,others);
+            rows[k].u[n]=vu::mulf(take[k],part,flags);}}
+    return {{packed(rows[0]),packed(rows[1]),packed(rows[2]),packed(rows[3])}};
+}
+}
 namespace vp2s::decomp {
 bool (*g_portSites)(uint8_t *,R5900Context *,Runtime *,uint32_t)=nullptr;
 namespace {

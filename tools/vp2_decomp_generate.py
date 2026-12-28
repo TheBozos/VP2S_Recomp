@@ -31,7 +31,7 @@ images, shared = a.data / 'images', a.data / 'generated'
 a.out.mkdir(parents=True, exist_ok=True)
 
 
-def generate(name, externals, target):
+def generate(name, externals, target, whole=False):
     count = len(list((shared / name).glob(f'vp2_{name}_[0-9][0-9][0-9].cpp')))
     cmd = [str(a.recomp), str(images / f'{name}.elf'), str(target), '--prefix', f'vp2_{name}',
            '--symbol-prefix', f'vp2_{name}_', '--files', str(count), '--externals', str(externals),
@@ -41,6 +41,16 @@ def generate(name, externals, target):
     patches = images / f'{name}.native.patches'
     if not patches.exists():
         patches = images / f'{name}.patches'
+    if whole and name == 'mod001':
+        # The shared tree leaves out the retired sites (vp2_bozo.py retire_sites: vector instructions whose native
+        # handlers only skipped them). A routine lifted from that would lack them for good, so here they stay.
+        text = (Path(__file__).resolve().parents[1] / 'bozo/native_retired_sites.h').read_text(encoding='utf-8')
+        retired = {int(v, 16) for v in re.findall(r'0x([0-9a-f]+)', text[text.index('kRetiredSites[]={'):])}
+        kept = [l for l in patches.read_text().splitlines() if int(l.split()[0], 16) not in retired]
+        patches = a.out / f'{name}.patches'
+        patches.write_text(''.join(l + '\n' for l in kept))
+        if not kept:
+            patches.unlink()
     if patches.exists():
         cmd += ['--patches', str(patches)]
     run = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
@@ -71,7 +81,7 @@ for name in sorted(overrides):
     externals = a.out / f'{name}.externals'
     externals.write_text((images / f'{name}.externals').read_text() +
                          ''.join(f'override 0x{x:x}\n' for x in overrides[name]))
-    generate(name, externals, a.out / name)
+    generate(name, externals, a.out / name, whole=True)
     # The recompiler sends a call (jal) of an overridden routine through the call table, but a run on into it (a jump,
     # a fall through: a this-adjusting thunk, a split-off piece) stays a direct C++ call, which skips the override (the
     # thunk gap_entry 44a710 ran the recompiled 44a540 over the moved field manager). Those go through the table too.

@@ -148,6 +148,10 @@ inline q128 min(const q128 &a,f32 b){return min(a,splat(b));}
 inline q128 crossFirst(const q128 &a,const q128 &b){Vector d{};bozo::vu0::opmula(g_call->ctx,d,lanes(a),lanes(b));return packed(d);}
 inline q128 crossRest(const q128 &first,const q128 &a,const q128 &b){Vector d{};bozo::vu0::opmsub(g_call->ctx,d,lanes(first),lanes(a),lanes(b));return packed(d);}
 template<int bits> inline q128 fromFixed(const q128 &a){Vector d;bozo::vu0::itof(d,lanes(a),XYZW,bits);return packed(d);}
+template<int bits> inline q128 toFixed(const q128 &a){Vector d;bozo::vu0::ftoi(d,lanes(a),XYZW,bits);return packed(d);}
+struct Rows {q128 row[4];};
+Rows inverse(const q128 &a,const q128 &b,const q128 &c,const q128 &d);     // the matrix with these rows, inverted (clean.cpp)
+template<int n> inline q128 inverseRow(const q128 &a,const q128 &b,const q128 &c,const q128 &d){return inverse(a,b,c,d).row[n];}
 inline f32 vdiv(f32 a,f32 b){return f32::raw(bozo::vu0::div(g_call->ctx,a.bits,b.bits));}
 inline f32 vsqrt(f32 a){return f32::raw(bozo::vu0::sqrt(g_call->ctx,a.bits));}
 inline f32 vrsqrt(f32 a,f32 b){return f32::raw(bozo::vu0::rsqrt(g_call->ctx,a.bits,b.bits));}      // a / sqrt(b)

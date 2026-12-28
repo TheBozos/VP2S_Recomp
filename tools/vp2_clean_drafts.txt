@@ -2802,7 +2802,7 @@
 2ec960 a0 EntryRowsPage
 2ec960 a0 EquipmentPage
 2ec960 a0 EventMessagePage
-2ec960 a0 FormationPage_16aca8
+2ec960 a0 FormationPage
 2ec960 a0 HelpedListPage
 2ec960 a0 ItemInfoPage
 2ec960 a0 ListPage
@@ -2889,7 +2889,7 @@
 2ecd00 a0 EntryRowsPage
 2ecd00 a0 EquipmentPage
 2ecd00 a0 EventMessagePage
-2ecd00 a0 FormationPage_16aca8
+2ecd00 a0 FormationPage
 2ecd00 a0 ItemInfoPage
 2ecd00 a0 MemberCardOfScreen14
 2ecd00 a0 MemberCardOfScreen15
@@ -3494,7 +3494,7 @@
 373670 a0 NineRowBanner
 3737d0 a0 FieldPlatformOfAnEvent
 3738f0 a0 NineRowBanner
-373d10 a0 FieldPlatformOfAnEvent
+373d10 a0 FieldPlatform
 373e10 a0 FieldPlatform
 3741e0 a0 PlayingSound
 374590 a0 FieldPlatformOfAnEvent
@@ -6941,12 +6941,9 @@
 49ff40 a0 OwnedItemsPage
 4a0100 a0 MenuFileGroup
 4a01a0 a0 FormationPage
-4a01a0 a0 FormationPage_16aca8
 4a0210 a0 ListedItemsPage
 4a02e0 a0 FormationPage
-4a02e0 a0 FormationPage_16aca8
 4a03a0 a0 FormationPage
-4a03a0 a0 FormationPage_16aca8
 4a04d0 a0 ListedItemsPage
 4a0530 a0 FormationPage
 4a0580 a0 OwnedItemsPage
@@ -7829,6 +7826,7 @@ mod015 49c9c0 a0 CampPartyScreen
 mod015 49e120 a0 CampPageParty
 mod015 49e920 a0 FormationPage_16aca8
 mod015 4a0060 a0 FormationPage
+mod015 4a0250 a0 FormationPage
 mod015 4a0250 a0 FormationPage_16aca8
 mod015 4a0db0 a1 CampPartyScreen
 mod016 4962b0 a0 BattleRecordRow

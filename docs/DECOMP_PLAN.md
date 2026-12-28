@@ -1262,7 +1262,7 @@ DiscReader::requests] + DiscRequest::kind]` for `U8[v5 + I32[i32(a0) + 0x14] + 0
 - Fields go down to a class's children.
 
 A name changes no code: `--numbers` writes the output without any, and must give the same files as before a change to the
-names. On 2026-12-27: 1,973 of 21,018 routines named (241 of them script instructions known only by number) and 229,646 of 292,198 memory accesses by name (78.6%, about 1,900 of them the x, y, z and w of vectors and about 2,060 of them the packets for the graphics chip, each named by one rule; the total was 309,598, of which it would be 74.2%, until 15,062 on the stack became vectors and 1,812 were folded into the calls that write packets word by word; about 600 more went with 447 checksum loops that became calls and about 3,300 with the loops that clear bit sets, tools/vp2_clean_sums.py); places of the stack frame that are written before they are read became C++ variables in 534 routines (tools/vp2_clean_locals.py). The remaining drafts are followed too, for what they hand to routines (tools/vp2_clean_drafts.py). Types also spread from a routine to what it is given (an argument handed to a class's method is of that class), and from routines without a name whose argument is known by what they do with it (`given` in layouts.txt). A number kept under a key tells its object too: two keys at one place are never shared by two types (`key`). The table a class puts in its objects is written by the class's name (`classTable`, `classes::`).
+names. On 2026-12-27: 1,973 of 21,018 routines named (241 of them script instructions known only by number) and 230,193 of 292,198 memory accesses by name (78.8%, about 1,900 of them the x, y, z and w of vectors and about 2,060 of them the packets for the graphics chip, each named by one rule; the total was 309,598, of which it would be 74.4%, until 15,062 on the stack became vectors and 1,812 were folded into the calls that write packets word by word; about 600 more went with 447 checksum loops that became calls and about 3,300 with the loops that clear bit sets, tools/vp2_clean_sums.py); places of the stack frame that are written before they are read became C++ variables in 534 routines (tools/vp2_clean_locals.py). The remaining drafts are followed too, for what they hand to routines (tools/vp2_clean_drafts.py). Types also spread from a routine to what it is given (an argument handed to a class's method is of that class), and from routines without a name whose argument is known by what they do with it (`given` in layouts.txt). A number kept under a key tells its object too: two keys at one place are never shared by two types (`key`). The table a class puts in its objects is written by the class's name (`classTable`, `classes::`).
 The next names are one line each in layouts.txt.
 (Not in that count: about 24,800 more accesses read or write the place of an object's method table and already say so, as
 `classTable`. They are kept apart, so that the running count stays the same measure from one day to the next.)
@@ -1485,6 +1485,11 @@ that passed:
   (`VP2S_DECOMP_PROVE_ONLY=@file`), and the fewest scenes, battles and maps are played that run each of them. Which
   routines a scene runs is noted when its reference is made (`VP2S_DECOMP_PROBES`);
 - any other object file differs: everything is played.
+
+Tried with a fault planted on purpose (a timer 1 % too fast in 0x3854f0, the step of an action's sounds): one of the 106
+scenes was chosen, and its end memory differed after 38 s. The proof had passed it: over made-up memory the frame's step
+read as nothing. Up to 400 changed routines are now proven over eight other fillings and the seven kept memories of real
+scenes as well (`VP2S_DECOMP_PROVE_EVERY=1`), which finds this fault in 9 s.
 
 The reference of a scene (the end memory with the drafts) depends on everything but the plain C++, so it is kept, packed,
 under the print of the other object files, and made again only when one of them changes.

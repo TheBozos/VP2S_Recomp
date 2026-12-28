@@ -887,6 +887,9 @@ void prove(Routine *drafts){
                 std::fclose(f);}
             std::erase_if(work,[&](const auto &x){return !want.contains({x.second->address,x.second->guard});});
         }else std::erase_if(work,[&](const auto &x){return std::string_view(x.first->symbol)!=only;});
+    // VP2S_DECOMP_PROVE_EVERY=1 (a few changed routines): every one of them over the other memories and the game's own too, not
+    // only those that never came to their end. A made-up memory can hide a fault: a frame's step that reads as nothing, say.
+    const bool every=VP2S_ENV("VP2S_DECOMP_PROVE_EVERY")!=nullptr;
     for(auto [d,c]:work){
         now=d;++turn;
         g_module=g_here=moduleOf(*d);
@@ -907,7 +910,7 @@ void prove(Routine *drafts){
             for(int k=0;k<6;++k)v.why[k]+=w.why[k];}
         ran+=v.ran;ended+=v.ended;unread+=v.unread;
         for(int k=0;k<6;++k)why[k]+=v.why[k];
-        if(!v.ran && v.ok)left.push_back({d,c,v});
+        if(v.ok && (!v.ran || every))left.push_back({d,c,v});
         if(!v.ok){
             ++failed;
             if(failed<=200)std::fprintf(stderr,"[prove] DIFFERS 0x%06x %s: %s\n",d->address,d->symbol,v.what.c_str());
@@ -915,7 +918,7 @@ void prove(Routine *drafts){
         }
     }
     // Those again over other memories: the words a routine starts from (the game's variables) are the same in every round.
-    for(unsigned fill=1;fill<=60 && !left.empty();++fill){
+    for(unsigned fill=1;fill<=(every?8u:60u) && !left.empty();++fill){
         static constexpr uint32_t kMore[]={10,0,14,6};
         g_pointers=kMore[fill%4];g_outside=fill&1;g_small=fill%8>=5?8:0;
         for(uint32_t at=0;at<bozo::kFlatBytes;at+=4){const uint32_t w=word(g);std::memcpy(a->ram()+at,&w,4);}
@@ -925,12 +928,12 @@ void prove(Routine *drafts){
             now=l.d;++turn;
             g_module=g_here=moduleOf(*l.d);g_pages.restart();
             const Verdict w=proveOne(*l.d,*l.c,*a,*b,12,fill);
-            ran+=w.ran;
+            ran+=w.ran;if(every)l.v.ran+=w.ran;
             for(int k=0;k<6;++k)l.v.why[k]+=w.why[k];
             if(!w.ok){
                 ++failed;std::fprintf(stderr,"[prove] DIFFERS 0x%06x %s: %s\n",l.d->address,l.d->symbol,w.what.c_str());
                 g_pages.level();
-            }else if(!w.ran)still.push_back(l);
+            }else if(!w.ran || every)still.push_back(l);
         }
         left=std::move(still);
     }
@@ -947,19 +950,20 @@ void prove(Routine *drafts){
         for(Left &l:left){
             now=l.d;++turn;
             g_module=g_here=moduleOf(*l.d);g_pages.restart();g_real.choose(a->ram(),l.d->address);
-            const Verdict w=proveOne(*l.d,*l.c,*a,*b,96,1000);
+            const Verdict w=proveOne(*l.d,*l.c,*a,*b,every?320:96,1000);
             ran+=w.ran;l.v.ran+=w.ran;
             for(int k=0;k<6;++k)l.v.why[k]+=w.why[k];
             if(!w.ok){
                 ++failed;std::fprintf(stderr,"[prove] DIFFERS 0x%06x %s: %s\n",l.d->address,l.d->symbol,w.what.c_str());
                 g_pages.level();
-            }else if(l.v.ran<8)still.push_back(l);
+            }else if(l.v.ran<8 || every)still.push_back(l);
             else{++done;std::fprintf(stderr,"[prove] REAL %s ran %u (%zu objects of its own)\n",l.d->symbol,l.v.ran,g_real.mine.size());}
         }
         std::fprintf(stderr,"[prove] %zu ran to their end over %s\n",done,file.c_str());
         left=std::move(still);
     }
     now=nullptr;g_real.on=false;
+    std::erase_if(left,[](const Left &l){return l.v.ran!=0;});
     never=left.size();
     for(const auto &[name,n]:handlers().rounds)std::fprintf(stderr,"[prove] HANDLER %s alike %llu not %llu\n",name.c_str(),(unsigned long long)n.first,(unsigned long long)n.second);
     for(const Left &l:left)std::fprintf(stderr,"[prove] never ran to its end: 0x%06x %s (read %u, write %u, runs on %u, no draft %u, other %u)\n",

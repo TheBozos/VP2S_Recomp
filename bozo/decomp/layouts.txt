@@ -998,17 +998,18 @@ given ObjectPool a0 mod028:442a70 mod028:442f00 mod028:4430a0 mod028:4434a0 mod0
 given ObjectPool a0 mod028:4441a0 mod028:444500 mod028:444690 mod028:444a00 mod028:444ba0 mod028:444f20 mod028:4450c0 mod028:445430
 # (a particle ends when it has aged, gone, sunk or met the ground as far as the limit; another effect may start where it
 # ends, and one along its way: each is handed its place, speed, change of speed and number, a bit each)
-# What every particle has beside its own kind's numbers: where it is, how fast it goes, and where it is on its motion's keys
+# What every particle has beside its own kind's numbers: how it is turned, its width and height, how fast those change, and
+# where it is on its motion's keys
 type ParticleMotion size 30
-  0 place
-  10 velocity
+  0 turnAndSize Vec4
+  10 turnAndSizeRate Vec4
   20 keysBackwards
   24 key
   28 keyTime
   2c keyRounds
-# One of the places a particle was at before, with the key its motion had there
+# One of the places a particle was at before, with its colour, its turn and size and the key its motion had there
 type TrailPoint size 40
-  30 place
+  30 trailTurnAndSize
   3c key
 type ParticleRulesRoot
   c particles
@@ -12442,7 +12443,7 @@ global 1dc6c0 padRequest
 global 1dc6c8 padRequestLength
 # What the particles' rules hand on to be drawn, a row for each particle and each place of its trail
 type DrawnParticle size 30
-  20 drawnPlace
+  20 drawnTurn
   2c drawnKey
 given DrawnParticle a2 mod001:231c10 mod001:2458b0 mod001:27a650 mod001:280dd0 mod001:284050 mod001:2874e0 mod001:28a8a0 mod001:28db40 mod003:361ea0 mod003:3652d0 mod003:38d900 mod003:3cb370 mod003:409700 mod003:409fb0 mod003:40f790 mod003:44b8f0 mod003:44d340 mod003:44f050 mod032:516fa0 mod035:516580 mod037:51ab50 mod037:51ed80 mod038:51aef0 mod038:51f120 mod042:519b90 mod047:51b750
 type LibraryState
@@ -15562,5 +15563,137 @@ type SceneLight
 type LightBody
   28 coneAngle
   2c coneFadeAngle
+type DrawnParticle
+  0 drawnAt Vec4
+  10 drawnColour Vec4
+  24 drawnWidth
+  28 drawnHeight
+walks DrawnParticle 30 in mod003:3f32c0 mod003:3ca780
+walks DrawnParticle 60 in mod037:516980 mod038:516d10 mod042:515970
+given DrawnParticle a2 mod003:3ca780
+type TrailPoint
+  10 trailPlace Vec4
+  20 trailColour Vec4
+# A particle that stands as a picture: it grows, brightens to its full opacity, then fades and ends
+type SpriteParticle size 90
+  10 spritePlace Vec4
+  20 spriteColour Vec4
+  60 spriteSize
+  64 spriteOpacity
+  68 spriteFullOpacity
+  70 spriteVelocity Vec4
+  80 spriteFades
+loads SpriteParticle 14 in 3ca780
+type SoundCue
+  a cuePitch
+  c cueVolume
+  d cuePan
+type BattleSoundBank
+  24 bankSounds[16]
+loads RectangleOfAnEvent 8 in 3e8d90 3e8ea0
+table 170e60 0 PointStrip
+table 170e50 0 PointStrip
+type PointStrip
+  4 stripBefore *PointStrip
+type BattleManager
+  b4 extraFiles *BattleExtraFiles
+type BattleExtraFiles
+  86 filesMayLoad
+type BattleAttack
+  3c0 openingMotionKind
+  3c1 startsMotionAtOnce
+# One of the places a field enemy roams between
+type RoamPoint size 30 on GameObject
+  20 roamPointX
+  24 roamPointY
+  28 roamPointZ
+table 15f010 0 RoamPoint
+# A stretch of a way through the field: where it starts, bends and ends, and how long it takes
+type PathStretch size 60 on GameObject
+  20 stretchStart Vec4
+  30 stretchBend Vec4
+  40 stretchEnd Vec4
+  50 stretchTime
+table 164db0 0 PathStretch
+type RotatingEffect
+  70 effectPlace Vec4
+  98 particleTime
+  9c particleFadeTime
+  a0 speedAcross
+  a4 slowingAcross
+  a8 particleSize
+  ac particleGrowth
+  b0 speedUp
+  b4 slowingUp
+  bc particleSettings
+type HazeList size 18
+  0 hazeListMemory
+  4 hazeListRoom
+type ForestHaze
+  13380 hazeLists[3] HazeList
+type BattleEntryCapture
+  9c captureMemory
+  a0 capturePoints
+  b0 captureTwist
+  b8 captureScale
+  c0 trailShare
+  c4 captureEdge
+  c8 captureFadeAge
+  d0 captureFadeTime
+  dc captureWait
+  e0 captureDepth
+  e8 captureStepTime
+  f8 captureStep
+  f9 captureZooms
+  fc sliceBytes
+  100 sliceCount
+type CampPageAttacks on CampScreen18
+type CampPageEquip on CampScreen14
+type CampPageItems on CampScreen20
+type CampPageStatus on CampScreen19
+type CampPageSkills on CampScreen22
+type CampScreen22
+  1c skillPointsAllowed
+  20 skillPointsUsed
+type CampScreen14
+  7cc page4 *ListedItemsPage
+  7dc page8 *16a5b8
+type CampScreen20
+  18 screenMessages
+type CampScreen19
+  14 screenMessages
+type ScreenFade
+  c0 fadeDepth
+  c4 fadeDrawList *DrawListWriter
+  c8 fadeTurn
+  f1 fadePlace
+type ActionPointsGauge
+  210 flashX
+  214 flashY
+  230 flashWidth
+  238 flashColour
+  23d flashAtFixedPlace
+  23e flashPlaceKept
+type RadarSpot
+  18 spotCorners
+  1c spotLineWidth
+  20 spotIsFilled
+type BattleRadar
+  110 radarRim RadarSpot
+  820 viewAngle
+  21f8 radarScissor
+type SoundStreams
+  f8 soundLoader *SoundLoader
+type RadarSpot
+  21 spotHasEdgeColour
+type FieldCharacter
+  51c flagsBeforeSwap
+  630 swapPlace Vec4
+  754 swapTime
+type FieldLeader
+  820 swapStep Vec4
+  840 colourBeforeSwap Vec4
+  911 swapsPlaces
+given FieldCharacterBase a1 mod003:4319b0 mod003:431c70 mod003:4137b0
 bodies NodeHeader 8 ModelPack 1c 28=ProjectorBody 30=FlareBody 4=LightBody 42=WindBody 41=PointForceBody 40=FanForceBody 15=WallBody 16=SphereBody 45=ColliderBody 37=CapsuleBody 38=BallBody 39=PlaneBody 47=SolidRectangleBody 26=SheetBody 25=RingBody 24=RingBody 20=SteadyForceBody 21=DragForceBody 22=GravityBody 19=ChanceBody 36=ChainBody
 bodies NodeHeader 8 ModelPack 20 *=CameraBody

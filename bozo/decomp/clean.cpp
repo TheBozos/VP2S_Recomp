@@ -219,6 +219,8 @@ void neverBack(){
     std::fprintf(stderr,"[vp2s:decomp] a C++ exception the game does not handle came back to its thrower\n");
     std::fflush(stderr);std::abort();
 }
+// The prover: what the cleaned side called through its bridges this round (told with a difference in memory).
+static std::vector<std::pair<u32,u32>> g_asked;
 Bridge::Bridge(u32 target,bool direct):regs_(*g_call->ctx),target_(target),direct_(direct),site_(target),sp_(regs_.r[29].uw[0]),ra_(regs_.r[31].uw[0]){}
 Bridge::~Bridge()=default;
 void Bridge::run(){
@@ -227,6 +229,7 @@ void Bridge::run(){
     const Call call{outer->ram,&regs_,outer->rt};
     if(g_drafts){
         if(g_marking)regs_.r[2].ud[0]=uint64_t(int64_t(kLeftover));    // (a callee that gives nothing back leaves what was there)
+        g_asked.emplace_back(target_,site_);
         provedCall(*outer,target_,ints_,floats_);regs_.r[29].ud[0]=Call::sx32(sp_);regs_.r[31].ud[0]=Call::sx32(ra_);g_call=outer;g_stack=stack;return;}
     keep(true);
     bool left;
@@ -278,6 +281,7 @@ bool g_second=false;                   // the cleaned side runs
 // The last read outside memory: where it read, after how many calls out, and (VP2S_DECOMP_PROVE_LOG) from where.
 uint32_t g_badRead=0;size_t g_badCalls=0;
 size_t g_lostRounds=0;                 // rounds given up because the draft's own saved return address was written over
+size_t g_wrongRounds=0;                // rounds given up because a made-up object asked for a method no class has there
 size_t g_leftoverRounds=0;             // rounds given up because a callee followed a leftover (the mark) as a place
 std::vector<std::string> g_cleanCalls;  // VP2S_DECOMP_PROVE_LOG: the cleaned side's calls out of this round
 bool g_trail=false;void *g_badFrom[12]={};unsigned g_badDepth=0;
@@ -694,9 +698,24 @@ void tellMemory(const Routine &draft,const char *when,unsigned round,Side &a,Sid
     for(uint32_t at=0;at<bozo::kFlatBytes && told<16;at+=4){uint32_t x,y;std::memcpy(&x,a.ram()+at,4);std::memcpy(&y,b.ram()+at,4);
         if(x!=y){++told;std::fprintf(stderr,"[prove] %s round %u: 0x%x draft 0x%x clean 0x%x\n",when,round,at,x,y);}}
 }
+// VP2S_DECOMP_PROVE_WRONG=<file>: "site target" lines (tools/vp2_clean_wrong_methods.txt): a method that no class has in
+// the slot asked for there. A made-up object led to it, and what it reads that its caller never gave is no evidence.
+bool askedWrong(){
+    static const std::set<std::pair<uint32_t,uint32_t>> wrong=[]{
+        std::set<std::pair<uint32_t,uint32_t>> all;const char *const path=VP2S_ENV("VP2S_DECOMP_PROVE_WRONG");
+        if(FILE *const f=path?std::fopen(path,"r"):nullptr){
+            char line[300];unsigned site,target;
+            while(std::fgets(line,sizeof line,f))if(std::sscanf(line,"%x %x",&site,&target)==2)all.emplace(site,target);
+            std::fclose(f);}
+        return all;}();
+    for(const auto &[target,site]:clean::g_asked)if(wrong.count({site,target}))return true;
+    return false;
+}
 // VP2S_DECOMP_PROVE_LOG: the draft's calls out of the round, for a difference.
 std::string callLog(){
     std::string all;if(!g_trail)return all;char text[200];
+    for(size_t i=0;i<clean::g_asked.size() && i<60;++i){
+        std::snprintf(text,sizeof text,"\n   asks 0x%x from 0x%x",clean::g_asked[i].first,clean::g_asked[i].second);all+=text;}
     for(size_t i=0;i<g_outs.size() && i<60;++i){const Out &o=g_outs[i];
         std::snprintf(text,sizeof text,"\n   call %zu 0x%x from 0x%x sp 0x%x a0 0x%llx a1 0x%llx a2 0x%llx gives 0x%llx",i,o.target,uint32_t(o.r[31]),uint32_t(o.r[29]),(unsigned long long)o.r[4],(unsigned long long)o.r[5],(unsigned long long)o.r[6],(unsigned long long)o.after[2]);all+=text;}
     return all;
@@ -739,13 +758,14 @@ Verdict proveOne(const Routine &draft,const CleanRoutine &clean,Side &a,Side &b,
         try{draft.body(ca);}catch(const Nowhere &e){enda=e.why;}
         ++v.why[int(enda)];
         const bool on=enda==Why::runsOn || enda==Why::noDraft || enda==Why::other;   // nothing to compare with (and a loop that runs on would not end)
-        g_second=true;g_here=g_module;b.services.depth=0;      // (a draft that ended early left them as they were there)
+        clean::g_asked.clear();g_second=true;g_here=g_module;b.services.depth=0;      // (a draft that ended early left them as they were there)
         if(!on)try{clean.run(cb);}catch(const Nowhere &e){endb=e.why;}
         clean::g_call=nullptr;clean::g_freshFrames=false;
         char text[160];
         // A made-up pointer into the draft's own stack: a return address written over, and the draft came back elsewhere
         // (the cleaned one has none there). It did not run to its end: no round to compare.
         if(ca.left && enda==Why::none && a.ctx.pc!=0x100000u){++v.ended;++g_lostRounds;g_pages.level();continue;}
+        if(askedWrong()){++v.ended;++g_wrongRounds;g_pages.level();continue;}
         if(!on && enda==Why::none && endb==Why::none && g_outAt!=g_outs.size())g_callDiffers="it makes fewer calls than the draft";
         // (After a read outside memory that ended the draft alone, the cleaned one goes on to calls the log does not have.)
         if(!g_callDiffers.empty() && (enda!=Why::read || g_outAt<g_outs.size())){
@@ -766,6 +786,7 @@ Verdict proveOne(const Routine &draft,const CleanRoutine &clean,Side &a,Side &b,
             std::snprintf(text,sizeof text,"round %u: the draft ended early for %d, the clean one for %d",round,int(enda),int(endb));
             v.ok=false;v.what=text;
             std::snprintf(text,sizeof text," (the last bad access at 0x%x after %zu calls of the draft's %zu)",g_badRead,g_badCalls,g_outs.size());v.what+=text;
+            v.what+=callLog();
 #ifdef _WIN32
             if(g_trail)for(unsigned i=0;i<g_badDepth;++i){std::snprintf(text,sizeof text,"\n   from %llx",(unsigned long long)((char *)g_badFrom[i]-(char *)GetModuleHandleA(nullptr)+0x140000000ull));v.what+=text;}
 #endif
@@ -789,7 +810,7 @@ Verdict proveOne(const Routine &draft,const CleanRoutine &clean,Side &a,Side &b,
             v.ok=false;v.what=text;std::snprintf(text,sizeof text," (0x%llx at the start)",(unsigned long long)c.r[r].ud[0]);v.what+=text;v.what+=callLog();return v;}
         for(int f=0;f<32;++f)if(a.ctx.fu[f]!=b.ctx.fu[f] && b.ctx.fu[f]!=uint32_t(clean::kLeftover)){
             std::snprintf(text,sizeof text,"round %u: f%d draft 0x%08x clean 0x%08x",round,f,a.ctx.fu[f],b.ctx.fu[f]);
-            v.ok=false;v.what=text;for(const Out &o:g_outs){std::snprintf(text,sizeof text," [call 0x%x f0 0x%x]",o.target,o.fafter[0]);v.what+=text;}return v;}
+            v.ok=false;v.what=text;for(const Out &o:g_outs){std::snprintf(text,sizeof text," [call 0x%x f0 0x%x]",o.target,o.fafter[0]);v.what+=text;}v.what+=callLog();return v;}
         if(a.ctx.fcr31!=b.ctx.fcr31){std::snprintf(text,sizeof text,"round %u: fcr31 0x%x 0x%x",round,a.ctx.fcr31,b.ctx.fcr31);
             v.ok=false;v.what=text;return v;}
         if(a.services.outside.written!=b.services.outside.written){
@@ -973,6 +994,7 @@ void prove(Routine *drafts){
         work.size(),registered,failed,never,(unsigned long long)ran,(unsigned long long)ended,(unsigned long long)unread);
     std::fprintf(stderr,"[prove] %zu rounds not compared: a callee followed a leftover register\n",g_leftoverRounds);
     std::fprintf(stderr,"[prove] %zu rounds not compared: the draft's return address or a register it saved was written over\n",g_lostRounds);
+    std::fprintf(stderr,"[prove] %zu rounds not compared: a method that no class has in that slot\n",g_wrongRounds);
     std::fprintf(stderr,"[prove] drafts ended early: read %u, write %u, runs on %u, no draft %u, other %u\n",why[1],why[2],why[3],why[4],why[5]);
     std::fflush(stderr);
     std::_Exit(failed || (registered!=work.size() && !VP2S_ENV("VP2S_DECOMP_PROVE_PART"))?1:0);

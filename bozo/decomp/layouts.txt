@@ -1066,7 +1066,7 @@ type ParticleRulesRoot
   dc motion *ParticleMotionFile
   e0 motionKeys *ParticleMotionKey
   slot 1c particleAt
-  slot 20 trailAt
+  slot 20 trailAt *TrailPoint
   slot 30 aliveSet *BitSet
   slot 34 particleCount
   slot 50 setSize
@@ -4377,7 +4377,7 @@ type CollisionShape size 50
   10 shapeCornerA Vec4
   20 shapeCornerB Vec4
   30 firstPart ShapePart
-type CollisionBody
+type CollisionBody size 14
   0 fileShape *CollisionShape
   4 shapeMemory
   8 shapeBorrowed
@@ -4576,9 +4576,11 @@ pointer 35dea8 objectPool ObjectPool
 # The object whose file the field is reading
 pointer 48e058 objectLoading FieldObject
 # Requests of 64 bytes, round and round: the next to fill in, the next to be served, the rows and their lock
+type DriverRequest size 40
+  0 requestWords[8]
 global 1d5a28 requestsNext
 global 1d5a2c requestsDone
-global 1d5cb0 requests
+pointer 1d5cb0 requests DriverRequest
 global 1d5d58 requestsLock
 # The sign that the game is reading from the disc, drawn over everything
 type LoadingSign
@@ -8817,7 +8819,6 @@ type FieldEnemy
   7d0 waveAge
   7d4 driftAge
   7d8 breathAge
-  7e0 enemyParts
   960 standsFor *FieldObject
   964 seenMesh *RenderNode
   968 slimeMesh *DrawnShape
@@ -8871,13 +8872,6 @@ class ElementPage_16c5a0
   7e4 rowMessages
 type ShopDetailPage
   7804 memberShownNow
-type PlaceWithChanges
-  60 changedX
-  64 changedY
-  68 changedZ
-  80 changedScale
-  84 changedScaleY
-  88 changedScaleZ
 type CampHelpPage
   3fc helpMessagesA
   404 helpMessageA
@@ -10750,18 +10744,7 @@ type FollowedPlace size 20
   0 placeFollowed Vec4
   10 nodeFollowed *RenderNode
   14 hasPlace
-# The tree of shapes that an attack hits with
-type HitShapeNode size 20
-  0 shapesUnder *HitShapeNode
-  4 shapeNode *RenderNode
-  8 placesOfShape
-  a hitShapeFlags
-  e hitShapeKind
-type HitShapeFile
-  30 firstHitShape HitShapeNode
 type AttackFlight
-  54 hitShapeMemory
-  58 hitShapeMemoryBorrowed
   64 soundCuePlayers[4] *SoundCuePlayer
   74 bodyNode *RenderNode
   78 flightNumbers *FlightNumbers
@@ -10782,7 +10765,7 @@ type AttackFlight
   2f0 showsWallHit
   slot 38 touchWall
   slot 3c touchGround
-  50 hitShapes *HitShapeFile
+  50 hitBody CollisionBody
 type EnemyThatEntersAUnit
   1760 unitCalled
   1769 comesOut
@@ -10797,7 +10780,7 @@ type AimingEnemy17c0
 type BattleUnitBase
   c5 motionHeldBy
 returns 49ec80 RenderNode
-given HitShapeNode a1 mod028:49f600
+given ShapePart a1 mod028:49f600
 # More attacks with fields of their own: one laid to its owner's side for a later shot, one that bobs up and down, one that
 # stops after a distance, one whose shape grows, one that slides over the ground, one that goes with a node of its own, one
 # that turns part of the scenery on and off, and one that ends when a node has shown itself
@@ -12818,7 +12801,7 @@ type FieldObject
   1c objectBits
   d0 colour Vec4
   e0 colourShare Vec4
-  10c fieldBody
+  10c copiedFrom *FieldObject
   110 blending
   114 stepsHeld
 type FlatShadow
@@ -12831,10 +12814,10 @@ type BattleMenuLists
   11c listPictures
   2ec firstCount
   2f0 firstChosen
-  310 firstTail
+  310 firstLines[9] *Element
   340 secondCount
   344 secondChosen
-  364 secondTail
+  364 secondLines[9] *Element
 type GroundZones
   d68 zonesWanted
   d6c zonesLeft
@@ -16392,5 +16375,216 @@ type BallOfAModel on EngineObjectRoot
   14 ballInFile *CollisionBall
   1e ballOff
 loads BallOfAModel 8 in 43a520 43a680 4396b0
+type KeyCurve10
+  4 samplesKept
+  6 nextSample
+  14 sampleValues[2]
+  1c sampleTimes[2]
+given KeyCurve10 a0 mod001:2a7cd0 mod001:2a7d50 mod001:2a7b20 mod001:2a7b90 mod003:3e3970 mod028:44b490
+given ParticleRulesRoot a0 mod001:234eb0 mod001:297e40 mod001:297e80 mod001:297ec0 mod001:297f00 mod001:297f40 mod003:40eda0 mod003:40ede0 mod003:40ee20 mod032:51ac20 mod035:51a200 mod037:51ba70 mod037:522a00 mod038:51be10 mod038:522da0 mod042:51aab0
+given ParticleRulesRoot a1 mod001:234eb0 mod037:522a00 mod038:522da0
+given ObjectPool a0 mod001:24a580 mod001:24a640 mod001:24a700 mod001:24a7c0 mod001:24a880 mod001:24a940 mod001:24aa00 mod001:24aac0
+given Vibration a0 mod003:3ccdb0 mod003:3cce00
+given IncomingPiece a1 mod028:4505b0 mod028:4505e0 mod028:450ac0 mod028:450af0 mod028:450fd0 mod028:450ff8 mod028:4514d0 mod028:451500
+table 15b760 0 TimedKeyTrack40
+type DepthRanges size 14
+  0 depthFirst
+  4 depthNear
+  8 depthFar
+  c depthFull
+  10 depthLast
+given DepthRanges a2 mod001:2cbcb0 mod001:2cc1d0
+type DepthOfField
+  131bc blurByDepth
+type SceneSound size a
+  0 soundX
+  2 soundZ
+  4 soundHeight
+  6 soundNumber
+type SceneSoundList
+  0 soundsInList
+  2 soundRow[32] SceneSound
+given SceneSoundList a1 mod028:43bda0
+type GroupedScenery
+  10c soundPlaces
+  110 soundsPlaying
+  114 soundPlaceCount
+type ArrayOfObjects size 14
+  0 elements
+  4 elementSize
+  8 elementsWanted
+  c destroyElement
+  10 elementsMade
+given ArrayOfObjects a0 145040
+given Vec4 a1 mod028:43e290 mod028:43e480
+given Vec4 a2 mod028:43ae50
+type CampMenu
+  28 screen14 *CampScreen14
+  34 screen21 *CampScreen21
+  3c screen19 *CampScreen19
+  98 paletteAt
+shape BeamFromAfar BattleAttack 1850d0 18c680 1915c0
+type BeamFromAfar
+  3d0 beamStart Vec4
+  3e0 beamHand Vec4
+  3f0 beamWay Vec4
+  400 beamTarget *BattleUnitBase
+  404 beamTargetZone
+table 185118 c8 BeamFromAfar
+table 18c6c8 c8 BeamFromAfar
+table 191608 c8 BeamFromAfar
+loads KeptFileGroup 8 in 3a3940 39d730
+type KeptFileGroup
+  44 framesUntilStart
+given PageScene a0 mod003:3afc90 mod028:4401b0 mod002:371d70 mod019:496cf0 mod021:49d250
+shape ModelAboutAPoint Model 1560f0
+type ModelAboutAPoint
+  860 pivot Vec4
+  870 pivotPlace Vec4
+type CollisionBody
+  c table
+given ShapePart a1 mod028:4326b0
+type BattleMenu
+  174 tabTitles[3] *Element
+type ShopRow
+  4 rowSortKey
+type ForestHaze
+  18930 columnWidth[]
+  18938 columnLeft[]
+  18941 columnIsNarrow[]
+  18945 tilesOfWide
+  18946 tilesOfNarrow
+  18947 columnKinds
+loads RectangleOfAnEvent 8 in 3e8d90 3e8ea0
+given RectangleOfAnEvent a0 mod003:3e8c00
+# Which terms a light's share is not added to, a byte each in the order of LightTerms
+type LightTermsLeftOut size 10
+  0 noAlongX
+  1 noAlongY
+  2 noAlongZ
+  3 noAllRound
+  4 noAlongXY
+  5 noAlongYZ
+  6 noAlongZZ
+  7 noAlongZX
+given LightTermsLeftOut a2 mod001:20bf30
+type ThreeCorners size 30
+  0 cornerA Vec4
+  10 cornerB Vec4
+  20 cornerC Vec4
+given ThreeCorners a0 mod003:369760 mod028:494530
+# The sounds of steps on the battle ground: how many patches, the first being all the rest
+type FootstepGround
+  0 patchCount
+  a stepSoundElsewhere
+type GroupedScenery
+  f4 footstepGround *FootstepGround
+  124 fogColourOfGround
+  620 lightsShare
+type FieldCamera
+  338 nextCameraOptions
+given LoadingSign a0 mod001:30bc50
+type BattleSystemAtFc
+  110 pictureC PictureToDraw
+  4b0 gemsPlace Vec4
+type BattleSystemAtA0
+  160 linesPicture PictureToDraw
+type GemBurst
+  24 burstBrightness
+type GemRing
+  14 ringBrightness
+given TrailPoint a2 mod001:230980 mod001:230db0 mod001:242a90 mod001:26eb10 mod001:26f4a0 mod001:26fe70 mod001:270840 mod001:271200 mod001:271bd0 mod001:2725a0 mod001:272f70 mod003:3fb690 mod003:3fec40 mod003:402160 mod003:405680 mod003:40f320 mod032:515e80 mod037:519b60 mod037:51df50 mod038:51e2f0 mod042:518b50 mod047:51b460
+given Vec4 t0 mod001:230db0 mod001:242a90 mod001:26eb10 mod001:26f4a0 mod001:26fe70 mod001:270840 mod001:271200 mod001:271bd0 mod001:2725a0 mod001:272f70 mod003:3fb690 mod003:3fec40 mod003:402160 mod003:405680 mod003:40f320 mod032:515e80 mod037:519b60 mod037:51df50 mod038:51e2f0 mod042:518b50 mod047:51b460
+# Making an object a copy of another one of its class: its model from the other's pack, its motion, its body
+type FieldObject
+  slot 28 becomeCopyOf
+given FieldObject a1 mod003:43c700
+given FieldObjectWithABody a1 mod003:3d2080
+given FieldCharacterBase a1 mod003:3668b0
+given FieldCharacterWithMoves a1 mod003:3cd390
+type FieldModelPack
+  24 sceneOfPack *Scene
+type PointOnAPath on EngineObjectRoot
+  20 pathPoint Vec4
+  30 pathPointBefore Vec4
+  40 pathPointAfter Vec4
+type WalkAlongAPath
+  4 firstPlace *PointOnAPath
+  8 lastPlace *PointOnAPath
+given BattleUnitBase a1 mod046:5147b0
+# Vectors and colours handed on: read or written whole, from or to a named place (found by script)
+given FloatColour a2 mod001:211dc0 mod003:39ef80 mod028:43fe80 mod032:514c40 mod035:514170 mod037:5150c0 mod038:515490 mod042:514140 mod047:514ba0 mod164:538720 mod003:366bf0 mod028:509f50
+given Vec4 a1 mod028:4400d0 mod148:5327c0 mod117:5323a0 mod117:532510 mod117:532600 mod174:53a520 mod174:53a690 mod174:53a780 mod219:53d9a0 mod219:53db10 mod219:53dc00 mod259:540e20
+given Vec4 a1 mod259:540f90 mod259:541080
+given Vec4 a2 mod001:2512b0 mod001:25d9f0 mod002:36a860 mod003:3e35a0 mod003:3e8c50 mod028:44a500 mod028:4bd440 mod141:5323a0 mod141:532440 mod141:5324e0 mod141:533f50 mod141:533f60
+given Vec4 a2 mod141:533f70 mod148:5327c0 mod149:532500 mod149:533680 mod164:534740 mod164:53a030 mod196:53a520 mod196:53a5c0 mod196:53a660 mod196:53c0d0 mod196:53c0e0 mod196:53c0f0
+given Vec4 a2 mod200:53a680 mod200:53b800 mod241:53d9a0 mod241:53da40 mod241:53dae0 mod241:53f550 mod241:53f560 mod241:53f570 mod245:53db00 mod245:53ec80 mod028:4abd00
+given Vec4 a3 mod001:24ccb0 mod001:24d880 mod001:2503c0 mod001:2512b0 mod001:25da60 mod001:2a23e0 mod002:366450 mod002:366fd0 mod002:36a860 mod002:36aef0 mod003:3de740 mod003:3df6c0
+given Vec4 a3 mod003:3e26b0 mod003:3e35a0 mod003:3e8c50 mod003:42dba0 mod028:4460f0 mod028:446c70 mod028:44a500 mod032:5153c0 mod035:5149a0 mod036:5149a0 mod037:51cb40 mod037:51d490
+given Vec4 a3 mod038:51cee0 mod038:51d830 mod039:51cb40 mod039:51d490 mod045:5153c0 mod003:434fe0
+given Vec4 t0 mod001:24ccb0 mod001:25da60 mod002:366fd0 mod003:3de740 mod003:434fe0 mod028:446c70
+given Vec4 t1 mod001:2240c0 mod001:24ccb0 mod002:366fd0 mod003:3de740 mod028:446c70
+type AimingEnemy17c0
+  176c shiftedMesh *Model
+  1770 meshShift
+type EnemyThatRemembersATarget
+  1774 rememberedId
+type EnemyWithLoosePartsAndALight
+  1850 onGroundEleven
+type AttackThatTurns
+  3d4 turnedPart *RenderNode
+type AttackGivenAnotherTarget
+  3d4 nextTargetZone
+type SceneryGroup
+  5c nameText
+type EventInterpreter
+  674 captureFade *CaptureFade
+type SharedMarks
+  20 lastFreeMark
+type BattleUnitCharacterBase
+  1240 followStep
+  1248 followAction
+  124c followPaid
+type BattleSpokenLine
+  54 lineCutShort
+type PlayingMotion
+  30 motionFile
+type BattleControl
+  2a gaugeKeySeal
+type GroupedScenery
+  d4 sceneryMotionPair *BattleMotionPair
+type CampCommandsPage
+  2078 commandPictures
+type UnitShadow
+  a37 shadowShown
+type ScreenZoom
+  a4 pictureScale
+  a8 pictureScaleGoal
+  ac pictureScaleSpeed
+  c0 scalesPicture
+type BattleEntryReadbackSlices
+  94 slicesWriter *DrawListWriter
+type BootText
+  11c shownDuring *OpeningMovie
+  124 bootTextStep
+type SwellingBattleSign
+  f4 signFade
+type EntryRowsPage
+  ab0 rowPlaces[]
+  ad8 rowsFilled
+type BattleSystemAtF0
+  1a0 slideStep
+type BattleScript
+  1c storyBattle
+type ScrollingListPage_16c258
+  7a0 inputWait
+type EyeRig
+  200 eyeFlags
+given FloatColour a2 mod035:51af50 mod038:514ba0 mod042:51b850 mod044:51b670
+given ObjectBody a1 mod003:3ca570
+given ParticleEmitter a1 mod028:4ac0c0 mod164:538690
+given PointsOfAGrid a1 mod028:498940 mod028:4a83e0
+given Vec4 a1 mod028:3cadd0 mod001:26dbb0 mod001:200240 mod028:43f7a0 mod001:2001e0 mod001:26db50 mod028:43fd50 mod028:43f740 mod028:43fc10 mod001:2006b0 mod028:43f4c0 mod003:42fda0
+given Vec4 a3 mod028:44ab90
 bodies NodeHeader 8 ModelPack 1c 28=ProjectorBody 30=FlareBody 4=LightBody 42=WindBody 41=PointForceBody 40=FanForceBody 15=WallBody 16=SphereBody 45=ColliderBody 37=CapsuleBody 38=BallBody 39=PlaneBody 47=SolidRectangleBody 26=SheetBody 25=RingBody 24=RingBody 20=SteadyForceBody 21=DragForceBody 22=GravityBody 19=ChanceBody 36=ChainBody
 bodies NodeHeader 8 ModelPack 20 *=CameraBody

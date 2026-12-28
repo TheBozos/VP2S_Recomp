@@ -1,0 +1,9 @@
+# site target: a class method that a made-up object of the proof leads to and that no class has in the slot asked for there
+# (VP2S_DECOMP_PROVE_WRONG). Each one looked up in the class tables; it reads what the caller at `site` never gives.
+3eed0c 4316c0   slot 10 (retire) asked for; 4316c0 is slot 60 of the field characters and takes a number
+3682f8 1ea770   slot 1c (makeMatrix) asked for; 1ea770 is slot 24 of class 152090 and takes a place
+3673b4 368ff0   slot 2c asked for; 368ff0 of mod003 is in no class table and takes a direction
+494bec 1e80a0   slot ac asked for; 1e80a0 (setRotationTo) is slot 3c of 80 classes and takes four numbers
+494bec 4ae290   slot ac (gives a number with a fraction) asked for; 4ae290 is slot 34 and c elsewhere and gives a count
+494bec 2c4ec0   the same; 2c4ec0 is slot 8c of class 159c70
+494bec 44cc50   the same; 44cc50 is slot 1c of class 170440

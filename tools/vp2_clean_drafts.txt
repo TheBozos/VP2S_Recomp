@@ -12,6 +12,7 @@
 100b30 a0 Archer
 100b30 a0 ArcherWithSeveralArrows
 100b30 a0 ArcherWithSwingingString
+100b30 a0 ArrayOfObjects
 100b30 a0 AttackAfterACount
 100b30 a0 AttackAlongAPath
 100b30 a0 AttackFlight
@@ -76,6 +77,7 @@
 100b30 a0 BattleModelObject
 100b30 a0 BattleModelPack
 100b30 a0 BattleMotion
+100b30 a0 BattleMotionPair
 100b30 a0 BattleNotePage
 100b30 a0 BattleNotice
 100b30 a0 BattleNoticePage
@@ -138,6 +140,7 @@
 100b30 a0 BattleVolleySkill
 100b30 a0 BattleWords
 100b30 a0 BattleWordsInPieces
+100b30 a0 BeamFromAfar
 100b30 a0 BitSet
 100b30 a0 BitSet64
 100b30 a0 BlankQueue
@@ -373,6 +376,7 @@
 100b30 a0 MessageWindowPage
 100b30 a0 MirrorShift
 100b30 a0 Model
+100b30 a0 ModelAboutAPoint
 100b30 a0 ModelPack
 100b30 a0 ModelWithPictureSets
 100b30 a0 MotionData
@@ -675,6 +679,7 @@
 10c040 a0 FlareRay
 10c040 a0 ParticleRulesRoot
 10c5a0 a1 ParticlePoint
+10c5a0 a2 TrailPoint
 10d140 a0 SoundPlayer
 10d170 a0 SoundPlayer
 10d1e0 a0 SoundPlayer
@@ -810,7 +815,10 @@
 11fb20 a0 FrameObject
 120420 a0 DeletionQueue
 120420 a1 CampPageParty
+120420 a1 CampScreen14
 120420 a1 CampScreen18
+120420 a1 CampScreen19
+120420 a1 CampScreen21
 120480 a0 DeletionQueue
 120540 a0 DeletionQueue
 120540 a1 AttackThatFades
@@ -824,7 +832,10 @@
 120540 a1 CampMenu
 120540 a1 CampMenuImageLoader
 120540 a1 CampPageParty
+120540 a1 CampScreen14
 120540 a1 CampScreen18
+120540 a1 CampScreen19
+120540 a1 CampScreen21
 120540 a1 DoorOpening
 120540 a1 Element
 120540 a1 EmitterAction
@@ -939,6 +950,7 @@
 134f48 a0 LibraryState
 135330 a1 LibraryFile
 1379b0 a0 LibraryState
+137cb0 a0 DriverRequest
 137cb0 a0 FrameReadback
 139ec8 a3 MpegDecoder
 1412a0 a0 BlankQueue
@@ -1203,6 +1215,7 @@
 211930 a0 KeyTrack10
 2138f0 a0 Vec4
 213fd0 a1 ParticlePoint
+213fd0 a2 TrailPoint
 214100 a2 RenderCamera
 214210 a0 BootScreenRectangle
 214210 a0 FieldCharacter
@@ -1237,6 +1250,7 @@
 216e40 a1 Matrix
 2173d0 a1 BallOfPoints
 2173d0 a2 BallOfPoints
+2173d0 a3 Vec4
 217cd0 a1 MotionTrack
 217d00 a2 Vec4
 217d30 a1 GroundZones
@@ -1423,6 +1437,7 @@
 225980 a0 SpriteParticles
 225980 a0 SpriteParticles2
 2259f0 a2 EffectBlock
+2259f0 a2 FloatColour
 225a90 a1 Effect
 22bf70 a0 Effect_153fc0
 22c8b0 a0 Effect_153fc0
@@ -1434,6 +1449,7 @@
 22d5f0 a0 ParticleEmitter
 22d5f0 a0 ParticleEmitter16f680
 22d860 a0 ParticleEmitter
+22d860 a1 ParticleEmitter
 22dac0 a0 MapAirEmitter
 22dac0 a0 MapCountedEmitter
 22dac0 a0 MapLevelCountedEmitter
@@ -1474,7 +1490,7 @@
 238820 a0 Model
 238a90 a0 Model
 239140 a0 FlatShadow
-239140 a0 Model
+239140 a0 ModelAboutAPoint
 239140 a0 ShadowComposite
 239140 a2 FlatShadow
 239140 a2 Model
@@ -1525,6 +1541,7 @@
 23ef10 a0 FlatShadowOfLight
 23ef10 a0 GroundZones
 23ef10 a0 Model
+23ef10 a0 ModelAboutAPoint
 23ef10 a0 ModelWithPictureSets
 23ef10 a0 ReachMark
 23ef10 a0 ShadowComposite
@@ -1542,11 +1559,13 @@
 23f970 a2 ParticlePoint
 23f9a0 a0 GeneralEmitter
 23f9a0 a1 ParticlePoint
+23f9a0 a2 TrailPoint
 242650 a0 ParticleRulesRoot
 242650 a1 ParticlePoint
 242650 a2 ParticlePoint
 242a90 a0 ParticleRulesRoot
 242a90 a1 ParticlePoint
+242a90 a2 TrailPoint
 2439b0 a0 ParticleRulesRoot
 2439b0 a1 ParticleRulesRoot
 2452d0 a0 GeneralEmitter
@@ -1773,6 +1792,7 @@
 25f3e0 a0 FieldModelPack
 25f3e0 a1 EffectRecord
 262c50 a0 FieldModelPack
+262c50 a1 FieldModelPack
 264e40 a0 BattleModelPack
 264e40 a0 FieldModelPack
 265ba0 a0 FieldModelPack
@@ -1781,7 +1801,6 @@
 265be0 a0 ModelPack
 265c50 a0 FieldModelPack
 265c50 a0 ModelPack
-265c50 a2 HitShapeNode
 265c70 a0 FieldModelPack
 265c70 a2 NodeWithParts
 265e00 a0 FieldModelPack
@@ -1808,6 +1827,7 @@
 266a70 a0 ModelPack
 266a70 a1 Model
 266a70 a1 RenderNode
+266a70 a2 FloatColour
 266a70 a2 RenderNode
 266ae0 a0 ModelPack
 266c40 a0 FieldModelPack
@@ -1841,6 +1861,7 @@
 26e6d0 a2 ParticlePoint
 26eb10 a0 GeneralEmitter1585f0
 26eb10 a1 ParticlePoint
+26eb10 a2 TrailPoint
 2741a0 a0 ParticleRulesRoot
 274820 a0 ParticleRulesRoot
 274f40 a0 ParticleRulesRoot
@@ -1952,6 +1973,8 @@
 2a78b0 a1 KeyTrack30
 2a7bb0 a0 LastPlaces
 2a7c40 a0 LastPlaces
+2a7cd0 a0 KeyCurve10
+2a7d50 a0 KeyCurve10
 2a7e00 a1 Effect_153fc0
 2a7e00 a3 PackEntry
 2a7e60 a0 MotionData
@@ -2121,6 +2144,7 @@
 2bedb0 a0 CampDataPageObject
 2bedb0 a0 CampFiles
 2bedb0 a0 CampMenu
+2bedb0 a0 CaptureFade
 2bedb0 a0 CharacterAction
 2bedb0 a0 CollisionPartOfAnEvent
 2bedb0 a0 CrystalEffect
@@ -2204,6 +2228,7 @@
 2bedb0 a0 PathStretch
 2bedb0 a0 PlaceWithChanges
 2bedb0 a0 PlacedObject
+2bedb0 a0 PlacedRectangle
 2bedb0 a0 PlacedTogether
 2bedb0 a0 PlayingMotion
 2bedb0 a0 PlayingSound
@@ -3140,6 +3165,7 @@
 366bf0 a0 FieldCharacterBase
 366bf0 a0 FieldPlatformOfAnEvent
 366bf0 a1 RenderNode
+366bf0 a2 FloatColour
 366ea0 a0 FieldPlatform
 366ea0 a0 FieldPlatformOfAnEvent
 366ea0 a1 RenderNode
@@ -3928,6 +3954,7 @@
 3cd2c0 a0 TurningGauge
 3cd390 a0 FieldCharacter
 3cd390 a0 FieldCharacter_1608b0
+3cd390 a1 FieldCharacterWithMoves
 3cd540 a0 CrystalAroundACharacter_167910
 3cd540 a0 FieldCharacter
 3cd540 a0 FieldCharacterThatNoticesTheLeader
@@ -4049,6 +4076,9 @@
 3d2080 a0 FieldCharacterBase
 3d2080 a0 FieldCharacterWithMoves
 3d2080 a0 PieceOfTheMap
+3d2080 a1 FieldCharacterBase
+3d2080 a1 FieldCharacterWithMoves
+3d2080 a1 FieldObjectWithABody
 3d2150 a0 CrystalAroundACharacter_167910
 3d2150 a0 FieldCharacter
 3d2150 a0 PassingFieldObject_165ff0
@@ -4755,6 +4785,7 @@
 40eee0 a2 ParticlePoint
 40f320 a0 GeneralEmitter163fa0
 40f320 a1 ParticlePoint
+40f320 a2 TrailPoint
 40f420 a0 ParticleRulesRoot
 40f5b0 a0 ParticleRulesRoot
 40ff60 a0 ParticleRulesRoot
@@ -4988,6 +5019,7 @@
 423fd0 a0 BattleUnitAnEnemy
 423fd0 a0 BattleUnitCharacterBase
 423fd0 a0 BattleUnitEnemyBase
+423fd0 a0 BeamFromAfar
 423fd0 a0 CharacterThatFades
 423fd0 a0 CharacterThatSlowsDown
 423fd0 a0 CharacterThatSlowsDownToo
@@ -5064,6 +5096,8 @@
 424540 a0 EnemyWithAPartner
 424540 a0 EnemyWithASecondForm
 424540 a0 EnemyWithAnAttack
+424540 a1 Vec4
+424540 a2 Vec4
 424540 a3 BattleUnitBase
 4245c0 a0 AttackInListedParts
 4245c0 a0 AttackWithAMeshThatGrows
@@ -5075,9 +5109,11 @@
 424700 a0 BattleAttack
 424910 a0 BattleMotionPair
 424980 a0 BattleMotionPair
+4249c0 a0 BattleMotionPair
 424a60 a0 BattleMotionPair
 424a60 a1 BattleMotion
 424e90 a0 BattleMotionPair
+424ed0 a0 BattleMotionPair
 424ed0 a1 BattleMotion
 424fe0 a0 BattleMotion
 4254b0 a0 FieldMap
@@ -5335,6 +5371,7 @@
 432860 a0 GroupedScenery
 432910 a0 SceneryWithASurface
 432910 a1 BattleUnitBase
+432910 a2 FloatColour
 432a60 a0 GroupedScenery
 432a60 a1 Vec4
 432c60 a0 GroupedScenery
@@ -5499,6 +5536,7 @@
 43c6a0 a0 FieldObjectWithABody
 43c6a0 a0 MapScene
 43c700 a0 FieldObjectWithABody
+43c700 a1 FieldObjectWithABody
 43c950 a0 FieldObject
 43ca90 a0 FieldObject
 43ca90 a0 MapScene
@@ -5586,10 +5624,13 @@
 43dfe0 a0 ItemEffect
 43dfe0 a0 LooseAttack
 43dfe0 a0 LooseAttackModel
+43dfe0 a1 Vec4
+43dfe0 a2 Vec4
 43e030 a0 BattleModelObject
 43e120 a0 BattleUnitBase
 43e200 a0 BattleFilesAhead
 43e480 a0 BattleUnit
+43e480 a1 Vec4
 43e510 a0 FileGroup
 43e5f0 a0 AimingCharacter
 43e5f0 a0 BattleUnit
@@ -6072,12 +6113,10 @@
 486c90 a0 EnemyThatHealsByHits
 487a30 a0 BattleUnit
 487b20 a0 BattleUnitEnemyBase
-487b20 a1 HitShapeNode
 487b20 a2 RenderNode
 487cc0 a0 BattleUnitEnemyBase
 487cc0 a0 EnemyThatRemembersATarget
 487cc0 a1 ModelPack
-487cc0 a2 HitShapeNode
 487dc0 a0 BattleUnitEnemyBase
 487dc0 a0 EnemyThatGlows
 487dc0 a0 EnemyThatRemembersATarget
@@ -6246,6 +6285,7 @@
 489300 a0 EnemyWithAnAttack
 489300 a0 EnemyWithAnAttack1840
 489300 a0 EnemyWithTurningModels
+489300 a1 Vec4
 489340 a0 AimingEnemy17b0
 489340 a0 EnemyThatGlows
 489340 a0 EnemyWithAnAttack
@@ -6486,6 +6526,7 @@
 499e30 a0 CampScreen21
 499e80 a0 CharacterStatusPage
 49a0e0 a0 UnturnedUnitShadow
+49a630 a0 CampScreen21
 49a7c0 a0 CharacterStatusPage
 49a8b0 a0 ElementPage_169e20
 49a8b0 a2 MenuCursor
@@ -6496,12 +6537,12 @@
 49aac0 a1 CampPartyScreen
 49abb0 a0 ElementPage_169e20
 49acb0 a0 CharacterStatusPage
-49adc0 a1 CampPageEquip
+49adc0 a1 CampScreen14
 49ae70 a0 CampMenu
 49b040 a0 CampPageParty
 49b3c0 a0 ParticleBurstModel
 49b680 a1 CampScreen18
-49b760 a1 CampPageEquip
+49b760 a1 CampScreen14
 49ba20 a0 AttackInListedParts
 49ba20 a0 AttackThatOthersJoin
 49ba20 a0 BattleAttack
@@ -6519,7 +6560,7 @@
 49be30 a0 BattleAttack
 49be30 a0 BattleAttackPart
 49be30 a0 ItemEffect
-49be80 a1 CampPageEquip
+49be80 a1 CampScreen14
 49bea0 a0 CharacterStatusPage
 49bea0 a0 CharacterStatusPage_16b610
 49bec0 a0 AttacksPage_16b3a8
@@ -6543,24 +6584,26 @@
 49bf40 a0 AttackWithANodeInTheScene
 49bf40 a0 BattleAttack
 49bf40 a0 BattleAttackPart
+49bf40 a0 BeamFromAfar
 49bf40 a0 IronBall
 49bf40 a0 ItemEffect
 49bf90 a0 CharacterStatusPage
 49c000 a0 BattleAttack
 49c000 a0 ItemEffect
 49c070 a0 AttackFlight
-49c080 a1 CampPageStatus
+49c080 a1 CampScreen19
 49c1d0 a0 AttackFlight
 49c220 a0 Text15a450_16a0b0
-49c340 a1 CampPageStatus
+49c340 a1 CampScreen19
 49c4d0 a0 PulsingMessage
 49c560 a0 CharacterStoryPage_16b6d0
 49c640 a0 PulsingMessage
+49c690 a0 CampScreen21
 49c8b0 a0 HelpedListPage
 49c8b0 a0 ListedItemsPage
 49c8b0 a2 GeneralRecord
 49c8c0 a0 CharacterStoryPage_16b6d0
-49ca10 a1 CampPageStatus
+49ca10 a1 CampScreen19
 49cbf0 a0 ElementPage_16ca00
 49cc60 a0 ElementPage_16ca00
 49ccd0 a1 CampMenu
@@ -6569,7 +6612,7 @@
 49d5b0 a0 FieldSealstoneMenu
 49da40 a0 FieldSealstoneMenu
 49da40 a1 SealstoneListPage
-49db60 a1 CampPageStatus
+49db60 a1 CampScreen19
 49dba0 a0 FieldSealstoneMenu
 49dc00 a2 GeneralRecord
 49dda0 a2 GeneralRecord
@@ -6582,6 +6625,7 @@
 49e130 a0 CampListPage
 49e140 a0 AttacksPage_16b3a8
 49e170 a0 CampScreen20
+49e1b0 a1 Vec4
 49e1b0 a3 BattleUnitBase
 49e260 a1 CampScreen18
 49e410 a0 FieldSealstoneMenu
@@ -6631,7 +6675,7 @@
 4a0630 a0 BattleRadar
 4a0790 a0 ListedItemsPage
 4a08a0 a0 OwnedItemsPage
-4a0a60 a1 CampPageEquip
+4a0a60 a1 CampScreen14
 4a0b00 a0 FileSequence
 4a0bc0 a0 OwnedItemsPage
 4a0ca0 a0 FileSequence
@@ -6647,10 +6691,11 @@
 4a1260 a3 SealstoneListPage
 4a14a0 a0 BattleRadar
 4a1540 a0 OwnedItemsPage
-4a1820 a1 CampPageEquip
+4a1820 a1 CampScreen14
 4a1880 a0 OwnedItemsPage
 4a1930 a0 ShopScreen
 4a1bc0 a0 OwnedItemsPage
+4a1dc0 a0 CampScreen14
 4a1e00 a0 SealstoneDetail
 4a1e00 a2 SealstoneListPage
 4a1ed0 a0 OwnedItemsPage
@@ -6679,6 +6724,7 @@
 4a31e0 a0 ShopItemInfoPage
 4a3240 a0 ElementPage
 4a32a0 a0 CampPageEquip
+4a32a0 a0 CampScreen14
 4a34e0 a0 ShopItemInfoPage
 4a3620 a1 SealstoneDetailsPage
 4a3730 a1 SealstoneDetailsPage
@@ -6696,6 +6742,7 @@
 4a4470 a0 CampPageEquip
 4a44c0 a0 PlainChoicePage_16d108
 4a4600 a0 CampPageEquip
+4a4600 a0 CampScreen14
 4a4670 a0 ItemEffect
 4a4670 a1 EffectBlock
 4a4670 a2 EffectBlock
@@ -6703,8 +6750,10 @@
 4a5530 a1 TouchedUnit
 4a5b90 a1 StrikeSearch
 4a5e80 a0 CampPageEquip
+4a5e80 a0 CampScreen14
 4a5fe0 a0 CollisionBody
 4a5fe0 a1 StrikeSearch
+4a5ff0 a0 CampScreen14
 4a5ff0 a1 CampMenu
 4a6060 a1 ScrollingListPage
 4a63e0 a0 EquipmentPage_16a4f8
@@ -6716,7 +6765,7 @@
 4a6cf0 a0 ElementPage_16cd40
 4a6db0 a0 ElementPage_16cd40
 4a6df0 a0 EquipmentPage_16a4f8
-4a6ea0 a1 CampPageEquip
+4a6ea0 a1 CampScreen14
 4a72f0 a0 CollisionBody
 4a7380 a0 ShopDetailPage
 4a7750 a0 ShopDetailPage
@@ -6739,6 +6788,7 @@
 4ab730 a0 Vec4
 4ab730 a1 Vec4
 4abae0 a0 Vec4
+4abae0 a2 Vec4
 4abba0 a0 Vec4
 4adc30 a0 ParticleRecords
 4ae310 a0 ObjectPool
@@ -7027,6 +7077,7 @@
 4fe920 a1 BattleUnitBase
 4fef60 a0 Model
 4fef60 a0 ModelWithPictureSets
+4ff2d0 a2 FloatColour
 4ffcd0 a0 ModelWithPictureSets
 4ffdd0 a0 ModelWithPictureSets
 500df0 a0 BattleManagerAt108
@@ -7256,6 +7307,7 @@
 51acb0 a0 ParticleRulesRoot
 51b460 a0 ParticleRulesRoot
 51b460 a1 ParticlePoint
+51b460 a2 TrailPoint
 51b5a0 a0 ParticleRulesRoot
 51b600 a0 ParticleRulesRoot
 51bae0 a0 ParticleRulesRoot
@@ -7264,10 +7316,12 @@
 51c010 a0 ParticleRulesRoot
 51c320 a0 ParticleEmitter16f680
 51cee0 a0 PlacedObject
+51cee0 a3 Vec4
 51d2b0 a0 ParticleEmitter16f680
 51d650 a0 ParticleEmitter16f680
 51d6f0 a0 ParticleRulesRoot
 51d830 a0 PlacedObject
+51d830 a3 Vec4
 51d880 a0 ParticleRulesRoot
 51ef20 a0 ParticleRulesRoot
 522a40 a0 ParticleRulesRoot
@@ -7327,6 +7381,7 @@
 530cd0 a0 ArcherWithSwingingString
 532630 a0 AttackGivenAnotherTarget
 532630 a1 BattleUnitBase
+532630 a2 Vec4
 532630 a3 BattleUnitBase
 532770 a0 BattleAttack
 532a70 a0 EnemyWithATimeLimit
@@ -7337,12 +7392,14 @@
 539730 a0 ParticleRulesRoot
 53a7b0 a0 AttackGivenAnotherTarget
 53a7b0 a1 BattleUnitBase
+53a7b0 a2 Vec4
 53a7b0 a3 BattleUnitBase
 53b0c0 a0 AimingEnemy17c0
 53c660 a0 AimingEnemy17b0
 53c7a0 a0 AimingEnemy17b0
 53dc30 a0 AttackGivenAnotherTarget
 53dc30 a1 BattleUnitBase
+53dc30 a2 Vec4
 53dc30 a3 BattleUnitBase
 53e540 a0 AimingEnemy17c0
 53fae0 a0 AimingEnemy17b0
@@ -7428,17 +7485,17 @@ mod010 48f8b0 a0 WorldMap
 mod011 490b50 a0 ThingsPutBack
 mod011 4911a0 a0 ThingsPutBack
 mod014 495a30 a0 ElementPage_169c40
-mod014 498e50 a1 CampPageEquip
+mod014 498e50 a1 CampScreen14
 mod014 4993b0 a0 SkillListPage_169d98
 mod014 4993b0 a2 CampMenu
-mod014 49a010 a1 CampPageEquip
+mod014 49a010 a1 CampScreen14
 mod014 49a860 a0 ElementPage_169e20
 mod014 49e290 a0 ListedItemsPage
 mod014 49f0f0 a0 ListedItemsPage
 mod014 49f6b0 a0 ListedItemsPage
 mod014 49f970 a0 ListedItemsPage
 mod014 49fc50 a0 ListedItemsPage
-mod014 4a7870 a1 CampPageEquip
+mod014 4a7870 a1 CampScreen14
 mod015 4959f0 a0 ElementPage_16a6d0
 mod015 496470 a0 CampWindowPage_16a828
 mod015 496cf0 a1 CampPartyScreen
@@ -7460,13 +7517,16 @@ mod017 4973e0 a0 ElementPage
 mod017 4973e0 a0 ElementPage_16af70
 mod018 49e1d0 a0 AttacksPage_16b3a8
 mod018 49f3f0 a0 CampPageAttacks
+mod019 4956e0 a0 CampScreen19
 mod019 496940 a0 CampPageStatus
+mod019 496940 a0 CampScreen19
+mod019 496a20 a0 CampScreen19
 mod019 496a20 a1 CampMenu
 mod019 49c700 a0 CharacterStoryPage_16b6d0
 mod019 49e090 a0 ElementPage_16b8b0
 mod019 49f060 a0 ElementPage_16b8b0
 mod019 49f0d0 a0 ElementPage_16b8b0
-mod019 49f140 a1 CampPageStatus
+mod019 49f140 a1 CampScreen19
 mod020 497ef0 a0 CampScreen20
 mod020 49ddd0 a0 CampScreen20
 mod020 49e270 a0 CampScreen20
@@ -7478,6 +7538,7 @@ mod021 496120 a0 OptionRowsPage
 mod021 496fb0 a0 ScrollingListPage_16c258
 mod021 496fb0 a1 MenuCursor
 mod021 4998d0 a3 EventTextureUploader
+mod021 49c800 a0 CampScreen21
 mod021 49c800 a1 CampMenu
 mod021 49f050 a0 EntryRowsPage
 mod021 49f050 a1 MenuCursor
@@ -7571,10 +7632,12 @@ mod032 51ae20 a0 ParticleRulesRoot
 mod033 514e50 a0 SceneryWithFallingGroups
 mod035 5147c0 a0 ParticleEmitter16f680
 mod035 5149a0 a0 PlacedObject
+mod035 5149a0 a3 Vec4
 mod035 5162b0 a0 ParticleRulesRoot
 mod035 51a270 a0 ParticleRulesRoot
 mod035 51ad10 a0 SceneryWithASurface
 mod036 5149a0 a0 PlacedObject
+mod036 5149a0 a3 Vec4
 mod036 5162b0 a0 ParticleRulesRoot
 mod036 51ad10 a0 SceneryWithASurface
 mod037 51a880 a0 ParticleRulesRoot
@@ -7648,6 +7711,8 @@ mod145 532660 a0 BattleUnitEnemyBase
 mod146 5323e0 a0 EnemyWithAMovingPicture
 mod146 5326a0 a0 EnemyWithAMovingPicture
 mod148 5327c0 a0 BattleAttack
+mod148 5327c0 a1 Vec4
+mod148 5327c0 a2 Vec4
 mod148 532920 a0 EnemyWithATimeLimit
 mod148 533f10 a0 EnemyWithATimeLimit
 mod148 5340a0 a0 EnemyWithATimeLimit

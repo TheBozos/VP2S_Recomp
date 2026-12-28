@@ -20,11 +20,8 @@
 102650 a2 MessagesFile
 102ba0 a0 DiscReader itself
 102e40 a0 DiscReader itself
-102ec0 t3 BattleResults
 103d40 a0 DiscReader itself
-103d40 a3 BattleResults
 103d80 a0 DiscReader
-1040f0 t3 BattleResults
 104700 v0 DiscReader
 1047d0 v0 DiscReader
 106270 a0 SoundStreams
@@ -126,6 +123,7 @@
 112860 v0 GameData
 112930 a0 GraphicsContext
 112960 a0 GraphicsContext
+112960 a2 GraphicsContext
 112a40 a0 BlankQueue
 112ba0 a0 BlankQueue
 112c70 a0 BlankQueue
@@ -592,6 +590,8 @@
 214300 a2 FieldObject
 2143e0 a0 FieldCharacterBase
 214590 a2 Vec4
+214780 a2 Vec4
+2148a0 a2 Vec4
 214a10 a1 Vec4
 214b20 a1 Vec4 itself
 214e40 a1 Vec4
@@ -824,6 +824,7 @@
 23c0d0 a0 Model
 23cba0 a0 Model itself
 23d710 a0 TextureManager
+23d710 a1 PictureToSend
 23d890 a0 TextureManager
 23d890 a1 PictureToSend
 23da20 a0 TextureManager
@@ -1023,6 +1024,7 @@
 25cd00 a0 MeshFile
 25d040 a0 Model
 25d320 a0 RenderNode
+25d320 v0 PictureInMesh
 25d340 a0 Model
 25d440 a0 RenderNode
 25d440 a1 MeshFile
@@ -1427,7 +1429,7 @@
 2b6540 a0 Model itself
 2b6640 a0 ShadowComposite itself
 2b6640 a1 RenderCamera itself
-2b7c20 a0 Model
+2b7c20 a0 ShadowComposite
 2b82f0 a0 ShadowComposite itself
 2b82f0 a2 RenderCamera itself
 2b8db0 v0 ShadowComposite
@@ -1446,6 +1448,7 @@
 2bbe10 a0 MovieFeed
 2bbfc0 a0 MovieFeed
 2bc400 a0 MoviePictures
+2bc470 a0 MoviePictures
 2bd230 v0 MoviePictures
 2bd380 v0 MoviePictures
 2be240 a0 MoviePlayer
@@ -1477,6 +1480,7 @@
 2bffe0 a2 OpeningMovie
 2c0040 a1 PromptPage
 2c0040 a2 Element
+2c00a0 a1 EngineObjectRoot
 2c00a0 a2 EventTextureUploader
 2c00d0 a0 ListLink
 2c00d0 a1 GraphicsContext
@@ -1580,6 +1584,7 @@
 2e9b90 a0 DialogueWindow
 2e9ce0 a0 DialogueWindow
 2e9e90 a0 DialogueWindow
+2ea6f0 a0 Element
 2ea880 v0 DisplayRecord
 2ea9a0 v0 FixedImage
 2eaa20 v0 SpriteFrame
@@ -1595,6 +1600,7 @@
 2ec920 a0 PromptPage itself
 2ec920 a1 PromptPage
 2ec920 a2 Element
+2ec960 a1 EngineObjectRoot
 2ec960 a2 EventTextureUploader
 2ecd00 a0 ElementPage
 2ecd00 t1 BattleControl
@@ -2027,7 +2033,6 @@
 369f90 v0 KeyTrack10
 36a000 a0 KeyTrack14
 36a000 v0 KeyTrack14
-36a5b0 t0 BattleResults
 36a630 a0 FieldCharacterBase
 36a7d0 a2 BattleManager
 36a7d0 a3 BattleControl
@@ -3848,7 +3853,7 @@
 4138f0 a0 FieldLeader
 4138f0 a2 FieldManager
 413b10 a0 FieldLeader itself
-414280 a0 FieldObject
+414280 a0 FieldLeader
 4145a0 a0 FieldLeader itself
 414ec0 a0 FieldLeader itself
 415310 a0 FieldCharacterBase itself
@@ -4138,7 +4143,7 @@
 432860 a1 ShapePart
 432a60 a1 Vec4
 432c60 a0 GroupedScenery
-432d30 a0 FieldObject
+432d30 a0 FieldCharacter
 432d90 a0 GroupedScenery
 432f80 a0 FieldLeader
 432fb0 a0 GroupedScenery
@@ -6221,11 +6226,11 @@
 4c7ad0 a0 BattleUnitBase
 4c7ad0 a1 BattleObjectRef itself
 4c8410 a0 BattleObjectRef itself
-4c89a0 a0 BattleObjectRoot
+4c89a0 a0 WordOverAUnit
 4c89a0 a1 BattleUnitBase
-4c8ea0 v0 BattleSceneObject
-4c8f50 a0 BattleObjectRoot
-4c8f50 v0 BattleSceneObject
+4c8ea0 v0 WordOverAUnit
+4c8f50 a0 WordOverAUnit
+4c8f50 v0 WordOverAUnit
 4ca550 a0 BattleResults
 4cad00 a3 BattleResultsRow
 4cade0 a1 BattleResultsRow
@@ -6530,6 +6535,7 @@
 4f5510 a0 BattleManagerAt16c
 4f55d0 a0 BattleManagerAt16c
 4f58f0 a0 BattleManagerAt16c
+4f58f0 a3 Vec4
 4f5d90 a0 BattleManagerAt16c
 4f5dd0 a0 BattleManagerAt16c
 4f5e70 v0 BattleManagerAt16c
@@ -9414,18 +9420,13 @@ BattleAttack+400 *BattleUnitBase
 BattleAttack+40c *RenderNode
 BattleAttack+8b0 *BattleAttack
 BattleControl+64 *BattleUnitBase
-BattleFileRequest+10 *BattleResults
 BattleHandover+190 *BattleEntryCapture
 BattleManager+104 *EngineObjectRoot
-BattleManager+108 *BattleManagerAt108
 BattleManagerAtE4+88 *DeletionQueue
 BattleMenu+110 *BattleMenuPage
 BattleMenu+114 *BattleMenuPage
 BattleMenu+118 *BattleMenuPage
-BattleObjectRoot+34 *BattleResults
-BattleObjectRoot+38 *BattleUnitBase
 BattleSoundOwner+64 *BattleUnitBase
-BattleSystemAtF0+d0 *ElementPage
 BattleUnitBase+4e0 *BattleUnitBase
 BootText+11c *OpeningMovie
 CampMenu+18 *GameObject
@@ -9458,9 +9459,6 @@ ForestHaze+94 *GraphicsContext
 ForestHaze+1341c *RenderCamera
 GeneralEmitter162330+110 *FieldObject
 GlowFilter+94 *GraphicsContext
-GroupedScenery+d0 *BattleMotion
-GroupedScenery_16fc60+d0 *BattleMotion
-HairClothChain+5c *FieldObject
 ListLink+98 *ListLink
 ListLink+9c *ListLink
 LoadJob+8 *GroundZones
@@ -9498,4 +9496,3 @@ mod004 Element+54 *ChapterTitlePage
 mod014 Sprite+c8 *ElementPage_169e20
 mod023 ElementPage+468 *EventTextureUploader
 mod028 CollisionShape+34 *RenderNode
-mod001 SceneObject+94 *GraphicsContext

@@ -3911,8 +3911,8 @@ shape EnemyThatStrikesOn BattleUnitEnemyBase 185de0 18d390 1922d0
   1760 untilNextStrike
   1764 strikingPartShown
 shape EnemyThatAttacksFromAPlace BattleUnitEnemyBase 18bc30 190b70 184680 195280
-  1760 attackFrom
-  1770 attackFromBehind
+  1760 attackFrom Vec4
+  1770 attackFromBehind Vec4
   1780 otherUnitId
 # ... and one that raises something by so much, up to a limit, each time its model has gone round (kept hidden: each with a key)
 shape EnemyThatRaises BattleUnitEnemyBase 1877f0 18e810 193750 196200
@@ -9158,7 +9158,7 @@ type BattleManager
 type BattleTargetGauge
   2d0 gaugePage *ElementPage
 # What constructors and the like hand back: their own object;
-returns 4c8f50 BattleObjectRoot
+returns 4c8f50 WordOverAUnit
 returns 36eb10 BattleSpokenLine
 returns 3d5300 HeldStill
 returns 509140 ItemEffect
@@ -10154,7 +10154,7 @@ type FlatShadow
   868 shadowDarkness
   874 strengthLeft
   878 shadowOf *Model
-  87c shadowsOfLights[3] *Model
+  87c shadowsOfLights[3] *FlatShadow
 type FlatShadowOfLight
   8b0 lightNumber
   8b4 framesToKeep
@@ -10163,7 +10163,7 @@ type ShadowComposite
   875 mostShadows
   880 strengthLeft
   888 shadowDarkness
-  8c0 shadowsOfLights[3] *Model
+  8c0 shadowsOfLights[3] *ShadowComposite
 type ShadowModel
   950 lightNumber
   954 framesToKeep
@@ -12652,7 +12652,7 @@ type MeshPacketSettings size 110
   a8 packetTexture
 # The head of a mesh in its file
 type MeshHeader size 60
-  8 firstPictureAt
+  8 firstPictureAt ~PictureInMesh
   40 pictureCount
 type MeshPacketWriter
   28 picturesMemory
@@ -15695,5 +15695,246 @@ type FieldLeader
   840 colourBeforeSwap Vec4
   911 swapsPlaces
 given FieldCharacterBase a1 mod003:4319b0 mod003:431c70 mod003:4137b0
+type BattleManagerAt16c
+  14 sightKind
+  15 hidingRules
+  18 sightRadius
+  1c sightRadiusB
+  20 sightMarginA
+  24 sightMarginB
+  28 sightWidening
+  30 watchedCount
+  34 watchedUnits[12]
+  70 sightPoints[13] Vec4
+  14c returnsSlowly
+type ShadowComposite
+  87c shadowDrawGroup
+type BattleResults
+  14 rowsComeWay
+  15 rowsGoWay
+  34 rowsColour
+  38 rowsEdgeColour
+type BattleSystemAtA0
+  d0 linesMessages
+type BattleSystemAtFc
+  4ce gemsFadeStep
+type BattleUnitLoader
+  472 enemyNumber1
+  474 enemyNumber2
+  476 enemyNumber3
+type FieldMap
+  a0 mapSemaphore
+  cc eventMemoryKept
+  d0 messageMemoryKept
+type FieldMapView
+  4d0 viewWait
+  1654 placesMemory
+type HairClothChain
+  5c chainOwner *FieldObject
+  61 chainFlags
+type DepthOfField
+  ef0b patternFade
+  130ec glareTurn
+  130f0 glareTurnMore
+# One of the 17 words that pop up over a unit in battle (Silence, Survived, WeaponBroken ...: 0x50c8c0), with letters that swell
+# as those of the results' title do
+type WordOverAUnit
+  14 wordStep
+  1c wordHalfWidth
+  20 wordRise
+  24 wordTime
+  28 wordLine
+  2c wordUnitPlace
+  30 wordKind
+  34 wordLetters *BattleResults
+  38 wordUnit *BattleUnitBase
+  40 wordAt Vec4
+given WordOverAUnit a0 mod028:4c89a0 mod028:4c8f50
+type BattleControl
+  128 wordLinesTaken[]
+type FlareBody
+  20 flarePartCount
+type PartEffect size c
+  0 effectOfPart *Effect
+  4 effectSpeedKept
+type BattleUnitEnemyBase
+  14c0 partEffects[13] *PartEffect
+  14f4 partEffectCounts[13]
+  1528 partsHiddenBefore
+type FieldCharacter
+  530 mouthWait
+  77c faceMorphs[4] *SmoothValue
+  790 faceMorphsB[6] *SmoothValue
+given FieldCharacter a0 mod003:432d30
+given PictureToSend a1 mod001:23d710
+type PictureInMesh
+  0 nextPictureAt ~PictureInMesh
+  4 pictureFrom
+  6 pictureNumber
+  8 borrowedFile
+  c borrowedPicture
+  10 pictureWord
+  18 paletteWord
+  20 borrowedFrom *PictureInMesh
+  28 pictureElsewhere *PictureToSend
+  40 ownPicture PictureToSend
+returns 25d320 PictureInMesh
+returns 29ad30 PictureInMesh
+type FlatShadow
+  861 flatFadesWithLight
+  862 flatFadesWithHeight
+  86c flatShareByLight
+  870 flatFadePerHeight
+  890 flatShadowPlane Vec4
+  8a0 flatShadowLift
+  8a4 groundPointsApart
+  8a8 groundSoughtBelow
+type ShadowComposite
+  860 shadowPlane Vec4
+  876 fadesWithLight
+  877 fadesWithHeight
+  884 shadowPlaneLift
+  894 shadowShareByLight
+  898 shadowFadePerHeight
+type NodeHeader
+  a1 shadowFadesWithLight
+  a4 shadowFadesWithHeight
+  ac shadowPlaneX
+  b0 shadowPlaneY
+  b4 shadowPlaneZ
+  b8 shadowPlaneFar
+  bc shadowLift
+  c0 shadowPointsApart
+  c4 shadowGroundBelow
+  c8 shadowShareOfLight
+  cc shadowFadeOfHeight
+type MeshHeader
+  54 meshHeaderBits
+type BattleSevenShotSkill
+  e4 effectOfShots
+type FieldCharacterBase
+  220 movingWay Vec4
+  2c0 effectsWanted BitSet
+given FieldLeader a0 mod003:414280
+type SealstoneListPage
+  1374 sealstoneListBits
+type BattleGroundGrid
+  1064 takenBits
+type DrawnShape
+  5a0 maskTest
+type RenderCamera
+  430 testWord
+type FieldCharacter
+  1d0 waitWanted
+given ScaledPicture a0 mod001:2c81d0
+type FieldManager
+  de managerFlags
+type SoundPlayer
+  338 musicAsked
+  451 effectVolume
+  452 musicStarted
+type DiscDrive
+  50 readerToTell
+type SoundPlayer
+type BattleControl
+  0 screenLeft
+  4 screenTop
+  8 screenRight
+  c screenBottom
+  18 screenAcross
+  1c screenDown
+  5a castsInTheDark
+type GroupedScenery
+  d0 sceneryMotion *BattleMotion
+  12c paletteDone
+  12d paletteAtOnce
+  1b8 sceneryPicture
+type BattleControl
+  28 commonSoundsWanted
+  34 displayAspect
+  100 enemyAimedAt
+type BattleUnitBase
+type RenderCamera
+  445 keepsFogColour
+type SoundPlayer
+  3bc musicPlayedTo
+type BattleUnitBase
+  1a0 approachGoal Vec4
+type FieldObjectLikeAnother
+  12c copyStep
+  12d copyFlags
+type BattleAction
+  54 leapSpeed
+type PageObject
+  4 iconOfObject TwoSpriteIcon
+  138 nameOfObject Text15a450
+  254 numberOfObject Text
+type PageObject16c9e0
+  4 nameOfObject Text15a450
+  120 numberOfObject Text
+type CampPartyPageObject
+  4 nameOfObject Text15a450
+type ChoicePage_15ad28
+  1518 handOnPage PointingHand
+type DialogueWindow
+  f5 otherColours
+type FieldMapPanel
+  a4 mapOfPanel
+  bc panelMoveClosed
+  c0 panelMoveStep
+  c4 panelMoveGoal
+  c8 panelFlags
+type BattleManager
+  108 paletteFades *BattleManagerAt108
+type FileGroup
+  2c groupPriority
+type OneScreenBar
+  110 barCornerColours[4]
+type BattleUnitStats
+  1be elementsWithoutEffect
+type UnitRecordInFile
+  bc elementsWithoutEffectKept
+type ShopObject
+  23c textA Text
+  354 textB Text
+  46c textC Text
+  584 iconOfObject TwoSpriteIcon
+  8f0 textD Text
+type ShopDetailPage
+  fc messagesOfRows[4]
+  10c messageOfRows[4]
+type ScrollingList on Element
+  dc scrolledPercent
+  1a0 handInList PointingHand
+  36c highlightInList RowHighlight
+type MeshMaterial
+  30 materialPictureWord
+  40 materialPictureWord2
+  b0 overPictureWord
+  c0 overPictureWord2
+type BattleSystemAtF0
+  d0 signPage *ElementPage
+type BattleSystemAtFc
+  4c4 gemPictures
+  4cc gemsShown
+  4cd ringsState
+type BattleSoundOwner
+  28 soundEnded
+type MovingPicture
+  66 pictureMoves
+type ActionChoice
+  18 timesChosen
+type BattleResultsScreen
+  164 gemPointsPerStep
+type BattleAnimatedObject
+  94 loopsLeft
+  98 loopFrom
+  9c loopUntil
+  a0 motionStep
+type MoviePlayer
+  15e700 moviePictures *MoviePictures
+  15e7a4 movieChain
+type TargetRig
+  34 easeNow
 bodies NodeHeader 8 ModelPack 1c 28=ProjectorBody 30=FlareBody 4=LightBody 42=WindBody 41=PointForceBody 40=FanForceBody 15=WallBody 16=SphereBody 45=ColliderBody 37=CapsuleBody 38=BallBody 39=PlaneBody 47=SolidRectangleBody 26=SheetBody 25=RingBody 24=RingBody 20=SteadyForceBody 21=DragForceBody 22=GravityBody 19=ChanceBody 36=ChainBody
 bodies NodeHeader 8 ModelPack 20 *=CameraBody

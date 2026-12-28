@@ -579,6 +579,7 @@
 100b30 a0 UploadedMark
 100b30 a0 WallCollider
 100b30 a0 WindForce
+100b30 a0 WordOverAUnit
 100b30 a0 WorldMapHandPage
 100b30 a0 WorldMapInfoPage
 100b30 a0 WorldMapNamesPage_169310
@@ -728,6 +729,7 @@
 112860 a0 GraphicsContext
 112930 a0 GraphicsContext
 112960 a0 GraphicsContext
+112960 a2 GraphicsContext
 112ba0 a0 BlankQueue
 112c70 a0 BlankQueue
 112e50 a0 BlankQueue
@@ -2017,7 +2019,7 @@
 2b6640 a0 ShadowComposite
 2b6640 a1 RenderCamera
 2b7c20 a0 ShadowComposite
-2b82f0 a0 Model
+2b82f0 a0 ShadowComposite
 2ba7c0 a0 MovieFeed
 2ba7c0 a2 MovieFeed
 2baa20 a0 MovieFeed
@@ -2105,7 +2107,6 @@
 2bedb0 a0 BattleNumbers
 2bedb0 a0 BattleObject
 2bedb0 a0 BattleObject1728e0
-2bedb0 a0 BattleObjectRoot
 2bedb0 a0 BattlePackLoader
 2bedb0 a0 BattlePictureBars
 2bedb0 a0 BattleResults
@@ -2269,6 +2270,7 @@
 2bedb0 a0 UnitAura
 2bedb0 a0 UnturnedUnitShadow
 2bedb0 a0 Vibration
+2bedb0 a0 WordOverAUnit
 2bedb0 a0 WorldMap
 2bedb0 a1 BattleAction
 2bedb0 a1 BattleControl
@@ -2448,6 +2450,7 @@
 2c0070 a0 List
 2c00a0 a0 ElementPage
 2c00a0 a0 List
+2c00a0 a1 EngineObjectRoot
 2c00a0 a2 EventTextureUploader
 2c00d0 a0 BattleDialoguePage
 2c00d0 a0 BattleNotePage
@@ -3131,6 +3134,7 @@
 366490 a0 ParticleRulesRoot
 366990 a2 BattleUnitBase
 366990 a2 ChoiceAnswer
+366990 a3 BattleMotion
 366990 a3 UnitsToChoose
 366a30 a2 BattleControl
 366a30 a2 GraphicsContext
@@ -5074,6 +5078,7 @@
 424a60 a0 BattleMotionPair
 424a60 a1 BattleMotion
 424e90 a0 BattleMotionPair
+424ed0 a1 BattleMotion
 424fe0 a0 BattleMotion
 4256d0 a0 FieldMap
 425c20 a0 GroundGrids
@@ -6813,6 +6818,7 @@
 4c7370 a3 PictureSettings
 4c7ad0 a0 BattleUnitBase
 4c89a0 a1 BattleUnitBase
+4ca550 a0 BattleResults
 4cad00 a3 BattleResultsRow
 4cade0 a1 BattleResultsRow
 4cb080 a2 BattleManager
@@ -6999,6 +7005,7 @@
 4f5510 a0 BattleManagerAt16c
 4f55d0 a0 BattleManagerAt16c
 4f58f0 a0 BattleManagerAt16c
+4f58f0 a3 Vec4
 4f5d90 a0 BattleManagerAt16c
 4f5dd0 a0 BattleManagerAt16c
 4f68b0 a0 BattleNotice
@@ -7035,6 +7042,10 @@
 4ffcd0 a0 ModelWithPictureSets
 4ffdd0 a0 ModelWithPictureSets
 500df0 a0 BattleManagerAt108
+500f50 a0 BattleManagerAt108
+500f80 a0 BattleManagerAt108
+501010 a0 BattleManagerAt108
+501130 a0 BattleManagerAt108
 501170 a0 BattleManagerAt108
 501540 a0 BattleUnitFilter
 501540 a1 BattleControl

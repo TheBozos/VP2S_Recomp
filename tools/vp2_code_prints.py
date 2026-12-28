@@ -159,7 +159,8 @@ def file_prints(job):
 
 
 def take(build, clean, out):
-    build = pathlib.Path(build) / 'CMakeFiles'
+    made = set(re.findall(r'^build (CMakeFiles/\S+\.obj)\S*:', (pathlib.Path(build) / 'build.ninja').read_text(encoding='utf-8'), re.M))
+    build = pathlib.Path(build) / 'CMakeFiles'                      # (an object file that the build no longer makes is not in the game)
     held = pathlib.Path(out).with_suffix('.files')                  # (object files that have not changed are not read again)
     old = pickle.load(open(held, 'rb')) if held.exists() else {}
     routines, others, jobs, now = collections.defaultdict(list), {}, [], {}
@@ -167,7 +168,7 @@ def take(build, clean, out):
     for folder in ('vp2s_bozo_clean', 'vp2s_bozo_drafts', 'vp2s_bozo_game', 'vp2s_bozo_kernel', 'vp2s-bozo-headless'):
         folder = build / (folder + '.dir')
         for p in folder.rglob('*.obj'):
-            if 'cmake_pch' not in p.name and 'vp2s_build_id' not in p.name:   # (the build's stamp is of its sources' text)
+            if 'CMakeFiles/' + p.relative_to(build).as_posix() in made and 'cmake_pch' not in p.name and 'vp2s_build_id' not in p.name:   # (the build's stamp is of its sources' text)
                 jobs.append((str(p), folder.name.startswith('vp2s_bozo_clean'), (p.stat().st_mtime_ns, p.stat().st_size)))
     todo = [(p, plain) for p, plain, stamp in jobs if old.get(p, (0,))[0] != stamp or plain]
     with concurrent.futures.ProcessPoolExecutor(4, initializer=keys_for, initargs=(clean,)) as pool:

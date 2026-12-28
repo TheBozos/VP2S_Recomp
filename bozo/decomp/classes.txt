@@ -371,3 +371,4 @@
 15a0c0 view lights on a sphere
 153980 view placed rectangle
 16e730 state screen cues of an action
+1748b0 state word over a unit

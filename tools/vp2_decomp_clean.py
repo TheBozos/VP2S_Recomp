@@ -2346,7 +2346,7 @@ class Writer:
             t = f[2] if f else at and self.at and self.known.pointed(self.at[0], *at)
             t = t or (not at or f and not f[2]) and self.linked(a)
             if self.at and self.known.loads and (k := self.known.loads.get((self.at[1], self.v.place(a)[1]))):
-                if not t or any(u.name == t for u in self.known.line(self.known.types[k])):
+                if not t or any(u.name == t for u in self.known.line(self.known.types[k])) or at and at[0] == 'PackEntry':     # (what an entry's kind makes)
                     t = k
             return (t, 0) if t else None
         if x[0] == 'or' and x[2] in (('k', 0x20000000), ('k', 0x30000000)) or x[0] == 'and' and x[2] == ('k', 0xfffffff):

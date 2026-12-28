@@ -9832,7 +9832,6 @@ PassingFieldObject_165ff0+4d8 *Model
 PromptBacking+54 *PromptPage_165ec8
 RenderNode+870 *RenderNode
 RenderNode+878 *RenderNode
-Scene+442c *SceneObject
 SceneList+94 *RenderCamera
 SecondGlowFilter+94 *GraphicsContext
 SecondGlowFilter+98 *DrawListWriter

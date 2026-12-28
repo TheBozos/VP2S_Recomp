@@ -13186,9 +13186,9 @@ type ChainLink
   8 linkEndNode *RenderNode
   c joints *ChainJoint
   14 jointCount
-  24 looseness
-  50 linkPush Vec4
-  60 linkPlaceInParent Vec4
+  24 linkMass
+  50 linkVelocity Vec4
+  60 linkRestRotation Vec4
 type ChainJoint size 40
   0 turnedPlace Vec4
   20 jointFlags
@@ -15310,7 +15310,7 @@ type SceneryGroup
 type ChainLinkInFile size 24
   0 linkNodeInFile
   4 linkEndInFile
-  8 linkLoosenessInFile
+  8 linkMassInFile
   1c linkHeldInFile
   21 linkJointsInFile
 type ChainJointInFile size 1c
@@ -18322,6 +18322,52 @@ type ProgramThread
 type HeldMemory
   slot 8 deleteMemory
 given BattleMenuPage a0 mod028:47a850 mod028:47a820 mod028:47a790 mod028:46f9b0 mod028:472cd0 mod028:46e4f0 mod028:47a8c0 mod028:472d00 mod028:47a7c0
+# Two boxes tested against each other: which sides of one the other's sides cross, and the corners no side of which is crossed
+type BoxInTest
+  60 crossingCounts[]
+  8a corner1Free
+  8b corner2Free
+  8c corner3Free
+  8d corner4Free
+  8e corner5Free
+  8f corner6Free
+  90 corner7Free
+  91 corner8Free
+  92 side1Uncrossed
+  93 side2Uncrossed
+  94 side3Uncrossed
+  95 side4Uncrossed
+  96 side5Uncrossed
+  97 side6Uncrossed
+given BoxInTest a0 mod028:48f4f0
+# (a unit is chosen with the pad: which way was pressed, 1 none and 2 to 5 the four ways)
+type BattleUnitFilter
+  18c wayPressed
+  18d chosenByPad
+  18f goesInOrder
+  190 markShown
+type HeightsFile
+  5 cellsPerUnit
+  7 stepsBelowLowest
+type ReachMark
+  9e8 farthestPoint
+type SceneLight
+  29b lightGroup
+  29e shadowsOnlyBelow
+type Scene
+  442c emptyNode *SceneObject
+loads BattlePictureSheet d0 in 4cf670
+loads ReachMark ac in 47aeb0
+loads BattleUnitLoader bc in 3b79d0
+loads UnitPictures dc in 4f2dc0
+loads MapViewExit 11c in 455780
+type LightBody
+  6e shadowsOnlyBelow
+type BattleUnitBase
+  61 chainFlagsAsked
+  62 chainsMoveWhileHeld
+type ChainLinkInFile
+  23 linkForceBits
 bodies NodeHeader 8 ModelPack 1c 0=UpperLightBody 1=PartSetsBody 29=ProjectorBoxBody 43=SolidBoxBody 28=ProjectorBody 30=FlareBody 4=LightBody 42=WindBody 41=PointForceBody 40=FanForceBody 15=WallBody 16=SphereBody 45=ColliderBody 37=CapsuleBody 38=BallBody 39=PlaneBody 47=SolidRectangleBody 26=SheetBody 25=RingBody 24=RingBody 20=SteadyForceBody 21=DragForceBody 22=GravityBody 19=ChanceBody 36=ChainBody
 bodies NodeHeader 8 ModelPack 20 *=CameraBody
 given MovingPicture a0 2ec260

@@ -2812,7 +2812,7 @@ class Writer:
         name = self.find_name(base, offset) or self.known and base[0] != 'k' and self.lying_text(base, offset)
         if not name and self.known and base[0] != 'k':
             of = self.missed.setdefault((base, offset), self.source(base))
-            if self.marks and of[:1].isupper() and ' ' not in of:
+            if self.marks and (of[:1].isupper() and ' ' not in of or re.fullmatch(r'table of (?!PacketCursor)\w+', of)):
                 return f'{offset if offset < 10 else hex(offset)}/*{of}*/'
         return name
 

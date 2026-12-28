@@ -17741,6 +17741,65 @@ type BattleCamera
 type FrameReadback
   95 readbackWanted
   99 readbackHeld
+# What a battle unit is asked and told. In 40af60 (a blow worked out) the hitter, then the one hit: before anything (98/9c), when
+# the blow goes past (b0/b4: the sign without a number over the unit), when it is guarded against (a8/ac: state 7), when all is done (a0/a4).
+type BattleUnitBase
+  slot 90 stateChanged
+  slot 94 modelReady
+  slot 98 aboutToHit
+  slot 9c aboutToBeHit
+  slot a0 afterHitting
+  slot a4 afterBeingHit
+  slot a8 blowWasGuarded
+  slot ac guardedBlow
+  slot b0 missedTarget
+  slot b4 wasMissed
+  slot ec extraPointsWon
+  slot c8 stepAction
+  slot f8 resetUnit
+  slot 100 isReady
+  slot 104 relativeSize
+  slot 114 prepareMeshPictures
+  slot 138 linkWithUnit
+# An action's own step by the action's kind, 1 to 8 (489170): the attacks and sounds that the unit itself makes in it.
+type BattleUnit
+  slot 140 burstInstead
+  slot 14c stepActionKind1
+  slot 150 stepActionKind2
+  slot 154 stepActionKind3
+  slot 158 stepActionKind4
+  slot 15c stepActionKind5
+  slot 160 stepActionKind6
+  slot 164 stepActionKind7
+  slot 168 stepActionKind8
+# An attack's flight: its own way of going, given the flight, not the attack.
+type AttackFlight
+  slot 10 destroyFlight
+  slot 14 flightReady
+  slot 20 stepFlight
+  slot 40 stop
+  slot 44 steer
+# What the lists run once a frame (1feb50, 217f50 and 2beef0 for each member), and what the scene asks of an object to be drawn
+type EngineObjectRoot
+  slot 14 eachFrame
+type GameObjectRoot
+  slot 14 eachFrame
+type SceneObject
+  slot 18 send
+  slot 54 setOpacity
+  slot 5c ballAround *Vec4
+  slot 70 makeCopy
+  slot 74 dropCopy
+type DrawnShape
+  slot 98 setTint
+  slot a8 borrowPicture
+  slot ac pictureLent
+type FieldCharacterBase
+  slot 6c rememberPlace
+type FieldCharacterWithMoves
+  slot a8 playWantedMotion
+type List
+  slot 8 destroy
 bodies NodeHeader 8 ModelPack 1c 28=ProjectorBody 30=FlareBody 4=LightBody 42=WindBody 41=PointForceBody 40=FanForceBody 15=WallBody 16=SphereBody 45=ColliderBody 37=CapsuleBody 38=BallBody 39=PlaneBody 47=SolidRectangleBody 26=SheetBody 25=RingBody 24=RingBody 20=SteadyForceBody 21=DragForceBody 22=GravityBody 19=ChanceBody 36=ChainBody
 bodies NodeHeader 8 ModelPack 20 *=CameraBody
 given MovingPicture a0 2ec260

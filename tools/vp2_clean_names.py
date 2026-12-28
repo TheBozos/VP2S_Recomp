@@ -161,6 +161,7 @@ class Names:
                         of = of.parent
                     t.fields[at] = name, of and of.name
         self.made = {**self.makes(classes), **self.told_made}
+        self.told_roles = {}    # routine -> (type, word) of the slot that it lies in
         self.tables(classes, image, makers)
         self.around(root / 'tools/vp2_clean_parts.txt', classes, makers)
         for module, address in self.partway:
@@ -182,6 +183,12 @@ class Names:
                     self.arguments[key][m[3]] = m[4]
                     if m[5]:
                         self.itself.setdefault((key, m[3]), m[4])
+        for key, (t, word) in self.told_roles.items():
+            # (the object that it is given can be told closer than by the tables)
+            of = self.types.get(self.arguments.get(key, {}).get('a0'))
+            while of and (not of.name or of.auto):
+                of = of.parent
+            self.roles[key] = self.by_role(key, of if of and t.name in self.above(of.name) else t, word)
 
     def classes(self, root):
         """address: Type, by the tree. A class without a name goes by its nearest named parent, for its fields only."""
@@ -678,6 +685,13 @@ class Names:
                 common = [n for n in ways[0] if all(n in w for w in ways)]
                 if common:
                     self.methods.setdefault(key, common[0])
+                # (one routine for classes of several branches: what the slot is for, where that is the same in all of them)
+                told = [self.role(u, min(s for t, s in places if t is u)) for u in tops.values()]
+                if key not in self.functions and all(told) and len({word for _, word in told}) == 1:
+                    ways = [self.above(u.name) for u, _ in told]
+                    first = next((self.types[n] for n in ways[0] if all(n in w for w in ways) and not self.types[n].auto), None)
+                    if first:
+                        self.told_roles[key] = first, told[0][1]
                 continue
             top = next(iter(tops.values()))
             slot = min(s for t, s in places if t is top)
@@ -695,18 +709,14 @@ class Names:
             elif key not in self.functions:
                 # A class without a name of its own: its method goes by the class it is built on, what the slot is for there
                 # and the routine's address.
-                up = top
-                while up and (not up.name or up.auto):
-                    up = up.parent
-                told = up and self.lies(up) == self.lies(top) and (up.slot(slot) or slot == 8 and (up, 'destroy'))
-                if told and not told[1].startswith('virtual'):
-                    self.roles[key] = self.by_role(key, up, told[1])
+                if told := self.role(top, slot):
+                    self.told_roles[key] = told
         # The routines that build a class's objects (tools/vp2_class_map.py --constructors).
         for line in open(HERE / 'tools/vp2_clean_constructors.txt'):
             routine, at = line.split()
             module, address = routine.split(':')
             key, t = self.key(module, int(address, 16)), classes.get(int(at, 16))
-            if key in self.functions or key in self.roles or not t or int(address, 16) not in self.at:
+            if key in self.functions or key in self.roles or key in self.told_roles or not t or int(address, 16) not in self.at:
                 continue
             up = t
             while up and (not up.name or up.auto):
@@ -716,6 +726,20 @@ class Names:
                 plain = up is t and name not in taken and isinstance(key, int)
                 self.roles[key] = name if plain else self.by_role(key, up, 'construct')
                 taken.add(name)
+
+    def role(self, t, slot):
+        """(type, word) of what a slot of a class's table is for, by the nearest type that has a word for it."""
+        up = t
+        while up and (not up.name or up.auto):
+            up = up.parent
+        told = up and self.lies(up) == self.lies(t) and (up.slot(slot) or slot == 8 and (up, 'destroy'))
+        # (a type whose own table lies further in: `table CLASS OFFSET TYPE`, where the type's field `table` is)
+        while t and not told:
+            far, up = self.tabled.get(t.at), t.parent
+            if far and up and up.name and not up.auto and (f := up.field(far)) and f[1] == 'table':
+                told = up.slot(slot)
+            t = t.under or t.parent
+        return (up, told[1]) if told and not told[1].startswith('virtual') else None
 
     @staticmethod
     def by_role(key, t, role):

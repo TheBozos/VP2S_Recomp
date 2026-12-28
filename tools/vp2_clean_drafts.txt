@@ -947,7 +947,6 @@
 125090 a0 ScreenInStrips
 125090 a2 BattleControl
 125968 a2 MpegPicture
-1272e0 a2 BattleControl
 127d70 a0 BootScreenRectangle
 127d70 a0 ScreenInStrips
 127d70 a2 BattleControl
@@ -4089,6 +4088,7 @@
 3cd260 a0 BattleMenu
 3cd260 a0 BattleMenuLists
 3cd260 a0 BattleNotice
+3cd260 a0 BattlePictureEffect
 3cd260 a0 BattleSystemAt94
 3cd260 a0 BattleSystemAtFc
 3cd260 a0 BattleTargetGauge
@@ -5397,6 +5397,7 @@
 42db50 a0 BattleNumbers
 42db50 a0 BattlePulsingSign
 42db50 a0 BattleRadar
+42db50 a0 BattleScreenEffect
 42db50 a0 BattleSpriteList
 42db50 a0 BattleSystemAt114
 42db50 a0 BattleSystemAt94
@@ -5430,10 +5431,12 @@
 42df80 a0 NineRowBanner
 42df80 a0 SlidingGlowText
 42df80 a0 SoulCrushGauge
+42df80 a1 CornerPicture
 42ec20 a0 ActionPointsGauge
 42ec20 a0 BattleMenuLists
 42ec20 a0 BattleNotice
 42ec20 a0 BattleNumbers
+42ec20 a0 BattlePictureEffect
 42ec20 a0 BattleRadar
 42ec20 a0 BattleSystemAt94
 42ec20 a0 BattleSystemAt9c

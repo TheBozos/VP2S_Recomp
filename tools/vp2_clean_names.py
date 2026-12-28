@@ -1072,8 +1072,10 @@ class Names:
         def name(m):
             key = self.key(m[2], int(m[3], 16))
             known = self.functions.get(key) or self.roles.get(key) or self.access.get((m[2], m[3]))
-            return m[0] if not known else known if m[1] == 'fn' else 'draft_' + known
-        text, seen = re.sub(r'\b(fn|draft)_(main|mod\d+)_([0-9a-f]{6})\b', name, text), set()
+            if m[1] == 'fn':
+                return m[0] if m[4] or not known else known
+            return 'draft_' + known + m[4] if known else m[0]       # (what a bridge hands over beside: _0_1_f12, _real)
+        text, seen = re.sub(r'\b(fn|draft)_(main|mod\d+)_([0-9a-f]{6})((?:_(?:[0-7]|f1[2-9]))*(?:_real)?)\b', name, text), set()
 
         def once(m):        # (several overlays' bridges to one named routine are the same: one of them is enough)
             again = m[0] in seen

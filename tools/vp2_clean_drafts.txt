@@ -7785,7 +7785,7 @@ mod028 49a1b0 a0 UnturnedUnitShadow
 mod028 49be60 a0 AttackInListedParts
 mod028 49be60 a0 AttackThatOthersJoin
 mod028 49be60 a0 AttackWithAMeshThatGrows
-mod028 49f0d0 a0 BattleListed
+mod028 49f0d0 a0 AttackFlight
 mod028 4a1370 a0 BattleRadar
 mod028 4a3c60 a3 BattleUnitBase
 mod028 4a5b40 a0 CollisionBody

@@ -6054,7 +6054,7 @@
 49f830 a0 EntryRowsPage
 49f830 v0 EntryRowsPage
 49f8a0 a0 ScrollingListPage
-49f9c0 a0 BattleListed
+49f9c0 a0 AttackFlight itself
 49faf0 v0 ElementPage_16c5a0
 49fbe0 v0 AttackFlight
 49fc20 a0 OwnedItemsPage
@@ -8380,7 +8380,7 @@ mod028 49e090 a0 AttackFlight
 mod028 49e120 a0 AttackFlight
 mod028 49ec80 a0 AttackFlight
 mod028 49ec80 v0 RenderNode
-mod028 49f0d0 a0 BattleListed
+mod028 49f0d0 a0 AttackFlight
 mod028 49f1b0 a0 AttackFlight
 mod028 49f1b0 a2 RenderNode
 mod028 49f700 a0 AttackFlight
@@ -9841,7 +9841,6 @@ GameData+cc80 *GraphicsHolder
 GeneralEmitter162330+110 *FieldObject
 GlowFilter+94 *GraphicsContext
 LoadJob+8 *GroundZones
-MenuChoiceBox+54 *MenuChoicePage
 Model+860 *FieldObjectLikeAnother
 MusicJob+4 *SoundStreams
 MusicStream+0 *SceneObject

@@ -2284,26 +2284,33 @@ table 168ed8 b0 ElementPage
 table 1692e8 b0 ElementPage
 table 1693a8 b0 ElementPage
 table 169468 b0 ElementPage
-table 169cd8 b0 ElementPage
-table 169eb8 b0 ElementPage
-table 16a088 b0 ElementPage
+type MemberCardOfScreen14 on ElementPage
+table 169cd8 b0 MemberCardOfScreen14
+type SkillBoardPage on ElementPage
+table 169eb8 b0 SkillBoardPage
+type TwoShortListsPage on ElementPage
+table 16a088 b0 TwoShortListsPage
 table 16a208 b0 CampListPage
 table 16a308 b0 CampListPage
 table 16a428 b0 DetailPage
 table 16a4f8 b0 EquipmentPage
 table 16a5b8 b0 CampPage
 table 16a768 b0 ElementPage
-table 16a8e8 b0 ElementPage
+type MemberNumberPage on ElementPage
+table 16a8e8 b0 MemberNumberPage
 table 16a9a8 b0 ListPage
-table 16aac8 b0 ElementPage
+type MemberCardOfScreen15 on ElementPage
+table 16aac8 b0 MemberCardOfScreen15
 table 16abb8 b0 DialoguePage
 table 16aca8 b0 ElementPage
-table 16ada8 b0 ElementPage
+type BattleRecordsChoicePage on ElementPage
+table 16ada8 b0 BattleRecordsChoicePage
 type BattleRecordRow on ElementPage
 table 16ae78 b0 BattleRecordRow
 table 16ade0 10 BattleRecordRow
 table 16b0d8 b0 DataPage
-table 16b1c8 b0 ElementPage
+type MemberCardOfScreen18 on ElementPage
+table 16b1c8 b0 MemberCardOfScreen18
 table 16b288 b0 CampListPage
 table 16b3a8 b0 AttacksPage
 table 16b488 b0 DetailPage
@@ -2318,12 +2325,14 @@ table 16b6ec 20 CharacterStoryPage
 table 16b6d0 10 CharacterStoryPage
 type MemberListPage on CampListPage
 table 16b828 b0 MemberListPage
-table 16b948 b0 ElementPage
+type MemberCardOfScreen19 on ElementPage
+table 16b948 b0 MemberCardOfScreen19
 table 16ba08 b0 CampListPage
 table 16bb58 b0 DetailPage
 table 16bc18 b0 ElementPage
 table 16bcd8 b0 CampListPage
-table 16bdd8 b0 ElementPage
+type MemberCardOfScreen20 on ElementPage
+table 16bdd8 b0 MemberCardOfScreen20
 table 16c028 b0 ElementPage
 table 16c138 b0 ElementPage
 table 16c258 b0 ScrollingListPage
@@ -2335,12 +2344,14 @@ type SealstoneStrip on ElementPage
 table 16c468 b0 SealstoneStrip
 table 16c3ec 20 SealstoneStrip
 table 16c3d0 10 SealstoneStrip
-table 16c638 b0 ElementPage
+type PictureGroupPage on ElementPage
+table 16c638 b0 PictureGroupPage
 table 16c6f8 b0 ElementPage
 table 16c7e8 b0 DetailPage
 table 16c8b8 b0 CampPage
 table 16c978 b0 CampListPage
-table 16ca98 b0 ElementPage
+type MemberCardOfScreen22 on ElementPage
+table 16ca98 b0 MemberCardOfScreen22
 table 16cb58 b0 DialoguePage
 table 16cc48 b0 ChoicePage
 table 16cd18 b0 ElementPage
@@ -6387,7 +6398,7 @@ type FieldCharacter
 type CampMenu
   88 nameMessages
 # Pages of the camp's screens keep the menu, its messages and its members' records at hand
-class ElementPage_169c40
+type MemberCardOfScreen14
   23cc change
   23d0 changeStep
   f0 screen *AnyCampScreen
@@ -6405,7 +6416,7 @@ class ElementPage_16a6d0
   f8 nameMessages
   fc menuMessages
   100 members *PartyRecord
-class ElementPage_16aa30
+type MemberCardOfScreen15
   2054 recordIndex
   2058 memberId
   205c change
@@ -6415,7 +6426,7 @@ class ElementPage_16aa30
   f8 nameMessages
   fc menuMessages
   100 members *PartyRecord
-class ElementPage_16b8b0
+type MemberCardOfScreen19
   1550 recordIndex
   1554 memberId
   1558 change
@@ -6425,12 +6436,12 @@ class ElementPage_16b8b0
   f8 nameMessages
   fc menuMessages
   100 members *PartyRecord
-class ElementPage_169ff0
+type TwoShortListsPage
   f0 screen *AnyCampScreen
   f4 menu *CampMenu
   f8 nameMessages
   fc menuMessages
-class ElementPage_16b130
+type MemberCardOfScreen18
   f0 screen *AnyCampScreen
   f4 menu *CampMenu
   f8 nameMessages
@@ -6445,7 +6456,7 @@ type CharacterStoryPage
   f4 menu *CampMenu
   f8 nameMessages
   fc menuMessages
-class ElementPage_16a850
+type MemberNumberPage
   4c8 change
   4cc changeStep
   f0 screen *AnyCampScreen
@@ -6454,7 +6465,7 @@ class ElementPage_16a850
   fc nameMessages
   100 menuMessages
 # A row of the list of members: its place, the member, and how far it has come in
-class ElementPage_16bd40
+type MemberCardOfScreen20
   12c screen *CampScreen20
   130 menu *CampMenu
   134 nameMessages
@@ -6469,13 +6480,13 @@ class ElementPage_16bd40
   19d8 memberId
   19dc change
   19e0 changeStep
-class ElementPage_169e20
+type SkillBoardPage
   12c screen *CampScreen14
   130 menu *CampMenu
   13c menuMessages
   19e4 change
   19e8 changeStep
-class ElementPage_16ca00
+type MemberCardOfScreen22
   f0 menu *CampMenu
   f8 menuMessages
   fc members *PartyRecord
@@ -8883,7 +8894,7 @@ type BattleRecordRow
   1d70 rowMessages
 class ScrollingListPage_16dce8
   730 rowUnderCursor
-class ElementPage_16c5a0
+type PictureGroupPage
   7e4 rowMessages
 type ShopDetailPage
   7804 memberShownNow
@@ -9333,7 +9344,7 @@ type SealstonePage
   bf8 pageStep
 type SealstoneStrip
   7e4 pageStep
-class ElementPage_16c5a0
+type PictureGroupPage
   7d4 pageStep
   7d8 rowChosen
 type SealstoneDetailsPage
@@ -10365,7 +10376,7 @@ type CopiedModel size 10
 type GeneralRecord
   e8 settingsD
   e9 settingsE
-class ElementPage_16c5a0
+type PictureGroupPage
   7c8 sequenceOfPage *FileSequence
   7e0 rowLoaded
 # How far a unit's action reaches, as the mark on the ground draws it (the unit keeps these from a40 on)
@@ -11817,7 +11828,7 @@ type ParticleRecords
   59 recordsBusy
 given ParticleRecords a0 mod028:48b370 mod028:4ac710
 as ParticleRecords 173380
-class ElementPage_16c5a0
+type PictureGroupPage
   7cc pictureFile
   7d0 nextGroupWait
   7dc pictureSlot
@@ -12189,7 +12200,7 @@ class FormationPage_16aca8
   1c34 scrollWay
 class AttacksPage_16b3a8
   1828 lineCount
-class ElementPage_16b130
+type MemberCardOfScreen18
   1554 change
   1558 changeStep
 class CampPage_16c8b8
@@ -13563,6 +13574,18 @@ type SealstonePage
 type GroupedScenery
   c0 sceneryTint Vec4
   57c extraObjects[4] *PlacedObject
+  slot 1c groupsOfNode
+  slot 28 hitGroup
+  slot 2c groupsBusy
+  slot 44 stepScenery
+  slot 48 clearScenery
+  slot 4c dropScenery
+  slot 50 firstUpdate
+  slot 58 breakGroup
+  slot 84 makeExtras
+  slot 88 isClearOfWalls
+  slot 8c canStandAt
+  slot 90 chooseGivenPlace
   slot ac airParticlesOn
   slot b4 startAirParticles
   slot b8 setAirTime
@@ -17224,7 +17247,7 @@ type MapScene
   140 leaderRotation Vec4
 type CampMenu
   9c menuPaletteWords
-type ElementPage_16ca00
+type MemberCardOfScreen22
   f4 nameMessages
 type EyeRig
   d0 fieldOfViewNow
@@ -17253,7 +17276,7 @@ type BuiltBattleModel
   960 placeKept Vec4
 type ShapePacket
   60 nodeMatrix Matrix
-type ElementPage_16aa30
+type MemberCardOfScreen15
   3b8 memberShown
 # A node that writes a drawing list of its own each time (the meshes that are worked out rather than kept): how strongly
 # it bends the picture behind it, across and down, and the radius of all of it
@@ -17266,6 +17289,7 @@ type NodeWithADrawList
   24c bendAcross
   250 bendDown
 type MeshOfRings
+  280 ringCircle *CircleWay
   260 ringColumns
   264 ringRows
   268 ringWaveSize
@@ -17377,9 +17401,9 @@ type ThingsPutBack
 type CampPageParty
   10 nameMessages
   14 menuMessages
-class ElementPage_169e20
+type SkillBoardPage
   138 nameMessages
-class ElementPage_16ad10
+type BattleRecordsChoicePage
   1840 screen *CampScreen16
   1848 battleRecords
 type SealstoneListPage
@@ -17701,7 +17725,7 @@ class ElementPage_165910
   18d0 skipPageFlags
 type MapEventInSteps
   20 eventPage *ElementPage
-class ElementPage_16a850
+type MemberNumberPage
   4c0 numberOfMember
   4c4 memberShown
 type Item
@@ -18586,7 +18610,7 @@ type ListCell
   98 textColour
   160 otherTextChanged
   1b8 otherTextColour
-class ElementPage_16bd40
+type MemberCardOfScreen20
   19c8 wordsUsed
   19cc rowsUsed
 type SoundPlayer
@@ -21387,6 +21411,226 @@ type ParticleRulesRoot
   slot 40 moveParticle
   slot 44 layTrail
   slot 100 getOffset
+method 3de900 KeyTrack18::clearAll
+method 3d9fc0 FileGroup::addFile
+method 3d9860 GeneralRecord::setMoney
+function 3d5630 clearCurrentView
+method 3d4af0 ScreenFade::makeDrawList
+method 3d4820 ScreenFade::startTurned
+method 3d44f0 ScreenFade::leaveManager
+method 3d30c0 CaptureFade::startFade
+method 3d24f0 CaptureFade::leaveInterpreter
+method 3d2430 CaptureFade::makeWriter
+method 3d0fe0 KeptTracks::construct
+method 3d0f80 KeptTracks::destroyKept
+method 3cd010 FieldCharacterBase::playingMotion
+method 3ccee0 NextMove::start
+method 3cceb0 NextMove::requestNumber
+method 3cce30 NextMotion::start
+method 3cce00 Vibration::construct
+method 3ccdb0 Vibration::clear
+method 3cc820 FieldVibrations::addVibration
+method 3ca570 ObjectBody::copyShapeFrom
+method 3c8ab0 FieldObjectWithABody::makeBody
+method 3c6840 PassingPairOfMeshes::findMeshes
+method 3c5750 TargetRig::easeTo
+method 3c5330 TargetRig::resetRig
+method 3c5280 TargetRig::letGo
+method 3b0670 SpokenMessagePage::openWindow
+method 3aeb30 FieldColourChange::setGoal
+method 3aaec0 RoundZoneToTouch::isInside
+method 3aa9d0 BoxZoneToTouch::isInside
+method 39ff40 FieldManager::clearEventBits
+method 39d390 KeptFileGroup::takePart
+method 39d2d0 KeptFileGroup::stepReading
+method 39d000 KeptFileGroup::askForPart
+method 39c840 KeptFileGroup::keepPart
+method 39a760 MapFileGroup::reset
+function 39a690 stepNow
+method 399e20 FieldSnapshot::construct
+method 399c70 FieldSnapshot::destroy
+method 392b10 FieldCharacterBase::makeWalk
+method 381b00 SmoothValue::goTo
+method 381a50 SmoothValue::stepValue
+method 381560 CharacterMouth::stepMouth
+method 380e10 CharacterEyes::stepGaze
+method 37f3d0 ObjectBody::copyBody
+method 37f370 ObjectBody::setBallHalfSize
+method 37f120 ObjectBody::destroyBody
+method 37bdb0 FieldCamera::construct
+method 379b20 CameraRig::constructRig
+method 3798e0 EyeRig::construct
+method 378090 EyeRig::changeHeight
+method 377fd0 EyeRig::isMoving
+function 369710 whereLineMeetsPlane
+method 368cf0 BoxSides::cornersFromPlanes
+method 3618a0 EmitterAction::startEmitting
+method 3619e0 EmitterAction::showEmitter
+method 36e020 SceneObject::setDrawFlags
+method 36dd90 SceneObject::keepDrawFlags
+method 372fa0 BootScreenRectangle::construct
+method 372be0 BootScreenRectangle::startFade
+method 371fb0 TitleScreen::forgetRectangle
+method 372060 BootScreenRectangle::writeRectangleState
+function 360530 copySealedButtons
+method mod037:5148a0 SceneryWithSurfaceAndAir::dropAir
+method 4a2b10 SealstoneDetailsPage::setActive
+method 4a11c0 SealstoneListPage::placeChoiceBar
+method 4a0f90 SealstoneListPage::shadeRow
+method mod024:4a0ef0 SealstoneListPage::setRowMessage
+method mod024:4a0d90 SealstoneListPage::addRow
+method 4a0d50 SealstoneListPage::moveHandToChoice
+method 4a30d0 CampScreen14::openSkillList
+method 4a30b0 CampScreen14::closeSkillList
+method 4a8150 CampWindowPage::openOn
+method 4a6ea0 EquipmentPage::openOn
+method 4a5ff0 CampScreen14::openOn
+method 4a2f70 CampScreen14::moveBoardMark
+method 49be80 TwoShortListsPage::openOn
+method 49b760 DetailPage::openOn
+method 49adc0 SkillBoardPage::openOn
+method 49a8b0 SkillBoardPage::moveMark
+method mod014:49a860 SkillBoardPage::setMark
+method 49abb0 SkillBoardPage::stepChange
+method 49c640 PulsingMessage::stepMessage33
+method 49c4d0 PulsingMessage::stepMessage34
+method mod038:514d30 SceneryWithSurfaceAndAir::addToFirstExtra
+method mod038:514ce0 SceneryWithSurfaceAndAir::addToSecondExtra
+method mod038:514950 SceneryWithSurfaceAndAir::keepAirFor
+method mod038:514770 SceneryWithSurfaceAndAir::isAboveSurface
+method mod038:51d830 MapCountedEmitter::giveOut
+method mod038:51cee0 MapLevelCountedEmitter::giveOut
+method mod042:51b7b0 SceneryWithAir::dropAir
+method 35f960 BattleCamera::nextStep
+method 35ee80 PadRecord::setButtonMask
+method 4a6db0 ShopRowsPage::placeLitBar
+method 4a6cf0 ShopRowsPage::setRowsActive
+method mod023:4a6bf0 ShopRowsPage::moveHandToLit
+method mod021:4998d0 SealstoneStrip::openStrip
+method 49e840 OwnedItemsPage::findItem
+method 49dfa0 CampScreen20::stepScrollDown
+method mod020:49ddd0 CampScreen20::stepScrollUp
+method mod020:496210 CampScreen20::stepScroll
+function 36b6f0 battleAllocateAligned
+method 36b0e0 BattleControl::construct
+method 4a43e0 PlainChoicePage::setActive
+method 4a3fc0 PlainChoicePage::openAt
+method mod023:4a2cd0 ShopItemInfoPage::openAt
+method mod021:49f6b0 EntryRowsPage::openAt
+method mod021:49f140 EntryRowsPage::addRow
+method mod021:49f050 EntryRowsPage::takeHandFrom
+method 49ec90 PictureGroupPage::openAt
+method 499e30 CampScreen21::listOptions
+method 498a80 SealstonePage::showStone
+method mod021:496fb0 ScrollingListPage::takeHandFrom
+method 4a3e70 MemberCardOfScreen20::openOn
+method 4a3de0 MemberCardOfScreen20::setActive
+method 4a3bd0 MemberCardOfScreen20::stepUp
+method 4a3a50 MemberCardOfScreen20::stepDown
+method 49e450 CampScreen20::openOn
+method 49dd60 CampScreen20::showSkill
+method 49dd30 CampScreen20::showItem
+method mod020:49da90 CampScreen20::dropListPage
+method 49b630 BattleUnitStats::setElementsWithoutEffect
+function 369980 addPlainLoadJob
+method 360dc0 BattleOpening::stepState
+method 360bb0 BattleOpening::stepSharedFile
+method 35fea0 BattleOpening::stepOpening
+method 4a62f0 ShopObject::leavePage
+method 4a3ae0 ShopItemInfoPage::setMemberNumber
+method mod044:51b890 SceneryWithAir::joinScene
+method mod044:51b640 SceneryWithAir::keepAirFor
+method 49cc60 MemberCardOfScreen22::setActive
+method mod019:49f0d0 MemberCardOfScreen19::setActive
+method 499270 MemberCardOfScreen18::setActive
+method 49aa10 MemberCardOfScreen15::setActive
+method 498dc0 MemberCardOfScreen14::setActive
+method mod014:498e50 MemberCardOfScreen14::openOn
+method 49ccd0 MemberCardOfScreen22::openOn
+method mod019:49f140 MemberCardOfScreen19::openOn
+method 4992e0 MemberCardOfScreen18::openOn
+method 49aac0 MemberCardOfScreen15::openOn
+method mod015:496cf0 MemberNumberPage::openOn
+method 495a00 BattleRecordsChoicePage::openOn
+method 49b970 TwoShortListsPage::setLists
+method mod148:533f10 EnemyWithATimeLimit::startClock
+method mod049:5149d0 SceneryWithListedNodes::listNodes
+method 49ca10 CharacterStoryPage::openOn
+method 49c8c0 CharacterStoryPage::scrollUp
+method mod019:49c700 CharacterStoryPage::stepScroll
+method mod019:496a20 CampScreen19::openOn
+method 496780 CampScreen19::showDetail
+method 49e260 AttacksPage::openOn
+method mod018:49e1d0 AttacksPage::setActive
+method 497a40 SettingsPage::stepSettingsChange
+method mod016:49cd60 CampScreen16::askQuestion
+method 4965b0 BattleRecordRow::openOn
+method mod016:496430 BattleRecordRow::stepUp
+method mod016:4962b0 BattleRecordRow::stepDown
+method mod015:49c9c0 CampPartyScreen::clearGifts
+method mod337:545eb0 BattleSkill::makeAttackFromPack
+method mod333:546700 BattleSevenShotSkill::makeShot
+method mod332:546510 BattleShownAttackSkill::construct
+method mod228:53d980 AttackWithAMovedPart::findMovedPart
+method mod160:532380 AttackToADistance::followToDistance
+method mod047:5147f0 GroupedScenery::makeAirEmitter
+method mod047:5147b0 GroupedScenery::dropAirEmitter
+method mod048:514a50 SceneryWithGlowingParts::fadeGlow
+method mod048:514f70 SceneryWithGlowingParts::findGlowingParts
+method mod034:514860 SceneryThatRunsGroupsLater::runWaitingGroups
+method mod033:5147e0 SceneryWithFallingGroups::chooseGroupToFall
+method mod033:514770 SceneryWithFallingGroups::isFalling
+method mod033:514100 SceneryWithFallingGroups::countFallingGroup
+method mod030:519510 BattleDialoguePage::setPartMessage
+method mod030:514100 BattleUnitLoader::stepScriptFile
+given MotionData a1 3d0fe0
+given FieldLeader a1 3c55f0
+given RenderCamera a1 3c52c0
+given ObjectBody a1 37f3d0
+given DrawListWriter a1 372060
+given MenuCursor a1 4a30b0
+given MenuCursor a2 4a30b0
+given AnyCampScreen a1 4a8150
+given CampScreen14 a1 4a6ea0
+given CampMenu a1 4a5ff0
+given MenuCursor a2 4a2f70
+given CampScreen14 a1 49be80
+given CampScreen14 a1 49b760
+given CampScreen14 a1 49adc0
+given MenuCursor a2 49a8b0
+given Vec4 a3 mod038:514d30
+given Vec4 a3 mod038:514ce0
+given BattleUnitBase a1 mod038:514770
+given EventTextureUploader a3 mod021:4998d0
+given EventTextureUploader a1 4a3fc0
+given EventTextureUploader a1 mod023:4a2cd0
+given MenuCursor a1 mod021:49f050
+given EventTextureUploader a3 498a80
+given MenuCursor a1 mod021:496fb0
+given CampPageItems a1 4a3e70
+given CampPageItems a1 4a3120
+given CampMenu a1 49e450
+given MenuCursor a2 49aa10
+given CampScreen14 a1 mod014:498e50
+given CampMenu a1 49ccd0
+given CampScreen19 a1 mod019:49f140
+given CampScreen18 a1 4992e0
+given CampPageParty a1 49aac0
+given CampPageParty a1 mod015:496cf0
+given CampScreen16 a1 495a00
+given CampScreen22 a1 497df0
+given CampScreen19 a1 49ca10
+given CampScreen19 a1 49c340
+given CampMenu a1 mod019:496a20
+given CampScreen18 a1 49e6b0
+given CampScreen18 a1 49e260
+given CampScreen16 a1 4965b0
+given CampPageParty a1 4967b0
+method mod020:4a3120 DetailPage::openOnScreen20
+method mod022:497df0 DetailPage::openOnScreen22
+method mod019:49c340 DetailPage::openOnScreen19
+method mod018:49e6b0 DetailPage::openOnScreen18
+method mod015:4967b0 CampWindowPage::openOnScreen15
 bodies NodeHeader 8 ModelPack 1c 0=UpperLightBody 1=PartSetsBody 29=ProjectorBoxBody 43=SolidBoxBody 28=ProjectorBody 30=FlareBody 4=LightBody 42=WindBody 41=PointForceBody 40=FanForceBody 15=WallBody 16=SphereBody 45=ColliderBody 37=CapsuleBody 38=BallBody 39=PlaneBody 47=SolidRectangleBody 26=SheetBody 25=RingBody 24=RingBody 20=SteadyForceBody 21=DragForceBody 22=GravityBody 19=ChanceBody 36=ChainBody
 bodies NodeHeader 8 ModelPack 20 *=CameraBody
 given MovingPicture a0 2ec260

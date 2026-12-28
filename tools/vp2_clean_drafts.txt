@@ -213,20 +213,9 @@
 100b30 a0 ElementPage_164e20
 100b30 a0 ElementPage_165910
 100b30 a0 ElementPage_166f20
-100b30 a0 ElementPage_169c40
-100b30 a0 ElementPage_169e20
-100b30 a0 ElementPage_169ff0
 100b30 a0 ElementPage_16a6d0
-100b30 a0 ElementPage_16a850
-100b30 a0 ElementPage_16aa30
-100b30 a0 ElementPage_16ad10
-100b30 a0 ElementPage_16b130
-100b30 a0 ElementPage_16b8b0
 100b30 a0 ElementPage_16bb80
-100b30 a0 ElementPage_16bd40
 100b30 a0 ElementPage_16bf90
-100b30 a0 ElementPage_16c5a0
-100b30 a0 ElementPage_16ca00
 100b30 a0 ElementPage_16cc80
 100b30 a0 ElementPage_16cf40
 100b30 a0 ElementPage_16d4f0
@@ -2749,7 +2738,7 @@
 2ec8f0 a2 OpeningMovie
 2ec920 a0 PromptPage
 2ec920 a1 PromptPage
-2ec960 a0 AttacksPage_16b3a8
+2ec960 a0 AttacksPage
 2ec960 a0 BattleDialoguePage
 2ec960 a0 BattleEquipmentPage
 2ec960 a0 BattleExchangePage
@@ -2770,8 +2759,7 @@
 2ec960 a0 CampPage_16c8b8
 2ec960 a0 CampScrollBar
 2ec960 a0 CampStatusBar
-2ec960 a0 CampWindowPage_16a6a8
-2ec960 a0 CampWindowPage_16a828
+2ec960 a0 CampWindowPage
 2ec960 a0 ChapterTitlePage
 2ec960 a0 CharacterPanel
 2ec960 a0 CharacterStatusPage_16b610
@@ -2782,34 +2770,32 @@
 2ec960 a0 DetailPage
 2ec960 a0 DialoguePage
 2ec960 a0 ElementPage
-2ec960 a0 ElementPage_169c40
-2ec960 a0 ElementPage_169e20
-2ec960 a0 ElementPage_169ff0
 2ec960 a0 ElementPage_16a6d0
-2ec960 a0 ElementPage_16a850
-2ec960 a0 ElementPage_16aa30
-2ec960 a0 ElementPage_16b130
-2ec960 a0 ElementPage_16b8b0
-2ec960 a0 ElementPage_16bd40
-2ec960 a0 ElementPage_16c5a0
-2ec960 a0 ElementPage_16ca00
 2ec960 a0 ElementPage_16db40
 2ec960 a0 ElementPage_16e030
 2ec960 a0 EntryRowsPage
-2ec960 a0 EquipmentPage_16a4f8
+2ec960 a0 EquipmentPage
 2ec960 a0 EventMessagePage
 2ec960 a0 FormationPage_16aca8
 2ec960 a0 HelpedListPage
 2ec960 a0 ItemInfoPage
 2ec960 a0 ListPage
 2ec960 a0 ListedItemsPage
+2ec960 a0 MemberCardOfScreen14
+2ec960 a0 MemberCardOfScreen15
+2ec960 a0 MemberCardOfScreen18
+2ec960 a0 MemberCardOfScreen19
+2ec960 a0 MemberCardOfScreen20
+2ec960 a0 MemberCardOfScreen22
 2ec960 a0 MemberListPage
+2ec960 a0 MemberNumberPage
 2ec960 a0 MenuChoicePage
 2ec960 a0 MessageWindowPage
 2ec960 a0 MoviePageOfTitle
 2ec960 a0 OptionRowsPage
 2ec960 a0 OwnedItemsPage
 2ec960 a0 PausePanel
+2ec960 a0 PictureGroupPage
 2ec960 a0 PlaceNamePage
 2ec960 a0 PlainChoicePage
 2ec960 a0 PromptPage
@@ -2827,9 +2813,11 @@
 2ec960 a0 ShopHeadingPage_16d378
 2ec960 a0 ShopItemInfoPage
 2ec960 a0 ShopRowsPage
+2ec960 a0 SkillBoardPage
 2ec960 a0 SkillListPage_169d98
 2ec960 a0 SlidingNoticePage
 2ec960 a0 TitlePromptPage
+2ec960 a0 TwoShortListsPage
 2ec960 a0 TwoTextBar
 2ec960 a0 UnitStatusPage
 2ec960 a0 WorldMapInfoPage
@@ -2845,7 +2833,7 @@
 2eca00 a0 ElementPage_16db40
 2eca00 a0 EventMessagePage
 2eca00 a0 MessageWindowPage
-2ecd00 a0 AttacksPage_16b3a8
+2ecd00 a0 AttacksPage
 2ecd00 a0 BattleDialoguePage
 2ecd00 a0 BattleListPage
 2ecd00 a0 BattleNotePage
@@ -2859,8 +2847,7 @@
 2ecd00 a0 CampPage_16c8b8
 2ecd00 a0 CampScrollBar
 2ecd00 a0 CampStatusBar
-2ecd00 a0 CampWindowPage_16a6a8
-2ecd00 a0 CampWindowPage_16a828
+2ecd00 a0 CampWindowPage
 2ecd00 a0 ChapterTitlePage
 2ecd00 a0 CharacterPanel
 2ecd00 a0 CharacterStatusPage_16b610
@@ -2871,27 +2858,25 @@
 2ecd00 a0 DetailPage
 2ecd00 a0 DialoguePage
 2ecd00 a0 ElementPage
-2ecd00 a0 ElementPage_169c40
-2ecd00 a0 ElementPage_169e20
-2ecd00 a0 ElementPage_169ff0
 2ecd00 a0 ElementPage_16a6d0
-2ecd00 a0 ElementPage_16a850
-2ecd00 a0 ElementPage_16aa30
-2ecd00 a0 ElementPage_16b130
-2ecd00 a0 ElementPage_16b8b0
-2ecd00 a0 ElementPage_16bd40
-2ecd00 a0 ElementPage_16c5a0
-2ecd00 a0 ElementPage_16ca00
 2ecd00 a0 EntryRowsPage
-2ecd00 a0 EquipmentPage_16a4f8
+2ecd00 a0 EquipmentPage
 2ecd00 a0 EventMessagePage
 2ecd00 a0 FormationPage_16aca8
 2ecd00 a0 ItemInfoPage
+2ecd00 a0 MemberCardOfScreen14
+2ecd00 a0 MemberCardOfScreen15
+2ecd00 a0 MemberCardOfScreen18
+2ecd00 a0 MemberCardOfScreen19
+2ecd00 a0 MemberCardOfScreen20
+2ecd00 a0 MemberCardOfScreen22
+2ecd00 a0 MemberNumberPage
 2ecd00 a0 MenuChoicePage
 2ecd00 a0 MessageWindowPage
 2ecd00 a0 MoviePageOfTitle
 2ecd00 a0 OptionRowsPage
 2ecd00 a0 PausePanel
+2ecd00 a0 PictureGroupPage
 2ecd00 a0 PlaceNamePage
 2ecd00 a0 PlainChoicePage
 2ecd00 a0 PromptPage
@@ -2904,7 +2889,9 @@
 2ecd00 a0 ShopDetailPage
 2ecd00 a0 ShopHeadingPage
 2ecd00 a0 ShopRowsPage
+2ecd00 a0 SkillBoardPage
 2ecd00 a0 TitlePromptPage
+2ecd00 a0 TwoShortListsPage
 2ecd00 a0 TwoTextBar
 2ecd00 a0 UnitStatusPage
 2ecd00 a0 WorldMapInfoPage
@@ -2932,20 +2919,9 @@
 2ecdd0 a0 ElementPage_164e20
 2ecdd0 a0 ElementPage_165910
 2ecdd0 a0 ElementPage_166f20
-2ecdd0 a0 ElementPage_169c40
-2ecdd0 a0 ElementPage_169e20
-2ecdd0 a0 ElementPage_169ff0
 2ecdd0 a0 ElementPage_16a6d0
-2ecdd0 a0 ElementPage_16a850
-2ecdd0 a0 ElementPage_16aa30
-2ecdd0 a0 ElementPage_16ad10
-2ecdd0 a0 ElementPage_16b130
-2ecdd0 a0 ElementPage_16b8b0
 2ecdd0 a0 ElementPage_16bb80
-2ecdd0 a0 ElementPage_16bd40
 2ecdd0 a0 ElementPage_16bf90
-2ecdd0 a0 ElementPage_16c5a0
-2ecdd0 a0 ElementPage_16ca00
 2ecdd0 a0 ElementPage_16cf40
 2ecdd0 a0 ElementPage_16d4f0
 2ecdd0 a0 ElementPage_16d5e0
@@ -3225,21 +3201,21 @@
 310c80 a1 LinkedRunes
 310da0 a0 EquipGrid
 311010 a0 ChoicePage_16dea8
+311020 a0 BattleRecordsChoicePage
 311020 a0 ChoicePage
 311020 a0 ElementPage
-311020 a0 ElementPage_16ad10
 3110e0 a0 ChoicePage
 3110e0 a0 ElementPage
+311150 a0 BattleRecordsChoicePage
 311150 a0 ElementPage
-311150 a0 ElementPage_16ad10
 311740 a0 ChoicePage
 311740 a0 ChoicePage_1744f8
 311960 a0 ChoicePage_1744f8
 3119d0 a0 ChoicePage_1744f8
 311a20 a0 ChoicePage
 311a20 a0 ChoicePage_1744f8
+311de0 a0 BattleRecordsChoicePage
 311de0 a0 ElementPage
-311de0 a0 ElementPage_16ad10
 312150 a0 ShopRow_169f60
 35ee30 a0 PadRecord
 35ee80 a0 PadRecord
@@ -4261,7 +4237,7 @@
 3d2080 a1 FieldObjectWithABody
 3d2150 a0 CrystalAroundACharacter_167910
 3d2150 a0 FieldCharacter
-3d2150 a0 PassingPairOfMeshes_160320
+3d2150 a0 PassingPairOfMeshes
 3d21a0 a0 FieldCharacter
 3d21a0 a0 FieldCharacterBase
 3d21a0 a0 MapScene
@@ -5734,7 +5710,7 @@
 43c040 a0 FieldCharacterBase
 43c040 a0 FieldCharacter_1608b0
 43c040 a0 PassingFieldObject
-43c040 a0 PassingPairOfMeshes_160320
+43c040 a0 PassingPairOfMeshes
 43c0a0 a0 GroupedScenery
 43c120 a0 FieldCharacterBase
 43c1a0 a0 FieldCharacterBase
@@ -6707,7 +6683,7 @@
 494140 a0 WorldMapInfoPage
 494370 a0 WorldMapNamesPage
 495a00 a1 CampScreen16
-495a50 a0 ElementPage_16b130
+495a50 a0 MemberCardOfScreen18
 495c50 a1 CampScreen20
 495f10 a0 ElementPage_16a6d0
 495fb0 a1 CampPageParty
@@ -6723,18 +6699,18 @@
 496850 a0 AnyCampScreen
 496880 a0 AnyCampScreen
 496920 a1 GeneralRecord
-496b90 a0 ElementPage_16a850
+496b90 a0 MemberNumberPage
 496e90 a0 CampDataPageObject
 4970b0 a0 CharacterStatusPage
 4970b0 a0 CharacterStatusPage_16b610
 497170 a0 CampDataPageObject
 497180 a1 CampPageParty
 4971e0 a0 SettingsPage
-497580 a0 CampPageItems
+497580 a0 CampScreen20
 497670 a0 SettingsPage
 4976c0 a0 FieldMapView
 4976d0 a0 AttackInListedParts
-497710 a0 ElementPage_16aa30
+497710 a0 MemberCardOfScreen15
 497710 a2 MenuCursor
 497770 a0 AttackThatOthersJoin
 4979e0 a1 CampScreen22
@@ -6747,7 +6723,7 @@
 497f20 a0 ElementPage
 497fa0 a0 CampListPage_16c978
 498270 a0 ElementPage
-4984f0 a0 ElementPage_169c40
+4984f0 a0 MemberCardOfScreen14
 498670 a0 ShopScreen
 4986b0 a0 ShopScreen
 498760 a0 ShopScreen
@@ -6761,12 +6737,12 @@
 498a80 a3 EventTextureUploader
 498b20 a0 ShopScreen
 498c40 a0 CampDataPageObject
-498d10 a0 ElementPage_169c40
-498dc0 a0 ElementPage_169c40
+498d10 a0 MemberCardOfScreen14
+498dc0 a0 MemberCardOfScreen14
 498fa0 a0 SettingsPage
 499150 a0 CampMenu
-499200 a0 ElementPage_16b130
-499270 a0 ElementPage_16b130
+499200 a0 MemberCardOfScreen18
+499270 a0 MemberCardOfScreen18
 4992e0 a1 CampScreen18
 499300 a0 SealstoneStrip
 499300 a2 Inventory
@@ -6777,21 +6753,21 @@
 499740 a0 ShopScreen
 4998f0 a0 CampListPage_16b288
 499a90 a0 ShopScreen
-499d50 a0 ElementPage_16ca00
+499d50 a0 MemberCardOfScreen22
 499db0 a0 CampScreen21
 499e30 a0 CampScreen21
 499e80 a0 CharacterStatusPage
 49a0e0 a0 UnturnedUnitShadow
 49a630 a0 CampScreen21
 49a7c0 a0 CharacterStatusPage
-49a8b0 a0 ElementPage_169e20
+49a8b0 a0 SkillBoardPage
 49a8b0 a2 MenuCursor
-49a960 a0 ElementPage_16aa30
+49a960 a0 MemberCardOfScreen15
 49a9d0 a0 ParticleBurstModel
-49aa10 a0 ElementPage_16aa30
+49aa10 a0 MemberCardOfScreen15
 49aa10 a2 MenuCursor
 49aac0 a1 CampPageParty
-49abb0 a0 ElementPage_169e20
+49abb0 a0 SkillBoardPage
 49acb0 a0 CharacterStatusPage
 49adc0 a1 CampScreen14
 49ae70 a0 CampMenu
@@ -6800,7 +6776,7 @@
 49b3c0 a0 ParticleBurstModel
 49b680 a1 CampScreen18
 49b760 a1 CampScreen14
-49b970 a0 ElementPage_169ff0
+49b970 a0 TwoShortListsPage
 49ba20 a0 AttackInListedParts
 49ba20 a0 AttackThatOthersJoin
 49ba20 a0 BattleAttack
@@ -6821,6 +6797,7 @@
 49be80 a1 CampScreen14
 49bea0 a0 CharacterStatusPage
 49bea0 a0 CharacterStatusPage_16b610
+49bec0 a0 AttacksPage
 49bec0 a0 AttacksPage_16b3a8
 49bf40 a0 AttackAfterACount
 49bf40 a0 AttackAlongAPath
@@ -6862,8 +6839,8 @@
 49c8b0 a2 GeneralRecord
 49c8c0 a0 CharacterStoryPage
 49ca10 a1 CampScreen19
-49cbf0 a0 ElementPage_16ca00
-49cc60 a0 ElementPage_16ca00
+49cbf0 a0 MemberCardOfScreen22
+49cc60 a0 MemberCardOfScreen22
 49ccd0 a1 CampMenu
 49cd30 a0 MemberListPage
 49d540 a0 FieldSealstoneMenu
@@ -6881,14 +6858,15 @@
 49de10 a0 FieldSealstoneMenu
 49df90 a0 AnyCampScreen
 49df90 a2 MenuCursor
-49dfa0 a0 CampPageItems
+49dfa0 a0 CampScreen20
 49dfb0 a0 CampPageParty
 49e000 a0 FieldSealstoneMenu
 49e0e0 a0 FieldSealstoneMenu
 49e100 a0 AnyCampScreen
 49e130 a0 CampListPage
+49e140 a0 AttacksPage
 49e140 a0 AttacksPage_16b3a8
-49e170 a0 CampPageItems
+49e170 a0 CampScreen20
 49e1b0 a1 Vec4
 49e1b0 a3 BattleUnitBase
 49e260 a1 CampScreen18
@@ -6911,7 +6889,7 @@
 49ea10 a0 ListPage
 49ea10 a0 OwnedItemsPage
 49eb30 a0 ListedItemsPage
-49ec90 a0 ElementPage_16c5a0
+49ec90 a0 PictureGroupPage
 49eda0 a0 AttackFlight
 49ee10 a0 ListedItemsPage
 49f070 a0 ScrollingListPage_16dce8
@@ -6969,7 +6947,7 @@
 4a21e0 a0 OwnedItemsPage
 4a24f0 a0 OwnedItemsPage
 4a24f0 a1 GeneralRecord
-4a2800 a1 CampPageItems
+4a2800 a1 CampScreen20
 4a2b10 a0 SealstoneDetailsPage
 4a2b50 a0 ElementPage
 4a2b60 a0 BattleRadar
@@ -6992,7 +6970,7 @@
 4a30b0 a2 MenuCursor
 4a30d0 a0 AnyCampScreen
 4a30f0 a0 AnyCampScreen
-4a3120 a1 CampPageItems
+4a3120 a1 CampScreen20
 4a31e0 a0 ShopItemInfoPage
 4a3240 a0 ElementPage
 4a32a0 a0 AnyCampScreen
@@ -7002,13 +6980,13 @@
 4a3620 a1 SealstoneDetailsPage
 4a3730 a1 SealstoneDetailsPage
 4a38d0 a0 BattleUnit
-4a3a50 a0 ElementPage_16bd40
-4a3bd0 a0 ElementPage_16bd40
-4a3d50 a0 ElementPage_16bd40
+4a3a50 a0 MemberCardOfScreen20
+4a3bd0 a0 MemberCardOfScreen20
+4a3d50 a0 MemberCardOfScreen20
 4a3d70 a0 BattleUnitBase
 4a3d70 a0 EnemyWithALastAction
-4a3de0 a0 ElementPage_16bd40
-4a3e70 a1 CampPageItems
+4a3de0 a0 MemberCardOfScreen20
+4a3e70 a1 CampScreen20
 4a43e0 a0 PlainChoicePage
 4a4400 a0 PlainChoicePage
 4a4460 a0 PlainChoicePage
@@ -7032,6 +7010,7 @@
 4a5ff0 a0 CampScreen14
 4a5ff0 a1 CampMenu
 4a6060 a1 ScrollingListPage
+4a63e0 a0 EquipmentPage
 4a63e0 a0 EquipmentPage_16a4f8
 4a6470 a1 StrikeSearch
 4a67f0 a0 CollisionBody
@@ -7040,6 +7019,7 @@
 4a6c40 a1 ShapePart
 4a6cf0 a0 ShopRowsPage
 4a6db0 a0 ShopRowsPage
+4a6df0 a0 EquipmentPage
 4a6df0 a0 EquipmentPage_16a4f8
 4a6ea0 a1 CampScreen14
 4a72f0 a0 CollisionBody
@@ -7787,12 +7767,12 @@ mod007 48f5a0 a1 ModelPack
 mod010 48f8b0 a0 WorldMap
 mod011 490b50 a0 ThingsPutBack
 mod011 4911a0 a0 ThingsPutBack
-mod014 495a30 a0 ElementPage_169c40
+mod014 495a30 a0 MemberCardOfScreen14
 mod014 498e50 a1 CampScreen14
 mod014 4993b0 a0 SkillListPage_169d98
 mod014 4993b0 a2 CampMenu
 mod014 49a010 a1 CampScreen14
-mod014 49a860 a0 ElementPage_169e20
+mod014 49a860 a0 SkillBoardPage
 mod014 49e290 a0 ListedItemsPage
 mod014 49f0f0 a0 ListedItemsPage
 mod014 49f6b0 a0 ListedItemsPage
@@ -7819,7 +7799,7 @@ mod016 49cd60 a0 CampScreen16
 mod016 49d090 a0 CampPageData
 mod016 49d180 a1 CampMenu
 mod017 4973e0 a0 SettingsPage
-mod018 49e1d0 a0 AttacksPage_16b3a8
+mod018 49e1d0 a0 AttacksPage
 mod018 49f3f0 a0 AnyCampScreen
 mod018 49f3f0 a0 CampPageAttacks
 mod019 4956e0 a0 CampScreen19
@@ -7829,17 +7809,17 @@ mod019 496940 a0 CampScreen19
 mod019 496a20 a0 CampScreen19
 mod019 496a20 a1 CampMenu
 mod019 49c700 a0 CharacterStoryPage
-mod019 49e090 a0 ElementPage_16b8b0
-mod019 49f060 a0 ElementPage_16b8b0
-mod019 49f0d0 a0 ElementPage_16b8b0
+mod019 49e090 a0 MemberCardOfScreen19
+mod019 49f060 a0 MemberCardOfScreen19
+mod019 49f0d0 a0 MemberCardOfScreen19
 mod019 49f140 a1 CampScreen19
 mod020 496210 a0 CampPageItems
-mod020 497ef0 a0 CampPageItems
+mod020 497ef0 a0 CampScreen20
 mod020 49da90 a0 AnyCampScreen
 mod020 49dad0 a0 AnyCampScreen
 mod020 49daf0 a0 AnyCampScreen
-mod020 49ddd0 a0 CampPageItems
-mod020 49e270 a0 CampPageItems
+mod020 49ddd0 a0 CampScreen20
+mod020 49e270 a0 CampScreen20
 mod020 49e330 a0 CampPageItems
 mod020 49f900 a0 OwnedItemsPage
 mod020 4a0260 a0 OwnedItemsPage

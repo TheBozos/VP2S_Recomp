@@ -4583,7 +4583,7 @@ global 1d5a2c requestsDone
 pointer 1d5cb0 requests DriverRequest
 global 1d5d58 requestsLock
 # The sign that the game is reading from the disc, drawn over everything
-type LoadingSign
+type LoadingSign on EngineObjectRoot
   30 signDepth
   34 signWait
   48 framesPerTurn
@@ -12826,7 +12826,7 @@ type BattleSystemAt9c
   d4 noticeY
   d8 noticeDepth
   f0 noticeFirst *Element
-  f4 noticeSecond *Element
+  f4 noticeSecond *Text15a450
   f9 noticeStep
   100 noticeWidth
 # What a battle to come is made from: its number (1 to 225), the ground it is fought on (1 to 53) and its settings
@@ -14455,7 +14455,6 @@ type RectangleOfAnEvent size 60 on GameObject
   4c rectangleHalfDepth
   50 rectangleOptions
 given RectangleOfAnEvent a0 mod003:3e8c50
-given LoadingSign a0 mod001:30bc50
 type LoadingSign
   24 signMessages
   28 signPage *ElementPage
@@ -15084,6 +15083,7 @@ table 179ee0 0 MapAirEmitter
 table 17ae30 0 MapAirEmitter
 # Constructors whose class was not tied to the type they build
 table 15a9e0 0 LoadingSign
+given LoadingSign a0 30bc50
 table 15365c 0 MeshElementsInAList
 table 171f50 0 ReachMark
 table 17c870 0 MapAirEmitter
@@ -15193,7 +15193,6 @@ loads FieldEnemy 7c in 3888d0
 given FieldPlatform a0 mod003:368ff0
 type FieldPlatform
   3d0 spinGiven Vec4
-given LoadingSign a0 mod001:30bc50
 given MotionData a0 mod001:2b23c0
 method 2b23c0 MotionData::findTrack
 given FieldObject a0 mod003:43d810
@@ -15249,7 +15248,7 @@ type BattleSystemAtF0
   f0 slideOpacity
   f4 slideWaited
   f8 slideWaitMost
-  190 slidePicture *Element
+  190 slideText *Text15a450
 given BattleSystemAtF0 a0 mod028:377e70 mod028:377fe0 mod028:378160
 # The compiler's double arithmetic (gcc's software floats): a double taken apart. Kinds: 0, 1 not a number, 2 zero, 3 a number, 4 infinite
 type DoubleParts size 18
@@ -16483,7 +16482,6 @@ type GroupedScenery
   620 lightsShare
 type FieldCamera
   338 nextCameraOptions
-given LoadingSign a0 mod001:30bc50
 type BattleSystemAtFc
   110 pictureC PictureToDraw
   4b0 gemsPlace Vec4
@@ -16586,5 +16584,140 @@ given ParticleEmitter a1 mod028:4ac0c0 mod164:538690
 given PointsOfAGrid a1 mod028:498940 mod028:4a83e0
 given Vec4 a1 mod028:3cadd0 mod001:26dbb0 mod001:200240 mod028:43f7a0 mod001:2001e0 mod001:26db50 mod028:43fd50 mod028:43f740 mod028:43fc10 mod001:2006b0 mod028:43f4c0 mod003:42fda0
 given Vec4 a3 mod028:44ab90
+type SoundKept size 8
+  0 keptSound
+  4 keptSoundPlace
+  5 keptSoundFlags
+type BattleHandover
+  190 captureKept *BattleEntryCapture
+  194 soundsKept[5] SoundKept
+  1226 soundsKeptCount
+type SoundToKeep size 10
+  1 placeOfSound
+  8 soundLength
+  c soundMemory
+given SoundToKeep a2 mod028:4322d0
+type PictureShiftInMesh
+  1c shiftToAcross
+  24 shiftKindInMesh
+  2c shiftScaleInMesh
+fresh MirrorShift 310 in mod001:239430
+fresh PictureSequence 60 in mod001:239430
+fresh PictureColourMix 68 in mod001:239430
+type FormationText
+  11c messageWait
+  124 entryShown
+  128 messageStep
+  12c entryMessages
+type TwoSpriteIcon
+  120 iconKindShown
+  124 iconGroupShown
+type FieldHUDSheet
+  228 sheetMemory
+  234 sheetFont
+type HeldFiles
+  1b8 heldCount
+type GroupedScenery
+  12a soundsEnded
+type BattleUnit
+  1230 actionDropped
+type ShownUse
+  174 useStage
+type ShopObject
+  a10 objectFlags
+type BattleCamera
+  2c keptEyeW
+type ActionChoice
+  38 waitsByKind
+  3c waitsKept
+type TimedScreenEffect
+  e1 effectHeld
+type FormationText
+  120 placeInFormation
+type SlidingGlowText
+  fc removedWhenOut
+type ScrollingList
+  4b0 firstColumnX
+  4b4 firstRowY
+type BattleSounds
+  28 worthKey
+  424 moneyMasked
+  428 experienceMasked
+  42c totalExperienceMasked
+  434 crystalsMasked
+  438 otherCrystalsMasked
+  4a4 experienceKey
+type FieldMusic
+  1a4 musicSound
+  1a8 streamToUse
+type FieldCharacterWithMoves
+  4a4 motionRequestsKept
+  4a6 waitMotionPlace
+type DialogueWindow
+  ec windowMoving
+type BattleSystemAt9c
+  e0 noticeScaleAcross
+  e4 noticeScaleDown
+type NineRowBanner
+  310 bannerWidth
+  324 bannerStepTime
+type TextureManager
+  2660 memoryStart
+  2208 memorySize
+type FrameReadback
+  96 readbackBuilt
+type ShopLine
+  49 lineHeld
+type MarkOnTheSkillBoard size d4 on Sprite
+  c8 boardOfMark
+  d0 markLit
+given MarkOnTheSkillBoard a0 mod014:49b3e0 mod014:49b500
+class CampListPage_16c978
+  410 memberRecord *PartyRecord
+type ListedFile size 1c
+  0 listedSize
+  4 listedMemory
+  8 listedFlags
+  c listedFile
+  16 listedFlags2
+type GroupOfListedFiles on FileGroup
+  1c listedFiles *ListedFile
+given GroupOfListedFiles a0 mod021:4a08f0
+type ArrowToDraw size 50
+  0 arrowTipX
+  4 arrowTipY
+  8 arrowRightX
+  c arrowRightY
+  10 arrowLeftX
+  14 arrowLeftY
+  18 arrowDepth
+  20 arrowShade Vec4
+  30 arrowX
+  34 arrowY
+  38 arrowScale
+  3c arrowTurn
+  40 arrowColour
+  4c arrowTextured
+type BattleRadar
+  830 leaderArrow ArrowToDraw
+  890 aimArrow ArrowToDraw
+table 169fc0 0 MarkOnTheSkillBoard
+table 169f90 0 MarkOnTheSkillBoard
+type FrameCorners size c
+  0 corner0Column
+  1 corner0Row
+  2 corner0Shade
+  3 corner1Column
+  4 corner1Row
+  5 corner1Shade
+  6 corner2Column
+  7 corner2Row
+  8 corner2Shade
+  9 corner3Column
+  a corner3Row
+  b corner3Shade
+object 357900 60 windowCorners FrameCorners
+object 48dd50 6c fieldWindowCorners FrameCorners
 bodies NodeHeader 8 ModelPack 1c 28=ProjectorBody 30=FlareBody 4=LightBody 42=WindBody 41=PointForceBody 40=FanForceBody 15=WallBody 16=SphereBody 45=ColliderBody 37=CapsuleBody 38=BallBody 39=PlaneBody 47=SolidRectangleBody 26=SheetBody 25=RingBody 24=RingBody 20=SteadyForceBody 21=DragForceBody 22=GravityBody 19=ChanceBody 36=ChainBody
 bodies NodeHeader 8 ModelPack 20 *=CameraBody
+given MovingPicture a0 2ec260

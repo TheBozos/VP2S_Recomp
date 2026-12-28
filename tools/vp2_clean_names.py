@@ -141,6 +141,7 @@ class Names:
         self.fresh = {}     # (a module, routine, how many bytes) -> what the routine keeps in memory it asks for
         self.stacks = collections.defaultdict(set)      # (a module, routine) -> the records on its stack: {(where, type)}
         self.takes = {}         # (a module, routine, what it calls) -> what the routine gets from that
+        self.far_places = {}    # how far -> True: where some type's value says how far into its file something lies
         self.walks = {}         # ((module, routine), step) -> (type, where in it) of the records that its loops step on by so much
         self.loads = {}         # (routine, how far) -> the type of what it reads pointers to there
         self.itself = {}        # (routine, register) -> the type that the routine itself takes the argument for
@@ -461,6 +462,8 @@ class Names:
                     wrong('no type, or a place or name given twice')
                 now.fields[int(m[1], 16)] = (m[2], None)
                 (now.casts if m[3] == '+' else now.away)[int(m[1], 16)] = m[4]
+                if m[3] == '~':
+                    self.far_places[int(m[1], 16)] = True
                 pointing.append((m[4], wrong))
             elif m := re.fullmatch(rf'under ({WORD}) ({WORD})((?: [0-9a-f]+)*)(?: slot((?: [0-9a-f]+)+))?', text):
                 # what is only known as the first and is used at these places (or by these methods) is one of the second

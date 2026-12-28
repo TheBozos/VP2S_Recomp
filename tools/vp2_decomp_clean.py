@@ -2474,7 +2474,7 @@ class Writer:
         if part := self.cast_of(x):
             self.joined[x[1]] = part, 0
             return part, 0
-        ring, todo, ways, steps, far, links = {x[1]}, [x[1]], set(), [], [], []
+        ring, todo, ways, steps, far, links, away = {x[1]}, [x[1]], set(), [], [], [], []
         while todo:
             for y in self.v.joins[todo.pop()]:
                 y = y and self.v.low(y)
@@ -2486,6 +2486,8 @@ class Writer:
                         todo.append(y[1])
                 elif y and y[0] == 'add' and y[2][0] == 'k' and (of := self.root(y[1]))[0] == 'v' and of[1] in self.v.joins:
                     steps.append((of[1], y))
+                elif y and y[0] == 'add' and (by := [k for k in map(self.told_by_a_joined, y[1:3]) if k and self.known.far_places.get(k[1])]):
+                    away.append((*by[0], y))          # (as far into the file as what the pointer is at says)
                 elif y and y[0] == 'add' and (by := [(of[1], n, y) for a, n in ((y[1], y[2]), (y[2], y[1]))
                                                      if (of := self.root(a))[0] == 'v' and of[1] in self.v.joins and of[1] not in self.made]):
                     far.append(by)          # (on by so many: whole ones, if the pointer is one the loop steps on)
@@ -2500,6 +2502,8 @@ class Writer:
                 strides.append(on[0])
             else:
                 ways.add(by[0][2])
+        ways |= {y for of, _, y in away if of not in ring}
+        away = {n for of, n, _ in away if of in ring}
         ways |= {y for of, y in steps if of not in ring} | {y for of, _, y in links if of not in ring}
         links = [(n, y) for of, n, y in links if of in ring]
         steps = [y[2][1] for of, y in steps if of in ring]
@@ -2520,6 +2524,8 @@ class Writer:
                     got = common[0], at     # (stepping on by whole objects: at one of a table's)
                     if at == 0 and steps and min(steps) > size:
                         self.strides[x[1]] = min(steps)
+            if got and away and not all((t := self.known.types[got[0]].far(got[1] + n)) and t in self.known.above(got[0]) for n in away):
+                got = None
             if got and links:
                 got = not steps and not strides and self.listed(*got, {n for n, _ in links}) or self.alike({got, *(self.object_at(y) for _, y in links)})
             self.joining -= ring
@@ -2528,6 +2534,18 @@ class Writer:
         if not self.joining:
             self.joined[x[1]] = got
         return got
+
+    def told_by_a_joined(self, x):
+        """(the value of several ways, how far on) of the pointer that a number was read by."""
+        x = self.v.low(x)
+        while x[0] == 'v' and x[1] in self.v.defs and x[1] not in self.made:
+            x = self.v.low(self.v.defs[x[1]])
+        if x[0] != 'load' or x[1] not in ('i32', 'u32'):
+            return None
+        a = self.v.low(x[2])
+        a, n = (a[1], a[2][1]) if a[0] == 'add' and a[2][0] == 'k' else (a, 0)
+        of = self.root(a)
+        return (of[1], n) if of[0] == 'v' and of[1] in self.v.joins and of[1] not in self.made else None
 
     def alike(self, ways):
         """(type, 0) of what objects of several types have in common."""

@@ -2516,8 +2516,8 @@ class Writer:
         while table[0] == 'v' and table[1] in self.v.defs:
             table = self.v.low(self.v.defs[table[1]])
         at = table[0] == 'load' and table[1] in ('i32', 'u32') and self.object_at(table[2])
-        far = at and at[1] and self.known.types[at[0]].field(at[1])     # (a table further in)
-        return at[0] if at and (at[1] == 0 or far and far[1] == 'table') else None
+        there = at and self.known.types[at[0]].field(at[1])     # (a table further in, or something else that lies first)
+        return at[0] if at and (there[1] == 'table' if there else at[1] == 0) else None
 
     def one_of(self, x):
         """object_at of a value that comes from several ways: the same place in all of them, null pointers aside."""
@@ -5356,7 +5356,7 @@ class Kept:
         h.update(repr((sorted(work.port), sorted(work.replaced), sorted(PORT_CHANGES), a.numbers, a.marks)).encode())
         if not a.numbers:
             for f in ('bozo/decomp/layouts.txt', 'bozo/decomp/classes.txt', 'docs/DECOMP_CLASSES.md', 'tools/vp2_clean_parts.txt', 'tools/vp2_clean_hands_back.txt',
-                      'tools/vp2_clean_constructors.txt'):
+                      'tools/vp2_clean_constructors.txt', 'tools/vp2_clean_twins.txt'):
                 h.update((here.parent / f).read_bytes())
         self.base = h.digest()
         if path.exists():

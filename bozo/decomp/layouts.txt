@@ -936,7 +936,15 @@ method 120740 DrawListWriter::setTexture
 method 120860 DrawListWriter::setBlend
 method 120a80 DrawListWriter::sprite
 type DoubleBufferedEffect
-  90 writers[10] *DrawListWriter
+  90 writers[2] *DrawListWriter
+  98 screenLeft
+  9c screenTop
+  a0 screenRight
+  a4 screenBottom
+  a8 scaleAcross
+  ac scaleDown
+  b0 screenAcross
+  b4 screenDown
   b8 writerReady[]
   bb writerBuilt
   bc writerDrawn
@@ -1125,7 +1133,7 @@ type SoundVoice size 3c
   c driverVoice
   10 id
   14 stopFade
-  20 owner
+  20 owner *RenderNode
 type SoundPlayer
   34 musicLoaded
   38 musicPlaying
@@ -1247,7 +1255,7 @@ method 401950 BattleUnitBase::action
 method 3d9fb0 BattleUnitBase::speak
 method 419f30 BattleUnitBase::payForAction
 method 3e0e00 BattleUnitBase::stepToNewPlace
-method 3e0c30 BattleUnitBase::comeBack
+method mod028:3e0c30 BattleUnitBase::comeBack
 method 3d7eb0 TheBattle::unitById
 returns 3d7eb0 BattleUnitBase
 returns 401950 BattleAction
@@ -1294,8 +1302,8 @@ method 36a870 BattleFileRequests::cancel
 method 36a7d0 BattleFileRequests::cancelled
 method 36aa50 BattleFileRequests::done
 method 36a9c0 BattleFileRequests::take
-function 369530 addLoadJob
-function 369aa0 cancelLoadJob
+function mod027:369530 addLoadJob
+function mod027:369aa0 cancelLoadJob
 # What stands in the battle's list of objects: of what kind, where in the list, when it goes
 type BattleListed size 1c
   4 objectKind
@@ -1357,13 +1365,13 @@ type BattleAttack
   3b8 entryCount
 method 49b960 BattleAttack::setEntries
 method 43dfe0 BattleModelObject::setPosition
-method 43de50 BattleModelObject::setRotation
+method mod028:43de50 BattleModelObject::setRotation
 method 49fc70 AttackFlight::construct
-method 49c360 AttackFlight::follow
+method mod028:49c360 AttackFlight::follow
 method 49e070 AttackFlight::stop
-method 49e090 AttackFlight::stopAt
+method mod028:49e090 AttackFlight::stopAt
 method 49e5a0 AttackFlight::checkEnd
-method 49e760 AttackFlight::fade
+method mod028:49e760 AttackFlight::fade
 # A skill's or an item's performance, one class each (overlays)
 type BattleSkill
   30 companion *ScreenCuesOfAnAction
@@ -2190,7 +2198,7 @@ method 47b6b0 ListPage::sendCursor
 method 47b740 ListPage::placeCells
 method 47b820 ListPage::fillCells
 method 47b900 ListPage::showCells
-method 47a990 ListPage::moveCursor
+method mod003:47a990 ListPage::moveCursor
 method 47b0e0 ListPage::scroll
 table 15a9b8 b0 ElementPage
 # A list that scrolls inside a window, as ListPage has one, and the page that is made of it
@@ -2262,7 +2270,6 @@ table 167508 b0 ElementPage
 table 167648 b0 ElementPage
 table 167708 b0 ElementPage
 table 1677c8 b0 ElementPage
-table 1678e8 b0 ElementPage
 table 167a78 b0 ElementPage
 table 167cc8 b0 ElementPage
 table 167db8 b0 ElementPage
@@ -2498,7 +2505,7 @@ method 3a65d0 EventInterpreter::operation33
 method 3a6500 EventInterpreter::operation34
 method 3a6400 EventInterpreter::operation35
 method 3a6bc0 EventInterpreter::operation36
-method 3a5f70 EventInterpreter::operation37
+method mod003:3a5f70 EventInterpreter::operation37
 method 3a0b90 EventInterpreter::startBattle
 method 3aecc0 EventInterpreter::operation39
 method 3af3b0 EventInterpreter::operation3a
@@ -2634,7 +2641,7 @@ method 3a1450 EventInterpreter::operationc1
 method 3bd090 EventInterpreter::operationc5
 method 3bd060 EventInterpreter::operationc6
 method 3bc130 EventInterpreter::operationc7
-method 3ae0a0 EventInterpreter::operationc8
+method mod003:3ae0a0 EventInterpreter::operationc8
 method 3adfc0 EventInterpreter::operationc9
 method 3adec0 EventInterpreter::operationca
 method 3bc5f0 EventInterpreter::operationcb
@@ -2661,7 +2668,7 @@ method 3a35c0 EventInterpreter::operatione0
 method 3a34b0 EventInterpreter::operatione1
 method 3a2a00 EventInterpreter::operatione2
 method 3a3460 EventInterpreter::operatione3
-method 3c0be0 EventInterpreter::operatione4
+method mod003:3c0be0 EventInterpreter::operatione4
 method 3a1270 EventInterpreter::operatione5
 method 3b6860 EventInterpreter::operatione6
 method 3ad970 EventInterpreter::operatione7
@@ -2738,9 +2745,9 @@ type BattleUnitStats
   12 strengthsSealEven
   16c elementResistances[6] ElementValue
   178 elementStrengths[6] ElementValue
-  e4 attackSaltA
+  e4 attackBase
   e8 attack
-  ec attackSaltB
+  ec attackMost
   f0 keyA
   f4 attackSeal
   f8 keyB
@@ -2749,21 +2756,21 @@ type BattleUnitStats
   104 evasionSeal
   108 hitSeal
   10c resistanceSeal
-  110 reductionSaltA
+  110 reductionBase
   114 reduction
-  118 reductionSaltB
-  11c magicSaltA
+  118 reductionMost
+  11c magicBase
   120 magic
-  124 magicSaltB
-  134 evasionSaltA
+  124 magicMost
+  134 evasionBase
   138 evasion
-  13c evasionSaltB
-  140 hitSaltA
+  13c evasionMost
+  140 hitBase
   144 hit
-  148 hitSaltB
-  154 resistanceSaltA
+  148 hitMost
+  154 resistanceBase
   158 resistance
-  15c resistanceSaltB
+  15c resistanceMost
 method 3eacc0 BattleUnitBase::hitNow
 method 3eb5f0 BattleUnitBase::evasionNow
 method 3ebed0 BattleUnitBase::reductionNow
@@ -2771,7 +2778,7 @@ method 3ec8a0 BattleUnitBase::resistanceNow
 method 3ed0b0 BattleUnitBase::magicNow
 method 3edce0 BattleUnitBase::attackNow
 method 3ea5b0 BattleUnitBase::putEffect
-method 401d20 BattleUnitBase::checkHit
+method mod028:401d20 BattleUnitBase::checkHit
 method 403810 BattleUnitBase::physicalDamageTo
 method 403bc0 BattleUnitBase::magicDamageTo
 given BattleUnitBase a1 401d20 403810 403bc0
@@ -6584,9 +6591,9 @@ type EventEffect
   1c effectFlags
 type CrystalEffect size 24
   20 action *EmitterAction
-type HeldFiles size 1c8
-  20 files[100]
-  1c4 heldFlags
+type SpreadingMarks size 1c8
+  20 marks[100] *SpreadingMark
+  1c4 marksFlags
 # What a model draws with: a model may draw what another built, its matrix of the last picture is not known at first, and
 # the light it gives is its opacity times its alpha of 80
 type Model
@@ -6802,7 +6809,7 @@ type BattleFileLoader
 given BattleFileLoader a0 mod027:369de0 mod027:369ce0 mod027:369aa0 mod027:369530 mod027:3698b0 mod027:3698f0 mod027:369980 mod027:3699c0 mod027:369a20 mod027:369a60 mod027:369ba0 mod027:369c40 mod027:369f70
 given LoadRing a0 mod027:36a120
 function 369de0 loadJobIsDone
-function 369ce0 takeLoadedMemory
+function mod027:369ce0 takeLoadedMemory
 
 # The rows of the lists of things: an icon, a word, and how many there are. A list calls a row to fill it and to place it
 type TwoSpriteIcon size 134
@@ -8161,12 +8168,11 @@ shape EventMessageWindowPage MessageWindowPage 15fea8
 given CampHelpPage a0 mod003:463740
 given CampScrollBar a0 mod003:4796e0 mod003:4791f0 mod003:479530
 given CampCommandsPage a0 mod003:464240 mod003:463aa0
-method 496120 OptionRowsPage::open
+method mod021:496120 OptionRowsPage::open
 given OptionRowsPage a0 mod021:496390
 given EntryRowsPage a0 mod021:49f6b0 mod021:49f830
 given MessageWindowPage a0 mod003:447790
 given EventMessageWindowPage a0 mod003:3b1640
-method 447680 MessageWindowPage::update
 method 4475b0 MessageWindowPage::show
 given ShopItemInfoPage a0 mod023:4a2cd0 mod023:4a31e0
 method 4a39e0 ShopItemInfoPage::turnPictures
@@ -8749,7 +8755,7 @@ given PassingFieldObject a0 mod003:44ac60 mod003:44abf0
 given PassingFieldObject a0 mod003:47c3a0
 # What the leader's Photon leaves: a crystal around the enemy it hit
 type CrystalAroundACharacter on PassingFieldObject
-  4f0 inside *FieldObjectWithABody
+  4f0 inside *FieldCharacter
   504 crystalFlags
 as CrystalAroundACharacter 167910
 given CrystalAroundACharacter a0 mod003:467a60 mod003:467b10
@@ -8764,7 +8770,7 @@ given FieldPhoton a0 mod003:4460b0
 type FieldObjectOnAnother on PassingFieldObject
   4c8 onStart
   4cc onEnd
-  4d0 onObject *FieldObject
+  4d0 onObject *FieldCharacterBase
   4d8 onSound *PlayingSound
   4e0 onTime
   4e4 onKind
@@ -12107,7 +12113,8 @@ type PanelSlide
 type DialogueWindow
   d8 shownShare
   dc shownFrom
-type PlaceNameBanner
+type PlaceNamePage on ElementPage
+type PlaceNameBanner size a4
   70 bannerWidth
   74 bannerHeight
   7c slide
@@ -12153,7 +12160,7 @@ type CampWindowPage on ElementPage
 table 16a6a8 b0 CampWindowPage
 table 16a828 b0 CampWindowPage
 type PlaceNameBanner
-  60 pageMemory
+  60 bannerPictures *EventTextureUploader
   68 bannerOwner
 class ElementPage_16bb80
   f0 hand
@@ -12571,11 +12578,11 @@ table 167f20 10 TwoTextBar
 given TwoTextBar a0 mod003:46bae0 mod003:46c0a0 mod003:46bb60
 type ShopScreen
   167ec messageBar *TwoTextBar
-type HeldFiles
-  1b0 heldWriter *MeshPacketWriter
-  1b4 heldModel *Model
-  1bc heldPicture
-given HeldFiles a0 mod003:451060 mod003:451110
+type SpreadingMarks
+  1b0 marksWriter *MeshPacketWriter
+  1b4 marksModel *Model
+  1bc marksPicture
+given SpreadingMarks a0 mod003:451060 mod003:451110
 given GroupedFile a0 mod003:3844e0 mod003:39c400 mod003:3f0470
 given MeshPacketWriter a0 mod001:201b30 mod001:2009f0
 given ShopScreen a0 mod003:47cb10
@@ -12788,12 +12795,12 @@ type UnitShadow
   900 groundAhead Vec4
   910 groundBeside Vec4
 type BattleMenuLists
-  11c listPictures
+  11c listPictures *BattlePictureSheet
   2ec firstCount
-  2f0 firstChosen
+  2f0 firstMarks[8]
   310 firstLines[9] *Element
   340 secondCount
-  344 secondChosen
+  344 secondMarks[8]
   364 secondLines[9] *Element
 type GroundZones
   d68 zonesWanted
@@ -15816,6 +15823,8 @@ type BattleControl
   4 screenTop
   8 screenRight
   c screenBottom
+  10 scaleAcross
+  14 scaleDown
   18 screenAcross
   1c screenDown
   5a castsInTheDark
@@ -16326,7 +16335,7 @@ given EventInterpreter a0 mod003:3a5f70 mod003:3ae0a0 mod003:3c0c20 mod003:3c0b7
 given SealedPack a0 mod027:3668b0 mod027:366930 mod027:366990
 given FieldMap a0 mod003:421340 mod003:421420 mod003:421500 mod003:4254b0 mod003:4217d0
 type FieldMap
-  44 thingsOfMap
+  44 thingsOfMap *FileOfTheMap
   54 mapThread *MapLoadThread
   b8 mapPieces *FileGroup
   d4 mapLoadStep
@@ -16423,7 +16432,7 @@ type CollisionBody
   c table
 given ShapePart a1 mod028:4326b0
 type BattleMenu
-  174 tabTitles[3] *Element
+  174 tabTitles[3] *Text15a450
 type ShopRow
   4 rowSortKey
 type ForestHaze
@@ -16594,8 +16603,8 @@ type TwoSpriteIcon
 type FieldHUDSheet
   228 sheetMemory
   234 sheetFont
-type HeldFiles
-  1b8 heldCount
+type SpreadingMarks
+  1b8 marksCount
 type GroupedScenery
   12a soundsEnded
 type BattleUnit
@@ -16704,10 +16713,10 @@ type CampPageData on CampScreen16
 type SettingsPage on ElementPage
   f0 settingsScreen *CampPageSettings
   f4 settingsMenu *CampMenu
-  f8 settingsTexts
+  f8 settingsCursor *MenuCursor
   fc settingsMessages
   2934 settingLine
-  2938 settingAnswers[6]
+  2938 settingAnswers[12]
   2970 settingsPart
   2974 settingsStep
   297c settingsChange
@@ -19193,6 +19202,479 @@ type PackedColour
   3 alphaByte
 loads HangingJoint 558 in 431ea0
 given RenderNode a1 mod001:29be50
+# The battle menu's two lists: each title lies on a picture that fades at its end, each line on another, with a mark before it
+type BattleMenuLists
+  114 listsShown
+  120 lineMark PictureToDraw
+  170 titlePicture TurnedPicture
+  2e4 firstShown
+  338 secondShown
+given BattleMenuLists a0 mod028:468400
+given TurnedPicture a1 mod028:42ed50
+given FadingScreenPicture a0 mod028:4cb780
+type FadingScreenPicture
+  110 fadeTimeLeft
+  114 screenBlend
+  118 screenColour
+  154 screenPicture *SheetPicture
+# The status page of the camp menu keeps copies of the member's record and numbers
+type CharacterStatusPage
+  100 memberRecord PartyRecord
+  240 memberStats BattleUnitStats
+# The shop's page about one thing: what it is made from, four a member
+type NeededItem size 8
+  0 needItem
+  4 needCount
+type ShopDetailPage
+  5ce0 needNames[4] Text15a450
+  6150 needCounts[4] Text
+  65b0 needWords[4] Text15a450
+  6a20 needWordsAfterHeld[4] Text15a450
+  6e90 needHeld[4] Text
+  72f0 needIcons[4] TwoSpriteIcon
+  77c0 needs[8] NeededItem
+  780c detailItem
+# The settings: a line each, the places of its answers, and how many there are
+type SettingAnswer size 4
+  0 answerColumn
+  1 answerLine
+type SettingRow size c
+  0 rowY
+  4 rowAnswers *SettingAnswer
+  8 answersInRow
+  9 answersAcross
+  a answerLines
+type SettingsPage
+  100 dataPageOpen *DataPage
+  292c settingRows *SettingRow
+  2930 settingRowCount
+  2968 answerChanged
+  296c answerBefore
+# A map's file: signed parts one after another ('SYS ', 'GRP', 'ECS', 'ESM', 'GIS', 'AAM', 'DCMS'), its list first
+type MapFilePart size 10
+  0 partSign
+  4 partNumber
+  8 partBytes
+  c partAt
+type MapFile
+  4 partsInFile
+  10 fileParts[64] MapFilePart
+given MapFile a1 mod003:422b50
+given FieldMap a0 mod003:422b50
+type FileOfTheMap size 4
+  0 mapThing *LoadedFieldFile
+# The sound player: up to three pieces of music are loaded in turn, and the driver is asked which of fifteen voices have ended
+type MusicAnswer size 40
+  0 answerWord
+type SoundPlayer
+  44 musicAnswers[3] MusicAnswer
+  104 musicJobs[3]
+  111 musicOnItsWay
+  208 driverVoicesAsked[15]
+  2f8 voicesAsked[15] *SoundVoice
+  334 nextVoiceAsked
+  348 voicesAreAsked
+  355 reverbStep
+  358 reverbJob
+  356 musicPlaceAsked
+  374 musicPlaceJob
+  378 reverbAnswer
+  3c0 musicPlaceAnswer
+given SoundPlayer a1 10e330
+# A semaphore held until the routine leaves
+type SemaphoreHeld size c
+  0 semaphoreAt
+  4 semaphoreTaken
+stack SemaphoreHeld 100 in main:10e820
+stack SemaphoreHeld 110 in main:10e820
+# The kinds of short-lived objects of the field: each keeps its own things behind what they share
+type PassingPairOfMeshes on PassingFieldObject
+  4c0 followedObject *FieldObject
+  4c4 firstShiftTime
+  4c8 firstShiftedMesh *Model
+  4cc firstShiftLasts
+  4d0 firstShiftGoal
+  4d4 secondShiftTime
+  4d8 secondShiftedMesh *Model
+  4dc secondShiftLasts
+  4e0 secondShiftGoal
+  4e4 pairStep
+as PassingPairOfMeshes 160320
+type PassingOfACharacter on PassingFieldObject
+  4c0 startPlace Vec4
+  4d0 soundOfPassing
+  4d4 characterPassedBy *FieldCharacter
+  4d8 passingTime
+  4dc passerStep
+  4dd passerFlags
+as PassingOfACharacter 160550
+type PassingToACharacter on PassingFieldObject
+  4c0 startPlace Vec4
+  4d0 characterPassedTo *FieldCharacter
+  4d4 passingTime
+  4d8 passerStep
+as PassingToACharacter 1604a0
+type PassingSignOfAnEnemy on PassingFieldObject
+  4c0 signOwner *FieldCharacter
+  4c4 signWord
+  4c8 signSteps
+  4cc signStep
+as PassingSignOfAnEnemy 1656e0
+type PassingWithASound on PassingFieldObject
+  4c0 passingTime
+  4c4 waitInThreeHundreds
+  4c5 waitInHundreds
+  4c6 soundFlags
+as PassingWithASound 168550
+type PassingForATime on PassingFieldObject
+  4c0 passingTimeLeft
+  4c4 timeFlags
+as PassingForATime 165790
+type PassingOverAHead on PassingFieldObject
+  4c0 underIt *FieldObjectWithABody
+  4c4 overHeadStep
+as PassingOverAHead 164f20
+type PassingCopyOfAPlace on PassingFieldObject
+  4c0 placeOf *FieldObject
+as PassingCopyOfAPlace 15ef60
+type PassingAtTheLeader on PassingFieldObject
+  4d0 nodeOfTheLeader *RenderNode
+  4d4 atLeaderWord
+  4dc atLeaderFlags
+as PassingAtTheLeader 168770
+# The battle's sliding lines are drawn with one picture of four corners
+type BattleSystemAtA0
+  e0 lineCorners CornerPicture
+type FieldObjectOnAnother
+  4d4 objectBefore *FieldCharacterBase
+  4dc onTimeLeft
+# The capture's packets are written part by part, a tag for each
+type BattleEntryCapture
+  e4 tagCount
+  ec directCode
+  f0 partPacket
+  104 captureMemoryHeld
+  150 captureTags[128] DmaTag
+  990 nextTag *DmaTag
+  994 partStart
+# The place's name that slides in: its page holds the words and the banner behind them
+table 1678e8 b0 PlaceNamePage
+type PlaceNamePage
+  f0 placeName Text15a450
+  20c nameBanner PlaceNameBanner
+given PlaceNamePage a0 mod003:4667d0 mod003:466670
+type PlaceNameBanner
+  54 bannerPage *PlaceNamePage
+  64 bannerFile
+  6c nameNumber
+  78 bannerPicture
+  80 bannerTime
+  84 bannerOpacity
+  88 bannerShare
+  8c bannerGrowth
+  90 bannerX
+  94 bannerY
+  9c bannerMessages
+# Marks that spread around those who walk, sink and fade: four corners each
+type SpreadingMark size 60
+  0 markCorners[4] Vec4
+  40 markDrift Vec4
+  50 markTimeLeft
+# The ground's zones shimmer; each has a rectangle of cells
+type ZoneCells size 10
+  0 firstColumn
+  4 lastColumn
+  8 firstRow
+  c lastRow
+type GroundZones
+  c40 zoneCells[12] ZoneCells
+  d4c shimmerTime
+type ItemsWonList
+  120 gainsListed
+  138 listDepth
+  13c listScaleX
+  148 listScaleY
+stack CornerPicture 230 in mod028:44dcf0
+stack CornerPicture 160 in mod028:44dcf0
+stack CornerPicture 1a0 in mod028:44ec40
+type CharacterStatusPage
+  8e94 numbersCount
+type ShopObject
+  4 objectName Text15a450
+  120 objectWords Text15a450
+  a08 itemOfObject
+type OptionRowsPage
+  b24 rowsStep
+type BootScreenRectangle
+  ac rectangleX
+  b0 rectangleY
+  f1 depthAdded
+type FieldEnemy
+  880 placeMadeAt Vec4
+type ShopQuestionPage
+  5c4 questionWait
+type BattleControl
+  120 airParticleStrength
+type ListOfFieldObjects
+  2b4 sortedFlags
+type DoorOpening
+  e4 doorNumber
+type FieldSealstoneMenu
+  554 menuPageOpen *ElementPage
+method 423fd0 BattleAnimatedObject::motionTime
+method 424000 BattleAnimatedObject::setMotionTime
+method 424540 BattleAnimatedObject::clearMotionFlags
+method 423e50 BattleAnimatedObject::motionEnded
+method 423ad0 BattleAnimatedObject::setLoop
+method 423d20 BattleAnimatedObject::setMotionMoreFlag
+method 423ca0 BattleAnimatedObject::clearMotionFlag8
+method 488f20 BattleUnitBase::awaitAttack
+method 488c50 BattleUnitBase::actionEntry
+method 489530 BattleUnitBase::makeActionEntries
+method 4893c0 BattleUnit::playSoundCues
+method mod028:49f1b0 AttackFlight::playSoundCues
+method 49efb0 AttackFlight::forgetEndedSounds
+method mod028:49ca30 AttackFlight::setMovement
+method mod028:49ec80 AttackFlight::flightNode
+method 49bca0 BattleAttack::startDueHits
+method 49be30 BattleAttack::startDueHitsIfAny
+method 4a4980 BattleAttack::makeFromPack
+method 4a4670 BattleAttack::makeFromFiles
+method 419920 BattleUnitBase::chooseAction
+method 43e5f0 BattleUnitBase::showBody
+method 3e7350 BattleUnitBase::showParts
+method 3e90e0 BattleUnitBase::setTint
+method 3f5070 BattleUnitBase::setHp
+method 408f70 BattleUnitBase::takeDamage
+method 505850 BattleControl::playSound
+method 505a10 BattleControl::playSoundAt
+method 1116d0 SoundPlayer::playAt
+method 3b6310 PartyRecord::kind
+method 3a1f00 PartyRecord::setFlags
+method 3b62a0 PartyRecord::keepFlags
+method 392a90 BattleSkill::dropCompanion
+method 392e90 BattleSkill::target
+method 3d62f0 TheBattle::findPartyMember
+method 38cab0 ModelPack::nextNode
+method 3d52c0 HeldStill::isHeld
+method 3d5300 HeldStill::construct
+method 3ee110 EventInterpreter::objectAsked
+method 2ef4d0 ListRoom::destroy
+method 2ef410 ListRoom::makeRoom
+method 2ef0c0 PageScene::setPlace
+method 2ef040 PageScene::setLayer
+method 2ecd00 ElementPage::open
+method 2ec8f0 ElementPage::removeElement
+method 2f1b30 DisplayRecord::addPage
+method 2f0d60 Text15a450::open
+method 2f06c0 Text15a450::openWithMessage
+method 2ef860 Text15a450::measure
+method 2ea6f0 DialogueWindow::setLook
+method 29c880 BattlePictureSheet::readSheet
+method 112960 GraphicsContext::drawRegister
+method 30c130 SlidingValue::fadeStep
+method 22dac0 ParticleEmitter::setParticleKind
+method 102ba0 DiscReader::startNextInTurn
+method 423530 HeightPatch::heightAt
+function 225980 deleteFieldMemory
+function 2259a0 fieldNew
+function 2259f0 fieldNewArray
+function 2bfeb0 sceneFree
+function 100cb0 heapInUse
+function 144d10 destroyArray
+function 144e00 destroyArrayAndFree
+function 144ea0 constructPlaces
+function 144f10 copyConstructPlaces
+function 145100 constructArray
+function 214a10 directionOfTurn
+function 216bc0 anglesTowards
+function 12e2d8 atan2Checked
+function 10c040 oldRandomBits
+function 10c5a0 oldRandomBits2
+function 10c740 oldRandomBits3
+function 10c3d0 oldRandomBetween
+function 36af50 randomBits
+function mod027:36bbb0 readCipheredText
+function 366a30 openSealedPack
+function 36ba50 stepTowards
+function 29c8f0 bytesDiffer
+function 2f2800 nthLinkedFile
+function 131158 libraryStateNow
+function 4ab140 groundPieceAt
+function 4ab730 angleOfDirection
+function 4abd00 slideOnGround
+function 3d4fe0 fieldManagerHasFlags
+function 3f4ff0 isUnitFallen
+method 3b9e70 BattleUnitStats::setResistanceBase
+method 49b890 BattleUnitStats::setResistanceMost
+method 3035b0 BattleUnitStats::setResistance
+method 3babb0 BattleUnitStats::setReductionBase
+method mod019:499960 BattleUnitStats::setReductionMost
+method 3036d0 BattleUnitStats::setReduction
+method 3ba510 BattleUnitStats::setEvasionBase
+method 3ba6a0 BattleUnitStats::setEvasionMost
+method 303800 BattleUnitStats::setEvasion
+method 3ba1c0 BattleUnitStats::setHitBase
+method 3ba350 BattleUnitStats::setHitMost
+method 303920 BattleUnitStats::setHit
+method 3ba860 BattleUnitStats::setMagicBase
+method 3ba9e0 BattleUnitStats::setMagicMost
+method 303a40 BattleUnitStats::setMagic
+method mod019:499b30 BattleUnitStats::setAttackBase
+method 49c920 BattleUnitStats::setAttackMost
+method 303b60 BattleUnitStats::setAttack
+method 3b9260 BattleUnitStats::setTableRow
+method 3b93b0 BattleUnitStats::setHiddenBytes
+method 3b9620 BattleUnitStats::setSlotsUsable
+method 3b9680 BattleUnitStats::setSlotsFlag
+method 3b9970 BattleUnitStats::setElementResistance
+method 3b9ae0 BattleUnitStats::setGuardBreak
+method 3b9b90 BattleUnitStats::setGuardPartB
+method 3b9c40 BattleUnitStats::setGuardPartA
+method 3b9cf0 BattleUnitStats::setGuard
+method 3b9db0 BattleUnitStats::setEvasionShare
+method mod019:498430 BattleUnitStats::setElementStrength
+method mod014:496940 BattleUnitStats::setStateNumber
+method 1fa960 KeyTrack10::empty
+method 1fabd0 KeyTrack10::freeKeys
+method 24daf0 KeyTrack30::freeKeys
+method 24da30 KeyTrack40::freeKeys
+method 2103b0 KeyTrack10::findKey
+method 210510 KeyTrack10::timeInSpan
+method 24d730 KeyCurve20::forgetSamples
+method 24d6b0 LastPlaces::add
+method 231270 ParticleRulesRoot::trailPoint
+method mod128:532700 GroupedScenery::heightOfGround
+method 464430 PageWithAHome::bringBrightnessBack
+method 464460 PageWithAHome::goHome
+method 464490 PageWithAHome::makeHomeHere
+method mod141:5323a0 BattleAttack::fadeOut
+method mod149:532380 BattleAttack::landAndFade
+method mod178:53a610 BattleAttack::landAndPlayOn
+method 3d4ce0 BattleObjects::remove
+method 37b800 BattleCamera::setMode
+method 3eedf0 PlayingSound::set
+method 29d9b0 TextureManager::markUsed
+method 2f1980 DisplayRecord::loadMessages
+method 2f1970 DisplayRecord::closeMessages
+method 475280 ListRoomWithFlags::construct
+method 505c80 BattleControl::unitOfNumber
+method 505bd0 BattleControl::enemyOfKind
+method 4c5bb0 BattleTexturePicture::putCorner
+method 2eac20 SpriteFrame::open
+method 2eef60 Text::open
+method 2bee00 EngineObjectRoot::setOrder
+method 43df50 BattleModelObject::scaleModel
+method mod028:3e54f0 BattleUnitBase::bringPartsBack
+method 3cc920 BattlePictureEffect::addPicture
+method 3b4b50 PartyRecord::kindInField
+method 497e70 PartyRecord::kindInStatusMenu
+method 22d5f0 ParticleEmitter::freeParticle
+method 35eff0 PadRecord::wasPressed
+method 374400 PlayingSound::addKindFlags
+method 10e030 SoundPlayer::setListener
+method 2e9290 Element::setBox
+function 4aaf60 copyFileAligned
+method 108420 SoundDriver::queueJob
+function 217370 normalizePlace
+function 2173d0 normalizeTurn
+method 200aa0 MeshPacketWriter::addBone
+method 10e820 SoundPlayer::step
+method 4c8410 BattleObjectRef::drop
+method 49f9c0 AttackFlight::dropFlight
+method 2f3220 PointingHand::open
+method 25f290 FieldModelPack::placeNode
+method 4751e0 ElementLists::setSecondTexture
+method 2b25d0 MotionData::playTracks
+method 257580 SceneLight::setSteadyStrength
+method 21cb50 PictureOwners::remove
+method 217cd0 Matrix::setIdentity
+function 126ed0 compareDoubles
+method 49ef10 AttackFlight::freeSoundPlace
+method 40a580 BattleUnitBase::takeGatheredDamage
+method 2eebe0 Text::makeLetters
+method 310360 TwoSpriteIcon::setItem
+method 201940 MeshPacketWriter::makeMemory
+method mod003:44abf0 PassingFieldObject::startMotion
+method 24e600 KeyTrack18::freeKeys
+method 24efe0 KeyTrack20::freeKeys
+method 24d970 KeyTrack14::freeKeys
+method 252670 KeyTrack18::findKey
+method 252590 KeyTrack18::timeInSpan
+method 24ea10 KeyTrack20::findKey
+method 24e930 KeyTrack20::timeInSpan
+method 24dc30 KeyTrack40::findKey
+method 24db40 KeyTrack40::timeInSpan
+method 2515a0 KeyCurve10::forgetSamples
+method 26e420 ParticleRulesRoot::listParticle
+method 2b54d0 ObjectPool::firstFree
+method 24f3d0 ObjectPool::giveBack
+method 24f380 TrackPool20_b0::giveBack
+method 3c6660 BattleUnitBase::partHpNow
+method 3c6520 BattleUnitBase::setPartHp
+method 3934d0 GroupedScenery::groupsBusy
+method 49a430 OneWordLine::setPlace
+method 3d9e10 FileGroup::flushOnce
+method 2f83e0 PartyRecord::hpNow
+method 2f81a0 PartyRecord::setHpNow
+method 4a03a0 FormationPage::gatherMembers
+method 410c30 SheetPicture::partOnSheet
+method 306690 PartyRecord::workOutStats
+function 2138f0 turnOfMatrix
+method 1f9430 CollisionBody::touches
+method 46bae0 TwoTextBar::setMessages
+method 2ef790 Scissor15a420::openWholeScreen
+method 2a85d0 MotionData::prepareTracks
+method 25d440 Model::setMesh
+method 3d61f0 FieldManager::setSpeed
+method 47b3d0 ListPage::setItems
+method 4430c0 EventTextureUploader::pictureAt
+method 430c30 FieldCharacterBase::startAction
+method 455a30 ResultNumbers::setNumberStep
+function 10cf00 numberToText
+method 10abb0 SoundLoader::queueRequest
+function 127178 doubleToFloat
+method 30c4d0 SlidingValue::construct
+method 30db90 ScrollingList::scroll
+method 3fe460 BattleUnitBase::ownPlace
+method 3fe450 BattleUnitBase::ownRotation
+method 488750 BattleUnitBase::restWhenDone
+method 488d60 BattleUnitBase::hasAttacksOut
+method 41e330 BattleUnitBase::changeState
+method 50b550 BattleUnitCharacterBase::followUp
+function mod028:4a4cf0 flightFromPack
+method 310710 TwoSpriteIcon::open
+function 214a80 turnTowards
+function 2162c0 turnFromAngles
+function 4abba0 angleStepTowards
+function 4ab9a0 directionStepTowards
+method 3e54c0 KeyTrack40::empty
+function 2144c0 shortSine
+function 214300 shortCosine
+function 214100 shortSineAndCosine
+function 213fd0 sineAndCosine
+function 214210 cosine
+function 2143e0 sine
+function 1371e0 createSemaphore
+function 1371f0 deleteSemaphore
+function 118520 heapAllocate
+function 118320 heapAllocateAligned
+function 118230 heapFree
+function 21c9a0 drawingDone
+function 42ed50 drawShape
+function 248a00 moveChain
+method 3ed190 EventInterpreter::callScript
+method 3d48d0 BattleObjects::add
+method 475230 ElementLists::setSecondBlending
+function 2f2850 clearWords
+method 2eea70 Text15a2f0::open
+method 1f98a0 CollisionBody::takeShapeMemory
+method 1f97a0 CollisionBody::settleShape
+method 25cd00 MeshFile::leavePictureOwners
+method 2014f0 MeshPacketWriter::nextPacket
+method 3e90b0 BattleUnitBase::tintAt
+method mod003:460f30 CampPanel::open
+function 125968 multiply64
 bodies NodeHeader 8 ModelPack 1c 0=UpperLightBody 1=PartSetsBody 29=ProjectorBoxBody 43=SolidBoxBody 28=ProjectorBody 30=FlareBody 4=LightBody 42=WindBody 41=PointForceBody 40=FanForceBody 15=WallBody 16=SphereBody 45=ColliderBody 37=CapsuleBody 38=BallBody 39=PlaneBody 47=SolidRectangleBody 26=SheetBody 25=RingBody 24=RingBody 20=SteadyForceBody 21=DragForceBody 22=GravityBody 19=ChanceBody 36=ChainBody
 bodies NodeHeader 8 ModelPack 20 *=CameraBody
 given MovingPicture a0 2ec260

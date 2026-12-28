@@ -189,6 +189,7 @@ class Names:
             while of and (not of.name or of.auto):
                 of = of.parent
             self.roles[key] = self.by_role(key, of if of and t.name in self.above(of.name) else t, word)
+        self.twins(root / 'tools/vp2_clean_twins.txt')
 
     def classes(self, root):
         """address: Type, by the tree. A class without a name goes by its nearest named parent, for its fields only."""
@@ -557,10 +558,11 @@ class Names:
                     wrong('no type of this name')
                 for c in m[3].split():
                     self.told_made[int(c, 16)] = 99, m[2], int(m[1], 16)
-            elif m := re.fullmatch(rf'method ([0-9a-f]+) ({WORD})::({WORD})', text):
-                pointing.append((m[2], wrong))
-                self.methods[int(m[1], 16)] = m[2]
-                self.functions[int(m[1], 16)] = f'{m[2]}_{m[3]}'
+            elif m := re.fullmatch(rf'method (?:(main|mod\d+):)?([0-9a-f]+) ({WORD})::({WORD})', text):
+                pointing.append((m[3], wrong))
+                key = self.told_key(m[1], int(m[2], 16), wrong)
+                self.methods[key] = m[3]
+                self.functions[key] = f'{m[3]}_{m[4]}'
             elif m := re.fullmatch(r'into((?: [0-9a-f]+)+)', text):
                 self.into |= {int(a, 16) for a in m[1].split()}
             elif m := re.fullmatch(rf'makes ({WORD}) ([0-9a-f]+)((?: \d+={WORD})+)', text):
@@ -623,8 +625,8 @@ class Names:
                 for a in m[3].split():
                     module, _, a = a.rpartition(':')        # (one overlay's, where several have a routine there)
                     self.itself[self.key(module, int(a, 16)) if module else int(a, 16), m[2]] = m[1]
-            elif m := re.fullmatch(rf'function ([0-9a-f]+) ({WORD})', text):
-                self.functions[int(m[1], 16)] = m[2]
+            elif m := re.fullmatch(rf'function (?:(main|mod\d+):)?([0-9a-f]+) ({WORD})', text):
+                self.functions[self.told_key(m[1], int(m[2], 16), wrong)] = m[3]
             elif m := re.fullmatch(rf'pointer ([0-9a-f]+) ({WORD}) ({WORD})', text):
                 pointing.append((m[3], wrong))
                 self.pointers[int(m[1], 16)] = (m[2], m[3])
@@ -644,6 +646,41 @@ class Names:
                 wrong('no type of this name')
         if len(set(self.functions.values())) != len(self.functions):
             raise SystemExit(f'{path}: a function name given twice')
+        self.by_hand = set(self.functions)
+
+    def told_key(self, module, address, wrong):
+        """The same for a line of the layouts, which has to say which module is meant where there are several."""
+        there = self.at.get(address, ())
+        if there and module not in there and (module or len(there) > 1):
+            wrong(f'which one of {" ".join(sorted(there))}')
+        return self.key(module, address)
+
+    def twins(self, path):
+        """The other copies of a routine (tools/vp2_code_twins.py) go by its name too: the one that was given to it by hand,
+        or else what the class tables tell of the copies that lie in them, for the nearest class that all of those are.
+        Not those that work on objects of another kind, nor where copies have names of their own that differ."""
+        for line in path.read_text(encoding='utf-8').splitlines() if path.exists() else ():
+            keys = [self.key(m, int(a, 16)) for m, a in (k.split(':') for k in line.split())]
+            told = {self.functions[k]: self.methods.get(k) for k in keys if k in self.by_hand}
+            if not told:
+                ways = set()
+                for k in keys:
+                    whole = re.sub(r'_[0-9a-f]{6}(?:_mod\d+)?$', '', self.functions.get(k, ''))
+                    parts = whole.split('_')
+                    ways |= {(t, word) for i in range(1, len(parts)) if (t := '_'.join(parts[:i])) in self.types and (word := '_'.join(parts[i:]))}
+                if len({word for _, word in ways}) == 1:
+                    up = [self.above(t) for t, _ in ways]
+                    of = next((t for t in up[0] if all(t in u for u in up)), None)
+                    if of:
+                        told = {f'{of}_{next(iter(ways))[1]}': of}
+            if len(told) != 1:
+                continue
+            (name, of), = told.items()
+            for key in keys:
+                own = self.arguments.get(key, {}).get('a0') or self.methods.get(key)
+                if key in self.functions or key in self.roles or of and own and not self.lowest({of, own}):
+                    continue
+                self.roles[key] = f'{name}_{key:x}' if isinstance(key, int) else f'{name}_{key[1]:x}_{key[0]}'
 
     def key(self, module, address):
         """What a name is kept under: the address, or where several modules have one there, both."""

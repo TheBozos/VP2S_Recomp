@@ -213,7 +213,6 @@
 100b30 a0 ElementPage_164e20
 100b30 a0 ElementPage_165910
 100b30 a0 ElementPage_166f20
-100b30 a0 ElementPage_167850
 100b30 a0 ElementPage_169c40
 100b30 a0 ElementPage_169e20
 100b30 a0 ElementPage_169ff0
@@ -303,6 +302,7 @@
 100b30 a0 FieldsSolidCapsule
 100b30 a0 FieldsSolidRectangle
 100b30 a0 FileGroup
+100b30 a0 FileOfTheMap
 100b30 a0 FileSequence
 100b30 a0 FiveScreenBars
 100b30 a0 FixedImage
@@ -616,6 +616,7 @@
 100be0 a0 EngineObjectRoot
 100be0 a0 EntryPending
 100be0 a0 ExchangeChoice
+100be0 a0 FileOfTheMap
 100be0 a0 GroundGridFile
 100be0 a0 HitGhost
 100be0 a0 HitRing
@@ -669,6 +670,7 @@
 107940 a0 SoundStreams
 107a20 a1 SoundLoader
 107fc0 a0 SoundDriver
+108420 a2 MusicAnswer
 108ba0 a0 SoundLoader
 108c90 a0 SoundLoader
 108e20 a0 SoundLoader
@@ -690,6 +692,7 @@
 10a7a0 a0 SoundLoader
 10a7a0 a3 SoundPlayer
 10a9e0 a0 SoundLoader
+10a9e0 a1 MusicAnswer
 10ab60 a0 SoundLoader
 10abb0 a0 SoundLoader
 10ad90 a0 SoundLoader
@@ -891,7 +894,6 @@
 120540 a1 FieldZone
 120540 a1 FollowsAnObject
 120540 a1 GameObject
-120540 a1 HeldFiles
 120540 a1 IconsInText
 120540 a1 KeptFile
 120540 a1 LeavingTheField
@@ -909,6 +911,7 @@
 120540 a1 ScreenZoom
 120540 a1 ShapeTiedToANode
 120540 a1 ShopScreen
+120540 a1 SpreadingMarks
 120540 a1 TaskOfSettingTheLeaderBack
 120540 a1 TaskOfSteppingOnAnObject
 120540 a1 TaskWithALoad
@@ -925,7 +928,6 @@
 1207d0 a0 DrawListWriter
 120860 a0 DrawListWriter
 1208f0 a0 DrawListWriter
-1208f0 a2 DrawListWriter
 120a80 a0 DrawListWriter
 120cc0 a0 DrawListWriter
 120d80 a0 DrawListWriter
@@ -933,12 +935,12 @@
 120e20 a0 DrawListWriter
 120ea0 a0 DrawListWriter
 120f70 a0 DrawListWriter
+120f70 a2 DmaTag
 120fa0 a0 DrawListWriter
 120fa0 a2 GeneralRecord
 120fa0 a2 SceneLights
 120fa0 a3 BattlePictureSheet
 120fa0 a3 GraphicsContext
-120fa0 a3 SheetPicture
 1210a0 a0 GraphicsContext
 121120 a0 ProgramPart
 123910 a2 WiderProjection
@@ -954,16 +956,11 @@
 1281f8 a0 UnwindRecord
 128280 a0 UnwindTable
 128c68 a0 TwoUnwindRows
-12b188 a2 BattleControl
 12b470 a0 GaussianBlur
 12ba50 a0 ForestHaze
 12c6c0 a0 ForestHaze
-12d8e8 a0 Vec4
-12d8e8 a1 Vec4
 12dbc0 a0 Matrix
 12dca8 a0 ForestHaze
-12dca8 a0 Vec4
-12dca8 a1 Vec4
 12e050 a0 RenderCamera
 12e2d8 a0 ActionOfCameraDistance
 12e2d8 a0 BattleCamera
@@ -1018,6 +1015,7 @@
 1412a0 a0 SoundStreams
 1412a0 a1 RenderNode
 1412a0 a1 RpcQueue
+1412a0 a2 MusicAnswer
 1412a0 a3 KernelAlarm
 1412a0 a3 MpegDecoder
 1412f0 a1 DiscRequest
@@ -2302,7 +2300,6 @@
 2bedb0 a0 GroupedScenery
 2bedb0 a0 HairClothChain
 2bedb0 a0 HeightPatch
-2bedb0 a0 HeldFiles
 2bedb0 a0 HolderOfTheScene
 2bedb0 a0 IconsInText
 2bedb0 a0 InsteadOfResults
@@ -2372,6 +2369,7 @@
 2bedb0 a0 SlowLoadingWatch
 2bedb0 a0 SoulCrushGauge
 2bedb0 a0 SpellCastAfterimage
+2bedb0 a0 SpreadingMarks
 2bedb0 a0 SwellingBattleSign
 2bedb0 a0 TargetChoice
 2bedb0 a0 TargetMarker
@@ -2421,7 +2419,7 @@
 2bfa90 a0 SceneList_159230
 2bfa90 a1 EngineObjectRoot
 2bfb70 a0 SceneList
-2bfb70 a1 RenderNode
+2bfb70 a1 EngineObjectRoot
 2bfd80 a0 AlongAPath
 2bfd80 a0 ListOfFieldObjects
 2bfd80 a0 Scene
@@ -2527,7 +2525,6 @@
 2bfeb0 a0 FrameReadback
 2bfeb0 a0 GameObject
 2bfeb0 a0 HeadTurn
-2bfeb0 a0 HeldFiles
 2bfeb0 a0 KeptFileGroup
 2bfeb0 a0 ListOfFieldObjects
 2bfeb0 a0 MapChange
@@ -2539,7 +2536,16 @@
 2bfeb0 a0 MusicFileGroup
 2bfeb0 a0 OwnedFileGroup
 2bfeb0 a0 PairOfCarriers
+2bfeb0 a0 PassingAtTheLeader_168770
+2bfeb0 a0 PassingCopyOfAPlace_15ef60
 2bfeb0 a0 PassingFieldObject_165ff0
+2bfeb0 a0 PassingForATime_165790
+2bfeb0 a0 PassingOfACharacter_160550
+2bfeb0 a0 PassingOverAHead_164f20
+2bfeb0 a0 PassingPairOfMeshes_160320
+2bfeb0 a0 PassingSignOfAnEnemy_1656e0
+2bfeb0 a0 PassingToACharacter_1604a0
+2bfeb0 a0 PassingWithASound_168550
 2bfeb0 a0 PauseFrame
 2bfeb0 a0 PieceOfTheMap
 2bfeb0 a0 PlayingSound
@@ -2551,6 +2557,7 @@
 2bfeb0 a0 SceneLight
 2bfeb0 a0 SceneList
 2bfeb0 a0 ScreenFade
+2bfeb0 a0 SpreadingMarks
 2bfeb0 a0 ThingsPutBack
 2bfeb0 a0 TimedFieldEffect
 2bfeb0 a0 Vibration
@@ -2799,6 +2806,7 @@
 2ec960 a0 OptionRowsPage
 2ec960 a0 OwnedItemsPage
 2ec960 a0 PausePanel
+2ec960 a0 PlaceNamePage
 2ec960 a0 PlainChoicePage
 2ec960 a0 PromptPage
 2ec960 a0 ScrollingListPage
@@ -2881,6 +2889,7 @@
 2ecd00 a0 MoviePageOfTitle
 2ecd00 a0 OptionRowsPage
 2ecd00 a0 PausePanel
+2ecd00 a0 PlaceNamePage
 2ecd00 a0 PlainChoicePage
 2ecd00 a0 PromptPage
 2ecd00 a0 ScrollingListPage
@@ -2921,7 +2930,6 @@
 2ecdd0 a0 ElementPage_164e20
 2ecdd0 a0 ElementPage_165910
 2ecdd0 a0 ElementPage_166f20
-2ecdd0 a0 ElementPage_167850
 2ecdd0 a0 ElementPage_169c40
 2ecdd0 a0 ElementPage_169e20
 2ecdd0 a0 ElementPage_169ff0
@@ -3003,6 +3011,7 @@
 2ef1d0 a0 FixedImage
 2ef410 a3 CampMenu
 2ef410 a3 PictureInMemory
+2ef4d0 a0 ListRoom
 2ef7f0 a3 CampMenu
 2ef860 a0 StaffRollLine_168b30
 2ef860 a0 Text15a450
@@ -3218,6 +3227,7 @@
 311010 a0 ChoicePage_16dea8
 311020 a0 ChoicePage
 311020 a0 ChoicePage_1744f8
+311020 a0 ElementPage
 311020 a0 ElementPage_16ad10
 3110e0 a0 ChoicePage
 3110e0 a0 ChoicePage_1744f8
@@ -3285,6 +3295,7 @@
 365790 a0 TrackPool14_30
 366170 a0 SealedPack
 366490 a0 PlainParticleRules
+366990 a0 BattleAttack
 366990 a0 SealedPack
 366990 a2 AttackFilesInPack
 366990 a2 BattleUnitBase
@@ -3715,7 +3726,7 @@
 393200 a0 BattleVolleySkill
 393270 a0 BattleManagerAt150
 393790 a0 FieldObject
-393790 a0 PassingFieldObject_165ff0
+393790 a0 PassingCopyOfAPlace_15ef60
 3939a0 a0 BattleManagerAt150
 393ba0 a0 FieldCharacterBase
 393f80 a0 FieldCharacterBase
@@ -3729,7 +3740,7 @@
 394df0 a0 BattleManagerAt150
 3951d0 a0 BattleManagerAt150
 3958a0 a2 FieldLeader
-3958a0 a3 FieldObject
+3958a0 a3 FieldCharacterBase
 395970 a0 BattleManagerAt150
 395b40 a0 BattleManagerAt150
 395b40 a1 BattleManager
@@ -3748,7 +3759,8 @@
 395f50 a0 FieldCharacter
 395f50 a0 FieldObjectOnAnother_168150
 395f50 a0 FieldPhoton_165840
-395f50 a0 PassingFieldObject_165ff0
+395f50 a0 PassingAtTheLeader_168770
+395f50 a0 PassingWithASound_168550
 395f50 a0 PieceOfTheMap
 396030 a0 FieldCharacterBase
 396030 a0 FieldCharacter_160600
@@ -3948,7 +3960,8 @@
 3c41b0 a0 EventInterpreter
 3c41b0 a1 FieldCharacter_160600
 3c41b0 a1 FieldObject
-3c41b0 a1 PassingFieldObject_165ff0
+3c41b0 a1 PassingOfACharacter_160550
+3c41b0 a1 PassingToACharacter_1604a0
 3c49b0 a0 Curve
 3c4b70 a0 BattleUnitStats
 3c4c40 a0 BattleUnitStats
@@ -4019,14 +4032,13 @@
 3cc9e0 a0 StagedBattleDisplay
 3cc9e0 a0 TenIncomingPieces
 3cc9e0 a0 TurningGauge
-3ccba0 a0 BattlePictureEffect
 3ccba0 a0 BattleRadar
+3ccba0 a0 FadingScreenPicture
 3ccba0 a0 ScreenPicture
 3ccca0 a0 ActionPointsGauge
 3ccca0 a0 BattleMenu
 3ccca0 a0 BattleMenuLists
 3ccca0 a0 BattleNotice
-3ccca0 a0 BattlePictureEffect
 3ccca0 a0 BattleRadar
 3ccca0 a0 BattleSystemAt94
 3ccca0 a0 BattleSystemAtFc
@@ -4034,6 +4046,7 @@
 3ccca0 a0 BattleTitlePair
 3ccca0 a0 BattleWords
 3ccca0 a0 BattleWordsInPieces
+3ccca0 a0 FadingScreenPicture
 3ccca0 a0 ItemsWonList
 3ccca0 a0 ResultCrystals
 3ccca0 a0 ResultNumbers
@@ -4114,7 +4127,7 @@
 3cd540 a0 CrystalAroundACharacter_167910
 3cd540 a0 FieldCharacter
 3cd540 a0 FieldCharacterThatNoticesTheLeader
-3cd540 a0 PassingFieldObject_165ff0
+3cd540 a0 PassingPairOfMeshes_160320
 3cd760 a1 PlayingMotion
 3cd7a0 a0 CrystalAroundACharacter_167910
 3cd7a0 a0 FieldCharacter
@@ -4191,14 +4204,23 @@
 3ce960 a0 FieldCharacterWithMoves_15f750
 3ce960 a0 FieldLeader
 3ce960 a0 FieldPhoton_165840
-3ce960 a0 PassingFieldObject_165ff0
+3ce960 a0 PassingFieldObject
 3ce9c0 a0 CrystalAroundACharacter_167910
 3ce9c0 a0 FieldCharacter
 3ce9c0 a0 FieldCharacterThatNoticesTheLeader
 3ce9c0 a0 FieldCharacterWithMoves_15f750
 3ce9c0 a0 FieldObjectOnAnother_168150
 3ce9c0 a0 FieldPhoton_165840
+3ce9c0 a0 PassingAtTheLeader_168770
+3ce9c0 a0 PassingCopyOfAPlace_15ef60
 3ce9c0 a0 PassingFieldObject_165ff0
+3ce9c0 a0 PassingForATime_165790
+3ce9c0 a0 PassingOfACharacter_160550
+3ce9c0 a0 PassingOverAHead_164f20
+3ce9c0 a0 PassingPairOfMeshes_160320
+3ce9c0 a0 PassingSignOfAnEnemy_1656e0
+3ce9c0 a0 PassingToACharacter_1604a0
+3ce9c0 a0 PassingWithASound_168550
 3ceaa0 a0 BattleSounds
 3ceaa0 a2 BattleManager
 3ceb10 a0 FieldCharacter
@@ -4240,16 +4262,19 @@
 3d2080 a1 FieldObjectWithABody
 3d2150 a0 CrystalAroundACharacter_167910
 3d2150 a0 FieldCharacter
-3d2150 a0 PassingFieldObject_165ff0
+3d2150 a0 PassingPairOfMeshes_160320
 3d21a0 a0 FieldCharacter
 3d21a0 a0 FieldCharacterBase
 3d21a0 a0 MapScene
-3d21a0 a0 PassingFieldObject_165ff0
+3d21a0 a0 PassingOfACharacter_160550
+3d21a0 a0 PassingPairOfMeshes_160320
+3d21a0 a0 PassingToACharacter_1604a0
 3d21a0 a0 PieceOfTheMap
 3d21f0 a0 MapScene
 3d2220 a0 FieldCharacterBase
 3d2280 a0 FieldLeader
 3d2380 a0 FieldObjectWithABody
+3d2380 a1 LoadedFieldFile
 3d23a0 a0 FieldCharacterBase
 3d23a0 a0 MapScene
 3d2cd0 a0 PauseFrame
@@ -4546,10 +4571,12 @@
 3eedf0 a2 FieldCharacter_169760
 3eedf0 a2 FieldCharacter_169850
 3eedf0 a2 FieldLeader
-3eedf0 a2 FieldObject
 3eedf0 a2 FieldObjectOnAnother
 3eedf0 a2 FieldPhoton_165840
-3eedf0 a2 PassingFieldObject_165ff0
+3eedf0 a2 PassingOfACharacter_160550
+3eedf0 a2 PassingOverAHead_164f20
+3eedf0 a2 PassingToACharacter_1604a0
+3eedf0 a2 PassingWithASound_168550
 3eee30 a0 BattleUnitBase
 3eef80 a2 RenderNode
 3eef80 a3 EventArgument
@@ -4815,6 +4842,7 @@
 3fe460 a1 BattleUnitBase
 3fe460 a1 SkillBonus
 3fe460 a2 BattleManager
+3fe460 a2 BattleUnitBase
 3fe460 a2 EffectNumber
 3fe470 a0 AimingCharacter
 3fe470 a0 BattleUnit
@@ -4922,7 +4950,6 @@
 408e90 a0 ParticleRulesRoot
 408f70 a0 AimingCharacter
 408f70 a0 BattleUnitBase
-408f70 a0 BattleUnitCharacterBase
 408f70 a0 BattleUnitEnemyBase
 408f70 a0 EnemyThatDrains
 408f70 a0 EnemyThatHealsByHits
@@ -5157,6 +5184,7 @@
 423e50 a0 ArcherWithSwingingString
 423e50 a0 BattleModelObject
 423e50 a0 BattleUnit
+423e50 a0 BattleUnitBase
 423e50 a0 BattleUnitCharacterBase
 423e50 a0 BattleUnitEnemyBase
 423e50 a0 CharacterThatFades
@@ -5364,9 +5392,9 @@
 42db50 a0 BattleCameraSign
 42db50 a0 BattleHitCounter
 42db50 a0 BattleMenu
+42db50 a0 BattleMenuLists
 42db50 a0 BattleNotice
 42db50 a0 BattleNumbers
-42db50 a0 BattlePictureEffect
 42db50 a0 BattlePulsingSign
 42db50 a0 BattleRadar
 42db50 a0 BattleSpriteList
@@ -5375,6 +5403,7 @@
 42db50 a0 BattleSystemAtA0
 42db50 a0 BattleSystemAtFc
 42db50 a0 BattleTargetGauge
+42db50 a0 FadingScreenPicture
 42db50 a0 GlowText
 42db50 a0 ItemsWonList
 42db50 a0 NineRowBanner
@@ -5402,6 +5431,7 @@
 42df80 a0 SlidingGlowText
 42df80 a0 SoulCrushGauge
 42ec20 a0 ActionPointsGauge
+42ec20 a0 BattleMenuLists
 42ec20 a0 BattleNotice
 42ec20 a0 BattleNumbers
 42ec20 a0 BattleRadar
@@ -5424,9 +5454,9 @@
 42ec70 a0 NineRowBanner
 42ec70 a0 SlidingGlowText
 42ec70 a0 SoulCrushGauge
-42ec70 a3 SheetPicture
 42ed50 a0 BattleHitCounter
 42ed50 a0 BattleMenu
+42ed50 a0 BattleMenuLists
 42ed50 a0 BattleNotice
 42ed50 a0 BattlePictureBars
 42ed50 a0 BattleRadar
@@ -5456,7 +5486,7 @@
 4302d0 a0 HoppingSigns
 4302d0 a0 OneScreenBar
 4302d0 a0 SwellingBattleSign
-430340 a0 BattlePictureEffect
+430340 a0 FadingScreenPicture
 4303e0 a0 ActionPointsGauge
 4303e0 a0 BattleHitCounter
 4303e0 a0 BattleMenuLists
@@ -5684,6 +5714,12 @@
 43baa0 a0 FieldCharacterBase
 43bc40 a0 CrystalAroundACharacter_167910
 43bc40 a0 PassingFieldObject_165ff0
+43bc40 a0 PassingForATime_165790
+43bc40 a0 PassingOfACharacter_160550
+43bc40 a0 PassingOverAHead_164f20
+43bc40 a0 PassingPairOfMeshes_160320
+43bc40 a0 PassingSignOfAnEnemy_1656e0
+43bc40 a0 PassingToACharacter_1604a0
 43bcb0 a0 GroupedScenery
 43bd60 a0 FieldCharacterBase
 43bd60 a0 FieldCharacter_1608b0
@@ -5696,7 +5732,7 @@
 43c040 a0 FieldCharacterBase
 43c040 a0 FieldCharacter_1608b0
 43c040 a0 PassingFieldObject
-43c040 a0 PassingFieldObject_165ff0
+43c040 a0 PassingPairOfMeshes_160320
 43c0a0 a0 GroupedScenery
 43c120 a0 FieldCharacterBase
 43c1a0 a0 FieldCharacterBase
@@ -5944,7 +5980,7 @@
 44faa0 a0 ItemsWonList
 44faa0 a1 GainsShown
 4500d0 a0 PlainParticleRules
-4504c0 a0 HeldFiles
+4504c0 a0 SpreadingMarks
 4526c0 a0 FieldPause
 453de0 a0 MapViewFile
 453e00 a0 MapViewFile
@@ -6036,14 +6072,14 @@
 4649b0 a0 BattleExchangePage
 464b50 a1 CampCommandsPage
 464f10 a1 CampCommandsPage
+465150 a0 PlaceNamePage
 465b40 a0 BattleEquipmentPage
 465b40 a0 BattleExchangePage
 465b40 a0 BattleItemsPage
 465b40 a0 BattleSkillsPage
 465e30 a0 BattleListPage
 4665a0 a0 GlowText
-466670 a0 ElementPage
-466670 a0 ElementPage_167850
+466670 a0 PlaceNamePage
 467240 a0 HoppingSigns
 4676e0 a0 HoppingSigns
 4678d0 a0 HoppingSigns
@@ -6612,6 +6648,7 @@
 489f80 a0 BattleUnit
 489f80 a0 BattleUnitCharacterBase
 489f80 a0 BattleUnitEnemyBase
+48b260 a0 ParticleRulesRoot
 48d320 a0 AttackThatOthersJoin
 48d320 a0 BattleAttack
 48d510 a0 AttackThatOthersJoin
@@ -7021,11 +7058,8 @@
 4aae90 a1 BattleUnitBase
 4ab080 a0 ElementPage_16cc80
 4ab0a0 a0 ModelPack
-4ab730 a0 Vec4
 4ab730 a1 Vec4
-4abae0 a0 Vec4
 4abae0 a2 Vec4
-4abba0 a0 Vec4
 4adc30 a0 ParticleRecords
 4ae310 a0 ObjectPool
 4b0aa0 a0 UnitStatusPage
@@ -7711,17 +7745,30 @@ mod003 44a0a0 a0 SlidingNoticePage
 mod003 44aa50 a0 CrystalAroundACharacter_167910
 mod003 44aa50 a0 FieldObjectOnAnother_168150
 mod003 44aa50 a0 PassingFieldObject_165ff0
+mod003 44aa50 a0 PassingForATime_165790
+mod003 44aa50 a0 PassingOfACharacter_160550
+mod003 44aa50 a0 PassingOverAHead_164f20
+mod003 44aa50 a0 PassingPairOfMeshes_160320
+mod003 44aa50 a0 PassingSignOfAnEnemy_1656e0
+mod003 44aa50 a0 PassingToACharacter_1604a0
+mod003 44aa50 a0 PassingWithASound_168550
 mod003 44ab10 a0 CrystalAroundACharacter_167910
-mod003 44ab10 a0 PassingFieldObject_165ff0
+mod003 44ab10 a0 PassingAtTheLeader_168770
+mod003 44ab10 a0 PassingCopyOfAPlace_15ef60
+mod003 44ab10 a0 PassingWithASound_168550
 mod003 44abf0 a0 CrystalAroundACharacter
 mod003 44abf0 a0 FieldObject
 mod003 44abf0 a0 FieldObjectOnAnother
 mod003 44abf0 a0 PassingFieldObject
 mod003 44abf0 a0 PassingFieldObject_165ff0
+mod003 44abf0 a0 PassingOverAHead_164f20
+mod003 44abf0 a0 PassingSignOfAnEnemy_1656e0
 mod003 44ac60 a0 CrystalAroundACharacter
 mod003 44ac60 a0 FieldObjectOnAnother
 mod003 44ac60 a0 PassingFieldObject
 mod003 44ac60 a0 PassingFieldObject_165ff0
+mod003 44ac60 a0 PassingOverAHead_164f20
+mod003 44ac60 a0 PassingSignOfAnEnemy_1656e0
 mod003 455690 a0 FieldMapView
 mod003 45f800 a1 CampMenu
 mod003 4649a0 a0 CampEntry

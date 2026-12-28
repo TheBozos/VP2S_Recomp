@@ -174,6 +174,36 @@ With lockstep there is one game, so one menu at a time, shown on every screen:
 - **Test**: `vp2s-bozo-coop-menu` (forest state, frame 63350): the guest opens the camp, Alicia's confirm and R2 are
   refused, Rufus's Equip opens, Party is refused; the host's DOWN and CIRCLE do nothing (cursor 5, opener 1).
 
+## Presentation: each machine its own (step 11 of docs/DECOMP_PLAN.md)
+
+Only the world must be the same on every machine. What each player sees may differ.
+
+**How it is told apart:** the same scene is played twice with one setting changed, and `tools/vp2_world_compare.py` lists
+what differs at the end by object and field (`VP2S_BOZO_END_RAM`; the hidden window writes it too). Two runs with the same
+settings end on the same bytes.
+
+**Screen shape (2026-12-28).** In the field and the camp menu 16:9 changes only a few hundred words (what is drawn,
+in which order, and the display's registers). In battle it changes much more: the game asks for its memory in
+another order from the entry on, so every address after that differs. So the shape cannot be left to each machine as the
+game has it. Instead:
+
+- the **world** is always wide in a session: the host sets the game's own answer to 16:9 (its state then travels as any
+  settings change). `widescreenRequested()` is the world's shape: frustum, zoom, how far the battle's markers go;
+- the **picture** is each machine's own Video setting. `widescreenShown()` is asked by drawing only. 4:3 shows the middle of
+  the wide world with the same cameras; a cutscene, which is framed for 16:9, is shown whole. "Stretched 16:9" shows that
+  middle stretched (without the game's zoom-out, which would be the world's);
+- the 16:9 style is no longer one of the session's settings. When the session ends the game's answer is this machine's own
+  again.
+- **Test**: `tests/test_bozo_coop.py --window` with `--host-env` / `--guest-env VP2S_OWN_PICTURE=4:3|16:9`. Alone:
+  `VP2S_GAME_SCREEN=16:9 VP2S_OWN_PICTURE=4:3` in the hidden window ends on the same bytes as without it.
+
+**Known limit:** markers over units may stand up to 96 units outside a 4:3 picture, since the game keeps them inside the wide one.
+
+**Language (left for when the translations come back).** The game's text is in its files: another language has files of other
+sizes, so its memory differs. Until then the session needs one text language, the host's: a guest set to another one while
+the host plays in English would read other files (the state of an English game takes the language chosen on the machine
+that loads it). A player's own language means the world keeps the host's text and drawing replaces it by its number.
+
 ## Joining and leaving
 
 - Join: the host opens a session (F2 > Online co-op), a guest joins with the host's **invite code** (engine 0.7.78,
@@ -234,7 +264,7 @@ With lockstep there is one game, so one menu at a time, shown on every screen:
    same RAM. Left: UI polish (names), internet test with the user.
 5. Session rules (2026-12-16, **done**):
    - **The host's settings are the session's** (user: "sync the host to everyone"): cheat switches, Game Rate, stick
-     dead zone and 16:9 style travel in the host's state (`serializeSessionSettings`, state section after the armed
+     dead zone travel in the host's state (`serializeSessionSettings`, state section after the armed
      battle); every machine reads `activeCheats()` / `sessionSettings()` while live. A change on the host (a switch, a
      setting, a request such as money or items, applied on the host only) makes the host resync (`lockstep.resync()`,
      at most every 3 s until a capture takes it). A guest's own choices wait. The camp menu's Cheats page runs on every

@@ -13,6 +13,8 @@ On the field, --ghost-away D checks the guest's ghost (world part "coop", bozo/n
 leader. The world (game state moved out of guest RAM, bozo/native_world.h) must end identical on every machine too.
 With --guests N (2 or 3) more guests join (players 3 and 4, each asks for its own slot; the host holds its first frame
 until all are in): --guest-script is given once per guest, in order, and every machine must end on the same EE RAM.
+With --window the machines are hidden windows: --host-env/--guest-env VP2S_OWN_PICTURE=4:3 or 16:9 then give each its own
+screen shape (docs/COOP_DESIGN.md, Presentation), and they must still end on the same EE RAM.
 With --guest-frames, guest 1 leaves and the others play on with the host from a new state: they must still match.
 
 No window, no host devices (PS2X_PAD_NO_HOST), fresh scratch user folders and cards for each instance.
@@ -49,6 +51,8 @@ p.add_argument('--guest-frames', type=int)
 p.add_argument('--menu-cursor', type=int)
 p.add_argument('--keep')
 p.add_argument('--host-env', action='append', default=[], help='VAR=value for the host alone (its settings are the session\'s)')
+p.add_argument('--guest-env', action='append', default=[], help='VAR=value for the guests alone')
+p.add_argument('--window', action='store_true', help='EXE is the window program: run hidden (its screen shape is then in the picture)')
 p.add_argument('--timeout', type=int, default=1500)
 a = p.parse_args()
 
@@ -64,6 +68,10 @@ def launch(role, index=0):
            'VP2S_BOZO_SEED': '1', 'VP2S_BOZO_END_RAM': str(work / f'{role}.ram')}
     frames = a.guest_frames if index == 1 and a.guest_frames else a.frames
     cmd = [a.exe, '--iso', a.iso, '--frames', str(frames), '--card-dir', str(user / 'cards'), '--net-hold']
+    if a.window:
+        cmd += ['--hidden-window']
+    if role != 'host':
+        env.update(item.split('=', 1) for item in a.guest_env)
     if role == 'host':
         env.update(item.split('=', 1) for item in a.host_env)
         cmd += ['--net-host', str(a.port)]
@@ -126,7 +134,7 @@ for role in roles:
         failures.append(f'{role} exited {codes[role]}')
     if any('Desync at' in line for line in net):
         failures.append(f'{role} reported a desync')
-    if not (work / f'{role}.ram').exists():
+    if not (work / f'{role}.ram').exists() and not (work / f'{role}.ram.inplace').exists():
         failures.append(f'{role} wrote no end RAM')
     elif not (work / f'{role}.ram.world').exists():
         failures.append(f'{role} wrote no end world')

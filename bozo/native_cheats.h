@@ -97,12 +97,12 @@ bool onlineSession();
 bool onlineGuest();   // this machine is a guest of a live session
 const NativeCheats &activeCheats();
 // User 2026-12-16: "sync the host to everyone, so players can still play with cheats". During a session every machine
-// uses the session's settings: the host's cheat switches, Game Rate, stick dead zone and 16:9 style as they were when
+// uses the session's settings: the host's cheat switches, Game Rate and stick dead zone (not the screen shape, native_widescreen.h) as they were when
 // the host captured the session's state (they travel in it: serializeSessionSettings). A change on the host (a
 // switch, a setting, a one-shot request such as money or items, applied on the host) makes the host send its state
 // again (the engine's resync), so every machine takes it at the same frame. A guest's own choices wait until the
 // session ends. Outside a session: this machine's own (activeCheats() == nativeCheats()).
-struct SessionSettings {int gameRate=60,deadZone=-1;bool stretched=false;};
+struct SessionSettings {int gameRate=60,deadZone=-1;};
 const SessionSettings &sessionSettings();
 void serializeSessionSettings(bozo::state::Archive &a);   // writing: the session takes this machine's own first
 // The host's own differ from the session's, or a request was applied online: the host should resync (game thread).

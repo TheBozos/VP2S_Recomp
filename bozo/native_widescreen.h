@@ -11,6 +11,14 @@ namespace vp2s {
 inline constexpr float kWideFactor=4.f/3.f;
 void requestWidescreen(bool on);   // any thread
 bool widescreenRequested();
+// The world and the picture (online co-op, docs/COOP_DESIGN.md "Presentation"). widescreenRequested() is the world's shape:
+// what the game computes with (the frustum it keeps, its zoom, where its markers stop), so it is the same on every
+// machine of a session. widescreenShown() is this machine's own picture, which only drawing asks for: a 4:3 player sees the
+// middle of the wide world, with the same cameras, and a cutscene whole (it is framed for 16:9). Without a choice
+// of its own a machine shows the world as it is.
+enum class OwnPicture : uint8_t { World, Standard };
+void setOwnPicture(OwnPicture);   // any thread
+bool widescreenShown();
 // The 16:9 style (issue #12): "full" (the default: the views widened, true proportions, the 4:3 height) or "stretched"
 // (as the PS2's own 16:9 answer on a TV or PCSX2: the game's zoom-out, its 4:3 picture stretched to 16:9, everything a
 // third wider). Kept in the user folder's display.ini (widescreen_style = full / stretched); VP2S_WIDESCREEN_STYLE

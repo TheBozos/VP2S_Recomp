@@ -87,7 +87,7 @@ void NativeScene::serialize(bozo::state::Archive &a,Runtime *rt){
     // Loaded: what the running game had is another moment's (or nothing, at start-up).
     const auto built=[&](uint32_t object){
         NativeFrameTarget layout=sourceTarget(rt,object);layout.picture=++pictures;
-        layout.wideWidth=widescreenRequested()?2*std::ceil(layout.width*kWideFactor/2):layout.width;return layout;};
+        layout.wideWidth=widescreenShown()?2*std::ceil(layout.width*kWideFactor/2):layout.width;return layout;};
     compositions.clear();target.reset();selectedCamera.reset();offscreen.reset();
     for(const auto &[stack,object]:open)compositions.emplace(stack,built(object));
     if(!saved){
@@ -111,7 +111,7 @@ void NativeScene::serialize(bozo::state::Archive &a,Runtime *rt){
 }
 NativeFrameTarget NativeScene::beginComposition(Runtime *rt,uint32_t stack,uint32_t object){
     if(!compositions.empty())throw std::runtime_error("native frame composition already active");
-    NativeFrameTarget layout=sourceTarget(rt,object);layout.picture=++pictures;layout.wideWidth=widescreenRequested()?2*std::ceil(layout.width*kWideFactor/2):layout.width;compositions.emplace(stack,layout);
+    NativeFrameTarget layout=sourceTarget(rt,object);layout.picture=++pictures;layout.wideWidth=widescreenShown()?2*std::ceil(layout.width*kWideFactor/2):layout.width;compositions.emplace(stack,layout);
     target=std::make_shared<NativeFrameTarget>(layout);
     if(VP2S_ENV("VP2S_BOZO_TRACE_QUEUES"))std::fprintf(stderr,"[vp2s:scene] native full-height target=%x %.0fx%.0f clear=%08x\n",object,layout.width,layout.height,layout.clearColour);
     return layout;

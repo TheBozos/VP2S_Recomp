@@ -21,6 +21,8 @@
 namespace vp2s {
 namespace {
 std::atomic<bool> requested{false};
+std::atomic<OwnPicture> ownPicture{OwnPicture::World};
+std::atomic<int> cutsceneFrames{0};   // above 0 while a cutscene is shown at its whole height (379834)
 std::mutex offscreenLock;std::set<uint32_t> offscreenCameras;
 uint8_t *flagByte(Runtime *rt){
     if(!rt)return nullptr;const auto *p=vp2s::guestBytes(rt,0x1d3690,4);if(!p)return nullptr;
@@ -63,6 +65,9 @@ void saveDisplaySettings(){
 }
 void setWidescreenStretched(bool on){stretched.store(on,std::memory_order_relaxed);saveDisplaySettings();}
 bool widescreenRequested(){return requested.load(std::memory_order_relaxed);}
+void setOwnPicture(OwnPicture p){ownPicture.store(p,std::memory_order_relaxed);}
+bool widescreenShown(){
+    return widescreenRequested() && (ownPicture.load(std::memory_order_relaxed)==OwnPicture::World || cutsceneFrames.load(std::memory_order_relaxed)>0);}
 std::optional<bool> gameWidescreenFlag(Runtime *rt){
     const auto *b=flagByte(rt);if(!b)return std::nullopt;return (*b&0x10)!=0;
 }
@@ -97,6 +102,7 @@ void noteShapeCamera(uint32_t camera){usedCameras.insert(camera);}
 void updateCameraShapes(Runtime *rt,uint64_t frame){
     static std::optional<bool> was;static uint64_t last=0;
     const auto used=std::exchange(usedCameras,{});
+    if(const int left=cutsceneFrames.load(std::memory_order_relaxed);left>0)cutsceneFrames.store(left-1,std::memory_order_relaxed);
     const auto flag=gameWidescreenFlag(rt);if(!flag)return;
     const bool tall=*flag && !widescreenRequested();   // the game's 16:9, shown stretched
     // A change of mode, or another moment loaded: the field camera may hold the other mode's shape.
@@ -184,7 +190,7 @@ bool nativeWidescreenInstruction(R5900Context *c,Runtime *rt,uint32_t pc){
     if(auto *zoom=rt?vp2s::guestBytes(rt,c->r[19].uw[0]+0xc8,4):nullptr){uint32_t now;std::memcpy(&now,zoom,4);
         if(const auto want=widescreenRequested()?kWideSceneZoom:kSceneZoom;now==kSceneZoom || now==kWideSceneZoom){
             if(now!=want)std::memcpy(zoom,&want,4);
-            wideSceneCamera=want==kWideSceneZoom?c->r[16].uw[0]:0;}
+            wideSceneCamera=want==kWideSceneZoom?c->r[16].uw[0]:0;if(wideSceneCamera)cutsceneFrames.store(2,std::memory_order_relaxed);}
         else wideSceneCamera=0;}
     // The site replaces the shift (the branch after it stays compiled).
     c->r[3].ud[0]=widescreenRequested()?0:c->r[3].ud[0]>>63;

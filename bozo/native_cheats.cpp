@@ -72,7 +72,7 @@ template<class C,class F> void eachSwitch(C &c,F &&f){
     f(c.noAliciaShadow);f(c.noShadows);f(c.noSkyBloom);f(c.noSun);f(c.noOverlay);f(c.noForestFilter);f(c.noFoliageShadows);
 }
 std::vector<int64_t> switchValues(NativeCheats &c){std::vector<int64_t> v;eachSwitch(c,[&](auto &s){v.push_back(int64_t(s.load()));});return v;}
-SessionSettings ownSettings(){return {gameRate(),stickDeadZone(),widescreenStretched()};}
+SessionSettings ownSettings(){return {gameRate(),stickDeadZone()};}
 }
 const NativeCheats &activeCheats(){return onlineSession()?sessionCheats():nativeCheats();}
 bool onlineGuest(){
@@ -116,10 +116,10 @@ void serializeSessionSettings(bozo::state::Archive &a){
     if(!a.loading()){   // the host's capture (or a player's own save): the session takes this machine's settings now
         const auto own=switchValues(nativeCheats());size_t k=0;eachSwitch(session,[&](auto &s){s.store(static_cast<std::remove_cvref_t<decltype(s.load())>>(own[k++]));});
         values=ownSettings();sessionRequest.store(false);}
-    auto list=switchValues(session);int32_t rate=values.gameRate,zone=values.deadZone;bool stretched=values.stretched;
+    auto list=switchValues(session);int32_t rate=values.gameRate,zone=values.deadZone;bool stretched=false;   // (the 16:9 style was the session's once: each machine's own now)
     bozo::state::fields(a,list,rate,zone,stretched);
     if(a.loading()){size_t k=0;eachSwitch(session,[&](auto &s){if(k<list.size())s.store(static_cast<std::remove_cvref_t<decltype(s.load())>>(list[k]));++k;});
-        values={rate,zone,stretched};sessionRequest.store(false);}
+        values={rate,zone};sessionRequest.store(false);}
 }
 std::string sessionChange(){
     if(!onlineSession())return {};
@@ -127,7 +127,6 @@ std::string sessionChange(){
     const auto own=ownSettings(),&s=sessionValues();
     if(own.gameRate!=s.gameRate)return std::format("game rate {} -> {}",s.gameRate,own.gameRate);
     if(own.deadZone!=s.deadZone)return std::format("dead zone {} -> {}",s.deadZone,own.deadZone);
-    if(own.stretched!=s.stretched)return std::format("16:9 style {} -> {}",s.stretched?"stretched":"pillarbox",own.stretched?"stretched":"pillarbox");
     const auto a=switchValues(sessionCheats()),b=switchValues(nativeCheats());
     for(size_t k=0;k<a.size() && k<b.size();++k)if(a[k]!=b[k])return std::format("cheat switch {} {} -> {}",k,a[k],b[k]);
     return a.size()!=b.size()?std::string("cheat list"):std::string();
@@ -135,7 +134,7 @@ std::string sessionChange(){
 uint64_t sessionSettingsDigest(){
     const auto &s=sessionValues();uint64_t h=14695981039346656037ull;
     const auto mix=[&](int64_t v){for(int i=0;i<8;++i){h^=uint8_t(uint64_t(v)>>(8*i));h*=1099511628211ull;}};
-    mix(s.gameRate);mix(s.deadZone);mix(s.stretched);for(const auto v:switchValues(sessionCheats()))mix(v);
+    mix(s.gameRate);mix(s.deadZone);for(const auto v:switchValues(sessionCheats()))mix(v);
     return h;
 }
 bool sessionResyncWanted(){return !sessionChange().empty();}

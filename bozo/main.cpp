@@ -2627,11 +2627,27 @@ int main(int argc,char **argv) {
             // Video tab is written into the game's answer. The window shows 16:9 while it is on.
             bozo::app::video::offerWidescreen(true);
             {auto previous=host.native.onFrame;Runtime *rt=&dispatcher.runtime();
-                host.native.onFrame=[previous,rt,keep=!hiddenWindow,game=std::optional<bool>(),engine=std::optional<bool>(),posted=std::optional<bool>(),aspect=-1.f](uint64_t frame,const R5900Context *ctx)mutable{
+                host.native.onFrame=[previous,rt,keep=!hiddenWindow,game=std::optional<bool>(),engine=std::optional<bool>(),posted=std::optional<bool>(),aspect=-1.f,inSession=false,ownAnswer=false](uint64_t frame,const R5900Context *ctx)mutable{
                     if(previous)previous(frame,ctx);
                     struct Shapes{Runtime *rt;uint64_t frame;~Shapes(){vp2s::updateCameraShapes(rt,frame);}} shapes{rt,frame};   // after the mode is settled below
                     const auto shared=bozo::app::video::shared();
                     const auto flag=vp2s::gameWidescreenFlag(rt);
+                    // Online co-op (docs/COOP_DESIGN.md, Presentation): the screen size changes the game's own numbers (its zoom,
+                    // the frustum it stores, what a battle loads first), so every machine computes the wide world, and each
+                    // draws it in its own shape: 4:3 shows the middle, 16:9 all of it. The host sets the game's answer to
+                    // 16:9 and sends its state; the answer goes back to this machine's own when the session ends.
+                    if(vp2s::onlineSession()){
+                        if(!vp2s::onlineGuest() && flag && !*flag){vp2s::setGameWidescreenFlag(rt,true);vp2s::noteSessionRequest();}
+                        static const char *test=VP2S_ENV("VP2S_OWN_PICTURE");   // tests: 4:3 or 16:9 in the hidden window
+                        const bool own=shared.open?shared.applied.widescreen:!test || std::string(test)!="4:3",stretch=own && vp2s::widescreenStretched();
+                        vp2s::requestWidescreen(flag.value_or(false));vp2s::setOwnPicture(own && !stretch?vp2s::OwnPicture::World:vp2s::OwnPicture::Standard);
+                        inSession=true;ownAnswer=own;
+                        const float want=vp2s::widescreenShown()?4.f/3.f*std::ceil(640.f*vp2s::kWideFactor/2)*2/640.f:stretch?16.f/9.f:0.f;
+                        if(want!=aspect){bozo::app::setPictureAspect(want);aspect=want;}
+                        return;}
+                    if(inSession){inSession=false;vp2s::setOwnPicture(vp2s::OwnPicture::World);posted.reset();
+                        if(flag){vp2s::setGameWidescreenFlag(rt,ownAnswer);game=ownAnswer;engine=ownAnswer;}
+                        return;}
                     if(!shared.open){   // the hidden test window has no Video tab: the game's answer alone
                         // Tests: VP2S_GAME_SCREEN=4:3 or 16:9 sets the game's own screen size answer (its own code paths, issue #13).
                         if(static const char *answer=VP2S_ENV("VP2S_GAME_SCREEN");answer && flag && *flag!=(std::string(answer)=="16:9"))
@@ -2641,17 +2657,10 @@ int main(int argc,char **argv) {
                         static const char *forced=VP2S_ENV("PS2X_WIDESCREEN");   // tests: on / off over the game's answer
                         const bool on=forced?(std::string(forced)=="on" || std::string(forced)=="1"):flag.value_or(false);
                         const bool stretch=on && vp2s::widescreenStretched();vp2s::requestWidescreen(on && !stretch);
-                        const float want=!on?0.f:stretch?16.f/9.f:4.f/3.f*std::ceil(640.f*vp2s::kWideFactor/2)*2/640.f;
-                        if(want!=aspect){bozo::app::setPictureAspect(want);aspect=want;}
-                        return;}
-                    // Online co-op: the screen size changes the game's own numbers (its zoom, the frustum it stores), so every
-                    // machine follows the game's answer, which came with the host's state, and the session's style (the
-                    // host's, native_cheats.h). The host's Video tab writes its choice into the game (then resyncs).
-                    if(vp2s::onlineSession()){
-                        if(!vp2s::onlineGuest() && flag && *flag!=shared.applied.widescreen){vp2s::setGameWidescreenFlag(rt,shared.applied.widescreen);vp2s::noteSessionRequest();}
-                        const bool on=flag.value_or(false),stretch=on && vp2s::sessionSettings().stretched;
-                        vp2s::requestWidescreen(on && !stretch);game.reset();posted.reset();engine.reset();
-                        const float want=!on?0.f:stretch?16.f/9.f:4.f/3.f*std::ceil(640.f*vp2s::kWideFactor/2)*2/640.f;
+                        // Tests: VP2S_OWN_PICTURE=4:3 shows a wide world in 4:3, as a machine of a co-op session may.
+                        static const bool standard=[]{const char *own=VP2S_ENV("VP2S_OWN_PICTURE");return own && std::string(own)=="4:3";}();
+                        if(standard)vp2s::setOwnPicture(vp2s::OwnPicture::Standard);
+                        const float want=!on || (standard && !vp2s::widescreenShown())?0.f:stretch?16.f/9.f:4.f/3.f*std::ceil(640.f*vp2s::kWideFactor/2)*2/640.f;
                         if(want!=aspect){bozo::app::setPictureAspect(want);aspect=want;}
                         return;}
                     // Tests: VP2S_SCREEN_SCRIPT=FRAME:standard|wide|stretched,... picks the Screen Size at those frames, as the
@@ -2929,6 +2938,14 @@ int main(int argc,char **argv) {
                 if(!hiddenWindow)bozo::app::showMessage("The game reached code that is not native yet, so it stopped:\n\n"+failure,true);
                 return 1;
             }
+            // Tests: the end image of the hidden window too (the moved records in place), for what differs between two settings
+            // that only the window has (tools/vp2_world_compare.py).
+            if(const char *ramPath=VP2S_ENV("VP2S_BOZO_END_RAM");ramPath && hiddenWindow){
+                vp2s::decomp::watchStop();
+                if(vp2s::decomp::moved::writeInPlace(&dispatcher.runtime(),(std::string(ramPath)+".inplace").c_str()))
+                    std::fprintf(stderr,"[vp2s:decomp] EE RAM with the moved records in place written to %s.inplace\n",ramPath);
+                const auto world=vp2s::world::bytes();
+                if(FILE *out=std::fopen((std::string(ramPath)+".world").c_str(),"wb")){std::fwrite(world.data(),1,world.size(),out);std::fclose(out);}}
             return code==3?3:0;
         }
 #endif

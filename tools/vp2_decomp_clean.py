@@ -2341,6 +2341,8 @@ class Writer:
                 a = self.v.low(self.v.defs[a[1]])
             f = at and self.known.types[at[0]].field(at[1]) or not at and a[0] == 'add' and a[2][0] == 'k' and (self.row(a[1], a[2][1]) or self.row_walked(a[1], a[2][1]))
             f = f or not at and (a[0] != 'add' or a[2][0] != 'k') and (self.row(a, 0) or self.row_walked(a, 0)) or f
+            if not f and not at and a[0] == 'add' and a[2][0] == 'k' and (inside := self.row_inside(a[1], a[2][1])):
+                f = inside[1]
             t = f[2] if f else at and self.at and self.known.pointed(self.at[0], *at)
             t = t or (not at or f and not f[2]) and self.linked(a)
             if self.at and self.known.loads and (k := self.known.loads.get((self.at[1], self.v.place(a)[1]))):
@@ -2370,8 +2372,10 @@ class Writer:
                 t, step = self.stepped(x[1])
                 if step and self.numbered_from_the_top(t, x[2][1], step):
                     return self.object_at(('add', x[1], ('k', x[2][1] - 8 * step)), deep + 1)
+                if step and self.counted_from_one(t, x[2][1], step):
+                    return self.object_at(('add', x[1], ('k', x[2][1] + step)), deep + 1)
                 held = t and self.known.types[t].held(x[2][1], step)
-                return self.deeper(held[2].name, (x[2][1] - held[3]) % held[2].size) if held and held[2].name and x[2][1] - held[3] < step else None
+                return self.deeper(held[2].name, (x[2][1] - held[3]) % held[2].size) if held and held[2].name and x[2][1] - held[3] < 2 * step else None
             for one, other in ((x[1], x[2]), (x[2], x[1])):
                 n = self.v.low(one)
                 while n[0] == 'v' and n[1] in self.v.defs:
@@ -2747,6 +2751,21 @@ class Writer:
         f = t and step == 4 and self.known.types[t].field(offset)
         return f if f and offset in f[0].rows else None
 
+    def row_inside(self, x, offset):
+        """(the record's name in the object, the field) when the row of values lies in a record inside the object."""
+        x = self.v.low(x)
+        while x[0] == 'v' and x[1] in self.v.defs:
+            x = self.v.low(self.v.defs[x[1]])
+        ways = [at[0] for one in (x[1:3] if x[0] == 'add' else ()) if one[0] != 'k' and (at := self.object_at(one)) and at[1] == 0]
+        t, step = self.stepped(x)
+        for t in ways + [t] * (step == 4):
+            held = t and self.known.types[t].held(offset)
+            if held and held[2].name and offset - held[3] < (held[2].size or 1 << 30):
+                f = held[2].field(offset - held[3])
+                if f and offset - held[3] in f[0].rows:
+                    return f'{held[0].name}::{held[1]}', f
+        return None
+
     def told(self):
         """What this routine's calls say of the arguments of others: (module, address, register, type)."""
         out = set()
@@ -2861,6 +2880,8 @@ class Writer:
         t, step = (at[0], 0) if at else self.stepped(base)
         if at:
             return self.name_in(t, offset) or self.next_row(t, base, offset)
+        if step and self.counted_from_one(t, offset, step) and (name := self.name_in(t, offset + step, step, False)):
+            return f'(-{hex(step)}) + {name}'
         if name := t and self.name_in(t, offset, step, False):
             return name
         if step and self.numbered_from_the_top(t, offset, step) and (name := self.name_in(t, offset - 8 * step, step, False)):
@@ -2868,6 +2889,8 @@ class Writer:
         f = self.row(base, offset) or step == 4 and self.known.types[t].field(offset)
         if f and offset in f[0].rows:
             return f'{f[0].name}::{f[1]}'
+        if not f and (inside := self.row_inside(base, offset)):
+            return f'{inside[0]} + {inside[1][0].name}::{inside[1][1]}'
         t, step = (t, step) if step else self.several(base)
         return t and (self.name_in(t, offset, step, False) or self.known.types[t].name_in_row(offset, step))
 
@@ -2901,6 +2924,16 @@ class Writer:
             return False
         return held[2].size == step and any(held[3] in u.inside and u.inside[held[3]][2] == 8 for u in self.known.line(t))
 
+    def counted_from_one(self, t, offset, step):
+        """Whether the index counts records from one: the place is what would be the record before the first, and nothing else has a
+        name there."""
+        t = t and self.known.types[t]
+        if not t or step < 16 or offset <= 0 or (f := t.field(offset)) and ' + ' not in f[1] or not (held := t.held(offset + step, step)):
+            return False
+        if (own := t.held(offset, step)) and own[2].size == step:       # (a row of smaller things there is not what goes on by so much)
+            return False
+        return held[2].size == step and held[3] <= offset + step < held[3] + step
+
     def next_row(self, t, base, offset):
         """The field of one of the records after the one that the pointer is at (a loop that takes several at a time)."""
         size = self.known.types[t].size
@@ -2918,7 +2951,7 @@ class Writer:
     def name_in(self, t, offset, step=0, fields=True):
         """What a type has at an offset: a record inside and its field, or a field of its own."""
         held = self.known.types[t].held(offset, step)
-        if held and (not step or offset - held[3] < step):
+        if held and (not step or offset - held[3] < 2 * step):       # (or one of those it steps on to, looked at first)
             n, k = divmod(offset - held[3], held[2].size or 1 << 30)
             f = held[2].field(k)
             inner = not f and held[2].name and held[2].held(k) and self.name_in(held[2].name, k)      # (a record in the record)

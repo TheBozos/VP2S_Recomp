@@ -977,9 +977,13 @@
 1412a0 a0 SoundPlayer
 1412a0 a0 SoundStreams
 1412a0 a1 RenderNode
+1412a0 a3 KernelAlarm
 1412a0 a3 MpegDecoder
 1412f0 a1 DiscRequest
 1412f0 a2 DiscRequest
+142118 a3 KernelAlarm
+142b60 a3 KernelAlarm
+142c58 a3 KernelAlarm
 144e00 a0 BattleMotion
 144e00 a0 ChainLink
 144e00 a0 PooledTrack10_2c
@@ -1269,6 +1273,7 @@
 216e40 a1 Matrix
 2173d0 a1 BallOfPoints
 2173d0 a2 BallOfPoints
+2173d0 a3 ShapePart
 2173d0 a3 Vec4
 217cd0 a1 MotionTrack
 217d00 a2 Vec4
@@ -1957,6 +1962,7 @@
 29dc90 a0 TextureManager
 29ddc0 a0 TextureManager
 29ddc0 a3 TextureManager
+29e2a0 a3 GraphicsContext
 29e5e0 a0 HeightGrid
 29eae0 a0 MeshElementHeightGrid
 29ef40 a0 HeightGrid
@@ -2030,11 +2036,13 @@
 2b2470 a0 MotionData
 2b2470 a1 PlaceWithChanges
 2b25d0 a0 MotionData
+2b25d0 a2 ModelPack
 2b26c0 a0 MotionData
 2b26c0 a2 MotionData
 2b39f0 a0 MotionData
 2b39f0 a1 FieldModelPack
 2b39f0 a1 ModelPack
+2b39f0 a2 ModelPack
 2b4720 a0 MotionData
 2b4720 a1 ModelPack
 2b4dc0 a1 AnyKeyTrack
@@ -3303,16 +3311,21 @@
 36b2c0 a0 FieldPlatform
 36b440 a0 FieldPlatform
 36b500 a0 FieldCharacterBase
+36b500 a3 ShapePart
 36b9c0 a3 SceneLights
 36ba50 a2 BattleControl
 36bf70 a0 FieldCharacterBase
+36bf70 a3 ShapePart
 36c100 a0 FieldCharacterBase
+36c100 a3 ShapePart
 36cb20 a0 FieldCharacterBase
+36cb20 a3 ShapePart
 36cbb0 a0 KeyTrack10
 36cc90 a0 KeyTrack10
 36d220 a0 KeyTrack18
 36d300 a0 KeyTrack18
 36d4d0 a0 FieldCharacterBase
+36d4d0 a3 ShapePart
 36db40 a0 TitleScreen
 36ddb0 a0 ModelPack
 36ddd0 a0 TitleScreen
@@ -3322,6 +3335,7 @@
 36e750 a1 BattleUnitBase
 36f400 a0 FieldCharacterBase
 36f400 a0 FieldPlatform
+36f400 a2 ShapePart
 36f660 a1 SkillBonus
 36f660 a2 ChoiceAnswer
 36f660 a2 EffectNumber
@@ -3330,6 +3344,8 @@
 36f920 a2 EffectNumber
 36fc40 a0 FieldCharacterBase
 36fc40 a0 FieldPlatform
+36fc40 a1 ShapePart
+36fc40 a2 ShapePart
 36fc40 a3 ListLink
 370120 a0 UnitsToChoose
 3702a0 a0 ChoiceAnswer
@@ -3372,6 +3388,7 @@
 372440 a0 SlidingGlowText
 372610 a0 FieldPlatformOfAnEvent
 372780 a0 FieldPlatform
+372780 a1 ShapePart
 372e10 a0 FieldPlatformOfAnEvent
 3734a0 a0 FieldPlatformOfAnEvent
 373670 a0 NineRowBanner
@@ -4950,6 +4967,7 @@
 41f610 a0 ObjectBody
 41f610 a1 CollisionBody
 41f7a0 a0 ObjectBody
+41f7a0 a1 ShapePart
 41f8c0 a0 ObjectBody
 41f8c0 a1 MotionData
 41fb70 a0 ObjectBody
@@ -6511,6 +6529,7 @@
 490870 a0 ThingsPutBack
 490a60 a0 ThingsPutBack
 490aa0 a0 ThingsPutBack
+490f30 a3 ShapePart
 491260 a0 ThingsPutBack
 4912d0 a0 ThingsPutBack
 491460 a0 ThingsPutBack
@@ -6519,6 +6538,8 @@
 4914b0 a1 FieldCharacter_1695b0
 4914b0 a1 FieldCharacter_169760
 4914b0 a1 FieldCharacter_169850
+491850 a3 ShapePart
+492130 a3 ShapePart
 492750 a0 FieldCharacter_169680
 4933f0 a0 WorldMap
 4936d0 a0 WorldMap
@@ -6526,6 +6547,7 @@
 493970 a0 WorldMap
 4939f0 a0 WorldMap
 493a20 a1 ShapePart
+493a20 a2 ShapePart
 493a90 a0 WorldMap
 493b00 a0 WorldMap
 493b00 a1 RenderNode
@@ -7537,6 +7559,7 @@ mod003 369530 a0 FieldCharacterBase
 mod003 36a370 a0 FieldCharacterBase
 mod003 36a370 a2 FieldCharacterBase
 mod003 36b680 a0 FieldCharacterBase
+mod003 36b680 a3 ShapePart
 mod003 373720 a0 FieldPlatform
 mod003 373720 a0 FieldPlatformOfAnEvent
 mod003 383290 a0 ListOfFieldObjects
@@ -7725,6 +7748,7 @@ mod028 44da20 a0 ItemsWonList
 mod028 44da20 a2 OneScreenBar
 mod028 44dae0 a0 ItemsWonList
 mod028 46af80 a0 BattleMenuLists
+mod028 490e00 a3 ShapePart
 mod028 4978c0 a0 AttackThatOthersJoin
 mod028 497b80 a0 GroundZones
 mod028 497b80 a0 ReachMark

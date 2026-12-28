@@ -304,6 +304,12 @@
 13a3f0 a2 SoundTransfer
 13a528 a1 SoundTransfer
 13a568 a1 SoundTransfer
+142090 a0 KernelTimer
+142118 a0 KernelTimer
+142118 a3 KernelAlarm
+142118 v0 KernelTimer
+142b60 a3 KernelAlarm
+142c58 a3 KernelAlarm
 143da8 a1 SaveIconFile
 144f10 t3 MusicStream
 145040 v0 ArrayOfObjects
@@ -606,6 +612,7 @@
 2143e0 a0 FieldCharacterBase
 214590 a2 Vec4
 214780 a2 Vec4
+2148a0 a1 Vec4
 2148a0 a2 Vec4
 214a10 a0 Vec4
 214a10 a1 Vec4
@@ -624,7 +631,6 @@
 2173d0 a0 Vec4
 2173d0 a1 BallOfPoints
 2173d0 a2 BallOfPoints
-2173d0 a3 Vec4
 217550 a2 Matrix
 2178b0 a0 Vec4
 2178b0 a1 Matrix itself
@@ -712,6 +718,8 @@
 21dc00 v0 OffscreenTargetEnter
 21dca0 a0 Scene
 21dcc0 a0 Scene
+21de30 a0 ClearingPacket
+21de30 v0 ClearingPacket
 21df10 a0 Scene itself
 21e3d0 a0 Scene
 21e7b0 a0 Scene
@@ -1379,6 +1387,7 @@
 29ddc0 a3 TextureManager
 29df60 a0 TextureManager
 29df60 v0 TextureManager
+29e2a0 a3 GraphicsContext
 29e380 v0 RenderTaskStamp
 29e4c0 a0 HeightGrid itself
 29e5e0 a0 HeightGrid
@@ -1480,11 +1489,13 @@
 2b2520 a0 MotionData
 2b2570 a0 MotionData
 2b25d0 a0 MotionData
+2b25d0 a2 ModelPack
 2b26c0 a0 MotionData
 2b26c0 a1 ModelPack
 2b26c0 a2 MotionData
 2b39f0 a0 MotionData itself
 2b39f0 a1 ModelPack itself
+2b39f0 a2 ModelPack
 2b4720 a0 MotionData itself
 2b4720 a1 ModelPack itself
 2b4bf0 v0 MotionData
@@ -2142,17 +2153,21 @@
 36b2c0 a0 FieldPlatform
 36b440 a0 FieldPlatform
 36b500 a0 FieldCharacterBase
+36b500 a3 ShapePart
 36b6f0 a0 ScreenInStrips itself
 36b930 v0 TrackKey14
 36b9c0 a3 SceneLights
 36ba50 a2 BattleControl
 36bf70 a0 FieldCharacterBase
+36bf70 a3 ShapePart
 36c020 v0 TrackKey14
 36c0c0 v0 TrackKey10
 36c100 a0 FieldCharacterBase
+36c100 a3 ShapePart
 36c630 v0 TrackKey10
 36c6d0 v0 TimedKey40
 36cb20 a0 FieldCharacterBase
+36cb20 a3 ShapePart
 36cba0 v0 TimedKey40
 36cbb0 a0 KeyTrack10
 36cc90 a0 KeyTrack10
@@ -2162,6 +2177,7 @@
 36d300 a0 KeyTrack18
 36d470 v0 BattleCamera
 36d4d0 a0 FieldCharacterBase
+36d4d0 a3 ShapePart
 36d800 v0 FieldManager
 36d980 v0 BattleConversation
 36da50 v0 BattleSceneObject
@@ -2190,6 +2206,7 @@
 36eb10 v0 BattleSpokenLine
 36ebc0 a0 ScreenCuesOfAnAction
 36f400 a0 FieldCharacterBase
+36f400 a2 ShapePart
 36f4f0 v0 BattleScreenEffect
 36f560 v0 BattleScreenColour
 36f5f0 a0 ScreenCuesOfAnAction
@@ -2199,6 +2216,8 @@
 36f920 a1 SkillBonus
 36f920 a2 EffectNumber
 36fc40 a0 FieldCharacterBase
+36fc40 a1 ShapePart
+36fc40 a2 ShapePart
 36fc40 a3 ListLink
 370120 a0 UnitsToChoose
 370120 v0 BattleUnitBase
@@ -2282,6 +2301,7 @@
 3722b0 a0 SlidingGlowText
 372440 a0 SlidingGlowText
 372780 a0 FieldPlatform
+372780 a1 ShapePart
 372d50 v0 BootScreenRectangle
 372ef0 v0 SlidingGlowText
 372f80 a0 BattleScreenEffect itself
@@ -4070,6 +4090,7 @@
 41f610 a0 ObjectBody
 41f610 a1 CollisionBody itself
 41f7a0 a0 ObjectBody
+41f7a0 a1 ShapePart
 41f8c0 a0 ObjectBody
 41f8c0 a1 MotionData itself
 41f8c0 a2 ShapePart
@@ -5372,6 +5393,7 @@
 490aa0 a0 ThingsPutBack
 490aa0 a1 ThingPutBack
 490d60 v0 MapEventInSteps
+490f30 a3 ShapePart
 490fe0 a0 PlayingSound
 490fe0 v0 PlayingSound
 491050 v0 MapCountdown
@@ -5388,8 +5410,10 @@
 491610 a0 FieldCharacter_169850 itself
 491610 v0 FieldCharacter_169850
 491760 v0 FieldCharacter
+491850 a3 ShapePart
 491ca0 a0 FieldCharacter itself
 491ca0 v0 FieldCharacter_169760
+492130 a3 ShapePart
 492250 a0 FieldCharacter_169680 itself
 492250 v0 FieldCharacter_169680
 492750 a0 FieldCharacter_169680
@@ -5417,6 +5441,7 @@
 493970 a0 WorldMap
 4939f0 a0 WorldMap itself
 493a20 a1 ShapePart
+493a20 a2 ShapePart
 493a90 a0 WorldMap
 493b00 a0 WorldMap
 493b00 a1 RenderNode
@@ -7718,6 +7743,7 @@ mod003 369760 a1 Vec4
 mod003 36a370 a0 FieldCharacterBase
 mod003 36a370 a2 FieldCharacterBase
 mod003 36b680 a0 FieldCharacterBase
+mod003 36b680 a3 ShapePart
 mod003 373720 v0 FieldPlatform
 mod003 378160 a0 EyeRig
 mod003 37d520 v0 ActionOfArguments
@@ -8259,6 +8285,7 @@ mod028 44da20 a0 ItemsWonList
 mod028 44da20 a2 OneScreenBar
 mod028 44dae0 a0 ItemsWonList
 mod028 46af80 a0 BattleMenuLists
+mod028 490e00 a3 ShapePart
 mod028 4978c0 a0 BattleAttack
 mod028 4978c0 v0 AttackInListedParts
 mod028 497ae0 v0 BattleObject
@@ -9721,7 +9748,6 @@ mod363 548070 v0 BattleThirteenShotSkill
 mod364 547780 v0 BattleSkillShot
 mod364 547b90 a0 BattleSkillShot
 mod364 547b90 v0 BattleSkillShot
-BattleAttack+78 *CollisionBody
 BattleAttack+40c *RenderNode
 BattleAttack+8b0 *BattleAttack
 BattleControl+64 *BattleUnitBase

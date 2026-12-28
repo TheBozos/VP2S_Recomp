@@ -44,11 +44,13 @@ __attribute__((always_inline)) inline uint8_t *record(Runtime *rt,uint32_t addre
     return otherRecord(rt,address,bytes);
 }
 float pairNormal(float v){const auto b=std::bit_cast<uint32_t>(v);return std::bit_cast<float>((b&0x7f800000)?b:(b&0x80000000));}
-float pairProduct(float a,float b){volatile float value=a*b;return pairNormal(value);}
+// VU0 has no infinity: a result past the largest number is the largest number (a runaway body, issue #34).
+float pairSaturated(float v){const auto b=std::bit_cast<uint32_t>(v);return (b&0x7f800000)==0x7f800000?std::bit_cast<float>((b&0x80000000)|0x7f7fffff):pairNormal(v);}
+float pairProduct(float a,float b){volatile float value=a*b;return pairSaturated(value);}
+float pairSum(float a,float b){volatile float value=a+b;return pairSaturated(value);}
 // VU0 sums under music::NearestRounding (the music codec's own, codecSum, truncates).
 __m128 nearestSum(__m128 a,__m128 b){return _mm_add_ps(a,b);}
 float nearestSum(float a,float b){volatile float value=a+b;return value;}
-float pairSum(float a,float b){volatile float value=a+b;return pairNormal(value);}
 // A denormal input is a number to the PS2 too: it reads as zero. The game's threads run with the host's denormals-are-zero
 // mode (ps2Denormals, native_math.h), so the arithmetic after these checks reads it so.
 void pairQualified(float v){if((std::bit_cast<uint32_t>(v)&0x7f800000)==0x7f800000)throw std::runtime_error("unqualified native geometric input");}
@@ -123,16 +125,13 @@ void publishLinearVector(Runtime *rt,uint32_t matrix,uint32_t vector,uint32_t de
 std::array<float,4> rowPoint(Runtime *rt,uint32_t matrixAt,uint32_t pointAt){
     float matrix[4][4],point[4];std::array<float,4> result;
     std::memcpy(matrix,record(rt,matrixAt,64),64);std::memcpy(point,record(rt,pointAt,16),16);
-    const auto bad=[&](const char *what,const float *values,unsigned count,uint32_t at){std::string list;
-        for(unsigned i=0;i<count;++i)list+=std::format(" {:08x}",std::bit_cast<uint32_t>(values[i]));
-        throw std::runtime_error(std::format("unqualified native row-point {} at {:x}:{}",what,at,list));};
-    for(auto &row:matrix)for(float value:row){const auto b=std::bit_cast<uint32_t>(value),e=b&0x7f800000;
-        if(e==0x7f800000 || std::abs(value)>1.e8f)bad("matrix",&matrix[0][0],16,matrixAt);}
+    // A runaway matrix (the debris of Serdberg's falling floor, issue #34) goes the way of a far point, below.
+    bool far=false;
+    for(auto &row:matrix)for(float value:row)if((std::bit_cast<uint32_t>(value)&0x7fffffff)>std::bit_cast<uint32_t>(1.e8f))far=true;
     // The point reads as VU0 reads it: a denormal is zero (ps2f). Battle set-up (mod028
     // 4233c4) queries the height at a stack record it never wrote; its saved-register
     // words (0x43c4fc, 0x90) are denormals, so the point is (0, 0, 1, 0) as on PS2. That
     // call's result is unused, and the next query clears its outside-the-map flag first.
-    bool far=false;
     for(float &value:point){const auto b=std::bit_cast<uint32_t>(value),e=b&0x7f800000;
         if(e==0x7f800000 || (b&0x7fffffff)>std::bit_cast<uint32_t>(1.e8f))far=true; // integer test: no host denormal flag
         if(!e)value=std::bit_cast<float>(b&0x80000000);}
@@ -241,7 +240,7 @@ std::array<float,4> leaflessDistance(const LeaflessQuery &data){
     const auto denominator=sum3(squared);volatile float reciprocal=denominator==0?std::numeric_limits<float>::max():1.f/denominator;
     const auto projection=sum3(dot),parameter=pairProduct(projection>0?projection:0.f,pairNormal(reciprocal));
     for(unsigned i=0;i<3;++i){const auto residual=pairSum(difference[i],-pairProduct(query[4+i],parameter));squared[i]=pairProduct(residual,residual);}
-    const auto radius=pairProduct(sphere[3],scale),distance=pairSum(sum3(squared),-pairProduct(radius,radius));if(!std::isfinite(distance))return ps2();
+    const auto radius=pairProduct(sphere[3],scale),distance=pairSum(sum3(squared),-pairProduct(radius,radius));if(std::abs(distance)>1.e30f)return ps2();
     return {sphere[0],sphere[1],sphere[2],distance};
 }
 struct SegmentTerms {std::array<uint32_t,3> delta;uint32_t firstLength,negativeCross,secondLength,firstProjection,separation,determinant,negativeSecondProjection,secondNumerator,firstNumerator;};
@@ -646,9 +645,7 @@ std::array<uint32_t,4> NativeMotion::finish(uint32_t frame,uint32_t object){
 // publish each object's per-axis basis lengths; the transform block computes
 // ((dx*dx+dy*dy)-r*r)+dz*dz between the two transformed sphere centres.
 // VU0 mul/add/sqrt round to nearest even (engine spec Q1/Q3/Q10).
-float vu0Input(float v){const auto bits=std::bit_cast<uint32_t>(v);
-    if((bits&0x7f800000)==0x7f800000 || beyondRange(v))throw std::runtime_error("unqualified native object overlap input");
-    return pairNormal(v);}
+float vu0Input(float v){return pairSaturated(v);}
 struct ObjectPairRegisters{std::array<std::array<uint32_t,4>,8> rows{};std::array<uint32_t,4> scale{};bool valid=false;};
 ObjectPairRegisters &objectPairRegisters(const Runtime *rt){static std::map<const Runtime *,ObjectPairRegisters> states;return states[rt];}
 // A routine that SQC2s vf1..vf9 to its frame on entry and LQC2s them back on each exit gives its caller the same
@@ -2074,8 +2071,7 @@ bool nativeRecordDot(R5900Context *c,Runtime *rt,uint32_t pc){
     if(c->r[4].uw[0]!=owner+0x1f0 || c->r[3].uw[0]!=owner+0x230 || c->r[2].uw[0]!=stack+0x50)throw std::runtime_error("native record dot escaped its records");
     if(pc!=0x439c68)return true;
     float a[4],b[4],out[4];std::memcpy(a,record(rt,owner+0x1f0,16),16);std::memcpy(b,record(rt,owner+0x230,16),16);std::memcpy(out,a,16);
-    for(unsigned i=0;i<3;++i){if((std::bit_cast<uint32_t>(a[i])&0x7f800000)==0x7f800000 || (std::bit_cast<uint32_t>(b[i])&0x7f800000)==0x7f800000 ||
-        beyondRange(a[i]) || beyondRange(b[i]))throw std::runtime_error("unqualified native record dot");a[i]=pairNormal(a[i]);b[i]=pairNormal(b[i]);}
+    for(unsigned i=0;i<3;++i){a[i]=pairSaturated(a[i]);b[i]=pairSaturated(b[i]);}
     {music::NearestRounding rounding;out[0]=pairSum(pairSum(pairProduct(a[0],b[0]),pairProduct(a[1],b[1])),pairProduct(a[2],b[2]));}
     std::memcpy(record(rt,stack+0x50,16),out,16);return true;
 }
@@ -2118,8 +2114,7 @@ bool nativePackedQuaternion(R5900Context *c,Runtime *rt,uint32_t pc){
 // the game global 358cd8 just before the loop. VU0 arithmetic, nearest even.
 using Lanes=std::array<float,4>;
 struct LeafInputs{Lanes rows[4];float scale;};
-float leafLane(float v){const auto bits=std::bit_cast<uint32_t>(v);
-    if((bits&0x7f800000)==0x7f800000 || beyondRange(v))throw std::runtime_error(std::format("unqualified native collision leaf input {:08x}",bits));return pairNormal(v);}
+float leafLane(float v){return pairSaturated(v);}
 // False for a record leafRecord refuses: its test then runs on Ps2Word lanes.
 bool leafQualified(Runtime *rt,uint32_t at){Lanes v;std::memcpy(v.data(),record(rt,at,16),16);
     for(float x:v)if((std::bit_cast<uint32_t>(x)&0x7f800000)==0x7f800000 || beyondRange(x))return false;return true;}
@@ -3162,8 +3157,7 @@ bool nativeBattleBurst(R5900Context *c,Runtime *rt,uint32_t pc){
     if(index<4){
         if(index==0){if(!st.turned)throw std::runtime_error("native battle burst turn without its quaternion");
             float values[4];std::memcpy(values,st.q.data(),16);
-            for(float f:values){const auto m=std::bit_cast<uint32_t>(f)&0x7fffffff;if(m>=0x7f800000 || m>std::bit_cast<uint32_t>(1.e8f))throw std::runtime_error("unqualified 0x720 quaternion");}
-            __m128 input;std::memcpy(&input,values,16);const auto rotation=math::quaternionMatrix(input);
+            __m128 input;std::memcpy(&input,values,16);const auto rotation=quaternionRows(input);
             for(unsigned r=0;r<3;++r)std::memcpy(st.b[r].data(),&rotation[r],16);
             st.b[3]=vuWords(rt,c->r[29].uw[0]+0xc0);st.rows=0;}
         else if(st.rows!=(1u<<index)-1)throw std::runtime_error("native battle burst rows loaded out of order");
@@ -3219,8 +3213,7 @@ bool nativeBattleUnitFrame(R5900Context *c,Runtime *rt,uint32_t pc){
     if(index<4){
         if(index==0){if(!st.turned)throw std::runtime_error("native battle unit frame without its quaternion");
             float values[4];std::memcpy(values,st.q.data(),16);
-            for(float f:values){const auto m=std::bit_cast<uint32_t>(f)&0x7fffffff;if(m>=0x7f800000 || m>std::bit_cast<uint32_t>(1.e8f))throw std::runtime_error("unqualified 0x720 quaternion");}
-            __m128 input;std::memcpy(&input,values,16);const auto rotation=math::quaternionMatrix(input);
+            __m128 input;std::memcpy(&input,values,16);const auto rotation=quaternionRows(input);
             for(unsigned r=0;r<3;++r)std::memcpy(st.b[r].data(),&rotation[r],16);
             st.b[3]=vuWords(rt,c->r[29].uw[0]+0xe0);st.rows=0;}
         else if(st.rows!=(1u<<index)-1)throw std::runtime_error("native battle unit frame rows loaded out of order");
@@ -4613,8 +4606,7 @@ bool nativeAttachedMatrix484130(R5900Context *c,Runtime *rt,uint32_t pc){
     if(pc==0x484264){
         if(at()!=c->r[16].uw[0]+0x30)throw std::runtime_error("native attached matrix quaternion escaped its unit");
         float values[4];std::memcpy(values,record(rt,at(),16),16);
-        for(float f:values){const auto m=std::bit_cast<uint32_t>(f)&0x7fffffff;if(m>=0x7f800000 || m>std::bit_cast<uint32_t>(1.e8f))throw std::runtime_error("unqualified 0x720 quaternion");}
-        __m128 input;std::memcpy(&input,values,16);const auto rotation=math::quaternionMatrix(input);
+        __m128 input;std::memcpy(&input,values,16);const auto rotation=quaternionRows(input);
         for(unsigned r=0;r<4;++r)std::memcpy(st.b[r].data(),&rotation[r],16);
         st.turned=true;st.rows=0;return true;}
     if(pc==0x48426c)return true;
@@ -9476,8 +9468,7 @@ bool nativeFacingPath(R5900Context *c,Runtime *rt,uint32_t pc){
     if(site){
         if(!(state.loaded&1))throw std::runtime_error("native facing rotation stored without its quaternion");
         float values[4];std::memcpy(values,state.quaternion.data(),16);
-        for(float f:values){const auto m=std::bit_cast<uint32_t>(f)&0x7fffffff;if(m>=0x7f800000 || m>std::bit_cast<uint32_t>(1.e8f))throw std::runtime_error("unqualified facing path quaternion");}
-        __m128 input;std::memcpy(&input,values,16);const auto result=math::quaternionMatrix(input);const unsigned row=(pc-site->store)/4;
+        __m128 input;std::memcpy(&input,values,16);const auto result=quaternionRows(input);const unsigned row=(pc-site->store)/4;
         std::memcpy(record(rt,c->r[site->storeReg].uw[0]+16*row,16),&result[row],16);if(row==2)state.loaded&=~1u;return true;}
     return false;
 }
@@ -9506,8 +9497,7 @@ bool nativeRotationBlocks(R5900Context *c,Runtime *rt,uint32_t pc){
     if(!state.loaded)throw std::runtime_error("native rotation block stored without its quaternion");
     if(c->r[2].uw[0]!=stack+block->destination)throw std::runtime_error("native rotation block destination mismatch");
     float values[4];std::memcpy(values,state.quaternion.data(),16);
-    for(float f:values){const auto m=std::bit_cast<uint32_t>(f)&0x7fffffff;if(m>=0x7f800000 || m>std::bit_cast<uint32_t>(1.e8f))throw std::runtime_error("unqualified rotation block quaternion");}
-    __m128 input;std::memcpy(&input,values,16);const auto result=math::quaternionMatrix(input);const unsigned row=(pc-block->store)/4;
+    __m128 input;std::memcpy(&input,values,16);const auto result=quaternionRows(input);const unsigned row=(pc-block->store)/4;
     std::memcpy(record(rt,stack+block->destination+16*row,16),&result[row],16);if(row==2)state.loaded=false;return true;
 }
 // The 0x2d0 inverse is inlined about 24 times (mod001 21732c, mod003 3802dc,
@@ -9558,8 +9548,7 @@ bool nativeQuaternionIdiom(R5900Context *c,Runtime *rt,uint32_t pc){
         if(pc==cfc){c->r[9].ud[0]=0;return true;}
         if(!capture.loaded || capture.load!=load)throw std::runtime_error(std::format("native 0x720 quaternion at {:x} stored without its load",load));
         float values[4];std::memcpy(values,capture.quaternion.data(),16);
-        for(float f:values){const auto m=std::bit_cast<uint32_t>(f)&0x7fffffff;if(m>=0x7f800000 || m>std::bit_cast<uint32_t>(1.e8f))throw std::runtime_error("unqualified 0x720 quaternion");}
-        __m128 input;std::memcpy(&input,values,16);const auto result=math::quaternionMatrix(input);const unsigned row=(pc-store)/4;
+        __m128 input;std::memcpy(&input,values,16);const auto result=quaternionRows(input);const unsigned row=(pc-store)/4;
         std::memcpy(record(rt,c->r[(s[row]>>21)&31].uw[0]+16*row,16),&result[row],16);if(row==2)capture.loaded=false;return true;
     }
     return false;
@@ -9603,8 +9592,7 @@ bool nativeCameraOffset(R5900Context *c,Runtime *rt,uint32_t pc){
     if(offset!=0x60)return true;   // arithmetic: folded into the store
     if(st.loaded!=2 || c->r[v->storeReg].uw[0]!=stack+v->point)throw std::runtime_error("native camera offset stored without its inputs");
     float values[4];std::memcpy(values,st.quaternion.data(),16);
-    for(float f:values){const auto m=std::bit_cast<uint32_t>(f)&0x7fffffff;if(m>=0x7f800000 || m>std::bit_cast<uint32_t>(1.e8f))throw std::runtime_error("unqualified 0x720 quaternion");}
-    __m128 input;std::memcpy(&input,values,16);const auto rows=math::quaternionMatrix(input);
+    __m128 input;std::memcpy(&input,values,16);const auto rows=quaternionRows(input);
     constexpr uint32_t one=0x3f800000u;VuWords out=vuWords(rt,stack+v->point);
     for(unsigned r=0;r<3;++r){uint32_t row[4];std::memcpy(row,&rows[r],16);VuWords p{};for(unsigned i=0;i<4;++i)p[i]=vuMul(row[i],st.v[i]);
         const unsigned a=r==0?0:r==1?1:2,b=r==0?1:r==1?0:1,cc=r==0?2:r==1?2:0;
@@ -10012,8 +10000,7 @@ bool mathBlock1(R5900Context *c,Runtime *rt,uint32_t pc){
         else if(pc>=0x38015c){
             if(c->r[2].uw[0]!=stack+0x2a0)throw std::runtime_error("movement rotation destination mismatch");
             __m128 input;std::memcpy(&input,record(rt,stack+0x290,16),16);float values[4];std::memcpy(values,&input,16);
-            for(float v:values){const auto magnitude=std::bit_cast<uint32_t>(v)&0x7fffffff;if(magnitude>=0x7f800000 || magnitude>std::bit_cast<uint32_t>(1.e8f))throw std::runtime_error("unqualified movement quaternion");}
-            const auto result=math::quaternionMatrix(input);const auto row=(pc-0x38015c)/4;std::memcpy(record(rt,stack+0x2a0+16*row,16),&result[row],16);
+            const auto result=quaternionRows(input);const auto row=(pc-0x38015c)/4;std::memcpy(record(rt,stack+0x2a0+16*row,16),&result[row],16);
         }return true;
     }
     return false;
@@ -10029,8 +10016,7 @@ bool mathBlock2(R5900Context *c,Runtime *rt,uint32_t pc){
         else if(pc>=0x39f368){
             if(c->r[3].uw[0]!=object+0x250)throw std::runtime_error("object rotation destination mismatch");
             __m128 input;std::memcpy(&input,record(rt,stack+0x20,16),16);float values[4];std::memcpy(values,&input,16);
-            for(float v:values){const auto magnitude=std::bit_cast<uint32_t>(v)&0x7fffffff;if(magnitude>=0x7f800000 || magnitude>std::bit_cast<uint32_t>(1.e8f))throw std::runtime_error("unqualified object quaternion");}
-            const auto result=math::quaternionMatrix(input);const auto row=(pc-0x39f368)/4;std::memcpy(record(rt,object+0x250+16*row,16),&result[row],16);
+            const auto result=quaternionRows(input);const auto row=(pc-0x39f368)/4;std::memcpy(record(rt,object+0x250+16*row,16),&result[row],16);
         }return true;
     }
     return false;
@@ -10047,8 +10033,7 @@ bool mathBlock3(R5900Context *c,Runtime *rt,uint32_t pc){
         else if(pc>=0x396c64){
             if(c->r[2].uw[0]!=stack+0x40)throw std::runtime_error("facing rotation destination mismatch");
             __m128 input;std::memcpy(&input,record(rt,object+0x250,16),16);float values[4];std::memcpy(values,&input,16);
-            for(float v:values){const auto magnitude=std::bit_cast<uint32_t>(v)&0x7fffffff;if(magnitude>=0x7f800000 || magnitude>std::bit_cast<uint32_t>(1.e8f))throw std::runtime_error("unqualified facing quaternion");}
-            const auto result=math::quaternionMatrix(input);const auto row=(pc-0x396c64)/4;std::memcpy(record(rt,stack+0x40+16*row,16),&result[row],16);
+            const auto result=quaternionRows(input);const auto row=(pc-0x396c64)/4;std::memcpy(record(rt,stack+0x40+16*row,16),&result[row],16);
         }return true;
     }
     return false;
@@ -10065,8 +10050,7 @@ bool mathBlock4(R5900Context *c,Runtime *rt,uint32_t pc){
         else if(pc>=0x396acc){
             if(c->r[2].uw[0]!=stack+0x20)throw std::runtime_error("object yaw rotation destination mismatch");
             __m128 input;std::memcpy(&input,record(rt,object+0xb0,16),16);float values[4];std::memcpy(values,&input,16);
-            for(float v:values){const auto magnitude=std::bit_cast<uint32_t>(v)&0x7fffffff;if(magnitude>=0x7f800000 || magnitude>std::bit_cast<uint32_t>(1.e8f))throw std::runtime_error("unqualified object yaw quaternion");}
-            const auto result=math::quaternionMatrix(input);const auto row=(pc-0x396acc)/4;std::memcpy(record(rt,stack+0x20+16*row,16),&result[row],16);
+            const auto result=quaternionRows(input);const auto row=(pc-0x396acc)/4;std::memcpy(record(rt,stack+0x20+16*row,16),&result[row],16);
         }return true;
     }
     return false;
@@ -11088,11 +11072,11 @@ bool mathBlock71(R5900Context *c,Runtime *rt,uint32_t pc){
         for(auto &row:matrix)for(float &value:row)value=normal(value);
         for(float &value:vector)value=normal(value);
         music::NearestRounding rounding;
-        for(unsigned row=0;row<4;++row){float products[4];
-            for(unsigned i=0;i<4;++i){volatile float product=matrix[row][i]*vector[i];products[i]=normal(product);}
+        for(unsigned row=0;row<4;++row){float products[4];bool over=false;
+            for(unsigned i=0;i<4;++i){volatile float product=matrix[row][i]*vector[i];products[i]=normal(product);over=over || !std::isfinite(products[i]);}
             auto total=pairSum(products[order[row][0]],products[order[row][1]]);
             total=pairSum(total,products[order[row][2]]);total=pairSum(total,products[order[row][3]]);
-            if(!std::isfinite(total)){std::memcpy(matrix,record(rt,c->r[4].uw[0],64),64);std::memcpy(vector,record(rt,c->r[5].uw[0],16),16);return ps2Rules();}
+            if(over || std::abs(total)>1.e37f){std::memcpy(matrix,record(rt,c->r[4].uw[0],64),64);std::memcpy(vector,record(rt,c->r[5].uw[0],16),16);return ps2Rules();}
             result[row]=total;
         }
         std::memcpy(record(rt,c->r[6].uw[0],16),result,16);return true;
@@ -11710,8 +11694,7 @@ bool nativeSlotTurnPoint(R5900Context *c,Runtime *rt,uint32_t pc){
     if(offset!=0x60)return true;
     if(!st.q_ || !st.p_)throw std::runtime_error("native slot turn point stored without its loads");
     float values[4];std::memcpy(values,st.q.data(),16);
-    for(float f:values){const auto m=std::bit_cast<uint32_t>(f)&0x7fffffff;if(m>=0x7f800000 || m>std::bit_cast<uint32_t>(1.e8f))throw std::runtime_error("unqualified 0x720 quaternion");}
-    __m128 input;std::memcpy(&input,values,16);const auto rotation=math::quaternionMatrix(input);
+    __m128 input;std::memcpy(&input,values,16);const auto rotation=quaternionRows(input);
     const uint32_t one=0x3f800000u;constexpr unsigned order[3][4]={{0,1,2,3},{1,0,2,3},{2,1,0,3}};uint32_t out[3];
     for(unsigned k=0;k<3;++k){VuWords row;std::memcpy(row.data(),&rotation[k],16);uint32_t t[4];for(unsigned i=0;i<4;++i)t[i]=vuMul(row[i],st.p[i]);
         out[k]=vuAdd(vuAdd(vuAdd(t[order[k][0]],t[order[k][1]]),vuMul(one,t[order[k][2]])),vuMul(one,t[order[k][3]]));}
@@ -12057,8 +12040,7 @@ bool nativeMathInstruction(uint8_t *,R5900Context *c,Runtime *rt,uint32_t pc){
         else if(pc>=block+0x4c){
             if(c->r[2].uw[0]!=object+0x30)throw std::runtime_error("effect rotation destination mismatch");
             __m128 input;std::memcpy(&input,record(rt,object+0x80,16),16);float values[4];std::memcpy(values,&input,16);
-            for(float v:values){const auto magnitude=std::bit_cast<uint32_t>(v)&0x7fffffff;if(magnitude>=0x7f800000 || magnitude>std::bit_cast<uint32_t>(1.e8f))throw std::runtime_error("unqualified effect rotation quaternion");}
-            const auto result=math::quaternionMatrix(input);const auto row=(pc-block-0x4c)/4;std::memcpy(record(rt,object+0x30+16*row,16),&result[row],16);
+            const auto result=quaternionRows(input);const auto row=(pc-block-0x4c)/4;std::memcpy(record(rt,object+0x30+16*row,16),&result[row],16);
         }return true;
     }
     if(CLAIM(nativeParticleCallbackInstruction))return true;

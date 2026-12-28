@@ -14,7 +14,7 @@ published by the owner only: the script makes a **draft**.
 4. Commit, push, then:
 
    ```powershell
-   python tools/make_release.py --version <version> --kit D:\tmb_kit_bozo\kit --out D:\BozoScratch\VP2S\release --with-sources
+   python tools/make_release.py --version <version> --kit D:\bozo_kit\kit --out D:\BozoScratch\VP2S\release --with-sources
    python tools/make_release.py --verify-zip D:\BozoScratch\VP2S\release\VP2S_Recomp-<version>.zip
    ```
 
@@ -24,7 +24,7 @@ published by the owner only: the script makes a **draft**.
 5. The Linux download, on Linux (WSL2 Ubuntu here, its files on D:), into the same `--out` before `--publish`:
 
    ```bash
-   python3 tools/make_release.py --linux --version <version> --kit /mnt/d/tmb_kit_bozo/kit --out /mnt/d/BozoScratch/VP2S/release
+   python3 tools/make_release.py --linux --version <version> --kit /mnt/d/bozo_kit/kit --out /mnt/d/BozoScratch/VP2S/release
    python3 tools/make_release.py --verify-tar /mnt/d/BozoScratch/VP2S/release/VP2S_Recomp-<version>-linux.tar.gz
    ```
 

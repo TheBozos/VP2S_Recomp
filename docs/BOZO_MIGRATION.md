@@ -13622,3 +13622,16 @@ the state it was about to replace. The opaque completion is `native_modules.cpp`
 battle entry and fight (battle 0x8f, frames 63351..67500) 301 of 4,149 frames were in that state at their first safe point.
 Engine 0.7.104 waits up to 60 frames for a backup, then loads without one. Checked: loads requested at 63447, 64225 and
 65068 stopped the old build and go on in the new one (headless, map 79 state).
+
+### A stick that stops short: Stick Range (2026-12-27, issue #32)
+
+"The leader turns but does not walk; a jump moves; battles are fine", on a handheld. Measured on map 60 with the pad's raw
+stick byte: past 92 of 128 the leader runs (5.8 units a frame), 56 to 88 turns at once and creeps (1.2), 52 and less does
+nothing; at 80 a jump still carries 172 units and a battle is pixel for pixel the full push's. The D-pad alone runs. So a
+stick that reaches 45 to 70% gives that report; that this player's does is not proven. `RangedPads` (bozo/native_sticks.h)
+scales the player's own devices by F2 > Game > Stick Range (display.ini `stick_range`; both axes alike, Full = unchanged)
+and logs player 1's furthest push. With 62% of travel, 90% and less run; with 50%, 70% and less.
+
+Ruled out on the way: the player's cheats (positions equal), a slow PC (12 to 25 frames a second), Game Rate 120's speed
+factor, all 16 status bits, the stick limits field and battle set (11fb20: a0, 51), and 20 maps (59 to 78) of random play
+with battles and clean left/right probes after them. A frozen enemy being pushed looks alike and is the game's own.

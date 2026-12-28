@@ -11,6 +11,7 @@ import shutil
 import subprocess
 import struct
 import sys
+import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from vp2_bozo_prepare import elf_parts
@@ -105,6 +106,44 @@ def decomp_overrides():
 
 def decomp_override_lines(name):
     return ''.join(f'override 0x{a:x}\n' for a in decomp_overrides().get(name, []))
+
+
+# ld's "cannot open output file engine/tools/.../x.exe: Permission denied": Windows replaces no program that still
+# runs, and none a virus scanner has open (issue #36).
+LOCKED_RE = re.compile(r'cannot open output file (.+?): (?:Permission denied|Device or resource busy)')
+LOCK_WAITS = (1, 3, 6, 15, 30)
+
+
+def build_targets(command, log, env, progress=None, waits=LOCK_WAITS):
+    """run() of a 'cmake --build <dir>' command. A program the linker could not write is moved out of the way (Windows
+    renames a running program, though it does not replace it) and the build goes on where it stopped."""
+    folder = Path(command[2])
+    for wait in (*waits, None):
+        try:
+            run(command, log, env, progress)
+        except SystemExit:
+            found = LOCKED_RE.search(log.read_text(encoding='utf-8', errors='replace'))
+            if os.name != 'nt' or not found:
+                raise
+            target = folder/found.group(1).strip()
+            if wait is None:
+                print(f'REASON: Windows does not let the build write {os.path.realpath(target)}. A security program is probably blocking '
+                      'it: allow the VP2S_Recomp folder in it (an exclusion), restart the PC, then prepare the game '
+                      'again.', flush=True)
+                raise
+            print(f'{target.name} is in use: trying again in {wait} s', flush=True)
+            time.sleep(wait)
+            for n in range(100):
+                old = target.with_name(f'{target.name}.old{n}')
+                try:
+                    old.unlink(missing_ok=True)
+                    if target.exists():
+                        target.rename(old)
+                    break
+                except OSError:
+                    continue
+        else:
+            return
 
 
 def generate(args, build, data, engine_build, env):
@@ -230,7 +269,7 @@ def main():
     ap.add_argument('--engine', type=Path, help='BozoEngine source tree (default: the release cmake/bozo_engine.json pins, '
                     'fetched into external/BozoEngine when configuring)')
     # Linux: the system's FFmpeg through pkg-config (an empty BOZO_FFMPEG_ROOT).
-    ap.add_argument('--ffmpeg', default=os.environ.get('BOZO_FFMPEG_ROOT', 'D:/tmb_kit/kit/ffmpeg' if os.name == 'nt' else ''))
+    ap.add_argument('--ffmpeg', default=os.environ.get('BOZO_FFMPEG_ROOT', 'D:/bozo_kit/kit/ffmpeg' if os.name == 'nt' else ''))
     ap.add_argument('--iso', type=Path, default=ROOT/'Valkyrie Profile 2 - Silmeria (USA).iso')
     # A player's build (tools/vp2s_build.py): the build kit's compiler and library sources, offline; the game only.
     ap.add_argument('--toolchain', type=Path, help='the compiler\'s bin folder (g++, gcc, cmake, ninja; default '
@@ -282,7 +321,7 @@ def main():
             shutil.rmtree(engine_build/'CMakeFiles', ignore_errors=True)
             shutil.rmtree(engine_build/'_deps', ignore_errors=True)
     run(configure+['-DVP2S_BOZO_CODE=OFF'], data/'configure-tools.log', env)
-    run([cmake, '--build', engine_build, '--target', 'bozo-recomp', 'bozo-externals', '-j', args.jobs],
+    build_targets([cmake, '--build', engine_build, '--target', 'bozo-recomp', 'bozo-externals', '-j', args.jobs],
         data/'build-tools.log', env, progress='tools')
     if args.stage == 'tools':
         return
@@ -296,8 +335,8 @@ def main():
         return
     run(configure+['-DVP2S_BOZO_CODE=ON'], data/'configure-port.log', env)
     if args.player:
-        run([cmake, '--build', engine_build, '--target', 'vp2s-bozo', '-j', args.jobs], data/'build-port.log', env,
-            progress='port')
+        build_targets([cmake, '--build', engine_build, '--target', 'vp2s-bozo', '-j', args.jobs],
+                      data/'build-port.log', env, progress='port')
         print(f'Built {engine_build}/vp2s-bozo')
         return
     run([cmake, '--build', engine_build, '-j', args.jobs],

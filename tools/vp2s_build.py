@@ -46,6 +46,7 @@ import sys
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import battle_modules  # noqa: E402
 import vp2_native  # noqa: E402
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
@@ -249,6 +250,9 @@ class Build:
             with open(self.log_path(), encoding='utf-8', errors='replace') as f:
                 tail = f.readlines()[-25:]
             sys.stderr.write(''.join(tail))
+            reason = next((t[8:].strip() for t in reversed(tail) if t.startswith('REASON: ')), None)
+            if reason:  # the tool knows what the player can do about it
+                raise BuildError(reason)
             raise BuildError('%s failed (exit %d); the full output is in %s'
                              % (os.path.basename(next((c for c in cmd if str(c).endswith('.py')), cmd[0])), code,
                                 self.log_path()))
@@ -438,7 +442,15 @@ class Build:
         os.makedirs(os.path.join(self.tree, 'bozo'), exist_ok=True)
         self.py('vp2_warps.py', '--assets', assets, '--out', os.path.join(self.tree, 'bozo', 'warps.tsv'), env=env)
 
+    def missing_modules(self):
+        return battle_modules.missing(os.path.join(self.tree, 'captured_modules'))
+
     def step_build(self):
+        gone = self.missing_modules()
+        if gone:
+            raise BuildError('extracted module files are missing: %s%s in %s. If a security program removed them, allow '
+                             'this folder and prepare the game again.' % (', '.join(gone[:4]), ' ...' if len(gone) > 4
+                                                                          else '', os.path.join(self.tree, 'captured_modules')))
         env = self.key_env()
         bin_dir = self.find_toolchain()
         env['PATH'] = self.env['PATH']
@@ -551,6 +563,11 @@ class Build:
                 return 1
         redo_from = STEPS.index(self.args.redo) if self.args.redo else len(STEPS)
         n = len(STEPS)
+        # Module files gone since the extraction (a security program, a cleaned folder): extracted again. Built without
+        # them, the game stopped at its first battle.
+        if self.state.get('extract', {}).get('done') and (gone := self.missing_modules()):
+            emit('INFO', 'extract', '%d extracted module files are missing (%s): extracting again' % (len(gone), gone[0]))
+            redo_from = min(redo_from, STEPS.index('extract'))
         dirty = ran = False
         total_start = time.time()
         for i, step in enumerate(STEPS, 1):

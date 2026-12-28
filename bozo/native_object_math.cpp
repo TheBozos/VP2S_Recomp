@@ -1,6 +1,7 @@
 #include "decomp/guest_bytes.h"
 #include "native_object_math.h"
 #include "bozo/ops_vu0.h"
+#include <cstdio>
 #include <bit>
 #include <algorithm>
 #include <array>
@@ -97,6 +98,14 @@ ObjectWorldResult objectWorldPs2(const ObjectWorldInput &in){
     for(unsigned i=0;i<3;++i)out.world[i]=product4(in.attachment,out.local[i]);
     out.world[3]=in.attachment[3];_mm_setcsr(saved);return out;
 }
+}
+// Serdberg's falling floor (maps 104, 105; issue #34): its debris gets speeds of 2^32 (360eb0 turns rand % 100 - 50 into a
+// float as unsigned), so its turns run away too. The game's own numbers: the PS2 computes on and nothing of it is seen.
+math::Matrix quaternionRows(__m128 q){
+    bool far=false;for(unsigned i=0;i<4;++i)far|=(lane(q,i)&0x7fffffff)>std::bit_cast<uint32_t>(1.e8f);
+    if(!far)return math::quaternionMatrix(q);
+    static bool told=false;if(!told){told=true;std::fprintf(stderr,"[vp2s:ps2-rules] turn %08x %08x %08x %08x\n",lane(q,0),lane(q,1),lane(q,2),lane(q,3));}
+    const auto saved=_mm_getcsr();const auto rows=quaternionMatrixPs2(q);_mm_setcsr(saved);return rows;
 }
 namespace {
 ObjectWorldResult objectWorldHost(const ObjectWorldInput &in){

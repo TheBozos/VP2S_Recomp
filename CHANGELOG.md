@@ -5,6 +5,36 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.1.21] - 2026-12-28
+
+### Fixed
+- Preparing the game could stop with "cannot open output file bozo-externals.exe: Permission denied" (#36): Windows does
+  not let the build replace a program that still runs or that a security program is checking. The build now moves the old
+  file away and tries again, and says what to do when Windows keeps refusing.
+- The glow in the caves and some other places took more than half of the graphics card's time at a high render scale
+  (#37). The first cave's rooms now need a quarter to a third less, with the same picture.
+
+## [0.1.20] - 2026-12-28
+
+### Added
+- **F2 > Game > Stick Range:** how far a stick must be pushed to count as a full push. On a stick that stops short (some
+  handhelds, worn sticks, a shortened range in Steam's controller settings) the leader turned but hardly walked outside
+  battle, while battles and jumps felt normal (#32). The log now also says how far the left stick was pushed.
+
+### Fixed
+- Cloth trembled in cutscenes and while walking: the light blue cloth at Alicia's side and the hem of her cloak jumped
+  between two places every frame (#32). The game computes cloth and hair 30 times a second; at 60 (and 120) steps a
+  second they now move smoothly from one computed pose to the next.
+- The game stopped in Serdberg's ruins when the heavy stone fell on the loose floor and broke through it (#34). The game
+  gives some pieces of that floor impossible speeds; they are now computed the way the PS2 does it, far out of sight.
+
+## [0.1.19] - 2026-12-27
+
+### Fixed
+- The game could stop at its very first battle, the tutorial's included ("jump to 0x511800: no generated code"): the build
+  had left out the battle's code without saying so. The build now always takes it from the disc, extracts it again when its
+  files are gone, and stops with a clear message if it still cannot find them.
+
 ## [0.1.18] - 2026-12-27
 
 ### Fixed
@@ -330,7 +360,10 @@ decryption key included.
 - The function maps the recompiler needs are in the repository (`recomp/maps`), so no Ghidra or other analysis tool is
   needed on the player's PC; the battle core modules (27 and 28) are now read from the disc too.
 
-[Unreleased]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.18...HEAD
+[Unreleased]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.21...HEAD
+[0.1.21]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.20...v0.1.21
+[0.1.20]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.19...v0.1.20
+[0.1.19]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.18...v0.1.19
 [0.1.18]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.17...v0.1.18
 [0.1.17]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.16...v0.1.17
 [0.1.16]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.15...v0.1.16

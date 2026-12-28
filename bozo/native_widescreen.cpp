@@ -47,6 +47,7 @@ void loadDisplaySettings(const std::filesystem::path &file){
         else if(key=="button_icons")loadButtonIconsChoice(value=="playstation"?1:value=="xbox"?2:0);
         else if(key=="game_rate")setGameRate(value=="120"?120:60);
         else if(key=="stick_dead_zone")setStickDeadZone(value=="game"?kStickDeadZoneGame:std::atoi(value.c_str()));
+        else if(key=="stick_range")setStickRange(value.empty()?100:std::atoi(value.c_str()));
     }
 }
 void saveDisplaySettings(){
@@ -61,7 +62,9 @@ void saveDisplaySettings(){
          "# game_rate: the game's own updates a second, 60 (the PS2's) or 120.\n"
          "game_rate = "<<gameRate()<<"\n"
          "# stick_dead_zone: how far a stick moves before it counts, game (the PS2's 25%) or a percent, 0 to 20.\n"
-         "stick_dead_zone = "<<(stickDeadZone()==kStickDeadZoneGame?std::string("game"):std::to_string(stickDeadZone()))<<"\n";
+         "stick_dead_zone = "<<(stickDeadZone()==kStickDeadZoneGame?std::string("game"):std::to_string(stickDeadZone()))<<"\n"
+         "# stick_range: the percent of its travel at which a stick counts as pushed all the way, 50 to 100.\n"
+         "stick_range = "<<stickRange()<<"\n";
 }
 void setWidescreenStretched(bool on){stretched.store(on,std::memory_order_relaxed);saveDisplaySettings();}
 bool widescreenRequested(){return requested.load(std::memory_order_relaxed);}

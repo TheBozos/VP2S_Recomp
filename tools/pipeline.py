@@ -106,9 +106,9 @@ def stale(outputs: list[Path], inputs: list[Path], force: bool) -> bool:
 def modules() -> list[dict]:
     """The extracted modules, then those captured from memory at run time (build/captured_modules,
     see captured_modules)."""
-    found = json.loads((EXTRACT / "modules.json").read_text())
-    known = {m["id"] for m in found}
-    return found + [m for m in captured_modules() if m["id"] not in known]
+    captured = [m for m in captured_modules() if m["id"] > 25]  # one the disc's list has too: this copy, cut at its end
+    ours = {m["id"] for m in captured}
+    return [m for m in json.loads((EXTRACT / "modules.json").read_text()) if m["id"] not in ours] + captured
 
 
 def captured_modules() -> list[dict]:

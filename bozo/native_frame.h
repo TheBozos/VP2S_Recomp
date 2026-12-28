@@ -11,4 +11,6 @@ int runningGameRate();
 void installGameRate(Runtime &rt);   // the camp menu's step, to keep menus at 60   // the rate this frame: gameRate() while the player is in control, else 60
 // At 120: the per-update frame count halved at its native sites (mod003 +A0 loads, mod027 36ca38).
 std::optional<bool> nativeGameRateInstruction(R5900Context *ctx,Runtime *rt,uint32_t pc);
+// Cloth and hair between two calculations: called where the update list's entry returns (mod001 2bf058).
+void nativeClothDone(R5900Context *ctx,Runtime *rt);
 }

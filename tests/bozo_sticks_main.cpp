@@ -23,5 +23,13 @@ int main(){
     a=vp2s::stickAxis(0x80+12,0,32,80,13);check(a==0,"13: inside the zone",a);
     a=vp2s::stickAxis(0x80+14,0,32,80,13);check(a==1,"13: just past it",a);
     a=vp2s::stickAxis(0x85,5,32,80,0);check(a==0,"trim: the port's centre",a);
+    const auto ranged=[](int x,int y,int percent){uint8_t a=uint8_t(x),b=uint8_t(y);vp2s::rangedStick(a,b,percent);return int(a)<<8|b;};
+    for(int raw=0;raw<256;++raw)if(const int got=ranged(raw,255-raw,100);got!=(raw<<8|(255-raw))){check(false,"range 100: as it is",got);break;}
+    for(int percent:{50,60,70,80,90,100})check(ranged(0x80,0x80,percent)==0x8080,"range: the centre stays",ranged(0x80,0x80,percent));
+    a=ranged(0x80-77,0x80,60);check(a==0x0080,"range 60: 60% left is all the way",a);
+    a=ranged(0x80+77,0x80,60);check(a==0xff80,"range 60: 60% right is all the way",a);
+    a=ranged(0x80-70,0x80,70)>>8;check(a==0x80-100,"range 70: 70 of 128 is 100, past the field's 92",a);
+    a=ranged(0x80+40,0x80-40,80);check(a==((0x80+50)<<8|(0x80-50)),"range 80: the direction is kept",a);
+    a=ranged(0,0xff,50);check(a==0x00ff,"range 50: a full push stays full",a);
     if(failures)return 1;std::puts("sticks: ok");return 0;
 }

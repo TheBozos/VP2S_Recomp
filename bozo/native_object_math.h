@@ -10,5 +10,7 @@ struct ObjectWorldInput {
 };
 struct ObjectWorldResult {math::Matrix local,world;};
 ObjectWorldResult objectWorld(const ObjectWorldInput &);
+// VU program 0x720: math::quaternionMatrix, or the same in PS2 words when a component is past 1e8 or exponent 255.
+math::Matrix quaternionRows(__m128 quaternion);
 bool nativeObjectMathInstruction(uint8_t *,R5900Context *,Runtime *,uint32_t pc);
 }

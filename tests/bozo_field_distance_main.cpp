@@ -436,9 +436,12 @@ int main(){try{
         if(which==0)c.pc=0;else if(which==1)c.r[31].uw[0]=0;else if(which==2)c.r[2].uw[0]+=16;else if(which==3){pc=0x38011c;c.r[2].uw[0]=stack+0x2a0;}else if(which==4){pc=0x380124;c.r[2].uw[0]=stack+0x2a0;}
         else {const uint32_t bad=which==5?0x7fa01234:which==6?0x7f800000:0x71800000;std::memcpy(rt.memory.hostPointer(stack+0x290,4),&bad,4);}
         const auto before=c;const auto fp=_mm_getcsr();const auto ram=std::vector<uint8_t>(rt.memory.flat(),rt.memory.flat()+bozo::kFlatBytes);bool rejected=false;
-        try{vp2s::nativeMathInstruction(rt.memory.flat(),&c,&rt,pc);}catch(const std::runtime_error &){rejected=true;}check(rejected && (_mm_getcsr()|0x3f)==(fp|0x3f) && !std::memcmp(&before,&c,sizeof(c)) && !std::memcmp(ram.data(),rt.memory.flat(),ram.size()));
+        try{vp2s::nativeMathInstruction(rt.memory.flat(),&c,&rt,pc);}catch(const std::runtime_error &){rejected=true;}
+        if(which>=5){// VU0 has no infinity: an exponent-255 word is a number and the block computes on (issue #34).
+            check(!rejected && (_mm_getcsr()|0x3f)==(fp|0x3f));std::memcpy(rt.memory.flat(),ram.data(),ram.size());continue;}
+        check(rejected && (_mm_getcsr()|0x3f)==(fp|0x3f) && !std::memcmp(&before,&c,sizeof(c)) && !std::memcmp(ram.data(),rt.memory.flat(),ram.size()));
     }}
-    std::printf("%u bounded movement rotation consumers,%u identity cases, integer quaternion/row-product oracle and8 readonly rejections passed\n",movementRotations,knownMovementRotations);
+    std::printf("%u bounded movement rotation consumers,%u identity cases, integer quaternion/row-product oracle, 5 readonly rejections and 3 PS2-rule runs passed\n",movementRotations,knownMovementRotations);
     unsigned vectorBlocks=0;
     struct VectorBlock{uint32_t first;unsigned sourceReg;bool stack;uint32_t sourceOffset;unsigned destinationReg;uint32_t destinationOffset;bool dot;};
     const VectorBlock vectorCases[]={{0x439258,5,true,0x100,4,0x90,false},{0x439880,5,true,0x100,4,0x80,false},
@@ -543,9 +546,12 @@ int main(){try{
         if(which==0)c.r[3].uw[0]=object+0x250;else if(which==1){pc=0x39f1e0;c.r[3].uw[0]=object+0x90;}else if(which==2)c.r[16].uw[0]=0;
         else{const uint32_t bad=which==3?0x7f800000:0x7fc00001;std::memcpy(rt.memory.hostPointer(object+0x214,4),&bad,4);}
         const auto before=c;const auto fp=_mm_getcsr();const auto ram=std::vector<uint8_t>(rt.memory.flat(),rt.memory.flat()+bozo::kFlatBytes);bool rejected=false;
-        try{vp2s::nativeMathInstruction(rt.memory.flat(),&c,&rt,pc);}catch(const std::runtime_error &){rejected=true;}check(rejected && (_mm_getcsr()|0x3f)==(fp|0x3f) && !std::memcmp(&before,&c,sizeof(c)) && !std::memcmp(ram.data(),rt.memory.flat(),ram.size()));
+        try{vp2s::nativeMathInstruction(rt.memory.flat(),&c,&rt,pc);}catch(const std::runtime_error &){rejected=true;}
+        if(which>=3){// VU0 has no infinity: an exponent-255 word is a number and the block computes on (issue #34).
+            check(!rejected && (_mm_getcsr()|0x3f)==(fp|0x3f));std::memcpy(rt.memory.flat(),ram.data(),ram.size());continue;}
+        check(rejected && (_mm_getcsr()|0x3f)==(fp|0x3f) && !std::memcmp(&before,&c,sizeof(c)) && !std::memcmp(ram.data(),rt.memory.flat(),ram.size()));
     }}
-    std::printf("%u object compositions (%u matrix products) and5 readonly rejections passed\n",compositions,composedProducts);
+    std::printf("%u object compositions (%u matrix products), 3 readonly rejections and 2 PS2-rule runs passed\n",compositions,composedProducts);
     unsigned objectRotations=0;
     for(unsigned mode:{_MM_ROUND_NEAREST})for(unsigned seed=0;seed<128;++seed){
         auto &a=original.runtime(),&b=adapted.runtime();std::memset(a.memory.flat(),0x63+seed,bozo::kFlatBytes);const uint32_t aliases[]={0,0x20000000,0x30000000,0x80000000,0xa0000000};
@@ -571,9 +577,12 @@ int main(){try{
         if(which==0)c.pc=0;else if(which==1)c.r[31].uw[0]=0;else if(which==2)c.r[3].uw[0]+=16;else if(which==3){pc=0x39f31c;}else if(which==4){pc=0x39f324;}
         else {const uint32_t bad=which==5?0x7fa01234:0x7f800000;std::memcpy(rt.memory.hostPointer(stack+0x24,4),&bad,4);}
         const auto before=c;const auto fp=_mm_getcsr();const auto ram=std::vector<uint8_t>(rt.memory.flat(),rt.memory.flat()+bozo::kFlatBytes);bool rejected=false;
-        try{vp2s::nativeMathInstruction(rt.memory.flat(),&c,&rt,pc);}catch(const std::runtime_error &){rejected=true;}check(rejected && (_mm_getcsr()|0x3f)==(fp|0x3f) && !std::memcmp(&before,&c,sizeof(c)) && !std::memcmp(ram.data(),rt.memory.flat(),ram.size()));
+        try{vp2s::nativeMathInstruction(rt.memory.flat(),&c,&rt,pc);}catch(const std::runtime_error &){rejected=true;}
+        if(which>=5){// VU0 has no infinity: an exponent-255 word is a number and the block computes on (issue #34).
+            check(!rejected && (_mm_getcsr()|0x3f)==(fp|0x3f));std::memcpy(rt.memory.flat(),ram.data(),ram.size());continue;}
+        check(rejected && (_mm_getcsr()|0x3f)==(fp|0x3f) && !std::memcmp(&before,&c,sizeof(c)) && !std::memcmp(ram.data(),rt.memory.flat(),ram.size()));
     }}
-    std::printf("%u object rotations (quaternion getter output), engine VU0 oracle and7 readonly rejections passed\n",objectRotations);
+    std::printf("%u object rotations (quaternion getter output), engine VU0 oracle, 5 readonly rejections and 2 PS2-rule runs passed\n",objectRotations);
     // mod003 396c00: quaternion at s0+250, program 0x720, rows to SP+40.
     unsigned facingRotations=0,facingRejects=0;
     for(unsigned seed=0;seed<256;++seed){
@@ -596,7 +605,9 @@ int main(){try{
         else{const uint32_t inf=0x7f800000;std::memcpy(rt.memory.hostPointer(object+0x254,4),&inf,4);}
         const auto snapshot=std::vector<uint8_t>(rt.memory.flat(),rt.memory.flat()+bozo::kFlatBytes);const auto bad0=bad;bool rejected=false;
         try{vp2s::nativeMathInstruction(rt.memory.flat(),&bad,&rt,pc);}catch(const std::runtime_error &){rejected=true;}
-        check(rejected && !std::memcmp(&bad,&bad0,sizeof(bad)) && !std::memcmp(snapshot.data(),rt.memory.flat(),snapshot.size()));++facingRejects;
+        if(seed%3==2){// VU0 has no infinity: an exponent-255 word is a number and the block computes on (issue #34).
+            check(!rejected);std::memcpy(rt.memory.flat(),snapshot.data(),snapshot.size());}
+        else check(rejected && !std::memcmp(&bad,&bad0,sizeof(bad)) && !std::memcmp(snapshot.data(),rt.memory.flat(),snapshot.size()));++facingRejects;
     }
     std::printf("%u mod003 396c00 facing rotations match the engine VU0 oracle (%u rejections)\n",facingRotations,facingRejects);
     // mod003 396a80: quaternion at a0+b0, program 0x720, rows to SP+20 (object yaw).
@@ -623,7 +634,9 @@ int main(){try{
         else{const uint32_t inf=0x7f800000;std::memcpy(rt.memory.hostPointer(object+0xb4,4),&inf,4);}
         const auto snapshot=std::vector<uint8_t>(rt.memory.flat(),rt.memory.flat()+bozo::kFlatBytes);const auto bad0=bad;bool rejected=false;
         try{vp2s::nativeMathInstruction(rt.memory.flat(),&bad,&rt,pc);}catch(const std::runtime_error &){rejected=true;}
-        check(rejected && !std::memcmp(&bad,&bad0,sizeof(bad)) && !std::memcmp(snapshot.data(),rt.memory.flat(),snapshot.size()));++yawRejects;
+        if(seed%4==3){// VU0 has no infinity: an exponent-255 word is a number and the block computes on (issue #34).
+            check(!rejected);std::memcpy(rt.memory.flat(),snapshot.data(),snapshot.size());}
+        else check(rejected && !std::memcmp(&bad,&bad0,sizeof(bad)) && !std::memcmp(snapshot.data(),rt.memory.flat(),snapshot.size()));++yawRejects;
     }
     std::printf("%u mod003 396a80 object-yaw rotations match the engine VU0 oracle (%u rejections)\n",yawRotations,yawRejects);
     // mod003 effect 15e870 rotation blocks (nine copies; object in s0, s2 or s3):
@@ -652,7 +665,9 @@ int main(){try{
         else{const uint32_t inf=0x7f800000;std::memcpy(rt.memory.hostPointer(object+0x84,4),&inf,4);}
         const auto snapshot=std::vector<uint8_t>(rt.memory.flat(),rt.memory.flat()+bozo::kFlatBytes);const auto bad0=bad;bool rejected=false;
         try{vp2s::nativeMathInstruction(rt.memory.flat(),&bad,&rt,pc);}catch(const std::runtime_error &){rejected=true;}
-        check(rejected && !std::memcmp(&bad,&bad0,sizeof(bad)) && !std::memcmp(snapshot.data(),rt.memory.flat(),snapshot.size()));++effectRejects;
+        if(seed%4==3){// VU0 has no infinity: an exponent-255 word is a number and the block computes on (issue #34).
+            check(!rejected);std::memcpy(rt.memory.flat(),snapshot.data(),snapshot.size());}
+        else check(rejected && !std::memcmp(&bad,&bad0,sizeof(bad)) && !std::memcmp(snapshot.data(),rt.memory.flat(),snapshot.size()));++effectRejects;
     }
     std::printf("%u mod003 effect rotations (nine blocks) match the engine VU0 oracle (%u rejections)\n",effectRotations,effectRejects);
     // The generic 0x720 idiom: LQC2 vf5, VCALLMS 0x720 (+4 or +8), CFC2.I, SQC2 vf8..vf10 at 0/16/32.

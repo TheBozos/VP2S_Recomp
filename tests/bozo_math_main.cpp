@@ -745,9 +745,12 @@ int main(int argc,char **argv){try{
             const uint32_t bad=which==4?0x7f800000:0x7fc00001;std::memcpy(rt.memory.hostPointer(first+0x150+4,4),&bad,4);}
         const auto before=c;const auto fp=_mm_getcsr();const auto ram=std::vector<uint8_t>(rt.memory.flat(),rt.memory.flat()+bozo::kFlatBytes);bool rejected=false;
         try{vp2s::nativeMathInstruction(rt.memory.flat(),&c,&rt,pc);}catch(const std::runtime_error &){rejected=true;}
+        
+        if(which>=4){// VU0 has no infinity: an exponent-255 word is a number and the block computes on (issue #34).
+            check(!rejected && (_mm_getcsr()|0x3f)==(fp|0x3f));std::memcpy(rt.memory.flat(),ram.data(),ram.size());continue;}
         check(rejected && (_mm_getcsr()|0x3f)==(fp|0x3f) && !std::memcmp(&before,&c,sizeof(c)) && !std::memcmp(ram.data(),rt.memory.flat(),ram.size()));
     }}
-    std::printf("%u object overlap cases (spill, basis scales, %u touching spheres) and6 readonly rejections passed\n",overlapCases,touching);
+    std::printf("%u object overlap cases (spill, basis scales, %u touching spheres), 4 readonly rejections and 2 PS2-rule runs passed\n",overlapCases,touching);
     {   // Object pair set-up 1f9130 (mod003 398324): its two 0x7f0 basis-length sites
         // against the ps2f reference (nearest even), the register loads, and rejections.
         auto &rt=native.runtime();constexpr uint32_t stack=0x70003870,first=0x180000,second=0x184000;unsigned setupCases=0;

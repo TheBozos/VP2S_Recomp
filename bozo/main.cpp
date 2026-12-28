@@ -221,13 +221,50 @@ public:
     uint64_t filterFrame=~0ull,filterAlphaFrame=~0ull;
     // Equality, not "up to": a save state takes the frame count back, and a filter of the later frames is then no longer running.
     bool filterRunning(){return filterFrame!=~0ull && (native.framesEnded()==filterFrame || native.framesEnded()==filterFrame+1);}
-    void mirrorFilterAlpha(const vp2s::NativeModelSubmission &submission){
-        if(!filterRunning() || scene.offscreenTarget())return;
-        if(filterAlphaFrame!=native.framesEnded()){filterAlphaFrame=native.framesEnded();solidFrameImage(kFilterAlpha);}
-        for(const auto &batch:submission.batches){auto m=batch.material;
+    // The least alpha of a texture's texels, kept as long as the texture lives.
+    struct LeastAlpha {std::weak_ptr<const bozo::render::Texture> texture;uint32_t least=0;};
+    std::unordered_map<const bozo::render::Texture *,LeastAlpha> leastAlphas;
+    uint32_t leastAlpha(const std::shared_ptr<const bozo::render::Texture> &texture){
+        auto &entry=leastAlphas[texture.get()];
+        if(entry.texture.lock()==texture)return entry.least;
+        if(leastAlphas.size()>4096)std::erase_if(leastAlphas,[&](const auto &e){return e.first!=texture.get() && e.second.texture.expired();});
+        auto &fresh=leastAlphas[texture.get()];fresh.texture=texture;
+        fresh.least=texture->rgba.empty()?0u:0xffu;   // no texels to read (compressed): anything
+        for(uint32_t c:texture->rgba)fresh.least=std::min(fresh.least,c>>24);
+        return fresh.least;
+    }
+    // Whether every pixel this batch covers gets alpha 1.0 (0x80 or more, as the image holds it).
+    bool writesFullAlpha(const vp2s::NativeModelBatch &batch){
+        const auto &m=batch.material;uint32_t vertex=0xff;
+        for(const auto &v:batch.vertices)vertex=std::min(vertex,v.rgba>>24);
+        if(!(m.textured && batch.texture && m.textureAlpha))return vertex>=0x80;
+        if(m.textureFunction!=bozo::render::Material::TextureFunction::Modulate || m.imageProcessing)return false;
+        return vertex>=0x80 && leastAlpha(batch.texture)>=0x80;
+    }
+    // The scene's batches held back for image 13. Drawn once the solid scene's depth is complete, only the surface in front
+    // passes the depth test, so a solid batch of alpha 1.0 over an image that is 1.0 everywhere needs no draw at all: most
+    // of a cave's batches (issue #37).
+    std::vector<vp2s::NativeModelBatch> filterAlphaHeld;
+    bool filterAlphaFull=false;   // image 13 held 1.0 everywhere when the held batches began
+    void flushFilterAlpha(){
+        for(const auto &batch:filterAlphaHeld){auto m=batch.material;
             m.target=kFilterAlpha;m.targetWidth=m.targetHeight=0;m.frameDepth=true;m.depthWrite=false;m.alphaBlend=true;
             m.blend=bozo::render::Material::Blend::Alpha;m.gsBlend=true;m.blendA=2;m.blendB=2;m.blendC=0;m.blendD=2;m.colourMask=0xFu;m.fog=false;
             drawTextured(m,batch.matrix.data(),batch.vertices.data(),batch.vertices.size(),batch.texture);}
+        if(!filterAlphaHeld.empty())filterAlphaFull=false;
+        filterAlphaHeld.clear();
+    }
+    void mirrorFilterAlpha(const vp2s::NativeModelSubmission &submission){
+        if(!filterRunning() || scene.offscreenTarget())return;
+        if(filterAlphaFrame!=native.framesEnded()){filterAlphaFrame=native.framesEnded();filterAlphaHeld.clear();solidFrameImage(kFilterAlpha);filterAlphaFull=true;}
+        static const bool all=VP2S_ENV("VP2S_BOZO_FILTER_ALPHA_ALL")!=nullptr;   // comparison only: every batch, at once
+        for(const auto &batch:submission.batches){
+            const auto &m=batch.material;
+            if(!all && filterAlphaFull && m.depthTest && m.depthWrite && !m.alphaBlend && writesFullAlpha(batch))continue;
+            filterAlphaHeld.push_back(batch);
+            // One that leaves no depth does not hide what the scene draws behind it later: in its turn.
+            if(all || !m.depthTest || !m.depthWrite)flushFilterAlpha();
+        }
     }
     // Spell-cast trail 1545f0 (native_trail.h). The frame's GS alpha is 0x80 everywhere for it (G 1, alpha 1.0): on the GS
     // every scene draw sets FBA, the cast's particles included (PCSX2 dump of a battle 0x8f Heal cast: FBA_1 is 0 only
@@ -443,11 +480,13 @@ public:
         scene.endOffscreen();auto &renderer=bozo::render::Renderer::instance();
         if(sceneClip[2]>sceneClip[0])renderer.setClip(sceneClip[0],sceneClip[1],sceneClip[2],sceneClip[3]);else renderer.clearClip();
     }
-    void flushDeferredModels(){
+    // `model`: before a scene model's draw; any other draw may write depth over the batches held for the glow's alpha.
+    void flushDeferredModels(bool model=false){
         // Every native draw but a plain model's (drawNativeModel) passes here first: none is ported into an offscreen target.
         if(scene.offscreenTarget())throw std::runtime_error("unported native draw into an offscreen target");
         for(const auto &s:deferredModels){drawModelBatches(s);mirrorFilterAlpha(s);excludeFromShadows(s);}
         deferredModels.clear();deferredOwner=0;
+        if(!model)flushFilterAlpha();
     }
     void drawNativeModel(const vp2s::NativeModelSubmission &submission)override{
         // Diagnostic only: VP2S_BOZO_DEBUG_BLEND_AD=<ALPHA byte, hex> draws that blend form's model batches as their
@@ -559,10 +598,10 @@ public:
             flushDeferredModels();drawModelBatches(submission);excludeFromShadows(submission);
         }
         else if(submission.deferUntil){
-            if(deferredOwner && deferredOwner!=submission.deferUntil)flushDeferredModels();
+            if(deferredOwner && deferredOwner!=submission.deferUntil)flushDeferredModels(true);
             deferredModels.push_back(submission);deferredOwner=submission.deferUntil;
         }
-        else{flushDeferredModels();drawModelBatches(submission);mirrorFilterAlpha(submission);excludeFromShadows(submission);}
+        else{flushDeferredModels(true);drawModelBatches(submission);mirrorFilterAlpha(submission);excludeFromShadows(submission);}
         if(VP2S_ENV("VP2S_BOZO_TRACE_QUEUES"))std::fprintf(stderr,"[vp2s:models] native object=%x camera=%x batches=%zu shadow=%zu/%zu defer=%x\n",submission.object,submission.camera,
             submission.batches.size(),submission.shadowIncrement.size()/3,submission.shadowDecrement.size()/3,submission.deferUntil);
     }
@@ -2582,7 +2621,8 @@ int main(int argc,char **argv) {
             // The engine's real-time layer: the game on a thread of its own, the window showing what the
             // renderer publishes, the PC's gamepads and keyboard as the pads, the mixer's samples played.
             bozo::app::DevicePad pad;
-            if(options.padScript.empty() && !hiddenWindow)host.native.libraries().pad.input=&pad;
+            vp2s::RangedPads devices(pad);   // with the player's stick range (native_sticks.h)
+            if(options.padScript.empty() && !hiddenWindow)host.native.libraries().pad.input=&devices;
             // The speakers' queue: 64 ms (the engine's default 32). A map change still has frames of about 26 ms
             // (2026-11-29, warp 79 -> 13), and the sound is made on the game's frames, so a 32 ms queue ran dry for 17 ms
             // (the crackle the user heard); the hidden window's queue model shows 0 ms missing at 64.
@@ -2741,6 +2781,12 @@ int main(int argc,char **argv) {
                 if(ui::choiceRow("Stick Dead Zone","How far a stick moves before it counts. Game ignores the first quarter, as on "
                                  "the PS2; less answers sooner (Off: a drifting stick moves the camera).",&zone,kZones,5)){
                     vp2s::setStickDeadZone(kPercent[zone]);vp2s::saveDisplaySettings();}
+                // How far a stick must go to count as pushed all the way (native_sticks.h).
+                static const char *const kRanges[]={"Full","90%","80%","70%","60%"};
+                int range=std::clamp((100-vp2s::stickRange()+5)/10,0,4);
+                if(ui::choiceRow("Stick Range","How far you push a stick for a full push. If the character turns but hardly walks, "
+                                 "yours stops short: choose less.",&range,kRanges,5)){
+                    vp2s::setStickRange(100-range*10);vp2s::saveDisplaySettings();}
                 if(vp2s::onlineGuest())ImGui::TextDisabled("Online co-op: the host's Game Rate and dead zone are used until the session ends.");});
             // F2 > Languages: the voices of the other discs found (shown only when there is one).
             if(!vp2s::languageDiscs().empty())bozo::app::ui::registerTab("Languages",[]{

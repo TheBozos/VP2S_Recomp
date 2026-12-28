@@ -6,6 +6,7 @@
 #include "bozo/port.h"
 #include <algorithm>
 #include <atomic>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -65,6 +66,29 @@ void setStickDeadZone(int percent){
     if(const auto hook=engineZone.load())hook(used==kStickDeadZoneGame?0.1f:float(used)/100.f);
 }
 void setEngineStickDeadZone(void (*hook)(float)){engineZone.store(hook);setStickDeadZone(chosen.load(std::memory_order_relaxed));}
+namespace {std::atomic<int> range{100};}
+int stickRange(){   // VP2S_STICK_RANGE (tests): a percent
+    static const int env=[]{const char *v=VP2S_ENV("VP2S_STICK_RANGE");return v?std::clamp(std::atoi(v),50,100):0;}();
+    return env?env:range.load(std::memory_order_relaxed);}
+void setStickRange(int percent){
+    const int used=std::clamp(percent,50,100);
+    if(range.exchange(used,std::memory_order_relaxed)!=used)std::fprintf(stderr,"[vp2s:sticks] range: %d%% of the travel is a full push\n",used);
+}
+void rangedStick(uint8_t &x,uint8_t &y,int percent){
+    if(percent>=100)return;
+    const auto axis=[&](uint8_t raw){const int v=(int(raw)-0x80)*100;
+        return uint8_t(0x80+std::clamp((v+(v<0?-percent/2:percent/2))/percent,-128,127));};
+    x=axis(x);y=axis(y);
+}
+void RangedPads::read(uint32_t frame,int player,bozo::libs::PadInputState &out){
+    devices_.read(frame,player,out);
+    if(player==0){
+        const float dx=float(out.lx)-128.f,dy=float(out.ly)-128.f;
+        const int step=std::min(10,int(std::sqrt(dx*dx+dy*dy)/12.7f));
+        if(step>reached_){reached_=step;std::fprintf(stderr,"[vp2s:sticks] left stick pushed %d%% of its travel so far\n",step*10);}
+    }
+    rangedStick(out.lx,out.ly,stickRange());rangedStick(out.rx,out.ry,stickRange());
+}
 void installStickDeadZone(Runtime &rt){
     if(!rt.functions.generated(0x11fa00))throw std::runtime_error("native sticks: 11fa00 has no generated function");
     rt.functions.setOverride(0x11fa00,sticks);

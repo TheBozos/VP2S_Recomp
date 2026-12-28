@@ -209,7 +209,7 @@ NativeModelSubmission NativeParticleDraws::capture(Runtime *rt,NativeAssets &ass
     // wraps in the GIF byte (-1 -> 0xff). Both checked against images 3, 4, 5 and 7 in the ribbon test.
     const auto pointColour=[&](const uint8_t *point,const uint8_t *shape){
         const auto light=litColour(point);
-        if(plain){uint32_t rgba=0;for(unsigned i=0;i<4;++i){auto channel=number(value<float>(point,16+4*i));
+        if(plain){uint32_t rgba=0;for(unsigned i=0;i<4;++i){auto channel=position(value<float>(point,16+4*i));   // FTOI0 saturates, below
                 if(!identity)channel=std::clamp(channel*light[i],0.f,limit[i]);
                 const int32_t fixed=channel<=-2147483648.f?INT32_MIN:channel>=2147483648.f?INT32_MAX:int32_t(channel);rgba|=(uint32_t(fixed)&0xffu)<<(8*i);}
             return rgba;}

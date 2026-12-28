@@ -1,6 +1,7 @@
 #include "decomp/guest_bytes.h"
 #include "native_cast.h"
 #include "native_kernel.h"
+#include "native_frame.h"
 #include "native_assets.h"
 #include "bozo/ee/dispatcher.h"
 #include <cstdio>
@@ -43,6 +44,7 @@ void nativeWorkStack(R5900Context *c,Runtime *rt,uint32_t pc){
         if(c->r[29].uw[0]<0x70000000 || c->r[29].uw[0]>0x70003ff0)
             throw std::runtime_error("native work-stack return is outside its work frame");
         d->kernel().resumeThreadStack(c->r[saved].uw[0]);
+        if(pc==0x2bf058)nativeClothDone(c,rt);
     }
 }
 // libc memmove (132d38): the bytes move as the original moves them (overlap allowed), and

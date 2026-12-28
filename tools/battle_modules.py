@@ -7,8 +7,13 @@ enemy, a stage), so capturing them from memory one crash at a time missed most o
 tutorial battle after an einherjar joined). Each part whose first words are a module header (0, id, load, text size,
 data, bss, ctor range) becomes a captured module, cut at the header's end (0x40 + text + data, where the game's own
 copy ends; the ctor range can end before it: mod147). The old memory captures match these bytes word for word, 47 of
-them were 0x40 bytes short (they saved text + data) and are replaced. Modules the extractor already finds on the disc
-(modules.json) are skipped.
+them were 0x40 bytes short (they saved text + data) and are replaced. The disc's modules 1-25 are left to the extractor
+(modules.json). A later one it lists too (a disc image that keeps it outside the packs) is written here all the same: the
+code generation takes 1-25 and this folder, so a module skipped here was built into nothing, and the game stopped at the
+first battle ("jump to 0x511800", reports 210372 and 236339).
+
+The list of what was written is captured_modules/modules.txt: missing() names what is gone since. A build without the
+battle core or with a file missing stops there instead of making a game that cannot fight.
 
 The battle core comes from the disc too, so a player's build needs no capture:
   mod028 (0x36d900) is an ordinary part of the archive (its slot is outside the overlays');
@@ -33,6 +38,19 @@ ROOT = Path(__file__).resolve().parent.parent
 SLOTS = (0x514000, 0x550000)
 BATTLE_CORE = 0x36d900                 # mod028's slot
 MOD027_FILE = 1780
+DISC_MODULES = 25                      # mod001-mod025: the extractor's, always generated
+CORE = ('0035ec80_027.bin', '0036d900_028.bin')
+LIST = 'modules.txt'
+
+
+def missing(folder: Path):
+    """The module files a player's build needs that are not in the folder (a list written by main; the battle core always)."""
+    folder = Path(folder)
+    try:
+        names = [line.strip() for line in (folder / LIST).read_text(encoding='utf-8').splitlines() if line.strip()]
+    except OSError:
+        names = []
+    return [n for n in dict.fromkeys(list(CORE) + names) if not (folder / n).is_file() or not (folder / n).stat().st_size]
 
 
 def module_parts(assets: Path):
@@ -95,13 +113,15 @@ def main():
     a = ap.parse_args()
     assets = a.build / 'extract' / 'assets'
     out = a.build / 'captured_modules'
-    known = {m['id'] for m in json.loads((a.build / 'extract' / 'modules.json').read_text())}
+    known = {m['id'] for m in json.loads((a.build / 'extract' / 'modules.json').read_text()) if m['id'] <= DISC_MODULES}
     out.mkdir(exist_ok=True)
     added = replaced = 0
+    names = []
     for ident, load, image in module_parts(assets) + ([mod027(a.iso)] if a.iso else []):
         if ident in known:
             continue
         path = out / f'{load:08x}_{ident:03d}.bin'
+        names.append(path.name)
         if path.exists():
             if path.read_bytes() == image:
                 continue
@@ -110,6 +130,12 @@ def main():
             added += 1
         path.write_bytes(image)
     print(f'modules added: {added}, replaced: {replaced}, captured now: {len(list(out.glob("*.bin")))}')
+    if a.iso:
+        (out / LIST).write_text(''.join(n + '\n' for n in names), encoding='utf-8')
+        if gone := missing(out):
+            raise SystemExit(f'battle modules missing after the extraction: {", ".join(gone[:6])}'
+                             f'{" ..." if len(gone) > 6 else ""} in {out}. Not in this disc image, or removed by a '
+                             'security program: make a fresh copy of the USA disc, or allow this folder, and prepare again.')
     return 0
 
 

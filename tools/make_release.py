@@ -4,7 +4,7 @@ VP2S_Recomp) with the code, the build kit and RecompLauncher's manifest, its SHA
 corresponding sources of what the kit redistributes. Nothing of the game is in it: the player's PC builds the game
 from their own disc (tools/vp2s_build.py). Adapted from TMB_Recomp's tools/make_release.py (the team's scheme).
 
-  python tools/make_release.py --version 0.1.0 --kit D:/tmb_kit_bozo/kit --out D:/BozoScratch/VP2S/release [--with-sources]
+  python tools/make_release.py --version 0.1.0 --kit D:/bozo_kit/kit --out D:/BozoScratch/VP2S/release [--with-sources]
   python tools/make_release.py --version 0.1.0 --kit ... --out ... --with-sources --publish [--dry-run]
 
 What it does, from <commit> (default HEAD; only committed files count, the working tree is never read):
@@ -67,6 +67,8 @@ GAME_DIR_RE = re.compile(r'(^|/)(generated|generated_[a-z]+|game|disc|build|buil
 SUBMODULE_FILES = {'external/PS2Recomp': ['tools/vu1_lift.py', 'LICENSE']}
 # Files of the source that are no game data though they look like it (none yet: list them here, with the reason).
 SOURCE_ALLOWED = ()
+# The engine release's own compiled objects (0.7.112+), one folder per platform: a release ships its platform's only.
+ENGINE_COMPILED = 'source/' + ENGINE_DIR + '/compiled/'
 
 
 LAUNCHER_EXE = 'VP2S Launcher.exe'
@@ -89,6 +91,13 @@ def release_manifest(manifest, version):
 def game_name(rel):
     """True when a release path is named like the game's files or the build's output folders."""
     return bool(DISC_NAME_RE.search(rel) or (not rel.startswith('kit/') and GAME_DIR_RE.search(rel)))
+
+
+def engine_object(rel, head):
+    """True for a compiled object of the engine's Linux build: an ELF relocatable file for x86-64, in its folder only
+    (the game's programs are executables and IRX modules for MIPS)."""
+    return rel.startswith(ENGINE_COMPILED + 'linux-x64/') and rel.endswith('.o') and \
+        head[:6] == b'\x7fELF\x02\x01' and head[16:20] == b'\x01\x00\x3e\x00'
 
 
 # wyrmyon's UDP bridge (invite codes) in its archive, per platform of the engine's runtime/CMakeLists.txt.
@@ -242,8 +251,8 @@ def audit_tree(folder, allow_pe=False, rel_prefix=''):
             if game_name(rel_prefix + rel):
                 problems.append('%s: a disc file name or a generated / game folder' % rel)
             with open(p, 'rb') as f:
-                head = f.read(4)
-                if head == b'\x7fELF':
+                head = f.read(20)
+                if head[:4] == b'\x7fELF' and not engine_object(rel_prefix + rel, head):
                     problems.append('%s: an ELF file' % rel)
                 if not allow_pe and head[:2] == b'MZ':
                     problems.append('%s: an executable' % rel)
@@ -419,6 +428,8 @@ def licence_files_in_source_package(path):
 # ---- the release ----
 
 class Release:
+    compiled_platform = 'windows-x64'
+
     def __init__(self, args):
         self.args = args
         self.out = os.path.abspath(args.out)
@@ -465,6 +476,10 @@ class Release:
         os.makedirs(self.downloads, exist_ok=True)
         run([cmake, '-DBOZO_ENGINE_DOWNLOADS=' + self.downloads, '-P',
              os.path.join(self.source, 'cmake', 'bozo_engine_fetch.cmake')])
+        compiled = os.path.join(self.stage, *ENGINE_COMPILED.rstrip('/').split('/'))
+        for platform in os.listdir(compiled) if os.path.isdir(compiled) else ():
+            if platform != self.compiled_platform:
+                rmtree(os.path.join(compiled, platform))
         self.export_submodule_files()
         files = sorted(os.path.relpath(os.path.join(d, n), self.source).replace('\\', '/')
                        for d, _s, names in os.walk(self.source) for n in names)
@@ -1078,6 +1093,7 @@ class LinuxRelease(Release):
     with only the libraries' sources (deps/: SDL3, Dear ImGui; the compiler, Python and FFmpeg are the system's), the
     launcher built for Linux (vp2s-launcher), the licences and a README. No GPL program is redistributed (vu1_lift.py
     is source): no sources zip."""
+    compiled_platform = 'linux-x64'
 
     def __init__(self, args):
         super().__init__(args)
@@ -1329,7 +1345,7 @@ def verify_tar(path, top=TOP):
             if rel.startswith('source/') and ('/__pycache__/' in rel or rel.endswith('.pyc')):
                 problems.append('%s: a Python bytecode cache (it holds the build machine paths)' % n)
             head = tf.extractfile(m).read(0x8006)
-            if head[:4] == b'\x7fELF' and rel not in LINUX_PROGRAMS:
+            if head[:4] == b'\x7fELF' and rel not in LINUX_PROGRAMS and not engine_object(rel, head):
                 problems.append('%s: an ELF file' % n)
             if len(head) >= 0x8006 and head[0x8001:0x8006] == b'CD001':
                 problems.append('%s: an ISO9660 volume' % n)

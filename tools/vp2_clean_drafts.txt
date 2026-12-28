@@ -454,6 +454,7 @@
 100b30 a0 ProceduralMesh
 100b30 a0 ProceduralMeshScreenCopy
 100b30 a0 ProceduralMeshScreenCopy152d50
+100b30 a0 ProgramThread
 100b30 a0 ProjectorBox
 100b30 a0 PromptBacking
 100b30 a0 PromptPage
@@ -803,6 +804,7 @@
 119210 a1 SharedThread
 119400 a1 SharedThread
 1197c0 a0 DiscDrive
+1197c0 a0 ProgramThread
 1197c0 a0 SoundDriver
 119870 a0 DiscDrive
 119870 a0 HardDiskCopy
@@ -850,6 +852,7 @@
 11f970 a0 FrameObject
 11fb20 a0 FrameObject
 120420 a0 DeletionQueue
+120420 a1 CampPageItems
 120420 a1 CampPageParty
 120420 a1 CampScreen14
 120420 a1 CampScreen18
@@ -867,6 +870,7 @@
 120540 a1 CampFiles
 120540 a1 CampMenu
 120540 a1 CampMenuImageLoader
+120540 a1 CampPageItems
 120540 a1 CampPageParty
 120540 a1 CampScreen14
 120540 a1 CampScreen18
@@ -2062,6 +2066,7 @@
 2a6850 a0 TrackPool30_80
 2a6850 a1 KeyTrack30
 2a68a0 a1 Matrix
+2a6920 a0 KeyCurve18
 2a6980 a0 Matrix
 2a69f0 a0 KeyCurve18
 2a7860 a0 TrackPool10_50
@@ -6085,6 +6090,7 @@
 466670 a0 PlaceNamePage
 467240 a0 HoppingSigns
 4676e0 a0 HoppingSigns
+4677c0 a0 HoppingSigns
 4678d0 a0 HoppingSigns
 467980 a0 HoppingSigns
 467a60 a0 CrystalAroundACharacter
@@ -6894,6 +6900,7 @@
 49e410 a0 FieldSealstoneMenu
 49e410 a2 SealstoneListPage
 49e440 a0 FieldSealstoneMenu
+49e450 a0 CampPageItems
 49e450 a1 CampMenu
 49e570 a0 ListedItemsPage
 49e580 a0 FieldSealstoneMenu
@@ -7830,6 +7837,7 @@ mod019 49e090 a0 ElementPage_16b8b0
 mod019 49f060 a0 ElementPage_16b8b0
 mod019 49f0d0 a0 ElementPage_16b8b0
 mod019 49f140 a1 CampScreen19
+mod020 496210 a0 CampPageItems
 mod020 497ef0 a0 CampPageItems
 mod020 49da90 a0 AnyCampScreen
 mod020 49dad0 a0 AnyCampScreen

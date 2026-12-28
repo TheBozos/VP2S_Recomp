@@ -19722,6 +19722,86 @@ method mod357:5486b0 BattleSevenShotSkill::allShotsGone
 method mod309:544610 BattleAttack::hitUnit
 function 35f730 loadedExtraMemory
 function 35f700 loadedExtraNumber
+type HoppingSigns
+  d0 signsMenu *BattleMenu
+type BattleMenu
+  184 hoppingSigns *HoppingSigns
+type CampMenu
+  24 itemsPages *CampPageItems
+type ShopRowsPage
+  10c4 rowsStep
+method 3e3e00 BattleUnitBase::partAt
+method 385240 BattleSoundCues::cueAfter
+function 44aa10 nextObjectNumber
+method 311020 ChoicePage::addAnswer
+method 2ef7f0 Scissor15a420::open
+method 2a6920 KeyCurve18::valueAt
+method 2009f0 MeshPacketWriter::addPicture
+function 36b9c0 allocateFromHeap
+method 21a860 MeshElements::allocatePackets
+method mod028:499c40 UnitShadow::show
+method 379cb0 CameraRig::addStep
+method 1197c0 ProgramThread::destroyThread
+function 205810 givenBack
+method 4678d0 HoppingSigns::open
+method 479940 PageWithAHome::restoreBrightness
+method 448fa0 ListRoom::deleteRoom
+method 379ce0 CameraRig::addStepNow
+method 371f00 PlacedObject::takeTurnAngles
+method 21b450 MeshElementMorph::setAmount
+function 1272e0 splitFloat
+function 126608 splitDouble
+function 1264d8 joinDouble
+function 1266a8 addSplitDoubles
+function 126940 subtractDoubles
+function 1269a8 multiplyDoubles
+function 1268e8 addDoubles
+function 12dcc8 isFinite
+function 12de00 scaleByPowerOfTwo
+function 12fc30 textToNumber
+method 387c30 BattleSpriteList::stopPulse
+method 4a02e0 FormationPage::fitRows
+method 47a120 NumberedSprite::open
+method 3d6030 FieldManager::tintScreen
+method 311de0 ChoicePage::open
+method 2f13c0 ContinueArrow::open
+method 29c5e0 RecordRing::addRecord
+function 2168e0 invertTurn
+method 119870 ProgramThread::start
+method 42c750 KeyTrack40::clear
+method 3121e0 ShopRow::open
+method 2ec260 MovingPicture::useFilePicture
+method 29d900 TextureManager::dropUsesOf
+method 230230 ParticleEmitter::letRulesGo
+method mod037:5144d0 GroupedScenery::groundUnder
+method 3cf8f0 BattleSounds::stepLine
+method 3cf470 BattleSounds::stepLoading
+method 4a4200 PageWithAHome::placeAtHome
+method 460cb0 PageWithAHome::rememberHome
+method 4600c0 CampStatusBar::switchOff
+method 478900 CampMenu::dropNameFiles
+method 4bbef0 StagedBattleDisplay::stepPieceA
+method 4bbe00 StagedBattleDisplay::stepPieceB
+method 4bbd10 StagedBattleDisplay::stepPieceC
+method 4bbb10 StagedBattleDisplay::stepSlide
+method 4bb8c0 StagedBattleDisplay::stepSlidingPieces
+method 4bb7c0 StagedBattleDisplay::stepWaitingPieces
+method 4bb5d0 StagedBattleDisplay::stepMoreWaitingPieces
+method 4bb430 StagedBattleDisplay::stepSwellA
+method 4bb210 StagedBattleDisplay::stepSwellB
+method 4bb090 StagedBattleDisplay::stepGlow
+method 4badf0 StagedBattleDisplay::stepUpperBand
+method 4baba0 StagedBattleDisplay::stepSwellC
+method 4baa00 StagedBattleDisplay::stepSwellD
+method 4ba910 StagedBattleDisplay::stepBanner
+method 489280 BattleUnitBase::openSecondPack
+method 47d970 DetailPage::clearTexts
+method 479530 CampScrollBar::setShown
+method 2c0110 GeneralRecord::applySoundSettings
+function mod028:3715c0 listUnits
+method mod027:35f040 PadRecord::buttonsHeld
+function 30d140 takeItemsAway
+function 30d1b0 addItems
 bodies NodeHeader 8 ModelPack 1c 0=UpperLightBody 1=PartSetsBody 29=ProjectorBoxBody 43=SolidBoxBody 28=ProjectorBody 30=FlareBody 4=LightBody 42=WindBody 41=PointForceBody 40=FanForceBody 15=WallBody 16=SphereBody 45=ColliderBody 37=CapsuleBody 38=BallBody 39=PlaneBody 47=SolidRectangleBody 26=SheetBody 25=RingBody 24=RingBody 20=SteadyForceBody 21=DragForceBody 22=GravityBody 19=ChanceBody 36=ChainBody
 bodies NodeHeader 8 ModelPack 20 *=CameraBody
 given MovingPicture a0 2ec260

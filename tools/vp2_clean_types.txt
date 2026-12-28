@@ -193,7 +193,7 @@
 1197c0 a0 SoundDriver
 1197c0 v0 SoundDriver
 11bd40 a0 ProgramThread itself
-11bd40 v0 ProgramThread
+11bd40 v0 HardDiskCopy
 11da40 a0 DiscDrive
 11da40 v0 DiscDrive
 11dc60 a0 DiscDrive
@@ -2172,7 +2172,7 @@
 36aaf0 v0 BattleManagerAt50
 36ad80 a0 TargetChoice
 36ad80 a1 BattleUnitBase
-36af50 a0 BattleUnitBase
+36af50 a0 BattleSceneObject
 36af50 a1 BattleManager
 36af50 a2 BattleControl
 36b010 a0 FieldPlatform
@@ -3368,6 +3368,7 @@
 3d21f0 a0 MapScene
 3d23a0 a0 FieldObjectWithABody itself
 3d23a0 v0 FieldObjectWithABody
+3d28f0 a0 BattleSounds
 3d32b0 v0 CaptureFade
 3d3360 a0 CaptureFade itself
 3d3360 v0 CaptureFade
@@ -4202,7 +4203,9 @@
 424700 a0 BattleAnimatedObject
 424700 v0 BattleAnimatedObject
 4248e0 v0 BattleMotion
+424910 a1 Vec4
 424980 a0 BattleMotionPair
+4249c0 a1 Vec4
 424a60 a1 BattleMotion
 424e90 a0 BattleMotionPair
 424ed0 a1 BattleMotion
@@ -9827,7 +9830,6 @@ CharacterEyes+0 *EngineObjectRoot
 CharacterPanel+130 *PartyRecord
 DataPage+f0 *CampPageSettings
 DiscDrive+bc *DiscDrive
-DiscDrive+11c *DiscDrive
 ElementPage+598 *ElementPage
 EnemyThatHealsByHits+1778 *RenderNode
 FieldCharacterBase+1d4 *FieldCharacterBase
@@ -9856,6 +9858,5 @@ SceneList+94 *RenderCamera
 SecondGlowFilter+94 *GraphicsContext
 SecondGlowFilter+98 *DrawListWriter
 ShopRow_169f60+dc *ElementPage_169e20
-SoundPlayer+c *Scene
 UnitsInOrder+0 *BattleUnit
 mod004 Element+54 *ChapterTitlePage

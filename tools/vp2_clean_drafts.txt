@@ -788,7 +788,7 @@
 119400 a1 SharedThread
 1197c0 a0 SoundDriver
 119870 a0 DiscDrive
-119870 a0 ProgramThread
+119870 a0 HardDiskCopy
 119870 a0 SharedThread
 11da40 a0 DiscDrive
 11dd70 a0 DiscDrive
@@ -2139,6 +2139,7 @@
 2bedb0 a0 BattleAttackMaker
 2bedb0 a0 BattleAttackPart
 2bedb0 a0 BattleCamera
+2bedb0 a0 BattleCameraSign
 2bedb0 a0 BattleConversation
 2bedb0 a0 BattleEntry
 2bedb0 a0 BattleEntryCapture
@@ -2313,6 +2314,7 @@
 2bedb0 a0 SharedMarks
 2bedb0 a0 ShopScreen
 2bedb0 a0 SlowLoadingWatch
+2bedb0 a0 SoulCrushGauge
 2bedb0 a0 SpellCastAfterimage
 2bedb0 a0 SwellingBattleSign
 2bedb0 a0 TargetChoice
@@ -2330,6 +2332,7 @@
 2bedb0 a0 TimedFieldEffect
 2bedb0 a0 TimedScreenEffect
 2bedb0 a0 TitleScreen
+2bedb0 a0 TurningGauge
 2bedb0 a0 UnitAura
 2bedb0 a0 UnturnedUnitShadow
 2bedb0 a0 Vibration
@@ -3323,6 +3326,7 @@
 36aa50 a3 BattleControl
 36ad80 a0 TargetChoice
 36ad80 a1 BattleUnitBase
+36af50 a0 BattleSounds
 36af50 a0 BattleUnitBase
 36af50 a1 BattleManager
 36af50 a2 BattleControl
@@ -5207,6 +5211,7 @@
 424700 a0 AttackInListedParts
 424700 a0 BattleAttack
 424910 a0 BattleMotionPair
+424910 a1 Vec4
 424980 a0 BattleMotionPair
 4249c0 a0 BattleMotionPair
 424a60 a0 BattleMotionPair

@@ -639,16 +639,16 @@
 218070 a0 MeshElements
 218070 a1 Model
 218170 a0 MeshElements
-219620 a0 MeshElementsInAList
-21a630 a0 ListLink
+219620 a0 MeshElements
+21a630 a0 MeshElements
 21a860 a0 MeshElements
-21a970 a0 ListLink
+21a970 a0 List
 21aa00 a0 MeshElements
 21aa00 a1 DrawnShape
 21aa00 a2 SceneList
-21afe0 v0 MeshElementsInAList
-21b190 a0 ListLink
-21b190 v0 MeshElementsInAList
+21afe0 v0 MeshElements
+21b190 a0 MeshElements
+21b190 v0 MeshElements
 21b300 v0 List
 21b3d0 v0 MeshElementMorph
 21b450 a0 EngineObjectRoot
@@ -809,7 +809,8 @@
 2368a0 v0 SpellCastAfterimage
 2369d0 a0 SpellCastAfterimage itself
 2369d0 v0 SpellCastAfterimage
-2370a0 a0 RenderNode
+2370a0 a0 EngineObjectRoot
+2370a0 a1 Model
 237870 v0 MeshElementSkeleton
 237930 a0 MeshElementSkeleton itself
 237930 v0 MeshElementSkeleton
@@ -1057,6 +1058,7 @@
 25c860 a0 SceneObject itself
 25c860 v0 ScreenClear
 25cb60 a0 MeshFile
+25cbc0 a0 MeshFile
 25cd00 a0 MeshFile
 25d040 a0 Model
 25d320 a0 RenderNode
@@ -1537,7 +1539,7 @@
 2c0070 a1 EngineObjectRoot
 2c00a0 a1 EngineObjectRoot
 2c00a0 a2 EventTextureUploader
-2c00d0 a0 ListLink
+2c00d0 a0 List
 2c00d0 a1 GraphicsContext
 2c00d0 v0 List
 2c0110 a0 GeneralRecord
@@ -1696,7 +1698,6 @@
 2f02c0 a0 Text15a450
 2f06c0 a0 TextBase itself
 2f06c0 a1 SceneList
-2f06c0 t3 FieldSealstoneMenu
 2f0730 a0 Text15a450
 2f0730 a1 SceneList
 2f0990 a0 MovingPicture itself
@@ -1808,6 +1809,7 @@
 30daf0 a0 ScrollingList
 30db90 a0 ScrollingList
 30dd30 a0 ScrollingList
+30df20 a0 ScrollingList
 30df90 a0 ScrollingList
 30e4b0 a0 ScrollingListPage
 30e550 a0 ScrollingListPage itself
@@ -2265,8 +2267,8 @@
 3737e0 v0 DialogueWindow
 3738f0 a0 NineRowBanner
 373a00 v0 SceneList
-373c60 a0 MoviePageOfTitle_15bdb0 itself
-373c60 v0 MoviePageOfTitle_15bdb0
+373c60 a0 MoviePageOfTitle itself
+373c60 v0 MoviePageOfTitle
 373d10 a0 FieldPlatformOfAnEvent
 373e10 a0 FieldPlatform
 373eb0 v0 BootText
@@ -2280,7 +2282,7 @@
 374400 a0 PlayingSound
 374410 a0 PlayingSound
 374410 v0 PlayingSound
-374770 v0 MoviePageOfTitle_15bdb0
+374770 v0 MoviePageOfTitle
 374830 v0 SlowLoadingWatch
 374a90 v0 NineRowBanner
 374b20 a0 NineRowBanner itself
@@ -2942,7 +2944,7 @@
 3af880 v0 FadingWindForce
 3af9c0 v0 GameObject
 3afa50 v0 FieldColourChange
-3afaf0 v0 ChoicePage_15ad28
+3afaf0 v0 ChoicePage_15fcf8
 3afd10 a0 ChoicePage itself
 3aff10 a0 ElementPage
 3aff10 v0 ChoicePage_15ad28
@@ -3982,6 +3984,7 @@
 41de30 a0 FieldCharacterBase itself
 41de30 v0 FieldObjectWithOneModel
 41dec0 v0 MapMove
+41e1d0 a0 MapMove
 41e1d0 a2 FieldLeader
 41e200 a0 GameObject
 41e200 v0 MapMove
@@ -4171,7 +4174,7 @@
 42db50 t0 SheetPicture
 42dba0 a0 WalkAlongAPath
 42dcd0 v0 AlongAPath
-42dd60 v0 ChoicePage_15ad28
+42dd60 v0 ChoicePage_15fcf8
 42df30 a0 FieldMovie
 42df80 a0 BattleScreenEffect
 42df80 a1 CornerPicture
@@ -4506,7 +4509,7 @@
 4463c0 a0 SceneryTheWindMoves itself
 4463c0 a1 RenderNode
 446520 a0 SceneryTheWindMoves
-446e40 v0 ChoicePage_15ad28
+446e40 v0 ChoicePage_15fcf8
 447050 a0 KeyCurve40
 447050 v0 KeyCurve40
 447090 a0 FieldSceneSkip
@@ -4648,7 +4651,7 @@
 453a80 a0 FieldPause itself
 453a80 v0 FieldPause
 453b60 v0 ElementPage_166f20
-453c60 v0 PausePanel_166fe0
+453c60 v0 PausePanel
 453d20 v0 PauseFrame
 453de0 a0 MapViewFile
 453de0 a1 MapViewEntry
@@ -5349,7 +5352,7 @@
 495a50 a0 ElementPage_16b130
 495af0 a0 UploadedIcon itself
 495af0 v0 UploadedIcon
-495b40 v0 BattleRecordRow_16ade0
+495b40 v0 BattleRecordRow
 495bc0 v0 CampScreen21
 495c50 a0 CampListPage_16ba08 itself
 495ce0 a0 RowHighlight itself
@@ -5373,7 +5376,7 @@
 495fa0 a0 SpriteFrame itself
 495fa0 v0 SpriteFrame
 495fb0 a0 ElementPage_16a6d0 itself
-495fb0 a1 CampPartyScreen
+495fb0 a1 CampPageParty
 495ff0 a0 Text itself
 495ff0 v0 Text
 496060 a0 Scissor15a420 itself
@@ -5407,7 +5410,7 @@
 496560 v0 Text
 4965a0 a0 RowHighlight itself
 4965a0 v0 RowHighlight
-4965b0 a0 BattleRecordRow_16ade0 itself
+4965b0 a0 BattleRecordRow itself
 4965b0 a1 CampScreen16
 4965c0 a0 Text itself
 4965c0 v0 Text
@@ -5423,7 +5426,7 @@
 496720 v0 ElementPage
 496780 a0 CampScreen19
 4967b0 a0 CampWindowPage_16a828 itself
-4967b0 a1 CampPartyScreen
+4967b0 a1 CampPageParty
 4967e0 a0 Text15a450 itself
 4967e0 v0 Text15a450
 496900 v0 DetailPage
@@ -5440,7 +5443,7 @@
 4970d0 v0 Scissor15a420
 497170 a0 CampDataPageObject
 497180 a0 PartyListPage itself
-497180 a1 CampPartyScreen
+497180 a1 CampPageParty
 4971b0 a0 SpriteFrame itself
 4971b0 v0 SpriteFrame
 4971c0 a0 BattleUnitStats itself
@@ -5478,7 +5481,7 @@
 4977b0 a0 ElementPage itself
 4979e0 a0 CampPage_16c8b8 itself
 4979e0 a1 CampScreen22
-497a40 a0 ElementPage_16af70
+497a40 a0 SettingsPage
 497a60 a0 PageScene
 497a90 a0 ElementPage
 497a90 v0 ElementPage_16bf90
@@ -5537,7 +5540,7 @@
 498760 a0 ShopScreen
 498760 v0 StoryBlock
 498890 a0 FieldSealstoneMenu
-4988b0 a0 ElementPage_16af70
+4988b0 a0 SettingsPage
 4988b0 a2 GeneralRecord
 498900 a0 ShopScreen
 4989a0 a0 CampDataPageObject
@@ -5563,27 +5566,27 @@
 499270 a0 ElementPage_16b130
 4992e0 a0 ElementPage_16b130 itself
 4992e0 a1 CampScreen18
-499300 a0 SealstoneStrip_16c3d0
+499300 a0 SealstoneStrip
 499300 a2 Inventory
 499410 a0 ElementPage
 4994e0 a0 ElementPage
 499500 a0 CampListPage_16c978 itself
 499500 a1 CampScreen22
-499550 a0 SealstoneStrip_16c3d0
+499550 a0 SealstoneStrip
 4995b0 a0 ElementPage itself
 499740 a0 ShopScreen
 499800 v0 CampListPage_16b288
 499830 v0 PageObject16c9e0
 4998f0 a0 CampListPage_16b288 itself
 499950 a0 BattleUnitStats itself
-499980 v0 ElementPage_16af70
+499980 v0 SettingsPage
 499a90 a0 ShopScreen
 499a90 a1 ItemSlot
 499b00 a0 AnimatedSpriteFrame itself
 499b00 v0 AnimatedSpriteFrame
 499b50 v0 PageObject16c9e0
-499b80 a0 ElementPage_16af70
-499b80 v0 ElementPage_16af70
+499b80 a0 SettingsPage
+499b80 v0 SettingsPage
 499c00 v0 ElementPage_16ca00
 499ca0 a0 BattleUnitStats itself
 499d10 a0 SpriteFrame itself
@@ -5621,13 +5624,14 @@
 49aa10 a0 ElementPage_16aa30
 49aa10 a2 MenuCursor
 49aac0 a0 ElementPage_16aa30 itself
-49aac0 a1 CampPartyScreen
+49aac0 a1 CampPageParty
 49abb0 a0 ElementPage_169e20
 49acb0 a0 CharacterStatusPage
 49adc0 a0 ElementPage_169e20 itself
 49adc0 a1 CampScreen14
 49ae70 a0 CampMenu
 49b040 a0 CampPageParty
+49b120 a1 CampPageSettings
 49b250 v0 ParticleBurst
 49b620 v0 Sprite
 49b660 a0 LoadedEffects
@@ -5685,7 +5689,7 @@
 49c3e0 a0 TwoSpriteIcon itself
 49c3e0 v0 TwoSpriteIcon
 49c3f0 v0 Element
-49c430 v0 CharacterStoryPage_16b6d0
+49c430 v0 CharacterStoryPage
 49c450 a0 CampPanel itself
 49c450 v0 CampPanel
 49c470 v0 PageDrawnElement
@@ -5693,7 +5697,7 @@
 49c4d0 a0 PulsingMessage
 49c550 a0 PointingHand itself
 49c550 v0 PointingHand
-49c560 a0 CharacterStoryPage_16b6d0
+49c560 a0 CharacterStoryPage
 49c570 a0 UploadedMark itself
 49c570 v0 UploadedMark
 49c5d0 a0 BattleUnitStats itself
@@ -5712,7 +5716,7 @@
 49c7d0 v0 PulsingMessage
 49c8b0 a0 CampListPage
 49c8b0 a2 GeneralRecord
-49c8c0 a0 CharacterStoryPage_16b6d0
+49c8c0 a0 CharacterStoryPage
 49c8e0 a0 SpriteFrame itself
 49c8e0 v0 SpriteFrame
 49c900 a0 DialogueWindow itself
@@ -5724,7 +5728,7 @@
 49c960 a0 ElementPage
 49c960 v0 ElementPage
 49ca00 a0 BattleUnitStats itself
-49ca10 a0 CharacterStoryPage_16b6d0 itself
+49ca10 a0 CharacterStoryPage itself
 49ca10 a1 CampScreen19
 49ca80 a0 Text itself
 49ca80 v0 Text
@@ -5771,7 +5775,7 @@
 49d6a0 a0 PartyRecord
 49d770 a0 PartyRecord itself
 49d7b0 a0 PartyRecord itself
-49d880 v0 SealstoneStrip_16c3d0
+49d880 v0 SealstoneStrip
 49d9f0 a0 PartyRecord itself
 49da40 a0 FieldSealstoneMenu
 49da40 a1 SealstoneListPage
@@ -5788,7 +5792,7 @@
 49df80 a0 FileSequence itself
 49df90 a2 MenuCursor
 49dfa0 a0 CampScreen20
-49dfb0 a0 CampPartyScreen
+49dfb0 a0 CampPageParty
 49e000 a0 FieldSealstoneMenu
 49e0e0 a0 FieldSealstoneMenu itself
 49e130 a0 ListedItemsPage itself
@@ -5894,7 +5898,7 @@
 49ff40 a0 OwnedItemsPage
 4a00e0 a0 LooseAttackModel
 4a00e0 v0 LooseAttackModel
-4a0100 a0 FileSequence
+4a0100 a0 MenuFileGroup
 4a01a0 a0 FormationPage_16aca8
 4a0210 a0 ListedItemsPage
 4a0220 v0 FieldManager
@@ -5917,10 +5921,10 @@
 4a0a40 a0 BattleUnitStats itself
 4a0a60 a0 HelpedListPage itself
 4a0a60 a1 CampScreen14
-4a0b00 a0 FileSequence
+4a0b00 a0 MenuFileGroup
 4a0b20 a0 BattleUnitStats itself
 4a0bc0 a0 OwnedItemsPage
-4a0ca0 a0 FileSequence
+4a0ca0 a0 MenuFileGroup
 4a0cd0 v0 ListedItemsPage
 4a0d50 a0 SealstoneListPage
 4a0e70 a0 BattleUnitStats itself
@@ -5929,6 +5933,7 @@
 4a0f90 a0 SealstoneListPage
 4a0fb0 a0 BattleRadar
 4a1030 a0 SealstoneListPage
+4a1040 a0 ShopScreen itself
 4a10b0 v0 FieldManager
 4a10e0 v0 FieldManager
 4a1130 a0 TwoSpriteIcon itself
@@ -5948,7 +5953,7 @@
 4a1930 a0 ShopScreen itself
 4a1bc0 a0 OwnedItemsPage
 4a1dc0 a0 CampScreen14
-4a1e00 a0 SealstoneDetail
+4a1e00 a0 SealstoneInfoPage
 4a1e00 a2 SealstoneListPage
 4a1ed0 a0 OwnedItemsPage
 4a2130 a0 ShopHeadingPage_16d378 itself
@@ -6046,7 +6051,7 @@
 4a3b80 v0 ItemEffect
 4a3bd0 a0 ElementPage_16bd40
 4a3ce0 a0 ElementPage
-4a3ce0 v0 PlainChoicePage_16d108
+4a3ce0 v0 PlainChoicePage
 4a3d00 v0 SealstoneDetailsPage
 4a3d50 a0 ElementPage_16bd40
 4a3d70 a0 BattleUnitBase itself
@@ -6055,18 +6060,18 @@
 4a3e70 a1 CampScreen20
 4a3ec0 v0 RowHighlight
 4a3f70 v0 SealstoneInfoPage
-4a3fc0 a0 ElementPage itself
+4a3fc0 a0 PlainChoicePage itself
 4a3fc0 a1 EventTextureUploader
 4a4160 v0 SealstoneListPage
 4a41b0 a1 Vec4
 4a4200 v0 PageWithAHome
 4a4330 v0 MenuChoicePage_16db08
-4a43e0 a0 PlainChoicePage_16d108
-4a4400 a0 ElementPage
+4a43e0 a0 PlainChoicePage
+4a4400 a0 PlainChoicePage
 4a4440 v0 PromptPage_165ec8
-4a4460 a0 PlainChoicePage_16d108
+4a4460 a0 PlainChoicePage
 4a4470 a0 CampPageEquip
-4a44c0 a0 ElementPage
+4a44c0 a0 PlainChoicePage
 4a4520 a1 ElementLists itself
 4a4600 a0 CampScreen14
 4a4670 a0 BattleAttack
@@ -6095,11 +6100,11 @@
 4a5380 a0 DialogueWindow itself
 4a5380 v0 DialogueWindow
 4a5530 a1 TouchedUnit
-4a58b0 a0 ElementPage
+4a58b0 a0 ScrollingListPage
 4a5930 v0 ShopObject
 4a5a90 a0 ShopObject
 4a5a90 v0 ShopObject
-4a5ab0 a0 ElementPage
+4a5ab0 a0 ScrollingListPage
 4a5b90 a1 StrikeSearch
 4a5e80 a0 CampScreen14
 4a5fe0 a0 CollisionBody
@@ -6115,13 +6120,14 @@
 4a6470 a1 StrikeSearch
 4a6640 a0 RuledLine itself
 4a6640 v0 RuledLine
-4a66c0 a0 ElementPage itself
+4a66c0 a0 ShopRowsPage itself
 4a67f0 a0 CollisionBody
 4a67f0 a1 StrikeSearch
 4a6840 a1 StrikeSearch
+4a6c30 a0 ShopRowsPage
 4a6c40 a1 ShapePart
-4a6cf0 a0 ElementPage_16cd40
-4a6db0 a0 ElementPage_16cd40
+4a6cf0 a0 ShopRowsPage
+4a6db0 a0 ShopRowsPage
 4a6df0 a0 EquipmentPage_16a4f8
 4a6ea0 a0 EquipmentPage_16a4f8 itself
 4a6ea0 a1 CampScreen14
@@ -6140,7 +6146,7 @@
 4a8150 a0 CampWindowPage_16a6a8 itself
 4a8230 v0 ElementPage_170ec0
 4a8250 a0 WeaponSwing
-4a8310 v0 PlainChoicePage_16d108
+4a8310 v0 PlainChoicePage
 4a8470 v0 MenuChoicePage_16d1d8
 4a84d0 a0 Model
 4a8590 v0 ShopItemInfoPage
@@ -6444,12 +6450,12 @@
 4db340 a0 SecondStagedDisplay
 4db6f0 a0 SecondStagedDisplay
 4db830 a0 SecondStagedDisplay
-4db910 a0 BattlePictureEffect
-4db990 a0 BattlePictureEffect
+4db910 a0 SecondStagedDisplay
+4db990 a0 SecondStagedDisplay
 4db990 a2 PictureSheetFile itself
-4dba10 a0 BattlePictureEffect
+4dba10 a0 SecondStagedDisplay
 4dbaf0 v0 SecondStagedDisplay
-4dbb80 a0 BattlePictureEffect itself
+4dbb80 a0 SecondStagedDisplay itself
 4dbb80 v0 SecondStagedDisplay
 4dbd50 a0 BattleWordsInPieces
 4dbd50 a2 PictureSheetFile itself
@@ -7672,18 +7678,18 @@ mod003 481260 v0 ShopRow
 mod003 495580 a0 FieldMapView
 mod003 496090 a0 FieldMapView
 mod003 496d10 a0 FieldMapView
-mod004 48f030 a0 ElementPage
-mod004 48f030 v0 ElementPage
+mod004 48f030 a0 ChapterTitlePage
+mod004 48f030 v0 ChapterTitlePage
 mod004 48f230 a0 List
 mod004 48f230 v0 List
-mod004 48f2a0 a0 ElementPage itself
-mod004 48f2a0 v0 ElementPage
+mod004 48f2a0 a0 ChapterTitlePage itself
+mod004 48f2a0 v0 ChapterTitlePage
 mod004 48fa00 a0 ChapterTitlePage
 mod004 48fa00 a1 ElementLists itself
 mod004 490580 a0 PageScene itself
 mod005 48f2c0 a1 FieldCharacterBase
-mod005 48f410 a0 GameObject
-mod005 48f410 v0 GameObject
+mod005 48f410 a0 PlacesToChooseOfAMap
+mod005 48f410 v0 PlacesToChooseOfAMap
 mod006 48f5a0 a0 ElementPage itself
 mod006 48f5a0 v0 StaffRollPage_168c08
 mod006 48f940 v0 StaffRollPage_168c08
@@ -7696,7 +7702,7 @@ mod008 48fa00 a0 List
 mod008 48fa00 v0 List
 mod008 48fa70 v0 SceneObject
 mod008 490b70 v0 CountdownPage
-mod009 48ef90 v0 GameObject
+mod009 48ef90 v0 MoveThatFollowsTheLeader
 mod010 44aa50 a0 PassingFieldObject_165ff0
 mod010 44ab10 a0 PassingFieldObject_165ff0
 mod010 44ac60 a0 PassingFieldObject_165ff0
@@ -7720,8 +7726,8 @@ mod011 490e50 v0 PlayingSound
 mod011 4911a0 a0 ThingsPutBack
 mod011 4911a0 a1 ThingPutBack
 mod011 493170 v0 FieldCharacter_1695b0
-mod012 48f030 a0 GameObject
-mod012 48f030 v0 GameObject
+mod012 48f030 a0 FloorZonesOfAMap
+mod012 48f030 v0 FloorZonesOfAMap
 mod013 48f0c0 v0 PlayingSound
 mod013 48f1d0 v0 PlayingSound
 mod013 48f230 v0 PlayingSound
@@ -7784,7 +7790,7 @@ mod015 495700 v0 TwoSpriteIcon
 mod015 4959f0 a0 ElementPage_16a6d0
 mod015 496470 a0 CampWindowPage_16a828
 mod015 496cf0 a0 ElementPage_16a850 itself
-mod015 496cf0 a1 CampPartyScreen
+mod015 496cf0 a1 CampPageParty
 mod015 496ee0 v0 ListPage
 mod015 496f80 a0 ListPage itself
 mod015 4974c0 v0 CampPartyPageObject
@@ -7812,17 +7818,17 @@ mod015 49c840 a0 Text15a450 itself
 mod015 49c840 v0 Text15a450
 mod015 49c8a0 a0 FrameOfAKind itself
 mod015 49c8a0 v0 FrameOfAKind
-mod015 49c9c0 a0 CampPartyScreen
+mod015 49c9c0 a0 CampPageParty
 mod015 49e120 a0 CampPageParty
 mod015 49e330 v0 DialoguePage
 mod015 49e920 a0 FormationPage_16aca8 itself
 mod015 4a0060 a0 FormationPage_16aca8
 mod015 4a0250 a0 FormationPage_16aca8
 mod015 4a0db0 a0 FormationPage_16aca8 itself
-mod015 4a0db0 a1 CampPartyScreen
+mod015 4a0db0 a1 CampPageParty
 mod016 495580 v0 ChoicePage_15ad28
-mod016 4962b0 a0 BattleRecordRow_16ade0
-mod016 496430 a0 BattleRecordRow_16ade0
+mod016 4962b0 a0 BattleRecordRow
+mod016 496430 a0 BattleRecordRow
 mod016 498030 a0 CampDataPageObject
 mod016 498ab0 a0 CampDataPageObject
 mod016 498ea0 v0 CampDataPageObject
@@ -7889,7 +7895,7 @@ mod019 499880 a0 BattleUnitStats itself
 mod019 499960 a0 BattleUnitStats itself
 mod019 499be0 a0 BattleUnitStats itself
 mod019 499cb0 a0 BattleUnitStats itself
-mod019 49c700 a0 CharacterStoryPage_16b6d0
+mod019 49c700 a0 CharacterStoryPage
 mod019 49cc90 v0 MemberListPage
 mod019 49e090 a0 ElementPage_16b8b0
 mod019 49f060 a0 ElementPage_16b8b0
@@ -7945,7 +7951,7 @@ mod021 497bd0 a0 RowHighlight itself
 mod021 497bd0 v0 RowHighlight
 mod021 497ce0 a0 DialogueWindow itself
 mod021 497ce0 v0 DialogueWindow
-mod021 4998d0 a0 SealstoneStrip_16c3d0 itself
+mod021 4998d0 a0 SealstoneStrip itself
 mod021 4998d0 a3 EventTextureUploader
 mod021 49c4f0 v0 PageDrawnElement
 mod021 49c5f0 a0 Text itself
@@ -7957,8 +7963,9 @@ mod021 49cc90 v0 CampScreen21
 mod021 49d510 v0 ScrollingListPage_16c258
 mod021 49df00 a0 Element itself
 mod021 49df00 v0 Element
-mod021 49e1d0 a0 GameObject
-mod021 49e1d0 v0 GameObject
+mod021 49e1d0 a0 MenuFileGroup
+mod021 49e1d0 v0 MenuFileGroup
+mod021 49e460 v0 SequencedFile
 mod021 49f050 a0 EntryRowsPage
 mod021 49f050 a1 MenuCursor
 mod021 49f140 a0 EntryRowsPage
@@ -8006,9 +8013,9 @@ mod023 4a4a50 a0 Element itself
 mod023 4a4a50 v0 Element
 mod023 4a5b40 a0 ScrollingListPage
 mod023 4a6420 a0 ElementPage
-mod023 4a6420 v0 ElementPage_16cd40
-mod023 4a6bf0 a0 ElementPage_16cd40
-mod023 4a7f70 v0 ElementPage_16cd40
+mod023 4a6420 v0 ShopRowsPage
+mod023 4a6bf0 a0 ShopRowsPage
+mod023 4a7f70 v0 ShopRowsPage
 mod024 449580 a0 ElementPage_16db40
 mod024 449e60 a0 ElementPage_16db40
 mod024 44a0a0 a0 ElementPage_16db40
@@ -9608,16 +9615,13 @@ BattleMenu+114 *BattleMenuPage
 BattleMenu+118 *BattleMenuPage
 BattleSoundOwner+64 *BattleUnitBase
 BattleUnitBase+4e0 *BattleUnitBase
-CampPageParty+4 *CampMenu
-CampPageParty+8 *MenuCursor
-CampPageParty+c *CampCommandsPage
 CampPage_16a5b8+104 *CampWindowPage_16a6a8
 CharacterEyes+0 *EngineObjectRoot
 CharacterPanel+130 *PartyRecord
 CopiedModel+4 *RenderNode
+DataPage+f0 *CampPageSettings
 DiscDrive+bc *DiscDrive
 DiscDrive+11c *DiscDrive
-ElementPage+144 *ElementPage
 ElementPage+598 *ElementPage
 ElementPage+658 *ElementPage
 ElementPage_16ad10+1840 *CampScreen16
@@ -9626,7 +9630,6 @@ EnemyThatHealsByHits+1778 *RenderNode
 EnemyWithAnAttack+1770 *Model
 EngineObjectRoot+40 *PlacedRectangle
 FieldCharacterBase+1d4 *FieldCharacterBase
-FieldCharacterWithMoves+3e4 *FieldCharacterWithMoves
 FieldCharacter_160600+7d0 *FieldCharacter_1608b0
 FieldCharacter_1608b0+7d4 *FieldCharacter_1608b0
 FieldLeader+87c *LeaderBody
@@ -9649,6 +9652,8 @@ PassingFieldObject_165ff0+4c8 *Model
 PassingFieldObject_165ff0+4d0 *ListLink
 PassingFieldObject_165ff0+4d4 *FieldCharacter_1608b0
 PassingFieldObject_165ff0+4d8 *Model
+PlainChoicePage+144 *PlainChoicePage
+PlainChoicePage+468 *EventTextureUploader
 PlayingMotion+40 *RenderNode
 ProceduralMesh+230 *DrawListWriter
 ProceduralMeshScreenCopy+230 *DrawListWriter
@@ -9659,8 +9664,6 @@ RenderNode+878 *RenderNode
 Scene+442c *SceneObject
 SceneList+94 *RenderCamera
 SceneView+8c *GraphicsContext
-SealstoneDetailsPage+a6c *EventTextureUploader
-SealstoneDetailsPage+ad4 *EventTextureUploader
 SealstoneListPage+5d4 *EventTextureUploader
 SecondGlowFilter+94 *GraphicsContext
 SecondGlowFilter+98 *DrawListWriter
@@ -9670,5 +9673,4 @@ TaskOfSettingTheLeaderBack+14 *GameObject
 UnitsInOrder+0 *BattleUnit
 mod004 Element+54 *ChapterTitlePage
 mod014 Sprite+c8 *ElementPage_169e20
-mod023 ElementPage+468 *EventTextureUploader
 mod028 CollisionShape+34 *RenderNode

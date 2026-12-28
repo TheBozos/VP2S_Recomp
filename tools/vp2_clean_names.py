@@ -289,6 +289,18 @@ class Names:
             lie = {at - self.lies(t): named(t) for at, t in whole if t and named(t)}
             for up in {id(u): u for at, t in whole if t and self.lies(t) == at for u in self.line(t)}.values():
                 below[up.at].append(lie)
+        said_there = path.parent.parent / 'bozo/decomp/layouts.txt'
+        said_there = set(re.findall(rf'{WORD}_[0-9a-f]{{6}}\b', said_there.read_text(encoding='utf-8'))) if said_there.exists() else set()
+        kids, singles = collections.defaultdict(list), set()
+        for c in classes.values():
+            if c.parent and c.parent.name:
+                kids[c.parent.name].append(c.at)
+
+        def only(base, own):
+            """Is a type (tied by `table`) that of one class only: do all the class tables of the type lie in each of its objects?"""
+            at = own[0].at
+            return base.shape is None and at in self.tabled and not base.auto and f'{base.name}_{at:x}' not in said_there and all(
+                any(c == t.at for _, t in whole) for whole in wholes if whole and whole[0][0] == 0 and any(t.at == at for _, t in whole) for c in kids[base.name])
         for own, places in sorted(found.values(), key=lambda f: deep(f[0][0])):
             # (a constructor may leave off half way: a part of a class is one in all that is built on it)
             places = {at: t for at, t in places.items() if at > 0 and all(at in lie and (t in self.line(lie[at])) for lie in below[own[0].at])}
@@ -297,7 +309,9 @@ class Names:
             new = {at: t for at, t in places.items() if not base.held(at) and base.size <= at and not any(at <= f < at + max(t.size, 4) for f in base.fields)} if base else {}
             if not new:
                 continue
-            alone = self.alone(base, own)       # (a type given to this class only holds them itself)
+            alone = self.alone(base, own) or only(base, own)       # (a type given to this class only holds them itself)
+            if alone:
+                singles.add(own[0].at)
             auto = base if alone else Type(f'{base.name.split("_")[0]}_{own[0].at:x}', base)
             if not alone:
                 auto.auto = True
@@ -335,7 +349,7 @@ class Names:
                     element.under, element.parent = element.under or element.parent, record
                 else:
                     continue
-            if first is not base and not self.alone(base, [first]) and not base.name.endswith(f'_{first.at:x}') and not (base.auto and base.name.split('_')[-1] in whole_of(first, wholes)):
+            if first is not base and not self.alone(base, [first]) and first.at not in singles and not base.name.endswith(f'_{first.at:x}') and not (base.auto and base.name.split('_')[-1] in whole_of(first, wholes)):
                 auto = Type(f'{base.name.split("_")[0]}_{first.at:x}', base)
                 auto.auto = True
                 self.types[auto.name] = auto

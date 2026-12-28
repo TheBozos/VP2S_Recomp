@@ -2228,7 +2228,6 @@ table 15abf8 b0 ElementPage
 table 15ad28 b0 ChoicePage
 table 15ba98 b0 ElementPage
 table 15bd38 b0 ChoicePage
-table 15fcf8 b0 ElementPage
 table 15fea8 b0 ElementPage
 table 15ff88 b0 DialoguePage
 table 160768 b0 ElementPage
@@ -2256,7 +2255,6 @@ table 168298 b0 DialoguePage
 table 168388 b0 ElementPage
 table 168508 b0 ListPage
 table 1688b8 b0 DetailPage
-table 168a08 b0 ElementPage
 table 168c08 b0 StaffRollPage
 table 168ed8 b0 ElementPage
 table 1692e8 b0 ElementPage
@@ -2280,7 +2278,6 @@ table 16ada8 b0 ElementPage
 type BattleRecordRow on ElementPage
 table 16ae78 b0 BattleRecordRow
 table 16ade0 10 BattleRecordRow
-table 16b008 b0 ElementPage
 table 16b0d8 b0 DataPage
 table 16b1c8 b0 ElementPage
 table 16b288 b0 CampListPage
@@ -3432,8 +3429,8 @@ type ShopScreen
   167e8 page1 *16d1d8
   167f0 page3 *16d378
   167f4 page4 *ShopItemInfoPage
-  167f8 page5 *ElementPage
-  167fc page6 *ElementPage
+  167f8 page5 *16d108
+  167fc page6 *16cee8
   16804 detail *16cd18
   16808 choices *16cc48
   168b4 texts
@@ -4599,8 +4596,6 @@ shape SealstoneDetailsPage ElementPage 16d8a8
   5cc text5 Text15a450
   6e8 text6 Text15a450
   804 number Text
-  a14 highlight1 RowHighlight
-  a7c highlight2 RowHighlight
   be8 pictureFile *EventTextureUploader
   bec placePicturePart
   c00 stone
@@ -4949,19 +4944,22 @@ shape ResultNumbers BattlePictureEffect 171060
   110 numbers[3] RollingNumber
   530 numberPictures
 given ResultNumbers a0 mod028:454ba0 mod028:454ed0 mod028:455040 mod028:455940 mod028:455a30 mod028:455c50
-type ResultCrystal size 20
-  0 crystalScaleX
-  4 crystalScaleY
-  8 crystalMiddleX
-  c crystalMiddleY
-  10 crystalSize
-  14 crystalFlash
+type ShrinkingCrystal size 20
+  0 crystalScales Vec4
+  10 crystalSpeeds Vec4
+type CrystalFlash size 20
+  0 flashScaleX
+  4 flashScaleY
+  8 flashMiddleX
+  c flashMiddleY
+  10 flashOpacity
+  14 flashShown
 # The crystals of the battle, by tens and ones: first those of one kind, then those of both
 shape ResultCrystals BattlePictureEffect 171110
   110 crystalPictures
-  120 ones[10] ResultCrystal
-  260 tens[8] ResultCrystal
-  360 flashes[8] ResultCrystal
+  120 ones[10] ShrinkingCrystal
+  260 tens[8] ShrinkingCrystal
+  360 flashes[8] CrystalFlash
   460 allOnes
   464 allTens
   468 firstOnes
@@ -6338,8 +6336,6 @@ given FieldCharacter a0 mod003:43a220
 type FieldCharacter
   5b4 nextMotion NextMotion
   778 headTurn *HeadTurn
-type FieldLeader
-  3dc nextMove NextMove
 type MotionPlayer
   88 afterMotion
 # The turning of a character's head to what it looks at, by its nodes "Bip01 Head" and "Bip01 Spine1" (or "Bip01 Neck")
@@ -6450,9 +6446,6 @@ class ElementPage_169e20
   13c menuMessages
   19e4 change
   19e8 changeStep
-class ElementPage_16af70
-  297c change
-  2980 changeStep
 class ElementPage_16ca00
   f0 menu *CampMenu
   f8 menuMessages
@@ -6957,16 +6950,8 @@ type BattleExchangePage
   88c choiceRoom
 given BattleExchangePage a0 mod028:4649b0
 # What a sealstone does, in words, with its pictures
-type SealstoneDetail
-  160 name Text15a450
-  27c effect Text15a450
-  398 effect2 Text15a450
-  4b4 effect3 Text15a450
-  5d0 price Text
-  824 stoneShown
-given SealstoneDetail a0 mod024:4a1e00
 type FieldSealstoneMenu
-  558 detail *SealstoneDetail
+  558 detail *16d968
 # A line of help whose words change behind a fade
 type ChangingHelp
   cc words Text15a450
@@ -9321,8 +9306,6 @@ type SealstoneStrip
 class ElementPage_16c5a0
   7d4 pageStep
   7d8 rowChosen
-class ElementPage_16af70
-  2974 pageStep
 type SealstoneDetailsPage
   bfc pageStep
 type FieldCampMenu
@@ -9556,7 +9539,7 @@ type UploadedMark size 68
   58 markUploader *EventTextureUploader
   5c markUploaded
   60 markNumber
-  64 markState
+  64 markElement
 type NumberedSprite size e8
   c8 numberedPack
   d4 numberedScale
@@ -14196,7 +14179,7 @@ type LongBitWord size 8
   0 longBits
 # What turns a character's eyes when they are pieces of their own
 type EyeRig
-  10 rigElement *SceneObject
+  10 rigElement *MeshElements
   18 eyesTurned
   40 rigGaze Vec4
   50 rigSettle
@@ -15319,7 +15302,7 @@ type DialoguePage
 walks PieceTrail 40 in mod028:453ae0
 given BattleExtraFiles a0 mod028:504b80
 walks BattleExtraFile 10 in mod028:504b80
-walks ResultCrystal 100 in mod028:456a50
+walks ShrinkingCrystal 100 in mod028:456a50
 walks ItemSlot 20 in mod001:30d300
 walks PartyRecord 140 in mod003:478580 mod003:3b4bd0 mod003:3b5d50
 type JumpingNumber
@@ -16718,6 +16701,175 @@ type FrameCorners size c
   b corner3Shade
 object 357900 60 windowCorners FrameCorners
 object 48dd50 6c fieldWindowCorners FrameCorners
+table 15fcf8 b0 ChoicePage
+table 168a08 b0 ChapterTitlePage
+type CampPageParty on CampPartyScreen
+type CampPageData on CampScreen16
+type SettingsPage on ElementPage
+  f0 settingsScreen *CampPageSettings
+  f4 settingsMenu *CampMenu
+  f8 settingsTexts
+  fc settingsMessages
+  2934 settingLine
+  2938 settingAnswers[6]
+  2970 settingsPart
+  2974 settingsStep
+  297c settingsChange
+  2980 settingsChangeStep
+table 16b008 b0 SettingsPage
+type CampPageSettings
+  4 menu *CampMenu
+  18 settingsPage *SettingsPage
+type ShopRowsPage on ElementPage
+  10b8 rowsWidth
+  10c0 rowsFrom
+  10c8 rowsAtMost
+  10cc rowsMade
+  10d0 rowLit
+table 16cdd8 b0 ShopRowsPage
+type ShopScreen
+  16800 rowsPage *ShopRowsPage
+given SecondStagedDisplay a0 mod028:4dbb80 mod028:4dba10 mod028:4db910
+type SecondStagedDisplay
+  110 firstPicture PictureToDraw
+  160 pictureNow PictureToDraw
+type OneScreenBar
+  144 barDepth
+type TimedScreenEffect
+  e0 atItsEnd
+type BattlePulsingSign
+  104 signDismissed
+type BattleAction
+  19 actionSpeed
+type BattleManager
+  b8 programLoadJob
+type BattleMotion
+  180 rootStep Vec4
+  190 nodesHow
+  d0 rootPlace Vec4
+  e0 rootTurn Vec4
+type TargetRig
+  a0 followLag Vec4
+type BattleManagerAt150
+  148 messagePage *16ed18
+type FieldCharacterWithMoves
+  3dc nextMove NextMove
+type BattleManagerAt150
+  1a4 announceStep
+  33c announcedKind
+  431 battleEnding
+type BattleManagerAt168
+  20 linesInTable
+type BattleManager
+  170 spokenLinesTable
+type StoryBlock
+  28 storyFlags288
+  29 storyFlags296
+  2c storyFlags320
+type SealstoneDetailsPage
+  a14 firstMark UploadedMark
+  a7c secondMark UploadedMark
+type SealstoneInfoPage
+  160 name Text15a450
+  27c effect Text15a450
+  398 effect2 Text15a450
+  4b4 effect3 Text15a450
+  5d0 price Text
+  6e8 stoneMark UploadedIcon
+  754 elementMark UploadedMark
+  7bc secondElementMark UploadedMark
+  824 stoneShown
+given SealstoneInfoPage a0 mod024:4a1e00
+table 153640 10 MeshElements
+type ObjectOfAMap on GameObject
+  1c mapObjectBegun
+type FloorZone size 10
+  0 zoneLeft
+  4 zoneRight
+  8 zoneFloor
+  c zoneUsed
+type FloorZonesOfAMap on ObjectOfAMap
+  20 floorZones[2] FloorZone
+  40 someoneOnFloor
+type PlacesToChooseOfAMap on ObjectOfAMap
+  20 placesPage
+  5c placeCount
+  60 placeMessages
+  64 placesBegun
+type PlaceToChoose size 8
+  0 placeNumber
+  4 placeSpot
+type PlacesToChooseOfAMap
+  24 placesToChoose[7] PlaceToChoose
+type MoveThatFollowsTheLeader on ObjectOfAMap
+  20 sceneMove *MapMove
+  24 roundSeen
+  28 keptTime
+  2c keptFrom
+  30 keptUntil
+  34 keptTimesDone
+  38 keptTimes
+given MapMove a0 mod003:41e1d0
+returns 3e6160 MapMove
+given MenuFileGroup a0 mod021:49e1d0 mod021:49df80
+given SequencedFile a0 mod021:49e460
+given FloorZonesOfAMap a0 mod012:48f030 mod012:48f310 mod012:48f600
+given PlacesToChooseOfAMap a0 mod005:48f410 mod005:48f5d0
+given MoveThatFollowsTheLeader a0 mod009:48ef90 mod009:48f1f0 mod009:48f4e0 mod009:48f610
+type WorldMap on GameObject
+type ParticleRulesRoot
+  5c wayEffectSpeedShare
+  slot bc setWayEffectSpeedShare
+type GlowFilter
+  a0 glowShare
+  a4 glowGain
+  ad filterFormat
+type SecondGlowFilter
+  a0 glowShare
+  a4 glowGain
+  ad filterFormat
+type ElementPage
+  d0 pageRoomMemory
+  d4 pageRoomAt
+  dc pageRoomStart
+type BattleSceneObject
+  f objectFlags
+type RenderNode
+  78 drawDistance
+type ScreenZoom
+  b0 pictureShiftX
+  b4 pictureShiftY
+type FieldCharacter
+  7d5 putBackNoted
+type BattleManagerAt150
+  14 messageStage
+type BattleUnitLoader
+  210 scriptFileRead
+  214 scriptSoundJob
+  218 scriptUnpackJob
+  21c scriptFileStep
+  220 scriptFile
+  224 scriptPackMade
+  4df programJobStep
+  4e8 scriptStep
+  4ef allFilesAsked
+  4f0 allFilesRead
+  4f1 allFilesReady
+given BattleUnitLoader a0 mod030:514100
+type HeadTurn
+  10 bodyDirection Vec4
+  20 headDirectionFlat Vec4
+  30 headDirection Vec4
+  40 watchedThing
+  50 watchReach
+  58 gestureTime
+  5c gestureAngle
+  60 turnSpeed
+  64 gestureSpeed
+  68 watchedHeight
+type RenderCamera
+  2b8 lightTint FloatColour
+  2c8 glareTurn
 bodies NodeHeader 8 ModelPack 1c 28=ProjectorBody 30=FlareBody 4=LightBody 42=WindBody 41=PointForceBody 40=FanForceBody 15=WallBody 16=SphereBody 45=ColliderBody 37=CapsuleBody 38=BallBody 39=PlaneBody 47=SolidRectangleBody 26=SheetBody 25=RingBody 24=RingBody 20=SteadyForceBody 21=DragForceBody 22=GravityBody 19=ChanceBody 36=ChainBody
 bodies NodeHeader 8 ModelPack 20 *=CameraBody
 given MovingPicture a0 2ec260

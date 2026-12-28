@@ -959,11 +959,7 @@
 1281f8 a0 UnwindRecord
 128280 a0 UnwindTable
 128c68 a0 TwoUnwindRows
-12b470 a0 GaussianBlur
-12ba50 a0 ForestHaze
-12c6c0 a0 ForestHaze
 12dbc0 a0 Matrix
-12dca8 a0 ForestHaze
 12e050 a0 RenderCamera
 12e2d8 a0 ActionOfCameraDistance
 12e2d8 a0 BattleCamera

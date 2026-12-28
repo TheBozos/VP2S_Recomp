@@ -181,6 +181,7 @@
 100b30 a0 CharacterThatVanishesTwice
 100b30 a0 ChestPopUp
 100b30 a0 ChoicePage
+100b30 a0 CircleWay
 100b30 a0 ColliderBox
 100b30 a0 ColliderLateJoin
 100b30 a0 CommonEffects
@@ -311,6 +312,7 @@
 100b30 a0 FlareRings
 100b30 a0 FlatShadow
 100b30 a0 FlatShadowOfLight
+100b30 a0 FollowsAnObject
 100b30 a0 FootOnGround
 100b30 a0 ForestHaze
 100b30 a0 FormationText
@@ -868,6 +870,7 @@
 120540 a1 FieldSealstoneMenu
 120540 a1 FieldTasks
 120540 a1 FieldZone
+120540 a1 FollowsAnObject
 120540 a1 GameObject
 120540 a1 HeldFiles
 120540 a1 IconsInText
@@ -2211,6 +2214,7 @@
 2bedb0 a0 FileGroup
 2bedb0 a0 FileSequence
 2bedb0 a0 FiveScreenBars
+2bedb0 a0 FollowsAnObject
 2bedb0 a0 ForestHaze
 2bedb0 a0 FrameReadback
 2bedb0 a0 GameObject

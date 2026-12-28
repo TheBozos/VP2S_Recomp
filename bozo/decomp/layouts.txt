@@ -406,8 +406,8 @@ type ActionChoice size 70
   4 target *BattleUnitBase
   10 action
   14 lastAction
-  28 waitTimes
-  30 actionKinds
+  28 waitTimes *ActionRule
+  30 actionKinds *ActionRule
 type BattleUnitBase
   1c0 slideX
   1c8 slideZ
@@ -509,6 +509,11 @@ type TheBattle
   34 party[4] *BattleUnitBase
   44 enemies[8] *BattleUnitBase
 # The battle's manager: the units (battle), the camera, which phase the battle is in and what is held still meanwhile
+# What the things worn on one side of the battle give all of it: three words of traits, a bit each
+type SideTraits size c
+  0 sideTraits
+  4 moreSideTraits
+  8 otherSideTraits
 type BattleManager
   f8 battleFlags
   144 commonPack
@@ -523,7 +528,7 @@ type BattleManager
   a4 loadJobs *BattleFileLoader
   f0 scenery *GroupedScenery
   fa gauge
-  110 sideBonuses[6]
+  110 sideBonuses[2] SideTraits
   194 sideBonusesSeal
   b0 camera *BattleCamera
   e4 objects *BattleObjects
@@ -8668,9 +8673,9 @@ type ActionChoice
   8 actionCount
   c actionList
   24 choiceBits
-  2c kindTimes
+  2c kindTimes *ActionRule
   40 ruleCount
-  44 rules
+  44 rules *ActionRule
 given ActionChoice a0 mod028:4e4c00 mod028:4e4ff0
 type TargetChoice
   a0 choiceRules *ChoiceRules
@@ -14464,8 +14469,6 @@ type ActionHit size 3c
   8 hitsFrom
   a hitsUntil
   c hitsAgainAfter
-  1e hitTraitChance
-  2a hitOtherTraitChance
 type BattleAction
   2 actionTitle
   6 reachInFours
@@ -16607,8 +16610,8 @@ type ShopObject
 type BattleCamera
   2c keptEyeW
 type ActionChoice
-  38 waitsByKind
-  3c waitsKept
+  38 waitsByKind *ActionRule
+  3c waitsKept *ActionRule
 type TimedScreenEffect
   e1 effectHeld
 type FormationText
@@ -17792,7 +17795,7 @@ type SceneObject
   slot 74 dropCopy
 type DrawnShape
   slot 98 setTint
-  slot a8 borrowPicture
+  slot a8 borrowPicture *PictureInMesh
   slot ac pictureLent
 type FieldCharacterBase
   slot 6c rememberPlace
@@ -17916,6 +17919,87 @@ type ObjectPool
   20 table
 type StepsInTurn
   7c table
+# The chance of putting a unit in one of the twelve states, and what a blow has of one of the six elements
+type ChanceOfState size 2
+  0 stateChance
+type ElementOfHit size 2
+  0 elementOfHit
+type ActionHit
+  14 stateChances[12] ChanceOfState
+  30 elementsOfHit[6] ElementOfHit
+type BattleShownAttackSkill
+  38 hitOfSkill ActionHit
+given ActionHit a1 mod028:4b30f0 mod028:4b3630
+stack ActionHit 50 in mod028:4aeef0 mod028:4af4a0 mod028:4afa00 mod028:4aff80
+stack ActionHit 90 in mod028:4b4090
+# How often a picture was found in the picture memory (up to 10) or had to be sent again (down to -10): one often sent again is
+# the first to give up its place
+type PictureInMesh
+  2c pictureKept
+type PixelsHead
+  8 packetFromPixels
+type PictureToSend
+  c sentPixelsAt ~PixelsHead
+type MeshPacketWriter
+  b4 packetsWritten
+# One direction of a circle: the sine and the cosine of its angle
+type CircleWay size 8
+  0 circleSine
+  4 circleCosine
+type ProceduralMeshScreenCopy152d50
+  280 circleWays *CircleWay
+# The battle menu's pictures: their file, and the file that says where each lies in it
+type BattleMenu
+  160 menuPictureFile
+  164 menuSheetFile
+# A rule of how a unit's own choice is made: its kind, and eighteen numbers, mostly one for each kind of action
+type ActionRule size 50
+  0 ruleNumbers[18]
+  48 ruleKind
+type ActionChoice
+  34 choiceWays *ActionRule
+type SceneryTheWindMoves
+  128 windMotionLength
+type PlayingMotion
+  40 movedByMotion *PlacedObject
+type FieldCharacterWithMoves
+  490 stepShare
+  494 slideLeft
+type BattleUnitCharacterBase
+  424 followTimeLeft
+# Something of the field that stays only as long as the field object it was made for
+shape FollowsAnObject GameObject 165200
+  14 objectFollowed *FieldObject
+# The area of the battle ground that units may stand in: a place in it is looked up on a map of 256 by 256
+global 513368 standMinX
+global 513370 standMaxX
+global 513378 standMaxZ
+global 513380 standMinZ
+# The camera while an attack is shown: its files, the memory made for it, how long it has run and how far it has turned about
+global 513870 attackCameraWay
+global 513874 attackCameraMemory
+global 513878 attackCameraFileA
+global 51387c attackCameraFileB
+global 513884 attackCameraTime
+global 513888 attackCameraTurned
+global 5136e0 bladesTouched
+# The object of the map or of the battle ground that tells how high the ground is
+global 314030 groundHeights
+# The picture read back from the screen: what is sent, for whom, and whether it is there
+global 35dd60 readbackPacket
+global 35dd68 readbackFor
+global 35dd6c readbackSemaphore
+global 35dd74 readbackDone
+# While a pack is loaded: the scene its parts go into
+global 35dd40 sceneForPack
+global 35dff8 graphicsOfScene
+global 358e48 chainsFeelTheScene
+global 48eec0 steadySteps
+global 148720 topBlock
+global 146850 discTalks
+global 14840c padLockDepth
+global 14a248 timersUsed
+global 14a24c freeTimers
 bodies NodeHeader 8 ModelPack 1c 0=UpperLightBody 1=PartSetsBody 29=ProjectorBoxBody 43=SolidBoxBody 28=ProjectorBody 30=FlareBody 4=LightBody 42=WindBody 41=PointForceBody 40=FanForceBody 15=WallBody 16=SphereBody 45=ColliderBody 37=CapsuleBody 38=BallBody 39=PlaneBody 47=SolidRectangleBody 26=SheetBody 25=RingBody 24=RingBody 20=SteadyForceBody 21=DragForceBody 22=GravityBody 19=ChanceBody 36=ChainBody
 bodies NodeHeader 8 ModelPack 20 *=CameraBody
 given MovingPicture a0 2ec260

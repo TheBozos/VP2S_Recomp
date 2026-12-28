@@ -4418,7 +4418,7 @@
 43d920 a2 BattleControl
 43d940 a0 BattleUnitBase
 43da50 a0 BattleUnitBase
-43da60 v0 GameObject
+43da60 v0 FollowsAnObject
 43da80 a0 BattleUnitBase
 43dab0 a0 BattleUnitBase
 43dab0 a3 BattleManager
@@ -6327,6 +6327,8 @@
 4b2fd0 v0 Element_171ab0
 4b3070 a0 AnimatedSpriteFrame itself
 4b3070 v0 AnimatedSpriteFrame
+4b30f0 a1 ActionHit
+4b3630 a1 ActionHit
 4b3dd0 t1 Text15a450
 4b3dd0 t2 BattleManager
 4b59b0 a0 BattleSystemAtA4
@@ -9734,7 +9736,6 @@ PassingFieldObject_165ff0+4c8 *Model
 PassingFieldObject_165ff0+4d0 *ListLink
 PassingFieldObject_165ff0+4d4 *FieldCharacter_1608b0
 PassingFieldObject_165ff0+4d8 *Model
-PlayingMotion+40 *RenderNode
 PromptBacking+54 *PromptPage_165ec8
 RenderNode+870 *RenderNode
 RenderNode+878 *RenderNode

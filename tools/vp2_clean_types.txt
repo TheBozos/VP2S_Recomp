@@ -234,6 +234,7 @@
 120620 a0 DeletionQueue itself
 120620 v0 DeletionQueue
 120680 v0 DeletionQueue
+1207d0 a0 DrawListWriter
 120860 a2 IncomingPiece
 120d80 a1 DrawListWriter
 1210a0 a0 GraphicsContext
@@ -496,7 +497,7 @@
 202af0 a0 ProceduralMesh
 202af0 v0 ProceduralMesh
 203940 v0 ProceduralMeshScreenCopy
-2039e0 v0 RenderNode
+2039e0 v0 MeshOfRings
 203c30 a0 ProceduralMeshScreenCopy
 203c30 v0 ProceduralMeshScreenCopy
 205460 v0 ProceduralMeshScreenCopy152d50
@@ -793,6 +794,7 @@
 230350 v0 ParticleEmitter
 2304c0 a0 ParticleEmitter
 2304c0 v0 ParticleEmitter
+2306d0 a0 ParticleEmitter
 230830 v0 ParticleRulesRoot
 231040 v0 Effect
 231090 v0 Effect
@@ -897,12 +899,12 @@
 247420 a0 FlatShadow
 247430 v0 FlatShadow
 2474f0 a0 FlatShadow
-2476b0 a0 RenderNode
+2476b0 a0 MeshOfRings
 247af0 a0 ProceduralMesh
-247ec0 a0 RenderNode
-248330 v0 RenderNode
-2483c0 a0 RenderNode
-2483c0 v0 RenderNode
+247ec0 a0 NodeWithADrawList
+248330 v0 NodeWithADrawList
+2483c0 a0 NodeWithADrawList
+2483c0 v0 NodeWithADrawList
 248560 a0 RenderNode
 248630 a1 RenderNode
 248740 a0 PlacedObject
@@ -6211,6 +6213,7 @@
 4ae430 v0 BattleObjectRoot
 4ae690 a0 AttackFlight itself
 4ae6c0 v0 Model
+4ae6f0 a0 ParticleEmitter
 4ae9d0 v0 PlaceOfUnit
 4aea10 v0 PlaceOfUnit
 4aea30 v0 BattleUnit
@@ -6841,6 +6844,8 @@
 5070d0 v0 SwellingBattleSign
 507170 v0 BattleSystemAt114
 507340 v0 BattleWords
+507490 a0 ParticleEmitter
+5074b0 a0 ParticleEmitter
 5076b0 v0 ItemEffect
 5078c0 a1 SealedPack itself
 507d00 a1 SealedPack itself
@@ -7019,6 +7024,7 @@
 522a40 a0 ParticleRulesRoot
 522bd0 a0 ParticleRulesRoot
 522f70 a0 ParticleRulesRoot
+5231b0 a0 ParticleEmitter
 5236d0 a0 BattleUnitCharacterBase itself
 5236d0 v0 BattleUnitCharacterBase
 523710 a0 BattleUnitCharacterBase itself
@@ -7345,6 +7351,7 @@
 5396d0 v0 ParticleRulesRoot
 539730 v0 ParticleRulesRoot
 539e70 v0 ParticleRulesRoot
+53a090 a0 ParticleEmitter
 53a720 a0 BattleUnitEnemyBase itself
 53a720 v0 BattleUnitEnemyBase
 53a7b0 a0 AttackGivenAnotherTarget itself
@@ -8481,6 +8488,7 @@ mod047 51afd0 a2 TrailPoint itself
 mod047 51afd0 t0 Vec4 itself
 mod047 51b020 a1 ParticlePoint
 mod047 51b020 a2 ParticlePoint
+mod047 51dad0 a0 ParticleEmitter
 mod048 514510 a1 Vec4 itself
 mod048 514850 a3 BattleUnitBase itself
 mod048 514ba0 a0 SceneryWithGlowingParts
@@ -9647,7 +9655,6 @@ GeneralEmitter162330+110 *FieldObject
 GlowFilter+94 *GraphicsContext
 LoadJob+8 *GroundZones
 MenuChoiceBox+54 *MenuChoicePage
-MenuChoicePage+8c4 *EventTextureUploader
 Model+860 *FieldObjectLikeAnother
 MusicJob+4 *SoundStreams
 MusicStream+0 *SceneObject
@@ -9657,19 +9664,12 @@ PassingFieldObject_165ff0+4c8 *Model
 PassingFieldObject_165ff0+4d0 *ListLink
 PassingFieldObject_165ff0+4d4 *FieldCharacter_1608b0
 PassingFieldObject_165ff0+4d8 *Model
-PlainChoicePage+144 *PlainChoicePage
-PlainChoicePage+468 *EventTextureUploader
 PlayingMotion+40 *RenderNode
-ProceduralMesh+230 *DrawListWriter
-ProceduralMeshScreenCopy+230 *DrawListWriter
-ProceduralMeshScreenCopy152d50+230 *DrawListWriter
 PromptBacking+54 *PromptPage_165ec8
 RenderNode+870 *RenderNode
 RenderNode+878 *RenderNode
 Scene+442c *SceneObject
 SceneList+94 *RenderCamera
-SceneView+8c *GraphicsContext
-SealstoneListPage+5d4 *EventTextureUploader
 SecondGlowFilter+94 *GraphicsContext
 SecondGlowFilter+98 *DrawListWriter
 ShopRow_169f60+dc *ElementPage_169e20
@@ -9677,5 +9677,4 @@ SoundPlayer+c *Scene
 TaskOfSettingTheLeaderBack+14 *GameObject
 UnitsInOrder+0 *BattleUnit
 mod004 Element+54 *ChapterTitlePage
-mod014 Sprite+c8 *ElementPage_169e20
 mod028 CollisionShape+34 *RenderNode

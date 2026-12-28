@@ -143,6 +143,7 @@ class Names:
         self.takes = {}         # (a module, routine, what it calls) -> what the routine gets from that
         self.far_places = {}    # how far -> True: where some type's value says how far into its file something lies
         self.walks = {}         # ((module, routine), step) -> (type, where in it) of the records that its loops step on by so much
+        self.partway = {}       # (a module, routine) -> (the type of its object, how far in that its first argument points)
         self.loads = {}         # (routine, how far) -> the type of what it reads pointers to there
         self.itself = {}        # (routine, register) -> the type that the routine itself takes the argument for
         classes = self.classes(root)
@@ -161,6 +162,9 @@ class Names:
         self.made = {**self.makes(classes), **self.told_made}
         self.tables(classes, image, makers)
         self.around(root / 'tools/vp2_clean_parts.txt', classes, makers)
+        for module, address in self.partway:
+            self.methods.pop(self.key(module, address), None)
+            self.within.pop(self.key(module, address), None)
         for key in [k for k in self.methods if (k[1] if isinstance(k, tuple) else k) in self.into]:
             self.itself[key, 'a1'] = self.methods.pop(key)
         self.types_path, self.held_types = root / 'tools/vp2_clean_types.txt', {}
@@ -566,6 +570,12 @@ class Names:
                     if ((module, int(a, 16)), int(m[2], 16)) in self.walks:
                         wrong('two records for one step')
                     self.walks[(module, int(a, 16)), int(m[2], 16)] = m[1], int(m[3] or '0', 16)
+            elif m := re.fullmatch(rf'partway ({WORD}) ([0-9a-f]+) in((?: (?:main|mod\d+):[0-9a-f]+)+)', text):
+                # (the methods that belong to a base that lies further in: they are given that place, and reach back from it)
+                pointing.append((m[1], wrong))
+                for a in m[3].split():
+                    module, _, a = a.partition(':')
+                    self.partway[module, int(a, 16)] = m[1], int(m[2], 16)
             elif m := re.fullmatch(rf'takes ({WORD}) from ([0-9a-f]+) in((?: (?:main|mod\d+):[0-9a-f]+)+)', text):
                 # (what a routine fills that it asks another for, where that one gives everybody something else)
                 pointing.append((m[1], wrong))
@@ -726,6 +736,8 @@ class Names:
         """The types of a routine's arguments: a method's object, and what its callers pass."""
         key = self.key(module, address)
         got = dict(self.arguments.get(key, {}))
+        if (module or 'main', address) in self.partway:
+            got.pop('a0', None)
         for reg in INT_ARGUMENTS:
             if t := self.itself.get((key, reg)):
                 got[reg] = self.lowest({t, got.get(reg, t)}) or t
@@ -737,7 +749,7 @@ class Names:
     def taken(self, module, address, reg):
         """The type a routine takes an argument for, by what it is or does itself."""
         key = self.key(module, address)
-        own = self.itself.get((key, reg))
+        own = self.itself.get((key, reg)) if reg != 'a0' or (module or 'main', address) not in self.partway else None
         if reg != 'a0' or key not in self.methods:
             return own
         # (a type written down for a method can be closer than the one that the tables give: only one class may have it)

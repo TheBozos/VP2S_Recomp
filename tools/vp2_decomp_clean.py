@@ -2366,8 +2366,12 @@ class Writer:
     def outside(self, x, offset):
         """names.within of the routine's own object, where the offset leaves it for the one around it."""
         out = self.known and self.at and self.known.within.get(self.known.key(*self.at))
+        part = self.known and self.at and self.known.partway.get((self.at[0] or 'main', self.at[1]))
+        out = (None, None, *part) if part else out
         if not out or self.root(x) != ('v', 'a0') or 'a0' in self.v.defs or 'a0' in self.v.joins:
             return None
+        if part:        # (nothing but a class table is the base's own)
+            return out if offset else None
         size = self.known.types[out[0]].held(out[3])[2].size
         return out if offset < 0 or size and offset >= size else None
 
@@ -2378,6 +2382,8 @@ class Writer:
             return None
         far = out[3] + offset
         name = far and self.name_in(out[2], far)
+        if not out[0]:
+            return f'- {out[3]:#x}' + (f' + {name}' if name else '') if name or not far else None
         return f'- {out[0]}::{out[1]}' + (f' + {name}' if name else '') if name or not far else None
 
     def row_of(self, x, deep=0):

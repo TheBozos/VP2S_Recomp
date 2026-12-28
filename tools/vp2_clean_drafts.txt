@@ -376,6 +376,7 @@
 100b30 a0 MeshElementUVScroll
 100b30 a0 MeshElementVertexColourScale
 100b30 a0 MeshElements
+100b30 a0 MeshOfRings
 100b30 a0 MessageWindowPage
 100b30 a0 MirrorShift
 100b30 a0 Model
@@ -393,6 +394,7 @@
 100b30 a0 NodeChain
 100b30 a0 NodeKeptInPlace
 100b30 a0 NodeOnAJoint
+100b30 a0 NodeWithADrawList
 100b30 a0 NodeWithExtraMatrix
 100b30 a0 NodeWithParts
 100b30 a0 NumberedSprite
@@ -890,6 +892,7 @@
 1205b0 a2 BattleManager
 1206b0 a0 DrawListWriter
 120740 a0 DrawListWriter
+1207d0 a0 DrawListWriter
 120860 a0 DrawListWriter
 120a80 a0 DrawListWriter
 120d80 a0 DrawListWriter
@@ -1350,11 +1353,11 @@
 21c9a0 a0 List
 21c9a0 a0 Model
 21c9a0 a0 MoviePlayer
+21c9a0 a0 NodeWithADrawList
 21c9a0 a0 OffscreenTargetEnter
 21c9a0 a0 OffscreenTargetLeave
 21c9a0 a0 ParticleEmitter
 21c9a0 a0 ReducedScreenCopy
-21c9a0 a0 RenderNode
 21c9a0 a0 ScaledPicture
 21c9a0 a0 SceneObject
 21c9a0 a0 Scissor
@@ -1588,16 +1591,16 @@
 247f90 a0 ProceduralMesh
 247f90 a0 ProceduralMeshScreenCopy
 247f90 a0 ProceduralMeshScreenCopy152d50
+248330 a0 MeshOfRings
 248330 a0 ProceduralMesh
 248330 a0 ProceduralMeshScreenCopy
 248330 a0 ProceduralMeshScreenCopy152d50
-248330 a0 RenderNode
 2483c0 a0 ProceduralMesh
 2483c0 a0 ProceduralMeshScreenCopy
 2483c0 a0 ProceduralMeshScreenCopy152d50
 248450 a0 DrawnShape
+248450 a0 NodeWithADrawList
 248450 a0 RenderCamera
-248450 a0 RenderNode
 248560 a0 Effect
 248560 a0 FanForce
 248560 a0 ParticleEmitter
@@ -1658,6 +1661,7 @@
 249390 a0 GravityForce
 249390 a0 LensFlare
 249390 a0 NodeOnAJoint
+249390 a0 NodeWithADrawList
 249390 a0 NodeWithExtraMatrix
 249390 a0 NodeWithParts
 249390 a0 ParticleCollider
@@ -1685,11 +1689,11 @@
 2494c0 a0 Effect
 2494c0 a0 LensFlare
 2494c0 a0 NodeOnAJoint
+2494c0 a0 NodeWithADrawList
 2494c0 a0 NodeWithParts
 2494c0 a0 PictureProjector
 2494c0 a0 PlacedRectangle
 2494c0 a0 RenderCamera
-2494c0 a0 RenderNode
 2494c0 a0 SceneLight
 2494c0 a1 GraphicsContext
 24abb0 a0 TrackPool10_50

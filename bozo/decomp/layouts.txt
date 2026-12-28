@@ -1295,7 +1295,7 @@ type AttackFlight size 2f8 on BattleListed
   140 way
   144 wayY
   148 wayZ
-  150 goal
+  150 goal Vec4
   160 goalBone *RenderNode
   164 hitData
   178 goalKind
@@ -10999,8 +10999,6 @@ type GravityForce size 250 on RenderNode
   240 pullPlace Vec4
 as GravityForce 153d40
 type ProceduralMesh
-  244 meshOverAll
-  245 meshLeavesDepth
   260 waveSizeAcross
   264 waveTimesAcross
   268 wavePhaseAcross
@@ -11016,16 +11014,6 @@ type ProceduralMesh
   298 meshColour
   29c meshAlpha
 type ProceduralMeshScreenCopy
-  244 ringOverAll
-  245 ringLeavesDepth
-  260 ringColumns
-  264 ringRows
-  268 ringWaveSize
-  26c ringWaveTimes
-  270 ringWavePhase
-  274 ringSweep
-  278 ringGrowth
-  27c ringWaveGrowth
   280 circlePoints
   284 innerRadius
   288 outerRadius
@@ -17030,8 +17018,6 @@ type GlowFilter
   9c packetRows
 type DepthOfFieldColourCopy
   c8 packetRows
-type LightsOnASphere
-  18 packetRows
 type CameraJob
   8 packetRows
 type FieldLeader
@@ -17128,6 +17114,185 @@ type ActionOfAWholeMove
   54 spreadGiven
   58 riseStepGiven
 given FieldCharacter a0 mod003:431ea0 mod003:4320e0
+type FieldCharacter
+  690 headWatchReach
+  694 headTargetId
+  6a0 headTurnSpeed
+  6a4 headGestureSpeed
+  6ac headTurnMode
+  6ad headTurnOptions
+type DialoguePage
+  65c messages
+  660 messageNumber
+type DoorOpening
+  d4 doorSoundNumber
+type Effect
+  408 lifeSpread
+type LightBody
+  24 steadyStrength
+type CampMenu
+  11c choiceWindowY
+  126 itemPartAsked
+type MapChangeRequest
+  38 newMapPieces
+type MenuChoicePage
+  8c4 uploader
+  8c8 pictureOffset
+type PlainChoicePage
+  144 windowPage
+  468 uploader
+  470 pictureOffset
+type PlayingMotion
+  3c modelMoved
+type SceneView
+  8c graphics *GraphicsContext
+  9a blurLevel
+type SoundPlayer
+  360 musicFile
+  400 streamMemory
+  404 streamMemorySize
+type Sprite
+  bc pictureToShow
+  c0 frameToShow
+  c8 pictureSet
+type UnitStatusPage
+  4684 statusPartShown
+type BattleUnitBase
+  d8 actionNumberShown
+  878 memoryOwned
+type CampPageItems
+  20 memoryOwned
+type CampScreen14
+  c memoryOwned
+type CampScreen19
+  18 memoryOwned
+type DiscDrive
+  10 readSemaphore
+  5c reading
+type MotionNumber
+  42 ofMotion66
+type GaussianBlur
+  460 waysBlurred
+type AttacksPage_16b3a8
+  1834 showsSecondList
+type CampPageAttacks
+  1c secondListAsked
+type AttackInTheMaking
+  20 asksMet
+type MpegDecoder
+  e8 fieldBefore
+type ScrollingListPage_16c258
+  79c itemTold
+type EyeRig
+  174 turnAngleKept
+type ShopDetailPage
+  7808 membersToShow
+type SealstoneListPage
+  1368 choicesGiven
+type DepthOfField
+  131c8 depthTimes
+type ItemEffect
+  3e1 playsSound
+type BattleTitlePair
+  11c pictureRows
+type TenIncomingPieces
+  110 pictureRows
+type MeshHeader
+  50 sharedPicturesUsed
+type MapScene
+  140 leaderRotation Vec4
+type CampMenu
+  9c menuPaletteWords
+type ElementPage_16ca00
+  f4 nameMessages
+type EyeRig
+  d0 fieldOfViewNow
+  e4 exposureNow
+type CampListPage
+  368 frameX
+  36c frameY
+  370 frameWidth
+  374 frameHeight
+type FieldObjectWithOneModel
+  3b0 placeKept Vec4
+type MapAirEmitter
+  b20 cameraTarget Vec4
+type ShopDetailPage
+type SealstoneListPage
+  5d4 textures
+type ScreenPicture
+  154 pictureShown
+type BattleRadar
+  800 radarCentre Vec4
+type FrameReadback
+  94 drawGroup
+type FieldPlatformOfAnEvent
+  628 blendingAtStart
+type BuiltBattleModel
+  960 placeKept Vec4
+type ShapePacket
+  60 nodeMatrix Matrix
+type ElementPage_16aa30
+  3b8 memberShown
+# A node that writes a drawing list of its own each time (the meshes that are worked out rather than kept): how strongly
+# it bends the picture behind it, across and down, and the radius of all of it
+type NodeWithADrawList
+  230 writer *DrawListWriter
+  240 packetRows
+  244 meshOverAll
+  245 meshLeavesDepth
+  248 meshRadius
+  24c bendAcross
+  250 bendDown
+type MeshOfRings
+  260 ringColumns
+  264 ringRows
+  268 ringWaveSize
+  26c ringWaveTimes
+  270 ringWavePhase
+  274 ringSweep
+  278 ringGrowth
+  27c ringWaveGrowth
+  slot 1c setRingWave
+  slot 20 setRingTurn
+type SheetBody
+  44 bendAcross
+  48 bendDown
+type RingBody
+  58 bendAcross
+  5c bendDown
+type LensFlare
+  234 listSize
+  238 listAddress
+method 255ad0 LensFlare::send
+partway BattleEntryCapture 90 in mod001:30aa30 mod001:30aa40
+partway DepthOfField 90 in mod001:2dc9b0 mod001:2dc9c0
+partway DepthOfFieldColourCopy 90 in mod001:2dc990 mod001:2dc9a0
+partway FieldMapPanel 90 in mod003:45d740 mod003:45d750
+partway FlatShadowOfLight 650 in mod001:2475a0
+partway ForestHaze 90 in mod001:2e3c70 mod001:2e3c80
+partway FrameReadback 90 in mod001:29a810 mod003:3d4f40
+partway GlowFilter 90 in mod001:25c9c0 mod001:25c9d0
+partway LensFlare 210 in mod001:256d40 mod001:256d50
+partway LightsOnASphere 90 in mod001:2e6050 mod001:2e6060
+partway MapAirEmitter 5b0 in mod042:51aeb0 mod042:51aec0 mod047:51da80 mod047:51da90
+partway Model 650 in mod001:211ea0 mod003:39f050
+partway MoviePlayer 90 in mod001:2bed90 mod001:2beda0
+partway OffscreenTargetEnter 90 in mod001:222790 mod001:2227a0
+partway OffscreenTargetLeave 90 in mod001:2227b0 mod001:2227c0
+partway ParticleEmitter 5b0 in mod001:230680 mod001:230690 mod037:51be70 mod037:51be80 mod038:51c210 mod038:51c220 mod164:53a0a0 mod164:53a0b0
+partway ParticleEmitter 5bc in mod001:2306d0 mod028:4ae6f0 mod028:507490 mod028:5074b0 mod038:5231b0 mod047:51dad0 mod164:53a090
+partway ParticleEmitter16f680 5b0 in mod032:51b050 mod032:51b060 mod035:51a630 mod035:51a640
+partway ReducedScreenCopy 90 in mod001:1ea840 mod001:1ea850
+partway RenderNode 210 in mod001:205820 mod001:205830
+partway ScaledPicture 90 in mod001:2dedb0 mod001:2dedc0
+partway Scissor 90 in mod001:2b5ed0 mod001:2b5ee0
+partway ScreenBrightness 90 in mod001:2cb7d0 mod001:2cb7e0
+partway ScreenClear 90 in mod001:25c9a0 mod001:25c9b0
+partway ScreenFeedbackPicture 90 in mod001:206af0 mod001:206b00
+partway SecondGlowFilter 90 in mod001:25c9e0 mod001:25c9f0
+partway ShadowModel 650 in mod001:2b8fc0
+partway SpellCastAfterimage 90 in mod001:236b80 mod001:236b90
 bodies NodeHeader 8 ModelPack 1c 28=ProjectorBody 30=FlareBody 4=LightBody 42=WindBody 41=PointForceBody 40=FanForceBody 15=WallBody 16=SphereBody 45=ColliderBody 37=CapsuleBody 38=BallBody 39=PlaneBody 47=SolidRectangleBody 26=SheetBody 25=RingBody 24=RingBody 20=SteadyForceBody 21=DragForceBody 22=GravityBody 19=ChanceBody 36=ChainBody
 bodies NodeHeader 8 ModelPack 20 *=CameraBody
 given MovingPicture a0 2ec260

@@ -3094,7 +3094,12 @@ table 153160 10 SceneView
 table 153198 78 SceneView
 # A mesh file: a header and the mesh's parts after it, each with its length at +4. Its data may lie a little before the next
 # multiple of 128 bytes, where the header starts; two places in it are kept, for reading and for changing
-type MeshFile
+type PictureOwner size 8
+  4 table
+  slot 8 destroyOwner
+  slot c firstPicture *PictureInMesh
+  slot 10 nextPicture *PictureInMesh
+type MeshFile on PictureOwner
   8 data *MeshesInMemory
   c placeInCopy
   10 place
@@ -4392,7 +4397,7 @@ type CollisionShape size 50
   30 firstPart ShapePart
 type CollisionBody size 14
   0 fileShape *CollisionShape
-  4 shapeMemory
+  4 shapeMemory *ShapeFilePiece
   8 shapeBorrowed
   10 bodyModel *RenderNode
 type ObjectBody size 130 on CollisionBody
@@ -8020,8 +8025,8 @@ type EventCommandSetBlur
   1c blurColour
 # Short bursts of particles that wait to be sent out, and the model whose emitter sends them
 type ParticleBurst size 70 on BattleObjectRoot
-  4 burstBefore
-  8 burstAfter
+  4 burstBefore *ParticleBurst
+  8 burstAfter *ParticleBurst
   10 burstColour Vec4
   20 burstPlace Vec4
   30 shape Vec4
@@ -8508,6 +8513,10 @@ type BattleSystemAt94
   2b0 hasTarget
   2b2 panelStep
 # The ways between the places of the map view, drawn as bent bands
+type LinkCorners size 40
+  0 cornerPoint[4] Vec4
+type PictureCorners size 10
+  0 cornerInPicture[4]
 type MapViewLink size e0
   c0 linkColour
   de linkFlags
@@ -10020,11 +10029,12 @@ type MapViewLink
   c8 placeTo *MapViewEntry
   cc exitFrom *MapViewExit
   d0 exitTo *MapViewExit
-  0 points[8] Vec4
-  80 startPicture[4]
-  90 endPicture[4]
-  a0 startPicture2[4]
-  b0 endPicture2[4]
+  0 startPoints LinkCorners
+  40 endPoints LinkCorners
+  80 startPicture PictureCorners
+  90 endPicture PictureCorners
+  a0 startPicture2 PictureCorners
+  b0 endPicture2 PictureCorners
   d4 drawnFrom *MapViewPlace
   d8 drawnTo *MapViewPlace
   dc sideFrom
@@ -12225,14 +12235,14 @@ type PlacedTogether size 40 on EngineObjectRoot
 as PlacedTogether 152110
 returns 1f55e0 PlacedTogether
 given PlacedTogether a0 mod001:1f55e0
-# Marks a model's parts share: taking all of them back
-type SharedMarks size 24 on EngineObjectRoot
-  14 marks
-  18 marksRoom
-  1c marksUsed
-as SharedMarks 153780
-returns 21ccc0 SharedMarks
-given SharedMarks a0 mod001:21ccc0
+# All that pictures can be borrowed from
+type PictureOwners size 24 on EngineObjectRoot
+  14 pictureOwners *PictureOwnerInList
+  18 ownersRoom
+  1c ownerCount
+as PictureOwners 153780
+returns 21ccc0 PictureOwners
+given PictureOwners a0 mod001:21ccc0
 # A unit's limbs, for the shadows they throw: the node each begins at and the one it goes to
 type UnitLimb size 30
   0 limbNode *RenderNode
@@ -12382,7 +12392,7 @@ type SceneLights
   270 pointSum Vec4
 as SceneLights 1531c0
 pointer 35de08 sceneLights SceneLights
-pointer 35de40 sharedMarks SharedMarks
+pointer 35de40 pictureOwners PictureOwners
 pointer 1d8e70 playing SoundPlayer
 global 35dee0 stepsPerSecond
 global 35dfc0 afterimageOn
@@ -12934,7 +12944,7 @@ type NumberedSprite
   e0 marksShown
   e4 marksWanted
 type MotionData
-  54 motionBlock
+  54 motionBlock *MotionFile
   6e tracksSet
 type MotionTrack
   2 trackKind
@@ -14198,7 +14208,7 @@ type ShapeTiedToANode
 # (a battle unit has its body in itself: the shape, its one part and its three balls)
 type BattleUnitBase
   8cc unitBodyShape *CollisionShape
-  8d0 unitBodyMemory
+  8d0 unitBodyMemory *ShapeFilePiece
   8d4 unitBodyBorrowed
   8dc unitBodyModel *RenderNode
   8e0 unitShape CollisionShape
@@ -14959,7 +14969,7 @@ type DrawnShape
 # A motion file ("SAFH", version 9): the nodes it moves, each with its tracks one after the other
 type MotionFile
   0 fileMark
-  c nodePackAt
+  c nextFileAt ~MotionFile
   10 fileNodeCount
   14 fileTrackCount
   18 fileVersion
@@ -14972,17 +14982,20 @@ type MotionFileNode
   14 nodeTrackCount
   18 nodeNameSum
   23 nodeKind
-type MotionFileTrack size 10
+type MotionFileTrack size 20
   0 fileBefore
   1 fileAfter
   2 fileTrackFlags
   3 fileTrackKind
   4 fileValueKind
   6 fileKeyCount
-  8 nextTrackAt
+  8 nextTrackAt ~MotionFileTrack
+  d fileTargetKind
+  10 fileTargetName
+  14 fileTargetChange
 type MotionData
   34 nodeCount
-  3c nodesAt
+  3c nodesAt *MotionNodeInTurn
   44 clock
   58 usedPack *ModelPack
   5c usedOutsidePack *ModelPack
@@ -15486,7 +15499,7 @@ type PictureToSend size 500
   4 sentName
   8 sentChange
   10 sentFormat
-  14 sentPacketAt
+  14 sentPacketAt ~PaletteToSend
   18 sentColours
 type PaletteFade size 30
   0 fadedPicture *NamedPicture
@@ -16503,8 +16516,8 @@ type SceneryGroup
   5c nameText
 type EventInterpreter
   674 captureFade *CaptureFade
-type SharedMarks
-  20 lastFreeMark
+type PictureOwners
+  20 nextOwnerAsked
 type BattleUnitCharacterBase
   1240 followStep
   1248 followAction
@@ -18419,8 +18432,8 @@ given Model a0 26d820
 type NamedPicture
   4 coloursCopiedFrom
   8 copyMemory
-  10 copyColours
-  14 greyColours
+  10 copyColours *PackedColour
+  14 greyColours *PackedColour
   18 copyListB
   1c copyListC
 type BattleUnitBase
@@ -19107,6 +19120,79 @@ type AttackThatFades
   240 fadingAttack BattleAttackRef
 type CampScreen18
   1c castsSpells
+# A file of sounds' mouth shapes is chunks one after another: its sign, its length, its number, and its content
+type SoundChunk size 10
+  0 chunkSign
+  4 nextChunkAt ~SoundChunk
+  8 chunkNumber
+type SoundLoader
+  1a8 mouthChunks[]
+given PictureToSend a1 mod028:501170
+given ModelPack a0 mod028:38c960
+loads Vec4 130 in 230980 242650 26e6d0 26f060 26fa30 270400 270dc0 271790 272160 272b30 3fb250 3fe800 405240 40eee0 515a40 515020 519720 51db10 519ab0 51deb0 518710 51b020
+given RenderCamera a3 mod003:37a900
+# The chances of a unit's twelve states, enciphered, six and six
+type StateNumbers size c
+  0 stateNumber0
+  2 stateNumber1
+  4 stateNumber2
+  6 stateNumber3
+  8 stateNumber4
+  a stateNumber5
+type BattleUnitStats
+  184 stateNumbers[2] StateNumbers
+# The second part of a picture to send: its palette, behind the registers of its transfer
+type PaletteToSend
+  20 paletteTransfer
+  80 sentPalette[256] PackedColour
+type PictureProjector
+  slot a8 borrowPicture *PictureInMesh
+loads SoundChunk 1a4 in 108f90
+loads SoundChunk 1a8 in 108f90
+# A file of collision shapes: pieces one after another by their signs ("RTA" the one with the shape), all of it so long
+type ShapeFilePiece
+  0 shapePieceSign
+  4 shapeFileSize
+  c nextShapePiece ~ShapeFilePiece
+  10 shapeOfPiece CollisionShape
+type ObjectBody
+  14 shapeFileOfBody *ShapeFilePiece
+  18 shapeFileOwn
+given ObjectBody a0 mod003:3ca570
+given ShapeFilePiece a1 mod001:1f98a0
+# What a drawn thing takes its pictures from (a mesh's file, a particle emitter's texture): asked for them one after the other.
+# All that there are stand in one list, so that one's picture can be lent to another ("borrowed": by the lender's name and number)
+type PictureOwnerInList size 4
+  0 pictureOwner *PictureOwner
+type MeshFile
+  1e inPictureOwners
+method 200770 MeshFile::firstPictureOfMesh
+method 2007e0 MeshFile::nextPictureOfMesh
+method 29a9b0 PictureOwner::takeBackLentPictures
+given PictureOwner a0 mod001:29a9b0
+given PictureOwner a1 mod001:21cb50 mod001:21cbd0
+given PictureOwner a0 mod001:29ad30
+given MeshFile a0 mod001:25cab0 mod001:200770 mod001:2007e0 mod001:25cd00 mod001:25cd40
+given PictureInMesh a1 mod001:2007e0
+given Model a0 mod001:25cf00
+# ... an emitter is one as well, where the shapes with a mesh keep their mesh's elements: and its transfer lists
+type ParticleEmitter
+  5b4 picturesOfEmitter PictureOwner
+  5bc thirdTable
+  5c0 emitterSends[6] DmaTag
+# A motion file's nodes by where they are in it
+type MotionNodeInTurn size 4
+  0 motionNodeAt ~MotionFileNode
+type MotionFileNode
+  10 motionNodeBits
+  20 firstTrackOfNode MotionFileTrack
+# Bytes of a colour
+type PackedColour
+  1 greenByte
+  2 blueByte
+  3 alphaByte
+loads HangingJoint 558 in 431ea0
+given RenderNode a1 mod001:29be50
 bodies NodeHeader 8 ModelPack 1c 0=UpperLightBody 1=PartSetsBody 29=ProjectorBoxBody 43=SolidBoxBody 28=ProjectorBody 30=FlareBody 4=LightBody 42=WindBody 41=PointForceBody 40=FanForceBody 15=WallBody 16=SphereBody 45=ColliderBody 37=CapsuleBody 38=BallBody 39=PlaneBody 47=SolidRectangleBody 26=SheetBody 25=RingBody 24=RingBody 20=SteadyForceBody 21=DragForceBody 22=GravityBody 19=ChanceBody 36=ChainBody
 bodies NodeHeader 8 ModelPack 20 *=CameraBody
 given MovingPicture a0 2ec260

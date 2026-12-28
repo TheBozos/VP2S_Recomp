@@ -44,3 +44,32 @@ judged SoundPlayer::play 0x213fd0:_f12   the division by nothing of 10da70 again
 judged SoundPlayer::stream 0x213fd0:_f12   the same
 judged mod003::fn_3c7650 0x439180:_r11   439180 never names t3; what lies in it is left over from the call of 438d80 just before
 unread 205810 r9    it gives its first argument back and reads nothing else (a constructor called for each of a row)
+reads 102998 r2 r17             the handler at the unpacking's end: the result, the job, and the stack
+reads 102650 r4 r5 r6 r7        the unpacking begins: its place and three arguments
+reads 2e9920 r4 r6              the scroll bar: the element and the rectangle
+reads 1206b0 r4 r5 r6           the register writer: the writer, the register and the value
+reads 498fa4 r4                 the settings page: the panel
+reads 363440                    the random source gives a number
+reads 37ab10 r3                 the screen's shape: the instruction's own register
+unread 3cfde0 r11    the motion player's setter names no eighth argument, nor sets it for the methods it calls
+unread 1013f0 r11    nor does the unpacking of a list
+unread 138fc8 r9     the number to text routine names neither of these
+unread 138fc8 r10    as r9
+unread 1eb9e8 r10    the library's routine never names it
+unread 121320 r7     nor this one
+unread 141958 r10    nor this one
+unread 1f4b68 r6     the film's error text shows one word: '[MPEG ERROR]%s'
+judged mod028::fn_38b780 42ddd8:_r3   the points' digits (4ef3f0): the length of the text (134a28) is made up, and the digits read past it are stack leftovers
+judged mod028::fn_379920 42ddd8:_r3   the points' digits (4ef3f0): the length of the text (134a28) is made up, and the digits read past it are stack leftovers
+judged mod028::fn_455690 42ddd8:_r3   the points' digits (4ef3f0): the length of the text (134a28) is made up, and the digits read past it are stack leftovers
+judged mod028::fn_4f1670 42ddd8:_r3   the points' digits (4ef3f0): the length of the text (134a28) is made up, and the digits read past it are stack leftovers
+unread 138fc8 r11    as r9
+unread 1eb9e8 r11    as r10
+unread 141958 r11    as r10
+unread 121320 r8     as r7
+unread 121320 r9     as r7
+unread 121320 r10    as r7
+unread 121320 r11    as r7
+judged mod028::fn_44f480 42ddd8:_r3   the won items' counts (44ec40): the length of the text (134a28) is made up, and the digits read past it are stack leftovers
+judged main::fn_1118e0 0x213fd0:_f12   the division by nothing of 10da70 again (the sound step 10e820 calls it)
+judged mod028::fn_44f480 r16_draft_0x3   a made-up count of more than three digits: 44ec40 prints it into four bytes at the end of its frame, on into where 44f480 kept s0

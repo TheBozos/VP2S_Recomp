@@ -1507,7 +1507,7 @@ class Clean:
                 soft.add(len(args))
             given.append(reg)
             if self.state.get(reg, 0) is None:      # what the last call left: garbage to the callee, or it would be a `leaves`
-                x = self.left_there(reg, self.now) if reg in f.soft else ('kf' if reg[0] == 'f' else 'k', 0)
+                x = self.left_there(reg, self.now) if reg in f.soft or f.name.startswith('draft_') else ('kf' if reg[0] == 'f' else 'k', 0)
             else:
                 x = self.read(self.state, reg)
             if 'sp' in walk_names(self.v, x):
@@ -1798,7 +1798,7 @@ class Writer:
     def __init__(self, clean, results):
         self.stepping = set()
         self.made, self.missed, self.joining, self.joined, self.strides = {}, {}, set(), {}, {}
-        self.kept = None
+        self.kept, self.keeping = None, set()       # (where a value is kept; those being asked for)
         self.c, self.v, self.results = clean, clean.v, results
         self.names, self.uses = {}, collections.Counter()
         self.made = self.makes() if self.known else {}
@@ -2273,7 +2273,7 @@ class Writer:
         return None
 
     def kept_as(self, n, deep):
-        """What a routine gives back (new memory, mostly): of the type that the fields it is kept in point to, where those agree."""
+        """A value that nothing else tells the type of (new memory, mostly): what the fields it is kept in point to, where those agree."""
         if self.kept is None:
             self.kept = collections.defaultdict(list)
             for code in self.c.stmts.values():
@@ -2286,12 +2286,16 @@ class Writer:
                         x = x and self.root(x)
                         if x and x[0] == 'v' and x[1] not in seen:
                             seen.add(x[1])
-                            if x[1] in self.v.got:
-                                self.kept[x[1]].append(s[2])
-                            elif x[1] in self.v.joins:
+                            self.kept[x[1]].append(s[2])
+                            if x[1] in self.v.joins:
                                 left += self.v.joins[x[1]]
+        if n in self.keeping or len(self.keeping) > 3:
+            return None
+        self.keeping.add(n)
         found = {t[0] for a in self.kept.get(n, ()) if (t := self.object_of(('load', 'i32', a), deep + 1)) and not t[1]}
-        return found and self.known.lowest(found) or None
+        self.keeping.discard(n)
+        found = found and self.known.lowest(found) or None
+        return None if found in ('DmaTag', 'GifTag', 'PackedColour') and n not in self.v.got else found     # (a packet's beginning: its words have names of their own)
 
     def object_of(self, x, deep):
         """object_at by where the value comes from: the routine's own object, one a global or a field points to, an element
@@ -2329,10 +2333,11 @@ class Writer:
                     return made, 0
                 return (there[0].gives[slot], 0) if there and there[0].gives[slot] else None
             if x[1] in self.v.joins:
-                return self.one_of(x)
+                return self.one_of(x) or not self.joining and (t := self.kept_as(x[1], deep)) and (t, 0) or None
             if x[1] in self.v.defs and self.known.bodies and deep < 20 and (t := self.body_of(x[1], deep)):
                 return t, 0
-            return self.object_at(self.v.defs[x[1]], deep + 1) if x[1] in self.v.defs and deep < 40 else None
+            at = self.object_at(self.v.defs[x[1]], deep + 1) if x[1] in self.v.defs and deep < 40 else None
+            return at or not self.joining and x[1] in self.v.defs and (t := self.kept_as(x[1], deep)) and (t, 0) or None
         if x[0] == 'load' and x[1] in ('i32', 'u32'):
             a = self.v.low(x[2])
             if a[0] == 'k':
@@ -2526,6 +2531,11 @@ class Writer:
         got, steps, strides, others = self.ways_of(x, False)
         if not got and others:
             got = self.ways_of(x, True)[0]
+        if not got and steps and x[1] not in self.joining and None not in self.v.joins[x[1]]:
+            self.joining.add(x[1])      # (none of them a step of its own: this or that place in what another one is at)
+            ways = [self.object_at(y) for y in self.v.joins[x[1]]]
+            self.joining.discard(x[1])
+            got = self.one_place(ways) if None not in ways else None
         if not got and self.at and len(set(steps)) == 1 and not strides:
             got = self.known.walks.get((self.at, steps[0]))     # (as the layouts say: what this routine's loops step over)
         if not self.joining:
@@ -2574,12 +2584,15 @@ class Writer:
         steps = [y[2][1] for of, y in steps if of in ring]
         got, seen = None, set()
         if None not in ways and 0 < len(ways) < 40:
+            ring = ring - self.joining
             self.joining |= ring
             for y in ways:
                 seen.add(self.object_at(y))
-                if None in seen or len({at for _, at in seen}) > 1:
+                if None in seen:
                     break
-            else:
+            if None not in seen and len({at for _, at in seen}) > 1:
+                seen = {self.one_place(seen)}
+            if seen and None not in seen and len({at for _, at in seen}) == 1:
                 types = [self.known.above(t) for t, _ in seen]
                 common = [t for t in types[0] if all(t in other for other in types)]
                 at = next(iter(seen))[1]
@@ -2597,6 +2610,23 @@ class Writer:
                 got = not steps and not strides and self.listed(*got, {n for n, _ in links}) or self.alike({got, *(self.object_at(y) for _, y in links)})
             self.joining -= ring
         return got, steps, strides, others
+
+    def one_place(self, places):
+        """What one or another place in an object is the beginning of, if all are of records of a type."""
+        first, *rest = [self.begins(*of) for of in places]
+        return next(((t, 0) for t in first if all(t in r for r in rest)), None)
+
+    def begins(self, t, at):
+        """The types of the records that begin at a place in an object, the outermost first."""
+        found = []
+        while t not in found:
+            if not at:
+                found.append(t)
+            held = self.known.types[t].held(at)
+            if not held or not held[2].name:
+                break
+            t, at = held[2].name, (at - held[3]) % held[2].size if held[2].size else at - held[3]
+        return found
 
     def told_by_a_joined(self, x):
         """(the value of several ways, how far on) of the pointer that a number was read by."""
@@ -2744,7 +2774,7 @@ class Writer:
                 if y[0] == 'add' and self.v.low(y[1]) == x and y[2][0] == 'k':
                     steps.add(y[2][1])
                 else:
-                    at = y[0] in ('v', 'load', 'add') and not (y[0] == 'v' and y[1] in self.v.joins) and self.object_at(y)
+                    at = y[0] in ('v', 'load', 'add') and self.object_at(y)
                     types.add(at[0] if at and at[1] == 0 else None)
             if len(types) == 1 and None not in types and len(steps) == 1 and min(steps) > 0:
                 return types.pop(), steps.pop()

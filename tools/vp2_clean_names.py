@@ -315,12 +315,18 @@ class Names:
             at = own[0].at
             return base.shape is None and at in self.tabled and not base.auto and f'{base.name}_{at:x}' not in said_there and all(
                 any(c == t.at for _, t in whole) for whole in wholes if whole and whole[0][0] == 0 and any(t.at == at for _, t in whole) for c in kids[base.name])
+
+        def fits(base, at, t):
+            """Not one of what the object itself is built on, where the object goes on with fields of its own (a table there is of the object's methods)."""
+            line = list(self.line(t))
+            return t not in self.line(base) or not any(at < f < at + max((max(u.fields, default=0) for u in line), default=0)
+                                                       for u in self.line(base) if u not in line for f in (*u.fields, *u.inside, *u.parts))
         for own, places in sorted(found.values(), key=lambda f: deep(f[0][0])):
             # (a constructor may leave off half way: a part of a class is one in all that is built on it)
             places = {at: t for at, t in places.items() if at > 0 and all(at in lie and (t in self.line(lie[at])) for lie in below[own[0].at])}
             own = [t for t in own if not t.under or t.at in self.tabled]
             base = named(own[0]) if own else None
-            new = {at: t for at, t in places.items() if not base.held(at) and base.size <= at and not any(at <= f < at + max(t.size, 4) for f in base.fields)} if base else {}
+            new = {at: t for at, t in places.items() if not base.held(at) and base.size <= at and fits(base, at, t) and not any(at <= f < at + max(t.size, 4) for f in base.fields)} if base else {}
             if not new:
                 continue
             alone = self.alone(base, own) or only(base, own)       # (a type given to this class only holds them itself)

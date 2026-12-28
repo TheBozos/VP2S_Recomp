@@ -251,13 +251,20 @@ namespace {
 // value nothing uses); anything else that is not the same on both sides is a difference.
 enum class Why {none,read,write,runsOn,noDraft,other,call};
 // "unread TARGET REGISTER reason" lines of tools/vp2_clean_wrong_methods.txt: what a handler or a routine is given there by
-// the cleaned side is nothing that it reads (a caller that knows so gives 0).
+// the cleaned side is nothing that it reads (a caller that knows so gives 0). "reads TARGET REGISTER...": a handler that reads
+// these and no other (32 and up: the floats).
 bool unread(uint32_t target,int reg){
     static const std::set<std::pair<uint32_t,int>> all=[]{
         std::set<std::pair<uint32_t,int>> got;const char *const path=VP2S_ENV("VP2S_DECOMP_PROVE_WRONG");
         if(FILE *const f=path?std::fopen(path,"r"):nullptr){
             char line[300];unsigned at;int r;
-            while(std::fgets(line,sizeof line,f))if(std::sscanf(line,"unread %x r%d",&at,&r)==2)got.emplace(at,r);
+            while(std::fgets(line,sizeof line,f)){
+                int n=0;
+                if(std::sscanf(line,"unread %x r%d",&at,&r)==2)got.emplace(at,r);
+                else if(std::sscanf(line,"reads %x%n",&at,&n)==1){
+                    std::set<int> these;
+                    for(int more=0;std::sscanf(line+n," r%d%n",&r,&more)==1;n+=more)these.insert(r);
+                    for(r=1;r<64;++r)if(r!=29 && !these.count(r))got.emplace(at,r);}}
             std::fclose(f);}
         return got;}();
     return all.count({target,reg})!=0;
@@ -447,7 +454,10 @@ struct ProofServices : bozo::RuntimeServices {
             ctx->r[2].ud[0]=Call::sx32(to);ctx->pc=ctx->r[31].uw[0];return;
         }
         const Routine *r=draftAt(target);
-        const bool jump=tails().count({running,target})!=0;   // a run on into a shared end, not a call
+        // A run on into a shared end, not a call: unless it comes back into the routine itself (another program part has
+        // the run on, at the same two addresses).
+        const uint32_t back=ctx->r[31].uw[0];const auto after=g_at.upper_bound(running);
+        const bool jump=tails().count({running,target})!=0 && !(back>running && after!=g_at.end() && back<after->first);
         if(!r || !r->body || (!jump && (!findClean(*r) || wrongMethod(ctx->r[31].uw[0],target)))){
             if(jump)throw Nowhere{Why::noDraft};
             outCall(ram,ctx,target,0,0,true);return;}
@@ -515,7 +525,7 @@ void provedPort(R5900Context *ctx,uint32_t pc,uint32_t sp,uint32_t ints,uint32_t
     for(int i=1;i<32;++i)if((ints>>i&1) && o.r[i]!=r[i] && r[i]!=uint64_t(clean::kLeftover) && !unread(pc,i)){
         std::snprintf(text,sizeof text,"the port's handler at 0x%x: r%d draft 0x%llx clean 0x%llx",pc,i,(unsigned long long)o.r[i],(unsigned long long)r[i]);
         g_callDiffers=text;throw Nowhere{Why::call};}
-    for(int i=0;i<32;++i)if((floats>>i&1) && o.f[i]!=f[i] && f[i]!=uint32_t(clean::kLeftover)){
+    for(int i=0;i<32;++i)if((floats>>i&1) && o.f[i]!=f[i] && f[i]!=uint32_t(clean::kLeftover) && !unread(pc,32+i)){
         std::snprintf(text,sizeof text,"the port's handler at 0x%x: f%d draft 0x%x clean 0x%x",pc,i,o.f[i],f[i]);
         g_callDiffers=text;throw Nowhere{Why::call};}
     if(uint32_t(o.r[29])!=sp){
@@ -1058,6 +1068,7 @@ void prove(Routine *drafts){
         left=std::move(still);
     }
     now=nullptr;g_real.on=false;
+    for(const Left &l:left)if(l.v.ran && l.v.ran<8)std::fprintf(stderr,"[prove] few rounds: 0x%06x %s %u\n",l.d->address,l.d->symbol,unsigned(l.v.ran));
     std::erase_if(left,[](const Left &l){return l.v.ran!=0;});
     never=left.size();
     for(const auto &[name,n]:handlers().rounds)std::fprintf(stderr,"[prove] HANDLER %s alike %llu not %llu\n",name.c_str(),(unsigned long long)n.first,(unsigned long long)n.second);

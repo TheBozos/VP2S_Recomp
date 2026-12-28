@@ -22512,6 +22512,443 @@ given RenderNode a2 4ec6f0
 given RenderNode a2 4eca50
 given BattleManagerAt16c a0 4f3f30
 given ModelPack a1 4f3f30
+# What the numbered methods of these classes do
+type FieldObject
+  slot 2c isActive
+  slot 48 setPlace
+type FieldObjectWithABody
+  slot 4c makeBody
+  slot 50 newBody
+  slot 54 setBodyFile
+type FieldCharacterBase
+  slot 64 stopMovement
+  slot 78 endTalk
+  slot 84 isStepping
+  slot 88 setMovement
+  slot 90 dropThings
+  slot 94 startTalk
+  slot 98 startEventOfKind6
+type FieldCharacterWithMoves
+  slot ac setMoveNumber
+type FieldCharacter
+  slot b0 stepCrystal
+  slot bc startCrystal
+  slot c0 startSwap
+  slot c4 isSwappingPlaces
+type EventEffect
+  slot 24 pauseEffect
+  slot 28 goOnEffect
+type FileGroup
+  slot 28 kindOfGroup
+type BattleGroundGrid
+  slot 28 readGridFile
+type RegisteredForce
+  slot 8c applyForce
+type PlayingSound
+  slot 24 markUnplaced
+type ParticleRulesRoot
+  slot c4 setListedNumbers
+  slot c8 getListedNumbers
+  slot cc setListedPlaces
+  slot d0 getListedPlaces
+type ModelPack
+  slot 30 makeParticleRules
+type SlowLoadingWatch
+  slot c kindNumber
+type DiscReader
+  slot 14 waitForRead
+type PageObject
+  slot c setActive
+  slot 10 setDrawn
+  slot 14 showObject
+  slot 18 placeAt
+type PageObject16c9e0
+  slot c setActive
+  slot 10 setDrawn
+  slot 14 showObject
+  slot 18 placeAt
+type CampPartyPageObject
+  slot c setActive
+  slot 10 setDrawn
+  slot 14 showObject
+  slot 18 placeAt
+type ShopObject
+  slot c setActive
+  slot 10 showObject
+  slot 14 placeAt
+type TextWithRequests
+  slot 3c askFirst
+  slot 40 askSecond
+  slot 44 askVoice
+  slot 48 askFourth
+  slot 4c askFifth
+  slot 50 askSixth
+  slot 54 askToGoOn
+type StoryTextBox
+  slot 3c askFirst
+  slot 40 askSecond
+  slot 44 askVoice
+  slot 48 askFourth
+  slot 4c askFifth
+  slot 50 askSixth
+  slot 54 askToGoOn
+type EventMessageText
+  slot 3c askFirst
+  slot 40 askSecond
+  slot 44 askVoice
+  slot 48 askFourth
+  slot 4c askFifth
+  slot 50 askSixth
+  slot 54 askToGoOn
+type BattleTextWithRequests
+  slot 3c askFirst
+  slot 40 askSecond
+  slot 44 askVoice
+  slot 48 askFourth
+  slot 4c askFifth
+  slot 50 askSixth
+  slot 54 askToGoOn
+type Text15a2f0
+  slot 3c askFirst
+  slot 40 askSecond
+  slot 44 askVoice
+  slot 48 askFourth
+  slot 4c askFifth
+  slot 50 askSixth
+  slot 54 askToGoOn
+type ScrollingText
+  slot 3c askFirst
+  slot 40 askSecond
+  slot 44 askVoice
+  slot 48 askFourth
+  slot 4c askFifth
+  slot 50 askSixth
+  slot 54 askToGoOn
+returns 11da40 DiscDrive
+returns 201b30 MeshPacketWriter
+given MeshPacketWriter a0 mod028:4d73d0
+given AttackFlight a0 mod028:49eda0
+function 3f0e40 queueSoundAfterItsLike
+method 37a850 FieldCamera::setDepthRange
+function 1067c0 writePcmAround
+function 499920 updateBoundsOfUnitShadow
+method mod028:46af80 BattleMenuLists::setUpPictures
+method 383b28 OpeningBox::stepClosingHeight
+method 3839d8 OpeningBox::stepOpeningWidth
+method 383bb8 OpeningBox::stepFadingAway
+method 383a68 OpeningBox::stepAppearing
+method 4a1260 SealstoneListPage::showChoiceMark
+method 4a1030 SealstoneListPage::setRowsActive
+method 49cbf0 MemberCardOfScreen22::setDrawn
+method mod019:49f060 MemberCardOfScreen19::setDrawn
+method 499200 MemberCardOfScreen18::setDrawn
+function mod019:49dad0 openListPageStepwise
+function 455600 sealstonePlaceOfKind1
+method 3f05d0 FieldMusic::mouthShapeOf
+method 3edaa0 EventInterpreter::readPlaceInScript
+method 4cf3b0 SwellingBattleSign::startSign
+function 48f240 openPlacesToChoose
+function 467bf0 setUseOfPartsAndChildren
+method 451fc0 CaptureFade::makeFadeWriter
+method 3ce860 FieldCharacterWithMoves::playOwnMotion
+method 46c1d0 BattleMenu::dropShapesShown
+method 430340 DoubleBufferedEffect::writePrim
+method mod027:369c40 BattleFileLoader::unmarkJob
+method 49e440 FieldSealstoneMenu::changeSides
+method 499a90 ShopScreen::mayDealWith
+function mod016:49bb00 countOneUpInRecord
+function 49b950 countOneDownInRecord
+function 490320 putBackAndChangeStates
+method 381890 SmoothValue::stepMorphAmount
+method 120c50 DrawListWriter::askToSend
+method 3b1cf0 PartyRecord::setWordA4
+function mod006:4905a0 takeFreeStaffRollLine
+method 43c350 FieldObject::markNodesOfPack
+method 43c040 FieldObject::setDrawFlagOfNodes
+method 421500 FieldMap::loadPiecesOfKind2
+method 421420 FieldMap::loadPiecesOfKind1
+method 421340 FieldMap::loadPiecesOfKind0
+function 3ed850 startMusicParts
+method 3b1ae0 DialoguePage::raiseWindowFlag
+function 1378a0 libraryNotSupported
+method 3d55f0 FieldManager::lockPads
+function 26d790 copyToBoth
+method 112930 GraphicsContext::framePlaceNow
+method 11f640 FrameObject::setBlankCount
+method 11f660 FrameObject::clearBlankCount
+method 11f690 FrameObject::keysWithRepeat
+function 3c0cb8 releaseFieldLock
+method 4269b0 BattleGroundGrid::setWayLength
+method 432660 GroupedScenery::settleAllParts
+function 49f420 readStatsOfShownMember
+method 4a2ee0 CampScreen14::pageEightIsStill
+method 4a2f00 CampScreen14::startPageEight
+function 13f790 iopMemoryRequest5
+function 13f800 iopMemoryRequest6
+function 13f870 iopMemoryRequest7
+function 464450 PageWithAHome_keepBrightness_464450
+function 24e090 KeyTrack40_forgetKeys_24e090
+function 24e860 KeyTrack30_forgetKeys_24e860
+function 24ee20 KeyTrack20_forgetKeys_24ee20
+function 252030 KeyTrack40_forgetKeys_252030
+function 252450 KeyTrack30_forgetKeys_252450
+function 3b9610 BattleUnitStats_setElementsWithoutEffect_3b9610
+function 3dfd50 KeyTrack40_forgetKeys_3dfd50
+function 3e05e0 KeyTrack30_forgetKeys_3e05e0
+function 3e0ba0 KeyTrack20_forgetKeys_3e0ba0
+function 3e3d10 KeyTrack30_forgetKeys_3e3d10
+function 3e4560 KeyTrack14_forgetKeys_3e4560
+function 3e4ec0 KeyTrack10_forgetKeys_3e4ec0
+function 460c70 PageWithAHome_keepBrightness_460c70
+function 460c80 PageWithAHome_goHome_460c80
+function 479960 PageWithAHome_keepBrightness_479960
+function 479970 PageWithAHome_goHome_479970
+function 4799a0 PageWithAHome_keepHome_4799a0
+function 367a10 KeyTrack30_forgetKeys_367a10
+function 367fd0 KeyTrack20_forgetKeys_367fd0
+function 368b40 KeyTrack40_forgetKeys_368b40
+function 36bcb0 KeyTrack14_forgetKeys_36bcb0
+function 36c3d0 KeyTrack10_forgetKeys_36c3d0
+function 36c9d0 TimedKeyTrack40_forgetKeys_36c9d0
+function 36d0e0 KeyTrack30_forgetKeys_36d0e0
+function mod014:4968a0 BattleUnitStats_setElementsWithoutEffect_4968a0
+function mod014:49b2c0 PageWithAHome_restoreBrightness_49b2c0
+function 49b2e0 PageWithAHome_keepBrightness_49b2e0
+function mod015:498c10 BattleUnitStats_setElementsWithoutEffect_498c10
+function 496ca0 PageWithAHome_restoreBrightness_496ca0
+function mod016:496cc0 PageWithAHome_keepBrightness_496cc0
+function 496cd0 PageWithAHome_goHome_496cd0
+function mod016:496d00 PageWithAHome_keepHome_496d00
+function mod018:4974b0 BattleUnitStats_setElementsWithoutEffect_4974b0
+function 498230 BattleUnitStats_setElementsWithoutEffect_498230
+function 4a41d0 PageWithAHome_restoreBrightness_4a41d0
+function 4a41f0 PageWithAHome_keepBrightness_4a41f0
+function 4a4230 PageWithAHome_keepHome_4a4230
+function 49aea0 BattleUnitStats_setElementsWithoutEffect_49aea0
+function mod131:532bd0 PartyRecord_kindInParty_532bd0
+function mod136:532f60 PartyRecord_kindInParty_532f60
+function mod188:53ad50 PartyRecord_kindInParty_53ad50
+function mod192:53b0e0 PartyRecord_kindInParty_53b0e0
+function mod233:53e1d0 PartyRecord_kindInParty_53e1d0
+function mod237:53e560 PartyRecord_kindInParty_53e560
+function mod002:362b00 KeyTrack10_construct_362b00
+function 363740 KeyTrack30_construct_363740
+function 363cf0 KeyTrack18_construct_363cf0
+function 3da450 KeyTrack10_construct_3da450
+function 3db090 KeyTrack30_construct_3db090
+function 3db5d0 KeyTrack18_construct_3db5d0
+function mod010:4932d0 DialogueWindow_construct_4932d0
+function mod015:49c4f0 FormationText_construct_49c4f0
+function mod015:49c8a0 FrameOfAKind_construct_49c8a0
+function mod023:4a4a50 Element_construct_4a4a50
+function mod028:4427a0 KeyTrack10_construct_4427a0
+function 4433e0 KeyTrack30_construct_4433e0
+function 443990 KeyTrack18_construct_443990
+function 4772e0 BattleMenuPage_construct_4772e0
+function mod035:515900 ParticleRulesRoot_construct_515900
+function mod036:515900 ParticleRulesRoot_construct_515900_mod036
+function mod038:516a60 MapAirEmitter_construct_516a60
+function mod043:514970 GroupedScenery_construct_514970
+function mod046:515070 GroupedScenery_construct_515070
+function mod121:5331b0 BattleUnitEnemyBase_construct_5331b0
+function mod128:5335e0 EnemyThatRepeats_construct_5335e0
+function mod132:5336b0 EnemyWithLooseParts_construct_5336b0
+function mod149:533460 BattleUnitEnemyBase_construct_533460
+function mod152:533ec0 AimingEnemy17c0_construct_533ec0
+function mod163:532280 BattleUnitEnemyBase_construct_532280
+function mod178:53b330 BattleUnitEnemyBase_construct_53b330
+function mod185:53b760 EnemyThatRepeats_construct_53b760
+function mod200:53b5e0 BattleUnitEnemyBase_construct_53b5e0
+function mod209:53a400 BattleUnitEnemyBase_construct_53a400
+function mod223:53e7b0 BattleUnitEnemyBase_construct_53e7b0
+function mod230:53ebe0 EnemyThatRepeats_construct_53ebe0
+function mod245:53ea60 BattleUnitEnemyBase_construct_53ea60
+function mod254:53d880 BattleUnitEnemyBase_construct_53d880
+function mod284:543210 BattleShownAttackSkill_construct_543210
+function mod286:543300 BattleTimedSkill_construct_543300
+function mod306:544c80 BattleTimedSkill_construct_544c80
+function mod308:544b90 BattleShownAttackSkill_construct_544b90
+function mod330:546600 BattleTimedSkill_construct_546600
+function mod354:547f80 BattleTimedSkill_construct_547f80
+function mod356:547e90 BattleShownAttackSkill_construct_547e90
+function 107970 SoundStreams_destroy_107970
+function 30ea70 ScrollingList_destroy_30ea70
+function mod002:362a80 KeyTrack10_destroy_362a80
+function 3636d0 KeyTrack30_destroy_3636d0
+function 363c80 KeyTrack18_destroy_363c80
+function 3647c0 KeyTrack30_destroy_3647c0
+function 364cc0 TimedKeyTrack40_destroy_364cc0
+function 3651e0 TrackOfPackedTurns_destroy_3651e0
+function 3656f0 KeyTrack14_destroy_3656f0
+function 3716f0 List_destroy_3716f0
+function 384b30 KeyTrack18_destroy_384b30
+function 3b0380 List_destroy_3b0380
+function 3b1d80 DialoguePage_destroy_3b1d80
+function 3d4da0 SceneObject_destroy_3d4da0
+function 3d9b60 FileGroup_destroy_3d9b60
+function 3da3d0 KeyTrack10_destroy_3da3d0
+function 3db020 KeyTrack30_destroy_3db020
+function 3dc040 KeyTrack30_destroy_3dc040
+function 3dc540 TimedKeyTrack40_destroy_3dc540
+function 3dca60 TrackOfPackedTurns_destroy_3dca60
+function 3dcf70 KeyTrack14_destroy_3dcf70
+function 3dff80 KeyTrack18_destroy_3dff80
+function 4291b0 FileGroup_destroy_4291b0
+function 462940 CampPanel_destroy_462940
+function 4629e0 ImageList_destroy_4629e0
+function 462c30 ImageList_destroy_462c30
+function mod004:48f230 List_destroy_48f230
+function 48f7a0 List_destroy_48f7a0
+function mod008:48fa00 List_destroy_48fa00
+function mod010:493170 List_destroy_493170
+function mod011:490d50 PlayingSound_destroy_490d50
+function 490fe0 PlayingSound_destroy_490fe0
+function 4910d0 PlayingSound_destroy_4910d0
+function mod013:48f3e0 PlayingSound_destroy_48f3e0
+function mod013:48f670 PlayingSound_destroy_48f670
+function 48f760 PlayingSound_destroy_48f760
+function 4a27b0 List_destroy_4a27b0
+function 4a2890 FrameOfAKind_destroy_4a2890
+function 49bfd0 List_destroy_49bfd0
+function 49c190 FrameOfAKind_destroy_49c190
+function 49cc20 List_destroy_49cc20
+function mod017:499e60 List_destroy_499e60
+function 49ef70 FrameOfAKind_destroy_49ef70
+function 49f380 List_destroy_49f380
+function mod019:4960d0 List_destroy_4960d0
+function 496140 FrameOfAKind_destroy_496140
+function mod020:497510 List_destroy_497510
+function mod021:496770 List_destroy_496770
+function 495d50 FrameOfAKind_destroy_495d50
+function mod022:496210 List_destroy_496210
+function mod023:497bd0 ElementPage_destroy_497bd0
+function 4980b0 List_destroy_4980b0
+function 4a2c10 ElementPage_destroy_4a2c10
+function mod024:497450 List_destroy_497450
+function 49d100 ElementPage_destroy_49d100
+function mod024:49d1c0 ElementPage_destroy_49d1c0
+function mod024:49d280 ElementPage_destroy_49d280
+function 361f20 List_destroy_361f20
+function 383750 List_destroy_383750
+function 430820 SceneObject_destroy_430820
+function 442720 KeyTrack10_destroy_442720
+function 443370 KeyTrack30_destroy_443370
+function 443920 KeyTrack18_destroy_443920
+function mod028:444460 KeyTrack30_destroy_444460
+function 444960 TimedKeyTrack40_destroy_444960
+function 444e80 TrackOfPackedTurns_destroy_444e80
+function 445390 KeyTrack14_destroy_445390
+function 477280 BattleMenuPage_destroy_477280
+function 47a7c0 BattleMenuPage_destroy_47a7c0
+function 47a8c0 BattleMenuPage_destroy_47a8c0
+function 4b2d60 Element_destroy_4b2d60
+function 4b2e10 Element_destroy_4b2e10
+function 4b2ee0 Element_destroy_4b2ee0
+function 4b2fd0 Element_destroy_4b2fd0
+function mod030:519f60 List_destroy_519f60
+given ObjectBody a0 467bf0
+given ShapePart a1 467bf0
+given ItemSlot a1 499a90
+given BattleUnitStats a0 3b9610
+given PartyRecord a0 mod131:532bd0
+given PartyRecord a0 mod188:53ad50
+given PartyRecord a0 mod233:53e1d0
+given KeyTrack10 a0 mod002:362b00
+given KeyTrack30 a0 363740
+given KeyTrack18 a0 363cf0
+given KeyTrack10 a0 3da450
+given KeyTrack30 a0 3db090
+given KeyTrack18 a0 3db5d0
+given DialogueWindow a0 mod010:4932d0
+given FormationText a0 mod015:49c4f0
+given FrameOfAKind a0 mod015:49c8a0
+given Element a0 mod023:4a4a50
+given KeyTrack10 a0 4427a0
+given KeyTrack30 a0 4433e0
+given KeyTrack18 a0 443990
+given BattleMenu a1 4772e0
+given ParticleRulesRoot a0 mod035:515900
+given ParticleRulesRoot a0 mod036:515900
+given GroupedScenery a0 mod043:514970
+given BattleUnitEnemyBase a0 mod121:5331b0
+given EnemyThatRepeats a0 mod128:5335e0
+given EnemyWithLooseParts a0 mod132:5336b0
+given BattleUnitEnemyBase a0 mod149:533460
+given AimingEnemy17c0 a0 mod152:533ec0
+given BattleUnitEnemyBase a0 mod163:532280
+given BattleUnitEnemyBase a0 mod178:53b330
+given EnemyThatRepeats a0 mod185:53b760
+given BattleUnitEnemyBase a0 mod200:53b5e0
+given BattleUnitEnemyBase a0 mod209:53a400
+given BattleUnitEnemyBase a0 mod223:53e7b0
+given EnemyThatRepeats a0 mod230:53ebe0
+given BattleUnitEnemyBase a0 mod245:53ea60
+given BattleUnitEnemyBase a0 mod254:53d880
+given BattleShownAttackSkill a0 mod284:543210
+given BattleTimedSkill a0 mod286:543300
+given BattleTimedSkill a0 mod306:544c80
+given BattleShownAttackSkill a0 mod308:544b90
+given BattleTimedSkill a0 mod330:546600
+given BattleTimedSkill a0 mod354:547f80
+given BattleShownAttackSkill a0 mod356:547e90
+given ScrollingList a0 30ea70
+given KeyTrack10 a0 mod002:362a80
+given KeyTrack30 a0 3636d0
+given KeyTrack18 a0 363c80
+given KeyTrack30 a0 3647c0
+given TimedKeyTrack40 a0 364cc0
+given TrackOfPackedTurns a0 3651e0
+given KeyTrack14 a0 3656f0
+given List a0 3716f0
+given KeyTrack18 a0 384b30
+given List a0 3b0380
+given DialoguePage a0 3b1d80
+given SceneObject a0 3d4da0
+given FileGroup a0 3d9b60
+given KeyTrack10 a0 3da3d0
+given KeyTrack30 a0 3db020
+given KeyTrack30 a0 3dc040
+given TimedKeyTrack40 a0 3dc540
+given TrackOfPackedTurns a0 3dca60
+given KeyTrack14 a0 3dcf70
+given KeyTrack18 a0 3dff80
+given FileGroup a0 4291b0
+given CampPanel a0 462940
+given ImageList a0 4629e0
+given List a0 mod004:48f230
+given List a0 48f7a0
+given List a0 mod010:493170
+given PlayingSound a0 490fe0
+given PlayingSound a0 4910d0
+given PlayingSound a0 mod013:48f3e0
+given PlayingSound a0 mod013:48f670
+given PlayingSound a0 48f760
+given List a0 4a27b0
+given FrameOfAKind a0 4a2890
+given List a0 49bfd0
+given FrameOfAKind a0 49c190
+given List a0 49cc20
+given FrameOfAKind a0 49ef70
+given List a0 49f380
+given List a0 4960d0
+given FrameOfAKind a0 496140
+given List a0 mod020:497510
+given List a0 mod021:496770
+given FrameOfAKind a0 495d50
+given List a0 4980b0
+given List a0 361f20
+given List a0 383750
+given SceneObject a0 430820
+given KeyTrack10 a0 442720
+given KeyTrack30 a0 443370
+given KeyTrack18 a0 443920
+given KeyTrack30 a0 444460
+given TimedKeyTrack40 a0 444960
+given TrackOfPackedTurns a0 444e80
+given KeyTrack14 a0 445390
+given BattleMenuPage a0 477280
+given List a0 mod030:519f60
+given CampScreen18 a0 49f420
 bodies NodeHeader 8 ModelPack 1c 0=UpperLightBody 1=PartSetsBody 29=ProjectorBoxBody 43=SolidBoxBody 28=ProjectorBody 30=FlareBody 4=LightBody 42=WindBody 41=PointForceBody 40=FanForceBody 15=WallBody 16=SphereBody 45=ColliderBody 37=CapsuleBody 38=BallBody 39=PlaneBody 47=SolidRectangleBody 26=SheetBody 25=RingBody 24=RingBody 20=SteadyForceBody 21=DragForceBody 22=GravityBody 19=ChanceBody 36=ChainBody
 bodies NodeHeader 8 ModelPack 20 *=CameraBody
 given MovingPicture a0 2ec260

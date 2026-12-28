@@ -199,8 +199,8 @@
 1756b0 state battle target gauge
 175760 state battle numbers
 16efb0 ui battle sprite list
-174910 ui battle results
-1748d0 ui battle results row
+174910 ui letter line
+1748d0 ui line letter
 186310 state battle unit: an enemy (battle 0x18)
 
 # Camp pages and the shop, by the overlay whose code they run (mod015 Party, mod016 Data, mod020, mod022, mod023 shop)

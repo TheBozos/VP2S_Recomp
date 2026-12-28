@@ -1707,7 +1707,7 @@
 2f0d60 a0 TextBase itself
 2f0da0 a0 Text15a2f0
 2f0de0 v0 Text15a450
-2f0e70 v0 EngineObjectRoot
+2f0e70 v0 IconsInText
 2f0f30 v0 Sprite
 2f1120 a0 Sprite
 2f11c0 v0 ContinueArrow
@@ -4582,6 +4582,7 @@
 44a210 a0 PromptPage itself
 44a210 v0 PromptPage
 44a440 v0 PromptPage_165cf8
+44a740 a0 CollisionBody
 44a7c0 a0 LeaderBody
 44a7c0 v0 LeaderBody
 44ad20 v0 PlainParticleRules
@@ -6354,16 +6355,19 @@
 4c8ea0 v0 WordOverAUnit
 4c8f50 a0 WordOverAUnit
 4c8f50 v0 WordOverAUnit
-4ca550 a0 BattleResults
-4cad00 a3 BattleResultsRow
-4cade0 a1 BattleResultsRow
-4cb080 a0 BattleResults
+4ca550 a0 LetterLine
+4cad00 a3 LineLetter
+4cade0 a1 LineLetter
+4caee0 a0 LetterLine
+4cafa0 a0 LetterLine
+4cafa0 a1 LetterLine
+4cb080 a0 LetterLine
 4cb080 a2 BattleManager
-4cb150 a0 BattleResults
+4cb150 a0 LetterLine
 4cb150 a2 BattleControl
-4cb480 v0 BattleResults
-4cb5a0 a0 BattleResults
-4cb5a0 v0 BattleResults
+4cb480 v0 LetterLine
+4cb5a0 a0 LetterLine
+4cb5a0 v0 LetterLine
 4cc4b0 a0 FadingScreenPicture
 4cc5a0 v0 FadingScreenPicture
 4cc630 a0 BattleScreenEffect itself
@@ -6828,7 +6832,7 @@
 506da0 v0 ChoicePage_1744f8
 506f10 v0 BattleAnimatedObject
 506f80 v0 AttackSetOnItsTarget
-507010 v0 BattleResultsRow
+507010 v0 LineLetter
 5070d0 v0 SwellingBattleSign
 507170 v0 BattleSystemAt114
 507340 v0 BattleWords
@@ -9632,7 +9636,6 @@ EngineObjectRoot+40 *PlacedRectangle
 FieldCharacterBase+1d4 *FieldCharacterBase
 FieldCharacter_160600+7d0 *FieldCharacter_1608b0
 FieldCharacter_1608b0+7d4 *FieldCharacter_1608b0
-FieldLeader+87c *LeaderBody
 FieldModelPack+28 *SceneList
 ForestHaze+94 *GraphicsContext
 ForestHaze+1341c *RenderCamera

@@ -409,7 +409,7 @@ A child is indented under its parent; sizes in hex bytes.
             16a0b0 ui
             16a110 ui
             16acd0 ui formation text
-            1748d0 ui battle results row size 120
+            1748d0 ui line letter size 120
         15a1b0 ui dialogue window
           16ee00 ui
           1765a0 ui
@@ -2849,7 +2849,7 @@ A child is indented under its parent; sizes in hex bytes.
         1727b0 state size 70
       174180 state battle system +a4 size 1a0
       1748b0 state word over a unit size 50
-      174910 ui battle results size 6c
+      174910 ui letter line size 6c
       175270 state size 38
       175320 state size b0
       175340 state battle ground change size 40

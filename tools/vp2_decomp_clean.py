@@ -4920,11 +4920,44 @@ def file_text(stem, items, known=None):
     return text
 
 
-def write_file(out, stem, items):
+PLACE = r'(?:i32\((?:self|a0)\)|self|a0)((?: \+ \w+::\w+)+)'
+ACCESS = [(re.compile(p), role) for p, role in (
+    (rf'return [IUFQ]\d+\[{PLACE}\];', 'get'),
+    (rf'return i64\([IUFQ]\d+\[{PLACE}\]\);', 'get'),
+    (rf'(?:U8\[[^\]]+\] = 0; )?[IUFQ]\d+\[{PLACE}\] = (?:i32\()?(?:a1|x0)\)?;', 'set'),
+    (rf'(?:U8\[[^\]]+\] = 0; )?Q128\[{PLACE}\] = Q128\[(?:i32\(a1\)|a1)(?: \+ Vec4::x)?\];', 'set'),
+    (rf'Q128\[(?:i32\(a1\)|a1)(?: \+ Vec4::x)?\] = Q128\[{PLACE}\];', 'copy'),
+    (rf'(?:U8\[[^\]]+\] = 0; )?[IUFQ]\d+\[{PLACE}\] = (?:0|0\.0f|q128{{}});', 'clear'),
+    (rf'return [IU]\d+\[{PLACE}\] != 0(?: \? 1 : 0)?;', 'has'))]
+
+
+def accessors(good, names):
+    """The routines that only hand out, set or clear one named field of their object: (module, address) -> a name that says so."""
+    found, count = {}, collections.Counter()
+    for g in good:
+        if len(g[5]) > 700 or names.has_name(g[1], int(g[2], 16)):
+            continue
+        body = g[5][g[5].find('\n{') + 2:]
+        body = ' '.join(l.strip() for l in body.splitlines() if l.strip() and l.strip() != '}' and not l.strip().startswith('const Frame '))
+        for shape, role in ACCESS:
+            if m := shape.fullmatch(body):
+                way = [w.split('::') for w in m[1][3:].split(' + ')]
+                if len(way) > 1 and way[-1] in (['Vec4', 'x'], ['FloatColour', 'red']):
+                    way.pop()
+                if way[0][1].startswith(('at_', 'rows_')) or any(w[0] in ('globals', 'classes') for w in way):
+                    break
+                found[g[1], g[2]] = name = f'{way[0][0]}_{role}' + ''.join(w[1][:1].upper() + w[1][1:] for w in way)
+                count[name] += 1
+                break
+    taken = names.all_names()
+    return {(m, a): n if count[n] == 1 and n not in taken else f'{n}_{a}_{m}' for (m, a), n in found.items()}
+
+
+def write_file(out, stem, items, access):
     """(In a worker) one file written: the digest of its text, and what was asked of the types for it."""
     names = work.names
     if names:
-        names.trail = {}
+        names.trail, names.access = {}, access
     text = file_text(stem, items, names)
     asked = list(names.trail.items()) if names else []
     if names:
@@ -4938,13 +4971,14 @@ def write(out, good, pool, kept):
     files = collections.defaultdict(list)
     for g in good:
         files[g[0]].append(g)
-    jobs = {}
+    jobs, access = {}, accessors(good, work.names) if work.names else {}
+    told = hashlib.sha256(repr(sorted(access.items())).encode()).hexdigest()
     for stem, items in sorted(files.items(), key=lambda f: -sum(len(g[5]) for g in f[1])):
-        digest = hashlib.sha256('\0'.join(x for g in items for x in (g[1], g[2], g[3], g[5], g[6], *g[7])).encode()).digest()
+        digest = hashlib.sha256('\0'.join(x for g in items for x in (g[1], g[2], g[3], g[5], g[6], *g[7])).encode() + told.encode()).digest()
         path, had = out / f'{stem}.cpp', kept.files.get((str(out), stem))
         if not (had and had[0] == digest and kept.same(had[2]) and path.exists()
                 and hashlib.sha256(path.read_bytes()).digest() == had[1]):
-            jobs[stem] = digest, pool.submit(write_file, out, stem, items)
+            jobs[stem] = digest, pool.submit(write_file, out, stem, items, access)
     for stem, (digest, job) in jobs.items():
         kept.files[str(out), stem] = (digest, *job.result())
     names = sorted(files)
@@ -5241,7 +5275,8 @@ class Kept:
             h.update(f.name.encode() + f.read_bytes())
         h.update(repr((sorted(work.port), sorted(work.replaced), sorted(PORT_CHANGES), a.numbers, a.marks)).encode())
         if not a.numbers:
-            for f in ('bozo/decomp/layouts.txt', 'bozo/decomp/classes.txt', 'docs/DECOMP_CLASSES.md', 'tools/vp2_clean_parts.txt', 'tools/vp2_clean_hands_back.txt'):
+            for f in ('bozo/decomp/layouts.txt', 'bozo/decomp/classes.txt', 'docs/DECOMP_CLASSES.md', 'tools/vp2_clean_parts.txt', 'tools/vp2_clean_hands_back.txt',
+                      'tools/vp2_clean_constructors.txt'):
                 h.update((here.parent / f).read_bytes())
         self.base = h.digest()
         if path.exists():

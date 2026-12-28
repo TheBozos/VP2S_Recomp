@@ -17679,6 +17679,68 @@ type CharacterStatusPage
   8b30 statusPanels[9] CampPanel
 type ChoicePage
   1518 hand PointingHand
+type FieldMap
+  c0 stepKindOfMap
+type FieldSnapshot
+  db0 stepKindKept
+type BattleEntryReadbackSlices
+  d8 sliceFlags
+# (the ball around a whole model: its middle and its radius)
+type Model
+  7f0 ballAroundIt
+class ElementPage_165910
+  18d0 skipPageFlags
+type MapEventInSteps
+  20 eventPage *ElementPage
+class ElementPage_16a850
+  4c0 numberOfMember
+  4c4 memberShown
+type Item
+  34 extraLine
+type AttackFlight
+  2a4 effectElapsed
+type SealstoneListPage
+  133c listWidth
+type DiscDrive
+  54 discSector
+type OptionRowsPage
+  b2c rowShown
+  b04 rowTops[]
+type FieldSealstoneMenu
+  5d0 soundPlaying
+type ShopLine
+  10 lineItemShown
+type MeshPacketWriter
+  76 writerFlags
+type FieldMovie
+  2c roomsAsked
+type StagedBattleDisplay
+  110 swellBPicture
+type CampFiles
+  28 clearingUploads
+type MeshElementLimbShadows
+  6c secondLength
+type UnitShadow
+  af0 secondLength
+type FieldCampMenu
+  20 secondEventValue
+  24 firstEventValue
+type SoulCrushGauge
+  24c gaugePictures
+type HairClothChain
+  58 ownedMemory
+type TaskOfShowingAnObject
+  18 timeRunAhead
+type EyeRig
+  170 placeGivenKept
+  160 placeGiven
+type BattleConversation
+  24 spokenLines
+type BattleCamera
+  84 turnsOnward
+type FrameReadback
+  95 readbackWanted
+  99 readbackHeld
 bodies NodeHeader 8 ModelPack 1c 28=ProjectorBody 30=FlareBody 4=LightBody 42=WindBody 41=PointForceBody 40=FanForceBody 15=WallBody 16=SphereBody 45=ColliderBody 37=CapsuleBody 38=BallBody 39=PlaneBody 47=SolidRectangleBody 26=SheetBody 25=RingBody 24=RingBody 20=SteadyForceBody 21=DragForceBody 22=GravityBody 19=ChanceBody 36=ChainBody
 bodies NodeHeader 8 ModelPack 20 *=CameraBody
 given MovingPicture a0 2ec260

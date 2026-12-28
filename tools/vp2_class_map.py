@@ -22,6 +22,7 @@ from pathlib import Path
 ROOT = 0x15bee0
 ARRAYS = {0x144f10: ('a2', 'a3', 't0'), 0x144ea0: ('a1', 'a2', 'a3')}  # make or destroy the objects of an array: what
                                                                         # tells their destructor, size and number
+DELETE = {0x100b30, 0x100be0, 0x118230}      # what frees an object
 NEW = {0x2bff10, 0x100ab0, 0x100af0, 0x10c740, 0x118520, 0x118320}
 
 HEAD = re.compile(r'^// (\S+) \((\S+) ([0-9a-f]+)\): lifted by')
@@ -273,12 +274,60 @@ def read_names(path):
     return names
 
 
+def constructors(paths, image, parents, far):
+    """(module, address): the class whose objects the routine builds in its first argument's place. A routine that puts a class's
+    table back and then the one of what it is built on, or that frees the object, takes it apart."""
+    all_events = {key: events(body, image) for key, body in routines(paths)}
+    destructors = {image.word(e[2] + 8) for ev in all_events.values() for e in ev if e[0] == 'store'}
+
+    def above(c):
+        seen = set()
+        while c and c not in seen:
+            seen.add(c)
+            c = parents[c].most_common(1)[0][0] if parents.get(c) else None
+        return seen
+    built, apart = {}, {key for key, ev in all_events.items() if key[1] in destructors
+                        or any(e[0] == 'call' and e[1] in DELETE and e[2] == ('arg', 0) for e in ev)}
+
+    def callee(module, target):
+        return next((built[m, target] for m in (module, 'main', 'mod001', 'mod003', 'mod028', 'mod027') if (m, target) in built), None)
+    for _ in range(12):
+        before = dict(built)
+        for key, ev in all_events.items():
+            if key in apart:
+                continue
+            now = {}
+            for e in ev:
+                if e[0] == 'store':
+                    new = {e[1][1]: e[2]} if e[1][0] == 'arg' else {}
+                else:
+                    leaves = callee(key[0], e[1]) if e[1] and e[2] and e[2][0] == 'arg' else None
+                    new = {e[2][1] + at: c for at, c in (leaves or {}).items()}
+                for at, c in new.items():
+                    if at in now and now[at] != c and c in above(now[at]):
+                        apart.add(key)
+                    now[at] = c
+            if key in apart:
+                built.pop(key, None)
+            elif now:
+                built[key] = now
+        if built == before:
+            break
+    out = {}
+    for key, now in built.items():
+        own = [c for at, c in sorted(now.items()) if at == far.get(c, 0)]
+        if own:
+            out[key] = own[0]
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--elf', required=True)
     ap.add_argument('--names')
     ap.add_argument('-o', '--output')
     ap.add_argument('--parts', help='write what tables lie in one object, a line each (tools/vp2_clean_names.py reads them)')
+    ap.add_argument('--constructors', help='write which routine builds which class, a line each (tools/vp2_clean_names.py reads them)')
     ap.add_argument('lifted', nargs='+')
     a = ap.parse_args()
     image, names = Image(a.elf), read_names(a.names)
@@ -320,6 +369,9 @@ def main():
                                  + ''.join('rows ' + ' '.join(f'{o:x}={c:x}' for o, c in w) + f' : {at:x} {c:x} {size:x} {count}\n'
                                            for w, at, c, size, count in sorted(rows))
                                  + ''.join(f'{c:x} {at:x}\n' for c, at in sorted(far.items()) if at > 0), encoding='utf-8', newline='\n')
+    if a.constructors:
+        Path(a.constructors).write_text(''.join(f'{m}:{at:x} {c:x}\n' for (m, at), c in sorted(constructors(a.lifted, image, parents, far).items())),
+                                        encoding='utf-8', newline='\n')
     print(counts)
 
 

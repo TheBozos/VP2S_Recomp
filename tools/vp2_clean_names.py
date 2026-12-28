@@ -125,12 +125,13 @@ def asked(f):
 
 
 class Names:
-    trail = None
+    trail, access = None, {}
 
     def __init__(self, image, at, makers, root=HERE):
         """image: the main image's words; at: address -> the modules with a routine there; makers: a class -> those that make it."""
         self.at = at
         self.types, self.functions, self.methods, self.pointers = {}, {}, {}, {}
+        self.roles = {}         # routines without a name of their own -> what the class tables tell of them: class, role, address
         self.objects, self.returns, self.arguments = [], {}, collections.defaultdict(dict)
         self.keys = {}          # (how far in the object, the key a value there is kept under) -> the type
         self.holders = None
@@ -691,6 +692,34 @@ class Names:
                 if key not in self.functions:       # (the tables of one type can lie at several places: a slot of each)
                     self.functions[key] = name if name not in taken else f'{name}_{key if isinstance(key, int) else key[1]:x}'
                     taken.add(name)
+            elif key not in self.functions:
+                # A class without a name of its own: its method goes by the class it is built on, what the slot is for there
+                # and the routine's address.
+                up = top
+                while up and (not up.name or up.auto):
+                    up = up.parent
+                told = up and self.lies(up) == self.lies(top) and (up.slot(slot) or slot == 8 and (up, 'destroy'))
+                if told and not told[1].startswith('virtual'):
+                    self.roles[key] = self.by_role(key, up, told[1])
+        # The routines that build a class's objects (tools/vp2_class_map.py --constructors).
+        for line in open(HERE / 'tools/vp2_clean_constructors.txt'):
+            routine, at = line.split()
+            module, address = routine.split(':')
+            key, t = self.key(module, int(address, 16)), classes.get(int(at, 16))
+            if key in self.functions or key in self.roles or not t or int(address, 16) not in self.at:
+                continue
+            up = t
+            while up and (not up.name or up.auto):
+                up = up.parent
+            if up:
+                name = f'{up.name}_construct'
+                plain = up is t and name not in taken and isinstance(key, int)
+                self.roles[key] = name if plain else self.by_role(key, up, 'construct')
+                taken.add(name)
+
+    @staticmethod
+    def by_role(key, t, role):
+        return f'{t.name}_{role}_{key:x}' if isinstance(key, int) else f'{t.name}_{role}_{key[1]:x}_{key[0]}'
 
     def around(self, path, classes, makers):
         """The methods that only objects inside others are given: routine -> (the type around it, where in that the object is).
@@ -961,10 +990,18 @@ class Names:
             text = re.sub(r'\x01(\d+)\x02', lambda m: told(int(m[1])), text)
         return text
 
+    def has_name(self, module, address):
+        key = self.key(module, address)
+        return key in self.functions or key in self.roles
+
+    def all_names(self):
+        return {*self.functions.values(), *self.roles.values()}
+
     def named(self, text):
         """The functions' names in a file."""
         def name(m):
-            known = self.functions.get(self.key(m[2], int(m[3], 16)))
+            key = self.key(m[2], int(m[3], 16))
+            known = self.functions.get(key) or self.roles.get(key) or self.access.get((m[2], m[3]))
             return m[0] if not known else known if m[1] == 'fn' else 'draft_' + known
         text, seen = re.sub(r'\b(fn|draft)_(main|mod\d+)_([0-9a-f]{6})\b', name, text), set()
 

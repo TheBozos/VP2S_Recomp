@@ -19921,6 +19921,450 @@ method 2a7bb0 LastPlaces::lastTwo
 method 29e2a0 CodeOfVu1::codeToLoad
 given ArrowToDraw a1 42fec0
 given RenderNode a1 mod010:493d00
+method 44c670 KeyTrack40::clearKeyRow
+method 45fda0 PageWithAHome::backToHomeBrightness
+method 3f5010 ParticleRulesRoot::motionHasMoreKeys
+method 3ddb40 KeyTrack40::freeAndGiveBack
+method 24c0a0 KeyTrack20::freeAndGiveBack
+method 22b910 Effect::setSteadyStrength
+method 22b8f0 Effect::setSpreadStrength
+function 214ad0 depthScaleAndShift
+method mod028:503180 BattleHitCounter::clearCounter
+method 4fbbf0 BattleTargetGauge::startSlideIn
+method 4a2e10 BattleRadar::fitRadarScale
+method 488e70 BattleUnitBase::isEntryAttackAlive
+method 472cd0 BattleMenuPage::startToOpen
+method 4677c0 HoppingSigns::openForUnits
+function 4634c0 sortChoicesByPower
+function 4620b0 sortItemsBySlot
+function 461f00 sortItemsByIcon
+method 4470f0 SplinePiece::setPiece
+method 447070 SplinePieceOfPlaces::setPiece
+method 4419f0 UnitsToChoose::orderByDistance
+method 441800 UnitsInOrder::orderByLevel
+method 4412c0 UnitsToChoose::orderByHp
+method 43dd20 GroupedScenery::nodeInRow
+method 4018c0 BattleUnitBase::clearChangeRows
+method 3d7fb0 TheBattle::addUnitAt
+method 37b7d0 BattleCamera::stopTurning
+method 375920 BattleScreenCover::leaveIn
+method 37b590 BattleCamera::dropOverlay
+method 478580 CampMenu::closeUpMembers
+function 497a70 clearFourWords
+method mod117:532380 BattleAttack::stopFlying
+method mod258:540e00 BattleAttack::landAt
+method mod190:53a580 BattleAttack::landAtToo
+method mod170:53a500 BattleAttack::landHere
+method mod124:532420 BattleAttack::landWithSecondMark
+method mod112:5324c0 BattleAttack::hitUnitAndLand
+method mod191:53a500 AttackThatSlides::slideOn
+method mod109:52f580 ArcherWithSwingingString::aimStep
+method mod098:52f2f0 ArcherWithSeveralArrows::aimStep
+method mod250:53df70 AimingEnemy17b0::aimStep
+method mod247:53e1b0 AimingEnemy17c0::aimStep
+method 490490 PlacedObject::setScales
+method 4218b0 FieldMap::dropKeptMemory
+function 3f0d00 fadeSoundsInList
+method 380d60 CharacterEyes::setLids
+method 2b2520 MotionData::forgetNodes
+method 29d970 TextureManager::unmarkPiecesOf
+method 25d110 DrawnShape::setOwnHeader
+method 23e4a0 Model::writePassWords
+function 237860 giveBackItself
+function 1f4b78 stopIpuTransfers
+method 1efcb0 MpegDecoder::chooseFrames
+method 4f68b0 BattleNotice::setNoticeAlpha
+method 4eeb90 BattleSystemAt94::targetPlaceOnMap
+method 4eea50 BattleSystemAt94::stepTakenBar
+method 4e85f0 TargetChoice::chooseAmongAll
+method 4e8510 TargetChoice::chooseWithout
+method 4e77c0 TargetChoice::candidateOf
+method 4e6220 TargetChoice::mayReach
+method 4bffa0 ChoicePage::openForTwo
+method 4bf600 BattleNoticePage::openNotice
+method 4bf490 BattleNoticePage::showOther
+method 4bd430 BattleSystemAt9c::leaveNotice
+method 49a9d0 ParticleBurstModel::addBurst
+method 487a30 BattleAnimatedObject::setShapesFlag
+method 47b170 ReachMark::heightAt
+method 442180 PartyRecord::knowsSpell
+method 441e00 UnitsToChoose::orderByOwn
+method 417830 FieldLeader::turnByStick
+function 2d92d0 sendPacketAt256
+function 21dab0 sendPacketAt224
+method 43da50 BattleUnitBase::orderOneChain
+method 406190 BattleUnitBase::frameWithTarget
+method 432860 GroupedScenery::settlePartUse
+method 4326b0 GroupedScenery::usesOfPartTree
+method mod028:43a770 GroupedScenery::lifeIntoRecord
+method 3f0500 FieldMusic::takeBank
+method 39dcf0 FieldObjectLikeAnother::showCopies
+method 380ad0 HeadTurn::findNodes
+method 37ac40 FieldCamera::setWholeView
+method 37a690 FieldCamera::setSceneShape
+method 36ddd0 TitleScreen::addDrawFlags
+method 36db40 TitleScreen::keepDrawFlags
+function 2f6050 characterRowOf
+method 2ee6a0 Text15a2f0::showMessage
+method 258230 SceneLight::isInFrontOf
+method 2489d0 RenderNode::matrixOutdated
+method 23d710 TextureManager::findAndMark
+method 225b70 Effect::setFalloff
+method 222aa0 PlacedRectangle::layCorners
+method 21d700 Scene::showBrightnessAndDepth
+method 21a970 MeshElements::dropElements
+method 201f10 DmaQueue::askStep
+method 200e60 MeshPacketWriter::finishHead
+function 1ff0b0 enterCollider
+function 1febb0 markLinkGroup
+function 1f9400 chooseShapesBalls
+method 1ef250 MpegDecoder::ipuFixedLengthBits
+method 4a4400 PlainChoicePage::placeHand
+method 499740 ShopScreen::clearDeal
+method 499300 SealstoneStrip::activate
+method mod007:48f980 FieldCharacterBase::isStepping
+function 12dbc0 cosineOfFloat
+function 127070 doubleToWhole
+function 134020 growHeapChecked
+function 134080 makeSignalRow
+function 1352b8 formatIntoFile
+function 13bac0 fileBufferOf
+function 121120 startProgramPart
+function 117f00 heapSums
+method 117b00 GraphicsContext::setPictureScale
+method 11e3a0 DiscFiles::placeOfFile
+method 115010 GraphicsContext::setExtraDrawArea
+method 1138d0 PictureMemory::empty
+method 109140 SoundLoader::queueWaveFile
+method 111c60 SoundPlayer::requestMusic
+method 3b5b00 PartyRecord::writeFlags
+method 3b5ae0 PartyRecord::writeId
+method 3b5b70 PartyRecord::writeBaseMaxHp
+method 3b5f10 PartyRecord::writeMaxHp
+method 3e9000 BattleUnitBase::darken
+method 3dc400 BattleUnitBase::nearOrFar
+method 4740a0 FieldObjectOnAnother::putOn
+method 460fa0 CampPanel::openPanel
+method 457a10 FieldMapView::layMapQuad
+function 453de0 mapViewExit
+method mod003:44a0a0 PromptPage::changeMessage
+method 4342a0 FieldCharacter::makeFaceParts
+method 42aad0 PieceOfTheMap::findMapNode
+method 42abb0 PieceOfTheMap::showNodesUnder
+method 42b5b0 PieceOfTheMap::setTracksOffUnder
+function mod003:446b90 setMapTracksOffUnder
+method 4463c0 SceneryTheWindMoves::addMovedNode
+method 42b200 PieceOfTheMap::setBlendingUnder
+method 47cc20 ShopScreen::dropFirstPage
+method 47cb10 ShopScreen::dropFiles
+method 47a2e0 ListPage::cursorPlace
+method 4789b0 CampMenu::startNameFiles
+method 478990 CampMenu::nameFilesAreReady
+method 477410 CampMenu::slideStatusBarOut
+method 46e0e0 MenuFileGroup::addMenuFile
+method 46b6d0 MenuChoicePage::openChoice
+method 466670 PlaceNamePage::fitBanner
+method 45d660 FieldMapView::centreMapCamera
+method 4526c0 FieldPause::endPause
+method 4340d0 FieldCharacter::makeLikeness
+method 434c60 FieldCharacter::dropHeadAndFeet
+method 43c950 FieldObject::setUpModel
+method 3b5a70 PartyRecord::writePartyKind
+method 3b59d0 PartyRecord::writeLevel
+method 3b5900 PartyRecord::writeOwnEvasion
+method 3b5620 PartyRecord::writeOwnAttackMost
+method 3b5490 PartyRecord::writeOwnAttackBase
+method 3b52d0 PartyRecord::writeOwnReductionMost
+method 3b5140 PartyRecord::writeOwnReductionBase
+method 3b4f70 PartyRecord::writeOwnMagicMost
+method 3b4de0 PartyRecord::writeOwnMagicBase
+method 3b4810 PartyRecord::writeOwnHitMost
+method 3b4690 PartyRecord::writeOwnHitBase
+method 3b3fc0 PartyRecord::writeOwnAnnouncedKind
+method 3b3a50 PartyRecord::writeAnnouncedKindByItem
+method 3b3380 PartyRecord::setSlotFlag
+method 3b2dc0 PartyRecord::setSpellLearnt
+method 3b2840 PartyRecord::writeSpellUsed
+method 3b1ac0 PartyRecord::writeSkillProgress
+method 3b0f50 PartyRecord::setLearntBit
+method mod028:3887e0 BattleSpriteList::choosePanel
+method 37a520 BattleCamera::setAfterimageKind
+method 3797f0 SoulCrushGauge::stepValue
+method 371610 UnitsToChoose::shuffle
+method 371570 UnitsToChoose::indexOf
+method 370f20 UnitsToChoose::fillFromBattle
+method mod028:5056d0 BattleControl::requestMusic
+method 4f1d40 UnitAura::setFadeTime
+method 4e8860 TargetChoice::clearChoice
+method 3119d0 ChoicePage::activateParts
+method 311960 ChoicePage::placeHighlight
+method 2f1f10 PadButtons::clearButtons
+method 2deee0 ForestHaze::setGains
+method 2bfce0 SceneList::addOfKind
+method 2bf5e0 SceneList::addCountsTo
+method 2bf410 SceneList::layInTurn
+method 29a520 FrameReadback::askReadback
+method 25d0d0 DrawnShape::dropOwnHeader
+method 25cab0 MeshFile::useData
+method 237a30 Model::setSpecialGroups
+method 236820 SpellCastAfterimage::takePictureMemory
+method 21d270 Scene::setHazeShown
+function 216780 matrixFromTurn
+method 208630 RenderCamera::copyViewOf
+function 1ff3b0 enterForce
+method 1f94a0 CollisionBody::partByName
+method 2f3900 HazeSheet::writePacketCorners
+method 2f37b0 FixedImage::openImage
+method 2f3470 FixedImage::writeColoursPacket
+function 2ec920 insertAndOwn
+method 2bc400 MoviePictures::giveBackFilled
+method 2b5ad0 Scissor::sendScissor
+method 2b22f0 MotionData::setTrack
+method 2b2290 MotionData::leaveClock
+method 42b7b0 PieceOfTheMap::playMapMotion
+method 414280 FieldLeader::startShownChange
+method 3ee4d0 EventInterpreter::changeBlob
+method 3ed940 EventInterpreter::dropMessageWindow
+method 3cc5a0 FadeAway::stepWait
+method 3c4df0 Curve::pointBefore
+method 3c49b0 Curve::workOutSlopes
+method 3965b0 FieldCharacterBase::callLandEvent
+method 37a380 CameraRig::setCamera
+method 463030 CampMenu::dropCursor
+method 453e50 MapViewFile::clearExitFlags
+method 453e00 MapViewFile::entryOfMap
+method 468040 EventMessagePage::openMessage
+method 447790 MessageWindowPage::openMessage
+method 4e7840 TargetChoice::fillCandidates
+method 4e43a0 ActionWaits::drawOne
+method 4cb080 LetterLine::activateLetters
+function 4b5ef0 clearShownUse
+method 4b0aa0 UnitStatusPage::showParts
+method 4a2c40 BattleRadar::setDrawnArea
+function 487b20 clearPartUseOfNode
+method 47e0b0 GroundZones::addZone
+method 470670 BattleMenuPage::restoreCamera
+method 46d030 BattleMenu::dropItemsPages
+method 45f1f0 BattleStatsPage::compareWith
+method 454ed0 ResultNumbers::layCopies
+method 441250 TheBattle::enemiesForget
+method 43dde0 BattleAnimatedObject::setOutsidePack
+method 43ce90 GroupedScenery::clearGroundPieces
+method 43cd00 GroupedScenery::dropSceneryMotion
+method 43af40 GroupedScenery::stepSounds
+method 43a5e0 GroupedScenery::placePartsOfGroups
+function 432830 partIsLinked
+method 426000 GroundGrids::insertGrid
+function 4248b0 heldBlockInUse
+function 126f20 wholeToDouble
+function 125188 wideWholeToDouble
+function 126c50 divideDoubles
+function 12e050 tangentOfFloat
+function 12d3a8 tangentNearZero
+method 131438 LibraryState::openStandardFiles
+method 131270 LibraryFile::startFile
+function 13b858 makeFileSemaphores
+function 129110 makeDiscSemaphores
+function 121918 newestPadFrame
+method 11f6d0 FrameObject::pressedOf
+method 11f6f0 FrameObject::heldOf
+method 11f570 FrameObject::showContext
+method 11e540 DiscDrive::askStop
+method 112e50 BlankQueue::isAsked
+method 10fc00 SoundPlayer::stopAllVoices
+method 10f890 SoundPlayer::changeVoice
+method 10d8d0 SoundPlayer::mouthShapeAt
+method 10d800 SoundPlayer::changeStreamFile
+method 10d6c0 SoundPlayer::streamSectorsRead
+method 107fc0 SoundDriver::holdTransfer
+method 1187e0 MemoryHeap::startWithOwnMemory
+method 118760 MemoryHeap::startIn
+method mod252:53da40 AttackThatShowsANode::stepNodeShown
+method mod161:532380 AttackThatShowsANode::hitUnitAndShowNode
+method mod228:53da50 AttackWithAMovedPart::stepPartTime
+method mod238:53da70 AttackThatComesBack::turnBack
+method mod242:53d9e0 BattleAttack::hitWallAndEnd
+method mod197:53a590 BattleAttack::hitUnitAndEnd
+method mod137:533000 AttackAfterACount::countHit
+method mod179:53a500 BattleAttack::endAndTellOwner
+method mod142:5323b0 BattleAttack::stopAtAndEnd
+method mod142:532380 BattleAttack::stopAndEnd
+method mod188:53b800 EnemyThatEntersAUnit::leaveHost
+method mod131:533830 EnemyThatEntersAUnit::enterHost
+method mod168:53afd0 EnemyThatMends::startMending
+method mod096:52f2d0 Archer::shootArrow
+method mod097:52fab0 CharacterThatFades::makeAttack
+method mod041:514120 GroupedScenery::groupsAreMoving
+method 4a1e00 SealstoneInfoPage::showStone
+method mod014:4993b0 SkillListPage::listSkills
+method mod030:5188c0 PartyRecord::readPartyKind
+method 3e8e70 BattleUnitBase::showBrighter
+method 3cb1a0 BattleUnitStats::writeElementsWithoutEffect
+method 385f80 SoundCuePlayer::useCueFile
+method 385280 SoundCuePlayer::addPlayer
+method 37e770 BattleCamera::turnToDirection
+method 3722a0 SlidingGlowText::slideOut
+method 4ffe60 ModelWithPictureSets::showPictureOf
+method 4fc1e0 BattlePictureEffect::addSheet
+method 4f8000 BattleTargetGauge::lifeAndMost
+method 4e4f50 ActionChoice::waitTimeOf
+method 4e2930 AttackInTheMaking::bonusByAttackersLife
+method 4e1df0 AttackInTheMaking::bonusIfAttackerHasAny
+method 4e1cb0 AttackInTheMaking::bonusIfTargetHasAll
+method 4db910 SecondStagedDisplay::startStages
+method 4db340 SecondStagedDisplay::stepPieceA
+method 4daec0 SecondStagedDisplay::stepNumber
+method 4dab40 SecondStagedDisplay::stepStrips
+method 4daa50 SecondStagedDisplay::stepFade
+method 4d7f20 MeshPacketWriter::beginPacket
+method 4d55c0 BattleWordsInPieces::throwPieces
+method 4d4920 BattleSystemAtFc::setRingsState
+method 4c7a40 BattleAttack::startFading
+method mod028:502cf0 BattleUnitFilter::testRecordOf
+method mod028:504d80 BattleExtraFiles::stepFiles
+method 2a65c0 KeyTrack30::repeatTime
+method 2a5880 MatrixRows::copyRows
+method 2a01d0 KeyTrack30::findKey
+method 29fdf0 PictureProjector::usePictureAt
+method 29d8b0 TextureManager::dropUseOf
+method 26d820 Model::addShadowUser
+method 25d340 Model::useMeshData
+method 25a9a0 GlowFilter::sendPacket
+method 258330 SceneLight::directionAt
+method 225a60 Effect::setDrift
+method 225a40 Effect::setStepFactor
+method 21dcc0 Scene::sharePicture
+method 210c80 NodeWithParts::addPart
+method 2082f0 RenderCamera::fogLimits
+method 2081d0 RenderCamera::setShift
+function 1ff000 leaveCollider
+method 310da0 EquipGrid::clearCells
+method 30df20 ScrollingList::placeHighlight
+method 30d280 Inventory::countKinds
+method 3077d0 BattleEntryCapture::writePictureSetting
+method 2f1dc0 DisplayRecord::setLayoutSize
+method 2f0da0 Text15a450::dropIconsInside
+method 2f09c0 Text15a450::makeIconsInside
+method 2ef3d0 ListRoom::dropMemory
+method 1f1368 MpegMovie::finishPicture
+method 434e40 HeadTurn::startTurn
+method 42d6b0 KeyTrack18::clearKeys
+method 42be40 RigAlongAPath::dropPace
+method 3ef9f0 PlayingSound::soundParts
+method 3eec60 PlayingSound::markUnplaced
+method 3e3970 KeyCurve10::addSample
+method 3b1f80 EventInterpreter::closeCaption
+method 390670 FieldDeletions::addSecond
+method 381eb0 FootOnGround::findNodes
+method 381b80 FootOnGround::stepFoot
+method 378320 EyeRig::setGivenPlace
+method 378020 EyeRig::easeDistance
+method 47e290 DetailPage::showEntry
+method 47d2f0 FieldObjectHeldByAnother::holdBy
+method 4796e0 CampScrollBar::openBar
+method 478e10 DialoguePage::openDialogue
+method 477120 CampMenu::slidePanelsIn
+method 477030 CampMenu::slidePanelsOut
+method 476a40 CampMenu::askDialogue
+method 476760 CampMenu::askChoice
+method 473c20 FieldObjectOnAnother::startOn
+method 472e10 FieldSealstoneMenu::closeChoice
+method 472d10 FieldSealstoneMenu::dropFiles
+method 43e200 BattleFilesAhead::askFiles
+given FieldMusic a0 3f0d00
+given RenderCamera a1 23e4a0
+given MpegMovie a3 1efcb0
+given BattleManager a1 4f68b0
+given BattleControl a2 4f68b0
+given BattleUnitBase a1 4e85f0
+given BattleUnitBase a1 4e8510
+given BattleUnitBase a1 4e77c0
+given BattleUnitBase a1 4e6220
+given BattleUnitBase a1 406190
+given PartyRecord a3 406190
+given ShapePart a1 432860
+given SceneryGroup a1 mod028:43a770
+given LoadedFieldFile a1 3f0500
+given FieldCharacter a1 380ad0
+given RenderNode a1 36ddd0
+given RenderNode a1 36db40
+given PartyRecord a1 2f6050
+given MeshDrawing a1 200e60
+given PackedColour a2 200e60
+given RenderNode a0 1ff0b0
+given EngineObjectRoot a0 1febb0
+given ChainLink a1 1febb0
+given CollisionBody a1 1f9400
+given Inventory a2 499300
+given Matrix a0 12dbc0
+given LibraryState a0 134080
+given LibraryFile a0 1352b8
+given MemoryHeap a0 117f00
+given BattleUnitBase a1 3dc400
+given FieldCharacterWithMoves a1 4740a0
+given MapViewEntry a1 457a10
+given FieldModelPack a1 4342a0
+given FieldObject a2 4342a0
+given RenderNode a1 42abb0
+given RenderNode a1 42b5b0
+given RenderNode a1 42b200
+given ShopScreen a1 47cc20
+given SequencedFile a2 46e0e0
+given EventTextureUploader a3 46b6d0
+given Model a1 45d660
+given Model a2 45d660
+given BattleUnitBase a1 371610
+given BattleUnitBase a1 371570
+given BattleControl a1 4f1d40
+given BattleManager a2 4f1d40
+given BattleUnitBase a2 4e8860
+given ChoiceRules a3 4e8860
+given SceneList a3 2bfce0
+given ObjectInTurn a1 2bf410
+given UpperLightBody a1 25cab0
+given RenderNode a0 1ff3b0
+given PromptPage a0 2ec920
+given PromptPage a1 2ec920
+given Element a2 2ec920
+given AnyKeyTrack a2 2b22f0
+given FieldCharacterWithMoves a0 396e50
+given RenderCamera a1 37a380
+given BattleUnitBase a1 4e5630
+given BattleManager a2 4cb080
+given BattleSystemAtA4 a0 4b5ef0
+given BattleUnitEnemyBase a0 487b20
+given ShapePart a1 487b20
+given RenderNode a2 487b20
+given BattleUnitStats a1 45f1f0
+given RollingNumber a2 454ed0
+given ModelPack a1 43dde0
+given BattleManager a2 43cd00
+given BattleManager a3 43a5e0
+given ShapePart a0 432830
+given RenderCamera a0 12e050
+given LibraryState a3 131270
+given GraphicsContext a1 11f570
+given DiscRequest a1 11e540
+given DiscRequest a2 11e540
+given BattleControl a3 118760
+given SealstoneListPage a2 4a1e00
+given CampMenu a2 mod014:4993b0
+given SoundCuePlayer a1 385280
+given PictureInMesh a2 4ffe60
+given PictureSheetFile a2 4fc1e0
+given MeshDrawing a1 4d7f20
+given TrackKey40 a2 2a5880
+given PackEntry a3 29fdf0
+given UpperLightBody a1 25d340
+given RenderNode a1 210c80
+given NodeWithParts a2 210c80
+given RenderNode a0 1ff000
+given EventArgument a1 1ff000
+given FieldObject a1 390670
+given FieldCharacter a1 381eb0
+given FieldCharacter a2 47d2f0
+given CampMenu a1 4796e0
+given CampMenu a1 478e10
 bodies NodeHeader 8 ModelPack 1c 0=UpperLightBody 1=PartSetsBody 29=ProjectorBoxBody 43=SolidBoxBody 28=ProjectorBody 30=FlareBody 4=LightBody 42=WindBody 41=PointForceBody 40=FanForceBody 15=WallBody 16=SphereBody 45=ColliderBody 37=CapsuleBody 38=BallBody 39=PlaneBody 47=SolidRectangleBody 26=SheetBody 25=RingBody 24=RingBody 20=SteadyForceBody 21=DragForceBody 22=GravityBody 19=ChanceBody 36=ChainBody
 bodies NodeHeader 8 ModelPack 20 *=CameraBody
 given MovingPicture a0 2ec260

@@ -1589,6 +1589,7 @@
 239fd0 a0 UnitShadow
 23a000 a0 Model
 23a170 a0 Model
+23a170 a1 RenderCamera
 23a950 a0 FlatShadow
 23c0d0 a0 Model
 23c0d0 a0 UnitShadow
@@ -1597,6 +1598,7 @@
 23c6c0 a0 Model
 23c6c0 a0 ModelWithPictureSets
 23c6c0 a0 UnitShadow
+23c6c0 a1 RenderCamera
 23cba0 a0 Model
 23d710 a0 TextureManager
 23d890 a0 TextureManager
@@ -2702,7 +2704,6 @@
 2e9290 a0 Text
 2e9290 a0 Text15a450
 2e9290 a1 SceneList
-2e92e0 a0 Text15a2f0
 2e92e0 a0 Text15a450
 2e9320 a0 LineLetter
 2e9430 a0 Text15a2f0
@@ -2773,7 +2774,6 @@
 2ec960 a0 CharacterStatusPage_16b610
 2ec960 a0 CharacterStoryPage
 2ec960 a0 ChoicePage
-2ec960 a0 ChoicePage_1744f8
 2ec960 a0 CountdownPage
 2ec960 a0 DataPage
 2ec960 a0 DetailPage
@@ -2794,7 +2794,7 @@
 2ec960 a0 ElementPage_16e030
 2ec960 a0 EntryRowsPage
 2ec960 a0 EquipmentPage_16a4f8
-2ec960 a0 EventMessageWindowPage
+2ec960 a0 EventMessagePage
 2ec960 a0 FormationPage_16aca8
 2ec960 a0 HelpedListPage
 2ec960 a0 ItemInfoPage
@@ -2802,6 +2802,7 @@
 2ec960 a0 ListedItemsPage
 2ec960 a0 MemberListPage
 2ec960 a0 MenuChoicePage
+2ec960 a0 MessageWindowPage
 2ec960 a0 MoviePageOfTitle
 2ec960 a0 OptionRowsPage
 2ec960 a0 OwnedItemsPage
@@ -2825,7 +2826,6 @@
 2ec960 a0 ShopRowsPage
 2ec960 a0 SkillListPage_169d98
 2ec960 a0 SlidingNoticePage
-2ec960 a0 SpokenMessagePage
 2ec960 a0 TitlePromptPage
 2ec960 a0 TwoTextBar
 2ec960 a0 UnitStatusPage
@@ -2863,7 +2863,6 @@
 2ecd00 a0 CharacterStatusPage_16b610
 2ecd00 a0 CharacterStoryPage
 2ecd00 a0 ChoicePage
-2ecd00 a0 ChoicePage_1744f8
 2ecd00 a0 CountdownPage
 2ecd00 a0 DataPage
 2ecd00 a0 DetailPage
@@ -2882,10 +2881,11 @@
 2ecd00 a0 ElementPage_16ca00
 2ecd00 a0 EntryRowsPage
 2ecd00 a0 EquipmentPage_16a4f8
-2ecd00 a0 EventMessageWindowPage
+2ecd00 a0 EventMessagePage
 2ecd00 a0 FormationPage_16aca8
 2ecd00 a0 ItemInfoPage
 2ecd00 a0 MenuChoicePage
+2ecd00 a0 MessageWindowPage
 2ecd00 a0 MoviePageOfTitle
 2ecd00 a0 OptionRowsPage
 2ecd00 a0 PausePanel
@@ -2901,7 +2901,6 @@
 2ecd00 a0 ShopDetailPage
 2ecd00 a0 ShopHeadingPage
 2ecd00 a0 ShopRowsPage
-2ecd00 a0 SpokenMessagePage
 2ecd00 a0 TitlePromptPage
 2ecd00 a0 TwoTextBar
 2ecd00 a0 UnitStatusPage
@@ -2989,7 +2988,6 @@
 2ee1c0 a0 Text15a2f0
 2ee1c0 a2 TextRun
 2ee470 a0 Text15a2f0
-2ee6a0 a0 StoryTextBox
 2ee6a0 a0 Text15a2f0
 2ee870 a0 Text15a2f0
 2eea70 a0 EventMessageText
@@ -3226,11 +3224,9 @@
 310da0 a0 EquipGrid
 311010 a0 ChoicePage_16dea8
 311020 a0 ChoicePage
-311020 a0 ChoicePage_1744f8
 311020 a0 ElementPage
 311020 a0 ElementPage_16ad10
 3110e0 a0 ChoicePage
-3110e0 a0 ChoicePage_1744f8
 3110e0 a0 ElementPage
 311150 a0 ElementPage
 311150 a0 ElementPage_16ad10
@@ -3857,6 +3853,7 @@
 39d850 a0 BattleManagerAt150
 39dcf0 a0 FieldObjectLikeAnother
 39dda0 a0 FieldObjectLikeAnother
+39dda0 a1 RenderCamera
 39e370 a0 FieldObjectLikeAnother
 39e370 a1 FieldModelPack
 39e370 a2 RenderNode
@@ -5786,6 +5783,7 @@
 43d370 a0 SceneryWithGlowingParts
 43d370 a0 SceneryWithListedNodes
 43d370 a0 SceneryWithSurfaceAndAir
+43d370 a2 BattleManager
 43d4c0 a0 FieldCharacterBase
 43d580 a0 GroupedScenery
 43d580 a0 SceneryThatCountsItsBreaks
@@ -6262,7 +6260,7 @@
 47b3d0 a0 MemberListPage
 47b3d0 a0 OwnedItemsPage
 47b3d0 a0 PartyListPage
-47b3d0 a0 SkillListPage_169d98
+47b3d0 a0 SkillListPage
 47b6b0 a0 CampListPage_16a308
 47b6b0 a0 CampListPage_16b288
 47b6b0 a0 CampListPage_16ba08
@@ -7358,6 +7356,7 @@
 4fe920 a1 BattleUnitBase
 4fef60 a0 Model
 4fef60 a0 ModelWithPictureSets
+4fef60 a1 RenderCamera
 4ff2d0 a2 FloatColour
 4ffcd0 a0 ModelWithPictureSets
 4ffdd0 a0 ModelWithPictureSets

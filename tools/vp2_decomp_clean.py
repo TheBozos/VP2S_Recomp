@@ -2287,6 +2287,8 @@ class Writer:
                     t = self.known.finds.get((*self.at, target, self.v.place(self.v.low(second[2]))[1]), t)
                 if not t and self.at and self.known.fresh and (size := self.v.low(passed.get('a0', ('k', 0))))[0] == 'k':
                     t = self.known.fresh.get((*self.at, size[1]))
+                if not t and self.at and self.known.takes:
+                    t = self.known.takes.get((*self.at, target))
                 return (t, 0) if t else None
             if x[1] in self.v.slot_got:
                 slot, table, second = self.v.slot_got[x[1]]

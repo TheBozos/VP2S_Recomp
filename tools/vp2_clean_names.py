@@ -138,6 +138,7 @@ class Names:
         self.finds = {}         # (module, routine, the one it calls, where it reads the second argument) -> what it gets back
         self.fresh = {}     # (a module, routine, how many bytes) -> what the routine keeps in memory it asks for
         self.stacks = collections.defaultdict(set)      # (a module, routine) -> the records on its stack: {(where, type)}
+        self.takes = {}         # (a module, routine, what it calls) -> what the routine gets from that
         self.walks = {}         # ((module, routine), step) -> (type, where in it) of the records that its loops step on by so much
         self.loads = {}         # (routine, how far) -> the type of what it reads pointers to there
         self.itself = {}        # (routine, register) -> the type that the routine itself takes the argument for
@@ -544,6 +545,14 @@ class Names:
                     if ((module, int(a, 16)), int(m[2], 16)) in self.walks:
                         wrong('two records for one step')
                     self.walks[(module, int(a, 16)), int(m[2], 16)] = m[1], int(m[3] or '0', 16)
+            elif m := re.fullmatch(rf'takes ({WORD}) from ([0-9a-f]+) in((?: (?:main|mod\d+):[0-9a-f]+)+)', text):
+                # (what a routine fills that it asks another for, where that one gives everybody something else)
+                pointing.append((m[1], wrong))
+                for a in m[3].split():
+                    module, _, a = a.partition(':')
+                    if (module, int(a, 16), int(m[2], 16)) in self.takes:
+                        wrong('two types for one call')
+                    self.takes[module, int(a, 16), int(m[2], 16)] = m[1]
             elif m := re.fullmatch(rf'stack ({WORD}) ([0-9a-f]+) in((?: (?:main|mod\d+):[0-9a-f]+)+)', text):
                 pointing.append((m[1], wrong))
                 for a in m[3].split():

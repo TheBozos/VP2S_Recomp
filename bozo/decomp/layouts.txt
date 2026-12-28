@@ -42,7 +42,7 @@ type DiscRequest size 2c
   14 next
   18 previous
   1c skip
-  20 listener
+  20 listener *ToldWhenDone
   24 job
   28 used
   29 running
@@ -70,7 +70,7 @@ type DiscDrive
   9194 ringSize
   91a0 ring
   30 threadSemaphore
-  9c listener
+  9c listener *ToldWhenDone
   a0 listenerOwner
 method 1040f0 DiscReader::add
 method 1044a0 DiscReader::clear
@@ -112,7 +112,7 @@ pointer 35dda0 frameObject FrameObject
 
 # The field
 type FieldManager
-  4 objects
+  4 objects *SceneList
   8 map *FieldMap
   14 camera *FieldCamera
   18 leader *FieldLeader
@@ -131,7 +131,7 @@ type FieldManager
   70 sealstoneMenu *FieldSealstoneMenu
   94 frames
   28 interpreter *EventInterpreter
-  2c zones
+  2c zones *SceneList
   48 music *FieldMusic
   74 heap0
   78 heap1
@@ -630,7 +630,7 @@ type FieldSealstoneMenu
   5eb menuFlagsMore
 # Going to another map: once its files are there
 type MapChange
-  18 told
+  18 told *ToldWhenDone
   1c files *FileGroup
   20 filesBefore *FileGroup
   24 mapNumber
@@ -1042,11 +1042,11 @@ type ParticleRulesRoot
   d6 trailFadeMode
   d7 trailStretchMode
   d8 motionFlags
-  dc motion
-  e0 motionKeys
+  dc motion *ParticleMotionFile
+  e0 motionKeys *ParticleMotionKey
   slot 1c particleAt
   slot 20 trailAt
-  slot 30 aliveSet
+  slot 30 aliveSet *BitSet
   slot 34 particleCount
   slot 50 setSize
   slot 54 setSizeAt
@@ -1148,9 +1148,9 @@ type BattleModelObject
   slot 8 destroyBattleObject
   slot 10 removeBattleObject
   slot 24 model *RenderNode
-  slot 28 position
+  slot 28 position *Vec4
   slot 2c scale
-  slot 34 rotation
+  slot 34 rotation *Vec4
   slot 38 setHidden
 # One motion of a battle's model: how far it is, how long it is, and a file of marks along it (three tables)
 type BattleMotion size 1a0
@@ -1172,7 +1172,7 @@ type BattleAnimatedObject
   70 pair[] *BattleMotion
   7d present
   80 motions *BattleMotion
-  84 motionIndex
+  84 motionIndex *MotionNumber
   88 motion
   90 motionCount
   slot 44 startMotion
@@ -1315,7 +1315,7 @@ type AttackFlight size 2f8 on BattleListed
 type BattleAttack
   a0 effectSpeed
   b0 flight AttackFlight
-  3b4 entriesPending
+  3b4 entriesPending *EntryPending
   3b8 entryCount
 method 49b960 BattleAttack::setEntries
 method 43dfe0 BattleModelObject::setPosition
@@ -1328,7 +1328,7 @@ method 49e5a0 AttackFlight::checkEnd
 method 49e760 AttackFlight::fade
 # A skill's or an item's performance, one class each (overlays)
 type BattleSkill
-  30 companion
+  30 companion *ScreenCuesOfAnAction
   18 actionSource
   slot 14 update
   1c actionId
@@ -1908,7 +1908,7 @@ type GroupedScenery
   1cc linkCount1
   1d0 linkCount2
   1d4 linkCount3
-  1ec links
+  1ec links *SceneryLink
   1f0 groups[8] SceneryGroup
   570 groupsPresent
   572 groupsRun
@@ -2369,14 +2369,14 @@ type FileGroup
 as FileGroup 15f280
 # Something goes along a path: how far along it is, and what it does at the end (2 over again, 3 back, 4 stay)
 type AlongAPath
-  78 path
+  78 path *PooledTrack40_d0
   7c along
   80 length
   84 rounds
   88 atEnd
   89 pathFlags
 type WalkAlongAPath
-  90 walker
+  90 walker *PooledTrack18_54
   94 speed
   98 memory
 # What to do at a place in a motion: from one time to another, and what then follows
@@ -3481,7 +3481,7 @@ type CharacterAction
 # ... and one that keeps an effect for as long as it runs
 type EmitterAction on GameObject
   18 emitter *ParticleEmitter
-  1c resource
+  1c resource *ParticleRulesRoot
   20 emitterFlags
 as EmitterAction 165180
 
@@ -8531,7 +8531,7 @@ type BattleGroundGrid
   1044 searchNodes *SearchStep
   104c searchMemory
   1050 wayMemory
-  1054 wayCells
+  1054 wayCells *WayCell
   105c cellsSeen
   1060 cellsSeenSize
   1068 edgeKind
@@ -8585,7 +8585,7 @@ type MapAirEmitter on ParticleEmitter
 given MapAirEmitter a0 mod037:5166d0 mod037:515840 mod037:515f50 mod038:515c10 mod038:516320 mod038:516a60 mod039:5166d0 mod039:515f50 mod042:5148c0 mod042:514fd0 mod042:515750 mod044:514fd0 mod044:515750 mod047:515f90 mod047:516790
 # Emitters that keep the particles they have out
 type MapCountedEmitter on ParticleEmitter
-  b28 firstOut
+  b28 firstOut *ParticleOut
   b2c outCount
   b34 rise
   b38 most
@@ -9803,7 +9803,7 @@ table 16734c 90 CampMenuBackdrop
 # Methods of a scene's nodes, and what tells one that is only known as a node: these places and methods only its kind has
 type RenderNode
   slot 14 faceCamera
-  slot 68 ownMatrix
+  slot 68 ownMatrix *Matrix
   slot 7c ownPlace
 type DrawnShape
   slot 8c setBlending
@@ -10502,7 +10502,7 @@ given BattleModelObject a0 mod028:43f140
 given GraphicsContext a0 114240
 given MovingPicture a0 mod001:2ec320
 # Steps done one after the other, each when the one before it says that it is done; first a wait
-type StepsInTurn
+type StepsInTurn size 90
   78 waitLeft
 type StepsOfARig
   7c rigMoved *CameraRig
@@ -11813,7 +11813,7 @@ type BootScreenRectangle
   c0 rectangleLists *DrawListWriter
   c4 cornerTurn
   cc cornerPlaces[4] CornerPlace
-  ec toldWhenGone
+  ec toldWhenGone *ToldWhenDone
   f0 groupToDrawIn
   f2 fadeRepeated
   f3 rectangleShape
@@ -12953,7 +12953,7 @@ type GameData
   cc84 wholePictures
 # Shapes, sounds and paths
 type PlayingSound
-  54 endListener
+  54 endListener *ToldWhenDone
   270 ownerId
 type WalkAlongAPath
   9c placeCount
@@ -13835,9 +13835,9 @@ type GroupedScenery
 # wind moves, SPEM and SpPE_FSP what follows the camera, Course the way the camera keeps to
 type MapScene
   170 groundPatches
-  178 doors
-  1f0 windScenery
-  268 followingScenery
+  178 doors SceneList
+  1f0 windScenery SceneList
+  268 followingScenery SceneList
   2e0 doorsLeftOpen
   2e4 packMemory
   2e8 movesMemory
@@ -15504,7 +15504,7 @@ type Model
 walks WordPiece 90 in mod028:4d6350
 type SoundCuePlayer
   e8 cueConditions[10] CueCondition
-  f4 cueListener
+  f4 cueListener *ToldWhenDone
 type BattleManagerAt50
   14 rings[5] *LoadRing
   28 fileRequests[48] BattleFileRequest
@@ -15936,5 +15936,192 @@ type MoviePlayer
   15e7a4 movieChain
 type TargetRig
   34 easeNow
+type RecordRing
+  0 ringRecords[256] SentHead
+type PictureToDraw
+  30 texelFromU
+  34 texelFromV
+  38 texelToU
+  3c texelToV
+given Scene a0 mod001:21e3d0
+given BattleUnitBase a1 mod028:396780
+# A picture put on the screen turned or stretched: two corners, each a place in the picture and one on the screen
+type StretchedPicturePacket on GifTag
+  10 stretchedKind
+  18 stretchedColour
+  1c stretchedDepthShare
+  20 texelLeft
+  24 texelTop
+  28 cornerFirst
+  30 texelRight
+  34 texelBottom
+  38 cornerLast
+# Registers written before something is drawn; a packet that starts with what kind of shape follows; and two words that
+# tell the vector unit's interface to let the other path wait
+type RegistersPacket on GifTag
+  10 registersSet[7] GsWrite
+type KindPacket on GifTag
+  10 kindOfShape
+type PathCodes size 10
+  0 pathCodesFirst
+  8 pathCodesSecond
+takes StretchedPicturePacket from 120fa0 in mod028:42db50
+takes RegistersPacket from 120fa0 in mod003:374c20 mod003:3d2630 mod028:375c80
+takes KindPacket from 120fa0 in mod028:42ec70 mod028:42fec0 mod028:42fff0
+takes PathCodes from 120fa0 in mod028:42d3e0
+fresh SmoothValue 18 in mod003:4342a0
+type BitSet64
+  slot 8 destroy
+# A row of what a group of scenery shows or hides: a node of the scene, and in which groups it is
+type SceneryLink size 8
+  0 linkedNode *SceneObject
+  4 linkGroups
+# How the particles of an effect turn and grow: how many keys, what comes after the last one, and the keys
+type ParticleMotionFile
+  0 keyCount
+  3 afterLastKey
+type ParticleMotionKey size 50
+  c keySpeed
+# One cell of the way that a unit walks; whether an entry of an attack is still to come; and which motion an action plays
+type WayCell size 2
+  0 cellOfWay
+type EntryPending size 1
+  0 entryPending
+type MotionNumber size 1
+  0 motionOfAction
+type BattleSpokenLine
+  40 speaker *BattleUnitBase
+  48 lineTriesLeft
+type ParticleOut size 50 on ListLink
+  10 outPlace Vec4
+  30 outTurn
+  34 outTurnRate
+fresh ParticleOut 50 in mod037:51cb40 mod038:51cee0 mod039:51cb40
+# What every object of the engine, of the field and of a battle can be asked for: to be taken apart, what number its kind
+# has, and to be deleted
+type EngineObjectRoot
+  slot 8 destroyObject
+  slot c kindNumber
+  slot 10 deleteObject
+type GameObjectRoot
+  slot 8 destroyObject
+  slot c kindNumber
+type BattleObjectRoot
+  slot 8 destroyObject
+  slot c kindNumber
+  slot 10 deleteObject
+  slot 14 stepObject
+type PlacedObject
+  slot 28 setTurnAngles
+  slot 2c setTurnAnglesTo
+  slot 30 setTurnAnglesAlso
+type SceneObject
+  slot 6c copyPlaceOf
+type StepsInTurn
+  slot 3c stepsLeft
+# Going along a path: the points that wait become the path's keys, then it is gone along, step by step, until it is cleared
+type AlongAPath
+  slot 3c takePoints
+  slot 40 startPath
+  slot 44 clearPath
+  slot 48 stepAlong
+type ObjectBody
+  slot 14 bodyShapes
+  slot 18 setBodyNode
+type FieldObject
+  20 attachedThings SceneList
+  slot 20 playMotion
+  slot 24 dropModel
+  slot 34 colourModel
+  slot 38 setModelShown
+  slot 40 setPartsShown
+  slot 44 updateModel
+type FieldSnapshot
+  550 keptLists[7] SceneList
+type MapMoves
+  14 movesUnderWay SceneList
+type FieldFiles
+  14 filesInTurn SceneList
+type FieldMusic
+  14 musicList SceneList
+type Scene
+  40ec sceneList SceneList
+type EventInterpreter
+  53c eventList SceneList
+type GroupedScenery
+  130 sceneryList SceneList
+type FieldEnemy
+  7e0 enemyList SceneList
+type FieldCharacter
+  6b0 characterSteps StepsInTurn
+type SceneLights
+  0 lightList SceneList
+type FieldBodyMode
+  0 modeList SceneList
+object 358db0 78 forceList SceneList
+# Somebody who is told when something is done
+type ToldWhenDone
+  slot 8 destroyListener
+  slot c whenDone
+type KeyTrack10
+  slot 8 destroyTrack
+  slot 1c lastFoundAt
+  slot 20 addKeyAlso
+  slot 28 setKeyAlso
+  slot 2c insertKeyAlso
+  slot 48 roundsAt
+  slot 54 curveAt
+  slot 60 deleteTrack
+  slot 80 keyAt
+type KeyTrack14
+  slot 8 destroyTrack
+  slot 1c lastFoundAt
+  slot 20 addKeyAlso
+  slot 28 setKeyAlso
+  slot 2c insertKeyAlso
+  slot 48 roundsAt
+  slot 54 curveAt
+  slot 60 deleteTrack
+  slot 80 keyAt
+type KeyTrack18
+  slot 8 destroyTrack
+  slot 1c lastFoundAt
+  slot 20 addKeyAlso
+  slot 28 setKeyAlso
+  slot 2c insertKeyAlso
+  slot 48 roundsAt
+  slot 54 curveAt
+  slot 60 deleteTrack
+  slot 80 keyAt
+type KeyTrack20
+  slot 8 destroyTrack
+  slot 1c lastFoundAt
+  slot 20 addKeyAlso
+  slot 28 setKeyAlso
+  slot 2c insertKeyAlso
+  slot 48 roundsAt
+  slot 54 curveAt
+  slot 60 deleteTrack
+  slot 80 keyAt
+type KeyTrack30
+  slot 8 destroyTrack
+  slot 1c lastFoundAt
+  slot 20 addKeyAlso
+  slot 28 setKeyAlso
+  slot 2c insertKeyAlso
+  slot 48 roundsAt
+  slot 54 curveAt
+  slot 60 deleteTrack
+  slot 80 keyAt
+type KeyTrack40
+  slot 8 destroyTrack
+  slot 1c lastFoundAt
+  slot 20 addKeyAlso
+  slot 28 setKeyAlso
+  slot 2c insertKeyAlso
+  slot 48 roundsAt
+  slot 54 curveAt
+  slot 60 deleteTrack
+  slot 80 keyAt
 bodies NodeHeader 8 ModelPack 1c 28=ProjectorBody 30=FlareBody 4=LightBody 42=WindBody 41=PointForceBody 40=FanForceBody 15=WallBody 16=SphereBody 45=ColliderBody 37=CapsuleBody 38=BallBody 39=PlaneBody 47=SolidRectangleBody 26=SheetBody 25=RingBody 24=RingBody 20=SteadyForceBody 21=DragForceBody 22=GravityBody 19=ChanceBody 36=ChainBody
 bodies NodeHeader 8 ModelPack 20 *=CameraBody

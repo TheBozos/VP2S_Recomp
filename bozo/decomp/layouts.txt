@@ -182,6 +182,13 @@ type ListOfMapMoves size 78 on SceneList
 type ListOfFieldObjects size 78 on SceneList
   4 firstObject *FieldObject
   8 lastObject *FieldObject
+# (the field keeps its files, tasks and effects as game objects, not as objects of the engine)
+type ListOfGameObjects size 78 on SceneList
+  4 firstGameObject *GameObject
+  8 lastGameObject *GameObject
+type ListOfActions size 78 on SceneList
+  4 firstAction *CharacterAction
+  8 lastAction *CharacterAction
 table 159c10 10 SceneList
 
 # The field's objects are a list, found by an id and a mask of kinds
@@ -245,7 +252,7 @@ type PlayingMotion size 70
   6a motionFlags
 
 type FieldCharacterBase
-  158 things SceneList
+  158 things ListOfActions
   400 ownMotion PlayingMotion
   2bc characterFlags
   571 stateFlags
@@ -598,9 +605,9 @@ type FieldPad
   2c sticks[4]
 # Files being read for the field, and those kept
 type FieldLoading
-  14 things SceneList
+  14 things ListOfGameObjects
 type FieldFilesKept
-  14 things SceneList
+  14 things ListOfGameObjects
 # What to delete once nothing draws with it any more: 128 at most, round and round
 type FieldDeletions
   14 next
@@ -611,9 +618,9 @@ type FieldDeletions
   224 secondDone
   228 second[]
 type FieldTasks
-  14 things SceneList
+  14 things ListOfGameObjects
 type FieldEffects
-  14 things SceneList
+  14 things ListOfGameObjects
 type FieldCampMenu
   50 wait
   59 menuFlags
@@ -6828,10 +6835,8 @@ shape BattleSkillsPage BattleListPage 171708
   884 skills[]
 shape BattleItemsPage BattleListPage 171818
   880 unit *BattleUnitBase
-  884 items
   88c itemCount
 shape BattleExchangePage BattleListPage 171928
-  888 choices
   890 choiceCount
   894 cannotRemove
 given BattleEquipmentPage a1 mod028:460630
@@ -15452,7 +15457,7 @@ type PictureShiftInMesh size 30
   c shiftOrder
   10 shiftFromAcross
   28 shiftSpeed
-type ColourMixInMesh
+type ColourMixInMesh size 20
   8 mixSpeed
   c mixShare
   10 mixPicture
@@ -15464,7 +15469,7 @@ walks PictureShiftInMesh 30 in mod001:239430
 type MeshHeader
   44 pictureShiftsAt
   48 pictureTurnsAt
-  4c colourMixesAt
+  4c colourMixesAt ~ColourMixesInMesh
 type Model
   75c pictureChanges[32] PictureMark
 walks WordPiece 90 in mod028:4d6350
@@ -15995,7 +16000,7 @@ type ObjectBody
   slot 14 bodyShapes
   slot 18 setBodyNode
 type FieldObject
-  20 attachedThings SceneList
+  20 attachedThings ListOfGameObjects
   slot 20 playMotion
   slot 24 dropModel
   slot 34 colourModel
@@ -16145,9 +16150,12 @@ type ObjectBody
   c table
   slot 10 copyBody
 type PlainList size 14 on List
+type ListOfPictureChanges size 14 on List
+  4 firstChange *PictureChange
+  8 lastChange *PictureChange
 type GroundGrids on List
 type Model
-  7cc modelsList PlainList
+  7cc changesOfPictures ListOfPictureChanges
 type FieldKeptForBattle on FieldSnapshot
 # What all tracks of keys can do, whatever the size of their keys
 type AnyKeyTrack
@@ -16236,7 +16244,7 @@ given PlacedObject a0 mod002:371ea0 mod002:371ed0 mod002:371f00 mod004:4903b0 mo
 given Matrix a0 mod001:216e40 mod001:217d00 mod001:216780 mod001:2178b0 mod001:2179e0 mod001:2b1bd0
 given Matrix a1 mod001:2234a0 mod001:224b90 mod001:2a68a0 mod001:2b1bd0
 given Matrix a2 mod003:4575c0
-given ScrollingList a0 mod001:30ed80 mod028:4ae7c0 mod028:4ae7d0 mod021:49da80 mod021:49da90 mod023:4a8ba0 mod023:4a8bb0 mod024:4a4d10 mod024:4a4d20
+given ScrollingList a0 mod028:4ae7c0 mod021:49da80 mod023:4a8ba0 mod024:4a4d10
 type BallOfPoints
   1d0 ballPlaceNow Vec4
 given BallOfPoints a1 mod003:36b500 mod003:36bf70
@@ -17503,6 +17511,114 @@ type DrawnShape
 type ShownUse
   60 useTicket
 given BattleAttackPart a0 4d2ec0
+type TrackKey30
+  4 slopeArriving
+  8 slopeLeaving
+type PictureFile
+  8 fileUses
+  14 filePacketAt
+type SealedPackFile
+  2 packSignMiddle
+type KeptFileGroup
+  3c keepsWholeFile
+type FieldLeader
+  910 stepsTowardJump
+type SceneLight
+  296 alwaysChosen
+type BattleSpriteList
+  7d4 spriteCount
+type EffectBlockList
+  44 pictureSheet
+type HolderOfTheScene on EngineObjectRoot
+  14 heldScene *Scene
+table 153920 0 HolderOfTheScene
+partway SceneView 78 in mod001:20a660
+# How a mesh asks for the colours of one of its pictures to be mixed: the mix, its own colours behind it, then the next mix
+type ColourMixInMesh
+  16 mixWayInMesh
+  1c nextMixAt ~ColourMixInMesh
+type ColourMixesInMesh
+  0 mixesInMesh
+  4 firstMix ColourMixInMesh
+type PictureColourMix
+  62 mixWay
+type PictureChange
+  28 uploadedVariant
+  30 uploadedPicture
+returns 29c3d0 MirrorShift
+given MirrorShift a0 29c3d0
+fresh MapMove 3c in mod003:3e6210
+fresh SmoothValue 1c in mod003:4342a0
+fresh CharacterMouth 10 in mod003:4342a0
+fresh SealedPack 1c in mod027:36bc40 mod028:3c1120 mod028:4ec360 mod028:4e9230
+fresh BattleMotionPair 10 in mod028:43c440 mod028:43d580
+fresh BattleEquippedLine 3d4 in mod028:460060
+fresh LoadedExtras 88 in mod027:361f90
+fresh CharacterAction 1c in mod011:491900 mod011:491f40 mod011:492c30
+# One map gives an object one value while the leader is near it and another from farther away
+type TaskOfNearAndFar on GameObject
+  1c objectGivenValue *FieldObject
+  20 objectNumberGiven
+  24 valueWhenNear
+  28 valueWhenFar
+  2c nearDistance
+given TaskOfNearAndFar a0 mod005:48f2c0 mod005:48f2e0
+fresh TaskOfNearAndFar 30 in mod005:48ef90
+fresh GameObject 20 in mod007:48ef80
+fresh BattlePictureBars 100 in mod028:39bef0
+type CampDataPageObject
+  450 iconFileData
+  454 saveFileData
+  46c iconFileSize
+  470 saveFileSize
+  474 secondsPlayed
+  478 chapterOfSave
+partway SoundStreams 4 in main:107e20
+partway CurvedValue 14 in mod003:37ded0
+partway ScrollingListPage f0 in mod001:30ed80 mod028:4ae7d0 mod021:49da90 mod023:4a8bb0 mod024:4a4d20
+partway AttackThatOthersJoin b0 in mod028:4ae6a0
+partway BattleAttack b0 in mod028:4ae720
+partway ParticleEmitter 5b4 in mod001:2306c0 mod028:4ae6e0 mod028:4ae820 mod028:507480 mod028:5074a0 mod038:5231a0 mod164:53a080 mod164:53a0e0
+partway MapAirEmitter 5b4 in mod038:51c250 mod047:51dac0
+partway PictureProjector 210 in mod001:2a00a0
+type BattleFileLoader
+  f loaderFlags
+type FieldMap
+  d6 mapFlagsMore
+# An enemy with an attack of its own, whose picture runs down over its model
+type EnemyWhosePictureRuns on EnemyWithAnAttack
+  1770 modelWithThePicture *Model
+  1774 pictureShift
+table 186680 0 EnemyWhosePictureRuns
+# The rows that the battle's list of things and the list of what to change one for are made of, and sorted by
+type BattleItemEntry size a
+  0 slotOfItem
+  2 orderOfItem
+  4 iconOfItem
+  6 itemsLeft
+type ExchangeChoice size c
+  0 slotOfChoice
+  2 orderOfChoice
+  4 powerOfChoice
+  8 choicesLeft
+given BattleItemsPage a0 mod028:462260 mod028:462370
+given BattleItemEntry a1 mod028:461f00 mod028:4620b0
+given BattleItemEntry a2 mod028:461f00 mod028:4620b0
+given ExchangeChoice a1 mod028:4634c0
+given ExchangeChoice a2 mod028:4634c0
+type BattleItemsPage
+  888 itemRoom
+  884 items *BattleItemEntry
+type BattleExchangePage
+  888 choices *ExchangeChoice
+# The zones that the leader stands in, and whether each still counts
+type ZoneStoodIn size 8
+  0 zoneStoodIn *FieldZone
+  4 zoneTold
+  5 zoneStoodFlags
+type FieldLeader
+  574 zonesStoodIn[8] ZoneStoodIn
+given FieldLeader a0 mod003:4388b0 mod003:4389a0
 bodies NodeHeader 8 ModelPack 1c 28=ProjectorBody 30=FlareBody 4=LightBody 42=WindBody 41=PointForceBody 40=FanForceBody 15=WallBody 16=SphereBody 45=ColliderBody 37=CapsuleBody 38=BallBody 39=PlaneBody 47=SolidRectangleBody 26=SheetBody 25=RingBody 24=RingBody 20=SteadyForceBody 21=DragForceBody 22=GravityBody 19=ChanceBody 36=ChainBody
 bodies NodeHeader 8 ModelPack 20 *=CameraBody
 given MovingPicture a0 2ec260

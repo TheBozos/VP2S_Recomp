@@ -167,6 +167,8 @@ class Names:
             self.within.pop(self.key(module, address), None)
         for key in [k for k in self.methods if (k[1] if isinstance(k, tuple) else k) in self.into]:
             self.itself[key, 'a1'] = self.methods.pop(key)
+        # The routines every return of which is their first argument: what they give is of that object's own class.
+        self.hands_back = {(m, int(a, 16)) for m, _, a in (l.strip().partition(':') for l in open(root / 'tools/vp2_clean_hands_back.txt'))}
         self.types_path, self.held_types = root / 'tools/vp2_clean_types.txt', {}
         if self.types_path.exists():
             for line in self.types_path.read_text(encoding='utf-8').splitlines():

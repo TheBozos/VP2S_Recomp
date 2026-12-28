@@ -2289,6 +2289,10 @@ class Writer:
                     t = self.known.fresh.get((*self.at, size[1]))
                 if not t and self.at and self.known.takes:
                     t = self.known.takes.get((*self.at, target))
+                if (module or 'main', target) in self.known.hands_back and 'a0' in passed and deep < 40:
+                    own = self.object_at(passed['a0'], deep + 1)
+                    if own and not own[1] and own[0] != t and (not t or any(u.name == t for u in self.known.line(self.known.types[own[0]]))):
+                        t = own[0]
                 return (t, 0) if t else None
             if x[1] in self.v.slot_got:
                 slot, table, second = self.v.slot_got[x[1]]
@@ -2336,14 +2340,14 @@ class Writer:
                 if at:
                     held = self.known.types[at[0]].held(at[1] + x[2][1])
                     if held and held[2].name:
-                        return held[2].name, (at[1] + x[2][1] - held[3]) % (held[2].size or 1 << 30)
+                        return self.deeper(held[2].name, (at[1] + x[2][1] - held[3]) % (held[2].size or 1 << 30))
                     size = self.known.types[at[0]].size
                     return at[0], 0 if size and not (at[1] + x[2][1]) % size else at[1] + x[2][1]    # (whole ones on: another of a table's)
                 t, step = self.stepped(x[1])
                 if step and self.numbered_from_the_top(t, x[2][1], step):
                     return self.object_at(('add', x[1], ('k', x[2][1] - 8 * step)), deep + 1)
                 held = t and self.known.types[t].held(x[2][1], step)
-                return (held[2].name, (x[2][1] - held[3]) % held[2].size) if held and held[2].name and x[2][1] - held[3] < step else None
+                return self.deeper(held[2].name, (x[2][1] - held[3]) % held[2].size) if held and held[2].name and x[2][1] - held[3] < step else None
             for one, other in ((x[1], x[2]), (x[2], x[1])):
                 n = self.v.low(one)
                 while n[0] == 'v' and n[1] in self.v.defs:
@@ -2362,6 +2366,12 @@ class Writer:
             held = step and self.known.types[t].held(0, step)
             return (held[2].name, 0) if held and held[2].name and held[2].size == step else None
         return None
+
+    def deeper(self, t, at):
+        """(type, how far in) of a place in a record, by the innermost record that the place is in."""
+        while at and (held := self.known.types[t].held(at)) and held[2].name:
+            t, at = held[2].name, (at - held[3]) % (held[2].size or 1 << 30)
+        return t, at
 
     def outside(self, x, offset):
         """names.within of the routine's own object, where the offset leaves it for the one around it."""
@@ -2532,6 +2542,8 @@ class Writer:
                         self.strides[x[1]] = min(steps)
             if got and away and not all((t := self.known.types[got[0]].far(got[1] + n)) and t in self.known.above(got[0]) for n in away):
                 got = None
+            if got and links and got[1] == 0 and not steps and not strides and {n for n, _ in links} <= {4, 8} and all(map(self.of_a_typed_list, ways)):
+                links = []
             if got and links:
                 got = not steps and not strides and self.listed(*got, {n for n, _ in links}) or self.alike({got, *(self.object_at(y) for _, y in links)})
             self.joining -= ring
@@ -2552,6 +2564,12 @@ class Writer:
         a, n = (a[1], a[2][1]) if a[0] == 'add' and a[2][0] == 'k' else (a, 0)
         of = self.root(a)
         return (of[1], n) if of[0] == 'v' and of[1] in self.v.joins and of[1] not in self.made else None
+
+    def of_a_typed_list(self, y):
+        """Whether a value is the first or last of a list whose type names its members (ListOfDoors): then they all are such."""
+        at = y[0] == 'load' and self.object_at(y[2])
+        f = at and self.known.types[at[0]].field(at[1])
+        return bool(f and f[2] and at[1] in (4, 8) and f[0].name not in ('List', 'SceneList') and 'List' in self.known.above(f[0].name))
 
     def alike(self, ways):
         """(type, 0) of what objects of several types have in common."""
@@ -2594,16 +2612,17 @@ class Writer:
                 begins.add(y)
         if len(steps) != 1 or not begins or of[1] in self.joining:
             return None
-        step, got = steps.pop(), set()
+        step, got, typed = steps.pop(), set(), True
         self.joining.add(of[1])
         for y in begins:
             at = self.object_at(y)
             f = at and self.known.types[at[0]].field(at[1] + step)
             got.add(f and f[2])
+            typed = typed and f and at[1] == 0 and step in (4, 8) and f[0].name not in ('List', 'SceneList') and 'List' in self.known.above(f[0].name)
         self.joining.discard(of[1])
         t = got.pop() if len(got) == 1 else None
         f = t and self.known.types[t].field(step)
-        return t if f and f[2] == t else None
+        return t if f and f[2] == t or t and typed else None
 
     def cast_of(self, x):
         """The part's type when the value is a table's record taken for a part of it: record != 0 ? record + n : record."""
@@ -5198,7 +5217,7 @@ class Kept:
             h.update(f.name.encode() + f.read_bytes())
         h.update(repr((sorted(work.port), sorted(work.replaced), sorted(PORT_CHANGES), a.numbers, a.marks)).encode())
         if not a.numbers:
-            for f in ('bozo/decomp/layouts.txt', 'bozo/decomp/classes.txt', 'docs/DECOMP_CLASSES.md', 'tools/vp2_clean_parts.txt'):
+            for f in ('bozo/decomp/layouts.txt', 'bozo/decomp/classes.txt', 'docs/DECOMP_CLASSES.md', 'tools/vp2_clean_parts.txt', 'tools/vp2_clean_hands_back.txt'):
                 h.update((here.parent / f).read_bytes())
         self.base = h.digest()
         if path.exists():

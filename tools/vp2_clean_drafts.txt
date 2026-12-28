@@ -75,8 +75,6 @@
 100b30 a0 BattleModel
 100b30 a0 BattleModelObject
 100b30 a0 BattleModelPack
-100b30 a0 BattleModel_16f3a0
-100b30 a0 BattleModel_16f4c0
 100b30 a0 BattleMotion
 100b30 a0 BattleNotePage
 100b30 a0 BattleNotice
@@ -375,8 +373,6 @@
 100b30 a0 Model
 100b30 a0 ModelPack
 100b30 a0 ModelWithPictureSets
-100b30 a0 Model_1560f0
-100b30 a0 Model_15f4b0
 100b30 a0 MotionData
 100b30 a0 MotionFile
 100b30 a0 MotionFileParts
@@ -439,8 +435,8 @@
 100b30 a0 PromptPage
 100b30 a0 PromptPage_165ec8
 100b30 a0 PulsingMark
+100b30 a0 ReachMark
 100b30 a0 ReachMarkMesh
-100b30 a0 ReachMark_171f50
 100b30 a0 ReducedScreenCopy
 100b30 a0 RegisteredCollider
 100b30 a0 RegisteredForce
@@ -1197,6 +1193,7 @@
 210510 a0 KeyTrack10
 210c80 a0 NodeWithParts
 210c80 a2 NodeWithParts
+210d90 a1 AnyKeyTrack
 211300 a0 KeyTrack10
 211600 a0 KeyTrack10
 211930 a0 KeyTrack10
@@ -1405,21 +1402,12 @@
 225980 a0 MapAirEmitter
 225980 a0 ParticleEmitter
 225980 a0 ParticleEmitter16f680
-225980 a0 ParticleEmitter16f680_176b10
-225980 a0 ParticleEmitter16f680_177400
-225980 a0 ParticleEmitter16f680_177c00
-225980 a0 ParticleEmitter16f680_178870
-225980 a0 ParticleEmitter16f680_178ce0
-225980 a0 ParticleEmitter16f680_179700
-225980 a0 ParticleEmitter16f680_179b70
-225980 a0 ParticleEmitter16f680_17a590
-225980 a0 ParticleEmitter16f680_17aa00
-225980 a0 ParticleEmitter16f680_17c2d0
 225980 a0 ParticleEmitter_1725d0
 225980 a0 ParticleEmitter_18a6e0
 225980 a0 ParticleRecords
 225980 a0 ParticleRulesRoot
 225980 a0 ParticleRulesRoot15c320
+225980 a0 PlainParticleRules
 225980 a0 SimpleEmitter
 225980 a0 SimpleEmitter156610
 225980 a0 SimpleEmitter162440
@@ -1439,14 +1427,11 @@
 22d5f0 a0 MapCountedEmitter
 22d5f0 a0 ParticleEmitter
 22d5f0 a0 ParticleEmitter16f680
-22d5f0 a0 ParticleEmitter16f680_176b10
-22d5f0 a0 ParticleEmitter16f680_179700
-22d5f0 a0 ParticleEmitter16f680_179b70
 22d860 a0 ParticleEmitter
 22dac0 a0 MapAirEmitter
 22dac0 a0 MapCountedEmitter
+22dac0 a0 MapLevelCountedEmitter
 22dac0 a0 ParticleEmitter
-22dac0 a0 ParticleEmitter16f680
 22dac0 a0 ParticleEmitter_1725d0
 22dac0 a0 ParticleEmitter_18a6e0
 22ddf0 a0 ParticleEmitter
@@ -1456,8 +1441,8 @@
 22fb00 a1 ParticleEmitter
 22fc60 a0 MapAirEmitter
 22fc60 a0 MapCountedEmitter
+22fc60 a0 MapLevelCountedEmitter
 22fc60 a0 ParticleEmitter
-22fc60 a0 ParticleEmitter16f680
 22fc60 a0 ParticleEmitter_1725d0
 22fc60 a0 ParticleEmitter_18a6e0
 22fc60 a1 EffectBlock
@@ -1465,22 +1450,12 @@
 230230 a0 ParticleEmitter
 2302a0 a0 MapAirEmitter
 2302a0 a0 MapCountedEmitter
+2302a0 a0 MapLevelCountedEmitter
 2302a0 a0 ParticleEmitter
-2302a0 a0 ParticleEmitter16f680
 2302a0 a1 ParticleRulesRoot
 230350 a0 MapAirEmitter
 230350 a0 ParticleEmitter
 230350 a0 ParticleEmitter16f680
-230350 a0 ParticleEmitter16f680_176b10
-230350 a0 ParticleEmitter16f680_177400
-230350 a0 ParticleEmitter16f680_177c00
-230350 a0 ParticleEmitter16f680_178870
-230350 a0 ParticleEmitter16f680_178ce0
-230350 a0 ParticleEmitter16f680_179700
-230350 a0 ParticleEmitter16f680_179b70
-230350 a0 ParticleEmitter16f680_17a590
-230350 a0 ParticleEmitter16f680_17aa00
-230350 a0 ParticleEmitter16f680_17c2d0
 230350 a0 ParticleEmitter_1725d0
 230350 a0 ParticleEmitter_18a6e0
 2304c0 a0 ParticleEmitter
@@ -1501,7 +1476,6 @@
 239b20 a0 Model
 239ce0 a0 FlatShadow
 239ce0 a0 Model
-239ce0 a0 Model_15f4b0
 239ce0 a0 ShadowComposite
 239fb0 a0 FlatShadow
 239fb0 a0 ShadowComposite
@@ -1515,14 +1489,15 @@
 23a950 a0 FlatShadow
 23c0d0 a0 Model
 23c0d0 a0 UnitShadow
-23c6c0 a0 BattleModel_16f3a0
+23c6c0 a0 BattleModel
 23c6c0 a0 FlatShadow
+23c6c0 a0 Model
 23c6c0 a0 ModelWithPictureSets
-23c6c0 a0 Model_15f4b0
 23c6c0 a0 UnitShadow
 23cba0 a0 Model
 23d710 a0 TextureManager
 23d890 a0 TextureManager
+23d890 a1 PictureFile
 23da20 a0 TextureManager
 23db00 a0 TextureManager
 23df20 a0 TextureManager
@@ -1539,16 +1514,13 @@
 23e8a0 a0 Model
 23e8a0 a0 ShadowComposite
 23ef10 a0 BattleModel
-23ef10 a0 BattleModel_16f3a0
-23ef10 a0 BattleModel_16f4c0
 23ef10 a0 BuiltBattleModel
 23ef10 a0 FlatShadow
 23ef10 a0 FlatShadowOfLight
 23ef10 a0 GroundZones
+23ef10 a0 Model
 23ef10 a0 ModelWithPictureSets
-23ef10 a0 Model_1560f0
-23ef10 a0 Model_15f4b0
-23ef10 a0 ReachMark_171f50
+23ef10 a0 ReachMark
 23ef10 a0 ShadowComposite
 23ef10 a0 ShadowModel
 23ef10 a0 SwingTrail
@@ -1609,11 +1581,10 @@
 248630 a0 DrawnShape
 248630 a0 Effect
 248630 a0 MapAirEmitter
-248630 a0 Model_15f4b0
+248630 a0 Model
 248630 a0 NodeWithParts
 248630 a0 ParticleEmitter
-248630 a0 ParticleEmitter16f680_176b10
-248630 a0 ParticleEmitter16f680_177400
+248630 a0 ParticleEmitter16f680
 248630 a0 PictureProjector
 248630 a0 ProjectorBox
 248630 a0 RenderCamera
@@ -1781,6 +1752,7 @@
 25d500 a0 Model
 25d500 a1 MeshPacketWriter
 25d600 a0 Model
+25dd40 a1 AnyKeyTrack
 25e5a0 a0 TimedKeyTrack40
 25e690 a0 TimedKeyTrack40
 25e800 a0 TrackPoolTimed40_90
@@ -1952,12 +1924,14 @@
 2a1540 a0 Model
 2a1540 a0 ParticleEmitter
 2a1540 a0 ParticleEmitter16f680
-2a1540 a0 ParticleEmitter16f680_177400
 2a15a0 a0 DrawnShape
 2a15a0 a0 ParticleEmitter
 2a1650 a0 Model
 2a1650 a0 ParticleEmitter
 2a22c0 a0 KeyTrack30
+2a2590 a1 AnyKeyTrack
+2a40e0 a1 AnyKeyTrack
+2a4e20 a1 AnyKeyTrack
 2a6800 a0 TrackPool18_54
 2a6800 a1 KeyTrack18
 2a6850 a0 TrackPool30_80
@@ -2007,6 +1981,7 @@
 2b39f0 a1 ModelPack
 2b4720 a0 MotionData
 2b4720 a1 ModelPack
+2b4dc0 a1 AnyKeyTrack
 2b5070 a0 TrackPool10_50
 2b5180 a0 TrackPool20_b0
 2b52a0 a0 TrackPool30_c0
@@ -3116,14 +3091,14 @@
 363400 a0 TrackPool30_c0
 363800 a0 TrackPool30_c0
 3639a0 a0 TrackPool18_54
-363a10 a0 ParticleRulesRoot
+363a10 a0 PlainParticleRules
 363d90 a0 BattleOpening
 363db0 a0 TrackPool18_54
 363f50 a0 ObjectPool
-364100 a0 ParticleRulesRoot
+364100 a0 PlainParticleRules
 364360 a0 ObjectPool
 364500 a0 TrackPool30_80
-364810 a0 ParticleRulesRoot
+364810 a0 PlainParticleRules
 364860 a0 TrackPool30_80
 364d60 a0 TrackPoolTimed40_90
 364f00 a0 TrackPool10_2c
@@ -3132,7 +3107,7 @@
 365420 a0 TrackPool14_30
 365790 a0 TrackPool14_30
 366170 a0 SealedPack
-366490 a0 ParticleRulesRoot
+366490 a0 PlainParticleRules
 366990 a2 BattleUnitBase
 366990 a2 ChoiceAnswer
 366990 a3 BattleMotion
@@ -3430,17 +3405,17 @@
 382a30 a0 BattleCamera
 382ab0 a0 FieldFiles
 382bf0 a0 FieldFiles
-382fd0 a0 SceneList
-383190 a0 SceneList
-383330 a0 SceneList
+382fd0 a0 ListOfFieldObjects
+383190 a0 ListOfFieldObjects
+383330 a0 ListOfFieldObjects
 383cb0 a0 FourSwingingPictures
-383ee0 a0 SceneList
+383ee0 a0 ListOfFieldObjects
 384400 a0 FourSwingingPictures
-384860 a0 SceneList
-384890 a0 SceneList
-3848f0 a0 SceneList
-384960 a0 SceneList
-3849d0 a0 SceneList
+384860 a0 ListOfFieldObjects
+384890 a0 ListOfFieldObjects
+3848f0 a0 ListOfFieldObjects
+384960 a0 ListOfFieldObjects
+3849d0 a0 ListOfFieldObjects
 385160 a0 BattleFilesAhead
 385240 a0 BattleSoundCues
 385280 a0 BattleSoundCues
@@ -3485,22 +3460,19 @@
 38d580 a0 BattleScreenEffect
 38d580 a1 BattleControl
 38d5e0 a0 BattleScreenColour
-38ea40 a0 ParticleRulesRoot
+38ea40 a0 PlainParticleRules
 38ef80 a0 EmitterAction
 38f7f0 a0 BattleManagerAt148
-390360 a0 ParticleRulesRoot
+390360 a0 PlainParticleRules
 390480 a0 FieldDeletions
 390670 a0 FieldDeletions
 3906e0 a0 FieldDeletions
 3906e0 a1 FieldObject
 390cc0 a0 BattleManagerAt148
 391110 a0 DoorOpening
-391110 a0 EngineObjectRoot
 391110 a1 RenderNode
 3914f0 a0 DoorOpening
-3914f0 a0 EngineObjectRoot
 3916b0 a0 DoorOpening
-3916b0 a0 EngineObjectRoot
 3916b0 a2 FieldObject
 391c30 a0 BattleManagerAt148
 391ce0 a0 BattleManagerAt148
@@ -3722,10 +3694,10 @@
 3aa2a0 a0 BattleManagerAt150
 3aa340 a0 BattleManagerAt150
 3aa610 a0 BattleManagerAt150
-3ab500 a0 SceneList
+3ab500 a0 ListOfZones
 3ab500 a1 FieldLeader
 3ab7b0 a0 BattleManagerAt150
-3ab890 a0 SceneList
+3ab890 a0 ListOfZones
 3ab890 a1 FieldCharacter
 3ab890 a1 FieldLeader
 3ac860 a0 EventInterpreter
@@ -4091,7 +4063,7 @@
 3d4e60 a0 BattleObjects
 3d4ec0 a0 BattleObjects
 3d4fe0 a3 FieldManager
-3d4fe0 a3 SceneList
+3d4fe0 a3 ListOfFieldObjects
 3d5300 a0 AttackFlight
 3d55f0 a0 FieldManager
 3d5780 a0 Model
@@ -4099,16 +4071,9 @@
 3d58c0 a0 FieldManager
 3d58e0 a0 MapAirEmitter
 3d58e0 a0 ParticleEmitter16f680
-3d58e0 a0 ParticleEmitter16f680_176b10
-3d58e0 a0 ParticleEmitter16f680_179700
-3d58e0 a0 ParticleEmitter16f680_179b70
 3d5970 a0 MapAirEmitter
 3d5970 a0 ParticleEmitter
 3d5970 a0 ParticleEmitter16f680
-3d5970 a0 ParticleEmitter16f680_178870
-3d5970 a0 ParticleEmitter16f680_178ce0
-3d5970 a0 ParticleEmitter16f680_17a590
-3d5970 a0 ParticleEmitter16f680_17aa00
 3d5e60 a0 TheBattle
 3d5e60 a1 BattleUnitBase
 3d5eb0 a0 TheBattle
@@ -5714,19 +5679,19 @@
 44a210 a0 PromptPage
 44c850 a0 KeyTrack10
 44c930 a0 KeyTrack10
-44c970 a0 ParticleRulesRoot
+44c970 a0 PlainParticleRules
 44cec0 a0 KeyTrack18
 44cfa0 a0 KeyTrack18
 44d5e0 a0 ItemsWonList
 44d9a0 a0 ItemsWonList
 44d9a0 a2 OneScreenBar
 44dcf0 a0 ItemsWonList
-44e430 a0 ParticleRulesRoot
+44e430 a0 PlainParticleRules
 44ec40 a0 ItemsWonList
 44f210 a0 ItemsWonList
 44f2d0 a0 ItemsWonList
 44faa0 a0 ItemsWonList
-4500d0 a0 ParticleRulesRoot
+4500d0 a0 PlainParticleRules
 4504c0 a0 HeldFiles
 4526c0 a0 FieldPause
 453de0 a0 MapViewFile
@@ -7270,10 +7235,10 @@
 51bc70 a0 ParticleRulesRoot
 51bf80 a0 ParticleEmitter16f680
 51c010 a0 ParticleRulesRoot
-51c320 a0 ParticleEmitter16f680_179700
+51c320 a0 ParticleEmitter16f680
 51cee0 a0 PlacedObject
 51d2b0 a0 ParticleEmitter16f680
-51d650 a0 ParticleEmitter16f680_179b70
+51d650 a0 ParticleEmitter16f680
 51d6f0 a0 ParticleRulesRoot
 51d830 a0 PlacedObject
 51d880 a0 ParticleRulesRoot
@@ -7378,12 +7343,12 @@ mod003 36a370 a2 FieldCharacterBase
 mod003 36b680 a0 FieldCharacterBase
 mod003 373720 a0 FieldPlatform
 mod003 373720 a0 FieldPlatformOfAnEvent
-mod003 383290 a0 SceneList
-mod003 3833e0 a0 SceneList
-mod003 3835e0 a0 SceneList
+mod003 383290 a0 ListOfFieldObjects
+mod003 3833e0 a0 ListOfFieldObjects
+mod003 3835e0 a0 ListOfFieldObjects
 mod003 3835e0 a1 FieldCharacter
-mod003 383950 a0 SceneList
-mod003 3cc4b0 a0 ParticleRulesRoot
+mod003 383950 a0 ListOfFieldObjects
+mod003 3cc4b0 a0 PlainParticleRules
 mod003 3cc4b0 a0 SpriteParticles
 mod003 3cc4b0 a0 SpriteParticles2
 mod003 3cc680 a0 FieldVibrations
@@ -7570,7 +7535,7 @@ mod028 4a6bf0 a0 CollisionBody
 mod028 4a6bf0 a1 StrikeSearch
 mod030 5165a0 a0 GroupedScenery
 mod032 5147d0 a0 SceneryWithASurface
-mod032 5151e0 a0 ParticleEmitter16f680_176b10
+mod032 5151e0 a0 ParticleEmitter16f680
 mod032 516cd0 a0 ParticleRulesRoot
 mod032 51ae20 a0 ParticleRulesRoot
 mod033 514e50 a0 SceneryWithFallingGroups

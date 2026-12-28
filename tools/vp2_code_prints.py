@@ -55,7 +55,12 @@ def keys_of(clean):
     for p in sorted(pathlib.Path(clean).glob('*.cpp')):
         for m in re.finditer(r'^VP2S_CLEAN\w*\((.*),\s*(\w+)\)', p.read_text(encoding='utf-8'), re.M):
             keys[m[2]].append(m[1])
-    return {name: '|'.join(sorted(k)) for name, k in keys.items()}
+    known = {name: '|'.join(sorted(k)) for name, k in keys.items()}
+    # what calls a machine draft: known by what it does. (Its name follows the draft's; a changed one shows in all that call it.)
+    for p in sorted(pathlib.Path(clean).glob('*.cpp')):
+        for m in re.finditer(r'^inline (\S+) (draft_\w+)(\(.*\n\{\n(?:    .*\n)*\})', p.read_text(encoding='utf-8'), re.M):
+            known[m[2]] = 'bridge ' + digest(m[1], m[3])
+    return known
 
 
 def canonical(name, keys):
@@ -197,7 +202,7 @@ def compare(old, new, to=None):
         for key in re.findall(r'<(0x[^>]*)>', k)[:1]:
             for one in key.split('|'):
                 found[one] = names.get(key, '?')
-    loose = [k for k in changed if '<0x' not in k]
+    loose = [k for k in changed if '<0x' not in k and '<bridge ' not in k]
     print(f'{len(found)} plain C++ routines differ, {len(loose)} helpers, {len(other)} other object files')
     for k in loose[:8]:
         print('  helper', k[:150])

@@ -14021,8 +14021,8 @@ given ProgramThread a0 119870
 given SharedThread a0 118dd0 118df0 118ec0 118d20
 type TurnGiver size 70
   0 ownThread ProgramThread
-  10 sharedThreads[8]
-  30 turnsLeft[8]
+  10 sharedThreads[8] *SharedThread
+  30 turnsLeft[8] *SharedThread
   50 threadWithTheTurn *SharedThread
   58 threadsLock
   5c locksTable
@@ -18741,6 +18741,141 @@ type Scene
 type DepthOfField
   dfa4 depthOfFieldShown
 loads PlayingSound 8 in 3f2520
+# The console library's calls to the other processor, by the use its own routines make of them: a service somebody has
+# registered, the queue a thread takes requests from, the packets that travel, and the caller's side
+type RpcService size 44
+  0 serviceNumber
+  4 serviceFunction
+  8 requestBuffer
+  c requestBytes
+  10 cancelFunction
+  1c serviceCaller *RpcCaller
+  20 callerPacket
+  24 functionAsked
+  28 answerPlace
+  2c answerBytes
+  30 callerWaits
+  34 packetNumber
+  38 nextService *RpcService
+  3c nextRequest *RpcService
+type RpcQueue size 18
+  0 queueThread
+  4 queueBusy
+  8 queueServices *RpcService
+  c firstRequest *RpcService
+  14 nextQueue *RpcQueue
+type RpcPacket size 40
+  10 packetInUse
+  14 packetPlace
+  18 packetSerial
+  1c packetCaller *RpcCaller
+  20 commandAnswered
+  24 serviceOfAnswer
+  28 bufferOfAnswer
+  2c bytesOfAnswer
+type RpcCaller size 28
+  0 callPacket *RpcPacket
+  8 callSemaphore
+  14 serviceBuffer
+  1c doneFunction
+  20 doneArgument
+  24 callService
+type RpcState size 2c
+  0 serialNow
+  4 callPackets *RpcPacket
+  8 callPacketCount
+  1c answerPackets *RpcPacket
+  20 answerPacketCount
+  28 firstQueue *RpcQueue
+object 1e1240 2c rpcState RpcState
+given RpcService a0 13b650 13b4d0
+given RpcQueue a0 13b568 13b5f8
+given RpcQueue a1 13b4d0
+given RpcState a0 13aa60 13a968
+given RpcState a1 13ade8
+given RpcPacket a0 13aa10 13aaa0
+given RpcPacket a3 13ab70
+# A ring of bytes: how long it is, how many are held, where the next is read and written
+type ByteRing size 10
+  0 ringLength
+  4 ringHeld
+  8 ringReadAt
+  c ringWriteAt
+given ByteRing a0 138720 138760
+given LibraryFile a0 134528 134590 134610 134678 135200
+# What the drive's clock says, for who asks
+type ClockReading size 8
+  0 clockProblem
+  1 second
+  2 minute
+  3 hour
+  5 day
+  6 month
+  7 year
+given ClockReading a1 11f100
+given DiscDrive a0 11d870 11efa0
+# The thread that shares out the turns: which of this round's threads is next, and whether it is at work
+type TurnGiver
+  54 nextTurn
+  60 sharing
+  68 turnAlarm
+given TurnGiver a0 118f70 118fe0
+given SoundPlayer a0 10e060 112060 10d5c0
+given MovieStamp a1 2baa20 2bac30
+type ImageList
+  40 imageRoom ListRoom
+given ImageList a0 30c720
+# A plane things are mirrored on: where it lies, and the plane itself (way and distance)
+type MirrorPlane
+  20 mirrorMatrix Matrix
+  60 plane Vec4
+given MirrorPlane a1 mod003:41e920
+given ObjectInTurn a1 mod003:383770
+type ListOfFieldObjects
+  94 objectFound *FieldObject
+given ListOfFieldObjects a0 mod003:383770
+# The packet that has the scenery drawn with the widened view
+type WiderPacket size b0
+  0 widerSend DmaTag
+  10 widerUnpack DmaTag
+  20 widerRow0Sent Vec4
+  30 widerRow1Sent Vec4
+  40 widerRow2Sent Vec4
+  50 widerRow3Sent Vec4
+  60 widerUnpack2 DmaTag
+  70 widerWholeRow0Sent Vec4
+  80 widerWholeRow1Sent Vec4
+  90 widerWholeRow2Sent Vec4
+  a0 widerWholeRow3Sent Vec4
+given WiderPacket a1 mod001:246340 mod028:3d5550
+object 513510 80 battleProjection WiderProjection
+# The colours of one of a model's sets of pictures, on their way: its own, the tint, and the lights it takes
+type SetColourPacket size 70
+  30 setColourSent Vec4
+  50 setTintSent Vec4
+  60 setLightKindsSent Vec4
+type ShapePacket
+  140 sentShapeColour Vec4
+given SetColourPacket a3 mod028:4ffcd0 mod028:4ffdd0
+# What the results show of one unit: the skills, spells and attacks learnt, each a list and its length
+type GainsShown size 1c
+  0 gainsOf *BattleUnitBase
+  4 spellsToShow
+  8 spellsToShowCount
+  c skillsToShow
+  10 skillsToShowCount
+  14 attacksToShow
+  18 attacksToShowCount
+type BattleResultsScreen
+  148 gainsShown GainsShown
+given GainsShown a1 mod028:45aab0
+type BattleNotice
+  120 noticeLeftTexts[12] *Text15a450
+  150 noticeRightTexts[12] *Text15a450
+  180 noticePictures
+given BattleNotice a0 mod028:4f60f0 mod028:4f69e0
+given BattleUnitBase a1 mod030:517a00 mod030:517b00 mod030:517d90
+given DialoguePage t0 mod003:3b25d0 mod003:3b2620 mod003:3b2668
 bodies NodeHeader 8 ModelPack 1c 0=UpperLightBody 1=PartSetsBody 29=ProjectorBoxBody 43=SolidBoxBody 28=ProjectorBody 30=FlareBody 4=LightBody 42=WindBody 41=PointForceBody 40=FanForceBody 15=WallBody 16=SphereBody 45=ColliderBody 37=CapsuleBody 38=BallBody 39=PlaneBody 47=SolidRectangleBody 26=SheetBody 25=RingBody 24=RingBody 20=SteadyForceBody 21=DragForceBody 22=GravityBody 19=ChanceBody 36=ChainBody
 bodies NodeHeader 8 ModelPack 20 *=CameraBody
 given MovingPicture a0 2ec260

@@ -174,8 +174,8 @@ type ListOfFieldFiles size 78 on SceneList
   4 firstFile *LoadedFieldFile
   8 lastFile *LoadedFieldFile
 type ListOfFieldSounds size 78 on SceneList
-  4 firstSound *FieldSound
-  8 lastSound *FieldSound
+  4 firstSound *PlayingSound
+  8 lastSound *PlayingSound
 type ListOfMapMoves size 78 on SceneList
   4 firstMove *MapMove
   8 lastMove *MapMove
@@ -1318,7 +1318,7 @@ type AttackFlight size 2f8 on BattleListed
   20 ownerId
   24 targetId
   28 ownerSide
-  30 place
+  30 heading Vec4
   168 curveTime
   16c curveElapsed
   170 travelled
@@ -11228,12 +11228,6 @@ type LoadedFieldFile size 50
   49 fileBits
 loads LoadedFieldFile 8 in 382310 382ab0 3ef9f0
 # A sound that the field plays, in the list of them
-type FieldSound size 5c
-  8 soundBefore *FieldSound
-  14 soundId
-  50 stopTime
-  58 soundBits
-loads FieldSound 8 in 3f0ca0 3f0d00 3f0140
 loads MapMove 8 in 3e60d0 3e6210
 # A place on a map that something happens in: a box that can be turned, or a cylinder
 type FieldZone size b0
@@ -15139,8 +15133,6 @@ type ActionEntry
   10 requestAwaited
 type BattleModelPack
   bc battlePackFlags
-type BattleModelObject
-  e0 shotDirection Vec4
 type GemBurst
   8 middleX
   c middleY
@@ -16360,5 +16352,45 @@ type SlidingValue
   slot 10 fadeFromOwner
   slot 14 fadeToOwner
 table 15aa00 38 SlidingValue
+type MapLoadThread on ProgramThread
+  14 loadedWay
+table 1649f0 c MapLoadThread
+given FileGroup a0 mod003:421cb0
+loads PlayingSound 8 in 3f0ca0 3f0d00 3f0140 3f0e40 3f2520
+given PlayingSound a1 mod003:3f0e40 mod003:3f2520
+given BattleUnitStats a0 mod023:49f3f0 mod028:3cb1a0 mod014:4968a0 mod015:498c10 mod018:4974b0 mod019:498230 mod020:49b630 mod022:49aea0
+given BattleUnitBase a0 mod028:3f0860 mod028:3f6690 mod028:3d97b0 mod028:3d8a70 mod028:419df0 mod028:401ad0 mod028:401c00
+given BattleUnitBase a1 mod028:3f0860 mod028:419df0 mod028:401c00 mod035:51af50
+given EventInterpreter a0 mod003:3a5f70 mod003:3ae0a0 mod003:3c0c20 mod003:3c0b74 mod003:3c0ce0 mod003:3c0b5c mod003:3c0c98
+given SealedPack a0 mod027:3668b0 mod027:366930 mod027:366990
+given FieldMap a0 mod003:421340 mod003:421420 mod003:421500 mod003:4254b0 mod003:4217d0
+type FieldMap
+  44 thingsOfMap
+  54 mapThread *MapLoadThread
+  b8 mapPieces *FileGroup
+  d4 mapLoadStep
+takes BattleAttack from 532ed0 in mod157:533930
+takes BattleAttack from 524730 in mod064:5258d0
+takes BattleAttack from 527c20 in mod066:528970
+takes BattleAttack from 528330 in mod079:5294d0
+takes BattleAttack from 52b820 in mod081:52c570
+takes BattleAttack from 52bf30 in mod094:52d0d0
+takes BattleAttack from 52f420 in mod096:530170
+takes BattleAttack from 52fb30 in mod109:530cd0
+takes BattleAttack from 53b050 in mod205:53bab0
+takes BattleAttack from 53e4d0 in mod250:53ef30
+given RandomShake a0 mod003:393390
+type TimedFieldEffect
+  18 effectNumber
+loads TimedFieldEffect 8 in 3ed810 3edb80
+type CampMenu
+  18 nameFiles *FileSequence
+fresh MapMove 60 in mod003:3e6210
+type IconsInText
+  14 iconsPicture
+type BallOfAModel on EngineObjectRoot
+  14 ballInFile *CollisionBall
+  1e ballOff
+loads BallOfAModel 8 in 43a520 43a680 4396b0
 bodies NodeHeader 8 ModelPack 1c 28=ProjectorBody 30=FlareBody 4=LightBody 42=WindBody 41=PointForceBody 40=FanForceBody 15=WallBody 16=SphereBody 45=ColliderBody 37=CapsuleBody 38=BallBody 39=PlaneBody 47=SolidRectangleBody 26=SheetBody 25=RingBody 24=RingBody 20=SteadyForceBody 21=DragForceBody 22=GravityBody 19=ChanceBody 36=ChainBody
 bodies NodeHeader 8 ModelPack 20 *=CameraBody

@@ -106,6 +106,8 @@ class Type:
             for start, (name, record, size) in t.parts.items():
                 if start <= at < start + size and not step:
                     return t, name, record, start
+            if at in t.fields:  # its own word for the place, before what a class it comes from keeps there
+                return None
             t = t.parent
         return None
 

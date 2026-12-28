@@ -759,7 +759,8 @@ Verdict proveOne(const Routine &draft,const CleanRoutine &clean,Side &a,Side &b,
             return v;}
         // A made-up method pointer can be some routine that follows a register the call only had left over: the draft's leftover
         // is a place by chance, the cleaned side's is the mark. Nothing the original's caller meant: no round to compare.
-        if(!on && enda==Why::none && (endb==Why::read || endb==Why::write) && g_badRead-(uint32_t(clean::kLeftover)-0x8000u)<0x10000u){
+        // (That place by chance can be outside memory too: the draft then ends at a write there, the cleaned one at the mark.)
+        if(!on && (enda==Why::none || enda==Why::write) && (endb==Why::read || endb==Why::write) && g_badRead-(uint32_t(clean::kLeftover)-0x8000u)<0x10000u){
             ++v.ended;++g_leftoverRounds;g_pages.level();continue;}
         if(!on && enda!=endb && enda!=Why::read){
             std::snprintf(text,sizeof text,"round %u: the draft ended early for %d, the clean one for %d",round,int(enda),int(endb));

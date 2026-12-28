@@ -350,6 +350,7 @@
 100b30 a0 LoadedExtras
 100b30 a0 LoadingSign
 100b30 a0 LooseAttackModel
+100b30 a0 MapLoadThread
 100b30 a0 MapMoves
 100b30 a0 MapScene
 100b30 a0 MemoryCardCheck
@@ -759,7 +760,8 @@
 1178f0 a0 GraphicsContext
 117b00 a0 GraphicsContext
 118760 a3 BattleControl
-118df0 a0 SharedThread
+118dd0 a0 MapLoadThread
+118df0 a0 MapLoadThread
 119210 a1 SharedThread
 119400 a1 SharedThread
 1197c0 a0 SoundDriver
@@ -3124,6 +3126,7 @@
 365790 a0 TrackPool14_30
 366170 a0 SealedPack
 366490 a0 PlainParticleRules
+366990 a0 SealedPack
 366990 a2 BattleUnitBase
 366990 a2 ChoiceAnswer
 366990 a3 BattleMotion
@@ -5013,6 +5016,7 @@
 423fd0 a0 EnemyWithLooseParts
 423fd0 a0 EnemyWithLoosePartsAndALight
 423fd0 a0 EnemyWithTurningModels
+423ff0 a0 FieldMap
 424000 a0 AttackAlongAPath
 424000 a0 AttackGivenAnotherTarget
 424000 a0 AttackThatComesBack
@@ -5076,6 +5080,7 @@
 424e90 a0 BattleMotionPair
 424ed0 a1 BattleMotion
 424fe0 a0 BattleMotion
+4254b0 a0 FieldMap
 4256d0 a0 FieldMap
 425c20 a0 GroundGrids
 425d30 a0 GroundGrids
@@ -5093,6 +5098,7 @@
 428910 a0 BattleGroundGrid
 428b00 a0 BattleGroundGrid
 428c50 a0 BattleGroundGrid
+4294b0 a0 FileGroup
 42a980 a0 FieldObjectWithOneModel
 42aa10 a0 FieldObjectWithOneModel
 42abb0 a0 PieceOfTheMap
@@ -5328,6 +5334,7 @@
 4327b0 a1 FieldLeader
 432860 a0 GroupedScenery
 432910 a0 SceneryWithASurface
+432910 a1 BattleUnitBase
 432a60 a0 GroupedScenery
 432a60 a1 Vec4
 432c60 a0 GroupedScenery
@@ -5618,6 +5625,8 @@
 4412c0 a0 UnitsToChoose
 441460 a0 BattleUnitBase
 441470 a0 UnitsToChoose
+441710 a0 FieldMapView
+441790 a0 FieldMapView
 441800 a0 UnitsInOrder
 4419f0 a0 UnitsToChoose
 441c40 a0 UnitsToChoose

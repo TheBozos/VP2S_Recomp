@@ -1075,6 +1075,7 @@
 25c730 v0 ScreenClear
 25c860 a0 SceneObject itself
 25c860 v0 ScreenClear
+25cab0 a1 UpperLightBody
 25cb60 a0 MeshFile
 25cbc0 a0 MeshFile
 25cd00 a0 MeshFile
@@ -1082,6 +1083,7 @@
 25d320 a0 RenderNode
 25d320 v0 PictureInMesh
 25d340 a0 Model
+25d340 a1 UpperLightBody
 25d440 a0 RenderNode
 25d440 a1 MeshFile
 25d500 a0 Model
@@ -1838,8 +1840,8 @@
 30e4b0 a0 ScrollingListPage
 30e550 a0 ScrollingListPage itself
 30e920 v0 ElementPage_170ec0
-30ea70 a0 DialogueWindow itself
-30ea70 v0 DialogueWindow
+30ea70 a0 ScrollingList itself
+30ea70 v0 ScrollingList
 30ebb0 a0 ElementPage itself
 30ebb0 v0 ElementPage
 30ed90 v0 RowHighlight
@@ -5842,7 +5844,7 @@
 49d370 v0 SceneObject
 49d380 a0 PartyRecord
 49d460 a0 PartyRecord itself
-49d480 a0 DialogueWindow itself
+49d480 a0 Element itself
 49d480 v0 DialogueWindow
 49d4a0 a0 PartyRecord
 49d540 a0 FieldSealstoneMenu
@@ -6176,7 +6178,7 @@
 4a52b0 v0 PointingHand
 4a5340 a0 Scissor15a420 itself
 4a5340 v0 Scissor15a420
-4a5380 a0 DialogueWindow itself
+4a5380 a0 Element itself
 4a5380 v0 DialogueWindow
 4a5530 a1 TouchedUnit
 4a58b0 a0 ScrollingListPage
@@ -8037,7 +8039,7 @@ mod021 497660 v0 ScrollingListPage_16c258
 mod021 4978c0 v0 ElementPage_16bf90
 mod021 497bd0 a0 RowHighlight itself
 mod021 497bd0 v0 RowHighlight
-mod021 497ce0 a0 DialogueWindow itself
+mod021 497ce0 a0 Element itself
 mod021 497ce0 v0 DialogueWindow
 mod021 4998d0 a0 SealstoneStrip itself
 mod021 4998d0 a3 EventTextureUploader

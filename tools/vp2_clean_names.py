@@ -733,6 +733,9 @@ class Names:
         while up and (not up.name or up.auto):
             up = up.parent
         told = up and self.lies(up) == self.lies(t) and (up.slot(slot) or slot == 8 and (up, 'destroy'))
+        # (a page's classes are known by the second half of its table: the slots there from 14 on belong to the whole page)
+        if up and not told and slot >= 0x14 and self.lies(t) == 0xb0 and 'ElementPage' in self.above(up.name):
+            told = up.slot(slot + 0x98)
         # (a type whose own table lies further in: `table CLASS OFFSET TYPE`, where the type's field `table` is)
         while t and not told:
             far, up = self.tabled.get(t.at), t.parent

@@ -489,6 +489,7 @@
 100b30 a0 ScreenInStrips
 100b30 a0 ScreenPicture
 100b30 a0 ScreenZoom
+100b30 a0 ScrollingList
 100b30 a0 ScrollingListPage
 100b30 a0 ScrollingText
 100b30 a0 SealstoneDetailsPage
@@ -1772,6 +1773,7 @@
 2583b0 a1 RenderNode
 25cab0 a0 MeshFile
 25cab0 a0 MeshPacketWriter
+25cab0 a1 UpperLightBody
 25cb00 a0 MeshFile
 25cb30 a0 MeshFile
 25cb60 a0 MeshFile
@@ -3007,6 +3009,7 @@
 2f3320 a0 RowHighlight
 2f3320 a0 RuledLine
 2f3320 a0 Scissor15a420
+2f3320 a0 ScrollingList
 2f3320 a0 ShopRow
 2f3320 a0 ShopRow_169f60
 2f3320 a0 Sprite

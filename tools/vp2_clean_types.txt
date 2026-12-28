@@ -242,6 +242,7 @@
 122160 a0 DisplayRegisters
 1222e8 a0 DrawRegisters
 122e40 a0 DrawRegisters
+123910 a2 WiderProjection
 125090 a0 ScreenInStrips
 125090 a2 BattleControl
 125968 a2 MpegPicture
@@ -303,6 +304,9 @@
 13a3f0 a2 SoundTransfer
 13a528 a1 SoundTransfer
 13a568 a1 SoundTransfer
+13a6f0 a0 FileRequestBlock
+13b128 t1 ModuleRequest
+13b9d0 a3 FileRequestBlock
 142090 a0 KernelTimer
 142118 a0 KernelTimer
 142118 a3 KernelAlarm
@@ -541,6 +545,7 @@
 208630 a1 RenderCamera
 208900 a0 RenderCamera
 208ab0 a0 RenderCamera
+208ab0 a2 WiderProjection
 208cd0 a0 RenderCamera
 2091e0 a0 RenderCamera
 209250 v0 RenderCamera
@@ -731,6 +736,7 @@
 2202d0 a0 Scene
 2205c0 a0 Scene
 220d20 a0 Scene
+221030 a0 Scene
 2210c0 a0 Scene
 221260 a0 Scene
 221780 a0 Scene itself
@@ -835,17 +841,17 @@
 237930 v0 MeshElementSkeleton
 2379c0 a0 EngineObjectRoot
 2379c0 v0 EngineObjectRoot
-237a30 a0 Model
+237a30 a0 ModelWithPictureSets
 237a60 a0 Model
 237a90 a0 Model
 237ae0 v0 LightsOnASphere
 237b60 a0 Model
 237bd0 a0 Model
-237c80 a0 Model itself
-238180 a0 Model itself
-2382e0 a0 Model itself
+237c80 a0 RenderNode
+238180 a0 Model
+2382e0 a0 Model
 238820 a0 Model
-238a90 a0 Model itself
+238a90 a0 Model
 238a90 a1 PictureProjector
 239070 v0 Model
 239140 a2 Model
@@ -938,7 +944,7 @@
 2494c0 a0 RenderNode
 2494c0 a1 GraphicsContext
 249720 a0 GraphicsContext itself
-24a440 v0 EngineObjectRoot
+24a440 v0 FrameTurn
 24a4f0 a0 TrackPool10_50 itself
 24a4f0 v0 TrackPool10_50
 24a580 a0 ObjectPool
@@ -1089,7 +1095,7 @@
 25cbc0 a0 MeshFile
 25cd00 a0 MeshFile
 25d040 a0 Model
-25d320 a0 RenderNode
+25d320 a0 Model
 25d320 v0 PictureInMesh
 25d340 a0 Model
 25d340 a1 UpperLightBody
@@ -1192,7 +1198,7 @@
 26d700 a0 SceneList
 26d700 v0 SceneList
 26d800 a0 FlatShadow
-26d820 a0 RenderNode
+26d820 a0 Model
 26d830 a0 ModelPack itself
 26d890 v0 ModelPack
 26d990 a0 ModelPack
@@ -1387,7 +1393,16 @@
 29ddc0 a3 TextureManager
 29df60 a0 TextureManager
 29df60 v0 TextureManager
+29e080 a0 CodeOfVu0
+29e150 a0 CodeOfVu0
+29e180 a0 CodeOfVu0
+29e1d0 a0 CodeOfVu0
+29e280 a0 CodeOfVu1
+29e2a0 a0 CodeOfVu1
 29e2a0 a3 GraphicsContext
+29e2e0 a0 CodeOfVu1
+29e310 a0 CodeOfVu1
+29e310 v0 CodeOfVu1
 29e380 v0 RenderTaskStamp
 29e4c0 a0 HeightGrid itself
 29e5e0 a0 HeightGrid
@@ -1520,12 +1535,12 @@
 2b6090 v0 ShadowComposite
 2b6140 a0 ShadowComposite
 2b61f0 a2 ShadowComposite itself
-2b6400 a0 Model itself
-2b6540 a0 Model itself
-2b6640 a0 ShadowComposite itself
+2b6400 a0 Model
+2b6540 a0 Model
+2b6640 a0 ShadowComposite
 2b6640 a1 RenderCamera itself
 2b7c20 a0 ShadowComposite
-2b82f0 a0 ShadowComposite itself
+2b82f0 a0 ShadowComposite
 2b82f0 a2 RenderCamera itself
 2b8db0 v0 ShadowComposite
 2b8e80 a0 ShadowComposite itself
@@ -3378,7 +3393,7 @@
 3d54c0 v0 BattleEntryStages
 3d55f0 a0 FieldManager
 3d5780 a0 Model itself
-3d5780 v0 BattleModel
+3d5780 v0 ModelWithOwnPictures
 3d57f0 a0 FieldManager
 3d57f0 a3 RenderCamera
 3d57f0 t1 RenderCamera
@@ -4503,7 +4518,7 @@
 440490 v0 BattleSoundLoad
 440530 v0 NodeWithExtraMatrix
 440590 v0 BattleModel
-440620 v0 BattleModel
+440620 v0 ModelWithOwnPictures
 4406d0 v0 FileSequence
 440720 v0 Effect_153fc0
 4407d0 v0 ParticleEmitter16f680
@@ -6877,14 +6892,17 @@
 4fed70 a0 BattleNumbers itself
 4fed70 v0 BattleNumbers
 4fef60 a0 Model
-4ff250 a0 Model
-4ff2d0 a0 Model
+4ff250 a0 ModelWithPictureSets
+4ff250 a2 PartFade
+4ff2d0 a0 ModelWithPictureSets
 4ff2d0 a2 FloatColour
-4ffa70 a0 RenderNode
-4ffac0 a0 RenderNode
+4ffa70 a0 ModelWithOwnPictures
+4ffa70 a1 NamedPictures
+4ffac0 a0 ModelWithPictureSets
+4ffac0 a2 NamedPictures
 4ffcd0 a0 ModelWithPictureSets
 4ffdd0 a0 ModelWithPictureSets
-4ffe60 a0 RenderNode
+4ffe60 a0 ModelWithPictureSets
 4ffe60 a2 PictureInMesh
 5004b0 v0 ModelWithPictureSets
 5005a0 a0 Model itself
@@ -6901,6 +6919,7 @@
 500f50 a0 BattleManagerAt108
 500f80 a0 BattleManagerAt108
 501010 a0 BattleManagerAt108
+501010 a1 NamedPicture
 501130 a0 BattleManagerAt108
 501170 a0 BattleManagerAt108
 501170 a1 PictureToSend
@@ -9816,6 +9835,7 @@ FieldCharacter_160600+7d0 *FieldCharacter_1608b0
 FieldCharacter_1608b0+7d4 *FieldCharacter_1608b0
 FieldModelPack+28 *SceneList
 ForestHaze+94 *GraphicsContext
+GameData+cc80 *GraphicsHolder
 GeneralEmitter162330+110 *FieldObject
 GlowFilter+94 *GraphicsContext
 LoadJob+8 *GroundZones

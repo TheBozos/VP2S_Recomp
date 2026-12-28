@@ -7682,7 +7682,7 @@ returns 4d3170 BattleAttackPart
 # The game data's fourth and fifth blocks: what the field keeps while a battle runs, and what the battle hands back
 type FieldKeptForBattle
   d98 keptAt54
-  d9c keptAtD4
+  d9c viewWiderByBefore
   da4 battleSetting
   da8 keptAtD0
   dca keptLocks
@@ -9539,7 +9539,7 @@ type FieldSnapshot
   d8c motionStateKept
   d90 rectanglesKept
   d98 waitObjectKept
-  d9c eventBitsKept
+  d9c viewWiderByKept
 type CampScreen21
   348 pictureUploader *EventTextureUploader
 # Pictures out of the sheets loaded for a menu
@@ -10430,18 +10430,6 @@ type BattleManagerAt150
   330 askedUnit *BattleUnitBase
 type BattleMenu
   1bc memberShown
-# A file of pictures a unit made its own copy of
-type PicturePackCopy size 20
-  0 packCopied
-  4 packCopiedEnd
-  8 copyMemory
-  c copy
-  10 copyEnd
-  14 copyListA
-  18 copyListB
-  1c copyListC
-type BattleUnitBase
-  1060 packCopies[10] PicturePackCopy
 # Twelve letters or signs that hop up, fall and turn, one after the other
 type HoppingSign size 5c
   4 hopStep
@@ -11270,7 +11258,7 @@ type FieldSealstoneMenu
   5e8 menuKind
 type FieldManager
   54 waitObject
-  d4 eventBitsNow
+  d4 viewWiderBy
 # More of the sound streams: a tune can come from memory for its first blocks, in a loop or not, before the disc gives it
 type SoundStreams
   1a musicSending
@@ -12332,12 +12320,13 @@ type NamedPictures size 8
   0 namedCount
   4 namedPictures *NamedPicture
 type NamedPicture size 20
-  0 pictureName
-type ModelWithPictureSets size db0 on Model
+  0 copiedFrom *PictureToSend
+type ModelWithOwnPictures size 890 on Model
   860 partNamedPictures[10] *NamedPictures
+as ModelWithOwnPictures 16f4c0
+type ModelWithPictureSets size db0 on ModelWithOwnPictures
   890 pictureSets[13] PictureSet
-  d70 partPictureNow[10] *NamedPicture
-  d98 pictureNumbers
+  d70 partPictureNow[10] *PictureInMesh
   d9c setsOn
   d9e setColoured
   da0 colouredHow
@@ -12420,7 +12409,6 @@ global 146868 discReadSemaphore
 global 14686c discCommandSemaphore
 global 146870 discReadySemaphore
 global 1468a0 discCallbackReason
-global 1e12c0 fileRequest
 global 1dea80 padSemaphore
 global 1dc6c0 padRequest
 global 1dc6c8 padRequestLength
@@ -18368,6 +18356,214 @@ type BattleUnitBase
   62 chainsMoveWhileHeld
 type ChainLinkInFile
   23 linkForceBits
+# Fixed tables. The four places of a formation on its page
+type PlaceOnPage size 4
+  0 acrossPage
+  2 downPage
+object 4a1780 10 placesOnFormationPage PlaceOnPage
+# How far down a page its lines are
+type LineDown size 2
+  0 lineDown
+object 49f860 8 linesOfAttackPage LineDown
+object 49d158 c linesOfPage22 LineDown
+object 4a8810 20 linesOfEquipmentPage LineDown
+# The settings' groups: rows, the number of the first row's text, and the rows
+type SettingsGroup size c
+  0 rowsInGroup
+  4 firstTextOfGroup
+  8 groupsRows
+object 4a1080 3c settingsGroups SettingsGroup
+# The skill board: where its nine marks lie from its middle
+object 4a8600 24 placesOfBoardMarks PlaceOnPage
+# Lines a unit says, by member, and by character number in tens for the others: unasked, asked, and a second to pick from
+type LinesOfAMember size 4
+  0 lineUnasked
+  2 lineAsked
+object 50e620 e0 linesOfMembers LinesOfAMember
+type LinesOfAKind size 8
+  0 kindOfUnit
+  2 lineOfKindUnasked
+  4 lineOfKindAsked
+  6 lineOfKindAskedB
+object 50e700 a0 linesOfKinds LinesOfAKind
+# How many of each kind of thing a battle can hold
+type RoomForKind size 1
+  0 roomForKind
+object 50e7a0 9 roomForBattleObjects RoomForKind
+# The three resting motions of each way of standing
+type RestingMotions size 3
+  0 restingMotions[]
+object 50d5d0 c restingMotionsOfStances RestingMotions
+type ButtonMask size 4
+  0 buttonMask
+object 50fd30 28 buttonsInOrder ButtonMask
+type MarkColour size 4
+  0 markRed
+  1 markGreen
+  2 markBlue
+object 4a8630 14 coloursOfMarksGlow MarkColour
+object 4a8650 14 coloursOfMarks MarkColour
+# The camp menu's 18 pages of pictures with words: which of how many, the heading, the words and the picture
+type PicturedHelp size 8
+  0 helpPageNumber
+  1 helpPageCount
+  2 helpHeading
+  4 helpWords
+  6 helpPicture
+object 4a88c0 90 picturedHelps PicturedHelp
+# A member with no HP left is in the party but does not count as standing
+type FormationEntry
+  2 memberFallen
+type FormationPage
+  1c10 standingCount
+type DrawnShape
+  644 shapeMesh *MeshFile
+  5b0 ownsShapeMesh
+given Model a0 26d820
+# A battle unit keeps ten lists of its pictures. Each picture has a copy of its own with the copy's colours and a grey
+# version of them (0.31 red, 0.587 green, 0.15 blue), which a palette fade tints and blends into the usual colours
+type NamedPicture
+  4 coloursCopiedFrom
+  8 copyMemory
+  10 copyColours
+  14 greyColours
+  18 copyListB
+  1c copyListC
+type BattleUnitBase
+  1010 unitPictures[10] NamedPictures
+  1060 packCopies[10] NamedPicture
+# One of thirteen sets of parts: the numbers of the fades that each of the ten lists of pictures has running (-1 none)
+type FadeNumbersOfASet size 28
+  0 fadeNumbers[10]
+type ModelWithPictureSets
+  d98 fadesOfUnitsSets *FadeNumbersOfASet
+type BattleUnitEnemyBase
+  1250 partFades[13] PartFade
+  152c listOfModelsPictures[10]
+  1554 fadesOfSets[13] FadeNumbersOfASet
+type PictureSet
+  9 setIsTinted
+  50 setMemory
+given ModelWithPictureSets a0 4ff250 4ff2d0 4ffac0 4ffe60
+given ModelWithOwnPictures a0 4ffa70
+given NamedPictures a1 4ffa70
+given NamedPictures a2 4ffac0
+given PartFade a2 4ff250
+given NamedPicture a1 501010
+loads NamedPictures c0 in 509c80
+loads BattleUnitEnemyBase b0 in 509c80
+loads BattleUnitEnemyBase a0 in 509ab0
+# The picture may show more than the view's width: the scenery's projection is then worked out for so many points more
+global 35dc38 sceneryDrawnWider
+global 35dc40 sceneryWiderBy
+type WiderProjection size 80
+  0 widerRow0 Vec4
+  10 widerRow1 Vec4
+  20 widerRow2 Vec4
+  30 widerRow3 Vec4
+  40 widerWholeRow0 Vec4
+  50 widerWholeRow1 Vec4
+  60 widerWholeRow2 Vec4
+  70 widerWholeRow3 Vec4
+object 35dc50 80 widerProjection WiderProjection
+# When drawing began, by the first timer, and for which scene
+type RenderTaskStamp
+  14 timerWhenDrawn
+  18 sceneOfStamp *Scene
+pointer 35de50 renderTaskStamp RenderTaskStamp
+# Turns over with every frame: motions may be worked out in one of two frames only
+type FrameTurn on EngineObjectRoot
+  14 secondFrame
+table 155020 0 FrameTurn
+pointer 35de58 frameTurn FrameTurn
+type MotionData
+  6b workedInFrame
+type GraphicsHolder size 8
+  4 graphicsHeld *GraphicsContext
+pointer 35de70 graphicsHolder GraphicsHolder
+# Which picture of the vector unit's code is loaded, and which code its other unit has
+type CodeOfVu1
+  5 codeLoaded
+pointer 35ddc0 codeOfVu1 CodeOfVu1
+given CodeOfVu1 a0 29e2a0 29e280 29e310
+type CodeOfVu0
+  50 codeOnItsWay
+  51 mathCodeLoaded
+pointer 35ddb8 codeOfVu0 CodeOfVu0
+given CodeOfVu0 a0 29e150 29e180
+global 35dd98 unpacker
+# The loudness (of 127) that the field's sounds are brought down to
+global 48c578 fieldSoundShare
+given Model a0 237c80 238180 238a90 2382e0 23cba0 2b6400 2b6540
+given MeshElements a0 217fc0
+given FieldLeader a0 mod003:416f20
+# What the file library sends to its driver on the other processor. One block for every command, so its parts mean
+# different things: a number or a name at c, then a command, a mode or a name, and at 40c a second name or the rest
+type FileRequestBlock size c14
+  0 answerSemaphore
+  4 answerPlace
+  8 answerLength
+  c fileOrName[]
+  10 modeOrName[]
+  14 givenOrName[]
+  40b nameEnd
+  40c secondName[]
+  40f nameEndAfterMode
+  413 nameEndAfterTwo
+  414 answerBuffer
+  418 answerRoom
+  41c givenLength
+  80b secondNameEnd
+  80c deviceCommand
+  810 deviceGivenLength
+  814 deviceAnswerBuffer
+  818 deviceAnswerRoom
+object 1e12c0 c14 fileRequest FileRequestBlock
+# An open file: its number at the driver and how it was opened
+type OpenFile size 10
+  0 fileAtDriver
+  4 openedHow
+object 1e27c0 200 openFiles OpenFile
+returns 13bac0 OpenFile
+type WaitingSemaphore size 4
+  0 waitingSemaphore
+object 148ba8 80 fileQueueWaits WaitingSemaphore
+# The extended pad library: each of a pad's two frames, and what a frame holds of its forty readings
+type PadFrame size 80
+  2 readingsLength
+  3 replyLength
+  4 frameReady
+  1c frameBytes[]
+  7c frameNumber
+type PadReading size 10
+  0 readingSent
+  4 readingBits
+  8 readingByte
+  c readingBit
+type PadSocket size 334
+  0 socketOpen
+  4 socketAsked
+  c socketSemaphore
+  10 padFrames *PadFrame
+  14 padReadings[40] PadReading
+object 1d8f30 668 padSockets PadSocket
+returns 121918 PadFrame
+returns 121980 PadFrame
+given PadReading a1 121a48
+global 148408 padLibraryOpen
+global 1dc6c4 padRequestValue
+global 1dc6cc padRequestRoom
+# Loading programs and data into the other processor's memory
+type ModuleRequest size 200
+  0 moduleValue
+  4 moduleKind
+  8 moduleNameOrValue[]
+object 1e2c80 200 moduleRequest ModuleRequest
+type IopMemoryRequest size 100
+  0 iopPlace
+  4 iopFileName[]
+object 1e2b80 100 iopMemoryRequest IopMemoryRequest
+global 148c48 iopMemoryLibraryOpen
 bodies NodeHeader 8 ModelPack 1c 0=UpperLightBody 1=PartSetsBody 29=ProjectorBoxBody 43=SolidBoxBody 28=ProjectorBody 30=FlareBody 4=LightBody 42=WindBody 41=PointForceBody 40=FanForceBody 15=WallBody 16=SphereBody 45=ColliderBody 37=CapsuleBody 38=BallBody 39=PlaneBody 47=SolidRectangleBody 26=SheetBody 25=RingBody 24=RingBody 20=SteadyForceBody 21=DragForceBody 22=GravityBody 19=ChanceBody 36=ChainBody
 bodies NodeHeader 8 ModelPack 20 *=CameraBody
 given MovingPicture a0 2ec260

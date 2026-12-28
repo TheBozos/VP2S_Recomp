@@ -319,6 +319,7 @@
 100b30 a0 FourSwingingPictures
 100b30 a0 FrameOfAKind
 100b30 a0 FrameReadback
+100b30 a0 FrameTurn
 100b30 a0 GameObject
 100b30 a0 GameObjectRoot
 100b30 a0 GlowFilter
@@ -386,6 +387,7 @@
 100b30 a0 Model
 100b30 a0 ModelAboutAPoint
 100b30 a0 ModelPack
+100b30 a0 ModelWithOwnPictures
 100b30 a0 ModelWithPictureSets
 100b30 a0 MotionData
 100b30 a0 MotionFile
@@ -919,6 +921,7 @@
 120fa0 a3 GraphicsContext
 120fa0 a3 SheetPicture
 1210a0 a0 GraphicsContext
+123910 a2 WiderProjection
 125090 a0 ScreenInStrips
 125090 a2 BattleControl
 125968 a2 MpegPicture
@@ -1424,6 +1427,7 @@
 2202d0 a0 Scene
 2205c0 a0 Scene
 220d20 a0 Scene
+221030 a0 Scene
 2210c0 a0 Scene
 221260 a0 Scene
 221780 a0 Scene
@@ -1523,9 +1527,10 @@
 239140 a2 FlatShadow
 239140 a2 Model
 239140 a2 ShadowComposite
-239b20 a0 Model
+239b20 a0 ModelWithOwnPictures
 239ce0 a0 FlatShadow
 239ce0 a0 Model
+239ce0 a0 ModelWithOwnPictures
 239ce0 a0 ShadowComposite
 239fb0 a0 FlatShadow
 239fb0 a0 ShadowComposite
@@ -1570,6 +1575,7 @@
 23ef10 a0 GroundZones
 23ef10 a0 Model
 23ef10 a0 ModelAboutAPoint
+23ef10 a0 ModelWithOwnPictures
 23ef10 a0 ModelWithPictureSets
 23ef10 a0 ReachMark
 23ef10 a0 ShadowComposite
@@ -1964,6 +1970,11 @@
 29dc90 a0 TextureManager
 29ddc0 a0 TextureManager
 29ddc0 a3 TextureManager
+29e080 a0 CodeOfVu0
+29e150 a0 CodeOfVu0
+29e180 a0 CodeOfVu0
+29e280 a0 CodeOfVu1
+29e2a0 a0 CodeOfVu1
 29e2a0 a3 GraphicsContext
 29e5e0 a0 HeightGrid
 29eae0 a0 MeshElementHeightGrid
@@ -2228,6 +2239,7 @@
 2bedb0 a0 FollowsAnObject
 2bedb0 a0 ForestHaze
 2bedb0 a0 FrameReadback
+2bedb0 a0 FrameTurn
 2bedb0 a0 GameObject
 2bedb0 a0 GlowFilter
 2bedb0 a0 GroupedScenery

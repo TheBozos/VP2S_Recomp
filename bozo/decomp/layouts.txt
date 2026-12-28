@@ -12400,7 +12400,6 @@ global 148b30 sbrkFrom
 global 148b38 mostSbrked
 global 148b40 mostMemory
 global 148b48 arenaSize
-global 1dc2d0 unwindTables
 global 148c2c filesReady
 global 148c38 fileBufferSemaphore
 global 148c3c fileQueueSemaphore
@@ -13805,7 +13804,6 @@ type GroupedScenery
 # What a map's scene is built of. Its pieces are told by their names: DoorNormal, DoorSlide and DoorAuto are doors, ESDN what the
 # wind moves, SPEM and SpPE_FSP what follows the camera, Course the way the camera keeps to
 type MapScene
-  170 groundPatches
   178 doors ListOfDoors
   1f0 windScenery SceneList
   268 followingScenery SceneList
@@ -18876,6 +18874,98 @@ type BattleNotice
 given BattleNotice a0 mod028:4f60f0 mod028:4f69e0
 given BattleUnitBase a1 mod030:517a00 mod030:517b00 mod030:517d90
 given DialoguePage t0 mod003:3b25d0 mod003:3b2620 mod003:3b2668
+# The console library's own numbers with a fraction, taken apart: what kind it is, its sign, its power of two and its digits
+type SplitNumber size 10
+  0 numberKind
+  4 belowZero
+  8 powerOfTwo
+  c digits
+given SplitNumber a0 1271d0 1279c0
+given SplitNumber a1 1272e0 1279c0
+# What the console library knows of a program's routines for leaving them early (never used by the game): a list of tables,
+# each with the records of where a routine's code lies, sorted when first asked for
+type UnwindRecord
+  0 recordBytes
+  8 codeStart
+  c codeBytes
+type UnwindRecordInTurn size 4
+  0 recordInTurn *UnwindRecord
+type UnwindTable size 18
+  0 tableCodeStart
+  4 tableCodeEnd
+  8 firstRecord *UnwindRecord
+  c sortedRecords
+  10 sortedCount
+  14 nextTable *UnwindTable
+type UnwindRecordRow size 8
+  0 rowRecords *UnwindRecordInTurn
+  4 rowCount
+type TwoUnwindRows size 10
+  0 rowInOrder UnwindRecordRow
+  8 rowOutOfOrder UnwindRecordRow
+pointer 1dc2d0 unwindTables UnwindTable
+given UnwindTable a0 128280
+given UnwindTable a1 128948 1289a0
+given UnwindRecordRow a0 128c68
+given UnwindRecordRow a1 128c68
+given TwoUnwindRows a0 127f48
+given DrawListWriter a0 1208f0 120c50 120cc0
+given KeyTrack10 a0 mod002:36abd0
+given ListRoom a0 mod028:386340
+given ParticleBurstModel a0 mod028:49b3c0
+given TurnGiver a0 119930
+given DiscDrive a0 11f1a0
+given GameData a0 1010f0
+type FrameReadback
+  200 readbackPlace[2]
+given FrameReadback a0 29a520
+given SoundVoice a1 10e410
+given SpokenMessagePage t0 mod003:3b2508 mod003:3b2530 mod003:3b2558
+type GroundPatchOfMap size 8
+  0 patchNode *HeightPatch
+  4 patchLowest
+  6 patchHighest
+given GroundPatchOfMap a0 mod003:3e5b00
+# What a motion's tracks were before another motion's took their place
+type KeptTrack size c
+  0 keptTrackNumber
+  4 keptTrackValueKind
+  6 keptTrackKind
+  7 keptTrackFlags
+  8 keptTrackKeys *AnyKeyTrack
+type KeptTracks size 10
+  0 keptOf *MotionData
+  4 keptTracks *KeptTrack
+  8 keptTrackCount
+  c keptTracksTable
+given KeptTracks a0 mod003:3d0eb0 mod003:3d0f80 mod003:3d0fe0
+type MotionTrack
+  0 trackValueKind
+partway ObjectBody 20 in mod003:37f1c0
+given ReducedScreenCopy a0 mod001:1e8220 mod001:1e8240 mod001:1e8260 mod001:1e82a0
+given MotionData a0 mod001:2b2130
+given DiscReader a0 102c20
+# How every part of the program begins: what must be cleared behind it, and the routines that make its fixed objects
+type ProgramPart
+  14 clearedBytes
+  18 makersFrom
+  1c makersEnd
+given ProgramPart a0 121120
+# The numbers, in a pack, of what an attack in flight is made of
+type AttackFilesInPack size 10
+  0 flownModelNumber
+  4 flownFileNumber
+  8 flownFileNumber2
+  c flownFileNumber3
+given AttackFilesInPack a1 mod028:4a4980 mod028:4a4cf0
+given AttackFilesInPack a2 mod028:507d00 mod028:508840 mod028:508cc0
+given ForestHaze a0 mod001:2dedf0
+type ReducedScreenCopy
+  2441 copyTakesAlpha
+type MapScene
+  170 groundPatches *GroundPatchOfMap
+given BattleSounds a0 mod028:3ce9d0
+loads FloatColour 50 in 2c83e0
 bodies NodeHeader 8 ModelPack 1c 0=UpperLightBody 1=PartSetsBody 29=ProjectorBoxBody 43=SolidBoxBody 28=ProjectorBody 30=FlareBody 4=LightBody 42=WindBody 41=PointForceBody 40=FanForceBody 15=WallBody 16=SphereBody 45=ColliderBody 37=CapsuleBody 38=BallBody 39=PlaneBody 47=SolidRectangleBody 26=SheetBody 25=RingBody 24=RingBody 20=SteadyForceBody 21=DragForceBody 22=GravityBody 19=ChanceBody 36=ChainBody
 bodies NodeHeader 8 ModelPack 20 *=CameraBody
 given MovingPicture a0 2ec260

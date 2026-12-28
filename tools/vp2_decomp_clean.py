@@ -323,6 +323,7 @@ class Values:
         self.defs = {}         # name -> value (what a local holds)
         self.kinds = {}        # name -> 'f' or 'i' for arguments and joins
         self.wide = wide       # arguments kept at 64 bits
+        self.halved = set()    # arguments whose upper half is asked for: they need all 64
         self.joins = {}        # name -> [values]
         self.registers = {}    # a join's name -> the register it was in
         self.loop_joins = {}   # name -> whether a word
@@ -614,6 +615,8 @@ class Values:
                 if op == 'shr64' and m == 32 and 32 < n:
                     return self.make('shr', x, k(n - 32))
             if op == 'sar64' and self.word(a[0]):
+                if n >= 32 and d[0][0] == 'v' and d[0][1] in INT_ARGS:
+                    self.halved.add(d[0][1])
                 return self.make('sar', a[0], k(min(n, 31)))
             b = self.bits(a[0])
             if op == 'shr64' and b is not None and b <= 31:
@@ -3711,7 +3714,7 @@ class Writer:
 
 def widen(clean):
     """The integer arguments used at 64 bits (kept as i64)."""
-    wide = set()
+    wide = set(clean.v.halved)
 
     def go(x, full):
         if x[0] == 'v':

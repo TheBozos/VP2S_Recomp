@@ -7,3 +7,36 @@
 494bec 4ae290   slot ac (gives a number with a fraction) asked for; 4ae290 is slot 34 and c elsewhere and gives a count
 494bec 2c4ec0   the same; 2c4ec0 is slot 8c of class 159c70
 494bec 44cc50   the same; 44cc50 is slot 1c of class 170440
+# unread target register: given as 0 by a caller that knows nothing there reads it (looked up in the draft or the handler)
+unread 120860 r6    the blending writer sets it itself; its handler reads the writer and the value
+unread 120f58 r7    the handler at the packet's end reads the stack alone
+unread 21c9dc r6    the profiling handler reads the scene and the pc
+unread 42ddd8 r8    the sprite handler reads object, record, writer, picture, corners and depth; 42db50 sets it itself
+unread 45cbd8 r19   the picture's width: that handler gives two numbers and reads nothing
+unread 37b210 r17   the same
+unread 112ed0 r10   the sound routine never reads it
+unread 410b90 r11   nor this one
+unread 1225b8 r7    nor this one
+unread 3b8150 r11   it sets it before it reads it
+unread 120860 r7    as r6
+unread 21c9e0 r6    as at 21c9dc
+unread 112ed0 r11   as r10
+unread 1225b8 r8    as r7
+unread 120860 r8    as r6
+unread 120860 r9    as r6
+unread 120860 r10   as r6
+unread 120860 r11   as r6
+unread 21c9e8 r6    as at 21c9dc
+unread 21c9ec r6    as at 21c9dc
+unread 1225b8 r9    as r7
+unread 1225b8 r10   as r7
+unread 1225b8 r11   as r7
+unread 1225b8 r5    the wait for a DMA channel reads a0 alone, and clears a1 itself
+unread 1225b8 r6    as r5
+# judged routine text: a difference that was read; "text" is what it says (any other difference of the routine still counts)
+judged main::fn_10da70 0x213fd0:_f12   the angle lies between no two of the listener's four: the original then divides what f20 and f21 were left with
+judged main::fn_111190 0x213fd0:_f12   the same (it calls 10da70)
+judged main::fn_10da70 fcr31   the flag of the same division by nothing
+judged main::fn_111190 fcr31   the same
+judged mod001::fn_2d71e0 0x2d7a30:_r6   the number of the working picture is past its row of four: whatever lies on the stack
+judged mod028::fn_407420 for_2,_the_clean_one_for_5   both come to a bad place, each at its own

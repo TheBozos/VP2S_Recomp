@@ -161,6 +161,7 @@ class Names:
                         of = of.parent
                     t.fields[at] = name, of and of.name
         self.made = {**self.makes(classes), **self.told_made}
+        self.reach = {}         # module -> from where to where its routines lie
         self.told_roles = {}    # routine -> (type, word) of the slot that it lies in
         self.tables(classes, image, makers)
         self.around(root / 'tools/vp2_clean_parts.txt', classes, makers)
@@ -686,6 +687,13 @@ class Names:
         """What a name is kept under: the address, or where several modules have one there, both."""
         return address if len(self.at.get(address, ())) < 2 else (module, address)
 
+    def elsewhere(self, makers, to):
+        """Whether a class made only in overlays that lie over this address themselves has a routine of theirs there, which is
+        not among the drafts, and not the one that is known at that address in another overlay."""
+        there = set(self.at.get(to, ()))
+        return bool(makers and there) and '' not in there and not there & set(makers) and all(
+            m in self.reach and self.reach[m][0] <= to <= self.reach[m][1] for m in makers)
+
     def tables(self, classes, image, makers):
         """The virtual methods: of the highest class whose table has the routine. In tables of unrelated classes: nobody's.
         At an address several overlays use, a table means the routine of the overlay that makes its class."""
@@ -704,9 +712,15 @@ class Names:
         self.adopt(classes, table)
         self.slots = table
         last = self.last = {at: max(slots, default=0) for at, slots in table.items()}
+        for to, there in self.at.items():
+            for m in there:
+                low, high = self.reach.get(m, (to, to))
+                self.reach[m] = min(low, to), max(high, to)
         for at, t in classes.items():
             for slot, to in table[at].items():
                 there = self.at.get(to, ())
+                if self.elsewhere(makers.get(at), to):
+                    continue
                 for key in [to] if len(there) < 2 else [(m, to) for m in there if m in makers.get(at, ())]:
                     held[key].append((self.adds(t, slot, last), slot))
         taken = set(self.functions.values())
@@ -806,6 +820,8 @@ class Names:
             wholes = [t for t in wholes if t]
             for at, t in whole:
                 for slot, to in self.slots.get(t.at, {}).items() if t else ():
+                    if self.elsewhere(makers.get(t.at), to):
+                        continue
                     far = at - self.lies(self.adds(t, slot, self.last))
                     # (of the object's own types the one that has something there: a base before it does not)
                     first = next((u for u in wholes if (h := self.types[u.name].held(far)) and h[3] == far), wholes[0] if wholes else None)

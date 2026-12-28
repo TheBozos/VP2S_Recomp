@@ -470,6 +470,7 @@
 100b30 a0 SceneList
 100b30 a0 SceneList_159230
 100b30 a0 SceneObject
+100b30 a0 SceneObject_152f40
 100b30 a0 SceneView_153160
 100b30 a0 SceneryThatCountsItsBreaks
 100b30 a0 SceneryThatRunsGroupsLater
@@ -633,6 +634,7 @@
 100be0 a2 BattleControl
 100be0 a2 GeneralRecord
 100c90 a1 FieldObjectLikeAnother
+100de0 a3 ProgramThread_151ed0
 101070 a3 BlankRequest
 1010e0 a2 BlankQueue
 101320 a1 FieldSnapshot
@@ -644,6 +646,7 @@
 103320 a0 DiscReader
 103710 a0 DiscReader
 103870 a0 DiscReader
+103a40 a2 SoundStreams
 103d40 a0 DiscReader
 103d80 a0 DiscReader
 1040f0 a0 DiscReader
@@ -656,6 +659,8 @@
 106370 a0 SoundStreams
 1065a0 a0 SoundStreams
 1066e0 a0 SoundStreams
+106a30 a0 SoundStreams
+106d00 a0 SoundStreams
 1076f0 a0 SoundStreams
 1077e0 a0 SoundStreams
 107940 a0 SoundStreams
@@ -799,6 +804,7 @@
 119870 a0 DiscDrive
 119870 a0 HardDiskCopy
 119870 a0 SharedThread
+11bf40 a0 ProgramThread_151ed0
 11d870 a0 DiscDrive
 11da40 a0 DiscDrive
 11dc60 a0 DiscDrive
@@ -940,6 +946,7 @@
 125090 a0 ScreenInStrips
 125090 a2 BattleControl
 125968 a2 MpegPicture
+1259c8 a3 ProgramThread_151ed0
 127d70 a0 BootScreenRectangle
 127d70 a0 ScreenInStrips
 127d70 a2 BattleControl
@@ -1005,6 +1012,7 @@
 1412a0 a1 RenderNode
 1412a0 a1 RpcQueue
 1412a0 a2 MusicAnswer
+1412a0 a2 SoundStreams
 1412a0 a3 KernelAlarm
 1412a0 a3 MpegDecoder
 1412f0 a1 DiscRequest
@@ -1012,6 +1020,7 @@
 142118 a3 KernelAlarm
 142b60 a3 KernelAlarm
 142c58 a3 KernelAlarm
+142f30 a2 ProgramThread_151ed0
 144e00 a0 BattleMotion
 144e00 a0 ChainLink
 144e00 a0 PooledTrack10_2c
@@ -1184,22 +1193,23 @@
 2009f0 a1 EffectBlock
 200aa0 a0 MeshPacketWriter
 200b00 a0 MeshPacketWriter
+200b00 a0 PictureOwner
 200b00 a1 MeshDrawing
 200b00 a2 PackedColour
 200b00 a3 PackedColour
 200e60 a0 MeshPacketWriter
 200e60 a1 MeshDrawing
 200e60 a2 PackedColour
+200e60 a3 PackedColour
 2014f0 a0 MeshPacketWriter
 2014f0 a1 MeshDrawing
 2014f0 a2 PackedColour
-2014f0 a3 MeshHeader
 2014f0 a3 PackedColour
 201600 a0 MeshPacketWriter
 201850 a0 MeshPacketWriter
 201940 a0 MeshPacketWriter
-201aa0 a0 MeshFile
-201b30 a0 MeshPacketWriter
+201aa0 a0 PictureOwner
+201b30 a0 PictureOwner
 201c50 a0 FieldManager
 201d80 a0 DmaQueue
 201f10 a0 DmaQueue
@@ -1392,7 +1402,6 @@
 21c900 a0 SpellCastAfterimage
 21c900 a0 StagedBattleDisplay
 21c9a0 a0 BattleEntryCapture
-21c9a0 a0 BattleEntryReadbackSlices
 21c9a0 a0 BattleTexturePicture
 21c9a0 a0 BootScreenRectangle
 21c9a0 a0 CampMenuBackdrop
@@ -1428,6 +1437,7 @@
 21c9a0 a0 ScreenInStrips
 21c9a0 a0 ScreenZoom
 21c9a0 a0 SecondGlowFilter
+21c9a0 a0 SentInTurn
 21c9a0 a0 ShadowComposite
 21c9a0 a0 SpellCastAfterimage
 21cb50 a0 PictureOwners
@@ -1476,7 +1486,7 @@
 2227d0 a0 FieldMapView
 2227d0 a0 FieldPause
 2227d0 a0 PageScene
-2227d0 a0 SceneObject
+2227d0 a0 SceneObject_152f40
 2227d0 a0 ScreenZoom
 222850 a1 RenderCamera
 222aa0 a0 PlacedObject
@@ -1838,7 +1848,8 @@
 25cc20 a0 MeshFile
 25cc80 a0 MeshFile
 25cd00 a0 MeshFile
-25cd40 a0 MeshFile
+25cd00 a0 PictureOwner
+25cd40 a0 PictureOwner
 25ce70 a0 Model
 25d040 a0 Model
 25d0d0 a0 Model
@@ -1889,6 +1900,7 @@
 265fd0 a0 FieldModelPack
 266180 a0 FieldModelPack
 266300 a0 FieldModelPack
+266300 a0 ModelPack
 266490 a0 FieldModelPack
 266490 a0 ModelPack
 2665e0 a0 FieldModelPack
@@ -2344,6 +2356,7 @@
 2bedb0 a0 ScaledPicture
 2bedb0 a0 SceneList
 2bedb0 a0 SceneObject
+2bedb0 a0 SceneObject_152f40
 2bedb0 a0 SceneryTheWindMoves
 2bedb0 a0 Scissor
 2bedb0 a0 ScreenBrightness
@@ -3275,6 +3288,7 @@
 366990 a2 AttackFilesInPack
 366990 a2 BattleUnitBase
 366990 a2 ChoiceAnswer
+366990 a2 RenderNode
 366990 a3 BattleMotion
 366990 a3 UnitsToChoose
 366a30 a2 BattleControl
@@ -4432,6 +4446,7 @@
 3e60d0 a0 MapScene
 3e6160 a0 MapScene
 3e61b0 a0 MapScene
+3e6210 a0 MapScene
 3e6310 a0 MapScene
 3e6310 a1 EventArgument
 3e6380 a0 MapScene
@@ -5253,14 +5268,12 @@
 424070 a0 CharacterThatVanishes
 424070 a0 CharacterThatVanishesTwice
 424070 a0 EnemyWithAnAttack1840
-4240b0 a0 LooseAttack
+4240b0 a0 BattleAttack
 4240c0 a0 BattleUnit
 4241a0 a0 BattleAttack
 4241a0 a0 BattleUnit
 4241a0 a0 BattleUnitBase
-4241a0 a0 LooseAttack
 4243b0 a0 BattleAttack
-4243b0 a0 LooseAttack
 424540 a0 AimingCharacter
 424540 a0 AttackGivenAnotherTarget
 424540 a0 AttackThatComesBack
@@ -5798,7 +5811,6 @@
 43dd20 a0 SceneryWithASurface
 43dd20 a0 SceneryWithSurfaceAndAir
 43dde0 a0 BattleAttack
-43dde0 a0 LooseAttack
 43dde0 a1 ModelPack
 43df10 a0 BattleUnit
 43df50 a0 ItemEffect
@@ -5828,6 +5840,7 @@
 43dfe0 a0 LooseAttackModel
 43dfe0 a1 Vec4
 43dfe0 a2 Vec4
+43e030 a0 BattleModelObject
 43e120 a0 BattleUnitBase
 43e200 a0 BattleFilesAhead
 43e480 a0 BattleUnit
@@ -5838,12 +5851,15 @@
 43e5f0 a0 BattleUnitBase
 43e5f0 a0 CharacterThatFades
 43e5f0 a0 CharacterThatVanishes
+43e870 a0 BattleAttack
 43e870 a0 GroupedScenery
 43e870 a0 LooseAttack
 43e870 a1 GraphicsContext
 43e870 a2 SceneList
 43e870 a3 SceneLights
+43f0d0 a0 BattleAttack
 43f0d0 a0 LooseAttack
+43f140 a0 BattleAttack
 43f140 a0 BattleModelObject
 43f140 a0 GroupedScenery
 43f140 a0 LooseAttack
@@ -6901,6 +6917,7 @@
 49f3d0 a0 ListedItemsPage
 49f420 a0 CampPageAttacks
 49f450 a0 CampPageAttacks
+49f600 a0 AttackFlight
 49f7a0 a0 OwnedItemsPage
 49f8a0 a0 ScrollingListPage
 49f9c0 a0 AttackFlight
@@ -7153,9 +7170,11 @@
 4d4920 a0 BattleSystemAtFc
 4d55c0 a0 BattleWordsInPieces
 4d5a10 a0 BattleWordsInPieces
+4d7150 a0 PictureOwner
 4d75f0 a0 MeshPacketWriter
 4d75f0 a1 MeshDrawing
 4d7f20 a0 MeshPacketWriter
+4d7f20 a0 PictureOwner
 4d7f20 a1 MeshDrawing
 4d81d0 a0 TurningGauge
 4d82b0 a0 TurningGauge

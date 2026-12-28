@@ -189,7 +189,7 @@
 100b30 a0 CountdownClock
 100b30 a0 CountdownPage
 100b30 a0 CurvedValue
-100b30 a0 DataPage_16b0d8
+100b30 a0 DataPage
 100b30 a0 DeletionQueue
 100b30 a0 DepthOfField
 100b30 a0 DepthOfFieldColourCopy
@@ -447,6 +447,7 @@
 100b30 a0 ProjectorBox
 100b30 a0 PromptBacking
 100b30 a0 PromptPage
+100b30 a0 PromptPage_165ec8
 100b30 a0 PulsingMark
 100b30 a0 PulsingMessage
 100b30 a0 ReachMark
@@ -506,6 +507,7 @@
 100b30 a0 ShapeTiedToANode
 100b30 a0 SharedThread
 100b30 a0 ShopHeadingPage
+100b30 a0 ShopHeadingPage_167cc8
 100b30 a0 ShopItemInfoPage
 100b30 a0 ShopObject
 100b30 a0 ShopRow
@@ -530,7 +532,7 @@
 100b30 a0 SpokenMessagePage
 100b30 a0 Sprite
 100b30 a0 SpriteFrame
-100b30 a0 StaffRollLine_168b30
+100b30 a0 StaffRollLine
 100b30 a0 StagedBattleDisplay
 100b30 a0 SteadyForce
 100b30 a0 StepsInTurn
@@ -637,6 +639,7 @@
 1010e0 a2 BlankQueue
 101320 a1 FieldSnapshot
 102650 a1 PackedFileHead
+102b40 a1 PackedFileHead
 102ba0 a0 DiscReader
 102c70 a0 DiscReader
 102e40 a0 DiscReader
@@ -863,6 +866,7 @@
 120540 a1 CampDataPageObject
 120540 a1 CampFiles
 120540 a1 CampMenu
+120540 a1 CampMenuImageLoader
 120540 a1 CampPageItems
 120540 a1 CampPageParty
 120540 a1 CampScreen14
@@ -938,6 +942,7 @@
 120fa0 a2 SceneLights
 120fa0 a3 BattlePictureSheet
 120fa0 a3 GraphicsContext
+120fa0 a3 SheetPicture
 1210a0 a0 GraphicsContext
 121120 a0 ProgramPart
 123910 a2 WiderProjection
@@ -945,6 +950,7 @@
 125090 a2 BattleControl
 125968 a2 MpegPicture
 1259c8 a3 ProgramThread_151ed0
+1272e0 a2 BattleControl
 127d70 a0 BootScreenRectangle
 127d70 a0 ScreenInStrips
 127d70 a2 BattleControl
@@ -953,7 +959,16 @@
 1281f8 a0 UnwindRecord
 128280 a0 UnwindTable
 128c68 a0 TwoUnwindRows
+12b188 a2 BattleControl
+12b470 a0 GaussianBlur
+12ba50 a0 ForestHaze
+12c6c0 a0 ForestHaze
+12d8e8 a0 Vec4
+12d8e8 a1 Vec4
 12dbc0 a0 Matrix
+12dca8 a0 ForestHaze
+12dca8 a0 Vec4
+12dca8 a1 Vec4
 12e050 a0 RenderCamera
 12e2d8 a0 ActionOfCameraDistance
 12e2d8 a0 BattleCamera
@@ -1010,6 +1025,7 @@
 1412a0 a1 RenderNode
 1412a0 a1 RpcQueue
 1412a0 a2 MusicAnswer
+1412a0 a2 ProgramThread_151ed0
 1412a0 a2 SoundStreams
 1412a0 a3 KernelAlarm
 1412a0 a3 MpegDecoder
@@ -1399,6 +1415,7 @@
 21c900 a0 SpellCastAfterimage
 21c900 a0 StagedBattleDisplay
 21c9a0 a0 BattleEntryCapture
+21c9a0 a0 BattleEntryReadbackSlices
 21c9a0 a0 BattleTexturePicture
 21c9a0 a0 BootScreenRectangle
 21c9a0 a0 CampMenuBackdrop
@@ -2599,7 +2616,7 @@
 2c00d0 a0 ChapterTitlePage
 2c00d0 a0 ChoicePage
 2c00d0 a0 ChoicePage_15ad28
-2c00d0 a0 DataPage_16b0d8
+2c00d0 a0 DataPage
 2c00d0 a0 DetailPage
 2c00d0 a0 DialoguePage
 2c00d0 a0 ElementPage
@@ -2714,7 +2731,7 @@
 2e9520 a0 EventMessageText
 2e9520 a0 FormationText
 2e9520 a0 ScrollingText
-2e9520 a0 StaffRollLine_168b30
+2e9520 a0 StaffRollLine
 2e9520 a0 StoryTextBox
 2e9520 a0 Text
 2e9520 a0 Text15a450
@@ -2771,7 +2788,7 @@
 2ec960 a0 CampWindowPage
 2ec960 a0 ChapterTitlePage
 2ec960 a0 CharacterPanel
-2ec960 a0 CharacterStatusPage_16b610
+2ec960 a0 CharacterStatusPage
 2ec960 a0 CharacterStoryPage
 2ec960 a0 ChoicePage
 2ec960 a0 CountdownPage
@@ -2860,7 +2877,7 @@
 2ecd00 a0 CampWindowPage
 2ecd00 a0 ChapterTitlePage
 2ecd00 a0 CharacterPanel
-2ecd00 a0 CharacterStatusPage_16b610
+2ecd00 a0 CharacterStatusPage
 2ecd00 a0 CharacterStoryPage
 2ecd00 a0 ChoicePage
 2ecd00 a0 CountdownPage
@@ -2922,7 +2939,7 @@
 2ecdd0 a0 CharacterStoryPage
 2ecdd0 a0 ChoicePage
 2ecdd0 a0 CountdownPage
-2ecdd0 a0 DataPage_16b0d8
+2ecdd0 a0 DataPage
 2ecdd0 a0 DialoguePage
 2ecdd0 a0 DialoguePage_1607b0
 2ecdd0 a0 ElementPage
@@ -2953,6 +2970,7 @@
 2ecdd0 a0 OptionRowsPage
 2ecdd0 a0 PausePanel
 2ecdd0 a0 PromptPage
+2ecdd0 a0 PromptPage_165ec8
 2ecdd0 a0 ScrollingListPage
 2ecdd0 a0 SealstoneDetailsPage
 2ecdd0 a0 SealstoneInfoPage
@@ -2960,6 +2978,7 @@
 2ecdd0 a0 SealstonePage
 2ecdd0 a0 SealstoneStrip
 2ecdd0 a0 ShopHeadingPage
+2ecdd0 a0 ShopHeadingPage_167cc8
 2ecdd0 a0 ShopItemInfoPage
 2ecdd0 a0 SlidingNoticePage
 2ecdd0 a0 SpokenMessagePage
@@ -2999,7 +3018,7 @@
 2ef410 a3 PictureInMemory
 2ef4d0 a0 ListRoom
 2ef7f0 a3 CampMenu
-2ef860 a0 StaffRollLine_168b30
+2ef860 a0 StaffRollLine
 2ef860 a0 Text15a450
 2ef860 a1 WorldMapNamesPage
 2ef860 a2 BattleControl
@@ -3011,7 +3030,7 @@
 2efce0 a0 BootText
 2efce0 a0 FormationText
 2efce0 a0 PulsingMessage
-2efce0 a0 StaffRollLine_168b30
+2efce0 a0 StaffRollLine
 2efce0 a0 Text15a450_16a0b0
 2efdd0 a0 Text15a2f0
 2efe40 a0 Text15a2f0
@@ -3028,7 +3047,7 @@
 2f0d60 a0 EventMessageText
 2f0d60 a0 FormationText
 2f0d60 a0 ScrollingText
-2f0d60 a0 StaffRollLine_168b30
+2f0d60 a0 StaffRollLine
 2f0d60 a0 StoryTextBox
 2f0d60 a0 Text15a2f0
 2f0d60 a0 Text15a450
@@ -3039,7 +3058,7 @@
 2f0de0 a0 FormationText
 2f0de0 a0 LineLetter
 2f0de0 a0 PulsingMessage
-2f0de0 a0 StaffRollLine_168b30
+2f0de0 a0 StaffRollLine
 2f0de0 a0 Text15a2f0
 2f0de0 a0 Text15a450
 2f0de0 a0 Text15a450_16a0b0
@@ -5443,6 +5462,7 @@
 42ec70 a0 NineRowBanner
 42ec70 a0 SlidingGlowText
 42ec70 a0 SoulCrushGauge
+42ec70 a3 SheetPicture
 42ed50 a0 BattleHitCounter
 42ed50 a0 BattleMenu
 42ed50 a0 BattleMenuLists
@@ -5940,6 +5960,7 @@
 448df0 a1 KeyTrack40
 449020 a0 KeyTrack18
 4491c0 a0 KeyTrack30
+449510 a0 KeyTrack10
 449740 a0 KeyTrack20
 449b50 a0 KeyTrack30
 449bc0 a0 TimedKeyTrack40
@@ -6085,7 +6106,7 @@
 4680d0 a0 HoppingSigns
 469810 a0 ShopHeadingPage_16d378
 469810 a1 ElementLists
-469eb0 a0 SealstoneInfoPage
+469eb0 a0 ItemInfoPage
 469eb0 a0 ShopItemInfoPage
 469eb0 a1 ElementLists
 46a450 a0 ShopItemInfoPage
@@ -6717,7 +6738,6 @@
 496b90 a0 MemberNumberPage
 496e90 a0 CampDataPageObject
 4970b0 a0 CharacterStatusPage
-4970b0 a0 CharacterStatusPage_16b610
 497170 a0 CampDataPageObject
 497180 a1 CampPartyScreen
 4971e0 a0 SettingsPage
@@ -6811,7 +6831,6 @@
 49be30 a0 ItemEffect
 49be80 a1 CampScreen14
 49bea0 a0 CharacterStatusPage
-49bea0 a0 CharacterStatusPage_16b610
 49bec0 a0 AttacksPage
 49bec0 a0 MemberAttacksPage_16b3a8
 49bf40 a0 AttackAfterACount
@@ -7060,8 +7079,11 @@
 4aae90 a1 BattleUnitBase
 4ab080 a0 ElementPage_16cc80
 4ab0a0 a0 ModelPack
+4ab730 a0 Vec4
 4ab730 a1 Vec4
+4abae0 a0 Vec4
 4abae0 a2 Vec4
+4abba0 a0 Vec4
 4adc30 a0 ParticleRecords
 4ae310 a0 ObjectPool
 4b0aa0 a0 UnitStatusPage
@@ -7873,6 +7895,7 @@ mod027 3671b0 a0 BattleManagerAt54
 mod027 369530 a0 BattleFileLoader
 mod027 369530 a1 GroundZones
 mod027 369530 a1 PackedFileHead
+mod027 369530 a3 SealedPack
 mod027 369ce0 a0 BattleFileLoader
 mod028 371760 a0 ChoiceAnswer
 mod028 371760 a1 BattleUnitBase
@@ -7910,6 +7933,7 @@ mod028 43de50 a0 BattleModelObject
 mod028 43de50 a0 BattleUnit
 mod028 43de50 a0 BattleUnitEnemyBase
 mod028 4479c0 a0 KeyTrack20
+mod028 4481d0 a0 KeyTrack30
 mod028 449150 a0 KeyTrack40
 mod028 44da20 a0 ItemsWonList
 mod028 44da20 a2 OneScreenBar

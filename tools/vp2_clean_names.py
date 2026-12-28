@@ -937,7 +937,7 @@ class Names:
                 if not self.lowest({own, common[0]}):
                     apart.append(f'{module} {address:06x} {reg} {own} / {common[0]}'.strip())
                 common = [self.lowest({own, common[0]}) or common[0]]
-            if common and (key not in self.functions or key in self.methods) and not (reg == 'a0' and key in self.methods):
+            if common and not (reg == 'a0' and key in self.methods):
                 lines.append(f"{module + ' ' if module else ''}{address:06x} {reg} {common[0]}" + ' itself' * bool(own and self.lowest({own, common[0]})))
         wide = set()
         for (module, name, at), types in sorted(put.items(), key=lambda p: (p[0][0] or '', p[0][1:])):

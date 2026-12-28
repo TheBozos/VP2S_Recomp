@@ -612,6 +612,7 @@
 100be0 a0 LongBitWord
 100be0 a0 MotionNumber
 100be0 a0 MotionTrack
+100be0 a0 ObjectInTurn
 100be0 a0 OwnedItemRow
 100be0 a0 PackEntry
 100be0 a0 PictureInGs
@@ -898,6 +899,7 @@
 120540 a1 Vibration
 120540 a1 WorldMap
 1205b0 a0 DeletionQueue
+1205b0 a1 ShopObject
 1205b0 a1 TextLetter
 1205b0 a2 BattleManager
 1206b0 a0 DrawListWriter
@@ -1991,6 +1993,7 @@
 2a2590 a1 AnyKeyTrack
 2a40e0 a1 AnyKeyTrack
 2a4e20 a1 AnyKeyTrack
+2a5880 a2 TrackKey40
 2a6800 a0 TrackPool18_54
 2a6800 a1 KeyTrack18
 2a6850 a0 TrackPool30_80
@@ -2280,6 +2283,7 @@
 2bedb0 a0 RoundZoneToPress
 2bedb0 a0 RoundZoneToTouch
 2bedb0 a0 ScaledPicture
+2bedb0 a0 SceneList
 2bedb0 a0 SceneObject
 2bedb0 a0 SceneryTheWindMoves
 2bedb0 a0 Scissor
@@ -2336,9 +2340,11 @@
 2bee00 a0 ParticleEmitter
 2bee00 a0 ShadowComposite
 2beea0 a0 SceneList
-2beef0 a0 SceneList_15da70
-2bf2e0 a0 SceneList_15da70
+2beef0 a0 ListOfFieldObjects
+2bf2e0 a0 ListOfFieldObjects
+2bf2e0 a1 ObjectInTurn
 2bf410 a0 SceneList
+2bf410 a1 ObjectInTurn
 2bf5e0 a0 SceneList
 2bf5e0 a1 FirstOfKind
 2bfa90 a0 SceneList_159230
@@ -2346,18 +2352,18 @@
 2bfb70 a0 SceneList
 2bfb70 a1 RenderNode
 2bfd80 a0 AlongAPath
+2bfd80 a0 ListOfFieldObjects
 2bfd80 a0 Scene
 2bfd80 a0 SceneLights
 2bfd80 a0 SceneList
 2bfd80 a0 SceneList_159230
-2bfd80 a0 SceneList_15da70
 2bfd80 a0 SceneView_153160
 2bfd80 a0 StepsInTurn
-2bfe10 a0 List
+2bfe10 a0 ListOfFieldObjects
 2bfe10 a0 MotionPlayer
 2bfe10 a0 Scene
 2bfe10 a0 SceneLights
-2bfe10 a0 SceneList_15da70
+2bfe10 a0 SceneList
 2bfe10 a1 GraphicsContext
 2bfeb0 a0 ActionAlongPoints
 2bfeb0 a0 ActionOfAWholeMove
@@ -2452,6 +2458,7 @@
 2bfeb0 a0 HeadTurn
 2bfeb0 a0 HeldFiles
 2bfeb0 a0 KeptFileGroup
+2bfeb0 a0 ListOfFieldObjects
 2bfeb0 a0 MapChange
 2bfeb0 a0 MapChangeRequest
 2bfeb0 a0 MapCountdown
@@ -2470,7 +2477,6 @@
 2bfeb0 a0 RoundZoneToTouch
 2bfeb0 a0 SceneLight
 2bfeb0 a0 SceneList
-2bfeb0 a0 SceneList_15da70
 2bfeb0 a0 ScreenFade
 2bfeb0 a0 ThingsPutBack
 2bfeb0 a0 TimedFieldEffect
@@ -2525,6 +2531,7 @@
 2c00d0 a0 MoviePageOfTitle
 2c00d0 a0 OptionRowsPage
 2c00d0 a0 PromptPage
+2c00d0 a0 SceneList
 2c00d0 a0 SealstoneListPage
 2c00d0 a0 SettingsPage
 2c00d0 a0 ShopHeadingPage
@@ -3059,6 +3066,7 @@
 2f33d0 a0 UploadedMark
 2f33d0 a1 CampMenu
 2f3470 a0 FixedImage
+2f3900 a0 HazeSheet
 2f6050 a1 PartyRecord
 2f7c70 a0 PartyRecord
 2f7d30 a0 PartyRecord

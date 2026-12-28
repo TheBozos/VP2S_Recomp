@@ -172,7 +172,6 @@
 117da0 v0 GraphicsContext
 117ef0 a0 MemoryHeap
 117f00 a0 MemoryHeap
-118230 a0 MessagesFile
 118320 a0 MemoryHeap
 118520 a0 MemoryHeap
 118760 a0 MemoryHeap
@@ -556,7 +555,7 @@
 2098f0 a1 GraphicsContext itself
 209a60 a0 SceneView
 20a4c0 v0 SceneView_153160
-20a5a0 a0 List
+20a5a0 a0 SceneList itself
 20a5a0 v0 SceneView_153160
 20a820 a1 ForestHaze itself
 20bf30 a0 SceneLights
@@ -621,6 +620,7 @@
 214e40 a2 Vec4
 2151d0 a1 Vec4
 2151d0 a2 Vec4
+215640 a0 Vec4
 215870 a2 Vec4
 215870 a3 Vec4
 2162c0 a0 Vec4
@@ -1345,7 +1345,7 @@
 29b860 a0 EngineObjectRoot
 29b860 v0 PictureColourMix
 29ba10 a0 PictureSequence
-29ba10 a1 PictureInMesh
+29ba10 a1 PictureHead
 29bb60 a0 PictureSequence itself
 29bcf0 v0 PictureSequence
 29bd80 a0 EngineObjectRoot
@@ -1436,6 +1436,7 @@
 2a4e20 a1 AnyKeyTrack
 2a5880 a0 MatrixRows
 2a5880 a1 MatrixRows
+2a5880 a2 TrackKey40
 2a5880 v0 MatrixRows
 2a6800 a0 TrackPool18_54
 2a6800 a1 KeyTrack18
@@ -1550,10 +1551,16 @@
 2bea60 a0 MoviePlayer
 2bee00 a0 RenderNode
 2beea0 a0 SceneList
-2beef0 a0 SceneList_15da70
+2beef0 a0 ListOfFieldObjects
+2beef0 a1 FieldObject
 2bf2e0 a0 SceneList
+2bf2e0 a1 ObjectInTurn
 2bf410 a0 SceneList
+2bf410 a1 ObjectInTurn
+2bf5a0 a0 FieldObject
 2bf5b0 a0 SceneList
+2bf5b0 a1 FieldObject
+2bf5c0 a0 ListLink
 2bf5d0 a0 SceneList
 2bf5d0 v0 SceneList
 2bf5e0 a0 SceneList
@@ -1782,6 +1789,11 @@
 2f3470 a0 FixedImage
 2f37b0 a0 FixedImage itself
 2f37b0 a1 PictureFile
+2f3900 a0 HazeSheet
+2f39c0 a0 HazeSheet itself
+2f3a60 a0 HazeSheet itself
+2f3b20 a0 HazeSheet
+2f3dc0 v0 HazeSheet
 2f3ef0 a1 PartyRecord
 2f4490 a1 PartyRecord
 2f5290 a1 PartyRecord
@@ -2541,7 +2553,7 @@
 382bf0 a2 FieldDeletions
 382c70 a0 ElementPage itself
 382d90 v0 FieldFiles
-382f00 v0 SceneList_15da70
+382f00 v0 ListOfFieldObjects
 382fd0 a0 ListOfFieldObjects
 383190 a0 ListOfFieldObjects
 3832c0 v0 DialoguePage
@@ -2568,8 +2580,8 @@
 3849d0 a0 ListOfFieldObjects
 384b30 a0 KeyTrack18 itself
 384b30 v0 KeyTrack18
-384ba0 a0 SceneList_15da70
-384ba0 v0 SceneList_15da70
+384ba0 a0 ListOfFieldObjects itself
+384ba0 v0 ListOfFieldObjects
 384c80 v0 KeyTrack18
 384ea0 a0 FourSwingingPictures itself
 384ea0 v0 FourSwingingPictures
@@ -2826,6 +2838,7 @@
 396560 a0 FieldLeader
 3965b0 a0 FieldCharacter
 396680 a0 FieldObject
+396760 a0 FieldObject
 396780 a0 BattleManagerAt150
 396780 a2 BattleManager
 396960 a0 BattleManagerAt150
@@ -2849,6 +2862,7 @@
 399730 v0 FieldObjectWithABody
 3997d0 a0 FieldKeptForBattle
 399ab0 a0 FieldKeptForBattle
+399c70 a0 SceneList itself
 399c70 v0 FieldSnapshot
 399e20 v0 FieldSnapshot
 39a5e0 v0 GameObject
@@ -3661,6 +3675,7 @@
 3ed190 a2 FieldCharacterBase
 3ed310 a0 EventInterpreter
 3ed380 a0 EventInterpreter
+3ed380 a1 FieldCharacterBase
 3ed500 a0 EventInterpreter
 3ed6a0 a0 EventInterpreter
 3ed810 a0 EventInterpreter
@@ -5353,6 +5368,12 @@
 48f130 v0 ThingsPutBack
 48f1b0 v0 Element
 48f280 a0 PairOfCarriers
+48f380 a0 SceneList itself
+48f380 v0 SceneList
+48f4b0 a0 SceneList itself
+48f4b0 v0 SceneList
+48f510 a0 SceneList itself
+48f510 v0 SceneList
 48f760 a0 PlayingSound
 48f760 v0 PlayingSound
 48f770 v0 StoryBlock
@@ -5364,6 +5385,12 @@
 48f840 v0 PieceOfTheMap
 48f870 a0 StaffRollLine_168b30 itself
 48f870 v0 StaffRollLine_168b30
+48f8d0 a0 SceneList itself
+48f8d0 v0 SceneList
+48fa30 a0 SceneList itself
+48fa30 v0 SceneList
+48fa90 a0 SceneList itself
+48fa90 v0 SceneList
 48fc70 a0 CountdownPage itself
 48fd10 v0 PlayingSound
 48fdc0 a0 Element itself
@@ -5411,6 +5438,8 @@
 491610 v0 FieldCharacter_169850
 491760 v0 FieldCharacter
 491850 a3 ShapePart
+491c10 a0 SceneList itself
+491c10 v0 SceneList
 491ca0 a0 FieldCharacter itself
 491ca0 v0 FieldCharacter_169760
 492130 a3 ShapePart
@@ -5421,9 +5450,11 @@
 492880 v0 FieldCharacter_1695b0
 492e40 a0 PassingFieldObject itself
 492e40 v0 PassingFieldObject_165ff0
-492e80 a0 PassingFieldObject_165ff0 itself
+492e80 a0 PassingFieldObject_165ff0
 492e80 v0 PassingFieldObject_165ff0
 492f60 v0 PassingFieldObject_165ff0
+493070 a0 SceneList itself
+493070 v0 SceneList
 493240 a0 PointingHand itself
 493240 v0 PointingHand
 493260 v0 FieldCharacter_169680
@@ -5452,7 +5483,7 @@
 494370 a0 WorldMapNamesPage itself
 494420 a0 PassingFieldObject_165ff0
 494420 v0 PassingFieldObject_165ff0
-4944a0 a0 PassingFieldObject_165ff0 itself
+4944a0 a0 PassingFieldObject_165ff0
 4944a0 v0 PassingFieldObject_165ff0
 494900 v0 PassingFieldObject_165ff0
 494b40 v0 WorldMap
@@ -7819,28 +7850,42 @@ mod004 48f2a0 v0 ChapterTitlePage
 mod004 48fa00 a0 ChapterTitlePage
 mod004 48fa00 a1 ElementLists itself
 mod004 490580 a0 PageScene itself
+mod005 48f080 a0 SceneList itself
+mod005 48f080 v0 SceneList
 mod005 48f2c0 a0 TaskOfNearAndFar
 mod005 48f2c0 a1 FieldCharacterBase
 mod005 48f410 a0 PlacesToChooseOfAMap
 mod005 48f410 v0 PlacesToChooseOfAMap
+mod006 48f140 a0 SceneList itself
+mod006 48f140 v0 SceneList
 mod006 48f5a0 a0 ElementPage itself
 mod006 48f5a0 v0 StaffRollPage_168c08
 mod006 48f940 v0 StaffRollPage_168c08
 mod006 4905a0 a0 StaffRollPage_168c08
+mod007 48f030 a0 SceneList itself
+mod007 48f030 v0 SceneList
 mod007 48f5a0 a0 FieldCharacterBase
 mod007 48f5a0 a1 ModelPack itself
 mod007 48f940 a1 FieldObjectWithABody itself
+mod008 48f0f0 a0 SceneList itself
+mod008 48f0f0 v0 SceneList
 mod008 48f980 v0 CountdownClock
 mod008 48fa00 a0 List
 mod008 48fa00 v0 List
 mod008 48fa70 v0 SceneObject
 mod008 490b70 v0 CountdownPage
 mod009 48ef90 v0 MoveThatFollowsTheLeader
+mod009 48f030 a0 SceneList itself
+mod009 48f030 v0 SceneList
+mod009 48f530 a0 SceneList itself
+mod009 48f530 v0 SceneList
 mod010 44aa50 a0 PassingFieldObject_165ff0
 mod010 44ab10 a0 PassingFieldObject_165ff0
 mod010 44ac60 a0 PassingFieldObject_165ff0
 mod010 48f180 a0 WorldMap
 mod010 48f180 v0 WorldMap
+mod010 48f5b0 a0 SceneList itself
+mod010 48f5b0 v0 SceneList
 mod010 48f8b0 a0 WorldMap
 mod010 493100 a0 PointingHand itself
 mod010 493100 v0 PointingHand
@@ -7861,6 +7906,10 @@ mod011 4911a0 a1 ThingPutBack
 mod011 493170 v0 FieldCharacter_1695b0
 mod012 48f030 a0 FloorZonesOfAMap
 mod012 48f030 v0 FloorZonesOfAMap
+mod012 48f0f0 a0 SceneList itself
+mod012 48f0f0 v0 SceneList
+mod013 48f0c0 a0 SceneList itself
+mod013 48f0c0 v0 SceneList
 mod013 48f3e0 a0 PlayingSound
 mod013 48f3e0 v0 PlayingSound
 mod013 48f4e0 a0 PlayingSound
@@ -9753,9 +9802,6 @@ BattleAttack+8b0 *BattleAttack
 BattleControl+64 *BattleUnitBase
 BattleManager+104 *EngineObjectRoot
 BattleManagerAt16c+2c *CollisionBall
-BattleMenu+110 *BattleMenuPage
-BattleMenu+114 *BattleMenuPage
-BattleMenu+118 *BattleMenuPage
 BattleUnitBase+4e0 *BattleUnitBase
 CampScreen20+50 *CampListPage_16ba08
 CharacterEyes+0 *EngineObjectRoot
@@ -9764,7 +9810,6 @@ DataPage+f0 *CampPageSettings
 DiscDrive+bc *DiscDrive
 DiscDrive+11c *DiscDrive
 ElementPage+598 *ElementPage
-ElementPage+658 *ElementPage
 EnemyThatHealsByHits+1778 *RenderNode
 FieldCharacterBase+1d4 *FieldCharacterBase
 FieldCharacter_160600+7d0 *FieldCharacter_1608b0

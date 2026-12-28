@@ -179,9 +179,16 @@ type ListOfFieldSounds size 78 on SceneList
 type ListOfMapMoves size 78 on SceneList
   4 firstMove *MapMove
   8 lastMove *MapMove
-type ListOfFieldObjects size 78 on SceneList
+# The field's objects: every turn they are sorted into a row and run one after another
+type ObjectInTurn size 4
+  0 objectInTurn *FieldObject
+type ListOfFieldObjects size 2b8 on SceneList
   4 firstObject *FieldObject
   8 lastObject *FieldObject
+  5c nextInTurn
+  60 objectsInTurn
+  6c objectsSorted *ObjectInTurn
+table 15da70 10 ListOfFieldObjects
 # (the field keeps its files, tasks and effects as game objects, not as objects of the engine)
 type ListOfGameObjects size 78 on SceneList
   4 firstGameObject *GameObject
@@ -321,8 +328,6 @@ type EyeRig size 210 on CameraRig
   144 distanceStep
   148 distanceGoal
   164 turnAngle
-  180 turnBefore
-  190 turn
   1a4 turnTime
   1a8 focusDistance
   1ac focusDistanceGoal
@@ -5261,7 +5266,7 @@ given PartyRecord a0 mod001:2fb480 mod001:2fb9c0 mod001:2fc070 mod001:2fc760 mod
 given PartyRecord a0 mod001:2fe050 mod001:2fe5d0 mod001:2feb90 mod001:2fece0 mod001:2ff260 mod001:2ff7d0
 # The battle's menu: three pages, one shown at a time, and the unit it is open for
 shape BattleMenu BattlePictureEffect 171cf0
-  110 menuPages[3]
+  110 menuPages[3] *BattleMenuPage
   154 unitHandle[3]
   188 lists *BattleMenuLists
   1f8 menuTime
@@ -10277,7 +10282,6 @@ type PictureProjector size 2d0 on RenderNode
   224 centreDown
   22c projectorGroups
   230 projectorBox *ProjectorBox
-  260 projectedPicture
   270 projection Vec4
   280 projectionRow1 Vec4
   290 projectionRow2 Vec4
@@ -11816,10 +11820,6 @@ class ElementPage_16c5a0
   7dc pictureSlot
   7e8 groupShown
   7e9 groupFlags
-class SceneList_15da70
-  5c nextInTurn
-  60 filesInTurn
-  6c filesSorted
 type GifTag
   9 registers3
   a registers5
@@ -15744,7 +15744,8 @@ type FieldCharacter
   790 faceMorphsB[6] *SmoothValue
 given FieldCharacter a0 mod003:432d30
 given PictureToSend a1 mod001:23d710
-type PictureInMesh
+# (what stands at the head of a mesh's picture is also in what throws a picture and in a picture that a scene's objects share)
+type PictureHead size 30
   0 nextPictureAt ~PictureInMesh
   4 pictureFrom
   6 pictureNumber
@@ -15754,6 +15755,8 @@ type PictureInMesh
   18 paletteWord
   20 borrowedFrom *PictureInMesh
   28 pictureElsewhere *PictureToSend
+  2c pictureKept
+type PictureInMesh on PictureHead
   40 ownPicture PictureToSend
 returns 25d320 PictureInMesh
 returns 29ad30 PictureInMesh
@@ -17933,8 +17936,6 @@ stack ActionHit 50 in mod028:4aeef0 mod028:4af4a0 mod028:4afa00 mod028:4aff80
 stack ActionHit 90 in mod028:4b4090
 # How often a picture was found in the picture memory (up to 10) or had to be sent again (down to -10): one often sent again is
 # the first to give up its place
-type PictureInMesh
-  2c pictureKept
 type PixelsHead
   8 packetFromPixels
 type PictureToSend
@@ -18155,12 +18156,7 @@ type SharedPicture size 70
   0 pictureSide
   4 pictureView *SceneView
   8 pictureClearColour
-  10 sharedNextAt
-  14 sharedFrom
-  16 sharedNumber
-  18 sharedFile
-  1c sharedPictureOfFile
-  38 sharedElsewhere *PictureToSend
+  10 sharedHead PictureHead
   42 sharedSentHeight
   44 sharedSentName
   48 sharedSentChange
@@ -18186,6 +18182,146 @@ type PixelsHead
   0 pixelsWidth
   2 pixelsHeight
 loads Scene 8 in 2a1230
+given GeneralRecord a0 mod003:43a770 mod028:4176e0 mod028:417870 mod028:417a90
+given SceneList a0 mod001:2beef0 mod001:2bf2e0 mod001:2bfd80 mod001:2bfe10 mod001:2bfeb0
+loads FieldCharacterBase 8 in 457ad0
+type FieldManagerHeld size 4
+  0 managerHeld *FieldManager
+given FieldManagerHeld a0 mod003:3d4fe0
+given GeneralRecord a0 mod003:3d9860
+given FieldCharacter a0 mod003:3c9a90
+given KeyTrack40 a0 mod001:2a58f0
+given ShopObject a0 mod023:4a62f0
+# A sheet of the haze: a strip of so many columns, so many times down the screen
+type HazeSheet size 200
+  1a0 sheetRows[3] Vec4
+  1d0 sheetCorners[8]
+  1f0 stripsDown
+  1f1 columnsAcross
+  1f4 stripPacket
+given HazeSheet a0 mod001:2f3900 mod001:2f3a60 mod001:2f39c0 mod001:2f3b20 mod001:2f3dc0
+type ForestHaze
+  138f0 hazeSheets[40] HazeSheet
+# After the numbers of a flight a file may tell which nodes of the model the others' shots leave from, and when
+type NodeAndTime size 4
+  0 nodeEntry
+  2 nodeTime
+type FlightNumbers
+  100 nodesSign
+  104 nodesKind
+  108 nodesCount
+  110 nodesAndTimes[1] NodeAndTime
+type BattleTargetGauge
+  354 nameKnown
+type EyeRig
+  180 turnBefore Vec4
+  190 turn Vec4
+type PictureProjector
+  238 projectedPicture PictureHead
+type EventInterpreter
+  450 variable10
+  454 variable11
+  458 variable12
+  45c variable13
+  460 variable14
+  464 variable15
+  468 variable16
+  46c variable17
+  470 variable18
+  474 variable19
+  478 variable20
+  47c variable21
+  480 variable22
+# A window of words: its ground, its frame and the tail that points at who speaks, on one side or the other
+type DialogueWindow
+  f0 opensByItself
+  f1 hasGround
+  f2 hasFrame
+  f3 hasTailA
+  f4 hasTailB
+  f6 isDrawn
+type SealstoneListPage
+  132c rowTops[4]
+  1344 rowSealstones[4]
+  1354 rowNumbers[]
+  1360 rowMarks[]
+# A turn as x, y, z of a quaternion whose w is not below 0, and a time, in three bytes each
+type Packed24 size 3
+  0 lowByte
+  1 middleByte
+  2 highByte
+type KeyTrack14
+  8 startPacked[4] Packed24
+# A text read out letter by letter keeps what its style goes back to when a mark in the words says so
+type Text15a2f0
+  12c lineHeights[128]
+  330 usualScaleX
+  334 usualScaleY
+  338 usualLetterGap
+  33c usualLineGap
+  340 usualColour
+  348 usualEdge
+  34c usualEdgeColour
+  350 usualLettersAtOnce
+  354 usualPause
+  368 heightRead
+  3a6 takesNoButtons
+  3ab buttonsWanted
+  3ac pausedByMark
+type GameObjectPart size 18 on GameObject
+type ListOfFieldObjects
+  78 ownObject GameObjectPart
+type SheetPacket size a0
+  0 dataTag DmaTag
+  10 stripsLessOne
+  14 packetColumns
+  18 lastOfStrip
+  20 packetCorners[4] Vec4
+  60 packetRows[3] Vec4
+  90 sheetGif GifTag
+type SheetTags size 40
+  0 sheetTagRow[4] DmaTag
+type StripTags size 30
+  0 stripTagRow[3] DmaTag
+type HazeSheet
+  40 sheetPacket SheetPacket
+  e0 sheetTags SheetTags
+  120 stripTags StripTags
+pointer 358d44 nodeTouched RenderNode
+given DialoguePage a0 mod028:382c70
+type BattleMenuPage
+  4 openedStep
+  5 mayBeChosen
+  slot 8 buttonAnswered
+  slot c otherButtonPressed
+  slot 10 open
+  slot 14 enter
+  slot 18 stepPage
+  slot 1c leavePage
+  slot 28 deletePage
+  slot 2c statsAfterChoice
+type BattleMenu
+  19e backButtons
+  1a0 closeButtons
+  1a8 otherButtons
+type SmoothValue
+  slot 8 goTo
+  slot c stepValue
+type GroupedFile
+  slot 8 dropMemory
+type ObjectBody
+  slot 8 deleteBody
+type CollisionBody
+  slot 8 deleteBody
+type MeshPacketWriter
+  slot 8 deleteWriter
+type MemoryHeap
+  slot 8 deleteHeap
+type ProgramThread
+  slot 8 deleteThread
+type HeldMemory
+  slot 8 deleteMemory
+given BattleMenuPage a0 mod028:47a850 mod028:47a820 mod028:47a790 mod028:46f9b0 mod028:472cd0 mod028:46e4f0 mod028:47a8c0 mod028:472d00 mod028:47a7c0
 bodies NodeHeader 8 ModelPack 1c 0=UpperLightBody 1=PartSetsBody 29=ProjectorBoxBody 43=SolidBoxBody 28=ProjectorBody 30=FlareBody 4=LightBody 42=WindBody 41=PointForceBody 40=FanForceBody 15=WallBody 16=SphereBody 45=ColliderBody 37=CapsuleBody 38=BallBody 39=PlaneBody 47=SolidRectangleBody 26=SheetBody 25=RingBody 24=RingBody 20=SteadyForceBody 21=DragForceBody 22=GravityBody 19=ChanceBody 36=ChainBody
 bodies NodeHeader 8 ModelPack 20 *=CameraBody
 given MovingPicture a0 2ec260

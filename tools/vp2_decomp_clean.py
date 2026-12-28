@@ -2368,6 +2368,8 @@ class Writer:
                     if held and held[2].name:
                         return self.deeper(held[2].name, (at[1] + x[2][1] - held[3]) % (held[2].size or 1 << 30))
                     size = self.known.types[at[0]].size
+                    if size and at[1] == 0 and x[2][1] > size and x[2][1] % size and deep < 20 and self.next_row(at[0], x[1], x[2][1]):
+                        return at[0], x[2][1] % size    # (in one of the records after the one that the pointer is at)
                     return at[0], 0 if size and not (at[1] + x[2][1]) % size else at[1] + x[2][1]    # (whole ones on: another of a table's)
                 t, step = self.stepped(x[1])
                 if step and self.numbered_from_the_top(t, x[2][1], step):

@@ -260,7 +260,7 @@
 12d8e8 a1 Vec4
 12dbc0 a0 Matrix
 12dca8 a1 Vec4
-12e050 a0 RenderNode
+12e050 a0 RenderCamera
 12e2d8 a2 BattleControl
 12e400 a0 GaussianBlur
 12e6c0 a0 ForestHaze
@@ -534,7 +534,7 @@
 208900 a0 RenderCamera
 208ab0 a0 RenderCamera
 208cd0 a0 RenderCamera
-2091e0 a0 RenderNode
+2091e0 a0 RenderCamera
 209250 v0 RenderCamera
 2092f0 a0 RenderCamera
 2092f0 a1 GraphicsContext
@@ -3563,11 +3563,11 @@
 3e8b10 v0 TaskOfFreeingMemory
 3e8c00 a0 GameObject
 3e8c50 a0 RectangleOfAnEvent
-3e8d90 a0 List
+3e8d90 a0 ListOfRectangles
 3e8df0 v0 RenderNode
 3e8e70 a0 BattleUnitBase
-3e8ea0 a0 List
-3e8f10 a0 List
+3e8ea0 a0 ListOfRectangles
+3e8f10 a0 ListOfRectangles
 3e8f20 a0 BattleUnitBase
 3e8fb0 a0 EventInterpreter
 3e9000 a0 BattleUnitBase
@@ -5455,7 +5455,7 @@
 4971b0 a0 SpriteFrame itself
 4971b0 v0 SpriteFrame
 4971c0 a0 BattleUnitStats itself
-4971e0 a0 ElementPage
+4971e0 a0 SettingsPage
 497220 a0 SpriteFrame itself
 497220 v0 SpriteFrame
 497270 a0 Text itself
@@ -5478,7 +5478,7 @@
 4975e0 a0 BattleUnitStats itself
 497600 a0 Text15a450 itself
 497600 v0 Text15a450
-497670 a0 ElementPage
+497670 a0 SettingsPage
 4976a0 a0 SpriteFrame itself
 4976a0 v0 SpriteFrame
 4976c0 a0 FieldMapView
@@ -5567,7 +5567,8 @@
 498f30 a0 BattleUnitStats itself
 498f90 a0 CampDataPageObject
 498f90 v0 CampDataPageObject
-498fa0 a0 ElementPage
+498fa0 a0 SettingsPage
+498fa0 a1 SpriteFrame
 499150 a0 CampMenu
 4991f0 a0 BattleUnitStats itself
 499200 a0 ElementPage_16b130
@@ -5576,12 +5577,12 @@
 4992e0 a1 CampScreen18
 499300 a0 SealstoneStrip
 499300 a2 Inventory
-499410 a0 ElementPage
-4994e0 a0 ElementPage
+499410 a0 SettingsPage
+4994e0 a0 SettingsPage
 499500 a0 CampListPage_16c978 itself
 499500 a1 CampScreen22
 499550 a0 SealstoneStrip
-4995b0 a0 ElementPage itself
+4995b0 a0 SettingsPage itself
 499740 a0 ShopScreen
 499800 v0 CampListPage_16b288
 499830 v0 PageObject16c9e0
@@ -7859,7 +7860,8 @@ mod016 49ce60 v0 ChoicePage_15ad28
 mod016 49d090 a0 CampPageData
 mod016 49d180 a1 CampMenu
 mod017 496e30 v0 CampPageSettings
-mod017 4973e0 a0 ElementPage
+mod017 497140 a0 SettingsPage itself
+mod017 4973e0 a0 SettingsPage
 mod017 499e60 a0 List
 mod017 499e60 v0 List
 mod017 49b750 a0 DataPage_16b0d8 itself
@@ -9631,26 +9633,20 @@ BattleMenu+110 *BattleMenuPage
 BattleMenu+114 *BattleMenuPage
 BattleMenu+118 *BattleMenuPage
 BattleUnitBase+4e0 *BattleUnitBase
-CampPage_16a5b8+104 *CampWindowPage_16a6a8
 CharacterEyes+0 *EngineObjectRoot
 CharacterPanel+130 *PartyRecord
-CopiedModel+4 *RenderNode
 DataPage+f0 *CampPageSettings
 DiscDrive+bc *DiscDrive
 DiscDrive+11c *DiscDrive
 ElementPage+598 *ElementPage
 ElementPage+658 *ElementPage
-ElementPage_16ad10+1840 *CampScreen16
-ElementPage_16ad10+1848 *BattleRecords
 EnemyThatHealsByHits+1778 *RenderNode
 EnemyWithAnAttack+1770 *Model
-EngineObjectRoot+40 *PlacedRectangle
 FieldCharacterBase+1d4 *FieldCharacterBase
 FieldCharacter_160600+7d0 *FieldCharacter_1608b0
 FieldCharacter_1608b0+7d4 *FieldCharacter_1608b0
 FieldModelPack+28 *SceneList
 ForestHaze+94 *GraphicsContext
-ForestHaze+1341c *RenderCamera
 GeneralEmitter162330+110 *FieldObject
 GlowFilter+94 *GraphicsContext
 LoadJob+8 *GroundZones

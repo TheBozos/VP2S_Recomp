@@ -923,7 +923,7 @@
 12dca8 a0 ForestHaze
 12dca8 a0 Vec4
 12dca8 a1 Vec4
-12e050 a0 RenderNode
+12e050 a0 RenderCamera
 12e2d8 a0 ActionOfCameraDistance
 12e2d8 a0 BattleCamera
 12e2d8 a0 BattleEntryCapture
@@ -2700,6 +2700,7 @@
 2ec960 a0 SealstoneListPage
 2ec960 a0 SealstonePage
 2ec960 a0 SealstoneStrip
+2ec960 a0 SettingsPage
 2ec960 a0 ShopDetailPage
 2ec960 a0 ShopHeadingPage
 2ec960 a0 ShopHeadingPage_16d378
@@ -2776,6 +2777,7 @@
 2ecd00 a0 SealstoneListPage
 2ecd00 a0 SealstonePage
 2ecd00 a0 SealstoneStrip
+2ecd00 a0 SettingsPage
 2ecd00 a0 ShopDetailPage
 2ecd00 a0 ShopHeadingPage
 2ecd00 a0 ShopRowsPage
@@ -2939,7 +2941,7 @@
 2f10a0 a0 MarkOnTheSkillBoard
 2f10a0 a0 NumberedSprite
 2f10a0 a0 PulsingMark
-2f1120 a0 Sprite
+2f1120 a0 NumberedSprite
 2f1310 a0 ContinueArrow
 2f1440 a0 MenuCursor
 2f1440 a0 WorldMapHandPage
@@ -4339,9 +4341,9 @@
 3e7d20 a0 BattleUnitBase
 3e83f0 a0 MapScene
 3e8c00 a0 GameObject
-3e8d90 a0 List
-3e8ea0 a0 List
-3e8f10 a0 List
+3e8d90 a0 ListOfRectangles
+3e8ea0 a0 ListOfRectangles
+3e8f10 a0 ListOfRectangles
 3e8fb0 a0 EventInterpreter
 3e90b0 a0 BattleUnit
 3e90b0 a0 EnemyThatEntersAUnit
@@ -6495,10 +6497,8 @@
 4970b0 a0 CharacterStatusPage_16b610
 497170 a0 CampDataPageObject
 497180 a1 CampPageParty
-4971e0 a0 ElementPage
 4971e0 a0 SettingsPage
 497580 a0 CampScreen20
-497670 a0 ElementPage
 497670 a0 SettingsPage
 4976c0 a0 FieldMapView
 4976d0 a0 AttackInListedParts
@@ -6531,7 +6531,6 @@
 498c40 a0 CampDataPageObject
 498d10 a0 ElementPage_169c40
 498dc0 a0 ElementPage_169c40
-498fa0 a0 ElementPage
 498fa0 a0 SettingsPage
 499150 a0 CampMenu
 499200 a0 ElementPage_16b130
@@ -6539,9 +6538,7 @@
 4992e0 a1 CampScreen18
 499300 a0 SealstoneStrip
 499300 a2 Inventory
-499410 a0 ElementPage
 499410 a0 SettingsPage
-4994e0 a0 ElementPage
 4994e0 a0 SettingsPage
 499500 a1 CampScreen22
 499550 a0 SealstoneStrip
@@ -7545,7 +7542,6 @@ mod016 498ab0 a0 CampDataPageObject
 mod016 49cd60 a0 CampScreen16
 mod016 49d090 a0 CampPageData
 mod016 49d180 a1 CampMenu
-mod017 4973e0 a0 ElementPage
 mod017 4973e0 a0 SettingsPage
 mod018 49e1d0 a0 AttacksPage_16b3a8
 mod018 49f3f0 a0 CampPageAttacks

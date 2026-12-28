@@ -9067,7 +9067,7 @@ type BattleControl
   9c slidingNotice *BattleSystemAt9c
   e4 sceneHeap
 type FieldManager
-  50 placedRectangles *List
+  50 placedRectangles *ListOfRectangles
   d0 eventBits
 # The methods that many call through a class table;
 type BitSet
@@ -17293,6 +17293,128 @@ partway ScreenFeedbackPicture 90 in mod001:206af0 mod001:206b00
 partway SecondGlowFilter 90 in mod001:25c9e0 mod001:25c9f0
 partway ShadowModel 650 in mod001:2b8fc0
 partway SpellCastAfterimage 90 in mod001:236b80 mod001:236b90
+type BattleManagerAt168
+  3c entryHalfWay
+type BattleManagerAt54
+  20 discIdleTime
+  24 requestStuckTime
+type Scene
+  40c0 ambientStrength
+  40c4 pictureBlock
+type ForestHaze
+  1341c cameraUsed
+type FieldObject
+  120 bodyRadius
+  124 bodyHeight
+  1f0 speedForRider
+  280 putBy
+type ChoicePage
+  1800 blinkPhase
+type GaussianBlur
+  4f4 secondTapQuads
+type BattleUnitBase
+  2a0 slideGoal Vec4
+  2e0 placeBefore Vec4
+type BattleScript
+  2c waitCount
+type LetterLine
+  3c startZoom
+type CampEntry
+  300 entryStep
+type ScrollingListPage
+  5ba startsActive
+type MoviePictures
+  80c0 picturesShown
+type Item
+  2b shownNumberBits
+class ElementPage_16db40
+  224 barColour
+type ShopItemInfoPage
+  167c holdsRepeat
+type FieldModelPack
+  9e keepsInheritFlags
+type CopiedModel size 10
+  4 modelGiven
+  8 nodeNumber
+type FieldMusic
+  170 partsToLoad
+type BattleSystemAtEc
+  14 musicStep
+  18 framesWaited
+  1c musicFile
+  20 musicMemory
+  64 musicStarted
+type BattleTexturePicture
+  dc pictureY
+type FieldManager
+  d8 framesToWait
+class CampPage_16a5b8
+  104 pageOnTop *ElementPage
+  7e4 rowNow
+type ThingsPutBack
+  1c thingsFlags
+type CampPageParty
+  10 nameMessages
+  14 menuMessages
+class ElementPage_169e20
+  138 nameMessages
+class ElementPage_16ad10
+  1840 screen *CampScreen16
+  1848 battleRecords
+type SealstoneListPage
+  1364 openStep
+type PlainChoicePage
+  479 openStep
+type FieldCamera
+  340 nextCameraTime
+type CampMenu
+  127 skillKindAsked
+type BattleGroundChange
+  28 loadJobNumber
+type BattleCamera
+  80 arrived
+type ShopDetailPage
+  780e detailFlags
+type RigAlongAPath
+  9c goalTime
+type CampFiles
+  24 clearedMemory
+type BattleTargetGauge
+  2dc running
+class FieldCharacter_169850
+  7d4 waitStep
+class FieldCharacter_169760
+  7d4 waitStep
+given SettingsPage a0 mod017:4995b0 mod017:498fa0
+given NumberedSprite a0 47a120
+given RenderCamera a0 2091e0
+type NumberedSprite
+  d0 digitsPicture
+# A rectangle that a map asks for on the ground, and the node made for it while the map is shown
+type RectangleToPlace on EngineObjectRoot
+  20 rectanglePlace Vec4
+  30 rectangleTurn Vec4
+  40 rectangleNode *PlacedRectangle
+  48 halfWidth
+  4c halfDepth
+  50 rectangleMarks
+type ListOfRectangles size 14 on List
+  4 firstRectangle *RectangleToPlace
+  8 lastRectangle *RectangleToPlace
+given ListOfRectangles a0 3e8d90 3e8ea0
+given MeshOfRings a0 205710 205750
+loads BattleHairClothChain 8 in 43dab0
+loads MapAirEmitter 584 in 51b850 51b670
+type MenuTab
+  10 tabGoalX
+  14 tabStepX
+type DepthOfField
+  b0 frameRegister
+type BattleGroundChange
+  18 nextFile
+type FieldLeader
+  8a4 passingA *PassingFieldObject
+  8a8 passingB *PassingFieldObject
 bodies NodeHeader 8 ModelPack 1c 28=ProjectorBody 30=FlareBody 4=LightBody 42=WindBody 41=PointForceBody 40=FanForceBody 15=WallBody 16=SphereBody 45=ColliderBody 37=CapsuleBody 38=BallBody 39=PlaneBody 47=SolidRectangleBody 26=SheetBody 25=RingBody 24=RingBody 20=SteadyForceBody 21=DragForceBody 22=GravityBody 19=ChanceBody 36=ChainBody
 bodies NodeHeader 8 ModelPack 20 *=CameraBody
 given MovingPicture a0 2ec260

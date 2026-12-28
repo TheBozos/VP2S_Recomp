@@ -302,10 +302,6 @@
 1458b0 a2 EffectNumber
 151a80 v0 SoundPlayer
 1e7ec0 v0 ReducedScreenCopy
-1e8220 a0 ReducedScreenCopy
-1e8240 a0 ReducedScreenCopy
-1e8260 a0 ReducedScreenCopy
-1e82a0 a0 ReducedScreenCopy
 1e82e0 a0 ReducedScreenCopy
 1e8400 a0 ReducedScreenCopy
 1ea280 a0 ReducedScreenCopy itself
@@ -339,8 +335,6 @@
 1ee2a8 a0 MpegDecoder itself
 1ee2a8 a2 MotionVectors
 1ee2a8 t0 MotionVectors
-1ee448 a0 MpegMovie
-1ee760 a0 MpegDecoder itself
 1eea10 a0 MpegDecoder
 1eeab0 a0 MpegDecoder
 1eebf8 a0 MpegDecoder itself
@@ -356,7 +350,6 @@
 1ef408 a0 MpegDecoder itself
 1ef498 a0 MpegDecoder itself
 1ef530 a0 MpegDecoder itself
-1ef628 a0 MpegDecoder itself
 1efaf8 a0 MpegMovie itself
 1efaf8 a3 MpegDecoder
 1efcb0 a3 MpegMovie
@@ -384,7 +377,6 @@
 1f14b8 a0 MpegDecoder
 1f1678 a0 MpegDecoder
 1f1678 a1 MpegPicture
-1f1f70 a0 BitReader
 1f1f70 a2 BitReader
 1f4b68 a2 MotionKind
 1f4c18 a0 MpegDecoder itself
@@ -434,21 +426,12 @@
 1fa620 v0 KeyTrack10
 1fa720 v0 TrackKey10
 1fabc0 v0 TrackKey10
-1fac20 a0 TrackPool10_2c
 1fac20 a1 TrackOfPackedTurns
 1faeb0 v0 RegisteredCollider
 1fafc0 v0 RegisteredForce
 1fd110 a3 BattleControl
 1fe9c0 v0 SolidCapsule
 1fecb0 a0 NodeChain itself
-1ff160 a0 EventInterpreter
-1ff160 a1 EventArgument
-1ff160 a2 EventArgument
-1ff1b0 a0 EventInterpreter
-1ff1b0 a1 EventArgument
-1ff1b0 a2 EventArgument
-1ff300 a0 RenderNode
-1ff300 a1 EventArgument
 1ff470 v0 PointForce
 1ff4f0 v0 ParticleForce
 1ff550 v0 FanForce
@@ -466,7 +449,6 @@
 200040 a0 PlacedObject itself
 200040 v0 PlaceWithChanges
 200130 v0 PlaceWithChanges
-200840 a0 MeshPacketWriter
 2009f0 a1 EffectBlock
 200b00 a1 MeshDrawing
 200b00 a2 PackedColour
@@ -487,7 +469,6 @@
 202150 a0 DmaQueue
 202150 v0 DmaQueue
 2029c0 v0 ProceduralMesh
-202a30 a0 ProceduralMesh
 202af0 a0 ProceduralMesh
 202af0 v0 ProceduralMesh
 203940 v0 ProceduralMeshScreenCopy
@@ -513,7 +494,7 @@
 207a60 a0 SceneObject itself
 207a60 v0 SceneObject
 207af0 v0 RenderNode
-207b90 a0 RenderCamera
+207b00 a1 RenderNode itself
 207b90 a1 GraphicsContext
 207cc0 a0 RenderCamera
 207d70 a0 RenderCamera
@@ -540,12 +521,10 @@
 20a5a0 a0 SceneList itself
 20a5a0 v0 SceneView_153160
 20a820 a1 ForestHaze itself
-20bf30 a0 SceneLights
 20bf30 a1 LightTerms
 20bf30 a3 Vec4
 20d620 a0 SceneLights
 20d620 a1 Model
-20d6d0 a0 SceneLights
 20d760 a0 SceneLights
 20d760 a1 Scene
 20f440 a0 SceneLights
@@ -559,7 +538,7 @@
 210070 v0 TrackKey10
 210080 a0 KeyTrack10
 2108f0 v0 NodeWithParts
-210960 a1 NodeWithParts
+210960 a1 NodeWithParts itself
 210c80 a1 RenderNode
 210c80 a2 NodeWithParts
 210cb0 a0 NodeWithParts
@@ -576,10 +555,7 @@
 211600 a0 KeyTrack10
 211930 a0 KeyTrack10
 211930 v0 KeyTrack10
-214590 a2 Vec4
-214780 a2 Vec4
-2148a0 a1 Vec4
-2148a0 a2 Vec4
+211e40 a1 RenderNode itself
 214b20 a1 Vec4 itself
 214e40 a1 Vec4
 214e40 a2 Vec4
@@ -610,7 +586,6 @@
 218030 a2 Model
 218070 a0 MeshElements
 218070 a1 Model
-218170 a0 MeshElements
 219620 a0 MeshElements
 21a630 a0 MeshElements
 21aa00 a0 MeshElements
@@ -631,35 +606,25 @@
 21c770 v0 MeshElement
 21c820 a0 MeshElement itself
 21c820 v0 PointGrid
-21c880 a0 RenderNode
 21c880 a1 RenderNode
 21cb50 a1 PictureOwner
 21cc20 v0 PictureOwners
 21ccc0 a0 PictureOwners
 21ccc0 v0 PictureOwners
-21cd50 a0 Scene
 21cda0 a0 Scene
 21cdf0 a0 Scene
 21ce70 a0 Scene
 21ce90 a0 Scene
 21cf10 a0 Scene itself
-21cf30 a0 Scene itself
-21cf50 a0 Scene
-21cfd0 a0 Scene
-21d050 a0 Scene
-21d0e0 a0 Scene
 21d190 a0 Scene
 21d250 a0 Scene
 21d250 a3 FieldPictureSheet
-21d2b0 a0 Scene itself
 21d310 a0 Scene
 21d490 a0 Scene
 21d530 a0 Scene
-21d590 a0 Scene
 21d5f0 a0 Scene
 21d650 a0 Scene
 21d6b0 a0 Scene
-21d6c0 a0 Scene itself
 21d6f0 a0 Scene
 21d720 a1 GraphicsContext
 21d810 a0 GraphicsContext
@@ -667,8 +632,6 @@
 21da10 v0 OffscreenTargetLeave
 21dc00 a0 OffscreenTargetEnter itself
 21dc00 v0 OffscreenTargetEnter
-21dca0 a0 Scene
-21de30 a0 ClearingPacket
 21de30 v0 ClearingPacket
 21df10 a0 Scene itself
 21e3d0 a0 Scene
@@ -709,14 +672,13 @@
 225780 v0 PlaceByChance
 2257f0 v0 SteadyForce
 225a90 a1 RenderNode
-225be0 a1 Effect
+225be0 a1 Effect itself
 22bca0 a0 Effect
 22bcc0 a0 Effect
 22bce0 a0 Effect
 22bd00 a0 Effect
 22bd20 a0 Effect
 22bd40 a0 Effect
-22bd90 a0 Effect
 22bd90 a1 RenderNode
 22bdc0 a0 Effect
 22be20 a0 Effect
@@ -732,18 +694,16 @@
 22bf40 a0 Effect
 22bf60 a0 Effect
 22c840 v0 ParticleRulesRoot
-22c8b0 a0 Effect_153fc0
 22c910 a1 ParticleEmitter
 22c910 a3 PackEntry
 22c9c0 v0 Effect_153fc0
 22cab0 v0 Effect_153fc0
 22cf00 v0 EngineObjectRoot
-22cfd0 a0 ParticleEmitter
 22d020 a0 ParticleEmitter
 22d1d0 a0 ParticleEmitter
 22d5f0 a1 Vec4
 22d790 v0 ParticleEmitter
-22d860 a1 ParticleEmitter
+22d860 a1 ParticleEmitter itself
 22ddf0 a0 ParticleEmitter
 22fb00 a0 ParticleEmitter
 22fb00 a1 ParticleEmitter
@@ -787,7 +747,7 @@
 238a90 a0 Model
 238a90 a1 PictureProjector
 239070 v0 Model
-239140 a2 Model
+239140 a2 Model itself
 2393c0 v0 EngineObjectRoot
 239430 a0 Model
 239810 v0 PictureColourMix
@@ -845,7 +805,6 @@
 2456d0 a0 ParticleRulesRoot
 246080 v0 ParticleRulesRoot
 246180 v0 FlatShadowOfLight
-246290 a0 SceneView
 246580 a2 Model itself
 246620 a2 FlatShadow itself
 247420 a0 FlatShadow
@@ -858,7 +817,7 @@
 2483c0 a0 NodeWithADrawList
 2483c0 v0 NodeWithADrawList
 248560 a0 RenderNode
-248630 a1 RenderNode
+248630 a1 RenderNode itself
 248740 a0 PlacedObject
 248750 a0 Vec4
 248760 a1 RenderNode
@@ -972,7 +931,6 @@
 2535e0 v0 LightHiddenTest
 2536a0 a0 EngineObjectRoot
 2536a0 v0 LightHiddenTest
-253eb0 a0 FlareRays
 254180 v0 FlareRays
 254210 a0 FlareRays
 254210 v0 FlareRays
@@ -985,12 +943,10 @@
 256c00 v0 FlareRings
 256c90 v0 FlareDisc
 256d70 v0 SceneLight
-256e10 a0 SceneLight
 257720 a0 SceneLight itself
 257720 a1 Model
 257ca0 a1 SceneLight
 258050 a0 PlacedObject
-2580d0 a0 SceneLight
 2583b0 a1 RenderNode
 2583b0 v0 Matrix
 25a750 v0 SecondGlowFilter
@@ -1016,11 +972,7 @@
 25d500 a0 Model
 25d500 a1 MeshPacketWriter
 25d600 v0 DrawnShape
-25d8f0 a0 AnyKeyTrack
 25dd40 a1 AnyKeyTrack
-25e5a0 a0 TimedKeyTrack40
-25e690 a0 TimedKeyTrack40
-25e800 a0 TrackPoolTimed40_90
 25e800 a1 TimedKeyTrack40
 25e880 a1 MotionData
 25e910 a0 FieldModelPack
@@ -1054,6 +1006,7 @@
 261000 v0 GeneralEmitter1585f0
 262c50 a0 FieldModelPack
 262c50 a1 FieldModelPack
+264db0 a1 RenderNode itself
 264dd0 a2 Model itself
 264e00 a1 GraphicsContext itself
 264e00 v0 RenderCamera
@@ -1108,7 +1061,6 @@
 26d6d0 v0 EngineObjectRoot
 26d700 a0 SceneList
 26d700 v0 SceneList
-26d800 a0 FlatShadow
 26d890 v0 ModelPack
 26d990 a0 ModelPack
 26d990 v0 ModelPack
@@ -1269,9 +1221,7 @@
 29c3d0 v0 MirrorShift
 29c560 v0 MirrorShift
 29c5e0 a1 SentHead
-29c700 a0 RecordRing
 29c700 a1 SentHead
-29c840 a0 RecordRing
 29c840 v0 RecordRing
 29c880 a1 PictureSheetFile
 29c880 a2 PictureSheetFile
@@ -1294,29 +1244,21 @@
 29df60 a0 TextureManager itself
 29df60 v0 TextureManager
 29e080 a0 CodeOfVu0
-29e150 a0 CodeOfVu0
-29e180 a0 CodeOfVu0
 29e1d0 a0 CodeOfVu0
 29e280 a0 CodeOfVu1
 29e2a0 a3 GraphicsContext
-29e2e0 a0 CodeOfVu1
 29e310 a0 CodeOfVu1
 29e310 v0 CodeOfVu1
 29e380 v0 RenderTaskStamp
 29e4c0 a0 HeightGrid itself
 29e5e0 a0 HeightGrid
-29ef40 a0 HeightGrid
 29f190 v0 MeshElement
 29f230 a0 MeshElement itself
 29f230 v0 HeightGrid
 29f290 v0 SceneList_159230
 29f3b0 a0 PictureProjector itself
-29f3b0 a1 PictureProjector
-29f5c0 a0 PictureProjector
-29f5d0 a0 PictureProjector
+29f3b0 a1 PictureProjector itself
 29fa30 a1 EngineObjectRoot itself
-29fa70 a0 PictureProjector
-29fb30 a0 PictureProjector
 29fc00 a0 EngineObjectRoot
 29fc00 t3 ProjectorBox
 29fdf0 a3 PackEntry
@@ -1335,7 +1277,7 @@
 2a1100 a0 RenderNode
 2a11f0 a0 DrawnShape
 2a11f0 a1 DrawnShape
-2a1440 a1 DrawnShape
+2a1440 a1 DrawnShape itself
 2a15a0 v0 DrawnShape
 2a1650 a0 DrawnShape
 2a1650 v0 DrawnShape
@@ -1344,22 +1286,17 @@
 2a1b00 v0 ElementPartInFile
 2a1d60 a0 MeshElementVertexColourScale itself
 2a1d60 v0 MeshElementVertexColourScale
-2a22c0 a0 KeyTrack30
 2a2590 a1 AnyKeyTrack
 2a40e0 a1 AnyKeyTrack
 2a4e20 a1 AnyKeyTrack
 2a5880 a1 MatrixRows
 2a5880 a2 TrackKey40
 2a5880 v0 MatrixRows
-2a6800 a0 TrackPool18_54
 2a6800 a1 KeyTrack18
-2a6850 a0 TrackPool30_80
 2a6850 a1 KeyTrack30
 2a6980 a0 Matrix
 2a69f0 a0 KeyCurve18
-2a7860 a0 TrackPool10_50
 2a7860 a1 KeyTrack10
-2a78b0 a0 TrackPool30_c0
 2a78b0 a1 KeyTrack30
 2a7900 a1 LastPlaces itself
 2a79e0 a1 LastPlaces itself
@@ -1367,8 +1304,6 @@
 2a7b90 a0 KeyCurve10 itself
 2a7c40 a0 LastPlaces
 2a7cd0 a0 KeyCurve10
-2a7d50 a0 KeyCurve10
-2a7e00 a0 MotionData
 2a7e00 a1 Effect_153fc0
 2a7e00 a3 PackEntry
 2a7e60 a0 MotionData
@@ -1386,9 +1321,7 @@
 2b1c80 a0 PlacedObject
 2b1ca0 a0 MotionData
 2b1ca0 a1 MotionTrack
-2b2130 a0 MotionData
 2b2210 a1 RenderNode
-2b22b0 a0 MotionData
 2b22b0 a1 SceneList
 2b22f0 a2 AnyKeyTrack
 2b2350 a0 MotionData
@@ -1396,7 +1329,6 @@
 2b23c0 a1 RenderNode
 2b23c0 v0 AnyKeyTrack
 2b2470 a1 PlaceWithChanges
-2b2570 a0 MotionData
 2b25d0 a1 MotionFile
 2b25d0 a2 ModelPack
 2b26c0 a0 MotionData
@@ -1443,13 +1375,9 @@
 2ba370 a0 MovieFeed itself
 2ba7c0 a0 MovieFeed
 2ba7c0 a2 MovieFeed
-2baa20 a0 MovieFeed itself
 2baa20 a1 MovieStamp itself
-2bac30 a0 MovieFeed
 2bac30 a1 MovieStamp
 2bb740 a0 MovieFeed
-2bbd10 a0 MovieFeed
-2bbe10 a0 MovieFeed
 2bbfc0 a0 MovieFeed
 2bc470 a0 MoviePictures
 2bd230 v0 MoviePictures
@@ -1459,7 +1387,6 @@
 2bea60 a0 MoviePlayer
 2beae0 a0 ProgramThread itself
 2beae0 v0 ProgramThread
-2beea0 a0 SceneList
 2beef0 a0 ListOfFieldObjects
 2beef0 a1 FieldObject
 2bf2e0 a0 SceneList
@@ -1472,9 +1399,7 @@
 2bf5d0 a0 SceneList
 2bf5d0 v0 SceneList
 2bf5e0 a1 FirstOfKind itself
-2bfa90 a0 SceneList_159230 itself
 2bfa90 a1 EngineObjectRoot
-2bfb70 a0 SceneList
 2bfb70 a1 EngineObjectRoot
 2bfba0 a0 List itself
 2bfc40 a0 List itself
@@ -1496,15 +1421,12 @@
 2c00d0 a1 GraphicsContext
 2c00d0 v0 List
 2c0110 a1 GeneralRecord
-2c5530 a0 TrackPool14_30
 2c5530 a1 KeyTrack14
 2c5580 a0 DepthOfField
 2c65d0 a0 DepthOfField
 2c6dc0 a0 DepthOfField
 2c7040 a0 DepthOfField
 2c76d0 a0 ScaledPicture
-2c81d0 a0 SceneObject
-2c82e0 a0 ScreenBrightness
 2c83e0 a0 ScreenBrightness
 2c9100 a0 ScreenBrightness itself
 2cb510 v0 ScreenBrightness
@@ -1514,7 +1436,6 @@
 2cb860 a0 DepthOfField
 2cb8b0 a0 DepthOfField
 2cb910 a0 DepthOfField
-2cbb70 a0 DepthOfField
 2cbcb0 a0 DepthOfField
 2cc1d0 a0 DepthOfField
 2cc570 a0 DepthOfField
@@ -1524,7 +1445,6 @@
 2d2260 a0 DepthOfField
 2d4aa0 a0 DepthOfField
 2d4ca0 a0 DepthOfField
-2d5e80 a0 DepthOfField
 2d6ea0 a0 DepthOfField itself
 2d71e0 a0 DepthOfField
 2d7a30 a0 DepthOfField
@@ -1537,18 +1457,12 @@
 2dc700 v0 DepthOfFieldColourCopy
 2dc850 a0 DepthOfFieldColourCopy itself
 2dc850 v0 DepthOfFieldColourCopy
-2dc9f0 a0 ScaledPicture
-2dca10 a0 ScaledPicture
-2dca50 a0 ScaledPicture
 2dcae0 a0 ScaledPicture
 2dcc90 a0 ScaledPicture
 2deb10 v0 ScaledPicture
 2dec60 a0 ScaledPicture itself
 2dec60 v0 ScaledPicture
 2dee80 a0 ForestHaze
-2defb0 a0 ForestHaze
-2df3c0 a0 ForestHaze
-2df9e0 a0 ForestHaze
 2e3540 v0 ForestHaze
 2e36f0 a0 ForestHaze itself
 2e36f0 v0 ForestHaze
@@ -1575,8 +1489,6 @@
 2e9210 a1 TextLetter
 2e9260 a0 Text15a450
 2e9290 a1 SceneList
-2e92e0 a0 Text15a450
-2e9430 a0 Text15a450
 2e9490 v0 TextBase
 2e9520 a1 CampMenu
 2e9520 v0 TextBase
@@ -1598,8 +1510,6 @@
 2ec960 a2 EventTextureUploader
 2ecd00 t1 BattleControl
 2ecdd0 v0 ElementPage
-2ecf80 a0 ScrollingText
-2ed6a0 a0 Text15a2f0
 2ee110 a0 Text15a2f0
 2ee1c0 a0 Text15a2f0
 2ee1c0 a2 TextRun
@@ -2149,7 +2059,6 @@
 373a00 v0 SceneList
 373c60 a0 MoviePageOfTitle itself
 373c60 v0 MoviePageOfTitle
-373d10 a0 FieldPlatformOfAnEvent
 373e10 a0 FieldPlatform
 373eb0 v0 BootText
 373f10 a0 BootText itself
@@ -2189,14 +2098,10 @@
 377830 a0 BattleCameraSign itself
 377830 v0 BattleCameraSign
 3779b0 a0 BattleSystemAtF0
-377a40 a0 EyeRig
-377bd0 a0 EyeRig
 377c40 v0 CurvedValue
 377d20 a0 EyeRig
 377d20 a1 DepthOfField
 377e20 a0 EyeRig itself
-377fa0 a0 EyeRig
-378100 a0 EyeRig
 378100 a1 FieldManager
 378100 a2 FieldCampMenu
 3782d0 a0 BattleSystemAtF0
@@ -2211,7 +2116,6 @@
 378a90 a1 RenderCamera
 378ba0 a0 SoulCrushGauge itself
 378c40 v0 RenderNode
-378c50 a0 EyeRig
 378cb0 a0 EyeRig
 378dd0 a0 SoulCrushGauge itself
 378e40 a0 EyeRig
@@ -2240,8 +2144,6 @@
 37a900 a1 EventArgument
 37a900 a3 RenderCamera
 37aaf0 a0 FieldCamera
-37ad10 a0 FieldCamera
-37add0 a0 FieldCamera
 37add0 a1 RenderNode
 37ae70 a0 FieldCamera
 37ae70 a1 EventArgument
@@ -2251,10 +2153,8 @@
 37b4a0 a0 BattleCamera
 37b590 a3 BattleManager
 37b690 v0 FieldCamera
-37b7a0 a0 FieldCamera
 37b7a0 a2 FieldManager
 37b800 a3 BattleControl
-37ba10 a0 FieldCamera
 37bab0 a0 FieldCamera
 37bd50 a0 BattleCamera
 37bda0 a0 BattleCamera
@@ -2286,7 +2186,6 @@
 37db60 v0 CharacterAction
 37dc00 v0 ActionAlongPoints
 37dcd0 v0 ActionOfCameraAndTurn
-37ddb0 a0 CurvedValue
 37df30 a0 FieldCampMenu
 37e690 a0 BattleCamera
 37e970 a0 FieldCampMenu
@@ -2317,8 +2216,6 @@
 380e10 a0 CharacterEyes
 3811d0 a0 BattleCamera
 3812f0 a0 BattleCamera
-3814b0 a0 CharacterEyes
-3814f0 a0 CharacterEyes
 3814f0 a1 FieldObject
 3814f0 v0 CharacterEyes
 381560 a0 CharacterMouth
@@ -2357,7 +2254,6 @@
 383750 v0 List
 383cb0 a0 FourSwingingPictures
 383ee0 a0 ListOfFieldObjects
-383f50 a0 ListOfFieldObjects
 3843d0 a0 BattleFilesAhead
 384400 a0 FourSwingingPictures
 3844e0 v0 GroupedFile
@@ -2466,10 +2362,8 @@
 38b3a0 a0 BattleSpriteList
 38b3f0 v0 ActionOfSettingTheLandEvent
 38b490 v0 ActionOfSettingEventKind6
-38b4c0 a0 BattleSpriteList
 38b530 v0 ActionOfSettingTheTouchEvent
 38b5d0 v0 ActionOfSettingTheTalkEvent
-38b640 a0 BattleSpriteList
 38b670 v0 CharacterAction
 38b710 v0 CharacterAction
 38b7b0 v0 ActionOfBodyMode
@@ -2547,7 +2441,6 @@
 390360 v0 ParticleRulesRoot
 390480 a0 FieldDeletions
 390670 a1 FieldObject
-3906e0 a0 FieldDeletions
 3906e0 a1 FieldObject
 390780 v0 FieldDeletions
 390820 a0 FieldDeletions
@@ -2567,7 +2460,6 @@
 391ce0 a0 BattleManagerAt148
 391ef0 a0 BattleManagerAt148
 391f30 a0 DoorOpening
-392890 a0 DoorOpening
 392890 a1 Model
 392890 a2 FieldModelPack itself
 392890 a3 MotionData itself
@@ -2585,7 +2477,6 @@
 393200 a0 BattleSkill
 393200 v0 BattleSkill
 393270 a0 BattleManagerAt150
-393390 a0 RandomShake
 3933d0 v0 RandomShake
 393470 a0 GameObject
 393470 v0 RandomShake
@@ -2593,10 +2484,8 @@
 393630 a0 PossibleBattles
 393790 a0 FieldObject
 3939a0 a0 BattleManagerAt150
-393ba0 a0 FieldEnemy itself
 393f80 a0 FieldCharacterBase
 393fa0 a0 FieldCharacterBase
-3940e0 a0 FieldCharacterBase
 394190 a0 BattleManagerAt150
 394550 a0 BattleManagerAt150
 3946f0 a0 BattleManagerAt150
@@ -2642,7 +2531,6 @@
 399560 a0 FieldCharacterBase itself
 399560 v0 FieldCharacterBase
 399730 v0 FieldObjectWithABody
-3997d0 a0 FieldKeptForBattle
 399ab0 a0 FieldKeptForBattle
 399c70 a0 SceneList itself
 399c70 v0 FieldSnapshot
@@ -2651,7 +2539,6 @@
 39a6d0 v0 MapFileGroup
 39ad00 a0 BattleManagerAt150
 39ad00 a2 TheBattle
-39adb0 a0 MapFileGroup itself
 39af90 v0 FileGroup
 39b1a0 a0 BattleManagerAt150
 39b360 v0 FileGroup
@@ -2692,10 +2579,10 @@
 39e370 a2 RenderNode
 39e570 a0 FieldObject
 39e570 a1 ModelPack itself
-39e770 a0 FieldObjectLikeAnother itself
 39e770 a1 FieldCharacter
 39ed30 v0 Model
 39eda0 a1 RenderCamera itself
+39efe0 a1 RenderNode itself
 39f070 v0 NodeOnAJoint
 39f300 a0 RenderNode
 39f3b0 a0 NodeOnAJoint
@@ -2757,7 +2644,7 @@
 3aa340 a0 BattleManagerAt150
 3aa3b0 v0 FieldCharacterWithMoves_15f750
 3aa4b0 v0 SceneLight
-3aa5f0 a0 BoxZoneToPress
+3aa560 a1 RenderNode itself
 3aa610 a0 BattleManagerAt150
 3aa940 v0 FieldZone
 3aada0 a0 RoundZoneToPress
@@ -2885,9 +2772,7 @@
 3b5820 a0 PartyRecord itself
 3b5cd0 a0 PartyRecord itself
 3b5d50 a0 EventInterpreter
-3b6320 a0 BattleUnitLoader
 3b6550 v0 ChestPopUp
-3b65b0 a0 BattleUnitLoader
 3b65d0 a0 ChestPopUp itself
 3b65d0 v0 ChestPopUp
 3b6640 a0 TwoSpriteIcon itself
@@ -2964,11 +2849,8 @@
 3c5240 a0 PartyRecord itself
 3c52c0 a1 RenderCamera itself
 3c52e0 a1 PartyRecord
-3c5400 a0 TargetRig itself
-3c5520 a0 TargetRig
 3c5540 a0 BattleUnitBase
 3c5540 a1 PartyRecord
-3c5560 a0 TargetRig
 3c5560 a1 FieldCharacterBase
 3c55f0 a0 TargetRig itself
 3c55f0 a1 FieldLeader
@@ -3000,7 +2882,6 @@
 3ca4c0 a0 HeldMemory itself
 3ca4c0 v0 HeldMemory
 3ca570 a0 CollisionBody itself
-3ca610 a0 ObjectBody itself
 3ca6b0 v0 SpriteParticles
 3ca9d0 a0 EmitterAction
 3cac90 v0 SpriteParticles2
@@ -3035,9 +2916,8 @@
 3cd330 a1 DrawListWriter itself
 3cd390 a1 FieldCharacterWithMoves itself
 3cd6e0 v0 StepsInTurn
-3cd760 a0 PlayingMotion
 3cd760 a1 PlayingMotion
-3cd760 v0 PlayingMotion
+3cd760 v0 GameObject
 3cd8d0 a2 EffectBlockList
 3cd9b0 a0 FieldCharacterWithMoves
 3cd9b0 v0 MoveRow
@@ -3088,7 +2968,6 @@
 3d32b0 v0 CaptureFade
 3d3360 a0 CaptureFade itself
 3d3360 v0 CaptureFade
-3d3500 a0 CaptureFade
 3d49b0 v0 ScreenFade
 3d4b90 a0 ScreenFade itself
 3d4b90 v0 ScreenFade
@@ -3118,7 +2997,7 @@
 3d5e60 a0 TheBattle
 3d5e60 a1 BattleUnitBase
 3d5eb0 a0 TheBattle
-3d5ee0 a0 TheBattle
+3d5ee0 a0 TheBattle itself
 3d5ee0 a1 BattleUnitBase
 3d5f20 a0 TheBattle
 3d5f20 a1 BattleControl
@@ -3136,13 +3015,11 @@
 3d6950 a1 StrikeSearch
 3d6ce0 v0 SceneList
 3d73f0 a0 TheBattle
-3d7430 a0 TheBattle
 3d74d0 a0 TheBattle
 3d74d0 a1 BattleUnitBase
 3d7eb0 v0 BattleUnitBase
 3d7fa0 v0 BattleUnitBase
 3d7fb0 a1 BattleUnitBase
-3d8100 a0 TheBattle
 3d8150 a0 TheBattle
 3d8150 v0 TheBattle
 3d84a0 a0 BattleUnitBase
@@ -3234,7 +3111,6 @@
 3deba0 v0 KeyCurve18
 3dedb0 a0 BattleUnitBase
 3dedb0 a2 Vec4 itself
-3dee70 a0 BattleUnitBase
 3dee70 a1 BattleUnitBase
 3deef0 a0 BattleUnitBase
 3deef0 a1 Vec4 itself
@@ -3336,14 +3212,10 @@
 3e5fe0 a0 MapScene
 3e60b0 a0 FieldObjectWithABody itself
 3e60b0 a1 LoadedFieldFile
-3e60d0 a0 MapScene
-3e6160 a0 MapScene
 3e6160 v0 MapMove
-3e61b0 a0 MapScene
 3e6310 a0 MapScene
 3e6310 a1 EventArgument
 3e6310 v0 DoorOpening
-3e6380 a0 MapScene
 3e6400 a0 MapScene
 3e6550 a0 MapScene
 3e6710 a0 MapScene
@@ -3372,7 +3244,6 @@
 3e8990 a0 MapScene itself
 3e8990 v0 MapScene
 3e8b10 v0 TaskOfFreeingMemory
-3e8c00 a0 GameObject
 3e8c50 a0 RectangleOfAnEvent
 3e8d90 a0 ListOfRectangles
 3e8df0 v0 RenderNode
@@ -3386,9 +3257,7 @@
 3e9470 t0 TheBattle
 3eca40 a0 EventInterpreter
 3ecb90 a0 EventInterpreter
-3ece10 a0 EventInterpreter
 3ece10 a1 FieldLoadingSign
-3ecee0 a0 EventInterpreter
 3ed0f0 a0 EventInterpreter
 3ed190 a2 FieldCharacterBase
 3ed310 a0 EventInterpreter
@@ -3422,26 +3291,17 @@
 3eef80 a0 PlayingSound
 3eef80 a2 RenderNode
 3eef80 a3 EventArgument
-3ef230 a0 PlayingSound
 3ef260 a0 PlayingSound
 3ef280 a0 BattleUnitBase itself
-3efe00 a0 PlayingSound
 3efe20 a0 FieldMusic
 3efe80 a0 FieldMusic
-3efef0 a0 FieldMusic
-3eff30 a0 FieldMusic
 3f0060 a0 FieldMusic
 3f0060 a1 FieldManager
 3f0060 a2 FieldDeletions
 3f00b0 a0 FieldMusic
-3f0140 a0 FieldMusic
-3f0180 a0 FieldMusic
-3f01b0 a0 FieldMusic
 3f01c0 a0 BattleUnitBase itself
-3f0250 a0 FieldMusic
 3f0470 v0 GroupedFile
 3f0500 a1 LoadedFieldFile
-3f0570 a0 FieldMusic
 3f05d0 a0 FieldMusic
 3f06f0 a0 BattleUnitBase
 3f0740 a0 FieldMusic
@@ -3549,12 +3409,8 @@
 3f8440 v0 Effect
 3f8490 v0 Effect
 3f8860 a0 BattleUnitBase
-3f8ad0 a0 BattleUnitBase
-3f9070 a0 BattleUnitBase
 3f90f0 a0 BattleUnitBase
-3f97b0 a0 BattleUnitBase
 3f97b0 v0 Model
-3f9e40 a0 BattleUnitBase
 3f9f10 a0 BattleUnitBase
 3fa840 a0 BattleUnitBase
 3fb920 v0 Effect
@@ -3630,7 +3486,6 @@
 405f20 v0 BitSet64
 406190 a1 BattleUnitBase
 406190 a3 PartyRecord
-406350 a0 BattleUnitBase
 406440 a0 BattleUnitBase itself
 4064d0 a0 ParticleRulesRoot15c320
 4064d0 v0 ParticleRulesRoot15c320
@@ -3716,20 +3571,17 @@
 411210 a0 FieldLeader
 411390 a0 FieldLeader
 4114c0 a0 FieldLeader itself
-411670 a0 FieldLeader itself
 4119c0 a0 FieldLeader
 4120c0 a0 FieldLeader
 412280 a0 FieldLeader itself
 4122b0 a0 FieldLeader itself
 412460 a0 FieldLeader
-412550 a0 FieldLeader
 412560 a0 FieldLeader itself
 412870 a0 FieldLeader
 4137b0 a1 FieldCharacterBase itself
 4138f0 a0 FieldLeader
 4138f0 a2 FieldManager
 413b10 a0 FieldLeader itself
-4145a0 a0 FieldLeader itself
 414ec0 a0 FieldLeader itself
 415310 a0 FieldCharacterBase itself
 415a10 a0 FieldLeader
@@ -3744,7 +3596,6 @@
 419920 v0 BattleAction
 4199c0 a0 BattleUnitBase itself
 4199c0 a1 BattleUnitBase
-419df0 a0 BattleUnitBase
 419df0 a1 BattleUnitBase
 419f10 a0 BattleUnitBase
 419f30 a3 BattleControl
@@ -3766,8 +3617,6 @@
 41d2e0 a0 FieldLeader itself
 41d2e0 v0 FieldLeader
 41d5d0 v0 FieldObjectWithOneModel
-41d730 a0 FieldCharacterBase
-41da60 a0 FieldCharacterBase
 41da60 a1 FieldObject
 41da60 a2 Vec4
 41dbe0 a0 FieldCharacterBase
@@ -3830,11 +3679,8 @@
 421190 v0 TaskOfLeavingAMap
 421310 a0 FieldMap
 421310 a1 PlayingMotion
-4215e0 a0 FieldMap
 4215e0 a2 FieldMap
 4219a0 a0 FieldMap
-421ae0 a0 FieldMap
-421c60 a0 BattleUnitBase itself
 421da0 v0 BattleUnitBase
 421f50 a0 FileGroup
 422030 a0 BattleUnitBase
@@ -3846,7 +3692,6 @@
 4222e0 v0 RenderNode
 422330 a0 FieldMap
 422470 a0 FieldMap
-4232e0 a0 HeightPatch
 423530 a1 Vec4
 423830 v0 RenderNode
 4238c0 a0 BattleAnimatedObject
@@ -3861,7 +3706,6 @@
 424070 a0 BattleUnit
 4240b0 a0 BattleAttack
 4240b0 a1 CollisionBody
-4240c0 a0 BattleUnit
 4241a0 a0 BattleAnimatedObject
 4243b0 a0 BattleAnimatedObject
 424540 a1 Vec4
@@ -3878,14 +3722,12 @@
 424e90 a0 BattleMotionPair
 424ed0 a1 BattleMotion
 4253e0 a0 FieldMap itself
-4254b0 a0 FieldMap
 4256d0 a0 FieldMap
 425860 v0 BattleMotion
 4259b0 a0 BattleMotion
 4259b0 v0 BattleMotion
 425b70 v0 PlacedObject
 425c20 a0 GroundGrids
-425d30 a0 GroundGrids
 425dc0 a0 GroundGrids
 425ec0 a0 GroundGrids
 425ec0 v0 BattleGroundGrid
@@ -3921,7 +3763,6 @@
 42c040 a1 RigAlongAPath
 42c770 a0 ObjectPool
 42c890 a0 WalkAlongAPath
-42ca00 a0 WalkAlongAPath
 42cba0 a0 BattleGroundGrid
 42d000 v0 BattleGroundGrid
 42d030 v0 PathStretch
@@ -3950,7 +3791,6 @@
 42df80 a0 BattleScreenEffect
 42df80 a1 CornerPicture
 42ec70 a0 BattleScreenEffect
-42ee70 a0 FieldMovie
 42ef10 a0 FieldMovie
 42ef10 v0 FieldMovie
 42f030 v0 FieldMovie
@@ -3958,17 +3798,14 @@
 42f470 a0 PassingOverAHead_164f20 itself
 42f470 v0 PassingOverAHead_164f20
 42f5c0 a0 HangingJoint
-42fe50 a0 FieldEnemy
 42fec0 a1 ArrowToDraw
 42ffe0 a0 FieldCharacter
 42ffe0 v0 FieldObject
 42fff0 a0 BattleRadar
 42fff0 a1 BandToDraw
-430070 a0 FieldCharacter itself
 4300c0 a0 FieldCharacter itself
 430340 a0 FadingScreenPicture
 4303e0 a3 PictureSettings
-4304a0 a0 BattleScreenEffect
 430540 v0 DoubleBufferedEffect
 430710 a0 DoubleBufferedEffect itself
 430710 a1 BattleMenu
@@ -3982,9 +3819,6 @@
 4319b0 a1 FieldCharacterBase
 431c70 a1 FieldCharacterBase itself
 431e80 a0 FieldCharacterBase
-431ea0 a0 FieldCharacter
-4320e0 a0 FieldCharacter
-432120 a0 FieldCharacter itself
 4321b0 v0 BattleExtraFiles
 432240 v0 BattleSystemAtEc
 432280 a0 FieldCharacterBase
@@ -3994,9 +3828,7 @@
 432650 a1 FieldCharacterWithMoves itself
 432660 a0 GroupedScenery itself
 4326b0 a1 ShapePart
-4326e0 a0 FieldLeader
 4326e0 a1 Vec4
-4327b0 a0 FieldCharacter itself
 4327b0 a1 FieldLeader
 432820 a0 ShapePart
 432840 a0 ShapePart
@@ -4008,7 +3840,6 @@
 432a60 a1 Vec4
 432c60 a0 GroupedScenery
 432ca0 a0 FieldObject
-432d30 a0 FieldCharacter
 432d90 a0 GroupedScenery
 432d90 a1 ShapePart
 432f80 a0 FieldLeader
@@ -4018,7 +3849,7 @@
 433d90 a0 FieldCharacter itself
 434070 a3 BattleUnitBase itself
 4342a0 a1 FieldModelPack itself
-4342a0 a2 FieldObject
+4342a0 a2 FieldObject itself
 434700 a0 GroupedScenery
 434700 a3 BattleUnitBase
 434cc0 a0 GroupedScenery
@@ -4044,7 +3875,6 @@
 43a140 a1 SceneObject
 43a220 a0 FieldCharacter
 43a220 v0 FieldCharacter
-43a450 a0 GroupedScenery
 43a450 a1 GroupedScenery
 43a470 a0 GroupedScenery
 43a520 a0 GroupedScenery
@@ -4060,7 +3890,6 @@
 43a9e0 a0 GroupedScenery
 43aba0 a0 GroupedScenery
 43ac50 v0 FieldEffects
-43ad00 a0 GroupedScenery
 43ad70 a0 FieldEffects
 43add0 a0 FieldEffects
 43adf0 a0 GroupedScenery
@@ -4074,21 +3903,17 @@
 43b370 v0 NodeKeptInPlace
 43b9d0 a0 FieldLeader
 43bc40 a0 PassingFieldObject
-43bcb0 a0 GroupedScenery
 43bd60 a1 Vec4
-43bda0 a0 GroupedScenery
 43bda0 a1 SceneSoundList
 43bda0 a3 BattleMotion
 43be90 a0 FieldLeader
 43bf10 a0 FieldCharacterBase
-43bfb0 a0 GroupedScenery
 43bfd0 a0 FieldCharacterBase
 43c040 a0 FieldCharacterBase
 43c0a0 a0 GroupedScenery
 43c120 a0 FieldCharacterBase
 43c120 v0 Model
 43c1a0 a0 FieldObjectWithABody
-43c2e0 a0 FieldCharacterBase
 43c350 a0 FieldObject
 43c440 a0 GroupedScenery itself
 43c440 a2 GraphicsContext
@@ -4102,7 +3927,6 @@
 43cf30 a0 GroupedScenery
 43cf30 a1 ShapePart itself
 43cf30 a2 CollisionBall
-43d160 a0 FieldLeader
 43d2a0 v0 BattleSceneObject
 43d370 a2 BattleManager itself
 43d370 v0 GroupedScenery
@@ -4142,6 +3966,7 @@
 43f570 v0 PlacedObject
 43fcd0 v0 MeshElement
 43fe90 a0 FieldLoading
+43fee0 a1 RenderNode itself
 43ff20 a0 FieldLoading
 4400f0 v0 BattleCameraSign
 4401c0 v0 FourSwingingPictures
@@ -4167,14 +3992,11 @@
 440dd0 a1 Vec4 itself
 441070 a0 TheBattle
 4410f0 a0 TheBattle
-441170 a0 TheBattle
-4411e0 a0 TheBattle
 441460 a0 BattleUnitBase
 441460 v0 PartyRecord
 441470 a0 UnitsToChoose
 441710 a0 FieldMapView
 441760 a0 PartyRecord itself
-441790 a0 FieldMapView itself
 441b00 v0 FieldMapView
 441c40 a0 UnitsToChoose
 441c90 a0 FieldMapView itself
@@ -4183,7 +4005,6 @@
 442400 v0 TaskOfSettingTheLeaderBack
 442450 a0 TrackPool10_50
 442490 a0 TaskOfSettingTheLeaderBack
-442660 a0 A43Letterbox
 442660 a1 DrawListWriter
 442660 a2 GeneralRecord
 442720 a0 KeyTrack10 itself
@@ -4349,7 +4170,6 @@
 44d220 a1 ParticleEmitter itself
 44d5e0 a0 ItemsWonList
 44d5e0 a1 BattleUnitBase
-44d9a0 a0 ItemsWonList
 44d9a0 a2 OneScreenBar
 44dce0 a0 ParticleRulesRoot
 44dce0 v0 ParticleRulesRoot
@@ -4360,14 +4180,12 @@
 44e3b0 v0 ParticleRulesRoot15c320
 44e430 v0 ParticleRulesRoot
 44e520 v0 PlainParticleRules
-44ec40 a0 ItemsWonList itself
 44ede0 v0 PlainParticleRules
 44ee50 v0 PlainParticleRules
 44eeb0 a1 ParticleEmitter itself
 44ef60 v0 ParticleRulesRoot15c320
 44efe0 v0 EmitterAction
 44f210 a0 ItemsWonList
-44f2d0 a0 ItemsWonList
 44fa30 a0 ParticleRulesRoot
 44fa30 v0 ParticleRulesRoot
 44faa0 a0 ItemsWonList itself
@@ -4411,7 +4229,6 @@
 453b60 v0 ElementPage_166f20
 453c60 v0 PausePanel
 453d20 v0 PauseFrame
-453ed0 a0 FieldMapPanel
 453f40 a0 PictureGroups itself
 4543c0 a0 TenIncomingPieces
 4545a0 a0 PictureGroups
@@ -4425,12 +4242,10 @@
 454ab0 a0 FieldMapView
 454ab0 a1 Vec4
 454ba0 a0 ResultNumbers
-454cf0 a0 ResultNumbers
 454e20 a0 FieldMapView
 454ed0 a2 RollingNumber
 454ee0 a0 FieldMapView itself
 454ee0 a3 Inventory
-455040 a0 ResultNumbers itself
 455600 a0 FieldMapView
 4556f0 a0 FieldMapView
 455780 a0 FieldMapView itself
@@ -4438,7 +4253,6 @@
 455b50 v0 ResultNumbers
 455c50 a0 ResultNumbers itself
 455c50 v0 ResultNumbers
-455da0 a0 ResultCrystals
 455e80 a0 ResultCrystals itself
 456a50 a0 ResultCrystals
 456a50 a2 OneScreenBar
@@ -4462,19 +4276,15 @@
 45a4f0 a0 OneScreenBar itself
 45a990 a0 BattleScreenEffect itself
 45a990 v0 OneScreenBar
-45aab0 a0 BattleResultsScreen
 45ab60 a0 BattleResultsScreen
 45af30 a0 BattleResultsScreen
 45af30 a2 OneScreenBar
 45af30 a3 BattleControl
-45b910 a0 BattleResultsScreen itself
 45b910 a2 PictureSheetFile itself
-45bc60 a0 BattleResultsScreen
 45bdd0 v0 BattleResultsScreen
 45be70 a0 BattleResultsScreen itself
 45be70 v0 BattleResultsScreen
 45c110 a0 BattleNotePage itself
-45d1e0 a0 FieldMapView
 45d4c0 a0 FieldMapView
 45d660 a1 Model
 45d660 a2 Model
@@ -4486,13 +4296,10 @@
 45e470 a2 MenuPlacesKept
 45e470 a3 BattleItemsPage
 45e4d0 v0 CampMenuBackdrop
-45e6c0 a0 BattleNotePage
-45e740 a0 CampMenuBackdrop itself
 45e740 a1 CampMenu
 45e770 a2 MenuPlacesKept
 45e7c0 a0 CampMenuImageLoader
 45e7f0 a0 CampMenuImageLoader
-45e820 a0 BattleNotePage itself
 45e870 a0 CampMenuImageLoader
 45ea50 v0 CampMenuImageLoader
 45eae0 a0 CampMenuImageLoader
@@ -4515,25 +4322,18 @@
 45f1b0 a0 Text itself
 45f1b0 v0 Text
 45f1f0 a1 BattleUnitStats itself
-45f4a0 a0 BattleStatsPage
 45f4a0 a1 BattleUnitBase itself
-45f520 a0 CharacterPanel
-45f690 a0 CharacterPanel
-45f8b0 a0 BattleStatsPage itself
 45fbd0 v0 BattleStatsPage
-45fd80 a0 BattleEquipmentPage itself
 45fdd0 v0 PageWithAHome
 45fe70 v0 CampStatusBar
 460060 v0 BattleEquippedLine
 460400 v0 Element_171ab0
-460460 a0 CampStatusBar itself
 460460 a1 CampMenu
 4604c0 v0 BattleEquipmentPage
 4605a0 a0 BattleEquipmentPage itself
 4605a0 v0 BattleEquipmentPage
 460c80 v0 PageWithAHome
 461230 a0 CampMenu itself
-4612a0 a0 BattleSkillsPage
 4612a0 a1 BattleUnitBase
 461390 a0 CampMenu
 4616b0 a0 BattleSkillsPage itself
@@ -4542,8 +4342,6 @@
 461d00 v0 BattleSkillsPage
 461e00 a0 CampMenu itself
 461f60 a0 CampMenu itself
-462260 a0 BattleItemsPage itself
-462370 a0 BattleItemsPage
 462940 a0 CampPanel itself
 462940 v0 CampPanel
 4629e0 a0 ImageList itself
@@ -4577,19 +4375,13 @@
 463500 v0 MenuCursor
 4635c0 v0 CampHelpPage
 463670 a0 BattleExchangePage
-463740 a0 CampHelpPage itself
 463740 a1 CampMenu
 463940 v0 CampCommandsPage
 463aa0 a0 CampCommandsPage
 463b00 a0 CampCommandsPage
 463ec0 a0 CampCommandsPage
-464140 a0 CampCommandsPage
-464240 a0 CampCommandsPage itself
 464240 a1 CampMenu
 464460 v0 PageWithAHome
-464540 a0 CampEntry itself
-464700 a0 CampEntry
-4649b0 a0 BattleExchangePage
 4649b0 a1 BattleUnitBase
 464b50 a0 CampEntry
 464b50 a1 CampCommandsPage itself
@@ -4620,7 +4412,6 @@
 4663b0 a0 Element
 4665a0 a0 GlowText itself
 466670 v0 TextSize
-4667d0 a0 PlaceNamePage itself
 466c80 a0 ElementPage
 466c80 v0 PlaceNamePage
 466e30 v0 PlaceNamePage
@@ -4631,7 +4422,6 @@
 467240 a0 HoppingSigns
 4676e0 a0 HoppingSigns
 467980 a0 HoppingSigns
-467a60 a0 CrystalAroundACharacter itself
 467a60 a1 FieldCharacter
 467b10 a0 CrystalAroundACharacter itself
 467b10 v0 CrystalAroundACharacter_167910
@@ -4659,7 +4449,6 @@
 46af90 a0 MenuChoiceBox itself
 46af90 v0 MenuChoiceBox
 46b000 v0 BattleMenuLists
-46b020 a0 MenuChoicePage
 46b060 a0 MenuChoicePage
 46b1a0 a0 BattleMenuLists itself
 46b1a0 a1 BattleMenu
@@ -4683,7 +4472,6 @@
 46c450 a0 BattleMenu itself
 46cae0 a0 UploadedMark itself
 46cae0 v0 UploadedMark
-46cfc0 a0 BattleMenu
 46d2c0 a0 BattleMenu
 46de40 v0 SlidingNoticePage
 46e060 v0 UploadedMark
@@ -4695,13 +4483,11 @@
 46ed40 a0 BattleMenu
 46eed0 a0 BattleMenu
 46eed0 a1 BattleControl
-46f2e0 a0 BattleMenu
 46f2f0 a1 PointingHand
 46f340 a0 FieldSealstoneMenu
 46f6b0 a0 FieldSealstoneMenu
 46f6b0 a1 FieldObject
 46f6b0 v0 FieldObjectOnAnother
-46f730 a0 FieldSealstoneMenu
 46f780 a0 FieldSealstoneMenu
 46f9c0 a0 BattlePictureEffect itself
 46f9c0 a2 PictureSheetFile itself
@@ -4770,9 +4556,6 @@
 475ee0 a3 BattleManager
 476330 a0 BattleMenuPage itself
 4764c0 a0 BattleMenuPage itself
-476670 a0 CampMenu itself
-476960 a0 CampMenu itself
-476be0 a0 CampMenu itself
 476be0 a1 DisplayRecord
 476c90 a0 CampMenu
 476e60 a0 CampMenu
@@ -4783,7 +4566,6 @@
 4772e0 v0 BattleMenuPage
 4773c0 a0 BattlePictureEffect itself
 477470 a3 ElementPage
-477480 a0 CampMenu
 4774e0 a2 CampCommandsPage
 477670 a0 CampMenu
 477910 v0 BattleTitlePair
@@ -4792,10 +4574,6 @@
 477a00 v0 BattleTitlePair
 477c30 a0 BattleMenuPage
 478940 a1 CampMenu
-478b20 a0 CampMenu
-478b50 a0 CampMenu
-478b50 a2 GeneralRecord
-478b50 v0 ScreenFade
 478bb0 a0 CampMenu
 478bb0 v0 ScreenFade
 478c10 v0 DialoguePage
@@ -4875,7 +4653,6 @@
 482550 v0 MeshElement
 4825d0 v0 BitSet64
 482be0 v0 PointStrip
-482c70 a0 GroundZones itself
 482f80 v0 GroundZones
 483170 a0 GroundZones itself
 483170 v0 GroundZones
@@ -4937,7 +4714,6 @@
 48dfa0 v0 FieldManager
 48e1b0 a0 AttackThatOthersJoin itself
 48e220 a0 AttackThatOthersJoin
-48e430 a0 AttackThatOthersJoin itself
 48e670 a0 BattleAttack itself
 48eb60 v0 AttackThatOthersJoin
 48ecc0 a0 AttackThatOthersJoin
@@ -5361,7 +5137,6 @@
 49b120 a1 CampPageSettings
 49b250 v0 ParticleBurst
 49b620 v0 Sprite
-49b660 a0 LoadedEffects
 49b660 a1 EffectPack
 49b680 a0 CampListPage_16b288
 49b680 a1 CampScreen18
@@ -5667,7 +5442,7 @@
 4a1260 a0 SealstoneListPage
 4a1320 v0 ListedItemLine
 4a13f0 v0 CampListPage_16a308
-4a14a0 a0 BattleRadar
+4a14a0 a0 BattleRadar itself
 4a1540 a0 OwnedItemsPage
 4a17a0 a1 ElementLists itself
 4a1820 a0 CampListPage_16a308 itself
@@ -5707,7 +5482,6 @@
 4a2b20 v0 MarkOnTheSkillBoard
 4a2b50 a0 ElementPage
 4a2b50 a1 ElementLists itself
-4a2b60 a0 BattleRadar itself
 4a2b80 a0 Sprite itself
 4a2b80 v0 Sprite
 4a2be0 a0 TwoSpriteIcon itself
@@ -5887,10 +5661,8 @@
 4a9e50 a0 SwingTrail itself
 4a9e50 v0 SwingTrail
 4a9ee0 a0 AmountOverTime
-4aa6b0 a0 CommonEffects
 4aa7c0 a0 HeldMemory
 4aa7c0 v0 HeldMemory
-4aa8d0 a0 CommonEffects
 4aad30 v0 LooseAttackModel
 4aada0 a0 ShopDetailPage
 4aadb0 a0 ShopDetailPage itself
@@ -5905,6 +5677,7 @@
 4ab430 v0 SpriteFrame
 4ab5f0 a0 Effect
 4abae0 a2 Vec4
+4ac0c0 a1 ParticleEmitter itself
 4ac200 v0 FiveScreenBars
 4ac2a0 v0 OneScreenBar
 4ac3a0 v0 ReachMarkMesh
@@ -5946,8 +5719,6 @@
 4b00e0 v0 AttackOfSeveralBlows
 4b07d0 a0 BattleSkillOfFiveAttacks
 4b07d0 v0 BattleSkillOfFiveAttacks
-4b0c10 a0 UnitStatusPage
-4b0d80 a0 UnitStatusPage
 4b1700 a0 UnitStatusPage itself
 4b2550 v0 UnitStatusPage
 4b28c0 a0 UnitStatusPage
@@ -5996,7 +5767,6 @@
 4ba480 a0 StagedBattleDisplay
 4ba6a0 a0 StagedBattleDisplay
 4ba7e0 a0 StagedBattleDisplay
-4bbfe0 a0 StagedBattleDisplay
 4bc120 a0 StagedBattleDisplay
 4bc1e0 a0 StagedBattleDisplay
 4bc930 a0 BattlePictureEffect itself
@@ -6018,7 +5788,6 @@
 4bf930 v0 BattleNoticePage
 4c0570 a0 DoubleBufferedEffect itself
 4c0570 v0 ScreenColourChange
-4c0650 a0 InsteadOfResults
 4c08b0 a0 InsteadOfResults
 4c0de0 v0 InsteadOfResults
 4c0e90 a0 BattleTexturePicture
@@ -6069,9 +5838,7 @@
 4cc5a0 v0 FadingScreenPicture
 4cc630 a0 BattleScreenEffect itself
 4cc630 v0 FadingScreenPicture
-4ccb10 a0 TurningScreenPicture
-4ccb20 a0 TurningScreenPicture
-4cccf0 a0 TurningScreenPicture
+4ccb20 a0 TurningScreenPicture itself
 4cd000 v0 TurningScreenPicture
 4cd090 a0 BattleScreenEffect itself
 4cd090 v0 TurningScreenPicture
@@ -6105,10 +5872,7 @@
 4d3060 v0 BattleAttackPart
 4d3170 a0 SealedPack itself
 4d3350 a0 SealedPack itself
-4d3510 a0 BattleSystemAtFc
-4d3cc0 a0 BattleSystemAtFc
 4d3ff0 a0 BattleSystemAtFc itself
-4d4520 a0 BattleSystemAtFc itself
 4d4870 a0 BattleSystemAtFc
 4d4870 a1 BattleControl
 4d5170 a0 BattlePictureEffect itself
@@ -6116,7 +5880,6 @@
 4d51e0 v0 BattleSystemAtFc
 4d5270 a0 BattleSystemAtFc itself
 4d5270 v0 BattleSystemAtFc
-4d5560 a0 BattleWordsInPieces
 4d5a10 a0 BattleWordsInPieces
 4d6350 a0 BattleScreenEffect itself
 4d6e50 v0 BattleWordsInPieces
@@ -6145,14 +5908,11 @@
 4daa40 a0 SecondStagedDisplay
 4daff0 a0 SecondStagedDisplay
 4db6f0 a0 SecondStagedDisplay
-4db830 a0 SecondStagedDisplay
-4db990 a0 SecondStagedDisplay itself
 4db990 a2 PictureSheetFile itself
 4dba10 a0 SecondStagedDisplay
 4dbaf0 v0 SecondStagedDisplay
 4dbb80 a0 SecondStagedDisplay itself
 4dbb80 v0 SecondStagedDisplay
-4dbd50 a0 BattleWordsInPieces itself
 4dbd50 a2 PictureSheetFile itself
 4dbdc0 v0 BattleWords
 4dbe30 a0 BattleScreenEffect itself
@@ -6168,14 +5928,12 @@
 4de910 a0 ScreenInStrips
 4de910 a2 BattleControl
 4dec20 v0 ScreenInStrips
-4e3ff0 a0 ActionChoice
 4e4120 a0 ActionChoice
 4e4120 a2 BattleUnitBase
 4e4120 a3 TheBattle
-4e4230 a0 ActionChoice
+4e4230 a0 ActionChoice itself
 4e4230 a1 BattleUnitBase
 4e43a0 a1 ActionWaits
-4e4480 a0 ActionChoice
 4e4480 a1 ActionWaits itself
 4e45f0 a0 ActionChoice
 4e45f0 a1 ActionWaits
@@ -6183,14 +5941,12 @@
 4e4880 a1 ActionWaits
 4e4980 a0 ActionChoice
 4e4980 a3 TheBattle
-4e4b90 a0 ActionChoice
 4e4c00 a0 ActionChoice
 4e4c00 a1 BattleUnitBase
 4e4e40 a0 ActionChoice
 4e4ed0 a0 ActionChoice
 4e4fa0 a0 ActionChoice
 4e4fa0 v0 ActionChoice
-4e4ff0 a0 ActionChoice
 4e4ff0 v0 ActionChoice
 4e50d0 a0 TargetChoice itself
 4e5120 a0 TargetChoice itself
@@ -6200,13 +5956,11 @@
 4e5450 v0 PlaceOfUnit
 4e55a0 a0 TargetChoice
 4e55a0 a1 BattleUnitBase
-4e5630 a0 TargetChoice
 4e5630 a1 BattleUnitBase itself
 4e57a0 a0 TargetChoice
 4e5800 a1 BattleUnitBase itself
 4e5be0 a0 TargetChoice
 4e5be0 a2 BattleUnitBase itself
-4e5d80 a0 TargetChoice
 4e5d80 a1 BattleUnitBase itself
 4e5ef0 a0 TargetChoice
 4e5ef0 a1 BattleUnitBase itself
@@ -6245,20 +5999,14 @@
 4e8860 a3 ChoiceRules
 4e8900 a0 BattleObjectRoot
 4e8900 v0 BattleSceneObject
-4e8970 a0 BattleGroundChange
 4e90c0 a0 BattleGroundChange
 4e9190 v0 BattleGroundChange
 4e9230 a0 BattleGroundChange
 4e9230 v0 BattleGroundChange
-4e9350 a0 BattleManagerAt168
 4e9390 a0 BattleManagerAt168
-4e9430 a0 BattleManagerAt168
 4e9480 a0 BattleManagerAt168
 4e9490 a0 BattleManagerAt168
-4e9520 a0 BattleManagerAt168
-4e9540 a0 BattleManagerAt168
 4e96a0 a0 BattleManagerAt168
-4e9840 a0 BattleManagerAt168
 4e9840 a1 BattleUnitBase
 4e9840 a2 BattleManager
 4eb630 a0 AimedNode itself
@@ -6286,7 +6034,6 @@
 4ece70 a0 BattleSystemAt94 itself
 4ed130 a0 BattleSystemAt94 itself
 4ed8d0 a0 BattleSystemAt94 itself
-4eed40 a0 BattleSystemAt94
 4eef50 a0 BattlePictureEffect itself
 4eef50 a2 PictureSheetFile itself
 4eefd0 v0 BattleSystemAt94
@@ -6296,7 +6043,6 @@
 4ef6f0 a0 ActionPointsGauge itself
 4f0e90 a0 ActionPointsGauge itself
 4f1010 a0 ActionPointsGauge itself
-4f1230 a0 ActionPointsGauge
 4f19d0 a0 BattlePictureEffect itself
 4f19d0 a2 PictureSheetFile itself
 4f1a40 v0 ActionPointsGauge
@@ -6305,7 +6051,6 @@
 4f1d40 a1 BattleControl
 4f1d40 a2 BattleManager
 4f1d70 a0 UnitAura
-4f1dd0 a0 UnitAura
 4f2100 a2 BattleManager
 4f21a0 a0 UnitAura
 4f21a0 a1 BattleUnitBase itself
@@ -6321,12 +6066,10 @@
 4f3530 a0 BattleManagerAt16c
 4f35d0 a0 BattleManagerAt16c
 4f3620 a0 BattleManagerAt16c
-4f3670 a0 BattleManagerAt16c
 4f3670 a1 BattleControl
 4f36a0 a0 BattleManagerAt16c
 4f36a0 a1 BattleControl
 4f36a0 a2 RenderCamera
-4f36d0 a0 BattleManagerAt16c
 4f36d0 a1 GroupedScenery
 4f38d0 a0 BattleManagerAt16c
 4f38d0 a1 ModelPack itself
@@ -6363,25 +6106,20 @@
 4f72d0 a1 DrawListWriter itself
 4f7a00 a1 DrawListWriter itself
 4f7a40 a1 DrawListWriter itself
-4f7e00 a0 TimedScreenEffect
 4f7e70 a0 DoubleBufferedEffect itself
 4f7ef0 v0 TimedScreenEffect
 4f7f80 a0 TimedScreenEffect itself
 4f7f80 v0 TimedScreenEffect
-4f81b0 a0 BattleTargetGauge itself
-4f82f0 a0 BattleTargetGauge
 4f8460 a0 BattleTargetGauge itself
 4f9230 a0 BattleTargetGauge itself
 4f97a0 a0 BattleTargetGauge
 4f9a70 a0 BattleTargetGauge itself
-4fbc20 a0 BattleTargetGauge
 4fbc20 a1 SceneryGroup
 4fbc20 a2 GeneralRecord
 4fbc20 a3 TheBattle
 4fbdc0 a2 GeneralRecord
-4fbdc0 a3 TheBattle
+4fbdc0 a3 TheBattle itself
 4fc1e0 a2 PictureSheetFile itself
-4fc260 a0 BattleTargetGauge
 4fc2f0 v0 BattleTargetGauge
 4fc3c0 a0 BattleTargetGauge itself
 4fc3c0 v0 BattleTargetGauge
@@ -6399,11 +6137,8 @@
 4fed70 v0 BattleNumbers
 4fef60 a0 Model
 4fef60 a1 RenderCamera
-4ff250 a0 ModelWithPictureSets
 4ff250 a2 PartFade
-4ff2d0 a0 ModelWithPictureSets
 4ff2d0 a2 FloatColour
-4ffa70 a0 ModelWithOwnPictures
 4ffa70 a1 NamedPictures
 4ffac0 a0 ModelWithPictureSets
 4ffac0 a2 NamedPictures
@@ -6425,14 +6160,9 @@
 500c00 a0 ParticleEmitter
 500c00 v0 ParticleEmitter16f680
 500df0 a0 BattleManagerAt108
-500f50 a0 BattleManagerAt108
 500f80 a0 BattleManagerAt108
-501010 a0 BattleManagerAt108
 501010 a1 NamedPicture
-501130 a0 BattleManagerAt108
-501170 a0 BattleManagerAt108
 501170 a1 PictureToSend
-501300 a0 BattleManagerAt108 itself
 501430 v0 BattleManagerAt108
 5014d0 a0 BattleManagerAt108
 5014d0 v0 BattleManagerAt108
@@ -6448,14 +6178,12 @@
 502670 a1 BattleUnitBase itself
 502a00 a0 BattleUnitFilter itself
 502a00 a1 BattleUnitBase itself
-502c10 a0 BattleUnitFilter
 502c10 a1 PlaceOfUnit
 502cf0 a1 BattleUnitBase itself
 502cf0 a3 PartyRecord
 502d10 a0 BattleUnitFilter itself
 502d10 a1 PartyRecord itself
 502d10 a3 PartyRecord
-502e60 a0 BattleUnitFilter
 502fe0 v0 BattleUnitFilter
 503070 a0 BattleUnitFilter
 503070 v0 BattleUnitFilter
@@ -6470,8 +6198,6 @@
 505610 a0 BattleObjectRoot
 505610 v0 BattleExtraFiles
 505710 a0 BattleControl
-505750 a0 BattleControl
-505790 a0 BattleControl
 5057d0 a0 BattleControl
 5057d0 a2 RenderNode
 505810 a0 BattleControl
@@ -6482,7 +6208,6 @@
 506050 a0 BattleControl
 5060b0 a0 BattleControl itself
 5060b0 a1 Inventory
-5061d0 a0 BattleControl itself
 5061d0 a1 Inventory
 506450 v0 AttackSetOnItsTarget
 5064e0 v0 AttackSetOnItsTarget
@@ -6530,6 +6255,7 @@
 509470 a0 BattleUnitEnemyBase
 5097a0 a0 BattleUnitEnemyBase
 509970 a0 BattleUnitEnemyBase
+509f50 a2 FloatColour itself
 50a0a0 a0 BattleUnitEnemyBase
 50a0a0 v0 RenderNode
 50a250 a0 BattleUnitEnemyBase
@@ -6567,6 +6293,7 @@
 515220 a1 Vec4 itself
 515430 a1 Vec4 itself
 515440 a1 Vec4 itself
+515510 a1 RenderNode itself
 5156f0 v0 Effect
 5157c0 v0 SceneryWithGlowingParts
 515840 a0 MapAirEmitter itself
@@ -7008,6 +6735,8 @@
 5384b0 v0 EnemyWithAnAttack1840
 538570 a0 EnemyWithAnAttack1840 itself
 538570 v0 EnemyWithAnAttack1840
+538690 a1 ParticleEmitter itself
+538780 a1 RenderNode itself
 538a40 v0 AttackTowardsAPlace
 538ae0 v0 BattleAttack
 538b50 v0 BattleAttack
@@ -7283,8 +7012,6 @@ mod002 378480 v0 FieldManager
 mod003 35ed00 v0 GameObject
 mod003 35f6b0 v0 GameObject
 mod003 3668b0 a1 FieldObjectWithABody itself
-mod003 366dc0 a0 FieldPlatform itself
-mod003 368ff0 a0 FieldCharacterBase
 mod003 368ff0 a1 Vec4
 mod003 369530 a0 FieldCharacterBase
 mod003 369760 a1 Vec4
@@ -7293,7 +7020,6 @@ mod003 36a370 a2 FieldCharacterBase
 mod003 36b680 a0 FieldCharacterBase
 mod003 36b680 a3 ShapePart
 mod003 373720 v0 FieldPlatform
-mod003 378160 a0 EyeRig
 mod003 378890 a1 RenderCamera itself
 mod003 37d520 v0 ActionOfArguments
 mod003 37d8e0 v0 ActionOfCameraTurn
@@ -7326,7 +7052,6 @@ mod003 440070 a1 FileGroup
 mod003 440280 v0 FieldLoading
 mod003 442d50 a0 A43Letterbox itself
 mod003 442d50 v0 A43Letterbox
-mod003 446dd0 a0 SceneryTheWindMoves itself
 mod003 446dd0 a1 RenderNode
 mod003 447af0 a0 FieldPictureSheet
 mod003 4480b0 a0 FieldHUDSheet itself
@@ -7341,13 +7066,10 @@ mod003 44c370 v0 BitSet64
 mod003 44d1c0 v0 PlainParticleRules
 mod003 44d2d0 v0 EmitterAction
 mod003 453840 v0 PauseBottomBar
-mod003 455690 a0 FieldMapView
 mod003 455690 v0 StoryBlock
-mod003 45f800 a0 CharacterPanel itself
 mod003 45f800 a1 CampMenu
 mod003 460050 v0 CampPanel
 mod003 460f30 t0 CampMenu
-mod003 4649a0 a0 CampEntry
 mod003 46db50 a0 SlidingNoticePage itself
 mod003 481260 a0 ShopRow itself
 mod003 481260 v0 ShopRow
@@ -7781,7 +7503,6 @@ mod027 36a120 a0 LoadRing
 mod027 36abd0 a0 BattleManagerAt50
 mod027 36abd0 v0 BattleManagerAt50
 mod028 3708e0 a1 BattleUnitBase itself
-mod028 371760 a0 ChoiceAnswer
 mod028 371760 a1 BattleUnitBase
 mod028 375640 a0 BattleScreenEffect itself
 mod028 375640 v0 BattlePictureBars
@@ -7796,8 +7517,6 @@ mod028 3833e0 a0 DialoguePage
 mod028 3833e0 v0 DialoguePage
 mod028 3835e0 v0 ContinueArrow
 mod028 386450 a0 TargetMarker
-mod028 38ad10 a0 BattleSpriteList itself
-mod028 38b2b0 a0 BattleSpriteList
 mod028 39c150 a0 BattleManagerAt150
 mod028 3a5f70 a0 BattleManagerAt150
 mod028 3ae0a0 a0 BattleUnitLoader
@@ -7823,7 +7542,6 @@ mod028 3f4f20 a2 EffectNumber
 mod028 401d20 a1 BattleUnitBase itself
 mod028 405ee0 a0 BattleUnitBase itself
 mod028 43a770 a1 SceneryGroup
-mod028 43ae50 a0 SceneryThatCountsItsBreaks
 mod028 43de50 a1 Vec4
 mod028 440360 v0 BattlePackLoader
 mod028 4427a0 a0 KeyTrack10
@@ -7839,13 +7557,10 @@ mod028 449150 v0 KeyTrack40
 mod028 44c2d0 v0 TrackKey10
 mod028 44c370 v0 TrackKey40
 mod028 44cb20 v0 TrackKey30
-mod028 44da20 a0 ItemsWonList
 mod028 44da20 a2 OneScreenBar
-mod028 44dae0 a0 ItemsWonList itself
 mod028 453840 a0 BattleScreenEffect itself
 mod028 46af80 a0 BattleMenuLists
 mod028 490e00 a3 ShapePart
-mod028 4978c0 a0 BattleAttack
 mod028 4978c0 v0 AttackInListedParts
 mod028 497ae0 v0 BattleObject
 mod028 497b80 a0 BuiltBattleModel
@@ -7864,11 +7579,9 @@ mod028 49b870 v0 PictureOwner
 mod028 49caf0 a0 AttackFlight
 mod028 49caf0 a2 BattleControl
 mod028 49ec80 v0 RenderNode
-mod028 49f0d0 a0 AttackFlight
 mod028 49f1b0 a2 RenderNode
 mod028 49f700 a0 AttackFlight
 mod028 49f8f0 a0 AttackFlight
-mod028 4a1370 a0 BattleRadar
 mod028 4a3c60 a3 BattleUnitBase
 mod028 4a3f40 a0 BattleUnitBase itself
 mod028 4a5b40 a0 CollisionBody
@@ -7901,6 +7614,7 @@ mod032 514a30 v0 SceneryWithASurface
 mod032 514ad0 a0 SceneryWithASurface itself
 mod032 514ad0 v0 SceneryWithASurface
 mod032 514be0 a1 Vec4 itself
+mod032 514cc0 a1 RenderNode itself
 mod032 514f60 v0 ParticleRulesRoot
 mod032 514fd0 v0 ParticleRulesRoot
 mod032 515090 v0 BitSet64
@@ -7937,6 +7651,7 @@ mod034 514d90 v0 SceneryThatRunsGroupsLater
 mod034 514e10 a0 SceneryThatRunsGroupsLater itself
 mod034 514e10 v0 SceneryThatRunsGroupsLater
 mod034 514e70 a1 Vec4 itself
+mod035 5141f0 a1 RenderNode itself
 mod035 514540 v0 ParticleRulesRoot
 mod035 5145b0 v0 ParticleRulesRoot
 mod035 5147c0 a0 ParticleEmitter16f680 itself
@@ -7993,6 +7708,7 @@ mod037 514f50 a0 SceneryWithSurfaceAndAir itself
 mod037 514f50 v0 SceneryWithSurfaceAndAir
 mod037 515060 a1 Vec4 itself
 mod037 515070 a1 Vec4 itself
+mod037 515140 a1 RenderNode itself
 mod037 515f50 a0 MapAirEmitter itself
 mod037 516400 v0 ParticleRulesRoot
 mod037 516470 v0 ParticleRulesRoot
@@ -8090,6 +7806,7 @@ mod041 514920 a0 GroupedScenery itself
 mod041 514920 v0 GroupedScenery
 mod041 514970 a1 Vec4 itself
 mod041 514980 a1 Vec4 itself
+mod042 5141c0 a1 RenderNode itself
 mod042 514fd0 a0 MapAirEmitter itself
 mod042 515480 v0 ParticleRulesRoot
 mod042 5154f0 v0 ParticleRulesRoot
@@ -8163,6 +7880,7 @@ mod047 5149e0 a0 GroupedScenery itself
 mod047 5149e0 v0 GroupedScenery
 mod047 514a90 a1 Vec4 itself
 mod047 514aa0 v0 MapAirEmitter
+mod047 514c20 a1 RenderNode itself
 mod047 515610 a0 MapAirEmitter itself
 mod047 519cf0 v0 Effect
 mod047 519d40 v0 Effect

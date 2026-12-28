@@ -1705,6 +1705,7 @@
 248630 a1 PictureProjector
 248630 a1 ProjectorBox
 248630 a1 RenderCamera
+248630 a1 RenderNode
 248740 a0 PlacedObject
 248740 a0 RenderNode
 248760 a0 PlacedObject
@@ -2577,7 +2578,7 @@
 2bff80 a0 List
 2bffe0 a0 ElementPage
 2bffe0 a0 List
-2bffe0 a0 SceneList_159230
+2bffe0 a0 SceneList
 2bffe0 a1 Element
 2bffe0 a1 EngineObjectRoot
 2bffe0 a2 OpeningMovie
@@ -2752,6 +2753,7 @@
 2ec960 a0 BattleEquipmentPage
 2ec960 a0 BattleExchangePage
 2ec960 a0 BattleItemsPage
+2ec960 a0 BattleListPage
 2ec960 a0 BattleNotePage
 2ec960 a0 BattleNoticePage
 2ec960 a0 BattleRecordRow
@@ -2844,7 +2846,7 @@
 2eca00 a0 MessageWindowPage
 2ecd00 a0 AttacksPage_16b3a8
 2ecd00 a0 BattleDialoguePage
-2ecd00 a0 BattleEquipmentPage
+2ecd00 a0 BattleListPage
 2ecd00 a0 BattleNotePage
 2ecd00 a0 BattleNoticePage
 2ecd00 a0 BattleRecordRow
@@ -3204,7 +3206,6 @@
 30e040 a0 ScrollingListPage_16c258
 30e040 a0 ScrollingListPage_16dce8
 30e040 a0 ShopQuestionPage
-30e4b0 a0 BattleEquipmentPage
 30e4b0 a0 BattleListPage
 30e4b0 a0 BattleSkillsPage
 30e4b0 a0 ScrollingListPage_16dce8
@@ -4004,7 +4005,6 @@
 3cc920 a0 BattleRadar
 3cc920 a0 BattleResultsScreen
 3cc920 a0 BattleTitlePair
-3cc920 a0 BattleWordsInPieces
 3cc920 a0 ItemsWonList
 3cc920 a0 ResultCrystals
 3cc920 a0 ResultNumbers

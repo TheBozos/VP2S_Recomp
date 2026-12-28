@@ -2338,7 +2338,6 @@ table 16cb58 b0 DialoguePage
 table 16cc48 b0 ChoicePage
 table 16cd18 b0 ElementPage
 table 16cdd8 b0 ElementPage
-table 16cee8 b0 ScrollingListPage
 table 16cfd8 b0 ElementPage
 table 16d108 b0 PlainChoicePage
 table 16d1d8 b0 MenuChoicePage
@@ -3447,7 +3446,7 @@ type ShopScreen
   167f0 page3 *16d378
   167f4 page4 *ShopItemInfoPage
   167f8 page5 *16d108
-  167fc page6 *16cee8
+  167fc page6 *ShopQuestionPage
   16804 detail *16cd18
   16808 choices *16cc48
   168b4 texts
@@ -8667,7 +8666,7 @@ given PartyListPage a0 mod015:497180
 type AttackListPage on CampListPage
   410 member *PartyRecord
   7b0 slot
-  7b4 attackRows
+  7b4 memberCastsSpells
 given AttackListPage a0 mod018:4998f0
 type HelpedListPage on CampListPage
   414 countText Text15a450
@@ -10043,7 +10042,7 @@ type FieldMapView
   1620 floorText *ElementPage
   1624 mapFrame *ElementPage
   1630 mapModel *Model
-  1634 mapScene *SceneList
+  1634 mapScene *SceneView
   163c mapCameraGoal *RenderNode
   1650 mapScissor *Scissor15a420
 returns 453e00 MapViewEntry
@@ -12197,7 +12196,7 @@ type MeshElementTrail size 810 on EngineObjectRoot
   80c farEdgeNext
   80d ownsBody
 as MeshElementTrail 1730d0
-returns 4a8a30 MeshElement
+returns 4a8a30 MeshElementTrail
 given MeshElementTrail a0 mod028:4a8a30
 # The shadow a unit's limbs throw: of each limb where it begins and ends on the ground, and how thick it is
 type LimbShadow size 30
@@ -14166,8 +14165,8 @@ type EyeRig
   40 rigGaze Vec4
   50 rigSettle
 type CharacterEyes
-  10 firstEyePicture
-  14 secondEyePicture
+  10 firstEyePicture *MirrorShift
+  14 secondEyePicture *MirrorShift
 type Model
   810 pictureShiftU
   814 pictureShiftV
@@ -18966,6 +18965,148 @@ type MapScene
   170 groundPatches *GroundPatchOfMap
 given BattleSounds a0 mod028:3ce9d0
 loads FloatColour 50 in 2c83e0
+# The shop's page that asks whether to go ahead: what it holds is hidden once it has been answered
+type ShopQuestionPage on ScrollingListPage
+  5c0 lineOfQuestion
+  5c8 framesOfQuestion
+  5c9 questionFlags
+table 16cee8 b0 ShopQuestionPage
+given ShopQuestionPage a0 mod023:4a4e80
+# The field's files of a piece of music: the bank it was put into. And those kept in memory of their own
+type MusicFileGroup on KeptFileGroup
+  48 bankOfMusic
+table 15f2d0 0 MusicFileGroup
+given MusicFileGroup a0 mod003:39c490
+type OwnedFileGroup on KeptFileGroup
+  48 memoryOfGroup
+table 15f340 0 OwnedFileGroup
+given OwnedFileGroup a0 mod003:39d840
+type GraphicsContext
+  3cb2 noHalfLineShift
+# A number that changes along a swing, from a file: spans of frames, each with where its numbers begin
+type AmountSpan size c
+  0 firstAmount
+  4 spanFrom
+  8 spanUntil
+type AmountOverTime
+  0 amountFile
+  4 amountReady
+  8 amountSpanCount
+  c amountSpans *AmountSpan
+  10 amountTable
+given AmountOverTime a0 mod028:4a9ee0
+type SwingTrail
+  9d0 amountOfTrail *AmountOverTime
+# Places by frame, from a file: up to seventeen rows of them, three halfwords a place
+type PlacesByFrame
+  0 placesFile
+  4 placesReady
+  8 placesPerRow
+  c rowsOfPlaces[17]
+given PlacesByFrame a0 mod028:4a7df0 mod028:4a7f70
+type AttackFlight
+  13c fallGain
+type MotionData
+  6d tracksAreItsOwn
+type GaussianBlur
+  468 blursOnceMore
+type EventInterpreter
+  68d promptWaitFrames
+loads SceneView 10 in 207b50 208360
+type SceneList
+  60 countToSort
+type EnemyWhosePictureRuns
+  1778 staysInMotionOne
+type BattleManagerAt16c
+  2c ballsOfGround
+type BattleCamera
+  77 cameraWayNow
+type ActionOfArguments
+  24 thirdArgument
+type ActionOfFlags
+  24 motionTimeOfPiece
+# The camp's skill page: the skills a member had on when it was opened, sealed; the ones there are now; and every skill learnt
+type LearntSkillRow size 38
+  4 skillOfRow
+  34 skillPutOn
+type CampScreen14
+  24 skillsHadSeed
+  174 skillsHadSeal
+  1ae skillsHad[]
+  438 learntSkills[16] LearntSkillRow
+  7b8 learntSkillCount
+  7e0 skillsNow[16]
+  820 skillsNowCount
+  828 skillListOpen
+type SkillListPage_169d98
+  948 skillListShown
+type FieldManager
+  ae usualBattleGround
+type FieldSnapshot
+  db6 usualBattleGroundKept
+type BattleUnitBase
+  3a0 restBlendTime
+  d4 pictureSheetNumber
+type UnitRecordInFile
+  6 pictureSheetInFile
+  7 restBlendInFile
+# An enemy whose attack hovers over it, turning
+type EnemyWhoseAttackHovers on EnemyWithAnAttack
+  1770 attackTurn
+  1774 timeInAction
+table 189b20 0 EnemyWhoseAttackHovers
+# Where the field takes up again after a battle, when an event has said so (-1: where it was)
+type FieldManager
+  b2 mapAfterBattle
+  b6 leaderDegreesAfterBattle
+  c0 placeAfterBattle Vec4
+type BattleMotion
+  14 timeBefore
+takes ModelWithPictureSets from 38cab0 in mod028:509970 mod028:509ab0 mod028:509c80
+takes Model from 38cab0 in mod124:533920 mod181:53baa0 mod226:53ef20 mod263:542280
+# How the two frames of a display are laid over each other, and what is changed with every frame
+type GraphicsContext
+  3e60 displayBlend
+  3e64 usesFirstCircuit
+  3e65 threePicturesInTurn
+  3e66 blendsTwoDisplays
+  3e68 framesBeforeBlend
+  3e6d drawsSmallNow
+type KeyCurve20
+  10 samplesKept
+  12 nextSample
+# How many times over a motion's keys have been gone through (below 0: before the first)
+type Keys12
+  14 keyRounds
+type Keys8
+  10 keyRounds
+type Keys32
+  30 keyRounds
+# The question asked over the camp menu
+type CampMenu
+  110 questionMessages
+  114 questionMessage
+  118 questionFlags
+type SplinePiece
+  8 slopeFrom
+  c slopeTo
+type IronBall
+  410 bounceSound
+type NineRowBanner
+  314 bannerHeight
+  318 bannerRowHeight
+  31c bannerTimeShown
+type SettingsPage
+  2978 framesToWait
+type CampScreen16
+  4 menu *CampMenu
+type BattleRecordRow
+  130 menu *CampMenu
+type AttackThatFades
+  2c fadeTimeOfAttack
+  240 fadingAttack BattleAttackRef
+type CampScreen18
+  1c castsSpells
 bodies NodeHeader 8 ModelPack 1c 0=UpperLightBody 1=PartSetsBody 29=ProjectorBoxBody 43=SolidBoxBody 28=ProjectorBody 30=FlareBody 4=LightBody 42=WindBody 41=PointForceBody 40=FanForceBody 15=WallBody 16=SphereBody 45=ColliderBody 37=CapsuleBody 38=BallBody 39=PlaneBody 47=SolidRectangleBody 26=SheetBody 25=RingBody 24=RingBody 20=SteadyForceBody 21=DragForceBody 22=GravityBody 19=ChanceBody 36=ChainBody
 bodies NodeHeader 8 ModelPack 20 *=CameraBody
 given MovingPicture a0 2ec260

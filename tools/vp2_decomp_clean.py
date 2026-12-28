@@ -2523,6 +2523,18 @@ class Writer:
         if part := self.cast_of(x):
             self.joined[x[1]] = part, 0
             return part, 0
+        got, steps, strides, others = self.ways_of(x, False)
+        if not got and others:
+            got = self.ways_of(x, True)[0]
+        if not got and self.at and len(set(steps)) == 1 and not strides:
+            got = self.known.walks.get((self.at, steps[0]))     # (as the layouts say: what this routine's loops step over)
+        if not self.joining:
+            self.joined[x[1]] = got
+        return got
+
+    def ways_of(self, x, round):
+        """one_of: (what it finds, the steps, the strides, whether other pointers with several ways step on to this one). Going round:
+        such pointers' own ways count too, as in a sort whose inner loop steps back from where the outer one stands."""
         ring, todo, ways, steps, far, links, away = {x[1]}, [x[1]], set(), [], [], [], []
         while todo:
             for y in self.v.joins[todo.pop()]:
@@ -2535,6 +2547,9 @@ class Writer:
                         todo.append(y[1])
                 elif y and y[0] == 'add' and y[2][0] == 'k' and (of := self.root(y[1]))[0] == 'v' and of[1] in self.v.joins:
                     steps.append((of[1], y))
+                    if round and of[1] not in ring and of[1] not in self.made:
+                        ring.add(of[1])
+                        todo.append(of[1])
                 elif y and y[0] == 'add' and (by := [k for k in map(self.told_by_a_joined, y[1:3]) if k and self.known.far_places.get(k[1])]):
                     away.append((*by[0], y))          # (as far into the file as what the pointer is at says)
                 elif y and y[0] == 'add' and (by := [(of[1], n, y) for a, n in ((y[1], y[2]), (y[2], y[1]))
@@ -2555,6 +2570,7 @@ class Writer:
         away = {n for of, n, _ in away if of in ring}
         ways |= {y for of, y in steps if of not in ring} | {y for of, _, y in links if of not in ring}
         links = [(n, y) for of, n, y in links if of in ring]
+        others = any(of not in ring and of not in self.made for of, y in steps)
         steps = [y[2][1] for of, y in steps if of in ring]
         got, seen = None, set()
         if None not in ways and 0 < len(ways) < 40:
@@ -2580,11 +2596,7 @@ class Writer:
             if got and links:
                 got = not steps and not strides and self.listed(*got, {n for n, _ in links}) or self.alike({got, *(self.object_at(y) for _, y in links)})
             self.joining -= ring
-        if not got and self.at and len(set(steps)) == 1 and not strides:
-            got = self.known.walks.get((self.at, steps[0]))     # (as the layouts say: what this routine's loops step over)
-        if not self.joining:
-            self.joined[x[1]] = got
-        return got
+        return got, steps, strides, others
 
     def told_by_a_joined(self, x):
         """(the value of several ways, how far on) of the pointer that a number was read by."""

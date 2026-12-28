@@ -40,3 +40,7 @@ judged main::fn_10da70 fcr31   the flag of the same division by nothing
 judged main::fn_111190 fcr31   the same
 judged mod001::fn_2d71e0 0x2d7a30:_r6   the number of the working picture is past its row of four: whatever lies on the stack
 judged mod028::fn_407420 for_2,_the_clean_one_for_5   both come to a bad place, each at its own
+judged SoundPlayer::play 0x213fd0:_f12   the division by nothing of 10da70 again (it calls it)
+judged SoundPlayer::stream 0x213fd0:_f12   the same
+judged mod003::fn_3c7650 0x439180:_r11   439180 never names t3; what lies in it is left over from the call of 438d80 just before
+unread 205810 r9    it gives its first argument back and reads nothing else (a constructor called for each of a row)

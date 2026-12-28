@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Which slot of a class table each call through one asks for, and in which slots each method lies, for the proof of the
 cleaned routines (VP2S_DECOMP_PROVE_SLOTS). The proof makes objects up: one can be of a class whose method in that slot takes
-quite other arguments, or a word that only happens to be a routine's address. A round that asks for a method no class has in
-the slot says nothing about the routine. Written to the build folder only: it is the game's data.
+quite other arguments, or a word that only happens to be a routine's address. Such a method does not run there: both forms get the same made-up answer.
+Written to the build folder only: it is the game's data.
 
     vp2_method_slots.py main.elf OUT --drafts FOLDER... --clean FOLDER
 
@@ -41,7 +41,7 @@ def sites(folders, clean):
             through.add(int(m[1], 16))
             if t := re.search(r'classTable\] \+ (?:(\w+)::\w+|\w+/\*table of (\w+)\*/)\], 0x', m[0]):
                 types.setdefault(int(m[1], 16), set()).add(t[1] or t[2])
-    got, loose = {}, set()
+    got, loose, straight = {}, set(), set()
     for folder in folders:
         for f in pathlib.Path(folder).glob('lifted*.cpp' if 'bozo_decomp_gen' not in str(folder) else '*.cpp'):
             slot = {}
@@ -55,7 +55,10 @@ def sites(folders, clean):
                     loose.add(site)
                     if site in through and m[1] in slot:
                         got.setdefault(site, set()).add(slot[m[1]])
-    return got, through, types, loose
+                elif m := re.search(r'call\.\w+\((0x[0-9a-f]+),(0x[0-9a-f]+)', line):
+                    straight.add((int(m[2], 16), int(m[1], 16)))
+    # (at a site's address another overlay can have a call to a fixed place: that one is always right)
+    return got, through, types, loose, sorted(p for p in straight if p[0] in got or p[0] in loose)
 
 
 def families(elf, folders):
@@ -86,7 +89,7 @@ P = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDes
 P.add_argument('elf'); P.add_argument('out'); P.add_argument('--drafts', nargs='+', required=True); P.add_argument('--clean', required=True)
 A = P.parse_args()
 slots = tables(A.elf)
-got, through, types, loose = sites(A.drafts, A.clean)
+got, through, types, loose, straight = sites(A.drafts, A.clean)
 family, close = families(A.elf, A.drafts), 0
 with open(A.out, 'w', encoding='utf-8', newline='\n') as out:
     for t, s in sorted(slots.items()):
@@ -100,4 +103,5 @@ with open(A.out, 'w', encoding='utf-8', newline='\n') as out:
             out.writelines(f'family {t:x} {x:x}\n' for x in sorted(set().union(*fit)))
 with open(A.out, 'a', encoding='utf-8', newline='\n') as out:
     out.writelines(f'loose {t:x} 0\n' for t in sorted(loose))
+    out.writelines(f'fixed {t:x} {to:x}\n' for t, to in straight)
 print(f'{len(slots)} methods, {len(got)} of {len(through)} calls through a class table, {close} with a type, {len(loose)} loose')

@@ -101,7 +101,7 @@ namespace moved { unsigned scopesOpen();uint32_t scopeTarget(); }
 namespace {
 const Routine *g_drafts=nullptr;       // proving: every bound draft: a jump into a shared tail runs that tail's
 bozo::ee::Dispatcher *g_dispatcher=nullptr;
-void provedCall(const Call &outer,uint32_t target,uint32_t ints,uint32_t floats);
+void provedCall(const Call &outer,uint32_t target,uint32_t site,uint32_t ints,uint32_t floats);
 struct Free {R5900Context *ctx;uint64_t cycles,checkpoints;uint32_t ra;};
 Free *g_free=nullptr;                  // the draft run free of time whose own code runs (none: timed code)
 Timed *g_timed=nullptr;                // the calls out of such drafts
@@ -221,7 +221,6 @@ void neverBack(){
 }
 // The prover: what the cleaned side called through its bridges this round (told with a difference in memory).
 static std::vector<std::pair<u32,u32>> g_asked;
-static void (*g_manyAsked)()=nullptr;
 Bridge::Bridge(u32 target,bool direct):regs_(*g_call->ctx),target_(target),direct_(direct),site_(target),sp_(regs_.r[29].uw[0]),ra_(regs_.r[31].uw[0]){}
 Bridge::~Bridge()=default;
 void Bridge::run(){
@@ -232,8 +231,7 @@ void Bridge::run(){
         if(g_marking)regs_.r[2].ud[0]=uint64_t(int64_t(kLeftover));    // (a callee that gives nothing back leaves what was there)
         if(g_marking && !(floats_&1))regs_.fu[0]=u32(kLeftover);
         g_asked.emplace_back(target_,site_);
-        if(g_asked.size()%12000==0 && g_manyAsked)g_manyAsked();
-        provedCall(*outer,target_,ints_,floats_);regs_.r[29].ud[0]=Call::sx32(sp_);regs_.r[31].ud[0]=Call::sx32(ra_);g_call=outer;g_stack=stack;return;}
+        provedCall(*outer,target_,site_,ints_,floats_);regs_.r[29].ud[0]=Call::sx32(sp_);regs_.r[31].ud[0]=Call::sx32(ra_);g_call=outer;g_stack=stack;return;}
     keep(true);
     bool left;
     if(!g_drafts && isPlain(outer->rt,target_)){      // cleaned too (a method): as a call from one to the other
@@ -263,6 +261,43 @@ bool unread(uint32_t target,int reg){
             std::fclose(f);}
         return got;}();
     return all.count({target,reg})!=0;
+}
+// Whether a call by an address in memory leads to a method that the original would not ask for there: a made-up object can be
+// of any class, or a word that only happens to be a routine's address. Such a routine may read what its caller never gives, so
+// it does not run: both forms go on from the same made-up answer, and what they gave it is compared.
+// VP2S_DECOMP_PROVE_SLOTS (tools/vp2_method_slots.py) tells the slot each site asks for, the slots each method lies in, what
+// the classes of the object's type have there where the text tells the type, and ("loose") the sites that nothing tells about.
+// VP2S_DECOMP_PROVE_WRONG=<file>: more of them by hand, "site target" lines (tools/vp2_clean_wrong_methods.txt).
+bool wrongMethod(uint32_t site,uint32_t target){
+    static const std::set<std::pair<uint32_t,uint32_t>> wrong=[]{
+        std::set<std::pair<uint32_t,uint32_t>> all;const char *const path=VP2S_ENV("VP2S_DECOMP_PROVE_WRONG");
+        if(FILE *const f=path?std::fopen(path,"r"):nullptr){
+            char line[300];unsigned site,target;
+            while(std::fgets(line,sizeof line,f))if(std::sscanf(line,"%x %x",&site,&target)==2)all.emplace(site,target);
+            std::fclose(f);}
+        return all;}();
+    static std::map<uint32_t,std::set<uint32_t>> methods,sites,families;
+    static std::set<uint32_t> loose;
+    static std::set<std::pair<uint32_t,uint32_t>> fixed;   // (another overlay's call to a fixed place, with the same return address)
+    static const bool known=[]{
+        const char *const path=VP2S_ENV("VP2S_DECOMP_PROVE_SLOTS");
+        FILE *const f=path?std::fopen(path,"r"):nullptr;
+        if(path && !f){std::fprintf(stderr,"[prove] no slots file %s\n",path);std::_Exit(5);}
+        if(!f)return false;
+        char kind[8];unsigned at,slot;
+        while(std::fscanf(f," %7s %x %x",kind,&at,&slot)==3){
+            if(kind[0]=='l')loose.insert(at);else if(kind[1]=='i' && kind[2]=='x')fixed.emplace(at,slot);
+            else (kind[0]=='m'?methods:kind[0]=='s'?sites:families)[at].insert(slot);}
+        std::fclose(f);return true;}();
+    if(wrong.count({site,target}))return true;
+    if(!known || fixed.count({site,target}))return false;
+    if(loose.count(site))return true;
+    const auto asked=sites.find(site);
+    if(asked==sites.end())return false;
+    const auto has=methods.find(target);
+    if(has==methods.end() || std::none_of(asked->second.begin(),asked->second.end(),[&](uint32_t slot){return has->second.count(slot)!=0;}))return true;
+    const auto of=families.find(site);
+    return of!=families.end() && !of->second.count(target);
 }
 struct Nowhere {Why why;};
 std::string g_module;                  // the module of the routine being proven ("mod001::")
@@ -413,7 +448,7 @@ struct ProofServices : bozo::RuntimeServices {
         }
         const Routine *r=draftAt(target);
         const bool jump=tails().count({running,target})!=0;   // a run on into a shared end, not a call
-        if(!r || !r->body || (!jump && !findClean(*r))){
+        if(!r || !r->body || (!jump && (!findClean(*r) || wrongMethod(ctx->r[31].uw[0],target)))){
             if(jump)throw Nowhere{Why::noDraft};
             outCall(ram,ctx,target,0,0,true);return;}
         if(depth>400)throw Nowhere{Why::runsOn};   // tails that jump to each other: a loop
@@ -533,9 +568,9 @@ struct ProofPort : bozo::port::Host {
     }
 };
 
-void provedCall(const Call &outer,uint32_t target,uint32_t ints,uint32_t floats){
+void provedCall(const Call &outer,uint32_t target,uint32_t site,uint32_t ints,uint32_t floats){
     const Routine *r=memoryCall(target)?nullptr:draftAt(target);
-    if(!memoryCall(target) && (!r || !r->body || !findClean(*r)))return outCall(outer.ram,outer.ctx,target,ints,floats);
+    if(!memoryCall(target) && (!r || !r->body || !findClean(*r) || wrongMethod(site,target)))return outCall(outer.ram,outer.ctx,target,ints,floats);
     outer.ctx->r[31].ud[0]=8;             // (not the proven routine's own return)
     outer.rt->services->unknownTarget(outer.ram,outer.ctx,outer.rt,target);
 }
@@ -728,7 +763,7 @@ bool judged(const char *symbol,const std::string &what){
     for(auto [at,end]=all.equal_range(symbol);at!=end;++at)if(what.find(at->second)!=std::string::npos)return true;
     return false;
 }
-struct Verdict {bool ok=true;unsigned unsure=0;std::string first;unsigned savedLost=0,ran=0,ended=0,unread=0,why[7]={};std::string what;};
+struct Verdict {bool ok=true;unsigned savedLost=0,ran=0,ended=0,unread=0,why[7]={};std::string what;};
 
 // VP2S_DECOMP_PROVE_WATCH=<symbol>: where the two memories differ before each of its rounds, and at its difference.
 void tellMemory(const Routine &draft,const char *when,unsigned round,Side &a,Side &b){
@@ -737,36 +772,6 @@ void tellMemory(const Routine &draft,const char *when,unsigned round,Side &a,Sid
     int told=0;
     for(uint32_t at=0;at<bozo::kFlatBytes && told<16;at+=4){uint32_t x,y;std::memcpy(&x,a.ram()+at,4);std::memcpy(&y,b.ram()+at,4);
         if(x!=y){++told;std::fprintf(stderr,"[prove] %s round %u: 0x%x draft 0x%x clean 0x%x\n",when,round,at,x,y);}}
-}
-// VP2S_DECOMP_PROVE_WRONG=<file>: "site target" lines (tools/vp2_clean_wrong_methods.txt): a method that no class has in
-// the slot asked for there. A made-up object led to it, and what it reads that its caller never gave is no evidence.
-std::set<uint32_t> g_loose;             // the calls by an address in memory that the slots file tells no type for
-bool askedWrong(){
-    static const std::set<std::pair<uint32_t,uint32_t>> wrong=[]{
-        std::set<std::pair<uint32_t,uint32_t>> all;const char *const path=VP2S_ENV("VP2S_DECOMP_PROVE_WRONG");
-        if(FILE *const f=path?std::fopen(path,"r"):nullptr){
-            char line[300];unsigned site,target;
-            while(std::fgets(line,sizeof line,f))if(std::sscanf(line,"%x %x",&site,&target)==2)all.emplace(site,target);
-            std::fclose(f);}
-        return all;}();
-    // VP2S_DECOMP_PROVE_SLOTS (tools/vp2_method_slots.py): the slot each site asks for, the slots each method lies in,
-    // and what the classes of the object's type have there, where the text tells the type.
-    static std::map<uint32_t,std::set<uint32_t>> methods,sites,families;
-    static const bool known=[]{
-        const char *const path=VP2S_ENV("VP2S_DECOMP_PROVE_SLOTS");
-        FILE *const f=path?std::fopen(path,"r"):nullptr;
-        if(path && !f){std::fprintf(stderr,"[prove] no slots file %s\n",path);std::_Exit(5);}
-        if(!f)return false;
-        char kind[8];unsigned at,slot;
-        while(std::fscanf(f," %7s %x %x",kind,&at,&slot)==3)if(kind[0]=='l')g_loose.insert(at);else (kind[0]=='m'?methods:kind[0]=='s'?sites:families)[at].insert(slot);
-        std::fclose(f);return true;}();
-    for(const auto &[target,site]:clean::g_asked){
-        if(wrong.count({site,target}))return true;
-        if(const auto asked=known?sites.find(site):sites.end();asked!=sites.end()){
-            const auto has=methods.find(target);
-            if(has==methods.end() || std::none_of(asked->second.begin(),asked->second.end(),[&](uint32_t slot){return has->second.count(slot)!=0;}))return true;
-            if(const auto of=families.find(site);of!=families.end() && !of->second.count(target))return true;}}
-    return false;
 }
 // VP2S_DECOMP_PROVE_LOG: the draft's calls out of the round, for a difference.
 std::string callLog(){
@@ -777,9 +782,6 @@ std::string callLog(){
         std::snprintf(text,sizeof text,"\n   call %zu 0x%x from 0x%x sp 0x%x a0 0x%llx a1 0x%llx a2 0x%llx gives 0x%llx",i,o.target,uint32_t(o.r[31]),uint32_t(o.r[29]),(unsigned long long)o.r[4],(unsigned long long)o.r[5],(unsigned long long)o.r[6],(unsigned long long)o.after[2]);all+=text;}
     return all;
 }
-// A loop that a method nobody would ask for gave the count of (what it left over: more than a thousand million turns).
-void manyAsked(){if(askedWrong())throw Nowhere{Why::call};}
-
 Verdict proveOne(const Routine &draft,const CleanRoutine &clean,Side &a,Side &b,unsigned rounds,unsigned seed=0){
     Verdict v;
     Random g((draft.address+uint64_t(seed)*0x100000000ull)*0x9e3779b97f4a7c15ull+draft.guard);
@@ -896,16 +898,10 @@ Verdict proveOne(const Routine &draft,const CleanRoutine &clean,Side &a,Side &b,
             return false;
         };
         if(!differs())continue;
-        // An object of the made-up memory that no such call would get: a difference with it tells nothing. (Rounds alike count.)
-        // Nor does one behind a pointer that is nothing, or after a call to nowhere.
-        if(!nowhere && !judged(draft.symbol,v.what) && std::none_of(g_outs.begin(),g_outs.end(),[](const Out &o){return o.target<0x80000u;}) && !askedWrong()){
-            // (One that asked a method by a word whose type nothing tells: a real difference shows in more than a few rounds.)
-            if(std::none_of(clean::g_asked.begin(),clean::g_asked.end(),[](const auto &x){return g_loose.count(x.second)!=0;}))return v;
-            if(!v.unsure++)v.first=v.what;
-        }
+        // A difference behind a pointer that is nothing, or after a call to nowhere, tells nothing. (Rounds alike count.)
+        if(!nowhere && !judged(draft.symbol,v.what) && std::none_of(g_outs.begin(),g_outs.end(),[](const Out &o){return o.target<0x80000u;}))return v;
         v.ok=true;v.what.clear();v.ran=ranBefore;v.ended=endedBefore+1;++g_wrongRounds;g_pages.level();
     }
-    if(v.unsure>2 && v.unsure*20>v.ran){v.ok=false;v.what=v.first+" ("+std::to_string(v.unsure)+" rounds, alike "+std::to_string(v.ran)+")";}
     return v;
 }
 }
@@ -937,7 +933,7 @@ void prove(Routine *drafts){
     std::vector<std::pair<const Routine *,const CleanRoutine *>> work;
     for(const Routine *r=drafts;r;r=r->next)if(const CleanRoutine *c=r->body?findClean(*r):nullptr)work.emplace_back(r,c);
     std::sort(work.begin(),work.end(),[](auto &x,auto &y){return x.first->address<y.first->address;});
-    clean::g_marking=true;clean::g_manyAsked=manyAsked;g_trail=VP2S_ENV("VP2S_DECOMP_PROVE_LOG")!=nullptr;
+    clean::g_marking=true;g_trail=VP2S_ENV("VP2S_DECOMP_PROVE_LOG")!=nullptr;
     g_drafts=drafts;draftAt(0);                            // fills g_at
     if(const char *part=VP2S_ENV("VP2S_DECOMP_PROVE_PART")){   // k/n: a share of them, for several processes
         unsigned k=0,n=1;std::sscanf(part,"%u/%u",&k,&n);

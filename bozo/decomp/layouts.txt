@@ -747,13 +747,9 @@ type GraphicsContext
   78 shownPictures[3] ShownPicture
   a8 otherDisplays[3] DisplayRegisters
   120 otherPictures[3] ShownPicture
-  150 drawTag
   160 draw[2] DrawRegisters
-  660 smallTag
   670 smallDraw[2] DrawRegisters
-  b70 thirdTag
   b80 thirdDraw[2] DrawRegisters
-  1080 savedTag
   1090 savedDraw[2] DrawRegisters
   3c60 scaleX
   3c64 scaleY
@@ -1362,7 +1358,7 @@ type BattleSkill
 # ... those that send an attack
 shape BattleSkillShot BattleSkill 196380 196450 196480 1965f0 196620 196650 196680 1966b0 196780 1967b0 1969f0 196a20 196a50 196c00 196cd0 196d00 196d30 196d60 196e30 196e90 196ec0 196f90 196fc0 197090 1970c0 197190 1971c0 1971f0 197220 197250 197280 1972b0 197380 197450 197600 197630 1977d0 197970 1979d0 197a00 197ad0 197b00 197bd0 197c00 197cd0 197d00 197d30 197d60 197d90 197dc0 197df0 197ec0 197f90 198140 198170 198310 1984b0 198510 198540 198610 198640 198710 198740 198810 198840 198870 1988a0 1988d0 198900 198930 198a00 198ad0 198c80 198cb0 198e50 198ff0 199050
   49 begun
-  slot 20 begin
+  slot 20 begin *BattleAttack
   slot 24 finish
   38 attack *BattleAttack
   3c attackKind
@@ -5161,7 +5157,7 @@ shape ScreenBrightness SceneObject 159d10
   a5 listStale
   a8 brightnessKind
   ac multiplied
-  b0 added
+  b0 added[3]
   c0 factorR
   c4 factorG
   c8 factorB
@@ -9176,7 +9172,7 @@ returns 377350 BattleScreenEffect
 returns 39f3b0 NodeOnAJoint
 returns 29a720 FrameReadback
 returns 23f120 Model
-returns 5084f0 BattleAttack
+returns 5084f0 ItemEffect
 returns 3b1640 EventMessageWindowPage
 returns 3aff10 ChoicePage
 returns 202150 DmaQueue
@@ -10930,7 +10926,7 @@ type ActionOfHeadTurn
 shape ActionOfCharacterMusic CharacterAction 15dfa0
 type ActionOfCharacterMusic
   1c musicTrack
-  20 musicValueSet
+  20 musicVolumeSet
 shape ActionOfHidingANode CharacterAction 15de00
 type ActionOfHidingANode
   1c nodeName[]
@@ -14197,7 +14193,6 @@ type PlacedObject
   51 worldChanged
 type Model
   648 skeleton *MeshElementSkeleton
-  7aa settingsOfFile[]
 type MeshElementSkeleton
   3c boneNodes
   50 matricesHalf
@@ -16936,6 +16931,203 @@ type BattleManagerAt150
   42d cameraAimAsked
   438 inReachTold
   439 outOfReachTold
+type EffectRecord
+  264 listedMost
+type SplinePieceOfPlaces
+  20 wayFrom Vec4
+  30 wayTo Vec4
+type ChainLink
+  70 linkRotation Vec4
+  80 linkRotationBefore Vec4
+type LightBody
+  48 strengthGiven
+  65 castsShadows
+  68 shadowStrength
+  6c skippedWhenAsked
+  6d canBeStrongest
+  6f listedWhenOff
+type CameraBody
+  34 glareWeight
+  38 glareDivide
+type FlareBody
+  23 flashesInFile
+type ColliderBody
+  18 rectangleMarks
+type NodeHeader
+  c filterKindInFile
+  d filterFormatInFile
+  90 ownersNumber
+type FieldSnapshot
+  8 nextKept
+  c previousKept
+  10 orderKept
+  12 listedKept
+  13 objectFlagsKept
+  14 listKept
+type FieldCharacterBase
+  7b0 stepSound
+  7b8 stepVolume
+  7bc stepKind
+type ActionOfLooking
+  1c secondEyeX
+  20 secondEyeY
+  24 firstEyeX
+  28 firstEyeY
+type ActionOfCharacterMusic
+  24 musicPitchSet
+  28 musicChangeTime
+type ActionOfSound
+  28 soundPitch
+  2c soundVolume2
+type ActionOfCameraPoints
+  20 pointsScale
+  24 pointsTime
+type BattleMotion
+  110 stepOfNode Vec4
+type OneScreenBar
+  d0 leftTopX
+  d4 leftTopY
+  d8 rightTopX
+  dc rightTopY
+  e0 leftBottomX
+  e4 leftBottomY
+  e8 rightBottomX
+  ec rightBottomY
+given PageScene a1 2f1ab0
+type GraphicsContext
+  150 drawTag GifTag
+  660 smallTag GifTag
+  b70 thirdTag GifTag
+  1080 savedTag GifTag
+  1190 keptTag GifTag
+  11a0 smallDrawKept[2] DrawRegisters
+type BattleCamera
+  90 watchedIds[4]
+  210 targetNow Vec4
+type PlayingSound
+  280 soundPlaceGiven Vec4
+type FieldCharacter
+  620 placePutAt Vec4
+type UnitShadow
+  7f0 shadowBall Vec4
+type StoryBlock
+  19c chapterNumber
+  27dc mapFloorShown
+  27de mapBrightFloors
+type Text15a2f0
+  120 readAt
+type MpegDecoder
+  10c firstBlocks
+  110 secondBlocks
+  114 thirdBlocks
+type ScreenFeedbackPicture
+  9c packetRows
+type SpellCastAfterimage
+  90 packetRows
+type SecondGlowFilter
+  9c packetRows
+type GlowFilter
+  9c packetRows
+type DepthOfFieldColourCopy
+  c8 packetRows
+type LightsOnASphere
+  18 packetRows
+type CameraJob
+  8 packetRows
+type FieldLeader
+  470 rotationAtSwap Vec4
+type FieldPlatformOfAnEvent
+  540 placeAtStart Vec4
+  550 rotationAtStart Vec4
+type FieldCharacterBase
+  3d8 bodyModeNow
+type UnitAura
+  18 auraUnitId
+type Model
+  da4 groupsHiddenBefore
+type CharacterPanel
+  538 memberShown
+type EntryRowsPage
+  acc rowShown
+type CampTickedLine
+  391 tickedBefore
+type ShopScreen
+  168c8 answerKept
+type OwnedItemsPage
+  6bc itemUnderCursor
+type CampMenu
+  10c answerOfPage
+  b8 commandKinds
+type BattleFileRequests
+  4ac lastTicket
+type AttackCastLater on BattleSoundOwner
+  30 castRotation Vec4
+  40 castPlace Vec4
+  50 castTowards Vec4
+  60 castSkill
+  64 castSpell
+table 1727b0 0 AttackCastLater
+type GroundGridFile
+  14 heightStepInFile
+type SecondStagedDisplay
+  1b0 turnedPictures[2] TurnedPicture
+type BattleUnit
+  11ec soundCuePlayers[8] *SoundCuePlayer
+type ScreenBrightness
+  f0 firstFrameListed
+  f8 secondFrameListed
+  100 firstPictureListed
+  108 secondPictureListed
+type ModelFileSetting size 1
+  0 value
+type Model
+  7aa settingsOfFile[16] ModelFileSetting
+type SaveIconColour size 10
+  0 iconRed
+  4 iconGreen
+  8 iconBlue
+  c iconUnused
+type SaveIconFile size 3c4
+  0 markP
+  1 markS
+  2 mark2
+  3 markD
+  6 titleBreak
+  c backOpacity
+  10 backColours[4] SaveIconColour
+  50 lightDirections[3] Vec4
+  80 lightColours[3] Vec4
+  b0 ambientColour Vec4
+  c0 title[17]
+type CampDataPageObject
+  3c saveIcon SaveIconFile
+type HangingJoint size 50
+  10 gravityPlace Vec4
+  20 jointOwner *FieldCharacter
+  24 jointModel *Model
+  28 jointNode *RenderNode
+  2c gravityNode *RenderNode
+  30 jointLength
+  34 jointDrop
+  38 heightUnderModel
+  3c jointSwing
+  40 jointFlags
+given HangingJoint a0 mod003:42f5c0
+fresh HangingJoint 50 in mod003:431ea0
+type FieldCharacter
+  558 hangingJoints[4] *HangingJoint
+  570 hangingJointCount
+  4e0 wholeMoveOffset Vec4
+  518 wholeMoveTargetId
+  540 wholeMoveSpread
+  544 homeRiseStep
+  548 homeBehindLeader
+type ActionOfAWholeMove
+  30 offsetGiven Vec4
+  48 targetIdGiven
+  54 spreadGiven
+  58 riseStepGiven
+given FieldCharacter a0 mod003:431ea0 mod003:4320e0
 bodies NodeHeader 8 ModelPack 1c 28=ProjectorBody 30=FlareBody 4=LightBody 42=WindBody 41=PointForceBody 40=FanForceBody 15=WallBody 16=SphereBody 45=ColliderBody 37=CapsuleBody 38=BallBody 39=PlaneBody 47=SolidRectangleBody 26=SheetBody 25=RingBody 24=RingBody 20=SteadyForceBody 21=DragForceBody 22=GravityBody 19=ChanceBody 36=ChainBody
 bodies NodeHeader 8 ModelPack 20 *=CameraBody
 given MovingPicture a0 2ec260

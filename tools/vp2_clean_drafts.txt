@@ -15,6 +15,7 @@
 100b30 a0 ArrayOfObjects
 100b30 a0 AttackAfterACount
 100b30 a0 AttackAlongAPath
+100b30 a0 AttackCastLater
 100b30 a0 AttackFlight
 100b30 a0 AttackGivenAnotherTarget
 100b30 a0 AttackInListedParts
@@ -2088,6 +2089,7 @@
 2bedb0 a0 ActionOfWaitingFrames
 2bedb0 a0 ActionOfWalkMode
 2bedb0 a0 ActionOfWantedMotion
+2bedb0 a0 AttackCastLater
 2bedb0 a0 AttackThatFades
 2bedb0 a0 BattleAction
 2bedb0 a0 BattleAnimatedObject
@@ -2209,7 +2211,6 @@
 2bedb0 a0 LetterLine
 2bedb0 a0 LightHiddenTest
 2bedb0 a0 LightsOnASphere
-2bedb0 a0 ListLink
 2bedb0 a0 LoadingSign
 2bedb0 a0 MapAirEmitter
 2bedb0 a0 MapChange
@@ -2290,7 +2291,7 @@
 2bedb0 a1 BattleControl
 2bedb0 a1 BattleManager
 2bedb0 a1 FieldMap
-2bedb0 a1 ListLink
+2bedb0 a1 PageScene
 2bedb0 a1 SceneObject
 2bedb0 a2 BattleControl
 2bedb0 a2 BattleManager
@@ -3170,7 +3171,9 @@
 366990 a3 UnitsToChoose
 366a30 a2 BattleControl
 366a30 a2 GraphicsContext
+366a30 a2 Vec4
 366a30 a3 SceneList
+366a30 a3 Vec4
 366a90 a0 FieldPlatform
 366a90 a0 FieldPlatformOfAnEvent
 366a90 a1 RenderNode
@@ -3902,8 +3905,8 @@
 3ccca0 a0 TenIncomingPieces
 3ccca0 a0 TurningGauge
 3ccf90 a1 FieldLeader
+3ccfb0 a0 FieldCharacter
 3ccfb0 a0 FieldCharacterThatNoticesTheLeader
-3ccfb0 a0 FieldCharacterWithMoves
 3ccfd0 a0 ActionPointsGauge
 3ccfd0 a0 BattleMenu
 3ccfd0 a0 BattleMenuLists
@@ -5372,7 +5375,7 @@
 431d90 a0 FieldLeader
 431e80 a0 FieldCharacterBase
 431e80 a0 FieldLeader
-431ea0 a0 FieldCharacterWithMoves
+431ea0 a0 FieldCharacter
 432120 a0 FieldCharacterBase
 432170 a0 FieldEnemy
 432170 a0 FieldLeader

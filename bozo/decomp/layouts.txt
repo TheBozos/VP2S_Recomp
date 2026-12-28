@@ -2286,10 +2286,13 @@ table 1693a8 b0 ElementPage
 table 169468 b0 ElementPage
 type MemberCardOfScreen14 on ElementPage
 table 169cd8 b0 MemberCardOfScreen14
+table 169c5c 20 MemberCardOfScreen14
 type SkillBoardPage on ElementPage
 table 169eb8 b0 SkillBoardPage
+table 169e3c 20 SkillBoardPage
 type TwoShortListsPage on ElementPage
 table 16a088 b0 TwoShortListsPage
+table 16a00c 20 TwoShortListsPage
 table 16a208 b0 CampListPage
 table 16a308 b0 CampListPage
 table 16a428 b0 DetailPage
@@ -2298,21 +2301,26 @@ table 16a5b8 b0 CampPage
 table 16a768 b0 ElementPage
 type MemberNumberPage on ElementPage
 table 16a8e8 b0 MemberNumberPage
+table 16a86c 20 MemberNumberPage
 table 16a9a8 b0 ListPage
 type MemberCardOfScreen15 on ElementPage
 table 16aac8 b0 MemberCardOfScreen15
+table 16aa4c 20 MemberCardOfScreen15
 table 16abb8 b0 DialoguePage
 table 16aca8 b0 ElementPage
 type BattleRecordsChoicePage on ElementPage
 table 16ada8 b0 BattleRecordsChoicePage
+table 16ad2c 20 BattleRecordsChoicePage
 type BattleRecordRow on ElementPage
 table 16ae78 b0 BattleRecordRow
 table 16ade0 10 BattleRecordRow
 table 16b0d8 b0 DataPage
 type MemberCardOfScreen18 on ElementPage
 table 16b1c8 b0 MemberCardOfScreen18
+table 16b14c 20 MemberCardOfScreen18
 table 16b288 b0 CampListPage
-table 16b3a8 b0 AttacksPage
+type MemberAttacksPage on AttacksPage
+table 16b3a8 b0 MemberAttacksPage
 table 16b488 b0 DetailPage
 table 16b5d8 b0 DetailPage
 type CharacterStatusPage on ElementPage
@@ -2327,12 +2335,14 @@ type MemberListPage on CampListPage
 table 16b828 b0 MemberListPage
 type MemberCardOfScreen19 on ElementPage
 table 16b948 b0 MemberCardOfScreen19
+table 16b8cc 20 MemberCardOfScreen19
 table 16ba08 b0 CampListPage
 table 16bb58 b0 DetailPage
 table 16bc18 b0 ElementPage
 table 16bcd8 b0 CampListPage
 type MemberCardOfScreen20 on ElementPage
 table 16bdd8 b0 MemberCardOfScreen20
+table 16bd5c 20 MemberCardOfScreen20
 table 16c028 b0 ElementPage
 table 16c138 b0 ElementPage
 table 16c258 b0 ScrollingListPage
@@ -2346,12 +2356,14 @@ table 16c3ec 20 SealstoneStrip
 table 16c3d0 10 SealstoneStrip
 type PictureGroupPage on ElementPage
 table 16c638 b0 PictureGroupPage
+table 16c5bc 20 PictureGroupPage
 table 16c6f8 b0 ElementPage
 table 16c7e8 b0 DetailPage
 table 16c8b8 b0 CampPage
 table 16c978 b0 CampListPage
 type MemberCardOfScreen22 on ElementPage
 table 16ca98 b0 MemberCardOfScreen22
+table 16ca1c 20 MemberCardOfScreen22
 table 16cb58 b0 DialoguePage
 table 16cc48 b0 ChoicePage
 table 16cd18 b0 ElementPage
@@ -6492,7 +6504,7 @@ type MemberCardOfScreen22
   fc members *PartyRecord
   1434 change
   1438 changeStep
-class AttacksPage_16b3a8
+type MemberAttacksPage
   104 record *PartyRecord
   1830 memberId
 type MemberListPage
@@ -9338,7 +9350,7 @@ returns 113420 BlankQueue
 returns 107a20 SoundStreams
 returns 1010f0 SoundPlayer
 # The steps that pages and screens go through, each compared with every step and raised by one;
-class CampWindowPage_16a828
+type PartyWindowPage
   1340 pageStep
 type SealstonePage
   bf8 pageStep
@@ -12169,7 +12181,8 @@ type CampWindowPage on ElementPage
   fc menuMessages
   100 window DialogueWindow
 table 16a6a8 b0 CampWindowPage
-table 16a828 b0 CampWindowPage
+type PartyWindowPage on CampWindowPage
+table 16a828 b0 PartyWindowPage
 type PlaceNameBanner
   60 bannerPictures *EventTextureUploader
   68 bannerOwner
@@ -12198,7 +12211,7 @@ type CampScreen20
 class FormationPage_16aca8
   1c2c listScroll
   1c34 scrollWay
-class AttacksPage_16b3a8
+type MemberAttacksPage
   1828 lineCount
 type MemberCardOfScreen18
   1554 change
@@ -17217,7 +17230,7 @@ type MotionNumber
   42 ofMotion66
 type GaussianBlur
   460 waysBlurred
-type AttacksPage_16b3a8
+type MemberAttacksPage
   1834 showsSecondList
 type CampPageAttacks
   1c secondListAsked
@@ -21630,7 +21643,252 @@ method mod020:4a3120 DetailPage::openOnScreen20
 method mod022:497df0 DetailPage::openOnScreen22
 method mod019:49c340 DetailPage::openOnScreen19
 method mod018:49e6b0 DetailPage::openOnScreen18
-method mod015:4967b0 CampWindowPage::openOnScreen15
+method mod015:4967b0 PartyWindowPage::openOnScreen
+method 267940 FieldModelPack::buildNodes
+method 21e9e0 Scene::drawObjects
+method 41e970 BattleUnitBase::stepStatus
+method 399520 BattleManagerAt150::stepPhase
+method 3c16d0 BattleUnitBase::strengthenByRecord
+method 473570 BattleMenuPage::itemWorksOnTarget
+method mod028:509470 BattleUnitEnemyBase::stepPartEffects
+method 3a9210 BattleManagerAt150::stepOthers
+method mod024:496090 FieldMapView::drawMapLinks
+method mod023:495580 ShopScreen::stepScreen
+method 4f4f50 BattleManagerAt16c::stepGroundNodes
+method 21e3d0 Scene::sortIntoLists
+function 38f7f0 makeSkillOfUse
+function 3bb510 makeEnemyByNumber
+function 3baa90 makePartyCharacterByNumber
+method mod020:497ef0 CampScreen20::useChosenItem
+method 422b50 FieldMap::stepLoading
+method 45c110 BattleNotePage::showItem
+function 102650 unpackFile
+method 47b250 ReachMark::layStrips
+method 2dcc90 ScaledPicture::writePackets
+method 2b39f0 ModelPack::playMotion
+method 457ad0 FieldMapView::drawMapMesh
+method 455780 FieldMapView::makeMapMesh
+method 219620 MeshElements::rebuildPackets
+method 47e470 DetailPage::showSkill
+method 47e290 DetailPage::showItem
+method 23cba0 Model::putPicturesInMemory
+function 3d0030 giveExperience
+method 4a8c40 ShopDetailPage::showItem
+method 3aa610 BattleManagerAt150::stepQuestion
+method 43f470 FileSequence::stepReading
+method 3e8fb0 EventInterpreter::fillOperations
+method 49a630 CampScreen21::stepScreen
+method mod015:49e920 FormationPage::stepList
+method 3b6e80 BattleUnitLoader::stepFiles
+method 3078d0 BattleEntryCapture::writePackets
+method mod109:530cd0 ArcherWithSwingingString::stepShooting
+method mod250:53ef30 AimingEnemy17b0::stepShooting
+method mod096:530170 Archer::stepShooting
+method 497170 CampDataPageObject::stepSaving
+method 20e510 SceneLights::strongestAt
+method 481f80 GroundZones::makeCells
+method 489640 BattleUnit::findPartsByName
+method 46d2c0 BattleMenu::openPages
+method 25e910 ModelPack::makeNodeChains
+method 4ef6f0 ActionPointsGauge::writePicture
+method 2e64b0 GaussianBlur::writePackets
+method 4f9a70 BattleTargetGauge::writePicture
+method 4c28d0 BattleTexturePicture::writePackets
+function 363d90 refillRandomWords
+method 415310 FieldCharacterBase::startWantedMotion
+method 3c66f0 BattleUnitBase::workOutStats
+method 387fa0 ActionOfFlags::changeFlags
+method 4e4980 ActionChoice::testRules
+method 2c9100 ScreenBrightness::writePackets
+method 3f7910 BattleUnitBase::makeDust
+method mod331:5460c0 AttackInSteps::stepWithTrait
+method 4a2190 SealstoneDetailsPage::showStone
+method 239430 Model::makePictureChanges
+method 4b8b70 StagedBattleDisplay::writePicture
+method 4b1700 UnitStatusPage::openOn
+method 4eb700 BattleManagerAt168::stepFiles
+method mod155:532df0 EnemyWithALastAction::stepLastAction
+method 49b040 CampPartyScreen::stepScreen
+method 434cc0 GroupedScenery::returnGroups
+method 39dda0 FieldObjectLikeAnother::stepCopies
+method 43c440 GroupedScenery::makeFromPack
+method 1efaf8 MpegMovie::decodePicture
+method 29f760 PictureProjector::stepProjector
+method 49acb0 CharacterStatusPage::alignNumbers
+method 497580 CampScreen20::useItemOnParty
+method 41e6d0 BattleUnitBase::stepUnit
+method 42b560 BattleGroundGrid::findWayCells
+method 3d6670 TheBattle::testStrike
+method 2e3f00 LightsOnASphere::writePackets
+method mod238:53e0b0 AttackThatComesBack::stepAttack
+function 361f90 constructBattle
+method 4f8460 BattleTargetGauge::writeLife
+method 20f440 SceneLights::readLights
+method 43f9b0 FileSequence::stopSequence
+method 2c83e0 ScreenBrightness::writePart
+method mod098:530720 ArcherWithSeveralArrows::stepShooting
+method mod148:532380 AttackOnTheScenery::stepAttack
+method 498b20 ShopScreen::listGoods
+method 480ad0 DetailPage::open
+method 23e8a0 Model::makeListRooms
+method mod159:532e80 EnemyWithTurningModels::stepModels
+method 49c690 CampScreen21::closeScreen
+method 1166e0 GraphicsContext::makeExtraPicture
+method mod003:43de50 GroupedFile::setFile
+method 46f780 FieldSealstoneMenu::loadMessages
+method 454ee0 FieldMapView::readPlaces
+function 3b34e0 changeStatesOfParty
+method 3aa340 BattleManagerAt150::showComingZones
+method 3aa0b0 BattleManagerAt150::showComingReach
+method 46feb0 BattleMenuPage::startChoosingTarget
+method 3dc4e0 BattleUnitBase::findWantedTarget
+method 3ac860 EventInterpreter::setSceneState
+function 3e7900 makeFollowingScenery
+method 49bec0 MemberAttacksPage::showMember
+method 417e00 BattleUnitBase::searchWithBlades
+method 407180 BattleUnitBase::placeBlades
+method 47ded0 BuiltModelRef::dropModel
+method 3f1000 BattleUnitBase::startTransfer
+method 3f09f0 BattleUnitBase::endTransfer
+method 3f1300 BattleUnitBase::transferTakes
+method 3f1700 BattleUnitBase::startFrailty
+method 3f1500 BattleUnitBase::endFrailty
+method 3f1910 BattleUnitBase::frailtyTakes
+method 3f1cd0 BattleUnitBase::startConfusion
+method 3f1b10 BattleUnitBase::endConfusion
+method 3f1f20 BattleUnitBase::confusionTakes
+method 3f2280 BattleUnitBase::startSilence
+method 3f2130 BattleUnitBase::endSilence
+method 3f27a0 BattleUnitBase::startCurse
+method 3f25e0 BattleUnitBase::endCurse
+method 3f2d40 BattleUnitBase::startPoison
+method 3f2b80 BattleUnitBase::endPoison
+method 3f3390 BattleUnitBase::startStone
+method 3f3110 BattleUnitBase::endStone
+method 3f37c0 BattleUnitBase::stoneTakes
+method 3f3dd0 BattleUnitBase::startFrozen
+method 3f39c0 BattleUnitBase::endFrozen
+method 3f4190 BattleUnitBase::frozenTakes
+method 3f4560 BattleUnitBase::startParalysis
+method 3f4390 BattleUnitBase::endParalysis
+method 3f4790 BattleUnitBase::paralysisTakes
+method mod028:3f4b60 BattleUnitBase::startFaint
+method 3f4990 BattleUnitBase::endFaint
+method 3f4d30 BattleUnitBase::faintTakes
+method 40af60 BattleUnitBase::tryStates
+function 4b4090 useItemOnUnit
+method 39c690 BattleManagerAt150::endFaintOfActing
+method 3fd160 BattleUnitBase::placeUnitBalls
+method 3fd520 BattleUnitBase::makeBodyFromFile
+method 4a7380 ShopDetailPage::showMember
+method mod015:49c9c0 CampPartyScreen::makePartingGifts
+method 425c20 BattleGroundGrid::readFile
+method mod020:49e330 CampScreen20::closeScreen
+method 497a40 SettingsPage::changeSetting
+method 1ef258 MpegDecoder::readHeaders
+method 4ed8d0 BattleSystemAt94::writePanel
+method 4ed130 BattleSystemAt94::writeTargets
+method 49b3c0 ParticleBurstModel::dropEndedBursts
+method 1104f0 SoundPlayer::startStream
+method 257720 SceneLight::strengthAtPlace
+method 43b050 GroupedScenery::stepFade
+method 3b03f0 SpokenMessagePage::stepMouths
+method 434fe0 FieldCharacter::chooseWayAround
+function 21df10 OffscreenTargetEnter_writePackets
+method 4d8be0 SecondStagedDisplay::writePicture
+method 4bdd50 BattleSystemAtA0::writePicture
+method 47bdd0 ReachMark::placeMarkModel
+method 44dcf0 ItemsWonList::writePicture
+method 4e3cc0 AttackInTheMaking::bonusByReachShape
+method 495a50 MemberCardOfScreen18::readStats
+method 497710 MemberCardOfScreen15::readStats
+method mod019:49e090 MemberCardOfScreen19::readStats
+method 499d50 MemberCardOfScreen22::readStats
+method 4a32a0 MemberCardOfScreen14::readStats
+method 3dbd20 BattleUnitBase::chooseTargetAmongAll
+method 3dba50 BattleUnitBase::chooseTargetWithout
+function 3d9c10 sayLineOfKind
+method 488a60 BattleUnit::dropActionEntries
+function 4b3980 targetsOfItem
+function 4b3dd0 unitsWithinSphere
+method 4b6500 BattleSystemAtA4::startItemUse
+method 4f3c00 BattleManagerAt16c::sortGroundNodes
+function 46e760 sealstoneWorksOnMap
+method 2e8e80 TextBase::numberIntoLetters
+method 1ecd58 MpegDecoder::waitForBits
+method 1ed0e8 MpegDecoder::waitForIpu
+method 1ecbf0 MpegDecoder::waitUntilIpuIdle
+method 46c450 BattleMenu::writeTabs
+method 3b0ea0 EventMessageWindowPage::stepMouths
+method 425dc0 GroundGrids::freeGrids
+method mod010:48f8b0 WorldMap::showSpots
+method 3c57a0 TargetRig::placeOfFollowed
+method 41f8c0 ObjectBody::tieToTracks
+method 2b4720 MotionData::makeTracksFor
+method 1f0f48 MpegDecoder::workOutStamps
+method 44faa0 ItemsWonList::openFor
+method 4fe5c0 BattleNumbers::startNumber
+method mod028:49caf0 AttackFlight::stepFlightTime
+method 2b1ca0 MotionData::moveByTrack
+function 45dd30 makeCampGraphics
+method 1f0818 MpegDecoder::pointAtFrames
+method 3e47b0 BattleUnitBase::placesOfLimbs
+method mod019:4956e0 CampScreen19::stepScreen
+method 4a1dc0 CampScreen14::stepScreen
+method 311a20 ChoicePage::fitAnswers
+method 37a570 BattleCamera::stepCamera
+function mod020:49f900 sortItemRowsByNumber6
+function 4a08a0 sortItemRowsByAttack
+function 4a0580 sortItemRowsByMagic
+function mod020:4a0260 sortItemRowsByNumber3
+function 49ff40 sortItemRowsByNumber4
+function 49fc20 sortItemRowsByNumber5
+function mod014:49f0f0 sortListedRowsByAttack
+function 49ee10 sortListedRowsByMagic
+function 49eb30 sortListedRowsByNumber3
+method mod022:495770 CampScreen22::stepScreen
+method mod022:496770 CampScreen22::closeScreen
+method mod016:49d090 CampScreen16::closeScreen
+method mod016:498030 CampDataPageObject::stepReading
+method 4a3380 MemberCardOfScreen20::showMember
+given GraphicsContext a1 267940
+given SceneList a2 267940
+given SceneLights a3 267940
+given BattleManagerAt148 a0 38f7f0
+given BattleUnitLoader a0 3bb510
+given BattleUnitLoader a0 3baa90
+given PackedFileHead a1 102650
+given ModelPack a1 2b39f0
+given ModelPack a2 2b39f0
+given BattleSounds a0 3d0030
+given PackEntry a3 25e910
+given DrawListWriter a1 4c28d0
+given BattleOpening a0 363d90
+given RenderCamera a1 39dda0
+given GraphicsContext a2 43c440
+given SceneList a3 43c440
+given GridCell a3 42b560
+given BattleUnitBase a1 3d6670
+given TouchedUnit a2 3d6670
+given SceneLights a2 2e3f00
+given ShopLine a1 498b20
+given BattleSetupHolder a1 mod003:43de50
+given EventInterpreter a0 3b34e0
+given BattleUnitBase a1 40af60
+given Model a1 257720
+given Scene a0 21df10
+given MotionVectors a2 1ee2a8
+given MenuCursor a2 497710
+given BattleUnitBase a0 3d9c10
+given ModelPack a1 4f3c00
+given FieldSealstoneMenu a0 46e760
+given MotionData a1 41f8c0
+given ModelPack a1 2b4720
+given MpegPicture a2 1f0f48
+given GainsShown a1 44faa0
+given BattleControl a2 mod028:49caf0
+given MotionTrack a1 2b1ca0
+given CampFiles a0 45dd30
 bodies NodeHeader 8 ModelPack 1c 0=UpperLightBody 1=PartSetsBody 29=ProjectorBoxBody 43=SolidBoxBody 28=ProjectorBody 30=FlareBody 4=LightBody 42=WindBody 41=PointForceBody 40=FanForceBody 15=WallBody 16=SphereBody 45=ColliderBody 37=CapsuleBody 38=BallBody 39=PlaneBody 47=SolidRectangleBody 26=SheetBody 25=RingBody 24=RingBody 20=SteadyForceBody 21=DragForceBody 22=GravityBody 19=ChanceBody 36=ChainBody
 bodies NodeHeader 8 ModelPack 20 *=CameraBody
 given MovingPicture a0 2ec260

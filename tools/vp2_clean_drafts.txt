@@ -613,6 +613,7 @@
 100be0 a0 KeptTrack
 100be0 a0 LetterPointer
 100be0 a0 LongBitWord
+100be0 a0 MotionData
 100be0 a0 MotionNumber
 100be0 a0 MotionTrack
 100be0 a0 ObjectInTurn
@@ -636,6 +637,7 @@
 101070 a3 BlankRequest
 1010e0 a2 BlankQueue
 101320 a1 FieldSnapshot
+102650 a1 PackedFileHead
 102ba0 a0 DiscReader
 102c70 a0 DiscReader
 102e40 a0 DiscReader
@@ -1863,6 +1865,7 @@
 25e800 a0 TrackPoolTimed40_90
 25e800 a1 TimedKeyTrack40
 25e880 a0 ModelPack
+25e880 a1 ModelPack
 25e880 a1 MotionData
 25e910 a0 FieldModelPack
 25ef10 a0 ModelPack
@@ -1917,6 +1920,7 @@
 266e30 a0 ModelPack
 266e30 a1 EventArgument
 266e30 a2 PlayingMotion
+266e30 a3 BattleUnitBase
 266e30 a3 RenderCamera
 266fd0 a0 FieldModelPack
 267120 a0 FieldModelPack
@@ -2025,7 +2029,6 @@
 29eae0 a0 MeshElementHeightGrid
 29ef40 a0 HeightGrid
 29f190 a0 MeshElementHeightGrid
-29fc00 a0 EngineObjectRoot
 2a11f0 a0 FlatShadow
 2a11f0 a0 Model
 2a11f0 a0 ParticleEmitter
@@ -2095,6 +2098,7 @@
 2b23c0 a1 RenderNode
 2b2470 a0 MotionData
 2b2470 a1 PlaceWithChanges
+2b25d0 a0 ModelPack
 2b25d0 a0 MotionData
 2b25d0 a2 ModelPack
 2b26c0 a0 MotionData
@@ -2794,6 +2798,7 @@
 2ec960 a0 MoviePageOfTitle
 2ec960 a0 OptionRowsPage
 2ec960 a0 OwnedItemsPage
+2ec960 a0 PartyWindowPage
 2ec960 a0 PausePanel
 2ec960 a0 PictureGroupPage
 2ec960 a0 PlaceNamePage
@@ -2875,6 +2880,7 @@
 2ecd00 a0 MessageWindowPage
 2ecd00 a0 MoviePageOfTitle
 2ecd00 a0 OptionRowsPage
+2ecd00 a0 PartyWindowPage
 2ecd00 a0 PausePanel
 2ecd00 a0 PictureGroupPage
 2ecd00 a0 PlaceNamePage
@@ -6314,11 +6320,15 @@
 482ea0 a0 GroundZones
 4836a0 a0 BattleUnit
 4839e0 a0 BattleUnit
+484130 a0 BattleUnit
+484380 a0 BattleUnit
 484590 a0 BattleUnit
+4849b0 a0 BattleUnit
 484ac0 a0 BattleUnit
 484c00 a0 BattleUnit
 484db0 a0 BattleUnit
 484ef0 a0 BattleUnit
+4850f0 a0 BattleUnit
 486100 a0 BattleUnit
 486c90 a0 EnemyThatHealsByHits
 487a30 a0 BattleUnit
@@ -6686,7 +6696,7 @@
 495a50 a0 MemberCardOfScreen18
 495c50 a1 CampScreen20
 495f10 a0 ElementPage_16a6d0
-495fb0 a1 CampPageParty
+495fb0 a1 CampPartyScreen
 496110 a0 CampMenu
 496240 a0 AttackThatOthersJoin
 496280 a0 AnyCampScreen
@@ -6695,7 +6705,7 @@
 4966b0 a0 AnyCampScreen
 4966f0 a0 AnyCampScreen
 496780 a0 AnyCampScreen
-4967b0 a1 CampPageParty
+4967b0 a1 CampPartyScreen
 496850 a0 AnyCampScreen
 496880 a0 AnyCampScreen
 496920 a1 GeneralRecord
@@ -6704,7 +6714,7 @@
 4970b0 a0 CharacterStatusPage
 4970b0 a0 CharacterStatusPage_16b610
 497170 a0 CampDataPageObject
-497180 a1 CampPageParty
+497180 a1 CampPartyScreen
 4971e0 a0 SettingsPage
 497580 a0 CampScreen20
 497670 a0 SettingsPage
@@ -6766,7 +6776,7 @@
 49a9d0 a0 ParticleBurstModel
 49aa10 a0 MemberCardOfScreen15
 49aa10 a2 MenuCursor
-49aac0 a1 CampPageParty
+49aac0 a1 CampPartyScreen
 49abb0 a0 SkillBoardPage
 49acb0 a0 CharacterStatusPage
 49adc0 a1 CampScreen14
@@ -6798,7 +6808,7 @@
 49bea0 a0 CharacterStatusPage
 49bea0 a0 CharacterStatusPage_16b610
 49bec0 a0 AttacksPage
-49bec0 a0 AttacksPage_16b3a8
+49bec0 a0 MemberAttacksPage_16b3a8
 49bf40 a0 AttackAfterACount
 49bf40 a0 AttackAlongAPath
 49bf40 a0 AttackGivenAnotherTarget
@@ -6859,13 +6869,13 @@
 49df90 a0 AnyCampScreen
 49df90 a2 MenuCursor
 49dfa0 a0 CampScreen20
-49dfb0 a0 CampPageParty
+49dfb0 a0 CampPartyScreen
 49e000 a0 FieldSealstoneMenu
 49e0e0 a0 FieldSealstoneMenu
 49e100 a0 AnyCampScreen
 49e130 a0 CampListPage
 49e140 a0 AttacksPage
-49e140 a0 AttacksPage_16b3a8
+49e140 a0 MemberAttacksPage_16b3a8
 49e170 a0 CampScreen20
 49e1b0 a1 Vec4
 49e1b0 a3 BattleUnitBase
@@ -6903,18 +6913,21 @@
 49f9c0 a0 BattleListed
 49fc20 a0 OwnedItemsPage
 49fe90 a0 ElementPage_16e030
-49fea0 a0 FormationPage_16aca8
+49fea0 a0 FormationPage
 49ff30 a0 ListedItemsPage
 49ff40 a0 OwnedItemsPage
 4a0100 a0 MenuFileGroup
+4a01a0 a0 FormationPage
 4a01a0 a0 FormationPage_16aca8
 4a0210 a0 ListedItemsPage
+4a02e0 a0 FormationPage
 4a02e0 a0 FormationPage_16aca8
+4a03a0 a0 FormationPage
 4a03a0 a0 FormationPage_16aca8
 4a04d0 a0 ListedItemsPage
-4a0530 a0 FormationPage_16aca8
+4a0530 a0 FormationPage
 4a0580 a0 OwnedItemsPage
-4a05a0 a0 FormationPage_16aca8
+4a05a0 a0 FormationPage
 4a0630 a0 BattleRadar
 4a0790 a0 ListedItemsPage
 4a08a0 a0 OwnedItemsPage
@@ -7782,15 +7795,15 @@ mod014 4a3040 a0 AnyCampScreen
 mod014 4a3110 a0 AnyCampScreen
 mod014 4a7870 a1 CampScreen14
 mod015 4959f0 a0 ElementPage_16a6d0
-mod015 496470 a0 CampWindowPage_16a828
-mod015 496cf0 a1 CampPageParty
+mod015 496470 a0 PartyWindowPage_16a828
+mod015 496cf0 a1 CampPartyScreen
 mod015 496f80 a0 ListPage
-mod015 49c9c0 a0 CampPageParty
+mod015 49c9c0 a0 CampPartyScreen
 mod015 49e120 a0 CampPageParty
 mod015 49e920 a0 FormationPage_16aca8
-mod015 4a0060 a0 FormationPage_16aca8
+mod015 4a0060 a0 FormationPage
 mod015 4a0250 a0 FormationPage_16aca8
-mod015 4a0db0 a1 CampPageParty
+mod015 4a0db0 a1 CampPartyScreen
 mod016 4962b0 a0 BattleRecordRow
 mod016 496430 a0 BattleRecordRow
 mod016 498030 a0 CampDataPageObject
@@ -7799,7 +7812,7 @@ mod016 49cd60 a0 CampScreen16
 mod016 49d090 a0 CampPageData
 mod016 49d180 a1 CampMenu
 mod017 4973e0 a0 SettingsPage
-mod018 49e1d0 a0 AttacksPage
+mod018 49e1d0 a0 MemberAttacksPage
 mod018 49f3f0 a0 AnyCampScreen
 mod018 49f3f0 a0 CampPageAttacks
 mod019 4956e0 a0 CampScreen19
@@ -7854,6 +7867,7 @@ mod027 366dc0 a0 BattleManagerAt54
 mod027 3671b0 a0 BattleManagerAt54
 mod027 369530 a0 BattleFileLoader
 mod027 369530 a1 GroundZones
+mod027 369530 a1 PackedFileHead
 mod027 369ce0 a0 BattleFileLoader
 mod028 371760 a0 ChoiceAnswer
 mod028 371760 a1 BattleUnitBase

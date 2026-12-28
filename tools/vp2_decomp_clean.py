@@ -1795,6 +1795,7 @@ class Writer:
     def __init__(self, clean, results):
         self.stepping = set()
         self.made, self.missed, self.joining, self.joined, self.strides = {}, {}, set(), {}, {}
+        self.kept = None
         self.c, self.v, self.results = clean, clean.v, results
         self.names, self.uses = {}, collections.Counter()
         self.made = self.makes() if self.known else {}
@@ -2268,6 +2269,27 @@ class Writer:
                     return kinds.get('*') or second[0] == 'k' and kinds.get(second[1]) or None
         return None
 
+    def kept_as(self, n, deep):
+        """What a routine gives back (new memory, mostly): of the type that the fields it is kept in point to, where those agree."""
+        if self.kept is None:
+            self.kept = collections.defaultdict(list)
+            for code in self.c.stmts.values():
+                for s in code:
+                    if s[0] != 'store' or s[1] not in ('i32', 'u32'):
+                        continue
+                    left, seen = [s[3]], set()
+                    while left:
+                        x = left.pop()
+                        x = x and self.root(x)
+                        if x and x[0] == 'v' and x[1] not in seen:
+                            seen.add(x[1])
+                            if x[1] in self.v.got:
+                                self.kept[x[1]].append(s[2])
+                            elif x[1] in self.v.joins:
+                                left += self.v.joins[x[1]]
+        found = {t[0] for a in self.kept.get(n, ()) if (t := self.object_of(('load', 'i32', a), deep + 1)) and not t[1]}
+        return found and self.known.lowest(found) or None
+
     def object_of(self, x, deep):
         """object_at by where the value comes from: the routine's own object, one a global or a field points to, an element
         of an array of them."""
@@ -2275,7 +2297,7 @@ class Writer:
         if x[0] == 'v':
             if x[1] in self.made:
                 return self.made[x[1]], 0
-            if x[1] in INT_ARGS and x[1] not in self.v.defs and x[1] not in self.v.joins:
+            if (x[1] in INT_ARGS or x[1] == 'v1') and x[1] not in self.v.defs and x[1] not in self.v.joins:
                 return (self.given[x[1]], 0) if x[1] in self.given else None
             if x[1] in self.v.got:
                 module, target, passed = self.v.got[x[1]]
@@ -2293,6 +2315,8 @@ class Writer:
                     own = self.object_at(passed['a0'], deep + 1)
                     if own and not own[1] and own[0] != t and (not t or any(u.name == t for u in self.known.line(self.known.types[own[0]]))):
                         t = own[0]
+                if not t and deep < 20:
+                    t = self.kept_as(x[1], deep)
                 return (t, 0) if t else None
             if x[1] in self.v.slot_got:
                 slot, table, second = self.v.slot_got[x[1]]

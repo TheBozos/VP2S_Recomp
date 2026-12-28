@@ -533,6 +533,12 @@ type BattleAction
   4c endTime
   ac entryCount
 # The screen, the time and the pad as the scene sees them
+# The buttons of one pad: held, changed since the last field, just pressed, pressed or repeated by being held
+type PadButtons size 18
+  0 buttonsHeld
+  2 buttonsChanged
+  4 buttonsPressed
+  6 buttonsRepeated
 type DisplayRecord
   814 generalRecord *GeneralRecord
   840 scaleX
@@ -540,8 +546,6 @@ type DisplayRecord
   848 centreX
   84c centreY
   8e8 fieldsPerUpdate
-  8f0 buttonsPressed
-  8f2 buttonsRepeated
 type BattleControl
   5c voicesUnderWay
   20 gaugeGuard
@@ -7756,7 +7760,7 @@ type DepthOfField
   dfa8 pixelShape
   eee0 glowSize
 type DisplayRecord
-  8ec buttonsHeld
+  8ec pads[2] PadButtons
 # A text that is read letter by letter: the confirm or cancel button hurries it, holds it or goes on, and a sign shows that
 # it waits for one
 type Text15a2f0
@@ -17619,6 +17623,62 @@ type ZoneStoodIn size 8
 type FieldLeader
   574 zonesStoodIn[8] ZoneStoodIn
 given FieldLeader a0 mod003:4388b0 mod003:4389a0
+# What one of the party has gained from a battle: levels, and what it has learnt
+type WhatAUnitGained size f4
+  0 unitThatGained *BattleUnitBase
+  4 levelsGained
+  8 skillsLearntCount
+  c spellsLearntCount
+  10 attacksLearntCount
+  14 skillsLearnt[16]
+  54 spellsLearnt[24]
+  b4 attacksLearnt[16]
+type BattleSounds
+  38 gains[4] WhatAUnitGained
+given TargetChoice a0 mod028:4e6ef0
+# A place that an effect's file lists, with the number it is listed under
+type ListedPlaceInFile size 14
+  0 numberInList
+  4 listedPlaceX
+  8 listedPlaceY
+  c listedPlaceZ
+  10 listedPlaceW
+type EffectRecord
+  268 listedPlacesAt ~ListedPlaceInFile
+walks NumberDigit 10+20 in mod028:4fe5c0 mod028:4fe920
+type HoppingSign
+  0 signsUnit *BattleUnitBase
+  58 signShown
+given HoppingSigns a0 mod028:4678d0 mod028:4677c0
+type StonePicture size 10
+  0 stonePixels
+  4 stoneTexture
+type FieldSealstoneMenu
+  14 stonePictures[64] StonePicture
+# The head of a packed file: how long it is packed and unpacked, and how far on the next one lies
+type PackedFileHead
+  4 packedLength
+  8 unpackedLength
+  c nextPackedAt ~PackedFileHead
+given PackedFileHead a1 1029d0
+global 510b20 darkBarColour
+global 510b24 darkBarColour2
+global 510b28 darkBarColour3
+global 510b2c darkBarColour4
+global 510b00 lightBarColour
+global 510b04 lightBarColour2
+global 510b08 lightBarColour3
+global 510b0c lightBarColour4
+# (what fills in one bar is the end of a routine cut in two: it finds the bar in v1)
+given ScreenBar v1 mod028:457aa8 mod028:457b28 mod028:457bb0 mod028:457bb8 mod028:4585d8 mod028:458658 mod028:4586d8 mod028:4586e0 mod028:4590f8 mod028:459170 mod028:4591f0 mod028:4591f8 mod028:459c08 mod028:459c80 mod028:459d00 mod028:459d08 mod028:45a140 mod028:45a1c0
+given EventMessageWindowPage v1 mod003:3b2440 mod003:3b2468 mod003:3b2490 mod003:3b24c8
+type ShopDetailPage
+  5b28 memberArrows[2] SpriteFrame
+type CharacterStatusPage
+  805c statusIcons[9] TwoSpriteIcon
+  8b30 statusPanels[9] CampPanel
+type ChoicePage
+  1518 hand PointingHand
 bodies NodeHeader 8 ModelPack 1c 28=ProjectorBody 30=FlareBody 4=LightBody 42=WindBody 41=PointForceBody 40=FanForceBody 15=WallBody 16=SphereBody 45=ColliderBody 37=CapsuleBody 38=BallBody 39=PlaneBody 47=SolidRectangleBody 26=SheetBody 25=RingBody 24=RingBody 20=SteadyForceBody 21=DragForceBody 22=GravityBody 19=ChanceBody 36=ChainBody
 bodies NodeHeader 8 ModelPack 20 *=CameraBody
 given MovingPicture a0 2ec260

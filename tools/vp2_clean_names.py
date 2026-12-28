@@ -604,7 +604,7 @@ class Names:
             elif m := re.fullmatch(rf'key ({WORD}) ([0-9a-f]+) ([0-9a-f]+)', text):
                 pointing.append((m[1], wrong))
                 self.keys[int(m[2], 16), int(m[3], 16)] = m[1]
-            elif m := re.fullmatch(rf'given ({WORD}) (a[0-3]|t[0-3])((?: (?:mod\d+:)?[0-9a-f]+)+)', text):
+            elif m := re.fullmatch(rf'given ({WORD}) (a[0-3]|t[0-3]|v1)((?: (?:mod\d+:)?[0-9a-f]+)+)', text):
                 pointing.append((m[1], wrong))
                 for a in m[3].split():
                     module, _, a = a.rpartition(':')        # (one overlay's, where several have a routine there)
@@ -740,7 +740,7 @@ class Names:
         got = dict(self.arguments.get(key, {}))
         if (module or 'main', address) in self.partway:
             got.pop('a0', None)
-        for reg in INT_ARGUMENTS:
+        for reg in (*INT_ARGUMENTS, 'v1'):     # (v1: what the first half of a routine cut in two leaves there)
             if t := self.itself.get((key, reg)):
                 got[reg] = self.lowest({t, got.get(reg, t)}) or t
         if key in self.methods:

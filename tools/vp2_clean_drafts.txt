@@ -599,6 +599,7 @@
 100be0 a0 CueState
 100be0 a0 DiscRequest
 100be0 a0 DrawOrder
+100be0 a0 EngineObjectRoot
 100be0 a0 EntryPending
 100be0 a0 ExchangeChoice
 100be0 a0 GroundGridFile
@@ -4296,6 +4297,7 @@
 3e3550 a0 BattleUnitBase
 3e3550 a0 EnemyThatEntersAUnit
 3e3750 a0 BattleUnitBase
+3e3e00 a0 BattleUnitBase
 3e3e00 a0 EnemyThatDrains
 3e3e00 a0 EnemyWithAnAttack1840
 3e47b0 a0 BattleUnitBase
@@ -5911,6 +5913,7 @@
 466670 a0 ElementPage_167850
 467240 a0 HoppingSigns
 4676e0 a0 HoppingSigns
+4678d0 a0 HoppingSigns
 467980 a0 HoppingSigns
 467a60 a0 CrystalAroundACharacter
 467a60 a1 FieldCharacter
@@ -7021,6 +7024,7 @@
 4e6400 a1 BattleUnitBase
 4e66e0 a0 TargetChoice
 4e6e10 a0 TargetChoice
+4e7560 a0 TargetChoice
 4e7740 a0 TargetChoice
 4e77c0 a0 TargetChoice
 4e7840 a0 TargetChoice

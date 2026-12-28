@@ -789,7 +789,7 @@ type PictureMemoryPiece size 10
   f pieceUsedMark
 type PictureMemoryUse size 10
   0 pieceFile
-  4 piecePicture
+  4 piecePicture *PictureInMesh
   8 pieceWord
 type ColourTableInRing size 10
   0 colourOwner
@@ -2111,12 +2111,12 @@ method 4773a0 CampMenu::showMoney
 method 4774e0 CampMenu::sendCursorIn
 # A page of the camp menu: the screen it belongs to, the menu, the hand and the texts of the help line
 type CampPage on ElementPage
-  f0 screen
+  f0 screen *AnyCampScreen
   f4 menu *CampMenu
   f8 cursor *MenuCursor
   100 helpTexts
 type CampListPage on ListPage
-  400 screen
+  400 screen *AnyCampScreen
   404 menu *CampMenu
   40c helpTexts
 type AttacksPage on CampPage
@@ -5011,7 +5011,7 @@ shape ItemsWonList BattlePictureEffect 1708f0
   170 itemCount
   174 firstShown
   178 canScroll
-  17c itemPictures
+  17c itemPictures *BattlePictureSheet
 given ItemsWonList a0 mod028:44d9a0 mod028:44da20 mod028:44f210 mod028:44f2d0 mod028:450030
 shape BattleResultsScreen BattlePictureEffect 171300
   110 resultsFile
@@ -5215,7 +5215,7 @@ type FieldCharacterBase
   2cc facingAngle
 type DetailPage
   6780 textsUsed
-  67b0 screen
+  67b0 screen *AnyCampScreen
   67b4 menu *CampMenu
   67bc menuMessages
   124 messageNumbers[12]
@@ -6052,7 +6052,7 @@ type TurnedPicture size 70
   30 colours[4]
   60 width
   64 height
-  68 picture
+  68 picture *SheetPicture
   6c drawFlags
 type CornerPicture size 80
   0 corners[8]
@@ -6062,7 +6062,7 @@ type CornerPicture size 80
   2c anchorY
   30 turn Vec4
   40 colours[4]
-  70 picture
+  70 picture *SheetPicture
   74 depth
   78 drawFlags
 type BattleSpriteList
@@ -6337,7 +6337,7 @@ type NextMotion size 2c
 as NextMotion 160eb0
 type NextMove size 1c
   8 character *FieldCharacterBase
-  c moves
+  c moves *MoveRow
   10 passTime
   14 moveNumber
   18 repeats
@@ -6359,7 +6359,7 @@ type HeadTurn size 70
   54 targetId
 given HeadTurn a0 mod003:380a00 mod003:380ad0
 type FieldCharacterBase
-  484 moves
+  484 moves *MoveRow
   498 motionSet
   4a0 moveNumber
   4a7 moveFlags
@@ -6374,7 +6374,7 @@ type CampMenu
 class ElementPage_169c40
   23cc change
   23d0 changeStep
-  f0 screen
+  f0 screen *AnyCampScreen
   f4 menu *CampMenu
   f8 nameMessages
   fc menuMessages
@@ -6384,7 +6384,7 @@ class ElementPage_16a6d0
   242c memberId
   2430 change
   2434 changeStep
-  f0 screen
+  f0 screen *AnyCampScreen
   f4 menu *CampMenu
   f8 nameMessages
   fc menuMessages
@@ -6394,7 +6394,7 @@ class ElementPage_16aa30
   2058 memberId
   205c change
   2060 changeStep
-  f0 screen
+  f0 screen *AnyCampScreen
   f4 menu *CampMenu
   f8 nameMessages
   fc menuMessages
@@ -6404,35 +6404,35 @@ class ElementPage_16b8b0
   1554 memberId
   1558 change
   155c changeStep
-  f0 screen
+  f0 screen *AnyCampScreen
   f4 menu *CampMenu
   f8 nameMessages
   fc menuMessages
   100 members *PartyRecord
 class ElementPage_169ff0
-  f0 screen
+  f0 screen *AnyCampScreen
   f4 menu *CampMenu
   f8 nameMessages
   fc menuMessages
 class ElementPage_16b130
-  f0 screen
+  f0 screen *AnyCampScreen
   f4 menu *CampMenu
   f8 nameMessages
   fc menuMessages
 type CharacterStatusPage
-  f0 screen
+  f0 screen *AnyCampScreen
   f4 menu *CampMenu
   f8 nameMessages
   fc menuMessages
 type CharacterStoryPage
-  f0 screen
+  f0 screen *AnyCampScreen
   f4 menu *CampMenu
   f8 nameMessages
   fc menuMessages
 class ElementPage_16a850
   4c8 change
   4cc changeStep
-  f0 screen
+  f0 screen *AnyCampScreen
   f4 menu *CampMenu
   f8 cursor *MenuCursor
   fc nameMessages
@@ -8369,7 +8369,7 @@ type MotionFileParts size 90 on EngineObjectRoot
   28 partBitsAreTheFiles
   30 partsHeader
   34 firstPart
-  38 nextPart
+  38 nextPart *ElementPartInFile
 as MotionFileParts 159360
 type BattleManagerAt150
   b0 partyFacing Vec4
@@ -9041,7 +9041,7 @@ type GroundGridFile
 type BattleSpokenLine
 type MeshElementUVScroll
   30 scrollHeader *ScrollFileHead
-  38 scrollKey
+  38 scrollKey *ElementPartInFile
   40 scrollU
   44 scrollV
 type MeshElementVertexColourScale
@@ -11752,7 +11752,7 @@ type MeshElementVertexColourScale
   28 partBitsShared
   30 scaleHeader *ScaleFileHead
   34 firstPart
-  38 nextPart
+  38 nextPart *ElementPartInFile
   40 colourScale Vec4
 type SceneList
   8d listFlags
@@ -12148,7 +12148,7 @@ type PagePicture
   d8 pictureNumber
 # A page of the camp menu in a window of its own
 type CampWindowPage on ElementPage
-  f0 screen
+  f0 screen *AnyCampScreen
   f4 menu *CampMenu
   f8 nameMessages
   fc menuMessages
@@ -12750,7 +12750,7 @@ table 15bdcc 20 MoviePageOfTitle
 table 15bdb0 10 MoviePageOfTitle
 given BattleUnitFilter a0 mod028:501540 mod028:5015c0
 type SecondStagedDisplay
-  290 wordPictures
+  290 wordPictures *BattlePictureSheet
   2a4 slideDown
   2a8 slideDepth
   2bc slideTime
@@ -12844,7 +12844,7 @@ type TextLetter
   c letterBottom
   10 growAcross
   14 growDown
-  18 letterFont
+  18 letterFont *LetterFont
   20 letterColour
   24 letterTexture
   28 letterEdgeColour
@@ -13250,7 +13250,7 @@ given Vec4 a2 mod001:20d9d0
 # A ground some of whose models glow: each waits, brightens, holds, fades and waits again, a little apart from the next
 type GlowingPart size 60
   0 glowState
-  4 glowModel *RenderNode
+  4 glowModel *Model
   8 glowAge
   c glowHold
   10 glowFade
@@ -13794,7 +13794,7 @@ type BattleWordsInPieces
   124 wordPictures
 # The leader's mark in the battle's gauges, which turns and now and then flashes, growing as it fades
 type BattleSpriteList
-  4a0 gaugePictures
+  4a0 gaugePictures *BattlePictureSheet
   6d4 leaderMarkOpacity
   6d8 leaderMarkAngle
   6e0 flashScaleX
@@ -15826,7 +15826,7 @@ type GroupedScenery
   d0 sceneryMotion *BattleMotion
   12c paletteDone
   12d paletteAtOnce
-  1b8 sceneryPicture
+  1b8 sceneryPicture *PictureToSend
 type BattleControl
   28 commonSoundsWanted
   34 displayAspect
@@ -15893,7 +15893,7 @@ type MeshMaterial
 type BattleSystemAtF0
   d0 signPage *ElementPage
 type BattleSystemAtFc
-  4c4 gemPictures
+  4c4 gemPictures *BattlePictureSheet
   4cc gemsShown
   4cd ringsState
 type BattleSoundOwner
@@ -16528,7 +16528,7 @@ type BattleUnitCharacterBase
 type BattleSpokenLine
   54 lineCutShort
 type PlayingMotion
-  30 motionFile
+  30 motionFile *MotionStepsFile
 type BattleControl
   2a gaugeKeySeal
 type GroupedScenery
@@ -17211,7 +17211,7 @@ type ItemEffect
 type BattleTitlePair
   11c pictureRows
 type TenIncomingPieces
-  110 pictureRows
+  110 pictureRows *BattlePictureSheet
 type MeshHeader
   50 sharedPicturesUsed
 type MapScene
@@ -17718,7 +17718,7 @@ type MeshPacketWriter
 type FieldMovie
   2c roomsAsked
 type StagedBattleDisplay
-  110 swellBPicture
+  110 swellBPicture *BattlePictureSheet
 type CampFiles
   28 clearingUploads
 type MeshElementLimbShadows
@@ -18000,6 +18000,94 @@ global 146850 discTalks
 global 14840c padLockDepth
 global 14a248 timersUsed
 global 14a24c freeTimers
+# A field character's moves: which motion each move asked for plays, and the table of what may follow it (0xffff ends them)
+type MoveRow size 8
+  0 moveAsked
+  2 moveMotion
+  4 movesAfter *MoveRow
+# A motion's own list of times and what holds until each (FSGF)
+type StepOfMotion size 10
+  0 stepUntil
+  8 stepValue
+type MotionStepsFile
+  0 stepsMark
+  4 stepCount
+  10 stepsOfMotion[1] StepOfMotion
+# A font in a file: where its letters' pixels lie, how large one is and how it is sent
+type LetterFont
+  10 letterPixels
+  14 letterHigh
+  1c letterWords
+  20 letterBytes
+  24 letterSentWide
+  28 letterSentHigh
+  2c letterWide
+# The parts of a mesh element's file: each says how far on the next one lies
+type ElementPartInFile
+  8 nextElementPart ~ElementPartInFile
+# What all screens of the camp menu have in common
+type AnyCampScreen
+  4 menuOfScreen *CampMenu
+type CampScreen14 on AnyCampScreen
+type CampScreen18 on AnyCampScreen
+type CampScreen19 on AnyCampScreen
+type CampScreen20 on AnyCampScreen
+type CampScreen22 on AnyCampScreen
+loads CampScreen14 400 in 499bc0 49dc80 4a14b0
+loads CampScreen14 67b0 in 49b760
+loads CampScreen18 400 in 4998f0 49b020
+loads CampScreen19 67b0 in 49c340
+loads CampScreen20 400 in 4958e0 49f2e0
+loads CampScreen20 67b0 in 4a3120
+loads CampScreen22 f0 in 4974a0
+loads CampScreen22 67b0 in 497df0
+loads CampScreen22 400 in 498ab0
+# Two field characters that carry others in turn: the one that somebody stands on is the one in use; each has its sound
+# (the class map had this class, and an overlay's copies of its bases, below the playing sound by mistake)
+type LinkToASound size 8
+  4 soundPointerAt
+type PairOfCarriers on GameObject
+  20 carriers[2] *FieldCharacterBase
+  28 carrierInUse *FieldCharacterBase
+  2c carrierSounds[2] *PlayingSound
+  34 soundLinks[2] LinkToASound
+table 169b60 0 PairOfCarriers
+fresh PairOfCarriers 44 in mod013:48ef90
+given PairOfCarriers a0 mod013:48f280 mod013:48f830
+# The field's and the battle's own copies of the classes of a thing with a place
+table 15d4d0 0 PlacedObject
+table 15d500 0 PlacedObject
+table 16e2d0 0 PlacedObject
+table 16e300 0 PlacedObject
+given CampScreen14 a0 mod014:4a2f10 mod014:4a30b0 mod014:4a30d0 mod014:4a30f0 mod014:4a3110 mod014:4a32a0 mod014:4a4470
+given CampScreen19 a0 mod019:496850
+given CampScreen20 a0 mod020:49da90 mod020:49dad0 mod020:49daf0 mod020:49dc00
+given CampScreen22 a0 mod022:496280 mod022:496680 mod022:4966b0 mod022:4966f0
+# What an emitter hands out when it is asked for a new particle: the particle, and its turn, each through a place on the
+# caller's stack. Particles of all kinds begin alike; what follows depends on the kind.
+type AParticle
+  10 particlePlace Vec4
+  20 particleColour Vec4
+given MapCountedEmitter a0 mod036:5147c0 mod032:5151e0 mod038:51d650
+# Effects kept on the stack while a unit's blow is shown; the effects hung on an enemy's parts, in rows
+walks PartEffect c in mod028:509470
+given Effect a1 mod028:439fc0
+type ParticleRulesRoot
+  slot e4 setLimit
+  slot e8 getKind
+  slot ec getLimit
+# Points of a picture on the screen turned about one of them; attacks and skills whose copies in other overlays had names
+given PlaceOnScreen a1 mod028:42d8a0
+given BattleAttack a0 mod061:523640 mod076:527240 mod091:52ae40 mod106:52ea40
+loads BattleAttack 38 in 5430d0 544a50 5463d0 547d50
+loads AParticle 9c in 44b180 364c50 360190
+loads AParticle 8c in 44cd50 44e900 38ef80
+loads AParticle 10c in 38d0a0
+loads SpriteParticle ac in 3ca9d0
+loads Effect d8 in 489640
+loads Effect dc in 489640
+loads AParticle 4c in 5147c0 5151e0 51d2b0 51d650
+loads ParticleMotion 48 in 5147c0 5151e0 51d2b0 51d650
 bodies NodeHeader 8 ModelPack 1c 0=UpperLightBody 1=PartSetsBody 29=ProjectorBoxBody 43=SolidBoxBody 28=ProjectorBody 30=FlareBody 4=LightBody 42=WindBody 41=PointForceBody 40=FanForceBody 15=WallBody 16=SphereBody 45=ColliderBody 37=CapsuleBody 38=BallBody 39=PlaneBody 47=SolidRectangleBody 26=SheetBody 25=RingBody 24=RingBody 20=SteadyForceBody 21=DragForceBody 22=GravityBody 19=ChanceBody 36=ChainBody
 bodies NodeHeader 8 ModelPack 20 *=CameraBody
 given MovingPicture a0 2ec260

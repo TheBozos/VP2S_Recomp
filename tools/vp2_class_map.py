@@ -186,7 +186,21 @@ def class_map(paths, image):
                     makers[c].add(key)
         if built == before:
             break
-    for c, up in undone(all_events, stored, image).items():
+    shown = undone(all_events, stored, image)
+    # An overlay's destructor that stands in no class table reads like a constructor, from the whole class back to its
+    # root: what the tables' own destructors show to lie the other way round is no parent.
+    above = collections.defaultdict(set)
+    for c in shown:
+        todo = [c]
+        while todo:
+            for p in shown.get(todo.pop(), ()):
+                if p not in above[c]:
+                    above[c].add(p)
+                    todo.append(p)
+    for c in list(parents):
+        for p in [p for p in parents[c] if c in above.get(p, ()) and p not in above.get(c, ())]:
+            del parents[c][p]
+    for c, up in shown.items():
         if not parents.get(c):
             parents[c] = up
     far = {}            # a class -> where its table lies in the object that its methods are given, by what its destructor stores

@@ -23567,6 +23567,236 @@ method mod028:4fe490 BattleNumbers::startNumberOver
 function mod028:4259b0 BattleMotion_construct_4259b0
 method mod001:22bdc0 Effect::setShapeWithPointsAlong
 method mod023:4a4460 PlainChoicePage::putHand
+# What a unit does in each of its states, a step at a time (stepUnit goes to these by the state's number: 1 stands, 2 walks,
+# 7 guards, 8 was hit, 14 and 15 the two units shown at the opening of a special attack, 16 a motion loaded for it alone)
+type BattleUnitBase
+  slot bc stepStanding
+  slot c0 stepWalking
+  slot d0 stepGuarding
+  slot cc stepHit
+  slot d4 stepOpening
+  slot d8 stepOpeningOther
+  slot dc stepLoadedMotion
+  slot f0 startLoadedMotion
+  slot e4 chooseWhileStanding
+  slot e8 chooseWhileWalking
+  slot 8c takeRestingMotion
+  slot 10c breakParts
+  slot 118 prepareOpening
+  slot 11c prepareOpeningOther
+  slot 120 leaveOpening
+  slot 124 takeOpeningCameraFiles
+  slot 134 dropAction
+
+# An attack on its way: how it fades, how its end is looked for, and what each kind does at a step
+type AttackFlight
+  slot 24 fadeFlight
+  slot 28 checkEnd
+  slot 4c stepAttack
+
+method 407c00 BattleUnitBase::stepFlungDown
+method 408280 BattleUnitBase::stepPushedBack
+method 4084d0 BattleUnitBase::stepTrembling
+function mod028:5124f0 startBattleRequests
+function mod028:511820 startBattleUnitTables
+function 3c0e60 startScriptInstructions6c
+method 20d9d0 SceneLights::gatherLights
+method 21aa00 MeshElements::startFor
+method 1e8400 ReducedScreenCopy::writeCopies
+method 22ff10 ParticleEmitter::makePackets
+function 117120 setDisplayRegisters
+function 10c8d0 oldRandomStart
+method 109b80 SoundLoader::stepBankLoading
+method 456a50 ResultCrystals::goToStep
+method 3ef280 BattleUnitBase::workOutMaxHp
+function 4c7ad0 makeAttackOfKind
+method 4c4350 BattleTexturePicture::draw
+method 43ca90 FieldObject::startModel
+method 4276d0 FieldMap::startMap
+method 461f60 CampMenu::stepLoading
+method 3a5280 BattleManagerAt150::startBattleEnd
+function 3731f0 placeBannerRows
+method 39c490 KeptFileGroup::keepWhatArrived
+method 2b26c0 MotionData::startTracks
+method 391ef0 BattleManagerAt148::startUse
+method 498270 SealstonePage::drawIcon
+method 4a2b50 SealstoneDetailsPage::drawPlacePicture
+method 46bb60 TwoTextBar::drawPicture
+method 110960 SoundPlayer::startStreamTrack
+function 4c6ec0 makePictureOfSettings
+function 4c66a0 makePictureWanted
+method mod020:4a0ef0 OwnedItemsPage::sortByKind
+method 4a1bc0 OwnedItemsPage::sortByGroup
+method 4a1ed0 OwnedItemsPage::sortByOrder
+method 4a24f0 OwnedItemsPage::sortByItem
+method 4a21e0 OwnedItemsPage::sortMarkedFirst
+method mod028:37d520 BattleCamera::stepBackingAway
+function 460b50 resetCellShades
+method mod003:46dc40 SlidingNoticePage::changeNotice
+method 4a14a0 BattleRadar::placePoint
+function 2a2590 turnOfTrack14
+method 3939a0 BattleManagerAt150::sayQuietLines
+method 4d9f90 SecondStagedDisplay::drawPictures
+method 44a7c0 LeaderBody::construct
+method 469eb0 ItemInfoPage::drawTexture
+method 45ab60 BattleResultsScreen::finishAtOnce
+method 4ece70 BattleSystemAt94::drawPanel
+method 4f4d30 BattleManagerAt16c::stepHiding
+method 37c310 BattleCamera::keepAboveGround
+method 4a7000 ShopDetailPage::makeTexts
+method mod028:3e3c20 BattleUnitBase::lieDown
+method 1f0c88 MpegDecoder::stampPicture
+method 4d98d0 SecondStagedDisplay::drawNumber
+method 4665a0 GlowText::draw
+method 3e1890 BattleUnitBase::restByStates
+function 3da100 TrackPool10_50_makeTracks_3da100
+function 3da720 TrackPool20_b0_makeTracks_3da720
+function 3dad50 TrackPool30_c0_makeTracks_3dad50
+function 3db2f0 TrackPool18_54_makeTracks_3db2f0
+function 3db7d0 TrackPool40_d0_makeTracks_3db7d0
+function 3dbd80 TrackPool30_80_makeTracks_3dbd80
+function 3dc270 TrackPoolTimed40_90_makeTracks_3dc270
+function 3dc780 TrackPool10_2c_makeTracks_3dc780
+function 3dcca0 TrackPool14_30_makeTracks_3dcca0
+function 201600 MeshPacketWriter_finish_201600
+method 4241a0 BattleAnimatedObject::putMotion
+method 1ee2a8 MpegDecoder::readSlices
+method 43aba0 GroupedScenery::stepPalette
+method 49c1d0 AttackFlight::keepNodes
+function 4ebfa0 makeScreenColour
+function 3b4f20 reviveParty
+method 3722b0 SlidingGlowText::showWords
+function mod056:523380 touchAndStay_523380_mod056
+function mod062:523410 touchAndStay_523410_mod062
+function mod071:526f80 touchAndStay_526f80_mod071
+function mod077:527010 touchAndStay_527010_mod077
+function mod086:52ab80 touchAndStay_52ab80_mod086
+function mod092:52ac10 touchAndStay_52ac10_mod092
+function mod101:52e780 touchAndStay_52e780_mod101
+function mod107:52e810 touchAndStay_52e810_mod107
+function mod056:5233b0 stayAt_5233b0_mod056
+function mod062:523440 stayAt_523440_mod062
+function mod077:527040 stayAt_527040_mod077
+function mod086:52abb0 stayAt_52abb0_mod086
+function mod092:52ac40 stayAt_52ac40_mod092
+function mod101:52e7b0 stayAt_52e7b0_mod101
+function mod107:52e840 stayAt_52e840_mod107
+function 386f00 flushBeforeUse_386f00
+function 39c080 flushBeforeUse_39c080
+function 42a960 flushBeforeUse_42a960
+function 42a970 flushBeforeUse_42a970
+function mod003:43fe10 flushBeforeUse_43fe10
+function mod281:542b90 endWhenOwnerIsHit_542b90_mod281
+function mod299:544510 endWhenOwnerIsHit_544510_mod299
+function mod323:545e90 endWhenOwnerIsHit_545e90_mod323
+function mod347:547810 endWhenOwnerIsHit_547810_mod347
+function mod272:542bb0 wayOnTheGround_542bb0_mod272
+function mod296:544530 wayOnTheGround_544530_mod296
+function mod320:545eb0 wayOnTheGround_545eb0_mod320
+function mod344:547830 wayOnTheGround_547830_mod344
+function mod121:5323a0 hitAndStop_5323a0_mod121
+function mod178:53a520 hitAndStop_53a520_mod178
+function mod223:53d9a0 hitAndStop_53d9a0_mod223
+function mod262:540e20 hitAndStop_540e20_mod262
+function mod124:5324c0 hitAndStop_5324c0_mod124
+function mod181:53a640 hitAndStop_53a640_mod181
+function mod226:53dac0 hitAndStop_53dac0_mod226
+function mod263:540f40 hitAndStop_540f40_mod263
+function mod284:543070 letGoOfAttack_543070_mod284
+function mod308:5449f0 letGoOfAttack_5449f0_mod308
+function mod332:546370 letGoOfAttack_546370_mod332
+function mod356:547cf0 letGoOfAttack_547cf0_mod356
+function mod286:543150 letGoOfAttack_543150_mod286
+function mod306:544ad0 letGoOfAttack_544ad0_mod306
+function mod330:546450 letGoOfAttack_546450_mod330
+function mod354:547dd0 letGoOfAttack_547dd0_mod354
+function mod113:532460 hitAndStop_532460_mod113
+function mod170:53a5e0 hitAndStop_53a5e0_mod170
+function mod215:53da60 hitAndStop_53da60_mod215
+function 140b18 copyWords_140b18
+function 141388 copyWords_141388
+function 1415d0 copyWords_1415d0
+function 24a4f0 destroyPool_24a4f0
+function 24a5b0 destroyPool_24a5b0
+function 24a670 destroyPool_24a670
+function mod123:532400 tellOwnerOfTouch_532400_mod123
+function mod180:53a580 tellOwnerOfTouch_53a580_mod180
+function mod225:53da00 tellOwnerOfTouch_53da00_mod225
+function mod133:532480 hitAndStop_532480_mod133
+function mod190:53a600 hitAndStop_53a600_mod190
+function mod235:53da80 hitAndStop_53da80_mod235
+function mod137:5323b0 startComingBack_5323b0_mod137
+function mod193:53a530 startComingBack_53a530_mod193
+function mod238:53d9b0 startComingBack_53d9b0_mod238
+function mod270:5430d0 letGoOfAttacks_5430d0_mod270
+function mod294:544a50 letGoOfAttacks_544a50_mod294
+function mod342:547d50 letGoOfAttacks_547d50_mod342
+function mod303:544ae0 letGoOfAttacks_544ae0_mod303
+function mod327:546460 letGoOfAttacks_546460_mod327
+function mod351:547de0 letGoOfAttacks_547de0_mod351
+function mod159:533370 firstLimitAbove_533370_mod159
+function mod159:534250 firstLimitAbove_534250_mod159
+function 122db8 setHalfOffset_122db8
+function 123020 setHalfOffset_123020
+function 265b20 setNoRotation_265b20
+function 4eb690 setNoRotation_4eb690
+function 2ef390 askOnBlank_2ef390
+function 386300 askOnBlank_386300
+function 429000 flushBeforeUse_429000
+function 429460 flushBeforeUse_429460
+function 43fce0 flushBeforeUse_43fce0
+function 4a0ab0 flushBeforeUse_4a0ab0_mod021
+function 4ae4a0 anyParticleAlive_4ae4a0
+function mod164:539ee0 anyParticleAlive_539ee0_mod164
+function 4ae520 countAliveParticles_4ae520
+function mod164:539f60 countAliveParticles_539f60_mod164
+function mod037:5147d0 removeSecondExtra_5147d0_mod037
+function mod038:514830 removeSecondExtra_514830_mod038
+function mod037:514850 removeFirstExtra_514850_mod037
+function mod038:5148b0 removeFirstExtra_5148b0_mod038
+function mod052:5246b0 makeOwnAttack_5246b0_mod052
+function mod067:5282b0 makeOwnAttack_5282b0_mod067
+function 364500 TrackPool30_80_makeTracks_364500
+function mod002:3627b0 TrackPool10_50_makeTracks_3627b0
+function mod002:362dd0 TrackPool20_b0_makeTracks_362dd0
+function 363400 TrackPool30_c0_makeTracks_363400
+function 3639a0 TrackPool18_54_makeTracks_3639a0
+function 363f50 TrackPool40_d0_makeTracks_363f50
+function mod002:3649f0 TrackPoolTimed40_90_makeTracks_3649f0
+function 364f00 TrackPool10_2c_makeTracks_364f00
+function 365420 TrackPool14_30_makeTracks_365420
+function 24a730 destroyPool_24a730
+function 24a7f0 destroyPool_24a7f0
+function 24a8b0 destroyPool_24a8b0
+function 24a970 destroyPool_24a970
+function 24aa30 destroyPool_24aa30
+function 24aaf0 destroyPool_24aaf0
+function 1289a0 addUnwindTable
+method 134590 LibraryFile::writeBytes
+method 134528 LibraryFile::readBytes
+method 138720 ByteRing::countWritten
+method 138760 ByteRing::countRead
+method 49f960 OneWordLine::placeLine
+function 4505b0 startOfPiece_4505b0
+function 450ac0 startOfPiece_450ac0
+function 450fd0 startOfPiece_450fd0
+function 4514d0 startOfPiece_4514d0
+function 4505e0 endOfPiece_4505e0
+function 450af0 endOfPiece_450af0
+function 450ff8 endOfPiece_450ff8
+function 451500 endOfPiece_451500
+method mod028:508fc0 ItemEffect::stepEffect
+method 48c270 BattleSoundOwner::endWithSound
+function 446fe0 sceneSkipAnswered
+method 107940 SoundStreams::resetPcm
+method 4e9490 BattleManagerAt168::startFlash
+method 234eb0 ParticleRulesRoot::takeParticlesOf
+method 118f70 TurnGiver::stopSharing
+method mod027:36a120 LoadRing::removeWaiting
+method 4d6e20 BattleWordsInPieces::prepareCorner
+method 3916b0 DoorOpening::startSound
+method 390480 FieldDeletions::deleteWaiting
+method mod027:3668b0 SealedPack::sizeOfPart
 bodies NodeHeader 8 ModelPack 1c 0=UpperLightBody 1=PartSetsBody 29=ProjectorBoxBody 43=SolidBoxBody 28=ProjectorBody 30=FlareBody 4=LightBody 42=WindBody 41=PointForceBody 40=FanForceBody 15=WallBody 16=SphereBody 45=ColliderBody 37=CapsuleBody 38=BallBody 39=PlaneBody 47=SolidRectangleBody 26=SheetBody 25=RingBody 24=RingBody 20=SteadyForceBody 21=DragForceBody 22=GravityBody 19=ChanceBody 36=ChainBody
 bodies NodeHeader 8 ModelPack 20 *=CameraBody
 given MovingPicture a0 2ec260

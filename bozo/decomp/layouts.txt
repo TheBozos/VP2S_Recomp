@@ -1668,7 +1668,7 @@ type KeyTrack10
   slot 5c capacity
   slot 64 firstKey
   slot 68 clear
-as KeyTrack10 152150 152260 153340 153580 155610 1596c0 15b5b0 15b7f0 161b10 161ba0 1704d0 170710
+as KeyTrack10 152260 153340 153580 155610 1596c0 15b5b0 15b7f0 161b10 161ba0 1704d0 170710
 type KeyTrack14
   4 keys *TrackKey14
   14 foundAt
@@ -7827,9 +7827,9 @@ shape ActionOfCameraDistance CharacterAction 15d840 15d800
 shape ActionOfMotion CharacterAction 15dda0
   1c motionId
   24 motionRepeats
-  28 motionValueA
+  28 motionSpeedAsked
   2c motionFrom
-  30 motionValueB
+  30 motionUntil
 shape ActionOfSound CharacterAction 15dfe0
   1c soundId
   20 soundNumber
@@ -9165,10 +9165,10 @@ returns 3d5300 HeldStill
 returns 509140 ItemEffect
 returns 49c000 BattleAttack
 returns 4e4fa0 ActionChoice
-returns 483170 BuiltBattleModel
+returns 483170 GroundZones
 returns 2092f0 RenderCamera
-returns 4670d0 BattleScreenEffect
-returns 377350 BattleScreenEffect
+returns 4670d0 GlowText
+returns 377350 BattleScreenCover
 returns 39f3b0 NodeOnAJoint
 returns 29a720 FrameReadback
 returns 23f120 Model
@@ -9177,48 +9177,48 @@ returns 3b1640 EventMessageWindowPage
 returns 3aff10 ChoicePage
 returns 202150 DmaQueue
 returns 4bf930 BattleNoticePage
-returns 372f80 BattleScreenEffect
+returns 372f80 SlidingGlowText
 returns 46e550 MenuFileGroup
-returns 43efb0 GameObject
+returns 43efb0 FileSequence
 returns 25bf30 GlowFilter
-returns 25a880 SceneObject
+returns 25a880 SecondGlowFilter
 returns 223120 PlacedRectangle
 returns 221f20 Scene
 returns 20a5a0 List
 returns 1013d0 FieldManager
-returns 4ddaf0 BattleObjectRoot
-returns 4d3060 BattleAttack
-returns 4b28c0 ElementPage
-returns 47cc40 Model
+returns 4ddaf0 InsteadOfResultsRun
+returns 4d3060 BattleAttackPart
+returns 4b28c0 UnitStatusPage
+returns 47cc40 ReachMark
 returns 45be70 BattleResultsScreen
 returns 4259b0 BattleMotion
-returns 38df60 BattleScreenEffect
+returns 38df60 BattleScreenColour
 returns 3862c0 SoundCuePlayer
 returns 36f5f0 ScreenCuesOfAnAction
-returns 3d0dc0 List
+returns 3d0dc0 SceneList
 returns 3b1c60 DialoguePage
 returns 3b0900 SpokenMessagePage
 returns 381eb0 FootOnGround
 returns 2ec390 DisplayRecord
-returns 2bfe10 List
+returns 2bfe10 SceneList
 returns 2b8e80 ShadowComposite
 returns 101080 GameData
 returns 518e70 BattleScript
-returns 505610 BattleObjectRoot
-returns 5005a0 BattleModel
+returns 505610 BattleExtraFiles
+returns 5005a0 ModelWithPictureSets
 returns 4fed70 BattleNumbers
 returns 4f7f80 TimedScreenEffect
 returns 4f5f10 BattleManagerAt16c
 returns 4ec360 BattleManagerAt168
 returns 4e9230 BattleGroundChange
-returns 4e8900 BattleObjectRoot
+returns 4e8900 BattleSceneObject
 returns 4e4ff0 ActionChoice
-returns 4dbb80 BattlePictureEffect
+returns 4dbb80 SecondStagedDisplay
 returns 4d6ee0 BattleWordsInPieces
-returns 4d0e10 BattleScreenEffect
-returns 4cf200 BattleAttack
-returns 4cd090 BattleScreenEffect
-returns 4cc630 BattleScreenEffect
+returns 4d0e10 SwellingBattleSign
+returns 4cf200 IronBall
+returns 4cd090 TurningScreenPicture
+returns 4cc630 FadingScreenPicture
 returns 4cb5a0 LetterLine
 returns 4c7570 BattleTexturePicture
 returns 4c0570 ScreenColourChange
@@ -9226,57 +9226,57 @@ returns 4b6920 BattleSystemAtA4
 returns 4a3100 BattleRadar
 returns 4772e0 BattleMenuPage
 returns 472d60 BattleMenuPage
-returns 45a990 BattleScreenEffect
-returns 45a3d0 BattleScreenEffect
+returns 45a990 OneScreenBar
+returns 45a3d0 FiveScreenBars
 returns 456f70 ResultCrystals
 returns 455c50 ResultNumbers
-returns 4549f0 BattlePictureEffect
+returns 4549f0 TenIncomingPieces
 returns 450030 ItemsWonList
 returns 42d0d0 BattleGroundGrid
 returns 3d5d10 BattleHairClothChain
 returns 378950 BattleSystemAtF0
 returns 374b20 NineRowBanner
-returns 372120 BattleScreenEffect
-returns 36def0 BattleObjectRoot
+returns 372120 BattlePulsingSign
+returns 36def0 BattleConversation
 returns 369f70 BattleFileLoader
 returns 35f8e0 BattleCamera
 returns 4a4e80 ScrollingListPage
-returns 4a3ce0 ElementPage
+returns 4a3ce0 PlainChoicePage
 returns 49f830 EntryRowsPage
-returns 4a2de0 ListPage
+returns 4a2de0 OwnedItemsPage
 returns 47cef0 ShopScreen
-returns 47c730 FileGroup
+returns 47c730 FileSequence
 returns 47c3a0 PassingFieldObject
-returns 46c0a0 ElementPage
+returns 46c0a0 TwoTextBar
 returns 466c80 ElementPage
-returns 45e440 GameObject
+returns 45e440 CampFiles
 returns 454860 FieldMapPanel
 returns 4491a0 PromptPage
 returns 441c90 FieldMapView
-returns 42ef10 GameObject
+returns 42ef10 FieldMovie
 returns 3f30c0 HairClothChain
 returns 3e8990 MapScene
 returns 3cf9d0 PlayingMotion
 returns 3cbd50 ParticleRulesRoot
-returns 3c63f0 GameObject
+returns 3c63f0 LeavingTheField
 returns 38fbc0 ParticleRulesRoot
-returns 38f460 GameObject
+returns 38f460 TaskWithALoad
 returns 38e2e0 ParticleRulesRoot
 returns 362e60 ParticleRulesRoot
 returns 373030 BootScreenRectangle
 returns 30a6a0 BattleEntryCapture
-returns 2e5910 SceneObject
+returns 2e5910 LightsOnASphere
 returns 2e36f0 ForestHaze
 returns 2dec60 ScaledPicture
 returns 2dc850 DepthOfFieldColourCopy
 returns 2dab60 DepthOfField
-returns 2cb640 SceneObject
+returns 2cb640 ScreenBrightness
 returns 2b5dd0 Scissor
 returns 2a1d60 MeshElementVertexColourScale
 returns 2a0920 MeshElementEnvironmentMap
 returns 29d620 MeshElementUVScroll
 returns 29c840 RecordRing
-returns 25c860 SceneObject
+returns 25c860 ScreenClear
 returns 256a80 LensFlare
 returns 24ab80 ObjectPool
 returns 237930 MeshElementSkeleton
@@ -9284,7 +9284,7 @@ returns 2369d0 SpellCastAfterimage
 returns 21b660 MeshElementMorph
 returns 2111a0 KeyTrack10
 returns 210d40 NodeWithParts
-returns 20fa10 List
+returns 20fa10 SceneLights
 returns 206960 ScreenFeedbackPicture
 returns 2056a0 ProceduralMeshScreenCopy152d50
 returns 203c30 ProceduralMeshScreenCopy
@@ -12195,7 +12195,7 @@ type MeshElementTrail size 810 on EngineObjectRoot
   80c farEdgeNext
   80d ownsBody
 as MeshElementTrail 1730d0
-returns 4a8a30 MeshElementTrail
+returns 4a8a30 MeshElement
 given MeshElementTrail a0 mod028:4a8a30
 # The shadow a unit's limbs throw: of each limb where it begins and ends on the ground, and how thick it is
 type LimbShadow size 30
@@ -17334,7 +17334,7 @@ type ShopItemInfoPage
 type FieldModelPack
   9e keepsInheritFlags
 type CopiedModel size 10
-  4 modelGiven
+  4 modelGiven *DrawnShape
   8 nodeNumber
 type FieldMusic
   170 partsToLoad
@@ -17415,6 +17415,94 @@ type BattleGroundChange
 type FieldLeader
   8a4 passingA *PassingFieldObject
   8a8 passingB *PassingFieldObject
+type WaitingPiece
+  4 pulseScale
+  8 pulseAngle
+# A track whose keys hold a turn packed into three 16-bit numbers and the time
+type PackedTurnKey size 8
+  0 turnX
+  2 turnY
+  4 turnZ
+  6 packedKeyTime
+type TrackOfPackedTurns on KeyTrack10
+  4 keys *PackedTurnKey
+as TrackOfPackedTurns 152150
+type CharacterActions
+  80 motionArgument
+  84 actor *FieldCharacterBase
+  88 motionAsked
+type ActionOfMotion
+  20 motionArgument
+  34 motionPassTime
+type BattleDialoguePage
+  65c partShown
+  660 lineAtHand
+  664 lastLineOfPart[]
+  688 partMessages
+  68c partMessage
+type BattleUnitBase
+  58 chosenMeshes
+  5c chosenMeshCount
+type LetterLine
+  17 lineMove
+type FlatShadow
+  860 shadowMasked
+partway HeapBlock 20 in main:118060
+type BattleSystemAtF0
+  194 slideKind
+  198 slideWaitKind
+  19c slideNumber
+type MeshMaterial
+  cc materialGroups
+type MeshHeader
+  3c meshDrawKind
+# An object of one map that waits, then starts an event, step by step
+type MapEventInSteps on GameObject
+  24 waitLeft
+  28 eventStep
+as MapEventInSteps 168c30
+type SceneObject
+  84 sortDepth
+type FieldMap
+  60 mapColour
+  70 usualMapColour
+  80 mapColourStep
+  90 mapColourGoal
+  b0 mapColourTime
+type TurningScreenPicture
+  178 turnsWithBeat
+  17c turnWithBeat
+type BattleModelObject
+  60 usualBlending
+type BattleSystemAtF0
+  104 slideTextX
+type ActionPointsGauge
+  220 flashScaleX
+type BattleManagerAtE4
+  88 deletions *DeletionQueue
+type MotionTrack
+  10 trackNodeName
+type SceneList
+  64 sortRoom
+  68 sortRows
+type BattleUnitBase
+  288 newRotationZ
+type Model
+  7c4 tintShare
+  7e0 tintRed
+  7e4 tintGreen
+  7e8 tintBlue
+  7ec tintAlpha
+type DrawnShape
+  564 colourGreen
+  568 colourBlue
+  56c colourAlpha
+  584 shownGreen
+  588 shownBlue
+  58c shownAlpha
+type ShownUse
+  60 useTicket
+given BattleAttackPart a0 4d2ec0
 bodies NodeHeader 8 ModelPack 1c 28=ProjectorBody 30=FlareBody 4=LightBody 42=WindBody 41=PointForceBody 40=FanForceBody 15=WallBody 16=SphereBody 45=ColliderBody 37=CapsuleBody 38=BallBody 39=PlaneBody 47=SolidRectangleBody 26=SheetBody 25=RingBody 24=RingBody 20=SteadyForceBody 21=DragForceBody 22=GravityBody 19=ChanceBody 36=ChainBody
 bodies NodeHeader 8 ModelPack 20 *=CameraBody
 given MovingPicture a0 2ec260

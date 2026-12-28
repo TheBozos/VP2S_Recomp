@@ -557,6 +557,7 @@
 100b30 a0 TitlePromptPage_15ba00
 100b30 a0 TitleScreen
 100b30 a0 TownPromptBar
+100b30 a0 TrackOfPackedTurns
 100b30 a0 TrackPool10_2c
 100b30 a0 TrackPool10_50
 100b30 a0 TrackPool14_30
@@ -866,9 +867,11 @@
 120540 a1 IconsInText
 120540 a1 KeptFile
 120540 a1 LeavingTheField
+120540 a1 ListLink
 120540 a1 LoadingSign
 120540 a1 MapChange
 120540 a1 MapCountdown
+120540 a1 MapEventInSteps
 120540 a1 MemoryCardCheck
 120540 a1 OpeningMovie
 120540 a1 ParticleRulesRoot
@@ -1089,11 +1092,12 @@
 1f9940 a0 ShapePart
 1f99b0 a0 ShapePart
 1f99f0 a0 MeshElementVertexColourScale
-1fa620 a0 KeyTrack10
-1fa690 a0 KeyTrack10
+1fa620 a0 TrackOfPackedTurns
+1fa690 a0 TrackOfPackedTurns
 1fabd0 a0 KeyTrack10
+1fabd0 a0 TrackOfPackedTurns
 1fac20 a0 TrackPool10_2c
-1fac20 a1 KeyTrack10
+1fac20 a1 TrackOfPackedTurns
 1faeb0 a0 ColliderBox
 1faeb0 a0 ColliderLateJoin
 1faeb0 a0 FieldsSolidRectangle
@@ -2215,10 +2219,12 @@
 2bedb0 a0 LetterLine
 2bedb0 a0 LightHiddenTest
 2bedb0 a0 LightsOnASphere
+2bedb0 a0 ListLink
 2bedb0 a0 LoadingSign
 2bedb0 a0 MapAirEmitter
 2bedb0 a0 MapChange
 2bedb0 a0 MapCountdown
+2bedb0 a0 MapEventInSteps
 2bedb0 a0 MapMove
 2bedb0 a0 MapMoves
 2bedb0 a0 MemoryCardCheck
@@ -2424,9 +2430,11 @@
 2bfeb0 a0 HeadTurn
 2bfeb0 a0 HeldFiles
 2bfeb0 a0 KeptFileGroup
+2bfeb0 a0 ListLink
 2bfeb0 a0 MapChange
 2bfeb0 a0 MapChangeRequest
 2bfeb0 a0 MapCountdown
+2bfeb0 a0 MapEventInSteps
 2bfeb0 a0 MapFileGroup
 2bfeb0 a0 MapMove
 2bfeb0 a0 PassingFieldObject_165ff0
@@ -3199,7 +3207,7 @@
 3675a0 a0 KeyCurve10
 3675c0 a0 KeyTrack14
 367630 a0 KeyTrack14
-367680 a0 KeyTrack10
+367680 a0 TrackOfPackedTurns
 3676f0 a0 KeyTrack10
 367740 a0 TimedKeyTrack40
 3677b0 a0 TimedKeyTrack40
@@ -3257,7 +3265,7 @@
 369eb0 a0 KeyTrack30
 369f20 a0 TimedKeyTrack40
 369f40 a0 FieldCharacterBase
-369f90 a0 KeyTrack10
+369f90 a0 TrackOfPackedTurns
 36a000 a0 KeyTrack14
 36a5b0 a0 BattleFileRequests
 36a630 a0 FieldCharacterBase
@@ -4254,7 +4262,7 @@
 3e0e20 a0 KeyTrack10
 3e10b0 a0 KeyTrack10
 3e10c0 a0 BattleUnitBase
-3e1100 a0 KeyTrack10
+3e1100 a0 TrackOfPackedTurns
 3e1170 a0 KeyTrack10
 3e11c0 a0 TimedKeyTrack40
 3e1230 a0 KeyTrack40
@@ -4263,7 +4271,7 @@
 3e12d0 a0 ObjectPool
 3e12d0 a1 KeyTrack40
 3e1320 a0 TimedKeyTrack40
-3e1390 a0 KeyTrack10
+3e1390 a0 TrackOfPackedTurns
 3e16e0 a0 KeyTrack10
 3e1720 a0 BattleUnit
 3e1890 a0 BattleUnitBase
@@ -5612,7 +5620,7 @@
 43d730 a0 MapScene
 43d810 a0 FieldObject
 43d810 a0 FieldObjectWithABody
-43d830 a0 BattleAttack
+43d830 a0 BattleAttackPart
 43d830 a0 BattleUnitEnemyBase
 43d920 a0 LooseAttackModel
 43d920 a2 BattleControl
@@ -5729,7 +5737,7 @@
 447240 a0 KeyCurve10
 447260 a0 KeyTrack14
 4472d0 a0 KeyTrack14
-447320 a0 KeyTrack10
+447320 a0 TrackOfPackedTurns
 447390 a0 KeyTrack10
 4473e0 a0 TimedKeyTrack40
 447450 a0 KeyTrack40
@@ -5762,7 +5770,7 @@
 449740 a0 KeyTrack20
 449b50 a0 KeyTrack30
 449bc0 a0 TimedKeyTrack40
-449c30 a0 KeyTrack10
+449c30 a0 TrackOfPackedTurns
 449ca0 a0 KeyTrack14
 449cd0 a0 ElementPage_16db40
 449cd0 a0 SlidingNoticePage

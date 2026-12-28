@@ -425,12 +425,12 @@
 1f99f0 a0 MeshElement itself
 1f99f0 v0 MeshElement
 1f9a30 v0 MeshElement
-1f9c70 v0 KeyTrack10
+1f9c70 v0 TrackOfPackedTurns
 1fa620 v0 KeyTrack10
 1fabc0 v0 TrackKey10
 1fabd0 a0 KeyTrack10
 1fac20 a0 TrackPool10_2c
-1fac20 a1 KeyTrack10
+1fac20 a1 TrackOfPackedTurns
 1faeb0 v0 RegisteredCollider
 1fafc0 v0 RegisteredForce
 1fd110 a3 BattleControl
@@ -1844,7 +1844,7 @@
 311de0 a0 ElementPage itself
 312090 v0 ShopRow
 3121e0 a0 ShopRow itself
-358240 v0 List
+358240 v0 SceneList
 35ee10 v0 GameObject
 35ee30 a0 PadRecord
 35ee80 a0 PadRecord
@@ -1973,10 +1973,10 @@
 3650e0 v0 PlainParticleRules
 365150 v0 PlainParticleRules
 3651b0 a1 ParticleEmitter itself
-3651e0 a0 KeyTrack10 itself
-3651e0 v0 KeyTrack10
-365240 a0 KeyTrack10
-365240 v0 KeyTrack10
+3651e0 a0 TrackOfPackedTurns itself
+3651e0 v0 TrackOfPackedTurns
+365240 a0 TrackOfPackedTurns
+365240 v0 TrackOfPackedTurns
 365260 v0 EmitterAction
 365280 a0 TrackPool10_2c
 365420 a0 TrackPool14_30
@@ -3414,10 +3414,10 @@
 3dc5e0 a0 TrackPoolTimed40_90
 3dc780 a0 TrackPool10_2c
 3dc940 a0 BattleUnitBase
-3dca60 a0 KeyTrack10 itself
-3dca60 v0 KeyTrack10
-3dcac0 a0 KeyTrack10
-3dcac0 v0 KeyTrack10
+3dca60 a0 TrackOfPackedTurns itself
+3dca60 v0 TrackOfPackedTurns
+3dcac0 a0 TrackOfPackedTurns
+3dcac0 v0 TrackOfPackedTurns
 3dcb00 a0 TrackPool10_2c
 3dcca0 a0 TrackPool14_30
 3dcf70 a0 KeyTrack14 itself
@@ -4494,10 +4494,10 @@
 4449c0 a0 TimedKeyTrack40
 4449c0 v0 TimedKeyTrack40
 444ba0 a0 TrackPool10_2c
-444e80 a0 KeyTrack10 itself
-444e80 v0 KeyTrack10
-444ee0 a0 KeyTrack10
-444ee0 v0 KeyTrack10
+444e80 a0 TrackOfPackedTurns itself
+444e80 v0 TrackOfPackedTurns
+444ee0 a0 TrackOfPackedTurns
+444ee0 v0 TrackOfPackedTurns
 4450c0 a0 TrackPool14_30
 445390 a0 KeyTrack14 itself
 445390 v0 KeyTrack14
@@ -5294,6 +5294,7 @@
 490a60 a1 ThingPutBack
 490aa0 a0 ThingsPutBack
 490aa0 a1 ThingPutBack
+490d60 v0 MapEventInSteps
 490fe0 a0 PlayingSound
 490fe0 v0 PlayingSound
 491050 v0 MapCountdown
@@ -6258,7 +6259,6 @@
 4b3dd0 t1 Text15a450
 4b3dd0 t2 BattleManager
 4b59b0 a0 BattleSystemAtA4
-4b59b0 v0 BattleScreenEffect
 4b5ac0 a0 BattleSystemAtA4
 4b5ac0 a1 BattleUnitBase
 4b5ac0 a2 BattleUnitBase
@@ -6410,14 +6410,12 @@
 4d1ab0 a0 BattleAttackPart
 4d1c50 a0 BattleAttackPart
 4d1e00 a0 BattleAttackPart
-4d2ec0 a0 BattleAttack
+4d2ec0 a0 BattleAttackPart
 4d2ff0 v0 BattleAttackPart
 4d3060 a0 BattleAttack
 4d3060 v0 BattleAttackPart
 4d3170 a0 SealedPack itself
-4d3170 v0 BattleAttack
 4d3350 a0 SealedPack itself
-4d3350 v0 BattleAttack
 4d3510 a0 BattleSystemAtFc
 4d3cc0 a0 BattleSystemAtFc
 4d3ff0 a0 BattleSystemAtFc
@@ -6592,7 +6590,6 @@
 4eb700 a0 BattleManagerAt168
 4ebfa0 a0 BattleManagerAt168
 4ebfa0 t0 BattleGroundChange
-4ebfa0 v0 BattleScreenEffect
 4ec120 a0 BattleManagerAt168
 4ec120 a1 BattleControl
 4ec2b0 v0 BattleManagerAt168
@@ -7707,6 +7704,7 @@ mod004 490580 a0 PageScene itself
 mod005 48f2c0 a1 FieldCharacterBase
 mod005 48f410 a0 PlacesToChooseOfAMap
 mod005 48f410 v0 PlacesToChooseOfAMap
+mod006 48f140 v0 ListLink
 mod006 48f5a0 a0 ElementPage itself
 mod006 48f5a0 v0 StaffRollPage_168c08
 mod006 48f940 v0 StaffRollPage_168c08
@@ -9628,7 +9626,6 @@ BattleAttack+8b0 *BattleAttack
 BattleControl+64 *BattleUnitBase
 BattleManager+104 *EngineObjectRoot
 BattleManagerAt16c+2c *CollisionBall
-BattleManagerAtE4+88 *DeletionQueue
 BattleMenu+110 *BattleMenuPage
 BattleMenu+114 *BattleMenuPage
 BattleMenu+118 *BattleMenuPage
@@ -9670,7 +9667,6 @@ SecondGlowFilter+94 *GraphicsContext
 SecondGlowFilter+98 *DrawListWriter
 ShopRow_169f60+dc *ElementPage_169e20
 SoundPlayer+c *Scene
-TaskOfSettingTheLeaderBack+14 *GameObject
 UnitsInOrder+0 *BattleUnit
 mod004 Element+54 *ChapterTitlePage
 mod028 CollisionShape+34 *RenderNode

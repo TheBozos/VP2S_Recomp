@@ -2277,7 +2277,9 @@ table 16aac8 b0 ElementPage
 table 16abb8 b0 DialoguePage
 table 16aca8 b0 ElementPage
 table 16ada8 b0 ElementPage
-table 16ae78 b0 ElementPage
+type BattleRecordRow on ElementPage
+table 16ae78 b0 BattleRecordRow
+table 16ade0 10 BattleRecordRow
 table 16b008 b0 ElementPage
 table 16b0d8 b0 DataPage
 table 16b1c8 b0 ElementPage
@@ -8858,7 +8860,7 @@ type BattleSpokenLine
   4c lineOtherTime
 type BattleManagerAt16c
   144 stepTime16c
-class ElementPage_16ade0
+type BattleRecordRow
   1d4c numberA
   1d50 numberB
   1d5c numberC
@@ -8941,7 +8943,7 @@ type HeadTurn
   6e turnFlags
 type BuiltBattleModel
   641 modelFlags
-class ElementPage_16ade0
+type BattleRecordRow
   1d64 rowAt
   1d68 rowMove
   1d6c rowStep
@@ -16249,5 +16251,114 @@ type KeyTrack30
   slot 30 readKey
 type KeyTrack40
   slot 30 readKey
+# A line of the item page that comes up, swells in brightness and fades again
+shape PulsingMessage Text15a450 16a110
+  11c pulseFade SlidingValue
+  158 pulseMessages
+  15c pulseAngle
+  164 pulseMode
+  168 pulseStep
+# A picture whose frames follow from the kind of thing it stands for
+shape FrameOfAKind SpriteFrame 168410
+  d0 kindShown
+  d4 kindWanted
+type Scissor
+  94 scissorDisplay
+  9c scissorListSize
+  a0 scissorListAt
+  a4 scissorLeft
+  a8 scissorTop
+  ac scissorRight
+  b0 scissorBottom
+  b4 scissorDrawGroup
+type Scissor15a420
+  40 scissorLists
+  51 scissorReady
+type UnitsInOrder size 3c
+  0 unitsThere[13] UnitPlace
+  34 unitsThereCount
+  38 lowestFirst
+given UnitsInOrder a0 mod028:371360 mod028:441800
+type MeshPacketWriter
+  b8 packetMost
+  d1 withoutNormals
+given BattleUnitStats a0 mod014:4968b0 mod014:496910 mod015:498c20 mod015:498c80 mod018:4974c0 mod018:497520 mod019:498240 mod019:4982a0 mod020:49b640 mod020:49b6a0 mod022:49aeb0 mod022:49af10 mod023:49f400 mod023:49f460 mod028:3cb1b0 mod028:3cb210
+given FileGroup a0 mod003:3d9d90 mod003:3d9e10 mod003:428e40 mod003:428f80 mod003:429000 mod003:429460 mod003:43fce0 mod021:4a0ab0
+given FileSequence a0 mod021:4a0a30
+given KeyAfter a2 mod001:2a66a0
+given KeyBefore a1 mod001:2a66a0
+given KeyTrack18 a0 mod003:3e02c0
+given KeyTrack30 a0 mod003:3d11e0 mod003:3e0660
+given ParticleRulesRoot a1 mod001:297e40 mod001:297e80 mod001:297ec0 mod001:297f00 mod001:297f40 mod003:362f60 mod003:363090 mod003:3631d0 mod003:365db0 mod003:38e3e0 mod003:38fcc0 mod003:3cbe50 mod003:40eda0 mod003:40ede0 mod003:40ee20 mod003:44c3d0 mod003:44ddd0 mod003:44fb30 mod028:4ae2d0 mod032:51ac20 mod035:51a200 mod037:51ba70 mod038:51be10 mod042:51aab0 mod164:539890
+given PlacedObject a0 mod002:373270 mod008:490e90 mod021:49ce60 mod023:4a89b0 mod024:4a4a30
+given PlacedObject a0 mod002:371ea0 mod002:371ed0 mod002:371f00 mod004:4903b0 mod004:4903e0 mod004:490410 mod008:490d70 mod008:490da0 mod008:490dd0 mod021:49cfb0 mod021:49cfe0 mod021:49d010 mod023:4a7bc0 mod023:4a7bf0 mod023:4a7c20 mod024:498620 mod024:498650 mod024:498680
+given Matrix a0 mod001:216e40 mod001:217d00 mod001:216780 mod001:2178b0 mod001:2179e0 mod001:2b1bd0
+given Matrix a1 mod001:2234a0 mod001:224b90 mod001:2a68a0 mod001:2b1bd0
+given Matrix a2 mod003:4575c0
+given ScrollingList a0 mod001:30ed80 mod028:4ae7c0 mod028:4ae7d0 mod021:49da80 mod021:49da90 mod023:4a8ba0 mod023:4a8bb0 mod024:4a4d10 mod024:4a4d20
+type BallOfPoints
+  1d0 ballPlaceNow Vec4
+given BallOfPoints a1 mod003:36b500 mod003:36bf70
+given BallOfPoints a2 mod003:36b500 mod003:36bf70
+given CampEntry a0 mod003:464b50
+given CampMenu a0 mod014:4a1c30 mod019:495580 mod021:499cb0
+given CampScreen20 a0 mod020:49dd30 mod020:49dd60 mod020:49dda0
+given ProjectorBox a1 mod001:264db0
+given EngineObjectRoot a1 mod001:2bfa90 mod001:2bfce0 mod001:2bfc40
+given EngineObjectRoot a2 mod001:2bfba0
+returns 4294b0 GroupedFile
+type BattleUnitStats
+  19c slotsUsable
+# The menu's list of battle records, a hundred of them, four on the screen: the time, who took part and at what level
+type BattleRecordRow
+  12c recordsScreen *CampScreen16
+  1d54 recordTime
+  1d58 recordPlaceText
+  1d74 recordMember0
+  1d75 recordMember1
+  1d76 recordMember2
+  1d77 recordMember3
+  1d78 recordLevel0
+  1d79 recordLevel1
+  1d7a recordLevel2
+  1d7b recordLevel3
+type BattleRecord size 20
+  0 timeKept
+  4 memberKept0
+  5 memberKept1
+  6 memberKept2
+  7 memberKept3
+  8 levelKept0
+  9 levelKept1
+  a levelKept2
+  b levelKept3
+  c placeTextKept
+  e numberKept
+  14 timesKept
+type BattleRecords
+  460 records *BattleRecord
+type CampScreen16
+  c recordsStatusBar *CampStatusBar
+  10 recordsScrollBar *CampScrollBar
+  20 battleRecords *BattleRecords
+  30 recordsQuestion *ElementPage
+  34 recordRows[4] *BattleRecordRow
+  44 questionWanted
+  48 questionStep
+  4c recordsMove
+  50 recordsMoveStep
+  54 firstRecordShown
+  60 questionAnswer
+given CampScreen16 a0 mod016:49c1c0 mod016:49c370 mod016:49c520 mod016:49c610 mod016:49cc90 mod016:49cd60
+given BattleUnitBase a1 mod028:390f00 mod028:4d0f70 mod028:4d0fe0
+given BattleUnitBase a3 mod174:53a520 mod219:53d9a0 mod117:5323a0 mod137:532470 mod137:535510 mod193:53a5f0 mod193:53d690 mod238:53da70 mod238:540b10 mod259:540e20
+type CampScreen20
+  54 detailShowing
+  7e skillShowing
+  80 itemShowing
+type SlidingValue
+  slot 10 fadeFromOwner
+  slot 14 fadeToOwner
+table 15aa00 38 SlidingValue
 bodies NodeHeader 8 ModelPack 1c 28=ProjectorBody 30=FlareBody 4=LightBody 42=WindBody 41=PointForceBody 40=FanForceBody 15=WallBody 16=SphereBody 45=ColliderBody 37=CapsuleBody 38=BallBody 39=PlaneBody 47=SolidRectangleBody 26=SheetBody 25=RingBody 24=RingBody 20=SteadyForceBody 21=DragForceBody 22=GravityBody 19=ChanceBody 36=ChainBody
 bodies NodeHeader 8 ModelPack 20 *=CameraBody

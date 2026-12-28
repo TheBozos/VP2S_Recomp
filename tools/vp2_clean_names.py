@@ -321,10 +321,12 @@ class Names:
             if not record or base.held(at) and base.held(at)[1].startswith('rows_'):
                 continue
             if record.size != size:
-                if element is record and not record.size and not record.auto:
+                if not record.size and (element is record and not record.auto or record.auto and record.name.endswith(f'_{element.at:x}')):    # (its own type)
                     record.size = size
                 elif element is not record and record.size <= size:
                     record = Type(f'{record.name.split("_")[0]}_{element.at:x}', record, size)
+                    if record.name in self.types:
+                        raise SystemExit(f'two types of the name {record.name}')
                     record.auto = True
                     self.types[record.name] = record
                     element.under, element.parent = element.under or element.parent, record

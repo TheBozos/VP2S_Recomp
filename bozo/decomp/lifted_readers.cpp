@@ -71143,7 +71143,7 @@ L_3af188:;
         L_3af470:;
             a1 = sx32(u32(a1) + 1);
         L_3af478:;
-            a2 = s64(a1) < 4ll ? 1u : 0u;
+            if (!call.native(0x3af478)) { a2 = s64(a1) < 4ll ? 1u : 0u; }
             if(a2 != 0){if(call.checkpoint(32,0x3af3b8)){call.left=true;return;} goto L_3af3b8;}
         }
         t3 = sx32(u32(t3) + 1);

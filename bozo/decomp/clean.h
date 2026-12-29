@@ -64,6 +64,7 @@ struct f32;
 struct q128 {          // 128 bits; as a vector four floats x y z w
     uint64_t half[2]={0,0};
     f32 x()const;f32 y()const;f32 z()const;f32 w()const;
+    q128 &operator=(i64 low){half[0]=u64(low);half[1]=0;return *this;}   // a path that leaves a number where the others leave a vector
 };
 
 inline const Call *g_call=nullptr;   // the call being served: memory and the FPU's division flag go through it
@@ -182,6 +183,7 @@ template<class T> struct Place {
         else g_call->store<std::make_unsigned_t<T>>(at,std::make_unsigned_t<T>(v));
     }
     operator T()const{return get();}
+    f32 x()const{return get().x();}         // (of a vector's place)
     const Place &operator=(T v)const{set(v);return *this;}
     const Place &operator=(const Place &o)const{set(o.get());return *this;}
     template<class U> const Place &operator=(const Place<U> &o)const{set(T(o.get()));return *this;}

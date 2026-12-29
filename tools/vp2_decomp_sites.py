@@ -15,7 +15,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from vp2_decomp_lift import JUMP_REGISTER, jump_table  # noqa: E402
+from vp2_decomp_lift import JUMP_REGISTER, WHOLE, jump_table, whole_lines  # noqa: E402
 from vp2_decomp_skeleton import image_word  # noqa: E402
 
 ROUTINE = re.compile(r'VP2S_RESUMABLE(?:_GUARD_AT)?\((0x[0-9a-fA-F]+),"[^"]*",(?:0x[0-9a-fA-F]+,)?(0x[0-9a-fA-F]+|0)u?,(\w+)\)')
@@ -120,6 +120,9 @@ def main():
             for gpath, body, span in match:
                 direct = set()
                 module = gpath.parent.name
+                if (module, address) in WHOLE:          # cut by the recompiler, lifted as the one function it is
+                    lines, end = whole_lines(gpath.parent.parent, module, address)
+                    body, span = '\n'.join(lines), (address, end)
                 expected = expected_sites(body, span, direct,
                                           lambda a, module=module: image_word(generated.parent / 'images', module, a))
                 # A loop back to the routine's first instruction (a jump to its entry, prologue and all): resuming

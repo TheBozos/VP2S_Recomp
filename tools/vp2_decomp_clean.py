@@ -1058,6 +1058,12 @@ class Clean:
                 else:
                     # Every state holds the register's 64 bits, or a float: a join is of one kind.
                     # A path that sets it to nothing stays None in it: Writer.prune looks at who reads it.
+                    # (A vector on one path and a number on another: the number and the vector's low half. A vector store of it is refused.)
+                    quads = [g is not None and self.v.is_quad(g) for g in got]
+                    if any(quads) and reg in GPR and not all(q for q, g in zip(quads, got) if g is not None) \
+                            and not any(self.v.is_float(g) for g in known) and all(self.v.lanes(g) & 12 == 12 for q, g in zip(quads, got) if q):
+                        got = [('qlow', g) if q else g for q, g in zip(quads, got)]
+                        known = [g for g in got if g is not None]
                     kinds = {self.v.is_float(g) for g in known}
                     if len(kinds) > 1 or len({self.v.is_quad(g) for g in known}) > 1:
                         state[reg] = MIXED if is_register(reg) else None
@@ -1327,12 +1333,14 @@ class Clean:
             a, x = self.address(args[0], lets), self.vector(args[1][1])
             if self.slot(a, 16):
                 raise NeedsFrame('a vector on the stack')
+            if f'vf{args[1][1]}' not in self.state and args[1][1] and self.frame is not None and walk_names(self.v, a) == {'frame'}:
+                return True         # its caller's register, put by before this routine uses it: plain C++ leaves the registers alone
             self.stored_vectors.append(x)
             self.now.append(('store', 'q128', a, x))
         elif name == 'vtake':
             x = ('kq',) if args[1] == ('id', 'zero') else self.read(self.state, args[1][1])
             if args[0][1]:
-                self.state[f'vf{args[0][1]}'] = x if self.v.is_quad(x) else self.define(('vlow', x))
+                self.state[f'vf{args[0][1]}'] = x if self.v.is_quad(x) else self.both(args[1][1], x) or self.define(('vlow', x))
         else:
             return False
         return True
@@ -1427,6 +1435,10 @@ class Clean:
             if to[0] == 'f' and to[1:].isdigit() or to == 'acc':
                 if not self.v.is_float(x):
                     x = self.v.make('asf', x)
+            if to in GPR:           # a 64-bit result leaves the register's upper half as it was
+                was = self.state.get(to)
+                if was is not None and was != MIXED and self.v.is_quad(was):
+                    self.state['up:' + to] = was
             self.state[to] = self.define(x)
             return
         e = s[1]
@@ -1435,10 +1447,19 @@ class Clean:
         name, args = e[1], e[2]
         if name[0] == 'v' and self.vector_statement(name, args, lets):
             return
-        if name == 'jumpTo':        # (an adjuster's: it returns to the adjuster's own caller)
+        if name in ('jumpTo', 'jumpAt'):        # (an adjuster's: it returns to the adjuster's own caller)
             back = self.state.get('ra')
-            self.call_to(self.r.callees(args[0][1]), args[0][1], back=CALLER_SITE)
-            self.state['ra'] = back
+            if name == 'jumpTo':
+                self.call_to(self.r.callees(args[0][1]), args[0][1], back=CALLER_SITE)
+            else:                               # (what stands there differs from map to map)
+                self.call_through(('k', args[0][1]), CALLER_SITE)
+            if back is None:
+                self.state.pop('ra', None)
+            else:
+                self.state['ra'] = back
+            return
+        if name == 'callAt':
+            self.call_through(('k', args[0][1]), args[1][1] if len(args) > 1 else 0)
             return
         if name == 'callTo':
             if args[0][0] == 'n':
@@ -1455,11 +1476,15 @@ class Clean:
             a = self.address(args[0], lets)
             x = ('kq',) if reg == 'zero' else self.read(self.state, reg)
             place = self.slot(a, 16, self.kept(x))
+            if not place and not self.v.is_quad(x):
+                x = self.both(reg, x) or x
             if place:
                 self.state[place] = ('quad', reg, x)
             elif self.v.is_quad(x):
                 self.wanted.append((x, 15))
                 self.now.append(('store', 'q128', a, x))
+            elif self.frame is not None and walk_names(self.v, a) == {'frame'}:
+                self.store('i64', 8, a, x)      # put by on the routine's own stack: the upper half is what the register had, and no one's
             else:
                 raise Unsupported('128-bit store of a 64-bit value')
         elif name == 'call.load128':
@@ -1477,6 +1502,7 @@ class Clean:
             if x[0] != 'quad':
                 raise NeedsFrame('128-bit stack place')
             self.state[REGISTERS[args[1][1]]] = x[2]
+            self.state.pop('up:' + REGISTERS[args[1][1]], None)
         elif name == 'bozo::fcompare':
             self.state['fc'] = self.define(self.value(args[1], lets))
         elif name in ('bozo::mult', 'bozo::multu'):
@@ -1561,8 +1587,8 @@ class Clean:
                 x = self.read(self.state, reg)
             if 'sp' in walk_names(self.v, x):
                 raise NeedsFrame('stack address passed')
-            if self.v.is_quad(x):
-                x = self.define(self.low_half(x, 32 if kind == 'i32' else 64))
+            if self.v.is_quad(x):       # (one the callee may not even read is asked nothing of: some path may leave it unset)
+                x = self.define(self.low_half(x, 32 if kind == 'i32' else 64) if len(args) not in soft else ('qlow', x) if kind != 'i32' else self.v.low(('qlow', x)))
             if kind == 'f32':
                 x = x if self.v.is_float(x) else self.v.make('asf', x)
             elif self.v.is_float(x):
@@ -1627,8 +1653,10 @@ class Clean:
                 if plain:
                     self.after_plain.add(f'f{i}')
         self.state['ra'] = None
-        for reg in self.state:
-            if reg[:2] in ('vf', 'vq'):         # not kept over a call
+        ask = getattr(self.r.callees, 'vectors', None)
+        lost = ask(target) if ask and target is not None and f.perhaps is None else None
+        for reg in self.state:                  # not kept over a call, but where nothing down there writes it
+            if reg == 'vq' or reg[:3] == 'up:' or reg[:2] == 'vf' and (lost is None or int(reg[2:]) in lost):
                 self.state[reg] = None
         if self.r.ported:
             self.state['pc'] = ('k', back) if back else None
@@ -1665,6 +1693,13 @@ class Clean:
 
     def truth(self, x):
         return x if self.v.look(x)[0] in BOOL else self.v.make('ne', x, ('k', 0))
+
+    def both(self, reg, x):
+        """The register whole: its 64-bit value and the upper half some vector left there; None when that is not known."""
+        up = self.state.get('up:' + reg)
+        if up is None or up == MIXED or not self.v.is_quad(up):
+            return None
+        return self.define(('qpcpyld', self.define(('qpcpyud', up, up)), self.define(('vlow', x))))
 
     def low_half(self, x, width=64):
         """A 128-bit register read as a number."""
@@ -1943,7 +1978,7 @@ class Writer:
         ints = floats = 0
         for state in self.back():
             for reg, x in state.items():
-                if reg.startswith(('slot', 'let', 'vf', 'vq')) or reg == 'pc' or x == ('v', reg) or reg in self.leaves:
+                if reg.startswith(('slot', 'let', 'vf', 'vq', 'up:')) or reg == 'pc' or x == ('v', reg) or reg in self.leaves:
                     continue
                 if reg in ('hi', 'lo', 'hi1', 'lo1'):
                     ints |= 1
@@ -1964,6 +1999,9 @@ class Writer:
         for b in self.c.order:
             if b.end[0] == 'ret':
                 self.ret[b.n] = None if not self.result else ('kf' if self.result == 'f0' else 'k', 0) if b.dead else self.c.out[b.n][self.result]
+                x, v = self.ret[b.n], self.c.v
+                if self.result == 'v0' and x is not None and v.is_quad(x) and v.lanes(x) & 12 == 12:      # a vector left in v0: the low half
+                    self.ret[b.n] = ('qlow', x)
 
     def roots(self, b):
         """The values block b uses, in order: its statements', its condition, its result."""
@@ -4453,14 +4491,22 @@ RESTS = {0x1196f0, 0x10a2d0, 0x119750, 0x420890, 0x138258}
 # Polled in a loop until a disc read is done (2ec610): only the call to the draft lets the other threads run, so as C++ the loop
 # never ends. The proof compares results and cannot see it; the boot does.
 POLLED = {0x103870}
+# Their handlers (native_ui_windows.cpp) go by the return address and by their caller's s0 and s4: the menu's image list, the window's border.
+ASKS_CALLER = {0x2ead10, 0x2eb3a0}
 # Sites whose handlers change other registers than their instruction does, or decide by the return address on entry.
 # Cheat sites read one by one (native_cheats.cpp): they set the register their instruction sets, or leave its store out,
 # from the registers it and the code around it use.
 OWN_RESULT = {0x220634, 0x2b7c68, 0x2dbe1c, 0x2e0bec, 0x306754, 0x3067b4, 0x371cb0, 0x398e10,
-              0x3a0018, 0x3a8ca0, 0x3af1e8, 0x3b5e58, 0x3bb5c8, 0x3d39ec, 0x405e18, 0x413c08,
+              0x3a0018, 0x3a8ca0, 0x3af1e8, 0x3af478, 0x3b5e58, 0x3bb5c8, 0x3d39ec, 0x405e18, 0x413c08,
               0x41a00c, 0x41a528, 0x46e59c, 0x496314, 0x496320, 0x499af0, 0x49a6ac, 0x49d758,
               0x49e094, 0x4a0158, 0x4a0bc8, 0x4a1420, 0x49a934, 0x397c84, 0x48934c,
-              0x3ad640, 0x431cb8, 0x3c019c, 0x3d2644}      # (native_code_check, native_coop_move; 48934c and the last two put right what the load then reads)
+              0x3ad640, 0x431cb8, 0x3c019c, 0x3d2644,      # (native_code_check, native_coop_move; 48934c and the last two put right what the load then reads)
+              0x2e90c0, 0x2e90d8, 0x463ba0, 0x463f44, 0x3b9dd0, 0x36e9cc, 0x41e344,      # native_language, _camp_cheats, _cheats, _coop_move
+              # native_language.cpp's battle labels: nothing without a fan translation. With one, its own word there may set
+              # another register or read one more: look at them again when the translations come back.
+              0x386a34, 0x3878c0, 0x4c93f8, 0x4c93fc, 0x4c9400, 0x4c9404, 0x4c9408, 0x4c940c, 0x4c9410,
+              0x4c9414, 0x4c9418, 0x4c941c, 0x4c9420, 0x4c9428, 0x4c9ab8, 0x4c9abc, 0x4c9c00, 0x4c9c04,
+              0x4c9d94, 0x4c9d9c, 0x4ca5dc, 0x4db070, 0x4db09c, 0x4db0dc, 0x4dc37c, 0x4dc3b4}
 # Handlers read that set one register more, whether they do the instruction or not: site -> it.
 GIVES = {0x3ee288: 'a1', 0x2c3cb4: 'v0',                         # native_warp.cpp, native_seed.cpp (at an instruction that sets none)
          0x3d4134: 'a0', 0x3e2ec4: 'a0', 0x410cc0: 's0',         # native_cheats.cpp: the EXP total, the drops
@@ -4491,8 +4537,10 @@ CALLER_UNSEEN = {0x213fd0, 0x214100, 0x214210, 0x214300, 0x2143e0, 0x2144c0,    
                  0x2e90b0, 0x29af80, 0x2e74f0, 0x2efe40, 0x2cd020,               # glyph codes, debug font, text, icons, DOF blocks
                  0x2bbfc0, 0x2bc1e0, 0x2bea60,                                   # the movie's buffer (native_media_buffer.cpp)
                  0x221030, 0x2205c0, 0x114550, 0x29cc30,                         # scene wait, visibility, composition, images
-                 0x115830, 0x116070}                                             # depth blur: its stack arguments are the call's own
-# (Not 2ead10 and 2eb3a0, whose handlers read their caller's s0 and s4, nor 11f5a0, the frame's end.)
+                 0x115830, 0x116070,                                             # depth blur: its stack arguments are the call's own
+                 0x447af0}                                                       # an image's resource let go: its object, a0
+# (Not 2ead10 and 2eb3a0, whose handlers read their caller's s0 and s4, nor 11f5a0, the frame's end, nor 247ec0, whose handler
+# goes by the caller's address and stack.)
 
 
 class Bridges:
@@ -4501,7 +4549,7 @@ class Bridges:
 
     def __init__(self, items, callers, images):
         self.callers, self.images = callers, images
-        self.stacked, self.hand, self.asked = set(), set(), {}
+        self.stacked, self.hand, self.asked, self.vectored = set(), set(), {}, {}
         # Routines in which the port has handlers: some ask from where they were called (`sited`; so do the system's calls: a
         # thread that waits goes on at its return address, and at the call itself it would wait again), and one that runs before
         # the routine has a frame of its own may look at its caller's registers (`early`).
@@ -4524,6 +4572,71 @@ class Bridges:
                 self.stacked.add(a)
             if a in callers.lost or by_hand(i):
                 self.hand.add(a)
+
+    def vectors(self, module, a):
+        """The VU0 registers a routine and all it calls may write, from the instructions; None when not known (a method, a VU0 program)."""
+        if (module, a) not in self.vectored:
+            self.vectored[module, a] = self.vectors_from(module, a)
+        return self.vectored[module, a]
+
+    def vectors_from(self, module, a):
+        got, seen, todo = set(), set(), []
+
+        def go(m, pc):
+            if pc in (self.images.get(m) or {}):
+                todo.append((m, pc))
+                return True
+            homes = [h for h in ('main', 'mod001', 'mod002', 'mod003', 'mod028') if pc in self.images.get(h, ())]
+            todo.extend((h, pc) for h in homes)
+            return bool(homes)
+
+        def writes(w):          # (its fields all three: at worst too much)
+            op, rs = w >> 26, w >> 21 & 31
+            if op == 0x36:
+                got.add(w >> 16 & 31)
+            elif op == 0x12 and rs & 16:
+                got.update((w >> 16 & 31, w >> 11 & 31, w >> 6 & 31))
+            elif op == 0x12 and rs == 5:
+                got.add(w >> 11 & 31)
+            return not (op == 0x12 and rs & 16 and w & 63 in (0x38, 0x39))
+
+        if not go(module, a):
+            return None
+        while todo:
+            m, pc = todo.pop()
+            if (m, pc) in seen:
+                continue
+            seen.add((m, pc))
+            words = self.images[m]
+            w = words.get(pc)
+            if w is None or len(seen) > 20000 or not writes(w):
+                return None
+            op, rs, rt, fn = w >> 26, w >> 21 & 31, w >> 16 & 31, w & 63
+            slot = words.get(pc + 4, 0)
+            if op == 0 and fn in (9, 12) or op == 1 and rt & 16:        # a call through a register, the kernel's, a linking branch
+                return None
+            if op == 0 and fn == 8:
+                if not writes(slot):
+                    return None
+                if rs != 31:
+                    table = jump_table(words, pc)
+                    if table is None or not all(go(m, x) for x in table[1]):
+                        return None
+                continue
+            if op in (2, 3):
+                if not writes(slot) or not go(m, (w & 0x3ffffff) << 2):
+                    return None
+                if op == 3:
+                    todo.append((m, pc + 8))
+                continue
+            if op in (1, 4, 5, 6, 7, 0x14, 0x15, 0x16, 0x17) or op in (0x10, 0x11, 0x12) and rs == 8:
+                todo.append((m, pc + 4 + ((w & 0xffff) - (w & 0x8000) * 2) * 4))
+                if op in (4, 0x14) and rs == rt:         # (always taken: its slot alone)
+                    if not writes(slot):
+                        return None
+                    continue
+            todo.append((m, pc + 4))
+        return got
 
     def reads(self, module, a, under=()):
         """The argument registers a routine reads before it sets them, from its instructions (and its callees')."""
@@ -4574,8 +4687,9 @@ class Bridges:
                 if kind == 'jr':
                     if w >> 21 & 31 != 31:
                         table = jump_table(words, pc)
-                        if table is None:
-                            raise Unsupported('calls a routine that jumps through a register')
+                        if table is None:       # where to is not known here: what follows may read every argument not set yet
+                            got |= {args[n] for n in args if n not in done} | {f'f{n}' for n in range(12, 20) if f'f{n}' not in done}
+                            break
                         todo += [(t, done) for t in sorted(set(table[1]))]
                     break
                 if kind in ('jal', 'j'):
@@ -4805,9 +4919,9 @@ class Residents:
         for name, image in self.images.items():
             if name == module or address not in image or any(image.get(a) != w for a, w in words):
                 continue
-            for t in targets:
-                if t in mine and any(image.get(t + 4 * k) != mine.get(t + 4 * k) for k in range(64)):
-                    raise Unsupported('a tail that is other code in another module')
+            away = {t for t in targets if t in mine and any(image.get(t + 4 * k) != mine.get(t + 4 * k) for k in range(64))}
+            if away:
+                raise Elsewhere(away)
 
 
 def default_result(got):
@@ -4997,6 +5111,13 @@ def vectors(body):
 # A method that asks from where it was called is told the adjuster's own caller (`callerSite()`), which is known where it is entered
 # through an object's table: no plain C++ calls such an adjuster directly (`late`).
 CALLER_SITE = 0x0ca11e40
+class Elsewhere(Unsupported):
+    """Routines this one calls or runs on into that are other code in another module, where this one stands too."""
+    def __init__(self, targets):
+        super().__init__('a tail that is other code in another module')
+        self.targets = targets
+
+
 ADJUSTER = re.compile(r'(\s*a0 = sx32\(u32\(a0\) [-+] \w+\);)?\s*call\.runOn\((0x[0-9a-f]+)\);\s*return;\s*call\.runOn\(0x[0-9a-f]+\);\s*')
 
 
@@ -5004,15 +5125,29 @@ def tidy_body(body):
     return CALL.sub(r'callTo(\1, \2);', CHECKPOINT.sub('', body.replace('VP2S_LIFTED_NAMES;', '')))
 
 
-def clean_one(body, symbol, results=default_result, tails=None, callees=None, methods=None):
+def clean_one(body, symbol, results=default_result, tails=None, callees=None, methods=None, check=lambda w: None):
     body = tidy_body(body)
     m = ADJUSTER.fullmatch(body)
-    if m and tails:
-        try:            # the method's code in place, where it can be
-            return clean_body(body, symbol, results, tails, callees, methods)
-        except Unsupported:
-            body = f'{m[1] or ""}\n    jumpTo({m[2]});\n    return;\n'
-    return clean_body(body, symbol, results, tails, callees, methods)
+    if not m or not tails:
+        for _ in range(4):
+            got = clean_body(body, symbol, results, tails, callees, methods)
+            try:
+                check(got[1])
+                return got
+            except Elsewhere as x:          # calls of them: of what stands at that address in this map
+                was, body = body, re.sub(r'\bcallTo\((0x[0-9a-f]+)', lambda m: f'callAt({m[1]}' if int(m[1], 16) in x.targets else m[0], body)
+                if body == was or not methods:
+                    raise
+        raise Unsupported('a tail that is other code in another module')
+    first = None                # the method's code in place, where it can be; a call of it; a call of what stands at that address in this map
+    for way in (None, 'jumpTo', 'jumpAt') if methods else (None, 'jumpTo'):
+        try:
+            got = clean_body(body if way is None else f'{m[1] or ""}\n    {way}({m[2]});\n    return;\n', symbol, results, tails, callees, methods)
+            check(got[1])
+            return got
+        except Unsupported as x:
+            first = first or x
+    raise first
 
 
 def clean_body(body, symbol, results, tails, callees, methods):
@@ -5412,8 +5547,10 @@ class Work:
                 got, text = bridges.get(i[1] if i else module, target, i is not None)
             known[target] = text
             return got
+        if callers:
+            callee_at.vectors = lambda target: bridges.vectors(module, target)
         try:
-            if int(address, 16) in KEEPS_FRAME | RESTS | POLLED or symbol in KEEPS_FRAME_OF:
+            if int(address, 16) in KEEPS_FRAME | RESTS | POLLED | ASKS_CALLER or symbol in KEEPS_FRAME_OF:
                 raise Unsupported('a handler of the port looks at its frame')
             if f'{address} {symbol}' in self.unproven:
                 raise Unsupported('not proven')
@@ -5422,12 +5559,12 @@ class Work:
             if self.names:
                 Writer.given = self.names.given(module, int(address, 16))
                 Writer.own = self.names.methods.get(self.names.key(module, int(address, 16)))
-            text, w = clean_one(body, name, callers.result(int(address, 16)) if callers else default_result, tail, callee_at, bridges.method if callers else None)
+            text, w = clean_one(body, name, callers.result(int(address, 16)) if callers else default_result, tail, callee_at, bridges.method if callers else None,
+                                lambda w: self.residents.check(module, int(address, 16), macro, rest, guard2, {*w.c.r.inlined, *w.c.called}) if callers else None)
             if self.names:
                 text = vectors_handed(text, Writer.given)
             if callers:
                 callers.check(int(address, 16), w)
-                self.residents.check(module, int(address, 16), macro, rest, guard2, {*w.c.r.inlined, *w.c.called})
             declared = [known[t] for t in w.c.called] + [bridges.text(f, bridges.kinds(given), to) for f, given, to in w.c.r.shapes.values()]
             declared += [f'static const AddTail tail_{module}_{address}_{t:x}{{{int(address, 16):#x},0x{t:x}}};\n' for t in sorted(w.c.r.inlined)]
             for t in sorted({*w.c.called, *w.c.r.inlined}):          # which overlay's, for the prover

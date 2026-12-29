@@ -142491,7 +142491,7 @@ VP2S_RESUMABLE(0x29d9b0,"mod001::fn_29d9b0",0x27bdfff0u,kSites_29d9b0)
     case 0x29db98:goto L_29db98;
     default:std::abort();
     }
-    sp = sx32(u32(sp) - 0x10);
+    if (!call.native(0x29d9b0)) { sp = sx32(u32(sp) - 0x10); }
     sd(u32(sp), ra);
     v0 = lbu(u32(a0) + 0x2008);
     goto L_29db60;

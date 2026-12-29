@@ -54,7 +54,13 @@ UNKNOWN = re.compile(r'bozo_(tail_call|jump|leave|syscall|break|eret|unimplement
 
 # Functions the recompiler cut at the cases of a jump table (it left the table unresolved): module, start -> the start of
 # the last piece. Lifted as the one function they are; the pieces, reached from nowhere else, are not lifted alone.
-WHOLE = {('mod024', 0x498890): 0x49cde8, ('mod017', 0x49a030): 0x49b0f8, ('mod014', 0x4a72d0): 0x4a7778}
+# (The second part: cut at a jump into the middle of what follows, a loop's test for one.)
+WHOLE = {('mod024', 0x498890): 0x49cde8, ('mod017', 0x49a030): 0x49b0f8, ('mod014', 0x4a72d0): 0x4a7778,
+         ('mod028', 0x383910): 0x383c68, ('mod014', 0x49ba10): 0x49be78, ('mod030', 0x51a120): 0x51a478,
+         ('mod003', 0x3e0c10): 0x3e0c58, ('mod003', 0x3e54e0): 0x3e5500, ('mod003', 0x46aee0): 0x46af80, ('mod003', 0x442ec0): 0x442f00,
+         ('mod002', 0x36ab10): 0x36ac00, ('mod002', 0x36b650): 0x36b680, ('mod002', 0x368b60): 0x368b70,
+         ('mod010', 0x494cb0): 0x494cc0, ('mod022', 0x496c40): 0x496d10, ('mod028', 0x3d5650): 0x3d5670,
+         ('mod035', 0x515460): 0x515550, ('mod038', 0x519ef0): 0x519fe0}
 
 
 def in_whole(module, address):
@@ -80,12 +86,15 @@ def whole_lines(tree, module, address):
             lines = [f'L_{start:x}:;', *lines[k + 1:]]
         out += lines[:-1] if lines[-1].startswith('}') else lines
 
+    inside = {m[1] for l in out if (m := re.match(r'^L_([0-9a-f]+):;', l))}
+
     def jump(m):
-        return f'goto L_{m[1]};' if int(m[1], 16) in starts else m[0]
+        to = m[1] or m[2]
+        return f'goto L_{to};' if to in inside or int(to, 16) in starts and m[1] else m[0]
     made = []
     for line in out:
-        line = re.sub(r'\b(?:bozo_call_indirect\(rdram, ctx, rt, 0x([0-9a-f]+)u\)|vp2_\w+?_0x[0-9a-f]+\(rdram, ctx, rt\));(?: return;)?(?=\s*(?:\}|$))',
-                      lambda m: jump(m) if m[1] else m[0], line)
+        line = re.sub(r'\b(?:bozo_call_indirect\(rdram, ctx, rt, 0x([0-9a-f]+)u\)|vp2_\w+?_0x([0-9a-f]+)\(rdram, ctx, rt\));(?: return;)?(?=\s*(?:\}|$))',
+                      jump, line)
         label = re.match(r'^L_([0-9a-f]+):;', line)
         if label:
             if label[1] in labels:
@@ -183,7 +192,7 @@ def jump_table(lines, at, read_word, address, end):
     k = at - 1
     want = [rf'^\s*BZ_D\({reg}\) = bozo::sx32\(bozo::load<uint32_t>\(rdram, ctx, rt, BZ_W\({reg}\)\)\);\s*$',
             rf'^\s*BZ_D\({reg}\) = bozo::sx32\(BZ_W\((\d+)\) \+ BZ_W\((\d+)\)\);\s*$',
-            rf'^\s*BZ_D\({reg}\) = bozo::sx32\(BZ_W\({reg}\) << 2\);\s*$']
+            rf'^\s*(?:BZ_D\({reg}\) = bozo::sx32\(BZ_W\({reg}\) << 2\);\s*$|\{{ const bool c = [^;]+; BZ_D\({reg}\) = bozo::sx32\(BZ_W\(\d+\) << 2\); if \(c\) )']
     got = []
     for w in want:
         # (the base's addiu may stand between the add and the shift)
@@ -200,7 +209,7 @@ def jump_table(lines, at, read_word, address, end):
         return None
     count = None
     for j in range(k, max(k - 6, -1), -1):
-        if (m := re.match(r'^\s*BZ_D\(\d+\) = BZ_D\(\d+\) < 0x([0-9a-f]+)ull \? 1u : 0u;\s*$', lines[j])):
+        if (m := re.match(r'^\s*(?:\{ const bool c = [^;]+; )?BZ_D\(\d+\) = BZ_D\(\d+\) < 0x([0-9a-f]+)ull \? 1u : 0u;(?:\s*$| if \(c\) )', lines[j])):
             count = int(m[1], 16)
             break
     if not count or count > 512:

@@ -265,6 +265,7 @@
 100b30 a0 EventMessagePage
 100b30 a0 EventMessageText
 100b30 a0 EventMessageWindowPage
+100b30 a0 EventTextureUploader
 100b30 a0 EyeRig
 100b30 a0 FadingScreenPicture
 100b30 a0 FanForce
@@ -1070,11 +1071,13 @@
 1eb7c8 a0 MpegDecoder
 1eb9e8 a0 MpegDecoder
 1ebf58 a0 MpegDecoder
+1ebf58 a2 MotionVector
 1ec380 a0 MpegDecoder
 1ec520 a0 MpegDecoder
 1eca78 a0 MpegDecoder
 1ecd58 a0 MpegDecoder
 1eced8 a0 MpegDecoder
+1eced8 a2 MotionVector
 1ecfc0 a0 MpegDecoder
 1ed0e8 a0 MpegDecoder
 1ed0e8 a1 MotionVector
@@ -1254,6 +1257,7 @@
 207510 a0 Scissor
 207510 a0 ScreenFade
 207510 a0 ScreenFeedbackPicture
+207510 a0 ScreenInStrips
 207510 a0 SpellCastAfterimage
 207510 a1 BattleMenu
 207510 a1 GraphicsContext
@@ -1339,7 +1343,9 @@
 214e40 a2 Vec4
 215870 a2 Vec4
 215870 a3 Vec4
+216890 a3 TimedKey40
 216e40 a1 Matrix
+216e40 a2 Matrix
 2173d0 a1 BallOfPoints
 2173d0 a2 BallOfPoints
 2173d0 a3 ShapePart
@@ -2055,6 +2061,8 @@
 29eae0 a0 MeshElementHeightGrid
 29ef40 a0 HeightGrid
 29f190 a0 MeshElementHeightGrid
+2a00f0 a0 KeyTrack30
+2a01d0 a0 KeyTrack30
 2a11f0 a0 FlatShadow
 2a11f0 a0 Model
 2a11f0 a0 ParticleEmitter
@@ -2287,6 +2295,7 @@
 2bedb0 a0 EventCommandSetBlur
 2bedb0 a0 EventEffect
 2bedb0 a0 EventInterpreter
+2bedb0 a0 EventTextureUploader
 2bedb0 a0 FarModelHider
 2bedb0 a0 FieldCamera
 2bedb0 a0 FieldCampMenu
@@ -2799,6 +2808,7 @@
 2ec960 a0 DataPage
 2ec960 a0 DetailPage
 2ec960 a0 DialoguePage
+2ec960 a0 DialoguePage_1607b0
 2ec960 a0 ElementPage
 2ec960 a0 ElementPage_16a6d0
 2ec960 a0 ElementPage_16db40
@@ -3088,6 +3098,7 @@
 2f2110 a0 DialoguePage
 2f2110 a0 DialoguePage_1607b0
 2f2500 a0 DialoguePage
+2f2500 a0 DialoguePage_1607b0
 2f2850 a0 OwnedItemRow
 2f2850 a2 CampMenu
 2f28f0 a1 IconsInText
@@ -3226,6 +3237,7 @@
 30e920 a0 BattleListPage
 30e920 a0 BattleSkillsPage
 30e920 a0 ScrollingListPage
+310790 a0 EquipGrid
 3108f0 a0 EquipGrid
 310b70 a0 EquipGrid
 310c80 a0 EquipGrid
@@ -3417,6 +3429,8 @@
 36b440 a0 FieldPlatform
 36b500 a0 FieldCharacterBase
 36b500 a3 ShapePart
+36b680 a0 FieldCharacterBase
+36b680 a3 ShapePart
 36b9c0 a3 SceneLights
 36ba50 a2 BattleControl
 36bf70 a0 FieldCharacterBase
@@ -3621,11 +3635,13 @@
 382fd0 a0 ListOfFieldObjects
 383190 a0 ListOfFieldObjects
 383330 a0 ListOfFieldObjects
+383950 a0 ListOfFieldObjects
 383cb0 a0 FourSwingingPictures
 383ee0 a0 ListOfFieldObjects
 384400 a0 FourSwingingPictures
 384860 a0 ListOfFieldObjects
 384890 a0 ListOfFieldObjects
+384890 a3 FieldZone
 3848f0 a0 ListOfFieldObjects
 384960 a0 ListOfFieldObjects
 3849d0 a0 ListOfFieldObjects
@@ -4312,6 +4328,7 @@
 3d4fe0 a3 ListOfFieldObjects
 3d5300 a0 AttackFlight
 3d55f0 a0 FieldManager
+3d5670 a0 FieldManager
 3d5780 a0 Model
 3d57f0 a0 FieldManager
 3d58c0 a0 FieldManager
@@ -4420,6 +4437,8 @@
 3e0790 a0 KeyTrack20
 3e08f0 a0 KeyTrack20
 3e0960 a0 KeyTrack20
+3e0c30 a0 BattleUnit
+3e0c30 a0 BattleUnitBase
 3e0d60 a0 KeyTrack20
 3e0db0 a0 KeyTrack10
 3e0e00 a0 BattleUnitBase
@@ -4462,6 +4481,15 @@
 3e49c0 a0 KeyTrack10
 3e5390 a0 BattleUnitBase
 3e5390 a0 EnemyThatShootsSeveralTimes
+3e54f0 a0 BattleUnitBase
+3e54f0 a0 BattleUnitEnemyBase
+3e54f0 a0 EnemyThatEntersAUnit
+3e54f0 a0 EnemyThatMends
+3e54f0 a0 EnemyWhoseAttackHovers
+3e54f0 a0 EnemyWhosePictureRuns
+3e54f0 a0 EnemyWithAMovingPicture
+3e54f0 a0 EnemyWithAnAttack1840
+3e54f0 a0 EnemyWithTurningModels
 3e57c0 a0 BattleUnitBase
 3e5d40 a0 MapScene
 3e5ec0 a0 BattleUnitBase
@@ -5269,6 +5297,7 @@
 423fd0 a0 EnemyWithLoosePartsAndALight
 423fd0 a0 EnemyWithTurningModels
 423ff0 a0 FieldMap
+423ff0 a1 GroupedFile
 424000 a0 AttackAlongAPath
 424000 a0 AttackGivenAnotherTarget
 424000 a0 AttackThatComesBack
@@ -5349,6 +5378,7 @@
 426250 a3 Vec4
 4276d0 a0 FieldMap
 428000 a0 BattleGroundGrid
+428000 a1 Vec4
 428670 a0 BattleGroundGrid
 4286e0 a0 FieldMap
 4287a0 a0 BattleGroundGrid
@@ -5922,6 +5952,7 @@
 4430a0 a0 TrackPool30_c0
 443140 a0 EventTextureUploader
 443640 a0 TrackPool18_54
+443b10 a0 MapChangeRequest
 443bf0 a0 ObjectPool
 443fc0 a1 FieldCharacter
 443fc0 a1 FieldLeader
@@ -6101,6 +6132,7 @@
 465e30 a0 BattleListPage
 4665a0 a0 GlowText
 466670 a0 PlaceNamePage
+4667d0 a0 ElementPage
 467240 a0 HoppingSigns
 4676e0 a0 HoppingSigns
 4677c0 a0 HoppingSigns
@@ -6121,6 +6153,7 @@
 469eb0 a1 ElementLists
 46a450 a0 ShopItemInfoPage
 46abf0 a0 BattleMenuLists
+46af80 a0 BattleMenuLists
 46b020 a0 MenuChoicePage
 46b060 a0 MenuChoicePage
 46b1a0 a1 BattleMenu
@@ -6218,6 +6251,7 @@
 477410 a0 CampMenu
 477460 a0 CampMenu
 477470 a0 CampMenu
+477470 a3 BattleRecords
 477470 a3 MenuCursor
 477470 a3 OptionRowsPage
 477480 a0 CampMenu
@@ -6757,6 +6791,7 @@
 497710 a0 MemberCardOfScreen15
 497710 a2 MenuCursor
 497770 a0 AttackThatOthersJoin
+4977b0 a0 ElementPage
 4979e0 a1 CampScreen22
 497a40 a0 SettingsPage
 497a90 a0 ScrollingListPage
@@ -6813,19 +6848,24 @@
 49aac0 a1 CampPartyScreen
 49abb0 a0 SkillBoardPage
 49acb0 a0 CharacterStatusPage
+49ad10 a0 CampScreen16
 49adc0 a1 CampScreen14
+49ae40 a0 CampScreen16
 49ae70 a0 CampMenu
 49b040 a0 CampPageParty
 49b120 a1 CampPageSettings
+49b210 a0 CampScreen16
 49b3c0 a0 ParticleBurstModel
 49b680 a1 CampScreen18
 49b760 a1 CampScreen14
+49b950 a0 CampScreen16
 49b970 a0 TwoShortListsPage
 49ba20 a0 AttackInListedParts
 49ba20 a0 AttackThatOthersJoin
 49ba20 a0 BattleAttack
 49ba20 a0 IronBall
 49bca0 a0 BattleAttack
+49bcb0 a0 CampScreen16
 49be30 a0 AttackInSteps
 49be30 a0 AttackOfAGivenSize
 49be30 a0 AttackOfSeveralBlows
@@ -6870,11 +6910,14 @@
 49c000 a0 ItemEffect
 49c070 a0 AttackFlight
 49c080 a1 CampScreen19
+49c1c0 a0 CampScreen16
 49c1d0 a0 AttackFlight
 49c220 a0 Text15a450_16a0b0
 49c340 a1 CampScreen19
 49c4d0 a0 PulsingMessage
+49c520 a0 CampScreen16
 49c560 a0 CharacterStoryPage
+49c610 a0 CampScreen16
 49c640 a0 PulsingMessage
 49c690 a0 CampScreen21
 49c8b0 a0 HelpedListPage
@@ -7739,20 +7782,16 @@ mod003 368ff0 a0 FieldCharacterBase
 mod003 369530 a0 FieldCharacterBase
 mod003 36a370 a0 FieldCharacterBase
 mod003 36a370 a2 FieldCharacterBase
-mod003 36b680 a0 FieldCharacterBase
-mod003 36b680 a3 ShapePart
 mod003 373720 a0 FieldPlatform
 mod003 373720 a0 FieldPlatformOfAnEvent
 mod003 383290 a0 ListOfFieldObjects
 mod003 3833e0 a0 ListOfFieldObjects
 mod003 3835e0 a0 ListOfFieldObjects
 mod003 3835e0 a1 FieldCharacter
-mod003 383950 a0 ListOfFieldObjects
 mod003 3cc4b0 a0 PlainParticleRules
 mod003 3cc4b0 a0 SpriteParticles
 mod003 3cc4b0 a0 SpriteParticles2
 mod003 3cc680 a0 FieldVibrations
-mod003 3d5670 a0 FieldManager
 mod003 4329e0 a0 FieldLeader
 mod003 43a150 a0 FieldCharacter
 mod003 43a150 a0 FieldCharacter_160600
@@ -7844,6 +7883,10 @@ mod016 4962b0 a0 BattleRecordRow
 mod016 496430 a0 BattleRecordRow
 mod016 498030 a0 CampDataPageObject
 mod016 498ab0 a0 CampDataPageObject
+mod016 49bb00 a0 CampScreen16
+mod016 49c120 a0 CampScreen16
+mod016 49c370 a0 CampScreen16
+mod016 49cc90 a0 CampScreen16
 mod016 49cd60 a0 CampScreen16
 mod016 49d090 a0 CampPageData
 mod016 49d180 a1 CampMenu
@@ -7892,6 +7935,7 @@ mod023 499c40 a0 ShopScreen
 mod023 4a1b90 a0 ShopScreen
 mod023 4a5b40 a0 ShopQuestionPage
 mod023 4a6bf0 a0 ShopRowsPage
+mod024 4978c0 a0 ElementPage
 mod024 49df00 a0 FieldSealstoneMenu
 mod024 49df00 a3 EventTextureUploader
 mod024 49e270 a0 FieldSealstoneMenu
@@ -7920,15 +7964,11 @@ mod028 39c150 a0 BattleManagerAt150
 mod028 3a5f70 a0 BattleManagerAt150
 mod028 3ae0a0 a0 BattleUnitLoader
 mod028 3d6190 a0 TheBattle
-mod028 3e0c30 a0 BattleUnit
-mod028 3e0c30 a0 BattleUnitBase
 mod028 3e1780 a0 BattleUnitBase
 mod028 3e1800 a0 BattleUnitBase
 mod028 3e3c20 a0 BattleUnitBase
 mod028 3e3e50 a0 BattleUnitBase
 mod028 3e4190 a0 BattleUnitBase
-mod028 3e54f0 a0 BattleUnitBase
-mod028 3e54f0 a0 BattleUnitEnemyBase
 mod028 3f4f20 a0 BattleUnitBase
 mod028 3f4f20 a1 SkillBonus
 mod028 3f4f20 a2 EffectNumber
@@ -7947,7 +7987,6 @@ mod028 449150 a0 KeyTrack40
 mod028 44da20 a0 ItemsWonList
 mod028 44da20 a2 OneScreenBar
 mod028 44dae0 a0 ItemsWonList
-mod028 46af80 a0 BattleMenuLists
 mod028 490e00 a3 ShapePart
 mod028 496fa0 a0 AttackInListedParts
 mod028 497060 a0 AttackInListedParts

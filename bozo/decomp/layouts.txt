@@ -4511,6 +4511,9 @@ type OpeningBox on Element
   e8 steps
   ec way
   f6 opened
+method mod028:383910 OpeningBox::stepByState
+method mod030:51a120 OpeningBox::stepByState_51a120
+given OpeningBox a0 mod028:383910 mod030:51a120
 given OpeningBox a0 mod028:383940 mod028:383950 mod028:3839d8 mod028:383a20 mod028:383a68 mod028:383a90 mod028:383b28 mod028:383b70
 given OpeningBox a0 mod028:383bb8 mod028:383be0 mod028:383c30 mod028:383c68 mod030:51a150 mod030:51a1e8 mod030:51a230 mod030:51a278
 given OpeningBox a0 mod030:51a2a0 mod030:51a338 mod030:51a380 mod030:51a3c8 mod030:51a3f0 mod030:51a440 mod030:51a478
@@ -20496,9 +20499,6 @@ method 2a7860 TrackPool10_50::giveBack
 method 2a6850 TrackPool30_80::giveBack
 method 2a6800 TrackPool18_54::giveBack
 method 2d5e80 DepthOfField::writeGlow
-method 383b70 OpeningBox::stepWidth
-method 383a90 OpeningBox::startClosing
-method 383a20 OpeningBox::stepHeight
 method mod028:371760 UnitsToChoose::add
 method mod028:5061d0 BattleControl::playSoundOnce
 method mod028:505790 BattleControl::setSoundVolume
@@ -21185,8 +21185,6 @@ method 395970 BattleManagerAt150::stepRadarButton
 method 39c310 BattleManagerAt150::stepCameraButton
 method 39d5a0 BattleManagerAt150::stepAnnouncement
 method 396f30 BattleManagerAt150::stepMenu
-method 383be0 OpeningBox::stepOpacity
-method 383940 OpeningBox::startOpening
 method 3cd510 BattlePictureEffect::uploadPicture
 function mod028:3d5550 sendWiderProjection
 method 425860 BattleMotion::letFileGo
@@ -22633,10 +22631,6 @@ method 37a850 FieldCamera::setDepthRange
 function 1067c0 writePcmAround
 function 499920 updateBoundsOfUnitShadow
 method mod028:46af80 BattleMenuLists::setUpPictures
-method 383b28 OpeningBox::stepClosingHeight
-method 3839d8 OpeningBox::stepOpeningWidth
-method 383bb8 OpeningBox::stepFadingAway
-method 383a68 OpeningBox::stepAppearing
 method 4a1260 SealstoneListPage::showChoiceMark
 method 4a1030 SealstoneListPage::setRowsActive
 method 49cbf0 MemberCardOfScreen22::setDrawn
@@ -23990,7 +23984,6 @@ method 49cd30 MemberListPage::openForMember
 method 496920 ButtonSettings::readFromRecord
 method 498fa0 SettingsPage::readAnswers
 method mod014:4a7870 ChoicePage::openAtWindow
-method mod030:51a150 OpeningBox::openTo
 function mod014:49a010 CampListPage_openPage_49a010
 function 49b680 CampListPage_openPage_49b680
 function 4a0a60 CampListPage_openPage_4a0a60
@@ -24021,7 +24014,6 @@ function 4a08f0 fileSequenceGiveUp_4a08f0
 function mod030:514480 BattleCamera_followTargetFromAfar_514480
 function mod047:515610 throwParticles_515610
 method mod009:48f4e0 MoveThatFollowsTheLeader::keepSceneMove
-method mod030:51a3f0 OpeningBox::fadeBox
 method 4a1930 ShopScreen::showMemberFor
 function mod008:48ef80 makeMapCountdown
 function mod071:526fb0 stayWhereItHit_526fb0
@@ -24084,7 +24076,6 @@ function 490130 takeOutThingAndTellParty
 function 49f8a0 fillStoneList_49f8a0
 function 4a58b0 useEachCell_4a58b0
 method mod014:4a3040 CampScreen14::showItemsOnPage3
-function mod002:36abd0 KeyTrack10_countLastKey_36abd0
 function mod030:514400 makeBattleScript_514400
 method mod027:3671b0 BattleManagerAt54::countDiscIdleTime
 function 490650 StaffRollPage_isLineEmpty

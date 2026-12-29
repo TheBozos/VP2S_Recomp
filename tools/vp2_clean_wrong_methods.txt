@@ -125,3 +125,84 @@ unread 2e8f20 r8     2e8df0's sprintf: the format takes no number; the function 
 unread 2e8f20 r9     2e8df0's sprintf: the format takes no number; the function saves the other argument registers unread
 unread 2e8f20 r10     2e8df0's sprintf: the format takes no number; the function saves the other argument registers unread
 unread 2e8f20 r11     2e8df0's sprintf: the format takes no number; the function saves the other argument registers unread
+reads 36e9cc r3 r21 native_language.cpp sharedVoiceInstruction: the start sector and the request
+reads 25adbc r21 r23 native_frame_filter.cpp
+reads 2d18a0 r16 r17 native_dof.cpp
+reads 2eae90 r8 native_ui_windows.cpp
+reads 496314 r0 native_cheats.cpp: sets at, reads nothing
+reads 386a34 r0 native_language.cpp fanInstruction: nothing without a fan translation
+reads 3878c0 r0 native_language.cpp fanInstruction: nothing without a fan translation
+reads 4c93f8 r0 native_language.cpp fanInstruction: nothing without a fan translation
+reads 4c93fc r0 native_language.cpp fanInstruction: nothing without a fan translation
+reads 4c9400 r0 native_language.cpp fanInstruction: nothing without a fan translation
+reads 4c9404 r0 native_language.cpp fanInstruction: nothing without a fan translation
+reads 4c9408 r0 native_language.cpp fanInstruction: nothing without a fan translation
+reads 4c940c r0 native_language.cpp fanInstruction: nothing without a fan translation
+reads 4c9410 r0 native_language.cpp fanInstruction: nothing without a fan translation
+reads 4c9414 r0 native_language.cpp fanInstruction: nothing without a fan translation
+reads 4c9418 r0 native_language.cpp fanInstruction: nothing without a fan translation
+reads 4c941c r0 native_language.cpp fanInstruction: nothing without a fan translation
+reads 4c9420 r0 native_language.cpp fanInstruction: nothing without a fan translation
+reads 4c9428 r0 native_language.cpp fanInstruction: nothing without a fan translation
+reads 4c9ab8 r0 native_language.cpp fanInstruction: nothing without a fan translation
+reads 4c9abc r0 native_language.cpp fanInstruction: nothing without a fan translation
+reads 4c9c00 r0 native_language.cpp fanInstruction: nothing without a fan translation
+reads 4c9c04 r0 native_language.cpp fanInstruction: nothing without a fan translation
+reads 4c9d94 r0 native_language.cpp fanInstruction: nothing without a fan translation
+reads 4c9d9c r0 native_language.cpp fanInstruction: nothing without a fan translation
+reads 4ca5dc r0 native_language.cpp fanInstruction: nothing without a fan translation
+reads 4db070 r0 native_language.cpp fanInstruction: nothing without a fan translation
+reads 4db09c r0 native_language.cpp fanInstruction: nothing without a fan translation
+reads 4db0dc r0 native_language.cpp fanInstruction: nothing without a fan translation
+reads 4dc37c r0 native_language.cpp fanInstruction: nothing without a fan translation
+reads 4dc3b4 r0 native_language.cpp fanInstruction: nothing without a fan translation
+reads 2eb378 r0 native_ui_windows.cpp: its stack frame alone
+reads 25bad0 r3 r19 r21 native_frame_filter.cpp
+reads 25bdcc r21 native_frame_filter.cpp
+reads 4c9f78 r17 r21 native_ui_text.cpp
+reads 23d710 r4 r5 r6 native_scene.cpp
+reads 29d9b0 r4 r6 r7 r8 r10 native_scene.cpp
+reads 3af478 r0 native_cheats.cpp: sets a2, reads nothing
+reads 41e344 r4 r5 native_coop_move.cpp: the unit and the leader
+reads 2cd020 r4 r6 native_dof.cpp: the block writer's object and its third argument
+unread 23c7e4 r8 left over by the call before it: nothing in 23c6c0 sets t0 there, no method of slot f4 reads it
+unread 23cc18 r8 left over by the call before it: nothing in 23cba0 sets t0 there, a kind number's getter takes the object alone
+unread 3e0fcc r7 left over by the call before it: nothing in 3e0e00 sets a3 there, no battle object's setPosition reads it
+reads 3676f0 r0 native_seed.cpp: the frame's timer, a number of its own
+reads 367724 r0 native_seed.cpp: the frame's timer, a number of its own
+reads 367880 r0 native_seed.cpp: the frame's timer, a number of its own
+reads 367934 r0 native_seed.cpp: the frame's timer, a number of its own
+reads 367a7c r0 native_seed.cpp: the frame's timer, a number of its own
+reads 367bcc r0 native_seed.cpp: the frame's timer, a number of its own
+reads 367d74 r0 native_seed.cpp: the frame's timer, a number of its own
+reads 367fe4 r0 native_seed.cpp: the frame's timer, a number of its own
+reads 3684dc r0 native_seed.cpp: the frame's timer, a number of its own
+reads 36868c r0 native_seed.cpp: the frame's timer, a number of its own
+reads 369374 r0 native_seed.cpp: the frame's timer, a number of its own
+unread 3e0fcc r8 left over by the call before it: nothing in 3e0e00 sets t0 there, no battle object's setPosition reads it
+judged mod028::fn_3de330 f0_draft what is left in f0 by a sum of its own; its two callers (3dd268, 3dd3a8) use no result
+reads 3b9dd0 r6 r17 r21 native_cheats.cpp
+reads 2e90c0 r3 r5 native_language.cpp
+reads 2e90d8 r3 r5 native_language.cpp
+reads 463ba0 r19 native_camp_cheats.cpp
+reads 463f44 r4 native_camp_cheats.cpp
+reads 4976c0 r4 native_settings_tabs.cpp: the panel
+reads 46d080 r18 r20 r21 native_ui_text.cpp: the text's bounds, the writer, the layer
+unread 23c710 r8 left over: 23c6c0 hands its own argument on, which its callers 39eda0 and 4ffe70 never set
+unread 3e91b8 r8 left over: setTint hands its own argument on, which 3e0e00 never sets; no setColour reads it
+unread 23c710 r9 left over: 23c6c0 hands its own argument on, which its callers 39eda0 and 4ffe70 never set
+unread 23cc18 r9 left over by the call before it (as r8)
+unread 3e0fcc r9 left over by the call before it (as r8)
+unread 3e91b8 r9 left over: setTint hands its own argument on, which 3e0e00 never sets; no setColour reads it
+unread 23c710 r10 left over: 23c6c0 hands its own argument on, which its callers 39eda0 and 4ffe70 never set
+unread 23cc18 r10 left over by the call before it (as r8)
+unread 3e0fcc r10 left over by the call before it (as r8)
+unread 3e91b8 r10 left over: setTint hands its own argument on, which 3e0e00 never sets; no setColour reads it
+unread 23c710 r11 left over: 23c6c0 hands its own argument on, which its callers 39eda0 and 4ffe70 never set
+unread 23cc18 r11 left over by the call before it (as r8)
+unread 3e0fcc r11 left over by the call before it (as r8)
+unread 3e91b8 r11 left over: setTint hands its own argument on, which 3e0e00 never sets; no setColour reads it
+unread 439a60 r44 left over: nothing sets f12 on the way from 3c7650, isActive takes integers
+unread 439a60 r45 left over: nothing sets f13 on the way from 3c7650, isActive takes integers
+unread 439a60 r46 left over: nothing sets f14 on the way from 3c7650, isActive takes integers
+unread 439a60 r47 left over: nothing sets f15 on the way from 3c7650, isActive takes integers

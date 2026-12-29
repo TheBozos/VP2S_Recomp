@@ -125,10 +125,11 @@ void scrub(const CleanRoutine &clean,const Call &call){
 // ---- Calls out of the cleaned routines ---------------------------------------------------------------------------
 namespace moved { unsigned scopesOpen();uint32_t scopeTarget(); }
 namespace {
+std::set<std::pair<uint32_t,uint32_t>> &tails(){static std::set<std::pair<uint32_t,uint32_t>> all;return all;}
 const Routine *g_drafts=nullptr;       // proving: every bound draft: a jump into a shared tail runs that tail's
 bozo::ee::Dispatcher *g_dispatcher=nullptr;
 void provedCall(const Call &outer,uint32_t target,uint32_t site,uint32_t ints,uint32_t floats);
-struct Free {R5900Context *ctx;uint64_t cycles,checkpoints;uint32_t ra;};
+struct Free {R5900Context *ctx;uint64_t cycles,checkpoints;uint32_t ra,address;};
 Free *g_free=nullptr;                  // the draft run free of time whose own code runs (none: timed code)
 Timed *g_timed=nullptr;                // the calls out of such drafts
 void keep(bool on){if(g_dispatcher && !g_drafts)g_dispatcher->keepStack(on);}
@@ -170,7 +171,7 @@ void installClean(Runtime &rt){
 }
 void runFree(const Routine &draft,const Call &call){
     R5900Context &c=*call.ctx;Free *const outer=g_free;const uint64_t limit=c.cycleLimit;
-    Free f{&c,outer?outer->cycles:c.cycles,outer?outer->checkpoints:c.checkpoints,c.r[31].uw[0]};
+    Free f{&c,outer?outer->cycles:c.cycles,outer?outer->checkpoints:c.checkpoints,c.r[31].uw[0],draft.address};
     g_free=&f;c.cycleLimit=~0ull;keep(true);
     draft.body(call);
     keep(false);g_free=outer;
@@ -180,8 +181,8 @@ void runFree(const Routine &draft,const Call &call){
     else c.cycleLimit=limit;
 }
 bool beginTimed(const R5900Context *ctx,Runtime *rt,uint32_t target,const void *key){
-    // (ra as on entry: not a call but a run on into a shared tail, which the cleaned routine has in its own code.)
-    if(!g_free || ctx->r[31].uw[0]==g_free->ra || isPlain(rt,target))return false;
+    // (ra as on entry: a run on into a shared tail, if the cleaned routine has that in its own code. Else it makes a call of it, timed.)
+    if(!g_free || (ctx->r[31].uw[0]==g_free->ra && tails().count({g_free->address,target})) || isPlain(rt,target))return false;
     R5900Context &c=*g_free->ctx;
     c.cycles=g_free->cycles;c.checkpoints=g_free->checkpoints;
     g_timed=new Timed{g_timed,key,g_free};g_free=nullptr;
@@ -199,7 +200,6 @@ namespace {
 struct Changes {uint32_t ints,floats;bool returns;};
 std::map<uint32_t,Changes> &changes(){static std::map<uint32_t,Changes> all;return all;}
 std::multimap<uint32_t,std::vector<uint32_t>> &tables(){static std::multimap<uint32_t,std::vector<uint32_t>> all;return all;}
-std::set<std::pair<uint32_t,uint32_t>> &tails(){static std::set<std::pair<uint32_t,uint32_t>> all;return all;}
 std::map<std::pair<std::string,uint32_t>,std::string> &homes(){static std::map<std::pair<std::string,uint32_t>,std::string> m;return m;}
 std::map<uint32_t,std::map<std::string,int>> &ports(){static std::map<uint32_t,std::map<std::string,int>> all;return all;}   // (overlays share addresses)
 extern std::string g_here;
@@ -521,8 +521,9 @@ struct ProofServices : bozo::RuntimeServices {
         running=outer;
         if(!call.left)ctx->pc=ctx->r[31].uw[0];   // back at its caller
     }
-    bool jump(uint8_t *,R5900Context *,Runtime *,uint32_t target)override{   // through a table: its words must be there still
+    bool jump(uint8_t *,R5900Context *c,Runtime *,uint32_t target)override{   // through a table: its words must be there still
         static const std::set<uint32_t> known=[]{std::set<uint32_t> s;for(const auto &[at,t]:tables())s.insert(t.begin(),t.end());return s;}();
+        if(target==c->r[31].uw[0])return false;   // a routine that called itself goes back to its caller
         if(!known.count(target))throw Nowhere{Why::other};
         return false;
     }
@@ -646,7 +647,8 @@ struct ProofPort : bozo::port::Host {
 
 void provedCall(const Call &outer,uint32_t target,uint32_t site,uint32_t ints,uint32_t floats){
     const Routine *r=memoryCall(target)?nullptr:draftAt(target);
-    if(!memoryCall(target) && (!r || !r->body || !findClean(*r) || wrongMethod(site,target)))return outCall(outer.ram,outer.ctx,target,ints,floats);
+    // (site==target: a jump, its place not told. The number can be some call's return address in another program part.)
+    if(!memoryCall(target) && (!r || !r->body || !findClean(*r) || (site!=target && wrongMethod(site,target))))return outCall(outer.ram,outer.ctx,target,ints,floats);
     outer.ctx->r[31].ud[0]=8;             // (not the proven routine's own return)
     outer.rt->services->unknownTarget(outer.ram,outer.ctx,outer.rt,target);
 }

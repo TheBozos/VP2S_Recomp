@@ -1322,35 +1322,28 @@ VP2S_ROUTINE(0x3cadd0,"mod028::fn_3cadd0",leaf,v0,0xc4a00004u)
     return;
 }
 
+namespace {
+constexpr vp2s::decomp::Site kSites_3d5650[]={
+    {0x3d5688,0},
+};
+}
 // mod028::fn_3d5650 (mod028 3d5650): lifted by tools/vp2_decomp_lift.py
-VP2S_ROUTINE(0x3d5650,"mod028::fn_3d5650",leaf,v0,0x0006143cu)
+VP2S_RESUMABLE(0x3d5650,"mod028::fn_3d5650",0x0006143cu,kSites_3d5650)
 {
     VP2S_LIFTED_NAMES;
+    switch(call.resumedAt){
+    case 0x3d5650:break;
+    case 0x3d5688:goto L_3d5688;
+    default:std::abort();
+    }
     v0 = a2 << 48;
     v0 = static_cast<uint64_t>(s64(v0) >> 48);
     v0 = sx32(u32(v0) << 2);
     v0 = sx32(u32(v0) + u32(a0));
     v0 = lw(u32(v0) + 0x860);
-    { const bool c = v0 == 0; if (c) { call.runOn(0x3d56b0); return; } }
-    a2 = lw(u32(v0) + 4);
-    call.runOn(0x3d5670);
-}
-
-namespace {
-constexpr vp2s::decomp::Site kSites_3d5670[]={
-    {0x3d5688,0},
-};
-}
-// mod028::fn_3d5670 (mod028 3d5670): lifted by tools/vp2_decomp_lift.py
-VP2S_RESUMABLE(0x3d5670,"mod028::fn_3d5670",0x10c0000fu,kSites_3d5670)
-{
-    VP2S_LIFTED_NAMES;
-    switch(call.resumedAt){
-    case 0x3d5670:break;
-    case 0x3d5688:goto L_3d5688;
-    default:std::abort();
-    }
-    if(a2 != 0){
+    if(v0 != 0){
+        a2 = lw(u32(v0) + 4);
+        if(a2 == 0) goto L_3d56b0;
         a0 = lw(u32(v0));
         at = 0ll < s64(a0) ? 1u : 0u;
         v1 = 0;
@@ -82732,7 +82725,7 @@ VP2S_RESUMABLE(0x23d710,"mod001::fn_23d710",0x8ca80008u,kSites_23d710)
     case 0x23d720:goto L_23d720;
     default:std::abort();
     }
-    t0 = lw(u32(a1) + 8);
+    if (!call.native(0x23d710)) { t0 = lw(u32(a1) + 8); }
     a3 = lw(u32(a1) + 4);
     v1 = lbu(u32(a0) + 0x2008);
     goto L_23d858;
@@ -106004,8 +105997,20 @@ VP2S_ROUTINE(0x368b60,"mod002::fn_368b60",leaf,v0,0x84820048u)
     VP2S_LIFTED_NAMES;
     v0 = lh(u32(a0) + 0x48);
     at = s64(v0) < 2ll ? 1u : 0u;
-    { const bool c = at == 0; if (c) { call.runOn(0x368b80); return; } }
-    call.runOn(0x368b70);
+    if(at != 0){
+        fu[0] = 0;
+    }else{
+        a0 = lw(u32(a0) + 4);
+        v1 = sx32(u32(v0) - 1);
+        v0 = sx32(u32(v1) << 1);
+        v0 = sx32(u32(v0) + u32(v1));
+        v0 = sx32(u32(v0) << 4);
+        v0 = sx32(u32(a0) + u32(v0));
+        fu[0] = lwu(u32(a0) + 0xc);
+        fu[1] = lwu(u32(v0) + 0xc);
+        fu[0] = bozo::fsub(ctx, fu[1], fu[0]);
+    }
+    return;
 }
 }  // namespace lifted_mod002
 

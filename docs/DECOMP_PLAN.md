@@ -1539,6 +1539,29 @@ then `v74.hp`): 15,651 variables and 9,358 parameters, 126,531 uses. A record in
 (1,212 fields; `BattleAttack(v1).flight.speed`), a field read as another type says so (`.as<f32>()`, 4,046 uses), four
 floats at once are `.whole()` (7,711). 32,816 accesses are still written as plain addresses. Checked as the first part.
 
+## Functions cut in pieces, jumps, half registers, and the unproven retried (batch 283, 2026-12-29)
+
+21,836 of 22,755 routines are plain C++ (18,789 named, most of them by rule); 284,130 of 349,072 accesses go by a name.
+(22,755, not 22,811: 56 of the lifted routines were pieces of 15 functions, lifted whole now.) `main` 0.1.22 is merged.
+
+- A routine that ends by jumping into another, by address or through a register, makes a call of it.
+- The upper half of a 128-bit register is remembered through 64-bit results; vector registers live on over calls that
+  leave them alone.
+- The 140 routines on `tools/vp2_clean_unproven.txt` were all tried again: 85 of them now stay converted. The list has
+  68 left: 55 of those, and 13 that this batch's rules had let through.
+- `2ead10` and `2eb3a0` stay drafts (`ASKS_CALLER`): their handlers go by the return address. The proof cannot see that;
+  11 of 18 scenes stopped on it.
+
+Four faults of the checks themselves, none in the converted code: a jump's target was taken for a call's return address in
+another program part; a routine that calls itself could not return in the proof; the time of a routine jumped into was
+counted on one side only (a tick of the game's clock); the lanes nothing reads were not set aside with a fresh reference.
+
+Checked: 18 of 18 scenes, 110 of 110 jobs against references made anew (engine 0.7.116), the hard proof over the changed
+routines (1,786) and over the 431 new ones with 2,000 rounds. What still differed there was judged by hand, a line and its
+reason each: registers a handler or a method does not read, or that an earlier call left over. One new routine that is
+played, `11be70`, loops for ever in the proof and is not proven. The full sweep and the proof of every routine wait for the
+end of this group of batches.
+
 ## Every job played, and routines freed from the port's handlers (batches 279 to 282, 2026-12-29)
 
 21,453 of 22,811 routines are plain C++ (18,511 named, most of them by rule); 269,829 of 326,165 accesses go by a name.

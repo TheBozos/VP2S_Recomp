@@ -144,6 +144,10 @@ constexpr uint16_t kIdKey=0x3f97,kIdSaltKey=0x3b9a;
 // The battle's duplicate check (mod028 3af188..3af224, at battle start): party members t5 and a2 with the same id
 // (a3 == v1 after `xor v1, a1, v1` at 3af1e8) end in an endless loop at 3af1f8.
 constexpr uint32_t kDuplicateCheckSite=0x3af1e8,kDuplicateCheckWord=0x00a31826;
+// The battle's duplicate attack check (mod028 3af3b0..3af47c, for each used attack slot of each party member): another
+// slot with the same attack ends in an endless loop at 3af450, and nothing else comes of it. The site is its loop
+// condition (`slti a2, a1, 4`): never true, so no slot is compared.
+constexpr uint32_t kDuplicateAttackSite=0x3af478,kDuplicateAttackWord=0x28a60004;
 // The battle's banter pick (mod028 3b9d30..3b9e9c, the 51 two-character rows at 50ecf0): a row qualifies when s4, the
 // party members (ids at s1, s5 of them) matching either of its characters, is 2 or more (`slti t3, s4, 2` at 3b9dd0).
 // Copies of one character made every row of that character qualify; the builder then found no speaker, left the task's

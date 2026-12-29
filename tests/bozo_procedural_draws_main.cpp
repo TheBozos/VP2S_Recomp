@@ -29,9 +29,11 @@ void initialize(Runtime &rt,vp2s::NativeScene &scene,vp2s::NativeProceduralTrans
     R5900Context c{};c.pc=0x2481d0;c.r[31].uw[0]=0x2481d0;c.r[29].uw[0]=prepare;c.r[4].uw[0]=prepare+0x130;c.r[16].uw[0]=camera;c.r[17].uw[0]=object;projections.publish(&rt,&c,scene);
 }
 R5900Context meshContext(unsigned seed,unsigned count){R5900Context c{};c.pc=0x247700;c.r[31].uw[0]=0x247700;c.r[29].uw[0]=stack;c.r[21].uw[0]=object;c.r[20].uw[0]=count;c.r[22].uw[0]=(seed>>3)&1;c.r[16].uw[0]=(seed>>4)&1;c.r[17].uw[0]=0x1d1000;return c;}
+// The packed XYZF2 word: Z 1000 in bits 4..27, the bits below it dropped by the GS (issue #32).
+constexpr int32_t kDepthWord=(1000<<4)|7;
 void vertexInput(Runtime &rt,R5900Context &c,unsigned index,bool clip=false,uint32_t colour=0x80808080){
     const bool fan=c.r[22].uw[0];const unsigned order[4]={0,1,fan?3u:2u,fan?2u:3u};const auto corner=order[index];c.r[5].uw[0]=index;
-    const std::array<int32_t,4> position{int32_t(16*(2048+(corner&1?160:-160))),int32_t(16*(2048+(corner&2?112:-112))),1000,clip?0x8000:16};
+    const std::array<int32_t,4> position{int32_t(16*(2048+(corner&1?160:-160))),int32_t(16*(2048+(corner&2?112:-112))),kDepthWord,clip?0x8000:16};
     put(rt,stack+0x80,position);put(rt,stack+0xa8,std::array<float,2>{float((corner>>1)&1),float(corner&1)});put(rt,0x1d1000+4*index,colour);
 }
 void end(vp2s::NativeProceduralDraws &draws,R5900Context &c,vp2s::NativeProceduralTransforms &projections){
@@ -113,7 +115,7 @@ int main(int argc,char **argv){try{
     for(const bool drawn:{false,true}){
         initialize(rt,scene,projections,0);vp2s::NativeProceduralDraws draws;auto c=meshContext(0,4);draws.beginMesh(&rt,&c,scene,projections,0x247700);
         for(unsigned i=0;i<2;++i){vertexInput(rt,c,i);draws.vertex(&rt,&c,0x247a90);}
-        vertexInput(rt,c,2,!drawn);put(rt,stack+0x80,std::array<int32_t,4>{16*21459,16*2000,1000,drawn?16:0x8000});
+        vertexInput(rt,c,2,!drawn);put(rt,stack+0x80,std::array<int32_t,4>{16*21459,16*2000,kDepthWord,drawn?16:0x8000});
         bool rejected=false;try{draws.vertex(&rt,&c,0x247a90);}catch(const std::runtime_error &){rejected=true;}
         check(rejected==drawn);++farCases;
     }

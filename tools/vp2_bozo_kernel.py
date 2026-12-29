@@ -1213,7 +1213,9 @@ CHEAT_SITES={
               # the over-level stall (issue #22): its random draw never counts (native_code_check.cpp)
               (0x397c84,0x3042ffff),
               # party copies: the battle's duplicate character check and its banter pick (native_cheats.cpp, party::)
-              (0x3af1e8,0x00a31826),(0x3b9dd0,0x2a8b0002)),
+              (0x3af1e8,0x00a31826),(0x3b9dd0,0x2a8b0002),
+              # the same attack in two slots: the battle's duplicate attack check (issue #34)
+              (0x3af478,0x28a60004)),
     'mod001':((0x306754,0x2442ffd9),(0x3067b4,0x2442ff93),(0x2b7c68,0x0283082a),(0x246c24,0x46010036),(0x2dbe1c,0x9023dfa4),
               (0x256158,0x4600a034),(0x220634,0x928305a4),(0x2e0bec,0x90238980),(0x23e1a4,0x0040802d)),
     'mod003':((0x41cb1c,0x02a0202d),(0x413c08,0x2a020003),(0x3b5e58,0x2a620021),(0x3bb5c8,0x0100282d),
@@ -1521,6 +1523,7 @@ def _overlay_native_sites(name,data):
         # Occlusion pass close (bozo/native_occlusion.cpp): 220294, reached after the occluder test loop or its skip.
         0x220294,
         0x21d8a0,0x21db30,
+        0x23d710,0x29d9b0,   # texture lookups: slots kept for a dropped offscreen target (native_scene.cpp)
         # Chain push initialisation (native_math.cpp nativeChainPushInstruction): 1fd114, after 1fd110's frame allocation.
         0x1fd114,
         # Lost Forest haze enqueue 2e0b90, scene scissor 2b5b50, camera job resubmission 2085c4.

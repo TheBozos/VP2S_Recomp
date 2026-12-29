@@ -354,6 +354,15 @@ std::optional<bool> nativeCheatSiteInstruction(R5900Context *c,Runtime *rt,uint3
         c->r[3].ud[0]=id^0x10000;   // above the 16-bit ids: never equal
         return true;
     }
+    if(pc==party::kDuplicateAttackSite){
+        // The game's menu hides an attack that another slot has; the "same attack set more than once" cheat shows it. The
+        // slots are saved with the character, so the battle's check is skipped with the cheat off too (issue #34).
+        if(!c || !rt)throw std::runtime_error("native duplicate attack site has no CPU record");
+        uint32_t instruction=0;
+        if(!readWord(rt,pc,instruction) || instruction!=party::kDuplicateAttackWord)return false;   // another overlay's code
+        c->r[6].ud[0]=0;
+        return true;
+    }
     if(pc==party::kBanterSite){
         if(!c || !rt)throw std::runtime_error("native banter site has no CPU record");
         uint32_t instruction=0;

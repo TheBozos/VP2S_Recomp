@@ -507,6 +507,12 @@ int main(){try{
         q(main+0x118,0x3e);check(!vp2s::nativeFrameSwitchSelectsMain(&r,main,source));q(main+0x118,0x3f);      // not TEXFLUSH
         // Scene state: the target's block keeps its last draw; a second selection without the return fails.
         vp2s::NativeScene state;auto image=t;image.image=9;state.beginOffscreen(image);
+        // A slot left as it was for the dropped picture of this target, and set again; another target taking the image.
+        check(t.number && state.targetPicture(t.number) && state.targetPicture(t.number)->image==9 && !state.targetPicture(uint8_t(t.number+1)));
+        state.setSlotPicture(65,t.number);check(state.lostPicture(65)==t.number && !state.lostPicture(64));
+        state.setSlotPicture(65,0);check(!state.lostPicture(65));state.setSlotPicture(0x7fff,1);check(!state.lostPicture(0x7fff));
+        {vp2s::NativeScene other;other.beginOffscreen(image);other.endOffscreen();auto next=image;next.number=uint8_t(image.number+1);
+            other.beginOffscreen(next);check(!other.targetPicture(image.number) && other.targetPicture(next.number));}
         check(state.offscreenTarget() && state.targetTexture(0x3ae0) && state.targetTexture(0x3ae0)->image==9 && !state.targetTexture(0x3560));
         bool twice=false;try{state.beginOffscreen(image);}catch(const std::runtime_error &){twice=true;}check(twice);
         state.endOffscreen();check(!state.offscreenTarget() && state.targetTexture(0x3ae0));

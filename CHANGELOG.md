@@ -5,9 +5,27 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.1.22] - 2026-12-29
+
+### Fixed
+- When the drive with the disc image dropped out while playing (a handheld's memory card after sleep, a USB drive), the
+  game could read nothing more until it was closed: no new music, voices or rooms. It now opens the image again and goes on.
+- In Coriander the game could stop with "native mesh samples offscreen target ... with another layout": the glow had
+  taken the memory of the town's reflections. They now keep their own picture.
+- Changing the render scale left the images of the old one in memory, over 1 GB after a few changes, until the game was
+  closed; turning anti-aliasing off left its images too.
+
+### Changed
+- With Frame Rate above 60, heavy scenes take up to 30 % less of the processor's time: the scene with Hrist in Dipan
+  Castle fell below 60 on a fast PC and now holds it.
+
 ## [0.1.21] - 2026-12-28
 
 ### Fixed
+- The game closed at the start of every battle when the same attack was in several attack slots (#34), which the cheat
+  **Same attack set more than once** allows: the game itself stops on that. The battle now starts, with the cheat on or off.
+- Water ripples and the shimmer of hot air were drawn over what stands in front of them: in Solde's scene with Alicia and
+  Silmeria the shoes and the ground looked doubled and distorted (#32).
 - Preparing the game could stop with "cannot open output file bozo-externals.exe: Permission denied" (#36): Windows does
   not let the build replace a program that still runs or that a security program is checking. The build now moves the old
   file away and tries again, and says what to do when Windows keeps refusing.
@@ -360,7 +378,8 @@ decryption key included.
 - The function maps the recompiler needs are in the repository (`recomp/maps`), so no Ghidra or other analysis tool is
   needed on the player's PC; the battle core modules (27 and 28) are now read from the disc too.
 
-[Unreleased]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.21...HEAD
+[Unreleased]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.22...HEAD
+[0.1.22]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.21...v0.1.22
 [0.1.21]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.20...v0.1.21
 [0.1.20]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.19...v0.1.20
 [0.1.19]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.18...v0.1.19

@@ -59,7 +59,7 @@ struct NativeDrawTarget {
     uint32_t object=0,frame=0,depthBuffer=0,clearColour=0,clearDepth=0;
     int32_t width=0,height=0;
     std::array<int32_t,4> clip{};   // x0, y0, x1, y1 (inclusive) in target pixels
-    uint8_t image=0;
+    uint8_t image=0,number=0;   // number: n, the index of its picture ('sPlM' n) in the game's texture manager
     uint32_t block()const{return (frame&0x1ff)*32;}
     uint32_t bufferWidth()const{return (frame>>16)&0x3f;}
     uint32_t format()const{return (frame>>24)&0x3f;}
@@ -88,13 +88,24 @@ class NativeScene {
     std::optional<NativeDrawTarget> offscreen;
     uint32_t displayContext=0;bool displayWasOff=false;   // finishDisplay: the frame being drawn, its context and output
     std::map<uint32_t,NativeDrawTarget> targetTextures;   // by TEX0 block (FBP x 32), the last draw into each
+    std::map<uint8_t,NativeDrawTarget> targetPictures;    // by number, the last draw into each
+    std::array<uint8_t,256> lostPictures{};               // by texture slot: see setSlotPicture
 public:
     // Draws go to `target` until endOffscreen (the frame switch 1537e0 back to the main frame).
     void beginOffscreen(const NativeDrawTarget &target){
         if(offscreen)throw std::runtime_error("native offscreen target selected twice");
-        offscreen=target;targetTextures[target.block()]=target;}
+        offscreen=target;targetTextures[target.block()]=target;
+        // An engine image taken over by another target no longer holds the first one's picture.
+        std::erase_if(targetPictures,[&](const auto &p){return p.second.image==target.image;});
+        targetPictures[target.number]=target;}
     void endOffscreen(){offscreen.reset();}
     const std::optional<NativeDrawTarget> &offscreenTarget()const{return offscreen;}
+    // The texture manager's lookups (23d710, 29d9b0) set the slot a mesh draws with, except for a target's picture ('sPlM' n)
+    // its cache has dropped to make room: the slot keeps what it last held, any texture (the glow's work image in a
+    // player's town, report 239143). `n` for such a slot, 0 for one just set: the mesh then gets target n's own image.
+    void setSlotPicture(uint32_t slot,uint8_t lostTarget){if(slot<lostPictures.size())lostPictures[slot]=lostTarget;}
+    uint8_t lostPicture(uint32_t slot)const{return slot<lostPictures.size()?lostPictures[slot]:uint8_t(0);}
+    const NativeDrawTarget *targetPicture(uint8_t number)const{auto it=targetPictures.find(number);return it==targetPictures.end()?nullptr:&it->second;}
     const NativeDrawTarget *targetTexture(uint32_t block)const{auto it=targetTextures.find(block);return it==targetTextures.end()?nullptr:&it->second;}
     // Save states: the open compositions, the current frame and the drawing camera, by their guest objects (rebuilt
     // from guest memory on a load). A state without them (older) takes the game's current source (0x35d980) as frame
@@ -155,6 +166,7 @@ bool nativeSceneInstruction(uint8_t *,R5900Context *,Runtime *,uint32_t pc);
 std::optional<bool> nativeCompositionInstruction(uint8_t *,R5900Context *,Runtime *,uint32_t pc);
 std::optional<bool> nativeVisibilityInstruction(R5900Context *,Runtime *,uint32_t pc);
 std::optional<bool> nativeTextureManagerInstruction(R5900Context *,Runtime *,uint32_t pc);
+// 23d710 / 29d9b0 (the texture manager's lookups, entry): slots left as they were for a dropped target picture (setSlotPicture).
 // Frame switches: 153880 (enqueue 21db10, start 21dab0, completion 21daf0) selects an offscreen target, 1537e0 the
 // main frame again. Their enqueues complete at once (vp2_bozo_kernel.py); native sites 21db30 / 21d8a0 switch.
 // Frame switch 1537e0 (its enqueue 21d880; start 21d820 kicks its chain at +e0 on VIF1, completion 21d860 -> 21c9a0):

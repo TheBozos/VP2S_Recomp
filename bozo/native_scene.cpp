@@ -149,7 +149,7 @@ NativeDrawTarget nativeOffscreenTarget(Runtime *rt,uint32_t object){
     const uint64_t head[4]={0x0000000011000000ull,0x5100000500000000ull,0x1000000000008004ull,0xe};
     for(unsigned i=0;i<4;++i)if(q(ref+8*i)!=head[i])throw fail("register packet header");
     if(q(ref+0x28)!=0x4c || q(ref+0x38)!=0x4e || q(ref+0x48)!=0x18 || q(ref+0x58)!=0x40)throw fail("register packet registers");
-    NativeDrawTarget t;t.object=object;
+    NativeDrawTarget t;t.object=object;t.number=uint8_t(n);
     const uint64_t frame=q(ref+0x20),zbuf=q(ref+0x30),xy=q(ref+0x40),scissor=q(ref+0x50);
     if(frame>>32)throw fail("FRAME mask");
     t.frame=uint32_t(frame);t.depthBuffer=uint32_t(zbuf);
@@ -181,6 +181,29 @@ NativeDrawTarget nativeOffscreenTarget(Runtime *rt,uint32_t object){
     return t;
 }
 std::optional<bool> nativeFrameSwitchInstruction(R5900Context *c,Runtime *rt,uint32_t pc){
+    if((pc==0x29d9b0 || pc==0x23d710) && rt){
+        const bool model=pc==0x23d710;   // 23d710: the lookup of a model's pictures, 29d9b0: everything else's
+        if(word(rt,pc)!=(model?0x8ca80008u:0x27bdfff0u) || word(rt,pc+4)!=(model?0x8ca70004u:0xffbf0000u))return std::nullopt;
+        auto *dispatcher=vp2s::nativeCast<bozo::ee::Dispatcher>(rt->services);
+        auto *scenes=dispatcher?vp2s::nativeCast<SceneOwner>(&dispatcher->host()):nullptr;
+        if(!c || !scenes)throw std::runtime_error("native texture lookup has no CPU record or scene owner");
+        // 23d710 (manager, picture record: name +4, number +8, slot); 29d9b0 (manager, pixels, name, number, slot, .., wanted, ..),
+        // which with `wanted` 0 only looks a target's picture up.
+        const uint32_t manager=c->r[4].uw[0],request=c->r[5].uw[0],slot=c->r[model?6:8].uw[0];uint8_t lost=0;
+        const uint32_t name=model?word(rt,request+4):c->r[6].uw[0],number=model?word(rt,request+8):c->r[7].uw[0];
+        if(name==0x4d6c5073u && number && number<=16 && (model || !c->r[10].uw[0])){
+            uint32_t at=*record(rt,manager+0x2008,1);unsigned left=256;
+            while(at && left-- && (word(rt,manager+16*at+8)!=number || word(rt,manager+16*at+0x1008)!=0x4d6c5073u))at=*record(rt,manager+0x2008+at,1);
+            // Tests: at every `n`th lookup the glow's work image ('f@dH' 1, 256 x 512 CT32) has taken the picture's memory
+            // and the slot, as in report 239143.
+            static const unsigned lose=[]{const char *v=VP2S_ENV("VP2S_BOZO_TEST_LOSE_TARGETS");return v?unsigned(std::atoi(v)):0u;}();static unsigned lookups=0;
+            if(at && lose && ++lookups%lose==0 && slot<256){
+                const auto put=[&](uint32_t to,uint32_t v,uint32_t bytes){std::memcpy(record(rt,to,bytes),&v,bytes);};
+                put(manager+16*at+8,1,4);put(manager+16*at+0x1008,0x48644066,4);
+                put(manager+16*at+0x1010,0x60010000u|(word(rt,manager+16*at+0x1010)&0x3fff),4);put(manager+16*at+0x1014,2,4);
+                put(manager+0x2670+2*slot,at,2);at=0;}
+            if(!at)lost=uint8_t(number);}
+        scenes->nativeScene().setSlotPicture(slot,lost);return false;}
     if((pc!=0x21d8a0 && pc!=0x21db30) || !rt)return std::nullopt;
     // The kernel's patched enqueues: 21d89c / 21db2c call the completions 21d860 / 21daf0 (RAM keeps the original words).
     const uint32_t entry=pc==0x21d8a0?0x21d880:0x21db10;

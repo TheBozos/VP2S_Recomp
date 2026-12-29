@@ -1028,7 +1028,13 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
             const auto slot=value<int32_t>(rt,block+0x98);if(slot<0 || slot>=256)throw std::runtime_error("native mesh texture slot outside range");
             const auto index=value<int16_t>(rt,manager+0x2670+2*slot);if(index<0)throw std::runtime_error("native mesh texture not registered");
             const TextureKey key{word(manager+0x1008+16*index),word(manager+8+16*index)};
-            if(key.tag==0x4674404c && key.index==1){
+            if(const uint8_t lost=scene.lostPicture(uint32_t(slot))){
+                // An offscreen target's picture the game's texture cache dropped before this draw: the PS2 draws with
+                // whatever the slot still names; here the target's image is still there (none drawn yet: no mesh).
+                const auto *own=scene.targetPicture(lost);
+                if(!own || scene.offscreenTarget())return;
+                mat.fromFrame=1;mat.source=own->image;feedbackTexture=true;}
+            else if(key.tag==0x4674404c && key.index==1){
                 // 'L@tF' 1 is the screen-feedback picture the game builds each frame (class 152e80,
                 // registered with TEX0 at manager+1010: 512 x 512, TW = TH = 9); mode 1 filters the
                 // frame into that 512 x 512 image, native image 5, so mesh UVs map onto it as they are.
@@ -1051,7 +1057,8 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
                 const auto log2=[](int32_t v){uint32_t n=0;while((1<<n)<v)++n;return (1<<n)==v?n:99u;};
                 if(((lo>>14)&0x3f)!=rendered->bufferWidth() || ((lo>>20)&0x3f)!=rendered->format() || ((lo>>26)&15)!=log2(rendered->width) ||
                    ((lo>>30)|(hi&3)<<2)!=log2(rendered->height) || word(block+0x9c) || scene.offscreenTarget())
-                    throw std::runtime_error(std::format("native mesh samples offscreen target {:x} with another layout (TEX0 {:08x}{:08x})",rendered->block(),hi,lo));
+                    throw std::runtime_error(std::format("native mesh samples offscreen target {:x} with another layout (TEX0 {:08x}{:08x}, texture {:08x}:{:x} slot {} entry {}, target object {:x}, model class {:x})",
+                        rendered->block(),hi,lo,key.tag,key.index,slot,index,rendered->object,word(object)));
                 mat.fromFrame=1;mat.source=rendered->image;feedbackTexture=true;
                 if(VP2S_ENV("VP2S_BOZO_TRACE_QUEUES"))std::fprintf(stderr,"[vp2s:models] object=%x samples target %x image %u tcc=%u tfx=%u blend=%u test=%u\n",object,rendered->block(),
                     unsigned(rendered->image),unsigned(material[2]),unsigned(material[3]),unsigned(material[0]),unsigned(mat.alphaTest));}

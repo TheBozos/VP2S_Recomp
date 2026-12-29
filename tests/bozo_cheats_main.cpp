@@ -173,6 +173,10 @@ int main(){try{
      check(vp2s::nativeCheatSiteInstruction(&x,&rt,kDuplicateCheckSite)==true && x.r[3].ud[0]==0x0b,"different ids: the xor as compiled");
      x.r[3].ud[0]=0x1234^0x0b;x.r[7].ud[0]=0x0b;vp2s::nativeCheatSiteInstruction(&x,&rt,kDuplicateCheckSite);check(x.r[3].ud[0]!=x.r[7].ud[0],"same id: no endless loop");
      put(rt,kDuplicateCheckSite,0);check(vp2s::nativeCheatSiteInstruction(&x,&rt,kDuplicateCheckSite)==false,"another overlay's code untouched");}
+    // The battle's duplicate attack check: no slot is compared, cheat on or off; another overlay's code alone.
+    {R5900Context x{};put(rt,kDuplicateAttackSite,kDuplicateAttackWord);x.r[5].ud[0]=0;x.r[6].ud[0]=1;
+     check(vp2s::nativeCheatSiteInstruction(&x,&rt,kDuplicateAttackSite)==true && x.r[6].ud[0]==0,"same attack in two slots: no endless loop");
+     put(rt,kDuplicateAttackSite,0);check(vp2s::nativeCheatSiteInstruction(&x,&rt,kDuplicateAttackSite)==false,"another overlay's code untouched there");}
     // The banter pick: a party of different characters runs the game's own test; with copies a row qualifies only when
     // both of its characters are in the party.
     {R5900Context x{};put(rt,kBanterSite,kBanterWord);constexpr uint32_t row=0x6c0000,ids=0x6c0100;

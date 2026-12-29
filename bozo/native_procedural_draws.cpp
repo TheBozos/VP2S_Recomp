@@ -76,7 +76,10 @@ void NativeProceduralDraws::vertex(Runtime *rt,const R5900Context *c,uint32_t pc
     if(!std::isfinite(uv[0]) || !std::isfinite(uv[1]))throw std::runtime_error(detail("unqualified procedural texture coordinates"));
     // Builder 1 reads a colour per point (s1 + 4 index); builder 2 wrote one RGBAQ, s1 itself, before its points.
     const auto colour64=uint64_t(c->r[17].uw[0])+4ull*index;if(!b.constantColour && colour64>UINT32_MAX)throw std::runtime_error("procedural colour array overflow");
-    bozo::render::Vertex v;v.x=position[0]/16.f;v.y=position[1]/16.f;v.z=float(uint32_t(position[2]));v.u=uv[1];v.v=uv[0];
+    // The packet is PACKED ST / RGBAQ / XYZF2: the GS takes Z from bits 4..27 of the word (the loop's own limits are
+    // +238 = a0 and +23c = 0fffff00, the 24-bit range << 4). Taken whole, the sheet lay 16 times nearer than the models
+    // and covered the ground and feet in front of it (event 470: a second, shifted toe on Alicia's shoes, issue #32).
+    bozo::render::Vertex v;v.x=position[0]/16.f;v.y=position[1]/16.f;v.z=float((uint32_t(position[2])>>4)&0xffffff);v.u=uv[1];v.v=uv[0];
     v.rgba=b.constantColour?c->r[17].uw[0]:value<uint32_t>(rt,uint32_t(colour64));
     mesh.points.push_back(v);if(index>=2 && !(uint32_t(position[3])&0x8000)){
         const unsigned first=mesh.fan?0:index-2,second=index-1;const unsigned order[]={mesh.fan || !(index&1)?first:second,mesh.fan || !(index&1)?second:first,index};

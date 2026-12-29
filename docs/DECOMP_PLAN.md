@@ -1539,6 +1539,34 @@ then `v74.hp`): 15,651 variables and 9,358 parameters, 126,531 uses. A record in
 (1,212 fields; `BattleAttack(v1).flight.speed`), a field read as another type says so (`.as<f32>()`, 4,046 uses), four
 floats at once are `.whole()` (7,711). 32,816 accesses are still written as plain addresses. Checked as the first part.
 
+## Hooks read one by one, jump tables, stops and waits (batch 284, 2026-12-29)
+
+21,973 of 22,755 routines are plain C++; 782 are left. Of those, 352 hold the port's own handwritten sites, about 45 are
+system calls and the processor's own state, 44 are shared three-line ends of other routines. (138 more than before; one,
+`379100`, went back: it could only be written while a routine it calls was a draft.)
+
+- 74 of the port's hooks were read one by one: what each reads, and what it changes. 12 stay closed
+  (`tools/vp2_clean_unread.txt`): they go by their caller, or change a register the instruction does not.
+- Unaligned loads and stores in two halves are one load or store; `break` and the loops the game stops itself in are
+  `stopsHere`; a loop that waits for a byte is `waitWhile` (in mod001 and later only: `main` waits before mod001 is loaded);
+  `ei` and `di` are `interrupts`.
+- A jump table is found by the sum its word is loaded from, however far above its address is made: six more routines,
+  one with 345 cases.
+- The converter's scan takes under 4 GB, not 8: the modules' words are arrays, and what each instruction sets is kept once.
+
+Two routines of the last batch are explained now: `1023e0` takes a 16-byte key in one register, `2c76d0` puts a 16-byte
+value aside. The plain form carries 8 of the 16, so both stay drafts. `2e9640` writes one wrong half-word in the proof that is
+not explained, though 344 played jobs run it without a difference: it stays a draft too.
+
+One difference of the scenes was looked into and set aside: a glow (`2c83e0`) whose three factors are alike sets the strength
+byte of its colour alone and draws by that; the other three bytes are what the stack held, in the original too.
+
+290,834 of 361,949 memory accesses go by a name (80.4 %; the total grew by the new routines and the way their hooks are written).
+
+Checked: 18 of 18 scenes, 110 of 110 jobs, the strict proof of the 1,661 changed routines, and 2,000 rounds over the new ones.
+What still differed was judged by hand, a line and its reason each (`tools/vp2_clean_wrong_methods.txt`). 20 of the changed
+routines never end in the proof. The full sweep and the proof of every routine come next.
+
 ## Functions cut in pieces, jumps, half registers, and the unproven retried (batch 283, 2026-12-29)
 
 21,836 of 22,755 routines are plain C++ (18,789 named, most of them by rule); 284,130 of 349,072 accesses go by a name.

@@ -379,6 +379,9 @@ struct AddTail {AddTail(u32 address,u32 end);};
 struct AddHome {AddHome(const char *module,u32 address,const char *symbol);};
 // After a call that never comes back (the throw of a C++ exception, which ends the game).
 [[noreturn]] void neverBack();
+[[noreturn]] void stopsHere(i32 pc);       // the original loops there for ever: the game has stopped itself
+void interrupts(i32 on);                    // ei, di
+void waitWhile(i32 at);                    // until the byte there is 0: other threads have their turn meanwhile
 
 // The registers as arguments: integers from a0-a3, t0-t3, floats from f12-f19, in order.
 template<class T> T argument(const Call &call,int &ints,int &floats){

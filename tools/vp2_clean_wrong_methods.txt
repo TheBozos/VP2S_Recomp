@@ -206,3 +206,44 @@ unread 439a60 r44 left over: nothing sets f12 on the way from 3c7650, isActive t
 unread 439a60 r45 left over: nothing sets f13 on the way from 3c7650, isActive takes integers
 unread 439a60 r46 left over: nothing sets f14 on the way from 3c7650, isActive takes integers
 unread 439a60 r47 left over: nothing sets f15 on the way from 3c7650, isActive takes integers
+reads 29b2a8 r0                 the debug font's end: its stack alone
+reads 2e9b90 r4 r6              the scroll bar: the element and the rectangle
+reads 36b5d8 r18 r19 r20        a battle image: its file, palette and pixels
+reads 3d38d4 r4 r5 r6 r7 r8 r10 r16 r17      a fade's rectangle: the place, the colour, the depth, the object
+reads 46ae90 r3 r21             the shop's picture ends: the element and the byte stored
+reads 11fb50 r4                 the frame's phase: its object, for a trace only
+reads 206808 r19                the screen copy's end: its object
+reads 205ab0 r4                 the screen copy begins: its object
+reads 29cf30 r0                 an image's end: its stack alone
+reads 42ebd8 r16 r19 r20 r21 r22             a turned polygon: mode, end, corners, descriptor, object
+reads 42e144 r16 r19 r20 r21 r22             a polygon: the same
+reads 443238 r4 r5 r6 r7 r9 r16 r17 r18      the texture uploader: the call's arguments, its slot, index and object
+reads 2dc6c8 r18                the depth of field's copy ends: its object
+reads 2dbde0 r4                 it begins: its object
+reads 2dbeb4 r2 r18             it is switched on: the picture and the object
+reads 3d2644 r5                 the save's flag: the record
+reads 447b84 r16 r17            a picture resource is read: the file and the object
+reads 447af0 r4                 it is let go: the object
+reads 2da980 r21                the depth of field ends: its object
+reads 2d9360 r4                 it begins: its object
+reads 42fe70 r20 r21 r23        a turned rectangle: end, descriptor, object
+reads 2e970c r16                a window's end: its object
+reads 36b5d4 r4 r5 r6 r7 r9 r18              a battle image is published: the call's arguments and the file
+reads 42efe0 r2 r3 r4 r8 r16 r18 r19 r20 r21 r23        a rectangle: header, mode, corners, descriptor, object
+reads 30ce84 r16                a loading record: its object
+reads 29af80 r4 r7              the debug font begins: its object and the text
+reads 2f07d0 r6 r18             a text by its number: the number and the element
+reads 2bc1e0 r4                 the movie's buffer let go: its object
+reads 29cce4 r4                 a line for the developers: the text alone
+reads 29ce74 r4                 the same
+judged main::fn_101950 goes_to_0x10d0f0   the made-up place it unpacks to is its own stack: the draft comes back to nowhere
+reads 2efa68 r4 r5              a text let go: the object and the flag, as every destructor
+reads 2efb20 r4 r5              the same
+reads 2efb68 r4 r5              the same
+reads 38b8a4 r4 r5              a method of the effect: its object and a flag
+reads 38b8e8 r4 r5              the same
+judged mod022::fn_495580 0xffffe400:_f12   a made-up object names a place that is no routine; f12 then holds a left-over whole number (5), no float handed on
+judged mod028::fn_38b780 r9_draft   the original names no t1 here: what an earlier callee left
+judged mod003::fn_3aa180 0x1070320:_f12   3a9b70 sets f12 only after its first methods: what stands in it is a left-over address
+reads 369384 r4 r5              mod027's routine there is given two numbers
+judged main::fn_101950 the_last_bad_access_at_0x2000000   the same: the made-up place runs past the end of memory over the stack

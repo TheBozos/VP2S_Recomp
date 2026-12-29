@@ -869,7 +869,7 @@ class Routine:
                     raise Unsupported('tail call')
                 at.end = ('go', self.tail(s[1][2][0][1]))
                 at = None
-            elif s[0] == 'do' and s[1][0] == 'call' and s[1][1] == 'callTo' and s[1][2][0][0] == 'n' and s[1][2][0][1] in self.never:
+            elif s[0] == 'do' and s[1][0] == 'call' and (s[1][1] == 'stopsHere' or s[1][1] == 'callTo' and s[1][2][0][0] == 'n' and s[1][2][0][1] in self.never):
                 at.code.append(s)
                 at.end, at.dead = ('ret',), True
                 at = None
@@ -960,6 +960,7 @@ class Clean:
             self.start = {**self.start, 'pc': ('k', routine.address)}
         self.order = routine.order()
         self.changed = {h: set() for h in routine.loops}      # what a loop's blocks set, read again at its top
+        self.narrow = set()          # (loop, register): vectors and numbers, taken as numbers
         self.long = set()                                     # (loop, register) of 64 bits
         self.gone = set()
         for _ in range(60):
@@ -1006,6 +1007,13 @@ class Clean:
             return False
         for h in self.top:
             for name, got, reg in self.pending[h]:
+                # A vector on one way round and a number on another: the number and the vector's low half, from the start again.
+                if (h, reg) in self.narrow:
+                    got[:] = [('qlow', x) if x is not None and x != MIXED and self.v.is_quad(x) else x for x in got]
+                elif self.half(reg, got):
+                    self.narrow.add((h, reg))
+                    good = False
+                    continue
                 known = [x for x in got if x is not None]
                 if MIXED in known or len({self.v.is_float(x) for x in known} | ({self.v.kinds[name] == 'f'} if known else set())) > 1 \
                         or len({self.v.is_quad(x) for x in known}) > 1:
@@ -1080,15 +1088,28 @@ class Clean:
             self.statement(s, lets)
         if b.end[0] == 'if':
             self.cond[b.n] = self.truth(self.value(b.end[1], lets))
-        if b.dead:
+        if b.dead and not (self.now and self.now[-1][2:3] == ('stopsHere',)):
             self.now.append(('call', None, 'neverBack', (), None))
         self.out[b.n], self.stmts[b.n] = state, self.now
+
+    halves = False      # (only where the routine cannot be written otherwise: clean_body)
+
+    def half(self, reg, got):
+        """Vectors and numbers for one register, the vectors' low halves known."""
+        known = [g for g in got if g is not None]
+        if not Clean.halves or reg not in GPR or MIXED in known or any(self.v.is_float(g) for g in known):
+            return False
+        quads = [g for g in known if self.v.is_quad(g)]
+        return 0 < len(quads) < len(known) and all(self.v.lanes(g) & 12 == 12 for g in quads)
 
     def loop_top(self, b, back):
         fore = [self.out[p.n] for p, k in zip(b.before, back) if not k]
         state, rows = {}, []
         for reg in sorted(set().union(*fore) | self.changed[b.n]):
             got = [s[reg] if reg in s else self.entry_or_none(reg) for s in fore]
+            if (b.n, reg) in self.narrow or self.half(reg, got):
+                self.narrow.add((b.n, reg))
+                got = [('qlow', g) if g is not None and g != MIXED and self.v.is_quad(g) else g for g in got]
             known = [g for g in got if g is not None]
             if MIXED in known:
                 state[reg] = MIXED
@@ -1382,7 +1403,7 @@ class Clean:
         self.r.ports[pc] = -2 if always else -1 if not reg else NUMBER[reg] if reg in NUMBER else 32 + number(reg)
         more = GIVES.get(pc)
         if more:
-            if always or not ints >> NUMBER[more] & 1:
+            if pc not in SETS_ALWAYS and (always or not ints >> NUMBER[more] & 1):
                 raise Unsupported('a handler of the port that sets a register not known there')
             name = self.fresh('d')
             self.v.calls[name], self.v.kinds[name] = 'i64', 'i'
@@ -1397,6 +1418,10 @@ class Clean:
         self.state[reg] = ('v', name)
 
     def statement(self, s, lets):
+        if s[0] == 'do' and s[1][0] == 'call' and s[1][1] in ('stopsHere', 'waitWhile', 'interrupts'):       # no register changes
+            x = s[1][2][0]
+            self.now.append(('call', None, s[1][1], (('i32', self.address(x, lets) if s[1][1] == 'waitWhile' else ('k', x[1])),), None))
+            return
         if s[0] == 'port':
             return self.port(*s[1:])
         if s[0] == 'portleft':
@@ -3169,6 +3194,8 @@ class Writer:
         if t in HALVES or t in WHOLE:
             return f'{t[1:]}({", ".join(self.expr(y)[0] for y in x[1:])})', 16, 'q128'
         if t == 'qlow':
+            if x[1][0] == 'v' and not self.v.is_quad(x[1]):      # a loop's value, taken as a number since
+                return self.expr(x[1])
             return f'lowHalf({self.expr(x[1])[0]})', 16, 'i64'
         if t == 'vsplat':
             return f'splat({self.expr(x[1])[0]})', 16, 'q128'
@@ -3936,9 +3963,9 @@ class Code:
     THROW = 0x124ba8        # __cp throw: goes on in a handler (the game's have none that it reaches) or ends the program
 
     def __init__(self, images):
-        self.images = [dict(w) for w in images]
+        self.images = images
         self.steps = {}
-        self.parts, self.returns, self.sets = {}, {}, {}
+        self.parts, self.returns, self.sets, self.same = {}, {}, {}, {}
 
     def routine(self, address):
         """Its instructions, in every module with code of its own there: (pc, module) -> (sets, next ones, call)."""
@@ -3966,13 +3993,16 @@ class Code:
         name = {n: r for r, n in NUMBER.items()}
 
         def named(got):
-            return {name[n] if isinstance(n, int) else n for n in got} & TEMPS
+            return one(frozenset(name[n] if isinstance(n, int) else n for n in got) & TEMPS)
+
+        def one(sets):      # (the few sets there are, once each: this is kept for every instruction of the game)
+            return self.same.setdefault(sets, sets)
         while todo:
             pc = todo.pop()
             if pc in nodes:
                 continue
             if pc in words and words[pc] >> 26 == 0 and words[pc] & 63 == 12:      # the kernel gives a result, keeps the rest
-                nodes[pc] = {'v0'}, [pc + 4], None
+                nodes[pc] = one(frozenset({'v0'})), (pc + 4,), None
                 todo.append(pc + 4)
                 continue
             step = self.step(words[pc]) if pc in words else None
@@ -3980,14 +4010,14 @@ class Code:
                 return None
             _, sets, kind = step
             if kind is None:
-                nodes[pc] = named(sets), [pc + 4], None
+                nodes[pc] = named(sets), (pc + 4,), None
                 todo.append(pc + 4)
                 continue
             w = words[pc]
             slot = self.step(words.get(pc + 4, 0))
             if slot is None:
                 return None
-            sets = named(sets) | named(slot[1])
+            sets = one(named(sets) | named(slot[1]))
             if kind == 'jr':
                 to = ['back']
                 if w >> 21 & 31 != 31:
@@ -3996,20 +4026,20 @@ class Code:
                         return None
                     to = sorted(set(table[1]))
                     todo += to
-                nodes[pc] = sets, to, None
+                nodes[pc] = sets, tuple(to), None
             elif kind == 'jalr':
-                nodes[pc] = sets, [pc + 8], -1
+                nodes[pc] = sets, (pc + 8,), -1
                 todo.append(pc + 8)
             elif kind == 'jal':
-                nodes[pc] = sets, [pc + 8], (w & 0x3ffffff) << 2
+                nodes[pc] = sets, (pc + 8,), (w & 0x3ffffff) << 2
                 todo.append(pc + 8)
             elif kind == 'j':
-                nodes[pc] = sets, [(w & 0x3ffffff) << 2], None
+                nodes[pc] = sets, ((w & 0x3ffffff) << 2,), None
                 todo.append((w & 0x3ffffff) << 2)
             else:
                 to = pc + 4 + ((w & 0xffff) - (w & 0x8000) * 2) * 4
                 always = w >> 26 == 4 and w >> 16 & 0x3ff == 0
-                nodes[pc] = sets, [to] if always else [to, pc + 8], None
+                nodes[pc] = sets, (to,) if always else (to, pc + 8), None
                 todo += nodes[pc][1]
         return nodes
 
@@ -4090,12 +4120,33 @@ def jump_table(words, pc):
             count = imm
         if base is not None and count is not None:
             break
-    if base is None or not count or count > 512:
+    def targets(base):
+        got = [words.get(base + 4 * k) for k in range(count)]
+        return None if any(t is None or t & 3 or t not in words or abs(t - pc) > 0x10000 for t in got) else got
+    if not count or count > 512:
+        count = next((w & 0xffff for k in range(1, 40) if (w := words.get(pc - 4 * k, 0)) >> 26 == 11), None)
+    if not count or count > 512:
         return None
-    targets = [words.get(base + 4 * k) for k in range(count)]
-    if any(t is None or t & 3 or t not in words or abs(t - pc) > 0x8000 for t in targets):
+    if base is not None and (got := targets(base)):
+        return base, got
+    # The table's address may stand far above, or be one of two: it is a part of the sum the word is loaded from.
+    load, total = words.get(pc - 4, 0), words.get(pc - 8, 0)
+    if load >> 26 != 35 or load & 0xffff or total & 0xfc0007ff != 0x21 or total >> 11 & 31 != load >> 21 & 31:
         return None
-    return base, targets
+    for reg in (total >> 21 & 31, total >> 16 & 31):
+        low = None
+        for k in range(3, 1200):
+            w = words.get(pc - 4 * k)
+            if w is None or w == 0x03e00008:
+                break
+            op, rs, rt, imm = w >> 26, w >> 21 & 31, w >> 16 & 31, w & 0xffff
+            if low is None and op == 9 and rt == reg and rs:
+                low, reg = (imm ^ 0x8000) - 0x8000, rs
+            elif low is not None and op == 15 and rt == reg:
+                if got := targets((imm << 16) + low):
+                    return (imm << 16) + low, got
+                break
+    return None
 
 
 def constant(e):
@@ -4151,6 +4202,8 @@ class Callers:
         hand = {int(i[2], 16) for i in items if by_hand(i)}
         code.settle({a: s for a, s in self.sets.items() if a not in hand})
         self.sets, self.never = code.sets, frozenset(a for a, back in code.returns.items() if not back)
+        code.parts.clear()
+        self.same = {}
         self.wants = collections.defaultdict(set)     # address -> the temporaries read on entry
         self.sets.update({a: {'v0'} for a in LIBRARY})      # the engine's own: they only give a result
         for a, (_, params) in LIBRARY.items():
@@ -4335,8 +4388,12 @@ class Callers:
                 self.statement(s, ops, last)
             if b.end and b.end[0] == 'if':
                 self.walk(b.end[1], ops, last)
-            flow[b.n] = ops
+            flow[b.n] = tuple(self.same.setdefault(op, op) for op in ops)
+            b.code = ()             # (only the blocks' order is asked for after this: the text of them all was 6 GB)
+            if b.end and b.end[0] == 'if':
+                b.end = ('if', None, *b.end[2:])
         self.flows.append((address, r, flow))
+        r.labels = r.mentions = None
 
     @staticmethod
     def plain(body):
@@ -4465,18 +4522,47 @@ class Callers:
         return pick
 
 
+class Image:
+    """The words of a module's loaded segments: asked for by address like a dict, gone through as (address, word). (As pairs of
+    numbers in dicts the 350 modules took 6 GB, in lists 3 more.)"""
+
+    def __init__(self, path):
+        import array
+        import struct
+        d = Path(path).read_bytes()
+        at, n = struct.unpack_from('<I', d, 28)[0], struct.unpack_from('<H', d, 44)[0]
+        self.parts = []
+        for i in range(n):
+            t, o, v, _, f, *_ = struct.unpack_from('<8I', d, at + 32 * i)
+            if t == 1 and f:
+                self.parts.append((v, array.array('I', d[o:o + (f & ~3)])))
+
+    def get(self, address, default=None):
+        for v, words in reversed(self.parts):
+            k = address - v
+            if k >= 0 and not k & 3 and k >> 2 < len(words):
+                return words[k >> 2]
+        return default
+
+    def __contains__(self, address):
+        return self.get(address) is not None
+
+    def __getitem__(self, address):
+        w = self.get(address)
+        if w is None:
+            raise KeyError(address)
+        return w
+
+    def __iter__(self):
+        for v, words in self.parts:
+            yield from zip(range(v, v + 4 * len(words), 4), words)
+
+    def digest(self):
+        return hashlib.sha256(b''.join(v.to_bytes(4, 'little') + words.tobytes() for v, words in self.parts)).digest()
+
+
 def image_words(path):
-    """(address, word) of an ELF's loaded segments."""
-    import struct
-    d = Path(path).read_bytes()
-    at, n = struct.unpack_from('<I', d, 28)[0], struct.unpack_from('<H', d, 44)[0]
-    out = []
-    for i in range(n):
-        t, o, v, _, f, *_ = struct.unpack_from('<8I', d, at + 32 * i)
-        if t == 1 and f:
-            f &= ~3
-            out += zip(range(v, v + f, 4), struct.unpack_from(f'<{f // 4}I', d, o))
-    return out
+    return Image(path)
 
 
 # Library routines the engine runs natively: their names and arguments.
@@ -4488,6 +4574,7 @@ KEEPS_FRAME_OF = {'mod003::fn_449580'}      # the same, 449790: a name tab's own
 # Where idle threads sit frame after frame: SleepThread's callers, the thread body 119750 and the shop's 420890 under it. As C++
 # they would keep a host stack for ever, and no state can be saved while one is kept (VP2S_DECOMP_TRACE_KEPT shows them).
 RESTS = {0x1196f0, 0x10a2d0, 0x119750, 0x420890, 0x138258}
+RESTS |= {0x29e080}          # the wait for a flag itself: clean.cpp's waitWhile calls it
 # Polled in a loop until a disc read is done (2ec610): only the call to the draft lets the other threads run, so as C++ the loop
 # never ends. The proof compares results and cannot see it; the boot does.
 POLLED = {0x103870}
@@ -4510,10 +4597,17 @@ OWN_RESULT = {0x220634, 0x2b7c68, 0x2dbe1c, 0x2e0bec, 0x306754, 0x3067b4, 0x371c
 # Handlers read that set one register more, whether they do the instruction or not: site -> it.
 GIVES = {0x3ee288: 'a1', 0x2c3cb4: 'v0',                         # native_warp.cpp, native_seed.cpp (at an instruction that sets none)
          0x3d4134: 'a0', 0x3e2ec4: 'a0', 0x410cc0: 's0',         # native_cheats.cpp: the EXP total, the drops
-         0x41a368: 'v0', 0x41cb1c: 'v0', 0x23e1a4: 'v0', 0x49d764: 'a1'}
+         0x41a368: 'v0', 0x41cb1c: 'v0', 0x23e1a4: 'v0', 0x49d764: 'a1',
+         0x3d364c: 'a0', 0x4427d0: 'a0', 0x4524f0: 'a0', 0x2075cc: 'a0', 0x29a4dc: 'a0',      # the object a finished draw belongs to
+         0x443238: 'a0', 0x447a48: 'a0', 0x447d60: 'a0',                                     # native_textures.cpp: the same
+         0x30ce84: 'v0', 0x306a10: 's1', 0x306bc4: 'at',                                     # native_load_progress.cpp
+         0x4634c8: 'v0', 0x461540: 's0', 0x2f07d0: 'a2', 0x2f07dc: 'v0',                     # native_camp_cheats.cpp
+         0x495bec: 's2', 0x495ca0: 'v1'}                                                     # native_settings_tabs.cpp
+# Of those, the ones that always set it, so that it need not be known before.
+SETS_ALWAYS = {0x3d364c, 0x4427d0, 0x4524f0, 0x2075cc, 0x29a4dc, 0x306a10, 0x306bc4}
 # (native_coop_move.cpp's hide, 489390, asks who called: it stays.)
 # Handlers that read `at` (the timer's address, a range test's bound): no other one is given it. Which ones: grep `r[1]` in bozo/native_*.
-READS_AT = {0x29e43c, 0x29e444, 0x221698, 0x22169c, 0x22106c, 0x2bd5d8}
+READS_AT = {0x29e43c, 0x29e444, 0x221698, 0x22169c, 0x22106c, 0x2bd5d8, 0x306bc4}
 PORT_CHANGES = {int(x, 16) for name in ('camp_cheats', 'cheats', 'coop', 'coop_move', 'language', 'code_check', 'load_progress', 'media_buffer', 'music',
                                         'depth_blur', 'depth_probe', 'flare', 'controller', 'kernel', 'procedural', 'particle_draws')
                 for f in (Path(__file__).parents[1] / 'bozo').glob(f'native_{name}.*') for x in re.findall(r'0x([0-9a-fA-F]{6})\b', f.read_text(encoding='utf-8', errors='replace'))} | {
@@ -4522,6 +4616,22 @@ PORT_CHANGES = {int(x, 16) for name in ('camp_cheats', 'cheats', 'coop', 'coop_m
                 0x2cb490,      # native_scene.cpp: asks for the calling routine's fp (221260's frame)
                 0x374c04, 0x374c10, 0x3843a0, 0x4427c4, 0x4427d0, 0x4524e4, 0x4524f0}      # in pieces of a longer routine, whose stack or registers they go by
 PORT_CHANGES -= OWN_RESULT | GIVES.keys()
+# Read one by one: they look at the registers of the instruction and the code around it, at the stack's place as a key of their
+# own and at the original's pc, and change nothing (or what GIVES says). 253770, 2549a0, 2550d0 are not among them (their
+# caller's s3), nor 2cb490 (its fp), 376490, 376f68, 4de718 (words of the frame), 489390 (who called), 4319a0, 431b58, 3ad560
+# (they step a loop on), 4610d4 (it may run the game's own code), 3702a0 and its two like (two more registers).
+READ_WHOLE = {0x2bd9b0, 0x2bdac0, 0x2ba670, 0x2bd5d8, 0x2bea60, 0x2be3d0, 0x2bc1e0,      # native_media_buffer.cpp
+              0x1ffe88, 0x22f160, 0x24769c, 0x255b50, 0x2075bc,                         # _depth_blur, _particle_draws, _procedural_draws, _flare, _state_setup
+              0x29cc00, 0x29cc30, 0x29cd7c, 0x29cf14, 0x29cf30, 0x447af0, 0x36b5d4, 0x36b5d8, 0x36b6b4,      # _textures
+              0x3d363c, 0x3d38d4, 0x4427c4, 0x4524e4, 0x374c04, 0x374c10,               # _screen_rect, _screen_zoom
+              0x42e144, 0x42ebd8, 0x42efe0, 0x42fe70, 0x3843a0,                         # _battle_sprites
+              0x205ab0, 0x206808, 0x29af80, 0x29b2a8, 0x2dbde0, 0x2dbeb4, 0x2dc6c8, 0x2d9360, 0x2da980,      # _feedback, _debug_font, _frame_copy, _dof
+              0x2e9640, 0x2e970c, 0x2eab28, 0x2f1050, 0x2f12cc, 0x2efe40, 0x2effe8,     # _ui_windows, _ui_sprites
+              0x306b84, 0x306c58, 0x4634d0, 0x4618d8,                                   # _load_progress, _camp_cheats
+              0x495c84, 0x495ca8, 0x495cb0, 0x496028, 0x496268, 0x4961d8,               # _settings_tabs
+              0x46a728, 0x46a930, 0x46a938, 0x46a968, 0x46a9b4, 0x46aa00, 0x46aa04, 0x46aa70, 0x46aa7c, 0x46aad4, 0x46aaf0, 0x46ab30, 0x46ab34,
+              0x46ac1c, 0x46ac28, 0x46ac68, 0x46ac94, 0x46acd8, 0x46acdc, 0x46ae00, 0x46ae04, 0x46ae28, 0x46ae2c, 0x46ae54, 0x46ae58, 0x46ae90}      # _ui_text
+PORT_CHANGES -= READ_WHOLE
 # Handlers not read yet: whether they look at more than their instruction's registers (24769c: at ra and s0) is not known.
 PORT_CHANGES |= {int(x, 16) for x in Path(__file__).with_name('vp2_clean_unread.txt').read_text(encoding='utf-8').split()}
 LIBRARY = {0x132c88: ('copyMemory', ('a0', 'a1', 'a2')), 0x132e40: ('fillMemory', ('a0', 'a1', 'a2')), 0x137460: ('flushCache', ('a0',))}
@@ -4534,7 +4644,7 @@ CALLER_READ = {0x1ef6f8, 0x1f02a0, 0x1f4990}
 CALLER_UNSEEN = {0x213fd0, 0x214100, 0x214210, 0x214300, 0x2143e0, 0x2144c0,      # sines and cosines (native_trig.cpp)
                  0x2f0de0, 0x2ec320, 0x120860, 0x102650, 0x1131c0, 0x410df0,
                  0x4ab680, 0x4944e0, 0x494530, 0x490570, 0x214c40,               # nearest point, plane hits, squad (native_math.cpp)
-                 0x2e90b0, 0x29af80, 0x2e74f0, 0x2efe40, 0x2cd020,               # glyph codes, debug font, text, icons, DOF blocks
+                 0x2e90b0, 0x29af80, 0x2e74f0, 0x2efe40, 0x2cd020, 0x361080,             # glyph codes, debug font, text, icons, DOF blocks
                  0x2bbfc0, 0x2bc1e0, 0x2bea60,                                   # the movie's buffer (native_media_buffer.cpp)
                  0x221030, 0x2205c0, 0x114550, 0x29cc30,                         # scene wait, visibility, composition, images
                  0x115830, 0x116070,                                             # depth blur: its stack arguments are the call's own
@@ -4866,7 +4976,7 @@ def callers_of(items, images, port, cache, waits=False):
     for i in items:
         h.update(f'{i[1]} {i[2]} {i[3]}\n{i[6]}'.encode())
     for words in images:
-        h.update(repr(hash(tuple(words))).encode())       # (integers: the same in every run)
+        h.update(words.digest())
     h.update(repr(sorted(port)).encode())
     end = time.monotonic() + 1200
     while cache:
@@ -4880,7 +4990,7 @@ def callers_of(items, images, port, cache, waits=False):
             break
         time.sleep(1)
     c = Callers(items, images, port)
-    c.flows = None
+    c.flows = c.same = None
     if cache:
         new = cache.with_suffix('.new')
         with new.open('wb') as f:
@@ -4900,7 +5010,7 @@ class Residents:
     another address must then be the same there too."""
 
     def __init__(self, images):
-        self.images = {k: dict(v) for k, v in images.items()}
+        self.images = images
 
     def check(self, module, address, macro, rest, guard2, targets):
         if not targets:
@@ -5121,8 +5231,52 @@ class Elsewhere(Unsupported):
 ADJUSTER = re.compile(r'(\s*a0 = sx32\(u32\(a0\) [-+] \w+\);)?\s*call\.runOn\((0x[0-9a-f]+)\);\s*return;\s*call\.runOn\(0x[0-9a-f]+\);\s*')
 
 
+# A word read or written at any address, as the original's two halves (lwl, lwr) do together.
+UNALIGNED = re.compile(r'(\b\w+ = )?bozo::([ls])([wd])l\(rdram, ctx, rt, (\(u32\(\w+\) \+ \w+\)), (\w+)\);\s*(\w+ = )?bozo::\2\3r\(rdram, ctx, rt, (u32\(\w+\)|\(u32\(\w+\) \+ \w+\)), \5\);')
+
+
+def whole(m):
+    top, low = (re.fullmatch(r'\(?u32\((\w+)\)(?: \+ (\w+))?\)?', m[i]) for i in (4, 7))
+    last = 3 if m[3] == 'w' else 7
+    if top[1] != low[1] or int(top[2], 0) - int(low[2] or '0', 0) != last or m[1] != m[6] or (m[2] == 'l') != bool(m[1]) or m[1] and m[1] != f'{m[5]} = ':
+        return m[0]
+    if m[2] == 'l':
+        return f'{m[5]} = l{m[3]}({m[7]});'
+    return f's{m[3]}({m[7]}, ' + (f'u32({m[5]}));' if m[3] == 'w' else f'{m[5]});')
+
+
+# `for(;;);`: the game stops itself there (an allocation that failed, a state that cannot be).
+STOPS = re.compile(r'for\(;;\)\{\s*(?:L_([0-9a-f]+):;)?\s*if\(call\.checkpoint\(\d+,0x([0-9a-f]+)\)\)\{call\.left=true;return;\}\s*\}')
+# Until another thread, or the drawing, has cleared a flag.
+WAITS = re.compile(r'for\(;;\)\{\s*(L_[0-9a-f]+:;)?((?:\s*at = [^;]*;)*)\s*(\w+) = lbu\(([^;]*)\);\s*if\(\3 == 0\)break;\s*if\(call\.checkpoint\([^;{}]*\)\)\{call\.left=true;return;\}\s*\}')
+
+
+# A `break`: a division by 0 the compiler checked for (code 7), which ends there; and the interrupt switch (ei, di).
+BREAKS = re.compile(r'ctx->pc = (0x[0-9a-f]+); bozo_break\(rdram, ctx, rt, \w+\);(?:\s*goto \w+;)?')
+SWITCH = re.compile(r'ctx->pc = (0x[0-9a-f]+); bozo_set_interrupts\(rdram, ctx, rt, (true|false)\);')
+
+
 def tidy_body(body):
+    body = UNALIGNED.sub(whole, body)
+    body = BREAKS.sub(r'stopsHere(\1);', body)
+    body = SWITCH.sub(lambda m: f'interrupts({int(m[2] == "true")});', body)
+    body = STOPS.sub(lambda m: f'{f"L_{m[1]}:;" if m[1] else ""} stopsHere(0x{m[2]});', body)
+    # (The wait itself is a loop of mod001's, which is not loaded yet when main's own waits run.)
+    body = WAITS.sub(lambda m: f'{m[1] or ""}{m[2]} waitWhile({m[4]}); {m[3]} = 0;'
+                     if int(re.search(r'checkpoint\(\d+,0x([0-9a-f]+)\)', m[0])[1], 16) >= 0x1e7e00 else m[0], body)
     return CALL.sub(r'callTo(\1, \2);', CHECKPOINT.sub('', body.replace('VP2S_LIFTED_NAMES;', '')))
+
+
+RUN_ON = re.compile(r'call\.runOn\((0x[0-9a-f]+)\);')
+OWN_FRAME = re.compile(r'(?:\s|switch\(call\.resumedAt\)\{[^{}]*\}|\w+ = [^;]*;)*?\bsp = sx32\(u32\(sp\) - \w+\);')
+
+
+def other_functions(text, tails):
+    """A run on into what makes a frame of its own is a call of another function, whose return is this one's (`jumpTo`)."""
+    def told(m):
+        there = tails(int(m[1], 16))
+        return f'jumpTo({m[1]});' if there and OWN_FRAME.match(there[there.index('{') + 1:] if there.lstrip().startswith('VP2S') else there) else m[0]
+    return RUN_ON.sub(told, text)
 
 
 def clean_one(body, symbol, results=default_result, tails=None, callees=None, methods=None, check=lambda w: None):
@@ -5130,14 +5284,20 @@ def clean_one(body, symbol, results=default_result, tails=None, callees=None, me
     m = ADJUSTER.fullmatch(body)
     if not m or not tails:
         for _ in range(4):
-            got = clean_body(body, symbol, results, tails, callees, methods)
             try:
+                got = clean_body(body, symbol, results, tails, callees, methods)
                 check(got[1])
                 return got
             except Elsewhere as x:          # calls of them: of what stands at that address in this map
                 was, body = body, re.sub(r'\bcallTo\((0x[0-9a-f]+)', lambda m: f'callAt({m[1]}' if int(m[1], 16) in x.targets else m[0], body)
                 if body == was or not methods:
                     raise
+            except Unsupported:
+                other = other_functions(body, tails) if tails else body
+                if other == body:
+                    raise
+                body, whole_tails = other, tails
+                tails = lambda target: (lambda x: x and other_functions(x, whole_tails))(whole_tails(target))
         raise Unsupported('a tail that is other code in another module')
     first = None                # the method's code in place, where it can be; a call of it; a call of what stands at that address in this map
     for way in (None, 'jumpTo', 'jumpAt') if methods else (None, 'jumpTo'):
@@ -5150,7 +5310,22 @@ def clean_one(body, symbol, results=default_result, tails=None, callees=None, me
     raise first
 
 
-def clean_body(body, symbol, results, tails, callees, methods):
+def clean_body(*what):
+    try:
+        return clean_body_as(*what)
+    except NeedsFrame:
+        raise
+    except Unsupported as x:
+        if 'of two kinds' not in str(x) and 'only some paths' not in str(x):
+            raise
+        Clean.halves = True
+        try:
+            return clean_body_as(*what)
+        finally:
+            Clean.halves = False
+
+
+def clean_body_as(body, symbol, results, tails, callees, methods):
     if 'call.native' in body and ('vu0' in body or 'Quad(' in body):
         raise Unsupported("the port's native site")
     if any(int(pc, 16) in PORT_CHANGES for pc in re.findall(r'call\.native\(0x([0-9a-f]+)\)', body)):

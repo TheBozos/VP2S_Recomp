@@ -18,6 +18,7 @@
 2b7ab0 mod001::fn_2b7ab0
 2c76d0 mod001::fn_2c76d0
 2d7a30 mod001::fn_2d7a30
+2e9640 mod001::fn_2e9640
 2f27f0 mod001::fn_2f27f0
 30b690 mod001::fn_30b690
 30c120 mod001::fn_30c120

@@ -25,6 +25,8 @@
 #include <fstream>
 #include <iterator>
 #include <map>
+#include <unordered_map>
+#include <unordered_set>
 #include <set>
 #include <memory>
 #include <random>
@@ -217,6 +219,7 @@ int givesAt(uint32_t pc){
     const auto own=at->second.find(g_here);return own!=at->second.end()?own->second:ports()[pc].size()==1?at->second.begin()->second:0;
 }
 void provedPort(R5900Context *ctx,uint32_t pc,uint32_t sp,uint32_t ints,uint32_t floats,const uint64_t *r,const uint32_t *f,bool &taken,uint64_t &left);
+[[noreturn]] void provedForever();
 uint32_t provedDraw();
 uint64_t g_portLeft=0,g_portGave=0;
 }
@@ -248,11 +251,19 @@ i32 portRun(u32 pc,u32 at,u32 own,u32 sp,u32 ints,u32 floats,const u64 *given){
     for(int i=1;i<32;++i)if(i<26 || i==30){if(ints>>i&1)c.r[i].ud[0]=r[i];else if(mark)c.r[i].ud[0]=0x5c5c5c00u+uint32_t(i);}
     for(int i=0;i<32;++i){if(floats>>i&1)c.fu[i]=f[i];else if(mark)c.fu[i]=0x5c5c5c00u+uint32_t(i);}
     c.r[29].ud[0]=Call::sx32(sp);c.pc=at;
-    if(!at || at==own){if(mark)c.r[31].ud[0]=0x5c5c5c1fu;}else c.r[31].ud[0]=Call::sx32(at);
+    // At a call's own place the return address is set already; and these ask from where their routine was called (all calls to it go
+    // through a table, which tells: runBound).
+    static const std::unordered_map<u32,u32> coming{{0x22f160,0x22f164},{0x24769c,0x2476a0}};
+    static const std::unordered_set<u32> asks{0x2bd9b0,0x2bdac0};
+    if(const auto call=coming.find(pc);call!=coming.end())c.r[31].ud[0]=call->second;
+    else if(asks.contains(pc)){}
+    else if(!at || at==own){if(mark)c.r[31].ud[0]=0x5c5c5c1fu;}else c.r[31].ud[0]=Call::sx32(at);
     uint64_t was[32];uint32_t wasReal[32];
     for(int i=0;i<32;++i)was[i]=c.r[i].ud[0];
     std::memcpy(wasReal,c.fu,sizeof wasReal);
     taken=bozo_native_instruction(g_call->ram,&c,g_call->rt,pc);
+    // The image loader's entry and exit do their instruction themselves: its frame made, its return address read back.
+    if(pc==0x29cc30 || pc==0x29cf30){const int n=pc==0x29cc30?29:31;c.r[n].ud[0]=was[n];taken=false;}
     const auto bad=[&](const char *what,int n){std::fprintf(stderr,"[vp2s:decomp] the port's handler at 0x%06x %s%d\n",pc,what,n);std::fflush(stderr);std::abort();};
     if(taken && to==-2)bad("took an instruction that is always done, ",to);
     for(int i=1;i<32;++i)if(c.r[i].ud[0]!=was[i] && i!=to && i!=more)bad("changed register ",i);
@@ -268,6 +279,17 @@ AddOut::AddOut(u32 address,u32 ints,u32 floats,bool returns){changes()[address]=
 void neverBack(){
     std::fprintf(stderr,"[vp2s:decomp] a C++ exception the game does not handle came back to its thrower\n");
     std::fflush(stderr);std::abort();
+}
+void stopsHere(i32 pc){
+    if(g_drafts)provedForever();
+    char text[80];std::snprintf(text,sizeof text,"the game stopped itself at 0x%06x (its own endless loop)",u32(pc));
+    throw std::runtime_error(text);
+}
+void interrupts(i32 on){bozo_set_interrupts(g_call->ram,g_call->ctx,g_call->rt,on!=0);}
+void waitWhile(i32 at){
+    if(U8[at]==0)return;
+    if(g_drafts)provedForever();
+    Bridge draft{0x29e080};draft.whole(4)=at-0x50;draft.run();          // mod001 29e080, kept as the draft: just this loop, at a0 + 50
 }
 // The prover: what the cleaned side called through its bridges this round (told with a difference in memory).
 static std::vector<std::pair<u32,u32>> g_asked;
@@ -557,6 +579,7 @@ struct ProofServices : bozo::RuntimeServices {
 
 // The port's handlers do not run: the draft's side writes down the registers and gets a made-up answer, the cleaned side must
 // give the same registers (those it says it knows) at the same handlers, and gets the same.
+void provedForever(){throw Nowhere{Why::runsOn};}
 void provedPort(R5900Context *ctx,uint32_t pc,uint32_t sp,uint32_t ints,uint32_t floats,const uint64_t *r,const uint32_t *f,bool &taken,uint64_t &left){
     const int to=portOf(pc,true);
     char text[160];

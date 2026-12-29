@@ -1539,6 +1539,26 @@ then `v74.hp`): 15,651 variables and 9,358 parameters, 126,531 uses. A record in
 (1,212 fields; `BattleAttack(v1).flight.speed`), a field read as another type says so (`.as<f32>()`, 4,046 uses), four
 floats at once are `.whole()` (7,711). 32,816 accesses are still written as plain addresses. Checked as the first part.
 
+## Names by the case of a dispatch, and a clock the handlers moved (batch 285, 2026-12-29)
+
+293,582 of 361,949 memory accesses go by a name (81.1 %, 2,748 more; no routine converted or put back).
+
+- A routine that dispatches on a kind handles another class in every case. `cases TYPE at HOLDER OFF in ROUTINE from-to ...`
+  in `layouts.txt` says which, by the address of the case's code. The one use: `2a89c0`, which applies a motion's tracks to the
+  scene's objects (345 kinds). The class of each group of kinds was read off the live tracks in seven memory images, not guessed;
+  the kinds none of those images holds stay without a name. 974 accesses.
+- The rest: the film's bit reader (`1f27e8`), the general record's check (`2c01f0`), the disc drive (`11c550`), the shop, the
+  records' screen, the map file's parts.
+- The port's particle handler (`22f160`) asks the game to bring the camera up to date and puts the processor back as it was,
+  the clock too. A routine that runs untimed counts elsewhere, and that count was not put back: one clock value came out 256
+  higher or lower. It is put back now.
+
+An effect whose particles have a width and a height apart gets two numbers for their spread and copies four; the other two are
+what the stack held, in the original too. The comparison leaves those two out, for that kind of effect alone.
+
+Checked: 18 of 18 scenes, 110 of 110 jobs, the strict proof of the 57 changed routines. The sweep of all 832 jobs is running
+on this build; the proof of every routine follows it.
+
 ## Hooks read one by one, jump tables, stops and waits (batch 284, 2026-12-29)
 
 21,973 of 22,755 routines are plain C++; 782 are left. Of those, 352 hold the port's own handwritten sites, about 45 are

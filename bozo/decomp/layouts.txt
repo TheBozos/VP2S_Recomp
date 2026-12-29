@@ -24419,3 +24419,61 @@ function 398fb0 playCursorSoundAtTimes_398fb0
 bodies NodeHeader 8 ModelPack 1c 0=UpperLightBody 1=PartSetsBody 29=ProjectorBoxBody 43=SolidBoxBody 28=ProjectorBody 30=FlareBody 4=LightBody 42=WindBody 41=PointForceBody 40=FanForceBody 15=WallBody 16=SphereBody 45=ColliderBody 37=CapsuleBody 38=BallBody 39=PlaneBody 47=SolidRectangleBody 26=SheetBody 25=RingBody 24=RingBody 20=SteadyForceBody 21=DragForceBody 22=GravityBody 19=ChanceBody 36=ChainBody
 bodies NodeHeader 8 ModelPack 20 *=CameraBody
 given MovingPicture a0 2ec260
+# What a track of a motion sets, by the number of its kind (345 of them): the part of the node that it changes, and what
+# class the node (or that part) is of. Read off the tracks that lay in memory, and by the fields each case writes
+type MotionTrack
+  c partOfNode *EngineObjectRoot
+type MotionData
+  4c ownValue
+cases AimedNode at MotionTrack 8 in mod001:2a89c0 2a90c8-2a9198
+cases RenderNode at MotionTrack 8 in mod001:2a89c0 2a9268-2a94f0
+cases MirrorShift at MotionTrack c in mod001:2a89c0 2a94f0-2a9710
+cases PictureSequence at MotionTrack c in mod001:2a89c0 2a9710-2a9908
+cases DrawnShape at MotionTrack 8 in mod001:2a89c0 2a9908-2a9f88
+cases RenderCamera at MotionTrack 8 in mod001:2a89c0 2aa720-2aa808
+cases SceneLight at MotionTrack 8 in mod001:2a89c0 2aa808-2aace0
+cases MeshElementMorph at MotionTrack c in mod001:2a89c0 2aace0-2aadf0
+cases MeshElementUVScroll at MotionTrack c in mod001:2a89c0 2aadf0-2ab028
+cases MeshElementVertexColourScale at MotionTrack c in mod001:2a89c0 2ab028-2ab758
+cases PictureColourMix at MotionTrack c in mod001:2a89c0 2ab758-2ab888
+cases Effect at MotionTrack 8 in mod001:2a89c0 2ab888-2ae0d8 2afde8-2b04a8 2b1858-2b1b18
+cases ProceduralMeshScreenCopy at MotionTrack 8 in mod001:2a89c0 2ae9e8-2af218
+cases ProceduralMesh at MotionTrack 8 in mod001:2a89c0 2af218-2af948
+cases Model at MotionTrack 8 in mod001:2a89c0 2afb28-2afde8
+cases NodeChain at MotionTrack 8 in mod001:2a89c0 2b04a8-2b0558
+cases PlacedRectangle at MotionTrack 8 in mod001:2a89c0 2b1058-2b11f8
+loads ParticleEmitter 3e4 in 2a89c0
+# Who may wear an item, a bit for each kind of fighter (by the character's number, ten by ten)
+type Item
+  32 wearersA
+  33 wearersB
+# The dialogue that the camp menu is asked to open: which messages, which one of them
+type CampMenu
+  fc dialogueMessages
+  100 dialogueMessage
+  177 dialogueAsked
+type CampScreen16
+  1c recordsMessages
+  70 recordsStep
+given DiscDrive a0 11c550
+given GeneralRecord a0 mod001:2c01f0
+# The beginning of a movie's packet: which stream it is of, how long, whether it says when to show and to decode it (a bit
+# each), those two times, and where in the stream its data lies and how much
+type MoviePacketHead
+  0 packetStream
+  8 packetLength
+  c stampsGiven
+  10 packetShowTime
+  18 packetDecodeTime
+  20 packetDataAt
+  24 packetDataLength
+  28 packetBeginsAt
+type BitReader
+  24 ringSize
+given BitReader a1 mod001:1f27e8
+given MoviePacketHead a2 mod001:1f27e8
+given TrackOfPackedTurns a1 mod001:2a2d80
+type FieldMap
+  bc thingCount
+loads MapFile 4 in 423ff0
+walks MapFilePart 10+10 in mod003:423ff0

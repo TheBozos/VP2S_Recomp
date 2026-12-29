@@ -635,7 +635,7 @@
 100be0 a2 BattleControl
 100be0 a2 GeneralRecord
 100c90 a1 FieldObjectLikeAnother
-100de0 a3 ProgramThread_151ed0
+100de0 a3 DiscDrive
 101070 a3 BlankRequest
 1010e0 a2 BlankQueue
 101320 a1 FieldSnapshot
@@ -808,7 +808,7 @@
 119870 a0 DiscDrive
 119870 a0 HardDiskCopy
 119870 a0 SharedThread
-11bf40 a0 ProgramThread_151ed0
+11bf40 a0 DiscDrive
 11d870 a0 DiscDrive
 11da40 a0 DiscDrive
 11dc60 a0 DiscDrive
@@ -951,7 +951,7 @@
 125090 a0 ScreenInStrips
 125090 a2 BattleControl
 125968 a2 MpegPicture
-1259c8 a3 ProgramThread_151ed0
+1259c8 a3 DiscDrive
 1272e0 a2 BattleControl
 127d70 a0 BootScreenRectangle
 127d70 a0 ScreenInStrips
@@ -1026,10 +1026,10 @@
 1412a0 a0 SoundStreams
 1412a0 a1 RenderNode
 1412a0 a1 RpcQueue
+1412a0 a2 DiscDrive
 1412a0 a2 MotionKind
 1412a0 a2 MusicAnswer
 1412a0 a2 PackedFileHead
-1412a0 a2 ProgramThread_151ed0
 1412a0 a2 SoundStreams
 1412a0 a3 KernelAlarm
 1412a0 a3 MpegDecoder
@@ -1038,7 +1038,7 @@
 142118 a3 KernelAlarm
 142b60 a3 KernelAlarm
 142c58 a3 KernelAlarm
-142f30 a2 ProgramThread_151ed0
+142f30 a2 DiscDrive
 144e00 a0 BattleMotion
 144e00 a0 ChainLink
 144e00 a0 PooledTrack10_2c
@@ -1136,6 +1136,8 @@
 1f4c18 a0 MpegDecoder
 1f4ce0 a0 MpegDecoder
 1f4ce0 a2 MotionKind
+1f4ce0 a2 MoviePacketHead
+1f4ce0 a3 BitReader
 1f4ce0 a3 MotionFields
 1f4d38 a0 MpegDecoder
 1f4d38 a3 MpegDecoder
@@ -1380,6 +1382,7 @@
 21a970 a0 SceneList
 21aa00 a1 DrawnShape
 21aa00 a2 SceneList
+21b450 a0 EngineObjectRoot
 21b450 a0 MeshElementMorph
 21b450 a0 RenderNode
 21ba60 a0 PointGrid
@@ -2090,6 +2093,8 @@
 2a40e0 a1 AnyKeyTrack
 2a4e20 a1 AnyKeyTrack
 2a5880 a2 TrackKey40
+2a6070 a0 TrackOfPackedTurns
+2a61a0 a0 TrackOfPackedTurns
 2a6800 a0 TrackPool18_54
 2a6800 a1 KeyTrack18
 2a6850 a0 TrackPool30_80
@@ -2118,6 +2123,7 @@
 2a8860 a1 RenderNode
 2a89c0 a0 MotionData
 2a89c0 a1 MotionTrack
+2b1b70 a0 EngineObjectRoot
 2b1bc0 a0 PlacedObject
 2b1c00 a0 PlacedObject
 2b1c00 a1 MotionTrack

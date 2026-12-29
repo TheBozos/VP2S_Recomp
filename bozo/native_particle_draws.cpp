@@ -436,6 +436,8 @@ NativeModelSubmission NativeParticleDraws::capture(Runtime *rt,NativeAssets &ass
     }
     return submission;
 }
+// A draft that runs untimed counts elsewhere than in the processor (decomp/clean.cpp): what puts the processor back puts that back too.
+extern void (*g_untimedCount)(uint64_t (&)[2],bool);void (*g_untimedCount)(uint64_t (&)[2],bool)=nullptr;
 std::optional<bool> nativeParticleDrawInstruction(R5900Context *c,Runtime *rt,uint32_t pc){
     if(pc!=0x22f160)return std::nullopt;auto *d=rt?vp2s::nativeCast<bozo::ee::Dispatcher>(rt->services):nullptr;
     auto *draw=d?vp2s::nativeCast<ParticleDrawOwner>(&d->host()):nullptr;auto *models=d?vp2s::nativeCast<ModelOwner>(&d->host()):nullptr;auto *scene=d?vp2s::nativeCast<SceneOwner>(&d->host()):nullptr;
@@ -449,9 +451,11 @@ std::optional<bool> nativeParticleDrawInstruction(R5900Context *c,Runtime *rt,ui
     if(auto *owner=guestBytes(rt,object,0xb10);owner && owner[0xaff]==6 && (owner[0xafb] || owner[0xafc]))
         if(const auto camera=scene->nativeScene().drawingCamera();camera && !*guestBytes(rt,camera->object+0x61,1)){
             uint32_t vtable,method;std::memcpy(&vtable,guestBytes(rt,camera->object,4),4);std::memcpy(&method,guestBytes(rt,vtable+0x64,4),4);
+            uint64_t time[2];if(g_untimedCount)g_untimedCount(time,false);
             const R5900Context saved=*c;c->r[4].ud[0]=camera->object;c->r[31].ud[0]=0x22f164;
             bozo_call_indirect(rt->memory.flat(),c,rt,method);
-            const auto cycles=c->cycleLimit;*c=saved;c->cycleLimit=cycles;}   // as 22f288, the angles are read whatever +61 says now
+            const auto cycles=c->cycleLimit;*c=saved;c->cycleLimit=cycles;
+            if(g_untimedCount)g_untimedCount(time,true);}   // as 22f288, the angles are read whatever +61 says now
     const auto submission=draw->nativeParticleDraws().capture(rt,assets->nativeAssets(),textures->nativeTextures(),scene->nativeScene(),particles->nativeParticles(),object);
     models->drawNativeModel(submission);c->r[4].sd[0]=int32_t(object);return true;
 }

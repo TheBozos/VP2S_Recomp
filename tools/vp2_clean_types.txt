@@ -4,7 +4,7 @@
 100b30 a2 ListLink
 100c90 a0 MemoryHeap
 100c90 a1 FieldObjectLikeAnother
-100de0 a3 ProgramThread_151ed0
+100de0 a3 DiscDrive
 100fc0 a1 ProgramPart itself
 100fe0 a1 PackedFileHead itself
 101060 a0 GameData
@@ -176,7 +176,7 @@
 125090 a0 ScreenInStrips
 125090 a2 BattleControl
 125968 a2 MpegPicture
-1259c8 a3 ProgramThread_151ed0
+1259c8 a3 DiscDrive
 1264d8 a0 DoubleParts
 126608 a0 DoubleParts
 126608 a1 DoubleParts
@@ -280,7 +280,7 @@
 142118 v0 KernelTimer
 142b60 a3 KernelAlarm
 142c58 a3 KernelAlarm
-142f30 a2 ProgramThread_151ed0
+142f30 a2 DiscDrive
 143da8 a1 SaveIconFile
 144f10 t3 MusicStream
 145040 v0 ArrayOfObjects
@@ -368,8 +368,6 @@
 1f4b68 t0 MpegDecoder
 1f4c18 a2 MotionKind itself
 1f4c18 a3 MotionFields itself
-1f4ce0 a2 MotionKind
-1f4ce0 a3 MotionFields
 1f4ce0 t0 MpegDecoder
 1f4d38 t1 MotionVectors
 1f4d38 t2 MotionFields
@@ -1269,7 +1267,7 @@
 2a8860 a1 PlacedObject
 2a89c0 a0 MotionData
 2a89c0 a1 MotionTrack itself
-2b1b70 a0 MeshElementMorph
+2b1b70 a0 EngineObjectRoot
 2b1bb0 a0 Vec4
 2b1bc0 a0 PlacedObject
 2b1bd0 v0 Matrix
@@ -1368,6 +1366,7 @@
 2c00d0 a1 GraphicsContext
 2c00d0 v0 List
 2c0110 a1 GeneralRecord
+2c01f0 a0 GeneralRecord
 2c01f0 v0 GameData
 2c5530 a1 KeyTrack14
 2c5580 a0 DepthOfField
@@ -8495,5 +8494,4 @@ ShopRow_169f60+dc *SkillBoardPage
 TownPromptBar+54 *PromptPage_165cf8
 UnitsInOrder+0 *BattleUnit
 mod004 Element+54 *ChapterTitlePage
-mod001 MotionTrack+c *MeshElementMorph
 mod003 PlaceNameBanner+5c *SheetPicture

@@ -36,6 +36,7 @@
 #include <atomic>
 #include <vector>
 
+namespace vp2s { extern void (*g_untimedCount)(uint64_t (&)[2],bool); }   // native_particle_draws.cpp
 namespace vp2s::decomp::clean {
 // VU0's matrix inverse (its program at 0x2d0): Gauss and Jordan's way, a row at a time in its place, with no search for a
 // pivot. One nearer to 0 than 0.00001 is taken as that far from it. (The last pivot's limit below 0 is another register's in
@@ -160,6 +161,7 @@ void sampleKept(){
     for(const auto &[id,chain]:g_parked)++g_parkedAtFrames[chain];
 }
 void installClean(Runtime &rt){
+    g_untimedCount=[](uint64_t (&n)[2],bool back){if(g_free){auto &a=back?g_free->cycles:n[0],&b=back?g_free->checkpoints:n[1];a=back?n[0]:g_free->cycles;b=back?n[1]:g_free->checkpoints;}};
     g_dispatcher=static_cast<bozo::ee::Dispatcher *>(rt.services);
     g_dispatcher->keepStacks=true;
     g_dispatcher->stackSwitched=[](uint64_t (&w)[8],bool leaving){

@@ -1910,6 +1910,7 @@ class Writer:
     def __init__(self, clean, results):
         self.stepping = set()
         self.made, self.missed, self.joining, self.joined, self.strides = {}, {}, set(), {}, {}
+        self.case = None                            # (the place of the case that is being written, of a routine that asks a kind)
         self.kept, self.keeping = None, set()       # (where a value is kept; those being asked for)
         self.c, self.v, self.results = clean, clean.v, results
         self.names, self.uses = {}, collections.Counter()
@@ -2359,6 +2360,21 @@ class Writer:
         name = far and self.name_in(there[far], offset - far)
         return name and f'{hex(far)} + {name}'
 
+    def asked_case(self, c):
+        """(the place, whether it is so when the condition holds) of a condition that asks for one of a kind's cases."""
+        if not self.known or not self.at or self.at not in self.known.cases:
+            return None
+        so = True
+        while c[0] == 'not':
+            c, so = c[1], not so
+        if c[0] in ('eq', 'ne'):
+            for x in c[1:3]:
+                while x[0] not in ('k', 'v') and len(x) == 2:
+                    x = x[1]
+                if x[0] == 'k' and any(lo <= x[1] < hi for *_, lo, hi, _ in self.known.cases[self.at]):
+                    return x[1], so == (c[0] == 'eq')
+        return None
+
     def object_at(self, x, deep=0):
         """(type, offset) when the value is known to be a place in an object."""
         at = self.object_of(x, deep)
@@ -2467,6 +2483,8 @@ class Writer:
             if not f and not at and a[0] == 'add' and a[2][0] == 'k' and (inside := self.row_inside(a[1], a[2][1])):
                 f = inside[1]
             t = f[2] if f else at and self.at and self.known.pointed(self.at[0], *at)
+            if at and self.case and (k := next((k for of, far, lo, hi, k in self.known.cases[self.at] if far == at[1] and lo <= self.case < hi and of in self.known.above(at[0])), None)):
+                return k, 0
             t = t or (not at or f and not f[2]) and self.linked(a)
             if self.at and self.known.loads and (k := self.known.loads.get((self.at[1], self.v.place(a)[1]))):
                 if not t or any(u.name == t for u in self.known.line(self.known.types[k])) or at and at[0] == 'PackEntry':     # (what an entry's kind makes)
@@ -3679,7 +3697,12 @@ class Writer:
                 meet = None
             c, then, other = self.c.cond[b.n], b.end[2], b.end[3]
             self.declare(b, meet, depth)
-            (tl, tf), (ol, of) = self.arm(b, then, meet, depth + 1), self.arm(b, other, meet, depth + 1)
+            of_case, before = self.asked_case(c), self.case
+            self.case = of_case[0] if of_case and of_case[1] else before
+            tl, tf = self.arm(b, then, meet, depth + 1)
+            self.case = of_case[0] if of_case and not of_case[1] else before
+            ol, of = self.arm(b, other, meet, depth + 1)
+            self.case = before
             if not tl and not ol:
                 b = self.blocks[meet]
                 continue

@@ -144,6 +144,7 @@ class Names:
         self.takes = {}         # (a module, routine, what it calls) -> what the routine gets from that
         self.far_places = {}    # how far -> True: where some type's value says how far into its file something lies
         self.walks = {}         # ((module, routine), step) -> (type, where in it) of the records that its loops step on by so much
+        self.cases = {}         # (a module, routine) -> [(type, far in it, from where, to where, the type of what is pointed to from there)]
         self.partway = {}       # (a module, routine) -> (the type of its object, how far in that its first argument points)
         self.loads = {}         # (routine, how far) -> the type of what it reads pointers to there
         self.itself = {}        # (routine, register) -> the type that the routine itself takes the argument for
@@ -589,6 +590,12 @@ class Names:
                     if ((module, int(a, 16)), int(m[2], 16)) in self.walks:
                         wrong('two records for one step')
                     self.walks[(module, int(a, 16)), int(m[2], 16)] = m[1], int(m[3] or '0', 16)
+            elif m := re.fullmatch(rf'cases ({WORD}) at ({WORD}) ([0-9a-f]+) in (main|mod\d+):([0-9a-f]+)((?: [0-9a-f]+-[0-9a-f]+)+)', text):
+                # (what a pointer leads to in some cases of a routine that asks a kind first: the cases by where their code lay)
+                pointing += [(m[1], wrong), (m[2], wrong)]
+                for part in m[6].split():
+                    lo, hi = (int(x, 16) for x in part.split('-'))
+                    self.cases.setdefault((m[4], int(m[5], 16)), []).append((m[2], int(m[3], 16), lo, hi, m[1]))
             elif m := re.fullmatch(rf'partway ({WORD}) ([0-9a-f]+) in((?: (?:main|mod\d+):[0-9a-f]+)+)', text):
                 # (the methods that belong to a base that lies further in: they are given that place, and reach back from it)
                 pointing.append((m[1], wrong))

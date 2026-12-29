@@ -1344,9 +1344,11 @@ class Clean:
         ints, floats, args = 0, 0, []
         for reg in [*REGISTERS[1:], *(f'f{n}' for n in range(32))]:
             real = reg[0] == 'f' and reg != 'fp'
-            if reg in ('sp', 'ra', 'zero', 'at', 'k0', 'k1', 'gp'):
+            if reg in ('sp', 'ra', 'zero', 'k0', 'k1', 'gp') or reg == 'at' and pc not in READS_AT:
                 continue
             x = self.state.get(reg)
+            if reg == 'at' and (x is None or x == MIXED):
+                raise Unsupported('a handler of the port that reads at, not known there')
             if reg not in self.state:
                 if reg not in ARGUMENTS or reg not in self.r.mentions:
                     continue
@@ -1370,6 +1372,14 @@ class Clean:
         self.now.append(('call', name, 'portAt', tuple(given + args), None))
         reg = self.target(to) if to else None
         self.r.ports[pc] = -2 if always else -1 if not reg else NUMBER[reg] if reg in NUMBER else 32 + number(reg)
+        more = GIVES.get(pc)
+        if more:
+            if always or not ints >> NUMBER[more] & 1:
+                raise Unsupported('a handler of the port that sets a register not known there')
+            name = self.fresh('d')
+            self.v.calls[name], self.v.kinds[name] = 'i64', 'i'
+            self.now.append(('call', name, 'portGave', (), None))
+            self.state[more] = ('v', name)
 
     def port_left(self, to):
         reg = self.target(to)
@@ -1396,6 +1406,14 @@ class Clean:
                 low = self.v.look(x[2]) if op == 'qpcpyld' else x
                 self.state[to] = self.define(low if low == ('kq',) == self.v.look(x[1]) else x)
                 return
+            if s[2][0] == 'call' and s[2][1] == 'randomDraw':
+                name = self.fresh('d')
+                self.v.calls[name], self.v.kinds[name] = 'f32', 'f'
+                self.now.append(('call', name, 'randomDraw', (), None))
+                self.state[to] = self.define(self.v.make('bits', ('v', name)))
+                drawn, moved = (x[1] for x in s[2][2])
+                self.r.ports[drawn], self.r.ports[moved] = -3, -4 - NUMBER[to]
+                return
             if s[2][0] == 'call' and s[2][1] == 'vgive':
                 self.state[to] = self.vector(s[2][2][0][1])
                 return
@@ -1416,6 +1434,11 @@ class Clean:
             raise Unsupported('statement')
         name, args = e[1], e[2]
         if name[0] == 'v' and self.vector_statement(name, args, lets):
+            return
+        if name == 'jumpTo':        # (an adjuster's: it returns to the adjuster's own caller)
+            back = self.state.get('ra')
+            self.call_to(self.r.callees(args[0][1]), args[0][1], back=CALLER_SITE)
+            self.state['ra'] = back
             return
         if name == 'callTo':
             if args[0][0] == 'n':
@@ -1469,7 +1492,7 @@ class Clean:
     def hand(self, reg, x, soft=False):
         """A register put in the context. `soft`: a path that set it to nothing leaves what is there."""
         if self.v.is_quad(x):
-            raise Unsupported('a 128-bit value handed over')
+            x = self.define(self.low_half(x))
         real = reg[0] == 'f'
         if real != self.v.is_float(x):
             x = self.v.make('asf' if real else 'bits', x)
@@ -1539,7 +1562,7 @@ class Clean:
             if 'sp' in walk_names(self.v, x):
                 raise NeedsFrame('stack address passed')
             if self.v.is_quad(x):
-                raise Unsupported('a 128-bit value handed over')
+                x = self.define(self.low_half(x, 32 if kind == 'i32' else 64))
             if kind == 'f32':
                 x = x if self.v.is_float(x) else self.v.make('asf', x)
             elif self.v.is_float(x):
@@ -1643,6 +1666,17 @@ class Clean:
     def truth(self, x):
         return x if self.v.look(x)[0] in BOOL else self.v.make('ne', x, ('k', 0))
 
+    def low_half(self, x, width=64):
+        """A 128-bit register read as a number."""
+        v = self.v
+        if width == 32:
+            return v.make('bits', self.lane(x, 0))
+        y = v.look(x)
+        if y[0] == 'qpcpyld' and v.look(y[2])[0] == 'vlow':       # the low half of two put together
+            return v.look(y[2])[1]
+        self.wanted.append((x, 12))
+        return ('qlow', x)
+
     def value(self, e, lets, width=64):
         """A draft's expression as a value. width 32: only the low word counts (inside u32())."""
         v, t = self.v, e[0]
@@ -1651,15 +1685,7 @@ class Clean:
         if t == 'id':
             if e[1] in GPR:
                 x = self.read(self.state, e[1])
-                if self.v.is_quad(x):
-                    if width == 32:
-                        return v.make('bits', self.lane(x, 0))
-                    y = v.look(x)
-                    if y[0] == 'qpcpyld' and v.look(y[2])[0] == 'vlow':       # the low half of two put together
-                        return v.look(y[2])[1]
-                    self.wanted.append((x, 12))
-                    return ('qlow', x)
-                return x
+                return self.low_half(x, width) if self.v.is_quad(x) else x
             if e[1] in lets:
                 return lets[e[1]]
             if e[1] in RESULTS and e[1] != 'ctx->facc':
@@ -4420,6 +4446,7 @@ def image_words(path):
 # of the stack, 0 in every scene played (261060, an effect from its record: the w of its speed and of its change). It starts as 0 here.
 STARTS_UNSET = {0x261060: 0x9c}
 KEEPS_FRAME = {0x1f7370}      # a handler of the port reads the return address in this one's frame (native_math.cpp, 1f6f94)
+KEEPS_FRAME_OF = {'mod003::fn_449580'}      # the same, 449790: a name tab's own writer (46cb50) is told by it (native_ui_text.cpp)
 # Where idle threads sit frame after frame: SleepThread's callers, the thread body 119750 and the shop's 420890 under it. As C++
 # they would keep a host stack for ever, and no state can be saved while one is kept (VP2S_DECOMP_TRACE_KEPT shows them).
 RESTS = {0x1196f0, 0x10a2d0, 0x119750, 0x420890, 0x138258}
@@ -4432,7 +4459,15 @@ POLLED = {0x103870}
 OWN_RESULT = {0x220634, 0x2b7c68, 0x2dbe1c, 0x2e0bec, 0x306754, 0x3067b4, 0x371cb0, 0x398e10,
               0x3a0018, 0x3a8ca0, 0x3af1e8, 0x3b5e58, 0x3bb5c8, 0x3d39ec, 0x405e18, 0x413c08,
               0x41a00c, 0x41a528, 0x46e59c, 0x496314, 0x496320, 0x499af0, 0x49a6ac, 0x49d758,
-              0x49e094, 0x4a0158, 0x4a0bc8, 0x4a1420}
+              0x49e094, 0x4a0158, 0x4a0bc8, 0x4a1420, 0x49a934, 0x397c84, 0x48934c,
+              0x3ad640, 0x431cb8, 0x3c019c, 0x3d2644}      # (native_code_check, native_coop_move; 48934c and the last two put right what the load then reads)
+# Handlers read that set one register more, whether they do the instruction or not: site -> it.
+GIVES = {0x3ee288: 'a1', 0x2c3cb4: 'v0',                         # native_warp.cpp, native_seed.cpp (at an instruction that sets none)
+         0x3d4134: 'a0', 0x3e2ec4: 'a0', 0x410cc0: 's0',         # native_cheats.cpp: the EXP total, the drops
+         0x41a368: 'v0', 0x41cb1c: 'v0', 0x23e1a4: 'v0', 0x49d764: 'a1'}
+# (native_coop_move.cpp's hide, 489390, asks who called: it stays.)
+# Handlers that read `at` (the timer's address, a range test's bound): no other one is given it. Which ones: grep `r[1]` in bozo/native_*.
+READS_AT = {0x29e43c, 0x29e444, 0x221698, 0x22169c, 0x22106c, 0x2bd5d8}
 PORT_CHANGES = {int(x, 16) for name in ('camp_cheats', 'cheats', 'coop', 'coop_move', 'language', 'code_check', 'load_progress', 'media_buffer', 'music',
                                         'depth_blur', 'depth_probe', 'flare', 'controller', 'kernel', 'procedural', 'particle_draws')
                 for f in (Path(__file__).parents[1] / 'bozo').glob(f'native_{name}.*') for x in re.findall(r'0x([0-9a-fA-F]{6})\b', f.read_text(encoding='utf-8', errors='replace'))} | {
@@ -4440,7 +4475,7 @@ PORT_CHANGES = {int(x, 16) for name in ('camp_cheats', 'cheats', 'coop', 'coop_m
                 0x447a48,      # native_textures.cpp: sets a0 where the instruction sets t0
                 0x2cb490,      # native_scene.cpp: asks for the calling routine's fp (221260's frame)
                 0x374c04, 0x374c10, 0x3843a0, 0x4427c4, 0x4427d0, 0x4524e4, 0x4524f0}      # in pieces of a longer routine, whose stack or registers they go by
-PORT_CHANGES -= OWN_RESULT
+PORT_CHANGES -= OWN_RESULT | GIVES.keys()
 # Handlers not read yet: whether they look at more than their instruction's registers (24769c: at ra and s0) is not known.
 PORT_CHANGES |= {int(x, 16) for x in Path(__file__).with_name('vp2_clean_unread.txt').read_text(encoding='utf-8').split()}
 LIBRARY = {0x132c88: ('copyMemory', ('a0', 'a1', 'a2')), 0x132e40: ('fillMemory', ('a0', 'a1', 'a2')), 0x137460: ('flushCache', ('a0',))}
@@ -4451,7 +4486,13 @@ CALLER_READ = {0x1ef6f8, 0x1f02a0, 0x1f4990}
 # Entries whose handlers were read: they look at their arguments and at the return address (a bridge gives it), or at the
 # stack's place as a key of their own (102650), at nothing else of the caller's. (Beside them, diagnostics.)
 CALLER_UNSEEN = {0x213fd0, 0x214100, 0x214210, 0x214300, 0x2143e0, 0x2144c0,      # sines and cosines (native_trig.cpp)
-                 0x2f0de0, 0x2ec320, 0x120860, 0x102650, 0x1131c0, 0x410df0}
+                 0x2f0de0, 0x2ec320, 0x120860, 0x102650, 0x1131c0, 0x410df0,
+                 0x4ab680, 0x4944e0, 0x494530, 0x490570, 0x214c40,               # nearest point, plane hits, squad (native_math.cpp)
+                 0x2e90b0, 0x29af80, 0x2e74f0, 0x2efe40, 0x2cd020,               # glyph codes, debug font, text, icons, DOF blocks
+                 0x2bbfc0, 0x2bc1e0, 0x2bea60,                                   # the movie's buffer (native_media_buffer.cpp)
+                 0x221030, 0x2205c0, 0x114550, 0x29cc30,                         # scene wait, visibility, composition, images
+                 0x115830, 0x116070}                                             # depth blur: its stack arguments are the call's own
+# (Not 2ead10 and 2eb3a0, whose handlers read their caller's s0 and s4, nor 11f5a0, the frame's end.)
 
 
 class Bridges:
@@ -4924,11 +4965,39 @@ def handed_vectors(items, methods=None):
     return links
 
 
+# VU0's own random numbers (RNEXT.x vf31, then vf31 into a register): the port draws them from its stream (native_random.cpp).
+DRAW = re.compile(r'if \(!call\.native\(0x([0-9a-f]+)\)\) \{ (?:untranslated\(call, 0x[0-9a-f]+, 0x4b1f043c\)|std::memcpy\(&ctx->r\[(\d+)\], &ctx->vu0_vf\[31\], 16\)); \}')
+
+
+def draws(body):
+    """The pairs as `rN = randomDraw(next, move)`; as they were where one is not followed by its other half."""
+    found = list(DRAW.finditer(body))
+    if len(found) % 2 or any(bool(m[2]) != bool(n % 2) for n, m in enumerate(found)) or any(int(b[1], 16) - int(a[1], 16) != 4 for a, b in zip(found[::2], found[1::2])):
+        return body
+    first = [None]
+
+    def said(m):
+        if not m[2]:
+            first[0] = m[1]
+            return ''
+        return f'{REGISTERS[int(m[2])]} = randomDraw(0x{first[0]}, 0x{m[1]});'
+    return DRAW.sub(said, body)
+
+
 def vectors(body):
     """VU0's instructions in a form the parser has: vset(register, value, mask), vload, vstore, vtake, vgive, vq."""
+    body = draws(body)
     for form, to in VECTOR_FORMS:
         body = form.sub(to, body)
     return body
+
+
+# An adjuster (a method of a second base: `a0` moved to the whole object, then a jump to the method): the jump is the call with
+# its result given on. The run on after it, into what the image has next, is never reached.
+# A method that asks from where it was called is told the adjuster's own caller (`callerSite()`), which is known where it is entered
+# through an object's table: no plain C++ calls such an adjuster directly (`late`).
+CALLER_SITE = 0x0ca11e40
+ADJUSTER = re.compile(r'(\s*a0 = sx32\(u32\(a0\) [-+] \w+\);)?\s*call\.runOn\((0x[0-9a-f]+)\);\s*return;\s*call\.runOn\(0x[0-9a-f]+\);\s*')
 
 
 def tidy_body(body):
@@ -4937,6 +5006,16 @@ def tidy_body(body):
 
 def clean_one(body, symbol, results=default_result, tails=None, callees=None, methods=None):
     body = tidy_body(body)
+    m = ADJUSTER.fullmatch(body)
+    if m and tails:
+        try:            # the method's code in place, where it can be
+            return clean_body(body, symbol, results, tails, callees, methods)
+        except Unsupported:
+            body = f'{m[1] or ""}\n    jumpTo({m[2]});\n    return;\n'
+    return clean_body(body, symbol, results, tails, callees, methods)
+
+
+def clean_body(body, symbol, results, tails, callees, methods):
     if 'call.native' in body and ('vu0' in body or 'Quad(' in body):
         raise Unsupported("the port's native site")
     if any(int(pc, 16) in PORT_CHANGES for pc in re.findall(r'call\.native\(0x([0-9a-f]+)\)', body)):
@@ -4964,7 +5043,7 @@ def clean_one(body, symbol, results=default_result, tails=None, callees=None, me
     return w.write(symbol).replace(f'I32[{STATUS:#x}]', 'statusRegister()'), w
 
 
-Callee = collections.namedtuple('Callee', 'name params result returns ints floats frame stacked either perhaps odd leaves sited soft part', defaults=(False, False, None, (), (), False, frozenset(), ()))
+Callee = collections.namedtuple('Callee', 'name params result returns ints floats frame stacked either perhaps odd leaves sited soft part late', defaults=(False, False, None, (), (), False, frozenset(), (), False))
 
 
 def frame_of(w):
@@ -5324,6 +5403,8 @@ class Work:
             i = self.resolve(module, target)
             got = done.get((i[1], i[2])) if i else None
             if isinstance(got, Callee):
+                if got.late:
+                    raise Unsupported('calls an adjuster that gives its caller on')
                 text = f'{got.returns} {got.name}({", ".join(k or ("f32" if r[0] == "f" else "i32") for r, k in got.params)});\n'
             else:
                 if not callers:
@@ -5332,7 +5413,7 @@ class Work:
             known[target] = text
             return got
         try:
-            if int(address, 16) in KEEPS_FRAME | RESTS | POLLED:
+            if int(address, 16) in KEEPS_FRAME | RESTS | POLLED or symbol in KEEPS_FRAME_OF:
                 raise Unsupported('a handler of the port looks at its frame')
             if f'{address} {symbol}' in self.unproven:
                 raise Unsupported('not proven')
@@ -5353,9 +5434,12 @@ class Work:
                 i = self.resolve(module, t)
                 if i and i[1] != module and len(self.at[t]) > 1:
                     declared.append(f'static const AddHome home_{module}_{t:x}{{"{module}::",0x{t:x},"{i[4]}"}};\n')
-            declared += [f'static const PortSite port_{module}_{address}_{pc:x}{{0x{pc:x},{to}}};\n' for pc, to in sorted(w.c.r.ports.items())]
+            declared += [f'static const PortSite port_{module}_{address}_{pc:x}{{"{module}::",0x{pc:x},{to}{f", {NUMBER[GIVES[pc]]}" if pc in GIVES else ""}}};\n' for pc, to in sorted(w.c.r.ports.items())]
             declared += self.tables(module, [body, *(self.resolve(module, t)[6] for t in w.c.r.inlined)])
-            return callee(name, w, callers.wants[int(address, 16)] if callers else ()), text, registration(address, macro, rest, guard2, w, name), declared, w.told()
+            late = re.search(rf'\b(?:{CALLER_SITE:#x}|{CALLER_SITE})\b', text)
+            if late:
+                text = text.replace(late[0], 'callerSite()')
+            return callee(name, w, callers.wants[int(address, 16)] if callers else ())._replace(late=bool(late)), text, registration(address, macro, rest, guard2, w, name), declared, w.told()
         except Unsupported as e:
             return str(e), None, None, None, ()
 
@@ -5437,7 +5521,7 @@ class Kept:
             h.update('\0'.join(map(str, i[1:])).encode())
         for f in sorted(a.images.glob('*.elf')) if a.images else ():
             h.update(f.name.encode() + f.read_bytes())
-        h.update(repr((sorted(work.port), sorted(work.replaced), sorted(PORT_CHANGES), a.numbers, a.marks)).encode())
+        h.update(repr((sorted(work.port), sorted(work.replaced), sorted(PORT_CHANGES), sorted(GIVES.items()), sorted(READS_AT), a.numbers, a.marks)).encode())
         if not a.numbers:
             for f in ('bozo/decomp/layouts.txt', 'bozo/decomp/classes.txt', 'docs/DECOMP_CLASSES.md', 'tools/vp2_clean_parts.txt', 'tools/vp2_clean_hands_back.txt',
                       'tools/vp2_clean_constructors.txt', 'tools/vp2_clean_twins.txt'):

@@ -168,7 +168,7 @@ class Writer:
         out = ['// Written by tools/vp2_clean_records.py: the game\'s records and globals, from the names of bozo/decomp/layouts.txt.',
                '// A record is an address in the game\'s memory; its fields are places from there on (the number: how many bytes on).',
                '#pragma once', '#include "decomp/clean.h"', '', 'namespace vp2s::decomp::clean {', '']
-        out += [f'template<i32 o> struct {r}_at;' for r in sorted(set(self.parts.values()))]
+        out += [f'template<i32 o> struct {r}_at;using {r}={r}_at<0>;' for r in sorted(self.offsets)]
         for r in sorted(self.offsets):
             fields = sorted(self.offsets[r].items(), key=lambda i: (i[1], i[0]))
             out += ['', f'template<i32 o> struct {r}_at {{', '    struct Offset {static constexpr i32 ' + ','.join(f'{n}={at}' for n, at in fields) + ';};', '    union {', '        i32 self;']
@@ -176,10 +176,10 @@ class Writer:
                 if (r, n) in self.parts:
                     out.append(f'        {self.parts[r, n]}_at<o+{at}> {n};')
                 elif (r, n) in self.kinds:
-                    out.append(f'        Field<{KIND[self.kinds[r, n]]},o+{at}> {n};')
-            out += ['    };', f'    VP2S_RECORD({r}_at)', '};', f'using {r}={r}_at<0>;']
+                    out.append(f'        Link<{self.link[r, n]},o+{at}> {n};' if (r, n) in self.link else f'        Field<{KIND[self.kinds[r, n]]},o+{at}> {n};')
+            out += ['    };', f'    VP2S_RECORD({r}_at)', '};']
         out += ['', 'namespace globals {'] + [f'constexpr i32 {n}=0x{at:x};' for n, at in sorted(places.items(), key=lambda i: i[1])]
-        out += ['}', 'namespace game {'] + [f'constexpr Global<{KIND[k]},0x{places[n]:x}> {n};' for n, k in sorted(self.game.items(), key=lambda i: places[i[0]])]
+        out += ['}', 'namespace game {'] + [f'constexpr GlobalLink<{self.link["game", n]},0x{places[n]:x}> {n};' if ('game', n) in self.link else f'constexpr Global<{KIND[k]},0x{places[n]:x}> {n};' for n, k in sorted(self.game.items(), key=lambda i: places[i[0]])]
         return '\n'.join(out + ['}', '', '}', ''])
 
 
@@ -189,9 +189,10 @@ PROTOTYPE = re.compile(r'(?m)^([\w ]+?) (\w+)\(([\w, ]*)\);$')
 
 class Variables:
     """A variable whose use is to be a record's address is declared as that record: `PartyRecord v74`, then `v74.hp`."""
-    def __init__(self, records):
-        self.records, self.count = records, collections.Counter()
+    def __init__(self, records, parts):
+        self.records, self.parts, self.count = records, parts, collections.Counter()
         self.use = re.compile(r'\b([A-Za-z_]\w*)\((?:(\w+)|i32\((\w+)\))\)')
+        self.pointed, self.link, self.linked = collections.defaultdict(collections.Counter), {}, set()
         self.wanted = {}      # (function, its parameters' types) -> the types it asks for now, or None where two forms do not agree
 
     def of(self, names, body):
@@ -212,6 +213,64 @@ class Variables:
             got[v] = record
         return got
 
+    TAIL = re.compile(r'^(.*)\.(\w+)$', re.S)
+
+    def type_of(self, e, got):
+        """The record an expression is: a variable, `Record(...)`, or a part of one."""
+        if e in got:
+            return got[e]
+        if (m := re.match(r'([A-Z]\w*)\(', e)) and m[1] in self.records and close(e, m.end()) == len(e):
+            return m[1]
+        if (m := self.TAIL.match(e)) and (r := self.type_of(m[1], got)):
+            return self.parts.get((r, m[2]))
+        return None
+
+    def place_of(self, e, got):
+        """Where a record's address was read from: (record, field), a global, or a function."""
+        if m := re.fullmatch(r'game::(\w+)', e):
+            return 'game', m[1]
+        if (m := self.TAIL.match(e)) and whole(e) and (r := self.type_of(m[1], got)):
+            return r, m[2]
+        if (m := re.match(r'(\w+)\(', e)) and m[1] not in self.records and close(e, m.end()) == len(e):
+            return 'returned', m[1]
+        return None
+
+    def links(self, got, body, local):
+        for d in local.finditer(body):
+            if d[4] in got and d[6] and (k := self.place_of(d[6], got)):
+                self.pointed[k][got[d[4]]] += 1
+        for m in re.finditer(r'\b([A-Z]\w*)\(', body):
+            if m[1] in self.records:
+                e = body[m.end():close(body, m.end()) - 1]
+                if k := self.place_of(e, got):
+                    self.pointed[k][m[1]] += 1
+
+    def settle(self):
+        """What each field, global and function is a record's address of: one record, or by far the most uses."""
+        self.link = {}
+        for k, v in self.pointed.items():
+            (record, n), = v.most_common(1)
+            if n * 4 >= sum(v.values()) * 3:
+                self.link[k] = record
+
+    def returned(self, name, types, kind):
+        return self.link.get(('returned', name), kind) if kind == 'i32' else kind
+
+    def arrows(self, t):
+        """`PartyRecord(v73.record).hp` where the field says so already: `v73.record->hp`."""
+        out, at = [], 0
+        for m in re.finditer(r'\b([A-Z]\w*)\(', t):
+            if m.start() < at or m[1] not in self.records:
+                continue
+            end = close(t, m.end())
+            e = t[m.end():end - 1]
+            k = self.place_of(e, self.now)
+            if k and k[0] != 'returned' and self.link.get(k) == m[1] and k in self.linked and re.match(r'\.(?!as<|whole\()', t[end:end + 7]):
+                self.count['arrows'] += 1
+                out.append(t[at:m.start()] + self.arrows(e) + '->')
+                at = end + 1
+        return ''.join(out) + t[at:]
+
     def function(self, m):
         kind, name, asked, body = m.groups()
         given = [a.split() for a in asked.split(', ')] if asked else []
@@ -220,12 +279,14 @@ class Variables:
         for d in local.finditer(body):
             names[d[4]] = d[3]
         got = self.of(names, body)
+        self.links(got, body, local)
         types = [got.get(a[1], a[0]) if len(a) == 2 else a[0] for a in given]
         key = name, tuple(a[0] for a in given)
         if self.wanted.setdefault(key, types) != types:
             self.wanted[key] = None
+        back = self.returned(name, tuple(a[0] for a in given), kind)
         if not got:
-            return m[0]
+            return f'{back} {name}({asked})\n{{{body}}}' if back != kind else m[0]
 
         def declared(d):
             if d[4] not in got:
@@ -241,14 +302,17 @@ class Variables:
             self.count['uses'] += 1
             return v
         body = self.use.sub(used, body)
+        self.now = got
+        body = self.arrows(body)
         any_of = '|'.join(got)
         body = re.sub(rf'(?<= \? )({any_of})(?= : )|(?<= : )({any_of})(?=[;,)])', lambda u: f'i32({u[0]})', body)
         self.count['parameters'] += sum(a[0] != t for a, t in zip(given, types))
-        return f'{kind} {name}(' + ', '.join(' '.join([t] + a[1:]) for a, t in zip(given, types)) + f')\n{{{body}}}'
+        return f'{back} {name}(' + ', '.join(' '.join([t] + a[1:]) for a, t in zip(given, types)) + f')\n{{{body}}}'
 
     def prototype(self, m):
         types = self.wanted.get((m[2], tuple(m[3].split(', ')) if m[3] else ()))
-        return f'{m[1]} {m[2]}({", ".join(types)});' if types else m[0]
+        back = self.returned(m[2], None, m[1])
+        return f'{back} {m[2]}({", ".join(types) if types else m[3]});' 
 
 
 def put(f, text):
@@ -280,8 +344,15 @@ def main():
     shared = {n: kind_of(v) for n, v in seen.items()}
     parts = parts_of(uses, inner)
     writer = Writer(offsets, kinds, parts, shared)
-    variables = Variables(offsets)
-    bodies = {name: FUNCTION.sub(variables.function, writer.file(t)) for name, t in texts.items()}
+    variables = Variables(offsets, parts)
+    typed = {name: writer.file(t) for name, t in texts.items()}
+    for t in typed.values():
+        FUNCTION.sub(variables.function, t)
+    variables.settle()
+    variables.linked = {k for k in variables.link if k[0] == 'game' and shared.get(k[1]) in ('I32', 'U32') or kinds.get(k) in ('I32', 'U32') and k not in parts}
+    writer.link = {k: variables.link[k] for k in variables.linked}
+    variables.count.clear()
+    bodies = {name: FUNCTION.sub(variables.function, t) for name, t in typed.items()}
     disagree = [k for k, v in variables.wanted.items() if v is None]
     assert not disagree, disagree[:5]
     for name, body in bodies.items():
@@ -299,7 +370,8 @@ def main():
           f'{c["four at once"]} four floats at once, {c["another type"]} with another type), {c["of a part"]} through a part; {sum(map(all, per.values()))} records whose every field has one type; '
           f'{c["of a row"]} uses in a row of values, {len(shared)} globals with a type ({c["globals"]} uses), {c["class tables"]} class tables')
     c = variables.count
-    print(f'{c["locals"]} variables and {c["parameters"]} parameters are records, {c["uses"]} uses of them')
+    print(f'{c["locals"]} variables and {c["parameters"]} parameters are records, {c["uses"]} uses of them; '
+          f'{len(writer.link)} fields and globals and {sum(k[0] == "returned" for k in variables.link)} functions give a record, {c["arrows"]} uses through one')
 
 
 if __name__ == '__main__':

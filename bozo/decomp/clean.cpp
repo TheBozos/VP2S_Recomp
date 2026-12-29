@@ -4,7 +4,9 @@
 #include "decomp/objects.h"
 #include "decomp/port_wraps.h"
 #include "native_env.h"
+#include "native_cast.h"
 #include "native_math.h"
+#include "native_random.h"
 
 #include "bozo/ee/dispatcher.h"
 #include "bozo/port.h"
@@ -199,17 +201,40 @@ std::map<uint32_t,Changes> &changes(){static std::map<uint32_t,Changes> all;retu
 std::multimap<uint32_t,std::vector<uint32_t>> &tables(){static std::multimap<uint32_t,std::vector<uint32_t>> all;return all;}
 std::set<std::pair<uint32_t,uint32_t>> &tails(){static std::set<std::pair<uint32_t,uint32_t>> all;return all;}
 std::map<std::pair<std::string,uint32_t>,std::string> &homes(){static std::map<std::pair<std::string,uint32_t>,std::string> m;return m;}
-std::map<uint32_t,int> &ports(){static std::map<uint32_t,int> all;return all;}
+std::map<uint32_t,std::map<std::string,int>> &ports(){static std::map<uint32_t,std::map<std::string,int>> all;return all;}   // (overlays share addresses)
+extern std::string g_here;
+// The register a site sets: the running module's own site there; -5000 when that module has none (`any`: then any module's).
+constexpr int kNoSite=-5000;
+int portOf(uint32_t pc,bool any){
+    const auto at=ports().find(pc);if(at==ports().end())return kNoSite;
+    if(at->second.size()>1 || !any)if(const auto own=at->second.find(g_here);own!=at->second.end())return own->second;
+    return any?at->second.begin()->second:kNoSite;
+}
+// The one register more a site's handler sets (0: none).
+std::map<uint32_t,std::map<std::string,int>> &gives(){static std::map<uint32_t,std::map<std::string,int>> all;return all;}
+int givesAt(uint32_t pc){
+    const auto at=gives().find(pc);if(at==gives().end())return 0;
+    const auto own=at->second.find(g_here);return own!=at->second.end()?own->second:ports()[pc].size()==1?at->second.begin()->second:0;
+}
 void provedPort(R5900Context *ctx,uint32_t pc,uint32_t sp,uint32_t ints,uint32_t floats,const uint64_t *r,const uint32_t *f,bool &taken,uint64_t &left);
-uint64_t g_portLeft=0;
+uint32_t provedDraw();
+uint64_t g_portLeft=0,g_portGave=0;
 }
 namespace clean {
-PortSite::PortSite(u32 pc,int to){ports()[pc]=to;}
+PortSite::PortSite(const char *module,u32 pc,int to,int more){ports()[pc][module]=to;if(more)gives()[pc][module]=more;}
+i64 portGave(){return i64(g_portGave);}
 i64 portLeft(){return i64(g_portLeft);}
 f32 portLeftReal(){return f32::raw(u32(g_portLeft));}
+f32 randomDraw(){
+    if(g_drafts)return f32::raw(provedDraw());
+    auto *const dispatcher=vp2s::nativeCast<bozo::ee::Dispatcher>(g_call->rt->services);
+    auto *const owner=dispatcher?vp2s::nativeCast<RandomOwner>(&dispatcher->host()):nullptr;
+    if(!owner)throw std::runtime_error("a random draw needs the port's stream");
+    return f32(owner->proceduralRandom().next());
+}
 i32 portRun(u32 pc,u32 at,u32 own,u32 sp,u32 ints,u32 floats,const u64 *given){
     R5900Context &c=*g_call->ctx;
-    const int to=ports().at(pc);
+    const int to=portOf(pc,true),more=givesAt(pc);
     uint64_t r[32]={};uint32_t f[32]={};
     for(int i=1;i<32;++i)if(ints>>i&1)r[i]=*given++;
     for(int i=0;i<32;++i)if(floats>>i&1)f[i]=uint32_t(*given++);
@@ -230,8 +255,9 @@ i32 portRun(u32 pc,u32 at,u32 own,u32 sp,u32 ints,u32 floats,const u64 *given){
     taken=bozo_native_instruction(g_call->ram,&c,g_call->rt,pc);
     const auto bad=[&](const char *what,int n){std::fprintf(stderr,"[vp2s:decomp] the port's handler at 0x%06x %s%d\n",pc,what,n);std::fflush(stderr);std::abort();};
     if(taken && to==-2)bad("took an instruction that is always done, ",to);
-    for(int i=1;i<32;++i)if(c.r[i].ud[0]!=was[i] && i!=to)bad("changed register ",i);
+    for(int i=1;i<32;++i)if(c.r[i].ud[0]!=was[i] && i!=to && i!=more)bad("changed register ",i);
     for(int i=0;i<32;++i)if(c.fu[i]!=wasReal[i] && i+32!=to)bad("changed float register ",i);
+    if(more)g_portGave=c.r[more].ud[0];
     g_portLeft=to>=32?c.fu[to-32]:to>=0?c.r[to].ud[0]:0;
     return taken;
 }
@@ -531,7 +557,7 @@ struct ProofServices : bozo::RuntimeServices {
 // The port's handlers do not run: the draft's side writes down the registers and gets a made-up answer, the cleaned side must
 // give the same registers (those it says it knows) at the same handlers, and gets the same.
 void provedPort(R5900Context *ctx,uint32_t pc,uint32_t sp,uint32_t ints,uint32_t floats,const uint64_t *r,const uint32_t *f,bool &taken,uint64_t &left){
-    const int to=ports().at(pc);
+    const int to=portOf(pc,true);
     char text[160];
     if(!g_second){
         if(g_outs.size()>=4000)throw Nowhere{Why::runsOn};
@@ -540,7 +566,9 @@ void provedPort(R5900Context *ctx,uint32_t pc,uint32_t sp,uint32_t ints,uint32_t
         const uint64_t seed=(uint64_t(pc)<<20^g_outs.size())*0x9e3779b97f4a7c15ull;
         o.after[0]=to!=-2 && (seed>>62)==1;o.after[1]=to>=32?uint32_t(seed>>40&0xffffu)|0x3f800000u:Call::sx32(uint32_t(seed>>36&0xffu));
         g_outs.push_back(o);
-        taken=o.after[0];left=o.after[1];return;
+        taken=o.after[0];left=o.after[1];
+        if(const int more=givesAt(pc))g_outs.back().after[2]=ctx->r[more].ud[0]=(seed>>60&3)?o.r[more]:Call::sx32(uint32_t(seed>>20&0xffu));
+        return;
     }
     if(g_outAt>=g_outs.size() || g_outs[g_outAt].target!=pc){
         std::snprintf(text,sizeof text,"the port's handler %zu is at 0x%x, the draft's at 0x%x",g_outAt,pc,g_outAt<g_outs.size()?g_outs[g_outAt].target:0u);
@@ -556,6 +584,18 @@ void provedPort(R5900Context *ctx,uint32_t pc,uint32_t sp,uint32_t ints,uint32_t
         std::snprintf(text,sizeof text,"the port's handler at 0x%x: sp draft 0x%x clean 0x%x",pc,uint32_t(o.r[29]),sp);
         g_callDiffers=text;throw Nowhere{Why::call};}
     taken=o.after[0];left=o.after[1];
+    if(const int more=givesAt(pc)){g_portGave=o.after[2];if(!ints)ctx->r[more].ud[0]=o.after[2];}
+}
+// A random draw: any number from 1 up to 2, the same for both sides, in the same order among all they ask for.
+uint32_t provedDraw(){
+    constexpr uint32_t kDraw=0x4b1f043c;
+    if(!g_second){
+        if(g_outs.size()>=4000)throw Nowhere{Why::runsOn};
+        Out o{};o.target=kDraw;o.after[1]=uint32_t(((uint64_t(kDraw)<<20^g_outs.size())*0x9e3779b97f4a7c15ull)>>41)|0x3f800000u;
+        g_outs.push_back(o);return uint32_t(o.after[1]);
+    }
+    if(g_outAt>=g_outs.size() || g_outs[g_outAt].target!=kDraw){g_callDiffers="a random draw the draft does not make there";throw Nowhere{Why::call};}
+    return uint32_t(g_outs[g_outAt++].after[1]);
 }
 // VP2S_DECOMP_PROVE_HANDLERS=<images dir>,<file of "address module" lines>: only those routines, each over its module's own
 // code (the port's maths handlers know their places by it), the draft with those handlers and the cleaned one without.
@@ -590,14 +630,16 @@ struct ProofPort : bozo::port::Host {
     void frameEnd(Runtime *,R5900Context *)override{throw Nowhere{Why::other};}
     bool callLibrary(Runtime *,R5900Context *,uint32_t)override{throw Nowhere{Why::other};}
     bool nativeInstruction(uint8_t *ram,R5900Context *ctx,Runtime *rt,uint32_t pc)override{
-        if(!ports().count(pc)){                 // (one no cleaned routine asks: none of what is proven)
+        if(portOf(pc,false)==kNoSite){                 // (one no cleaned routine asks: none of what is proven)
             if(handlers().routines.empty())return false;
             try{const bool did=g_portSites && g_portSites(ram,ctx,rt,pc);handlers().served+=did;if(did)handlers().met.insert(vp2s::nativeMathName());return did;}
             catch(const std::exception &e){++handlers().refused;handlers().refusal=e.what();throw Nowhere{Why::other};}
         }
+        if(const int to=portOf(pc,false);to==-3)return true;
+        else if(to<-3){ctx->r[-4-to]={};ctx->r[-4-to].uw[0]=provedDraw();return true;}
         bool taken=false;uint64_t left=0;       // (the cleaned side gets here in a draft it reached through the call table)
         provedPort(ctx,pc,ctx->r[29].uw[0],0,0,ctx->r[0].ud,ctx->fu,taken,left);
-        if(const int to=ports().at(pc);taken && to>=32)ctx->fu[to-32]=uint32_t(left);else if(taken && to>=0)ctx->r[to].ud[0]=left;
+        if(const int to=portOf(pc,false);taken && to>=32)ctx->fu[to-32]=uint32_t(left);else if(taken && to>=0)ctx->r[to].ud[0]=left;
         return taken;
     }
 };

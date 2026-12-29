@@ -77,3 +77,51 @@ unread 248560 r6     it sets a2 itself in all it calls (216cb0, 216f50); 1f7980 
 unread 36afc8 r44    36a630 calls the method at +a0 of the thing hit: none that is called there reads f12, which holds what the call before left
 unset mod003::fn_372780 r52   a ball of neither kind (0, 1), which the game never makes: the weight added is then what the caller had in f20
 reads 3cfe6c r4 r5    the thing's own end (+8 of its table): the object and 1, nothing else
+unread 1f4b68 r7     it reads a0 alone; what 1eb7c8's methods left there goes through 1f4ce0 to it
+unread 1f4b68 r8     it reads a0 alone; what 1eb7c8's methods left there goes through 1f4ce0 to it
+unread 1f4b68 r9     it reads a0 alone; what 1eb7c8's methods left there goes through 1f4ce0 to it
+unread 1f4b68 r10     it reads a0 alone; what 1eb7c8's methods left there goes through 1f4ce0 to it
+unread 1f4b68 r11     it reads a0 alone; what 1eb7c8's methods left there goes through 1f4ce0 to it
+judged mod003::fn_465150 0x465f08:_r14   the port's handler there (native_ui_text.cpp) reads s1 and s2 alone; t6 is what a call left
+judged mod008::fn_48fea0 0x490ad8:_r8   the port's handler there reads s5 alone; t0 is what a call left
+judged mod003::fn_46cb50 0x46d080:_f0   the port's handler there reads s2, s4 and s5; f0 is what a call left
+judged mod146::fn_5323e0 call_0_goes_to_0x118520,_the_draft's   made-up shot numbers below nothing (-3, -10): it has two shots, and reads its own frame before them
+unread 1f05e8 r7     the movie decoder's callback, given (decoder, message, own word): the rest is what the block routines left
+unread 1f05e8 r8     the movie decoder's callback, given (decoder, message, own word): the rest is what the block routines left
+unread 1f05e8 r9     the movie decoder's callback, given (decoder, message, own word): the rest is what the block routines left
+unread 1f05e8 r10     the movie decoder's callback, given (decoder, message, own word): the rest is what the block routines left
+unread 1f05e8 r11     the movie decoder's callback, given (decoder, message, own word): the rest is what the block routines left
+judged mod003::fn_4650d0 0x465f08:_r14   it calls 465150: the same handler, which reads s1 and s2 alone
+judged mod028::fn_3e2a60 0x3e2ec4:_r6   the drop cheat's handler (native_cheats.cpp) reads a0 alone; a2 is what 4d4870 left, and is set to 1 right after
+unread 29cc30 r5     the image's upload takes the image alone; its printf ("Vram exhaused") saves the argument registers and prints none
+unread 29cc30 r6     the image's upload takes the image alone; its printf ("Vram exhaused") saves the argument registers and prints none
+unread 29cc30 r7     the image's upload takes the image alone; its printf ("Vram exhaused") saves the argument registers and prints none
+unread 29cc30 r8     the image's upload takes the image alone; its printf ("Vram exhaused") saves the argument registers and prints none
+unread 29cc30 r9     the image's upload takes the image alone; its printf ("Vram exhaused") saves the argument registers and prints none
+unread 29cc30 r10     the image's upload takes the image alone; its printf ("Vram exhaused") saves the argument registers and prints none
+unread 29cc30 r11     the image's upload takes the image alone; its printf ("Vram exhaused") saves the argument registers and prints none
+unread 2e8ee4 r7     2e8df0's sprintf: the format takes one number (a2); the function saves the other argument registers unread
+unread 2e8ee4 r8     2e8df0's sprintf: the format takes one number (a2); the function saves the other argument registers unread
+unread 2e8ee4 r9     2e8df0's sprintf: the format takes one number (a2); the function saves the other argument registers unread
+unread 2e8ee4 r10     2e8df0's sprintf: the format takes one number (a2); the function saves the other argument registers unread
+unread 2e8ee4 r11     2e8df0's sprintf: the format takes one number (a2); the function saves the other argument registers unread
+unread 2e8f30 r7     2e8df0's sprintf: the format takes one number (a2); the function saves the other argument registers unread
+unread 2e8f30 r8     2e8df0's sprintf: the format takes one number (a2); the function saves the other argument registers unread
+unread 2e8f30 r9     2e8df0's sprintf: the format takes one number (a2); the function saves the other argument registers unread
+unread 2e8f30 r10     2e8df0's sprintf: the format takes one number (a2); the function saves the other argument registers unread
+unread 2e8f30 r11     2e8df0's sprintf: the format takes one number (a2); the function saves the other argument registers unread
+unread 2e8ec4 r7     2e8df0's sprintf: the format takes one number (a2); the function saves the other argument registers unread
+unread 2e8ec4 r8     2e8df0's sprintf: the format takes one number (a2); the function saves the other argument registers unread
+unread 2e8ec4 r9     2e8df0's sprintf: the format takes one number (a2); the function saves the other argument registers unread
+unread 2e8ec4 r10     2e8df0's sprintf: the format takes one number (a2); the function saves the other argument registers unread
+unread 2e8ec4 r11     2e8df0's sprintf: the format takes one number (a2); the function saves the other argument registers unread
+unread 2e8f04 r7     2e8df0's sprintf: the format takes no number; the function saves the other argument registers unread
+unread 2e8f04 r8     2e8df0's sprintf: the format takes no number; the function saves the other argument registers unread
+unread 2e8f04 r9     2e8df0's sprintf: the format takes no number; the function saves the other argument registers unread
+unread 2e8f04 r10     2e8df0's sprintf: the format takes no number; the function saves the other argument registers unread
+unread 2e8f04 r11     2e8df0's sprintf: the format takes no number; the function saves the other argument registers unread
+unread 2e8f20 r7     2e8df0's sprintf: the format takes no number; the function saves the other argument registers unread
+unread 2e8f20 r8     2e8df0's sprintf: the format takes no number; the function saves the other argument registers unread
+unread 2e8f20 r9     2e8df0's sprintf: the format takes no number; the function saves the other argument registers unread
+unread 2e8f20 r10     2e8df0's sprintf: the format takes no number; the function saves the other argument registers unread
+unread 2e8f20 r11     2e8df0's sprintf: the format takes no number; the function saves the other argument registers unread

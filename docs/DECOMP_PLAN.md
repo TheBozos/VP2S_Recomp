@@ -1262,7 +1262,7 @@ DiscReader::requests] + DiscRequest::kind]` for `U8[v5 + I32[i32(a0) + 0x14] + 0
 - Fields go down to a class's children.
 
 A name changes no code: `--numbers` writes the output without any, and must give the same files as before a change to the
-names. On 2026-12-29: 18,465 of 21,338 routines named (at least 12,676 of them by rule only: a routine whose machine code is the same as a named one's takes its name and its own address; a class without a name of its own lends its method the name of the class it is built on (or, for a method that several branches share, of the class they have in common), what the slot is for and the address; a routine that builds an object, or only reads or sets one named field, is named after that; 241 are script instructions known only by number) and 261,193 of 314,466 memory accesses by name (83.1%, about 1,900 of them the x, y, z and w of vectors and about 2,060 of them the packets for the graphics chip, each named by one rule; the total was 309,598, until 15,062 on the stack became vectors and 1,812 were folded into the calls that write packets word by word; about 600 more went with 447 checksum loops that became calls and about 3,300 with the loops that clear bit sets, tools/vp2_clean_sums.py); places of the stack frame that are written before they are read became C++ variables in 534 routines (tools/vp2_clean_locals.py). The remaining drafts are followed too, for what they hand to routines (tools/vp2_clean_drafts.py). Types also spread from a routine to what it is given (an argument handed to a class's method is of that class), and from routines without a name whose argument is known by what they do with it (`given` in layouts.txt). A number kept under a key tells its object too: two keys at one place are never shared by two types (`key`). The table a class puts in its objects is written by the class's name (`classTable`, `classes::`).
+names. On 2026-12-29: 18,511 of 21,453 routines named (at least 12,676 of them by rule only: a routine whose machine code is the same as a named one's takes its name and its own address; a class without a name of its own lends its method the name of the class it is built on (or, for a method that several branches share, of the class they have in common), what the slot is for and the address; a routine that builds an object, or only reads or sets one named field, is named after that; 241 are script instructions known only by number) and 269,829 of 326,165 memory accesses by name (82.7%, about 1,900 of them the x, y, z and w of vectors and about 2,060 of them the packets for the graphics chip, each named by one rule; the total was 309,598, until 15,062 on the stack became vectors and 1,812 were folded into the calls that write packets word by word; about 600 more went with 447 checksum loops that became calls and about 3,300 with the loops that clear bit sets, tools/vp2_clean_sums.py); places of the stack frame that are written before they are read became C++ variables in 534 routines (tools/vp2_clean_locals.py). The remaining drafts are followed too, for what they hand to routines (tools/vp2_clean_drafts.py). Types also spread from a routine to what it is given (an argument handed to a class's method is of that class), and from routines without a name whose argument is known by what they do with it (`given` in layouts.txt). A number kept under a key tells its object too: two keys at one place are never shared by two types (`key`). The table a class puts in its objects is written by the class's name (`classTable`, `classes::`).
 The next names are one line each in layouts.txt.
 (Not in that count: about 24,800 more accesses read or write the place of an object's method table and already say so, as
 `classTable`. They are kept apart, so that the running count stays the same measure from one day to the next.)
@@ -1276,7 +1276,7 @@ grew by about 9,100 with it, as whole vectors count now.
 - `tools/vp2_vu0_programs.py` turns the game's VU0 programs into C++; the proof runs them too. 353 vector instructions that
   the generator leaves out for the port (13 routines) are back in the drafts.
 - A vector whose lane nothing ever set is stored with 0 there.
-- Checked on 2026-12-29: all 21,338 cleaned routines over 42 million rounds, 0 differ (23 never run to their end there); 106 of 106 scenes.
+- Checked on 2026-12-29: all 21,453 cleaned routines over 42 million rounds, 0 differ once nine were judged (24 never run to their end there); all 832 jobs.
 - What the proof cannot see: it makes up the stack, so a word that a routine passes on without setting it looks the same on
   both sides. In the game it is what an earlier routine left there, and a cleaned routine leaves other things (it saves no
   registers). `STARTS_UNSET` names the one case found so far (261060: the w of an effect's speed); the scenes show such a case.
@@ -1538,3 +1538,23 @@ variable or a parameter used as a record's address is declared as that record (`
 then `v74.hp`): 15,651 variables and 9,358 parameters, 126,531 uses. A record inside another is a part of it
 (1,212 fields; `BattleAttack(v1).flight.speed`), a field read as another type says so (`.as<f32>()`, 4,046 uses), four
 floats at once are `.whole()` (7,711). 32,816 accesses are still written as plain addresses. Checked as the first part.
+
+## Every job played, and routines freed from the port's handlers (batches 279 to 282, 2026-12-29)
+
+21,453 of 22,811 routines are plain C++ (18,511 named, most of them by rule); 269,829 of 326,165 accesses go by a name.
+
+The full sweep (every scene, battle, event and map job) on batch 278 found one real fault the 106 scenes had missed:
+`1fbfb0`, whose handler carries a rule of the user's own. It is a draft again. Since then:
+
+- Random draws, half-register reads and the overlay a handler belongs to are known to the converter and the proof.
+- A handler that sets one register more says which (`GIVES`); one whose result is only its instruction's is on
+  `OWN_RESULT`; those that never look at their caller are on `CALLER_UNSEEN`. Each was read before it was listed.
+- An adjuster (a method that moves its object and jumps on) that reaches another routine in each overlay jumps by address.
+- A handler that reads `at` is given it (`READS_AT`). The proof cannot see that a handler lacks a register: the first build
+  stopped at boot in every scene. The scenes are now played before the full sweep.
+
+Checked: 18 of 18 scenes. Full sweep, 832 jobs: 634 pass, 197 differ from an older reference only in words where this
+build's drafts agree with the C++ (clocks and frame counters nearly always), event 507 passes since the tool sets its
+known words aside. Hard proof over all 21,453: nine differed, all in argument registers `2e8df0` hands to its number
+format, which reads none of them (`tools/vp2_clean_wrong_methods.txt`); 0 of the nine differ with that said. This is what
+the jobs reach, not the whole game played through.

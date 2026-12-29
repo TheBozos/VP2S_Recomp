@@ -9,6 +9,7 @@
 
 #include "bozo/runtime_api.h"
 
+#include <array>
 #include <algorithm>
 #include <cinttypes>
 #include <cstdio>
@@ -117,12 +118,61 @@ void finish(const Call &call){if(!call.left && !call.ctx->leaving)call.ctx->pc=c
 bool g_drafts=false;
 void runBodyOf(const Bound &b,const Call &call);
 void runBody(const Bound &b,const Call &call){
-    // VP2S_DECOMP_TRACE_ROUTINE=<hex>: that routine's arguments and result, call by call.
+    // VP2S_DECOMP_TRACE_ROUTINE=<hex>: that routine's arguments and result, call by call. VP2S_DECOMP_TRACE_WORDS=
+    // <places>: also 16 words at each, before and after ("a0+30,a1+38*+30": a register, then +hex, or * for the word there).
     static const uint32_t traced=[]{const char *v=VP2S_ENV("VP2S_DECOMP_TRACE_ROUTINE");return v?uint32_t(std::strtoul(v,nullptr,16)):0u;}();
     if(!traced || b.routine->address!=traced)return runBodyOf(b,call);
     const R5900Context &c=*call.ctx;const auto r=[&](int n){return (unsigned long long)c.r[n].ud[0];};
+    static const std::string spec=[]{const char *v=VP2S_ENV("VP2S_DECOMP_TRACE_WORDS");return std::string(v?v:"");}();
+    const auto peek=[&](uint32_t at){const uint8_t *p=moved::at(at,4);uint32_t w;std::memcpy(&w,p?p:call.ram+at,4);return w;};
+    std::vector<uint32_t> places;
+    for(size_t at=0;at<spec.size();){
+        const size_t end=std::min(spec.find(',',at),spec.size());const std::string p=spec.substr(at,end-at);at=end+1;
+        if(p.size()<2)continue;
+        const int number=p[1]-'0';uint32_t place=c.r[p[0]=='a'?4+number:p[0]=='s' && p[1]=='p'?29:p[0]=='s'?16+number:8+number].uw[0];
+        for(size_t i=2;i<p.size();){
+            if(p[i]=='*'){place=place && place<0x2000000u?peek(place):0;++i;continue;}
+            size_t used=0;place+=uint32_t(std::stoul(p.substr(i+1),&used,16));i+=1+used;}
+        if(place && place<0x2000000u)places.push_back(place);}
+    // VP2S_DECOMP_TRACE_TWIN=1: both forms run on what each call finds at those places; only the calls that differ are shown.
+    static const bool twin=VP2S_ENV("VP2S_DECOMP_TRACE_TWIN")!=nullptr;
+    if(twin && b.clean){
+        using Words=std::vector<std::array<uint32_t,16>>;
+        const auto get=[&]{Words w(places.size());for(size_t k=0;k<places.size();++k)for(uint32_t i=0;i<16;++i)w[k][i]=peek(places[k]+4*i);return w;};
+        const auto put=[&](const Words &w){for(size_t k=0;k<places.size();++k)for(uint32_t i=0;i<16;++i){
+            uint8_t *to=moved::at(places[k]+4*i,4);std::memcpy(to?to:call.ram+places[k]+4*i,&w[k][i],4);}};
+        static uint64_t calls=0,differ=0;++calls;
+        const auto before=get();const R5900Context at=*call.ctx;
+        if(b.clean)runFree(*b.routine,call);const auto draft=get();if(scrubbing())scrub(*b.clean,call);const R5900Context after=*call.ctx;
+        put(before);*call.ctx=at;b.clean->run(call);const auto clean=get();if(scrubbing())scrub(*b.clean,call);const auto result=call.ctx->r[2].ud[0];const R5900Context cleaned=*call.ctx;
+        const bool value=b.routine->result!=Result::none && result!=after.r[2].ud[0];
+        put(draft);*call.ctx=after;
+        // VP2S_DECOMP_TRACE_LEFT=<hex>: what the plain C++ leaves of these stays: 1 the CPU's registers, 2 its floats, 4 hi, lo and
+        // the float flags, 8 VU0's registers, 10 its accumulator and Q, 20 its flags, 40 memory, 80 everything of the context.
+        static const uint32_t left=[]{const char *v=VP2S_ENV("VP2S_DECOMP_TRACE_LEFT");return v?uint32_t(std::strtoul(v,nullptr,16)):0u;}();
+        R5900Context &c=*call.ctx;
+        if(left&1)std::memcpy(&c.r,&cleaned.r,sizeof c.r);
+        if(left&2)std::memcpy(c.fu,cleaned.fu,sizeof c.fu);
+        if(left&4){c.hi=cleaned.hi;c.lo=cleaned.lo;c.hi1=cleaned.hi1;c.lo1=cleaned.lo1;c.fcr31=cleaned.fcr31;c.facc=cleaned.facc;}
+        if(left&8)std::memcpy(&c.vu0_vf,&cleaned.vu0_vf,sizeof c.vu0_vf);
+        if(left&16){c.vu0_acc=cleaned.vu0_acc;c.vu0_q_bits=cleaned.vu0_q_bits;}
+        if(left&32){c.vu0_status=cleaned.vu0_status;c.vu0_mac=cleaned.vu0_mac;c.vu0_clip_flags=cleaned.vu0_clip_flags;}
+        if(left&64)put(clean);
+        if(left&128)c=cleaned;
+        if((draft!=clean || value) && ++differ<=6){
+            std::fprintf(stderr,"[vp2s:twin] %x call %llu ra %x f12 %08x f13 %08x v0 %llx %llx\n",traced,(unsigned long long)calls,at.r[31].uw[0],at.fu[12],at.fu[13],
+                (unsigned long long)after.r[2].ud[0],(unsigned long long)result);
+            for(size_t k=0;k<places.size();++k)for(const auto &[name,w]:{std::pair{"in   ",&before},std::pair{"draft",&draft},std::pair{"clean",&clean}}){
+                std::fprintf(stderr,"  %s %x:",name,places[k]);for(uint32_t x:(*w)[k])std::fprintf(stderr," %08x",x);std::fputc('\n',stderr);}}
+        if(!(calls&(calls-1)))std::fprintf(stderr,"[vp2s:twin] %x: %llu of %llu calls differ\n",traced,(unsigned long long)differ,(unsigned long long)calls);
+        return;}
     std::fprintf(stderr,"[vp2s:call] %x ra %x: a0 %llx a1 %llx a2 %llx a3 %llx t0 %llx t1 %llx",traced,c.r[31].uw[0],r(4),r(5),r(6),r(7),r(8),r(9));
+    std::fprintf(stderr," f12 %08x f13 %08x f14 %08x",c.fu[12],c.fu[13],c.fu[14]);
+    const auto words=[&](const char *when){for(uint32_t at:places){std::fprintf(stderr,"\n    %s %x:",when,at);
+        for(unsigned i=0;i<64;i+=4)std::fprintf(stderr," %08x",peek(at+i));}};
+    words("in ");
     runBodyOf(b,call);
+    words("out");
     std::fprintf(stderr," -> v0 %llx v1 %llx f0 %08x pc %x\n",r(2),r(3),c.fu[0],c.pc);
 }
 void runBodyOf(const Bound &b,const Call &call){

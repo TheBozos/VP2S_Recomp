@@ -1025,6 +1025,7 @@
 1412a0 a1 RenderNode
 1412a0 a1 RpcQueue
 1412a0 a2 MusicAnswer
+1412a0 a2 PackedFileHead
 1412a0 a2 ProgramThread_151ed0
 1412a0 a2 SoundStreams
 1412a0 a3 KernelAlarm
@@ -1228,6 +1229,7 @@
 201f10 a0 DmaQueue
 205980 a1 MeshElementSkeleton
 206960 a1 GraphicsContext
+207110 a0 EngineObjectRoot
 207110 a2 SceneView
 2073b0 a1 GraphicsContext
 2073b0 a2 SceneView
@@ -1241,6 +1243,7 @@
 207510 a0 FrameReadback
 207510 a0 GlowFilter
 207510 a0 LightsOnASphere
+207510 a0 MoviePlayer
 207510 a0 OffscreenTargetEnter
 207510 a0 OffscreenTargetLeave
 207510 a0 PlacedObject
@@ -2155,6 +2158,7 @@
 2bbd10 a0 MovieFeed
 2bbe10 a0 MovieFeed
 2bbfc0 a0 MovieFeed
+2bc1e0 a0 MovieFeed
 2be240 a0 MoviePlayer
 2bea60 a0 MoviePlayer
 2bedb0 a0 A43Letterbox
@@ -2634,7 +2638,6 @@
 2c00d0 a0 SceneList
 2c00d0 a0 SealstoneListPage
 2c00d0 a0 SettingsPage
-2c00d0 a0 ShopHeadingPage
 2c00d0 a0 TwoTextBar
 2c00d0 a0 UnitStatusPage
 2c00d0 a1 GraphicsContext
@@ -2837,7 +2840,6 @@
 2ec960 a0 SealstoneStrip
 2ec960 a0 SettingsPage
 2ec960 a0 ShopDetailPage
-2ec960 a0 ShopHeadingPage
 2ec960 a0 ShopHeadingPage_16d378
 2ec960 a0 ShopItemInfoPage
 2ec960 a0 ShopRowsPage
@@ -2916,7 +2918,6 @@
 2ecd00 a0 SealstoneStrip
 2ecd00 a0 SettingsPage
 2ecd00 a0 ShopDetailPage
-2ecd00 a0 ShopHeadingPage
 2ecd00 a0 ShopRowsPage
 2ecd00 a0 SkillBoardPage
 2ecd00 a0 TitlePromptPage
@@ -3021,6 +3022,7 @@
 2ef7f0 a3 CampMenu
 2ef860 a0 StaffRollLine
 2ef860 a0 Text15a450
+2ef860 a1 ElementLists
 2ef860 a1 WorldMapNamesPage
 2ef860 a2 BattleControl
 2ef860 a2 ElementPage
@@ -6555,6 +6557,7 @@
 489340 a0 EnemyWhosePictureRuns
 489340 a0 EnemyWithAnAttack1840
 489340 a0 EnemyWithTurningModels
+489340 a1 Vec4
 489380 a0 AimingEnemy17b0
 489380 a0 EnemyThatGlows
 489380 a0 EnemyWhoseAttackHovers
@@ -6674,16 +6677,13 @@
 489f80 a0 BattleUnitEnemyBase
 48b260 a0 ParticleRulesRoot
 48d320 a0 AttackThatOthersJoin
-48d320 a0 BattleAttack
 48d510 a0 AttackThatOthersJoin
 48d510 a1 AttackThatOthersJoin
 48d760 a0 AttackThatOthersJoin
-48d970 a0 BattleAttack
+48d970 a0 AttackThatOthersJoin
 48da30 a0 AttackThatOthersJoin
-48da30 a0 BattleAttack
 48e220 a0 AttackThatOthersJoin
 48e430 a0 AttackThatOthersJoin
-48e430 a0 BattleAttack
 48f820 a0 ModelPack
 48fc70 a0 CountdownPage
 490020 a0 ThingsPutBack
@@ -7772,6 +7772,7 @@ mod003 446b90 a0 SceneryTheWindMoves
 mod003 446b90 a1 RenderNode
 mod003 447af0 a0 FieldPictureSheet
 mod003 449580 a0 SlidingNoticePage
+mod003 449580 a1 ElementLists
 mod003 44a0a0 a0 PromptPage_165cf8
 mod003 44a0a0 a0 PromptPage_165dc8
 mod003 44a0a0 a0 SlidingNoticePage
@@ -8089,6 +8090,8 @@ mod160 5323e0 a0 EnemyWhoseAttackHovers
 mod160 532600 a0 EnemyWhoseAttackHovers
 mod160 5337a0 a0 EnemyWhoseAttackHovers
 mod160 533aa0 a0 EnemyWhoseAttackHovers
+mod164 533970 a0 ParticleEmitter
+mod164 5342e0 a0 ParticleEmitter
 mod168 53a5c0 a0 EnemyThatMends
 mod168 53a830 a0 EnemyThatMends
 mod168 53a940 a0 EnemyThatMends
@@ -8159,6 +8162,10 @@ mod267 5418a0 a0 AimingEnemy1770
 mod268 540ee0 a0 EnemyThatRaises
 mod268 540ff0 a0 EnemyThatRaises
 mod281 543280 a0 BattleSkillShot
+mod281 543280 a2 CollisionShape
 mod299 544c00 a0 BattleSkillShot
+mod299 544c00 a2 CollisionShape
 mod323 546580 a0 BattleSkillShot
+mod323 546580 a2 CollisionShape
 mod347 547f00 a0 BattleSkillShot
+mod347 547f00 a2 CollisionShape

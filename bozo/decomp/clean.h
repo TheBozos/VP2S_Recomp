@@ -211,6 +211,16 @@ template<class T,i32 at> struct Global {
     template<class U,i32 b> VP2S_FLAT const Global &operator=(const Global<U,b> &o)const{return *this=T(U(o));}
 };
 VP2S_FLAT Place<i32> classOf(i64 object){return Place<i32>(object);}
+// A field, or a global, that holds a record's address: `unit.record->hp`.
+template<class R> struct Arrow {R to;VP2S_FLAT const R *operator->()const{return &to;}};
+template<class R,i32 at> struct Link:Field<i32,at> {
+    using Field<i32,at>::operator=;
+    VP2S_FLAT Arrow<R> operator->()const{return Arrow<R>{R(this->place().get())};}
+};
+template<class R,i32 at> struct GlobalLink:Global<i32,at> {
+    using Global<i32,at>::operator=;
+    VP2S_FLAT Arrow<R> operator->()const{return Arrow<R>{R(Place<i32>(at).get())};}
+};
 // What every record has: its address, itself as four floats, its first bytes as something else.
 #define VP2S_RECORD(NAME) NAME()=default; \
     VP2S_FLAT NAME(const NAME &r):self(r.self){} \
@@ -333,10 +343,16 @@ private:
 // known there (`ints`, `floats`: which; `at`: the original's pc: `own`, where the routine
 // begins, or where its last call came back). True when
 // it did the instruction itself: what that sets is then portLeft(). A handler that changes any other register ends the run.
-// PortSite: the register, 32 + n a float one, -1 none, -2 the instruction is done here whatever the handler says.
-struct PortSite {PortSite(u32 pc,int to);};
+// PortSite: the register, 32 + n a float one, -1 none, -2 the instruction is done here whatever the handler says; -3 and -4 - n
+// VU0's next random number and its move into register n (randomDraw).
+struct PortSite {PortSite(const char *module,u32 pc,int to,int more=0);};   // module: "mod083::", for overlays share addresses
 i32 portRun(u32 pc,u32 at,u32 own,u32 sp,u32 ints,u32 floats,const u64 *given);
 i64 portLeft();
+i64 portGave();        // the one register more that some handlers set (PortSite's `more`), after the handler whether it did the instruction or not
+// An adjuster's own caller, for the method it jumps to (entered through an object's table, which sets it).
+inline u32 callerSite(){return g_call->ctx->r[31].uw[0];}
+// The next of VU0's random numbers, from 1 up to 2 (the port's stream: native_random.h).
+f32 randomDraw();
 f32 portLeftReal();
 inline u64 portBits(i64 x){return u64(x);}
 inline u64 portBits(f32 x){return x.bits;}

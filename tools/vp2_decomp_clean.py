@@ -2462,6 +2462,8 @@ class Writer:
                 there = of and self.known.types[of].slot(slot)
                 if made := second and of and self.known.makes_by(of, slot, self.v.low(second)):
                     return made, 0
+                if self.known and self.at and (made := self.known.takes.get((*self.at, -slot))):
+                    return made, 0
                 return (there[0].gives[slot], 0) if there and there[0].gives[slot] else None
             if x[1] in self.v.joins:
                 return self.one_of(x) or not self.joining and (t := self.kept_as(x[1], deep)) and (t, 0) or None

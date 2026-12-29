@@ -762,6 +762,7 @@
 112960 a0 GraphicsContext
 112960 a2 GraphicsContext
 112ba0 a0 BlankQueue
+112ba0 a2 Vec4
 112c70 a0 BlankQueue
 112e50 a0 BlankQueue
 112ed0 a0 BlankQueue
@@ -948,6 +949,7 @@
 1210a0 a0 GraphicsContext
 121120 a0 ProgramPart
 123910 a2 WiderProjection
+123910 a3 Matrix
 125090 a0 ScreenInStrips
 125090 a2 BattleControl
 125968 a2 MpegPicture
@@ -963,12 +965,12 @@
 128c68 a0 TwoUnwindRows
 12b188 a2 BattleControl
 12b470 a0 GaussianBlur
-12ba50 a0 ForestHaze
-12c6c0 a0 ForestHaze
+12ba50 a0 SceneObject
+12c6c0 a0 SceneObject
 12d8e8 a0 Vec4
 12d8e8 a1 Vec4
 12dbc0 a0 Matrix
-12dca8 a0 ForestHaze
+12dca8 a0 SceneObject
 12dca8 a0 Vec4
 12dca8 a1 Vec4
 12e050 a0 RenderCamera
@@ -985,6 +987,7 @@
 12e2d8 a3 PartyRecord
 12e2d8 a3 Vec4
 12e400 a0 GaussianBlur
+12e6c0 a0 DepthOfField
 12e6c0 a0 ForestHaze
 12f0b0 a0 PadSocket
 12fbf8 a0 TwoUnwindRows
@@ -1311,11 +1314,14 @@
 211300 a0 KeyTrack10
 211600 a0 KeyTrack10
 211930 a0 KeyTrack10
+2138a0 a0 ViewVolume
+2138a0 a1 ViewVolume
 2138f0 a0 Vec4
 213fd0 a1 ParticlePoint
 213fd0 a2 TrailPoint
 214100 a1 PlaceOnScreen
 214100 a2 RenderCamera
+214100 a3 Vec4
 214210 a0 BootScreenRectangle
 214210 a0 BoxZoneToPress
 214210 a0 FieldCharacter
@@ -1343,14 +1349,19 @@
 2144c0 a1 DisplayRecord
 2144c0 a2 BattleControl
 2144c0 a2 DisplayRecord
+214a10 a2 Vec4
 214e40 a1 Vec4
 214e40 a2 Vec4
+214e40 a3 TrackKey30
+2151d0 a3 TrackKey30
 215870 a2 Vec4
 215870 a3 Vec4
 216890 a3 TimedKey40
 216e40 a1 Matrix
 216e40 a2 Matrix
+217370 a2 Vec4
 2173d0 a1 BallOfPoints
+2173d0 a1 Vec4
 2173d0 a2 BallOfPoints
 2173d0 a3 ShapePart
 2173d0 a3 Vec4
@@ -1386,6 +1397,7 @@
 21b450 a0 MeshElementMorph
 21b450 a0 RenderNode
 21ba60 a0 PointGrid
+21ba60 a1 Vec4
 21c4c0 a0 PointGrid
 21c880 a0 RenderNode
 21c880 a1 RenderNode
@@ -1547,6 +1559,8 @@
 225980 a0 SpriteParticles2
 2259f0 a2 EffectBlock
 2259f0 a2 FloatColour
+2259f0 a2 Vec4
+2259f0 a3 Vec4
 225a90 a1 Effect
 22bf70 a0 Effect_153fc0
 22c8b0 a0 Effect_153fc0
@@ -1717,6 +1731,8 @@
 248560 a0 RenderNode
 248560 a0 SolidBox
 248560 a0 SolidRectangle
+248560 a1 RenderNode
+248560 a1 Vec4
 248630 a0 AimedNode
 248630 a0 DrawnShape
 248630 a0 Effect
@@ -1859,6 +1875,7 @@
 252890 a0 KeyTrack10
 252970 a0 KeyTrack10
 252e30 a0 HeightPatch
+252e30 a1 Vec4
 252e30 a3 HeightPatchFile
 257130 a0 SceneLight
 257370 a0 SceneLight
@@ -1867,6 +1884,8 @@
 257720 a1 Model
 258050 a0 PlacedObject
 258230 a0 SceneLight
+258230 a1 Vec4
+258330 a2 Vec4
 2583b0 a1 RenderNode
 25cab0 a0 MeshFile
 25cab0 a0 MeshPacketWriter
@@ -2030,6 +2049,7 @@
 29a9b0 a0 MeshFile
 29a9b0 a0 PictureOwner
 29ad30 a0 MeshFile
+29af80 a0 DebugFont
 29b770 a1 Model
 29ba10 a0 PictureSequence
 29c5e0 a0 RecordRing
@@ -2064,6 +2084,7 @@
 29e2a0 a0 CodeOfVu1
 29e2a0 a3 GraphicsContext
 29e5e0 a0 HeightGrid
+29e5e0 a1 Vec4
 29eae0 a0 MeshElementHeightGrid
 29ef40 a0 HeightGrid
 29f190 a0 MeshElementHeightGrid
@@ -2095,6 +2116,12 @@
 2a5880 a2 TrackKey40
 2a6070 a0 TrackOfPackedTurns
 2a61a0 a0 TrackOfPackedTurns
+2a6350 a0 TrackOfPackedTurns
+2a6350 a1 TrackOfPackedTurns
+2a6450 a0 TrackOfPackedTurns
+2a65c0 a0 KeyTrack30
+2a65c0 a1 TrackKey30
+2a66a0 a0 KeyTrack30
 2a6800 a0 TrackPool18_54
 2a6800 a1 KeyTrack18
 2a6850 a0 TrackPool30_80
@@ -3332,6 +3359,7 @@
 366990 a2 RenderNode
 366990 a3 BattleMotion
 366990 a3 UnitsToChoose
+366990 a3 Vec4
 366a30 a2 BattleControl
 366a30 a2 GraphicsContext
 366a30 a2 Vec4
@@ -3412,9 +3440,11 @@
 369de0 a2 BattleManager
 369de0 a3 BattleControl
 369e40 a0 FieldCharacterBase
+369e40 a2 Vec4
 369eb0 a0 KeyTrack30
 369f20 a0 TimedKeyTrack40
 369f40 a0 FieldCharacterBase
+369f40 a3 Vec4
 369f90 a0 TrackOfPackedTurns
 36a000 a0 KeyTrack14
 36a5b0 a0 BattleFileRequests
@@ -3529,6 +3559,7 @@
 373e10 a0 FieldPlatform
 3741e0 a0 PlayingSound
 374590 a0 FieldPlatformOfAnEvent
+374590 a2 Vec4
 374d90 a0 BattlePictureBars
 375920 a0 BattleScreenCover
 375920 a2 BattleControl
@@ -3584,6 +3615,7 @@
 37ae70 a1 EventArgument
 37af50 a0 FieldCamera
 37b1e0 a0 BattleCamera
+37b1e0 a1 Vec4
 37b310 a0 BattleCamera
 37b4a0 a0 BattleCamera
 37b590 a0 BattleCamera
@@ -4337,8 +4369,10 @@
 3d4ce0 a0 BattleObjects
 3d4e60 a0 BattleObjects
 3d4ec0 a0 BattleObjects
+3d4fe0 a2 Vec4
 3d4fe0 a3 FieldManager
 3d4fe0 a3 ListOfFieldObjects
+3d4fe0 a3 Vec4
 3d5300 a0 AttackFlight
 3d55f0 a0 FieldManager
 3d5670 a0 FieldManager
@@ -4504,6 +4538,7 @@
 3e54f0 a0 EnemyWithAnAttack1840
 3e54f0 a0 EnemyWithTurningModels
 3e57c0 a0 BattleUnitBase
+3e5b00 a1 Vec4
 3e5d40 a0 MapScene
 3e5ec0 a0 BattleUnitBase
 3e5fe0 a0 MapScene
@@ -6266,6 +6301,7 @@
 477460 a0 CampMenu
 477470 a0 CampMenu
 477470 a3 BattleRecords
+477470 a3 CampMenu
 477470 a3 MenuCursor
 477470 a3 OptionRowsPage
 477480 a0 CampMenu
@@ -6774,6 +6810,8 @@
 493ed0 a0 WorldMapInfoPage
 494140 a0 WorldMapInfoPage
 494370 a0 WorldMapNamesPage
+4946b0 a1 Vec4
+494cc0 a1 Vec4
 495a00 a1 CampScreen16
 495a50 a0 MemberCardOfScreen18
 495c50 a1 CampScreen20
@@ -6791,7 +6829,7 @@
 4967b0 a1 CampPartyScreen
 496850 a0 AnyCampScreen
 496880 a0 AnyCampScreen
-496920 a0 ButtonSettings
+496920 a0 CampPageSettings
 496920 a1 GeneralRecord
 496b90 a0 MemberNumberPage
 496e90 a0 CampDataPageObject
@@ -6844,7 +6882,7 @@
 4994e0 a0 SettingsPage
 499500 a1 CampScreen22
 499550 a0 SealstoneStrip
-4995b0 a1 ButtonSettings
+4995b0 a1 CampPageSettings
 499740 a0 ShopScreen
 4998f0 a0 CampListPage_16b288
 499a90 a0 ShopScreen
@@ -7101,6 +7139,8 @@
 4a4670 a1 EffectBlock
 4a4670 a2 EffectBlock
 4a4980 a1 AttackFilesInPack
+4a4e30 a1 Vec4
+4a50b0 a1 Vec4
 4a5130 a0 ShopQuestionPage
 4a5530 a1 TouchedUnit
 4a5b90 a1 StrikeSearch
@@ -7142,6 +7182,7 @@
 4aae90 a1 BattleControl
 4aae90 a1 BattleObjectRef
 4aae90 a1 BattleUnitBase
+4aae90 a1 Vec4
 4ab080 a0 ElementPage_16cc80
 4ab0a0 a0 ModelPack
 4ab730 a0 Vec4
@@ -7448,9 +7489,12 @@
 4ffcd0 a0 ModelWithPictureSets
 4ffdd0 a0 ModelWithPictureSets
 500df0 a0 BattleManagerAt108
+500df0 a2 Vec4
 500f50 a0 BattleManagerAt108
 500f80 a0 BattleManagerAt108
+500f80 a2 Vec4
 501010 a0 BattleManagerAt108
+501010 a2 Vec4
 501130 a0 BattleManagerAt108
 501170 a0 BattleManagerAt108
 501540 a0 BattleUnitFilter
@@ -7503,6 +7547,7 @@
 5097a0 a0 BattleUnitEnemyBase
 509970 a0 BattleUnitEnemyBase
 509c80 a0 EnemyWithATimeLimit
+509c80 a2 Vec4
 50a0a0 a0 BattleUnitEnemyBase
 50a250 a0 BattleUnitEnemyBase
 50a710 a0 BattleUnitEnemyBase
@@ -7906,6 +7951,7 @@ mod016 49cc90 a0 CampScreen16
 mod016 49cd60 a0 CampScreen16
 mod016 49d090 a0 CampPageData
 mod016 49d180 a1 CampMenu
+mod017 497140 a0 SettingsPage
 mod017 4973e0 a0 SettingsPage
 mod018 49e1d0 a0 MemberAttacksPage
 mod018 49f3f0 a0 AnyCampScreen

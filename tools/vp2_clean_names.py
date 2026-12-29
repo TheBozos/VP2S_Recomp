@@ -602,14 +602,15 @@ class Names:
                 for a in m[3].split():
                     module, _, a = a.partition(':')
                     self.partway[module, int(a, 16)] = m[1], int(m[2], 16)
-            elif m := re.fullmatch(rf'takes ({WORD}) from ([0-9a-f]+) in((?: (?:main|mod\d+):[0-9a-f]+)+)', text):
-                # (what a routine fills that it asks another for, where that one gives everybody something else)
+            elif m := re.fullmatch(rf'takes ({WORD}) from ((?:slot )?[0-9a-f]+) in((?: (?:main|mod\d+):[0-9a-f]+)+)', text):
+                # (what a routine fills that it asks another for, where that one gives everybody something else; `slot`: a method of the class's)
                 pointing.append((m[1], wrong))
+                asked = -int(m[2][5:], 16) if m[2].startswith('slot') else int(m[2], 16)
                 for a in m[3].split():
                     module, _, a = a.partition(':')
-                    if (module, int(a, 16), int(m[2], 16)) in self.takes:
+                    if (module, int(a, 16), asked) in self.takes:
                         wrong('two types for one call')
-                    self.takes[module, int(a, 16), int(m[2], 16)] = m[1]
+                    self.takes[module, int(a, 16), asked] = m[1]
             elif m := re.fullmatch(rf'stack ({WORD}) ([0-9a-f]+) in((?: (?:main|mod\d+):[0-9a-f]+)+)', text):
                 pointing.append((m[1], wrong))
                 for a in m[3].split():

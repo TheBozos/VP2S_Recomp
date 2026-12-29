@@ -1539,6 +1539,24 @@ then `v74.hp`): 15,651 variables and 9,358 parameters, 126,531 uses. A record in
 (1,212 fields; `BattleAttack(v1).flight.speed`), a field read as another type says so (`.as<f32>()`, 4,046 uses), four
 floats at once are `.whole()` (7,711). 32,816 accesses are still written as plain addresses. Checked as the first part.
 
+## Arguments by their type (batch 286, 2026-12-29)
+
+295,702 of 362,451 memory accesses go by a name (81.6 %, 2,120 more; the total grew by 502 through the way they are written).
+No routine was converted or put back.
+
+- Two classes were one: the settings' screen and "the buttons' settings" of its page (`CampPageSettings`, 152 accesses).
+- What a camera sees (`ViewVolume`) and the turned box that is tested against it (`TurnedBox`, by separating axes: `212950`).
+- A method that returns a record gets the place for it as its first argument and the object as its second. The key tracks'
+  curves (`2a5070`, `2a44e0`, `2a6c50`) had the two the wrong way round.
+- `takes TYPE from slot N in ROUTINE`: what a method gives back in one routine that asks for the kind first.
+- Something to pick up on the field (`3c8ba0`): its item or money, message page, script and story flag.
+- By a script, not by hand: arguments that are used only as one place or colour, or as four rows (about 70 arguments).
+
+What still goes by a number is mostly no field at all: words of drawing packets, copies byte by byte, the C library, and
+values on a routine's own stack. More names there would say nothing, so this is the last broad pass over them.
+
+Checked: 110 of 110 jobs, and the proof over all 21,973 converted routines (0 differ; 175 never end in it).
+
 ## Names by the case of a dispatch, and a clock the handlers moved (batch 285, 2026-12-29)
 
 293,582 of 361,949 memory accesses go by a name (81.1 %, 2,748 more; no routine converted or put back).
@@ -1556,8 +1574,8 @@ floats at once are `.whole()` (7,711). 32,816 accesses are still written as plai
 An effect whose particles have a width and a height apart gets two numbers for their spread and copies four; the other two are
 what the stack held, in the original too. The comparison leaves those two out, for that kind of effect alone.
 
-Checked: 18 of 18 scenes, 110 of 110 jobs, the strict proof of the 57 changed routines. The sweep of all 832 jobs is running
-on this build; the proof of every routine follows it.
+Checked: 18 of 18 scenes, 110 of 110 jobs, the strict proof of the 57 changed routines. The sweep of all 832
+jobs on this build: 827 pass; 5 differ in the corrected clock value alone, from references kept from before.
 
 ## Hooks read one by one, jump tables, stops and waits (batch 284, 2026-12-29)
 

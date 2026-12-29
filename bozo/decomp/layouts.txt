@@ -5794,7 +5794,7 @@ type GeneralRecord
   e6 cameraDistanceButton
   ea radarMode
 # What the settings' page shows of them while it changes them
-type ButtonSettings
+type CampPageSettings
   4c confirmButton
   4e cancelButton
   50 fieldSquareButton
@@ -5809,7 +5809,7 @@ type ButtonSettings
   62 radarButton
   64 battleR2Button
   66 cameraModeButton
-given ButtonSettings a0 mod017:496920 mod017:496470
+given CampPageSettings a0 mod017:496920 mod017:496470
 given GeneralRecord a1 mod002:360530
 given GeneralRecord a2 mod002:360530
 
@@ -8387,10 +8387,10 @@ type PlaceByChance size 280 on RenderNode
 as PlaceByChance 153e80
 # A node whose matrix is multiplied by one more, once
 shape NodeWithExtraMatrix RenderNode 16f310
-  210 extraMatrix
-  220 extraMatrixRow1
-  230 extraMatrixRow2
-  240 extraMatrixRow3
+  210 extraMatrix Vec4
+  220 extraMatrixRow1 Vec4
+  230 extraMatrixRow2 Vec4
+  240 extraMatrixRow3 Vec4
   250 extraMatrixWaits
 # A picture that shows what is mirrored: it is shifted by where the camera stands
 type MirrorShift size 310 on PictureChange
@@ -17363,7 +17363,7 @@ type Scene
   40c0 ambientStrength
   40c4 pictureBlock
 type ForestHaze
-  1341c cameraUsed
+  1341c cameraUsed *RenderCamera
 type FieldObject
   120 bodyRadius
   124 bodyHeight
@@ -22372,7 +22372,7 @@ function 495f10 setMembersDrawn
 method 49a960 MemberCardOfScreen15::setDrawn
 method mod016:498ab0 CampDataPageObject::stepCardCheck
 method 498c40 CampDataPageObject::stepFormatCheck
-method mod017:496470 ButtonSettings::storeButtons
+method mod017:496470 CampPageSettings::storeButtons
 function mod017:4969e0 storeUsualButtons
 method mod017:497140 SettingsPage::openPart
 function 499410 setRowsDrawn
@@ -23981,7 +23981,7 @@ method mod024:4a1370 SealstoneListPage::markRowsOfPlace
 method 361080 OwnGraphics::setCameraShape
 function mod082:52beb0 makeAttackOfAction_52beb0_mod082
 method 49cd30 MemberListPage::openForMember
-method 496920 ButtonSettings::readFromRecord
+method 496920 CampPageSettings::readFromRecord
 method 498fa0 SettingsPage::readAnswers
 method mod014:4a7870 ChoicePage::openAtWindow
 function mod014:49a010 CampListPage_openPage_49a010
@@ -24477,3 +24477,173 @@ type FieldMap
   bc thingCount
 loads MapFile 4 in 423ff0
 walks MapFilePart 10+10 in mod003:423ff0
+# The sheet's size (powers of two) and its state
+type FieldPictureSheet
+  238 sheetWidthPower
+  239 sheetHeightPower
+  23a sheetFlags
+type OwnedFileGroup
+  4c partInTurn
+type KeptFile
+  40 keptFileUsers
+type CampScreen16
+  2c recordsMemory
+  5c recordChosen
+type TwoShortListsPage
+  dec listsWait
+  df8 listsStep
+type BattleManagerAt150
+  1a0 orderStep
+type EventMessagePage
+  754 pageMessageFlags
+type Model
+  slot f0 copyFrom
+  slot f4 makeListRooms
+  slot f8 colourSet
+type ScreenFade
+  slot 94 startFade
+  slot 98 leaveOwner
+type KeyTrack40
+  slot 98 freeAndGiveBack
+type KeyTrack10
+  slot 98 freeAndGiveBack
+given GameObjectRoot a0 104a00 mod001:1ea730 mod001:1fad20 mod002:3604f0 mod002:365960 mod003:384cf0 mod005:48fad0 mod006:490e90 mod007:48fa40 mod008:490f40 mod009:48f690 mod010:494af0 mod011:492720 mod012:48f680 mod013:48fed0 mod016:499120 mod021:49ce10 mod023:4a8960 mod024:4a49e0 mod027:35ed10 mod028:36da20 mod028:445600 mod030:519160 mod051:523460 mod066:527060 mod081:52ac60 mod096:52e860 mod152:532460 mod202:53a5e0 mod247:53da60 
+# (3689c0 fills it: the matrix into the box's own space, its two ends with the place added; 36d4d0 then notes which sides of
+# two boxes cross: how many for each side, and which)
+type BoxSides size b0
+  0 intoBox Matrix
+  40 leastCorner Vec4
+  50 mostCorner Vec4
+  60 sidesCrossedCount[]
+  66 sidesCrossed[]
+given BoxSides a0 mod003:3689c0
+stack BoxSides 520 in mod003:36d4d0
+stack BoxSides 5d0 in mod003:36d4d0
+stack BoxSides 680 in mod003:36d4d0
+stack BoxSides 730 in mod003:36d4d0
+# One of the four nearest places where two boxes touch: how far, which sides, where, and the way out
+type BoxTouch size 50
+  0 touchDepth
+  4 touchSide
+  8 touchOtherSide
+  10 touchPlace Vec4
+  20 touchPush Vec4
+  30 touchWay Vec4
+  40 touchFound
+stack BoxTouch 310 in mod003:36d4d0
+# (the four corners' places in the picture, across and down)
+type TurnedPicture
+  40 cornerInPicture[8]
+# (each asks the bone's tag, 4401, first)
+takes NodeWithExtraMatrix from slot 108 in mod028:3e7d20
+given RenderCamera a3 mod003:37a900
+type RotatingEffect
+  80 effectRotation Vec4
+type CharacterThatSlowsDown
+  1250 slowChance
+type EnemyThatRaises
+  176c raisingTime
+type AimingEnemy17c0
+  17b0 repeatWait
+type FieldObject
+  2bc objectMarks
+# Something to pick up on the field (3c8ba0): money (kind 20) or an item, a message page or the dialogue with its message, the
+# script its blob may have for it, and the story flag that says it is gone
+type FieldCharacter_1608b0
+  7d4 listenerOwner
+  7d8 pickUpShine *PassingPairOfMeshes
+  7dc pickUpHolds
+  7e4 pickUpScript
+  7e8 pickUpBlob
+  7ec pickUpMessage
+  7f0 pickUpStoryFlag
+  7f4 pickUpShineAmount
+  7f8 pickUpWait
+  7fc pickUpDialogue *DialoguePage_1607b0
+  800 pickUpPage *EventMessagePage
+  808 pickUpPageWait
+  80c pickUpTaken
+  810 pickUpStep
+type EventMessagePage
+  750 pageListener
+type DialoguePage_1607b0
+  8e0 dialogueListener
+  8e4 itemShown
+# The settings' screen: the list on the left, the page of the part that is open, and what the record holds while it is changed
+type CampPageSettings
+  8 cursor *MenuCursor
+  c entries *CampEntriesPage
+  10 buttonHelpMessages
+  14 helpMessages
+  1c settingsLine
+  20 buttonsLine
+  28 battleTurnReversed
+  29 battleTiltReversed
+  38 soundOutput
+  3c speakerAngles[4]
+  68 screenStep
+type ParticleRulesRoot
+  f8 numbersOfList
+  fc placesOfList
+# What a camera sees, in its own space, and a box that is turned: whether the box is in it is asked by separating axes (212950)
+type ViewVolume size 60
+  0 viewOrigin Vec4
+  10 viewSide Vec4
+  20 viewUp Vec4
+  30 viewAhead Vec4
+  40 sideBound
+  44 upBound
+  48 nearDistance
+  4c farDistance
+  50 farOverNear
+  54 minusTwoSideFar
+  58 minusTwoUpFar
+type TurnedBox size 50
+  0 boxCentre Vec4
+  10 boxAxis0 Vec4
+  20 boxAxis1 Vec4
+  30 boxAxis2 Vec4
+  40 boxHalf Vec4
+given ViewVolume a0 mod001:212950 mod001:2138a0
+given ViewVolume a1 mod001:2081f0
+given TurnedBox a1 mod001:212950
+function mod001:212950 boxInView
+function mod001:2138a0 ViewVolume_workOutRatios
+function mod001:2081f0 ViewVolume_ofCamera
+# (they work on the depth-of-field object, and on a node)
+given DepthOfField a0 mod001:2dfec0 mod001:2df060
+given RenderNode a0 mod001:1f7980
+given RenderNode a1 mod001:2241b0
+given Matrix a2 mod001:20a9e0
+given Matrix a3 mod001:20a9e0
+# The debug font
+type DebugFont
+  34 fontWriter *DrawListWriter
+given DebugFont a0 mod001:29af80
+given KeyTrack30 a1 mod001:2a5070
+given BoxOfPlanes a1 mod003:36b680 mod003:36cb20
+given BoxOfPlanes a2 mod003:36c100
+given BallOfPoints a1 mod003:36c100
+given BallOfPoints a2 mod003:36b680 mod003:36cb20
+# (what these work out goes to the first argument; the track is the second)
+given Vec4 a0 mod001:2a5070 mod001:2a44e0
+given TrackOfPackedTurns a1 mod001:2a44e0
+given MovieFeed a0 mod001:2b9c10
+given KeyTrack30 a1 mod001:2a6c50
+given Vec4 a0 mod001:2a6c50
+# A node that a hit moves: which one, and how
+type NodeToPlace
+  4 nodePlaced *RenderNode
+given NodeToPlace a0 mod028:4a50b0 mod028:4a4e30
+# (generated: the arguments that are read or written only as one place or colour, or as four rows)
+given Matrix a0 mod001:213b50 mod001:216730 mod001:216a60 mod001:216d60 mod001:217310
+given Matrix a1 mod001:1f7980 mod001:216a60 mod001:217310 mod028:48edb0 mod028:48efd0
+given Matrix a2 mod001:1f7980 mod028:48f0d0
+given Matrix a3 mod001:208ab0
+given Vec4 a0 mod001:210d90 mod001:25dd40 mod001:265b20 mod001:2b1c90 mod028:4eb690
+given Vec4 a1 mod001:21ba60 mod001:252e30 mod001:29e5e0 mod003:434fe0 mod028:37b1e0 mod028:392c60 mod028:3e1720 mod028:3fe480 mod028:4251b0 mod028:4946b0 mod028:494cc0 mod028:4a4e30
+given Vec4 a1 mod028:4a50b0 mod028:4aaff0 mod037:514b40 mod038:514ba0 mod042:51b850 mod044:51b670 mod159:5340b0 mod159:534180 mod247:53f030
+given Vec4 a2 mod001:20e510 mod001:26e420 mod001:26e480 mod003:360eb0 mod003:367050 mod003:3f5510 mod003:4276d0 mod003:442490 mod003:443b10 mod028:3db650 mod028:401c00 mod028:401d20
+given Vec4 a2 mod028:4251b0 mod037:514b40 mod047:516ec0 mod148:534320
+given Vec4 a3 mod003:369a70 mod003:3ab890 mod003:442490 mod028:42d8a0 mod028:494ea0 mod037:514b40 mod038:514ba0 mod042:51b850 mod044:51b670 mod164:535d10 mod272:542bb0 mod296:544530
+given Vec4 a3 mod320:545eb0 mod344:547830

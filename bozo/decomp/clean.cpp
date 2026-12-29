@@ -1,6 +1,7 @@
 // The cleaned routines' registry, the scrub that lets a run with them be compared, and their proof (clean.h).
 #include "decomp/clean.h"
 
+#include "decomp/objects.h"
 #include "decomp/port_wraps.h"
 #include "native_env.h"
 #include "native_math.h"
@@ -275,7 +276,7 @@ namespace {
 enum class Why {none,read,write,runsOn,noDraft,other,call};
 // "unread TARGET REGISTER reason" lines of tools/vp2_clean_wrong_methods.txt: what a handler or a routine is given there by
 // the cleaned side is nothing that it reads (a caller that knows so gives 0). "reads TARGET REGISTER...": a handler that reads
-// these and no other (32 and up: the floats).
+// these and no other (32 and up: the floats). For a method the site of the call may stand in the target's place.
 bool unread(uint32_t target,int reg){
     static const std::set<std::pair<uint32_t,int>> all=[]{
         std::set<std::pair<uint32_t,int>> got;const char *const path=VP2S_ENV("VP2S_DECOMP_PROVE_WRONG");
@@ -409,13 +410,13 @@ void outCall(uint8_t *ram,R5900Context *ctx,uint32_t target,uint32_t ints,uint32
 #endif
             throw Nowhere{Why::call};}
         const Out &o=g_outs[g_outAt++];
-        for(int r=1;r<32;++r)if((ints>>r&1) && o.r[r]!=ctx->r[r].ud[0] && ctx->r[r].ud[0]!=uint64_t(clean::kLeftover) && !unread(target,r)){
+        for(int r=1;r<32;++r)if((ints>>r&1) && o.r[r]!=ctx->r[r].ud[0] && ctx->r[r].ud[0]!=uint64_t(clean::kLeftover) && !unread(target,r) && !unread(uint32_t(o.r[31]),r)){
             std::snprintf(text,sizeof text,"call %zu to 0x%x: r%d draft 0x%llx clean 0x%llx",g_outAt-1,target,r,(unsigned long long)o.r[r],(unsigned long long)ctx->r[r].ud[0]);
             g_callDiffers=text;throw Nowhere{Why::call};}
         if(!drafted && o.own && !(ints>>4&1) && known==changes().end()){      // a method's object, set and not handed over
             std::snprintf(text,sizeof text,"call %zu to 0x%x: a0 is not given",g_outAt-1,target);
             g_callDiffers=text;throw Nowhere{Why::call};}
-        for(int f=0;f<32;++f)if((floats>>f&1) && o.f[f]!=ctx->fu[f] && ctx->fu[f]!=uint32_t(clean::kLeftover)){
+        for(int f=0;f<32;++f)if((floats>>f&1) && o.f[f]!=ctx->fu[f] && ctx->fu[f]!=uint32_t(clean::kLeftover) && !unread(target,32+f) && !unread(uint32_t(o.r[31]),32+f)){
             std::snprintf(text,sizeof text,"call %zu to 0x%x: f%d draft 0x%x clean 0x%x",g_outAt-1,target,f,o.f[f],ctx->fu[f]);
             g_callDiffers=text;throw Nowhere{Why::call};}
         if((ints>>29&1)==0 && uint32_t(o.r[29])!=ctx->r[29].uw[0]){
@@ -508,7 +509,7 @@ struct ProofServices : bozo::RuntimeServices {
     uint32_t cop0Read(R5900Context *,Runtime *,uint32_t)override{throw Nowhere{Why::other};}
     void cop0Write(R5900Context *,Runtime *,uint32_t,uint32_t)override{throw Nowhere{Why::other};}
     bool cop0Condition(R5900Context *,Runtime *)override{throw Nowhere{Why::other};}
-    void vu0CallMicroprogram(uint8_t *,R5900Context *,Runtime *,uint32_t)override{throw Nowhere{Why::other};}
+    void vu0CallMicroprogram(uint8_t *,R5900Context *c,Runtime *,uint32_t entry)override{if(!vu0Program(c,entry))throw Nowhere{Why::other};}
     uint32_t vu0ControlRead(R5900Context *,Runtime *,uint32_t)override{throw Nowhere{Why::other};}
     void vu0ControlWrite(R5900Context *,Runtime *,uint32_t,uint32_t)override{throw Nowhere{Why::other};}
     void ioRead(R5900Context *,Runtime *,uint32_t address,uint32_t size,uint64_t *value)override{
@@ -796,6 +797,18 @@ bool judged(const char *symbol,const std::string &what){
     for(auto [at,end]=all.equal_range(symbol);at!=end;++at)if(what.find(at->second)!=std::string::npos)return true;
     return false;
 }
+// "unset SYMBOL REGISTER reason" lines there: a saved register that the routine reads before it sets it, on a way that only a
+// made-up state takes. The cleaned one has 0 there, so the original starts with 0 in it too.
+const std::vector<int> &unset(const char *symbol){
+    static const auto all=[]{
+        std::map<std::string,std::vector<int>> got;const char *const path=VP2S_ENV("VP2S_DECOMP_PROVE_WRONG");
+        if(FILE *const f=path?std::fopen(path,"r"):nullptr){
+            char line[300],name[80];int r;
+            while(std::fgets(line,sizeof line,f))if(std::sscanf(line,"unset %79s r%d",name,&r)==2)got[name].push_back(r);
+            std::fclose(f);}
+        return got;}();
+    static const std::vector<int> none;const auto it=all.find(symbol);return it==all.end()?none:it->second;
+}
 struct Verdict {bool ok=true;unsigned savedLost=0,ran=0,ended=0,unread=0,why[7]={};std::string what;};
 
 // VP2S_DECOMP_PROVE_WATCH=<symbol>: where the two memories differ before each of its rounds, and at its difference.
@@ -834,6 +847,7 @@ Verdict proveOne(const Routine &draft,const CleanRoutine &clean,Side &a,Side &b,
         for(int f=0;f<32;++f)c.fu[f]=word(g);
         if(g_real.on)for(int r=4;r<12;++r)c.r[r].ud[0]=g_real.argument(a.ram(),g,r);
         c.r[29].ud[0]=kProofStack;c.r[31].ud[0]=0x100000;
+        for(const int r:unset(draft.symbol))if(r<32)c.r[r].ud[0]=0;else c.fu[r-32]=0;
         c.hi=g();c.lo=g();
         a.rt.cop0Status=b.rt.cop0Status=round>>1&1?0x70010001u:0x70000001u;   // interrupts let in, or not
         c.cycleLimit=320000;   // a draft's loop that runs on ends here (yield): 10,000 turns

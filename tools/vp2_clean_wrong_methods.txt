@@ -73,3 +73,7 @@ unread 121320 r11    as r7
 judged mod028::fn_44f480 42ddd8:_r3   the won items' counts (44ec40): the length of the text (134a28) is made up, and the digits read past it are stack leftovers
 judged main::fn_1118e0 0x213fd0:_f12   the division by nothing of 10da70 again (the sound step 10e820 calls it)
 judged mod028::fn_44f480 r16_draft_0x3   a made-up count of more than three digits: 44ec40 prints it into four bytes at the end of its frame, on into where 44f480 kept s0
+unread 248560 r6     it sets a2 itself in all it calls (216cb0, 216f50); 1f7980 hands on what the node's matrix method left there
+unread 36afc8 r44    36a630 calls the method at +a0 of the thing hit: none that is called there reads f12, which holds what the call before left
+unset mod003::fn_372780 r52   a ball of neither kind (0, 1), which the game never makes: the weight added is then what the caller had in f20
+reads 3cfe6c r4 r5    the thing's own end (+8 of its table): the object and 1, nothing else

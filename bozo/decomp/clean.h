@@ -121,7 +121,7 @@ inline i64 lowHalf(const q128 &q){return i64(q.half[0]);}
 
 // The CPU's own 128-bit instructions, by their names (bytes, half-words or words side by side).
 #define VP2S_WIDE(name) inline q128 name(const q128 &a,const q128 &b){return __builtin_bit_cast(q128,bozo::mmi::name(__builtin_bit_cast(bozo::mmi::V,a),__builtin_bit_cast(bozo::mmi::V,b)));}
-VP2S_WIDE(pcpyld) VP2S_WIDE(pcpyud) VP2S_WIDE(pextlw) VP2S_WIDE(pextuw) VP2S_WIDE(pextlb) VP2S_WIDE(pextub) VP2S_WIDE(ppacb)
+VP2S_WIDE(pcpyld) VP2S_WIDE(pcpyud) VP2S_WIDE(pextlw) VP2S_WIDE(pextuw) VP2S_WIDE(pextlb) VP2S_WIDE(pextlh) VP2S_WIDE(pextub) VP2S_WIDE(ppacb) VP2S_WIDE(ppach)
 VP2S_WIDE(paddh) VP2S_WIDE(padduw) VP2S_WIDE(psubb) VP2S_WIDE(psubw) VP2S_WIDE(pminh) VP2S_WIDE(pmaxh) VP2S_WIDE(pcgth)
 VP2S_WIDE(pand) VP2S_WIDE(por) VP2S_WIDE(pxor) VP2S_WIDE(pnor)
 #undef VP2S_WIDE
@@ -148,6 +148,8 @@ inline q128 min(const q128 &a,f32 b){return min(a,splat(b));}
 inline q128 crossFirst(const q128 &a,const q128 &b){Vector d{};bozo::vu0::opmula(g_call->ctx,d,lanes(a),lanes(b));return packed(d);}
 inline q128 crossRest(const q128 &first,const q128 &a,const q128 &b){Vector d{};bozo::vu0::opmsub(g_call->ctx,d,lanes(first),lanes(a),lanes(b));return packed(d);}
 template<int bits> inline q128 fromFixed(const q128 &a){Vector d;bozo::vu0::itof(d,lanes(a),XYZW,bits);return packed(d);}
+inline q128 absolute(const q128 &a){Vector d;bozo::vu0::abs(d,lanes(a),XYZW);return packed(d);}
+inline q128 turned(const q128 &a){Vector d;bozo::vu0::mr32(d,lanes(a),XYZW);return packed(d);}      // x from y, y from z, z from w, w from x
 template<int bits> inline q128 toFixed(const q128 &a){Vector d;bozo::vu0::ftoi(d,lanes(a),XYZW,bits);return packed(d);}
 struct Rows {q128 row[4];};
 Rows inverse(const q128 &a,const q128 &b,const q128 &c,const q128 &d);     // the matrix with these rows, inverted (clean.cpp)

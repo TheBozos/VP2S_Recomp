@@ -231,7 +231,7 @@ def float_text(m):
         return m[0]
     for digits in range(1, 10):
         t = f'{struct.unpack("<f", struct.pack("<I", bits))[0]:.{digits}g}'
-        if struct.pack('<f', float(t)) == struct.pack('<I', bits):
+        if abs(float(t)) < 3.4028235e38 and struct.pack('<f', float(t)) == struct.pack('<I', bits):     # (the largest one, shortened, is too large)
             return (t if '.' in t or 'e' in t else t + '.0') + 'f'
     return m[0]
 

@@ -301,14 +301,14 @@ FLOAT = {'vlane', 'vdiv', 'vsqrt', 'vrsqrt', 'fadd', 'fsub', 'fmul', 'fdiv', 'fs
 WORD = {'add', 'sub', 'mul', 'shl', 'shr', 'sar', 'sx8', 'sx16', 'sx32', 'zx8', 'zx16', 'f2i', 'bits', 'div', 'mod', 'divu',
         'modu', 'neg'}
 # Vectors (VU0's registers, 128 bits): vlow n (a CPU register's low half), vsplat f, vadd vsub vmul vmax vmin a b,
-# vmadd vmsub sum a b, vopmula a b, vopmsub sum a b, vitof a bits, vftoi a bits, vinverse a b c d n (a matrix's inverse, its row n), vwith mask old new (mask: the original's dest bits,
+# vmadd vmsub sum a b, vopmula a b, vopmsub sum a b, vitof a bits, vftoi a bits, vabs a, vturn a (each lane from the next), vinverse a b c d n (a matrix's inverse, its row n), vwith mask old new (mask: the original's dest bits,
 # x = 8 .. w = 1), vone (0, 0, 0, 1), vnone (never set); vlane v n, vdiv a b, vsqrt a, vrsqrt a b are floats.
 # The CPU's own 128-bit instructions, by their names: q<name> a b; those of the low halves only, of the high ones, of all.
-HALVES = {'qpcpyld': 12, 'qpextlw': 12, 'qpextlb': 12, 'qpcpyud': 3, 'qpextuw': 3, 'qpextub': 3, 'qppacb': 15, 'qpcpyh': 15}
+HALVES = {'qpcpyld': 12, 'qpextlw': 12, 'qpextlb': 12, 'qpextlh': 12, 'qpcpyud': 3, 'qpextuw': 3, 'qpextub': 3, 'qppacb': 15, 'qppach': 15, 'qpcpyh': 15}
 WHOLE = {'qpaddh', 'qpadduw', 'qpsrlh', 'qpsllh', 'qpminh', 'qpmaxh', 'qpnor', 'qpand', 'qpor', 'qpxor', 'qpcgth', 'qpsubb', 'qpsubw'}
 RESULTS = {'ctx->hi': 'hi', 'ctx->lo': 'lo', 'ctx->hi1': 'hi1', 'ctx->lo1': 'lo1', 'ctx->facc': 'acc'}    # (hi1, lo1: the second multiplier's)
 PAIRS = {('ctx->hi', 'ctx->lo'): '', ('ctx->hi1', 'ctx->lo1'): '1'}
-VECTOR = {*HALVES, *WHOLE, 'vlow', 'vsplat', 'vadd', 'vsub', 'vmul', 'vmax', 'vmin', 'vmadd', 'vmsub', 'vopmula', 'vopmsub', 'vitof', 'vftoi', 'vinverse', 'vwith', 'vone', 'vnone'}
+VECTOR = {*HALVES, *WHOLE, 'vlow', 'vsplat', 'vadd', 'vsub', 'vmul', 'vmax', 'vmin', 'vmadd', 'vmsub', 'vopmula', 'vopmsub', 'vitof', 'vftoi', 'vabs', 'vturn', 'vinverse', 'vwith', 'vone', 'vnone'}
 BOOL = {'eq', 'ne', 'lt', 'le', 'ltu', 'leu', 'feq', 'flt', 'fle', 'not', 'land', 'lor'}
 NARROW = {'i8', 'u8', 'i16', 'u16', 'i32'}
 FBIN = {'bozo::fadd': 'fadd', 'bozo::fsub': 'fsub', 'bozo::fmul': 'fmul', 'bozo::fdiv': 'fdiv', 'bozo::frsqrt': 'frsqrt'}
@@ -322,6 +322,7 @@ class Values:
 
     def __init__(self, wide):
         self.defs = {}         # name -> value (what a local holds)
+        self.unset = False     # stores vectors with lanes never set
         self.kinds = {}        # name -> 'f' or 'i' for arguments and joins
         self.wide = wide       # arguments kept at 64 bits
         self.halved = set()    # arguments whose upper half is asked for: they need all 64
@@ -371,33 +372,50 @@ class Values:
             return any(y is not None and self.is_quad(y, seen) for y in self.joins[x[1]])
         return x[0] == 'kq' or x[0] in VECTOR or x[:2] == ('load', 'q128')
 
-    def lanes(self, x, seen=()):
-        """Which of a vector's four lanes hold what the original has there (dest bits); the rest is not known here."""
+    def lanes(self, x, unset=0):
+        """Which of a vector's four lanes hold what the original has there (dest bits); the rest is not known here.
+        `unset`: what a register counts as that the routine never set."""
+        guess = {}
+        while True:         # (a loop's values: all lanes at first, fewer until it settles)
+            found = {}
+            got = self.lanes_in(x, guess, found, unset)
+            if all(guess.get(n, 15) == m for n, m in found.items()):
+                return got
+            guess = found
+
+    def lanes_in(self, x, guess, found, unset):
         t = x[0]
         if t == 'v':
-            if x[1] in seen:
-                return 15
-            if x[1] in self.defs:
-                return self.lanes(self.defs[x[1]], seen)
-            got = 15
-            for y in self.joins.get(x[1], ()):
-                got &= self.lanes(y, (*seen, x[1])) if y is not None and y != MIXED else 0
-            return got if x[1] in self.joins else 0
+            if x[1] not in found:
+                found[x[1]] = guess.get(x[1], 15)
+                if x[1] in self.defs:
+                    got = self.lanes_in(self.defs[x[1]], guess, found, unset)
+                else:
+                    got = 15 if x[1] in self.joins else 0
+                    for y in self.joins.get(x[1], ()):
+                        got &= self.lanes_in(y, guess, found, unset) if y is not None and y != MIXED else 0
+                found[x[1]] = got
+            return found[x[1]]
         if t == 'vwith':
             m = x[1][1]
-            return self.lanes(x[3], seen) & m | self.lanes(x[2], seen) & ~m
+            return self.lanes_in(x[3], guess, found, unset) & m | self.lanes_in(x[2], guess, found, unset) & ~m
         if t in HALVES:
-            return 15 if all(self.lanes(y, seen) & HALVES[t] == HALVES[t] for y in x[1:]) else 0
+            return 15 if all(self.lanes_in(y, guess, found, unset) & HALVES[t] == HALVES[t] for y in x[1:]) else 0
         if t in ('vadd', 'vsub', 'vmul', 'vmax', 'vmin', 'vmadd', 'vmsub') or t in WHOLE:
             got = 15
             for y in x[1:]:
                 if y[0] == 'k':
                     continue
-                got &= self.lanes(y, seen)
+                got &= self.lanes_in(y, guess, found, unset)
             return got
         if t in ('vopmula', 'vopmsub'):
-            return 14 if all(self.lanes(y, seen) & 14 == 14 for y in x[1:]) else 0
-        return {'vlow': 12, 'vnone': 0, 'vitof': self.lanes(x[1], seen) if t in ('vitof', 'vftoi') else 0, 'vftoi': self.lanes(x[1], seen) if t in ('vitof', 'vftoi') else 0}.get(t, 15)
+            return 14 if all(self.lanes_in(y, guess, found, unset) & 14 == 14 for y in x[1:]) else 0
+        if t in ('vitof', 'vftoi', 'vabs'):
+            return self.lanes_in(x[1], guess, found, unset)
+        if t == 'vturn':
+            m = self.lanes_in(x[1], guess, found, unset)
+            return (m << 1 | m >> 3) & 15
+        return {'vlow': 12, 'vnone': unset}.get(t, 15)
 
     def word(self, x, seen=None):
         """Whether the 64-bit value is a sign-extended 32-bit one."""
@@ -948,7 +966,7 @@ class Clean:
             self.v = Values(set(wide))
             self.used, self.count = {reg: True for reg in asked}, 0      # `asked`: what callers read after it
             self.out, self.stmts, self.cond, self.joined, self.soft_stores, self.laid = {}, {}, {}, {}, [], []
-            self.top, self.wanted = {}, []
+            self.top, self.wanted, self.stored_vectors = {}, [], []
             self.frame_sizes, self.stored, self.loaded = {}, set(), set()
             for b in self.order:
                 self.run(b)
@@ -957,6 +975,11 @@ class Clean:
         else:
             raise Unsupported('a loop that does not settle')
         if any(self.v.lanes(x) & m != m for x, m in self.wanted):
+            raise Unsupported('a vector lane not known here')
+        # A stored vector's lanes that the routine never set (a length in x, the rest left over): the original stores what
+        # VU0 happens to hold there, this stores 0.
+        self.v.unset = any(self.v.lanes(x) != 15 for x in self.stored_vectors)
+        if any(self.v.lanes(x, unset=15) != 15 or not self.v.lanes(x) for x in self.stored_vectors):
             raise Unsupported('a vector lane not known here')
 
     def settled(self):
@@ -1304,7 +1327,7 @@ class Clean:
             a, x = self.address(args[0], lets), self.vector(args[1][1])
             if self.slot(a, 16):
                 raise NeedsFrame('a vector on the stack')
-            self.wanted.append((x, 15))
+            self.stored_vectors.append(x)
             self.now.append(('store', 'q128', a, x))
         elif name == 'vtake':
             x = ('kq',) if args[1] == ('id', 'zero') else self.read(self.state, args[1][1])
@@ -3091,11 +3114,13 @@ class Writer:
             return f'fromFixed<{x[2][1]}>({self.expr(x[1])[0]})', 16, 'q128'
         if t == 'vftoi':
             return f'toFixed<{x[2][1]}>({self.expr(x[1])[0]})', 16, 'q128'
+        if t in ('vabs', 'vturn'):
+            return f'{"absolute" if t == "vabs" else "turned"}({self.expr(x[1])[0]})', 16, 'q128'
         if t == 'vinverse':
             return f'inverseRow<{x[5][1]}>({", ".join(self.expr(y)[0] for y in x[1:5])})', 16, 'q128'
         if t == 'vwith':
             m = x[1][1]
-            if self.v.look(x[2]) == ('vnone',) or not self.v.lanes(x[2]) & ~m:
+            if not self.v.unset and (self.v.look(x[2]) == ('vnone',) or not self.v.lanes(x[2]) & ~m):
                 return self.expr(x[3])
             return f'with<{"".join(c for k, c in enumerate("XYZW") if m & 8 >> k)}>({self.expr(x[2])[0]}, {self.expr(x[3])[0]})', 16, 'q128'
         if t == 'vnone':
@@ -4391,6 +4416,9 @@ def image_words(path):
 
 
 # Library routines the engine runs natively: their names and arguments.
+# A word of the frame that is copied into a record though nothing set it: it held what an earlier routine had left at that depth
+# of the stack, 0 in every scene played (261060, an effect from its record: the w of its speed and of its change). It starts as 0 here.
+STARTS_UNSET = {0x261060: 0x9c}
 KEEPS_FRAME = {0x1f7370}      # a handler of the port reads the return address in this one's frame (native_math.cpp, 1f6f94)
 # Where idle threads sit frame after frame: SleepThread's callers, the thread body 119750 and the shop's 420890 under it. As C++
 # they would keep a host stack for ever, and no state can be saved while one is kept (VP2S_DECOMP_TRACE_KEPT shows them).
@@ -4770,6 +4798,8 @@ VECTOR_FORMS = [(re.compile(a), b) for a, b in (
     (r'bozo::vu0::opmula\(ctx, vr\((\d+)\), (.*)\);', r'vset(\1, vopmula(\2), 14);'),
     (r'bozo::vu0::opmsub\(ctx, vr\((\d+)\), (.*)\);', r'vset(\1, vopmsub(\2), 14);'),
     (r'bozo::vu0::(itof|ftoi)\(vr\((\d+)\), (.*), (\d+), (\d+)\);', r'vset(\2, v\1(\3, \5), \4);'),
+    (r'bozo::vu0::abs\(vr\((\d+)\), (.*), (\d+)\);', r'vset(\1, vabs(\2), \3);'),
+    (r'bozo::vu0::mr32\(vr\((\d+)\), (.*), (\d+)\);', r'vset(\1, vturn(\2), \3);'),
     (r'bozo::vu0::inverse\(vr\((\d+)\), (\d), (.*)\);', r'vset(\1, vinverse(\3, \2), 15);'),
     (r'ctx->vi\[0\] & 0xFFFFu', '0'),
     (r'bozo::vu0::(add|sub|mul|madd|msub|max|move)\((?:ctx, )?vr\((\d+)\), (.*), (\d+)\);', r'vset(\2, v\1(\3), \4);'),
@@ -4813,6 +4843,10 @@ def microcalls(module, address, body, code):
 
 VECTOR_NAME = re.compile(r'vu0_(vf\[\d+\]|acc|q)')
 VECTOR_SET = re.compile(r'(?:loadQuad\([^;]*, &ctx->|memcpy\(&ctx->|\w+\((?:ctx, )?ctx->)vu0_(vf\[\d+\]|acc)(?!\.u)')
+
+
+# The scene nodes' method that makes a matrix (+64 of their tables) leaves its rows in VU0, and the callers go on with them.
+MATRIX_MAKERS = {0x64: (0x248fc0, 0x39f0d0, 0x3d5310, 0x48cb80)}
 
 
 def handed_vectors(items, methods=None):
@@ -5017,6 +5051,11 @@ def cursors(text, known):
 
 def body_of(text, known, module=None, address=0):
     text = variables(text)[0]
+    if int(address, 16) in STARTS_UNSET:
+        head = '    const i32 frame = locals.at;\n'
+        if text.count(head) != 1:
+            raise ValueError(f'{address}: no frame to set a word of')
+        text = text.replace(head, head + f'    I32[frame + 0x{STARTS_UNSET[int(address, 16)]:x}] = 0;\n')
     if known:
         text = stack_records(text, known, known.stacks.get((module or 'main', int(address, 16)), ()))
         return cursors(written(text), known)
@@ -5131,7 +5170,8 @@ class Work:
         if a.images:
             code = vp2_vu0_programs.image(a.images / 'mod001.elf')
             items = [(*i[:6], microcalls(i[1], i[2], i[6], code), i[7]) for i in items]
-        handing = {setter for setter, _, _ in handed_vectors(items)}
+        handing = {setter for setter, _, _ in handed_vectors(items, MATRIX_MAKERS)}
+        self.ported = {int(i[2], 16) for i in items if 'call.native(' in i[6]}       # (of those listed too: one that stays a draft keeps them)
         self.items = items = [(*i[:6], wide(vectors(i[6]) if f'{i[2]} {i[1]}' in plain and (i[1], i[2]) not in handing else i[6]), i[7]) for i in items]
         self.callers, self.bridges, self.port, self.replaced, self.names = None, None, set(), set(), None
         self.marks = a.marks
@@ -5152,6 +5192,7 @@ class Work:
             Callers.names = list(images)
             self.callers, self.residents = callers_of(items, list(images.values()), port, a.cache, waits), Residents(images)
             self.bridges = Bridges(items, self.callers, self.residents.images)
+            self.bridges.sited |= self.ported
             Routine.never = self.callers.never
         # Those the proof (VP2S_DECOMP_PROVE) never got to their end, mostly device registers: they stay drafts.
         listed = Path(__file__).with_name('vp2_clean_unproven.txt')

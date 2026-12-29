@@ -1003,7 +1003,7 @@ Counts replace the percentage given before (72-73%: the share of plan steps, a g
 |---|---|---|
 | Routines bound as lifted C++ (22811 different ones after joining 427 fragments, 4049 byte-for-byte copies) | 27284 | 27564 |
 | Lifted routines a sweep really calls (battles, maps, events, random play) | 10821 | 23235 |
-| Lifted routines rewritten by tool as plain C++ functions, no names or types yet | 20996 | 22811 |
+| Lifted routines rewritten by tool as plain C++ functions | 21338 | 22811 |
 | Routines written by hand, with real names (the rest are drafts) | 25 | 27564 |
 | Live heap objects out of the 32 MB, 13 bench scenes | 686 to 1,540 a scene | all but the few a library is given |
 | Classes with a name (`bozo/decomp/classes.txt`) | 180 | 1795 |
@@ -1262,10 +1262,26 @@ DiscReader::requests] + DiscRequest::kind]` for `U8[v5 + I32[i32(a0) + 0x14] + 0
 - Fields go down to a class's children.
 
 A name changes no code: `--numbers` writes the output without any, and must give the same files as before a change to the
-names. On 2026-12-28: 18,415 of 21,206 routines named (at least 12,676 of them by rule only: a routine whose machine code is the same as a named one's takes its name and its own address; a class without a name of its own lends its method the name of the class it is built on (or, for a method that several branches share, of the class they have in common), what the slot is for and the address; a routine that builds an object, or only reads or sets one named field, is named after that; 241 are script instructions known only by number) and 254,956 of 292,198 memory accesses by name (87.3%, about 1,900 of them the x, y, z and w of vectors and about 2,060 of them the packets for the graphics chip, each named by one rule; the total was 309,598, of which it would be 82.4%, until 15,062 on the stack became vectors and 1,812 were folded into the calls that write packets word by word; about 600 more went with 447 checksum loops that became calls and about 3,300 with the loops that clear bit sets, tools/vp2_clean_sums.py); places of the stack frame that are written before they are read became C++ variables in 534 routines (tools/vp2_clean_locals.py). The remaining drafts are followed too, for what they hand to routines (tools/vp2_clean_drafts.py). Types also spread from a routine to what it is given (an argument handed to a class's method is of that class), and from routines without a name whose argument is known by what they do with it (`given` in layouts.txt). A number kept under a key tells its object too: two keys at one place are never shared by two types (`key`). The table a class puts in its objects is written by the class's name (`classTable`, `classes::`).
+names. On 2026-12-29: 18,465 of 21,338 routines named (at least 12,676 of them by rule only: a routine whose machine code is the same as a named one's takes its name and its own address; a class without a name of its own lends its method the name of the class it is built on (or, for a method that several branches share, of the class they have in common), what the slot is for and the address; a routine that builds an object, or only reads or sets one named field, is named after that; 241 are script instructions known only by number) and 261,193 of 314,466 memory accesses by name (83.1%, about 1,900 of them the x, y, z and w of vectors and about 2,060 of them the packets for the graphics chip, each named by one rule; the total was 309,598, until 15,062 on the stack became vectors and 1,812 were folded into the calls that write packets word by word; about 600 more went with 447 checksum loops that became calls and about 3,300 with the loops that clear bit sets, tools/vp2_clean_sums.py); places of the stack frame that are written before they are read became C++ variables in 534 routines (tools/vp2_clean_locals.py). The remaining drafts are followed too, for what they hand to routines (tools/vp2_clean_drafts.py). Types also spread from a routine to what it is given (an argument handed to a class's method is of that class), and from routines without a name whose argument is known by what they do with it (`given` in layouts.txt). A number kept under a key tells its object too: two keys at one place are never shared by two types (`key`). The table a class puts in its objects is written by the class's name (`classTable`, `classes::`).
 The next names are one line each in layouts.txt.
 (Not in that count: about 24,800 more accesses read or write the place of an object's method table and already say so, as
 `classTable`. They are kept apart, so that the running count stays the same measure from one day to the next.)
+
+### Vector routines (2026-12-29)
+
+Routines with VU0 maths can be cleaned too: 120 of the 181 where the drafts' own instructions give the same memory as the
+port's hand-written handlers in the 106 scenes (`tools/vp2_clean_vectors.txt` lists the sites). The total of memory accesses
+grew by about 9,100 with it, as whole vectors count now.
+
+- `tools/vp2_vu0_programs.py` turns the game's VU0 programs into C++; the proof runs them too. 353 vector instructions that
+  the generator leaves out for the port (13 routines) are back in the drafts.
+- A vector whose lane nothing ever set is stored with 0 there.
+- Checked on 2026-12-29: all 21,338 cleaned routines over 42 million rounds, 0 differ (23 never run to their end there); 106 of 106 scenes.
+- What the proof cannot see: it makes up the stack, so a word that a routine passes on without setting it looks the same on
+  both sides. In the game it is what an earlier routine left there, and a cleaned routine leaves other things (it saves no
+  registers). `STARTS_UNSET` names the one case found so far (261060: the w of an effect's speed); the scenes show such a case.
+- Not done: routines whose handlers feed the renderer, those whose handler cuts off where the instructions round, and the
+  skinning program.
 
 ### The classes (`tools/vp2_class_map.py`, 2026-12-22)
 

@@ -24273,7 +24273,7 @@ method 2b6540 Model::makeMaterialsAdditive
 function 3a00c0 markWhetherCarryingStone13
 method 3c8de0 BattleUnitBase::orderActions
 function 49f600 BattleAttack_takeNodesOfParts_49f600
-method 3d8560 BattleManagerAt168::speakFirstLine
+method 3d8560 BattleUnitBase::speakFirstLine
 method 4ec120 BattleManagerAt168::chooseLine
 method 4f30c0 UnitPictures::addPartyPictures
 method 4f2dc0 UnitPictures::addEnemyPictures

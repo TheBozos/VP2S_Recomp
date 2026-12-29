@@ -1539,6 +1539,46 @@ then `v74.hp`): 15,651 variables and 9,358 parameters, 126,531 uses. A record in
 (1,212 fields; `BattleAttack(v1).flight.speed`), a field read as another type says so (`.as<f32>()`, 4,046 uses), four
 floats at once are `.whole()` (7,711). 32,816 accesses are still written as plain addresses. Checked as the first part.
 
+## Co-op on the decompiled game, and threads that kept a save from being made (batch 287, 2026-12-29)
+
+The nine co-op tests were played on this branch for the first time since the retries of batches 283 and 284: eight failed.
+The guest connected, but never took the host's state. A state is only saved or loaded while no thread rests inside converted
+C++ (it would leave a host stack behind), and five threads rested there in every frame from the boot on. **No save state could
+be made either in a game played from the boot.** The scenes, the 832 jobs and the proof do not show it: they load states and never
+save one.
+
+- The bodies of seven threads that loop for ever and wait inside the loop are drafts again (`RESTS`): `1076a0`, `107e10`,
+  `108720`, `11be70`, `11c550`, `299c30`, `2bdd10`. 21,966 routines are plain C++.
+- `tests/test_bozo_kept.py` (ctest `vp2s-bozo-decomp-kept`) fails when a thread rests inside converted code.
+
+**All nine co-op tests pass now**: battle, leaving, four players, player 2 of 3 leaving, the host's cheats, a cheat changed
+in battle, own-stick movement, field ghosts, menus. Every machine ends on the same memory. They run on one PC, not over the internet.
+
+The proof of every routine (build 286, 21,973 routines, 42.6 million rounds): two differ, again when proven alone, and both on
+random values no real object has. `374940`: an object's method slot holds an address inside the routine itself.
+`253560`: the light's picture, a random word after a call, is the address of a hardware register (`10009020`): the draft
+can read one, the C++ takes it for a bad pointer. 73 routines never end in the proof. Build 287: the changed routines and the
+helpers' users proven again (0 bad of 21,966, 168 never ended), the 18 scenes and the 110 jobs pass. Three scenes that start from the boot
+needed new recordings: the seven threads are drafts there now, and drafts and C++ agree. The two drawing fixes came after
+those runs; the co-op tests and the pictures cover them.
+
+**Save states made in play**: field, battle, shop, inn and a new game were saved half way, loaded, and played on to the same
+end as the scene played straight through: the same memory in all five. (A save waits while a movie plays, by design.)
+
+**The picture of a co-op battle.** Two faults, both of the port's own co-op drawing and there with the converted code off too:
+
+- Black corners: the view's planes are moved out in co-op so that nothing is lost for the other players, so the game marks no
+  object as crossing the view (+66), and the renderer, which cut only marked objects, dropped the ground triangles that pass
+  under the camera. In co-op every object that can be cut is cut now (`native_models.cpp`). In one battle, 12 of the host's
+  220 pictures had such a hole before, none after.
+- "Missing portraits": the party panel fades out while the leader walks, as the game does it; the players' labels stayed.
+  They fade with it now.
+
+Every milestone plays the nine co-op tests and `vp2s-bozo-decomp-kept` (`ctest -R "coop|decomp-kept"`): the scenes only
+load states and would not see such a fault again.
+
+Left of step 11: a player's own language, when the translations come back; a session over the internet.
+
 ## Arguments by their type (batch 286, 2026-12-29)
 
 295,702 of 362,451 memory accesses go by a name (81.6 %, 2,120 more; the total grew by 502 through the way they are written).

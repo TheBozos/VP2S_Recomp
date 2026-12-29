@@ -711,13 +711,13 @@ public:
 #if defined(VP2S_BOZO_WINDOW) && defined(BOZO_NET_PLAYER_NAMES)
     std::vector<bozo::app::PictureLabel> coopLabels;bool coopLabelsShown=false;
 #endif
-    void coopLabel(float x,float y,const std::string &text,uint32_t rgb){
+    void coopLabel(float x,float y,const std::string &text,uint32_t rgb,float shown=1.f){
 #if defined(VP2S_BOZO_WINDOW) && defined(BOZO_NET_PLAYER_NAMES)
         const auto frame=scene.frameTarget();if(!frame || text.empty())return;
         const float w=float(frame->displayWidth()),h=float(frame->height);if(!(w>0 && h>0))return;
-        coopLabels.push_back({.x=(x-(2048-w/2))/w,.y=(y-(2048-h/2))/h,.text=text,.rgba=0xff000000u|(rgb&0xffffffu),.height=16.f/448});
+        coopLabels.push_back({.x=(x-(2048-w/2))/w,.y=(y-(2048-h/2))/h,.text=text,.rgba=uint32_t(255.f*shown)<<24|(rgb&0xffffffu),.height=16.f/448});
 #else
-        (void)x;(void)y;(void)text;(void)rgb;
+        (void)x;(void)y;(void)text;(void)rgb;(void)shown;
 #endif
     }
     void publishCoopLabels(){
@@ -754,16 +754,19 @@ public:
             int disc=-1;for(int d=0;d<4;++d)if(std::fabs(s.uv[0]*256-(kDisc[d]-0.5f))<1)disc=d;
             if(disc<0)continue;
             const int player=owners[size_t(kBit[disc])];if(player<0 || player>3)continue;
+            // As far in as its disc: the party panel fades out while the leader walks.
+            const float shown=std::min(1.f,float(s.colour>>24)/128.f);if(shown<0.02f)continue;
+            const auto faded=[&](uint32_t rgba){return uint32_t(float(rgba>>24)*shown)<<24|(rgba&0xffffffu);};
             // Above the disc, centred: the player's name when they chose one, else two glyphs 6 x 9 with a gap of 2.
             const float x0=float(c[0][0])/16,y0=float(c[0][1])/16,gw=6,gh=9,gap=2,left=x0+w/2-(2*gw+gap)/2,top=y0-gh-3;
             if(const auto name=vp2s::coop::playerName(player);!name.empty()){
                 const auto shift=vp2s::uiShift(shifts[i]);
-                coopLabel(shift[0]*(x0+w/2)+shift[12],y0-2,name,kTint[player]);continue;}
+                coopLabel(shift[0]*(x0+w/2)+shift[12],y0-2,name,kTint[player],shown);continue;}
             tris.clear();
             for(const auto [t,rgba]:{std::pair{1.6f,0x80000000u},std::pair{0.75f,kTint[player]}})
                 for(int g=0;g<2;++g){const float ox=left+g*(gw+gap);
                     for(const auto &line:glyphs[g==0?0:size_t(player+1)])for(size_t k=1;k<line.size();++k)
-                        segment(ox+line[k-1][0]*gw,top+line[k-1][1]*gh,ox+line[k][0]*gw,top+line[k][1]*gh,t,rgba);}
+                        segment(ox+line[k-1][0]*gw,top+line[k-1][1]*gh,ox+line[k][0]*gw,top+line[k][1]*gh,t,faded(rgba));}
             const auto shift=vp2s::uiShift(shifts[i]);
             bozo::render::Renderer::instance().draw(m,shift.data(),tris.data(),tris.size());
             if(VP2S_ENV("VP2S_COOP_TRACE"))std::fprintf(stderr,"[vp2s:coop] tag P%d over disc %d at %.0f,%.0f\n",player+1,disc,x0-1728,y0-1824);

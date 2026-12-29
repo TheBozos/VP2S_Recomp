@@ -1526,6 +1526,12 @@ if(VP2S_BOZO_CODE)
       --guest-script "${VP2S_ROOT}/tests/coop/guest_field.txt" --ghost-away 400 --port 7843 --timeout 600)
     set_tests_properties(vp2s-bozo-coop-field PROPERTIES TIMEOUT 700 RUN_SERIAL TRUE)
   endif()
+  # No thread may rest inside converted C++: no state could be saved then (and no co-op guest could take the host's).
+  if(VP2S_BOZO_TEST_ISO AND _decomp_clean)
+    add_test(NAME vp2s-bozo-decomp-kept COMMAND ${Python3_EXECUTABLE} "${VP2S_ROOT}/tests/test_bozo_kept.py"
+      $<TARGET_FILE:vp2s-bozo-headless> "${VP2S_BOZO_TEST_ISO}")
+    set_tests_properties(vp2s-bozo-decomp-kept PROPERTIES TIMEOUT 500)
+  endif()
   # The drafts written as plain C++ (decomp/clean.h), each against its draft on random registers and memory.
   if(VP2S_BOZO_TEST_ISO AND _decomp_clean)
     add_test(NAME vp2s-bozo-decomp-prove COMMAND vp2s-bozo-headless --iso "${VP2S_BOZO_TEST_ISO}" --frames 1)

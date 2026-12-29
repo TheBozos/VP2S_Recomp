@@ -1,6 +1,7 @@
 // Native mesh assets, game object records and scalar rendering mathematics.
 // No runtime packet decoding, transport replay or vector-machine state.
 #include "decomp/guest_bytes.h"
+#include "native_coop.h"
 #include "native_cast.h"
 #include "bozo/app/frame_waits.h"
 #include "native_env.h"
@@ -1412,7 +1413,9 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
         // only at w = 0. The clipper's passes are -z (its first: masks 0x20 / 0x800, Q = (z + w) / difference), -x, +x, -y, +y;
         // no +z. The -z cut is done here (event 548's floor: z = w - 20, the near cut at w 10), or the floor between the
         // camera and the near plane covered the screen as a band.
-        const bool clipper=(byte(object+0x66) && byte(model+0x3f)) || camera->moved;
+        // Co-op: the view's planes are moved out for the other players (coop::ghostOffsets), so the game marks no object as
+        // crossing (+66) and the ground under the camera was lost: any object it can cut is cut.
+        const bool clipper=(byte(model+0x3f) && (byte(object+0x66) || coop::players()>=2)) || camera->moved;
         const auto rejected=[&](std::initializer_list<size_t> ix){uint8_t any=0,all=0x3f;for(auto k:ix){any|=outside[k];all&=outside[k];}return clipper?all!=0:any!=0;};
         static const bool noDepthCut=VP2S_ENV("VP2S_BOZO_DEBUG_NO_DEPTH_CUT");   // diagnostic only: the GPU's w = 0 clip alone
         unsigned depthCut=0;

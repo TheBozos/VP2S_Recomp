@@ -4600,6 +4600,8 @@ KEEPS_FRAME_OF = {'mod003::fn_449580'}      # the same, 449790: a name tab's own
 # they would keep a host stack for ever, and no state can be saved while one is kept (VP2S_DECOMP_TRACE_KEPT shows them).
 RESTS = {0x1196f0, 0x10a2d0, 0x119750, 0x420890, 0x138258}
 RESTS |= {0x29e080}          # the wait for a flag itself: clean.cpp's waitWhile calls it
+# Bodies of threads: they loop for ever and wait inside the loop (tests/test_bozo_kept.py, and the co-op tests: a guest takes the host's state)
+RESTS |= {0x1076a0, 0x107e10, 0x108720, 0x11be70, 0x11c550, 0x299c30, 0x2bdd10}
 # Polled in a loop until a disc read is done (2ec610): only the call to the draft lets the other threads run, so as C++ the loop
 # never ends. The proof compares results and cannot see it; the boot does.
 POLLED = {0x103870}

@@ -194,11 +194,31 @@ template<class T,i32 at> struct Field {
     i32 self;
     VP2S_FLAT Place<T> place()const{return Place<T>(self+at);}
     VP2S_FLAT operator T()const{return place().get();}
+    template<class U> VP2S_FLAT Place<U> as()const{return Place<U>(self+at);}
+    VP2S_FLAT Place<T> operator[](i64 n)const{return Place<T>(self+at+n*i64(sizeof(T)));}
+    VP2S_FLAT Place<q128> whole()const{return Place<q128>(self+at);}
     VP2S_FLAT const Field &operator=(T v)const{place().set(v);return *this;}
     VP2S_FLAT const Field &operator=(const Field &o)const{place().set(o.place().get());return *this;}
     template<class U> VP2S_FLAT const Field &operator=(const Place<U> &o)const{place().set(T(o.get()));return *this;}
     template<class U,i32 b> VP2S_FLAT const Field &operator=(const Field<U,b> &o)const{place().set(T(o.place().get()));return *this;}
 };
+// One of the game's globals.
+template<class T,i32 at> struct Global {
+    VP2S_FLAT operator T()const{return Place<T>(at).get();}
+    VP2S_FLAT const Global &operator=(T v)const{Place<T>(at).set(v);return *this;}
+    template<class U> VP2S_FLAT const Global &operator=(const Place<U> &o)const{return *this=T(o.get());}
+    template<class U,i32 b> VP2S_FLAT const Global &operator=(const Field<U,b> &o)const{return *this=T(o.place().get());}
+    template<class U,i32 b> VP2S_FLAT const Global &operator=(const Global<U,b> &o)const{return *this=T(U(o));}
+};
+VP2S_FLAT Place<i32> classOf(i64 object){return Place<i32>(object);}
+// What every record has: its address, itself as four floats, its first bytes as something else.
+#define VP2S_RECORD(NAME) NAME()=default; \
+    VP2S_FLAT NAME(const NAME &r):self(r.self){} \
+    template<class A> VP2S_FLAT NAME(const A &address):self(i32(i64(address))){} \
+    VP2S_FLAT NAME &operator=(const NAME &r){self=r.self;return *this;} \
+    VP2S_FLAT operator i32()const{return self;} \
+    template<class U> VP2S_FLAT Place<U> as()const{return Place<U>(self+o);} \
+    VP2S_FLAT Place<q128> whole()const{return Place<q128>(self+o);}
 // Four floats in the game's memory: a routine's own, on its stack, where others are told of them.
 struct StackFour {
     i32 at;

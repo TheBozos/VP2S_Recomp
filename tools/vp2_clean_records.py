@@ -4,13 +4,16 @@
     vp2_clean_records.py CLEAN OUT        CLEAN: what vp2_decomp_clean.py wrote; OUT: what is built
 
 `I32[a0 + PartyRecord::hp]` becomes `PartyRecord(a0).hp`. A field's type is the one that most of its uses have, in all files
-together; a use of another type stays as it was (`U8[a0 + PartyRecord::Offset::hp]`), and is counted: a flag that is also read
-as a float says that some name is wrong. A constant stored as a whole number into a float field is written as the float.
+together; a use of another type says so (`ItemRow(v6).attack.as<f32>()`: records are copied through float registers, and flags
+read several at a time), and is counted. Four floats moved at once are `Vec4(v2).whole()`, or `.speed.whole()` by the name of
+the first. A record inside another is a part of it: `AttackFlight(v1 + BattleAttack::flight).speed` is
+`BattleAttack(v1).flight.speed`. A constant stored as a whole number into a float field is written as the float.
 The machine code stays the same: the structure holds an address, and its fields are places in the game's memory.
 """
 import argparse, collections, json, pathlib, re, struct
 
 KIND = {'I8': 'i8', 'U8': 'u8', 'I16': 'i16', 'U16': 'u16', 'I32': 'i32', 'U32': 'u32', 'I64': 'i64', 'U64': 'u64', 'F32': 'f32', 'Q128': 'q128'}
+SIZE = {'I8': 1, 'U8': 1, 'I16': 2, 'U16': 2, 'I32': 4, 'U32': 4, 'I64': 8, 'U64': 8, 'F32': 4, 'Q128': 16}
 ACCESS = re.compile(r'\b(' + '|'.join(KIND) + r')\[')
 NAMES = re.compile(r'^namespace (\w+) \{constexpr i32 (.*);\}$', re.M)
 NOT_RECORDS = {'globals', 'classes', 'gs', 'drawn'}
@@ -29,23 +32,54 @@ def close(t, i):
 def field(inside):
     """(address, record, field) of `address + Record::field`, or None."""
     m = LAST.match(inside)
-    if not m or m[2] in NOT_RECORDS:
-        return None
-    deep = 0
-    for c in m[1]:
-        deep += (c in '[(') - (c in '])')
-        if deep < 0:
-            return None
-    if deep or ' ? ' in m[1] or re.search(r'[|&<>^]|==', re.sub(r'\[.*\]|\(.*\)', '', m[1])):
+    if not m or m[2] in NOT_RECORDS or not whole(m[1]):
         return None
     return m[1], m[2], m[3]
 
 
-def gather(t, uses):
+def whole(t):
+    """Whether something may be added to t as it stands."""
+    deep = 0
+    for c in t:
+        deep += (c in '[(') - (c in '])')
+        if deep < 0:
+            return False
+    return not deep and ' ? ' not in t and not re.search(r'[|&<>^]|==', re.sub(r'\[.*\]|\(.*\)', '', t))
+
+
+def gather(t, uses, inner):
     for m in ACCESS.finditer(t):
         got = field(t[m.end():close(t, m.end()) - 1])
         if got:
-            uses[got[1], got[2]][m[1]] += 1
+            # a constant stored as a whole number that is a float of few digits counts as the float; a zero counts for nothing
+            v = m[1] == 'I32' and re.match(r' = (-?(?:0x[0-9a-f]+|\d+));', t[close(t, m.end()):][:24])
+            x = v and (int(v[1], 0) & 0xffffffff) > 0x30000000 and as_float(v[1])
+            uses[got[1], got[2]]['F32' if x and len(x) < 9 else m[1]] += 0 if v and int(v[1], 0) == 0 else 1
+        while got:
+            outer = field(got[0])
+            if outer:
+                inner[outer[1], outer[2]][got[1]] += 1
+            got = outer
+
+
+def kind_of(v):
+    """A field's type: the one most uses have. Four floats moved at once start at the first of them, which is a float."""
+    single = {n: c for n, c in v.items() if n != 'Q128'} or v
+    return max(sorted(single), key=lambda n: single[n])
+
+
+def parts_of(uses, inner):
+    """Which field is a record of its own; none may hold itself, however deep."""
+    parts, holds = {}, collections.defaultdict(set)
+
+    def reaches(a, b):
+        return a == b or any(reaches(c, b) for c in holds[a])
+    for k, v in sorted(inner.items(), key=lambda i: (-sum(i[1].values()), i[0])):
+        record = max(sorted(v), key=lambda n: v[n])
+        if v[record] >= sum(uses.get(k, {}).values()) and not reaches(record, k[0]):
+            parts[k] = record
+            holds[k[0]].add(record)
+    return parts
 
 
 def as_float(text):
@@ -62,8 +96,16 @@ def as_float(text):
 
 
 class Writer:
-    def __init__(self, kinds):
-        self.kinds, self.count = kinds, collections.Counter()
+    def __init__(self, offsets, kinds, parts, game):
+        self.offsets, self.kinds, self.parts, self.game, self.count = offsets, kinds, parts, game, collections.Counter()
+
+    def record(self, base, name):
+        """The record at an address: a part of another one, where the address says so."""
+        got = field(base)
+        if got and self.parts.get(got[1:]) == name:
+            self.count['of a part'] += 1
+            return f'{self.record(got[0], got[1])}.{got[2]}'
+        return f'{name}({self.rewrite(base)})'
 
     def rewrite(self, t):
         out, at = [], 0
@@ -74,28 +116,144 @@ class Writer:
             inside = t[m.end():end - 1]
             got = field(inside)
             out.append(t[at:m.start()])
-            if got and got[1:] in self.kinds:
-                base, record, name = got
-                want = self.kinds[got[1:]]
-                if want == m[1]:
-                    self.count['typed'] += 1
-                    use = f'{record}({self.rewrite(base)}).{name}'
-                    # one of two to choose from: their values, as two fields are of two types
-                    chosen = re.search(r'(?: \?| :) $', t[max(0, m.start() - 4):m.start()]) or t[end:end + 3] == ' : '
-                    out.append(f'{KIND[want]}({use})' if chosen else use)
-                    at = end
-                    continue
-                if want == 'F32' and m[1] == 'I32' and (v := re.match(r' = (-?(?:0x[0-9a-f]+|\d+));', t[end:end + 24])) and (x := as_float(v[1])):
-                    self.count['typed'] += 1
-                    self.count['float constants'] += 1
-                    out.append(f'{record}({self.rewrite(base)}).{name} = {x};')
-                    at = end + v.end()
-                    continue
-                self.count['another type'] += 1
-            out.append(f'{m[1]}[{self.rewrite(inside)}]')
             at = end
+            # one of two to choose from: their values, as two fields are of two types
+            chosen = re.search(r'(?: \?| :) $', t[max(0, m.start() - 4):m.start()]) or t[end:end + 3] == ' : '
+            if inside.endswith(' + classTable') and m[1] == 'I32' and whole(inside[:-13]):
+                self.count['class tables'] += 1
+                out.append(f'classOf({self.rewrite(inside[:-13])})')
+                continue
+            if (g := re.fullmatch(r'globals::(\w+)', inside)) and self.game.get(g[1]) == m[1]:
+                self.count['globals'] += 1
+                out.append(f'{KIND[m[1]]}(game::{g[1]})' if chosen else f'game::{g[1]}')
+                continue
+            e = re.fullmatch(r'(?s)(.*) \+ (0x[0-9a-f]+|\d+)', inside)
+            if not got and e and (row := field(e[1])) and self.kinds.get(row[1:]) == m[1] and row[1:] not in self.parts and int(e[2], 0) % SIZE[m[1]] == 0:
+                self.count['of a row'] += 1
+                out.append(f'{self.record(row[0], row[1])}.{row[2]}[{int(e[2], 0) // SIZE[m[1]]}]')
+                continue
+            if not got or got[1:] not in self.kinds and got[1:] not in self.parts:
+                out.append(f'{m[1]}[{self.rewrite(inside)}]')
+                continue
+            place = f'{self.record(got[0], got[1])}.{got[2]}'
+            want = None if got[1:] in self.parts else self.kinds[got[1:]]
+            self.count['uses'] += 1
+            if want == m[1]:
+                out.append(f'{KIND[want]}({place})' if chosen else place)
+            elif want == 'F32' and m[1] == 'I32' and (v := re.match(r' = (-?(?:0x[0-9a-f]+|\d+));', t[end:end + 24])) and (x := as_float(v[1])):
+                self.count['float constants'] += 1
+                out.append(f'{place} = {x};')
+                at = end + v.end()
+            elif m[1] == 'Q128':
+                self.count['four at once'] += 1
+                out.append(f'{self.record(got[0], got[1]) if self.first(got) else place}.whole()')
+            else:
+                self.count['another type'] += 1
+                out.append(f'{place}.as<{KIND[m[1]]}>()')
         out.append(t[at:])
         return ''.join(out)
+
+    def first(self, got):
+        return got[1] in ('Vec4', 'Matrix') and self.offsets[got[1]].get(got[2]) == 0
+
+    def file(self, t):
+        """One file of the output: the records and the globals are in records.h."""
+        body = self.rewrite(NAMES.sub(lambda m: '' if m[1] in self.offsets else m[0], t))
+        body = re.sub(r'\b([A-Za-z_]\w*)::([A-Za-z_]\w*)\b', lambda m: f'{m[1]}::Offset::{m[2]}' if m[1] in self.offsets else m[0], body)
+        body = re.sub(r'^namespace globals \{.*\}\n', '', re.sub(r'\n{3,}', '\n\n', body), flags=re.M)
+        return body.replace('#include "decomp/clean.h"\n', '#include "records.h"\n', 1)
+
+    def header(self, places):
+        """records.h: every record and global that some file names."""
+        out = ['// Written by tools/vp2_clean_records.py: the game\'s records and globals, from the names of bozo/decomp/layouts.txt.',
+               '// A record is an address in the game\'s memory; its fields are places from there on (the number: how many bytes on).',
+               '#pragma once', '#include "decomp/clean.h"', '', 'namespace vp2s::decomp::clean {', '']
+        out += [f'template<i32 o> struct {r}_at;' for r in sorted(set(self.parts.values()))]
+        for r in sorted(self.offsets):
+            fields = sorted(self.offsets[r].items(), key=lambda i: (i[1], i[0]))
+            out += ['', f'template<i32 o> struct {r}_at {{', '    struct Offset {static constexpr i32 ' + ','.join(f'{n}={at}' for n, at in fields) + ';};', '    union {', '        i32 self;']
+            for n, at in fields:
+                if (r, n) in self.parts:
+                    out.append(f'        {self.parts[r, n]}_at<o+{at}> {n};')
+                elif (r, n) in self.kinds:
+                    out.append(f'        Field<{KIND[self.kinds[r, n]]},o+{at}> {n};')
+            out += ['    };', f'    VP2S_RECORD({r}_at)', '};', f'using {r}={r}_at<0>;']
+        out += ['', 'namespace globals {'] + [f'constexpr i32 {n}=0x{at:x};' for n, at in sorted(places.items(), key=lambda i: i[1])]
+        out += ['}', 'namespace game {'] + [f'constexpr Global<{KIND[k]},0x{places[n]:x}> {n};' for n, k in sorted(self.game.items(), key=lambda i: places[i[0]])]
+        return '\n'.join(out + ['}', '', '}', ''])
+
+
+FUNCTION = re.compile(r'(?ms)^((?!namespace|struct|using|template|constexpr|return)[\w ]+?) (\w+)\(([^()]*)\)\n?\{$(.*?)^\}$')
+PROTOTYPE = re.compile(r'(?m)^([\w ]+?) (\w+)\(([\w, ]*)\);$')
+
+
+class Variables:
+    """A variable whose use is to be a record's address is declared as that record: `PartyRecord v74`, then `v74.hp`."""
+    def __init__(self, records):
+        self.records, self.count = records, collections.Counter()
+        self.use = re.compile(r'\b([A-Za-z_]\w*)\((?:(\w+)|i32\((\w+)\))\)')
+        self.wanted = {}      # (function, its parameters' types) -> the types it asks for now, or None where two forms do not agree
+
+    def of(self, names, body):
+        """names: variable -> i32 or i64. variable -> the record it is."""
+        seen, all_i32 = collections.defaultdict(collections.Counter), {}
+        for m in self.use.finditer(body):
+            v = m[2] or m[3]
+            if v in names and m[1] in self.records:
+                seen[v][m[1]] += 1
+        got = {}
+        for v, c in seen.items():
+            (record, n), = c.most_common(1)
+            if list(c.values()).count(n) > 1 and len(c) > 1:
+                continue
+            # 64 bits of it are asked for somewhere: it stays the number it was
+            if names[v] == 'i64' and len(re.findall(rf'(?<![\w.]){v}\b', body)) != len(re.findall(rf'\bi32\({v}\)|\b{record}\({v}\)', body)):
+                continue
+            got[v] = record
+        return got
+
+    def function(self, m):
+        kind, name, asked, body = m.groups()
+        given = [a.split() for a in asked.split(', ')] if asked else []
+        names = {a[1]: a[0] for a in given if len(a) == 2 and a[0] in ('i32', 'i64')}
+        local = re.compile(r'(?m)^( *)(const )?(i32|i64) (\w+)(;| = (.*);)$')
+        for d in local.finditer(body):
+            names[d[4]] = d[3]
+        got = self.of(names, body)
+        types = [got.get(a[1], a[0]) if len(a) == 2 else a[0] for a in given]
+        key = name, tuple(a[0] for a in given)
+        if self.wanted.setdefault(key, types) != types:
+            self.wanted[key] = None
+        if not got:
+            return m[0]
+
+        def declared(d):
+            if d[4] not in got:
+                return d[0]
+            self.count['locals'] += 1
+            return f'{d[1]}{d[2] or ""}{got[d[4]]} {d[4]}' + (f'({d[6]});' if d[6] else ';')
+        body = local.sub(declared, body)
+
+        def used(u):
+            v = u[2] or u[3]
+            if got.get(v) != u[1]:
+                return u[0]
+            self.count['uses'] += 1
+            return v
+        body = self.use.sub(used, body)
+        any_of = '|'.join(got)
+        body = re.sub(rf'(?<= \? )({any_of})(?= : )|(?<= : )({any_of})(?=[;,)])', lambda u: f'i32({u[0]})', body)
+        self.count['parameters'] += sum(a[0] != t for a, t in zip(given, types))
+        return f'{kind} {name}(' + ', '.join(' '.join([t] + a[1:]) for a, t in zip(given, types)) + f')\n{{{body}}}'
+
+    def prototype(self, m):
+        types = self.wanted.get((m[2], tuple(m[3].split(', ')) if m[3] else ()))
+        return f'{m[1]} {m[2]}({", ".join(types)});' if types else m[0]
+
+
+def put(f, text):
+    if not f.exists() or f.read_text(encoding='utf-8') != text:
+        f.write_text(text, encoding='utf-8', newline='\n')
 
 
 def main():
@@ -104,36 +262,44 @@ def main():
     p.add_argument('out', type=pathlib.Path)
     a = p.parse_args()
     texts = {f.name: f.read_text(encoding='utf-8') for f in sorted(a.clean.glob('*.cpp'))}
-    uses = collections.defaultdict(collections.Counter)
+    uses, inner = collections.defaultdict(collections.Counter), collections.defaultdict(collections.Counter)
     for t in texts.values():
-        gather(t, uses)
-    kinds = {k: max(sorted(v), key=lambda n: v[n]) for k, v in uses.items() if k[1] not in ('self', 'Offset') and k[0] != k[1]}
+        gather(t, uses, inner)
+    kinds = {k: kind_of(v) for k, v in uses.items() if k[1] not in ('self', 'Offset') and k[0] != k[1]}
     a.out.mkdir(exist_ok=True)
-    writer = Writer(kinds)
-    for name, t in texts.items():
-        head = {m[1]: m[2] for m in NAMES.finditer(t) if m[1] not in NOT_RECORDS}
-        body = writer.rewrite(NAMES.sub(lambda m: f'@@{m[1]}' if m[1] in head else m[0], t))
-        body = re.sub(r'\b([A-Za-z_]\w*)::([A-Za-z_]\w*)\b', lambda m: f'{m[1]}::Offset::{m[2]}' if m[1] in head and (m[1], m[2]) != ('', '') else m[0], body)
-
-        def told(m):
-            fields = [f'Field<{KIND[kinds[m[1], n]]},{at}> {n};' for n, at in (f.split('=') for f in head[m[1]].split(',')) if (m[1], n) in kinds]
-            return (f'struct {m[1]} {{struct Offset {{static constexpr i32 {head[m[1]]};}};union {{i32 self;{"".join(fields)}}};'
-                    f'VP2S_FLAT explicit {m[1]}(i64 at):self(i32(at)){{}}}};')
-        body = re.sub(r'^@@(\w+)$', told, body, flags=re.M)
-        body = re.sub(r'((?:^struct \w+ \{struct Offset .*\n)+)', r'namespace {\n\1}\n', body, count=1, flags=re.M)
-        f = a.out / name
-        if not f.exists() or f.read_text(encoding='utf-8') != body:
-            f.write_text(body, encoding='utf-8', newline='\n')
+    offsets, places = {}, {}
+    for t in texts.values():
+        for m in re.finditer(r'^namespace (\w+) \{constexpr i32 (.*);\}$', t, re.M):
+            to = places if m[1] == 'globals' else None if m[1] in NOT_RECORDS else offsets.setdefault(m[1], {})
+            for n, at in (f.split('=') for f in m[2].split(',')) if to is not None else ():
+                assert to.setdefault(n, int(at, 0)) == int(at, 0), (m[1], n)
+    seen = collections.defaultdict(collections.Counter)
+    for t in texts.values():
+        for m in re.finditer(r'\b(' + '|'.join(KIND) + r')\[globals::(\w+)\]', t):
+            seen[m[2]][m[1]] += 1
+    shared = {n: kind_of(v) for n, v in seen.items()}
+    parts = parts_of(uses, inner)
+    writer = Writer(offsets, kinds, parts, shared)
+    variables = Variables(offsets)
+    bodies = {name: FUNCTION.sub(variables.function, writer.file(t)) for name, t in texts.items()}
+    disagree = [k for k, v in variables.wanted.items() if v is None]
+    assert not disagree, disagree[:5]
+    for name, body in bodies.items():
+        put(a.out / name, PROTOTYPE.sub(variables.prototype, body))
+    put(a.out / 'records.h', writer.header(places))
     for f in a.out.glob('*.cpp'):
         if f.name not in texts:
             f.unlink()
     per = collections.defaultdict(list)
     for (record, _), v in uses.items():
-        per[record].append(len(v) == 1)
+        per[record].append(len([c for c in v.values() if c]) < 2)
     json.dump({f'{r}::{n}': dict(v) for (r, n), v in sorted(uses.items()) if len(v) > 1}, open(a.out / 'mixed.json', 'w'), indent=0)
     c = writer.count
-    print(f'{len(per)} records, {len(uses)} fields; {c["typed"]} uses through a typed field ({c["float constants"]} of them float constants), '
-          f'{c["another type"]} with another type; {sum(map(all, per.values()))} records whose every field has one type')
+    print(f'{len(per)} records, {len(uses)} fields, {len(parts)} of them records inside another; {c["uses"]} uses through a field ({c["float constants"]} float constants, '
+          f'{c["four at once"]} four floats at once, {c["another type"]} with another type), {c["of a part"]} through a part; {sum(map(all, per.values()))} records whose every field has one type; '
+          f'{c["of a row"]} uses in a row of values, {len(shared)} globals with a type ({c["globals"]} uses), {c["class tables"]} class tables')
+    c = variables.count
+    print(f'{c["locals"]} variables and {c["parameters"]} parameters are records, {c["uses"]} uses of them')
 
 
 if __name__ == '__main__':

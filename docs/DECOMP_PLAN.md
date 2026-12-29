@@ -1532,3 +1532,9 @@ are compiled (`build_usa/bozo_decomp_gen/typed`; CMake falls back to `clean` wit
 
 Checked: 106 of 106 jobs, and the hard proof over all 21,338 routines (0 differ, about 42
 million rounds, 23 never run to their end).
+
+Second part (batch 278): `typed/records.h` holds every record and every global that some file names, once. A
+variable or a parameter used as a record's address is declared as that record (`const PartyRecord v74(v73.record);`,
+then `v74.hp`): 15,651 variables and 9,358 parameters, 126,531 uses. A record inside another is a part of it
+(1,212 fields; `BattleAttack(v1).flight.speed`), a field read as another type says so (`.as<f32>()`, 4,046 uses), four
+floats at once are `.whole()` (7,711). 32,816 accesses are still written as plain addresses. Checked as the first part.

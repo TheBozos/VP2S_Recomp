@@ -1369,7 +1369,11 @@ if(VP2S_BOZO_CODE)
       set_property(SOURCE decomp/install.cpp APPEND PROPERTY COMPILE_DEFINITIONS VP2S_DECOMP_MODULES)
     endif()
     # The drafts written as plain C++ (tools/vp2_decomp_clean.py), run in the drafts' place. The EE's integers wrap.
-    file(GLOB _decomp_clean CONFIGURE_DEPENDS "${VP2S_DECOMP_GENERATED}/clean/*.cpp")
+    # With the game's records as structures (tools/vp2_clean_records.py) where that step was run.
+    file(GLOB _decomp_clean CONFIGURE_DEPENDS "${VP2S_DECOMP_GENERATED}/typed/*.cpp")
+    if(NOT _decomp_clean)
+      file(GLOB _decomp_clean CONFIGURE_DEPENDS "${VP2S_DECOMP_GENERATED}/clean/*.cpp")
+    endif()
     if(_decomp_clean)
       set(VP2S_CLEAN_OPTIMIZE "-O2" CACHE STRING "How the plain C++ is optimised")
       vp2s_generated(vp2s_bozo_clean decomp/clean.h "-fwrapv;${VP2S_CLEAN_OPTIMIZE}" ${_decomp_clean})

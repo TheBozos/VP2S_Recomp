@@ -167,6 +167,7 @@ inline i32 mulh(i32 a,i32 b){return i32((i64(a)*i64(b))>>32);}
 inline i32 mulhu(u32 a,u32 b){return i32(u32((u64(a)*u64(b))>>32));}
 
 // A place in the game's memory.
+template<class T,i32 at> struct Field;
 template<class T> struct Place {
     u32 at;
     explicit Place(i64 a):at(u32(a)){}
@@ -184,6 +185,19 @@ template<class T> struct Place {
     const Place &operator=(T v)const{set(v);return *this;}
     const Place &operator=(const Place &o)const{set(o.get());return *this;}
     template<class U> const Place &operator=(const Place<U> &o)const{set(T(o.get()));return *this;}
+    template<class U,i32 b> const Place &operator=(const Field<U,b> &o)const{set(T(o.place().get()));return *this;}
+};
+// (Inlined at every setting: it is no more than an address, and must cost no more than one.)
+#define VP2S_FLAT [[gnu::always_inline]] inline
+// A field of one of the game's records (tools/vp2_clean_records.py): the record holds its address, all its fields share it.
+template<class T,i32 at> struct Field {
+    i32 self;
+    VP2S_FLAT Place<T> place()const{return Place<T>(self+at);}
+    VP2S_FLAT operator T()const{return place().get();}
+    VP2S_FLAT const Field &operator=(T v)const{place().set(v);return *this;}
+    VP2S_FLAT const Field &operator=(const Field &o)const{place().set(o.place().get());return *this;}
+    template<class U> VP2S_FLAT const Field &operator=(const Place<U> &o)const{place().set(T(o.get()));return *this;}
+    template<class U,i32 b> VP2S_FLAT const Field &operator=(const Field<U,b> &o)const{place().set(T(o.place().get()));return *this;}
 };
 // Four floats in the game's memory: a routine's own, on its stack, where others are told of them.
 struct StackFour {

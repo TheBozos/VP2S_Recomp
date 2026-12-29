@@ -1513,3 +1513,22 @@ under the print of the other object files, and made again only when one of them 
 What this does not see: a routine that no scene runs is judged by the proof alone, as before; the lists that register the
 plain C++ are not in the prints (the converter's `--numbers` output is compared for them). All 181 battles and 552 maps
 are still for milestones.
+
+## The data typed, first part: records as structures (2026-12-29)
+
+`tools/vp2_clean_records.py CLEAN OUT` runs after the converter and writes the files that
+are compiled (`build_usa/bozo_decomp_gen/typed`; CMake falls back to `clean` without them).
+`I32[a0 + PartyRecord::hp]` becomes `PartyRecord(a0).hp`, a field with a C++ type.
+
+- 1,297 records with 10,920 fields; 237,242 uses go through a typed field, 9,695 use the
+  same place with another type and stay as they were (`PartyRecord::Offset::hp`).
+- 748 records have one C++ type for every field. The type of a field is chosen by a rule:
+  the one most of its uses have.
+- The other uses (`typed/mixed.json`) are, in the biggest groups looked at, record copies
+  made four bytes at a time through float registers, vectors moved as one 128-bit value and
+  flags read together as one larger number. They need richer descriptions, not other names.
+- This is typed ACCESS. The bytes still have the game's layout, and an object is still
+  found by its address in the game. Records held as C++ objects come next.
+
+Checked: 106 of 106 jobs, and the hard proof over all 21,338 routines (0 differ, about 42
+million rounds, 23 never run to their end).

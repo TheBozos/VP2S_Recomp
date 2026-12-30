@@ -338,6 +338,7 @@ class Values:
         self.loop_joins = {}   # name -> whether a word
         self.calls = {}        # a call's result -> its type
         self.slot_got = {}                  # what a method gives back -> (its place in the class table, that table)
+        self.held = []         # what is given for arguments that are to be words
         self.sent, self.got = [], {}        # what each call by address passes; a call's result -> its call
 
     def place(self, x):
@@ -1645,6 +1646,8 @@ class Clean:
                 x = self.read(self.state, reg)
             if 'sp' in walk_names(self.v, x):
                 raise NeedsFrame('stack address passed')
+            if reg in f.narrow and (m := re.match(r'fn_(main|mod\d+)_([0-9a-f]+)$', f.name)):
+                self.v.held.append(((m[1], int(m[2], 16), reg), x))
             if self.v.is_quad(x):       # (one the callee may not even read is asked nothing of: some path may leave it unset)
                 x = self.define(self.low_half(x, 32 if kind == 'i32' else 64) if len(args) not in soft else ('qlow', x) if kind != 'i32' else self.v.low(('qlow', x)))
             if kind == 'f32':
@@ -3936,6 +3939,14 @@ class Writer:
         return e[0]
 
 
+WIDE = None         # the arguments that stay 64 bits wide, (module, address, register): tools/vp2_clean_wide.txt (None: any may be)
+WIDE_LIST = Path(__file__).with_name('vp2_clean_wide.txt')
+
+
+def wide_list():
+    return {(m[1], int(m[2], 16), m[3]) for m in re.finditer(r'^(\w+) ([0-9a-f]+) ([at]\d)', WIDE_LIST.read_text(encoding='utf-8'), re.M)}
+
+
 def widen(clean):
     """The integer arguments used at 64 bits (kept as i64)."""
     wide = set(clean.v.halved)
@@ -5891,13 +5902,17 @@ def clean_body_as(body, symbol, results, tails, callees, methods):
         frame = sizes.pop() if sizes else 0
         c = go((), frame)
     wide = widen(c)
-    if wide:
-        c = go(wide, frame)
+    # An argument that no caller gives more than a word is one here too; `narrow` lets the callers hold it to that (Clean.too_wide).
+    narrow = frozenset(r for r in wide - c.v.halved if (*Writer.at, r) not in WIDE) if WIDE is not None and Writer.at else frozenset()
+    if wide - narrow:
+        c = go(wide - narrow, frame)
+    c.narrow = narrow
     w = Writer(c, results)
     return w.write(symbol).replace(f'I32[{STATUS:#x}]', 'statusRegister()'), w
 
 
-Callee = collections.namedtuple('Callee', 'name params result returns ints floats frame stacked either perhaps odd leaves sited soft part late', defaults=(False, False, None, (), (), False, frozenset(), (), False))
+Callee = collections.namedtuple('Callee', 'name params result returns ints floats frame stacked either perhaps odd leaves sited soft part late narrow',
+                                defaults=(False, False, None, (), (), False, frozenset(), (), False, frozenset()))
 
 
 def frame_of(w):
@@ -5916,7 +5931,7 @@ def callee(name, w, wanted=()):
             params.append((INT_ARGS[ints], kind if used else None))
             ints += 1
     return Callee(name, params, w.result, w.returns, *w.wrote(), frame_of(w), odd=tuple(r for r in w.reads_spare if r in wanted), leaves=w.leaves, part=tuple(r for r in w.leaves if r in w.part or r in w.passed),
-                  soft=frozenset(w.soft), stacked=w.c.takes)
+                  soft=frozenset(w.soft), stacked=w.c.takes, narrow=w.c.narrow)
 
 
 def registration(address, macro, rest, guard2, w, name):
@@ -6107,6 +6122,8 @@ class Work:
         self.ported = {int(i[2], 16) for i in items if 'call.native(' in i[6]}       # (of those listed too: one that stays a draft keeps them)
         self.items = items = [(*i[:6], wide(vectors(i[6]) if f'{i[2]} {i[1]}' in plain and (i[1], i[2]) not in handing else i[6]), i[7]) for i in items]
         self.callers, self.bridges, self.port, self.replaced, self.names = None, None, set(), set(), None
+        global WIDE
+        WIDE = wide_list() if a.images and WIDE_LIST.exists() and not a.all_wide else None
         self.marks = a.marks
         if a.images:
             port, replaced = self.port, self.replaced
@@ -6301,7 +6318,7 @@ class Work:
             late = re.search(rf'\b(?:{CALLER_SITE:#x}|{CALLER_SITE})\b', text)
             if late:
                 text = text.replace(late[0], 'callerSite()')
-            return callee(name, w, callers.wants[int(address, 16)] if callers else ())._replace(late=bool(late)), text, registration(address, macro, rest, guard2, w, name), declared, w.told()
+            return callee(name, w, callers.wants[int(address, 16)] if callers else ())._replace(late=bool(late)), text, registration(address, macro, rest, guard2, w, name), declared, w.told() | {('w', *of) for of, x in w.v.held if w.v.is_quad(x) or not w.v.is_float(x) and not w.v.word(x)}
         except Unsupported as e:
             return str(e), None, None, None, ()
 
@@ -6398,16 +6415,20 @@ class Kept:
     def same(self, asked):
         return all(getattr(work.names, question)(*a) == got for (question, a), got in asked)
 
+    @staticmethod
+    def own(i):
+        return f'{i[2]} {i[4]}' in work.unproven, WIDE and tuple(r for r in INT_ARGS if (i[1] or 'main', int(i[2], 16), r) in WIDE)
+
     def get(self, n, needs):
         i = work.items[n]
         had = self.routines.get((i[1], i[2]))
-        return had[2] if had and had[0] == needs and had[3] == (f'{i[2]} {i[4]}' in work.unproven) and self.same(had[1]) else None
+        return had[2] if had and had[0] == needs and had[3] == self.own(i) and self.same(had[1]) else None
 
     def put(self, n, needs, got, asked, seconds):
         i = work.items[n]
         self.seconds[i[1], i[2]] = seconds
         if self.path:
-            self.routines[i[1], i[2]] = needs, asked, got, f'{i[2]} {i[4]}' in work.unproven
+            self.routines[i[1], i[2]] = needs, asked, got, self.own(i)
 
     def save(self):
         if self.path:
@@ -6494,6 +6515,7 @@ def main():
     p.add_argument('--port', type=Path, default=Path(__file__).resolve().parent.parent / 'bozo')
     p.add_argument('--show', action='append', default=[])
     p.add_argument('--numbers', action='store_true', help='no names: addresses and offsets, as the original has them')
+    p.add_argument('--all-wide', action='store_true', help='as if tools/vp2_clean_wide.txt were not there: the text that tools/vp2_clean_wide.py reads')
     p.add_argument('--infer', action='store_true', help='write what the calls say of the arguments\' types (vp2_clean_types.txt); again until nothing changes')
     p.add_argument('--missing', type=int, default=0, help='the objects whose fields have no name, the busiest first, so many')
     p.add_argument('--marks', action='store_true', help='beside a number without a name, the type of its object')
@@ -6549,10 +6571,18 @@ def main():
         for reason, n in why.most_common(60):
             print(f'{n:6} {reason}   ({examples[reason]})')
     settled = True
+    if new := {x[1:] for x in says if x[0] == 'w'}:
+        # (By plain calls alone, and only ever more of them: from an empty list it ends at the fewest.)
+        print(f'{len(new)} arguments are wider than a word after all')
+        with WIDE_LIST.open('a', encoding='utf-8', newline='\n') as f:
+            f.writelines(sorted(f'{m} {at:x} {reg} given\n' for m, at, reg in new))
+        settled = False
+    for x in [x for x in says if x[0] == 'w']:
+        del says[x]
     if a.infer:
         said = work.names.infer([x for x in says if x[0] != '?'])
-        settled = 'nothing new' in said
-        print(said)
+        settled = 'nothing new' in said and settled
+        print(said if settled else said.replace('nothing new', 'no new type'))
     if a.missing:
         objects = collections.defaultdict(collections.Counter)
         for (_, of, offset, n), times in ((x, k) for x, k in says.items() if x[0] == '?'):

@@ -307,6 +307,19 @@ static void notePointer(Runtime *rt,u32 site,u32 target,u32 ints,u32 floats){
     if(!seen.emplace(site,name[0]=='-'?std::to_string(target):name,ints,floats).second)return;
     if(FILE *const f=std::fopen(path,"a")){std::fprintf(f,"%x %s %x %x %x\n",site,name,target,ints,floats);std::fclose(f);}
 }
+const bool g_noteWide=VP2S_ENV("VP2S_DECOMP_WIDE")!=nullptr;
+void noteWide(const Call &call,void (*run)(const Call &),u32 ints,u32 whole){
+    const CleanRoutine *routine=nullptr;
+    static std::set<std::pair<void (*)(const Call &),u32>> seen;
+    for(u32 i=0;i<ints;++i){
+        const uint64_t v=call.arg64(int(i));
+        if(v==uint64_t(Call::sx32(uint32_t(v))) || !seen.emplace(run,i).second)continue;
+        static const std::unordered_map<void *,const CleanRoutine *> all=[]{
+            std::unordered_map<void *,const CleanRoutine *> m;for(const CleanRoutine *c=g_clean;c;c=c->next)m.emplace(reinterpret_cast<void *>(c->run),c);return m;}();
+        if(!routine){const auto it=all.find(reinterpret_cast<void *>(run));if(it==all.end())return;routine=it->second;}
+        if(FILE *const f=std::fopen(VP2S_ENV("VP2S_DECOMP_WIDE"),"a")){
+            std::fprintf(f,"%x %x %x %u %s %llx %x\n",routine->address,routine->guard,routine->guard2,i,whole>>i&1?"i64":"i32",(unsigned long long)v,uint32_t(call.ctx->r[31].ud[0]));std::fclose(f);}}
+}
 Bridge::Bridge(u32 target,bool direct):regs_(*g_call->ctx),target_(target),direct_(direct),site_(target),sp_(regs_.r[29].uw[0]),ra_(regs_.r[31].uw[0]){}
 Bridge::~Bridge()=default;
 void Bridge::run(){

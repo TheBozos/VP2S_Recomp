@@ -1539,6 +1539,30 @@ then `v74.hp`): 15,651 variables and 9,358 parameters, 126,531 uses. A record in
 (1,212 fields; `BattleAttack(v1).flight.speed`), a field read as another type says so (`.as<f32>()`, 4,046 uses), four
 floats at once are `.whole()` (7,711). 32,816 accesses are still written as plain addresses. Checked as the first part.
 
+## Arguments of 32 bits (batch 294, 2026-12-30)
+
+13,473 arguments were an `i64`, nearly all because their routine passes them on whole. 568 are now. Results: 2,115 are an `i64`,
+were 4,489.
+
+An ordinary number or an address lies in a register as a word with its sign above it, so an argument that every caller gives
+so can be an `i32` whatever the routine does with it. `tools/vp2_clean_wide.py` finds the others, and writes
+`tools/vp2_clean_wide.txt`: what is 64 bits wide at its source (64-bit loads and sums, halves of vectors, unsigned words) spreads
+through locals, results, calls, and calls by class tables. For callers that are not plain C++ it reads the original's
+instructions before each direct call. The converter holds every direct call to the list and adds what does not fit (3).
+
+The proof cannot see an argument cut wrongly: it starts each routine with words. So:
+
+- Values that a routine computes and passes to a call out of it are compared whole there, as before.
+- `VP2S_DECOMP_WIDE=FILE` notes each argument given through the registers that is no word; `tools/vp2_check_wide.py` tells
+  those declared `i32`. The first build failed 4 of 18 scenes, and this named the place: `2c61d0`, two 64-bit words of a drawing
+  register, from a caller that is not converted. That is why the instructions are read too.
+- Left there now: `3ccf60` `t0` and `3dfe30` `a2`: registers their caller never set.
+
+What a call by address gives where no test plays it stays a guess: for the results of such calls, 4,048 arguments would be wide.
+
+Checked: the proof of every routine (0 of 21,964 differ, 168 never ran to their end), 18 of 18 scenes, 110 of 110 jobs, co-op,
+save states, moved reads. Not run: the full sweep of 832 jobs.
+
 ## One function, one result (batch 293, 2026-12-30)
 
 `absoluteOfFloat` gave an i32 (the mask it worked with) and its number beside it. The analysis of batch 291 now serves v0 as well

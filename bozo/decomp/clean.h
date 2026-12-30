@@ -390,6 +390,11 @@ template<class T> T argument(const Call &call,int &ints,int &floats){
     else if constexpr(std::is_same_v<T,i64>)return i64(call.arg64(ints++));
     else return T(call.arg(ints++));
 }
+// VP2S_DECOMP_WIDE=FILE: each argument given through the registers that is no word (its upper half is not its sign), once by routine
+// and register: "symbol, register, i32 or i64 as it is declared". A direct call from one cleaned routine to another is held to
+// it by the converter (tools/vp2_clean_wide.txt); by a class's table or from a draft or the port nothing else would tell.
+extern const bool g_noteWide;
+void noteWide(const Call &call,void (*run)(const Call &),u32 ints,u32 whole);
 template<class R> constexpr char kResult=std::is_void_v<R>?'v':std::is_same_v<R,f32>?'f':'i';
 template<auto Fn> struct Bind;
 template<class R,class... A,R (*Fn)(A...)> struct Bind<Fn> {
@@ -398,6 +403,9 @@ template<class R,class... A,R (*Fn)(A...)> struct Bind<Fn> {
         const Call *const outer=g_call;const u32 stack=g_stack;g_call=&call;g_stack=call.sp();
         [[maybe_unused]] int ints=0,floats=0;
         std::tuple<A...> args{argument<A>(call,ints,floats)...};   // (braces: left to right)
+        if(g_noteWide)[[unlikely]]{
+            u32 n=0,whole=0;((std::is_same_v<A,f32>?0u:(whole|=u32(std::is_same_v<A,i64>)<<n++)),...);
+            noteWide(call,&run,n,whole);}
         if constexpr(std::is_void_v<R>)std::apply(Fn,args);
         else{
             const R r=std::apply(Fn,args);

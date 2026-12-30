@@ -236,7 +236,7 @@ std::optional<bool> nativeAssetInstruction(uint8_t *,R5900Context *c,Runtime *rt
         decomp::moved::objectsBack(at,bytes-0x20,"freed");   // a moved heap object: its last bytes stay in the freed memory
         // The guest RAM itself, not guestBytes: a freed pool (a battle's 13 MB, events 541-546) holds moved records, and
         // only the asset ranges in it are read, never a record.
-        assets.release(at,bytes-0x20,rt->memory.hostPointer(at,bytes-0x20));
+        assets.release(at,bytes-0x20,rt->memory.hostPointer(at,bytes-0x20));   // raw RAM
         // Cleaned routines against their drafts: an ended thread's stack is a freed block, with only the draft's saved
         // registers in it. What a freed block held is not compared. (=2: left alone, for the card load, where the game draws
         // a model once more after freeing its file.)

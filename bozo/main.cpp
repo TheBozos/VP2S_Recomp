@@ -1394,7 +1394,7 @@ public:
     void watchLibrary(bozo::ee::Dispatcher &d,R5900Context *c,uint32_t target,const char *when) {
         static const uint32_t watch=[]{const char *v=VP2S_ENV("VP2S_BOZO_WATCH");return v?uint32_t(std::strtoul(v,nullptr,16))&~15u:0u;}();
         if(!watch)return;
-        uint32_t now[4]={};if(const auto *p=d.runtime().memory.hostPointer(watch,16))std::memcpy(now,p,16);
+        uint32_t now[4]={};if(const auto *p=vp2s::guestBytes(&d.runtime(),watch,16))std::memcpy(now,p,16);
         if(watchPrimed && std::memcmp(now,watchSeen,16))
             std::fprintf(stderr,"[vp2s:watch] %s library %x ra=%x a0=%x a1=%x a2=%x frames=%llu: %08x %08x %08x %08x -> %08x %08x %08x %08x\n",when,target,c->r[31].uw[0],
                 c->r[4].uw[0],c->r[5].uw[0],c->r[6].uw[0],(unsigned long long)native.framesEnded(),watchSeen[0],watchSeen[1],watchSeen[2],watchSeen[3],now[0],now[1],now[2],now[3]);
@@ -1421,7 +1421,7 @@ public:
             std::string detail;
             if(c->r[31].uw[0]==0x112fc0){
                 // Type-2 queue entry: the 1152c0 multi-copy frame effect's packet (ctx = *(35de60)).
-                auto &m=d.runtime().memory;const auto word=[&](uint32_t at){uint32_t v=0;if(const auto *p=m.hostPointer(at,4))std::memcpy(&v,p,4);return v;};
+                const auto word=[&](uint32_t at){uint32_t v=0;if(const auto *p=vp2s::guestBytes(&d.runtime(),at,4))std::memcpy(&v,p,4);return v;};
                 const auto ctx=word(0x35de60),flags=word(ctx+0x3e7c);float r0,r1;const auto f0=word(ctx+0x3e80),f1=word(ctx+0x3e84);std::memcpy(&r0,&f0,4);std::memcpy(&r1,&f1,4);
                 detail=std::format(" [effect ctx={:x} on/planes/final/n={:08x} r={}..{} final={:x} frame={:x} 3c70={:x} 3c74={:x} 3c77={:x} size={}x{} near:",ctx,flags,r0,r1,word(ctx+0x3e88),
                     word(ctx+0x1e0)&0xffff,word(ctx+0x3c70)&0xffff,word(ctx+0x3c74)&0xffff,(word(ctx+0x3c74)>>24)&0xff,int16_t(word(ctx+0x3c6c)),int16_t(word(ctx+0x3c6e)));
@@ -1431,7 +1431,7 @@ public:
             }
             if(c->r[31].uw[0]==0x112fe0){
                 // Type-3 queue entry: a source-chain DMA (s1); each REF with its asset origin.
-                auto &m=d.runtime().memory;const auto qword=[&](uint32_t at){uint64_t v=0;if(const auto *p=m.hostPointer(at,8))std::memcpy(&v,p,8);return v;};
+                const auto qword=[&](uint32_t at){uint64_t v=0;if(const auto *p=vp2s::guestBytes(&d.runtime(),at,8))std::memcpy(&v,p,8);return v;};
                 detail=" [chain";uint32_t at=c->r[17].uw[0]&0x1ffffff;
                 for(unsigned k=0;k<8;++k){const auto tag=qword(at);const unsigned id=unsigned(tag>>28)&7,qwc=unsigned(tag&0xffff);const auto address=uint32_t(tag>>32)&0x1ffffff;
                     const auto origin=nativeAssets().origin(address);
@@ -1440,7 +1440,7 @@ public:
                     // CNT's payload follows its tag (data, not tags); NEXT goes to its address.
                     if(id==7 || id==0)break;at=id==1?at+16+16*qwc:id==2?address:at+16;}
                 // The queue (s2) entry being run: +0 type, +4 chain, +8 t0, +c owner (1131c0's t1).
-                const auto word=[&](uint32_t a){uint32_t v=0;if(const auto *p=m.hostPointer(a,4))std::memcpy(&v,p,4);return v;};
+                const auto word=[&](uint32_t a){uint32_t v=0;if(const auto *p=vp2s::guestBytes(&d.runtime(),a,4))std::memcpy(&v,p,4);return v;};
                 const auto queue=c->r[18].uw[0],entry=word(queue+4)+16*uint32_t(int16_t(word(queue+8)>>16));
                 const auto owner=word(entry+0xc);
                 detail+=std::format("] [entry {:x} owner={:x} class={:x} {:x}]",entry,owner,owner?word(owner):0u,owner?word(owner+4):0u);
@@ -1471,7 +1471,7 @@ public:
         // changed (the change happened in guest code since the previous library call, whose target is printed too).
         if(static const uint32_t watch=[]{const char *v=VP2S_ENV("VP2S_BOZO_WATCH_LIB");return v?uint32_t(std::strtoul(v,nullptr,16)):0u;}();watch){
             static uint32_t last=0,lastTarget=0,lastRa=0;uint32_t now=0;
-            if(const auto *p=d.runtime().memory.hostPointer(watch,4))std::memcpy(&now,p,4);
+            if(const auto *p=vp2s::guestBytes(&d.runtime(),watch,4))std::memcpy(&now,p,4);
             if(now!=last)std::fprintf(stderr,"[vp2s:watch] %x: %08x -> %08x before library %x (ra=%x a0=%x a1=%x a2=%x); previous library %x ra=%x frame=%llu\n",
                 watch,last,now,target,c->r[31].uw[0],a0,a1,a2,lastTarget,lastRa,(unsigned long long)native.framesEnded());
             last=now;lastTarget=target;lastRa=c->r[31].uw[0];}
@@ -1511,7 +1511,7 @@ public:
                 // the languages are laid then (the frame hook found it closed), before the read is answered.
                 if(vp2s::textTablePending())vp2s::applyLanguages(&d.runtime(),native.libraries().cd.disc,native.libraries().cd.imagePath);
                 if(auto served=vp2s::languageRead(a0,a1)){
-                    auto *to=static_cast<uint8_t *>(d.runtime().memory.hostPointer(vp2s::NativeAssets::address(a2),uint32_t(served->bytes.size())));
+                    auto *to=static_cast<uint8_t *>(d.runtime().memory.hostPointer(vp2s::NativeAssets::address(a2),uint32_t(served->bytes.size())));   // raw RAM
                     if(!to)throw std::runtime_error("language disc read outside EE RAM");
                     std::memcpy(to,served->bytes.data(),served->bytes.size());
                     for(const auto &p:served->pieces)assets.relabel(a2+p.at,p.length,vp2s::AssetOrigin{vp2s::AssetOrigin::Kind::Disc,p.usaByte,0,0});
@@ -1528,7 +1528,7 @@ public:
                 r.first=uint32_t(std::strtoul(v,&e,16));if(e && *e=='-')r.second=uint32_t(std::strtoul(e+1,nullptr,16));}return r;}();
             if(a0>=traceDisc.first && a0<=traceDisc.second)
             {std::string stack;   // the code addresses on the first 0x400 stack bytes: the path to the read
-                for(uint32_t k=0;k<0x400;k+=4)if(const auto *p=d.runtime().memory.hostPointer(c->r[29].uw[0]+k,4)){uint32_t v;std::memcpy(&v,p,4);
+                for(uint32_t k=0;k<0x400;k+=4)if(const auto *p=vp2s::guestBytes(&d.runtime(),c->r[29].uw[0]+k,4)){uint32_t v;std::memcpy(&v,p,4);
                     if(v>=0x100000 && v<0x600000 && !(v&3))stack+=std::format(" {:x}",v);}
                 std::fprintf(stderr,"[vp2s:disc] read lbn=%x sectors=%x to=%x ra=%x frame=%llu stack:%s\n",a0,a1,a2,c->r[31].uw[0],(unsigned long long)native.framesEnded(),stack.c_str());}
         }else if(target==0x132c88u || target==0x132e40u){
@@ -1544,7 +1544,7 @@ public:
         boundaryHash(d);
         // Diagnostic: the code addresses on the first 0x200 stack bytes (saved return addresses) name the path.
         std::string stack;
-        for(uint32_t k=0;k<0x200;k+=4)if(const auto *p=d.runtime().memory.hostPointer(c->r[29].uw[0]+k,4)){uint32_t v;std::memcpy(&v,p,4);
+        for(uint32_t k=0;k<0x200;k+=4)if(const auto *p=vp2s::guestBytes(&d.runtime(),c->r[29].uw[0]+k,4)){uint32_t v;std::memcpy(&v,p,4);
             if(v>=0x100000 && v<0x600000 && !(v&3))stack+=std::format(" sp+{:x}={:x}",k,v);}
         throw std::runtime_error(std::format("unported device read {:x} at pc={:x} (ra {:x}, a0 {:x}, t9 {:x}, sp {:x}) stack:{}",address,c->pc,c->r[31].uw[0],c->r[4].uw[0],c->r[25].uw[0],c->r[29].uw[0],stack));
     }
@@ -1563,7 +1563,7 @@ public:
         std::string stack;
         const uint32_t sp=c->r[29].uw[0];
         for(uint32_t k=0;k<0x200;k+=4)
-            if(const auto *p=d.runtime().memory.hostPointer(sp+k,4)){uint32_t v;std::memcpy(&v,p,4);
+            if(const auto *p=vp2s::guestBytes(&d.runtime(),sp+k,4)){uint32_t v;std::memcpy(&v,p,4);
                 if(v>=0x100000 && v<0x400000 && !(v&3))stack+=std::format(" sp+{:x}={:x}",k,v);}
         throw std::runtime_error(std::format("unported device write {:x} at pc={:x} a0={:x} a1={:x} a2={:x} ra={:x} sp={:x} s0..s7={:x} {:x} {:x} {:x} {:x} {:x} {:x} {:x} stack:{}",
             address,c->pc,c->r[4].uw[0],c->r[5].uw[0],c->r[6].uw[0],c->r[31].uw[0],sp,
@@ -1594,7 +1594,7 @@ public:
                 uint32_t h[8];std::memcpy(h,id.data(),32);   // 0, id, load, text, data, bss, ctor range
                 const uint32_t load=h[2],end=load+0x40+h[3]+h[4]+h[5];
                 if(target<load || target>=end)continue;
-                const auto *ram=d.runtime().memory.hostPointer(load,64);if(!ram)continue;
+                const auto *ram=vp2s::guestBytes(&d.runtime(),load,64);if(!ram)continue;
                 int first=-1;for(int k=0;k<64;++k)if(ram[k]!=id[size_t(k)]){first=k;break;}
                 std::string mem,want;for(int k=0;k<64;k+=4){uint32_t a,b;std::memcpy(&a,ram+k,4);std::memcpy(&b,id.data()+k,4);
                     mem+=std::format(" {:08x}",a);want+=std::format(" {:08x}",b);}
@@ -1628,13 +1628,13 @@ std::optional<bool> nativeObservedSites(uint8_t *ram,R5900Context *ctx,Runtime *
     if(pc==0x239f70 || pc==0x25aa30){
         if(pc==0x25aa30){
             const auto object=ctx->r[5].uw[0]-0x90;
-            const auto read=[&](uint32_t at){uint32_t v;const auto *p=rt->memory.hostPointer(at,4);if(at<0x100000 || at>0x2000000-4 || !p)throw std::runtime_error("native mipmap metadata outside EE RAM");std::memcpy(&v,p,4);return v;};
+            const auto read=[&](uint32_t at){uint32_t v;const auto *p=vp2s::guestBytes(rt,at,4);if(at<0x100000 || at>0x2000000-4 || !p)throw std::runtime_error("native mipmap metadata outside EE RAM");std::memcpy(&v,p,4);return v;};
             const auto current=read(0x35ddf8);
             throw std::runtime_error(std::format("native mipmap producer required: object={:x} type={:x} source={:x} flags={:08x} parameters={:08x}/{:08x}/{:08x} sceneMipmap={:x}",
                 object,read(object),read(object+0x94),read(object+0xac),read(object+0xa0),read(object+0xa4),read(object+0xa8),read(current+0x444c)));
         }
         const auto object=ctx->r[4].uw[0];
-        const auto word=[&](uint32_t at){uint32_t value;const auto *p=rt->memory.hostPointer(at,4);
+        const auto word=[&](uint32_t at){uint32_t value;const auto *p=vp2s::guestBytes(rt,at,4);
             if(at<0x100000 || uint64_t(at)+4>0x2000000 || !p)throw std::runtime_error("native mesh metadata outside EE RAM");
             std::memcpy(&value,p,4);return value;};
         const auto model=word(object+0x7bc);
@@ -1650,7 +1650,7 @@ std::optional<bool> nativeObservedSites(uint8_t *ram,R5900Context *ctx,Runtime *
             std::fprintf(stderr,"[vp2s:enqueue] ra=%x queue=%x type=%u source=%x count=%u owner=%x\n",
                          ctx->r[31].uw[0],ctx->r[4].uw[0],ctx->r[5].uw[0],ctx->r[7].uw[0],ctx->r[8].uw[0],ctx->r[9].uw[0]);
             if(ctx->r[31].uw[0]==0x447d64 && ctx->r[9].uw[0]>=0x100090){
-                const auto word=[&](uint32_t at){uint32_t value;const auto *p=rt->memory.hostPointer(at,4);
+                const auto word=[&](uint32_t at){uint32_t value;const auto *p=vp2s::guestBytes(rt,at,4);
                     if(at<0x100000 || at>0x2000000-4 || !p)throw std::runtime_error("resource metadata diagnostic outside EE RAM");
                     std::memcpy(&value,p,4);return value;};
                 const auto object=ctx->r[9].uw[0]-0x90,buffer=word(object+0x228);
@@ -1659,24 +1659,24 @@ std::optional<bool> nativeObservedSites(uint8_t *ram,R5900Context *ctx,Runtime *
                 std::fprintf(stderr,"[vp2s:resource] object=%x type=%x buffer=%x origin=%u/%llx/%u+%x\n",object,word(object),buffer,origin?unsigned(origin->kind):999,origin?(unsigned long long)origin->disc:0,origin?origin->part:0,origin?origin->offset:0);
             }
             if(ctx->r[31].uw[0]==0x2ef3b8){
-                const auto *saved=rt->memory.hostPointer(ctx->r[29].uw[0],8);uint64_t caller=0;
+                const auto *saved=vp2s::guestBytes(rt,ctx->r[29].uw[0],8);uint64_t caller=0;
                 if(!saved)throw std::runtime_error("UI producer return outside owned RAM");
                 std::memcpy(&caller,saved,8);
                 std::fprintf(stderr,"[vp2s:producer] UI caller=%x\n",static_cast<uint32_t>(caller));
                 if(caller==0x2ec9e8 && ctx->r[9].uw[0]>=0x1000b0){
                     const auto layer=ctx->r[9].uw[0]-0xb0;
-                    const auto word=[&](uint32_t at){uint32_t v;const auto *p=rt->memory.hostPointer(at,4);
+                    const auto word=[&](uint32_t at){uint32_t v;const auto *p=vp2s::guestBytes(rt,at,4);
                         if(at<0x100000 || at>0x2000000-4 || !p)throw std::runtime_error("UI metadata diagnostic outside EE RAM");
                         std::memcpy(&v,p,4);return v;};
                     std::fprintf(stderr,"[vp2s:UI] layer=%x type=%x kind=%x first=%x\n",layer,word(layer),word(layer+0x10),word(layer+8));
                     const auto current=word(0x35ddf8);
                     std::fprintf(stderr,"[vp2s:UI] object type=%x job=%x pass=%u pending=%x,%x flags=%x control=%x\n",
-                        word(layer+0x20),word(layer+0xb0),unsigned(*rt->memory.hostPointer(layer+0x85,1)),
+                        word(layer+0x20),word(layer+0xb0),unsigned(*vp2s::guestBytes(rt,layer+0x85,1)),
                         word(current+0x40a8),word(current+0x40ac),word(current+0x40dc),word(layer+0xc8));
                     std::array<uint32_t,16> seen{};auto element=word(layer+8);
                     for(unsigned i=0;i<seen.size() && element && element!=layer;++i){
                         if(std::find(seen.begin(),seen.begin()+i,element)!=seen.begin()+i)break;seen[i]=element;
-                        const auto type=word(element);const auto *flags=rt->memory.hostPointer(element+0x39,5);
+                        const auto type=word(element);const auto *flags=vp2s::guestBytes(rt,element+0x39,5);
                         if(!flags)throw std::runtime_error("UI flags diagnostic outside EE RAM");
                         std::fprintf(stderr,"[vp2s:UI] element=%x type=%x build=%x draw=%x visible=%u built=%u enabled=%u\n",element,type,word(type+0x20),word(type+0x1c),flags[0],flags[2],flags[4]);
                         if(type==0x15a450){
@@ -1694,7 +1694,7 @@ std::optional<bool> nativeObservedSites(uint8_t *ram,R5900Context *ctx,Runtime *
                 }
             }
             if(ctx->r[31].uw[0]==0x120f50){
-                const auto *saved=rt->memory.hostPointer(ctx->r[29].uw[0]+0x20,8);uint64_t caller=0;
+                const auto *saved=vp2s::guestBytes(rt,ctx->r[29].uw[0]+0x20,8);uint64_t caller=0;
                 if(!saved)throw std::runtime_error("packet-builder return record outside RAM");
                 std::memcpy(&caller,saved,8);
                 std::fprintf(stderr,"[vp2s:producer] builder=%x caller=%x\n",ctx->r[17].uw[0],static_cast<uint32_t>(caller));
@@ -1906,7 +1906,7 @@ void siteAudit(Runtime *rt,const std::string &spec){
         for(unsigned i=0;i<u16(0x2c);++i){const size_t ph=u32(0x1c)+i*size_t(u16(0x2a));
             if(u32(ph)!=1)continue;const uint32_t off=u32(ph+4),va=u32(ph+8),fs=u32(ph+16);
             if(off+uint64_t(fs)>d.size())continue;
-            if(auto *p=rt->memory.hostPointer(va,fs))std::memcpy(p,d.data()+off,fs);}};
+            if(auto *p=rt->memory.hostPointer(va,fs))std::memcpy(p,d.data()+off,fs);}};   // raw RAM
     std::vector<std::filesystem::path> images;
     for(const auto &e:std::filesystem::directory_iterator(dir))if(e.path().extension()==".externals")images.push_back(e.path());
     std::sort(images.begin(),images.end(),[](auto &a,auto &b){return std::pair(a.stem()!="main",a)<std::pair(b.stem()!="main",b);});
@@ -1916,7 +1916,7 @@ void siteAudit(Runtime *rt,const std::string &spec){
         const auto name=ext.stem().string();load(dir/(name+".elf"));
         std::ifstream in(ext);std::string line,kind,at;size_t moduleOpen=0,moduleTotal=0;
         while(std::getline(in,line)){std::istringstream fields(line);if(!(fields>>kind>>at) || kind!="native")continue;const uint32_t pc=uint32_t(std::stoul(at,nullptr,16));++moduleTotal;
-            uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+            uint32_t word=0;if(const auto *p=vp2s::guestBytes(rt,pc,4))std::memcpy(&word,p,4);
             R5900Context blank{};blank.r[29].uw[0]=0x1fff000;blank.pc=pc;bool taken=false;std::string why;size_t step=0;
             for(size_t i=0;i<kNativeSteps && !taken;++i){step=i;
                 try{if(nativeSteps[i](rt->memory.ram(),&blank,rt,pc))taken=true;}
@@ -2051,12 +2051,12 @@ bool dispatchNativeInstructionTimed(uint8_t *ram,R5900Context *ctx,Runtime *rt,u
 bool watchedNativeInstruction(uint8_t *ram,R5900Context *ctx,Runtime *rt,uint32_t pc) {
     static const uint32_t watch=[]{const char *v=VP2S_ENV("VP2S_BOZO_WATCH");return v?uint32_t(std::strtoul(v,nullptr,16))&~15u:0u;}();
     if(!watch || !rt)return dispatchNativeInstruction(ram,ctx,rt,pc);
-    uint32_t before[4]={};if(const auto *p=rt->memory.hostPointer(watch,16))std::memcpy(before,p,16);
+    uint32_t before[4]={};if(const auto *p=vp2s::guestBytes(rt,watch,16))std::memcpy(before,p,16);
     static uint32_t last[4]={},lastPc=0;static bool primed=false;
     if(primed && std::memcmp(before,last,16))std::fprintf(stderr,"[vp2s:watch] between pc=%x and pc=%x ra=%x %08x %08x %08x %08x -> %08x %08x %08x %08x\n",lastPc,pc,ctx?ctx->r[31].uw[0]:0u,
         last[0],last[1],last[2],last[3],before[0],before[1],before[2],before[3]);
     const bool handled=dispatchNativeInstruction(ram,ctx,rt,pc);
-    uint32_t after[4]={};if(const auto *p=rt->memory.hostPointer(watch,16))std::memcpy(after,p,16);
+    uint32_t after[4]={};if(const auto *p=vp2s::guestBytes(rt,watch,16))std::memcpy(after,p,16);
     if(std::memcmp(before,after,16))std::fprintf(stderr,"[vp2s:watch] pc=%x ra=%x %08x %08x %08x %08x -> %08x %08x %08x %08x\n",pc,ctx?ctx->r[31].uw[0]:0u,
         before[0],before[1],before[2],before[3],after[0],after[1],after[2],after[3]);
     std::memcpy(last,after,16);lastPc=pc;primed=true;
@@ -2359,7 +2359,7 @@ int main(int argc,char **argv) {
         // map object [[48e048] + 8] + c4, run as one engine out-call between frames. It returns the heights of every
         // surface the column crosses (0 outside the map's collision grid). Every machine calls it the same way.
         const auto coopColumn=[d=&dispatcher](Runtime *rt,const R5900Context *ctx,const float (&at)[3],float *heights,int max)->int{
-            const auto word=[&](uint32_t a){uint32_t v=0;if(const auto *p=rt->memory.hostPointer(a,4))std::memcpy(&v,p,4);return v;};
+            const auto word=[&](uint32_t a){uint32_t v=0;if(const auto *p=vp2s::guestBytes(rt,a,4))std::memcpy(&v,p,4);return v;};
             if(!ctx || !rt->functions.generated(0x3e6d30) || word(0x3e6d30)!=0x27bdfdf0u)return -1;   // mod003 (field) not resident
             const uint32_t field=word(vp2s::coop::kGhostLeader),map=field?word(field+8):0,collision=map?word(map+0xc4):0;
             if(!collision)return -1;
@@ -2368,7 +2368,7 @@ int main(int argc,char **argv) {
             const uint32_t sp=uint32_t(ctx->r[29].uw[0]);
             if(sp<0x110000 || sp>=0x2000000)return -1;
             const uint32_t kPoint=(sp-0x400)&~15u,kHeights=kPoint+0x10,kStack=kPoint-0x10;constexpr int kMax=128;
-            auto *point=rt->memory.hostPointer(kPoint,16);const float q[4]={at[0],at[1],at[2],1.f};std::memcpy(point,q,16);
+            auto *point=vp2s::guestBytes(rt,kPoint,16);const float q[4]={at[0],at[1],at[2],1.f};std::memcpy(point,q,16);
             R5900Context call=*ctx;
             call.r[4].ud[0]=collision;call.r[5].ud[0]=kPoint;call.r[6].ud[0]=kHeights;call.r[7].ud[0]=0;
             call.r[8].ud[0]=1;call.r[9].ud[0]=0;call.r[10].ud[0]=1;call.r[11].ud[0]=0;call.r[29].ud[0]=kStack;
@@ -2379,15 +2379,15 @@ int main(int argc,char **argv) {
             d->endOutcall(&call);
             if(call.pc!=0)throw std::runtime_error("co-op column query 3e6d30 did not return");
             const int n=std::clamp(int(call.r[2].sw[0]),0,kMax);
-            if(heights)std::memcpy(heights,rt->memory.hostPointer(kHeights,4*std::min(n,max)),4*std::min(n,max));
+            if(heights)std::memcpy(heights,vp2s::guestBytes(rt,kHeights,4*std::min(n,max)),4*std::min(n,max));
             return n;};
         if(const char *dump=VP2S_ENV("VP2S_COOP_COLUMN_DUMP")){auto previous=host.native.onFrame;Runtime *rt=&dispatcher.runtime();const uint64_t when=std::strtoull(dump,nullptr,10);
             host.native.onFrame=[previous,rt,when,coopColumn](uint64_t frame,const R5900Context *ctx){if(previous)previous(frame,ctx);
                 if(frame!=when)return;
-                const auto word=[&](uint32_t a){uint32_t v=0;if(const auto *p=rt->memory.hostPointer(a,4))std::memcpy(&v,p,4);return v;};
-                const uint32_t who=word(word(vp2s::coop::kGhostLeader)+0x18);float l[3];std::memcpy(l,rt->memory.hostPointer(who+0xa0,12),12);
+                const auto word=[&](uint32_t a){uint32_t v=0;if(const auto *p=vp2s::guestBytes(rt,a,4))std::memcpy(&v,p,4);return v;};
+                const uint32_t who=word(word(vp2s::coop::kGhostLeader)+0x18);float l[3];std::memcpy(l,vp2s::guestBytes(rt,who+0xa0,12),12);
                 std::fprintf(stderr,"[coop:column] leader %x at %.1f %.1f %.1f\n",who,l[0],l[1],l[2]);
-                if(const uint32_t cam=word(vp2s::coop::kFieldCamera)){float m[16];std::memcpy(m,rt->memory.hostPointer(cam+0x2f0,64),64);
+                if(const uint32_t cam=word(vp2s::coop::kFieldCamera)){float m[16];std::memcpy(m,vp2s::guestBytes(rt,cam+0x2f0,64),64);
                     float c[3];for(int j=0;j<3;++j)c[j]=-(m[j]*m[3]+m[4+j]*m[7]+m[8+j]*m[11]);
                     float h[128];const int n=coopColumn(rt,ctx,c,h,128);
                     std::fprintf(stderr,"[coop:column] camera %.1f %.1f %.1f column %d first %.1f\n",c[0],c[1],c[2],n,n>0?h[0]:0.f);}
@@ -2421,7 +2421,7 @@ int main(int argc,char **argv) {
                     return v;}();
                 // A record moved out of RAM (decomp/moved.h) is written where it lives now.
                 for(const auto &p:pokes)if(frame>=p.from && frame<=p.to){
-                    uint8_t *q=vp2s::decomp::moved::at(p.at,4);if(!q)q=rt->memory.hostPointer(p.at,4);if(q)std::memcpy(q,&p.word,4);}};}
+                    uint8_t *q=vp2s::decomp::moved::at(p.at,4);if(!q)q=rt->memory.hostPointer(p.at,4);if(q)std::memcpy(q,&p.word,4);}};}   // raw RAM
         // Save states (--save-state FILE --save-state-at N, --load-state FILE [--load-state-at N]):
         // VP2S's own part. The engine saves EE memory, the dispatcher, the kernel, its libraries
         // and its host; VP2S adds the IOP modules' host, the SDK clock and the native owners that
@@ -3056,7 +3056,7 @@ int main(int argc,char **argv) {
             auto &memory=dispatcher.runtime().memory;
             const auto word=[&](uint32_t address) {
                 uint32_t value=0;
-                const auto *p=memory.hostPointer(address,sizeof(value));
+                const auto *p=memory.hostPointer(address,sizeof(value));   // raw RAM
                 if(!p)throw std::runtime_error("queue diagnostic address outside native RAM");
                 std::memcpy(&value,p,sizeof(value));return value;
             };

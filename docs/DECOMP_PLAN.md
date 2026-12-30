@@ -1539,6 +1539,25 @@ then `v74.hp`): 15,651 variables and 9,358 parameters, 126,531 uses. A record in
 (1,212 fields; `BattleAttack(v1).flight.speed`), a field read as another type says so (`.as<f32>()`, 4,046 uses), four
 floats at once are `.whole()` (7,711). 32,816 accesses are still written as plain addresses. Checked as the first part.
 
+## Port code that read where the game's objects no longer are (batch 288, 2026-12-30)
+
+The complete ctest, run for the first time since the build was made faster, had ten failures of 130:
+
+- **The four trace tests were right.** They compare the originals (`VP2S_DECOMP=off`) with the drafts, call by call. The cloth and
+  hair of issue #32, merged from `main` on 2026-12-28, read the chains and joints with `memory.hostPointer`: on this branch those
+  objects are out of guest RAM and only filler stands there, so which chains were calculated went wrong. The co-op ghosts' ground query
+  read the field manager the same way (what that did to a ghost was not measured). All port code goes through `guestBytes` now, and
+  `vp2s-bozo-decomp-moved-reads` refuses a new raw read (one that means guest RAM itself says "raw RAM").
+  After it: 63.5 million records equal in field, field with a hold, talk and battle.
+- The scenes, the jobs and the proof compare the drafts with the C++. **A fault in a handler both share does not show there**; only the
+  trace tests and `vp2s-bozo-decomp-check` look at the originals. They belong to every milestone and to every merge from `main`.
+- Two controller checks did not link any more, and the build stopped before three timer checks were made (`tests/nothing_moved.cpp`).
+- The proof as a ctest ran out of its time: four parts now, 8 rounds, with the classes' method slots and the judged list.
+
+On the build with all of it: the 18 scenes and the 110 jobs pass, the proof has 0 bad of 21,966 routines (168 never ran to their end),
+the nine co-op tests, the kept-thread test and the raw-read test pass. The complete ctest was not repeated as one run: its ten
+failures were each run again after their fix. The full sweep of 832 jobs is from build 285.
+
 ## Co-op on the decompiled game, and threads that kept a save from being made (batch 287, 2026-12-29)
 
 The nine co-op tests were played on this branch for the first time since the retries of batches 283 and 284: eight failed.

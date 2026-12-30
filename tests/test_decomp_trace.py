@@ -1,6 +1,7 @@
 """The trace check of the resumable decompiled routines (bozo/decomp/install.cpp, tools/vp2_decomp_trace.py): the
-same scene run twice, with the recompiled originals (VP2S_DECOMP=off) and with the decompiled routines, each recording
-its routines' entries, exits and guest calls; the two traces must be equal, and each routine in --expect must appear.
+same scene run twice, with the recompiled originals (VP2S_DECOMP=off) and with the drafts (VP2S_DECOMP_DRAFTS=1), each
+recording its routines' entries, exits and guest calls (the plain C++ calls its neighbours directly and records no call:
+the proof and the scenes compare it with the drafts); the two traces must be equal, and each routine in --expect must appear.
 
     test_decomp_trace.py <exe> <iso> --expect 0x36c720 [...] -- <run arguments (--frames, --load-state, ...)>
 """
@@ -42,6 +43,8 @@ def main():
             trace = Path(tmp) / f'{mode}.bin'
             env = dict(os.environ, VP2S_DECOMP=mode, VP2S_DECOMP_RECORD=str(trace), PS2X_PAD_NO_HOST='1',
                        PS2X_WINDOW_NO_FOCUS='1', VP2S_BOZO_SEED='1')
+            if mode == 'on':
+                env['VP2S_DECOMP_DRAFTS'] = '1'
             env.update(item.split('=', 1) for item in a.env)
             run = subprocess.run([a.exe, '--iso', a.iso] + rest, env=env, stdout=subprocess.PIPE,
                                  stderr=subprocess.STDOUT, timeout=1800)

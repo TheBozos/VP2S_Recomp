@@ -108,13 +108,13 @@ uint64_t clothRound=0;uint32_t clothUpdate=0;int clothPart=0,clothParts=2;
 struct ClothStep{bool held=false;uint32_t step=0,time=0;};
 ClothStep clothStep;                                     // the globals' own values while a chain runs at 120
 constexpr uint32_t kStep=0x35ded8,kFrameTime=0x35dee8;
-uint32_t clothWord(Runtime *rt,uint32_t at){uint32_t v=0;if(const auto *p=rt->memory.hostPointer(at,4))std::memcpy(&v,p,4);return v;}
+uint32_t clothWord(Runtime *rt,uint32_t at){uint32_t v=0;if(const auto *p=guestBytes(rt,at,4))std::memcpy(&v,p,4);return v;}
 template<typename F> void eachClothJoint(Runtime *rt,uint32_t chain,F &&f){
-    int16_t count=0;if(const auto *p=rt->memory.hostPointer(chain+0x14,2))std::memcpy(&count,p,2);
+    int16_t count=0;if(const auto *p=guestBytes(rt,chain+0x14,2))std::memcpy(&count,p,2);
     const uint32_t links=clothWord(rt,chain+0x28);
     for(int i=0;links && i<count;++i)
         if(const uint32_t joint=clothWord(rt,links+uint32_t(i)*0xa0+4))
-            if(auto *p=rt->memory.hostPointer(joint+0x20,0x42))f(joint,p,i);   // +20 pose, +50, +51, +61
+            if(auto *p=guestBytes(rt,joint+0x20,0x42))f(joint,p,i);   // +20 pose, +50, +51, +61
 }
 std::optional<bool> clothTurn(R5900Context *ctx,Runtime *rt){
     static const bool turns=VP2S_ENV("VP2S_BOZO_CHAIN_TURNS")!=nullptr;
@@ -122,7 +122,7 @@ std::optional<bool> clothTurn(R5900Context *ctx,Runtime *rt){
     const uint32_t manager=ctx->r[4].uw[0],chain=ctx->r[16].uw[0];
     if(int32_t(clothWord(rt,manager+0x9c))>0)return false;   // 30 updates a second: every chain, every update
     const uint32_t update=clothWord(rt,manager+0x94);
-    auto *turn=rt->memory.hostPointer(chain+0x60,1);if(!turn)return false;
+    auto *turn=guestBytes(rt,chain+0x60,1);if(!turn)return false;
     if(clothChains.empty() || update!=clothUpdate){
         clothChains.clear();clothUpdate=update;
         clothParts=runningRate.load(std::memory_order_relaxed)/30;clothPart=int(update%uint32_t(clothParts));
@@ -135,13 +135,13 @@ std::optional<bool> clothTurn(R5900Context *ctx,Runtime *rt){
     // two strips that share a joint, the last one placed it.
     if(const uint32_t copies=clothWord(rt,chain+0x58))
         eachClothJoint(rt,chain,[&](uint32_t joint,const uint8_t *,int link){
-            const auto *copy=rt->memory.hostPointer(copies+uint32_t(link)*0x20,sizeof(ClothPose));if(!copy)return;
+            const auto *copy=guestBytes(rt,copies+uint32_t(link)*0x20,sizeof(ClothPose));if(!copy)return;
             auto &j=clothJoints[joint];j.round=clothRound;std::memcpy(&j.from,copy,sizeof(ClothPose));});
     if(clothParts>2){   // the game doubles the step itself (3f2d18, from f20 and [35dee8]); the rest here, until clothDone
         clothStep={true,clothWord(rt,kStep),clothWord(rt,kFrameTime)};
         const float more=float(clothParts)/2.f;float f;
         std::memcpy(&f,&ctx->fu[20],4);f*=more;std::memcpy(&ctx->fu[20],&f,4);
-        if(auto *p=rt->memory.hostPointer(kFrameTime,4)){std::memcpy(&f,p,4);f*=more;std::memcpy(p,&f,4);}
+        if(auto *p=guestBytes(rt,kFrameTime,4)){std::memcpy(&f,p,4);f*=more;std::memcpy(p,&f,4);}
     }
     return false;
 }
@@ -150,8 +150,8 @@ std::optional<bool> clothTurn(R5900Context *ctx,Runtime *rt){
 // The models that follow in the list read the joints' matrices.
 void nativeClothDone(R5900Context *ctx,Runtime *rt){
     if(clothStep.held){clothStep.held=false;
-        if(auto *p=rt->memory.hostPointer(kStep,4))std::memcpy(p,&clothStep.step,4);
-        if(auto *p=rt->memory.hostPointer(kFrameTime,4))std::memcpy(p,&clothStep.time,4);}
+        if(auto *p=guestBytes(rt,kStep,4))std::memcpy(p,&clothStep.step,4);
+        if(auto *p=guestBytes(rt,kFrameTime,4))std::memcpy(p,&clothStep.time,4);}
     if(clothChains.empty())return;
     const uint32_t list=ctx->r[16].uw[0],items=clothWord(rt,list+0x6c),count=clothWord(rt,list+0x60);
     for(uint32_t i=clothWord(rt,list+0x5c)+1;items && i<count;++i){
@@ -190,9 +190,9 @@ std::optional<bool> nativeGameRateInstruction(R5900Context *ctx,Runtime *rt,uint
     // The debris of a falling floor (mod003 360eb0, Serdberg's ruins, issue #34): the game launches a piece without a colour,
     // and the step (360ac0) draws it once before giving it one. Not set yet: no colour, not what the heap held there.
     if(pc==0x360f54){
-        uint32_t word=0;if(const auto *p=rt->memory.hostPointer(pc,4))std::memcpy(&word,p,4);
+        uint32_t word=0;if(const auto *p=guestBytes(rt,pc,4))std::memcpy(&word,p,4);
         if(word!=0xe4a00038u)return false;
-        if(auto *piece=rt->memory.hostPointer(ctx->r[5].uw[0]+0x20,16))std::memset(piece,0,16);
+        if(auto *piece=guestBytes(rt,ctx->r[5].uw[0]+0x20,16))std::memset(piece,0,16);
         return false;}
     switch(pc){case 0x3d625c:base=4;break;case 0x3d6f0c:case 0x3d7104:case 0x3d71a4:base=17;break;case 0x3d94f0:base=20;break;
         case 0x36ca38:break;default:return std::nullopt;}

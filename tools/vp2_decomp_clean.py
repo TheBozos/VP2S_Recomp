@@ -983,7 +983,7 @@ class Clean:
             for b in self.order:
                 self.run(b)
             if self.settled():
-                new = {(back, reg) for back, reg, x in self.offered if self.all_left(x, set())} - self.nothing
+                new = {(back, reg) for back, reg, x in self.offered if self.left(x)} - self.nothing
                 if not new:
                     break
                 self.nothing |= new
@@ -1038,16 +1038,18 @@ class Clean:
                     good = False
         return good
 
-    def all_left(self, x, seen):
-        """Whether a value is, on every way there, what calls left in a register."""
-        if x is None or x in self.left_by_calls or x in seen:
-            return True
-        if x[0] != 'v':
-            return False
-        if x[1] in self.v.joins:
-            seen.add(x)
-            return all(self.all_left(y, seen) for y in self.v.joins[x[1]])
-        return x[1] in self.r.junk
+    def left(self, x):
+        """Whether a register holds no argument for the next call: on some way there what a call left in it. (An argument is set
+        on every way after a call; what another way has there is a value the routine worked with, or one that came in.)"""
+        seen, todo = set(), [x]
+        while todo:
+            x = todo.pop()
+            if x is None or x in self.left_by_calls or x[0] == 'v' and x[1] in self.r.junk:
+                return True
+            if x[0] == 'v' and x[1] in self.v.joins and x not in seen:
+                seen.add(x)
+                todo += self.v.joins[x[1]]
+        return False
 
     def fresh(self, prefix):
         self.count += 1
@@ -4803,25 +4805,28 @@ class Callers:
         return any_, every or set(), maybe
 
     def given_in(self, r, flow):
-        """For each call: ('call' or 'tail', its key, the argument registers set on some way there since the last call, those still as they came)."""
+        """For each call: ('call' or 'tail', its key, the argument registers set on some way there since the last call, those still as they came).
+        One that a call can have changed on some way there is not as it came."""
         into = {b.n: None for b in r.blocks}
-        into[r.blocks[0].n] = (frozenset(), frozenset(ARGUMENTS))
+        into[r.blocks[0].n] = (frozenset(), frozenset(ARGUMENTS), frozenset())
         out, todo = {}, [r.blocks[0]]
         while todo:
             b = todo.pop()
-            sets, on = map(set, into[b.n])
+            sets, on, left = map(set, into[b.n])
             for k, op in enumerate(flow[b.n]):
                 if op[0] == 'set' and op[1] in ARGUMENTS:
                     sets.add(op[1])
                     on.discard(op[1])
+                    left.discard(op[1])
                 elif op[0] in ('call', 'tail'):
-                    out[b.n, k] = (op[0], op[1], frozenset(sets), frozenset(on))
+                    out[b.n, k] = (op[0], op[1], frozenset(sets), frozenset(on - left))
                     changed = self.sets.get(op[1], TEMPS)
                     sets -= changed
                     on -= changed
+                    left |= changed & ARGUMENTS
             for t in b.end[1:] if b.end and b.end[0] == 'go' else b.end[2:] if b.end and b.end[0] == 'if' else ():
                 was = into[t.n]
-                now = (frozenset(sets), frozenset(on)) if was is None else (was[0] | sets, was[1] | on)
+                now = (frozenset(sets), frozenset(on), frozenset(left)) if was is None else (was[0] | sets, was[1] | on, was[2] | left)
                 if now != was:
                     into[t.n] = now
                     todo.append(t)

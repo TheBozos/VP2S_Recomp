@@ -1539,6 +1539,17 @@ then `v74.hp`): 15,651 variables and 9,358 parameters, 126,531 uses. A record in
 (1,212 fields; `BattleAttack(v1).flight.speed`), a field read as another type says so (`.as<f32>()`, 4,046 uses), four
 floats at once are `.whole()` (7,711). 32,816 accesses are still written as plain addresses. Checked as the first part.
 
+## What a call left behind is no argument (batch 292, 2026-12-30)
+
+An argument is set on every way from the last call. So a register that holds, on some way, what an earlier call left there is not
+passed on to a method that only may read it (`Clean.left`, was: on every way), and does not count as handed on in the callers'
+analysis (`given_in`). `spare_a1`, `a2`, `a3` and `t0`: 10,368 uses before, 3,478 now. Parameters: 37,176 (were 39,022).
+
+If the game passes a variable it never set, the proof does not tell; the calls through pointers are to be looked at
+(`vp2_check_pointers.py`). One new line there, `2473cc` to `246760`, `t0`: the original does not set it either.
+
+Checked: the proof of every routine (0 of 21,964 differ), 18 of 18 scenes, 110 of 110 jobs, co-op, save states, moved reads.
+
 ## Which results are results (batch 291, 2026-12-30)
 
 `spare_f0`, a number left in a register for the caller, stood 14,344 times in the plain C++; now 10,395. 18,813 routines counted as

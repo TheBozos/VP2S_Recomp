@@ -594,7 +594,6 @@
 217d80 v0 MeshElement
 217e60 a0 MeshElement
 217e60 v0 MeshElement
-217f50 a1 NodeHeader
 218030 a0 MeshElements
 218030 a2 Model
 218070 a1 Model
@@ -940,7 +939,6 @@
 25e800 a1 TimedKeyTrack40
 25e880 a1 MotionData
 25e910 a1 RenderNode
-25e910 a3 PackEntry
 25ef10 a1 Effect_153fc0
 25f000 v0 ParticleRulesRoot
 25f1c0 v0 ParticleRulesRoot
@@ -2393,9 +2391,7 @@
 39d620 a0 FieldFilesKept
 39d6c0 a0 FieldFilesKept
 39d700 a0 FieldFilesKept
-39d700 t0 FieldLoadingSign
 39d730 a0 FieldFilesKept
-39d730 t0 FieldLoadingSign
 39d730 v0 KeptFileGroup
 39d840 v0 OwnedFileGroup
 39d850 a0 BattleManagerAt150
@@ -2428,6 +2424,7 @@
 3a28b0 a0 BattleManagerAt150
 3a28b0 a1 BattleControl
 3a2ad0 a0 BattleManagerAt150
+3a2ad0 a1 BattleUnitBase
 3a33a0 a0 BattleManagerAt150
 3a33a0 a1 TheBattle
 3a33a0 a2 BattleUnitBase itself
@@ -2459,7 +2456,6 @@
 3a9960 a0 EventInterpreter
 3a9960 a2 FieldCharacterWithMoves itself
 3a9b70 a1 FieldCharacterWithMoves itself
-3a9b70 a3 Element
 3aa3b0 v0 FieldCharacterWithMoves_15f750
 3aa4b0 v0 SceneLight
 3aa560 a1 RenderNode itself
@@ -5296,7 +5292,6 @@
 4dee20 v0 ScreenInStrips
 4e4120 a0 ActionChoice itself
 4e4120 a2 BattleUnitBase
-4e4120 a3 TheBattle
 4e4230 a1 BattleUnitBase
 4e43a0 a1 ActionWaits
 4e4480 a1 ActionWaits itself
@@ -5304,7 +5299,6 @@
 4e45f0 a1 ActionWaits
 4e4880 a0 ActionChoice
 4e4880 a1 ActionWaits
-4e4980 a3 TheBattle
 4e4c00 a1 BattleUnitBase
 4e4ed0 a0 ActionChoice
 4e4fa0 a0 ActionChoice

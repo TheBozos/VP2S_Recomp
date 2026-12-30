@@ -1064,7 +1064,6 @@
 145870 a2 BattleControl
 145870 a2 OneScreenBar
 145870 a3 BattleControl
-145870 a3 TheBattle
 1458b0 a2 EffectNumber
 1e82e0 a0 ReducedScreenCopy
 1e8400 a0 ReducedScreenCopy
@@ -5137,6 +5136,7 @@
 4199c0 a0 BattleUnitCharacterBase
 4199c0 a0 EnemyWithALastAction
 4199c0 a1 BattleUnitBase
+419df0 a0 BattleUnitBase
 419f10 a0 BattleUnitBase
 419f30 a0 BattleUnitCharacterBase
 419f30 a3 BattleControl
@@ -7333,7 +7333,6 @@
 4e4880 a0 ActionChoice
 4e4880 a1 ActionWaits
 4e4980 a0 ActionChoice
-4e4980 a3 TheBattle
 4e4b90 a0 ActionChoice
 4e4c00 a1 BattleUnitBase
 4e4e40 a0 ActionChoice

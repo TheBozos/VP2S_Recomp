@@ -1539,6 +1539,15 @@ then `v74.hp`): 15,651 variables and 9,358 parameters, 126,531 uses. A record in
 (1,212 fields; `BattleAttack(v1).flight.speed`), a field read as another type says so (`.as<f32>()`, 4,046 uses), four
 floats at once are `.whole()` (7,711). 32,816 accesses are still written as plain addresses. Checked as the first part.
 
+## Conversions that say nothing (batch 295, 2026-12-30)
+
+`i64( )` stood 83,015 times in the plain C++, and 18,042 times now. Where a value goes to an `i64` anyway (an argument, a
+variable, a result) or is compared with a small number, C++ widens it by itself. The last step of `tools/vp2_clean_records.py`
+leaves those out (`tools/vp2_clean_casts.py`). What stays is shifted, joined with other bits, or handed to a template.
+
+Checked: the machine code is the same but for 100 routines, which read their arguments in another order; the proof of every
+routine (0 differ), the hard proof of these 100, 18 of 18 scenes.
+
 ## Arguments of 32 bits (batch 294, 2026-12-30)
 
 13,473 arguments were an `i64`, nearly all because their routine passes them on whole. 568 are now. Results: 2,115 are an `i64`,

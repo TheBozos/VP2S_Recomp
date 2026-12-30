@@ -12,6 +12,8 @@ The machine code stays the same: the structure holds an address, and its fields 
 """
 import argparse, collections, json, pathlib, re, struct
 
+from vp2_clean_casts import prototypes, uncast
+
 KIND = {'I8': 'i8', 'U8': 'u8', 'I16': 'i16', 'U16': 'u16', 'I32': 'i32', 'U32': 'u32', 'I64': 'i64', 'U64': 'u64', 'F32': 'f32', 'Q128': 'q128'}
 SIZE = {'I8': 1, 'U8': 1, 'I16': 2, 'U16': 2, 'I32': 4, 'U32': 4, 'I64': 8, 'U64': 8, 'F32': 4, 'Q128': 16}
 ACCESS = re.compile(r'\b(' + '|'.join(KIND) + r')\[')
@@ -355,8 +357,9 @@ def main():
     bodies = {name: FUNCTION.sub(variables.function, t) for name, t in typed.items()}
     disagree = [k for k, v in variables.wanted.items() if v is None]
     assert not disagree, disagree[:5]
+    headers = prototypes((pathlib.Path(__file__).parent.parent / 'bozo/decomp/clean.h').read_text(encoding='utf-8'))
     for name, body in bodies.items():
-        put(a.out / name, PROTOTYPE.sub(variables.prototype, body))
+        put(a.out / name, uncast(PROTOTYPE.sub(variables.prototype, body), headers))
     put(a.out / 'records.h', writer.header(places))
     for f in a.out.glob('*.cpp'):
         if f.name not in texts:

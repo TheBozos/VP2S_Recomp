@@ -1539,6 +1539,28 @@ then `v74.hp`): 15,651 variables and 9,358 parameters, 126,531 uses. A record in
 (1,212 fields; `BattleAttack(v1).flight.speed`), a field read as another type says so (`.as<f32>()`, 4,046 uses), four
 floats at once are `.whole()` (7,711). 32,816 accesses are still written as plain addresses. Checked as the first part.
 
+## Which results are results (batch 291, 2026-12-30)
+
+`spare_f0`, a number left in a register for the caller, stood 14,344 times in the plain C++; now 10,395. 18,813 routines counted as
+giving both an integer and a number, because their address is kept somewhere. After direct calls a number is read from 150
+routines, at 17 places of the class tables, and never after a call of a pointer from elsewhere. `Callers.floats` now tells which
+routines give one:
+
+- A number that reaches a return without a use on the way is for the caller: a compiler computes nothing for no one.
+- One that the routine also stores counts for that routine where every way out has one, and is not inherited by those that end
+  in a call of it (plain setters look the same).
+- A routine with no draft counts if an instruction of the original sets `f0`.
+- A call through a table hands one on where most methods at that place give one. Where a caller reads one after that place, the
+  method keeps its number, but nothing is inherited.
+
+Rules that failed: "set on every way" (the search for the ground, `422580`, sets none on an early exit), "set on some way" (nearly
+all routines do), and judging by address (modules lie over one another).
+
+Checked: the proof of every routine (0 of 21,963 differ), 18 of 18 scenes, 110 of 110 jobs, the co-op, save-state and moved-reads
+tests. Not played since batch 285: the full sweep of 832 jobs. The proof cannot see a number wrongly held for unread: the drafts'
+run is cleared by the same lists. For that only runs against a reference from an earlier build count, so the test tool must never
+replace a reference by the build under test (it did, and hid this fault for two rounds).
+
 ## No more parameters than someone gives (batch 290, 2026-12-30)
 
 39,022 parameters; the widest functions have 13 (9 of them). 451 had 15: four particle methods take seven floats, and share a

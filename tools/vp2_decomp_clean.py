@@ -4255,6 +4255,28 @@ def call_classes():
     return got
 
 
+def writes_f0(image, a):
+    """Whether an instruction of the original routine at a sets f0: up to its last return, by the branches over the ones before."""
+    def sets(w):        # lwc1, mtc1, or an operation of the FPU
+        op, kind = w >> 26, w >> 21 & 31
+        return op == 0x31 and not w >> 16 & 31 or op == 0x11 and (kind == 4 and not w >> 11 & 31 or kind >= 16 and w & 63 < 48 and not w >> 6 & 31)
+    end, at = a, a
+    while at < a + 0x10000:
+        w = image.get(at)
+        if w is None:
+            return False
+        op = w >> 26
+        if sets(w):
+            return True
+        if op in (1, 4, 5, 6, 7, 20, 21, 22, 23) or op == 0x11 and w >> 21 & 31 == 8:
+            to = at + 4 + ((w & 0xffff ^ 0x8000) - 0x8000 << 2)
+            end = max(end, to)
+        if (w == 0x03e00008 or op == 2) and at >= end:       # (and its delay slot)
+            return sets(image.get(at + 4, 0))
+        at += 4
+    return True
+
+
 def pointed_at(address, back, slot):
     """What POINTER_CALLS says of a call: the routines it can reach or the arguments they have; None: nothing."""
     got = POINTER_CALLS.get(back, POINTER_CALLS.get(address) if slot == -1 or slot is None or address == 0x145870 else None)
@@ -4433,30 +4455,54 @@ class Callers:
                 if w >> 26 == 3 and t in known and (t, a + 8) not in seen:
                     self.live[t] |= {'v0', 'f0'}
         before = {a: set(v) for a, v in self.live.items()}
-        for a in kept | (port & known):
+        # An address kept somewhere: what is read after the game's calls of a pointer from elsewhere (never f0), and, below, after
+        # those at its places in the tables. The port's own calls are not seen here: either result.
+        for a in kept:
+            self.live[a] |= {'v0'} | self.slots[-1]
+        self.kept = kept | (port & known)
+        for a in port & known:
             self.live[a] |= {'v0', 'f0'}
         self.methods, self.kept = methods, kept | (port & known)
         self.arguments(dict(zip(self.names, images)))
         self.sure = {**before, **{a: set() for a in Code.DELETE}}
         # Passed on: `target` is read when the routine that hands its result back is.
+        self.no_floats = {a for a in self.sets if not any(writes_f0(image, a) for image in images if a in image)}
+        real = self.floats()
+        # What callees leave in the other temporaries, once more: a call reads its own arguments there and no others.
+        for a in self.live:
+            self.live[a] &= {'v0', 'f0'}
+        told = {}
+
+        def given(key):
+            if key not in told:
+                there = [self.need[i] | self.maybe.get(i, set()) for i in ((m, key) for m in self.homes.get(key, ())) if i in self.need] if isinstance(key, int) else []
+                wants = self.wants.get(key, set())
+                told[key] = wants - ARGUMENTS | wants & set().union(*there) if there and len(there) == len(self.homes[key]) else wants
+            return told[key]
+        for address, r, flow in self.flows:
+            found = {}
+            self.live_in(address, r, flow, found, given)
+            for key, marks in found.values():
+                if isinstance(key, int):
+                    self.live[key] |= {reg for where, reg in marks if where == 'here'} - {'v0', 'f0'}
         for a, m in methods.items():
             for off in m:
-                self.live[a] |= self.slots[off]
+                self.live[a] |= self.slots[off] - (set() if a in real else {'f0'})
         again = True
         while again:
             again = False
             for a in list(self.passes):
                 for key, reg in self.passes[a]:
-                    if reg not in self.live[a]:
-                        continue
+                    if reg not in self.live[a] or reg == 'f0' and a not in real:
+                        continue        # (a number in f0 that is no result of this one's is none it hands back)
                     if isinstance(key, int):
                         if reg not in self.live[key]:
                             self.live[key].add(reg)
                             again = True
                     elif reg not in self.slots[key[1]]:
                         self.slots[key[1]].add(reg)
-                        for t, m in methods.items():
-                            if key[1] in m:
+                        for t in self.kept if key[1] == -1 else [t for t, m in methods.items() if key[1] in m]:
+                            if reg != 'f0' or t in real:
                                 self.live[t].add(reg)
                         again = True
 
@@ -4466,6 +4512,96 @@ class Callers:
                 for op in ops:
                     if op[0] == 'tail' and isinstance(op[1], int):
                         self.sure[op[1]] = self.sure.get(op[1], set()) | self.live[op[1]] & {'v0', 'f0'}
+
+    def floats(self):
+        """The routines that give a number in f0. A compiler computes nothing for no one: a number that reaches a return without
+        a use on the way is for the caller. One that the routine uses too (it keeps what it gives) counts where every way out
+        has one; else it is what a computation left there, though a caller through the same place of another class reads one."""
+        ends = [set() for _ in self.flows]      # (one for each routine: modules lie at the same addresses, and one there that gives a number is enough)
+        # A callee that sets it on some ways only leaves what stood there before on the others.
+        keeps, todo = set(), range(len(self.flows))
+        while todo:
+            before = set(keeps)
+            for n in todo:
+                ends[n] = self.f0_ends(*self.flows[n][1:], keeps)
+                if any(x == 'entry' for x, _ in ends[n]):
+                    keeps.add(self.flows[n][0])
+            new = keeps - before
+            todo = [n for n, (_, _, flow) in enumerate(self.flows) if any(op[0] in ('call', 'tail') and op[1] in new for ops in flow.values() for op in ops)] if new else ()
+        ends = [(a, end) for (a, _, _), end in zip(self.flows, ends)]
+        # (One whose code the scan does not follow may give one, if an instruction of its own sets f0. That a caller has a number there after a call says nothing: it can be its own.)
+        here = {a for a, _ in ends}
+        real = ({x for _, end in ends for x, _ in end if isinstance(x, int) and x not in here} | self.lost) - self.no_floats
+        there = collections.defaultdict(set)
+        for a, m in self.methods.items():
+            for off in m:
+                there[off].add(a)
+        there[-1] = self.kept
+
+        through = {a for a, end in ends if {x for x, _ in end} == {'entry'}}      # (one that only leaves what stood there, such as a shared `return`)
+
+        def gives(x):       # (what a routine that ends in this call hands on)
+            if isinstance(x, tuple):        # (a call through a table: where most methods there give one; -1, a pointer from elsewhere: nowhere in the game is one read after)
+                at = ({a for _, a in x[2]} if len(x) > 2 and x[2] and not isinstance(x[2][0], str) else there[x[1]]) - through
+                return x[1] != -1 and 2 * len(at & real) > len(at)
+            return x == 'own' or x in real
+
+        def may(x):
+            if isinstance(x, tuple):
+                return 'f0' in self.slots.get(x[1], ()) or x[1] != -1 and not every.isdisjoint(there[x[1]])
+            return x == 'own' or x in every
+        again = True
+        while again:
+            again = False
+            for a, end in ends:
+                if a not in real and any(fresh and gives(x) for x, fresh in end):
+                    again = True
+                    real.add(a)
+        # (And those that may only keep a number, or end in a call through a place of the tables where someone reads one after: their
+        # callers inherit nothing.)
+        every, again = real | {a for a, end in ends if any(fresh and isinstance(x, tuple) and 'f0' in self.slots.get(x[1], ()) for x, fresh in end)}, True
+        while again:
+            again = False
+            for a, end in ends:
+                if a not in every and any(x == 'own' or x in every for x, _ in end) and all(x in through or may(x) for x, _ in end):
+                    again = True
+                    every.add(a)
+        return every
+
+    def f0_ends(self, r, flow, keeps):
+        """What can stand in f0 at the returns: 'entry', 'own', or the key of the call that left it, each with whether it was not
+        used since."""
+        into, end = {b.n: set() for b in r.blocks}, set()
+        into[r.blocks[0].n] = {('entry', False)}
+        again = True
+        while again:
+            again = False
+            for b in r.blocks:
+                now = into[b.n]
+                if b.end is None or not now:
+                    continue
+                for op in flow[b.n]:
+                    if op[0] == 'use' and op[1] == 'f0':
+                        now = {(x, False) for x, _ in now}
+                    elif op[0] == 'set' and op[1] == 'f0':
+                        now = {('own', True)}
+                    elif op[0] in ('call', 'tail'):
+                        if op[1] in self.never:
+                            now = set()
+                            break
+                        if 'f0' in self.sets.get(op[1], TEMPS):
+                            now = {(op[1], True)} | (now if op[1] in keeps else set())
+                        if op[0] == 'tail':
+                            end |= now
+                            now = set()
+                            break
+                if b.end[0] == 'ret':
+                    end |= now
+                for t in b.end[1:] if b.end[0] == 'go' else b.end[2:] if b.end[0] == 'if' else ():
+                    if not now <= into[t.n]:
+                        into[t.n] = into[t.n] | now
+                        again = True
+        return end
 
     def whom(self, images, module, a):
         """The routines that a call to an address from a module's code can reach, as (module, address), and whether that is
@@ -4700,10 +4836,11 @@ class Callers:
             self.unread += 1
             self.lost.add(address)
             self.lost_at.append((module, address))
+            both = {'v0', 'f0'} if 'fu[0]' in body else {'v0'}
             for t in re.findall(r'call\.(?:guest|direct|runOn)\(0x([0-9a-f]+)', body):
-                self.live[int(t, 16)] |= {'v0', 'f0'}
+                self.live[int(t, 16)] |= both
             for off in re.findall(r't9 = lw\(u32\(t9\) \+ (0x[0-9a-f]+|\d+)\)', body):
-                self.slots[int(off, 0)] |= {'v0', 'f0'}
+                self.slots[int(off, 0)] |= both
             return
         # Items: ('use', reg), ('set', reg), ('call', key), ('tail', key).
         flow, last = {}, {}
@@ -4846,7 +4983,8 @@ class Callers:
         live = self.live.get(address, set())
 
         def pick(got):
-            want = [x for x in ('v0', 'f0') if x in live and got[x] == 'all']
+            seen = self.sure.get(address, set()) & {'v0', 'f0'}
+            want = [x for x in (('f0', 'v0') if seen == {'f0'} else ('v0', 'f0')) if x in live and got[x] == 'all']
             return want[0] if want else None
         pick.live, pick.void, pick.sure = live, [], self.sure.get(address, set())
         return pick

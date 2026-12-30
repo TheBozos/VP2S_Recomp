@@ -3154,7 +3154,6 @@
 3fd0c0 a0 BattleUnitBase
 3fd160 v0 RenderNode
 3fd4b0 v0 HeldMemory
-3fd520 v0 RenderNode
 3fd5f0 a1 Vec4
 3fd5f0 a2 Vec4
 3fd710 a0 BattleUnitBase itself
@@ -3381,7 +3380,6 @@
 423920 a2 BattleControl
 423ce0 a0 BattleAnimatedObject
 423d60 a0 BattleUnitBase
-423fd0 v0 BattleMotion
 423ff0 a0 FieldMap
 423ff0 a1 GroupedFile
 424070 a0 BattleUnit
@@ -3393,7 +3391,6 @@
 4245c0 v0 BattleAnimatedObject
 424700 a0 BattleAnimatedObject
 424700 v0 BattleAnimatedObject
-4248e0 v0 BattleMotion
 424910 a1 Vec4
 424980 a0 BattleMotionPair
 4249c0 a1 Vec4
@@ -5056,7 +5053,6 @@
 4a8980 v0 MeshElement
 4a8a30 a0 MeshElement itself
 4a8a30 v0 MeshElement
-4a8ca0 v0 BattleMotion
 4a9410 a0 SwingTrail itself
 4a9d20 v0 SwingTrail
 4a9e50 a0 SwingTrail itself

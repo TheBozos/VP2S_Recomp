@@ -33,6 +33,7 @@
 #include <string>
 #include <string_view>
 #include <thread>
+#include <tuple>
 #include <atomic>
 #include <vector>
 
@@ -295,6 +296,17 @@ void waitWhile(i32 at){
 }
 // The prover: what the cleaned side called through its bridges this round (told with a difference in memory).
 static std::vector<std::pair<u32,u32>> g_asked;
+// VP2S_DECOMP_POINTERS=FILE: each call through a pointer once, with the arguments given: "call's return address, routine, its address,
+// integer registers, float registers". tools/vp2_check_pointers.py holds them against what the routines read: the proof does not
+// see an argument that is missing.
+static void notePointer(Runtime *rt,u32 site,u32 target,u32 ints,u32 floats){
+    static const char *const path=VP2S_ENV("VP2S_DECOMP_POINTERS");
+    if(!path || site==target)return;
+    static std::set<std::tuple<u32,std::string,u32,u32>> seen;
+    const char *const name=symbolAt(rt,target);
+    if(!seen.emplace(site,name[0]=='-'?std::to_string(target):name,ints,floats).second)return;
+    if(FILE *const f=std::fopen(path,"a")){std::fprintf(f,"%x %s %x %x %x\n",site,name,target,ints,floats);std::fclose(f);}
+}
 Bridge::Bridge(u32 target,bool direct):regs_(*g_call->ctx),target_(target),direct_(direct),site_(target),sp_(regs_.r[29].uw[0]),ra_(regs_.r[31].uw[0]){}
 Bridge::~Bridge()=default;
 void Bridge::run(){
@@ -306,6 +318,7 @@ void Bridge::run(){
         if(g_marking && !(floats_&1))regs_.fu[0]=u32(kLeftover);
         g_asked.emplace_back(target_,site_);
         provedCall(*outer,target_,site_,ints_,floats_);regs_.r[29].ud[0]=Call::sx32(sp_);regs_.r[31].ud[0]=Call::sx32(ra_);g_call=outer;g_stack=stack;return;}
+    notePointer(outer->rt,site_,target_,ints_,floats_);
     keep(true);
     bool left;
     if(!g_drafts && isPlain(outer->rt,target_)){      // cleaned too (a method): as a call from one to the other
@@ -461,9 +474,9 @@ void outCall(uint8_t *ram,R5900Context *ctx,uint32_t target,uint32_t ints,uint32
             throw Nowhere{Why::call};}
         const Out &o=g_outs[g_outAt++];
         for(int r=1;r<32;++r)if((ints>>r&1) && o.r[r]!=ctx->r[r].ud[0] && ctx->r[r].ud[0]!=uint64_t(clean::kLeftover) && !unread(target,r) && !unread(uint32_t(o.r[31]),r)){
-            std::snprintf(text,sizeof text,"call %zu to 0x%x: r%d draft 0x%llx clean 0x%llx",g_outAt-1,target,r,(unsigned long long)o.r[r],(unsigned long long)ctx->r[r].ud[0]);
+            std::snprintf(text,sizeof text,"call %zu to 0x%x: r%d draft 0x%llx clean 0x%llx, by the call before 0x%x",g_outAt-1,target,r,(unsigned long long)o.r[r],(unsigned long long)ctx->r[r].ud[0],uint32_t(o.r[31]));
             g_callDiffers=text;throw Nowhere{Why::call};}
-        if(!drafted && o.own && !(ints>>4&1) && known==changes().end()){      // a method's object, set and not handed over
+        if(!drafted && o.own && !(ints>>4&1) && known==changes().end() && !unread(uint32_t(o.r[31]),4)){      // a method's object, set and not handed over
             std::snprintf(text,sizeof text,"call %zu to 0x%x: a0 is not given",g_outAt-1,target);
             g_callDiffers=text;throw Nowhere{Why::call};}
         for(int f=0;f<32;++f)if((floats>>f&1) && o.f[f]!=ctx->fu[f] && ctx->fu[f]!=uint32_t(clean::kLeftover) && !unread(target,32+f) && !unread(uint32_t(o.r[31]),32+f)){

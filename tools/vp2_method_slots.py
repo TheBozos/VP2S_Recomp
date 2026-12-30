@@ -4,11 +4,14 @@ cleaned routines (VP2S_DECOMP_PROVE_SLOTS). The proof makes objects up: one can 
 quite other arguments, or a word that only happens to be a routine's address. Such a method does not run there: both forms get the same made-up answer.
 Written to the build folder only: it is the game's data.
 
-    vp2_method_slots.py main.elf OUT --drafts FOLDER... --clean FOLDER
+    vp2_method_slots.py main.elf OUT --drafts FOLDER... --clean FOLDER [--calls FILE]
 
 Where the text tells the object's type, the site also asks for a method of that type's own classes ("family"): of a listing
 with the types of nameless places in it, that is known for nearly every call. The other calls by an address in memory are
 "loose": what a made-up object leads to there cannot be told from what the game's would.
+
+--calls writes the same for the converter (tools/vp2_clean_call_classes.txt), by the module of the routine that calls: the
+methods that a call can reach, so that it passes on the arguments that these read and no others.
 """
 import argparse, collections, pathlib, re, struct, sys
 
@@ -75,22 +78,60 @@ def families(elf, folders):
                     for c in re.findall(r'= 0x(1[5-9][0-9a-f]{4});', line):
                         makers[int(c, 16)].add(module)
     names = Names(dict(vp2_decomp_clean.image_words(pathlib.Path(elf))), {k: tuple(v) for k, v in there.items()}, makers)
-    out = collections.defaultdict(lambda: collections.defaultdict(set))
+    out, own = (collections.defaultdict(lambda: collections.defaultdict(set)) for _ in range(2))
     for at, t in names.classes(HERE.parent).items():
         # (the types that the class goes by are in the tree that Names has filled: found again by the class's table)
         deep = names.made.get(at)
         for name in names.above(deep[1]) if deep and deep[1] else ():
             for slot, to in names.slots.get(at, {}).items():
                 out[name][slot].add(to)
-    return out
+                # (many modules have routines at one address: the class's are those of the module that makes its objects)
+                own[name][slot] |= {(m, to) for m in makers.get(at, ('',))} if len(set(there.get(to, ()))) > 1 else {('', to)}
+    return out, own
+
+
+def calls(clean, drafts, family, path):
+    """module, the call's return address -> the methods of the classes that the cleaned text names there."""
+    typed = collections.defaultdict(set)
+    for f in sorted(pathlib.Path(clean).glob('*.cpp')):
+        module = None
+        for line in f.open(encoding='utf-8'):
+            if m := re.match(r'// (\w+) ([0-9a-f]{6}) ', line):
+                module = m[1]
+            if module and 'callAt' in line:
+                for m in re.finditer(r'callAt\w*\((?:I32\[I32\[[^;\n]*?classTable\] \+ ([^\]\n]*)\]|[^;\n]*?), (0x[0-9a-f]+)', line):
+                    t = re.fullmatch(r'(?:(\w+)::\w+|\w+/\*table of (\w+)\*/)', m[1] or '')
+                    typed[module, int(m[2], 16)].add(t and (t[1] or t[2]))
+    place = collections.defaultdict(set)           # module, return address -> the places in the table that its draft reads
+    for folder in drafts:
+        for f in sorted(pathlib.Path(folder).glob('*.cpp')):
+            module, slot = None, {}
+            for line in f.open(encoding='utf-8'):
+                if m := re.match(r'// \S+ \((mod\d+|main) [0-9a-f]+\): lifted', line):
+                    module, slot = m[1], {}
+                elif m := re.match(r'\s*(\w+) = lw\(u32\(\w+\)(?: \+ (\w+))?\);', line):
+                    slot[m[1]] = int(m[2] or '0', 0)
+                elif m := re.search(r'call\.guest\(u32\((\w+)\),(0x[0-9a-f]+)\)', line):
+                    place[module, int(m[2], 16)].add(slot.get(m[1]))
+    groups, lines = {}, []
+    for key, names in sorted(typed.items()):
+        fit = [family[n][x] if n in family and x in family[n] else () for n in names for x in place.get(key, (None,))]
+        if fit and all(fit):
+            group = tuple(sorted(set().union(*fit)))
+            lines.append(f'{key[0]} {key[1]:x} {groups.setdefault(group, len(groups))}\n')
+    with open(path, 'w', encoding='utf-8', newline='\n') as out:
+        out.write('# Written by tools/vp2_method_slots.py --calls: the methods a call through a class table can reach.\n')
+        out.writelines(f'methods {n} {" ".join(f"{m}:{x:x}" if m else f"{x:x}" for m, x in g)}\n' for g, n in groups.items())
+        out.writelines(lines)
+    print(f'{len(lines)} of {len(typed)} calls through a pointer have a class, {len(groups)} groups of methods')
 
 
 P = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-P.add_argument('elf'); P.add_argument('out'); P.add_argument('--drafts', nargs='+', required=True); P.add_argument('--clean', required=True)
+P.add_argument('elf'); P.add_argument('out'); P.add_argument('--drafts', nargs='+', required=True); P.add_argument('--clean', required=True); P.add_argument('--calls')
 A = P.parse_args()
 slots = tables(A.elf)
 got, through, types, loose, straight = sites(A.drafts, A.clean)
-family, close = families(A.elf, A.drafts), 0
+(family, own), close = families(A.elf, A.drafts), 0
 with open(A.out, 'w', encoding='utf-8', newline='\n') as out:
     for t, s in sorted(slots.items()):
         out.writelines(f'method {t:x} {x:x}\n' for x in sorted(s))
@@ -105,3 +146,5 @@ with open(A.out, 'a', encoding='utf-8', newline='\n') as out:
     out.writelines(f'loose {t:x} 0\n' for t in sorted(loose))
     out.writelines(f'fixed {t:x} {to:x}\n' for t, to in straight)
 print(f'{len(slots)} methods, {len(got)} of {len(through)} calls through a class table, {close} with a type, {len(loose)} loose')
+if A.calls:
+    calls(A.clean, A.drafts, own, A.calls)

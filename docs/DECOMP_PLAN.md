@@ -1539,6 +1539,34 @@ then `v74.hp`): 15,651 variables and 9,358 parameters, 126,531 uses. A record in
 (1,212 fields; `BattleAttack(v1).flight.speed`), a field read as another type says so (`.as<f32>()`, 4,046 uses), four
 floats at once are `.whole()` (7,711). 32,816 accesses are still written as plain addresses. Checked as the first part.
 
+## Each function's own parameters (batch 289, 2026-12-30)
+
+The plain C++ functions have 42,883 parameters in place of 155,800; 4 have all sixteen argument registers, 8,329 had. Why they
+had them: a call through a pointer was taken to read every register, and so was every routine that ends in one or hands on
+to one. What the converter knows now (`Callers.arguments`):
+
+- What a routine reads itself, or gives to one that does, is an argument. What it only hands on to a method is one if a method
+  at that place of the class tables reads it, and every caller that is known gives it.
+- Routines are told apart by module and address: 2,089 addresses hold 5,862 routines, of different overlays.
+- `tools/vp2_clean_call_classes.txt` (written by `vp2_method_slots.py --calls`): the methods a call can reach, where the text
+  names the class. It only adds: classes are missing from it, so it never says that an argument is not one.
+- Class tables are read whole from where the constructors say they begin, over runs of pure methods and into the second base's.
+- `POINTER_CALLS`: the arguments of the library's calls through pointers, read by hand. `VARIADIC`: the printing functions, and
+  the call by a member pointer (`145870`). They stay drafts.
+- What an earlier call left in a register is no argument, round a loop either.
+
+**The proof does not see an argument that is missing.** It compares what is passed. The first build passed the converter's own
+check and stopped 16 of 18 scenes. `VP2S_DECOMP_POINTERS=FILE` notes each call through a pointer with the registers given, and
+`tools/vp2_check_pointers.py` holds them against what the routine reads: 12 missing at first, each a fault above. Three are
+left, in registers that the original's caller does not set either. It sees only the calls that are played (3,355 places), and
+not where a call by a member pointer leads. Direct calls need no such check: the compiler counts their arguments.
+
+Still wide: 451 functions with 15 parameters, mostly in families whose tables have one method that reads them.
+
+21,962 routines are plain C++ (four fewer: `490f30` read memory in another order, printing functions are drafts); 294,191 of
+360,175 accesses go by a name. Checked: the proof of every routine (0 of 21,962 differ, 168 never reach their end there), 18
+of 18 scenes, 110 of 110 jobs, the co-op, save-state and moved-reads tests. The full sweep of 832 jobs is from batch 285.
+
 ## Port code that read where the game's objects no longer are (batch 288, 2026-12-30)
 
 The complete ctest, run for the first time since the build was made faster, had ten failures of 130:

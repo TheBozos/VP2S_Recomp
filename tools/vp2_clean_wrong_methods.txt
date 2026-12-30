@@ -33,6 +33,17 @@ unread 1225b8 r10   as r7
 unread 1225b8 r11   as r7
 unread 1225b8 r5    the wait for a DMA channel reads a0 alone, and clears a1 itself
 unread 1225b8 r6    as r5
+unread 14583c r4    by the call: the constructors before main, which take nothing
+unread 124028 r4    by the call: it leads to 124000, which gives the exceptions' state and takes nothing
+unread 120f58 r8    the handlers there read the stack's place and memory alone (native_battle_sprites, native_column_capture)
+unread 200954 r6    the handler there reads s1 alone (native_spr_writer)
+unread 488888 r5    by the call: rest(), of the object alone; the original leaves there what the callers had
+unread 488888 r6    by the call: rest(), of the object alone; the original leaves there what the callers had
+unread 488888 r7    by the call: rest(), of the object alone; the original leaves there what the callers had
+unread 3f6650 r8    by the call: startMotion(1, 0, 0, 0.0), which has no more arguments
+unread 3f6650 r9    by the call: startMotion(1, 0, 0, 0.0), which has no more arguments
+unread 3f6650 r10    by the call: startMotion(1, 0, 0, 0.0), which has no more arguments
+unread 3f6650 r11    by the call: startMotion(1, 0, 0, 0.0), which has no more arguments
 # judged routine text: a difference that was read; "text" is what it says (any other difference of the routine still counts)
 judged main::fn_10da70 0x213fd0:_f12   the angle lies between no two of the listener's four: the original then divides what f20 and f21 were left with
 judged main::fn_111190 0x213fd0:_f12   the same (it calls 10da70)

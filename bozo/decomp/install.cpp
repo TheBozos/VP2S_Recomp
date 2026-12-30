@@ -519,6 +519,7 @@ bool runBound(uint8_t *ram,R5900Context *ctx,Runtime *rt,uint32_t address){
 }
 
 bool isPlain(Runtime *rt,uint32_t address){const Bound *b=find(rt,address);return b && !b->skip && b->clean;}
+const char *symbolAt(Runtime *rt,uint32_t address){const Bound *b=find(rt,address);return b?b->routine->symbol:"-";}
 
 bool isDecompiled(uint32_t address){
     auto it=std::lower_bound(g_bound.begin(),g_bound.end(),address,[](const Bound &b,uint32_t a){return b.routine->address<a;});

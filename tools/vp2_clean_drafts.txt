@@ -946,6 +946,7 @@
 120fa0 a2 SceneLights
 120fa0 a3 BattlePictureSheet
 120fa0 a3 GraphicsContext
+120fa0 a3 SheetPicture
 1210a0 a0 GraphicsContext
 121120 a0 ProgramPart
 123910 a2 WiderProjection
@@ -1030,7 +1031,6 @@
 1412a0 a1 RenderNode
 1412a0 a1 RpcQueue
 1412a0 a2 DiscDrive
-1412a0 a2 MotionKind
 1412a0 a2 MusicAnswer
 1412a0 a2 PackedFileHead
 1412a0 a2 SoundStreams
@@ -3255,7 +3255,6 @@
 30c8e0 a0 BattleSetupHolder
 30c960 a0 BattleSetupHolder
 30ce70 a0 BattleSetupHolder
-30ce70 a3 GroupedFile
 30d140 a0 Inventory
 30d1b0 a0 Inventory
 30d280 a0 Inventory
@@ -5134,7 +5133,6 @@
 4199c0 a0 BattleUnitCharacterBase
 4199c0 a0 EnemyWithALastAction
 4199c0 a1 BattleUnitBase
-419df0 a0 BattleUnitBase
 419f10 a0 BattleUnitBase
 419f30 a0 BattleUnitCharacterBase
 419f30 a3 BattleControl
@@ -5550,6 +5548,7 @@
 42ec70 a0 NineRowBanner
 42ec70 a0 SlidingGlowText
 42ec70 a0 SoulCrushGauge
+42ec70 a3 SheetPicture
 42ed50 a0 BattleHitCounter
 42ed50 a0 BattleMenu
 42ed50 a0 BattleMenuLists
@@ -5880,7 +5879,6 @@
 43d370 a0 SceneryWithGlowingParts
 43d370 a0 SceneryWithListedNodes
 43d370 a0 SceneryWithSurfaceAndAir
-43d370 a2 BattleManager
 43d4c0 a0 FieldCharacterBase
 43d580 a0 GroupedScenery
 43d580 a0 SceneryThatCountsItsBreaks

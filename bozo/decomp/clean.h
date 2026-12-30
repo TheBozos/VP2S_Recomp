@@ -51,6 +51,7 @@ bool beginTimed(const R5900Context *ctx,Runtime *rt,uint32_t target,const void *
 void endTimed(const void *key);
 // Whether the routine now at the address has a cleaned form (install.cpp).
 bool isPlain(Runtime *rt,uint32_t address);
+const char *symbolAt(Runtime *rt,uint32_t address);           // of the routine that is loaded there, "-" for none
 // Sets the engine up to keep host stacks.
 void installClean(Runtime &rt);
 // While proving: a draft's direct call, run on the callee's draft. False otherwise.

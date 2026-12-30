@@ -1303,6 +1303,8 @@
 20d6d0 a0 SceneLights
 20d760 a0 SceneLights
 20d760 a1 Scene
+20d9d0 a0 SceneLights
+20e510 a0 SceneLights
 20f440 a0 SceneLights
 20fd80 a0 KeyTrack10
 210080 a0 KeyTrack10
@@ -1349,6 +1351,7 @@
 2144c0 a1 DisplayRecord
 2144c0 a2 BattleControl
 2144c0 a2 DisplayRecord
+214590 a0 Vec4
 214a10 a2 Vec4
 214e40 a1 Vec4
 214e40 a2 Vec4
@@ -1366,6 +1369,7 @@
 2173d0 a3 ShapePart
 2173d0 a3 Vec4
 217cd0 a1 MotionTrack
+217d00 a1 Vec4
 217d00 a2 Vec4
 217d30 a1 GroundZones
 217d30 a1 ReachMark

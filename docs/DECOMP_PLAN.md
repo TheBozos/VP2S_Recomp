@@ -1539,6 +1539,22 @@ then `v74.hp`): 15,651 variables and 9,358 parameters, 126,531 uses. A record in
 (1,212 fields; `BattleAttack(v1).flight.speed`), a field read as another type says so (`.as<f32>()`, 4,046 uses), four
 floats at once are `.whole()` (7,711). 32,816 accesses are still written as plain addresses. Checked as the first part.
 
+## No more parameters than someone gives (batch 290, 2026-12-30)
+
+39,022 parameters; the widest functions have 13 (9 of them). 451 had 15: four particle methods take seven floats, and share a
+place in their tables with 634 others. New in `Callers.arguments`:
+
+- What a routine only hands on is its argument if some call that leads to it can have set it.
+- The later registers (`t1` to `t3`, `f14` up) count, at a call through a table, for the methods there that read them or hand
+  them on in their own class. One call in the game (`2566f4`) sets all seven floats for that place.
+- A second base's table goes on from the first one's only where the constructor stores the two in different places of the
+  object. In the same place, one is the base class's own.
+
+Checked: the proof of every routine (0 of 21,963 differ), 18 of 18 scenes, 110 jobs (6 of them differ from an older reference
+in one word nothing reads, where this build's drafts agree), the calls through pointers (3,358 places; the five left are
+registers that the original's caller does not set), the co-op, save-state and moved-reads tests. The first build of it passed
+the proof and the scenes with an argument missing; only `vp2_check_pointers.py` told.
+
 ## Each function's own parameters (batch 289, 2026-12-30)
 
 The plain C++ functions have 42,883 parameters in place of 155,800; 4 have all sixteen argument registers, 8,329 had. Why they
@@ -1560,8 +1576,6 @@ check and stopped 16 of 18 scenes. `VP2S_DECOMP_POINTERS=FILE` notes each call t
 `tools/vp2_check_pointers.py` holds them against what the routine reads: 12 missing at first, each a fault above. Three are
 left, in registers that the original's caller does not set either. It sees only the calls that are played (3,355 places), and
 not where a call by a member pointer leads. Direct calls need no such check: the compiler counts their arguments.
-
-Still wide: 451 functions with 15 parameters, mostly in families whose tables have one method that reads them.
 
 21,962 routines are plain C++ (four fewer: `490f30` read memory in another order, printing functions are drafts); 294,191 of
 360,175 accesses go by a name. Checked: the proof of every routine (0 of 21,962 differ, 168 never reach their end there), 18

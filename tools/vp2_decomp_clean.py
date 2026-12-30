@@ -16,7 +16,6 @@ import collections
 import concurrent.futures
 import hashlib
 import heapq
-import itertools
 import os
 import pickle
 import math
@@ -4396,11 +4395,23 @@ class Callers:
         # A table with several pure methods in a row looks like two there. The constructors say where each begins: up to the next one,
         # all of it is the class's.
         word = {a: w for words in images for a, w in words if 0x150000 <= a < 0x1c8000}
-        # A second base's table lies inside it, set by the same constructor: calls through the first go on into that one.
-        made = [{n for n in (int(x, 16) for x in re.findall(r'= 0x(1[5-9a-c][0-9a-f]{4});', i[6]))
-                 if n % 4 == 0 and word.get(n) == 0 == word.get(n + 4)} for i in items]
-        heads = sorted(set().union(*made))
-        beside = {pair for x in made for pair in itertools.combinations(sorted(x), 2)} if heads else set()
+        # A second base's table lies inside it, set by the same constructor in another place of the object (a base class's own goes to
+        # the same place first): calls through the first go on into that one.
+        heads, beside = set(), set()
+        for i in items:
+            held, put = {}, set()
+            for line in i[6].splitlines():
+                if m := re.match(r'\s*(\w+) = 0x(1[5-9a-c][0-9a-f]{4});', line):
+                    n = int(m[2], 16)
+                    held[m[1]] = n if n % 4 == 0 and word.get(n) == 0 == word.get(n + 4) else None
+                    heads |= {held[m[1]]} - {None}
+                elif m := re.match(r'\s*sw\(u32\((\w+)\)(?: \+ (\w+))?, u32\((\w+)\)\);', line):
+                    if held.get(m[3]):
+                        put.add((held[m[3]], m[1], m[2]))
+                elif m := re.match(r'\s*(\w+) = ', line):
+                    held.pop(m[1], None)
+            beside |= {(a, b) for a, x, at in put for b, y, to in put if a < b and x == y and at != to}
+        heads = sorted(heads)
         for k, head in enumerate(heads):
             k += 1
             while k < len(heads) and (heads[k - 1], heads[k]) in beside:
@@ -4568,6 +4579,58 @@ class Callers:
                         refused[t] |= none
                         todo.add(t)
         seen = {t for g in gives.values() for to, *_ in g for t in to}
+        # What anyone can have put there for it: a register that no call leading to a routine sets, nor hands on from one it was set
+        # for, is no argument of it. Where the address of the routine is kept (a callback's, a member pointer's)
+        # or the port calls it: what a call by a member pointer can give. (A game's callback that hands more on, unread: none was seen.)
+        late = {'t1', 't2', 't3', 'f14', 'f15', 'f16', 'f17', 'f18', 'f19'}      # (few routines have them)
+        supply, sent, asks = collections.defaultdict(set), collections.defaultdict(set), []
+        for n, (_, r, flow) in enumerate(self.flows):
+            me = self.flow_of[n]
+            asks += [(me, (me[0], key), sets, on) for _, key, sets, on in self.given_in(r, flow)]
+        for me in {*self.flow_of, *self.lost_at}:
+            if me[1] in self.kept:
+                supply[me] = {'a0', *VARIADIC[BY_MEMBER_POINTER]}
+        # Read by a method, or by one of its own class that it hands them on to.
+        takes = collections.defaultdict(set)
+        again = True
+        while again:
+            again = False
+            for me, (_, key), sets, on in asks:
+                if isinstance(key, int) or not on & late:
+                    continue
+                for head in self.in_table.get(me[1], ()):
+                    t = self.table_has.get((head, key[1]))
+                    for m in self.homes.get(t, ()):
+                        new = on & late & (plain((m, t)) | takes[m, t]) - takes[me]
+                        if new:
+                            takes[me] |= new
+                            again = True
+        again = True
+        while again:
+            again, grown = False, set()
+            for me, key, sets, on in asks:
+                new = (sets | on & supply[me]) - sent[key]
+                if new:
+                    sent[key] |= new
+                    grown.add(key)
+            for key in grown:
+                to = whom(*key)
+                to = [t for t, _ in to] if isinstance(to, tuple) else []
+                # (a later register at a pointer call: for the methods there that read it, if there are any)
+                only = set() if isinstance(key[1], int) else late & sent[key] & set().union(*(plain(t) | takes[t] for t in to))
+                for t in to:
+                    new = sent[key] - (only - plain(t) - takes[t])
+                    if not new <= supply[t]:
+                        supply[t] |= new
+                        again = True
+        self.supply = {k: frozenset(v) for k, v in supply.items()}
+
+        # The later registers: where some call at that place of the tables sets one itself, such a method is
+        # called from there, and not from a routine that would only have it by chance.
+        set_at = collections.defaultdict(set)
+        for me, (_, key), sets, on in asks:
+            if not isinstance(key, int):
+                set_at[key[1]] |= sets
 
         def handed(me, key, to):
             if to is None or isinstance(to, set):
@@ -4582,11 +4645,12 @@ class Callers:
             sure = listed.get((me[0], key), ())
             got = set().union(*(plain(x) | maybe[x] for x, _ in to if x not in sure))
             got -= set() if me in seen else ARGUMENTS - some_read(tuple(x for x, _ in to))
+            got -= late & set_at[key[1]]
             beside = {self.table_has.get((head, key[1])) for head in self.in_table.get(me[1], ())} - {None}
             got.update(*(plain(x) | maybe[x] for x in sure), *(plain(x) | maybe[x] for x, _ in to if x[1] in beside))
             return got
         settle(maybe, handed,
-               lambda me, got: got & ARGUMENTS - refused[me] - need[me])
+               lambda me, got: got & supply[me] - refused[me] - need[me])
         self.need, self.maybe, self.refused = ({k: frozenset(v) for k, v in d.items()} for d in (need, maybe, refused))
         self.reach = {k: tuple(x for x, _ in all_at(v)) for k, v in self.reach.items()}
         self.gives = {k: tuple(v) for k, v in gives.items()}

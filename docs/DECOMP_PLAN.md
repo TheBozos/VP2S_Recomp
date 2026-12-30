@@ -1539,6 +1539,20 @@ then `v74.hp`): 15,651 variables and 9,358 parameters, 126,531 uses. A record in
 (1,212 fields; `BattleAttack(v1).flight.speed`), a field read as another type says so (`.as<f32>()`, 4,046 uses), four
 floats at once are `.whole()` (7,711). 32,816 accesses are still written as plain addresses. Checked as the first part.
 
+## One function, one result (batch 293, 2026-12-30)
+
+`absoluteOfFloat` gave an i32 (the mask it worked with) and its number beside it. The analysis of batch 291 now serves v0 as well
+as f0 (`Callers.givers`, `ends_of`): where one of the two surely is the result, the other is what the work left there
+(`proven`, `gives`). A routine that hands on its callee's result asks the callee only for one that it gives. After calls from code with
+no draft, the original instructions tell whether f0 is read (`after_call`); before, it was taken as read.
+
+`spare_f0`: 10,397 uses before, 7,087 now. Functions that give an f32: 980 (were 795); void: 8,158 (were 8,082). About 2,450 still
+leave a number beside their result, most of them through places in class tables: 83 places count as giving a float.
+
+The proof does not see a result wrongly dropped: the scenes and jobs do, against references of earlier builds.
+Checked: the proof of every routine (0 of 21,964 differ, 168 never ran to their end), 18 of 18 scenes, 110 of 110 jobs, co-op,
+save states, moved reads. Not run: the full sweep of 832 jobs.
+
 ## What a call left behind is no argument (batch 292, 2026-12-30)
 
 An argument is set on every way from the last call. So a register that holds, on some way, what an earlier call left there is not

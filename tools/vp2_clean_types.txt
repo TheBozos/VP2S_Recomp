@@ -103,7 +103,6 @@
 113b60 a0 GraphicsContext
 113b60 a3 MemoryCardCheck
 113cb0 a0 GraphicsContext
-114160 v0 GameData
 114550 a0 GraphicsContext
 114550 a2 BlankQueue
 114dd0 a0 GraphicsContext
@@ -3084,17 +3083,12 @@
 3f46e0 v0 ParticleRulesRoot
 3f4750 v0 ParticleRulesRoot
 3f4a90 v0 GeneralEmitter162330
-3f4b00 v0 BitSet64
 3f4bf0 a2 DrawnParticle itself
-3f4bf0 v0 BitSet64
 3f4c50 v0 ParticleRulesRoot
 3f4ce0 a2 DrawnParticle itself
-3f4ce0 v0 BitSet64
 3f4d40 v0 ParticleRulesRoot
 3f4dd0 a2 DrawnParticle itself
-3f4dd0 v0 BitSet64
 3f4e30 v0 ParticleRulesRoot
-3f4ec0 v0 BitSet64
 3f4ee0 a0 BattleUnitBase
 3f4f00 a0 BattleUnitBase
 3f4f40 a0 BattleUnitBase
@@ -3104,12 +3098,10 @@
 3f4f80 a0 BattleUnitBase
 3f4f80 a1 SkillBonus
 3f4f80 a2 EffectNumber
-3f4fb0 v0 BitSet64
 3f4ff0 a0 BattleUnitBase itself
 3f4ff0 a1 SkillBonus
 3f4ff0 a2 EffectNumber
 3f5030 v0 ParticleRulesRoot
-3f50c0 v0 BitSet64
 3f5140 v0 FieldsSolidRectangle
 3f51b0 v0 ColliderLateJoin
 3f5220 v0 FieldsSolidBall
@@ -3150,6 +3142,7 @@
 3fd0c0 a0 BattleUnitBase
 3fd160 v0 RenderNode
 3fd4b0 v0 HeldMemory
+3fd520 v0 RenderNode
 3fd5f0 a1 Vec4
 3fd5f0 a2 Vec4
 3fd710 a0 BattleUnitBase itself
@@ -4796,7 +4789,6 @@
 49eb30 a0 ListedItemsPage
 49ec10 a0 PointingHand itself
 49ec10 v0 PointingHand
-49ed20 v0 FieldManager
 49ed70 a0 ScrollingListPage_16dce8
 49ed70 v0 ScrollingListPage_16dce8
 49eda0 a0 AttackFlight
@@ -4855,7 +4847,6 @@
 4a0100 a0 MenuFileGroup
 4a0220 v0 FieldManager
 4a0280 v0 FieldManager
-4a02b0 v0 FieldManager
 4a03b0 a0 BattleUnitStats itself
 4a0480 a0 BattleUnitStats itself
 4a0580 a0 OwnedItemsPage

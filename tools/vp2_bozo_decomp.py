@@ -79,12 +79,13 @@ def main():
         shutil.rmtree(out)
     out.mkdir(parents=True)
     drafts = out / 'lifted'
+    clean = ['vp2_decomp_clean.py', drafts, out / 'lists/decomp', '--images', data / 'images', '--cache', out / 'callers.pickle']
     steps = [('overrides', ['vp2_decomp_generate.py', '--data', data, '--out', out, '--recomp', recomp]),
              ('lists', None),
              ('modules', ['vp2_decomp_modules.py', data / 'generated', '--decomp', out, '--jobs', a.jobs]),
-             ('clean', ['vp2_decomp_clean.py', drafts, out / 'lists/decomp', '--images', data / 'images', '-j', a.jobs,
-                        # (what callers read, found once: without the file each process finds it for itself, 3.6 GB each)
-                        '--cache', out / 'callers.pickle', '-o', out / 'clean']),
+             # What callers read, in a process of its own: it takes 3.6 GB, given back before the next step's processes start.
+             ('callers', [*clean, '--callers-only']),
+             ('clean', [*clean, '-j', a.jobs, '-o', out / 'clean']),
              ('records', ['vp2_clean_records.py', out / 'clean', out / 'typed'])]
     for n, (name, command) in enumerate(steps):
         print(f'decompiled code: {name} ({n + 1}/{len(steps)})', flush=True)

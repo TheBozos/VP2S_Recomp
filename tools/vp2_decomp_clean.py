@@ -6571,6 +6571,7 @@ def main():
     p.add_argument('-o', '--out', type=Path)
     p.add_argument('--images', type=Path, help='the folder of main.elf and the modules (what callers read, method tables)')
     p.add_argument('--cache', type=Path, help='a file that keeps the callers\' side between runs (minutes)')
+    p.add_argument('--callers-only', action='store_true', help='find the callers\' side, keep it in --cache and end: its memory is not held beside the rest')
     p.add_argument('--kept', type=Path, help='a file that keeps each routine\'s result between runs (seconds in place of minutes)')
     p.add_argument('--settled', action='store_true', help='with --infer: files are written only once there is nothing new')
     p.add_argument('--port', type=Path, default=Path(__file__).resolve().parent.parent / 'bozo')
@@ -6593,10 +6594,13 @@ def main():
         print(f'[time] {what} {now - clock:.0f} s', file=sys.stderr, flush=True)
         clock = now
 
+    if a.callers_only:
+        start_worker(a)
+        lap('callers')
+        return 0
     pool = concurrent.futures.ProcessPoolExecutor(a.j, initializer=start_worker, initargs=(a, True))
-    if not a.cache or a.cache.exists():
-        for _ in range(a.j):
-            pool.submit(ready)      # (they read the drafts while this one does; not beside the search for the callers, 3.6 GB)
+    for _ in range(a.j):
+        pool.submit(ready)          # (they read the drafts while this one does)
     start_worker(a)
     items, callers = work.items, work.callers
     if a.why and callers:

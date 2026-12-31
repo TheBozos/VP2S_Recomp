@@ -219,8 +219,9 @@ public:
     // 0x80, colour 0, on the frame's depth. The spell-cast trail (below) uses no part of it, so both run in one frame.
     static constexpr uint8_t kFilterAlpha=13;
     uint64_t filterFrame=~0ull,filterAlphaFrame=~0ull;
-    // Equality, not "up to": a save state takes the frame count back, and a filter of the later frames is then no longer running.
-    bool filterRunning(){return filterFrame!=~0ull && (native.framesEnded()==filterFrame || native.framesEnded()==filterFrame+1);}
+    // Up to 4 frames on: the game skips drawing some when it is late, and one drawn without the mirrored alpha was pale
+    // (issue 44, map 468). A save state takes the count back: a filter of later frames is then no longer running.
+    bool filterRunning(){return filterFrame!=~0ull && native.framesEnded()>=filterFrame && native.framesEnded()-filterFrame<=4;}
     // The least alpha of a texture's texels, kept as long as the texture lives.
     struct LeastAlpha {std::weak_ptr<const bozo::render::Texture> texture;uint32_t least=0;};
     std::unordered_map<const bozo::render::Texture *,LeastAlpha> leastAlphas;
@@ -244,24 +245,34 @@ public:
     // The scene's batches held back for image 13. Drawn once the solid scene's depth is complete, only the surface in front
     // passes the depth test, so a solid batch of alpha 1.0 over an image that is 1.0 everywhere needs no draw at all: most
     // of a cave's batches (issue #37).
-    std::vector<vp2s::NativeModelBatch> filterAlphaHeld;
+    // Each is drawn over the vertices its own draw already put in the frame: copied, they were a tenth of a group shot's work.
+    struct HeldAlpha{bozo::render::Material material;std::array<float,16> matrix;std::shared_ptr<const bozo::render::Texture> texture;uint32_t first,count;};
+    std::vector<HeldAlpha> filterAlphaHeld;uint64_t filterAlphaPublish=~0ull;
+    std::vector<uint32_t> drawnFirst;   // drawModelBatches: where each batch's vertices begin in the frame (~0: drawn with others)
     bool filterAlphaFull=false;   // image 13 held 1.0 everywhere when the held batches began
     void flushFilterAlpha(){
+        auto &renderer=bozo::render::Renderer::instance();
+        if(renderer.publishes()!=filterAlphaPublish)filterAlphaHeld.clear();   // another frame: image 13 starts afresh in it
         for(const auto &batch:filterAlphaHeld){auto m=batch.material;
             m.target=kFilterAlpha;m.targetWidth=m.targetHeight=0;m.frameDepth=true;m.depthWrite=false;m.alphaBlend=true;
             m.blend=bozo::render::Material::Blend::Alpha;m.gsBlend=true;m.blendA=2;m.blendB=2;m.blendC=0;m.blendD=2;m.colourMask=0xFu;m.fog=false;
-            drawTextured(m,batch.matrix.data(),batch.vertices.data(),batch.vertices.size(),batch.texture);}
+            if(batch.texture && !m.tex0)m.tex0=batch.texture->key?batch.texture->key:uint64_t(reinterpret_cast<uintptr_t>(batch.texture.get()));   // as drawTextured
+            renderer.drawRange(m,batch.matrix.data(),batch.first,batch.count,batch.texture);}
         if(!filterAlphaHeld.empty())filterAlphaFull=false;
         filterAlphaHeld.clear();
     }
     void mirrorFilterAlpha(const vp2s::NativeModelSubmission &submission){
         if(!filterRunning() || scene.offscreenTarget())return;
-        if(filterAlphaFrame!=native.framesEnded()){filterAlphaFrame=native.framesEnded();filterAlphaHeld.clear();solidFrameImage(kFilterAlpha);filterAlphaFull=true;}
+        if(filterAlphaFrame!=native.framesEnded()){filterAlphaFrame=native.framesEnded();filterAlphaHeld.clear();solidFrameImage(kFilterAlpha);filterAlphaFull=true;
+            filterAlphaPublish=bozo::render::Renderer::instance().publishes();}
         static const bool all=VP2S_ENV("VP2S_BOZO_FILTER_ALPHA_ALL")!=nullptr;   // comparison only: every batch, at once
-        for(const auto &batch:submission.batches){
-            const auto &m=batch.material;
+        for(size_t i=0;i<submission.batches.size();++i){const auto &batch=submission.batches[i];
+            const auto &m=batch.material;if(batch.vertices.empty())continue;
             if(!all && filterAlphaFull && m.depthTest && m.depthWrite && !m.alphaBlend && writesFullAlpha(batch))continue;
-            filterAlphaHeld.push_back(batch);
+            uint32_t first=i<drawnFirst.size()?drawnFirst[i]:~0u;
+            if(first==~0u){auto &renderer=bozo::render::Renderer::instance();first=renderer.builtVertices();
+                std::copy(batch.vertices.begin(),batch.vertices.end(),renderer.appendVertices(uint32_t(batch.vertices.size())));}
+            filterAlphaHeld.push_back({m,batch.matrix,batch.texture,first,uint32_t(batch.vertices.size())});
             // One that leaves no depth does not hide what the scene draws behind it later: in its turn.
             if(all || !m.depthTest || !m.depthWrite)flushFilterAlpha();
         }
@@ -433,8 +444,9 @@ public:
             auto material=batch.material;material.depthWrite=false;
             drawTextured(material,m.data(),batch.vertices.data(),batch.vertices.size(),batch.texture);}
         const float wide=[&]{const auto t=scene.frameTarget();return !offscreen && t && t->displayWidth()>t->width?t->displayWidth()/t->width:1.f;}();
+        drawnFirst.clear();
         for(const auto &batch:submission.batches){
-            key(batch);
+            key(batch);drawnFirst.push_back(bozo::render::Renderer::instance().builtVertices());
             if(!offscreen){
                 if(batch.stretch && wide!=1){auto m=batch.matrix;for(unsigned j=0;j<4;++j)m[4*j]=wide*m[4*j]+2048.f*(1-wide)*m[4*j+3];
                     drawTextured(batch.material,m.data(),batch.vertices.data(),batch.vertices.size(),batch.texture);continue;}
@@ -445,7 +457,7 @@ public:
                     auto m=batch.matrix;for(unsigned j=0;j<4;++j)m[4*j]=wide*m[4*j]+2048.f*(1-wide)*m[4*j+3];
                     float u0=batch.vertices[0].u,u1=u0;for(const auto &v:batch.vertices){u0=std::min(u0,v.u);u1=std::max(u1,v.u);}
                     const float middle=(u0+u1)/2;auto vertices=batch.vertices;for(auto &v:vertices)v.u=middle+(v.u-middle)*wide;
-                    auto material=batch.material;material.clampU=true;
+                    auto material=batch.material;material.clampU=true;drawnFirst.back()=~0u;   // other vertices
                     drawTextured(material,m.data(),vertices.data(),vertices.size(),batch.texture);continue;}
                 if(uiDx){auto m=batch.matrix;for(unsigned j=0;j<4;++j)m[4*j]+=uiDx*m[4*j+3];   // widescreen: a placed 2D view's anchor
                     drawTextured(batch.material,m.data(),batch.vertices.data(),batch.vertices.size(),batch.texture);continue;}
@@ -639,10 +651,13 @@ public:
         const auto frame=scene.frameTarget();
         const float originX=2048.f-float(frame->width/2),originY=2048.f-float(frame->height/2);
         // Widescreen: each element's place (a scissor's rectangle, or all it draws) anchors it (native_ui_anchor.h).
-        std::vector<vp2s::UiBox> boxes;boxes.reserve(layer.texts.size());
+        // shown: a piece as far as the scissor before it lets it show. A list's rows scrolled out of their panel reached
+        // into the panel below and joined its texts.
+        std::vector<vp2s::UiBox> boxes;boxes.reserve(layer.texts.size());vp2s::UiBox shownIn;
+        std::vector<vp2s::UiBox> shown,scissors;shown.reserve(layer.texts.size());std::vector<std::pair<size_t,vp2s::UiBox>> pointers;
         for(const auto &text:layer.texts){vp2s::UiBox box;
             if(text->window && text->window->scissor){const auto &s=*text->window->scissor;
-                box.add(originX+float(s[0]),originY+float(s[1]));box.add(originX+float(s[2]+1),originY+float(s[3]+1));boxes.push_back(box);continue;}
+                box.add(originX+float(s[0]),originY+float(s[1]));box.add(originX+float(s[2]+1),originY+float(s[3]+1));shownIn=box;scissors.push_back(box);boxes.push_back(box);shown.push_back(box);continue;}
             for(const auto &glyph:text->glyphs)for(bool shadow:{true,false}){if(shadow && !glyph.shadow)continue;
                 const auto v=vp2s::nativeUiGlyphVertices(glyph,shadow);box=vp2s::uiBox(v.data(),v.size(),box);}
             if(text->window){
@@ -652,8 +667,14 @@ public:
             box=vp2s::uiBox(text->alphaTriangles.data(),text->alphaTriangles.size(),box);
             for(const auto &icon:text->icons){const auto v=vp2s::nativeUiSpriteVertices(icon);box=vp2s::uiBox(v.data(),v.size(),box);}
             for(const auto &icon:text->lateIcons){const auto v=vp2s::nativeUiSpriteVertices(icon);box=vp2s::uiBox(v.data(),v.size(),box);}
-            boxes.push_back(box);}
-        const auto shifts=vp2s::uiAnchors().shifts(boxes,frame->width,frame->displayWidth());
+            // The menus' pointer joins no cluster: it follows the window it points at.
+            if(!text->window && text->glyphs.empty() && !text->icons.empty() && std::all_of(text->icons.begin(),text->icons.end(),[](const auto &icon){return vp2s::uiPointerPicture(icon.uv);})){
+                pointers.push_back({boxes.size(),box});box={};}
+            // The battle's words over a character ("Target", "Stun") stand on the scene, as the marker below them does.
+            if(vp2s::uiSceneTextClass(text->type))box={};
+            boxes.push_back(box);shown.push_back(vp2s::uiShownBox(box,shownIn));}
+        auto shifts=vp2s::uiAnchors().shifts(boxes,frame->width,frame->displayWidth(),false,shown,scissors);
+        for(const auto &[at,box]:pointers)shifts[at]=vp2s::uiAnchors().pointerPlace(box,frame->width,frame->displayWidth());
         for(size_t t=0;t<layer.texts.size();++t){const auto &text=layer.texts[t];
         const auto shift=vp2s::uiShift(shifts[t]);const float *identity=shift.data();
         if(text->window && text->window->scissor){const auto &s=*text->window->scissor;
@@ -674,10 +695,17 @@ public:
             const auto additive=vp2s::nativeUiFlatMaterial(bozo::render::Material::Blend::Additive);
             bozo::render::Renderer::instance().draw(additive,identity,text->additiveTriangles.data(),text->additiveTriangles.size());
         }
+        // A picture on a plate stretched from edge to edge, in the plate's own element (a shop's portrait, 167cf0): the
+        // plate is stretched, the picture keeps its shape and its place in the middle.
+        vp2s::UiBox plate;if(shifts[t].scale!=1)for(const auto &icon:text->icons)if(icon.picture==text->icons.front().picture){
+            const auto v=vp2s::nativeUiSpriteVertices(icon);plate=vp2s::uiBox(v.data(),v.size(),plate);}
         for(const auto &icon:text->icons){
             material.blend=icon.additive?bozo::render::Material::Blend::Additive:bozo::render::Material::Blend::Alpha;
             const auto vertices=vp2s::nativeUiSpriteVertices(icon);
-            drawTextured(material,identity,vertices.data(),vertices.size(),icon.picture);
+            const bool onPlate=shifts[t].scale!=1 && icon.picture!=text->icons.front().picture &&
+                vp2s::uiPictureOnPlate(vp2s::uiBox(vertices.data(),vertices.size()),plate,float(frame->width));
+            static constexpr auto kKept=std::array<float,16>{1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1};
+            drawTextured(material,onPlate?kKept.data():identity,vertices.data(),vertices.size(),icon.picture);
         }
         if(!text->alphaTriangles.empty()){
             const auto flat=vp2s::nativeUiFlatMaterial(bozo::render::Material::Blend::Alpha);
@@ -785,7 +813,8 @@ public:
         const auto frame=scene.frameTarget();std::vector<vp2s::UiBox> boxes(build.sprites.size());
         for(size_t i=0;i<build.sprites.size();++i)if(build.spriteTextures.at(i)!=vp2s::NativeBattleSpriteBuild::kPreviousFrame && !build.sprites[i].overDepth){
             const auto v=vp2s::nativeUiSpriteVertices(build.sprites[i]);boxes[i]=vp2s::uiBox(v.data(),v.size());}
-        auto shifts=vp2s::uiAnchors().shifts(boxes,frame->width,frame->displayWidth(),build.scene);
+        if(build.menu && std::any_of(build.sprites.begin(),build.sprites.end(),[](const auto &s){return (s.colour>>24)!=0;}))vp2s::uiAnchors().battleMenu(boxes);
+        auto shifts=vp2s::uiAnchors().shifts(boxes,frame->width,frame->displayWidth(),build.scene || build.centred);
         // The corner shade's strips sweep over the whole frame: a backdrop, stretched. Placed as HUD pieces, each strip
         // near a side moved out on its own and the wipe tore.
         for(size_t i=0;i<build.sprites.size();++i)if(build.sprites[i].overDepth)shifts[i].scale=frame->displayWidth()/frame->width;
@@ -1581,6 +1610,16 @@ public:
              std::memcpy(&w,p,4);if(w>=0x100000 && w<0x540000 && !(w&3) && !(at&7)){stack+=std::format(" {:x}:{:x}",at-sp,w);++seen;}}
          std::fprintf(stderr,"[vp2s:bozo] fault s0..s7=%x %x %x %x %x %x %x %x sp=%x stack%s\n",c->r[16].uw[0],c->r[17].uw[0],c->r[18].uw[0],
                       c->r[19].uw[0],c->r[20].uw[0],c->r[21].uw[0],c->r[22].uw[0],c->r[23].uw[0],sp,stack.c_str());}
+        // The objects those registers hold: class, owner, list links (+8, +c) and flags (+60..+6f). A freed one still in a
+        // list (report 234408) shows as zeros or another thing's data here, and its neighbour names the list.
+        {std::set<uint32_t> shown;const auto show=[&](const char *name,uint32_t at){
+            if(at<0x500000 || at>0x2000000-0x70 || (at&3) || !shown.insert(at).second)return false;
+            const auto *p=vp2s::guestBytes(&d.runtime(),at,0x70);if(!p)return false;
+            uint32_t w[28];std::memcpy(w,p,sizeof(w));
+            std::fprintf(stderr,"[vp2s:bozo] fault object %s %x: %x %x %x %x, +60 %x %x %x %x\n",name,at,w[0],w[1],w[2],w[3],w[24],w[25],w[26],w[27]);
+            return true;};
+         for(unsigned r=16;r<24;++r){const uint32_t at=c->r[r].uw[0];if(!show(("s"+std::to_string(r-16)).c_str(),at))continue;
+             for(const uint32_t link:{8u,12u}){uint32_t next=0;if(const auto *q=vp2s::guestBytes(&d.runtime(),at+link,4))std::memcpy(&next,q,4);show(link==8?" next":" previous",next);}}}
         if(const char *ram=VP2S_ENV("VP2S_BOZO_BOUNDARY_RAM"))   // diagnostic: EE RAM at the fault
             if(FILE *out=std::fopen(ram,"wb")){std::fwrite(d.runtime().memory.flat(),1,0x2000000,out);std::fclose(out);}
         // A jump to code no module holds (report 210372: mod028's startup list, its header not recognised): each module
@@ -2181,6 +2220,15 @@ LONG WINAPI reportCrash(EXCEPTION_POINTERS *info){
 }
 }
 #endif
+// The game's thread one step above normal, on 4 cores and more: a frame has a fixed time, and a program working in the
+// background took this thread's core for whole time slices in the middle of one. It sleeps between frames; the mesh
+// workers it waits for are above it (native_models.cpp).
+void gameThreadPriority(){
+#ifdef _WIN32
+    if(std::thread::hardware_concurrency()>=4)SetThreadPriority(GetCurrentThread(),1);   // THREAD_PRIORITY_ABOVE_NORMAL
+#endif
+}
+
 int main(int argc,char **argv) {
     vp2s::ps2Denormals();   // the game runs on this thread
 #ifdef _WIN32
@@ -2528,11 +2576,18 @@ int main(int argc,char **argv) {
                 bozo::render::TextureReplacements::instance().setFolder(pack);}
 #endif
         if(const char *slow=VP2S_ENV("VP2S_BOZO_SLOW_FRAMES")){
-            // Diagnostic: every game frame that took longer than <ms> of host time (load stalls).
+            // Diagnostic: every game frame that took longer than <ms> of host time (load stalls), and on Windows the time
+            // this thread itself ran in it, which other programs on a busy PC hardly change.
             const double limit=std::stod(slow);auto previous=host.native.onFrame;
-            host.native.onFrame=[previous,limit,last=std::chrono::steady_clock::now()](uint64_t frame,const R5900Context *ctx)mutable{
+            host.native.onFrame=[previous,limit,last=std::chrono::steady_clock::now(),ran=uint64_t(0),stamp=uint64_t(0)](uint64_t frame,const R5900Context *ctx)mutable{
                 const auto now=std::chrono::steady_clock::now();const double ms=std::chrono::duration<double,std::milli>(now-last).count();last=now;
-                if(ms>limit)std::fprintf(stderr,"[vp2s:slow] frame %llu took %.1f ms\n",(unsigned long long)frame,ms);
+                double own=ms;
+#ifdef _WIN32
+                ULONG64 cycles=0;QueryThreadCycleTime(GetCurrentThread(),&cycles);const uint64_t tsc=__rdtsc();
+                if(tsc>stamp)own=ms*double(cycles-ran)/double(tsc-stamp);
+                ran=cycles;stamp=tsc;
+#endif
+                if(ms>limit)std::fprintf(stderr,"[vp2s:slow] frame %llu took %.1f ms (own %.1f)\n",(unsigned long long)frame,ms,own);
                 if(previous)previous(frame,ctx);};
         }
         if(const char *at=VP2S_ENV("VP2S_BOZO_TRACE_MODELS_AT")){
@@ -2959,7 +3014,7 @@ int main(int argc,char **argv) {
             if(const char *list=VP2S_ENV("VP2S_WINDOW_CAPTURE_FRAMES")){std::stringstream in(list);for(std::string item;std::getline(in,item,',');)if(!item.empty())window.captureFrames.push_back(std::stoull(item));}
             std::string failure;
             bozo::app::Game game;
-            game.run=[&]{try{frames=host.native.run();return 0;}catch(const std::exception &e){failure=e.what();return 1;}};
+            game.run=[&]{gameThreadPriority();try{frames=host.native.run();return 0;}catch(const std::exception &e){failure=e.what();return 1;}};
             game.stop=[&]{host.native.requestStop();};
             game.framesEnded=[&]{return host.native.framesEnded();};
             game.saveState=[&](int slot){host.native.requestSave(bozo::app::stateSlotPath(slot));};
@@ -2999,6 +3054,7 @@ int main(int argc,char **argv) {
             return code==3?3:0;
         }
 #endif
+        gameThreadPriority();
         try{frames=host.native.run();
 #ifdef VP2S_NETPLAY
             lockstep.finish();

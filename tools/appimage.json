@@ -1,0 +1,8 @@
+{
+  "name": "VP2S_Recomp",
+  "title": "Valkyrie Profile 2: Silmeria",
+  "launcher": "vp2s-launcher",
+  "play": "game/play_vp2s.sh",
+  "icon": "source/launcher/vp2s.ico",
+  "engine_commit": "a7d1aafbcd18ec60fa70a7e318a2b30c64fb3b57"
+}

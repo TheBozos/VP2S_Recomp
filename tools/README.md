@@ -96,3 +96,33 @@ Wraps an extracted module in a minimal R5900 ELF, loaded at its address, with th
 Library used by the extractor: SLZ types 0 to 3, SLE decryption (the key is not provided: `VP2S_SLE_KEY` variable or `build/sle_key.txt` file, 32 hexadecimal digits; see `load_sle_key`), reading of block chains. The formats are described in `docs/AUDIT.md`, sections 7.1 to 7.3.
 
 > `out/`, `work/` and `extracted/` contain game data: never version or redistribute them.
+
+## `vp2_export_gltf.py` — models and animations for Blender
+
+Writes a pack's models as glTF 2.0 (`.glb`): meshes, textures, vertex colours, skeletons, skin weights, face shapes and motions. Blender
+opens them with File > Import > glTF 2.0, and can save them as FBX. It reads the assets `extract.py` and `vp2_archives.py`
+unpacked, and needs BozoEngine 0.7.120 or later (its `tools/native_pack/gltf.py` writes the files).
+
+```powershell
+python tools/vp2_export_gltf.py --list --assets build_usa/extract/assets
+python tools/vp2_export_gltf.py f/00fef2ede0_000.pack --assets build_usa/extract/assets --out build_usa/gltf
+```
+
+- `--list` names the packs that hold a skinned model. A pack often has several models: the character, then its weapons
+  and effects.
+- `--motions PACK...` adds the motions of other packs, matched by bone name; `--no-motions` leaves them all out.
+- Many models use textures of other packs, which it finds through `build_usa/vp2_texture_index.json`
+  (`vp2_texture_keys.py`).
+- A cutscene face has up to nine shapes (Blender: Object Data > Shape Keys). On most, 0 is eyes closed, 1 to 4 are mouth
+  positions and the rest expressions (often 5 angry, 6 smile, 7 sad, 8 worried), but the order differs on some. Few motions
+  animate them: in most scenes the event script does.
+- Not exported: scrolling textures, particles and lights. Parts the game adds to the picture (glows) become transparent ones.
+
+VP2S Launcher's 3D models tab uses the same tool (`vp2_model_list.py`), over the whole disc:
+
+- `--catalog LIST` writes the list of all models (half a minute with 4 processes; `--jobs`).
+- `--from LIST --out FOLDER --take NAME...` (or `@FILE`, one name a line) exports models of the list, with every motion made
+  for them.
+- `--from LIST --out FILE --preview NAME` draws one as a small raw picture.
+
+The files are made from your own disc: do not commit or share them.

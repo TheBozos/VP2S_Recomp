@@ -47,6 +47,10 @@ namespace win
         GlReadPixels glReadPixels_ = nullptr;
         GlPixelStorei glPixelStorei_ = nullptr;
         GlReadBuffer glReadBuffer_ = nullptr;
+        using GlGenTextures = void(GLAPI_CALL *)(int, unsigned *);
+        using GlBindTexture = void(GLAPI_CALL *)(unsigned, unsigned);
+        using GlTexParameteri = void(GLAPI_CALL *)(unsigned, unsigned, int);
+        using GlTexImage2D = void(GLAPI_CALL *)(unsigned, int, int, int, int, int, unsigned, unsigned, const void *);
         constexpr unsigned kColorBufferBit = 0x4000, kRgba = 0x1908, kUnsignedByte = 0x1401, kPackAlignment = 0x0D05,
                            kBack = 0x0405;
 
@@ -77,6 +81,28 @@ namespace win
                 std::copy_n(pixels.data() + static_cast<size_t>(h - 1 - y) * stride, stride, rows.data() + y * stride);
             bozo::app::writePng(path, rows.data(), static_cast<uint32_t>(w), static_cast<uint32_t>(h));
         }
+    }
+
+    unsigned picture(unsigned old, int w, int h, const void *rgba)
+    {
+        static const auto gen = proc<GlGenTextures>("glGenTextures");
+        static const auto bind = proc<GlBindTexture>("glBindTexture");
+        static const auto parameter = proc<GlTexParameteri>("glTexParameteri");
+        static const auto image = proc<GlTexImage2D>("glTexImage2D");
+        if (!gen || !bind || !parameter || !image)
+            return 0;
+        constexpr unsigned k2d = 0x0DE1, kMag = 0x2800, kMin = 0x2801, kWrapS = 0x2802, kWrapT = 0x2803;
+        constexpr int kLinear = 0x2601, kClampToEdge = 0x812F;
+        if (!old)
+            gen(1, &old);
+        bind(k2d, old);
+        parameter(k2d, kMag, kLinear);
+        parameter(k2d, kMin, kLinear); // no smaller copies: it needs none at this size
+        parameter(k2d, kWrapS, kClampToEdge);
+        parameter(k2d, kWrapT, kClampToEdge);
+        image(k2d, 0, static_cast<int>(kRgba), w, h, 0, kRgba, kUnsignedByte, rgba);
+        bind(k2d, 0);
+        return old;
     }
 
     bool open(const char *title, int w, int h, float uiScale, std::string &error)

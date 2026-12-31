@@ -47,6 +47,13 @@ def generate(name, externals, target, whole=False):
         text = (Path(__file__).resolve().parents[1] / 'bozo/native_retired_sites.h').read_text(encoding='utf-8')
         retired = {int(v, 16) for v in re.findall(r'0x([0-9a-f]+)', text[text.index('kRetiredSites[]={'):])}
         kept = [l for l in patches.read_text().splitlines() if int(l.split()[0], 16) not in retired]
+        # The first 353 (before '// trigSite') run as the instructions they are: their routines were proven that way.
+        # The later ones stay native sites, as they were: a handler beside them reads what it left in the context (its
+        # c->pc), which the vector instruction itself would write over (21510c, 216398).
+        again = {int(v, 16) for v in re.findall(r'0x([0-9a-f]+)', text[text.index('// trigSite'):])}
+        listed = externals.read_text()
+        have = {int(l.split()[1], 16) for l in listed.splitlines() if l.startswith('native ')}
+        externals.write_text(listed + ''.join(f'native 0x{x:x}\n' for x in sorted(again - have)))
         patches = a.out / f'{name}.patches'
         patches.write_text(''.join(l + '\n' for l in kept))
         if not kept:

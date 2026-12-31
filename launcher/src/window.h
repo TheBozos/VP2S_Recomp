@@ -29,6 +29,8 @@ namespace win
     int monitorWidth(); // the desktop mode of the display the window is on
     int monitorHeight();
     void *nativeHandle(); // the HWND (the Open dialog's owner)
+    // A picture for ImGui::Image, in place of the one `old` names (0: none): RGBA, 8 bits each. 0 when there is no GL for it.
+    unsigned picture(unsigned old, int width, int height, const void *rgba);
     void hide();
     void show(); // shown again, raised and focused
 }

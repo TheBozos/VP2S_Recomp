@@ -11,7 +11,14 @@ published by the owner only: the script makes a **draft**.
 2. The engine: `cmake/bozo_engine.json` pins a BozoEngine release (version and SHA-256).
 3. The function maps: after any change to how modules are extracted, `python tools/vp2_function_maps.py export`
    then `check`, and commit `recomp/maps`. `install` refuses module images the maps were not made for.
-4. Commit, push, then:
+4. Commit, push, then **Actions > Release > Run workflow** on that branch, with the version and "draft" ticked
+   (`.github/workflows/release.yml`). It makes the zip, the sources zip, the Linux archive and the AppImage with its
+   sources, checks them without game data, and puts them in a draft release. Without "draft" it is a test build: the
+   files are the run's artifacts. Then the checks below, on the files of the draft.
+
+   Steps 5 and 6 make the same on a PC instead.
+
+5. The Windows zip:
 
    ```powershell
    python tools/make_release.py --version <version> --kit D:\bozo_kit\kit --out D:\BozoScratch\VP2S\release --with-sources
@@ -21,7 +28,7 @@ published by the owner only: the script makes a **draft**.
    The kit is the team's BozoEngine kit (TMB_Recomp's `tools/make_build_kit.py`); its SDL3 and Dear ImGui sources
    must be the archives the pinned engine fetches (checked).
 
-5. The Linux download, on Linux (WSL2 Ubuntu here, its files on D:), into the same `--out` before `--publish`:
+6. The Linux download, on Linux (WSL2 Ubuntu here, its files on D:), into the same `--out` before `--publish`:
 
    ```bash
    python3 tools/make_release.py --linux --version <version> --kit /mnt/d/bozo_kit/kit --out /mnt/d/BozoScratch/VP2S/release
@@ -30,6 +37,16 @@ published by the owner only: the script makes a **draft**.
 
    Only the kit's `deps/` is shipped (SDL3, Dear ImGui sources); the launcher is built with the system's GCC and must
    need only libc. A Windows run with `--publish` attaches the archive and adds the Linux section to the notes.
+
+   The AppImage, from that archive (BozoEngine's `docs/appimage.md`; `tools/appimage.json` names the commit to use):
+
+   ```bash
+   <BozoEngine>/tools/appimage/toolset.sh /var/tmp/bozo-appimage
+   python3 <BozoEngine>/tools/appimage/appimage.py --release <out>/VP2S_Recomp-<version>-linux.tar.gz \
+       --toolset /var/tmp/bozo-appimage --port tools/appimage.json --out <out> --sources
+   ```
+
+   `--publish` attaches it with its sources, which its licences ask for.
 
 ## Check it before the draft
 
@@ -58,6 +75,10 @@ published by the owner only: the script makes a **draft**.
   sound) and Mesa's software GL (`GALLIUM_DRIVER=llvmpipe`): under WSL's D3D12 GL the launcher hung once starting the
   build (fork with the driver's threads). llvmpipe draws a few left-edge artifacts the GPU drivers do not; compare
   pictures with `GALLIUM_DRIVER=d3d12` (they match Windows'). Scripts: D:\BozoScratch\VP2S\linux\*.sh.
+- The AppImage: on a system without a compiler (or with it hidden), it unpacks, the launcher builds the game, `--play`
+  starts it; the next version's AppImage put beside it updates the folder and rebuilds.
+- The AppImage as RecompLauncher installs it: unpacked (`--appimage-extract`), never run, `recomplauncher.json` at its
+  top. `tools/check_recomplauncher.py` checks that its prepare step starts there without the system's compiler.
 - An update over the previous version (from the second release on): unzipped over it, rebuilt, played, saves kept.
 
 ## Publish

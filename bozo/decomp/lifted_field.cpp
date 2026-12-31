@@ -175116,7 +175116,7 @@ L_388944:;
     v0 = lw(u32(v0) + 0x68);
     v0 = lbu(u32(v0) + 0xf8);
     v0 = v0 << 60;
-    v0 = v0 >> 63;
+    if (!call.native(0x388a8c)) { v0 = v0 >> 63; }
     {const bool c=v0 == 0; v0 = 0x3f400000;
         if(!c){
             v1 = 0x3f800000;
@@ -239455,7 +239455,7 @@ L_4bd93c:;
     v0 = lw(u32(v0) + 0x68);
     v0 = lbu(u32(v0) + 0xf8);
     v0 = v0 << 60;
-    v0 = v0 >> 63;
+    if (!call.native(0x4bd95c)) { v0 = v0 >> 63; }
     {const bool c=v0 == 0; v0 = 0x42510000;
         if(!c){
             v0 = 0x42514000;

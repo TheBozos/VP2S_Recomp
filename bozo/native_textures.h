@@ -4,6 +4,7 @@
 #include "native_state.h"
 #include "native_assets.h"
 #include "native_asset_pack.h"
+#include "native_short_lock.h"
 #include <mutex>
 #include "bozo/runtime.h"
 #include "bozo/render/texture.h"
@@ -36,7 +37,7 @@ struct NativeTextureAsset {
     // so each is built once (it used to be rebuilt per mesh per frame).
     mutable std::array<std::shared_ptr<const bozo::render::Texture>,16> pictures{};
     mutable uint8_t picturesIcons=0;   // the button icons the pictures show (native_pad_icons.h)
-    mutable std::mutex picturesLock;
+    mutable ShortLock picturesLock;
 };
 class NativeTextures {
     struct Invocation {

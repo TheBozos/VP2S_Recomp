@@ -10,6 +10,8 @@ namespace vp2s {
 // Called once on every thread that runs the game's native code. Rounding and results are not touched; the code that saves and
 // restores MXCSR keeps the mode.
 inline void ps2Denormals(){_mm_setcsr(_mm_getcsr()|0x40u);}
+// A 4x4 matrix's rows (float bits) inverted as VU0's program 0x2d0 does, every step rounded towards 0 (issue 34).
+std::array<std::array<uint32_t,4>,4> invertRows(const std::array<std::array<uint32_t,4>,4> &rows);
 // One game particle's pending curve integration and ordered record publication.
 // Fields are semantic point data; no VU register, flag or accumulator layout.
 class NativeParticleUpdates {

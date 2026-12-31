@@ -135,6 +135,19 @@ def configure_gcc_paths(env, compiler_bin):
     env['LIBRARY_PATH'] = os.pathsep.join(p.replace('\\', '/') for p in libraries if os.path.isdir(p))
 
 
+LINUX_KIT_CMAKE = 'bozo_toolchain.cmake'  # in the AppImage's kit/toolchain (BozoEngine's tools/appimage)
+
+
+def use_linux_kit(env):
+    """The compiler set an AppImage brings (kit/toolchain) finds its own headers and libraries: none of the player's
+    settings may point it at others."""
+    for name in ('CC', 'CXX', 'CFLAGS', 'CXXFLAGS', 'CPPFLAGS', 'LDFLAGS', 'CPATH', 'C_INCLUDE_PATH', 'CPLUS_INCLUDE_PATH',
+                 'LIBRARY_PATH', 'LD_LIBRARY_PATH', 'LD_PRELOAD', 'GCC_EXEC_PREFIX', 'COMPILER_PATH', 'PKG_CONFIG_PATH',
+                 'PKG_CONFIG_LIBDIR', 'PKG_CONFIG_SYSROOT_DIR', 'CMAKE_PREFIX_PATH', 'CMAKE_TOOLCHAIN_FILE',
+                 'CMAKE_GENERATOR'):
+        env.pop(name, None)
+
+
 def sha1_file(path):
     h = hashlib.sha1()
     with open(path, 'rb') as f:
@@ -207,7 +220,12 @@ class Build:
         self.toolchain_bin = None
         self.kit = find_kit(args)
         self.ffmpeg_root = None
+        self.linux_kit = None  # the AppImage's compiler set (kit/toolchain)
         if self.kit:
+            bundled = os.path.join(self.kit, 'toolchain')
+            if os.name != 'nt' and not args.toolchain and os.path.isfile(os.path.join(bundled, LINUX_KIT_CMAKE)):
+                self.linux_kit = args.toolchain = bundled
+                use_linux_kit(self.env)
             if os.path.isdir(os.path.join(self.kit, 'ucrt64')):
                 args.toolchain = args.toolchain or os.path.join(self.kit, 'ucrt64')
             args.fetch_cache = args.fetch_cache or os.path.join(self.kit, 'deps')
@@ -326,6 +344,7 @@ class Build:
                                                       'vp2_warps.py', 'vp2_asset_pack.py', 'vp2_asset_store.py'))
         if step == 'build':
             return fingerprint(prev('convert'), self.find_toolchain(), self.ffmpeg_root, self.args.fetch_cache,
+                               sha1_file(os.path.join(self.linux_kit, '.id')) if self.linux_kit else None,
                                tree_stamp(TOOLS, ('.py',)), tree_stamp(os.path.join(ROOT, 'bozo')),
                                tree_stamp(os.path.join(ROOT, 'port')), tree_stamp(os.path.join(ENGINE, 'runtime')),
                                tree_stamp(os.path.join(ENGINE, 'recompiler')), file_stamp(os.path.join(ROOT, 'cmake',
@@ -457,6 +476,8 @@ class Build:
         cmd = ['vp2_bozo.py', '--build', self.tree, '--stage', 'build', '--player', '--jobs',
                str(max(1, min(self.args.jobs, 16))), '--iso', self.image(), '--toolchain', bin_dir,
                '--engine', ENGINE]
+        if self.linux_kit:
+            cmd += ['--toolchain-file', os.path.join(self.linux_kit, LINUX_KIT_CMAKE)]
         if self.ffmpeg_root:
             cmd += ['--ffmpeg', self.ffmpeg_root.replace('\\', '/')]
         if self.args.fetch_cache:
@@ -557,7 +578,7 @@ class Build:
 
     def main(self):
         if os.name != 'nt':
-            missing = linux_missing(self.args.toolchain)
+            missing = [] if self.linux_kit else linux_missing(self.args.toolchain)
             if missing:
                 emit('ERROR', 'verify', linux_missing_message(missing))
                 return 1
@@ -615,7 +636,7 @@ class Build:
         return 0
 
 
-# Linux: the build uses the system's compiler and libraries (no kit toolchain); before anything, what is missing is
+# Linux: without the AppImage's kit the build uses the system's compiler and libraries; before anything, what is missing is
 # named with the distribution's install command (the launcher shows it). The same list as DC_Recomp's dc_build.py.
 LINUX_TOOLS = ('gcc', 'g++', 'cmake', 'ninja', 'pkg-config')
 LINUX_MODULES = (('FFmpeg', ('libavcodec', 'libavutil')),

@@ -19,6 +19,7 @@
 #endif
 
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cstdio>
 #include <cstring>
@@ -40,24 +41,14 @@
 namespace vp2s { extern void (*g_untimedCount)(uint64_t (&)[2],bool); }   // native_particle_draws.cpp
 namespace vp2s::decomp::clean {
 // VU0's matrix inverse (its program at 0x2d0): Gauss and Jordan's way, a row at a time in its place, with no search for a
-// pivot. One nearer to 0 than 0.00001 is taken as that far from it. (The last pivot's limit below 0 is another register's in
-// the original, by a slip: minus the second row's x as it was given.)
+// pivot; one nearer to 0 than 0.00001 is taken as that far from it. The port's own (native_math.cpp), so that there is one:
+// it rounds towards 0 as the console does, and the last digit decides (issue 34).
 Rows inverse(const q128 &a,const q128 &b,const q128 &c,const q128 &d){
-    namespace vu=bozo::vu0;auto *ctx=g_call->ctx;uint32_t flags=0;
-    Vector rows[4]={lanes(a),lanes(b),lanes(c),lanes(d)};
-    constexpr uint32_t least=0x3727c5ac,one=0x3f800000,sign=0x80000000;
-    const uint32_t slip=vu::subf(0,rows[1].u[0],flags);
-    for(int n=0;n<4;++n){
-        const uint32_t p=rows[n].u[n];
-        const uint32_t pivot=bozo::ps2f::lt(p,sign)?bozo::ps2f::min(p,n==3?slip:least|sign):bozo::ps2f::max(p,least);
-        const uint32_t part=vu::div(ctx,one,pivot);
-        Vector &row=rows[n];uint32_t take[4];
-        for(int k=0;k<4;++k)take[k]=vu::subf(0,rows[k].u[n],flags);
-        vu::mul(ctx,row,row,vu::broadcast(part),XYZW);row.u[n]=vu::addf(0,part,flags);
-        for(int k=0;k<4;++k)if(k!=n){
-            const uint32_t others=XYZW&~(8u>>n);Vector of;
-            vu::mul(ctx,of,row,vu::broadcast(take[k]),others);vu::add(ctx,rows[k],rows[k],of,others);
-            rows[k].u[n]=vu::mulf(take[k],part,flags);}}
+    Vector rows[4]={lanes(a),lanes(b),lanes(c),lanes(d)};std::array<std::array<uint32_t,4>,4> m;
+    static_assert(sizeof m==64 && sizeof rows[0]==16);
+    for(int n=0;n<4;++n)std::memcpy(m[n].data(),&rows[n],16);
+    m=vp2s::invertRows(m);
+    for(int n=0;n<4;++n)std::memcpy(&rows[n],m[n].data(),16);
     return {{packed(rows[0]),packed(rows[1]),packed(rows[2]),packed(rows[3])}};
 }
 }

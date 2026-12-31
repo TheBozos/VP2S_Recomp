@@ -73,13 +73,22 @@ int main(){try{
                 if(std::abs(sum-double(row==col))>0.0002){std::fprintf(stderr,"inverse residual seed%u %u,%u = %g\n",seed,row,col,sum);check(false);}}
             ++known;}
     }
-    // All rejection checks happen before any temporary publication.
     auto &rt=b.runtime();const uint32_t input=0x180000,output=0x190000,stack=0x1ffe000;
     float identity[16]={1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1};
-    for(unsigned which=0;which<8;++which){std::memset(rt.memory.flat(),0,bozo::kFlatBytes);std::memcpy(rt.memory.hostPointer(input,64),identity,64);
+    // A runaway body's place (issue 32): numbers past any sane size, those with the host's Inf/NaN exponent too, are numbers to
+    // the VU, so the weights come out (1 / the largest of the column, flushed to zero below 2^-126) and nothing is refused.
+    for(unsigned which=0;which<5;++which){const uint32_t words[5]={0x7fc00000,0xffc00000,0x71800000,0x4f800000,0xcf800000};
+        std::memset(rt.memory.flat(),0,bozo::kFlatBytes);std::memcpy(rt.memory.hostPointer(input,64),identity,64);std::memcpy(rt.memory.hostPointer(input,4),words+which,4);
+        std::memcpy(rt.memory.hostPointer(input+12,4),words+which,4);
+        R5900Context c{};c.pc=0x216f50;c.r[4].ud[0]=input;c.r[5].ud[0]=output;c.r[29].ud[0]=stack;const auto fp=_mm_getcsr();
+        check(vp2s::nativeMathInstruction(rt.memory.flat(),&c,&rt,0x216f54) && _mm_getcsr()==fp);
+        float weights[16];std::memcpy(weights,rt.memory.hostPointer(stack,64),64);const float one=which<2?0.f:1.f,last=which<2?0.f:which==2?0x1p-100f:0x1p-32f;
+        for(unsigned i=0;i<16;++i)check(weights[i]==(i==0 || i==3?one:i==15?last:i%5==0?1.f:0.f));
+    }
+    // All rejection checks happen before any temporary publication.
+    for(unsigned which=3;which<8;++which){std::memset(rt.memory.flat(),0,bozo::kFlatBytes);std::memcpy(rt.memory.hostPointer(input,64),identity,64);
         R5900Context c{};c.pc=0x216f50;c.r[4].ud[0]=input;c.r[5].ud[0]=output;c.r[29].ud[0]=stack;
-        if(which<3){const uint32_t bad[3]={0x7fc00000,0xffc00000,0x71800000};std::memcpy(rt.memory.hostPointer(input,4),bad+which,4);}
-        else if(which==3)c.pc=0x216f58;else if(which==4)c.r[4].ud[0]=stack;else if(which==5)c.r[5].ud[0]=stack+0x40;
+        if(which==3)c.pc=0x216f58;else if(which==4)c.r[4].ud[0]=stack;else if(which==5)c.r[5].ud[0]=stack+0x40;
         else if(which==6)c.r[5].ud[0]=output+4;else c.r[4].ud[0]=0x1fffff0;
         const auto before=c;const auto bytes=std::vector<uint8_t>(rt.memory.flat(),rt.memory.flat()+bozo::kFlatBytes);bool rejected=false;
         const auto fp=_mm_getcsr();try{vp2s::nativeMathInstruction(rt.memory.flat(),&c,&rt,0x216f54);}catch(const std::runtime_error &){rejected=true;}

@@ -5,6 +5,52 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.1.24] - 2026-12-31
+
+### Added
+- The launcher has a "3D models" tab (#21): it lists the disc's characters, monsters, objects and effects, shows a picture of
+  the selected one, and exports one or many as .glb files for Blender and other 3D programs, with their skeletons,
+  animations and textures. The cutscene faces come with their shapes: closed eyes, mouth positions and expressions.
+- An AppImage for the Steam Deck and other Linux systems (#41), `VP2S_Recomp-<version>-x86_64.AppImage`: the Linux version
+  with the compiler and everything else the build needs inside, so nothing has to be installed. It unpacks beside itself
+  once, then opens the launcher; with `--play` it starts the game, for Steam's Gaming Mode.
+
+### Fixed
+- Widescreen: the characters' portraits in the menu and in battle, and the target's, were a quarter too narrow. They now
+  have the same proportions as in 4:3.
+- Widescreen, in shops: the character's portrait was stretched to the sides, the category icons were drawn wider than high,
+  and the texts under the item list changed sides while it scrolled. The list and the icons now always stay in the middle.
+- Widescreen: on the equipment page, the level and the HP stood far from their labels.
+- Widescreen: in the camp menu's pages (items, equipment, skills, status) the pointer stood beside its list. It now goes
+  with the window it points at.
+- Widescreen, in battle: the command menu (items, magic, change weapon) of the first and fourth character went to the
+  screen's side, away from their plate; on the Pause page, the four attack buttons, L1 and L2 were drawn far from their
+  text; on the result page the money's unit stood far from the amount and the title jumped as it came in; the words over
+  a character ("Target", "Stun") left it near the screen's side.
+- Widescreen: on the Free Soul page the equipment stood apart from the rest of the page.
+- Cutscenes with several characters close together, such as the talk between Leone and Arngrim, could drop well below 60
+  frames a second (#32). They, and battles, now need much less of the processor, and the game keeps its pace better while
+  other programs work in the background.
+- "nonfinite native component-product input": the game could stop with this in Serdberg Mountain Ruins, when a heavy object
+  was thrown. It now goes on, as on the console.
+- In the scene after the battle with Odin the game stopped with "unqualified native DOF block mode" when Alicia's ring falls
+  (#34): the blur there can be completely transparent for a moment. The same scenes also ran at about half speed.
+- The game stopped with "unported native destination alpha test" in a scene after a boss battle (#32).
+- The game stopped with "nonfinite native model input/result" (#32), in the Palace of the Venerated Dragon among others: a
+  moving part of a model, such as cloth, can fly infinitely far away for a moment. It is then not drawn, as on the console.
+- On a snowy field the trees and the distance flickered pale when the game skipped a picture, for example after a pause (#44).
+
+## [0.1.23] - 2026-12-29
+
+### Fixed
+- In Chateau Obsession, photons bounced off the barred gate in front of the enemy (#34). They go through the bars again, as
+  in the original game, so the enemy behind can be frozen and used to change places.
+- In the Palace of the Venerated Dragon the game stopped with "native mesh texture not registered" (#34): the arm that comes
+  off a Muscular Stalker names pictures that are nowhere on the disc. Five enemies have such pieces, 30 in all; they now use
+  the enemy's own pictures.
+- The game stopped with "unqualified inverse pivot matrix input" when something in the scene was thrown impossibly far away
+  (#32). It now goes on, as on the console.
+
 ## [0.1.22] - 2026-12-29
 
 ### Fixed
@@ -14,6 +60,9 @@ and versions follow [Semantic Versioning](https://semver.org/).
   taken the memory of the town's reflections. They now keep their own picture.
 - Changing the render scale left the images of the old one in memory, over 1 GB after a few changes, until the game was
   closed; turning anti-aliasing off left its images too.
+- With HD textures, Hrist's sword turned plain purple in her scene in Dipan Castle and disappeared up close (#32). In the
+  4K Remastered pack some 250 images have lost faint parts of their transparency, which the game reads as shine and as
+  what to draw. The game now puts those back while it loads them: a pack already converted needs nothing done.
 
 ### Changed
 - With Frame Rate above 60, heavy scenes take up to 30 % less of the processor's time: the scene with Hrist in Dipan
@@ -378,7 +427,9 @@ decryption key included.
 - The function maps the recompiler needs are in the repository (`recomp/maps`), so no Ghidra or other analysis tool is
   needed on the player's PC; the battle core modules (27 and 28) are now read from the disc too.
 
-[Unreleased]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.22...HEAD
+[Unreleased]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.24...HEAD
+[0.1.24]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.23...v0.1.24
+[0.1.23]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.22...v0.1.23
 [0.1.22]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.21...v0.1.22
 [0.1.21]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.20...v0.1.21
 [0.1.20]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.19...v0.1.20

@@ -56,6 +56,12 @@ run `VP2S_Recomp/vp2s-launcher`, select your disc image, **Prepare the game** an
 `python3 source/tools/vp2s_build.py --disc <image> --out build --game game`, then `game/play_vp2s.sh`. Saves and
 settings are in `~/.local/share/vp2s-bozoengine`.
 
+**Steam Deck, or Linux without installing packages.** Download `VP2S_Recomp-<version>-x86_64.AppImage` instead: the
+same Linux version with the compiler and every library the build needs inside. Put it in a folder with about 20 GB free
+(on a Steam Deck, in Desktop Mode), make it executable (`chmod +x`, or its Properties) and open it: it unpacks
+`VP2S_Recomp/` beside itself, once, and starts the launcher. For Gaming Mode, add the AppImage to Steam as a non-Steam
+game with `--play` as its launch options.
+
 ## Screenshots
 
 Captured from the BozoEngine runner (`vp2s-bozo-headless`, USA disc) at the game's own 576 × 416 frame, shown at 4:3.

@@ -1,0 +1,364 @@
+# The downloads of a release, made when a maintainer asks for them: Actions > Release > Run workflow, on the branch to
+# release. It never runs by itself, and never publishes.
+#
+#   linux    VP2S_Recomp-<version>-linux.tar.gz (make_release.py --linux) on an old Ubuntu, so that the launcher runs on
+#            older glibc; from it VP2S_Recomp-<version>-x86_64.AppImage, which brings its compiler (BozoEngine's
+#            tools/appimage, at the commit tools/appimage.json names)
+#   windows  the build kit (TMB_Recomp's tools/make_build_kit.py, at KIT_COMMIT: pinned MSYS2 packages), then
+#            VP2S_Recomp-<version>.zip and the release notes
+#
+# Without "draft": a test build (version 0.0.0-test.<run number> unless given), no sources zip; the files are the run's
+# artifacts. With "draft": CHANGELOG.md must have the version's section, the sources zip is made too, and everything goes
+# into a DRAFT GitHub release. The owner runs docs/RELEASE_CHECKLIST.md, then publishes it by hand.
+#
+# There is no game data here: that the game builds and runs is checked on a PC with the disc (the checklist).
+# After TMB_Recomp's workflow of the same name.
+
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'The version, e.g. 0.2.0 (needed for a draft; default 0.0.0-test.<run number>)'
+        required: false
+        default: ''
+        type: string
+      draft:
+        description: 'Make the draft release (else a test build)'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  KIT_REPO: https://github.com/TheBozos/TMB_Recomp
+  KIT_COMMIT: 064bf5c928f4b03873bed16b9a9c789ab13644c0
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - id: version
+        env:
+          VERSION: ${{ inputs.version }}
+          DRAFT: ${{ inputs.draft }}
+        run: |
+          set -eu
+          if [ -z "$VERSION" ]; then
+            if [ "$DRAFT" = true ]; then echo "::error::a draft needs a version"; exit 1; fi
+            VERSION="0.0.0-test.$GITHUB_RUN_NUMBER"
+          fi
+          if ! printf '%s' "$VERSION" | grep -Eqx '[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?'; then
+            echo "::error::not a version (MAJOR.MINOR.PATCH or MAJOR.MINOR.PATCH-pre)"; exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+  linux:
+    needs: version
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      DRAFT: ${{ inputs.draft }}
+    steps:
+      - name: Folders
+        run: echo "WORK=$RUNNER_TEMP/vp2s" >> "$GITHUB_ENV"
+
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+
+      - name: The changelog has this version
+        if: inputs.draft
+        run: python tools/make_release.py --check-changelog --version "$VERSION"
+
+      - name: The launcher's build tools and SDL3's video and audio development files
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q cmake ninja-build g++ pkg-config squashfs-tools libx11-dev libxext-dev \
+            libxrandr-dev libxcursor-dev libxi-dev libxss-dev libxtst-dev libxfixes-dev libxkbcommon-dev libwayland-dev \
+            wayland-protocols libdecor-0-dev libegl-dev libgl-dev libgles-dev libpipewire-0.3-dev libpulse-dev \
+            libasound2-dev libudev-dev libdbus-1-dev libibus-1.0-dev
+
+      - name: Cache the downloads (the engine, SDL3, ImGui, the font)
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/vp2s/downloads
+          key: vp2s-linux-downloads-${{ env.KIT_COMMIT }}-${{ hashFiles('tools/make_release.py', 'cmake/bozo_engine.json') }}
+
+      - name: The libraries' sources (the team's kit tool)
+        run: |
+          set -eu
+          git init -q "$WORK/team"
+          git -C "$WORK/team" fetch -q --depth 1 "$KIT_REPO" "$KIT_COMMIT"
+          git -C "$WORK/team" checkout -q FETCH_HEAD
+          cmake -P "$WORK/team/cmake/bozo_engine_fetch.cmake"
+          python "$WORK/team/tools/make_build_kit.py" --linux --only deps --out "$WORK/kit" \
+            --downloads "$WORK/downloads" --work "$WORK/kit-work"
+
+      - name: Make the Linux release (.tar.gz, .sha256)
+        run: |
+          set -eu
+          if [ "$DRAFT" = true ]; then extra=""; else extra="--allow-missing-changelog"; fi
+          python tools/make_release.py --linux --version "$VERSION" --kit "$WORK/kit" --out "$WORK/release" \
+            --downloads "$WORK/downloads" $extra
+
+      - name: Check it (no game data anywhere)
+        run: |
+          set -eu
+          rel="$WORK/release"
+          name="VP2S_Recomp-$VERSION-linux.tar.gz"
+          python tools/make_release.py --verify-tar "$rel/$name"
+          (cd "$rel" && sha256sum -c "$name.sha256")
+          t="$WORK/check/Jérôme Games"
+          mkdir -p "$t/user"
+          tar xzf "$rel/$name" -C "$t"
+          app="$t/VP2S_Recomp"
+          head -c 1048576 /dev/zero > "$t/not_a_disc.iso"
+          if python3 -I -X utf8 "$app/source/tools/vp2s_build.py" --check --disc "$t/not_a_disc.iso" > "$t/check.txt" 2>&1; then
+            cat "$t/check.txt"; echo "::error::vp2s_build --check accepted a file of zeros"; exit 1
+          fi
+          cat "$t/check.txt"
+          grep -q "is not an ISO9660 disc image" "$t/check.txt"
+          "$app/vp2s-launcher" --version
+          PS2X_USER_DIR="$t/user" "$app/vp2s-launcher" --self-check "$t/not_a_disc.iso" --report "$t/self-check.txt" || {
+            cat "$t/self-check.txt"; echo "::error::the launcher's self-check failed"; exit 1; }
+          cat "$t/self-check.txt"
+          grep -q "^version $VERSION$" "$t/self-check.txt"
+          echo "needs $(objdump -T "$app/vp2s-launcher" | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -n 1)"
+
+      # The same release with its own compiler, for systems that cannot install one (the Steam Deck).
+      - name: BozoEngine's AppImage tool, at the commit tools/appimage.json names
+        run: |
+          set -eu
+          commit=$(python -c 'import json; print(json.load(open("tools/appimage.json"))["engine_commit"])')
+          git init -q "$WORK/engine"
+          git -C "$WORK/engine" fetch -q --depth 1 https://github.com/TheBozos/BozoEngine "$commit"
+          git -C "$WORK/engine" checkout -q FETCH_HEAD
+          cd "$WORK/engine/tools/appimage"
+          echo "TOOLSET=$(cat packages.lock toolset.sh sources.lock | sha256sum | cut -c1-20)" >> "$GITHUB_ENV"
+
+      - name: Cache the AppImage's compiler set
+        uses: actions/cache@v4
+        with:
+          path: /var/tmp/bozo-appimage
+          key: vp2s-appimage-toolset-${{ env.TOOLSET }}
+
+      - name: Make the AppImage
+        run: |
+          set -eu
+          "$WORK/engine/tools/appimage/toolset.sh" /var/tmp/bozo-appimage
+          python "$WORK/engine/tools/appimage/appimage.py" --release "$WORK/release/VP2S_Recomp-$VERSION-linux.tar.gz" \
+            --toolset /var/tmp/bozo-appimage --port tools/appimage.json --out "$WORK/release" --sources
+
+      - name: Check the AppImage
+        run: |
+          set -eu
+          rel="$WORK/release"
+          name="VP2S_Recomp-$VERSION-x86_64.AppImage"
+          (cd "$rel" && sha256sum -c "$name.sha256" "$name-sources.tar.sha256")
+          t="$WORK/check/App Jérôme"
+          mkdir -p "$t/user"
+          cp "$rel/$name" "$t/"
+          export PS2X_USER_DIR="$t/user" APPIMAGE_EXTRACT_AND_RUN=1
+          "$t/$name" --version
+          "$t/$name" --self-check "$WORK/check/Jérôme Games/not_a_disc.iso" --report "$t/self-check.txt" || {
+            cat "$t/self-check.txt"; echo "::error::the AppImage's self-check failed"; exit 1; }
+          grep -q "^version $VERSION$" "$t/self-check.txt"
+          # As RecompLauncher takes it: unpacked, never run, the recomplauncher.json at its top followed there.
+          r="$WORK/check/Recomp Jérôme"
+          rm -rf "$r" && mkdir -p "$r"
+          (cd "$r" && "$t/$name" --appimage-extract > /dev/null && mv squashfs-root vp2s-recomp)
+          (cd /tmp && env -u APPIMAGE -u APPIMAGE_EXTRACT_AND_RUN "$r/vp2s-recomp/AppRun" --version)
+          python tools/check_recomplauncher.py "$r/vp2s-recomp" "$WORK/check/Jérôme Games/not_a_disc.iso"
+          # Its compiler, from the unpacked folder and with nothing of the system's: C++, a library, a program that runs.
+          kit="$t/VP2S_Recomp/kit/toolchain"
+          mkdir "$t/probe"
+          cat > "$t/probe/p.cpp" <<'EOF'
+          #include <iostream>
+          #include <X11/Xlib.h>
+          int main() { std::cout << "compiled by " << __VERSION__ << std::endl; }
+          EOF
+          cat > "$t/probe/CMakeLists.txt" <<'EOF'
+          cmake_minimum_required(VERSION 3.21)
+          project(p CXX)
+          find_package(PkgConfig REQUIRED)
+          pkg_check_modules(P REQUIRED x11 wayland-client egl libpipewire-0.3)
+          add_executable(p p.cpp)
+          EOF
+          env -i PATH="$kit/bin" HOME="$t" "$kit/bin/cmake" -S "$t/probe" -B "$t/probe/b" -G Ninja \
+            -DCMAKE_TOOLCHAIN_FILE="$kit/bozo_toolchain.cmake" -DCMAKE_MAKE_PROGRAM="$kit/bin/ninja"
+          env -i PATH="$kit/bin" HOME="$t" "$kit/bin/cmake" --build "$t/probe/b"
+          "$t/probe/b/p"
+
+      - name: Keep the files (the run's artifact; the windows job puts them in the draft)
+        uses: actions/upload-artifact@v4
+        with:
+          name: VP2S_Recomp-${{ env.VERSION }}-linux
+          path: |
+            ${{ runner.temp }}/vp2s/release/VP2S_Recomp-*.tar.gz
+            ${{ runner.temp }}/vp2s/release/VP2S_Recomp-*.AppImage
+            ${{ runner.temp }}/vp2s/release/VP2S_Recomp-*-sources.tar
+            ${{ runner.temp }}/vp2s/release/VP2S_Recomp-*.sha256
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
+
+  windows:
+    needs: [version, linux]
+    runs-on: windows-latest
+    timeout-minutes: 150
+    permissions:
+      contents: write # the draft release and its files
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      DRAFT: ${{ inputs.draft }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Folders
+        run: echo "WORK=$(cygpath -m "$RUNNER_TEMP")/vp2s" >> "$GITHUB_ENV"
+
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+
+      - name: MSYS2 (pacman, and sh for FFmpeg's configure; the compiler itself comes from the pinned packages)
+        id: msys2
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: false
+          install: diffutils
+
+      - name: The team's kit tool
+        run: |
+          set -eu
+          git init -q "$WORK/team"
+          git -C "$WORK/team" fetch -q --depth 1 "$KIT_REPO" "$KIT_COMMIT"
+          git -C "$WORK/team" checkout -q FETCH_HEAD
+          cmake -P "$WORK/team/cmake/bozo_engine_fetch.cmake"
+
+      - name: Cache the downloads (pinned MSYS2 packages and sources, FFmpeg, Python, SDL3, ImGui, the engine, the font)
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/vp2s/downloads
+          key: vp2s-windows-downloads-${{ env.KIT_COMMIT }}-${{ hashFiles('cmake/bozo_engine.json') }}-${{ inputs.draft }}
+          restore-keys: vp2s-windows-downloads-${{ env.KIT_COMMIT }}-
+
+      - name: Cache the kit's FFmpeg
+        id: ffmpeg
+        uses: actions/cache@v4
+        with:
+          path: |
+            ${{ runner.temp }}/vp2s/kit/ffmpeg
+            ${{ runner.temp }}/vp2s/kit/sources
+            ${{ runner.temp }}/vp2s/kit/licenses/ffmpeg
+            ${{ runner.temp }}/vp2s/kit/.parts/ffmpeg.json
+          key: vp2s-ffmpeg-${{ env.KIT_COMMIT }}
+
+      - name: Make the build kit (toolchain, Python, libraries' sources, FFmpeg)
+        env:
+          MSYS2_ROOT: ${{ steps.msys2.outputs.msys2-location }}
+          FFMPEG_CACHED: ${{ steps.ffmpeg.outputs.cache-hit }}
+        run: |
+          set -eu
+          tool="$WORK/team/tools/make_build_kit.py"
+          python "$tool" --install-packages --msys "$MSYS2_ROOT" --downloads "$WORK/downloads"
+          # realesrgan: the kit's manifest wants it, the release leaves it out.
+          steps="--only toolchain --only python --only deps --only realesrgan"
+          if [ "$FFMPEG_CACHED" != true ]; then steps="$steps --only ffmpeg"; fi
+          python "$tool" --out "$WORK/kit" --msys "$MSYS2_ROOT" --downloads "$WORK/downloads" \
+            --work "$WORK/kit-work" $steps --only manifest
+
+      - name: The Linux files, for the notes and the draft
+        uses: actions/download-artifact@v4
+        with:
+          name: VP2S_Recomp-${{ env.VERSION }}-linux
+          path: ${{ runner.temp }}/vp2s/release
+
+      - name: Make the release (zip, .sha256, notes; the sources zip for a draft)
+        run: |
+          set -eu
+          if [ "$DRAFT" = true ]; then extra="--with-sources"; else extra="--allow-missing-changelog"; fi
+          python tools/make_release.py --version "$VERSION" --kit "$WORK/kit" --out "$WORK/release" \
+            --downloads "$WORK/downloads" $extra
+
+      - name: Check it (no game data anywhere)
+        run: |
+          set -eu
+          rel="$WORK/release"
+          name="VP2S_Recomp-$VERSION"
+          python tools/make_release.py --verify-zip "$rel/$name.zip"
+          (cd "$rel" && sha256sum -c "$name.zip.sha256")
+          t="$WORK/check/Jérôme Games"
+          mkdir -p "$t/user"
+          python -I -c 'import sys, zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])' "$rel/$name.zip" "$t"
+          app="$t/VP2S_Recomp"
+          head -c 1048576 /dev/zero > "$t/not_a_disc.iso"
+          if "$app/kit/python/python.exe" -X utf8 "$app/source/tools/vp2s_build.py" --check \
+              --disc "$t/not_a_disc.iso" > "$t/check.txt" 2>&1; then
+            cat "$t/check.txt"; echo "::error::vp2s_build --check accepted a file of zeros"; exit 1
+          fi
+          cat "$t/check.txt"
+          grep -q "is not an ISO9660 disc image" "$t/check.txt"
+          "$app/VP2S Launcher.exe" --version
+          PS2X_USER_DIR="$t/user" "$app/VP2S Launcher.exe" --self-check "$t/not_a_disc.iso" --report "$t/self-check.txt" || {
+            cat "$t/self-check.txt"; echo "::error::the launcher's self-check failed"; exit 1; }
+          cat "$t/self-check.txt"
+          grep -q "^version $VERSION" "$t/self-check.txt"
+          # The kit's compiler alone: a static C++ program that runs. From a plain path, as vp2s_build.py gives it one.
+          mv "$app/kit/ucrt64" "$WORK/check/ucrt64"
+          printf '#include <iostream>\nint main() { std::cout << "compiled by " << __VERSION__ << std::endl; }\n' > "$WORK/check/p.cpp"
+          (cd "$WORK/check" && PATH="$(cygpath -u "$WORK/check/ucrt64/bin"):/c/Windows/System32" \
+            ucrt64/bin/g++.exe -std=c++20 -static p.cpp -o p.exe && ./p.exe)
+
+      - name: Keep the files (the run's artifact)
+        uses: actions/upload-artifact@v4
+        with:
+          name: VP2S_Recomp-${{ env.VERSION }}-windows
+          path: |
+            ${{ runner.temp }}/vp2s/release/VP2S_Recomp-*.zip
+            ${{ runner.temp }}/vp2s/release/VP2S_Recomp-*.zip.sha256
+            ${{ runner.temp }}/vp2s/release/RELEASE_NOTES.md
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
+
+      - name: Draft GitHub release (never published here)
+        if: inputs.draft && github.repository == 'TheBozos/VP2S_Recomp'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python tools/make_release.py --version "$VERSION" --out "$WORK/release" --publish-only
+
+      - name: Summary
+        run: |
+          {
+            if [ "$DRAFT" = true ]; then
+              echo "**$VERSION**: check the draft release with docs/RELEASE_CHECKLIST.md, then publish it."
+            else
+              echo "**$VERSION**, a test build: the files are this run's artifacts; no release was made."
+            fi
+            echo
+            cat "$WORK/release/RELEASE_NOTES.md"
+          } >> "$GITHUB_STEP_SUMMARY"

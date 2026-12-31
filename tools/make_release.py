@@ -549,6 +549,12 @@ class Release:
             self.manifest = json.load(f)
         if self.manifest.get('engine') != 'BozoEngine':
             raise ReleaseError('%s is not a BozoEngine kit' % src)
+        for name in set(self.manifest['deps']) - set(own_deps(self.manifest['deps'])):
+            rmtree(os.path.join(self.kit, 'deps', name + '-src'))
+            rmtree(os.path.join(self.kit, 'licenses', 'deps', name))
+        self.manifest['deps'] = own_deps(self.manifest['deps'])
+        with open(os.path.join(self.kit, 'kit_manifest.json'), 'w') as f:
+            json.dump(self.manifest, f, indent=1)
         self.check_kit_deps()
         self.add_invite_bridge('windows-x64')
         # The embeddable Python ignores PYTHONPATH and the script's folder: its ._pth lists where modules are.
@@ -953,6 +959,18 @@ class Release:
             at = lines.index('', lines.index('## Build information') + 2)
             lines[at:at] = ['- `%s`: %.1f MB, SHA-256 `%s` (built with the system\'s GCC, CMake and FFmpeg)'
                             % (os.path.basename(linux), os.path.getsize(linux) / 1e6, sha256_of_file_record(linux))]
+        appimage = self.appimage()
+        if appimage:
+            name, digest = os.path.basename(appimage), sha256_of_file_record(appimage)
+            at = lines.index('## Build information')
+            lines[at:at] = appimage_download_lines(name, digest)
+            at = lines.index('', lines.index('## Build information') + 2)
+            lines[at:at] = ['- `%s`: %.1f MB, SHA-256 `%s` (brings conda-forge\'s GCC and CMake)'
+                            % (name, os.path.getsize(appimage) / 1e6, digest)]
+            at = lines.index('## Source code and licences') + 3
+            lines[at:at] = ['', 'The AppImage redistributes conda-forge\'s GCC, binutils and other tools and libraries: '
+                            '`LICENSES/toolchain/PACKAGES.txt` in the folder it makes lists each package, its licence and '
+                            'its source\'s address, and `%s-sources.tar` here has the GPL and LGPL ones.' % name]
         write_text(os.path.join(self.out, 'RELEASE_NOTES.md'), '\n'.join(lines))
         log('  RELEASE_NOTES.md')
 
@@ -964,6 +982,17 @@ class Release:
                 raise ReleaseError('%s does not match its .sha256' % path)
             return path
         return None
+
+    def appimage(self):
+        """The AppImage BozoEngine's tools/appimage made of the Linux release, in --out with the sources its licences ask
+        for, else None."""
+        path = os.path.join(self.out, appimage_name(self.version))
+        if not os.path.isfile(path):
+            return None
+        for p in (path, path + '-sources.tar'):
+            if not os.path.isfile(p) or not os.path.isfile(p + '.sha256') or not sha256_matches(p):
+                raise ReleaseError('%s is missing or does not match its .sha256' % p)
+        return path
 
     def publish(self):
         assets = [self.zip, self.zip + '.sha256']
@@ -980,6 +1009,11 @@ class Release:
             assets += [linux, linux + '.sha256']
         else:
             log('  WARNING: no %s: the release would have no Linux download' % linux_archive_name(self.version))
+        appimage = self.appimage()
+        if appimage:
+            assets += [p + x for p in (appimage, appimage + '-sources.tar') for x in ('', '.sha256')]
+        else:
+            log('  WARNING: no %s: the release would have none' % appimage_name(self.version))
         cmd = ['gh', 'release', 'create', 'v' + self.version, '--repo', REPO, '--draft', '--target', self.commit,
                '--title', '%s %s' % (NAME, self.version), '--notes-file', os.path.join(self.out, 'RELEASE_NOTES.md')]
         # Only a version with a suffix (0.2.0-rc1) is a pre-release: the owner publishes 0.x versions as releases, and
@@ -1000,6 +1034,23 @@ class Release:
                                % (self.version, p.stdout.decode('utf-8', 'replace').strip()))
         log('  creating a DRAFT release (nothing is pushed; the commit must already be on GitHub)')
         run([gh] + cmd[1:])
+
+    def publish_made(self):
+        """--publish-only: the draft from what an earlier run left in --out, after its checks."""
+        notes = os.path.join(self.out, 'RELEASE_NOTES.md')
+        for p in (self.zip, self.zip + '.sha256', self.sources_zip, self.sources_zip + '.sha256', notes):
+            if not os.path.isfile(p):
+                raise ReleaseError('%s is missing: make the release first (without --publish-only)' % p)
+        with open(notes, encoding='utf-8') as f:
+            if f.readline().strip() != '# %s %s' % (NAME, self.version):
+                raise ReleaseError('%s is not the notes of %s' % (notes, self.version))
+        problems = verify_zip(self.zip)
+        if problems:
+            raise ReleaseError('%s:\n  %s' % (self.zip, '\n  '.join(problems[:40])))
+        for p in (self.zip, self.sources_zip):
+            if not sha256_matches(p):
+                raise ReleaseError('%s does not match its .sha256' % p)
+        self.publish()
 
     def main(self):
         os.makedirs(self.work, exist_ok=True)
@@ -1111,8 +1162,11 @@ class LinuxRelease(Release):
         for name in ('sdl3-src', 'imgui-src'):
             shutil.copytree(os.path.join(src, name), os.path.join(self.kit, 'deps', name),
                             ignore=shutil.ignore_patterns('.git'))
-        with open(os.path.join(os.path.abspath(self.args.kit), 'kit_manifest.json')) as f:
-            deps = json.load(f).get('deps') or {}
+        # A whole kit, or one made with make_build_kit.py --only deps, which has no manifest yet.
+        whole = os.path.join(os.path.abspath(self.args.kit), 'kit_manifest.json')
+        with open(whole if os.path.isfile(whole) else os.path.join(os.path.dirname(src), '.parts', 'deps.json')) as f:
+            deps = json.load(f)
+        deps = own_deps(deps.get('deps', {}) if os.path.isfile(whole) else deps)
         self.manifest = {'deps': deps}
         self.check_kit_deps()
         # recomplauncher.json's prepare runs kit/python/python.exe on Windows and this on Linux: the system's python3.
@@ -1233,6 +1287,12 @@ class LinuxRelease(Release):
         log('done in %.0f s: %s' % (time.time() - t0, self.archive))
 
 
+def own_deps(deps):
+    """The kit's libraries this release ships. The team's kit may have more (TMB_Recomp's invite bridge): the one the
+    pinned engine names is added by add_invite_bridge."""
+    return {name: info for name, info in deps.items() if name in ('sdl3', 'imgui')}
+
+
 def linked_libraries(path):
     """The shared libraries an ELF program needs (its DT_NEEDED entries, from readelf), or [] without readelf."""
     readelf = shutil.which('readelf')
@@ -1275,6 +1335,10 @@ def linux_archive_name(version):
     return '%s-%s%s' % (NAME, version, LINUX_SUFFIX)
 
 
+def appimage_name(version):
+    return '%s-%s-x86_64.AppImage' % (NAME, version)
+
+
 def sha256_of_file_record(path):
     with open(path + '.sha256') as f:
         return f.read().split()[0]
@@ -1300,9 +1364,27 @@ def linux_download_lines(archive, digest):
         'Saves and settings are in `~/.local/share/vp2s-bozoengine`.', '']
 
 
-# kit/python3 (Linux): what recomplauncher.json's prepare runs after kit/python/python.exe, the system's python3.
+def appimage_download_lines(name, digest):
+    return [
+        '## Steam Deck, and Linux without installing packages', '',
+        '1. `%s` below: the same Linux version with the compiler and everything else the build needs inside. '
+        'Check it: `sha256sum %s` must print' % (name, name), '',
+        '   ```', '   %s' % digest, '   ```', '',
+        '2. Put it in a folder with about 20 GB free (on a Steam Deck, in Desktop Mode), make it executable (its '
+        'Properties, or `chmod +x`) and open it. It unpacks `%s/` beside itself, once, then starts the launcher: select '
+        'your disc image, **Prepare the game**, **Play**.' % TOP,
+        '3. For Gaming Mode, add the AppImage to Steam as a non-Steam game, with `--play` as its launch options.', '']
+
+
+# kit/python3 (Linux): what recomplauncher.json's prepare runs after kit/python/python.exe, the system's python3, or the
+# AppImage's.
 LINUX_PYTHON3 = """#!/bin/sh
-# The system's Python 3, for recomplauncher.json's prepare (Windows: kit/python/python.exe).
+# Python 3 for recomplauncher.json's prepare (Windows: kit/python/python.exe): the AppImage's (kit/toolchain) or the
+# system's.
+own="$(dirname "$0")/toolchain/bin/python3"
+if [ -x "$own" ]; then
+    exec "$own" "$@"
+fi
 exec python3 "$@"
 """
 
@@ -1366,7 +1448,8 @@ libraries/             the libraries compiled into the game and the launcher (SD
                        kit/deps
 launcher-font-exo2/    the launcher's font, Exo 2 (SIL Open Font License 1.1)
 
-No GPL program is redistributed: the compiler, Python and FFmpeg are your system's.
+No GPL program is redistributed: the compiler, Python and FFmpeg are your system's. Only the AppImage brings its own
+(kit/toolchain, kit/ffmpeg): toolchain/PACKAGES.txt here then lists them, their licences and their sources.
 Valkyrie Profile 2: Silmeria is (c) Square Enix. Nothing of the game is in this download.
 """
 
@@ -1383,7 +1466,7 @@ Before you start: check the download
       sha256sum {archive}
   The hash printed must be the same as on the release page (and in {archive}.sha256).
 
-What the build needs
+What the build needs (the AppImage has all of it inside: nothing to install)
   GCC (C++20), CMake 3.21 or newer, Ninja, pkg-config, Python 3, and the development files of FFmpeg (libavcodec,
   libavutil), X11 or Wayland, OpenGL (EGL or GLX) and PipeWire, PulseAudio or ALSA. On Debian or Ubuntu:
       sudo apt install build-essential cmake ninja-build pkg-config python3 libavcodec-dev libavutil-dev \\
@@ -1525,6 +1608,8 @@ def main():
     ap.add_argument('--publish', action='store_true', help='create a DRAFT GitHub release with gh (never published, '
                     'nothing pushed)')
     ap.add_argument('--dry-run', action='store_true', help='with --publish: print the gh command only')
+    ap.add_argument('--publish-only', action='store_true', help='the draft from a release already made in --out (the '
+                    'release workflow\'s last step)')
     ap.add_argument('--keep-work', action='store_true', help='keep <out>/work')
     ap.add_argument('--font-dir', help='a folder with Exo2[wght].ttf and OFL.txt (default: downloaded, SHA-256 checked)')
     ap.add_argument('--allow-missing-changelog', action='store_true', help='a test build: a placeholder when '
@@ -1562,6 +1647,11 @@ def main():
                 raise ReleaseError('CHANGELOG.md at %s has no section "## [%s]" with content'
                                    % (commit[:12], args.version))
             log(section)
+            return
+        if args.publish_only:
+            if not args.out:
+                ap.error('--out is needed')
+            Release(args).publish_made()
             return
         if not args.out or not args.kit:
             ap.error('--out and --kit are needed')

@@ -274,6 +274,7 @@ def main():
     # A player's build (tools/vp2s_build.py): the build kit's compiler and library sources, offline; the game only.
     ap.add_argument('--toolchain', type=Path, help='the compiler\'s bin folder (g++, gcc, cmake, ninja; default '
                     'C:/msys64/ucrt64/bin)')
+    ap.add_argument('--toolchain-file', type=Path, help='CMake toolchain file of the AppImage\'s compiler set')
     ap.add_argument('--fetch-cache', type=Path, help='folder with sdl3-src and imgui-src (no download)')
     ap.add_argument('--player', action='store_true', help='build vp2s-bozo only, without debug information, no tests')
     args = ap.parse_args()
@@ -301,6 +302,8 @@ def main():
         if args.toolchain:
             configure += [f'-DCMAKE_C_COMPILER={(native_bin/"gcc.exe").as_posix()}',
                           f'-DCMAKE_MAKE_PROGRAM={(native_bin/"ninja.exe").as_posix()}']
+    if args.toolchain_file:
+        configure += [f'-DCMAKE_TOOLCHAIN_FILE={absolute(args.toolchain_file).as_posix()}']
     if args.fetch_cache:
         configure += ['-DFETCHCONTENT_FULLY_DISCONNECTED=ON'] + [
             f'-DFETCHCONTENT_SOURCE_DIR_{n.upper()}={(absolute(args.fetch_cache)/(n+"-src")).as_posix()}'
@@ -320,6 +323,16 @@ def main():
             cache.unlink()
             shutil.rmtree(engine_build/'CMakeFiles', ignore_errors=True)
             shutil.rmtree(engine_build/'_deps', ignore_errors=True)
+    # A build tree of another compiler set (the system's, or an older AppImage's) is made again: CMake keeps the compiler
+    # it first found, and ninja does not see that the one at the same path changed.
+    compiler_id = engine_build/'kit_toolchain.id'
+    wanted_id = (args.toolchain_file.parent/'.id').read_text(encoding='utf-8') if args.toolchain_file else ''
+    if (compiler_id.read_text(encoding='utf-8') if compiler_id.is_file() else '') != wanted_id:
+        if cache.is_file():
+            print('another compiler set: building afresh', flush=True)
+            shutil.rmtree(engine_build)
+        engine_build.mkdir(parents=True, exist_ok=True)
+        compiler_id.write_text(wanted_id, encoding='utf-8')
     run(configure+['-DVP2S_BOZO_CODE=OFF'], data/'configure-tools.log', env)
     build_targets([cmake, '--build', engine_build, '--target', 'bozo-recomp', 'bozo-externals', '-j', args.jobs],
         data/'build-tools.log', env, progress='tools')

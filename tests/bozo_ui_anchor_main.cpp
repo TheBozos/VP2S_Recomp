@@ -51,6 +51,67 @@ int main(){
                 check(near(s[0].dx,left),"the typed caption at "+std::to_string(int(x1))+" keeps the left side");}
             a.nextFrame();check(a.shifts({box(37,200,420,236)},game,shown)[0].dx==0,"a wide line at another height takes its own place");
             a.nextFrame();a.nextFrame();check(a.shifts({box(37,371,420,407)},game,shown)[0].dx==0,"after a frame without it the wide line takes its own place");}
+        // The battle's command menu stays over its character's plate, with the words a layer draws on it.
+        {vp2s::UiAnchors a;const auto menu=box(444,263,570,329),words=box(470,266,552,325);const float right=(shown-game)/2;
+            for(int k=0;k<2;++k){a.battleMenu({menu});check(a.shifts({menu},game,shown)[0].dx==0,"the command menu stays");
+                check(a.shifts({words},game,shown)[0].dx==0,"its words stay with it");a.nextFrame();}
+            a.nextFrame();check(near(a.shifts({words},game,shown)[0].dx,right),"without the menu a piece there (the target's caption) goes to its side");
+            check(vp2s::uiSceneTextClass(0x1748d0) && !vp2s::uiSceneTextClass(0),"the floating words' class");
+            check(vp2s::uiBattleMenuClass(0x171cf0) && vp2s::uiBattleResultClass(0x170fb0) && !vp2s::uiBattleResultClass(0x171cf0),"the menu's and the result page's classes");}
+        // The Pause page's four buttons stay beside what they do; a line of its own at the left still goes to its side.
+        {vp2s::UiAnchors a;const std::vector<vp2s::UiBox> b{box(27,194,135,220),box(144,197,248,218),box(35,400,121,420)};const auto s=a.shifts(b,game,shown,false,b);
+            check(s[0].dx==0 && s[1].dx==0,"the buttons stay with their text");check(near(s[2].dx,-(shown-game)/2),"the place's name keeps the left side");}
+        // So does a text that ends near the right side with the button before it; one alone there goes to its side.
+        {vp2s::UiAnchors a;const std::vector<vp2s::UiBox> b{box(345,197,377,215),box(387,197,520,218),box(440,400,540,420)};const auto s=a.shifts(b,game,shown,false,b);
+            check(s[0].dx==0 && s[1].dx==0,"the text stays with its button");check(near(s[2].dx,(shown-game)/2),"a text alone keeps the right side");}
+        // The camp menu's pointer goes with the window at its tip, not with the one its body lies over, whichever is drawn first.
+        {constexpr float wide=640,wideShown=wide*scale,left=-(wideShown-wide)/2;const auto at=[](float x0,float y0,float x1,float y1){vp2s::UiBox b;b.add(2048.f-320.f+x0,y0);b.add(2048.f-320.f+x1,y1);return b;};
+            const auto ring=at(-8,41,200,332),items=at(152,37,478,352),skills=at(12,131,348,353),choices=at(289,131,630,352);
+            {vp2s::UiAnchors a;a.shifts({ring},wide,wideShown);a.shifts({items},wide,wideShown);
+                check(a.pointerPlace(at(138,80,178,118),wide,wideShown).dx==0,"the pointer stays with the Items list in the middle");
+                check(near(a.pointerPlace(at(-6,150,34,188),wide,wideShown).dx,left),"the pointer moves with the ring's entries");}
+            {vp2s::UiAnchors a;a.shifts({skills},wide,wideShown);a.shifts({choices},wide,wideShown);
+                check(near(a.pointerPlace(at(281,178,321,216),wide,wideShown).dx,-left),"the pointer moves with the skill window at the right");
+                check(near(a.pointerPlace(at(-4,178,36,216),wide,wideShown).dx,left),"the pointer moves with the skill list at the left");
+                a.nextFrame();check(near(a.pointerPlace(at(281,178,321,216),wide,wideShown).dx,-left),"drawn before the windows, it takes the place they had");
+                check(a.pointerPlace(at(281,178,321,216),wide,wide).dx==0,"in 4:3 the pointer stays");}
+            check(vp2s::uiPointerPicture({0.5f/256,176.5f/256,39.5f/256,215.5f/256}) && !vp2s::uiPointerPicture({153.5f/256,69.5f/256,205.5f/256,101.5f/256}),"only the feather is the pointer");}
+        // The equipment page's top panel (12..628 of 640): stretched, and what it holds keeps together ("38/" near the left
+        // side, "153" further in, the portrait, the numbers). A line alone in such a panel still keeps its side, and so
+        // does a title in a bar that reaches both edges.
+        {constexpr float wide=640,wideShown=wide*scale;const auto at=[](float x0,float y0,float x1,float y1){vp2s::UiBox b;b.add(2048.f-320.f+x0,y0);b.add(2048.f-320.f+x1,y1);return b;};
+            vp2s::UiAnchors a;const auto s=a.shifts({at(12,40,628,125),at(38,53,157,120),at(178,96,214,120),at(236,47,316,121),at(558,53,584,119),at(12,131,388,444)},wide,wideShown);
+            check(near(s[0].scale,scale),"the panel is stretched");
+            for(int k=1;k<5;++k)check(near(s[k].dx,-(wideShown-wide)/2) && s[k].scale==1,"piece "+std::to_string(k)+" of the panel moves with the others to its left side");
+            check(near(s[5].dx,-(wideShown-wide)/2),"the list below keeps the left side");
+            vp2s::UiAnchors b;check(near(b.shifts({at(12,40,628,125),at(38,53,157,120)},wide,wideShown)[1].dx,-(wideShown-wide)/2),"a line alone in a panel keeps its side");
+            vp2s::UiAnchors c;const auto t=c.shifts({at(0,10,640,40),at(14,13,102,37),at(372,16,628,37)},wide,wideShown);
+            check(near(t[1].dx,-(wideShown-wide)/2) && near(t[2].dx,(wideShown-wide)/2),"a title bar's two ends keep their sides");}
+        // A shop's list (10..502 of 512): the pointer beside the panel comes first among its pieces, and rows scroll out
+        // above and below. It stays in the middle in every frame, and so do the category icons on the bar above it.
+        {constexpr float wide=512,wideShown=wide*scale,left=-(wideShown-wide)/2;const auto at=[](float x0,float y0,float x1,float y1){vp2s::UiBox b;b.add(2048.f-256.f+x0,y0);b.add(2048.f-256.f+x1,y1);return b;};
+            const auto clip=at(25,198,481,359);
+            for(const float scrolled:{0.f,7.f,14.f,21.f}){vp2s::UiAnchors a;
+                std::vector<vp2s::UiBox> b={at(0,177,32,220),at(10,183,502,369)};
+                auto shown=b;for(int k=-1;k<8;++k){b.push_back(at(35,198-scrolled+27*k,481,225-scrolled+27*k));shown.push_back(vp2s::uiShownBox(b.back(),clip));}
+                const auto list=a.shifts(b,wide,wideShown,false,shown,{clip});
+                for(size_t k=0;k<b.size();++k)if(k!=1 && !shown[k].empty())check(list[k].dx==0,"a shop's list scrolled by "+std::to_string(int(scrolled))+" stays in the middle");
+                check(near(a.shifts({at(6,362,506,445),at(27,379,290,430)},wide,wideShown)[1].dx,left),"the texts below the list keep theirs");}
+            {vp2s::UiAnchors a;const auto below=at(3.2f,361.6f,508.8f,444.8f);   // short or long, in one piece or several: the left side
+                check(near(a.shifts({below,at(37,374,474,431)},wide,wideShown)[1].dx,left),"a long description below the list keeps the left side");
+                a.nextFrame();const auto t=a.shifts({below,at(24,379,182,430),at(194,402,318,430),at(346,374,454,402)},wide,wideShown);
+                for(int k=1;k<4;++k)check(near(t[k].dx,left),"an item's numbers below the list keep together");}
+            for(const float top:{151.f,125.f,100.f}){vp2s::UiAnchors a;const auto icons=a.shifts({at(-96,141,597,192),at(20,top,108,181),at(61,152,451,182)},wide,wideShown);
+                check(icons[1].dx==0 && icons[2].dx==0,"the category icons stay in the middle, wherever the pointer is");}
+            check(vp2s::uiShownBox(at(35,370,481,397),clip).empty(),"a row out of its scissor has no place");
+            check(vp2s::uiPictureOnPlate(at(170,6,242,140),at(-4,6,512,146),wide),"a portrait on its plate keeps its shape");
+            check(!vp2s::uiPictureOnPlate(at(-4,6,512,146),at(-4,6,512,146),wide),"the plate itself does not");}
+        // The Free Soul page (640 wide): the card, the list under its left, the equipment under its right side: one block.
+        {constexpr float wide=640,wideShown=wide*scale;const auto at=[](float x0,float y0,float x1,float y1){vp2s::UiBox b;b.add(2048.f-320.f+x0,y0);b.add(2048.f-320.f+x1,y1);return b;};
+            vp2s::UiAnchors a;const auto card=a.shifts({at(152,37,632,194)},wide,wideShown),list=a.shifts({at(152,188,336,442)},wide,wideShown),worn=a.shifts({at(328,188,632,442)},wide,wideShown);
+            check(card[0].dx==0 && list[0].dx==0 && worn[0].dx==0,"the equipment stays under the character's card");
+            check(near(a.shifts({at(500,210,628,240)},wide,wideShown)[0].dx,0),"a line on it stays with it");
+            vp2s::UiAnchors b;check(near(b.shifts({at(328,188,632,442)},wide,wideShown)[0].dx,(wideShown-wide)/2),"the same window alone keeps the right side");}
         // 4:3: nothing moves.
         {vp2s::UiAnchors a;std::vector<vp2s::UiBox> b;for(int k=0;k<18;++k)b.push_back(box(32.f*k,0,32.f*(k+1),416));
             for(const auto &p:a.shifts(b,game,game))check(p.scale==1 && p.dx==0,"4:3 leaves the columns");}

@@ -3115,7 +3115,6 @@
 2f0de0 a0 Text15a2f0
 2f0de0 a0 Text15a450
 2f0de0 a0 Text15a450_16a0b0
-2f0fa0 a0 NumberedSprite
 2f10a0 a0 MarkOnTheSkillBoard
 2f10a0 a0 NumberedSprite
 2f10a0 a0 PulsingMark

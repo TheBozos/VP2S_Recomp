@@ -8,6 +8,9 @@
 
 #include "bozo/ops_fpu.h"
 #include "decomp/unaligned.h"
+#include "native_math.h"
+
+#include <cstring>
 
 namespace vp2s::decomp::lifted {
 inline uint32_t u32(uint64_t v){return uint32_t(v);}
@@ -19,7 +22,15 @@ inline uint64_t sx32(uint32_t v){return Call::sx32(v);}
 // mfc0 (the Status register, read around a DI / EI section): the generated code's own read, its pc set first.
 inline uint32_t cop0Read(const Call &call,uint32_t pc,int reg){call.ctx->pc=pc;return bozo_cop0_read(call.ctx,call.rt,reg);}
 inline void untranslated(const Call &call,uint32_t pc,uint32_t word){call.ctx->pc=pc;bozo_unimplemented(call.ram,call.ctx,call.rt,word);}
+// A VU0 program by its address, where the port has no native for the site (the proof). The matrix inverse is the port's
+// own: the engine's interpreter rounds to nearest, and that one has to round towards 0 (issue 34).
+inline void vu0Program(uint8_t *ram,R5900Context *ctx,Runtime *rt,uint32_t address){
+    if(address!=0x2d0)return bozo_vu0_callms(ram,ctx,rt,address);
+    std::array<std::array<uint32_t,4>,4> m;
+    static_assert(sizeof m==4*sizeof ctx->vu0_vf[1]);
+    std::memcpy(m.data(),&ctx->vu0_vf[1],sizeof m);m=invertRows(m);std::memcpy(&ctx->vu0_vf[1],m.data(),sizeof m);}
 }
+#define bozo_vu0_callms ::vp2s::decomp::lifted::vu0Program
 
 // The body's first line: ctx / rdram / rt as the generated code names them, every GPR as a reference (zero is the
 // literal 0), the FPU registers' bits (f0..f31), and the memory accessors.

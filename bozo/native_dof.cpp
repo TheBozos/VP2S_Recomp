@@ -87,8 +87,10 @@ void NativeDofs::block(Runtime *rt,uint32_t object,uint32_t address){
         throw std::runtime_error("unqualified DOF parameter owner");
     if(!value<uint32_t>(rt,address))return;
     // +1e is the composite sprite's vertex alpha (RGBAQ A): a constant opacity
-    // applied after the clamped weight map. Opacities above 1 are unqualified.
-    if(value<uint8_t>(rt,address+0x1f) || !value<uint8_t>(rt,address+0x1e) || value<uint8_t>(rt,address+0x1e)>128)
+    // applied after the clamped weight map. Opacities above 1 are unqualified; at 0 the sprite blends nothing over the
+    // frame (the ring scene after Odin's battle, issue 34), so the block is none.
+    if(!value<uint8_t>(rt,address+0x1f) && !value<uint8_t>(rt,address+0x1e))return;
+    if(value<uint8_t>(rt,address+0x1f) || value<uint8_t>(rt,address+0x1e)>128)
         throw std::runtime_error("unqualified native DOF block mode: block="+std::to_string(address-object)+" mode1f="+
             std::to_string(value<uint8_t>(rt,address+0x1f))+" alpha1e="+std::to_string(value<uint8_t>(rt,address+0x1e)));
     auto &effect=it->second.effect;

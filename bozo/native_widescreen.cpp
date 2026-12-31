@@ -140,13 +140,15 @@ void updateCameraShapes(Runtime *rt,uint64_t frame){
 }
 namespace {
 // The game's other reads of its answer that make things narrower or taller for a television to stretch (camera shapes,
-// name plates, map markers, pictures): tools/vp2_bozo_kernel.py SCREEN_SITES. Each is dsrl32 rd, rt, 31.
+// name plates, map markers, pictures, the menu's and the battle's portraits): tools/vp2_bozo_kernel.py SCREEN_SITES.
+// Each is dsrl32 rd, rt, 31.
 struct ShapeSite{uint32_t pc,word;};
 constexpr ShapeSite kShapeSites[]={
     {0x360f90,0x00031ffe},{0x361094,0x000427fe},{0x361198,0x00031ffe},{0x36ec94,0x000427fe},{0x373a34,0x000217fe},
     {0x3742f0,0x000427fe},{0x37ab10,0x00031ffe},{0x37b210,0x000217fe},{0x37bc30,0x000427fe},{0x42e860,0x000217fe},
     {0x448cfc,0x000217fe},{0x45cbd8,0x000217fe},{0x465600,0x000217fe},{0x465d6c,0x000217fe},{0x4660cc,0x00031ffe},
-    {0x4666b0,0x000217fe},{0x4a368c,0x000217fe},{0x4918f4,0x000217fe},{0x492428,0x00031ffe}};
+    {0x4666b0,0x000217fe},{0x479e98,0x000217fe},{0x4a368c,0x000217fe},{0x4918f4,0x000217fe},{0x492428,0x00031ffe},{0x388a8c,0x000217fe},
+    {0x44ecc4,0x000217fe},{0x4bd95c,0x000217fe}};
 // The battle's pieces placed on the scene (uiSceneClass) are drawn up to the sides of the 4:3 picture only: the marker
 // over the target (386b10) hidden past +-316 and held within +-276 of the centre, the arrow at the leader's feet (384630)
 // past +-288, the damage numbers (501820, 501b80) past +-316. Each site is lui rt, the limit's upper half; Widescreen

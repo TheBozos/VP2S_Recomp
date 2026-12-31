@@ -112,6 +112,11 @@ std::optional<NativeSecondPass> nativeSecondPass(const NativeMaterialRows &rows)
 void nativeShadowPrisms(const std::vector<std::array<float,3>> &positions,const std::vector<uint16_t> &strips,const std::array<float,3> &light,
                         const std::array<float,16> &top,const std::array<float,16> &flat,
                         std::vector<bozo::render::Vertex> &increment,std::vector<bozo::render::Vertex> &decrement,bool point=false);
+// Thirty pieces that come off five of the game's enemies (the forearm of the Palace of the Venerated Dragon's giant, ...)
+// name pictures no file of the disc has. The lookup leaves their slots as they were, so the PS2 draws them with the picture
+// used last (a wall of the room); here it stopped the game (issue 34). Their texture coordinates are those of the enemy's own
+// pictures, which its other pieces name: the key of that picture for `slot`, or nothing where the name is a good one.
+std::optional<TextureKey> nativeMisnamedPicture(Runtime *,uint32_t model,uint32_t slot);
 class NativeModels {
 public:
     struct Mesh;

@@ -6,7 +6,8 @@
 // The release folder it expects (its own folder, or --release <dir>):
 //   VP2S Launcher.exe
 //   source\   the VP2S_Recomp code (tools\vp2s_build.py, external\BozoEngine\...)
-//   kit\      the build kit (kit\python\python.exe, the compiler...)
+//   kit\      the build kit (kit\python\python.exe, the compiler...); on Linux the libraries' sources only, the system's
+//             python3 and compiler doing the rest, unless the release came as an AppImage (kit\toolchain\)
 //   build\    vp2s_build's work folder (made here)
 //   game\     the game folder the build stages (made here): vp2s-bozo.exe, disc.iso, data\ (the converted data)
 // The player's settings: launcher.ini in the game's user folder (%APPDATA%\VP2S_BozoEngine, or PS2X_USER_DIR), next to
@@ -336,6 +337,7 @@ enum class Tab
     Settings,
     Languages,
     Textures,
+    Models,
     Maintenance
 };
 
@@ -514,7 +516,9 @@ struct App
 #ifdef _WIN32
         p.python = plat::str(r / L"kit" / L"python" / L"python.exe");
 #else
-        p.python = plat::findProgram("python3");
+        p.python = plat::str(r / L"kit" / L"toolchain" / L"bin" / L"python3"); // the AppImage's kit has all the build needs
+        if (!exists(p.python))
+            p.python = plat::findProgram("python3");
 #endif
         p.script = plat::str(r / L"source" / L"tools" / L"vp2s_build.py");
         p.buildOut = plat::str(r / L"build");
@@ -849,7 +853,7 @@ struct App
 
     void startUpdate(const std::string &tag, const std::string &version)
     {
-        if (updating() || building || converting || gameRunning || checking || tag.empty() || version.empty())
+        if (updating() || building || converting || modelsBusy() || gameRunning || checking || tag.empty() || version.empty())
             return;
         std::error_code ec;
         fs::create_directories(plat::path(updateDir()), ec);
@@ -1073,7 +1077,7 @@ struct App
 
     void startBuild()
     {
-        if (building || converting || cfg.disc.empty()) // converting: the game program is in use
+        if (building || converting || modelsBusy() || cfg.disc.empty()) // the game program, or the files the build writes, are in use
             return;
         std::vector<std::string> args = pythonArgs();
         args.insert(args.end(), {"--disc", cfg.disc, "--out", p.buildOut, "--game", p.game});
@@ -1246,7 +1250,7 @@ struct App
         video.exists = true;
     }
 
-    bool texturesReady() const { return built() && !codeChanged() && !building && !updating() && !gameRunning && !converting; }
+    bool texturesReady() const { return built() && !codeChanged() && !building && !updating() && !gameRunning && !converting && !modelsBusy(); }
 
     void startTextures(const std::string &zip)
     {
@@ -1349,6 +1353,242 @@ struct App
         }
     }
 
+    // -- 3D models: the disc's models as .glb files for Blender, made by source/tools/vp2_export_gltf.py from the files the
+    // build extracted. The list is made once (tools/vp2_model_list.py describes it) and kept beside them.
+
+    struct ModelRow
+    {
+        std::string name, group, who, find; // find: what the search looks in, in small letters
+        int versions = 0, motions = 0, shapes = 0, bones = 0;
+    };
+    enum class ModelJob
+    {
+        None,
+        List,
+        Export
+    };
+    plat::Process modeler, previewer;
+    ModelJob modelJob = ModelJob::None;
+    std::vector<ModelRow> models;
+    bool modelsRead = false, modelResult = false;
+    std::string modelLast; // the tool's last other line
+    std::string modelGroup, modelSelected, modelError, modelDetail, modelNotice; // modelGroup "": all
+    char modelSearch[64] = "";
+    unsigned long long modelDone = 0, modelTotal = 0, modelMade = 0, modelFailed = 0;
+    std::string previewFor, previewShown; // the one being drawn; the one in previewPicture
+    unsigned previewPicture = 0;
+
+    bool modelsBusy() const { return modelJob != ModelJob::None; }
+    fs::path modelTree() const { return plat::path(p.buildOut) / L"build"; }
+    std::string modelList() const { return plat::str(modelTree() / L"vp2_models.tsv"); }
+    std::string modelFolder() const { return plat::str(plat::path(p.user) / L"models"); }
+    std::string previewFile(const std::string &name) const { return plat::str(modelTree() / L"vp2_model_previews" / plat::path(name + ".rgba")); }
+    bool modelsReady() const { return built() && !codeChanged() && !building && !updating() && !gameRunning && !converting && !modelsBusy(); }
+
+    std::vector<std::string> modelArgs() const
+    {
+        const fs::path tools = plat::path(p.source) / L"tools", tree = modelTree();
+        return {"-I", "-X", "utf8", plat::str(tools / L"vp2_export_gltf.py"), "--assets", plat::str(tree / L"extract" / L"assets"),
+                "--index", plat::str(tree / L"vp2_texture_index.json")};
+    }
+
+    // The list, unless the files it was made from are newer.
+    void readModels()
+    {
+        modelsRead = true;
+        models.clear();
+        std::error_code none;
+        const auto made = fs::last_write_time(plat::path(modelList()), none);
+        if (none)
+            return;
+        const auto files = fs::last_write_time(modelTree() / L"extract" / L"assets.vas", none);
+        if (!none && files > made)
+            return;
+        std::ifstream in(plat::path(modelList()), std::ios::binary);
+        std::string line;
+        if (!std::getline(in, line) || line != "vp2s models 1")
+            return;
+        while (std::getline(in, line))
+        {
+            std::vector<std::string> cell;
+            for (size_t at = 0; cell.size() < 7 && at != std::string::npos;)
+            {
+                const size_t tab = line.find('\t', at);
+                cell.push_back(line.substr(at, tab == std::string::npos ? tab : tab - at));
+                at = tab == std::string::npos ? tab : tab + 1;
+            }
+            if (cell.size() < 7)
+                continue;
+            ModelRow r{cell[0], cell[1], cell[2], cell[0] + " " + cell[2], std::atoi(cell[3].c_str()), std::atoi(cell[4].c_str()),
+                       std::atoi(cell[5].c_str()), std::atoi(cell[6].c_str())};
+            for (char &c : r.find)
+                c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+            models.push_back(std::move(r));
+        }
+    }
+
+    std::vector<const ModelRow *> modelsShown() const
+    {
+        std::string want = modelSearch;
+        for (char &c : want)
+            c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+        std::vector<const ModelRow *> out;
+        for (const ModelRow &r : models)
+            if ((modelGroup.empty() || r.group == modelGroup) && r.find.find(want) != std::string::npos)
+                out.push_back(&r);
+        return out;
+    }
+
+    void startModels(ModelJob job, std::vector<std::string> args)
+    {
+        modelError.clear();
+        modelDetail.clear();
+        modelNotice.clear();
+        modelLast.clear();
+        modelDone = modelTotal = modelMade = modelFailed = 0;
+        modelResult = false;
+        std::vector<std::string> all = modelArgs();
+        all.insert(all.end(), args.begin(), args.end());
+        std::string error;
+        if (!modeler.start(p.python, all, p.source, true, error))
+        {
+            modelError = L("The export could not start.", "L'export n'a pas pu démarrer.");
+            modelDetail = error;
+            return;
+        }
+        modelJob = job;
+    }
+
+    void listModels()
+    {
+        if (modelsReady())
+            startModels(ModelJob::List, {"--catalog", modelList()});
+    }
+
+    void exportModels(const std::vector<std::string> &names)
+    {
+        if (!modelsReady() || names.empty())
+            return;
+        const fs::path file = modelTree() / L"vp2_models_wanted.txt"; // too many for a command line
+        {
+            std::ofstream out(file, std::ios::binary);
+            for (const std::string &n : names)
+                out << n << "\n";
+        }
+        startModels(ModelJob::Export, {"--from", modelList(), "--out", modelFolder(), "--take", "@" + plat::str(file)});
+    }
+
+    void stopModels()
+    {
+        previewer.kill();
+        previewFor.clear();
+        if (!modelsBusy())
+            return;
+        modeler.kill();
+        modelJob = ModelJob::None;
+        modelNotice = L("Stopped. The files made so far are kept.", "Arrêté. Les fichiers déjà faits sont gardés.");
+    }
+
+    void pollModels()
+    {
+        if (!modelsBusy())
+            return;
+        const bool ended = !modeler.running();
+        if (ended)
+            modeler.drain(2000);
+        for (const std::string &line : modeler.takeLines())
+        {
+            unsigned long long a = 0, b = 0;
+            if (std::sscanf(line.c_str(), "PROGRESS %llu %llu", &a, &b) == 2)
+            {
+                modelDone = a;
+                modelTotal = b;
+            }
+            else if (std::sscanf(line.c_str(), "RESULT %llu %llu", &a, &b) == 2)
+            {
+                modelResult = true;
+                modelMade = a;
+                modelFailed = b;
+            }
+            else if (line.rfind("ERROR ", 0) == 0)
+            {
+                const size_t space = line.find(' ', 6);
+                const std::string code = line.substr(6, space == std::string::npos ? std::string::npos : space - 6);
+                modelDetail = space == std::string::npos ? "" : line.substr(space + 1);
+                modelError = code == "write" ? L("The files could not be written. Is the drive full?", "Les fichiers n'ont pas pu être écrits. Le disque est-il plein ?")
+                                             : L("The game's files are incomplete: prepare the game again.", "Les fichiers du jeu sont incomplets : préparez à nouveau le jeu.");
+            }
+            else if (line.rfind("NOTE ", 0) != 0 && !line.empty())
+                modelLast = line; // a Python error's last line says what it is
+        }
+        if (!ended)
+            return;
+        const ModelJob job = modelJob;
+        modelJob = ModelJob::None;
+        if (modeler.exitCode() == 0 && modelResult)
+        {
+            if (job == ModelJob::List)
+                readModels();
+            else
+                modelNotice = std::to_string(modelMade) + (modelMade == 1 ? L(" file made.", " fichier créé.") : L(" files made.", " fichiers créés.")) +
+                              (modelFailed ? " " + std::to_string(modelFailed) + L(" could not be.", " n'ont pas pu l'être.") : "");
+        }
+        else if (modelError.empty())
+        {
+            modelError = L("The export stopped.", "L'export s'est arrêté.");
+            modelDetail = modelLast.empty() ? "exit code " + std::to_string(modeler.exitCode()) : modelLast;
+        }
+    }
+
+    // The selected model's picture: drawn by the tool the first time (about two seconds), then read from its file.
+    void pollPreview()
+    {
+        if (!previewFor.empty())
+        {
+            if (previewer.running())
+                return;
+            previewShown = previewFor; // also when there is nothing to show
+            previewFor.clear();
+            showPreview(previewShown);
+        }
+        if (tab != Tab::Models || modelSelected.empty() || modelSelected == previewShown || !modelsReady())
+            return;
+        if (exists(previewFile(modelSelected)))
+        {
+            previewShown = modelSelected;
+            showPreview(previewShown);
+            return;
+        }
+        std::error_code none;
+        fs::create_directories(modelTree() / L"vp2_model_previews", none);
+        std::vector<std::string> args = modelArgs();
+        args.insert(args.end(), {"--from", modelList(), "--preview", modelSelected, "--out", previewFile(modelSelected)});
+        std::string error;
+        if (previewer.start(p.python, args, p.source, true, error))
+            previewFor = modelSelected;
+        else
+            previewShown = modelSelected;
+    }
+
+    bool previewThere = false;
+    void showPreview(const std::string &name)
+    {
+        previewThere = false;
+        std::ifstream in(plat::path(previewFile(name)), std::ios::binary);
+        char head[12];
+        if (!in.read(head, sizeof(head)) || std::string(head, 4) != "RGBA")
+            return;
+        uint32_t size[2];
+        std::copy_n(head + 4, sizeof(size), reinterpret_cast<char *>(size));
+        if (!size[0] || !size[1] || size[0] > 2048 || size[1] > 2048)
+            return;
+        std::vector<char> pixels(size_t(size[0]) * size[1] * 4);
+        if (!in.read(pixels.data(), static_cast<std::streamsize>(pixels.size())))
+            return;
+        previewPicture = win::picture(previewPicture, static_cast<int>(size[0]), static_cast<int>(size[1]), pixels.data());
+        previewThere = previewPicture != 0;
+    }
+
     // -- the game
 
     // The Play button. After an update the game folder still holds the old version's game: it is built again first
@@ -1441,13 +1681,13 @@ static void drawHeader(App &app, float W)
         }
         return;
     }
-    const char *names[5] = {L("Play", "Jouer"), L("Settings", "Réglages"), L("Languages", "Langues"), L("HD textures", "Textures HD"),
-                            L("Maintenance", "Maintenance")};
+    const char *names[6] = {L("Play", "Jouer"), L("Settings", "Réglages"), L("Languages", "Langues"), L("HD textures", "Textures HD"),
+                            L("3D models", "Modèles 3D"), L("Maintenance", "Maintenance")};
     float total = 0;
     for (const char *n : names)
         total += ui::measure(n, 17).x + S(30) + S(8);
     ImGui::SetCursorScreenPos(ImVec2(W - gutter - total, S(30)));
-    for (int i = 0; i < 5; ++i)
+    for (int i = 0; i < 6; ++i)
     {
         if (i)
             ImGui::SameLine(0, S(8));
@@ -1997,6 +2237,158 @@ static void drawTextures(App &app, float inner)
         ui::text(app.textureNotice.c_str(), 18, ui::color::good);
 }
 
+static void drawModels(App &app, float inner)
+{
+    if (!app.modelsRead)
+        app.readModels();
+    heading(L("3D models", "Modèles 3D"));
+    gap(2);
+    ui::textWrapped(L("The characters, monsters and objects of your disc, with their skeletons, animations and faces, as .glb files for "
+                      "Blender and other 3D programs. They are the game's: for your own use.",
+                      "Les personnages, monstres et objets de votre disque, avec squelettes, animations et visages, en fichiers .glb pour "
+                      "Blender et d'autres logiciels 3D. Ils appartiennent au jeu : pour votre usage personnel."),
+                    17, ui::color::inkDim);
+    gap(4);
+    const bool ready = app.modelsReady();
+    if (app.modelsBusy())
+    {
+        const bool list = app.modelJob == App::ModelJob::List;
+        char text[160];
+        if (list || !app.modelTotal)
+            std::snprintf(text, sizeof(text), "%s", list ? L("Looking through the disc's files (about a minute)\xE2\x80\xA6", "Lecture des fichiers du disque (environ une minute)\xE2\x80\xA6")
+                                                         : L("Starting\xE2\x80\xA6", "Démarrage\xE2\x80\xA6"));
+        else
+            std::snprintf(text, sizeof(text), L("Exporting\xE2\x80\xA6 %llu of %llu files", "Export\xE2\x80\xA6 %llu fichiers sur %llu"), app.modelDone, app.modelTotal);
+        ui::text(text, 19, ui::color::ink);
+        gap(2);
+        ui::progressBar(app.modelTotal ? static_cast<float>(static_cast<double>(app.modelDone) / static_cast<double>(app.modelTotal)) : 0.0f,
+                        ImVec2(inner, S(18)), app.time);
+        gap(6);
+        if (ui::button(L("Stop##models", "Arrêter##models"), ImVec2(0, S(48)), ui::Kind::Danger))
+            app.stopModels();
+        return;
+    }
+    if (app.models.empty())
+    {
+        if (ui::button(L("List the models##models", "Lister les modèles##models"), ImVec2(0, S(48)), ui::Kind::Primary, ready))
+            app.listModels();
+        gap(4);
+        if (!app.built())
+            ui::text(L("Prepare the game first (Play).", "Préparez d'abord le jeu (Jouer)."), 16, ui::color::inkFaint);
+        else if (app.codeChanged())
+            ui::text(L("Rebuild the game first (Play).", "Reconstruisez d'abord le jeu (Jouer)."), 16, ui::color::inkFaint);
+        else
+            ui::text(L("Needed once. It takes about a minute.", "Nécessaire une seule fois. Cela prend environ une minute."), 16, ui::color::inkFaint);
+        gap(4);
+        if (!app.modelError.empty())
+            noteBox(app.modelError.c_str(), app.modelDetail, ui::color::early, inner);
+        return;
+    }
+    // The groups and the search, on one line.
+    const char *groups[5][2] = {{"", L("All##models", "Tous##models")}, {"character", L("Characters", "Personnages")}, {"monster", L("Monsters", "Monstres")},
+                                {"scenery", L("Objects", "Objets")}, {"effect", L("Effects", "Effets")}};
+    for (int i = 0; i < 5; ++i)
+    {
+        if (i)
+            ImGui::SameLine(0, S(8));
+        if (ui::pill(groups[i][1], app.modelGroup == groups[i][0], 16))
+            app.modelGroup = groups[i][0];
+    }
+    ImGui::SameLine(0, S(14));
+    ImGui::PushFont(ui::fonts.text, S(17));
+    ImGui::SetNextItemWidth(S(200));
+    ImGui::InputTextWithHint("##modelsearch", L("Search", "Rechercher"), app.modelSearch, sizeof(app.modelSearch));
+    const std::vector<const App::ModelRow *> shown = app.modelsShown();
+    gap(2);
+    // The list, and beside it the selected one's picture.
+    const float side = S(190), listW = inner - side - S(20);
+    const ImVec2 top = ImGui::GetCursorScreenPos();
+    const App::ModelRow *selected = nullptr;
+    for (const App::ModelRow *r : shown)
+        if (r->name == app.modelSelected)
+            selected = r;
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(S(6), S(8)));
+    if (ImGui::BeginChild("##models", ImVec2(listW, side), ImGuiChildFlags_Borders))
+    {
+        if (shown.empty())
+            ImGui::TextColored(ui::vec(ui::color::inkFaint), "%s", L("Nothing found.", "Aucun résultat."));
+        ImGuiListClipper clip;
+        clip.Begin(static_cast<int>(shown.size()));
+        while (clip.Step())
+            for (int i = clip.DisplayStart; i < clip.DisplayEnd; ++i)
+            {
+                const App::ModelRow &r = *shown[i];
+                ImGui::PushID(r.name.c_str());
+                if (ImGui::Selectable("##row", &r == selected))
+                    app.modelSelected = r.name;
+                ImGui::SameLine(S(14));
+                ImGui::TextUnformatted((r.who.empty() ? r.name : r.who + "  \xC2\xB7  " + r.name).c_str());
+                // The disc's own names say where it is used: cp001_b01... in battle, _f in the towns and dungeons, _e in cutscenes.
+                std::string what;
+                const size_t kind = r.name.find('_');
+                if (r.name[0] == 'c' && kind != std::string::npos && kind + 2 < r.name.size() && std::isdigit(static_cast<unsigned char>(r.name[kind + 2])))
+                    what = r.name[kind + 1] == 'b'   ? L("battle", "combat")
+                           : r.name[kind + 1] == 'f' ? L("field", "exploration")
+                           : r.name[kind + 1] == 'e' ? L("cutscenes", "cinématiques")
+                                                     : "";
+                if (r.motions)
+                    what += (what.empty() ? "" : ", ") + std::to_string(r.motions) + (r.motions == 1 ? L(" animation", " animation") : L(" animations", " animations"));
+                if (r.shapes)
+                    what += (what.empty() ? "" : ", ") + std::string(L("face", "visage"));
+                if (!what.empty())
+                {
+                    ImGui::SameLine(listW * 0.58f);
+                    ImGui::TextColored(ui::vec(ui::color::inkFaint), "%s", what.c_str());
+                }
+                ImGui::PopID();
+            }
+    }
+    ImGui::EndChild();
+    ImGui::PopStyleVar();
+    ImGui::PopFont();
+    const ImVec2 at(top.x + listW + S(20), top.y), end(at.x + side, at.y + side);
+    ImDrawList *dl = ImGui::GetWindowDrawList();
+    dl->AddRectFilled(at, end, ui::rgba(ui::color::ink, 0.05f), S(12));
+    if (selected && app.previewShown == selected->name && app.previewThere)
+        dl->AddImage(static_cast<ImTextureID>(app.previewPicture), at, end);
+    else if (selected && app.previewShown != selected->name)
+        ui::spinner(ImVec2((at.x + end.x) / 2, (at.y + end.y) / 2), S(16), app.time);
+    ImGui::SetCursorScreenPos(ImVec2(top.x, top.y + side));
+    gap(4);
+    const auto names = [&](bool all)
+    {
+        std::vector<std::string> out;
+        for (const App::ModelRow *r : shown)
+            if (all || r == selected)
+                out.push_back(r->name);
+        return out;
+    };
+    if (ui::button(L("Export this one##models", "Exporter celui-ci##models"), ImVec2(0, S(42)), ui::Kind::Primary, ready && selected, 18))
+        app.exportModels(names(false));
+    ImGui::SameLine(0, S(10));
+    char all[96];
+    std::snprintf(all, sizeof(all), L("Export the %d shown##models-all", "Exporter les %d affichés##models-all"), static_cast<int>(shown.size()));
+    if (ui::button(all, ImVec2(0, S(42)), ui::Kind::Normal, ready && !shown.empty(), 18))
+        app.exportModels(names(true));
+    if (exists(app.modelFolder()))
+    {
+        ImGui::SameLine(0, S(10));
+        if (ui::button(L("Open the folder##models", "Ouvrir le dossier##models"), ImVec2(0, S(42)), ui::Kind::Normal, true, 18))
+            plat::open(app.modelFolder());
+    }
+    if (!app.modelError.empty())
+    {
+        gap(2);
+        ui::textWrapped((app.modelError + "  " + app.modelDetail).c_str(), 16, ui::color::early);
+    }
+    else if (!app.modelNotice.empty())
+    {
+        ImGui::SameLine(0, S(14));
+        ImGui::SetCursorPosY(ImGui::GetCursorPosY() + S(10));
+        ui::text(app.modelNotice.c_str(), 17, ui::color::good);
+    }
+}
+
 static void drawLanguages(App &app, float inner)
 {
     if (!app.languagesRead)
@@ -2232,6 +2624,8 @@ static void drawFrame(App &app)
             drawLanguages(app, inner);
         else if (app.tab == Tab::Textures)
             drawTextures(app, inner);
+        else if (app.tab == Tab::Models)
+            drawModels(app, inner);
         else if (app.tab == Tab::Maintenance)
             drawMaintenance(app, inner);
         else if (app.phase == Phase::Building)
@@ -2367,6 +2761,7 @@ struct Selftest
     std::string iso, shots, wrong;
     std::vector<std::string> languageDiscFiles; // --language-disc
     std::string texturePack;                    // --texture-pack
+    bool modelExport = false;                   // --model-export
     bool errorDemo = false, cancel = false, screensOnly = false, rebuildTest = false;
     bool failed = false;
     double playSeconds = 40, crashSeconds = 0;
@@ -2423,6 +2818,7 @@ struct Selftest
         steps.push_back(shot("s2-settings"));
         addLanguageShots("s2b-languages", "s2c-languages-discs", "s2d-languages-fr");
         addTextureSteps();
+        addModelSteps();
         steps.push_back({"settings again", [](App &app, double) { app.tab = Tab::Settings; return true; }});
         steps.push_back({"maintenance", [](App &app, double) { app.tab = Tab::Maintenance; return true; }});
         steps.push_back(shot("s3-maintenance"));
@@ -2562,6 +2958,97 @@ struct Selftest
         steps.push_back({"on again", [expect, ini](App &app, double) { expect(app, ini(app).empty(), "a new pack is on"); g_fr = true; return true; }});
         steps.push_back(shot("t6-textures-fr"));
         steps.push_back({"english", [](App &app, double) { g_fr = false; app.tab = Tab::Play; return true; }});
+    }
+
+    // The 3D models tab: the list made, one model looked at and exported, a group stopped half way, no match.
+    void addModelSteps()
+    {
+        auto expect = [this](App &app, bool ok, const std::string &what)
+        {
+            say(ok ? "models: %s ok" : "FAIL models: %s", what);
+            if (!ok)
+            {
+                failed = true;
+                app.quit = true;
+            }
+        };
+        steps.push_back({"models", [](App &app, double)
+                         {
+                             std::error_code none;
+                             fs::remove(plat::path(app.modelList()), none);
+                             app.tab = Tab::Models;
+                             app.readModels();
+                             return true;
+                         }});
+        steps.push_back(shot("m1-models"));
+        if (!modelExport)
+            return;
+        auto wait = [expect](App &app, double t, const char *what)
+        {
+            if (app.modelsBusy() && t < 900)
+                return false;
+            expect(app, app.modelResult && app.modelError.empty(), std::string(what) + " in " + std::to_string(static_cast<int>(t)) + " s " + app.modelError + " " + app.modelDetail);
+            return true;
+        };
+        steps.push_back({"list the models", [wait](App &app, double t)
+                         {
+                             if (t == 0.0)
+                                 app.listModels();
+                             return wait(app, t, "the list");
+                         }});
+        steps.push_back({"select one", [expect](App &app, double t)
+                         {
+                             if (t == 0.0)
+                             {
+                                 expect(app, app.models.size() > 500, std::to_string(app.models.size()) + " models listed");
+                                 app.modelGroup = "character";
+                                 std::snprintf(app.modelSearch, sizeof(app.modelSearch), "alicia");
+                                 const auto shown = app.modelsShown();
+                                 expect(app, !shown.empty(), std::to_string(shown.size()) + " found for alicia");
+                                 app.modelSelected = shown.empty() ? "" : shown[0]->name;
+                             }
+                             if (app.previewShown != app.modelSelected && t < 60)
+                                 return false;
+                             expect(app, app.previewThere, "the picture of " + app.modelSelected);
+                             return true;
+                         }});
+        steps.push_back(shot("m2-selected"));
+        steps.push_back({"export one", [wait](App &app, double t)
+                         {
+                             if (t == 0.0)
+                                 app.exportModels({app.modelSelected});
+                             return wait(app, t, "one exported");
+                         }});
+        steps.push_back({"french", [](App &, double) { g_fr = true; return true; }});
+        steps.push_back(shot("m3-exported-fr"));
+        steps.push_back({"stop half way", [this, expect](App &app, double t)
+                         {
+                             if (t == 0.0)
+                             {
+                                 g_fr = false;
+                                 app.modelSearch[0] = 0;
+                                 std::vector<std::string> names;
+                                 for (const auto *r : app.modelsShown())
+                                     names.push_back(r->name);
+                                 app.exportModels(names);
+                             }
+                             if (app.modelsBusy() && app.modelDone < 12 && t < 300)
+                                 return false;
+                             app.pendingShot = plat::str(plat::path(shots) / L"m4-exporting.png");
+                             expect(app, app.modelsBusy() && app.modelDone >= 12, std::to_string(app.modelDone) + " of " + std::to_string(app.modelTotal) + " when stopped");
+                             return true;
+                         }});
+        steps.push_back({"stopped", [expect](App &app, double t)
+                         {
+                             if (t < 0.5)
+                                 return false;
+                             app.stopModels();
+                             expect(app, !app.modelsBusy() && exists(app.modelFolder()), "stopped");
+                             std::snprintf(app.modelSearch, sizeof(app.modelSearch), "nothing like it");
+                             return true;
+                         }});
+        steps.push_back(shot("m5-no-match"));
+        steps.push_back({"back to play", [](App &app, double) { app.modelSearch[0] = 0; app.modelGroup.clear(); app.tab = Tab::Play; return true; }});
     }
 
     // --rebuild-test: the game folder was built from an older release (an update unzipped over it). Play must build
@@ -2768,6 +3255,7 @@ struct Selftest
         steps.push_back(shot("11-settings-saved"));
         addLanguageShots("11b-languages", "11c-languages-discs", "11d-languages-fr");
         addTextureSteps();
+        addModelSteps();
         steps.push_back({"maintenance", [](App &app, double) { app.tab = Tab::Maintenance; return true; }});
         steps.push_back(shot("12-maintenance"));
         steps.push_back({"french", [](App &app, double) { g_fr = true; app.tab = Tab::Play; return true; }});
@@ -2963,6 +3451,7 @@ int main(int argc, char **argv)
     std::string release, selftestIso, shots, wrong;
     std::vector<std::string> languageDiscFiles;
     std::string texturePack;
+    bool modelExport = false;
     bool errorDemo = false, cancel = false, screensOnly = false, rebuildTest = false;
     double playSeconds = 40, crashSeconds = 0;
     float uiScale = 0;
@@ -3000,6 +3489,8 @@ int main(int argc, char **argv)
             languageDiscFiles.push_back(next());
         else if (a == "--texture-pack") // a test: a PCSX2 texture pack converted on the HD textures tab
             texturePack = next();
+        else if (a == "--model-export") // a test: models listed and exported on the 3D models tab
+            modelExport = true;
         else if (a == "--screens")
             screensOnly = true;
         else if (a == "--rebuild-test") // a built game whose built_from.ini is an older release's: Play rebuilds, then plays
@@ -3061,6 +3552,7 @@ int main(int argc, char **argv)
         test.screensOnly = screensOnly;
         test.languageDiscFiles = languageDiscFiles;
         test.texturePack = texturePack;
+        test.modelExport = modelExport;
         test.rebuildTest = rebuildTest;
 #ifdef _WIN32
         test.log = _wfopen((plat::path(test.shots) / L"selftest.log").c_str(), L"w");
@@ -3097,6 +3589,8 @@ int main(int argc, char **argv)
             }
         }
         app.pollTextures();
+        app.pollModels();
+        app.pollPreview();
         app.pollGame();
         if (!selftestIso.empty())
             test.tick(app);
@@ -3113,6 +3607,7 @@ int main(int argc, char **argv)
     }
     app.cancelBuild();
     app.stopTextures();
+    app.stopModels();
     win::close();
     if (test.log)
         std::fclose(test.log);

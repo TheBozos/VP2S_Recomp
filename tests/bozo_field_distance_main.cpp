@@ -768,6 +768,20 @@ int main(){try{
                 if(err>1e-4){std::fprintf(stderr,"0x2d0 inverse seed%u [%u][%u] %g\n",seed,r,k,s);check(false);}}
             ++inverses;}
     }
+    // Chateau Obsession's barred gate (map 280), turned by exactly 90 degrees: three clamped zero pivots, so the last bit
+    // of every step counts. The words are PCSX2's (issue 34: rounded to nearest, a photon bounced off the gate).
+    {
+        auto &rt=adapted.runtime();const uint32_t stack=0x1ffd000,blockAt=0x3d08d8;
+        const uint32_t gate[16]={0,0x3f800000,0,0x450d33c9, 0,0,0xbf800000,0xc36c8782, 0xbf800000,0,0,0x41b08a8f, 0,0,0,0x3f800000};
+        const uint32_t console[16]={0x3c800000,0xc4800000,0xbf7fffff,0xc9000000, 0x3f7ffffe,0x3c000000,0x3727c5ab,0xc50cc000,
+            0x3727c5ab,0xbf7fffff,0x2edbe6fe,0xc36c8d46, 0,0,0,0x3f800000};
+        const uint32_t block[]={0xd8410000,0xd8420010,0xd8430020,0xd8440030,0,0,0x4a0016b8,0x48490001,0xf8410000,0xf8420010,0xf8430020,0xf8440030};
+        std::memcpy(rt.memory.hostPointer(stack+0x240,64),gate,64);std::memcpy(rt.memory.hostPointer(blockAt,sizeof block),block,sizeof block);
+        R5900Context c{};c.r[29].ud[0]=stack;c.r[2].ud[0]=stack+0x240;
+        for(unsigned k=0;k<12;++k)if(block[k])check(vp2s::nativeMathInstruction(rt.memory.flat(),&c,&rt,blockAt+4*k));
+        uint32_t out[16];std::memcpy(out,rt.memory.hostPointer(stack+0x240,64),64);
+        for(unsigned k=0;k<16;++k)check((out[k]&0x7fffffffu?out[k]:0)==console[k]);
+    }
     std::printf("%u mod003 3d077c path rotations match the engine oracle; %u 0x2d0 inverses (worst |out*m - I| %g)\n",pathRotations,inverses,worstInverse);
     unsigned steps=0,skippedSteps=0;
     for(unsigned pass=0;pass<2;++pass)for(unsigned mode:{_MM_ROUND_NEAREST})for(unsigned seed=0;seed<128;++seed){

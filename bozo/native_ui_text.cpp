@@ -6,7 +6,9 @@
 #include "native_ui_windows.h"
 #include "bozo/ee/dispatcher.h"
 #include "bozo/ops_fpu.h"
+#include <algorithm>
 #include <bit>
+#include <cmath>
 #include <cstring>
 #include <stdexcept>
 #include <cstdio>
@@ -68,7 +70,7 @@ void NativeUiTexts::enter(Runtime *rt,uint32_t stack,uint32_t element,uint32_t i
     type(rt,element);
     if(count>8192 || builds.contains(stack))throw std::runtime_error("native UI text count/stack outside admitted lifetime");
     if(count>0)record(rt,items,uint32_t(count)*0x30);
-    builds.emplace(stack,Build{NativeUiText{.element=element},items,count});
+    builds.emplace(stack,Build{NativeUiText{.element=element,.type=value<uint32_t>(rt,element)},items,count});
 }
 void NativeUiTexts::activate(uint32_t stack,uint32_t element,uint32_t items,int32_t count){
     auto &build=builds.at(stack);
@@ -280,6 +282,10 @@ std::array<bozo::render::Vertex,6> nativeUiSpriteVertices(const NativeUiSprite &
     }
     return vertices;
 }
+void uiNarrowSprite(NativeUiSprite &s,float by){
+    int32_t low=s.fixedCorners[0][0],high=low;for(const auto &c:s.fixedCorners){low=std::min(low,c[0]);high=std::max(high,c[0]);}
+    const float middle=(float(low)+float(high))/2;
+    for(auto &c:s.fixedCorners)c[0]=int32_t(std::lround(middle+(float(c[0])-middle)*by));}
 NativeUiLayer NativeUiTexts::layer(Runtime *rt,uint32_t layer)const{
     record(rt,layer,0xe4);
     const auto layerType=value<uint32_t>(rt,layer+0x10),objectType=value<uint32_t>(rt,layer+0x20),jobType=value<uint32_t>(rt,layer+0xb0);
@@ -420,6 +426,10 @@ NativeUiLayer NativeUiTexts::layer(Runtime *rt,uint32_t layer)const{
            value<uint32_t>(rt,element)==0x166ef0 || value<uint32_t>(rt,element)==0x1670a0 || value<uint32_t>(rt,element)==0x167b50 || value<uint32_t>(rt,element)==0x167b80 ||
            value<uint32_t>(rt,element)==0x167fe0 || value<uint32_t>(rt,element)==0x167b20 || value<uint32_t>(rt,element)==0x167bd0 || value<uint32_t>(rt,element)==0x16d780 || value<uint32_t>(rt,element)==0x16d5b0 || value<uint32_t>(rt,element)==0x16be30 || value<uint32_t>(rt,element)==0x16c4a0 || value<uint32_t>(rt,element)==0x16c2e0 || value<uint32_t>(rt,element)==0x16c190 || value<uint32_t>(rt,element)==0x16d7e0 || value<uint32_t>(rt,element)==0x16d7b0 || value<uint32_t>(rt,element)==0x16c2b0 || value<uint32_t>(rt,element)==0x16b100){
             auto captured=plate(element);if(!captured)throw std::runtime_error("native name plate has no finished snapshot");
+            // Widescreen: a shop's category icons (16d040) in their own shape. The game draws their 29 x 29 pictures 30 x 30 on
+            // its 512-wide frame, whose pixels are 7/6 as wide as high, in 4:3 as well: the orb was no circle.
+            if(value<uint32_t>(rt,element)==0x16d040 && widescreenRequested()){auto icon=std::make_shared<NativeUiText>(*captured);
+                for(auto &s:icon->icons)uiNarrowSprite(s,6.f/7.f);captured=std::move(icon);}
             result.texts.push_back(std::move(captured));continue;
         }
         if(value<uint32_t>(rt,element)==0x15a690){

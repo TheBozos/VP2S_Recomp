@@ -5123,6 +5123,9 @@ def image_words(path):
 STARTS_UNSET = {0x261060: 0x9c}
 KEEPS_FRAME = {0x1f7370}      # a handler of the port reads the return address in this one's frame (native_math.cpp, 1f6f94)
 KEEPS_FRAME_OF = {'mod003::fn_449580'}      # the same, 449790: a name tab's own writer (46cb50) is told by it (native_ui_text.cpp)
+# The battle labels' renderer: at sixteen of its instructions a fan translation built on the USA disc runs its own word, which sets
+# or reads another register than the USA one (native_language.cpp, fanInstruction): only a draft holds them all.
+KEEPS_FRAME_OF |= {'mod028::fn_4c8fb0'}
 # Where idle threads sit frame after frame: SleepThread's callers, the thread body 119750 and the shop's 420890 under it. As C++
 # they would keep a host stack for ever, and no state can be saved while one is kept (VP2S_DECOMP_TRACE_KEPT shows them).
 RESTS = {0x1196f0, 0x10a2d0, 0x119750, 0x420890, 0x138258}
@@ -5144,7 +5147,7 @@ OWN_RESULT = {0x220634, 0x2b7c68, 0x2dbe1c, 0x2e0bec, 0x306754, 0x3067b4, 0x371c
               0x3ad640, 0x431cb8, 0x3c019c, 0x3d2644,      # (native_code_check, native_coop_move; 48934c and the last two put right what the load then reads)
               0x2e90c0, 0x2e90d8, 0x463ba0, 0x463f44, 0x3b9dd0, 0x36e9cc, 0x41e344,      # native_language, _camp_cheats, _cheats, _coop_move
               # native_language.cpp's battle labels: nothing without a fan translation. With one, its own word there may set
-              # another register or read one more: look at them again when the translations come back.
+              # another register or read one more: all such ones are in 4c8fb0, a draft for it (KEEPS_FRAME_OF).
               0x386a34, 0x3878c0, 0x4c93f8, 0x4c93fc, 0x4c9400, 0x4c9404, 0x4c9408, 0x4c940c, 0x4c9410,
               0x4c9414, 0x4c9418, 0x4c941c, 0x4c9420, 0x4c9428, 0x4c9ab8, 0x4c9abc, 0x4c9c00, 0x4c9c04,
               0x4c9d94, 0x4c9d9c, 0x4ca5dc, 0x4db070, 0x4db09c, 0x4db0dc, 0x4dc37c, 0x4dc3b4}

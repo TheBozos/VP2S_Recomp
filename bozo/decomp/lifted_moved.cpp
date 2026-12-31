@@ -73829,7 +73829,7 @@ VP2S_RESUMABLE(0x479e70,"mod003::fn_479e70",0x27bdfff0u,kSites_479e70)
         v0 = lw(u32(v0) + 0x814);
         v0 = lbu(u32(v0) + 3);
         v0 = v0 << 59;
-        v0 = v0 >> 63;
+        if (!call.native(0x479e98)) { v0 = v0 >> 63; }
         if(v0 != 0){
             fu[1] = lwu(u32(a0) + 0xd4);
             v0 = 0x3f400000;

@@ -40,6 +40,22 @@ int main(int argc,char **argv){try{
         check(vp2s::composedBy(&rt,owner,owner) && vp2s::composedBy(&rt,owner,a) && vp2s::composedBy(&rt,owner,b));
         check(!vp2s::composedBy(&rt,owner,c) && !vp2s::composedBy(&rt,stranger,c) && !vp2s::composedBy(&rt,a,owner));
     }
+    {   // The giant's forearm whose picture names no disc file has: the giant's own two pictures, by slot; no other model.
+        Runtime rt;std::memset(rt.memory.flat(),0,bozo::kFlatBytes);constexpr uint32_t arm=0x400010,list=0x21e0;
+        put(rt,arm+8,list);put(rt,arm+0x40,2u);put(rt,arm+list,list+0x40);
+        for(uint32_t i=0;i<2;++i){const auto at=arm+list+0x40*i;put(rt,at+4,uint16_t(1));put(rt,at+6,uint16_t(i));put(rt,at+8,0x39317076u);put(rt,at+0xc,0xcccu+i);}
+        using Key=vp2s::TextureKey;
+        check(vp2s::nativeMisnamedPicture(&rt,arm,0)==Key{0x33337076,0xa76} && vp2s::nativeMisnamedPicture(&rt,arm,1)==Key{0x33337076,0xa77});
+        check(!vp2s::nativeMisnamedPicture(&rt,arm,2) && !vp2s::nativeMisnamedPicture(&rt,0,0) && !vp2s::nativeMisnamedPicture(&rt,0x410000,0));
+        put(rt,arm+list+0xc,0xcbfu);check(!vp2s::nativeMisnamedPicture(&rt,arm,0));put(rt,arm+list+0xc,0xcccu);
+        const auto name=[&](uint32_t i,uint32_t tag,uint32_t number){put(rt,arm+list+0x40*i+8,tag);put(rt,arm+list+0x40*i+0xc,number);};
+        name(0,0x32347076,0x24);name(1,0x32347076,0x2d);   // a crystal: only its second name is a bad one
+        check(!vp2s::nativeMisnamedPicture(&rt,arm,0) && vp2s::nativeMisnamedPicture(&rt,arm,1)==Key{0x34327076,0x8a4});
+        name(0,0x33337076,0xb14);name(1,0x38307076,0xfc);  // names both good
+        check(!vp2s::nativeMisnamedPicture(&rt,arm,0) && !vp2s::nativeMisnamedPicture(&rt,arm,1));
+        name(0,0x39317076,0xccc);name(1,0x39317076,0xccd);
+        put(rt,arm+list+4,uint16_t(0));check(!vp2s::nativeMisnamedPicture(&rt,arm,0));   // its own picture, not a name
+    }
     unsigned cases=0,emptyCases=0;
     for(int algorithm:{0,2,4}){
         fixture(dir,algorithm);vp2s::NativeModels models(dir);Runtime rt;vp2s::NativeScene scene;vp2s::NativeAssets assets;vp2s::NativeTextures textures;
@@ -111,6 +127,13 @@ int main(int argc,char **argv){try{
                 else check(v.u==float(k&1)+.125f && v.v==float(k>>1)+.25f);
                 check(v.rgba==((seed<<24)|0x402010));}
             check(!std::memcmp(before.data(),rt.memory.flat(),before.size()));
+            // A working copy with a corner at no number (issue 32): its triangles are lost, as at the VU's guard, the other
+            // stays; a normal that is none still draws.
+            if(morph){const uint32_t at=0x1d0060+0xc0;
+                for(const uint32_t bad:{0x7fc00000u,0xff800000u,0x7f7fffffu}){
+                    const auto saved=*reinterpret_cast<uint32_t *>(rt.memory.hostPointer(at,4));put(rt,at,bad);
+                    const auto lost=models.capture(&rt,assets,textures,scene,object);
+                    check(lost.batches.size()==1 && lost.batches[0].vertices.size()==3 && std::fabs(lost.batches[0].vertices[0].x-batch.vertices[3].x)<1e-6f);put(rt,at,saved);}}
             put(rt,object+0x30c,0.f);check(batch.vertices[0].rgba==((seed<<24)|0x402010)); // immutable captured data
             // Light table A (mem[14].w = +31c) alone keeps the factor; its point (B, +314)
             // and spot (C, +318) tables reject in this fixture's mode 2 (mode 3 below).

@@ -1554,6 +1554,25 @@ Checked: proof of 21,964 routines, 0 bad (168 never ran to their end); 18 scenes
 was no word: halves of a vector, left in v0 by routines that give nothing, and used by nobody. Two arguments declared i32
 (`3dfe30` a2, `3ccf60` t0) hold what their caller never set, as in batch 294. The sweep of 832 jobs has not been run on it.
 
+## Main merged up to 9bd967b, engine 0.7.120 (2026-12-31)
+
+Three things a merge from main can bring that only the tests show:
+
+- **Retired sites.** Main retired about 1,820 more native sites (`bozo/native_retired_sites.h`: NOPs in the shared
+  tree). Lifted as the vector instructions they were, they write over what the handler beside them reads (`c->pc`;
+  21510c, 216398): 17 of 18 scenes stopped, drafts and C++ alike. `tools/vp2_decomp_generate.py` keeps every one listed
+  from `// trigSite` on a native site; the first 353 stay the instructions their routines were proven with. A lift
+  should lose no `call.native`: count them against the commit before.
+- **Maths that exists twice.** Main's matrix inverse (VU0's program 0x2d0) now rounds every step towards 0 (issue 34);
+  `clean.cpp` had its own, rounded to nearest. Two scenes showed it, the proof did not: its drafts ran the engine's
+  interpreter, which rounds to nearest as well. All three call `vp2s::invertRows` now, so the proof says nothing about
+  that function itself; `vp2s-bozo-inverse-pivot` and the scenes do.
+- 4c8fb0 (the battle labels) is a draft for good (KEEPS_FRAME_OF): the fan translations' words there read other
+  registers than the USA disc's.
+
+Checked: 18 of 18 scenes, 0 bad of 21,963 routines in the proof (168 never ran to their end), 21 tests (co-op, traces,
+moved reads, kept threads). Not checked: the 832 jobs.
+
 ## Conversions that say nothing (batch 295, 2026-12-30)
 
 `i64( )` stood 83,015 times in the plain C++, and 18,042 times now. Where a value goes to an `i64` anyway (an argument, a

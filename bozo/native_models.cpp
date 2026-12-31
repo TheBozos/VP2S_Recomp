@@ -8,6 +8,7 @@
 #include "native_language.h"
 #include "native_models.h"
 #include "native_math.h"
+#include "native_short_lock.h"
 #include "bozo/ee/dispatcher.h"
 #include "bozo/ops_fpu.h"
 #include <atomic>
@@ -560,7 +561,7 @@ public:
     // A frame hands them a model at a time (126 in the Bergen cutscene's drawn frames). A sleeping thread takes tens of
     // microseconds to wake on Windows, so after a model the workers spin a little for the next one (kSpinCycles, then
     // sleep: an idle game leaves the cores free), and this thread spins until every mesh is done.
-    // It waits for the meshes, not for the workers: a worker the system has not run yet (asleep, or its core given to
+    // The wait keeps its core (native_short_lock.h). It waits for the meshes, not for the workers: a worker the system has not run yet (asleep, or its core given to
     // another program) takes none and costs nothing. Waiting for each worker to come by made every model wait for the
     // slowest wake-up, 126 times a drawn frame on a busy PC.
     void run(size_t n,const std::function<void(size_t)> &fn){
@@ -573,7 +574,7 @@ public:
         work(gen);
         if(done.load()==n)return;
         const bozo::app::FrameWait wait(bozo::app::FrameWait::Helpers);   // the frame stats: meshes still on the workers
-        for(unsigned spin=0;done.load()!=n;++spin){if(spin<4096)_mm_pause();else std::this_thread::yield();}}
+        waitBriefly([&]{return done.load()==n;});}
 private:
     MeshWorkers(){
         const unsigned cores=std::thread::hardware_concurrency();unsigned n=cores>=8?3:cores>=4?1:0;
@@ -617,6 +618,28 @@ private:
     std::mutex lock;std::vector<std::vector<bozo::render::Vertex>> spare;
 };
 }
+std::optional<TextureKey> nativeMisnamedPicture(Runtime *rt,uint32_t model,uint32_t slot){
+    struct Row{TextureKey named[2],real[2];};
+    static constexpr Row rows[]={
+        {{{0x39317076,0xccc},{0x39317076,0xccd}},{{0x33337076,0xa76},{0x33337076,0xa77}}},   // f6d6a7f0 +77880: the giant's forearm
+        {{{0x33337076,0xa83},{0x33337076,0x7fe}},{{0x33337076,0xa80},{0x33337076,0xa82}}},   // fe25de10 +7d780: an arm and its weapon
+        {{{0x39317076,0x6e9},{0x38307076,0xfc}},{{0x39317076,0xb41},{0x39317076,0xb37}}},    // fcdbe600 +5cd60: a clawed arm
+        {{{0x39317076,0xc1},{0x39317076,0xbf}},{{0x39317076,0xc1},{0x39317076,0xc1}}},       // f18ced00, three skeleton's hands
+        {{{0x32347076,0x24},{0x32347076,0x2d}},{{0x32347076,0x24},{0x34327076,0x8a4}}},      // ef2ed1e0, 24 pieces of crystal
+    };
+    // The model's picture list (23cba0): at model + (+8), +40 records; +0 the next one's offset, +4 kind (1: a picture of
+    // another model, by the name at +8 and the number at +c), +6 the texture slot.
+    const auto u32=[&](uint32_t at){return value<uint32_t>(rt,at);};
+    const auto mapped=[](uint32_t at){return !(at&3) && at>=0x100000 && at<0x2000000-0x50;};
+    if(slot>1 || !mapped(model) || !u32(model+8) || u32(model+0x40)!=2)return std::nullopt;
+    TextureKey named[2]{};
+    for(uint32_t i=0,at=model+u32(model+8);i<2;++i,at=model+u32(at)){
+        if(!mapped(at) || value<uint16_t>(rt,at+4)!=1 || value<uint16_t>(rt,at+6)!=i)return std::nullopt;
+        named[i]={u32(at+8),u32(at+0xc)};}
+    for(const auto &row:rows)if(named[0]==row.named[0] && named[1]==row.named[1])
+        return row.real[slot]==row.named[slot]?std::nullopt:std::optional(row.real[slot]);
+    return std::nullopt;
+}
 NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,NativeTextures &textures,const NativeScene &scene,uint32_t object,const NativeFeedbackCopies *feedback){
     const auto word=[&](uint32_t at,std::source_location source=std::source_location::current()){return value<uint32_t>(rt,at,source);};
     const auto byte=[&](uint32_t at){return value<uint8_t>(rt,at);};
@@ -648,6 +671,7 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
         // No vertex, material, skeleton or lighting input is consumed here.
         NativeModelSubmission empty{object,camera->object};empty.shadow=shadowClass;empty.deferUntil=deferUntil;return empty;
     }
+    const bool misnamed=nativeMisnamedPicture(rt,model,0) || nativeMisnamedPicture(rt,model,1);
     const auto world=value<Mat>(rt,object+0x90);for(auto f:world)finite(f);
     const auto viewObject=product(camera->view,world),screen=product(camera->screen,viewObject),guard=product(camera->guard,viewObject);
     NativeModelSubmission out{object,camera->object};out.shadow=shadowClass;out.deferUntil=deferUntil;
@@ -848,7 +872,7 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
     }
     {thread_local std::vector<std::vector<bozo::render::Vertex>> storageHere;auto &storage=storageHere;storage.resize(jobs.size());
         VertexStorage::instance().take(storage);for(size_t k=0;k<jobs.size();++k)jobs[k].storage=std::move(storage[k]);}
-    static std::mutex textureLock;
+    static ShortLock textureLock;
     // A model image is the same for the same arguments all through a capture: what it depends on (files, mesh-part
     // provenance, published blocks) changes only as guest code runs, and the game thread is here. Each thread keeps the
     // capture's answers, and takes the lock once per texture instead of once per batch (the workers queued on it: ~4% of
@@ -1027,9 +1051,11 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
         mat.fog=fogEnabled && camera->fog[1]!=0;mat.fogColour=camera->fogColour;
         if(material[1]){if(!block || !manager)throw std::runtime_error("native textured mesh missing material/manager");
             const auto slot=value<int32_t>(rt,block+0x98);if(slot<0 || slot>=256)throw std::runtime_error("native mesh texture slot outside range");
-            const auto index=value<int16_t>(rt,manager+0x2670+2*slot);if(index<0)throw std::runtime_error("native mesh texture not registered");
-            const TextureKey key{word(manager+0x1008+16*index),word(manager+8+16*index)};
-            if(const uint8_t lost=scene.lostPicture(uint32_t(slot))){
+            const auto replaced=misnamed?nativeMisnamedPicture(rt,model,uint32_t(slot)):std::nullopt;
+            const auto index=replaced?int16_t(0):value<int16_t>(rt,manager+0x2670+2*slot);if(index<0)throw std::runtime_error("native mesh texture not registered");
+            const TextureKey key=replaced?*replaced:TextureKey{word(manager+0x1008+16*index),word(manager+8+16*index)};
+            if(replaced)batch.texture=modelImage(key,0,std::nullopt)->picture(word(block+0x9c));
+            else if(const uint8_t lost=scene.lostPicture(uint32_t(slot))){
                 // An offscreen target's picture the game's texture cache dropped before this draw: the PS2 draws with
                 // whatever the slot still names; here the target's image is still there (none drawn yet: no mesh).
                 const auto *own=scene.targetPicture(lost);
@@ -1324,13 +1350,20 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
                     vout.rgba=uint32_t(_mm_cvtsi128_si32(_mm_packus_epi16(_mm_packs_epi32(lit,lit),_mm_setzero_si128())));}
             }
             return true;};
+        // Vertices the game moved to a place that is no number here (exponent 255: a cloth that ran away, issue 32). The VU
+        // takes such a word as a huge number, its guard test loses every triangle that touches it, and the game goes on.
+        thread_local std::vector<uint8_t> lostHere;auto &lost=lostHere;lost.clear();   // empty: none
         const bool plainDone=plainVertices();
         if(!plainDone){projected.clear();outside.clear();nearSide.clear();vertices.assign(m.vertices.size(),bozo::render::Vertex{});}
         if(!plainDone)
         for(size_t k=0;k<m.vertices.size();++k){const auto &v=m.vertices[k];std::array<float,3> p{v.p[0],v.p[1],v.p[2]},n{v.n[0],v.n[1],v.n[2]};
             if(editable){const auto fixed=[&](uint32_t at,float scale){return float(int32_t(word(at)))/scale;};
-                if(m.sources[k].position!=UINT32_MAX)for(unsigned c=0;c<3;++c){const auto at=source+m.sources[k].position+4*c;p[c]=fixedPosition?fixed(at,16.f):real(at);}
-                if(m.sources[k].normal!=UINT32_MAX)for(unsigned c=0;c<3;++c){const auto at=source+m.sources[k].normal+4*c;n[c]=fixedNormal?fixed(at,4096.f):real(at);}}
+                if(m.sources[k].position!=UINT32_MAX)for(unsigned c=0;c<3;++c){const auto at=source+m.sources[k].position+4*c;p[c]=fixedPosition?fixed(at,16.f):value<float>(rt,at);}
+                if(m.sources[k].normal!=UINT32_MAX)for(unsigned c=0;c<3;++c){const auto at=source+m.sources[k].normal+4*c;n[c]=fixedNormal?fixed(at,4096.f):value<float>(rt,at);}
+                // Past 1e18 a distance's square is no float either. Such a normal lights fully from its side.
+                for(const float x:p)if(!(std::fabs(x)<1e18f)){lost.resize(m.vertices.size(),0);lost[k]=1;}
+                if(!lost.empty() && lost[k])p={0,0,0};
+                for(float &x:n)if(!(std::fabs(x)<1e6f))x=std::copysign(1e6f,x);}
             const auto &uvk=liveUv.empty()?std::array<float,2>{v.uv[0],v.uv[1]}:liveUv[k];
             if(skin2 || skin4)skinned(k,p,n);auto &vout=vertices[k];vout.x=p[0];vout.y=p[1];vout.z=p[2];vout.u=uvk[0]+scroll[0];vout.v=uvk[1]+scroll[1];
             const auto clip=apply(screenColumns,{p[0],p[1],p[2],1}),g=apply(guardColumns,{p[0],p[1],p[2],1});projected.push_back(clip);
@@ -1400,7 +1433,13 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
                 const auto lit=uint32_t(std::clamp((t.off?0.0f:pr.level)*factor[3],0.0f,limit[3]>0?std::min(limit[3],255.0f):255.0f));
                 projectedRgba[k]=(vout.rgba&0xffffffu)|lit<<24;}
         }
+        if(!lost.empty()){   // once per class: the player's log then names what ran away
+            static std::mutex seenLock;static std::set<uint32_t> seen;std::lock_guard l(seenLock);
+            if(seen.size()<32 && seen.insert(cls).second){const auto k=size_t(std::find(lost.begin(),lost.end(),1)-lost.begin());
+                std::fprintf(stderr,"[vp2s:model] runaway vertices: object %08x class %x model %08x mesh %u of %u at %08x, copy %08x, vertex %zu (%zu lost) at +%x\n",
+                    object,cls,model,i,count,mesh,source,k,size_t(std::count(lost.begin(),lost.end(),1)),m.sources[k].position);}}
         if(shadowClass){
+            if(!lost.empty())return;   // a volume with a corner nowhere
             std::vector<std::array<float,3>> positions(vertices.size());for(size_t k=0;k<vertices.size();++k)positions[k]={vertices[k].x,vertices[k].y,vertices[k].z};
             nativeShadowPrisms(positions,m.strips,shadowLight,matrix,shadowFlat,o.shadowIncrement,o.shadowDecrement,shadowPoint);return;}
         const bool cull=(block?word(block+0x90)==0:bool(material[5])) && !byte(object+0x210);size_t first=0;unsigned guarded=0,culled=0;
@@ -1416,7 +1455,9 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
         // Co-op: the view's planes are moved out for the other players (coop::ghostOffsets), so the game marks no object as
         // crossing (+66) and the ground under the camera was lost: any object it can cut is cut.
         const bool clipper=(byte(model+0x3f) && (byte(object+0x66) || coop::players()>=2)) || camera->moved;
-        const auto rejected=[&](std::initializer_list<size_t> ix){uint8_t any=0,all=0x3f;for(auto k:ix){any|=outside[k];all&=outside[k];}return clipper?all!=0:any!=0;};
+        const auto rejected=[&](std::initializer_list<size_t> ix){uint8_t any=0,all=0x3f;
+            if(!lost.empty())for(auto k:ix)if(lost[k])return true;
+            for(auto k:ix){any|=outside[k];all&=outside[k];}return clipper?all!=0:any!=0;};
         static const bool noDepthCut=VP2S_ENV("VP2S_BOZO_DEBUG_NO_DEPTH_CUT");   // diagnostic only: the GPU's w = 0 clip alone
         unsigned depthCut=0;
         const auto crossesDepth=[&](std::initializer_list<size_t> ix){if(clipper && !noDepthCut)for(auto k:ix)if(outside[k]&0x20){++depthCut;return true;}return false;};
@@ -1563,7 +1604,7 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
                     o.rgba=0;for(unsigned c=0;c<4;++c){const auto lit=uint32_t(std::clamp(float(int32_t(state[k].colour[c]))*relit[c],0.0f,limit[c]>0?std::min(limit[c],255.0f):255.0f));o.rgba|=lit<<(8*c);}
                     for(auto f:{o.x,o.y,o.z,o.u,o.v,o.fog})finite(f);}
                 size_t at=0;for(auto length:m.strips){for(unsigned k=2;k<length;++k){const auto a=at+k-2,b=at+k-1,c=at+k;
-                    if(away[a] || away[b] || away[c])continue;
+                    if(away[a] || away[b] || away[c] || (!lost.empty() && (lost[a] || lost[b] || lost[c])))continue;
                     if(cull && clip[a][3]>0 && clip[b][3]>0 && clip[c][3]>0){const auto &p0=clip[a],&p1=clip[b],&p2=clip[c];
                         const float area=(p0[0]/p0[3]-p1[0]/p1[3])*(p1[1]/p1[3]-p2[1]/p2[3])-(p0[1]/p0[3]-p1[1]/p1[3])*(p1[0]/p1[3]-p2[0]/p2[3]);
                         if(!std::signbit(area*((k&1)?-1.0f:1.0f)))continue;}
@@ -1608,8 +1649,12 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
         // keeps bit 7 and a failing one is never written, so which pixels pass never changes within the object and the
         // engine's DATE (the target's alpha as it was before each batch) is the GS's for every fragment. Map 45 (the
         // decomp map sweep, 2026-12-19): 15 black untextured meshes of alpha 0x80.
-        const auto test=word(object+0x350);bool below=true,above=true;std::string why;
-        for(size_t n=0;n<out.batches.size() && (below || above);++n){const auto &b=out.batches[n];const auto &m=b.material;
+        // With FBA 1 every alpha it writes has bit 7 whatever its As, so which pixels pass never changes either (issue 32,
+        // zeush83: a class 1546d0 object after a boss, one textured batch of alphas on both sides of 0x80). Its batches keep
+        // their own depth and blend. (The engine writes a blended draw's own As: a later batch of the object misses the
+        // pixels an earlier one blended.)
+        const auto test=word(object+0x350);const bool forced=word(object+0x340)==1;bool below=!forced,above=true;std::string why;
+        for(size_t n=0;!forced && n<out.batches.size() && (below || above);++n){const auto &b=out.batches[n];const auto &m=b.material;
             const bool vertexOnly=!m.textured || !m.textureAlpha,modulate=m.textured && m.textureAlpha && m.textureFunction==Material::TextureFunction::Modulate;
             if(!m.alphaBlend || !m.gsBlend || m.blendA!=0 || m.blendB!=1 || m.blendC!=0 || m.blendD!=1 || !(vertexOnly || modulate)){below=above=false;
                 why=std::format(" batch {}/{} blend {} gs {} abcd {}{}{}{} textured {} texAlpha {} func {}",n,out.batches.size(),m.alphaBlend,m.gsBlend,m.blendA,m.blendB,m.blendC,m.blendD,m.textured,m.textureAlpha,int(m.textureFunction));break;}
@@ -1618,10 +1663,11 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
                 if(a>(vertexOnly?0x7fu:0x40u))below=false;
                 if(a<0x80)above=false;}
             if(!below && !above)why=std::format(" batch {}/{} alpha below and above 0x80 (vertexOnly {})",n,out.batches.size(),vertexOnly);}
-        if(test!=0x5c00d || word(object+0x340)!=0 || !(below || above) || shadowClass || deferUntil)
+        if(test!=0x5c00d || (!forced && word(object+0x340)!=0) || !(below || above) || shadowClass || deferUntil)
             throw std::runtime_error(std::format("unported native destination alpha test (object {:x} class {:x} TEST {:x} FBA {:x} below {} above {} shadow {} defer {}{})",object,cls,test,word(object+0x340),below,above,shadowClass,bool(deferUntil),why));
         bool first=true;
         for(auto &b:out.batches){auto &m=b.material;
+            if(forced){m.destinationAlpha=Material::DestinationAlpha::Set;continue;}
             // TEST 0x5c00d: ATE GREATER 0, DATE DATM 1, ZTE GEQUAL; ZBUF ZMSK keeps the depth.
             m.alphaTest=true;m.alphaFunc=Material::AlphaFunc::Greater;m.alphaRef=0;m.depthTest=true;m.depthGreater=false;m.depthWrite=false;
             m.destinationAlpha=Material::DestinationAlpha::Set;m.frameAlpha=true;

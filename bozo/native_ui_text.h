@@ -21,7 +21,7 @@ struct NativeUiGlyph {
     NativeUiGlyphPlacement placement;
     bool placed=false;
 };
-struct NativeUiText {uint32_t element=0;bool inlineImages=false;std::vector<NativeUiGlyph> glyphs;std::vector<NativeUiSprite> icons;bool iconsCaptured=false;std::shared_ptr<const NativeUiWindow> window;
+struct NativeUiText {uint32_t element=0,type=0;bool inlineImages=false;std::vector<NativeUiGlyph> glyphs;std::vector<NativeUiSprite> icons;bool iconsCaptured=false;std::shared_ptr<const NativeUiWindow> window;
     std::vector<bozo::render::Vertex> additiveTriangles;  // untextured Cs*As+Cd geometry (chapter title bar)
     std::vector<bozo::render::Vertex> alphaTriangles;     // untextured (Cs-Cd)As+Cd geometry, drawn after the icons (name plate)
     std::vector<NativeUiSprite> lateIcons;};               // textured, drawn after alphaTriangles (name plate event image)
@@ -65,6 +65,7 @@ public:
 };
 std::array<bozo::render::Vertex,6> nativeUiGlyphVertices(const NativeUiGlyph &,bool shadow);
 std::array<bozo::render::Vertex,6> nativeUiSpriteVertices(const NativeUiSprite &);
+void uiNarrowSprite(NativeUiSprite &,float by);   // its width times `by`, about its middle
 // Countdown timer HUD (class 168e10, mod008 build 48fea0): one REGLIST sprite from the words its builder stores (RGBAQ,
 // UV, XYZ2, UV, XYZ2) over a width x height texture, and its six-vertex Gouraud strip (three RGBAQ, two XYZ2 each).
 NativeUiSprite nativeTimerSprite(uint32_t colour,uint64_t uv0,uint64_t xyz0,uint64_t uv1,uint64_t xyz1,uint32_t width,uint32_t height);

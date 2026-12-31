@@ -223,7 +223,8 @@ USA_BASED = 0xffff   # mask of a triple whose file is the USA one with the other
 
 def usa_based(i, u, o):
     """The USA file with the other disc's text: (file, [(chain, usa chain, USA_BASED), ...]), each of the other disc's
-    text chains (all parts mcps) laid over the USA one of the same rank among them, when every one fits in it (the USA
+    text chains (all parts mcps) laid over the USA one of the same rank among them, when every one fits in it or holds
+    one part (bozo/native_language.cpp fitTextChain makes a longer one fit; the USA
     file's layout, pictures and offsets stay). For files whose chains the discs order differently (French file 1481
     keeps its 'CHAPITRE' title text before a picture the USA disc has after it: served whole, the chapter 2 opening
     scene hung)."""
@@ -237,14 +238,17 @@ def usa_based(i, u, o):
             except Exception:
                 return None
             if parts and all(is_text(p) for p in parts):
-                out.append((k, e - a, len(parts)))
+                # one chunk of type 2: the game side can pack it tighter or lay it whole after the decode (fitTextChain),
+                # which takes its unpacked size in memory
+                out.append((k, e - a, len(parts), len(parts[0]) if len(parts) == 1 and b[a:a + 4] == b'SLZ\x02' else 0))
         return out
     tu, to = texts(u, cu), texts(o, co)
     if not tu or tu is None or to is None or len(tu) != len(to):
         return None
     triples = []
-    for (r, ulen, un), (k, olen, on) in zip(tu, to):
-        if un != on or olen > ulen:
+    for (r, ulen, un, usize), (k, olen, on, size) in zip(tu, to):
+        # A longer one: at most half as much memory again (the Japanese save screen, file 652, takes 6 times the USA's).
+        if un != on or (olen > ulen and not 0 < size <= usize * 3 // 2):
             return None
         if u[cu[r][0]:cu[r][1]] != o[co[k][0]:co[k][1]]:
             triples.append((k, r, USA_BASED))

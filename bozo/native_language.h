@@ -60,6 +60,9 @@ bool languageMixedPicture(uint32_t tag,uint32_t index);
 // The text disc's picture for a USA key whose chain a mixed pack keeps from the USA disc (the battle interface's
 // labels page), in the offline conversion's form (nullptr if none).
 const std::vector<uint8_t> *languageOwnPicture(uint32_t tag,uint32_t index);
+// A chain laid short because its text did not fit its place in the file (packInto: German files 24 and 25, the Japanese
+// battle names) gets its whole part as soon as the game has decoded it, before anything reads it.
+void layLanguageText(uint64_t chain,uint32_t part,uint8_t *bytes,size_t size);
 // A decoded text block (mcps2lib) of a served chain whose disc adds strings the USA one lacks (French file 652, the
 // save screen: 5 memory card messages after id 21): its id table is reordered in place so every USA id names the
 // string it names on the USA disc, the added ones after them (the game's modules are the USA ones and ask by id).

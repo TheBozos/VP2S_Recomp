@@ -3271,6 +3271,16 @@ Spanish; SLPM_664.19 Japanese (the "Japan, Korea" disc: Japanese dub only, no Ko
   RAM (found by its header: split 1, no strings, 95 glyphs) has each two-byte system glyph code (code | 0x80, 1)
   rewritten as the plain letter's code on two bytes ((code | 0x80, 0), the same varint value), so no string moves:
   "Donnees", "Equipement". A fresh start in French has the accents.
+- **Text longer than its place (2026-12-31):** a text chain that does not fit the USA chain it is laid over is packed
+  tighter (`packInto`); if that is not enough, its first part only is laid at the full unpacked size, and
+  `layLanguageText` puts the whole part in memory as soon as the game has decoded it. German files 24 and 25 (422 bytes
+  over), Spanish (9 over), and 91 / 1275 / 1283 / 1299 on every European disc (1299 = the opening of chapter 4). The unpacked
+  text may take half as much memory again as the USA one; the Japanese save screen would take 6 times and stays English.
+- **Japanese battles** stopped while loading: file 1781 took 882 sectors for the USA's 783 and broke the heap. It is now laid
+  the same way at the USA size.
+- **Uncompressed fonts:** the Japanese disc has some event fonts uncompressed (maps 500, 504, 518): `NativeGlyphs::font`
+  takes them by their place on the disc.
+- **Checked:** new games in five languages, 106 story maps in German and Spanish, eight battles. Not reached: files 869, 1275.
 - **Not done:** the Japanese blocks that stay English; other places holding USA file layouts if any appear.
 
 ### Languages: fan translations built on the USA disc (2026-12-16, issue #6, user: "Yes, build it")

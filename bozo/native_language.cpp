@@ -271,6 +271,7 @@ struct Renumber{uint64_t chain;uint32_t part;IdLayout layout;};
 struct TextLayer{std::string path,usaPath;std::vector<TextFile> files;std::vector<Rebuilt> rebuilt;std::vector<Renumber> renumbered;
                  std::vector<uint64_t> mixed;std::vector<std::pair<uint32_t,uint32_t>> mixedPictures;bool failed=false;
                  std::map<std::pair<uint32_t,uint32_t>,std::vector<uint8_t>> ownPictures;   // MixedPack::ownPictures
+                 std::map<uint64_t,std::vector<uint8_t>> longText;   // packInto: whole parts by their chain
                  std::vector<std::pair<uint32_t,uint32_t>> usaTable;};   // usaTable: the USA disc's files (LBN, bytes)
 // mixed: USA chains a mixed pack lays with the other disc's pictures (mixedPictures: their keys, the only ones converted)
 std::string chosenText;   // under chosenLock
@@ -526,9 +527,19 @@ void labelLetters(const uint8_t *usa,size_t usaSize,std::vector<uint8_t> &block)
     if(VP2S_ENV("VP2S_BOZO_TRACE_LANGUAGE"))
         std::fprintf(stderr,"[vp2s:language] battle text: label letters %x..%x taken from the other disc's %u\n",run.front(),run.back(),count);
 }
+// The part packed into `room` bytes at most: whole when it fits, else its first part only, zeros after it at its full size,
+// and the part itself in `whole` (laid in memory once the game has decoded the chain: layLanguageText). Empty: no room.
+std::vector<uint8_t> packInto(const std::vector<uint8_t> &part,size_t room,std::vector<uint8_t> &whole){
+    auto packed=literalChain(part);
+    for(size_t keep=part.size();packed.size()>room;whole=part){
+        const size_t less=std::max<size_t>(0x100,packed.size()-room);
+        if(keep<less+0x100)return {};
+        keep-=less;auto cut=part;std::fill(cut.begin()+std::ptrdiff_t(keep),cut.end(),uint8_t(0));packed=literalChain(cut);}
+    return packed;
+}
 std::optional<std::vector<uint8_t>> mixTextMember(const std::vector<uint8_t> &um,const std::vector<uint8_t> &om,const IdLayout *ids,
                                                   std::vector<std::pair<uint32_t,uint32_t>> &chains,
-                                                  std::vector<std::pair<uint32_t,uint32_t>> &pictures){
+                                                  std::vector<std::pair<uint32_t,uint32_t>> &pictures,std::vector<uint8_t> &whole){
     const auto ue=clearPack(um),oe=clearPack(om);
     if(ue.size()<2 || ue.size()!=oe.size())return std::nullopt;
     const uint32_t c0=ue[0].offset&0x7fffffff,c1=ue[1].offset&0x7fffffff;
@@ -560,8 +571,10 @@ std::optional<std::vector<uint8_t>> mixTextMember(const std::vector<uint8_t> &um
                          inner[a],inner[a+1],inner[a+2],inner[a+3],other[c],other[c+1],other[c+2],other[c+3]);
     }
     if(!text)return std::nullopt;
-    const auto chain=literalChain(inner);
-    if(chainPart(chain,0)!=inner){std::fprintf(stderr,"[vp2s:language] battle text: the rebuilt chain does not decode back, kept English\n");return std::nullopt;}
+    // The battle's memory holds the file at the USA size or a sector more: the Japanese names' glyphs took 99 sectors more
+    // and every battle broke the heap.
+    const auto chain=packInto(inner,c1-c0+2048,whole);
+    if(chain.empty() || (whole.empty() && chainPart(chain,0)!=inner)){std::fprintf(stderr,"[vp2s:language] battle text: the rebuilt chain does not decode back, kept English\n");return std::nullopt;}
     std::vector<uint8_t> out(um.begin(),um.begin()+c0);out.insert(out.end(),chain.begin(),chain.end());
     const int64_t shift=int64_t(out.size())-c1;
     out.insert(out.end(),um.begin()+c1,um.end());
@@ -574,7 +587,7 @@ std::optional<std::vector<uint8_t>> mixTextMember(const std::vector<uint8_t> &um
 // again under the USA key and the USA header (the game's code and the members it keeps stay the USA disc's): the file,
 // where the table ends and the first taken member starts (the bytes between are the USA file's own), and the chains of
 // the taken members that keep a USA identity: (offset in the file, offset in the USA file).
-struct MixedPack{std::vector<uint8_t> bytes;uint32_t start=0,first=0;std::vector<std::pair<uint32_t,uint32_t>> chains,pictures;
+struct MixedPack{std::vector<uint8_t> bytes,whole;uint32_t start=0,first=0;std::vector<std::pair<uint32_t,uint32_t>> chains,pictures;
                  std::map<std::pair<uint32_t,uint32_t>,std::vector<uint8_t>> ownPictures;};   // laterChainPictures
 std::optional<MixedPack> mixPack(const std::vector<uint8_t> &u,const std::vector<uint8_t> &o,uint16_t take,const IdLayout *ids){
     const auto up=openPack(u),op=openPack(o);
@@ -585,7 +598,7 @@ std::optional<MixedPack> mixPack(const std::vector<uint8_t> &u,const std::vector
     for(size_t j=0;j+1<up->entries.size();++j){
         if(take>>std::min<size_t>(j,15)&1){if(!r.first)r.first=at;
             std::vector<std::pair<uint32_t,uint32_t>> chains;
-            if(auto m=mixTextMember(up->members[j],op->members[j],ids,chains,r.pictures)){members[j]=std::move(*m);
+            if(auto m=mixTextMember(up->members[j],op->members[j],ids,chains,r.pictures,r.whole)){members[j]=std::move(*m);
                 laterChainPictures(up->members[j],op->members[j],r.ownPictures);
                 for(const auto &[mine,usa]:chains)r.chains.push_back({at+mine,(up->entries[j].offset&0x7fffffff)+usa});}
             else members[j]=op->members[j];}
@@ -610,6 +623,13 @@ constexpr uint16_t kWholeUsa=0xffff;   // a triple (kWholeUsa, kWholeUsa, 0xffff
 constexpr uint16_t kPackMembers=0xfffe;   // a triple (kPackMembers, members, 0xffff): mixPack with those members
 struct TextEntry{uint16_t file;std::vector<Swap> swaps;std::vector<IdLayout> ids;};
 
+// A one-chunk text chain longer than its room in the USA file: packed tighter (Spanish files 24 and 25: 9 bytes over); if
+// that is not enough (German: 422 over), its first part only, zeros after it at its full size, and the whole block in
+// `whole`, laid in memory as soon as the game has decoded the chain (layLanguageText). Empty: neither fits.
+std::vector<uint8_t> fitTextChain(const std::vector<uint8_t> &file,size_t at,size_t room,std::vector<uint8_t> &whole){
+    auto part=chainPart(file,at);if(part.size()<0x80 || std::memcmp(part.data(),"mcps2lib",8))return {};
+    return packInto(part,room,whole);
+}
 bool buildText(TextLayer &layer,const std::vector<std::pair<uint32_t,uint32_t>> &usa,const std::string &usaImage,const std::vector<TextEntry> &files){
     const auto table=readDiscFileTable(layer.path);if(table.empty())return false;
     std::ifstream us(usaImage,std::ios::binary),other(layer.path,std::ios::binary);
@@ -633,6 +653,8 @@ bool buildText(TextLayer &layer,const std::vector<std::pair<uint32_t,uint32_t>> 
             for(const auto &[mine,theirs]:mixed->chains)
                 {layer.rebuilt.push_back({uint64_t(next)*2048+mine,0xffff,uint64_t(usa[f].first)*2048+theirs});layer.mixed.push_back(uint64_t(usa[f].first)*2048+theirs);}
             if(VP2S_ENV("VP2S_BOZO_TRACE_LANGUAGE"))std::fprintf(stderr,"[vp2s:language] file %u: the USA pack with the text and pictures of this disc (%zu chains, %u sectors, USA %u)\n",unsigned(f),mixed->chains.size(),t.sectors,usa[f].second);
+            if(!mixed->whole.empty() && !mixed->chains.empty())   // its first chain, the text (mixTextMember)
+                layer.longText[uint64_t(usa[f].first)*2048+mixed->chains.front().second]=std::move(mixed->whole);
             layer.mixedPictures.insert(layer.mixedPictures.end(),mixed->pictures.begin(),mixed->pictures.end());
             layer.ownPictures.merge(mixed->ownPictures);
             if(VP2S_ENV("VP2S_BOZO_TRACE_LANGUAGE"))for(const auto &[k,v]:layer.ownPictures)
@@ -649,13 +671,17 @@ bool buildText(TextLayer &layer,const std::vector<std::pair<uint32_t,uint32_t>> 
                 // kWholeUsa: the USA file as it is, laid among the served files because the game reads it in one span
                 // with the next one (battle file 1780 before the battle interface 1781).
                 if(k==kWholeUsa)continue;
-                if(k>=oc.size() || r>=uc.size() || oc[k].second-oc[k].first>uc[r].second-uc[r].first){ok=false;break;}
-                std::vector<uint8_t> bytes(uc[r].second-uc[r].first,0);
-                std::memcpy(bytes.data(),o.data()+oc[k].first,oc[k].second-oc[k].first);
+                if(k>=oc.size() || r>=uc.size()){ok=false;break;}
+                const size_t room=uc[r].second-uc[r].first;std::vector<uint8_t> bytes(o.begin()+oc[k].first,o.begin()+oc[k].second);
+                if(bytes.size()>room){std::vector<uint8_t> whole;bytes=fitTextChain(o,oc[k].first,room,whole);
+                    if(bytes.empty()){ok=false;break;}
+                    if(!whole.empty())layer.longText[uint64_t(next)*2048+uc[r].first]=std::move(whole);}
+                bytes.resize(room,0);
                 t.patches.push_back({uc[r].first,std::move(bytes)});
                 for(const auto &a:entry.ids)if(a.chain==k)layer.renumbered.push_back({uint64_t(next)*2048+uc[r].first,a.part,a});}
             if(!ok){std::fprintf(stderr,"[vp2s:language] file %u: its text does not fit the USA file, kept English\n",unsigned(f));
-                std::erase_if(layer.renumbered,[&](const Renumber &r){return r.chain>>11>=next;});continue;}
+                std::erase_if(layer.renumbered,[&](const Renumber &r){return r.chain>>11>=next;});
+                std::erase_if(layer.longText,[&](const auto &t){return t.first>>11>=next;});continue;}
             std::sort(t.patches.begin(),t.patches.end(),[](const Patch &a,const Patch &b){return a.from<b.from;});
             const uint64_t base=uint64_t(usa[f].first)*2048,end=uint64_t(usa[f].second)*2048;uint64_t at=0;
             for(const auto &p:t.patches){if(p.from>at)t.pieces.push_back({uint32_t(at),uint32_t(p.from-at),base+at});at=p.from+p.bytes.size();}
@@ -942,6 +968,13 @@ size_t renumberBlock(const IdLayout &l,uint8_t *bytes,size_t size){
         if(0x80+8*order.size()+8<=base)std::memset(bytes+0x80+8*order.size(),0,8);
         return order.size();
 }
+}
+void layLanguageText(uint64_t chain,uint32_t part,uint8_t *bytes,size_t size){
+    if(!activeText || !bytes || part)return;
+    const auto whole=activeText->longText.find(chain);
+    if(whole==activeText->longText.end() || size<whole->second.size())return;
+    std::memcpy(bytes,whole->second.data(),whole->second.size());
+    if(VP2S_ENV("VP2S_BOZO_TRACE_LANGUAGE"))std::fprintf(stderr,"[vp2s:language] text %010llx: laid whole, %zu bytes\n",(unsigned long long)chain,whole->second.size());
 }
 void renumberLanguageText(uint64_t chain,uint32_t part,uint8_t *bytes,size_t size){
     if(!activeText || !bytes || size<0x80)return;

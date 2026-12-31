@@ -3281,6 +3281,10 @@ Spanish; SLPM_664.19 Japanese (the "Japan, Korea" disc: Japanese dub only, no Ko
 - **Uncompressed fonts:** the Japanese disc has some event fonts uncompressed (maps 500, 504, 518): `NativeGlyphs::font`
   takes them by their place on the disc.
 - **Checked:** new games in five languages, 106 story maps in German and Spanish, eight battles. Not reached: files 869, 1275.
+- **Files added to a list later go last** (`kLaterFiles`, 2026-12-31): the served files lie one after the other, and a save
+  state holds the places its files were read from. The files added on 2026-12-31 first moved the later ones: a French state of
+  the released version stopped at the next map load. Check a new list with states of the released version:
+  `VP2S_BOZO_TRACE_LANGUAGE=1` prints each table entry that moves, which must be the added files only.
 - **Not done:** the Japanese blocks that stay English; other places holding USA file layouts if any appear.
 
 ### Languages: fan translations built on the USA disc (2026-12-16, issue #6, user: "Yes, build it")

@@ -5,6 +5,10 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- With the Portuguese text, opening Language in the game's own Settings stopped the game with "native glyph index/palette
+  part outside converted font" (#46).
+
 ## [0.1.24] - 2026-12-31
 
 ### Added

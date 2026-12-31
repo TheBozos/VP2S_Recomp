@@ -76,11 +76,18 @@ char plain(uint32_t cp){
     if(cp>=0xC0 && cp<=0xFF)return kFold[cp-0xC0];
     return cp==0xBF?'?':cp==0xA1?'!':' ';
 }
+// Whether this run's system font is a European disc's, with the accented letters in Windows-1252 order. The USA font has
+// none, and a fan translation's (Portuguese) keeps its own in slots of its own: "Português" asked it for a glyph past the
+// font and stopped the game on Settings > Language (issue #46).
+bool europeanFont(){
+    const std::string code=runningTextLanguage();
+    return code=="fr" || code=="de" || code=="it" || code=="es";
+}
 // UTF-8 text in the game's encoding. Past ASCII: with a European text disc laid at this start, its system font's own
 // glyph (Windows-1252 byte - 0x20, written as the game's text does: two bytes, (code - 1) & 0x7f | 0x80 then
 // (code - 1) >> 7: French "Réglages" holds c8 01 for é), else the plain letter.
 uint32_t text(Runtime *rt,unsigned slot,std::string_view s){
-    const bool european=runningTextLanguage()!="en";
+    const bool european=europeanFont();
     std::string out;
     for(size_t i=0;i<s.size();){
         uint32_t cp=uint8_t(s[i]);
@@ -174,7 +181,7 @@ const char *tr(const char *english){
 }
 // A language's name as the menus list it: its own name with a European disc's font, else in English.
 std::string languageName(const LanguageDisc &d){
-    if(runningTextLanguage()=="en")return d.code=="pt"?"Portuguese":d.name;   // the USA font has no accents
+    if(!europeanFont())return d.code=="pt"?"Portuguese":d.name;
     return d.code=="fr"?"Français":d.code=="de"?"Deutsch":d.code=="it"?"Italiano":d.code=="es"?"Español":d.name;
 }
 

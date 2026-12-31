@@ -307,7 +307,7 @@ static void notePointer(Runtime *rt,u32 site,u32 target,u32 ints,u32 floats){
     if(!seen.emplace(site,name[0]=='-'?std::to_string(target):name,ints,floats).second)return;
     if(FILE *const f=std::fopen(path,"a")){std::fprintf(f,"%x %s %x %x %x\n",site,name,target,ints,floats);std::fclose(f);}
 }
-const bool g_noteWide=VP2S_ENV("VP2S_DECOMP_WIDE")!=nullptr;
+const bool g_noteWide=VP2S_ENV("VP2S_DECOMP_NOT_WORDS")!=nullptr;
 void noteWide(const Call &call,void (*run)(const Call &),u32 ints,u32 whole){
     const CleanRoutine *routine=nullptr;
     static std::set<std::pair<void (*)(const Call &),u32>> seen;
@@ -317,8 +317,15 @@ void noteWide(const Call &call,void (*run)(const Call &),u32 ints,u32 whole){
         static const std::unordered_map<void *,const CleanRoutine *> all=[]{
             std::unordered_map<void *,const CleanRoutine *> m;for(const CleanRoutine *c=g_clean;c;c=c->next)m.emplace(reinterpret_cast<void *>(c->run),c);return m;}();
         if(!routine){const auto it=all.find(reinterpret_cast<void *>(run));if(it==all.end())return;routine=it->second;}
-        if(FILE *const f=std::fopen(VP2S_ENV("VP2S_DECOMP_WIDE"),"a")){
+        if(FILE *const f=std::fopen(VP2S_ENV("VP2S_DECOMP_NOT_WORDS"),"a")){
             std::fprintf(f,"%x %x %x %u %s %llx %x\n",routine->address,routine->guard,routine->guard2,i,whole>>i&1?"i64":"i32",(unsigned long long)v,uint32_t(call.ctx->r[31].ud[0]));std::fclose(f);}}
+}
+void Bridge::noteResult(int r){
+    static std::set<std::pair<u32,u32>> seen;
+    const uint64_t v=regs_.r[r].ud[0];
+    if(v==uint64_t(Call::sx32(uint32_t(v))) || g_drafts || !seen.emplace(site_,target_).second)return;
+    if(FILE *const f=std::fopen(VP2S_ENV("VP2S_DECOMP_NOT_WORDS"),"a")){
+        std::fprintf(f,"%x 0 0 8 result %llx %x\n",target_,(unsigned long long)v,site_);std::fclose(f);}
 }
 Bridge::Bridge(u32 target,bool direct):regs_(*g_call->ctx),target_(target),direct_(direct),site_(target),sp_(regs_.r[29].uw[0]),ra_(regs_.r[31].uw[0]){}
 Bridge::~Bridge()=default;

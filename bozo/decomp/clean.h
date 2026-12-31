@@ -322,6 +322,7 @@ inline constexpr SpareI spare_t0{8},spare_t1{9},spare_t2{10},spare_t3{11},spare_
 inline constexpr SpareF spare_f0{0},spare_f1{1},spare_f2{2},spare_f3{3},spare_f4{4},spare_f5{5},spare_f6{6},spare_f7{7},spare_f8{8},spare_f9{9};
 inline constexpr SpareF spare_f10{10},spare_f11{11},spare_f12{12},spare_f13{13},spare_f14{14},spare_f15{15},spare_f16{16},spare_f17{17},spare_f18{18},spare_f19{19};
 
+extern const bool g_noteWide;               // VP2S_DECOMP_NOT_WORDS (noteWide, below)
 // A call out of the cleaned routines: to a draft, a method through its table, the engine's libraries. It may wait there
 // (another thread's turn, a disc read): the host stack is then kept and gone back to (BozoEngine Dispatcher::keepStack).
 class Bridge {
@@ -332,10 +333,12 @@ public:
     struct Whole {uint64_t &r;u32 &given;u32 bit;void operator=(i64 v){r=u64(v);given|=bit;}operator i64()const{return i64(r);}};
     struct Real {uint32_t &r;u32 &given;u32 bit;void operator=(f32 v){r=v.bits;given|=bit;}operator f32()const{return f32::raw(r);}};
     Whole whole(int r){return {regs_.r[r].ud[0],ints_,1u<<r};}
+    i32 word(int r){if(g_noteWide)[[unlikely]]noteResult(r);return i32(i64(whole(r)));}      // (whole: no argument, as it is only read)
     Real real(int f){return {regs_.fu[f],floats_,1u<<f};}
     void from(u32 site){if(site)site_=site;}          // the original's return address there, for the port's handlers that ask
     void run();
 private:
+    void noteResult(int r);
     R5900Context &regs_;
     const u32 target_;const bool direct_;
     u32 site_;
@@ -390,10 +393,9 @@ template<class T> T argument(const Call &call,int &ints,int &floats){
     else if constexpr(std::is_same_v<T,i64>)return i64(call.arg64(ints++));
     else return T(call.arg(ints++));
 }
-// VP2S_DECOMP_WIDE=FILE: each argument given through the registers that is no word (its upper half is not its sign), once by routine
+// VP2S_DECOMP_NOT_WORDS=FILE: each argument given through the registers that is no word (its upper half is not its sign), once by routine
 // and register: "symbol, register, i32 or i64 as it is declared". A direct call from one cleaned routine to another is held to
 // it by the converter (tools/vp2_clean_wide.txt); by a class's table or from a draft or the port nothing else would tell.
-extern const bool g_noteWide;
 void noteWide(const Call &call,void (*run)(const Call &),u32 ints,u32 whole);
 template<class R> constexpr char kResult=std::is_void_v<R>?'v':std::is_same_v<R,f32>?'f':'i';
 template<auto Fn> struct Bind;

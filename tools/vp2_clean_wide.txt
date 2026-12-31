@@ -1,19 +1,16 @@
-# Written by tools/vp2_clean_wide.py: the arguments that stay 64 bits wide. Any other is an i32.
+# Written by tools/vp2_clean_wide.py: the arguments, and results (v0), that stay 64 bits wide. Any other is an i32.
+draft.main 133b00 v0
+draft.main 1423f8 v0
 main 100b30 a0 perhaps
-main 100be0 a0 perhaps
-main 102650 a1 perhaps
-main 102650 a2 perhaps
 main 102650 t0 perhaps
 main 102650 t1
 main 102650 t2 perhaps
 main 102650 t3 perhaps
-main 110da0 a2 perhaps
 main 111430 a2 perhaps
-main 113c60 a0 perhaps
-main 115030 a0 perhaps
-main 1152c0 a0 perhaps
-main 117120 a0 perhaps
-main 118060 a0 perhaps
+main 112960 v0
+main 1134c0 v0
+main 118fe0 v0
+main 1190d0 v0
 main 1206b0 a2
 main 1206b0 a3
 main 120740 a1
@@ -26,40 +23,64 @@ main 121230 a0
 main 121230 a1
 main 121250 a1
 main 122d78 a0
+main 122db8 v0
+main 123020 v0
 main 123910 a0
+main 123910 v0
 main 124fa0 a0
+main 124fa0 v0
+main 125090 v0
 main 125188 a0
+main 125188 v0
 main 125220 a0
 main 125300 a0
+main 125300 v0
 main 125968 a0
 main 125968 a1
+main 125968 v0
 main 1259c8 a0
+main 1259c8 v0
 main 125f98 a0
+main 125f98 v0
+main 1264d8 v0
 main 1268e8 a0
 main 1268e8 a1
+main 1268e8 v0
 main 126940 a0
 main 126940 a1
+main 126940 v0
 main 1269a8 a0
 main 1269a8 a1
+main 1269a8 v0
 main 126c50 a0
 main 126c50 a1
+main 126c50 v0
 main 126ed0 a0
 main 126ed0 a1
 main 126f20 a0
+main 126f20 v0
 main 126fd8 a0
 main 127070 a0
 main 127148 a3
+main 127148 v0
 main 127178 a0
+main 127d70 v0
 main 12d640 a0
 main 12d688 a0
 main 12d6e8 a0
+main 12d6e8 v0
 main 133c80 a1
+main 133e00 v0
+main 134f48 v0
+main 135180 v0
 main 136848 a1
 main 138d60 a0
 main 138df0 a3
-main 13a528 a3 perhaps
 main 13ebd0 a1
+main 13ebd0 v0
+main 142aa0 v0
 main 142c58 a1
+main 142d80 v0
 main 142f30 a0
 mod001 1e82e0 t0
 mod001 1e82e0 t1
@@ -67,40 +88,39 @@ mod001 1e8400 t0
 mod001 1e8400 t1
 mod001 1ebf58 a3
 mod001 1ebf58 t0
-mod001 1f7980 a0 perhaps
+mod001 1ecd58 v0
+mod001 1ffeb0 v0
 mod001 202150 a3 perhaps
-mod001 202af0 a0 perhaps
-mod001 203c30 a0 perhaps
-mod001 2056a0 a0 perhaps
+mod001 205980 v0
 mod001 205a60 a0 perhaps
 mod001 207580 a0 perhaps
 mod001 2076a0 a3 seen
-mod001 2098f0 a1 perhaps
-mod001 2111a0 a0 perhaps
-mod001 211930 a0 perhaps
-mod001 217d30 a0 perhaps
+mod001 2081f0 v0
+mod001 208ab0 v0
+mod001 210d90 v0
 mod001 21c9a0 a0 perhaps
+mod001 21d190 v0
 mod001 21d860 a0 perhaps
+mod001 21d8b0 v0
 mod001 21daf0 a0 perhaps
-mod001 22c910 a1 perhaps
 mod001 22f120 a0 perhaps
 mod001 238820 a2 perhaps
 mod001 238820 a3 perhaps
 mod001 238820 t0 perhaps
 mod001 238a90 a2
 mod001 238a90 t0 perhaps
+mod001 23a950 v0
 mod001 23c6c0 t0 perhaps
-mod001 23d710 a3 perhaps
 mod001 23d710 t0 perhaps
 mod001 2439b0 t0 perhaps
-mod001 2483c0 a0 perhaps
+mod001 24c1b0 v0
+mod001 24d090 v0
 mod001 255b10 a0 perhaps
+mod001 257bc0 v0
 mod001 2580d0 a1 perhaps
 mod001 2583b0 a3 perhaps
-mod001 25d340 a0 perhaps
-mod001 25d500 a0 perhaps
-mod001 25f290 a1 perhaps
-mod001 267940 t1 perhaps
+mod001 25c0e0 v0
+mod001 25e560 v0
 mod001 294960 t0 perhaps
 mod001 295540 t0 perhaps
 mod001 296160 t0 perhaps
@@ -109,11 +129,8 @@ mod001 29c5e0 a2
 mod001 29c700 a2
 mod001 29d9b0 a3
 mod001 29d9b0 t2
-mod001 29d9b0 t3 perhaps
+mod001 29e280 v0
 mod001 2a1020 t0 seen
-mod001 2a89c0 a3 perhaps
-mod001 2b1c00 a3 perhaps
-mod001 2b1ca0 a3 perhaps
 mod001 2b5070 a3 perhaps
 mod001 2b5180 a3 perhaps
 mod001 2b52a0 a3 perhaps
@@ -123,19 +140,14 @@ mod001 2b55f0 a3 perhaps
 mod001 2b5700 a3 perhaps
 mod001 2b5810 a3 perhaps
 mod001 2b5930 a3 perhaps
-mod001 2b5a40 a0 perhaps
 mod001 2b5b10 a0 perhaps
-mod001 2bedb0 a0 perhaps
+mod001 2b6640 v0
 mod001 2beef0 a2 perhaps
 mod001 2beef0 a3 perhaps
 mod001 2beef0 t0 perhaps
 mod001 2beef0 t1 perhaps
 mod001 2beef0 t2 perhaps
 mod001 2beef0 t3 perhaps
-mod001 2bf2e0 a1 perhaps
-mod001 2bf410 a1 perhaps
-mod001 2bfeb0 a0 perhaps
-mod001 2c01f0 a0 perhaps
 mod001 2c5580 a2
 mod001 2c5580 a3
 mod001 2c61d0 a2
@@ -146,83 +158,50 @@ mod001 2c6b40 a2
 mod001 2c6dc0 a2
 mod001 2c7040 a2
 mod001 2c7040 a3
+mod001 2c81d0 v0
 mod001 2c83e0 a2
 mod001 2c83e0 a3
+mod001 2d5e80 v0
+mod001 2d6ea0 v0
 mod001 2d9310 a0 perhaps
 mod001 2dbd90 a0 perhaps
+mod001 2dfec0 v0
 mod001 2e0b50 a0 perhaps
 mod001 2e6e50 a1
 mod001 2e6e50 a2
 mod001 2e6e50 a3
 mod001 2e6e50 t0
-mod001 2e8df0 a0 perhaps
-mod001 2e90b0 a0 perhaps
 mod001 2e9720 a2 seen
 mod001 2e9920 t1 perhaps
 mod001 2eca00 t0 perhaps
 mod001 2eca00 t1 perhaps
 mod001 2eca00 t2 perhaps
 mod001 2eca00 t3 perhaps
-mod001 2eef60 a0 perhaps
-mod001 2ef860 a0 perhaps
-mod001 2f02c0 a0 perhaps
-mod001 2f06c0 a0 perhaps
-mod001 2f06c0 a1 perhaps
-mod001 2f0730 a0 perhaps
-mod001 2f0730 a1 perhaps
-mod001 2f8770 a0 perhaps
-mod001 30a6a0 a0 perhaps
 mod001 30e040 t1 perhaps
 mod001 30e040 t2 perhaps
 mod001 30e040 t3 perhaps
-mod002 373030 a0 perhaps
-mod003 368610 a0 perhaps
-mod003 3687d0 a0 perhaps
-mod003 3737d0 a0 perhaps
-mod003 379cb0 a1 perhaps
+mod002 365ba0 v0
+mod002 3664d0 v0
+mod003 3783c0 v0
 mod003 382ab0 t2 perhaps
 mod003 382ab0 t3 perhaps
-mod003 384670 a0 perhaps
-mod003 38ec20 a0 perhaps
 mod003 393ba0 t0 perhaps
-mod003 395520 a0 perhaps
 mod003 3958a0 a2
-mod003 399560 a0 perhaps
-mod003 39fc10 a0 perhaps
-mod003 3a3b90 a0 perhaps
-mod003 3a9b70 a1 perhaps
-mod003 3c9e30 a0 perhaps
 mod003 3ce860 t3 perhaps
-mod003 3ceb10 a0 perhaps
+mod003 3cf0d0 v0
 mod003 3cfde0 t3 perhaps
 mod003 3d1230 a3 perhaps
 mod003 3d1230 t0 perhaps
-mod003 3d3360 a0 perhaps
 mod003 3d34e0 a0 perhaps
-mod003 3d4b90 a0 perhaps
-mod003 3d6140 a1 perhaps
-mod003 3d9750 a0 perhaps
+mod003 3ddc40 v0
+mod003 3decf0 v0
 mod003 40c550 t0 perhaps
 mod003 40d170 t0 perhaps
 mod003 410b90 t0 perhaps
 mod003 410b90 t1
 mod003 410b90 t2 perhaps
 mod003 410b90 t3 perhaps
-mod003 41de30 a0 perhaps
-mod003 420450 a1 perhaps
-mod003 42aad0 a0 perhaps
-mod003 42b3a0 a0 perhaps
-mod003 42b5b0 a0 perhaps
-mod003 42b7b0 a0 perhaps
-mod003 42bd30 a0 perhaps
-mod003 43a220 a0 perhaps
-mod003 43efb0 a0 perhaps
-mod003 4409d0 a0 perhaps
 mod003 443190 a0 perhaps
-mod003 4460b0 a0 perhaps
-mod003 4463c0 a0 perhaps
-mod003 446b90 a0 perhaps
-mod003 446dd0 a0 perhaps
 mod003 4479e0 a0 perhaps
 mod003 447af0 a2 perhaps
 mod003 447af0 a3 perhaps
@@ -231,87 +210,37 @@ mod003 447af0 t1 perhaps
 mod003 447af0 t2 perhaps
 mod003 447af0 t3 perhaps
 mod003 44a0a0 t2 perhaps
-mod003 44abf0 a0 perhaps
-mod003 44ac60 a0 perhaps
 mod003 454170 a0 perhaps
-mod003 454860 a0 perhaps
 mod003 45e870 t1 perhaps
-mod003 4632c0 a0 perhaps
-mod003 467b10 a0 perhaps
-mod003 46e550 a0 perhaps
-mod003 474e00 a0 perhaps
 mod003 4751e0 a1
 mod003 475230 a1
 mod003 479ee0 t3 seen
-mod003 47b3d0 a0 perhaps
-mod003 47b740 a0 perhaps
-mod003 47b900 a0 perhaps
-mod003 47b990 a0 perhaps
-mod003 47c3a0 a0 perhaps
-mod003 47d850 a0 perhaps
 mod008 48fa00 a1
 mod011 490a60 a2 perhaps
-mod011 491610 a0 perhaps
-mod011 491ca0 a0 perhaps
-mod011 492250 a0 perhaps
-mod011 492880 a0 perhaps
-mod011 492e40 a0 perhaps
-mod014 495a30 a0 perhaps
-mod014 498e50 a0 perhaps
-mod014 4993b0 a0 perhaps
-mod014 49a010 a0 perhaps
-mod014 4a0a60 a0 perhaps
-mod014 4a1820 a0 perhaps
-mod015 497180 a0 perhaps
 mod016 49cc90 a2 perhaps
 mod016 49cc90 a3 perhaps
 mod016 49cc90 t0 perhaps
 mod016 49cc90 t2 perhaps
 mod017 497140 a1 perhaps
-mod017 497670 a0 perhaps
-mod017 498fa0 a0 perhaps
 mod017 498fa0 a1 perhaps
-mod017 4995b0 a0 perhaps
-mod018 4998f0 a0 perhaps
-mod018 49b680 a0 perhaps
 mod019 496f80 a1
-mod019 49cd30 a0 perhaps
-mod019 49db60 a0 perhaps
-mod020 495c50 a0 perhaps
 mod020 496050 a1
-mod020 49ea10 a0 perhaps
-mod020 4a2800 a0 perhaps
-mod021 49e1d0 a0 perhaps
 mod022 495720 a1
-mod022 497fa0 a0 perhaps
-mod022 499500 a0 perhaps
-mod024 4a1260 a0 perhaps
-mod027 36b4a0 a1 perhaps
-mod028 36e720 a0 perhaps
-mod028 36e750 a0 perhaps
-mod028 36e750 a2 perhaps
+mod027 369ba0 v0
 mod028 373670 a2 perhaps
-mod028 38cb70 a1 perhaps
-mod028 3d28f0 a0 perhaps
-mod028 3d48d0 a1 perhaps
+mod028 407550 v0
 mod028 434070 a1
 mod028 434070 a2
 mod028 434700 a1
 mod028 434700 a2
 mod028 439f60 a3 perhaps
 mod028 439f60 t0 perhaps
-mod028 43c440 a0 perhaps
-mod028 43cf30 a0 perhaps
 mod028 43de50 a1 perhaps
 mod028 43dfe0 a1
+mod028 445840 v0
+mod028 446170 v0
 mod028 449150 t0 perhaps
-mod028 47cc40 a0 perhaps
-mod028 47e8c0 a0 perhaps
-mod028 482c70 a0 perhaps
-mod028 483170 a0 perhaps
-mod028 488f20 a1 perhaps
-mod028 48baa0 a1 perhaps
-mod028 49b2c0 a0 perhaps
+mod028 4997d0 v0
 mod028 49c360 t0
 mod028 49c360 t1 perhaps
 mod028 49c360 t2 perhaps
@@ -320,37 +249,24 @@ mod028 49e1b0 a2
 mod028 49e1b0 t0
 mod028 49e1b0 t1
 mod028 49efb0 a2 perhaps
+mod028 4a2b60 v0
+mod028 4a2c40 v0
+mod028 4a2e10 v0
 mod028 4a3c60 t0
 mod028 4a3c60 t1
-mod028 4a4670 a0 perhaps
-mod028 4a4b70 a0 perhaps
 mod028 4aa6b0 a2 perhaps
 mod028 4aa6b0 a3 perhaps
 mod028 4aa6b0 t0 perhaps
 mod028 4aadf0 a2 perhaps
 mod028 4aadf0 a3 perhaps
 mod028 4aadf0 t0 perhaps
-mod028 4c66a0 a0 perhaps
-mod028 4c6ec0 a0 perhaps
-mod028 4c89a0 a0 perhaps
-mod028 4cf3b0 a0 perhaps
-mod028 4d6ee0 a0 perhaps
-mod028 4e4fa0 a0 perhaps
-mod028 4e78f0 a0 perhaps
-mod028 4ec6f0 a2 perhaps
-mod028 4f34d0 a0 perhaps
-mod028 5057d0 a2 perhaps
 mod028 505850 a2 perhaps
-mod030 518c30 a0 perhaps
 mod031 514150 a2
 mod031 514150 t0
-mod032 5154d0 a0 perhaps
 mod033 514230 a2
 mod034 514d90 a1
 mod035 5141f0 a2
 mod035 5141f0 t0
-mod035 514ab0 a0 perhaps
-mod036 514ab0 a0 perhaps
 mod036 51af00 a1
 mod036 51af00 a2
 mod037 5148a0 a2
@@ -359,22 +275,15 @@ mod037 514c80 t0
 mod037 515140 a2
 mod037 515140 t0
 mod038 5147d0 a2
-mod038 516320 a0 perhaps
-mod038 51cff0 a0 perhaps
-mod038 51d940 a0 perhaps
 mod042 514140 a2
 mod042 514140 t0
-mod042 514fd0 a0 perhaps
 mod042 51af00 a1
-mod044 514fd0 a0 perhaps
-mod045 5154d0 a0 perhaps
 mod047 514ba0 a2
 mod047 514ba0 t0
 mod047 514c20 a2
 mod047 514c20 t0
 mod047 514d90 a1
 mod047 515610 a2 perhaps
-mod047 515f90 a0 perhaps
 mod047 51ab50 t0 perhaps
 mod048 514850 a1
 mod048 514850 a2
@@ -561,27 +470,68 @@ mod263 542620 t1
 mod271 543300 a2
 mod271 543300 t0
 mod271 543300 t1
+mod281 542c40 v0
 mod285 5442e0 a2
 mod285 5442e0 t0
 mod285 5442e0 t1
 mod295 544c80 a2
 mod295 544c80 t0
 mod295 544c80 t1
+mod299 5445c0 v0
 mod309 545c60 a2
 mod309 545c60 t0
 mod309 545c60 t1
 mod319 546600 a2
 mod319 546600 t0
 mod319 546600 t1
+mod323 545f40 v0
 mod333 5475e0 a2
 mod333 5475e0 t0
 mod333 5475e0 t1
 mod343 547f80 a2
 mod343 547f80 t0
 mod343 547f80 t1
+mod347 5478c0 v0
 mod357 548f60 a2
 mod357 548f60 t0
 mod357 548f60 t1
+site 25820c v0
+site 269538 v0
+site 2a8c68 v0
+site 2b5220 v0
+site 2b5570 v0
+site 2b5798 v0
+site 2b8ae4 v0
+site 369500 v0
+site 369af0 v0
+site 369f70 v0
+site 3998a8 v0
+site 3e1370 v0
+site 3e1960 v0
+site 3e2160 v0
+site 42c810 v0
+site 4491a0 v0
+site 449790 v0
+site 449c10 v0
+site 4ae3b0 v0
+site 524b1c v0
+site 52c31c v0
+site 52ff1c v0
+site 532734 v0
+site 532f8c v0
+site 532fa8 v0
+site 53313c v0
+site 534588 v0
+site 53b2bc v0
+site 53e73c v0
+main 142a08 v0 given
+mod001 238820 v0 given
+mod001 253eb0 v0 given
+mod001 306720 v0 given
+mod001 306760 v0 given
 mod003 3ce860 t2 given
 mod003 3cfc70 t2 given
 mod003 3cfc70 t3 given
+mod003 45e870 v0 given
+mod003 477670 v0 given
+mod028 419f10 v0 given

@@ -332,6 +332,7 @@ class Values:
         self.unset = False     # stores vectors with lanes never set
         self.kinds = {}        # name -> 'f' or 'i' for arguments and joins
         self.wide = wide       # arguments kept at 64 bits
+        self.left_is_word = False       # word(): what an earlier call left in a register counts as one
         self.halved = set()    # arguments whose upper half is asked for: they need all 64
         self.joins = {}        # name -> [values]
         self.registers = {}    # a join's name -> the register it was in
@@ -433,7 +434,7 @@ class Values:
         if t in WORD or t in BOOL:
             return True
         if t == 'load':
-            return x[1] in NARROW
+            return x[1] in NARROW or self.left_is_word and x[1] == 'spareI'
         if t in ('and', 'or', 'xor'):
             if t == 'and' and any(y[0] == 'k' and 0 <= y[1] < (1 << 31) for y in x[1:]):
                 return True
@@ -452,7 +453,7 @@ class Values:
                     return True
                 seen.add(x[1])
                 return all(y is not None and self.word(y, seen) for y in self.joins[x[1]])
-            return x[1] not in self.wide and (x[1] in INT_ARGS or x[1] not in TEMPS)
+            return x[1] not in self.wide and (x[1] in INT_ARGS or x[1] not in TEMPS or self.left_is_word)
         return False
 
     def bits(self, x):
@@ -3610,7 +3611,9 @@ class Writer:
         if any(self.v.is_float(x) for x in values):
             raise Unsupported('a float left in v0')
         if not all(self.v.word(x) for x in values):
-            return 'i64'
+            if WIDE is None or not Writer.at or (*Writer.at, 'v0') in WIDE:
+                return 'i64'
+            return 'i32'
         if all(self.v.look(x)[0] in BOOL or (x[0] == 'k' and x[1] in (0, 1)) for x in values) and any(self.v.look(x)[0] in BOOL for x in values):
             return 'bool'
         return 'i32'
@@ -3939,12 +3942,19 @@ class Writer:
         return e[0]
 
 
-WIDE = None         # the arguments that stay 64 bits wide, (module, address, register): tools/vp2_clean_wide.txt (None: any may be)
+# The arguments and results that stay 64 bits wide, (module, address, register): tools/vp2_clean_wide.txt (None: any may be).
+# ('site', where a call by address comes back to, 'v0') and ('draft.mod001', address, 'v0') are results of what is no plain C++.
+WIDE = None
 WIDE_LIST = Path(__file__).with_name('vp2_clean_wide.txt')
 
 
 def wide_list():
-    return {(m[1], int(m[2], 16), m[3]) for m in re.finditer(r'^(\w+) ([0-9a-f]+) ([at]\d)', WIDE_LIST.read_text(encoding='utf-8'), re.M)}
+    return {(m[1], int(m[2], 16), m[3]) for m in re.finditer(r'^([\w.]+) ([0-9a-f]+) ([at]\d|v0)', WIDE_LIST.read_text(encoding='utf-8'), re.M)}
+
+
+def results_said():
+    """The entries that any routine may ask for."""
+    return WIDE and tuple(sorted(x for x in WIDE if '.' in x[0] or x[0] == 'site'))
 
 
 def widen(clean):
@@ -5436,7 +5446,7 @@ class Bridges:
         return got[0] if got else None, len(got) == 2, ints, floats
 
     def text(self, c, kinds, target):
-        kind = {None: 'void', 'v0': 'i64', 'f0': 'f32'}
+        kind = {None: 'void', 'v0': c.returns, 'f0': 'f32'}
         text = '' if target is None else (f'static const AddOut out_{c.name}{{0x{target:x},0x{c.ints:x},0x{c.floats:x},'
                                           f'{"false" if target in Routine.never else "true"}}};\n')
         head = (['i32 method'] if target is None else []) + (['i32 site'] if c.sited else [])
@@ -5444,7 +5454,7 @@ class Bridges:
         for n, give in ((c.name, c.result), (c.name + '_real', 'f0')) if c.either else ((c.name, c.result),):
             text += (f'inline {kind[give]} {n}({", ".join(head + [f"{k} {r}" for r, k in kinds])})\n{{\n    Bridge to{{{to}}};\n'
                      + ''.join(f'    to.{"real" if k == "f32" else "whole"}({r[1:] if k == "f32" else NUMBER[r]}) = {r};\n' for r, k in kinds)
-                     + ('    to.from(u32(site));\n' if c.sited else '') + '    to.run();\n' + {None: '', 'v0': '    return to.whole(2);\n', 'f0': '    return to.real(0);\n'}[give] + '}\n')
+                     + ('    to.from(u32(site));\n' if c.sited else '') + '    to.run();\n' + {None: '', 'v0': '    return to.whole(2);\n' if c.returns == 'i64' else '    return to.word(2);\n', 'f0': '    return to.real(0);\n'}[give] + '}\n')
         return text
 
     @staticmethod
@@ -5484,7 +5494,8 @@ class Bridges:
         plain, odd = self.order(set(wants) | maybe)
         kinds = self.kinds(plain)
         leaves = tuple(r for r in self.callers.live[a] if r not in ('v0', 'f0') and r in self.callers.sets.get(a, TEMPS))
-        c = Callee(name, kinds, result, {None: 'void', 'v0': 'i64', 'f0': 'f32'}[result], ints, floats, 0, a in self.stacked or not draft and a not in LIBRARY, either, frozenset(maybe) if maybe else None, odd, leaves,
+        gives = 'i64' if WIDE is None or (f'draft.{module or "main"}', a, 'v0') in WIDE else 'i32'
+        c = Callee(name, kinds, result, {None: 'void', 'v0': gives, 'f0': 'f32'}[result], ints, floats, 0, a in self.stacked or not draft and a not in LIBRARY, either, frozenset(maybe) if maybe else None, odd, leaves,
                    a in self.sited or a not in self.drafted and a not in LIBRARY, part=leaves)
         return c, self.text(c, kinds, a)
 
@@ -5513,7 +5524,8 @@ class Bridges:
         if not there and told is None:       # a pointer from elsewhere: every argument register that holds something for it
             wants, every = {*INT_ARGS, *(f'f{n}' for n in range(12, 20))}, set()
         result, either, ints, floats = self.leaves({*self.callers.slots.get(-1, ()), 'v0', 'f0'}, TEMPS)       # (one form for them all: the text tells them by their arguments)
-        return Callee('callAt', self.kinds(self.order(wants)[0]), result, {None: 'void', 'v0': 'i64', 'f0': 'f32'}[result],
+        wide = WIDE is None or call and ('site', call[1], 'v0') in WIDE
+        return Callee('callAtWide' if wide and WIDE else 'callAt', self.kinds(self.order(wants)[0]), result, {None: 'void', 'v0': 'i64' if wide else 'i32', 'f0': 'f32'}[result],
                       ints, floats, 0, any(a in self.stacked for _, a in there), either, frozenset(wants - every),
                       sited=True)
 
@@ -6241,6 +6253,14 @@ class Work:
             calls[n] = [c for c in calls[n] if group[c] != group[n]]
         return [rows[k] for k in sorted(rows)], calls
 
+    @staticmethod
+    def too_wide(w, module, address):
+        """A result given as an i32 that is 64 bits wide by what the routine does."""
+        if WIDE is None or w.result != 'v0' or (module, address, 'v0') in WIDE:
+            return set()
+        w.v.left_is_word = True
+        return {('w', module, address, 'v0')} if any(w.v.is_quad(x) or not w.v.word(x) for x in w.ret.values()) else set()
+
     def tables(self, module, bodies):
         """The jump tables the routine reads, for the prover's memory."""
         got = []
@@ -6318,7 +6338,7 @@ class Work:
             late = re.search(rf'\b(?:{CALLER_SITE:#x}|{CALLER_SITE})\b', text)
             if late:
                 text = text.replace(late[0], 'callerSite()')
-            return callee(name, w, callers.wants[int(address, 16)] if callers else ())._replace(late=bool(late)), text, registration(address, macro, rest, guard2, w, name), declared, w.told() | {('w', *of) for of, x in w.v.held if w.v.is_quad(x) or not w.v.is_float(x) and not w.v.word(x)}
+            return callee(name, w, callers.wants[int(address, 16)] if callers else ())._replace(late=bool(late)), text, registration(address, macro, rest, guard2, w, name), declared, w.told() | {('w', *of) for of, x in w.v.held if w.v.is_quad(x) or not w.v.is_float(x) and not w.v.word(x)} | self.too_wide(w, module, int(address, 16))
         except Unsupported as e:
             return str(e), None, None, None, ()
 
@@ -6417,7 +6437,7 @@ class Kept:
 
     @staticmethod
     def own(i):
-        return f'{i[2]} {i[4]}' in work.unproven, WIDE and tuple(r for r in INT_ARGS if (i[1] or 'main', int(i[2], 16), r) in WIDE)
+        return f'{i[2]} {i[4]}' in work.unproven, WIDE and tuple(r for r in [*INT_ARGS, 'v0'] if (i[1] or 'main', int(i[2], 16), r) in WIDE), results_said()
 
     def get(self, n, needs):
         i = work.items[n]

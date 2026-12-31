@@ -1539,6 +1539,21 @@ then `v74.hp`): 15,651 variables and 9,358 parameters, 126,531 uses. A record in
 (1,212 fields; `BattleAttack(v1).flight.speed`), a field read as another type says so (`.as<f32>()`, 4,046 uses), four
 floats at once are `.whole()` (7,711). 32,816 accesses are still written as plain addresses. Checked as the first part.
 
+## Results of 32 bits (batch 296, 2026-12-31)
+
+75 functions give an `i64`; 2,115 did, and 4,489 before batch 294. What a call by address gives is an `i32` too, unless it stands
+as "site" in `tools/vp2_clean_wide.txt` (29 of 4,220), and what a draft gives ("draft", 2). `i32( )`: 8,135 in the text, were
+44,239; `i64` variables: about 9,800, were 23,800; 2,742 more variables are records.
+
+The search is that of batch 294, for results as well: v0 is followed to what set it, through class tables in both directions, and for
+drafts through the original's instructions at each way out. A result that is only left over from an earlier call counts as a word.
+The converter adds a routine whose own text makes a wide one (8). The proof's stand-in callees give words, so it does not see a
+result cut wrongly after a call; `VP2S_DECOMP_NOT_WORDS` notes each result that is no word, in a run.
+
+Checked: proof of 21,964 routines, 0 bad (168 never ran to their end); 18 scenes; 110 jobs. The recorder found 12 calls whose result
+was no word: halves of a vector, left in v0 by routines that give nothing, and used by nobody. Two arguments declared i32
+(`3dfe30` a2, `3ccf60` t0) hold what their caller never set, as in batch 294. The sweep of 832 jobs has not been run on it.
+
 ## Conversions that say nothing (batch 295, 2026-12-30)
 
 `i64( )` stood 83,015 times in the plain C++, and 18,042 times now. Where a value goes to an `i64` anyway (an argument, a
@@ -1562,7 +1577,7 @@ instructions before each direct call. The converter holds every direct call to t
 The proof cannot see an argument cut wrongly: it starts each routine with words. So:
 
 - Values that a routine computes and passes to a call out of it are compared whole there, as before.
-- `VP2S_DECOMP_WIDE=FILE` notes each argument given through the registers that is no word; `tools/vp2_check_wide.py` tells
+- `VP2S_DECOMP_NOT_WORDS=FILE` notes each argument given through the registers that is no word; `tools/vp2_check_wide.py` tells
   those declared `i32`. The first build failed 4 of 18 scenes, and this named the place: `2c61d0`, two 64-bit words of a drawing
   register, from a caller that is not converted. That is why the instructions are read too.
 - Left there now: `3ccf60` `t0` and `3dfe30` `a2`: registers their caller never set.

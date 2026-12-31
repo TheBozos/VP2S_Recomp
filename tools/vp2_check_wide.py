@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The arguments that a run gave a routine wider than the i32 it declares (VP2S_DECOMP_WIDE=FILE; bozo/decomp/clean.cpp, noteWide).
+"""The arguments that a run gave a routine wider than the i32 it declares (VP2S_DECOMP_NOT_WORDS=FILE; bozo/decomp/clean.cpp, noteWide).
 
     vp2_check_wide.py CLEAN_NUMBERS_FOLDER FILES...
 
@@ -16,12 +16,15 @@ for f in pathlib.Path(sys.argv[1]).glob('*.cpp'):
         unread |= {(m[1], m[2], r) for x, r in zip(ints, REGS) if ' ' not in x}
     for m in re.finditer(r'^VP2S_CLEAN\(0x([0-9a-f]+),\w+,(\w+),(\w+),.*,fn_(\w+?)_[0-9a-f]+\)', text, re.M):
         names[int(m[1], 16), int(m[2].rstrip('u'), 0), int(m[3].rstrip('u'), 0)] = m[4]
-seen, whole = collections.defaultdict(set), set()
+seen, whole, results = collections.defaultdict(set), set(), set()
 for f in sys.argv[2:]:
     for line in open(f, encoding='utf-8', errors='replace'):
         p = line.split()
         if len(p) != 7:
             continue        # (two runs wrote at once)
+        if p[3] == '8':
+            results.add((p[6], p[0], p[5]))
+            continue
         at = (names.get((int(p[0], 16), int(p[1], 16), int(p[2], 16)), '?'), p[0], REGS[int(p[3])])
         if at in unread:
             continue
@@ -32,4 +35,7 @@ for f in sys.argv[2:]:
 print(f'{len(whole)} arguments declared i64 were given more than a word; {len(seen)} declared i32 were')
 for at, how in sorted(seen.items()):
     print(*at, ' '.join(f'{v} from {ra}' for v, ra in sorted(how)[:4]))
-sys.exit(bool(seen))
+print(f'{len(results)} results taken for words were none')
+for site, to, v in sorted(results):
+    print(f'site {site} v0: {to} gave {v}')
+sys.exit(bool(seen or results))

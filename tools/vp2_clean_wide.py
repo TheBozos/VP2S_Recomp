@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Which integer arguments of the cleaned routines must stay 64 bits wide (tools/vp2_clean_wide.txt); every other is an i32.
+"""Which integer arguments and results of the cleaned routines must stay 64 bits wide (tools/vp2_clean_wide.txt); every other is an i32.
 
     vp2_clean_wide.py CLEAN_NUMBERS_FOLDER method_slots.txt --images ELF_FOLDER [-o vp2_clean_wide.txt]
 
@@ -12,11 +12,12 @@ The text must be one made without the list (vp2_decomp_clean.py --numbers --all-
 Callers that are not plain C++ are read as the original has them (`machine`): the instruction that last set an argument's
 register before each direct call.
 
-Two kinds of source. `sure` ones are 64 bits by what the text does; they spread through calls by a class table too, to each
-method the table's class has there (method_slots.txt: family). `perhaps` ones are what nothing is known of (the result of a
-call by address or of a draft, a register left over): they spread through plain calls, and through a table they do not, or
-every method would be wide. That last step is a guess: VP2S_DECOMP_WIDE=FILE notes, in a run, each argument that a routine
-is given through the registers and that is no word (tools/vp2_check_wide.py). Lines with "seen" are such ones, by hand."""
+Two kinds of source. `sure` ones are 64 bits by what the text or the instructions do; they spread through calls by a class table
+too, to and from each method the table's class has there (method_slots.txt: family). `perhaps` ones are what nothing is known of: a
+register left over, what a handler of the port sets. They spread through plain calls, to arguments only. The result of a call by
+address, and of a draft, is a word if nothing says else ("site" and "draft" lines). That is a guess where no method is known:
+VP2S_DECOMP_NOT_WORDS=FILE notes, in a run, each argument given through the registers, and each such result, that is no word
+(tools/vp2_check_wide.py). Lines with "seen" are such ones, by hand."""
 import argparse, collections, pathlib, re, sys
 
 HEAD = re.compile(r'^(\w+) (fn_(main|mod\d+)_([0-9a-f]+))\(([^\n]*)\)\n\{\n(.*?)^\}', re.S | re.M)
@@ -28,7 +29,7 @@ REGS = ('a0', 'a1', 'a2', 'a3', 't0', 't1', 't2', 't3')
 WORDS = {'i32', 'bool', 'i16', 'u16', 'i8', 'u8', 'mulhu', 'callerSite', 'toInt', 'bitsOf', 'min', 'max', 'abs'}
 # No argument, read in the original: a register still holds half of a vector that was copied before (BattleModelObject::rotation takes none).
 NOTHING = {('given', 0x48370c, 1)}
-PERHAPS = {'callAt', 'draft', 'spare', 'leftover', 'port'}
+PERHAPS = {'spare', 'leftover', 'port'}
 
 
 def split(s, seps):
@@ -95,7 +96,7 @@ class Text:
             for m in HEAD.finditer(f.read_text(encoding='utf-8')):
                 ps = [(*p.split(' '), None)[:2] for p in m[5].split(', ')] if m[5] else []
                 self.fns[m[2]] = m[1], ps, m[6]
-        self.at = collections.defaultdict(list)
+        self.at, self.drafts = collections.defaultdict(list), set()
         for n in self.fns:
             self.at[int(n.rsplit('_', 1)[1], 16)].append(n)
         for line in open(slots):
@@ -131,8 +132,13 @@ class Text:
             if n in self.fns:
                 return {('ret', n)} if self.fns[n][0] == 'i64' else set()
             if n.startswith('callAt'):
-                return {'callAt', ('site', self.site(e, m.end()))}
-            return {'draft'} if n.startswith('draft_') else {'port'} if n in ('portLeft', 'portGave', 'portRun') else {'leftover'} if n in ('leftover', 'randomAfter', 'flushCache', 'fillMemory', 'copyMemory') else {n}
+                return {('site', self.site(e, m.end()))}
+            if n.startswith('draft_'):
+                if d := re.match(r'draft_(main|mod\d+)_([0-9a-f]+)', n):
+                    self.drafts.add(('draft', d[1], int(d[2], 16)))
+                    return {('draft', d[1], int(d[2], 16))}
+                return set()            # (the engine's own: vp2_decomp_clean.LIBRARY)
+            return {'port'} if n in ('portLeft', 'portGave', 'portRun') else {'leftover'} if n in ('leftover', 'randomAfter', 'flushCache', 'fillMemory', 'copyMemory') else {n}
         if m := re.match(r'([IU]\d+)\[', e):
             if len(split(e, '+-*/%&|^<>=')) == 1:
                 return {'load'} if m[1] in ('I64', 'U64') else {'unsigned'} if m[1] == 'U32' else set()
@@ -195,11 +201,15 @@ class Text:
             _, module, address = n.split('_')
             if regs := [(4 + i, a) for i, (t, a) in enumerate(self.ints(n)) if a and t == 'i64']:
                 wanted[int(address, 16)].append((n, module, regs))
-        for f in sorted(pathlib.Path(images).glob('*.elf')):
-            for _, words in image_words(f).parts:
+        files = {f.stem: image_words(f) for f in sorted(pathlib.Path(images).glob('*.elf'))}
+        for d in sorted(self.drafts):
+            for y in self.gives(files, *d[1:]):
+                self.edges[y].add(d)
+        for name, image in files.items():
+            for _, words in image.parts:
                 for k, w in enumerate(words):
                     if w >> 26 == 3 and (there := wanted.get((w & 0x3ffffff) << 2)):
-                        for n, _, regs in [x for x in there if x[1] == f.stem] or there:
+                        for n, _, regs in [x for x in there if x[1] == name] or there:
                             for reg, a in regs:
                                 got = sets(words[k + 1], reg) if k + 1 < len(words) else None
                                 for y in self.wide_by(words, k - 1, reg) if got is None else self.either(words, k - 1, got):
@@ -207,6 +217,28 @@ class Text:
                                         self.edges[y].add(('given', 'back from', y[1]))
                                         y = 'given', 'back from', y[1]
                                     self.edges[y].add((n, a))
+
+    def gives(self, files, module, address):
+        """Why the result of a routine that is no plain C++ is wide, or nothing: v0 at each of its ways out."""
+        got = set()
+        for image in dict.fromkeys(files[n] for n in (module, 'main', 'mod001', 'mod003', 'mod028', *files)):
+            words, k = next(((w, (address - v) // 4) for v, w in image.parts if 0 <= address - v < 4 * len(w)), (None, 0))
+            if words:
+                break
+        else:
+            return got
+        last = k
+        for i in range(k, min(k + 20000, len(words) - 1)):
+            w = words[i]
+            op = w >> 26
+            if op in (1, 4, 5, 6, 7, 20, 21, 22, 23) or op == 0x11 and w >> 21 & 31 == 8:
+                last = max(last, i + 1 + ((w & 0xffff ^ 0x8000) - 0x8000))
+            elif w == 0x03e00008:
+                now = sets(words[i + 1], 2)
+                got |= set(self.wide_by(words, i - 1, 2) if now is None else self.either(words, i - 1, now))
+                if i >= last:
+                    break
+        return got
 
     def either(self, words, i, got, deep=0):
         return got if isinstance(got, frozenset) else {y for x in got for y in self.wide_by(words, i, x, deep + 1)}
@@ -252,6 +284,8 @@ def main():
     print(f'{len(t.fns)} routines, {len(wide)} wide arguments; sources: ' + ', '.join(f'{x} {len(t.edges[x])}' for x in sorted(sources)))
     sure = t.spread(sources - PERHAPS)
     both = sure | t.spread((sources & PERHAPS) | sure, False)
+    back = {y for y in sure if y[0] in ('ret', 'site', 'draft')}
+    print('64-bit results: ' + ', '.join(f'{sum(y[0] == k for y in back)} of {w}' for k, w in (('ret', 'routines'), ('site', 'calls by address'), ('draft', 'drafts'))))
     print(f'{len(wide & sure)} stay so for sure, {len(wide & both)} with those that nothing is known of '
           f'({len(wide & t.spread(sources))} if these went through tables too)')
     if a.out:
@@ -261,7 +295,15 @@ def main():
             _, module, address = n.split('_')
             i = [y for _, y in t.ints(n)].index(x)
             lines.append(f'{module} {address} {REGS[i]}' + ('' if (n, x) in sure else ' perhaps'))
-        a.out.write_text('# Written by tools/vp2_clean_wide.py: the arguments that stay 64 bits wide. Any other is an i32.\n'
+        for y in back:
+            if y[0] == 'ret':
+                _, module, address = y[1].split('_')
+                lines.append(f'{module} {address} v0')
+            elif y[0] == 'draft':
+                lines.append(f'draft.{y[1]} {y[2]:x} v0')
+            elif y[1]:
+                lines.append(f'site {y[1]:x} v0')
+        a.out.write_text('# Written by tools/vp2_clean_wide.py: the arguments, and results (v0), that stay 64 bits wide. Any other is an i32.\n'
                          + '\n'.join(sorted({*lines, *seen})) + '\n', encoding='utf-8', newline='\n')
 
 

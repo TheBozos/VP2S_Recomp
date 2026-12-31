@@ -1752,7 +1752,7 @@ end as the scene played straight through: the same memory in all five. (A save w
 Every milestone plays the nine co-op tests and `vp2s-bozo-decomp-kept` (`ctest -R "coop|decomp-kept"`): the scenes only
 load states and would not see such a fault again.
 
-Left of step 11: a player's own language, when the translations come back; a session over the internet.
+Left of step 11: a session over the internet; each player reading their own language (the host's is everyone's).
 
 ## Arguments by their type (batch 286, 2026-12-29)
 
@@ -1862,3 +1862,23 @@ build's drafts agree with the C++ (clocks and frame counters nearly always), eve
 known words aside. Hard proof over all 21,453: nine differed, all in argument registers `2e8df0` hands to its number
 format, which reads none of them (`tools/vp2_clean_wrong_methods.txt`); 0 of the nine differ with that said. This is what
 the jobs reach, not the whole game played through.
+
+## Languages and co-op on the decompiled game (2026-12-31)
+
+All seven set-ups run on the C++ version: French, German, Italian, Spanish, Japanese, the pt-BR translation, and Japanese
+voices with English text. Each: a new game from the boot to the first town, then 103 story and castle maps in a hidden window.
+
+- **Searches through all of memory** (`usaSystemFontInRam`, `replaceVoiceHeaders`) go through `guestSpans` (guest_bytes.h):
+  the RAM, the heap objects and the moved records each from where they live, in address order. One `guestBytes` over the
+  whole RAM stops at the first moved record.
+- **Co-op:** the host's text and voices are everyone's; a guest without that disc is refused with a message. In a session the
+  disc opens at once, not at the first read, so that every machine lays the files at the same frame. `textTablePending`
+  counts the way back to English and a layer prepared before the host's game arrived.
+- **Japanese maps 500, 504, 518** stopped on every version: their font lies uncompressed on the disc (`NativeGlyphs::font`).
+- **As in the released game:** about 200 Japanese files stay English; the German and Spanish prompts of files 24 and 25;
+  event 521's text in the European languages; an empty "Go up" label on map 89 in Japanese.
+- **Diagnostic:** `VP2S_COOP_WORLD_DUMP=<stem>` writes the compared moved state at every hash; the first differing bytes name
+  the cause.
+
+Checked: co-op between English, French and Japanese machines in five mixes, no desync, identical end memory; the 12
+co-op / kept / moved-reads tests. Not checked: battles in each language, a session over the internet.

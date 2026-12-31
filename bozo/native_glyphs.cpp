@@ -121,7 +121,7 @@ std::shared_ptr<const NativeGlyphFont> NativeGlyphs::convert(Runtime *rt,uint32_
 std::shared_ptr<const NativeGlyphFont> NativeGlyphs::restore(Runtime *rt,const NativeAssets *assets,GlyphFontKey key){
     if(files.contains(key) || converted.contains(key) || !rt || !assets || !palette)return load(key);
     for(const auto &[begin,end,origin]:assets->held()){
-        if(origin.kind!=AssetOrigin::Kind::Part || origin.disc!=key.disc || origin.part!=key.part)continue;
+        if(origin.disc!=key.disc || origin.part!=key.part)continue;
         for(uint32_t base=(begin+15)&~15u;base+0x80<=end;base+=16){
             const auto *head=guestBytes(rt,base,0x34);
             if(!head || std::memcmp(head,"mcps2lib",8))continue;
@@ -134,7 +134,9 @@ std::shared_ptr<const NativeGlyphFont> NativeGlyphs::restore(Runtime *rt,const N
 std::shared_ptr<const NativeGlyphFont> NativeGlyphs::font(Runtime *rt,const NativeAssets &assets,uint32_t object){
     const auto pixels=word(rt,object+0x10),base=word(rt,object);
     const auto origin=assets.origin(pixels),source=assets.origin(base);
-    if(!origin || !source || origin->kind!=AssetOrigin::Kind::Part || source->kind!=AssetOrigin::Kind::Part ||
+    // The Japanese disc keeps some event fonts uncompressed (maps 500, 504, 518): read straight from the disc, their
+    // place there names them, and they are converted in RAM like the other language fonts.
+    if(!origin || !source || origin->kind!=source->kind ||
        source->disc!=origin->disc || source->part!=origin->part ||
        // A font embedded in a larger decompressed file (e.g. a model container)
        // starts at a 16-byte boundary with its own header: pixels at base+[+30].

@@ -968,10 +968,11 @@ bool usaSystemFontInRam(Runtime *rt){
         if(split!=1 || strings!=0)return -1;
         return glyphs==95?1:0;};
     if(last)if(const int r=usaFont(last);r>=0)return r==1;
-    const auto *ram=guestBytes(rt,0x100000,0x1f00000);if(!ram)return false;
-    for(uint32_t at=0;at+0x58<=0x1f00000;at+=16)
-        if(ram[at]=='m' && !std::memcmp(ram+at,"mcps2lib",8))if(const int r=usaFont(0x100000+at);r>=0){last=0x100000+at;return r==1;}
-    return false;
+    int found=-1;
+    guestSpans(rt,0x100000,0x2000000,[&](uint32_t address,const uint8_t *p,uint32_t n){
+        for(uint32_t at=(16-address%16)%16;found<0 && at+0x58<=n;at+=16)
+            if(p[at]=='m' && !std::memcmp(p+at,"mcps2lib",8))if(const int r=usaFont(address+at);r>=0){last=address+at;found=r;}});
+    return found==1;
 }
 }
 void fitTextToSystemFont(Runtime *rt,uint8_t *bytes,size_t size){
@@ -998,7 +999,9 @@ std::string runningTextLanguage(){
     return code;
 }
 
-bool textTablePending(){const auto want=textDisc();return !want.empty() && want!=tableLaidFor;}
+// Back to English counts too: a co-op guest with a text language that took an English host's state would lay its own
+// file sizes over the host's before the next frame (a desync). So does a layer made ready before any table was the game's.
+bool textTablePending(){const auto want=textDisc();return want!=tableLaidFor || want!=(activeText?activeText->path:std::string());}
 
 std::optional<LanguageRead> languageRead(uint32_t lbn,uint32_t sectors){
     if(!activeText || lbn<kVirtualBase)return std::nullopt;
@@ -1058,15 +1061,15 @@ void replaceVoiceHeaders(Runtime *rt,const std::vector<size_t> &moved,const std:
             if(old.size()!=now->size() || old==*now)continue;
             uint64_t key;std::memcpy(&key,old.data(),8);wanted.emplace(key,std::pair{&old,now});}}
     if(wanted.empty())return;
-    const uint32_t lo=0x100000,hi=0x2000000;auto *ram=guestBytes(rt,lo,hi-lo);if(!ram)return;
     size_t replaced=0;
-    for(uint32_t at=0;at+8<=hi-lo;at+=4){
+    guestSpans(rt,0x100000,0x2000000,[&](uint32_t address,uint8_t *ram,uint32_t size){
+    for(uint32_t at=(4-address%4)%4;at+8<=size;at+=4){
         uint32_t n;std::memcpy(&n,ram+at,4);if(n<1 || n>500)continue;
         uint64_t key;std::memcpy(&key,ram+at,8);
         const auto [b,e]=wanted.equal_range(key);
         for(auto it=b;it!=e;++it){const auto &[old,now]=it->second;
-            if(at+old->size()<=hi-lo && !std::memcmp(ram+at,old->data(),old->size())){std::memcpy(ram+at,now->data(),now->size());++replaced;break;}}
-    }
+            if(at+old->size()<=size && !std::memcmp(ram+at,old->data(),old->size())){std::memcpy(ram+at,now->data(),now->size());++replaced;break;}}
+    }});
     if(replaced)std::fprintf(stderr,"[vp2s:language] %zu voice bank headers in memory follow the voices laid now\n",replaced);
 }
 
@@ -1131,6 +1134,9 @@ bool applyLanguages(Runtime *rt,bozo::libs::DiscImage &disc,const std::string &u
     // Online: the session's voices (the host's when it sent its state), on the host as well, so that a change there reaches
     // every machine at the same frame.
     if(onlineSession()){const auto *d=sessionSettings().voices=="en"?nullptr:languageDisc(sessionSettings().voices);want=d?d->path:std::string();}
+    // Online: every machine lays them at the same frame. After a state load the disc opens at the game's first read only,
+    // and a guest that had read from it already laid its text before the host did (a desync 56 frames in).
+    if(std::string error;onlineSession() && !disc.isOpen())disc.open(usaImage,error);
     if(!rt || !disc.isOpen())return true;
     // What prepareLanguages made (waited for here only if it is not done yet), for the same discs only.
     static std::optional<Prepared> ready;

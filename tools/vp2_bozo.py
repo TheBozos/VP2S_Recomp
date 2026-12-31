@@ -344,9 +344,15 @@ def main():
     run([sys.executable,ROOT/'tools/vp2_glyphs.py','--assets',build/'extract/assets',
          '--textures',build/'vp2_textures','--texture-manifest',data/'textures.manifest','--out',data/'glyphs'],data/'glyph-conversion.log',env)
     run([sys.executable,ROOT/'tools/vp2_item_names.py','--assets',build/'extract/assets','--out',data/'item_names.txt'],data/'item-names.log',env)
+    # The decompiled game's code (bozo/decomp/), made from the generated code: what runs in the recompiled routines' place.
+    decomp = data/'decomp'
+    run([sys.executable, ROOT/'tools/vp2_bozo_decomp.py', '--data', data, '--out', decomp, '--jobs', min(args.jobs, 4), '--recomp',
+         engine_build/'engine/recompiler'/('bozo-recomp.exe' if os.name == 'nt' else 'bozo-recomp')],
+        data/'decomp.log', env)
     if args.stage == 'generate':
         return
-    run(configure+['-DVP2S_BOZO_CODE=ON'], data/'configure-port.log', env)
+    run(configure+['-DVP2S_BOZO_CODE=ON', f'-DVP2S_DECOMP_GENERATED={decomp.as_posix()}', '-DVP2S_DECOMP_WIDE=ON',
+                   '-DVP2S_CLEAN_OPTIMIZE=-Og'], data/'configure-port.log', env)
     if args.player:
         build_targets([cmake, '--build', engine_build, '--target', 'vp2s-bozo', '-j', args.jobs],
                       data/'build-port.log', env, progress='port')

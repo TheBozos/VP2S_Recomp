@@ -1,0 +1,73 @@
+"""The decompiled game's code, made from the generated code of the player's own disc: every step in order, into one folder.
+
+    vp2_bozo_decomp.py --data build_usa/bozo --recomp <bozo-recomp> --out build_usa/bozo_decomp_gen [--jobs 4]
+
+1. overrides: the modules with decompiled routines, generated again with those calls through the call table;
+2. modules:   the drafts (the generated code as resumable C++ routines) of whole modules;
+3. clean:     the drafts as plain C++ with the names of tools/vp2_clean_*.txt and bozo/decomp/*.txt;
+4. records:   the same with the game's records as structures: what a build compiles (VP2S_DECOMP_GENERATED=<out>).
+
+tools/vp2_bozo.py runs it in a player's build. Steps are left out while nothing they read has changed (<out>/build.stamp).
+Beside a development tree (relifting some modules, caches between runs) the steps' own tools are run instead."""
+import argparse
+import hashlib
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+TOOLS = ROOT / 'tools'
+
+
+def inputs(data, recomp):
+    """All the steps read: the tools and their lists, the hand-written routines, the images and the recompiler."""
+    yield from sorted(p for p in TOOLS.glob('vp2_*') if p.suffix in ('.py', '.txt') and p.is_file())
+    yield from sorted(p for p in (ROOT / 'bozo').rglob('*') if p.suffix in ('.cpp', '.h', '.txt') and p.is_file())
+    yield from sorted(p for p in (data / 'images').iterdir() if p.is_file())
+    yield recomp
+
+
+def stamp(data, recomp):
+    h = hashlib.sha256()
+    for p in inputs(data, recomp):
+        h.update(p.name.encode() + b'\0' + hashlib.sha256(p.read_bytes()).digest())
+    return h.hexdigest()
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument('--data', type=Path, required=True)
+    p.add_argument('--recomp', type=Path, required=True)
+    p.add_argument('--out', type=Path, required=True)
+    p.add_argument('--jobs', type=int, default=4)
+    a = p.parse_args()
+    data, recomp, out = a.data.resolve(), a.recomp.resolve(), a.out.resolve()
+    mark = out / 'build.stamp'
+    now = stamp(data, recomp)
+    if mark.is_file() and mark.read_text() == now and (out / 'typed/records.h').is_file():
+        print('decompiled code: unchanged')
+        return
+    # From nothing: a folder half made by a stopped build, or by an older version, leaves no file behind.
+    if out.exists():
+        shutil.rmtree(out)
+    out.mkdir(parents=True)
+    drafts = out / 'lifted'
+    steps = [('overrides', ['vp2_decomp_generate.py', '--data', data, '--out', out, '--recomp', recomp]),
+             ('modules', ['vp2_decomp_modules.py', data / 'generated', '--decomp', out, '--jobs', a.jobs]),
+             ('clean', ['vp2_decomp_clean.py', drafts, ROOT / 'bozo/decomp', '--images', data / 'images', '-j', a.jobs,
+                        # (what callers read, found once: without the file each process finds it for itself, 3.6 GB each)
+                        '--cache', out / 'callers.pickle', '-o', out / 'clean']),
+             ('records', ['vp2_clean_records.py', out / 'clean', out / 'typed'])]
+    for n, (name, command) in enumerate(steps):
+        print(f'decompiled code: {name} ({n + 1}/{len(steps)})', flush=True)
+        began = time.monotonic()
+        if done := subprocess.run([sys.executable, TOOLS / command[0], *map(str, command[1:])]).returncode:
+            sys.exit(f'decompiled code: the step "{name}" failed ({done})')
+        print(f'decompiled code: {name} took {time.monotonic() - began:.0f} s', flush=True)
+    mark.write_text(now)
+
+
+if __name__ == '__main__':
+    main()

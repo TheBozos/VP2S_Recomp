@@ -2637,7 +2637,7 @@ int main(int argc,char **argv) {
         if(!hiddenWindow && !bozo::app::userDirectory().empty()){const auto u8=(bozo::app::userDirectory()/"netplay_name.txt").u8string();netOptions.nameFile.assign(u8.begin(),u8.end());}
 #endif
         if(options.loadState.empty())vp2s::armedBattleFollowsStates();
-        netOptions.hold=net.hold;
+        netOptions.hold=net.hold;vp2s::holdBattleForSession(net.hold);
         // The port's own state the game depends on that lives outside EE RAM (the native jitter's seed and draws, the
         // procedural random stream, an armed debug battle, the session's settings): compared at every hash with EE RAM
         // (engine portDigest), so a difference shows at once, not when it first reaches the game (the seed's took 60

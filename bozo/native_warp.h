@@ -41,6 +41,9 @@ void armNativeBattle(const BattleRequest &request);
 void armCommandLineBattle(const BattleRequest &);   // --battle: the state the run starts from does not drop it
 void armedBattleFollowsStates();   // no such state: every one loaded says whether a battle is armed (a co-op guest takes the host's)
 bool nativeBattlePending();
+// --net-hold with --battle: the battle waits for the online session, so that a guest who comes in after the host's first
+// frame does not find it begun (its own order then stayed pending: the co-op tests failed so on a busy PC).
+void holdBattleForSession(bool hold);
 // The armed battle (not started yet) goes with a save state, and a loaded state replaces this machine's: the state says
 // whether its battle already started. So an online guest that loads the host's state starts the battle exactly when the
 // host does (both are armed by --battle), never a second time.

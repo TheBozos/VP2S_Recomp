@@ -39,6 +39,12 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - The game stopped with "nonfinite native model input/result" (#32), in the Palace of the Venerated Dragon among others: a
   moving part of a model, such as cloth, can fly infinitely far away for a moment. It is then not drawn, as on the console.
 - On a snowy field the trees and the distance flickered pale when the game skipped a picture, for example after a pause (#44).
+- The title screen starts on LOAD GAME when the memory card holds a save, as on the PS2.
+- Sound: after a stall or a loading, the sound no longer stays close to running dry (short cuts) for several seconds.
+- Game Rate above 60: the scenery no longer flickers between the game's own frames.
+
+### Changed
+- BozoEngine 0.7.125 (from 0.7.120).
 
 ## [0.1.23] - 2026-12-29
 

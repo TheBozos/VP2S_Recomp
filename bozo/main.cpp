@@ -2504,6 +2504,12 @@ int main(int argc,char **argv) {
                 // one stays for this session (another European disc's files would not fit them); an English state (or
                 // an older one) takes the language chosen now.
                 step("text language");if(!a.loading() || !a.atEnd()){std::string code=vp2s::runningTextLanguage();bozo::state::io(a,code);
+                    // Online, the host's state: the session's text is the host's, English too (the files differ in size, and
+                    // the memory with them); a machine without that disc puts its own game back and says why.
+                    if(a.loading() && host.native.lockstep() && code!=vp2s::runningTextLanguage()){
+                        const auto *disc=code=="en"?nullptr:vp2s::languageDisc(code);
+                        if(code!="en" && !disc)throw std::runtime_error(std::format("the host plays with another text language ({}): add that disc (the launcher's Languages tab), or ask the host for English",code));
+                        vp2s::setTextDisc(disc?disc->path:std::string());}
                     if(a.loading() && code!="en" && code!=vp2s::runningTextLanguage()){
                         if(const auto *disc=vp2s::languageDisc(code)){vp2s::setTextDisc(disc->path);
                             std::fprintf(stderr,"[state] made with the %s text: kept for this session\n",disc->name.c_str());}
@@ -2516,6 +2522,7 @@ int main(int argc,char **argv) {
                 // host's state, draws the same next values as the run that saved it (desync seen at 68100 when a
                 // guest joined just after a battle started loading).
                 step("initialization draws");if(!a.loading() || !a.atEnd())bozo::state::fields(a,host.seed,host.initializationDraws());
+                step("session voices");if(!a.loading() || !a.atEnd())vp2s::serializeSessionVoices(a,host.native.lockstep());
                 if(a.loading())host.textures.finishStateLoad();
                 step("done");},
             [&]{for(auto why:{host.dbc->unsaveable(),host.sprites.unsaveable(),host.windows.unsaveable(),host.uiTexts.unsaveable(),host.scene.unsaveable()})
@@ -2615,7 +2622,7 @@ int main(int argc,char **argv) {
         // Online co-op (BozoEngine netplay, docs/COOP_DESIGN.md): every player runs this game; only the pads travel. Off
         // until a player hosts or joins (F2 > Online co-op, or --net-host / --net-join in a headless run).
         bozo::net::NetplayOptions netOptions;
-        netOptions.gameTag=options.gameTag;netOptions.portVersion="vp2s-coop-2";
+        netOptions.gameTag=options.gameTag;netOptions.portVersion="vp2s-coop-3";
         // The build's identity (cmake/vp2s_build_id.cmake): two players' builds of one release match wherever each was
         // installed; the engine's default, the executable's hash, differs (the executable holds the install's paths).
         {const std::string_view id=vp2s::buildId();uint64_t h=14695981039346656037ull;for(const char ch:id){h^=uint8_t(ch);h*=1099511628211ull;}
@@ -2849,6 +2856,7 @@ int main(int argc,char **argv) {
             // F2 > Languages: the voices of the other discs found (shown only when there is one).
             if(!vp2s::languageDiscs().empty())bozo::app::ui::registerTab("Languages",[]{
                 namespace ui=bozo::app::ui;
+                if(vp2s::onlineGuest())ImGui::TextDisabled("Online co-op: the host's voices and text are used until the session ends.");
                 ui::heading("Voices");
                 {static const char *const kVoices[]={"English","Japanese"};
                  int voices=vp2s::voiceLanguage()=="ja";

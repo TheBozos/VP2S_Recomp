@@ -102,8 +102,12 @@ const NativeCheats &activeCheats();
 // switch, a setting, a one-shot request such as money or items, applied on the host) makes the host send its state
 // again (the engine's resync), so every machine takes it at the same frame. A guest's own choices wait until the
 // session ends. Outside a session: this machine's own (activeCheats() == nativeCheats()).
-struct SessionSettings {int gameRate=60,deadZone=-1;};
+// The voices are the session's too (the game's file table in memory points at their disc), and so is the text (the state's own
+// step in main.cpp): a guest without the host's disc is told so and does not join.
+struct SessionSettings {int gameRate=60,deadZone=-1;std::string voices="en";};
 const SessionSettings &sessionSettings();
+// `follow`: the state is the host's (throws when its voices' disc is not on this machine).
+void serializeSessionVoices(bozo::state::Archive &a,bool follow);
 void serializeSessionSettings(bozo::state::Archive &a);   // writing: the session takes this machine's own first
 // The host's own differ from the session's, or a request was applied online: the host should resync (game thread).
 // The host asks at most every few seconds until a capture takes the change.

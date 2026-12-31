@@ -1,6 +1,7 @@
 // Languages from the player's other VP2 discs: see native_language.h.
 #include "decomp/guest_bytes.h"
 #include "native_language.h"
+#include "native_cheats.h"
 #include "native_widescreen.h"
 #include "native_language_files.h"
 #include "native_language_parts.h"
@@ -1127,6 +1128,9 @@ bool applyLanguages(Runtime *rt,bozo::libs::DiscImage &disc,const std::string &u
     static std::vector<std::pair<uint32_t,uint32_t>> usa;static bool usaRead=false;
     static std::map<std::string,Added> added;
     std::string want,wantText;{std::lock_guard lock(chosenLock);want=chosen;wantText=chosenText;}
+    // Online: the session's voices (the host's when it sent its state), on the host as well, so that a change there reaches
+    // every machine at the same frame.
+    if(onlineSession()){const auto *d=sessionSettings().voices=="en"?nullptr:languageDisc(sessionSettings().voices);want=d?d->path:std::string();}
     if(!rt || !disc.isOpen())return true;
     // What prepareLanguages made (waited for here only if it is not done yet), for the same discs only.
     static std::optional<Prepared> ready;

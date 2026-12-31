@@ -199,10 +199,12 @@ game has it. Instead:
 
 **Known limit:** markers over units may stand up to 96 units outside a 4:3 picture, since the game keeps them inside the wide one.
 
-**Language (left for when the translations come back).** The game's text is in its files: another language has files of other
-sizes, so its memory differs. Until then the session needs one text language, the host's: a guest set to another one while
-the host plays in English would read other files (the state of an English game takes the language chosen on the machine
-that loads it). A player's own language means the world keeps the host's text and drawing replaces it by its number.
+**Language: the host's, for everyone.** The game's text is in its files: another language has files of other sizes, so its memory
+differs; other voices change the file table in it. The host's state names its text language and its voices, and a guest takes
+both for the session (English too). A guest whose machine lacks that disc does not join: its own game goes on and the reason
+is shown. The host changing the voices sends its state again, as for a cheat. A guest's own choice counts again after the
+session (the text: from the next start). Each player reading their own language would mean that the world keeps the host's text and
+drawing replaces it by its number: not done.
 
 ## Joining and leaving
 

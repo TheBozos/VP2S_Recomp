@@ -5,6 +5,7 @@
 #include "native_env.h"
 #include "native_camp_cheats.h"
 #include "native_frame.h"
+#include "native_language.h"
 #include "native_sticks.h"
 #include "native_widescreen.h"
 #include <type_traits>
@@ -72,7 +73,7 @@ template<class C,class F> void eachSwitch(C &c,F &&f){
     f(c.noAliciaShadow);f(c.noShadows);f(c.noSkyBloom);f(c.noSun);f(c.noOverlay);f(c.noForestFilter);f(c.noFoliageShadows);
 }
 std::vector<int64_t> switchValues(NativeCheats &c){std::vector<int64_t> v;eachSwitch(c,[&](auto &s){v.push_back(int64_t(s.load()));});return v;}
-SessionSettings ownSettings(){return {gameRate(),stickDeadZone()};}
+SessionSettings ownSettings(){return {gameRate(),stickDeadZone(),voiceLanguage()};}
 }
 const NativeCheats &activeCheats(){return onlineSession()?sessionCheats():nativeCheats();}
 bool onlineGuest(){
@@ -119,7 +120,15 @@ void serializeSessionSettings(bozo::state::Archive &a){
     auto list=switchValues(session);int32_t rate=values.gameRate,zone=values.deadZone;bool stretched=false;   // (the 16:9 style was the session's once: each machine's own now)
     bozo::state::fields(a,list,rate,zone,stretched);
     if(a.loading()){size_t k=0;eachSwitch(session,[&](auto &s){if(k<list.size())s.store(static_cast<std::remove_cvref_t<decltype(s.load())>>(list[k]));++k;});
-        values={rate,zone};sessionRequest.store(false);}
+        values.gameRate=rate;values.deadZone=zone;sessionRequest.store(false);}
+}
+void serializeSessionVoices(bozo::state::Archive &a,bool follow){
+    auto &values=sessionValues();std::string voices=values.voices;   // (writing: serializeSessionSettings just took this machine's)
+    bozo::state::io(a,voices);
+    if(!a.loading())return;
+    if(follow && voices!="en" && !languageDisc(voices))
+        throw std::runtime_error("the host plays with the Japanese voices: add the Japanese disc (the launcher's Languages tab), or ask the host for the English ones");
+    values.voices=voices;
 }
 std::string sessionChange(){
     if(!onlineSession())return {};
@@ -127,6 +136,7 @@ std::string sessionChange(){
     const auto own=ownSettings(),&s=sessionValues();
     if(own.gameRate!=s.gameRate)return std::format("game rate {} -> {}",s.gameRate,own.gameRate);
     if(own.deadZone!=s.deadZone)return std::format("dead zone {} -> {}",s.deadZone,own.deadZone);
+    if(own.voices!=s.voices)return std::format("voices {} -> {}",s.voices,own.voices);
     const auto a=switchValues(sessionCheats()),b=switchValues(nativeCheats());
     for(size_t k=0;k<a.size() && k<b.size();++k)if(a[k]!=b[k])return std::format("cheat switch {} {} -> {}",k,a[k],b[k]);
     return a.size()!=b.size()?std::string("cheat list"):std::string();
@@ -134,7 +144,7 @@ std::string sessionChange(){
 uint64_t sessionSettingsDigest(){
     const auto &s=sessionValues();uint64_t h=14695981039346656037ull;
     const auto mix=[&](int64_t v){for(int i=0;i<8;++i){h^=uint8_t(uint64_t(v)>>(8*i));h*=1099511628211ull;}};
-    mix(s.gameRate);mix(s.deadZone);for(const auto v:switchValues(sessionCheats()))mix(v);
+    mix(s.gameRate);mix(s.deadZone);for(const char ch:s.voices)mix(ch);for(const auto v:switchValues(sessionCheats()))mix(v);
     return h;
 }
 bool sessionResyncWanted(){return !sessionChange().empty();}

@@ -21,6 +21,7 @@ directly where the decomp build calls it through the table, and a draft must cal
 
 A line it cannot lift is kept as `LIFT_UNKNOWN(...)`, which does not compile: it says what to write by hand.
 """
+import os
 import argparse
 import re
 import sys
@@ -29,7 +30,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 from vp2_decomp_skeleton import guard_pair, body_lines, guard_place, image_word  # noqa: E402
 
-REPO = Path(__file__).resolve().parent.parent
+REPO = Path(os.path.abspath(__file__)).parent.parent
 NAMES = ['zero', 'at', 'v0', 'v1', 'a0', 'a1', 'a2', 'a3', 't0', 't1', 't2', 't3', 't4', 't5', 't6', 't7',
          's0', 's1', 's2', 's3', 's4', 's5', 's6', 's7', 't8', 't9', 'k0', 'k1', 'gp', 'sp', 'fp', 'ra']
 KEPT_OVER_CALLS = {'s0', 's1', 's2', 's3', 's4', 's5', 's6', 's7', 'sp', 'fp', 'gp'}

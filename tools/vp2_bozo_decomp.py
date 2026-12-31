@@ -11,6 +11,7 @@
 
 tools/vp2_bozo.py runs it in a player's build. Steps are left out while nothing they read has changed (<out>/build.stamp).
 Beside a development tree (relifting some modules, caches between runs) the steps' own tools are run instead."""
+import os
 import argparse
 import hashlib
 import shutil
@@ -25,7 +26,8 @@ LISTS = [('field_manager', 'lifted_field', 'linkLiftedField'), ('event_ops', 'li
          ('block_readers', 'lifted_readers', 'linkLiftedReaders'), ('story_accessors', 'lifted_story', 'linkLiftedStory'),
          ('moved_accessors', 'lifted_moved', 'linkLiftedMoved'), ('battle_core', 'lifted_battle_core', 'linkLiftedBattleCore'),
          ('battle_enemies', 'lifted_battle_enemies', 'linkLiftedBattleEnemies')]
-ROOT = Path(__file__).resolve().parents[1]
+# abspath, not resolve(): see tools/vp2_bozo.py (folders with accents are built through junctions with plain names).
+ROOT = Path(os.path.abspath(__file__)).parents[1]
 TOOLS = ROOT / 'tools'
 
 
@@ -68,7 +70,7 @@ def main():
     p.add_argument('--out', type=Path, required=True)
     p.add_argument('--jobs', type=int, default=4)
     a = p.parse_args()
-    data, recomp, out = a.data.resolve(), a.recomp.resolve(), a.out.resolve()
+    data, recomp, out = (Path(os.path.abspath(p)) for p in (a.data, a.recomp, a.out))
     mark = out / 'build.stamp'
     now = stamp(data, recomp)
     if mark.is_file() and mark.read_text() == now and (out / 'typed/records.h').is_file():

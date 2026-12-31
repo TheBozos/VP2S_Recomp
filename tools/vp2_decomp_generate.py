@@ -8,6 +8,7 @@ with kind-2 externals left to the port). A build takes them with -DVP2S_DECOMP_G
 regenerated without the overrides and compared with the shared tree: a different recompiler would change more than
 the call sites, and is refused.
 """
+import os
 import argparse
 import filecmp
 import re
@@ -16,7 +17,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(os.path.abspath(__file__)).parent))
 from vp2_bozo import decomp_overrides  # noqa: E402
 
 p = argparse.ArgumentParser(description=__doc__)
@@ -44,7 +45,7 @@ def generate(name, externals, target, whole=False):
     if whole and name == 'mod001':
         # The shared tree leaves out the retired sites (vp2_bozo.py retire_sites: vector instructions whose native
         # handlers only skipped them). A routine lifted from that would lack them for good, so here they stay.
-        text = (Path(__file__).resolve().parents[1] / 'bozo/native_retired_sites.h').read_text(encoding='utf-8')
+        text = (Path(os.path.abspath(__file__)).parents[1] / 'bozo/native_retired_sites.h').read_text(encoding='utf-8')
         retired = {int(v, 16) for v in re.findall(r'0x([0-9a-f]+)', text[text.index('kRetiredSites[]={'):])}
         kept = [l for l in patches.read_text().splitlines() if int(l.split()[0], 16) not in retired]
         # The first 353 (before '// trigSite') run as the instructions they are: their routines were proven that way.

@@ -6,6 +6,7 @@ changed (its list, its module's generated files, the hand-written routines, the 
 
     vp2_decomp_modules.py <generated dir> --decomp <dir> [--jobs 4]
 """
+import os
 import argparse
 import contextlib
 import hashlib
@@ -19,7 +20,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 import vp2_decomp_lift  # noqa: E402
 import vp2_vu0_programs  # noqa: E402
 
-REPO = Path(__file__).resolve().parent.parent
+REPO = Path(os.path.abspath(__file__)).parent.parent
 PER_FILE = 120
 
 

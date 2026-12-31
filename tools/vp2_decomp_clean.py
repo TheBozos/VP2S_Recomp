@@ -6574,7 +6574,7 @@ def main():
     p.add_argument('--callers-only', action='store_true', help='find the callers\' side, keep it in --cache and end: its memory is not held beside the rest')
     p.add_argument('--kept', type=Path, help='a file that keeps each routine\'s result between runs (seconds in place of minutes)')
     p.add_argument('--settled', action='store_true', help='with --infer: files are written only once there is nothing new')
-    p.add_argument('--port', type=Path, default=Path(__file__).resolve().parent.parent / 'bozo')
+    p.add_argument('--port', type=Path, default=Path(os.path.abspath(__file__)).parent.parent / 'bozo')
     p.add_argument('--show', action='append', default=[])
     p.add_argument('--numbers', action='store_true', help='no names: addresses and offsets, as the original has them')
     p.add_argument('--all-wide', action='store_true', help='as if tools/vp2_clean_wide.txt were not there: the text that tools/vp2_clean_wide.py reads')

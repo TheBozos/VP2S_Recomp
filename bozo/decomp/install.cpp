@@ -31,6 +31,7 @@ void linkStoryRoutines();
 void linkBattleBlockRoutines();
 void linkLeaderRoutines();
 void linkGeneralRoutines();
+#ifdef VP2S_DECOMP_LISTS
 void linkLiftedReaders();
 void linkLiftedStory();
 void linkLiftedMoved();
@@ -38,6 +39,15 @@ void linkLiftedEvents();
 void linkLiftedField();
 void linkLiftedBattleCore();
 void linkLiftedBattleEnemies();
+#else
+void linkLiftedReaders(){}
+void linkLiftedStory(){}
+void linkLiftedMoved(){}
+void linkLiftedEvents(){}
+void linkLiftedField(){}
+void linkLiftedBattleCore(){}
+void linkLiftedBattleEnemies(){}
+#endif
 #ifdef VP2S_DECOMP_MODULES
 void linkLiftedModules();   // <VP2S_DECOMP_GENERATED>/lifted/links.cpp (tools/vp2_decomp_modules.py)
 #else

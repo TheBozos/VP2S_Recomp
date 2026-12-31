@@ -14,6 +14,7 @@ Done now: routines that call nothing and have no loop. The draft stays the refer
 import argparse
 import collections
 import concurrent.futures
+import functools
 import hashlib
 import heapq
 import os
@@ -64,7 +65,17 @@ VARIADIC[BY_MEMBER_POINTER] = frozenset(('a1', 'a2', 'a3', 'f12', 'f13', 'f14'))
 NOT_READ = {0x118230: {'t0'}, **VARIADIC}
 UNKNOWN = '?'       # among what a routine reads: something no one could tell
 TEMPS = frozenset(['at', 'v0', 'v1', 'a0', 'a1', 'a2', 'a3'] + [f't{i}' for i in range(10)] + [f'f{i}' for i in range(20)])
-EXITS = frozenset(('exit', x) for x in TEMPS)
+# What is live, as a number with a bit for each (Callers.live_in): read here (HERE), or by who the routine returns to (AT_EXIT).
+HERE = {x: 1 << k for k, x in enumerate(sorted(TEMPS | {UNKNOWN}))}
+BOTH = {x: bit | bit << 64 for x, bit in HERE.items()}
+AT_EXIT = sum(HERE[x] << 64 for x in TEMPS)
+
+
+@functools.lru_cache(None)
+def registers_in(bits):
+    return frozenset(('here', x) for x, bit in HERE.items() if bits & bit) | frozenset(('exit', x) for x, bit in HERE.items() if bits & bit << 64)
+
+
 KEPT = ['s0', 's1', 's2', 's3', 's4', 's5', 's6', 's7', 'gp', 'sp', 'fp', 'ra']
 GPR = {'at', 'v0', 'v1', *INT_ARGS, 't4', 't5', 't6', 't7', 't8', 't9', 'k0', 'k1', *KEPT}
 REGISTERS = ['zero', 'at', 'v0', 'v1', 'a0', 'a1', 'a2', 'a3', 't0', 't1', 't2', 't3', 't4', 't5', 't6', 't7',
@@ -4353,7 +4364,7 @@ class Callers:
     names = ()          # the images' modules, in their order
 
     def __init__(self, items, images, port):
-        self.kept = set()
+        self.kept, self.steps_of = set(), {}
         self.live = collections.defaultdict(set)      # address -> {'v0', 'f0'}
         self.slots = collections.defaultdict(set)     # method table offset -> {...}
         self.exits, self.passes = collections.defaultdict(set), collections.defaultdict(set)
@@ -4776,25 +4787,30 @@ class Callers:
                 count = collections.Counter(reg for t in to for reg in plain(t) & ARGUMENTS)
                 read[to] = {reg for reg, n in count.items() if n * 20 > len(to)}
             return read[to]
+        place = lambda x: (x[0] or '', x[1])
         gives = collections.defaultdict(set)
         for n, (_, r, flow) in enumerate(self.flows):
             for kind, key, sets, on in self.given_in(r, flow):
                 to = whom(self.flow_of[n][0], key)
                 if kind == 'call' and isinstance(to, tuple):
-                    to = tuple(x for x, sure in to if sure)
+                    to = tuple(sorted((x for x, sure in to if sure), key=place))
                     if to:
                         gives[self.flow_of[n]].add((to, sets, on, isinstance(key, int)))
-        todo = set(gives)
+        # In one order, the same in every run: what is refused last depends on it (a set of names is gone through in another order
+        # each time Python starts, and a routine of mod028 had one register refused in some runs only).
+        gives = {a: sorted(gives[a], key=lambda g: ([place(t) for t in g[0]], sorted(g[1]), sorted(g[2]), g[3])) for a in sorted(gives, key=place)}
+        todo = dict.fromkeys(gives)
         while todo:
-            a = todo.pop()
-            for to, sets, on, straight in gives[a]:
+            a = next(iter(todo))
+            del todo[a]
+            for to, sets, on, straight in gives.get(a, ()):
                 none = ARGUMENTS - sets - (on - refused[a]) - some_read(to)
                 for t in to:
                     if not straight and plain(t) & none:
                         continue                # (it reads what this call has not: the call does not lead there, whatever its list says)
                     if not none <= refused[t]:
                         refused[t] |= none
-                        todo.add(t)
+                        todo[t] = None
         seen = {t for g in gives.values() for to, *_ in g for t in to}
         # What anyone can have put there for it: a register that no call leading to a routine sets, nor hands on from one it was set
         # for, is no argument of it. Where the address of the routine is kept (a callback's, a member pointer's)
@@ -4849,18 +4865,21 @@ class Callers:
             if not isinstance(key, int):
                 set_at[key[1]] |= sets
 
+        def all_of(xs):         # (long lists, and the same few sets again and again)
+            return set().union(*{id(got): got for x in xs for got in (plain(x), maybe[x]) if got}.values())
+
         def handed(me, key, to):
             if to is None or isinstance(to, set):
                 return ARGUMENTS if to is None else to
             if key == BY_MEMBER_POINTER:
                 return {'a0', *VARIADIC[key]}
             if isinstance(key, int) or len(key) > 2 and (me[0], key) not in listed:
-                return set().union(*(plain(x) | maybe[x] for x, _ in to))
+                return all_of(x for x, _ in to)
             # The class is not known, or there can be others: every class's method at that place of its table. What hardly any of
             # them reads is handed on only by a routine whose own callers are known, and all give it (`refused`), or when it is for
             # another method of a class that has this one too.
             sure = listed.get((me[0], key), ())
-            got = set().union(*(plain(x) | maybe[x] for x, _ in to if x not in sure))
+            got = all_of(x for x, _ in to if x not in sure)
             got -= set() if me in seen else ARGUMENTS - some_read(tuple(x for x, _ in to))
             got -= late & set_at[key[1]]
             beside = {self.table_has.get((head, key[1])) for head in self.in_table.get(me[1], ())} - {None}
@@ -4959,38 +4978,57 @@ class Callers:
 
     def live_in(self, address, r, flow, found, reads=None):
         """Backwards: which temporaries are read before they are set again. What is live at the start; `found`: call ->
-        (its key, what is live after it)."""
-        into = {b.n: frozenset() for b in r.blocks}
+        (its key, what is live after it). (Run some 150,000 times: a set of them is a number, a bit each.)"""
+        blocks = self.steps_of.get(id(flow)) or self.steps_of.setdefault(id(flow), self.steps_back(r, flow))
+        wanted = {}         # what a call's callee reads: the same all through one run
+        into = [0] * len(r.blocks)
         again = True
         while again:
             again = False
-            for b in reversed(r.blocks):
-                if b.end is None:
-                    continue
-                now = set()
-                if b.end[0] == 'ret':
-                    now = set(EXITS)
-                for t in b.end[1:] if b.end[0] == 'go' else b.end[2:] if b.end[0] == 'if' else ():
-                    now |= into[t.n]
-                for k, op in reversed(list(enumerate(flow[b.n]))):
-                    if op[0] == 'use':
-                        now.add(('here', op[1]))
-                    elif op[0] == 'set':
-                        now = {x for x in now if x[1] != op[1]}
-                    else:
-                        if op[0] == 'tail':
-                            now = set(EXITS)
-                        if op[1] in self.never:
-                            now = set()
-                        if found is not None:
-                            found.setdefault((b.n, k), (op[1], set()))[1].update(x for x in now if x[1] != UNKNOWN)
-                        changed = self.sets.get(op[1], TEMPS)
-                        now = {x for x in now if x[1] not in changed}
-                        now |= {('here', x) for x in (reads(op[1]) if reads else self.wants.get(op[1], ()))}
-                if frozenset(now) != into[b.n]:
-                    into[b.n] = frozenset(now)
+            for n, name, now, after, steps in blocks:
+                for t in after:
+                    now |= into[t]
+                for keep, more, call in steps:
+                    now = now & keep | more
+                    if call is None:
+                        continue
+                    k, key, tail, never, spared = call
+                    if tail:
+                        now = AT_EXIT
+                    if never:
+                        now = 0
+                    if found is not None:
+                        found.setdefault((name, k), (key, set()))[1].update(x for x in registers_in(now) if x[1] != UNKNOWN)
+                    if key not in wanted:
+                        wanted[key] = sum(HERE[x] for x in (reads(key) if reads else self.wants.get(key, ())))
+                    now = now & spared | wanted[key]
+                if now != into[n]:
+                    into[n] = now
                     again = True
-        return into[r.blocks[0].n]
+        return registers_in(into[0])
+
+    def steps_back(self, r, flow):
+        """A routine's blocks for live_in, the last first: (its place, its number, what is live at its end, the blocks after it, its steps
+        backwards: what is kept, what is added, then a call or None)."""
+        number = {b.n: k for k, b in enumerate(r.blocks)}
+        out = []
+        for b in reversed(r.blocks):
+            if b.end is None:
+                continue
+            steps, keep, more = [], -1, 0
+            for k, op in reversed(list(enumerate(flow[b.n]))):
+                if op[0] == 'use':
+                    more |= HERE[op[1]]
+                elif op[0] == 'set':
+                    keep, more = keep & ~BOTH[op[1]], more & ~BOTH[op[1]]
+                else:
+                    spared = ~sum(BOTH[x] for x in self.sets.get(op[1], TEMPS))
+                    steps.append((keep, more, (k, op[1], op[0] == 'tail', op[1] in self.never, spared)))
+                    keep, more = -1, 0
+            steps.append((keep, more, None))
+            after = b.end[1:] if b.end[0] == 'go' else b.end[2:] if b.end[0] == 'if' else ()
+            out.append((number[b.n], b.n, AT_EXIT if b.end[0] == 'ret' else 0, tuple(number[t.n] for t in after), steps))
+        return out
 
     def statement(self, s, ops, last):
         if s[0] == 'let':
@@ -5548,7 +5586,7 @@ def callers_of(items, images, port, cache, waits=False):
         h.update(words.digest())
     h.update(repr(sorted(port)).encode())
     h.update(repr(sorted(call_classes().items())).encode())
-    end = time.monotonic() + 1200
+    end = time.monotonic() + 6 * 3600      # (never each its own: 3.6 GB a process. One whose parent ended is ended with it)
     while cache:
         try:
             with cache.open('rb') as f:
@@ -5560,7 +5598,7 @@ def callers_of(items, images, port, cache, waits=False):
             break
         time.sleep(1)
     c = Callers(items, images, port)
-    c.flows = c.same = c.flow_of = None
+    c.flows = c.same = c.flow_of = c.steps_of = None
     if cache:
         new = cache.with_suffix('.new')
         with new.open('wb') as f:
@@ -6556,8 +6594,9 @@ def main():
         clock = now
 
     pool = concurrent.futures.ProcessPoolExecutor(a.j, initializer=start_worker, initargs=(a, True))
-    for _ in range(a.j):
-        pool.submit(ready)          # (they read the drafts while this one does)
+    if not a.cache or a.cache.exists():
+        for _ in range(a.j):
+            pool.submit(ready)      # (they read the drafts while this one does; not beside the search for the callers, 3.6 GB)
     start_worker(a)
     items, callers = work.items, work.callers
     if a.why and callers:

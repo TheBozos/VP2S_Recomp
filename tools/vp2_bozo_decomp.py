@@ -3,7 +3,9 @@
     vp2_bozo_decomp.py --data build_usa/bozo --recomp <bozo-recomp> --out build_usa/bozo_decomp_gen [--jobs 4]
 
 1. overrides: the modules with decompiled routines, generated again with those calls through the call table;
-2. modules:   the drafts (the generated code as resumable C++ routines) of whole modules;
+2. lists:     the drafts (the generated code as resumable C++ routines) of the work lists (bozo/decomp/*.txt), in <out>/lists/decomp
+              beside a copy of the routines written by hand, and in <out>/pieces to compile;
+   modules:   those of whole modules;
 3. clean:     the drafts as plain C++ with the names of tools/vp2_clean_*.txt and bozo/decomp/*.txt;
 4. records:   the same with the game's records as structures: what a build compiles (VP2S_DECOMP_GENERATED=<out>).
 
@@ -15,8 +17,14 @@ import shutil
 import subprocess
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+# A work list, the file of its drafts, its link function (bozo/decomp/install.cpp).
+LISTS = [('field_manager', 'lifted_field', 'linkLiftedField'), ('event_ops', 'lifted_events', 'linkLiftedEvents'),
+         ('block_readers', 'lifted_readers', 'linkLiftedReaders'), ('story_accessors', 'lifted_story', 'linkLiftedStory'),
+         ('moved_accessors', 'lifted_moved', 'linkLiftedMoved'), ('battle_core', 'lifted_battle_core', 'linkLiftedBattleCore'),
+         ('battle_enemies', 'lifted_battle_enemies', 'linkLiftedBattleEnemies')]
 ROOT = Path(__file__).resolve().parents[1]
 TOOLS = ROOT / 'tools'
 
@@ -27,6 +35,23 @@ def inputs(data, recomp):
     yield from sorted(p for p in (ROOT / 'bozo').rglob('*') if p.suffix in ('.cpp', '.h', '.txt') and p.is_file())
     yield from sorted(p for p in (data / 'images').iterdir() if p.is_file())
     yield recomp
+
+
+def lift_lists(data, out, jobs):
+    """The drafts of the work lists, several at a time (each a process of its own)."""
+    into = out / 'lists/decomp'         # (the folder's name says which drafts are by hand: vp2_decomp_clean.py by_hand)
+    into.mkdir(parents=True)
+    for p in (ROOT / 'bozo/decomp').glob('*.cpp'):
+        if not p.name.startswith('lifted'):
+            shutil.copyfile(p, into / p.name)
+
+    def lift(entry):
+        words, name, link = entry
+        return subprocess.run([sys.executable, str(TOOLS / 'vp2_decomp_lift.py'), str(data / 'generated'), '--decomp', str(out), '--list',
+                               str(ROOT / f'bozo/decomp/{words}.txt'), '--skip-ported', '--link', link, '-o', str(into / f'{name}.cpp'),
+                               '--pieces', str(out / 'pieces')]).returncode
+    with ThreadPoolExecutor(jobs) as pool:
+        return max(pool.map(lift, LISTS))
 
 
 def stamp(data, recomp):
@@ -55,15 +80,17 @@ def main():
     out.mkdir(parents=True)
     drafts = out / 'lifted'
     steps = [('overrides', ['vp2_decomp_generate.py', '--data', data, '--out', out, '--recomp', recomp]),
+             ('lists', None),
              ('modules', ['vp2_decomp_modules.py', data / 'generated', '--decomp', out, '--jobs', a.jobs]),
-             ('clean', ['vp2_decomp_clean.py', drafts, ROOT / 'bozo/decomp', '--images', data / 'images', '-j', a.jobs,
+             ('clean', ['vp2_decomp_clean.py', drafts, out / 'lists/decomp', '--images', data / 'images', '-j', a.jobs,
                         # (what callers read, found once: without the file each process finds it for itself, 3.6 GB each)
                         '--cache', out / 'callers.pickle', '-o', out / 'clean']),
              ('records', ['vp2_clean_records.py', out / 'clean', out / 'typed'])]
     for n, (name, command) in enumerate(steps):
         print(f'decompiled code: {name} ({n + 1}/{len(steps)})', flush=True)
         began = time.monotonic()
-        if done := subprocess.run([sys.executable, TOOLS / command[0], *map(str, command[1:])]).returncode:
+        if done := subprocess.run([sys.executable, TOOLS / command[0], *map(str, command[1:])]).returncode if command else \
+                lift_lists(data, out, a.jobs):
             sys.exit(f'decompiled code: the step "{name}" failed ({done})')
         print(f'decompiled code: {name} took {time.monotonic() - began:.0f} s', flush=True)
     mark.write_text(now)

@@ -73,9 +73,17 @@ target_sources(vp2s_bozo_kernel PRIVATE native_scene_clip.cpp)
 target_sources(vp2s_bozo_kernel PRIVATE native_map_panel.cpp)
 target_sources(vp2s_bozo_kernel PRIVATE native_feedback.cpp)
 target_sources(vp2s_bozo_kernel PRIVATE native_world.cpp)
-target_sources(vp2s_bozo_kernel PRIVATE decomp/install.cpp decomp/frame.cpp decomp/game_data.cpp decomp/battle_loop.cpp decomp/field_step.cpp decomp/census_probes.cpp decomp/story.cpp decomp/battle_blocks.cpp decomp/leader.cpp decomp/general.cpp decomp/lifted_readers.cpp decomp/lifted_story.cpp decomp/lifted_moved.cpp decomp/lifted_events.cpp decomp/lifted_field.cpp decomp/lifted_battle_core.cpp decomp/lifted_battle_enemies.cpp decomp/access_watch.cpp decomp/moved.cpp decomp/objects.cpp decomp/home_guard.cpp decomp/clean.cpp)
+target_sources(vp2s_bozo_kernel PRIVATE decomp/install.cpp decomp/frame.cpp decomp/game_data.cpp decomp/battle_loop.cpp decomp/field_step.cpp decomp/census_probes.cpp decomp/story.cpp decomp/battle_blocks.cpp decomp/leader.cpp decomp/general.cpp decomp/access_watch.cpp decomp/moved.cpp decomp/objects.cpp decomp/home_guard.cpp decomp/clean.cpp)
 # (drafts: see below, where the modules' are added)
-set_source_files_properties(decomp/lifted_readers.cpp decomp/lifted_story.cpp decomp/lifted_moved.cpp decomp/lifted_events.cpp decomp/lifted_field.cpp decomp/lifted_battle_core.cpp decomp/lifted_battle_enemies.cpp PROPERTIES COMPILE_OPTIONS "-Og")
+# The drafts of the work lists: the pieces made with the decompiled code (<VP2S_DECOMP_GENERATED>/pieces, tools/vp2_bozo_decomp.py:
+# compiled with the modules' drafts, see below), else the files in decomp/ where a checkout has them.
+if(NOT EXISTS "${VP2S_DECOMP_GENERATED}/pieces/lifted_field_00.cpp" AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/decomp/lifted_field.cpp")
+  target_sources(vp2s_bozo_kernel PRIVATE decomp/lifted_readers.cpp decomp/lifted_story.cpp decomp/lifted_moved.cpp decomp/lifted_events.cpp decomp/lifted_field.cpp decomp/lifted_battle_core.cpp decomp/lifted_battle_enemies.cpp)
+  set_source_files_properties(decomp/lifted_readers.cpp decomp/lifted_story.cpp decomp/lifted_moved.cpp decomp/lifted_events.cpp decomp/lifted_field.cpp decomp/lifted_battle_core.cpp decomp/lifted_battle_enemies.cpp PROPERTIES COMPILE_OPTIONS "-Og")
+endif()
+if(EXISTS "${VP2S_DECOMP_GENERATED}/pieces/lifted_field_00.cpp" OR EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/decomp/lifted_field.cpp")
+  set_property(SOURCE decomp/install.cpp APPEND PROPERTY COMPILE_DEFINITIONS VP2S_DECOMP_LISTS)
+endif()
 add_executable(vp2s-bozo-feedback-check "${VP2S_ROOT}/tests/bozo_feedback_main.cpp")
 target_link_libraries(vp2s-bozo-feedback-check PRIVATE vp2s_bozo_kernel bozo_render)
 if(MINGW)
@@ -100,6 +108,7 @@ add_test(NAME vp2s-bozo-decomp-sites COMMAND ${Python3_EXECUTABLE} "${VP2S_ROOT}
   "${VP2S_BOZO_DATA}/generated" "${CMAKE_CURRENT_SOURCE_DIR}/decomp" --decomp "${VP2S_DECOMP_GENERATED}")
 add_test(NAME vp2s-bozo-decomp-guards COMMAND ${Python3_EXECUTABLE} "${VP2S_ROOT}/tools/vp2_decomp_guards.py"
   "${VP2S_BOZO_DATA}/images" "${CMAKE_CURRENT_SOURCE_DIR}/decomp" --generated "${VP2S_BOZO_DATA}/generated")
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/decomp/lifted_field.cpp")
 add_test(NAME vp2s-bozo-decomp-lifted COMMAND ${Python3_EXECUTABLE} "${VP2S_ROOT}/tools/vp2_decomp_lift.py"
   "${VP2S_BOZO_DATA}/generated" --decomp "${VP2S_DECOMP_GENERATED}"
   --list "${CMAKE_CURRENT_SOURCE_DIR}/decomp/block_readers.txt" --skip-ported
@@ -128,6 +137,7 @@ add_test(NAME vp2s-bozo-decomp-lifted-battle-enemies COMMAND ${Python3_EXECUTABL
   "${VP2S_BOZO_DATA}/generated" --decomp "${VP2S_DECOMP_GENERATED}"
   --list "${CMAKE_CURRENT_SOURCE_DIR}/decomp/battle_enemies.txt" --skip-ported --link linkLiftedBattleEnemies
   --check "${CMAKE_CURRENT_SOURCE_DIR}/decomp/lifted_battle_enemies.cpp")
+endif()
 add_executable(vp2s-bozo-pad-icons-check "${VP2S_ROOT}/tests/bozo_pad_icons_main.cpp")
 target_link_libraries(vp2s-bozo-pad-icons-check PRIVATE vp2s_bozo_kernel bozo_render)
 if(MINGW)
@@ -1362,7 +1372,7 @@ if(VP2S_BOZO_CODE)
   endfunction()
   if(VP2S_DECOMP_GENERATED)
     # Whole modules lifted into that folder (tools/vp2_decomp_modules.py): built from there, not committed.
-    file(GLOB _decomp_lifted CONFIGURE_DEPENDS "${VP2S_DECOMP_GENERATED}/lifted/*.cpp")
+    file(GLOB _decomp_lifted CONFIGURE_DEPENDS "${VP2S_DECOMP_GENERATED}/lifted/*.cpp" "${VP2S_DECOMP_GENERATED}/pieces/*.cpp")
     if(_decomp_lifted)
       # The drafts, mostly run in tests only (their plain C++ takes their place): -Og takes 2/5 of -O3's time.
       vp2s_generated(vp2s_bozo_drafts decomp/lifted.h "-Og" ${_decomp_lifted})

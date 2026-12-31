@@ -1051,6 +1051,28 @@ def lift(generated, module, address, symbol, guard, names, decomp=None, guard_at
     return '\n'.join(text) + '\n', unknown
 
 
+PIECE = 1 << 20      # characters: a compiler takes about 0.6 GB for one (3 GB for the whole field manager in one file)
+
+
+def write_pieces(folder, stem, link, routines):
+    """The routines of one work list in several files; the first one's link function calls the others'."""
+    folder.mkdir(parents=True, exist_ok=True)
+    files, size = [[]], 0
+    for text in routines:
+        if size > PIECE:
+            files.append([])
+            size = 0
+        files[-1].append(text)
+        size += len(text)
+    names = [link] + [f'{link}_{n:02}' for n in range(1, len(files))]
+    for n, (name, texts) in enumerate(zip(names, files)):
+        others = names[1:] if n == 0 else []
+        (folder / f'{stem}_{n:02}.cpp').write_text('\n'.join([
+            '// Lifted by tools/vp2_decomp_lift.py: drafts, the generated code statement for statement.', '#include "decomp/lifted.h"', '',
+            'using vp2s::decomp::lookUpBlock;', '', 'namespace vp2s::decomp {', *(f'void {x}();' for x in others),
+            f'void {name}(){{' + ''.join(f'{x}();' for x in others) + '}', '}', '', *texts]), encoding='utf-8', newline='\n')
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument('generated', type=Path)
@@ -1066,6 +1088,7 @@ def main():
     p.add_argument('--link', default='linkLiftedReaders', help='with --list: the file\'s link function (install.cpp '
                    'calls it so the static library keeps the file)')
     p.add_argument('-o', type=Path, help='write here (default: stdout)')
+    p.add_argument('--pieces', type=Path, help='with --list and -o: the same routines also in files of about a megabyte there, to compile')
     p.add_argument('--check', type=Path, help='compare with this file instead (a test: the drafts are current)')
     a = p.parse_args()
     names = known_names()
@@ -1093,7 +1116,7 @@ def main():
     parts = ['// Lifted by tools/vp2_decomp_lift.py: drafts, the generated code statement for statement.',
              '#include "decomp/lifted.h"', '', 'using vp2s::decomp::lookUpBlock;', '',
              'namespace vp2s::decomp {', f'void {a.link}(){{}}', '}', ''] if a.list else []
-    total = 0
+    routines, total = len(parts), 0
     # Overlays share addresses (the camp pages at 48ef00, 495500): routines at an address the list holds twice each go in
     # a namespace of their module, their macros' names being made of the address.
     counts = {}
@@ -1127,7 +1150,11 @@ def main():
     # A run on into another generated function (a shared tail the recompiler split off, an `entry_` piece): run as
     # the generated code jumps to it, through the function table (the generated modules are not linked into every
     # program that holds the drafts).
-    out = re.sub(r'\bvp2_\w+?_0x([0-9a-f]+)\(rdram, ctx, rt\)', r'call.runOn(0x\1)', out)
+    def through_the_table(text):
+        return re.sub(r'\bvp2_\w+?_0x([0-9a-f]+)\(rdram, ctx, rt\)', r'call.runOn(0x\1)', text)
+    out = through_the_table(out)
+    if a.pieces:
+        write_pieces(a.pieces, a.o.stem, a.link, [through_the_table(x) for x in parts[routines:]])
     if a.check:
         if a.check.read_text(encoding='utf-8') != out:
             sys.exit(f'{a.check} is not what the lifter writes now: lift again with -o {a.check}')

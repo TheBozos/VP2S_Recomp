@@ -26,7 +26,7 @@ struct NativeUiText {uint32_t element=0,type=0;bool inlineImages=false;std::vect
     std::vector<bozo::render::Vertex> alphaTriangles;     // untextured (Cs-Cd)As+Cd geometry, drawn after the icons (name plate)
     std::vector<NativeUiSprite> lateIcons;};               // textured, drawn after alphaTriangles (name plate event image)
 std::vector<bozo::render::Vertex> nativeChapterBar(Runtime *,uint32_t element);
-struct NativeUiLayer {uint32_t layer=0,object=0;std::vector<std::shared_ptr<const NativeUiText>> texts;};
+struct NativeUiLayer {uint32_t layer=0,object=0;std::vector<std::shared_ptr<const NativeUiText>> texts;uint32_t type=0;};
 // The emitter-built text classes the native UI admits (15a450 and its subclasses, 15a350).
 bool nativeUiTextClass(uint32_t type);
 class NativeUiTexts {
@@ -118,6 +118,13 @@ struct NativePauseBarInputs {
     int32_t originX=0x700,originY=0x700;
 };
 NativeUiText nativePauseBar(const NativePauseBarInputs &);
+// The game's "reading from the disc" sign (element class 15a8f0, build 30aad0 -> 30ac10): shown when a disc read takes
+// longer than five seconds. From the sign record [35ec00]: its text's box (left +14, top +18, right +1c, bottom +20,
+// PS2 float words) and its depth (+30). Behind everything a 0x60 dim over the whole frame; around the box, 20 units wider
+// and 6 higher on each side, a panel of two Gouraud strips (PRIM 24c) lighter along its middle, and a 2 unit frame of four
+// sprites (PRIM 246). Blend 44. The dim is an element of its own: in widescreen it fills the screen, the panel keeps its shape.
+struct NativeDiscSignInputs {uint32_t left=0,top=0,right=0,bottom=0,depth=0;int32_t frameWidth=576,frameHeight=416;};
+std::array<NativeUiText,2> nativeDiscSign(const NativeDiscSignInputs &);
 // Picture element 167b80 (build 4689f0, built once per +3b clear): one SPRITE (PRIM 356, context 2) over the field
 // resource image (TEX0 as the pause logo's), colour 808080 with alpha (element +28 x layer +e0 / 128, unsigned
 // conversion), depth layer +c4. Its rect (u0, v0, u1, v1, w, h) is the resource table's +1f0, UVs as 410c30. With

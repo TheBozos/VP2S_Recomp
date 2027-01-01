@@ -131,6 +131,9 @@ std::optional<AssetOrigin> NativeAssets::retiredOrigin(uint32_t at,uint32_t byte
             return advance(r->origin,at-r->begin);}
     return std::nullopt;
 }
+bool NativeAssets::wasFreed(uint32_t at)const{
+    at=storageAddress(at);return std::any_of(retired.begin(),retired.end(),[&](const Retired &r){return at>=r.begin && at<r.end;});
+}
 std::string NativeAssets::describe(uint32_t at)const{
     at=storageAddress(at);std::string out;const Range *before=nullptr,*after=nullptr;
     for(const auto &r:ranges){

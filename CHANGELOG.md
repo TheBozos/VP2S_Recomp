@@ -5,11 +5,33 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.1.25] - 2027-01-01
+
 ### Fixed
+- Flat orange triangles on the floor and walls around glowing orbs in some battles (#32): the orbs' light
+  was drawn as solid colour over the stone.
+- The game stopped with "unported native UI text class 15a8f0" when a read from the disc image took longer than five
+  seconds (#32): it shows its "Reading disc." sign then, which was not drawn. It is now, and the game goes on.
+- Battles could stop with "procedural mesh has no screen feedback texture" (#30): a shimmer that bends the picture behind it
+  was drawn before the first copy of that picture existed.
+- Battles: party members appeared and disappeared at once when you take control of the leader; they fade, as on the PS2.
+- The same fault in cutscenes and on the field: characters who should fade stayed solid, helmet feathers were missing, light
+  covered the trees in front of it, a palace wall in shadow was lit, and snowy trees hid the branches behind them.
+- Battles in a meadow: the grass has soft edges, as on the PS2.
 - German and Spanish text: "Skip this sequence?", the pause screen's controls and chapter, and other prompts were still in
   English. A few more places now follow the text language in French, German, Italian and Spanish, among them the opening of
   chapter 4.
 - Japanese text: battles stopped the game while loading, and so did three scenes later in the story.
+- The game could stop during a Soul Crush with "native particle kinds lack allocation provenance". The game frees an
+  effect's data when a Soul Crush starts and ends, and a particle could still be drawn from it a moment later. It is now
+  drawn as on the PS2, and left out if the memory is already used for something else.
+- A state loaded while a movie played, such as the opening one after the title: the movie's last picture stayed behind the
+  game and showed through the light, the walls and the ground until the next movie, and no state could be saved ("a movie
+  is playing").
+- Now and then, no input after loading a state: one loaded at the moment a controller sample was on its way left the game
+  without input, in every state loaded after it too, until it was started again.
+- Widescreen: a sealstone's effects ("Party Effect", "Area Effect", on entering a place or when a stone is moved): the
+  titles' bars stood further in than the lines under them, and the right one ended short of the screen's side.
 
 ## [0.1.24] - 2026-12-31
 
@@ -441,7 +463,8 @@ decryption key included.
 - The function maps the recompiler needs are in the repository (`recomp/maps`), so no Ghidra or other analysis tool is
   needed on the player's PC; the battle core modules (27 and 28) are now read from the disc too.
 
-[Unreleased]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.24...HEAD
+[Unreleased]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.25...HEAD
+[0.1.25]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.24...v0.1.25
 [0.1.24]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.23...v0.1.24
 [0.1.23]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.22...v0.1.23
 [0.1.22]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.21...v0.1.22

@@ -106,6 +106,15 @@ int main(){
             check(vp2s::uiShownBox(at(35,370,481,397),clip).empty(),"a row out of its scissor has no place");
             check(vp2s::uiPictureOnPlate(at(170,6,242,140),at(-4,6,512,146),wide),"a portrait on its plate keeps its shape");
             check(!vp2s::uiPictureOnPlate(at(-4,6,512,146),at(-4,6,512,146),wide),"the plate itself does not");}
+        // A sealstone's effects: the titles' bars, mostly outside the frame, go to the sides with the lines under them, from the
+        // first frame they come in.
+        {constexpr float wide=512,wideShown=wide*scale,gain=(wideShown-wide)/2;const auto at=[](float x0,float y0,float x1,float y1){vp2s::UiBox b;b.add(2048.f-256.f+x0,y0);b.add(2048.f-256.f+x1,y1);return b;};
+            const auto place=[&](vp2s::UiAnchors &a,vp2s::UiBox b){b=vp2s::uiInFrame(b,wide);return a.shifts({b},wide,wideShown,false,{b})[0].dx;};
+            vp2s::UiAnchors a;for(const float in:{-116.f,-60.f,-7.f,0.f}){a.nextFrame();
+                check(near(place(a,at(-275+in,128,141+in,178)),-gain) && near(place(a,at(-102+in,179,149+in,209)),-gain),"the party's effects keep the left side");
+                check(near(place(a,at(345-in,60,686-in,109)),gain) && near(place(a,at(337-in,111,586-in,140)),gain),"the area's effects keep the right side");}
+            check(near(place(a,at(-400,128,-8,178)),-gain),"a bar still outside goes with its side");
+            check(vp2s::uiSideBarLayer(0x168010) && !vp2s::uiSideBarLayer(0x171cf0),"the effects' layer");}
         // The Free Soul page (640 wide): the card, the list under its left, the equipment under its right side: one block.
         {constexpr float wide=640,wideShown=wide*scale;const auto at=[](float x0,float y0,float x1,float y1){vp2s::UiBox b;b.add(2048.f-320.f+x0,y0);b.add(2048.f-320.f+x1,y1);return b;};
             vp2s::UiAnchors a;const auto card=a.shifts({at(152,37,632,194)},wide,wideShown),list=a.shifts({at(152,188,336,442)},wide,wideShown),worn=a.shifts({at(328,188,632,442)},wide,wideShown);

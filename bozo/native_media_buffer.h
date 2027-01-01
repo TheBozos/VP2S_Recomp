@@ -71,6 +71,9 @@ public:
     // A prepared stream (a movie playing) holds its decoder, which a save state cannot carry: after a load the game asked
     // for a stream the port no longer had (map::at in stream(), chapter 4's event 540). Saves wait until it is released.
     bool playing()const{return !prepared.empty();}
+    // A save state has no movie (above): one that plays as a state is loaded ends there. The game it belonged to is gone and
+    // never stops it, so its last picture stayed behind the 3D and showed through all that is drawn half transparent.
+    void stateLoaded();
 };
 class MediaBufferOwner {
 public:

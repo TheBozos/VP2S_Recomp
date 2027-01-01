@@ -87,8 +87,12 @@ int main(int argc,char **argv){try{
             for(const auto &v:batch.vertices){check(v.x==1888 || v.x==2208);check(v.y==1936 || v.y==2160);check(v.z==1000 && v.u==(v.x==2208?1.f:0.f) && v.v==(v.y==2160?1.f:0.f) && v.rgba==0x80402010+seed);}}
         draws.consumed(object);check(!draws.pending());bool rejected=false;try{draws.consumed(object);}catch(const std::runtime_error &){rejected=true;}check(rejected);++cases;
     }
+    // No copy built yet (*(35d9c0) = 0, another texture selected; battle 0x24, issue #30): the mesh samples the previous frame.
+    {initialize(rt,scene,projections,0);put(rt,manager+0x1018,uint32_t(0));put(rt,0x35d9c0,uint64_t(0));vp2s::NativeProceduralDraws draws;vp2s::NativeFeedbackCopies copies;auto c=meshContext(0,4);
+        draws.beginMesh(&rt,&c,scene,projections,0x247700);for(unsigned i=0;i<4;++i){vertexInput(rt,c,i);draws.vertex(&rt,&c,0x247a90);}end(draws,c,projections);
+        const auto first=draws.submission(&rt,scene,copies,object);check(first.batches.size()==1 && first.batches[0].material.source==bozo::render::Material::kPreviousFrame);}
     for(unsigned which=0;which<21;++which){initialize(rt,scene,projections,0);vp2s::NativeProceduralDraws draws;vp2s::NativeFeedbackCopies copies;auto c=meshContext(0,4);
-        if(which==0)put(rt,object,uint32_t(0));else if(which==1)put(rt,manager+0x1018,uint32_t(0));else if(which==2)c.r[22].uw[0]=2;else if(which==3)c.pc=0;else if(which==16)c.r[16].uw[0]=2;
+        if(which==0)put(rt,object,uint32_t(0));else if(which==1){put(rt,manager+0x1018,uint32_t(0));put(rt,0x35d9c0,uint64_t(0x198003180));}else if(which==2)c.r[22].uw[0]=2;else if(which==3)c.pc=0;else if(which==16)c.r[16].uw[0]=2;
         else {draws.beginMesh(&rt,&c,scene,projections,0x247700);
             if(which>=10 && which<=14){for(unsigned i=0;i<4;++i){vertexInput(rt,c,i);draws.vertex(&rt,&c,0x247a90);}end(draws,c,projections);
                 copies.published({0x1d2000,target,0x1d3000,640,448,scene.frameTarget(),0,640,448});if(which==10)draws.consumed(object);   // no ready mesh (a missing copy now samples the previous frame)

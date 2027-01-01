@@ -221,6 +221,16 @@ std::shared_ptr<const NativeModels::Pack> NativeModels::load(const AssetOrigin &
 // tools/vp2_bozo_meshes.py names them.
 // The decode alone, from sections at RAM addresses: also reads the working copy the game
 // sends in place of a published mesh (see the draw).
+// The material in a mesh's block (rows 7..22; its first row is mesh +50, so row r is at block + 16 (r - 6)).
+// material[6]: bit 0 PRIM.FGE; bits 1 / 2 a LINE STRIP / LINE primitive (PRIM & 7 = 2 / 1), drawn as segments.
+template<class Row> static std::array<uint32_t,11> materialOfRows(const Row &row){
+    const auto alpha=row(8,0),mode=row(8,1),tex=row(9,1),prim=(row(13,1)>>15)&0x7ff,cull=row(15,0);
+    const std::array<uint32_t,11> x{uint32_t(bool(prim&64)),uint32_t(bool(prim&16)),uint32_t(bool(tex&4)),(tex>>3)&3,mode,uint32_t(cull==0),
+        uint32_t(bool(prim&32))|((prim&7)==2?2u:0u)|((prim&7)==1?4u:0u),
+        alpha&3,(alpha>>2)&3,(alpha>>4)&3,(alpha>>6)&3};
+    if(x[4]>3 || x[7]>2 || x[8]>2 || x[9]>2 || x[10]>2)throw std::runtime_error("invalid generated native material");
+    return x;
+}
 static std::shared_ptr<NativeModels::Mesh> decodeGeneratedMesh(Runtime *rt,const std::vector<std::pair<uint32_t,uint32_t>> &s){
     using Mesh=NativeModels::Mesh;
     uint64_t total=0;for(size_t i=0;i<s.size();++i){if(i && s[i].first!=s[i-1].first+16*s[i-1].second)throw std::runtime_error("native generated mesh sections are not contiguous");total+=16ull*s[i].second;}
@@ -246,13 +256,7 @@ static std::shared_ptr<NativeModels::Mesh> decodeGeneratedMesh(Runtime *rt,const
         return s[k++].first+16;};
     if(material){
         const auto rows=lane(0x6c0f8007u,16);const auto row=[&](unsigned r,unsigned c){return value<uint32_t>(rt,rows+16*(r-7)+4*c);};
-        const auto alpha=row(8,0),mode=row(8,1),tex=row(9,1),prim=(row(13,1)>>15)&0x7ff,cull=row(15,0);
-        m->hasMaterial=true;// material[6]: bit 0 PRIM.FGE; bits 1 / 2 a LINE STRIP / LINE primitive (PRIM & 7 = 2 / 1), drawn as segments.
-        m->material={uint32_t(bool(prim&64)),uint32_t(bool(prim&16)),uint32_t(bool(tex&4)),(tex>>3)&3,mode,uint32_t(cull==0),
-            uint32_t(bool(prim&32))|((prim&7)==2?2u:0u)|((prim&7)==1?4u:0u),
-            alpha&3,(alpha>>2)&3,(alpha>>4)&3,(alpha>>6)&3};
-        const auto &x=m->material;
-        if(x[4]>3 || x[7]>2 || x[8]>2 || x[9]>2 || x[10]>2)throw std::runtime_error("invalid generated native material");
+        m->hasMaterial=true;m->material=materialOfRows(row);
     }
     const auto n=uint32_t(count);
     const auto lengths=lane(0x62000000u|uint32_t(strips)<<16|0xc000u|uint32_t(lengthRow),(uint32_t(strips)+15)/16+1);
@@ -865,10 +869,21 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
                         held=decodeGeneratedMesh(rt,sections);data=held.get();}}}}
         const auto &m=*data;
         if(palette && (m.has(2) || m.has(4)) && !nativeBonePaletteBuilt(rt,palette))continue;
-        jobs.push_back(MeshJob{i,mesh,block,live,lookup,std::move(liveUv),origin,pack,std::move(held),data,material});   // m stays: the job holds the mesh
-        if(m.hasMaterial)material=m.material;
+        // A block outside the disc's meshes is an entry of the object's own material palette (+734): what the PS2 sends, and
+        // where the game changes a material (a fading character's blending). A sorted list (+7c2) also draws meshes in any
+        // order, each with the block its entry names, so neither the mesh before nor the disc says what it is: the lit
+        // patches round the golden orbs of battle stage 22 came out solid orange over the stone (issue #32), and the party
+        // did not fade when the player takes the leader.
+        if(block>=0x100000 && block!=mesh+0x40 && origin && word(block+0x70)==0x8000 && word(block+0x78)==0x412 && !assets.origin(block-0x40)){
+            const auto at=block;const auto of=materialOfRows([&](unsigned r,unsigned c){return word(at+16*(r-6)+4*c);});
+            if(static const bool trace=VP2S_ENV("VP2S_BOZO_TRACE_LIST_MATERIAL")!=nullptr;trace){const auto &was=m.hasMaterial?m.material:material;
+                if(of!=was){std::string a,b;for(auto x:was)a+=std::format("{}.",x);for(auto x:of)b+=std::format("{}.",x);
+                    std::fprintf(stderr,"[vp2s:list-material] object=%x class=%x mesh=%u/%x list=%u own=%u was %s is %s\n",object,cls,i,mesh,unsigned(byte(object+0x7c2)),unsigned(m.hasMaterial),a.c_str(),b.c_str());}}
+            material=of;}
+        else if(m.hasMaterial)material=m.material;
         else if(origin && block>=0x40 && block-0x40!=mesh){const auto owner=assets.origin(block-0x40);if(owner && owner->disc==origin->disc && owner->part==origin->part){
             const auto other=meshIn(pack,owner->offset);if(other!=pack->end() && other->second->hasMaterial)material=other->second->material;}}
+        jobs.push_back(MeshJob{i,mesh,block,live,lookup,std::move(liveUv),origin,pack,std::move(held),data,material});
     }
     {thread_local std::vector<std::vector<bozo::render::Vertex>> storageHere;auto &storage=storageHere;storage.resize(jobs.size());
         VertexStorage::instance().take(storage);for(size_t k=0;k<jobs.size();++k)jobs[k].storage=std::move(storage[k]);}
@@ -888,7 +903,7 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
     const auto hasModelImage=[&](const auto &...a){std::lock_guard l(textureLock);return textures.hasModelImage(a...);};
     const auto meshBody=[&](MeshJob &job,MeshOut &o){
         const unsigned i=job.i;const uint32_t mesh=job.mesh,block=job.block,live=job.live,lookup=job.lookup;auto &liveUv=job.liveUv;
-        const auto &origin=job.origin;const auto &pack=job.pack;auto material=job.material;(void)i;(void)live;(void)lookup;
+        const auto &origin=job.origin;const auto &pack=job.pack;const auto &material=job.material;(void)i;(void)live;(void)lookup;
         const auto &m=*job.data;
         // A skinned mesh (2 / 4) whose bone palette the game never built (map 487: the buffer still holds a file read's
         // bytes): not drawn (user decision 2026-11-25).
@@ -1030,9 +1045,6 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
                 throw std::runtime_error(std::format("unqualified native shell redraw (routine {}) combination: pass {} projector {} routines {}.{}.{}.{} lines {}",shellRoutine,passRoutine,bool(projector),m.algorithms[0],m.algorithms[1],m.algorithms[2],m.algorithms[3],material[6]&6));
             if(int32_t(shellData[1])>64)throw std::runtime_error("native shell count outside bounds");
             if(std::bit_cast<float>(shellData[2])!=0 && !shellData[3])throw std::runtime_error("native shell jitter without its seed (the VU's R register before it)");}
-        if(m.hasMaterial)material=m.material;
-        else if(origin && block>=0x40 && block-0x40!=mesh){const auto owner=assets.origin(block-0x40);if(owner && owner->disc==origin->disc && owner->part==origin->part){
-            const auto other=pack->find(owner->offset);if(other!=pack->end() && other->second->hasMaterial)material=other->second->material;}}
         NativeModelBatch batch;batch.vertices=std::move(job.storage);batch.vertices.clear();batch.matrix=matrix;auto &mat=batch.material;bool feedbackTexture=false;
         mat.alphaBlend=material[0];mat.blend=mat.alphaBlend?bozo::render::Material::Blend::Alpha:bozo::render::Material::Blend::Opaque;
         if(mat.alphaBlend){mat.gsBlend=true;mat.blendA=material[7];mat.blendB=material[8];mat.blendC=material[9];mat.blendD=material[10];mat.blendFix=0x80;}
@@ -1040,13 +1052,17 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
         // 534's Gungnir glow, ALPHA 0x58, over the spear's own alpha ~0x16 on the PS2, 0x80 when this wrote 1.0).
         // With FBA 1 it writes As | 0x80: the default 1.0 (0x80) stands for it (a later Ad blend reads 0x80, not As | 0x80).
         else mat.frameAlpha=!alphaBit;
-        mat.alphaTest=true;mat.depthWrite=!mat.alphaBlend || palette;mat.textureAlpha=material[2];
+        mat.alphaTest=true;mat.textureAlpha=material[2];
         mat.textureFunction=static_cast<bozo::render::Material::TextureFunction>(material[3]);
         // PRIM.FGE is set by the game in the vertices' GIF tag in the block in EE
         // RAM (row 13 at +70: EOP|nloop 8000, PRIM at +74 bits 15.., REGS 412 =
         // ST RGBAQ XYZF2); the converted (disc) material has it clear. This is the
         // town/harbour distance haze (PCSX2: almost every scene prim has FGE).
         const bool liveTag=block>=0x100000 && word(block+0x70)==0x8000 && word(block+0x78)==0x412;
+        // Depth: the program sends row 65 (ZBUF_1, depth written) or, when the object's row 15.y or the mesh's row 8.w is
+        // set, row 66 (ZMSK): 0800..0858 in every model program set. Blending says nothing about it: the meadow's grass
+        // (battle stage 51) blends and hides what is behind it.
+        mat.depthWrite=liveTag?!(word(object+0x324) | word(block+0x2c)):!mat.alphaBlend || palette;
         const bool fogEnabled=liveTag?((word(block+0x74)>>15)&0x20)!=0:(material[6]&1)!=0;
         mat.fog=fogEnabled && camera->fog[1]!=0;mat.fogColour=camera->fogColour;
         if(material[1]){if(!block || !manager)throw std::runtime_error("native textured mesh missing material/manager");
@@ -1532,8 +1548,8 @@ NativeModelSubmission NativeModels::capture(Runtime *rt,NativeAssets &assets,Nat
             std::fprintf(stderr,"[vp2s:model] object=%x mesh=%u/%x block=%x mode=%u tfx=%u tex=%08x:%x part=%u texmean=%.0f,%.0f,%.0f,%.0f tcc=%d rgba=%.0f,%.0f,%.0f,%.0f box=%.0f,%.0f,%.0f,%.0f tris=%zu algs=",
                 object,i,mesh,block,material[4],material[3],tag,index,part,tex[0],tex[1],tex[2],tex[3],int(batch.material.textureAlpha),col[0],col[1],col[2],col[3],x0,y0,x1,y1,batch.vertices.size()/3);
             for(auto a:m.algorithms)std::fprintf(stderr,"%d.",a);
-            std::fprintf(stderr," obj=%.2f,%.2f,%.2f,%.3f lim=%.0f amb=%.2f,%.2f,%.2f class=%x o66=%u m3f=%u m57=%u blend=%u/%u%u%u%u depthcut=%u uv=%.3f..%.3f,%.3f..%.3f\n",objectColour[0],objectColour[1],objectColour[2],objectColour[3],limit[3],ambient[0],ambient[1],ambient[2],
-                word(object),byte(object+0x66),byte(model+0x3f),byte(model+0x57),material[0],material[7],material[8],material[9],material[10],depthCut,u0,u1,v0,v1);}
+            std::fprintf(stderr," obj=%.2f,%.2f,%.2f,%.3f lim=%.0f amb=%.2f,%.2f,%.2f class=%x o66=%u m3f=%u m57=%u blend=%u/%u%u%u%u depthcut=%u zmsk=%x/%x/%x uv=%.3f..%.3f,%.3f..%.3f\n",objectColour[0],objectColour[1],objectColour[2],objectColour[3],limit[3],ambient[0],ambient[1],ambient[2],
+                word(object),byte(object+0x66),byte(model+0x3f),byte(model+0x57),material[0],material[7],material[8],material[9],material[10],depthCut,word(object+0x324),block?word(block+0x2c):~0u,unsigned(mat.depthWrite),u0,u1,v0,v1);}
         std::vector<std::pair<int,NativeModelBatch>> extra;
         if(secondPass && !batch.vertices.empty()){
             // A pass 2 weighted by the target's alpha (ALPHA C = Ad: an eye's gold glint, ALPHA 0x58 Cs Ad + Cd) reads what an

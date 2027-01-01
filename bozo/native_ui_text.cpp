@@ -4,6 +4,7 @@
 #include "native_ui_text.h"
 #include "native_widescreen.h"
 #include "native_ui_windows.h"
+#include "native_ui_anchor.h"
 #include "bozo/ee/dispatcher.h"
 #include "bozo/ops_fpu.h"
 #include <algorithm>
@@ -400,7 +401,7 @@ NativeUiLayer NativeUiTexts::layer(Runtime *rt,uint32_t layer)const{
     const auto current=value<uint32_t>(rt,0x35ddf8),object=layer+0x20;
     if(value<uint8_t>(rt,object+0x65)!=1 || value<uint32_t>(rt,current+0x40ac)!=object || value<uint8_t>(rt,current+0x40dd)!=1)
         throw std::runtime_error("native UI layer escaped its pending scene object");
-    NativeUiLayer result{layer,object};std::set<uint32_t> seen;
+    NativeUiLayer result{layer,object};result.type=layerType;std::set<uint32_t> seen;
     for(uint32_t element=value<uint32_t>(rt,layer+8);element!=layer;element=value<uint32_t>(rt,element+8)){
         if(!seen.insert(element).second || seen.size()>4096)throw std::runtime_error("native UI layer has an invalid child cycle");
         record(rt,element,0x40);
@@ -435,6 +436,14 @@ NativeUiLayer NativeUiTexts::layer(Runtime *rt,uint32_t layer)const{
         if(value<uint32_t>(rt,element)==0x15a690){
             auto captured=text(element);if(!captured || !captured->iconsCaptured || !captured->glyphs.empty())throw std::runtime_error("native image element has no finished sprite snapshot");
             result.texts.push_back(std::move(captured));continue;
+        }
+        if(value<uint32_t>(rt,element)==0x15a8f0){   // the "reading from the disc" sign's dim, panel and frame
+            const auto sign=value<uint32_t>(rt,0x35ec00),display=value<uint32_t>(rt,0x35de60);
+            if(sign<0x100000 || value<uint32_t>(rt,sign)!=0x15a9e0 || display<0x100000)throw std::runtime_error("native disc sign has no owner");
+            auto parts=nativeDiscSign({value<uint32_t>(rt,sign+0x14),value<uint32_t>(rt,sign+0x18),value<uint32_t>(rt,sign+0x1c),value<uint32_t>(rt,sign+0x20),
+                value<uint32_t>(rt,sign+0x30),value<int16_t>(rt,display+0x3c6c),value<int16_t>(rt,display+0x3c6e)});
+            for(auto &part:parts){part.element=element;part.type=0x15a8f0;part.iconsCaptured=true;result.texts.push_back(std::make_shared<NativeUiText>(std::move(part)));}
+            continue;
         }
         type(rt,element);auto captured=text(element);
         if(VP2S_ENV("VP2S_BOZO_TRACE_QUEUES")){
@@ -861,6 +870,33 @@ NativeUiText nativePauseBar(const NativePauseBarInputs &in){
     const bozo::render::Vertex strip[6]={vertex(x0/16.f,y0/16.f,depth,dark),vertex(x0/16.f,y1/16.f,depth,dark),vertex(xm/16.f,y0/16.f,depth,light),
                                           vertex(xm/16.f,y1/16.f,depth,light),vertex(xe/16.f,y0/16.f,depth,dark),vertex(xe/16.f,y1/16.f,depth,dark)};
     for(unsigned i=0;i+2<6;++i)out.alphaTriangles.insert(out.alphaTriangles.end(),{strip[i],strip[i+1],strip[i+2]});
+    return out;
+}
+std::array<NativeUiText,2> nativeDiscSign(const NativeDiscSignInputs &in){
+    namespace F=bozo::ps2f;uint32_t flags=0;
+    const auto A=[&](uint32_t a,uint32_t b){return F::add(a,b,flags);};const auto S=[&](uint32_t a,uint32_t b){return F::sub(a,b,flags);};
+    const auto W=[](float v){return std::bit_cast<uint32_t>(v);};
+    const int32_t screenX=0x800-in.frameWidth/2,screenY=0x800-in.frameHeight/2;
+    const auto ox=F::fromInt(uint32_t(screenX)),oy=F::fromInt(uint32_t(screenY));
+    // 12.4 positions, truncated as cvt.w.s does; the offsets are added before the frame's origin, as the builder does.
+    const auto X=[&](uint32_t v){return float(int32_t(F::toInt(F::mul(W(16.f),A(v,ox),flags))))/16;};
+    const auto Y=[&](uint32_t v){return float(int32_t(F::toInt(F::mul(W(16.f),A(v,oy),flags))))/16;};
+    const auto vertex=[&](float x,float y,uint32_t rgba){bozo::render::Vertex v{};v.x=x;v.y=y;v.z=float(in.depth);v.rgba=rgba;return v;};
+    const auto quad=[&](NativeUiText &out,float x0,float y0,float x1,float y1,uint32_t rgba){
+        const auto a=vertex(x0,y0,rgba),b=vertex(x1,y0,rgba),c=vertex(x0,y1,rgba),d=vertex(x1,y1,rgba);
+        out.alphaTriangles.insert(out.alphaTriangles.end(),{a,b,c,b,d,c});};
+    std::array<NativeUiText,2> out;
+    quad(out[0],float(screenX),float(screenY),float(0x800+in.frameWidth/2),float(0x800+in.frameHeight/2),0x60010611u);
+    auto &panel=out[1];constexpr uint32_t outer=0x400a0f22u,middle=0x40102152u,line=0x802c499fu;
+    const auto half=F::mul(W(0.5f),S(in.bottom,in.top),flags),wide=W(20.f),high=W(6.f);
+    const auto l=S(in.left,wide),r=A(wide,in.right),t=S(in.top,high),b=A(high,in.bottom);
+    const auto x0=X(l),x1=X(r),y0=Y(t),y1=Y(b),tip0=X(A(in.left,half)),tip1=X(S(in.right,half)),yMiddle=Y(A(in.top,half));
+    const bozo::render::Vertex upper[6]={vertex(x0,y1,outer),vertex(x0,y0,outer),vertex(tip0,yMiddle,middle),vertex(x1,y0,outer),vertex(tip1,yMiddle,middle),vertex(x1,y1,outer)};
+    const bozo::render::Vertex lower[4]={vertex(x1,y1,outer),vertex(tip1,yMiddle,middle),vertex(x0,y1,outer),vertex(tip0,yMiddle,middle)};
+    for(unsigned i=0;i+2<6;++i)panel.alphaTriangles.insert(panel.alphaTriangles.end(),{upper[i],upper[i+1],upper[i+2]});
+    for(unsigned i=0;i+2<4;++i)panel.alphaTriangles.insert(panel.alphaTriangles.end(),{lower[i],lower[i+1],lower[i+2]});
+    quad(panel,x0,y0,x1,Y(S(in.top,W(4.f))),line);quad(panel,x0,y0,X(S(in.left,W(18.f))),y1,line);
+    quad(panel,x0,Y(A(W(4.f),in.bottom)),x1,y1,line);quad(panel,X(A(W(18.f),in.right)),y0,x1,y1,line);
     return out;
 }
 // Countdown timer HUD (element class 168e10, mod008 build 48fea0; maps 289-321, Rufus's soul). Built once per +3b clear,

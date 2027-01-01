@@ -1900,7 +1900,19 @@ Map 142 (a forest at night, in the rain) runs mod037 particle classes. Each is n
   triangles, pass 2's texture, the GS blend from row 16, and no depth write (the rule for blended meshes).
 - **Refused:** a slot whose TEX0 is not row 18's, the feedback picture, a reserved blend field, a pass 1 already
   blended, row 65 selected, and any other PRIM or tag change.
-- **Assumption, not verified:** the register in row 65/66 is treated like the existing blended-mesh depth rule.
+- **Row 65/66, verified 2026-12-31:** the pair is ZBUF_1 without and with ZMSK (EE RAM, battle stage 51). Every model
+  program set takes row 66 when object row 15.y or mesh row 8.w is not 0 (0800..0858), whatever PRIM.ABE says. The
+  capture's depthWrite follows it.
+- **A mesh's block outside the disc parts (2026-12-31):** it is an entry of the object's material palette (+734). A sorted
+  list (+7c2) draws the meshes in any order with it, and the game changes it live (ABE for a fading character). The
+  material is read from that block, not from the disc or from the mesh before (issue #32: solid orange orb light, stage 22).
+- **The "Reading disc." sign (2026-12-31, issue #32):** record [35ec00] (class 15a9e0). A sync read sets +51 bit 3; its
+  update 30b690 counts +44 (300 = five seconds) down and then shows a page. The page's element 15a8f0 (build 30aad0 ->
+  30ac10) is the dim, the panel and the frame: `nativeDiscSign`, checked against the packet the original builder writes. To
+  see it: `VP2S_BOZO_DEBUG_POKE` with +44 = 3f800000 and +50 = 0000080b for one frame.
+- **Screen-copy mesh with TEX0 0 (2026-12-31, issue #30, battle 0x24):** *(35d9c0) is cleared by the copy owner's
+  constructor (206960) and set by its first build (205ab0). A mesh built before that is admitted and samples the
+  previous frame.
 - **Seen but not ported here:** table B also has routines for algorithms the native path already admits (12, 14, 18,
   22, 24, 28, 30, 32, 34, 38, 42, 46, 50, 52, 54). Those run after the draw, and some may be passes of their own.
 

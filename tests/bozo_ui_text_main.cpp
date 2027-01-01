@@ -548,6 +548,16 @@ int main(int argc,char **argv){try{
                 0x7a00u|(uint64_t(0x7f40u)<<16),0x8400u|(uint64_t(0x7f00u)<<16),0x8400u|(uint64_t(0x7f40u)<<16)});
             check(strip.size()==12 && strip[0].x==0x700 && strip[0].y==0x7f0 && strip[0].rgba==0x7f2b1243u && strip[2].rgba==0x7f2b51bdu && strip[11].x==0x840 && strip[11].rgba==0x7f2b1243u);
         }
+        {   // The "reading from the disc" sign (30ac10), a text box (100, 200) to (300, 240) on the 576 x 416 frame: the values
+            // the original builder's packet holds for it.
+            const auto sign=vp2s::nativeDiscSign({W(100.f),W(200.f),W(300.f),W(240.f),0xfffffau,576,416});const float ox=1760,oy=1840;
+            const auto &dim=sign[0].alphaTriangles,&panel=sign[1].alphaTriangles;check(dim.size()==6 && panel.size()==18+24);
+            check(dim[0].x==ox && dim[0].y==oy && dim[4].x==ox+576 && dim[4].y==oy+416 && dim[0].rgba==0x60010611u && dim[0].z==float(0xfffffau));
+            const auto at=[&](size_t i,float x,float y,uint32_t rgba){return panel[i].x==ox+x && panel[i].y==oy+y && panel[i].rgba==rgba;};
+            check(at(0,80,246,0x400a0f22u) && at(1,80,194,0x400a0f22u) && at(2,120,220,0x40102152u) && at(5,320,194,0x400a0f22u) && at(8,280,220,0x40102152u) && at(11,320,246,0x400a0f22u));
+            check(at(12,320,246,0x400a0f22u) && at(13,280,220,0x40102152u) && at(14,80,246,0x400a0f22u) && at(17,120,220,0x40102152u));
+            check(at(18,80,194,0x802c499fu) && at(22,320,196,0x802c499fu) && at(28,82,246,0x802c499fu) && at(30,80,244,0x802c499fu) && at(34,320,246,0x802c499fu) && at(36,318,194,0x802c499fu));
+        }
         {   // Field pause bar (451a60): x 0, y 384 (scaled), origin (1792, 1792).
             vp2s::NativePauseBarInputs b;b.x=W(0.f);b.y=W(384.f);b.depth=0xffff20u;b.originX=1792;b.originY=1792;
             const auto t=vp2s::nativePauseBar(b);check(t.icons.empty() && t.alphaTriangles.size()==6+12);

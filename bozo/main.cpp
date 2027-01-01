@@ -673,6 +673,7 @@ public:
             // The battle's words over a character ("Target", "Stun") stand on the scene, as the marker below them does.
             if(vp2s::uiSceneTextClass(text->type))box={};
             boxes.push_back(box);shown.push_back(vp2s::uiShownBox(box,shownIn));}
+        if(vp2s::uiSideBarLayer(layer.type)){for(auto &b:boxes)b=vp2s::uiInFrame(b,float(frame->width));for(auto &b:shown)b=vp2s::uiInFrame(b,float(frame->width));}
         auto shifts=vp2s::uiAnchors().shifts(boxes,frame->width,frame->displayWidth(),false,shown,scissors);
         for(const auto &[at,box]:pointers)shifts[at]=vp2s::uiAnchors().pointerPlace(box,frame->width,frame->displayWidth());
         for(size_t t=0;t<layer.texts.size();++t){const auto &text=layer.texts[t];
@@ -2522,8 +2523,12 @@ int main(int argc,char **argv) {
                 // host's state, draws the same next values as the run that saved it (desync seen at 68100 when a
                 // guest joined just after a battle started loading).
                 step("initialization draws");if(!a.loading() || !a.atEnd())bozo::state::fields(a,host.seed,host.initializationDraws());
+                {bool open=a.loading()?false:host.controller.sendOpen();
+                    step("controller send");if(!a.loading() || !a.atEnd())bozo::state::fields(a,open);
+                    if(a.loading())host.controller.stateLoaded(open);}
+                // After the controller send: a state of the released game ends there.
                 step("session voices");if(!a.loading() || !a.atEnd())vp2s::serializeSessionVoices(a,host.native.lockstep());
-                if(a.loading())host.textures.finishStateLoad();
+                if(a.loading()){host.textures.finishStateLoad();host.mediaBuffers.stateLoaded();}
                 step("done");},
             [&]{for(auto why:{host.dbc->unsaveable(),host.sprites.unsaveable(),host.windows.unsaveable(),host.uiTexts.unsaveable(),host.scene.unsaveable()})
                     if(!why.empty())return why;

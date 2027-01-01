@@ -127,7 +127,7 @@ int main(int argc,char **argv){try{
     native.setFunctions(media_buffer_adapted_function_table,media_buffer_adapted_function_count,media_buffer_adapted_resume_table,media_buffer_adapted_resume_count);
     for(auto *d:{&old,&native}){d->boot(0x2ba600,0x1fff000);for(auto pc:{0x1371e0u,0x1371f0u,0x100ab0u,0x100b30u,0x2bd380u,0x132e40u,0x132c88u,0x1f4ce0u,0x1f4d38u,0x2b90a0u})d->bindLibrary(pc);}
     after.liveVideo=true;
-    old.runtime().port=&before;native.runtime().port=&after;constexpr uint32_t object=0x180000;
+    old.runtime().port=&before;native.runtime().port=&after;constexpr uint32_t object=0x180000;unsigned loadedWhileShown=0;
     for(unsigned seed=0;seed<64;++seed){
         auto &a=old.runtime(),&b=native.runtime();std::memset(a.memory.flat(),0xa5,bozo::kFlatBytes);
         put(a,object+0xce4ec,0x159af0u);put(a,object+0xc9990,0x190u);put(a,object+0xc99a0,0xc8000u);put(a,object+0xce4e0,0x320u);
@@ -272,6 +272,14 @@ int main(int argc,char **argv){try{
             check(heldPicture->version==1 && after.movie->version==2 && heldPicture->rgba==after.movie->rgba);
             const auto endTime=startTime+2*bozo::port::kEeClockHz*1001/30000;
             check(after.buffers.advanceMovie(&b,object,endTime-1,after)==0 && after.closed==closed);
+            // A save state loaded while the picture is on screen, instead of the game's own stop: it is closed (once), the stream
+            // and its decoder go, saves are allowed again, and the object prepares its next movie (this loop's next turn).
+            if((seed&12)==4 && (seed&32)){
+                check(after.buffers.playing() && held->closePresentation);
+                after.buffers.stateLoaded();held.reset();after.buffers.stateLoaded();++loadedWhileShown;
+                check(after.closed==closed+1 && !after.buffers.playing() && !after.buffers.outstanding());
+                continue;
+            }
             if(seed&8){
                 auto stop=converted;stop.pc=0x2bea60;stop.r[4].ud[0]=parent;const auto unchanged=stop;
                 check(vp2s::nativeMediaBufferInstruction(&stop,&b,0x2bea60)==false && !std::memcmp(&stop,&unchanged,sizeof(stop)));
@@ -327,6 +335,6 @@ int main(int argc,char **argv){try{
         }
         after.buffers.release(object);held.reset();
     }
-    check(after.created==after.freed);
-    std::puts("64 initializers +64 constructors +64 MPEG Create +192 callbacks +96 registrations +32 decoder resets +16 paired resets +64 video/PSS +128 audio/PSS CPU/RAM cases;30 native framing splits, capacity/YUV/flush, decoder lifetime/failure; no presentation qualification");return 0;
+    check(loadedWhileShown>0);check(after.created==after.freed);
+    std::puts("64 initializers +64 constructors +64 MPEG Create +192 callbacks +96 registrations +28 decoder resets +14 paired resets +2 states loaded over a picture +64 video/PSS +128 audio/PSS CPU/RAM cases;30 native framing splits, capacity/YUV/flush, decoder lifetime/failure; no presentation qualification");return 0;
 }catch(const std::exception &e){std::fprintf(stderr,"%s\n",e.what());return 1;}}

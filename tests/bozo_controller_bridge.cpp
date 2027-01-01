@@ -38,6 +38,11 @@ int main(int argc,char **){try{
     host.startImage("controller-inspection");
     host.advanceTo(0);host.advanceTo(10000000);host.advanceTo(10000000);
     if(controller.sampleCount()<4)throw std::runtime_error("native input tasks did not resume");
+    // A state loaded while a send was open: its completion never comes in the state. Left on, the plugged-in pad's samples
+    // wait for ever (port 1, without a pad, goes on); as the state says (none open), both ports go on.
+    uint64_t now=10000000;const auto samples=[&]{const auto before=controller.sampleCount();for(unsigned i=0;i<100;++i)host.advanceTo(now+=1000000);return controller.sampleCount()-before;};
+    controller.stateLoaded(true);const auto waiting=samples();controller.stateLoaded(false);const auto running=samples();
+    if(running<30 || (input.connected?waiting>running/2+1:waiting+2<running))throw std::runtime_error("the input does not follow the loaded state's open send");
     host.reset();controller.reset();host.startImage("Dbc_Manager.irx;1");host.startImage("ds2o_d.irx;1");
     if(controller.sampleCount()!=2)throw std::runtime_error("native controller reset mismatch");
     host.startImage("controller-inspection");

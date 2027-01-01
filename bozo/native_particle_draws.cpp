@@ -8,7 +8,9 @@
 #include "bozo/runtime_api.h"
 #include "../port/vp2s_music_math.h"
 #include <algorithm>
+#include <atomic>
 #include <cmath>
+#include <cstdio>
 #include <cstring>
 #include <format>
 #include <fstream>
@@ -98,9 +100,21 @@ NativeModelSubmission NativeParticleDraws::capture(Runtime *rt,NativeAssets &ass
         mat.blendA=alpha&3;mat.blendB=(alpha>>2)&3;mat.blendC=(alpha>>4)&3;mat.blendD=(alpha>>6)&3;mat.blendFix=(alpha>>32)&0xff;
         mat.depthTest=true;mat.depthWrite=false;mat.alphaTest=false;
     }else{
-    const auto kinds=value<uint32_t>(owner,0x628);const auto origin=assets.origin(kinds);if(!origin)throw std::runtime_error("native particle kinds lack allocation provenance");
+    const auto kinds=value<uint32_t>(owner,0x628);if(!kinds)throw std::runtime_error(std::format("native particle draw has no kind template (object {:x})",object));
+    // A Soul Crush frees the attacks' effect pack when it starts and its own when it ends, both while their last particles
+    // can still be drawn (as event 507's model, native_models.cpp): a template in freed memory keeps its identity while its
+    // bytes are still those it held at the free. Once the memory is used again the template is gone: nothing is drawn.
+    auto origin=assets.origin(kinds);const bool freed=!origin;
+    if(freed)origin=assets.retiredOrigin(kinds,0x10,record(rt,kinds,0x10));
+    if(freed && (origin || assets.wasFreed(kinds))){
+        static std::atomic<unsigned> told{0};
+        if(told.fetch_add(1)<8)std::fprintf(stderr,"[vp2s:particles] object %x draws the freed template %x: %s\n",object,kinds,origin?"still intact":"overwritten, not drawn");
+        if(!origin)return submission;
+    }
+    if(!origin)throw std::runtime_error(std::format("native particle kinds lack allocation provenance (object {:x}, kinds {:x}: {})",object,kinds,assets.describe(kinds)));
     m=material(*origin);kindData=record(rt,kinds,m.extent);
-    if(assets.origin(kinds,m.extent)!=origin)throw std::runtime_error("native particle kinds extend beyond their converted template");
+    if(freed && assets.retiredOrigin(kinds,m.extent,kindData)!=origin)return submission;   // partly used again
+    if(!freed && assets.origin(kinds,m.extent)!=origin)throw std::runtime_error("native particle kinds extend beyond their converted template");
     // +210 is not a draw input: 22fa50 turns it into draw bucket +60 = 2, and the
     // bucket lists (21ea80) only order the 22f140 calls; this draw never reads it.
     if(unsigned(kindData[0])*kindData[1]!=m.kinds || value<uint16_t>(owner,0x634)!=0)
@@ -108,10 +122,13 @@ NativeModelSubmission NativeParticleDraws::capture(Runtime *rt,NativeAssets &ass
             kindData[0],kindData[1],m.kinds,value<uint16_t>(owner,0x634),object,kinds));
     const auto fis=value<uint32_t>(owner,0x658);auto *descriptor=record(rt,fis,16);const TextureKey key{value<uint32_t>(descriptor,4),value<uint32_t>(descriptor,8)};
     const auto manager=word(rt,0x35de38);const auto slot=int16_t(word(rt,manager+0x2670)&0xffff);
-    if(slot<0 || slot>=256 || word(rt,manager+0x1008+16*slot)!=key.tag || word(rt,manager+8+16*slot)!=key.index)throw std::runtime_error("native particle FIS identity differs from selected game texture");
+    if(slot<0 || slot>=256 || word(rt,manager+0x1008+16*slot)!=key.tag || word(rt,manager+8+16*slot)!=key.index){
+        if(freed)return submission;   // its texture descriptor's memory is used again
+        throw std::runtime_error("native particle FIS identity differs from selected game texture");}
     // A key whose disc copies differ resolves by the origin of the texture header the info
     // block names (info + *(info+c), as the offline index locates it).
-    const auto header=fis+value<uint32_t>(descriptor,0xc);const auto headerOrigin=assets.origin(header,0x10);
+    const auto header=fis+value<uint32_t>(descriptor,0xc);auto headerOrigin=assets.origin(header,0x10);
+    if(!headerOrigin)headerOrigin=assets.retiredOrigin(header,0x10,guestBytes(rt,header,0x10));   // freed with the template
     const auto resolvedKey=headerOrigin?textures.resolve(key,*headerOrigin):key;
     const auto texture=textures.load(resolvedKey);const auto palette=texture->format==0x14?kindData[2]:0;
     // The draw uploads this copy to the slot's TEX0 blocks, and other draws name it there: battle 0x2f's model f1b800

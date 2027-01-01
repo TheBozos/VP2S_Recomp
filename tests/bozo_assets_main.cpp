@@ -90,6 +90,13 @@ int main(){try{
         check(span.origin(0x100080,16)==Origin{Kind::Part,7*2048,3,0});check(!span.origin(0x100000,256));
         rejects([&]{span.origin(0x70003fff,2);});
     }
+    {   // A freed part: named by its bytes at the free while they still stand, known as freed whatever they are now.
+        vp2s::NativeAssets n;std::vector<uint8_t> held(512);for(unsigned i=0;i<held.size();++i)held[i]=uint8_t(i*7);
+        n.discRead(0x140000,1,30);n.begin(0x1fe000,0x140000,0x150000,2);n.finish(0x1fe000,true,512);
+        check(!n.wasFreed(0x150010));n.release(0x150000,512,held.data());
+        check(!n.origin(0x150010) && n.wasFreed(0x150010) && n.wasFreed(0x1501ff) && !n.wasFreed(0x150200) && !n.wasFreed(0x14ffff));
+        check(n.retiredOrigin(0x150010,16,held.data()+16)==Origin{Kind::Part,30*2048,2,16});
+        held[20]^=1;check(!n.retiredOrigin(0x150010,16,held.data()+16) && n.wasFreed(0x150010));}
     // An independent per-byte oracle catches interval splitting, multi-source
     // copies, unknown overwrites and source/destination overlap in every step.
     vp2s::NativeAssets fuzz;

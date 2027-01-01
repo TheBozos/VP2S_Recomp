@@ -242,6 +242,18 @@ int main(int argc,char **argv){try{
      put(rt,0x210000u+0x20+32+44,uint32_t(1));bool rejected=false;
      try{passes.capture(&rt,assets,twoTextures,scene,particles,object);}catch(const std::runtime_error &){rejected=true;}check(rejected);
     }
+    {   // The template's part is freed while its points are still drawn (a Soul Crush's effect pack): the same picture while
+        // the memory stands, nothing once it is used again; a template never tracked still rejects.
+        initialize(rt,scene,assets,1);const auto live=draws.capture(&rt,assets,textures,scene,particles,object);check(live.batches.size()==1);
+        assets.release(kinds-0x20,0x130,rt.memory.hostPointer(kinds-0x20,0x130));check(!assets.origin(kinds));
+        const auto freed=draws.capture(&rt,assets,textures,scene,particles,object);
+        check(freed.batches.size()==1 && freed.batches[0].vertices.size()==live.batches[0].vertices.size());
+        for(size_t i=0;i<freed.batches[0].vertices.size();++i){const auto &a=freed.batches[0].vertices[i],&b=live.batches[0].vertices[i];
+            check(a.x==b.x && a.y==b.y && a.z==b.z && a.u==b.u && a.v==b.v && a.rgba==b.rgba);}
+        put(rt,kinds+0xf0,uint32_t(0x12345678));check(draws.capture(&rt,assets,textures,scene,particles,object).batches.empty());
+        put(rt,kinds+4,uint32_t(0x12345678));check(draws.capture(&rt,assets,textures,scene,particles,object).batches.empty());
+        assets=vp2s::NativeAssets{};bool rejected=false;
+        try{draws.capture(&rt,assets,textures,scene,particles,object);}catch(const std::runtime_error &){rejected=true;}check(rejected);}
     // Two kinds per pass (header z = 10 qwords, as aea42754/0+d20's z = 25 is five): a
     // 2x2 grid where pass 1 draws kind + 2; a point of kind 2 then runs past the template and rejects.
     {const auto wide=dir/"wide";files(wide);

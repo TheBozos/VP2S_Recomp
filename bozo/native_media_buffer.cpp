@@ -272,6 +272,10 @@ void NativeMediaBuffers::endPresentation(uint32_t object){
     if(entry->closePresentation){entry->closePresentation();entry->closePresentation={};}
     entry->presentationClosed=true;
 }
+void NativeMediaBuffers::stateLoaded(){
+    for(const auto &[object,entry]:prepared)if(entry->closePresentation){entry->closePresentation();entry->closePresentation={};}
+    pending.clear();creations.clear();resets.clear();demuxes.clear();prepared.clear();
+}
 bool NativeMediaBuffers::referenceEmpty(Runtime *rt,uint32_t mp)const{
     if(mp<0xce500)throw std::runtime_error("native movie reference query has no owner");
     const auto entry=prepared.at(mp-0xce500);

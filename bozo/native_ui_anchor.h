@@ -61,6 +61,13 @@ constexpr bool uiSceneTextClass(uint32_t type){return type==0x1748d0;}
 // The battle's result page (its title and labels, the numbers, the crystals, the lines): one page in the middle. Placed
 // piece by piece, the money's unit went to the right side and the title jumped between the sides as it came in.
 constexpr bool uiBattleResultClass(uint32_t type){return type==0x170fb0 || type==0x171060 || type==0x171110 || type==0x1711c0;}
+// The layer of a sealstone's effects ("Party Effects", "Area Effects" and a line for each, on entering a map or when a stone
+// is moved): bars that come in from the sides and lie largely outside the frame. By their whole length (65 % of the frame)
+// the titles counted as across it and stayed, while the lines under them went to the sides: what lies in the frame counts.
+constexpr bool uiSideBarLayer(uint32_t type){return type==0x168010;}
+inline UiBox uiInFrame(UiBox b,float gameWidth){
+    const float left=2048.f-gameWidth/2,right=2048.f+gameWidth/2;const auto in=[&](float x){return x<left?left:x>right?right:x;};
+    if(!b.empty()){b.x0=in(b.x0);b.x1=in(b.x1);}return b;}
 constexpr bool uiBattleMenuClass(uint32_t type){return type==0x171cf0;}
 // The feather and its glow in the menus' picture sheet (texels 0..39 x 176..215 and 216..255 of 256, half a texel inside).
 constexpr bool uiPointerPicture(const std::array<float,4> &uv){

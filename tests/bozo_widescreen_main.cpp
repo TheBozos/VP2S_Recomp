@@ -3,6 +3,7 @@
 // in an effect script and the game jumped to 0).
 #include "native_widescreen.h"
 #include "native_picture_effects.h"
+#include "native_reflections.h"
 #include "bozo/ee/dispatcher.h"
 #include "bozo/port.h"
 #include <cstdio>
@@ -64,5 +65,17 @@ int main(){try{
      vp2s::setGlow(100);vp2s::setSoftFocus(true);vp2s::saveDisplaySettings();vp2s::setGlow(0);vp2s::setSoftFocus(false);
      vp2s::loadDisplaySettings(file);check(vp2s::glow()==100 && vp2s::softFocusOn());
      vp2s::loadDisplaySettings({});std::filesystem::remove(file);}
+    const auto file=std::filesystem::temp_directory_path()/"vp2s_widescreen_check"/"display.ini";
+    std::filesystem::create_directories(file.parent_path());std::filesystem::remove(file);vp2s::loadDisplaySettings(file);
+    // Floor reflections: kept in display.ini, off by default.
+    check(!vp2s::floorReflections());vp2s::setFloorReflections(true);vp2s::saveDisplaySettings();vp2s::setFloorReflections(false);
+    vp2s::loadDisplaySettings(file);check(vp2s::floorReflections());
+    vp2s::setFloorReflections(false);vp2s::saveDisplaySettings();vp2s::setFloorReflections(true);
+    vp2s::loadDisplaySettings(file);check(!vp2s::floorReflections());
+    check(!vp2s::ambientOcclusion());vp2s::setAmbientOcclusion(true);vp2s::saveDisplaySettings();vp2s::setAmbientOcclusion(false);
+    vp2s::loadDisplaySettings(file);check(vp2s::ambientOcclusion() && !vp2s::floorReflections());
+    vp2s::setAmbientOcclusion(false);vp2s::saveDisplaySettings();vp2s::setAmbientOcclusion(true);
+    vp2s::loadDisplaySettings(file);check(!vp2s::ambientOcclusion());
+    std::filesystem::remove(file);std::filesystem::remove(file.parent_path());
     std::puts("widescreen cameras: ok");return 0;
 }catch(const std::exception &e){std::fprintf(stderr,"%s\n",e.what());return 1;}}

@@ -1,5 +1,6 @@
 #include "native_widescreen.h"
 #include "native_env.h"
+#include <algorithm>
 #include <cmath>
 #include "native_flare.h"
 #include "native_cast.h"
@@ -130,13 +131,14 @@ std::vector<bozo::render::Vertex> nativeFlareRays(const uint8_t *element,const u
             previous=end;}}
     return out;
 }
-// 256404..2565b8: SPRITEs of 64 x height from x = 0x800 - width / 2 (+ 64 i), y = 0x800 - height / 2.
+// 256404..2565b8: SPRITEs of 64 x height from x = 0x800 - width / 2 (+ 64 i), y = 0x800 - height / 2. The game's widths are
+// whole strips; the widescreen one is not (684 for 512), so a part strip comes last.
 std::vector<bozo::render::Vertex> nativeFlareFlash(uint32_t colour,uint32_t intensity,int16_t width,int16_t height){
     Ee e;std::vector<bozo::render::Vertex> out;
     const auto alpha=uint32_t(Ee::toInt(e.mul(k128,intensity)));const auto rgba=(colour&0xffffff)|alpha<<24;
-    const int32_t strips=width/64,x0=0x800-width/2,y0=0x800-height/2,y1=y0+height;
+    const int32_t strips=(width+63)/64,x0=0x800-width/2,y0=0x800-height/2,y1=y0+height;
     for(int32_t i=0;i<strips;++i){
-        const float l=float(x0+64*i),r=float(x0+64*(i+1));
+        const float l=float(x0+64*i),r=float(x0+std::min(64*(i+1),int32_t(width)));
         const bozo::render::Vertex q[4]={{l,float(y0),0,0,0,rgba,1,1},{r,float(y0),0,0,0,rgba,1,1},{l,float(y1),0,0,0,rgba,1,1},{r,float(y1),0,0,0,rgba,1,1}};
         for(unsigned k:{0u,1u,2u,1u,3u,2u})out.push_back(q[k]);}
     return out;

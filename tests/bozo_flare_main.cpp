@@ -1,5 +1,6 @@
 #include "native_flare.h"
 #include <bit>
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
@@ -93,6 +94,9 @@ int main(){try{
      call.f[0]=w(2000.f);check(!vp2s::nativeFlareDisc(e.bytes,call,t).empty(),"centred light drawn");culled+=3;}
     // The flash: 640 / 64 = 10 sprites of 64 x 448 from (1728, 1824), alpha FTOI(128 f).
     const auto flash=vp2s::nativeFlareFlash(0x102030,w(0.75f),640,448);check(flash.size()==60,"flash sprite count");
+    // Widescreen: 512 x 4/3 = 684 is ten strips and a part; the flash must reach both edges and no further.
+    const auto wide=vp2s::nativeFlareFlash(0x102030,w(0.75f),684,448);float left=4096,right=0;for(const auto &v:wide){left=std::min(left,v.x);right=std::max(right,v.x);}
+    check(wide.size()==66 && left==2048-342 && right==2048+342,"widescreen flash covers the shown width");
     check(flash[0].x==1728 && flash[0].y==1824 && flash[4].x==1792 && flash[4].y==2272 && flash[0].rgba==(0x102030u|96u<<24),"flash geometry");
     // The colour scale: 255 x 255 stays 255, 255 x 128 is 128, 0 is 0.
     check(vp2s::nativeFlareChannel(255,255)==255 && vp2s::nativeFlareChannel(255,128)==128 && vp2s::nativeFlareChannel(0,200)==0,"colour scale");

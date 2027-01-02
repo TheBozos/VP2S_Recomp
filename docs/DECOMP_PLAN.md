@@ -1913,3 +1913,9 @@ a loop and that loop hides everything else.
   plain file of a decomp run holds filler where data has moved out, so equal hashes of it say little.
 - Battle 0x18 from a town state runs one frame late from frame 7726 on against the originals: a sound or disc request
   ends a frame later. It did so before this work too.
+- **A wait behind a black screen can be shorter.** Plain C++ charges no cycles, so what the original computes for many
+  frames takes none here. After the opening movie the first cutscene starts 98 frames (1.6 s) sooner than in the
+  original, then runs with that same gap: a map script's checksum of the executable (`422b50`, 1.2 MB) and the memory
+  routines it calls. The disc reads are the same, in the same order. Shown both ways from a state at frame 11900: with
+  only `mod003::,fn_10` decompiled the next read starts at 11968, with only those original at 12065, as without the
+  decompiled code. So pictures taken at the same frame number show other moments past a loading; compare them by scene.

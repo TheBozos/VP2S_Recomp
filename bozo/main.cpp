@@ -622,18 +622,19 @@ public:
     std::set<uint32_t> overlayExternals;
     vp2s::NativeMediaBuffers mediaBuffers;
     vp2s::NativeMediaBuffers &nativeMediaBuffers()override{return mediaBuffers;}
-    void presentNativeMovie(uint32_t object,const bozo::libs::YuvPicture &picture,uint64_t version)override{flushDeferredModels();
+    void presentNativeMovie(uint32_t object,const bozo::libs::YuvPicture &picture,uint64_t version,std::array<float,2> scale)override{flushDeferredModels();
         const auto target=scene.frameTarget();if(!target)throw std::runtime_error("native movie has no active presentation target");
-        // Widescreen: the 4:3 movie stays 4:3, centred, black at the sides.
+        // The movies are 16:9 pictures: Widescreen shows them as wide as that, a 4:3 screen between the game's black bars.
         bozo::render::Screen screen;screen.width=target->displayWidth();screen.height=target->height;
         screen.originX=2048-target->displayWidth()/2;screen.originY=2048-target->height/2;
+        const float width=std::min(target->displayWidth(),target->width*4/3.f)*scale[0],height=target->height*scale[1];
         const auto texture=vp2s::nativeMoviePicture(picture,0x5650325300000000ull|object,version);
         if(VP2S_ENV("VP2S_BOZO_TRACE_QUEUES") && (version<=2 || version%30==0)){
             uint64_t sum=0;uint32_t lit=0;
             for(const auto rgba:texture->rgba){const auto rgb=(rgba&255)+((rgba>>8)&255)+((rgba>>16)&255);sum+=rgb;if(rgb>30)++lit;}
             std::fprintf(stderr,"[vp2s:media] native movie pixels version=%llu meanRGB=%.3f lit=%u\n",(unsigned long long)version,double(sum)/(texture->rgba.size()*3),lit);
         }
-        bozo::render::Renderer::instance().setBackdrop(texture,screen,2048-target->width/2,screen.originY,target->width,screen.height,true);
+        bozo::render::Renderer::instance().setBackdrop(texture,screen,2048-width/2,2048-height/2,width,height,true);
     }
     void closeNativeMovie(uint32_t)override{bozo::render::Renderer::instance().clearBackdrop();}
     vp2s::NativeUiSprites sprites;
@@ -673,11 +674,12 @@ public:
             if(!text->window && text->glyphs.empty() && !text->icons.empty() && std::all_of(text->icons.begin(),text->icons.end(),[](const auto &icon){return vp2s::uiPointerPicture(icon.uv);})){
                 pointers.push_back({boxes.size(),box});box={};}
             // The battle's words over a character ("Target", "Stun") stand on the scene, as the marker below them does.
-            if(vp2s::uiSceneTextClass(text->type))box={};
+            if(vp2s::uiSceneTextClass(text->type) || vp2s::uiMovieTextClass(text->type))box={};
             boxes.push_back(box);shown.push_back(vp2s::uiShownBox(box,shownIn));}
         if(vp2s::uiSideBarLayer(layer.type)){for(auto &b:boxes)b=vp2s::uiInFrame(b,float(frame->width));for(auto &b:shown)b=vp2s::uiInFrame(b,float(frame->width));}
         if(vp2s::uiOneLineLayer(layer.type)){vp2s::uiJoin(boxes);vp2s::uiJoin(shown);}
         auto shifts=vp2s::uiAnchors().shifts(boxes,frame->width,frame->displayWidth(),false,shown,scissors);
+        for(size_t t=0;t<layer.texts.size();++t)if(vp2s::uiMovieTextClass(layer.texts[t]->type))shifts[t]={0,std::min(float(frame->displayWidth())/frame->width,4/3.f)};
         for(const auto &[at,box]:pointers)shifts[at]=vp2s::uiAnchors().pointerPlace(box,frame->width,frame->displayWidth());
         for(size_t t=0;t<layer.texts.size();++t){const auto &text=layer.texts[t];
         const auto shift=vp2s::uiShift(shifts[t]);const float *identity=shift.data();

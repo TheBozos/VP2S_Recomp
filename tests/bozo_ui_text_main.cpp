@@ -89,9 +89,8 @@ int main(int argc,char **argv){try{
         if(expected)check(held->glyphs[0].box[0]==999.f && held->glyphs[0].picture->rgba[0]==0x20000011);
         R5900Context dying{};dying.pc=0x2f0de0;dying.r[4].ud[0]=object;
         if(seed&1){
-            put(b,object,0x15bd70u);dying.r[31].uw[0]=0x373ee0;
-            // (By its class: plain C++ calls the destructor with no return address.)
-            auto invalid=dying;put(b,object,0x15bd74u);bool rejected=false;
+            // The base class 15a170 is never released on its own; the opening movie's 15bd70 is.
+            put(b,object,0x15a170u);auto invalid=dying;bool rejected=false;
             try{vp2s::nativeUiTextInstruction(&invalid,&b,0x2f0de0);}catch(const std::exception &){rejected=true;}
             check(rejected && after.texts.text(object)==held);put(b,object,0x15bd70u);
         }

@@ -169,7 +169,9 @@ bool nativeWidescreenInstruction(R5900Context *c,Runtime *rt,uint32_t pc){
     if(const auto *site=std::ranges::find(kShapeSites,pc,&ShapeSite::pc);site!=std::end(kShapeSites)){
         const auto word=guest<uint32_t>(rt,pc);if(!word || *word!=site->word)return false;   // another overlay's code
         const unsigned rt_=(site->word>>16)&31,rd=(site->word>>11)&31;
-        c->r[rd].ud[0]=widescreenRequested()?0:c->r[rt_].ud[0]>>63;
+        // The movies (3742f0, 42e860) and the opening's credits (373a34) keep the game's answer: 16:9 pictures, shown as such.
+        const bool movie=pc==0x3742f0 || pc==0x42e860 || pc==0x373a34;
+        c->r[rd].ud[0]=widescreenRequested() && !movie?0:c->r[rt_].ud[0]>>63;
         // The world map (mod010) writes a name at a town's place: sp+1e0 is that place from the frame's centre, 16 rows up.
         if(pc==0x4918f4)scenePlace(rt,c->r[29].uw[0]+0x1e0,16);
         return true;}

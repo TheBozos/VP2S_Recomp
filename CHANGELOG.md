@@ -15,6 +15,9 @@ and versions follow [Semantic Versioning](https://semver.org/).
   disc's program and stops itself on purpose when it was changed; that check no longer stops it.
 - Movies inside the story, such as the king's execution: the subtitles show with the picture (#32). None showed during the
   movie, and they all ran after it over a black screen, in every language.
+- The opening movie of a new game shows its staff credits, as on the PS2. They were never drawn.
+- Movies have their right shape: they fill a widescreen picture, and stand between black bars on a 4:3 one, as on the PS2.
+  They were drawn too narrow in widescreen and too tall on 4:3.
 - The glass bridge to Valhalla (#32) is clear again, with what is behind it bent in the glass. It was drawn as blurred solid
   blocks, and flickered between the two.
 - Widescreen: the "Skip" button during a Soul Crush stays on its plate as it slides in. It jumped off and back.

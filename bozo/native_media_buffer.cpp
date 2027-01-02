@@ -247,7 +247,12 @@ int NativeMediaBuffers::advanceMovie(Runtime *rt,uint32_t object,uint64_t now,Me
     bozo::libs::YuvPicture picture;
     if(!entry->video.takePicture(*entry->decoder,picture))return 0;
     if(!video.frameRateNumerator || !video.frameRateDenominator)throw std::runtime_error("native decoded movie has no sequence frame rate");
-    presenter.presentNativeMovie(object,picture,entry->displayedPictures+1);
+    // The game's picture queue holds the picture's scale at +80c4 / +80c8 (374324 / 42e894: 1 x 1 on a 16:9 screen, 1 x 0.75
+    // between black bars on a 4:3 one), which its own draw 2bc6e8 takes.
+    std::array<float,2> scale{1,1};
+    if(const auto at=word(rt,object+0x15e640);at>=0x100000 && at<0x2000000-0x80cc)for(unsigned i=0;i<2;++i){
+        const auto v=std::bit_cast<float>(word(rt,at+0x80c4+i*4));if(v>0.1f && v<=2.f)scale[i]=v;}
+    presenter.presentNativeMovie(object,picture,entry->displayedPictures+1,scale);
     entry->closePresentation=[&presenter,object]{presenter.closeNativeMovie(object);};
     if(!entry->presentationStarted){entry->presentationBase=now;entry->presentationStarted=true;}
     ++entry->displayedPictures;

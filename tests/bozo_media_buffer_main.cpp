@@ -59,9 +59,9 @@ void videoFraming(){
 }
 struct Host:bozo::ee::Host,bozo::port::Host,vp2s::MediaBufferOwner {
     unsigned created=0,freed=0;bool fail=false,pauseMem=false,liveVideo=false;uint32_t allocation=0;struct Pause{};
-    unsigned presented=0,closed=0;std::shared_ptr<const bozo::render::Texture> movie;
+    unsigned presented=0,closed=0;std::array<float,2> movieScale{};std::shared_ptr<const bozo::render::Texture> movie;
     std::vector<uint32_t> deletedSemaphores,freedObjects;
-    void presentNativeMovie(uint32_t object,const bozo::libs::YuvPicture &picture,uint64_t version)override{
+    void presentNativeMovie(uint32_t object,const bozo::libs::YuvPicture &picture,uint64_t version,std::array<float,2> scale)override{movieScale=scale;
         movie=vp2s::nativeMoviePicture(picture,object,version);++presented;
     }
     void closeNativeMovie(uint32_t)override{++closed;}
@@ -268,8 +268,11 @@ int main(int argc,char **argv){try{
             for(auto at:{held->mp,held->mp+4,held->mp+8,object+0x15e654,object+0x15e658})std::memcpy(a.memory.hostPointer(at,4),b.memory.hostPointer(at,4),4);
             check(after.buffers.advanceMovie(&b,object,startTime+period-1,after)==0 && after.presented==presentations+1);
             check(!std::memcmp(a.memory.flat(),b.memory.flat(),bozo::kFlatBytes));
+            check(after.movieScale==(std::array<float,2>{1,1}));   // none set yet
+            for(auto *m:{&a,&b}){put(*m,0x710000u+0x80c4,0x3f800000u);put(*m,0x710000u+0x80c8,0x3f400000u);}   // 4:3: between black bars
             auto heldPicture=after.movie;
             check(after.buffers.advanceMovie(&b,object,startTime+period,after)==0 && after.presented==presentations+2 && held->video.finished());
+            check(after.movieScale==(std::array<float,2>{1,0.75f}));
             {uint32_t shown=0;std::memcpy(&shown,b.memory.hostPointer(0x7180c0,4),4);check(shown==2);}put(a,0x710000u+0x80c0,2u);
             check(heldPicture->version==1 && after.movie->version==2 && heldPicture->rgba==after.movie->rgba);
             const auto endTime=startTime+2*bozo::port::kEeClockHz*1001/30000;

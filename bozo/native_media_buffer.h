@@ -79,7 +79,8 @@ class MediaBufferOwner {
 public:
     virtual ~MediaBufferOwner()=default;
     virtual NativeMediaBuffers &nativeMediaBuffers()=0;
-    virtual void presentNativeMovie(uint32_t,const bozo::libs::YuvPicture &,uint64_t){throw std::runtime_error("native movie presenter is missing");}
+    // The scale: the game's for its picture, about the frame's centre (1 x 0.75 on a 4:3 screen: its movies are 16:9).
+    virtual void presentNativeMovie(uint32_t,const bozo::libs::YuvPicture &,uint64_t,std::array<float,2>){throw std::runtime_error("native movie presenter is missing");}
     virtual void closeNativeMovie(uint32_t){throw std::runtime_error("native movie presenter is missing");}
 };
 std::optional<bool> nativeMediaBufferInstruction(R5900Context *,Runtime *,uint32_t pc);

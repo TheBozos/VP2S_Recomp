@@ -83,7 +83,7 @@ struct Call {
     // original faults).
     // A record moved out of guest RAM (moved.h) is read and written where it lives now.
     // One call an access, to a function compiled for speed (access.cpp): the generated files are compiled at -Og, where a
-    // plain inline function stays a call, and an access was two or three of them (a seventh of a cutscene's time, map 493).
+    // plain inline function stays a call, and an access was two or three of them.
     // Built into each caller instead, the program was 160 MB larger.
     template<class T> [[gnu::always_inline]] T load(uint32_t at)const{
         if constexpr(sizeof(T)==1)return std::bit_cast<T>(in8(at));

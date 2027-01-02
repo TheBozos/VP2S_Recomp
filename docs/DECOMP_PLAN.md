@@ -1896,3 +1896,20 @@ Checked: 30 tests (the comparisons with the original code, co-op, language, mode
 0.1.25 install updated to this version and built again (22 minutes, 4.7 GB); 103 maps and 14 battles started from a save state
 0.1.25 made. The tests' first round of those maps was void and was repeated: the state was missing, and a game that cannot open
 its state goes on to the title without an error. Count the `[state] loaded` lines, not only the endings.
+
+## Frame cost (2027-01-02)
+
+Game thread's own time per frame, median, hidden window, 0.1.25 / before / after: town 8.1 / 14.6 / 10.6 ms, battle 0x18
+8.5 / 13.4 / 10.2, map 493 7.5 / 11.2 / 9.4. Measured side by side in the window: without it, a frame done early waits in
+a loop and that loop hides everything else.
+
+- `Frame::waitVblanks`: the turns before the one that stops are counted, not made.
+- `moved::at` answers the usual cases from one cache line (`PageSlot::held`); `decomp/access.cpp` holds one function per
+  kind of access.
+- Calls find their routine in a table by address; main's and mod001's are checked for presence once (`kOverlays`).
+- `Call::native` knows the retired sites. Ten drafts whose handler does their vector work no longer do it a second time
+  (`DRAFTS_WITH_HANDLER`, tools/vp2_decomp_generate.py); this also took away most last-digit differences from main.
+- To compare the whole state: a decomp run's `END_RAM` file `.inplace` against the plain file of `VP2S_DECOMP=off`. The
+  plain file of a decomp run holds filler where data has moved out, so equal hashes of it say little.
+- Battle 0x18 from a town state runs one frame late from frame 7726 on against the originals: a sound or disc request
+  ends a frame later. It did so before this work too.

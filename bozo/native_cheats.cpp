@@ -29,6 +29,8 @@ const std::vector<NativeCheatSwitch> &nativeCheatSwitches(){
         {"menuAlways",&C::menuAlways,"Battle menu always available","Menu Ready","No wait for the battle menu."},
         {"autoAttack",&C::autoAttack,"Auto attack","Auto Attack","The party attacks by itself."},
         {"crystals40k",&C::crystals40k,"40000 crystals per battle","Crystal 40k","40000 crystals per battle."},
+        {"fullGauge",&C::fullGauge,"Special attack gauge full after one hit","Full Gauge","One hit fills the special gauge."},
+        {"fastSkills",&C::fastSkills,"Skills mastered in one battle","Fast Skills","One win masters equipped skills."},
         {"lateCharacters",&C::lateCharacters,"Late-game characters allowed early","Late Chars","Late characters fight early."},
         {"noEncounters",&C::noEncounters,"No encounters (Elusive Air Law)","Encounters","Turn random battles off."},
         {"infinitePhotons",&C::infinitePhotons,"No photon limit","Inf Photons","No limit of 3 photons."},
@@ -113,6 +115,7 @@ template<class C,class F> void eachSwitch(C &c,F &&f){
     f(c.menuAlways);f(c.autoAttack);f(c.lateCharacters);f(c.crystals40k);f(c.noEncounters);f(c.infinitePhotons);f(c.party36);f(c.equipAll);
     f(c.dupeAttacks);f(c.skillPoints36);f(c.sealstoneSwaps);f(c.unlockSealstones);f(c.keepCharacters);f(c.floatCircle);f(c.weaponMods);
     f(c.noAliciaShadow);f(c.noShadows);f(c.noSkyBloom);f(c.noSun);f(c.noOverlay);f(c.noForestFilter);f(c.noFoliageShadows);
+    f(c.fullGauge);f(c.fastSkills);   // new ones at the end: a state's list is read by place
 }
 std::vector<int64_t> switchValues(NativeCheats &c){std::vector<int64_t> v;eachSwitch(c,[&](auto &s){v.push_back(int64_t(s.load()));});return v;}
 SessionSettings ownSettings(){return {gameRate(),stickDeadZone(),widescreenStretched()};}
@@ -351,6 +354,9 @@ constexpr CheatSite kCheatSites[]={
     {0x3a0018,0x00821024,&NativeCheats::autoAttack,"attack button"},
     {0x398e10,0x00031ffe,&NativeCheats::lateCharacters,"late-game character check"},
     {0x3d39ec,0x2610d98a,&NativeCheats::crystals40k,"crystal reward"},
+    {0x3954f8,0x348596fd,&NativeCheats::fullGauge,"special gauge"},
+    {0x4139c0,0x348596fd,&NativeCheats::fullGauge,"special gauge"},
+    {0x3d09fc,0x02c2b021,&NativeCheats::fastSkills,"skill progress"},
     // mod001 (resident): the AP cost of an attack (306754) and of a spell (3067b4).
     {0x306754,0x2442ffd9,&NativeCheats::cheapSkills,"attack AP cost"},
     {0x3067b4,0x2442ff93,&NativeCheats::cheapSkills,"spell AP cost"},
@@ -438,7 +444,7 @@ std::optional<bool> nativeCheatSiteInstruction(R5900Context *c,Runtime *rt,uint3
     static const bool trace=VP2S_ENV("VP2S_CHEAT_SITE_TRACE")!=nullptr;
     if(trace){static std::array<std::atomic<bool>,std::size(kCheatSites)> seen{};
         if(!seen[size_t(site-kCheatSites)].exchange(true))std::fprintf(stderr,"[vp2s:cheats] site %x (%s) changed\n",pc,site->name);}
-    constexpr unsigned at=1,v0=2,v1=3,a0=4,a1=5,a2=6,s0=16,s3=19,s5=21;
+    constexpr unsigned at=1,v0=2,v1=3,a0=4,a1=5,a2=6,s0=16,s3=19,s5=21,s6=22;
     switch(pc){
     case 0x3a8ca0:case 0x405e18:case 0x41a00c:return true;                 // the AP store skipped
     case 0x41a368:setReg(c,v0,1);return false;                             // 41a250 returns 1 (as `jr ra` with v0=1 there)
@@ -451,6 +457,11 @@ std::optional<bool> nativeCheatSiteInstruction(R5900Context *c,Runtime *rt,uint3
     case 0x3a0018:setReg(c,v0,1);return true;
     case 0x398e10:setReg(c,v1,1);return true;
     case 0x3d39ec:setReg(c,s0,40000);return true;
+    // `ori a1, a0, 0x96fd`, the gauge's clamp (11808 + 7ef4 + 1): the value not under it becomes the most, as Trulio's pnach.
+    case 0x3954f8:case 0x4139c0:setReg(c,a1,0);return true;
+    // The results (3d0030) for each skill the equipment gives: s6 is its progress + 196b, `addu s6, s6, v0` adds the
+    // battle's gain. 1d53 (progress 1000) is mastered: the game marks it, lists it and stores it itself.
+    case 0x3d09fc:setReg(c,s6,0x1d53);return true;
     case 0x41cb1c:writeWord(rt,uint32_t(reg(c,s5))+0x760,0x41200000);setReg(c,v0,0x41200000);return false;   // as the branch 41cb04 not taken
     case 0x413c08:setReg(c,v0,1);return true;
     case 0x3b5e58:setReg(c,v0,int64_t(c->r[s3].sd[0]<36));return true;

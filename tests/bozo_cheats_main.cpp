@@ -189,6 +189,14 @@ int main(){try{
      for(uint32_t k=0;k<4;++k)put(rt,ids+4*k,0x0b);x.r[11].ud[0]=7;
      check(vp2s::nativeCheatSiteInstruction(&x,&rt,kBanterSite)==true && x.r[11].ud[0]==1,"four Alicias: the Alicia-Rufus row does not qualify");
      put(rt,ids+4,3);check(vp2s::nativeCheatSiteInstruction(&x,&rt,kBanterSite)==true && x.r[11].ud[0]==0,"with Rufus it does");}
+    // Issue #9: one hit fills the gauge (its clamp's bound becomes 0), one win masters a skill (progress 1000).
+    {R5900Context x{};put(rt,0x3954f8,0x348596fd);put(rt,0x4139c0,0x348596fd);put(rt,0x3d09fc,0x02c2b021);
+     for(const uint32_t pc:{0x3954f8u,0x4139c0u,0x3d09fcu})check(vp2s::nativeCheatSiteInstruction(&x,&rt,pc)==false,"gauge and skills as compiled with the cheats off");
+     cheats.fullGauge=true;
+     for(const uint32_t pc:{0x3954f8u,0x4139c0u}){x.r[5].ud[0]=7;check(vp2s::nativeCheatSiteInstruction(&x,&rt,pc)==true && x.r[5].ud[0]==0,"the gauge is full after a hit");}
+     x.r[22].ud[0]=0x196b+40;x.r[2].ud[0]=12;check(vp2s::nativeCheatSiteInstruction(&x,&rt,0x3d09fc)==false,"each of the two cheats alone");
+     cheats.fastSkills=true;check(vp2s::nativeCheatSiteInstruction(&x,&rt,0x3d09fc)==true && x.r[22].ud[0]==0x196b+1000,"a skill mastered in one battle");
+     cheats.fullGauge=cheats.fastSkills=false;}
     // Keep my cheats (issue #9): off, nothing but the choice is written; on, the switches come back at the next start.
     {const auto file=std::filesystem::temp_directory_path()/"vp2s_cheats_check.ini";std::error_code gone;std::filesystem::remove(file,gone);
      const auto text=[&]{std::ifstream in(file);return std::string(std::istreambuf_iterator<char>(in),{});};

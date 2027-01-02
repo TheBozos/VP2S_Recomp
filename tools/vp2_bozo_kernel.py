@@ -1208,6 +1208,8 @@ MOD014_SPRITE_DESTRUCTORS=((0x49a6b0,0x169fc0,'7228764d37dee4e8fb87dcb546b8a08f3
 CHEAT_SITES={
     'mod028':((0x3a8ca0,0xa4a80022),(0x405e18,0xa4e30022),(0x41a00c,0xa5030022),(0x41a368,0xdfbf0040),(0x41a528,0x2442ff67),
               (0x371cb0,0x3063ffff),(0x46e59c,0x3063ffff),(0x3a0018,0x00821024),(0x398e10,0x00031ffe),(0x3d39ec,0x2610d98a),
+              # issue #9: the special attack gauge's two clamps, a skill's progress at the results
+              (0x3954f8,0x348596fd),(0x4139c0,0x348596fd),(0x3d09fc,0x02c2b021),
               # the cheat flag (issue #10): never set, cleared where read (native_code_check.cpp)
               (0x3ad640,0xa0a20008),(0x431cb8,0xa0a20008),(0x3c019c,0x90630008),(0x3d2644,0x90a20008),
               # the over-level stall (issue #22): its random draw never counts (native_code_check.cpp)

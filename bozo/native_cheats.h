@@ -54,6 +54,8 @@ struct NativeCheats {
     std::atomic<bool> cheapHeavenly{false};    // Freya's Heavenly Punishment costs 15 AP instead of 42
     std::atomic<bool> menuAlways{false};       // the battle menu has no cooldown
     std::atomic<bool> autoAttack{false};       // party members attack as if their button were held
+    std::atomic<bool> fullGauge{false};        // issue #9: any gain fills the special attack (Soul Crush) gauge
+    std::atomic<bool> fastSkills{false};       // issue #9: a won battle masters the skills the equipment gives
     std::atomic<bool> lateCharacters{false};   // late-game characters in battle early no longer stop the game
     std::atomic<bool> crystals40k{false};      // a battle's crystal reward becomes 40000
     std::atomic<bool> noEncounters{false};     // the Elusive Air Law sealstone's effect: no encounter

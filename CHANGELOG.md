@@ -8,6 +8,12 @@ and versions follow [Semantic Versioning](https://semver.org/).
 ### Added
 - **Keep my cheats** in F2 > Cheats: the cheats you turn on, there or in the camp menu, are on again the next time you
   play (#9). Off by default.
+- Two cheats (#9): the special attack gauge is full after one hit, and a won battle masters the skills your equipment gives.
+- F2 > Video: pixelated textures, the unfiltered look of a PS1 game. Off by default.
+
+### Changed
+- BozoEngine 0.7.133 (from 0.7.125). It lets the game draw its own effects inside the 3D picture, for floor reflections and
+  ambient occlusion (#48).
 
 ### Fixed
 - Widescreen: the white glare of the sun stopped short of the right edge of the picture and left a darker strip there, for

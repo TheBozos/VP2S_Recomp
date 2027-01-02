@@ -5,6 +5,10 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- Widescreen: the white glare of the sun stopped short of the right edge of the picture and left a darker strip there, for
+  example in the cutscene over the forest. It now covers the whole picture.
+
 ## [0.1.26] - 2027-01-01
 
 ### Fixed

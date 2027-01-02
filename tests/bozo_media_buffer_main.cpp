@@ -260,6 +260,7 @@ int main(int argc,char **argv){try{
             const auto presentations=after.presented,closed=after.closed;constexpr uint64_t startTime=1000000;
             const auto period=bozo::port::kEeClockHz*1001/30000;
             check(after.buffers.advanceMovie(&b,object,startTime,after)==0 && after.presented==presentations+1);
+            {uint32_t shown=0;std::memcpy(&shown,b.memory.hostPointer(0x7180c0,4),4);check(shown==1);}put(a,0x710000u+0x80c0,1u); // the count an event's subtitles wait on
             auto readiness=converted;readiness.r[20].ud[0]=object+0x15e680;readiness.r[2].ud[0]=0x710000;readiness.r[1].ud[0]=0x720000;
             auto expectedReadiness=readiness;expectedReadiness.r[2].ud[0]=1;
             check(vp2s::nativeMediaBufferInstruction(&readiness,&b,0x2bd5d8)==true && !std::memcmp(&readiness,&expectedReadiness,sizeof(readiness)));
@@ -269,6 +270,7 @@ int main(int argc,char **argv){try{
             check(!std::memcmp(a.memory.flat(),b.memory.flat(),bozo::kFlatBytes));
             auto heldPicture=after.movie;
             check(after.buffers.advanceMovie(&b,object,startTime+period,after)==0 && after.presented==presentations+2 && held->video.finished());
+            {uint32_t shown=0;std::memcpy(&shown,b.memory.hostPointer(0x7180c0,4),4);check(shown==2);}put(a,0x710000u+0x80c0,2u);
             check(heldPicture->version==1 && after.movie->version==2 && heldPicture->rgba==after.movie->rgba);
             const auto endTime=startTime+2*bozo::port::kEeClockHz*1001/30000;
             check(after.buffers.advanceMovie(&b,object,endTime-1,after)==0 && after.closed==closed);

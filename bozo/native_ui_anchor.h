@@ -40,6 +40,10 @@ public:
     // all transparent, while a target is chosen, and the target's caption at the same place belongs at the side.
     void battleMenu(const std::vector<UiBox> &boxes){UiBox all;for(const auto &b:boxes)if(!b.empty()){all.add(b.x0,b.y0);all.add(b.x1,b.y1);}if(!all.empty())menus.push_back(all);}
     UiPlace pointerPlace(const UiBox &pointer,float gameWidth,float displayWidth);
+    // The field map's panel (160 of 512 wide), which R2 grows to the whole frame and back: from its place at the left side it
+    // grows as wide as the picture, its left edge staying there. By its width alone it jumped to the middle half way, and the
+    // place's name, which comes in with its last step, was taken for a piece of it and stayed in the middle.
+    UiPlace mapPanel(const UiBox &panel,float gameWidth,float displayWidth);
 };
 UiAnchors &uiAnchors();
 // What shows of a piece inside the scissor set before it (none: all of it; nothing left: empty).
@@ -68,6 +72,11 @@ constexpr bool uiSideBarLayer(uint32_t type){return type==0x168010;}
 inline UiBox uiInFrame(UiBox b,float gameWidth){
     const float left=2048.f-gameWidth/2,right=2048.f+gameWidth/2;const auto in=[&](float x){return x<left?left:x>right?right:x;};
     if(!b.empty()){b.x0=in(b.x0);b.x1=in(b.x1);}return b;}
+// The layer under the overall map (R2): the treasure chest and the map with how much of each is found, one line. Piece by
+// piece, the first half went to the side and the map's "84%" stayed behind.
+constexpr bool uiOneLineLayer(uint32_t type){return type==0x16d5e0;}
+inline void uiJoin(std::vector<UiBox> &boxes){UiBox all;for(const auto &b:boxes)if(!b.empty()){all.add(b.x0,b.y0);all.add(b.x1,b.y1);}
+    for(auto &b:boxes)if(!b.empty())b=all;}
 constexpr bool uiBattleMenuClass(uint32_t type){return type==0x171cf0;}
 // The feather and its glow in the menus' picture sheet (texels 0..39 x 176..215 and 216..255 of 256, half a texel inside).
 constexpr bool uiPointerPicture(const std::array<float,4> &uv){

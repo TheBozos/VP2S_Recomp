@@ -68,7 +68,9 @@ std::vector<UiPlace> UiAnchors::shifts(const std::vector<UiBox> &input,float gam
     for(size_t r=0;r<boxes.size();++r){if(root(r)!=r || cluster[r].empty())continue;const auto &c=cluster[r];
         // A cluster already placed this frame that it overlaps most decides; else its own place:
         // in frame pixels, starting in the left 12 % (centre left of 40 %) or ending in the right 12 % (centre right of 60 %).
-        float shift=0,best=0;bool placed=false;
+        // Wholly inside several, the smallest decides, not the first drawn: the Soul Crush's "Skip" slides in on a plate of
+        // its own across the HUD's wide panel; drawn after that panel, its button and word jumped off the plate.
+        float shift=0,best=0,tight=0;bool placed=false;
         // A name at a place of the scene stays with it.
         for(const auto *list:{&points,&pointsBefore})for(const auto &[px,py]:*list){
             const float x=2048.f+px*gameWidth/640,y=2048.f+py;
@@ -85,7 +87,7 @@ std::vector<UiPlace> UiAnchors::shifts(const std::vector<UiBox> &input,float gam
         if(stays || menu)placed=true;
         else if(!atPoint)for(const auto &[box,s]:current)if(overlap(c,box) && cx>=box.x0-kTouch && cx<=box.x1+kTouch && cy>=box.y0-kTouch && cy<=box.y1+kTouch &&
                                             c.x0>=box.x0-kTouch && c.x1<=box.x1+kTouch){
-            const float a=area(c,box);if(!placed || a>best){best=a;shift=s;placed=true;}}
+            const float a=area(c,box),whole=area(box,box);if(!placed || a>best || (a==best && whole<tight)){best=a;tight=whole;shift=s;placed=true;}}
         // Else the cluster it continues from the frame before (a typed line: one side and its height kept) keeps its place.
         if(!placed)for(const auto &[box,s]:previous)if(overlap(c,box) && std::fabs(c.y0-box.y0)<=1 && std::fabs(c.y1-box.y1)<=1 &&
                                                        (std::fabs(c.x0-box.x0)<=1 || std::fabs(c.x1-box.x1)<=1)){shift=s;placed=true;break;}
@@ -121,6 +123,15 @@ UiPlace UiAnchors::pointerPlace(const UiBox &pointer,float gameWidth,float displ
         if(best && list==&current && best->first.x0>=pointer.x0)break;}   // a window starting under the pointer: no other can be meant
     UiPlace place;if(best)place.dx=best->second;else place=shifts({pointer},gameWidth,displayWidth).front();
     return place;
+}
+UiPlace UiAnchors::mapPanel(const UiBox &panel,float gameWidth,float displayWidth){
+    const float gain=(displayWidth-gameWidth)/2,width=(panel.x1-panel.x0)/gameWidth,left=2048.f-gameWidth/2;
+    if(panel.empty() || gain<=0.5f)return {};
+    if(width<=0.36f || panel.x0-left>=gameWidth*0.12f)return shifts({panel},gameWidth,displayWidth).front();
+    UiPlace place;place.scale=displayWidth/gameWidth;
+    if(width>=0.9f && panel.x0<=left)return place;   // a backdrop: what is drawn over it has its own place
+    place.scale=1+(place.scale-1)*(width-0.36f)/0.64f;place.dx=panel.x0-gain-2048.f-(panel.x0-2048.f)*place.scale;
+    current.push_back({panel,-gain});return place;
 }
 UiBox uiBox(const bozo::render::Vertex *vertices,size_t count,UiBox box){
     for(size_t i=0;i<count;++i)box.add(vertices[i].x,vertices[i].y);

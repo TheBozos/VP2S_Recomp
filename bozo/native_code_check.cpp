@@ -70,7 +70,27 @@ std::optional<bool> nativeOverLevelStallInstruction(R5900Context *c,Runtime *rt,
     if(trace)std::fprintf(stderr,"[vp2s:code-check] 397c84: over-level draw %04x, no stall\n",unsigned(c->r[2].uw[0]&0xffffu));
     c->r[2].ud[0]=0xffff;return true;
 }
+// The disc check's countdown (issue #30): a map file holds checksums of the disc's executable, and where they do not match
+// (a fan translation's own executable) the map's script sets the word *(35ebd8), 423940; a failed code check after a victory
+// sets it too, 431c54. The field's three loops count it down once a frame and spin for ever at 0: some 300 frames after the
+// map loads the game stops on a still picture. buildText (native_language.cpp) lays the USA checksums in where it finds them,
+// which misses some discs. Each loop's first load of the count clears it, so a state saved while it runs goes on too.
+std::optional<bool> nativeDiscCheckInstruction(R5900Context *c,Runtime *rt,uint32_t pc){
+    struct Site{uint32_t pc,word;int base;};
+    static constexpr Site kSites[]={{0x383fe8,0x8c620000,3},{0x3d935c,0x8c620000,3},{0x427e40,0x8c830000,4}};
+    const Site *site=nullptr;for(const auto &s:kSites)if(s.pc==pc)site=&s;
+    if(!site)return std::nullopt;
+    if(!c || !rt)throw std::runtime_error("native disc check site has no CPU record");
+    const auto *at=rt->memory.hostPointer(pc,4);uint32_t word=0;if(!at)return false;std::memcpy(&word,at,4);
+    if(word!=site->word)return false;   // another overlay's code
+    auto *count=rt->memory.hostPointer(c->r[site->base].uw[0],4);if(!count)return false;
+    uint32_t left=0;std::memcpy(&left,count,4);
+    if(left){std::fprintf(stderr,"[vp2s:code-check] the disc check's countdown (%u) taken off\n",unsigned(left));
+        left=0;std::memcpy(count,&left,4);}
+    return false;   // the load runs as compiled, on 0
+}
 std::optional<bool> nativeCodeCheckInstruction(R5900Context *c,Runtime *rt,uint32_t pc){
+    if(auto disc=nativeDiscCheckInstruction(c,rt,pc))return disc;
     if(auto flag=nativeCheatFlagInstruction(c,rt,pc))return flag;
     if(auto stall=nativeOverLevelStallInstruction(c,rt,pc))return stall;
     const Loop *loop=nullptr;for(const auto &l:kLoops)if(l.pc==pc)loop=&l;

@@ -196,15 +196,18 @@ public:
         // pass, vertex alpha 0x40 over a palette of alpha 0x80), so a layer adds half what alpha 1.0 would.
         bozo::render::Material material;material.textured=false;material.depthTest=false;material.depthWrite=false;
         material.blend=bozo::render::Material::Blend::Opaque;material.alphaBlend=false;material.fromFrame=1;
-        material.target=6;material.nearest=true;renderer.setTargetSize(6,uint16_t(target->width),uint16_t(target->height));draw(material,0x80808080);
+        material.target=6;material.nearest=true;material.targetWidth=uint16_t(target->width);material.targetHeight=uint16_t(target->height);draw(material,0x80808080);
         if(filterAlphaFrame==native.framesEnded()){
             auto alpha=material;alpha.source=kFilterAlpha;alpha.blend=bozo::render::Material::Blend::AlphaOnly;draw(alpha,0x80808080);}
         material.alphaBlend=true;material.blend=bozo::render::Material::Blend::Alpha;material.gsBlend=true;
         material.blendA=0;material.blendB=2;material.blendC=2;material.blendD=2;material.blendFix=0x80;   // Cs, alpha the source's
-        for(unsigned i=0;i<filter.levels;++i){const auto side=256u>>i;renderer.setTargetSize(uint8_t(i+1),side,side);
+        // Each draw carries its size: one kept per image (setTargetSize) is read when the picture is drawn, after the whole
+        // frame is recorded, so image 5's 16 x 16 also shrank the screen copy made there earlier in the same frame, or not,
+        // as the two threads fell: the glass bridge to Valhalla (maps 210, 211) flickered between blurred and clear (#32).
+        for(unsigned i=0;i<filter.levels;++i){material.targetWidth=material.targetHeight=uint16_t(256u>>i);
             material.source=i?uint8_t(i):6;material.target=uint8_t(i+1);material.nearest=false;draw(material,0x80808080);}
         // The layers: ALPHA 0x44, (Cs - Cd) x As / 128 + Cd, As = texel alpha x vertex alpha (TFX modulate, TCC 1).
-        material.target=0;material.alphaBlend=true;material.blend=bozo::render::Material::Blend::Alpha;
+        material.target=0;material.targetWidth=material.targetHeight=0;material.alphaBlend=true;material.blend=bozo::render::Material::Blend::Alpha;
         material.gsBlend=true;material.blendA=0;material.blendB=1;material.blendC=0;material.blendD=1;
         for(const auto &layer:filter.layers){material.source=uint8_t(layer.level+1);draw(material,layer.colour);}
         // Diagnostic only: VP2S_BOZO_DEBUG_FILTER_SHOW=N shows reduction image N (1 = 256 wide, ...) over the frame.
@@ -351,11 +354,10 @@ public:
         if(VP2S_ENV("VP2S_BOZO_TRACE_QUEUES"))std::fprintf(stderr,"[vp2s:haze] native object=%x vertices=%zu frame=%llu\n",haze.object,haze.vertices.size(),static_cast<unsigned long long>(native.framesEnded()));}
     void drawNativeMapPanel(const vp2s::NativeMapPanel &panel)override{flushDeferredModels();const auto frame=scene.frameTarget();
         if(!frame){vp2s::drawMapPanel(panel);return;}
-        // Widescreen: the minimap's panel moves with its corner; grown to the whole frame (R2's overall map) it is
-        // stretched to the shown width, as the scene SCISSOR across the frame is.
-        const auto box=vp2s::uiBox(panel.vertices.data(),panel.vertices.size());const float left=2048.f-float(frame->width/2);
-        const bool across=!box.empty() && box.x0<=left && box.x1>=left+float(frame->width);
-        const auto place=across?frameStretch():vp2s::uiShift(vp2s::uiAnchors().shifts({box},frame->width,frame->displayWidth())[0]);
+        // Widescreen: the minimap's panel moves with its corner; grown to the whole frame (R2's overall map) it reaches the
+        // shown width.
+        const auto box=vp2s::uiBox(panel.vertices.data(),panel.vertices.size());
+        const auto place=vp2s::uiShift(vp2s::uiAnchors().mapPanel(box,frame->width,frame->displayWidth()));
         vp2s::drawMapPanel(panel,place.data());}
     // A scene SCISSOR (class 1597e0) clips every later draw of the frame, as on the GS; earlier deferred models
     // are drawn first, and the next native frame starts unclipped.
@@ -674,6 +676,7 @@ public:
             if(vp2s::uiSceneTextClass(text->type))box={};
             boxes.push_back(box);shown.push_back(vp2s::uiShownBox(box,shownIn));}
         if(vp2s::uiSideBarLayer(layer.type)){for(auto &b:boxes)b=vp2s::uiInFrame(b,float(frame->width));for(auto &b:shown)b=vp2s::uiInFrame(b,float(frame->width));}
+        if(vp2s::uiOneLineLayer(layer.type)){vp2s::uiJoin(boxes);vp2s::uiJoin(shown);}
         auto shifts=vp2s::uiAnchors().shifts(boxes,frame->width,frame->displayWidth(),false,shown,scissors);
         for(const auto &[at,box]:pointers)shifts[at]=vp2s::uiAnchors().pointerPlace(box,frame->width,frame->displayWidth());
         for(size_t t=0;t<layer.texts.size();++t){const auto &text=layer.texts[t];
@@ -2304,6 +2307,10 @@ int main(int argc,char **argv) {
         if(std::filesystem::is_regular_file(kept,error))options.iso=kept.string();
     }
     if(options.iso.empty()) {std::fprintf(stderr,"user-owned USA ISO required\n");return 2;}
+    // The game keeps its lists (sleeping threads' timers, files to read) between `di` and `ei`. Taking a timer or
+    // another thread in there broke the timer list: the disc thread was put behind a timer that had just gone and
+    // never woke, so a cutscene stood still and skipping it stayed black. VP2S_INTERRUPTS_TAKEN=1: as before.
+    options.holdInterruptsOff=!VP2S_ENV("VP2S_INTERRUPTS_TAKEN");
 #ifdef VP2S_BOZO_WINDOW
     if(windowed) {
         // Play: the game on the PC's clock, until the window closes (unless --frames).

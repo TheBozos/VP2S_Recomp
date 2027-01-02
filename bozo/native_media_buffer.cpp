@@ -255,6 +255,9 @@ int NativeMediaBuffers::advanceMovie(Runtime *rt,uint32_t object,uint64_t now,Me
     // a real decoded picture reaches the native presenter. No ViBuf/IPU state.
     store(entry->mp,uint32_t(picture.width));store(entry->mp+4,uint32_t(picture.height));store(entry->mp+8,uint32_t(entry->displayedPictures));
     store(object+0x15e654,1);store(object+0x15e658,uint32_t(entry->displayedPictures));
+    // The game's picture queue (made by its player, its pictures unused here) counts the pictures shown at +80c0: an event's
+    // subtitles each wait for one (op 5e, 3c0c10). Left at 0, they all came after the movie, over a black screen (issue #32).
+    if(const auto queue=word(rt,object+0x15e640);queue>=0x100000 && queue<0x2000000-0x80c4)store(queue+0x80c0,uint32_t(entry->displayedPictures));
     if(VP2S_ENV("VP2S_BOZO_TRACE_QUEUES"))std::fprintf(stderr,"[vp2s:media] native movie presented=%llu size=%dx%d rate=%u/%u\n",(unsigned long long)entry->displayedPictures,picture.width,picture.height,video.frameRateNumerator,video.frameRateDenominator);
     return 0;
 }

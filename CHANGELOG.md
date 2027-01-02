@@ -5,6 +5,22 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.1.26] - 2027-01-01
+
+### Fixed
+- After a long session a cutscene could stand still for ever, and skipping it left a black screen (seen
+  after the wyvern in the Serdberg ruins). The game keeps a list of its sleeping threads; the port could let a timer in while
+  the list was being changed, and the thread that reads the disc was then never woken.
+- With a fan translation the game could stop some seconds after an area loads, on a still picture (#30). The game checks the
+  disc's program and stops itself on purpose when it was changed; that check no longer stops it.
+- Movies inside the story, such as the king's execution: the subtitles show with the picture (#32). None showed during the
+  movie, and they all ran after it over a black screen, in every language.
+- The glass bridge to Valhalla (#32) is clear again, with what is behind it bent in the glass. It was drawn as blurred solid
+  blocks, and flickered between the two.
+- Widescreen: the "Skip" button during a Soul Crush stays on its plate as it slides in. It jumped off and back.
+- Widescreen: on the overall map (R2), how much of the map is explored stands beside its icon again, and the place's name is at
+  the screen's left side. The map's panel no longer jumps to the middle as it opens and closes.
+
 ## [0.1.25] - 2027-01-01
 
 ### Fixed
@@ -463,7 +479,8 @@ decryption key included.
 - The function maps the recompiler needs are in the repository (`recomp/maps`), so no Ghidra or other analysis tool is
   needed on the player's PC; the battle core modules (27 and 28) are now read from the disc too.
 
-[Unreleased]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.25...HEAD
+[Unreleased]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.26...HEAD
+[0.1.26]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.25...v0.1.26
 [0.1.25]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.24...v0.1.25
 [0.1.24]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.23...v0.1.24
 [0.1.23]: https://github.com/TheBozos/VP2S_Recomp/compare/v0.1.22...v0.1.23

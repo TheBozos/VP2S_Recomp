@@ -34,6 +34,15 @@ int main(){
             for(float x:{-221.f,-95.f,0.f}){const auto item=a.shifts({box(x,274,x+238,306)},game,shown);
                 check(near(item[0].dx,-(shown-game)/2),"the item box at "+std::to_string(int(x))+" keeps the left side");}
             const auto inside=a.shifts({box(30,300,120,320)},game,shown);check(inside[0].dx==0,"a piece inside the panel follows it");}
+        // The Soul Crush's "Skip" (button, word) slides in on its plate, over the same panel drawn first or last: one piece.
+        for(bool panelFirst:{true,false}){vp2s::UiAnchors a;const float right=(shown-game)/2;
+            for(float x:{565.f,500.f,467.f,441.f}){a.nextFrame();
+                if(panelFirst)a.shifts({box(13,276,562,395)},game,shown);
+                const auto plate=a.shifts({box(x,325,x+135,359)},game,shown);
+                if(!panelFirst)a.shifts({box(13,276,562,395)},game,shown);
+                const auto words=a.shifts({box(x+50,333,x+69,353),box(x+77,331,x+119,355)},game,shown);
+                check(near(plate[0].dx,right) && near(words[0].dx,right) && near(words[1].dx,right),
+                    "Skip at "+std::to_string(int(x))+" keeps to its plate");}}
         // A town's name on the world map near the left side stays with its town; away from the place, a piece keeps its side.
         {vp2s::UiAnchors a;const float y=2048.f-224.f,left=-(shown-game)/2;const auto name=box(51,y+146,87,y+170),other=box(20,y+300,60,y+320);
             a.nextFrame();a.scenePoint((69.f-game/2)*640/game,158.f-224.f);
@@ -61,6 +70,22 @@ int main(){
         // The Pause page's four buttons stay beside what they do; a line of its own at the left still goes to its side.
         {vp2s::UiAnchors a;const std::vector<vp2s::UiBox> b{box(27,194,135,220),box(144,197,248,218),box(35,400,121,420)};const auto s=a.shifts(b,game,shown,false,b);
             check(s[0].dx==0 && s[1].dx==0,"the buttons stay with their text");check(near(s[2].dx,-(shown-game)/2),"the place's name keeps the left side");}
+        // Under the overall map: the chest with its "73%" and the map with its "84%", 512 wide, go to the left side together.
+        {constexpr float wide=512,wideShown=912;const auto at=[](float x0,float y0,float x1,float y1){vp2s::UiBox b;b.add(2048.f-256.f+x0,y0);b.add(2048.f-256.f+x1,y1);return b;};
+            vp2s::UiAnchors a;std::vector<vp2s::UiBox> b{at(26,428,64,466),at(66,436,110,458),{},at(121,428,159,466),at(172,428,210,466)};vp2s::uiJoin(b);
+            check(b[2].empty(),"an empty piece stays empty");
+            const auto s=a.shifts(b,wide,wideShown,false,b);for(int k:{0,1,3,4})check(near(s[k].dx,-200),"the map's figures keep together at the left side");
+            check(vp2s::uiOneLineLayer(0x16d5e0) && !vp2s::uiOneLineLayer(0x171cf0),"the figures' layer class");
+            // The map's panel grows from the left side to the whole picture, its left edge in place; the place's name over it, as it
+            // opens and as it closes, keeps the left side.
+            const auto name=at(0,-30,234,68);float before=0;
+            for(const auto &p:{at(22,-10,182,110),at(13,-19,299,242),at(6,-26,397,352),at(3,-29,439,399),at(0,-32,475,440),at(-4,-36,520,480),at(3,-29,439,399),at(9,-23,351,300),at(22,-10,182,110)}){
+                a.nextFrame();const auto place=a.mapPanel(p,wide,wideShown);
+                if(p.x0>2048.f-256.f)check(std::fabs(place.x(p.x0)-(p.x0-200))<0.01f,"the map's panel keeps its left edge");
+                check(place.scale>=1 && place.scale<=wideShown/wide+1e-4f,"the map's panel grows up to the picture's width");
+                if(p.x1-p.x0>430){check(near(a.shifts({name},wide,wideShown)[0].dx,-200),"the place's name keeps the left side");}
+                if(p.x1-p.x0>before && before>0)check(place.scale>1,"a growing panel widens");before=p.x1-p.x0;}
+            check(near(a.mapPanel(at(22,-10,182,110),wide,wideShown).dx,-200) && a.mapPanel(at(0,-32,475,440),wide,wide).scale==1,"the minimap moves only; 4:3 stays");}
         // So does a text that ends near the right side with the button before it; one alone there goes to its side.
         {vp2s::UiAnchors a;const std::vector<vp2s::UiBox> b{box(345,197,377,215),box(387,197,520,218),box(440,400,540,420)};const auto s=a.shifts(b,game,shown,false,b);
             check(s[0].dx==0 && s[1].dx==0,"the text stays with its button");check(near(s[2].dx,(shown-game)/2),"a text alone keeps the right side");}

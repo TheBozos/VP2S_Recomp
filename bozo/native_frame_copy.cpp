@@ -80,7 +80,6 @@ void drawFrameCopy(const NativeFrameCopy &copy){
     // axes; 683 -> 128 reduced the walls behind a depth of field 5.3:1 across, more aliasing, the blur flashing as the
     // camera moved). Its readers sample it in 0..1 units.
     auto &renderer=bozo::render::Renderer::instance();
-    renderer.setTargetSize(7,uint16_t(std::lround(copy.width*copy.frame->displayWidth()/copy.frame->width)),uint16_t(copy.height));
     bozo::render::Material material;material.textured=false;material.depthTest=false;material.depthWrite=false;
     material.alphaBlend=false;material.blend=bozo::render::Material::Blend::Opaque;material.fromFrame=1;material.target=6;
     material.clampU=material.clampV=true;material.nearest=true;
@@ -90,10 +89,12 @@ void drawFrameCopy(const NativeFrameCopy &copy){
     // A GS-size snapshot first, then the game's bilinear reduction from that independent image. The snapshot averages
     // the frame's pixels under each of its own (frameAverage: one-to-one at GS size, exact): point samples of a frame
     // drawn larger (a window's render scale) left the depth of field's blurred walls sparkling as the camera moved.
-    renderer.setTargetSize(6,uint16_t(copy.frame->displayWidth()),uint16_t(copy.frame->height));
+    material.targetWidth=uint16_t(copy.frame->displayWidth());material.targetHeight=uint16_t(copy.frame->height);
     material.nearest=false;material.frameAverage=true;
     renderer.draw(material,identity,vertices,6);
-    material.source=6;material.target=7;material.nearest=false;renderer.draw(material,identity,vertices,6);
+    material.source=6;material.target=7;material.nearest=false;
+    material.targetWidth=uint16_t(std::lround(copy.width*copy.frame->displayWidth()/copy.frame->width));material.targetHeight=uint16_t(copy.height);
+    renderer.draw(material,identity,vertices,6);
 }
 std::optional<bool> nativeFrameCopyInstruction(R5900Context *c,Runtime *rt,uint32_t pc){
     if(pc!=0x2dbde0 && pc!=0x2dbeb4 && pc!=0x2dc6c8 && pc!=0x2dbdd0 && pc!=0x2dc700)return std::nullopt;

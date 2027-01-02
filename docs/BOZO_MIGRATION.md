@@ -13673,3 +13673,57 @@ and logs player 1's furthest push. With 62% of travel, 90% and less run; with 50
 Ruled out on the way: the player's cheats (positions equal), a slow PC (12 to 25 frames a second), Game Rate 120's speed
 factor, all 16 status bits, the stick limits field and battle set (11fb20: a0, 51), and 20 maps (59 to 78) of random play
 with battles and clean left/right probes after them. A frozen enemy being pushed looks alike and is the game's own.
+
+### Floor reflections (2026-12-31)
+
+`native_reflections.cpp` adds a screen-space reflection to the native frame (F2 > Game > Floor Reflections; display.ini
+`floor_reflections`, off by default). It is drawn after the last long run of models, before the effects and the HUD. The
+engine calls it there (`Renderer::setDrawInFrame`, BozoEngine 0.7.133; `drawEffectsInFrames` registers it): one function names the
+batches to stop before, the other draws at each, from the picture so far, and the engine sets its own GL state again.
+
+The game has no material data: `native_reflection_floors.h` lists the floors that reflect by texture content, each with its
+strength and how fast its image blurs with the distance; `VP2S_REFLECTION_FLOORS=<identity>[:strength[:spread]],...` tries
+others without a build. To find more,
+run with `VP2S_REFLECTION_SURVEY=<folder>` (`--warp`, `--battle`): it prints each texture of the largest level plane and its share of
+the picture and writes it there as a PNG. Carpets lying on a listed floor are taken out by a second pass over the scene.
+One level a frame reflects, the one most is seen of (a coarse grid keeps the nearest level surface in each cell, so a larger
+storey hidden below does not count); only what the picture shows can be mirrored.
+A floor that gets no light at all does not reflect: the game fades rooms to black, and on 250 a strip of such floor below the
+balustrade showed as a bright line.
+`VP2S_FLOOR_REFLECTIONS=0/1` goes before the setting.
+
+**Level water** (the stone city, maps 111-118) has the same switch and a list of its own (`kReflectiveWaters`,
+`VP2S_REFLECTION_WATERS`). It is blended over its bed and writes no depth, so its reflection is drawn right after its last batch,
+its place comes from its plane, small waves fixed to the water bend it (their time is the frame's: they stand still in a pause)
+and it hides the bed as much as it shows. Many lakes (119, 264-266, 270) have the game's own reflection, the shore drawn upside
+down below the water: `mirroredBelow` finds whole meshes there that are the image of one above (660 to 2200 points of them, at most
+48 in water without; the threshold is 250) and leaves such water alone. It looks once a second on its own thread and
+nothing is drawn before the first answer; `VP2S_REFLECTION_TRACE=1` prints it.
+
+**Water with waves** (364, 360: class 163e30, a square grid of 62.5 units whose heights the game simulates) is listed with a third
+number, how far a slope of 1 throws the image. The ray is a level water's, at the mean height; the pass that puts it on the
+picture draws the mesh itself and moves each point's image by the slope there, taken from a texture of the grid's heights through
+a cubic B-spline (the triangles' own slopes would show their edges). That throw is kept small, and finer ripples ride on it: the game's
+broad waves alone, thrown far (260 instead of 15) and at full strength, made the pool look like jelly. The lava (132, 133) has the same class and is not listed.
+
+**The other waters** (2026-12-31): `VP2S_REFLECTION_SURVEY` also prints what is level and blended (`[vp2s:water]`, w<identity>.png). All 552
+maps from their entries: the only water added is the pond on 323 (strength 0.9, spread 0.1; blurred more, the reeds only turn the blue water grey). Its texture is also
+the mine's stream (62, 63, 76), which on 63 has the game's own reflection and is left alone. Tried and left out: the swamp (81) and the harbour
+(4) lose the glints that make them look like water and show little for it. No water: the grids of 457 and 458 are grass in the wind; 452 is a white
+picture before a battle. Seen from the entry only: water further inside a map can be missing from this list.
+
+### Ambient occlusion (2026-12-31)
+
+F2 > Game > Ambient Occlusion (display.ini `ambient_occlusion`, off by default; `VP2S_AMBIENT_OCCLUSION=0/1` goes before it) is drawn by
+`native_reflections.cpp` at the floor reflections' place and before them, in every 3D frame: after the last long run of models, under the
+effects and the HUD. From the depth it takes each point's normal and looks at 14 points within 60 units, at half the picture's size; two
+passes blur it along surfaces only, and the last one multiplies the frame by it.
+
+- The camera is the one most points are drawn with, among batches whose matrix is a turn and one scale: the sky often has a camera of its own,
+  and an unevenly scaled object's matrix gives wrong focal lengths.
+- The game brightens the finished 3D picture afterwards (levels, glow): to look at the occlusion alone, draw it well below white.
+- Light surfaces (snow, fog, lamps) take little of it, and beyond 6000 units there is none: the fog is over it there.
+- Sample the depth in the middle of its pixels. On the edge between two, rounding chose one or the other: stripes on walls and floors,
+  whose place depended on the resolution.
+- At 3440 x 1440, render scale 2, 4x, on an RTX 5090: 117 goes from 138 to 131 presents a second, 34 (the tavern) from 282 to 253,
+  about 0.4 ms a frame. Floor reflections: 138 to 132 and 282 to 234, 0.35 and 0.7 ms.

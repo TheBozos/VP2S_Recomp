@@ -12,6 +12,10 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - F2 > Video: **Glow** (Normal, Half, Off) for the halo around bright things, and **Soft Focus** (On, Off) for the blur
   some places lay over the whole picture, such as the first cave (#48). Less is sharper and easier on the graphics card.
 - F2 > Video: pixelated textures, the unfiltered look of a PS1 game. Off by default.
+- Floor Reflections (F2 > Game, off by default): smooth floors (marble, cut and carved stone, wooden floors indoors) and some
+  waters mirror the characters and the room (#48). Not on the PS2. Only on the floors and waters chosen for it so far.
+- Ambient Occlusion (F2 > Game, off by default): corners, and what is under or behind things, are a little darker (#48). Not on
+  the PS2. Shows most indoors.
 
 ### Changed
 - BozoEngine 0.7.133 (from 0.7.125). It lets the game draw its own effects inside the 3D picture, for floor reflections and

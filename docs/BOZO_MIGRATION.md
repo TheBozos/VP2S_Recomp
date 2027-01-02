@@ -12,6 +12,16 @@ The earlier VP2S face/shading and general brightness comparisons remain open.
 
 ## Build and evidence
 
+### Glow and Soft Focus settings (2027-01-02, issue #48)
+
+F2 > Video > **Glow** (Normal / Half / Off) scales the sum of effects A and B (`native_dof.cpp`, image 6) before it is added
+to the frame; Off skips them. **Soft Focus** (On / Off) skips the frame filter (`drawNativeFrameFilter`: blurred copies over
+the whole picture, maps 59, 61, 70, 117, 468...), and with it the frame's mirrored alpha. Both are drawing only
+(`native_picture_effects.h`), saved in display.ini (`glow`, `soft_focus`); tests: `VP2S_GLOW=0..100`, `VP2S_SOFT_FOCUS=0`.
+The depth of field of cutscenes stays. GPU time a frame, scale 3, RTX 5070 Ti, medians of three runs (the cheat "No
+bright sky and blur", which skips the whole chain, standing in for Glow Off): map 13 7.0 -> 3.8 ms, map 46 4.2 -> 3.2,
+map 70 11.1 -> 8.5 without the glow and 6.4 without the filter.
+
 ### First release: the game built from the disc alone (2026-12-11)
 
 A player's build (`tools/vp2s_build.py`, run by RecompLauncher or `Build VP2S.cmd`) has only the disc and the bundled

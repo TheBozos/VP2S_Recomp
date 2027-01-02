@@ -94,6 +94,7 @@ namespace vp2s { const char *buildId(); }   // the build's identity, generated (
 #include "native_frame_filter.h"
 #include "native_frame_copy.h"
 #include "native_dof.h"
+#include "native_picture_effects.h"
 #include "native_haze.h"
 #include "native_scene_clip.h"
 #include "native_map_panel.h"
@@ -173,7 +174,7 @@ public:
     void drawNativeFrameFilter(const vp2s::NativeFrameFilter &filter)override{flushDeferredModels();
         const auto target=scene.frameTarget();if(!target || target->object!=filter.source)throw std::runtime_error("native frame filter has no source frame");
         static const bool skipFilter=VP2S_ENV("VP2S_BOZO_FILTER_SKIP")!=nullptr;   // diagnostic comparison only
-        if(skipFilter)return;
+        if(skipFilter || !vp2s::softFocusOn())return;   // F2 > Video > Soft Focus
         auto &renderer=bozo::render::Renderer::instance();
         const float identity[16]={1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1};
         const float xy[6][2]={{0,0},{1,0},{0,1},{1,0},{1,1},{0,1}};
@@ -2746,6 +2747,18 @@ int main(int argc,char **argv) {
                                  "yours stops short: choose less.",&range,kRanges,5)){
                     vp2s::setStickRange(100-range*10);vp2s::saveDisplaySettings();}
                 if(vp2s::onlineGuest())ImGui::TextDisabled("Online co-op: the host's Game Rate and dead zone are used until the session ends.");});
+            // F2 > Video, after the engine's picture options: the game's own glow and soft focus (native_picture_effects.h).
+            bozo::app::ui::registerVideoOptions([]{
+                namespace ui=bozo::app::ui;
+                static const char *const kGlow[]={"Off","Half","Normal"};
+                int amount=vp2s::glow()==0?0:vp2s::glow()<100?1:2;
+                if(ui::choiceRow("Glow","The game's halo around bright things: windows, sky, lights. Less is clearer and easier on the "
+                                 "graphics card.",&amount,kGlow,3)){
+                    vp2s::setGlow(amount*50);vp2s::saveDisplaySettings();}
+                bool soft=vp2s::softFocusOn();
+                if(ui::toggleRow("Soft Focus","The blur some places lay over the whole picture, such as the first cave. Off is sharper and "
+                                 "easier on the graphics card.",&soft)){
+                    vp2s::setSoftFocus(soft);vp2s::saveDisplaySettings();}});
             // F2 > Languages: the voices of the other discs found (shown only when there is one).
             if(!vp2s::languageDiscs().empty())bozo::app::ui::registerTab("Languages",[]{
                 namespace ui=bozo::app::ui;

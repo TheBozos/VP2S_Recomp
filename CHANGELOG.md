@@ -9,6 +9,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - **Keep my cheats** in F2 > Cheats: the cheats you turn on, there or in the camp menu, are on again the next time you
   play (#9). Off by default.
 - Two cheats (#9): the special attack gauge is full after one hit, and a won battle masters the skills your equipment gives.
+- F2 > Video: **Glow** (Normal, Half, Off) for the halo around bright things, and **Soft Focus** (On, Off) for the blur
+  some places lay over the whole picture, such as the first cave (#48). Less is sharper and easier on the graphics card.
 - F2 > Video: pixelated textures, the unfiltered look of a PS1 game. Off by default.
 
 ### Changed

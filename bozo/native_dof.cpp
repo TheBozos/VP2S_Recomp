@@ -1,6 +1,7 @@
 #include "native_cast.h"
 #include "native_env.h"
 #include "native_dof.h"
+#include "native_picture_effects.h"
 #include "bozo/ee/dispatcher.h"
 #include "bozo/render/renderer.h"
 #include <cstring>
@@ -290,8 +291,10 @@ void drawDof(const NativeDof &effect){
             renderer.draw(composite,id,vertices,6);
         }else quad(composite,rgba);
     }
-    static const bool skipGlow=VP2S_ENV("VP2S_BOZO_GLOW_SKIP")!=nullptr;   // diagnostic comparison only
-    static const bool skipGlare=VP2S_ENV("VP2S_BOZO_GLARE_SKIP")!=nullptr;   // diagnostic comparison only
+    static const bool noGlow=VP2S_ENV("VP2S_BOZO_GLOW_SKIP")!=nullptr;   // diagnostic comparison only
+    static const bool noGlare=VP2S_ENV("VP2S_BOZO_GLARE_SKIP")!=nullptr;   // diagnostic comparison only
+    const int amount=glow();   // the player's F2 > Video > Glow
+    const bool skipGlow=noGlow || amount==0,skipGlare=noGlare || amount==0;
     // The GS sums the glow levels and the glare rotations in one image (FBP 1db, width x height: level 0 at
     // ALPHA 0x88, the rest and every rotation at 0x48) and adds it to the frame once (0x48, alpha 0x80). Image 6 is
     // that sum here (free during the DOF: the frame copy's one-to-one snapshot is already reduced into 7).
@@ -363,7 +366,9 @@ void drawDof(const NativeDof &effect){
             auto back=scaled(1,6,width,height,effect.glareOut);back.blend=Material::Blend::Additive;back.colourMask=7;strip(back,width,height,edge,uv);
         }
     }
-    if(accumulate){auto add=image(6,0,0,0);add.blend=Material::Blend::Additive;add.colourMask=7;quad(add);}
+    if(accumulate){auto add=image(6,0,0,0);add.blend=Material::Blend::Additive;add.colourMask=7;
+        if(amount<100){add.levels.enabled=true;std::fill_n(add.levels.gain,3,amount/100.f);}
+        quad(add);}
     // Diagnostic only: VP2S_BOZO_DEBUG_DOF_SHOW=N shows DOF image N (6: the glow / glare sum) over the frame, nearest.
     if(const char *show=VP2S_ENV("VP2S_BOZO_DEBUG_DOF_SHOW")){auto m=image(uint8_t(std::atoi(show)),0,0,0);m.nearest=true;quad(m);}
 }

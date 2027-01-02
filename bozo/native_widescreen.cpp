@@ -3,6 +3,7 @@
 #include "native_sticks.h"
 #include "native_pad_icons.h"
 #include "native_frame.h"
+#include "native_picture_effects.h"
 #include <algorithm>
 #include <atomic>
 #include <bit>
@@ -44,6 +45,8 @@ void loadDisplaySettings(const std::filesystem::path &file){
         else if(key=="button_icons")loadButtonIconsChoice(value=="playstation"?1:value=="xbox"?2:0);
         else if(key=="game_rate")setGameRate(value=="120"?120:60);
         else if(key=="stick_dead_zone")setStickDeadZone(value=="game"?kStickDeadZoneGame:std::atoi(value.c_str()));
+        else if(key=="glow")setGlow(value=="off"?0:value=="half"?50:100);
+        else if(key=="soft_focus")setSoftFocus(value!="off");
         else if(key=="stick_range")setStickRange(value.empty()?100:std::atoi(value.c_str()));
     }
 }
@@ -61,7 +64,11 @@ void saveDisplaySettings(){
          "# stick_dead_zone: how far a stick moves before it counts, game (the PS2's 25%) or a percent, 0 to 20.\n"
          "stick_dead_zone = "<<(stickDeadZone()==kStickDeadZoneGame?std::string("game"):std::to_string(stickDeadZone()))<<"\n"
          "# stick_range: the percent of its travel at which a stick counts as pushed all the way, 50 to 100.\n"
-         "stick_range = "<<stickRange()<<"\n";
+         "stick_range = "<<stickRange()<<"\n"
+         "# glow: the game's halo around bright things, normal (the PS2's), half or off.\n"
+         "glow = "<<(glow()==0?"off":glow()<100?"half":"normal")<<"\n"
+         "# soft_focus: the blur some places lay over the whole picture, on (the PS2's) or off.\n"
+         "soft_focus = "<<(softFocusOn()?"on":"off")<<"\n";
 }
 void setWidescreenStretched(bool on){stretched.store(on,std::memory_order_relaxed);saveDisplaySettings();}
 bool widescreenRequested(){return requested.load(std::memory_order_relaxed);}

@@ -2,10 +2,13 @@
 // and is marked changed; a freed one, whose memory now holds something else, is left alone (battle 0xa7: the mark landed
 // in an effect script and the game jumped to 0).
 #include "native_widescreen.h"
+#include "native_picture_effects.h"
 #include "bozo/ee/dispatcher.h"
 #include "bozo/port.h"
 #include <cstdio>
 #include <cstring>
+#include <filesystem>
+#include <fstream>
 #include <source_location>
 #include <stdexcept>
 namespace {
@@ -52,5 +55,14 @@ int main(){try{
     // The same with the camera freed in between.
     vp2s::requestWidescreen(false);put(rt,camera,otherType);put<uint8_t>(rt,camera+0x44a,0);
     vp2s::updateCameraShapes(&rt,now++);check(get<uint8_t>(rt,camera+0x44a)==0 && get<float>(rt,camera+0x238)==standard);
+    // Glow and Soft Focus (F2 > Video) come back from display.ini; as the PS2's without the file.
+    {check(vp2s::glow()==100 && vp2s::softFocusOn());
+     const auto file=std::filesystem::temp_directory_path()/"vp2s_picture_effects.ini";std::filesystem::remove(file);
+     vp2s::loadDisplaySettings(file);vp2s::setGlow(50);vp2s::setSoftFocus(false);vp2s::saveDisplaySettings();
+     vp2s::setGlow(100);vp2s::setSoftFocus(true);vp2s::loadDisplaySettings(file);check(vp2s::glow()==50 && !vp2s::softFocusOn());
+     vp2s::setGlow(0);vp2s::saveDisplaySettings();vp2s::setGlow(100);vp2s::loadDisplaySettings(file);check(vp2s::glow()==0);
+     vp2s::setGlow(100);vp2s::setSoftFocus(true);vp2s::saveDisplaySettings();vp2s::setGlow(0);vp2s::setSoftFocus(false);
+     vp2s::loadDisplaySettings(file);check(vp2s::glow()==100 && vp2s::softFocusOn());
+     vp2s::loadDisplaySettings({});std::filesystem::remove(file);}
     std::puts("widescreen cameras: ok");return 0;
 }catch(const std::exception &e){std::fprintf(stderr,"%s\n",e.what());return 1;}}

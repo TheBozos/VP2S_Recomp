@@ -1882,3 +1882,17 @@ voices with English text. Each: a new game from the boot to the first town, then
 
 Checked: co-op between English, French and Japanese machines in five mixes, no desync, identical end memory; the 12
 co-op / kept / moved-reads tests. Not checked: battles in each language, a session over the internet.
+
+## Main merged up to 0.1.25 (2027-01-01)
+
+Port changes only: no routine was converted again. Two places needed the branch's own way:
+
+- **Save states.** 0.1.25 writes one more field at the end (an open controller send). It is read before the session's voices,
+  which only this branch writes, so a state of the released game loads: it ends after its own last field.
+- **The freed particle template** (a Soul Crush's effect data) read its texture's header with `hostPointer`; here it is
+  `guestBytes`.
+
+Checked: 30 tests (the comparisons with the original code, co-op, language, models, and those of the files 0.1.25 changed); a
+0.1.25 install updated to this version and built again (22 minutes, 4.7 GB); 103 maps and 14 battles started from a save state
+0.1.25 made. The tests' first round of those maps was void and was repeated: the state was missing, and a game that cannot open
+its state goes on to the title without an error. Count the `[state] loaded` lines, not only the endings.

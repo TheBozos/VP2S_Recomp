@@ -65,7 +65,11 @@ inline uint32_t ramAddress(uint32_t address){
 // b18 bench 9.5 s with no record moved, 34.5 s with the 91). n: the records on the page; kPageMany: more than fit,
 // scan them all.
 // objects: a heap object moved whole (objects.cpp) lies on the page.
-struct PageSlot{uint8_t n;uint8_t objects;uint16_t k[7];};
+// held: one bit per 16 bytes of the page that an object holds (g_objectAt's answer): an access asks one cache line.
+struct alignas(64) PageSlot{
+    uint8_t n;uint8_t objects;uint16_t k[7];uint8_t held[32];
+    bool holds(uint32_t a)const{return held[(a>>7)&31]>>((a>>4)&7)&1;}
+};
 inline constexpr uint8_t kPageMany=0xff;
 extern PageSlot g_pages[0x2000];       // (in moved.cpp: `inline`, each of 2,000 object files held a copy of these two, 2.1 MB)
 // The heap objects moved out (objects.cpp): their bytes live in a native image at the same offset (g_objectBytes), and
@@ -77,7 +81,7 @@ extern uint8_t g_objectAt[0x200000];
 uint8_t *objectRange(uint32_t a,uint32_t n);
 inline uint8_t *objectAt(uint32_t a,uint32_t n){
     if(!g_pages[a>>12].objects && (a&0xfff)+n<=0x1000u)return nullptr;
-    if((a&15)+n<=16u)return g_objectAt[a>>4]?g_objectBytes+a:nullptr;
+    if((a&15)+n<=16u)return g_pages[a>>12].holds(a)?g_objectBytes+a:nullptr;
     return objectRange(a,n);
 }
 bool objectsHoldAll(uint32_t a,uint32_t n);
@@ -100,20 +104,18 @@ inline uint8_t *atScan(uint32_t address,uint32_t a,uint32_t n){
     }
     return nullptr;
 }
+// at() for what the short way below does not answer (moved.cpp, which is compiled for speed).
+uint8_t *atRest(uint32_t address,uint32_t n);
+// The two common answers, a moved heap object and a page nothing moved out of, need no call.
 inline uint8_t *at(uint32_t address,uint32_t n){
     if(!g_any)return nullptr;
-    const uint32_t a=ramAddress(address);
-    if(a>=0x2000000u && a+n>=a)return nullptr;
-    if(uint8_t *o=objectAt(a,n))return o;
-    const PageSlot *p=pageOf(a,n);
-    if(!p)return atScan(address,a,n);
-    for(unsigned j=0;j<p->n;++j){
-        const Record &r=*g_active[p->k[j]];
-        const uint32_t o=a-r.home;
-        if(o<r.size){if(n>r.size-o)straddle(address,n);return r.bytes+o;}
-        if(a<r.home && a+n>r.home)straddle(address,n);
-    }
-    return nullptr;
+    const uint32_t a=(address>>28)==2 || (address>>28)==3?address&0x0fffffff:address&0x1fffffff;   // ramAddress
+    if(a<0x2000000u && (a&15)+n<=16u){
+        const PageSlot &p=g_pages[a>>12];
+        if(p.holds(a))return g_objectBytes+a;
+        if(!p.n)return nullptr;
+    }else if(a>=0x2000000u && a+n>=a)return nullptr;   // the scratchpad, the hardware
+    return atRest(address,n);
 }
 // The native bytes when [address, address + n) lies wholly in a moved record; nullptr otherwise (no abort). `touches`:
 // whether the range overlaps any moved record at all.

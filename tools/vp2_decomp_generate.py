@@ -32,6 +32,13 @@ images, shared = a.data / 'images', a.data / 'generated'
 a.out.mkdir(parents=True, exist_ok=True)
 
 
+# Routines of mod001 that stay drafts (their handler feeds the renderer, or rounds its own way): first address to the next
+# routine's. The handler does their vector work, so their retired sites stay out as in the shared tree: with them in, the
+# work was done twice, and it showed in the frame's time (town, battles).
+DRAFTS_WITH_HANDLER = ((0x1fbe60, 0x1fc030), (0x1fc9e0, 0x1fe9c0), (0x2120a0, 0x212950), (0x2151d0, 0x2153a0),
+                       (0x2370a0, 0x2372f0), (0x239ce0, 0x239e00), (0x248fc0, 0x249270))
+
+
 def generate(name, externals, target, whole=False):
     count = len(list((shared / name).glob(f'vp2_{name}_[0-9][0-9][0-9].cpp')))
     cmd = [str(a.recomp), str(images / f'{name}.elf'), str(target), '--prefix', f'vp2_{name}',
@@ -47,11 +54,13 @@ def generate(name, externals, target, whole=False):
         # handlers only skipped them). A routine lifted from that would lack them for good, so here they stay.
         text = (Path(os.path.abspath(__file__)).parents[1] / 'bozo/native_retired_sites.h').read_text(encoding='utf-8')
         retired = {int(v, 16) for v in re.findall(r'0x([0-9a-f]+)', text[text.index('kRetiredSites[]={'):])}
+        retired = {x for x in retired if not any(a <= x < b for a, b in DRAFTS_WITH_HANDLER)}
         kept = [l for l in patches.read_text().splitlines() if int(l.split()[0], 16) not in retired]
         # The first 353 (before '// trigSite') run as the instructions they are: their routines were proven that way.
         # The later ones stay native sites, as they were: a handler beside them reads what it left in the context (its
         # c->pc), which the vector instruction itself would write over (21510c, 216398).
-        again = {int(v, 16) for v in re.findall(r'0x([0-9a-f]+)', text[text.index('// trigSite'):])}
+        # (...but not in DRAFTS_WITH_HANDLER: see there.)
+        again = {int(v, 16) for v in re.findall(r'0x([0-9a-f]+)', text[text.index('// trigSite'):])} & retired
         listed = externals.read_text()
         have = {int(l.split()[1], 16) for l in listed.splitlines() if l.startswith('native ')}
         externals.write_text(listed + ''.join(f'native 0x{x:x}\n' for x in sorted(again - have)))

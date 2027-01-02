@@ -23,6 +23,21 @@
 #include <vector>
 
 namespace vp2s::decomp::moved {
+uint8_t *atRest(uint32_t address,uint32_t n){
+    if(!g_any)return nullptr;
+    const uint32_t a=ramAddress(address);
+    if(a>=0x2000000u && a+n>=a)return nullptr;
+    if(uint8_t *o=objectAt(a,n))return o;
+    const PageSlot *p=pageOf(a,n);
+    if(!p)return atScan(address,a,n);
+    for(unsigned j=0;j<p->n;++j){
+        const Record &r=*g_active[p->k[j]];
+        const uint32_t o=a-r.home;
+        if(o<r.size){if(n>r.size-o)straddle(address,n);return r.bytes+o;}
+        if(a<r.home && a+n>r.home)straddle(address,n);
+    }
+    return nullptr;
+}
 PageSlot g_pages[0x2000];
 uint8_t g_objectAt[0x200000];
 

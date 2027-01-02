@@ -28,6 +28,7 @@
 
 #include <iterator>
 
+#include <bit>
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
@@ -68,12 +69,12 @@ struct Call {
     void setW(int r,uint32_t v)const{ctx->r[r].ud[0]=sx32(v);}
     uint32_t &fbits(int f)const{return ctx->fu[f];}
     // A 128-bit register to or from the stack (sq / lq: the original's saves).
-    void save128(uint32_t at,int r)const{if(uint8_t *p=moved::at(at,16)){std::memcpy(p,&ctx->r[r],16);return;}bozo::store128(ram,ctx,rt,at,&ctx->r[r]);}
-    void load128(uint32_t at,int r)const{if(const uint8_t *p=moved::at(at,16)){std::memcpy(&ctx->r[r],p,16);return;}bozo::load128(ram,ctx,rt,at,&ctx->r[r]);}
+    [[gnu::always_inline]] void save128(uint32_t at,int r)const{quadOut(at,&ctx->r[r]);}
+    [[gnu::always_inline]] void load128(uint32_t at,int r)const{quadIn(at,&ctx->r[r]);}
 
     // 128 bits to or from any 16-byte register (a VU0 vector: lqc2 / sqc2).
-    template<class Q> void loadQuad(uint32_t at,Q *q)const{static_assert(sizeof(Q)==16);if(const uint8_t *p=moved::at(at,16)){std::memcpy(q,p,16);return;}bozo::load128(ram,ctx,rt,at,q);}
-    template<class Q> void storeQuad(uint32_t at,const Q *q)const{static_assert(sizeof(Q)==16);if(uint8_t *p=moved::at(at,16)){std::memcpy(p,q,16);return;}bozo::store128(ram,ctx,rt,at,q);}
+    template<class Q> [[gnu::always_inline]] void loadQuad(uint32_t at,Q *q)const{static_assert(sizeof(Q)==16);quadIn(at,q);}
+    template<class Q> [[gnu::always_inline]] void storeQuad(uint32_t at,const Q *q)const{static_assert(sizeof(Q)==16);quadOut(at,q);}
 
     uint32_t arg(int i)const{return ctx->r[(i<4?4:8)+(i&3)].uw[0];}
     uint64_t arg64(int i)const{return ctx->r[(i<4?4:8)+(i&3)].ud[0];}
@@ -81,8 +82,31 @@ struct Call {
     // Memory as the generated code reaches it (bozo::load / store: RAM, its mirrors, the scratchpad; a fault where the
     // original faults).
     // A record moved out of guest RAM (moved.h) is read and written where it lives now.
-    template<class T> T load(uint32_t at)const{if(const uint8_t *p=moved::at(at,sizeof(T))){T v;std::memcpy(&v,p,sizeof(T));return v;}return bozo::load<T>(ram,ctx,rt,at);}
-    template<class T> void store(uint32_t at,T v)const{if(uint8_t *p=moved::at(at,sizeof(T))){std::memcpy(p,&v,sizeof(T));return;}bozo::store<T>(ram,ctx,rt,at,v);}
+    // One call an access, to a function compiled for speed (access.cpp): the generated files are compiled at -Og, where a
+    // plain inline function stays a call, and an access was two or three of them (a seventh of a cutscene's time, map 493).
+    // Built into each caller instead, the program was 160 MB larger.
+    template<class T> [[gnu::always_inline]] T load(uint32_t at)const{
+        if constexpr(sizeof(T)==1)return std::bit_cast<T>(in8(at));
+        else if constexpr(sizeof(T)==2)return std::bit_cast<T>(in16(at));
+        else if constexpr(sizeof(T)==4)return std::bit_cast<T>(in32(at));
+        else{static_assert(sizeof(T)==8);return std::bit_cast<T>(in64(at));}
+    }
+    template<class T> [[gnu::always_inline]] void store(uint32_t at,T v)const{
+        if constexpr(sizeof(T)==1)out8(at,std::bit_cast<uint8_t>(v));
+        else if constexpr(sizeof(T)==2)out16(at,std::bit_cast<uint16_t>(v));
+        else if constexpr(sizeof(T)==4)out32(at,std::bit_cast<uint32_t>(v));
+        else{static_assert(sizeof(T)==8);out64(at,std::bit_cast<uint64_t>(v));}
+    }
+    uint8_t in8(uint32_t at)const;
+    uint16_t in16(uint32_t at)const;
+    uint32_t in32(uint32_t at)const;
+    uint64_t in64(uint32_t at)const;
+    void out8(uint32_t at,uint8_t v)const;
+    void out16(uint32_t at,uint16_t v)const;
+    void out32(uint32_t at,uint32_t v)const;
+    void out64(uint32_t at,uint64_t v)const;
+    void quadIn(uint32_t at,void *q)const;
+    void quadOut(uint32_t at,const void *q)const;
     // A word loaded as `lw` leaves it in a 64-bit register: sign-extended.
     static uint64_t sx32(uint32_t v){return uint64_t(int64_t(int32_t(v)));}
 
@@ -151,7 +175,7 @@ struct Call {
         left=true;
     }
     // A port's native instruction site inside the original (bozo_native_instruction): true when the port replaced it.
-    bool native(uint32_t pc)const{return bozo_native_instruction(ram,ctx,rt,pc);}
+    bool native(uint32_t pc)const;   // (access.cpp)
 };
 
 // A call to guest code from a routine, as its original makes it: the original's charge at the call site, then the

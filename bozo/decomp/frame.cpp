@@ -40,6 +40,13 @@ VP2S_RESUMABLE(0x11f5a0,"Frame::waitVblanks",0,kWaitSites)
     // The flag not yet set by the handler: v0 = (flag == 0).
     auto flagClear=[&]{R(2)=lw(frame+FrameObject::kVblankFlag);R(2)=(0<R(2)?1u:0u)^1u;return R(2)!=0;};
 
+    // Only the handler sets the flag, and it runs where the thread stops: until then each turn finds the same. The turns
+    // before the one that stops are counted, not made (a frame that is done early waited through 148,000 of them).
+    auto waitOn=[&](uint32_t pc){
+        if(ctx->cycleLimit!=~0ull && ctx->cycles<ctx->cycleLimit){
+            const uint64_t turns=(ctx->cycleLimit-1-ctx->cycles)/32;ctx->cycles+=32*turns;ctx->checkpoints+=turns;}
+        return call.checkpoint(32,pc);};
+
     switch(call.resumedAt){
     case 0x11f5a0:break;
     case 0x11f5d0:goto counting;
@@ -62,12 +69,12 @@ counting:
             R(2)=int64_t(R(2))<int64_t(R(5))?1:0;
             if(R(2)==0)break;
         }
-        if(call.checkpoint(32,0x11f5d0)){call.left=true;return;}
+        if(waitOn(0x11f5d0)){call.left=true;return;}
     }
     goto done;
 next:
     while(flagClear())
-        if(call.checkpoint(32,0x11f608)){call.left=true;return;}
+        if(waitOn(0x11f608)){call.left=true;return;}
 done:
     R(2)=call.load<uint8_t>(frame+FrameObject::kWaitResult);
     call.native(0x11f62c);

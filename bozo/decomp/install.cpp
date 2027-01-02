@@ -96,8 +96,22 @@ bool resident(Runtime *rt,const Routine &r){
 // Several routines may share an address: the overlays (mod003, mod027, mod028 ...) take the same addresses at
 // different times, so a routine's entry or one of its sites can be another module's routine's too. The one whose
 // module is resident (its guard word) is the one; none when no such module is loaded.
+// The first routine bound at each code address (+1; 0: none): every call asks several times, and a search of 22,755 showed
+// in the frame's time. Addresses outside the table are searched.
+constexpr uint32_t kFirstFrom=0x100000,kFirstTo=0x600000;
+std::vector<uint16_t> g_first;
+void indexBound(){
+    g_first.clear();
+    if(g_bound.size()>=0xffff)return;   // (searched, then)
+    g_first.assign((kFirstTo-kFirstFrom)>>2,0);
+    for(size_t i=g_bound.size();i--;){const uint32_t a=g_bound[i].routine->address;if(a>=kFirstFrom && a<kFirstTo && !(a&3))g_first[(a-kFirstFrom)>>2]=uint16_t(i+1);}
+}
 Bound *find(Runtime *rt,uint32_t address){
-    auto it=std::lower_bound(g_bound.begin(),g_bound.end(),address,[](const Bound &b,uint32_t a){return b.routine->address<a;});
+    auto it=g_bound.end();
+    if(!g_first.empty() && address>=kFirstFrom && address<kFirstTo && !(address&3)){
+        const uint16_t k=g_first[(address-kFirstFrom)>>2];if(!k)return nullptr;
+        it=g_bound.begin()+(k-1);
+    }else it=std::lower_bound(g_bound.begin(),g_bound.end(),address,[](const Bound &b,uint32_t a){return b.routine->address<a;});
     for(;it!=g_bound.end() && it->routine->address==address;++it)if(resident(rt,*it->routine))return &*it;
     return nullptr;
 }
@@ -582,6 +596,7 @@ void install(Runtime &rt){
     // Stable: routines sharing an address keep their registration order (the guards choose among them; an unstable
     // order made which one ran depend on the build when two guards both passed).
     std::stable_sort(g_bound.begin(),g_bound.end(),[](const Bound &a,const Bound &b){return a.routine->address<b.routine->address;});
+    indexBound();
     for(size_t i=0;i<g_bound.size();++i)
         for(size_t k=0;k<g_bound[i].routine->siteCount;++k)g_sites.emplace_back(g_bound[i].routine->sites[k].pc,i);
     std::sort(g_sites.begin(),g_sites.end());

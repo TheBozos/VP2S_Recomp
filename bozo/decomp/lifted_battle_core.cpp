@@ -54872,7 +54872,6 @@ VP2S_RESUMABLE(0x1fcb40,"mod001::fn_1fcb40",0x27bdfe60u,kSites_1fcb40)
     call.save128(u32(sp) + 0x10, 16);
     sw(u32(sp), fu[20]);
     fu[20] = fu[12];
-    std::memcpy(&ctx->vu0_vf[29], &ctx->r[3], 16);
     s4 = 0;
     v1 = lh(u32(s6) + 0x14);
     fp = lw(u32(s6) + 0x28);
@@ -54971,79 +54970,19 @@ L_1fcbb8:;
         v1 = lw(u32(s5) + 0x38);
         a0 = sx32(u32(sp) + 0x190);
         v1 = sx32(u32(v1) + 0x30);
-        call.loadQuad(u32(a1), &ctx->vu0_vf[1]);
-        call.loadQuad(u32(a1) + 0x10, &ctx->vu0_vf[2]);
-        call.loadQuad(u32(a1) + 0x20, &ctx->vu0_vf[3]);
-        call.loadQuad(u32(a1) + 0x30, &ctx->vu0_vf[4]);
-        call.loadQuad(u32(a0), &ctx->vu0_vf[5]);
-        call.loadQuad(u32(v1), &ctx->vu0_vf[6]);
-        bozo::vu0::max(ctx->vu0_vf[31], ctx->vu0_vf[0], bozo::vu0::bc(ctx->vu0_vf[0], 3), 15);
-        bozo::vu0::mul(ctx, ctx->vu0_acc, ctx->vu0_vf[1], bozo::vu0::bc(ctx->vu0_vf[5], 0), 15);
-        bozo::vu0::madd(ctx, ctx->vu0_acc, ctx->vu0_acc, ctx->vu0_vf[2], bozo::vu0::bc(ctx->vu0_vf[5], 1), 15);
-        bozo::vu0::madd(ctx, ctx->vu0_acc, ctx->vu0_acc, ctx->vu0_vf[3], bozo::vu0::bc(ctx->vu0_vf[5], 2), 15);
-        bozo::vu0::madd(ctx, ctx->vu0_vf[10], ctx->vu0_acc, ctx->vu0_vf[4], bozo::vu0::bc(ctx->vu0_vf[0], 3), 15);
-        bozo::vu0::mul(ctx, ctx->vu0_acc, ctx->vu0_vf[1], bozo::vu0::bc(ctx->vu0_vf[6], 0), 15);
-        bozo::vu0::madd(ctx, ctx->vu0_acc, ctx->vu0_acc, ctx->vu0_vf[2], bozo::vu0::bc(ctx->vu0_vf[6], 1), 15);
-        bozo::vu0::madd(ctx, ctx->vu0_acc, ctx->vu0_acc, ctx->vu0_vf[3], bozo::vu0::bc(ctx->vu0_vf[6], 2), 15);
-        bozo::vu0::mul(ctx, ctx->vu0_vf[12], ctx->vu0_vf[10], ctx->vu0_vf[10], 14);
-        bozo::vu0::madd(ctx, ctx->vu0_vf[11], ctx->vu0_acc, ctx->vu0_vf[4], bozo::vu0::bc(ctx->vu0_vf[0], 3), 15);
-        bozo::vu0::add(ctx, ctx->vu0_acc, ctx->vu0_vf[12], bozo::vu0::bc(ctx->vu0_vf[12], 1), 8);
-        bozo::vu0::madd(ctx, ctx->vu0_vf[13], ctx->vu0_acc, ctx->vu0_vf[31], bozo::vu0::bc(ctx->vu0_vf[12], 2), 8);
-        bozo::vu0::mul(ctx, ctx->vu0_vf[14], ctx->vu0_vf[11], ctx->vu0_vf[11], 14);
-        ctx->vu0_q_bits = bozo::vu0::rsqrt(ctx, ctx->vu0_vf[0].u[3], ctx->vu0_vf[13].u[0]);
-        bozo::vu0::add(ctx, ctx->vu0_acc, ctx->vu0_vf[14], bozo::vu0::bc(ctx->vu0_vf[14], 1), 8);
-        bozo::vu0::madd(ctx, ctx->vu0_vf[15], ctx->vu0_acc, ctx->vu0_vf[31], bozo::vu0::bc(ctx->vu0_vf[14], 2), 8);
         v1 = 0x3f7f0000;
         v1 = 0x3f7ffffe;
         fu[1] = u32(v1);
-        /* vwaitq: Q is ready at once */
-        bozo::vu0::mul(ctx, ctx->vu0_vf[16], ctx->vu0_vf[10], bozo::vu0::broadcast(ctx->vu0_q_bits), 14);
-        /* vnop */
-        /* vnop */
-        ctx->vu0_q_bits = bozo::vu0::rsqrt(ctx, ctx->vu0_vf[0].u[3], ctx->vu0_vf[15].u[0]);
-        bozo::vu0::mr32(ctx->vu0_vf[18], ctx->vu0_vf[16], 14);
-        bozo::vu0::add(ctx, ctx->vu0_vf[30], ctx->vu0_vf[0], ctx->vu0_vf[0], 1);
-        bozo::vu0::mr32(ctx->vu0_vf[19], ctx->vu0_vf[18], 14);
-        /* vwaitq: Q is ready at once */
-        bozo::vu0::mul(ctx, ctx->vu0_vf[17], ctx->vu0_vf[11], bozo::vu0::broadcast(ctx->vu0_q_bits), 14);
-        bozo::vu0::mul(ctx, ctx->vu0_acc, ctx->vu0_vf[16], ctx->vu0_vf[17], 8);
-        bozo::vu0::madd(ctx, ctx->vu0_acc, ctx->vu0_acc, ctx->vu0_vf[18], bozo::vu0::bc(ctx->vu0_vf[17], 1), 8);
-        bozo::vu0::madd(ctx, ctx->vu0_vf[19], ctx->vu0_acc, ctx->vu0_vf[19], bozo::vu0::bc(ctx->vu0_vf[17], 2), 8);
-        bozo::vu0::opmula(ctx, ctx->vu0_acc, ctx->vu0_vf[17], ctx->vu0_vf[16]);
-        bozo::vu0::opmsub(ctx, ctx->vu0_vf[20], ctx->vu0_acc, ctx->vu0_vf[16], ctx->vu0_vf[17]);
         v1 = sx32(u32(sp) + 0x140);
         if (!call.native(0x1fcdac)) { call.storeQuad(u32(v1), &ctx->vu0_vf[19]); }
-        bozo::vu0::add(ctx, ctx->vu0_acc, ctx->vu0_vf[0], bozo::vu0::bc(ctx->vu0_vf[30], 3), 8);
-        bozo::vu0::madd(ctx, ctx->vu0_vf[21], ctx->vu0_acc, ctx->vu0_vf[19], bozo::vu0::bc(ctx->vu0_vf[30], 3), 8);
         fu[0] = lwu(u32(sp) + 0x140);
         bozo::fcompare(ctx, bozo::ps2f::lt(fu[0], fu[1]));
         if(!(!bozo::fcond(ctx))){
-            ctx->vu0_q_bits = bozo::vu0::sqrt(ctx, ctx->vu0_vf[21].u[0]);
             v0 = sx32(u32(sp) + 0x130);
-            /* vwaitq: Q is ready at once */
-            bozo::vu0::mul(ctx, ctx->vu0_vf[22], ctx->vu0_vf[0], bozo::vu0::broadcast(ctx->vu0_q_bits), 1);
-            /* vnop */
-            /* vnop */
-            ctx->vu0_q_bits = bozo::vu0::div(ctx, ctx->vu0_vf[0].u[3], ctx->vu0_vf[22].u[3]);
-            bozo::vu0::mul(ctx, ctx->vu0_vf[22], ctx->vu0_vf[22], bozo::vu0::bc(ctx->vu0_vf[29], 0), 1);
-            /* vwaitq: Q is ready at once */
-            bozo::vu0::mul(ctx, ctx->vu0_vf[22], ctx->vu0_vf[20], bozo::vu0::broadcast(ctx->vu0_q_bits), 14);
             if (!call.native(0x1fcdf0)) { call.storeQuad(u32(v0), &ctx->vu0_vf[22]); }
             v1 = sx32(u32(s1) + 0x30);
             v0 = sx32(u32(sp) + 0x130);
-            call.loadQuad(u32(v0), &ctx->vu0_vf[1]);
-            call.loadQuad(u32(v1), &ctx->vu0_vf[2]);
-            bozo::vu0::max(ctx->vu0_vf[5], ctx->vu0_vf[0], bozo::vu0::bc(ctx->vu0_vf[0], 3), 15);
             v0 = sx32(u32(sp) + 0x130);
-            bozo::vu0::opmula(ctx, ctx->vu0_acc, ctx->vu0_vf[1], ctx->vu0_vf[2]);
-            bozo::vu0::opmsub(ctx, ctx->vu0_vf[3], ctx->vu0_acc, ctx->vu0_vf[2], ctx->vu0_vf[1]);
-            bozo::vu0::mul(ctx, ctx->vu0_vf[4], ctx->vu0_vf[1], ctx->vu0_vf[2], 15);
-            bozo::vu0::mul(ctx, ctx->vu0_acc, ctx->vu0_vf[2], bozo::vu0::bc(ctx->vu0_vf[1], 3), 14);
-            bozo::vu0::madd(ctx, ctx->vu0_acc, ctx->vu0_acc, ctx->vu0_vf[1], bozo::vu0::bc(ctx->vu0_vf[2], 3), 14);
-            bozo::vu0::madd(ctx, ctx->vu0_vf[1], ctx->vu0_acc, ctx->vu0_vf[3], bozo::vu0::bc(ctx->vu0_vf[0], 3), 14);
-            bozo::vu0::sub(ctx, ctx->vu0_acc, ctx->vu0_vf[4], bozo::vu0::bc(ctx->vu0_vf[4], 2), 1);
-            bozo::vu0::msub(ctx, ctx->vu0_acc, ctx->vu0_acc, ctx->vu0_vf[5], bozo::vu0::bc(ctx->vu0_vf[4], 1), 1);
-            bozo::vu0::msub(ctx, ctx->vu0_vf[1], ctx->vu0_acc, ctx->vu0_vf[5], bozo::vu0::bc(ctx->vu0_vf[4], 0), 1);
             if (!call.native(0x1fce30)) { call.storeQuad(u32(v0), &ctx->vu0_vf[1]); }
             a0 = s1;
             t9 = lw(u32(a0));
@@ -55377,10 +55316,6 @@ VP2S_ROUTINE(0x239ce0,"mod001::fn_239ce0",leaf,v0,0x8c830644u)
         v0 = 0x35db40;
     }else{
         v0 = sx32(u32(a0) + 0x90);
-        call.loadQuad(u32(v0), &ctx->vu0_vf[12]);
-        call.loadQuad(u32(v0) + 0x10, &ctx->vu0_vf[13]);
-        call.loadQuad(u32(v0) + 0x20, &ctx->vu0_vf[14]);
-        ctx->pc = 0x239d0c; bozo_vu0_callms(rdram, ctx, rt, 0xaa0);
         a1 = lw(u32(a0) + 0x7bc);
         if(a1 == 0){
             v0 = lw(u32(v1) + 8);
@@ -55421,15 +55356,6 @@ VP2S_ROUTINE(0x239ce0,"mod001::fn_239ce0",leaf,v0,0x8c830644u)
         sw(u32(sp) + 0x10, u32(a3));
         sw(u32(sp) + 0x14, u32(a2));
         sw(u32(sp) + 0x18, u32(a1));
-        call.loadQuad(u32(v1), &ctx->vu0_vf[5]);
-        std::memcpy(&ctx->vu0_vf[12], &ctx->r[24], 16);
-        std::memcpy(&ctx->vu0_vf[13], &ctx->r[11], 16);
-        std::memcpy(&ctx->vu0_vf[14], &ctx->r[10], 16);
-        std::memcpy(&ctx->vu0_vf[15], &ctx->r[8], 16);
-        bozo::vu0::mul(ctx, ctx->vu0_acc, ctx->vu0_vf[12], bozo::vu0::bc(ctx->vu0_vf[5], 0), 15);
-        bozo::vu0::madd(ctx, ctx->vu0_acc, ctx->vu0_acc, ctx->vu0_vf[13], bozo::vu0::bc(ctx->vu0_vf[5], 1), 15);
-        bozo::vu0::madd(ctx, ctx->vu0_acc, ctx->vu0_acc, ctx->vu0_vf[14], bozo::vu0::bc(ctx->vu0_vf[5], 2), 15);
-        bozo::vu0::madd(ctx, ctx->vu0_vf[5], ctx->vu0_acc, ctx->vu0_vf[15], bozo::vu0::bc(ctx->vu0_vf[0], 3), 14);
         if (!call.native(0x239dec)) { call.storeQuad(u32(v0), &ctx->vu0_vf[5]); }
         v0 = sx32(u32(a0) + 0x7f0);
     }
@@ -119807,20 +119733,7 @@ VP2S_RESUMABLE(0x2370a0,"mod001::fn_2370a0",0x27bdff60u,kSites_2370a0)
         v1 = lw(u32(s1));
         a0 = sx32(u32(sp) + 0x60);
         a1 = sx32(u32(v1) + 0x90);
-        call.loadQuad(u32(a0), &ctx->vu0_vf[28]);
-        call.loadQuad(u32(a0) + 0x10, &ctx->vu0_vf[29]);
-        call.loadQuad(u32(a0) + 0x20, &ctx->vu0_vf[30]);
-        call.loadQuad(u32(a0) + 0x30, &ctx->vu0_vf[31]);
         v1 = lw(u32(s4) + 0x40);
-        call.loadQuad(u32(a1), &ctx->vu0_vf[9]);
-        call.loadQuad(u32(a1) + 0x10, &ctx->vu0_vf[10]);
-        call.loadQuad(u32(a1) + 0x20, &ctx->vu0_vf[11]);
-        call.loadQuad(u32(a1) + 0x30, &ctx->vu0_vf[12]);
-        call.loadQuad(u32(v1), &ctx->vu0_vf[13]);
-        call.loadQuad(u32(v1) + 0x10, &ctx->vu0_vf[14]);
-        call.loadQuad(u32(v1) + 0x20, &ctx->vu0_vf[15]);
-        call.loadQuad(u32(v1) + 0x30, &ctx->vu0_vf[16]);
-        ctx->pc = 0x237224; bozo_vu0_callms(rdram, ctx, rt, 0x898);
         v1 = lw(u32(s4) + 0x34);
         a3 = lw(u32(v1) + 4);
         a2 = 1;
@@ -119835,30 +119748,14 @@ VP2S_RESUMABLE(0x2370a0,"mod001::fn_2370a0",0x27bdff60u,kSites_2370a0)
             a1 = sx32(u32(a1) + 0x90);
             v1 = sx32(u32(v1) + u32(a0));
             /* no caches, no pipeline to drain */
-            call.loadQuad(u32(a1), &ctx->vu0_vf[9]);
-            call.loadQuad(u32(a1) + 0x10, &ctx->vu0_vf[10]);
-            call.loadQuad(u32(a1) + 0x20, &ctx->vu0_vf[11]);
-            call.loadQuad(u32(a1) + 0x30, &ctx->vu0_vf[12]);
-            call.loadQuad(u32(v1), &ctx->vu0_vf[13]);
-            call.loadQuad(u32(v1) + 0x10, &ctx->vu0_vf[14]);
-            call.loadQuad(u32(v1) + 0x20, &ctx->vu0_vf[15]);
-            call.loadQuad(u32(v1) + 0x30, &ctx->vu0_vf[16]);
             if (!call.native(0x237284)) { call.storeQuad(u32(s3), &ctx->vu0_vf[1]); }
-            call.storeQuad(u32(s3) + 0x10, &ctx->vu0_vf[2]);
-            call.storeQuad(u32(s3) + 0x20, &ctx->vu0_vf[3]);
-            call.storeQuad(u32(s3) + 0x30, &ctx->vu0_vf[4]);
-            ctx->pc = 0x23729c; bozo_vu0_callms(rdram, ctx, rt, 0x898);
             s3 = sx32(u32(s3) + 0x40);
             a2 = sx32(u32(a2) + 1);
         L_2372a8:;
             v1 = s64(a2) < s64(a3) ? 1u : 0u;
             if(v1 != 0){if(call.checkpoint(32,0x237240)){call.left=true;return;} goto L_237240;}
         }
-        t1 = ctx->vi[0] & 0xFFFFu;
         if (!call.native(0x2372bc)) { call.storeQuad(u32(s3), &ctx->vu0_vf[1]); }
-        call.storeQuad(u32(s3) + 0x10, &ctx->vu0_vf[2]);
-        call.storeQuad(u32(s3) + 0x20, &ctx->vu0_vf[3]);
-        call.storeQuad(u32(s3) + 0x30, &ctx->vu0_vf[4]);
     }
     ra = ld(u32(sp) + 0x50);
     call.load128(u32(sp) + 0x40, 20);

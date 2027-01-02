@@ -92,7 +92,10 @@ const uint8_t *firstHeld(const uint8_t *p,size_t n){
     return fixed?fixed:object;
 }
 void pageFlags(uint32_t a,uint32_t n){
-    for(uint32_t page=a>>12;page<=(a+n-1)>>12;++page)g_pages[page].objects=firstHeld(g_objectAt+(page<<8),256)!=nullptr;
+    for(uint32_t page=a>>12;page<=(a+n-1)>>12;++page){
+        PageSlot &slot=g_pages[page];const uint8_t *flags=g_objectAt+(page<<8);uint8_t any=0;
+        for(unsigned i=0;i<32;++i){uint8_t bits=0;for(unsigned j=0;j<8;++j)bits|=uint8_t((flags[8*i+j]!=0)<<j);slot.held[i]=bits;any|=bits;}
+        slot.objects=any!=0;}
 }
 void hold(uint32_t a,uint32_t n,uint8_t how=1){
     homeGuardOpen(a,n);std::memset(ram()+a,kPoison,n);std::memset(g_objectAt+(a>>4),how,n>>4);g_out+=n>>4;pageFlags(a,n);refreshAny();homeGuardClose(a,n);
@@ -387,7 +390,7 @@ void objectsSummary(){
 void installObjects(Runtime &rt,bool on){
     g_runtime=&rt;g_objectsOn=on && !VP2S_ENV("VP2S_DECOMP_NO_OBJECTS");
     if(g_objectsOn){g_image=std::make_unique<uint8_t[]>(kRam);g_objectBytes=g_image.get();homeGuardInstall(ram());}
-    const auto clear=[]{homeGuardOpen(0,kRam);std::memset(g_objectAt,0,sizeof g_objectAt);for(auto &p:g_pages)p.objects=0;g_out=0;g_pending.clear();g_later.clear();
+    const auto clear=[]{homeGuardOpen(0,kRam);std::memset(g_objectAt,0,sizeof g_objectAt);for(auto &p:g_pages){p.objects=0;std::memset(p.held,0,sizeof p.held);}g_out=0;g_pending.clear();g_later.clear();
         g_fixedOut=0;for(Part &p:g_part)p={};std::fill(g_stay.begin(),g_stay.end(),false);refreshAny();};
     world::add({"heap-objects",
         [clear](bozo::state::Archive &a){

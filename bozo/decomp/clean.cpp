@@ -231,7 +231,10 @@ f32 randomDraw(){
 }
 i32 portRun(u32 pc,u32 at,u32 own,u32 sp,u32 ints,u32 floats,const u64 *given){
     R5900Context &c=*g_call->ctx;
-    const int to=portOf(pc,true),more=givesAt(pc);
+    // (In the game the answers never change for a site: kept, as the look-ups go by name. The proof changes the module.)
+    struct Known{u32 pc;int to,more;};static Known known[1024]={};
+    Known &k=known[pc>>2&1023];if(g_drafts || k.pc!=pc)k={g_drafts?0u:pc,portOf(pc,true),givesAt(pc)};
+    const int to=k.to,more=k.more;
     uint64_t r[32]={};uint32_t f[32]={};
     for(int i=1;i<32;++i)if(ints>>i&1)r[i]=*given++;
     for(int i=0;i<32;++i)if(floats>>i&1)f[i]=uint32_t(*given++);

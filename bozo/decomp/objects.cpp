@@ -261,10 +261,14 @@ void codeLoaded(){
 void refreshAny(){g_any=g_activeCount!=0 || g_out!=0;}
 
 bool objectsHoldAny(uint32_t a,uint32_t n){
-    uint32_t from,count;return g_out && units(a,n,from,count) && firstHeld(g_objectAt+from,count);
+    uint32_t from,count;if(!g_out || !units(a,n,from,count))return false;
+    if(count<=16){uint8_t any=0;for(uint32_t i=0;i<count;++i)any|=g_objectAt[from+i];return any!=0;}   // most: a vector, a matrix
+    return firstHeld(g_objectAt+from,count);
 }
 bool objectsHoldAll(uint32_t a,uint32_t n){
-    uint32_t from,count;return g_out && units(a,n,from,count) && !std::memchr(g_objectAt+from,0,count);
+    uint32_t from,count;if(!g_out || !units(a,n,from,count))return false;
+    if(count<=16){for(uint32_t i=0;i<count;++i)if(!g_objectAt[from+i])return false;return true;}
+    return !std::memchr(g_objectAt+from,0,count);
 }
 uint8_t *objectRange(uint32_t a,uint32_t n){
     if(!objectsHoldAny(a,n))return nullptr;

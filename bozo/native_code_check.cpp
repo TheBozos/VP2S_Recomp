@@ -81,9 +81,9 @@ std::optional<bool> nativeDiscCheckInstruction(R5900Context *c,Runtime *rt,uint3
     const Site *site=nullptr;for(const auto &s:kSites)if(s.pc==pc)site=&s;
     if(!site)return std::nullopt;
     if(!c || !rt)throw std::runtime_error("native disc check site has no CPU record");
-    const auto *at=rt->memory.hostPointer(pc,4);uint32_t word=0;if(!at)return false;std::memcpy(&word,at,4);
+    const auto *at=guestBytes(rt,pc,4);uint32_t word=0;if(!at)return false;std::memcpy(&word,at,4);
     if(word!=site->word)return false;   // another overlay's code
-    auto *count=rt->memory.hostPointer(c->r[site->base].uw[0],4);if(!count)return false;
+    auto *count=guestBytes(rt,c->r[site->base].uw[0],4);if(!count)return false;
     uint32_t left=0;std::memcpy(&left,count,4);
     if(left){std::fprintf(stderr,"[vp2s:code-check] the disc check's countdown (%u) taken off\n",unsigned(left));
         left=0;std::memcpy(count,&left,4);}

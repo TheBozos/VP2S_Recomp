@@ -75,6 +75,7 @@ struct Bound {
     Routine *routine;
     uint64_t calls=0,checked=0,skipped=0,failed=0,elsewhere=0,resumed=0;
     bool skip=false,trace=false;
+    bool there=false;   // its module was found loaded and is one that nothing replaces (kOverlays)
     const CleanRoutine *clean=nullptr;   // the draft written as plain C++ (clean.h), run in its place
 };
 std::vector<Bound> g_bound;   // sorted by address
@@ -92,6 +93,13 @@ bool resident(Runtime *rt,const Routine &r){
     if(!r.guard2At)return true;
     word=0;if(const auto *p=codeAt(rt,r.address+r.guard2At))std::memcpy(&word,p,4);
     return word==r.guard2;
+}
+// The overlays lie from here on. Below are main and mod001, which stay once loaded: one look at the code is enough.
+constexpr uint32_t kOverlays=0x35ed00;
+bool here(Runtime *rt,Bound &b){
+    if(b.there)return true;
+    if(!resident(rt,*b.routine))return false;
+    b.there=b.routine->address<kOverlays;return true;
 }
 // Several routines may share an address: the overlays (mod003, mod027, mod028 ...) take the same addresses at
 // different times, so a routine's entry or one of its sites can be another module's routine's too. The one whose
@@ -112,7 +120,7 @@ Bound *find(Runtime *rt,uint32_t address){
         const uint16_t k=g_first[(address-kFirstFrom)>>2];if(!k)return nullptr;
         it=g_bound.begin()+(k-1);
     }else it=std::lower_bound(g_bound.begin(),g_bound.end(),address,[](const Bound &b,uint32_t a){return b.routine->address<a;});
-    for(;it!=g_bound.end() && it->routine->address==address;++it)if(resident(rt,*it->routine))return &*it;
+    for(;it!=g_bound.end() && it->routine->address==address;++it)if(here(rt,*it))return &*it;
     return nullptr;
 }
 Bound *findSite(Runtime *rt,uint32_t pc){

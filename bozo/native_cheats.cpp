@@ -10,7 +10,9 @@
 #endif
 #include <algorithm>
 #include <cstdio>
+#include <fstream>
 #include <format>
+#include <map>
 #include <string>
 #include <cstdlib>
 #include <cstring>
@@ -48,6 +50,50 @@ const std::vector<NativeCheatSwitch> &nativeCheatSwitches(){
         {"noFoliageShadows",&C::noFoliageShadows,"No Lost Forest foliage shadows","Leaf Shadow","Lost Forest foliage shadows."},
     };
     return list;
+}
+namespace {
+std::atomic<bool> keepThem{false};
+std::filesystem::path keptFile;   // set once before the game runs
+std::string keptText;             // what the file holds, as keptCheatsText writes it
+// The player's on / off choices under the names the file uses.
+template<class F> void eachKept(NativeCheats &c,F &&f){
+    f("campEntry",c.campEntry);f("infiniteHealth",c.infiniteHealth);f("weakEnemies",c.weakEnemies);
+    f("alwaysDrop",c.alwaysDrop);f("itemsAt90",c.itemsAt90);
+    for(const auto &s:nativeCheatSwitches())f(s.name,c.*(s.flag));
+}
+std::string keptCheatsText(){
+    auto &c=nativeCheats();
+    std::string t=std::string("# F2 > Cheats > Keep my cheats: on, the cheats below are on again at the next start.\nkeep = ")+(keepThem?"on":"off")+"\n";
+    if(!keepThem)return t;
+    t+="expMultiplier = "+std::to_string(c.expMultiplier.load())+"\n";
+    eachKept(c,[&](const char *name,const std::atomic<bool> &on){t+=std::string(name)+" = "+(on?"on":"off")+"\n";});
+    return t;
+}
+}
+bool keepCheats(){return keepThem;}
+void setKeepCheats(bool on){keepThem=on;}
+void loadKeptCheats(const std::filesystem::path &file){
+    keptFile=file;keepThem=false;
+    std::map<std::string,std::string> values;
+    {std::ifstream in(file);std::string line;
+     const auto trim=[](std::string t){const auto a=t.find_first_not_of(" \t\r"),b=t.find_last_not_of(" \t\r");return a==std::string::npos?std::string():t.substr(a,b-a+1);};
+     while(std::getline(in,line)){const auto eq=line.find('=');if(line.empty() || line[0]=='#' || eq==std::string::npos)continue;
+         values[trim(line.substr(0,eq))]=trim(line.substr(eq+1));}}
+    if(values["keep"]=="on"){
+        keepThem=true;auto &c=nativeCheats();std::string on;
+        if(const int m=std::atoi(values["expMultiplier"].c_str());m>=1){c.expMultiplier=std::min(m,1000);if(m>1)on+=" expMultiplier";}
+        eachKept(c,[&](const char *name,std::atomic<bool> &flag){const auto v=values.find(name);if(v==values.end())return;
+            flag=v->second=="on";if(flag && &flag!=&c.campEntry)on+=std::string(" ")+name;});
+        std::fprintf(stderr,"[vp2s:cheats] kept from the last time:%s\n",on.empty()?" none":on.c_str());
+    }
+    keptText=keptCheatsText();
+}
+void updateKeptCheats(){
+    if(keptFile.empty())return;
+    auto now=keptCheatsText();if(now==keptText)return;
+    keptText=std::move(now);   // a folder that cannot be written is tried again at the next change, not every frame
+    std::ofstream out(keptFile,std::ios::trunc);out<<keptText;out.flush();
+    if(!out)std::fprintf(stderr,"[vp2s:cheats] the kept cheats could not be written\n");
 }
 bool onlineSession(){
 #if __has_include("bozo/net/rules.h")

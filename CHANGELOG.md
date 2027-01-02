@@ -5,6 +5,10 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- **Keep my cheats** in F2 > Cheats: the cheats you turn on, there or in the camp menu, are on again the next time you
+  play (#9). Off by default.
+
 ### Fixed
 - Widescreen: the white glare of the sun stopped short of the right edge of the picture and left a darker strip there, for
   example in the cutscene over the forest. It now covers the whole picture.

@@ -4,6 +4,7 @@
 #include <array>
 #include <atomic>
 #include <cstdint>
+#include <filesystem>
 #include <optional>
 #include <string>
 #include <vector>
@@ -181,6 +182,14 @@ std::optional<bool> nativeDropInstruction(R5900Context *,Runtime *,uint32_t pc);
 // switch reads "<campLabel> Off" while on.
 struct NativeCheatSwitch { const char *name; std::atomic<bool> NativeCheats::*flag; const char *label,*campLabel,*campHelp; };
 const std::vector<NativeCheatSwitch> &nativeCheatSwitches();
+// F2 > Cheats > Keep my cheats (issue #9), off by default: the player's switches and EXP multiplier are kept in a file
+// (cheats.ini in the user folder) and are on again at the next start. One-shot actions (money, items, copies) and the test
+// switches are not. loadKeptCheats names the file and takes its choices; updateKeptCheats, once a frame on the game's
+// thread, writes it when a choice changed, in the panel or in the camp menu. Without a file name neither does anything.
+void loadKeptCheats(const std::filesystem::path &file);
+void updateKeptCheats();
+bool keepCheats();
+void setKeepCheats(bool on);
 // The sites (module, pc, word) are listed in tools/vp2_bozo_kernel.py CHEAT_SITES.
 std::optional<bool> nativeCheatSiteInstruction(R5900Context *,Runtime *,uint32_t pc);
 }

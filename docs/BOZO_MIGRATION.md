@@ -3599,6 +3599,8 @@ three dumps.
 
 **Evidence** (attack5 from the 74000 state):
 - **Cheats off:** end RAM identical to before (f6dd9f75de4b).
+- **Keep my cheats** (issue #9): `cheats.ini` in the user folder holds the switches and the EXP multiplier, written when one
+  changes; off by default. Hidden windows use none (`VP2S_CHEATS_INI=<file>` names one).
 - **Infinite health:** Alicia holds 100/100 with a valid checksum to 75400, where without it she falls at about 75000.
   The battle goes on past the game-over boundary.
 - **Money:** 123 456 with a valid hash.

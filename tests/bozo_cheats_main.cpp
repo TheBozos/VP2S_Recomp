@@ -3,6 +3,9 @@
 #include "native_cheats.h"
 #include "bozo/ee/dispatcher.h"
 #include <cstdio>
+#include <filesystem>
+#include <fstream>
+#include <iterator>
 #include <cstring>
 #include <stdexcept>
 #include <vector>
@@ -186,6 +189,22 @@ int main(){try{
      for(uint32_t k=0;k<4;++k)put(rt,ids+4*k,0x0b);x.r[11].ud[0]=7;
      check(vp2s::nativeCheatSiteInstruction(&x,&rt,kBanterSite)==true && x.r[11].ud[0]==1,"four Alicias: the Alicia-Rufus row does not qualify");
      put(rt,ids+4,3);check(vp2s::nativeCheatSiteInstruction(&x,&rt,kBanterSite)==true && x.r[11].ud[0]==0,"with Rufus it does");}
+    // Keep my cheats (issue #9): off, nothing but the choice is written; on, the switches come back at the next start.
+    {const auto file=std::filesystem::temp_directory_path()/"vp2s_cheats_check.ini";std::error_code gone;std::filesystem::remove(file,gone);
+     const auto text=[&]{std::ifstream in(file);return std::string(std::istreambuf_iterator<char>(in),{});};
+     const auto reset=[&]{for(const auto &s:vp2s::nativeCheatSwitches())cheats.*(s.flag)=false;
+         cheats.infiniteHealth=cheats.weakEnemies=cheats.alwaysDrop=cheats.itemsAt90=false;cheats.campEntry=true;cheats.expMultiplier=1;};
+     reset();vp2s::loadKeptCheats(file);check(!vp2s::keepCheats(),"cheats are not kept by default");
+     cheats.infiniteHealth=true;vp2s::updateKeptCheats();check(!std::filesystem::exists(file),"nothing is written before the player asks");
+     vp2s::setKeepCheats(true);cheats.noEncounters=true;cheats.expMultiplier=10;cheats.campEntry=false;cheats.setMoney=5;cheats.undying=true;vp2s::updateKeptCheats();
+     check(text().find("undying")==std::string::npos && text().find("oney")==std::string::npos,"requests and test switches are not kept");
+     cheats.setMoney=-1;cheats.undying=false;reset();vp2s::loadKeptCheats(file);
+     check(vp2s::keepCheats() && cheats.infiniteHealth && cheats.noEncounters && cheats.expMultiplier==10 && !cheats.campEntry && !cheats.weakEnemies && !cheats.freeDash,"kept cheats come back, the others stay off");
+     cheats.noEncounters=false;vp2s::updateKeptCheats();reset();vp2s::loadKeptCheats(file);check(cheats.infiniteHealth && !cheats.noEncounters,"a cheat turned off stays off");
+     {std::ofstream out(file,std::ios::trunc);out<<"keep = on\nexpMultiplier = junk\nunknown = on\nfreeDash = on\n";}
+     reset();vp2s::loadKeptCheats(file);check(cheats.freeDash && cheats.expMultiplier==1 && cheats.campEntry,"a damaged file: what can be read is taken");
+     vp2s::setKeepCheats(false);vp2s::updateKeptCheats();reset();vp2s::loadKeptCheats(file);check(!vp2s::keepCheats() && !cheats.freeDash,"no longer kept");
+     std::filesystem::remove(file,gone);vp2s::loadKeptCheats({});}
     std::printf("cheats: health, weak enemies, money, items and EXP keep the game's checksums; nothing written with cheats off\n");
     return 0;
 }catch(const std::exception &e){std::fprintf(stderr,"%s\n",e.what());return 1;}}

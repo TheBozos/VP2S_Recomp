@@ -2373,7 +2373,7 @@ int main(int argc,char **argv) {
             host.native.onFrame=[previous,rt](uint64_t frame,const R5900Context *ctx){if(previous)previous(frame,ctx);
                 // Tests (co-op): this machine's Foes 1 HP switch turns on at that frame, as the player's F2 click would.
                 if(static const char *at=VP2S_ENV("VP2S_TEST_WEAK_AT");at && frame==std::strtoull(at,nullptr,10))vp2s::nativeCheats().weakEnemies=true;
-                vp2s::applyNativeCheats(rt);
+                vp2s::applyNativeCheats(rt);vp2s::updateKeptCheats();
                 // Debug only, off by default: VP2S_BOZO_DEBUG_POKE=addr:word[,addr:word...] (hex) writes those words
                 // between frames, every frame (an experiment's fixed guest data, e.g. an enemy's encounter table).
                 // An item may end in @from-to (decimal frames, inclusive): written only in that window.
@@ -2770,12 +2770,17 @@ int main(int argc,char **argv) {
             // window's rows (bozo/app/settings_tabs.h). The camp menu's Cheats entry is on in the window unless
             // VP2S_CHEAT_MENU says otherwise; it lists the same cheats.
             if(!VP2S_ENV("VP2S_CHEAT_MENU"))vp2s::nativeCheats().campEntry=true;
+            // The cheats the player keeps (F2 > Cheats > Keep my cheats). Hidden test windows name a file of their own.
+            if(const char *ini=VP2S_ENV("VP2S_CHEATS_INI"))vp2s::loadKeptCheats(ini);
+            else if(!hiddenWindow && !bozo::app::userDirectory().empty())vp2s::loadKeptCheats(bozo::app::userDirectory()/"cheats.ini");
             bozo::app::ui::registerTab("Cheats",[]{
                 namespace ui=bozo::app::ui;
                 auto &cheats=vp2s::nativeCheats();
                 if(vp2s::onlineGuest())ImGui::TextDisabled("Online co-op: the host's cheats are used; yours come back when the session ends.");
                 else if(vp2s::onlineSession())ImGui::TextDisabled("Online co-op: your cheats are everyone's (a change sends your game to the others).");
                 auto toggle=[](const char *label,const char *what,std::atomic<bool> &flag){bool on=flag;if(ui::toggleRow(label,what,&on))flag=on;};
+                {bool keep=vp2s::keepCheats();
+                 if(ui::toggleRow("Keep my cheats","The cheats you turn on stay on the next time you play.",&keep))vp2s::setKeepCheats(keep);}
                 ui::heading("Camp menu");
                 toggle("Cheats entry","In the camp menu, before Sealstones: the same cheats from the game.",cheats.campEntry);
                 ui::heading("Battle");
